@@ -29,7 +29,7 @@ globalThis.game = {
 };
 
 const S = new URL("../scripts/", import.meta.url);
-const { switchCost, switchCostSource, switchWaivers, SWAP_WAIVER_TARGET, WAIVER_KINDS, SWITCH_STEPS, SWITCH_TABLE } = await import(new URL("equipment/switch-costs.mjs", S));
+const { switchCost, switchCostSource, switchWaivers, waiverEntitlement, WAIVER_ABILITY_ID, SWAP_WAIVER_TARGET, WAIVER_KINDS, SWITCH_STEPS, SWITCH_TABLE } = await import(new URL("equipment/switch-costs.mjs", S));
 const { CONSUMED_TARGETS } = await import(new URL("lib/typed-modifiers.mjs", S));
 const { LOCATABLE_FIELDS, materializeEffects } = await import(new URL("importer/executor.mjs", S));
 const { RULEDATA_DOC } = await import(new URL("equipment/overlays/scavenged.mjs", S));
@@ -121,6 +121,15 @@ check("a row naming no known kind waives nothing", flat(switchWaivers(holder(abi
 check("a row under a gate or a condition is not read, so a waiver is never applied on a guess", flat(switchWaivers(holder(ability("A", [waiverRow("weapon", { gate: { kind: "specializedStyle", style: "single" } }), waiverRow("shield", { condition: "while mounted" })])))) === "[false,false]");
 check("a row of another target is no waiver", flat(switchWaivers(holder(ability("A", [{ type: "modifier", target: "initiative", waives: "weapon", waived: true }])))) === "[false,false]");
 check("an item that is no ability is not read", flat(switchWaivers(holder({ ...ability("A", [waiverRow("weapon")]), type: "weapon" }))) === "[false,false]");
+
+// Entitlement: the stamped ability held, and a kind unread wherever no row of it is applied.
+const stamped = (effects) => holder(ability("Held", effects, { id: WAIVER_ABILITY_ID }));
+const unreadOf = (actor) => JSON.stringify([waiverEntitlement(actor).weapon.unread, waiverEntitlement(actor).shield.unread]);
+check("an actor without the stamped ability is entitled to nothing and reads nothing as unread", !waiverEntitlement(holder()).weapon.entitled && unreadOf(holder()) === "[false,false]" && unreadOf(null) === "[false,false]");
+check("the stamped ability with no row is unread for both kinds", waiverEntitlement(stamped([])).weapon.entitled && unreadOf(stamped([])) === "[true,true]");
+check("a row read as waived settles its kind, and only its kind", unreadOf(stamped([waiverRow("weapon")])) === "[false,true]" && unreadOf(stamped([waiverRow("weapon"), waiverRow("shield")])) === "[false,false]");
+check("a row present and not read as waived is unread, like a missing row", unreadOf(stamped([waiverRow("weapon", { waived: undefined }), waiverRow("shield", { waived: false })])) === "[true,true]" && unreadOf(stamped([waiverRow("shield", { waived: "true" })])) === "[true,true]");
+check("a row under a gate or a condition is unread, as switchWaivers does not apply it", unreadOf(stamped([waiverRow("weapon", { gate: { kind: "invented" } }), waiverRow("shield", { condition: "invented text" })])) === "[true,true]");
 
 // Two abilities each waive a kind: both are named. Two copies of one definition count once.
 const pair = holder(ability("First", [waiverRow("weapon")], { cite: "XX 1" }), ability("Second", [waiverRow("weapon"), waiverRow("shield")], { cite: "XX 2" }));

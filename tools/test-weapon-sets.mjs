@@ -9,10 +9,12 @@
  * What this pins: a slot naming something the actor does not hold reads empty;
  * a step answers the cost in force and keeps the table's apart from it (a read
  * waiver frees a covered step, a character entitled to a waiver whose row was
- * never read gets a blank, a draw from a container reads its `gear.access`);
+ * missing or not read as waived gets a blank, a draw from a container reads its `gear.access`);
  * a total is blank where any step is; a blocking violation always refuses; a
  * movement condition refuses a player only for a step that costs an action, and
- * warns a Judge; two batches, outgoing first; a dropped weapon is away until
+ * warns a Judge; under dropping each outgoing weapon is paired with an incoming
+ * one from the sheath side in one `drop` step, as sheathing pairs; a waiver row
+ * not read as waived blanks the steps it would cover like a missing row; two batches, outgoing first; a dropped weapon is away until
  * picked up; a stack row away is replaced by its resting twin.
  *
  * Run: npm test
@@ -288,11 +290,42 @@ for (const table of TABLES) {
   check("a shield leaving the hand is slung and a weapon sheathed", plan.outgoing.map((o) => o.how).join() === "sheathe,sling");
   check("the planned hands hold no blocking violation", plan.violations.length === 0 && plan.valid && !plan.empty);
 
-  // Drop and draw: weapons drop, a shield is still slung, and the draw has no cost read.
+  // Drop and draw: a weapon drops as the weapon from the sheath side is drawn, one step; a shield is still slung.
   plan = planSwitch(a, "ranged", GESTURES.dropDraw);
-  check("drop and draw: the sword is dropped, the shield slung, the bow drawn", stepsOf(plan) === "drop,readyShield,draw" && plan.outgoing.map((o) => o.how).join() === "drop,sling");
-  check("the drop reads its table cost; a lone draw nothing printed covers is blank", plan.steps[0].cost === costId(table, "drop") && plan.steps[2].cost === null && plan.steps[2].cite === null);
-  check("a blank step makes the total blank", plan.total === null);
+  check("drop and draw: the sword is dropped as the bow is drawn, the shield slung", stepsOf(plan) === "drop,readyShield" && plan.outgoing.map((o) => o.how).join() === "drop,sling");
+  check("the drop names the weapon out and the weapon in", same(plan.steps[0].items.map((i) => i.id), ["sw", "bw"]) && ids(plan.incoming) === "bw");
+  check("the pair reads the drop's table cost and its page, and no draw is left over", plan.steps[0].cost === costId(table, "drop") && plan.steps[0].cite === "XX p. 7" && !plan.steps.some((s) => s.step === "draw"));
+  check("so the total counts the drop and the shield", plan.total === ([costId(table, "drop"), costId(table, "readyShield")].filter((c) => c === "action").length || "free"));
+
+  // More weapons in than out: the pair, then a lone draw nothing printed covers.
+  a = world(
+    [weapon("s1", "Sword", { equipped: true, flags: { hand: "main" } }), weapon("d1", "Dagger"), weapon("d2", "Hand Axe")],
+    { flags: { weaponSets: { ranged: { main: "d1", off: "d2" } } } },
+  );
+  plan = planSwitch(a, "ranged", GESTURES.dropDraw);
+  check("one weapon out and two in: one drop carrying a draw, then the second weapon's lone draw", stepsOf(plan) === "drop,draw" && same(plan.steps[0].items.map((i) => i.id), ["s1", "d1"]) && plan.steps[1].items[0].id === "d2");
+  check("the lone draw outside a container is blank, so the total is", plan.steps[0].cost === costId(table, "drop") && plan.steps[1].cost === null && plan.steps[1].cite === null && plan.total === null);
+
+  // One incoming weapon in a container: the sheath-side weapon takes the drop, the other keeps its container's access step.
+  const bag = pack("pk", "action");
+  a.items.push(bag);
+  bag.parent = a;
+  a.items.get("d1").flags[MOD].containedIn = "pk";
+  plan = planSwitch(a, "ranged", GESTURES.dropDraw);
+  check("the container's weapon is no partner: the drop pairs the sheath-side one and the draw reads the container", stepsOf(plan) === "drop,draw" && same(plan.steps[0].items.map((i) => i.id), ["s1", "d2"]) && plan.steps[1].items[0].id === "d1" && plan.steps[1].container === "Satchel" && plan.steps[1].cost === "action");
+  delete a.items.get("d1").flags[MOD].containedIn;
+  a.items.get("d2").flags[MOD].containedIn = "pk";
+  plan = planSwitch(a, "ranged", GESTURES.dropDraw);
+  check("and the other way round", stepsOf(plan) === "drop,draw" && same(plan.steps[0].items.map((i) => i.id), ["s1", "d1"]) && plan.steps[1].items[0].id === "d2" && plan.steps[1].container === "Satchel");
+
+  // Two weapons out, one in: the first drop carries the draw, the second drops alone.
+  a = world(
+    [weapon("s1", "Sword", { equipped: true, flags: { hand: "main" } }), weapon("d1", "Dagger", { equipped: true, flags: { hand: "off" } }), weapon("bw", "Short Bow", { missile: true })],
+    { flags: { weaponSets: { ranged: { main: "bw" } } } },
+  );
+  plan = planSwitch(a, "ranged", GESTURES.dropDraw);
+  check("two weapons out and one in under dropping: a drop that carries the draw, and a drop with no partner", stepsOf(plan) === "drop,drop" && plan.steps[0].items.length === 2 && plan.steps[1].items.length === 1 && plan.steps.every((s) => s.cost === costId(table, "drop")));
+  a = fighter();
 
   // A draw from a container reads the container's access.
   for (const access of ["action", "free"]) {
@@ -340,7 +373,7 @@ for (const table of TABLES) {
   plan = planSwitch(a, "ranged", GESTURES.sheatheDraw);
   check("two weapons out and one in: one pair, one lone sheathe the page prints no cost for", stepsOf(plan) === "sheatheDraw,sheathe" && plan.steps[1].cost === null && plan.total === null);
   plan = planSwitch(a, "ranged", GESTURES.dropDraw);
-  check("under dropping each weapon out is its own drop", stepsOf(plan) === "drop,drop,draw");
+  check("under dropping the same two out and one in is a drop carrying the draw and a drop alone", stepsOf(plan) === "drop,drop" && plan.steps[0].items.length === 2);
 }
 clearTable();
 
@@ -364,7 +397,7 @@ clearTable();
   check("nothing imported: every table step is blank, with the shipped page reference", plan.steps.every((s) => s.cost === null && s.cite === "ACKS-EQUIPMENT.weaponSwitch.cite") && plan.total === null);
   check("and the plan still proves its end state", plan.violations.length === 0 && ids(plan.incoming) === "bw");
   const drop = planSwitch(a, "ranged", GESTURES.dropDraw);
-  check("so a drop and draw is blank throughout", drop.steps.every((s) => s.cost === null) && drop.total === null);
+  check("so a drop and draw is blank throughout", drop.steps.length === 2 && drop.steps.every((s) => s.cost === null) && drop.total === null);
 }
 
 /* ------------------------------ waivers, and the entitled whose row was never read ------------------------------ */
@@ -380,7 +413,12 @@ for (const table of TABLES) {
   check(`a waiver that was read frees the steps it covers, and names the ability and its page (${tag})`, plan.steps.every((s) => s.cost === "free") && plan.total === "free" && plan.steps.every((s) => s.waivedBy[0]?.cite === "XX 5"));
   check("a step is waived only where the table cost was not already free", plan.steps.every((s) => s.waived === (costId(table, s.step) !== "free")) && plan.steps.every((s) => s.tableCost === costId(table, s.step)));
   plan = planSwitch(a, "ranged", GESTURES.dropDraw);
-  check("a drop is outside the waiver, and a lone draw it covers is free", plan.steps[0].step === "drop" && plan.steps[0].cost === costId(table, "drop") && !plan.steps[0].waived && plan.steps[1].cost === "free" && plan.steps[2].cost === "free" && plan.steps[2].waived);
+  check("a drop that carries its draw is outside the waiver, and the shield it covers is free", stepsOf(plan) === "drop,readyShield" && plan.steps[0].cost === costId(table, "drop") && !plan.steps[0].waived && plan.steps[0].waivedBy.length === 0 && plan.steps[1].cost === "free");
+  // A lone draw it covers, beside the drop that carries its partner's.
+  const spare = fighter([abilityItem("fx", FSS, [row("weapon"), row("shield")]), weapon("dg", "Dagger"), weapon("ax", "Hand Axe")]);
+  spare.flags[MOD].weaponSets.ranged = { main: "dg", off: "ax" };
+  plan = planSwitch(spare, "ranged", GESTURES.dropDraw);
+  check("a lone draw it covers is free", stepsOf(plan) === "drop,readyShield,draw" && plan.steps[0].cost === costId(table, "drop") && plan.steps[2].cost === "free" && plan.steps[2].waived);
 
   a = fighter([abilityItem("fx", FSS, [row("shield")])]);
   plan = planSwitch(a, "ranged", GESTURES.sheatheDraw);
@@ -392,6 +430,7 @@ for (const table of TABLES) {
   check("entitled and unread: the steps the waiver would cover are blank, not the table's cost", plan.steps.every((s) => s.cost === null && s.unread && s.tableCost === costId(table, s.step)) && plan.total === null);
   plan = planSwitch(a, "ranged", GESTURES.dropDraw);
   check("a drop, which no waiver covers, still reads its cost", plan.steps[0].step === "drop" && plan.steps[0].cost === costId(table, "drop") && !plan.steps[0].unread);
+  check("and the shield it does cover is blank", plan.steps[1].step === "readyShield" && plan.steps[1].cost === null && plan.steps[1].unread);
 
   // Entitlement is the stamp, never the name.
   const namesake = abilityItem("fy", "invented.other", []);
@@ -400,10 +439,16 @@ for (const table of TABLES) {
   plan = planSwitch(a, "ranged", GESTURES.sheatheDraw);
   check("an ability that carries the name and not the stamp entitles nothing", plan.steps.every((s) => !s.unread && s.cost === costId(table, s.step)));
 
-  // A row present but not read as waived is a read: the step is at its cost.
+  // A row present but not read as waived is unread, like a missing row: the covered steps are blank.
   a = fighter([abilityItem("fx", FSS, [row("weapon", { waived: undefined }), row("shield", { waived: false })])]);
   plan = planSwitch(a, "ranged", GESTURES.sheatheDraw);
-  check("a row present and not waived leaves the step at its table cost, not blank", plan.steps.every((s) => !s.unread && !s.waived && s.cost === costId(table, s.step)));
+  check("a row present and not read as waived blanks the steps it would cover", plan.steps.every((s) => s.cost === null && s.unread && !s.waived && s.tableCost === costId(table, s.step)) && plan.total === null);
+  a = fighter([abilityItem("fx", FSS, [row("weapon", { waived: "true" }), row("shield", { waived: true, condition: "invented text" })])]);
+  plan = planSwitch(a, "ranged", GESTURES.sheatheDraw);
+  check("a row that is not strictly true, or sits under a condition, is unread as well", plan.steps.every((s) => s.cost === null && s.unread));
+  a = fighter([abilityItem("fx", FSS, [row("weapon", { waived: false }), row("shield")])]);
+  plan = planSwitch(a, "ranged", GESTURES.sheatheDraw);
+  check("each kind is read on its own: the shield's read row frees its step while the weapon's unread row blanks its pair", plan.steps[0].cost === null && plan.steps[0].unread && plan.steps[1].cost === "free" && plan.steps[1].waivedBy.length === 1);
 
   // A waiver does not reach a draw from a container.
   a = fighter([abilityItem("fx", FSS, [row("weapon"), row("shield")])]);
@@ -464,7 +509,7 @@ putTable(COSTS);
   check("a dropped weapon is unequipped, its hand cleared and marked dropped", sw.system.equipped === false && sw.flags[MOD].thrownAway === DROPPED && !("hand" in sw.flags[MOD]));
   check("a shield leaving the hand is unequipped and never marked away", sh.system.equipped === false && !("thrownAway" in sh.flags[MOD]) && !a.written[0][1]["flags.acks-extras.thrownAway"]);
   check("the bow is equipped", a.items.get("bw").system.equipped === true && activeSet(a) === "ranged");
-  check("the set it returns is the plan carried out", out.plan.key === "ranged" && out.plan.steps.length === 3 && out.warnings.length === 0);
+  check("the set it returns is the plan carried out", out.plan.key === "ranged" && out.plan.steps.length === 2 && stepsOf(out.plan) === "drop,readyShield" && out.warnings.length === 0);
 
   const back = await switchWeaponSet(a, "melee", GESTURES.sheatheDraw);
   check("back to the set: the dropped sword is picked up, the bow sheathed, the shield readied", back.done && stepsOf(back.plan) === "sheathe,pickUp,readyShield");
@@ -547,7 +592,7 @@ for (const table of TABLES) {
   const cost = (step) => costId(table, step);
   const paralysed = ["cowering"];
 
-  // Drop and draw: the drop's cost and the shield's decide; the lone draw is blank.
+  // Drop and draw: the drop's cost and the shield's decide; the drop carries the bow's draw.
   const a = fighter([], { statuses: paralysed });
   const plan = planSwitch(a, "ranged", GESTURES.dropDraw);
   const anAction = plan.steps.some((s) => s.cost === "action");

@@ -237,7 +237,7 @@ function containerDraw(actor, item) {
 /**
  * Which steps a waiver kind spares: `weapon` the drawing and sheathing of a
  * weapon, `shield` the readying and slinging of a shield. A draw from a
- * container is outside it.
+ * container, a drop (paired with its draw or alone) and a pick-up are outside it.
  */
 const WAIVES = Object.freeze({ sheatheDraw: "weapon", sheathe: "weapon", draw: "weapon", readyShield: "shield" });
 
@@ -245,8 +245,8 @@ const WAIVES = Object.freeze({ sheatheDraw: "weapon", sheathe: "weapon", draw: "
  * Lay out one step with its cost. The table cost (`switchCost`, or the
  * container's access for a draw from one) is kept apart from the cost in force:
  * a waiver the import read makes a covered step free, a character entitled to a
- * waiver whose row was never read gets a blank, and anything else reads as its
- * table cost.
+ * waiver whose row is missing or was not read as waived gets a blank, and
+ * anything else reads as its table cost.
  */
 function layOut(step, items, { tableCost, kind = WAIVES[step], waivers, entitlement, source, container = null }) {
   let cost = tableCost;
@@ -286,12 +286,15 @@ function totalOf(steps) {
  * outgoing side: every drawn weapon and carried shield the set does not name. The
  * incoming side is what the set names that is not in the hands yet, an away item
  * (dropped or thrown) coming by a pick-up, or by its resting twin where a stack
- * row of it rests. The steps are, in order, `sheatheDraw` (an outgoing weapon
- * sheathed as an incoming one from the sheath side takes its place, which only the
- * `sheatheDraw` gesture pairs), `sheathe`, `drop` (the `dropDraw` gesture, a
- * weapon each), `readyShield` for each shield out, `draw`, `pickUp`, and
- * `readyShield` for each shield in. A draw from a container costs that
- * container's `gear.access` and is never waived.
+ * row of it rests. Each outgoing weapon is paired with an incoming weapon drawn
+ * from the sheath side (not from a container, not an away one), and the pair is
+ * one step: `sheatheDraw` under the `sheatheDraw` gesture, `drop` under `dropDraw`
+ * (the drop carries the draw, one table entry pricing both). The steps are, in
+ * order, those pairs, a lone `sheathe` (`sheatheDraw` gesture) or a lone `drop`
+ * (`dropDraw`) for an outgoing weapon with no partner, `readyShield` for each
+ * shield out, `draw`, `pickUp`, and `readyShield` for each shield in. A lone
+ * `draw` outside a container has no cost read. A draw from a container costs that
+ * container's `gear.access` and is never waived, and a `drop` is never waived.
  *
  * The end state is proved with the loadout (`loadoutOf`, as `settleHands` takes
  * it): `violations` is every blocking violation the planned hands would carry.
@@ -352,10 +355,11 @@ export function planSwitch(actor, key, gesture, { loadoutOf = getLoadout, twinOf
   const inShields = plan.incoming.filter((w) => !isWeapon(w.item));
   const fromSheath = (w) => !w.away && !containedIn(w.item);
 
-  let partners = [];
-  if (!dropping) partners = inWeapons.filter(fromSheath).slice(0, outWeapons.length);
+  // Each outgoing weapon takes one incoming weapon from the sheath side into one step: the sheathe-and-draw pair, or the drop that carries its draw.
+  const pairStep = dropping ? "drop" : "sheatheDraw";
+  const partners = inWeapons.filter(fromSheath).slice(0, outWeapons.length);
   const paired = new Set(partners.map((w) => w.item.id));
-  partners.forEach((w, i) => steps.push(layOut("sheatheDraw", [outWeapons[i], w.item], { ...ctx, tableCost: switchCost("sheatheDraw") })));
+  partners.forEach((w, i) => steps.push(layOut(pairStep, [outWeapons[i], w.item], { ...ctx, tableCost: switchCost(pairStep) })));
   for (const item of outWeapons.slice(partners.length)) {
     steps.push(layOut(dropping ? "drop" : "sheathe", [item], { ...ctx, tableCost: switchCost(dropping ? "drop" : "sheathe") }));
   }

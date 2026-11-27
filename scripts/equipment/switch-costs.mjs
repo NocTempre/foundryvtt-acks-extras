@@ -16,8 +16,9 @@
  * An ability can waive the action of a step. `switchWaivers` reads that off the
  * ability's own `swapWaiver` rows, which the import writes only where the book's
  * text states it. A character holding the ability whose rows were never read is
- * told apart (`waiverEntitlement`): the steps the waiver would cover are then
- * blank, never shown at the unwaived cost.
+ * told apart (`waiverEntitlement`), whether its rows are missing or present and
+ * not read as waived: the steps the waiver would cover are then blank, never
+ * shown at the unwaived cost.
  */
 import { ACCESS_COSTS } from "../lib/vocab.mjs";
 import { PRIORITY, citeOf, getDoc, getLayer, hasDoc } from "../lib/tables.mjs";
@@ -74,6 +75,9 @@ export const SWAP_WAIVER_TARGET = "swapWaiver";
 /** What a `swapWaiver` row's `waives` may name, each answered by `switchWaivers`. */
 export const WAIVER_KINDS = Object.freeze(["weapon", "shield"]);
 
+/** Is this `swapWaiver` row one that waives, read as true and under no gate or condition? */
+const appliesWaiver = (spec) => spec.waived === true && WAIVER_KINDS.includes(spec.waives) && !spec.gate?.kind && !spec.condition;
+
 /**
  * Which steps the actor's abilities waive the action of, and the abilities that
  * say so: `{weapon, shield, sources: {weapon, shield}}`, each flag a boolean and
@@ -88,7 +92,7 @@ export const WAIVER_KINDS = Object.freeze(["weapon", "shield"]);
 export function switchWaivers(actor) {
   const sources = { weapon: [], shield: [] };
   for (const { item, spec } of consumedRows(actor, SWAP_WAIVER_TARGET)) {
-    if (spec.waived !== true || !WAIVER_KINDS.includes(spec.waives) || spec.gate?.kind || spec.condition) continue;
+    if (!appliesWaiver(spec)) continue;
     const name = String(item?.name ?? "").trim();
     const cite = String(item?.getFlag?.(MODULE_ID, "cookbook")?.cite ?? item?.flags?.[MODULE_ID]?.cookbook?.cite ?? "").trim();
     const held = sources[spec.waives];
@@ -107,10 +111,10 @@ export const WAIVER_ABILITY_ID = "def.prof.fightingStyleSpecialization";
  * For each waiver kind, whether the actor holds the ability entitled to it and
  * whether its row was left unread: `{weapon, shield}`, each `{entitled, unread}`.
  * `unread` is true where the actor is entitled and no copy of the stamped ability
- * carries a `swapWaiver` row of that kind at all, which is what an import made
- * before the rows were read, or from a copy whose page did not state them, leaves.
- * A row that is present and not read as `waived` is read, and its step is
- * unwaived. The caller leaves an unread kind's steps blank.
+ * carries a `swapWaiver` row of that kind that `switchWaivers` applies: a missing
+ * row, a row not read as `waived`, and a row under a gate or condition are all
+ * the same, since the ability's text was not read as granting the waiver. The
+ * caller leaves an unread kind's steps blank, never at the unwaived cost.
  * @param {object|null} actor
  * @returns {{weapon: {entitled: boolean, unread: boolean}, shield: {entitled: boolean, unread: boolean}}}
  */
@@ -118,6 +122,6 @@ export function waiverEntitlement(actor) {
   const entitled = [...(actor?.items ?? [])].some((i) => i?.type === "ability" && cookbookId(i) === WAIVER_ABILITY_ID);
   const rows = entitled ? consumedRows(actor, SWAP_WAIVER_TARGET).filter(({ item }) => cookbookId(item) === WAIVER_ABILITY_ID) : [];
   const out = {};
-  for (const kind of WAIVER_KINDS) out[kind] = { entitled, unread: entitled && !rows.some(({ spec }) => spec.waives === kind) };
+  for (const kind of WAIVER_KINDS) out[kind] = { entitled, unread: entitled && !rows.some(({ spec }) => spec.waives === kind && appliesWaiver(spec)) };
   return out;
 }

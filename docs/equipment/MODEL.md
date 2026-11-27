@@ -1194,9 +1194,10 @@ reader's own book gave them. Nothing falls back to a shipped number.
   pick. A copy whose book did not state it, or never imported, waives nothing.
   `waiverEntitlement(actor)` tells a character that holds the ability (the
   cookbook stamp `def.prof.fightingStyleSpecialization`, never the name) and
-  carries no `swapWaiver` row of a kind from one that has the row read as not
-  waived: the first gets the steps that kind covers blank (RR p. 111 as the
-  tooltip), the second the unwaived cost. No ability name stands in for a row.
+  has no `swapWaiver` row of a kind that `switchWaivers` applies (a missing row,
+  one not read as waived, one under a gate or condition) from one that does not
+  hold it: the first gets the steps that kind covers blank (RR p. 111 as the
+  tooltip), never the unwaived cost. No ability name stands in for a row.
 - **Weapon Finesse sizes and the unarmed strike die** (RR 121 and RR 299). The
   `weaponFinesse` and `unarmedStrike` tables of the `equipment` ruledata doc
   are `proseValues` reads (`sizeList` and `dice` takes). `attack-mods.mjs`
@@ -1485,17 +1486,20 @@ now, `setSlot(actor, key, slot, value)` writes one slot under those rules.
 
 `planSwitch(actor, key, gesture)` writes nothing. What is in the hands now and
 the set does not name is outgoing; what the set names and is not in the hands is
-incoming. Its steps are `sheatheDraw` (an outgoing weapon sheathed as an
-incoming one from the sheath side takes its place, which only the
-`sheatheDraw` gesture pairs), `sheathe`, `drop` (one per outgoing weapon under
-`dropDraw`; a shield is never dropped, it is slung, recorded as unequipped),
-`readyShield`, `draw` and `pickUp` (an incoming item that is away). Each step
-carries the cost in force and the table's apart (`cost`, `tableCost`), whether a
-waiver made it free (`waived`, `waivedBy`), `unread` for a covered step of an
-entitled character whose rows were never read, and its page. The table costs are
-`switch-costs.mjs`'s; a lone `draw` costs the `gear.access` of the container
-holding the weapon and is blank otherwise, and a draw from a container, a drop
-and a pick-up are outside the waiver. The total is the count of action steps,
+incoming. Each outgoing weapon is paired with an incoming weapon drawn from the
+sheath side (not from a container, not an away one), and the pair is one step:
+`sheatheDraw` under the `sheatheDraw` gesture, `drop` under `dropDraw`, the drop
+carrying the draw because one table entry prices both. The other steps are
+`sheathe` (an outgoing weapon with no partner under `sheatheDraw`), `drop` (the
+same under `dropDraw`; a shield is never dropped, it is slung, recorded as
+unequipped), `readyShield`, `draw` and `pickUp` (an incoming item that is away).
+Each step carries the cost in force and the table's apart (`cost`, `tableCost`),
+whether a waiver made it free (`waived`, `waivedBy`), `unread` for a covered step
+of an entitled character whose waiver row is missing or was not read as waived,
+and its page. The table costs are `switch-costs.mjs`'s; a lone `draw` outside a
+container is blank, a draw from a container costs that container's
+`gear.access`, and a draw from a container, a drop (paired or alone) and a
+pick-up are outside the waiver. The total is the count of action steps,
 `"free"` where all are free, null where any step is blank. An away stack row
 whose resting twin exists draws the twin and the slot is rebound (`rebinds`).
 The plan also proves its end state through `getLoadout(actor, {overrides})`,
