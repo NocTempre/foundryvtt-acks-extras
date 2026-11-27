@@ -85,6 +85,10 @@ Hooks.once("init", () => {
   // as literals for the same reason.
   expectTables(RULEDATA_DOC, ["spellBookPages", "spellBookBlank", "spellBookScribing"]);
 
+  // What each step of changing the weapons in hand costs in actions
+  // (`switch-costs.mjs` SWITCH_TABLE), written as a literal for the same reason.
+  expectTables(RULEDATA_DOC, ["weaponSwitch"]);
+
   // Every weapon reader asks the weapon seam; this is the source behind it, the
   // imported rows placed against the imported lists.
   registerWeaponSource(librarySource);

@@ -1269,6 +1269,43 @@ function takePatronym(cased) {
   return out;
 }
 
+/** A run-in head naming an action in lieu of another action, ending in its colon; group 1 is the action it stands in for. */
+const IN_LIEU_HEAD = /action\s*in\s*lieu\s*of\s*([a-z]+)\s*:/g;
+/** The words that name the movement action, which the `actionCost` take answers `action` for. */
+const IN_LIEU_MOVEMENT = /action\s*in\s*lieu\s*of\s*movement(?![a-z])/;
+/**
+ * A clause saying a thing costs no action: a negated verb of spending, or "no", then the action, which may be named
+ * the movement action and must not be named any other. Cut off short of its end, it does not match.
+ */
+const NO_ACTION = /\b(?:(?:not|never)\s+(?:require|take|cost|use|need|spend)s?|(?:cost|take|require)s?\s+no)\s+(?:an?\s+)?action\b(?:\s*in\s*lieu\s*of\s*movement(?![a-z]))?(?!\s*in\s*lieu)/g;
+
+/**
+ * The `actionCost` take: which `ACCESS_COSTS` key a movement-action list entry gives its step, or undefined.
+ *
+ * With `spec.listHead` the window is the text before the entry's opening words, and the entry is read from the list
+ * it sits under: the LAST in-lieu head in the window decides, `action` when it stands in for movement and nothing
+ * for any other head. Without it the window is the text after the anchor and only its first clause is read: a clause
+ * saying a thing costs no such action answers `free`, one naming the movement action un-negated answers `action`.
+ * A clause that carries any other negation, names the action both ways, or runs past the window before it ends
+ * answers nothing, so a figure is never guessed from half a sentence.
+ */
+function takeActionCost(window, spec) {
+  if (spec.listHead) {
+    let head;
+    for (const m of window.matchAll(IN_LIEU_HEAD)) head = m;
+    return head?.[1] === "movement" ? "action" : undefined;
+  }
+  const end = window.search(/[.;)]/);
+  if (end < 0) return undefined;
+  const clause = window.slice(0, end);
+  const rest = clause.replace(NO_ACTION, " ");
+  const negated = rest !== clause;
+  const stillNegated = /\b(?:not|no|never|without|nor)\b|n['’]t\b/.test(rest);
+  const names = IN_LIEU_MOVEMENT.test(rest);
+  if (negated) return names || stillNegated ? undefined : "free";
+  return names && !stillNegated ? "action" : undefined;
+}
+
 /**
  * One `take` micro-pattern applied to a lowercased text window: the figure the
  * named take reads from it, or undefined. A `proseValues` recipe and a seat-side
@@ -1362,6 +1399,8 @@ export function takeProse(window, take, spec = {}, recipe = null) {
       const list = [...new Set(nouns)];
       return list.length ? list : undefined;
     }
+    case "actionCost":
+      return takeActionCost(window, spec);
     case "rarityTier": {
       // rarity ladder word → camel key ("very rare" → "veryRare")
       const m = window.match(/\b(ubiquitous|common|uncommon|very rare|extremely rare|rare|legendary)\b/);

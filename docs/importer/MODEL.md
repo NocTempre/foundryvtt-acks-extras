@@ -1992,6 +1992,18 @@ recipe holds no carrier's name. `lib/vocab.mjs` `retrievalAccess` answers a
 carrier's side from them, and blank with nothing imported (`docs/lib/MODEL.md`,
 "Slots").
 
+The same page's list of actions in lieu of movement reads as the `equipment`
+document's `weaponSwitch` table with the `actionCost` take (`takeActionCost`,
+`table-extract.mjs`), which answers an `ACCESS_COSTS` id or nothing. With
+`listHead` the window is the text before a list entry's opening words and the
+last in-lieu head in it decides (`action` for the movement head, nothing for any
+other); without it the first clause after the anchor is read, `free` where it
+says the step costs no such action and `action` where it names the movement
+action un-negated. A clause with any other negation, one naming the action both
+ways, or one the window ends before it does answers nothing, so a figure is
+never guessed from half a sentence (`docs/equipment/MODEL.md`, "Figures the book
+prints").
+
 Item loss reads JJ 398 into two more `equipment` tables: `itemLoss` (six
 `proseValues` figures) and `itemLossMaterials`, a `gridRows` whose row keys are
 `lib/vocab.mjs` `DAMAGE_TYPES` keys and whose one cell, `materials`, is read by

@@ -319,6 +319,34 @@ check("the word keeps the page's case", read(["the LONGHOUSE stands"], [{ key: "
   check("a page reference reads as a citation", tk("see ACKS II RR p. 77).", "cite") === "RR p.77");
   check("matches reads every occurrence into named fields", JSON.stringify(tk("a 2lb jar spans 4 and a 7lb jar spans 9", "matches", { re: "(\\d+)lb jar spans (\\d+)", fields: ["lb", "span"] })) === '[{"lb":2,"span":4},{"lb":7,"span":9}]');
   check("a sizes list with unequal counts reads nothing", tk("Kell and dorn carry 3lb size respectively", "respectively", { unit: "lb" }) === undefined);
+
+  // `actionCost`: an ACCESS_COSTS id from an INVENTED list, or nothing.
+  const list = read(
+    [
+      "Chores of the day: Action in Lieu of Movement: Do one small chore. The doer may:",
+      "Polish a boot or a buckle.",
+      "Wax a wand. (Dusting it first does not require an action in lieu of movement.)",
+      "Tilt a helm.",
+      "Action in Lieu of Attacking: Do one long chore. The doer may:",
+      "Weigh a coin.",
+    ],
+    [
+      { key: "polish", find: "polish a boot", before: true, take: "actionCost", listHead: true, span: 400 },
+      { key: "tilt", find: "tilt a helm", before: true, take: "actionCost", listHead: true, span: 400 },
+      { key: "weigh", find: "weigh a coin", before: true, take: "actionCost", listHead: true, span: 400 },
+      { key: "noHead", find: "polish a boot", before: true, take: "actionCost", listHead: true, span: 30 },
+      { key: "dust", findRe: "\\(\\s*dusting", take: "actionCost", span: 160 },
+    ],
+  );
+  check("a list entry reads the movement head above it, past the clause that ends in a colon", list.polish === "action" && list.tilt === "action");
+  check("an entry under another in-lieu head, or with no head in its window, reads nothing", !("weigh" in list) && !("noHead" in list));
+  check("a parenthetical saying it costs no such action reads free", list.dust === "free");
+  const cost = (text, span = 400) => tk(text, "actionCost", { span });
+  check("a clause naming the movement action un-negated reads action", cost("Folding a cloak requires an action in lieu of movement.") === "action");
+  check("a clause costing no action, with or without the type named, reads free", cost("A cloak costs no action.") === "free" && cost("Folding it does not take an action in lieu of movement.") === "free");
+  check("a negated action of another type, or a negation the take does not know, reads nothing", cost("It does not require an action in lieu of attacking.") === undefined && cost("It is not a free action.") === undefined && cost("It is not free: it takes an action in lieu of movement.") === undefined);
+  check("a clause naming the action both ways reads nothing", cost("It does not require an action in lieu of movement, but a second one takes an action in lieu of movement.") === undefined);
+  check("a clause cut short by the window, or that names no action, reads nothing", cost("Folding it does not require an action in lieu of movement.", 42) === undefined && cost("A cloak is folded.") === undefined && cost("A cloak is folded, then an action in lieu of movement follows") === undefined);
 }
 
 console.log(`test-prose-values: ${pass} checks passed.`);

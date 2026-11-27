@@ -107,6 +107,8 @@ const TABLES = {
     "scavengedCaps",
     // A spell book's pages, a blank book's price and one scribed level's value.
     "spellBookPages", "spellBookBlank", "spellBookScribing",
+    // What each step of switching the weapons in hand costs in actions.
+    "weaponSwitch",
   ],
   // The ring place's capacity: one count the wear-slot reader answers from.
   wearSlots: ["ringCapacity"],
@@ -1170,6 +1172,13 @@ for (const [table, key] of [["spellBookBlank", "value"], ["spellBookScribing", "
     if (isNum(out?.[key]) && out[key] < 0) fail(`${key}: below zero`);
   };
 }
+// The weapon-switch costs: every declared step reads, each an ACCESS_COSTS id (`action` or `free`), and no step the page prints no cost for is invented.
+VERIFY["equipment.weaponSwitch"] = (out, recipe, fail) => {
+  proseKeys(out, recipe, fail);
+  for (const v of recipe.values) if (out?.[v.key] !== undefined && !["action", "free"].includes(out[v.key])) fail(`${v.key}: not an access cost id`);
+  const declared = recipe.values.map((v) => v.key);
+  for (const key of Object.keys(out ?? {})) if (!declared.includes(key)) fail(`${key}: a step no value declares`);
+};
 VERIFY["equipment.itemLossMaterials"] = (out, recipe, fail) => {
   for (const { key, row } of keyedRows(out, recipe, fail)) {
     if (!Array.isArray(row.materials)) fail(`row ${key}: materials is not a list`);

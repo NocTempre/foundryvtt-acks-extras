@@ -1165,6 +1165,20 @@ reader's own book gave them. Nothing falls back to a shipped number.
   item's own description (`profiles.mjs` `loadedStated`: a "counts as N items"
   clause) and never from source; `encumbranceDelta6` corrects a quiver's
   encumbrance only where the item states one and has contents.
+- **What each step of changing the weapons in hand costs** (RR 294, Movement
+  Actions). The `weaponSwitch` table of the `equipment` ruledata doc is a
+  `proseValues` read with the `actionCost` take: `sheatheDraw`, `pickUp` and
+  `readyShield` are list entries read from the list head above them, and `drop`
+  is the parenthetical after the sheathing entry. Each is an `ACCESS_COSTS` id
+  (`action` or `free`) or absent where the read could not decide. `switch-costs.mjs`
+  `switchCost(step)` answers the id or null, so a step with no read is blank
+  and so is any total built from it; `switchCostSource()` says whether a tooltip
+  names the Judge's override, the page the import recorded, or with nothing
+  imported the shipped page reference alone. A bare `sheathe` step is read by no
+  value, the page printing no cost for it; a Judge's override of the table (the
+  Ruledata Browser replaces a table whole, so it restates the other steps) may
+  carry a `sheathe` id and `switchCost("sheathe")` reads it. A step drawn from a
+  container costs the container's `gear.access` and is no entry of this table.
 - **Weapon Finesse sizes and the unarmed strike die** (RR 121 and RR 299). The
   `weaponFinesse` and `unarmedStrike` tables of the `equipment` ruledata doc
   are `proseValues` reads (`sizeList` and `dice` takes). `attack-mods.mjs`

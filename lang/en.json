@@ -2471,6 +2471,9 @@
       "free": "Free",
       "action": "Action in lieu of movement"
     },
+    "weaponSwitch": {
+      "cite": "RR p. 294"
+    },
     "helm": {
       "light": "Light",
       "heavy": "Heavy (enclosing)",

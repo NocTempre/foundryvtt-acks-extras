@@ -2453,7 +2453,7 @@ const SHARED_TABLE_RECIPES = {
     },
   },
   equipment: {
-    source: { book: "ACKS II Revised Rulebook + Judges Journal + Monstrous Manual", pages: "RR 15, 109, 121, 127, 140, 145, 160, 181, 296, 299, 305-306, 391; JJ 252, 398; MM 56" },
+    source: { book: "ACKS II Revised Rulebook + Judges Journal + Monstrous Manual", pages: "RR 15, 109, 121, 127, 140, 145, 160, 181, 294, 296, 299, 305-306, 391; JJ 252, 398; MM 56" },
     tables: {
       // The weapon sizes the finesse proficiency takes (RR ch. 3): the size words
       // its own sentence names, read as a list.
@@ -2668,6 +2668,29 @@ const SHARED_TABLE_RECIPES = {
         printedPage: 391,
         locate: "Component Cost: None",
         values: [{ key: "perLevel", find: "material cost:", take: "gp", span: 20 }],
+      },
+      // What each step of putting one weapon away and taking another out costs
+      // in actions (RR 294, the Action in Lieu of Movement list). Three steps
+      // are list entries, each anchored on its opening words and read from the
+      // list head before it; the fourth is the parenthetical after the sheathing
+      // entry, read from its own first clause. Each answers an `ACCESS_COSTS`
+      // key (`action` | `free`) or nothing: `equipment/switch-costs.mjs`
+      // `switchCost` answers null for a step nothing read. The anchors are the
+      // entries' opening words and never a cost. A `sheathe` key is read by no
+      // value: the page states no cost for a bare sheathing, and a Judge's
+      // override of this table may carry one.
+      weaponSwitch: {
+        shape: "proseValues",
+        book: "rr",
+        printedPage: 294,
+        locate: "retrieve an item from",
+        locateBare: true,
+        values: [
+          { key: "sheatheDraw", findRe: "sheathe\\s*a\\s*weapon", before: true, take: "actionCost", listHead: true, span: 1400 },
+          { key: "pickUp", findRe: "pick\\s*an\\s*item", before: true, take: "actionCost", listHead: true, span: 1400 },
+          { key: "readyShield", findRe: "ready\\s*or\\s*loosen", before: true, take: "actionCost", listHead: true, span: 1400 },
+          { key: "drop", findRe: "\\(\\s*dropping", take: "actionCost", span: 160 },
+        ],
       },
       scavengedPiercingSlashing: scavengedGrid({
         locate: "Piercing/Slashing Weapons",
