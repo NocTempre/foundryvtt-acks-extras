@@ -68,7 +68,8 @@ shield, the shirt or a dashed box, cycling with the shield, without it and
 unarmoured on click; movement for the mode you are in, amber or red when the
 load slows you, with a menu of the six modes; the grip, two hands open or
 clenched, joined on one haft for a two-handed weapon, with the cleave count
-beside them and a menu to draw, sheathe or change grip; what you see by —
+beside them and a menu to draw, sheathe, change grip or switch
+[weapon sets](equipment.md#weapon-sets); what you see by —
 a burning source with its reach and burn-down, daylight, a dark sense, or
 the dark at 0′ — with a menu to light, douse, shutter or ready a torch; and
 the party: how many of the character's henchmen are on the scene, with an

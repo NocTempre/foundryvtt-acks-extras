@@ -710,3 +710,112 @@ https://claude.ai/artifact/Ukr95yfa3ddjdsaCkPGkXb):
   Wilderness tab → Camp.
 - The import report reads oddly when the character carried only an item from
   before the import: the same Import official sheet path.
+
+### 2026-11-27, B14b
+
+Two rows held under the claim `burn-B14b`, and the release the batch map
+asked for between them. T-0912 was built on `topic/weapon-sets` and landed on
+`main` slice by slice, each through the branch tool's full gate. Nothing is
+pushed after the release.
+
+- Released in v2026.11.27: T-0923 (3c7738c6, 0c579507, 8873e12b), with
+  20 other rows flipped to released.
+- Fixed, unreleased: T-0912 in S1 335e3bd7 599579a1 (the switch costs are read
+  from the Revised Rulebook), S2 601a8ea2 (Fighting Style Specialization's
+  waiver read from its own text), S3 250fd368 fbed3a56 ae07f75a (sets and the
+  switch), S4 19629165 837addee (the module sheet), S5 a54349dc (core's sheet),
+  764877cd (the Recover Thrown Weapons macro), and 24a5ef01 with this entry's
+  commit (docs). The orchestrator ruled the architect's questions and approved
+  the board (https://claude.ai/artifact/AfEVSxFnayWyTcgmuW2sAb) under "Design
+  before build"; the rulings and the owner's words are in equipment DECISIONS
+  (2026-11-27).
+- Three findings registered `new`: T-0927 to T-0929 (two spellings of one page
+  reference, a recipe trial that misses, a suite that needs a node flag run
+  alone).
+
+The release, v2026.11.27: release commit eb7ff5a7, tagged and pushed with its
+tag in one atomic push. Preflight at eb7ff5a7 clear. The Release and Docs site
+workflows succeeded on it; Toolchain check did not fire (no toolchain path
+changed). The manifest resolves 2026.11.27. Smoke walk `window-contract`:
+248 pass, 0 fail, from a real load with the recorder attached before `init`
+(its first run stopped on an unset browser path, an environment fault). The
+working-tree `npm test` exited 0. Left stale by the release: the generated
+API reference and the site's architecture page.
+
+Walked live on `main`, lane B, the Judge seat and a Player seat that owns the
+fighter. All of it ran before this session learned of the owner's reservation
+of the local server ("I'm actually going to reserve the local client for my
+testing now, so it should not be accessed anymore unless specifically
+directed", relayed by a peer). Its driver port also collided with a peer's
+import browser, so the runs opened their tabs there. Nothing was run on the
+local server after that.
+
+- S1 and S2 (8 pass, 0 fail): every switch step was blank before the import.
+  After Import Tables (equipment) four steps answered a cost and a lone sheathe
+  stayed blank, with the page recorded. Update Abilities gave the
+  specialization's library copy its two waiver rows, read as waived, and a
+  specialist's waivers named the ability and its page.
+- S3 by the api (18 pass, 0 fail): remember, both gestures planned and
+  switched, a dropped bow picked up, a stack slot drawing one javelin and
+  folding back, the specialist's switch free, and under a condition that stops
+  movement the Player refused with nothing moved and the Judge warned and
+  switched.
+- S4 on the module sheet, real clicks (20 pass, 1 miss): two set rows with the
+  one in hand marked; every control named and none with a title; totals with
+  page tooltips. Drop and draw dropped the sword, slung the shield and
+  posted a notice. The dropped row read On the ground with a Pick up naming its
+  page, and Pick up cleared it. In a started combat a public card spoken by the
+  fighter listed the steps. The Player was refused under the condition, and the
+  Judge was warned and switched. The specialist's buttons read Free. A Main
+  select stored its pick and the sheet stayed open. The miss was the grip menu
+  clicked while a newly joined seat was still redrawing the sheet; three probes
+  after it opened the menu on the first click, with both switch entries naming
+  a page.
+- S5 on core's sheet, real clicks (14 pass, 0 fail): the Worn & Wielded strip,
+  its switches, the dropped row's tag and Pick up with the Draw control back
+  after it, the strip with empty hands, and no strip on a character with no set.
+- No error logged on either seat in any walk.
+
+Deleted and kept:
+
+- Kept: `equipment/weapon-sets-fighter` and `equipment/weapon-sets-specialist`
+  (with this batch's own tag), left with the melee set in hand, nothing away
+  and no condition. Their recipe is the equipment TESTING section "Weapon
+  sets".
+- Swept by id: each S4 run's card (removed 1, missing 0, failed 0, twice;
+  the combat was deleted at its step's end and read missing). S5's throwaway
+  character was also swept by id (removed 1). The macro check threw at its
+  start, before it wrote anything.
+
+Checked offline only:
+
+- The unit suites each slice touched (`test-weapon-sets` 230 checks, the
+  importer's recipe and prose suites, the equipment, equipment-tab and
+  character-sheet suites), and each landing's full gate.
+- The Recover Thrown Weapons macro: its regenerated command parses and reads
+  the new notice. It was not run live, because the world's compiled pack was
+  not rebuilt (a peer seat was joined, then the server was reserved).
+
+Not checked:
+
+- A Judge's override of the switch table carrying a sheathe cost, through the
+  Ruledata Browser.
+- A seat that observes the fighter without owning it: no such seat was free.
+  The owner gate is in the code on both sheets.
+- Keyboard reach, a large type size and narrow widths on the new rows and the
+  strip; a sheet in a detached window.
+- The single Draw label the design notes mention for a set with nothing to put
+  away: not built. Both buttons show the same draw.
+
+To try (approved by the orchestrator, not the owner; board
+https://claude.ai/artifact/AfEVSxFnayWyTcgmuW2sAb):
+
+- Saving and switching sets: Actors sidebar tab → a character → its sheet →
+  Equipment tab → Weapon sets.
+- A dropped weapon and Pick up: the same tab, the weapon's row in Carried.
+- The switch from the rail: the same sheet → the grip cell on the right rail.
+- The sets on the system's own sheet: a character's core sheet → its inventory
+  → Worn & Wielded.
+- A specialist's free switch: Items sidebar → Update Abilities, then the same
+  Weapon sets rows on a character holding the specialization.
+- The card in a fight: start a combat with the character in it, then switch.

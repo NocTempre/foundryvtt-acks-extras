@@ -88,8 +88,14 @@ for free, and the hover names the ability. The ability's waiver arrives with the
 book: in a world that had it before, the Judge runs **Update Abilities** (at the
 top of the Items sidebar) once.
 
-The same switch is in the menu of a weapon row's hand cell, one entry for each
-way of switching to each set that is not in hand.
+The same switch is in the menu of the grip cell on the sheet's right rail, one
+entry for each way of switching to each set that is not in hand.
+
+On the system's own character sheet the sets show under **Worn & Wielded**, one
+line each with what it holds, and the set not in hand has the same two buttons.
+Sets are chosen on the module's sheet; once one is saved the line appears, even
+with empty hands. A dropped weapon's row there is tagged too, with its own
+**Pick up**.
 
 In a combat that has started, a switch posts a chat card with its steps and
 total; otherwise a notice says which set is now in hand. A set that would leave

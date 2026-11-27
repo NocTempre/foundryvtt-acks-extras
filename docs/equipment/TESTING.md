@@ -2027,6 +2027,22 @@ by a scratch driver through the capture driver; no walk script is kept.
 - A shield in hand carries no `hand` flag; tell it by `system.equipped`.
 - Report keys, booleans and counts from a scripted step, never a cost's text:
   the cost is the Judge's book's.
+- A page the import recorded reads `RR p.294`, with no space, beside the shipped
+  `RR p. 294`: match a tooltip's page with `/RR p\.\s*\d+/`.
+- The module sheet's controls: `[data-action="weaponSetSwitch"][data-set][data-gesture]`,
+  `[data-action="weaponSetRemember"]`, `select[data-weapon-set-slot]`, and
+  `[data-action="pickUpItem"]` on a gear row; the grip cell is
+  `[data-action="gripMenu"]` on the rail, and its menu is
+  `.acks-extras-frame__menu`. A seat that has just joined re-renders the sheet
+  for about two seconds after it opens, and a menu opened in that window is
+  drawn away; wait for the sheet to settle before clicking the grip cell.
+- Core's sheet: the strip is `.sheet-inventory .acks-equipment-wset`, one
+  `.acks-equipment-wset__set` per set (`is-active` on the set in hand), its
+  buttons named by their first text node; an away row carries
+  `.acks-equipment-away` and its Pick up is the row's `.acks-equipment-wset__btn`.
+- A started combat for step 5: `Combat.create({scene: null, active: true})`, a
+  combatant `{actorId}`, then `startCombat()`; track the combat and the card,
+  and delete the combat at the step's end.
 
 ### Steps
 
@@ -2065,9 +2081,25 @@ by a scratch driver through the capture driver; no walk script is kept.
 9. Put the grabbed status on the fighter. As the player, switch. *Observable:*
    refused with the condition named, nothing moved. As the Judge, switch.
    *Observable:* a warning, and the switch goes ahead.
-10. From the grip cell's menu (Equipment tab, a weapon row's hand cell), pick
-    the other set's entry. *Observable:* the same switch as the row's button,
-    with the same cost tag.
+10. From the grip cell's menu (the module sheet's right rail), pick the other
+    set's entry. *Observable:* one entry per gesture, each labelled with the set
+    and what it draws, carrying the same cost tag as the row's button and a
+    page in its tooltip; picking one makes the same switch.
+11. On the melee set's Main list pick another weapon. *Observable:* the set
+    stores it and the sheet stays open (the select writes the set, not the form).
+12. Open the fighter's core sheet as the player. *Observable:* Worn & Wielded
+    carries a line per set, the one in hand marked In hand, the other with both
+    buttons, each with a total and a page in its tooltip. Press Drop and draw:
+    the redrawn sword row is tagged, has a Pick up naming a page and no Draw
+    control; Pick up gives the Draw control back.
+13. Unequip everything on the fighter and reopen core's sheet. *Observable:* the
+    strip still shows, neither set in hand, each with both buttons; Sheathe and
+    draw to melee puts the set in hand. A character with no set saved (a
+    throwaway actor, tracked and swept) shows no strip.
+14. With a weapon dropped, run the Recover Thrown Weapons macro (ACKS Extras
+    Macros compendium) with the fighter's token selected. *Observable:* the
+    weapon is carried again and one card names it; run again, an info notice
+    says there is nothing thrown or dropped.
 
 ### Teardown
 
