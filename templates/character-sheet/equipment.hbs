@@ -22,6 +22,48 @@
     <div class="acks-extras-frame__bar is-thin{{#if eq.load.tone}} is-{{eq.load.tone}}{{/if}}"{{#if eq.load.hint}} data-tooltip="{{eq.load.hint}}"{{/if}}><i style="width: {{eq.load.pct}}%"></i>{{#if eq.load.phantom}}<s style="left: {{eq.load.pct}}%; width: {{eq.load.phantom}}%"></s>{{/if}}{{#each eq.load.ticks}}<u style="left: {{this}}%"></u>{{/each}}</div>
   </div>
 
+  <section class="acks-extras-wset" aria-label="{{localize 'ACKS-EQUIPMENT.weaponSwitch.section'}}">
+    <div class="acks-extras-frame__rule">
+      <span class="acks-extras-frame__rule-title">{{localize "ACKS-EQUIPMENT.weaponSwitch.section"}}</span>
+      <span class="acks-extras-frame__rule-note">{{localize "ACKS-EQUIPMENT.weaponSwitch.sectionNote"}}</span>
+    </div>
+    {{#each eq.weaponSets as |ws|}}
+    <div class="acks-extras-wset__set{{#if ws.active}} is-active{{/if}}" role="group" aria-label="{{ws.label}}">
+      <div class="acks-extras-wset__name">
+        <span class="acks-extras-wset__title">{{ws.label}}</span>
+        {{#if ws.active}}<span class="acks-tag acks-tag--solid"><i class="fa-solid fa-diamond" inert></i> {{localize "ACKS-EQUIPMENT.weaponSwitch.inHand"}}</span>{{/if}}
+      </div>
+      <label class="acks-field"><span class="acks-label">{{localize "ACKS-EQUIPMENT.weaponSwitch.main"}}</span>
+        <select class="acks-input" data-weapon-set-slot data-set="{{ws.key}}" data-slot="main"{{#unless eq.editable}} disabled{{/unless}}>
+          {{#each ws.main.options}}<option value="{{id}}"{{#if selected}} selected{{/if}}>{{name}}</option>{{/each}}
+        </select>
+      </label>
+      <label class="acks-field"><span class="acks-label">{{localize "ACKS-EQUIPMENT.weaponSwitch.off"}}</span>
+        {{#if ws.off.both}}
+        <select class="acks-input" disabled><option selected>{{localize "ACKS-EQUIPMENT.weaponSwitch.bothHands"}}</option></select>
+        {{else}}
+        <select class="acks-input" data-weapon-set-slot data-set="{{ws.key}}" data-slot="off"{{#unless eq.editable}} disabled{{/unless}}>
+          {{#each ws.off.options}}<option value="{{id}}"{{#if selected}} selected{{/if}}>{{name}}</option>{{/each}}
+        </select>
+        {{/if}}
+      </label>
+      {{#if ws.grip}}
+      <label class="acks-field"><span class="acks-label">{{localize "ACKS-EQUIPMENT.weaponSwitch.grip"}}</span>
+        <select class="acks-input" data-weapon-set-slot data-set="{{ws.key}}" data-slot="grip"{{#unless eq.editable}} disabled{{/unless}}>
+          {{#each ws.grip.options}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </label>
+      {{/if}}
+      <span class="acks-extras-wset__acts">
+        <button type="button" class="acks-btn acks-btn--quiet acks-btn--sm" data-action="weaponSetRemember" data-set="{{ws.key}}" aria-label="{{ws.rememberAria}}" data-tooltip-text="{{ws.rememberTip}}"{{#unless eq.editable}} disabled{{/unless}}>{{localize "ACKS-EQUIPMENT.weaponSwitch.remember"}}</button>
+        {{#each ws.gestures}}
+        <button type="button" class="acks-btn acks-btn--secondary" data-action="weaponSetSwitch" data-set="{{ws.key}}" data-gesture="{{gesture}}" aria-label="{{aria}}" data-tooltip-text="{{tip}}"{{#unless eq.editable}} disabled{{/unless}}>{{label}}{{#if total}} <span class="acks-tag acks-nums">{{total}}</span>{{/if}}</button>
+        {{/each}}
+      </span>
+    </div>
+    {{/each}}
+  </section>
+
   <div class="acks-extras-frame__cols is-2">
     <div class="acks-extras-frame__col">
       <div class="acks-extras-frame__rule">

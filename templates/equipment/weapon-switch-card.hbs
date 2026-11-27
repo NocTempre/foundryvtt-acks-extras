@@ -1,0 +1,21 @@
+{{!-- The chat card of a weapon-set switch made in a fight: the gesture, who made it, what is in hand, each step, and the total. --}}
+<div class="acks-extras-wset-card acks-chat">
+  <header class="acks-chat-header">
+    <h4 class="acks-chat-title">{{gesture}}</h4>
+    <span class="acks-chat-subtitle">{{actor}}</span>
+  </header>
+  <div class="acks-chat-body">
+    <div>{{inHand}}</div>
+    {{#if steps.length}}
+    <ul class="acks-extras-wset-card__steps">
+      {{#each steps}}<li>{{text}}</li>{{/each}}
+    </ul>
+    {{/if}}
+  </div>
+  {{#if total}}
+  <div class="acks-chat-result">
+    <span class="acks-chat-total">{{total.figure}}</span>
+    {{#if total.formula}}<span class="acks-chat-formula">{{total.formula}}</span>{{/if}}
+  </div>
+  {{/if}}
+</div>

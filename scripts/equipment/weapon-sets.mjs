@@ -65,7 +65,7 @@ const isShieldItem = (item) => item?.type === ITEM_TYPE.armor && isShield(item);
  * `{min, both, versatile}`. `both` is a weapon that costs two hands however it is
  * held, `versatile` a melee weapon one hand holds and two grip.
  */
-function handsOf(item) {
+export function handsOf(item) {
   const profile = classifyWeapon(item);
   const min = handCost(profile, { twoHanded: false });
   return { min, both: min >= 2, versatile: !!profile.melee && min === 1 && handCost(profile, { twoHanded: true }) === 2 };
@@ -77,7 +77,7 @@ function handsOf(item) {
  * shield occupies none). A torch stack and the mapper's kit are no weapon rows
  * and are never offered.
  */
-function offered(item, slot) {
+export function offered(item, slot) {
   if (isWeapon(item)) return slot === "main" || !handsOf(item).both;
   return slot === "off" && isShieldItem(item) && occupiesHand(item);
 }
@@ -121,6 +121,29 @@ export function activeSet(actor) {
     if (ids.length && ids.every((id) => actor.items.get(id)?.system?.equipped)) return key;
   }
   return null;
+}
+
+/**
+ * What a set's selects offer, by the same tests `setSlot` applies, so a choice
+ * listed is a choice accepted: `{main, off, offBoth, gripOffered}`. `main` and
+ * `off` are the items the actor holds that the slot takes (the off list leaves
+ * out the main hand's item and is empty where the main weapon takes both hands),
+ * `offBoth` is true where the main weapon takes both hands, and `gripOffered`
+ * where a grip may be chosen (a versatile main weapon with the off hand empty).
+ * @param {Actor} actor
+ * @param {"melee"|"ranged"} key
+ */
+export function slotChoices(actor, key) {
+  const set = weaponSets(actor)[key] ?? { main: null, off: null, grip: null };
+  const main = set.main ? actor.items.get(set.main) : null;
+  const offBoth = !!main && handsOf(main).both;
+  const items = [...(actor?.items ?? [])];
+  return {
+    main: items.filter((i) => offered(i, "main")),
+    off: offBoth ? [] : items.filter((i) => i.id !== set.main && offered(i, "off")),
+    offBoth,
+    gripOffered: !!main && !set.off && handsOf(main).versatile,
+  };
 }
 
 async function writeSet(actor, key, set) {
@@ -248,7 +271,7 @@ const WAIVES = Object.freeze({ sheatheDraw: "weapon", sheathe: "weapon", draw: "
  * waiver whose row is missing or was not read as waived gets a blank, and
  * anything else reads as its table cost.
  */
-function layOut(step, items, { tableCost, kind = WAIVES[step], waivers, entitlement, source, container = null }) {
+function layOut(step, items, { tableCost, kind = WAIVES[step], waivers, entitlement, source, container = null, direction = null }) {
   let cost = tableCost;
   let waivedBy = [];
   let unread = false;
@@ -271,6 +294,7 @@ function layOut(step, items, { tableCost, kind = WAIVES[step], waivers, entitlem
     cite: unread ? loc("weaponSwitch.waiverCite") : fromTable && !source.judge ? source.cite : null,
     judge: fromTable && !!source.judge,
     container: container ? container.name : null,
+    direction,
   };
 }
 
@@ -308,7 +332,8 @@ function totalOf(steps) {
  *   incoming: {item: Item, slot: string, away: boolean, hand: string|null, grip: string|null|undefined}[],
  *   stays: object[], rebinds: {slot: string, from: string, to: string}[], steps: object[], total: number|"free"|null,
  *   violations: object[]}} `valid` is false for a set or gesture that is none; `empty` where the set names nothing the actor holds; each
- *   step is `{step, items, cost, tableCost, waived, waivedBy, unread, cite, judge, container}`, `cost` null where nothing printed says it
+ *   step is `{step, items, cost, tableCost, waived, waivedBy, unread, cite, judge, container, direction}`, `cost` null where nothing printed says it;
+ *   `direction` is `"out"` for a shield leaving the hand (slung), `"in"` for one coming to hand (readied), null for every other step
  */
 export function planSwitch(actor, key, gesture, { loadoutOf = getLoadout, twinOf = restingTwin } = {}) {
   const plan = { key, gesture, valid: false, empty: false, outgoing: [], incoming: [], stays: [], rebinds: [], steps: [], total: "free", violations: [] };
@@ -363,7 +388,7 @@ export function planSwitch(actor, key, gesture, { loadoutOf = getLoadout, twinOf
   for (const item of outWeapons.slice(partners.length)) {
     steps.push(layOut(dropping ? "drop" : "sheathe", [item], { ...ctx, tableCost: switchCost(dropping ? "drop" : "sheathe") }));
   }
-  for (const item of outShields) steps.push(layOut("readyShield", [item], { ...ctx, tableCost: switchCost("readyShield") }));
+  for (const item of outShields) steps.push(layOut("readyShield", [item], { ...ctx, tableCost: switchCost("readyShield"), direction: "out" }));
   for (const w of inWeapons) {
     if (paired.has(w.item.id)) continue;
     if (w.away) {
@@ -373,7 +398,7 @@ export function planSwitch(actor, key, gesture, { loadoutOf = getLoadout, twinOf
     const stored = containerDraw(actor, w.item);
     steps.push(layOut("draw", [w.item], stored ? { ...ctx, tableCost: stored.cost, kind: null, container: stored.holder } : { ...ctx, tableCost: null }));
   }
-  for (const w of inShields) steps.push(layOut("readyShield", [w.item], { ...ctx, tableCost: switchCost("readyShield") }));
+  for (const w of inShields) steps.push(layOut("readyShield", [w.item], { ...ctx, tableCost: switchCost("readyShield"), direction: "in" }));
   plan.steps = steps;
   plan.total = totalOf(steps);
 

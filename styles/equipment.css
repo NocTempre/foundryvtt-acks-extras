@@ -322,3 +322,63 @@
   color: var(--acks-ink-soft);
   white-space: nowrap;
 }
+
+/* --- The Weapon sets rule on the character sheet's Equipment tab ------------
+   One row per set: its name, the Main / Off / Grip selects and the buttons.
+   The row wraps, so a narrow window moves the buttons under the selects
+   instead of clipping them. Figures ride --acks-extras-k like the frame's. */
+.acks-extras-wset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--acks-sp-3);
+}
+
+.acks-extras-wset__set {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--acks-sp-4);
+  padding: var(--acks-sp-4);
+  border: var(--acks-rule-hair) solid var(--acks-tint-2);
+}
+
+.acks-extras-wset__set.is-active {
+  background: var(--acks-tint);
+  border-color: var(--acks-spot);
+}
+
+.acks-extras-wset__name {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--acks-sp-2);
+  flex: 0 0 calc(96px * var(--acks-extras-k));
+}
+
+.acks-extras-wset__title {
+  font-family: var(--acks-caps-font, var(--acks-font-display));
+  font-size: var(--acks-fs-label);
+  font-weight: var(--acks-caps-weight, var(--acks-weight-bold));
+  letter-spacing: var(--acks-caps-tracking, 0.07em);
+  text-transform: var(--acks-caps);
+  color: var(--acks-spot);
+}
+
+.acks-extras-wset__set .acks-field {
+  flex: 1 1 calc(120px * var(--acks-extras-k));
+  min-width: 0;
+}
+
+.acks-extras-wset__acts {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--acks-sp-4);
+}
+
+/* The switch card's step list: the chat component's own type, a plain list. */
+.acks-extras-wset-card__steps {
+  margin: 0;
+  padding-inline-start: 1.2em;
+}

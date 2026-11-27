@@ -20,6 +20,7 @@
  * Run: npm test
  */
 import assert from "node:assert";
+import { readFileSync } from "node:fs";
 
 globalThis.acksExtras ??= {};
 const SETTINGS_STATE = { enforceMode: "resolve" };
@@ -648,6 +649,175 @@ clearTable();
   const c = world([weapon("sw", "Sword", { equipped: true })], { flags: { weaponSets: { melee: { main: "sw" } } } });
   const same1 = await switchWeaponSet(c, "melee", GESTURES.dropDraw);
   check("switching to the set already in hand writes nothing", same1.done && c.written.length === 0 && same1.plan.total === "free");
+  clearTable();
+}
+
+/* ------------------------- the surfaces: labels, totals, rows, menu, away, card ------------------------- */
+
+{
+  // The words are the shipped lang's, read through a formatter that throws on a key that is not there.
+  const T = JSON.parse(readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"))["ACKS-EQUIPMENT"];
+  const t = (key, data = {}) => {
+    const v = key.split(".").reduce((o, k) => o?.[k], T);
+    if (typeof v !== "string") throw new Error(`no lang key ${key}`);
+    return v.replace(/\{(\w+)\}/g, (_, k) => data[k] ?? "");
+  };
+  const V = await import(new URL("equipment/weapon-set-view.mjs", S));
+  const { slotChoices } = WS;
+  const FSS_ID = "def.prof.fightingStyleSpecialization";
+  const waiverRows = [
+    { type: "modifier", target: "swapWaiver", waives: "weapon", waived: true },
+    { type: "modifier", target: "swapWaiver", waives: "shield", waived: true },
+  ];
+  const noCite = "ACKS-EQUIPMENT.weaponSwitch.cite";
+  const noWaiverCite = "ACKS-EQUIPMENT.weaponSwitch.waiverCite";
+
+  putTable(COSTS);
+  const a = fighter();
+  const ranged = planSwitch(a, "ranged", GESTURES.sheatheDraw);
+  const rangedDrop = planSwitch(a, "ranged", GESTURES.dropDraw);
+
+  // The shield's direction is a plain field of the plan.
+  check("a shield leaving the hand is a step marked out, and every other step has no direction", ranged.steps[1].step === "readyShield" && ranged.steps[1].direction === "out" && ranged.steps[0].direction === null);
+  const back = world(
+    [weapon("bw", "Short Bow", { equipped: true, missile: true }), weapon("sw", "Sword"), shield("sh")],
+    { flags: { weaponSets: { melee: { main: "sw", off: "sh" }, ranged: { main: "bw" } } } },
+  );
+  const comes = planSwitch(back, "melee", GESTURES.sheatheDraw);
+  check("a shield coming to hand is a step marked in", comes.steps.find((s) => s.step === "readyShield").direction === "in");
+
+  // Step labels.
+  check("sheathe and draw reads 'Sheathe X, draw Y'", V.stepLabel(ranged.steps[0], t) === "Sheathe Sword, draw Short Bow");
+  check("a shield going out reads Sling", V.stepLabel(ranged.steps[1], t) === "Sling Shield");
+  check("a shield coming to hand reads Ready", V.stepLabel(comes.steps.find((s) => s.step === "readyShield"), t) === "Ready Shield");
+  check("a drop that carries a draw reads 'Drop X, draw Y'", V.stepLabel(rangedDrop.steps[0], t) === "Drop Sword, draw Short Bow");
+  const loneDrop = world([weapon("sw", "Sword", { equipped: true }), shield("sh", { equipped: true })], { flags: { weaponSets: { ranged: { off: "sh" } } } });
+  const lone = planSwitch(loneDrop, "ranged", GESTURES.dropDraw);
+  check("a drop with no partner reads 'Drop X'", lone.steps[0].step === "drop" && V.stepLabel(lone.steps[0], t) === "Drop Sword");
+  check("a lone sheathe reads 'Sheathe X'", V.stepLabel(planSwitch(loneDrop, "ranged", GESTURES.sheatheDraw).steps[0], t) === "Sheathe Sword");
+  const boxed = fighter([pack("pk", "action")]);
+  boxed.items.get("bw").flags[MOD].containedIn = "pk";
+  const draw = planSwitch(boxed, "ranged", GESTURES.sheatheDraw).steps.find((s) => s.step === "draw");
+  check("a draw reads 'Draw Y' and names the container it comes out of", V.stepLabel(draw, t) === "Draw Short Bow from Satchel" && V.stepLabel({ ...draw, container: null }, t) === "Draw Short Bow");
+  const away = world([weapon("sw", "Sword", { flags: { thrownAway: DROPPED } })], { flags: { weaponSets: { melee: { main: "sw" } } } });
+  check("a pick-up reads 'Pick up X'", V.stepLabel(planSwitch(away, "melee", GESTURES.sheatheDraw).steps[0], t) === "Pick up Sword");
+
+  // Totals.
+  check("a total of one is '1 action'", V.totalText(1, t, "en") === "1 action");
+  check("any other count is 'N actions'", V.totalText(3, t, "en") === "3 actions" && V.totalText(2, t, "en") === "2 actions");
+  check("a free total reads Free, from the cost label the ACCESS_COSTS id already has", V.totalText("free", t) === t("access.free"));
+  check("a blank total is empty", V.totalText(null, t) === "" && V.totalText(undefined, t) === "");
+  check("a cost word is the access label", V.costWord("action", t) === t("access.action") && V.costWord(null, t) === "");
+
+  // Tooltips: every step with its cost and page.
+  check("a tooltip lists each step with its cost and the page it was read from", V.planTip(ranged, t, null) === "Sheathe and draw — Free · Sheathe Sword, draw Short Bow: Free (XX p. 7) · Sling Shield: Free (XX p. 7)");
+  const tip = V.planTip(rangedDrop, t, null);
+  check("a drop's tooltip carries the total and the costs read", tip === `Drop and draw — 1 action · Drop Sword, draw Short Bow: ${t("access.action")} (XX p. 7) · Sling Shield: Free (XX p. 7)`);
+
+  // The table that prices every step the other way round.
+  clearTable();
+  putTable(TABLES[1]);
+  const flipped = planSwitch(a, "ranged", GESTURES.sheatheDraw);
+  check("a total follows the costs read: two steps an action is '2 actions'", V.totalText(flipped.total, t, "en") === "2 actions" && V.planTip(flipped, t, null).startsWith("Sheathe and draw — 2 actions · "));
+
+  // A waiver names the ability and its page.
+  const waived = fighter([abilityItem("fx", FSS_ID, waiverRows)]);
+  const waivedPlan = planSwitch(waived, "ranged", GESTURES.sheatheDraw);
+  check("a waived step names the ability and its page", V.stepLine(waivedPlan.steps[0], t) === `Sheathe Sword, draw Short Bow: ${t("access.free")} — waived by Invented Ability (XX 5)` && V.totalText(waivedPlan.total, t) === t("access.free"));
+
+  // A Judge's table has no page: the figure stands alone.
+  clearTable();
+  putTable(COSTS, PRIORITY.OVERRIDE);
+  check("a Judge's table gives the figure with no page", V.stepLine(planSwitch(a, "ranged", GESTURES.sheatheDraw).steps[0], t) === `Sheathe Sword, draw Short Bow: ${t("access.free")}` && V.sourceCite() === null);
+
+  // Nothing imported: an empty total, and the page reference alone.
+  clearTable();
+  const blank = planSwitch(a, "ranged", GESTURES.sheatheDraw);
+  check("with nothing imported the total is empty", blank.total === null && V.totalText(blank.total, t) === "");
+  check("and the tooltip is each step with the page reference alone, no cost word and no words about it missing", V.planTip(blank, t, null) === `Sheathe Sword, draw Short Bow (${noCite}) · Sling Shield (${noCite})`);
+  const unread = planSwitch(fighter([abilityItem("fx", FSS_ID, [])]), "ranged", GESTURES.sheatheDraw);
+  check("a step blanked for want of a read waiver shows the waiver's page reference", V.stepLine(unread.steps[0], t) === `Sheathe Sword, draw Short Bow (${noWaiverCite})`);
+  const bareDraw = { step: "draw", items: [{ name: "Short Bow" }], cost: null, cite: null };
+  check("a blank step with no page of its own takes the fallback page", V.stepLine(bareDraw, t, "P 1") === "Draw Short Bow (P 1)" && V.stepLine(bareDraw, t, null) === "Draw Short Bow");
+
+  // The rows.
+  putTable(COSTS);
+  const rows = V.setRows(a, { t });
+  const [melee, rng] = rows;
+  check("a row per set, the set in hand marked", rows.length === 2 && melee.key === "melee" && melee.active && !rng.active && melee.label === "Melee");
+  check("a set in hand offers no switch; the other offers both gestures, in order", melee.gestures.length === 0 && same(rng.gestures.map((g) => g.gesture), ["sheatheDraw", "dropDraw"]));
+  check("each gesture shows its total, its tooltip and a name for assistive technology", rng.gestures[0].total === t("access.free") && rng.gestures[1].total === "1 action" && rng.gestures[1].aria === "Drop and draw: 1 action" && rng.gestures[1].tip === tip);
+  check("Main offers the weapons held, with the stored one selected, and an empty choice", same(melee.main.options.map((o) => o.id), ["", "sw", "bw", "tw"]) && melee.main.options.find((o) => o.selected).id === "sw");
+  check("Off offers a shield or a one-handed weapon, never the main hand's item or a two-handed weapon", same(melee.off.options.map((o) => o.id), ["", "sh"]) && melee.off.options.find((o) => o.selected).id === "sh");
+  check("Off reads both hands where the main weapon takes both, with no choices", rng.off.both === true && rng.off.options.length === 0);
+  check("no grip is offered with the off hand full or a weapon that takes both hands", melee.grip === null && rng.grip === null);
+  const alone = world([weapon("sw", "Sword", { equipped: true })], { flags: { weaponSets: { melee: { main: "sw", grip: "2h" } } } });
+  const aloneRow = V.setRows(alone, { t })[0];
+  check("a versatile main weapon alone offers a grip, the stored one selected", aloneRow.grip && same(aloneRow.grip.options.map((o) => o.value), ["", "1h", "2h"]) && aloneRow.grip.value === "2h" && aloneRow.grip.options.find((o) => o.selected).label === t("grip.2h"));
+  check("every choice a select lists is one setSlot accepts", slotChoices(a, "melee").off.every((i) => i.id === "sh") && slotChoices(a, "ranged").offBoth === true);
+  const emptySets = V.setRows(world([weapon("sw", "Sword")]), { t });
+  check("a set naming nothing has no switch", emptySets.every((r) => r.empty && r.gestures.length === 0));
+  check("the remember button names its set", melee.rememberAria === "Remember what's in hand as the Melee set" && melee.rememberTip.includes("Melee"));
+
+  clearTable();
+  const blankRows = V.setRows(a, { t });
+  check("with nothing imported the buttons carry an empty total and the page reference in the tooltip", blankRows[1].gestures.every((g) => g.total === "" && g.tip.includes(noCite) && !g.tip.includes(t("access.action"))));
+  check("an empty total is no 'Free' either", blankRows[1].gestures.every((g) => !g.tip.includes(t("access.free")) && g.aria === g.label));
+
+  // The grip-cell menu.
+  putTable(COSTS);
+  const menu = V.menuEntries(a, { t });
+  check("the menu has one entry per gesture of the set not in hand", menu.length === 2 && menu.every((m) => m.kind === "switch" && m.key === "ranged") && same(menu.map((m) => m.gesture), ["sheatheDraw", "dropDraw"]));
+  check("each entry names the set, the gesture and what comes to hand, with the same cost tag as the row", menu[0].label === "Ranged: Sheathe and draw Short Bow" && menu[0].value === rng.gestures[0].total && menu[1].value === "1 action" && menu[1].tip === rng.gestures[1].tip);
+  check("a set in hand and an empty set yield none", V.menuEntries(world([weapon("sw", "Sword", { equipped: true })], { flags: { weaponSets: { melee: { main: "sw" } } } }), { t }).length === 0);
+  clearTable();
+  check("an entry whose total is blank carries no figure", V.menuEntries(a, { t }).every((m) => m.value === null));
+
+  // Away rows.
+  putTable(COSTS);
+  const axe = weapon("ax", "Hand Axe", { flags: { thrownAway: DROPPED } });
+  const javelin = weapon("jv", "Javelin", { flags: { thrownAway: true } });
+  const dropped = V.awayView(axe, t);
+  check("a dropped weapon is tagged On the ground", dropped.tag === "On the ground" && dropped.note === t("weaponSwitch.away.note"));
+  check("a thrown weapon keeps its Thrown tag", V.awayView(javelin, t).tag === "Thrown");
+  check("a weapon that is not away has no tag", V.awayView(weapon("hd", "Mace"), t) === null);
+  check("Pick up shows the cost the table gives that step, and a tooltip naming the step and its page", dropped.total === "1 action" && dropped.tip === `Pick up Hand Axe: ${t("access.action")} (XX p. 7)` && dropped.pickLabel === "Pick up");
+  clearTable();
+  const blankAway = V.awayView(axe, t);
+  check("with nothing read Pick up shows no cost and the page reference", blankAway.total === "" && blankAway.tip === `Pick up Hand Axe (${noCite})`);
+
+  // A started combat.
+  const combatant = { actorId: "actor1" };
+  check("a started combat holding the actor is a fight", V.inStartedCombat(a, [{ started: true, combatants: [combatant] }]) === true);
+  check("a combat not started is not", V.inStartedCombat(a, [{ started: false, combatants: [combatant] }]) === false);
+  check("nor one the actor is not in", V.inStartedCombat(a, [{ started: true, combatants: [{ actorId: "other" }] }]) === false && V.inStartedCombat(a, []) === false && V.inStartedCombat(a, null) === false);
+
+  // What a switch is told as.
+  putTable(COSTS);
+  const names = (id) => ({ grappled: "Grappled" })[id] ?? id;
+  const done = await switchWeaponSet(fighter(), "ranged", GESTURES.dropDraw);
+  const card = V.outcomeOf(done, { name: "Brannoc", inCombat: true, t, conditionName: names });
+  check("in a fight a switch is a card: the gesture, who, what is in hand, each step, and the total", card.level === "info" && card.card.gesture === "Drop and draw" && card.card.actor === "Brannoc" && card.card.inHand === "Ranged set in hand: Short Bow." && card.card.steps.length === 2 && card.card.steps[0].text.startsWith("Drop Sword, draw Short Bow:") && card.card.total.figure === "1");
+  check("the strip carries the unit and the page", card.card.total.formula === `${t("weaponSwitch.unit.one")} · XX p. 7`);
+  const outFight = V.outcomeOf(done, { name: "Brannoc", inCombat: false, t, conditionName: names });
+  check("out of a fight it is a notice with no card", outFight.card === null && outFight.text === "Brannoc has the Ranged set in hand (1 action).");
+  const freeDone = await switchWeaponSet(fighter(), "ranged", GESTURES.sheatheDraw);
+  check("a free total reads Free in the strip", V.outcomeOf(freeDone, { name: "B", inCombat: true, t, conditionName: names }).card.total.figure === "Free");
+  clearTable();
+  const blankDone = await switchWeaponSet(fighter(), "ranged", GESTURES.sheatheDraw);
+  const blankOut = V.outcomeOf(blankDone, { name: "B", inCombat: true, t, conditionName: names });
+  check("a blank total gives the steps and no strip", blankOut.card.total === null && blankOut.card.steps.length === 2 && blankOut.text === "B has the Ranged set in hand.");
+  putTable(COSTS);
+
+  const refusal = (r, plan = { key: "ranged" }) => V.outcomeOf({ done: false, refusal: r, warnings: [], plan }, { name: "Brannoc", inCombat: true, t, conditionName: names });
+  check("a refusal is a warning that says nothing was switched", [refusal({ kind: "notOwner" }, null), refusal({ kind: "busy" }, null), refusal({ kind: "empty" })].every((o) => o.level === "warn" && o.card === null && o.text.endsWith(t("weaponSwitch.refused.tail"))));
+  check("a hand-budget refusal carries the violation's own text", refusal({ kind: "violation", messages: ["Both hands are full.", "No room."] }).text === `Both hands are full. No room. ${t("weaponSwitch.refused.tail")}`);
+  const cond = refusal({ kind: "condition", conditions: ["grappled"] });
+  check("a condition refusal names the condition", cond.level === "warn" && cond.text.includes("Brannoc") && cond.text.includes("Grappled") && cond.text.includes(t("access.action").toLowerCase()));
+  const warned = V.outcomeOf({ ...done, warnings: [{ kind: "condition", conditions: ["grappled"] }] }, { name: "Brannoc", inCombat: false, t, conditionName: names });
+  check("a Judge's warning is shown beside a switch that went ahead", warned.level === "info" && warned.warnings.length === 1 && warned.warnings[0].includes("Grappled") && warned.warnings[0].includes("Switched anyway"));
+  const real = await switchWeaponSet(world([weapon("sw", "Sword")], { owner: false, flags: { weaponSets: { melee: { main: "sw" } } } }), "melee", GESTURES.sheatheDraw);
+  check("a real refusal reads through", V.outcomeOf(real, { name: "Brannoc", inCombat: false, t, conditionName: names }).text === `You do not control Brannoc. ${t("weaponSwitch.refused.tail")}`);
   clearTable();
 }
 

@@ -45,6 +45,9 @@ import { clearCharacterDie } from "../equipment/unarmed-keep.mjs";
 import { placeItem } from "../equipment/placement.mjs";
 import { wearLabel } from "../equipment/wear.mjs";
 import { cycleGrip } from "../equipment/loadout.mjs";
+import { rememberSet, setSlot } from "../equipment/weapon-sets.mjs";
+import { runSwitch, runPickUp } from "../equipment/weapon-set-actions.mjs";
+import { menuEntries } from "../equipment/weapon-set-view.mjs";
 import { cycleStrap } from "../equipment/overlays/shield-variants.mjs";
 import { declareLightAction, lightTypeOf } from "../equipment/sheet.mjs";
 import { takeOut, storeIn, setConcealed, setLocked, setOpened, emptyContainer, containedIn, isContainer } from "../equipment/containers.mjs";
@@ -177,6 +180,9 @@ export class AcksCharacterSheet extends FrameMixin(PicksMixin(HandlebarsApplicat
       toggleEquip: AcksCharacterSheet.#onToggleEquip,
       toggleWear: AcksCharacterSheet.#onToggleWear,
       cycleGrip: AcksCharacterSheet.#onCycleGrip,
+      weaponSetRemember: AcksCharacterSheet.#onWeaponSetRemember,
+      weaponSetSwitch: AcksCharacterSheet.#onWeaponSetSwitch,
+      pickUpItem: AcksCharacterSheet.#onPickUpItem,
       cycleStrap: AcksCharacterSheet.#onCycleStrap,
       lightAction: AcksCharacterSheet.#onLightAction,
       readyTorch: AcksCharacterSheet.#onReadyTorch,
@@ -687,6 +693,7 @@ export class AcksCharacterSheet extends FrameMixin(PicksMixin(HandlebarsApplicat
       ["drops", () => this.#markDropZones()],
       ["itemInputs", () => this.#bindItemInputs()],
       ["paths", () => this.#bindPathSelects()],
+      ["weaponSets", () => this.#bindWeaponSetSelects()],
       ["overrides", () => this.#markOverriddenInputs()],
       ["runRows", () => bindItemRunRows(this.element)],
     ]);
@@ -761,6 +768,27 @@ export class AcksCharacterSheet extends FrameMixin(PicksMixin(HandlebarsApplicat
       select.addEventListener("change", (ev) => {
         ev.stopImmediatePropagation();
         setActorPath(this.actor, select.dataset.pathGroup, select.value).catch((err) => console.error(`${MODULE_ID} | path choice failed`, err));
+      });
+    }
+  }
+
+  /**
+   * A Weapon sets select records its choice on the set (`setSlot`), not on the
+   * form. A choice the set refuses leaves the select as it was: the redraw
+   * restores the stored value.
+   */
+  #bindWeaponSetSelects() {
+    for (const select of this.element.querySelectorAll("select[data-weapon-set-slot]")) {
+      if (select.dataset.wired) continue;
+      select.dataset.wired = "1";
+      select.addEventListener("change", (ev) => {
+        ev.stopImmediatePropagation();
+        const { set, slot } = select.dataset;
+        setSlot(this.actor, set, slot, select.value || null)
+          .then((result) => {
+            if (!result.ok) this.render();
+          })
+          .catch((err) => console.error(`${MODULE_ID} | weapon set choice failed`, err));
       });
     }
   }
@@ -937,9 +965,11 @@ export class AcksCharacterSheet extends FrameMixin(PicksMixin(HandlebarsApplicat
       const item = this.actor.items.get(w.id);
       items.push({ item, kind: "grip", icon: "fa-solid fa-hands", label: loc("grip.cycle", { name: item?.name ?? "" }), value: game.i18n.localize(`ACKS-EQUIPMENT.grip.${w.grip}`) });
     }
+    items.push(...menuEntries(this.actor));
     if (!items.length) items.push({ kind: "none", icon: "fa-solid fa-hand", label: loc("grip.nothing"), disabled: true });
     this._frameMenu(target, items, async (pick) => {
-      if (pick.kind === "draw") await drawItem(pick.item);
+      if (pick.kind === "switch") await runSwitch(this.actor, pick.key, pick.gesture);
+      else if (pick.kind === "draw") await drawItem(pick.item);
       else if (pick.kind === "sheathe") await sheatheItem(pick.item);
       else if (pick.kind === "grip") await cycleGrip(pick.item);
     });
@@ -1230,6 +1260,24 @@ export class AcksCharacterSheet extends FrameMixin(PicksMixin(HandlebarsApplicat
   static async #onCycleGrip(event, target) {
     const item = this.#itemOf(target);
     if (item) await cycleGrip(item);
+  }
+
+  /** Save what is in the character's hands as the set the button names. */
+  static async #onWeaponSetRemember(event, target) {
+    if (!this.actor.isOwner) return;
+    await rememberSet(this.actor, target.dataset.set);
+  }
+
+  /** Switch to the set the button names, by the gesture it names, and tell the table. */
+  static async #onWeaponSetSwitch(event, target) {
+    if (!this.actor.isOwner) return;
+    await runSwitch(this.actor, target.dataset.set, target.dataset.gesture);
+  }
+
+  /** Pick an away weapon up from its row. */
+  static async #onPickUpItem(event, target) {
+    const item = this.#itemOf(target);
+    if (item && this.actor.isOwner) await runPickUp(this.actor, item);
   }
 
   static async #onCycleStrap(event, target) {

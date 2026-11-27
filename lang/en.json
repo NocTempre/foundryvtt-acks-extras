@@ -2473,7 +2473,76 @@
     },
     "weaponSwitch": {
       "cite": "RR p. 294",
-      "waiverCite": "RR p. 111"
+      "waiverCite": "RR p. 111",
+      "section": "Weapon sets",
+      "sectionNote": "The weapons each set puts in hand.",
+      "set": {
+        "melee": "Melee",
+        "ranged": "Ranged"
+      },
+      "inHand": "In hand",
+      "main": "Main",
+      "off": "Off",
+      "grip": "Grip",
+      "emptySlot": "Empty",
+      "bothHands": "Both hands",
+      "remember": "Remember what's in hand",
+      "rememberHint": "Save the weapons now in hand as the {set} set.",
+      "rememberNamed": "Remember what's in hand as the {set} set",
+      "gesture": {
+        "sheatheDraw": "Sheathe and draw",
+        "dropDraw": "Drop and draw"
+      },
+      "gestureTotal": "{gesture}: {total}",
+      "headTotal": "{gesture} — {total}",
+      "menuEntry": "{set}: {gesture} {names}",
+      "total": {
+        "one": "{n} action",
+        "other": "{n} actions"
+      },
+      "unit": {
+        "one": "action in lieu of movement",
+        "other": "actions in lieu of movement"
+      },
+      "step": {
+        "sheatheDraw": "Sheathe {out}, draw {in}",
+        "drop": "Drop {out}, draw {in}",
+        "dropOnly": "Drop {name}",
+        "draw": "Draw {name}",
+        "drawFrom": "Draw {name} from {container}",
+        "sheathe": "Sheathe {name}",
+        "pickUp": "Pick up {name}",
+        "sling": "Sling {name}",
+        "ready": "Ready {name}"
+      },
+      "line": "{step}: {cost}",
+      "withCite": "{text} ({cite})",
+      "waivedBy": "{text} — waived by {by}",
+      "away": {
+        "ground": "On the ground",
+        "thrown": "Thrown",
+        "note": "Not counted in load or hands",
+        "pickUp": "Pick up",
+        "pickUpNamed": "Pick up {name}"
+      },
+      "notice": {
+        "inHand": "{name} has the {set} set in hand ({total}).",
+        "inHandBlank": "{name} has the {set} set in hand.",
+        "pickedUp": "{name} picked up {item}."
+      },
+      "card": {
+        "inHand": "{set} set in hand: {names}.",
+        "free": "Free"
+      },
+      "refused": {
+        "tail": "Nothing was switched.",
+        "notOwner": "You do not control {name}.",
+        "busy": "A switch is already under way for {name}.",
+        "empty": "The {set} set names nothing {name} holds.",
+        "condition": "{name} cannot take {cost} while {conditions}."
+      },
+      "warned": "{name} is {conditions}: this switch takes {cost}. Switched anyway.",
+      "pickUpRefused": "{name} could not pick up {item}."
     },
     "helm": {
       "light": "Light",

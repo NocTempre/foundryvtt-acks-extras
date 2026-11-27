@@ -19,6 +19,7 @@ import { mountOf } from "../../lib/mount.mjs";
 import { getLoadout, heldHandsClause } from "../../equipment/loadout.mjs";
 import { heldGrip } from "../../equipment/attack-mods.mjs";
 import { heldDieTip } from "../../equipment/weapon-figures.mjs";
+import { setRows, awayView } from "../../equipment/weapon-set-view.mjs";
 import { wearLocation, wearLabel } from "../../equipment/wear.mjs";
 import { WEAR, WEAR_ICONS } from "../../equipment/config.mjs";
 import { containerReport, containedIn, contentsOf, isContainer, lockBypass } from "../../equipment/containers.mjs";
@@ -207,11 +208,14 @@ function rowOf(actor, item, ctx, depth = 0) {
   const held = item.type === ITEM_TYPE.weapon ? heldGrip(actor, item) : null;
   const { qty, stack, countTip } = countView(item);
   const run = itemRunRowFor(item);
+  // A weapon dropped or thrown is away: it carries its tag and its Pick up.
+  const away = item.type === ITEM_TYPE.weapon ? awayView(item) : null;
   const row = {
     id: item.id,
     name: item.name,
     img: item.img,
-    line: [lineOf(item, held), kit ? loc("equipment.kitInHand") : ""].filter(Boolean).join(" · "),
+    line: [lineOf(item, held), kit ? loc("equipment.kitInHand") : "", away?.note ?? ""].filter(Boolean).join(" · "),
+    away: away ? { ...away, canPick: !!actor.isOwner } : null,
     lineTip: held ? heldDieTip(held) : "",
     qty,
     stack,
@@ -631,6 +635,7 @@ export function buildEquipmentTab(actor, { openPiles = new Set() } = {}) {
       clause: heldHandsClause(loadout),
       untrained: !loadout.styleProficient,
     },
+    weaponSets: setRows(actor),
     places,
     carried,
     carriedCount: carriedItems.length,
