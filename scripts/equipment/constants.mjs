@@ -94,7 +94,7 @@ export const ITEM_FLAGS = Object.freeze({
   // weapon no row identifies count as trained.
   CATEGORY: "category",
   STYLE: "style", // required fighting style key
-  THROWN_STATE: "thrownAway", // runtime STATE: this weapon has been thrown and awaits recovery (weight removed)
+  THROWN_STATE: "thrownAway", // runtime STATE: this weapon is away, thrown (true) or dropped ("dropped"), and awaits pick-up (weight removed)
   SHIELD_VARIANT: "shieldVariant", // JJ overlay: buckler|auxiliary|crescent|heater|kite|phalanx
   STRAP: "strap", // JJ overlay: "hand" | "back" | "front"
   MASTERWORK: "masterwork", // {tier} — a config.MASTERWORK key, never the row it names

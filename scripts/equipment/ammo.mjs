@@ -84,13 +84,13 @@ export async function markThrown(item) {
   });
 }
 
-/** Is this weapon currently thrown-away (weight excluded, awaiting recovery)? */
+/** Is this weapon currently away, thrown or dropped (weight excluded, awaiting recovery)? */
 export function isThrownAway(item) {
   return !!item?.getFlag?.(MODULE_ID, ITEM_FLAGS.THROWN_STATE);
 }
 
 /**
- * Recover every thrown-away weapon on the actor. Manual — RAW has no
+ * Recover every away weapon on the actor, thrown or dropped. Manual — RAW has no
  * auto-recover. A recovered row that was drawn from a stack folds back into it.
  */
 export async function recoverThrown(actor) {

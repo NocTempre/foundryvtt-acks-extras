@@ -45,7 +45,7 @@ export const SET_KEYS = Object.freeze(["melee", "ranged"]);
 /** The two hands a set names, in the order the steps take them. */
 export const SET_SLOTS = Object.freeze(["main", "off"]);
 
-/** The two gestures of a switch, by the owner's words: "sheathe and draw" and "drop and draw". */
+/** The two gestures of a switch: "sheathe and draw" and "drop and draw". */
 export const GESTURES = Object.freeze({ sheatheDraw: "sheatheDraw", dropDraw: "dropDraw" });
 
 /** The value a dropped weapon's `thrownAway` flag holds: away, but not thrown. */
