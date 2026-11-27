@@ -7,6 +7,7 @@
 import { tableRecipes as formationRecipes } from "./table-recipes.mjs";
 import { researchRecipes } from "./table-recipes-research.mjs";
 import { throwsRecipes } from "./table-recipes-throws.mjs";
+import { equipmentRecipes } from "./table-recipes-equipment.mjs";
 
-/** The formation, magic research and throws documents' recipes, each under its own document id. */
-export const tableRecipes = { ...formationRecipes, ...researchRecipes, ...throwsRecipes };
+/** The formation, magic research, throws and equipment documents' recipes, each under its own document id. */
+export const tableRecipes = { ...formationRecipes, ...researchRecipes, ...throwsRecipes, ...equipmentRecipes };
