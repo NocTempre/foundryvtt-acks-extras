@@ -284,9 +284,10 @@ Firing a launcher decrements its matching ammo. A bundle of darts decrements
 likewise.
 
 A **single** thrown weapon — a hand axe, a lone javelin — is not destroyed. It is
-marked *thrown away*, unequipped, and stops weighing on you until recovered. Use
-the **Recover Thrown Weapons** macro (*ACKS Extras Macros* compendium) to clear
-the state.
+marked *thrown away*, unequipped, and stops weighing on you until recovered.
+Press **Pick up** on its row (character sheet → Equipment tab), or run the
+**Recover Thrown Weapons** macro (*ACKS Extras Macros* compendium), which also
+picks up every weapon dropped by a [weapon set](#weapon-sets) switch.
 
 There is no automatic recovery: recovery is the Judge's call and thrown weapons
 come back by being picked up.
@@ -571,8 +572,8 @@ character when nothing is selected.
   tab). It runs on the figures your own Judges Journal imported and opens no
   window when they are missing. The **Overlay: item loss from damage
   (JJ)** setting must be on in Game Settings.
-- **Recover Thrown Weapons** clears the thrown state of the actor's weapons,
-  so they are back in hand and weigh again.
+- **Recover Thrown Weapons** picks up the actor's weapons that were thrown or
+  dropped, so they are carried and weigh again.
 - **Configure Proficiencies** sets the actor's fighting styles, weapon
   proficiency grants and armour cap from a form of the grant vocabulary.
 - **Annotate Equipment (RAW profiles)** stamps the feature's profiles onto the

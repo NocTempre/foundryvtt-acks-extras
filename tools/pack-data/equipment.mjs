@@ -92,11 +92,9 @@ await api.openItemLoss();`,
     _id: "acksEqRecover000",
     name: "Recover Thrown Weapons",
     img: "icons/svg/regen.svg",
-    command: `// Recover thrown weapons — the manual retrieval RAW leaves to the Judge.
-// A thrown hand axe / javelin is marked "thrown away" (weight removed) on use;
-// this clears that state so the weapon is back in hand and weighs again.
-// Fired ammunition (arrows/bolts/stones) is restocked by hand — RAW gives no
-// automatic recovery percentage.
+    command: `// Pick up the selected character's weapons that are away: a thrown hand axe or
+// javelin, or a weapon dropped by a weapon-set switch. Each loses its away mark,
+// so it is carried and weighs again. Fired ammunition is restocked by hand.
 const MOD = "acks-extras";
 const api = game.modules.get(MOD)?.api?.equipment ?? globalThis.acksExtras?.equipment;
 if (!api) { ui.notifications.error("ACKS Extras is not active."); return; }
@@ -104,7 +102,7 @@ if (typeof api.recoverThrown !== "function") { ui.notifications.warn("ACKS Extra
 const actor = canvas.tokens.controlled[0]?.actor ?? game.user.character;
 if (!actor) { ui.notifications.warn("Select a token or assign a character."); return; }
 const names = await api.recoverThrown(actor);
-if (!names.length) { ui.notifications.info("No thrown weapons to recover."); return; }
+if (!names.length) { ui.notifications.info("No thrown or dropped weapons to recover."); return; }
 ChatMessage.create({
   speaker: ChatMessage.getSpeaker({ actor }),
   content: \`<p><b>\${actor.name}</b> recovers: \${names.join(", ")}.</p>\`,
