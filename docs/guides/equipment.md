@@ -53,6 +53,50 @@ armour class (RR ch. 3) for a character trained in the Weapon & Shield style,
 and Fighting Style Specialization in it adds its imported bonus on top. Without
 the style the shield is marked with an advisory and its AC is not counted.
 
+## Weapon sets
+
+A character keeps two sets of what the hands hold, **Melee** and **Ranged**,
+and switches between them in one click. They are on the module's character
+sheet under **Equipment tab → Weapon sets**, below the Load header.
+
+**Saving a set.** Hold what the set should be and press **Remember what's in
+hand** on its row, or pick its **Main** and **Off** hand from the lists. A
+weapon that needs both hands leaves Off reading *Both hands*; a weapon that can
+be held either way also shows a **Grip** list. The row whose weapons are all
+drawn is marked *In hand*.
+
+**Switching.** The other set's row offers two buttons:
+
+- **Sheathe and draw** puts away what the hands hold that the set does not name,
+  and draws what it does.
+- **Drop and draw** lets the weapons fall instead. A dropped weapon stays on the
+  sheet, tagged *On the ground*, out of the Load and the hands; its **Pick up**
+  button brings it back. A shield is never dropped: it is slung on either
+  gesture.
+
+Each button shows what the switch costs, and hovering it lists every step, what
+it costs and the page it was read from. The costs are the Revised Rulebook's,
+read with the rules tables (see [Rules tables](importer.md#rules-tables)); until
+then the buttons show no total, and the hover names the page. A step the page
+gives no cost, such as putting a weapon away with nothing drawn in its place,
+leaves the total blank in the same way. Picking up a dropped weapon is a step
+of its own, and drawing from a container costs what that container's access
+costs.
+
+A character with **Fighting Style Specialization** switches the steps it covers
+for free, and the hover names the ability. The ability's waiver arrives with the
+book: in a world that had it before, the Judge runs **Update Abilities** (at the
+top of the Items sidebar) once.
+
+The same switch is in the menu of a weapon row's hand cell, one entry for each
+way of switching to each set that is not in hand.
+
+In a combat that has started, a switch posts a chat card with its steps and
+total; otherwise a notice says which set is now in hand. A set that would leave
+the hands over-full is refused, naming what is in the way. A character under a
+condition that stops movement cannot switch where a step costs an action; for
+the Judge the switch goes ahead with a warning.
+
 ## Lighting a lamp from your own sheet
 
 Every character gets light controls on the lamp itself — one to **light** it,

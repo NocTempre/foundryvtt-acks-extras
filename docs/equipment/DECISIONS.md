@@ -517,3 +517,59 @@ document may be gone, and the record stays self-contained.
 
 **Cost.** A key dropped from a world item that was itself imported from a
 compendium is then told by that link and no longer by name. Not walked live.
+
+## 2026-11-27 — A character keeps a melee set and a ranged set, and a switch takes the time the table gives (T-0912)
+
+**Ruled** (owner, 2026-11-27, verbatim): "Give 2 hands for melee and 2 hands
+for range and then using one can cover the use of the other with "sheathe and
+draw" and "drop and draw" options, whose time is calc'd then." Asked whether to
+build it at once or put it on the roadmap: "Build in queue". For example: a
+fighter keeps a sword and shield as the melee set and a shortbow as the ranged
+set; with the sword and shield in hand, "Sheathe and draw" to the ranged set puts
+the sword away for the bow in one step and slings the shield in another, and the
+sheet shows what the two steps cost before anything moves.
+
+**Settled by the batch session** (the architect's questions, the board approved
+under the plan's "Design before build"):
+
+- A set is two hands saved on the actor (`weaponSets`), not on the items. Which
+  set is in hand is derived from what is equipped, never stored.
+- A switch is planned whole before it writes (`planSwitch`), and the plan is
+  what a caller reports. Everything the planned hands would break refuses the
+  switch for anyone; a condition that forbids moving refuses a Player where a
+  step costs an action and lets a Judge through with a warning (the
+  players-block, judges-warn split this module uses everywhere).
+- The cost of each step is a printed value, read by the importer from the RR
+  p. 294 list (`equipment.weaponSwitch`, a new `actionCost` take). A step the page
+  gives no cost (a sheathe with nothing drawn) is blank; a Judge's override of the
+  table can carry one. A blank step leaves the plan's total blank, with the page
+  reference as its tooltip.
+- An outgoing weapon is paired with an incoming one: under "sheathe and draw" the
+  pair is one sheathe-and-draw step, and under "drop and draw" one drop step that
+  carries the draw, since one entry on the page prices both. A shield is never
+  dropped: it is slung (unequipped). A draw from a container costs that
+  container's access, as every retrieval does; a lone draw outside one is blank.
+- A Fighting Style Specialization's waiver is two rows read from its own text
+  (RR p. 111), one for a weapon step and one for a shield step, and it applies to
+  every specialization. A character is entitled by the ability's cookbook
+  stamp, never its name. An entitled character whose rows were never read, or
+  were read and not as a waiver, gets the covered steps blank, never priced as
+  unwaived. A read waiver makes a covered step free even where the table is
+  blank. A drop, a pick-up and a draw from a container are outside it.
+- A dropped weapon stays on the character, marked away (`thrownAway:
+  "dropped"`), out of load and hands, and is picked up from its row.
+
+**Rejected.** The costs as constants: they are printed. A ground pile for a
+dropped weapon: a pile is for a container set down (location DECISIONS,
+2026-11-18). An active-set flag: it can disagree with the hands. A dialog
+before each switch: the plan is already on the button. Granting the waiver by
+the ability's name (`FREE_SWAP` in `abilities-bridge.mjs`): it now comes from the
+ability's own rows, and the domain stays as a Judge's hand-made grant.
+
+**Cost.** Until a world has run Import Tables (equipment) and Update Abilities
+with the Revised Rulebook, every total is blank. Common totals stay blank where
+a step has no read, such as a sheathe with nothing drawn. The module cannot tell
+whether a character is still standing by a dropped weapon, so Pick up is always
+offered. An existing world's specialists lose the name grant until Update
+Abilities runs. A regenerated `cookbook/*.json` conflicts on a rebase: take
+`main`'s side and recompile.

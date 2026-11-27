@@ -1989,3 +1989,88 @@ Drive mechanics: a mandatory style (single, missile) reads trained with no class
 naming it and falls to the plain Class tag, so the walk uses weapon plus shield.
 A damage-bonus election dialog the apply raises is answered through its OK
 button.
+
+## Weapon sets
+
+A character's melee and ranged sets, the two gestures that switch them, and the
+costs read off RR p. 294 and RR p. 111 (MODEL, "Weapon sets"). Walked by hand or
+by a scratch driver through the capture driver; no walk script is kept.
+
+### Fixtures
+
+- **Kept, `equipment/weapon-sets-fighter`**: a `character` owned by a real
+  player seat, carrying `QA WS Sword` (one hand), `QA WS Shield` (an
+  armour-type shield), `QA WS Bow` (needs both hands) and a stack of three
+  `QA WS Javelin`. Its melee set is the sword and shield, its ranged set the
+  bow. Each step asserts the shape it needs first: which set is in hand, no
+  item marked away, no status effect on the actor.
+- **Kept, `equipment/weapon-sets-specialist`**: a `character` holding the
+  library copy of Fighting Style Specialization (`def.prof.fightingStyleSpecialization`)
+  after Update Abilities, and the same three weapons with both sets saved. A
+  copy whose effects lack the two `swapWaiver` rows is replaced from the
+  library at the step's start.
+- The Revised Rulebook connected on the Judge's seat
+  (`acksExtras.importer.connectBookUrl("rr", <path>, {remember: false, bridge: false})`).
+  Step 1 needs the `equipment` tables not yet imported, or a world whose
+  `weaponSwitch` table was cleared from the Ruledata Browser; a world that holds
+  it starts at step 2.
+
+### Drive mechanics (learned live)
+
+- The importer's api lands some seconds after `ready`; poll for
+  `acksExtras.importer.cookbookImportTables` before calling it.
+- The plan's api is `acksExtras.equipment.{weaponSets, activeSet, rememberSet,
+  setSlot, planSwitch, switchWeaponSet, pickUp}`. A plan step names itself in
+  `step`, not `kind`.
+- A condition that forbids moving is found as the `CONFIG.statusEffects` id
+  matching `/grab/`, toggled with `actor.toggleStatusEffect(id, {active})`.
+- A shield in hand carries no `hand` flag; tell it by `system.equipped`.
+- Report keys, booleans and counts from a scripted step, never a cost's text:
+  the cost is the Judge's book's.
+
+### Steps
+
+1. Before the import, read `switchCost(step)` for every step in
+   `SWITCH_STEPS` (`scripts/equipment/switch-costs.mjs`). *Observable:* every
+   one is null, and the fighter's sheet (character sheet → Equipment tab →
+   Weapon sets) shows both buttons with no total, each with the page reference
+   as its tooltip.
+2. Judge: run Import Tables (equipment). *Observable:* no error; the sheathe-and-
+   draw, drop, pick-up and ready-shield steps each answer an `ACCESS_COSTS` id;
+   a bare sheathe stays null; `citeOf("equipment", "weaponSwitch")` names a
+   page.
+3. Judge: run Update Abilities for the specialization alone
+   (`cookbookUpdateAbilities({only: new Set(["def.prof.fightingStyleSpecialization"])})`).
+   *Observable:* its library copy carries two `swapWaiver` rows, weapon and
+   shield, each read as waived; `switchWaivers(specialist)` answers both, each
+   naming the ability and a page.
+4. As the player, with the melee set in hand, hover and read the ranged set's
+   two buttons. *Observable:* "Sheathe and draw" lists a sheathe-and-draw step
+   naming the sword and the bow and a step slinging the shield; "Drop and draw"
+   lists a drop step naming both weapons and the same shield step; each total
+   is a number of actions; each step names its page.
+5. Click "Drop and draw". *Observable:* the bow is in hand, the sword's row is
+   tagged On the ground with a Pick up button, the shield is unequipped, and
+   Load drops by the sword. Out of combat a notification names the set and the
+   total; with the fighter in a started combat a public chat card lists the
+   steps.
+6. Hover "Sheathe and draw" back to melee. *Observable:* the steps are a sheathe
+   (blank), the shield readied, and a pick-up of the sword; the total is blank.
+   Click it; the sword is picked up and in hand with the shield.
+7. Put a javelin from the stack of three in the ranged set's main slot and
+   switch to it. *Observable:* one javelin drawn, two still carried; switching
+   back folds it into a stack of three and the slot still names the stack.
+8. Read the specialist's plan to the ranged set. *Observable:* the covered steps
+   are free, each naming the ability and RR p. 111; the total reads Free.
+9. Put the grabbed status on the fighter. As the player, switch. *Observable:*
+   refused with the condition named, nothing moved. As the Judge, switch.
+   *Observable:* a warning, and the switch goes ahead.
+10. From the grip cell's menu (Equipment tab, a weapon row's hand cell), pick
+    the other set's entry. *Observable:* the same switch as the row's button,
+    with the same cost tag.
+
+### Teardown
+
+Both fixtures stay. Remove the status effect step 9 put on, and leave a set in
+hand with nothing marked away. A chat card a step posted is the run's: delete
+it by its id.

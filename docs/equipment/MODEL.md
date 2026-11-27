@@ -1522,3 +1522,17 @@ overflowing. An incoming stack row is cancelled and re-issued by
 the returned plan, not a read-back. A dropped row does not fold (`isInUse` treats
 `thrownAway` as in use). `pickUp(actor, item)` clears the mark and folds the row
 back into its stack, the path `recoverThrown` takes for every away item.
+
+The surfaces read the model through `weapon-set-view.mjs`, which returns plain
+data and writes nothing: `setRows` (the Equipment tab's Weapon sets rows, the
+slot lists from `slotChoices`, and for a set neither in hand nor empty its two
+gestures, each with `totalText` and `planTip`), `menuEntries` (the grip-cell
+menu), `awayView` (the away tag and Pick up of a row marked away) and
+`outcomeOf` (the words of an outcome). A plan step's `direction` (`"out"` or `"in"`) says which way a shield
+goes, so `stepLabel` reads it as slung or readied. A step's cost word is the
+label its `ACCESS_COSTS` id already has; a blank total is an empty cell whose
+tooltip carries the page (the step's own, else the switch table's).
+`weapon-set-actions.mjs` presses the gestures: `runSwitch` posts the card
+(`templates/equipment/weapon-switch-card.hbs`) when the actor has a combatant in
+a started combat (`inStartedCombat`) and a notification otherwise, and shows a
+refusal or a Judge's warnings; `runPickUp` does the same for `pickUp`.
