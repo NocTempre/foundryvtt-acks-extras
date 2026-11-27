@@ -179,6 +179,30 @@ export function setRows(actor, { t = say, planner = planSwitch } = {}) {
   });
 }
 
+/**
+ * The compact strip core's sheet draws under Worn & Wielded, one row per set:
+ * `{key, label, active, inHand, holds, gestures}`. `holds` is the names the set
+ * puts in hand joined by " · " (the main weapon's name then "(both hands)" where
+ * it takes both, the empty-slot word for a set naming nothing), `inHand` is the
+ * mark's word, and `gestures` is `setRows`' list (empty for a set in hand or a
+ * set naming nothing). Null while no set names anything, which is when the strip
+ * is not drawn at all.
+ * @param {Actor} actor
+ * @param {object} [options]
+ * @param {Function} [options.t]
+ * @param {Function} [options.planner] stand-in for `planSwitch`, for the suite
+ */
+export function stripRows(actor, { t = say, planner = planSwitch } = {}) {
+  const rows = setRows(actor, { t, planner });
+  if (rows.every((r) => r.empty)) return null;
+  const sets = weaponSets(actor);
+  return rows.map((r) => {
+    const names = [sets[r.key].main, sets[r.key].off].map((id) => (id ? actor.items.get(id)?.name : null)).filter(Boolean).join(" · ");
+    const holds = !names ? t(w("emptySlot")) : r.off.both ? t(w("heldBoth"), { names }) : names;
+    return { key: r.key, label: r.label, active: r.active, inHand: t(w("inHand")), holds, gestures: r.gestures };
+  });
+}
+
 /** The names a switch brings to hand: the incoming items, else the ones already there, main hand first. */
 function namesOf(plan) {
   const items = plan.incoming.length ? plan.incoming : plan.stays;

@@ -13,7 +13,7 @@
  * from scratch, and rows we do not claim stay where core put them. See
  * docs/equipment/DECISIONS.md, "Our controls get their own box in the inventory row".
  */
-import { MODULE_ID, ITEM_FLAGS } from "./constants.mjs";
+import { MODULE_ID } from "./constants.mjs";
 import { WEAR, WEAR_ICONS } from "./config.mjs";
 import { getLoadout, cycleGrip, heldHandsClause } from "./loadout.mjs";
 import { prepareTorch, rollUnarmed, drawItem, sheatheItem, wearItem, removeItem } from "./actions.mjs";
@@ -44,6 +44,8 @@ import { annotateItem } from "./api.mjs";
 import { ROWS_CHANGED_HOOK } from "./weapon-rows.mjs";
 import { capacityTip } from "./printed-layers.mjs";
 import { companionSlots, openCompanionPicker, releaseCompanion } from "../abilities/companions.mjs";
+import { stripRows, awayView } from "./weapon-set-view.mjs";
+import { runSwitch, runPickUp } from "./weapon-set-actions.mjs";
 
 /** Stone display shared with the container app. */
 function st(weight6) {
@@ -76,7 +78,55 @@ function claimRows(tab, items, list, wearKey) {
   return claimed;
 }
 
-/** Build the "Worn & Wielded" section, or null when nothing is equipped. */
+/** A gesture or Pick up button: a name for assistive technology, a tooltip, and a total tag where one was read. */
+function switchButton(label, total, tip, aria, onClick) {
+  const b = el("button", "acks-btn acks-btn--secondary acks-btn--sm acks-equipment-wset__btn", label);
+  b.type = "button";
+  b.setAttribute("aria-label", aria);
+  b.dataset.tooltipText = tip;
+  if (total) b.append(" ", el("span", "acks-tag acks-nums", total));
+  b.addEventListener("click", (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    Promise.resolve(onClick()).catch((err) => console.error(`${MODULE_ID} | weapon set control failed`, err));
+  });
+  return b;
+}
+
+/**
+ * The weapon-set strip for the Worn & Wielded section: one line per set with
+ * what it holds, an "In hand" mark on the set in hand and, for a seat that owns
+ * the character, the two switches for each set that is not. Null while the
+ * character has no set saved. The sets are chosen on the module's own sheet;
+ * this only shows them and switches (`weapon-set-view.mjs` words it,
+ * `weapon-set-actions.mjs` presses it).
+ */
+function buildWeaponSetStrip(actor) {
+  const rows = stripRows(actor);
+  if (!rows) return null;
+  const strip = el("div", "acks-equipment-wset");
+  strip.setAttribute("role", "group");
+  strip.setAttribute("aria-label", game.i18n.localize("ACKS-EQUIPMENT.weaponSwitch.section"));
+  for (const row of rows) {
+    const line = el("div", `acks-equipment-wset__set${row.active ? " is-active" : ""}`);
+    line.append(el("span", "acks-equipment-wset__name", row.label), el("span", "acks-equipment-wset__holds", row.holds));
+    const acts = el("span", "acks-equipment-wset__acts");
+    if (row.active) {
+      const mark = el("span", "acks-tag acks-tag--solid");
+      const glyph = el("i", "fa-solid fa-diamond");
+      glyph.setAttribute("inert", "");
+      mark.append(glyph, ` ${row.inHand}`);
+      acts.append(mark);
+    } else if (actor.isOwner) {
+      for (const g of row.gestures) acts.append(switchButton(g.label, g.total, g.tip, g.aria, () => runSwitch(actor, row.key, g.gesture)));
+    }
+    line.append(acts);
+    strip.append(line);
+  }
+  return strip;
+}
+
+/** Build the "Worn & Wielded" section, or null when nothing is equipped and no set is saved. */
 function buildWornSection(actor, tab, loadout) {
   const buckets = wearBuckets(actor, loadout);
 
@@ -113,6 +163,10 @@ function buildWornSection(actor, tab, loadout) {
     head.append(el("span", "acks-equipment-wear__status advisory", game.i18n.format("ACKS-EQUIPMENT.wear.armourBlocked", { abilities: limits.blocked.join(", ") })));
   }
   section.append(head);
+  // A character with a set saved and nothing in hand has no bucket and no
+  // unarmed row to carry the section, so the strip carries it alone.
+  const strip = buildWeaponSetStrip(actor);
+  if (strip) section.append(strip);
 
   let moved = 0;
   for (const { key, items } of buckets) {
@@ -155,7 +209,7 @@ function buildWornSection(actor, tab, loadout) {
     section.append(bucket);
     unarmed = true;
   }
-  return moved || unarmed ? section : null;
+  return moved || unarmed || strip ? section : null;
 }
 
 /** Which light source an item is, by name (lib/light.mjs `lightTypeOf`); re-exported for the character sheet, which offers the same controls. */
@@ -336,14 +390,22 @@ function injectTorchReady(tab, actor) {
 /**
  * Draw / sheathe every weapon row: a wielded weapon gets a Sheathe control, a
  * carried one a Draw control (core's equip toggle with a combat verb). A
- * thrown-away weapon is skipped: it is recovered when picked up, not re-drawn.
+ * weapon marked away (thrown, or dropped by a switch) is not drawn: its row
+ * carries its tag and, for an owner, Pick up instead.
  */
 function injectDrawSheathe(tab, actor) {
-  if (!actor?.isOwner) return;
   for (const li of tab.querySelectorAll("li.item[data-item-id]")) {
     const item = actor.items.get(li.dataset.itemId);
-    if (item?.type !== ITEM_TYPE.weapon || li.querySelector(".acks-equipment-draw")) continue;
-    if (item.getFlag?.(MODULE_ID, ITEM_FLAGS.THROWN_STATE)) continue;
+    if (item?.type !== ITEM_TYPE.weapon || li.querySelector(".acks-equipment-draw, .acks-equipment-away")) continue;
+    const away = awayView(item);
+    if (away) {
+      const tag = el("span", "acks-tag acks-tag--ghost acks-equipment-away", away.tag);
+      const box = rowControls(li);
+      box.append(tag);
+      if (actor.isOwner) box.append(switchButton(away.pickLabel, away.total, away.tip, away.pickAria, () => runPickUp(actor, item)));
+      continue;
+    }
+    if (!actor?.isOwner) continue;
     const equipped = !!item.system?.equipped;
     const a = el("a", `item-control acks-equipment-draw acks-equipment-draw--${equipped ? "sheathe" : "draw"}`);
     a.innerHTML = `<i class="fas ${equipped ? "fa-box-archive" : "fa-hand-fist"}"></i>`;

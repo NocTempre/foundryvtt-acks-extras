@@ -773,6 +773,17 @@ clearTable();
   check("a set naming nothing has no switch", emptySets.every((r) => r.empty && r.gestures.length === 0));
   check("the remember button names its set", melee.rememberAria === "Remember what's in hand as the Melee set" && melee.rememberTip.includes("Melee"));
 
+  // The strip on core's sheet.
+  const strip = V.stripRows(a, { t });
+  check("the strip is one row per set, the set in hand marked and carrying no switch", strip.length === 2 && strip[0].active && strip[0].inHand === "In hand" && strip[0].gestures.length === 0 && !strip[1].active);
+  check("a row says what its set holds, joined, and 'both hands' where the main weapon takes both", strip[0].holds === "Sword · Shield" && strip[1].holds === "Short Bow (both hands)");
+  check("the set not in hand carries the same two switches, totals and tooltips as its Weapon sets row", same(strip[1].gestures.map((g) => g.gesture), ["sheatheDraw", "dropDraw"]) && strip[1].gestures[1].total === "1 action" && strip[1].gestures[1].tip === rng.gestures[1].tip && strip[1].gestures[1].aria === rng.gestures[1].aria);
+  const oneSaved = V.stripRows(world([weapon("sw", "Sword", { equipped: true })], { flags: { weaponSets: { melee: { main: "sw" } } } }), { t });
+  check("a set naming nothing is still a row, reading the empty word, beside one saved", oneSaved.length === 2 && oneSaved[1].holds === "Empty" && oneSaved[1].gestures.length === 0);
+  check("no set saved: no strip", V.stripRows(world([weapon("sw", "Sword")]), { t }) === null);
+  const gone = V.stripRows(world([weapon("sw", "Sword")], { flags: { weaponSets: { melee: { main: "sw" }, ranged: { main: "lost" } } } }), { t });
+  check("an id the character no longer holds is not named", gone[1].holds === "Empty");
+
   clearTable();
   const blankRows = V.setRows(a, { t });
   check("with nothing imported the buttons carry an empty total and the page reference in the tooltip", blankRows[1].gestures.every((g) => g.total === "" && g.tip.includes(noCite) && !g.tip.includes(t("access.action"))));

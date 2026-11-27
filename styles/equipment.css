@@ -250,6 +250,55 @@
   color: var(--acks-danger-ink);
 }
 
+/* --- Weapon-set strip (Worn & Wielded) -------------------------------- *
+ * One line per set: name, what it holds, then the "In hand" mark or the
+ * switches. The set in hand takes the tint and the spot rule; the holds column
+ * takes the slack and shrinks, so a long name wraps instead of pushing the
+ * buttons out of a narrow sheet. */
+
+.acks-equipment-wset {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0.25rem 0;
+}
+
+.acks-equipment-wset__set {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--acks-tint-2);
+}
+
+.acks-equipment-wset__set.is-active {
+  background: var(--acks-tint);
+  border-color: var(--acks-spot);
+}
+
+.acks-equipment-wset__name {
+  font-weight: bold;
+  color: var(--acks-spot);
+}
+
+.acks-equipment-wset__holds {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.acks-equipment-wset__acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.35rem;
+}
+
+/* Pick up and the away tag sit in the row's own controls box. */
+.acks-equipment-row-controls .acks-equipment-wset__btn {
+  flex: 0 0 auto;
+}
+
 /* --- Strap control (shield rows) — small text label + icon ------------ */
 
 .acks-equipment-strap {
