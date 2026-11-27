@@ -188,6 +188,51 @@ states apart; fix by shutting down and relaunching the world. The silent
 falsy return also means a wrong-type create path produces **no documents at
 all** — there is never a malformed population to migrate from that path.
 
+## Test nodes
+
+A machine's `TEST_ENVIRONMENT.md` may define test servers beside the main
+one. Each node is its own Foundry server with its own world. That file names
+every node's origin and state, the tool that drives the nodes, and how each
+gets the module; this section is what holds wherever nodes exist. No node's
+address, port or login enters a repo, the main server's included.
+
+- **A node is a lane of its own.** Its world carries the plain seat names,
+  its own active GM and its own fixtures. A walk there takes the node's
+  origin in place of the main server's and needs no `own` tag. A shutdown or
+  relaunch drops that node's clients and no other server's. Two sessions on
+  one node are peers again, and Concurrency, below, holds between them.
+- **A server the machine file reserves is the owner's.** No session joins
+  it, drives it, shuts it down or relaunches it unless the owner directs
+  that piece of work there. Where the main server is reserved, a session's
+  live work is done on a node.
+- **Take the node nobody is on.** Read who is seated on it first, as on the
+  main server, and name the node in the report: a walk's result is a
+  statement about one server.
+- **A node serves the working tree through a link, and where it holds a
+  copy, the copy is compared before it is trusted.** A junction is a link,
+  and so is a mount of the tree on another machine: the node serves each
+  file as it is saved, a peer's in-flight edits included, and step 1's check
+  is that the link is in place and readable. A linked node serves no module
+  while the machine holding the tree is out of reach. A copy is checked with
+  the machine tool's comparison of the node's files with the tree, with a
+  push where they differ; a walk on a copy that has drifted verifies code
+  nobody is about to ship.
+- **`module.json` and the packs reach a node at its next launch.** A node
+  compiles its own packs from the tree's `packs/_source`, so installing a
+  pack change there is the machine tool's job and restarts that node. No
+  node's locks hold up `npm run build:packs`, and the main world's hold up
+  no node.
+- **A node's world starts empty.** Its fixtures are built by the first walk
+  that needs them and kept under their markers (step 4); an imported corpus
+  is per node. A check whose subject is setup, such as an import's first
+  run, belongs on a node whose world does not hold the result yet.
+- **A node is kept like the main server.** Its Foundry build and its `acks`
+  system match the main server's before a result from it is compared with
+  one from there. Its licence and its passwords are the owner's. The staged
+  books on it are LOCAL-ONLY on the footing of the machine's own.
+- **This moves no gate.** A release's smoke walk is still TOOLCHAIN §4a's,
+  on the release's own runtime tree.
+
 ## Concurrency
 
 Parallel sessions share this working tree, this test world, and these
