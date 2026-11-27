@@ -23,6 +23,7 @@ import { capacityOf, bundleSizeOf, gearOf, isCurrency, declaresSlots, reliefOf }
 import { weaponProficiency, isWeaponProficient, armorMax, isArmorProficient, armourCeiling, grantMatches, normalizeGrantToken, classifyGrantToken } from "./proficiency.mjs";
 import { armourLimitedAbilities } from "./armour-limits.mjs";
 import { refreshLoadout } from "./enforce.mjs";
+import { weaponSets, activeSet, rememberSet, setSlot, planSwitch, switchWeaponSet, pickUp, SET_KEYS, GESTURES } from "./weapon-sets.mjs";
 import { planItemLoss, stonesAtRisk, isVulnerable, materialOf, setMaterial, materialVocabulary, itemLossFigures, itemLossMaterials } from "./overlays/item-loss.mjs";
 import { openItemLoss, applyItemLoss } from "./item-loss-flow.mjs";
 import { isSilvered, canBeSilvered, setSilvered } from "./silver.mjs";
@@ -289,10 +290,22 @@ export function buildApi() {
     consumeForAttack,
     recoverThrown,
     isThrownAway,
+    pickUp, // bring one away item (dropped or thrown) back to being carried
     consumeItem, // shared decrement primitive (the formation feature burns torches/oil through this)
     // "The silver ones, now": declare which ammunition stack the next shot
     // comes from, ahead of the plain-first default. Exclusive per actor.
     nockAmmo,
+    // Weapon sets (weapon-sets.mjs): the two hand-sets a character keeps, `melee`
+    // and `ranged`, read and written by item id, and the switch between them by
+    // "sheathe and draw" or "drop and draw", planned before it is carried out.
+    weaponSets,
+    activeSet,
+    rememberSet,
+    setSlot,
+    planSwitch,
+    switchWeaponSet,
+    WEAPON_SET_KEYS: SET_KEYS,
+    WEAPON_SET_GESTURES: GESTURES,
     // Sheet actions (also usable from macros): ready a torch from a stack, roll
     // an unarmed strike, draw/sheathe a weapon, apply masterwork, sling a shield.
     prepareTorch,

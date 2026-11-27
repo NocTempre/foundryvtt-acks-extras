@@ -95,11 +95,19 @@ export function isThrownAway(item) {
  */
 export async function recoverThrown(actor) {
   const away = actor.items.filter(isThrownAway);
-  for (const i of away) {
-    await i.unsetFlag(MODULE_ID, ITEM_FLAGS.THROWN_STATE);
-    await foldIntoRest(i);
-  }
+  for (const i of away) await recoverItem(i);
   return away.map((i) => i.name);
+}
+
+/**
+ * Bring one away item (thrown or dropped) back to being carried: the mark is
+ * cleared, then a row drawn from a stack folds back into it. The one path
+ * `recoverThrown` and a pick-up share.
+ * @param {Item} item
+ */
+export async function recoverItem(item) {
+  await item.unsetFlag(MODULE_ID, ITEM_FLAGS.THROWN_STATE);
+  await foldIntoRest(item);
 }
 
 /**

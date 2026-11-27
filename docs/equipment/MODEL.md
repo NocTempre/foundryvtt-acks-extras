@@ -105,6 +105,7 @@ truth behind the code enums; local-only, never in the repo).
 | Location | Key | Meaning |
 |---|---|---|
 | Actor flag | `flags.acks-extras.styles` | CSV/array of fighting styles the actor is trained in (adds to the mandatory `single,missile`). |
+| Actor flag | `flags.acks-extras.weaponSets` | `{melee, ranged}`, each `{main, off, grip}`: item ids (`grip` `"1h"`/`"2h"`, for a versatile main weapon with the off hand empty). A plan: `system.equipped` and the hand flag stay the only state. See "Weapon sets". |
 | Actor flag | `flags.acks-extras.activeStyle` | Player's chosen style when two apply this round (overrides inference). |
 | Actor AE | name `Equipment Loadout`, `flags.acks-extras.loadout = true` | Module-managed effect; `changes[]` target core `system.*.mod`; rebuilt on every loadout change; deleted when empty. |
 | Item flag (weapon) | `flags.acks-extras.profileKey` | WHICH imported weapon row this is. The top of the identity ladder below; written by Annotate and by the item sheet's Weapon type control. |
@@ -1190,8 +1191,12 @@ reader's own book gave them. Nothing falls back to a shipped number.
   ability copy carries a row whose `waived` is true, the sources are that
   ability's name and page for a tooltip, and a row under a gate or condition
   is not read. The waiver applies to any copy of the ability whatever its
-  pick. A copy whose book did not state it, or never imported, waives nothing
-  and the step reads as its cost does. No ability name stands in for a row.
+  pick. A copy whose book did not state it, or never imported, waives nothing.
+  `waiverEntitlement(actor)` tells a character that holds the ability (the
+  cookbook stamp `def.prof.fightingStyleSpecialization`, never the name) and
+  carries no `swapWaiver` row of a kind from one that has the row read as not
+  waived: the first gets the steps that kind covers blank (RR p. 111 as the
+  tooltip), the second the unwaived cost. No ability name stands in for a row.
 - **Weapon Finesse sizes and the unarmed strike die** (RR 121 and RR 299). The
   `weaponFinesse` and `unarmedStrike` tables of the `equipment` ruledata doc
   are `proseValues` reads (`sizeList` and `dice` takes). `attack-mods.mjs`
@@ -1461,3 +1466,55 @@ holder's queue after the work it waited for; the re-issue is a plain update, so
 the original write's options are not carried. The draw's own write sets the
 equip and the fold never writes it, so neither work meets its own hold. The count
 is held per client: only writes made on the seat that started the work wait.
+
+## Weapon sets — `weapon-sets.mjs`
+
+A character keeps two hand-sets, `melee` and `ranged`, in the actor flag
+`weaponSets` (`ACTOR_FLAGS.WEAPON_SETS`), and switches between them by one of
+two gestures, "sheathe and draw" (`sheatheDraw`) and "drop and draw"
+(`dropDraw`). A set is a plan and writes no equip state: which set is active is
+derived (`activeSet`: every item it names is equipped). The flag is not on the
+items, since a flag there would stop a stack row folding (`stackSignature`) and
+rides a stash transfer. A slot whose id names nothing the actor holds reads as
+empty, a main weapon that needs both hands empties `off`, and `grip` is read
+only for a versatile main weapon with `off` empty; no hook writes the flag. The
+slots offer weapons (a readied torch is one) and, in the off hand, a shield
+carried in the hand; a torch stack and the mapper's kit are not offered, though
+both count in the fit check. `rememberSet(actor, key)` saves what is in the hands
+now, `setSlot(actor, key, slot, value)` writes one slot under those rules.
+
+`planSwitch(actor, key, gesture)` writes nothing. What is in the hands now and
+the set does not name is outgoing; what the set names and is not in the hands is
+incoming. Its steps are `sheatheDraw` (an outgoing weapon sheathed as an
+incoming one from the sheath side takes its place, which only the
+`sheatheDraw` gesture pairs), `sheathe`, `drop` (one per outgoing weapon under
+`dropDraw`; a shield is never dropped, it is slung, recorded as unequipped),
+`readyShield`, `draw` and `pickUp` (an incoming item that is away). Each step
+carries the cost in force and the table's apart (`cost`, `tableCost`), whether a
+waiver made it free (`waived`, `waivedBy`), `unread` for a covered step of an
+entitled character whose rows were never read, and its page. The table costs are
+`switch-costs.mjs`'s; a lone `draw` costs the `gear.access` of the container
+holding the weapon and is blank otherwise, and a draw from a container, a drop
+and a pick-up are outside the waiver. The total is the count of action steps,
+`"free"` where all are free, null where any step is blank. An away stack row
+whose resting twin exists draws the twin and the slot is rebound (`rebinds`).
+The plan also proves its end state through `getLoadout(actor, {overrides})`,
+and `violations` is every blocking violation (`enforce.mjs`
+`blockingViolations`) the planned hands carry.
+
+`switchWeaponSet(actor, key, gesture)` refuses a seat that does not own the
+actor, a second switch on an actor mid-switch, an empty set, any blocking
+violation (a Judge included), and a movement-preventing condition
+(`forbiddenBy(..., "move")`) for a player where a step's cost reads `action` (a
+Judge is let through with the warning, `movementGate`). It then writes in two
+batches, the outgoing items first (`system.equipped: false`, the hand flag
+unset, `thrownAway: "dropped"` for a dropped weapon) and the incoming second
+(`system.equipped: true`, the hand, the grip, `thrownAway` unset for one picked
+up), then the rebound slot. It does not hold the hands (`holdHands`):
+`blockingViolations` exempts only a hand overflow, preUpdate runs per document
+against the pre-batch state, and outgoing first leaves no intermediate state
+overflowing. An incoming stack row is cancelled and re-issued by
+`takeOneToEquip` and an outgoing one folds in `foldOnUnequip`, so a caller reports
+the returned plan, not a read-back. A dropped row does not fold (`isInUse` treats
+`thrownAway` as in use). `pickUp(actor, item)` clears the mark and folds the row
+back into its stack, the path `recoverThrown` takes for every away item.

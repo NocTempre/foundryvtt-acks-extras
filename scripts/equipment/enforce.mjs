@@ -67,12 +67,13 @@ export const managesLoadout = (actor) => actor?.type === ACTOR_TYPE.character;
  * while an import holds the actor's hands: that import settles them once, after
  * its last placement.
  */
-function blockingViolations(loadout, actor = null) {
+export function blockingViolations(loadout, actor = null) {
   const held = handsHeld(actor);
   return loadout.violations.filter((v) => !v.advisory && !(held && v.type === VIOLATION.HAND_OVERFLOW));
 }
 
-function violationMessage(v) {
+/** The sentence a violation is told as, naming the items it implicates. */
+export function violationMessage(v) {
   const key = `ACKS-EQUIPMENT.violation.${v.type}`;
   const names = (v.named ?? v.items ?? []).map((i) => i.name).join(", ");
   // A hand overflow quotes a total the listed items cannot add up to whenever

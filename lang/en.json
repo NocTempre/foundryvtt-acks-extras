@@ -2472,7 +2472,8 @@
       "action": "Action in lieu of movement"
     },
     "weaponSwitch": {
-      "cite": "RR p. 294"
+      "cite": "RR p. 294",
+      "waiverCite": "RR p. 111"
     },
     "helm": {
       "light": "Light",

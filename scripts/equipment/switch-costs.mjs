@@ -15,14 +15,16 @@
  *
  * An ability can waive the action of a step. `switchWaivers` reads that off the
  * ability's own `swapWaiver` rows, which the import writes only where the book's
- * text states it; a character entitled to a waiver whose row was never read gets
- * none, and the step stays as its cost reads.
+ * text states it. A character holding the ability whose rows were never read is
+ * told apart (`waiverEntitlement`): the steps the waiver would cover are then
+ * blank, never shown at the unwaived cost.
  */
 import { ACCESS_COSTS } from "../lib/vocab.mjs";
 import { PRIORITY, citeOf, getDoc, getLayer, hasDoc } from "../lib/tables.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { MODULE_ID } from "../lib/constants.mjs";
 import { consumedRows } from "../lib/typed-modifiers.mjs";
+import { cookbookId } from "../lib/library.mjs";
 import { LANG } from "./constants.mjs";
 import { RULEDATA_DOC } from "./overlays/scavenged.mjs";
 
@@ -93,4 +95,29 @@ export function switchWaivers(actor) {
     if (!held.some((s) => s.name === name && s.cite === cite)) held.push({ name, cite });
   }
   return { weapon: sources.weapon.length > 0, shield: sources.shield.length > 0, sources };
+}
+
+/**
+ * The cookbook id the importer stamps on the ability that carries the waiver
+ * (RR p. 111). Entitlement is told by this stamp and never by the ability's name.
+ */
+export const WAIVER_ABILITY_ID = "def.prof.fightingStyleSpecialization";
+
+/**
+ * For each waiver kind, whether the actor holds the ability entitled to it and
+ * whether its row was left unread: `{weapon, shield}`, each `{entitled, unread}`.
+ * `unread` is true where the actor is entitled and no copy of the stamped ability
+ * carries a `swapWaiver` row of that kind at all, which is what an import made
+ * before the rows were read, or from a copy whose page did not state them, leaves.
+ * A row that is present and not read as `waived` is read, and its step is
+ * unwaived. The caller leaves an unread kind's steps blank.
+ * @param {object|null} actor
+ * @returns {{weapon: {entitled: boolean, unread: boolean}, shield: {entitled: boolean, unread: boolean}}}
+ */
+export function waiverEntitlement(actor) {
+  const entitled = [...(actor?.items ?? [])].some((i) => i?.type === "ability" && cookbookId(i) === WAIVER_ABILITY_ID);
+  const rows = entitled ? consumedRows(actor, SWAP_WAIVER_TARGET).filter(({ item }) => cookbookId(item) === WAIVER_ABILITY_ID) : [];
+  const out = {};
+  for (const kind of WAIVER_KINDS) out[kind] = { entitled, unread: entitled && !rows.some(({ spec }) => spec.waives === kind) };
+  return out;
 }

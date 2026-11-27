@@ -145,6 +145,7 @@ export const ACTOR_FLAGS = Object.freeze({
   ARMOR_MAX: "armorMax", // highest armour category the actor is proficient in (default heavy)
   UNARMED_DIE: "unarmedDie", // the one NdM die this character's Unarmed Strike rolls, written by its owner from the strike's prompt
   HANDS_SETTLING: "handsSettling", // true while an import places gear; hand enforcement stands aside until it settles the hands once (hands-settle.mjs)
+  WEAPON_SETS: "weaponSets", // {melee, ranged}, each {main, off, grip}: item ids the character's two hand-sets name (weapon-sets.mjs); a plan, never state
 });
 
 /** World/client settings keys. */
