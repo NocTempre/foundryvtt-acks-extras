@@ -70,7 +70,7 @@ export const EFFECT_DOMAINS = Object.freeze({
   RIDING: "riding",
   RUNNING: "running", // +30' base speed (≤ medium armour, ≤7 st) — consumed by movement modules (formation), not this one
   BERSERKERGANG: "berserkergang",
-  FREE_SWAP: "freeSwap", // Fighting Style Specialization free draw/sheath/ready
+  FREE_SWAP: "freeSwap", // a Judge's hand-made grant; no ability sets it (a waiver of a step is `switchWaivers`' `swapWaiver` rows)
   // Declared as a seam; not yet read (see ROADMAP.md).
   NO_SHIELD_BENEFIT: "noShieldBenefit", // class lacks Weapon & Shield style
   STYLE_PROFICIENT: "styleProficient", // CSV of fighting styles the actor is trained in

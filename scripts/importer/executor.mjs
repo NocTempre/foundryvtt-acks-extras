@@ -530,6 +530,9 @@ export const LOCATABLE_FIELDS = Object.freeze({
   roll: "dice",
   damage: "damageType",
   extraordinary: "flag",
+  // An ability's statement that a step costs it no action (`swapWaiver`): true where
+  // the page states it, and the row is dropped where it does not.
+  waived: "flag",
   // The condition words a row's page prints, onto the lib catalogue's keys.
   conditions: "conditions",
   // A `progressionAs` row's fraction of class level: the captured proportion is

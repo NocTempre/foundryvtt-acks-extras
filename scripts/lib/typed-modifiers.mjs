@@ -81,13 +81,15 @@ export const OPPONENT_PATHS = Object.freeze({
  * `defenses.mjs`' (`actorReductions`), and `damageDice` (a multiple of a
  * weapon's dice under a gate) is `roll-gates.mjs`' (`damageFormula` answer);
  * `maneuverRider` (dice added to the damage of a named manoeuvre) is the
- * equipment feature's (`damageRows`).
+ * equipment feature's (`damageRows`), as is `swapWaiver` (a row waiving the
+ * action a step of changing the weapons in hand costs, `switchWaivers`).
  */
 export const CONSUMED_TARGETS = Object.freeze({
   [AC_WAIVER_TARGET]: "conditions",
   damageReduction: "defenses",
   damageDice: "roll-gates",
   maneuverRider: "equipment",
+  swapWaiver: "equipment",
   reaction: "influence",
   morale: "influence",
   loyalty: "influence",

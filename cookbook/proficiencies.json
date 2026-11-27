@@ -4558,6 +4558,24 @@
               "from": {
                 "pattern": "weapon\\s*and\\s*shield\\s*([+-]?\\d+)\\s*to\\s*armou?r\\s*class"
               }
+            },
+            {
+              "type": "modifier",
+              "target": "swapWaiver",
+              "waives": "weapon",
+              "from": {
+                "into": "waived",
+                "pattern": "draw\\s*and\\s*sheathe\\s*his\\s*weapon[^.]*without\\s*expending"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "swapWaiver",
+              "waives": "shield",
+              "from": {
+                "into": "waived",
+                "pattern": "ready\\s*and\\s*sling\\s*his\\s*shield[^.]*without\\s*expending"
+              }
             }
           ]
         },

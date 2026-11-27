@@ -154,7 +154,8 @@ is a union"). A single-valued domain reads its one value through
 | `damageAttribute` | single value | the score that replaces STR on a damage roll STR modifies (Strength of Faith) |
 | `armorTraining` | numeric | armour categories added above class; from an ability, its `modifies`/`armor` row's step times its rank (below) |
 | `running` | boolean | a speed marker — read by movement modules (formation), not written here |
-| `finesse` `preciseShooting` `sniping` `ambushing` `skirmishing` `unarmedFighting` `blindFighting` `mountedCombat` `riding` `berserkergang` `freeSwap` | boolean | proficiency presence tests |
+| `finesse` `preciseShooting` `sniping` `ambushing` `skirmishing` `unarmedFighting` `blindFighting` `mountedCombat` `riding` `berserkergang` | boolean | proficiency presence tests |
+| `freeSwap` | boolean | a Judge's hand-made grant; no ability sets it, and nothing reads it (the waiver of a switch step is the `swapWaiver` rows below) |
 
 ### Armour Training's step
 
@@ -1179,6 +1180,18 @@ reader's own book gave them. Nothing falls back to a shipped number.
   Ruledata Browser replaces a table whole, so it restates the other steps) may
   carry a `sheathe` id and `switchCost("sheathe")` reads it. A step drawn from a
   container costs the container's `gear.access` and is no entry of this table.
+- **The waiver of a step's action** (RR 111, Fighting Style Specialization).
+  The ability's register entry carries two `swapWaiver` modifier rows,
+  `waives: "weapon"` and `waives: "shield"`, each locating `waived` from the
+  sentence of the ability's own text that grants it (`into: "waived"`, a flag:
+  true where the pattern matches, the row dropped where it does not).
+  `switch-costs.mjs` `switchWaivers(actor)` answers `{weapon, shield, sources}`
+  from `consumedRows(actor, "swapWaiver")`: a flag is true only where an
+  ability copy carries a row whose `waived` is true, the sources are that
+  ability's name and page for a tooltip, and a row under a gate or condition
+  is not read. The waiver applies to any copy of the ability whatever its
+  pick. A copy whose book did not state it, or never imported, waives nothing
+  and the step reads as its cost does. No ability name stands in for a row.
 - **Weapon Finesse sizes and the unarmed strike die** (RR 121 and RR 299). The
   `weaponFinesse` and `unarmedStrike` tables of the `equipment` ruledata doc
   are `proseValues` reads (`sizeList` and `dice` takes). `attack-mods.mjs`

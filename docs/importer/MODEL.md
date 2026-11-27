@@ -1212,7 +1212,9 @@ over what the stat block gave (objects merge, any other value replaces).
 (a dice expression, spaces removed, held to a dice formula), `damage` (a word
 mapped to a `DAMAGE_TYPES` key by key or label, kept as a one-member set;
 `varies` never maps), `extraordinary` (true where the pattern matches),
-`save.category` (a word onto a `SAVE_CATEGORIES` key) and `target.filters`
+`waived` (the same flag, on an ability's `swapWaiver` row: the row is dropped
+where its sentence is not on the page; `equipment/switch-costs.mjs`
+`switchWaivers` reads it), `save.category` (a word onto a `SAVE_CATEGORIES` key) and `target.filters`
 (the words that name a `TARGET_FILTERS` key). An area's `target.area.size` and
 `target.area.width` are located level values, as are `target.count`,
 `target.hdCap` (inclusive) and `target.hdBelow` (strict). `conditions` reads a

@@ -144,6 +144,38 @@ t("the armour-training step is read off the page as a word numeral, and a miss d
   }
 });
 
+t("a waiver row locates `waived` as a flag: true where its sentence is on the page, the row dropped where it is not", () => {
+  // An invented pattern over invented prose: only the shape is pinned. The shipped
+  // rows are checked for structure alone, never against a sentence here.
+  const spec = (waives, pattern) => ({ type: "modifier", target: "swapWaiver", waives, from: { into: "waived", pattern } });
+  const text = paras("He stows the lantern or lifts the buckler at no cost.");
+  const [weapon] = materializeEffects([spec("weapon", "stows\\s*the\\s*lantern")], text);
+  assert.equal(weapon.waived, true);
+  assert.equal(weapon.waives, "weapon", "structure ships beside the read flag");
+  assert.equal(weapon.target, "swapWaiver");
+  const [shield] = materializeEffects([spec("shield", "lifts\\s*the\\s*buckler")], text);
+  assert.equal(shield.waived, true);
+  assert.equal(shield.waives, "shield");
+  assert.deepEqual(materializeEffects([spec("weapon", "stows\\s*the\\s*sword")], text), [], "a sentence not on the page drops the row");
+  assert.deepEqual(materializeEffects([spec("shield", "lifts\\s*the\\s*buckler")], []), [], "a bookless import carries no waiver");
+  const [both, none] = materializeEffects([spec("weapon", "stows\\s*the\\s*lantern"), spec("shield", "swings\\s*the\\s*banner")], text);
+  assert.ok(both?.waives === "weapon" && none === undefined, "each row stands on its own sentence");
+});
+
+t("the shipped waiver rows are two, one per kind, each locating `waived` and shipping no flag of their own", () => {
+  const reg = JSON.parse(fs.readFileSync(new URL("../../register/rr/p107-p123.json", import.meta.url), "utf8"));
+  const rows = reg.find((r) => r.id === "def.prof.fightingStyleSpecialization").effects.filter((s) => s.target === "swapWaiver");
+  assert.deepEqual(rows.map((r) => r.waives).sort(), ["shield", "weapon"]);
+  for (const row of rows) {
+    assert.equal(row.type, "modifier");
+    assert.equal(row.waived, undefined, "the register ships no `waived`; the page's sentence sets it");
+    assert.equal(row.from?.into, "waived");
+    assert.equal(typeof row.from.pattern, "string");
+    assert.doesNotThrow(() => new RegExp(row.from.pattern, "i"));
+  }
+  assert.notEqual(rows[0].from.pattern, rows[1].from.pattern, "each kind has its own sentence");
+});
+
 t("`round` is shape, so it ships; it is absent unless stated", () => {
   const [e] = materializeEffects(
     [{ type: "modifier", target: "hp", from: { as: "perLevel", pattern: "heal\\s*(\\d+)\\s*damage\\s*per" } }],

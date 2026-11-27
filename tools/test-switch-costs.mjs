@@ -7,6 +7,9 @@
  * everywhere; a Judge's override replaces the table whole and may carry the
  * `sheathe` step no import fills; anything that is not an id is no cost; the
  * source says the Judge, the page the import recorded, or the shipped reference.
+ * `switchWaivers` reads an ability's `swapWaiver` rows: a flag is true only for a
+ * row whose `waived` the import read as true, never by the ability's name, and the
+ * importer's own materializer is the path the rows are built through.
  *
  * Run: npm test
  */
@@ -26,7 +29,9 @@ globalThis.game = {
 };
 
 const S = new URL("../scripts/", import.meta.url);
-const { switchCost, switchCostSource, SWITCH_STEPS, SWITCH_TABLE } = await import(new URL("equipment/switch-costs.mjs", S));
+const { switchCost, switchCostSource, switchWaivers, SWAP_WAIVER_TARGET, WAIVER_KINDS, SWITCH_STEPS, SWITCH_TABLE } = await import(new URL("equipment/switch-costs.mjs", S));
+const { CONSUMED_TARGETS } = await import(new URL("lib/typed-modifiers.mjs", S));
+const { LOCATABLE_FIELDS, materializeEffects } = await import(new URL("importer/executor.mjs", S));
 const { RULEDATA_DOC } = await import(new URL("equipment/overlays/scavenged.mjs", S));
 const { registerTable, unregisterTable, PRIORITY } = await import(new URL("lib/tables.mjs", S));
 const { TABLE_RECIPES } = await import(new URL("importer/table-recipes.mjs", S));
@@ -87,6 +92,60 @@ check("it reads the step keys the consumer asks for, none for sheathe", recipe.v
 check("every value takes an action cost", recipe.values.every((v) => v.take === "actionCost"));
 check("the list entries are read from their list head and the parenthetical from its own clause", recipe.values.filter((v) => v.listHead).map((v) => v.key).join() === "sheatheDraw,pickUp,readyShield" && !recipe.values.find((v) => v.key === "drop").listHead);
 check("the equipment document cites the folio", /\bRR [^;]*\b294\b/.test(TABLE_RECIPES.equipment.source.pages));
+
+// The waiver of a step's action: an ability's own `swapWaiver` rows, read as the import wrote them.
+// Invented abilities, invented sentences, an invented pattern.
+const ability = (name, effects, { cite = "XX 5", id } = {}) => ({
+  id: name,
+  name,
+  type: "ability",
+  system: {},
+  flags: { "acks-extras": { cookbook: { id: id ?? `invented.${name}`, cite }, extras: { effects } } },
+});
+const waiverRow = (waives, over = {}) => ({ type: "modifier", target: "swapWaiver", waives, waived: true, ...over });
+const holder = (...items) => ({ items });
+const flat = (w) => JSON.stringify([w.weapon, w.shield]);
+
+check("an actor with no abilities, or none at all, is waived of nothing", flat(switchWaivers(holder())) === "[false,false]" && flat(switchWaivers(null)) === "[false,false]" && flat(switchWaivers({})) === "[false,false]");
+check("the answer names no source where nothing waives", switchWaivers(holder()).sources.weapon.length === 0 && switchWaivers(holder()).sources.shield.length === 0);
+
+const both = holder(ability("Stand In", [waiverRow("weapon"), waiverRow("shield")]));
+check("an ability carrying a read row of each kind waives both", flat(switchWaivers(both)) === "[true,true]");
+check("the sources name the ability and its page, under each kind", JSON.stringify(switchWaivers(both).sources) === JSON.stringify({ weapon: [{ name: "Stand In", cite: "XX 5" }], shield: [{ name: "Stand In", cite: "XX 5" }] }));
+check("a row of one kind waives that kind alone", flat(switchWaivers(holder(ability("A", [waiverRow("weapon")])))) === "[true,false]" && flat(switchWaivers(holder(ability("A", [waiverRow("shield")])))) === "[false,true]");
+
+// An entitled character whose row was never read gets no waiver: the name is not a row.
+check("an ability with no swapWaiver row waives nothing, whatever it is named", flat(switchWaivers(holder(ability("Fighting Style Specialization", [])))) === "[false,false]");
+check("a row whose `waived` was never read as true waives nothing", flat(switchWaivers(holder(ability("A", [waiverRow("weapon", { waived: undefined }), waiverRow("shield", { waived: "true" }), waiverRow("shield", { waived: false })])))) === "[false,false]");
+check("a row naming no known kind waives nothing", flat(switchWaivers(holder(ability("A", [waiverRow("both"), waiverRow(undefined), waiverRow("constructor")])))) === "[false,false]");
+check("a row under a gate or a condition is not read, so a waiver is never applied on a guess", flat(switchWaivers(holder(ability("A", [waiverRow("weapon", { gate: { kind: "specializedStyle", style: "single" } }), waiverRow("shield", { condition: "while mounted" })])))) === "[false,false]");
+check("a row of another target is no waiver", flat(switchWaivers(holder(ability("A", [{ type: "modifier", target: "initiative", waives: "weapon", waived: true }])))) === "[false,false]");
+check("an item that is no ability is not read", flat(switchWaivers(holder({ ...ability("A", [waiverRow("weapon")]), type: "weapon" }))) === "[false,false]");
+
+// Two abilities each waive a kind: both are named. Two copies of one definition count once.
+const pair = holder(ability("First", [waiverRow("weapon")], { cite: "XX 1" }), ability("Second", [waiverRow("weapon"), waiverRow("shield")], { cite: "XX 2" }));
+check("each ability that waives a kind is named under it, in order", JSON.stringify(switchWaivers(pair).sources) === JSON.stringify({ weapon: [{ name: "First", cite: "XX 1" }, { name: "Second", cite: "XX 2" }], shield: [{ name: "Second", cite: "XX 2" }] }));
+const twins = holder(ability("Twin", [waiverRow("weapon")], { id: "invented.twin" }), { ...ability("Twin (pick)", [waiverRow("weapon")], { id: "invented.twin" }) });
+check("two copies of one definition name it once", switchWaivers(twins).sources.weapon.length === 1);
+check("an ability with no page names it with a blank cite", switchWaivers(holder(ability("Bare", [waiverRow("shield")], { cite: "" }))).sources.shield[0].cite === "");
+
+// The real path: the importer's own materializer writes the row the consumer reads. Invented sentence and pattern.
+const spec = (waives, pattern) => ({ type: "modifier", target: "swapWaiver", waives, from: { into: "waived", pattern } });
+const prose = [{ text: "He stows the lantern or lifts the buckler at no cost." }];
+const importedBoth = ability("Imported", materializeEffects([spec("weapon", "stows\\s*the\\s*lantern"), spec("shield", "lifts\\s*the\\s*buckler")], prose));
+check("rows materialized from a page that states each waive each kind", flat(switchWaivers(holder(importedBoth))) === "[true,true]");
+const importedOne = ability("Imported", materializeEffects([spec("weapon", "stows\\s*the\\s*lantern"), spec("shield", "swings\\s*the\\s*banner")], prose));
+check("a page that states one leaves the other kind unwaived", flat(switchWaivers(holder(importedOne))) === "[true,false]");
+const importedNone = ability("Imported", materializeEffects([spec("weapon", "stows\\s*the\\s*lantern")], []));
+check("a bookless import writes no row and waives nothing", importedNone.flags["acks-extras"].extras.effects.length === 0 && flat(switchWaivers(holder(importedNone))) === "[false,false]");
+
+check("the waiver target is the one the typed-modifier library hands the equipment feature", SWAP_WAIVER_TARGET === "swapWaiver" && CONSUMED_TARGETS[SWAP_WAIVER_TARGET] === "equipment");
+check("the kinds are the two the rows name", WAIVER_KINDS.join() === "weapon,shield");
+check("the importer may locate the flag", LOCATABLE_FIELDS.waived === "flag");
+
+// The abilities bridge sets no domain for it: nothing reads a name-keyed grant.
+const bridgeSource = fs.readFileSync(new URL("equipment/abilities-bridge.mjs", S), "utf8");
+check("the abilities bridge no longer adds the free-swap domain by name", !/FREE_SWAP/.test(bridgeSource));
 
 // The table is declared where the validate gate reads it from, as a literal.
 const moduleSource = fs.readFileSync(new URL("equipment/module.mjs", S), "utf8");

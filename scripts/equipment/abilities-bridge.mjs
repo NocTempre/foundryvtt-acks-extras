@@ -400,14 +400,14 @@ export function bridgeContributions(actor) {
 
     switch (abilityKey) {
       case "fightingstylespecialization": {
-        // The pick is the style: specialization implies training in it, and
-        // spec carries the free draw/sheathe/ready swap.
+        // The pick is the style: specialization implies training in it. The
+        // waiver of a step's action is the ability's own `swapWaiver` rows
+        // (`switch-costs.mjs` `switchWaivers`), never a domain set by name here.
         for (const pick of picksOf(item)) {
           const style = resolveStylePick(pick);
           if (!style) continue;
           addStr(EFFECT_DOMAINS.STYLE_PROFICIENT, style);
           addStr(EFFECT_DOMAINS.STYLE_PROFICIENT, `${style}:spec`);
-          out.booleans.add(EFFECT_DOMAINS.FREE_SWAP);
         }
         break;
       }
