@@ -729,9 +729,9 @@ pushed after the release.
   the board (https://claude.ai/artifact/AfEVSxFnayWyTcgmuW2sAb) under "Design
   before build"; the rulings and the owner's words are in equipment DECISIONS
   (2026-11-27).
-- Three findings registered `new`: T-0927 to T-0929 (two spellings of one page
+- Four findings registered `new`: T-0927 to T-0930 (two spellings of one page
   reference, a recipe trial that misses, a suite that needs a node flag run
-  alone).
+  alone, and grip-cell clicks that opened no menu).
 
 The release, v2026.11.27: release commit eb7ff5a7, tagged and pushed with its
 tag in one atomic push. Preflight at eb7ff5a7 clear. The Release and Docs site
@@ -767,10 +767,11 @@ local server after that.
   page, and Pick up cleared it. In a started combat a public card spoken by the
   fighter listed the steps. The Player was refused under the condition, and the
   Judge was warned and switched. The specialist's buttons read Free. A Main
-  select stored its pick and the sheet stayed open. The miss was the grip menu
-  clicked while a newly joined seat was still redrawing the sheet; three probes
-  after it opened the menu on the first click, with both switch entries naming
-  a page.
+  select stored its pick and the sheet stayed open. The miss was a grip-cell
+  click about two seconds after a switch that opened no menu. One earlier run
+  opened it at the same step, and a probe on a newly joined seat missed twice
+  before opening it. Three later probes opened it on the first click, with both
+  switch entries naming a page. The cause was not found (T-0930).
 - S5 on core's sheet, real clicks (14 pass, 0 fail): the Worn & Wielded strip,
   its switches, the dropped row's tag and Pick up with the Draw control back
   after it, the strip with empty hands, and no strip on a character with no set.
@@ -792,6 +793,10 @@ Checked offline only:
 - The unit suites each slice touched (`test-weapon-sets` 230 checks, the
   importer's recipe and prose suites, the equipment, equipment-tab and
   character-sheet suites), and each landing's full gate.
+- A sheet with nothing imported, every total blank. Live, the blank cell was
+  seen only for a step with no read (a sheathe with nothing drawn): that button
+  showed no total and named the page in its tooltip. Before the import the
+  switch steps were blank by the api (S1).
 - The Recover Thrown Weapons macro: its regenerated command parses and reads
   the new notice. It was not run live, because the world's compiled pack was
   not rebuilt (a peer seat was joined, then the server was reserved).

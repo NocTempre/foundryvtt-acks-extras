@@ -2033,9 +2033,11 @@ by a scratch driver through the capture driver; no walk script is kept.
   `[data-action="weaponSetRemember"]`, `select[data-weapon-set-slot]`, and
   `[data-action="pickUpItem"]` on a gear row; the grip cell is
   `[data-action="gripMenu"]` on the rail, and its menu is
-  `.acks-extras-frame__menu`. A seat that has just joined re-renders the sheet
-  for about two seconds after it opens, and a menu opened in that window is
-  drawn away; wait for the sheet to settle before clicking the grip cell.
+  `.acks-extras-frame__menu`. A scripted click on the grip cell in the first
+  seconds after the sheet opens, or just after a switch, has opened no menu more
+  than once, with the cause not found (registered); the sheet re-renders itself
+  up to about two seconds after it opens. Give it a few seconds, and click again
+  where no menu is drawn.
 - Core's sheet: the strip is `.sheet-inventory .acks-equipment-wset`, one
   `.acks-equipment-wset__set` per set (`is-active` on the set in hand), its
   buttons named by their first text node; an away row carries
