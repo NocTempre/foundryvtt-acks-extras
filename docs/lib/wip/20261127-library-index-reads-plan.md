@@ -868,8 +868,10 @@ Output: `aia-tmp/20261127-perf-timings-s4b.json`; the before reading is `…-s4a
   - Walked live (`…-s4b-fix.json`): named after one redraw, 2 renders, one Actor index pass from the spell
     sheet, no document loaded.
   - Unit cases: `test-library-held` 36 checks, `test-summon-list` 18.
-- **`magic-summon-list` walk, at `6dd4b8f0` before the fix:** 50 passed, 0 failed, no console error on either
-  seat (recorders attached after `ready`).
+- **`magic-summon-list` walk:** 50 passed, 0 failed, no console error on either seat (recorders attached after
+  `ready`), at `6dd4b8f0` before the fix and again at `eb7ff5a7` after it, once release 2026.11.27's cut had
+  the world back up. The Player seat's effect row window names the creatures it observes and reads the closed
+  one by the neutral label.
 - **Encounter card before the warm ends:** linked in 289 ms. **Template packages, rules-table pass:** as in
   S2 (0 duplicate keys). **Adventure prepare:** it now loads the Actor shelves too (6 whole loads, 1,971
   documents, 16.7 s), since its explicit load names all four types.
@@ -880,8 +882,8 @@ Output: `aia-tmp/20261127-perf-timings-s4b.json`; the before reading is `…-s4a
   checks. `test-judge-shelf`, the location suites, the domains and factions suites and the book-adventure
   suite passed. Then the land's full gate.
 - **Not checked:**
-  - The effect row window after `d42c2bb3`, which is checked offline only (`test-summon-list`). Its re-walk,
-    `magic-summon-list` on `main`, failed at the join page: release 2026.11.27's cut had the world down.
+  - The effect row window's case of a stamp with two carriers: an unobserved world copy and a shelf copy the
+    seat opens. It is checked offline only (`test-summon-list`); the walk's rows name their creatures by uuid.
   - Restore being offered after token art's Apply (it needs a third-party source).
   - A place's providers, which were not counted apart from its children.
   - Domains' and factions' synchronous `allPlaces({pack})`. It is not awaited, so its first draw on an
