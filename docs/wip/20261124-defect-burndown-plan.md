@@ -141,12 +141,18 @@ rows and no more. It follows `acks-bug-triage` §3 to §5 with these limits:
   at a time (`.claude/rules/shared-tree.md`). A change that spans several
   commits, none walked until the last, may take `topic/defects-b<nn>` through
   `acks-branch`.
-- **Live check.** Each landing's live check runs on `main` at the landing. It
+- **Live check.** Each landing's live check runs at the landing, on a test
+  node serving `main`'s tree. It never runs on the local server, which the
+  owner reserved on 2026-11-27 (`.claude/rules/live-testing.md`, "Test
+  nodes"; the batch map holds the node directions). It
   is a short look at the changed surface: no thrown error, and the observable
   the row names. A kept walk runs only where the feature's recipe already
   names one, and no fix gets a new walk script. The owner, 2026-11-26: "Only
   what changed needs checked, and that's part of the implement land".
-- **Before a walk:** who holds the Gamemaster seat, and which lane is quiet.
+- **Before a walk:** the node is linked and in step, nobody else is seated on
+  it, no import is running there, and the capture ports are free. With no
+  node free, the batch lands its fixes and keeps its walks queued, and it
+  does not close until they are walked.
   **Before a runtime landing:** `main`'s version has its tag.
 - **A finding outside its rows** is registered `new` on the ledger, and B21
   takes it.
