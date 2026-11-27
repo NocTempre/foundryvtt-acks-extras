@@ -34,22 +34,22 @@
         {{#if ws.active}}<span class="acks-tag acks-tag--solid"><i class="fa-solid fa-diamond" inert></i> {{localize "ACKS-EQUIPMENT.weaponSwitch.inHand"}}</span>{{/if}}
       </div>
       <label class="acks-field"><span class="acks-label">{{localize "ACKS-EQUIPMENT.weaponSwitch.main"}}</span>
-        <select class="acks-input" data-weapon-set-slot data-set="{{ws.key}}" data-slot="main"{{#unless eq.editable}} disabled{{/unless}}>
+        <select class="acks-input" data-weapon-set-slot data-set="{{ws.key}}" data-slot="main" aria-label="{{ws.aria.main}}"{{#unless eq.editable}} disabled{{/unless}}>
           {{#each ws.main.options}}<option value="{{id}}"{{#if selected}} selected{{/if}}>{{name}}</option>{{/each}}
         </select>
       </label>
       <label class="acks-field"><span class="acks-label">{{localize "ACKS-EQUIPMENT.weaponSwitch.off"}}</span>
         {{#if ws.off.both}}
-        <select class="acks-input" disabled><option selected>{{localize "ACKS-EQUIPMENT.weaponSwitch.bothHands"}}</option></select>
+        <select class="acks-input" aria-label="{{ws.aria.off}}" disabled><option selected>{{localize "ACKS-EQUIPMENT.weaponSwitch.bothHands"}}</option></select>
         {{else}}
-        <select class="acks-input" data-weapon-set-slot data-set="{{ws.key}}" data-slot="off"{{#unless eq.editable}} disabled{{/unless}}>
+        <select class="acks-input" data-weapon-set-slot data-set="{{ws.key}}" data-slot="off" aria-label="{{ws.aria.off}}"{{#unless eq.editable}} disabled{{/unless}}>
           {{#each ws.off.options}}<option value="{{id}}"{{#if selected}} selected{{/if}}>{{name}}</option>{{/each}}
         </select>
         {{/if}}
       </label>
       {{#if ws.grip}}
       <label class="acks-field"><span class="acks-label">{{localize "ACKS-EQUIPMENT.weaponSwitch.grip"}}</span>
-        <select class="acks-input" data-weapon-set-slot data-set="{{ws.key}}" data-slot="grip"{{#unless eq.editable}} disabled{{/unless}}>
+        <select class="acks-input" data-weapon-set-slot data-set="{{ws.key}}" data-slot="grip" aria-label="{{ws.aria.grip}}"{{#unless eq.editable}} disabled{{/unless}}>
           {{#each ws.grip.options}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}
         </select>
       </label>

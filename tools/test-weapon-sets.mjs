@@ -738,7 +738,7 @@ clearTable();
   const unread = planSwitch(fighter([abilityItem("fx", FSS_ID, [])]), "ranged", GESTURES.sheatheDraw);
   check("a step blanked for want of a read waiver shows the waiver's page reference", V.stepLine(unread.steps[0], t) === `Sheathe Sword, draw Short Bow (${noWaiverCite})`);
   const bareDraw = { step: "draw", items: [{ name: "Short Bow" }], cost: null, cite: null };
-  check("a blank step with no page of its own takes the fallback page", V.stepLine(bareDraw, t, "P 1") === "Draw Short Bow (P 1)" && V.stepLine(bareDraw, t, null) === "Draw Short Bow");
+  check("a blank step with no page of its own takes the fallback page, and the shipped page last", V.stepLine(bareDraw, t, "P 1") === "Draw Short Bow (P 1)" && V.stepLine(bareDraw, t, null) === `Draw Short Bow (${t("weaponSwitch.cite")})`);
 
   // The rows.
   putTable(COSTS);
@@ -754,7 +754,21 @@ clearTable();
   const alone = world([weapon("sw", "Sword", { equipped: true })], { flags: { weaponSets: { melee: { main: "sw", grip: "2h" } } } });
   const aloneRow = V.setRows(alone, { t })[0];
   check("a versatile main weapon alone offers a grip, the stored one selected", aloneRow.grip && same(aloneRow.grip.options.map((o) => o.value), ["", "1h", "2h"]) && aloneRow.grip.value === "2h" && aloneRow.grip.options.find((o) => o.selected).label === t("grip.2h"));
-  check("every choice a select lists is one setSlot accepts", slotChoices(a, "melee").off.every((i) => i.id === "sh") && slotChoices(a, "ranged").offBoth === true);
+  const armed = () => world([weapon("sw", "Sword", { equipped: true }), weapon("dg", "Dagger"), weapon("tw", "Two-Handed Sword"), weapon("bw", "Short Bow", { missile: true }), shield("sh")], { flags: { weaponSets: { melee: { main: "sw", off: "dg" } } } });
+  const offered = armed();
+  check("the main list leaves out the off hand's item, and the off list the main hand's", !slotChoices(offered, "melee").main.some((i) => i.id === "dg") && !slotChoices(offered, "melee").off.some((i) => i.id === "sw"));
+  let accepted = true;
+  let tried = 0;
+  for (const slot of ["main", "off"]) {
+    for (const choice of [null, ...slotChoices(armed(), "melee")[slot].map((i) => i.id)]) {
+      const fresh = armed();
+      const r = await setSlot(fresh, "melee", slot, choice);
+      tried++;
+      if (!r.ok) accepted = false;
+    }
+  }
+  check(`every choice a select lists is one setSlot accepts (${tried} tried)`, accepted && tried > 4 && slotChoices(a, "ranged").offBoth === true);
+  check("each select has a name for assistive technology that names its set and slot", melee.aria.main === "Melee set, Main" && melee.aria.off === "Melee set, Off" && melee.aria.grip === "Melee set, Grip");
   const emptySets = V.setRows(world([weapon("sw", "Sword")]), { t });
   check("a set naming nothing has no switch", emptySets.every((r) => r.empty && r.gestures.length === 0));
   check("the remember button names its set", melee.rememberAria === "Remember what's in hand as the Melee set" && melee.rememberTip.includes("Melee"));

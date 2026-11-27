@@ -359,7 +359,7 @@
   font-family: var(--acks-caps-font, var(--acks-font-display));
   font-size: var(--acks-fs-label);
   font-weight: var(--acks-caps-weight, var(--acks-weight-bold));
-  letter-spacing: var(--acks-caps-tracking, 0.07em);
+  letter-spacing: var(--acks-caps-tracking, var(--acks-tracking-caps));
   text-transform: var(--acks-caps);
   color: var(--acks-spot);
 }

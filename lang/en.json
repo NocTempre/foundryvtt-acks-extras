@@ -2486,6 +2486,7 @@
       "grip": "Grip",
       "emptySlot": "Empty",
       "bothHands": "Both hands",
+      "slotAria": "{set} set, {slot}",
       "remember": "Remember what's in hand",
       "rememberHint": "Save the weapons now in hand as the {set} set.",
       "rememberNamed": "Remember what's in hand as the {set} set",

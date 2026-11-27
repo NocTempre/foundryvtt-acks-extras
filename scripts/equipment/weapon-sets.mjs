@@ -126,8 +126,9 @@ export function activeSet(actor) {
 /**
  * What a set's selects offer, by the same tests `setSlot` applies, so a choice
  * listed is a choice accepted: `{main, off, offBoth, gripOffered}`. `main` and
- * `off` are the items the actor holds that the slot takes (the off list leaves
- * out the main hand's item and is empty where the main weapon takes both hands),
+ * `off` are the items the actor holds that the slot takes (each list leaves out
+ * the other hand's item, and the off list is empty where the main weapon takes
+ * both hands),
  * `offBoth` is true where the main weapon takes both hands, and `gripOffered`
  * where a grip may be chosen (a versatile main weapon with the off hand empty).
  * @param {Actor} actor
@@ -139,7 +140,7 @@ export function slotChoices(actor, key) {
   const offBoth = !!main && handsOf(main).both;
   const items = [...(actor?.items ?? [])];
   return {
-    main: items.filter((i) => offered(i, "main")),
+    main: items.filter((i) => i.id !== set.off && offered(i, "main")),
     off: offBoth ? [] : items.filter((i) => i.id !== set.main && offered(i, "off")),
     offBoth,
     gripOffered: !!main && !set.off && handsOf(main).versatile,

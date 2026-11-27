@@ -87,8 +87,10 @@ export function stepLabel(step, t = say) {
  * from; a waived step names each ability that waives it with that ability's page
  * (the waiver's own reference where the ability carries none); a step with no
  * cost read is its label and a page reference alone. `fallbackCite` stands in
- * for the page of a step that carries none, a draw with nothing printed on it. A
- * Judge's table has no page, so its steps carry the figure alone.
+ * for the page of a blank step that carries none (a draw with nothing printed
+ * on it, or any step under a Judge's table), and the page this feature ships
+ * stands in last. A Judge's table has no page, so a step with a figure carries
+ * the figure alone.
  * @param {object} step a plan step
  * @param {Function} [t]
  * @param {string|null} [fallbackCite]
@@ -96,7 +98,7 @@ export function stepLabel(step, t = say) {
 export function stepLine(step, t = say, fallbackCite = null) {
   const label = stepLabel(step, t);
   const cite = (text, page) => (page ? t(w("withCite"), { text, cite: page }) : text);
-  if (step.cost === null || step.cost === undefined) return cite(label, step.cite ?? fallbackCite);
+  if (step.cost === null || step.cost === undefined) return cite(label, step.cite ?? fallbackCite ?? t(w("cite")));
   const base = t(w("line"), { step: label, cost: costWord(step.cost, t) });
   if (step.waived) {
     const by = (step.waivedBy ?? []).map((b) => cite(b.name, b.cite || t(w("waiverCite")))).join(", ");
@@ -140,7 +142,7 @@ function optionsOf(items, current, t) {
 
 /**
  * The Weapon sets rows, one per set: `{key, label, active, empty, main, off,
- * grip, remember, gestures}`. `main` and `off` carry their `options` (`off` is
+ * grip, aria, rememberAria, rememberTip, gestures}`. `main` and `off` carry their `options` (`off` is
  * `{both: true}` and no options where the main weapon takes both hands), `grip`
  * is null unless a grip may be chosen, and `gestures` lists the two switches
  * (each with its total and tooltip) for a set that is neither in hand nor empty.
@@ -169,6 +171,7 @@ export function setRows(actor, { t = say, planner = planSwitch } = {}) {
       grip: choices.gripOffered
         ? { value: set.grip ?? "", options: ["", "1h", "2h"].map((v) => ({ value: v, label: t(`grip.${v || "auto"}`), selected: (set.grip ?? "") === v })) }
         : null,
+      aria: Object.fromEntries(["main", "off", "grip"].map((slot) => [slot, t(w("slotAria"), { set: label, slot: t(w(slot)) })])),
       rememberAria: t(w("rememberNamed"), { set: label }),
       rememberTip: t(w("rememberHint"), { set: label }),
       gestures: gestures.map(({ plan, ...rest }) => rest),
