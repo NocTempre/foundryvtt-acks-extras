@@ -76,8 +76,9 @@ file when the last slice lands (`.claude/rules/docs-doctrine.md`, wip lifecycle)
 >   in the worktree while the previous one is walked is set aside as a patch (`git diff --binary`, then
 >   `git apply -R`) and put back after the land. The landing lease is shared with peers, and a land may wait
 >   up to 20 minutes for it.
-> - **Walks.** `docs/magic/TESTING.md` names `tools/live/magic-cast-summon.mjs`, which does not exist; a
->   Player summoning cast is `formation-summons`, and summon names are `magic-summon-list`. Run
+> - **Walks.** `docs/magic/TESTING.md` names `tools/live/magic-cast-summon.mjs`, which is parked on
+>   `parked/unjustified-checks` and absent from `main`. A Player summoning cast is `formation-summons`, and
+>   summon names are `magic-summon-list`. Run
 >   `formation-summons` with `FIXTURE_OWN=libidx` while a peer's twin of `summons/spike-source`
 >   (`Actor.z4L9ENrfSvN7Rzye`) stands; it is that peer's to retire.
 > - **Section 11.** Among the docs: `docs/lib/MODEL.md` still describes the Actor warm and `whenReady`;
@@ -639,7 +640,7 @@ walked, what was checked offline only, what was not checked.)
 ### S0. Baseline (phase 1, 2026-11-27)
 
 Run on `main` at `2aceec65` with peers' uncommitted edits in the working tree (the junction serves the tree),
-world `test`, lane A (Gamemaster and Player), both seats on fresh pages at once. The script is the untracked
+the machine's test world, a GM seat and a Player seat, both on fresh pages at once. The script is the untracked
 `tools/live/perf-leads.mjs` (ruling 1), run as `PERF_LEADS=1 PERF_SET=census PERF_LABEL=<label>`; it wraps the
 database backend's `get` before the page's first script, so every compendium server pass is recorded with its
 kind, documents returned and caller frames. Output: `aia-tmp/20261127-perf-timings-baseline.json`. Counts are
@@ -867,8 +868,8 @@ Output: `aia-tmp/20261127-perf-timings-s4b.json`; the before reading is `…-s4a
   - Walked live (`…-s4b-fix.json`): named after one redraw, 2 renders, one Actor index pass from the spell
     sheet, no document loaded.
   - Unit cases: `test-library-held` 36 checks, `test-summon-list` 18.
-- **`magic-summon-list` walk:** 50 passed, 0 failed, no console error on either seat (recorders attached after
-  `ready`).
+- **`magic-summon-list` walk, at `6dd4b8f0` before the fix:** 50 passed, 0 failed, no console error on either
+  seat (recorders attached after `ready`).
 - **Encounter card before the warm ends:** linked in 289 ms. **Template packages, rules-table pass:** as in
   S2 (0 duplicate keys). **Adventure prepare:** it now loads the Actor shelves too (6 whole loads, 1,971
   documents, 16.7 s), since its explicit load names all four types.
@@ -879,6 +880,8 @@ Output: `aia-tmp/20261127-perf-timings-s4b.json`; the before reading is `…-s4a
   checks. `test-judge-shelf`, the location suites, the domains and factions suites and the book-adventure
   suite passed. Then the land's full gate.
 - **Not checked:**
+  - The effect row window after `d42c2bb3`, which is checked offline only (`test-summon-list`). Its re-walk,
+    `magic-summon-list` on `main`, failed at the join page: release 2026.11.27's cut had the world down.
   - Restore being offered after token art's Apply (it needs a third-party source).
   - A place's providers, which were not counted apart from its children.
   - Domains' and factions' synchronous `allPlaces({pack})`. It is not awaited, so its first draw on an
