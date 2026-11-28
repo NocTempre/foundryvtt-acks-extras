@@ -2334,8 +2334,8 @@ holds it on the stored field with the creature's conditions applied, so the
 system's roll and the secret post both read it there and the conditions count
 once (the character sheet's Adventuring rows,
 [character-sheet DECISIONS](../character-sheet/DECISIONS.md) 2026-11-11). An
-ability item's throws are not reached: their visibility is
-the ability's own `system.blindroll`
+ability item's throws are not reached: each states who reads it
+(`secrecy`), and a blank one follows the ability's own `system.blindroll`
 ([abilities MODEL](../abilities/MODEL.md)).
 
 **An attack card is the system's.** The module posts no attack card of its

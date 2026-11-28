@@ -126,7 +126,8 @@ meant to withhold, with no way to say who tried what.
   prompts". Both are rows in the throw's edit window, with no confirm.
 
 **Rejected.** A Rolls-tab secret marker. A `TIME_KINDS` vocabulary beside
-`TIME_UNITS`.
+`TIME_UNITS`. Moving the world clock by the time taken: the card states it,
+and the Judge advances time.
 
 **Cost.** A throw stored before this carries neither field and reads as the
 ability's own default. A player who rolls a secret throw reads that a throw was
