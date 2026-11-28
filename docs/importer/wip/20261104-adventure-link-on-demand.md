@@ -4,10 +4,12 @@
 > the owner's two requests of 2026-11-03: an adventure keeps its links without
 > putting everything in the world, taking out only what is in use; and a clear
 > button that removes everything except maps with player characters present
-> and documents a player owns or can see. Nothing here is ruled. The five
-> questions at the end are the owner's. When a slice lands, its substance moves
-> into MODEL, DECISIONS and TESTING, and this file is deleted. Line numbers are
-> from the tree of 2026-11-04; cite symbols once it moves.
+> and documents a player owns or can see. Nothing here is ruled beyond the
+> owner's answers below. Slices S0 to S3a are built on `topic/adventure-link`
+> and their text is cut from this file. When a remaining slice lands, its
+> rulings move into DECISIONS and its unbuilt rows into ROADMAP; when the last
+> slice lands, this file is deleted. Line numbers are from the tree of
+> 2026-11-04; cite symbols.
 
 ## How an adventure imports and links today
 
@@ -16,25 +18,26 @@
   quarters, rooms (with their parent chain) and the book's organisations
   across as world copies owned by nobody (`bringAcross`, the `worldCopy` flag;
   library ids kept as `worldCopySource`), then `Scene.create(mapCreateData(…))`.
-  The scene's id is core's: `mapCreateData` sets no top-level `_id`.
+  S4 (answer 1A) stops this for maps.
 - **Everything else stays shelved.** People, pregens, monsters, journals,
   lists and items live on the Judge's world compendia, closed to players
   (`JUDGE_SHELF_OWNERSHIP`, `lib/library.mjs`).
 - **The book's Adventure.** `ensureBookAdventure` and `bookAdventureSource`
   write one Adventure per book to the Adventure shelf. Each map is rebuilt
-  from its recipe under the world scene's ids where one is held, and under the
-  seed's ids otherwise (`withWorldIds`, `adventure-binding.mjs`). Its import is
-  steered (`steerImport`): `fillPlan` creates only what the world lacks, and
-  `afterImport` re-mirrors the place links and runs the link pass.
+  from its recipe under the ids the stored Adventure carried, else the held
+  scene's, else the seed's (`priorScenes`, `withWorldIds(scene, held, seed,
+  prior)`, `adventure-binding.mjs`). Its import is steered (`steerImport`):
+  `fillPlan` creates only what the world lacks, and `afterImport` re-mirrors
+  the place links and runs the link pass.
 - **Links.** A token names a world actor by `actorId`. Scene and region link
   flags are authoritative, and a place's `sceneUuid`/`regionUuid` mirror them.
   Teleports name relative Region uuids. Rosters, journal links and list rows
   are library uuids.
 - **What a delete breaks.** A deleted world map leaves teleports into it doing
   nothing (core logs and returns). A rebuild while the map is absent gives it
-  the seed's id, not its old core-minted one, so **a map does not come back
-  under its old uuid today**: the link pass re-joins what it knows, and
-  anything else that named the old id dangles.
+  the ids the stored Adventure carried, so a map comes back under its old uuid
+  (S1). Clear Unused matches by exact id against the stamp's `maps` rows
+  (`cookbook.maps`, read by `importFromShelf`).
 
 ## Where the canonical copy lives
 
@@ -47,27 +50,27 @@ adventure to another world stays on the ROADMAP.
 
 ## Link-on-demand
 
-**Taking out = the existing fill, narrowed to what was asked for.**
-`adventure.import({dialog: false, "acks-extras": {roots}})` reaches
-`preImportAdventure` with the options, and core creates with `keepId`.
-`fillPlan` gains `roots` (in place of "every document is a root") and
-`followHeld: false`, so a put-away map that a world document names is not
-pulled back. The closure is unchanged (`refsOf`): a map brings its tokens'
-actors, its city and quarters and each room's parent chain, and taking out a
-place brings its map. The smallest unit is **a map and what stands on it**,
-the unit importer DECISIONS 2026-09-17 says must be world documents together.
-A second mode, Restore missing (`followHeld: true`), mends a hand deletion.
+**Taking out is the Adventure's fill, narrowed.** Built: `takeOutMaps(book,
+sceneIds)` and `restoreMissing(book)` (`cookbook/adventure-maps.mjs`, both
+api-exported), through `importFromShelf` → `importFill(stored, {roots,
+followHeld})` (`book-adventure.mjs`) → `fillPlan({roots, followHeld})`
+(`adventure-binding.mjs`), then `claimHeldMaps` as the controls pass. The
+closure is `refsOf`, with a Scene never followed. Three facts a later slice
+relies on:
 
-**Built beside the narrowed fill:**
-- **An id ledger** in the book's stamp: cookbook id → world id for every
-  carried document, a scene's regions, tokens and walls included, which
-  `withWorldIds` prefers to the seed. Worth having on its own: it makes
-  "every rebuilt document keeps its id" (2026-10-28) true of scenes.
-- **Zones laid from their rows**, as link ends already are, since today a zone
-  is carried only from a map held in the world.
-- **A controls pass after each take-out**, so an organisation already in the
-  world gains the quarters of a map taken out later (`claimControlledQuarters`
-  runs only inside `importScene` today).
+1. **A map comes only as a root.** `takeOutMaps` names the maps; `fillPlan`
+   never wants an absent Scene that is not in `roots`.
+2. **Organisations and people come only as roots or by shelf redirect.**
+   Take-out roots no organisation, so an organisation whose map is taken out
+   is not created and stays off the world. This is a choice put to the owner.
+   `isShelvedKind` excludes factions, so `fillPlan` never redirects one to its
+   shelf copy; a person is shelved and redirected. Whether a created place's
+   link to an organisation still resolves is unconfirmed (S3b's walk).
+3. **`restoreMissing` mends documents and never maps.** It passes no Scene
+   root, so the Scene gate blocks every absent map, and a held document's
+   references bring back only documents. A map put away and a map deleted by
+   hand look the same (absent, and named by a held place), so no rule tells
+   them apart; a map comes back only by a take-out.
 
 **When a document comes out:** the Judge takes a map out from the Adventures
 tab's per-map list (each map shown as in the world or on the shelf); a place
@@ -129,20 +132,8 @@ Adventure, a template part or a materialized rules table.
    (B) OBSERVER or more. Recommended: A.
 
 **Answered 2026-11-11: A to each of the five.** The proposal is otherwise
-unchanged and still not in effect; the answers move into DECISIONS with the
-first slice that lands.
-
-## Slices, for a later release
-
-| | Slice | Effort |
-|---|---|---|
-| S0 | Probes: does a scene's delete delete its fog; `roots` through `steerImport`; the Scene shelf round trip if 2B | 0.5 day |
-| S1 | The id ledger; `withWorldIds` prefers it; offline: delete, rebuild, same ids | 1 |
-| S2 | Zones laid from rows; the maps step stops putting a book's maps in the world (question 1) | 1.5 |
-| S3 | `roots`/`followHeld`, the take-out api, the controls pass, the per-map list, the place-sheet trigger | 2 |
-| S4 | The in-use reader (pure half in lib, mutation-checked) and the dry run | 1.5 |
-| S5 | The clear: confirm, recompute guard, delete order, the Tools button, restore | 1.5 |
-| S6 | Docs: importer MODEL, TESTING, DECISIONS, the guide | 1 |
+unchanged and still not in effect. The answers are not yet in DECISIONS; they
+move there with the next slice that lands a ruling.
 
 The in-use rules are walked live from a **Player seat**: a GM seat passes
 every ownership check and would report a false pass.
@@ -154,20 +145,12 @@ design against the code of 2026-11-27. The batch built nothing of it. The
 rows went back to `deferred` with this section as what is left, sized for a
 phase session of its own.
 
-**The id ledger changes shape.** The stamp this design gives each document
-does not hold today: a scene's parts carry no cookbook id, twins share one,
-and the stamp would be read on every render. Instead **the stored Adventure
-is the ledger**. `ensureBookAdventure` reads the previous Adventure before
-`bookAdventureSource` rebuilds it. An id resolves from the world's map, then
-the previous Adventure, then the seed. The stamp gains only `maps: [{recipe,
-scene, place, page}]`. Clear Unused matches by exact id.
+**The stored Adventure is the id ledger** (built, S1). Clear Unused matches
+by exact id against the stamp's `maps: [{recipe, scene, place, page}]` rows.
+S5 relies on it.
 
 | | Slice | Days |
 |---|---|---|
-| S0 | Probes: a scene's delete takes its fog and its combats with it (server code); embedded ids survive a round trip through the Adventure | 0.5 |
-| S1 | The ledger above; offline: delete, rebuild, same ids | 1 |
-| S2 | Zones laid from rows; a map refused alone strands nothing else | 1.5 |
-| S3a | The take-out api, `takeOutMaps(book, sceneIds)` and `restoreMissing(book)`; `fillPlan` gains `roots` and `followHeld`, with a narrowed closure | 2 |
 | S3b | The per-map list on Manage imports' Adventures tab, and the place sheet's trigger (boards A and C) | 1.5 |
 | S4 | Answer 1A: `importScene` stops creating maps | 0.5 |
 | S5 | The in-use reader and `clearUnused({dryRun})` | 2 |
@@ -186,14 +169,11 @@ scene, place, page}]`. Clear Unused matches by exact id.
 
 **Found on the re-read.**
 
-- The closure cascades: an organisation's `controls` pulls in every
-  settlement map it names. Narrowing it costs half a day to a day more.
 - Deleting a scene clears the `sceneUuid` of every place that pointed at it.
 - A zone on another book's map needs that book open.
 - **Answer 1A changes play**, kept by the owner on 2026-11-28 ("Yes, keep 1A").
   Organisations stay on the shelf, and a lair with a plate is not rolled
   until its map is taken out.
-- One bad page strands a whole book's take-out.
 - Answer 2A's detector would misread the Regions the importer lays as a
   Judge's work. Fog is a separate question.
 - A clear keeps twins.
@@ -218,7 +198,7 @@ rebuilt document keeps its id", extended to scenes.
 
 ## Not verified
 
-Whether deleting a scene deletes its fog; whether a hook can act before core's
-teleport; a Scene's round trip through a compendium with its embedded
-documents intact. Everything above is read from code and docs; nothing was
-run live.
+Whether a hook can act before core's teleport. Probed live (S0, a test node,
+Foundry 14.371): deleting a scene deletes its fog and combats in a world and
+not in a pack, and a Scene's embedded ids survive a round trip through a
+compendium. Everything else here is read from code and docs.
