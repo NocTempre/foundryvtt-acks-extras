@@ -522,6 +522,25 @@ export function bindSpell(entry, node, id, names = new Map()) {
 }
 
 /**
+ * The spell Item for one spell entry: the one already imported, the one another
+ * caller is building, or a fresh one read off the seat's own book and filed on
+ * the library shelf. A book that is not open on this seat, or a page that no
+ * longer matches, builds nothing and is counted into `passed` where a tally is
+ * given. The seat is not asked: a write the seat may not make throws.
+ * @param {string} id the cookbook id
+ * @param {object} entry the spell entry
+ * @param {{count: (reason: string) => null}} [passed] the run's tally of what it passed over
+ */
+export async function importSpellEntry(id, entry, passed = null) {
+  return claimImport(id, async () => {
+    const { node, reason } = await readForImport(id);
+    if (!node) return passed?.count(reason) ?? null;
+    const folder = (await ensureItemFolder(id))?.id ?? null;
+    return createDoc(Item, { ...(await bindSpellNamed(entry, node, id)), folder });
+  });
+}
+
+/**
  * Import the printed spells, one core spell Item per printed entry, its stat
  * block on the primitive and its prose as the description. GM only.
  *
@@ -541,12 +560,7 @@ export async function importSpells({ only = null, repair = null } = {}) {
       if (repair) countRepair(repair, await repairFromEntry(have, id, (node) => bindSpellNamed(entry, node, id), REPAIR.spell, repair));
       continue;
     }
-    const doc = await claimImport(id, async () => {
-      const { node, reason } = await readForImport(id);
-      if (!node) return passed.count(reason);
-      const folder = (await ensureItemFolder(id))?.id ?? null;
-      return createDoc(Item, { ...(await bindSpellNamed(entry, node, id)), folder });
-    });
+    const doc = await importSpellEntry(id, entry, passed);
     if (doc) made.push(doc);
   }
   ui.notifications?.info(

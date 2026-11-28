@@ -1528,7 +1528,16 @@ becomes a character, and the derivation wins".
   "with" is a load) fills the repertoire: each spell goes through the names
   below, is skipped when the repertoire already placed it, and takes the next
   free row of the level the library gives it, or is reported as missing; the
-  piece stays whole in the gear. After the line's own grants, the sheet import
+  piece stays whole in the gear. A spell the library lacks is imported on
+  demand, as a proficiency is: `importSpellsNamed` looks every spell name the
+  derived boxes carry, the repertoire's and the book's, up among the cookbook's
+  spell entries by slugged name or authored alias (a two-spell name by each
+  alternative, `alternativesHeld`) and imports each found through
+  `importSpellEntry` (`variations.mjs`, the per-entry half of `importSpells`),
+  which reads it from the open book and passes over an entry whose book is
+  closed. The boxes are then derived again, so the imported spells are placed
+  at their level; a spell still not held is reported as missing, and nothing
+  is announced. After the line's own grants, the sheet import
   (`fixedAwards`, passed only from here) hands over the class's Adventuring and
   fixed awards through the printed level (`grantFixedAwards`,
   docs/classes/MODEL.md), so a power the line names is held once; a choice

@@ -15,6 +15,7 @@
  * a world Item library on a mocked pack, a folder collection, a GM seat.
  */
 import assert from "node:assert";
+import { readFileSync } from "node:fs";
 import { MODULE_ID } from "../../scripts/importer/constants.mjs";
 import { libraryPackLabel } from "../../scripts/lib/library.mjs";
 import {
@@ -234,6 +235,69 @@ const CLOSED = /passed over — their book is not open on this seat/;
   sessions.set("zz", { doc: {} });
   forgetImportedIndex();
   ok("the shelf answers that it holds no such item", (await importedItemFor("def.equip.epsilon")) === null);
+}
+
+/* --- a character's spells: imported from an open book when the library holds none ------------- */
+{
+  const { importSpellsNamed } = await import("../../scripts/importer/cookbook/actor-import.mjs");
+  const { slug } = await import("../../scripts/lib/vocab.mjs");
+  CONTENT.charspells = {
+    schema: SCHEMA,
+    entries: {
+      "def.spell.lumen": entry("kind.spell", "xx", { name: "Invented Lumen" }),
+      "def.spell.twain": entry("kind.spell", "xx", { name: "Invented Twain", aliases: ["Twain Short"] }),
+      "def.spell.quill": entry("kind.spell", "xx", { name: "Invented Quill" }),
+      "def.spell.fizzle": entry("kind.spell", "xx", { name: "Invented Fizzle" }),
+      "def.spell.murk": entry("kind.spell", "ww", { name: "Invented Murk" }),
+    },
+  };
+  ok("the character spells' cookbook loads", await loadCookbook());
+  sessions.set("xx", { doc: {} });
+  sessions.delete("ww");
+  forgetImportedIndex();
+
+  // The sheet import's `matchSpell`: a spell the library holds, by slugged name.
+  const held = (name) => shelf.docs.find((d) => slug(d.name) === slug(name)) ?? null;
+  const before = () => shelf.docs.size;
+  const noticed = notices.length;
+
+  const first = await importSpellsNamed(["Invented Lumen"], held);
+  ok("a spell the library lacks, its book open, is imported once", first === 1 && onShelf("def.spell.lumen"), `${first}`);
+  ok("and the library then answers for its name, so the sheet places it", !!held("Invented Lumen"));
+
+  const size = before();
+  ok("a name the library now holds imports nothing", (await importSpellsNamed(["Invented Lumen"], held)) === 0 && before() === size);
+
+  ok("a name no entry carries stays missing and creates nothing", (await importSpellsNamed(["Invented Nonesuch"], held)) === 0 && before() === size);
+  ok("a closed book's entry is passed over and creates nothing",
+    (await importSpellsNamed(["Invented Murk"], held)) === 0 && !onShelf("def.spell.murk") && before() === size);
+
+  ok("an alias authored on an entry finds it", (await importSpellsNamed(["Twain Short"], held)) === 1 && !!onShelf("def.spell.twain"));
+
+  const afterTwain = before();
+  ok("a two-spell name imports the alternative the cookbook carries",
+    (await importSpellsNamed(["Invented Quill or Invented Nonesuch"], held)) === 1 && !!onShelf("def.spell.quill") && before() === afterTwain + 1);
+
+  // One spell whose write throws leaves the rest of the call standing.
+  const create = MockItem.create;
+  MockItem.create = async (data, opts) => {
+    if (data.name === "Invented Fizzle") throw new Error("the write was refused");
+    return create(data, opts);
+  };
+  const mixed = await importSpellsNamed(["Invented Fizzle", "Invented Murk"], held);
+  ok("a spell whose write throws is skipped without throwing", mixed === 0 && !onShelf("def.spell.fizzle"));
+  sessions.set("ww", { doc: {} });
+  const open = await importSpellsNamed(["Invented Fizzle", "Invented Murk"], held);
+  MockItem.create = create;
+  ok("the throwing spell does not stop the next one", open === 1 && !!onShelf("def.spell.murk") && !onShelf("def.spell.fizzle"), `${open}`);
+
+  ok("nothing was announced to the user", notices.length === noticed, notices.slice(noticed).map((n) => n[1]).join(" | "));
+
+  const source = readFileSync(new URL("../../scripts/importer/cookbook/actor-import.mjs", import.meta.url), "utf8");
+  const character = source.slice(source.indexOf("async function importCharacter"), source.indexOf("export async function importAbility"));
+  ok("a character's import reads its spells in before the sheet import places them",
+    /importSpellsNamed\(spellNamesOf\(derived\), matchers\.matchSpell\)/.test(character) &&
+      character.indexOf("importSpellsNamed(") < character.indexOf("await importSheet("));
 }
 
 delete globalThis.foundry;

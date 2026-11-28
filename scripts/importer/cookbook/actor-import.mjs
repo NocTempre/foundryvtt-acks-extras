@@ -15,7 +15,8 @@ import { stableDocId } from "../adventure-binding.mjs";
 import { unreadRecord, unreadOfStatline } from "../unread-figures.mjs";
 import { sheetValuesFromStatline, asPrintedBlock, classBehindQualifier, alternativesHeld, ownedChoice } from "../character-binding.mjs";
 import { slug, ITEM_TYPE } from "../../lib/vocab.mjs";
-import { lineOfData, data, ctx, cookbookEntry, bookOf, characterEntry } from "./state.mjs";
+import { lineOfData, data, ctx, cookbookEntry, bookOf, characterEntry, spellEntries } from "./state.mjs";
+import { importSpellEntry } from "./variations.mjs";
 import { readForImport } from "./read.mjs";
 import {
   packOptsFor, isRewriting, keepsJudgeProse, createDoc, importedIndex, claimImport, importedActor, importedIdSet,
@@ -298,6 +299,50 @@ function libraryNameFor({ matchClass, matchSpell }, read = [], { oneOf = new Map
   };
 }
 
+/** The spell names a derived sheet holds: those in its spell rows and those it found no row for. */
+function spellNamesOf({ values, unplaced }) {
+  return [
+    ...Object.entries(values).filter(([key]) => /^spell\.\d+\.\d+$/.test(key)).map(([, name]) => String(name)),
+    ...unplaced.filter((u) => u.kind === "spell").map((u) => u.name),
+  ];
+}
+
+/**
+ * Imports the spells a character names that the library does not hold, each from
+ * the book that prints it where that book is open on this seat. A name is looked
+ * up among the cookbook's spell entries by the match's own rule, the slug of the
+ * entry's name or of an alias authored on it, and a name of two spells ("X or Y")
+ * by each alternative (`alternativesHeld`). A closed book, a page that no longer
+ * matches and a write that throws leave that spell unimported and the rest
+ * unaffected, as `resolveAbilities` treats a proficiency; what stays missing is
+ * the report's to list.
+ * @param {string[]} names the spell names a derived sheet carries
+ * @param {(name: string) => unknown} held the sheet import's `matchSpell`
+ * @returns {Promise<number>} how many spells the library now holds that it did not answer for
+ */
+export async function importSpellsNamed(names, held) {
+  const byName = new Map();
+  for (const [id, entry] of spellEntries()) {
+    for (const printed of [entry.name, ...(entry.aliases ?? [])]) {
+      const key = slug(printed);
+      if (key && !byName.has(key)) byName.set(key, [id, entry]);
+    }
+  }
+  const wanted = new Map();
+  for (const name of names) {
+    if (held(name)) continue;
+    for (const alt of alternativesHeld(name, (n) => byName.has(slug(n)))) {
+      const [id, entry] = byName.get(slug(alt));
+      if (!held(alt)) wanted.set(id, entry);
+    }
+  }
+  let imported = 0;
+  for (const [id, entry] of wanted) {
+    if (await importSpellEntry(id, entry).catch(() => null)) imported++;
+  }
+  return imported;
+}
+
 /**
  * Imports a person the page prints in full as a core character. The shell takes
  * the entry's stable id, so a rebuild keeps every reference to it; the sheet
@@ -345,7 +390,17 @@ async function importCharacter(bookId, id, folderId, node, found) {
       .filter((s) => !s.offer)
       .map((s) => s.name);
   const spellLevel = (n) => matchers.matchSpell(n)?.system?.lvl ?? null;
-  const { values, morale, unplaced } = sheetValuesFromStatline(sl, { rename, bookSpells, spellLevel });
+  const derive = () => sheetValuesFromStatline(sl, { rename, bookSpells, spellLevel });
+  let derived = derive();
+  // A spell the library lacks is imported from its book where one is open, and
+  // the boxes are derived again so the name is read against the library as it
+  // now stands; the class reads and two-spell findings are collected afresh.
+  if (await importSpellsNamed(spellNamesOf(derived), matchers.matchSpell)) {
+    read.length = 0;
+    oneOf.clear();
+    derived = derive();
+  }
+  const { values, morale, unplaced } = derived;
   // The sheet import grants what the library holds, so a proficiency the
   // cookbook supplies is imported first; what nothing supplies is reported
   // below as unmatched.

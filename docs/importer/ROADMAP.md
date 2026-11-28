@@ -394,13 +394,6 @@ list as its specialty (`ax3.npc20`). Each wants a ruling of its own: an alias
 authored on the definition it means, a definition, or a documented skip. The
 other four were extraction and text-layer defects (DECISIONS, 2026-09-23).
 
-## A character's spells when the world holds none (T-0540)
-
-A character import resolves the spells its spellbook names against the spells
-the world already holds; with none imported, every one is listed as missing.
-Proficiencies are imported on demand (`resolveAbilities`); spells are not.
-Importing a named spell from its book at that moment is a new surface.
-
 ## An NPC description that carries its own statline
 
 `ax3.npc26`'s last description paragraph holds its own statline and the prose
