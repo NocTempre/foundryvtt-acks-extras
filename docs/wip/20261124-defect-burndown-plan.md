@@ -1184,3 +1184,105 @@ the figure is not imported:
   Henchmen.
 - The relationship line: a character's sheet → the Roll Influence button in
   its header → the line under the attitude ladder.
+
+### 2026-11-27, B19
+
+Eleven rows held under the claim `burn-B19`, lane B on F-Test-2: the ten the
+map gave and T-0938, which the batch registered and fixed. Written in
+`main`'s tree; no topic opened. One commit, d97d9630, landed through the
+commit tool's full gate (build:packs 3 s, validate 208 s, test 279 s).
+Nothing is pushed, and no runtime file changed.
+
+- Fixed, unreleased: T-0938 in d97d9630, a tool change. The release smoke
+  walk now builds the town, hex scene, party, party token and formation it
+  reads, under `lib/window-*` markers, and takes the window that the import
+  manager's menu raises. Without it the walk errored on a test node's fresh
+  world (79 pass, 8 fail), and a node is where B21's smoke walk runs.
+- Not reproducible on a quiet node: T-0570, T-0784, T-0808, T-0758 and
+  T-0529. Each red had been seen in the one shared world, beside another
+  lane.
+- False report: T-0537. Its reds counted controls folded in a closed
+  disclosure as lost. b609e5d5 (2026-11-26) opens them before measuring, and
+  this batch's rerun settled it. T-0759: its four checks were run; three
+  passed and the fourth is T-0942.
+- Wontfix: T-0736, as the owner ruled (no code change; a repair covers it).
+  Its recipe walked: leave and restore behave, and after restore the next
+  repair finds the character unchanged. The rewrite answer does not, which is
+  T-0950.
+- Deferred: T-0528, measured (below). Its largest share is core's canvas.
+  Its second is the library warm's whole Item load, which the
+  library-index-reads plan's phase 2 removes and which the map bars this
+  batch from touching. T-0739 is its duplicate: the slow first unequip falls
+  in the same window.
+- Findings registered `new` for B21: T-0942, T-0949 and T-0950.
+- No design board: no row changed what a user sees.
+
+Walked live on F-Test-2 (lane B's node, linked; nobody else seated; capture
+ports 9503 to 9505). The walks held the landing lease, so no landing moved the
+tree mid-run. Every boot line read "init, setup, ready reached; no error in
+init, setup or ready".
+
+- window-contract: 251 pass, 0 fail, twice on `main`'s tree before the land.
+  The second run had six shelf journals kept, so Manage imports held six
+  shelf rows in a closed disclosure; at 740×300 all 50 of its controls stayed
+  reachable.
+- Parked walks, from `parked/unjustified-checks`, run untracked against the
+  current driver:
+  - follower-card 58/0;
+  - formation-column 119/0;
+  - formation-day 322 pass, 24 fail: its day-change checks passed, and the
+    rest are T-0949;
+  - henchmen 156 pass, 2 fail. The one red check (section 10, a new group's
+    `isNew` read as true) is walk drift: T-0749 clears that flag on the
+    module's sub-types by design;
+  - importer-repair-pregen 16 pass, 3 fail. All three come from the rewrite
+    answer (T-0950), and no console error appeared on the GM seat from the
+    first repair on (recorder armed before the page's first script).
+- T-0759's four checks ran on the spare F-Test-4, borrowed 20:44 to 21:05,
+  with one relaunch and nobody seated. They covered the manifest's 14.2.0
+  minimum after a relaunch, a drag of a goods row by its name on the system's
+  sheet, module markup inside the system's sheets, and the equip control on a
+  stack's own item sheet, which failed (T-0942).
+- Probes (`aia-tmp/b19`, not committed):
+  - 192 generations from the 64 templates the world and its Actor packs
+    hold. 16 came back casters; none had slots with the block off, and none
+    had the block on with no spell.
+  - A fresh Player page had about 10 s of long tasks in the first 12 s after
+    `ready`. Long-animation-frame entry points attribute them to the canvas's
+    first frame (5.2 to 6.0 s), a socket message ending as the warm's whole
+    Item shelf load returns (3,522 documents; 2.5 to 3.5 s), and a core timer
+    (0.9 to 1.4 s).
+  - On the GM seat the first unequip took 1.5 to 2.3 s; the next took 66 to
+    92 ms.
+
+Deleted and kept:
+
+- Kept on F-Test-2:
+  - the window walk's `lib/window-*` fixtures, among them T-0938's four
+    (`lib/window-town`, `lib/window-hex-scene`, `lib/window-party`,
+    `lib/window-party-token`) and the formation record tied to the party;
+  - `b19/shelf-ax1`, `-ax2`, `-ax3`, `-axc`, `-cat` and `-tt`, shelf journals
+    of one page each;
+  - `b19/sheet-redraw`, a character holding one weapon;
+  - what the five parked walks keep under their own markers.
+- Kept on F-Test-4: T-0759's `b19/*` fixtures, among them `b19/stack-actor`
+  and `b19/veto-actor`.
+- Swept, by tracked uuid: the repertoire probes' generated actors, 3 then
+  192 removed, 0 missing, 0 refused. Each walk swept its own tracked
+  documents in its teardown.
+
+Checked offline only:
+
+- d97d9630's full gate. No unit suite was run beyond it, since no runtime
+  file changed.
+
+Not checked:
+
+- T-0942, T-0949 and T-0950 are registered, not fixed.
+- Untraced: the canvas's 5 s first frame, into any module's ticker; and the
+  system sheet's double draw per update (130 to 170 ms apart).
+- The parked walks' own drift: henchmen's section 10 expectation and
+  formation-day's 24 failures stay on the parked branch.
+- Keyboard reach, a large type size and narrow widths: no window changed.
+
+To try: nothing. No row built anything a user sees.
