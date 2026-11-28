@@ -8,6 +8,10 @@
   title or note text is in the page, and a claim from an earlier day is listed
   on deck, not as work;
 - the walk table keeps today's walks, newest first;
+- the test-node list is read from a local file (names invented here), a host
+  is labelled as a node, the local server or another server, a marker whose pid
+  is dead is ignored, and the node card, a session's `on`/`last walk on` chip
+  and the walk table's node column come out right with a stubbed status fetch;
 - one daemon holds the lock, and a lock whose holder is gone is taken over;
 - `pid_alive` tells a live process from a gone one without signalling it.
 
@@ -153,6 +157,176 @@ class Walks(unittest.TestCase):
             rows = board.read_walks(f, now - 3600)
             self.assertEqual([r["walk"] for r in rows], ["b", "a"])
             self.assertEqual(rows[1]["secs"], 100)
+
+
+def make_repo(d):
+    root = Path(d) / "repo"
+    root.mkdir()
+    git(root, "init", "-q", "-b", "main")
+    git(root, "config", "user.email", "t@example.invalid")
+    git(root, "config", "user.name", "t")
+    (root / "module.json").write_text(json.dumps({"version": "1.0.0"}))
+    git(root, "add", "module.json")
+    git(root, "commit", "-q", "-m", "first")
+    return root
+
+
+def write_marker(root, pid, **kw):
+    d = root / "aia-tmp" / "live" / "running"
+    d.mkdir(parents=True, exist_ok=True)
+    m = {"walk": "w1", "session": "sess-aaaa-1111", "host": "node-a:30999", "ports": {"gm": 1, "player": 2},
+         "startedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - 120)), "pid": pid}
+    m.update(kw)
+    (d / f"{pid}.json").write_text(json.dumps(m))
+    return d / f"{pid}.json"
+
+
+NODES = [{"name": "node-a", "origin": "http://node-a:30999"}, {"name": "node-b", "origin": "http://node-b:30999"}]
+STATUS_A = {"active": True, "version": "14.999", "world": "w-test", "system": "acks", "users": 2}
+
+
+class TestNodes(unittest.TestCase):
+    def test_node_list_is_read_from_the_env_file_and_other_keys_are_ignored(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "instances.json"
+            f.write_text(json.dumps({"remote": {"hosts": ["node-a", "node-b", "node-a"], "port": 30999, "user": "u", "key": "k"}, "local": {"port": 1}}))
+            os.environ["ACKS_TEST_NODES"] = str(f)
+            try:
+                path = board.test_nodes_path({"root": Path(d) / "repo"})
+            finally:
+                del os.environ["ACKS_TEST_NODES"]
+            self.assertEqual(path, f)
+            self.assertEqual(board.read_test_nodes(path), NODES)
+            self.assertEqual(board.read_test_nodes(Path(d) / "absent.json"), [])
+            f.write_text("{not json")
+            self.assertEqual(board.read_test_nodes(f), [])
+            f.write_text(json.dumps({"remote": {"hosts": "node-a"}}))
+            self.assertEqual(board.read_test_nodes(f), [])
+
+    def test_default_path_is_the_rules_shelf_beside_the_repo(self):
+        saved = os.environ.pop("ACKS_TEST_NODES", None)
+        try:
+            self.assertEqual(board.test_nodes_path({"root": Path("/x/repo")}), Path("/x") / "acks-rules" / "test-servers" / "instances.json")
+        finally:
+            if saved is not None:
+                os.environ["ACKS_TEST_NODES"] = saved
+
+    def test_host_label(self):
+        label = lambda h: board.host_label(h, NODES)
+        self.assertEqual(label("node-b:30999"), "node-b")
+        self.assertEqual(label("node-a"), "node-a")
+        for h in ("localhost:8080", "127.0.0.1", "127.0.0.1:1234", "foundry.localhost:9", "[::1]:5"):
+            self.assertEqual(label(h), "local server", h)
+        self.assertEqual(label("elsewhere.example:80"), "other server")
+        self.assertEqual(label(None), "")
+
+    def test_cache_asks_each_node_once_per_refresh_and_an_error_is_down(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "instances.json"
+            f.write_text(json.dumps({"remote": {"hosts": ["node-a", "node-b"], "port": 30999}}))
+            calls = []
+
+            def fetch(origin):
+                calls.append(origin)
+                if "node-b" in origin:
+                    raise OSError("refused")
+                return STATUS_A
+
+            nodes = board.Nodes(f, fetch)
+            t = 1000.0
+            got = nodes.get(t)
+            self.assertEqual([n["status"] for n in got], [STATUS_A, None])
+            nodes.get(t + board.REFRESH_S - 1)
+            self.assertEqual(len(calls), 2)
+            nodes.get(t + board.REFRESH_S)
+            self.assertEqual(len(calls), 4)
+
+
+class Running(unittest.TestCase):
+    def test_a_dead_pid_marker_is_ignored_and_left_in_place(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            live = write_marker(root, os.getpid())
+            dead = write_marker(root, 999999)
+            (live.parent / "junk.json").write_text("{nope")
+            got = board.read_running(root)
+            self.assertEqual([m["pid"] for m in got], [os.getpid()])
+            self.assertEqual(got[0]["walk"], "w1")
+            self.assertTrue(dead.exists())
+            self.assertEqual(board.read_running(root / "nowhere"), [])
+
+
+class NodeBoard(unittest.TestCase):
+    def build(self, nodes, markers=(), walk_entries=None, session=None):
+        with tempfile.TemporaryDirectory() as d:
+            root = make_repo(d)
+            for pid, kw in markers:
+                write_marker(root, pid, **kw)
+            if walk_entries:
+                (root / "aia-tmp" / "live").mkdir(parents=True, exist_ok=True)
+                (root / "aia-tmp" / "live" / "walk-results.json").write_text(json.dumps({"schema": 1, "walks": walk_entries}))
+            p = board.locate(root)
+            if session:
+                p["sessions"].mkdir(parents=True, exist_ok=True)
+                (p["sessions"] / "sess-aaaa-1111.json").write_text(json.dumps({"session": "sess-aaaa-1111", "cwd": "C:/x", "updated": time.time(),
+                                                                               "items": [{"content": "task", "status": "in_progress"}]}))
+            saved = os.environ.pop("ACKS_BUG_LEDGER", None)
+            os.environ["ACKS_BUG_LEDGER"] = str(Path(d) / "none.csv")
+            try:
+                return board.build(p, time.time(), None, nodes)
+            finally:
+                del os.environ["ACKS_BUG_LEDGER"]
+                if saved is not None:
+                    os.environ["ACKS_BUG_LEDGER"] = saved
+
+    def card(self, b):
+        return next((i for i in b["working"] if i["title"] == "Test nodes"), None)
+
+    def test_no_node_list_means_no_card(self):
+        self.assertIsNone(self.card(self.build(None)))
+
+    def test_card_shows_up_and_down_nodes_and_the_walk_on_one(self):
+        nodes = [{**NODES[0], "status": STATUS_A}, {**NODES[1], "status": None}]
+        b = self.build(nodes, markers=[(os.getpid(), {})])
+        lines = self.card(b)["list"]
+        self.assertIn("node-b: down", lines)
+        a = next(l for l in lines if l.startswith("node-a: up"))
+        for part in ("Foundry 14.999", "world w-test", "2 seated", "walk w1", "session sess-aaa"):
+            self.assertIn(part, a)
+        self.assertEqual(len(lines), 2)
+        chips = [c[0] for c in self.card(b)["chips"]]
+        self.assertIn("1 up", chips)
+        self.assertIn("1 down", chips)
+        self.assertNotIn("local server in use", chips)
+
+    def test_a_walk_on_the_local_server_is_flagged(self):
+        nodes = [{**NODES[0], "status": STATUS_A}]
+        b = self.build(nodes, markers=[(os.getpid(), {"host": "localhost:8123"})])
+        card = self.card(b)
+        self.assertTrue(any("local server" in l and "reserved" in l for l in card["list"]))
+        self.assertIn(["local server in use", "warn"], card["chips"])
+
+    def test_session_chip_on_a_live_marker_else_last_walk(self):
+        nodes = [{**NODES[0], "status": STATUS_A}, {**NODES[1], "status": STATUS_A}]
+        b = self.build(nodes, markers=[(os.getpid(), {"host": "node-b:30999"})], session=True)
+        chips = next(i for i in b["working"] if i["title"] == "task")["chips"]
+        self.assertIn(["on node-b", "ok"], chips)
+        now = time.time()
+        iso = lambda t: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t))
+        entry = {"state": "passed", "tally": {"pass": 1, "fail": 0}, "startedAt": iso(now - 300), "endedAt": iso(now - 200),
+                 "host": "node-a:30999", "session": "sess-aaaa-1111"}
+        b = self.build(nodes, walk_entries={"w9": entry}, session=True)
+        chips = [c[0] for c in next(i for i in b["working"] if i["title"] == "task")["chips"]]
+        self.assertIn("last walk on node-a", chips)
+        self.assertFalse(any(c.startswith("on ") for c in chips))
+        self.assertEqual(b["walks"][0][:2], ["w9", "node-a"])
+
+    def test_walk_table_node_column_is_blank_without_a_host(self):
+        now = time.time()
+        iso = lambda t: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t))
+        entry = {"state": "passed", "tally": {"pass": 1, "fail": 0}, "startedAt": iso(now - 300), "endedAt": iso(now - 200)}
+        b = self.build(None, walk_entries={"w8": entry})
+        self.assertEqual(b["walks"][0][:3], ["w8", "", "full"])
 
 
 class Daemon(unittest.TestCase):

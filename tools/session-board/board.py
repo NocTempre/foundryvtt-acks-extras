@@ -7,10 +7,15 @@ Sources, all read and none written: the git refs (main against origin, topic
 and parked branches, worktrees, the version against its tag), the landing
 lease (`<git dir>/acks-lease/landing.json`), the edit ledger
 (`<git dir>/acks-ledger/<session>.jsonl`), the walk runner's results
-(`aia-tmp/live/walk-results.json`), the bug-intake ledger (LOCAL-ONLY, read
-where it exists; ids, statuses and counts only reach the page), and each
-session's own task list, which the `feed` command records from a PostToolUse
-hook on the plan tools (`.claude/settings.json`).
+(`aia-tmp/live/walk-results.json`), the walks running now (a marker the runner
+keeps in `aia-tmp/live/running/` while one runs; a marker whose pid is gone is
+ignored, never deleted), the test nodes (LOCAL-ONLY list, `ACKS_TEST_NODES`
+else `acks-rules/test-servers/instances.json` beside the repository, read where
+it exists; each node's `/api/status` is asked at most once per REFRESH_S, and
+no node address reaches the page, only its host name), the bug-intake ledger
+(LOCAL-ONLY, read where it exists; ids, statuses and counts only reach the
+page), and each session's own task list, which the `feed` command records from
+a PostToolUse hook on the plan tools (`.claude/settings.json`).
 
 Commands:
   ensure  start the daemon where none is alive; returns at once (SessionStart)
@@ -39,6 +44,8 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -54,6 +61,8 @@ IDLE_EXIT_S = 8 * 3600
 QUIET_S, DROP_S = 2 * 3600, 24 * 3600
 #: Bounds on any git call the daemon makes.
 GIT_TIMEOUT_S = 20
+#: Seconds a test node has to answer its status call before it is shown as down.
+NODE_TIMEOUT_S = 3
 
 
 # --------------------------------------------------------------------- paths
@@ -315,9 +324,101 @@ def read_walks(path: Path, since: float) -> list[dict]:
         tally = w.get("tally") or {}
         out.append({"walk": name, "state": w.get("state") or "?", "pass": tally.get("pass"), "fail": tally.get("fail"),
                     "gap": tally.get("gap"), "partial": w.get("partial") or False, "ended": ended,
-                    "secs": round(ended - started) if ended and started else None})
+                    "secs": round(ended - started) if ended and started else None,
+                    "host": w.get("host") or None, "session": w.get("session") or None})
     out.sort(key=lambda w: w["ended"] or 0, reverse=True)
     return out
+
+
+def read_running(root: Path) -> list[dict]:
+    """The walks running now: the runner's markers in `aia-tmp/live/running/` whose pid is alive, oldest first. A dead marker is skipped and left where it is."""
+    d = root / "aia-tmp" / "live" / "running"
+    out = []
+    for f in d.glob("*.json") if d.is_dir() else []:
+        m = read_json(f)
+        if not isinstance(m, dict) or not isinstance(m.get("walk"), str) or not pid_alive(m.get("pid")):
+            continue
+        out.append({"walk": m["walk"], "session": m.get("session") or None, "host": m.get("host") or None,
+                    "started": iso_ts(m.get("startedAt")), "pid": m["pid"]})
+    out.sort(key=lambda m: m["started"] or 0)
+    return out
+
+
+def test_nodes_path(p: dict) -> Path:
+    """The LOCAL-ONLY node list: `ACKS_TEST_NODES`, else the machine's rules shelf beside the repository."""
+    env = os.environ.get("ACKS_TEST_NODES")
+    return Path(env) if env else p["root"].parent / "acks-rules" / "test-servers" / "instances.json"
+
+
+def read_test_nodes(path: Path) -> list[dict]:
+    """`{name, origin}` for each host under the list's `remote`; every other key in the file is left unread, and an absent or unreadable file answers []."""
+    data = read_json(path, {})
+    remote = data.get("remote") if isinstance(data, dict) else None
+    if not isinstance(remote, dict) or not isinstance(remote.get("hosts"), list):
+        return []
+    port = remote.get("port")
+    suffix = f":{port}" if isinstance(port, int) and not isinstance(port, bool) else ""
+    out, seen = [], set()
+    for h in remote["hosts"]:
+        if isinstance(h, str) and h.strip() and h.strip() not in seen:
+            seen.add(h.strip())
+            out.append({"name": h.strip(), "origin": f"http://{h.strip()}{suffix}"})
+    return out
+
+
+def fetch_node_status(origin: str, timeout: float = NODE_TIMEOUT_S) -> dict | None:
+    """A node's `/api/status` as a dict, or None when it does not answer in time with JSON."""
+    if not origin.startswith("http://"):
+        return None
+    try:
+        with urllib.request.urlopen(f"{origin}/api/status", timeout=timeout) as resp:  # noqa: S310 - http only, checked above
+            data = json.loads(resp.read().decode("utf-8"))
+        return data if isinstance(data, dict) else None
+    except (OSError, ValueError):
+        return None
+
+
+class Nodes:
+    """The test nodes and their status. Each node is asked at most every REFRESH_S, all at once so a slow one costs one timeout, and the fetcher is injected."""
+
+    def __init__(self, path: Path, fetch=fetch_node_status):
+        self.path, self.fetch, self.cache = path, fetch, {}
+
+    def get(self, now: float) -> list[dict]:
+        nodes = read_test_nodes(self.path)
+        stale = [n for n in nodes if n["origin"] not in self.cache or now - self.cache[n["origin"]][0] >= REFRESH_S]
+        if stale:
+            with ThreadPoolExecutor(max_workers=len(stale)) as pool:
+                for n, status in zip(stale, pool.map(lambda n: self._ask(n["origin"]), stale)):
+                    self.cache[n["origin"]] = (now, status)
+        return [{**n, "status": self.cache[n["origin"]][1]} for n in nodes]
+
+    def _ask(self, origin: str) -> dict | None:
+        try:
+            return self.fetch(origin)
+        except Exception:  # noqa: BLE001 - a node that errors is a node that is down
+            return None
+
+
+def host_name(host: str | None) -> str:
+    """A `host` or `host:port` (a URL's host, as the runner records it) as its lower-case name without the port."""
+    h = (host or "").strip().lower()
+    if h.startswith("["):
+        return h[1:h.find("]")] if "]" in h else h
+    return h.rpartition(":")[0] if h.count(":") == 1 else h
+
+
+def host_label(host: str | None, nodes: list[dict] | None = None) -> str:
+    """Which server a recorded host is: a listed node by its name, "local server" for a loopback host, else "other server"; "" when no host was recorded."""
+    name = host_name(host)
+    if not name:
+        return ""
+    for n in nodes or []:
+        if n["name"].lower() == name:
+            return n["name"]
+    if name in ("localhost", "127.0.0.1", "::1") or name.endswith(".localhost"):
+        return "local server"
+    return "other server"
 
 
 def read_edits(common: Path, since: float) -> dict[str, dict]:
@@ -402,8 +503,47 @@ def age(now: float, ts: float | None) -> str:
     return f"{s}s" if s < 90 else f"{s // 60}m" if s < 5400 else f"{s // 3600}h"
 
 
-def build(p: dict, now: float, remote_sha: str | None) -> dict:
-    """The board's data: strip, three lanes and the walk table, from the sources alone."""
+def node_card(nodes: list[dict], running: list[dict], now: float) -> dict | None:
+    """The "Test nodes" card: a line per node (state, version, world, seats seated, the walk running on it), then a line for each running walk that is on no listed node. None when there is nothing to say."""
+    if not nodes and not running:
+        return None
+    lines, local, claimed = [], False, set()
+    for n in nodes:
+        st = n["status"]
+        if st is None:
+            line = f"{n['name']}: down"
+        else:
+            world = st.get("world") if st.get("active", True) else None
+            line = f"{n['name']}: up, Foundry {st.get('version') or '?'}, {'world ' + str(world) if world else 'no world running'}, {st.get('users') or 0} seated"
+        for m in running:
+            if host_label(m["host"], nodes) == n["name"]:
+                claimed.add(m["pid"])
+                line += f"; walk {m['walk']} (session {short(m['session'])}, {age(now, m['started'])})"
+        lines.append(line)
+    for m in running:
+        if m["pid"] in claimed:
+            continue
+        label = host_label(m["host"], nodes)
+        who = f"{m['walk']} (session {short(m['session'])}, {age(now, m['started'])})"
+        if label == "local server":
+            local = True
+            lines.append(f"A walk is running on the local server, which is reserved for the owner: {who}")
+        elif label == "other server":
+            lines.append(f"A walk is running on a server that is no listed node: {who}")
+        else:
+            lines.append(f"A walk is running with no server recorded: {who}")
+    up = sum(1 for n in nodes if n["status"] is not None)
+    chips = [[f"{up} up", "ok" if up else ""]] if nodes else []
+    if len(nodes) > up:
+        chips.append([f"{len(nodes) - up} down", "bad"])
+    if local:
+        chips.append(["local server in use", "warn"])
+    return {"title": "Test nodes", "list": lines, "chips": chips}
+
+
+def build(p: dict, now: float, remote_sha: str | None, nodes: list[dict] | None = None) -> dict:
+    """The board's data: strip, three lanes and the walk table, from the sources alone. `nodes` is the node list with each one's status (`Nodes.get`); None shows no node state."""
+    nodes = nodes or []
     root, common = p["root"], p["common"]
     midnight = local_midnight(now)
     today = dt.date.fromtimestamp(now).isoformat()
@@ -419,6 +559,7 @@ def build(p: dict, now: float, remote_sha: str | None) -> dict:
     lease = read_json(common / "acks-lease" / "landing.json")
     edits = read_edits(common, now - 3600)
     walks = read_walks(root / "aia-tmp" / "live" / "walk-results.json", midnight)
+    running = read_running(root)
     bugs = read_bug_ledger(bug_ledger_path(p), today)
     branches = read_branches(root)
     release = read_release(root)
@@ -459,6 +600,12 @@ def build(p: dict, now: float, remote_sha: str | None) -> dict:
                  [f"moved {age(now, st.get('updated'))} ago", "warn" if idle > QUIET_S else "ok"]]
         if e.get("files"):
             chips.append([f"{len(e['files'])} file(s) edited in the hour", ""])
+        on = next((host_label(m["host"], nodes) for m in running if sid and m["session"] == sid and m["host"]), "")
+        last = next((host_label(w["host"], nodes) for w in walks if sid and w["session"] == sid and w["host"]), "")
+        if on:
+            chips.append([f"on {on}", "warn" if on == "local server" else "ok"])
+        elif last:
+            chips.append([f"last walk on {last}", ""])
         if st.get("agent"):
             chips.append([st["agent"], ""])
         working.append({"title": title, "body": None if items else "Its task list has not been seen yet.",
@@ -469,8 +616,11 @@ def build(p: dict, now: float, remote_sha: str | None) -> dict:
         if sid not in seen:
             working.append({"title": f"Session {short(sid)}: edits, no task list seen", "list": e["files"][:8],
                             "chips": [[short(sid), "sha"], [f"last edit {age(now, e['last'])} ago", ""]]})
+    card = node_card(nodes, running, now)
+    if card:
+        working.insert(0, card)
     if lease:
-        since = (lease.get("since") or 0) / 1000 if (lease.get("since") or 0) > 1e11 else lease.get("since")
+        since =(lease.get("since") or 0) / 1000 if (lease.get("since") or 0) > 1e11 else lease.get("since")
         working.insert(0, {"title": "Landing lease held: a gate or a walk is running",
                            "body": f"Change: {Path(str(lease.get('change') or '')).name or '?'}",
                            "chips": [[short(lease.get("session")), "sha"], [f"since {age(now, since)}", "warn"]]})
@@ -537,7 +687,7 @@ def build(p: dict, now: float, remote_sha: str | None) -> dict:
         strip.append([str(len(bugs["opened_today"])), "rows opened today"])
     strip.append([release["last_tag"] or "?", "last tag"])
 
-    walk_rows = [[w["walk"], "partial" if w["partial"] else "full", w["state"],
+    walk_rows = [[w["walk"], host_label(w["host"], nodes), "partial" if w["partial"] else "full", w["state"],
                   f"{w['pass']} / {w['fail']}" + (f" / {w['gap']} gap" if w.get("gap") else ""),
                   f"{w['secs']} s" if w["secs"] is not None else "",
                   dt.datetime.fromtimestamp(w["ended"]).strftime("%H:%M") if w["ended"] else ""] for w in walks]
@@ -566,7 +716,8 @@ def fingerprint(p: dict) -> tuple:
     return (mt(common / "refs" / "heads"), mt(common / "refs" / "heads" / "main"), mt(common / "packed-refs"),
             mt(common / "HEAD"), mt(common / "acks-lease" / "landing.json"), mt(common / "acks-lease"),
             newest_edit, newest_session, mt(root / "aia-tmp" / "live" / "walk-results.json"),
-            mt(bug_ledger_path(p)), mt(root / "module.json"), mt(common / "refs" / "tags"))
+            mt(bug_ledger_path(p)), mt(root / "module.json"), mt(common / "refs" / "tags"),
+            mt(root / "aia-tmp" / "live" / "running"))
 
 
 # -------------------------------------------------------------------- daemon
@@ -646,6 +797,7 @@ def run(p: dict) -> None:
                                  "page": str(p["page"]), "started": time.time()})
         log(p, f"started at {url}")
         remote = Remote(p["root"])
+        nodes = Nodes(test_nodes_path(p))
         last_fp, last_build, last_change = None, 0.0, time.time()
         while not p["stop"].exists():
             now = time.time()
@@ -654,7 +806,7 @@ def run(p: dict) -> None:
                 last_change = now
             if fp != last_fp or now - last_build >= REFRESH_S:
                 try:
-                    board = build(p, now, remote.get(now))
+                    board = build(p, now, remote.get(now), nodes.get(now))
                     page = render(board)
                     with holder.lock:
                         holder.page, holder.json = page.encode("utf-8"), json.dumps(board, ensure_ascii=False).encode("utf-8")
@@ -708,7 +860,7 @@ def main(argv: list[str]) -> int:
         return 0
     if cmd == "once":
         now = time.time()
-        page = render(build(p, now, Remote(p["root"]).get(now)))
+        page = render(build(p, now, Remote(p["root"]).get(now), Nodes(test_nodes_path(p)).get(now)))
         p["page"].parent.mkdir(parents=True, exist_ok=True)
         p["page"].write_text(page, encoding="utf-8")
         print(p["page"])

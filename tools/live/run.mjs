@@ -81,6 +81,15 @@
  * `ACKS_WALK_LEASE_BEAT_MS` and `ACKS_WALK_LEASE_YIELD_MS` set the wait, the
  * heartbeat and the pause between two walks (`LEASE_YIELD_MS`, in which a run
  * waiting for the lease takes its turn) for a test of the runner to shorten.
+ *
+ * The running marker. While a walk runs, the runner keeps
+ * `aia-tmp/live/running/<pid>.json` (`walk`, `session`, `host`, `ports`,
+ * `startedAt`, `pid`) for the session board, which reads it to show which
+ * server a walk is on. `host` is the host of `CAPTURE_ORIGIN` (null when it is
+ * unset) and `session` the Claude Code session id. The marker is removed when
+ * the walk ends, on a throw and on a signal; a crash leaves a file whose pid is
+ * dead, which the board ignores. The same two keys ride the walk's recorded
+ * attempt as `host` and `session`.
  */
 import fs from "node:fs";
 import http from "node:http";
@@ -280,10 +289,34 @@ const holderName = (held) => `${held?.session ? `session ${String(held.session).
 /** The lease and the walk's child that a signal or an exit must give up. */
 const live = { lease: null, child: null, keeper: null };
 
+/** The running marker's path while a walk runs, null otherwise; a signal or an exit removes it too. */
+let markerFile = null;
+/** The host of the server the walks drive (`CAPTURE_ORIGIN`), or null when it is unset or not a URL. */
+function originHost() {
+  try { return new URL(process.env.CAPTURE_ORIGIN).host; } catch { return null; }
+}
+
+/** Writes this run's running marker for `name`; a marker that cannot be written is skipped, never fatal. */
+function markRunning(name, startedAt) {
+  const file = path.join(ROOT, "aia-tmp", "live", "running", `${process.pid}.json`);
+  try {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, `${JSON.stringify({ walk: name, session: process.env.CLAUDE_CODE_SESSION_ID || null, host: originHost(), ports: { gm: PORTS.gm, player: PORTS.player }, startedAt, pid: process.pid })}\n`);
+    markerFile = file;
+  } catch { markerFile = null; }
+}
+
+/** Removes the running marker. Safe to call twice. */
+function unmarkRunning() {
+  if (markerFile) fs.rmSync(markerFile, { force: true });
+  markerFile = null;
+}
+
 /** Give up what this process holds: the walk's child, then the lease. Safe to call twice. */
 function letGo() {
   live.child?.kill();
   live.child = null;
+  try { unmarkRunning(); } catch { /* the board ignores a marker whose pid is gone */ }
   live.keeper?.closeAll();
   live.keeper = null;
   live.lease?.stop();
@@ -424,14 +457,20 @@ async function walkOne(name, dir, results, markUnrecorded, stillHeld, keeper = n
     else delete process.env.ACKS_ATTACH;
   }
   const startedAt = new Date().toISOString();
-  const ran = await runWalk(name, log);
+  markRunning(name, startedAt);
+  let ran;
+  try {
+    ran = await runWalk(name, log);
+  } finally {
+    unmarkRunning();
+  }
   const endedAt = new Date().toISOString();
   delete process.env.ACKS_ATTACH;
   const { state, tally } = reduce(ran.lines, { exit: ran.exit, signal: ran.signal });
   if (!stillHeld()) console.error(`warning: the landing lease was taken from this run during ${name}; the tree ids around the walk still judge it`);
   try {
     const treeEnd = runtimeTree(ROOT).tree;
-    recordAttempt(ROOT, name, { state, tally, exit: ran.exit, signal: ran.signal, treeStart, treeEnd, walkBlob: blob, partial, startedAt, endedAt });
+    recordAttempt(ROOT, name, { state, tally, exit: ran.exit, signal: ran.signal, treeStart, treeEnd, walkBlob: blob, partial, startedAt, endedAt, host: originHost(), session: process.env.CLAUDE_CODE_SESSION_ID || null });
   } catch (e) {
     markUnrecorded();
     console.error(`result for ${name} not recorded: ${e.message}`);

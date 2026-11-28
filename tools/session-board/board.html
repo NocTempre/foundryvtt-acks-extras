@@ -75,8 +75,8 @@ td code { font-family: var(--f-mono); font-size: .82rem; }
   <div class="lanes" id="lanes"></div>
   <section class="walks">
     <h2>Walks today</h2>
-    <div class="tablebox"><table id="walks"><thead><tr><th>Walk</th><th>Scope</th><th>Result</th><th>Pass / fail</th><th>Time</th><th>Ended</th></tr></thead><tbody></tbody></table></div>
-    <p class="note">Built from git, the landing lease, the edit ledger, the walk runner's results, the intake ledger's ids and statuses, and each session's own task list. No session writes this page.</p>
+    <div class="tablebox"><table id="walks"><thead><tr><th>Walk</th><th>Node</th><th>Scope</th><th>Result</th><th>Pass / fail</th><th>Time</th><th>Ended</th></tr></thead><tbody></tbody></table></div>
+    <p class="note">Built from git, the landing lease, the edit ledger, the walk runner's results and running markers, the test nodes' status, the intake ledger's ids and statuses, and each session's own task list. No session writes this page.</p>
   </section>
 </div>
 
@@ -106,11 +106,11 @@ function draw(b) {
     lanes.append(lane);
   }
   const tbody = document.querySelector("#walks tbody");
-  tbody.replaceChildren(...b.walks.map(([walk, scope, result, checks, time, ended]) => {
+  tbody.replaceChildren(...b.walks.map(([walk, node, scope, result, checks, time, ended]) => {
     const tr = el("tr");
     const w = el("td"); w.append(el("code", null, walk));
     const r = el("td"); r.append(el("span", `chip ${tone[result] ?? ""}`, result));
-    tr.append(w, el("td", null, scope), r, el("td", "num", checks), el("td", "num", time), el("td", "num", ended));
+    tr.append(w, el("td", null, node), el("td", null, scope), r, el("td", "num", checks), el("td", "num", time), el("td", "num", ended));
     return tr;
   }));
 }
