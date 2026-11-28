@@ -118,7 +118,8 @@ A runtime landing waits out a release window (exit 6) until the tag.
 ## Results
 
 **State, 2026-11-28.** S1, S2, S3, S4, S4b and S6 are built, landed and walked,
-except the steps named under "Not walked" below.
+except the steps named under "Not walked" below. S5 is ruled, not built: its
+first slice waits on the owner's answer to Q1 (below, "S5 ruling").
 S5 is not built, and this file stays as its hand-over until S5 lands or is
 dropped; everything else in it has moved into MODEL, DECISIONS, ROADMAP and
 TESTING. `topic/bta-gnosis` stays open for S5 and is closed when S5 is
@@ -263,3 +264,70 @@ Some of the matrix could be authored today as bounded fixed-dice rows. An
 approximated partial set would resolve outcomes wrong, so S5 starts with an
 `architect` ruling on the vocabulary, after which `implementer` authors the
 rows. ROADMAP 3c, "What remains", carries the same row.
+
+**S5 ruling, 2026-11-28** (`architect`, read-only; it read the shelf's matrix
+and ran the shipping executor over the local copy, printing counts only).
+- **What was checked.** All five invocations are registered: entries 1 to 5 of
+  `register/bta/p129-p132-invocations.json`, none carrying `effects`. Every
+  description holds four rising level markers for a locator to read.
+- **A die that grows with invocation level is reuse.** `executor.mjs`
+  `locateField` writes a ladder for `on: "invocationLevel"`. `cast-rows.mjs`
+  `flattenAt` resolves it at the cast's level. `cast-instances.mjs` scales a
+  bare die by it, and the relay reads the same rows. A missed rung leaves the
+  count blank. A missed invocation bound drops the whole row, so bounded rows
+  are the riskier shape. No register row uses an invocation ladder yet.
+- **Description-only (the orchestrator's call).** Movement, geometry, placement,
+  materials and a later entry into an area stay in the imported description,
+  as they do for RR's spells. An effect the cast resolves for any spell is a
+  row: damage, slaying, a summons, a modifier. The corruption multiplier per
+  level is already built.
+- **What each entry needs.**
+  - Entry 1: reuse alone for its damage. Its exact count and reach need S5c.
+  - Entry 2: a row's own duration, an item the invocation makes, and riders on
+    its wielder.
+  - Entry 3: a count from a roll for a summons, a frequency limit, and open
+    readings.
+  - Entry 4: S5c's Hit Dice bound and per-level step, an attack throw then a
+    save on one row, an effect on a passed save, a recurring save whose pass
+    restores what was taken, a Hit Dice pool summons, and open readings.
+  - Entry 5: S5b for its blast; S5d for its wall, an option of the same pick
+    group, so the entry waits for S5d.
+- **Slices,** on `topic/bta-gnosis`:
+  - **S5a** (`implementer`, register authoring only, no design step): entry 1's
+    rows (a wall line, and one damage row with a located roll laddered on
+    invocation level and its save), the spells cookbook recompiled book-scoped
+    with the entry count unchanged, a new importer suite, and the recipes. Its
+    walk: rebuild entry 1 through the entry picker, rig a successful throw, and
+    cast below the ladder's second rung and at it. The damage formula is the
+    stored roll times the stored rung, each target is offered its save, Apply
+    writes, and a rigged failure posts no damage section.
+  - **S5b** (`implementer`, import only, no runtime surface): an `until`
+    switch on an invocation-level locator, and `meta.rowsWhole`, so an entry
+    writes none of its rows when any one drops. Built with whichever of S5c
+    and S5d first needs it.
+  - **S5c** (`architect`, then `implementer`, design step): a row's own count,
+    range and Hit Dice bound, and a step per so many levels. It touches lib's
+    `effectField` and magic's plan, range, gate and relay readers.
+  - **S5d** (`architect`, then `implementer`, design step): damage multiplied
+    against a defender's kind; a kind the module has no key for is the
+    Judge's case.
+  - Entries 2 to 4 get no rows, and ROADMAP 3c names what each waits on.
+- **Owner questions.**
+  - **Q1, before S5a: may entry 1 ship with its printed count and range
+    unchecked?** (a) Yes: a seat's own targets are the control. A Player can
+    damage more creatures, or reach farther, than the level allows, unblocked.
+    The range uses a target model the dialog does not measure, so no note says
+    so. (b) No: hold entry 1 for S5c, and invocations keep the throw and the
+    marks alone. The architect recommends (a). The strongest counter, MEDIUM,
+    is answer B of "Gnosis and ceremony" (2026-11-18): skipping a printed
+    procedure is a house rule by omission. Held for (a): that answer concerned
+    the step deciding whether rows run at all, and (a) writes no wrong figure.
+  - **Q2, at S5d:** entry 5's two readings the shelf marks ambiguous, decided
+    with the page open.
+  - **Q3, when entries 3 and 4 are scheduled:** their open readings, asked
+    together.
+- **Checked, not a defect.** The architect read magic MODEL ("Casting a
+  spell") as promising a note when a target model has no range reading. The
+  sentence covers a gap that cannot be measured, which `rangeVerdicts` reports
+  as `unmeasured`. A model the range check never judges draws no note by
+  design.

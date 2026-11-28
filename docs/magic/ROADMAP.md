@@ -108,11 +108,21 @@ questions, ruled"): 2 and 4a before 1b.
   - the invocations' effect rows (their per-level row matrix is on the rules
     shelf, LOCAL-ONLY; for an invocation that summons, a `summon` row would
     hand its cast to `castSummon`, which has no By This Axe creatures). The
-    row vocabulary lacks what most of the matrix needs (a die scaled by level,
-    an effect on a failed save only, a save per row, range and duration
-    figures, area shapes, materials for a summons, an item an invocation
-    makes), so the rows need a design pass on the vocabulary before they are
-    authored;
+    vocabulary ruling of 2026-11-28 is in the batch plan
+    (`wip/20261127-bta-gnosis-plan.md`, "S5"). The first register entry can be
+    authored whole by reuse (a die count laddered on invocation level), once
+    the owner answers whether its printed count and range may go unchecked.
+    The other four wait on vocabulary of their own:
+    - a row's own count, range and Hit Dice bound, and a step per so many
+      levels (S5c, with a design step for the row editor);
+    - damage multiplied against a defender's kind (S5d);
+    - an item an invocation makes, with riders on its wielder;
+    - a Hit Dice pool for a summons;
+    - an attack throw then a save on one row, and an effect on a passed save,
+      or a recurring save whose pass restores what was taken.
+
+    Movement, geometry, placement and materials stay in the imported
+    description, as they do for every other tradition's spells;
   - three parts of the approved D-series canvas: the stigma badge and the
     portrait's step in the cast dialog's head (D1); the Magic tab list's "Last
     used" tag, which needs a cast to record the set it used (only a botch's
