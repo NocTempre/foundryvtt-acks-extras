@@ -33,6 +33,7 @@ import { getTable, optTable } from "../../henchmen/rules/tables.mjs";
 import { offerableClasses } from "../../henchmen/rules/availability.mjs";
 import { processLocation, closePosting, setPostingDetails, candidateMasked, reloadMarket } from "../../henchmen/engine/recruitment.mjs";
 import { executeAsGM } from "../../lib/sockets.mjs";
+import { serializeMarketWrite, writerElsewhere, relayToWriter } from "../../markets/engine/market-writes.mjs";
 import { addSpecialHire, updateSpecialHire } from "../../henchmen/engine/hire.mjs";
 import { openPostingDialog } from "../../henchmen/apps/posting-dialog.mjs";
 import { openRecruitDialog, openRecruitSpecial } from "../../henchmen/apps/recruit-dialog.mjs";
@@ -887,7 +888,10 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     if (!posting) return;
     // Local-first: location owners (players on an OWNER-default bulletin
     // board) close directly; only permission-less seats relay.
-    if (game.user.isGM || this.actor.testUserPermission(game.user, "OWNER")) {
+    // With a GM connected on another client the write runs there, on that client's chain.
+    if (writerElsewhere()) {
+      await relayToWriter("closePosting", { locationUuid: this.actor.uuid, postingId: posting.id });
+    } else if (game.user.isGM || this.actor.testUserPermission(game.user, "OWNER")) {
       await closePosting(this.actor, posting.id, { requestUserId: game.user.isGM ? null : game.user.id });
     } else {
       await executeAsGM("closePosting", {
@@ -903,7 +907,9 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     const posting = this.#posting(target);
     if (!posting) return;
     const value = !posting.playersSeeDetails;
-    if (game.user.isGM || this.actor.testUserPermission(game.user, "OWNER")) {
+    if (writerElsewhere()) {
+      await relayToWriter("setPostingDetails", { locationUuid: this.actor.uuid, postingId: posting.id, value });
+    } else if (game.user.isGM || this.actor.testUserPermission(game.user, "OWNER")) {
       await setPostingDetails(this.actor, posting.id, value, { requestUserId: game.user.isGM ? null : game.user.id });
     } else {
       await executeAsGM("setPostingDetails", {
@@ -1011,10 +1017,13 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
   static async #onRemoveSpecial(_event, target) {
     const entry = this.#specialHire(target);
     if (!entry) return;
-    const entries = (this.actor.system.specialHires ?? [])
-      .map((s) => s.toObject?.() ?? s)
-      .filter((s) => s.id !== entry.id);
-    await this.actor.update({ "system.market.specialHires": entries });
+    // The lists below are replaced whole, so each read sits inside the market's write chain.
+    await serializeMarketWrite(this.actor, () => {
+      const entries = (this.actor.system.specialHires ?? [])
+        .map((s) => s.toObject?.() ?? s)
+        .filter((s) => s.id !== entry.id);
+      return this.actor.update({ "system.market.specialHires": entries });
+    });
   }
 
   /** GM: set/clear a decision time limit (in days from now; 0 = none). */
@@ -1035,25 +1044,31 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
   static async #onRemoveCandidate(_event, target) {
     const candidate = this.#candidate(target);
     if (!candidate) return;
-    const candidates = (this.actor.system.candidates ?? [])
-      .map((c) => c.toObject?.() ?? c)
-      .filter((c) => c.id !== candidate.id);
-    await this.actor.update({ "system.market.candidates": candidates });
+    await serializeMarketWrite(this.actor, () => {
+      const candidates = (this.actor.system.candidates ?? [])
+        .map((c) => c.toObject?.() ?? c)
+        .filter((c) => c.id !== candidate.id);
+      return this.actor.update({ "system.market.candidates": candidates });
+    });
   }
 
   static async #onAddSlander() {
-    const slander = [
-      ...(this.actor.system.slander ?? []).map((s) => s.toObject?.() ?? s),
-      { subject: { scope: "all", uuid: "" }, npcName: "", time: now(), note: "" },
-    ];
-    await this.actor.update({ "system.market.slander": slander });
+    await serializeMarketWrite(this.actor, () => {
+      const slander = [
+        ...(this.actor.system.slander ?? []).map((s) => s.toObject?.() ?? s),
+        { subject: { scope: "all", uuid: "" }, npcName: "", time: now(), note: "" },
+      ];
+      return this.actor.update({ "system.market.slander": slander });
+    });
     Hooks.callAll(HOOKS.SLANDER_CHANGED, { location: this.actor });
   }
 
   static async #onRemoveSlander(_event, target) {
     const index = Number(target.closest("[data-slander-index]")?.dataset.slanderIndex);
-    const slander = (this.actor.system.slander ?? []).map((s) => s.toObject?.() ?? s).filter((_, i) => i !== index);
-    await this.actor.update({ "system.market.slander": slander });
+    await serializeMarketWrite(this.actor, () => {
+      const slander = (this.actor.system.slander ?? []).map((s) => s.toObject?.() ?? s).filter((_, i) => i !== index);
+      return this.actor.update({ "system.market.slander": slander });
+    });
     Hooks.callAll(HOOKS.SLANDER_CHANGED, { location: this.actor });
   }
 
@@ -1277,13 +1292,12 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
   static async #onEditSpecialNote(_event, target) {
     if (!this.isEditable) return;
     const id = target.closest("[data-special-id]")?.dataset.specialId;
-    const rows = (this.actor.system.specialHires ?? []).map((r) => r.toObject?.() ?? r);
-    const row = rows.find((r) => r.id === id);
+    const row = (this.actor.system.specialHires ?? []).find((r) => r.id === id);
     if (!row) return;
     const note = await this.#promptNote(row.notes, loc("place.noteTitle", { name: row.name ?? "" }));
     if (note === null) return;
-    row.notes = note;
-    await this.actor.update({ "system.market.specialHires": rows });
+    // The prompt awaited, so the list is read afresh inside the market's write chain.
+    await updateSpecialHire(this.actor, id, { notes: note });
     this.render();
   }
 

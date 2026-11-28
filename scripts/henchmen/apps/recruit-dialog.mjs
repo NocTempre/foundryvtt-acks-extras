@@ -26,7 +26,7 @@ import { getThrowDef } from "../rules/tables.mjs";
 import { hiringOffer, hiringOfferComplete } from "../rules/hiring-offer.mjs";
 import { HIRING_OUTCOMES, headAnswers, headsOffered, splitBulkRow, tallyOutcomes } from "../rules/bulk-offer.mjs";
 import { appendMarketLog } from "../../location/data/market-log.mjs";
-import { serializeMarketWrite } from "../../markets/engine/market-writes.mjs";
+import { serializeMarketWrite, writerElsewhere, relayToWriter } from "../../markets/engine/market-writes.mjs";
 
 function hasBribery(employer) {
   return (employer?.items ?? []).some(
@@ -366,6 +366,8 @@ export async function deliverHiringOutcome(payload) {
       payload.answers = await rollFurtherHeads({ employer: employerDoc?.actor ?? employerDoc, heads, name: row.name, result: payload.result });
     }
   }
+  // With a GM connected on another client, the outcome applies there: every list it writes is that client's chain's.
+  if (location && writerElsewhere()) return relayToWriter("hiringOutcome", payload);
   const canLocal = game.user.isGM || (location?.testUserPermission?.(game.user, "OWNER") ?? false);
   if (canLocal) return handleHiringOutcomePayload(payload);
   return executeAsGM("hiringOutcome", payload);
@@ -379,21 +381,29 @@ export async function materializePendingHires(location) {
   if (!game.user.isGM) return;
   const pending = (location.system.pendingHires ?? []).map((p) => p.toObject?.() ?? foundry.utils.deepClone(p));
   if (!pending.length) return;
-  const remaining = [];
+  const settled = new Set();
   for (const entry of pending) {
     const employerDoc = await fromUuid(entry.employerUuid).catch(() => null);
     const employer = employerDoc?.actor ?? employerDoc;
-    if (!employer) continue; // employer gone — drop the queue entry
+    if (!employer) {
+      settled.add(entry.id); // employer gone — drop the queue entry
+      continue;
+    }
     const opts = { elan: entry.result?.outcome === "acceptElan", signingBonusGp: entry.signingGp, origin: "market", fromQueue: true };
     const hired = entry.specialHireId
       ? await hireExistingActor(location, entry.specialHireId, employer, opts)
       : await hire(location, entry.candidateId, employer, opts);
     if (hired?.error && hired.error !== "not-available") {
       console.warn(`${MODULE_ID} | queued hire failed (${hired.error}) — keeping in queue`, entry);
-      remaining.push(entry);
+    } else {
+      settled.add(entry.id);
     }
   }
-  await location.update({ "system.market.pendingHires": remaining });
+  // The hires above awaited, so the queue is re-read here and only the settled entries leave it: an entry queued meanwhile stays.
+  await serializeMarketWrite(location, () => {
+    const queue = (location.system.pendingHires ?? []).map((p) => p.toObject?.() ?? foundry.utils.deepClone(p));
+    return location.update({ "system.market.pendingHires": queue.filter((p) => !settled.has(p.id)) });
+  });
 }
 
 registerHandler("hiringOutcome", handleHiringOutcomePayload);
@@ -451,24 +461,30 @@ function slanderEntry(employer, npcName) {
  * with élan apart from the rest. A signing bonus is paid per head hired.
  */
 async function handleBulkOutcome({ location, candidateId, employer, result, signingGp, answers, judge = false }) {
-  const row = (location.system.candidates ?? []).find((c) => c.id === candidateId);
-  const plain = row ? (row.toObject?.() ?? foundry.utils.deepClone(row)) : null;
-  if (!plain || plain.status !== "available") return;
-  const reached = answers.slice(0, Math.max(1, Number(plain.quantity) || 1));
-  const tally = tallyOutcomes(reached);
-  const split = splitBulkRow(plain, tally, { employerUuid: employer.uuid, time: now(), newId: () => foundry.utils.randomID() });
-  const candidates = (location.system.candidates ?? []).flatMap((c) => {
-    const obj = c.toObject?.() ?? foundry.utils.deepClone(c);
-    return obj.id === candidateId ? split.rows : [obj];
+  // The candidate and slander lists are replaced whole, so the row's read and both writes sit inside the market's write chain.
+  const applied = await serializeMarketWrite(location, async () => {
+    const row = (location.system.candidates ?? []).find((c) => c.id === candidateId);
+    const plain = row ? (row.toObject?.() ?? foundry.utils.deepClone(row)) : null;
+    if (!plain || plain.status !== "available") return null;
+    const reached = answers.slice(0, Math.max(1, Number(plain.quantity) || 1));
+    const tally = tallyOutcomes(reached);
+    const split = splitBulkRow(plain, tally, { employerUuid: employer.uuid, time: now(), newId: () => foundry.utils.randomID() });
+    const candidates = (location.system.candidates ?? []).flatMap((c) => {
+      const obj = c.toObject?.() ?? foundry.utils.deepClone(c);
+      return obj.id === candidateId ? split.rows : [obj];
+    });
+    const update = { "system.market.candidates": candidates };
+    if (split.slandered) {
+      update["system.market.slander"] = [
+        ...(location.system.slander ?? []).map((s) => s.toObject?.() ?? s),
+        ...Array.from({ length: split.slandered }, () => slanderEntry(employer, plain.name ?? "")),
+      ];
+    }
+    await location.update(update);
+    return { tally, split };
   });
-  const update = { "system.market.candidates": candidates };
-  if (split.slandered) {
-    update["system.market.slander"] = [
-      ...(location.system.slander ?? []).map((s) => s.toObject?.() ?? s),
-      ...Array.from({ length: split.slandered }, () => slanderEntry(employer, plain.name ?? "")),
-    ];
-  }
-  await location.update(update);
+  if (!applied) return;
+  const { tally, split } = applied;
   if (split.slandered) Hooks.callAll(HOOKS.SLANDER_CHANGED, { location, subject: { scope: "party", uuid: employer.uuid } });
   if (tally.tryAgain) {
     ChatMessage.create({
@@ -499,17 +515,10 @@ async function handleOutcome({ location, candidateId, specialHireId, employer, r
 
   const pushRefusal = async (kind) => {
     const refusal = { employerUuid: employer.uuid, time: now(), result: kind };
-    if (specialHireId) {
-      const entry = (location.system.specialHires ?? []).find((s) => s.id === specialHireId);
-      await updateSpecialHire(location, specialHireId, {
-        refusals: [...(entry?.refusals ?? []).map((r) => r.toObject?.() ?? r), refusal],
-      });
-    } else if (candidateId) {
-      const candidate = (location.system.candidates ?? []).find((c) => c.id === candidateId);
-      await updateCandidate(location, candidateId, {
-        refusals: [...(candidate?.refusals ?? []).map((r) => r.toObject?.() ?? r), refusal],
-      });
-    }
+    // The refusals are appended to the record as the chained write finds it.
+    const append = (record) => ({ refusals: [...(record.refusals ?? []), refusal] });
+    if (specialHireId) await updateSpecialHire(location, specialHireId, append);
+    else if (candidateId) await updateCandidate(location, candidateId, append);
   };
 
   switch (outcome) {
@@ -540,8 +549,11 @@ async function handleOutcome({ location, candidateId, specialHireId, employer, r
       } else if (specialHireId) {
         npcName = (location.system.specialHires ?? []).find((s) => s.id === specialHireId)?.name ?? "";
       }
-      const slander = [...(location.system.slander ?? []).map((s) => s.toObject?.() ?? s), slanderEntry(employer, npcName)];
-      await location.update({ "system.market.slander": slander });
+      // The list is replaced whole, so its read sits inside the market's write chain.
+      await serializeMarketWrite(location, () => {
+        const slander = [...(location.system.slander ?? []).map((s) => s.toObject?.() ?? s), slanderEntry(employer, npcName)];
+        return location.update({ "system.market.slander": slander });
+      });
       Hooks.callAll(HOOKS.SLANDER_CHANGED, { location, subject: { scope: "party", uuid: employer.uuid } });
       break;
     }

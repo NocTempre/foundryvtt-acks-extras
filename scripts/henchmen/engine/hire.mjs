@@ -199,14 +199,22 @@ function claimedLevelFor(location, candidate, employer) {
   return presented != null && presented !== adapter.getLevel(employer) ? presented : null;
 }
 
-/** Update one candidate record inside a location actor. */
+/**
+ * Update one candidate record inside a location actor. `changes` is an object
+ * merged into the record, or a function of the record's current plain copy
+ * that returns one; the list is replaced whole, so the read and the write both
+ * run inside the market's write chain, and a function sees the record as the
+ * writes before it left it. Never call it from inside a chained write.
+ */
 export async function updateCandidate(location, candidateId, changes) {
-  const candidates = (location.system.candidates ?? []).map((c) => {
-    const obj = c.toObject?.() ?? foundry.utils.deepClone(c);
-    return obj.id === candidateId ? foundry.utils.mergeObject(obj, changes) : obj;
+  return serializeMarketWrite(location, async () => {
+    const candidates = (location.system.candidates ?? []).map((c) => {
+      const obj = c.toObject?.() ?? foundry.utils.deepClone(c);
+      return obj.id === candidateId ? foundry.utils.mergeObject(obj, typeof changes === "function" ? changes(obj) : changes) : obj;
+    });
+    await location.update({ "system.market.candidates": candidates });
+    return candidates.find((c) => c.id === candidateId);
   });
-  await location.update({ "system.market.candidates": candidates });
-  return candidates.find((c) => c.id === candidateId);
 }
 
 function getCandidate(location, candidateId) {
@@ -214,14 +222,16 @@ function getCandidate(location, candidateId) {
   return c ? (c.toObject?.() ?? foundry.utils.deepClone(c)) : null;
 }
 
-/** Update one special-hire entry on a location actor. */
+/** Update one special-hire entry on a location actor, with `updateCandidate`'s `changes` and chain rules. */
 export async function updateSpecialHire(location, specialHireId, changes) {
-  const entries = (location.system.specialHires ?? []).map((s) => {
-    const obj = s.toObject?.() ?? foundry.utils.deepClone(s);
-    return obj.id === specialHireId ? foundry.utils.mergeObject(obj, changes) : obj;
+  return serializeMarketWrite(location, async () => {
+    const entries = (location.system.specialHires ?? []).map((s) => {
+      const obj = s.toObject?.() ?? foundry.utils.deepClone(s);
+      return obj.id === specialHireId ? foundry.utils.mergeObject(obj, typeof changes === "function" ? changes(obj) : changes) : obj;
+    });
+    await location.update({ "system.market.specialHires": entries });
+    return entries.find((s) => s.id === specialHireId);
   });
-  await location.update({ "system.market.specialHires": entries });
-  return entries.find((s) => s.id === specialHireId);
 }
 
 /**
@@ -249,9 +259,12 @@ export async function addSpecialHire(location, actor, { origin = "gm", expiresTi
     refusals: [],
     notes,
   };
-  await location.update({
-    "system.market.specialHires": [...(location.system.specialHires ?? []).map((s) => s.toObject?.() ?? s), entry],
-  });
+  // The list is replaced whole, so its read sits inside the market's write chain.
+  await serializeMarketWrite(location, () =>
+    location.update({
+      "system.market.specialHires": [...(location.system.specialHires ?? []).map((s) => s.toObject?.() ?? s), entry],
+    })
+  );
   return entry;
 }
 

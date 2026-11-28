@@ -11,6 +11,7 @@
 import { MODULE_ID, HOOKS } from "../constants.mjs";
 import { GROUP_ACTOR_TYPE as GROUP_TYPE, clampOfficerMoraleBonus } from "../../lib/group-logic.mjs";
 import { hire, employerOwnership } from "./hire.mjs";
+import { serializeMarketWrite } from "../../markets/engine/market-writes.mjs";
 import { commandRungs, hiredMorale, officerMoraleModifier, officerTitle, wageTroopType } from "../rules/wages.mjs";
 import { optTable } from "../rules/tables.mjs";
 import { takeFromRow } from "../rules/bulk-offer.mjs";
@@ -18,12 +19,15 @@ import { hiredClassName } from "../rules/candidates.mjs";
 import { now } from "../time.mjs";
 
 /** Mark `count` heads of a market row hired; the rest of the row stays on the market (`takeFromRow`). */
-async function takeCandidateHeads(location, candidateId, count) {
-  const candidates = (location.system.candidates ?? []).flatMap((c) => {
-    const obj = c.toObject?.() ?? foundry.utils.deepClone(c);
-    return obj.id === candidateId ? takeFromRow(obj, count, () => foundry.utils.randomID()).rows : [obj];
+function takeCandidateHeads(location, candidateId, count) {
+  // The list is replaced whole, so its read sits inside the market's write chain.
+  return serializeMarketWrite(location, async () => {
+    const candidates = (location.system.candidates ?? []).flatMap((c) => {
+      const obj = c.toObject?.() ?? foundry.utils.deepClone(c);
+      return obj.id === candidateId ? takeFromRow(obj, count, () => foundry.utils.randomID()).rows : [obj];
+    });
+    await location.update({ "system.market.candidates": candidates });
   });
-  await location.update({ "system.market.candidates": candidates });
 }
 
 /** Flag on the group actor holding its pay state, `{ lastPaidTime, arrearsGp }`; a group never enters the core `henchmenList`. */

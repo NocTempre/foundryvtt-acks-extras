@@ -1148,23 +1148,26 @@ export async function setPostingDetails(location, postingId, value, { requestUse
 }
 
 /**
- * Apply `change` to one posting of a place and write the list, for a sender who owns the posting's
- * employer (`requestUserId` null is the GM's own seat). Foundry counts a GM as the owner of every
- * document, so the ownership test is the whole check and no role is read.
+ * Apply `change` to one posting of a place and write the list, for a sender who owns the place or the
+ * posting's employer (`requestUserId` null is the GM's own seat). Foundry counts a GM as the owner of every
+ * document, so the ownership test is the whole check and no role is read. The list is replaced
+ * whole, so its read and write run inside the market's write chain.
  */
-async function changePosting(location, postingId, requestUserId, change) {
-  const postings = (location.system.postings ?? []).map((p) => p.toObject?.() ?? foundry.utils.deepClone(p));
-  const posting = postings.find((p) => p.id === postingId);
-  if (!posting) return { error: "no-posting" };
-  if (requestUserId) {
-    const user = game.users.get(requestUserId);
-    const employer = posting.employerUuid ? await fromUuid(posting.employerUuid).catch(() => null) : null;
-    const employerActor = employer?.actor ?? employer;
-    if (!employerActor?.testUserPermission(user, "OWNER")) return { error: "not-yours" };
-  }
-  change(posting);
-  await location.update({ "system.market.postings": postings });
-  return { posting };
+function changePosting(location, postingId, requestUserId, change) {
+  return serializeMarketWrite(location, async () => {
+    const postings = (location.system.postings ?? []).map((p) => p.toObject?.() ?? foundry.utils.deepClone(p));
+    const posting = postings.find((p) => p.id === postingId);
+    if (!posting) return { error: "no-posting" };
+    if (requestUserId) {
+      const user = game.users.get(requestUserId);
+      const employer = posting.employerUuid ? await fromUuid(posting.employerUuid).catch(() => null) : null;
+      const employerActor = employer?.actor ?? employer;
+      if (!employerActor?.testUserPermission(user, "OWNER") && !location.testUserPermission?.(user, "OWNER")) return { error: "not-yours" };
+    }
+    change(posting);
+    await location.update({ "system.market.postings": postings });
+    return { posting };
+  });
 }
 
 registerHandler("closePosting", async ({ locationUuid, postingId, requestUserId }) => {
