@@ -95,6 +95,27 @@ check("a name outside a parenthesis states no duration", labelDays("One Week Loa
   check("the column-heading line is not read as a section", at("Cow")?.section !== "Animal");
 }
 
+// Unit: a price that starts left of the name band's edge. A range, or a figure
+// printed wide, begins inside the name band; its runs belong to the cost cell
+// and the name keeps only its own text. The names and figures are INVENTED.
+{
+  const R = { rowTol: 3, sides: [{ nameX0: 40, nameX1: 240, costX: 250, encX: 300 }] };
+  const run = (str, x, y, w) => ({ str, x, y, w });
+  const rows = extractPrices([
+    run("g", 40, 10, 6), run("ruel, Thin (two days)", 46, 10, 80), run("7cp – 9gp", 225, 10), run("1", 300, 10),
+    run("Sundial", 40, 20), run("4 – 80 gp", 228, 20), run("1+", 300, 20),
+    run("Vial", 40, 30), run("2gp/30gp value", 226, 30), run("By Weight", 290, 30),
+    run("Pennant", 40, 40), run("5gp", 250, 40), run("1", 300, 40),
+  ], R);
+  const at = (name) => rows.find((r) => r.name === name);
+  check("a range that begins inside the name band leaves the name whole", at("Gruel, Thin (two days)") && at("Sundial") && at("Vial"));
+  check("no name carries a price or a dash", rows.every((r) => !/\d\s*(gp|sp|cp)|[–—]/i.test(r.name)));
+  check("a range reads its last amount that carries a unit, wherever the range begins", at("Gruel, Thin (two days)").cost === 9 && at("Sundial").cost === 80);
+  check("a price opening with its own coin units is the cost, and the row survives its blank weight", at("Vial")?.cost === 2);
+  check("the days of the label survive the split", at("Gruel, Thin (two days)").days === 2);
+  check("a row whose price starts inside the cost column is untouched", at("Pennant")?.cost === 5 && rows.length === 4);
+}
+
 if (!referenceComplete()) {
   console.log(`test-gear-prices: ${pass} unit checks passed; reference PDFs absent — extraction skipped.`);
   process.exit(0);
@@ -142,6 +163,10 @@ check("every row that states one is on the gear page", priced.filter((r) => r.ca
 // lookup for each entry reaches its row; the count is the page's, the figures are not asserted.
 check(`${priced.filter((r) => r.days != null).length} price rows state a duration (2 expected)`, priced.filter((r) => r.days != null).length === 2);
 check("both provision entries read a size from their rows", ["Rations, Iron", "Rations, Standard"].every((n) => daysFor(priceFor(map, n), n) > 0));
+// A name holds only its name: a range or a wide figure printed beside it starts
+// left of the name band's edge and must reach the cost cell instead.
+check("no row's name ends in a price or a dash", priced.every((r) => !/\d\s*(gp|sp|cp)\b/i.test(r.name) && !/[–—-]\s*$/.test(r.name)));
+check("a price row whose cost begins inside the name band keeps its row", priceFor(map, "Metamphora")?.cost > 0);
 // The subtype lookup is CONFIG's, not ours — but the heading it is asked about
 // has to be the word the system's own vocabulary knows, or nothing matches and
 // every clothing row silently stays plain inventory.

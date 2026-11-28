@@ -143,8 +143,8 @@ export function capacityFor(priced, name) {
 /**
  * The days one unit lasts that a price lookup states for the entry `name`,
  * under `capacityFor`'s rule: the matched row's own, and only when that row IS
- * the entry. The row's name is read up to its duration parenthetical, since a
- * price printed as a range can bleed into the text after it.
+ * the entry. The row's name is read up to its duration parenthetical, so text
+ * after it never decides which entry the row is.
  * @param {{name:string, days?:number|null}|null} priced what `priceFor` returned
  * @returns {number|null}
  */
@@ -156,12 +156,27 @@ export function daysFor(priced, name) {
 }
 
 /**
- * The whole cell at an x-anchor: every run within tol, in x order, joined.
- * The nearest run alone truncates a price split across runs.
+ * A run that opens with a price: an amount, or a range of amounts, ending in a
+ * coin unit. Name text never opens that way, so a run of this shape is the cost
+ * cell's wherever its left edge falls.
  */
-function cellAt(runs, x, tol = 16) {
+const PRICE_LEAD = /^\d[\d,.\s–—-]*?\s*(?:gp|sp|cp)\b/i;
+
+/**
+ * The last amount that carries a coin unit, at the end of a string: where a
+ * range's price is read from, and where a price sharing a run with the name's
+ * tail begins. Spaces are allowed inside the figure: the run gap also lands
+ * after a thousands comma.
+ */
+const TRAILING_AMOUNT = /(\d[\d\s,]*(?:\.\d+)?\s*(?:gp|sp|cp))\s*$/i;
+
+/**
+ * The whole cell at an x-anchor: every run within tol, plus any run in `extra`,
+ * in x order, joined. The nearest run alone truncates a price split across runs.
+ */
+function cellAt(runs, x, tol = 16, extra = []) {
   return runs
-    .filter((r) => Math.abs(r.x - x) <= tol)
+    .filter((r) => Math.abs(r.x - x) <= tol || extra.includes(r))
     .sort((a, b) => a.x - b.x)
     .map((r) => r.str.trim())
     .join("")
@@ -185,22 +200,28 @@ export function extractPrices(items, recipe) {
     let priced = 0;
     for (const side of recipe.sides) {
       names.push("");
-      const nameRuns = r.items.filter((it) => it.x >= side.nameX0 && it.x < side.nameX1);
+      const bandRuns = r.items.filter((it) => it.x >= side.nameX0 && it.x < side.nameX1);
+      // A price printed as a range or a long figure starts left of the name
+      // band's edge, so its runs land in the band. A run that opens with a price
+      // belongs to the cost cell, whole, however far left it begins.
+      const priceRuns = bandRuns.filter((it) => PRICE_LEAD.test(it.str.trim()));
+      const nameRuns = bandRuns.filter((it) => !priceRuns.includes(it));
       const raw = joinRuns(nameRuns, recipe.nameGap ?? NAME_GAP).replace(/\s+/g, " ").trim();
       if (!raw || raw.length < 2) continue;
-      // A long name reaches into the price column (a comma-bearing clothing
-      // row with a four-digit price, RR p. 130), so its price can read as part
-      // of the name. It is taken off the name and used as the cost when the
-      // cost column came back empty. This runs before the name is tidied, since
-      // the tidier treats a comma as separating name parts. Spaces are allowed
-      // inside the figure: the run gap also lands after a thousands comma.
-      const bled = /(\d[\d\s,]*(?:\.\d+)?\s*(?:gp|sp|cp))\s*$/i.exec(raw);
+      // A price can still share one run with the name's tail (a comma-bearing
+      // clothing row with a four-digit price, RR p. 130). It is taken off
+      // the name and used as the cost when the cost cell came back empty. This
+      // runs before the name is tidied, since the tidier treats a comma as
+      // separating name parts.
+      const bled = TRAILING_AMOUNT.exec(raw);
       const name = tidyRowName(bled ? raw.slice(0, bled.index).replace(/[\s,]+$/, "") : raw);
       if (!name || name.length < 2) continue;
       names[names.length - 1] = name;
       // The bled reading wins when there is one: it begins at the price's first
-      // digit, while the cost column's tolerance can start past it.
-      const cost = (bled ? parseCost(bled[1]) : null) ?? parseCost(cellAt(r.items, side.costX));
+      // digit, while the cost column's tolerance can start past it. A cell that
+      // prints a range reads its last amount that carries a unit.
+      const cell = cellAt(r.items, side.costX, 16, priceRuns);
+      const cost = (bled ? parseCost(bled[1]) : null) ?? parseCost(TRAILING_AMOUNT.exec(cell)?.[1] ?? cell);
       const weight6 = side.encX != null ? encToWeight6(cellAt(r.items, side.encX)) : null;
       // A real row must carry a price; header/section rows do not.
       if (cost == null && weight6 == null) continue;
