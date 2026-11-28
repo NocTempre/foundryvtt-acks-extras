@@ -6237,8 +6237,10 @@ await scenario("the day change settles every journeying party once, however the 
   Math.random = () => { dice++; return 0.5; };
   const realSet = game.settings.set;
   let cacheWrites = 0;
+  let ledgerWrites = 0;
   game.settings.set = async (ns, key, value) => {
     if (key === "skyCache") cacheWrites++;
+    if (key === "formations") ledgerWrites++;
     return realSet.call(game.settings, ns, key, value);
   };
   const advanceSetting = game.settings.get(MODULE_ID, "advanceWorldTime");
@@ -6274,8 +6276,10 @@ await scenario("the day change settles every journeying party once, however the 
     // One calendar day: ONE sky for both parties, each ground settled once.
     dice = 0;
     cacheWrites = 0;
+    ledgerWrites = 0;
     await advance(DAY);
     assert.equal(calendarDay(), day0 + 1);
+    assert.equal(ledgerWrites, 1, "every party settled in ONE ledger write, journey and delve alike");
     assert.equal(dice, 6, "three 2d6 throws: the second party read the first's sky instead of rolling");
     assert.equal(cacheWrites, 1, "and the cache was written once for the step");
     assert.deepEqual(Object.keys(cacheOf()).map(dayOfKey), [day0 + 1], "under the calendar day, not the End-day counter");
@@ -6291,6 +6295,7 @@ await scenario("the day change settles every journeying party once, however the 
     // The same day again — a re-fired hook, a dragged clock, two callers at once.
     dice = 0;
     cacheWrites = 0;
+    ledgerWrites = 0; // the re-fired day writes nothing
     await advance(60);
     await Promise.all([travelMod.settleAllOnDayChange(day0 + 1), travelMod.settleAllOnDayChange(day0 + 1)]);
     await drain();
@@ -6298,6 +6303,7 @@ await scenario("the day change settles every journeying party once, however the 
     assert.equal(runsOf(ids.b).rainy, 1);
     assert.equal(dice, 0);
     assert.equal(cacheWrites, 0);
+    assert.equal(ledgerWrites, 0, "and writes the ledger not at all");
     assert.equal(weatherOf(ids.a).settledDay, day0 + 1);
 
     // Three days in one step: three days of ground, three skies, one cache write.

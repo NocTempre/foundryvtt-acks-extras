@@ -920,9 +920,11 @@ Mechanics:
   with `[data-action='edit']`. A field write landed 6 to 10 s after the
   change in this world (T-0918), so read it back after 10 s.
 - End day moves the shared world clock to the next dawn. In a calendar world
-  the jump starts the day-change settle, one write per formation (about 90
-  here), and the night card lands about 20 s after the press. A second press
-  inside that window loses its counter and log row (T-0920).
+  the jump starts the day-change settle, and the night card lands about 20 s
+  after the press. Regression check (T-0920): two End day presses from the
+  Assistant GM seat 8 s apart both land, each moving the day counter and
+  adding its log row, and the primary Judge window makes one formations write
+  per day change (count `game.settings.set` calls on the `formations` key).
 - Teardown is by id: the run lists the press, toll and night cards that
   speak for its fixtures, then tracks and sweeps them. Keep listening until
   the night card lands, or it posts after the run has stopped.

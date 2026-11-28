@@ -971,3 +971,19 @@ Supersedes in part "The Camp's rung menus set a ladder by hand" (2026-11-27), wh
 - Keeping the any-type reading: an unimported weapon with "ration" in its name fed a party and had no control to say otherwise.
 
 **Cost.** A weapon or armour that was counted as food or water by its name, a stamp or the foraged flag stops counting until it is declared.
+
+## 2026-11-28 — The day change settles every party in one ledger write (T-0920)
+
+**Evidence.** Reproduced on a test node: End day pressed twice in a calendar world lost the second press's counter and log row. The formations ledger is one world setting and every Judge window writes the whole blob from its own cache (`commit`). After End day moves the clock, `onWorldTimeAdvanced` ran `settleAllOnDayChange` on the primary Judge window only, which wrote once per formation, about 90 whole-blob writes in a row (182 measured over two day changes). A second press from another Judge window landed its `endDay` patch during that run, and the primary's next settle write, composed before it, reverted it. Two presses from the Assistant GM 8 s apart moved `dayCount` from 4 to 5 and dropped a log row. The owner on bugs: "Bugs: just fix them."
+
+**Ruled.** The day change settles every party in ONE ledger write. `planDaySettle` works out each party's settle from a read, with the sky cache threaded through all of them and written once; `patchFormations` then writes every plan in one `commit`, and `applyDaySettle` checks the watermark inside the lock, for a stamp as for a settle. A throw while planning one party skips that party only. `settleDayChange` keeps its signature for End day's calendar-less counter path and is built on the same pair. "A whole-record write is an update, never an insert" (2026-08-20) stands as it was written: `patchFormations` goes through `commit` and skips an id the ledger no longer holds, so its row in `## In force` needs no qualifying.
+
+**Rejected.**
+- Stamping only on entering journey mode: it changes a standing ruling, and a party enters the mode by more than one route.
+- Relaying every Judge window's write to the primary window: a write is a mutate closure, and a closure cannot cross a socket.
+- Storing each formation apart: a migration of the whole ledger.
+- A version check on the setting: Foundry has no conditional update.
+- Spacing the writes out: it lengthens the window it was meant to close.
+- Routing a second Judge window's presses to the primary alone: it leaves a second Judge's own writes during the run exposed, which the one write does not.
+
+**Cost.** The one write is one failure domain: where it throws, no party is settled, and the watermark pays each back at the next day change. **Residual:** two Judge windows writing the ledger within one round trip of each other stay last-write-wins; this ruling shortens the settle's exposure from about 90 writes to one, it does not make the setting a compare-and-set.

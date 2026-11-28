@@ -26,7 +26,7 @@ import { MODULE_ID } from "../lib/constants.mjs";
 import { isPrimaryGM, numOrNull } from "../lib/util.mjs";
 import { tokenCentre } from "../lib/token-centre.mjs";
 import { parentUuidOf, resolvePlaceSync } from "../lib/place.mjs";
-import { patchFormation, getFormation, getFormations, getPartyToken, realMembers, getMemberActor, hasAbility, derivedMovementMode } from "./formation-model.mjs";
+import { patchFormation, patchFormations, getFormation, getFormations, getPartyToken, realMembers, getMemberActor, hasAbility, derivedMovementMode } from "./formation-model.mjs";
 import { hasCapability } from "./ability-bridge.mjs";
 import { mayAdvanceWorldTime, untilNextDawn, calendarDay, calendarSeason } from "../lib/world-time.mjs";
 import { TRAVEL_PACE, expeditionCite, expeditionFigures } from "../lib/movement-scales.mjs";
@@ -1537,42 +1537,39 @@ function settledDayOf(weather) {
 }
 
 /**
- * Settle one formation across a change of calendar day: the ground takes each
- * finished day's weather, and with the generator on, each new day's sky is
- * read from (or rolled into) the shared cache.
+ * What settling one formation onto `day` writes, worked out from a read of the
+ * record and written by nothing: the ground takes each finished day's weather,
+ * and with the generator on, each new day's sky is read from (or rolled into)
+ * the sky cache.
  *
  * The formation's `weather.settledDay` is the last day settled. Absent, it is
- * stamped with `today` and nothing is paid back; at or past `today` it is a
- * no-op, so a dragged clock or a hook firing twice settles once. Only a
+ * to be stamped with `day` and nothing is paid back; at or past `day` there is
+ * nothing to do, so a dragged clock or a hook firing twice settles once. Only a
  * formation in journey mode is settled; any other is stamped, so one entering
  * journey mode later does not back-pay. Each crossed day runs in order against
- * one local copy of the cache, written once, and the formation takes one patch.
+ * the one `cache`, which is threaded through so a caller planning many
+ * formations rolls each day's sky once and writes the cache once.
  *
  * `counter` is the calendar-less path: End day settles the single day it
  * names, in any mode, and neither reads nor writes the watermark.
- * @returns {Promise<boolean>} whether the formation was settled
+ * @param {object} record  a formation as `getFormation` hands it out
+ * @param {number} day
+ * @param {{counter?: boolean, cache: object}} [options]
+ * @returns {{plan: null | {stamp: true} | {footing: object, bands: object, auto: boolean}, cache: object}}
+ *   `plan` is null when there is nothing to write; `cache` is `options.cache`
+ *   itself unless a sky was rolled into it.
  */
-export async function settleDayChange(formationId, today, { counter = false } = {}) {
-  const day = Math.floor(Number(today));
-  const record = getFormation(formationId);
-  if (!record || !Number.isFinite(day)) return false;
+export function planDaySettle(record, day, { counter = false, cache } = {}) {
+  if (!record || !Number.isFinite(day)) return { plan: null, cache };
   // The sky follows the true hex, not the believed one.
   const t = trueTravelOf(record);
   const settled = settledDayOf(t.weather);
-  if (!counter && settled != null && day <= settled) return false;
-  if (!counter && (settled == null || t.mode !== "journey")) {
-    await patchFormation(formationId, (rec) => {
-      const cur = storedTravelOf(rec);
-      rec.travel = { ...cur, weather: { ...cur.weather, settledDay: day } };
-    });
-    return false;
-  }
+  if (!counter && settled != null && day <= settled) return { plan: null, cache };
+  if (!counter && (settled == null || t.mode !== "journey")) return { plan: { stamp: true }, cache };
 
   const { climate, fronts, auto } = t.weather;
   const season = effectiveSeason(t).season;
   const mudProne = terrainMudProne(t.ground);
-  const cache0 = readSkyCache();
-  let cache = cache0;
   let footing = t.weather.footing;
   let bands = {
     temperature: t.weather.temperature,
@@ -1600,34 +1597,78 @@ export async function settleDayChange(formationId, today, { counter = false } = 
       bands = { temperature, temperatureNight, precipitation, wind, rolls };
     }
   }
+  return { plan: { footing, bands, auto }, cache };
+}
+
+/**
+ * Write a `planDaySettle` plan onto `rec`, a record read inside the ledger's
+ * lock. The watermark guard is checked here, against that fresh read, for a
+ * stamp as for a settle: a day another writer already settled is left alone.
+ * Returns `false` to decline, as a `patchFormation` mutate does.
+ */
+function applyDaySettle(rec, day, plan, { counter = false } = {}) {
+  const cur = storedTravelOf(rec);
+  if (!counter && (settledDayOf(cur.weather) ?? -Infinity) >= day) return false;
+  if (plan.stamp) {
+    rec.travel = { ...cur, weather: { ...cur.weather, settledDay: day } };
+    return undefined;
+  }
+  const weather = { ...cur.weather, footing: plan.footing, ...(plan.auto ? plan.bands : {}) };
+  if (!counter) weather.settledDay = day;
+  rec.travel = { ...cur, weather };
+  return undefined;
+}
+
+/**
+ * Settle one formation across a change of calendar day (`planDaySettle` for
+ * what is written and when), the sky cache written once and the formation
+ * patched once. `counter` is End day's calendar-less path, which settles the
+ * one day it names and leaves the watermark alone.
+ * @returns {Promise<boolean>} whether the formation was settled
+ */
+export async function settleDayChange(formationId, today, { counter = false } = {}) {
+  const day = Math.floor(Number(today));
+  const record = getFormation(formationId);
+  if (!record || !Number.isFinite(day)) return false;
+  const cache0 = readSkyCache();
+  const { plan, cache } = planDaySettle(record, day, { counter, cache: cache0 });
+  if (!plan) return false;
   if (cache !== cache0) await writeSkyCache(cache, day);
-  const result = await patchFormation(formationId, (rec) => {
-    const cur = storedTravelOf(rec);
-    if (!counter && (settledDayOf(cur.weather) ?? -Infinity) >= day) return false;
-    const weather = { ...cur.weather, footing, ...(auto ? bands : {}) };
-    if (!counter) weather.settledDay = day;
-    rec.travel = { ...cur, weather };
-  });
-  return !!result;
+  const result = await patchFormation(formationId, (rec) => applyDaySettle(rec, day, plan, { counter }));
+  return !plan.stamp && !!result;
 }
 
 /** Settles run one at a time, so two clock steps in quick succession read the watermark in turn. */
 let settling = Promise.resolve();
 
 /**
- * Settle every formation across a change of calendar day (`settleDayChange`),
- * one at a time and each in its own guard, so one formation's failure does not
- * stop the rest.
+ * Settle every formation across a change of calendar day: each is planned
+ * (`planDaySettle`) in its own guard against one read of the sky cache, so one
+ * formation's failure skips that formation only and each day's sky is rolled
+ * once; the cache is written once; then every plan is written in ONE ledger
+ * write (`patchFormations`), so a Judge's own write from another window meets
+ * one write of this settle to interleave with, not one for each party.
+ *
+ * The one write is one failure domain: where it throws, no party is settled,
+ * and the watermark pays each back at the next day change.
  */
 export function settleAllOnDayChange(today) {
   const run = settling.then(async () => {
+    const day = Math.floor(Number(today));
+    const cache0 = readSkyCache();
+    let cache = cache0;
+    const plans = new Map();
     for (const formation of Object.values(getFormations())) {
       try {
-        await settleDayChange(formation.id, today);
+        const planned = planDaySettle(formation, day, { cache });
+        cache = planned.cache;
+        if (planned.plan) plans.set(formation.id, planned.plan);
       } catch (err) {
         console.error(`${MODULE_ID} | the day change could not settle ${formation.id}`, err);
       }
     }
+    if (cache !== cache0) await writeSkyCache(cache, day);
+    if (plans.size) await patchFormations([...plans.keys()], (rec, id) => applyDaySettle(rec, day, plans.get(id)));
   });
   settling = run.catch(() => {});
   return run;

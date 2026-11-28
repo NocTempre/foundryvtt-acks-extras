@@ -411,6 +411,32 @@ export async function patchFormation(id, mutate) {
 }
 
 /**
+ * `patchFormation` over many records in ONE ledger write. Each id the ledger
+ * holds is handed to `mutate` as a copy read inside the lock, with its id; a
+ * return of `false` leaves that record as it was, and an id the ledger no
+ * longer holds is skipped. The ledger is written once, and only when some
+ * record changed, so a whole-ledger writer on another window has one write to
+ * interleave with, not one for each record.
+ * @param {string[]} ids
+ * @param {(draft: object, id: string) => (boolean|void|Promise<boolean|void>)} mutate
+ * @returns {Promise<string[]>} the ids written
+ */
+export async function patchFormations(ids, mutate) {
+  const written = [];
+  await commit(async (all) => {
+    for (const id of ids) {
+      if (!all[id]) continue;
+      const draft = foundry.utils.deepClone(all[id]);
+      if ((await mutate(draft, id)) === false) continue;
+      all[id] = draft;
+      written.push(id);
+    }
+    return written.length ? undefined : false;
+  });
+  return written;
+}
+
+/**
  * The fields of a member record that say where the member's body is: the
  * token they stand as and its scene, a stack out on the map, the combat that
  * took them over, a detach and its leash, and the token stashed while they
