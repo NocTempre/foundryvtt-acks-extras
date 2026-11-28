@@ -1265,7 +1265,8 @@ kind registers one procedure; a second registration of the kind replaces the fir
 and the first's handle then does nothing. Every member is optional: `fields(ctx,
 answer)` (field specs, `lib/field-spec.mjs`), `band(ctx, answer)` (`{template,
 context}`, a partial for what a field cannot say), `verdicts(ctx, answer)`
-(`[{key, notice}]`), `castingTime(ctx, answer)`, `perform(ctx, answer)`,
+(`[{key, notice, warn?, tip?}]`: `warn` the words a Judge's warning reads, `tip` the
+page), `castingTime(ctx, answer)`, `perform(ctx, answer)`,
 `lost(ctx, declaration)`, `revert(ctx, undo)` and `buckets(ctx)`, and a `label`, a
 lang key the tradition owns that names the band's heading (a string, never a
 function; the registration refuses any other). The `ctx` is
@@ -1312,11 +1313,16 @@ What remains is judged by the verdicts of the bucket the procedure supplies: a
 Player is blocked and a Judge warned. `perform` runs after the cast has its id and the caster's
 concentration has ended, before the first row, at every moment but `declare`; a
 declaration stores the answer and the kind and the turn performs on them.
-`perform` returns `{proceed, section, rolls, undo}`: the card draws `section`
-above the rows' sections, `rolls` ride the message and `undo` is data on
-`card.procedure {kind, section, undo}`. `proceed: false` posts a card with only the
-section, with no row, record or application, and a throw posts a card with no
-section and a line saying the step did not complete. A Revert button
+`perform` returns `{proceed, sections, rolls, undo}` (a lone `section` is still
+read as one): the card draws the sections above the rows' sections, `rolls` ride
+the message and `undo` is data on `card.procedure {kind, sections, undo}`.
+`proceed: false` posts a card with only the sections, with no row, record or
+application, and a throw posts a card with no section and a line saying the step
+did not complete. Where the procedure's `castingTime` stood, the card names it
+(`card.castingTime`) at every moment, not only a long cast's. The `lost` ctx
+carries the declaration's `castId`, `invocationLevel` and `casterLevel` (a blank
+stored level is left out, never read as 0), `moment: "resolve"` and `resolve`
+(`cast-declare.mjs` `lostContext`). A Revert button
 (`magicCastRevert`, shown to a seat that owns the caster, for a card with
 `undo` not yet reverted) calls `revert(ctx, undo)` with that data and marks
 `card.procedure.reverted`. The procedure's revert runs on the presser's client,
@@ -1371,11 +1377,43 @@ less damage) reaches the chosen level (`usableSets`). A row is drawn from its en
 alone, as "Level N · effective M" with diamonds (filled for the effective level, hollow
 for the levels lost), tagged Used when picked; a set too low is listed, its picture and
 name dimmed and its reason in full ink, its radio disabled. With no set reaching the
-level the finding is `noSetReaches`. A procedure that wants the line returns
+level the finding is `noSetReaches`, with a Judge's warning of its own. A set the seat
+does not own (`doc.isOwner === false`) is dimmed as `notOwned`, is never the pick and
+does not count toward `noSetReaches`. A procedure that wants the line returns
 `implementsBucket(ctx, {cite})` from `buckets` and reads the pick from
 `answer.picked.implements`; the page its figures answer to is the procedure's `cite`.
 A pick whose set was lost before a declared cast's turn is dropped with the entry
 (`withoutMissing`), and the pick opens on the lowest set that still reaches the level.
+
+**The gnosis procedure** (`cast-gnosis.mjs`, Foundry-free; `cast-gnosis-words.mjs`
+words it; `cast-gnosis-live.mjs` `registerGnosis` registers it at `init` with the live
+dice and documents). A tradition of kind `gnosis` casts through it, so an invocation
+is claimed by the cast even with no effect row. The band
+(`templates/magic/cast-gnosis-band.hbs`) asks the pace (a radiogroup; a fight's cast
+opens on hasty, else regular), a situational modifier set by hand, and the implement
+set (the bucket above), and lists the throw's parts, each with where it came from: the
+target from the performance grid (row and column with the grid's page, and what the
+grid already counts), the character's Wisdom modifier, the pace's modifier with its
+row and page, the situational figure as set by hand. The findings are `resolveCeremony`'s
+blocks less `noRoll` and `noSetHighEnough` (the bucket's `noSetReaches` says that one):
+`stigmaAtThreshold`, `paceNotImported`, `nonHastyInCombat` and `targetBlank`. The pace's
+time cell, where it reads as a time, is the cast's casting time. `perform` throws every
+die the resolver asks for (the d20, then a mishap's throws, a face the table gives no
+die for staying pending) before its first write, then writes in order, each keyed by
+the cast: the stigma a failure or a botch marks (`recordStigma`), the damage a botch
+marks on the picked set where the seat owns it (`markItemDamage`), and on a success the
+corruption the spell's kind sets (`recordCorruption`: the imported multiplier for the
+kind times the invocation level, with the Wisdom score and the tradition's cap at the
+character's level). A figure not imported writes nothing for its mark, and its row is
+blank with the page alone in the tooltip. A blank target or pace modifier leaves the
+outcome open (`ceremony.mjs`): nothing is written and the cast does not go on. The card's sections are Invocation throw, Marks (stigma against its
+threshold, damage, corruption with the wounds now due) and, on a botch, Mishap (the
+degree and the imported result, shown and never run); a Marks row with wounds due
+draws a press opening core's Mortal Wounds window for a seat that owns the caster.
+`revert` takes back, by the cast's id, its stigma entries, its corruption points and
+wounds (`unrecordCast`) and its damage on the set (`unmarkItemDamage`).
+`lost` is a botch thrown hurt: it writes the stigma and damage, no corruption, and posts
+a card with the sections and a line saying the invocation was lost.
 
 *A dismissal is the concentration's own act.* Dismissing a held cast's
 creatures through lib's `dismissSummons` (the character sheet's Dismiss, a

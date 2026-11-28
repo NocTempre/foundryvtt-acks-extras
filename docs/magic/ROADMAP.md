@@ -95,25 +95,25 @@ questions, ruled"): 2 and 4a before 1b.
   as pure functions; the gnosis prose figures (`readGnosisProse`, the three
   prose tables of the `gnosis` group); the spell's corruption kind
   (`SpellExtras.corruption`, authored on the invocation register rows) with
-  its Overview select (D7). Deferred (owner, 2026-11-19), reopened for the By
-  This Axe batch (owner, 2026-11-27); the rulings these build to are
-  [DECISIONS.md](DECISIONS.md), "Gnosis and ceremony". What remains:
-  - the invocation throw wired into the procedure seam (a `gnosis` procedure,
-    with its lang and recipe), and after it the invocations' effect rows, which
-    no cast executes until the throw exists (their per-level row matrix is on
-    the rules shelf, LOCAL-ONLY; for an invocation that summons, a `summon` row
-    would hand its cast to `castSummon`, which has no By This Axe creatures);
-  - the surfaces, which await `/design` approval: a pace choice and a
-    situational modifier in the cast window (D1); the throw section on the card,
-    with the damage mark, the mishap, stigma against its threshold, corruption
-    with a wound line and a press that opens the Mortal Wounds window, and the
-    Judge's Undo (D2); the casting strip's stigma chip with a Judge-only step,
-    and Purify (D3) with its confirm (D4); the corruption chip (D5); the
-    implement level and its Judge-only damage reset on the item sheet (D6);
-    and the warnings and blocks of ruling 7 (D8). The canvas is
-    https://claude.ai/artifact/DyscmRWo2r7x3fpzbSRMZT, version
-    1794984538-829c, which draws no placeholder art and awaits the owner's
-    approval;
+  its Overview select (D7); the `gnosis` procedure on the cast seam, with its
+  band (D1), card (D2) and findings (D8) (MODEL, "The gnosis procedure").
+  Deferred (owner, 2026-11-19), reopened for the By This Axe batch (owner,
+  2026-11-27); the rulings these build to are [DECISIONS.md](DECISIONS.md),
+  "Gnosis and ceremony" and "An invocation casts through the gnosis
+  procedure". What remains:
+  - the invocations' effect rows (their per-level row matrix is on the rules
+    shelf, LOCAL-ONLY; for an invocation that summons, a `summon` row would
+    hand its cast to `castSummon`, which has no By This Axe creatures). The
+    row vocabulary lacks what most of the matrix needs (a die scaled by level,
+    an effect on a failed save only, a save per row, range and duration
+    figures, area shapes, materials for a summons, an item an invocation
+    makes), so the rows need a design pass on the vocabulary before they are
+    authored;
+  - the surfaces of the canvas
+    https://claude.ai/artifact/DyscmRWo2r7x3fpzbSRMZT still unbuilt: the
+    casting strip's stigma chip with its step (D3) and Purify, which acts at
+    once and posts a card with an Undo (D4); the corruption chip (D5); the
+    implement level and its damage reset on the item sheet (D6);
   - an HFH ceremony table set, once a reader exists; a record held for a
     regular or methodical invocation's performing time; purification as a turn
     activity. Extemporaneous invocations and the printed builds need 1b;
