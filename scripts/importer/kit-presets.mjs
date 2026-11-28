@@ -94,16 +94,17 @@ export function resolveKitWords(words, find) {
 /**
  * The bundle a kit spec is minted as: its resolved rows as the system's
  * `itemList`, the row's own note as the description, and the module's kit flag
- * (`{stat, suits, cite}`) beside the importer's stamp, filed on the troop rows'
- * book. `name` and `img` are the caller's.
+ * (`{stat, suits, cite, unresolved}`) beside the importer's stamp, filed on the
+ * troop rows' book. `unresolved` is the words no library item answered, kept
+ * so a later import links only those. `name` and `img` are the caller's.
  */
-export function kitBundleData(spec, rows, { name, img, escape = (s) => s }) {
+export function kitBundleData(spec, rows, { name, img, escape = (s) => s, unresolved = [] }) {
   return {
     name,
     type: "bundle",
     img,
     system: { itemList: rows, description: spec.note ? `<p>${escape(spec.note)}${spec.cite ? ` (${escape(spec.cite)})` : ""}</p>` : "" },
-    flags: { [MODULE_ID]: { cookbook: { id: spec.id, cite: spec.cite, book: KIT_BOOK }, kit: { stat: spec.stat, suits: spec.suits, cite: spec.cite } } },
+    flags: { [MODULE_ID]: { cookbook: { id: spec.id, cite: spec.cite, book: KIT_BOOK }, kit: { stat: spec.stat, suits: spec.suits, cite: spec.cite, unresolved } } },
   };
 }
 
