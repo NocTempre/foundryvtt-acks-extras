@@ -141,8 +141,8 @@ export const preselects = (read, down) => (read?.side === "flank" || read?.side 
 
 /**
  * The line under the Direction group and its tooltip for a read, or null for
- * none. No token name is in either. `loc(key, data)` localizes a key under
- * `ACKS-LIB.attackSide`.
+ * none. No token name is in either. `loc(key, data)` localizes a key of the
+ * lib's attackSide lang family.
  *
  * @param {object|null} read from `readSide`
  * @param {boolean} down whether the stand-down applies
