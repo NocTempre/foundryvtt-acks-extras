@@ -8799,6 +8799,7 @@
   "ACKS-FORMATION.crossing.refusal.detached": "{name} is detached",
   "ACKS-FORMATION.crossing.refusal.stalled": "{name} is stalled",
   "ACKS-FORMATION.crossing.refusal.notPermitted": "{name} cannot attempt this",
+  "ACKS-FORMATION.crossing.refusal.overCap": "{name} is past the most their mountaineer leads",
   "ACKS-FORMATION.crossing.refusal.impossible": "{name} cannot reach",
   "ACKS-FORMATION.crossing.refusal.closed": "No crossing is open.",
   "ACKS-FORMATION.crossing.refusal.busy": "That throw is still being made.",

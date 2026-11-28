@@ -69,6 +69,7 @@ const isFlat = (target) => typeof target === "number" || (target?.kind ?? "flat"
  * @param {object} [opts]
  * @param {boolean} [opts.fallback=false] a key the item has no throw for reads its default throw instead
  * @param {boolean} [opts.auto=true] answer a throw a spell record made automatic as `auto`; false reads the character's own throw there
+ * @param {number|null} [opts.level] read a ladder at this level in place of the actor's own
  * @returns {{item: Item, itemId: string, rollKey: string, target: number|null, name: string, cite: string,
  *   parts: Array<{kind: string, label: string, value: number, cite: string}>, scaled: boolean,
  *   auto?: {label: string, cite: string, value: number}, record?: object}|null}
@@ -76,20 +77,20 @@ const isFlat = (target) => typeof target === "number" || (target?.kind ?? "flat"
  *   that made the throw automatic, with a null `target` (nothing to roll); `record`
  *   is what the character's spell records did to the throw, where one did
  */
-export function skillThrow(actor, item, rollKey, { fallback = false, auto = true } = {}) {
+export function skillThrow(actor, item, rollKey, { fallback = false, auto = true, level = null } = {}) {
   const rolls = rollsOf(item);
   let index = rolls.findIndex((r, i) => (rollKey ? keyOf(r, i) === rollKey : !measures(r)));
   if (index < 0 && fallback) index = rolls.findIndex((r, i) => keyOf(r, i) === defaultKeyOf(item));
   const roll = rolls[index];
   if (!roll || (roll.rollType || "above") !== "above") return null;
-  let verdict = throwOutcome(roll, actor, item, { conditions: false });
+  let verdict = throwOutcome(roll, actor, item, { conditions: false, level });
   // A spell made the throw automatic: no figure, no roll. A caller that cannot
   // act on that reads the character's own throw instead, with no record on it.
   if (verdict.outcome === "auto" && verdict.record?.auto) {
     if (auto) {
       return { item, itemId: item.id, rollKey: keyOf(roll, index), target: null, auto: verdict.record.auto, name: item.name, cite: citeOf(item), parts: [], scaled: false, record: verdict.record };
     }
-    verdict = throwOutcome(roll, actor, item, { conditions: false, records: false });
+    verdict = throwOutcome(roll, actor, item, { conditions: false, records: false, level });
   }
   const { outcome, target, parts, record } = verdict;
   if (outcome !== "throw" || !Number.isFinite(target)) return null;

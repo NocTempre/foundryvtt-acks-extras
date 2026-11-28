@@ -1001,3 +1001,15 @@ Supersedes in part "The Camp's rung menus set a ladder by hand" (2026-11-27), wh
 **Rejected.** `effect-scan.mjs` `abilityModifiers` as the reader: it drops unresolved rows and has no save filter, stand-aside or page. A zero for a holder with no row.
 
 **Cost.** A term needs the abilities import. Without it a swim by a holder, a precarious or charging landing by an acrobat and a contortionist's wiggle refuse until a Judge adds a row to the ability.
+
+## 2026-11-28 — An assisted member throws at the assisting mountaineer's level
+
+**Ruled.** The owner, 2026-11-18, on whose level an assisted member throws on a rappel and a crawl: "Mountaineer's level". A member assisted by a mountaineer throws on the imported Climbing ladder at that mountaineer's level (RR ch. 3, Mountaineering, p. 115), with their own conditions, the Judge's modifier and, where they hold Climbing, their pace. RR ch. 6's two sentences that give the member's own level (p. 269) are not followed. Example: a member of level 2 assisted by a mountaineer of level 5 throws the figure the Climbing ladder gives at level 5.
+- The member's crossing record carries `kit` and `assistedBy` (an actor id), read by `crossing.mjs` `leadInputs`. Nothing reads a sheet's inventory, because party gear rides on the party.
+- Mountaineering gives nothing without the member's own kit. An assist counts only when the member and the mountaineer both carry the kit and the mountaineer holds Mountaineering. A kitted mountaineer and the members he assists may try the precarious path, as 2026-11-19 ruled.
+- The cap, each kit's words and the failing face are rows on the Mountaineering proficiency (`register/rr/p107-p123.json`), read by `mountaineering.mjs` `mountaineeringOf`. The mountaineer who holds Climbing too, at the base pace, fails only inside that row's natural band; the Spelunking grid's botch band is not read for it. Past the cap an assisted member is blocked for a player and warned for a Judge; with the cap not imported the row refuses as an absence.
+- A fall the grid prints with an exemption (`unless`) is lifted for a member whose own proficiencies, kit and base pace meet it, and the miss is then a stalled one. An assist exempts nothing. "Double" is Climbing with Mountaineering, `obstacles.mjs` `DOUBLE_PAIR`, never read from the grid's row label.
+
+**Rejected.** The member's own level for an assisted throw. Reading the kit from carried gear.
+
+**Cost.** Until the Judge's controls land (the kit toggle and Assisted by), `kit` and `assistedBy` are set by hand on the crossing record. A world imported before this version holds neither the exemptions nor the Mountaineering rows until its tables and abilities are read again.

@@ -2431,6 +2431,51 @@
       "category": "proficiency",
       "general": true
     },
+    "effects": [
+      {
+        "type": "limitation",
+        "condition": "party size",
+        "from": {
+          "pattern": "party\\s*of\\s*up\\s*to\\s*(\\d+)\\s*characters"
+        },
+        "note": "The crossing's lead cap."
+      },
+      {
+        "type": "limitation",
+        "condition": "leader's kit",
+        "restriction": "leader's kit",
+        "restrictionFrom": {
+          "pattern": "(a\\s*grappling\\s*hook[^.]*)"
+        },
+        "note": "The kit the crossing's toggle stands for, for the holder."
+      },
+      {
+        "type": "limitation",
+        "condition": "assistant's kit",
+        "restriction": "assistant's kit",
+        "restrictionFrom": {
+          "pattern": "(?:each\\s*character\\s*he\\s*assists\\s*must\\s*have\\s*)([^.]*)"
+        },
+        "note": "The kit the crossing's toggle stands for, for each member assisted."
+      },
+      {
+        "type": "outcome",
+        "trigger": "naturalBand",
+        "consequence": "failed throw",
+        "condition": "with Climbing",
+        "consequenceFrom": {
+          "pattern": "(own\\s*proficiency\\s*throw\\s*only\\s*fails[^.]*)"
+        },
+        "conditionFrom": {
+          "pattern": "(if\\s*the\\s*character\\s*does\\s*have\\s*Climbing)"
+        },
+        "from": {
+          "into": "naturalMax",
+          "pattern": "only\\s*fails\\s*on\\s*an\\s*unmodified\\s*roll\\s*of\\s*(\\d+)"
+        },
+        "note": "The holder's own throw, read by the crossing."
+      }
+    ],
     "icon": "systems/acks/assets/icons/mountaineering.webp",
     "iconNiche": "modules/game-icons-net/blacktransparent/mountain-road.svg"
   },

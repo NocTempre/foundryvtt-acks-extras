@@ -219,22 +219,62 @@ export function paceStep(row, pick) {
 }
 
 /**
+ * How a member may try an obstacle by proficiency, and what they hold. Three
+ * ways in, the nearer first: assisted by a mountaineer (`assist`, which counts
+ * only with the member's kit and the mountaineer's, and with the mountaineer
+ * holding Mountaineering), Climbing, and Mountaineering with the member's own
+ * kit (without it Mountaineering gives nothing). A way in is open to every
+ * obstacle, the precarious path included. An assist counts at the
+ * mountaineer's level, never the member's; `held` is the member's own and is
+ * what an outcome's exemption reads, so an assist exempts nothing.
+ *
+ * @param {object} [member]
+ * @param {boolean} [member.climbing] the member holds Climbing
+ * @param {boolean} [member.catBurglary] the member holds Cat Burglary
+ * @param {{holds?: boolean, kit?: boolean}} [member.mountaineer] the member holds Mountaineering, and carries the kit
+ * @param {{holds?: boolean, kit?: boolean, assistantKit?: boolean}|null} [member.assist] the member's mountaineer:
+ *   whether he holds Mountaineering, the member's kit and his own
+ * @returns {{route: "assist"|"climbing"|"mountaineer"|null, assisted: boolean,
+ *   held: {climbing: boolean, mountaineering: boolean, catBurglary: boolean, kit: boolean}}}
+ */
+export function proficiencyFor({ climbing = false, catBurglary = false, mountaineer = {}, assist = null } = {}) {
+  const kit = mountaineer?.kit === true;
+  const mountaineering = mountaineer?.holds === true && kit;
+  const assisted = assist?.holds === true && assist?.kit === true && assist?.assistantKit === true;
+  const route = assisted ? "assist" : climbing ? "climbing" : mountaineering ? "mountaineer" : null;
+  return { route, assisted, held: { climbing: !!climbing, mountaineering, catBurglary: !!catBurglary, kit } };
+}
+
+/**
  * One member's row at an obstacle: what may be pressed from this seat, against
  * what, and why not.
  *
- * The member's own figure is the target, held by a Climbing holder or not. The
- * table's Adventuring column is read only for whether the member may try; the
- * number it holds is not the member's. A holder's pace (`paceRow`) raises the
+ * The member's own figure is the target. Who may try, and which figure that is,
+ * is `proficiencyFor`: the Climbing holder's own `figure`, the mountaineer's
+ * `ladder` (Climbing's ladder at his own level), or the assist's figure (the
+ * ladder at the assisting mountaineer's level). A member with none of the three
+ * throws the `figure` given, the actor's own Adventuring one, and the table's
+ * Adventuring column is read only for whether they may try: the number it
+ * holds is not the member's. A Climbing holder's pace (`paceRow`) raises the
  * target by its size, and a pace whose size is gone refuses the row as an
- * absence rather than throwing at the base pace's target.
+ * absence rather than throwing at the base pace's target. An assisted member
+ * past the mountaineer's cap is refused as a permission, and one whose
+ * mountaineer's cap is not imported as an absence.
  *
  * @param {object} o
  * @param {string} o.kind a key of OBSTACLES
  * @param {boolean} [o.ropeFixed] a rope is fixed to the face
  * @param {number|string|null} [o.feet] the obstacle's length; blank is one stretch
- * @param {boolean} [o.holds] the member holds Climbing
+ * @param {boolean} [o.climbing] the member holds Climbing
+ * @param {boolean} [o.catBurglary] the member holds Cat Burglary
+ * @param {{holds?: boolean, kit?: boolean}} [o.mountaineer] the member holds Mountaineering, and carries the kit
+ * @param {{holds?: boolean, kit?: boolean, assistantKit?: boolean, figure?: object|null, cap?: number|null,
+ *   rank?: number}|null} [o.assist] the member's mountaineer, as `proficiencyFor` reads it; `figure`
+ *   is the throw at his level for this member, `cap` how many he leads and `rank` this member's place among them
  * @param {{target: number|null, parts?: object[]}|null} [o.figure] the member's
  *   `resolveCheck` result for `CLIMB_CHECK`, null when none resolved
+ * @param {{target: number|null, parts?: object[]}|null} [o.ladder] the member's Climbing throw at their own level, for a mountaineer who holds no Climbing
+ * @param {{naturalMax: number}|null} [o.leaderFace] the natural result at or below which a mountaineer's own throw fails, from his proficiency's row
  * @param {number} [o.judgeMod] the Judge's throw modifier; positive lowers the target
  * @param {{judge?: boolean, owns?: boolean}} [o.seat] who is pressing
  * @param {string|null} [o.standing] `down`, `leftBehind` or `detached`, else null
@@ -242,21 +282,26 @@ export function paceStep(row, pick) {
  * @returns {{kind: string, effective: string|null, stretches: number|null, target: number|null,
  *   judgeMod: number, parts: object[], covered: number, throws: number, state: string,
  *   refusal: {cls: string, reason: string}|null, can: boolean, warn: boolean,
- *   pace: object, plan: object|null, unknown: string[]}}
- *   `pace` is `paceRow`'s answer for the member. `plan` is what `readThrow` takes and is
- *   null while `can` is false; its `overRefusal` is true where a Judge goes ahead over a
- *   permission refusal, and its `pace` and `paceSize` are the pick in force and what it
- *   added to the target. `unknown` names each figure missing: `stretchFeet`, `spelunking`,
- *   `figure`, `pace`.
+ *   pace: object, proficiency: object, plan: object|null, unknown: string[]}}
+ *   `pace` is `paceRow`'s answer for the member and `proficiency` is `proficiencyFor`'s. `plan` is what
+ *   `readThrow` takes and is null while `can` is false; its `overRefusal` is true where a Judge goes
+ *   ahead over a permission refusal, its `pace` and `paceSize` are the pick in force and what it
+ *   added to the target, its `held` is the member's own proficiencies and kit, and its `leaderFace`
+ *   is set only where the member holds both proficiencies, carries the kit, is not assisted and is at
+ *   the base pace. `unknown` names each figure missing: `stretchFeet`, `spelunking`, `figure`, `pace`,
+ *   `mountaineeringCap`.
  */
 export function memberRow({
-  kind, ropeFixed = false, feet = null, holds = false, figure = null, judgeMod = 0, seat = {}, standing = null, member = null,
+  kind, ropeFixed = false, feet = null, climbing = false, catBurglary = false, mountaineer = {}, assist = null, figure = null, ladder = null,
+  leaderFace = null, judgeMod = 0, seat = {}, standing = null, member = null,
 } = {}) {
   const state = member?.state ?? "climbing";
   const stretches = throwsFor(feet);
-  const own = Number.isFinite(figure?.target) ? figure.target : null;
+  const proficiency = proficiencyFor({ climbing, catBurglary, mountaineer, assist });
+  const used = proficiency.route === "assist" ? assist?.figure : proficiency.route === "mountaineer" ? ladder : figure;
+  const own = Number.isFinite(used?.target) ? used.target : null;
   const mod = Number(judgeMod) || 0;
-  const base = obstaclePlan({ kind, proficient: holds, classThrow: own, ropeFixed });
+  const base = obstaclePlan({ kind, proficient: proficiency.route !== null, classThrow: own, ropeFixed });
 
   const unknown = [];
   const refusals = seatRefusals({ seat, standing, state });
@@ -274,8 +319,15 @@ export function memberRow({
     unknown.push("figure");
   }
   if (base.reason === "notPermitted") refusals.push({ cls: REFUSAL.permission, reason: "notPermitted" });
+  if (proficiency.route === "assist") {
+    const cap = Number.isFinite(assist?.cap) ? assist.cap : null;
+    if (cap === null) {
+      refusals.push({ cls: REFUSAL.absence, reason: "cap" });
+      unknown.push("mountaineeringCap");
+    } else if ((Number(assist?.rank) || 0) > cap) refusals.push({ cls: REFUSAL.permission, reason: "overCap" });
+  }
   const effective = base.effective ?? null;
-  const pace = paceRow({ kind: effective ?? kind, holds, pick: member?.pace, seat, standing, state });
+  const pace = paceRow({ kind: effective ?? kind, holds: climbing, pick: member?.pace, seat, standing, state });
   if (pace.penalty === null) {
     refusals.push({ cls: REFUSAL.absence, reason: "pace" });
     unknown.push("pace");
@@ -283,13 +335,16 @@ export function memberRow({
 
   const { refusal, can, warn } = settle(refusals, seat?.judge);
   const target = own === null ? null : own - mod + (pace.penalty ?? 0);
+  const face = Number.isFinite(leaderFace?.naturalMax) && proficiency.held.climbing && proficiency.held.mountaineering && !proficiency.assisted && !pace.pick
+    ? { naturalMax: leaderFace.naturalMax }
+    : null;
   return {
     kind,
     effective,
     stretches,
     target,
     judgeMod: mod,
-    parts: figure?.parts ?? [],
+    parts: used?.parts ?? [],
     covered: Math.max(0, Number(member?.covered) || 0),
     throws: Math.max(0, Number(member?.throws) || 0),
     state,
@@ -297,7 +352,13 @@ export function memberRow({
     can,
     warn,
     pace,
-    plan: can ? { kind, effective, obstacle: base.obstacle, permitted: true, target, reason: null, overRefusal: warn, pace: pace.pick, paceSize: pace.penalty ?? 0 } : null,
+    proficiency,
+    plan: can
+      ? {
+        kind, effective, obstacle: base.obstacle, permitted: true, target, reason: null, overRefusal: warn, pace: pace.pick, paceSize: pace.penalty ?? 0,
+        held: proficiency.held, leaderFace: face,
+      }
+      : null,
     unknown,
   };
 }
@@ -682,7 +743,7 @@ export function climbUpRow({ ropeFixed = false, holds = false, figure = null, se
     kind: HANG_CLIMB,
     ropeFixed,
     feet: null,
-    holds,
+    climbing: holds,
     figure,
     seat,
     standing,

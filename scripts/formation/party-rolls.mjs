@@ -239,7 +239,7 @@ export function usedForOptions() {
  * What the creature's conditions do to a proficiency throw, as a signed bonus
  * (a penalty is negative); 0 with no conditions.
  */
-const conditionBonus = (actor) => rollMath("throw", subjectOf(actor)).total;
+export const conditionBonus = (actor) => rollMath("throw", subjectOf(actor)).total;
 
 /**
  * The member's best skill throw for the check: of the candidates, the lowest

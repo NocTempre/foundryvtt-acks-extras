@@ -483,7 +483,41 @@ export const PROFICIENCY_QUERIES = Object.freeze({
   acrobatics: Object.freeze({ token: "kw:acrobatics", pattern: /acrobatics/i, defId: "def.prof.acrobatics", target: "save" }),
   catBurglary: Object.freeze({ token: "kw:catburglary", pattern: /cat\s*burglary/i, defId: "def.prof.catBurglary", target: "save" }),
   contortionism: Object.freeze({ token: "kw:contortionism", pattern: /contortionism/i, defId: "def.prof.contortionism", target: "save", forWhat: "Paralysis" }),
+  // Mountaineering (RR p. 115) carries no modifier: its limitation and outcome rows are read by `proficiencyRows`.
+  mountaineering: Object.freeze({ token: "kw:mountaineering", pattern: /mountaineering/i, defId: "def.prof.mountaineering" }),
 });
+
+/**
+ * The imported rows of one proficiency, for a feature that reads rows a
+ * `modifier` query cannot (a limitation's figure, an outcome's band): null
+ * where the actor holds none, else `{rows, library, label, cite, itemId}`.
+ * `rows` are the holder's own `effects`, `library` those of the world's
+ * imported definition `defId`, which a reader falls back to row by row, since a
+ * holder copied before a row was imported lacks it. The holder is found as
+ * `proficiencyTerm` finds it.
+ *
+ * @param {object} actor
+ * @param {{token?: string, pattern?: RegExp, defId?: string}} query
+ * @returns {{rows: object[], library: object[], label: string, cite: string, itemId: string|null}|null}
+ */
+export function proficiencyRows(actor, { token, pattern, defId } = {}) {
+  const abilities = [...(actor?.items ?? [])].filter((i) => i?.type === "ability");
+  const holder = abilities.find((i) => token && itemHasCapability(i, token)) ?? abilities.find((i) => pattern?.test?.(String(i.name ?? "")));
+  if (!holder) return null;
+  let def = null;
+  try {
+    def = defId ? byCookbookId("Item", defId, { original: true }) : null;
+  } catch {
+    def = null;
+  }
+  return {
+    rows: extrasOf(holder)?.effects ?? [],
+    library: extrasOf(def)?.effects ?? [],
+    label: String(holder.name ?? ""),
+    cite: cookbookCite(defId || cookbookId(holder)),
+    itemId: holder.id ?? null,
+  };
+}
 
 /**
  * The first `modifier` row of `effects` that adds to `target`, for a roll about

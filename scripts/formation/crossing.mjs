@@ -9,7 +9,8 @@
  * kind, length, depth, rope, Judge modifier, gap, run-up, precarious,
  * charging) and `members`, one record per actor id (`covered`, `throws`,
  * `state`, `last`, and for a Climbing holder on an obstacle that prices one, `pace`: `faster` or
- * `fastest`, absent at the base pace). Only a GM client writes it. Begin replaces the whole flag
+ * `fastest`, absent at the base pace; and `kit`, `assistedBy` where the Judge sets
+ * them, read by `leadInputs`). Only a GM client writes it. Begin replaces the whole flag
  * with a fresh id and no members; End unsets it. A setup edit writes the
  * setup keys it changes by dotted path and a throw writes its member's record
  * by dotted path, so neither can drop the other's concurrent write. A throw
@@ -60,6 +61,7 @@ import { settlePrompts } from "./crossing-prompt.mjs";
 import { PARTY_CHECKS, citedSource, partText, resolveCheck } from "./party-rolls.mjs";
 import { OBSTACLES, adventuringTarget, outcomeProvenance, outcomeWords, readThrow, stretchFeet } from "./obstacles.mjs";
 import { acrobaticsTerm, fallFigures, jumpAt, jumpDistance, jumpFaces, shortfallDie } from "./jumping.mjs";
+import { climbingFigure, holdsCatBurglary, holdsMountaineering, mountaineeringOf } from "./mountaineering.mjs";
 import {
   CLIMB_CHECK, CROSSING_STATUSES, DROWNING, ESCAPES, FOOTINGS, FOOTING_STATE, HANGING, LANDING, SETTLED, STALLED, STUCK, SWIMMING, WIGGLE_SAVE, climbUpRow, crossingHeld, crossingOfHolder,
   fallFromClimb, fallFromDepth, haulStep, heldAfter, isHanging, jumpResult, jumpRow, landingOutcome, landingRow, memberRow, rescueIsCircumstance, rescueRefusal, stepMember, swimRow,
@@ -478,10 +480,48 @@ function rowOf(formation, crossing, { member, actor }, { judge = game.user.isGM,
   const figure = resolveCheck(actor, CLIMB_CHECK);
   const holds = holdsClimbing(actor);
   const row = memberRow({
-    kind: crossing.kind, ropeFixed: !!crossing.ropeFixed, feet: positive(crossing.length), holds, figure,
+    kind: crossing.kind, ropeFixed: !!crossing.ropeFixed, feet: positive(crossing.length), climbing: holds, figure,
+    ...leadInputs(formation, crossing, { member, actor }, record),
     judgeMod: crossing.judgeMod, seat, standing, member: record,
   });
   return { actor, member, jump: false, standing, figure, holds, row };
+}
+
+/**
+ * The member's inputs to `memberRow` for the ways Mountaineering lets them try.
+ * The member's record holds the two the Judge sets: `kit`, whether the member
+ * carries the gear, and `assistedBy`, the actor id of the member whose
+ * mountaineering leads them. Nothing here reads a sheet's inventory. A
+ * mountaineer who carries the kit reads Climbing's ladder at their own level; an
+ * assisted member reads it at the leading member's, with their own conditions,
+ * and is counted against that member's cap in the order the roster lists
+ * those he leads.
+ */
+function leadInputs(formation, crossing, { member, actor }, record) {
+  const levelOf = (body) => Number(body.system?.details?.level) || 1;
+  const mine = holdsMountaineering(actor);
+  const kit = record?.kit === true;
+  const out = { catBurglary: holdsCatBurglary(actor), mountaineer: { holds: mine, kit }, assist: null, ladder: null, leaderFace: null };
+  if (mine) {
+    out.leaderFace = mountaineeringOf(actor)?.face ?? null;
+    if (kit) out.ladder = climbingFigure(actor, levelOf(actor));
+  }
+  const by = typeof record?.assistedBy === "string" && record.assistedBy !== member.actorId ? record.assistedBy : null;
+  if (!by) return out;
+  const members = crossingMembers(formation);
+  const lead = members.find((entry) => entry.member.actorId === by);
+  if (!lead) return out;
+  const led = members.filter((entry) => crossing.members?.[entry.member.actorId]?.assistedBy === by);
+  const holds = holdsMountaineering(lead.actor);
+  out.assist = {
+    holds,
+    kit,
+    assistantKit: crossing.members?.[by]?.kit === true,
+    figure: holds ? climbingFigure(actor, levelOf(lead.actor)) : null,
+    cap: holds ? mountaineeringOf(lead.actor)?.cap ?? null : null,
+    rank: led.findIndex((entry) => entry.member.actorId === member.actorId) + 1,
+  };
+  return out;
 }
 
 /** The water penalty a setup names, as a size: none, an imported step the pick holds, or the larger figure typed. */
