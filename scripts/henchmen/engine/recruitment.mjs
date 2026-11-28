@@ -46,7 +46,7 @@ import { collectEffectModifiers } from "../effects.mjs";
 import { getSetting } from "../settings.mjs";
 import * as adapter from "../acks-adapter.mjs";
 import { registerHandler, judgeDeclares } from "../../lib/sockets.mjs";
-import { now, secondsPerMonth, calendarMonthStart, sameMarketMonth } from "../time.mjs";
+import { now, secondsPerMonth, calendarMonthStart, sameMarketMonth, marketAnchored } from "../time.mjs";
 import { postSlaveMarketCard } from "./slavery-market.mjs";
 import { postToJudges } from "../../lib/roll-audience.mjs";
 import { appendMarketLog } from "../../location/data/market-log.mjs";
@@ -486,7 +486,7 @@ export async function rollMonth(location, anchorTime, rollTime = anchorTime) {
  * `networkRolls`; returns the new candidates.
  */
 async function rollNetworkSupplement({ location, posting, employer, anchor, marketRolls, networkRolls, rollTime }) {
-  if (!posting.network || !posting.segment || !employer || !anchor) return [];
+  if (!posting.network || !posting.segment || !employer || anchor == null) return [];
   // A roll recorded without a week to arrive in would never be rolled again this month.
   if (!arrivalShares()) return [];
   const town = location.system.marketClass;
@@ -732,7 +732,7 @@ export async function createPosting(
     // The town's market is rolled at month start regardless of searches —
     // a posting just buys access. Initialize the market on first contact.
     let rolls = (location.system.marketRolls ?? []).map((r) => r.toObject?.() ?? r);
-    if (!location.system.monthAnchorTime || !rolls.length) {
+    if (!marketAnchored(location.system) || !rolls.length) {
       const month = await rollMonth(location, currentTime);
       if (month.error) return { error: month.error };
       newCandidates = month.candidates;
@@ -829,6 +829,9 @@ export async function processLocation(location, currentTime = now()) {
   let marketLog = (sys.marketLog ?? []).map((l) => l.toObject?.() ?? l);
   let changed = false;
   let monthAnchorTime = sys.monthAnchorTime || 0;
+  // An anchor of 0 is the clock's start, not "never rolled": the market's own
+  // rolls and log say whether a month has been rolled (`marketAnchored`).
+  const anchored = marketAnchored(sys);
   const arrivals = new Map();
 
   // 0. Month anchor: the WHOLE market rolls at the start of every month,
@@ -841,8 +844,7 @@ export async function processLocation(location, currentTime = now()) {
   let monthRolled = false;
   const calStart = calendarMonthStart(currentTime);
   const rolledOver =
-    monthAnchorTime &&
-    (calStart != null ? monthAnchorTime < calStart : currentTime - monthAnchorTime >= secondsPerMonth());
+    anchored && (calStart != null ? monthAnchorTime < calStart : currentTime - monthAnchorTime >= secondsPerMonth());
   // Rolling REPLACES the whole shared market, so never roll while the
   // availability tables are unloaded — that would persist an empty market
   // over a full one. Keep the existing market intact and retry on the next
@@ -851,7 +853,7 @@ export async function processLocation(location, currentTime = now()) {
   // The same holds with the tables loaded but the arrival shares not
   // imported: a rolled month with no week to arrive in would persist an
   // empty market just the same.
-  const marketDue = !monthAnchorTime || rolledOver;
+  const marketDue = !anchored || rolledOver;
   const tablesLoaded = hasDoc("availability");
   const sharesImported = !!arrivalShares();
   let deferred = null;
@@ -875,7 +877,7 @@ export async function processLocation(location, currentTime = now()) {
         }
       }
     }
-    if (!monthAnchorTime) {
+    if (!anchored) {
       monthAnchorTime = calStart ?? currentTime;
     } else if (calStart != null) {
       monthAnchorTime = calStart;

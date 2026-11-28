@@ -32,7 +32,7 @@ import { hiredClassName, isJudgePick, rollAttributes } from "../rules/candidates
 import { sumEffectModifiers, hasEffectFlag, unvaluedPowers } from "../effects.mjs";
 import * as adapter from "../acks-adapter.mjs";
 import HenchmanRecord from "../data/henchman-record.mjs";
-import { now, secondsPerMonth } from "../time.mjs";
+import { now, secondsPerMonth, marketAnchored } from "../time.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { hirelingBuckets } from "./service-tree.mjs";
 import { appendMarketLog } from "../../location/data/market-log.mjs";
@@ -234,7 +234,7 @@ export async function addSpecialHire(location, actor, { origin = "gm", expiresTi
   // write below addresses `system.market.*`, which is genuinely null otherwise.
   if (!location?.system?.hasMarket) return null;
   const { secondsPerMonth } = await import("../time.mjs");
-  const anchor = location.system.monthAnchorTime || now();
+  const anchor = marketAnchored(location.system) ? location.system.monthAnchorTime : now();
   const defaultExpiry = origin === "found" ? anchor + secondsPerMonth() : 0;
   const entry = {
     id: foundry.utils.randomID(),

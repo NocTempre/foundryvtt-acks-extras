@@ -92,9 +92,28 @@ export function sameMarketMonth(t0, t1) {
 }
 
 /**
+ * Whether a place's market has been rolled before. The stored anchor alone
+ * cannot say: 0 is both "never rolled" and "anchored at the clock's start", and
+ * a world's first calendar month anchors there. So a market also counts as
+ * rolled when it holds month rolls, or when its log records a `monthRoll`
+ * (a month that rolled no segment leaves only that entry).
+ *
+ * @param {object} system A place's `system` (the data model, or a plain stand-in
+ *   with `monthAnchorTime`, `marketRolls` and `marketLog`).
+ * @returns {boolean}
+ */
+export function marketAnchored(system) {
+  if (Number(system?.monthAnchorTime) > 0) return true;
+  if ((system?.marketRolls ?? []).length) return true;
+  return (system?.marketLog ?? []).some((entry) => entry?.type === "monthRoll");
+}
+
+/**
  * When the NEXT market month begins (the next whole-market roll), given the
  * current anchor. Calendar worlds: the next calendar month's first second
- * (variable month lengths probed day by day); day-counted: anchor + month.
+ * (variable month lengths probed day by day); day-counted: anchor + month. An
+ * anchor of 0 is the clock's start, so the day-counted answer is one month;
+ * only a missing anchor (null or undefined) answers null.
  */
 export function nextMarketRollTime(monthAnchorTime, t = now()) {
   const key = calendarMonthKey(t);
@@ -107,7 +126,7 @@ export function nextMarketRollTime(monthAnchorTime, t = now()) {
     }
     return null;
   }
-  if (!monthAnchorTime) return null;
+  if (!Number.isFinite(monthAnchorTime)) return null;
   return monthAnchorTime + secondsPerMonth();
 }
 

@@ -37,7 +37,7 @@ import { addSpecialHire, updateSpecialHire } from "../../henchmen/engine/hire.mj
 import { openPostingDialog } from "../../henchmen/apps/posting-dialog.mjs";
 import { openRecruitDialog, openRecruitSpecial } from "../../henchmen/apps/recruit-dialog.mjs";
 import { openHireGroupDialog } from "../../henchmen/apps/hire-group-dialog.mjs";
-import { now, advanceDays, nextMarketRollTime } from "../../henchmen/time.mjs";
+import { now, advanceDays, nextMarketRollTime, marketAnchored } from "../../henchmen/time.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { prepareTradeTab, bindTradeTab, TRADE_TAB_ACTIONS } from "../../markets/apps/trade-tab.mjs";
 import { prepareResearchTab, bindResearchTab, RESEARCH_TAB_ACTIONS } from "../../magic/research-tab.mjs";
@@ -496,7 +496,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     const sys = actor.system;
     // "Not stuck" visibility: current market week + when the next whole-
     // market roll lands (a late-month board is quiet by RAW, not stalled).
-    if (sys.monthAnchorTime) {
+    if (marketAnchored(sys)) {
       context.marketWeek = Math.max(1, Math.floor((t - sys.monthAnchorTime) / SECONDS_PER_WEEK) + 1);
       const next = nextMarketRollTime(sys.monthAnchorTime, t);
       context.nextRollDays = next ? Math.max(0, Math.ceil((next - t) / SECONDS_PER_DAY)) : null;
