@@ -953,3 +953,103 @@ https://claude.ai/artifact/LLFNpYGaS9CiCSyksEjyYU):
   another axis to mark an option.
 - A lair: Actors sidebar → a lair place whose monster is not imported → its
   sheet → Contents tab → Lair → Monster.
+
+### 2026-11-27, B18
+
+Nine rows held under the claim `burn-B18`, lane B: the eight the map gave and
+T-0936, which the batch registered. Built on `topic/defects-b18`, landed
+through the branch tool's full gate (575688e3, b542b5ee, 16b71e94), walked
+on `main`, and the topic closed. Nothing is pushed.
+
+- Fixed, unreleased: T-0601, T-0910, T-0635 and T-0623 in 575688e3; T-0866
+  and T-0936 in b542b5ee.
+- T-0594: its row of four fixed in b542b5ee. Part (b) is a limit of one box
+  by construction, and the lone-box line already asks for a second. Part (c)
+  stays deferred: the batch measured a wider `HEX_SHAPE_LEAN` and kept 0.12
+  (battlemap DECISIONS 2026-11-27). The entry point past the bound is a
+  per-box "this box is one hex" control, battlemap ROADMAP row 11, which
+  needs a design first.
+- T-0593 stays deferred, re-measured (battlemap ROADMAP row 9).
+- T-0782: not reproducible on a quiet node.
+- One finding registered and claimed: T-0936 (a two-hex strip drawn first
+  could set the hex under a hand's noise). It is fixed here because the lean
+  measurement needed it; the lean was then kept anyway.
+- The design board (https://claude.ai/artifact/7VM5ZyVJobBdytZwDSFMCn) was
+  approved by the batch, item by item, not by the owner. Three built details
+  differ from it. The chosen size button carries the chosen swatch's outline,
+  not a tint. A held grid size's tooltip reads "Empty: {px} canvas px." with
+  the held sentence, since "keeps the map at the size it is now" is false once
+  held. The Map modes group is named by its caption alone.
+
+Walked live on F-Test-2, lane B's node (linked, in step, nobody else
+seated), through the capture driver on ports 9503 to 9505 from the Judge
+seat, after 16b71e94 landed. Each run's boot line read "init, setup, ready
+reached; no error in init, setup or ready", and the console recorder the
+probe attached at install logged no error during any run.
+
+- The palette: the caption "Brush paints"; both groups labelled by caption
+  ids seeded from the part id; the layer tab square, with the burgundy band.
+  The size buttons read 1 hex, 7 hexes and 19 hexes, and pressing 7 hexes
+  set the radius and moved `aria-pressed`.
+- Brush size, with real pointer events on the board: 7 of 7 hexes in one
+  create; on the top row 5 of 7, exactly the 5 whose centres lie inside
+  `sceneRect`; erase at 7 hexes cleared all 7 in one update; 19 of 19 in one
+  update.
+- Escape, a real key press over CDP: a brush armed from the toolbar went down
+  and the toolbar rested at "off", with the palette on its disarmed hint and
+  the Map modes window both still open. With the chat input (a
+  contenteditable DIV) focused, the brush stayed armed.
+- Map setup on a square family, samples drawn with real pointer drags: the
+  corner rows, the map-cell and output chips (tooltip and spoken name), the
+  three fields' empty figures and the across and down inputs carry their
+  tooltip text, and the toolbar tools read Remove samples (`fa-xmark`) and
+  Clear all samples. Clear all samples gave "Cleared 2 boxes · 3 corners ·
+  scale bar. Map setup can restore them." and the Cleared line; Restore
+  brought back the same six sample objects. After a second clear a new box
+  took the line away, and a press with nothing left said "No samples to
+  clear."
+
+Deleted and kept:
+
+- Kept: `battlemap/b18-brush`, a hex scene (pointy, odd rows, 100 px hexes),
+  reused by this walk. Its recipe: battlemap TESTING, "Terrain painting",
+  steps 8 and 9.
+- Swept: the one terrain region the size walk painted
+  (`Scene.UwSfO0LBdteIYuWk.Region.NNMk5g1THcUYT6o0`): removed 1, missing 0,
+  refused 0.
+
+Checked offline only:
+
+- The hex fit: T-0866, T-0594's row of four and T-0936 at the fit's
+  interface, 400 seeded draws per set, each with a failing-first test; the
+  lean at 0.12, 0.2 and 0.25 over 448 layouts. Battlemap TESTING step 14d's
+  new check is not walked.
+- The scale-bar row's and the clamped warning's tooltips, in the panel suite.
+  The footprint on the other three hex types, in the unit suite over a cube
+  adjacency; live on one type only.
+- Suites: `test-battlemap`, `test-battlemap-setup-plan` (108),
+  `test-battlemap-panel`, `test-battlemap-controls`, and each landing's full
+  gate.
+
+Not checked:
+
+- The tooltip manager's hover box: the text was read from the DOM.
+- A Player seat: the palette and Map setup are Judge surfaces.
+- Keyboard reach, a large type size and narrow widths of the palette and Map
+  setup.
+- Stale: the guide's palette screenshot
+  (`docs/releases/v2026.11.14/battlemap-country-brush.png`) still shows the
+  pills.
+
+To try (approved by the batch, not the owner; board
+https://claude.ai/artifact/7VM5ZyVJobBdytZwDSFMCn):
+
+- The tabs and the brush size: Battlemap scene control → Country brush → the
+  palette's Brush paints tabs and Brush size row, on a hex map.
+- Escape with the brush armed: Battlemap scene control → Country brush, then
+  Esc.
+- Remove samples and Clear all samples: Battlemap scene control; then the
+  Cleared line and Restore in Map setup (Battlemap scene control → Map setup).
+- Map setup's tooltips: Battlemap scene control → Map setup → hover a corner
+  row, a chip, an empty field.
+- The caption over the modes: Battlemap scene control → Map modes.
