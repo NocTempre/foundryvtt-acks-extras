@@ -4935,4 +4935,5 @@ is enabled again.
 The actor stays under its marker; nothing a step wrote needs undoing, since the
 next walk clears the two keys again where a step needs the old shape. Restore
 the overrides in the `finally` that set them. Step 5's two chat messages are
-tracked by the ids the roll's result reads back and swept by them.
+tracked by the ids the roll's result reads back and swept by them; the Player
+seat keeps its ownership of the fixture, which no step reads as a start shape.
