@@ -29,17 +29,17 @@
  *   that scene, which are the sheets that read the strip and the gear rows'
  *   ring counts (`installItemRunStrip`).
  */
-import { FLAG_ITEM_RUN, FLAG_ROLL_MODS, LANG_PREFIX, MODULE_ID, AURA_BEHAVIOR_TYPE, FLAG_ITEM_RUN_CARD } from "./constants.mjs";
+import { FLAG_ITEM_RUN, FLAG_ROLL_MODS, FLAG_TURN_LIFE, LANG_PREFIX, MODULE_ID, AURA_BEHAVIOR_TYPE, FLAG_ITEM_RUN_CARD } from "./constants.mjs";
 import { figureNumber, isEngagedActivation, readAuraConfig, readReach, reachAdmits } from "./aura-reach-logic.mjs";
 import { attachedToken, behaviorsUnder } from "./regions.mjs";
 import { itemCite, itemRunRowsOf, kindKeyOf, lastsRecordId } from "./item-run-logic.mjs";
-import { admittedWithCount, blankTip, cardSubjectUuids, importTip, openEngagedEntryFor, rowStateOf, safeKey, shownTokenName, signedFigure, stripModel, turnsLeft } from "./item-run-card-logic.mjs";
+import { admittedWithCount, blankTip, cardSubjectUuids, importTip, openEngagedEntryFor, rowStateOf, safeKey, shownTokenName, signedFigure, stripModel, windowLeft } from "./item-run-card-logic.mjs";
 import { cardOf, pressRoll } from "./item-run.mjs";
 import { messageIdFor, refusal, saveFigureOf } from "./item-run-presenter.mjs";
 import { tokenEdgeGapFeet } from "./distance-units.mjs";
 import { citeOf } from "./tables.mjs";
 import { isMarkerActor } from "./place.mjs";
-import { turnSeconds } from "./time-unit.mjs";
+import { roundSeconds, turnSeconds } from "./time-unit.mjs";
 import { makeLoc } from "./util.mjs";
 // reach-glyph.mjs imports this file back; the binding is read only inside hook callbacks, after both modules have loaded.
 import { sceneHasReach } from "./reach-glyph.mjs";
@@ -52,15 +52,37 @@ const viewedToken = (actor) => (actor?.isToken ? actor.token : (actor?.getActive
 /** The tag words and the variant each wears, by state. */
 const TAGS = Object.freeze({ owed: "danger", waiting: "ghost", failed: "danger", always: "ghost", immune: "solid" });
 
-/** The effect on an actor that grants immunity to an item kind, with its `itemRun.dueAt`, or null. */
+/** The effect on an actor that grants immunity to an item kind, with its `itemRun.dueAt` and its turn-life flag, or null. */
 function immunityOf(actor, kindKey) {
   for (const effect of actor?.effects ?? []) {
     const parts = effect.flags?.[MODULE_ID]?.[FLAG_ROLL_MODS]?.parts;
     if (effect.disabled || !Array.isArray(parts)) continue;
-    if (parts.some((p) => p?.on === "immune" && Array.isArray(p.spells) && p.spells.includes(kindKey))) return { effect, dueAt: effect.flags?.[MODULE_ID]?.[FLAG_ITEM_RUN]?.dueAt ?? null };
+    if (parts.some((p) => p?.on === "immune" && Array.isArray(p.spells) && p.spells.includes(kindKey))) {
+      return { effect, dueAt: effect.flags?.[MODULE_ID]?.[FLAG_ITEM_RUN]?.dueAt ?? null, turnLife: effect.flags?.[MODULE_ID]?.[FLAG_TURN_LIFE] ?? null };
+    }
   }
   return null;
 }
+
+/**
+ * The window figure a timed record's row carries: `left` and its `leftTip`, and
+ * `leftUnit` where the window is counted in rounds. The record's fight is live
+ * when the combat its turn-life names has started; a record outside one reads in
+ * turns on the world clock. The tip names where the figure came from: the world
+ * clock, or the body's own turns and what they have counted.
+ */
+function windowOf({ dueAt, turnLife, item, cite, name }) {
+  const fightLive = turnLife?.combatId ? game.combats?.get?.(turnLife.combatId)?.started === true : false;
+  const win = windowLeft({ dueAt, worldTime: game.time?.worldTime, turnSeconds: turnSeconds(), roundSeconds: roundSeconds(), turnLife, fightLive });
+  if (!win) return { left: null, leftTip: "" };
+  const tip = (words) => [item.name, words, cite].filter(Boolean).join(" · ");
+  if (win.unit === "turns") return { left: win.left, leftTip: tip(loc("itemRun.strip.tip.window", { turns: win.left })) };
+  const words = win.by === "clock" ? loc("itemRun.strip.tip.windowClock", { rounds: win.left, name }) : loc("itemRun.strip.tip.windowTurns", { rounds: win.left, name, count: win.count, seen: win.seen });
+  return { left: win.left, leftUnit: "rounds", leftTip: tip(words) };
+}
+
+/** The label of a row's window: its rounds or its turns left, empty where it has none. */
+const leftLabelOf = (row) => (row.left === null || row.left === undefined ? "" : row.leftUnit === "rounds" ? loc("itemRun.strip.leftRounds", { rounds: row.left }) : loc("itemRun.strip.left", { turns: row.left }));
 
 /** The tooltip and page of a reach's radius: the imported table's row where it read one, else the item's own page alone. */
 export function radiusFigure(reach, item) {
@@ -97,12 +119,9 @@ function readReachOn({ behavior, region }, token, actor) {
   const cite = itemCite(item);
   const out = { key: `${config.activationId}:${row.key}`, engagedKind: engaged ? kindKey : "", bearerId: bearerToken.id, name: item.name, tag: "waiting", source, feet, radius, radiusTip, cite, feetTip: feet === null ? "" : loc("itemRun.card.tip.distance", { feet, name: source }) };
 
-  const windowTip = (left) => (left === null ? "" : [item.name, loc("itemRun.strip.tip.window", { turns: left }), cite].filter(Boolean).join(" · "));
+  const windowFor = (dueAt, turnLife) => windowOf({ dueAt, turnLife, item, cite, name: token.name });
   const immune = immunityOf(actor, kindKey);
-  if (immune) {
-    const left = turnsLeft(immune.dueAt, game.time?.worldTime, turnSeconds());
-    return { ...out, tag: "immune", left, leftTip: windowTip(left) };
-  }
+  if (immune) return { ...out, tag: "immune", ...windowFor(immune.dueAt, immune.turnLife) };
   if (engaged) {
     const asked = openEngagedEntryFor(game.messages, { subjectUuid: token.uuid, kindKey });
     if (asked) {
@@ -118,8 +137,7 @@ function readReachOn({ behavior, region }, token, actor) {
     }
     const lasts = actor?.effects?.get?.(lastsRecordId(kindKey)) ?? null;
     if (!lasts) return out;
-    const left = turnsLeft(lasts.flags?.[MODULE_ID]?.[FLAG_ITEM_RUN]?.dueAt, game.time?.worldTime, turnSeconds());
-    return { ...out, tag: "failed", timed: true, left, leftTip: windowTip(left) };
+    return { ...out, tag: "failed", timed: true, ...windowFor(lasts.flags?.[MODULE_ID]?.[FLAG_ITEM_RUN]?.dueAt, lasts.flags?.[MODULE_ID]?.[FLAG_TURN_LIFE]) };
   }
   if (reach.pulse === "standing") {
     const value = figureNumber(reach.modifier);
@@ -197,7 +215,7 @@ export function reachRowsOn(token, actor, select = (found) => found) {
  * @returns {string}
  */
 export function reachLineOf(row, { withTag = false } = {}) {
-  const left = row.left === null || row.left === undefined ? "" : loc("itemRun.strip.left", { turns: row.left });
+  const left = leftLabelOf(row);
   const state = withTag ? [loc(`itemRun.strip.tag.${row.tag}`), left].filter(Boolean).join(" · ") : "";
   const pieces = [
     state ? `${row.name} (${state})` : row.name,
@@ -232,7 +250,7 @@ export function reachStripFor(actor) {
     saveTip: loc("itemRun.card.saveTip"),
     rows: strip.rows.map((r) => ({
       ...r, tagLabel: loc(`itemRun.strip.tag.${r.tag}`), tagVariant: TAGS[r.tag], tagTip: loc(`itemRun.strip.tagTip.${r.timed ? "failedTimed" : r.tag}`),
-      leftLabel: r.left === null ? "" : loc("itemRun.strip.left", { turns: r.left }), hasFeet: r.feet !== null, hasRadius: r.radius !== null, hasTarget: r.target !== null,
+      leftLabel: leftLabelOf(r), hasFeet: r.feet !== null, hasRadius: r.radius !== null, hasTarget: r.target !== null,
       ...(r.more > 0 ? { moreLabel: loc("itemRun.strip.more", { n: r.more }), moreTip: r.moreNames.join(", ") } : {}),
     })),
   };

@@ -109,4 +109,59 @@ await t("a reach Region's making renders the readers of its scene", async () => 
   assert.equal(character.renders, 1);
 });
 
+await t("a timed record's window reads in rounds in a fight that is live, by the turns left or by the world clock, and in turns on the world clock otherwise", async () => {
+  const { reachStripFor } = await import("../scripts/lib/item-run-strip.mjs");
+  const { lastsRecordId } = await import("../scripts/lib/item-run-logic.mjs");
+  const item = { uuid: "I.1", name: "Gear", type: "item", flags: { "acks-extras": { itemRun: { rows: [{ key: "t", reach: { pulse: "turnStart+moveIn", radius: { value: "30" }, filter: {} } }] } } } };
+  const scene = { id: "sc", regions: [], tokens: { get: (id) => (id === "bear" ? bearer : null) } };
+  const bearer = { id: "bear", uuid: "S.bear", name: "Bearer", displayName: 50, parent: scene, regions: new Set(), testUserPermission: () => true };
+  const records = [];
+  records.get = (id) => records.find((e) => e._id === id);
+  const actor = { testUserPermission: () => true, effects: records };
+  const subject = { id: "a", uuid: "S.a", name: "Alpha", parent: scene, actor, testUserPermission: () => true };
+  actor.getActiveTokens = () => [subject];
+  const regionFor = (activationId) => ({ hidden: false, parent: scene, attachment: { token: bearer }, behaviors: [{ type: AURA_BEHAVIOR_TYPE, disabled: false, system: { sourceUuid: "I.1", bearerUuid: "A.bear", activationId, rowKey: "t" } }] });
+  const place = (activationId) => {
+    const region = regionFor(activationId);
+    scene.regions = [region];
+    subject.regions = new Set([region]);
+  };
+  const priorFetch = globalThis.fromUuidSync;
+  const priorFormat = globalThis.game.i18n.format;
+  Object.assign(globalThis, { fromUuidSync: (uuid) => (uuid === "I.1" ? item : null), CONST: { TOKEN_DISPLAY_MODES: { NONE: 0, OWNER_HOVER: 20, OWNER: 40, ALWAYS: 50 } } });
+  Object.assign(globalThis.game, { time: { worldTime: 0 }, messages: [], user: { isGM: true }, combats: new Map([["c1", { started: true }]]) });
+  globalThis.game.i18n.format = (key, data) => `${key}${data && Object.keys(data).length ? JSON.stringify(data) : ""}`;
+  const life = { combatId: "c1", combatantId: "m1", edge: "start", count: 4, seen: 1 };
+  const immune = (dueAt, turnLife) => ({ _id: "imm", disabled: false, flags: { "acks-extras": { rollMods: { parts: [{ on: "immune", spells: ["t"] }] }, itemRun: { dueAt }, ...(turnLife ? { turnLife } : {}) } } });
+  const rowOf = () => reachStripFor(actor).rows[0];
+  try {
+    place("act");
+    records.push(immune(1200, life));
+    let row = rowOf();
+    assert.equal(row.leftLabel, 'ACKS-LIB.itemRun.strip.leftRounds{"rounds":3}', "the rounds still to count in a live fight");
+    assert.ok(row.leftTip.includes('ACKS-LIB.itemRun.strip.tip.windowTurns{"rounds":3,"name":"Alpha","count":4,"seen":1}'), "the tip names the body's turns counted and gone");
+    records[0] = immune(120, life);
+    row = rowOf();
+    assert.equal(row.leftLabel, 'ACKS-LIB.itemRun.strip.leftRounds{"rounds":2}', "the world clock ends it first");
+    assert.ok(row.leftTip.includes('ACKS-LIB.itemRun.strip.tip.windowClock{"rounds":2,"name":"Alpha"}'));
+    globalThis.game.combats.set("c1", { started: false });
+    records[0] = immune(1200, life);
+    row = rowOf();
+    assert.equal(row.leftLabel, 'ACKS-LIB.itemRun.strip.left{"turns":2}', "a fight not started reads in turns on the world clock");
+    assert.ok(row.leftTip.includes('ACKS-LIB.itemRun.strip.tip.window{"turns":2}'));
+    globalThis.game.combats.set("c1", { started: true });
+    records[0] = immune(1200, null);
+    assert.equal(rowOf().leftLabel, 'ACKS-LIB.itemRun.strip.left{"turns":2}', "a record with no turn-life reads in turns");
+    // A failed save's `lasts` record on an engaged reach reads the same flag.
+    place("engaged:x");
+    records.length = 0;
+    records.push({ _id: lastsRecordId("t"), flags: { "acks-extras": { itemRun: { dueAt: 1200 }, turnLife: life } } });
+    row = rowOf();
+    assert.deepEqual([row.tag, row.leftLabel], ["failed", 'ACKS-LIB.itemRun.strip.leftRounds{"rounds":3}'], "a failed timed record counts in rounds too");
+  } finally {
+    globalThis.fromUuidSync = priorFetch;
+    globalThis.game.i18n.format = priorFormat;
+  }
+});
+
 console.log(`\ntest-item-run-strip: ${passed} checks passed.`);

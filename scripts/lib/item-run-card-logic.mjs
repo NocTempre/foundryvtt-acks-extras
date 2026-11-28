@@ -21,6 +21,7 @@
 import { FLAG_ITEM_RUN_CARD, MODULE_ID } from "./constants.mjs";
 import { isUnset, numOrNull, unset } from "./util.mjs";
 import { burstAmount } from "./item-run-logic.mjs";
+import { readTurnLife } from "./turn-life.mjs";
 
 /** The tooltip of a figure read from an imported table: the row's label, the figure and the page the importer read it from. Null where there is no page to point at. */
 export function importTip({ label, figure, cite }) {
@@ -904,6 +905,32 @@ export function turnsLeft(dueAt, now, secondsPerTurn) {
 }
 
 /**
+ * How long a timed record's window has left, in the unit its fight counts it
+ * in. A record that counts its subject's turns (`turnLife`) in a fight that is
+ * live reads in rounds: the rounds still to count (`count - seen`, never below
+ * none) against the rounds the world clock leaves to `dueAt`, whichever is
+ * fewer, with `by` naming the end that comes first (`turns` on a tie). Any other
+ * record reads in turns on the world clock, as `turnsLeft` does, and is null
+ * where that is.
+ *
+ * @param {{dueAt: number|null, worldTime: number|null, turnSeconds: number, roundSeconds: number, turnLife?: object, fightLive?: boolean}} p
+ * @returns {{unit: "rounds", left: number, by: "turns"|"clock", count: number, seen: number}|{unit: "turns", left: number, by: "clock"}|null}
+ */
+export function windowLeft({ dueAt, worldTime, turnSeconds, roundSeconds, turnLife, fightLive = false }) {
+  const life = fightLive === true ? readTurnLife(turnLife) : null;
+  if (!life) {
+    const left = turnsLeft(dueAt, worldTime, turnSeconds);
+    return left === null ? null : { unit: "turns", left, by: "clock" };
+  }
+  const byTurns = Math.max(life.count - life.seen, 0);
+  const due = numOrNull(dueAt);
+  const at = numOrNull(worldTime);
+  const unit = numOrNull(roundSeconds);
+  const byClock = due !== null && at !== null && unit !== null && unit > 0 ? Math.max(0, Math.ceil((due - at) / unit)) : null;
+  return { unit: "rounds", left: Math.min(byTurns, byClock ?? Infinity), by: byClock !== null && byClock < byTurns ? "clock" : "turns", count: life.count, seen: life.seen };
+}
+
+/**
  * The rows of the "In reach of" strip on a body's sheet (board 4c), in the order
  * a body reads them: one per reach that meets it, with the item's name, a tag
  * (`owed`, `waiting`, `failed`, `always` or `immune`), the source token's name,
@@ -913,7 +940,7 @@ export function turnsLeft(dueAt, now, secondsPerTurn) {
  * `more` and `moreNames`, the others' count and names. A body no reach meets has
  * no rows, and the strip is absent.
  *
- * @param {Array<{key: string, name: string, tag: string, source: string, feet?: number|null, feetTip?: string, radius?: number|null, radiusTip?: string, cite?: string, target?: number|null, targetTip?: string|null, left?: number|null, leftTip?: string, part?: {value: number, tip: string}|null, press?: object|null, more?: number, moreNames?: string[]}>} reaches
+ * @param {Array<{key: string, name: string, tag: string, source: string, feet?: number|null, feetTip?: string, radius?: number|null, radiusTip?: string, cite?: string, target?: number|null, targetTip?: string|null, left?: number|null, leftUnit?: "rounds", leftTip?: string, part?: {value: number, tip: string}|null, press?: object|null, more?: number, moreNames?: string[]}>} reaches
  */
 export function stripModel(reaches) {
   const list = (reaches ?? []).filter((r) => STRIP_ORDER.includes(r?.tag));
@@ -933,6 +960,7 @@ export function stripModel(reaches) {
       targetTip: r.targetTip ?? "",
       left: numOrNull(r.left),
       leftTip: r.leftTip ?? "",
+      ...(r.leftUnit === "rounds" ? { leftUnit: "rounds" } : {}),
       part: r.part ?? null,
       press: r.press ?? null,
       ...(r.timed === true ? { timed: true } : {}),

@@ -10,7 +10,7 @@
  * Usage: node tools/test-item-run-cards.mjs
  */
 import assert from "node:assert/strict";
-import { admittedWithCount, applyPatch, blankTip, cardSubjectUuids, engagedCardKey, engagedCardModel, engagedEntry, freshKey, importTip, isCountedIn, moraleLine, newCard, newEngagedCard, openEngagedEntryFor, openEngagedOf, ownsEveryBearer, patchCountIn, patchEngagedClose, patchEngagedPrompt, patchEngagedReopen, patchForget, patchOut, patchPrompt, patchSubject, patchUncount, patchUndetermined, reachCardModel, rowStateOf, safeKey, saveCardModel, saveTip, shownTokenName, signedFigure, standingCardAct, standingPartTip, stripModel, turnsLeft } from "../scripts/lib/item-run-card-logic.mjs";
+import { admittedWithCount, applyPatch, blankTip, cardSubjectUuids, engagedCardKey, engagedCardModel, engagedEntry, freshKey, importTip, isCountedIn, moraleLine, newCard, newEngagedCard, openEngagedEntryFor, openEngagedOf, ownsEveryBearer, patchCountIn, patchEngagedClose, patchEngagedPrompt, patchEngagedReopen, patchForget, patchOut, patchPrompt, patchSubject, patchUncount, patchUndetermined, reachCardModel, rowStateOf, safeKey, saveCardModel, saveTip, shownTokenName, signedFigure, standingCardAct, standingPartTip, stripModel, turnsLeft, windowLeft } from "../scripts/lib/item-run-card-logic.mjs";
 
 class ForcedDeletion {}
 globalThis.foundry = { data: { operators: { ForcedDeletion } } };
@@ -314,6 +314,21 @@ t("a token's name is shown as core shows it to the viewer, and the morale line c
   assert.deepEqual(moraleLine({ item: "Item", cite: "XX p. 1", words: { inReachOf: "In reach of" } }), { label: "In reach of Item", cite: "XX p. 1" });
   assert.equal(moraleLine({ item: "Item", words: { inReachOf: "In reach of" } }).cite, "", "no page, no citation");
   assert.deepEqual([turnsLeft(100, 0, 600), turnsLeft(100, 99, 600), turnsLeft(1300, 100, 600), turnsLeft(100, 100, 600), turnsLeft(null, 0, 600), turnsLeft(100, null, 600)], [1, 1, 2, null, null, null], "turns left on the module's clock round up, and an ended or unread window has none");
+});
+
+t("a window reads in rounds while its fight lasts, by the turns still to count or by the world clock if that ends first, and in turns on the world clock otherwise", () => {
+  const life = { combatId: "c", combatantId: "m", edge: "start", count: 5, seen: 2 };
+  const at = (over) => windowLeft({ dueAt: 1000, worldTime: 0, turnSeconds: 600, roundSeconds: 60, turnLife: life, fightLive: true, ...over });
+  assert.deepEqual(at({}), { unit: "rounds", left: 3, by: "turns", count: 5, seen: 2 }, "the turns still to count, when the clock is farther off");
+  assert.deepEqual(at({ dueAt: 130 }), { unit: "rounds", left: 3, by: "turns", count: 5, seen: 2 }, "a tie reads by the turns");
+  assert.deepEqual(at({ dueAt: 70 }), { unit: "rounds", left: 2, by: "clock", count: 5, seen: 2 }, "the clock ends it first, rounded up");
+  assert.equal(at({ turnLife: { ...life, seen: 9 } }).left, 0, "turns gone beyond the count leave none");
+  assert.deepEqual(at({ dueAt: null }), { unit: "rounds", left: 3, by: "turns", count: 5, seen: 2 }, "no dueAt leaves the turns to end it");
+  assert.equal(at({ dueAt: -60 }).left, 0, "a window past due has no rounds left");
+  assert.deepEqual(at({ fightLive: false }), { unit: "turns", left: 2, by: "clock" }, "a fight not live reads in turns on the world clock");
+  assert.deepEqual(at({ turnLife: { combatId: "c" } }), { unit: "turns", left: 2, by: "clock" }, "a turn-life that is no record reads in turns");
+  assert.equal(windowLeft({ dueAt: null, worldTime: 0, turnSeconds: 600, roundSeconds: 60 }), null, "no dueAt and no turn-life has no window");
+  assert.equal(windowLeft({ dueAt: 1000, worldTime: null, turnSeconds: 600, roundSeconds: 60, turnLife: life, fightLive: true }).left, 3, "an unread clock leaves the turns to end it");
 });
 
 t("a figure's tooltip says where it came from: the import's row and page, the computed parts with the page, or the page reference alone", () => {
