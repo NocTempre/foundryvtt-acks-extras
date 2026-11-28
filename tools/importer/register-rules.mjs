@@ -674,3 +674,52 @@ export function sceneLinkProblems(e, rows) {
   }
   return out;
 }
+
+/** The reads a class award's `copies` locator may name; each one is a `takeProse` micro-pattern. */
+export const COPIES_TAKES = Object.freeze(["wordInt"]);
+
+/** Number words the importer's word reader knows, plus the adverbs that count; none may stand in a locator. */
+const COUNT_WORD = /\b(?:one|two|three|four|five|six|seven|eight|nine|ten|once|twice)\b/i;
+
+/**
+ * A class award's `copies` locator: where the page prints how many copies of
+ * the awarded ability the power stands for. A `pattern` with exactly one
+ * capture group (the count, read by `take`) anchored on the ability's name and
+ * the shape around the count, and nothing else: no count word in the pattern
+ * (the figure is the reader's, never written here), a `take` the importer
+ * reads, and no `choice` award beside it, since a pick grants one thing.
+ * @param {object} e a register row; its `class.awards` are read
+ * @returns {string[]}
+ */
+export function awardCopiesProblems(e) {
+  const out = [];
+  const id = e?.id ?? "?";
+  for (const a of e?.class?.awards ?? []) {
+    if (a?.copies === undefined) continue;
+    const at = `${id}: award ${a.ref ?? "?"} copies`;
+    const c = a.copies;
+    if (!c || typeof c !== "object" || Array.isArray(c)) {
+      out.push(`${at} is a locator object { pattern, take }`);
+      continue;
+    }
+    const extra = Object.keys(c).filter((k) => k !== "pattern" && k !== "take");
+    if (extra.length) out.push(`${at} has unknown key(s) ${extra.join(", ")}`);
+    if (a.choice) out.push(`${at} cannot ride a choice award`);
+    if (!a.ref) out.push(`${at} needs the award's ref`);
+    if (c.take !== undefined && !COPIES_TAKES.includes(c.take)) out.push(`${at}.take ${JSON.stringify(c.take)} is not a read the importer offers (${COPIES_TAKES.join(", ")})`);
+    if (typeof c.pattern !== "string" || !c.pattern) {
+      out.push(`${at}.pattern needs a regex string`);
+      continue;
+    }
+    let groups = -1;
+    try {
+      groups = new RegExp(`${c.pattern}|`).exec("").length - 1;
+    } catch {
+      out.push(`${at}.pattern is not a valid regex`);
+      continue;
+    }
+    if (groups !== 1) out.push(`${at}.pattern has ${groups} capture group(s); it takes the count from exactly one`);
+    if (COUNT_WORD.test(c.pattern)) out.push(`${at}.pattern names a count word; the count is read from the page, never written here`);
+  }
+  return out;
+}

@@ -1149,7 +1149,11 @@
           "from": {
             "pattern": "Engineering \\((\\d+)"
           },
-          "note": "The class power stands for ranks of the proficiency; the award's level is read from the spread and it grants one rank."
+          "copies": {
+            "pattern": "([a-z]+)\\s*ranks?\\s*of\\s*the\\s*Engineering\\s*proficiency[^)]{0,6}\\)",
+            "take": "wordInt"
+          },
+          "note": "The class power stands for several ranks of the proficiency; the award's level and its rank count are read from the spread, and it grants that many."
         },
         {
           "ref": "def.power.industrialism",
@@ -2622,7 +2626,11 @@
         {
           "ref": "def.prof.siegeEngineering",
           "starting": true,
-          "note": "The class power stands for ranks of the proficiency; the award grants one rank at first level."
+          "copies": {
+            "pattern": "([a-z]+)\\s*ranks?\\s*of\\s*the\\s*Siege\\s*Engineering\\s*proficiency[^)]{0,6}\\)",
+            "take": "wordInt"
+          },
+          "note": "The class power stands for several ranks of the proficiency; the rank count is read from the spread, and the award grants that many at first level."
         },
         {
           "ref": "def.power.machinistRenown",
@@ -4151,7 +4159,11 @@
         {
           "ref": "def.prof.alchemy",
           "starting": true,
-          "note": "The class power stands for ranks of the proficiency; the award grants one rank at first level."
+          "copies": {
+            "pattern": "([a-z]+)\\s*ranks?\\s*of\\s*the\\s*Alchemy\\s*proficiency[^)]{0,6}\\)",
+            "take": "wordInt"
+          },
+          "note": "The class power stands for several ranks of the proficiency; the rank count is read from the spread, and the award grants that many at first level."
         },
         {
           "ref": "def.power.fungalFriendship",

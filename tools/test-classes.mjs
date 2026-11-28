@@ -2769,6 +2769,45 @@ await atest("fixed awards through the held level are granted at the copies owed,
   }
 });
 
+/* An award that stands for several ranks is bound as several rungs of one ref at one level. */
+await atest("several same-level rungs of one ref grant that many copies, a re-apply adds none, and a partial holding is topped up", async () => {
+  const source = {
+    documentName: "Item", uuid: "Item.ranked", name: "Widgetry", type: "ability",
+    toObject: () => ({ _id: "src", name: "Widgetry", type: "ability", system: {}, flags: {} }),
+  };
+  const ranked = { system: { awards: [
+    { atLevel: 1, kind: "fixed", ref: "uuid:Item.ranked", name: "" },
+    { atLevel: 1, kind: "fixed", ref: "uuid:Item.ranked", name: "" },
+    { atLevel: 1, kind: "fixed", ref: "uuid:Item.ranked", name: "" },
+  ] } };
+  const prior = globalThis.fromUuidSync;
+  globalThis.fromUuidSync = (uuid) => (uuid === "Item.ranked" ? source : null);
+  try {
+    const seat = (items) => {
+      const actor = {
+        items,
+        createEmbeddedDocuments: async (_type, data) => void items.push(...data.map((d) => ({ ...d }))),
+      };
+      return actor;
+    };
+    const fresh = seat([]);
+    await grantFixedAwards(fresh, ranked, 1);
+    assert.equal(fresh.items.length, 3, "one copy per rung");
+    await grantFixedAwards(fresh, ranked, 1);
+    assert.equal(fresh.items.length, 3, "a second apply grants none");
+
+    const partial = seat([{ name: "Widgetry", type: "ability", flags: { "acks-extras": { grantedFrom: "uuid:Item.ranked" } } }]);
+    await grantFixedAwards(partial, ranked, 1);
+    assert.equal(partial.items.length, 3, "a holding short of the count is topped up to it");
+
+    const single = seat([]);
+    await grantFixedAwards(single, { system: { awards: ranked.system.awards.slice(0, 1) } }, 1);
+    assert.equal(single.items.length, 1, "one rung stays one copy");
+  } finally {
+    globalThis.fromUuidSync = prior;
+  }
+});
+
 test("a henchman's page import grants no class awards, and the fixed-award grant writes no record, tongue, card or dialog", () => {
   const src = readFileSync(new URL("../scripts/character-sheet/pdf/apply.mjs", import.meta.url), "utf8");
   const hench = src.slice(src.indexOf("async function fillHenchman"), src.indexOf("async function fillHenchman") + 1200);

@@ -1,7 +1,7 @@
 /** The register rules between an adventure's rows, fed invented rows. No PDFs, no Foundry. */
 import assert from "node:assert";
 import {
-  KEY_NUMBER, bareKey, erratumProblems, errataIdsOf, lairOfProblems, magicItemKeyProblems, magicItemPairProblems, magicItemProblems, marketColumnProblems, ordinalProblems, pairProblems, partyProblems, regionMapProblems, replacementProblems, rowMetaProblems, sceneLinkProblems,
+  KEY_NUMBER, awardCopiesProblems, bareKey, erratumProblems, errataIdsOf, lairOfProblems, magicItemKeyProblems, magicItemPairProblems, magicItemProblems, marketColumnProblems, ordinalProblems, pairProblems, partyProblems, regionMapProblems, replacementProblems, rowMetaProblems, sceneLinkProblems,
   scenePartProblems, siteProblems, spaceKeyed, spaceProblems,
 } from "./register-rules.mjs";
 
@@ -321,5 +321,23 @@ flags("a later row named by two rows", magicItemPairProblems(rowsOf(withBy(1, "t
 none("the same number in two earlier books is two rows", magicItemPairProblems(rowsOf(withBy(1, "tt.item9"), { ...withBy(2, "tt.item9"), id: "xx.item2", book: "xx" }, ttItem(9)), core));
 flags("an item whose revisedBy names an earlier printing", rowMetaProblems(ttItem(9, { meta: { category: "rings", revisedBy: "jj.item1" } })), /not a later printing/);
 none("the Tome is the later printing of the Journal", rowMetaProblems(withBy(1, "tt.item9")));
+
+/* --- a class award's copy-count locator: where the count sits, never the count --- */
+
+const withAward = (award) => ({ id: "xx.class1", kind: "kind.class", class: { awards: [award] } });
+const goodCopies = { pattern: "([a-z]+)\\s*ranks?\\s*of\\s*the\\s*Widgetry", take: "wordInt" };
+none("a one-group locator with a known read", awardCopiesProblems(withAward({ ref: "def.prof.widgetry", copies: goodCopies })));
+none("the read defaults when omitted", awardCopiesProblems(withAward({ ref: "def.prof.widgetry", copies: { pattern: goodCopies.pattern } })));
+none("an award with no locator", awardCopiesProblems(withAward({ ref: "def.prof.widgetry" })));
+none("a row with no class", awardCopiesProblems({ id: "xx.row" }));
+flags("a locator that is no object", awardCopiesProblems(withAward({ ref: "def.prof.widgetry", copies: "x" })), /locator object/);
+flags("no pattern", awardCopiesProblems(withAward({ ref: "def.prof.widgetry", copies: { take: "wordInt" } })), /needs a regex string/);
+flags("a pattern that does not compile", awardCopiesProblems(withAward({ ref: "def.prof.widgetry", copies: { pattern: "(a" } })), /not a valid regex/);
+flags("no capture group", awardCopiesProblems(withAward({ ref: "def.prof.widgetry", copies: { pattern: "[a-z]+\\s*ranks" } })), /0 capture group/);
+flags("two capture groups", awardCopiesProblems(withAward({ ref: "def.prof.widgetry", copies: { pattern: "([a-z]+)\\s*(ranks)" } })), /2 capture group/);
+flags("a count word written in the pattern", awardCopiesProblems(withAward({ ref: "def.prof.widgetry", copies: { pattern: "(two)\\s*ranks" } })), /names a count word/);
+flags("a read the importer lacks", awardCopiesProblems(withAward({ ref: "def.prof.widgetry", copies: { ...goodCopies, take: "roman" } })), /not a read the importer offers/);
+flags("an unknown key", awardCopiesProblems(withAward({ ref: "def.prof.widgetry", copies: { ...goodCopies, from: 1 } })), /unknown key/);
+flags("a choice award carrying one", awardCopiesProblems(withAward({ choice: { refs: ["def.prof.widgetry"] }, copies: goodCopies })), /cannot ride a choice/);
 
 console.log(`test-register-rules: all ${pass} checks passed`);

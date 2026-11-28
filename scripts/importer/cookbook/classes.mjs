@@ -11,6 +11,7 @@ import { printedNameOf, printKey } from "../printed-name.mjs";
 import { executeEntry } from "../executor.mjs";
 import { getDoc, hasDoc } from "../../lib/tables.mjs";
 import { slug } from "../../lib/vocab.mjs";
+import { takeProse } from "../table-extract.mjs";
 import { materializeTemplates, TEMPLATE_PART } from "../../classes/template-packages.mjs";
 import { RACE_TYPE } from "../../classes/constants.mjs";
 import { spellNameKey, splitSpellNames, titleIndex } from "../../magic/spell-names.mjs";
@@ -867,6 +868,24 @@ export async function laddersFromSpec(spec, { pageCache = null } = {}) {
 }
 
 /**
+ * How many copies of its ability a fixed award stands for, read from the
+ * class's own page text by the award's `copies` locator: a pattern with one
+ * capture group, and the `take` that reads that capture (default `wordInt`,
+ * the importer's number-word reader). The count is the reader's own; the
+ * register holds only where it sits. An award with no locator is one copy
+ * (`read` false, nothing was asked); a locator that reads nothing, or a count
+ * of one or less, is one copy too, and `read` says whether the page answered.
+ * @returns {{count: number, read: boolean}}
+ */
+export function awardCopies(award, body) {
+  const loc = award?.copies;
+  if (!loc?.pattern || !body) return { count: 1, read: false };
+  const m = new RegExp(loc.pattern, "i").exec(body);
+  const n = m?.[1] == null ? undefined : takeProse(String(m[1]).toLowerCase(), loc.take ?? "wordInt");
+  return Number.isInteger(n) && n >= 1 ? { count: n, read: true } : { count: 1, read: false };
+}
+
+/**
  * Bind one executed class entry to `acks-extras.class` item data. Everything
  * numeric or listed comes from `node`, the reader's own book; an import never
  * calls this with a null node (`readForImport` passes the entry over).
@@ -1057,7 +1076,7 @@ export function bindClass(
 
   // Award grant levels resolve from the reader's own page text; a pattern
   // that finds nothing leaves the award visible with its level unresolved.
-  const awards = (entry.awards ?? []).map((a) => {
+  const awards = (entry.awards ?? []).flatMap((a) => {
     let atLevel = a.starting ? 1 : null;
     if (atLevel == null && a.from?.pattern && body) {
       const m = new RegExp(a.from.pattern).exec(body);
@@ -1082,14 +1101,18 @@ export function bindClass(
       };
     }
     // A pattern that finds nothing parks the award at level 0: visible, never
-    // auto-granted.
-    return {
+    // auto-granted. An award that stands for several copies of its ability
+    // lists one rung per copy; the grant path counts same-ref rungs.
+    const { count, read } = awardCopies(a, body);
+    const note =
+      atLevel == null ? "level unresolved" : a.copies && !read ? "rank count not read; one is granted" : (a.note ?? "");
+    return Array.from({ length: count }, () => ({
       atLevel: atLevel ?? 0,
       kind: "fixed",
       ref: a.ref,
       name: "",
-      note: atLevel == null ? "level unresolved" : (a.note ?? ""),
-    };
+      note,
+    }));
   });
 
   // Grid row when the RR grid knows the class; otherwise the schedule parsed
