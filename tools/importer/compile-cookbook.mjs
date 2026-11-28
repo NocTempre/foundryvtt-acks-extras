@@ -4396,12 +4396,9 @@ async function compileClass(doc, entry, kindRow) {
     return [...by.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => v.sort((a, b) => a.x - b.x));
   };
   const joinRow = (row) => row.map((i) => i.str).join("");
-  // One glue width cannot serve every book: BTA's right-aligned XP figures
-  // sit 6-8px from their Title neighbours (RR's sit wider), while BTA's own
-  // intra-cell fragments stay under 4px apart. At 6 the two columns fused
-  // into one cell, no data row matched the declared count, and every BTA
-  // progression fell to the header-span fallback.
-  const cellGap = entry.book === "bta" ? 4 : 6;
+  // The gap, in points, under which two runs glue into one cell: the book's
+  // declared `typography.cellGap`, else the family's.
+  const cellGap = REGISTRY[entry.book]?.typography?.cellGap ?? 6;
   const rebuildCells = (row, gap = 3) => {
     const cells = [];
     for (const it of row) {

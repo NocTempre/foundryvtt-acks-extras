@@ -2219,14 +2219,15 @@ scaled from (`bodyPt`, onto the family's 9.5), the code points its ligatures
 and bullets print as (`glyphs`), whether each ligature is a run of its own
 (`ligatureRuns`) and whether a label's colon is set with the value
 (`labelColon`), and the page measures its readers take in place of their
-defaults — `leading`, `paraGap`, `bodyTop`, and `wrapAlign` ("top" where a
-stat label sits on its value's first line). `useTypography` tags a document
+defaults — `leading`, `paraGap`, `bodyTop`, `cellGap` (the gap under which the
+compiler glues two runs into one cell, 6 by default), and `wrapAlign` ("top"
+where a stat label sits on its value's first line). `useTypography` tags a document
 opened by its id, in the compiler and at the seat alike, and `pageItems`
 applies the declaration to every page read from it: heights scaled, glyphs
 put back, touching ligature runs rejoined to their word, a leading colon moved
 onto the label before it; the declaration rides with the page as
 `typography`. An untagged document is read as before. A book set on the
-ladder declares nothing.
+ladder declares only a measure it needs, if any.
 
 A spread whose title is art has no display heading: `anchor.label` names the
 body-size run-in it anchors on instead; the executor's expect reads that
@@ -3065,9 +3066,8 @@ parsed from source (Node's bundled acorn, so it runs behind
 `tools/importer/silo-baseline.json` is every violation that exists today
 (`{rule, file, target, count}`, no line numbers, `count` written only above one)
 and the member list. Today it holds `book-roles` entries only: the Treasure
-Tome's recipe files, the `gnosis` group and the other books' rows in
-`table-recipes.mjs`, `recipes.mjs` and three small table files, and
-`compile-cookbook.mjs`'s per-book cell gap. A violation is identified by rule,
+Tome's recipe files and the other books' rows in
+`table-recipes.mjs`, `recipes.mjs` and three small table files. A violation is identified by rule,
 file and target, and its count is how often it occurs, so a second use of a
 target a file already holds is a rise. The gate fails on a violation the
 baseline lacks or holds more of, and on an entry that no longer occurs or occurs

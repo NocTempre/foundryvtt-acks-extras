@@ -75,6 +75,14 @@ export const REGISTRY = {
     pages: 273,
     titleRe: /By This Axe/i,
     printedOffset: 1,
+    typography: {
+      // The gap, in points, under which the compiler glues two runs into one cell.
+      // One glue width cannot serve every book: this book's right-aligned XP
+      // figures sit 6-8 from their Title neighbours, while its own intra-cell
+      // fragments stay under 4 apart. At the default 6 the two columns fuse into
+      // one cell and no data row matches the declared count.
+      cellGap: 4,
+    },
   },
   mm: {
     label: "ACKS II Monstrous Manual",

@@ -106,4 +106,13 @@ await t("useTypography tags a declared book and leaves an undeclared one alone",
   assert.equal(plain.acksTypography, undefined);
 });
 
+await t("a book declaring only a measure reads its items as an undeclared one does", async () => {
+  const items = [run("A", 36, 100, 7), run("Ʃ", 43, 100, 8), run("acks", 51, 100, 21), run(": 3", 72, 100, 15)];
+  const plain = await pageItems(docOf(items), 1);
+  const doc = useTypography(docOf(items), "bta");
+  assert.equal(typeof doc.acksTypography.cellGap, "number");
+  const tagged = await pageItems(doc, 1);
+  assert.deepEqual(tagged.items, plain.items);
+});
+
 console.log(`test-typography: OK (${n} checks)`);
