@@ -13,7 +13,7 @@
 
 import { MODULE_ID, LANG_PREFIX, GRID_FAMILIES, GRID_TYPE, TRAVEL_MODES } from "./constants.mjs";
 import { imageToCanvas } from "./capture.mjs";
-import { session } from "./session.mjs";
+import { session, sampleSummary } from "./session.mjs";
 import { FAIR_PX, boxSpan,feetPerSquare, hexSizeFromBox, pixelsPerUnit, roundSuggestions, outputGridSize, scaleOnlyGrid, unitsPerCentreSpacing } from "./calibrate-logic.mjs";
 import { bakeCorrectedBackground, solveGridCalibration, solveHexCalibration, solveScaleOnly, writeSetup } from "./apply.mjs";
 import { expeditionScaleOf, planSetup, resolveCellWorth } from "./setup-plan.mjs";
@@ -39,6 +39,12 @@ const SQUARE_STEPS = [1, 2, 10, 20];
 
 /** A figure shown to a reader: two places at most, never a float's tail. */
 const figure = (n) => Number(Number(n).toFixed(2));
+
+/**
+ * A field's tooltip: "Typed by hand." ahead of what the field holds when left
+ * empty, or the empty case alone. Null when neither says anything.
+ */
+const withTyped = (typed, empty) => [typed ? loc("tip.typed") : null, empty].filter(Boolean).join(" ") || null;
 
 /** An image-pixel figure as the card and the box rows both show it: one decimal. */
 const px1 = (n) => Number(n).toFixed(1);
@@ -78,13 +84,15 @@ const sizesCaptionTip = () => sizeCite() ?? loc("tokens.sizesCite");
  * The square-size ladder offered as chips under BOTH scale fields: the same
  * set of values answers "what is the map's square" and "what should a Foundry
  * square be". Steps of the scene's grid distance, in its own units; a scene
- * with no usable distance offers none.
+ * with no usable distance offers none. Each rung is `{ value, step }`, so a
+ * chip's tooltip names the multiple it is.
  */
-const squareFeet = (scene) => {
+const squareLadder = (scene) => {
   const distance = scene?.grid?.distance;
-  return distance > 0 ? SQUARE_STEPS.map((step) => distance * step) : [];
+  return distance > 0 ? SQUARE_STEPS.map((step) => ({ value: distance * step, step })) : [];
 };
 
+/** The panel's own ceiling on a grid size, in canvas px; Foundry sets only the floor (`gridMinPx`). */
 const GRID_PX_MAX = 300;
 
 /**
@@ -115,6 +123,7 @@ export default class BattlemapAssistant extends HandlebarsApplicationMixin(Appli
     actions: {
       disarm: BattlemapAssistant.#onDisarm,
       deleteSample: BattlemapAssistant.#onDeleteSample,
+      restoreSamples: BattlemapAssistant.#onRestoreSamples,
       mapChip: BattlemapAssistant.#onMapChip,
       outputChip: BattlemapAssistant.#onOutputChip,
       applyGrid: BattlemapAssistant.#onApplyGrid,
@@ -256,8 +265,17 @@ export default class BattlemapAssistant extends HandlebarsApplicationMixin(Appli
    * fraction of a cell is a square-grid idea and hexes do not tile hexes.
    */
   get outputFeet() {
+    if (!this.isHex && this.opts.outputFeet > 0) return this.opts.outputFeet;
+    return this.outputDefault;
+  }
+
+  /**
+   * What one output cell is worth with nothing typed in its field: the drawn
+   * cell's worth, or on scale-only with no cell worth entered, the comfortable
+   * ruler cell. The field's placeholder, and what clearing the field returns to.
+   */
+  get outputDefault() {
     if (this.isHex) return this.mapCellFeet;
-    if (this.opts.outputFeet > 0) return this.opts.outputFeet;
     if (this.isScaleOnly && !(this.opts.mapCellFeet > 0)) return this.comfortableCell ?? this.mapCellFeet;
     return this.mapCellFeet;
   }
@@ -313,15 +331,38 @@ export default class BattlemapAssistant extends HandlebarsApplicationMixin(Appli
       const size = Math.round(this.opts.gridSizePx);
       return { size, distance: size / pxPerUnit, clamped: false, pinned: true };
     }
+    return this.scaleSolutionFree;
+  }
+
+  /**
+   * The scale-only solve with nothing typed in the size field: the distance is
+   * held and the size solves, bounded by Foundry's floor and the panel's
+   * ceiling. What clearing the field returns to.
+   */
+  get scaleSolutionFree() {
+    const pxPerUnit = this.pxPerUnit;
+    if (!(pxPerUnit > 0)) return null;
     return scaleOnlyGrid({ pxPerUnit, distance: this.outputFeet, minSize: gridMinPx(), maxSize: GRID_PX_MAX });
   }
 
   /** Default grid px: keep the drawn cell's current on-canvas size. */
   get gridSizePx() {
     if (this.opts.gridSizePx > 0) return Math.round(this.opts.gridSizePx);
+    return this.gridSizeDefault?.px ?? null;
+  }
+
+  /**
+   * The size the fit keeps with nothing typed in the size field, `{ px, held }`,
+   * or null while there is no fit to keep. `held` is "min" or "max" where the
+   * figure was pulled back inside Foundry's floor or the panel's ceiling, else null.
+   */
+  get gridSizeDefault() {
     const fit = this.fit;
     if (!fit?.ok) return null;
-    const bounded = (px) => Math.round(Math.min(GRID_PX_MAX, Math.max(gridMinPx(), px)));
+    const bounded = (px) => ({
+      px: Math.round(Math.min(GRID_PX_MAX, Math.max(gridMinPx(), px))),
+      held: px < gridMinPx() ? "min" : px > GRID_PX_MAX ? "max" : null,
+    });
     if (this.isHex) {
       // The fit's box is ONE hex's, fitted over every box drawn around one.
       const probe = session.hexProbe;
@@ -433,13 +474,11 @@ export default class BattlemapAssistant extends HandlebarsApplicationMixin(Appli
         label: loc("samples.square", { n: i + 1, w: px1(r.w), h: px1(r.h) }),
         tip: this.#boxTip(r, i, fit),
       })),
-      cornerRows: this.samples.corners.map((c, i) => ({
-        index: i,
-        label: loc("samples.corner", { n: i + 1, x: Math.round(c.x), y: Math.round(c.y) }),
-      })),
-      scaleRow: this.samples.scale
-        ? { label: loc("samples.scale", { px: Math.round(Math.hypot(this.samples.scale.x2 - this.samples.scale.x1, this.samples.scale.y2 - this.samples.scale.y1)) }) }
-        : null,
+      cornerRows: this.samples.corners.map((c, i) => {
+        const at = { x: Math.round(c.x), y: Math.round(c.y) };
+        return { index: i, label: loc("samples.corner", { n: i + 1, ...at }), tip: loc("tip.corner", at) };
+      }),
+      scaleRow: this.samples.scale ? this.#scaleRow(this.samples.scale) : null,
       fit,
       fitOk: !!fit?.ok,
       fitAffine: fit?.ok && fit.u ? { skew: fit.skewDeg.toFixed(2), rotation: fit.rotationDeg.toFixed(2) } : null,
@@ -448,9 +487,12 @@ export default class BattlemapAssistant extends HandlebarsApplicationMixin(Appli
       rawFeet: rawFeet ? Number(rawFeet.toFixed(2)) : null,
       barFeet: barFeet ? Number(barFeet.toFixed(2)) : null,
       fromBarTip: barFeet ? this.#fromBarTip(barFeet, unitLabel) : null,
-      mapChips: this.#mapChips(rawFeet),
+      mapChips: this.#mapChips(rawFeet, { barFeet, unitLabel }),
       mapCellFeet: this.mapCellFeet > 0 ? Number(this.mapCellFeet.toFixed(2)) : this.mapCellFeet,
-      outputChips: this.#outputChips(),
+      mapCellTip: this.#mapCellTip(unitLabel),
+      outputChips: this.#outputChips(unitLabel),
+      outputTip: this.#outputTip(unitLabel),
+      gridSizeTip: this.#gridSizeTip(),
       armedLabel: this.captureMode ? loc(`mode.${this.captureMode}`) : null,
       armedHint: this.captureMode ? loc(this.isHex && this.captureMode === "square" ? "modeHint.squareHex" : `modeHint.${this.captureMode}`) : null,
       outputFeet: this.outputFeet,
@@ -460,6 +502,7 @@ export default class BattlemapAssistant extends HandlebarsApplicationMixin(Appli
       perUnitTip: pxPerUnit ? this.#perUnitTip(fit, unitLabel) : null,
       scaleDistance: scale ? Number(scale.distance.toFixed(3)) : null,
       scaleClamped: !!scale?.clamped,
+      scaleClampedTip: scale?.clamped ? this.#clampedTip(scale, pxPerUnit, unitLabel) : null,
       scalePinned: !!scale?.pinned,
       notAligned: this.family === "square" && !aligned,
       // The planner's verdict: it is also what disables the button, so the
@@ -521,9 +564,97 @@ export default class BattlemapAssistant extends HandlebarsApplicationMixin(Appli
       // Empty until there is a fit or a measured bar to show; the lines under
       // it say what is missing, once.
       showCard: !!fit?.ok || !!pxPerUnit,
-      sampleSummary: this.#sampleSummary(),
+      sampleSummary: sampleSummary(this.samples),
       sampleTip: this.#sampleTip(fit, plan),
+      // What the toolbar's "Clear all samples" just removed, offered back until
+      // something makes it stale.
+      ...this.#clearedView(),
     };
+  }
+
+  /** The "Cleared: …" line and its Restore button's name, or nothing while no clear is held. */
+  #clearedView() {
+    const cleared = session.cleared;
+    if (!cleared) return { clearedLine: null, restoreAria: null };
+    const summary = sampleSummary(cleared.samples, cleared.bakedFit);
+    return { clearedLine: loc("samples.clearedLine", { summary }), restoreAria: loc("samples.restoreAria", { summary }) };
+  }
+
+  /** The scale bar's row: its length in image px, and the tooltip that says how it was measured. */
+  #scaleRow(seg) {
+    const px = Math.round(Math.hypot(seg.x2 - seg.x1, seg.y2 - seg.y1));
+    return { label: loc("samples.scale", { px }), tip: loc("tip.scaleBar", { px }) };
+  }
+
+  /**
+   * The map-cell field's tooltip. Empty, it says where the placeholder comes
+   * from (the scale bar, else the scene's grid distance); holding a figure it
+   * says so first and then what clearing the field would return to. Null when
+   * nothing is typed and nothing stands in.
+   */
+  #mapCellTip(unitLabel) {
+    const bar = this.scaleBarFeet;
+    const grid = canvas?.scene?.grid;
+    const worth = bar > 0 ? bar : resolveCellWorth({ units: session.units, scene: { distance: grid?.distance, units: grid?.units } });
+    let empty = null;
+    if (worth > 0) empty = loc(bar > 0 ? "tip.mapCellBar" : "tip.mapCellScene", { value: figure(worth), units: unitLabel });
+    return withTyped(this.opts.mapCellFeet > 0, empty);
+  }
+
+  /**
+   * The output field's tooltip: the same shape as the map-cell field's. The
+   * default is the drawn cell's worth, or on scale-only with no cell worth
+   * entered, the comfortable ruler cell.
+   */
+  #outputTip(unitLabel) {
+    const worth = this.outputDefault;
+    let empty = null;
+    if (worth > 0) {
+      const figures = { value: figure(worth), units: unitLabel };
+      const ruler = this.isScaleOnly && !(this.opts.mapCellFeet > 0) && this.comfortableCell != null;
+      // Scale-only with no drawn cell and nothing typed has no square to match: the figure is the bar's or the scene's.
+      const drawn = !this.isScaleOnly || !!this.fit?.ok || this.opts.mapCellFeet > 0;
+      if (ruler) empty = loc("tip.outputRuler", { ...figures, px: COMFORTABLE_PX });
+      else if (drawn) empty = loc("tip.outputSquare", figures);
+      else empty = loc(this.scaleBarFeet > 0 ? "tip.mapCellBar" : "tip.mapCellScene", figures);
+    }
+    return withTyped(!this.isHex && this.opts.outputFeet > 0, empty);
+  }
+
+  /**
+   * The size field's tooltip: what the field holds when left empty, and where
+   * that figure comes from for this family, with the bound that held it where
+   * one did. A figure typed in the field is said first.
+   */
+  #gridSizeTip() {
+    let solved;
+    let key;
+    if (this.isScaleOnly) {
+      const free = this.scaleSolutionFree;
+      solved = free ? { px: free.size, held: free.clamped ? (free.size <= gridMinPx() ? "min" : "max") : null } : null;
+      key = "tip.gridSizeScale";
+    } else {
+      solved = this.gridSizeDefault;
+      key = this.isHex ? "tip.gridSizeHex" : "tip.gridSizeSquare";
+    }
+    let empty = loc("tip.gridSizeNone");
+    if (solved) {
+      const held = solved.held === "min" ? loc("tip.heldMin", { min: gridMinPx() }) : solved.held === "max" ? loc("tip.heldMax", { max: GRID_PX_MAX }) : null;
+      // A held square or hex size no longer keeps the map as it is, so it drops that clause.
+      const lead = solved.held && !this.isScaleOnly ? "tip.gridSizeHeld" : key;
+      empty = [loc(lead, { px: solved.px }), held].filter(Boolean).join(" ");
+    }
+    return withTyped(this.opts.gridSizePx > 0, empty);
+  }
+
+  /** The clamped warning's arithmetic: the bound that held the size, and the distance the held size solves to. */
+  #clampedTip(scale, pxPerUnit, units) {
+    return loc(scale.size <= gridMinPx() ? "tip.clampedMin" : "tip.clampedMax", {
+      size: scale.size,
+      perUnit: Number(pxPerUnit.toFixed(3)),
+      distance: Number(scale.distance.toFixed(3)),
+      units,
+    });
   }
 
   /**
@@ -879,33 +1010,47 @@ export default class BattlemapAssistant extends HandlebarsApplicationMixin(Appli
    * it would choose by itself — the plain ladder is a set of combat
    * distances, and the map being scaled may be a county.
    */
-  #outputChips() {
+  #outputChips(units) {
     const comfortable = this.isScaleOnly ? this.comfortableCell : null;
-    const values = comfortable ? roundSuggestions(comfortable) : squareFeet(canvas?.scene);
-    return values.map((v) => ({ value: v, active: this.outputFeet === v }));
+    const field = loc(this.isScaleOnly ? "scale.rulerCell" : "scale.output");
+    let rungs;
+    if (comfortable) {
+      // The figure a comfortable ruler cell is worth, before it is rounded to one a Judge would pick.
+      const near = figure(COMFORTABLE_PX / this.barPxPerUnit);
+      rungs = roundSuggestions(comfortable).map((value) => ({ value, tip: loc("tip.chipRuler", { value: figure(value), units, cell: near, px: COMFORTABLE_PX }) }));
+    } else {
+      rungs = this.#ladderRungs(units);
+    }
+    return rungs.map(({ value, tip }) => ({ value, active: this.outputFeet === value, tip, aria: loc("tip.chipAria", { field, value: figure(value), units }) }));
   }
 
   /**
    * Chips for the map-cell field: what a scale bar rounds to when one has
-   * been dragged, else the plain ladder. A hex map gets suggestions only
-   * when a bar has been measured — its cells are worth whatever its own key
-   * says otherwise.
+   * been dragged, else what was typed in the field rounds to, else the plain
+   * ladder. A hex map gets suggestions only when a bar has been measured or a
+   * figure typed — its cells are worth whatever its own key says otherwise.
    */
-  #mapChips(rawFeet) {
+  #mapChips(rawFeet, { barFeet, unitLabel: units }) {
     if (!rawFeet && this.isHex) return [];
-    const values = rawFeet ? roundSuggestions(rawFeet) : squareFeet(canvas?.scene);
-    return values.map((v) => ({ value: v, active: this.mapCellFeet === v }));
+    const field = loc(this.isHex ? "fields.mapCellHex" : "fields.mapCellFeet");
+    const rungs = rawFeet
+      ? roundSuggestions(rawFeet).map((value) => ({
+          value,
+          tip: barFeet
+            ? loc("tip.chipNearBar", { value: figure(value), units, bar: figure(barFeet) })
+            : loc("tip.chipNearTyped", { value: figure(value), units, raw: figure(rawFeet) }),
+        }))
+      : this.#ladderRungs(units);
+    return rungs.map(({ value, tip }) => ({ value, active: this.mapCellFeet === value, tip, aria: loc("tip.chipAria", { field, value: figure(value), units }) }));
   }
 
-  /** "3 boxes · 2 corners · 1 scale bar", omitting what is not there. */
-  #sampleSummary() {
-    const s = this.samples;
-    const parts = [];
-    const count = (n, one, many) => (n === 1 ? loc(one) : loc(many, { n }));
-    if (s.squares.length) parts.push(count(s.squares.length, "samples.countBox", "samples.countBoxes"));
-    if (s.corners.length) parts.push(count(s.corners.length, "samples.countCorner", "samples.countCorners"));
-    if (s.scale) parts.push(loc("samples.countScale"));
-    return parts.join(" · ");
+  /** The square-size ladder's rungs, each with the tooltip naming its multiple of the scene's grid distance. */
+  #ladderRungs(units) {
+    const grid = canvas?.scene?.grid;
+    return squareLadder(canvas?.scene).map(({ value, step }) => ({
+      value,
+      tip: loc("tip.chipLadder", { value: figure(value), units, step, distance: figure(grid.distance), sceneUnits: grid.units ?? "" }),
+    }));
   }
 
   /**
@@ -1025,6 +1170,11 @@ export default class BattlemapAssistant extends HandlebarsApplicationMixin(Appli
     session.deleteSample(kind, index);
   }
 
+  /** Put back the samples the toolbar's "Clear all samples" removed. */
+  static #onRestoreSamples() {
+    session.restoreCleared();
+  }
+
   /** A chip is the field, pressed. It writes the same slot the input does. */
   static #onMapChip(_event, target) {
     this.opts.mapCellFeet = Number(target.dataset.value);
@@ -1046,7 +1196,11 @@ export default class BattlemapAssistant extends HandlebarsApplicationMixin(Appli
     const shown = this.#shown;
     if (!scene || !shown?.plan.canApply || !shown.solved || shown.sceneId !== (scene.id ?? null)) return;
     const applied = await writeSetup(scene, shown.solved, { family: shown.family, autoScale: shown.plan.autoScale, lines: shown.lines });
-    if (applied) this.render();
+    if (applied) {
+      // What was cleared described the map as it stood before this write.
+      session.dropCleared();
+      this.render();
+    }
   }
 
   /**

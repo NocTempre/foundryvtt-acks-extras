@@ -22,6 +22,21 @@ const loc = makeLoc(LANG_PREFIX);
 const emptySamples = () => ({ squares: [], corners: [], scale: null });
 
 /**
+ * "3 boxes · 2 corners · scale bar", omitting what is not there. A retained
+ * bake adds "the baked fit" when `bakedFit` is passed, so a clear that removed
+ * nothing but the bake still has a word to name it. Empty with nothing to say.
+ */
+export function sampleSummary(samples, bakedFit = null) {
+  const parts = [];
+  const count = (n, one, many) => (n === 1 ? loc(one) : loc(many, { n }));
+  if (samples?.squares?.length) parts.push(count(samples.squares.length, "samples.countBox", "samples.countBoxes"));
+  if (samples?.corners?.length) parts.push(count(samples.corners.length, "samples.countCorner", "samples.countCorners"));
+  if (samples?.scale) parts.push(loc("samples.countScale"));
+  if (bakedFit) parts.push(loc("samples.countBaked"));
+  return parts.join(" · ");
+}
+
+/**
  * The GM's entered values; null means "derive it". `mapCellFeet` is the only
  * home of the map-square value — the field and its chips both write here.
  */
@@ -50,6 +65,14 @@ class CalibrationSession {
     this.mapSystem = null;
     /** The fit retained from a bake, standing in until fresh samples arrive. */
     this.bakedFit = null;
+    /**
+     * What the toolbar's "Clear all samples" last removed, `{ samples, bakedFit }`,
+     * or null. It holds the very objects, so a restored sample keeps its place
+     * in the overlay's creation order (`CaptureOverlay.made` is keyed on the
+     * object) and Ctrl+Z still takes the newest first. It lives until the next
+     * thing that makes it stale: a new sample, another scene, a wipe or an apply.
+     */
+    this.cleared = null;
     this.opts = emptyOpts();
     this.overlay = new CaptureOverlay(this);
     this.sceneId = null;
@@ -206,8 +229,9 @@ class CalibrationSession {
     this.requestDisarm();
   }
 
-  /** The overlay's callback after it mutates `samples`. */
+  /** The overlay's callback after it mutates `samples`; what was cleared no longer describes the map. */
   onSamplesChanged() {
+    this.cleared = null;
     this.#invalidate();
     this.notify();
   }
@@ -249,11 +273,60 @@ class CalibrationSession {
     this.notify();
   }
 
-  wipe() {
+  /** Empty the samples and the retained bake and redraw the overlay bare; the caller notifies. */
+  #empty() {
     this.samples = emptySamples();
     this.bakedFit = null;
     this.#invalidate();
     this.overlay.redraw(null);
+  }
+
+  /** Clear the samples and the retained bake for good: nothing is kept to restore. */
+  wipe() {
+    this.cleared = null;
+    this.#empty();
+    this.notify();
+  }
+
+  /**
+   * The toolbar's "Clear all samples": clears as `wipe` does but keeps what it
+   * removed for `restoreCleared`. With no samples and no retained bake it
+   * changes nothing.
+   * @returns {string|null} the summary of what was cleared, or null when there was nothing.
+   */
+  clearSamples() {
+    if (!this.hasSamples && !this.bakedFit) return null;
+    const { samples, bakedFit } = this;
+    this.cleared = { samples, bakedFit };
+    this.#empty();
+    this.notify();
+    return sampleSummary(samples, bakedFit);
+  }
+
+  /**
+   * Put back what `clearSamples` removed: the same sample objects and the
+   * retained bake, the overlay redrawn with their fit. A no-op with no record.
+   * @returns {boolean} whether anything was restored.
+   */
+  restoreCleared() {
+    const record = this.cleared;
+    if (!record) return false;
+    this.cleared = null;
+    this.samples = record.samples;
+    this.bakedFit = record.bakedFit;
+    this.#invalidate();
+    this.overlay.redraw(this.fit);
+    this.notify();
+    return true;
+  }
+
+  /**
+   * Forget what `clearSamples` removed, because the scene no longer matches it
+   * (an apply wrote it). Tells the subscribers only when there was a record.
+   */
+  dropCleared() {
+    if (!this.cleared) return;
+    this.cleared = null;
     this.notify();
   }
 
@@ -265,6 +338,7 @@ class CalibrationSession {
   reset() {
     this.samples = emptySamples();
     this.bakedFit = null;
+    this.cleared = null;
     this.mode = null;
     this.opts = emptyOpts();
     this.#invalidate();

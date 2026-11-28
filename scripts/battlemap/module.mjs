@@ -210,7 +210,7 @@ const MODE_ICONS = {
   square: "fa-solid fa-vector-square",
   corners: "fa-solid fa-crosshairs",
   scale: "fa-solid fa-ruler-horizontal",
-  eraser: "fa-solid fa-eraser",
+  eraser: "fa-solid fa-xmark",
 };
 
 /**
@@ -342,11 +342,20 @@ export function installSceneControls() {
 
     tools.wipe = {
       name: "wipe",
-      title: game.i18n.localize(`${LANG_PREFIX}.samples.wipe`),
+      title: game.i18n.localize(`${LANG_PREFIX}.samples.clearAll`),
       icon: "fa-solid fa-trash",
       order: CAPTURE_MODES.length + 10,
       button: true,
-      onChange: () => session.wipe(),
+      // Clears every sample but keeps them for the panel's Restore; says what
+      // went, or that nothing was there to clear.
+      onChange: () => {
+        const summary = session.clearSamples();
+        ui.notifications.info(
+          summary === null
+            ? game.i18n.localize(`${LANG_PREFIX}.samples.nothingToClear`)
+            : game.i18n.format(`${LANG_PREFIX}.samples.cleared`, { summary }),
+        );
+      },
     };
     tools.assistant = {
       name: "assistant",

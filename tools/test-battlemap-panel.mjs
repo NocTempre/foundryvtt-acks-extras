@@ -1592,6 +1592,191 @@ const near = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg}: ${a}
   assert.equal(keyOf((await ctx()).gridPxHint), "scale.gridPxHint", "a square family keeps the square's hint");
 }
 
+/* -------------------------------------------- */
+/*  Where each figure came from                  */
+/* -------------------------------------------- */
+
+/** A stand-in lang line, back into its key and its figures; `rest` is any line joined after it. */
+const said = (line) => {
+  const text = String(line);
+  const at = text.indexOf("{");
+  let depth = 0;
+  let end = at;
+  do {
+    depth += text[end] === "{" ? 1 : text[end] === "}" ? -1 : 0;
+    end++;
+  } while (depth > 0 && end < text.length);
+  return Object.defineProperty({ key: text.slice(0, at), data: JSON.parse(text.slice(at, end)) }, "rest", { value: text.slice(end).trim() });
+};
+/** A line that opens "Typed by hand." and then says what the empty field would hold. */
+const typedThen = (line) => {
+  const [typed, ...rest] = String(line).split(" ");
+  assert.equal(typed, "tip.typed{}", "the line opens by saying the figure was typed");
+  return said(rest.join(" "));
+};
+
+{
+  // Square family, no bar: the chips are the ladder, each naming its multiple of the scene's grid distance.
+  const scene = makeScene({ type: 1, distance: 5, units: "ft" });
+  setup({ family: "square", scene, samples: { squares: [squareBox(0, 0, 180)] }, units: "ft" });
+  let c = await ctx();
+  assert.equal(c.fitOk, true);
+  const ladder = c.mapChips.map((chip) => ({ value: chip.value, tip: said(chip.tip) }));
+  assert.deepEqual(ladder.map((l) => [l.value, l.tip.key, l.tip.data.step]), [[5, "tip.chipLadder", 1], [10, "tip.chipLadder", 2], [50, "tip.chipLadder", 10], [100, "tip.chipLadder", 20]], "each rung says which multiple it is");
+  assert.deepEqual(ladder[1].tip.data, { value: 10, units: c.unitLabel, step: 2, distance: 5, sceneUnits: "ft" }, "of the scene's own grid distance");
+  assert.deepEqual(said(c.mapChips[0].aria), { key: "tip.chipAria", data: { field: "fields.mapCellFeet{}", value: 5, units: c.unitLabel } }, "a chip is named by the field it fills");
+  assert.deepEqual(c.outputChips.map((chip) => said(chip.tip).key), Array(4).fill("tip.chipLadder"), "the output chips read the same ladder");
+  assert.equal(said(c.outputChips[0].aria).data.field, "scale.output{}","and are named by their own field");
+  assert.deepEqual(said(c.mapCellTip), { key: "tip.mapCellScene", data: { value: 5, units: c.unitLabel } }, "an empty cell field stands on the scene's distance");
+  assert.deepEqual(said(c.outputTip), { key: "tip.outputSquare", data: { value: 5, units: c.unitLabel } });
+  const size = said(c.gridSizeTip);
+  assert.equal(size.key, "tip.gridSizeSquare", "the size keeps the map as it is");
+  assert.equal(size.data.px, c.gridSizePx, "and names the very figure the placeholder shows");
+
+  // Typed in the cell field: its chips are rounded from it, and the tip says it was typed.
+  setup({ family: "square", scene, samples: { squares: [squareBox(0, 0, 180)] }, opts: { mapCellFeet: 7, outputFeet: 20, gridSizePx: 120 }, units: "ft" });
+  c = await ctx();
+  assert.ok(c.mapChips.length > 0 && c.mapChips.every((chip) => said(chip.tip).key === "tip.chipNearTyped" && said(chip.tip).data.raw === 7), "chips near a typed figure say so");
+  assert.deepEqual(typedThen(c.mapCellTip), { key: "tip.mapCellScene", data: { value: 5, units: c.unitLabel } }, "a typed cell worth says what clearing it returns to");
+  assert.equal(typedThen(c.outputTip).key, "tip.outputSquare");
+  assert.equal(typedThen(c.gridSizeTip).key, "tip.gridSizeHeld", "a held size no longer keeps the map as it is, and does not say so");
+  assert.ok(c.gridSizeTip.includes("tip.heldMax"), "a 180 px cell asked to be worth 7 ft in 20 ft squares is past the ceiling, and says it was held");
+
+  // With a bar read: the chips are rounded from the bar's reading and the field's empty case is the bar.
+  setup({ family: "square", scene, samples: { squares: [squareBox(0, 0, 180)], scale: { x1: 100, y1: 900, x2: 700, y2: 900 } }, opts: { scaleValue: 100 }, units: "ft" });
+  c = await ctx();
+  assert.ok(c.barFeet > 0, "a bar with a reading measures the cell");
+  assert.ok(c.mapChips.length > 0 && c.mapChips.every((chip) => said(chip.tip).key === "tip.chipNearBar" && said(chip.tip).data.bar === c.barFeet), "chips near the bar's reading say so");
+  assert.equal(said(c.mapCellTip).key, "tip.mapCellBar");
+  assert.equal(said(c.mapCellTip).data.value, c.barFeet);
+
+  // Rows: a corner and the bar say how they were measured.
+  setup({ family: "square", scene, samples: { corners: [{ x: 10.4, y: 20.6 }], scale: { x1: 0, y1: 0, x2: 30, y2: 40 } } });
+  c = await ctx();
+  assert.deepEqual(said(c.cornerRows[0].tip), { key: "tip.corner", data: { x: 10, y: 21 } }, "a corner's figures are the ones its row shows");
+  assert.deepEqual(said(c.scaleRow.tip), { key: "tip.scaleBar", data: { px: 50 } });
+
+  // No cell and nothing typed: the size field says what it waits on.
+  setup({ family: "square", scene });
+  c = await ctx();
+  assert.equal(c.gridSizeTip, "tip.gridSizeNone{}");
+}
+
+{
+  // Hex: the size is the fitted hex as it lies on the canvas.
+  const scene = makeScene();
+  setup({ family: "hexRows", scene, samples: { squares: rowBoxes() }, opts: { mapCellFeet: 3 }, units: "ft" });
+  const c = await ctx();
+  assert.equal(said(c.gridSizeTip).key, "tip.gridSizeHex");
+  assert.equal(said(c.gridSizeTip).data.px, c.gridSizePx);
+  assert.deepEqual(c.mapChips.map((chip) => said(chip.tip).key), Array(c.mapChips.length).fill("tip.chipNearTyped"), "a hex map's chips come only from a figure typed or a bar read");
+  assert.equal(said(c.mapChips[0].aria).data.field, "fields.mapCellHex{}");
+}
+
+{
+  // Scale-only: the ruler cell is a comfortable one, and a held size shows the arithmetic.
+  const scene = makeScene({ type: 0, distance: 5, units: "ft" });
+  const bar = { x1: 100, y1: 900, x2: 700, y2: 900 };
+  setup({ family: "scale", scene, samples: { scale: bar }, opts: { scaleValue: 60 }, units: "ft" });
+  let c = await ctx();
+  assert.equal(c.pxPerUnit, 10, "a 600 px bar reading 60 is 10 canvas px per unit");
+  assert.ok(c.outputChips.length > 0 && c.outputChips.every((chip) => said(chip.tip).key === "tip.chipRuler" && said(chip.tip).data.px === 100 && said(chip.tip).data.cell === 10), "ruler chips name the cell that draws about 100 canvas px");
+  assert.equal(said(c.outputChips[0].aria).data.field, "scale.rulerCell{}");
+  assert.deepEqual(said(c.outputTip), { key: "tip.outputRuler", data: { value: 10, units: c.unitLabel, px: 100 } });
+  assert.deepEqual(said(c.gridSizeTip), { key: "tip.gridSizeScale", data: { px: 100 } });
+  assert.equal(c.scaleClampedTip, null, "no warning, no arithmetic");
+
+  // A distance whose size is past the panel's ceiling: held, with the figure and the arithmetic.
+  setup({ family: "scale", scene, samples: { scale: bar }, opts: { scaleValue: 6000, outputFeet: 10000 }, units: "ft" });
+  c = await ctx();
+  assert.equal(c.scaleClamped, true);
+  assert.deepEqual(said(c.scaleClampedTip), { key: "tip.clampedMax", data: { size: 300, perUnit: 0.1, distance: 3000, units: c.unitLabel } }, "the warning's own figures: 300 px over 0.1 px per unit");
+  assert.equal(c.scaleDistance, 3000);
+  const held = c.gridSizeTip.split(" ");
+  assert.ok(c.gridSizeTip.includes("tip.heldMax") && c.gridSizeTip.includes('"max":300'), `the size field names the ceiling that held it: ${held.join(" ")}`);
+
+  // And under Foundry's floor.
+  setup({ family: "scale", scene, samples: { scale: bar }, opts: { scaleValue: 6000, outputFeet: 1 }, units: "ft" });
+  c = await ctx();
+  assert.equal(said(c.scaleClampedTip).key, "tip.clampedMin");
+  assert.equal(said(c.scaleClampedTip).data.size, 50);
+  assert.ok(c.gridSizeTip.includes("tip.heldMin") && c.gridSizeTip.includes('"min":50'), "the size field names the floor that held it");
+
+  // Scale-only with no cell drawn, no bar read and nothing typed has no square to match: the output default is the scene's distance.
+  setup({ family: "scale", scene, units: "ft" });
+  c = await ctx();
+  assert.deepEqual(said(c.outputTip), { key: "tip.mapCellScene", data: { value: 5, units: c.unitLabel } }, "the field's default is said to be the scene's distance");
+
+  // A size typed by hand pins the solve; the tip still says what clearing it would return to.
+  setup({ family: "scale", scene, samples: { scale: bar }, opts: { scaleValue: 60, gridSizePx: 150 }, units: "ft" });
+  c = await ctx();
+  assert.deepEqual(typedThen(c.gridSizeTip), { key: "tip.gridSizeScale", data: { px: 100 } }, "the figure after Typed by hand. is the one the empty field would hold");
+  assert.equal(c.gridSizePx, 150, "while the placeholder shows what was typed");
+}
+
+{
+  // The rendered body: every chip carries its name and its tooltip as text, never a `title`; the rows and the box inputs carry theirs.
+  const template = Handlebars.create();
+  template.registerHelper("localize", (key, opts) => `${key}${opts?.hash && Object.keys(opts.hash).length ? JSON.stringify(opts.hash) : ""}`);
+  template.registerHelper("checked", (v) => (v ? "checked" : ""));
+  const render = template.compile(read("templates/battlemap/assistant-body.hbs"));
+  const plain = (html) => html.replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&#x3D;/g, "=").replace(/&amp;/g, "&");
+  const scene = makeScene({ type: 1, distance: 5, units: "ft" });
+  setup({ family: "square", scene, samples: { squares: [squareBox(0, 0, 180)], corners: [{ x: 10, y: 20 }], scale: { x1: 100, y1: 900, x2: 700, y2: 900 } }, units: "ft" });
+  const c = await ctx();
+  const html = plain(render(c));
+  assert.ok(!/\btitle=/.test(html), "no title attribute: the tooltip manager shows them");
+  for (const action of ["mapChip", "outputChip"]) {
+    const buttons = [...html.matchAll(new RegExp(`<button[^>]*data-action="${action}"[^>]*>`, "g"))].map((m) => m[0]);
+    assert.equal(buttons.length, c.mapChips.length, `one ${action} button per chip`);
+    for (const b of buttons) assert.ok(/aria-label="tip\.chipAria/.test(b) && /data-tooltip-text="tip\.chip/.test(b), `${action} is named and has its tooltip: ${b}`);
+  }
+  assert.ok(html.includes(`data-tooltip-text="${c.cornerRows[0].tip}"`), "a corner row carries its tooltip");
+  assert.ok(html.includes(`data-tooltip-text="${c.scaleRow.tip}"`), "the bar's row carries its tooltip");
+  assert.ok(/name="mapCellFeet"[^>]*data-tooltip-text="tip\.mapCellScene/.test(html), "the cell field carries its tooltip");
+  assert.ok(/name="outputFeet"[^>]*data-tooltip-text="tip\.outputSquare/.test(html), "the output field carries its tooltip");
+  assert.ok(/name="gridSizePx"[^>]*data-tooltip-text="tip\.gridSizeSquare/.test(html), "the size field carries its tooltip");
+  assert.equal([...html.matchAll(/name="boxCells\.\d+\.[xy]"[^>]*data-tooltip=""/g)].length, 2, "a box row's two inputs show their names on hover");
+}
+
+{
+  // Clear all samples and Restore, through the panel: the line, the button, the action and the apply.
+  const template = Handlebars.create();
+  template.registerHelper("localize", (key, opts) => `${key}${opts?.hash && Object.keys(opts.hash).length ? JSON.stringify(opts.hash) : ""}`);
+  template.registerHelper("checked", () => "");
+  const render = template.compile(read("templates/battlemap/assistant-body.hbs"));
+  const restore = App.DEFAULT_OPTIONS.actions.restoreSamples;
+  const scene = makeScene({ type: 1 });
+  setup({ family: "square", scene, samples: { squares: [squareBox(0, 0, 180)], corners: [{ x: 10, y: 20 }] }, opts: { mapCellFeet: 5 }, units: "ft" });
+  let c = await ctx();
+  assert.equal(c.clearedLine, null, "nothing cleared, no line");
+  assert.ok(!render(c).includes('data-action="restoreSamples"'), "and no Restore button");
+  assert.ok(c.sampleSummary.includes("samples.countBox") && c.sampleSummary.includes("samples.countCorner"), "the card's summary reads the session helper");
+
+  const held = session.samples;
+  session.clearSamples();
+  c = await ctx();
+  assert.ok(c.clearedLine.startsWith("samples.clearedLine") && c.clearedLine.includes("samples.countBox"), "the line names what was cleared");
+  assert.ok(c.restoreAria.startsWith("samples.restoreAria") && c.restoreAria.includes("samples.countCorner"), "and the button is named by it");
+  const html = render(c);
+  assert.ok(/data-action="restoreSamples"[^>]*aria-label="samples\.restoreAria[^>]*data-tooltip=""/.test(html), "Restore is a button with its name on hover");
+  assert.ok(html.indexOf("restoreSamples") < html.indexOf("setup.family"), "and it leads the body");
+
+  restore.call(app);
+  assert.equal(session.samples, held, "pressing it puts the same samples back");
+  c = await ctx();
+  assert.equal(c.clearedLine, null, "and the line goes");
+
+  // An apply that writes the scene leaves nothing to restore.
+  const hexScene = makeScene();
+  setup({ family: "hexRows", scene: hexScene, samples: { squares: rowBoxes() }, opts: { mapCellFeet: 3 }, units: "ft" });
+  await ctx();
+  session.cleared = { samples: { squares: [], corners: [], scale: null }, bakedFit: null };
+  await applyGrid.call(app);
+  assert.ok(hexScene.writes.length > 0, "the apply wrote");
+  assert.equal(session.cleared, null, "and what was cleared is no longer offered");
+}
+
 {
   // The Map modes window's opacity: its figure as text, a name, a tooltip, and in Terrain a reason in view.
   const template = Handlebars.create();

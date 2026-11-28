@@ -19,7 +19,10 @@ canvas and names it in its title.
 The group's **Country brush** tool arms a brush over hex-gridded scenes
 (`terrain-paint.mjs`) on one of its registered LAYERS — the module's two,
 terrain and territory, and any a feature registers (§The layer registry) —
-chosen by the pills at the head of its palette window. On a scene whose grid
+chosen by the tabs under "Brush paints" at the head of its palette window
+(the Map modes window's mode pills sit under a caption of their own, "Map
+shows", since one picks the layer a stroke writes and the other the layer the
+map draws). On a scene whose grid
 is not a hex grid the tool's button is drawn off, with its reason as the
 tooltip (`markBrushControl`, after each render of the toolbar and on a grid
 change of the scene in view); `brushRefusalKey` is the one condition behind
@@ -48,6 +51,18 @@ the cell out of every other region of that layer and into the value's region
 in one region update, the eraser unpaints the armed layer alone, and a
 region whose last cell goes is deleted. The writes of a scene run one after
 another, so a drag that fires faster than the server answers loses no cell.
+**The brush's size** is one of `BRUSH_RADII`, rings of hexes around the one
+under the pointer (0, 1, 2), picked on the palette's size row, whose faces
+count the cells (`brushCellCount`: 1, 7, 19). A press paints the whole
+footprint (`paintHexesAt`): `footprintOffsets` walks core's
+`getAdjacentOffsets` ring by ring from the centre hex, so every hex type is
+right with no parity rule here; a ring cell whose centre lies outside the
+scene's rectangle is dropped, and the centre hex always stays. The footprint
+is written as one step of the scene's queue — one update carrying every
+strip and the value's add, one delete for the regions emptied, one create for
+a new value's region — and a drag writes again only when its centre hex
+changes. Erase takes the same footprint. The size is the client's, like the
+layer (`terrainPaint.radius`, `setRadius`), and is never stored.
 A hole, or a shape that is no grid shape, which a Judge adds paints nothing
 and is left as it is by the next paint. A terrain and a territory answer different
 questions about the same hex, so a write on one layer never touches the
@@ -82,7 +97,7 @@ color, visible, regionsOnly, title, groups, derives})` takes the layer's region 
 are drawn for everyone and otherwise the Judge's alone; `regionsOnly`, true
 where a map mode draws the layer and its regions show on the Regions control
 alone (never with `visible`); an optional `title`,
-the i18n key of the palette pill (`ACKS-BATTLEMAP.terrain.layer.<key>` by
+the i18n key of the palette tab (`ACKS-BATTLEMAP.terrain.layer.<key>` by
 default); optional `groups` (`of(value)` and `label(group)`), which fold the
 swatches under group headings in order of first appearance; and an optional
 `derives` (`{key, of(value)}`), the country key a hex painted on the layer
@@ -92,7 +107,7 @@ the layer's, or null where it implies none (§One reader). Paint, erase, the rea
 registry; a key it does not hold paints nothing, reads null and arms on terrain.
 `derivedValueAt(scene, point, key)` reads a derived key at a point, `{value,
 layer}` or null, and `derivedHexes(scene, key)` every hex of a scene it is
-derived for. The palette leaves out the pill of a layer whose `values()` is empty. A feature
+derived for. The palette leaves out the tab of a layer whose `values()` is empty. A feature
 registers its layer from its own module, so battlemap imports no feature.
 
 Registration throws, naming the layer, on a key already taken, a flag another
@@ -152,7 +167,12 @@ brush on a registered layer and opens its palette: the toolbar's tool calls it, 
 does a party sheet's paint chip. Closing the palette disarms the brush,
 whoever armed it, because nothing else on screen says the canvas is captured;
 a brush the toolbar armed also rests the Battlemap group on its resting tool,
-so a press on Country brush opens the palette again.
+so a press on Country brush opens the palette again. **Escape** puts an armed
+brush down the same way and leaves the palette open on its disarmed hint: a
+`document` keydown listener, held from the catcher's build to its teardown,
+takes the key before core's dismiss binding on `window` would close every
+window, and a key from a field being typed in passes (`isEditableTarget`, the
+capture overlay's).
 
 ## Map modes
 
@@ -171,7 +191,7 @@ the label a hex the mode has not painted reads as (Territory's: the scene
 default's territory) and `stripes` what a striped hex means, each or null.
 `weights(scene)`, where given, returns `(value, across) => number`, the
 weight of a side between a hex of `value` and a neighbour of `across` (null
-for an unpainted one), asked once per drawing. `layer` names the paint layer whose palette pill shows
+for an unpainted one), asked once per drawing. `layer` names the paint layer whose palette tab shows
 the mode (`modeForLayer`). Registration throws on a key already taken,
 Terrain's included, a missing function or `weights` that is no function, and returns a handle that takes
 the mode out; a view on a removed mode reads as Terrain.
@@ -210,7 +230,7 @@ the road markers redraw. The overlay is drawn only for a GM, on a hex scene,
 with a mode other than Terrain and the handout switch off; the handout switch
 hides the road markers too. The mode outlives the brush and every control:
 it changes when the Judge picks another in the Map modes window, or when the
-brush is armed on a layer or switched to one (the mode that layer's pill
+brush is armed on a layer or switched to one (the mode that layer's tab
 shows, which opens the window for any mode but Terrain). A swatch picked or a
 disarm leaves the mode as it is, and so does a mode or the handout picked
 while the brush is armed, until a stroke: the press that opens a stroke, an
@@ -246,7 +266,7 @@ nothing rewrites it.
 | `assistant-app.mjs` | The Map setup window, a VIEW over the session: the Grid and scale section (the family, the units and cell worth, the needs list, the fit card and the samples), the Scale section, the fit toggles and Bake, "Saved as you choose" (the party system and the country), the Token sizes section (its chips and the whole-scene rescale), and a pinned footer carrying the Apply action and the rows it rewrites. One module-level instance, so a second press focuses rather than stacks and a dragged position survives a close; it subscribes to the session while open and unsubscribes on close. Two PARTS — a part renders one root element, and the footer must be the body's sibling to stay pinned, which is why `.window-content` is the flex column. |
 | `apply.mjs` | Scene writes. One side-effect-free solve per family, `solveGridCalibration` (square), `solveHexCalibration` (hex) and `solveScaleOnly` (no geometry), each answering the solution and its exact update; `writeSetup`, the one writer (confirm, one `scene.update` under `autoReposition`, read back, re-key every grid-shape cell, done notice); plus `bakeCorrectedBackground` (render-to-texture de-skew, upload, repoint). |
 | `scene-setup.mjs` | What a scene has been set up AS: the flag record (`sceneSetup` / `writeSceneSetup`), its declared travel system, its default country (`sceneCountry`), the family it already uses, and `hexProbe` — a hex's bounding box, the lattice basis and one hex's vertex offsets, measured off a clone rather than restated. |
-| `terrain-paint.mjs` | The country brush: the paint-layer registry (`registerPaintLayer`, with the two built-in layers registered through it) as one region per value whose cells are a core grid shape, each layer's vocabulary, colours and labels, the reads (`layerValueAt` over core's `testPoint`, `layerCellsOf`, `paintedTerrainAt`, and the derived `derivedValueAt` / `derivedHexes`), `paintLayerChanged`, the queued per-scene writer `paintHexAt`, the re-key after a grid change (`captureGridCells` before the write, `rekeyPaintedHexes` after, over the pure `rekeyGridCells`), and the palette window with its layer pills. |
+| `terrain-paint.mjs` | The country brush: the paint-layer registry (`registerPaintLayer`, with the two built-in layers registered through it) as one region per value whose cells are a core grid shape, each layer's vocabulary, colours and labels, the reads (`layerValueAt` over core's `testPoint`, `layerCellsOf`, `paintedTerrainAt`, and the derived `derivedValueAt` / `derivedHexes`), `paintLayerChanged`, the queued per-scene writer `paintHexesAt` (a brush's footprint, `footprintOffsets`, in one write; `paintHexAt` is its one-hex case), the re-key after a grid change (`captureGridCells` before the write, `rekeyPaintedHexes` after, over the pure `rekeyGridCells`), and the palette window with its layer tabs and size row. |
 | `country.mjs` | `countryAt`, the one reader of the country under a point: the painted layers, a derived territory, the drawn lines and the scene default, and which of them answered each key. |
 | `map-modes.mjs` | The map modes: the mode registry with Territory registered through it, this client's view (mode, opacity, handout), the plan with its border segments, side weights and stripes, the overlay in the regions layer, following the brush, and the Map modes window. |
 | `hex-fit.mjs` | `hexAlignment` — the shift that lays Foundry's lattice over a drawn cell centre, asked of a zero-shift clone. The one owner of lattice alignment. Document methods only. |

@@ -4,7 +4,8 @@
     handout switch. ONE root
     element — an ApplicationV2 template part renders a single node. }}
 <div class="acks-extras-map-modes-body">
-  <div class="acks-extras-map-modes-pills" role="group" aria-label="{{localize 'ACKS-BATTLEMAP.mapMode.modesLabel'}}">
+  <div class="acks-extras-battlemap-caption" id="{{@root.partId}}-modes-caption">{{localize "ACKS-BATTLEMAP.mapMode.modesCaption"}}</div>
+  <div class="acks-extras-map-modes-pills" role="group" aria-labelledby="{{@root.partId}}-modes-caption">
     {{#each modes}}
     <button type="button" class="acks-extras-map-mode{{#if active}} is-active{{/if}}"
             data-action="pickMode" data-mode="{{key}}" aria-pressed="{{#if active}}true{{else}}false{{/if}}">{{label}}</button>

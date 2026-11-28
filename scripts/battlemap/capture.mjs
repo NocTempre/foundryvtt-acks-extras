@@ -200,7 +200,9 @@ export class CaptureOverlay {
      * samples and not on them: the fit cache keys on the sample objects and
      * the fits read their fields. A sample the overlay did not make has no
      * entry and counts as oldest. Every other way a sample leaves (eraser,
-     * row delete, wipe, scene reset) drops the object, and its entry with it.
+     * row delete, wipe, scene reset) drops the object, and its entry with it;
+     * Clear all samples keeps the objects for its Restore, so a restored
+     * sample keeps its place in the order.
      */
     this.made = new WeakMap();
     this.madeCount = 0;

@@ -39,44 +39,18 @@ Re-issued 2026-11-14.
    §VIII.3) are a different reach and are not this mode.
 7. **A hover card.** Every mode names, under the pointer, each key of
    `countryAt` and the source that answered it.
-8. **Brush ergonomics.** A flood fill and brush sizes over several hexes
-   (Hexographer's); the brush paints one hex at a time.
-9. **Map setup's later batch.** Found by the map setup revision's audit and
-   walks (2026-11-15/16) and left for a batch of their own; each is a row on
-   the bug-intake ledger, by id. The Map setup window:
-   - T-0623: the corner rows, the scale-bar row, the map-cell and output
-     chips, the field placeholders, the clamped figure and the across/down
-     inputs carry no tooltip.
-   - T-0624: the window jumps to its top on every re-render (the body part
-     keeps no scroll position).
-   - T-0625: on a hex family the grid-size hint speaks of a Foundry square.
-   - T-0626: the scale-only confirmation is titled as a grid calibration.
-   - T-0628: "px" names image pixels on the card and the box rows, and canvas
-     pixels in the grid-size fields and the measured scale.
-   - T-0629: a sample row's delete button has no spoken name.
-   The hex fit, each measured offline in Phase 1, re-measured on 2026-11-25
-   and not fixed: T-0593 (after several boxes sharing one outline bias, a far
+8. **A flood fill.** A fill of a closed area of hexes (Hexographer's). The
+   brush paints its footprint of 1, 7 or 19 hexes at each press (DECISIONS
+   2026-11-27).
+9. **The hex fit's open rows.** Each measured offline in Phase 1,
+   re-measured on 2026-11-25 and not fixed; each is a row on the bug-intake
+   ledger, by id: T-0593 (after several boxes sharing one outline bias, a far
    box lands a hex short, on the row types as well as the column types);
    T-0594's two remaining parts (a lone box carries only its aspect, which a
    1.25x stretch shares with the other family squeezed; and flat columns
    stretched 1.25x on canvas, and in the image, fall outside the shape range
    `HEX_SHAPE_LEAN` allows, so no box is one hex), the second waiting on a
    ruling on that bound.
-   The capture tools and the group:
-   - T-0634: the corners hint promises rotation and skew without naming
-     Allow skew.
-   - T-0635: three names for removing: Wipe clears every sample unasked and
-     has no hint, Eraser removes samples where the palette's Erase unpaints
-     hexes, and the brush has no Escape.
-   The brush, the wall layers and the navigation card: T-0601 (the
-   palette's layer pills and the Map modes pills look alike and do different
-   things), T-0603 (the alley preset's notice and the shore's names disagree; three
-   road presets share one glyph), T-0604 (the road row has no spoken names,
-   and its fields stay editable under "Not a road" and "Not water"), T-0605
-   (swatches put world labels in `data-tooltip`), T-0606 (the opacity slider
-   shows no figure and does nothing in Terrain mode), T-0607 (the picker's
-   clearing entry and the Dungeon/Wilderness words against the party sheet's
-   Delve/Journey).
 10. **The battlemap tools on a scene owner's seat.** The battlemap scene control group (setup, capture, map
     modes, the Country brush, Apply), the scene card's declaration and the Scene config's row are the Judge's.
     Proposed: read the scene's ownership, the brush adding Foundry's Create Regions and the region's ownership,

@@ -212,9 +212,17 @@ outlines (a shot).
    in the app.
    *Observable:* "From scale bar" shows the derived feet-per-box; a chip
    rounds it (e.g. 4.9 → 5).
-4. Eraser: arm it and click one sample; then press Wipe.
-   *Observable:* the clicked sample vanishes (list and canvas); Wipe empties
-   both. While a mode is armed, **Escape disarms** and **Ctrl+Z removes the
+4. Remove samples: arm it and click one sample; then press Clear all samples
+   (the group's trash can), then the **Restore** button on the window's
+   "Cleared" line; press Clear all samples again and draw a box. Press Clear
+   all samples on an empty scene.
+   *Observable:* the clicked sample vanishes (list and canvas). Clear all
+   empties both and its notice names what it cleared; Restore brings back
+   the same samples (`session.samples` holds the very objects) and the line
+   goes. After the second clear, drawing a box takes the line away with
+   nothing restored; an Apply or a change of scene does the same. On an empty
+   scene the notice reads that there is nothing to clear and `session.cleared`
+   stays null. A bake clears the samples with no line. While a mode is armed, **Escape disarms** and **Ctrl+Z removes the
    newest sample**, but typed into a text field (the window's own inputs, the
    chat box) Ctrl+Z undoes the typing and removes no sample and Escape leaves
    the mode armed; a RIGHT-button press changes nothing — drag with it and the
@@ -504,11 +512,14 @@ square-gridded scene; a disposable party with one member (for the journey
 read).
 
 1. Enter the Battlemap group, arm **Country brush**.
-   *Observable:* the palette window opens on the Terrain pill with one swatch
-   per encounter terrain that stands on a ground (twenty-one: no bare-ground
-   swatch and no river, plus one per imported kind no encounter terrain
-   covers) and the eraser; the toolbar shows the brush armed; calibration
-   modes disarm.
+   *Observable:* the palette window opens on the Terrain tab, under the
+   "Brush paints" caption, with one swatch per encounter terrain that stands
+   on a ground (twenty-one: no bare-ground swatch and no river, plus one per
+   imported kind no encounter terrain covers), the eraser, and the "Brush
+   size" row with **1 hex** pressed (`aria-pressed="true"`); the toolbar
+   shows the brush armed; calibration modes disarm. Each caption's id names
+   its group (`aria-labelledby`), and a second palette or Map modes window
+   would carry its own ids (they are seeded from the part id).
 2. Click and drag across the hex scene with two different brushes.
    *Observable:* one Region per painted terrain kind appears (name = the
    terrain's label, its colour the swatch's), `flags.acks-extras.terrain`
@@ -570,6 +581,30 @@ read).
    episode's step onto the true position is the user's path there).
    *Observable:* the hex is named, `travel.map` reads the new hex, and
    `hexesEntered` does not move.
+8. Brush size. On the hex scene press **7 hexes** in the palette's Brush size
+   row and click a hex well inside the map; click a hex on the map's top
+   row; pick the eraser and click the first hex again; press **19 hexes**
+   and click a fresh hex. Count the region writes per press by wrapping
+   the scene's `updateEmbeddedDocuments`, `createEmbeddedDocuments` and
+   `deleteEmbeddedDocuments` for the run.
+   *Observable:* `terrainPaint.radius` reads 1, then 2; the first click puts
+   7 cells in the value's region (the centre and every offset of
+   `grid.getAdjacentOffsets(centre)`) in ONE update call, or ONE create on a
+   value with no region yet; the top-row click paints only cells whose
+   centre lies inside `scene.dimensions.rect`, never one off the map; the
+   eraser clears all seven in one call; the 19-hex press lands 19 cells. A
+   drag at 7 hexes writes once per centre hex it crosses. Set the scene's
+   grid type to each other hex type and click once at 7: every ring cell is
+   one of the centre's adjacent offsets.
+9. Escape. Arm a swatch from the toolbar's Country brush, with another window
+   (Map modes) open, and press Escape with the board focused; then arm again
+   from the palette, focus a text field (the chat input) and press Escape.
+   *Observable:* after the first, `terrainPaint.brush` is null,
+   `ui.controls.tool.name` is "off", the palette is still rendered on its
+   disarmed hint, and the Map modes window is still open; after the second,
+   the brush stays armed. The press must be a real key press (the drive
+   mechanics below); a `KeyboardEvent` dispatched by script proves the
+   handler and not its order against core's dismiss binding.
 
 Teardown: delete both scenes (their regions go with them) and the party
 fixtures. The walk takes steps 1 and 5-7 on the fixtures of "The country's
@@ -589,7 +624,14 @@ buttons: 1, nativeEvent: { target: canvas.app.view } })` with `point` from
 `grid.getCenterPoint(offset)` (a stroke opens only on a press over the board,
 `onBoard`); `"pointermove"`
 with the same shape is the drag. `paintHexAt(scene, point, key)` (`null` to
-erase) is the brush's own write and resolves `false` when nothing changes;
+erase) is the brush's own write and resolves `false` when nothing changes, and
+`paintHexesAt(scene, point, key, layer, radius)` is the same at a size; a size
+press is `button[data-action="pickSize"][data-radius="<r>"]` `.click()`. A real
+key press goes through the browser's input pipeline, not the page: open a
+second CDP socket to the seat's page target (its `webSocketDebuggerUrl` in
+`http://127.0.0.1:<seat port>/json`) and send `Input.dispatchKeyEvent`
+`keyDown` then `keyUp` with `key: "Escape"`, `code: "Escape"`,
+`windowsVirtualKeyCode: 27`;
 `terrainRegionsOf(scene)` lists the regions with their flags. The hex-only
 warning is read through a wrapped `ui.notifications.warn`; one stroke on the
 square scene fires it once, and a `"pointermove"` after it fires nothing. The
@@ -746,7 +788,7 @@ API is `acksExtras.battlemap.terrain` (`paintHexAt(scene, point, value,
 layer)`, `layerValueAt`, `layerRegionsOf`, `openCountryBrush`),
 `acksExtras.battlemap.water` (`waterWallData`, `waterUnder`, the preset and the
 from-selection tool) and `acksExtras.battlemap.country` (`countryAt`,
-`sceneCountry`, `writeSceneSetup`). A palette pill is
+`sceneCountry`, `writeSceneSetup`). A palette tab is
 `button[data-action="pickLayer"][data-layer="<layer>"]` `.click()`, a swatch
 `button[data-brush="<value>"]`; the window's `_prepareContext()` lists both. A
 point is `scene.grid.getCenterPoint(offset)`. A water line for the reading
@@ -756,7 +798,7 @@ because the preset is what step 4 proves. The Map setup window's three country
 selects are driven as its other selects are: set `.value` and dispatch a
 bubbling `change`.
 
-1. Arm **Country brush** and press the **Territory** pill.
+1. Arm **Country brush** and press the **Territory** tab.
    *Observable:* the swatches become the four territories, each in its own
    colour, with the eraser; `paintHexAt` and a real click both paint. Paint two
    hexes one territory and a third, already painted with a terrain, another.
@@ -764,12 +806,12 @@ bubbling `change`.
    core grid shape and the region unlocked, with `visibility` 0 (LAYER, the Regions control alone): a
    player seat sees no territory drawn, and the GM sees it as the Territory
    map mode (§Map modes). The terrain region of the third hex still lists that hex.
-2. Look for a **Climate** pill, and paint the third hex with a climate from
+2. Look for a **Climate** tab, and paint the third hex with a climate from
    the console (`paintHexAt(scene, point, <a climate code>, "climate")`).
-   *Observable:* the pills are Terrain and Territory alone, the Territory pill
+   *Observable:* the tabs are Terrain and Territory alone, the Territory tab
    still pressed; the call returns false and no region flagged `climate`
    appears.
-3. On the Territory pill, erase the third hex; then paint the first hex with
+3. On the Territory tab, erase the third hex; then paint the first hex with
    the second territory.
    *Observable:* the erase removes the territory alone — the terrain stays;
    the repaint moves the hex between territory regions, and a region left with
@@ -826,15 +868,15 @@ bubbling `change`.
    same instance the module runs), then register a throwaway layer with its
    own two flags, a `values()` over a variable you hold and a `title`.
    Keep its returned handle. With the variable empty, open the Country brush.
-   *Observable:* only the two pills show. Fill the variable and re-render
+   *Observable:* only the two tabs show. Fill the variable and re-render
    the palette (`foundry.applications.instances.get("acks-extras-terrain-palette").render()`):
-   a third pill appears under its own title; pressing it lists the values as
+   a third tab appears under its own title; pressing it lists the values as
    swatches, grouped where `groups` was given, and a swatch arms the brush on
    the layer. Click a hex of the hex scene by a real pointer event: one region,
    flagged with the layer's two flags, `visibility` 1 (2 where `visible` was
    set), and the other two layers read nothing at that hex; the eraser takes
    it out again. A second registration of a key already held throws. Call the
-   handle: the pill goes, the brush returns to terrain, and the region stays in
+   handle: the tab goes, the brush returns to terrain, and the region stays in
    the scene, read by nothing (`layerRegionsOf` answers empty for the key; count
    the scene's regions by the flag to see it). The registration lives in the
    page alone and goes with a reload.
@@ -869,7 +911,7 @@ should draw; `finishPoly()` on it closes the last path before its
 each seat's client setting, so the walk reads both at the start and sets them
 back at the end.
 
-1. Arm the Country brush, press the **Territory** pill and paint a cluster of
+1. Arm the Country brush, press the **Territory** tab and paint a cluster of
    three hexes one territory and a fourth, beside them, another.
    *Observable:* `mapView().mode` is "territory" and the Map modes window
    opens with Territory pressed, the four territories listed in their colours,
@@ -888,15 +930,15 @@ back at the end.
    *Observable:* the player's overlay holds no child and no territory region
    is drawn.
 5. As the GM, press **Terrain** in the window; re-arm the brush from the
-   toolbar; press the palette's Terrain pill, then its Territory pill.
+   toolbar; press the palette's Terrain tab, then its Territory tab.
    *Observable:* Terrain empties the overlay and the window lists no legend;
    the brush arms on its last layer, territory, and shows that mode; the
-   Terrain pill empties the overlay again; the Territory pill brings the
+   Terrain tab empties the overlay again; the Territory tab brings the
    borders back.
 6. Repaint one hex of the cluster the other territory.
    *Observable:* the overlay redraws within a moment, the hex's borders moved.
 7. Press **Terrain** in the window, then paint one more hex of the cluster
-   with the brush still on the Territory pill; then tick **Handout view** and
+   with the brush still on the Territory tab; then tick **Handout view** and
    paint another.
    *Observable:* the Terrain pick stands until the stroke; at the stroke's
    first hex `mapView()` reads mode "territory" and handout false, the

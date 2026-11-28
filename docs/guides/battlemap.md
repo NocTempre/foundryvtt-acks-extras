@@ -11,7 +11,7 @@ all — because everything else reads differently under that answer.
 
 Two parts, and they do different jobs. **Battlemap** in the scene controls
 down the left of the canvas — the ruler icon — holds the ways of sampling a
-map, a wipe, the Country brush, the road and water presets, **Map setup** and
+map, Clear all samples, the Country brush, the road and water presets, **Map setup** and
 **Map modes**. The **Map setup** window is where the numbers and the buttons
 live, with Apply pinned to the bottom so it is never something to scroll for.
 Its title names the scene it is working on.
@@ -104,11 +104,14 @@ working.
 - **Scale bar** — drag end-to-end along the map's printed scale bar, then
   type what it **reads** on the bar's own row. On a hex map the bar suggests
   what a hex is worth, measured centre to centre; only boxes place the hexes.
-- **Eraser** — click a sample to remove it. **Ctrl+Z** removes one too and
-  **Wipe** (the trash can in the group) clears everything. Each sample also
-  has a remove button in the window's list. The right mouse button is left
-  alone, so you can pan across a big map without losing samples. Typing in a
-  field, in the window or the chat, keeps Ctrl+Z and Escape for the field.
+- **Remove samples** — click a sample to remove it. **Ctrl+Z** removes the
+  newest one too, and each sample has a remove button in the window's list.
+  **Clear all samples** (the trash can in the group) clears every sample at
+  once and says what it cleared; until you draw a new sample, apply, or
+  change scene, the window shows a **Cleared** line whose **Restore** puts
+  them all back. The right mouse button is left alone, so you can pan across
+  a big map without losing samples. Typing in a field, in the window or the
+  chat, keeps Ctrl+Z and Escape for the field.
 
 **Stopping.** The arrow at the head of the Battlemap tools is *off* — nothing
 is armed until you pick a mode, and picking the arrow again stops. So does
@@ -250,7 +253,8 @@ Not-to-scale mark on tokens**.
 ## Painting the country
 
 The group's **Country brush** tool arms a brush on a hex-gridded map and opens
-its palette. Two pills at the palette's head pick what the brush paints:
+its palette. Two tabs under **Brush paints**, at the palette's head, pick what
+the brush paints:
 
 - **Terrain** — one swatch per kind of country the encounter tables know,
   forest, hills, mountains, scrubland, swamp and the rest in their varieties,
@@ -258,18 +262,28 @@ its palette. Two pills at the palette's head pick what the brush paints:
   tinted region everyone can see.
 - **Territory** — civilized, borderlands, outlands or unsettled.
 
-A third pill, **Domain**, appears once the world holds a domain: it paints
+A third tab, **Domain**, appears once the world holds a domain: it paints
 hexes into a domain ([Domains](domains.md#on-the-map)).
 
-Click or drag to paint hexes. Each pill holds one value per hex, and painting
+Click or drag to paint hexes. Each tab holds one value per hex, and painting
 over replaces it; a hex can be a forest and borderlands at once. The eraser
-clears the hex on the pill you are on and leaves the other alone. Territory is
+clears the hex on the tab you are on and leaves the other alone. Territory is
 drawn for you alone, as a map mode (below). A stroke paints only the map:
 dragging across a window in front of it paints nothing behind the window.
 
+**Brush size**, under the swatches, sets how much one press paints: **1 hex**,
+the hex under the pointer; **7 hexes**, it and the ring around it; **19
+hexes**, it and two rings. A drag paints again each time the hex under the
+pointer changes, the eraser clears the same size, and hexes past the map's
+edge are left out. The size is yours alone and lasts while the palette is
+open.
+
+**Escape** puts the brush down and leaves the palette open, ready for the
+next swatch; typing in a field keeps Escape for the field.
+
 ![](../releases/v2026.11.14/battlemap-country-brush.png)
 
-*The Country brush on its Territory pill: one swatch per territory, and the
+*The Country brush on its Territory tab: one swatch per territory, and the
 eraser.*
 
 ### Map modes
@@ -280,8 +294,8 @@ around the land you painted it on, inside the hexes, so the terrain colour
 still fills each hex and two territories meeting show as two lines. A third
 mode, **Domains**, does the same for the domains painted on the map
 ([Domains](domains.md#on-the-map)). The group's **Map modes** tool opens the
-window that picks the mode; pressing the Territory or Domain pill on the
-brush picks that mode too and opens the window, and it stays on, through every
+window that picks the mode, under **Map shows**; pressing the Territory or
+Domain tab on the brush picks that mode too and opens the window, and it stays on, through every
 control, until you pick another. A mode you pick while painting holds until
 your next stroke on the brush's layer, which shows that layer's mode again.
 

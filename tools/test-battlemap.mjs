@@ -2691,6 +2691,16 @@ assert.equal(hexLabelFromOffset({ i: 0, j: 27 }), "AB1");
     "each named by the lang key it has always had");
   assert.equal((await palette()).groups.length, 1, "terrain is one ungrouped run of swatches");
 
+  // The size row: the label's count is computed, the tips are lang keys, the session's size is the one marked.
+  assert.deepEqual((await palette()).sizes.map((s) => [s.radius, s.label, s.tip, s.active]), [
+    [0, "ACKS-BATTLEMAP.terrain.sizeHex", "ACKS-BATTLEMAP.terrain.sizeTip0", true],
+    [1, "ACKS-BATTLEMAP.terrain.sizeHexes", "ACKS-BATTLEMAP.terrain.sizeTip1", false],
+    [2, "ACKS-BATTLEMAP.terrain.sizeHexes", "ACKS-BATTLEMAP.terrain.sizeTip2", false],
+  ], "three sizes, the hex alone marked");
+  terrainPaint.setRadius(2);
+  assert.deepEqual((await palette()).sizes.map((s) => s.active), [false, false, true], "a picked size is the one marked");
+  terrainPaint.setRadius(0);
+
   const demoValues = ["a1", "a2", "b1"];
   const demoLayer = () => ({
     key: "demo",
@@ -2813,6 +2823,17 @@ assert.equal(hexLabelFromOffset({ i: 0, j: 27 }), "AB1");
   assert.deepEqual(await pillKeys(), builtIns);
 }
 
+/** A `document` that keeps its keydown listeners, so a test presses a key as the page would. */
+const keyDocument = () => {
+  const listeners = new Set();
+  return {
+    listeners,
+    addEventListener: (name, fn) => { if (name === "keydown") listeners.add(fn); },
+    removeEventListener: (name, fn) => { if (name === "keydown") listeners.delete(fn); },
+    press(ev) { for (const fn of [...listeners]) fn(ev); },
+  };
+};
+
 /* --- the brush paints the board, never what stands in front of it -----------
    PIXI hears pointermove on the whole document, so the catcher is handed
    moves made over a window. A stroke opens only on the board, and a move
@@ -2849,6 +2870,8 @@ assert.equal(hexLabelFromOffset({ i: 0, j: 27 }), "AB1");
     Transform: { IDENTITY: {} },
   };
   globalThis.canvas = { stage: new Node(), app: { screen: {}, view: board }, scene };
+  const priorDocument = globalThis.document;
+  globalThis.document = keyDocument();
   const at = (target, x, y, buttons = 1) => ({ nativeEvent: { target }, buttons, getLocalPosition: () => ({ x, y }) });
   // A paint is a few writes, each answering a tick later: wait them all out.
   const settle = async () => { for (let n = 0; n < 6; n++) await new Promise((resolve) => setTimeout(resolve, 0)); };
@@ -2881,8 +2904,234 @@ assert.equal(hexLabelFromOffset({ i: 0, j: 27 }), "AB1");
     assert.deepEqual(painted().filter((k) => k.startsWith("2:")), Array.from({ length: 10 }, (_, n) => `2:${n}`), "a drag with no delay between its cells loses none");
   } finally {
     terrainPaint.disarm();
+    globalThis.document = priorDocument;
     delete globalThis.PIXI;
     delete globalThis.canvas;
+  }
+}
+
+/* --- the brush's size, and the key that puts it down -------------------------
+   A brush of radius r paints the hex under the pointer and r rings around it,
+   the grid saying which hexes touch (core's getAdjacentOffsets). The mock grid
+   treats (i, j) as axial hex coordinates over 100-pixel cells: six neighbours,
+   whatever the layout. The cells go in one write, so a stroke's cost is its
+   centres, not its cells. Escape puts the brush down and leaves the palette. */
+{
+  const {
+    footprintOffsets, brushCellCount, BRUSH_RADII, paintHexesAt, paintHexAt, terrainPaint, layerCellsOf, layerRegionsOf,
+    TERRAIN_FLAG: FLAG,
+  } = await import("../scripts/battlemap/terrain-paint.mjs");
+  const { gridCellsOf } = await import("../scripts/lib/regions.mjs");
+  const { MODULE_ID } = await import("../scripts/lib/constants.mjs");
+  const { CONTROL_GROUP, TOOL_OFF } = await import("../scripts/battlemap/constants.mjs");
+  CONST.GRID_TYPES ??= { HEXODDR: 2, HEXEVENR: 3, HEXODDQ: 4, HEXEVENQ: 5 };
+  CONST.REGION_VISIBILITY ??= { LAYER: 0, GAMEMASTER: 1, ALWAYS: 2 };
+  game.user = { isGM: true };
+
+  const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, -1], [-1, 1]];
+  let asked = 0;
+  const adjacent = ({ i, j }) => { asked++; return DIRS.map(([di, dj]) => ({ i: i + di, j: j + dj })); };
+  const hexGrid = () => ({ ...cellGrid(), getAdjacentOffsets: adjacent });
+  const centre = (i, j) => ({ x: j * 100 + 50, y: i * 100 + 50 });
+  const keys = (cells) => cells.map(hexKeyOf);
+  const painted = (scene) => layerCellsOf(scene).map((c) => c.key);
+
+  // The footprint: breadth-first, each cell once, the centre first.
+  assert.deepEqual(BRUSH_RADII, [0, 1, 2], "the palette offers three sizes");
+  assert.deepEqual(BRUSH_RADII.map(brushCellCount), [1, 7, 19], "the count each size is labelled with");
+  for (const [radius, count] of [[0, 1], [1, 7], [2, 19]]) {
+    asked = 0;
+    const cells = footprintOffsets({ i: 10, j: 10 }, radius, adjacent);
+    assert.equal(cells.length, count, `radius ${radius} covers ${count} hexes`);
+    assert.equal(new Set(keys(cells)).size, count, `radius ${radius}: no hex twice`);
+    assert.equal(hexKeyOf(cells[0]), "10:10", `radius ${radius}: the centre comes first`);
+    assert.equal(asked > 0, radius > 0, "a radius of 0 never asks the grid for its neighbours");
+  }
+  assert.deepEqual(keys(footprintOffsets({ i: 10, j: 10 }, 1, adjacent)).slice(1).toSorted(),
+    ["10:11", "10:9", "11:10", "11:9", "9:10", "9:11"].toSorted(), "the ring is the grid's own neighbours");
+
+  // One write for all the cells.
+  {
+    const scene = paintScene({ id: "scene-brush", grid: hexGrid() });
+    const ops = (from = 0) => scene.calls.slice(from).map((c) => `${c.op}${c.count}`);
+    const held = (value) => {
+      const region = layerRegionsOf(scene).find((r) => r.getFlag(MODULE_ID, FLAG) === value);
+      return region ? keys(gridCellsOf(region)).toSorted() : null;
+    };
+    const ring = (i, j, r = 1) => keys(footprintOffsets({ i, j }, r, adjacent)).toSorted();
+
+    assert.equal(await paintHexesAt(scene, centre(10, 10), "forestTaiga", "terrain", 1), true);
+    assert.deepEqual(ops(), ["create1"], "a new value's cells are one create");
+    assert.equal(scene.created[0].shapes[0].offsets.length, 7, "holding all seven");
+    assert.deepEqual(held("forestTaiga"), ring(10, 10));
+
+    await paintHexesAt(scene, centre(20, 20), "grassland");
+    let mark = scene.calls.length;
+    assert.equal(await paintHexesAt(scene, centre(10, 10), "grassland", "terrain", 1), true);
+    assert.deepEqual(ops(mark), ["update1", "delete1"],
+      "cells taken over from another value are one update, and the region they empty is one delete");
+    assert.equal(held("forestTaiga"), null, "the emptied region is gone");
+    assert.deepEqual(held("grassland"), [...ring(10, 10), "20:20"].toSorted(), "the value's region holds them all");
+
+    mark = scene.calls.length;
+    assert.equal(await paintHexesAt(scene, centre(10, 11), "forestTaiga", "terrain", 1), true);
+    assert.deepEqual(ops(mark), ["update1", "create1"], "a region that keeps some cells is one update entry, and the new value one create");
+    assert.equal(scene.calls[mark].count, 1, "one entry per region, however many cells it lost");
+    assert.deepEqual(held("forestTaiga"), ring(10, 11));
+    assert.equal(held("grassland").length, 4, "the grass kept what the overlap left it: 8 less the 4 hexes both brushes cover");
+
+    mark = scene.calls.length;
+    assert.equal(await paintHexesAt(scene, centre(10, 11), "forestTaiga", "terrain", 1), false, "the same brush again writes nothing");
+    assert.deepEqual(ops(mark), []);
+
+    // A single hex is still one cell, and never asks for neighbours.
+    const lone = paintScene({ id: "scene-lone", grid: { ...cellGrid(), getAdjacentOffsets() { throw new Error("asked"); } } });
+    assert.equal(await paintHexAt(lone, centre(4, 4), "grassland"), true);
+    assert.deepEqual(painted(lone), ["4:4"], "paintHexAt paints the one hex");
+    assert.equal(await paintHexesAt(lone, centre(6, 6), "grassland", "terrain", 0), true, "as does a radius of 0");
+    assert.deepEqual(painted(lone).toSorted(), ["4:4", "6:6"]);
+
+    const huge = paintScene({ id: "scene-huge", grid: hexGrid() });
+    await paintHexesAt(huge, centre(30, 30), "grassland", "terrain", 99);
+    assert.equal(layerCellsOf(huge).length, 19, "a radius past the offered sizes is held to the largest");
+    const wrong = paintScene({ id: "scene-wrong", grid: hexGrid() });
+    assert.equal(await paintHexesAt(wrong, centre(30, 30), "outlands", "terrain", 1), false, "a value the layer does not offer paints no cell");
+    assert.equal(wrong.calls.length, 0);
+    game.user = { isGM: false };
+    assert.equal(await paintHexesAt(wrong, centre(30, 30), "grassland", "terrain", 1), false, "a player paints nothing, whatever the size");
+    game.user = { isGM: true };
+  }
+
+  // An erase takes every cell of the footprint in one batch, from whichever region holds each.
+  {
+    const grid = hexGrid();
+    const around = keys(footprintOffsets({ i: 10, j: 10 }, 1, adjacent));
+    const far = ["40:40", "41:40", "42:40"];
+    const forest = paintRegion({ grid, flag: FLAG, value: "forestTaiga", cells: [...around.slice(0, 5), ...far], id: "forest" });
+    const grass = paintRegion({ grid, flag: FLAG, value: "grassland", cells: around.slice(5), id: "grass" });
+    const scene = paintScene({ grid, regions: [forest, grass] });
+    assert.equal(await paintHexesAt(scene, centre(10, 10), null, "terrain", 1), true);
+    assert.deepEqual(scene.calls.map((c) => `${c.op}${c.count}`), ["update1", "delete1"],
+      "one update for the region that keeps cells, one delete for the one it empties");
+    assert.deepEqual(painted(scene).toSorted(), far.toSorted(), "all seven are unpainted, the rest untouched");
+  }
+
+  // A brush at the corner of the map paints no hex whose centre lies off it:
+  // the map is `sceneRect`, and core's padding around it (in `rect`) is off the map.
+  {
+    const scene = paintScene({ grid: hexGrid(), dimensions: {
+      rect: { x: -500, y: -500, width: 1500, height: 1500 },
+      sceneRect: { x: 0, y: 0, width: 500, height: 500 },
+    } });
+    await paintHexesAt(scene, centre(0, 0), "grassland", "terrain", 1);
+    assert.deepEqual(painted(scene).toSorted(), ["0:0", "0:1", "1:0"], "the three hexes of the footprint that lie on the map");
+    assert.equal(scene.created[0].shapes[0].offsets.length, 3, "and the one create holds only them");
+  }
+
+  // The size is the client's own, held to the offered radii, announced when it changes.
+  {
+    let notices = 0;
+    const off = terrainPaint.onChange(() => notices++);
+    try {
+      assert.equal(terrainPaint.radius, 0, "a session starts on one hex");
+      terrainPaint.setRadius(1);
+      assert.deepEqual([terrainPaint.radius, notices], [1, 1], "a size picked redraws the palette");
+      terrainPaint.setRadius(1);
+      assert.equal(notices, 1, "the same size again redraws nothing");
+      terrainPaint.setRadius(7);
+      assert.equal(terrainPaint.radius, 2, "held to the largest offered");
+      terrainPaint.setRadius(-3);
+      assert.equal(terrainPaint.radius, 0, "and to the smallest");
+      terrainPaint.setRadius("junk");
+      assert.equal(terrainPaint.radius, 0, "a size that is no number is one hex");
+    } finally {
+      off();
+      terrainPaint.setRadius(0);
+    }
+  }
+
+  // The stroke: one write per CENTRE hex, each carrying the whole footprint; Escape puts the brush down.
+  {
+    const board = { id: "board" };
+    class Node {
+      handlers = {};
+      transform = { updateTransform() {} };
+      addChild(child) { return child; }
+      on(name, fn) { this.handlers[name] = fn; }
+      destroy() {}
+    }
+    let catcher = null;
+    const saved = { PIXI: globalThis.PIXI, canvas: globalThis.canvas, document: globalThis.document, ui: globalThis.ui };
+    const page = keyDocument();
+    const scene = paintScene({ grid: hexGrid() });
+    globalThis.PIXI = {
+      Container: Node,
+      Sprite: class extends Node { constructor() { super(); catcher = this; } },
+      Texture: { WHITE: {} },
+      Transform: { IDENTITY: {} },
+    };
+    globalThis.canvas = { stage: new Node(), app: { screen: {}, view: board }, scene };
+    globalThis.document = page;
+    const at = (x, y, buttons = 1) => ({ nativeEvent: { target: board }, buttons, getLocalPosition: () => ({ x, y }) });
+    const settle = async () => { for (let n = 0; n < 6; n++) await new Promise((resolve) => setTimeout(resolve, 0)); };
+    const escape = (target = { nodeType: 1, matches: () => false }) => {
+      const ev = { code: "Escape", target, prevented: false, stopped: false, preventDefault() { this.prevented = true; }, stopPropagation() { this.stopped = true; } };
+      page.press(ev);
+      return ev;
+    };
+    let notices = 0;
+    const off = terrainPaint.onChange(() => notices++);
+    try {
+      terrainPaint.arm("grassland", { layer: "terrain", by: "sheet" });
+      terrainPaint.setRadius(1);
+      catcher.handlers.pointerdown(at(1050, 1050));
+      await settle();
+      assert.equal(scene.calls.length, 1, "the press writes once");
+      assert.equal(layerCellsOf(scene).length, 7, "carrying the seven hexes of the footprint");
+      catcher.handlers.pointermove(at(1060, 1040));
+      await settle();
+      assert.equal(scene.calls.length, 1, "a move inside the same centre hex writes nothing");
+      catcher.handlers.pointermove(at(1150, 1050));
+      await settle();
+      assert.equal(scene.calls.length, 2, "a move to the next centre hex writes once, however many cells it adds");
+      assert.equal(layerCellsOf(scene).length, 10, "the two footprints overlap on four hexes: 7 + 7 - 4");
+      catcher.handlers.pointerup(at(1150, 1050, 0));
+
+      // Escape: a key from a field is the field's.
+      assert.equal(page.listeners.size, 1, "the brush listens for the key while it is armed");
+      const typed = escape({ nodeType: 1, matches: (sel) => sel === "textarea, select" });
+      assert.deepEqual([typed.prevented, typed.stopped, terrainPaint.brush], [false, false, "grassland"], "a key typed in a field passes untouched");
+      const other = { code: "KeyA", target: { nodeType: 1, matches: () => false }, preventDefault() { throw new Error("taken"); }, stopPropagation() { throw new Error("taken"); } };
+      page.press(other);
+      assert.equal(terrainPaint.brush, "grassland", "another key is not the brush's");
+
+      // Escape from the toolbar's brush: disarmed, window left, toolbar at rest.
+      const activated = [];
+      globalThis.ui = { controls: { control: { name: CONTROL_GROUP }, tool: { name: "terrain" }, activate: (a) => activated.push(a) } };
+      terrainPaint.disarm();
+      terrainPaint.arm("grassland", { layer: "terrain", by: "tool" });
+      notices = 0;
+      const taken = escape();
+      assert.deepEqual([taken.prevented, taken.stopped], [true, true], "Escape is taken before core's dismiss binding sees it");
+      assert.deepEqual([terrainPaint.brush, terrainPaint.armedBy, page.listeners.size], [null, null, 0], "the brush is down and the listener gone");
+      assert.ok(notices > 0, "the open palette is told, and redraws to its disarmed hint");
+      assert.deepEqual(activated, [{ tool: TOOL_OFF }], "the toolbar a tool armed is put at rest");
+
+      // A brush another thing armed leaves the toolbar alone.
+      activated.length = 0;
+      terrainPaint.arm("grassland", { layer: "terrain", by: "sheet" });
+      escape();
+      assert.deepEqual([terrainPaint.brush, activated.length], [null, 0], "a sheet's brush goes down without touching the toolbar");
+      assert.equal(escape().prevented, false, "with no brush armed the key is core's");
+    } finally {
+      off();
+      terrainPaint.disarm();
+      terrainPaint.setRadius(0);
+      for (const [name, value] of Object.entries(saved)) {
+        if (value === undefined) delete globalThis[name];
+        else globalThis[name] = value;
+      }
+    }
   }
 }
 
@@ -3201,6 +3450,8 @@ assert.equal(hexLabelFromOffset({ i: 0, j: 27 }), "AB1");
       Transform: { IDENTITY: {} },
     };
     globalThis.canvas = { stage: new Node(), app: { screen: {}, view: board }, scene };
+    const priorDocument = globalThis.document;
+    globalThis.document = keyDocument();
     const at = (x, y, buttons = 1) => ({ nativeEvent: { target: board }, buttons, getLocalPosition: () => ({ x, y }) });
     const settle = async () => { for (let n = 0; n < 6; n++) await new Promise((resolve) => setTimeout(resolve, 0)); };
     const press = async (x = 150, y = 150) => {
@@ -3265,6 +3516,8 @@ assert.equal(hexLabelFromOffset({ i: 0, j: 27 }), "AB1");
         "a stroke on the terrain layer leaves the view as picked");
     } finally {
       game.settings.set = realSet;
+      terrainPaint.disarm();
+      globalThis.document = priorDocument;
       delete globalThis.PIXI;
     }
   } finally {
@@ -3762,6 +4015,145 @@ assert.equal(hexLabelFromOffset({ i: 0, j: 27 }), "AB1");
 }
 
 /* -------------------------------------------- */
+/*  Clear all samples, and Restore               */
+/* -------------------------------------------- */
+
+{
+  const { session, sampleSummary } = await import("../scripts/battlemap/session.mjs");
+  const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
+  const saved = { canvas: globalThis.canvas, game: globalThis.game };
+  globalThis.canvas = { scene: null };
+  globalThis.game = { i18n: { format: (key, data) => `${key} ${JSON.stringify(data ?? {})}`, localize: (key) => key } };
+  const redraws = [];
+  session.overlay.redraw = (fit) => redraws.push(fit);
+  session.overlay.destroy = () => {};
+  let told = 0;
+  const off = session.subscribe(() => told++);
+  const bare = () => ({ squares: [], corners: [], scale: null });
+  const box = (x) => session.overlay.stamp({ x, y: 0, w: 40, h: 40, across: 1, down: 1 });
+  /** Two boxes and a corner, made in that order through the overlay's own stamp. */
+  const fill = () => {
+    session.cleared = null;
+    session.bakedFit = null;
+    session.samples = { squares: [box(0)], corners: [session.overlay.stamp({ x: 5, y: 5 })], scale: null };
+    session.samples.squares.push(box(60));
+  };
+  try {
+    // Nothing to clear: nothing changes, nothing is recorded, nobody is told.
+    session.cleared = null;
+    session.samples = bare();
+    session.bakedFit = null;
+    told = 0;
+    redraws.length = 0;
+    assert.equal(session.clearSamples(), null, "no samples and no bake: null");
+    assert.equal(session.cleared, null, "and no record");
+    assert.equal(told + redraws.length, 0, "and no notification or redraw");
+    assert.equal(session.restoreCleared(), false, "restoring with no record is a no-op");
+
+    // Clearing records the very objects and says what went.
+    fill();
+    const held = session.samples;
+    const [first, second] = held.squares;
+    const summary = session.clearSamples();
+    assert.ok(summary.includes("samples.countBoxes") && summary.includes('"n":2') && summary.includes("samples.countCorner"), `the summary names what went: ${summary}`);
+    assert.ok(!summary.includes("samples.countBaked"), "no bake, no bake in the summary");
+    assert.equal(session.hasSamples, false, "the samples are gone");
+    assert.equal(session.cleared.samples, held, "the record holds the very samples object");
+    assert.equal(redraws.at(-1), null, "the overlay is redrawn bare");
+    assert.equal(told, 1, "subscribers are told once");
+
+    // Restoring puts the same objects back, redraws with the fit and drops the record.
+    assert.equal(session.restoreCleared(), true);
+    assert.equal(session.samples, held);
+    assert.ok(session.samples.squares[0] === first && session.samples.squares[1] === second, "a restored box is the same sample");
+    assert.equal(session.cleared, null, "the record is dropped");
+    assert.equal(redraws.at(-1), session.fit, "the overlay is redrawn with the fit");
+    assert.equal(told, 2);
+    assert.equal(session.restoreCleared(), false, "a second restore is a no-op");
+    assert.equal(told, 2);
+
+    // A restored sample keeps its place in the creation order: Ctrl+Z takes the newest first.
+    session.clearSamples();
+    session.restoreCleared();
+    session.overlay.removeLast();
+    assert.deepEqual([session.samples.squares.length, session.samples.corners.length], [1, 1], "the second box goes first");
+    session.overlay.removeLast();
+    assert.deepEqual([session.samples.squares.length, session.samples.corners.length], [1, 0], "then the corner");
+
+    // A retained bake alone is clearable, named and restorable.
+    const baked = { ok: true, sizeX: 50, sizeY: 50 };
+    session.cleared = null;
+    session.samples = bare();
+    session.bakedFit = baked;
+    const bakedSummary = session.clearSamples();
+    assert.equal(bakedSummary, "ACKS-BATTLEMAP.samples.countBaked {}", "a bake alone has a word of its own");
+    assert.equal(session.bakedFit, null, "the bake is cleared");
+    assert.equal(sampleSummary(bare()), "", "an empty set of samples says nothing");
+    assert.ok(sampleSummary(held, baked).endsWith("samples.countBaked {}"), "the bake closes a longer summary");
+    session.restoreCleared();
+    assert.equal(session.bakedFit, baked, "the bake comes back as the same object");
+
+    // Whatever makes the record stale drops it, and what is on the map stays as it is.
+    const staleBy = {
+      "a new sample": () => session.onSamplesChanged(),
+      "another scene": () => session.reset(),
+      "the bake's own wipe": () => session.wipe(),
+      "an apply": () => session.dropCleared(),
+    };
+    for (const [what, act] of Object.entries(staleBy)) {
+      fill();
+      session.clearSamples();
+      assert.ok(session.cleared, `a clear is held before ${what}`);
+      const before = told;
+      act();
+      assert.equal(session.cleared, null, `${what} drops the record`);
+      // A scene change tells them from `onCanvasReady`, right after the reset.
+      if (what !== "another scene") assert.ok(told > before, `${what} tells the subscribers`);
+      assert.equal(session.restoreCleared(), false, `nothing is left to restore after ${what}`);
+      assert.equal(session.hasSamples, false, `${what} puts nothing back`);
+    }
+    session.cleared = null;
+    const quiet = told;
+    session.dropCleared();
+    assert.equal(told, quiet, "dropping with no record tells nobody");
+
+    // The wiring: the toolbar tool, the panel's button and the words they use.
+    const lang = JSON.parse(read("../lang/en.json"));
+    const mod = read("../scripts/battlemap/module.mjs");
+    const app = read("../scripts/battlemap/assistant-app.mjs");
+    assert.ok(mod.includes("session.clearSamples()") && !mod.includes("session.wipe()"), "the toolbar tool clears and keeps what it cleared");
+    assert.ok(mod.includes('name: "wipe"') && mod.includes("samples.clearAll") && mod.includes("fa-solid fa-trash"), "same tool, new name and the same glyph");
+    assert.ok(mod.includes('eraser: "fa-solid fa-xmark"'), "the remove mode wears the row button's glyph");
+    assert.ok(app.includes("session.dropCleared()") && app.includes("session.restoreCleared()"), "Apply drops the record and the Restore button restores");
+    assert.equal(lang["ACKS-BATTLEMAP.mode.eraser"], "Remove samples");
+    assert.equal(lang["ACKS-BATTLEMAP.modeHint.eraser"], "Click a sample to remove it.");
+    assert.equal(lang["ACKS-BATTLEMAP.samples.drop"], "Remove this sample");
+    assert.equal(lang["ACKS-BATTLEMAP.samples.clearAll"], "Clear all samples");
+    for (const gone of ["wipe"]) assert.ok(!(`ACKS-BATTLEMAP.samples.${gone}` in lang), `samples.${gone} has no reader and should be gone`);
+    for (const key of ["cleared", "nothingToClear", "clearedLine", "restore", "restoreAria", "countBaked"]) {
+      assert.ok(`ACKS-BATTLEMAP.samples.${key}` in lang, `samples.${key} is defined`);
+    }
+    for (const [, key] of app.matchAll(/loc\("(tip\.[\w.]+)"/g)) assert.ok(`ACKS-BATTLEMAP.${key}` in lang, `${key} is read and not defined`);
+    for (const [, key] of app.matchAll(/"(tip\.[\w.]+)"/g)) assert.ok(`ACKS-BATTLEMAP.${key}` in lang, `${key} is named and not defined`);
+    const body = read("../templates/battlemap/assistant-body.hbs");
+    assert.ok(/data-action="restoreSamples"[^>]*aria-label="\{\{restoreAria\}\}"[^>]*data-tooltip=""/.test(body), "Restore is named by its summary and shows that name on hover");
+    assert.ok(body.indexOf("{{#if clearedLine}}") < body.indexOf("{{#if showCard}}"), "the cleared line leads the body, before the samples card");
+    assert.ok([...body.matchAll(/name="boxCells\.\{\{index\}\}\.[xy]"[^>]*>/g)].every((m) => m[0].includes('data-tooltip=""')), "a box row's inputs show their names on hover");
+  } finally {
+    off();
+    session.cleared = null;
+    session.samples = bare();
+    session.bakedFit = null;
+    delete session.overlay.redraw;
+    delete session.overlay.destroy;
+    for (const key of ["canvas", "game"]) {
+      if (saved[key] === undefined) delete globalThis[key];
+      else globalThis[key] = saved[key];
+    }
+  }
+}
+
+/* -------------------------------------------- */
 /*  The size chips                              */
 /* -------------------------------------------- */
 
@@ -3897,4 +4289,4 @@ assert.equal(hexLabelFromOffset({ i: 0, j: 27 }), "AB1");
   assert.deepEqual([offsetsOf(kept), kept.changed], [[key(cells[0])], false]);
 }
 
-console.log("test-battlemap: OK (hex keys, labels, one cell in and out of a region's grid shape, a cell two regions claim, paints moving between values and a burst of ten, palette coverage, the re-key of grid cells under a moved grid, open vocabulary, road row escaping, whole-line segments, road distance, the territory layer, the brush over a window, the scene's default country, the country under a point, the map modes and their borders, a layer deriving the territory, its stripes and weighed sides, the hex preview's outlines and cap, the not-to-scale predicate, the footprint a token is judged by, the mark's listener, key and readout, capture keys left to a typed field, the scene config button's scene, Ctrl+Z taking the newest sample of any kind, the size chips)");
+console.log("test-battlemap: OK (hex keys, labels, one cell in and out of a region's grid shape, a cell two regions claim, paints moving between values and a burst of ten, palette coverage, the re-key of grid cells under a moved grid, open vocabulary, road row escaping, whole-line segments, road distance, the territory layer, the brush over a window, the scene's default country, the country under a point, the map modes and their borders, a layer deriving the territory, its stripes and weighed sides, the hex preview's outlines and cap, the not-to-scale predicate, the footprint a token is judged by, the mark's listener, key and readout, capture keys left to a typed field, the scene config button's scene, Ctrl+Z taking the newest sample of any kind, clearing all samples and restoring them, the size chips)");

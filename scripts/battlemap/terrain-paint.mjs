@@ -1,4 +1,4 @@
-/* global game, canvas, foundry, PIXI, CONST, Hooks, ui */
+/* global game, canvas, foundry, PIXI, CONST, Hooks, ui, document */
 /**
  * Hex terrain painting — map prep for the overland journey. A hex-gridded
  * scene's terrain is painted into scene REGIONS: one region per terrain
@@ -30,6 +30,7 @@ import { CLIMATES } from "../formation/weather.mjs";
 import { lighten } from "../lib/color.mjs";
 import { gridCellsOf } from "../lib/regions.mjs";
 import { buildPointerCatcher, onBoard } from "../lib/pointer-catcher.mjs";
+import { isEditableTarget } from "./capture.mjs";
 
 export { onBoard };
 
@@ -345,48 +346,102 @@ export function hexLabelFromOffset(offset) {
 }
 
 /**
- * One cell taken out of a region's shape data: out of every non-hole `grid`
- * shape that holds it, a grid shape left with no cell dropped. Other shapes
- * (a hole, a polygon a Judge drew) are passed through untouched, so a rewrite
- * of the array loses nothing it did not mean to.
+ * Cells taken out of a region's shape data: out of every non-hole `grid`
+ * shape that holds any of them, a grid shape left with no cell dropped. Other
+ * shapes (a hole, a polygon a Judge drew) are passed through untouched, so a
+ * rewrite of the array loses nothing it did not mean to.
  * @param {object[]} shapes the region's `shapes` as plain data
- * @param {string} key the cell's `i:j` key
+ * @param {string[]} keys the cells' `i:j` keys
  * @returns {{shapes: object[], changed: boolean}} `shapes` is empty when nothing is left of the region
  */
-export function withCellRemoved(shapes, key) {
+export function withCellsRemoved(shapes, keys) {
+  const gone = new Set(keys);
   let changed = false;
   const next = [];
   for (const shape of shapes ?? []) {
-    if (shape?.type !== "grid" || shape.hole || !(shape.offsets ?? []).some((o) => hexKeyOf(o) === key)) {
+    if (shape?.type !== "grid" || shape.hole || !(shape.offsets ?? []).some((o) => gone.has(hexKeyOf(o)))) {
       next.push(shape);
       continue;
     }
     changed = true;
-    const offsets = shape.offsets.filter((o) => hexKeyOf(o) !== key);
+    const offsets = shape.offsets.filter((o) => !gone.has(hexKeyOf(o)));
     if (offsets.length) next.push({ ...shape, offsets });
   }
   return { shapes: changed ? next : shapes, changed };
 }
 
+/** One cell taken out of a region's shape data; `withCellsRemoved` for a single key. */
+export function withCellRemoved(shapes, key) {
+  return withCellsRemoved(shapes, [key]);
+}
+
 /**
- * One cell added to a region's shape data: to the first non-hole `grid` shape,
- * or to a new one where the region holds none. Unchanged when a non-hole grid
- * shape already holds it.
+ * Cells added to a region's shape data: to the first non-hole `grid` shape, or
+ * to a new one where the region holds none. A cell a non-hole grid shape
+ * already holds is not added twice; unchanged when every one is held.
  * @param {object[]} shapes the region's `shapes` as plain data
- * @param {string} key the cell's `i:j` key
+ * @param {string[]} keys the cells' `i:j` keys
  * @returns {{shapes: object[], changed: boolean}}
  */
-export function withCellAdded(shapes, key) {
+export function withCellsAdded(shapes, keys) {
   const list = shapes ?? [];
   const held = (s) => s?.type === "grid" && !s.hole;
-  if (list.some((s) => held(s) && (s.offsets ?? []).some((o) => hexKeyOf(o) === key))) return { shapes: list, changed: false };
-  const [i, j] = key.split(":").map(Number);
+  const have = new Set(list.filter(held).flatMap((s) => (s.offsets ?? []).map(hexKeyOf)));
+  const offsets = [...new Set(keys)].filter((k) => !have.has(k)).map((k) => {
+    const [i, j] = k.split(":").map(Number);
+    return { i, j };
+  });
+  if (!offsets.length) return { shapes: list, changed: false };
   const at = list.findIndex(held);
-  if (at < 0) return { shapes: [...list, { type: "grid", hole: false, offsets: [{ i, j }] }], changed: true };
+  if (at < 0) return { shapes: [...list, { type: "grid", hole: false, offsets }], changed: true };
   return {
-    shapes: list.map((s, n) => (n === at ? { ...s, offsets: [...(s.offsets ?? []), { i, j }] } : s)),
+    shapes: list.map((s, n) => (n === at ? { ...s, offsets: [...(s.offsets ?? []), ...offsets] } : s)),
     changed: true,
   };
+}
+
+/** One cell added to a region's shape data; `withCellsAdded` for a single key. */
+export function withCellAdded(shapes, key) {
+  return withCellsAdded(shapes, [key]);
+}
+
+/**
+ * The brush radii the palette offers, in rings of hexes around the centre one:
+ * the hex alone, with the ring around it, with two rings.
+ */
+export const BRUSH_RADII = Object.freeze([0, 1, 2]);
+
+/** How many hexes a brush of `radius` rings covers: the centre and 6k hexes in ring k, 1 + 3r(r + 1). */
+export const brushCellCount = (radius) => 1 + 3 * radius * (radius + 1);
+
+/**
+ * The cells a brush of `radius` rings covers around `centre`: a breadth-first
+ * walk over `adjacentOf` to that depth, each cell once, the centre first. The
+ * grid answers the adjacency (core's `getAdjacentOffsets`), so every hex layout
+ * is right with no parity arithmetic here; a radius of 0 never asks it.
+ * @param {{i: number, j: number}} centre
+ * @param {number} radius
+ * @param {(offset: {i: number, j: number}) => Array<{i: number, j: number}>} adjacentOf
+ * @returns {Array<{i: number, j: number}>}
+ */
+export function footprintOffsets(centre, radius, adjacentOf) {
+  const first = { i: centre.i, j: centre.j };
+  const seen = new Map([[hexKeyOf(first), first]]);
+  let ring = [first];
+  for (let depth = 0; depth < radius; depth++) {
+    const next = [];
+    for (const offset of ring) {
+      for (const n of adjacentOf(offset) ?? []) {
+        const key = hexKeyOf(n);
+        if (seen.has(key)) continue;
+        const cell = { i: n.i, j: n.j };
+        seen.set(key, cell);
+        next.push(cell);
+      }
+    }
+    ring = next;
+  }
+  return [...seen.values()];
 }
 
 /**
@@ -617,26 +672,21 @@ async function sendRegionWrites(scene, { updates = [], removals = [] }) {
 }
 
 /**
- * The writes that take one cell out of a layer's regions, `except` one aside:
- * each region still holding other cells is updated with its shapes rewritten,
- * one left with nothing is deleted.
+ * The writes that take cells out of a layer's regions, `except` one aside:
+ * each region still holding other cells is updated once, with its shapes
+ * rewritten for all the cells, one left with nothing is deleted.
  */
-function cellStrips(regions, key, except = null) {
+function cellStrips(regions, keys, except = null) {
   const updates = [];
   const removals = [];
   for (const region of regions) {
     if (region === except) continue;
-    const next = withCellRemoved(region.toObject().shapes ?? [], key);
+    const next = withCellsRemoved(region.toObject().shapes ?? [], keys);
     if (!next.changed) continue;
     if (next.shapes.length) updates.push({ _id: region.id, shapes: next.shapes });
     else removals.push(region.id);
   }
   return { updates, removals };
-}
-
-/** Remove one cell from every region of one layer it appears in; the other layers keep theirs. */
-async function eraseHexEverywhere(scene, key, layer = "terrain") {
-  await sendRegionWrites(scene, cellStrips(layerRegionsOf(scene, layer), key));
 }
 
 /** The visibility a layer's regions are made with: everyone's, the Regions control's alone, or a GM's. */
@@ -647,17 +697,23 @@ function regionVisibilityOf(spec) {
   return V.GAMEMASTER ?? 1;
 }
 
-/** One cell's paint, read and written as one step of the scene's queue. */
-async function paintCell(scene, spec, key, value, layer) {
+/**
+ * A brush's cells painted together, read and written as one step of the
+ * scene's queue: the cells leave the layer's other regions and join the
+ * value's in one update call, a region left empty goes in one delete call, and
+ * a value with no region yet gets one create holding every cell. A null value
+ * erases the cells from the layer.
+ */
+async function paintCells(scene, spec, keys, value, layer) {
   const regions = layerRegionsOf(scene, layer);
   if (value == null) {
-    await eraseHexEverywhere(scene, key, layer);
+    await sendRegionWrites(scene, cellStrips(regions, keys));
     return true;
   }
   const target = regions.find((r) => r.getFlag(MODULE_ID, spec.flag) === value) ?? null;
-  const { updates, removals } = cellStrips(regions, key, target);
+  const { updates, removals } = cellStrips(regions, keys, target);
   if (target) {
-    const next = withCellAdded(target.toObject().shapes ?? [], key);
+    const next = withCellsAdded(target.toObject().shapes ?? [], keys);
     if (!next.changed && !updates.length && !removals.length) return false;
     if (next.changed) updates.push({ _id: target.id, shapes: next.shapes });
     await sendRegionWrites(scene, { updates, removals });
@@ -675,7 +731,7 @@ async function paintCell(scene, spec, key, value, layer) {
       // Unlocked, so core's grid tool reaches the cells; locking is for the
       // regions an import draws.
       locked: false,
-      shapes: withCellAdded([], key).shapes,
+      shapes: withCellsAdded([], keys).shapes,
       flags: { [MODULE_ID]: { [spec.flag]: value } },
     },
   ]);
@@ -683,23 +739,52 @@ async function paintCell(scene, spec, key, value, layer) {
 }
 
 /**
- * Paint the hex containing `point` with a layer's value (or erase it from that
- * layer, when `value` is null). One value per hex per layer: the cell is taken
- * out of the layer's other regions and added to the value's region, in one
- * region update, the region created on first use and tinted, and one left
- * with no cell deleted. A region is visible to everyone where its layer is
- * registered `visible` (a hex map's terrain is the map), only on the Regions
- * control where it is `regionsOnly` (a territory, which its map mode draws),
- * and for a GM otherwise. Writes to a scene run one after another, so a drag
- * that fires faster than the server answers loses no cell.
+ * The cells a brush of `radius` rings paints around the hex containing
+ * `point`: the grid's own footprint (`footprintOffsets`), the centre hex first.
+ * A ring cell whose centre lies outside the scene's own rectangle
+ * (`sceneRect`, the map without core's padding around it) is dropped, so a
+ * stroke at the edge paints no hex off the map; the centre hex, the one under
+ * the pointer, always stays. A scene that states no rectangle keeps every
+ * cell.
+ */
+function brushKeys(scene, point, radius) {
+  const reach = Math.min(BRUSH_RADII.at(-1), Math.max(0, Math.round(Number(radius)) || 0));
+  const centre = scene.grid.getOffset(point);
+  const rect = scene.dimensions?.sceneRect;
+  const inside = (offset) => {
+    if (!rect) return true;
+    const c = scene.grid.getCenterPoint(offset);
+    return c.x >= rect.x && c.x < rect.x + rect.width && c.y >= rect.y && c.y < rect.y + rect.height;
+  };
+  return footprintOffsets(centre, reach, (o) => scene.grid.getAdjacentOffsets(o))
+    .filter((offset, n) => n === 0 || inside(offset))
+    .map(hexKeyOf);
+}
+
+/**
+ * Paint the hexes a brush of `radius` rings covers around the hex containing
+ * `point` with a layer's value (or erase them from that layer, when `value` is
+ * null). One value per hex per layer: the cells are taken out of the layer's
+ * other regions and added to the value's region, in one region update, the
+ * region created on first use and tinted, and one left with no cell deleted.
+ * A region is visible to everyone where its layer is registered `visible` (a
+ * hex map's terrain is the map), only on the Regions control where it is
+ * `regionsOnly` (a territory, which its map mode draws), and for a GM
+ * otherwise. Writes to a scene run one after another, so a drag that fires
+ * faster than the server answers loses no cell.
  * @returns {Promise<boolean>} whether anything was written
  */
-export async function paintHexAt(scene, point, value, layer = "terrain") {
+export async function paintHexesAt(scene, point, value, layer = "terrain", radius = 0) {
   const spec = layerSpec(layer);
   if (!spec || !game.user.isGM || !isHexScene(scene)) return false;
   if (value != null && !paintableValues(layer).includes(value)) return false;
-  const key = hexKeyOf(scene.grid.getOffset(point));
-  return serialized(scene, () => paintCell(scene, spec, key, value, layer));
+  const keys = brushKeys(scene, point, radius);
+  return serialized(scene, () => paintCells(scene, spec, keys, value, layer));
+}
+
+/** Paint, or erase, the one hex containing `point`; `paintHexesAt` at radius 0. */
+export function paintHexAt(scene, point, value, layer = "terrain") {
+  return paintHexesAt(scene, point, value, layer, 0);
 }
 
 /**
@@ -799,6 +884,9 @@ class TerrainPaintSession {
   /** The layer the brush paints, a registered layer's key; this session's own, never stored. */
   layer = "terrain";
 
+  /** The brush's size in rings of hexes around the one under the pointer (`BRUSH_RADII`); this session's own, never stored. */
+  radius = 0;
+
   /**
    * What armed the brush: "tool" (the toolbar's terrain tool, which disarms it
    * when toggled off), "sheet" (a party sheet's paint chip) or "palette" (a
@@ -875,6 +963,15 @@ class TerrainPaintSession {
     this.#notify();
   }
 
+  /** Set the brush size, held to the radii the palette offers; the palette redraws when it changed. */
+  setRadius(radius) {
+    const n = Math.round(Number(radius));
+    const next = Math.min(BRUSH_RADII.at(-1), Math.max(BRUSH_RADII[0], Number.isFinite(n) ? n : 0));
+    if (next === this.radius) return;
+    this.radius = next;
+    this.#notify();
+  }
+
   #remembered(layer) {
     const values = paintableValues(layer);
     const last = this.#lastBrush[layer];
@@ -904,9 +1001,26 @@ class TerrainPaintSession {
         this.#lastKey = null;
       },
     });
+    document.addEventListener("keydown", this.#keyHandler);
   }
 
+  /**
+   * Escape puts the brush down and leaves the palette open: the key is taken
+   * before core's dismiss binding, which would close every window with it. A key
+   * from a field the user is typing in passes untouched. A brush the toolbar
+   * armed also puts the toolbar at rest.
+   */
+  #keyHandler = (ev) => {
+    if (ev.code !== "Escape" || isEditableTarget(ev)) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    const byTool = this.armedBy === "tool";
+    this.disarm();
+    if (byTool) restGroupAtOff();
+  };
+
   #teardown() {
+    if (this.#container) document.removeEventListener("keydown", this.#keyHandler);
     this.#container?.destroy({ children: true });
     this.#container = null;
     this.#lastKey = null;
@@ -938,8 +1052,9 @@ class TerrainPaintSession {
     const scene = canvas.scene;
     const value = this.brush === "erase" ? null : this.brush;
     const layer = this.layer;
+    const radius = this.radius;
     this.#paintQueue = this.#paintQueue
-      .then(() => paintHexAt(scene, point, value, layer))
+      .then(() => paintHexesAt(scene, point, value, layer, radius))
       .catch((err) => console.error(`${MODULE_ID} | terrain paint failed`, err));
   }
 }
@@ -985,9 +1100,10 @@ const { ApplicationV2, HandlebarsApplicationMixin } = globalThis.foundry?.applic
 };
 
 /**
- * The brush picker: the registered layers as pills at its head (a layer with
+ * The brush picker: the registered layers as tabs at its head (a layer with
  * no value to paint is left out), then one swatch per value of the chosen
- * layer (grouped where the layer registers groups), and the eraser.
+ * layer (grouped where the layer registers groups), the eraser, and the
+ * brush's size.
  */
 export class TerrainPaletteApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
@@ -996,7 +1112,11 @@ export class TerrainPaletteApp extends HandlebarsApplicationMixin(ApplicationV2)
     // Two columns of swatches: wide enough that a kind's full name shows.
     position: { width: 380 },
     window: { title: "ACKS-BATTLEMAP.terrain.palette", icon: "fa-solid fa-paintbrush" },
-    actions: { pickBrush: TerrainPaletteApp.#pickBrush, pickLayer: TerrainPaletteApp.#pickLayer },
+    actions: {
+      pickBrush: TerrainPaletteApp.#pickBrush,
+      pickLayer: TerrainPaletteApp.#pickLayer,
+      pickSize: TerrainPaletteApp.#pickSize,
+    },
   };
 
   static PARTS = {
@@ -1030,6 +1150,18 @@ export class TerrainPaletteApp extends HandlebarsApplicationMixin(ApplicationV2)
         active: l.key === layer,
       })),
       groups,
+      // The label's count is computed, so the lang holds no figure of its own.
+      sizes: BRUSH_RADII.map((radius) => {
+        const cells = brushCellCount(radius);
+        return {
+          radius,
+          label: cells === 1
+            ? game.i18n.localize(`${LANG_PREFIX}.terrain.sizeHex`)
+            : game.i18n.format(`${LANG_PREFIX}.terrain.sizeHexes`, { n: cells }),
+          tip: `${LANG_PREFIX}.terrain.sizeTip${radius}`,
+          active: terrainPaint.radius === radius,
+        };
+      }),
       erasing: terrainPaint.brush === "erase",
       armed: !!terrainPaint.brush,
     };
@@ -1063,6 +1195,10 @@ export class TerrainPaletteApp extends HandlebarsApplicationMixin(ApplicationV2)
 
   static async #pickLayer(_event, target) {
     terrainPaint.setLayer(target.dataset.layer);
+  }
+
+  static async #pickSize(_event, target) {
+    terrainPaint.setRadius(Number(target.dataset.radius));
   }
 }
 

@@ -10,6 +10,16 @@
     {{#if armedHint}}<div class="acks-extras-battlemap-sub">{{armedHint}}</div>{{/if}}
   {{/if}}
 
+  {{! The toolbar's Clear all samples keeps what it removed until something
+      makes it stale; this is the way back. The button's name carries the
+      summary, and the empty data-tooltip shows that name on hover. }}
+  {{#if clearedLine}}
+    <div class="acks-extras-battlemap-cleared">
+      <span>{{clearedLine}}</span>
+      <button type="button" data-action="restoreSamples" aria-label="{{restoreAria}}" data-tooltip="">{{localize "ACKS-BATTLEMAP.samples.restore"}}</button>
+    </div>
+  {{/if}}
+
   {{! What this scene IS. Everything below reads differently under each answer,
       so the answer is asked first rather than inferred from the fields. }}
   <div class="acks-extras-battlemap-rule"><span>{{localize "ACKS-BATTLEMAP.setup.title"}}</span></div>
@@ -46,7 +56,7 @@
         <label class="acks-extras-battlemap-field">
           <span>{{mapCellLabel}}</span>
           <div class="acks-extras-battlemap-withunit">
-            <input type="number" name="mapCellFeet" min="0" step="any" value="{{opts.mapCellFeet}}" placeholder="{{mapCellFeet}}">
+            <input type="number" name="mapCellFeet" min="0" step="any" value="{{opts.mapCellFeet}}" placeholder="{{mapCellFeet}}" {{#if mapCellTip}}data-tooltip-text="{{mapCellTip}}"{{/if}}>
             <span>{{unitLabel}}</span>
           </div>
         </label>
@@ -54,7 +64,7 @@
         {{#if mapChips.length}}
           <div class="acks-extras-battlemap-chips">
             {{#each mapChips}}
-              <button type="button" data-action="mapChip" data-value="{{value}}" class="{{#if active}}active{{/if}}">{{value}}</button>
+              <button type="button" data-action="mapChip" data-value="{{value}}" class="{{#if active}}active{{/if}}" aria-label="{{aria}}" data-tooltip-text="{{tip}}">{{value}}</button>
             {{/each}}
           </div>
         {{/if}}
@@ -115,11 +125,11 @@
           {{#unless @root.isHex}}
           <label class="acks-extras-battlemap-spans">
             <span>{{localize "ACKS-BATTLEMAP.samples.across"}}</span>
-            <input class="acks-extras-battlemap-count" type="number" name="boxCells.{{index}}.x" min="1" step="1" value="{{across}}" aria-label="{{localize 'ACKS-BATTLEMAP.samples.acrossAria' n=number}}">
+            <input class="acks-extras-battlemap-count" type="number" name="boxCells.{{index}}.x" min="1" step="1" value="{{across}}" aria-label="{{localize 'ACKS-BATTLEMAP.samples.acrossAria' n=number}}" data-tooltip="">
           </label>
           <label class="acks-extras-battlemap-spans">
             <span>{{localize "ACKS-BATTLEMAP.samples.down"}}</span>
-            <input class="acks-extras-battlemap-count" type="number" name="boxCells.{{index}}.y" min="1" step="1" value="{{down}}" aria-label="{{localize 'ACKS-BATTLEMAP.samples.downAria' n=number}}">
+            <input class="acks-extras-battlemap-count" type="number" name="boxCells.{{index}}.y" min="1" step="1" value="{{down}}" aria-label="{{localize 'ACKS-BATTLEMAP.samples.downAria' n=number}}" data-tooltip="">
           </label>
           {{/unless}}
           <button type="button" data-action="deleteSample" data-kind="squares" data-index="{{index}}" aria-label="{{localize 'ACKS-BATTLEMAP.samples.drop'}}" data-tooltip=""><i class="fa-solid fa-xmark"></i></button>
@@ -132,7 +142,7 @@
     <ul class="acks-extras-battlemap-samples">
       {{#each cornerRows}}
         <li>
-          <span>{{label}}</span>
+          <span data-tooltip-text="{{tip}}">{{label}}</span>
           <button type="button" data-action="deleteSample" data-kind="corners" data-index="{{index}}" aria-label="{{localize 'ACKS-BATTLEMAP.samples.drop'}}" data-tooltip=""><i class="fa-solid fa-xmark"></i></button>
         </li>
       {{/each}}
@@ -142,7 +152,7 @@
   {{#if scaleRow}}
     <ul class="acks-extras-battlemap-samples">
       <li>
-        <span>{{scaleRow.label}}</span>
+        <span data-tooltip-text="{{scaleRow.tip}}">{{scaleRow.label}}</span>
         <label class="acks-extras-battlemap-spans">
           <span>{{localize "ACKS-BATTLEMAP.samples.reads"}}</span>
           <input type="number" name="scaleValue" min="0" step="any" value="{{opts.scaleValue}}">
@@ -163,14 +173,14 @@
       <label class="acks-extras-battlemap-field">
         <span>{{localize "ACKS-BATTLEMAP.scale.output"}}</span>
         <div class="acks-extras-battlemap-withunit">
-          <input type="number" name="outputFeet" min="0" step="any" value="{{opts.outputFeet}}" placeholder="{{outputFeet}}">
+          <input type="number" name="outputFeet" min="0" step="any" value="{{opts.outputFeet}}" placeholder="{{outputFeet}}" {{#if outputTip}}data-tooltip-text="{{outputTip}}"{{/if}}>
           <span>{{unitLabel}}</span>
         </div>
       </label>
       <p class="acks-extras-battlemap-hint">{{localize "ACKS-BATTLEMAP.scale.outputHint"}}</p>
       <div class="acks-extras-battlemap-chips">
         {{#each outputChips}}
-          <button type="button" data-action="outputChip" data-value="{{value}}" class="{{#if active}}active{{/if}}">{{value}}</button>
+          <button type="button" data-action="outputChip" data-value="{{value}}" class="{{#if active}}active{{/if}}" aria-label="{{aria}}" data-tooltip-text="{{tip}}">{{value}}</button>
         {{/each}}
       </div>
     </div>
@@ -181,14 +191,14 @@
       <label class="acks-extras-battlemap-field">
         <span>{{localize "ACKS-BATTLEMAP.scale.rulerCell"}}</span>
         <div class="acks-extras-battlemap-withunit">
-          <input type="number" name="outputFeet" min="0" step="any" value="{{opts.outputFeet}}" placeholder="{{outputFeet}}">
+          <input type="number" name="outputFeet" min="0" step="any" value="{{opts.outputFeet}}" placeholder="{{outputFeet}}" {{#if outputTip}}data-tooltip-text="{{outputTip}}"{{/if}}>
           <span>{{unitLabel}}</span>
         </div>
       </label>
       <p class="acks-extras-battlemap-hint">{{localize "ACKS-BATTLEMAP.scale.rulerCellHint"}}</p>
       <div class="acks-extras-battlemap-chips">
         {{#each outputChips}}
-          <button type="button" data-action="outputChip" data-value="{{value}}" class="{{#if active}}active{{/if}}">{{value}}</button>
+          <button type="button" data-action="outputChip" data-value="{{value}}" class="{{#if active}}active{{/if}}" aria-label="{{aria}}" data-tooltip-text="{{tip}}">{{value}}</button>
         {{/each}}
       </div>
     </div>
@@ -200,12 +210,12 @@
 
   <label class="acks-extras-battlemap-field">
     <span>{{gridPxLabel}}</span>
-    <input type="number" name="gridSizePx" min="0" step="1" value="{{opts.gridSizePx}}" placeholder="{{gridSizePx}}">
+    <input type="number" name="gridSizePx" min="0" step="1" value="{{opts.gridSizePx}}" placeholder="{{gridSizePx}}" data-tooltip-text="{{gridSizeTip}}">
   </label>
   <p class="acks-extras-battlemap-hint">{{gridPxHint}}</p>
 
   {{#if scaleClamped}}
-    <p class="acks-extras-battlemap-warn"><i class="fa-solid fa-triangle-exclamation"></i> {{localize "ACKS-BATTLEMAP.warn.scaleClamped" distance=scaleDistance units=unitLabel}}</p>
+    <p class="acks-extras-battlemap-warn" data-tooltip-text="{{scaleClampedTip}}"><i class="fa-solid fa-triangle-exclamation"></i> {{localize "ACKS-BATTLEMAP.warn.scaleClamped" distance=scaleDistance units=unitLabel}}</p>
   {{/if}}
   {{#if warnRepitch}}
     <p class="acks-extras-battlemap-warn"><i class="fa-solid fa-triangle-exclamation"></i> {{localize "ACKS-BATTLEMAP.warn.repitch"}}</p>

@@ -320,6 +320,28 @@
   border-radius: var(--acks-radius);
 }
 
+/* The line that offers back what the toolbar's Clear all samples removed. */
+.acks-extras-battlemap-cleared {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 8px;
+  padding: 4px 8px;
+  border-left: 3px solid var(--acks-spot);
+  background: var(--acks-paper-warm);
+  font-size: var(--acks-fs-base);
+  line-height: 1.35;
+}
+
+.acks-extras-battlemap-cleared button {
+  flex: 0 0 auto;
+  width: auto;
+  padding: 1px 8px;
+  line-height: 1.4;
+  border-radius: var(--acks-radius);
+}
+
 .acks-extras-battlemap-warn {
   margin: 4px 0;
   color: var(--acks-danger-ink);
@@ -478,7 +500,8 @@
   text-align: left;
 }
 
-.acks-extras-terrain-swatch.is-active {
+.acks-extras-terrain-swatch.is-active,
+.acks-extras-terrain-size.is-active {
   outline: 2px solid var(--acks-burgundy);
 }
 
@@ -507,11 +530,13 @@
   font-size: var(--acks-fs-label);
 }
 
-/* The layer pills at the palette's head, and the Map modes window's mode
-   pills: which question the brush answers, or the map shows. One column per
-   pill, however many layers or modes are registered. The chosen one takes the
-   reversed band, as an active chip does. */
+/* The layer tabs at the palette's head, the brush's size buttons, and the Map
+   modes window's mode pills: which question the brush answers, how large it
+   paints, or the map shows. One column per button, however many layers or
+   modes are registered. The chosen one takes the reversed band, as an active
+   chip does. */
 .acks-extras-terrain-layers,
+.acks-extras-terrain-sizes,
 .acks-extras-map-modes-pills {
   display: grid;
   grid-auto-flow: column;
@@ -522,7 +547,6 @@
 .acks-extras-terrain-layer,
 .acks-extras-map-mode {
   padding: calc(3px * var(--acks-extras-k)) calc(6px * var(--acks-extras-k));
-  border-radius: calc(999px * var(--acks-extras-k));
   font-size: var(--acks-fs-label);
   letter-spacing: var(--acks-caps-tracking, 0.05em);
   text-transform: var(--acks-caps);
@@ -531,20 +555,56 @@
   white-space: nowrap;
 }
 
-.acks-extras-terrain-layer.is-active,
+.acks-extras-map-mode {
+  border-radius: calc(999px * var(--acks-extras-k));
+}
+
 .acks-extras-map-mode.is-active {
   background: var(--acks-burgundy);
   color: var(--acks-on-burgundy);
   border-color: var(--acks-spot);
 }
 
-/* A group's name over its swatches, for a layer that registers groups. */
+/* The layers read as tabs: square, joined along a rule, the inactive ones
+   bare and the chosen one the reversed band. The strip's own selector
+   outranks the design system's button rules, which win a tie. */
+.acks-extras-terrain-layers {
+  gap: 0;
+  border-bottom: calc(2px * var(--acks-extras-k)) solid var(--acks-spot);
+}
+
+.acks-extras-terrain-layers .acks-extras-terrain-layer {
+  border: none;
+  border-radius: 0;
+  background: transparent;
+}
+
+.acks-extras-terrain-layers .acks-extras-terrain-layer.is-active {
+  background: var(--acks-burgundy);
+  color: var(--acks-on-burgundy);
+}
+
+/* The size buttons: a swatch's padding, and the chosen one marked as an
+   active swatch is (its rule above). */
+.acks-extras-terrain-size {
+  padding: 0.2rem 0.35rem;
+  font-size: var(--acks-fs-label);
+  white-space: nowrap;
+}
+
+/* The caption over a control group: what the group sets. A swatch group's
+   name shares it. */
+.acks-extras-battlemap-caption,
 .acks-extras-terrain-group {
   font-family: var(--acks-caps-font, var(--acks-font-display));
   font-size: var(--acks-fs-label);
   letter-spacing: var(--acks-caps-tracking, 0.1em);
   text-transform: var(--acks-caps);
   color: var(--acks-spot);
+}
+
+/* A group's name over its swatches, for a layer that registers groups. */
+.acks-extras-terrain-group {
   margin-top: calc(4px * var(--acks-extras-k));
 }
 

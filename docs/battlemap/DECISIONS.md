@@ -676,3 +676,77 @@ remain the explicit ways to re-fit.
 **Cost.** A token placed at a prototype size that the prototype later changed
 keeps the old size through a re-create, until Rescale or the reset chip re-fits it.
 
+## 2026-11-27 — The brush paints a neighbourhood, Escape puts it down, and its layer pick is a tab
+
+Three calls from defect batch B18, drawn on one board and approved by the batch
+under the owner's "Bugs: just fix them" ruling (2026-11-25) and its three
+principles: every value has a control, everything has a manual override or
+entry point, nothing is buried in a hidden table. Brush sizes are the owner's
+own request ("would be cool to select larger brush sizes", ledger row T-0910),
+taken off ROADMAP's brush row, which keeps the flood fill.
+
+- **The palette offers three brush sizes**: the hex under the pointer, it and
+  the ring around it, it and two rings. The faces count the cells (1, 7, 19)
+  and the tooltips say which. A press paints the whole footprint, its cells
+  outside the scene's rectangle dropped, in one write of the layer's regions
+  inside the scene's write queue: one update carries every strip and the
+  value's add, an emptied region goes in one delete, a new value's region in
+  one create. A drag writes again only when its centre hex changes, and Erase
+  takes the same footprint. The footprint walks core's `getAdjacentOffsets`
+  ring by ring, so every hex type is right with no parity rule of the
+  module's own. The size is the client's, like the layer: kept while the
+  window is open, never stored.
+- **Escape puts an armed brush down** and rests the group where the toolbar
+  armed it, as the capture modes' Escape does (*2026-08-26 The tool group has
+  a resting state, and Escape leaves*); the palette stays open on its
+  disarmed hint. A key typed in a field is the field's. Before this, core's
+  dismiss binding answered Escape by closing every open window, the palette
+  among them, and the palette's close disarmed: the brush went down only with
+  everything else on screen.
+- **The palette's layer pick is a row of tabs under a visible "Brush paints"
+  caption, and the Map modes window keeps its pills under "Map shows".** The
+  two groups drew the same rounded chips with the same two words and no
+  caption, one choosing the layer a stroke writes and the other the layer the
+  map draws (T-0601). Tabs fit the palette because a pick there swaps the
+  swatch set beneath it.
+
+**Rejected.**
+- *A free radius or a slider*: it hides how many hexes a press writes, which
+  the three faces state; a further size is one more entry in the offered list.
+- *A write per cell of the footprint*: nineteen queued region updates for one
+  hex of drag.
+- *Escape left to core's dismiss*: it closes the Judge's other windows to put
+  the brush down.
+- *Renaming either group's buttons*: the words are the layers' and the modes'
+  own names, which other surfaces use; the caption says what the pick decides.
+
+**Cost.** A large brush dragged across a border moves every hex of its
+footprint, those another value holds included, as a one-hex paint always has
+for its hex. Escape is held only while the brush is armed; with it down,
+Escape closes windows as core does.
+
+## 2026-11-27 — Removing samples: one word for it, and Clear all samples has a way back
+
+From defect batch B18 (T-0635), approved as the entry above. The capture tool
+**Eraser** shared its word with the palette's **Erase**, which unpaints hexes,
+and **Wipe** cleared every sample at once with no hint and no way back.
+
+- The capture tool is **Remove samples** (`fa-xmark`, the glyph of a sample
+  row's own remove button), and its hint stays "Click a sample to remove it."
+  A sample row's button is named "Remove this sample".
+- **Wipe is Clear all samples**, still one press with no confirm. Its notice
+  names what it cleared, and Map setup shows a "Cleared: …" line with
+  **Restore**, which puts back exactly what was cleared. The line goes when a
+  new sample is drawn, Apply runs or the scene changes. With nothing to clear
+  the press says so and changes nothing. A bake still clears the samples with
+  no Restore: they describe the image the bake replaced.
+
+**Rejected.**
+- *A confirm before clearing*: a prompt in the way of the Judge's own press,
+  where a way back costs the press nothing.
+- *Keeping Restore after a new sample*: the restored set would mix with
+  samples drawn since, for a fit the Judge has already moved past.
+
+**Cost.** The cleared set is held by this client's session and is lost on a
+reload.
+
