@@ -76,6 +76,17 @@
     </section>
   {{/if}}
 
+  {{!-- What a feature says of the whole group's stacks (the group-kits service): a
+        line and its press. Drawn only where the seat can place tokens. --}}
+  {{#if kitStrip}}
+    <div class="stack-control acks-lib-group-strip">
+      <span class="stack-control-line" data-tooltip-text="{{kitStrip.lineTip}}">{{kitStrip.line}}</span>
+      <button type="button" class="stack-control-press" data-action="kitsOpen" data-tooltip-text="{{kitStrip.tip}}" aria-label="{{kitStrip.label}}">
+        <i class="{{kitStrip.icon}}" inert></i> {{kitStrip.label}}
+      </button>
+    </div>
+  {{/if}}
+
   {{!-- The stacks. Drop an actor anywhere below to add one; drop onto a stack to
         re-point it. --}}
   {{#each stacks}}
@@ -163,6 +174,11 @@
                 <span class="member-name">{{this.name}}</span>
                 <span class="member-state state-{{this.state}}">{{this.stateLabel}}</span>
                 {{#if this.hp}}<span class="member-hp">{{this.hp.value}}/{{this.hp.max}}</span>{{/if}}
+                {{#if this.kit}}
+                  <span class="member-kit" data-tooltip-text="{{this.kit.lineTip}}">{{this.kit.line}}</span>
+                  <button type="button" class="icon" data-action="kitBody" data-tooltip-text="{{this.kit.tip}}"
+                          aria-label="{{this.kit.label}}"><i class="{{this.kit.icon}}" inert></i></button>
+                {{/if}}
                 {{#if @root.editable}}
                   <button type="button" class="icon" data-action="detach" data-tooltip
                           aria-label="{{localize 'ACKS-LIB.group.detach'}}">➜</button>

@@ -50,6 +50,7 @@ import { ORG_ACTIONS, bindOfficerDrops, chartContext, nestedGroups, restoreHeldD
 import { generateFromTemplate } from "../template-generate.mjs";
 import { pinOptionRows } from "../template-logic.mjs";
 import { bindPinLabels, pinContext } from "../template-pins.mjs";
+import * as services from "../services.mjs";
 import { makeLoc } from "../util.mjs";
 import { coinCount, coinTotalGC } from "../money-logic.mjs";
 import { ownCoin } from "../money.mjs";
@@ -93,6 +94,8 @@ export class GroupSheet extends PicksMixin(HandlebarsApplicationMixin(foundry.ap
       deleteRecord: GroupSheet.#onDeleteRecord,
       removeStack: GroupSheet.#onRemoveStack,
       rollEncounter: GroupSheet.#onRollEncounter,
+      kitsOpen: GroupSheet.#onKitsOpen,
+      kitBody: GroupSheet.#onKitBody,
       ...ORG_ACTIONS,
       joinFaction: GroupSheet.#onJoinFaction,
       makeFaction: GroupSheet.#onMakeFaction,
@@ -125,6 +128,11 @@ export class GroupSheet extends PicksMixin(HandlebarsApplicationMixin(foundry.ap
     const sources = await Promise.all(sys.stacks.map(stackSource));
     const judge = game.user.isGM && this.isEditable;
 
+    context.canDeploy = this.isEditable && groups.canDeploy(this.actor);
+    // What the feature that gives kits says of the group and of a body's kit; lib names no kit.
+    const kits = context.canDeploy ? services.get("group-kits") : null;
+    context.kitStrip = kits?.strip?.(this.actor) ?? null;
+
     const viewFor = (stack) => (m) => ({
       key: m.key,
       ordinal: m.ordinal,
@@ -134,9 +142,9 @@ export class GroupSheet extends PicksMixin(HandlebarsApplicationMixin(foundry.ap
       note: m.note,
       hp: m.delta?.system?.hp ?? null,
       hasActor: !!m.actorUuid,
+      kit: m.state === GROUP_STATE.materialized ? (kits?.member?.(this.actor, stack, m) ?? null) : null,
     });
 
-    context.canDeploy = this.isEditable && groups.canDeploy(this.actor);
     context.dragTip = `ACKS-LIB.group.${context.canDeploy ? "dragRow" : "dragRowMove"}`;
     context.stacks = sys.stacks.map((stack, i) => {
       const view = viewFor(stack);
@@ -436,6 +444,18 @@ export class GroupSheet extends PicksMixin(HandlebarsApplicationMixin(foundry.ap
       if (target.isConnected) delete target.dataset.busy;
       this.render();
     }
+  }
+
+  /** The strip's Kits…: the kit feature opens its window onto the whole group. */
+  static async #onKitsOpen() {
+    await services.get("group-kits")?.open?.(this.actor, { scope: "group" });
+  }
+
+  /** A body's Kit: the same window, onto that body of its stack. */
+  static async #onKitBody(event, target) {
+    const stackKey = GroupSheet.#stackKey(target);
+    const memberKey = target.closest("[data-member-key]")?.dataset.memberKey;
+    if (stackKey && memberKey) await services.get("group-kits")?.open?.(this.actor, { scope: "body", stackKey, memberKey });
   }
 
   static async #onRecall() {

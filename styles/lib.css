@@ -482,6 +482,14 @@
   font-variant-numeric: tabular-nums;
   font-size: var(--acks-fs-label);
 }
+/* A body's kit, as the kit feature words it (the group-kits service). */
+.acks-lib-group-sheet .member-kit {
+  font-size: var(--acks-fs-label);
+  color: var(--acks-ink-soft);
+}
+.acks-lib-group-sheet .acks-lib-group-strip {
+  padding: var(--acks-sp-2, 0.5rem) 0;
+}
 .acks-lib-group-sheet .member-note {
   font-style: italic;
   font-size: var(--acks-fs-label);

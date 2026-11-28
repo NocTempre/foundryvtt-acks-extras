@@ -6911,6 +6911,138 @@
     "context": {
       "openFull": "Open Full Monster Sheet"
     },
+    "kits": {
+      "how": { "hand": "given by hand", "roll": "drawn at random" },
+      "row": {
+        "none": "No kit",
+        "given": "Kit: {name}",
+        "off": "Kit: {name}, off its suits",
+        "own": "Kit: {label}",
+        "label": "No stat block, so no kit.",
+        "out": "takes no kit until its bodies are recalled",
+        "press": "Kit",
+        "pressTip": "Give this stack a kit, or draw one for it.",
+        "held": {
+          "label": "A stack with no stat block cannot wear a kit.",
+          "out": "Recall this stack's bodies from the map first."
+        }
+      },
+      "tip": {
+        "given": "{name}, {how}. {n} items went onto the stack's own creature with the kit's stat changes, counted from the kit's own contents. {cite}",
+        "own": "From the variant's own Kit choice: {label}. {cite}",
+        "none": "No kit given. The stack wears its creature's own stat block.",
+        "noCite": "The kit carries no page reference."
+      },
+      "strip": {
+        "line": "{given} of {n} stacks wear a given kit.",
+        "lineTip": "Counted from each stack's own record of the kit it was given.",
+        "press": "Kits…",
+        "pressTip": "Give kits to the stacks of this group, or draw them at random."
+      },
+      "member": {
+        "own": "Kit: {name} (+{added}, -{hidden} items)",
+        "lineTip": "{name} against its stack: {added} items added from this kit, {hidden} items of the stack's kit set aside.",
+        "press": "Kit",
+        "pressTip": "Give this body a kit of its own. The stack keeps its kit and no stack is split."
+      },
+      "window": {
+        "title": "Kits · {name}",
+        "scope": "Give to",
+        "scopeGroup": "The whole group",
+        "scopeStack": "One stack",
+        "scopeBody": "One body",
+        "whichStack": "Which stack",
+        "whichBody": "Which body",
+        "newBody": "A new individual from the stack",
+        "tools": "Tool",
+        "toolRandom": "Pick at random",
+        "toolChoose": "Choose a kit"
+      },
+      "random": {
+        "hint": "Each stack draws one kit from the library kits that suit it, each as likely as the next.",
+        "drawHeading": "Draw",
+        "drawHint": "Drawn at the scope chosen above. On the group or a stack, each stack a kit suits draws one. On one body, the kit is that body's own and stays recorded on its stack.",
+        "leaveHand": "Leave kits given by hand alone",
+        "stacks": "Stacks",
+        "canDraw": "{n} of {m} can draw",
+        "colStack": "Stack",
+        "colBodies": "Bodies",
+        "colKits": "Kits that suit",
+        "suitCount": "{n} kits",
+        "none": "none suits: left as it is",
+        "hand": "{name}, given by hand: left alone",
+        "out": "bodies on the map: recall them first",
+        "label": "no stat block",
+        "rowTip": "{n} kits suit {stack}: {names}.",
+        "bodiesTip": "The stack's living bodies, from its own count."
+      },
+      "list": {
+        "heading": "Kits",
+        "inLibrary": "{n} in the library",
+        "onlySuits": "Only those that suit",
+        "suits": "Suits {what}",
+        "says": "Says nothing of what it suits.",
+        "notSuit": "Does not suit this stack. A Judge may give it; the row is marked.",
+        "items": "{n} items",
+        "open": "Open",
+        "suitsOpen": "What it suits…",
+        "takeOff": "Take off the given kit",
+        "takeOffLine": "{name} comes off: its items and its stat changes go, and nothing else does.",
+        "empty": "No kit in the library to show. Kits come from the Items sidebar and the kit compendia.",
+        "itemsTip": "{n} items: {kinds}. Read from the kit's own contents."
+      },
+      "change": {
+        "heading": "This will change",
+        "give": "{n} bodies of {stack} wear {kit}",
+        "giveGroup": "Each stack {kit} suits wears it",
+        "body": "{name} of {stack} wears {kit}",
+        "off": "{stack} loses {kit}",
+        "stats": "Armour class, attacks, damage and movement follow the kit's stat changes",
+        "keeps": "Bodies with a kit of their own keep it",
+        "bodiesTip": "Counted from the stack's own headcount."
+      },
+      "foot": {
+        "random": "Nothing is given until Draw kits is pressed.",
+        "choose": "Nothing is rolled.",
+        "cancel": "Cancel",
+        "draw": "Draw kits",
+        "give": "Give kit",
+        "takeOff": "Take kit off",
+        "source": "Kits come from the Items sidebar and the kit compendia."
+      },
+      "result": {
+        "givenMany": "{kit} given to {n} stacks.",
+        "given": "{kit} given to {label}.",
+        "off": "{label} wears {kit}, which does not list it.",
+        "drawn": "{n} stacks drew a kit; {rest} were left as they are.",
+        "takenOff": "{n} kits taken off.",
+        "nothing": "Nothing changed.",
+        "missing": "{kit}: no library item for {words}."
+      },
+      "refused": {
+        "out": "{label} has bodies on the map: recall them first.",
+        "label": "{label} has no stat block, so no kit.",
+        "notOwner": "This seat may not change {label}.",
+        "noBase": "{label} has no creature to copy.",
+        "gone": "The stack or the kit is gone.",
+        "noBody": "{label} has no body to give it to.",
+        "none": "{label} has no kit to take off."
+      },
+      "suit": {
+        "section": "Kit",
+        "offer": "Offer this bundle as a kit",
+        "cite": "Page reference",
+        "citeHint": "Shown in the kit's tooltips.",
+        "suitsHeading": "Suits",
+        "suitsHint": "Leave a group empty for any.",
+        "variants": "Variants",
+        "roles": "Ranks",
+        "troops": "Troop types",
+        "listHint": "Keys, comma separated.",
+        "saved": "Saved.",
+        "contents": "{n} items, edited on the bundle's own sheet."
+      }
+    },
     "tab": {
       "statblock": "Statblock",
       "classification": "Classification",
