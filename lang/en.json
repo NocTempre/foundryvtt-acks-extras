@@ -1543,6 +1543,7 @@
   "ACKS-LIB.rollCard.colTarget": "Target",
   "ACKS-LIB.rollCard.colResult": "Result",
   "ACKS-LIB.rollCard.colActions": "Actions",
+  "ACKS-LIB.rollAudience.toJudges": "Rolled for the Judges.",
   "ACKS-LIB.surprise.surprised": "Surprised",
   "ACKS-LIB.surprise.notSurprised": "Not surprised",
   "ACKS-LIB.surprise.hiddenNote": "Hidden — Judges only",

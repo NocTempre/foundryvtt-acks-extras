@@ -12,8 +12,9 @@
  * the roller is a GM. Foundry shows a blind message's author `???` in place of
  * its content, and the card's body carries the mark core's render hook
  * withholds. The message carries no roll, as core's carries none: a whisper
- * that does is shown to every seat as a placeholder. Every other throw runs
- * core's roll.
+ * that does is shown to every seat as a placeholder. A public line, which
+ * throw and by whom, precedes the post where the actor has a player owner
+ * (`postNotice`). Every other throw runs core's roll.
  *
  * This is the method's one wrapper, so what else reaches an adventuring throw
  * rides it: both paths run inside `withAdventuringConditions`, which holds the
@@ -25,7 +26,7 @@
 import { MODULE_ID } from "../constants.mjs";
 import { gmIds } from "../util.mjs";
 import { rollDetailsDialog, skipDialogFor, situationalTerm } from "../roll-dialog.mjs";
-import { showDice } from "../roll-audience.mjs";
+import { postNotice, showDice } from "../roll-audience.mjs";
 import { withAdventuringConditions } from "../status-effects.mjs";
 
 /** The `system.adventuring` keys whose throw is the Judge's to make in secret (RR 265). */
@@ -88,6 +89,7 @@ export async function rollSecretAdventuring(actor, advKey, { event, target: stat
   }
 
   const whisper = blind ? gmIds() : [game.user.id];
+  await postNotice({ actor, subtitle: game.i18n.localize(`ACKS.adventuring.${advKey}`) });
   await showDice(roll, { whisper, blind });
   await ChatMessage.create({
     speaker: ChatMessage.getSpeaker({ actor }),

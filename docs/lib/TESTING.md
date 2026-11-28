@@ -1526,6 +1526,19 @@ window is its header's.
    repeat step 2.
    **Observable:** the call's fourth argument is the GM ids and its fifth is
    `true`; the message carries no `sound`. Delete the stub.
+8. **The public line, from two player seats and the GM seat.** Find or build
+   "Secret Thrower" under marker `lib/f2-secret-throw` (a `character` the
+   Player seat owns) and a second `character` under marker
+   `lib/f2-secret-throw-judge` that no Player owns. Repeat step 2 on seat A.
+   **Observable:** two messages, in this order. The first is public (no
+   `whisper`, `rolls.length === 0`), speaker the character, a card titled with
+   its name, the subtitle "Searching" and the note "Rolled for the Judges.",
+   with no figure and no success or failure word; it is `visible` on seats A
+   and B and on the GM seat. The second is step 1's blind message: `visible`
+   on the GM seat only, so seat A's log shows the `???` stub beside the line
+   and seat B's shows the line alone. Then, on the GM seat, throw for the
+   second character. **Observable:** one message, the whispered post of
+   step 4, and no line on any seat.
 
 **Teardown.** `api.sweepTracked()`; delete the chat messages the steps posted
 by the ids read back from `game.messages`.

@@ -3660,3 +3660,40 @@ offline suite can show; the live walk does (TESTING, "The attack dialog reads
 the side from the map", step 8), and a stand-down on a hand-picked flank is
 ledger row T-0960.
 
+## 2026-11-28 — A secret throw announces who tried what (T-0057)
+
+Builds on "The throws the Judge makes in secret are posted blind by the
+adventuring throw's one wrapper": that ruling kept the throw's result off every
+seat but the Judges'. This one adds the line that says a throw was made.
+
+**Ruled.**
+- A secret throw leaves one public line in the log: speaker the actor, the
+  throw's label, "Rolled for the Judges." It names no figure and no outcome.
+  `roll-audience.mjs` `postNotice` posts it, and only where the actor
+  `hasPlayerOwner`, which is Foundry's own test; a Judge's throw for an actor no
+  player owns announces nothing.
+- `postSecretThrow` posts the line, then the card through `postToJudges` with
+  `blind` set when the roller is not a GM. The roller's log holds the line and
+  Foundry's own `???` stub, the other players' the line alone, the Judges both.
+  With no GM connected both messages still post.
+- `postToJudges` hands `data.blind` to `showDice`; no caller passed it before.
+- The Adventuring throw keeps its one wrapper; it calls `postNotice` before
+  its blind post.
+- The owner, 2026-11-25: "follow foundry permissions, don't invent new ones"
+  and "only judge secrets are supposed to be an exception to this rule". The
+  only role reads are the Judges' whisper and `blind`.
+- The owner, 2026-11-24: "design a Judge's surface as controls, never as gates
+  or prompts". The line posts with no confirm and no check beyond ownership.
+
+**Rejected.**
+- Evaluating the throw on a GM's seat over a socket, so the roller never holds
+  the result: it needs a GM connected, and the roller's seat evaluating is the
+  contract every other adventuring throw already has.
+- Changing `postToJudges`' default `blind` for every caller: every other
+  Judge-only card would change how its author sees it, none of it walked.
+
+**Cost.** A player who rolls reads that a throw was made and that the Judges
+hold the result; a table that wants even that hidden has no switch. The
+open/secret split is still made by hand in other places (lib ROADMAP, "One
+owner for the open and secret split").
+

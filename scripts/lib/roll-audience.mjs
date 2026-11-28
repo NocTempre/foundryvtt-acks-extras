@@ -1,7 +1,8 @@
 /* global game, ChatMessage, Hooks */
 /**
  * Who sees which part of a roll this module posts: the card meant for the
- * Judges alone, and the Dice So Nice calls.
+ * Judges alone, the public line a secret throw leaves beside it, and the Dice
+ * So Nice calls.
  *
  * Foundry shows every seat a whispered message that carries rolls, as a
  * "privately rolled some dice" placeholder naming the roller. A card meant for
@@ -10,6 +11,7 @@
  * shown to the Judges explicitly.
  */
 import { MODULE_ID } from "./constants.mjs";
+import { renderRollCard } from "./roll-card.mjs";
 import { gmIds } from "./util.mjs";
 
 /**
@@ -51,6 +53,11 @@ const hasMarkup = (html) => /<[a-z][\w-]*[\s/>]/i.test(String(html ?? ""));
  * content, as Foundry would have drawn them; a card that states its own totals
  * keeps its content. The dice show through Dice So Nice to the GMs.
  *
+ * A caller that sets `blind` has it carried on the message, which Foundry
+ * answers by showing the author `???` in place of the card, and on the dice
+ * shown through Dice So Nice. Without it the message is not blind, as every
+ * caller before it was.
+ *
  * @param {object} data ChatMessage data; `rolls` is taken off it and `whisper` is set
  * @returns {Promise<ChatMessage>}
  */
@@ -61,8 +68,48 @@ export async function postToJudges({ rolls = [], ...data } = {}) {
   if (dice.length && !hasMarkup(data.content)) {
     message.content = (await Promise.all(dice.map((r) => r.render()))).join("");
   }
-  await showDice(dice, { whisper });
+  await showDice(dice, { whisper, blind: data.blind });
   return ChatMessage.create(message);
+}
+
+/**
+ * The public line a secret throw leaves in the log: who tried what, and that
+ * the result went to the Judges. Spoken by the actor, whispered to no one,
+ * carrying no roll and no figure. It posts only where Foundry says the actor
+ * has a player owner; a Judge's throw for an actor no player owns announces
+ * nothing.
+ *
+ * @param {object} notice
+ * @param {Actor} notice.actor
+ * @param {string} notice.subtitle the throw's label, already localized
+ * @returns {Promise<ChatMessage|null>} the message, or null when no line is due
+ */
+export async function postNotice({ actor, subtitle } = {}) {
+  if (!actor?.hasPlayerOwner) return null;
+  const content = renderRollCard({
+    title: actor.name,
+    subtitle,
+    note: game.i18n.localize("ACKS-LIB.rollAudience.toJudges"),
+    bare: true,
+  });
+  return ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content });
+}
+
+/**
+ * Post a throw whose result is the Judges' alone: the public line first, then
+ * the card to the GMs. From a player's seat the card is `blind`, so Foundry
+ * shows that player `???` in place of it and the dice are shown blind; from a
+ * GM's seat it is not, since a GM is among its readers.
+ *
+ * @param {object} secret
+ * @param {Actor} secret.actor who threw
+ * @param {string} secret.notice the throw's label for the public line, already localized
+ * @param {...*} secret.card the rest is `postToJudges` data
+ * @returns {Promise<ChatMessage>} the Judges' card
+ */
+export async function postSecretThrow({ actor, notice, ...card } = {}) {
+  await postNotice({ actor, subtitle: notice });
+  return postToJudges({ ...card, blind: !game.user.isGM });
 }
 
 /**

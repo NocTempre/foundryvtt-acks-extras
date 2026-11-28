@@ -76,7 +76,7 @@ import { installTokenLightPaddingPatch, unpaddedRadius } from "../scripts/lib/pa
 import { addSpellUseClaimant, installSpellUsePatch, removeSpellUseClaimant } from "../scripts/lib/patches/spell-use.mjs";
 import { abilityMod, actorAlignment, areEnemies, attributeModifier, enteredScore, creatureKinds, hdFormula, inService, monsterHd, monsterHitDice } from "../scripts/lib/actor-read.mjs";
 import { auditLine, auditOf, situationalTerm, skipDialogFor } from "../scripts/lib/roll-dialog.mjs";
-import { drawForJudges, drawQuietly, postToJudges } from "../scripts/lib/roll-audience.mjs";
+import { drawForJudges, drawQuietly, postNotice, postSecretThrow, postToJudges } from "../scripts/lib/roll-audience.mjs";
 import { elementOf, gmIds, judgesAndOwners, seededId } from "../scripts/lib/util.mjs";
 import { clientPages, keepDetachedMarks, pinFontScale, pinLook, pinTheme } from "../scripts/lib/client-pins.mjs";
 import { keepUnrenderedFields, rowListUpdate } from "../scripts/lib/sheet-rows.mjs";
@@ -4585,6 +4585,78 @@ await (async () => {
   }
   n++;
   console.log("ok - postToJudges whispers to the GMs with no rolls attached");
+})();
+
+await (async () => {
+  const shown = [];
+  const created = [];
+  const users = [{ id: "g1", isGM: true }, { id: "p1", isGM: false }];
+  const world = (user) => ({
+    users,
+    user,
+    i18n: { localize: (key) => key },
+    dice3d: { showForRoll: (...args) => shown.push(args) },
+  });
+  const restore = swapGlobals({
+    game: world(users[1]),
+    foundry: { utils: { escapeHTML: (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;") } },
+    ChatMessage: { getSpeaker: ({ actor }) => ({ alias: actor.name }), create: async (data) => { created.push(data); return data; } },
+  });
+  try {
+    const roll = { render: async () => "<b>dice</b>" };
+    const owned = { name: "Ana", hasPlayerOwner: true };
+    const unowned = { name: "Bram", hasPlayerOwner: false };
+
+    await postToJudges({ content: "<p>card</p>", rolls: [roll], blind: true });
+    assert.equal(shown[0][4], true, "postToJudges forwards blind to Dice So Nice");
+    assert.equal(created[0].blind, true, "and carries it on the message");
+    shown.length = 0;
+    created.length = 0;
+    await postToJudges({ content: "<p>card</p>", rolls: [roll] });
+    assert.equal(shown[0][4], false, "no blind, no change for any other caller");
+    assert.equal("blind" in created[0], false);
+
+    shown.length = 0;
+    created.length = 0;
+    assert.equal(await postNotice({ actor: unowned, subtitle: "Listening" }), null);
+    assert.equal(await postNotice({}), null, "no actor, no line");
+    assert.equal(created.length, 0, "an actor no player owns announces nothing");
+    await postNotice({ actor: owned, subtitle: "Listening" });
+    assert.equal(created.length, 1);
+    const [line] = created;
+    assert.deepEqual(line.speaker, { alias: "Ana" }, "the actor speaks");
+    assert.equal("whisper" in line || "rolls" in line || "blind" in line, false, "public, with no roll");
+    assert.match(line.content, /<h3 class="acks-chat-title">Ana<\/h3>/);
+    assert.match(line.content, /<span class="acks-chat-subtitle">Listening<\/span>/);
+    assert.match(line.content, /ACKS-LIB\.rollAudience\.toJudges/);
+
+    created.length = 0;
+    await postSecretThrow({ actor: owned, notice: "Searching", content: "<p>card</p>", rolls: [roll] });
+    assert.equal(created.length, 2, "the line, then the card");
+    assert.equal("whisper" in created[0], false, "the line is public");
+    assert.deepEqual([created[1].whisper, created[1].blind, created[1].rolls], [["g1"], true, []], "a player's card is blind to the GMs");
+    assert.equal(shown.at(-1)[4], true, "and its dice blind");
+
+    created.length = 0;
+    globalThis.game.user = users[0];
+    await postSecretThrow({ actor: owned, notice: "Searching", content: "<p>card</p>", rolls: [roll] });
+    assert.deepEqual([created.length, created[1].blind], [2, false], "a GM's card is not blind");
+
+    created.length = 0;
+    await postSecretThrow({ actor: unowned, notice: "Searching", content: "<p>card</p>" });
+    assert.equal(created.length, 1, "a Judge's throw for an unowned actor posts the card alone");
+    assert.deepEqual(created[0].whisper, ["g1"]);
+
+    users[0].active = false;
+    created.length = 0;
+    globalThis.game.user = { id: "p9", isGM: false };
+    await postSecretThrow({ actor: owned, notice: "Searching", content: "<p>card</p>" });
+    assert.equal(created.length, 2, "with no GM connected both messages still post");
+  } finally {
+    restore();
+  }
+  n++;
+  console.log("ok - postSecretThrow announces the throw and posts the result to the Judges, blind from a player's seat");
 })();
 
 await (async () => {

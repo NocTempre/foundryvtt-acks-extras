@@ -200,6 +200,34 @@ await ok("with no dice box the message carries core's dice sound", async () => {
   assert.equal(seen.created[0].sound, "dice.wav");
 });
 
+await ok("a player-owned actor's secret throw posts the public line before the blind post", async () => {
+  for (const seat of [PLAYER, GM]) {
+    reset(seat);
+    const actor = new CoreActor();
+    actor.hasPlayerOwner = true;
+    await actor.rollAdventuring("searching", SKIP);
+    assert.equal(seen.created.length, 2, "the line and the post");
+    const [line, post] = seen.created;
+    assert.deepEqual(line.speaker, { alias: "Tester" });
+    assert.equal("whisper" in line || "blind" in line || "rolls" in line, false, "public: no whisper, no blind, no roll");
+    assert.match(line.content, /<h3 class="acks-chat-title">Tester<\/h3>/);
+    assert.match(line.content, /<span class="acks-chat-subtitle">ACKS\.adventuring\.searching<\/span>/);
+    assert.match(line.content, /ACKS-LIB\.rollAudience\.toJudges/);
+    assert.equal(/\d/.test(line.content.replace(/<[^>]*>/g, "").replace(/ACKS[\w.-]*/g, "")), false, "no figure, no outcome");
+    assert.equal(post.blind, !seat.isGM, "the post follows after, as before");
+    assert.equal(post.content, "<section>card</section>");
+  }
+});
+
+await ok("an actor no player owns announces nothing", async () => {
+  reset(GM);
+  const actor = new CoreActor();
+  actor.hasPlayerOwner = false;
+  await actor.rollAdventuring("listening", SKIP);
+  assert.equal(seen.created.length, 1, "the whispered post alone");
+  assert.deepEqual(seen.created[0].whisper, ["gm1"]);
+});
+
 /* A stated target is the figure BEFORE conditions: the wrapper applies them once. */
 const { registerTable, unregisterTable, PRIORITY } = await import("../scripts/lib/tables.mjs");
 const { CONDITIONS_DOC, CONDITIONS_TABLE } = await import("../scripts/lib/conditions.mjs");

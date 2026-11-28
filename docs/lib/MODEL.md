@@ -2297,6 +2297,19 @@ list is empty, because Dice So Nice reads an empty list as nobody.
 `diceSettled(messageId)` is the promise of a message's dice finishing, undefined
 without Dice So Nice.
 
+**A secret throw posts twice.** `postSecretThrow({actor, notice, ...card})`
+posts `postNotice` and then the card through `postToJudges` with `blind` set
+when the roller is not a GM. `postNotice({actor, subtitle})` is the public
+line: speaker the actor, no whisper, no roll, a bare roll card titled with the
+actor's name, the throw's label as its subtitle, and the note "Rolled for the
+Judges." (`ACKS-LIB.rollAudience.toJudges`). It states no figure and no
+outcome, and posts only where the actor `hasPlayerOwner`, so a Judge's throw
+for an actor no player owns announces nothing. The roller's log then holds the
+line and Foundry's own `???` stub, any other player's the line alone, the
+Judges' both; with no GM connected both still post. `postToJudges` passes
+`data.blind` to `showDice` and onto the message, and a caller that sets none
+changes nothing. Ruling: DECISIONS, "A secret throw announces who tried what".
+
 **A secret adventuring throw** is Listening or Searching
 (`SECRET_ADVENTURING`), the two Judge-secret throws (RR 265).
 `patches/adventuring-roll.mjs` is the one wrapper of the system's
@@ -2307,7 +2320,9 @@ system's own card. From a player's seat the message is `blind` and whispered
 to `gmIds()`: Foundry shows a blind message's author `???` in place of its
 whole content, and the card's body carries `data-blind`, the mark the
 system's render hook withholds. From a GM's seat it is whispered to that GM.
-No roll is attached, so a seat outside the whisper is shown nothing. The roll
+No roll is attached, so a seat outside the whisper is shown nothing. Before the
+post it calls `postNotice` with the throw's label, under the same
+`hasPlayerOwner` rule. The roll
 dialog states the visibility and asks only for the situational modifier, and
 the Roll returned carries its target at `data.roll.target`, as the system's
 does. Every other adventuring key runs the system's roll.
