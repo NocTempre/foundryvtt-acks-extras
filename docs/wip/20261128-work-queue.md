@@ -37,7 +37,7 @@ Where a slice draws or changes a surface, its design step comes first
 |---|---|---|---|---|---|
 | 1 | Seats, lib and henchmen defects | T-0959, T-0960, T-0976, T-0978, T-0979, T-0982, T-0983, T-0984, T-0988, T-0989 | `lib/roll-audience`, `lib/conditions`, `lib/org*`, `lib/bundles-logic`, `henchmen`, `influence`, `character-sheet` | `implementer` per row; `architect` first on T-0959 (which seat whispers what) and T-0989 (reproduce, then rule) | `main` |
 | 2 | Formation words and small fixes | T-0968, T-0980, T-0981, T-0985, T-0986, T-0987; dungeon U4, U18, U19 | `lang/en.json` formation root, `trap` sheet and zone, `formation-actions`, `walls` | `implementer`; the session reads each rewritten string itself (no gate sees a rule sentence) | `main` |
-| 3 | Importer gear | T-0971, T-0972, T-0973, T-0977, T-0991, T-0992; T-0975 on its answer | `importer/gear-prices`, `adventure-maps`, `adventure-places`, the PDF import | `implementer` | `main` |
+| 3 | Importer gear | T-0971, T-0972, T-0973, T-0977, T-0991, T-0992 | `importer/gear-prices`, `adventure-maps`, `adventure-places`, the PDF import | `implementer` | `main` |
 | 4 | Library reads, phase 2a | S5a, S5b-1, S5b-2, S6 and T-0925 (`docs/lib/wip/20261127-library-index-reads-plan.md`) | `lib/library`, abilities, scene-search, magic, classes readers | `implementer` per slice; briefs are written | `topic/library-index-reads` |
 | 5 | Library reads, phase 2b | S7a to S7d | variations, classes, abilities and spells, the generation seam | `implementer` | same |
 | 6 | Library reads, phase 2c | S8a to S8c, S9, S10 if its bar is met; closes T-0528 | cast claim, twins, castable register, the warm | `implementer` | same |
@@ -97,18 +97,34 @@ through its window and the followers level gate with nothing imported.
   follows 3.
 - 6, 14 and 11 touch the casting code: 6 first, then 11, then 14.
 
-### Waiting on an owner answer
+### The owner's answers
 
-| Work | Waits on |
-|---|---|
-| T-0975 | Q5 |
-| T-0051's rest prompt and camp night | Q2, Q3 |
-| T-0487's harvest | Q6 |
-| T-0967 | Q1 |
-| T-0834 | Q9 |
-| Session 10's S14, nested groups | Q15 |
-| T-0393, T-0278, T-0432, T-0652, T-0286 | Q7 |
-| Dungeon §7 rows 5 and 6 | Q10 |
+Nothing in the batch waits on the owner. The owner, 2026-11-28, on Q4: "Yes,
+keep 1A"; and to the other sixteen questions, each put with its options and
+the first one recommended: "All recommended".
+
+| Q | Ruled | Work it opens |
+|---|---|---|
+| 1 | The module wraps the system's attack dialog so it re-reads the target; a system change can break the wrap | T-0967 |
+| 2 | A rest prompt for each seat owning a member | T-0051's rest prompt, after session 11 |
+| 3 | Everyone sleeps from Make camp, on journeys and in cities only | T-0051's camp night, after session 11 |
+| 4 | An import makes no maps | S3b to S7 follow session 13, boards first |
+| 5 | The old gear entry is left | none; T-0975 is `wontfix` |
+| 6 | The chapter-level harvest figures are imported now, the procedure after the monster audit | T-0487's figures, after session 12 |
+| 7 | T-0393, T-0278, T-0432, T-0652 and T-0286 stay held | none |
+| 8 | T-0957, T-0969 and T-0970 are closed; the other tool, test and document rows stay held, T-0913 with them, since one of its two suites is still on `main` | none |
+| 9 | The money enters the place's own till, pressed by any seat owning the place | T-0834 |
+| 10 | Formation registers key and lockpick | dungeon §7 rows 5 and 6, in the formation lane |
+| 11 | The Player's drowning row keeps Rescuer, Sinks and Vulnerable shown | none, as built |
+| 12 | The Rescuer list marks a down, detached or busy member | a small board first, then the build |
+| 13 | A thrown weapon from a stack that is not drawn is spent | none, as built |
+| 14 | `lib.legacyEffectKeys` is removed | a lib change, after session 1 |
+| 15 | A kit dropped on a group reaches its nested groups | session 10's S14 |
+| 16 | The five held upstream reports are filed | the owner sees each report's text before it is posted |
+| 17 | The smaller rulings are asked when a session needs each | none |
+
+Work a row opens with no session named is placed by the session that reads
+the row, in the lane that holds its files.
 
 ### Left out
 
@@ -117,58 +133,8 @@ T-0926, T-0990. Wait on nothing: item grants as effects
 (`docs/importer/wip/20261029-item-grants-as-effects-design.md`, seven slices
 from lib's worn gate), the party sheet's phases 4 to 6, dungeon §7 row 7,
 U17 (`architect` first), S21 to S23, S27 and S28, the vehicles, henchmen and classes printed values, and the
-ownership rows: each a later session, by its ROADMAP row or plan. Tools, tests and documents are
-in Q8, with the release preflight's recipe check, whose recipes are gone.
-
-## The owner's questions
-
-Answer with the letter. The first is recommended.
-
-- **Q1, T-0967, the attack dialog.** May the module make the system's attack
-  dialog follow the current target? A: yes, a wrap that re-reads the target,
-  which a system change can break. B: no, it stays for the system.
-- **Q2, T-0051, the rest prompt.** A: a prompt for each seat owning a member.
-  B: one seat's Rest rests the party. C: no prompt.
-- **Q3, T-0051, the camp night.** Who sleeps when an encounter comes? A:
-  everyone from Make camp, on journeys and in cities only. B: each member's
-  owner marks who is awake. C: nobody is marked and the Judge applies it.
-- **Q4, answered 2026-11-28:** the owner, "Yes, keep 1A". The adventure link's
-  S3b to S7 follow session 13, its boards first.
-- **Q5, T-0975.** A gear row whose printed name a fix shortened has a new id.
-  A: leave the old entry, as the standing rule on earlier-version data says. B:
-  the repair removes it.
-- **Q6, T-0487, harvest.** A: import the chapter-level figures now and the
-  procedure after the monster audit. B: build it now. C: keep it deferred.
-- **Q7, held feature rows.** T-0393 (beastman classes), T-0278 and T-0432
-  (kept creatures), T-0652 (colourblind mode), T-0286 (Discord formatting, its
-  bridge is parked). A: keep all held. B: name the ones to start. C: close.
-- **Q8, thirteen tool, test, picture and document rows.** A: close T-0913, T-0957, T-0969
-  and T-0970, whose files the prune deleted, and keep T-0688, T-0928, T-0929,
-  T-0931, T-0941, T-0956, T-0963, T-0964 and T-0966 held. B: close all thirteen.
-- **Q9, T-0834, paying a place without a sale.** Whose purse does it enter? A:
-  the place's own till, pressed by any seat owning the place. B: the Judge
-  alone presses. C: not built.
-- **Q10, doors and the turn plan (BQ1).** A: formation registers key and
-  lockpick. B: equipment extends its lock rules to wall doors and formation
-  registers the activities. C: neither, and the row goes.
-- **Q11, dungeon, the Player's drowning row (S13).** A: keep Rescuer, Sinks and
-  Vulnerable shown. B: hide them as the board drew.
-- **Q12, dungeon, the Rescuer list.** Mark a down, detached or busy member?
-  A: yes, by a small board. B: no.
-- **Q13, a thrown weapon from a stack that is not drawn.** A: spent, as built.
-  B: divided off and marked thrown away.
-- **Q14, `lib.legacyEffectKeys`.** A: remove it, as alpha data needs no bridge.
-  B: keep it.
-- **Q15, beastman S14.** Does a kit dropped on a group reach its nested groups?
-  A: yes. B: the group alone.
-- **Q16, the upstream reports.** File the five held reports? A: yes, all. B: no.
-- **Q17, the smaller rulings** in `docs/ROADMAP.md` ("Open after the
-  2026-11-17 bug sweep"), the dungeon plan (BQ2 to BQ5) and the magic ROADMAP
-  (level 1 spells, Research presses). A: ask each when a session needs it. B:
-  go through them now.
-
-Q1 to Q3 block the most: Q2 and Q3 the camp work, Q1 a defect
-met in every fight.
+ownership rows: each a later session, by its ROADMAP row or plan. Tools, tests and documents stay
+held (answer 8), with the release preflight's recipe check, whose recipes are gone.
 
 ## Start prompt
 
