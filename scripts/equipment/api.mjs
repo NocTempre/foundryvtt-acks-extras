@@ -33,7 +33,6 @@ import { consumeForAttack, recoverThrown, isThrownAway, consumeItem, nockAmmo } 
 import * as variationRules from "./variations.mjs";
 import * as variationItems from "./variation-items.mjs";
 import { BASE_TYPE, BASE_TYPE_FLAG, CLOTHING_SUBTYPE, baseTypesFor, clothingDeclarationPatch } from "./base-types.mjs";
-import { baseTypeFields, hasBaseTypeFields } from "./variation-defs.mjs";
 import { prepareTorch, rollUnarmed, unarmedStrikeData, setMasterwork, masterworkTiersFor, drawItem, sheatheItem, scavengeItem, clearScavenged, setShieldVariant, SHIELD_VARIANT_KEYS, disguiseItem, revealItem, isDisguised, setWeaponProfile, setWeaponSize, setWeaponGrips, setWeaponCategory, setGearSlotList } from "./actions.mjs";
 import { cycleStrap, strapOf, canStrap } from "./overlays/shield-variants.mjs";
 import { helmetType, isEnclosingHelm, enclosingHelmActive, helmFigures } from "./overlays/enclosing-helm.mjs";
@@ -325,8 +324,6 @@ export function buildApi() {
       ...variationItems,
       BASE_TYPE,
       baseTypesFor,
-      baseTypeFields,
-      hasBaseTypeFields,
     },
     masterworkTiersFor,
     scavengeItem,

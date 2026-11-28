@@ -912,9 +912,9 @@ would be a guess rather than an answer.
   Nothing is authored, so nothing can be authored wrong. A printed cross-family
   rule is a definition's `supersedes` and is enforced in both directions.
 - **Definitions are imported**, never shipped. They arrive as a compendium of
-  variation documents from the importer; what a base TYPE records arrives
-  separately as field specs in the lib's ruledata registry
-  (`variation-defs.mjs`). A world that has imported nothing has no variations to
+  variation documents from the importer. A base type records nothing of its
+  own beyond the category: no page prints a per-category record (DECISIONS,
+  2026-11-27). A world that has imported nothing has no variations to
   drag, and a Judge can still make one by hand on the Items tab — the same
   first-class path a trap has.
 - **`hidden` and `read` are different questions.** Hidden is whether they know
@@ -1090,8 +1090,8 @@ of the row's name and block.
   that places each row, and nothing else. See "Weapon rows read from the
   book" below.
 
-**Field specs** (`lib/field-spec.mjs`) are how both a base type's metadata and a
-variation's own storage get rendered without being shipped: a definition
+**Field specs** (`lib/field-spec.mjs`) are how a variation's own storage gets
+rendered without being shipped: a definition
 declares its fields as data and one renderer builds the form. A spec naming a
 kind this version cannot render is reported by name rather than dropped.
 

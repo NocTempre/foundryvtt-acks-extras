@@ -1,9 +1,8 @@
 /**
  * BASE TYPE — what an item is, as the books sort equipment. Refines the
  * document type; it never replaces it (see docs/equipment/MODEL.md, "Base
- * types and variations"). What each category RECORDS is content and arrives
- * as imported field specs (`lib/field-spec.mjs`), rendered generically —
- * nothing here knows what a gem has, only that gems are a thing items can be.
+ * types and variations"). Nothing here knows what a gem has, only that gems
+ * are a thing items can be.
  */
 import { ITEM_TYPE } from "../lib/vocab.mjs";
 

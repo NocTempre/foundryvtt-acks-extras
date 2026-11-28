@@ -202,10 +202,9 @@ located specs. Not built:
   chapter, and it is a ROLL TABLE (roll / value / type), not a quality
   variation, so it wants `kind.rolltable` in the treasure wave of "The Judges
   Journal charts not yet read".
-- **The `baseTypeFields` table** and the consumers that follow it (loot
-  tables and class templates granting variations by default, the legacy item
-  flags onto documents, the carry-state model for the shield forms): extras'
-  `docs/equipment/ROADMAP.md` owns them.
+- **Loot tables and class templates granting variations by default**, the
+  legacy item flags onto documents and the carry-state model for the shield
+  forms: `docs/equipment/ROADMAP.md` owns them.
 
 ## A companion's creature, linked to the actor it names
 

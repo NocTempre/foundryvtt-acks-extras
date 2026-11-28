@@ -26,8 +26,8 @@ What is not built. How it behaves now is [MODEL.md](MODEL.md); why is
 - **Loot tables and templates grant variations directly.** A table entry or a
   template names an item *and* the variations it comes with, so a masterwork
   blade needs no pre-combined document. The importer already mints one
-  document per published variation (the Variations shelf); the base-type
-  fields table is *Variation ruledata has no producer*, below.
+  document per published variation (the Variations shelf), and those
+  documents are what a grant names.
 - **Flag-held families, and the shield variants table.** The masterwork,
   silvered, scavenged and shield-variant flags still hold a family a variation
   document also names, and `applyRefusal` (`variation-items.mjs`) refuses the
@@ -91,11 +91,6 @@ What is not built. How it behaves now is [MODEL.md](MODEL.md); why is
   owner, as the one client that performs loadout writes. A later phase
   replaces this with explicit socketlib routing to the primary GM so a
   non-GM owner never has to be the writer.
-- **Variation ruledata has no producer.** `variation-defs.mjs` reads base-type
-  fields from a `variations` document that no recipe writes, so a world records
-  nothing extra, as that file's header says, and no import changes it until a
-  recipe reads the fields off a page. `tools/validate-producers.mjs` waives the
-  document against this entry.
 - **Two macros still carry a form of their own.** *Configure
   Proficiencies* and *Loadout Inspector* (`tools/pack-data/equipment.mjs`)
   build their dialog and their chat card in the macro body, so their strings

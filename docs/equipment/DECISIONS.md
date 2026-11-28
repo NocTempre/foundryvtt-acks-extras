@@ -573,3 +573,28 @@ whether a character is still standing by a dropped weapon, so Pick up is always
 offered. An existing world's specialists lose the name grant until Update
 Abilities runs. A regenerated `cookbook/*.json` conflicts on a rebase: take
 `main`'s side and recompile.
+
+## 2026-11-27 — A base type records no fields of its own, and the reader for them is removed
+
+The `variations` ruledata document's `baseTypeFields` table (field specs per
+base type) is gone, with its reader, `variation-defs.mjs`, and the two API
+keys that published it, `acksExtras.equipment.variations.baseTypeFields` and
+`hasBaseTypeFields`. The producer gate's waiver for the document and the
+equipment ROADMAP row that owned it go with them. `lib/field-spec.mjs` stays:
+a variation's own storage and a cast procedure's fields still render through
+it.
+
+The evidence: the table waited on a recipe that would read the fields off a
+page, and no page prints what a base type records. The shape is the module's
+own, and nothing in the module read it besides the API; with nothing able to
+write it, `hasBaseTypeFields()` was false and `baseTypeFields()` empty in every
+world, so no macro or module could have received anything from it. The call
+was the batch orchestrator's, under the owner's standing word that the
+orchestrator decides such details (ledger row T-0213).
+
+**Rejected.** Keeping the seam for a macro or another module to fill: a
+schema nobody can populate is a surface nobody can reach.
+
+**Cost.** A later book that prints a per-category record would need the
+reader rebuilt: about fifty lines over `field-spec.mjs`. The two API keys are
+removed without a deprecation period.
