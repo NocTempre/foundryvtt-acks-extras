@@ -114,6 +114,9 @@ export default class GroupData extends foundry.abstract.TypeDataModel {
         // A printed hit-point figure every body of this stack takes in place of a
         // roll. Null is a stack whose bodies roll their hit dice.
         fixedHp: new NumberField({ required: false, nullable: true, integer: true, initial: null, min: 1 }),
+        // What a feature gave this stack's bodies as a kit: stored here and never read by lib.
+        // Empty is a stack given nothing.
+        kit: new ObjectField(),
         mounted: new foundry.data.fields.BooleanField({ initial: false }),
         baseMorale: new NumberField({ required: false, nullable: true, integer: true, initial: null, min: -4, max: 4 }),
         /** The sparse roster: one entry per body that has diverged. See docs/lib/GROUPS.md, "The laziness invariant". */
@@ -140,6 +143,8 @@ export default class GroupData extends foundry.abstract.TypeDataModel {
             // The `gen.carry` row keys this body was given the item of. Each is one slot of that
             // row's share spent for good, whatever later becomes of the item or the body.
             carries: new ArrayField(str()),
+            // What a feature gave this one body as a kit of its own; stored and never read by lib.
+            kit: new ObjectField(),
           })
         ),
       });

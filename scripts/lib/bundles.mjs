@@ -95,7 +95,7 @@ export async function resolveBundleRow(row) {
  * The goods every row of `bundle` names, and the rows nothing resolved.
  * @returns {Promise<{goods: object[], missing: string[]}>}
  */
-async function goodsOfBundle(bundle) {
+export async function goodsOfBundle(bundle) {
   const goods = [];
   const missing = [];
   for (const row of bundleRows(bundle)) {
