@@ -15,7 +15,7 @@ import { findByRef, findByRefAsync, refName, refRow, refsReady, templatePartOf }
 import { unattendedOperation } from "../lib/constants.mjs";
 import { choiceOptions } from "../lib/choice-spec.mjs";
 import { ITEM_TYPE, selectionVocabFor, nameWithSelections } from "../lib/vocab.mjs";
-import { libraryItems, libraryRows, libraryDocsWhere, libraryPacks, packDocsWhere, cookbookId, openPacks } from "../lib/library.mjs";
+import { libraryItems, libraryRows, libraryHeld, libraryDocsWhere, libraryPacks, packDocsWhere, cookbookId, openPacks } from "../lib/library.mjs";
 import { foldKey, spellTraditions, spellDedupeKey } from "../magic/spell-logic.mjs";
 import { levelUnder } from "../magic/spell-names.mjs";
 import { FLAG_SPELL } from "../magic/constants.mjs";
@@ -231,7 +231,7 @@ export function choosableSpells(classItem, { level = null, spells = null } = {})
   const pool =
     spells ??
     [
-      ...libraryItems().filter((i) => i.type === ITEM_TYPE.spell),
+      ...libraryHeld("Item", isSpellRow),
       ...openPacks("Item").flatMap((p) => [...p.contents].filter((i) => i.type === ITEM_TYPE.spell)),
     ];
   const seen = new Set();

@@ -24,7 +24,7 @@ import {
 } from "./target.mjs";
 import { bindAbility, allAbilities, idForName, abilityNameIndex, loadedAbilityIndex, reportGuess } from "./abilities.mjs";
 import {
-  bindMonster, monsterProseChannels, warmSpellPacksOnce, mintLeaderTemplate, importFamily, importTemplate, deferTarget,
+  bindMonster, monsterProseChannels, warmCasterReads, mintLeaderTemplate, importFamily, importTemplate, deferTarget,
   bindLegacyMonster, bindNpc,
 } from "./monster.mjs";
 import { laddersForEntry, liftBookSpells } from "./classes.mjs";
@@ -67,7 +67,7 @@ export async function importMany(ids, label) {
 
 /** Imports one actor entry from a book the seat has open, routing each kind to its binder; returns the created actor, or null when the entry is passed over. */
 export async function importOne(bookId, id, folderId) {
-  await warmSpellPacksOnce();
+  await warmCasterReads();
   const found = cookbookEntry(id);
   // Adventure kinds route to their own binders; journals/tables have their own
   // importers and are never built here.

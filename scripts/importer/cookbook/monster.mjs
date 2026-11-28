@@ -31,6 +31,7 @@ import {
   slotsFromCells, slotsOfClass, coreSlotsPatch, repertoireFor, spellPayload, spellsByName, classNamed,
 } from "../../magic/repertoire.mjs";
 import { warmSpellPacks } from "../../classes/grants.mjs";
+import { classDocuments } from "../../classes/registry.mjs";
 import { TEMPLATE_TYPE } from "../../lib/constants.mjs";
 import { data, ctx, cookbookEntry, bookOf, firstInt, diceOf, capitalize, intFrom } from "./state.mjs";
 import { verifyDoc } from "../book-handle.mjs";
@@ -560,10 +561,13 @@ function recipeOf(node, id, cite, encounter, variant = null) {
   }
 }
 
-/** Every spell compendium loaded, once a session: what a stat block names is resolved against the loaded packs. */
-let spellPacksWarm = null;
-/** Resolves once the spell packs are loaded; the first call starts the load and every call shares it. */
-export const warmSpellPacksOnce = () => (spellPacksWarm ??= warmSpellPacks().catch(() => null));
+/**
+ * Resolves once the spells of every open Item compendium and the class
+ * documents are loaded: what a stat block names, and the class it casts as, are
+ * resolved against them synchronously. Each call loads only what a shelf has
+ * let go, so a long import reads them again after an eviction.
+ */
+export const warmCasterReads = () => Promise.all([warmSpellPacks(), classDocuments()]).catch(() => null);
 
 /* -------------------------------------------- */
 /*  Template binding (kind.monsterTemplate)     */
@@ -1072,7 +1076,7 @@ export async function importFamily(bookId, famId, folderId) {
     // Per-member kind dispatch: stat-block monsters bind rich; legacy blocks bind
     // through their own translator and carry biography only, as in the direct importers.
     const legacy = entry.kind === "kind.monsterLegacy";
-    await warmSpellPacksOnce();
+    await warmCasterReads();
     const { system, items, flags, prototypeToken } = legacy ? bindLegacyMonster(node) : bindMonster(node);
     memberText.set(slugLabel(member.variant), (node.fields.description ?? []).map((p) => p.text).join(" "));
     if (!legacy) memberXp.set(slugLabel(member.variant), await wholeXpCell(bindDoc, bindCb, bindId, entry));
@@ -1446,7 +1450,7 @@ export async function refillMonster(actor, { whole = false, force = false, repai
   if (!node.fields.stats || !Object.keys(node.fields.stats).length) {
     return { ok: false, reason: "no-stats", book: bookId, name: found.entry.name };
   }
-  await warmSpellPacksOnce();
+  await warmCasterReads();
   const { system, items, flags, prototypeToken } = bindMonster(node);
   if (whole) {
     // The recipe merges by origin (`REPAIR.monster`): a part the page no longer yields goes, a part a hand changed stays.

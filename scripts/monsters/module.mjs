@@ -28,14 +28,16 @@ import { followerCardTips } from "./statblock.mjs";
 import { expectTables } from "../lib/tables.mjs";
 import { TEMPLATE_HOOKS } from "../lib/constants.mjs";
 import { applyGeneratedKit, importedKits } from "./kits.mjs";
-import { GEAR_AXIS, applyGeneratedLeaderGrade, applyGeneratedOrganisation, carriedGearItems, gearCarryOf, importedOrganisation, matchProficiency } from "./organisation.mjs";
+import { GEAR_AXIS, NO_TRAIT, NO_TROOP, applyGeneratedLeaderGrade, applyGeneratedOrganisation, carriedGearItems, gearCarryOf, importedOrganisation, matchProficiency } from "./organisation.mjs";
 import { registerTemplateCarry } from "../lib/template-bands.mjs";
 import { registerCarryResolver, registerStackRowControl } from "../lib/group.mjs";
 import { carryRowControls } from "./carry-press.mjs";
 import { groupKitsService, kitRowControls } from "./kit-service.mjs";
 import { registerKitSuits } from "./kit-suits.mjs";
 import { importedThrowLadder } from "../importer/leader-roles.mjs";
-import { libraryItems } from "../lib/library.mjs";
+import { libraryDocsWhere, libraryHeld } from "../lib/library.mjs";
+import { addGenerateReady } from "../lib/template-generate.mjs";
+import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { setProficiencyReader } from "../lib/item-run.mjs";
 import { readBearerProficiency } from "./fuse-proficiency.mjs";
 import { installGrogBreakage } from "./grog-breakage.mjs";
@@ -147,6 +149,13 @@ Hooks.once("init", () => {
     console.warn(`${MODULE_ID} | monster tables not declared`, err);
   }
 
+  // A troop or a trait choice grants proficiencies matched against the library's ability definitions, so a generation that made one loads them first.
+  const isAbilityRow = (row) => row.type === ITEM_TYPE.ability;
+  addGenerateReady(async ({ choices }) => {
+    const chosen = (key, none) => Boolean(choices?.[key]) && choices[key] !== none;
+    if (chosen("troop", NO_TROOP) || chosen("trait", NO_TRAIT)) await libraryDocsWhere("Item", isAbilityRow);
+  });
+
   // A generated creature in a kit takes the armour class worked out for a
   // kit no page prints, and the kit's own words in its notes, before it is
   // written.
@@ -172,7 +181,7 @@ Hooks.once("init", () => {
         choices,
         org: importedOrganisation(),
         findProficiency: (word) => {
-          const hit = matchProficiency(word, libraryItems().filter((i) => i.type === "ability"));
+          const hit = matchProficiency(word, libraryHeld("Item", isAbilityRow));
           return hit ? hit.toObject() : null;
         },
         noteLine: ({ kind, label, cite }) => `<p>${loc("organisation.note", { kind: loc(`organisation.kind.${kind}`), label: escape(label ?? ""), cite: escape(cite || "—") })}</p>`,

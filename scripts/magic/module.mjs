@@ -40,7 +40,9 @@ import { researchApi, registerProjects } from "./research-project-live.mjs";
 import { sacrificeApi, registerSacrifice } from "./sacrifice-live.mjs";
 import { RESEARCH_TEMPLATES } from "./research-tab.mjs";
 import { selfReach, twinLookups } from "./cast-reach.mjs";
-import { classForActor } from "../classes/registry.mjs";
+import { classForActor, classDocuments } from "../classes/registry.mjs";
+import { warmSpellPacks } from "../classes/grants.mjs";
+import { addGenerateReady } from "../lib/template-generate.mjs";
 import * as casting from "../classes/casting.mjs";
 import { registerSpellSource, registerSpellReach } from "../lib/spell-sources.mjs";
 import { registerCastRecur } from "./cast-recur.mjs";
@@ -116,6 +118,13 @@ Hooks.once("init", () => {
     },
   };
   acksExtras.magic = api;
+
+  // A generated creature that names a class to cast as reads that class and
+  // the spells it draws from, so both are loaded before the draw.
+  addGenerateReady(({ resolved }) => {
+    if (!resolved?.flags?.[MODULE_ID]?.extras?.spellcasting?.class) return undefined;
+    return Promise.all([classDocuments(), warmSpellPacks()]);
+  });
 
   // A generated creature whose template enabled a slot block and named what
   // it casts as draws its repertoire here, before the actor is written.

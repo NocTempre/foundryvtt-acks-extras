@@ -19,7 +19,7 @@
  */
 import { MODULE_ID, FLAG_SPELL } from "./constants.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
-import { libraryItems, openPacks } from "../lib/library.mjs";
+import { libraryHeld, openPacks } from "../lib/library.mjs";
 import { classItems } from "../classes/registry.mjs";
 import { choosableSpells } from "../classes/grants.mjs";
 import { slotRowAt } from "../classes/casting.mjs";
@@ -170,12 +170,13 @@ export function spellPayload(doc) {
  * A resolver over the world's spells by printed name — the library's first,
  * then every loaded pack's — so a printed name meets the imported document
  * before a compendium's namesake. A class's own template copy is not a
- * source.
+ * source. It reads the spells held now, so a caller that cannot redraw loads
+ * them first (`warmSpellPacks`).
  */
 export function spellsByName() {
   const packed = openPacks("Item").flatMap((p) => [...p.contents].filter((i) => i.type === ITEM_TYPE.spell));
   const docs = [
-    ...libraryItems().filter((i) => i.type === ITEM_TYPE.spell && !i.flags?.[MODULE_ID]?.templatePart),
+    ...libraryHeld("Item", (row) => row.type === ITEM_TYPE.spell).filter((i) => !i.flags?.[MODULE_ID]?.templatePart),
     ...packed,
   ];
   const index = titleIndex(docs.map((d) => [d.uuid, d.name]));

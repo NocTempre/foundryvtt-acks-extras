@@ -18,6 +18,34 @@ import { cookbookId } from "./library.mjs";
  */
 const generatedFolder = () => actorFolder(game.i18n?.localize?.(`${LANG_PREFIX}.template.folder`) ?? "Generated");
 
+const generateReadies = [];
+
+/**
+ * Register a read the generator waits for before it fires the resolved hook, so
+ * a listener of that hook reads documents that are already loaded. `fn` is
+ * handed `{resolved, template, type, choices}`, the hook's own payload, and
+ * returns what to await; it loads only what this creature needs and answers at
+ * once for one that needs nothing. A `fn` that throws is reported and does not
+ * hold the generation. The same function registers once.
+ * @param {(ctx: {resolved: object, template: Actor, type: string, choices: object}) => Promise<void>|void} fn
+ */
+export function addGenerateReady(fn) {
+  if (typeof fn === "function" && !generateReadies.includes(fn)) generateReadies.push(fn);
+}
+
+/** Wait for every registered read; a failed one is reported and the others still count. */
+async function generateReady(ctx) {
+  await Promise.all(
+    generateReadies.map(async (fn) => {
+      try {
+        await fn(ctx);
+      } catch (err) {
+        console.error(`${MODULE_ID} | a generate read failed; the creature is made without it`, err);
+      }
+    }),
+  );
+}
+
 /** The actor type a template's creatures are made as: the template's own output type, else a monster. */
 export const outputActorType = (system) => system?.output?.actorType || "monster";
 
@@ -120,7 +148,9 @@ export async function generateFromTemplate(template, { pins = {}, base = null, n
 
   // What a generated creature carries beyond its patches is a listener's
   // to add before the write — a repertoire drawn onto its slot block.
-  Hooks.callAll(TEMPLATE_HOOKS.RESOLVED, { resolved, template, type, choices });
+  const hook = { resolved, template, type, choices };
+  await generateReady(hook);
+  Hooks.callAll(TEMPLATE_HOOKS.RESOLVED, hook);
   const created = await Actor.create({
     name: resolved.name || template.name,
     type,
