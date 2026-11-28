@@ -363,11 +363,15 @@ async function syncTokenBatch(scene, tokenDocs) {
   return updates.length;
 }
 
-/** Every token of this actor, across every scene (unlinked copies included). */
-function tokensOf(actor) {
+/**
+ * Every token of this actor, across every scene (unlinked copies included),
+ * as a Map of scene to its matching tokens.
+ */
+export function tokensOf(actor) {
   const byScene = new Map();
   for (const scene of game.scenes ?? []) {
-    const tokens = scene.tokens.filter((t) => t.actor?.id === actor.id);
+    // The match reads the stored `actorId`: reading `actor` builds an unlinked token's synthetic actor.
+    const tokens = scene.tokens.filter((t) => t.actorId === actor.id);
     if (tokens.length) byScene.set(scene, tokens);
   }
   return byScene;

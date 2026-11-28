@@ -71,7 +71,7 @@ import {
   shedLight, writesMagicLight,
 } from "../scripts/lib/light.mjs";
 import * as lightLib from "../scripts/lib/light.mjs";
-import { MAGIC_LIGHT_LOOK, applyTokenLight, applyTokenVision, isManagedLight, sceneIsDrawing, syncTokenFromActor } from "../scripts/lib/token-sync.mjs";
+import { MAGIC_LIGHT_LOOK, applyTokenLight, applyTokenVision, isManagedLight, sceneIsDrawing, syncTokenFromActor, tokensOf } from "../scripts/lib/token-sync.mjs";
 import { installTokenLightPaddingPatch, unpaddedRadius } from "../scripts/lib/patches/token-light-padding.mjs";
 import { addSpellUseClaimant, installSpellUsePatch, removeSpellUseClaimant } from "../scripts/lib/patches/spell-use.mjs";
 import { abilityMod, actorAlignment, areEnemies, attributeModifier, enteredScore, creatureKinds, hdFormula, inService, monsterHd, monsterHitDice } from "../scripts/lib/actor-read.mjs";
@@ -848,6 +848,31 @@ t("token-sync: a scene the canvas is still drawing is left to the canvas-ready s
     assert.equal(derived, true, "once drawn, the token is read again");
   } finally {
     if (prevCanvas === undefined) delete globalThis.canvas; else globalThis.canvas = prevCanvas;
+    if (prevGame === undefined) delete globalThis.game; else globalThis.game = prevGame;
+  }
+});
+
+t("token-sync: an actor's tokens are found by stored actor id, never by reading `actor`", () => {
+  const prevGame = globalThis.game;
+  try {
+    let derived = 0;
+    const token = (id, actorId) => ({ id, actorId, get actor() { derived++; return { id: actorId }; } });
+    const scene = (id, tokens) => ({ id, tokens });
+    const mine = token("a", "hero");
+    const copy = token("b", "hero");
+    const other = token("c", "stranger");
+    const withBoth = scene("s1", [mine, other]);
+    const withNone = scene("s2", [other]);
+    const withCopy = scene("s3", [copy]);
+    globalThis.game = { scenes: [withBoth, withNone, withCopy] };
+    const found = tokensOf({ id: "hero" });
+    assert.deepEqual([...found.keys()].map((s) => s.id), ["s1", "s3"], "only the scenes that hold a token of the actor");
+    assert.deepEqual(found.get(withBoth), [mine], "the other actor's token is left out");
+    assert.deepEqual(found.get(withCopy), [copy]);
+    assert.equal(derived, 0, "no token's actor is derived to find the tokens");
+    globalThis.game = { scenes: undefined };
+    assert.equal(tokensOf({ id: "hero" }).size, 0, "no scenes, no tokens");
+  } finally {
     if (prevGame === undefined) delete globalThis.game; else globalThis.game = prevGame;
   }
 });
