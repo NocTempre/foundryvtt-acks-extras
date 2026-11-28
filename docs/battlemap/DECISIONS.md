@@ -798,9 +798,19 @@ other family's lattice left the call to the shape). Kept: two boxes are
 enough, the other family must place two, and the canvas reading answers a
 scene whose image is squashed and drawn true.
 
-**Rejected.** *Gating the strip on a shape test alone*: the lone strip and
-the lone honest box differ only in aspect, which is the family question
-over again.
+**Rejected.**
+- *Gating the strip on a shape test alone*: the lone strip and the lone
+  honest box differ only in aspect, which is the family question over again.
+- *Widening `HEX_SHAPE_LEAN` from 0.12 to 0.2 or 0.25* (T-0594(c), the ruling
+  the 2026-11-26 entry left waiting). It fits flat columns stretched 1.25x,
+  refused today on every box (at 0.25 every box in 400 of 400 draws, at
+  150 px and 75 px), but in 120 seeded draws per layout two blocks drawn
+  beside one honest box took the hex more often in 48 of 448 layouts, worst
+  60 to 120 of 120 (pointy rows, odd, 150 px, diagonal blocks), and a strip
+  drawn first at 30.7 px took it in 1 of 400 draws on each type where it took
+  it in none; 0.2 is worse in the same 48. Any bound leaves a cliff, so the
+  bound stays and the entry point for a map past it is a per-box "this box is
+  one hex" control (ROADMAP).
 
 **Cost.** A lone straight strip of two on a stretched scene with the right
 family chosen, refused before, now fits as one hex in 172 of 400 draws,
