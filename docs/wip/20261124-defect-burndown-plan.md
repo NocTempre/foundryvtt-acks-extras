@@ -1062,9 +1062,15 @@ gate. Nothing is pushed.
 
 - Fixed, unreleased: all nine in 8eb5a2f9. This entry's commit holds the
   recipes and the corrected changelog path.
-- One finding registered as `new`: T-0937. A lightless sense's reach that
-  holds a value carries no tooltip, because only the shadowy kind's value is
-  given one.
+- Three findings registered as `new`:
+  - T-0937: a lightless sense's reach that holds a value carries no tooltip,
+    because only the shadowy kind's value is given one.
+  - T-0939: the henchmen slander row leaves the influence window entirely
+    while its penalty is unread, where a blank row with its page would stay.
+    This is the only henchmen surface T-0557's sweep took; the badge keys it
+    removed were both influence keys.
+  - T-0940: two stale "no tooltip" steps in the equipment recipe, on B15's
+    surfaces.
 - The design board (https://claude.ai/artifact/QMFpKJDGPvzTXDU9KrPR8N) was
   approved by the batch, item by item, not by the owner.
 - The walk corrected one fact. Worn & Wielded is drawn on the system's own
@@ -1138,7 +1144,7 @@ Checked offline only:
   the suites each slice touched:
   - `test-character-sheet` (107)
   - `test-weapon-shortcuts` (59)
-  - `test-equipment` (1079)
+  - `test-equipment` (OK; it prints no count)
   - `test-item-sheet` (64)
   - `test-armour-limits` (61)
   - `test-influence` (60)
@@ -1150,12 +1156,9 @@ Not checked:
 - A Player seat: every tooltip was seen from the Judge seat only.
 - Keyboard reach, a large type size and narrow widths.
 
-Noted for other recipes, not this batch's to change:
-
-- In equipment TESTING, "Weapon rows not imported" step 3 and "Figures the
-  book prints" step 3 still say "no tooltip" for B15's surfaces.
-- The vision tab's Daylight and unlit rows read a constant and carry no
-  tooltip. That is left for the hygiene sweep's tooltips lens.
+Noted, not registered: the vision tab's Daylight and unlit rows read a
+constant and carry no tooltip. That is left for the hygiene sweep's tooltips
+lens.
 
 To try (approved by the batch, not the owner; board
 https://claude.ai/artifact/QMFpKJDGPvzTXDU9KrPR8N). Each is on a world where
@@ -1175,5 +1178,5 @@ the figure is not imported:
   Share.
 - The henchmen limit: an employer's sheet → Followers tab → Roster →
   Henchmen.
-- The relationship line: a character's sheet → Roll Influence → the line under
-  the attitude ladder.
+- The relationship line: a character's sheet → the Roll Influence button in
+  its header → the line under the attitude ladder.
