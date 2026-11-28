@@ -1203,10 +1203,11 @@ entry has them: `executeEntry` runs `effectScan` over every spell's prose,
 and its guesses never reach a spell. `effects` specs become the spell's effect
 rows (`flags["acks-extras"].spell.effects`), each stamped `origin:
 "register"`. `values` specs are fragments of the spell's SpellExtras
-(`save`, `target`), each `{save?, target?, from, onMiss?}`: the structure it
+(`save`, `target`, `corruption`), each `{save?, target?, corruption?, from, onMiss?}`: the structure it
 states (`target.model`, `target.area.shape`, `target.area.measure`,
 `target.area.unit`, `save.effect`, `save.kind`,
-`save.perTarget`) and the fields its locators fill are deep-merged, in order,
+`save.perTarget`, and an invocation's `corruption` kind, one of
+`CORRUPTION_KINDS`) and the fields its locators fill are deep-merged, in order,
 over what the stat block gave (objects merge, any other value replaces).
 `LOCATABLE_FIELDS` lists every `into`: besides the figure shapes, `roll`
 (a dice expression, spaces removed, held to a dice formula), `damage` (a word

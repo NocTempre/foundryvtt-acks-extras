@@ -200,3 +200,31 @@ ownership too: each leaves the decision to the Judge in print.
 *Cost.* A player's seat records, strikes and starts with no Judge in the loop.
 The Judge's check is the ledger, which their window shows, and the whisper each
 entry sends them.
+
+## 2026-11-27 — A class power worth several ranks lists one rung per rank, its count read from the page
+
+Three By This Axe class powers stand for several ranks of a proficiency, and
+each award granted one. The award now carries a `copies` locator beside `from`,
+and the binder lists that many fixed rungs of the ref at the award's level. The
+grant path already owes the Nth copy to the Nth rung printing a ref, so applying
+the class gives every rank and a re-apply tops up only what is missing. Built on
+the owner's word of 2026-11-27, "See if you can closeout some of the deferred
+work while waiting then. BtA batch?", from the ROADMAP row it replaces.
+
+- **The count is content.** The register holds where the count sits, never the
+  count: the lint refuses a count word inside the pattern. The importer reads the
+  word from the Judge's own copy.
+- **Nothing read leaves one rung.** A locator the page does not answer keeps the
+  one-rung award the class had, with a note saying the count was not read. One
+  rung is the award existing, not a figure standing in for the page's.
+
+**Rejected.** A `copies` field on one rung, granted N at once: the grant path
+counts rungs per ref, and a second notion of "how many" beside it would make a
+re-apply's top-up disagree with the climb's.
+
+*Cost.* An award's key is positional (`index:atLevel`), so the rungs inserted
+shift the keys of the awards after them. Only choice answers are remembered
+(`awardsTaken`), so a character who answered a pick before the class is
+reimported can be asked it again. No repair is built (owner, 2026-11-11: no
+tools for previous-version data); a class imported before this needs a reimport
+to grant the ranks.

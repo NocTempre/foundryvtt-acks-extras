@@ -92,14 +92,12 @@ questions, ruled"): 2 and 4a before 1b.
   ladder, mishap tiers, stigma, purification); BTA invocations and
   implements; HFH codices, trinkets and talismans — items on the flag 4a
   ships. Built: the level cap, the ceremony record and the invocation throw
-  as pure functions, read by no surface yet. Deferred (owner, 2026-11-19);
-  the rulings these build to are [DECISIONS.md](DECISIONS.md), "Gnosis and
-  ceremony". What remains:
-  - the gnosis prose figures (`gnosisProse`: the corruption multipliers, the
-    purification times, the stigma marks of a failure and the damage marks of
-    a botch), read by the importer under `scripts/importer/books/bta/`;
-  - the corruption kind on the spell (`SpellExtras.corruption`) and the
-    invocation register rows that author it;
+  as pure functions; the gnosis prose figures (`readGnosisProse`, the three
+  prose tables of the `gnosis` group); the spell's corruption kind
+  (`SpellExtras.corruption`, authored on the invocation register rows) with
+  its Overview select (D7). Deferred (owner, 2026-11-19), reopened for the By
+  This Axe batch (owner, 2026-11-27); the rulings these build to are
+  [DECISIONS.md](DECISIONS.md), "Gnosis and ceremony". What remains:
   - the invocation throw wired into the procedure seam (a `gnosis` procedure,
     with its lang and recipe), and after it the invocations' effect rows, which
     no cast executes until the throw exists (their per-level row matrix is on
@@ -111,9 +109,8 @@ questions, ruled"): 2 and 4a before 1b.
     with a wound line and a press that opens the Mortal Wounds window, and the
     Judge's Undo (D2); the casting strip's stigma chip with a Judge-only step,
     and Purify (D3) with its confirm (D4); the corruption chip (D5); the
-    implement level and its Judge-only damage reset on the item sheet (D6); the
-    corruption kind on the spell Overview (D7); and the warnings and blocks of
-    ruling 7 (D8). The canvas is
+    implement level and its Judge-only damage reset on the item sheet (D6);
+    and the warnings and blocks of ruling 7 (D8). The canvas is
     https://claude.ai/artifact/DyscmRWo2r7x3fpzbSRMZT, version
     1794984538-829c, which draws no placeholder art and awaits the owner's
     approval;
@@ -121,11 +118,7 @@ questions, ruled"): 2 and 4a before 1b.
     regular or methodical invocation's performing time; purification as a turn
     activity. Extemporaneous invocations and the printed builds need 1b;
     trinkets, talismans and scrolls need 4a; a sigil's grant of its invocation
-    waits for part 2's repertoire work;
-  - not yet walked: casting an invocation from a character (importer TESTING,
-    "By This Axe invocations and the gnostic classes' lists", step 3), and
-    importing the gnostic tables with the book closed (importer TESTING, "The
-    gnostic tables, read from By This Axe", step 4).
+    waits for part 2's repertoire work.
 - **3d — Spellsinging.** The points engine (a cost by spell level from the
   type's ladder, and recovery), tapping, and extemporaneous builds through the
   cost engine (needs 1b).

@@ -32,6 +32,13 @@ sheet. Both produce the same document and open in the same sheet.
   ([lib/choice-spec.mjs](../../scripts/lib/choice-spec.mjs)) — "choose N from
   the class inventory / the general list / a listed set". One chooser shape
   serves the award ladder, template bundles, and any future pick-N grant.
+  A class power the page equates to several ranks of a proficiency is several
+  fixed rungs of its ref at one level: the register award's `copies` locator
+  (one capture group, anchored on the proficiency's name and the power's
+  closing parenthesis, read with the importer's number-word reader) gives the
+  count from the Judge's own page, and `bindClass` lists one rung per copy
+  (`awardCopies`, [cookbook/classes.mjs](../../scripts/importer/cookbook/classes.mjs)).
+  A locator that reads nothing leaves one rung, noted "rank count not read".
 - **Casting** — 0–2 traditions (2 only for class 20), each typed by kind
   (`vancian` now; `points`, `ritual`, `ceremonial`, `gnosis` are carried by
   the schema so later content lands without a break), with a printed slot

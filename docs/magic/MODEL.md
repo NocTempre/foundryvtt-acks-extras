@@ -78,7 +78,9 @@ into it. Its fields: `lists[]` — one row per list the spell prints on,
 `range` and `duration`, a shape from the vocabulary with a value, a unit and
 a note; `castingTime`; `target` (model, count, area, filters) and `save`
 (category, what a passed save does); `reversible`, `reverseOf` (a spell
-reference) and `reversedName`; `ritual`; `effects`, the `effectsField()` rows
+reference) and `reversedName`; `ritual`; `corruption`, an invocation's
+`CORRUPTION_KINDS` member (`none`, `creates`, `souls`; blank reads as `none`),
+naming which imported corruption multiplier its cast uses; `effects`, the `effectsField()` rows
 in the shared vocabulary; `notableUse`; `cite`; `unaudited`. Core's `lvl`,
 `class`, `range`, `duration` and `save` are written from the flag by
 `spell-logic.mjs` `coreFieldsFrom` ([DECISIONS.md](DECISIONS.md), "Core's
@@ -107,7 +109,11 @@ the default for `spell` Items. Three tabs: Overview, the stat line as
 structure — a shape picker with its value control per line, the lists, the
 reversal pair, and the two Hit Dice figures a cast gates on, `target.hdCap` and
 `save.exemptBelowHd`, each a level-value control whose tooltip is the spell's
-page reference alone while it is blank; Description, core's own part with its
+page reference alone while it is blank, and a Corruption select in the Kind
+fieldset, drawn on a spell with a gnostic list or a stored kind
+(`spell-corruption.mjs` `corruptionShown`), whose tooltip is the imported
+multiplier with its page, "set by hand" where a Judge overrode the table, or the
+page alone; Description, core's own part with its
 strings editable and following the flag; Mechanics, the effect rows through the
 shared row editor (`lib/apps/effect-row-editor.mjs`, over a store the sheet
 supplies; `fieldsForType` lists per kind which fields it edits, every cast field
