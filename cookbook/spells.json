@@ -269,6 +269,14 @@
               }
             }
           ]
+        },
+        "values": {
+          "op": "effects",
+          "specs": [
+            {
+              "corruption": "none"
+            }
+          ]
         }
       }
     },
@@ -535,6 +543,14 @@
               }
             }
           ]
+        },
+        "values": {
+          "op": "effects",
+          "specs": [
+            {
+              "corruption": "none"
+            }
+          ]
         }
       }
     },
@@ -775,6 +791,14 @@
               }
             }
           ]
+        },
+        "values": {
+          "op": "effects",
+          "specs": [
+            {
+              "corruption": "none"
+            }
+          ]
         }
       }
     },
@@ -990,6 +1014,14 @@
                   8
                 ]
               }
+            }
+          ]
+        },
+        "values": {
+          "op": "effects",
+          "specs": [
+            {
+              "corruption": "souls"
             }
           ]
         }
@@ -1232,6 +1264,14 @@
                   11
                 ]
               }
+            }
+          ]
+        },
+        "values": {
+          "op": "effects",
+          "specs": [
+            {
+              "corruption": "none"
             }
           ]
         }

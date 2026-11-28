@@ -29,6 +29,8 @@ import * as V from "../lib/vocab.mjs";
 import { vocabChoices, vocabLabel } from "../lib/magic-vocab.mjs";
 import { feetPerUnit } from "../lib/distance-units.mjs";
 import { areaExtent } from "./cast-area.mjs";
+import { corruptionKindOf, corruptionShown, corruptionTip } from "./spell-corruption.mjs";
+import { readCeremonyTables } from "./ceremony-tables.mjs";
 
 const T = `modules/${MODULE_ID}/templates/magic`;
 /** The system's Active Effects partial, folded into the Mechanics tab. */
@@ -334,7 +336,20 @@ export function createSpellSheet(Base) {
         areaMeasure: vocabChoices("areaMeasure"),
         saveCategory: vocabChoices("saveCategory"),
         saveEffect: vocabChoices("saveEffect"),
+        corruptionKind: vocabChoices("corruptionKind"),
       };
+      // The Corruption control draws on an invocation; the imported gnosis prose is read only then, and a world with no gnosis tables reads none.
+      const corruptionOn = corruptionShown(data);
+      let gnosisProse = null;
+      if (corruptionOn) {
+        try {
+          gnosisProse = readCeremonyTables("gnosis")?.prose ?? null;
+        } catch {
+          gnosisProse = null;
+        }
+      }
+      const corruptionKind = corruptionKindOf(data.corruption);
+      context.corruption = { shown: corruptionOn, kind: corruptionKind, tip: corruptionOn ? corruptionTip(corruptionKind, gnosisProse, loc) : "" };
       context.lists = (data.lists ?? []).map((row) => ({ ...row, classesCSV: (row.classes ?? []).join(", ") }));
       context.traditions = knownTraditions();
       context.schoolsCSV = (data.schools ?? []).join(", ");

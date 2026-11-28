@@ -89,6 +89,15 @@
       </div>
       <p class="hint">{{localize "ACKS-MAGIC.overview.ritualHint"}}</p>
     </div>
+    {{#if corruption.shown}}
+      <div class="form-group">
+        <label for="{{@root.partId}}-corruption">{{localize "ACKS-MAGIC.overview.corruption"}}</label>
+        <div class="form-fields">
+          <select id="{{@root.partId}}-corruption" name="{{x}}.corruption" data-tooltip-text="{{corruption.tip}}">{{selectOptions choices.corruptionKind selected=corruption.kind}}</select>
+        </div>
+        <p class="hint">{{localize "ACKS-MAGIC.overview.corruptionHint"}}</p>
+      </div>
+    {{/if}}
   </fieldset>
 
   <fieldset>

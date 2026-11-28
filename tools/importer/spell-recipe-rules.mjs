@@ -25,7 +25,7 @@ import {
 } from "../../scripts/lib/vocab.mjs";
 import { ENDS_ON_CAUSES } from "../../scripts/lib/ends-on.mjs";
 import { ATTACK_KINDS } from "../../scripts/lib/conditions.mjs";
-import { AREA_MEASURES, CONTROL_ENDS, CONTROL_KINDS, DISTANCE_UNITS, REGISTER_KEY, SAVE_CATEGORIES, SPELL_TYPES, SUMMON_FORMATS } from "../../scripts/lib/magic-vocab.mjs";
+import { AREA_MEASURES, CONTROL_ENDS, CONTROL_KINDS, CORRUPTION_KINDS, DISTANCE_UNITS, REGISTER_KEY, SAVE_CATEGORIES, SPELL_TYPES, SUMMON_FORMATS } from "../../scripts/lib/magic-vocab.mjs";
 
 /** The keys a spell row spec may carry besides what the vocabulary tables below check. */
 const ROW_KEYS = new Set([
@@ -57,7 +57,7 @@ export const SPELL_GATE_KINDS = Object.freeze(["weaponMundane", "weaponMagical"]
  */
 export const SPELL_NARROWING_WORDS = Object.freeze(["necromancy"]);
 /** The keys a `values` spec may carry. */
-const VALUE_KEYS = new Set(["save", "target", "from", "onMiss", "note", "reversedDurationFromNote"]);
+const VALUE_KEYS = new Set(["save", "target", "from", "onMiss", "note", "reversedDurationFromNote", "corruption"]);
 /** The loc keys that hold a literal figure; a spell locator never carries one. */
 const FIGURE_LOC_KEYS = ["per", "steps", "flat", "base", "count", "increment", "rungs"];
 
@@ -284,6 +284,7 @@ export function spellRecipeProblems({ effects, values } = {}) {
     if (!inTable(TARGET_MODELS, target.model)) out.push(`${label}.target.model "${target.model}" is not a target model`);
     if (!inTable(AREA_SHAPES, target.area?.shape)) out.push(`${label}.target.area.shape "${target.area?.shape}" is not an area shape`);
     if (spec.reversedDurationFromNote !== undefined && spec.reversedDurationFromNote !== true) out.push(`${label}.reversedDurationFromNote is true or absent`);
+    if (!inTable(CORRUPTION_KINDS, spec.corruption)) out.push(`${label}.corruption "${spec.corruption}" is not a corruption kind`);
     figureProblems(structure, label, out);
     locatorProblems(from, (into) => into.startsWith("save.") || into.startsWith("target."), label, out);
   }

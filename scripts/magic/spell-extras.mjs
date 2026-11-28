@@ -30,6 +30,7 @@ import {
   SAVE_CATEGORIES,
   SAVE_EFFECTS,
   SAVE_KINDS,
+  CORRUPTION_KINDS,
 } from "../lib/magic-vocab.mjs";
 import { splitList } from "./spell-logic.mjs";
 
@@ -126,6 +127,8 @@ export default class SpellExtras extends foundry.abstract.DataModel {
       // Learned and cast through research (RR ch. 8); imported with the
       // spells so the document exists before the procedure does.
       ritual: bool(),
+      // Which imported corruption multiplier a cast of this invocation uses; blank reads as `none`.
+      corruption: choice(CORRUPTION_KINDS),
       // The executable rows — the lib effect vocabulary, spell kinds included.
       effects: effectsField(),
       // Keys of register rows a Judge deleted; a repair does not write them back.

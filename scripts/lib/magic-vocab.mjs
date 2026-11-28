@@ -349,6 +349,18 @@ export const SPELL_LIKE_FREQ = Object.freeze({
 });
 
 /**
+ * Which imported corruption multiplier an invocation's cast uses (BTA pp.
+ * 122-123), the spell's `corruption`. `none` adds no corruption; `creates` and
+ * `souls` each name the multiplier the importer read for that source. A blank
+ * reads as `none`.
+ */
+export const CORRUPTION_KINDS = Object.freeze({
+  none: { label: "None" },
+  creates: { label: "Creates" },
+  souls: { label: "Souls" },
+});
+
+/**
  * Every magic family by the id its lang keys use: `ACKS-LIB.enum.<id>.<key>`.
  * `tools/test-magic.mjs` reads this to prove the lang file complete.
  */
@@ -378,6 +390,7 @@ export const MAGIC_VOCAB = Object.freeze({
   controlEnd: CONTROL_ENDS,
   summonFormat: SUMMON_FORMATS,
   spellLikeFreq: SPELL_LIKE_FREQ,
+  corruptionKind: CORRUPTION_KINDS,
 });
 
 /**

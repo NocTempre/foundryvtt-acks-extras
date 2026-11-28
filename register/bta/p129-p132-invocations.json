@@ -16,7 +16,12 @@
   },
   "assists": {
    "statBeside": "Range:"
-  }
+  },
+  "values": [
+   {
+    "corruption": "none"
+   }
+  ]
  },
  {
   "id": "def.spell.invocationOfTheEternalForge",
@@ -36,7 +41,12 @@
   },
   "assists": {
    "statBeside": "Range:"
-  }
+  },
+  "values": [
+   {
+    "corruption": "none"
+   }
+  ]
  },
  {
   "id": "def.spell.invocationOfTheIronCrucible",
@@ -55,7 +65,12 @@
   },
   "assists": {
    "statBeside": "Range:"
-  }
+  },
+  "values": [
+   {
+    "corruption": "none"
+   }
+  ]
  },
  {
   "id": "def.spell.invocationOfTheOpenGate",
@@ -74,7 +89,12 @@
   },
   "assists": {
    "statBeside": "Range:"
-  }
+  },
+  "values": [
+   {
+    "corruption": "souls"
+   }
+  ]
  },
  {
   "id": "def.spell.invocation5",
@@ -95,6 +115,11 @@
   },
   "assists": {
    "statBeside": "Range:"
-  }
+  },
+  "values": [
+   {
+    "corruption": "none"
+   }
+  ]
  }
 ]

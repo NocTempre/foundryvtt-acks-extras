@@ -32,6 +32,7 @@ import {
 } from "../scripts/magic/spell-logic.mjs";
 import { describeSpellEffect, effectRowView } from "../scripts/magic/describe.mjs";
 import { areaExtent } from "../scripts/magic/cast-area.mjs";
+import { corruptionKindOf, corruptionShown, corruptionTip } from "../scripts/magic/spell-corruption.mjs";
 import { DISTANCE_UNITS as SCENE_UNITS } from "../scripts/lib/distance-units.mjs";
 import { castDuration, NONE } from "../scripts/magic/cast-duration.mjs";
 import { spellEffectData, spellEffectOf, newCastId } from "../scripts/magic/spell-effect.mjs";
@@ -1371,6 +1372,39 @@ const schemaProbe = await (async () => {
 t("the area measures are a closed set, and the spell schema carries the new area fields", () => {
   assert.deepEqual(Object.keys(MAGIC_VOCAB.areaMeasure), ["radius", "diameter", "length"]);
   assert.deepEqual(Object.keys(schemaProbe.target.fields.area.fields), ["shape", "measure", "size", "width", "unit", "height"], "an Overview submit normalizes through these keys");
+});
+
+t("the spell schema carries a corruption kind from the closed set, and its lang keys exist", () => {
+  const choices = schemaProbe.corruption.a.choices;
+  assert.deepEqual(Array.isArray(choices) ? choices : Object.keys(choices), ["none", "creates", "souls"]);
+  assert.equal(schemaProbe.corruption.a.initial, "", "blank, which reads as none");
+  assert.deepEqual(Object.keys(vocabChoices("corruptionKind")), ["none", "creates", "souls"]);
+  for (const key of ["corruption", "corruptionHint", "corruptionTip.multiplier", "corruptionTip.byHand", "corruptionTip.cite", "corruptionCite"]) {
+    assert.equal(typeof lang[`ACKS-MAGIC.overview.${key}`], "string", key);
+  }
+});
+
+t("the Corruption control draws on a gnostic list or a stored kind, and its tooltip names the multiplier and the page", () => {
+  const say = (key, data = {}) => `${key}${Object.keys(data).length ? JSON.stringify(data) : ""}`;
+  assert.equal(corruptionKindOf(""), "none");
+  assert.equal(corruptionKindOf(undefined), "none");
+  assert.equal(corruptionKindOf("zorbed"), "none");
+  assert.equal(corruptionKindOf("souls"), "souls");
+  assert.equal(corruptionShown({ lists: [{ source: " Gnostic " }] }), true, "folded and trimmed");
+  assert.equal(corruptionShown({ lists: [{ source: "GNOSIS" }] }), true);
+  assert.equal(corruptionShown({ lists: [{ source: "arcane" }, { source: "" }] }), false);
+  assert.equal(corruptionShown({ lists: [{ source: "arcane" }], corruption: "creates" }), true, "a stored kind stays reachable");
+  assert.equal(corruptionShown({ lists: [{ source: "arcane" }], corruption: "none" }), false);
+  assert.equal(corruptionShown({}), false);
+  const page = say("overview.corruptionTip.cite", { cite: say("overview.corruptionCite") });
+  assert.equal(corruptionTip("souls", null, say), page, "no table read: the page reference alone");
+  assert.equal(corruptionTip("souls", { corruption: { creates: 4, souls: null }, cites: {} }, say), page, "a null figure is not shown");
+  const prose = { corruption: { creates: 4, souls: 9 }, cites: { souls: "X p.1" }, byHand: { creates: false, souls: false } };
+  assert.equal(corruptionTip("souls", prose, say), `${say("overview.corruptionTip.multiplier", { value: "9" })} · ${say("overview.corruptionTip.cite", { cite: "X p.1" })}`);
+  assert.equal(corruptionTip("creates", prose, say), `${say("overview.corruptionTip.multiplier", { value: "4" })} · ${page}`, "the shipped reference stands in for a missing cite");
+  assert.equal(corruptionTip("none", prose, say), page, "none has no multiplier part");
+  const byHand = corruptionTip("souls", { ...prose, byHand: { creates: false, souls: true }, cites: { souls: null } }, say);
+  assert.ok(byHand.includes("overview.corruptionTip.byHand") && byHand.endsWith(page), byHand);
 });
 
 t("a normalized effect row keeps a nested scope: the schema holds exactly the branch keys, one level deep, with no sign", () => {

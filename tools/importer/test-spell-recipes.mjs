@@ -10,6 +10,7 @@
  * that owns the books (`tools/rules-tests/`, gitignored).
  */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { materializeEffects } from "../../scripts/importer/executor.mjs";
 import { bindSpell, bindSpellNamed, summonNamesOf } from "../../scripts/importer/cookbook/variations.mjs";
 import { REPAIR, decidedPolicy, mergeRowsByOrigin, refreshPlan, rowTakeKey } from "../../scripts/importer/refresh.mjs";
@@ -666,6 +667,32 @@ t("a values spec's reversedDurationFromNote parses duration.note into reversedDu
   assert.ok(!("reversedDuration" in bind("3 turns (zorbed)").spell), "a note that reads as no duration writes none");
   assert.deepEqual(spellRecipeProblems({ values: [{ ...VALUES, reversedDurationFromNote: true }] }), []);
   assert.ok(spellRecipeProblems({ values: [{ ...VALUES, reversedDurationFromNote: "yes" }] }).some((p) => p.includes("reversedDurationFromNote is true or absent")));
+});
+
+t("a values spec's corruption kind is structure the lint checks, and reaches the spell flag through bindSpell", () => {
+  const has = (problems, s) => assert.ok(problems.some((p) => p.includes(s)), `expected a problem naming: ${s}\n${problems.join("\n")}`);
+  for (const corruption of ["none", "creates", "souls"]) assert.deepEqual(spellRecipeProblems({ values: [{ corruption }] }), [], `${corruption} is a kind`);
+  has(spellRecipeProblems({ values: [{ corruption: "zorbed" }] }), 'values[0].corruption "zorbed" is not a corruption kind');
+  has(spellRecipeProblems({ values: [{ corruption: 3 }] }), "is not a corruption kind");
+  const values = [{ corruption: "souls" }];
+  const spell = bindSpell(entryFor(null, values), nodeFor(null, values), "def.spell.glimmerfrost").flags[MODULE_ID].spell;
+  assert.equal(spell.corruption, "souls");
+  assert.equal(bindSpell(entryFor(null, null), nodeFor(null, null), "def.spell.glimmerfrost").flags[MODULE_ID].spell.corruption, undefined, "a spell whose row authors no kind writes none, which the schema reads as blank");
+});
+
+t("the BTA invocation register rows author a corruption kind, the compiled cookbook holds the same specs, and each reaches the spell flag", () => {
+  const read = (rel) => JSON.parse(readFileSync(new URL(rel, import.meta.url), "utf8"));
+  const register = read("../../register/bta/p129-p132-invocations.json");
+  const entries = read("../../cookbook/spells.json").entries;
+  assert.equal(register.length, 5, "the register's five invocation rows");
+  const made = register.map((row) => {
+    assert.deepEqual(spellRecipeProblems({ values: row.values }), [], `${row.id} passes the recipe rules`);
+    const entry = entries[row.id];
+    assert.deepEqual(entry?.fields?.values?.specs, row.values, `${row.id}: the cookbook holds the register's values`);
+    const node = { fields: { name: { title: "Invented" }, stat: STAT, description: PROSE, values: materializeEffects(entry.fields.values.specs, PROSE) } };
+    return bindSpell(entry, node, row.id).flags[MODULE_ID].spell.corruption;
+  });
+  assert.deepEqual(made, ["none", "none", "none", "souls", "none"]);
 });
 
 t("the recipe rules hold an each row to a pick and a key, refuse its pickOption, and keep authored condition keys structure", () => {
