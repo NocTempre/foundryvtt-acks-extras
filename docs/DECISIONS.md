@@ -699,3 +699,27 @@ other hooks: the owner named Python.
 board is a snapshot taken whenever a session publishes
 `aia-tmp/session-board.html`, and only the local page is live. A session that
 keeps no task list shows only as its edits.
+
+## 2026-11-27 — A release's smoke walk runs on a test node
+
+**Ruled.** The owner reserved the machine's main Foundry server that day: "I'm
+actually going to reserve the local client for my testing now, so it should
+not be accessed anymore unless specifically directed". Asked where a release's
+smoke walk runs, the owner answered "On the local server", then "Misclick,
+test node". So the smoke walk (TOOLCHAIN §4a) runs on a test node nobody is
+seated on (`.claude/rules/live-testing.md`, "Test nodes").
+- The machine tool's pack install first carries the release's `packs/_source`
+  and `module.json` to that node. It compiles them there and restarts the node,
+  so the walk loads what the zip ships.
+- The walk takes the node's origin, and the release report names the node.
+- `acks-release` step 5, TOOLCHAIN §4a and the `live-tester` agent say so.
+
+**Rejected.** The main server: it is the owner's while the machine file
+reserves it, and no session joins, drives, shuts down or relaunches it.
+
+**Cost.**
+- A pack install restarts the node, so the release waits for a node with
+  nobody seated.
+- `build:packs` in the tree can still meet the main world's pack locks while
+  the owner has it up. That asks the owner; no session shuts the main world
+  down.

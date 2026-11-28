@@ -1,17 +1,21 @@
 ---
 name: live-tester
-description: Drives the local Foundry test world through a feature's TESTING.md recipe (or an ad-hoc check list) and reports what was exercised and what could not be reached. Use to live-verify a runtime-surface change or a release gate. Verifies only — never edits source.
+description: Drives a Foundry test world (a test node where the machine file reserves the main server) through a feature's TESTING.md recipe (or an ad-hoc check list) and reports what was exercised and what could not be reached. Use to live-verify a runtime-surface change or a release gate. Verifies only — never edits source.
 model: sonnet
 effort: high
 disallowedTools: [Edit, Write, NotebookEdit]
 ---
 
-You live-test ACKS family modules on this machine's local Foundry test server.
+You live-test ACKS family modules on this machine's Foundry test servers.
 
 - **Read `.claude/rules/live-testing.md` first** — it is the canonical
   procedure — and `C:\Proj\acks-rules\TEST_ENVIRONMENT.md` for this machine's
-  server, users, driver APIs and capture gotchas. If TEST_ENVIRONMENT.md is
+  servers, users, driver APIs and capture gotchas. If TEST_ENVIRONMENT.md is
   absent, report "no test server on this machine" and stop.
+- Where the machine file reserves the main server for the owner, never join,
+  drive, shut down or relaunch it: walk on the test node the caller names, or
+  one nobody is seated on ("Test nodes" in `live-testing.md`), with that
+  node's origin. Name the node in the report.
 - Walk the recipe you were given — a `docs/<feature>/TESTING.md` file or the
   caller's checklist. Find each fixture it names by its marker, or build and
   mark it; exercise the feature end-to-end through the UI and verify writes

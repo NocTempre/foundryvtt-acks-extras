@@ -83,9 +83,10 @@ the full pipeline (build + validate, no publish) is available anytime:
    — a red result stops the release. It lists the smoke walk as still to run
    and notes each changed surface that has no `docs/<feature>/TESTING.md`; its
    header carries every check.
-4. **The release commit.** Shut the world down, then `npm run build:packs`
-   (the junction's deploy to the test world, not a gate; commit `packs/_source`
-   if it changed). Land the release commit through **`acks-commit`**,
+4. **The release commit.** Run `npm run build:packs` (commit `packs/_source`
+   if it changed). Where it fails on a running world's pack locks, shut that
+   world down first. Where the machine file reserves that server for the
+   owner, ask the owner instead: no session shuts it down. Land the release commit through **`acks-commit`**,
    `land --no-push`, subject `Release <version> — …`: `module.json`,
    `CHANGELOG.md`, the removed fragments under `removed`, `packs/_source`, and
    any fix released with it (a fix that is released at once rides this commit,
@@ -93,9 +94,16 @@ the full pipeline (build + validate, no publish) is available anytime:
    `test` on the release's own tree; a run in the working tree reads every
    session's in-flight hunks, so only this one counts. A release takes no
    carried base: a commit that lands under the gate means the gate runs again.
-5. **Smoke.** Launch the world. `git status --porcelain` must name no runtime
-   path: one there is a peer's writer in the live window
-   (`.claude/rules/shared-tree.md`), so stop and ask. Run `npm test` once on
+5. **Smoke, on a test node** where the machine file reserves the main server
+   (`docs/DECISIONS.md`, 2026-11-27). `git status --porcelain` must name no
+   runtime path: one there is a peer's writer in the live window
+   (`.claude/rules/shared-tree.md`), so stop and ask. Take a node nobody is
+   seated on (`.claude/rules/live-testing.md`, "Test nodes"). Install the
+   release's packs there with the machine tool's pack install, which restarts
+   the node and loads its `module.json`. Read that the node is linked and in
+   step, and that the capture ports are free. Then export the node's origin as
+   `CAPTURE_ORIGIN` for the walk below, and name the node in the report.
+   Without a reservation, launch the main world instead. Run `npm test` once on
    the working tree, in the background, carrying
    `# full-gate-ok: release smoke` so the full-gate hook passes it: the
    gitignored local-only rules suites exist only in the working tree, and this

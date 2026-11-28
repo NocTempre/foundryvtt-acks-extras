@@ -273,6 +273,13 @@ whose `C:\Proj\acks-rules\TEST_ENVIRONMENT.md` is absent cannot tag a release.
 Live checks outside a release keep the skip
 (`live-testing.md`, "Environment").
 
+**Where the smoke walk runs.** Where the machine file reserves the main server,
+the smoke walk runs on a test node nobody is seated on (`live-testing.md`,
+"Test nodes"). The machine tool's pack install first carries the release's
+packs and `module.json` there. The walk takes that node's origin, and the
+release report names the node (`docs/DECISIONS.md`, 2026-11-27, "A release's
+smoke walk runs on a test node").
+
 **The walk-result gate.** A module that has `tools/live/run.mjs` tracked
 records its walks there; the preflight's `live-walks` check runs on every
 release and reads only the file the runner writes,

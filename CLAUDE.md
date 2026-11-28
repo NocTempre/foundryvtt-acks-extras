@@ -125,11 +125,13 @@ How much one agent and one session carry:
 
 The go-live gate. Read `.claude/rules/live-testing.md` before any live test —
 it is the canonical procedure (fixtures built once and kept, real player
-seats, world-shutdown-before-build, what to report). The machine's server is
+seats, world-shutdown-before-build, what to report). The machine's servers are
 defined in `C:\Proj\acks-rules\TEST_ENVIRONMENT.md` (LOCAL-ONLY — no port,
-world id, user name or password ever enters a repo); if that file is absent,
-this machine has no test server — skip and say so, except for a release,
-which such a machine cannot tag (TOOLCHAIN §4a). Offline green proves
+world id, user name or password ever enters a repo). Where that file reserves
+the main server for the owner, live work runs on a test node
+(`live-testing.md`, "Test nodes"). If the file is absent, this machine has no
+test server — skip and say so, except for a release, which such a machine
+cannot tag (TOOLCHAIN §4a). Offline green proves
 nothing: `validate`/`npm test` run against mocked globals, and every
 module-breaking bug in this family passed them.
 
