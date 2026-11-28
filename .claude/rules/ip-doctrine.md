@@ -71,8 +71,10 @@ reference, the clue to where the figure is printed. Without the value the
 feature only has to fail without breaking: nothing throws and no wrong figure
 is written. A surface that cannot work at all without an import may say so in
 one line, in the module's words, naming the book to import from, and nothing
-more is built for that case. The line never stands in for the hand path a
-Judge sets the feature up by (`docs/DECISIONS.md`, 2026-11-28). Where the file is
+more is built for that case. A larger missing-import surface built before
+stays until work reaches it, and that work retires it to the line instead of
+repairing it. The line never stands in for the hand path a Judge sets the
+feature up by (`docs/DECISIONS.md`, 2026-11-28). Where the file is
 another session's in-flight work, the finding goes to that session instead
 of into its lines. The procedure is the `acks-printed-value` skill.
 

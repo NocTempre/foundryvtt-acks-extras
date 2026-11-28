@@ -742,8 +742,13 @@ be a way to setup a feature manually."
   surface is the orchestrator's reading. An example: a blank price cell stays
   blank, with its page in the tooltip, while a market window with no imported
   price table at all may say which book to import.
-- The line is allowed, not owed. No surface built before this ruling is
-  retrofitted to carry one.
+- The line is allowed, not owed. The owner, the same day: "nothing already
+  built gets retrofitted. and maintenance work triggers a retirement instead
+  of additional work". So a missing-import surface built before this ruling
+  stays until work reaches it. A defect, a wording fix or a change around it
+  then retires it to the one line, or to the blank field where that is enough,
+  and does not repair or extend it. An example: a report that a missing-import
+  card's button is clipped removes the card; the button is not fixed.
 - The second sentence restates a standing requirement: every feature has a
   hand path a Judge can set it up by (`.claude/rules/ip-doctrine.md`, "A
   printed value found in source is fixed by the work that finds it"). The line
