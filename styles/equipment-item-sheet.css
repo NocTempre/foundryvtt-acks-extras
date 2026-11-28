@@ -316,7 +316,7 @@
   border: var(--acks-rule-hair) solid var(--acks-ink);
   background: var(--acks-paper-pure);
   color: var(--acks-ink);
-  font-family: var(--acks-font-display);
+  font-family: var(--acks-caps-font, var(--acks-font-display));
   line-height: 1;
   direction: ltr;
 }
@@ -401,8 +401,8 @@
 
 .acks-extras-item-sheet__cell-m {
   font-size: calc(9.5px * var(--acks-extras-k));
-  font-weight: var(--acks-weight-bold);
-  letter-spacing: 0.05em;
+  font-weight: var(--acks-caps-weight, var(--acks-weight-bold));
+  letter-spacing: var(--acks-caps-tracking, 0.05em);
 }
 
 .acks-extras-item-sheet__cell-sub {

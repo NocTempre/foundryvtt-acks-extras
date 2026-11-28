@@ -1323,15 +1323,13 @@ fixture is taken off every other list before it is put on the first.
 8. *Posting and the Recruitment-tab drop*, on `owner-market`. Preconditions are
    asserted and reported, never supplied: the imported arrival shares and the
    search fee for the place's class (a Judge's post with no employer needs no
-   purse). The Player's Post a search window offers the general kind and no
-   "Henchmen by level"; the GM's offers it. A level-only `createPosting` with the
-   Player's id (and `owner-employer`) is refused `criteria-required` and the
-   place gains no posting. A real `drop` event carrying `owner-npc`'s uuid on
+   purse). The Player's Post a search window and the GM's both offer the general
+   kind and "Henchmen by level". A real `drop` event carrying `owner-npc`'s uuid on
    the Player's place sheet, Recruitment tab, adds one special hire naming it, its `origin` `owner`;
    the same drop of `foreign-npc` adds none (the first drop is the control that
    the event reaches the handler). The step takes the hire off by its id. On the
    GM seat, the window's own submit of "Henchmen by level" at the first level it
-   lists posts a `henchman:<level>` posting and raises exactly one warning, `posting.levelOnlyJudge`,
+   lists posts a `henchman:<level>` posting and raises exactly one notice (`info`), `posting.levelOnlyNotice`,
    and the posting is closed by its id. No offline suite renders the dialog or
    the sheet; `tools/test-posting-roles.mjs` covers `createPosting`'s sender
    checks.

@@ -44,6 +44,14 @@ Every modifier resolves from one of three sources:
   prefix, because sibling features share the flag scope.
 - **manual** — set by the roller.
 
+The two actors' kinds, which the race-relations row and the hatred notes key
+on, are read by `racial.mjs` `kindOf`: a monster's typing, the kinds its name
+names (`NAME_KIND_MATCHERS`) and the umbrella categories those imply; a
+character's race from its class, where a class that names none reads as
+human. lib's `creatureKinds` answers a scope filter's question and leaves an
+untyped creature undetermined, so influence keeps its own reader (DECISIONS,
+2026-11-27).
+
 `ctx:<key>` sources read the caller's own context bag, which is the seam an
 external mode resolves against. A mode may also take its **bands** from that
 bag (`bands: "ctx"`: the caller passes `ctx.bands` as `[{key, min?, max?}]`

@@ -28,7 +28,8 @@ import {
 import { classUpdateData, damageBonusLadder, grantFixedAwards, rebindsHeldClass, syncClassTraining } from "../scripts/classes/apply.mjs";
 import { clampLevel, atLevelCap, levelCap } from "../scripts/classes/level-cap.mjs";
 import { classForActor, findByRef, publish } from "../scripts/classes/registry.mjs";
-import { poolState, traditionCapAt } from "../scripts/classes/casting.mjs";
+import { poolState, stripHtml, traditionCapAt } from "../scripts/classes/casting.mjs";
+import { powerSwitchOf } from "../scripts/classes/power-chip.mjs";
 import { casterLevel as resolveCasterLevel } from "../scripts/magic/cast-level.mjs";
 import { CLASS_TYPE, LANG_PREFIX, PROGRESSIONS_DOC_ID } from "../scripts/classes/constants.mjs";
 import { builderUpdate } from "../scripts/importer/builder-binding.mjs";
@@ -1909,14 +1910,16 @@ try {
   test("a capacity-only tradition reads its ladder from levelCap, and a blank casterLevel is the class level", () => {
     const reach = { key: "reachLadder", values: [{ atLevel: 1, value: 1 }, { atLevel: 4, value: 2 }, { atLevel: 7, value: 3 }] };
     const held = (casting, level) => {
-      const doc = { documentName: "Item", uuid: "Item.cap1", type: CLASS_TYPE, system: { casting, ladders: [reach] } };
+      const doc = { documentName: "Item", uuid: "Item.cap1", type: CLASS_TYPE, name: "Invented Seer", system: { casting, ladders: [reach] } };
       globalThis.fromUuidSync = (uuid) => (uuid === "Item.cap1" ? doc : null);
       return { doc, actor: { getFlag: (m, k) => (m === "acks-extras" && k === "classes" ? { uuid: "Item.cap1" } : undefined), system: { details: { level, class: "" } } } };
     };
     const row = (extra) => ({ key: "reach", label: "Reach", kind: "gnosis", slots: [], pool: [], casterLevel: "", levelCap: "", ...extra });
     try {
       const capped = held([row({ levelCap: "reachLadder" })], 5);
-      assert.deepEqual(poolState(capped.actor), [{ key: "reach", label: "Reach", kind: "gnosis", capacity: "2" }]);
+      assert.deepEqual(poolState(capped.actor), [
+        { key: "reach", label: "Reach", kind: "gnosis", capacity: "2", ladder: "reachLadder", level: 5, className: "Invented Seer", cite: "" },
+      ]);
       assert.equal(poolState(held([row({ levelCap: "reachLadder" })], 9).actor)[0].capacity, "3");
 
       // The cap is not read from the caster-level key.
@@ -1933,6 +1936,49 @@ try {
       assert.deepEqual([viaLadder.value, viaLadder.source], [2, "ladder"]);
     } finally {
       globalThis.fromUuidSync = () => null;
+    }
+  });
+
+  test("a ladder capacity's tooltip names the ladder, rung, class, level and the class's page; a slot or pool tradition is unchanged", () => {
+    const savedGame = globalThis.game;
+    const savedFoundry = globalThis.foundry;
+    globalThis.game = { ...savedGame, user: { isGM: false }, time: { worldTime: 0 }, i18n: { localize: (k) => k, format: (k, d) => `${k.slice(k.lastIndexOf(".") + 1)} ${JSON.stringify(d)}` } };
+    globalThis.foundry = { ...(savedFoundry ?? {}), utils: { ...(savedFoundry?.utils ?? {}), escapeHTML: (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;") } };
+    const held = (cite) => {
+      const doc = {
+        documentName: "Item", uuid: "Item.tip1", type: CLASS_TYPE, name: 'Seer "Q"',
+        system: {
+          source: { cite },
+          ladders: [{ key: "reachLadder", label: "Reach Ladder", values: [{ atLevel: 1, value: 1, text: "" }, { atLevel: 4, value: 2, text: "two" }] }],
+          casting: [
+            { key: "reach", label: "Reach", kind: "gnosis", slots: [], pool: [], casterLevel: "", levelCap: "reachLadder" },
+            { key: "pts", label: "Points", kind: "points", slots: [], pool: [{ atLevel: 1, value: 3 }], casterLevel: "", levelCap: "" },
+            { key: "van", label: "Slots", kind: "vancian", slots: [{ atLevel: 1, s1: 1 }], pool: [], casterLevel: "", levelCap: "" },
+          ],
+        },
+      };
+      globalThis.fromUuidSync = (uuid) => (uuid === "Item.tip1" ? doc : null);
+      return { getFlag: (m, k) => (m === "acks-extras" && k === "classes" ? { uuid: "Item.tip1" } : undefined), isOwner: false, system: { details: { level: 5, class: "" } } };
+    };
+    try {
+      const withCite = held("RR p.1");
+      const entry = poolState(withCite).find((t) => t.key === "reach");
+      assert.deepEqual(entry, { key: "reach", label: "Reach", kind: "gnosis", capacity: "two", ladder: "Reach Ladder", level: 5, className: 'Seer "Q"', cite: "RR p.1" });
+      const html = stripHtml(withCite, powerSwitchOf(null));
+      assert.ok(html.includes(`data-tooltip-text="capacityTipCite ${JSON.stringify({ ladder: "Reach Ladder", rung: "two", class: 'Seer "Q"', level: 5, cite: "RR p.1" }).replace(/"/g, "&quot;")}">two</span>`), html);
+      const plain = stripHtml(held(""), powerSwitchOf(null));
+      assert.ok(plain.includes(`data-tooltip-text="capacityTip ${JSON.stringify({ ladder: "Reach Ladder", rung: "two", class: 'Seer "Q"', level: 5 }).replace(/"/g, "&quot;")}">two</span>`), plain);
+      // A slot and a pool tradition carry no capacity parts and no capacity tooltip.
+      const others = poolState(withCite).filter((t) => t.key !== "reach");
+      assert.equal(others.length, 2);
+      for (const t of others) assert.deepEqual(Object.keys(t).filter((k) => ["capacity", "ladder", "className", "cite"].includes(k)), []);
+      assert.equal(html.split("data-tooltip-text=").length - 1, 1);
+      assert.ok(html.includes("0/3") && html.includes("data-slot=\"s1\""));
+    } finally {
+      globalThis.fromUuidSync = () => null;
+      globalThis.game = savedGame;
+      if (savedFoundry === undefined) delete globalThis.foundry;
+      else globalThis.foundry = savedFoundry;
     }
   });
 

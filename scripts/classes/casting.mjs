@@ -27,14 +27,19 @@ export function poolValueAt(tradition, level) {
   return rows.reduce((best, r) => (r.atLevel > best.atLevel ? r : best)).value;
 }
 
+/** The class's ladder a casting row's `levelCap` names, or undefined where the row names none or the class has no such ladder. */
+function capLadderOf(classItem, tradition) {
+  if (!tradition?.levelCap) return undefined;
+  return (classItem?.system?.ladders ?? []).find((l) => l.key === tradition.levelCap);
+}
+
 /**
  * The rung of the ladder a tradition's `levelCap` names, at `level`: exact
  * rung, else the highest below it. Null where the row names no ladder, the
  * class has no such ladder, or no rung is at or below `level`.
  */
 function capRungAt(classItem, tradition, level) {
-  if (!tradition?.levelCap) return null;
-  const ladder = (classItem?.system?.ladders ?? []).find((l) => l.key === tradition.levelCap);
+  const ladder = capLadderOf(classItem, tradition);
   const rungs = (ladder?.values ?? []).filter((v) => v.atLevel <= level);
   return rungs.length ? rungs.reduce((b, r) => (r.atLevel > b.atLevel ? r : b)) : null;
 }
@@ -103,9 +108,33 @@ export function poolState(actor) {
     // slot-equivalent, without a spend.
     const rung = capRungAt(classItem, t, level);
     const cap = rung ? (rung.text || (rung.value != null ? String(rung.value) : "")) : "";
-    if (cap) out.push({ key: t.key, label: t.label || t.key, kind: t.kind, capacity: cap });
+    if (cap) {
+      // The parts of the capacity figure, for its tooltip: the ladder the row names, the class and
+      // level the rung was read at, and the page the class records.
+      const ladder = capLadderOf(classItem, t);
+      out.push({
+        key: t.key,
+        label: t.label || t.key,
+        kind: t.kind,
+        capacity: cap,
+        ladder: String(ladder?.label || ladder?.key || ""),
+        level,
+        className: classItem.name ?? "",
+        cite: classItem.system.source?.cite || "",
+      });
+    }
   }
   return out;
+}
+
+/**
+ * The tooltip text for a capacity-only tradition's figure, from a `poolState` entry:
+ * the ladder, the rung, the class and level it was read at, and the class's page
+ * where one is recorded. Plain text; the markup escapes it.
+ */
+function capacityTipOf(t) {
+  const data = { ladder: t.ladder, rung: t.capacity, class: t.className, level: t.level };
+  return t.cite ? game.i18n.format(`${LANG_PREFIX}.casting.capacityTipCite`, { ...data, cite: t.cite }) : game.i18n.format(`${LANG_PREFIX}.casting.capacityTip`, data);
 }
 
 /**
@@ -139,7 +168,7 @@ export async function restPools(actor) {
 }
 
 /** Render the strip markup for one actor (empty string when nothing casts and no power is held). */
-function stripHtml(actor, switches, { traditions = true } = {}) {
+export function stripHtml(actor, switches, { traditions = true } = {}) {
   const state = poolState(actor);
   const power = powerSectionHtml(actor, state.length > 0, switches);
   if (!state.length && !power) return "";
@@ -164,8 +193,9 @@ function stripHtml(actor, switches, { traditions = true } = {}) {
         <a class="acks-extras-classes-ptbtn" data-tradition="${t.key}" data-delta="1" data-tooltip="${game.i18n.localize(`${LANG_PREFIX}.casting.spendTip`)}"><i class="fa-solid fa-plus"></i></a>
       </span></div>`;
     }
-    // Capacity-only (the gnostic invocation level): shown, never spent.
-    return `<div class="acks-extras-classes-tradition"><label>${foundry.utils.escapeHTML(t.label)}</label><span class="acks-extras-classes-slotgroup">${foundry.utils.escapeHTML(t.capacity ?? "")}</span></div>`;
+    // Capacity-only (the gnostic invocation level): shown, never spent. Its tooltip is assembled
+    // at render, so it goes in `data-tooltip-text`, which core writes as text.
+    return `<div class="acks-extras-classes-tradition"><label>${foundry.utils.escapeHTML(t.label)}</label><span class="acks-extras-classes-slotgroup" data-tooltip-text="${foundry.utils.escapeHTML(capacityTipOf(t))}">${foundry.utils.escapeHTML(t.capacity ?? "")}</span></div>`;
   });
   // The rest control is drawn for a seat that owns the character; any other seat reads the strip.
   const rest = actor.isOwner === true ? `<a class="acks-extras-classes-rest" data-tooltip="${game.i18n.localize(`${LANG_PREFIX}.casting.restTip`)}"><i class="fa-solid fa-bed"></i></a>` : "";

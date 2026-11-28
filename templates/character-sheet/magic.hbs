@@ -21,8 +21,8 @@
   <div class="acks-extras-frame__group">
     <div class="acks-extras-frame__rule">
       <span class="acks-extras-frame__rule-title">{{localize "ACKS.spells.Level"}} {{lvl.n}}</span>
-      <span class="acks-extras-frame__rule-note acks-nums">{{localize "ACKS.spells.Slots"}} {{lvl.used}} /
-        <input class="acks-input acks-extras-frame__fact-input is-xs acks-nums" type="number" name="{{lvl.maxPath}}" value="{{lvl.max}}" {{disabled (not @root.editable)}}>
+      <span class="acks-extras-frame__rule-note acks-nums"><span data-tooltip-text="{{lvl.usedTip}}">{{localize "ACKS.spells.Slots"}} {{lvl.used}} /</span>
+        <input class="acks-input acks-extras-frame__fact-input is-xs acks-nums{{#if lvl.typed}} is-overridden{{/if}}" type="number" name="{{lvl.maxPath}}" value="{{lvl.max}}" data-tooltip-text="{{lvl.maxTip}}" {{disabled (not @root.editable)}}>
       </span>
     </div>
     {{#each lvl.rows as |spell|}}

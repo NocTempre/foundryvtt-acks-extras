@@ -2753,4 +2753,151 @@ await ta("a summon row's creature resolves asynchronously, off the index: one id
   }
 });
 
+/* ------------------------------------------------------------------ */
+/*  A condition's failure throw on a cast                             */
+/* ------------------------------------------------------------------ */
+
+const FAIL_DOC = { id: "conditions", source: { pages: "pp. 1-30" }, cites: { modifiers: "pp. 1-30", disfavoredProse: "p. 8", forgetfulProse: "p. 9" }, tables: { disfavoredProse: { disfavoredFailDie: "invented" }, forgetfulProse: { forgetfulFailDie: "invented" }, modifiers: { disfavored: { failDie: 8, failEdge: 3 }, forgetful: { failDie: 10, failEdge: 4 } } } };
+
+/** A cast under invented conditions: the caster's statuses, the tradition it goes through, and the result the die is given. */
+function failRun({ statuses, tradition = null, roll = 1, extra = {}, imported = true }) {
+  const { deps, calls } = fightDeps({ answer: { mode: "normal", picks: {}, visibility: "gm" }, world: { statuses, tradition } });
+  calls.formulas = [];
+  calls.messages = [];
+  calls.log = [];
+  deps.rollDie = async (formula) => (calls.formulas.push(formula), { total: roll, formula });
+  deps.post = async (c, o) => (calls.posts.push(c), calls.messages.push(o), { id: "m1", flags: { "acks-extras": { castCard: c } } });
+  deps.record = async (_c, data) => calls.records.push(data);
+  deps.adjustPool = async (...args) => calls.pools.push(args.slice(1));
+  Tables.unregisterTable("conditions", {});
+  if (imported) Tables.registerTable(FAIL_DOC, { priority: Tables.PRIORITY.WORLD, source: "test" });
+  return { deps, calls, spell: spell([heal, { key: "ward", type: "ward", appliesTo: "recipient" }], { duration: { shape: "fixed", value: 1, unit: "minutes" }, ...extra }) };
+}
+
+await ta("a disfavored caster's divine cast rolls its die after the spend; a result in the band posts the failure and resolves nothing else, the slot stays spent", async () => {
+  try {
+    const r = failRun({ statuses: ["disfavored"], tradition: { key: "divine" }, roll: 3 });
+    let spends = 0;
+    const out = await castSpellRun(r.spell, () => spends++, r.deps);
+    assert.deepEqual([out.ok, out.failed, out.applied], [true, true, []]);
+    assert.equal(spends, 1, "the spend stands");
+    assert.deepEqual(r.calls.formulas, ["1d8"], "the die the registry holds");
+    assert.equal(r.calls.posts.length, 1);
+    const posted = r.calls.posts[0];
+    assert.deepEqual(posted.castFail, { condition: "disfavored", die: 8, edge: 3, rolled: 3, failed: true, cite: "p. 8" });
+    assert.deepEqual([posted.rows, posted.order, posted.targets], [{}, [], {}], "no row of the spell was rolled");
+    assert.deepEqual(r.calls.records, [], "no caster record");
+    assert.equal(r.calls.messages[0].rolls.length, 1, "the roll rides on the card so its dice show");
+    const row = castCardView(posted, { isGM: true, canPress: false }, loc).sections[0].rows[0];
+    assert.deepEqual([row.total, row.outcome, row.emphasis], [3, "failThrow.failed", "failure"]);
+    const html = castCardContent(posted, loc);
+    assert.ok(html.includes("failThrow.failed") && !html.includes("undefined"), "the roll card draws the throw's section");
+  } finally {
+    Tables.unregisterTable("conditions", {});
+  }
+});
+
+await ta("a result above the band is a pass: the row shows the roll and the cast resolves as normal", async () => {
+  try {
+    const r = failRun({ statuses: ["disfavored"], tradition: { key: "divine" }, roll: 4 });
+    const out = await castSpellRun(r.spell, () => {}, r.deps);
+    assert.equal(out.failed, undefined);
+    const posted = r.calls.posts[0];
+    assert.equal(posted.castFail.failed, false);
+    assert.equal(posted.rows.mend.total, 7, "the spell's rows rolled");
+    assert.deepEqual(posted.order, ["mend", "ward"], "and the card holds them");
+    const view = castCardView(posted, { isGM: true, canPress: false }, loc);
+    assert.equal(view.sections.length, 3, "the throw's section stands first, above the two rows'");
+    assert.deepEqual([view.sections[0].rows[0].outcome, view.sections[0].rows[0].emphasis], ["failThrow.passed", "success"]);
+    const html = castCardContent(posted, loc);
+    assert.ok(html.includes("failThrow.passed") && !html.includes("undefined"), "the roll card draws the passed throw");
+    const tip = view.sections[0].rows[0].tooltipText;
+    assert.ok(tip.startsWith("failThrow.tip|") && tip.includes('"die":"d8"') && tip.includes('"n":4') && tip.includes('"edge":3') && tip.includes('"cite":"p. 8"'), tip);
+  } finally {
+    Tables.unregisterTable("conditions", {});
+  }
+});
+
+await ta("a throw is made for a cast of the condition's own kind only, and a forgetful caster's arcane cast mirrors it", async () => {
+  try {
+    let r = failRun({ statuses: ["disfavored"], tradition: { key: "arcane" }, roll: 1 });
+    let out = await castSpellRun(r.spell, () => {}, r.deps);
+    assert.deepEqual([out.failed, r.calls.formulas, r.calls.posts[0].castFail], [undefined, [], undefined], "an arcane cast by a disfavored caster");
+    r = failRun({ statuses: ["forgetful"], tradition: { key: "divine" }, roll: 1 });
+    await castSpellRun(r.spell, () => {}, r.deps);
+    assert.deepEqual([r.calls.formulas, r.calls.posts[0].castFail], [[], undefined], "a divine cast by a forgetful caster");
+    r = failRun({ statuses: ["forgetful"], tradition: { key: "arcane" }, roll: 4 });
+    out = await castSpellRun(r.spell, () => {}, r.deps);
+    assert.deepEqual([out.failed, r.calls.formulas], [true, ["1d10"]]);
+    assert.deepEqual(r.calls.posts[0].castFail, { condition: "forgetful", die: 10, edge: 4, rolled: 4, failed: true, cite: "p. 9" });
+    r = failRun({ statuses: ["forgetful"], tradition: { key: "arcane" }, roll: 5 });
+    assert.equal((await castSpellRun(r.spell, () => {}, r.deps)).failed, undefined, "a result above the band passes");
+    r = failRun({ statuses: ["blessed"], tradition: { key: "divine" }, roll: 1 });
+    await castSpellRun(r.spell, () => {}, r.deps);
+    assert.deepEqual(r.calls.formulas, [], "no throw for a caster with neither condition");
+  } finally {
+    Tables.unregisterTable("conditions", {});
+  }
+});
+
+await ta("a cast's kind is its tradition's, else the one list the spell prints on; a tradition of another kind, or two lists, makes none", async () => {
+  try {
+    let r = failRun({ statuses: ["disfavored"], extra: { lists: [{ source: "Divine", level: 2 }] }, roll: 1 });
+    assert.equal((await castSpellRun(r.spell, () => {}, r.deps)).failed, true, "a spell on the divine list, cast through no tradition");
+    r = failRun({ statuses: ["disfavored"], extra: { lists: [{ source: "Divine", level: 2 }, { source: "Arcane", level: 3 }] }, roll: 1 });
+    await castSpellRun(r.spell, () => {}, r.deps);
+    assert.deepEqual([r.calls.formulas, r.calls.posts[0].castFail], [[], undefined], "a spell on both lists, cast through none");
+    r = failRun({ statuses: ["disfavored"], tradition: { key: "gnostic" }, extra: { lists: [{ source: "Divine", level: 2 }] }, roll: 1 });
+    await castSpellRun(r.spell, () => {}, r.deps);
+    assert.deepEqual(r.calls.formulas, [], "a tradition of another kind decides, whatever the spell's list");
+    r = failRun({ statuses: ["disfavored"], tradition: { key: "faith", label: "Divine" }, roll: 1 });
+    assert.equal((await castSpellRun(r.spell, () => {}, r.deps)).failed, true, "a tradition known by its label");
+  } finally {
+    Tables.unregisterTable("conditions", {});
+  }
+});
+
+await ta("with nothing imported no throw is made and the cast goes on, and its card shows the row blank with the page reference alone", async () => {
+  try {
+    const r = failRun({ statuses: ["disfavored"], tradition: { key: "divine" }, roll: 1, imported: false });
+    const out = await castSpellRun(r.spell, () => {}, r.deps);
+    assert.equal(out.failed, undefined);
+    assert.deepEqual(r.calls.formulas, [], "no die rolled");
+    const posted = r.calls.posts[0];
+    assert.deepEqual(posted.castFail, { condition: "disfavored", blank: true });
+    assert.equal(posted.rows.mend.total, 7, "the cast resolved");
+    const row = castCardView(posted, { isGM: true, canPress: false }, loc).sections[0].rows[0];
+    assert.deepEqual([row.total, row.outcome, row.tooltipText], ["—", undefined, 'tip.cite|{"cite":"failThrow.page.disfavored"}']);
+    const html = castCardContent(posted, loc);
+    assert.ok(html.includes("failThrow.title") && !html.includes("undefined"), "the roll card draws the blank throw");
+    // One figure alone is no throw either.
+    const half = failRun({ statuses: ["disfavored"], tradition: { key: "divine" }, roll: 1, imported: false });
+    Tables.registerTable({ ...FAIL_DOC, tables: { modifiers: { disfavored: { failDie: 8 } } } }, { priority: Tables.PRIORITY.WORLD, source: "test" });
+    await castSpellRun(half.spell, () => {}, half.deps);
+    assert.deepEqual([half.calls.formulas, half.calls.posts[0].castFail], [[], { condition: "disfavored", blank: true }]);
+    // A cast with no die to roll with makes no throw.
+    const dry = failRun({ statuses: ["disfavored"], tradition: { key: "divine" }, roll: 1 });
+    delete dry.deps.rollDie;
+    await castSpellRun(dry.spell, () => {}, dry.deps);
+    assert.deepEqual(dry.calls.posts[0].castFail, { condition: "disfavored", blank: true });
+  } finally {
+    Tables.unregisterTable("conditions", {});
+  }
+});
+
+await ta("a Judge's override is no imported page: the throw's record says the Judge set it, and its tooltip names the override, not a page", async () => {
+  try {
+    const r = failRun({ statuses: ["disfavored"], tradition: { key: "divine" }, roll: 4, imported: false });
+    Tables.registerTable(FAIL_DOC, { priority: Tables.PRIORITY.OVERRIDE, source: "test" });
+    await castSpellRun(r.spell, () => {}, r.deps);
+    const posted = r.calls.posts[0];
+    assert.equal(posted.castFail.cite, "");
+    assert.equal(posted.castFail.judge, true);
+    const tip = castCardView(posted, { isGM: true, canPress: false }, loc).sections[0].rows[0].tooltipText;
+    assert.ok(tip.startsWith("failThrow.tipJudge|") && tip.includes('"n":4'), tip);
+  } finally {
+    Tables.unregisterTable("conditions", {});
+  }
+});
+
 console.log(`\n${n} magic cast tests passed`);

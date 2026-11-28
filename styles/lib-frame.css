@@ -394,7 +394,7 @@
   border: var(--acks-rule-hair) solid var(--acks-ink);
   background: linear-gradient(to top, var(--acks-tint-2) var(--acks-extras-fill), var(--acks-paper-pure) var(--acks-extras-fill));
   color: var(--acks-ink);
-  font-family: var(--acks-font-display);
+  font-family: var(--acks-caps-font, var(--acks-font-display));
   line-height: 1;
   cursor: pointer;
 }
@@ -1522,7 +1522,7 @@ button.acks-extras-frame__pill:not(:disabled) {
   height: calc(22px * var(--acks-extras-k));
   font-family: var(--acks-font-ui);
   font-size: calc(10.5px * var(--acks-extras-k));
-  letter-spacing: 0.06em;
+  letter-spacing: var(--acks-caps-tracking, 0.06em);
 }
 
 .acks-extras-frame__pill-n {

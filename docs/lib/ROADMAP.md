@@ -275,6 +275,12 @@ rest of each entry is not automated:
   halved damage applies to every attack, not only physical ones.
 - **Concentration.** Attacking, other actions and movement do not end it, and
   a cast the module does not run ends nothing.
+- **Sneaking ends when the creature attacks.** The entry marks the state and
+  nothing lifts it on an attack.
+- **A prayer or study event ends Disfavored or Forgetful.** The module has no
+  event for the daily prayer or study, so neither condition ends by itself; the
+  Judge lifts it from the token's condition palette. The failure throw each
+  puts on a cast is built (`cast-fail.mjs`).
 - **Escapes and spell failure.** No throw is offered to slip a hold, and a
   condition that forbids casting only warns on an attack.
 - **Monster speed.** The speed share reaches a character's derived speeds

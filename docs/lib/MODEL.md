@@ -345,7 +345,9 @@ its lang string is written. Three seams carry the rest of the lettering, each
 declared only in the `core` block: `--acks-caps-font` (Foundry's body face,
 `--font-sans`), `--acks-caps-weight` (the medium weight) and `--acks-caps-tracking`
 (zero). A capitals rule reads `font-family: var(--acks-caps-font, <its own face>)`,
-and likewise for its weight and for a letter-spacing it hard-codes in `em`. Under
+and likewise for its weight and for a letter-spacing it hard-codes in `em`; a label
+set in a display face without capitals (a rail cell, a chip, a figure in a row) reads
+the same seams, while a heading keeps the display face. Under
 `book` the seam is undefined, so the fallback, the rule's own value, is the one
 that applies; replacing each seam read with its fallback and the token with
 `uppercase` returns the stylesheet to the text it had before. A rule that sets no
@@ -3065,6 +3067,19 @@ and applies no figure. A row can be narrowed two ways: `scope` names the kinds o
 attack it reaches (on an Armor Class row, the kinds it stands against), and
 `saves` the saving throws. A roll that states no kind, or no save, takes no
 row narrowed that way.
+
+**A condition can put a throw on a cast.** Disfavored and Forgetful carry
+`castFail`, `{kind, die, edge, raw}`: the magic kind of the casts it reaches
+(divine, arcane), the two slots of the registered row that hold the die's size
+(`failDie`) and the highest result on which the spell fails (`failEdge`), and
+the importer's raw table they are read from, whose recorded page is the
+figures' page. The two slots join `CONDITION_SLOTS` like any row's.
+`castFailOf(set, castKind)` answers the first condition in catalogue order that
+reaches a cast of that kind, with each figure a whole number or null; the cast
+seam makes the throw (`magic/cast-fail.mjs`, docs/magic/MODEL.md). Beholding,
+Dominated, Enslaved and Mad carry nothing: the entry marks the state and the
+Judge plays it. Sneaking marks the state, and its end on an attack is not built
+(ROADMAP).
 
 **Core's condition effects carry the figures they reach; nothing else is stored
 on an effect.** The system gives eleven of its conditions Active Effect changes

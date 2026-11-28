@@ -622,16 +622,15 @@ export async function createPosting(
 
   // A request carries the sender's id, never a GM's (`runRelayed` and the
   // dialog both send a GM as null). The employer is the sender's; a directed
-  // search names its target; the level-only kind is the Judge's, so a player is
-  // blocked from it. Enforced here so socket relays cannot bypass the dialog.
+  // search names its target; ownership of the employer is the only seat
+  // check, and it holds for every kind. Enforced here so socket relays cannot
+  // bypass the dialog.
   if (requestUserId) {
     const user = game.users.get(requestUserId);
     if (user) {
       const employerActor = employer?.actor ?? employer;
       if (!employerActor || !employerActor.testUserPermission(user, "OWNER")) return { error: "not-yours" };
-      // Players buy the listed options: the GENERAL henchman post, a
-      // mercenary/specialist TYPE, or a directed search naming its target.
-      if (spec.kind === "henchman" && !(spec.general || spec.level == null)) return { error: "criteria-required" };
+      // A directed search must name what it seeks: a missing field, not a seat.
       if ((spec.kind === "henchmanByClass" || spec.kind === "henchmanByClassProficiency") && !spec.classKey) return { error: "criteria-required" };
       if ((spec.kind === "henchmanByProficiency" || spec.kind === "henchmanByClassProficiency") && !String(spec.proficiencyName ?? "").trim())
         return { error: "criteria-required" };

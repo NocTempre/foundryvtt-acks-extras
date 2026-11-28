@@ -13,7 +13,7 @@ import { readFileSync } from "node:fs";
 import { registerTable, unregisterTable, PRIORITY } from "../scripts/lib/tables.mjs";
 import {
   ACTS, ATTACK_KINDS, CONDITIONS, CONDITIONS_DOC, CONDITIONS_TABLE, CONDITION_IDS, CONDITION_SLOTS, LOSSES, SAVE_KINDS,
-  STACKS_FLAG, acMath, acWaivedSet, acWaiverSources, attackMath, conditionLabel, conditionNameKey, conditionSet, conditionValues, conditionsReady, endingAt, endingAtTurn, forbiddenBy,
+  STACKS_FLAG, acMath, acWaivedSet, acWaiverSources, attackMath, castFailOf, conditionLabel, conditionNameKey, conditionSet, conditionValues, conditionsReady, endingAt, endingAtTurn, forbiddenBy,
   giverOf, lostTo, rollMath, shieldOf, speedMath, subjectOf, systemEntryOf,
 } from "../scripts/lib/conditions.mjs";
 import { isShield, isWorn } from "../scripts/lib/item-model.mjs";
@@ -43,9 +43,11 @@ const VALUES = {
   "cover-chest-high": { against: -7, blast: 6 },
   deafened: { surprise: -2, proficiency: -7 },
   defending: { melee: 5, thrown: 3, missile: 8, blast: 4 },
+  disfavored: { failDie: 8, failEdge: 3 },
   enlarged: { attack: 4 },
   faltering: { all: -6 },
   fatigued: { all: -2 },
+  forgetful: { failDie: 12, failEdge: 5 },
   hidden: { against: -8 },
   hungry: { all: -3 },
   incapacitated: { speedFactor: 0.7 },
@@ -170,10 +172,28 @@ ok("every circumstance a row waits on, and every roll it reaches, has its words"
 
 ok("the slots are derived from the rows, so the importer is asked for exactly what is read", () => {
   for (const [key, slots] of Object.entries(CONDITION_SLOTS)) {
-    assert.deepEqual([...slots], [...new Set(CONDITIONS[key].mods.map((m) => m.slot))]);
+    const fail = CONDITIONS[key].castFail;
+    assert.deepEqual([...slots], [...new Set([...(CONDITIONS[key].mods ?? []).map((m) => m.slot), ...(fail ? [fail.die, fail.edge] : [])])]);
   }
   assert.deepEqual(Object.keys(CONDITION_SLOTS).sort(), Object.keys(VALUES).sort());
   for (const key of Object.keys(VALUES)) assert.deepEqual(Object.keys(VALUES[key]).sort(), [...CONDITION_SLOTS[key]].sort(), key);
+});
+
+ok("a condition's failure throw reaches the casts of its kind and reads its die and band from the row; a figure nothing registered is null", () => {
+  const held = conditionSet(["disfavored"]);
+  assert.deepEqual(castFailOf(held, "divine", VALUES), { condition: "disfavored", die: 8, edge: 3, raw: "disfavoredProse" });
+  assert.equal(castFailOf(held, "arcane", VALUES), null, "a disfavored caster's arcane cast has no throw");
+  assert.deepEqual(castFailOf(conditionSet(["forgetful"]), "arcane", VALUES), { condition: "forgetful", die: 12, edge: 5, raw: "forgetfulProse" });
+  assert.equal(castFailOf(conditionSet(["forgetful"]), "divine", VALUES), null);
+  assert.equal(castFailOf(held, null, VALUES), null, "a cast whose kind cannot be told has none");
+  assert.equal(castFailOf(held, "gnostic", VALUES), null, "nor a kind no condition names");
+  assert.equal(castFailOf(conditionSet(["blessed"]), "divine", VALUES), null, "nor a caster with no such condition");
+  assert.equal(castFailOf(conditionSet(["disfavored", "forgetful"]), "arcane", VALUES).condition, "forgetful", "each reaches its own kind");
+  assert.deepEqual(castFailOf(held, "divine", {}), { condition: "disfavored", die: null, edge: null, raw: "disfavoredProse" }, "nothing imported");
+  assert.deepEqual(castFailOf(held, "divine", { disfavored: { failDie: 8 } }), { condition: "disfavored", die: 8, edge: null, raw: "disfavoredProse" },"each figure on its own");
+  for (const bad of [0, -2, 2.5, "x", null]) assert.equal(castFailOf(held, "divine", { disfavored: { failDie: bad, failEdge: 3 } }).die, null, `a die of ${bad} is no die`);
+  assert.deepEqual(CONDITION_SLOTS.disfavored, ["failDie", "failEdge"]);
+  assert.deepEqual(CONDITIONS.disfavored.mods, undefined, "it applies no modifier");
 });
 
 ok("a figure core's condition effect applies has no row here: the eleven keep only what no effect reaches", () => {

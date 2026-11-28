@@ -15,6 +15,7 @@
 import { LANG } from "../constants.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 import { poolState } from "../../classes/casting.mjs";
+import { slotsOfClass } from "../../magic/repertoire.mjs";
 import { classForActor } from "../../classes/registry.mjs";
 import { LANG_PREFIX as CLASSES_LANG } from "../../classes/constants.mjs";
 import { MODULE_ID, FLAG_SPELL, LANG_PREFIX as MAGIC_LANG } from "../../magic/constants.mjs";
@@ -236,7 +237,20 @@ export function standingLineOf(standing, entry, { level, slot }) {
 
 /** Build the tab's data. */
 export function buildMagicTab(actor) {
-  const { sys, spells, classLevel, className, pools, stands, gateFor, declaredOf, provenance, slotTip } = magicStanding(actor, { isGM: game.user?.isGM === true });
+  const { sys, spells, classItem, classLevel, className, pools, stands, gateFor, declaredOf, provenance, slotTip } = magicStanding(actor, { isGM: game.user?.isGM === true });
+  // In levels mode the stored maximum is read against the figure the bound class's slot row gives that level.
+  const classSlots = stands.mode === "levels" ? slotsOfClass(classItem, classLevel) : null;
+  /**
+   * A level's slot tooltips: the figure's own where the class's row gives the
+   * stored maximum, a typed mark (and the class's figure) where it gives another,
+   * and the section reference alone where the class gives none for this level.
+   */
+  const levelSlotOf = (l) => {
+    const given = classSlots?.[l.level];
+    if (given === undefined) return { tip: loc("magic.slotsUnbound", { used: l.used, max: l.max }), typed: false };
+    if (given === l.max) return { tip: slotTip({ used: l.used, max: l.max }), typed: false };
+    return { tip: loc("magic.slotsUsed", { used: l.used, max: l.max }), typed: true, typedTip: provenance("slotsTyped", { class: className, level: classLevel, classMax: given }) };
+  };
   const scene = currentScene();
   const standing = standingBySpell(summonsOnScene(actor, scene));
   const summonOf = (spell) => {
@@ -270,13 +284,19 @@ export function buildMagicTab(actor) {
     enabled: !!sys.spells?.enabled || pools.length > 0,
     mode: stands.mode,
     byList: stands.mode === "lists",
-    levels: stands.levels.map((l) => ({
-      n: l.level,
-      used: l.used,
-      max: l.max,
-      maxPath: `system.spells.${l.level}.max`,
-      rows: l.spells.map((entry) => rowOf(entry)),
-    })),
+    levels: stands.levels.map((l) => {
+      const slot = levelSlotOf(l);
+      return {
+        n: l.level,
+        used: l.used,
+        max: l.max,
+        maxPath: `system.spells.${l.level}.max`,
+        usedTip: slot.tip,
+        typed: slot.typed,
+        maxTip: slot.typed ? slot.typedTip : slot.tip,
+        rows: l.spells.map((entry) => rowOf(entry)),
+      };
+    }),
     groups: stands.groups.map((g) => ({
       key: g.key,
       label: g.label,

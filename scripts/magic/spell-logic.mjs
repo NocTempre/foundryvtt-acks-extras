@@ -317,6 +317,25 @@ export function spellTraditions(extras, systemClass) {
   return own ? [own] : [];
 }
 
+/** The magic kinds a condition's failure throw tells apart: the keys the builder's magic types and a spell's lists use. */
+const CAST_KINDS = Object.freeze(["divine", "arcane"]);
+
+/**
+ * The magic kind of one cast: `divine` or `arcane`, else null. A cast through a
+ * tradition is of that tradition's kind, read from its key and then its label;
+ * a tradition of any other kind (gnostic, ceremonial) makes the cast of no kind
+ * a throw is made for. A cast through none is of the kind of the lists the spell
+ * prints on, when they name exactly one of the two.
+ *
+ * @param {{tradition?: {key?: string, label?: string}|null, extras?: object|null, systemClass?: string}} [from]
+ * @returns {"divine"|"arcane"|null}
+ */
+export function castMagicKind({ tradition = null, extras = null, systemClass = "" } = {}) {
+  if (tradition) return CAST_KINDS.find((kind) => foldKey(tradition.key) === kind) ?? CAST_KINDS.find((kind) => foldKey(tradition.label) === kind) ?? null;
+  const named = CAST_KINDS.filter((kind) => spellTraditions(extras, systemClass).includes(kind));
+  return named.length === 1 ? named[0] : null;
+}
+
 /**
  * The key two copies of one spell share in a picker: the folded name, and
  * nothing else. A core-pack copy carries no importer id, so keying an

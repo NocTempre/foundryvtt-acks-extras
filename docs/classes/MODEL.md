@@ -973,7 +973,8 @@ character's level); the actor stores only what is SPENT
 0..the slot's or pool's maximum, so the stored count is the figure shown. The system's character sheet gains a
 per-tradition strip (`castingStripElement`) — slot pips to spend/refund, a +/− pair on a points
 pool, a capacity line for a tradition whose `levelCap` names a ladder (the
-gnostic invocation level), and a rest control that DELETES the pools key (update merges
+gnostic invocation level; its tooltip names the ladder, the rung, the class and level it was read at,
+and the class's recorded page), and a rest control that DELETES the pools key (update merges
 objects, so writing an empty object resets nothing). The rest control is drawn
 for a seat that owns the character, and a pip or the points pair answers that
 seat alone. The module's own sheet

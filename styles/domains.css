@@ -147,6 +147,7 @@
 
 .acks-extras.acks-extras-domain-sheet.application .acks-extras-domain-sheet__title {
   flex: 0 1 11em;
+  font-family: var(--acks-caps-font, var(--acks-font-display));
   font-size: var(--acks-fs-label);
   letter-spacing: var(--acks-caps-tracking, 0.06em);
   text-transform: var(--acks-caps);
@@ -189,7 +190,7 @@
 }
 
 .acks-extras-domain-sheet__morale b {
-  font-family: var(--acks-font-display);
+  font-family: var(--acks-caps-font, var(--acks-font-display));
   font-size: var(--acks-fs-body);
   color: var(--acks-ink);
 }
@@ -251,8 +252,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: var(--acks-font-display);
-  font-weight: var(--acks-weight-medium);
+  font-family: var(--acks-caps-font, var(--acks-font-display));
+  font-weight: var(--acks-caps-weight, var(--acks-weight-medium));
   color: var(--acks-ink);
 }
 
@@ -389,9 +390,9 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: var(--acks-font-display);
+  font-family: var(--acks-caps-font, var(--acks-font-display));
   font-size: var(--acks-fs-h3);
-  font-weight: var(--acks-weight-bold);
+  font-weight: var(--acks-caps-weight, var(--acks-weight-bold));
   color: var(--acks-ink);
 }
 

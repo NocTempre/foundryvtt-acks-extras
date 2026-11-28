@@ -3446,3 +3446,24 @@ monster sheet answers without a type.
 
 **What would force it:** state that cannot sit beside a mercenary unit, or a
 sheet that shares nothing with a stack list. Neither was visible on 2026-10-31.
+
+## 2026-11-27 — System style gives a display-face label the host's body face (T-0681)
+
+Under System style (`look` set to `core`) a label set in a display face still drew in
+Foundry's heading face: T-0666 put the label seams on capitals rules only. The
+batch's ruling, on its "Display faces under System style" design board: a HEADING (a
+window's, a section's or a card's title, a banner head) keeps the display face, which
+`core` already maps to Foundry's own heading face; a LABEL set in a display face (text
+on a control, in a row or a cell, a chip, a column head, a caption beside a field)
+takes the seams the capitals took: `font-family: var(--acks-caps-font, <its face>)`,
+`font-weight: var(--acks-caps-weight, <its weight>)` where it sets one, and a
+`letter-spacing` of its own as `var(--acks-caps-tracking, <its value>)`. A rule that
+serves both roles is left as it was.
+
+**The three principles.** The `look` setting is the control, per player, and Book
+style is one choice away. The seams are named tokens declared in the vendored
+`foundry.css` `core` block, read with the rule's own value as the fallback, so Book
+style computes what it did before and nothing is buried in a rule.
+
+**Rejected.** Mapping `--acks-font-display` itself to the body face under `core`:
+it would take Foundry's heading face from the real headings along with the labels.

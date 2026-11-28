@@ -537,7 +537,12 @@ name no list the class casts from follow under "Other spells"
 
 *By level*, for a character with no class bound or a class that casts from no
 list: the repertoire by level with the system's slot pair (used, and the
-editable maximum).
+editable maximum). The figure's tooltip reads the bound class's slot row at the
+character's level (`slotsOfClass`): where it gives the stored maximum, the
+class, level and the class document's page reference; where it gives another,
+the maximum is typed, its input carries the `is-overridden` mark and a tooltip
+naming the figure the class gives; with no class, or no row at that level, the
+tooltip carries the section reference alone.
 
 A row (`spell-row.hbs`) carries the spell's cast count, which is one figure
 on the spell and so the same under each list, a Cast control, show, edit and

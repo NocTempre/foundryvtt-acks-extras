@@ -62,6 +62,11 @@ const MISSILE = Object.freeze(["missile"]);
 const MISSILE_THROWN = Object.freeze(["missile", "thrown"]);
 const BLAST = Object.freeze(["blast"]);
 const HURT_OR_FAILED = Object.freeze(["damage", "save"]);
+/** The slots a `castFail` reads: the die's size and the highest result on which the spell fails. */
+const CAST_FAIL_DIE = "failDie";
+const CAST_FAIL_EDGE = "failEdge";
+const CAST_FAIL_DIVINE = Object.freeze({ kind: "divine", die: CAST_FAIL_DIE, edge: CAST_FAIL_EDGE, raw: "disfavoredProse" });
+const CAST_FAIL_ARCANE = Object.freeze({ kind: "arcane", die: CAST_FAIL_DIE, edge: CAST_FAIL_EDGE, raw: "forgetfulProse" });
 
 /**
  * One row per roll a condition reaches.
@@ -116,6 +121,13 @@ const row = (on, slot, extra = {}) => Object.freeze({ on, slot, ...extra });
  *  - `autoHit`  attack kinds that need no throw against it, from an attacker
  *               its size or larger.
  *  - `noMorale` the creature never checks morale.
+ *  - `castFail` a throw the creature makes when it casts, on which the spell
+ *             can fail: `{kind, die, edge}`. `kind` is the magic kind of the
+ *             casts it reaches (`divine`, `arcane`); `die` and `edge` are the
+ *             slots of the registered row that hold the die's size and the
+ *             highest result on which the spell fails (`castFailOf`); `raw`
+ *             is the importer's raw table the two are read from, whose
+ *             recorded page is the figures' page.
  */
 export const CONDITIONS = Object.freeze({
   beholding: {},
@@ -188,7 +200,7 @@ export const CONDITIONS = Object.freeze({
   // Appendix B entries: they carry no figures and forbid nothing, and name a
   // body the Judge resolves from the book.
   diseased: { label: "Diseased", img: "icons/svg/pill.svg", state: true },
-  disfavored: {},
+  disfavored: { castFail: CAST_FAIL_DIVINE },
   disordered: { ends: "turn" },
   dominated: {},
   drowning: { implies: ["vulnerable"], forbids: ["act"] },
@@ -213,7 +225,7 @@ export const CONDITIONS = Object.freeze({
   // dialog's direction choice carries it, so the status marks the state and
   // puts no row of its own on the throw.
   flanked: {},
-  forgetful: {},
+  forgetful: { castFail: CAST_FAIL_ARCANE },
   frightened: { forbids: ["attack", "cast", "speak"] },
   frostbitten: { label: "Frostbitten", img: "icons/svg/frozen.svg", state: true },
   grabbed: { implies: ["vulnerable"], forbids: ["attack", "cast", "move"] },
@@ -405,10 +417,41 @@ export function conditionLabel(id) {
 export const CONDITION_SLOTS = Object.freeze(
   Object.fromEntries(
     Object.entries(CONDITIONS)
-      .filter(([, c]) => c.mods?.length)
-      .map(([key, c]) => [key, Object.freeze([...new Set(c.mods.map((m) => m.slot))])]),
+      .map(([key, c]) => [key, [...(c.mods ?? []).map((m) => m.slot), ...(c.castFail ? [c.castFail.die, c.castFail.edge] : [])]])
+      .filter(([, slots]) => slots.length)
+      .map(([key, slots]) => [key, Object.freeze([...new Set(slots)])]),
   ),
 );
+
+/** A registered figure as a whole number of at least one, else null. */
+const wholeOrNull = (value) => {
+  const n = numOrNull(value);
+  return n != null && Number.isInteger(n) && n >= 1 ? n : null;
+};
+
+/**
+ * The failure throw a creature's conditions put on one cast, or null where none
+ * reaches it. A condition reaches a cast of the magic kind its `castFail` names;
+ * the first in catalogue order answers. Each figure is a whole number or null
+ * where the registry holds none, and a caller makes the throw only when both
+ * are numbers.
+ *
+ * @param {Iterable<string>} set  the creature's conditions (`conditionSet`)
+ * @param {string|null} castKind  the cast's magic kind (`divine`, `arcane`); null where it cannot be told
+ * @param {object} [values]  the registered rows; the registry's when omitted
+ * @returns {{condition: string, die: number|null, edge: number|null, raw: string}|null}
+ *   `die` is the size of the die rolled, `edge` the highest result on which the spell fails, `raw` the importer's raw table the figures are read from
+ */
+export function castFailOf(set, castKind, values = conditionValues()) {
+  if (!castKind) return null;
+  const held = new Set(set ?? []);
+  for (const key of CONDITION_IDS) {
+    const spec = CONDITIONS[key].castFail;
+    if (!spec || spec.kind !== castKind || !held.has(key)) continue;
+    return { condition: key, die: wholeOrNull(values?.[key]?.[spec.die]), edge: wholeOrNull(values?.[key]?.[spec.edge]), raw: spec.raw };
+  }
+  return null;
+}
 
 /**
  * The conditions a creature has, given the status ids on it: those ids that

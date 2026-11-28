@@ -317,7 +317,7 @@ test("the Magic tab's row draws no literal id or title", () => {
  * The Magic tab's whole context for a caster holding `spells`. `casting` binds an invented class that casts from
  * those rows (null binds none); `spent` is the actor's spent pools; `cite` the class document's own citation.
  */
-const magicContextOf = async ({ spells, casting = null, ladders = [], cite = "", owner = true, spent = {}, level = 1, isGM = false, effects = [], fights = {} }) => {
+const magicContextOf = async ({ spells, casting = null, ladders = [], cite = "", owner = true, spent = {}, level = 1, isGM = false, effects = [], fights = {}, stored = {} }) => {
   const priorGame = globalThis.game;
   const priorCanvas = globalThis.canvas;
   const priorUuid = globalThis.fromUuidSync;
@@ -328,7 +328,7 @@ const magicContextOf = async ({ spells, casting = null, ladders = [], cite = "",
   try {
     const { buildMagicTab } = await import("../scripts/character-sheet/tabs/magic.mjs");
     const actor = {
-      name: "Testcaster", uuid: "Actor.c", type: "character", system: { spells: { enabled: true }, details: { level } }, items: spells, effects, isOwner: owner,
+      name: "Testcaster", uuid: "Actor.c", type: "character", system: { spells: { enabled: true, ...stored }, details: { level } }, items: spells, effects, isOwner: owner,
       getFlag: (m, k) => (casting && m === "acks-extras" && k === "classes" ? { uuid: "Item.cls1", pools: spent } : null),
     };
     return buildMagicTab(actor);
@@ -357,6 +357,23 @@ await testAsync("a character with no class bound, or a class that casts from no 
     for (const key of ["id", "name", "img", "cast", "memorized", "line", "save", "summon", "declared"]) assert.ok(key in row, `the row keeps ${key}`);
     assert.deepEqual([row.lists, row.offList], [null, false], "no lists line and no off-list mark outside the list mode");
   }
+});
+await testAsync("by level, a slot figure says where it came from: the class's row where it gives the stored maximum, a typed mark where it gives another, the section reference where it gives none", async () => {
+  const GRID = { label: "Grid", kind: "vancian", slots: [{ atLevel: 1, s1: 2, s2: 1 }] };
+  const spells = [listedSpell("a", "Aflame", { lvl: 1 }), listedSpell("b", "Bolt", { lvl: 2 }), listedSpell("c", "Cinder", { lvl: 3 })];
+  const stored = { 1: { max: 2 }, 2: { max: 4 }, 3: { max: 1 } };
+  const tab = await magicContextOf({ spells, casting: [GRID], cite: "Test p. 1", stored });
+  assert.equal(tab.mode, "levels", "a class whose tradition names no list keeps the tab by level");
+  const [one, two, three] = tab.levels;
+  assert.deepEqual([one.typed, one.usedTip, one.maxTip], [false, 'ACKS-CHARACTER.magic.slotsTipCite|{"used":0,"max":2,"class":"Testcaster","level":1,"cite":"Test p. 1"}', 'ACKS-CHARACTER.magic.slotsTipCite|{"used":0,"max":2,"class":"Testcaster","level":1,"cite":"Test p. 1"}'], "a stored maximum the class's row gives reads the class tooltip");
+  assert.deepEqual([two.typed, two.usedTip, two.maxTip], [true, 'ACKS-CHARACTER.magic.slotsUsed|{"used":0,"max":4}', 'ACKS-CHARACTER.magic.slotsTypedCite|{"class":"Testcaster","level":1,"classMax":1,"cite":"Test p. 1"}'], "a different stored maximum is typed: the input is marked and says what the class gives");
+  assert.deepEqual([three.typed, three.usedTip, three.maxTip], [false, 'ACKS-CHARACTER.magic.slotsUnbound|{"used":0,"max":1}', 'ACKS-CHARACTER.magic.slotsUnbound|{"used":0,"max":1}'], "a level the class gives no row for reads the section reference");
+  const plain = await magicContextOf({ spells, casting: [GRID], stored });
+  assert.equal(plain.levels[1].maxTip, 'ACKS-CHARACTER.magic.slotsTyped|{"class":"Testcaster","level":1,"classMax":1}', "a class with no citation names its parts alone");
+  const none = await magicContextOf({ spells, casting: null, stored });
+  assert.deepEqual(none.levels.map((l) => [l.typed, l.usedTip]), [2, 4, 1].map((max) => [false, `ACKS-CHARACTER.magic.slotsUnbound|{"used":0,"max":${max}}`]), "no class bound: the section reference, no typed mark");
+  const lists = await magicContextOf({ spells: [listedSpell("a", "Aflame", { lists: [["wisp", 1]] })], casting: [WISP], cite: "Test p. 1" });
+  assert.deepEqual([lists.mode, lists.levels], ["lists", []], "by list nothing changes: the slot rows keep their own tooltip");
 });
 await testAsync("a class that casts from lists groups the spells under a heading per list, with its slot row and hand pips per level, and the rest under Other spells", async () => {
   const spells = [

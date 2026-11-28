@@ -164,16 +164,16 @@ submitted otherwise.
 
 **Who posts what.** Permission is Foundry's: a seat posts for an employer it
 owns (`createPosting` refuses `not-yours` otherwise), and a seat that owns the
-place writes it directly. Two reads of the role stay, and they are the act and
-the severity, not a permission. A GM seat's directed submit sends no
-`requestUserId` (`runRelayed` and the dialog both send a GM as null), which makes
-it a placement (`gmAdd`): the named candidate is minted with no fee and no
-search, and a player reaches a candidate through the paid search. The
-level-only kind, "Henchmen by level", is the module's own narrower search and
-no listed search type: the dialog offers it on a GM seat only, the dialog and
-`createPosting` refuse it from a player (`criteria-required`, with the by-class
-and by-proficiency checks), and a Judge's submit goes through and raises one
-warning (`posting.levelOnlyJudge`).
+place writes it directly. One read of the role stays, and it is the act, not a
+permission. A GM seat's directed submit sends no `requestUserId` (`runRelayed`
+and the dialog both send a GM as null), which makes it a placement (`gmAdd`):
+the named candidate is minted with no fee and no search, and a player reaches a
+candidate through the paid search. The level-only kind, "Henchmen by level", is
+the module's own narrower search and no listed search type; it is open to any
+seat that may post for the employer, a paid search like the general post, and
+a post of it from any seat raises one notice (`posting.levelOnlyNotice`). The
+directed kinds' `criteria-required` checks ask for a missing field, not for a
+seat.
 
 **A drop on the Recruitment tab.** Dropping an NPC actor on a place's
 Recruitment tab adds it as a special hire (`addSpecialHire`); who may drop is

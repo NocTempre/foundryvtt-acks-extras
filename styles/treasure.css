@@ -416,7 +416,7 @@
   min-width: 1.8em;
   padding: var(--acks-sp-2) var(--acks-sp-3);
   text-align: center;
-  font-family: var(--acks-font-display);
+  font-family: var(--acks-caps-font, var(--acks-font-display));
   background: var(--acks-spot);
   color: var(--acks-on-burgundy);
 }

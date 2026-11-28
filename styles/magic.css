@@ -456,7 +456,7 @@
 }
 
 .acks-extras-cast-count {
-  font-family: var(--acks-font-display);
+  font-family: var(--acks-caps-font, var(--acks-font-display));
   color: var(--acks-ink-soft);
 }
 

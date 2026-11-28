@@ -511,7 +511,7 @@ reads; the Class tab already offers the owner the same picker.
 the Class tab's picker so the rule means something: new code gating a write
 Foundry lets the owner make, for a rule the module would be inventing.
 
-## 2026-11-25 — A player's special hire says who placed it; the free placement and the level-only search stay the Judge's (T-0792, B5)
+## 2026-11-25 — A player's special hire says who placed it; the free placement and the level-only search stay the Judge's (T-0792, B5) — SUPERSEDED IN PART 2026-11-27
 
 The owner, 2026-11-25: "Tool permissions are hardcoded (e.g. summons) by server
 role instead of object ownership, only judge secrets are supposed to be an
@@ -588,3 +588,43 @@ restores it, and the hand grant is indistinguishable from the one the hire made.
 **Rejected.** Leaving ownership as it stood: the row's controls would name the
 wrong seat. Adding the new employer's owners without removing the old: the old
 player keeps controls over a hireling no longer theirs.
+
+## 2026-11-27 — Henchmen by level follows Foundry's permissions (T-0854)
+
+The owner, 2026-11-27, three messages, each refining the one before:
+
+1. "Yes preview of future actions like pre-rolled yet to arrive henchmen are one
+   of the explicit judge-only cases"
+2. "Revert the henchmen ruling. follow foundry permissions of preview as well, I
+   was thinking yet to arrive henchmen qualify as a judge secret"
+3. Asked whether players who own the hiring place should run it too: "follow
+   foundry permissions, only the yet to arrive might have been a judge secret
+   and I'm dropping that too"
+
+"Henchmen by level" is offered to every seat that may post for the employer,
+and a post of it from a seat that owns the employer is accepted. The posting
+dialog's option is no longer a GM-only branch of the template; the dialog and
+`createPosting` no longer refuse the kind from a non-GM sender (`not-yours`
+for an employer the sender does not own, and the by-class and by-proficiency
+`criteria-required` checks, which ask for a missing field and not for a seat,
+stand). The player's level-only post is the same paid search as the general
+post: the fee is rolled and charged to the employer, and the posting joins the
+`henchman:<level>` segment. The kind's notice, "this module's own narrower
+search, not one of the book's listed search types", is shown to any seat that
+posts it, as information; the key is `ACKS-HENCHMEN.posting.levelOnlyNotice`
+and the old `levelOnlyJudge` key, which said the post was the Judge's, is gone.
+
+**Supersedes in part:** the 2026-11-25 entry "A player's special hire says who
+placed it; the free placement and the level-only search stay the Judge's"
+(T-0792, B5), for its bullet "'Henchmen by level' is not a printed search type,
+and keeps its player block with the Judge warned" and for its **Rejected** line
+on opening the level-only kind to players. The new evidence is the owner's
+three messages above, which that entry's hub call did not have: no seat's role
+blocks the kind, since an unlanded pre-rolled arrival is not a Judge's secret.
+The rest of that entry stands, the free placement included.
+
+**Counter (weak).** The kind is the module's own search and not a printed one,
+so offering it widens what a player can buy beyond the book's list. *Answer:*
+the owner ruled that permission follows Foundry and the module invents none;
+the notice names the kind as the module's own, so the Judge and the player both
+see what it is.

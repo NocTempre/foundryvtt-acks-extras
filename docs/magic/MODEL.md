@@ -767,6 +767,33 @@ cancel at any point before the spend costs nothing:
    naming the cast as the cause, after the spend and before any record of the new
    cast, and the cast waits for each end's card ("Concentration's end", below). A
    cast that resolves a declaration spends nothing ("A declaration", below).
+
+   *The failure throw* (`cast-fail.mjs`) follows the spend and the cast's id and
+   comes before the tradition's procedure and every row. A caster who is
+   Disfavored makes it on a divine cast and one who is Forgetful on an arcane
+   cast (`castFail` in `lib/conditions.mjs`; the catalogue is "Conditions" in
+   `docs/lib/MODEL.md`). The cast's kind (`spell-logic.mjs` `castMagicKind`) is
+   its tradition's: the key, then the label, that reads `divine` or `arcane`; a
+   tradition of any other kind has none. A cast through no tradition is of the
+   kind of the one list the spell prints on, and a spell on both lists or on
+   neither has none. With no kind there is no throw. The die and the top of the
+   band of low results on which the spell fails are printed figures, read from
+   the `conditions` document (RR Appendix B), and with either unregistered the
+   throw is not made, the cast goes on, and the card's row stays blank. The die is
+   rolled through `deps.rollDie`, a real `Roll`, which rides on the card's message
+   so its dice show. A result in the band fails the spell: the slot or point
+   stays spent, the card posts with the throw's section and nothing else (no row
+   rolled, no target, no record, no creature, no seal), and the run returns
+   `failed: true`. A result above the band shows the same row and the cast goes on.
+   The card stores the throw as `card.castFail`, `{condition, die, edge, rolled,
+   failed, cite}` (with `judge: true` where a Judge's override in the Ruledata
+   Browser holds the condition's row), or `{condition, blank: true}` where none
+   was made, and `castCardView` draws it as the first section: the condition's
+   name, the result and "Failure" or "Passed", its tooltip naming the die, the
+   result, the band's top and the page (the one the importer recorded, else the
+   module's own reference to the condition's page), or, for a Judge's figures,
+   that the Judge set them. The condition ends by the Judge's hand at
+   the condition palette: nothing here ends it.
 4. *The caster level* (`cast-level.mjs`): the typed figure, else the matching
    tradition's caster-level ladder at the class level (the class level where the
    ladder is blank), else a monster's spellcasting level; never defaulted. It is

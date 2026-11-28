@@ -265,7 +265,7 @@
 
 .acks-extras-ss-folio b {
   transform: rotate(-45deg);
-  font-family: var(--acks-font-display);
+  font-family: var(--acks-caps-font, var(--acks-font-display));
   font-size: var(--acks-fs-label);
   font-style: normal;
   color: var(--acks-burgundy);

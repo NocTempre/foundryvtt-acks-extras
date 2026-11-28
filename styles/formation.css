@@ -404,7 +404,7 @@
   border-radius: 0;
   background: var(--acks-paper-warm);
   color: var(--acks-spot);
-  font-family: var(--acks-font-display);
+  font-family: var(--acks-caps-font, var(--acks-font-display));
   line-height: 1;
   cursor: pointer;
 }
@@ -503,10 +503,10 @@
   position: absolute;
   inset-inline-start: var(--acks-sp-3);
   inset-block-start: var(--acks-sp-2);
-  font-family: var(--acks-font-display);
+  font-family: var(--acks-caps-font, var(--acks-font-display));
   font-size: calc(14px * var(--acks-extras-k));
-  font-weight: var(--acks-weight-bold);
-  letter-spacing: 0.04em;
+  font-weight: var(--acks-caps-weight, var(--acks-weight-bold));
+  letter-spacing: var(--acks-caps-tracking, 0.04em);
   color: var(--acks-ink);
   text-shadow: 0 0 calc(3px * var(--acks-extras-k)) var(--acks-paper-deep), 0 0 calc(6px * var(--acks-extras-k)) var(--acks-paper-deep);
   pointer-events: none;
@@ -989,9 +989,9 @@
 }
 
 .acks-extras-movement-pace-figure {
-  font-family: var(--acks-font-display);
+  font-family: var(--acks-caps-font, var(--acks-font-display));
   font-size: calc(15px * var(--acks-extras-k));
-  font-weight: var(--acks-weight-bold);
+  font-weight: var(--acks-caps-weight, var(--acks-weight-bold));
 }
 
 .acks-extras-movement-tiles,

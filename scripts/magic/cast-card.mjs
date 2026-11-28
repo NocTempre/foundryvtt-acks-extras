@@ -33,6 +33,7 @@ import { renderRollCard } from "../lib/roll-card.mjs";
 import { DAMAGE_TYPES, CONDITION_KEYS } from "../lib/vocab.mjs";
 import { defenseCiteOf, defenseWord, namesDefense } from "../lib/attack-apply.mjs";
 import { docOf } from "../lib/util.mjs";
+import { conditionLabel as catalogueLabel } from "../lib/conditions.mjs";
 import { creatureOpens, seatLabel } from "../lib/summons-logic.mjs";
 import { worldPackOf } from "./cast-summon.mjs";
 import { isModRow } from "./cast-mods.mjs";
@@ -281,6 +282,30 @@ function outcomeOf(entry, loc) {
 }
 
 /**
+ * The section of a cast's failure throw (`card.castFail`, `cast-fail.mjs`): one
+ * row naming the condition, the die's result and, where the spell failed, the
+ * failure. A throw never made (no figures imported) shows no figure, and its
+ * tooltip is the page reference alone. The page is the one the importer
+ * recorded where figures were read, else the module's own reference to the
+ * condition's page.
+ */
+function failSection(fail, loc) {
+  const name = catalogueLabel(fail.condition);
+  const page = fail.cite || loc(`failThrow.page.${fail.condition}`);
+  const row = fail.blank
+    ? { name, total: "—", tooltipText: loc("tip.cite", { cite: page }) }
+    : {
+        name,
+        total: fail.rolled,
+        // A Judge's override names the Ruledata Browser, where it is set, in place of a page.
+        tooltipText: loc(fail.judge ? "failThrow.tipJudge" : "failThrow.tip", { condition: name, die: `d${fail.die}`, n: fail.rolled, edge: fail.edge, cite: page }),
+        outcome: loc(fail.failed ? "failThrow.failed" : "failThrow.passed"),
+        emphasis: fail.failed ? "failure" : "success",
+      };
+  return { title: loc("failThrow.title"), titleTooltip: loc("tip.cite", { cite: page }), rows: [row] };
+}
+
+/**
  * The footnote lines a stored summoning (`card.summoned`) is worded as for one
  * seat: the creature's name where the seat is a GM or `opens` says it can open
  * the creature, else the neutral label; a line for the creatures that stand, one
@@ -307,8 +332,8 @@ function summonedLines(summoned, seat, loc) {
  * @returns {object} `renderRollCard`'s argument
  */
 export function castCardView(card, seat, loc) {
-  // What the tradition's procedure performed stands above the rows' sections.
-  const sections = card.procedure?.section ? [card.procedure.section] : [];
+  // The failure throw stands first, then what the tradition's procedure performed, above the rows' sections.
+  const sections = [...(card.castFail ? [failSection(card.castFail, loc)] : []), ...(card.procedure?.section ? [card.procedure.section] : [])];
   const canThrow = seat.isGM === true || seat.ownsCaster === true;
   const targets = Object.entries(card.targets ?? {});
   for (const rowKey of card.order ?? []) {

@@ -177,9 +177,9 @@
 .acks-extras-org-card__rank {
   flex: 1 1 auto;
   min-width: 0;
-  font-family: var(--acks-font-display);
+  font-family: var(--acks-caps-font, var(--acks-font-display));
   font-size: var(--acks-fs-fine);
-  letter-spacing: var(--acks-tracking-caps);
+  letter-spacing: var(--acks-caps-tracking, var(--acks-tracking-caps));
   text-transform: var(--acks-caps);
   color: var(--acks-spot);
 }

@@ -52,9 +52,9 @@ export class PostingDialog extends HandlebarsApplicationMixin(ApplicationV2) {
 
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
-    // Feeds the template's level-only option and criteria hint. Reads the role
-    // for severity (a player is blocked from that kind) and for the act (a
-    // Judge's directed submit places), never for permission.
+    // Feeds the template's criteria hint, which a Judge's directed submit
+    // (a placement) has no use for. Reads the role for that act, never for
+    // permission.
     context.isGM = game.user.isGM;
     // Players post on behalf of characters they OWN; GMs see every PC.
     const mayUse = (a) => game.user.isGM || a.testUserPermission(game.user, "OWNER");
@@ -153,6 +153,12 @@ export class PostingDialog extends HandlebarsApplicationMixin(ApplicationV2) {
       kind = "henchman";
       spec.general = true;
     } else if (kind === "henchman") {
+      // The level sets the price, so the select's blank ("any level", which
+      // only the by-class search offers) is refused here rather than read as 0.
+      if (data.level === "" || data.level == null) {
+        ui.notifications.error(game.i18n.localize("ACKS-HENCHMEN.posting.error.level-required"));
+        return;
+      }
       spec.level = Number(data.level) || 0;
     }
     spec.kind = kind;
@@ -178,14 +184,10 @@ export class PostingDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     if (kind === "specialist") spec.specialistType = data.specialistType;
 
     // A player's post names what they want (the paid menu): general
-    // henchmen, a mercenary/specialist type, or a directed target. The role
-    // read is severity (the level-only kind blocks a player) and the act (a
-    // Judge's directed submit places a named NPC), not a permission.
+    // henchmen, one level of them, a mercenary/specialist type, or a directed
+    // target. The role read is the act (a Judge's directed submit places a
+    // named NPC, so it needs no criteria), not a permission.
     if (!game.user.isGM) {
-      if (kind === "henchman" && !spec.general) {
-        ui.notifications.error(game.i18n.localize("ACKS-HENCHMEN.posting.error.criteria-required"));
-        return;
-      }
       if ((kind === "henchmanByClass" || kind === "henchmanByClassProficiency") && !spec.classKey) {
         ui.notifications.error(game.i18n.localize("ACKS-HENCHMEN.posting.error.criteria-required"));
         return;
@@ -221,6 +223,9 @@ export class PostingDialog extends HandlebarsApplicationMixin(ApplicationV2) {
 
     // LOCAL-FIRST: a seat that can write the location posts directly, so no GM
     // client is required. Seats without write fall back to the GM socket relay.
+    // The level-only kind is the module's own search, not a listed type: any
+    // seat's post of it goes through and says so once, relayed or local.
+    const levelOnly = kind === "henchman" && !spec.general && spec.level != null;
     const canLocal = game.user.isGM || this.location.testUserPermission(game.user, "OWNER");
     if (!canLocal) {
       const relayed = await executeAsGM("createPosting", {
@@ -237,6 +242,7 @@ export class PostingDialog extends HandlebarsApplicationMixin(ApplicationV2) {
         refusal(relayed.error);
         return;
       }
+      if (levelOnly) ui.notifications.info(game.i18n.localize("ACKS-HENCHMEN.posting.levelOnlyNotice"));
       ui.notifications.info(game.i18n.localize("ACKS-HENCHMEN.posting.submitted"));
       return;
     }
@@ -252,10 +258,8 @@ export class PostingDialog extends HandlebarsApplicationMixin(ApplicationV2) {
       refusal(result.error);
       return;
     }
-    // The level-only kind is the module's own search, not a listed type: the
-    // Judge's post goes through and says so once.
-    if (game.user.isGM && kind === "henchman" && !spec.general && spec.level != null) {
-      ui.notifications.warn(game.i18n.localize("ACKS-HENCHMEN.posting.levelOnlyJudge"));
+    if (levelOnly) {
+      ui.notifications.info(game.i18n.localize("ACKS-HENCHMEN.posting.levelOnlyNotice"));
     }
     if (result.gmPlaced) {
       ui.notifications.info(game.i18n.format("ACKS-HENCHMEN.posting.gmPlaced", { name: result.placedName ?? "?" }));

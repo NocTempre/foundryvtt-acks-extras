@@ -2588,6 +2588,37 @@ them before its first check.
 
 A whispered card prints user names in its header: crop the shot to the card body.
 
+## A failure throw on the cast card (Disfavored, Forgetful)
+
+A caster carrying Disfavored rolls a die on a divine cast, one carrying Forgetful on an arcane cast; a result in the band fails the spell (`cast-fail.mjs`; "The failure throw" in `MODEL.md`). The die and the band are printed figures read from the `conditions` document, so the recipe walks three states of the world: nothing imported, figures imported, and figures a Judge overrode. Offline: `tools/test-magic-cast.mjs` ("A condition's failure throw on a cast"), `tools/test-conditions.mjs` and `tools/importer/test-conditions-binding.mjs`, with mocked globals and an invented roll; they cannot say the dice show in chat or that the palette's status reaches the cast. Not walked.
+
+### Fixtures
+
+Found by marker, kept, built with `api.fixture` when none carries it.
+
+- `magic/fail-caster`: a character owned by the Player seat, with a class holding a divine tradition and an arcane tradition (keys `divine` and `arcane`) with a slot at the spells' level, and one spell of each list as an Item on it: `magic/fail-divine` (a damage row with an invented die, on the divine list) and `magic/fail-arcane` (the same, on the arcane list). Each spell's rows are rolled when the cast resolves, which is the observable that the cast went on.
+- Figures: the world's own where the book is imported. To give a world figures with none imported, or to force a result, override the `conditions` document's `modifiers` table through the Ruledata Browser's override layer (`table-store.mjs` `setOverride("conditions", "modifiers", rows)`, with an invented `disfavored` row `{failDie: 10, failEdge: 10}` and `forgetful` row `{failDie: 10, failEdge: 3}`; the override replaces the whole table, so the walk clears it with `clearOverride` in its teardown). An edge equal to the die fails every cast, which is how the failing step is made certain; the passing step rigs `CONFIG.Dice.randomUniform` for one roll and restores it at once. A table another hand overrode blocks the walk.
+
+### Steps
+
+Each step starts by asserting the shape it needs: the caster carries only the condition under test (toggle it from the token's status palette, Token HUD → Status Effects, whose Disfavored and Forgetful tiles are the catalogue's), and the slot count at the spell's level is known.
+
+1. **Nothing imported, no override.** Give the caster Disfavored and cast `magic/fail-divine` from the Magic tab's Cast. *Observable:* no dice roll in chat; the cast card's first section, headed "Failure throw", holds one row naming Disfavored with a dash for its figure and no outcome; its tooltip is the page reference alone, with no number and no words saying nothing was read; the spell's own sections follow and its rows rolled; the slot was spent.
+2. **Failure.** Override the table so the edge equals the die and cast `magic/fail-divine` again. *Observable:* the die shows in chat with the card; the throw's row reads the result with the outcome "Failure · the spell fails" in the failure emphasis; its tooltip names Disfavored, the die, the result, the band's top and a page; the card holds no other section, no Apply, no target line and no footnote; the caster's record holds no new effect; the slot is spent (the count at the spell's level rose by one).
+3. **Pass.** Set the edge to 3, rig `randomUniform` so the die reads above it, and cast again. *Observable:* the row shows the result with a pass outcome and the same tooltip shape; the spell's sections follow and its rows rolled.
+4. **The other kind.** With Disfavored still on, cast `magic/fail-arcane`. *Observable:* no throw and no first section. Swap the condition for Forgetful and repeat steps 2 and 3 on `magic/fail-arcane`, then cast `magic/fail-divine`: no throw.
+5. **A Judge's override.** With the figures overridden, hover the row. *Observable:* the tooltip names the Ruledata Browser, where the figures were set, in place of a page, and the record holds `judge: true`.
+6. **Both seats.** Run steps 2 and 3 from the Player seat that owns the caster. *Observable:* the card, its row and its tooltip are the same; the Judge's seat reads it unchanged.
+7. **The end is by hand.** Rest the caster and cast again. *Observable:* the throw is still made: nothing ends the condition but the Judge toggling its tile off, after which the next cast makes none.
+
+### Drive mechanics
+
+A throw is not offered a press: the card's first section is read from `castCard.castFail` (`{condition, die, edge, rolled, failed, cite}`, with `judge: true` where the figures are a Judge's override, or `{condition, blank: true}` where none was made), which the walk reads from the message's flag beside the screen. A failed cast returns `failed: true` from `castSpellRun`; the Cast button on the Magic tab does not show it, so the card is the observable.
+
+### Teardown
+
+`clearOverride("conditions", "modifiers")`, the condition toggled off, and the rigged `randomUniform` restored. The fixtures stay.
+
 ## A temporary ally that turns hostile leaves the party
 
 Owner ruling 2026-11-26 (lib `DECISIONS.md`): a creature a cast made that returns to hostile leaves the party; a person who is publicly hostile stays, with a warning. Not walked.

@@ -11,7 +11,9 @@
  * positive, a penalty negative, and an AC "reduced by" a figure is that
  * figure negated. The two multiplier slots (`speedFactor`, `damageFactor`) are
  * shares between 0 and 1. A window that yields nothing leaves its slot ABSENT,
- * never zero, and each slot assembles on its own. No value ships.
+ * never zero, and each slot assembles on its own. A condition's failure throw
+ * is two whole numbers read apart from the deltas: the size of its die and the
+ * top of its failure band (`DIE_SLOTS`, `EDGE_SLOTS`). No value ships.
  */
 import { MODULE_ID } from "./constants.mjs";
 import * as services from "../lib/services.mjs";
@@ -33,8 +35,8 @@ export const PRODUCES = Object.freeze({
     [CONDITIONS_TABLE]: [
       "defendProse", "counterchargeProse", "coverMissileProse", "coverBlastProse",
       "berserkProse", "blessedProse", "deafenedProse", "enlargedProse",
-      "falteringProse", "hiddenProse", "hungryProse", "proneProse", "restrainedProse",
-      "shrunkProse", "vulnerableProse",
+      "disfavoredProse", "falteringProse", "forgetfulProse", "hiddenProse", "hungryProse", "proneProse",
+      "restrainedProse", "shrunkProse", "vulnerableProse",
     ],
   },
 });
@@ -47,6 +49,12 @@ export const SHARED_HEADING = Object.freeze({ inspired: "blessed" });
 
 /** Slots that hold a share of a speed or of damage rather than a signed delta. */
 export const FACTOR_SLOTS = Object.freeze(new Set(["speedFactor", "damageFactor"]));
+
+/** Slots that hold the size of a die a creature rolls: a whole number, never signed. */
+export const DIE_SLOTS = Object.freeze(new Set(["failDie"]));
+
+/** Slots that hold the highest result of a band of low results: a whole number, never signed. */
+export const EDGE_SLOTS = Object.freeze(new Set(["failEdge"]));
 
 /** The key a recipe stores one figure's window under: `("blinded", "speedFactor")` → `blindedSpeedFactor`. */
 export const rawKey = (condition, slot) => `${condition}${slot.charAt(0).toUpperCase()}${slot.slice(1)}`;
@@ -95,6 +103,42 @@ export function parseFactor(window) {
   return share != null && share > 0 && share < 1 ? share : null;
 }
 
+/**
+ * The size of the die a window states: the number after the `d` of a stated
+ * die ("1dN" is N). Never signed. A window that states more than one die
+ * ("2dN"), a die of no sides or no die at all is null, so the throw is not made
+ * on a guess.
+ *
+ * @param {string} window  prose
+ * @returns {number|null}
+ */
+export function parseDie(window) {
+  const m = /(?<![\w])(\d*)\s?d\s?(\d+)(?!\d)/i.exec(String(window ?? ""));
+  if (!m) return null;
+  if (m[1] !== "" && Number(m[1]) !== 1) return null;
+  const sides = Number(m[2]);
+  return Number.isInteger(sides) && sides >= 2 ? sides : null;
+}
+
+/**
+ * The top of the band of results a window states: the high end of a range
+ * ("a-b" is b) or a lone number. A stated die ("1dN") is not part of the band
+ * and is skipped. Never signed; null where the window states no number.
+ *
+ * @param {string} window  prose
+ * @returns {number|null}
+ */
+export function parseEdge(window) {
+  const text = String(window ?? "").replace(/\b\d*\s?d\s?\d+\b/gi, " ");
+  const range = /(\d+)\s*[-−–—]\s*(\d+)/.exec(text);
+  if (range) {
+    const [low, high] = [Number(range[1]), Number(range[2])];
+    return high >= low ? high : null;
+  }
+  const lone = /(?<![\d.])(\d+)(?![\d.])/.exec(text);
+  return lone ? Number(lone[1]) : null;
+}
+
 /* ------------------------------------------------------------------ */
 /*  Assembly                                                           */
 /* ------------------------------------------------------------------ */
@@ -119,7 +163,7 @@ export function assembleConditionTables(raw = {}) {
     for (const slot of slots) {
       const text = windows[rawKey(source, slot)];
       if (typeof text !== "string") continue;
-      const figure = FACTOR_SLOTS.has(slot) ? parseFactor(text) : parseFigure(text);
+      const figure = FACTOR_SLOTS.has(slot) ? parseFactor(text) : DIE_SLOTS.has(slot) ? parseDie(text) : EDGE_SLOTS.has(slot) ? parseEdge(text) : parseFigure(text);
       if (figure != null) row[slot] = figure;
     }
     if (Object.keys(row).length) modifiers[condition] = row;

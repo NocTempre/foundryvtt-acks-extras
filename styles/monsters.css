@@ -687,10 +687,10 @@
 }
 
 .acks-extras-recipe .acks-extras-recipe-cap {
-  font-family: var(--acks-font-display);
+  font-family: var(--acks-caps-font, var(--acks-font-display));
   font-size: var(--acks-fs-label);
-  font-weight: var(--acks-weight-medium);
-  letter-spacing: var(--acks-tracking-caps);
+  font-weight: var(--acks-caps-weight, var(--acks-weight-medium));
+  letter-spacing: var(--acks-caps-tracking, var(--acks-tracking-caps));
   text-transform: var(--acks-caps);
   color: var(--acks-ink);
 }

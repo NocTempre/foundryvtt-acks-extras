@@ -13,8 +13,8 @@
  */
 import assert from "node:assert";
 import {
-  assembleConditionTables, parseFigure, parseFactor, rawKey, PRODUCES, CONDITIONS_DOC_ID,
-  SHARED_HEADING, FACTOR_SLOTS,
+  assembleConditionTables, parseFigure, parseFactor, parseDie, parseEdge, rawKey, PRODUCES, CONDITIONS_DOC_ID,
+  SHARED_HEADING, FACTOR_SLOTS, DIE_SLOTS, EDGE_SLOTS,
 } from "../../scripts/importer/conditions-binding.mjs";
 import { CONDITION_SLOTS, CONDITIONS_DOC, CONDITIONS_TABLE } from "../../scripts/lib/conditions.mjs";
 import { TABLE_RECIPES } from "../../scripts/importer/table-recipes.mjs";
@@ -62,6 +62,33 @@ eq("a share of one or more is refused", [parseFactor("3/2 the rate"), parseFacto
 eq("a share of nothing is refused", parseFactor("0/5 the rate"), null);
 eq("no share is unread", [parseFactor("the usual rate"), parseFactor(""), parseFactor(null)], [null, null, null]);
 
+/* ------------------------- a die and a band's top ------------------------- */
+
+eq("the number after the d of a stated die is its size", parseDie("roll 1d9 for it"), 9);
+eq("a die is read from a window that carries more", parseDie("roll 1d9; a 3-5 means it fails"), 9);
+eq("a die with no count and a spaced one are read", [parseDie("a d7 is rolled"), parseDie("roll 1 d5")], [7, 5]);
+eq("more than one die is no single die", [parseDie("roll 2d9"), parseDie("roll 3d4 now")], [null, null]);
+eq("a die of one side or none is refused", [parseDie("roll 1d1"), parseDie("roll 1d0")], [null, null]);
+eq("a figure with no die is unread", [parseDie("it fails on a 3"), parseDie(""), parseDie(null), parseDie(undefined)], [null, null, null, null]);
+eq("a mark before a die is not a sign", parseDie("-1d8"), 8);
+
+eq("a range's top is the band's edge", parseEdge("on a 2-4, it fails"), 4);
+eq("every dash of a range reads", [parseEdge("a 1−3 result"), parseEdge("a 1–5 result"), parseEdge("a 2 — 6 result")], [3, 5, 6]);
+eq("a lone number is the edge", parseEdge("on a 3, it fails"), 3);
+eq("a stated die is no part of the band", [parseEdge("d9 thrown; a 2-4 band"), parseEdge("1d9 thrown, a 3 only")], [4, 3]);
+eq("a range written downward is refused", parseEdge("a 5-2 result"), null);
+eq("no number is unread", [parseEdge("it fails"), parseEdge(""), parseEdge(null), parseEdge(undefined)], [null, null, null, null]);
+
+const failing = rows({
+  [rawKey("disfavored", "failDie")]: "roll 1d9 for it",
+  [rawKey("disfavored", "failEdge")]: "d9 thrown; a 2-4 means it fails",
+  [rawKey("forgetful", "failDie")]: "roll 2d9 for it",
+  [rawKey("forgetful", "failEdge")]: "d11 thrown; a 1-5 means it fails",
+});
+eq("a disfavored caster's die and band assemble apart from the signed figures", failing.disfavored, { failDie: 9, failEdge: 4 });
+eq("a window whose die is not one die leaves that slot absent, not zero", failing.forgetful, { failEdge: 5 });
+eq("the two slot sets are disjoint from the factors", [...DIE_SLOTS, ...EDGE_SLOTS].filter((s) => FACTOR_SLOTS.has(s)), []);
+
 /* ------------------------------- assembly -------------------------------- */
 
 const some = Object.keys(CONDITION_SLOTS)[0];
@@ -79,7 +106,7 @@ eq("and only that slot", Object.keys(one[some]), [firstSlot]);
 const everything = {};
 for (const [condition, slots] of Object.entries(CONDITION_SLOTS)) {
   if (SHARED_HEADING[condition]) continue;
-  for (const slot of slots) everything[rawKey(condition, slot)] = FACTOR_SLOTS.has(slot) ? "1/6 its rate" : "-3 penalty";
+  for (const slot of slots) everything[rawKey(condition, slot)] = FACTOR_SLOTS.has(slot) ? "1/6 its rate" : DIE_SLOTS.has(slot) ? "roll 1d9 for it" : EDGE_SLOTS.has(slot) ? "on a 2-4 it fails" : "-3 penalty";
 }
 const full = rows(everything);
 eq("every condition the contract names assembles", Object.keys(full).sort(), Object.keys(CONDITION_SLOTS).sort());
@@ -90,6 +117,7 @@ for (const [condition, row] of Object.entries(full)) {
   for (const [slot, figure] of Object.entries(row)) {
     check(`${condition}.${slot}: a finite number`, Number.isFinite(figure));
     if (FACTOR_SLOTS.has(slot)) check(`${condition}.${slot}: a share inside (0, 1)`, figure > 0 && figure < 1);
+    if (DIE_SLOTS.has(slot) || EDGE_SLOTS.has(slot)) check(`${condition}.${slot}: a whole number of at least one`, Number.isInteger(figure) && figure >= 1);
   }
 }
 

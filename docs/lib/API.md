@@ -1,4 +1,4 @@
-# lib API (apiVersion 103)
+# lib API (apiVersion 104)
 
 `lib` is the module's shared-primitives subsystem, `scripts/lib/`. It is what
 every other feature is allowed to depend on, and the one place overrides of core
@@ -30,7 +30,7 @@ else in the repo.**
 
 ```
 acksExtras.lib = {
-  apiVersion: 103,
+  apiVersion: 104,
   // --- primitives ---
   vocab,               // lib/vocab.mjs — enums + resolvers (Foundry-free)
   fields,              // lib/fields.mjs — DataModel field-builders (Foundry-only); 17 adds `occupantField`, the roster row a place and a faction share
@@ -86,6 +86,7 @@ acksExtras.lib = {
   // 101: templateLogic.{setAxisDefault, removeAxisOption}; itemRun.cardSaveOptions reads a card's `saveMagical: false` as no save against magic; a `targetAc` stamp row may be `{name, waived: true, by: [{name, cite}]}` (a monster target's waived step, no `value`)
   // 102: movementScales.ownSpeeds, a creature's own speeds read without the character load calculation (below, `ownSpeeds`)
   // 103: groups.addLabelledStack takes and stores `fixedHp`; the org plan's `addLabelledStack` op carries it
+  // 104: conditions.{castFailOf, matchCondition} (the failure throw a condition puts on a cast; the printed-word fold, moved from the organisation); auraReach.logic.slotFigure, a flag slot that is a reference or a stated value
 }
 ```
 
@@ -1162,6 +1163,7 @@ acksExtras.lib.conditions = {
   endingAt(statuses, moment),   // moment: "turn" | "combat" → the ids the tracker lifts
   endingAtTurn(statuses, {self, acting, givers?}),  // → the ids ending as combatant `acting`'s turn begins
   lostTo(statuses, cause),      // cause: one of LOSSES → the ids that cause takes away
+  castFailOf(set, castKind, values?),  // castKind: "divine" | "arcane" → {condition, die, edge} for the condition whose `castFail` reaches that cast, each figure a whole number or null; null where none reaches it
 }
 ```
 
@@ -2438,7 +2440,7 @@ Rows on the lib api from `apiVersion` 76.
 
 - `itemUse.addClaimant({key, claims, run})` / `removeClaimant(key)`: the seam on `Item#use`. The first claimant whose synchronous `claims(item, options)` answers exactly `true` runs `run(item, options, system)`; `system()` is the system's own use, once. A claimant must decline every spell.
 - `itemRun.useItem(item)`, `registerRunner(kind, fn)`, `setPresenter(fn)`, `setFuseBurst(fn)`, `pressRoll({itemUuid, rowKey, activationId, subject})`, `undoEntry({subject, entry})` (GM only), `rowsOf(item)`, and `logic` (the pure half: `readItemRun`, the record builders, `checkPressRequest`, `promptCardModel`, the fuse functions). An item carries `flags["acks-extras"].itemRun = {activation: {kind: once|toggle|fuse|consume, state, throw, fumble, fuseDice, uses}, rows}`; an ability keeps its rows in `extras.effects`.
-- `auraReach.raise({tokenUuid, sourceUuid, rowKey, activationId})`, `lower({tokenUuid, activationId?})`, `snapshot(scene, {token}|{point}, rangeFeet)`, `support()`, and `logic` (`reachAdmits(bearer, subject, filter, deps)` true, false or null; `registerUnitAncestry(fn)`; `resolveFigure(ref)` and `figureNumber(ref)`; `pulseAct`).
+- `auraReach.raise({tokenUuid, sourceUuid, rowKey, activationId})`, `lower({tokenUuid, activationId?})`, `snapshot(scene, {token}|{point}, rangeFeet)`, `support()`, and `logic` (`reachAdmits(bearer, subject, filter, deps)` true, false or null; `registerUnitAncestry(fn)`; `resolveFigure(ref)` and `figureNumber(ref)`; `slotFigure(slot)`, a slot that is a reference or a stated value; `pulseAct`).
 - apiVersion 85, the reach logic, adds on `auraReach.logic`: `momentKey({combatId, round, turn, subjectUuid, kindKey})` (the dedupe key of one prompt: `combatId:round:turn:subjectUuid:kindKey` in a fight, `subjectUuid:kindKey` outside one, null for a blank subject or kind), `carriesItem(actor, token)` and `readSaveWhen`; `readReach` also answers `showReach` and `saveWhen`. On `itemRun.logic`: `chooseBearerToken`, `dueAtAfter(turns, secondsPerTurn, now)`, `dueRecordIds` and `itemCite` (`immunityDuration` is gone). `itemRun.runUse` takes `tokenUuid`, the bearer's token as the pressing seat resolved it.
 - `saveSpec`, `saveModParts` and `sheetSaveShift` take `circumstances`, the conditions catalogue's circumstance words (`CIRCUMSTANCES`, `circumstanceOf(word)`) the throw is made under, null by default. A save part carrying `when` and/or `magical` applies only where the circumstance is named and, for `magical`, the throw is against magic (`saveSpec`'s `magical`); with none named it is `pending` as `{label, value, when: "save", circumstance, magical}` and told, never added. No caller names a circumstance yet.
 - `actorRead.matchKinds(text, types)` resolves a printed qualifier onto the closed kind keys `creatureKinds` carries (the race categories, the race sets and the `types` the caller passes): the key, the key with `s` or `es`, and the `men` plural of a key on the `man` stem; `{kinds, unresolved}`. No other plural is read.

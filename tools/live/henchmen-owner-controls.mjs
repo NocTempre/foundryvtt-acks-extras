@@ -24,12 +24,10 @@
  * Dismiss, last, takes its own fixture off the roster.
  *
  * Step "posting": placing and posting at a hand-made place the Player owns.
- * On the Player seat the Post a search window offers no "Henchmen by level"
- * and the GM seat's does; a level-only submit through `createPosting` with the
- * Player's id is refused `criteria-required` and writes nothing; a real drop of
+ * Both seats' Post a search window offers "Henchmen by level"; a real drop of
  * an NPC the Player owns on the place's Recruitment tab adds one special hire,
  * and a drop of one the Player does not own adds none. On the GM seat the
- * window's own submit of the level-only kind posts and raises the one warning;
+ * window's own submit of the level-only kind posts and raises the one notice;
  * that posting is closed by its id. The imported tables a post needs (arrival
  * shares, the search fee for the place's class) are asserted and reported, never
  * supplied; the Judge's post has no employer, so no purse is needed. The step
@@ -419,15 +417,6 @@ const P = {
     await app.close({ animate: false });
     return { opened: true, kinds };
   },
-  /** Player seat. A scripted level-only submit through `createPosting` with this seat's id, as the relay hands it to the GM; reads whether the place gained a posting. */
-  postingRefuse: async ({ placeId, employerId, playerId }) => {
-    const H = globalThis.__oc;
-    const place = game.actors.get(placeId);
-    const before = (place.system.postings ?? []).length;
-    const r = await H.RC.createPosting(place, { kind: "henchman", level: 1 }, game.actors.get(employerId), { requestUserId: playerId });
-    await H.sleep(300);
-    return { error: r?.error ?? null, unchanged: (place.system.postings ?? []).length === before };
-  },
   /** What the place's special hires hold now: id, the actor each names, its status. */
   postingHires: async ({ placeId }) => {
     const place = game.actors.get(placeId);
@@ -476,7 +465,7 @@ const P = {
   postingGmSubmit: async ({ placeId }) => {
     const H = globalThis.__oc;
     const place = game.actors.get(placeId);
-    const wanted = game.i18n.localize("ACKS-HENCHMEN.posting.levelOnlyJudge");
+    const wanted = game.i18n.localize("ACKS-HENCHMEN.posting.levelOnlyNotice");
     const from = H.notes.length;
     const known = new Set((place.system.postings ?? []).map((p) => p.id));
     const cards = [];
@@ -507,7 +496,7 @@ const P = {
         postingId: made?.id ?? null,
         segment: made?.segment ?? null,
         level: picked,
-        warns: seen.filter((n) => n.kind === "warn" && n.text === wanted).length,
+        notices: seen.filter((n) => n.kind === "info" && n.text === wanted).length,
         otherWarns: seen.filter((n) => n.kind === "warn" && n.text !== wanted).length,
         errors: seen.filter((n) => n.kind === "error").length,
         cards,
@@ -761,13 +750,9 @@ try {
 
   // (i) the window's Kind select, on each seat.
   const kp = await run(player, P.postingKinds, { placeId: place.id });
-  check("posting: the Player's Post a search window offers the general kind and no \"Henchmen by level\"", kp.opened && kp.kinds.includes("henchmanGeneral") && !kp.kinds.includes("henchman"), kp);
+  check("posting: the Player's Post a search window offers the general kind and \"Henchmen by level\"", kp.opened && kp.kinds.includes("henchmanGeneral") && kp.kinds.includes("henchman"), kp);
   const kg = await run(gm, P.postingKinds, { placeId: place.id });
   check("posting: the GM's Post a search window offers \"Henchmen by level\"", kg.opened && kg.kinds.includes("henchman"), kg);
-
-  // (ii) a scripted level-only submit from the Player's id.
-  const rf = await run(player, P.postingRefuse, { placeId: place.id, employerId: ids.employer, playerId });
-  check("posting: a level-only submit with the Player's id is refused criteria-required and the place gains no posting", rf.error === "criteria-required" && rf.unchanged, rf);
 
   // (iii) and (iv) the Recruitment-tab drop, from the Player seat.
   const d1 = await run(player, P.postingDrop, { placeId: place.id, actorId: ownNpc.id, expectAdd: true });
@@ -785,7 +770,7 @@ try {
   if (pre.arrivalShares && pre.searchFee) {
     const gp = await run(gm, P.postingGmSubmit, { placeId: place.id });
     for (const uuid of gp.cards ?? []) await track(uuid, "ChatMessage");
-    check("posting: the GM's submit of the level-only kind posts, and raises the one warning that it is the module's own search kind", gp.opened && gp.offered && !!gp.postingId && gp.segment === `henchman:${gp.level}` && gp.warns === 1 && gp.otherWarns === 0 && gp.errors === 0, { opened: gp.opened, posted: !!gp.postingId, segment: gp.segment, warns: gp.warns, otherWarns: gp.otherWarns, errors: gp.errors });
+    check("posting: the GM's submit of the level-only kind posts, and raises the one notice that it is the module's own search kind", gp.opened && gp.offered && !!gp.postingId && gp.segment === `henchman:${gp.level}` && gp.notices === 1 && gp.otherWarns === 0 && gp.errors === 0, { opened: gp.opened, posted: !!gp.postingId, segment: gp.segment, notices: gp.notices, otherWarns: gp.otherWarns, errors: gp.errors });
     if (gp.postingId) {
       const status = await run(gm, P.postingClose, { placeId: place.id, postingId: gp.postingId });
       check("posting: the posting the step made is closed by its id", status === "closed", { status });

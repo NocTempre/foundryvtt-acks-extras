@@ -73,7 +73,8 @@ import { isSummonSpell, resolveSummonRef } from "./summon-spell.mjs";
 import { summonRowsOf, summonOffer, judgeSummon, summonIsConjuration } from "./cast-summon.mjs";
 import { SEAL_ROW_TYPE } from "./cast-seal.mjs";
 import { askSpellDie } from "./spell-die-prompt.mjs";
-import { displayDuration } from "./spell-logic.mjs";
+import { displayDuration, castMagicKind } from "./spell-logic.mjs";
+import { castFailThrow } from "./cast-fail.mjs";
 import { byCookbookId, byCookbookIdAsync, cookbookId, whenReady } from "../lib/library.mjs";
 import { sourceReadable } from "../lib/summons-logic.mjs";
 import { addSpellUseClaimant, removeSpellUseClaimant } from "../lib/patches/spell-use.mjs";
@@ -552,6 +553,8 @@ const liveDeps = () => ({
   ritualLocations: async (caster) => (await import("./research-project-live.mjs")).locationsOf(caster),
   ritualOpen: async ({ location, spell, caster }) => (await import("./research-project-live.mjs")).openRitual(location, { spell, caster }),
   roll: (formula) => new Roll(formula).evaluateSync().total,
+  // A roll that shows its dice: the evaluated roll, which the card's message carries.
+  rollDie: async (formula) => new Roll(formula).evaluate(),
   post: postCastCard,
   // The sender of a cast's card: the caster, never whichever token the seat has controlled.
   speaker: (caster) => ChatMessage.getSpeaker({ actor: caster }),
@@ -1070,6 +1073,16 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
     card.pickKind = { key, defaulted: key !== answer.pickKind };
   }
   const rolls = [];
+  // A condition's failure throw (`cast-fail.mjs`) is made after the spend, which stands. A failed spell resolves nothing else: its card carries the throw and the run ends here.
+  const failThrow = await castFailThrow({ statuses: world.statuses, kind: castMagicKind({ tradition: world.tradition, extras, systemClass: spell.system?.class }), rollDie: deps.rollDie });
+  if (failThrow) {
+    card.castFail = failThrow.record;
+    if (failThrow.roll) rolls.push(failThrow.roll);
+  }
+  if (failThrow?.failed) {
+    const message = await deps.post(card, { rolls, mode: answer.visibility || "public", speaker: deps.speaker?.(caster) });
+    return { ok: true, castId, messageId: message?.id, applied: [], failed: true };
+  }
   // The tradition's procedure performs once the cast has its id and before its first row. What it returned is on the card; a step it did not take, or threw in, posts only its section.
   if (procedure?.perform) {
     const done = await runPerform(procedure, { ...procCtx(invocation.value, level.value, moment), castId }, procedureAnswer);
