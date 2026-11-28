@@ -1,79 +1,81 @@
-/* global game, foundry, ChatMessage */
+/* global game, foundry, ChatMessage, Hooks */
 /**
- * Dealing an adventure's experience from the formation window.
+ * Dealing an adventure's experience, as the rewards window's Experience section
+ * does it (`rewards-app.mjs`).
  *
- * The division is previewed before it is given: each row's share and
- * adjustment, who is left out and why, and the fallen still listed.
+ * The division is shown before it is given: each row's share and adjustment,
+ * who is left out and why, and the fallen still listed. `xpSection` is that
+ * view, `dealXpTotal` is the award and the card.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { divideXp, awardXp, participantsOf, reasonLabel } from "./xp-shares.mjs";
+import { divideXp, awardXp, reasonLabel } from "./xp-shares.mjs";
 import { importedShareCite } from "../henchmen/rules/wages.mjs";
 import { elementOf, gmIds } from "../lib/util.mjs";
 import { xpBonusFor } from "../classes/xp-bonus.mjs";
 
 const LANG_PREFIX = "ACKS-FORMATION.xp";
 
+/** The key-attribute adjustment each actor takes, read once per window. */
+export function readBonuses(actors) {
+  return new Map(actors.map((a) => [a, xpBonusFor(a)]));
+}
+
 /**
- * Ask for the total, show the division, and award it on confirmation.
- * @param {object} formation
+ * The Experience section for a total: a row for each member who takes a share
+ * (name, share and where it came from, adjustment, gain), and those taking
+ * none with the reason.
+ * @param {Actor[]} actors
+ * @param {number} total
+ * @param {Map<Actor, object>} bonuses `readBonuses`'s answer
  */
-export async function dealExperience(formation) {
-  const actors = participantsOf(formation);
-
-  // Read once per dialog.
-  const bonuses = new Map(actors.map((a) => [a, xpBonusFor(a)]));
-  const bonusOf = (a) => bonuses.get(a);
-
-  const preview = (total) => {
-    const d = divideXp(actors, total, { bonusOf });
-    const rows = d.rows
-      .map((r) => `<tr><td>${foundry.utils.escapeHTML(r.name)}</td><td data-tooltip-text="${foundry.utils.escapeHTML(shareTip(r))}">${r.share}</td><td>${bonusCell(bonuses.get(r.actor))}</td>`
-        + `<td><strong>${r.xp}</strong>${r.onRecord ? `<br><span class="hint">${game.i18n.localize(`${LANG_PREFIX}.onRecord`)}</span>` : ""}</td></tr>`)
-      .join("");
-    const left = d.excluded
-      .map((r) => `<li>${foundry.utils.escapeHTML(r.name)} — ${reasonLabel(r.reason)}</li>`)
-      .join("");
-    return `<table class="acks-extras-xp-table">
-        <tr><th>${game.i18n.localize(`${LANG_PREFIX}.who`)}</th>
-            <th>${game.i18n.localize(`${LANG_PREFIX}.share`)}</th>
-            <th>${game.i18n.localize(`${LANG_PREFIX}.bonus`)}</th>
-            <th>${game.i18n.localize(`${LANG_PREFIX}.gets`)}</th></tr>${rows}</table>
-      ${left ? `<p class="hint">${game.i18n.localize(`${LANG_PREFIX}.excluded`)}</p><ul class="acks-extras-xp-excluded">${left}</ul>` : ""}`;
+export function xpSection(actors, total, bonuses) {
+  const division = divideXp(actors, total, { bonusOf: (a) => bonuses.get(a) });
+  return {
+    division,
+    rows: division.rows.map((r) => ({
+      name: r.name,
+      share: r.share,
+      shareTip: shareTip(r),
+      bonus: bonusCell(bonuses.get(r.actor)),
+      xp: r.xp,
+      onRecord: r.onRecord,
+    })),
+    excluded: division.excluded.map((r) => ({ name: r.name, reason: reasonLabel(r.reason) })),
   };
+}
 
-  const content = `<div class="form-group">
-      <label>${game.i18n.localize(`${LANG_PREFIX}.total`)}</label>
-      <div class="form-fields"><input type="number" name="total" min="0" step="1" value="0" autofocus></div>
-      <p class="hint">${game.i18n.localize(`${LANG_PREFIX}.totalHint`)}</p>
-    </div>
-    <div class="acks-extras-xp-preview">${preview(0)}</div>`;
+/** The experience card's content: the section's table and the members taking none. */
+function cardContent(section) {
+  const esc = foundry.utils.escapeHTML;
+  const rows = section.rows
+    .map((r) => `<tr><td>${esc(r.name)}</td><td data-tooltip-text="${esc(r.shareTip)}">${r.share}</td><td${r.bonus.tip ? ` data-tooltip-text="${esc(r.bonus.tip)}"` : ""}>${r.bonus.text}${r.bonus.hint ? ` <span class="hint">${esc(r.bonus.hint)}</span>` : ""}</td>`
+      + `<td><strong>${r.xp}</strong>${r.onRecord ? `<br><span class="hint">${game.i18n.localize(`${LANG_PREFIX}.onRecord`)}</span>` : ""}</td></tr>`)
+    .join("");
+  const left = section.excluded.map((r) => `<li>${esc(r.name)} — ${esc(r.reason)}</li>`).join("");
+  return `<table class="acks-extras-xp-table">
+      <tr><th>${game.i18n.localize(`${LANG_PREFIX}.who`)}</th>
+          <th>${game.i18n.localize(`${LANG_PREFIX}.share`)}</th>
+          <th>${game.i18n.localize(`${LANG_PREFIX}.bonus`)}</th>
+          <th>${game.i18n.localize(`${LANG_PREFIX}.gets`)}</th></tr>${rows}</table>
+    ${left ? `<p class="hint">${game.i18n.localize(`${LANG_PREFIX}.excluded`)}</p><ul class="acks-extras-xp-excluded">${left}</ul>` : ""}`;
+}
 
-  const total = await foundry.applications.api.DialogV2.prompt({
-    window: { title: game.i18n.localize(`${LANG_PREFIX}.title`), icon: "fa-solid fa-star" },
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
-    position: { width: 460 },
-    content,
-    ok: { label: game.i18n.localize(`${LANG_PREFIX}.deal`), callback: (_e, b) => Number(b.form.elements.total.value) || 0 },
-    render: (_event, dialog) => {
-      // The preview re-renders as the total is typed.
-      const input = dialog.element.querySelector('input[name="total"]');
-      const box = dialog.element.querySelector(".acks-extras-xp-preview");
-      input?.addEventListener("input", () => { box.innerHTML = preview(Number(input.value) || 0); });
-    },
-  }).catch(() => null);
-
-  if (!total) return null;
-
-  const division = divideXp(actors, total, { bonusOf });
-  await awardXp(division);
-
+/**
+ * Award `total` among the actors and post the card to the Judges and the seat
+ * that dealt. Nothing is dealt for a total that is not above zero.
+ * @returns {Promise<object|null>} the division, or null where nothing was dealt
+ */
+export async function dealXpTotal(actors, total, bonuses) {
+  if (!(total > 0)) return null;
+  const section = xpSection(actors, total, bonuses);
+  await awardXp(section.division);
   await ChatMessage.create({
     flavor: game.i18n.format(`${LANG_PREFIX}.flavor`, { total }),
-    content: preview(total),
+    content: cardContent(section),
     // The Judges, and the seat that dealt, so a seat dealing without the Judge's role keeps the record.
     whisper: [...new Set([...gmIds(), game.user.id])],
   });
-  return division;
+  return section.division;
 }
 
 /**
@@ -91,13 +93,16 @@ function shareTip(row) {
   return reason;
 }
 
-/** The adjustment column: the percentage and where it was read from. */
+/**
+ * The adjustment column: the percentage as text, a hint beside it naming where
+ * it was read from, and a tooltip carrying the page where nothing is imported.
+ */
 function bonusCell(b) {
-  if (!b) return "—";
-  if (b.source === "tweaks") return `${signed(b.bonus)} <span class="hint">${game.i18n.localize(`${LANG_PREFIX}.bonusTweaks`)}</span>`;
-  if (b.source === "keyAttribute") return `${signed(b.bonus)} <span class="hint">${foundry.utils.escapeHTML(b.attrLabel ?? "")}</span>`;
-  if (b.unread) return `<span class="hint" data-tooltip="${LANG_PREFIX}.bonusCite"></span>`;
-  return "—";
+  if (!b) return { text: "—", hint: "", tip: "" };
+  if (b.source === "tweaks") return { text: signed(b.bonus), hint: game.i18n.localize(`${LANG_PREFIX}.bonusTweaks`), tip: "" };
+  if (b.source === "keyAttribute") return { text: signed(b.bonus), hint: b.attrLabel ?? "", tip: "" };
+  if (b.unread) return { text: "—", hint: "", tip: game.i18n.localize(`${LANG_PREFIX}.bonusCite`) };
+  return { text: "—", hint: "", tip: "" };
 }
 
 const signed = (n) => `${n > 0 ? "+" : ""}${n}%`;
@@ -106,15 +111,19 @@ const signed = (n) => `${n > 0 ? "+" : ""}${n}%`;
  * Hide core's party-overview Deal XP button while `ownXpDealing` is on: core
  * counts only `character` actors with its own party flag and ignores henchman
  * shares, and the formation is the roster of record. The button is hidden, not
- * disabled, so turning the setting off restores it untouched.
+ * disabled, so turning the setting off restores it untouched. Core's bundle
+ * minifies the application's class name, so no `render<ClassName>` hook is
+ * ever raised for it: the generic hook is read, and the window is known by the
+ * class it declares.
  */
 export function installCoreXpSuppression() {
-  Hooks.on("renderAcksPartyOverviewApp", (app, html) => {
+  Hooks.on("renderApplicationV2", (app, html) => {
+    if (!app?.options?.classes?.includes?.("party-overview-app")) return;
     if (!game.settings.get(MODULE_ID, "ownXpDealing")) return;
     const root = elementOf(html);
     const button = root?.querySelector('[data-action="dealXP"]');
     if (!button) return;
     button.hidden = true;
-    button.title = game.i18n.localize(`${LANG_PREFIX}.movedHint`);
+    button.dataset.tooltip = `${LANG_PREFIX}.movedHint`;
   });
 }

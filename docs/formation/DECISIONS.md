@@ -924,3 +924,23 @@ Qualifies "The Trapbreaking dialog is one window per party and character, and a 
 - Keeping the runs under a hand-set rung: a lowered rung would climb straight back on the next short day.
 
 **Cost.** A hand-set rung below what a body's history earned starts that ladder's clocks again. A body watered by a half day after a dry one now stays dehydrated until a full day's water.
+
+## 2026-11-28 — The rewards window divides the pot (T-0160)
+
+The owner, 2026-09-22: "Extend the split rewards tool to include loot added to its container." The container is the party's treasure pot (treasure DECISIONS 2026-11-17); the party actor refuses items, and the pot is where a find and who took which card are recorded.
+
+**Ruled.**
+- Deal XP's window becomes the Rewards window (`rewards-app.mjs`), opened by the same star among the party sheet's quick tools and by the same seat (`ownsEveryMember`, 2026-11-25). Experience is unchanged in what it computes and writes. Treasure is a second section with its own press, no confirmation and no order between the two.
+- The Treasure section divides a pot through the `treasure-finds` contract and `lib/share-out.mjs`. Shares are `shareFor(actor, {kind: "treasure"})`: a player character takes one full share, a henchman its record's treasure share else the imported one (RR ch. 4). A share typed in the window counts for that division and is never written back to the record.
+- Coin leaves the pot through the Judge's client and moves between members on the pressing seat through `transferCoin`. A player whose members cannot reach each other is refused and the debt is listed; a Judge is carried past reach by the money API's own override. A payment that cannot make change is retried for the coin that is there and the rest is listed owed.
+- A hand entry, Also holds, is divided with the pot and may be divided alone: with no pot chosen the press settles between members and needs no Judge. With a pot chosen and counted lots, a seat that is not the Judge's cannot press while no Judge is connected, and the reason is shown beside the press.
+- The preview plans with the same shared planner as the relay, from the same figures.
+- The party overview's Deal XP button is hidden through `renderApplicationV2` filtered by the declared `party-overview-app` class, since core's bundle minifies its class name and the named hook is never raised (ledger finding T-0961). The hidden button carries its reason in `data-tooltip`, not a `title`.
+
+**Rejected.**
+- A Divide press in the pot's party aside beside Quick grab (the architect's counter, moderate): two places would divide the same pot, and the window already holds the shares and Experience beside it.
+- Writing a typed share back to the henchman's record: a division is one night's reading and the record's share is the Judge's standing figure, set on the Service panel.
+- A settlement-only tool: a pot's coin and cards would still be moved by hand, which is the work the owner asked the tool to take on.
+- Moving a claimed item between members, and `gate: false` on a settlement: a taken card counts against its taker and the money API's reach rule stands, with the Judge's override.
+
+**Cost.** One window is now two tools, so a seat reaching it for experience also sees the treasure half. A division through the pot is asked of the Judge's client and waits on it. A member whose sheet lists no goods is told only by the relay's answer, after the press. Experience for the treasure's worth is a ROADMAP row, not built.

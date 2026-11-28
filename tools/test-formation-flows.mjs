@@ -8609,22 +8609,27 @@ await scenario("the party sheet's presses follow what a seat owns: a player's ch
     await SHARED_ACTIONS.consumeRations.call(app);
     assert.deepEqual([rationsOf(mine), rationsOf(theirs)], [1, 2], "the Judge feeds every member");
 
-    // Deal XP: opened only to a seat owning every participant.
+    // Deal XP: the Rewards window opens only to a seat owning every participant.
     let prompted = 0;
-    apps.api.DialogV2.prompt = async () => { prompted++; return null; };
+    const plainRender = apps.api.ApplicationV2.prototype.render;
+    apps.api.ApplicationV2.prototype.render = function render(...args) {
+      if (this.constructor.name === "RewardsApp") prompted++;
+      return plainRender.apply(this, args);
+    };
     seat("PL1");
     await SHARED_ACTIONS.dealXp.call(app);
-    assert.equal(prompted, 0, "a seat owning one of two participants does not deal");
+    assert.equal(prompted, 0, "a seat owning one of two participants does not open the Rewards window");
     seat("GM1");
     await SHARED_ACTIONS.dealXp.call(app);
-    assert.equal(prompted, 1, "the Judge deals");
+    assert.equal(prompted, 1, "the Judge opens it");
     await model.patchFormation(id, (rec) => { rec.members = rec.members.filter((m) => m.actorId === mine.id); });
     seat("PL1");
     await SHARED_ACTIONS.dealXp.call(app);
-    assert.equal(prompted, 2, "a seat owning every participant deals");
+    assert.equal(prompted, 2, "a seat owning every participant opens it");
     seat("PL9");
     await SHARED_ACTIONS.dealXp.call(app);
     assert.equal(prompted, 2, "a seat owning none does not");
+    apps.api.ApplicationV2.prototype.render = plainRender;
 
     // The image: the party's owner with the file browser.
     const opened = [];

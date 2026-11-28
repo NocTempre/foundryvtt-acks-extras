@@ -48,14 +48,13 @@ Still unbuilt, in likely order:
    them from the stash needs an actor built from it, and a write path that
    lands in the stash, as `adjustStashedHp` does for hit points (MODEL, "Data
    flow"; DECISIONS 2026-09-23).
-12. **Dividing coin and treasure among the party.** Experience divides across
-   the party's members by a shares rule (`divideXp` in
-   `scripts/formation/xp-shares.mjs`, a henchman's share read from its own
-   record, else the imported one). Nothing in formation moves coin or divides
-   treasure. Not built: a split of a find or a hoard over the members the party
-   names, which would move the coin through `transferCoin` in
-   `scripts/lib/money.mjs`. Whether the split is equal or by share is a ruling
-   this file does not take.
+12. **Experience from treasure.** The Rewards window divides a pot's treasure
+   (MODEL, "Dividing the rewards") and takes an experience total typed by hand.
+   Not built: the experience a party earns for the treasure it recovers (RR
+   ch. 6, "Experience from Treasure"), which would add a From treasure field to the
+   Experience section beside the typed total. The chapter prints a rate and a
+   minimum worth for it; no recipe imports either, so both would be imported and
+   Judge-editable first, and the field blank until then.
 
 13. **A member identity of its own for every unlinked member.** Only a
    summon member takes a minted `actorId` (DECISIONS, 2026-11-16). Two

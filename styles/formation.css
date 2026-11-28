@@ -3087,6 +3087,207 @@
   font-size: var(--acks-fs-body);
 }
 
+/* --- the Rewards window: experience and treasure ---
+   One scroller, the body part's root, so a draw after every typed figure keeps
+   its place; the frame is capped to the viewport and the content box hands the
+   body what the header leaves. The Divide footer sticks to the foot of that
+   scroller, so the press stays in reach however long the lots run. The body is
+   a size container: a narrow window sets each row's figures beneath its name. */
+
+.acks-extras-rewards-window.application {
+  max-height: 92vh;
+}
+
+.acks-extras-rewards-window.application .window-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0;
+  /* Re-take the type from core, which pins a size on the content box. */
+  font-size: var(--acks-fs-body);
+}
+
+.acks-extras-rewards-window .acks-extras-rewards-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  gap: var(--acks-sp-4);
+  padding: var(--acks-sp-4) var(--acks-sp-5) 0;
+  container-type: inline-size;
+  font-size: var(--acks-fs-body);
+}
+
+.acks-extras-rewards-window .acks-extras-rewards-section {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: var(--acks-sp-3);
+}
+
+.acks-extras-rewards-window .acks-extras-rewards-heading {
+  margin: 0;
+  padding-block-end: var(--acks-sp-2);
+  border-block-end: var(--acks-rule-hair) solid var(--acks-spot);
+  font-size: var(--acks-fs-h3);
+  color: var(--acks-spot);
+  letter-spacing: var(--acks-caps-tracking, 0.04em);
+  text-transform: var(--acks-caps);
+}
+
+.acks-extras-rewards-window .acks-extras-rewards-caption {
+  margin: 0 0 var(--acks-sp-2);
+  font-size: var(--acks-fs-label);
+  color: var(--acks-spot);
+  letter-spacing: var(--acks-caps-tracking, var(--acks-tracking-caps));
+  text-transform: var(--acks-caps);
+}
+
+.acks-extras-rewards-window .hint {
+  margin: 0;
+  font-size: var(--acks-fs-fine);
+  color: var(--acks-ink-soft);
+}
+
+.acks-extras-rewards-window .acks-extras-rewards-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--acks-sp-3) var(--acks-sp-4);
+}
+
+.acks-extras-rewards-window .acks-extras-rewards-field {
+  display: flex;
+  align-items: center;
+  gap: var(--acks-sp-3);
+}
+
+.acks-extras-rewards-window .acks-extras-rewards-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--acks-fs-body);
+}
+
+.acks-extras-rewards-window .acks-extras-rewards-table :is(th, td) {
+  padding: var(--acks-sp-2);
+  border-block-end: var(--acks-rule-hair) solid var(--acks-tint-2);
+  vertical-align: middle;
+  text-align: start;
+}
+
+.acks-extras-rewards-window .acks-extras-rewards-table thead th {
+  color: var(--acks-ink-soft);
+  font-size: var(--acks-fs-label);
+  font-weight: var(--acks-weight-bold);
+}
+
+.acks-extras-rewards-window .acks-extras-rewards-table tbody th {
+  font-weight: inherit;
+}
+
+.acks-extras-rewards-window .acks-extras-rewards-table .num {
+  text-align: end;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.acks-extras-rewards-window .acks-extras-rewards-table tr.is-out {
+  color: var(--acks-ink-soft);
+}
+
+.acks-extras-rewards-window .acks-extras-rewards-figure {
+  inline-size: 5.5em;
+  box-sizing: border-box;
+  text-align: end;
+}
+
+.acks-extras-rewards-window .acks-extras-rewards-count {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--acks-sp-2);
+  margin-inline-start: var(--acks-sp-3);
+}
+
+.acks-extras-rewards-window .acks-extras-rewards-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14em, 1fr));
+  gap: var(--acks-sp-4);
+}
+
+.acks-extras-rewards-window .acks-extras-rewards-list {
+  margin: 0;
+  padding-inline-start: 1.2em;
+  font-size: var(--acks-fs-body);
+}
+
+.acks-extras-rewards-window .acks-extras-rewards-refusal {
+  margin: 0;
+  color: var(--acks-danger-ink);
+}
+
+.acks-extras-rewards-window .acks-extras-rewards-footer {
+  position: sticky;
+  inset-block-end: 0;
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--acks-sp-3);
+  margin: auto calc(var(--acks-sp-5) * -1) 0;
+  padding: var(--acks-sp-3) var(--acks-sp-5);
+  border-block-start: var(--acks-rule) solid var(--acks-spot);
+  background: var(--acks-tint);
+}
+
+.acks-extras-rewards-window .acks-extras-rewards-why {
+  flex: 1 1 12em;
+  font-size: var(--acks-fs-label);
+  color: var(--acks-ink-soft);
+}
+
+/* Core pins the type size of buttons and form controls; the window's own re-take it. */
+.acks-extras-rewards-window :is(button, select, input) {
+  font-size: var(--acks-fs-body);
+}
+
+/* A narrow window: the header row is dropped, a row's name takes a line, and its
+   figures wrap beneath it, each under the column it belongs to. */
+@container (max-width: 36em) {
+  .acks-extras-rewards-window .acks-extras-rewards-table thead {
+    position: absolute;
+    clip-path: inset(50%);
+    block-size: 1px;
+    inline-size: 1px;
+    overflow: hidden;
+  }
+
+  .acks-extras-rewards-window .acks-extras-rewards-table tr {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(7em, 1fr));
+    border-block-end: var(--acks-rule-hair) solid var(--acks-tint-2);
+  }
+
+  .acks-extras-rewards-window .acks-extras-rewards-table tbody th {
+    grid-column: 1 / -1;
+  }
+
+  .acks-extras-rewards-window .acks-extras-rewards-table :is(th, td) {
+    border-block-end: 0;
+  }
+
+  .acks-extras-rewards-window .acks-extras-rewards-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: var(--acks-fs-label);
+    color: var(--acks-ink-soft);
+  }
+}
+
 /* --- Trap item sheet ------------------------------------------------- */
 
 /* The sheet's one scroller: its form part's root, so core keeps the scroll

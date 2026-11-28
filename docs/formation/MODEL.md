@@ -4087,6 +4087,89 @@ a later slice that asks whether a member moved at the base pace reads
   shares a word with this and nothing else, so the two are never read for each
   other.
 
+## Dividing the rewards
+
+Source: `rewards-app.mjs` (the window), `rewards-view.mjs` (its figures, pure),
+`xp-app.mjs` (the Experience section's view and award), `xp-shares.mjs`
+(`shareFor`), `lib/share-out.mjs` (the plan) and `lib/money.mjs`
+(`transferCoin`). Opened by the star among the party sheet's quick tools
+(`dealXp`), for the Judge and for a seat that owns every member
+(`ownsEveryMember`; DECISIONS 2026-11-25), one window per party. Its Treasure
+half is DECISIONS 2026-11-28.
+
+**Two sections, two presses.** *Experience* is Deal XP as it was: the typed total,
+each member's share, adjustment and gain, who takes none and why, and the
+Deal experience press, which credits through `awardXp` and posts the card to the
+Judges and the seat that dealt. *Treasure* divides the party's open treasure pot
+(the `treasure-finds` contract, docs/lib/API.md; formation never imports
+treasure) and ends in the Divide treasure press, pinned in a sticky footer under
+the scrolling body. Neither press asks for a confirmation and neither has to come
+first. What a section computes shows before its press, and every typed figure is
+held on the window, never in the page.
+
+**The pot.** The select offers the open pots the seat holds LIMITED on that answer
+to this party; the party's own is chosen at first, and *None* divides the hand
+entries alone. A pot that answers to another party is not offered, since the
+relay divides among a pot's own party. Lots are the pot's turned, found cards no
+earlier division counted, each with a worth field prefilled from the pot (its
+tooltip names the source: stated, mask, apparent, arms or cost, and a blank worth
+carries the page reference alone) and a holder: a card a member took names its
+taker and a Count box, on; an unclaimed coin stack pours by share unless sent whole
+to a member or left; any other unclaimed card stays in the pot unless sent whole to
+a member. A card held by someone who is no member, or by a member left out, is
+listed and not counted. Face-down cards are a count, never lots. A typed worth
+replaces the lot's own for this division, a cleared one falls back to it, and a
+coin stack's worth is its coins whatever is typed.
+
+**The members.** One row for each member who takes or may take a share: Share
+(prefilled by `shareFor(actor, {kind: "treasure"})`: a player character one full
+share, a henchman's record share else the imported one, RR ch. 4, and blank where
+neither exists), Owed, Holds (what the member took plus what is handed over whole),
+Also holds (a hand entry in gp, for value held outside the pot), Gets from the pot
+(coin poured) and Pays / receives (the settlements). Holds, also holds, gets and
+the settlement square to Owed unless coin was left over. A typed share is for this
+division only and is never written to the record; typed zero leaves the member out,
+a cleared field is no share. Mercenaries, NPCs and non-persons are listed as left
+out. The fallen count. Each figure's tooltip names its parts.
+
+**The preview is the relay's plan.** The window plans with the shared
+`planShareOut` from the same figures the Judge's client will read, mirroring
+`treasure/divide-logic.mjs` `planDivision`: a share of zero drops the member from
+the plan, a blank share is no share, a pick of someone outside the plan leaves the
+lot in the pot. It cannot know a member whose sheet lists no goods (the relay
+plans that member with no share and says so in its answer). A lot with no pick is
+shown as the plan treats it: coin poured, anything else left in the pot; the
+window assigns no whole item on its own.
+
+**Divide.** With a pot chosen and counted lots, the press calls the contract's
+`divide(potId, input)`, whose `input` carries every share the window shows (a
+left-out member's as zero, a blank one not at all), the typed worths in copper,
+the picks, the counts cleared and the hand entries in copper. The Judge's client
+pours the pot's coin and hands over the cards, each a Take; the answer's
+settlements are then paid on the pressing seat, one at a time, with
+`transferCoin({from, to, gp, judge: game.user.isGM})`. A payment that cannot make
+change is tried again for the coin that is there (`upTo`) and the shortfall is
+listed owed; a payment out of reach for a player, or short of coin, is listed
+owed as "A owes B n gp" and stays on the window until the next press. A Judge's
+payment is carried past reach by the money API's own override, which says so.
+With no pot chosen, or no counted lots, nothing calls `divide`: the hand entries
+alone settle between the members. A pressing seat that is not the Judge's, with a
+pot chosen, counted lots and no Judge connected, has Divide disabled with its
+reason shown beside it. After a press one card is whispered to the Judges and the
+members' owners: what each got from the pot, the settlements paid, what is still
+owed and what was not divided. A press resets the typed figures except the
+chosen pot; a counted card is marked divided, so a second press moves nothing.
+
+**The Not divided list** carries rounding left over, coin smaller than any
+balance, lots with no worth, lots left in the pot, cards held by non-members,
+members with no share, the left-out and the face-down count. A claim that failed
+names the refusal.
+
+**The party overview's own Deal XP button** is hidden while `ownXpDealing` is on:
+the hook is `renderApplicationV2`, filtered by the window's declared
+`party-overview-app` class, since core's bundle minifies the class name and a
+`render<ClassName>` hook is never raised.
+
 ## Deliberate non-features
 
 - Combat rounds are not auto-counted toward rest (10 rounds = 1 turn); the GM uses the manual Turn button after fights.

@@ -1,5 +1,5 @@
 /* global game, foundry, ui, fromUuidSync */
-import { dealExperience } from "./xp-app.mjs";
+import { openRewards } from "./rewards-app.mjs";
 import { participantsOf } from "./xp-shares.mjs";
 import { openHpTool } from "../lib/apps/hp-app.mjs";
 import {
@@ -232,10 +232,11 @@ export const SHARED_ACTIONS = {
   },
 
   /**
-   * Divide an adventure's experience among the formation, including
-   * henchmen, with the split shown to the Judge before it lands.
+   * Open the Rewards window: an adventure's experience and its found
+   * treasure divided among the formation, henchmen included, with every
+   * split shown before it lands.
    */
-  async dealXp() {
+  dealXp() {
     const formation = this.formation;
     if (!formation) return;
     // The deal credits every participant, so a seat deals only where it owns them all.
@@ -243,8 +244,7 @@ export const SHARED_ACTIONS = {
       const participants = participantsOf(formation);
       if (!participants.length || !participants.every((actor) => actor.isOwner)) return;
     }
-    await dealExperience(formation);
-    this.render?.();
+    openRewards(formation);
   },
 
   /** Open the hit-point window on this party's members. */

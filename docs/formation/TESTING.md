@@ -925,18 +925,20 @@ owns and nobody hired is an NPC, and takes no share. Seat the members by
 dropping each actor's uuid on the party sheet (a `drop` event carrying
 `{type: "Actor", uuid}`, as `tools/live/formation-audit.mjs` `seat` does) and
 poll `getFormation(fid).members` until it holds them; the formation is found
-by `getFormations()` entry whose `actorId` is the party's. The dialog is a
-`DialogV2` whose `total` input takes an `input` event before **Deal XP**
-(`data-action="ok"`) reads it. A monster opens on the Follower Card by
+by `getFormations()` entry whose `actorId` is the party's. The Experience
+section of the Rewards window takes its total in `[data-field="total"]`, which
+reads an `input` event, and **Deal experience** (`data-action="dealExperience"`)
+reads the typed total. A monster opens on the Follower Card by
 default, which has no tabs: the Service tab is the ACKS Full Monster sheet's
 (construct `CONFIG.Actor.sheetClasses.monster["acks-extras.FullMonsterSheet"].cls`
 with `{document}` and render it; the actor's own sheet setting is left alone).
 
 1. As the GM, open the party sheet.
    *Observable:* the experience cell among the quick tools
-   (`[data-action="dealXp"]`). It is gated on the GM seat alone — the sheet's
-   context carries no `canControl`, so a gate on it hides the cell from
-   everyone.
+   (`[data-action="dealXp"]`), which opens the Rewards window. It is gated on
+   `ownsEveryMember` (the Judge, or a seat owning every participant), read from
+   the seat object the sheet's context carries; the context has no
+   `canControl`, so a gate on that hides the cell from everyone.
 2. With the `ownXpDealing` setting on, open the system party sheet.
    *Observable:* its own Deal XP button is hidden and the moved-hint says where
    dealing lives; with the setting off, the system's button is back.
@@ -947,12 +949,13 @@ with `{document}` and render it; the actor's own sheet setting is left alone).
    *Observable:* the Class tab's XP label reads the percentage and its source
    (the attribute, or "Tweaks"); before the import it reads "adjustment not
    imported".
-4. Press **Deal XP**, enter a total, confirm.
-   *Observable:* the dialog lists each share, its adjustment and the adjusted
-   gain before anything is written; after confirming, each character's
+4. In the Rewards window's Experience section, enter a total and press
+   **Deal experience** (no confirmation).
+   *Observable:* the section lists each share, its adjustment and the adjusted
+   gain before anything is written; after the press, each character's
    `system.details.xp.value` rises by exactly the listed Gains — the Tweaks
    character included, whose percentage core applies to the unadjusted base.
-   Core posts a card per character. Those cards and the dialog's summary card
+   Core posts a card per character. Those cards and the window's summary card
    are all created by the run: read them back and `api.track` each. Each
    monster henchman is listed with a share (the imported one, or the record's
    own; step 5 covers a missing one) and the note that it is credited to
@@ -980,19 +983,124 @@ with `{document}` and render it; the actor's own sheet setting is left alone).
    never a full share. A `divideXp` over all four lists the two in `excluded`.
    Three states of the figure, the layers this client's at priority 30 and
    lifted at teardown: with the `wages.xpShare` table imported the henchman
-   takes it and the dialog's Share cell tooltip names "the imported share" and
+   takes it and the Experience section's Share cell tooltip names "the imported share" and
    the page `importedShareCite("xp")` returns; with `wages.xpShare` registered
    empty and the henchman's record holding no `terms.xpShare` (a hire's record
-   holds `null`), `shareFor` gives 0 with the reason `notImported`, the dialog
+   holds `null`), `shareFor` gives 0 with the reason `notImported`, the section
    lists the henchman among those taking no share as "a henchman's share, not
    imported", and the total divides over the others; with an invented
    `terms.xpShare` written on the record the henchman takes it whatever the
    table holds and the Share cell's tooltip says it is set on the record. A
    record whose `terms.xpShare` is `0` takes none, reason `noShare`.
 6. Enrol a third `character` with no player owner and no retainer.
-   *Observable:* `shareFor` gives it 0 with the reason `npc`, and Deal XP lists
-   it among those left out; giving a player seat ownership of it restores a
-   full share.
+   *Observable:* `shareFor` gives it 0 with the reason `npc`, and the Experience
+   section lists it among those left out; giving a player seat ownership of it
+   restores a full share.
+
+## Rewards: dividing the pot (T-0160)
+
+The Treasure section of the Rewards window (MODEL, "Dividing the rewards"). Walk it
+after the Deal XP steps above: the window, the star and the seat gate are the same.
+Server, node and driver mechanics are `C:\Proj\acks-rules\TEST_ENVIRONMENT.md`;
+the pot's own mechanics are docs/treasure/TESTING.md.
+
+**Fixtures, by marker (`flags.world.fixture`), built through `api.fixture`:**
+- `formation/f2-split-pc-1`, `formation/f2-split-pc-2`: two `character` actors,
+  each owned by the Player seat (`ownership: {[playerId]: 3}`) and by nobody else,
+  each with an encumbrance maximum and an item list the treasure feature accepts
+  (a physical item can be created on it).
+- `formation/f2-split-henchman`: a `character` hired through the henchmen
+  feature's hire path by `f2-split-pc-1`, so it carries a record, with
+  `terms.treasureShare` written by an update to a half share (`0.5`). Written, not
+  imported, so the step does not depend on an import; the record's own figure is
+  the first of the three states below.
+- `formation/f2-split-party`: a party actor (`acks-extras.party`) holding the three
+  actors above (seat each by dropping its uuid on the party sheet, as the Deal XP
+  fixtures do) and the world's only formation, so a pot with no `partyId` answers
+  to it. Put the party's token on an active scene and **stash the two player
+  characters inside it** (form up, so neither has a token of its own); the
+  henchman stays a placed token or is stashed too, as the step says. A standing
+  second formation breaks "the world's only formation": check
+  `services.get("party-roster").list()` answers one entry.
+- `treasure/f2-split-pot`: the pot, not kept between runs. Make it as
+  docs/treasure/TESTING.md does (the scene control's tool with no token selected,
+  `acksExtras.treasure.newDealPot()`), mark it `treasure/f2-split-pot` (retire a
+  standing one first), drop onto the grid a coin card of invented count and rate,
+  a second coin card of another rate, two item cards of invented cost, one item
+  card with no cost anywhere, and leave one card face down; open it to the table
+  and turn all but the face-down card. The Player seat holds LIMITED on it once
+  open.
+
+**Steps (Player seat owning every member, two members inside the party token):**
+
+1. Open the party sheet, press the star. *Observable:* the Rewards window opens
+   with an Experience and a Treasure section; the Pot select preselects
+   `f2-split-pot`; the lot rows show each lot's worth prefilled, the coin lots with
+   "Pour by share", the item lots with "Leave in the pot"; "Found cards still face
+   down, not counted: 1" is listed under Not divided. Hover a worth: the tooltip names
+   its source (stated, disguise cost, apparent, arms or cost); the card with no cost
+   reads the page reference alone and its field is blank.
+2. Member rows. *Observable:* a player character reads share `1`, the henchman
+   `0.5` (hover: "set on this henchman's own record" and a page); with the
+   henchman's `terms.treasureShare` cleared and no `wages.treasureShare` imported
+   it reads blank, its tooltip is the page reference alone and it is listed as
+   having no share. Typing a share changes Owed at once and the hover says it is
+   typed for this division; close and reopen: the record's `terms.treasureShare`
+   is unchanged (a typed share is never written back).
+3. **Take one card by hand.** As the Player seat, take an item card onto
+   `f2-split-pc-1` (the pot's Take, as docs/treasure/TESTING.md "Player seat"
+   step 3 does it). *Observable:* the window (left open) redraws on its own: the
+   lot reads "Taken by <name>" with a **Count** box checked, and `f2-split-pc-1`'s
+   Holds shows its worth. Clear Count: the card leaves the figures and the Not
+   divided list stays silent about it; tick it again.
+4. Choose a member for the second item card in its Holder select. *Observable:*
+   the card shows in that member's Holds, and the settlements list pays the
+   difference between the holders. Put it back to Leave in the pot: it is listed
+   under Not divided as left in the pot.
+5. Type a hand entry under Also holds for one member. *Observable:* the figure
+   raises the total counted and moves Owed for everyone; clear it.
+6. **Divide treasure.** Set the Judge's seat connected, press Divide treasure
+   (no confirmation). *Observable, read from the world and compared with the
+   window's own figures before the press:* each member's coin on their sheet rose
+   by the Gets from the pot figure, the coin lots became split cards "To <name>"
+   with counts summing to the original stack (coin the plan could not place is
+   listed Not divided, not lost), the picked card is held by its picked member,
+   the taken card counted against its taker (check `after - holds` in the pot's
+   `divide` answer against the settlements: each member's Holds, Gets and
+   Pays / receives square to Owed, to the copper, apart from what Not divided
+   lists), every counted card now reads divided and no longer shows as a lot, and
+   the Settlements were paid between the members' actors by `transferCoin`
+   (read the coin rows before and after). One card is whispered to the Judge and
+   to the Player seat: what each got from the pot, who paid whom, what was not
+   divided; it is a run's own card: read its id back and `api.track` it.
+7. **Divide again.** Press Divide treasure once more with nothing typed.
+   *Observable:* the button is disabled with "Nothing to move or settle." beside it,
+   and no card, coin row or chat message was written (a create-hook observer,
+   armed first, sees nothing).
+8. **No Judge connected.** With no Judge's client connected (the Judge's seat
+   closed), build a pot lot as step 1 and look at the window as the Player seat.
+   *Observable:* Divide treasure is disabled and the reason "No Judge is connected
+   to move the pot's cards." reads beside it, as visible text. Choose None in the
+   Pot select, type Also holds for a member: Divide treasure is enabled, and
+   pressing it settles between the two members with no Judge and no `divide` call.
+9. **Out of reach, a player and the Judge.** Put the two members on different
+   scenes (a token of one on another scene) so they do not stand together, with
+   an Also holds figure that makes one pay the other. As the Player seat, press
+   Divide treasure. *Observable:* nothing moves; the Still owed list reads "A owes
+   B n gp (out of reach)" and the window stays open. Repeat as the Judge: the
+   payment goes through and the notification states the reach override
+   (`transferCoin`'s `judge` carry), and the Still owed list is empty.
+   Insufficient coin: the payer holds less than the figure; the debt is listed
+   "(not enough coin)" for both seats.
+10. **Experience, unaffected.** Type a total and press Deal experience in the same
+    window. *Observable:* the Deal XP observables above, with no change to the
+    treasure figures, and the typed total clears.
+
+**Teardown:** the pot and the cards, coin rows and chat cards the run made are
+tracked by id (`api.track`, read back from the pot's `divide` answer: `claims[].cardId`
+and the card ids) and swept with `api.sweepTracked()`; the fixtures with markers
+stay, with the coin on the three actors reset by a step that needs a known shape,
+asserted at its start. The two members stay stashed in the party token.
 
 ## An unlinked member's own hit points (added with the hit-point tool)
 
