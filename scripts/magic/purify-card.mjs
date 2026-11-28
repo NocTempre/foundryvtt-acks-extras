@@ -35,7 +35,7 @@ export const PURIFY_CARD_FLAG = "purifyCard";
 export const PURIFY_UNDO_ACTION = "magicPurifyUndo";
 
 /** The lang root of the card's words. */
-const P = "ACKS-MAGIC.gnosis";
+const PREFIX = "ACKS-MAGIC.gnosis";
 
 const liveLoc = (key, data = {}) => game.i18n.format(key, data);
 
@@ -44,8 +44,8 @@ export const purifyCardOf = (message) => message?.flags?.[MODULE_ID]?.[PURIFY_CA
 
 /** The tooltip of a time or figure: "set by hand" where its table was overridden, else the table's page, else the shipped reference. */
 function pageTip(figure, cites, byHand, loc) {
-  if (byHand?.[figure] === true) return loc(`${P}.tip.byHand`);
-  return loc(`${P}.tip.cite`, { cite: cites?.[figure] ?? loc(`${P}.cite.${figure}`) });
+  if (byHand?.[figure] === true) return loc(`${PREFIX}.tip.byHand`);
+  return loc(`${PREFIX}.tip.cite`, { cite: cites?.[figure] ?? loc(`${PREFIX}.cite.${figure}`) });
 }
 
 /**
@@ -60,19 +60,19 @@ export function purifyCardView(card, seat, loc) {
   const sets = Array.isArray(card?.set) ? card.set : [];
   const removed = Array.isArray(card?.removed) ? card.removed.length : 0;
   const rows = [
-    { name: loc(`${P}.purify.row.set`), total: sets.length ? sets.join(", ") : loc(`${P}.purify.row.setNone`) },
-    { name: loc(`${P}.purify.row.rest`), total: card?.rest ?? "", tooltipText: pageTip("rest", card?.cites, card?.byHand, loc) },
-    { name: loc(`${P}.purify.row.rite`), total: card?.rite ?? "", tooltipText: pageTip("rite", card?.cites, card?.byHand, loc) },
-    { name: loc(`${P}.purify.row.removed`), total: removed },
+    { name: loc(`${PREFIX}.purify.row.set`), total: sets.length ? sets.join(", ") : loc(`${PREFIX}.purify.row.setNone`) },
+    { name: loc(`${PREFIX}.purify.row.rest`), total: card?.rest ?? "", tooltipText: pageTip("rest", card?.cites, card?.byHand, loc) },
+    { name: loc(`${PREFIX}.purify.row.rite`), total: card?.rite ?? "", tooltipText: pageTip("rite", card?.cites, card?.byHand, loc) },
+    { name: loc(`${PREFIX}.purify.row.removed`), total: removed },
   ];
   const mayUndo = seat?.ownsCaster === true && card?.undone !== true && removed > 0;
   return {
-    title: loc(`${P}.purify.title`),
+    title: loc(`${PREFIX}.purify.title`),
     subtitle: card?.casterName ?? "",
-    note: card?.undone === true ? loc(`${P}.purify.undone`) : "",
+    note: card?.undone === true ? loc(`${PREFIX}.purify.undone`) : "",
     sections: [{ rows }],
-    labels: { name: loc(`${P}.purify.col.what`), total: loc(`${P}.purify.col.value`) },
-    buttons: mayUndo ? [{ action: PURIFY_UNDO_ACTION, label: loc(`${P}.purify.undo`), icon: "fa-solid fa-rotate-left", tooltip: loc(`${P}.purify.undoTip`, { n: removed }) }] : [],
+    labels: { name: loc(`${PREFIX}.purify.col.what`), total: loc(`${PREFIX}.purify.col.value`) },
+    buttons: mayUndo ? [{ action: PURIFY_UNDO_ACTION, label: loc(`${PREFIX}.purify.undo`), icon: "fa-solid fa-rotate-left", tooltip: loc(`${PREFIX}.purify.undoTip`, { n: removed }) }] : [],
   };
 }
 
@@ -108,25 +108,25 @@ export async function purifyAndPost(
   } = {},
 ) {
   if (!mayWriteCeremony(actor)) {
-    warn(loc(`${P}.strip.notOwner`));
+    warn(loc(`${PREFIX}.strip.notOwner`));
     return null;
   }
   if (!readActorState(actor).stigma.length) {
-    warn(loc(`${P}.purify.nothing`));
+    warn(loc(`${PREFIX}.purify.nothing`));
     return null;
   }
   // A purify asks for a set carried: a Player's press is refused without one, and a Judge's goes on with a warning and a card that says none was carried.
   const sets = setsCarried(actor);
   if (!sets.length) {
     if (!isGM()) {
-      warn(loc(`${P}.purify.noSet`));
+      warn(loc(`${PREFIX}.purify.noSet`));
       return null;
     }
-    warn(loc(`${P}.purify.noSetAnyway`));
+    warn(loc(`${PREFIX}.purify.noSetAnyway`));
   }
   const answer = await purify(actor);
   if (!answer.written) {
-    warn(loc(`${P}.purify.nothing`));
+    warn(loc(`${PREFIX}.purify.nothing`));
     return null;
   }
   const prose = readTables("gnosis")?.prose ?? null;
@@ -162,7 +162,7 @@ export async function pressPurifyUndo(
   const card = purifyCardOf(message);
   const actor = card?.casterUuid ? (resolve(card.casterUuid) ?? null) : null;
   if (!card || !mayWriteCeremony(actor)) {
-    warn(loc(`${P}.purify.notOwner`));
+    warn(loc(`${PREFIX}.purify.notOwner`));
     return false;
   }
   const answer = await undo(actor, { entries: card.removed });
@@ -171,7 +171,7 @@ export async function pressPurifyUndo(
     const next = { ...card, undone: true };
     await message.update({ [`flags.${MODULE_ID}.${PURIFY_CARD_FLAG}.undone`]: true, content: purifyCardContent(next, loc) });
   }
-  if (!answer.written) warn(loc(`${P}.purify.alreadyUndone`));
+  if (!answer.written) warn(loc(`${PREFIX}.purify.alreadyUndone`));
   return answer.written;
 }
 

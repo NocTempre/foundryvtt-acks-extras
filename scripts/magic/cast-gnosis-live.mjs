@@ -17,7 +17,7 @@ import { readActorState, recordStigma, markItemDamage, recordCorruption, unrecor
 import { openCoreWindow } from "../lib/core-windows.mjs";
 
 /** The lang root of the procedure's words. */
-const LANG = "ACKS-MAGIC.gnosis";
+const LANG_PREFIX = "ACKS-MAGIC.gnosis";
 
 /** A full lang key, formatted. */
 const loc = (key, data = {}) => game.i18n.format(key, data);
@@ -36,7 +36,7 @@ const iconsActive = () => game.modules?.get("game-icons-net")?.active === true;
 export async function pressMortalWounds(message, { resolve = (uuid) => fromUuidSync(uuid), open = openCoreWindow, warn = (text) => ui.notifications?.warn(text), say = (key) => game.i18n.localize(key) } = {}) {
   const actor = resolve(cardOf(message)?.casterUuid) ?? null;
   if (!actor || actor.isOwner !== true) {
-    warn(say(`${LANG}.notice.mortalWoundsNotOwner`));
+    warn(say(`${LANG_PREFIX}.notice.mortalWoundsNotOwner`));
     return false;
   }
   open("mortalWounds", actor);

@@ -22,7 +22,7 @@
  * nameKey, detail, total, tips, ...}` (a roll card row's `name`, `detail`,
  * `total` and tip, before localizing) where `detail` is a fragment or null, a
  * `tips` entry is a list of fragments, and a fragment is `{key, data}` (a lang
- * key under `ACKS-MAGIC.gnosis.tip`, and the data it formats). A fragment of
+ * key under `ACKS-MAGIC.gnosis.tip.<key>`, and the data it formats). A fragment of
  * `tip.cite` with a null `cite` stands for the shipped page reference of its
  * `figure`. A row's `reason` is why a mark was not written
  * (`ACKS-MAGIC.gnosis.reason.<reason>`).
@@ -41,7 +41,7 @@ import { abilityMod as readAbilityMod, classLevel as readClassLevel } from "../l
 export const GNOSIS_KIND = "gnosis";
 
 /** The lang root of everything this procedure words. */
-const P = "ACKS-MAGIC.gnosis";
+const PREFIX = "ACKS-MAGIC.gnosis";
 
 /** The band's partial; the dialog draws it where the procedure's controls are named `procedure.<key>`. */
 export const GNOSIS_BAND_TEMPLATE = "modules/acks-extras/templates/magic/cast-gnosis-band.hbs";
@@ -53,7 +53,7 @@ const OWNED_ELSEWHERE = Object.freeze(["noRoll", "noSetHighEnough"]);
 const FINDING_FIGURE = Object.freeze({ paceNotImported: "pace", nonHastyInCombat: "pace", targetBlank: "grid" });
 
 /** A lang fragment: a key under the procedure's root and the data it formats. */
-const frag = (key, data = {}) => ({ key: `${P}.${key}`, data });
+const frag = (key, data = {}) => ({ key: `${PREFIX}.${key}`, data });
 
 /** A figure as a finite number, else null (a blank string and a boolean are none). */
 const numeric = (v) => (v === null || v === undefined || v === "" || typeof v === "boolean" || !Number.isFinite(Number(v)) ? null : Number(v));
@@ -191,9 +191,9 @@ export function gnosisFindings(blocks, { loc, tables = null } = {}) {
     .map((b) => {
       const found = b.byHand ? null : (b.cite ?? (b.key === "nonHastyInCombat" ? (tables?.pace?.byHand ? null : tables?.pace?.cite) : null) ?? null);
       const figure = FINDING_FIGURE[b.key];
-      const cite = found ?? (!b.byHand && figure && !(b.key === "nonHastyInCombat" && tables?.pace?.byHand) ? loc(`${P}.cite.${figure}`) : null);
+      const cite = found ?? (!b.byHand && figure && !(b.key === "nonHastyInCombat" && tables?.pace?.byHand) ? loc(`${PREFIX}.cite.${figure}`) : null);
       const data = { pace: b.pace ?? "", missing: Array.isArray(b.missing) ? b.missing.join(", ") : "", stigma: b.stigma ?? "", threshold: b.threshold ?? "" };
-      return { key: b.key, notice: loc(`${P}.blocked.${b.key}`, data), warn: loc(`${P}.verdict.${b.key}`, data), tip: cite ?? "" };
+      return { key: b.key, notice: loc(`${PREFIX}.blocked.${b.key}`, data), warn: loc(`${PREFIX}.verdict.${b.key}`, data), tip: cite ?? "" };
     });
 }
 
@@ -217,11 +217,11 @@ function throwSection(result, input) {
     result.outcome !== "botch" ? [] : input.hurt ? [frag("tip.lost")] : [frag("tip.botchBand", { min: band?.min ?? null, max: band?.max ?? null }), citeFrag(result.pace?.cite, "pace", result.pace?.byHand)];
   return {
     key: "throw",
-    titleKey: `${P}.section.throw`,
+    titleKey: `${PREFIX}.section.throw`,
     rows: [
       {
         key: "throw",
-        nameKey: `${P}.row.throw`,
+        nameKey: `${PREFIX}.row.throw`,
         detail: frag("row.throwDetail", { pace: input.pace, parts: result.parts.map(({ key, value }) => ({ key, value })) }),
         natural: Number.isFinite(input.natural) ? input.natural : null,
         total: result.total,
@@ -241,7 +241,7 @@ function marksSection(result, prose, writes) {
     const figure = corruption.kind;
     rows.push({
       key: "corruption",
-      nameKey: `${P}.row.corruption`,
+      nameKey: `${PREFIX}.row.corruption`,
       detail: corruption.written ? frag("row.corruptionDetail", { from: corruption.from, to: corruption.to }) : null,
       total: corruption.written ? corruption.points : null,
       reason: corruption.reason ?? null,
@@ -250,7 +250,7 @@ function marksSection(result, prose, writes) {
     if (corruption.written) {
       rows.push({
         key: "wounds",
-        nameKey: `${P}.row.wounds`,
+        nameKey: `${PREFIX}.row.wounds`,
         detail: frag("row.woundsDetail", { wounds: corruption.wounds, cap: corruption.cap }),
         total: corruption.woundsDue,
         reason: null,
@@ -262,7 +262,7 @@ function marksSection(result, prose, writes) {
   if (stigma) {
     rows.push({
       key: "stigma",
-      nameKey: `${P}.row.stigma`,
+      nameKey: `${PREFIX}.row.stigma`,
       detail: stigma.written ? frag("row.stigmaDetail", { from: stigma.from, to: stigma.to, threshold: stigma.threshold }) : null,
       total: stigma.written ? stigma.to : null,
       reason: stigma.reason ?? null,
@@ -272,14 +272,14 @@ function marksSection(result, prose, writes) {
   if (damage) {
     rows.push({
       key: "damage",
-      nameKey: `${P}.row.damage`,
+      nameKey: `${PREFIX}.row.damage`,
       detail: damage.written ? frag("row.damageDetail", { set: damage.set?.name ?? "", from: damage.from, to: damage.to }) : null,
       total: damage.written ? damage.marks : null,
       reason: damage.reason ?? null,
       tips: { total: [damage.marks > 0 ? frag("tip.damageMarks", { value: damage.marks, cite: prose?.cites?.damageOnBotch ?? null, byHand: prose?.byHand?.damageOnBotch === true }) : citeFrag(prose?.cites?.damageOnBotch, "damageOnBotch", prose?.byHand?.damageOnBotch === true)] },
     });
   }
-  return rows.length ? { key: "marks", titleKey: `${P}.section.marks`, rows } : null;
+  return rows.length ? { key: "marks", titleKey: `${PREFIX}.section.marks`, rows } : null;
 }
 
 /** The mishap section of a botch: the mishap throw, then the degree or the lost set, then the imported cell. Shown, never run. */
@@ -289,7 +289,7 @@ function mishapSection(result, input) {
   const rows = [
     {
       key: "mishapThrow",
-      nameKey: `${P}.row.mishapThrow`,
+      nameKey: `${PREFIX}.row.mishapThrow`,
       detail: null,
       natural: m.throw.natural,
       total: m.throw.total,
@@ -299,15 +299,15 @@ function mishapSection(result, input) {
     },
   ];
   if (!m.passed) {
-    if (m.setLost) rows.push({ key: "setLost", nameKey: `${P}.row.setLost`, detail: null, total: null, tips: { detail: [citeFrag(m.cite, "degrees", m.byHand)] } });
+    if (m.setLost) rows.push({ key: "setLost", nameKey: `${PREFIX}.row.setLost`, detail: null, total: null, tips: { detail: [citeFrag(m.cite, "degrees", m.byHand)] } });
     else if (m.degree !== null || result.blocks.some((b) => b.key === "degreeUnreadable")) {
-      rows.push({ key: "degree", nameKey: `${P}.row.degree`, detail: m.degree === null ? null : frag("row.degreeDetail", { word: m.degreeWord ?? "", level: m.shiftedLevel }), total: m.degree, tips: { detail: [citeFrag(m.cite, "degrees", m.byHand)] } });
+      rows.push({ key: "degree", nameKey: `${PREFIX}.row.degree`, detail: m.degree === null ? null : frag("row.degreeDetail", { word: m.degreeWord ?? "", level: m.shiftedLevel }), total: m.degree, tips: { detail: [citeFrag(m.cite, "degrees", m.byHand)] } });
     }
     if (m.face !== null) {
-      rows.push({ key: "mishap", nameKey: `${P}.row.mishap`, detail: frag("row.mishapDetail", { die: m.die, face: m.face }), cell: m.cell, total: m.face, tips: { detail: [citeFrag(m.cite, "mishap", m.byHand)] } });
+      rows.push({ key: "mishap", nameKey: `${PREFIX}.row.mishap`, detail: frag("row.mishapDetail", { die: m.die, face: m.face }), cell: m.cell, total: m.face, tips: { detail: [citeFrag(m.cite, "mishap", m.byHand)] } });
     }
   }
-  return { key: "mishap", titleKey: `${P}.section.mishap`, rows };
+  return { key: "mishap", titleKey: `${PREFIX}.section.mishap`, rows };
 }
 
 /**
@@ -463,7 +463,7 @@ export function makeGnosisProcedure(deps) {
   };
 
   return {
-    label: `${P}.label`,
+    label: `${PREFIX}.label`,
 
     buckets: (ctx) => {
       const tables = deps.readTables(GNOSIS_KIND) ?? null;
@@ -474,7 +474,7 @@ export function makeGnosisProcedure(deps) {
     band: (ctx, answer) => {
       const { tables, input, result } = dry(ctx, answer);
       const sum = result.parts.reduce((acc, p) => acc + p.value, 0);
-      const part = (key, value, tips) => ({ key, nameKey: `${P}.part.${key}`, value, tips });
+      const part = (key, value, tips) => ({ key, nameKey: `${PREFIX}.part.${key}`, value, tips });
       const pace = Object.hasOwn(tables?.pace?.paces ?? {}, input.pace) ? tables.pace.paces[input.pace] : null;
       return {
         template: GNOSIS_BAND_TEMPLATE,
@@ -530,7 +530,7 @@ export function makeGnosisProcedure(deps) {
           order: [],
           targets: {},
           entries: {},
-          lines: [deps.loc(`${P}.line.lost`)],
+          lines: [deps.loc(`${PREFIX}.line.lost`)],
           procedure: { kind: GNOSIS_KIND, sections: done.sections, undo: done.undo },
         },
         { rolls: done.rolls, mode: pending.visibility || "public" },

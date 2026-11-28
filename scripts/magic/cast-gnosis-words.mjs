@@ -5,7 +5,7 @@
  * `loc` that takes a FULL lang key and its data.
  *
  * - `fragmentText` words one fragment `{key, data}` (a key under
- *   `ACKS-MAGIC.gnosis` and what it formats). Data a lang string cannot take is
+ *   `ACKS-MAGIC.gnosis.<key>` and what it formats). Data a lang string cannot take is
  *   made text first: a list of throw parts, a pace key, a band, a signed part, a
  *   figure with no value (a dash), and a page reference (`tip.cite` with a null
  *   `cite` stands for the shipped page of its `figure`; a `byHand` table reads
@@ -24,7 +24,7 @@
 import { cleanCell } from "./ceremony-tables.mjs";
 
 /** The lang root of everything the procedure words. */
-const P = "ACKS-MAGIC.gnosis";
+const PREFIX = "ACKS-MAGIC.gnosis";
 
 /** The glyph of each pace: a game-icons file, and the Font Awesome icon that stands in where that module is not active. */
 const PACE_GLYPHS = Object.freeze({
@@ -53,10 +53,10 @@ const bandText = (min, max) => {
 
 /** The page a figure is printed on, as text: "set by hand" where a hand set the table, else the table's page, else the shipped page of the figure. */
 function pageOf(data, loc) {
-  if (data.byHand === true) return loc(`${P}.tip.byHand`);
+  if (data.byHand === true) return loc(`${PREFIX}.tip.byHand`);
   if (data.cite) return String(data.cite);
   const figure = data.figure ?? data.kind;
-  return figure ? loc(`${P}.cite.${figure}`) : "";
+  return figure ? loc(`${PREFIX}.cite.${figure}`) : "";
 }
 
 /** A page as the suffix of a tooltip, or nothing. */
@@ -75,7 +75,7 @@ const suffixOf = (data, loc) => {
 export function fragmentText(frag, loc) {
   if (!frag?.key) return "";
   const data = frag.data ?? {};
-  const name = frag.key.startsWith(`${P}.`) ? frag.key.slice(P.length + 1) : frag.key;
+  const name = frag.key.startsWith(`${PREFIX}.`) ? frag.key.slice(PREFIX.length + 1) : frag.key;
   const out = { ...data };
   if (name === "tip.cite") out.cite = pageOf(data, loc);
   else if (name.startsWith("tip.multiplier") || name.startsWith("tip.stigmaMarks") || name.startsWith("tip.damageMarks") || name.startsWith("tip.part.")) {
@@ -84,9 +84,9 @@ export function fragmentText(frag, loc) {
     out.score = shown(data.score);
     out.level = shown(data.level);
   } else if (name === "row.throwDetail") {
-    out.pace = loc(`${P}.pace.${data.pace}`);
-    out.parts = (data.parts ?? []).map((p) => `${loc(`${P}.part.${p.key}`)} ${signed(p.value)}`).join(", ");
-  } else if (name === "tip.gridIncludes") out.parts = (data.parts ?? []).map((p) => loc(`${P}.gridPart.${p}`)).join(", ");
+    out.pace = loc(`${PREFIX}.pace.${data.pace}`);
+    out.parts = (data.parts ?? []).map((p) => `${loc(`${PREFIX}.part.${p.key}`)} ${signed(p.value)}`).join(", ");
+  } else if (name === "tip.gridIncludes") out.parts = (data.parts ?? []).map((p) => loc(`${PREFIX}.gridPart.${p}`)).join(", ");
   else if (name === "tip.botchBand") out.band = bandText(data.min, data.max);
   else for (const key of Object.keys(out)) out[key] = shown(out[key]);
   return loc(frag.key, out);
@@ -103,16 +103,16 @@ function wordRow(row, loc) {
   const tips = row.tips ?? {};
   const out = { name: loc(row.nameKey), total: shown(row.total) };
   if (row.key === "throw") {
-    const natural = Number.isFinite(row.natural) ? loc(`${P}.row.natural`, { natural: row.natural }) : "";
+    const natural = Number.isFinite(row.natural) ? loc(`${PREFIX}.row.natural`, { natural: row.natural }) : "";
     out.detail = [natural, fragmentText(row.detail, loc)].filter(Boolean).join(" · ");
     if (Number.isFinite(row.target)) out.target = row.target;
-    if (row.outcome) Object.assign(out, { outcome: loc(`${P}.outcome.${row.outcome}`), emphasis: emphasisOf(row.outcome) });
+    if (row.outcome) Object.assign(out, { outcome: loc(`${PREFIX}.outcome.${row.outcome}`), emphasis: emphasisOf(row.outcome) });
     if (tips.target?.length) out.targetTooltip = tipText(tips.target, loc);
     if (tips.outcome?.length) out.outcomeTooltip = tipText(tips.outcome, loc);
   } else if (row.key === "mishapThrow") {
-    out.detail = Number.isFinite(row.natural) ? loc(`${P}.row.natural`, { natural: row.natural }) : "";
+    out.detail = Number.isFinite(row.natural) ? loc(`${PREFIX}.row.natural`, { natural: row.natural }) : "";
     if (Number.isFinite(row.target)) out.target = row.target;
-    out.outcome = loc(`${P}.outcome.${row.passed ? "passed" : "failed"}`);
+    out.outcome = loc(`${PREFIX}.outcome.${row.passed ? "passed" : "failed"}`);
     out.emphasis = row.passed ? "success" : "failure";
   } else if (row.key === "mishap") {
     out.detail = fragmentText(row.detail, loc);
@@ -120,7 +120,7 @@ function wordRow(row, loc) {
     if (row.cell) out.outcome = String(row.cell);
   } else {
     // A figure the world did not import stays blank: its tooltip carries the page and no words say it is missing.
-    const why = row.reason && row.reason !== "noFigure" && row.detail === null ? loc(`${P}.reason.${row.reason}`) : "";
+    const why = row.reason && row.reason !== "noFigure" && row.detail === null ? loc(`${PREFIX}.reason.${row.reason}`) : "";
     out.detail = row.detail ? fragmentText(row.detail, loc) : why;
     if (row.press) out.press = row.press;
   }
@@ -155,7 +155,7 @@ export function wordBand(context, loc, { icons = false } = {}) {
     return {
       key: p.key,
       selected: p.selected === true,
-      word: loc(`${P}.pace.${p.key}`),
+      word: loc(`${PREFIX}.pace.${p.key}`),
       time: cleanCell(p.time),
       modifier: p.modifier === null || p.modifier === undefined ? "" : signed(p.modifier),
       tip: fragmentText(p.tip, loc),

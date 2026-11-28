@@ -32,7 +32,7 @@ import { purifyAndPost } from "./purify-card.mjs";
 import { classLevel } from "../lib/actor-read.mjs";
 
 /** The lang root of the strip's words. */
-const P = "ACKS-MAGIC.gnosis";
+const PREFIX = "ACKS-MAGIC.gnosis";
 
 /** A figure as a finite number, else null. */
 const numeric = (v) => (v === null || v === undefined || v === "" || typeof v === "boolean" || !Number.isFinite(Number(v)) ? null : Number(v));
@@ -65,7 +65,7 @@ export function ceremonyModel(actor, { classItem = null, capAt = null, loc = liv
   const threshold = row && typeof capAt === "function" ? numeric(capAt(classItem, row, level)) : null;
   const score = numeric(actor?.system?.scores?.wis?.value);
   const ladder = (classItem?.system?.ladders ?? []).find((l) => l.key === row?.levelCap);
-  const page = (figure) => loc(`${P}.tip.cite`, { cite: loc(`${P}.cite.${figure}`) });
+  const page = (figure) => loc(`${PREFIX}.tip.cite`, { cite: loc(`${PREFIX}.cite.${figure}`) });
   const hand = state.stigma.filter((e) => e.cause === "hand").length;
   const owns = mayWriteCeremony(actor);
   const lit = (k) => count > 0 && threshold !== null && count > (threshold * (k - 1)) / 3;
@@ -75,20 +75,20 @@ export function ceremonyModel(actor, { classItem = null, capAt = null, loc = liv
       count,
       threshold,
       steps: [1, 2, 3].map(lit),
-      countTip: [loc(`${P}.strip.stigmaParts`, { count, hand, cast: count - hand }), page("threshold")].join(" · "),
+      countTip: [loc(`${PREFIX}.strip.stigmaParts`, { count, hand, cast: count - hand }), page("threshold")].join(" · "),
       limitTip: (threshold === null
         ? [page("threshold")]
-        : [loc(`${P}.strip.thresholdFrom`, { threshold, ladder: ladder?.label || row?.levelCap || "", level }), page("threshold")]
+        : [loc(`${PREFIX}.strip.thresholdFrom`, { threshold, ladder: ladder?.label || row?.levelCap || "", level }), page("threshold")]
       ).join(" · "),
       canDown: count > 0,
     },
     corruption: {
       points,
       wounds,
-      pointsTip: [loc(`${P}.strip.pointsParts`, { points }), score === null ? "" : loc(`${P}.strip.woundScore`, { score }), threshold === null ? "" : loc(`${P}.strip.woundCap`, { cap: threshold }), page("wounds")]
+      pointsTip: [loc(`${PREFIX}.strip.pointsParts`, { points }), score === null ? "" : loc(`${PREFIX}.strip.woundScore`, { score }), threshold === null ? "" : loc(`${PREFIX}.strip.woundCap`, { cap: threshold }), page("wounds")]
         .filter(Boolean)
         .join(" · "),
-      woundsText: loc(`${P}.strip.woundsDue`, { wounds }),
+      woundsText: loc(`${PREFIX}.strip.woundsDue`, { wounds }),
       canDown: points > 0,
     },
   };
@@ -105,13 +105,13 @@ export function ceremonyHtml(model, loc = liveLoc) {
   const { stigma: s, corruption: c, owns } = model;
   const steps = s.steps.map((on) => `<i class="acks-extras-ceremony__step${on ? " is-on" : ""}"></i>`).join("");
   const stigmaControls = owns
-    ? pressHtml('data-ceremony-step="stigma" data-by="-1"', "fa-minus", loc(`${P}.strip.stigmaDown`), { disabled: !s.canDown }) +
-      pressHtml('data-ceremony-step="stigma" data-by="1"', "fa-plus", loc(`${P}.strip.stigmaUp`)) +
-      pressHtml("data-ceremony-purify", "fa-hands-bubbles", loc(`${P}.strip.purify`), { disabled: !s.canDown })
+    ? pressHtml('data-ceremony-step="stigma" data-by="-1"', "fa-minus", loc(`${PREFIX}.strip.stigmaDown`), { disabled: !s.canDown }) +
+      pressHtml('data-ceremony-step="stigma" data-by="1"', "fa-plus", loc(`${PREFIX}.strip.stigmaUp`)) +
+      pressHtml("data-ceremony-purify", "fa-hands-bubbles", loc(`${PREFIX}.strip.purify`), { disabled: !s.canDown })
     : "";
   const corruptionControls = owns
-    ? pressHtml('data-ceremony-step="corruption" data-by="-1"', "fa-minus", loc(`${P}.strip.corruptionDown`), { disabled: !c.canDown }) +
-      pressHtml('data-ceremony-step="corruption" data-by="1"', "fa-plus", loc(`${P}.strip.corruptionUp`))
+    ? pressHtml('data-ceremony-step="corruption" data-by="-1"', "fa-minus", loc(`${PREFIX}.strip.corruptionDown`), { disabled: !c.canDown }) +
+      pressHtml('data-ceremony-step="corruption" data-by="1"', "fa-plus", loc(`${PREFIX}.strip.corruptionUp`))
     : "";
   const limit =
     s.threshold === null
@@ -120,13 +120,13 @@ export function ceremonyHtml(model, loc = liveLoc) {
   return (
     `<div class="acks-extras-ceremony">` +
     `<div class="acks-extras-ceremony__group" data-ceremony-group="stigma">` +
-    `<span class="acks-label acks-extras-ceremony__name">${esc(loc(`${P}.strip.stigma`))}</span>` +
+    `<span class="acks-label acks-extras-ceremony__name">${esc(loc(`${PREFIX}.strip.stigma`))}</span>` +
     `<span class="acks-extras-ceremony__badge acks-nums"><span class="acks-extras-ceremony__count" data-tooltip-text="${esc(s.countTip)}">${esc(s.count)}</span>${limit}</span>` +
     `<span class="acks-extras-ceremony__steps" aria-hidden="true">${steps}</span>` +
     stigmaControls +
     `</div>` +
     `<div class="acks-extras-ceremony__group" data-ceremony-group="corruption">` +
-    `<span class="acks-label acks-extras-ceremony__name">${esc(loc(`${P}.strip.corruption`))}</span>` +
+    `<span class="acks-label acks-extras-ceremony__name">${esc(loc(`${PREFIX}.strip.corruption`))}</span>` +
     `<span class="acks-extras-ceremony__badge acks-nums" data-tooltip-text="${esc(c.pointsTip)}">${esc(c.points)}</span>` +
     `<span class="acks-extras-ceremony__wounds${c.wounds > 0 ? " is-owed" : ""}" data-tooltip-text="${esc(c.pointsTip)}"><i class="acks-extras-ceremony__mark" aria-hidden="true"></i>${esc(c.woundsText)}</span>` +
     corruptionControls +
@@ -173,7 +173,7 @@ function readsOf(actor, { classFor = null, capAt = null } = {}) {
 export async function pressStep(actor, what, by, reads = {}) {
   const { now = () => game.time.worldTime, warn = (text) => ui.notifications?.warn(text), loc = liveLoc } = reads;
   if (!mayWriteCeremony(actor)) {
-    warn(loc(`${P}.strip.notOwner`));
+    warn(loc(`${PREFIX}.strip.notOwner`));
     return null;
   }
   const at = now();

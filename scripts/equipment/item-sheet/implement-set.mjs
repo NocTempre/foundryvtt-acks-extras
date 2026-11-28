@@ -16,7 +16,7 @@ import { ceremonyRowOf, implementCostAt, readCeremonyTables } from "../../magic/
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
 
 /** The lang root of the group's words. */
-const P = "ACKS-MAGIC.gnosis";
+const PREFIX = "ACKS-MAGIC.gnosis";
 
 const liveLoc = (key, data = {}) => game.i18n.format(key, data);
 
@@ -44,10 +44,10 @@ export function implementSnapshot(item, { holderClass = null, readTables = (key)
     damage: state.damage,
     casts: state.log.length,
     effective: effectiveLevel(item),
-    levelTip: loc(`${P}.implements.levelTip`),
-    damageTip: loc(`${P}.implements.damageTip`, { damage: state.damage, casts: state.log.length }),
-    effectiveTip: loc(`${P}.implements.effectiveTip`, { level: state.implementLevel, damage: state.damage }),
+    levelTip: loc(`${PREFIX}.implements.levelTip`),
+    damageTip: loc(`${PREFIX}.implements.damageTip`, { damage: state.damage, casts: state.log.length }),
+    effectiveTip: loc(`${PREFIX}.implements.effectiveTip`, { level: state.implementLevel, damage: state.damage }),
     cost: found.cost ?? "",
-    costTip: found.byHand ? loc(`${P}.tip.byHand`) : loc(`${P}.tip.cite`, { cite: found.cite ?? loc(`${P}.cite.implementCosts`) }),
+    costTip: found.byHand ? loc(`${PREFIX}.tip.byHand`) : loc(`${PREFIX}.tip.cite`, { cite: found.cite ?? loc(`${PREFIX}.cite.implementCosts`) }),
   };
 }
