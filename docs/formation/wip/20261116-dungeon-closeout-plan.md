@@ -1035,7 +1035,8 @@ history at 53dff726.
 ### Carried from the results
 
 **Status as of 2026-11-28:**
-- Landed: S1 to S9, S11 to S20, S24 (less S24c), U0 to U3, U14 to U16, U20 and §7's rows 2 to 4.
+- Landed: S1 to S9, S11 to S19, U0 to U3, U14 to U16, U20 and §7's rows 2 to 4.
+- Built on `topic/dungeon-crossing`, not landed or walked: S20, S24 (less S24c).
 - Parked and unbuilt: S24c, S25 (below).
 - Not started: §7 rows 5 to 10, Phase 3b (U5 to U13), U17, S21 to S23, S27, S28.
 
@@ -1111,7 +1112,7 @@ here and in ROADMAP §1's rows, so next week's phase starts from this.
   - OQ-A: "Mountaineer + assisted (Recommended)".
   - OQ-B: "Both (Recommended)".
   - OQ-C: "Any obstacle fall (Recommended)".
-- OQ11 was already answered 2026-11-18 ("Carried from the results", above).
+- OQ11 was answered 2026-11-18 and is in DECISIONS, 2026-11-28.
 - T-0683's party-check half is fixed-unreleased (`8b285f48`).
 
 #### Slice order

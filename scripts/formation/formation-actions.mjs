@@ -1604,6 +1604,7 @@ export function bindCrossingLead(app) {
       const actorId = control.dataset.leadFor;
       const field = control.dataset.leadField;
       if (!formation || !actorId || !field) return;
+      spendPicks(app.element, [control.dataset.pick]);
       const result = await setLead(formation, actorId, field, field === "kit" ? control.checked : control.value, { crossingId: control.dataset.crossingId || null });
       if (!result.ok) {
         const said = relayRefusalWords(result.refused, game.actors.get(actorId));
