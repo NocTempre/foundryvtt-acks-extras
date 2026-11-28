@@ -1026,3 +1026,29 @@ what the part holds, the creature's other parts already behave so, and moving a
 part to a unit the page does not name would be the reader's guess; the Judge sees
 the unit on the row in the recipe editor and can change it. The measure above is
 what keeps the claim honest.
+
+## 2026-11-28 — A kit is a core bundle given to a stack, a body or a group
+
+**Ruled (owner), 2026-11-24.** "Humanoids, including beastmen, should have an
+(optional, not used for basic entries, used for advanced beastmen rules) equipment
+inventory. A kit can ALSO include stat bumps or abilities", and "The Roll at Random
+and Design by selection are tools for the tab". A take-off undoes the kit's items,
+stat changes and abilities and nothing else.
+
+- **A kit is a bundle** flagged `flags.acks-extras.kit` (`{stat, suits, cite}`): one
+  minted per troop row, or a Judge's own bundle offered by a box on its sheet.
+- **A stack's kit lands on a base actor of that stack's own.** Minted prototypes are
+  shared by every stack of a kind and a library creature may be the base, so the
+  first kit copies it. Item ids and the stat paths' old values are recorded.
+- **One body's kit is a record on its stack:** its delta adds the kit's items, hides
+  the stack kit's with tombstones and carries the stat changes. No stack is split.
+- **A leader's armour class and damage** come from the family's leader cell through
+  `kitArmourClass` and `kitDamage`; with no such cell they are left alone.
+- **Controls, not gates:** a kit that does not suit is given and the row is marked;
+  a stack with bodies on the map waits for a recall; a group's kit reaches its own
+  stacks and none inside it.
+
+Supersedes in part importer DECISIONS-through-v11.14.5, "2026-11-04 — A beastman's
+kit is a preset of stat cells…", its no-items bullet. New evidence: the owner's
+words above. Rejected: pinning a kit against a re-roll, and weapons riding along at
+generation (it meets the "By weapon" marker ruling).

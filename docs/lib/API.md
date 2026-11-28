@@ -551,6 +551,16 @@ imported parts as expressions, chances and page references and never rolled; `sh
 slot and `special` is the share a troop pick is read under. Pure reads: nothing is rolled or written. A chart with no provider
 draws neither section.
 
+### Contract `group-kits` v1
+
+Provider: monsters (`scripts/monsters/kit-service.mjs`). Consumer: the group sheet, which draws it only where the seat can
+place tokens. `strip(group)` answers `{line, lineTip, label, tip, icon}` for the strip over the stacks, or null;
+`member(group, stack, member)` answers the same shape for a recorded body's kit line and its press, `line` blank where
+the body wears none of its own; `open(group, {scope, stackKey?, memberKey?})` opens the kit feature's window onto the
+group, `scope` one of `group`, `stack`, `body`. A stack's own kit control rides lib's one stack-row slot
+(`registerStackRowControl`). A stack's and a body's `kit` object is stored by lib and read by the provider alone. No
+provider means no strip, no kit line and no Kit press.
+
 ### Contract `encounter-generator` v1
 
 Provider: the monsters feature (its recipe evaluator), which registers it at `init`.
