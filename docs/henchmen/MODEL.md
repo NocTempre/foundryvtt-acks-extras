@@ -946,7 +946,7 @@ a Player's seat the tables the class does not link stand disabled, and so does
 2026-11-28). A Judge picks any table or none. The card's platoon types carry a
 tooltip naming the table's heading and its page (`troopTablesCite`);
 apprentices and troops show the level their row printed (`knownLevel`), or
-none, with a tooltip naming the class grid's page (`classGridCite`).
+none, with a tooltip naming the class grid's page (`originTail`).
 
 Without the arrival level, or without any of the four tables, the dialog
 returns at once: no dialog, no notification, no card. A grant whose table printed

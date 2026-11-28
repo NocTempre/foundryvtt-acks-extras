@@ -208,6 +208,11 @@
         "target": {
           "fromProgression": true
         },
+        "durationFrom": {
+          "pattern": "listening\\s*only\\s*requires\\s*(\\w+)\\s*(\\w+)",
+          "amount": 1,
+          "unit": 2
+        },
         "secrecy": "secret"
       }
     ],

@@ -363,6 +363,11 @@
           "on": "rank",
           "pattern": "proficiency throw of (\\d+)\\+[\\s\\S]{0,900}?diagnose illness on (\\d+)\\+[\\s\\S]{0,900}?diagnose illness on (\\d+)\\+"
         },
+        "durationFrom": {
+          "pattern": "diagnosis\\s*requires\\s*(\\w+)\\s*(\\w+)",
+          "amount": 1,
+          "unit": 2
+        },
         "note": "The module does not track when the throw may be retried."
       },
       {
@@ -377,6 +382,11 @@
         "conditionFrom": {
           "pattern": "(if\\s*the\\s*character\\s*selects[^,.]*)[\\s\\S]*?(he\\s*must\\s*have[^.]*)",
           "groups": [1, 2]
+        },
+        "durationFrom": {
+          "pattern": "cure\\s*it\\.\\s*each\\s*attempt\\s*requires\\s*(\\w+)\\s*(\\w+)",
+          "amount": 1,
+          "unit": 2
         }
       },
       {
@@ -1373,6 +1383,11 @@
             "table": "listening"
           }
         },
+        "durationFrom": {
+          "pattern": "listening\\s*only\\s*requires\\s*(\\w+)\\s*(\\w+)",
+          "amount": 1,
+          "unit": 2
+        },
         "secrecy": "secret",
         "note": "Read from the imported Listening skill's ladder at the character's level."
       }
@@ -2135,6 +2150,11 @@
         "target": {
           "pattern": "examining\\s*them[^.]{0,60}?proficiency\\s*throw\\s*of\\s*(\\d+)\\+"
         },
+        "durationFrom": {
+          "pattern": "examining\\s*them\\s*for\\s*(\\w+)\\s*(\\w+)[^.]*?proficiency\\s*throw",
+          "amount": 1,
+          "unit": 2
+        },
         "note": "The improvement by rank the page prints is not modelled here."
       },
       {
@@ -2144,6 +2164,11 @@
         },
         "target": {
           "pattern": "examining\\s*them[^.]{0,60}?proficiency\\s*throw\\s*of\\s*(\\d+)\\+"
+        },
+        "durationFrom": {
+          "pattern": "examining\\s*them\\s*for\\s*(\\w+)\\s*(\\w+)[^.]*?proficiency\\s*throw",
+          "amount": 1,
+          "unit": 2
         },
         "note": "The improvement by rank the page prints is not modelled here."
       }
@@ -2489,6 +2514,11 @@
         "target": {
           "pattern": "successful\\s*proficiency\\s*throw\\s*of\\s*(\\d+)\\+"
         },
+        "durationFrom": {
+          "pattern": "by\\s*spending\\s*(\\w+)\\s*(\\w+)[^.]*?successful\\s*proficiency\\s*throw",
+          "amount": 1,
+          "unit": 2
+        },
         "note": "The improvement by rank the page prints is not modelled here."
       },
       {
@@ -2498,6 +2528,11 @@
         },
         "target": {
           "pattern": "On\\s*(\\d+)\\+,\\s*the\\s*character\\s*can\\s*identify\\s*special\\s*components"
+        },
+        "durationFrom": {
+          "pattern": "by\\s*spending\\s*(\\w+)\\s*(\\w+)[^.]*?successful\\s*proficiency\\s*throw",
+          "amount": 1,
+          "unit": 2
         },
         "note": "The improvement by rank the page prints is not modelled here."
       }
@@ -3240,6 +3275,11 @@
         },
         "target": {
           "pattern": "Tracking proficiency throw of (\\d+)\\+"
+        },
+        "durationFrom": {
+          "pattern": "requires\\s*(\\w+)\\s*(\\w+)[^.]*?search\\s*for\\s*tracks",
+          "amount": 1,
+          "unit": 2
         },
         "note": "The retry limit, the improvement by rank and the circumstance modifiers the page prints are not modelled here."
       }

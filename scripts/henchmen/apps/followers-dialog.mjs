@@ -12,10 +12,10 @@
  * (scripts/facts.mjs): structures-module API → flag → inventory marker item
  * ("Stronghold: Castle", cost = value) → GM confirm.
  */
-import { bandDie, bracketRow, getTable } from "../rules/tables.mjs";
+import { bandDie, bracketRow, getTable, optOrigin } from "../rules/tables.mjs";
 import {
   arrivalLevel, arrivalLevelCite, followerGate, followerTablesImported, knownLevel, platoonCount, platoonSizeCite,
-  classGridCite, troopTableChoice, troopTableOptions, troopTablesCite, troopTablesOpen,
+  troopTableChoice, troopTableOptions, troopTablesCite, troopTablesOpen,
 } from "../rules/followers.mjs";
 import { getStronghold } from "../facts.mjs";
 import * as adapter from "../acks-adapter.mjs";
@@ -47,11 +47,17 @@ function strongholdText(row) {
   return row.stronghold ? game.i18n.format("ACKS-HENCHMEN.followers.strongholdReqName", { stronghold: esc(row.stronghold) }) : "";
 }
 
-/** A level the class grid gave, carrying the page it was read from. */
-function gridLevel(level) {
-  const cite = classGridCite();
-  return `<span data-tooltip-text="${esc(loc("levelTip", { cite: cite ? ` (${cite})` : "" }))}">${level}</span>`;
+/** The end of a figure's tooltip: the page its table was read from, the Judge's override, or nothing. */
+function originTail(tableId) {
+  const { state, cite } = optOrigin("followers", tableId);
+  if (state === "override") return loc("judgeSet");
+  return cite ? ` (${cite})` : "";
 }
+
+const tipped = (figure, tip) => `<span data-tooltip-text="${esc(tip)}">${figure}</span>`;
+const gridLevel = (level) => tipped(level, loc("levelTip", { cite: originTail("followersByClass") }));
+const rolledCount = (count, formula) => tipped(count, loc("countTip", { formula, cite: originTail("followersByClass") }));
+const bandLevel = (level, total, die) => tipped(level, loc("companionLevelTip", { total, die, cite: originTail("companionLevel") }));
 
 /**
  * Keeps the troop table select in step with the class select: each change of
@@ -159,6 +165,7 @@ export async function openFollowersDialog(actor) {
   const results = [];
   for (const grant of row.grants) {
     const count = await roll(grant.formula);
+    const shownCount = rolledCount(count, grant.formula);
     if (grant.kind === "troops") {
       const platoons = platoonCount(count) ?? 0;
       const platoonCite = platoonSizeCite() ? ` (${platoonSizeCite()})` : "";
@@ -176,7 +183,7 @@ export async function openFollowersDialog(actor) {
         text: game.i18n.format(
           troopLevel == null ? "ACKS-HENCHMEN.followers.troopsUnleveled" : "ACKS-HENCHMEN.followers.troopsResult",
           {
-            count,
+            count: shownCount,
             level: troopLevel == null ? null : gridLevel(troopLevel),
             types: types.length
               ? game.i18n.format("ACKS-HENCHMEN.followers.troopsTypes", {
@@ -192,19 +199,20 @@ export async function openFollowersDialog(actor) {
     } else if (grant.kind === "companions") {
       const levels = [];
       for (let i = 0; i < count; i++) {
-        let printed = null;
-        if (!grant.levelDie) printed = knownLevel(grant.level);
-        else if (companionDie) {
-          const die = await roll(companionDie);
-          printed = knownLevel(bracketRow(companionLevels.rows ?? [], die)?.level);
+        if (!grant.levelDie) {
+          const printed = knownLevel(grant.level);
+          if (printed != null) levels.push(gridLevel(printed));
+        } else if (companionDie) {
+          const total = await roll(companionDie);
+          const banded = knownLevel(bracketRow(companionLevels.rows ?? [], total)?.level);
+          if (banded != null) levels.push(bandLevel(banded, total, companionDie));
         }
-        if (printed != null) levels.push(printed);
       }
       results.push({
         kind: grant.kind,
         text: game.i18n.format(
           levels.length ? "ACKS-HENCHMEN.followers.companionsResult" : "ACKS-HENCHMEN.followers.companionsUnleveled",
-          { count, class: esc(grant.class ?? row.class), levels: levels.join(", ") }
+          { count: shownCount, class: esc(grant.class ?? row.class), levels: levels.join(", ") }
         ),
       });
     } else {
@@ -213,7 +221,7 @@ export async function openFollowersDialog(actor) {
         kind: grant.kind,
         text: game.i18n.format(
           apprenticeLevel == null ? "ACKS-HENCHMEN.followers.apprenticesUnleveled" : "ACKS-HENCHMEN.followers.apprenticesResult",
-          { count, level: apprenticeLevel == null ? null : gridLevel(apprenticeLevel) }
+          { count: shownCount, level: apprenticeLevel == null ? null : gridLevel(apprenticeLevel) }
         ),
       });
     }

@@ -326,7 +326,7 @@ export async function consumeRations(formation, { only = null } = {}) {
   for (const f of fed) content += `<li>${foundry.utils.escapeHTML(f.name)}: ${foundry.utils.escapeHTML(f.ration)}</li>`;
   content += "</ul>";
   if (hungry.length) {
-    content += `<p class="warning">${loc("chat.rationsMissing", { names: hungry.join(", ") })}</p>`;
+    content += `<p class="warning">${foundry.utils.escapeHTML(loc("chat.rationsMissing", { names: hungry.join(", ") }))}</p>`;
   }
   if (already.length) content += `<p>${foundry.utils.escapeHTML(loc("chat.rationsAlready", { names: already.join(", ") }))}</p>`;
   content += "</div>";
@@ -543,10 +543,13 @@ export async function advanceTurns(formation, n = 1, options = {}) {
 /*  Chat card                                   */
 /* -------------------------------------------- */
 
+/** A card's notes as list items, their text escaped. */
+const noteItems = (notes) => notes.map((note) => `<li class="${note.type}">${foundry.utils.escapeHTML(note.text)}</li>`).join("");
+
 /** A GM-whispered card of bare notes: events that happened between turn cards. */
 export async function postNotesCard(formation, notes) {
   let html = `<div class="acks-formation-card"><ul class="notes">`;
-  for (const note of notes) html += `<li class="${note.type}">${note.text}</li>`;
+  html += noteItems(notes);
   html += `</ul></div>`;
   await ChatMessage.create({ content: html, whisper: gmIds(), speaker: { alias: formation.name } });
 }
@@ -573,7 +576,7 @@ async function postTurnCard(formation, n, { resting, reason, notes }) {
   if (isHurried(formation)) html += `<li class="warn">${loc("chat.hurriedStatus")}</li>`;
   for (const light of litLights) {
     const label = game.i18n.localize(LIGHT_SOURCES[light.type]?.label ?? light.type);
-    const bearer = game.actors.get(light.bearerId)?.name ?? "?";
+    const bearer = foundry.utils.escapeHTML(game.actors.get(light.bearerId)?.name ?? "?");
     html += Number.isFinite(light.remaining)
       ? `<li>${loc("chat.lightStatus", { light: label, bearer, turns: light.remaining })}</li>`
       : `<li>${loc("chat.lightStatusUncounted", { light: label, bearer })}</li>`;
@@ -581,14 +584,14 @@ async function postTurnCard(formation, n, { resting, reason, notes }) {
   // A member's shining magic light is a light too; the record's flames are only the listed ones.
   if (!litLights.length && !formationHasLight(formation)) html += `<li class="warn">${loc("chat.noLight")}</li>`;
   for (const spell of formation.spells ?? []) {
-    const caster = game.actors.get(spell.casterId)?.name ?? "?";
+    const caster = foundry.utils.escapeHTML(game.actors.get(spell.casterId)?.name ?? "?");
     html += `<li>${loc("chat.spellStatus", { spell: foundry.utils.escapeHTML(spell.name), caster, turns: spell.remaining })}</li>`;
   }
   html += `</ul>`;
 
   if (notes.length) {
     html += `<ul class="notes">`;
-    for (const note of notes) html += `<li class="${note.type}">${note.text}</li>`;
+    html += noteItems(notes);
     html += `</ul>`;
   }
   html += `</div>`;

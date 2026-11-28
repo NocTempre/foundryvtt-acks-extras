@@ -725,7 +725,7 @@ export function buildWarnings(formation, speed) {
   if (restOwed && formation.clock.winded) {
     warnings.push(game.i18n.localize("ACKS-FORMATION.warnings.winded"));
   } else if (restOwed && restInterval() != null && formation.clock.turnsSinceRest >= restInterval()) {
-    warnings.push(game.i18n.localize("ACKS-FORMATION.warnings.restDue"));
+    warnings.push(game.i18n.format("ACKS-FORMATION.warnings.restDue", { n: formation.clock.turnsSinceRest, max: restInterval() }));
   }
   if (speed <= 0 && formation.members.length) {
     warnings.push(game.i18n.localize("ACKS-FORMATION.warn.overburdened"));

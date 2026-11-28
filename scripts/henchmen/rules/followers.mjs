@@ -116,8 +116,3 @@ export function troopTablesOpen(row, options, isGM) {
   const linked = (row.troopTables ?? []).filter((id) => options.some((o) => o.id === id));
   return new Set(linked.length ? linked : [""]);
 }
-
-/** The page the class grid was read from; null where none is recorded. */
-export function classGridCite() {
-  return optCite("followers", "followersByClass");
-}
