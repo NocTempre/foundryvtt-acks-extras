@@ -22,7 +22,7 @@
  * select rule leads with its module class to clear it; never weaken that selector.
  */
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
-import { classItems, byBookOrder, refsReady } from "./registry.mjs";
+import { classItems, classDocuments, byBookOrder, refsReady } from "./registry.mjs";
 import { legalTemplates, netBonusPicks, templateShortfall, applyChargen } from "./chargen.mjs";
 import { choosableGenerals, refOf } from "./grants.mjs";
 import { classPanelHtml, picksPanelHtml, templatePanelHtml } from "./panels.mjs";
@@ -30,7 +30,6 @@ import { answeredByTemplate, isGranted, rungLabel, rungOptions } from "./picks.m
 import { templateGrantKeys, warmTemplateBundles } from "./template-packages.mjs";
 import { elementOf, escape as esc, makeLoc } from "../lib/util.mjs";
 import { associateLabels } from "../lib/a11y.mjs";
-import { whenReady } from "../lib/library.mjs";
 
 const PAGE_CLASS = "acks-extras-classes-statgen";
 const COLUMN = "acks-extras-classes-col";
@@ -712,12 +711,12 @@ export function registerChargenPage() {
         states.set(app, state);
       }
       wrapRolls(app, root, state);
-      // Warm unconditionally; never gate it on the library reading empty. See
-      // docs/classes/DECISIONS.md, "the library is warmed unconditionally,
-      // because emptiness is not coldness".
-      await whenReady();
+      // Read the classes unconditionally; never gate it on the library reading
+      // empty. See docs/classes/DECISIONS.md, "the library is warmed
+      // unconditionally, because emptiness is not coldness".
+      const classes = await classDocuments();
       await refsReady();
-      if (!root.isConnected || !classItems().length) return;
+      if (!root.isConnected || !classes.length) return;
       inject(app, root, state);
     } catch (err) {
       console.error("acks-extras | chargen page injection failed", err);

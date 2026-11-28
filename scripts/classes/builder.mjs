@@ -10,14 +10,19 @@
  */
 import { getDoc, hasDoc, expectTables } from "../lib/tables.mjs";
 import { BUILDER_DOC_ID, BUILDER_TABLE_IDS, derivePlan } from "./builder-logic.mjs";
-import { classByKey, classNamed, findByRef, effectiveAttack } from "./registry.mjs";
+import { classByKey, classNamed, findByRef, effectiveAttack, redrawClassReaders } from "./registry.mjs";
 import { LANG_PREFIX, MODULE_ID, RACE_TYPE, CHASSIS_KEYS } from "./constants.mjs";
-import { libraryItems } from "../lib/library.mjs";
+import { libraryHeld } from "../lib/library.mjs";
 import { escape as esc } from "../lib/util.mjs";
 
-/** Every race Item the library holds — the sidebar's and the imported pack's. */
-export function raceItems() {
-  return libraryItems().filter((i) => i.type === RACE_TYPE);
+/**
+ * Every race Item the library holds now, answered as `classItems` answers:
+ * synchronously from what the shelves hold, the rest loaded by id in the
+ * background and `redraw` re-rendering once it has landed.
+ * @param {Function|object|null} [redraw] what to re-render when a read this ask started lands
+ */
+export function raceItems(redraw = redrawClassReaders) {
+  return libraryHeld("Item", (row) => row.type === RACE_TYPE, { redraw });
 }
 
 /** The race Item a class names (by cookbook ref, uuid:…, or key), or null. */

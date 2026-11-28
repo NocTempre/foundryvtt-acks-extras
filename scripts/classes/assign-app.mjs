@@ -7,7 +7,7 @@
  * picker".
  */
 import { MODULE_ID, LANG_PREFIX, FLAG_CLASSES } from "./constants.mjs";
-import { classItems, classForActor, byBookOrder, refsReady } from "./registry.mjs";
+import { classItems, classDocuments, classForActor, byBookOrder, refsReady } from "./registry.mjs";
 import { applyClass, rebindsHeldClass } from "./apply.mjs";
 import { clampLevel, levelCap } from "./level-cap.mjs";
 import { applyTemplate, netBonusPicks, templateShortfall } from "./chargen.mjs";
@@ -18,7 +18,6 @@ import { templateGrantKeys, warmTemplateBundles } from "./template-packages.mjs"
 import { unmetRequirements } from "./stat-page.mjs";
 import { heldProficiencies, isZeroLevel, settleAdvance } from "./zero-level.mjs";
 import { escape as esc, makeLoc } from "../lib/util.mjs";
-import { whenReady } from "../lib/library.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
@@ -317,11 +316,12 @@ export class ClassAssignApp extends HandlebarsApplicationMixin(ApplicationV2) {
 /** Open the class picker for one character. A world with no class documents
  *  says so rather than opening an empty window. */
 export async function openClassPicker(actor) {
-  // Warm before reading, never only when the read came back empty: the world
-  // sidebar answers ahead of every pack, so one homebrew class hides an evicted
-  // shelf and the picker opens on that class alone. Emptiness is not coldness.
-  await whenReady();
-  if (!classItems().length) {
+  // Read the classes before the window, never only when a read came back empty:
+  // the world sidebar answers ahead of every pack, so one homebrew class hides
+  // a shelf that has let its documents go and the picker opens on that class
+  // alone. Emptiness is not absence.
+  const classes = await classDocuments();
+  if (!classes.length) {
     // This message states what the WORLD holds, so it is answered against the
     // whole library rather than whatever had finished loading.
     ui.notifications?.info(loc("pick.empty"));
@@ -335,11 +335,11 @@ export async function openClassPickerFor(actor, classItem) {
   // The window resolves its binding against the offer list and quietly falls
   // back to the first class when the bound uuid is not in it — so a class
   // dropped from a shelf that is still cold would open the window on a
-  // DIFFERENT class than the one dropped. Warm before constructing, never
-  // after, and never conditionally: finding the dropped class says nothing
+  // DIFFERENT class than the one dropped. Read the classes before constructing,
+  // never after, and never conditionally: finding the dropped class says nothing
   // about the rest of the list, and a class dragged from the sidebar is found
   // on an evicted shelf every time.
-  await whenReady();
+  await classDocuments();
   const app = new ClassAssignApp({ actor });
   app.binding.classUuid = classItem.uuid;
   // A dropped class the offer list would have hidden still has to be visible in

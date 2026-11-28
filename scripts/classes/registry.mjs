@@ -18,15 +18,33 @@ import {
   outcomeOfRung,
   levelFactor,
 } from "../lib/vocab.mjs";
-import { CLASS_TYPE, CHASSIS_KEYS, PROGRESSIONS_DOC_ID, CLASS_DOC_PREFIX, FLAG_CLASSES, FLAG_TEMPLATE_PART, MODULE_ID } from "./constants.mjs";
-import { libraryItems, libraryPacks, libraryDocsWhere, libraryRows, cookbookId, cookbookRow, byCookbookIdAsync } from "../lib/library.mjs";
+import { CLASS_TYPE, RACE_TYPE, CHASSIS_KEYS, PROGRESSIONS_DOC_ID, CLASS_DOC_PREFIX, FLAG_CLASSES, FLAG_TEMPLATE_PART, MODULE_ID } from "./constants.mjs";
+import { libraryHeld, libraryPacks, libraryDocsWhere, libraryRows, loadIds, redrawOpen, cookbookId, cookbookRow, byCookbookIdAsync } from "../lib/library.mjs";
 import { createRepublisher } from "../lib/republish.mjs";
 import { perfMark } from "../lib/util.mjs";
 import { skillLadderRungs } from "../abilities/skill-ladders.mjs";
 
-/** Every class Item the library holds — the sidebar's and the imported pack's. */
-export function classItems() {
-  return libraryItems().filter((i) => i.type === CLASS_TYPE);
+/**
+ * What a synchronous class or race read re-renders once the documents it
+ * started loading have landed: every open actor sheet and every open class or
+ * race sheet. One function for every ask, so the asks of a render pass merge
+ * into one redraw (`redrawOnRead`).
+ */
+export const redrawClassReaders = redrawOpen(
+  (doc) => doc.documentName === "Actor" || (doc.documentName === "Item" && (doc.type === CLASS_TYPE || doc.type === RACE_TYPE)),
+);
+
+/**
+ * Every class Item the library holds now, answered synchronously
+ * (`libraryHeld`): the sidebar's, and each shelf's documents it still holds. A
+ * class a shelf has let go is loaded by id in the background and `redraw`
+ * re-renders once it has landed, so the answer is short until then; it carries
+ * `pending` and `failed`, which a reader that would show a class as absent
+ * checks first. A caller that can wait reads `classDocuments`.
+ * @param {Function|object|null} [redraw] what to re-render when a read this ask started lands
+ */
+export function classItems(redraw = redrawClassReaders) {
+  return libraryHeld("Item", (row) => row.type === CLASS_TYPE, { redraw });
 }
 
 /* ------------------------------------------------------------------ */
@@ -84,6 +102,17 @@ const isIndexRow = (doc) => !!doc && typeof doc.documentName !== "string";
 const warming = new Map();
 
 /**
+ * One document by uuid: a compendium document through `loadIds` (an `_id__in` of
+ * its pack, shared with every other reader fetching the id), any other uuid
+ * through `fromUuid`.
+ */
+async function fetchDocument(uuid) {
+  const { collection, id } = globalThis.foundry?.utils?.parseUuid?.(uuid) ?? {};
+  if (id && typeof collection?.getIndex === "function") return (await loadIds(collection, [id]))[0] ?? null;
+  return fromUuid(uuid);
+}
+
+/**
  * Load an evicted compendium document back into its pack, once per uuid at a
  * time. With `actor` given, its open windows re-render when the document
  * lands. Resolves to the document, or null when the pack no longer has it.
@@ -91,7 +120,7 @@ const warming = new Map();
 function warmDocument(uuid, actor = null) {
   if (warming.has(uuid)) return warming.get(uuid);
   if (typeof fromUuid !== "function") return Promise.resolve(null);
-  const load = fromUuid(uuid)
+  const load = fetchDocument(uuid)
     .then((doc) => {
       if (doc && actor) for (const app of Object.values(actor.apps ?? {})) app.render();
       return doc ?? null;
@@ -191,8 +220,14 @@ export async function classForActorAsync(actor) {
  * name. A `uuid:` ref names one document on purpose and is left alone. See
  * docs/classes/DECISIONS.md, "a ref answers with the definition, never a
  * class's own copy of it".
+ *
+ * A stamp is read through `libraryHeld`: a definition its shelf does not hold
+ * is loaded by id and answers on the next ask, and `redraw` re-renders the
+ * caller once it has landed. A caller that can wait reads `findByRefAsync`.
+ * @param {string} ref
+ * @param {Function|object|null} [redraw] what to re-render when a read this ask started lands
  */
-export function findByRef(ref) {
+export function findByRef(ref, redraw = redrawClassReaders) {
   if (!ref) return null;
   if (ref.startsWith("uuid:")) {
     const uuid = ref.slice(5);
@@ -203,7 +238,7 @@ export function findByRef(ref) {
     }
     return doc ?? null;
   }
-  return libraryItems().find((i) => cookbookId(i) === ref && !templatePartOf(i)) ?? null;
+  return libraryHeld("Item", (row) => cookbookId(row) === ref && !templatePartOf(row), { redraw })[0] ?? null;
 }
 
 /**
@@ -344,7 +379,7 @@ const _published = new Set();
 
 /**
  * Rebuild and publish every class-derived registry document from the class
- * documents `items` (what `readClasses` answers with; a publication reads no
+ * documents `items` (what `classDocuments` answers with; a publication reads no
  * other, so a shelf the cache lifetime has evicted cannot make it short).
  * Idempotent: ids that vanished are unregistered, the rest replace their WORLD
  * layer. Each table cites the page its class item names (`source.cite`); a
@@ -574,9 +609,13 @@ export const CLASS_MARK_PUBLISHED = "acks-extras:classRegistry:published";
  * Every class document the library holds, read through the shelves' indexes by
  * type (`libraryDocsWhere`): the sidebar's and each shelf's, none of the shelf's
  * other documents loaded. Unlike `classItems`, it does not depend on what the
- * shelves still hold.
+ * shelves still hold, and once it resolves `classItems` answers them held. A
+ * window that reads classes and cannot redraw awaits it before it reads. The
+ * answer carries `failed`, the shelves that could not be read.
+ * @param {Iterable<string>|null} [except] document ids to leave out
+ * @returns {Promise<object[] & {failed: string[]}>}
  */
-const readClasses = (except = null) => libraryDocsWhere("Item", (row) => row.type === CLASS_TYPE, { except });
+export const classDocuments = (except = null) => libraryDocsWhere("Item", (row) => row.type === CLASS_TYPE, { except });
 
 /** Whether the registry stands on a read that could not reach a shelf, or on none at all. */
 let incomplete = false;
@@ -591,7 +630,7 @@ export const publicationIncomplete = () => incomplete;
 
 /** Reads the library again once per burst of class hooks and publishes it (`lib/republish.mjs`). */
 const republisher = createRepublisher({
-  read: readClasses,
+  read: classDocuments,
   apply: (docs) => {
     incomplete = false;
     return publish(docs);
@@ -621,7 +660,7 @@ export function registerRegistryHooks() {
   Hooks.once("ready", async () => {
     perfMark(CLASS_MARK_STARTED);
     try {
-      const docs = await readClasses();
+      const docs = await classDocuments();
       incomplete = docs.failed?.length > 0;
       if (incomplete) console.warn(`${MODULE_ID} | the class tables are published from the shelves that could be read; ${docs.failed.join(", ")} could not be, so the materialized tables are left as they stand until a read reaches every shelf.`);
       const count = publish(docs);

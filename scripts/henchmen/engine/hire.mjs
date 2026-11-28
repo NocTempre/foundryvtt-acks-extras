@@ -39,7 +39,6 @@ import { appendMarketLog } from "../../location/data/market-log.mjs";
 import { serializeMarketWrite } from "../../markets/engine/market-writes.mjs";
 import { gpText } from "../../lib/money-logic.mjs";
 import { hireHitPoints, judgePickHitPoints } from "../rules/service.mjs";
-import { whenReady } from "../../lib/library.mjs";
 import { elanFigure, recordCalamity } from "./events.mjs";
 
 async function roll(formula) {
@@ -132,10 +131,10 @@ export async function forgiveSigningBonus(hireling) {
  */
 async function rollHireHitPoints(actor) {
   if (!(Number(actor.system?.details?.level) >= 1)) return null;
-  const { classForActorAsync } = await import("../../classes/registry.mjs");
-  // The answer is written once, so the library is loaded whole first: a
-  // class matched by key on a cold shelf would otherwise read as missing.
-  await whenReady();
+  const { classForActorAsync, classDocuments } = await import("../../classes/registry.mjs");
+  // The answer is written once, so the classes are read first: a class
+  // matched by key that a shelf has let go would otherwise read as missing.
+  await classDocuments();
   const classItem = await classForActorAsync(actor);
   // Gated on a resolved class: without one `rerollHitPoints` falls to the
   // actor's own hit-dice formula, which is the system's default.
