@@ -26,6 +26,10 @@ const {
   resetDamage,
   resetItemDamage,
   stigmaCount,
+  unmarkCast,
+  unmarkDamage,
+  unmarkItemDamage,
+  unrecordCast,
 } = await import("../scripts/magic/ceremony-state.mjs");
 
 let n = 0;
@@ -233,7 +237,7 @@ await ta("markItemDamage and resetItemDamage write the item's flag only when som
   assert.equal((await markItemDamage(item, { marks: null })).written, false);
   assert.equal(item.writes, 0, "no figure, no write");
   await markItemDamage(item, { marks: 2 });
-  assert.deepEqual(readItemState(item), { implementLevel: 5, damage: 2 });
+  assert.deepEqual(readItemState(item), { implementLevel: 5, damage: 2, log: [] });
   assert.equal(effectiveLevel(item), 3);
   await resetItemDamage(item);
   assert.equal(readItemState(item).damage, 0);
@@ -244,7 +248,94 @@ await ta("markItemDamage and resetItemDamage write the item's flag only when som
 t("a flag holding junk reads as an empty record", () => {
   const s = readActorState(doc({ stigma: "no", corruption: { points: "x", log: 3 } }));
   assert.deepEqual(s, { stigma: [], corruption: { points: 0, wounds: 0, log: [] } });
-  assert.deepEqual(readItemState(doc({ implementLevel: "x", damage: -4 })), { implementLevel: null, damage: 0 });
+  assert.deepEqual(readItemState(doc({ implementLevel: "x", damage: -4 })), { implementLevel: null, damage: 0, log: [] });
+  assert.deepEqual(readItemState(doc({ implementLevel: 2, damage: 1, log: "x" })).log, []);
+});
+
+/* ------------------------- per-cast keys and reverts ------------------------- */
+
+t("markDamage with a castId logs its marks, and the same castId is a replay", () => {
+  const a = markDamage({ implementLevel: 6, damage: 0 }, { marks: 2, castId: "c1" });
+  assert.deepEqual([a.written, a.state.damage, a.state.log], [true, 2, [{ castId: "c1", marks: 2 }]]);
+  const again = markDamage(a.state, { marks: 2, castId: "c1" });
+  assert.deepEqual([again.written, again.reason, again.state.damage], [false, "replay", 2]);
+  const other = markDamage(a.state, { marks: 1, castId: "c2" });
+  assert.deepEqual([other.state.damage, other.state.log.length], [3, 2]);
+});
+
+t("markDamage with no castId adds the damage and logs nothing, so no revert can take it back", () => {
+  const a = markDamage({ implementLevel: 6, damage: 0 }, { marks: 2 });
+  assert.deepEqual([a.written, a.state.damage, a.state.log], [true, 2, []]);
+  assert.equal(unmarkDamage(a.state, { castId: "c1" }).reason, "nothing");
+});
+
+t("resetDamage clears the log with the damage", () => {
+  const a = markDamage({ implementLevel: 6, damage: 0 }, { marks: 2, castId: "c1" });
+  const r = resetDamage(a.state);
+  assert.deepEqual([r.state.damage, r.state.log], [0, []]);
+  assert.equal(markDamage(r.state, { marks: 2, castId: "c1" }).written, true, "a reset cast id may mark again");
+});
+
+t("unmarkDamage takes back exactly that cast's marks and leaves the others", () => {
+  let s = markDamage({ implementLevel: 9, damage: 1 }, { marks: 2, castId: "c1" }).state;
+  s = markDamage(s, { marks: 3, castId: "c2" }).state;
+  const r = unmarkDamage(s, { castId: "c1" });
+  assert.deepEqual([r.written, r.removed, r.state.damage, r.state.log], [true, 2, 4, [{ castId: "c2", marks: 3 }]]);
+  assert.deepEqual([unmarkDamage(r.state, { castId: "c1" }).written, unmarkDamage(r.state, { castId: "c1" }).reason], [false, "nothing"]);
+  assert.equal(unmarkDamage(r.state).reason, "nothing", "no castId");
+  const floor = unmarkDamage({ implementLevel: 9, damage: 1, log: [{ castId: "c9", marks: 5 }] }, { castId: "c9" });
+  assert.equal(floor.state.damage, 0, "never below 0");
+});
+
+t("addCorruption keeps the wounds it made due on its log entry", () => {
+  const a = addCorruption(undefined, { castId: "k1", points: 7, wisdomScore: 5 });
+  assert.deepEqual(a.state.corruption.log, [{ castId: "k1", at: null, points: 7, wounds: 1 }]);
+  const b = addCorruption(a.state, { castId: "k2", points: 1, wisdomScore: 5 });
+  assert.equal(b.state.corruption.log[1].wounds, 0);
+});
+
+t("unmarkCast takes back that cast's stigma, corruption points and wounds, and nobody else's", () => {
+  let s = addStigma(undefined, { castId: "c1", cause: "failure", marks: 2 }).state;
+  s = addStigma(s, { castId: "c2", cause: "botch", marks: 1 }).state;
+  s = addCorruption(s, { castId: "c1", points: 6, wisdomScore: 5 }).state;
+  s = addCorruption(s, { castId: "c3", points: 5, wisdomScore: 5 }).state;
+  assert.deepEqual([s.corruption.points, s.corruption.wounds], [11, 2]);
+  const r = unmarkCast(s, { castId: "c1" });
+  assert.deepEqual([r.written, r.removed], [true, { stigma: 2, points: 6, wounds: 1 }]);
+  assert.deepEqual(r.state.stigma.map((e) => e.castId), ["c2"]);
+  assert.deepEqual([r.state.corruption.points, r.state.corruption.wounds, r.state.corruption.log.map((e) => e.castId)], [5, 1, ["c3"]]);
+  const stigmaOnly = unmarkCast(r.state, { castId: "c2" });
+  assert.deepEqual([stigmaOnly.written, stigmaOnly.removed.stigma, stigmaOnly.state.corruption.points], [true, 1, 5]);
+  const none = unmarkCast(r.state, { castId: "c1" });
+  assert.deepEqual([none.written, none.reason], [false, "nothing"]);
+  assert.equal(unmarkCast(r.state).reason, "nothing", "no castId");
+});
+
+t("unmarkCast never takes wounds or points below 0", () => {
+  const raw = { stigma: [], corruption: { points: 2, wounds: 0, log: [{ castId: "k1", at: null, points: 9, wounds: 4 }] } };
+  const r = unmarkCast(raw, { castId: "k1" });
+  assert.deepEqual([r.state.corruption.points, r.state.corruption.wounds], [0, 0]);
+  assert.equal(r.removed.wounds, 0, "removed counts what actually came off");
+});
+
+await ta("unrecordCast and unmarkItemDamage write once, and a cast they hold nothing for writes nothing", async () => {
+  const actor = doc();
+  await recordStigma(actor, { castId: "c1", cause: "failure", marks: 2 });
+  await recordCorruption(actor, { castId: "c1", points: 5, wisdomScore: 5 });
+  assert.equal(actor.writes, 2);
+  const r = await unrecordCast(actor, { castId: "c1" });
+  assert.equal(r.written, true);
+  assert.deepEqual(readActorState(actor), { stigma: [], corruption: { points: 0, wounds: 0, log: [] } });
+  assert.equal((await unrecordCast(actor, { castId: "c1" })).written, false);
+  assert.equal(actor.writes, 3);
+  const item = doc({ implementLevel: 5, damage: 0 });
+  await markItemDamage(item, { marks: 2, castId: "c1" });
+  assert.equal((await markItemDamage(item, { marks: 2, castId: "c1" })).reason, "replay");
+  assert.equal(item.writes, 1, "a replay writes nothing");
+  await unmarkItemDamage(item, { castId: "c1" });
+  assert.deepEqual(readItemState(item), { implementLevel: 5, damage: 0, log: [] });
+  assert.equal((await unmarkItemDamage(item, { castId: "c1" })).written, false);
+  assert.equal(item.writes, 2);
 });
 
 console.log(`\n${n} ceremony-state tests passed`);

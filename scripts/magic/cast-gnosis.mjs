@@ -1,0 +1,550 @@
+/**
+ * The `gnosis` cast procedure's pure core (BTA pp. 120-123, 128): what a
+ * ceremonial invocation does on the cast seam (`cast-procedure.mjs`), with
+ * nothing live in it. FOUNDRY-FREE: no `game`, `ui`, `Roll` or `foundry` is
+ * read here, and every live thing arrives in `deps` (`makeGnosisProcedure`).
+ *
+ * `perform` reads the tables and the actor, throws the dice the resolver asks
+ * for (`throwCeremony`), then writes in a fixed order once every die is
+ * resolved: the stigma a failure or a botch leaves, the damage a botch does
+ * the picked implement set, and on a success the corruption the spell's kind
+ * calls for. Every write is keyed by the cast's id (`ceremony-state.mjs`), so a
+ * replay writes nothing twice, each write is caught on its own, and `undo`
+ * names only what was written. A figure the world did not import is null and
+ * its mark writes nothing: the row shows the page alone.
+ *
+ * Nothing here reads a user's role. A set is written only where the document
+ * says the seat owns it (`isOwner`), and the actor's writes are the casting
+ * client's, which owns the caster; whether a seat may revert is the seam's.
+ *
+ * Sections carry lang KEYS plus data and never English: the casting client
+ * localizes them. A section is `{key, titleKey, rows}`; a row is `{key,
+ * nameKey, detail, total, tips, ...}` (a roll card row's `name`, `detail`,
+ * `total` and tip, before localizing) where `detail` is a fragment or null, a
+ * `tips` entry is a list of fragments, and a fragment is `{key, data}` (a lang
+ * key under `ACKS-MAGIC.gnosis.tip`, and the data it formats). A fragment of
+ * `tip.cite` with a null `cite` stands for the shipped page reference of its
+ * `figure`. A row's `reason` is why a mark was not written
+ * (`ACKS-MAGIC.gnosis.reason.<reason>`).
+ */
+import { MODULE_ID, FLAG_SPELL } from "./constants.mjs";
+import { resolveCeremony } from "./ceremony.mjs";
+import { PACE_KEYS, cleanCell } from "./ceremony-tables.mjs";
+import { effectiveLevel, stigmaCount } from "./ceremony-state.mjs";
+import { corruptionKindOf } from "./spell-corruption.mjs";
+import { parseDurationLine } from "./spell-logic.mjs";
+import { IMPLEMENTS_KEY, implementsBucket } from "./cast-implements.mjs";
+import { TIME_UNITS } from "../lib/magic-vocab.mjs";
+import { abilityMod as readAbilityMod, classLevel as readClassLevel } from "../lib/actor-read.mjs";
+
+/** The tradition kind this procedure registers under. */
+export const GNOSIS_KIND = "gnosis";
+
+/** The lang root of everything this procedure words. */
+const P = "ACKS-MAGIC.gnosis";
+
+/** The band's partial; the dialog draws it where the procedure's controls are named `procedure.<key>`. */
+export const GNOSIS_BAND_TEMPLATE = "modules/acks-extras/templates/magic/cast-gnosis-band.hbs";
+
+/** The blocks the cast leaves to others: `noRoll` is a dry run's own, and `noSetHighEnough` is the implements bucket's (`noSetReaches`). */
+const OWNED_ELSEWHERE = Object.freeze(["noRoll", "noSetHighEnough"]);
+
+/** A lang fragment: a key under the procedure's root and the data it formats. */
+const frag = (key, data = {}) => ({ key: `${P}.${key}`, data });
+
+/** A figure as a finite number, else null (a blank string and a boolean are none). */
+const numeric = (v) => (v === null || v === undefined || v === "" || typeof v === "boolean" || !Number.isFinite(Number(v)) ? null : Number(v));
+
+/** The page fragment of a figure: "set by hand" where a Judge overrode its table, else the table's own page (null: the shipped reference). */
+const citeFrag = (cite, figure, byHand) => (byHand ? frag("tip.byHand") : frag("tip.cite", { cite: cite ?? null, figure }));
+
+/** Whether a fight holds the caster at this moment of the cast. */
+const inFight = (ctx) => ctx?.moment !== "free";
+
+/**
+ * The pace a cast is thrown at: the answer's where it names one of `PACE_KEYS`,
+ * else the pace a fight allows (the first) while a fight holds the caster, else
+ * the second.
+ */
+export function paceOf(ctx, answer) {
+  const asked = answer?.pace;
+  if (PACE_KEYS.includes(asked)) return asked;
+  return inFight(ctx) ? PACE_KEYS[0] : PACE_KEYS[1];
+}
+
+/** The situational part a seat typed: a trimmed finite number (as a string or a number), else null. */
+export function situationalOf(answer) {
+  const raw = answer?.situational;
+  if (typeof raw === "number") return Number.isFinite(raw) ? raw : null;
+  if (typeof raw !== "string") return null;
+  return numeric(raw.trim());
+}
+
+/** The prose figure of the world, null where none was read. */
+const proseFigure = (prose, name) => (name === "creates" || name === "souls" ? prose?.corruption?.[name] : prose?.[name]) ?? null;
+
+/** The implement set a cast picked, read through `resolve`: the document, or null. */
+function pickedSet(answer, resolve) {
+  const uuid = answer?.picked?.[IMPLEMENTS_KEY];
+  return typeof uuid === "string" && uuid && typeof resolve === "function" ? (resolve(uuid) ?? null) : null;
+}
+
+/** The character's Wisdom score, null where the sheet holds none. */
+const scoreOf = (actor) => numeric(actor?.system?.scores?.wis?.value);
+
+/**
+ * The input `resolveCeremony` takes, from the cast's ctx and the seat's answer.
+ * `invokerLevel` is the caster level the cast resolved; `threshold` is the
+ * tradition's cap at the character's own level (`capAt`), null where there is
+ * none. The input also carries `wisdomScore`, which the resolver ignores and the
+ * sections name.
+ *
+ * @param {object} ctx  the procedure ctx
+ * @param {object} answer  the procedure's answer
+ * @param {{prose?: object|null, capAt?: Function|null, readActorState: Function, abilityMod?: Function, wisdomScore?: Function, characterLevel?: Function, resolve?: Function}} reads  the live readers; `resolve` falls back to `ctx.resolve`
+ */
+export function gnosisInput(ctx, answer, { prose = null, capAt = null, readActorState, abilityMod = readAbilityMod, wisdomScore = scoreOf, characterLevel = readClassLevel, resolve } = {}) {
+  const set = pickedSet(answer, resolve ?? ctx?.resolve);
+  const threshold = typeof capAt === "function" ? capAt(ctx?.classItem ?? null, ctx?.tradition ?? null, characterLevel(ctx?.actor)) : null;
+  return {
+    invocationLevel: ctx?.invocationLevel ?? null,
+    invokerLevel: ctx?.casterLevel ?? null,
+    pace: paceOf(ctx, answer),
+    wisdomMod: Number(abilityMod(ctx?.actor, "wis")),
+    wisdomScore: wisdomScore(ctx?.actor),
+    situational: situationalOf(answer),
+    set: set ? { effectiveLevel: effectiveLevel(set) } : null,
+    marks: { stigmaOnFailure: proseFigure(prose, "stigmaOnFailure"), damageOnBotch: proseFigure(prose, "damageOnBotch") },
+    stigma: stigmaCount(readActorState(ctx?.actor)),
+    threshold: numeric(threshold),
+    inCombat: inFight(ctx),
+    extraParts: [],
+  };
+}
+
+/**
+ * Throw the dice a ceremony asks for and resolve it. The natural `1d20` is
+ * thrown unless the invoker was hurt (`input.hurt`); while the resolver names a
+ * die it still needs (`mishap.pending`) that die is thrown and the throw is
+ * resolved again, at most twice: `1d20` for the mishap throw and the mishap
+ * table's own die for its face. A face with no die to throw (a table with no
+ * rows) is left pending: no die is ever made up. A die the resolver does not
+ * ask for is never thrown.
+ *
+ * @param {object} input  `gnosisInput`'s answer, `hurt` set by the lost path
+ * @param {object|null} tables  `readCeremonyTables("gnosis")`
+ * @param {(formula: string) => Promise<{total: number, roll?: object}>} rollDie  the live die; `roll` is what rides the cast card
+ * @returns {Promise<{result: object, rolls: object[], input: object}>} `input` is the input with the dice folded in
+ */
+export async function throwCeremony(input, tables, rollDie) {
+  const rolls = [];
+  const throwIt = async (formula) => {
+    const out = await rollDie(formula);
+    if (out?.roll) rolls.push(out.roll);
+    return Number(out?.total);
+  };
+  const thrown = { ...input };
+  if (!thrown.hurt) thrown.natural = await throwIt("1d20");
+  let result = resolveCeremony(thrown, tables);
+  for (let i = 0; i < 2 && result.mishap?.pending; i++) {
+    if (result.mishap.pending === "mishapNatural") thrown.mishapNatural = await throwIt("1d20");
+    else {
+      const die = result.mishap.die ?? tables?.mishap?.die ?? null;
+      if (!die) break;
+      thrown.mishapFace = await throwIt(die);
+    }
+    result = resolveCeremony(thrown, tables);
+  }
+  return { result, rolls, input: thrown };
+}
+
+/**
+ * A pace's casting time as the spell's flag holds one, `{shape: "timed", value,
+ * unit, note: ""}`, read from the pace row's time cell; null where the cell is
+ * blank, will not parse, or does not name a fixed time in a `TIME_UNITS` unit,
+ * so the spell's own time stands.
+ */
+export function paceTime(tables, pace) {
+  const row = Object.hasOwn(tables?.pace?.paces ?? {}, pace) ? tables.pace.paces[pace] : null;
+  const read = parseDurationLine(cleanCell(row?.time));
+  if (read.shape !== "fixed" || !Number.isFinite(read.value) || !Object.hasOwn(TIME_UNITS, read.unit)) return null;
+  return { shape: "timed", value: read.value, unit: read.unit, note: "" };
+}
+
+/**
+ * The findings a dry resolve makes, as the seam reads them: `{key, notice,
+ * warn, tip}`. `notice` is a Player's block text, `warn` the Judge's "...
+ * anyway" text, `tip` the page the figure answers to (empty where a Judge's
+ * hand set it). `noRoll` and `noSetHighEnough` are dropped: the first belongs to
+ * a dry run, the second to the implements bucket.
+ *
+ * @param {object[]} blocks  `resolveCeremony`'s `blocks`
+ * @param {{loc: (key: string, data?: object) => string, tables?: object|null}} o  `loc` takes a full lang key
+ */
+export function gnosisFindings(blocks, { loc, tables = null } = {}) {
+  return (blocks ?? [])
+    .filter((b) => b && !OWNED_ELSEWHERE.includes(b.key))
+    .map((b) => {
+      const cite = b.byHand ? null : (b.cite ?? (b.key === "nonHastyInCombat" ? (tables?.pace?.byHand ? null : tables?.pace?.cite) : null) ?? null);
+      const data = { pace: b.pace ?? "", missing: Array.isArray(b.missing) ? b.missing.join(", ") : "", stigma: b.stigma ?? "", threshold: b.threshold ?? "" };
+      return { key: b.key, notice: loc(`${P}.blocked.${b.key}`, data), warn: loc(`${P}.verdict.${b.key}`, data), tip: cite ?? "" };
+    });
+}
+
+/** The tips of a throw's total: each part with where it came from. */
+const partTips = (result, input) =>
+  result.parts.map((p) => frag(`tip.part.${p.key}`, { value: p.value, cite: p.cite ?? null, byHand: p.byHand === true, score: p.key === "wisdom" ? (input.wisdomScore ?? null) : null }));
+
+/** The invocation throw's section: one row, with the target and the outcome. */
+function throwSection(result, input) {
+  const { target, targetSource } = result;
+  const targetTips =
+    target === null
+      ? [citeFrag(targetSource.cite, "grid", targetSource.byHand)]
+      : [
+          citeFrag(targetSource.cite, "grid", targetSource.byHand),
+          frag("tip.target", { level: input.invocationLevel, invoker: input.invokerLevel, column: targetSource.column }),
+          ...(result.gridIncludes.length ? [frag("tip.gridIncludes", { parts: [...result.gridIncludes] })] : []),
+        ];
+  const band = result.pace?.band ?? null;
+  const outcomeTips =
+    result.outcome !== "botch" ? [] : input.hurt ? [frag("tip.lost")] : [frag("tip.botchBand", { min: band?.min ?? null, max: band?.max ?? null }), citeFrag(result.pace?.cite, "pace", result.pace?.byHand)];
+  return {
+    key: "throw",
+    titleKey: `${P}.section.throw`,
+    rows: [
+      {
+        key: "throw",
+        nameKey: `${P}.row.throw`,
+        detail: frag("row.throwDetail", { pace: input.pace, parts: result.parts.map(({ key, value }) => ({ key, value })) }),
+        natural: Number.isFinite(input.natural) ? input.natural : null,
+        total: result.total,
+        target,
+        outcome: result.outcome,
+        tips: { total: partTips(result, input), target: targetTips, outcome: outcomeTips },
+      },
+    ],
+  };
+}
+
+/** The marks section: the corruption and wounds a success wrote, the stigma and set damage a failure or a botch did. Null with nothing to say. */
+function marksSection(result, prose, writes) {
+  const rows = [];
+  const { corruption, stigma, damage } = writes;
+  if (corruption) {
+    const figure = corruption.kind;
+    rows.push({
+      key: "corruption",
+      nameKey: `${P}.row.corruption`,
+      detail: corruption.written ? frag("row.corruptionDetail", { from: corruption.from, to: corruption.to }) : null,
+      total: corruption.written ? corruption.points : null,
+      reason: corruption.reason ?? null,
+      tips: { total: corruption.multiplier === null ? [citeFrag(prose?.cites?.[figure], figure, prose?.byHand?.[figure] === true)] : [frag("tip.multiplier", { value: corruption.multiplier, level: corruption.level, kind: figure, cite: prose?.cites?.[figure] ?? null, byHand: prose?.byHand?.[figure] === true })] },
+    });
+    if (corruption.written) {
+      rows.push({
+        key: "wounds",
+        nameKey: `${P}.row.wounds`,
+        detail: frag("row.woundsDetail", { wounds: corruption.wounds, cap: corruption.cap }),
+        total: corruption.woundsDue,
+        reason: null,
+        press: corruption.woundsDue > 0 ? "mortalWounds" : null,
+        tips: { total: [frag("tip.wounds", { score: corruption.score, cap: corruption.cap })] },
+      });
+    }
+  }
+  if (stigma) {
+    rows.push({
+      key: "stigma",
+      nameKey: `${P}.row.stigma`,
+      detail: stigma.written ? frag("row.stigmaDetail", { from: stigma.from, to: stigma.to, threshold: stigma.threshold }) : null,
+      total: stigma.written ? stigma.to : null,
+      reason: stigma.reason ?? null,
+      tips: { total: [stigma.marks > 0 ? frag("tip.stigmaMarks", { value: stigma.marks, cite: prose?.cites?.stigmaOnFailure ?? null, byHand: prose?.byHand?.stigmaOnFailure === true }) : citeFrag(prose?.cites?.stigmaOnFailure, "stigmaOnFailure", prose?.byHand?.stigmaOnFailure === true)] },
+    });
+  }
+  if (damage) {
+    rows.push({
+      key: "damage",
+      nameKey: `${P}.row.damage`,
+      detail: damage.written ? frag("row.damageDetail", { set: damage.set?.name ?? "", from: damage.from, to: damage.to }) : null,
+      total: damage.written ? damage.marks : null,
+      reason: damage.reason ?? null,
+      tips: { total: [damage.marks > 0 ? frag("tip.damageMarks", { value: damage.marks, cite: prose?.cites?.damageOnBotch ?? null, byHand: prose?.byHand?.damageOnBotch === true }) : citeFrag(prose?.cites?.damageOnBotch, "damageOnBotch", prose?.byHand?.damageOnBotch === true)] },
+    });
+  }
+  return rows.length ? { key: "marks", titleKey: `${P}.section.marks`, rows } : null;
+}
+
+/** The mishap section of a botch: the mishap throw, then the degree or the lost set, then the imported cell. Shown, never run. */
+function mishapSection(result, input) {
+  const m = result.mishap;
+  if (!m?.throw) return null;
+  const rows = [
+    {
+      key: "mishapThrow",
+      nameKey: `${P}.row.mishapThrow`,
+      detail: null,
+      natural: m.throw.natural,
+      total: m.throw.total,
+      target: result.target,
+      passed: m.passed === true,
+      tips: { total: partTips(result, input) },
+    },
+  ];
+  if (!m.passed) {
+    if (m.setLost) rows.push({ key: "setLost", nameKey: `${P}.row.setLost`, detail: null, total: null, tips: { detail: [citeFrag(m.cite, "degrees", m.byHand)] } });
+    else if (m.degree !== null || result.blocks.some((b) => b.key === "degreeUnreadable")) {
+      rows.push({ key: "degree", nameKey: `${P}.row.degree`, detail: m.degree === null ? null : frag("row.degreeDetail", { word: m.degreeWord ?? "", level: m.shiftedLevel }), total: m.degree, tips: { detail: [citeFrag(m.cite, "degrees", m.byHand)] } });
+    }
+    if (m.face !== null) {
+      rows.push({ key: "mishap", nameKey: `${P}.row.mishap`, detail: frag("row.mishapDetail", { die: m.die, face: m.face }), cell: m.cell, total: m.face, tips: { detail: [citeFrag(m.cite, "mishap", m.byHand)] } });
+    }
+  }
+  return { key: "mishap", titleKey: `${P}.section.mishap`, rows };
+}
+
+/**
+ * The sections a performed cast shows: the invocation throw, the marks it
+ * wrote (or would not), and on a botch the mishap. Lang keys and data only.
+ *
+ * @param {{result: object, input: object, prose: object|null, writes: {stigma: object|null, damage: object|null, corruption: object|null}}} o  `result` and `input` are `throwCeremony`'s; `writes` is what the writes step recorded
+ * @returns {object[]}
+ */
+export function gnosisSections({ result, input, prose = null, writes }) {
+  const sections = [throwSection(result, input)];
+  const marks = marksSection(result, prose, writes ?? {});
+  if (marks) sections.push(marks);
+  const mishap = result.outcome === "botch" ? mishapSection(result, input) : null;
+  if (mishap) sections.push(mishap);
+  return sections;
+}
+
+/** Run a write that may throw: its answer, or a `failed` answer after logging, so one write never stops the next. */
+async function attempt(fn) {
+  try {
+    return (await fn()) ?? { written: false, reason: "failed" };
+  } catch (err) {
+    console.error(`${MODULE_ID} | a gnosis mark could not be written`, err);
+    return { written: false, reason: "failed" };
+  }
+}
+
+/**
+ * Write what a resolved throw calls for, in order: stigma (failure, botch),
+ * the set's damage (botch), corruption (success). Returns the per-mark record
+ * the sections read and the `undo` the card keeps (null where nothing was
+ * written).
+ */
+async function settle({ ctx, input, result, prose, set, castId, deps }) {
+  const actor = ctx.actor;
+  const at = deps.now?.() ?? ctx.now?.() ?? null;
+  const writes = { stigma: null, damage: null, corruption: null };
+  const undo = { castId, itemUuid: null, stigma: 0, damage: 0, corruption: null };
+  let wrote = false;
+  const outcome = result.outcome;
+
+  if (outcome === "failure" || outcome === "botch") {
+    const marks = result.stigmaMarks;
+    const from = input.stigma ?? 0;
+    const w = { marks, written: false, reason: marks > 0 ? null : "noFigure", from, to: from, threshold: input.threshold };
+    if (marks > 0) {
+      const a = await attempt(() => deps.recordStigma(actor, { castId, at, cause: outcome, marks }));
+      w.written = a.written === true;
+      w.reason = w.written ? null : (a.reason ?? "failed");
+      if (w.written) {
+        w.to = stigmaCount(a.state);
+        undo.stigma = marks;
+        wrote = true;
+      }
+    }
+    writes.stigma = w;
+  }
+
+  if (outcome === "botch") {
+    const marks = result.damageMarks;
+    const w = { marks, written: false, reason: null, set: set ? { uuid: set.uuid ?? null, name: set.name ?? "" } : null, from: null, to: null };
+    if (result.mishap?.setLost) w.reason = "setLost";
+    else if (!set) w.reason = "noSet";
+    else if (marks === 0) w.reason = "noFigure";
+    else if (set.isOwner === false) w.reason = "notOwner";
+    else {
+      w.from = effectiveLevel(set);
+      const a = await attempt(() => deps.markItemDamage(set, { castId, marks }));
+      w.written = a.written === true;
+      w.reason = w.written ? null : (a.reason ?? "failed");
+      if (w.written) {
+        w.to = Math.max(0, (a.state?.implementLevel ?? 0) - (a.state?.damage ?? 0));
+        undo.damage = marks;
+        undo.itemUuid = set.uuid ?? null;
+        wrote = true;
+      }
+    }
+    writes.damage = w;
+  }
+
+  if (outcome === "success") {
+    const kind = corruptionKindOf(ctx.spell?.flags?.[MODULE_ID]?.[FLAG_SPELL]?.corruption);
+    if (kind !== "none") {
+      const multiplier = proseFigure(prose, kind);
+      const level = numeric(input.invocationLevel);
+      const points = multiplier !== null && level !== null ? multiplier * level : null;
+      const w = { kind, multiplier, level, points, written: false, reason: points === null ? "noFigure" : null, from: 0, to: 0, wounds: 0, woundsDue: 0, cap: input.threshold, score: input.wisdomScore };
+      if (points !== null) {
+        w.from = deps.readActorState(actor).corruption.points;
+        w.to = w.from;
+        const a = await attempt(() => deps.recordCorruption(actor, { castId, at, points, wisdomScore: input.wisdomScore, cap: input.threshold }));
+        w.written = a.written === true;
+        w.reason = w.written ? null : (a.reason ?? "failed");
+        if (w.written) {
+          w.to = a.state.corruption.points;
+          w.wounds = a.state.corruption.wounds;
+          w.woundsDue = a.woundsDue ?? 0;
+          undo.corruption = { points, wounds: w.woundsDue };
+          wrote = true;
+        }
+      }
+      writes.corruption = w;
+    }
+  }
+  return { writes, undo: wrote ? undo : null };
+}
+
+/**
+ * Build the `gnosis` procedure for `registerCastProcedure("gnosis", ...)`.
+ *
+ * @param {object} deps  every live thing
+ * @param {(formula: string) => Promise<{total: number, roll?: object}>} deps.rollDie  throws one die; `roll` rides the cast card
+ * @param {(setKey: string) => object|null} deps.readTables  `readCeremonyTables`
+ * @param {(actor: object) => object} deps.readActorState  `ceremony-state`'s reader
+ * @param {Function} deps.recordStigma  `ceremony-state`'s
+ * @param {Function} deps.markItemDamage  `ceremony-state`'s
+ * @param {Function} deps.recordCorruption  `ceremony-state`'s
+ * @param {Function} deps.unrecordCast  `ceremony-state`'s
+ * @param {Function} deps.unmarkItemDamage  `ceremony-state`'s
+ * @param {((classItem: object|null, tradition: object|null, level: number) => number|null)|null} [deps.capAt]  the classes feature's `traditionCapAt`
+ * @param {(actor: object, key: string) => number} [deps.abilityMod]  defaults to `lib/actor-read`'s
+ * @param {(actor: object) => number|null} [deps.wisdomScore]  a character's `system.scores.wis.value`
+ * @param {(actor: object) => number} [deps.characterLevel]  defaults to `lib/actor-read`'s `classLevel`
+ * @param {(actor: object) => object|null} [deps.classFor]  the class item of an actor, where the ctx names none
+ * @param {(uuid: string) => object|null} [deps.resolve]  reads a document synchronously where the ctx has no `resolve`
+ * @param {(key: string, data?: object) => string} deps.loc  localizes a full lang key
+ * @param {((card: object, options: {rolls: object[], mode: string}) => Promise<*>)|null} [deps.postCastCard]  posts the card `lost` makes
+ * @param {() => number} [deps.now]  the world's clock
+ * @param {((key: string, data?: object) => string)|null} [deps.bucketLoc]  words the implements bucket, where the default needs the live language
+ */
+export function makeGnosisProcedure(deps) {
+  const reads = (ctx, answer) => {
+    const tables = deps.readTables(GNOSIS_KIND) ?? null;
+    const prose = tables?.prose ?? null;
+    const classItem = ctx?.classItem ?? deps.classFor?.(ctx?.actor) ?? null;
+    const full = { ...ctx, classItem };
+    const input = gnosisInput(full, answer, { prose, capAt: deps.capAt ?? null, readActorState: deps.readActorState, abilityMod: deps.abilityMod, wisdomScore: deps.wisdomScore, characterLevel: deps.characterLevel, resolve: ctx?.resolve ?? deps.resolve });
+    return { tables, prose, full, input };
+  };
+  const dry = (ctx, answer) => {
+    const { tables, input, full } = reads(ctx, answer);
+    return { tables, input, full, result: resolveCeremony({ ...input, natural: null }, tables) };
+  };
+
+  /** Throw, write and word one cast: the shared body of `perform` and `lost`. */
+  const run = async (ctx, answer, { hurt = false, castId }) => {
+    const { tables, prose, full, input } = reads(ctx, answer);
+    const thrown = await throwCeremony({ ...input, hurt }, tables, deps.rollDie);
+    const set = pickedSet(answer, full.resolve ?? deps.resolve);
+    const { writes, undo } = await settle({ ctx: full, input: thrown.input, result: thrown.result, prose, set, castId, deps });
+    return { ...thrown, sections: gnosisSections({ result: thrown.result, input: thrown.input, prose, writes }), undo };
+  };
+
+  return {
+    label: `${P}.label`,
+
+    buckets: (ctx) => {
+      const tables = deps.readTables(GNOSIS_KIND) ?? null;
+      const cite = tables?.grid?.byHand ? "" : (tables?.grid?.cite ?? "");
+      return [implementsBucket(ctx, { cite, ...(deps.bucketLoc ? { loc: deps.bucketLoc } : {}) })];
+    },
+
+    band: (ctx, answer) => {
+      const { tables, input, result } = dry(ctx, answer);
+      const sum = result.parts.reduce((acc, p) => acc + p.value, 0);
+      const part = (key, value, tips) => ({ key, nameKey: `${P}.part.${key}`, value, tips });
+      const pace = Object.hasOwn(tables?.pace?.paces ?? {}, input.pace) ? tables.pace.paces[input.pace] : null;
+      return {
+        template: GNOSIS_BAND_TEMPLATE,
+        context: {
+          pace: input.pace,
+          situational: typeof answer?.situational === "string" ? answer.situational : (input.situational ?? ""),
+          paces: PACE_KEYS.map((key) => {
+            const row = tables?.pace?.paces?.[key] ?? null;
+            return { key, selected: key === input.pace, time: row?.time ?? null, modifier: row?.modifier ?? null, tip: citeFrag(row?.cite ?? tables?.pace?.cite, "pace", row?.byHand === true) };
+          }),
+          parts: [
+            part("target", result.target, [citeFrag(result.targetSource.cite, "grid", result.targetSource.byHand)]),
+            part("wisdom", input.wisdomMod, [frag("tip.part.wisdom", { value: input.wisdomMod, score: input.wisdomScore ?? null, cite: null, byHand: false })]),
+            part("pace", pace?.modifier ?? null, [citeFrag(pace?.cite ?? tables?.pace?.cite, "pace", pace?.byHand === true)]),
+            part("situational", input.situational, [frag("tip.byHand")]),
+            part("needs", result.target === null ? null : result.target - sum, [citeFrag(result.targetSource.cite, "grid", result.targetSource.byHand)]),
+          ],
+        },
+      };
+    },
+
+    verdicts: (ctx, answer) => {
+      const { tables, result } = dry(ctx, answer);
+      return gnosisFindings(result.blocks, { loc: deps.loc, tables });
+    },
+
+    castingTime: (ctx, answer) => paceTime(deps.readTables(GNOSIS_KIND) ?? null, paceOf(ctx, answer)),
+
+    perform: async (ctx, answer) => {
+      const done = await run(ctx, answer, { castId: ctx.castId });
+      return { proceed: done.result.outcome === "success", sections: done.sections, rolls: done.rolls, undo: done.undo };
+    },
+
+    lost: async (ctx, declaration) => {
+      const pending = declaration?.pending ?? {};
+      const castId = ctx.castId ?? declaration?.castId;
+      const actor = ctx.actor;
+      const characterLevel = deps.characterLevel ?? readClassLevel;
+      const invocationLevel = numeric(ctx.invocationLevel) ?? numeric(pending.invocationLevel);
+      const casterLevel = numeric(ctx.casterLevel) ?? numeric(pending.casterLevel) ?? characterLevel(actor);
+      const lostCtx = { ...ctx, castId, invocationLevel, casterLevel, moment: "resolve", resolve: ctx.resolve ?? deps.resolve };
+      const done = await run(lostCtx, pending.procedure ?? {}, { hurt: true, castId });
+      if (typeof deps.postCastCard !== "function") return;
+      await deps.postCastCard(
+        {
+          castId,
+          spellUuid: ctx.spell?.uuid ?? pending.spellUuid ?? null,
+          spellName: ctx.spell?.name ?? "",
+          casterUuid: actor?.uuid ?? null,
+          casterName: actor?.name ?? "",
+          invocationLevel,
+          rows: {},
+          order: [],
+          targets: {},
+          entries: {},
+          lines: [deps.loc(`${P}.line.lost`)],
+          procedure: { kind: GNOSIS_KIND, sections: done.sections, undo: done.undo },
+        },
+        { rolls: done.rolls, mode: pending.visibility || "public" },
+      );
+    },
+
+    revert: async (ctx, undo) => {
+      const resolve = ctx.resolve ?? deps.resolve;
+      const failures = [];
+      const step = async (fn) => {
+        try {
+          await fn();
+        } catch (err) {
+          failures.push(err);
+        }
+      };
+      if (undo?.castId && (undo.stigma > 0 || undo.corruption)) await step(() => deps.unrecordCast(ctx.actor, { castId: undo.castId }));
+      const item = undo?.castId && undo.itemUuid && typeof resolve === "function" ? resolve(undo.itemUuid) : null;
+      if (item) await step(() => deps.unmarkItemDamage(item, { castId: undo.castId }));
+      if (failures.length) throw failures[0];
+    },
+  };
+}

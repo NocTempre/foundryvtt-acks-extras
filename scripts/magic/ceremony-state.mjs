@@ -6,11 +6,13 @@
  * Two records, both under `flags["acks-extras"].ceremony`.
  *
  * - The ACTOR's `{stigma: [{castId, at, cause}], corruption: {points, wounds,
- *   log}}`. Stigma belongs to the invoker and not to a tradition: the ledger
+ *   log: [{castId, at, points, wounds}]}}`. Stigma belongs to the invoker and not to a tradition: the ledger
  *   is the entry count, and a `castId` already in it is a replay that writes
  *   nothing. Corruption is a running total with the wounds it has made due.
- * - An ITEM's `{implementLevel, damage}`: the effective level of an implement
- *   set is its level less its damage.
+ * - An ITEM's `{implementLevel, damage, log: [{castId, marks}]}`: the
+ *   effective level of an implement set is its level less its damage, and the
+ *   log holds the marks each cast keyed by a `castId` left, so a replay writes
+ *   nothing and a revert takes back exactly that cast's marks.
  *
  * Every figure a book prints (how many marks a failure or a botch leaves, how
  * many points an invocation adds) arrives as an argument. A mutator handed no
@@ -56,12 +58,13 @@ export function actorState(raw) {
   };
 }
 
-/** An implement's state in full shape: `implementLevel` is null until one is set, `damage` is never negative. */
+/** An implement's state in full shape: `implementLevel` is null until one is set, `damage` is never negative, `log` holds each cast's marks. */
 export function itemState(raw) {
   const s = raw ?? {};
   return {
     implementLevel: Number.isFinite(s.implementLevel) ? s.implementLevel : null,
     damage: Number.isFinite(s.damage) && s.damage > 0 ? s.damage : 0,
+    log: Array.isArray(s.log) ? s.log.map((e) => ({ ...e })) : [],
   };
 }
 
@@ -99,7 +102,8 @@ export function purify(state) {
  * call with a lower score cannot take one back. Idempotent by `castId` through
  * the log (`"replay"`); points that are not a positive number write nothing
  * (`"noFigure"`). A blank `wisdomScore` still records the points and makes no
- * wound due. The answer carries `woundsDue`, the wounds this call added.
+ * wound due. The answer carries `woundsDue`, the wounds this call added, and
+ * the cast's log entry keeps them as `wounds`, so a revert can take them back.
  */
 export function addCorruption(state, { castId, at, points, wisdomScore, cap } = {}) {
   const s = actorState(state);
@@ -107,7 +111,7 @@ export function addCorruption(state, { castId, at, points, wisdomScore, cap } = 
   if (!castId || add === null) return { state: s, woundsDue: 0, ...NO_FIGURE };
   if (s.corruption.log.some((e) => e.castId === castId)) return { state: s, woundsDue: 0, written: false, reason: "replay" };
   s.corruption.points += add;
-  s.corruption.log.push({ castId, at: at ?? null, points: add });
+  s.corruption.log.push({ castId, at: at ?? null, points: add, wounds: 0 });
   let multiples = 0;
   if (typeof wisdomScore === "number" && Number.isFinite(wisdomScore) && wisdomScore > 0) {
     multiples = Math.floor(s.corruption.points / wisdomScore);
@@ -116,6 +120,7 @@ export function addCorruption(state, { castId, at, points, wisdomScore, cap } = 
   const due = Math.max(s.corruption.wounds, Math.min(multiples, ceiling));
   const woundsDue = due - s.corruption.wounds;
   s.corruption.wounds = due;
+  s.corruption.log[s.corruption.log.length - 1].wounds = woundsDue;
   return { state: s, woundsDue, written: true };
 }
 
@@ -140,20 +145,75 @@ export function usableSets(items, needed) {
     .sort((a, b) => effectiveLevel(a) - effectiveLevel(b));
 }
 
-/** Add `marks` damage to an implement's state. A `marks` that is not a positive integer writes nothing (`"noFigure"`). */
-export function markDamage(state, { marks } = {}) {
+/**
+ * Add `marks` damage to an implement's state. A `marks` that is not a positive
+ * integer writes nothing (`"noFigure"`). With a `castId` the marks are logged
+ * under it, and an id the log already holds is a replay that writes nothing
+ * (`"replay"`); with none the damage is added and nothing is logged, so no
+ * revert by cast can take it back.
+ */
+export function markDamage(state, { marks, castId } = {}) {
   const s = itemState(state);
   if (markCount(marks) === null) return { state: s, ...NO_FIGURE };
+  if (castId && s.log.some((e) => e.castId === castId)) return { state: s, written: false, reason: "replay" };
   s.damage += marks;
+  if (castId) s.log.push({ castId, marks });
   return { state: s, written: true };
 }
 
-/** Clear an implement's damage. An undamaged implement writes nothing (`"empty"`). */
+/** Clear an implement's damage and the log of the casts that made it. An undamaged implement writes nothing (`"empty"`). */
 export function resetDamage(state) {
   const s = itemState(state);
   if (s.damage === 0) return { state: s, written: false, reason: "empty" };
   s.damage = 0;
+  s.log = [];
   return { state: s, written: true };
+}
+
+/**
+ * Take back one cast's mark on the actor: its stigma entries leave the ledger
+ * and its corruption entry leaves the log, the points falling by the entry's
+ * points and the wounds by the wounds it made due (never below 0). A cast that
+ * left neither writes nothing (`"nothing"`). The answer carries `removed`,
+ * `{stigma, points, wounds}`, what this call took off.
+ */
+export function unmarkCast(state, { castId } = {}) {
+  const s = actorState(state);
+  const removed = { stigma: 0, points: 0, wounds: 0 };
+  if (!castId) return { state: s, removed, written: false, reason: "nothing" };
+  const kept = s.stigma.filter((e) => e.castId !== castId);
+  removed.stigma = s.stigma.length - kept.length;
+  s.stigma = kept;
+  const entry = s.corruption.log.find((e) => e.castId === castId);
+  if (entry) {
+    const points = Number.isFinite(entry.points) ? entry.points : 0;
+    const wounds = Number.isFinite(entry.wounds) ? entry.wounds : 0;
+    const before = s.corruption.wounds;
+    s.corruption.points = Math.max(0, s.corruption.points - points);
+    s.corruption.wounds = Math.max(0, before - wounds);
+    s.corruption.log = s.corruption.log.filter((e) => e !== entry);
+    removed.points = points;
+    removed.wounds = before - s.corruption.wounds;
+  }
+  if (removed.stigma === 0 && !entry) return { state: s, removed, written: false, reason: "nothing" };
+  return { state: s, removed, written: true };
+}
+
+/**
+ * Take back one cast's damage on an implement: the damage falls by the marks
+ * the log holds for it (never below 0) and the entry leaves the log. A cast
+ * the log does not hold writes nothing (`"nothing"`). The answer carries
+ * `removed`, the marks taken off.
+ */
+export function unmarkDamage(state, { castId } = {}) {
+  const s = itemState(state);
+  const entry = castId ? s.log.find((e) => e.castId === castId) : null;
+  if (!entry) return { state: s, removed: 0, written: false, reason: "nothing" };
+  const marks = Number.isFinite(entry.marks) ? entry.marks : 0;
+  const before = s.damage;
+  s.damage = Math.max(0, before - marks);
+  s.log = s.log.filter((e) => e !== entry);
+  return { state: s, removed: before - s.damage, written: true };
 }
 
 /** The actor's ceremony state, in full shape. */
@@ -190,6 +250,16 @@ export function recordCorruption(actor, args) {
 /** `markDamage` on an item's flag. */
 export function markItemDamage(item, args) {
   return apply(item, markDamage(flagOf(item), args));
+}
+
+/** `unmarkCast` on an actor's flag; see there for the arguments and the answer. */
+export function unrecordCast(actor, args) {
+  return apply(actor, unmarkCast(flagOf(actor), args));
+}
+
+/** `unmarkDamage` on an item's flag; see there for the arguments and the answer. */
+export function unmarkItemDamage(item, args) {
+  return apply(item, unmarkDamage(flagOf(item), args));
 }
 
 /** `resetDamage` on an item's flag. */

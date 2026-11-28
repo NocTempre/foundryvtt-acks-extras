@@ -50,6 +50,9 @@ function clean(cell) {
   return s.replace(MINUS_FORMS, "-").replace(/[*\u2020\u2021]+/g, "").replace(/\s+/g, " ").trim();
 }
 
+/** `clean`, for a caller that reads a cell the way these readers do (a time cell for its duration). */
+export { clean as cleanCell };
+
 /** `clean`'s sign and digits as a number; `-0` is 0. */
 const signed = (sign, digits) => {
   const n = Number(digits);
