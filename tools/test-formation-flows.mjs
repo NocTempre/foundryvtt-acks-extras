@@ -7966,7 +7966,8 @@ await scenario("a party save and the rations take an `only` predicate: an actor 
     assert.ok(card.includes("Only Mine") && !card.includes("Only Theirs"), "the refused member is neither fed nor reported");
 
     await engine.consumeRations(party);
-    assert.deepEqual([rationsOf(mine), rationsOf(theirs)], [1, 2], "with no predicate every member is fed");
+    assert.deepEqual([rationsOf(mine), rationsOf(theirs)], [2, 2], "with no predicate every member not yet fed today is fed");
+    assert.ok(String(chat.at(-1).content).includes("chat.rationsAlready"), "and the one the earlier press fed whole is listed as already fed");
   } finally {
     await mine.delete();
     await theirs.delete();
@@ -8005,6 +8006,8 @@ await scenario("the Supplies press spends only what the supply reader calls food
       flags: { "acks-extras": { cookbook: { id: "def.equip.rationsStandard" } } },
     }]);
     await stamped.update({ "system.quantity": 0 });
+    // The press above fed the member a whole day, so a press again skips them; the mark is cleared to ask what an unsized ration does.
+    await actor.setFlag("acks-extras", "fedOn", null);
     const heard = chat.length;
     await engine.consumeRations(party);
     assert.equal(unsized.system.quantity, 2, "an unsized ration is left alone");
@@ -8066,14 +8069,21 @@ await scenario("the Supplies press spends through the shared consumer: a part-da
     assert.ok(card.includes("chat.rationsMissing") && card.includes("Spend Press 1"), "the member with an unsized ration is hungry");
     assert.equal(bare.system.quantity, 2, "and the unsized ration is untouched");
     const dayKey = formation().travel?.dayCount ?? 0;
-    assert.equal(party.actors[0].getFlag(MODULE_ID, "fedOn"), dayKey, "the member fed is marked with the formation's End-day counter");
+    assert.deepEqual(party.actors[0].getFlag(MODULE_ID, "fedOn"), { formation: formation().id, day: dayKey, days: 1 }, "the member fed is marked with the formation, its End-day counter and the day given");
     assert.equal(party.actors[1].getFlag(MODULE_ID, "fedOn"), undefined, "the hungry one is not");
     await engine.consumeRations(formation());
+    assert.deepEqual([loaf.system.quantity, loaf.flags["acks-extras"].uses], [1, 1], "a press again on the same day draws nothing for a member given the whole day");
+    assert.ok(String(chat.at(-1).content).includes("chat.rationsAlready"), "and lists them as already fed");
+    const nextDay = (n) => model.patchFormation(party.id, (rec) => { rec.travel = { ...(rec.travel ?? {}), dayCount: n }; });
+    await nextDay(dayKey + 1);
+    await engine.consumeRations(formation()); // the second day's press
+    await nextDay(dayKey + 2);
     await engine.consumeRations(formation());
     assert.deepEqual([loaf.system.quantity, loaf.flags["acks-extras"].uses], [0, 0], "the third day finishes the unit; the stack stays");
     assert.ok(String(chat.at(-1).content).includes("Trail Loaf (3/3)"));
+    await nextDay(dayKey + 3);
     await engine.consumeRations(formation());
-    assert.equal(party.actors[0].getFlag(MODULE_ID, "fedOn"), dayKey, "an empty pack leaves the earlier mark as it was");
+    assert.deepEqual(party.actors[0].getFlag(MODULE_ID, "fedOn"), { formation: formation().id, day: dayKey + 2, days: 1 }, "an empty pack leaves the earlier mark as it was");
   } finally {
     game.user = prior;
     await disbandProvisioned(party);
@@ -8166,6 +8176,123 @@ await scenario("a member the press fed for the day is neither dealt food nor spe
     const next = await runProvisionDay(model.getFormation(party.id));
     assert.equal(next.spent.food, 2, "both are spent for on the next day");
     assert.deepEqual([a.system.quantity, b.system.quantity], [1, 0]);
+  } finally {
+    game.user = prior;
+    await disbandProvisioned(party);
+  }
+});
+
+const { fedPartOf } = await import("../scripts/formation/provision-spend.mjs");
+
+await scenario("a member the press gave part of a day is marked for the part, and End day deals them as any mouth but spends only the rest: the day's food is the part plus the spend", async () => {
+  const party = await provisionParty("Spend Part", [[loafItem(1, 0.5)], [loafItem(4)]]);
+  const prior = game.user;
+  game.user = game.users.get("GM1");
+  try {
+    await game.settings.set(MODULE_ID, "provisionSharing", "even");
+    const [member, other] = party.actors;
+    const before = chat.length;
+    await engine.consumeRations(model.getFormation(party.id), { only: (actor) => actor.id === member.id });
+    assert.deepEqual(member.getFlag(MODULE_ID, "fedOn"), { formation: party.id, day: 0, days: 0.5 }, "the press marks the half day it gave");
+    const card = String(chat.at(before).content);
+    assert.ok(card.includes("Spend Part 0") && card.includes("chat.rationsMissing"), "the member is listed fed and short");
+
+    const day = await runProvisionDay(model.getFormation(party.id));
+    assert.deepEqual(day.report.map((r) => r.meal.food), ["full", "full"], "the press's half and the half End day dealt are a whole day");
+    assert.equal(day.report[0].spent.food.days, 0.5, "End day spent only the rest of the day for the part-fed member");
+    assert.equal(day.report[1].spent.food.days, 1);
+    assert.equal(day.spent.food, 1.5, "never a second whole day for the member the press began");
+    assert.equal(member.getFlag(MODULE_ID, SURVIVAL_FLAG).shortFoodRun, 0, "and their ladder is not charged short");
+  } finally {
+    game.user = prior;
+    await disbandProvisioned(party);
+  }
+});
+
+await scenario("with nothing left to deal, a member the press gave half a day reaches the half level on that part alone, not the none level", async () => {
+  const party = await provisionParty("Spend Part Short", [[loafItem(1, 0.5)], []]);
+  const prior = game.user;
+  game.user = game.users.get("GM1");
+  try {
+    await game.settings.set(MODULE_ID, "provisionSharing", "even");
+    const [member, empty] = party.actors;
+    await engine.consumeRations(model.getFormation(party.id), { only: (actor) => actor.id === member.id });
+    const day = await runProvisionDay(model.getFormation(party.id));
+    assert.deepEqual(day.report.map((r) => r.meal.food), ["half", "none"], "the part counts as half a day");
+    assert.equal(day.spent.food, 0, "End day had nothing to spend");
+    assert.equal(member.getFlag(MODULE_ID, SURVIVAL_FLAG).shortFoodRun, 1, "the short run moves for the part-fed member");
+    assert.deepEqual([member, empty].map((a) => a.getFlag(MODULE_ID, SURVIVAL_FLAG).noFoodRun), [0, 1], "and the no-food run only for the one who ate nothing");
+  } finally {
+    game.user = prior;
+    await disbandProvisioned(party);
+  }
+});
+
+await scenario("a second press on the same day tops a part-fed member up with only what is still owed, a third finds them fed, and a bare mark or another party's mark is read as each shape means", async () => {
+  const party = await provisionParty("Spend Topup", [[loafItem(1, 0.5)], [loafItem(3)]]);
+  const prior = game.user;
+  game.user = game.users.get("GM1");
+  try {
+    await game.settings.set(MODULE_ID, "provisionSharing", "even");
+    const [member, other] = party.actors;
+    const press = () => engine.consumeRations(model.getFormation(party.id), { only: (actor) => actor.id === member.id });
+    await press();
+    assert.equal(fedPartOf(member, model.getFormation(party.id)), 0.5);
+    const [food] = await member.createEmbeddedDocuments("Item", [loafItem(3)]);
+    await press();
+    assert.deepEqual([food.system.quantity, food.flags["acks-extras"].uses], [3, 0.5], "the second press drew the half day still owed, not a second whole day");
+    assert.deepEqual(member.getFlag(MODULE_ID, "fedOn"), { formation: party.id, day: 0, days: 1 }, "and added it to the mark");
+    const before = chat.length;
+    await press();
+    assert.deepEqual([food.system.quantity, food.flags["acks-extras"].uses], [3, 0.5], "a third press draws nothing");
+    assert.ok(String(chat.at(before).content).includes("chat.rationsAlready"), "and lists the member as already fed");
+
+    // A member the press gave a whole day takes no share from End day.
+    const day = await runProvisionDay(model.getFormation(party.id));
+    assert.equal(day.report[0].spent.food.days, 0);
+    assert.equal(day.spent.food, 1, "End day spent for the member the press did not feed alone");
+
+    // A bare number is a whole day for that counter, in any formation; another counter is no mark.
+    await member.setFlag(MODULE_ID, "fedOn", 0);
+    assert.equal(fedPartOf(member, model.getFormation(party.id)), 1);
+    assert.equal(fedPartOf(member, { id: "elsewhere", travel: { dayCount: 0 } }), 1);
+    await member.setFlag(MODULE_ID, "fedOn", 1);
+    assert.equal(fedPartOf(member, model.getFormation(party.id)), 0, "a bare number for another day counts nothing");
+    await member.setFlag(MODULE_ID, "fedOn", { formation: party.id, day: 0, days: 5 });
+    assert.equal(fedPartOf(member, model.getFormation(party.id)), 1, "a mark is held to one day");
+    assert.equal(fedPartOf(other, model.getFormation(party.id)), 0, "no mark counts nothing");
+  } finally {
+    game.user = prior;
+    await disbandProvisioned(party);
+  }
+});
+
+await scenario("a member fed in another party at the same counter is dealt and spent for by this party's End day, and a bare mark from before is a whole day for either", async () => {
+  const party = await provisionParty("Spend Moved", [[loafItem(3)], [loafItem(3)]]);
+  const prior = game.user;
+  game.user = game.users.get("GM1");
+  try {
+    await game.settings.set(MODULE_ID, "provisionSharing", "even");
+    const [[a], [b]] = party.items;
+    const elsewhere = { id: "elsewhere-party", name: "Elsewhere", members: [{ actorId: party.actors[0].id }], travel: { dayCount: 0 } };
+    await engine.consumeRations(elsewhere);
+    assert.equal(a.system.quantity, 2, "the other party's press fed the member");
+    assert.equal(fedPartOf(party.actors[0], elsewhere), 1, "that party still counts them fed");
+    assert.equal(fedPartOf(party.actors[0], model.getFormation(party.id)), 0, "this party at the same counter does not");
+    const day = await runProvisionDay(model.getFormation(party.id));
+    assert.equal(day.report[0].spent.food.days, 1, "this party spent a day for them");
+    assert.equal(day.spent.food, 2, "and for the other member");
+    assert.deepEqual([a.system.quantity, b.system.quantity], [1, 2], "each member's own pack gave its own share");
+
+    // A bare number from before the mark named a party counts as a whole day, whichever party closes it.
+    await party.actors[1].setFlag(MODULE_ID, "fedOn", 0);
+    const old = await runProvisionDay(model.getFormation(party.id));
+    assert.equal(old.report[1].spent.food.days, 0, "End day spends nothing for a member a bare mark covers");
+    assert.equal(old.report[1].meal.food, "full");
+    const heard = chat.length;
+    await engine.consumeRations(model.getFormation(party.id), { only: (actor) => actor.id === party.actors[1].id });
+    assert.equal(b.system.quantity, 2, "and a press skips them");
+    assert.ok(String(chat.at(heard).content).includes("chat.rationsAlready"));
   } finally {
     game.user = prior;
     await disbandProvisioned(party);
@@ -8607,7 +8734,7 @@ await scenario("the party sheet's presses follow what a seat owns: a player's ch
     assert.deepEqual([rationsOf(mine), rationsOf(theirs)], [2, 3]);
     seat("GM1");
     await SHARED_ACTIONS.consumeRations.call(app);
-    assert.deepEqual([rationsOf(mine), rationsOf(theirs)], [1, 2], "the Judge feeds every member");
+    assert.deepEqual([rationsOf(mine), rationsOf(theirs)], [2, 2], "the Judge feeds every member not yet fed today");
 
     // Deal XP: the Rewards window opens only to a seat owning every participant.
     let prompted = 0;

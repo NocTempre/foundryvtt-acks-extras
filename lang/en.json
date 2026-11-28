@@ -3685,6 +3685,7 @@
       "encounterDetail": "Maximum encounter distance {distance}'. Occurs at minute {minute} of the turn. Roll on the dungeon's encounter table and run the encounter (RR p. 280).",
       "rationsTitle": "rations consumed",
       "rationsMissing": "No rations found for: {names}",
+      "rationsAlready": "Already fed today: {names}",
       "saveTitle": "{save} saving throw",
       "saveMagical": "Against a magical effect: each character's bonus vs magic and WIS modifier apply.",
       "saveMundane": "Against a mundane effect: no bonus vs magic, no WIS modifier.",

@@ -2639,17 +2639,27 @@ the same day twice.
 - **`spendShares(actors, shares, spend)`** draws each member's share from their
   own pack first and what is left owing from the rest of the order's, in member
   order.
-- **The press** (`consumeRations`) spends one day a member through `spendFood`
-  and reports who ate what and who is out. A member fed a whole day is marked
-  `flags["acks-extras"].fedOn` with the formation's End-day counter
-  (`fedDayOf`: `travel.dayCount`, which only `endDay` advances). The press
-  repeats on request; only End day reads the mark.
+- **The press** (`consumeRations`) spends a day a member through `spendFood`
+  and reports who ate what and who is out. A member it spent anything for, a
+  whole day or part, is marked `flags["acks-extras"].fedOn` as
+  `{formation, day, days}`: the formation's id, its End-day counter
+  (`fedDayOf`: `travel.dayCount`, which only `endDay` advances) and the days
+  given, up to one. A member it gave nothing keeps the mark they had. A press
+  again on the same day for the same formation asks only for what the mark
+  says is owed (`1 - days`) and adds what it spent; a member marked a whole
+  day is skipped and listed as already fed.
 - **End day** (`runProvisionDay`) deals the pooled food and water and spends
-  what it dealt through `spendShares`: the food spent is the supply less what
-  remained, the water likewise. A member whose `fedOn` equals the formation's
-  counter (`fedDayOf`) is counted fed in full for food, is
-  dealt none and is spent nothing for; End day advances the counter, so the
-  mark is stale on the next day and is never cleared. The counter is the
+  what it dealt through `spendShares`. It reads the mark through `fedPartOf`,
+  which counts a mark only where its formation and day match the formation
+  being closed, and reads a bare number, the shape an earlier release wrote,
+  as a whole day for that counter in any formation. A member given a whole day
+  is counted fed in full, dealt none and spent nothing for. A member given part
+  of a day is dealt as any mouth, spent for no more than the rest of the day,
+  and takes the level the press's part plus that spend reach (placed by
+  `dealProvisions` on one mouth), so the day's food is the part plus the spend
+  and never more than one day; the food spent is then less than the supply
+  less what remained by what the cap held back. End day advances the counter,
+  so the mark is stale on the next day and is never cleared. The counter is the
   End-day count alone, so a clock moved ahead with no End day leaves a mark
   matching, which errs toward not charging. The result carries `spent: {food, water}` and, per
   member, what was drawn and from whose pack.

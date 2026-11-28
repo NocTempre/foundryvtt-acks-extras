@@ -878,9 +878,10 @@ Steps, on the party sheet's Wilderness tab
 (`[data-action='tab'][data-tab='mode']`):
 
 1. On the GM seat, press Supplies (`[data-action='consumeRations']`).
-   *Observable:* A's loaf is at 0, and A's `fedOn` equals the formation's
-   `travel.dayCount`. The press card names B as having no rations, and B
-   has no `fedOn`.
+   *Observable:* A's loaf is at 0, and A's `fedOn` is
+   `{formation: <its id>, day: <travel.dayCount>, days: 1}`. The press card
+   names B as having no rations, and B has no `fedOn`. A second press lists A
+   as already fed and spends nothing.
 2. Press End day (`[data-action='travelEndDay']`). *Observable:*
    - `dayCount` is one higher, and A is counted fed (no run moved).
    - Every vessel's `provision.left` is 0, with its quantity kept.

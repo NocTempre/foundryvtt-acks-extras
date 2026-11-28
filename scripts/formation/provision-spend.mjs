@@ -16,15 +16,55 @@ import { unset } from "../lib/util.mjs";
 import { quantityOf } from "../lib/storage-logic.mjs";
 import { EPSILON, figureOf, flagOf, provisionOf, tidy } from "./provisions.mjs";
 
-/** The actor flag naming the day the Supplies press last fed a member, as the formation's End-day counter (`fedDayOf`). */
+/**
+ * The actor flag recording what the Supplies press gave a member:
+ * `{formation, day, days}`, the formation's id, its End-day counter (`fedDayOf`)
+ * and the days of food spent, up to one. Read it through `fedPartOf`.
+ */
 export const FED_FLAG = "fedOn";
 
 /**
  * The day a formation is in, for `FED_FLAG`: its End-day counter, which only
  * End day advances. The press writes it and End day compares it, so a member
- * fed once is not fed again for the same day however the clock has moved.
+ * fed once is not fed again for the same day however the clock has moved. The
+ * counter alone does not name a party, so the mark carries the formation too.
  */
 export const fedDayOf = (formation) => Number(formation?.travel?.dayCount) || 0;
+
+/** The formation id as the mark stores it; a formation with no id is the empty key. */
+const fedKey = (formation) => String(formation?.id ?? "");
+
+/**
+ * The days of food the Supplies press has given a member for the day a
+ * formation is closing: 0 to 1, and 0 where the mark names another formation or
+ * another day. A whole day is 1 (within `EPSILON`).
+ *
+ * @param {object} actor
+ * @param {object} formation the formation being fed or closed
+ * @returns {number}
+ */
+export function fedPartOf(actor, formation) {
+  const mark = actor?.getFlag?.(MODULE_ID, FED_FLAG);
+  const day = fedDayOf(formation);
+  // A bare number is a whole day for that counter, in any formation.
+  if (typeof mark === "number") return mark === day ? 1 : 0;
+  if (!mark || typeof mark !== "object") return 0;
+  if (mark.formation !== fedKey(formation) || Number(mark.day) !== day) return 0;
+  return Math.min(1, Math.max(0, Number(mark.days) || 0));
+}
+
+/**
+ * Record on a member that the press has given `days` of food for the day the
+ * formation is in. `days` is the whole of today's part, the earlier press's
+ * included, and is held to one day.
+ */
+export async function markFed(actor, formation, days) {
+  await actor.setFlag(MODULE_ID, FED_FLAG, {
+    formation: fedKey(formation),
+    day: fedDayOf(formation),
+    days: Math.min(1, tidy(Math.max(0, Number(days) || 0))),
+  });
+}
 
 /** What the press spends: food and nothing else. */
 const FOOD_ONLY = Object.freeze(["food"]);

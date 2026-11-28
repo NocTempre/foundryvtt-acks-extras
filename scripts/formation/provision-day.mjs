@@ -18,10 +18,10 @@
 import { MODULE_ID, WATER_PATTERN } from "./constants.mjs";
 import { getMemberActor, hasAbility, patchFormation, realMembers } from "./formation-model.mjs";
 import {
-  LEVEL_SHARE, SETTING_SHARE_POLICY, daysCarried, provisionDay, provisionOf, tidy, unsizedProvisions,
+  EPSILON, LEVEL_SHARE, SETTING_SHARE_POLICY, daysCarried, dealProvisions, provisionDay, provisionOf, tidy, unsizedProvisions,
 } from "./provisions.mjs";
 import {
-  FED_FLAG, FOOD_AND_GAME, fedDayOf, refillActor, spendFood, spendShares, spendWater,
+  FOOD_AND_GAME, fedPartOf, refillActor, spendFood, spendShares, spendWater,
 } from "./provision-spend.mjs";
 import {
   HELD, advanceSurvival, advanceExposureHour, survivalOf, freshSurvival, setRung,
@@ -300,10 +300,14 @@ async function walkExposure(state, { hours, band, protectedFrom, atHeatSource, w
  * The pool is every member's sized food and water. It is dealt under the
  * sharing policy, then taken out of the packs through `spendShares`: each
  * member's share from their own pack first, then from the rest of the order's,
- * in member order, so the food and water spent are exactly what was dealt. A
- * member the Supplies press fed for the day being ended (`FED_FLAG` holds the
- * formation's End-day counter, `fedDayOf`) is counted fed in full and neither
- * dealt nor spent for.
+ * in member order, so the food and water spent are what was dealt. What the
+ * Supplies press gave a member for the day being ended is read through
+ * `fedPartOf`, which counts a mark only for this formation and this End-day
+ * counter. A member given a whole day is counted fed in full and neither dealt
+ * nor spent for. A member given part of a day is dealt as any mouth, but is
+ * spent for no more than the rest of the day, and the level their ladder walks
+ * is the one the press's part and what End day spent together reach, so the
+ * day's food is the press's part plus the spend, never more than one day.
  * A member dealt less than full of a kind while carrying an item of that kind
  * with no size has that ladder held: left as it was, and named on the card.
  *
@@ -324,8 +328,9 @@ export async function runProvisionDay(formation) {
   if (!actors.length) return null;
 
   const travel = travelOf(formation);
-  const closing = fedDayOf(formation);
-  const fedToday = actors.map((a) => a.getFlag(MODULE_ID, FED_FLAG) === closing);
+  // The days of food the press gave each member for the day being closed.
+  const given = actors.map((a) => fedPartOf(a, formation));
+  const fedToday = given.map((part) => part >= 1 - EPSILON);
 
   const food = actors.reduce((n, a) => n + foodDaysOf(a), 0);
   const water = actors.reduce((n, a) => n + waterDaysOf(a), 0);
@@ -337,17 +342,27 @@ export async function runProvisionDay(formation) {
     food, water, policy: policy(), waterNeed: burden.waterNeed,
   });
 
-  // The levels dealt, by member: a member fed already is full and takes no share.
+  // A member fed a whole day is full and takes no share. One fed part of a day
+  // is dealt as any mouth, is spent for no more than the rest of the day, and
+  // takes the level the press's part and the share together reach.
   let nextFood = 0;
-  const meals = actors.map((_, i) => ({
-    food: fedToday[i] ? "full" : (day.food.levels[nextFood++] ?? "none"),
-    water: day.water.levels[i] ?? "none",
-  }));
+  const foodShares = [];
+  const meals = actors.map((_, i) => {
+    let level = "full";
+    let share = 0;
+    if (!fedToday[i]) {
+      const dealt = day.food.levels[nextFood++] ?? "none";
+      share = Math.min(LEVEL_SHARE[dealt], tidy(1 - given[i]));
+      level = given[i] > EPSILON ? dealProvisions({ mouths: 1, supply: tidy(given[i] + share), policy: "even" }).levels[0] : dealt;
+    }
+    foodShares.push(share);
+    return { food: level, water: day.water.levels[i] ?? "none" };
+  });
 
   // What the levels cost, drawn from the packs and vessels.
   const foodDrawn = await spendShares(
     actors,
-    meals.map((m, i) => (fedToday[i] ? 0 : LEVEL_SHARE[m.food])),
+    foodShares,
     (actor, days) => spendFood(actor, days, { kinds: FOOD_AND_GAME }),
   );
   const waterDrawn = await spendShares(actors, meals.map((m) => LEVEL_SHARE[m.water] * burden.waterNeed), spendWater);

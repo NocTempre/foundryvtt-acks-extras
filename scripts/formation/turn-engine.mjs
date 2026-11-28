@@ -25,7 +25,7 @@ import { roadDistance } from "../battlemap/roads.mjs";
 import { feetPerUnit, isExpeditionScale, sceneFeetPerCell, sceneMilesPerCell } from "../lib/distance-units.mjs";
 import { lightFigures, prepareToLight } from "../lib/light.mjs";
 import { EPSILON } from "./provisions.mjs";
-import { FED_FLAG, fedDayOf, spendFood } from "./provision-spend.mjs";
+import { fedPartOf, markFed, spendFood } from "./provision-spend.mjs";
 import { citeOf } from "../lib/tables.mjs";
 import { tokenCentre } from "../lib/token-centre.mjs";
 import { equipForLight } from "./judge-override.mjs";
@@ -288,29 +288,39 @@ export async function encounterCheck(formation, { manual = false, params = null 
 
 /**
  * Spend one day of food per member through `spendFood`, the consumer End day
- * shares, and report who ate what and who is out. A member fed a whole day is
- * marked with the formation's End-day counter (`FED_FLAG`), so End day, which spends
- * for the same day, does not feed them again. Only food is spent, never hunted
- * game, and never an item with no size.
+ * shares, and report who ate what and who is out. Every member it spent
+ * anything for, a whole day or part, is marked with the formation, its End-day
+ * counter and the days given (`FED_FLAG`), so End day, which spends for the same
+ * day, counts what the press gave and does not feed them again. A member the
+ * press gave nothing keeps whatever mark they had. A press again on the same day
+ * for the same formation tops up: it asks only for the days the mark says are
+ * still owed, adds what it spent to the mark, and lists a member already given a
+ * whole day as already fed. Only food is spent, never hunted game, and never an
+ * item with no size.
  *
  * `only` is a predicate over a member's actor: one it refuses is neither fed
  * nor reported, so a seat feeds just the members whose packs it may write.
  */
 export async function consumeRations(formation, { only = null } = {}) {
-  const day = fedDayOf(formation);
   const fed = [];
   const hungry = [];
+  const already = [];
   for (const member of formation.members) {
     const actor = getMemberActor(member);
     if (!actor) continue;
     if (only && !only(actor)) continue;
-    const got = await spendFood(actor, 1);
+    const part = fedPartOf(actor, formation);
+    if (part >= 1 - EPSILON) {
+      already.push(actor.name);
+      continue;
+    }
+    const got = await spendFood(actor, 1 - part);
     if (got.spent > EPSILON) {
       const ration = got.from.map((f) => (f.perUnit > 1 ? `${f.name} (${f.eaten || f.perUnit}/${f.perUnit})` : f.name));
       fed.push({ name: actor.name, ration: ration.join(", ") });
+      await markFed(actor, formation, part + got.spent);
     }
     if (got.short > EPSILON) hungry.push(actor.name);
-    else await actor.setFlag(MODULE_ID, FED_FLAG, day);
   }
   let content = `<div class="acks-formation-card"><strong>${foundry.utils.escapeHTML(formation.name)}</strong> — ${loc("chat.rationsTitle")}<ul>`;
   for (const f of fed) content += `<li>${foundry.utils.escapeHTML(f.name)}: ${foundry.utils.escapeHTML(f.ration)}</li>`;
@@ -318,6 +328,7 @@ export async function consumeRations(formation, { only = null } = {}) {
   if (hungry.length) {
     content += `<p class="warning">${loc("chat.rationsMissing", { names: hungry.join(", ") })}</p>`;
   }
+  if (already.length) content += `<p>${foundry.utils.escapeHTML(loc("chat.rationsAlready", { names: already.join(", ") }))}</p>`;
   content += "</div>";
   await ChatMessage.create({ content, speaker: { alias: formation.name } });
 }
