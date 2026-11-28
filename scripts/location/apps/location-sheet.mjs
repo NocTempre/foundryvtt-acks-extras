@@ -384,9 +384,9 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
 
   /**
    * The Judge's lair section: the monster this place is the lair of (null where
-   * it is not imported, and its row is blank), the group it rolled (or why
-   * none), and whether a Roll would do anything. Null for a place that is no
-   * lair.
+   * it is not imported, and its row is blank but for the page it prints on,
+   * `monsterCite`, as the row's tooltip), the group it rolled (or why none), and
+   * whether a Roll would do anything. Null for a place that is no lair.
    */
   static async #lairView(actor) {
     const state = await lairState(actor);
@@ -394,6 +394,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     const { monster, group } = state;
     return {
       monster: monster && { ...monster, tip: monster.cite ? loc("place.lair.monsterTip", { cite: monster.cite }) : loc("place.lair.monsterNoCite") },
+      monsterCite: state.monsterCite,
       group: group && { ...group, countLabel: group.total == null ? "" : `×${group.total}` },
       why: state.why,
       canRoll: state.canRoll,

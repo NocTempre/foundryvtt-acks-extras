@@ -456,6 +456,50 @@ await ok("the sheet reads a shelf place as one that cannot roll, and says where 
   assert.deepEqual([world.shelved, world.canRoll], [false, true]);
 });
 
+/** A cookbook the importer's api answers from: id -> the entry's page reference. */
+const cookbook = { "zz.page": "  Page 12 ", "zz.nocite": undefined };
+const asked = [];
+const importerApi = { cookbookCite: (id) => { asked.push(id); return String(cookbook[id] ?? "").trim(); } };
+
+await ok("a monster that is not imported gives the page it prints on, read from the importer's cookbook", async () => {
+  globalThis.acksExtras = { importer: importerApi };
+  try {
+    const state = await lairState(lairPlace({ of: "zz.page" }));
+    assert.deepEqual([state.monster, state.monsterCite], [null, "Page 12"]);
+    assert.deepEqual(asked, ["zz.page"], "asked for the lair's own monster id");
+    assert.equal((await lairState(lairPlace({ of: "zz.unknown" }))).monsterCite, "", "an id the cookbook does not know has no page");
+    assert.equal((await lairState(lairPlace({ of: "zz.nocite" }))).monsterCite, "", "an entry with no page reference has none");
+  } finally {
+    delete globalThis.acksExtras;
+  }
+});
+
+await ok("an imported monster is its link and asks the cookbook nothing", async () => {
+  globalThis.acksExtras = { importer: { cookbookCite: (id) => { asked.push(id); return "Page 12"; } } };
+  asked.length = 0;
+  try {
+    const state = await lairState(lairPlace());
+    assert.deepEqual([state.monster.name, state.monsterCite], ["Beast", ""]);
+    assert.deepEqual(asked, []);
+  } finally {
+    delete globalThis.acksExtras;
+  }
+});
+
+await ok("with no importer, one that has not loaded, or one that throws, the page is blank and nothing throws", async () => {
+  const absent = lairPlace({ of: "zz.page" });
+  assert.equal((await lairState(absent)).monsterCite, "", "no api at all");
+  for (const importer of [{}, { cookbookCite: () => { throw new Error("cookbook not loaded"); } }, { cookbookCite: () => undefined }]) {
+    globalThis.acksExtras = { importer };
+    try {
+      const state = await lairState(absent);
+      assert.deepEqual([state.monster, state.monsterCite], [null, ""]);
+    } finally {
+      delete globalThis.acksExtras;
+    }
+  }
+});
+
 /* -------------------------------------------- */
 /*  Wiring the mocks do not reach               */
 /* -------------------------------------------- */
@@ -488,6 +532,11 @@ await ok("the sheet's Lair section is the Judge's alone, names its button, and h
   assert.doesNotMatch(open, /notImported|openPlace/, "a monster that is not imported leaves its row blank");
   assert.match(open, /Nothing to roll/, "why there is no group is on the surface, not only in a tooltip");
   assert.doesNotMatch(render({ lair: { monster: { uuid: "M", name: "Beast", tip: "" }, group: null, why: "", canRoll: true } }), /rollLair"[^>]*disabled/);
+  const row = (html) => html.match(/<li class="acks-extras-place-row"[^>]*>/)[0];
+  assert.match(row(render({ lair: { monster: null, monsterCite: "Page 12", group: null, why: "x", canRoll: false } })), /data-tooltip-text="Page 12"/, "a monster not imported: its row names the page it prints on");
+  assert.doesNotMatch(row(open), /data-tooltip/, "no page known: the row carries no tooltip");
+  assert.doesNotMatch(row(render({ lair: { monster: { uuid: "M", name: "Beast", tip: "Read" }, monsterCite: "", group: null, why: "", canRoll: true } })), /data-tooltip/, "an imported monster's row is its link alone");
+  assert.doesNotMatch(render({ lair: { monster: null, monsterCite: "Page 12", group: null, why: "x", canRoll: false } }), /title=/, "never a title attribute");
 });
 
 await ok("the lair flag has one writer: nothing outside lair.mjs and the importer's creation names the key", () => {

@@ -28,6 +28,7 @@
  *   browseAndLoad()  GM: pick a page, choose headings, load actors/items
  *   applyStats()     fill monster actors from the connected book
  *   forgetBooks()    drop this computer's remembered locations (not the shelf)
+ *   cookbookCite(id) the page reference a cookbook entry prints on, "" when unknown
  */
 import { MODULE_ID, LANG_PREFIX, ACTOR_TYPE, DEFAULT_IMG } from "./constants.mjs";
 import { bookText, CITE_CLASS, CITE_LINK_CLASS, sumsUpdate } from "./prose.mjs";
@@ -54,7 +55,7 @@ import { rawTablesOf } from "./raw-tables.mjs";
 import {
   initCookbook, loadCookbook, cookbookImport, cookbookImportIds, cookbookImportMonsters, cookbookRemoveImports, cookbookImportAbilities, cookbookImportAbilitiesDialog, cookbookUpdateAbilities,
   cookbookFillCompanions, cookbookPruneAbilities, registerAbilityDirectoryButtons, importAbility, cookbookDebug,
-  cookbookCount, cookbookScenePages, cookbookWalledScenes, refillMonster, resolveAbilities, proficiencyResolver,
+  cookbookCount, cookbookCite, cookbookScenePages, cookbookWalledScenes, refillMonster, resolveAbilities, proficiencyResolver,
   importEquipment, importAllEquipment, cookbookEquipmentIds,
   importWeapons, importArmor,
   importClasses, cookbookUpdateClasses, importTemplatePackages, importTraps, importSpells, importVariations, importVehicles, importMerchandise,
@@ -2716,6 +2717,8 @@ Hooks.once("ready", async () => {
     bookBytes: openBookBytes,
     cookbookImport, cookbookImportIds, cookbookImportMonsters, cookbookRemoveImports, cookbookImportAbilities, cookbookImportAbilitiesDialog, cookbookUpdateAbilities, cookbookFillCompanions, cookbookPruneAbilities,
     importAbility, cookbookDebug, cookbookCount,
+    /** The page reference a cookbook entry prints on, "" where the id is unknown: lib reads it through the api, never by import. */
+    cookbookCite,
     cookbookImportTables,
     cookbookImportJournals, cookbookImportPoiPlaces, cookbookImportMarketProfiles, cookbookImportFactions, cookbookImportRollTables, cookbookImportScenes, cookbookAudit, lastAudit,
     cookbookReimportShelf, reimportableShelves, cookbookReimportBook, reimportableBooks, cookbookReimportEntries,

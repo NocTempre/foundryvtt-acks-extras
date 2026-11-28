@@ -179,6 +179,18 @@ export const cookbookEntry = (fullId) => {
 };
 
 /**
+ * The page reference an entry prints on, trimmed: "" for an id no loaded cookbook
+ * knows, an entry that carries none, and before the cookbook has loaded. A surface
+ * reads it to point at a page for something not imported.
+ * @param {string} fullId
+ * @returns {string}
+ */
+export const cookbookCite = (fullId) => {
+  const cite = cookbookEntry(fullId)?.entry?.cite;
+  return typeof cite === "string" ? cite.trim() : "";
+};
+
+/**
  * Which book an entry is read from: the file's, else the entry's own.
  */
 export const bookOf = (found) => found?.cb?.book?.id ?? found?.entry?.book ?? null;

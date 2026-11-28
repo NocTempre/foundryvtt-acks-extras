@@ -220,7 +220,7 @@
         {{#if lair.shelved}}<span class="acks-extras-place-hint">{{lair.why}}</span>{{/if}}
       </div>
       <ul class="acks-extras-place-list">
-        <li class="acks-extras-place-row" data-place-uuid="{{lair.monster.uuid}}">
+        <li class="acks-extras-place-row" data-place-uuid="{{lair.monster.uuid}}"{{#unless lair.monster}}{{#if lair.monsterCite}} data-tooltip-text="{{lair.monsterCite}}"{{/if}}{{/unless}}>
           <span class="acks-extras-place-hint">{{localize "ACKS-LOCATION.place.lair.monster"}}</span>
           {{#if lair.monster}}
           <a data-action="openPlace" class="acks-extras-place-name" data-tooltip-text="{{lair.monster.tip}}">{{lair.monster.name}}</a>

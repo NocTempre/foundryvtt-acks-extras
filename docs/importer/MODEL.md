@@ -2434,8 +2434,14 @@ roster with the new one.
 Two things call it. A party token created on the Scene a place is
 (`formation/module.mjs`' `createToken` path, which a teleport also fires, through
 the location api's `locationOfScene`) rolls the lair on the primary GM's window.
-The location sheet's Lair section (Contents tab, GM seats) shows the monster or
-"not imported", the group or why there is none, and a Roll button, which is the
+The location sheet's Lair section (Contents tab, GM seats) shows the monster, the
+group or why there is none, and a Roll button. A monster not imported leaves its
+row blank, and the row's tooltip names the page the monster prints on:
+`lairState` reads it as `monsterCite` from the importer's `cookbookCite(id)` (the
+entry's own page reference, resolved at render through `acksExtras.importer`,
+since lib never imports the importer), blank before the cookbook has loaded and
+for an id it does not know, in which case the row carries no tooltip. The Roll
+button is the
 way to roll a lair that has no Scene once its place is a world document; on a
 shelf place the button is disabled and the section says a lair rolls from its
 world copy.

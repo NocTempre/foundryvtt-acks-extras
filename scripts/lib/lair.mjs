@@ -36,6 +36,19 @@ export function lairWhy(reason, { count = "", unit = "" } = {}) {
   return loc(`why.${reason}`, { count, unit });
 }
 
+/**
+ * The page a monster that is not imported prints on, from the importer's cookbook:
+ * "" before the importer has loaded, with no importer, or for an id it does not know.
+ * Read through the importer's api, since lib never imports the importer.
+ */
+function monsterPage(of) {
+  try {
+    return String(globalThis.acksExtras?.importer?.cookbookCite?.(of) ?? "");
+  } catch {
+    return "";
+  }
+}
+
 /** The group a lair holds, or null where it holds none or the Judge deleted it. */
 const heldGroup = (lair) => (lair?.group ? docOf(lair.group) : null);
 
@@ -116,7 +129,9 @@ export function rollLair(place, { context = DEFAULT_CONTEXT } = {}) {
 /**
  * What the location sheet shows of a lair: its monster, its group with its count,
  * whether the place is shelved, and whether a Roll would do anything and why not.
- * Null for a place that is no lair.
+ * `monsterCite` is the page the monster prints on, read only while the monster is
+ * not imported ("" otherwise, and where the cookbook does not know it). Null for a
+ * place that is no lair.
  * @param {Actor} place
  * @param {{context?: "dungeon"|"wilderness"}} [options]
  */
@@ -130,6 +145,7 @@ export async function lairState(place, { context = DEFAULT_CONTEXT } = {}) {
   const stack = held?.system?.stacks?.[0];
   return {
     monster: monster ? { uuid: monster.uuid, name: monster.name, cite: citeOf(monster) } : null,
+    monsterCite: monster ? "" : monsterPage(lair.of),
     group: held ? { uuid: held.uuid, name: held.name, total: stack?.rolled?.total ?? null, tip: stack ? countTip(stack, monster) : "" } : null,
     shelved,
     canRoll: plan.ok && !held && !shelved,

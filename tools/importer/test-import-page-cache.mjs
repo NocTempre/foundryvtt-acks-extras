@@ -22,7 +22,7 @@ import { importTables, tableRecipeBooks } from "../../scripts/importer/tables-bi
 import { TABLE_RECIPES } from "../../scripts/importer/table-recipes.mjs";
 import { pdfGuess } from "../../scripts/importer/table-extract.mjs";
 import * as services from "../../scripts/lib/services.mjs";
-import { initCookbook, loadCookbook, cookbookEntry, cookbookImportAbilities, cookbookUpdateAbilities } from "../../scripts/importer/cookbook.mjs";
+import { initCookbook, loadCookbook, cookbookEntry, cookbookCite, cookbookImportAbilities, cookbookUpdateAbilities } from "../../scripts/importer/cookbook.mjs";
 import { holdingReads, readForImport, repairFromEntry } from "../../scripts/importer/cookbook/read.mjs";
 import { abilityData } from "../../scripts/importer/cookbook/actor-import.mjs";
 import { laddersForEntry } from "../../scripts/importer/cookbook/classes.mjs";
@@ -279,6 +279,8 @@ function fetched(url) {
   const sessions = new Map();
   initCookbook({ sessionDocs: sessions });
   ok("the invented cookbook loads", await loadCookbook());
+  ok("an entry's page reference is read from the loaded cookbook", cookbookCite("def.prof.gamma") === "ZZ 2", cookbookCite("def.prof.gamma"));
+  ok("an id no cookbook holds, or none at all, has a blank page and nothing throws", cookbookCite("zz.unknown") === "" && cookbookCite(undefined) === "" && cookbookCite("") === "");
   const abilityBook = countingBook(4);
   await abilityBook.settle();
   sessions.set("zz", { doc: abilityBook });
