@@ -394,16 +394,14 @@ Animations"). Three things do not:
 
 ## One owner for the open and secret split
 
-`roll-audience.mjs` `postSecretThrow` owns the split for a secret throw: a
-public line and a card the Judges alone read. The initiative and surprise
-`postCards` and influence's public/secret post still make that split by hand
-and want to move onto it, or onto a helper taking an explicit policy
-(`secret`, `declared`, `public`). A trap crossing takes `secret` with no line:
-announcing that the party checked is what the 2026-08-18 secrecy ruling exists
-to prevent. A `postToJudges` from a player's seat shows its author the whole
-card, since an author always sees their own whisper unless it is `blind`
-(candidates `influence-app.mjs` and `henchmen/chat/cards.mjs`; the other
-callers are unchecked).
+`roll-audience.mjs` `postSecretThrow` is built and owns the split for a secret
+throw. The callers the formation roadmap's "One owner for chat visibility" row
+names (the initiative and surprise `postCards`, influence's hand-rolled split)
+are not on it yet, and that row's helper is now this file's to build.
+A `postToJudges` from a player's seat shows its author the whole card, since an
+author always sees their own whisper unless it is `blind` (candidates
+`influence-app.mjs` and `henchmen/chat/cards.mjs`; the other callers are
+unchecked).
 
 ## A creature that is bought, kept, trained and ridden
 

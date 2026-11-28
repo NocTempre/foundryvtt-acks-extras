@@ -1474,8 +1474,13 @@ self branch and never posts blind, and the system's hook shows a GM the body
 of every card.
 
 **Fixtures (as GM, each id recorded with `api.track`):**
-- "Secret Thrower", a `character` the Player seat owns, opened on this
-  module's sheet.
+- "Secret Thrower", marker `lib/f2-secret-throw`, a `character` the Player seat
+  owns, opened on this module's sheet.
+- "Judge Thrower", marker `lib/f2-secret-throw-judge`, a `character` no Player
+  owns (step 8).
+
+Every throw a player owner makes posts two messages, the public line
+(`postNotice`) and the blind post; the steps below read the blind post.
 
 Seat A is the Player seat; seat B is a second player seat that does not own
 the character. The Rolls tab's rows are
@@ -1489,13 +1494,13 @@ window is its header's.
 
 1. **A player listens.** On seat A press the Listen row, enter 2 and roll.
    **Observable:** the dialog states the visibility in a line and offers no
-   select. One message: `blind === true`, `whisper` equal to the GM ids,
+   select. Beside the public line, one blind message: `blind === true`, `whisper` equal to the GM ids,
    `rolls.length === 0`. On seat A the card's whole content is `???`: no
    title, no `.blindable`, no success or failure line and no total. On the GM
    seat it
    shows success or failure against the stored target and the dice with a
-   `+ 2[Situational]` term. On seat B `visible === false` and the log holds no
-   "privately rolled" line.
+   `+ 2[Situational]` term. On seat B the blind message has `visible === false`
+   and the log holds the public line and no "privately rolled" line.
 2. **A player searches with the skip key held.** On seat A,
    `actor.rollAdventuring("searching", {event: {[key]: true}})`.
    **Observable:** no dialog; the same facts as step 1; the Roll it resolves
@@ -1504,8 +1509,9 @@ window is its header's.
    **Observable:** the system's dialog with its roll-mode select, and a card
    posted under the mode chosen there.
 4. **The Judge throws.** On the GM seat, step 2's call for the same actor.
-   **Observable:** `blind === false` and `whisper` is that GM's id alone; on
-   seat A `visible === false`.
+   **Observable:** the public line posts too, since a player owns the actor;
+   the other message has `blind === false` and `whisper` that GM's id alone,
+   and on seat A `visible === false`.
 5. **A condition reaches it.** With a condition whose figure moves a throw on
    the character (the fixtures of "Conditions on the palette and on a roll"),
    repeat step 2.
@@ -1526,19 +1532,18 @@ window is its header's.
    repeat step 2.
    **Observable:** the call's fourth argument is the GM ids and its fifth is
    `true`; the message carries no `sound`. Delete the stub.
-8. **The public line, from two player seats and the GM seat.** Find or build
-   "Secret Thrower" under marker `lib/f2-secret-throw` (a `character` the
-   Player seat owns) and a second `character` under marker
-   `lib/f2-secret-throw-judge` that no Player owns. Repeat step 2 on seat A.
+8. **The public line, from two player seats and the GM seat.** Repeat step 2
+   on seat A, with seat A's chat mode set to a private one.
    **Observable:** two messages, in this order. The first is public (no
    `whisper`, `rolls.length === 0`), speaker the character, a card titled with
    its name, the subtitle "Searching" and the note "Rolled for the Judges.",
    with no figure and no success or failure word; it is `visible` on seats A
-   and B and on the GM seat. The second is step 1's blind message: `visible`
-   on the GM seat only, so seat A's log shows the `???` stub beside the line
-   and seat B's shows the line alone. Then, on the GM seat, throw for the
-   second character. **Observable:** one message, the whispered post of
-   step 4, and no line on any seat.
+   and B and on the GM seat, whatever mode seat A's selector holds. The second
+   is step 1's blind message: seat A's log shows its `???` stub beside the
+   line, seat B's shows the line alone (`visible === false` for the blind
+   message), the GM seat's shows both. Then, on the GM seat, throw for "Judge
+   Thrower". **Observable:** one message, the whispered post of step 4, and no
+   line on any seat.
 
 **Teardown.** `api.sweepTracked()`; delete the chat messages the steps posted
 by the ids read back from `game.messages`.
