@@ -522,7 +522,7 @@ auto-size off it. This feature's part: the preCreate auto-size, Map setup's "Res
 reset write `flags.acks-extras.sizeStamp` with the size, and a chip and the custom size do not. The flag names are in
 lib's constants and re-exported here. The cost it adds here is that Rescale skips a locked body until the reset clears its lock.
 
-## 2026-11-26 — The hex family is read from two boxes, and a map regular in its image is read in its own proportions
+## 2026-11-26 — The hex family is read from two boxes, and a map regular in its image is read in its own proportions — SUPERSEDED IN PART 2026-11-27
 
 **Ruled** (owner, 2026-11-25, on the defects in this release): "Bugs: just fix
 them." Design calls are the batch's, by three principles: every value has a
@@ -749,4 +749,62 @@ and **Wipe** cleared every sample at once with no hint and no way back.
 
 **Cost.** The cleared set is held by this client's session and is lost on a
 reload.
+
+## 2026-11-27 — The image reading answers where the canvas finds no hex, a row reads its family from either lattice, and a strip does not outrank a hex
+
+Three fit defects from batch B18 (T-0866, T-0594's row of four, T-0936),
+decided under the owner's "Bugs: just fix them" ruling and its three
+principles; a Judge is warned, never blocked, by a fit that may be wrong.
+
+**Decision.**
+- **The image reading answers where the canvas reading finds no hex**, with
+  its warning, and where it places more boxes than the canvas reading and
+  carries no family warning the canvas reading is free of. Hexes regular in
+  the image on a stretched scene, with the other family chosen, were refused
+  on every box ("no box is one hex", Apply disabled) because the one reading
+  that placed them also said the family was wrong; they now fit with the
+  other-family line, as the same boxes do on a true canvas.
+- **Two used boxes are always placed on both families' lattices, and the
+  lattice tells the family when either placement has a direction** (two node
+  positions along an axis, the centres rising along every axis spread on). A
+  row of boxes zigzags between two node heights on one family's lattice
+  while its centres stay level, and rises on the other's; one direction is
+  enough to tell which lattice holds the boxes.
+- **Between two groups of boxes that agree among themselves, the one smaller
+  by more than the size spread on some axis and larger by more than it on
+  none is the hex.** A box around two side-by-side hexes is as tall as one
+  hex and twice as wide, so "smaller on both axes", the old test, never told
+  it from the honest box under a hand's noise, and the box drawn first won.
+
+**New evidence** (offline at the fit's interface, 400 seeded draws of edge
+noise per set, re-measured on the batch's tip):
+- flat columns regular in the image on a 4:3 scene, rows chosen: no fit in
+  400 of 400 draws for one box, a pair, a row of four and a walk of five;
+  after, every draw fits with the other-family line (one box by shape; a pair
+  by lattice in 394, by shape in 6; the row and the walk by lattice);
+- pointy rows stretched 1.25x wide with columns chosen, a row of four: read
+  clean in 66 of 400 draws, after 0; the mirror, flat columns 1.25x tall with
+  rows chosen and four along i, 58 of 400, after 0;
+- a two-hex strip drawn before one honest box at 30.7 px hexes: the strip
+  set the hex in 130 of 400 draws, after 0, at 75 and 150 px 0 before and
+  after. No assertion of the battlemap suites flipped but the guard row
+  below; one that tolerated the clean row of four was tightened.
+
+**Supersedes in part** *2026-11-26 The hex family is read from two boxes*:
+its Decision bullet 2 (the image reading stands only with no family
+warning), its Decision bullet 1 where the centres had to rise on the chosen
+family's own placement, and its Cost bullet 2 (a row of exact boxes on the
+other family's lattice left the call to the shape). Kept: two boxes are
+enough, the other family must place two, and the canvas reading answers a
+scene whose image is squashed and drawn true.
+
+**Rejected.** *Gating the strip on a shape test alone*: the lone strip and
+the lone honest box differ only in aspect, which is the family question
+over again.
+
+**Cost.** A lone straight strip of two on a stretched scene with the right
+family chosen, refused before, now fits as one hex in 172 of 400 draws,
+each time with the line that the box may be a block. The guard row "pointy
+rows, odd/even, flat: the block alone" reads one box by shape with that line
+instead of failing.
 

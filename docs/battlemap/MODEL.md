@@ -401,20 +401,25 @@ nothing rewrites it.
   axis), so a regular hex drawn on a stretched picture still reads as one.
   Where the scene stretches hexes that are regular in the image, the fit
   reads the boxes a second time in the image's own proportions, and that
-  reading answers (`read: "image"`) only where it places more boxes than the
-  canvas one and carries no family warning. The fit places each box on a lattice cell outward from an anchor and fits
+  reading answers (`read: "image"`) where the canvas one finds no hex, and
+  where it places more boxes than the canvas one and carries no family
+  warning the canvas reading is free of. The fit places each box on a lattice cell outward from an anchor and fits
   one hex's size per axis from every placed box's edges, and from their
   centres once they span two cells along that axis. It leaves out, with a
   reason the box's row shows, a box that is not one hex (its proportions, a
   span of several hexes, or a size out of line with the rest) and a box too
   far from the others to place (`unreachable`, until a box between them is
-  drawn). Its confidence is the RMS of the edge residuals in image px against
+  drawn). Between two groups of boxes that agree among themselves, the one
+  smaller by more than `HEX_SIZE_SPREAD` on some axis and larger by more than
+  it on none is the hex, since a box around several hexes is larger along
+  the axes it spans and no smaller on any; otherwise the earlier group stands. Its confidence is the RMS of the edge residuals in image px against
   `TIGHT_PX` and `FAIR_PX`, a hand's accuracy being `HAND_PX`; fewer than
   three boxes never read tight, and a fit of three boxes or more that is not
   tight names its worst box. The family is read from the lattice once two
-  placed boxes hold two positions along an axis and their centres rise with
-  their nodes along every axis they spread on, and from the boxes' mean shape
-  otherwise. A family
+  used boxes are placed on both families' lattices and either placement holds
+  two positions along an axis with its centres rising with its nodes along
+  every axis they spread on (a row can zigzag on one family's lattice and
+  rise on the other's), and from the boxes' mean shape otherwise. A family
   the boxes argue against is a warning (`familyMismatch`, `familyAmbiguous`,
   and `familyMismatchLone` for a lone box that may be a block of hexes): the
   Judge's family stands and Apply stays enabled. `solveHexCalibration` scales

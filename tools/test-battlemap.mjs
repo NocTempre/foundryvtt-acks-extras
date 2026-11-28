@@ -1136,6 +1136,22 @@ function seeded(seed) {
   };
 }
 
+/** An edge's miss and a corner's miss, each up to `HAND_PX`, drawn in the order a hand draws a box. */
+const HAND = {
+  edge(b, rnd) {
+    const j = () => (rnd() * 2 - 1) * HAND_PX;
+    const left = b.x + j();
+    const right = b.x + b.w + j();
+    const top = b.y + j();
+    const bottom = b.y + b.h + j();
+    return { x: left, y: top, w: right - left, h: bottom - top };
+  },
+  position(b, rnd) {
+    const j = () => (rnd() * 2 - 1) * HAND_PX;
+    return { ...b, x: b.x + j(), y: b.y + j() };
+  },
+};
+
 // The four hex types, each as the probe the module would ask for it.
 const HEX_TYPES_UNDER_TEST = [
   { name: "pointy rows, odd", family: "hexRows", even: false, columns: false },
@@ -1385,6 +1401,30 @@ const relErr = (t, image, fit) => Math.max(Math.abs(fit.sizeX / (t.probe.refW * 
       }
     }
   }
+  // A strip of two hexes is as tall as one hex and twice as wide: the honest box
+  // is smaller than it on one axis and larger on none, and a hand's noise on both
+  // boxes does not change who the consensus is. Drawn first or second, the strip
+  // is the box left out and the honest box the hex, at the small hex and the
+  // large one.
+  for (const t of HEX_TYPES_UNDER_TEST) {
+    for (const [imageName, image] of Object.entries({ small: SMALL, large: IMAGES.large })) {
+      const cellsOf = t.columns ? [[10, 10], [11, 10]] : [[10, 10], [10, 11]];
+      for (const stripFirst of [true, false]) {
+        for (let seed = 1; seed <= 100; seed++) {
+          const where = `${t.name}, ${imageName}, ${stripFirst ? "strip" : "honest box"} first, seed ${seed}`;
+          const rnd = seeded(seed * 7919);
+          const strip = HAND.edge(around(t, image, cellsOf), rnd);
+          const honest = HAND.edge(hexBox(t, image, 4, 4), rnd);
+          const fit = fitFor(t, image, stripFirst ? [strip, honest] : [honest, strip]);
+          const [s, h] = stripFirst ? [0, 1] : [1, 0];
+          assert.equal(fit.ok, true, where);
+          assert.equal(fit.boxes[s].notOneHex, true, `${where}: the strip is left out`);
+          assert.equal(fit.boxes[h].notOneHex, false, `${where}: the honest box is the hex`);
+          near(fit.sizeX, honest.w, 1e-6, `${where}: the hex is the honest width`);
+        }
+      }
+    }
+  }
 }
 
 // A box of the other family's shape is not left out by its shape: where the
@@ -1599,22 +1639,6 @@ const relErr = (t, image, fit) => Math.max(Math.abs(fit.sizeX / (t.probe.refW * 
   assert.equal(strip.boxes[0].notOneHex, true);
 }
 
-/** An edge's miss and a corner's miss, each up to `HAND_PX`, drawn in the order a hand draws a box. */
-const HAND = {
-  edge(b, rnd) {
-    const j = () => (rnd() * 2 - 1) * HAND_PX;
-    const left = b.x + j();
-    const right = b.x + b.w + j();
-    const top = b.y + j();
-    const bottom = b.y + b.h + j();
-    return { x: left, y: top, w: right - left, h: bottom - top };
-  },
-  position(b, rnd) {
-    const j = () => (rnd() * 2 - 1) * HAND_PX;
-    return { ...b, x: b.x + j(), y: b.y + j() };
-  },
-};
-
 /** A box grown (or shrunk) about its own centre by a factor on both sides. */
 const grown = (b, f) => ({ x: b.x - (b.w * (f - 1)) / 2, y: b.y - (b.h * (f - 1)) / 2, w: b.w * f, h: b.h * f });
 
@@ -1820,12 +1844,12 @@ const LADDER = [[0, 0], [0, 1], [0, 3], [0, 8], [0, 25]];
       });
       // Exact boxes in a row read on columns with the nodes zigzagging between two
       // heights while the centres stay at one, so the centres do not rise with
-      // the nodes and the lattice has no direction to read: the pair is told by
-      // it, the four are not (the shape reads them as columns). A hand's noise
-      // gives most draws of the four a direction. Both stay loose.
+      // the nodes on that reading; they do on the rows reading of the same boxes,
+      // and either reading having a direction is enough for the lattice to tell.
+      // Both the pair and the four are told by it, and stay loose.
       hold(`${where}: as columns`, (d) => {
         const fit = fitAs(d, cols, t, cells, t);
-        return fit.ok && fit.confidence === "loose" && (cells.length > 2 || only(fit.warnings, "familyMismatch", "lattice"));
+        return fit.ok && fit.confidence === "loose" && only(fit.warnings, "familyMismatch", "lattice");
       });
     }
     // One such box has only its shape, which reads nearer columns; a second
@@ -1861,13 +1885,32 @@ const LADDER = [[0, 0], [0, 1], [0, 3], [0, 8], [0, 25]];
       }
     }
   }
+  // The mirror: flat columns drawn a quarter taller than the canvas says, read
+  // with pointy rows chosen. Four boxes along `i` stand in a column, so the rows
+  // reading has no direction and the columns reading has; the lattice still
+  // tells, from the draw of exact boxes and of every noisy one.
+  const [, , colsOdd, colsEven] = HEX_TYPES_UNDER_TEST;
+  const tall = { k: { x: IMAGES.large.k.x, y: IMAGES.large.k.y * 1.25 }, scale: IMAGES.large.scale };
+  for (const t of [colsOdd, colsEven]) {
+    for (let seed = 0; seed <= 100; seed++) {
+      const where = `${t.name}, four along i, rows chosen, ${seed ? `seed ${seed}` : "exact"}`;
+      const rnd = seeded(seed * 7919);
+      const boxes = boxesAt(t, tall, [[0, 0], [1, 0], [2, 0], [3, 0]]).map((b) => (seed ? HAND.edge(b, rnd) : b));
+      const fit = fitHexLattice({ boxes, probe: rows.probe, scale: tall.scale, otherProbe: t.probe });
+      assert.equal(fit.ok, true, where);
+      assert.equal(fit.used, 4, where);
+      assert.deepEqual(fit.warnings, [{ id: "familyMismatch", basis: "lattice" }], where);
+    }
+  }
 }
 
 // A map whose hexes are regular in the image, laid on a scene of another aspect,
 // is read in the image's own proportions where the canvas reading places fewer
 // boxes: Apply rescales each axis on its own, so the fit holds on the scene. The
-// canvas reading stands wherever it places as many boxes, or the image reading
-// carries a family warning.
+// canvas reading stands wherever it places as many boxes. An image reading that
+// places more stands when it carries no family warning or the canvas reading
+// carries one too; where the canvas reading finds no hex at all, the image one
+// stands with whatever warning it carries.
 {
   const [rows, rowsEven, cols, colsEven] = HEX_TYPES_UNDER_TEST;
   const flat = { k: IMAGES.large.k, scale: { x: 4 / 3, y: 1 } };
@@ -1895,6 +1938,29 @@ const LADDER = [[0, 0], [0, 1], [0, 3], [0, 8], [0, 25]];
       assert.ok(worst < SIZE_BOUND[setName], `${where}: size off by ${(100 * worst).toFixed(2)}% over every run`);
     }
   }
+  // The same flat columns with pointy rows chosen: the canvas reading places no
+  // box (the shape is nowhere near a rows hex), so the image reading is the one
+  // fit there is, and it stands with the family's warning on it. Where the
+  // lattice can tell, the warning is the lattice's; one box has the shape alone.
+  for (const t of [cols, colsEven]) {
+    for (const [setName, cells] of Object.entries(sets)) {
+      const where = `${t.name}, ${setName}, rows chosen`;
+      const reads = (boxes, label) => {
+        const fit = fitHexLattice({ boxes, probe: rows.probe, scale: flat.scale, otherProbe: t.probe });
+        assert.equal(fit.ok, true, `${where}, ${label}`);
+        assert.equal(fit.read, "image", `${where}, ${label}`);
+        assert.equal(fit.used, cells.length, `${where}, ${label}: every box used`);
+        assert.equal(fit.warnings.some((w) => w.id === "familyMismatch"), true, `${where}, ${label}: the family is named`);
+        if (cells.length === 1) assert.deepEqual(fit.warnings, [{ id: "familyMismatch", basis: "shape" }], `${where}, ${label}`);
+        return fit;
+      };
+      reads(boxesAt(t, flat, cells), "exact");
+      for (let seed = 1; seed <= 100; seed++) {
+        const rnd = seeded(seed * 7919);
+        reads(boxesAt(t, flat, cells).map((b) => HAND.edge(b, rnd)), `seed ${seed}`);
+      }
+    }
+  }
   // A canvas reading that places as many boxes stands: pointy rows regular in
   // the image read as the canvas reads them, a lone box's shape included.
   for (const t of [rows, rowsEven]) {
@@ -1919,9 +1985,11 @@ const LADDER = [[0, 0], [0, 1], [0, 3], [0, 8], [0, 25]];
     assert.equal(wrong.read, "canvas", `${t.name}: the wrong family`);
     assert.deepEqual(wrong.warnings, [{ id: "familyMismatch", basis: "lattice" }], `${t.name}: the wrong family`);
   }
-  // A box around a 2x2 block, alone or beside one honest box, reads as the canvas reads it.
+  // A box around a 2x2 block, alone or beside one honest box, reads as the canvas
+  // reads it, except where the canvas reads no hex at all and the image's reading
+  // is the only fit (pointy rows on the flat scene, the block alone).
   const GUARDED = {
-    "rows|flat": { alone: "fail|x", bh: "canvas|1|x-|familyMismatch/shape", hb: "canvas|1|-x|familyMismatch/shape" },
+    "rows|flat": { alone: "image|1|-|familyMismatch/shape", bh: "canvas|1|x-|familyMismatch/shape", hb: "canvas|1|-x|familyMismatch/shape" },
     "rows|stretched": { alone: "canvas|1|-|familyMismatch/shape", bh: "canvas|1|x-|familyAmbiguous/shape", hb: "canvas|1|-x|familyAmbiguous/shape" },
     "cols|flat": { alone: "canvas|1|-|", bh: "canvas|1|-x|", hb: "canvas|1|x-|" },
     "cols|stretched": { alone: "canvas|1|-|familyMismatch/shape", bh: "canvas|1|x-|familyAmbiguous/shape", hb: "canvas|1|-x|familyAmbiguous/shape" },

@@ -733,10 +733,14 @@ const hasHexBox = (probe) => probe?.refW > 0 && probe?.refH > 0;
  * The shape gate drops a box whose canvas aspect is outside the range the two
  * families span, widened by `HEX_SHAPE_LEAN` and by what `HAND_PX` does to that
  * box's own sides; the size consensus then keeps the largest group of boxes
- * whose sizes agree. Placement goes outward from an anchor, nearest first, one
- * reachable box at a time with the fit redone after each, so the span grows as
- * the nodes are known. The anchor is the box from which the most boxes can be
- * placed, the earliest on a tie.
+ * whose sizes agree, and between two equal groups that share no box the one
+ * clearly smaller (smaller by more than `HEX_SIZE_SPREAD` on some axis and
+ * larger by more than it on none), since a box that spans several hexes is
+ * larger than one hex along the axes it spans and no smaller on any. Placement
+ * goes outward from an anchor, nearest first, one reachable box at a time with
+ * the fit redone after each, so the span grows as the nodes are known. The
+ * anchor is the box from which the most boxes can be placed, the earliest on a
+ * tie.
  */
 function solveHexLattice({ boxes, probe, scale, otherProbe }) {
   const lattice = probeLattice(probe);
@@ -767,14 +771,18 @@ function solveHexLattice({ boxes, probe, scale, otherProbe }) {
 
   // Size consensus: the largest group of boxes that agree. Two equal groups
   // that share no box are told apart by size: a box around several hexes is
-  // larger on both axes than any one hex drawn loosely, so the group smaller
-  // on both axes by more than the spread wins; otherwise the earlier group
-  // stands.
+  // larger than any one hex drawn loosely on the axes it spans (a strip of two
+  // is as tall as one hex), so the group smaller by more than the spread on
+  // some axis and larger by more than it on none wins; otherwise the earlier
+  // group stands.
   const spread = Math.log(1 + HEX_SIZE_SPREAD);
   const agrees = (a, b) => Math.abs(Math.log(a.k.x / b.k.x)) <= spread && Math.abs(Math.log(a.k.y / b.k.y)) <= spread;
   const logK = (g, axis) => mean(g.map((o) => Math.log(o.k[axis])));
   const apart = (a, b) => !a.some((o) => b.includes(o));
-  const clearlySmaller = (g, than) => ["x", "y"].every((axis) => logK(than, axis) - logK(g, axis) > spread);
+  const clearlySmaller = (g, than) => {
+    const smallerBy = (axis) => logK(than, axis) - logK(g, axis);
+    return ["x", "y"].some((axis) => smallerBy(axis) > spread) && !["x", "y"].some((axis) => smallerBy(axis) < -spread);
+  };
   let cluster = [];
   for (const c of candidates) {
     const group = candidates.filter((o) => agrees(o, c));
@@ -884,28 +892,39 @@ function centresRise(placed, axis, lattice) {
 }
 
 /**
+ * Whether a placement has a direction to read: its nodes hold two distinct
+ * positions along at least one axis, and the box centres rise along every axis
+ * they spread on.
+ */
+function hasDirection(placed, lattice) {
+  const spreadAxes = ["x", "y"].filter((axis) => isSpread(placed, axis, lattice));
+  return spreadAxes.length > 0 && spreadAxes.every((axis) => centresRise(placed, axis, lattice));
+}
+
+/**
  * Whether the boxes belong to the family the Judge chose, as warnings.
  *
- * Two or more used boxes that hold two distinct node positions along at least
- * one axis, with the centres rising along every axis they spread on, are fitted
- * to both families' lattices, each placing at least two boxes: the lattice that
- * holds them to within `TIGHT_PX` is theirs, and when neither or both do, or the
- * boxes sit on one node, or the other family places fewer than two, the
- * lattices cannot tell. The shape then decides:
- * the mean canvas aspect of the used boxes against the midway aspect of the two
- * families, in standard deviations of that mean (`FAMILY_Z`); inside them the
- * family is ambiguous.
+ * Two or more used boxes are fitted to both families' lattices, each placing at
+ * least two boxes, and the lattices tell when either placement has a direction:
+ * its nodes hold two distinct positions along at least one axis and the centres
+ * rise along every axis they spread on. A row of boxes can zigzag between two
+ * node heights on one family while its centres stay level, and rise on the
+ * other, so one placement with a direction is enough. The lattice that holds
+ * the boxes to within `TIGHT_PX` is theirs, and when neither or both do, or
+ * neither placement has a direction, or the boxes sit on one node, or the other
+ * family places fewer than two, the lattices cannot tell. The shape then
+ * decides: the mean canvas aspect of the used boxes against the midway aspect
+ * of the two families, in standard deviations of that mean (`FAMILY_Z`); inside
+ * them the family is ambiguous.
  */
 function hexFamilyWarnings({ own, boxes, probe, otherProbe, scale }) {
   if (!hasHexBox(otherProbe)) return [];
   const { placed, lattice, used } = own;
   let verdict = null;
   let basis = "shape";
-  const spreadAxes = ["x", "y"].filter((axis) => isSpread(placed, axis, lattice));
-  const readable = used >= 2 && spreadAxes.length > 0 && spreadAxes.every((axis) => centresRise(placed, axis, lattice));
-  if (readable && probeLattice(otherProbe)) {
+  if (used >= 2 && probeLattice(otherProbe)) {
     const alt = solveHexLattice({ boxes, probe: otherProbe, scale, otherProbe: probe });
-    if (alt.ok && alt.used >= 2) {
+    if (alt.ok && alt.used >= 2 && (hasDirection(placed, lattice) || hasDirection(alt.placed, alt.lattice))) {
       const ownFits = own.rmsPx <= TIGHT_PX;
       const altFits = alt.rmsPx <= TIGHT_PX;
       if (ownFits !== altFits) {
@@ -938,9 +957,12 @@ function hexFamilyWarnings({ own, boxes, probe, otherProbe, scale }) {
  * Shape is judged on canvas (the box scaled by `scale`), so a map whose image
  * is stretched over its scene still reads a regular hex as one. A map whose
  * hexes are regular in the image and not on canvas is read a second time in the
- * image's own proportions; that reading stands only where it uses more boxes
- * than the canvas one (a failed reading uses none) and carries no family
- * warning, and `read` says which one answered. A box that is
+ * image's own proportions, and `read` says which one answered. That reading
+ * stands where the canvas reading fails, and where it uses more boxes than the
+ * canvas one and either carries no family warning or meets one on the canvas
+ * reading too: a family warning only the image reading carries leaves the
+ * canvas reading standing, while a canvas reading that finds no hex at all
+ * leaves the image one to answer with its warning. A box that is
  * not one hex is left out of the fit and flagged `notOneHex`: one whose
  * proportions no hex has, one that spans several hexes and one whose size
  * disagrees with the rest (`HEX_SHAPE_LEAN`, `HEX_SIZE_SPREAD`). Placement is
@@ -1001,10 +1023,12 @@ export function fitHexLattice({ boxes = [], probe = null, scale = { x: 1, y: 1 }
   if (identity) return canvas;
   // Hexes regular in the image, on a scene of another aspect, are not one hex
   // on canvas. Apply rescales each axis on its own, so the image's own reading
-  // holds on the scene, and it stands only where it places more boxes and the
-  // family has nothing against it.
+  // holds on the scene. It stands where the canvas reading finds no hex, and
+  // where it places more boxes and the family has nothing against it that the
+  // canvas reading is free of.
   const image = readHexLattice({ boxes, probe, scale: { x: 1, y: 1 }, otherProbe, lattice, read: "image" });
-  return image.ok && !image.warnings.length && (!canvas.ok || image.used > canvas.used) ? image : canvas;
+  const imageStands = image.ok && (!canvas.ok || (image.used > canvas.used && (!image.warnings.length || canvas.warnings.length > 0)));
+  return imageStands ? image : canvas;
 }
 
 /** One reading of `fitHexLattice`'s boxes, in the proportions `scale` gives them; `read` names which. */

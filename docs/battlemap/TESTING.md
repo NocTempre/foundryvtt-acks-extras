@@ -407,7 +407,10 @@ outlines (a shot).
     image's own proportions, and every drawn hex centre is within a few px of
     its grid centre. Where the boxes cannot tell the families apart, the line
     reads "Draw another box around one single hex, a few hexes from the
-    others" and no longer asks for three boxes across and down.
+    others" and no longer asks for three boxes across and down. Still on
+    `battlemap/hex-cols-wide`, choose rows with the same boxes.
+    *Observable:* the fit is given with the other-family line, the box rows
+    show no "not one hex", and Apply stays enabled.
 15. **Units and what they are worth.** After step 14's apply at 6 mi a hex,
     drop the plain character.
     *Observable:* the token keeps its prototype 1×1, because a mile-scale
