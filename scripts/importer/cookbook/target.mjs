@@ -588,6 +588,9 @@ export async function createDocs(cls, dataList, opts = {}) {
   return out;
 }
 
+/** A pack's documents as the collection's own instances, the ones a later server write updates; `query` is `getDocuments`'. */
+const readPack = async (collection, ...query) => (await collection.getDocuments(...query).catch(() => [])).map((doc) => collection.get?.(doc.id) ?? doc);
+
 /**
  * Every Item this module has imported, indexed by cookbook id: the packs a
  * write lands on and the sidebar ones carrying the cookbook flag
@@ -601,7 +604,7 @@ export async function importedIndex() {
   // Every Item shelf this module owns, whatever line: items are shared across books.
   const collections = ourPacksOfType("Item");
   const docs = [
-    ...(await Promise.all(collections.map((c) => c.getDocuments().catch(() => [])))).flat(),
+    ...(await Promise.all(collections.map((c) => readPack(c)))).flat(),
     ...sidebarImports("Item"), // packs first: the write's own shelf wins when a world holds both
   ];
   const byId = new Map();
@@ -728,7 +731,7 @@ export async function importedDocs(type) {
 
 /** The library's documents of a type, read now from every pack and the sidebar. */
 async function readLibrary(type) {
-  const packed = (await Promise.all(ourPacksOfType(type).map((c) => c.getDocuments().catch(() => [])))).flat();
+  const packed = (await Promise.all(ourPacksOfType(type).map((c) => readPack(c)))).flat();
   return [...packed, ...sidebarImports(type)];
 }
 
@@ -946,7 +949,7 @@ export async function importedActorsOfType(type) {
   const world = game.actors.filter((a) => a.type === type && !isWorldCopy(a));
   const collections = ourPacksOfType("Actor");
   if (!collections.length) return world;
-  const docs = (await Promise.all(collections.map((c) => c.getDocuments({ type }).catch(() => [])))).flat();
+  const docs = (await Promise.all(collections.map((c) => readPack(c, { type })))).flat();
   return [...world, ...docs];
 }
 
