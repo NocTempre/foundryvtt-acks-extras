@@ -111,6 +111,7 @@ import { installSurpriseCardPatch, SETTING_SURPRISE_CARD } from "./patches/surpr
 import { installAnimationBridge } from "./animations.mjs";
 import { installAttackApply } from "./attack-apply.mjs";
 import { installAttackCardTargetAc } from "./attack-card-target-ac.mjs";
+import { installAttackSide, SETTING_ATTACK_SIDE } from "./attack-side.mjs";
 import { installDelayedDamage } from "./delayed-damage.mjs";
 import { declareDefenseTables } from "./defenses.mjs";
 import { declareThrowTables } from "./throws.mjs";
@@ -815,6 +816,18 @@ Hooks.once("init", () => {
     default: true,
   });
 
+  // The attack dialog's Direction row preselected from the two tokens on the
+  // map (attack-side.mjs; docs/lib/MODEL.md, "The attack dialog reads the side
+  // from the map"). Read per attack, so the toggle takes effect on the next one.
+  game.settings.register(MODULE_ID, SETTING_ATTACK_SIDE, {
+    name: `${LANG_PREFIX}.settings.attackSide.name`,
+    hint: `${LANG_PREFIX}.settings.attackSide.hint`,
+    scope: "world",
+    config: true,
+    type: Boolean,
+    default: true,
+  });
+
   // Token vision and light derived from the sheet (senses.mjs / light.mjs;
   // docs/lib/MODEL.md's senses section). Off restores nothing — tokens keep
   // whatever they were last set to.
@@ -1210,6 +1223,10 @@ Hooks.once("ready", () => {
   // Conditions on every roll they reach; the attack half registers into the
   // seam installed above.
   installConditionRolls();
+
+  // The attack dialog's direction read from the tokens' places and rotation;
+  // its stand-down reads the conditions installed above.
+  installAttackSide();
 
   // Typed modifiers gated by a roll gate (a light), read on the attack throw.
   installRollGates();

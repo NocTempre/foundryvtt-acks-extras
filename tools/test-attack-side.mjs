@@ -5,6 +5,10 @@
  *
  * Every position is invented. A relative cell is written "dx,dy" from the
  * target's top-left corner, north being negative y.
+ *
+ * The second half is the adapter's pure pieces (scripts/lib/attack-side.mjs):
+ * tokens to bodies, the grid kinds, the verdict with its stand-down and the
+ * words of the line. The hook and the DOM writes are walked live.
  */
 import assert from "node:assert/strict";
 import {
@@ -14,6 +18,7 @@ import {
   isAdjacent,
   FACING_KEYS,
 } from "../scripts/lib/facing.mjs";
+import { bodyOf, gridKindOf, lineFor, preselects, readSide, standsDown } from "../scripts/lib/attack-side.mjs";
 
 let passed = 0;
 const ok = (name, fn) => { fn(); passed++; console.log("ok   " + name); };
@@ -307,6 +312,127 @@ ok("adjacent is false for bodies it cannot read or that overlap", () => {
   assert.equal(isAdjacent({ attacker: body(OX + 1, OY, 0, 1), target }), false);
   assert.equal(isAdjacent({ attacker: undefined, target }), false);
   assert.equal(isAdjacent(), false);
+});
+
+/* -------------------------------------------- */
+/*  The adapter (scripts/lib/attack-side.mjs)    */
+/* -------------------------------------------- */
+
+const SCENE = { grid: { type: 1, size: 100 } };
+const token = (cx, cy, extra = {}) => ({ id: `t${cx},${cy}`, parent: SCENE, x: cx * 100, y: cy * 100, width: 1, height: 1, rotation: 0, ...extra });
+const actorWith = (...statuses) => ({ statuses: new Set(statuses), appliedEffects: [] });
+
+ok("gridKindOf names the three grids by core's type", () => {
+  assert.equal(gridKindOf(0), "gridless");
+  assert.equal(gridKindOf(1), "square");
+  for (const hex of [2, 3, 4, 5]) assert.equal(gridKindOf(hex), "hex");
+  assert.equal(gridKindOf(undefined), null);
+  assert.equal(gridKindOf("1"), null);
+});
+
+ok("bodyOf divides the pixel corner by the cell size and keeps the token's extent", () => {
+  assert.deepEqual(bodyOf({ x: 300, y: 450, width: 2, height: 1 }, { size: 100 }), { x: 3, y: 4.5, w: 2, h: 1 });
+  assert.deepEqual(bodyOf({ x: 300, y: 400, width: 1, height: 1 }, { size: 100, sizeX: 150, sizeY: 50 }), { x: 2, y: 8, w: 1, h: 1 });
+  assert.equal(bodyOf({ x: 300, y: 400, width: 1, height: 1 }, {}), null);
+  assert.equal(bodyOf({ x: 300, y: 400, width: 1, height: 1 }, { size: 0 }), null);
+  assert.equal(bodyOf({ x: undefined, y: 400, width: 1, height: 1 }, { size: 100 }), null);
+});
+
+ok("readSide reads the attacker's side from the two tokens on a square scene", () => {
+  const target = token(5, 5);
+  const south = readSide({ attacker: token(5, 6), target });
+  assert.deepEqual(south, { kind: "square", side: "front", rotation: 0, facing: "south" });
+  assert.equal(readSide({ attacker: token(5, 4), target }).side, "rear");
+  assert.equal(readSide({ attacker: token(4, 5), target }).side, "flank");
+  const north = { ...target, rotation: 180 };
+  assert.equal(readSide({ attacker: token(5, 4), target: north }).side, "front");
+  assert.equal(readSide({ attacker: token(5, 6), target: north }).side, "rear");
+  assert.equal(readSide({ attacker: token(5, 6), target: north }).facing, "north");
+});
+
+ok("readSide takes a target's width and height from the token", () => {
+  const wide = token(5, 5, { width: 2, height: 2 });
+  assert.equal(readSide({ attacker: token(5, 7), target: wide }).side, "front");
+  assert.equal(readSide({ attacker: token(6, 3), target: wide }).side, "rear");
+  assert.equal(readSide({ attacker: token(7, 6), target: wide }).side, "flank");
+});
+
+ok("readSide on a gridless scene reads the bearing", () => {
+  const free = { grid: { type: 0, size: 100 } };
+  const target = token(5, 5, { parent: free });
+  assert.equal(readSide({ attacker: token(5, 6.1, { parent: free }), target }).kind, "gridless");
+  assert.equal(readSide({ attacker: token(5, 6.1, { parent: free }), target }).side, "front");
+  assert.equal(readSide({ attacker: token(3.6, 5, { parent: free }), target }).side, "flank");
+});
+
+ok("readSide on a hex scene is told, not read", () => {
+  const hex = { grid: { type: 2, size: 100 } };
+  const read = readSide({ attacker: token(5, 6, { parent: hex }), target: token(5, 5, { parent: hex }) });
+  assert.deepEqual(read, { kind: "hex", side: null, rotation: null, facing: null });
+});
+
+ok("readSide answers null where nothing can be said", () => {
+  const target = token(5, 5);
+  assert.equal(readSide(), null);
+  assert.equal(readSide({ attacker: null, target }), null);
+  assert.equal(readSide({ attacker: token(5, 6), target: null }), null);
+  assert.equal(readSide({ attacker: target, target }), null, "one token");
+  assert.equal(readSide({ attacker: { ...token(5, 6), id: target.id }, target }), null, "one id");
+  assert.equal(readSide({ attacker: token(5, 6, { parent: { grid: { type: 1, size: 100 } } }), target }), null, "two scenes");
+  assert.equal(readSide({ attacker: token(5, 5, { id: "other" }), target }), null, "overlapping bodies");
+  assert.equal(readSide({ attacker: token(5, 6), target: { ...target, rotation: undefined } }), null, "no rotation");
+  assert.equal(readSide({ attacker: token(5, 6, { parent: { grid: {} } }), target: { ...target, parent: { grid: {} } } }), null, "no grid");
+});
+
+ok("preselects: a flank or a rear, unless the target stands down", () => {
+  assert.equal(preselects({ side: "flank" }, false), true);
+  assert.equal(preselects({ side: "rear" }, false), true);
+  assert.equal(preselects({ side: "front" }, false), false);
+  assert.equal(preselects({ side: null }, false), false);
+  assert.equal(preselects({ side: "rear" }, true), false);
+  assert.equal(preselects(null, false), false);
+});
+
+const PRICED = { vulnerable: { against: 9 } };
+
+ok("standsDown keys on the vulnerable term the registry prices", () => {
+  const prone = actorWith("prone");
+  assert.equal(standsDown({ attackerActor: actorWith(), targetActor: prone, kind: "melee", values: PRICED }), true);
+  assert.equal(standsDown({ attackerActor: actorWith(), targetActor: prone, kind: "missile", values: PRICED }), true);
+  assert.equal(standsDown({ attackerActor: actorWith(), targetActor: actorWith("vulnerable"), kind: "melee", values: PRICED }), true);
+  assert.equal(standsDown({ attackerActor: actorWith(), targetActor: actorWith(), kind: "melee", values: PRICED }), false);
+  assert.equal(standsDown({ attackerActor: actorWith(), targetActor: actorWith("blessed"), kind: "melee", values: PRICED }), false);
+});
+
+ok("standsDown keeps the preselection while the vulnerable figure is not imported", () => {
+  assert.equal(standsDown({ attackerActor: actorWith(), targetActor: actorWith("prone"), kind: "melee", values: {} }), false);
+});
+
+ok("standsDown reads an unknown kind as melee and survives a missing actor", () => {
+  assert.equal(standsDown({ attackerActor: actorWith(), targetActor: actorWith("prone"), kind: "magic", values: PRICED }), true);
+  assert.equal(standsDown({ attackerActor: null, targetActor: null, values: PRICED }), false);
+  assert.equal(standsDown(), false);
+});
+
+const loc = (key, data) => (data ? `${key} ${JSON.stringify(data)}` : key);
+
+ok("lineFor words the read, the stand-down and the hex line, with no name in any", () => {
+  const rear = { kind: "square", side: "rear", rotation: 180, facing: "north" };
+  assert.deepEqual(lineFor(rear, false, loc), {
+    line: 'line.read {"side":"side.rear"}',
+    tip: 'tip.read {"side":"side.rear","facing":"facing.north","rotation":180}',
+  });
+  const down = lineFor(rear, true, loc);
+  assert.equal(down.line, 'line.readDown {"side":"side.rear"}');
+  assert.ok(down.tip.endsWith(" tip.stoodDown"));
+  assert.equal(lineFor({ ...rear, side: "front" }, true, loc).line, 'line.read {"side":"side.front"}', "a front has nothing to stand down from");
+  assert.deepEqual(lineFor({ kind: "hex", side: null }, false, loc), { line: "line.hex", tip: "tip.hex" });
+  assert.equal(lineFor(null, false, loc), null);
+});
+
+ok("lineFor rounds a gridless rotation to a tenth of a degree", () => {
+  const read = { kind: "gridless", side: "flank", rotation: 67.43, facing: "west" };
+  assert.ok(lineFor(read, false, loc).tip.includes('"rotation":67.4'));
 });
 
 console.log(`\n${passed} passed`);

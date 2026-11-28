@@ -4284,6 +4284,62 @@ no indoors Region, and no magic light on the roller.
 Teardown: put darkness back to 0, delete the Region and any effect the run
 made, by the ledger; the fixtures stay.
 
+## The attack dialog reads the side from the map
+
+Covers `facing.mjs`, `attack-side.mjs` and the `attackSide` setting. Drive the
+attack from a Player seat that owns the attacker, through the system's own
+attack dialog (the attack roll on the character sheet's weapon), with the
+target selected on the canvas. Read the Direction row and the line under it
+off the dialog, and the card's direction label off the posted message.
+
+**Fixtures, kept and found by marker** (`api.fixture`):
+- The character `lib/f2-side-attacker` with a melee weapon (two attack kinds if
+  one is at hand, for step 3), owned by the Player seat, and a linked token on
+  the scene below.
+- The monster `lib/f2-side-target` with a linked token on the scene.
+- The scene `lib/f2-side-square`: square grid, 5 ft; and `lib/f2-side-hex`: a
+  hex grid with a token of each fixture.
+
+Each run brings the tokens to shape at its start: the target on a cell with
+rotation 180 (facing north), the attacker on the cell south of it, no
+condition on the target, the setting on. Rotate the target through
+`tokenDoc.update({rotation: n}, {animate: false})`.
+
+1. **Preselection.** Select the target, open the attack. *Observable:* Flank /
+   Rear is checked, the line reads "Rear, read from the map", and the
+   preview's target figure moves with the direction row's modifier, as it does
+   when the radio is checked by hand.
+2. **Front by hand survives an attack-type change, and the line redraws.**
+   Check Front. If the weapon offers a second attack kind, switch it. *Observable:*
+   Front is still checked, the line is still there and reads one time only
+   (`document.querySelectorAll(".acks-extras-attack-side").length === 1`), and
+   the preview follows Front.
+3. **The posted card.** Check Flank / Rear and roll. *Observable:* the card
+   names the direction label of Flank / Rear and the throw carries its modifier.
+4. **The map decides.** Close the dialog, put the attacker on the target's
+   front cell and reopen. *Observable:* Front is checked and the line reads
+   "Front, read from the map". Put the attacker beside the target and reopen:
+   the line reads "Flank, read from the map" and Flank / Rear is checked. Hover
+   the line: the tooltip gives the facing, the rotation in degrees, the side and
+   the page references, with no token name.
+5. **A vulnerable target.** Put the Prone status on the target, with the
+   conditions' vulnerable figure imported. Attack from behind. *Observable:*
+   Front stays checked, the line reads "Rear, read from the map; not
+   preselected: target vulnerable", and the tooltip names RR App. B. With the
+   figure not imported the preselection returns.
+6. **A hex scene.** Repeat on `lib/f2-side-hex`. *Observable:* nothing is
+   preselected and the line reads "Side not read on a hex grid".
+7. **The setting.** Turn "Read the attack's side from the map" off (Settings tab
+   → Game Settings → ACKS II — Extras). *Observable:* no line, nothing
+   preselected. A dialog skipped with the system's skip key is not read either:
+   the card is a front attack.
+8. **The dispatch reaches core.** Step 1's preview move is the proof that
+   core's form change handling ran for the `change` the render hook dispatched;
+   a checked radio with an unmoved preview means it did not.
+
+Teardown: put the setting back on and the tokens back to their rotation and
+cells; delete any message the run posted, by the ledger. The fixtures stay.
+
 ## Daylight from a placed light
 
 Covers the Daylight radius field `ambient-daylight.mjs` adds to core's Light

@@ -2446,6 +2446,52 @@ card is matched under the base actor.
 unless the system has one. Ruling: DECISIONS, "A spell's damage is a fourth
 attack type on a carrier".
 
+## The attack dialog reads the side from the map
+
+`facing.mjs` `attackSide` says which side of a target an attacker stands on, from
+two bodies in cells, the target's rotation and the grid; `attack-side.mjs` seats
+it in the system's attack dialog without a second wrap of any core method. Ruling:
+DECISIONS, "The attack dialog reads the side from the map (T-0288)".
+
+**The read.** A render hook (`renderApplicationV2`) keyed on the dialog's
+`attack-throw-dialog` class reads the attack in flight (`attackInFlight` of the
+dialog's actor: `ctx.token`, `ctx.target`) once, on the dialog's first render,
+and holds the answer by dialog. `readSide` turns the two token documents into
+bodies (pixel corner over the scene's cell size, the token's width and height),
+takes the grid from the target's scene and the rotation from the target, and
+returns the side, the rotation and the compass word of the facing. It answers
+null for a missing token, two scenes, one token, overlapping bodies or an
+unreadable grid or rotation, and `{side: null}` for a hex grid, where no side is
+read and the line says so. `actorToken` may pick a linked actor's first token on
+the scene, so an attack made from a sheet with several tokens reads from that
+one.
+
+**The preselection.** On that first render only, a flank or a rear checks core's
+`flank` direction (its "Flank / Rear") unless it is disabled or the dialog was
+opened on a direction other than front, and dispatches a bubbling `change` from
+the radio, built from the element's own document. Core's change handling then
+re-reads the choices and redraws the preview, and the submit reads the form, so
+the throw and the card follow. A later render never preselects again, so a
+direction picked by hand survives an attack-type change. Backstab is never
+preselected. The stand-down: with a `vulnerable` term in `attackMath` for the two
+creatures (read from the registry, so a figure not imported gives none and the
+preselection stands), nothing is preselected, since the direction bonus and the
+vulnerable figure are not both taken (RR App. B). A dialog skipped with the skip
+key is not read.
+
+**The line.** Every render that replaces the dialog's options part writes one
+`p.hint.acks-extras-attack-side` at the end of the Direction group, removing an
+earlier one: "Rear, read from the map", the same with "; not preselected:
+target vulnerable", or "Side not read on a hex grid". It names no token. Its
+`data-tooltip-text` gives the facing, the rotation in degrees and the side, with
+the pages (RR p. 289, engagement RR p. 291, and RR App. B on the stand-down).
+
+**What it does not decide.** Whether a target may turn to face its attacker
+(RR p. 291) stays with the Judge: the read is of the rotation the map holds, and
+a table that grants the turn rotates the token first. The setting `attackSide`
+(world, on by default, read per attack) switches the read, the line and the
+preselection off together.
+
 ## A weapon's damage type
 
 A weapon's damage type is core's alone: `system.damage.base.types`. The attack
@@ -3174,7 +3220,9 @@ a row marked `when: "source"` reaches only the opponent that imposed the
 condition (matched on the effect's `origin`); an effect that names no origin
 reaches everyone. The flank and a subjacent target are choices the system's
 attack dialog prices itself (its direction and its subjacent box), so the
-**Flanked** and **Subjacent** statuses mark the state and carry no row.
+**Flanked** and **Subjacent** statuses mark the state and carry no row. The
+direction is preselected from the tokens on the map: see "The attack dialog
+reads the side from the map".
 
 **What an opposing creature imposes on a surprise roll.** A monster's ability can
 carry a `modifier` row `{target: "surprise", appliesTo: "opponent"}`: a figure

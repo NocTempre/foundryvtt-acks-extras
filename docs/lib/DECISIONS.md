@@ -55,7 +55,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-09-11 — [A deletion is the operator, spelled once](DECISIONS-through-v11.14.5.md#2026-09-11--a-deletion-is-the-operator-spelled-once)
 - 2026-09-16 — [The setting is the same word as the prompt](DECISIONS-through-v11.14.5.md#2026-09-16--the-setting-is-the-same-word-as-the-prompt) — superseded in part by "2026-11-13 — Only what the module and the current system write is served" (docs/DECISIONS.md); "2026-10-22 — A hireling opens on its type's sheet; the card is picked"; "2026-10-28 — The merge residue check removes what it lists"; "2026-10-21 — The non-proficient package's figures are imported" (docs/equipment/DECISIONS.md)
 - 2026-10-20 — [The attack seam rides the system's labelled modifiers](DECISIONS-through-v11.14.5.md#the-attack-seam-rides-the-systems-labelled-modifiers-2026-10-20) — qualified by "2026-11-24 — A multiple of a weapon's dice rides the formula seam" (below): a multiple of the dice is applied, not told
-- 2026-10-21 — [The flank and the subjacent target are the system dialog's choices](DECISIONS-through-v11.14.5.md#2026-10-21--the-flank-and-the-subjacent-target-are-the-system-dialogs-choices) — superseded in part by "2026-11-13 — Only what the module and the current system write is served" (docs/DECISIONS.md); "2026-11-24 — The system migrates a stamped record, so the module reads none" (its nested "A stamped record's old combat fields are read at load (2026-10-28)")
+- 2026-10-21 — [The flank and the subjacent target are the system dialog's choices](DECISIONS-through-v11.14.5.md#2026-10-21--the-flank-and-the-subjacent-target-are-the-system-dialogs-choices) — superseded in part by "2026-11-13 — Only what the module and the current system write is served" (docs/DECISIONS.md); "2026-11-24 — The system migrates a stamped record, so the module reads none" (its nested "A stamped record's old combat fields are read at load (2026-10-28)"), qualified 2026-11-28: [the attack dialog reads the side from the map](#2026-11-28--the-attack-dialog-reads-the-side-from-the-map-t-0288)
 - 2026-10-30 — [Automated Animations is told what a card cannot say](DECISIONS-through-v11.14.5.md#2026-10-30--automated-animations-is-told-what-a-card-cannot-say)
 - 2026-11-01 — [The drag corner is asked for once](DECISIONS-through-v11.14.5.md#2026-11-01--the-drag-corner-is-asked-for-once)
 - 2026-11-01 — [A monster's Roll writes at once, and the token says what the Judge lets it](DECISIONS-through-v11.14.5.md#2026-11-01--a-monsters-roll-writes-at-once-and-the-token-says-what-the-judge-lets-it)
@@ -3601,4 +3601,60 @@ purpose is that coin has a place.
 **Cost.** A pair the ordinary pass refuses reads the party list and every
 party's members once for each of the two actors, and scans each scene's tokens
 when a party holds one of them. Not walked live.
+
+## 2026-11-28 — The attack dialog reads the side from the map (T-0288)
+
+Qualifies "2026-10-21 — The flank and the subjacent target are the system
+dialog's choices" (In force) in its clause that the side an attacker stands on
+is picked by hand and not read from the tokens. The dialog still prices the
+direction itself and the Flanked status still carries no row; what changes is
+that the module now preselects the choice from the map. The 2026-10-21 ruling
+is 38 days old, so no new evidence is owed.
+
+**Ruled.**
+- `facing.mjs` `attackSide` reads the side from two bodies in cells, the
+  target's rotation and the grid, laid out as RR p. 289's diagrams draw it.
+  `attack-side.mjs` seats the answer in the system's attack dialog through a
+  `renderApplicationV2` hook keyed on the dialog's class and the attack in
+  flight (`attackInFlight`), with no second wrap of any core method. On the
+  first render a flank or a rear checks core's "Flank / Rear", and one line
+  under the Direction row names what was read. The choice stays the user's.
+- The owner's pick of 2026-11-25 (above, "Engagement is the battle map's
+  adjacent square, stated in source"): "Facing, wards, flight and the optional
+  size table stay with the Judge (RR p. 291)." So the module preselects
+  whenever the map reads flank or rear, and never decides whether a target may
+  turn to face. A table that grants the turn rotates the target's token first,
+  and the read follows. The orchestrator declined holding the preselection
+  back for a lone target on that ruling.
+- Nothing is preselected against a target that gives `attackMath` a
+  `vulnerable` term, since the direction bonus and the vulnerable figure are
+  not both taken (RR App. B); the line says "not preselected: target
+  vulnerable". It is keyed on the term, so a vulnerable creature whose figure is
+  not imported keeps the preselection. Backstab is never preselected. A dialog
+  skipped with the skip key is not read.
+- A world setting, `attackSide` (shown, Boolean, on by default, read per
+  attack), switches the read, the line and the preselection off together.
+- A hex grid reads no side: the line says so.
+
+**Rejected.**
+- A note saying the target may turn: it is a rule sentence, and the turn is the
+  Judge's.
+- An "already engaged" reader, to hold the preselection back for a target
+  already fighting another: it decides what the owner left with the Judge.
+- Tying the setting to `tokenAutoRotate`: that setting is about how a token
+  turns as it moves, and a table that reads the facing by hand needs the read
+  with it off.
+- A `renderAttackThrowDialog` hook: the bundled class name is minified, so it
+  never fires. The class option is what the hook keys on.
+- A read for a skipped dialog: core builds a front attack there, and a module
+  term would need a printed figure.
+
+**Cost.** A target the Judge would let turn is preselected as flanked or
+reared, and the user unchecks it; the line says the side was read from the map.
+An attack made from a sheet whose actor has several tokens reads from the
+first (`actorToken`). A flank picked by hand against a vulnerable target still
+stacks the system's direction bonus with the vulnerable figure; the module only
+declines to preselect it. The preselection depends on core's form change
+handling running for a `change` dispatched during the render hook, which an
+offline suite cannot show.
 

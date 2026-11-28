@@ -1964,3 +1964,11 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
   font-size: var(--acks-fs-fine);
   color: var(--acks-ink-soft);
 }
+
+/* The line under the attack dialog's Direction row: the side read from the map. The dotted underline marks the hover. */
+.attack-throw-dialog p.hint.acks-extras-attack-side {
+  margin: 0;
+  font-size: var(--acks-fs-fine, 0.85em);
+  color: var(--acks-ink-soft, inherit);
+  text-decoration: underline dotted;
+}
