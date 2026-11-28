@@ -25,7 +25,7 @@ import { classTrainingEffect, trainingOf } from "./training-logic.mjs";
 import { armourOptionsFor, bindDropHighlight, confirmRowDelete, openRef, rejectDrop } from "./sheet-helpers.mjs";
 import { refOf } from "./grants.mjs";
 import { levelCap } from "./level-cap.mjs";
-import { builderTables, raceItems, raceForClass, planFor, applyBuilder, issueLabels } from "./builder.mjs";
+import { builderTables, raceItems, raceDocuments, raceForClass, planFor, applyBuilder, issueLabels } from "./builder.mjs";
 import { materializeTemplates, detachTemplatePackages, unbindTemplateRow, stripRepresented } from "./template-packages.mjs";
 import { CHOICE_SOURCES, CHOICE_FILTERS } from "../lib/choice-spec.mjs";
 import { keepUnrenderedFields, rowListUpdate } from "../lib/sheet-rows.mjs";
@@ -186,12 +186,16 @@ export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) 
       delayed: m.delayed,
       typeLabel: magicTypes[m.type]?.label ?? null,
     }));
+    const races = await raceDocuments();
     const boundRace = raceForClass(this.item);
     context.builderRaces = raceItems().map((race) => {
       const value = refOf(race);
       return { value, label: race.name, selected: race === boundRace };
     });
-    context.raceUnresolved = !!sys.race && !boundRace;
+    // The stored race stays an option whatever the list holds: a select with
+    // none for it submits the first option and the next edit blanks the field.
+    if (sys.race && !boundRace) context.builderRaces.unshift({ value: sys.race, label: sys.race, selected: true });
+    context.raceUnresolved = !!sys.race && !boundRace && !races.failed?.length;
     context.builderTradeoffs = (tables?.tradeoffs ?? []).map((row) => ({
       key: row.key,
       label: row.label ?? row.key,

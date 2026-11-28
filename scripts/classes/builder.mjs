@@ -25,6 +25,15 @@ export function raceItems(redraw = redrawClassReaders) {
   return libraryHeld("Item", (row) => row.type === RACE_TYPE, { redraw });
 }
 
+/**
+ * Every race document the library holds, read through the shelves' indexes by
+ * type (`libraryDocsWhere`); once it resolves `raceItems` answers them held. A
+ * reader that cannot redraw, or must not act on a short list, awaits it first.
+ * The answer carries `failed`, the shelves that could not be read.
+ * @returns {Promise<object[] & {failed: string[]}>}
+ */
+export const raceDocuments = () => libraryDocsWhere("Item", (row) => row.type === RACE_TYPE);
+
 /** The race Item a class names (by cookbook ref, uuid:…, or key), or null. */
 export function raceForClass(classItem) {
   const ref = classItem?.system?.race;
