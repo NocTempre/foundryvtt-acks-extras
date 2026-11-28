@@ -490,7 +490,7 @@ picture's text, carries the type and never the variant.
 ## A monster's lair: what the Encounter field does not reach
 
 The lair or encounter printed after a monster's Spoils is read into its
-Encounter field, and a notes block into Notes (MODEL, the spoils bound). The
+Encounter field, and a notes block into Notes. The
 Lairs & Encounters book's lairs are places (below); the monster book's own are
 not. Left:
 
@@ -504,12 +504,20 @@ not. Left:
   duplicates"; the Lairs & Encounters book took the place actor (DECISIONS
   2026-11-13, "Lairs & Encounters is a Judge's book…"), and whether the
   monster book's lairs take the same shape is open.
-- **Spoils no register row points at.** Three entries print a Spoils block
-  that no `spoilsPage` names, so the block is left unclaimed: two human
-  variants and the mummy lord. Seven more carry a Spoils label
-  that yields no spoils field.
-- **The demonic attercop's spoils tail on p.31 of the PDF** sits above its
-  section label and is still part of no field.
+- **Eighteen entries whose Spoils block yields no spoils field.** The
+  executor's `SPOIL_RE` reads a component as one figure of weight and price.
+  Seven print a single figure it misses: `giantHill`, `hippopotamus`,
+  `lizardGiantGecko`, `rhinocerosWoolly`, `statueAnimatedChryselephantine`,
+  `statueAnimatedCrystal`, `galdrtr`. Eleven print a range, alternatives, a
+  weight per count or no weight: `draugr`, `wildHuntsman`, `herdAnimal`, five
+  human variants, `faerieSprite`, `nymphNaiad`, `manes`. A runtime read of
+  those shapes is a slice of its own, not prototyped. Eight more print no
+  component and stay empty (`batCommon`, `halfling`, `raptorSmall`, four
+  swarms, `wormGiantOverview`).
+- **Tables and second blocks on the pages a description runs onto.** The
+  tables on p.224 read as run-on paragraphs, and the tables and sidebar on
+  p.225 and the head table on p.231 are unread. A second stat block is unread
+  on p.28, p.37, p.61, p.183-184, p.196 and p.337.
 
 ## A family's leaders: what the Role axis does not reach
 

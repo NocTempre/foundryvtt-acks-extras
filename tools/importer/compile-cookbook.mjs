@@ -781,11 +781,14 @@ const isSectionLabel = (it, x0) => !!SECTION_LABELS[it.str.trim()] && it.x - x0 
  * ends the read only up to the next `resumeAt` label below it, where the
  * column's own text resumes. A column marked `afterSpoils` opens with the tail
  * of a Spoils block begun on the page before: it is read from its first
- * `resumeAt` label. A page the
+ * `resumeAt` label; with a `y1` and no label below, the column is all tail.
+ * Each column also returns the Spoils span it steps over (`spoils`): from the
+ * stop run to the resume label or the hard end, and for `afterSpoils` from the
+ * body top to the label, marked `tail`. A page the
  * detector reads as one column when its second is short declares its columns
- * in `assists.pageColumns`. A column holding no body run warns and yields
- * nothing.
- * @returns {Promise<{page: number, pd: object, x0: number, x1: number, items: object[]}[]>}
+ * in `assists.pageColumns`. A column holding neither a body run nor a Spoils
+ * span warns and yields nothing.
+ * @returns {Promise<{page: number, pd: object, x0: number, x1: number, items: object[], spoils: ?{x0: number, x1: number, y0: number, y1: number, tail?: boolean}}[]>}
  */
 async function continuationColumns(doc, entryId, assists, { exclude = [], stopRuns = [], resumeAt = null } = {}) {
   const out = [];
@@ -809,27 +812,30 @@ async function continuationColumns(doc, entryId, assists, { exclude = [], stopRu
     const end = Math.min(hardEnd, stopY != null ? stopY - 3 : Infinity);
     const labelBelow = (y) => firstY(cpd.items.filter((it) => it.h < HEADING_MIN_H && inCol(it) && it.y > y && resumeAt && isSectionLabel(it, x0)));
     let from = c.y0 ?? -Infinity;
+    let spoils = null;
     if (c.afterSpoils) {
       const lY = labelBelow(top);
-      if (lY == null) {
+      if (lY == null && c.y1 == null) {
         warn(`${entryId}: continuation p.${c.page} column ${c.col} holds no section label after Spoils`);
         continue;
       }
-      from = lY - 3;
+      from = lY != null ? lY - 3 : hardEnd;
+      spoils = { x0, x1, y0: top, y1: from, tail: true };
     }
     const resumeY = stopY != null && resumeAt ? labelBelow(stopY) : null;
     const resume = resumeY != null ? resumeY - 3 : Infinity;
+    if (stopY != null && stopY - 3 < hardEnd) spoils ??= { x0, x1, y0: stopY - 3, y1: Math.min(resume, hardEnd) };
     const ex = exclude.filter((b) => b.page === c.page);
     const items = cpd.items.filter(
       (it) =>
         it.h < HEADING_MIN_H && inCol(it) && it.y >= from && it.y < hardEnd && it.str.trim() && !ex.some((b) => inBoxRaw(it, b.box)) &&
         (it.y < end || it.y >= resume),
     );
-    if (!items.length) {
+    if (!items.length && !spoils) {
       warn(`${entryId}: continuation p.${c.page} column ${c.col} holds no body run`);
       continue;
     }
-    out.push({ page: c.page, pd: cpd, x0, x1, items });
+    out.push({ page: c.page, pd: cpd, x0, x1, items, spoils });
   }
   return out;
 }
@@ -1115,19 +1121,30 @@ async function compileMonster(doc, entry, kindRow, glyphChars) {
       warn(`${entry.id}: assists.spoilsPage ${assists.spoilsPage} has no "Spoils" header`);
     }
   }
-  if (spoilsBox) {
+  const continued = await continuationColumns(doc, entry.id, assists, { stopRuns: ["Spoils"], resumeAt: SECTION_LABELS });
+  const spans = continued.filter((c) => c.spoils);
+  if (!spoilsBox && !assists.noSpoils && spans.length) {
+    spoilsPage = spans[0].page;
+    spoilsPd = spans[0].pd;
+  }
+  const spoilsBoxes = [
+    ...(spoilsBox ? [spoilsBox] : []),
+    ...spans.filter((c) => c.page === spoilsPage && (c.spoils.tail || !spoilsBox)).map(({ spoils: { x0, x1, y0, y1 } }) => ({ x0, x1, y0, y1 })),
+  ];
+  if (spoilsBoxes.length) {
     fields.spoils = withFixes({
       op: "value", page: spoilsPage, pattern: "spoilList",
       effectsTable: kindRow.fields.spoils.effectsTable,
       dropText: "Spoils",
-      box: spoilsBox,
+      ...(spoilsBoxes.length > 1 ? { boxes: spoilsBoxes } : { box: spoilsBoxes[0] }),
     }, spoilsPd);
   }
 
   // A description that turns the page: each column `assists.continuation`
   // names is read whole, short of a "Spoils" block sharing the column, and
   // its paragraphs carry their own page.
-  for (const c of await continuationColumns(doc, entry.id, assists, { stopRuns: ["Spoils"], resumeAt: SECTION_LABELS })) {
+  for (const c of continued) {
+    if (!c.items.length) continue;
     const cx1 = bodyRight(c.pd, c.x1);
     const items = c.items.filter((it) => it.x <= cx1);
     const labels = items.filter((it) => isSectionLabel(it, c.x0)).sort((a, b) => a.y - b.y);

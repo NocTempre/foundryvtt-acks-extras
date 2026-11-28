@@ -1227,7 +1227,11 @@
       "display": "Chaos Hulk"
     },
     "assists": {
-      "descColumns": 2
+      "columns": [
+        70,
+        330,
+        410
+      ]
     }
   },
   {
@@ -4319,6 +4323,12 @@
         {
           "page": 311,
           "col": 0
+        },
+        {
+          "page": 311,
+          "col": 1,
+          "afterSpoils": true,
+          "y1": 540
         }
       ]
     }
