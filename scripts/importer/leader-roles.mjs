@@ -415,7 +415,8 @@ export function proseLeaderRoles({ options, memberText, memberXp = new Map(), ax
   roleAxis(axes, found, out);
 }
 
-const ROLE_LABELS = {
+/** The Role axis's option labels by role key; the standard rank has none here, being the axis's default. */
+export const ROLE_LABELS = {
   champion: "Champion", subChieftain: "Sub-Chieftain", chieftain: "Chieftain",
   shaman: "Shaman", witchDoctor: "Witch Doctor", drudge: "Drudge", whelp: "Whelp",
 };

@@ -7040,7 +7040,7 @@
         "variants": "Variants",
         "roles": "Ranks",
         "troops": "Troop types",
-        "listHint": "Keys, comma separated.",
+        "rankStandard": "Rank and file",
         "contents": "{n} items, edited on the bundle's own sheet."
       }
     },

@@ -91,6 +91,33 @@ export function suitReading(suits, facts) {
   return { suits: !misses.length, says: true, misses };
 }
 
+/**
+ * The boxes of one suits group on a bundle's sheet: each listed `{value, label}` once, then each stored
+ * value the list lacks, so ticking a box never drops a key the vocabulary does not name. A value is
+ * ticked where the kit stores it, matched as the suit reading matches it.
+ * @param {{value: string, label?: string}[]} listed
+ * @param {string[]} stored the kit's own list for this group
+ * @returns {{value: string, label: string, checked: boolean}[]}
+ */
+export function suitBoxes(listed, stored) {
+  const ticked = new Set(listOf(stored));
+  const seen = new Set();
+  const boxes = [];
+  for (const { value, label } of listed ?? []) {
+    const key = fold(value);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    boxes.push({ value, label: label || value, checked: ticked.has(key) });
+  }
+  for (const raw of Array.isArray(stored) ? stored : []) {
+    const key = fold(raw);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    boxes.push({ value: String(raw).trim(), label: String(raw).trim(), checked: true });
+  }
+  return boxes;
+}
+
 /** Why a stack takes no kit now: `label` (no creature behind it) or `out` (bodies on the map), else null. */
 export function skipReason(stack) {
   if (!(stack?.template?.uuid || stack?.template?.snapshot?.type)) return "label";

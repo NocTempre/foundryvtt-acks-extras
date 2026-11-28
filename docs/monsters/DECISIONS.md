@@ -1046,9 +1046,20 @@ stat changes and abilities only.
   troop list until a repair rewrites it, and suits no plain stack until then.
 - **A stack's kit lands on a base actor of that stack's own.** Minted prototypes are
   shared by every stack of a kind and a library creature may be the base, so the
-  first kit copies it. Item ids and the stat paths' old values are recorded.
+  first kit copies it. Item ids, the stat paths' old values and the base the kit was
+  laid on are recorded. The copy keeps the organisation prototype mark, so the chart
+  still reads the stack's troop, and carries a mark of its own that keeps the
+  generator from handing it to another stack. A record whose base the stack no
+  longer stands on (a troop Edit re-pointed it) is no kit the stack wears. A moved
+  stack takes its kit off exactly: the copy is the stack's own while no stack the
+  mark names still points at it, which a duplicated group's shared copy fails.
 - **One body's kit is a record on its stack:** its delta adds the kit's items, hides
   the stack kit's with tombstones and carries the stat changes. No stack is split.
+  The tombstones follow the stack's kit: a new kit hides its own ids and a take-off
+  lifts the old ones.
+- **A kit bundle dropped on the group's sheet** is the Kits window's give at the
+  scope of the row it lands on (body, stack, else the group), by the same functions
+  and the same words.
 - **A leader's armour class and damage** come from the family's leader cell through
   `kitArmourClass` and `kitDamage`, else stay as they are.
 - **Controls, not gates:** a kit that does not suit is given and the row is marked;

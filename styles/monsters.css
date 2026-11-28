@@ -608,6 +608,18 @@
   gap: var(--acks-sp-2);
   align-items: center;
 }
+.acks-monsters-kit__box {
+  margin: 0;
+  padding: var(--acks-sp-2) var(--acks-sp-3);
+  border: var(--acks-border-soft);
+  border-radius: var(--acks-radius);
+  min-width: 0;
+}
+.acks-monsters-kit__checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--acks-sp-1) var(--acks-sp-4);
+}
 
 /* The organisation Roll's whispered card. */
 .acks-extras-org-card__head {

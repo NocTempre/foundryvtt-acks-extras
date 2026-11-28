@@ -19,7 +19,11 @@ import { MODULE_ID } from "./constants.mjs";
 import { elementOf, makeLoc } from "../lib/util.mjs";
 import { findItemSheetHost, scrollerOf } from "../lib/item-sheet-host.mjs";
 import { bundleRows } from "../lib/bundles-logic.mjs";
-import { KIT_FLAG, kitOf } from "./kit-logic.mjs";
+import { libraryItems } from "../lib/library.mjs";
+import { TEMPLATE_TYPE } from "../lib/constants.mjs";
+import { ROLE_LABELS, ROLE_ORDER, STANDARD_ROLE } from "../importer/leader-roles.mjs";
+import { KIT_FLAG, kitOf, suitBoxes } from "./kit-logic.mjs";
+import { NO_TROOP, importedOrganisation } from "./organisation.mjs";
 
 const say = makeLoc("ACKS-MONSTERS.kits.suit");
 const CLASS = "acks-monsters-kit";
@@ -38,9 +42,6 @@ function bundleOf(app) {
 
 /** Whether this seat may write the item: Foundry's own test, and a pack that is not locked. */
 const canWrite = (item) => !item.collection?.locked && !!(item.canUserModify?.(game.user, "update") ?? item.isOwner);
-
-/** A comma-separated field as a list of its non-blank entries. */
-const listFrom = (text) => String(text ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 
 /** One element made in the sheet's own document, so a sheet in a window of its own builds it right. */
 function make(doc, tag, className, text = "") {
@@ -88,15 +89,49 @@ function build(doc, item) {
   section.append(make(doc, "div", `${CLASS}__sub`, say("suitsHeading")));
   section.append(make(doc, "p", `${CLASS}__hint`, say("suitsHint")));
   for (const key of LISTS) {
-    const field = make(doc, "input");
-    field.type = "text";
-    field.value = (kit.suits?.[key] ?? []).join(", ");
-    field.disabled = !editable;
-    field.dataset.field = `suits.${key}`;
-    field.setAttribute("data-tooltip-text", say("listHint"));
-    section.append(labelled(doc, say(key), field));
+    const box = make(doc, "fieldset", `${CLASS}__box`);
+    box.append(make(doc, "legend", `${CLASS}__label`, say(key)));
+    const row = make(doc, "div", `${CLASS}__checks`);
+    for (const { value, label, checked } of suitBoxes(listed(key), kit.suits?.[key])) {
+      const tick = make(doc, "input");
+      tick.type = "checkbox";
+      tick.checked = checked;
+      tick.value = value;
+      tick.disabled = !editable;
+      tick.dataset.field = `suits.${key}`;
+      const entry = make(doc, "label", `${CLASS}__check`);
+      entry.append(tick, doc.createTextNode(` ${label}`));
+      row.append(entry);
+    }
+    box.append(row);
+    section.append(box);
   }
   return wire(section, item);
+}
+
+/**
+ * The vocabulary of one suits group, as the world holds it. Ranks are the Role axis's; troop types are
+ * the organisation's troop axis (the importer's labels, the imported rows' keys); variants are the ones a
+ * kit already lists, named by a family template that carries them. Where nothing is imported the group
+ * lists only what the kit itself stores.
+ * @returns {{value: string, label: string}[]}
+ */
+function listed(key) {
+  if (key === "roles") {
+    return [STANDARD_ROLE, ...ROLE_ORDER].map((value) => ({ value, label: value === STANDARD_ROLE ? say("rankStandard") : (ROLE_LABELS[value] ?? value) }));
+  }
+  if (key === "troops") {
+    const rows = importedOrganisation().troops.rows;
+    return rows.length ? [{ value: NO_TROOP, label: game.i18n.localize("ACKS-IMPORTER.organisation.noTroop") }, ...rows.map((r) => ({ value: r.key, label: r.label }))] : [];
+  }
+  const labels = new Map();
+  for (const actor of game.actors ?? []) {
+    if (actor.type !== TEMPLATE_TYPE) continue;
+    for (const option of (actor.system?.axes ?? []).find((a) => a.key === "variant")?.options ?? []) if (!labels.has(option.key)) labels.set(option.key, option.label);
+  }
+  const keys = new Set();
+  for (const doc of [...(game.items ?? []), ...libraryItems()]) for (const v of kitOf(doc)?.suits?.variants ?? []) keys.add(v);
+  return [...keys].sort().map((value) => ({ value, label: labels.get(value) ?? value }));
 }
 
 /** Write one control's value onto the kit flag. */
@@ -106,7 +141,10 @@ async function write(item, field, target) {
     if (target.checked) await item.update({ [flag]: { stat: null, suits: { variants: [], roles: [], troops: [], tags: [] }, cite: "" } });
     else await item.update({ [`flags.${MODULE_ID}.-=${KIT_FLAG}`]: null });
   } else if (field === "cite") await item.update({ [`${flag}.cite`]: target.value.trim() });
-  else if (field.startsWith("suits.")) await item.update({ [`${flag}.${field}`]: listFrom(target.value) });
+  else if (field.startsWith("suits.")) {
+    const ticked = [...target.closest("fieldset").querySelectorAll(`input[data-field="${field}"]`)].filter((box) => box.checked).map((box) => box.value);
+    await item.update({ [`${flag}.${field}`]: ticked });
+  }
 }
 
 /** Wire the group's controls: each change is the group's own write and does not reach the sheet's form. */
