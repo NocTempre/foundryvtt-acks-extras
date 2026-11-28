@@ -1,0 +1,8 @@
+{{!-- The Kits window's foot: what the last press did, where kits come from,
+      Cancel and the primary press. A separate part, so it stays pinned below the
+      scrolling body. --}}
+<footer class="form-footer acks-extras-kits-foot">
+  <span class="acks-extras-kits-status" aria-live="polite">{{foot.note}}</span>
+  <button type="button" data-action="close"><i class="fa-solid fa-xmark" aria-hidden="true"></i> {{foot.cancel}}</button>
+  <button type="button" data-action="{{foot.action}}" {{#if foot.disabled}}disabled{{/if}}><i class="fa-solid fa-dice" aria-hidden="true"></i> {{foot.primary}}</button>
+</footer>

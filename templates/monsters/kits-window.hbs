@@ -1,0 +1,103 @@
+{{!-- The Kits window's body: the scope, the two tools, and under the tool in use
+      either each stack's draw or the library's kits with what the press will
+      change. The part root is the scroller; everything computed is in
+      kits-app.mjs. No literal ids: a second window on another group shares this
+      template. --}}
+<div class="acks-extras-kits-body">
+  <div class="acks-extras-kits-row" role="radiogroup" aria-label="{{localize 'ACKS-MONSTERS.kits.window.scope'}}">
+    <span class="acks-extras-kits-cap">{{localize "ACKS-MONSTERS.kits.window.scope"}}</span>
+    {{#each scopes}}
+    <label class="acks-extras-kits-check"><input type="radio" name="scope" value="{{value}}" {{#if checked}}checked{{/if}}> {{label}}</label>
+    {{/each}}
+    {{#if stackOptions.length}}
+    <label class="acks-extras-kits-pick">
+      <span class="acks-extras-kits-cap">{{localize "ACKS-MONSTERS.kits.window.whichStack"}}</span>
+      <select name="stack">
+        {{#each stackOptions}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+      </select>
+    </label>
+    {{/if}}
+    {{#if bodyOptions.length}}
+    <label class="acks-extras-kits-pick">
+      <span class="acks-extras-kits-cap">{{localize "ACKS-MONSTERS.kits.window.whichBody"}}</span>
+      <select name="body">
+        {{#each bodyOptions}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+      </select>
+    </label>
+    {{/if}}
+  </div>
+
+  <div class="acks-extras-kits-row" role="group" aria-label="{{localize 'ACKS-MONSTERS.kits.window.tools'}}">
+    {{#each tools}}
+    <button type="button" class="acks-extras-kits-tool {{#if pressed}}is-on{{/if}}" data-action="tool" data-tool="{{key}}" aria-pressed="{{#if pressed}}true{{else}}false{{/if}}">{{label}}</button>
+    {{/each}}
+  </div>
+
+  {{#if random}}
+  <p class="acks-extras-kits-hint">{{localize "ACKS-MONSTERS.kits.random.hint"}}</p>
+
+  <section class="acks-extras-kits-sec">
+    <h3 class="acks-extras-kits-h">{{localize "ACKS-MONSTERS.kits.random.drawHeading"}}</h3>
+    <p class="acks-extras-kits-hint">{{localize "ACKS-MONSTERS.kits.random.drawHint"}}</p>
+    <label class="acks-extras-kits-check"><input type="checkbox" name="leaveHand" {{#if leaveHand}}checked{{/if}}> {{localize "ACKS-MONSTERS.kits.random.leaveHand"}}</label>
+  </section>
+
+  <section class="acks-extras-kits-sec">
+    <h3 class="acks-extras-kits-h">{{localize "ACKS-MONSTERS.kits.random.stacks"}} <small>{{canDrawLine}}</small></h3>
+    <table class="acks-extras-kits-table">
+      <thead>
+        <tr>
+          <th scope="col">{{localize "ACKS-MONSTERS.kits.random.colStack"}}</th>
+          <th scope="col">{{localize "ACKS-MONSTERS.kits.random.colBodies"}}</th>
+          <th scope="col">{{localize "ACKS-MONSTERS.kits.random.colKits"}}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each rows}}
+        <tr class="{{#if hand}}is-hand{{/if}}">
+          <th scope="row">{{label}}</th>
+          <td data-tooltip-text="{{bodiesTip}}">{{bodies}}</td>
+          <td {{#if tip}}data-tooltip-text="{{tip}}"{{/if}}>{{text}}</td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </section>
+  {{else}}
+  <section class="acks-extras-kits-sec">
+    <h3 class="acks-extras-kits-h">
+      {{localize "ACKS-MONSTERS.kits.list.heading"}} <small>{{kitCount}}</small>
+      <label class="acks-extras-kits-check acks-extras-kits-end"><input type="checkbox" name="onlySuits" {{#if onlySuits}}checked{{/if}}> {{localize "ACKS-MONSTERS.kits.list.onlySuits"}}</label>
+    </h3>
+    {{#if takeOff}}
+    <div class="acks-extras-kits-kit {{#if takeOff.checked}}is-picked{{/if}}">
+      <label class="acks-extras-kits-check"><input type="radio" name="kit" value="off" {{#if takeOff.checked}}checked{{/if}}> {{takeOff.label}}</label>
+      <span class="acks-extras-kits-line">{{takeOff.line}}</span>
+    </div>
+    {{/if}}
+    {{#each kits}}
+    <div class="acks-extras-kits-kit {{#if checked}}is-picked{{/if}} {{#if notSuit}}is-latent{{/if}}">
+      <label class="acks-extras-kits-check"><input type="radio" name="kit" value="{{uuid}}" {{#if checked}}checked{{/if}}> {{name}}</label>
+      <span class="acks-extras-kits-line">
+        {{line}}
+        <span class="acks-extras-kits-fig" data-tooltip-text="{{itemsTip}}">{{items}}</span>{{#if cite}}<span class="acks-extras-kits-cite"> {{cite}}</span>{{/if}}
+        {{#if notSuit}}<strong>{{notSuitLine}}</strong>{{/if}}
+      </span>
+      <button type="button" data-action="openKit" data-uuid="{{uuid}}">{{#if needsSuits}}{{localize "ACKS-MONSTERS.kits.list.suitsOpen"}}{{else}}{{localize "ACKS-MONSTERS.kits.list.open"}}{{/if}}</button>
+    </div>
+    {{/each}}
+    {{#if empty}}<p class="acks-extras-kits-hint">{{emptyLine}}</p>{{/if}}
+  </section>
+
+  {{#if steps.length}}
+  <section class="acks-extras-kits-sec">
+    <h3 class="acks-extras-kits-h">{{localize "ACKS-MONSTERS.kits.change.heading"}}</h3>
+    <ul class="acks-extras-kits-steps">
+      {{#each steps}}
+      <li {{#if tip}}data-tooltip-text="{{tip}}"{{/if}}><span class="acks-extras-kits-left">{{left}}</span>{{#if right}} <span class="acks-extras-kits-right">{{right}}</span>{{/if}}</li>
+      {{/each}}
+    </ul>
+  </section>
+  {{/if}}
+  {{/if}}
+</div>

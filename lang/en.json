@@ -7007,8 +7007,7 @@
         "cancel": "Cancel",
         "draw": "Draw kits",
         "give": "Give kit",
-        "takeOff": "Take kit off",
-        "source": "Kits come from the Items sidebar and the kit compendia."
+        "takeOff": "Take kit off"
       },
       "result": {
         "givenMany": "{kit} given to {n} stacks.",

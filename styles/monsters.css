@@ -979,3 +979,139 @@
   line-height: 1.6;
   cursor: pointer;
 }
+
+/* The Kits window: a body that scrolls on its own, a pinned foot. Type rides the ramp. */
+.acks-extras-kits.application .window-content {
+  padding: 0;
+}
+.acks-extras-kits .acks-extras-kits-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: var(--acks-sp-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--acks-sp-4);
+  font-size: var(--acks-fs-body);
+}
+.acks-extras-kits .acks-extras-kits-foot {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--acks-sp-4);
+  padding: var(--acks-sp-3) var(--acks-sp-5);
+  border-top: var(--acks-border-soft);
+  font-size: var(--acks-fs-body);
+}
+.acks-extras-kits .acks-extras-kits-status {
+  flex: 1 1 10em;
+  min-width: 0;
+  font-size: var(--acks-fs-label);
+  color: var(--acks-ink-soft);
+}
+/* Core pins the type size of buttons and form controls; re-take it so they ride the knob. */
+.acks-extras-kits button,
+.acks-extras-kits select,
+.acks-extras-kits input[type="text"] {
+  font-size: var(--acks-fs-body);
+}
+.acks-extras-kits .acks-extras-kits-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--acks-sp-3) var(--acks-sp-4);
+}
+.acks-extras-kits .acks-extras-kits-cap {
+  font-size: var(--acks-fs-label);
+  color: var(--acks-ink-soft);
+}
+.acks-extras-kits .acks-extras-kits-check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--acks-sp-2);
+}
+.acks-extras-kits .acks-extras-kits-end {
+  float: right;
+  font-weight: normal;
+}
+.acks-extras-kits .acks-extras-kits-pick {
+  display: inline-flex;
+  flex-direction: column;
+  gap: var(--acks-sp-1);
+  min-width: 0;
+}
+.acks-extras-kits .acks-extras-kits-tool.is-on {
+  background: var(--acks-tint-2);
+  box-shadow: inset 0 -3px 0 var(--acks-spot);
+}
+.acks-extras-kits .acks-extras-kits-hint {
+  margin: 0;
+  font-size: var(--acks-fs-label);
+  color: var(--acks-ink-soft);
+  line-height: var(--acks-lh-snug);
+}
+.acks-extras-kits .acks-extras-kits-h {
+  margin: 0 0 var(--acks-sp-2);
+  font-size: var(--acks-fs-body);
+}
+.acks-extras-kits .acks-extras-kits-h small {
+  font-weight: normal;
+  color: var(--acks-ink-soft);
+}
+.acks-extras-kits .acks-extras-kits-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.acks-extras-kits .acks-extras-kits-table th,
+.acks-extras-kits .acks-extras-kits-table td {
+  text-align: left;
+  padding: var(--acks-sp-1) var(--acks-sp-2);
+  border-bottom: var(--acks-border-hair);
+  font-weight: normal;
+}
+.acks-extras-kits .acks-extras-kits-table thead th {
+  font-size: var(--acks-fs-label);
+  color: var(--acks-ink-soft);
+}
+.acks-extras-kits .acks-extras-kits-table tr.is-hand td {
+  color: var(--acks-ink-soft);
+}
+.acks-extras-kits .acks-extras-kits-kit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--acks-sp-2) var(--acks-sp-4);
+  padding: var(--acks-sp-2) var(--acks-sp-3);
+  border-bottom: var(--acks-border-hair);
+}
+.acks-extras-kits .acks-extras-kits-kit.is-picked {
+  background: var(--acks-tint-2);
+  box-shadow: inset 3px 0 0 var(--acks-spot);
+}
+.acks-extras-kits .acks-extras-kits-kit.is-latent .acks-extras-kits-line {
+  color: var(--acks-ink-soft);
+}
+.acks-extras-kits .acks-extras-kits-line {
+  flex: 1 1 12em;
+  min-width: 0;
+  font-size: var(--acks-fs-label);
+}
+.acks-extras-kits .acks-extras-kits-cite {
+  color: var(--acks-ink-soft);
+}
+.acks-extras-kits .acks-extras-kits-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.acks-extras-kits .acks-extras-kits-steps li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--acks-sp-2) var(--acks-sp-4);
+  padding: var(--acks-sp-1) 0;
+  border-bottom: var(--acks-border-hair);
+}
