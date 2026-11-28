@@ -321,6 +321,12 @@ Drive mechanics:
   `removeDoc("influence")` at teardown.
 - Read a row's state from `app._prepareContext({}).groups`: a disabled row has
   `isDisabled`, and `figureTip` is the string the label's tooltip shows.
+- **An unread table on a world that holds the import is reached by removal,
+  not by an override.** Any priority-30 layer reads as the Judge's own to the
+  figure's origin, and an empty one reads as a page printing nothing. Instead,
+  re-register each layer holding `influence` as a copy without the table, and
+  register the original layer objects again at teardown. Both live in this
+  client's memory only.
 
 Steps:
 
@@ -353,11 +359,13 @@ Steps:
     result and the attitude where it was.
 28. With `<tone>Attitude` unread, then read (invented figures for the rungs
     the page prints), hover each rung of the ladder.
-    *Observable:* unread, every rung's tooltip is the page reference alone and the line
-    under the ladder shows "none"; read, a rung with a figure names it and the
-    page it came from, a rung without one says the page prints none, and the
-    total changes by the figure when that rung is the current attitude and not
-    for a rung without one.
+    *Observable:* unread, every rung's tooltip is the page reference alone, and
+    the line under the ladder (`.influence-ladder-hint`) is blank with the
+    tone's page reference alone as its tooltip; read, a rung with a figure names
+    it and the page it came from, a rung without one says the page prints none,
+    the line under the ladder names where its figure came from, and the total
+    changes by the figure when that rung is the current attitude and not for a
+    rung without one.
 29. Diplomacy with `influence.bribeTiers` unread, with one tier left out, then
     read, and choose each tier.
     *Observable:* unread or partial, the bribe select is disabled holding only

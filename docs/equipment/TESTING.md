@@ -1063,7 +1063,8 @@ removed, what it could not find and what refused.
 
 The step an Armour Training ability raises the armour rungs by is its
 imported `modifies`/`armor` row's value times its rank; with no row the
-Stats tab's line is blank, with no tooltip (MODEL, "Armour Training's step").
+Stats tab's line is blank, and its label's tooltip is the page reference
+alone (MODEL, "Armour Training's step").
 Walked by `tools/live/typed-modifiers.mjs` (`STAGE=3`), which marks the two
 items `equipment/armour-step-hand` and `equipment/armour-step-row`.
 
@@ -1851,12 +1852,22 @@ cards the system posts and the tooltips.
   reading the ability's `flags.acks-extras.extras.effects`: the row holds
   `gate.kind` and no figure.
 - A Ruledata Browser override of `thiefLimits` is live: no re-stamp is needed.
+- Worn & Wielded is drawn on the system's own character sheet only, into its
+  Inventory tab (`.sheet-inventory`); the module's character sheet has no such
+  section. Open it with the system's sheet class from
+  `CONFIG.Actor.sheetClasses.character`.
+- A client-only blank cannot be an empty table at priority 30: any override
+  layer reads as the Judge's own to `armourLimitSource`. To see the blank on a
+  world that holds the import, without clearing the world's tables,
+  re-register each layer that holds `acks.classBuilder` as a copy with no
+  `thiefLimits`, and register the original layer objects again at teardown.
+  The registry lives in this page's memory, so nothing reaches the world.
 
 ### Steps
 
-1. Wear the heavy armour. *Observable:* the equipment tab's Worn & Wielded
-   header lists the ability as limited; hover the status: the tooltip names
-   the page the figures were read from.
+1. Wear the heavy armour. *Observable:* the system sheet's Inventory tab
+   lists the ability as limited in its Worn & Wielded header; hover the
+   status: the tooltip names the page the figures were read from.
 2. Wear the light armour, no shield. *Observable:* the advisory is gone.
 3. Add the shield. *Observable:* the ability is listed again exactly when the
    imported table states the shield rule.
@@ -1864,8 +1875,8 @@ cards the system posts and the tooltips.
    *Observable:* the header follows with no re-import, and its tooltip now
    says the figures are the Judge's.
 5. Clear the override, then clear the class-builder tables. *Observable:* the
-   ability reads as undecided, the header lists none and its tooltip is
-   empty.
+   ability reads as undecided, the header lists none and its tooltip is the
+   page reference of the armour limits alone.
 6. Open the Judge-own ability's limitation row in the row editor, choose a
    rung and tick the shield box. *Observable:* the row keeps the editor's
    figures after a re-render, an imported row opened and closed without

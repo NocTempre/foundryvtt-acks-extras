@@ -1053,3 +1053,127 @@ https://claude.ai/artifact/7VM5ZyVJobBdytZwDSFMCn):
 - Map setup's tooltips: Battlemap scene control → Map setup → hover a corner
   row, a chip, an empty field.
 - The caption over the modes: Battlemap scene control → Map modes.
+
+### 2026-11-27, B16
+
+Nine rows held under the claim `burn-B16`, lane C: T-0549 to T-0557. Each
+fix was written in `main`'s tree and landed through the commit tool's full
+gate. Nothing is pushed.
+
+- Fixed, unreleased: all nine in 8eb5a2f9. This entry's commit holds the
+  recipes and the corrected changelog path.
+- One finding registered as `new`: T-0937. A lightless sense's reach that
+  holds a value carries no tooltip, because only the shadowy kind's value is
+  given one.
+- The design board (https://claude.ai/artifact/QMFpKJDGPvzTXDU9KrPR8N) was
+  approved by the batch, item by item, not by the owner.
+- The walk corrected one fact. Worn & Wielded is drawn on the system's own
+  character sheet, in its Inventory tab, and the module's sheet has no such
+  section. The equipment fragment's location said Equipment tab and now says
+  Inventory tab.
+
+Walked live on lane C's node from the Judge seat, through the capture driver,
+after 8eb5a2f9 had landed. The node was serving the tree through its link and
+read in step, with nobody seated.
+
+How the walk was run:
+
+- Each figure was blanked in this client only, by registering every
+  registry layer that held its table again as a copy without it. The
+  original layers were registered again after each surface, and the figure
+  read back present every time. An override at priority 30 could not stand
+  in for two of the surfaces, because it reads as the Judge's own (equipment
+  and influence TESTING now say so).
+- Each check dispatched `pointerenter` to the element and read core's tooltip
+  on that element. The text was compared with the string the page builds
+  from the lang keys.
+- 16 checks, 16 pass.
+
+What each check saw:
+
+- Stats tab, Vision: with the light table removed, the torch, lantern and
+  candle rows were blank, and each label hovered the light page. A shadowy
+  and a lightless character, each with its sense's radius removed, showed a
+  blank reach, and both rows hovered that kind's own page.
+- Stats tab, Training: an Armour Training ability with no step showed a blank
+  line, and its label hovered the shipped page. No table was removed for this
+  check.
+- Training → Edit, with the weapon lists removed: no buttons, and one Printed
+  groups caption hovering the three pages.
+- Spell book sheet, Contents: with the capacity removed, the Pages title
+  hovered the capacity's page.
+- Weapon Finesse Dexterity row, with the finesse sizes removed: a weapon the
+  grid knows hovered one page. An invented weapon with no size hovered two
+  pages, joined.
+- The system sheet's Inventory tab, Worn & Wielded: with the class-builder
+  limits removed, the status line hovered the limits' page.
+- Service tab, Share: with both shares removed, the label hovered both pages,
+  joined by the split.
+- Henchmen roster count line: with the limit removed, it hovered the limit's
+  page. The template puts that one in `data-tooltip`, already localized.
+- Influence window, Diplomacy: with the attitude table removed, the line under
+  the ladder was blank and hovered the tone's page.
+- The recorder was the driver's boot recorder, attached before the page's
+  first script. It saw `init`, `setup` and `ready` reached with no error, and
+  still none at the walk's end.
+
+Deleted and kept:
+
+- Kept: `b16/stats-char`, `b16/vision-shadowy`, `b16/vision-lightless`,
+  `b16/finesse-char`, `b16/spellbook`, `b16/employer`,
+  `henchmen/share-henchman`, `b16/influencer` and `b16/influence-target`. The
+  walk script was the session's own and is not committed.
+- Swept: nothing.
+
+Checked offline only:
+
+- Influence, an external mode's page: the unread typed row's tooltip, and the
+  mode page citing the mode's page rather than the default tone's.
+- The relationship line with the attitude table read: its figure, its origin,
+  and the case where the page prints none.
+- An Armour Training ability carrying its own recorded page.
+- The weapon grid's page for a gridded weapon whose proficiency stays
+  undecided.
+- The landing's full gate (build:packs, validate, `npm test`, all exit 0) and
+  the suites each slice touched:
+  - `test-character-sheet` (107)
+  - `test-weapon-shortcuts` (59)
+  - `test-equipment` (1079)
+  - `test-item-sheet` (64)
+  - `test-armour-limits` (61)
+  - `test-influence` (60)
+  - `test-influence-bribe` (13)
+  - `test-service-share-tip` (5)
+
+Not checked:
+
+- A Player seat: every tooltip was seen from the Judge seat only.
+- Keyboard reach, a large type size and narrow widths.
+
+Noted for other recipes, not this batch's to change:
+
+- In equipment TESTING, "Weapon rows not imported" step 3 and "Figures the
+  book prints" step 3 still say "no tooltip" for B15's surfaces.
+- The vision tab's Daylight and unlit rows read a constant and carry no
+  tooltip. That is left for the hygiene sweep's tooltips lens.
+
+To try (approved by the batch, not the owner; board
+https://claude.ai/artifact/QMFpKJDGPvzTXDU9KrPR8N). Each is on a world where
+the figure is not imported:
+
+- Vision and Armour Training: Actors sidebar → a character → its sheet →
+  Stats tab → Vision (a light's row, the dark sense's row), and Training (an
+  Armour Training line).
+- Printed groups: the same tab → Training → Edit.
+- A spell book: Items sidebar → a spell book → its sheet → Contents tab →
+  Pages.
+- Weapon Finesse: Actors sidebar → a character → a melee weapon → its sheet →
+  Effects tab → the Dexterity row.
+- Armour limits: Actors sidebar → a character → the system's own character
+  sheet → Inventory tab → Worn & Wielded.
+- A hireling's Share: Actors sidebar → a hireling → its sheet → Service tab →
+  Share.
+- The henchmen limit: an employer's sheet → Followers tab → Roster →
+  Henchmen.
+- The relationship line: a character's sheet → Roll Influence → the line under
+  the attitude ladder.
