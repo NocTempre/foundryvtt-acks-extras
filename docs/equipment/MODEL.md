@@ -949,7 +949,7 @@ Net row all read one answer.
   layer takes effect on the next import. Nothing falls back to a constant.
 - **The surface stays blank.** `unstatedLayers(item)` lists each layer an item is
   set to whose document is missing. The Details tab's price ledger shows that
-  layer's line with a blank figure and the page both layers print on alone as its tooltip, and the Net row on the
+  layer's line with a blank figure and the page that layer's figure prints on alone as its tooltip, and the Net row on the
   Construction tab leaves it out.
 - **Each figure carries where it came from.** The ledger line and the Net row
   take a tooltip: the page the document's import stamp cites, "set by hand" on a
@@ -1151,9 +1151,11 @@ reader's own book gave them. Nothing falls back to a shipped number.
   `capacitySource` tells a page-read figure (cites the page) from a typed one
   (the hand's). `GEAR_PROFILES` states only `holds: true`: structure. A
   container with no stated capacity is still a container with no limit; its
-  figure shows no capacity and `capacityTip` is the price grid's page alone (on
-  the equipment tab's container header and the item sheet's Details and
-  Contents); an item that holds nothing has no capacity figure and no tooltip.
+  figure shows no capacity and `capacityTip` is a page alone: the container's own
+  entry's where its import recorded one (each capacity prints with its entry),
+  else the price grid's (on the equipment tab's container header and the item
+  sheet's Details and Contents); an item that holds nothing has no capacity
+  figure and no tooltip.
   An item sheet's "Holds other items" toggle shows and writes the gear flag's
   declaration (`holdsGear`, `setGearHolds`), not `isContainer`: a container
   record (a lock, its keys) makes an item a container with the toggle

@@ -281,12 +281,12 @@ function priceOf(item, marketsFlag) {
     : null;
   const svFigure = silveredFlagOf(item) === true ? silverFigure() : null;
   // A layer the item is set to whose document is not imported is a line with
-  // a blank figure and the page both layers print on alone as its tooltip, so
-  // the layer stays listed.
+  // a blank figure and the page that layer's figure prints on alone as its
+  // tooltip, so the layer stays listed.
   const unstated = unstatedLayers(item).map((u) => ({
     key: u.layer,
     label: u.layer === "silver" ? loc("itemSheet.ledger.silver") : game.i18n.localize(`ACKS-EQUIPMENT.masterwork.${u.tier}`),
-    tip: game.i18n.localize("ACKS-EQUIPMENT.printed.layerPage"),
+    tip: game.i18n.localize(u.layer === "silver" ? "ACKS-EQUIPMENT.printed.silverPage" : "ACKS-EQUIPMENT.printed.masterworkPage"),
   }));
   const sc = scavengedOf(item);
   const ledger = priceLedger({

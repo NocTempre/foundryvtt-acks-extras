@@ -179,11 +179,15 @@ export function capacitySource(item) {
 
 /**
  * The tooltip of an item's capacity figure: its provenance when one is stated.
- * A container that states none shows the page the gear price grid prints
- * capacities on, and nothing else; an item that holds nothing has no capacity
- * figure and gets no tooltip.
+ * A container that states none shows a page and nothing else: its own entry's,
+ * where its import recorded one, since each container's capacity prints with
+ * its entry, and otherwise the gear price grid's. An item that holds nothing has
+ * no capacity figure and gets no tooltip.
  */
 export function capacityTip(item) {
-  if (capacityOf(item) === null) return isContainer(item) ? game.i18n.localize("ACKS-EQUIPMENT.printed.capacityPage") : "";
+  if (capacityOf(item) === null) {
+    if (!isContainer(item)) return "";
+    return capacitySource(item).cite.trim() || game.i18n.localize("ACKS-EQUIPMENT.printed.capacityPage");
+  }
   return provenanceTip(capacitySource(item));
 }

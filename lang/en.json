@@ -2379,7 +2379,8 @@
       "byHand": "Set by hand on {name}.",
       "editedByHand": "Edited by hand on {name}; the import read it from {cite}.",
       "capacityPage": "RR p. 129",
-      "layerPage": "RR p. 159"
+      "silverPage": "RR p. 127",
+      "masterworkPage": "RR p. 159"
     },
     "strap": {
       "cycle": "Carry position — click to cycle in hand / on the back / on the front. A strapped shield costs no hand.",

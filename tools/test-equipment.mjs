@@ -3480,7 +3480,8 @@ check("a capacity a Judge changed says so and names the page the import read", c
 check("a capacity the import did not read is set by hand, stamp or no stamp", capTip(capItem(3, { cite: "Invented p. 2" })).startsWith("ACKS-EQUIPMENT.printed.byHand") && capTip(capItem(3)).startsWith("ACKS-EQUIPMENT.printed.byHand"));
 check("a capacity of zero is stated and cites its source", capTip(capItem(0)).startsWith("ACKS-EQUIPMENT.printed.byHand"));
 const holdsNoLimit = (cookbook) => ({ name: "Crate", flags: { "acks-extras": { gear: { holds: true }, ...(cookbook ? { cookbook } : {}) } } });
-check("a container with no stated capacity shows the price grid's page alone", capTip(holdsNoLimit()) === "ACKS-EQUIPMENT.printed.capacityPage" && capTip(holdsNoLimit({ cite: "Invented p. 2" })) === "ACKS-EQUIPMENT.printed.capacityPage");
+check("a container with no stated capacity shows its own entry's page alone where its import recorded one", capTip(holdsNoLimit({ cite: "Invented p. 2" })) === "Invented p. 2");
+check("a hand-made container with no stated capacity shows the price grid's page alone", capTip(holdsNoLimit()) === "ACKS-EQUIPMENT.printed.capacityPage" && capTip(holdsNoLimit({ cite: "  " })) === "ACKS-EQUIPMENT.printed.capacityPage");
 check("an item that holds nothing has no capacity tooltip", capTip(capItem(null, { cite: "Invented p. 2" })) === "" && capTip(capItem(null)) === "");
 useLibrary(IMPORTED_VARIATIONS);
 const provenanceItem = mockDoc("weapon", { name: "Sword", damage: "1d6" });
@@ -3530,7 +3531,7 @@ check("a ledger line carries the tooltip of the figure it shows", ledLine("silve
 check("a layer not imported is a line with no amount and its own tooltip", ledLine("unstated:masterwork").notImported === true && ledLine("unstated:masterwork").amount === 0 && ledLine("unstated:masterwork").tip === "tip-missing");
 {
   // An item set to silvered and to a masterwork tier whose documents are not imported: each
-  // layer is a blank line wearing the one page both print on.
+  // layer is a blank line wearing the page its own figure prints on.
   const unstatedItem = mockDoc("weapon", { name: "Sword", damage: "1d6" });
   unstatedItem._flags.masterwork = { tier: "weaponToHit" };
   unstatedItem._flags.silvered = true;
@@ -3540,7 +3541,9 @@ check("a layer not imported is a line with no amount and its own tooltip", ledLi
   if (!hadCanvas) globalThis.canvas = null;
   const unstatedLines = snapshotItem(unstatedItem).price.lines.filter((l) => l.notImported);
   if (!hadCanvas) delete globalThis.canvas;
-  check("each unstated layer line carries the layer page and nothing else as its tooltip", unstatedLines.length === 2 && unstatedLines.every((l) => l.tip === "ACKS-EQUIPMENT.printed.layerPage"));
+  const tipOf = (layer) => unstatedLines.find((l) => l.key === `unstated:${layer}`)?.tip;
+  check("each unstated layer line carries its own layer's page and nothing else as its tooltip",
+    unstatedLines.length === 2 && tipOf("silver") === "ACKS-EQUIPMENT.printed.silverPage" && tipOf("masterwork") === "ACKS-EQUIPMENT.printed.masterworkPage");
   useLibrary(IMPORTED_VARIATIONS);
 }
 check("a layer not imported moves no price", led.final === 10 * FIG.silver + FIG.hit.add && ledLine("unstated:masterwork").running === 10);
