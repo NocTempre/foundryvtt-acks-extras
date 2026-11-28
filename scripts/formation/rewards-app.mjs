@@ -12,8 +12,8 @@ import { buildTreasureView, cpText, divisionCard, payTransfers, transfersOf, und
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
-const LANG = "ACKS-FORMATION.rewards";
-const loc = makeLoc(LANG);
+const LANG_PREFIX = "ACKS-FORMATION.rewards";
+const loc = makeLoc(LANG_PREFIX);
 
 /** How long typing rests before the preview is drawn again, so a figure is read whole. */
 const SETTLE_MS = 150;
@@ -28,8 +28,8 @@ const OPEN = new Map();
 const WHY_KEY = Object.freeze({
   notAuthorized: "ACKS-TREASURE.refuse.notAuthorized",
   noGm: "ACKS-TREASURE.refuse.noGm",
-  noShares: `${LANG}.why.noShares`,
-  nothing: `${LANG}.why.nothing`,
+  noShares: `${LANG_PREFIX}.why.noShares`,
+  nothing: `${LANG_PREFIX}.why.nothing`,
 });
 
 /** A refusal code from the pot, in words. */
@@ -100,7 +100,7 @@ export default class RewardsApp extends HandlebarsApplicationMixin(ApplicationV2
     // `.window-content`, so core keeps the scroll position across the draw every
     // typed figure causes; the scroller lives in styles/formation.css.
     classes: ["acks-ui", "acks-extras", "acks-extras-rewards-window"],
-    window: { title: `${LANG}.title`, icon: "fa-solid fa-star", resizable: true },
+    window: { title: `${LANG_PREFIX}.title`, icon: "fa-solid fa-star", resizable: true },
     // The canvas width; `_initializeApplicationOptions` scales it to the seat's type size.
     position: { width: 820, height: 760 },
     actions: {
@@ -119,7 +119,7 @@ export default class RewardsApp extends HandlebarsApplicationMixin(ApplicationV2
 
   /** The title bar names the window and its party. */
   get title() {
-    return game.i18n.format(`${LANG}.windowTitle`, { title: game.i18n.localize(`${LANG}.title`), party: this.formation?.name ?? "" });
+    return game.i18n.format(`${LANG_PREFIX}.windowTitle`, { title: game.i18n.localize(`${LANG_PREFIX}.title`), party: this.formation?.name ?? "" });
   }
 
   /**
@@ -242,7 +242,7 @@ export default class RewardsApp extends HandlebarsApplicationMixin(ApplicationV2
       pots,
       draft: this.#draft,
       seat: { isGM: game.user.isGM, gmConnected: !!game.users.activeGM },
-      t: (key, data) => game.i18n.format(`${LANG}.${key}`, data ?? {}),
+      t: (key, data) => game.i18n.format(`${LANG_PREFIX}.${key}`, data ?? {}),
       cites: { share: loc("pageShare"), worth: game.i18n.localize("ACKS-TREASURE.cite.item") },
     });
     return { view, members };
@@ -421,6 +421,6 @@ export default class RewardsApp extends HandlebarsApplicationMixin(ApplicationV2
 
 /** Why a payment was not made, in words. */
 function owedWhy(code) {
-  const key = `${LANG}.owedWhy.${code}`;
-  return game.i18n.has(key) ? game.i18n.localize(key) : game.i18n.localize(`${LANG}.owedWhy.failed`);
+  const key = `${LANG_PREFIX}.owedWhy.${code}`;
+  return game.i18n.has(key) ? game.i18n.localize(key) : game.i18n.localize(`${LANG_PREFIX}.owedWhy.failed`);
 }
