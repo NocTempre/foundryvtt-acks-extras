@@ -128,6 +128,23 @@
   <div class="acks-row"><span class="acks-extras-item-sheet__rule-note">{{details.provision.readsAs}}</span></div>
   {{/if}}
 
+  {{#if details.weather}}
+  <div class="acks-extras-item-sheet__rule">
+    <span class="acks-extras-item-sheet__rule-title">{{localize 'ACKS-EQUIPMENT.itemSheet.weather.title'}}</span>
+  </div>
+  <div class="acks-row acks-row--wrap">
+    <label class="acks-extras-item-sheet__field is-md" data-tooltip-text="{{details.weather.tip}}">
+      <span class="acks-extras-item-sheet__field-label">{{localize 'ACKS-EQUIPMENT.itemSheet.weather.label'}}</span>
+      <select class="acks-input acks-input--line" name="{{shelterPath}}" aria-label="{{localize 'ACKS-EQUIPMENT.itemSheet.weather.label'}}" {{disabled (not editing)}}>
+        {{#each details.weather.options}}
+        <option value="{{value}}"{{#if on}} selected{{/if}}>{{label}}</option>
+        {{/each}}
+      </select>
+    </label>
+  </div>
+  <div class="acks-row"><span class="acks-extras-item-sheet__rule-note">{{details.weather.readsAs}}</span></div>
+  {{/if}}
+
   {{#if details.identifyOffered}}
   <div class="acks-extras-item-sheet__mount" data-mount="magic"></div>
   {{/if}}

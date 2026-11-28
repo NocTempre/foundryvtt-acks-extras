@@ -19,6 +19,7 @@
  *   container  {holds, capacityStone, capacityStated, capacityTip, load6, cap6, locked, lockMod, quality,
  *              keys[], fragile, accepts[], refusal, contents[], canSee} | null
  *   provision  what the Provision fieldset shows (`provision-fields.mjs` `provisionView`), absent in a bare snapshot
+ *   weather    what the Weather fieldset shows (`weather-fields.mjs` `weatherView`), null on a type that is not read
  *   spellbook  {pagesUsed, pagesCap (null until imported), hasCap, capTip, usedTip, groups[]} | null
  *   chart      {sceneName, explored, pct} | null
  *   condition  {labels[], damaged, destroyed, material, acNow, acFull, itemLossAc, note,
@@ -478,6 +479,7 @@ export function buildItemSheetModel(snap, viewer = {}) {
       acceptChips: (snap.acceptKinds ?? []).map((k) => ({ key: k, on: (container?.accepts ?? []).includes(k) })),
       refusal: container?.refusal ?? "",
       provision: snap.provision?.offered ? snap.provision : null,
+      weather: snap.weather?.offered ? snap.weather : null,
       disguisable: !!dis.enabled,
       identifyOffered: !gm && magic.is && !undetected && know < 3 && editable,
     },

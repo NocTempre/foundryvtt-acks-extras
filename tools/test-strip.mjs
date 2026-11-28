@@ -1190,6 +1190,15 @@ const stripOf = (id) => {
     assert.ok(view.vessels[2].status.includes("camp.vessels.unsized") && view.vessels[2].cite === "ACKS-EQUIPMENT.itemSheet.provision.cite.water");
     assert.ok(view.vessels[0].tip.includes("camp.vessels.tip") && view.vessels[2].tip === "", "a sized vessel's figure says where it came from; an unsized one has none");
 
+    // Found water counts in the Water figure and is named there, and is no vessel for the list Refill acts on.
+    mine.items.push(plain("Foraged Water", 3, { "acks-extras": { foraged: "water" } }));
+    const withFound = campOf(true);
+    assert.deepEqual(withFound.vessels.map((v) => v.item), ["Flask", "Skin", "Cup"], "found water is not listed as a vessel");
+    assert.ok(withFound.waterTip.split("\n")[0].includes('"pooled":"3.25"'), "the Water figure still pools the days found");
+    const foundLine = withFound.waterTip.split("\n").find((l) => l.includes('"item":"Foraged Water"'));
+    assert.ok(foundLine?.includes("camp.tip.found") && foundLine.includes('"units":3') && foundLine.includes('"left":"3"'), "its tooltip line names it as found water with the count from the world");
+    mine.items.pop();
+
     // Every member is a row, with the rung words and the seat's own menus.
     assert.deepEqual(view.members.map((m) => [m.name, m.nourishment, m.hydration, m.editable]), [
       ["Hale", "hungry", "watered", true], ["Moss", "fed", "dehydrated", false], ["Reed", "fed", "watered", false],

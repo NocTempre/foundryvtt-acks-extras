@@ -109,7 +109,7 @@ import { planView } from "./turn-plan.mjs";
 import { buildCrossingView, canCross } from "./crossing.mjs";
 import { formatTurns, parseSpellTurns, turnDistance } from "./turn-engine.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
-import { EPSILON, provisionForecast, provisionOf, tidy } from "./provisions.mjs";
+import { EPSILON, isFoundWater, provisionForecast, provisionOf, tidy } from "./provisions.mjs";
 import { survivalStateOf, foodDaysOf, waterDaysOf } from "./provision-day.mjs";
 import {
   NOURISHMENT, HYDRATION, EXPOSURE, heatBurden, exposureBites,
@@ -1460,7 +1460,8 @@ function sizeSourceWord(provision) {
  * this party's own numbers. A first line gives the figure, the person-days the
  * packs pool and the mouths; then one line per sized item carried (its size
  * and where the size came from, and for a vessel what is left), then one per
- * item carried with no size, with the page that prints it. Water adds the
+ * item carried with no size, with the page that prints it; found water is
+ * named as such, with the days it holds. Water adds the
  * need per person where today's weather raises it.
  */
 function provisionTip(kind, actors, { figure, pooled, mouths, need = 1 }) {
@@ -1474,6 +1475,7 @@ function provisionTip(kind, actors, { figure, pooled, mouths, need = 1 }) {
   for (const { actor, item, provision } of carriedProvisions(actors, CAMP_KINDS[kind])) {
     const base = { member: actor.name, item: item.name, units: provision.units };
     if (!provision.sized) lines.push(t("unsized", { ...base, cite: provisionCite(provision.kind) }));
+    else if (isFoundWater(item, provision)) lines.push(t("found", { ...base, left: daysLabel(provision.left) }));
     else if (provision.kind === "water") {
       lines.push(t("sizedWater", { ...base, perUnit: daysLabel(provision.perUnit), left: daysLabel(provision.left), source: sizeSourceWord(provision) }));
     } else lines.push(t("sized", { ...base, perUnit: daysLabel(provision.perUnit), source: sizeSourceWord(provision) }));
@@ -1497,8 +1499,8 @@ const rungOptions = (rungs, current) => Object.entries(rungs).map(([value, { lab
  * built only from it.
  *
  * `foodTip` and `waterTip` are the parts of the two figures (`provisionTip`).
- * `vessels` is a row per water item a member carries, as `provisionOf` reads
- * it; `canRefill` says this seat owns at least one member, whose vessels the
+ * `vessels` is a row per water vessel a member carries, as `provisionOf` reads
+ * it, found water left out since it is no container; `canRefill` says this seat owns at least one member, whose vessels the
  * Refill press fills. `members` is every member's hunger and thirst rung, the
  * word for each and, where this seat owns the member (`editable`), the
  * options of its rung menus; `handSet` marks a rung a hand set. Exposure and
@@ -1515,7 +1517,7 @@ function buildCampView(formation, t, milesPerDay = 0, stock = null) {
   const foodTip = provisionTip("food", actors, { figure: forecast.foodDays, pooled: pooled.food, mouths });
   const waterTip = provisionTip("water", actors, { figure: forecast.waterDays, pooled: pooled.water, mouths, need: burden.waterNeed });
 
-  const vessels = carriedProvisions(actors, CAMP_KINDS.water).map(({ actor, item, provision }) => {
+  const vessels = carriedProvisions(actors, CAMP_KINDS.water).filter(({ item, provision }) => !isFoundWater(item, provision)).map(({ actor, item, provision }) => {
     const unsized = !provision.sized;
     const full = unsized ? null : tidy(provision.units * provision.perUnit);
     const empty = !unsized && provision.left <= EPSILON;

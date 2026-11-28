@@ -12,12 +12,12 @@
 import { MODULE_ID } from "../constants.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
 import { unset } from "../../lib/util.mjs";
-import { provisionOf, pageDays, figureOf, sizeFigure } from "../../formation/provisions.mjs";
+import { provisionOf, pageDays, figureOf, sizeFigure, isFoundWater } from "../../formation/provisions.mjs";
 
 /** The kinds the Provides control sets; an empty value is "as it reads". */
 const DECLARED_KINDS = Object.freeze(["food", "water", "none"]);
 
-/** The kind a declaration may also hold, offered only while one is declared. */
+/** The kind Provides always offers beside the declared three: game, which the camp counts apart from food. */
 const GAME_KIND = "hunt";
 
 /** The flag's keys the form writes. */
@@ -51,8 +51,7 @@ export function provisionView(item, t) {
   const name = String(item?.name ?? "");
   const cite = reading && reading.kind !== GAME_KIND ? t(`itemSheet.provision.cite.${reading.kind}`) : "";
 
-  const kinds = declaredKind === GAME_KIND ? [...DECLARED_KINDS, GAME_KIND] : DECLARED_KINDS;
-  const options = ["", ...kinds].map((value) => ({
+  const options = ["", ...DECLARED_KINDS, GAME_KIND].map((value) => ({
     value,
     label: t(`itemSheet.provision.provides.${value || "reads"}`),
     on: value === declaredKind,
@@ -81,6 +80,9 @@ export function provisionView(item, t) {
   if (reading?.sized) readsAs = t("itemSheet.provision.readsSized", { kind: kindWord, size: sizeWords, source: sourceWords });
   else if (reading) readsAs = cite ? t("itemSheet.provision.readsUnsized", { kind: kindWord, cite }) : t("itemSheet.provision.readsBare", { kind: kindWord });
 
+  // Found water counts its days in its quantity, so Left is drawn on it only while a part-day stands, to be cleared by hand.
+  const showLeft = reading?.kind === "water" && (handLeft !== null || !isFoundWater(item, reading));
+
   return {
     offered: item?.type === ITEM_TYPE.item || declaredKind !== "" || handSize !== null || handLeft !== null,
     options,
@@ -88,10 +90,10 @@ export function provisionView(item, t) {
     // The size the item reads as, in the input's place, only where something other than a hand gave it.
     placeholder: handSize === null && reading?.sized ? shown(reading.perUnit) : "",
     tip,
-    showLeft: reading?.kind === "water",
+    showLeft,
     left: handLeft ?? "",
-    leftPlaceholder: reading?.kind === "water" && reading.sized ? shown(reading.units * reading.perUnit) : "",
-    leftTip: reading?.kind === "water" ? t("itemSheet.provision.leftHint") : "",
+    leftPlaceholder: showLeft && reading.sized ? shown(reading.units * reading.perUnit) : "",
+    leftTip: showLeft ? t("itemSheet.provision.leftHint") : "",
     readsAs,
   };
 }

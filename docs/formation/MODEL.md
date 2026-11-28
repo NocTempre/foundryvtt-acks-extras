@@ -2487,13 +2487,16 @@ than showing a number.
   person-days the packs pool and the mouths, then a line per item carried,
   `<member>: <item> ×<units>` with its size and where the size was read (the
   item sheet's own source words, `provisionOf`'s `sizeSource`) and, for a
-  vessel, what is left; an item with no size is a line with the page reference
-  and no figure. Food counts hunted game as `foodDaysOf` does, so the lines add
+  vessel, what is left, and for found water its count and the days it holds; an
+  item with no size is a line with the page reference and no figure. Food counts hunted game as `foodDaysOf` does, so the lines add
   up to the figure. Water adds the need per person where today's weather raises
   it. The class `acks-extras-camp-tip` lets the tooltip keep its line breaks.
-- **Vessels** (`camp.vessels`, `camp.canRefill`): a row per water item a member
+- **Vessels** (`camp.vessels`, `camp.canRefill`): a row per water vessel a member
   carries, `<member> · <item> ×<units>` against what is left of its full
   complement, `empty` at nothing and the page reference where it has no size.
+  Found water (§Spending, "Found water") is no vessel and has no row; it stays
+  in the Water figure and its tooltip, named there as found water with its
+  count and the days it holds.
   The Refill press (`refillVessels` in `SHARED_ACTIONS`) is drawn where the
   seat owns a member and fills the vessels of the members whose actor it owns
   (`actor.isOwner`; a Judge owns every actor, so no Judge-only gate stands); one
@@ -2554,8 +2557,10 @@ no two of them can disagree about what is carried.
 The KIND is the first step that answers:
 
 1. **Declared.** `flags["acks-extras"].provision = {kind, perUnit, left}` is a
-   Judge's word. `kind: "none"` declares the item no provision and nothing
-   below is asked; an unknown kind is ignored.
+   Judge's word, honoured on a good of any type, since the item sheet offers
+   the Provision fieldset wherever a declaration stands. `kind: "none"`
+   declares the item no provision and nothing below is asked; an unknown kind
+   is ignored.
 2. **Foraged.** The flag foraging writes on what it deposits (`food`, `water`
    or `hunt`).
 3. **Imported.** The importer's identity on the item: `cookbook.id` on an
@@ -2566,6 +2571,13 @@ The KIND is the first step that answers:
    ration, or a waterskin or canteen. A fragment of another word (the
    letters of "Regeneration", "Restoration") and a word that only sounds
    wet ("holy water", "Water Walking", "Eelskin") read as nothing.
+
+Steps 2 to 4 read goods of type `item` alone, the type whose sheet offers the
+Provision fieldset without a declaration (containers are of that type), so a
+weapon or armour named like a ration, or carrying the foraged flag or an
+import stamp, reads as no provision until a Judge declares it one. Every item
+the reader can read is therefore one whose sheet shows the fieldset
+(`provisionView`'s `offered`).
 
 The SIZE, the days one unit holds, is read apart from the kind, from the first
 step that answers, whatever gave the kind:
@@ -2635,7 +2647,8 @@ the same day twice.
 - **`spendWater(actor, days)`** draws from the vessels' `provision.left`, never
   below empty. A vessel emptied stays in the pack, its quantity unchanged; the
   write merges into the item's own `provision` flag, so a declared kind or size
-  is kept. `left` is across the whole stack.
+  is kept. `left` is across the whole stack. Found water is the exception
+  (§Found water below): it leaves as units.
 - **`spendShares(actors, shares, spend)`** draws each member's share from their
   own pack first and what is left owing from the rest of the order's, in member
   order.
@@ -2678,9 +2691,18 @@ the same day twice.
   vessels. It carries no Judge-only gate: who may press it is the caller's
   `only`, by Foundry ownership of the actor holding the vessel. The Camp
   section's Refill press calls it (§The camp panel), as does nothing else.
-- **Found water.** A forage deposit of water that lands on a deposit End day
-  has drawn on raises its `left` by the days found as well as its quantity
-  (`forage-run.mjs` `deposit`), so what is found is counted.
+- **Found water.** A forage deposit of water (`isFoundWater`: the item reads as
+  water and carries the `foraged: "water"` flag) is water already found and no
+  container. Its quantity counts the days found, a day a unit. `spendWater`
+  draws it down as `spendFood` does a ration: the quantity drops to the units
+  still holding a day, so five found days drawn to one leave a stack of one and
+  no `left`. A part-day is held as `provision.left` over the last unit, the
+  quantity kept at its ceiling, and a whole count unsets it again; Left is
+  drawn on the item sheet for a found stack only while one stands. A deposit
+  that lands on a stack carrying a `left` raises it by the days found as well
+  as the quantity (`forage-run.mjs` `deposit`). `refillActor` passes found
+  water over and its notice counts vessels only, so a Refill never gives back
+  days that End day drew.
 
 The rulings behind these are in [DECISIONS](DECISIONS.md), 2026-11-27.
 
@@ -2700,6 +2722,18 @@ day and dropped by a day the sky changes), a run that reaches its count
 throwing once per body and marking `diseased`. Every outcome lands on one
 whispered card, posted only on a day that has one; a sheet that states no
 death target makes no save, and an unimported figure fires nothing.
+
+**Shelter.** Whether a body has clothing for the cold is `sheltered(actor)`
+([provision-day.mjs](../../scripts/formation/provision-day.mjs)), read by End
+day and by the night's rest alike. It takes each carried item of type `item`
+or `armor` through `shelterOf`
+([shelter.mjs](../../scripts/formation/shelter.mjs)): the flag
+`flags["acks-extras"].shelter` first (true counts, false never counts), and
+where it is unset a whole word of the item's name from the list in the same
+file, a plural allowed, so `Furs` and `Fur-lined cloak` read as shelter and
+`Furnace` does not. A weapon is never read. The item sheet's Weather control
+sets the flag and its note prints `shelterOf`'s answer (docs/equipment/MODEL.md,
+"Weather fields").
 
 ## The night
 

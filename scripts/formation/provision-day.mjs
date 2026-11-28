@@ -27,6 +27,7 @@ import {
   HELD, advanceSurvival, advanceExposureHour, survivalOf, freshSurvival, setRung,
   heatBurden, thirstDie, coldDie, isDiceExpression,
 } from "../lib/survival.mjs";
+import { shelterOf } from "./shelter.mjs";
 import { travelOf } from "./travel.mjs";
 import { conditionsOf } from "./weather.mjs";
 import { weatherEffects } from "./weather-effects.mjs";
@@ -58,7 +59,7 @@ export function foodDaysOf(actor) {
   return daysCarried(actor, FOOD_SOURCES) + daysCarried(actor, { kind: "hunt" });
 }
 
-/** Water days an actor carries: what its vessels hold now. An unsized vessel adds none. */
+/** Water days an actor carries: what its vessels hold now, and the water it has found. An unsized vessel adds none. */
 export function waterDaysOf(actor) {
   return daysCarried(actor, WATER_SOURCES);
 }
@@ -72,12 +73,9 @@ function policy() {
   }
 }
 
-/** Clothing that answers the cold. Named for the garment, as the packs name it. */
-export const SHELTER_PATTERN = /cloak|fur|parka|blanket|winter|cold weather|protective clothing/i;
-
-/** Does this body carry something to keep the weather off? */
+/** Does this body carry something that keeps the cold out? Each item reads by `shelterOf`: a hand's word first, then its name. */
 export function sheltered(actor) {
-  return (actor?.items ?? []).some((i) => SHELTER_PATTERN.test(i?.name ?? ""));
+  return (actor?.items ?? []).some((i) => shelterOf(i)?.kind === "shelter");
 }
 
 /**

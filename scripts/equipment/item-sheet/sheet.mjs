@@ -37,6 +37,7 @@ import { ITEM_TYPE } from "../../lib/vocab.mjs";
 import { quantityOf } from "../../lib/storage-logic.mjs";
 import { snapshotItem, SHEET_FLAGS, PER_STONE_PATH } from "./snapshot.mjs";
 import { foldProvisionForm } from "./provision-fields.mjs";
+import { foldWeatherForm } from "./weather-fields.mjs";
 import { buildItemSheetModel, togglePin, KNOW_STEPS, VALUE_MODES } from "./view-model.mjs";
 import { rollById, rollIds } from "./rolls.mjs";
 import { bindScene, unbindScene, updateFromExploration, chartScene } from "./chart.mjs";
@@ -230,6 +231,7 @@ export default class AcksItemSheet extends PicksMixin(HandlebarsApplicationMixin
       containerPath: `flags.${MODULE_ID}.${ITEM_FLAGS.CONTAINER}`,
       capacityPath: `flags.${MODULE_ID}.gear.capacity`,
       provisionPath: `flags.${MODULE_ID}.provision`,
+      shelterPath: `flags.${MODULE_ID}.shelter`,
       spellbookText: isSpellbook(item) ? formatSpellList(spellbookSpells(item)) : null,
       canSplit: canSplit(item),
       worldItem: !item.parent,
@@ -269,6 +271,8 @@ export default class AcksItemSheet extends PicksMixin(HandlebarsApplicationMixin
     }
     // The Provision fields: a blank control clears its key, the last one clears the flag.
     foldProvisionForm(data, this.item.getFlag(MODULE_ID, "provision"));
+    // The Weather select: "As it reads" clears the flag, Yes and No write a boolean.
+    foldWeatherForm(data, this.item.getFlag(MODULE_ID, "shelter"));
     // The listed price is the PRISTINE cost: with layers applied it lives in
     // the snapshot and the document's cost is recomputed from it; with none,
     // the document's cost is the listed price itself. Two controls type it,

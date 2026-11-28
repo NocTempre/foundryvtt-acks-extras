@@ -909,7 +909,7 @@ Qualifies "The Trapbreaking dialog is one window per party and character, and a 
 
 **Cost.** A world imported before sizes were read, and every copy already on an actor, reads unsized until a repair (library items) or a hand size (copies). End day names those members and items rather than feeding them. A vessel's what-is-left is a stored figure that only End day, Refill and a hand change, so water found on the march counts once a Judge presses Refill or types it.
 
-## 2026-11-27 — The Camp's rung menus set a ladder by hand, and only a full day's water ends dehydration (T-0911)
+## 2026-11-27 — The Camp's rung menus set a ladder by hand, and only a full day's water ends dehydration (T-0911) — SUPERSEDED IN PART 2026-11-28 (the last Ruled bullet: found water is drawn as quantity, 2026-11-28 "Found water")
 
 **Evidence.** Slice C built the Going without table from the board above (artboard Camp). Its implementer found that a body set dehydrated by hand read watered again after one dry day under the registry's threshold. Thirst's rung was read afresh from its clocks on any day short of full, while hunger's never steps down on short commons. The book ends dehydration only with a day's full water (RR ch. 6, Dehydration).
 
@@ -944,3 +944,30 @@ The owner, 2026-09-22: "Extend the split rewards tool to include loot added to i
 - Moving a claimed item between members, and `gate: false` on a settlement: a taken card counts against its taker and the money API's reach rule stands, with the Judge's override.
 
 **Cost.** One window is now two tools, so a seat reaching it for experience also sees the treasure half. A division through the pot is asked of the Judge's client and waits on it. A member whose sheet lists no goods is told only by the relay's answer, after the press. Experience for the treasure's worth is a ROADMAP row, not built. Walked live (TESTING, "Rewards: dividing the pot", all ten steps).
+
+## 2026-11-28 — Found water is water already found, not a vessel (T-0921)
+
+Supersedes in part "The Camp's rung menus set a ladder by hand" (2026-11-27), whose last Ruled bullet had a water deposit End day drew on gain its found days in `left` as well as its quantity, and the cost line of "A provision's size comes from the page or a hand" (2026-11-27). Both are under 7 days old; **new evidence:** the ledger row T-0921 found that a foraged water stack's quantity counts the days found (a day a unit), so the Camp listed it as a vessel and Refill unset its `left`, giving back every day ever found after End day had drawn five down to one. The batch's calls, approved on the board (https://claude.ai/artifact/SP4GJVdLwL4g2MpFXTRA7e, artboard Camp), under the owner's three principles, quoted: "every value has a control, everything has a manual override or entry point, and nothing is buried in a hidden table".
+
+**Ruled.**
+- A stack that reads as water and carries the `foraged: "water"` flag (`isFoundWater`) is found water. It stays in the party's Water figure and its tooltip, named there with its count and the days it holds. It leaves the Camp's Vessels list, the list Refill acts on, and `refillActor` passes it over, so the notice counts vessels only.
+- Drinking found water lowers its quantity as eating found food does: the quantity falls to the units still holding a day and no `left` stands over a whole count. A part-day is held as `provision.left` over the last unit, with the quantity kept at its ceiling. The item sheet draws no Left for a found stack, except while a part-day stands, so that figure keeps a control.
+- A deposit landing on a stack that carries a `left` still raises it with the quantity (`forage-run.mjs`), so a part-day is never undercounted.
+
+**Rejected.**
+- Refill restoring found water to the days found: water already found has no container to fill, and the days drawn were drunk.
+- Holding the part-day as days used off the top unit, as `uses` does for food: it follows a hand edit of the quantity, but it gives the water reading a second storage shape for a case that arises only on a half portion. Left stays the one figure.
+
+**Cost.** A part-day held as `left` reads as the old part if a Judge raises the quantity by hand while it stands; the sheet's Left is drawn then, and clearing it is the Judge's. A found stack End day has emptied stays in the pack at quantity none.
+
+## 2026-11-28 — Provisions are read from goods of type item, or from a declaration
+
+**Evidence.** The ledger row T-0916 reported that a weapon, armour or container cannot be declared food or water from its sheet, because the Provision fieldset shows only on goods of type `item` or where a declaration stands, while `provisionOf` read a provision from a name, an import stamp or the foraged flag on any type. The owner on bugs: "Bugs: just fix them." Containers in this system are of type `item` (`ITEM_TYPE` mirrors core's sub-types and has none for them), so a cask or barrel already has the fieldset; the premise held only for weapons and armour.
+
+**Ruled.** The reader and the control coincide. A declaration (`flags["acks-extras"].provision` with a kind) is honoured on a good of any type, and the sheet offers the fieldset wherever one stands. The name, the import stamp and the foraged flag are read on goods of type `item` alone. A weapon or armour named like a ration reads as no provision, and a Judge declares one by hand where it is meant to count. After this every item `provisionOf` can read is an item whose sheet shows the fieldset.
+
+**Rejected.**
+- Offering the fieldset on every goods type: a sword's sheet would carry a control no Judge is likely to use, where a declaration through the flag already opens it.
+- Keeping the any-type reading: an unimported weapon with "ration" in its name fed a party and had no control to say otherwise.
+
+**Cost.** A weapon or armour that was counted as food or water by its name, a stamp or the foraged flag stops counting until it is declared.

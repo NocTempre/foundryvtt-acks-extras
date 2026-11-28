@@ -849,8 +849,8 @@ order. Build the record instead.
 *Observable:* `mouths` counts the order; `forecast.foodDays` is the POOLED
 supply divided by mouths (a week's rations across two is three whole days);
 `members` lists every member with both rungs, localized, carrying any
-Constitution lost; `vessels` lists each water item a member carries with what
-is left in it. The rendered section carries no raw lang keys.
+Constitution lost; `vessels` lists each water vessel a member carries with what
+is left in it (found water is not listed). The rendered section carries no raw lang keys.
 
 ## Provisions spent, held and refilled (added with T-0911)
 
@@ -896,6 +896,22 @@ Steps, on the party sheet's Wilderness tab
    stack stays empty. Set B's rung select (`select[data-rung-for][data-ladder]`):
    it writes the rung with the runs at 0 and `handSet` true, and the open
    table redraws with "set by hand".
+5. Found water and Refill. Give A a deposit as foraging writes it: an `item`
+   named for found water, quantity 5, flag `acks-extras.foraged` set to
+   `water`, no `provision` flag. On the GM seat press Camp → Refill.
+   *Observable:* the Vessels list has no row for the deposit and the Water
+   figure's tooltip names it as found water with its 5 days; the Refill notice
+   counts vessels only and the deposit's quantity is still 5. Press End day
+   (after the night card of the last one) with A the only drinker, so one day
+   is drawn. *Observable:* the deposit's quantity is 4 and it has no
+   `provision.left`; press Camp → Refill again, and it stays at 4. Open the
+   deposit's sheet → Details tab → Provision: no Left field is drawn, and the
+   note reads water, a day a unit, foraged.
+6. Which goods are read. Give A an `armor` or `weapon` item named like a
+   ration. *Observable:* the Food figure's tooltip does not list it and its
+   sheet's Details tab draws no Provision fieldset. Write
+   `acks-extras.provision` `{kind: "food", perUnit: 1}` on it through the
+   flag API: the fieldset now appears on its sheet and the item counts in Food.
 
 Mechanics:
 
@@ -2887,6 +2903,18 @@ registered at WORLD priority for the check and unregistered after.
    card's when line(s), the sky's chips, the visibility figure under the
    ceiling, and a new Note at the party's point carrying
    `flags.acks-extras.wilds`; track its id.
+8. The Weather control (`Actors sidebar tab → the cloaked member → its
+   inventory item → its sheet → Details tab → Weather`). Give the member a
+   second item named `Furnace`. *Observable:* on the cloak *Keeps out the cold*
+   shows As it reads and the note names the matched word; on the `Furnace` the
+   note says it does not keep out the cold. Choose No on the cloak and End day
+   under the cold sky. *Observable:* the member is unsheltered (the toll and the
+   night's rest card treat the body as the uncloaked one), the note says "set
+   by hand", and `flags.acks-extras.shelter` is `false`. Choose Yes on the
+   `Furnace` and End day. *Observable:* the body is sheltered and the flag is
+   `true`. Set both items back to As it reads. *Observable:* the flags are gone
+   and the cloak is the member's only shelter again, as steps 5 and 6 need. A
+   weapon's Details tab has no Weather fieldset.
 
 Drive mechanics: set the declarations through the sheet's own controls (set
 the value, dispatch a bubbling `change`) and re-render the sheet after any

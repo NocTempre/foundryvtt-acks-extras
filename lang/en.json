@@ -3126,6 +3126,20 @@
           "water": "RR p. 146"
         }
       },
+      "weather": {
+        "title": "Weather",
+        "label": "Keeps out the cold",
+        "choice": {
+          "reads": "As it reads",
+          "yes": "Yes",
+          "no": "No"
+        },
+        "tip": "As it reads follows a whole word of the item's name from this list: {words}. Yes or No stands over the name. (RR 277–279)",
+        "readsName": "Reads as: keeps out the cold, from its name (\"{word}\")",
+        "readsHand": "Reads as: keeps out the cold, set by hand",
+        "readsNotHand": "Reads as: does not keep out the cold, set by hand",
+        "readsNot": "Reads as: does not keep out the cold"
+      },
       "price": {
         "title": "Price",
         "final": "Final price"
@@ -4886,13 +4900,14 @@
         "sized": "{member}: {item} ×{units} · {perUnit} days each, {source}",
         "sizedWater": "{member}: {item} ×{units} · {perUnit} days each, {left} left, {source}",
         "unsized": "{member}: {item} ×{units} ({cite})",
+        "found": "{member}: {item} ×{units} · found water, {left} days left",
         "need": "Each drinks {need} days of water today (RR 277–279)"
       },
       "vessels": {
         "title": "Vessels",
         "refill": "Refill",
         "refillTip": "Fill every sized vessel carried by a member you own.",
-        "hint": "Refill fills every sized vessel carried by a member this seat owns. What is left is also set on the item's Details tab, under Provision.",
+        "hint": "Refill fills every sized vessel carried by a member this seat owns. Found water is not a vessel and is left as it is. What is left is also set on the item's Details tab, under Provision.",
         "left": "{left} of {full} days left",
         "empty": "empty",
         "unsized": "no size ({cite})",

@@ -8,6 +8,7 @@
  * to the caller. See docs/formation/MODEL.md, "Provisions".
  */
 import { stackCountOf } from "../lib/item-model.mjs";
+import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { MODULE_ID, RATION_PATTERN, WATER_PATTERN } from "./constants.mjs";
 
 /** The kinds of provision an item can be. */
@@ -98,13 +99,19 @@ export function pageDays(item, kind) {
  * The KIND comes from the first step that answers:
  *
  * 1. `declared`: `flags["acks-extras"].provision = {kind, perUnit, left}`, a
- *    Judge's word. `kind: "none"` declares the item no provision and ends the
- *    search; a kind this reader does not know is ignored.
+ *    Judge's word, honoured on a good of any type since the item sheet offers
+ *    the Provision fieldset wherever one stands. `kind: "none"` declares the
+ *    item no provision and ends the search; a kind this reader does not know
+ *    is ignored.
  * 2. `foraged`: the flag foraging writes.
  * 3. `imported`: the importer's identity on the item, `cookbook.id` for an
  *    entry made from its described row and `skin.base` for a class-kit item
  *    cut from one; a vessel whose own name says wine and not water is no water.
  * 4. `name`: a hand-made item with no identity, by whole word only.
+ *
+ * Steps 2 to 4 read goods of type `item` alone, the type the sheet offers the
+ * fieldset to without a declaration, so a weapon or armour named like a ration
+ * reads as no provision until a Judge declares it one.
  *
  * The SIZE, the days one unit holds, is read apart from the kind, from the
  * first step that answers: a declared `perUnit` (whatever gave the kind), a
@@ -117,7 +124,9 @@ export function pageDays(item, kind) {
  * keeps) holds that many days fewer, so the forecast and the spend agree. A
  * count at or past the unit's size is stale and leaves its last day.
  * Water is kept as what is left (`provision.left`, days across the stack),
- * clamped to what the stack holds and full where never set.
+ * clamped to what the stack holds and full where never set. A stack of found
+ * water (`isFoundWater`) keeps its days as its quantity, and a `left` stands on
+ * it only over a part-day.
  *
  * @returns {{kind: "food"|"water"|"hunt", units: number, perUnit: number|null,
  *   days: number|null, source: "declared"|"foraged"|"imported"|"name",
@@ -142,6 +151,8 @@ export function provisionOf(item) {
   if (PROVISION_KINDS.includes(declared?.kind)) {
     kind = declared.kind;
     source = "declared";
+  } else if (item.type !== ITEM_TYPE.item) {
+    return null;
   } else if (PROVISION_KINDS.includes(foraged)) {
     kind = foraged;
     source = "foraged";
@@ -193,6 +204,18 @@ export function provisionOf(item) {
   const eaten = used < perUnit ? used : Math.max(0, perUnit - 1);
   const days = units > 0 ? tidy(units * perUnit - eaten) : 0;
   return { kind, units, perUnit, days, source, sized: true, sizeSource, left: null };
+}
+
+/**
+ * Is this item water already found: a stack foraging deposited that still
+ * reads as water? Its quantity counts the days found, so it is no container
+ * and nothing refills it; drinking lowers the quantity (`spendWater`).
+ *
+ * @param {object} item
+ * @param {object|null} [provision] the item's `provisionOf` reading, where the caller has it
+ */
+export function isFoundWater(item, provision = provisionOf(item)) {
+  return provision?.kind === "water" && flagOf(item, "foraged") === "water";
 }
 
 /**

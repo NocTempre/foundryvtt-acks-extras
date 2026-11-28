@@ -8,7 +8,7 @@
  */
 import assert from "node:assert/strict";
 import {
-  SHARE_POLICIES, dealProvisions, provisionDay, provisionForecast, daysCarried, unsizedProvisions, provisionOf,
+  SHARE_POLICIES, dealProvisions, provisionDay, provisionForecast, daysCarried, unsizedProvisions, provisionOf, isFoundWater,
 } from "../scripts/formation/provisions.mjs";
 import {
   FOOD_AND_GAME, refillActor, spendFood, spendShares, spendWater,
@@ -112,8 +112,9 @@ ok("the forecast says how many days the packs hold", () => {
    disagree the moment something is added by a path the other does not know
    about. That is not hypothetical: foraging began depositing items the ration
    pattern did not match, and the forecast read zero while the packs were full. */
-const item = (name, qty, foraged = null, flags = {}) => ({
+const item = (name, qty, foraged = null, flags = {}, type = "item") => ({
   name,
+  type,
   system: { quantity: qty },
   // Flags as a plain object carries them; `getFlag` answers from the same bag.
   flags: { "acks-extras": { ...(foraged ? { foraged } : {}), ...flags } },
@@ -158,7 +159,7 @@ ok("empty, zero and junk quantities carry nothing", () => {
 });
 
 /* --- provisionOf: what an item IS, never what a fragment of its name resembles */
-const stamped = (name, qty, flags) => item(name, qty, null, flags);
+const stamped = (name, qty, flags, type = "item") => item(name, qty, null, flags, type);
 
 ok("magic items whose names merely contain a provision's letters are no provision", () => {
   for (const name of [
@@ -459,6 +460,62 @@ ok("a vessel is drawn down to what is left, never below empty, and stays in the 
   const foraged = held("Foraged Water", 5, { foraged: "water" });
   assert.equal(await spendWater(carrying(foraged), 2).then((r) => r.spent), 2, "foraged water is a person-day a unit");
   assert.equal(provisionOf(foraged).left, 3);
+});
+
+ok("found water is drawn down as units, like found food, and leaves no left standing", async () => {
+  const found = held("Foraged Water", 5, { foraged: "water" });
+  assert.equal(isFoundWater(found), true);
+  assert.equal(isFoundWater(flask(2, 0.5)), false, "a vessel is no found water");
+  assert.equal(isFoundWater(held("Foraged Food", 5, { foraged: "food" })), false, "and found food is not water");
+  assert.equal(isFoundWater(held("Foraged Water", 5, { foraged: "water", provision: { kind: "food" } })), false, "a declaration that reads it as food takes it out");
+  const a = carrying(found);
+  assert.deepEqual(await spendWater(a, 4).then((r) => [r.spent, r.short]), [4, 0]);
+  assert.equal(found.system.quantity, 1, "five found days drawn down to one leave a stack of one");
+  assert.equal("provision" in found.flags["acks-extras"], false, "and no left partial stands over it");
+  assert.equal(daysCarried(a, WATER), 1, "the camp counts the one day left");
+  await spendWater(a, 1);
+  assert.equal(found.system.quantity, 0, "an emptied stack stays in the pack at none");
+  assert.equal(await spendWater(a, 1).then((r) => r.spent), 0);
+});
+
+ok("a part-day of found water keeps the quantity at its ceiling and holds the part as left, cleared when the day is whole again", async () => {
+  const found = held("Foraged Water", 3, { foraged: "water" });
+  const a = carrying(found);
+  await spendWater(a, 1.5);
+  assert.deepEqual([found.system.quantity, found.flags["acks-extras"].provision.left, daysCarried(a, WATER)], [2, 1.5, 1.5]);
+  await spendWater(a, 0.5);
+  assert.deepEqual([found.system.quantity, "left" in (found.flags["acks-extras"].provision ?? {}), daysCarried(a, WATER)], [1, false, 1], "a whole day left clears the part");
+  const old = held("Foraged Water", 5, { foraged: "water", provision: { left: 2 } });
+  await spendWater(carrying(old), 1);
+  assert.deepEqual([old.system.quantity, "left" in (old.flags["acks-extras"].provision ?? {})], [1, false], "a stored left from before is cleared by the first draw");
+});
+
+ok("a refill leaves found water alone and counts vessels only", async () => {
+  const found = held("Foraged Water", 5, { foraged: "water", provision: { left: 1 } });
+  const half = flask(2, 0.5, { left: 0.25 });
+  const r = await refillActor(carrying(found, half));
+  assert.deepEqual([r.filled, r.skipped], [[half], []], "the vessel alone is filled");
+  assert.deepEqual(found.writes, [], "found water is not written");
+  assert.equal(provisionOf(found).left, 1, "and keeps what it held");
+  const drawn = held("Foraged Water", 5, { foraged: "water" });
+  const a = carrying(drawn);
+  await spendWater(a, 4);
+  assert.deepEqual(await refillActor(a), { filled: [], skipped: [] });
+  assert.equal(drawn.system.quantity, 1, "refilling after End day does not give the days back");
+});
+
+/* --- which goods are read: type item, or a declaration --------------------- */
+ok("a weapon or armour named like a ration reads as no provision, and a declaration on one is honoured", () => {
+  for (const type of ["weapon", "armor"]) {
+    assert.equal(provisionOf(item("Iron Rations (1 day)", 2, null, {}, type)), null, `a ${type} named like a ration`);
+    assert.equal(provisionOf(item("Waterskin", 1, null, {}, type)), null, `a ${type} named like a vessel`);
+    assert.equal(provisionOf(item("Foraged Food", 3, "food", {}, type)), null, `a ${type} carrying the foraged flag`);
+    assert.equal(provisionOf(stamped("Rations, Iron", 2, { cookbook: { id: "def.equip.rationsIron", read: { days: 3 } } }, type)), null, `a ${type} carrying an import stamp`);
+    const declared = provisionOf(item("Iron Rations (1 day)", 2, null, { provision: { kind: "water", perUnit: 0.5 } }, type));
+    assert.deepEqual(declared, { kind: "water", units: 2, perUnit: 0.5, days: 1, source: "declared", sized: true, sizeSource: "declared", left: 1 }, `a ${type} declared water`);
+    assert.equal(provisionOf(item("Spear", 1, null, { provision: { kind: "none" } }, type)), null);
+    assert.equal(daysCarried(carrying(item("Spear", 4, null, { provision: { kind: "food", perUnit: 2 } }, type)), FOOD), 8, `a declared ${type} is carried`);
+  }
 });
 
 ok("a share is drawn from the member's own pack first, then from the rest of the order's, in member order", async () => {

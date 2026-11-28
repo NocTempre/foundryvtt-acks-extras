@@ -723,14 +723,28 @@ which the one supply reader `provisionOf` takes (docs/formation/MODEL.md,
 "Provisions"). `item-sheet/provision-fields.mjs` builds what it shows from
 that reader, so the sheet and the camp read an item alike. *Provides* sets the
 kind (As it reads leaves it to the import or the name; Nothing declares the
-item no provision), *Days per unit* a hand size, and *Left* (water only) the
-days left across the stack. A control left blank clears its key, and with all
+item no provision; Game declares it hunted game, which still wants a *Days per
+unit* of its own to count), *Days per unit* a hand size, and *Left* (water only) the
+days left across the stack (for a stack of found water, whose quantity counts
+its days, drawn only while a part-day stands over it). A control left blank clears its key, and with all
 three blank the flag is removed whole. The size's input shows the size the item
 reads as, in its placeholder, only where the import or the name gave it; its
 tooltip says where the figure came from, and for an unsized item carries the
 page reference alone. A *Reads as* line states kind, size and source. A
-weapon or armour shows the fieldset only once something is declared on it.
+weapon or armour shows the fieldset only once something is declared on it, and
+`provisionOf` reads it as a provision only then, so the fieldset is on every
+item the reader can read.
 The controls follow the sheet's armed state and no role gate.
+
+**Weather fields.** An item or armour's Details tab carries a Weather fieldset
+over the flag `flags.acks-extras.shelter` (true, false, or absent), which the
+one shelter reader `shelterOf` takes (docs/formation/MODEL.md, "The weather's
+toll"). `item-sheet/weather-fields.mjs` builds what it shows from that reader.
+*Keeps out the cold* is a select: As it reads leaves it to a listed word of the
+name, Yes and No stand over the name. As it reads removes the flag. A *Reads as*
+line states the reading and its source, and the select's tooltip lists the
+reader's own words. A weapon shows no fieldset. The select follows the sheet's
+armed state and no role gate.
 
 ## 2026-07-24 — containers live on the sheet; locks roll the character's own proficiency
 

@@ -7,14 +7,15 @@
  * End day ([provision-day.mjs](./provision-day.mjs)) spend through one function
  * and nothing is spent twice. Food leaves a pack as units (a stack's quantity)
  * and part-units (the `uses` flag, in days); water stays in its vessels as
- * what is left (`provision.left`, days across the stack). Only SIZED items are
+ * what is left (`provision.left`, days across the stack), except found water,
+ * which leaves as units like food. Only SIZED items are
  * touched: an item with no size is left as it is. See docs/formation/MODEL.md,
  * "Provisions".
  */
 import { MODULE_ID } from "./constants.mjs";
 import { unset } from "../lib/util.mjs";
 import { quantityOf } from "../lib/storage-logic.mjs";
-import { EPSILON, figureOf, flagOf, provisionOf, tidy } from "./provisions.mjs";
+import { EPSILON, figureOf, flagOf, isFoundWater, provisionOf, tidy } from "./provisions.mjs";
 
 /**
  * The actor flag recording what the Supplies press gave a member:
@@ -119,11 +120,30 @@ export async function spendFood(actor, days, { kinds = FOOD_ONLY } = {}) {
 }
 
 /**
+ * Write a stack of found water down to `left` days: its quantity is the units
+ * still holding any, as food's is, and a part-day is held as `provision.left`
+ * over the last unit. A whole count leaves no `left` standing.
+ */
+async function drawFoundWater(item, provision, left) {
+  const units = left <= EPSILON ? 0 : Math.ceil(left / provision.perUnit - EPSILON);
+  const leftPath = `flags.${MODULE_ID}.provision.left`;
+  const standing = figureOf(flagOf(item, "provision")?.left);
+  const part = tidy(units * provision.perUnit - left) > EPSILON;
+  const patch = {};
+  if (units !== provision.units) patch[quantityOf(item).path] = units;
+  if (part) {
+    if (standing !== left) patch[leftPath] = left;
+  } else if (standing !== null) patch[leftPath] = unset();
+  if (Object.keys(patch).length) await item.update(patch);
+}
+
+/**
  * Spend `days` from an actor's sized water, vessel by vessel in the pack's
  * order. A vessel's `provision.left` drops by what is drawn and never below
  * empty; an emptied vessel stays in the pack with its quantity unchanged. The
  * write merges into the item's own `provision` flag, so a declared kind or
- * size is kept.
+ * size is kept. Found water is no vessel: its quantity drops by the days drawn
+ * (`drawFoundWater`), and an emptied stack stays in the pack at none.
  *
  * @param {object} actor
  * @param {number} days
@@ -138,10 +158,14 @@ export async function spendWater(actor, days) {
     if (owed <= EPSILON) break;
     const take = Math.min(owed, provision.left);
     const declared = flagOf(item, "provision");
-    await item.setFlag(MODULE_ID, "provision", {
-      ...(declared && typeof declared === "object" ? declared : {}),
-      left: Math.max(0, tidy(provision.left - take)),
-    });
+    const left = Math.max(0, tidy(provision.left - take));
+    if (isFoundWater(item, provision)) await drawFoundWater(item, provision, left);
+    else {
+      await item.setFlag(MODULE_ID, "provision", {
+        ...(declared && typeof declared === "object" ? declared : {}),
+        left,
+      });
+    }
     owed = tidy(owed - take);
     from.push({ item, name: item.name, days: take });
   }
@@ -183,6 +207,8 @@ export async function spendShares(actors, shares, spend) {
  * Fill every sized vessel an actor carries. What is left is unset, which reads
  * as full and follows the stack's size, so a vessel added later reads full too.
  * A vessel with no size is skipped, since what full is for it is not known.
+ * Found water is water already found and no vessel, so it is passed over and
+ * counts in neither list.
  *
  * @returns {Promise<{filled: object[], skipped: object[]}>} the vessels filled and the unsized ones skipped
  */
@@ -191,7 +217,7 @@ export async function refillActor(actor) {
   const skipped = [];
   for (const item of actor?.items ?? []) {
     const provision = provisionOf(item);
-    if (provision?.kind !== "water" || !(provision.units > 0)) continue;
+    if (provision?.kind !== "water" || !(provision.units > 0) || isFoundWater(item, provision)) continue;
     if (!provision.sized) {
       skipped.push(item);
       continue;

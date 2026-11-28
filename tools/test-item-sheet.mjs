@@ -631,8 +631,16 @@ console.log("item sheet: the Provision fields");
     const bare = provisionView(doc("Waterskin"), t);
     assert.deepEqual([bare.showLeft, bare.leftPlaceholder], [true, ""], "an unsized vessel still takes a left figure, with no figure shown for it");
   });
-  test("Provides marks the declared kind, offers Game only while declared, and an item that is no provision reads so", () => {
-    assert.deepEqual(provisionView(doc("Rope"), t).options.map((o) => [o.value, o.on]), [["", true], ["food", false], ["water", false], ["none", false]]);
+  test("found water hides Left and reads as water, a day a unit, foraged; a part-day standing over it keeps Left to clear", () => {
+    const found = provisionView(doc("Foraged Water", { foraged: "water" }, { system: { quantity: 5 } }), t);
+    assert.deepEqual([found.showLeft, found.leftPlaceholder, found.leftTip], [false, "", ""]);
+    assert.equal(found.readsAs, 'itemSheet.provision.readsSized{"kind":"itemSheet.provision.kind.water","size":"itemSheet.provision.sizeOne","source":"itemSheet.provision.sourceForaged"}');
+    const part = provisionView(doc("Foraged Water", { foraged: "water", provision: { left: 1.5 } }, { system: { quantity: 2 } }), t);
+    assert.deepEqual([part.showLeft, part.left], [true, 1.5]);
+    assert.equal(provisionView(doc("Foraged Food", { foraged: "food" }), t).showLeft, false);
+  });
+  test("Provides marks the declared kind, always offers Game, and an item that is no provision reads so", () => {
+    assert.deepEqual(provisionView(doc("Rope"), t).options.map((o) => [o.value, o.on]), [["", true], ["food", false], ["water", false], ["none", false], ["hunt", false]]);
     assert.equal(provisionView(doc("Rope", { provision: { kind: "water" } }), t).options.find((o) => o.on).value, "water");
     assert.ok(provisionView(doc("Fresh Game", { provision: { kind: "hunt" } }), t).options.some((o) => o.value === "hunt" && o.on));
     assert.equal(provisionView(doc("Rope"), t).readsAs, "itemSheet.provision.readsNot");
@@ -642,6 +650,11 @@ console.log("item sheet: the Provision fields");
     assert.equal(provisionView(doc("Rope"), t).offered, true);
     assert.equal(provisionView(doc("Sword", {}, { type: "weapon" }), t).offered, false);
     assert.equal(provisionView(doc("Sword", { provision: { kind: "food" } }, { type: "weapon" }), t).offered, true);
+    // Reader and control coincide: a weapon is read as a provision only where its sheet offers the fieldset.
+    const ration = provisionView(doc("Iron Rations (1 day)", {}, { type: "weapon" }), t);
+    assert.deepEqual([ration.offered, ration.readsAs], [false, "itemSheet.provision.readsNot"], "a weapon named like a ration is neither offered nor read");
+    const declared = provisionView(doc("Iron Rations (1 day)", { provision: { kind: "water", perUnit: 2 } }, { type: "armor" }), t);
+    assert.deepEqual([declared.offered, declared.showLeft, declared.readsAs.startsWith("itemSheet.provision.readsSized")], [true, true, true], "an armour declared water is offered the fieldset and reads as water");
     assert.equal(buildItemSheetModel(base({ provision: provisionView(doc("Rope"), t) }), { isGM: true, editable: true }).details.provision.offered, true);
     assert.equal(buildItemSheetModel(base(), { isGM: true, editable: true }).details.provision, null, "a snapshot with none shows none");
   });
@@ -710,6 +723,102 @@ console.log("item sheet: the Provision fields");
     assert.ok(controls.length === 2 && controls.every((c) => c.includes("disabled")));
     const none = details({ ...buildItemSheetModel(base(), { isGM: true, editable: true }), editing: true, provisionPath: `flags.${M}.provision` });
     assert.ok(!none.includes("itemSheet.provision.title"));
+  });
+  test("a plain item can be declared Game by hand: offered, marked, written and read as game", () => {
+    const hand = doc("Carcass", { provision: { kind: "hunt", perUnit: 2 } });
+    const v = provisionView(hand, t);
+    assert.deepEqual(v.options.find((o) => o.value === "hunt"), { value: "hunt", label: "itemSheet.provision.provides.hunt", on: true });
+    assert.ok(v.readsAs.includes("itemSheet.provision.kind.hunt"));
+    assert.deepEqual(fold({ kind: "hunt", perUnit: "" }, null).provision, { kind: "hunt" });
+  });
+}
+
+console.log("item sheet: the Weather field");
+{
+  const { weatherView, foldWeatherForm } = await import("../scripts/equipment/item-sheet/weather-fields.mjs");
+  const { SHELTER_WORDS } = await import("../scripts/formation/shelter.mjs");
+  const { default: Handlebars } = await import("handlebars");
+  const { readFileSync } = await import("node:fs");
+  const t = (key, data) => (data && Object.keys(data).length ? `${key}${JSON.stringify(data)}` : key);
+  const M = "acks-extras";
+  const doc = (name, shelter, type = "item") => ({ name, type, flags: { [M]: shelter === undefined ? {} : { shelter } }, getFlag(s, k) { return this.flags[s]?.[k]; } });
+
+  test("the fieldset is offered on an item and on armour, and on a weapon never", () => {
+    assert.equal(weatherView(doc("Rope"), t).offered, true);
+    assert.equal(weatherView(doc("Hide", undefined, "armor"), t).offered, true);
+    assert.equal(weatherView(doc("Fur Cap", undefined, "weapon"), t).offered, false);
+    assert.equal(weatherView(doc("Fur Cap", true, "weapon"), t).offered, false, "not even declared");
+    assert.equal(buildItemSheetModel(base({ weather: weatherView(doc("Rope"), t) }), { isGM: true, editable: true }).details.weather.offered, true);
+    assert.equal(buildItemSheetModel(base({ weather: weatherView(doc("Fur Cap", undefined, "weapon"), t) }), { isGM: true, editable: true }).details.weather, null);
+    assert.equal(buildItemSheetModel(base(), { isGM: true, editable: true }).details.weather, null, "a snapshot with none shows none");
+  });
+  test("the select offers As it reads, Yes and No, marking the stored one", () => {
+    const marked = (item) => weatherView(item, t).options.map((o) => [o.value, o.on]);
+    assert.deepEqual(marked(doc("Rope")), [["", true], ["true", false], ["false", false]]);
+    assert.deepEqual(marked(doc("Rope", true)), [["", false], ["true", true], ["false", false]]);
+    assert.deepEqual(marked(doc("Rope", false)), [["", false], ["true", false], ["false", true]]);
+  });
+  test("the note reads its four ways", () => {
+    assert.equal(weatherView(doc("Fur-lined Cloak"), t).readsAs, 'itemSheet.weather.readsName{"word":"Fur"}', "the first listed word the name carries");
+    assert.equal(weatherView(doc("Rope", true), t).readsAs, "itemSheet.weather.readsHand");
+    assert.equal(weatherView(doc("Warm Cloak", false), t).readsAs, "itemSheet.weather.readsNotHand");
+    assert.equal(weatherView(doc("Rope"), t).readsAs, "itemSheet.weather.readsNot");
+  });
+  test("the tooltip lists the code's own words and ends with the page reference", () => {
+    const tip = weatherView(doc("Rope"), t).tip;
+    assert.equal(tip, `itemSheet.weather.tip${JSON.stringify({ words: SHELTER_WORDS.join(", ") })}`);
+    const lang = JSON.parse(readFileSync("lang/en.json", "utf8"))["ACKS-EQUIPMENT"].itemSheet.weather;
+    assert.ok(lang.tip.endsWith("(RR 277–279)") && lang.tip.includes("{words}") && !SHELTER_WORDS.some((w) => lang.tip.includes(w)), "the words come from the code");
+  });
+
+  class ForcedDeletion {}
+  globalThis.foundry ??= {};
+  globalThis.foundry.data ??= {};
+  globalThis.foundry.data.operators ??= { ForcedDeletion };
+  const gone = (v) => v instanceof globalThis.foundry.data.operators.ForcedDeletion;
+  const fold = (typed, stored) => {
+    const data = { flags: { [M]: { shelter: typed } } };
+    foldWeatherForm(data, stored);
+    return data.flags[M];
+  };
+  test("the form writes a boolean for the strings the select posts, and clears on As it reads", () => {
+    assert.equal(fold("true", undefined).shelter, true);
+    assert.equal(fold("false", undefined).shelter, false, "the string false is no truthy value");
+    assert.equal(fold("false", true).shelter, false);
+    assert.ok(gone(fold("", true).shelter) && gone(fold("", false).shelter), "a stored word is unset, false included");
+    assert.ok(!("shelter" in fold("", undefined)), "nothing stored, nothing written");
+  });
+  test("a form without the select is left alone", () => {
+    const data = { name: "Rope", flags: { [M]: { gear: { capacity: 1 } } } };
+    assert.deepEqual(foldWeatherForm(data, true), { name: "Rope", flags: { [M]: { gear: { capacity: 1 } } } });
+    assert.deepEqual(foldWeatherForm({ name: "x" }, null), { name: "x" });
+  });
+
+  Handlebars.registerHelper("localize", (key) => String(key));
+  Handlebars.registerHelper("not", (v) => !v);
+  Handlebars.registerHelper("and", (...args) => args.slice(0, -1).every(Boolean));
+  Handlebars.registerHelper("disabled", (v) => (v ? "disabled" : ""));
+  Handlebars.registerHelper("checked", (v) => (v ? "checked" : ""));
+  Handlebars.registerHelper("concat", (...args) => args.slice(0, -1).join(""));
+  Handlebars.registerHelper("eq", (a, b) => a === b);
+  const details = Handlebars.compile(readFileSync("templates/equipment/item-sheet/details.hbs", "utf8"));
+  const render = (item, editing) => details({
+    ...buildItemSheetModel(base({ weather: weatherView(item, t) }), { isGM: true, editable: true }),
+    editing, shelterPath: `flags.${M}.shelter`,
+  });
+  test("the Details tab draws the select in its label with an aria-label and a text tooltip, and the note", () => {
+    const html = render(doc("Rope", false), true);
+    assert.ok(html.includes("itemSheet.weather.title"));
+    assert.ok(html.includes('name="flags.acks-extras.shelter"') && html.includes('aria-label="ACKS-EQUIPMENT.itemSheet.weather.label"'));
+    const label = html.match(/<label[^>]*data-tooltip-text="itemSheet\.weather\.tip[^>]*>/);
+    assert.ok(label && !/\stitle=/.test(label[0]), "a core tooltip, never a title");
+    assert.ok(html.includes('<option value="false" selected>') && html.includes("itemSheet.weather.readsNotHand"));
+    assert.ok(!/\sid="/.test(html), "no literal id");
+    assert.ok(/<label[^>]*>\s*<span[^>]*>[^<]*weather\.label[^<]*<\/span>\s*<select/.test(html), "the select sits in its label");
+  });
+  test("a sheet that is not armed disables the select, and a weapon draws no fieldset", () => {
+    assert.match(render(doc("Rope"), false).match(/<select[^>]*shelter[^>]*>/)[0], /disabled/);
+    assert.ok(!render(doc("Fur Cap", undefined, "weapon"), true).includes("itemSheet.weather.title"));
   });
 }
 

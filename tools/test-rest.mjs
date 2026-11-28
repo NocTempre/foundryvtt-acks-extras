@@ -104,7 +104,8 @@ globalThis.game = {
 
 const { registerTable, unregisterTable, PRIORITY } = await import("../scripts/lib/tables.mjs");
 const { getFormation } = await import("../scripts/formation/formation-model.mjs");
-const { runProvisionDay, wornArmourStone, sheltered } = await import("../scripts/formation/provision-day.mjs");
+const { runProvisionDay, wornArmourStone, sheltered, foodDaysOf } = await import("../scripts/formation/provision-day.mjs");
+const { shelterOf } = await import("../scripts/formation/shelter.mjs");
 const { runRestNight, FATIGUE_FLAG } = await import("../scripts/formation/rest.mjs");
 const { conditionStacksOf } = await import("../scripts/lib/status-effects.mjs");
 const { SURVIVAL_DOC } = await import("../scripts/lib/survival.mjs");
@@ -251,6 +252,49 @@ await ok("worn armour is weighed in stone, and only what is worn", async () => {
   assert.equal(wornArmourStone(null), 0);
   assert.equal(sheltered(makeActor("Cloaked", { items: [CLOAK()] })), true);
   assert.equal(sheltered(worn), false);
+});
+
+const withShelter = (name, shelter, type = "item") => ({ ...item(name, { type }), flags: { "acks-extras": shelter === undefined ? {} : { shelter } } });
+const keepsOut = (...items) => sheltered(makeActor("Reader", { items }));
+
+await ok("the shelter reader takes whole words of a name, with a plural, and not a word inside another", async () => {
+  for (const name of ["Furs", "Fur-lined cloak", "Blankets", "Winter Cloak", "Cold Weather Gear", "Protective Clothing", "Parka"]) {
+    assert.equal(keepsOut(item(name)), true, name);
+  }
+  for (const name of ["Furnace", "Furniture", "Cloakroom Key", "Blanketed Ox", "Rope"]) assert.equal(keepsOut(item(name)), false, name);
+  assert.deepEqual(shelterOf(item("Fur-lined cloak")), { kind: "shelter", source: "name", word: "Fur" });
+  assert.deepEqual(shelterOf(item("Blankets")), { kind: "shelter", source: "name", word: "Blankets" });
+  assert.deepEqual(shelterOf(item("Furnace")), { kind: "none", source: null, word: null });
+});
+
+await ok("a hand's word stands over the name: true counts, false never counts, unset reads the name", async () => {
+  assert.equal(keepsOut(withShelter("Rope", true)), true);
+  assert.equal(keepsOut(withShelter("Warm Cloak", false)), false);
+  assert.equal(keepsOut(withShelter("Warm Cloak", undefined)), true);
+  assert.equal(keepsOut(withShelter("Warm Cloak", false), withShelter("Furs", undefined)), true, "another item still counts");
+  const viaDocument = { ...item("Warm Cloak"), getFlag: (s, k) => (s === "acks-extras" && k === "shelter" ? false : undefined) };
+  assert.equal(keepsOut(viaDocument), false, "a document's own getFlag is read");
+  assert.deepEqual(shelterOf(withShelter("Rope", true)), { kind: "shelter", source: "hand", word: null });
+  assert.deepEqual(shelterOf(withShelter("Warm Cloak", false)), { kind: "none", source: "hand", word: null });
+});
+
+await ok("only items and armour are read: a weapon is never clothing, armour is", async () => {
+  assert.equal(keepsOut(item("Fur Cloak", { type: "weapon" })), false);
+  assert.equal(keepsOut(withShelter("Rope", true, "weapon")), false);
+  assert.equal(keepsOut(ability("Fur Cloak")), false);
+  assert.equal(shelterOf(item("Fur Cloak", { type: "weapon" })), null);
+  assert.equal(keepsOut(item("Fur Armour", { type: "armor" })), true);
+  assert.equal(keepsOut(withShelter("Hide", true, "armor")), true);
+  assert.equal(keepsOut(withShelter("Fur Armour", false, "armor")), false);
+});
+
+await ok("a hand-declared Game item counts as food days where it is sized, the same reader as a hunt's", async () => {
+  const carcass = { ...item("Carcass"), flags: { "acks-extras": { provision: { kind: "hunt", perUnit: 2 } } } };
+  const unsized = { ...item("Carcass"), flags: { "acks-extras": { provision: { kind: "hunt" } } } };
+  const hunted = { ...item("Game"), flags: { "acks-extras": { foraged: "hunt" } } };
+  assert.equal(foodDaysOf(makeActor("Hand", { items: [carcass] })), 2);
+  assert.equal(foodDaysOf(makeActor("Hunt", { items: [hunted] })), 1);
+  assert.equal(foodDaysOf(makeActor("Bare", { items: [unsized] })), 0, "unsized, as every kind is until it has a size");
 });
 
 /* -------------------------------------------- */
