@@ -4082,7 +4082,14 @@ What a scripted walk meets:
    landed on the copy's flag and roster, and that the copy carries no
    `lair.group` before the press). A lair whose monster is not
    imported has a blank monster row whose tooltip is the monster entry's page
-   reference alone (`data-tooltip-text` on the row). A Player seat's sheet of
+   reference alone (`data-tooltip-text` on the row). A world that imported
+   everything has no such lair, so the kept fixture
+   `location/b15-lair-not-imported` is a world place whose
+   `flags.acks-extras.lair.of` names a monster entry the cookbook knows and no
+   Actor holds (find one by walking the cookbook's monster entries with
+   `byCookbookIdAsync("Actor", id, {original: true})`). Set its `of` to an id
+   the cookbook does not know, and the row has no tooltip; set it back after. A
+   Player seat's sheet of
    the same place has no Lair section. *Observable:* each, read from the sheet's
    DOM; the button carries an `aria-label`; a keyboard reaches it.
 9. A lair whose printed line binds. On `importer/le-lair-bound`, a lair whose

@@ -2108,3 +2108,61 @@ by a scratch driver through the capture driver; no walk script is kept.
 Both fixtures stay. Remove the status effect step 9 put on, and leave a set in
 hand with nothing marked away. A chat card a step posted is the run's: delete
 it by its id.
+
+## Blank figures and their page
+
+A figure the module cannot read shows blank, and its tooltip is a page
+reference alone (MODEL, "Figures the book prints, and what is read without
+them"). Walked by hand from a GM pane; no walk script is kept. A world that
+imported everything holds every figure, so each fixture below makes one blank
+on purpose.
+
+### Fixtures
+
+All kept and found by marker:
+
+- **`equipment/b15-container-no-size`**: a world `item` with
+  `flags.acks-extras.gear.holds: true` and no `capacity`, made by hand.
+- **`equipment/b15-imported-container-no-size`**: a copy of a library
+  container that keeps its `cookbook` flag, with `gear.capacity` deleted.
+- **`equipment/b15-weapon-no-row`**: a world `weapon` whose name matches no
+  weapon grid row, with `system.damage.base.formula` set to "" (core fills a
+  new weapon's die with 1d6, which reads as declared on the item).
+- **`equipment/b15-layers-unstated`**: a world `weapon` with
+  `flags.acks-extras.masterwork.tier` and `flags.acks-extras.silvered` set. Its
+  lines read blank only on a world where the silver and masterwork variations
+  are not imported.
+- **`equipment/b15-holder`**: a `character` on the module sheet
+  (`flags.core.sheetClass` `acks-extras.AcksCharacterSheet`) carrying a copy
+  of the hand-made container.
+
+### Drive mechanics (learned live)
+
+- A hover is `el.dispatchEvent(new PointerEvent("pointerenter"))`, then read
+  `#tooltip`'s text after about a second, then `game.tooltip.deactivate()`. It
+  works with the pane hidden; the canvas errors a hidden pane logs come from
+  its 0×0 size.
+- A tooltip from the import's own cite is spelled `RR p.129`; one the module
+  ships is spelled `RR p. 129`. The two spellings tell the paths apart.
+- Embedding a world item's copy: `delete data._id` before
+  `createEmbeddedDocuments`. A `-=_id` key fails validation.
+
+### Steps
+
+1. The hand-made container's sheet. *Observable:* the Details tab's Capacity
+   label and the Contents tab's capacity line each hover the shipped page.
+2. The imported copy's sheet. *Observable:* the Capacity label hovers the
+   page its own `cookbook.cite` names, in the import's spelling.
+3. The holder's sheet → Equipment tab. *Observable:* the container's row reads
+   the load alone, and its load line hovers the shipped page.
+4. The weapon's sheet. *Observable:* the Rolls tab's attack row reads its
+   throw with no die and hovers the weapon grid's page, and the Details tab's
+   weapon type, class, size and grips hover the same page.
+5. Where the layers are not imported, the layered weapon's Details tab.
+   *Observable:* the Silvered and Masterwork lines show no amount, and each
+   label hovers its own layer's page.
+
+### Teardown
+
+All fixtures stay. Before reuse, step 4 checks that the weapon's die is still
+blank.

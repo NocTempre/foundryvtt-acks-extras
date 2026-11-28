@@ -835,3 +835,102 @@ https://claude.ai/artifact/AfEVSxFnayWyTcgmuW2sAb):
 - A specialist's free switch: Items sidebar → Update Abilities, then the same
   Weapon sets rows on a character holding the specialization.
 - The card in a fight: start a combat with the character in it, then switch.
+
+### 2026-11-27, B15
+
+Eight rows held under the claim `burn-B15`, lane A. Every change was written
+in `main`'s tree and landed through the commit tool's full gate. Nothing is
+pushed.
+
+- Already released, no build: T-0637 (3e9fe506, in v2026.11.19) and T-0546
+  (53ce5b0b, in v2026.11.14).
+- Fixed, unreleased: T-0544, T-0545, T-0547 and T-0548 in 16c35086, with
+  ba41347c (the walk's correction, below); T-0558 in 01642aea; T-0559 in
+  3b854232, which adds `cookbookCite(id)` to the importer's api. The recipes
+  are this entry's commit.
+- One finding registered `new`: T-0935 (the lair section's refusal still
+  says, in words, that the monster is not imported).
+- The design board (https://claude.ai/artifact/LLFNpYGaS9CiCSyksEjyYU) was
+  approved by the batch, item by item, not by the owner. Two of its "no page"
+  claims were wrong, and the walk corrected both in ba41347c. Container
+  capacities print with each container's entry, across several pages, so a
+  container that states no size shows its own entry's page where its import
+  recorded one. Silver prints on a page of its own, apart from masterwork.
+
+Walked live on F-Test-1, lane A's node, from the Gamemaster seat in the
+browser pane, after all four landings. No capture driver ran, so no capture
+port was used.
+
+- Containers: a hand-made container's Capacity label and Contents line hovered
+  the shipped page. A library container copied with its capacity removed
+  hovered its own entry's page, in the import's spelling. The character
+  sheet's container row read the load alone and hovered the shipped page.
+- A weapon with no grid row and no die: the Rolls tab's attack row read its
+  throw alone and hovered the grid's page, and the Details tab's type, class,
+  size and grips hovered the same page.
+- Templates: all 62 imported templates' axis labels carried their own recorded
+  page, with no mismatch. On two templates, pinning one axis marked an option
+  unavailable on the other, and that axis's label hovered the page and had no
+  `title`. A hand-made template carried no tooltip.
+- Lairs: on a place whose monster the cookbook knows and no Actor holds, the
+  Monster row was blank, with no link, and hovered the monster entry's page.
+  With an id the cookbook does not know, the row had no tooltip. An imported
+  lair's row kept its link and the link's tooltip, with none on the row.
+- Read beside the blanks: the imported maneuver tables cite the five pages the
+  blank's tooltip names, and the weapon grid cites the page the weapon blanks
+  name.
+- The recorder was the pane's console, attached from the page's load: no error
+  from the module at `init`, `setup`, `ready` or during the walk. The other
+  errors were the canvas errors of a hidden 0×0 pane, and one validation error
+  from the walk script's own first embed attempt, which wrote nothing.
+
+Deleted and kept:
+
+- Kept: `equipment/b15-container-no-size`,
+  `equipment/b15-imported-container-no-size`, `equipment/b15-weapon-no-row`,
+  `equipment/b15-layers-unstated`, `equipment/b15-holder`,
+  `lib/b15-template-by-hand` and `location/b15-lair-not-imported`. Their
+  recipes: equipment TESTING, "Blank figures and their page"; lib TESTING, "A
+  template's axis and its page"; importer TESTING, the lair step.
+- Swept: nothing.
+
+Checked offline only:
+
+- The unstated silver and masterwork lines: both layers are imported on
+  F-Test-1. Their read lines were seen live, which is how the page error was
+  found.
+- A blank maneuver penalty: the maneuver tables are imported on the node.
+  Offline checks cover nothing imported, one part missing, and disarm beside
+  the rest.
+- Each landing's full gate, and the suites each slice touched:
+  `test-equipment`, `test-equipment-tab`, `test-weapon-nulls`,
+  `test-languages`, `test-lib` (315), `test-lair` (26 cases),
+  `test-import-page-cache` (39) and `test-import-kinds` (553).
+
+Not checked:
+
+- An unavailable option on a multi-choice axis: pinning reached none.
+- A Player seat. The template sheet and the lair section are Judge surfaces,
+  and the item and character sheet tooltips were seen from the Gamemaster seat
+  only.
+- A lair's sheet opened in the seconds before the importer's api lands: offline
+  only, where the row carries no tooltip.
+- Keyboard reach, a large type size and narrow widths.
+
+To try (approved by the batch, not the owner; board
+https://claude.ai/artifact/LLFNpYGaS9CiCSyksEjyYU):
+
+- A container with no size: Items sidebar → the container → its sheet →
+  Details tab → Capacity, and the same sheet's Contents tab.
+- The same container carried: Actors sidebar → a character → its sheet →
+  Equipment tab → the container's row.
+- A weapon the grid has no row for: Items sidebar → the weapon → its sheet →
+  Rolls tab (the attack row) and Details tab.
+- The price ledger: Items sidebar → a silvered or masterwork item → its sheet
+  → Details tab, on a world where those variations are not imported.
+- A maneuver row: the weapon's Rolls tab with Special maneuvers on, on a world
+  where the maneuver tables are not imported.
+- A template: Actors sidebar → a template actor → its sheet → an axis. Pin
+  another axis to mark an option.
+- A lair: Actors sidebar → a lair place whose monster is not imported → its
+  sheet → Contents tab → Lair → Monster.

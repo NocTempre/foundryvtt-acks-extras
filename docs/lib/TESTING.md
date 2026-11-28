@@ -5446,3 +5446,40 @@ As S9c: `api.sweepTracked({only})` for the run's own products, its result quoted
 ### Not walked
 
 A Save press from a second GM seat (it takes the same relay), and a second window of the active GM's own user (it writes locally, as before).
+
+## A template's axis and its page
+
+The template sheet's axis labels carry the page the template's import recorded
+(`templateCite`, API, "builder sheet").
+
+### Fixtures
+
+- Imported templates: `acks-extras.template` actors in the world's cookbook
+  Actor packs, read in place. Opening a pack copy's sheet writes nothing.
+- **Kept, `lib/b15-template-by-hand`**: a world `acks-extras.template` with two
+  axes typed by hand, one of them `multi`, and no `cookbook` flag.
+
+### Drive mechanics (learned live)
+
+- `doc.sheet._prepareContext({})` on each pack template gives every axis's
+  `tip` and every option's `unavailable` without rendering; a pass over all of
+  them is a few seconds.
+- No option is unavailable until another axis is pinned. Render the sheet, set
+  a `select.acks-lib-template-pin` to an option, dispatch `change`, and look
+  for an option whose text carries the `ACKS-LIB.template.unavailable` marking.
+  Pinning a variant or a role axis on a two-axis template reaches one within a
+  few templates. No multi axis with an unavailable option was found this way.
+
+### Steps
+
+1. Read every pack template's context. *Observable:* every axis's `tip` is the
+   template's own `cookbook.cite`, trimmed.
+2. Pin an axis until another axis lists an option marked unavailable.
+   *Observable:* that axis's label hovers the template's page, and carries no
+   `title`.
+3. The hand-made template's sheet. *Observable:* no element in the axes
+   section carries `data-tooltip-text`.
+
+### Teardown
+
+Close every template sheet the run opened. The hand-made template stays.
