@@ -1763,3 +1763,9 @@ To try:
   day on a cold night;
 - Provides → Game on a plain item;
 - the camp's Vessels and Refill with found water carried.
+
+### 2026-11-28, B24
+
+- T-0930: 925356e6; walked on F-Test-1, character and monster sheet; a detached window not checked.
+- T-0951: 925356e6; the roll button read on F-Test-1 in both styles.
+- T-0913 T-0928 T-0929 T-0931 T-0941 T-0969: held by the owner's stop; nothing landed.
