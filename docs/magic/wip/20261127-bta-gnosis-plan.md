@@ -118,8 +118,8 @@ A runtime landing waits out a release window (exit 6) until the tag.
 ## Results
 
 **State, 2026-11-28.** S1, S2, S3, S4, S4b and S6 are built, landed and walked,
-except the steps named under "Not walked" below. S5 is ruled, not built: its
-first slice waits on the owner's answer to Q1 (below, "S5 ruling").
+except the steps named under "Not walked" below. S5 is ruled, not built: the
+owner answered Q1 (b), so S5a is built after S5c (below, "S5 ruling").
 S5 is not built, and this file stays as its hand-over until S5 lands or is
 dropped; everything else in it has moved into MODEL, DECISIONS, ROADMAP and
 TESTING. `topic/bta-gnosis` stays open for S5 and is closed when S5 is
@@ -322,6 +322,8 @@ and ran the shipping executor over the local copy, printing counts only).
     is answer B of "Gnosis and ceremony" (2026-11-18): skipping a printed
     procedure is a house rule by omission. Held for (a): that answer concerned
     the step deciding whether rows run at all, and (a) writes no wrong figure.
+    **Answered (b), 2026-11-28:** the owner, "Hold it (b)" (magic DECISIONS,
+    2026-11-28). S5a waits for S5c.
   - **Q2, at S5d:** entry 5's two readings the shelf marks ambiguous, decided
     with the page open.
   - **Q3, when entries 3 and 4 are scheduled:** their open readings, asked

@@ -109,10 +109,11 @@ questions, ruled"): 2 and 4a before 1b.
     shelf, LOCAL-ONLY; for an invocation that summons, a `summon` row would
     hand its cast to `castSummon`, which has no By This Axe creatures). The
     vocabulary ruling of 2026-11-28 is in the batch plan
-    (`wip/20261127-bta-gnosis-plan.md`, "S5"). The first register entry can be
-    authored whole by reuse (a die count laddered on invocation level), once
-    the owner answers whether its printed count and range may go unchecked.
-    The other four wait on vocabulary of their own:
+    (`wip/20261127-bta-gnosis-plan.md`, "S5"). The first register entry's
+    damage is reuse (a die count laddered on invocation level), and the entry
+    is held until S5c can check its printed count and range
+    ([DECISIONS.md](DECISIONS.md), 2026-11-28). The other four wait on
+    vocabulary of their own:
     - a row's own count, range and Hit Dice bound, and a step per so many
       levels (S5c, with a design step for the row editor);
     - damage multiplied against a defender's kind (S5d);

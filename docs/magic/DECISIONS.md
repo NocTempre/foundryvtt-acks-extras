@@ -2517,3 +2517,23 @@ round before that turn. Granting the turns left afresh from the fight's end
 would let a one-round record outlast its span by a round. *Counter (medium):*
 a Judge who advances the clock by hand inside a fight does not end a record the
 fight still holds; deleting its effect is the route.
+
+## 2026-11-28 — The first invocation's rows wait until its count and range are checked
+
+The By This Axe batch's S5 ruling (`wip/20261127-bta-gnosis-plan.md`, "S5 ruling")
+found that the first invocation register entry's damage can be authored entirely
+from rows the module already reads: a die laddered on invocation level. Its
+printed target count and range have no row to carry them until slice S5c builds a
+row's own count and range. The owner was asked whether entry 1 could ship with
+those two unchecked. The owner, 2026-11-28: "Hold it (b)". An example: until S5c
+lands, a gnostic character's cast of entry 1 throws and writes its marks, and
+posts no damage section. Entry 1 is held for S5c. S5a, which authors its rows, is
+built after S5c, and invocations keep the throw and the marks alone until then.
+
+**Rejected.** (a), shipping entry 1 with the seat's own targets as the only
+control, which the architect recommended: a Player could damage more creatures,
+or reach farther, than the invocation level allows, unblocked and with no note
+at the cast. The question put it against answer B of "Gnosis and ceremony"
+(2026-11-18), where skipping a printed procedure is a house rule by omission.
+
+*Cost:* entry 1 also waits for S5c's architect design and its design step.
