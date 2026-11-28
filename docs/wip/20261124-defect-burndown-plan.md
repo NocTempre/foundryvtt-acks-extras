@@ -1769,3 +1769,11 @@ To try:
 - T-0930: 925356e6; walked on F-Test-1, character and monster sheet; a detached window not checked.
 - T-0951: 925356e6; the roll button read on F-Test-1 in both styles.
 - T-0913 T-0928 T-0929 T-0931 T-0941 T-0969: held by the owner's stop; nothing landed.
+
+### 2026-11-28, B25
+
+- T-0958: 8dc8f9b9; ten cards read on F-Test-4, the Judge's override included; board https://claude.ai/artifact/HvDP8oHNYX8FuYmi6833hw (approved by the batch).
+- T-0962: 8dc8f9b9; the warning read on a party sheet on F-Test-4; same board.
+- T-0965: 8dc8f9b9; Update Abilities on F-Test-4 filled all nine throws; a chat card's time line not checked.
+- T-0974: 8dc8f9b9; the supplies, notes and turn cards read on F-Test-4.
+- T-0956 T-0957 T-0963 T-0964 T-0966 T-0970: held by the owner's stop; nothing landed.
