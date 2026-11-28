@@ -14,7 +14,18 @@ const CONTAINED_IN = "containedIn";
 export const UNPACK_JOURNAL = "unpack";
 
 /**
- * The rows a core bundle lists (`system.itemList`), each counted at least once.
+ * A row's count as the system's bundle drop reads it: absent, blank or not a
+ * number is one, and a written zero stays zero (a row of none delivers none).
+ * Whole numbers, never below zero.
+ */
+function countOf(raw) {
+  if (raw == null || (typeof raw === "string" && raw.trim() === "")) return 1;
+  return Math.max(0, Math.floor(num(raw, 1)));
+}
+
+/**
+ * The rows a core bundle lists (`system.itemList`), each counted as the system
+ * counts it (`countOf`).
  * @returns {{uuid: string, name: string, type: string, count: number}[]}
  */
 export function bundleRows(bundle) {
@@ -24,7 +35,7 @@ export function bundleRows(bundle) {
     uuid: String(row?.uuid ?? ""),
     name: String(row?.name ?? ""),
     type: String(row?.type ?? ""),
-    count: Math.max(1, Math.floor(num(row?.quantity, 1))),
+    count: countOf(row?.quantity),
   }));
 }
 
@@ -60,11 +71,13 @@ export function arrivalOf(sourceData) {
  * its own (`isStackable` refuses it) arrives instead as `count` separate rows
  * of one, since an effect applies once per document and a row of several
  * could neither divide nor be equipped one at a time. Anything else (a spell,
- * a proficiency) arrives once, as it is, with no quantity.
+ * a proficiency) arrives once, as it is, with no quantity. A `count` of zero
+ * delivers nothing; an absent or blank one is one.
  * @returns {object[]} plain item data, one entry per document to deliver
  */
 export function goodsForRow(sourceData, count) {
-  const n = Math.max(1, Math.floor(num(count, 1)));
+  const n = countOf(count);
+  if (n === 0) return [];
   const one = arrivalOf(sourceData);
   if (one.type === ITEM_TYPE.money) {
     one.system = { ...one.system, quantity: n };

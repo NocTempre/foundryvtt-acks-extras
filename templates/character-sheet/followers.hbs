@@ -36,7 +36,7 @@
     </div>
   </div>
   {{/each}}
-  {{#unless fw.count}}<div class="acks-empty"><span class="acks-empty-title">{{localize "ACKS-CHARACTER.followers.title"}}</span><span class="acks-empty-hint">{{fw.emptyHint}}</span></div>{{/unless}}
+  {{#if fw.nobody}}<div class="acks-empty"><span class="acks-empty-title">{{localize "ACKS-CHARACTER.followers.title"}}</span><span class="acks-empty-hint">{{fw.emptyHint}}</span></div>{{/if}}
   {{/if}}
 </div>
 {{/with}}

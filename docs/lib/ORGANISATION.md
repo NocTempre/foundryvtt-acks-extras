@@ -211,7 +211,7 @@ draws them through the same two partials, never a second tree or a second card:
   follower's uuid, so the press needs no row. Both follow Foundry ownership only: the seat must
   own the employer (`notOwner`), and the place's owner check is `carryOut`'s; no test reads
   `isGM`. Send out is `planSendOut`; Recall is `planRecallFollower`, which takes the follower
-  off every roster that holds it and nothing else
+  off every roster that holds it, a hidden row only for a Judge, and nothing else
   ([DECISIONS](DECISIONS.md), 2026-11-25, "A follower's Recall takes it off every roster").
   Collapse all folds the stored view's branches (`serviceViews`), since the cards of a folded
   branch have already lost their children.

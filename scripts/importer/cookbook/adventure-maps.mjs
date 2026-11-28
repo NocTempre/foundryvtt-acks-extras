@@ -40,7 +40,7 @@ import { ensureSceneThumb } from "../book-adventure.mjs";
 import { lineOf, bookOfCookbookId, isContentId, data, ctx, cookbookEntry, bookLabel } from "./state.mjs";
 import { repairFromEntry } from "./read.mjs";
 import {
-  packLabel, ourPacksOfType, createDoc, WRITE_CHUNK, claimImport, importedItem, targetFolder, importedIdsOfType,
+  packLabel, ourPacksOfType, createDoc, WRITE_CHUNK, claimImport, importedItem, targetFolder, importedIdsOfType, heldDocs,
 } from "./target.mjs";
 import { regionSiteClaim, heldMapOf, heldMapsOf, quarterPlaceIds, claimControlledQuarters } from "./adventure-places.mjs";
 
@@ -343,7 +343,7 @@ async function bringAcross(bookId, plan, created) {
     return folders.get(name);
   };
   for (const [collection, rows] of queued) {
-    const docs = await collection.getDocuments({ _id__in: rows.map((r) => r._id) });
+    const docs = await heldDocs(collection, { _id__in: rows.map((r) => r._id) });
     for (const doc of docs) {
       const folderId = await folderFor(doc.type === FACTION_TYPE ? "Factions" : "Places");
       // Owned by nobody — see docs/importer/DECISIONS.md, "A map and what
@@ -1432,7 +1432,7 @@ export async function bookDocuments(bookId) {
       const fields = ["type", ...["id", "book", "merged"].map((k) => `flags.${MODULE_ID}.cookbook.${k}`), `flags.${MODULE_ID}.templatePart`];
       const index = await pack.getIndex({ fields }).catch(() => null);
       const ids = [...(index ?? [])].filter((r) => ofBook(r.flags, type)).map((r) => r._id);
-      if (ids.length) shelved.push(...(await pack.getDocuments({ _id__in: ids })));
+      if (ids.length) shelved.push(...(await heldDocs(pack, { _id__in: ids })));
     }
     const taken = new Set();
     const list = [];

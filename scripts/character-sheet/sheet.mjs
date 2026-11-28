@@ -547,7 +547,9 @@ export class AcksCharacterSheet extends FrameMixin(PicksMixin(HandlebarsApplicat
       ? darkSense
         ? loc("rail.light.senseNotImported", { sense: game.i18n.localize(`ACKS-LIB.vision.${r.light.key}`) })
         : loc("rail.light.notImported", { light: game.i18n.localize(`ACKS-LIB.light.${r.light.key}`) })
-      : loc(`rail.light.${r.light.key}`, { reach: r.light.sub }) + (r.light.cite ? ` (${r.light.cite})` : "");
+      : loc(`rail.light.${r.light.key}`, { reach: r.light.sub })
+        + (r.light.cite ? ` (${r.light.cite})` : "")
+        + (r.light.stat ? ` · ${r.light.statCite ? loc("vision.senseTipStat", { cite: r.light.statCite }) : loc("vision.senseTipStatLine")}` : "");
     r.formationTitle = r.formation ? loc("rail.formation", { name: r.formation.name }) : loc("rail.noFormation");
     const party = r.party;
     const facts = snap.party ?? {};

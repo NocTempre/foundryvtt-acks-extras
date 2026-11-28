@@ -22,6 +22,7 @@ import { heldSummonsOf } from "../lib/summons.mjs";
 import { getLoadout } from "../equipment/loadout.mjs";
 import { bearerLights, LIGHT_SOURCES, lightCite, lightFigures } from "../lib/light.mjs";
 import { senseCite, senseProfile, VISION_MODES } from "../lib/senses.mjs";
+import { itemCite } from "../lib/item-run-logic.mjs";
 import { classForActor } from "../classes/registry.mjs";
 import { pendingChoices } from "../classes/pending-choices.mjs";
 import { unansweredGroups, actorPaths } from "../classes/paths.mjs";
@@ -224,14 +225,17 @@ function litSource(actor) {
 /**
  * The dark-sense this character sees by, if any: its kind and its reach. A
  * sense whose radius is not imported answers a null `range`, so the cell shows
- * no figure.
+ * no figure. `cite` is the page the senses table was read from; a lightless
+ * reach read off the creature's own stat line is `stat`, with `statCite` the
+ * page that line records ("" when none).
  */
 function darkSense(actor) {
   const profile = senseProfile(actor);
   if (!profile.seesInDark) return null;
   if (profile.sightRange != null && !(profile.sightRange > 0)) return null;
   const kind = profile.visionMode === VISION_MODES.SHADOWY ? "shadowy" : "lightless";
-  return { kind, range: profile.sightRange, cite: kind === "shadowy" ? senseCite("shadowy") : null };
+  if (kind === "lightless" && profile.rangeSource === "stat") return { kind, range: profile.sightRange, cite: null, stat: true, statCite: itemCite(actor) };
+  return { kind, range: profile.sightRange, cite: senseCite(kind) };
 }
 
 /**

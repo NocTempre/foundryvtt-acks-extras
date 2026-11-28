@@ -264,7 +264,7 @@ export async function chartContext(actor, app, { isGM }) {
   const outAt = {};
   for (const r of view.rows) {
     if (!r.holderUuid) continue;
-    const names = org.rostersHolding(r.holderUuid).map((u) => docOf(u)?.name).filter(Boolean);
+    const names = org.rostersHolding(r.holderUuid, { isGM }).map((u) => docOf(u)?.name).filter(Boolean);
     if (names.length) outAt[r.holderUuid] = names;
   }
   const monsters = generator();

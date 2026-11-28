@@ -379,11 +379,18 @@ export async function editRow(host, key, { fields = {}, stacks = [], officer = n
 /*  Where things are                             */
 /* -------------------------------------------- */
 
-/** Every location whose stored roster holds this actor, by uuid. */
-export function rostersHolding(uuid) {
+/**
+ * Every location whose stored roster holds this actor, by uuid. Every row counts unless
+ * `isGM` is false, which leaves out a row the roster marks hidden (a Judge's alone), so a
+ * reader who is no Judge neither learns of it nor writes through it.
+ * @param {string} uuid
+ * @param {{isGM?: boolean}} [options]
+ * @returns {string[]}
+ */
+export function rostersHolding(uuid, { isGM = true } = {}) {
   const actors = game.actors;
   if (!uuid || typeof actors?.[Symbol.iterator] !== "function") return [];
-  return [...actors].filter((a) => isLocation(a) && (a.system?.roster ?? []).some((r) => r.uuid === uuid)).map((a) => a.uuid);
+  return [...actors].filter((a) => isLocation(a) && (a.system?.roster ?? []).some((r) => r.uuid === uuid && (isGM || !r.hidden))).map((a) => a.uuid);
 }
 
 /**
@@ -441,7 +448,7 @@ export async function recall(host, key) {
     parentRowKey: parent?.key ?? "",
     parentHolderUuid: parentHolder?.uuid ?? "",
     parentHolderIsGroup: isGroupActor(parentHolder),
-    holdings: holder ? rostersHolding(holder.uuid) : [],
+    holdings: holder ? rostersHolding(holder.uuid, { isGM: !!game.user?.isGM }) : [],
   });
   return carryOut(plan);
 }
@@ -488,7 +495,7 @@ export async function recallHolder(employer, holderUuid) {
   if (!employer?.isOwner) return { ...refused("notOwner"), name: employer?.name ?? "" };
   const holder = holderUuid ? docOf(holderUuid) : null;
   if (!holder) return refused("noHolder");
-  return carryOut(planRecallFollower({ holderUuid: holder.uuid, holdings: rostersHolding(holder.uuid) }));
+  return carryOut(planRecallFollower({ holderUuid: holder.uuid, holdings: rostersHolding(holder.uuid, { isGM: !!game.user?.isGM }) }));
 }
 
 /* -------------------------------------------- */

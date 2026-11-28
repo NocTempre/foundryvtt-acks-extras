@@ -36,7 +36,7 @@ import { lineOf, bookOfCookbookId, data, ctx, bookLabel, claimedId, ACTOR_KINDS 
 import { rosterLinkRows } from "./roster-links.mjs";
 import {
   packFor, rewriteScope, isRewriting, blockTarget, writeRowBlock, keepsJudgeFigure, blockDigestIn, writeJournalPage,
-  wasRewritten, createDoc, claimActorImport, importedActor, ensureFolderPath, importedActorsOfType,
+  wasRewritten, createDoc, claimActorImport, importedActor, ensureFolderPath, importedActorsOfType, heldDocs,
 } from "./target.mjs";
 import { bindNpc } from "./monster.mjs";
 
@@ -124,7 +124,7 @@ export async function cookbookImportJournals({ books = null, quiet = false } = {
       }
       // Journals go wherever imports go, so the presence lookup reads the same target.
       const journalPack = await packFor("JournalEntry", lineOf(bookId));
-      const journals = journalPack ? await game.packs.get(journalPack).getDocuments() : [...game.journal];
+      const journals = journalPack ? await heldDocs(game.packs.get(journalPack)) : [...game.journal];
       for (const [group, list] of groups) {
         // The cookbook id is what a book's Adventure carries a document by.
         const journalId = journalCookbookId(bookId, group);

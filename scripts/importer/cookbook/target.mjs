@@ -589,7 +589,9 @@ export async function createDocs(cls, dataList, opts = {}) {
 }
 
 /** A pack's documents as the collection's own instances, the ones a later server write updates; `query` is `getDocuments`'. */
-const readPack = async (collection, ...query) => (await collection.getDocuments(...query).catch(() => [])).map((doc) => collection.get?.(doc.id) ?? doc);
+export const heldDocs = async (collection, ...query) => (await collection.getDocuments(...query)).map((doc) => collection.get?.(doc.id) ?? doc);
+/** `heldDocs`, with a pack that cannot be read answering as an empty one. */
+const readPack = (collection, ...query) => heldDocs(collection, ...query).catch(() => []);
 
 /**
  * Every Item this module has imported, indexed by cookbook id: the packs a

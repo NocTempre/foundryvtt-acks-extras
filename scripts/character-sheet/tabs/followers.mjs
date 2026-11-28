@@ -111,6 +111,8 @@ export async function buildFollowersTab(actor, { view = "cards", reads = service
     switch: followersSwitch(current, nodes),
     groups,
     count,
+    // Hired units draw in the other views, so the hint is for a lord with nothing at all.
+    nobody: count === 0 && !hasServiceFollowers(nodes),
     payroll: count > 0 || bill.monthly > 0,
     wages: bill.monthly,
     due: bill.due,
