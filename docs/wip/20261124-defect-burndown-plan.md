@@ -1411,3 +1411,73 @@ To try, each built on the batch's own approval from the board
 - `Settings tab → Game Settings → ACKS II — Extras → ACKS look` set to
   System style: the module's labels drawn in the display face take
   Foundry's body face.
+
+### 2026-11-27, B20
+
+Nine rows held under the claim `burn-B20`, lane C on F-Test-3: the eight the
+map gave, and T-0943, which the batch registered and fixed. Written in
+`main`'s tree; no topic opened. Eight commits landed through the commit tool;
+the seven that touch runtime passed its full gate (validate 120 to 208 s, test
+191 to 287 s), and the docs commit took no gate. Nothing is pushed. The
+module clock's design was ruled by an architect read before the first edit.
+That ruling holds both clocks for T-0848 and measures first for T-0870.
+
+- Fixed, unreleased: T-0848, in four commits. 3b70b0ca: a press on a subject
+  in a started fight writes lib's turn-life beside `dueAt`, and the fight's
+  end moves what is left onto the clock. f224531e: a record written before
+  the fight takes the turn-life at the subject's first turn. 01be8c4b: the
+  "In reach of" strip reads rounds while the fight is live (design board
+  approved by the batch). 7aa2562c: the docs.
+- Fixed, unreleased: T-0870 in 93e68ab2 and 998ef64c, docs in 7aa2562c. The
+  clock listeners built every unlinked token's actor at a page's first
+  advance; lib's new `actorsHolding` builds one only where a record stands.
+  The first advance in a fight went from 1765.5 ms, building 414 actors, to
+  34.8 ms. The 25 actors still built that time came from T-0943's writes.
+- Fixed, unreleased: T-0943 in 173bf002. A market anchored at the clock's
+  start read as never rolled, so every advance in a world's first calendar
+  month re-rolled every market.
+- Fixed, unreleased: T-0872 in d47700e5. A lord's sheet reads its roster
+  once per render, through the render's memo. Its roster reads fell from
+  about 8 to 2 per render, and the render time did not move beyond noise.
+- Released already: T-0535 (v2026.11.27). The bestiary's rebuild measured
+  149.2 s against 77 to 113 minutes on 2026-11-13; the curing commit is not
+  identified. T-0811 (v2026.11.26): a second Deal took 2027.5 ms against
+  5635.7.
+- Docs only: T-0810. The committed walks poll for the api, and the importer
+  recipe records that.
+- Deferred, re-timed and no longer plainly bad: T-0869 (glyph pass 5.2 ms
+  with 3602 chat messages) and T-0871 (12-row org chart 53.8 ms).
+- Findings registered `new` for B21: T-0944, T-0946, T-0947, T-0948 and
+  T-0952. T-0952 came from the walk: lib begins no turn on the step from no
+  current combatant to turn 0, which a Next pressed at round 0 produces.
+
+Walked live on F-Test-3 (lane C's node, linked and in step; nobody else
+seated; capture ports 9513 to 9515). Every boot line read "init, setup, ready
+reached; no error in init, setup or ready".
+
+- T-0848's recipe, lib TESTING "A timed record on a combatant counts its
+  subject's turns": 13 of 13 on the fourth run. The first runs failed on the
+  walk's own driving, which the recipe's drive mechanics now record: the
+  system's Begin is a surprise dialog, and initiative resets at every round.
+  The sweep removed 3 records; 2 records and the combat read as missing,
+  lifted by the run itself.
+- T-0943: three advances at world time 180 to 360 on 27 places wrote no
+  market and posted no card. Before the fix, each advance wrote 25.
+- T-0870: the perf leads before and after S1 and S2, on 414 and 416 unlinked
+  tokens with a fight of 20 begun.
+- T-0872's sheet render with 20 henchmen, T-0535's bestiary rebuild, and
+  T-0811, T-0869 and T-0871 re-timed.
+
+Checked offline only: the strip's rounds figure (test-item-run-strip,
+test-item-run-cards). Walking it needs the aura-reach fixture chain. T-0943's
+month turn (test-market-anchor), since walking it would move the node's clock
+out of its first month for good.
+
+Not checked: a party fight, where formation moves the clock each round, for
+T-0848; and the second roster read T-0872's commit message missed.
+
+To try:
+- the strip in a live fight, from an item reach's aura over a subject that
+  failed or passed its save;
+- T-0952's fix in lib's turn edges;
+- T-0944, the same zero-as-unset reading in the markets.
