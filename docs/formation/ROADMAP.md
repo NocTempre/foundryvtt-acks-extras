@@ -170,9 +170,33 @@ leave the module; the rest are inventoried" (2026-09-02).
 
 - **The night, and what a night restores.** The night's fatigue and
   armoured-sleep clocks are built (`lib/fatigue.mjs`, `formation/rest.mjs`).
-  Missing: a rest-now prompt; a night restoring castings (`restPools` in
-  `classes/casting.mjs` is not called from `formation/rest.mjs`); and a day
-  restoring hit points, which a night does not. ACKS II has no watch
+  Missing, cut into slices (T-0051, re-cut 2026-11-28):
+  - *A rest prompt in the dungeon* (`topic/rest-recovery`, `implementer` after
+    a design board): when the turn count reaches the imported rest interval,
+    each seat owning a member and the Judge get a prompt whose Rest locks Rest
+    for that seat's members through the plan relay. No held-open poll is
+    needed: lib `executeAsUser` and the turn plan's Rest already collect per
+    member. Needs first: the owner's pick between this, one seat's Rest
+    resting the whole party, or no prompt (the warning and the plan's Rest
+    standing). The re-cut picks the per-seat prompt.
+  - *The night refreshes castings* (`topic/rest-recovery`, `implementer`): one
+    owner in `classes/casting.mjs` clears the tradition pool and the system's
+    per-spell counts (today `restPools` clears only the pool, and only the
+    casting strip's bed calls it), called by `runRestNight` for each restful
+    body and by the bed, at most once a day (RR ch. 5); a Player's second
+    press blocked, a Judge's warned. Only a journey has a night
+    (`runRestNight` is called by `closeDay` alone).
+  - *A day of rest restores hit points* (`topic/rest-recovery`, `implementer`
+    for the recipe, then the consumer): RR ch. 6 Healing's die is not
+    imported; a blank die heals nothing.
+  - *The camp night* (`topic/camp-night`, `architect` first): Make camp
+    deploys the members, sleepers carry the system's slumbering, Break camp
+    recalls them. Needs first: the owner's answer on who is slumbering when an
+    encounter comes (everyone from Make camp with the Judge lifting it from
+    whoever was awake; a per-member Awake mark set by its owner; or nothing at
+    camp, the Judge applying it at the encounter) and whether a dungeon gets a
+    camp night. The re-cut picks everyone from Make camp, journeys and city
+    stays only. ACKS II has no watch
   procedure (standing watch is an activity, not a throw, and the Surprise
   Matrix takes no watch input), so a watch roster would be invention and is not
   planned. Every hour count and healing die is a printed value: the importer
@@ -272,6 +296,25 @@ a fight that is over").
 
 Magic's cast, location's harvest and identification, and the abilities'
 generic throw register later slices on the turn plan (MODEL, "The turn plan").
+An activity's `length` is per activity, so a slice with round and timed
+options registers two keys (T-0487, re-cut 2026-11-28):
+
+- *Magic's cast* (`topic/turn-plan-cast`, `architect` then `implementer`, with
+  a design board for the target pick): `castRound` and `castTimed`, options
+  from lib `castableSpells`, length from the spell's casting time
+  (`cast-moment.mjs`), resolved through the real cast seam so a cancelled
+  entry spends nothing. Open for the architect: whether the choices are made
+  at lock or at resolution (Trapbreaking asks the locker through
+  `executeAsUser`); how a member inside the party token becomes a target (the
+  cast reads canvas targets, and a stashed member has none); what a cast
+  writes to an unlinked stashed member beyond hit points. No importer writes a
+  spell's casting time.
+- *Harvest, identification and storage*: scene-search's (its ROADMAP, S7b).
+- *The generic ability throw* (`topic/turn-plan-throw`, `implementer`):
+  `abilityThrowRound` and `abilityThrow` over the held abilities' rolls that
+  carry a duration (abilities MODEL, the roll's time taken); a registration
+  gains an optional `covers` list so a roll formation or scene-search already
+  offers is left out.
 
 | Not built | What it is | What it needs first |
 |---|---|---|

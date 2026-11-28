@@ -526,6 +526,19 @@ README row and `tools/test-welcome-version.mjs` once the system minimum names a 
 that guards its own write, and re-walk the welcome-version recipe of
 `docs/lib/TESTING.md` without it.
 
+## The system's attack dialog keeps its first target
+
+`makeAttackThrow` (the `acks` system, `documents/actor.mjs`) reads
+`game.user.targets` once, before its dialog opens, so a target changed while
+the dialog is open is not the one attacked (T-0378). The owner, 2026-11-03:
+"put it on the roadmap as improving targeting", declining a module
+workaround. The module's own dialogs follow the target already: magic's cast
+dialog and the influence dialog (influence MODEL) each re-read it on
+`targetToken`. Not built: the system following the target itself; or, should
+the owner rule for one, a wrap of the system's dialog that re-reads the
+target and refreshes its preview, at the cost of breaking when the system
+changes the dialog. Put to the owner again 2026-11-28.
+
 ## Circumstances named by the cast engine
 
 A save part narrowed to a circumstance (`when`, with `magical`) is applied only where a caller of `saveSpec`, `saveModParts` or `sheetSaveShift` names the circumstance through `circumstances`, and no caller does: every call passes at most `damage`. So a narrowed part is told on every throw and never added. A spell whose row says what a throw resists (a fear effect) names its circumstance, and the cast engine passes it to `saveSpec` for each saver. Conditions' own `row("save", "all", {when: "fear"})` rows are told the same way and wait on the same caller.
