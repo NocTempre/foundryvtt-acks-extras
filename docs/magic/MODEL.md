@@ -442,8 +442,9 @@ moves.
 
 **A cast's end** (`cast-expiry.mjs`, registered at `init`). On each forward
 step of the world clock, read on the one GM window lib's `onWorldTimeAdvanced`
-fires on, the cast records of every world actor and every unlinked token's actor
-(lib's `worldActors`) are checked against their end: the record's `start.time` plus its stored duration, a calendar unit
+fires on, the cast records of the actors holding one (lib's `actorsHolding`,
+with `inherited`, so an unlinked token's actor is built only where its delta or
+its base actor holds a record) are checked against their end: the record's `start.time` plus its stored duration, a calendar unit
 converted by the world's calendar the way core converts one, `rounds` at
 the round's seconds (`roundSeconds()`, read when checked). A record with no
 duration, or one in a unit the clock cannot count, never ends here. Core's own

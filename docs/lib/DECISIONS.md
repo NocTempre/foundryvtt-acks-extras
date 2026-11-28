@@ -3467,3 +3467,82 @@ style computes what it did before and nothing is buried in a rule.
 
 **Rejected.** Mapping `--acks-font-display` itself to the body face under `core`:
 it would take Foundry's heading face from the real headings along with the labels.
+
+## 2026-11-27 — A timed record on a combatant counts the subject's turns while its fight lasts (T-0848)
+
+An item run's timed condition (a failed save's `lasts`) and its immunity window
+were written on the world clock alone, a `dueAt` with no `turnLife`, from the
+parked S7 reader-carrier ruling. **The new evidence** (2026-11-26): core 14
+never advances the clock in a plain fight. `CONFIG.time.turnTime` and
+`roundTime` are 0, and the system's `nextTurn` and `nextRound` pass their
+advance under an option core's server does not read, so such a record outlasted
+every turn of the fight it was written in. Only a fight with a deployed party
+moves the clock, through formation's own advance per round.
+
+**Ruled.** Both clocks, on lib's existing turn-life flag and lifter, with no new
+hook, wrapper, clock writer or record format; whichever end comes first deletes
+the record, as magic's condition rows already do (magic DECISIONS 2026-11-17).
+
+- A press on a subject whose token a started fight holds writes `turnLife`
+  beside `dueAt` (`fightTurnLife`). The fight is the first started combat with a
+  combatant on the subject's token and scene, never `game.combat`, which may be
+  another scene's and need not be started.
+- A record written before its subject stood in the fight takes the turn-life at
+  the subject's first turn in it (`adoptTurnLives`).
+- At the fight's end `dueAt` becomes the sooner of its own and now plus the
+  rounds left, and the turn-life goes (`dueAtAfterFight`). A record with no
+  `dueAt` gets no turn-life and is not converted: a Judge's own press on a blank
+  `lasts` writes neither clock.
+- `liftDueRecords` catches a refused delete per actor, since the tracker's lift
+  may land first.
+- The "In reach of" strip reads rounds while a record's fight is live: the
+  nearer of the turns still to count and the clock, with the tooltip saying
+  which (the batch's design board, approved by the batch).
+
+**Counter-argument, B: one lib-owned clock advance per round of every fight,
+MEDIUM.** It ages every clock-timed thing at once, delayed damage and a fuse lit
+outside a fight with them, where this fixes item runs alone. Not HIGH: it does
+nothing for a world whose clock advance is off, it must take over formation's
+own advance, and it fires every clock listener each round of a plain fight. It
+stays on the ROADMAP.
+
+**What it costs.** One broadcast effect update per record per subject turn (the
+`seen` write). A round-anchored turn-life is the remedy if that measures badly,
+and is not built. With no primary GM seated nothing converts, and the original
+`dueAt` ends the record late.
+
+**Rejected.** The clock standing down during a fight; crediting the rounds only
+at the fight's end, which lets a record outlast the turn it should end on;
+attaching only when a turn begins, which makes a press mid-turn wait a turn; a
+second lifter in the item runner.
+
+## 2026-11-27 — Clock listeners find the actors holding a record without building token actors (T-0870)
+
+The first advance of world time after a page loaded built every unlinked token's
+actor. Each clock listener walked `worldActors` (`repair.mjs`), which reads
+`token.actor` for every unlinked token on every scene, and core 14 builds a
+token's synthetic actor on that first read. Measured on a test world of 414
+unlinked tokens with a fight of 20 begun first: the first advance in the fight
+took 1765.5 ms and built all 414, the first build reached from magic's cast
+expiry; a second advance took 70.1 ms and built none; one out of the fight took
+39 ms.
+
+**Ruled.** `actorsHolding(wants, {inherited})` (`record-holders.mjs`) reads a
+token's stored delta and builds its actor only where a wanted record stands. The
+item runner's four walks and delayed damage's pass `inherited` false; magic's
+five cast readers pass true. `worldActors` stays for the repair tool, which has
+to visit every actor. After the change, the first advance in the fight took
+34.8 ms, a second 40.1 ms, one out of the fight 48.7 ms. The first still built
+25 actors, every one through the hiring markets' month re-roll writing to
+places, which is its own defect (henchmen, T-0943).
+
+**Counter-argument, MEDIUM: it reads two core internals,** `token.isLazyDelta`
+and the delta's `_source`. A core change to either would show as a holder
+missed or an extra actor built, not as an error. Not HIGH: both are read in one
+function, its suite pins the shapes it reads, and a core update is walked
+before it ships.
+
+**Rejected.** One shared pass per advance collecting every listener's records at
+once: at 35 to 49 ms an advance once nothing is built, it buys too little for
+the coupling it adds, and it is revisited only if a measurement shows the walks
+dominating again. Batching the lifts.

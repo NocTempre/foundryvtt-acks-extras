@@ -4392,6 +4392,88 @@ record". Walked on the primary GM seat; a player seat sees only the card.
 6. Teardown. `api.sweepTracked()` for the scene, token, combat and effects;
    quote its result. Restore the kept fixture's hit points.
 
+## A timed record on a combatant counts its subject's turns
+
+The model is [MODEL.md](MODEL.md), "The world clock" and "The aura reach and the
+item carrier". A save card's timed condition or immunity window, written on a
+subject in a started fight, carries `flags["acks-extras"].itemRun.dueAt` and
+lib's turn-life beside it, and whichever end comes first deletes it. Walked on
+the primary GM seat alone; nothing here needs a player seat. Offline:
+`tools/test-item-run.mjs`.
+
+### Fixtures
+
+- **Kept**: the scene `lib/clock-lasts-scene`; two `monster` actors,
+  `lib/clock-lasts-subject` and `lib/clock-lasts-other`; and an unlinked token
+  of each on that scene, `lib/clock-lasts-subject-token` and
+  `lib/clock-lasts-other-token`. All are built with `api.fixture` when nothing
+  carries the marker. The subject is unlinked on purpose, so the record lives on
+  a synthetic actor's delta.
+- **The run's own**: a combat of the two tokens, the subject at initiative 20
+  and the other at 10, made in page context and `api.track`ed, plus the records
+  each step writes, each `api.track`ed by uuid.
+
+### Drive mechanics
+
+- A combatant is found by its `tokenId` once the batch create resolves. The
+  array the create returns is not in the order the data was given.
+- Start the fight the way the system's Begin ends: its `startCombat()` only
+  opens the surprise dialog, whose confirm rolls everyone and sets round 1,
+  turn 0. With the initiatives set at create, set the `acks` flag `initDone`,
+  then `combat.update({round: 1, turn: 0})`. A `nextTurn()` at round 0 is no
+  substitute: it opens round 1 with no current combatant, and lib begins no
+  turn on the step from there to turn 0.
+- The system resets every initiative as a round opens (its
+  `initiativePersistence` setting, `reset` by default: read it, never set it),
+  and lib begins the round's first turn only once all have rolled. After each
+  step that opens a round, play the system's roll: set the initiatives, then
+  `combat.update({turn: 0})`, which its roll writes 200 ms after the values.
+  Without the turn write, core keeps the combatant current at turn 0 before
+  the roll, wherever it now sorts, and the round's first combatant in the new
+  order never has a turn.
+- The record is written as the press writes it, with the lib api:
+  `acksExtras.lib.itemRun.logic.immunityRecordData({..., dueAt, turnLife})`
+  with `turnLife` from `logic.fightTurnLife({dueAt, now, roundSeconds,
+  combatId, combatantId})`. `roundSeconds` is
+  `acksExtras.lib.timeUnit.roundSeconds()`. A `flags.world` key of the run's
+  own lets a hook on `updateActiveEffect` count the writes on that record alone.
+
+### Steps
+
+0. Before the combat exists, write a record five rounds long with `dueAt`
+   alone. Start the fight. *Observable:* at the subject's first turn it reads
+   a turn-life of `count` 5 and `seen` 0 naming this combat and the subject's
+   combatant, with `dueAt` unchanged.
+1. On the subject's turn, write a record two rounds long. *Observable:* it reads
+   back `itemRun.dueAt` = now + 2 rounds, and a turn-life of `count` 2 naming
+   this combat and the subject's combatant. The combatant's `sceneId` equals the
+   token's `parent.id`, and its `tokenId` equals the token's id, which are the
+   two fields the press resolves the fight by.
+2. Step four turns. *Observable:*
+   - the other combatant's turns write nothing on the record;
+   - the subject's first turn writes one update, `seen` 1, and the record
+     stands;
+   - at the start of the subject's second turn the record is gone;
+   - `game.time.worldTime` has not moved, since a plain fight never advances it.
+3. Back on the subject's turn, write three records:
+   - one ten rounds long;
+   - one whose turn-life already reads `count` 2 and `seen` 2;
+   - one whose turn-life names another combat id.
+   
+   Step to the subject's next turn: the first reads `seen` 1. Then delete the
+   combat. *Observable:*
+   - the first reads `dueAt` = the clock at the deletion + 9 rounds, rounded
+     up, with no turn-life;
+   - the second is gone, since no turns were left and it was due at once;
+   - the third is unchanged.
+4. Teardown. `api.sweepTracked({only})` over the run's combat and records (a
+   bare `sweepTracked()` also takes the fixtures built this run); the
+   deleted combat and the lifted records read as `missing`. Quote the result.
+   The fixtures stay.
+
+A party fight, where formation advances the clock each round, ends a record on
+whichever clock comes first. This recipe does not walk it.
+
 ## A group inside a group
 
 The model is [GROUPS.md](GROUPS.md), "A group inside a group" and "A count read
