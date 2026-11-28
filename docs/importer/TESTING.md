@@ -4872,13 +4872,14 @@ is open on the Judge's seat.
 
 ### Fixtures
 
-- Marker `importer/f2-throw-time`: a character actor holding two `ability`
-  items, copies of the library's imported Searching and Lockpicking thief
-  skills (each keeps its `cookbook.id`). Build it when nothing carries the
-  marker: copy both from the Items sidebar tab, then clear `duration` and
-  `secrecy` from every roll in each copy's
-  `flags["acks-extras"].extras.rolls`, which is the shape an import from before
-  the recipe left.
+- Marker `importer/f2-throw-time`: a character actor holding `ability` items,
+  copies of the library's imported Searching, Lockpicking and Hiding thief
+  skills (each keeps its `cookbook.id`, and is found on the actor by it). Build
+  it when nothing carries the marker: copy each from the library
+  (`importedIndex()` in `importer/cookbook/target.mjs`, by cookbook id), then,
+  at the start of every walk, clear `duration` and `secrecy` from every roll in
+  each copy's `flags["acks-extras"].extras.rolls`, which is the shape an
+  import from before the recipe left.
 
 ### Steps
 
@@ -4895,7 +4896,20 @@ method; each Lockpicking roll carries a `duration` for its method (RR p.31) and
 no `secrecy`; neither copy's rolls carry a `condition` naming a time. Open the
 copy's Rolls tab and a throw's edit window: *Who Sees the Result* reads The
 Judges for Searching, blank for Lockpicking, and *Time Taken* shows the figure.
-The observer saw `updateItem` for the two copies and no other document.
+Hiding's copy carries one throw, `throw1`, marked `secret` and labelled with
+the skill's word read off the page. The observer saw `updateItem` for the
+copies and no other document.
+
+Drive mechanics: `acksExtras.importer` is set by the importer's own `ready`
+hook only after the cookbook has loaded, so a script that waited for `ready`
+alone finds it undefined; wait for the object itself. Connect the book from
+the server's staged copy with `acksExtras.importer.connectBookUrl("rr",
+"acks-test-books/rr.pdf", {remember: false})`. The scoping overrides are
+`game.packs.filter` dropping every Item pack, and `game.actors` and
+`game.items` given an own `Symbol.iterator` that yields the fixture alone and
+nothing. The button is the Items tab's header button whose `data-tooltip` is
+`ACKS-IMPORTER.ui.updateAllAbilitiesTip` localized; the run is over when it
+is enabled again.
 
 ### Teardown
 

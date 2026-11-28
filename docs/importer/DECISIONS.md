@@ -3426,4 +3426,5 @@ listen throws, and the flag is procedure, as `rollType` is.
 
 **Cost.** A time clause worded outside the pattern reads no duration, and the
 roll stands with none stated. Entries that print a time without a `durationFrom`
-yet (a diagnosis, a cure) state none until one is authored.
+yet (a diagnosis, a cure) state none until one is authored. Walked live
+(TESTING, "An imported throw states its time and who reads it").
