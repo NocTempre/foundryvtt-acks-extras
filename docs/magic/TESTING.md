@@ -2685,6 +2685,10 @@ first.
   step 2 casts at 4, which it does not. Build it with
   `api.fixture("magic/gnosis-implements", "Item", {...})`, then `setFlag` the
   level, and `api.track` the set's uuid only where a step deletes it.
+- `magic/gnosis-world-set`, for step 3: a world item (not in any inventory)
+  carrying implement level 3, its ownership `{default: 0, <Player>: 2}`, so the
+  owning Player can read and drag it and owns it not. Build it with
+  `api.fixture`, then write the ownership and `setFlag` the level.
 - By This Axe imported on the world (the performance grid, the pace table, the
   degrees, the mishap table and the prose tables): the importer recipe's first
   steps. Nothing in the walk deletes the import.
@@ -2722,10 +2726,13 @@ first.
    never the pick; with no other set reaching the level, the finding stands as in
    step 2.
 4. **The pace follows the fight.** Put the character in a begun combat and open
-   the dialog. *Observable:* the hasty radio is preselected, picking another
-   shows the non-hasty finding (a block for a Player, a "casting anyway" warning
-   for the GM) with the pace table's page in its tooltip, and the footer's casting
-   time follows the pace's imported time.
+   the dialog. *Observable:* the hasty radio is preselected and the confirm reads
+   Declare. Each pace's label shows its imported time, in a fight and out of
+   one. Picking another pace shows the non-hasty finding (a block for a Player, a
+   "casting anyway" warning for the GM) with the pace table's page in its
+   tooltip. A pace slower than a round also shows the long-cast finding, and the
+   confirm reads Cast, since a long cast is never declared. Out of a fight no
+   pace draws a finding.
 5. **A success writes corruption and posts the Marks section.** Rig the die for a
    natural 20 (`CONFIG.Dice.randomUniform` returning 0.025) and cast at the
    hasty pace outside a fight. *Observable:* one card posts. Its Invocation
@@ -2786,6 +2793,21 @@ first.
   `finally`.
 - A card is found by its cast id on the flag `castCard`; the press by
   `[data-action="magicCastMortalWounds"]` in the Player's rendering.
+- Step 3's drag is a `drop` `DragEvent` dispatched on
+  `[data-bucket-drop="implements"]`, its `DataTransfer` holding `text/plain`
+  `{"type":"Item","uuid":<the world set's uuid>}`. Set the character's own set
+  to level 1 first, so no set reaches invocation level 2.
+- Steps 4 and 10's fight: `Combat.create({scene: null, active: true})` on the
+  GM seat, the character added as a combatant with no token (`{actorId}`), and
+  the fight begun by writing `round: 1`, `turn: 0` and `flags.acks.initDone`. A
+  fight on no scene holds a creature wherever it stands, and a combatant with
+  no initiative is never at its turn, so every cast there is declared.
+  `api.track` the combat and sweep it.
+- Step 10's loss: lower `system.hp.value` by one on the GM seat. The loss runs
+  on the client that wrote the hit points, so the lost card posts there; queue
+  dice on that seat for the mishap. Find the card by the spell's uuid on
+  `castCard.spellUuid` and the lost line in `castCard.lines`. Restore the hit
+  points at the end.
 
 ### Teardown
 
@@ -2922,6 +2944,13 @@ the item sheet's tab are what mocked globals cannot reach.
 - The set's group is `.acks-extras-implement` on the Durability tab; its presses
   are `[data-action="ceremonyMakeSet"]` and `[data-action="ceremonyResetDamage"]`,
   its level box `[data-ceremony-level]`.
+- Step 5's second half: an unstamped card re-renders with
+  `ui.chat.updateMessage(message)` on each seat; read `purifyCard.undone` to
+  tell a stamped card from one that is not.
+- Step 6: an ownership change re-renders the open sheet, so hold its render on
+  the Player seat before the GM lowers the ownership (replace
+  `actor.sheet.render` with a no-op, and put it back after the press). The
+  press then comes from the strip drawn while the Player owned the character.
 
 ### Teardown
 

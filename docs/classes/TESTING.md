@@ -1599,3 +1599,42 @@ grants the weapon-and-shield style.
 
 The party sheet's member row has no untrained-style producer in
 `scripts/formation` or `templates/formation`, so no step reads it.
+
+## A class power worth several ranks
+
+A By This Axe class power the page equates to several ranks of a proficiency
+is several fixed rungs of one ref at one level (MODEL, "Award ladder"), and the
+class grants one copy per rung. Walked on the GM seat with By This Axe
+connected.
+
+**Fixtures.**
+- The By This Axe classes imported. A class imported before the rungs were
+  split holds one rung per power, so rebuild it first: Settings tab → Game
+  Settings → ACKS II — Extras → Manage imports → Tools tab → (Re)import
+  individual entries, tick the class under Classes, with By This Axe open on
+  the seat that picks. With the book closed the picker settles and writes
+  nothing. A rebuild keeps the class's id.
+- `classes/bta-award-ranks` (kept, found by marker): a character, built by
+  `api.fixture` when nothing carries the marker.
+
+**Steps.**
+1. Read the class's `system.awards`. *Observable:* a fixed award's ref repeats
+   at one level, once per rank, and every repeated rung carries its ref. A
+   check that groups rungs without a ref counts the class's refless rungs as
+   one repeated rung, and passes on a class imported before the split.
+2. Clear the fixture's copies of that ref (items whose
+   `flags["acks-extras"].grantedFrom` is the ref). Open its sheet, Class tab →
+   Choose class, tick show all (a By This Axe class is not offered without
+   it), pick the class, set the level to the rung's, and press Apply.
+   *Observable:* the character holds one copy of the ref per rung.
+3. Press Choose class and Apply again with the same class and level.
+   *Observable:* the copies stand at one per rung; none is added.
+
+**Drive mechanics.** The chip is `[data-action="classPick"]` on the Class
+tab; the window's id is `acks-classes-assign-<actor id>`, its controls
+`input[name="acks-showall"]`, `select[name="acks-class"]` (class uuids) and
+`input[name="acks-level"]`, each set with a `change` event, which re-renders
+the window; Apply is its footer's `button[type="submit"]`, and the window
+closes once the class is applied.
+
+**Teardown:** none; the character is a kept fixture and its copies stay.

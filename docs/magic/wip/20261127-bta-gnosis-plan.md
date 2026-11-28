@@ -117,7 +117,8 @@ A runtime landing waits out a release window (exit 6) until the tag.
 
 ## Results
 
-**State, 2026-11-27.** S1, S2, S3, S4, S4b and S6 are built, landed and walked.
+**State, 2026-11-28.** S1, S2, S3, S4, S4b and S6 are built, landed and walked,
+except the steps named under "Not walked" below.
 S5 is not built, and this file stays as its hand-over until S5 lands or is
 dropped; everything else in it has moved into MODEL, DECISIONS, ROADMAP and
 TESTING. `topic/bta-gnosis` stays open for S5 and is closed when S5 is
@@ -193,13 +194,35 @@ because `module.json` gained a stylesheet.
   `classes/bta-award-ranks`, granted one copy per rung, and a second grant
   added none. The same probe pressed Reset damage as the owning Player (step 9):
   damage 0, an empty log, the level kept.
+- 2026-11-28, a second walk took the steps the first left (log
+  `aia-tmp/live/20261128-bta-gaps.log`):
+  - the throw recipe's steps 3, 4 and 10;
+  - the strip recipe's step 3, the second half of step 5, and step 6;
+  - the award ranks pressed through Class tab → Choose class, twice.
+
+  It passed 29 of 31. Both failures were step 4 and neither was the module's:
+  - the check wanted `p. <n>` where the pace row's imported citation reads
+    `p.<n>`;
+  - the recipe named a casting time in the dialog's footer. The built surface
+    puts each pace's imported time on its own label. A pace slower than a round
+    adds the long-cast finding, and the confirm reads Cast, since a long cast is
+    never declared.
+
+  A probe (log `aia-tmp/live/20261128-bta-pace.log`) passed 3 of 3: every pace
+  label shows its time in and out of a fight; out of one no pace is blocked; in
+  one only the first pace is free. The recipe's step 4 now says what the
+  surface does. The run kept one new fixture, `magic/gnosis-world-set`, and
+  swept its fight and two cards by id: 3 removed, none missing, none refused.
+  No console error on either seat after the recorders attached at `ready`.
 - Not walked:
-  - the throw recipe's steps 3, 4, 9 and 10 (the dimmed set nobody owns, the
-    pace in a fight, the blank figure, the lost cast);
-  - the strip recipe's step 6 (a press from a strip drawn before ownership
-    fell), the second half of step 5 (a Player's Undo on a GM's Purify card),
-    and step 10 (a world with nothing imported). Where a unit suite covers
-    them, they are checked offline only;
+  - the throw recipe's step 9. Every level the dialog offers has a grid row on
+    this world, so the blank Target needs a world holding no import.
+    `tools/test-cast-gnosis.mjs` checks the blank Target, its page-only
+    tooltip and the findings offline. A GM's cast past the blank figure is not
+    checked;
+  - the strip recipe's step 10, which needs a world with nothing imported.
+    `tools/test-ceremony-strip.mjs` checks the blank threshold and the blank
+    cost offline. The Purify card's blank rest and rite are not checked;
   - the portrait's step on core's own character sheet, a `<div>` the overlay can
     draw on. The world opens characters on the module's sheet, so only the
     shared hook and its selector cover core's.
