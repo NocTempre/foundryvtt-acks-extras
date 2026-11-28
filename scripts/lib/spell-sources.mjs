@@ -20,9 +20,10 @@
 import { MODULE_ID } from "./constants.mjs";
 import { cookbookId } from "./library.mjs";
 import { actorAlignment } from "./actor-read.mjs";
+import { foldName } from "./name-match.mjs";
 
-/** A name's folded form for matching: lower case, letters and digits only. */
-export const foldName = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+/** A name's folded form for matching, `name-match.mjs`'s fold, re-exported for the callers that import it from here. */
+export { foldName };
 
 /** The verdicts a source gives of whether a spell can be cast now, best first. */
 export const SPELL_CAPACITY = Object.freeze({ ok: "ok", unknown: "unknown", none: "none" });

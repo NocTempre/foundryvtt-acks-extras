@@ -226,5 +226,5 @@ export const MORALE_ROLL_KEY = "morale";
  */
 export const FLAG_FUSE = "fuse";
 
-/** Item flag key under `flags["acks-extras"]` of a consumable's drink figures: `{healDice, saveKind, condition, successHealDice, swigDice, ownKind}`. */
+/** Item flag key under `flags["acks-extras"]` of a consumable's drink figures: `{healDice, saveKind, condition, successHealDice, swigDice, ownKind}`, each figure a reference or a stated value (`swig-logic.mjs` `readDrink`). */
 export const FLAG_DRINK = "drink";

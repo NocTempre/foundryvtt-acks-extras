@@ -979,9 +979,11 @@ Net row all read one answer.
   `pickAmmo`'s order (a nocked stack, else plain before silver), and
   `consumeForAttack` spends exactly that stack. A variant is a flag on its own
   stack, as silver is: `onHit` (`ITEM_FLAGS.ON_HIT`, `{saveKind, saveMod, formula,
-  delayTurns, source, cite}`, the figures a gear row printed) is read by
-  `onHitOf`, which answers null for a flag naming no damage dice or no whole
-  turn count. **The hit's save** (`on-hit.mjs`): the post-attack seam's
+  delayTurns, source, cite}`) is read by `onHitOf`, which resolves each figure
+  slot at the hit (a reference to the gear row's figure, or a plain stated
+  value; the reference shape is in docs/monsters/MODEL.md, "Equipment") and
+  answers null for a flag naming no damage dice or no whole turn count.
+  **The hit's save** (`on-hit.mjs`): the post-attack seam's
   `settleShot` reads the shot's stack BEFORE the spend, spends, and on a hit
   with a target token posts lib's `postOutcomeCard` of kind `onHit` for the
   struck token (`onHitPost`, pure): the attacker speaks, the save is the flag's

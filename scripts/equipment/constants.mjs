@@ -110,13 +110,13 @@ export const ITEM_FLAGS = Object.freeze({
   // govern the next quiver.
   NOCKED: "nocked",
   // A stack of ammunition whose hit asks a save and then deals delayed damage:
-  // `{saveKind, saveMod, formula, delayTurns, source, cite}`, the figures a
-  // gear row printed (`ammo.mjs` `onHitOf`). The silver precedent: a variant
-  // is a flag on its own stack.
+  // `{saveKind, saveMod, formula, delayTurns, source, cite}`, each figure a
+  // reference to a gear row's figure read at the hit (`ammo.mjs` `onHitOf`).
+  // The silver precedent: a variant is a flag on its own stack.
   ON_HIT: "onHit",
   // A consumable a bearer drinks from: `{healDice, saveKind, condition,
-  // successHealDice, swigDice}`, the figures a gear row printed, `condition` a
-  // conditions-catalogue id (`lib/swig-logic.mjs` `swigOutcome`).
+  // successHealDice, swigDice, ownKind}`, each figure a reference to a gear
+  // row's figure read at the swig (`lib/swig-logic.mjs` `readDrink`).
   DRINK: FLAG_DRINK,
   LOSS_CATEGORY: "lossCategory", // explicit position in the item-loss order
   ITEM_LOSS_AC: "itemLossAc", // armour class an armour has lost to item loss: a lasting layer, apart from the scavenged record

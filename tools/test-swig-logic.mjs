@@ -8,7 +8,8 @@
  * Run: node tools/test-swig-logic.mjs
  */
 import assert from "node:assert/strict";
-import { DRINKER_KIND, drinkerKindOf, swigOutcome, swigStampPlan } from "../scripts/lib/swig-logic.mjs";
+import { DRINKER_KIND, drinkerKindOf, readDrink, swigOutcome, swigStampPlan } from "../scripts/lib/swig-logic.mjs";
+import { CONDITION_IDS } from "../scripts/lib/conditions.mjs";
 import { readTurnLife } from "../scripts/lib/turn-life.mjs";
 
 let pass = 0;
@@ -63,5 +64,19 @@ eq("a hand-on with a count spent to 0 keeps it", swigStampPlan({ bearerUuid: "Ac
 eq("a blank actor is neither", swigStampPlan({ bearerUuid: "Actor.a", left: null, actorUuid: "" }), { stamp: false, roll: false });
 eq("no actor is neither", swigStampPlan({ bearerUuid: "", left: null }), { stamp: false, roll: false });
 eq("nothing is neither", swigStampPlan(), { stamp: false, roll: false });
+
+/* The stored flag, read now: references resolve through `read`, a stated value reads as itself. */
+const ref = (figure) => ({ value: "", doc: "zd", table: "zt", row: "zr", figure });
+const refs = { ownKind: "kx", healDice: ref("hd"), saveKind: ref("sk"), condition: ref("cn"), successHealDice: ref("sh"), swigDice: ref("sw") };
+const rowOf = (figures) => (doc, table, row, figure) => (doc === "zd" && table === "zt" && row === "zr" ? figures[figure] : undefined);
+
+eq("references resolve live from the row, the condition word folded onto its catalogue id", readDrink(refs, rowOf({ hd: "2d4", sk: "sk", cn: CONDITION_IDS[0].toUpperCase(), sh: "1d3", sw: "1d4" })), { healDice: "2d4", saveKind: "sk", condition: CONDITION_IDS[0], successHealDice: "1d3", swigDice: "1d4", ownKind: "kx" });
+eq("the same flag read against an edited row answers the edit", readDrink(refs, rowOf({ hd: "5d5", sk: "sk2", cn: "", sh: "", sw: "" })), { healDice: "5d5", saveKind: "sk2", condition: null, successHealDice: null, swigDice: null, ownKind: "kx" });
+eq("a word that folds to no condition reads null", readDrink(refs, rowOf({ hd: "2d4", cn: "zzzunfolded" })).condition, null);
+eq("references to nothing read null in every slot", readDrink(refs, rowOf({})), { healDice: null, saveKind: null, condition: null, successHealDice: null, swigDice: null, ownKind: "kx" });
+eq("a reference's own value wins over the row", readDrink({ ...refs, healDice: { ...ref("hd"), value: "1d1" } }, rowOf({ hd: "9d9" })).healDice, "1d1");
+eq("a plain stated value reads as itself, a stated condition as the id written", readDrink({ ownKind: "kx", healDice: "2d4", saveKind: "sk", condition: "cn", successHealDice: "1d3", swigDice: "1d4" }, rowOf({})), { healDice: "2d4", saveKind: "sk", condition: "cn", successHealDice: "1d3", swigDice: "1d4", ownKind: "kx" });
+eq("stated and referenced slots mix", readDrink({ healDice: "2d4", saveKind: ref("sk") }, rowOf({ sk: "q" })), { healDice: "2d4", saveKind: "q", condition: null, successHealDice: null, swigDice: null, ownKind: null });
+eq("a flag that is no object reads null", [readDrink(null), readDrink("x"), readDrink(undefined)], [null, null, null]);
 
 console.log(`test-swig-logic: ${pass} checks passed.`);

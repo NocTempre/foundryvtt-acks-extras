@@ -48,6 +48,22 @@ export function resolveFigure(ref, read = liveFigure) {
   return read_;
 }
 
+/**
+ * A figure a flag stores in either of two shapes: a reference
+ * (`resolveFigure`'s, read live) or a plain stated value (an item written with
+ * the figure on it, or a figure a Judge typed on the flag), which reads as
+ * itself. Null where the slot is absent, blank or resolves to nothing.
+ *
+ * @param {*} slot
+ * @param {(doc: string, table: string, row: string, figure: string) => *} [read] the table read; the registry's by default
+ * @returns {number|string|null}
+ */
+export function slotFigure(slot, read) {
+  if (slot && typeof slot === "object") return resolveFigure(slot, read);
+  const own = typeof slot === "string" ? slot.trim() : slot;
+  return own === undefined || own === null || own === "" ? null : own;
+}
+
 /** `resolveFigure` as a number, or null where nothing resolves or the figure is not one. */
 export const figureNumber = (ref, read) => numOrNull(resolveFigure(ref, read));
 

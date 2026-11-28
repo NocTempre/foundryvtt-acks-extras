@@ -1626,6 +1626,94 @@ assert.strictEqual(parseMoneyCp("-"), 0, "unreadable money is zero");
   assert.ok(tab.gateQuoteHtml(market(null), trader, withBlade).includes("ventures.quote.toll|"), "a class market's dialog is the class's");
   assert.ok(!/cityToll/.test(tab.gateQuoteHtml(market(null), trader, withBlade)), "and shows nothing of the city's");
 
+  // ---- one market's venture lists: one writer, writing in order ----
+  const writes = await import(new URL("../scripts/markets/engine/market-writes.mjs", import.meta.url));
+  // A document that takes a write after a lag, as a socket round trip does: the data lands only when the update resolves.
+  const lagging = (location, lagMs = 5) => {
+    location.update = async function (data) {
+      await new Promise((resolve) => setTimeout(resolve, lagMs));
+      for (const [path, value] of Object.entries(data)) {
+        const keys = path.split(".");
+        const last = keys.pop();
+        keys.reduce((o, k) => o[k], this)[last] = structuredClone(value);
+      }
+      this.updates.push(data);
+    };
+    return location;
+  };
+  const queued = { id: "Pre00001", kind: "solicit", partyId: "party", actorUuid: trader.uuid, category: "salt", status: "pending", postedTime: 0, resolveTime: 1e9 };
+
+  // Two writes issued back to back on one market both land: the second reads the lists the first saved.
+  reset();
+  const busy = lagging(market(null));
+  busy.system.market.goods.actions = [structuredClone(queued)];
+  const [withdrawn, entered] = await Promise.all([
+    ventures.cancelVentureAction(busy, { actionId: "Pre00001" }),
+    enter(busy, { cargoSt: 3, resolutionId: "New00001" }),
+  ]);
+  assert.deepStrictEqual([withdrawn, entered.ok], [{ ok: true }, true], "both writes are accepted");
+  assert.deepStrictEqual(busy.system.market.goods.actions.map((a) => [a.id, a.status]), [["Pre00001", "cancelled"], ["New00001", "pending"]], "the withdrawal and the entry both stand: neither wrote the other's row back");
+  assert.deepStrictEqual(busy.system.market.marketLog.map((l) => l.ref), ["Pre00001", "New00001"], "and so do both ledger rows, in the order the writes ran");
+
+  // A write that throws does not stop the one behind it, and the one behind it still lands.
+  reset();
+  const flaky = lagging(market(null));
+  const landed = flaky.update;
+  let failing = true;
+  flaky.update = async function (data) {
+    if (failing) {
+      failing = false;
+      throw new Error("update refused");
+    }
+    return landed.call(this, data);
+  };
+  const [lost, kept] = await Promise.allSettled([enter(flaky, { cargoSt: 3, resolutionId: "Bad00001" }), ventures.postVentureAction(flaky, { kind: "enter", actorUuid: trader.uuid, cargoSt: 3, resolutionId: "Ok000001", forSale: ["Actor.trader|blade"] })]);
+  assert.strictEqual(lost.status, "rejected", "the write that threw reports it to its caller");
+  assert.strictEqual(kept.status, "fulfilled", "the write behind it ran");
+  assert.deepStrictEqual(flaky.system.market.goods.actions.map((a) => a.id), ["Ok000001"], "and landed");
+
+  // The chain itself: each write starts after the one before it has settled, a market's chain is its own, and a throw leaves it open.
+  const order = [];
+  const step = (name, ms, fail = false) => async () => {
+    order.push(`${name}:start`);
+    await new Promise((resolve) => setTimeout(resolve, ms));
+    order.push(`${name}:end`);
+    if (fail) throw new Error(name);
+    return name;
+  };
+  const results = await Promise.allSettled([
+    writes.serializeMarketWrite({ uuid: "Actor.a" }, step("one", 10, true)),
+    writes.serializeMarketWrite({ uuid: "Actor.a" }, step("two", 1)),
+    writes.serializeMarketWrite({ uuid: "Actor.b" }, step("other", 1)),
+  ]);
+  assert.deepStrictEqual(order, ["one:start", "other:start", "other:end", "one:end", "two:start", "two:end"], "one market's writes run one at a time, another market's alongside");
+  assert.deepStrictEqual(results.map((r) => r.status), ["rejected", "fulfilled", "fulfilled"], "a throw rejects its own caller only");
+
+  // While a GM is connected, a seat that owns the market relays its write; with none connected it writes here.
+  const savedUser = game.user;
+  const savedUsers = game.users;
+  const emitted = [];
+  game.socket = { emit: (channel, message) => emitted.push(message) };
+  const owned = market(null);
+  owned.testUserPermission = () => true;
+  game.user = { id: "player", isGM: false };
+  game.users = { get: () => null, filter: () => [], activeGM: { id: "judge" } };
+  assert.strictEqual(await ventures.performVentureAction(owned, { kind: "enter", actorUuid: trader.uuid, cargoSt: 3 }), undefined, "the relay answers nothing without socketlib");
+  assert.strictEqual(owned.updates.length, 0, "an owner's seat does not write a market a GM is connected to");
+  assert.deepStrictEqual(emitted.map((m) => [m.action, m.payload.locationUuid, m.payload.requestUserId]), [["marketsVentureAction", "Actor.market", "player"]], "it asks the GM, as itself");
+  game.user = { id: "second", isGM: true };
+  assert.strictEqual(await ventures.performVentureLeave(owned, { actorUuid: trader.uuid }), undefined, "a GM who is not the active one does not write either");
+  assert.strictEqual(owned.updates.length + emitted.length, 1, "it neither writes nor takes the player's relay path");
+  game.user = { id: "player", isGM: false };
+  game.users = { get: () => null, filter: () => [], activeGM: null };
+  owned.system.market.goods.actions = [structuredClone(queued)];
+  const here = await ventures.performVentureCancel(owned, { actionId: "Pre00001" });
+  assert.deepStrictEqual(here, { ok: true }, "with no GM connected the owner writes here");
+  assert.strictEqual(owned.updates.length, 1, "and the write landed");
+  game.user = savedUser;
+  game.users = savedUsers;
+  delete game.socket;
+
   ns.lib = savedLib;
   delete globalThis.foundry;
   delete globalThis.fromUuid;

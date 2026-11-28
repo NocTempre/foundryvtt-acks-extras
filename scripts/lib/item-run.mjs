@@ -44,7 +44,7 @@ import {
 } from "./item-run-logic.mjs";
 import { stackCountOf } from "./item-model.mjs";
 import { creatureKinds } from "./actor-read.mjs";
-import { DRINKER_KIND, drinkerKindOf, swigOutcome, swigStampPlan } from "./swig-logic.mjs";
+import { DRINKER_KIND, drinkerKindOf, readDrink, swigOutcome, swigStampPlan } from "./swig-logic.mjs";
 import { adjustHp, resolveTargets } from "./hp.mjs";
 import { HP_MODE, HP_REASON, hpEligibility } from "./hp-logic.mjs";
 import { actorDefenses, defenseFigures, defenseStage } from "./defenses.mjs";
@@ -1648,11 +1648,8 @@ export async function postOutcomeCard(p) {
 /*  The swig                                     */
 /* -------------------------------------------- */
 
-/** The drink figures an item carries (`FLAG_DRINK`), or null. */
-const drinkOf = (item) => {
-  const raw = item?.flags?.[MODULE_ID]?.[FLAG_DRINK] ?? item?.getFlag?.(MODULE_ID, FLAG_DRINK);
-  return raw && typeof raw === "object" ? raw : null;
-};
+/** The drink figures an item carries (`FLAG_DRINK`), each resolved now (`readDrink`), or null. */
+const drinkOf = (item) => readDrink(item?.flags?.[MODULE_ID]?.[FLAG_DRINK] ?? item?.getFlag?.(MODULE_ID, FLAG_DRINK));
 
 /** A flag's figure as text, null where blank. */
 const textOrNull = (value) => (value === null || value === undefined || String(value).trim() === "" ? null : String(value).trim());

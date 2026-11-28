@@ -83,6 +83,58 @@ await t("a blank source names the card by the stack, and a blank save stays blan
   assert.deepEqual(post.facts, { formula: "1d4", delayTurns: 2, source: "", cite: "", struckAt: null });
 });
 
+/* The flag holds references to the row's figures; the hit reads them live. */
+const { PRIORITY, registerTable, resetTables } = await import("../scripts/lib/tables.mjs");
+const ref = (figure) => ({ value: "", doc: "zdoc", table: "ztable", row: "zrow", figure });
+const REF_FLAG = { saveKind: ref("sk"), saveMod: ref("sm"), formula: ref("dmg"), delayTurns: ref("turns"), source: "Row R", cite: "XX p. 4" };
+const register = (row, priority = PRIORITY.WORLD) => registerTable({ id: "zdoc", tables: { ztable: { zrow: row } } }, { priority });
+
+await t("a flag of references reads each figure from the registered row at the hit", () => {
+  resetTables();
+  register({ sk: "qk", sm: -3, dmg: "2d7", turns: 5 });
+  const post = onHitPost({ stack: stackOf(REF_FLAG), isHit: true, target, attacker });
+  assert.equal(post.saveName, "qk");
+  assert.equal(post.saveMod, -3);
+  assert.deepEqual(post.facts, { formula: "2d7", delayTurns: 5, source: "Row R", cite: "XX p. 4", struckAt: null });
+  resetTables();
+});
+
+await t("an override registered after the stack was flagged is what the hit reads", () => {
+  resetTables();
+  register({ sk: "qk", sm: -3, dmg: "2d7", turns: 5 });
+  const stack = stackOf(REF_FLAG);
+  assert.equal(onHitPost({ stack, isHit: true, target, attacker }).facts.formula, "2d7");
+  register({ dmg: "4d3", turns: 2, sm: 1 }, PRIORITY.OVERRIDE);
+  const post = onHitPost({ stack, isHit: true, target, attacker });
+  assert.equal(post.facts.formula, "4d3");
+  assert.equal(post.facts.delayTurns, 2);
+  assert.equal(post.saveMod, 1);
+  resetTables();
+});
+
+await t("a reference whose figure is blank reads null: no formula or no whole count is no effect, a blank save stays null", () => {
+  resetTables();
+  assert.equal(onHitPost({ stack: stackOf(REF_FLAG), isHit: true, target, attacker }), null, "nothing registered");
+  register({ dmg: "1d4", turns: 1.5 });
+  assert.equal(onHitPost({ stack: stackOf(REF_FLAG), isHit: true, target, attacker }), null, "a turn count that is not whole");
+  register({ dmg: "1d4", turns: 2 });
+  const post = onHitPost({ stack: stackOf(REF_FLAG), isHit: true, target, attacker });
+  assert.equal(post.saveName, "");
+  assert.equal(post.saveMod, null);
+  resetTables();
+});
+
+await t("a plain stated value in a slot reads as itself, beside a reference in another", () => {
+  resetTables();
+  register({ turns: 6 });
+  const mixed = { ...FLAG, delayTurns: ref("turns") };
+  const post = onHitPost({ stack: stackOf(mixed), isHit: true, target, attacker });
+  assert.equal(post.facts.formula, "3d5");
+  assert.equal(post.facts.delayTurns, 6);
+  assert.equal(post.saveMod, -2);
+  resetTables();
+});
+
 await t("a passed save writes nothing", () => {
   assert.deepEqual(onHitOutcome({ phase: "verdict", saved: true, card: { ...FLAG, title: "Row Q" } }), { records: [], names: [], life: "raised" });
 });

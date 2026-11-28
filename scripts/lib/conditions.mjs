@@ -28,6 +28,7 @@
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
 import { getDoc, hasDoc } from "./tables.mjs";
 import { numOrNull } from "./util.mjs";
+import { foldName, matchProficiency } from "./name-match.mjs";
 
 /** The registered document the modifier sizes are read from. */
 export const CONDITIONS_DOC = "conditions";
@@ -299,6 +300,36 @@ export const CONDITIONS = Object.freeze({
 
 /** Every condition key, in catalogue order. */
 export const CONDITION_IDS = Object.freeze(Object.keys(CONDITIONS));
+
+/**
+ * The names a catalogue condition answers to: its id, which folds to the printed
+ * name of every id the system ships, and each `/`-separated part of the label
+ * of a row the module keeps. Never the system's localized name: a printed word
+ * is matched against English and the matcher runs with no lang loaded.
+ */
+const CONDITION_NAMES = Object.freeze(Object.fromEntries(CONDITION_IDS.map((id) => [
+  id,
+  [id, ...String(CONDITIONS[id].label ?? "").split("/")].map((name) => name.trim()).filter(Boolean).map((name) => ({ name })),
+])));
+
+/**
+ * The id of the conditions-catalogue entry a printed word names, or null. A
+ * word that is an id answers it; then an exact fold of an id or a label part,
+ * the first entry in catalogue order; then the inflection fold of
+ * `matchProficiency`, which answers only when exactly one entry qualifies (an
+ * entry contributes several names and counts once). A word no entry answers, or
+ * that two answer inflected, gets null: the caller writes nothing on a guess.
+ */
+export function matchCondition(word) {
+  const raw = String(word ?? "").trim();
+  if (Object.hasOwn(CONDITIONS, raw)) return raw;
+  const target = foldName(raw);
+  if (!target) return null;
+  const exact = CONDITION_IDS.find((id) => CONDITION_NAMES[id].some((c) => foldName(c.name) === target));
+  if (exact) return exact;
+  const hits = CONDITION_IDS.filter((id) => matchProficiency(raw, CONDITION_NAMES[id]));
+  return hits.length === 1 ? hits[0] : null;
+}
 
 /**
  * The circumstance words the catalogue's rows wait on (`when`), read off the

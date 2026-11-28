@@ -21,6 +21,7 @@ import { quote, magicQuote, magicBandValueGp, bargainWinner, merchantFigures, to
 import { trueDemand } from "../rules/demand.mjs";
 import { marketsFlagOf, isMasterwork, isTemplateCopy, magicBasisOf, capVerdict } from "../rules/goods.mjs";
 import { registerHandler, executeAsGM, judgeDeclares } from "../../lib/sockets.mjs";
+import { serializeMarketWrite, writerElsewhere, relayToWriter } from "./market-writes.mjs";
 import { coinReach } from "../../lib/money.mjs";
 import { ITEM_TYPE, slug } from "../../lib/vocab.mjs";
 import { judgesAndOwners, gmIds } from "../../lib/util.mjs";
@@ -834,7 +835,12 @@ export async function sell(location, payload) {
  * has passed — the due-work sweep then raises the party's per-item cap by
  * one base increment and takes a fresh look for scarce goods.
  */
-export async function postSearchDay(location, { actorUuid, requestUserId = null, resolutionId = "" }) {
+export function postSearchDay(location, request) {
+  return serializeMarketWrite(location, () => writeSearchDay(location, request));
+}
+
+/** `postSearchDay` run inside the market's write chain. */
+async function writeSearchDay(location, { actorUuid, requestUserId = null, resolutionId = "" }) {
   if (!getSetting("marketsExtendedSearch")) return err("searchDisabled");
   if (!location?.system?.market?.goods) return err("noMarket");
   const traderDoc = await fromUuid(actorUuid).catch(() => null);
@@ -871,7 +877,8 @@ export async function postSearchDay(location, { actorUuid, requestUserId = null,
  * Resolve due extended-search days (called FIRST in the due-work sweep, as
  * its own write, so the rest of the sweep reads the raised caps). Each one
  * adds a base increment to the party's month and clears its failed %-finds
- * so the next ask re-rolls — successes stay found.
+ * so the next ask re-rolls — successes stay found. It runs inside the
+ * market's write chain, which `processImports` holds for the whole sweep.
  */
 export async function resolveSearchDayActions(location, t = now()) {
   const goodsRaw = location.system.market?.goods;
@@ -954,6 +961,7 @@ export async function performSell(location, payload) {
 
 /** Local-first dispatch for the extended-search day. */
 export async function performSearchDay(location, payload) {
+  if (writerElsewhere()) return relayToWriter("marketsSearchDay", { locationUuid: location.uuid, ...payload });
   const canLocal = game.user.isGM || location.testUserPermission(game.user, "OWNER");
   if (canLocal) return postSearchDay(location, { ...payload, requestUserId: game.user.isGM ? null : game.user.id });
   return executeAsGM("marketsSearchDay", { locationUuid: location.uuid, ...payload, requestUserId: game.user.id });

@@ -16,7 +16,8 @@ import { mergePatch } from "../lib/template-logic.mjs";
 import { leaderCell, roleKeyOf, splitWeaponModifier, STANDARD_ROLE } from "../importer/leader-roles.mjs";
 import { MODULE_ID, FLAG_EXTRAS } from "./constants.mjs";
 import { damageModOf, UNARMOURED } from "./kits.mjs";
-import { CONDITIONS, CONDITION_IDS, circumstanceOf } from "../lib/conditions.mjs";
+import { circumstanceOf, matchCondition } from "../lib/conditions.mjs";
+import { foldName, matchProficiency } from "../lib/name-match.mjs";
 import { RANGE_BANDS } from "../lib/roll-gate-kinds.mjs";
 import { namesakeAbility } from "../importer/stats-map.mjs";
 import { MANEUVER_TABLES } from "../equipment/overlays/maneuvers.mjs";
@@ -219,66 +220,8 @@ const MORALE_RANGE = [-6, 4];
 const figure = (v) => (v !== null && v !== "" && v !== undefined && Number.isFinite(Number(v)) ? Number(v) : null);
 const addTo = (n, d) => (figure(n) ?? 0) + d;
 
-/** The fold of a printed name for matching: letters and digits, lowercased. */
-export const foldName = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
-
-/** English inflectional endings a printed word and a library name may differ by. */
-const INFLECTIONS = new Set(["s", "es", "ed", "er", "ers", "ing", "ings", "ion", "ions", "ation", "ment", "ance", "ence", "ist"]);
-/** The shortest fold the inflection match accepts, so a short word cannot swallow an unrelated name. */
-const MIN_STEM = 4;
-
-/**
- * The one candidate (an object with a `name`) that a printed word names, or
- * null. An exact fold wins and the first such candidate answers. Failing that,
- * a candidate answers when its fold and the word's fold differ only by an
- * English inflection (one is the other plus an ending from a short fixed set)
- * and the shorter fold is at least four characters; the match holds only when
- * the candidates that qualify carry one folded name, so an ambiguous word
- * answers null rather than a guess.
- */
-export function matchProficiency(word, candidates) {
-  const target = foldName(word);
-  if (!target) return null;
-  const list = [...(candidates ?? [])].filter((c) => foldName(c?.name));
-  const exact = list.find((c) => foldName(c.name) === target);
-  if (exact) return exact;
-  const inflected = list.filter((c) => {
-    const name = foldName(c.name);
-    const [short, long] = name.length < target.length ? [name, target] : [target, name];
-    return short.length >= MIN_STEM && long.startsWith(short) && INFLECTIONS.has(long.slice(short.length));
-  });
-  return new Set(inflected.map((c) => foldName(c.name))).size === 1 ? inflected[0] : null;
-}
-
-/**
- * The names a catalogue condition answers to: its id, which folds to the printed
- * name of every id the system ships, and each `/`-separated part of the label
- * of a row the module keeps. Never the system's localized name: a printed word
- * is matched against English and the matcher runs with no lang loaded.
- */
-const CONDITION_NAMES = Object.freeze(Object.fromEntries(CONDITION_IDS.map((id) => [
-  id,
-  [id, ...String(CONDITIONS[id].label ?? "").split("/")].map((name) => name.trim()).filter(Boolean).map((name) => ({ name })),
-])));
-
-/**
- * The id of the conditions-catalogue entry a printed word names, or null. A
- * word that is an id answers it; then an exact fold of an id or a label part,
- * the first entry in catalogue order; then the inflection fold of
- * `matchProficiency`, which answers only when exactly one entry qualifies (an
- * entry contributes several names and counts once). A word no entry answers, or
- * that two answer inflected, gets null: the caller writes nothing on a guess.
- */
-export function matchCondition(word) {
-  const raw = String(word ?? "").trim();
-  if (Object.hasOwn(CONDITIONS, raw)) return raw;
-  const target = foldName(raw);
-  if (!target) return null;
-  const exact = CONDITION_IDS.find((id) => CONDITION_NAMES[id].some((c) => foldName(c.name) === target));
-  if (exact) return exact;
-  const hits = CONDITION_IDS.filter((id) => matchProficiency(raw, CONDITION_NAMES[id]));
-  return hits.length === 1 ? hits[0] : null;
-}
+/** The matchers live in lib; they are re-exported here for the callers that import them from the organisation. */
+export { foldName, matchProficiency, matchCondition };
 
 /** The conditions a waiver key names, by the recipe's value key: the charge, and the movement at running speed (the catalogue's retreating, which carries its disorder). */
 const WAIVED_BY_KEY = Object.freeze({ waivesCharge: "charging", waivesRun: "retreating" });
@@ -300,19 +243,30 @@ const DICE_TEXT = /^\d+d\d+$/;
 /** The dice text a figure holds, or null where it is blank or no die. */
 const diceFigure = (v) => (text(v) && DICE_TEXT.test(text(v)) ? text(v) : null);
 
+/** A gear row's figure as a live reference slot (`figureRefField`): the row's own `value` empty, so the figure is read from the equipment table at use and a Judge's edit of it reaches the item. */
+const gearFigureRef = (row, figureKey) => ({ value: "", ...refTo({ doc: ORGANISATION_DOC, table: ORGANISATION_TABLES.equipment }, row.key, figureKey) });
+
 /**
  * The `drink` flag of a consumable's gear row, or null where the row prints no
- * healing dice. A figure the row left blank, or that is no dice, is null in it;
- * a printed condition word that folds to no catalogue entry is null and goes to
- * `miss(figureKey, word)`. The swig dice are stored and no count is set.
+ * healing dice. Each figure (`healDice`, `saveKind`, `condition`,
+ * `successHealDice`, and the `swigs` row as `swigDice`) is a reference to the
+ * row's figure, written whether or not the import read it: a blank one resolves
+ * blank at use. A printed condition word that folds to no catalogue entry goes
+ * to `miss(figureKey, word)`; the word itself is folded at use. `ownKind` is
+ * stored, since it is structure and not a figure.
  */
-function drinkFlag(f, miss) {
-  const healDice = diceFigure(f.healDice);
-  if (!healDice) return null;
+function drinkFlag(row, f, miss) {
+  if (!diceFigure(f.healDice)) return null;
   const word = text(f.condition);
-  const condition = word ? matchCondition(word) : null;
-  if (word && !condition) miss("condition", word);
-  return { healDice, saveKind: text(f.saveKind), condition, successHealDice: diceFigure(f.successHealDice), swigDice: diceFigure(f.swigs), ownKind: BEASTMAN_KIND };
+  if (word && !matchCondition(word)) miss("condition", word);
+  return {
+    healDice: gearFigureRef(row, "healDice"),
+    saveKind: gearFigureRef(row, "saveKind"),
+    condition: gearFigureRef(row, "condition"),
+    successHealDice: gearFigureRef(row, "successHealDice"),
+    swigDice: gearFigureRef(row, SWIGS_FIGURE),
+    ownKind: BEASTMAN_KIND,
+  };
 }
 
 /**
@@ -339,11 +293,22 @@ function drinkItem(row, drink) {
   };
 }
 
-/** The `onHit` flag of an ammunition row, or null where the row prints no turn count and damage dice. */
+/**
+ * The `onHit` flag of an ammunition row, or null where the row prints no turn
+ * count and damage dice. The figures (`saveKind`, `saveMod`, `formula` from the
+ * row's `damage`, `delayTurns`) are references to the row's figures, read at
+ * the hit; `source` (the row's label) and `cite` (its page) are stored.
+ */
 function onHitFlag(row, f) {
-  const formula = diceFigure(f.damage);
-  if (!formula || !Number.isInteger(f.delayTurns) || f.delayTurns < 1) return null;
-  return { saveKind: text(f.saveKind), saveMod: figure(f.saveMod), formula, delayTurns: f.delayTurns, source: row.label, cite: row.cite ?? "" };
+  if (!diceFigure(f.damage) || !Number.isInteger(f.delayTurns) || f.delayTurns < 1) return null;
+  return {
+    saveKind: gearFigureRef(row, "saveKind"),
+    saveMod: gearFigureRef(row, "saveMod"),
+    formula: gearFigureRef(row, "damage"),
+    delayTurns: gearFigureRef(row, "delayTurns"),
+    source: row.label,
+    cite: row.cite ?? "",
+  };
 }
 
 /**
@@ -388,13 +353,13 @@ function flagLauncherStack(items, onHit) {
  *     `gearRunItem` carrying `variant`, the bearer's variant key (`""` where the
  *     body has none);
  *   - `healDice` (a consumable to drink): one item named by the row, its page
- *     on `cookbook.cite` and its figures on the `drink` flag, the printed
- *     condition word stored as the catalogue id `matchCondition` folds it to
- *     (null, and listed in `unresolved`, where it folds to none), the kind
+ *     on `cookbook.cite` and its figures on the `drink` flag as references to
+ *     the row's figures (the printed condition word is folded onto a catalogue
+ *     id at use; one that folds to none is listed in `unresolved`), the kind
  *     `BEASTMAN_KIND` as its own. It carries a consume activation whose swig
  *     count is a reference to the row's figure and whose `left` is unset;
  *   - `delayTurns` with damage dice (ammunition whose hit asks a save): the
- *     `onHit` flag, and the nocked declaration, on the creature's stack of the
+ *     `onHit` flag (figures as references), and the nocked declaration, on the creature's stack of the
  *     ammunition its launcher takes (`shotStack`, the stack the shot spends).
  *     A creature that holds no launcher and stack writes nothing: the row stays
  *     recorded on `extras.organisation.gear`.
@@ -423,7 +388,7 @@ export function gearPayloads(gear, resolved, { variant = "" } = {}) {
       out.ac = (out.ac ?? 0) + bump;
       out.armourRows.push({ label: row.label, cite: row.cite ?? "" });
     }
-    const drink = drinkFlag(f, (figureKey, word) => out.unresolved.push({ kind: "gear", key: row.key, figure: figureKey, word }));
+    const drink = drinkFlag(row, f, (figureKey, word) => out.unresolved.push({ kind: "gear", key: row.key, figure: figureKey, word }));
     if (drink) out.consumables.push(drinkItem(row, drink));
     const reachItem = gearRunItem(row, { doc: ORGANISATION_DOC, table: ORGANISATION_TABLES.equipment, fold: matchCondition, circumstance: circumstanceOf, variant, miss: (figureKey, word) => out.unresolved.push({ kind: "gear", key: row.key, figure: figureKey, word }) });
     if (reachItem) out.reachItems.push(reachItem);

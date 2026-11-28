@@ -199,6 +199,60 @@ await t("a blank or invalid figure rolls nothing and is the Judge's, an item wit
   assert.deepEqual(bare.updates, [], "nothing spent");
 });
 
+/** A drink flag of references to one registered row's figures, as the generator writes it. */
+const refDrink = (keys = {}) => {
+  const ref = (figure) => ({ value: "", doc: "zdoc", table: "ztable", row: "zrow", figure });
+  return { ownKind: "beastkind", healDice: ref("hd"), saveKind: ref("sk"), condition: ref("cond"), successHealDice: ref("shd"), swigDice: ref("sw"), ...keys };
+};
+const { PRIORITY, registerTable, resetTables } = await import("../scripts/lib/tables.mjs");
+const { CONDITION_IDS } = await import("../scripts/lib/conditions.mjs");
+const registerRow = (row, priority = PRIORITY.WORLD) => registerTable({ id: "zdoc", tables: { ztable: { zrow: row } } }, { priority });
+const driveFlags = (drink, left = null) => ({ ...flagsFor({ left }), drink });
+
+await t("a drink flag of references heals by the registered figure, and an override registered after the item was made is what is rolled", async () => {
+  reset();
+  resetTables();
+  registerRow({ hd: "2d9", sk: "qk", cond: "Held", shd: "1d2", sw: "1d4" });
+  const { actor } = bodyOf("r1", { types: ["beastkind"], hp: 5 });
+  const item = itemOf("jr1", actor, driveFlags(refDrink()));
+  RollStub.queue.push(3);
+  assert.equal((await use(item)).heal.dice, "2d9");
+  registerRow({ hd: "3d3" }, PRIORITY.OVERRIDE);
+  RollStub.queue.push(2);
+  const again = await use(item);
+  assert.deepEqual([again.outcome, again.heal.dice, RollStub.made.at(-1)], ["heal", "3d3", "3d3"]);
+  resetTables();
+});
+
+await t("a human drinker's card carries the references resolved now, the condition word folded onto its catalogue id", async () => {
+  reset();
+  resetTables();
+  registerRow({ hd: "2d9", sk: "qk", cond: CONDITION_IDS[0].toUpperCase(), shd: "1d2" });
+  const { actor } = bodyOf("r2", { types: ["human"] });
+  const item = itemOf("jr2", actor, driveFlags(refDrink()));
+  const out = await use(item);
+  assert.equal(out.outcome, "save");
+  assert.equal(presented[0].saveName, "qk");
+  assert.equal(presented[0].facts.successHealDice, "1d2");
+  assert.equal(presented[0].facts.condition, CONDITION_IDS[0], "the printed word folds to the catalogue id");
+  reset();
+  registerRow({ cond: "zzzunfolded" }, PRIORITY.OVERRIDE);
+  const blank = itemOf("jr3", actor, driveFlags(refDrink()));
+  await use(blank);
+  assert.equal(presented[0].facts.condition, null, "a word that folds to none names no condition");
+  resetTables();
+});
+
+await t("a drink flag of references to nothing reads blank: the swig is still drunk and is the Judge's", async () => {
+  reset();
+  resetTables();
+  const { actor } = bodyOf("r4", { types: ["beastkind"], hp: 10 });
+  const item = itemOf("jr4", actor, driveFlags(refDrink(), 3));
+  const out = await use(item);
+  assert.deepEqual([out.ok, out.outcome, out.why, out.left], [true, "judge", "figure", { before: 3, after: 2 }]);
+  assert.deepEqual(RollStub.made, []);
+});
+
 await t("a human drinker posts a swig save card with the drinker's token as its one subject and the item's figures stored on it", async () => {
   reset();
   const { actor } = bodyOf("h1", { types: ["human"] });

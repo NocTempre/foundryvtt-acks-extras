@@ -9,6 +9,8 @@
  * null in the outcome, and the caller writes nothing for a null: no figure is
  * ever substituted.
  */
+import { slotFigure } from "./aura-reach-logic.mjs";
+import { matchCondition } from "./conditions.mjs";
 
 /**
  * Who drinks, in this module's words: the item's own bearer kind (the kind key
@@ -23,6 +25,37 @@ export const SWIG_OUTCOME = Object.freeze({ heal: "heal", save: "save", conditio
 const CONDITION_LIFE = Object.freeze({ edge: "end", count: 1 });
 
 const orNull = (v) => (v === undefined || v === "" ? null : v);
+
+/**
+ * An item's stored `drink` flag as the figures `swigOutcome` reads, resolved
+ * now: `{healDice, saveKind, condition, successHealDice, swigDice, ownKind}`,
+ * or null where the flag is no object. A figure slot is a reference to the
+ * gear row's figure (read live, so a Judge's edit of the row reaches the item)
+ * or a plain stated value, which reads as itself (`slotFigure`); a blank or
+ * unresolved slot is null. A `condition` that is a reference holds the printed
+ * word and is folded onto a catalogue id here (null where it folds to none);
+ * a stated one is the id as written. `ownKind` is stored and read as is.
+ *
+ * @param {*} raw
+ * @param {(doc: string, table: string, row: string, figure: string) => *} [read] the table read; the registry's by default
+ * @returns {{healDice: string|null, saveKind: string|null, condition: string|null, successHealDice: string|null, swigDice: string|null, ownKind: *}|null}
+ */
+export function readDrink(raw, read) {
+  if (!raw || typeof raw !== "object") return null;
+  const text = (slot) => {
+    const figure = slotFigure(slot, read);
+    return figure === null ? null : String(figure).trim() || null;
+  };
+  const condition = raw.condition && typeof raw.condition === "object" ? matchCondition(text(raw.condition)) : text(raw.condition);
+  return {
+    healDice: text(raw.healDice),
+    saveKind: text(raw.saveKind),
+    condition,
+    successHealDice: text(raw.successHealDice),
+    swigDice: text(raw.swigDice),
+    ownKind: raw.ownKind ?? null,
+  };
+}
 
 /**
  * The outcome of one swig, or null where the drinker's kind is unknown, which

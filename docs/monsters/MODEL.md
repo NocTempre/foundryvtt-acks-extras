@@ -1051,19 +1051,27 @@ Judge's tick, so a caster or dependant is given a ticked piece too.
 | `ac` | a standing bump into `ac.value`, the `gear` part of `extras.derived.organisation.ac`, and `extras.derived.organisation.gear` (`[{label, cite}]`) for the hover |
 | `riderDice` | an ability item with a `maneuverRider` spec `{maneuvers: [overrun, wrestling], dice}`, read by `damageRows` in `equipment/attack-mods.mjs` |
 | `figuresFrom: hookedWeapon` | the module's `hooked` item flag on each melee weapon item (a missile weapon stays unflagged) |
-| `healDice` | one item (type `item`) named by the row, its page on `cookbook.cite`, its figures on `flags["acks-extras"].drink` (below) |
-| `delayTurns` and damage dice | the `onHit` flag (below) on the stack of ammunition the creature's launcher shoots, which is also declared nocked |
+| `healDice` | one item (type `item`) named by the row, its page on `cookbook.cite`, its figure references on `flags["acks-extras"].drink` (below) |
+| `delayTurns` and damage dice | the `onHit` flag (below, figure references) on the stack of ammunition the creature's launcher shoots, which is also declared nocked |
 
 **A reach item** (a row with `radius`) is minted by `monsters/gear-run.mjs` from the value keys the row holds, never its key, and carries only references to the row's figures. The printed qualifier of who it meets resolves onto module kind keys with lib's `matchKinds` over the race categories and `MONSTER_TYPES` (the key, its `s` or `es`, the `men` plural of a `man` key); a word that matches no key writes no item and is listed in `unresolved` as `{kind: "gear", key, figure: "reachKind", word}`. The bonus item's filter is `unit: under`: a body in the bearer's own group is admitted, and a body of any other group is undetermined (neither admitted nor refused) until a unit ancestry is registered, which nothing does yet. Where the page names a circumstance and a qualifier for a saving-throw bonus, `resolveSaveWhen` folds the circumstance onto the conditions catalogue and the qualifier onto the magic flag and the item's rows gain `save` with `reach.saveWhen`; a word that does not resolve writes no save part and is listed (`saveCircumstance`, `saveQualifier`). The import writes `reach.showReach` false.
 
 **A fuse item** (a row with `fuseDice` and `blast`) needs no `radius`: `gear-run.mjs` `fusedItem` mints a `fuse` activation holding references to `throw`, `fumble`, `fuseDice`, `proficiency`, `sizes` and `blast`, and the bearer's variant key (`gearPayloads` is passed `choices.variant`; `""` where the body has none), with one `burst` row whose reach names the save and its `fraction`. The burst's dice and radius are joined from the variant at the moment it goes off (lib `blastOf`). The monsters feature registers lib's proficiency reader (`fuse-proficiency.mjs`), which reads whether the bearer holds the imported proficiency.
 
-**A consumable to drink** carries `drink = {healDice, saveKind, condition, successHealDice, swigDice, ownKind}`,
-each the row's figure or null where the import left it blank, and `ownKind`
-`BEASTMAN_KIND` (the `MONSTER_TYPES` key the kind reader carries). `condition` is the
-conditions-catalogue id `matchCondition` folds the printed word to; a word that
-folds to none is null, listed on `extras.organisation.unresolved` as `{kind: "gear",
-key, figure: "condition", word}` and passed to `warn`. The item also carries a
+**A consumable to drink** carries `drink = {healDice, saveKind, condition, successHealDice, swigDice, ownKind}`.
+Each figure slot is a live reference `{value: "", doc, table, row, figure}` to the
+row's figure in the equipment table (`swigDice` to the `swigs` figure), written
+whether or not the import read it and resolved at use by lib's `readDrink`
+(`lib/swig-logic.mjs`): a Judge's override of the row in the Ruledata Browser, or a
+re-import, reaches an item already handed out, and a blank figure reads null. A slot that
+holds a plain stated value instead (an item written before the references, or a
+figure a Judge typed on the flag) reads as that value; nothing rewrites stored
+items. `ownKind` is stored: `BEASTMAN_KIND` (the `MONSTER_TYPES` key the kind
+reader carries). `condition` holds the printed word, which `readDrink` folds onto a
+conditions-catalogue id with `matchCondition` (`lib/conditions.mjs`) at use; a word
+that folds to none reads null. At generation the word is folded once only to
+report it: one that folds to none is listed on `extras.organisation.unresolved` as
+`{kind: "gear", key, figure: "condition", word}` and passed to `warn`. The item also carries a
 `consume` activation for lib's item runner, `{kind: "consume", uses, left: null,
 bearerUuid: ""}`, `uses` a live reference to the row's swigs figure: the count
 is rolled by lib when the item is handed on (`docs/lib/MODEL.md`, "The consume
@@ -1082,8 +1090,11 @@ beastman (`grogToBreak`, pure) and whispers the GMs one line naming them (MM p.
 nothing.
 
 **Ammunition whose hit asks a save** carries `onHit = {saveKind, saveMod, formula,
-delayTurns, source, cite}` (`source` the row's label, `cite` its page), written
-only where the row has a whole turn count of one or more and damage dice. The
+delayTurns, source, cite}`, written only where the row has a whole turn count of
+one or more and damage dice. `saveKind`, `saveMod`, `formula` (the row's `damage`
+figure) and `delayTurns` are live references of the same shape as the drink's,
+resolved at the hit by `onHitOf` (`equipment/ammo.mjs`) with the same stated-value
+rule; `source` (the row's label) and `cite` (its page) are stored. The
 stack is the one `shotStack` names for the creature's first launcher, which is the
 stack its shot spends, and it is declared nocked so the archer fires it. A creature that
 holds no launcher with a stack gets nothing written and keeps the row on

@@ -37,6 +37,7 @@ import { toGp } from "../rules/pricing.mjs";
 import { GATE_TOLLS } from "../rules/gate-toll.mjs";
 import { trueDemand } from "../rules/demand.mjs";
 import { registerHandler, executeAsGM, judgeDeclares } from "../../lib/sockets.mjs";
+import { serializeMarketWrite, writerElsewhere, relayToWriter } from "./market-writes.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
 import { judgesAndOwners, isPrimaryGM } from "../../lib/util.mjs";
 import { coinReach } from "../../lib/money.mjs";
@@ -274,7 +275,12 @@ async function postSmuggling(location, actor, gate) {
  * vehicle already through the gate this month enters once. Every other day
  * is posted in the venture the trader acts in (`ventureKey`).
  */
-export async function postVentureAction(location, payload) {
+export function postVentureAction(location, payload) {
+  return serializeMarketWrite(location, () => writeVentureAction(location, payload));
+}
+
+/** `postVentureAction` run inside the market's write chain. */
+async function writeVentureAction(location, payload) {
   const { kind, actorUuid, category = "", cargoSt = 0, vehicleUuids = [], requestUserId = null, resolutionId = "", roll = null, bribeGp = 0, networkMode = "auto", forSale = [], smuggled = [], sneak = false, mode = "party", stayAt = "berth", animals = {}, stabled = {} } = payload;
   const actorDoc = await fromUuid(actorUuid).catch(() => null);
   const actor = actorDoc?.actor ?? actorDoc;
@@ -439,7 +445,12 @@ export async function postVentureAction(location, payload) {
  * toll went to the gate, the bribe to the merchants, and neither comes back.
  * The row is kept as withdrawn, so the ledger still says the day was bought.
  */
-export async function cancelVentureAction(location, { actionId, requestUserId = null } = {}) {
+export function cancelVentureAction(location, request = {}) {
+  return serializeMarketWrite(location, () => writeVentureCancel(location, request));
+}
+
+/** `cancelVentureAction` run inside the market's write chain. */
+async function writeVentureCancel(location, { actionId, requestUserId = null } = {}) {
   const goods = location?.system?.market?.goods;
   if (!goods) return err("noMarket");
   const actions = clone(goods.actions);
@@ -483,7 +494,12 @@ export async function cancelVentureAction(location, { actionId, requestUserId = 
  * gate recorded, paid by the character leaving. A purse that falls short
  * refuses the leave (`stayShort`), and the party stays in the market.
  */
-export async function leaveVentureMarket(location, { actorUuid, requestUserId = null } = {}) {
+export function leaveVentureMarket(location, request = {}) {
+  return serializeMarketWrite(location, () => writeVentureLeave(location, request));
+}
+
+/** `leaveVentureMarket` run inside the market's write chain. */
+async function writeVentureLeave(location, { actorUuid, requestUserId = null } = {}) {
   const goods = location?.system?.market?.goods;
   if (!goods) return err("noMarket");
   const actorDoc = await fromUuid(actorUuid).catch(() => null);
@@ -882,7 +898,12 @@ export async function processVentureActions(location, log, t) {
  * vehicle's hold refuses a purchase it has no room for, at the same line its
  * sheet's bar turns red.
  */
-export async function tradeMerchandise(location, payload) {
+export function tradeMerchandise(location, payload) {
+  return serializeMarketWrite(location, () => writeMerchandiseTrade(location, payload));
+}
+
+/** `tradeMerchandise` run inside the market's write chain. */
+async function writeMerchandiseTrade(location, payload) {
   const { actorUuid, category, stones: rawStones, direction, negotiate = false, holdUuid = "", requestUserId = null, resolutionId = "" } = payload;
   const stones = Math.max(1, Math.floor(Number(rawStones) || 1));
   const actorDoc = await fromUuid(actorUuid).catch(() => null);
@@ -1039,7 +1060,15 @@ registerHandler("marketsVentureTrade", async ({ locationUuid, ...payload }) => {
   return tradeMerchandise(location, payload);
 });
 
+/**
+ * Run a venture write on the market's one writer: the connected GM's client,
+ * whoever asks. With no GM connected the seat writes here when it owns the
+ * location, the trader and the hold, and otherwise the relay says no GM is
+ * there. The handler it relays to runs the same function through the
+ * market's chain.
+ */
 async function dispatch(handler, fn, location, payload) {
+  if (writerElsewhere()) return relayToWriter(handler, { locationUuid: location.uuid, ...payload });
   const target = payload.actorUuid ? await fromUuid(payload.actorUuid).catch(() => null) : null;
   // A trade that loads a vehicle writes to it too, so its hold must be this
   // seat's to write before the trade may run here.

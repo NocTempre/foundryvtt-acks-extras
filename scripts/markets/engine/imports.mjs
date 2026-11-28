@@ -18,6 +18,7 @@ import { importPlan, dueImports, hubClass, HUBS } from "../rules/imports.mjs";
 import { hubWait, marketRules, printedError } from "./printed.mjs";
 import { commissionPlan } from "../rules/commissions.mjs";
 import { registerHandler, executeAsGM, judgeDeclares } from "../../lib/sockets.mjs";
+import { serializeMarketWrite, writerElsewhere, relayToWriter } from "./market-writes.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
 import { judgesAndOwners } from "../../lib/util.mjs";
 import { getTable, optTable } from "../../henchmen/rules/tables.mjs";
@@ -185,9 +186,24 @@ export async function placeImportOrder(location, payload) {
 /**
  * Resolve every due order on one location: deliver to the buyer, or reveal
  * the loss. Idempotent — resolved rows change status; the watermark records
- * the sweep.
+ * the sweep. The sweep writes the market's venture lists with the rest, so it
+ * runs on the market's one writer (the connected GM's client) and holds the
+ * market's write chain from its first read to its last write.
  */
 export async function processImports(location) {
+  if (writerElsewhere()) {
+    return (await relayToWriter("marketsProcessImports", { locationUuid: location.uuid })) ?? { resolved: 0 };
+  }
+  return sweepMarket(location);
+}
+
+/** `processImports` on the writer's client, inside the market's write chain. */
+function sweepMarket(location) {
+  return serializeMarketWrite(location, () => sweepMarketNow(location));
+}
+
+/** The sweep's body: every read of the market's documents sits inside the chain. */
+async function sweepMarketNow(location) {
   const goods = location.system.market?.goods;
   if (!goods) return { resolved: 0 };
   const t = now();
@@ -487,7 +503,7 @@ export async function processAllImports() {
   const type = `${MODULE_ID}.location`;
   for (const actor of game.actors.filter((a) => a.type === type && a.system.hasMarket)) {
     try {
-      await processImports(actor);
+      await sweepMarket(actor);
     } catch (e) {
       console.error(`${MODULE_ID} | import processing failed for ${actor.name}`, e);
     }
@@ -527,6 +543,14 @@ registerHandler("marketsSearchCancel", async ({ locationUuid, ...payload }) => {
   const location = doc?.actor ?? doc;
   if (!location) return err("noMarket");
   return cancelItemSearch(location, payload);
+});
+
+registerHandler("marketsProcessImports", async ({ locationUuid, requestUserId = null }) => {
+  const doc = await fromUuid(locationUuid).catch(() => null);
+  const location = doc?.actor ?? doc;
+  if (!location) return err("noMarket");
+  if (requestUserId && !location.testUserPermission(game.users.get(requestUserId), "OWNER")) return err("notYours");
+  return sweepMarket(location);
 });
 
 /** Local-first dispatch shared by the buyer-actor order paths. */

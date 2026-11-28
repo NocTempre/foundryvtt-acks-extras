@@ -11,6 +11,7 @@ import { WEAPON_CATEGORY } from "./config.mjs";
 import { isSilvered } from "./silver.mjs";
 import { slug } from "../lib/vocab.mjs";
 import { unset } from "../lib/util.mjs";
+import { slotFigure } from "../lib/aura-reach-logic.mjs";
 import { stackCountOf, foldIntoRest } from "../lib/item-model.mjs";
 import { quantityOf } from "../lib/storage-logic.mjs";
 
@@ -210,21 +211,26 @@ export function shotStack(actor, weapon, profile) {
 /**
  * What a hit with this ammunition asks, from the stack's `onHit` flag:
  * `{saveKind, saveMod, formula, delayTurns, source, cite}`, or null where the
- * stack carries none. A flag that names no damage dice or no whole count of
- * turns is no effect and reads null; a blank save kind or modifier stays null.
+ * stack carries none. Each figure slot is a reference to the gear row's figure,
+ * resolved now (`slotFigure`), or a plain stated value, which reads as itself.
+ * A flag that names no damage dice or no whole count of turns is no effect and
+ * reads null; a blank save kind or modifier stays null.
  * @returns {{saveKind: string|null, saveMod: number|null, formula: string, delayTurns: number, source: string, cite: string}|null}
  */
 export function onHitOf(stack) {
   const raw = flagOf(stack, ITEM_FLAGS.ON_HIT);
   if (!raw || typeof raw !== "object") return null;
-  const formula = typeof raw.formula === "string" ? raw.formula.trim() : "";
-  const delayTurns = Number(raw.delayTurns);
+  const formulaFigure = slotFigure(raw.formula);
+  const formula = typeof formulaFigure === "string" ? formulaFigure.trim() : "";
+  const delayTurns = Number(slotFigure(raw.delayTurns));
   if (!formula || !Number.isInteger(delayTurns) || delayTurns < 1) return null;
-  const kind = typeof raw.saveKind === "string" ? raw.saveKind.trim() : "";
-  const mod = Number(raw.saveMod);
+  const kindFigure = slotFigure(raw.saveKind);
+  const kind = typeof kindFigure === "string" ? kindFigure.trim() : "";
+  const modFigure = slotFigure(raw.saveMod);
+  const mod = Number(modFigure);
   return {
     saveKind: kind || null,
-    saveMod: raw.saveMod !== null && raw.saveMod !== undefined && raw.saveMod !== "" && Number.isFinite(mod) ? mod : null,
+    saveMod: modFigure !== null && Number.isFinite(mod) ? mod : null,
     formula,
     delayTurns,
     source: String(raw.source ?? "").trim(),
