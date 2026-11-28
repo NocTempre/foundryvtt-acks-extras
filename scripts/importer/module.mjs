@@ -60,7 +60,7 @@ import {
   importWeapons, importArmor,
   importClasses, cookbookUpdateClasses, importTemplatePackages, importTraps, importSpells, importVariations, importVehicles, importMerchandise,
   cookbookImportJournals, cookbookImportPoiPlaces, cookbookImportMarketProfiles, cookbookImportFactions, cookbookImportRollTables, cookbookImportScenes, cookbookAudit, lastAudit, cookbookReimportShelf, reimportableShelves, cookbookReimportBook, reimportableBooks, cookbookReimportEntries,
-  cookbookImportAdventures, bookCensus, cookbookReimportAdventure, adventureBooks, rebuildOptions, runRebuildPick,
+  cookbookImportAdventures, bookCensus, takeOutMaps, restoreMissing, cookbookReimportAdventure, adventureBooks, rebuildOptions, runRebuildPick,
   cookbookImportAdventureItems, cookbookImportBookArt, cookbookImportMagicItems, cookbookItemsProvider, cookbookImportLinks, cookbookReimportEverything,
 } from "./cookbook.mjs";
 import { registerGettingStartedSettings, runImportEverything, runImportStep, GM_STEPS, gettingStartedDismissed, SETTING_DISMISSED } from "./getting-started.mjs";
@@ -2725,6 +2725,8 @@ Hooks.once("ready", async () => {
     /** What the rebuild control offers (shelves, books, tables), and the run of one of its values. */
     rebuildOptions, runRebuildPick,
     cookbookImportAdventures, bookCensus,
+    /** Maps taken out of a book's Adventure into the world, and what a hand deletion took mended (GM seat). */
+    takeOutMaps, restoreMissing,
     /** An adventure book repaired in place as one unit, and the books it offers. */
     cookbookReimportAdventure, adventureBooks,
     cookbookImportAdventureItems, cookbookImportBookArt, cookbookImportMagicItems, cookbookImportLinks,

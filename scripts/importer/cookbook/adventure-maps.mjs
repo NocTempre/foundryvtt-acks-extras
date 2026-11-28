@@ -36,13 +36,13 @@ import {
   standInsByClaim,
 } from "../adventure-binding.mjs";
 import { adventureItemShape } from "../adventure-item-binding.mjs";
-import { ensureSceneThumb } from "../book-adventure.mjs";
+import { ensureSceneThumb, importFill } from "../book-adventure.mjs";
 import { lineOf, bookOfCookbookId, isContentId, data, ctx, cookbookEntry, bookLabel } from "./state.mjs";
 import { repairFromEntry } from "./read.mjs";
 import {
   packLabel, ourPacksOfType, createDoc, WRITE_CHUNK, claimImport, importedItem, targetFolder, importedIdsOfType, heldDocs,
 } from "./target.mjs";
-import { regionSiteClaim, heldMapOf, heldMapsOf, quarterPlaceIds, claimControlledQuarters } from "./adventure-places.mjs";
+import { regionSiteClaim, heldMapOf, heldMapsOf, quarterPlaceIds, claimControlledQuarters, claimHeldMaps } from "./adventure-places.mjs";
 
 /**
  * Roll tables: ranges are shipped structure (r<lo> / r<lo>-<hi> sections);
@@ -1333,6 +1333,71 @@ export async function cookbookImportAdventures({ books: only = null, force = fal
   ].filter(Boolean);
   ui.notifications[counts.failed || counts.mapsRefused ? "warn" : "info"](`${MODULE_ID} | adventures: ${parts.join(", ")}.`);
   return counts;
+}
+
+/** A book's Adventure as its line's shelf stores it, or null when the shelf lacks it. */
+async function storedBookAdventure(bookId) {
+  if (!bookIsJudges(bookId)) return null;
+  const pack = findLibraryPack(ADVENTURE_TYPE, lineOf(bookId));
+  const id = bookAdventureId(bookId);
+  return pack?.index.has(id) ? pack.getDocument(id) : null;
+}
+
+/** What a take-out reports when it ran nothing. */
+const EMPTY_FILL = Object.freeze({ added: 0, held: 0, shelved: 0, skipped: 0, scenes: [] });
+
+/**
+ * Run one narrowed import of a book's Adventure, then hand its organisations
+ * the quarters of the maps now in the world (`claimHeldMaps`, which reads the
+ * book's recipes and so does nothing for a book not open on this seat).
+ * `fill.maps` are the Adventure scene ids to take out; without it nothing is
+ * a root (`restoreMissing`).
+ * @returns {Promise<object>} `importFill`'s outcome with `refused`, and `reason` where nothing ran
+ */
+async function importFromShelf(bookId, fill) {
+  if (!game.user.isGM) {
+    ui.notifications.warn(`${MODULE_ID} | GM only (creates documents).`);
+    return { ...EMPTY_FILL, refused: [], reason: "gmOnly" };
+  }
+  const stored = await storedBookAdventure(bookId);
+  if (!stored) return { ...EMPTY_FILL, refused: [], reason: "noAdventure" };
+  const carried = new Set([...(stored.scenes ?? [])].map((s) => s._id));
+  const known = new Set((stored.flags?.[MODULE_ID]?.cookbook?.maps ?? []).map((m) => m.scene).filter((id) => carried.has(id)));
+  const asked = fill.maps ?? [];
+  const taking = asked.filter((id) => known.has(id));
+  const unknown = asked.filter((id) => !known.has(id));
+  if (fill.maps && !taking.length) return { ...EMPTY_FILL, refused: unknown, reason: "noMaps" };
+  const result = await importFill(stored, { roots: taking.map((id) => `Scene.${id}`), followHeld: fill.followHeld });
+  if (result.added || result.scenes.length) {
+    await claimHeldMaps(bookId).catch((err) => console.error(`${MODULE_ID} | ${bookId}: controls after take-out`, err));
+  }
+  return { ...result, refused: unknown };
+}
+
+/**
+ * Take maps out of a book's Adventure into the world: each named map and what
+ * stands on it (its places, with their parent chain and quarters), under the
+ * ids the Adventure carries. Nothing the world holds is written to, no other
+ * map is brought along, and what a held document names is not followed
+ * (`fillPlan`, narrowed). Organisations and people stay on the shelf.
+ * @param {string} bookId
+ * @param {string[]} sceneIds Adventure scene ids, as the stamp's `maps` rows name them
+ * @returns {Promise<object>} the fill's counts, `scenes` (the world ids of the maps now in the world), `refused`
+ *   (ids the Adventure does not carry) and `reason` where nothing ran
+ */
+export function takeOutMaps(bookId, sceneIds) {
+  return importFromShelf(bookId, { maps: [...new Set(sceneIds ?? [])], followHeld: false });
+}
+
+/**
+ * Mend what a hand deletion took from the world: every document a held one
+ * names that the world lacks and the Adventure carries, other than a map. No map
+ * is taken out and nothing held is written to.
+ * @param {string} bookId
+ * @returns {Promise<object>} as `takeOutMaps`
+ */
+export function restoreMissing(bookId) {
+  return importFromShelf(bookId, { followHeld: true });
 }
 
 /**

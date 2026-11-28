@@ -52,7 +52,7 @@ export {
 } from "./cookbook/adventure-places.mjs";
 export {
   cookbookImportRollTables, rewriteTable, cookbookImportAdventureItems, adventureItemData, cookbookImportScenes,
-  gridScenePlan, mapCreateData, repairHeldMap, cookbookImportLinks, cookbookImportAdventures, bookCensus,
+  gridScenePlan, mapCreateData, repairHeldMap, cookbookImportLinks, cookbookImportAdventures, bookCensus, takeOutMaps, restoreMissing,
 } from "./cookbook/adventure-maps.mjs";
 export { cookbookImportMagicItems, magicItemData, magicItemEntries, keysByBook, cookbookItemsProvider } from "./cookbook/magic-items.mjs";
 export { cookbookImportBookArt, BOOK_ART_SOURCE } from "./cookbook/book-art.mjs";

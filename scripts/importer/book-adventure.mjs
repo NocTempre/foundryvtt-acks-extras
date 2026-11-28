@@ -85,16 +85,66 @@ function worldLookups() {
  * by necessity: core does not await the hook, so a promise here would leave
  * its lists whole and send the import into its overwrite.
  */
-function fillImport(adventure, toCreate, toUpdate) {
+function fillImport(adventure, toCreate, toUpdate, fill = null) {
   const src = adventure.toObject();
   const content = {};
   for (const [field, cls] of Object.entries(foundry.utils.getDocumentClass(ADVENTURE_TYPE).contentFields)) {
     if (src[field]?.length) content[cls.documentName] = src[field];
   }
   const book = kindOf(adventure) === BOOK_ADVENTURE_KIND;
-  const plan = fillPlan({ content, book, included: includedKeys(toCreate, toUpdate), ...worldLookups() });
+  const roots = book && Array.isArray(fill?.roots) ? fill.roots : null;
+  const plan = fillPlan({
+    content, book, roots, followHeld: fill?.followHeld !== false, included: includedKeys(toCreate, toUpdate), ...worldLookups(),
+  });
   applyFill(toCreate, toUpdate, plan.create);
   return plan;
+}
+
+/**
+ * The runs `importFill` waits on, by the token it carries in the import's
+ * options: core hands the options to both hooks and returns nothing a caller
+ * could read the fill's outcome from, so the outcome travels here.
+ */
+const runs = new Map();
+
+/** The run an import's options name, or undefined. */
+const runOf = (options) => runs.get(options?.[MODULE_ID]?.run);
+
+/** Settle the run an import's options name, once. */
+function settleRun(options, outcome) {
+  const run = runOf(options);
+  if (!run || run.settled) return;
+  run.settled = true;
+  run.resolve(outcome);
+}
+
+/** What a run reports of an import that created nothing. */
+const NOTHING = Object.freeze({ added: 0, held: 0, shelved: 0, skipped: 0, scenes: [] });
+
+/**
+ * One import of a book's Adventure, narrowed (`fill`: `roots`, `followHeld`;
+ * see `fillPlan`), run through core's own `Adventure#import` and the hooks
+ * above. Resolves once the mirrors, thumbnails, link pass and controls pass of
+ * what it made have run, and always resolves: a fill the hook refuses or
+ * cancels settles it with `refused`.
+ * @param {Adventure} adventure a book's Adventure on its shelf
+ * @param {{roots?: string[], followHeld?: boolean}} fill
+ * @returns {Promise<{added: number, held: number, shelved: number, skipped: number, scenes: string[], refused?: string}>}
+ *   `scenes` are the world ids of the maps the fill made or found held
+ */
+export async function importFill(adventure, fill) {
+  const token = foundry.utils.randomID();
+  const run = { settled: false, started: false, resolve: null };
+  const done = new Promise((resolve) => { run.resolve = resolve; });
+  runs.set(token, run);
+  try {
+    await adventure.import({ dialog: false, [MODULE_ID]: { ...fill, run: token } });
+    // A hook that refused never reached `importAdventure`.
+    if (!run.started) settleRun({ [MODULE_ID]: { run: token } }, { ...NOTHING, refused: "notRun" });
+    return await done;
+  } finally {
+    runs.delete(token);
+  }
 }
 
 /** `preImportAdventure`: narrow the import to the fill, or cancel it. Never async. */
@@ -108,12 +158,14 @@ function steerImport(adventure, options, toCreate, toUpdate) {
   if (libraryCold(LIBRARY_TYPES)) {
     loadLibrary(LIBRARY_TYPES);
     ui.notifications.warn(say("libraryLoading"));
+    settleRun(options, { ...NOTHING, refused: "libraryLoading" });
     return false;
   }
   try {
-    const report = fillImport(adventure, toCreate, toUpdate);
+    const report = fillImport(adventure, toCreate, toUpdate, options?.[MODULE_ID]);
     if (!report.added) {
       ui.notifications.info(say("nothingToAdd"));
+      settleRun(options, { ...NOTHING, held: report.held, shelved: report.shelved, skipped: report.skipped, refused: "nothingToAdd" });
       return false;
     }
     reports.set(options, report);
@@ -124,6 +176,7 @@ function steerImport(adventure, options, toCreate, toUpdate) {
     // Falling through would hand core's overwrite the whole Adventure.
     console.error(`${MODULE_ID} | ${adventure.name}: import fill failed`, err);
     ui.notifications.error(say("fillFailed"));
+    settleRun(options, { ...NOTHING, refused: "fillFailed" });
     return false;
   }
 }
@@ -131,14 +184,18 @@ function steerImport(adventure, options, toCreate, toUpdate) {
 /**
  * `importAdventure`: the mirrors and thumbnail of every map the import made,
  * and of a map it found held (a part-failed earlier import never reached
- * this hook), then the link pass, then the counts.
+ * this hook), then the link pass, then the counts. A run waiting on the
+ * import is settled when all of it is done, or has failed.
  */
 function afterImport(adventure, options, created) {
   const report = reports.get(options);
   if (!report) return;
   reports.delete(options);
+  const run = runOf(options);
+  if (run) run.started = true;
+  const scenes = [];
   (async () => {
-    const scenes = [...(created?.Scene ?? [])];
+    scenes.push(...(created?.Scene ?? []));
     for (const id of report.heldScenes) {
       const scene = game.scenes.get(id);
       if (scene) scenes.push(scene);
@@ -158,7 +215,12 @@ function afterImport(adventure, options, created) {
         name: adventure.name, added: report.added, held: report.held, shelved: report.shelved, skipped: report.skipped,
       })}`,
     );
-  })().catch((err) => console.error(`${MODULE_ID} | ${adventure.name}: links after import`, err));
+  })()
+    .catch((err) => console.error(`${MODULE_ID} | ${adventure.name}: links after import`, err))
+    .finally(() => {
+      const { added, held, shelved, skipped } = report;
+      settleRun(options, { added, held, shelved, skipped, scenes: scenes.map((s) => s.id) });
+    });
 }
 
 /** How many warms an import waits through before it leaves a cold shelf to the hook's refusal. */

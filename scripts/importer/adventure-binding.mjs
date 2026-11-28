@@ -538,9 +538,22 @@ function parentFirst(folders) {
  * a folder that is neither held nor created is dropped from what is. Nothing
  * held is written to.
  *
+ * NARROWED (`roots` given): only the named documents are roots, and the closure
+ * never adds a Scene a root did not name. A Scene is the one document that
+ * cascades: a place names its map and a quarter's region, an organisation the
+ * regions it controls, and so a closure would take every map one reached. A
+ * scene delete already clears a place's two mirrors, so a created document's
+ * reference to a Scene left out is dropped the same way (the scene and each of
+ * its regions map to ""), and a taken-out map's own mirrors are written when it
+ * comes (`mirrorCreatedLinks`). An organisation is named by nothing but another
+ * organisation, so it comes only as a root.
+ *
  * @param {object} p
  * @param {Record<string, object[]>} p.content the whole Adventure's sources by document name, in content order
  * @param {boolean} [p.book] a book's Adventure: every document is a root, and a place off every map may stay shelved
+ * @param {Iterable<string>|null} [p.roots] `Type.<id>` keys that are the only roots; null keeps `isRoot`'s
+ * @param {boolean} [p.followHeld] a held document's world version names what the fill creates; false leaves
+ *   what only a held document names where it is, so a map put away is not pulled back by a place that stands
  * @param {Set<string>} p.included `Type.<id>` keys core scoped into this import
  * @param {(type: string, id: string) => boolean} p.has the world holds this id
  * @param {(type: string, data: object, parentId?: string|null) => string|null} p.twinOf the world's id for the same
@@ -553,7 +566,8 @@ function parentFirst(folders) {
  * @returns {{create: Record<string, object[]>, redirect: Map<string, string>, added: number, held: number,
  *   shelved: number, skipped: number, heldScenes: string[]}}
  */
-export function fillPlan({ content, book = false, included, has, twinOf, shelfOf, worldRefs, regionsOf }) {
+export function fillPlan({ content, book = false, roots = null, followHeld = true, included, has, twinOf, shelfOf, worldRefs, regionsOf }) {
+  const rootKeys = roots ? new Set(roots) : null;
   const redirect = new Map();
   const state = new Map();
   const source = new Map();
@@ -597,7 +611,8 @@ export function fillPlan({ content, book = false, included, has, twinOf, shelfOf
         held++;
         if (twin !== data._id) redirect.set(key, `${type}.${twin}`);
         if (type === "Scene") {
-          heldScenes.push(twin);
+          // A narrowed fill that follows no held document mends only the maps it was asked for.
+          if (!rootKeys || followHeld || rootKeys.has(key)) heldScenes.push(twin);
           for (const [from, to] of regionsOf(data, twin)) redirect.set(from, to);
         }
         continue;
@@ -618,6 +633,7 @@ export function fillPlan({ content, book = false, included, has, twinOf, shelfOf
   const queue = [];
   const want = (key) => {
     if (state.get(key) !== "absent" || wanted.has(key) || !included.has(key)) return;
+    if (rootKeys && key.startsWith("Scene.") && !rootKeys.has(key)) return;
     wanted.add(key);
     queue.push(key);
   };
@@ -631,9 +647,9 @@ export function fillPlan({ content, book = false, included, has, twinOf, shelfOf
     }
     want(key);
   };
-  for (const [key, { type, data }] of source) if (isRoot(type, data, book)) want(key);
+  for (const [key, { type, data }] of source) if (rootKeys ? rootKeys.has(key) : isRoot(type, data, book)) want(key);
   for (const [key, { type }] of source) {
-    if (type === "Folder" || state.get(key) !== "held") continue;
+    if (!followHeld || type === "Folder" || state.get(key) !== "held") continue;
     const worldId = (redirect.get(key) ?? key).slice(type.length + 1);
     for (const ref of worldRefs(type, worldId)) named(ref);
   }
@@ -650,6 +666,14 @@ export function fillPlan({ content, book = false, included, has, twinOf, shelfOf
     }
   }
   for (const [key, s] of state) if (key.startsWith("Folder.") && s === "absent" && !wanted.has(key)) redirect.set(key, "");
+  // A map left out is no reference of what is created: its uuid and its regions' go, as a scene delete clears them.
+  if (rootKeys) {
+    for (const [key, s] of state) {
+      if (!key.startsWith("Scene.") || s !== "absent" || wanted.has(key)) continue;
+      redirect.set(key, "");
+      for (const region of source.get(key).data.regions ?? []) redirect.set(`${key}.Region.${region._id}`, "");
+    }
+  }
 
   const create = {};
   let added = 0;
