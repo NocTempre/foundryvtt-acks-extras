@@ -27,9 +27,9 @@ globalThis.ui = { notifications: { warn: (m) => warned.push(m), info: () => {} }
 globalThis.foundry = { applications: { api: { DialogV2: { prompt: async () => (prompts++, null) } } } };
 const TABLES = {
   arrivalLevel: { level: 9 },
-  followersByClass: { rows: [{ class: "fighter", stronghold: 1, value: 1, grants: [] }] },
-  troopTypeTables: { tables: {} },
-  companionLevel: {},
+  followersByClass: { rows: [{ class: "fighter", stronghold: "Keep", value: 1, troopTables: [], grants: [] }] },
+  troopTypeTables: { tables: {}, labels: {} },
+  companionLevel: { rows: [] },
   followerLoyalty: { fanatic: { classes: [] } },
 };
 globalThis.acksExtras = { lib: { tables: { hasDoc: () => true, getTable: (_d, id) => TABLES[id], citeOf: () => null } } };

@@ -82,9 +82,8 @@ a step it does not name is walked by hand.
   them present a Player is refused below the imported arrival level, or with no
   stronghold, with a notification; a Judge gets the same notification and the
   prompt opens.
-  No recipe reads the four tables yet, so only a hand-registered layer lifts the
-  first gate (step 31); a silent no-op with every table present means the level
-  gate broke.
+  The Rules tables import lifts the first gate (step 31); a silent no-op with
+  every table present means the level gate broke.
 - Level ladders inside the followers and availability paths are read with
   `lib/tables.mjs`'s `bracketRow`, which returns null off the end of a table
   rather than clamping.
@@ -1191,44 +1190,47 @@ walked in docs/lib/TESTING.md, "The repair tool".
 
 30. A market whose class is not known posts, rolls and charges nothing: walked
     in docs/location/TESTING.md, step 27. Not walked live when written.
-31. The followers dialog's arrival level, imported and absent. The dialog stays
-    disabled in every world until a followers producer exists (the four tables
-    beside the arrival level are unread; henchmen ROADMAP, "Four followers
-    tables have no producer"), so the gate is walked with a priority-30 layer
-    standing in for them: register a `followers` document carrying invented
-    `followersByClass`, `troopTypeTables`, `companionLevel` and `followerLoyalty`
-    tables, a kept character as the employer, and clear the layer at the end.
-    *Imported.* Import the Rules tables from the connected book (`Compendium
-    Packs → ACKS II — Extras → Macros → ACKS Extras Macros → Import from your
-    books`, **Rules tables**) and open the Ruledata Browser (`Settings tab →
-    Game Settings → ACKS II — Extras → Imported Rules Tables → Open Ruledata
-    Browser`): `followers` lists `arrivalLevel` with its page (RR 334); compare
-    with the page and report the match, never the figure. With the stand-in
-    tables registered, `acksExtras.henchmen.openFollowersDialog(employer)` on a
-    character one level below the arrival level posts a warning naming the
-    character, their level, the arrival level and the page, and on a Player seat
-    opens nothing (a Judge seat's prompt opens after the same warning); at
-    the arrival level the dialog opens. *Blank.* With `arrivalLevel` unread (no
-    import, or an empty priority-30 `followers.arrivalLevel` layer) the same call
-    returns at once: no dialog, no notification, no chat card, nothing in the
-    console. *Override.* Write `arrivalLevel` as a Judge's table in the Ruledata
-    Browser: the gate follows it, and the warning's page part is absent.
-    *Levels.* With a stand-in grant that prints no level, the card's troop line
-    reads without a level and the companion line without a levels list (no
+31. The followers dialog, on the real import. *Fixture:* a kept character whose class
+    matches a class the book's Followers by Class table prints, with a stronghold
+    the "has X" chain finds (an item or flag the dialog reads) and a level at or
+    above the imported arrival level. *Imported.* Import the Rules tables from the
+    connected book (`Compendium Packs → ACKS II — Extras → Macros → ACKS Extras
+    Macros → Import from your books`, **Rules tables**) and open the Ruledata
+    Browser (`Settings tab → Game Settings → ACKS II — Extras → Imported Rules
+    Tables → Open Ruledata Browser`): `followers` lists `arrivalLevel`,
+    `platoonSize`, `followersByClass`, `troopTypeTables`, `companionLevel` and
+    `followerLoyalty`, each with its page; compare each with the page and report
+    the match, never the figure. Run `Compendium Packs → ACKS II — Extras →
+    Macros → ACKS Extras Macros → Generate Followers (Selected)` with the
+    character's token selected. *The prompt:* a Class select and a Troop table
+    select, each inside its label; the Troop table select lists "No type rolled"
+    and then every troop table under its imported heading, in print order, and
+    stands on the class's first linked table. Change the class to one that
+    grants no troops: the select stands on "No type rolled", disabled, with its
+    reason shown; change it back and it re-selects. A class that lists several
+    tables preselects the first and lets another be picked. A Player seat opens
+    the same prompt. *The card:* the troop line names the die each type was
+    rolled on (the die its table's own bands reach), and hovering the types shows
+    the table's heading and page; a companion line lists levels rolled on the die
+    the companion bands reach; an apprentice line shows the level its row
+    printed. Pick "No type rolled": the troop line lists no types. *Gate.* One
+    level below the arrival level, a Player seat is warned (the character, their
+    level, the arrival level and the page) and nothing opens; a Judge seat is
+    warned and the prompt opens. *Blank.* With `arrivalLevel` or any of the four
+    tables unread (no import, or an empty priority-30 layer for it), the same
+    macro returns at once: no dialog, no notification, no chat card, nothing in
+    the console. *Override.* Write `arrivalLevel` as a Judge's table in the
+    Ruledata Browser: the gate follows it, and the warning's page part is absent.
+    *Levels.* A grant that prints no level reads without one on the card (no
     first or zeroth level stands in); a grant that prints one shows it.
-    *Platoons.* Import the Rules tables and open the Ruledata Browser: `followers`
-    lists `platoonSize` with its page (RR 335); compare with the page and report
-    the match, never the figure. With the stand-in tables registered and a
-    stand-in `platoonSize` layer (an invented size), a stand-in troop grant lists
-    one platoon type, with its roll, for each full platoon of that size and one
-    more for a part of one: a count of exactly two platoons lists two, a count
-    one troop over lists three, and a count of zero lists none; the types name
-    the page. With
-    `platoonSize` unread (the layer cleared) the same grant posts its troop line
-    with no platoon types. *Override.* Write
-    `platoonSize` as a Judge's table: the count follows it. The reader and the
-    dialog's gate are checked offline (`tools/test-henchmen.mjs`; the
-    recipe's shape against the book, `tools/importer/test-recipe-content.mjs`).
+    *Platoons.* With `platoonSize` read, a troop grant lists one platoon type,
+    with its roll, for each full platoon of that size and one more for a part of
+    one: a count of exactly two platoons lists two, a count one troop over lists
+    three, and a count of zero lists none; the types name the page. With
+    `platoonSize` unread the troop line posts with no platoon types. The readers,
+    the prompt's options and the card are checked offline
+    (`tools/test-henchmen.mjs`; the binding, `tools/importer/test-followers-binding.mjs`;
+    the recipes' shape against the book, `tools/importer/test-recipe-content.mjs`).
     Teardown: the layers lifted, the chat cards the run posted swept by their
     ids. Not walked live when written.
 32. A hire's attributes, imported and absent. Hire a market candidate as step 28

@@ -2,35 +2,73 @@
 /**
  * Follower generation (RR 334-337) — roll & record. At the imported arrival
  * level with a class-appropriate stronghold, roll the class's follower grants:
- * troops (with a type roll per platoon), companions (a level roll each), and
- * apprentices. Results post as a GM-visible chat card; hiring
- * the companions/apprentices as no-slot henchmen is a follow-up the Judge does
- * with the normal tools (the card records everything needed).
+ * troops (with a type roll per platoon, on the troop table the Judge picks),
+ * companions (a level roll each), and apprentices. Results post as a
+ * GM-visible chat card; hiring the companions/apprentices as no-slot henchmen
+ * is a follow-up the Judge does with the normal tools (the card records
+ * everything needed).
  *
  * The stronghold prerequisite resolves through the "has X" chain
  * (scripts/facts.mjs): structures-module API → flag → inventory marker item
  * ("Stronghold: Castle", cost = value) → GM confirm.
  */
-import { bracketRow, getTable } from "../rules/tables.mjs";
-import { arrivalLevel, arrivalLevelCite, followerGate, followerTablesImported, knownLevel, platoonCount, platoonSizeCite } from "../rules/followers.mjs";
+import { bandDie, bracketRow, getTable } from "../rules/tables.mjs";
+import {
+  arrivalLevel, arrivalLevelCite, followerGate, followerTablesImported, knownLevel, platoonCount, platoonSizeCite,
+  troopTableChoice, troopTableOptions, troopTablesCite,
+} from "../rules/followers.mjs";
 import { getStronghold } from "../facts.mjs";
 import * as adapter from "../acks-adapter.mjs";
 import { gmIds } from "../acks-adapter.mjs";
+import { elementOf, escape as esc } from "../../lib/util.mjs";
 
+const loc = (key, data) => (data ? game.i18n.format(`ACKS-HENCHMEN.followers.${key}`, data) : game.i18n.localize(`ACKS-HENCHMEN.followers.${key}`));
+
+/** A grant's formula, as the importer wrote it, rolled; the total. */
 async function roll(formula) {
-  // Formulas in followers.json use × for multiplication and (NdM+K) groups.
-  const cleaned = String(formula).replace(/×/g, "*");
-  return (await new Roll(cleaned).evaluate()).total;
+  return (await new Roll(String(formula)).evaluate()).total;
 }
 
-/** Roll one platoon-type row on a class's d100 troop table. */
+/**
+ * Roll one platoon-type row on a troop table, with the die its own bands reach
+ * (lib `bandDie`); null where the table is not imported or its bands reach none.
+ */
 async function rollTroopType(tableId) {
-  const tables = getTable("followers", "troopTypeTables").tables;
-  const rows = tables[tableId];
-  if (!rows) return null;
-  const die = await roll("1d100");
-  const row = bracketRow(rows, die);
-  return { die, type: row?.type ?? "?" };
+  const rows = getTable("followers", "troopTypeTables").tables?.[tableId];
+  const die = bandDie(rows);
+  if (!rows || !die) return null;
+  const total = await roll(die);
+  return { die, total, type: bracketRow(rows, total)?.type ?? "?" };
+}
+
+/** A class row's stronghold, as the select shows it: name and value, the name alone where the value was not read, nothing where neither was. */
+function strongholdText(row) {
+  if (row.value != null) return game.i18n.format("ACKS-HENCHMEN.followers.strongholdReq", { stronghold: esc(row.stronghold ?? ""), value: row.value });
+  return row.stronghold ? game.i18n.format("ACKS-HENCHMEN.followers.strongholdReqName", { stronghold: esc(row.stronghold) }) : "";
+}
+
+/**
+ * Keeps the troop table select in step with the class select: each change of
+ * class stands the troop select on that class's first linked table, or on no
+ * type and disabled with its reason shown where the class gains no troops.
+ */
+function wireTroopSelect(element, rows, options) {
+  const root = elementOf(element);
+  if (!root) return;
+  const sync = () => {
+    const classSelect = root.querySelector('select[name="classKey"]');
+    const troopSelect = root.querySelector('select[name="troopTable"]');
+    if (!classSelect || !troopSelect) return;
+    const choice = troopTableChoice(rows.find((r) => r.class === classSelect.value), options);
+    troopSelect.value = choice.selected;
+    troopSelect.disabled = choice.disabled;
+    const reason = root.querySelector("[data-troop-reason]");
+    if (reason) reason.hidden = !choice.disabled;
+  };
+  root.addEventListener("change", (event) => {
+    if (event.target?.matches?.('select[name="classKey"]')) sync();
+  });
+  sync();
 }
 
 /**
@@ -65,33 +103,44 @@ export async function openFollowersDialog(actor) {
   const className = String(actor.system?.details?.class ?? "").toLowerCase();
   const autoRow = rows.find((r) => className.includes(r.class)) ?? null;
 
-  const options = rows
-    .map(
-      (r) =>
-        `<option value="${r.class}" ${autoRow?.class === r.class ? "selected" : ""}>${r.class} — ${game.i18n.format(
-          "ACKS-HENCHMEN.followers.strongholdReq",
-          { stronghold: r.stronghold, value: r.value }
-        )}</option>`
-    )
+  const classOptions = rows
+    .map((r) => {
+      const req = strongholdText(r);
+      return `<option value="${esc(r.class)}" ${autoRow?.class === r.class ? "selected" : ""}>${esc(r.class)}${req ? ` — ${req}` : ""}</option>`;
+    })
+    .join("");
+  const troopTables = troopTableOptions(getTable("followers", "troopTypeTables"));
+  const startChoice = troopTableChoice(autoRow ?? rows[0], troopTables);
+  const troopOptions = [{ id: "", label: loc("troopTableNone") }, ...troopTables]
+    .map((o) => `<option value="${esc(o.id)}" ${o.id === startChoice.selected ? "selected" : ""}>${esc(o.label)}</option>`)
     .join("");
   const strongholdLine = stronghold
     ? game.i18n.format("ACKS-HENCHMEN.followers.strongholdFound", {
-        name: stronghold.name,
+        name: esc(stronghold.name),
         value: stronghold.value ?? "?",
       })
     : game.i18n.localize("ACKS-HENCHMEN.followers.strongholdMissing");
 
-  const classKey = await foundry.applications.api.DialogV2.prompt({
+  const picked = await foundry.applications.api.DialogV2.prompt({
     classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
     window: { title: game.i18n.format("ACKS-HENCHMEN.followers.title", { name: actor.name }) },
-    content: `<p>${strongholdLine}</p><select name="classKey">${options}</select>`,
-    ok: { callback: (_e, button) => button.form.elements.classKey.value },
+    content: `<p>${strongholdLine}</p>
+      <div><label>${loc("classLabel")} <select name="classKey">${classOptions}</select></label></div>
+      <div><label>${loc("troopTableLabel")} <select name="troopTable">${troopOptions}</select></label></div>
+      <p class="hint" data-troop-reason>${loc("troopTableNoTroops")}</p>`,
+    render: (_event, dialog) => wireTroopSelect(dialog?.element, rows, troopTables),
+    ok: {
+      callback: (_e, button) => ({ classKey: button.form.elements.classKey.value, troopTable: button.form.elements.troopTable.value }),
+    },
   }).catch(() => null);
-  if (!classKey) return;
-  const row = rows.find((r) => r.class === classKey);
+  if (!picked?.classKey) return;
+  const row = rows.find((r) => r.class === picked.classKey);
   if (!row) return;
+  const troopChoice = troopTableChoice(row, troopTables);
+  const troopTable = troopChoice.disabled || !troopTables.some((o) => o.id === picked.troopTable) ? "" : picked.troopTable;
 
   const companionLevels = getTable("followers", "companionLevel");
+  const companionDie = bandDie(companionLevels.rows);
   const results = [];
   for (const grant of row.grants) {
     const count = await roll(grant.formula);
@@ -100,10 +149,13 @@ export async function openFollowersDialog(actor) {
       const platoonCite = platoonSizeCite() ? ` (${platoonSizeCite()})` : "";
       const types = [];
       for (let i = 0; i < platoons; i++) {
-        const t = row.troopTable ? await rollTroopType(row.troopTable) : null;
-        types.push(t ? `${t.type} (d100: ${t.die})` : game.i18n.localize("ACKS-HENCHMEN.followers.troopsGeneric"));
+        const t = troopTable ? await rollTroopType(troopTable) : null;
+        types.push(t ? `${esc(t.type)} (${t.die}: ${t.total})` : loc("troopsGeneric"));
       }
       const troopLevel = knownLevel(grant.level);
+      const heading = troopTables.find((o) => o.id === troopTable)?.label;
+      const tableCite = troopTablesCite();
+      const list = types.join("; ");
       results.push({
         kind: grant.kind,
         text: game.i18n.format(
@@ -111,7 +163,14 @@ export async function openFollowersDialog(actor) {
           {
             count,
             level: troopLevel,
-            types: types.length ? game.i18n.format("ACKS-HENCHMEN.followers.troopsTypes", { list: types.join("; "), cite: platoonCite }) : "",
+            types: types.length
+              ? game.i18n.format("ACKS-HENCHMEN.followers.troopsTypes", {
+                  list: heading
+                    ? `<span data-tooltip-text="${esc(loc("troopsTableTip", { heading, cite: tableCite ? ` (${tableCite})` : "" }))}">${list}</span>`
+                    : list,
+                  cite: platoonCite,
+                })
+              : "",
           }
         ),
       });
@@ -120,8 +179,8 @@ export async function openFollowersDialog(actor) {
       for (let i = 0; i < count; i++) {
         let printed = null;
         if (!grant.levelDie) printed = knownLevel(grant.level);
-        else if (companionLevels.formula) {
-          const die = await roll(companionLevels.formula);
+        else if (companionDie) {
+          const die = await roll(companionDie);
           printed = knownLevel(bracketRow(companionLevels.rows ?? [], die)?.level);
         }
         if (printed != null) levels.push(printed);
@@ -130,13 +189,17 @@ export async function openFollowersDialog(actor) {
         kind: grant.kind,
         text: game.i18n.format(
           levels.length ? "ACKS-HENCHMEN.followers.companionsResult" : "ACKS-HENCHMEN.followers.companionsUnleveled",
-          { count, class: grant.class ?? row.class, levels: levels.join(", ") }
+          { count, class: esc(grant.class ?? row.class), levels: levels.join(", ") }
         ),
       });
     } else {
+      const apprenticeLevel = knownLevel(grant.level);
       results.push({
         kind: grant.kind,
-        text: game.i18n.format("ACKS-HENCHMEN.followers.apprenticesResult", { count }),
+        text: game.i18n.format(
+          apprenticeLevel == null ? "ACKS-HENCHMEN.followers.apprenticesUnleveled" : "ACKS-HENCHMEN.followers.apprenticesResult",
+          { count, level: apprenticeLevel }
+        ),
       });
     }
   }
@@ -151,7 +214,7 @@ export async function openFollowersDialog(actor) {
   ChatMessage.create({
     content: `<div class="acks-henchmen-card event-card"><header class="card-header"><h3>${game.i18n.format(
       "ACKS-HENCHMEN.followers.cardTitle",
-      { name: actor.name, class: row.class }
+      { name: esc(actor.name), class: esc(row.class) }
     )}</h3></header><div class="card-content"><ul>${lines}</ul><p class="hint">${loyaltyNote}</p><p class="hint">${game.i18n.localize(
       "ACKS-HENCHMEN.followers.slotNote"
     )}</p></div></div>`,

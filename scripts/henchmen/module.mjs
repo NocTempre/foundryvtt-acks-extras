@@ -118,7 +118,7 @@ Hooks.once("setup", async () => {
       globalThis.acksExtras?.lib.tables.expectTables?.("people", ["cultures", "classPercentages", "occupationTypes", "occupationSubTables", "occupationPackages", "classRestrictions", "cultureAppearance", "ageByClass", "hirelingAttributes", "proficienciesByAge", "hd0", "dwarvenCastes"]);
       globalThis.acksExtras?.lib.tables.expectTables?.("slavery", ["commonSlaves", "slaveTroopCosts", "slaveLoyalty", "soldierRules"]);
       globalThis.acksExtras?.lib.tables.expectTables?.("settlement", ["marketClassByFamilies"]);
-      globalThis.acksExtras?.lib.tables.expectTables?.("followers", ["arrivalLevel", "platoonSize"]);
+      globalThis.acksExtras?.lib.tables.expectTables?.("followers", ["arrivalLevel", "platoonSize", "followersByClass", "troopTypeTables", "companionLevel", "followerLoyalty"]);
     } catch (err) {
       console.warn(`${MODULE_ID} | expectTables failed`, err);
     }

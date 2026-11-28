@@ -12,6 +12,11 @@ export function arrivalLevelCite() {
   return optCite("followers", "arrivalLevel");
 }
 
+/** The page the troop type tables were read from; null where none is recorded. */
+export function troopTablesCite() {
+  return optCite("followers", "troopTypeTables");
+}
+
 /** The number of troops that make one platoon (RR 335); null where not imported. */
 export function platoonSize() {
   const troops = optTable("followers", "platoonSize")?.troops;
@@ -59,4 +64,37 @@ export function followerGate({ isGM, level, arrival, hasStronghold }) {
 /** A level a table printed: a whole number of zero or more, else null. */
 export function knownLevel(level) {
   return Number.isInteger(level) && level >= 0 ? level : null;
+}
+
+/** True where a class row grants troops, the only grant a troop type is rolled for. */
+export function grantsTroops(row) {
+  return (row?.grants ?? []).some((grant) => grant?.kind === "troops");
+}
+
+/**
+ * The troop tables the dialog offers, in the order the import read them: every
+ * table with its imported heading, falling back to its id where a Judge's
+ * override carries no heading.
+ *
+ * @param {{tables?: Record<string, unknown>, labels?: Record<string, string>}|null} troopTypes the `troopTypeTables` table
+ * @returns {Array<{id: string, label: string}>}
+ */
+export function troopTableOptions(troopTypes) {
+  const labels = troopTypes?.labels ?? {};
+  return Object.keys(troopTypes?.tables ?? {}).map((id) => ({ id, label: String(labels[id] ?? id) }));
+}
+
+/**
+ * What the troop table select stands on for a class row: its first linked
+ * table the import read, else no table; and disabled, on no table, where the
+ * row grants no troops.
+ *
+ * @param {object|null} row a `followersByClass` row
+ * @param {Array<{id: string}>} options `troopTableOptions`
+ * @returns {{selected: string, disabled: boolean}} `selected` is "" for no type rolled
+ */
+export function troopTableChoice(row, options) {
+  if (!grantsTroops(row)) return { selected: "", disabled: true };
+  const linked = (row.troopTables ?? []).find((id) => options.some((o) => o.id === id));
+  return { selected: linked ?? "", disabled: false };
 }

@@ -904,21 +904,51 @@ grants once the character reaches the level the followers rules name (RR
   (`platoonSizeCite`, absent for a Judge's override), only when the count is a
   number; with the size unread no type is rolled and the line
   lists none.
-- **Four tables no recipe reads yet**: followers by class, the troop type
-  tables, the companion level roll and the follower loyalty table
-  (`followerTablesImported`). Their grants carry the levels the card shows.
+- **Four tables, read by `importer/followers-binding.mjs`** from the raw reads
+  of recipes in `importer/books/rr/table-recipes-followers.mjs` (the Followers
+  by Class grid, each troop page, the companion level sentence), assembled each
+  on its own, so a read that drifted costs its table and nothing beside it
+  (`followerTablesImported` asks for all four):
+  - `followersByClass`: one row per class, `class` its lowercased label,
+    `stronghold` and `value` (null where the cell prints none), `grants` and
+    `troopTables`. A grant is parsed from the Followers Gained cell by a
+    structural grammar (dice, an optional multiplier, a level or a level range,
+    a noun); a range sets `levelDie` and a single level sets `level`. The
+    noun's last word names the kind, or is the row's own class word for a
+    companion, plural allowed. A clause outside the grammar is reported at
+    import and yields no grant. `troopTables` is every troop group whose
+    heading names the class, whole words only, and is empty for a row with no
+    troop grant.
+  - `troopTypeTables`: `tables` holds each group's bands under `troops1`,
+    `troops2`… in print order across both pages, `labels` its heading as the
+    import read it. A heading too long for its column is rejoined from the label
+    and type cells.
+  - `companionLevel`: `rows`, the level bands the companion roll prints, kept
+    while they run on from 1.
+  - `followerLoyalty`: `fanatic.classes`, the lowercased labels of the rows
+    whose special rules cell carries the followers' loyalty-and-morale clause.
+    The class grid is the source and not the prose, which names fewer classes
+    (DECISIONS, 2026-11-28).
 
-The troop type roll's die is still a literal in `rollTroopType` and in the
-card's label: the book prints it with the troop type table, so it moves with
-that table's recipe (ROADMAP, "Four followers tables have no producer").
+The dice are never stored. Each troop table's die and the companion roll's die
+are the one die its own bands reach (lib `bandDie`), read at roll time, and the
+card names it.
+
+**The class prompt** has a class select and a Troop table select below it, each
+inside its own label. The troop select lists "No type rolled" first and then
+every table the import read, in print order, under its imported heading; it
+stands on the chosen class's first linked table, and again on each change of
+class (`troopTableChoice`). A class that grants no troops stands on no type with
+the select disabled and its reason shown. Every seat that may open the dialog
+sees the same control. The card's platoon types carry a tooltip naming the
+table's heading and its page (`troopTablesCite`); apprentices and troops show
+the level their row printed (`knownLevel`), or none.
 
 Without the arrival level, or without any of the four tables, the dialog
-returns at once: no dialog, no notification, no card. Today no import supplies
-the four tables, so the dialog stays disabled in every world (ROADMAP, "Four
-followers tables have no producer"). A grant whose table printed no level is
-shown without one: `knownLevel` answers null for anything but a whole number of
-zero or more, the troop line then reads without a level, and a companion line
-lists only the levels that were printed.
+returns at once: no dialog, no notification, no card. A grant whose table printed
+no level is shown without one: `knownLevel` answers null for anything but a
+whole number of zero or more, the troop line then reads without a level, and a
+companion line lists only the levels that were printed.
 
 With the tables present, `rules/followers.mjs` `followerGate` decides what stands
 between a seat and the class prompt. Below the arrival level, or with no

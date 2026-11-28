@@ -16,7 +16,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-07-19 — [The location sub-type belongs to the location feature (2026-07-19)](DECISIONS-through-v11.14.5.md#the-location-sub-type-belongs-to-the-location-feature-2026-07-19)
 - undated — [Reaction effects are shared with influence (founding)](DECISIONS-through-v11.14.5.md#reaction-effects-are-shared-with-influence-founding)
 - 2026-08-05 — [Attributes outside Foundry's allowlist are set from the render callback (2026-08-05)](DECISIONS-through-v11.14.5.md#attributes-outside-foundrys-allowlist-are-set-from-the-render-callback-2026-08-05)
-- 2026-08-05 — [The ready-time table check names only ids an import can supply (2026-08-05)](DECISIONS-through-v11.14.5.md#the-ready-time-table-check-names-only-ids-an-import-can-supply-2026-08-05) — qualified in part 2026-11-14 (the followers entry below: `followers` is declared with `expectTables` and not announced in `RULEDATA`)
+- 2026-08-05 — [The ready-time table check names only ids an import can supply (2026-08-05)](DECISIONS-through-v11.14.5.md#the-ready-time-table-check-names-only-ids-an-import-can-supply-2026-08-05) — qualified in part 2026-11-14 (the followers entry below: `followers` is declared with `expectTables` and not announced in `RULEDATA`) and again 2026-11-28 (the entry of that date below: its four tables have a producer, so `followers` is announced)
 - 2026-07-22 — [Attitude and slander match conventions, and share no primitive (2026-07-22)](DECISIONS-through-v11.14.5.md#attitude-and-slander-match-conventions-and-share-no-primitive-2026-07-22)
 - 2026-09-16 — [Rarity overrides are rows on the market, not a second table variant (2026-09-16)](DECISIONS-through-v11.14.5.md#rarity-overrides-are-rows-on-the-market-not-a-second-table-variant-2026-09-16)
 - 2026-09-22 — [Unit morale interpretation stays with the Judge, not auto-verdicted (2026-09-22)](DECISIONS-through-v11.14.5.md#unit-morale-interpretation-stays-with-the-judge-not-auto-verdicted-2026-09-22)
@@ -203,7 +203,7 @@ session's calls, owner may overrule:
 *Cost:* a search posted while the class was known and run on after the Judge
 clears the class pays nothing for those weeks and then the arrears.
 
-## 2026-11-14 — The followers' arrival level is read from RR 334, and a level the tables did not print is left off
+## 2026-11-14 — The followers' arrival level is read from RR 334, and a level the tables did not print is left off — SUPERSEDED IN PART 2026-11-28
 
 Owner rulings behind it: a printed figure is imported, and "missing imports stay
 blank" with the page as the clue. The followers dialog compared the character's
@@ -628,3 +628,58 @@ so offering it widens what a player can buy beyond the book's list. *Answer:*
 the owner ruled that permission follows Foundry and the module invents none;
 the notice names the kind as the module's own, so the Judge and the player both
 see what it is.
+
+## 2026-11-28 — The followers tables are read from the book, and a class picks its troop table
+
+Owner's word for the batch (2026-11-27): "See if you can closeout some of the
+deferred work while waiting then". The architect ruled the design; the shape
+was shown as a board and approved item by item before the build. Supersedes in
+part the 2026-11-14 entry above on three points: the four tables now have a
+producer, `followers` is announced in `RULEDATA`, and `expectTables` lists all
+six ids.
+
+- **Four recipes in the Revised Rulebook's folder, one binding.** The grid, each
+  troop page and the companion sentence are read by recipes holding anchors and
+  column positions; `importer/followers-binding.mjs` assembles the four tables,
+  each on its own, and is registered under the raw document's id. A troop page
+  is a recipe of its own because the page origins differ, and each claims every
+  label row: a heading is a row with no cell and a band a label with its type.
+- **The Followers Gained cell is parsed by grammar, not written per row.** Per
+  row grants would ship each class's follower kinds and levels, figures off the
+  page. The grammar is dice, an optional multiplier, a level or a range, then a
+  noun; kinds come from a closed token table, and a companion is the noun that
+  is the row's own class word. A clause outside it is reported and yields no
+  grant; nothing is defaulted. Measured on the author's copy: 21 of 21 rows
+  parse, 36 clauses (19 companion, 12 troop, 5 apprentice), 14 of them ranges.
+  The plural fold is generic English endings (`s`, `es`, `ies`, `ves`), since a
+  one-letter fold read 19 companions short. If a later printing breaks the
+  grammar, the fallback is a per-row spec keyed by the label's `printKey`; it is
+  not built.
+- **No die is stored.** Both dice are the die the imported bands reach (lib
+  `bandDie`), read at roll time as the hire candidates do. Measured: 9 troop
+  groups, 59 band rows, every group running on from 1 to one shared top; the
+  companion sentence gives 3 contiguous bands whose top is the die's. The
+  literals in `rollTroopType`, the card's label and `apprenticesResult` go, and
+  `strongholdReq` has a name-only variant for a value not read.
+- **A class links the groups its label names, and the Judge picks.** Troop
+  tables take ids `troops1`… in print order across both pages, and `labels`
+  holds each heading as imported, so no source row needs a locator. A row with
+  a troop grant carries `troopTables`, the groups whose heading names it, both
+  folded to letters and matched whole word (the label may take a plural).
+  Measured: 12 of 12 troop rows link, all 9 groups are used, one row links 3.
+  `row.troopTable` (one string) is replaced by `row.troopTables`, and the
+  dialog gains a Troop table select, preselected to the class's first link and
+  free to change; it stands disabled on "No type rolled" for a class with no
+  troops. No seat is gated on role.
+- **Fanatic classes are read from the grid.** `fanatic.classes` is the rows
+  whose special cell holds the followers' loyalty-and-morale clause: 3 of the 21
+  rows. The printed prose names one class fewer than the grid marks, and the
+  class descriptions agree with the grid. *Counter (moderate):* only the prose
+  states the calamity exemption, and it names fewer classes. *Answer:* the card
+  note only cites the page, so a class marked on the grid and not in the prose
+  costs a page lookup.
+- Rejected: prose as the fanatic source; per-row authored grants; ids from
+  place words; rolling a class with several links on its first table with no
+  choice offered; a die read from the header; `bandList` and `indentTree`
+  (they weld words). *Cost:* a world must re-run the Rules tables import before
+  the dialog enables.

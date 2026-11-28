@@ -199,9 +199,9 @@ const P = {
       id: "followers",
       tables: {
         arrivalLevel: { level: arrival },
-        followersByClass: { rows: [{ class: "fighter", stronghold: 1, value: 1, grants: [] }] },
-        troopTypeTables: { tables: {} },
-        companionLevel: {},
+        followersByClass: { rows: [{ class: "fighter", stronghold: "Keep", value: 1, troopTables: [], grants: [] }] },
+        troopTypeTables: { tables: {}, labels: {} },
+        companionLevel: { rows: [] },
         followerLoyalty: { fanatic: { classes: [] } },
       },
     }, { priority: 31, source: "close-role-side" });

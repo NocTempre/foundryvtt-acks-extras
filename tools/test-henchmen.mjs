@@ -1706,9 +1706,9 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 {
   const { extractTable } = await import(new URL("../scripts/importer/table-extract.mjs", import.meta.url));
   const { TABLE_RECIPES } = await import(new URL("../scripts/importer/table-recipes.mjs", import.meta.url));
-  const { arrivalLevel, arrivalLevelCite, followerTablesImported, knownLevel, platoonSize, platoonSizeCite, platoonCount } = await import(new URL("../scripts/henchmen/rules/followers.mjs", import.meta.url));
+  const { arrivalLevel, arrivalLevelCite, followerTablesImported, knownLevel, platoonSize, platoonSizeCite, platoonCount, troopTableChoice, troopTableOptions, troopTablesCite } = await import(new URL("../scripts/henchmen/rules/followers.mjs", import.meta.url));
   const { openFollowersDialog } = await import(new URL("../scripts/henchmen/apps/followers-dialog.mjs", import.meta.url));
-  const { bracketRow } = await import(new URL("../scripts/lib/tables.mjs", import.meta.url));
+  const { bracketRow, bandDie } = await import(new URL("../scripts/lib/tables.mjs", import.meta.url));
   const page = (lines) => lines.map((str, i) => ({ x: 320, y: 100 + i * 12, str }));
 
   const recipe = TABLE_RECIPES.followers.tables.arrivalLevel;
@@ -1722,26 +1722,40 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 
   const savedAcks = globalThis.acksExtras;
   const savedGlobals = Object.fromEntries(["game", "ui", "foundry", "Roll", "ChatMessage"].map((k) => [k, globalThis[k]]));
-  const lib = (docs, cite = "TEST 1") => ({ tables: { hasDoc: (doc) => docs[doc] !== undefined, getTable: (doc, id) => docs[doc]?.[id] ?? null, bracketRow, citeOf: (doc, id) => (docs[doc]?.[id] ? cite : null) } });
+  const lib = (docs, cite = "TEST 1") => ({ tables: { hasDoc: (doc) => docs[doc] !== undefined, getTable: (doc, id) => docs[doc]?.[id] ?? null, bracketRow, bandDie, citeOf: (doc, id) => (docs[doc]?.[id] ? cite : null) } });
   const FOUR = {
     followersByClass: {
-      rows: [{
-        class: "alder", stronghold: "Hut", value: 1, troopTable: "alderTroops",
-        grants: [
-          { kind: "troops", formula: "F1", level: 1 },
-          { kind: "troops", formula: "F1" },
-          { kind: "companions", formula: "F2", levelDie: true },
-          { kind: "companions", formula: "F3", level: 2 },
-          { kind: "companions", formula: "F3" },
-          { kind: "apprentices", formula: "F4" },
-        ],
-      }],
+      rows: [
+        {
+          class: "alder", stronghold: "Hut", value: 1, troopTables: ["alderTroops", "alderScouts"],
+          grants: [
+            { kind: "troops", formula: "F1", level: 1 },
+            { kind: "troops", formula: "F1" },
+            { kind: "companions", formula: "F2", levelDie: true },
+            { kind: "companions", formula: "F3", level: 2 },
+            { kind: "companions", formula: "F3" },
+            { kind: "apprentices", formula: "F4", level: 0 },
+            { kind: "apprentices", formula: "F4" },
+          ],
+        },
+        { class: "birch", stronghold: "Bower", value: null, troopTables: [], grants: [{ kind: "apprentices", formula: "F4", level: 0 }] },
+        { class: "cedar", stronghold: null, value: null, troopTables: [], grants: [{ kind: "troops", formula: "F1" }] },
+      ],
     },
-    troopTypeTables: { tables: { alderTroops: [{ min: 1, max: 100, type: "scouts" }] } },
-    companionLevel: { formula: "1d6", rows: [{ min: 1, max: 3, level: 3 }, { min: 4, max: 6 }] },
+    troopTypeTables: {
+      tables: {
+        alderTroops: [{ min: 1, max: 100, type: "scouts" }],
+        alderScouts: [{ min: 1, max: 40, type: "pikes" }, { min: 41, max: 100, type: "bows" }],
+      },
+      labels: { alderTroops: "Alders & <Birches>", alderScouts: "Alder Scouts" },
+    },
+    companionLevel: { rows: [{ min: 1, max: 3, level: 3 }, { min: 4, max: 6 }] },
     followerLoyalty: { fanatic: { classes: [] } },
   };
   let totals = {};
+  // What the class prompt was given, and what the seat answers it: the answer is a function of the options.
+  let prompted = null;
+  let answer = { classKey: "alder", troopTable: "alderTroops" };
   const seen = { warn: [], info: [], chat: [], prompt: 0, rolled: [] };
   const actorAt = (level) => ({ name: "Hero", system: { details: { class: "alder", level } }, items: [], getFlag: () => null });
   const run = async (docs, level, cite, isGM = true) => {
@@ -1749,7 +1763,21 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     globalThis.acksExtras = { lib: lib(docs, cite) };
     globalThis.game = { i18n: { format: (k, d) => `${k}|${JSON.stringify(d)}`, localize: (k) => k }, modules: new Map(), user: { isGM }, users: [{ id: "gm", isGM: true }] };
     globalThis.ui = { notifications: { warn: (m) => seen.warn.push(m), info: (m) => seen.info.push(m) } };
-    globalThis.foundry = { applications: { api: { DialogV2: { prompt: async () => { seen.prompt++; return "alder"; } } } } };
+    // The ok callback is run against a form holding the answer, so what it returns is what the seat picked.
+    globalThis.foundry = {
+      applications: {
+        api: {
+          DialogV2: {
+            prompt: async (options) => {
+              seen.prompt++;
+              prompted = options;
+              const form = { elements: { classKey: { value: answer.classKey }, troopTable: { value: answer.troopTable } } };
+              return options.ok.callback(null, { form });
+            },
+          },
+        },
+      },
+    };
     globalThis.Roll = class { constructor(f) { this.f = f; } async evaluate() { seen.rolled.push(this.f); return { total: totals[this.f] ?? 1 }; } };
     globalThis.ChatMessage = { create: (m) => seen.chat.push(m), getSpeaker: () => ({}) };
     await openFollowersDialog(actorAt(level));
@@ -1797,6 +1825,12 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     assert.match(card, /companionsResult\|\{"count":2,"class":"alder","levels":"3, 3"\}/, "a rolled companion level is the table's row");
     assert.match(card, /companionsResult\|\{"count":1,"class":"alder","levels":"2"\}/, "a printed companion level is shown");
     assert.match(card, /companionsUnleveled\|\{"count":1,"class":"alder","levels":""\}/, "a companion grant with no printed level is shown without one");
+    assert.match(card, /apprenticesResult\|\{"count":3,"level":0\}/, "an apprentice grant shows the level its row printed, zero included");
+    assert.match(card, /apprenticesUnleveled\|\{"count":3,"level":null\}/, "an apprentice grant with no printed level is shown without one");
+    assert.ok(seen.rolled.includes("1d6"), "the companion level is rolled on the die its own bands reach");
+    await run({ followers: { ...FOUR, companionLevel: { rows: [] }, ...arrival } }, 4);
+    assert.ok(!seen.rolled.includes("1d6"), "bands that reach no die roll none");
+    assert.match(seen.chat[0].content, /companionsUnleveled\|\{"count":2,"class":"alder","levels":""\}/, "and the companions are shown without a level");
     totals["1d6"] = 5;
     await run({ followers: { ...FOUR, ...arrival } }, 4);
     assert.match(seen.chat[0].content, /companionsUnleveled\|\{"count":2,"class":"alder","levels":""\}/, "a roll that lands on a row printing no level leaves the level off");
@@ -1814,7 +1848,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
       totals.F1 = count;
       await run({ followers: { ...FOUR, ...arrival, ...platoon } }, 4);
       const lines = seen.chat[0].content.match(/<li>.*?<\/li>/g);
-      return lines.slice(0, 2).map((l) => (l.match(/troopsTypes\|\{\\"list\\":\\"(.*?)\\",\\"cite\\":\\"(.*?)\\"\}/)?.[1] ?? "").split("; ").filter(Boolean).length);
+      return lines.slice(0, 2).map((l) => (l.match(/scouts \(1d100: 7\)/g) ?? []).length);
     };
     const citeOnCard = () => seen.chat[0].content.match(/troopsTypes\|\{\\"list\\":\\"(.*?)\\",\\"cite\\":\\"(.*?)\\"\}/)?.[2];
     assert.deepStrictEqual(await typedLines(45), [3, 3], "a type roll for each platoon of the imported size and one for the fraction");
@@ -1826,6 +1860,83 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     assert.deepStrictEqual(await typedLines(1), [1, 1], "a fraction of one platoon is still rolled once");
     assert.deepStrictEqual(await typedLines(0), [0, 0], "no troops, no type roll");
     assert.strictEqual(seen.rolled.filter((f) => f === "1d100").length, 0, "no type is rolled for no troops");
+
+    // The class prompt: one select per choice, each wrapped in its label, nothing gated on the seat.
+    totals = { F1: 45, F2: 2, F3: 1, F4: 3, "1d100": 7, "1d6": 2 };
+    for (const isGM of [true, false]) {
+      await run({ followers: { ...FOUR, ...arrival, ...platoon } }, 12, "TEST 1", isGM);
+      const content = prompted.content;
+      assert.deepStrictEqual([...content.matchAll(/<option value="([^"]*)"/g)].map((m) => m[1]), ["alder", "birch", "cedar", "", "alderTroops", "alderScouts"], `a ${isGM ? "Judge" : "Player"} sees the classes, then no type, then every troop table in print order`);
+    }
+    const content = prompted.content;
+    assert.match(content, /<label>[^<]*<select name="troopTable">/, "the troop table select is wrapped in its label");
+    assert.match(content, /<label>[^<]*<select name="classKey">/, "and so is the class select");
+    assert.doesNotMatch(content, /\sid=/, "no literal id");
+    assert.match(content, /<option value="alderTroops" selected>Alders &amp; &lt;Birches&gt;<\/option>/, "a table is listed under its imported heading, escaped, and the class's first linked table is preselected");
+    assert.match(content, /<option value="" >ACKS-HENCHMEN\.followers\.troopTableNone<\/option>/, "the first troop option is no type rolled");
+    assert.match(content, /alder — ACKS-HENCHMEN\.followers\.strongholdReq\|\{"stronghold":"Hut","value":1\}/, "a class with a stronghold value shows both");
+    assert.match(content, /birch — ACKS-HENCHMEN\.followers\.strongholdReqName\|\{"stronghold":"Bower"\}/, "a stronghold read with no value shows its name alone");
+    assert.match(content, />cedar<\/option>/, "a class with neither shows only itself");
+    assert.ok(prompted.classes.includes("acks-extras-scroll"), "the dialog keeps its scroll contract");
+
+    // The render callback keeps the troop select in step with the class select.
+    const controls = { classKey: { value: "alder" }, troopTable: { value: "", disabled: false } };
+    const reason = { hidden: true };
+    let onChange = null;
+    const root = {
+      nodeType: 1,
+      querySelector: (sel) => (sel.includes("classKey") ? controls.classKey : sel.includes("troopTable") ? controls.troopTable : sel.includes("data-troop-reason") ? reason : null),
+      addEventListener: (type, fn) => { if (type === "change") onChange = fn; },
+    };
+    prompted.render(null, { element: root });
+    assert.deepStrictEqual([controls.troopTable.value, controls.troopTable.disabled, reason.hidden], ["alderTroops", false, true], "the troop select stands on the class's first linked table");
+    const pick = (classKey) => { controls.classKey.value = classKey; onChange({ target: { matches: (sel) => sel.includes("classKey") } }); };
+    pick("birch");
+    assert.deepStrictEqual([controls.troopTable.value, controls.troopTable.disabled, reason.hidden], ["", true, false], "a class with no troops stands on no type, disabled, with its reason shown");
+    pick("cedar");
+    assert.deepStrictEqual([controls.troopTable.value, controls.troopTable.disabled, reason.hidden], ["", false, true], "a class with troops and no link stands on no type, free to pick");
+    pick("alder");
+    assert.deepStrictEqual([controls.troopTable.value, controls.troopTable.disabled, reason.hidden], ["alderTroops", false, true], "and back");
+    onChange({ target: { matches: () => false } });
+    assert.strictEqual(controls.troopTable.value, "alderTroops", "a change on another control leaves the select alone");
+    prompted.render(null, { element: { nodeType: 3 } });
+
+    // The roll uses the table the seat picked, and the die its own bands reach.
+    answer = { classKey: "alder", troopTable: "alderScouts" };
+    totals["1d100"] = 70;
+    await run({ followers: { ...FOUR, ...arrival, ...platoon } }, 12);
+    assert.match(seen.chat[0].content, /bows \(1d100: 70\)/, "the type is the picked table's row for the roll, with the die named");
+    assert.match(seen.chat[0].content, /data-tooltip-text=[^>]*Alder Scouts[^>]*TEST 1/, "the types carry a tooltip naming the table's heading and its page");
+    answer = { classKey: "alder", troopTable: "alderTroops" };
+    await run({ followers: { ...FOUR, ...arrival, ...platoon } }, 12);
+    assert.doesNotMatch(seen.chat[0].content, /<Birches>/, "a heading on the card is escaped");
+    answer = { classKey: "alder", troopTable: "" };
+    await run({ followers: { ...FOUR, ...arrival, ...platoon } }, 12);
+    assert.match(seen.chat[0].content, /troopsGeneric/, "no type rolled leaves the platoon types generic");
+    assert.ok(!seen.rolled.includes("1d100"), "and rolls no type");
+    answer = { classKey: "alder", troopTable: "gone" };
+    await run({ followers: { ...FOUR, ...arrival, ...platoon } }, 12);
+    assert.ok(!seen.rolled.includes("1d100"), "a table the import did not read rolls no type");
+    answer = { classKey: "cedar", troopTable: "alderTroops" };
+    await run({ followers: { ...FOUR, ...arrival, ...platoon } }, 12);
+    assert.ok(seen.rolled.includes("1d100"), "a class with no link rolls on the table the seat picked");
+    answer = { classKey: "", troopTable: "" };
+    await run({ followers: { ...FOUR, ...arrival, ...platoon } }, 12);
+    assert.deepStrictEqual([seen.chat, seen.prompt], [[], 1], "a prompt answered with no class posts nothing");
+    answer = { classKey: "alder", troopTable: "alderTroops" };
+
+    globalThis.acksExtras = { lib: lib({ followers: { ...FOUR, ...arrival } }) };
+    assert.deepStrictEqual(troopTableOptions(FOUR.troopTypeTables), [{ id: "alderTroops", label: "Alders & <Birches>" }, { id: "alderScouts", label: "Alder Scouts" }], "the options are the tables in print order under their headings");
+    assert.deepStrictEqual(troopTableOptions({ tables: { x: [] } }), [{ id: "x", label: "x" }], "a table with no heading is listed by its id");
+    assert.deepStrictEqual(troopTableOptions(null), [], "no troop tables, no options");
+    const options = troopTableOptions(FOUR.troopTypeTables);
+    const [alder, birch, cedar] = FOUR.followersByClass.rows;
+    assert.deepStrictEqual(troopTableChoice(alder, options), { selected: "alderTroops", disabled: false }, "a class stands on its first linked table");
+    assert.deepStrictEqual(troopTableChoice({ ...alder, troopTables: ["gone", "alderScouts"] }, options), { selected: "alderScouts", disabled: false }, "a link to a table the import did not read is passed over");
+    assert.deepStrictEqual(troopTableChoice(cedar, options), { selected: "", disabled: false }, "troops with no link stand on no type");
+    assert.deepStrictEqual(troopTableChoice(birch, options), { selected: "", disabled: true }, "no troops, no type, disabled");
+    assert.deepStrictEqual(troopTableChoice(null, options), { selected: "", disabled: true }, "no row, disabled");
+    assert.strictEqual(troopTablesCite(), "TEST 1", "the troop tables' page is the one recorded");
 
     globalThis.acksExtras = { lib: lib({ followers: { ...FOUR, ...arrival, ...platoon } }) };
     assert.strictEqual(platoonSize(), 20, "the reader answers the imported size");
