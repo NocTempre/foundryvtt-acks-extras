@@ -21,13 +21,15 @@
  * by every seat), `lib/window-ability` (raised to observer at the player's step),`lib/window-spell`, the character
  * `lib/window-trader` holding a stack of three, the monster
  * `lib/window-monster`, the domain `lib/window-domain`, the scene
- * `lib/window-scene` holding one door, and one `lib/window-sheet-<type>` of
- * every other type this module draws a sheet for. No window here is submitted, so nothing
- * on a fixture changes by being walked. Read and never driven: the market town
- * `markets/gate-town`, since a location with no market of its own is pruned at
- * a GM's `ready`, and the first formation standing on a map. The restock
- * confirm asks only whether a hex is stocked, so that one read is answered in
- * the page for the moment the call is made, and the world is not written.
+ * `lib/window-scene` holding one door, the location `lib/window-town` holding a
+ * market of its own (a location with none is pruned at a GM's `ready`), the
+ * hex scene `lib/window-hex-scene`, the party `lib/window-party` with its token
+ * `lib/window-party-token` on that scene and the one formation record tied to
+ * it, and one `lib/window-sheet-<type>` of every other type this module draws a
+ * sheet for. No window here is submitted, so nothing on a fixture changes by
+ * being walked. The restock confirm asks only whether a hex is stocked, so that
+ * one read is answered in the page for the moment the call is made, and the
+ * world is not written.
  */
 import { Cdp, connect, sleep } from "./_driver.mjs";
 import { seats as machineSeats, PORTS } from "./_env.mjs";
@@ -239,14 +241,13 @@ const P = {
     return H.track(await H.newWindow(before, cls));
   },
 
-  trapbreak: async ({ cls }) => {
+  trapbreak: async ({ cls, formationId }) => {
     const H = globalThis.__wc;
     const before = H.live();
-    const { getFormations } = await H.mod("formation/formation-model.mjs");
+    const { getFormation } = await H.mod("formation/formation-model.mjs");
     const { openTrapbreakApp } = await H.mod("formation/trapbreak-app.mjs");
-    const [id] = Object.keys(getFormations());
-    if (!id) return { opened: false, why: "no formation stands in the world" };
-    await openTrapbreakApp(id);
+    if (!getFormation(formationId)) return { opened: false, why: "the party's formation record is gone" };
+    await openTrapbreakApp(formationId);
     return H.track(await H.newWindow(before, cls));
   },
 
@@ -276,7 +277,12 @@ const P = {
     if (!entry) return { opened: false, why: "no such menu" };
     const app = new entry.type();
     try { await app.render(true); } catch (err) { return { opened: false, why: String(err?.message ?? err).slice(0, 160) }; }
-    return H.track(app.rendered ? app : await H.newWindow(before));
+    if (app.rendered) return H.track(app);
+    // A menu whose window is already open raises that one and renders nothing
+    // of its own (the import manager, which the importer opens at `ready` for
+    // books still pending); the raised window shares the menu's id.
+    const raised = foundry.applications.instances.get(app.id);
+    return H.track(raised?.rendered ? raised : await H.newWindow(before));
   },
 
   /** The storage manager through the opener the location sheet calls, focused on the kept market town. */
@@ -316,8 +322,54 @@ const P = {
 
   goodsUuid: async ({ traderId }) => game.actors.get(traderId).items.getName("Window walk goods").uuid,
 
-  /** The kept market town, read and never driven. */
-  town: async () => game.actors.find((a) => a.flags?.world?.fixture === "markets/gate-town")?.uuid ?? null,
+  /**
+   * The kept town, brought to the shape the market windows open on: a market of
+   * its own, which is also what keeps a GM's `ready` from pruning a location.
+   */
+  town: async ({ uuid }) => {
+    const H = globalThis.__wc;
+    const town = await fromUuid(uuid);
+    const { emptyMarket } = await H.mod("location/data/location-data.mjs");
+    if (town.system.market == null) await town.update({ "system.market": emptyMarket() });
+    if (town.system.market?.marketClassOverride !== 3) await town.update({ "system.market.marketClassOverride": 3 });
+    return { hasMarket: !!town.system.hasMarket, marketClass: town.system.marketClass };
+  },
+
+  /** The hex scene brought to the grid the party's token is read against. */
+  hexScene: async ({ uuid, grid }) => {
+    const scene = await fromUuid(uuid);
+    await scene.update({ grid });
+    return { type: scene.grid.type, hex: [CONST.GRID_TYPES.HEXODDR, CONST.GRID_TYPES.HEXEVENR, CONST.GRID_TYPES.HEXODDQ, CONST.GRID_TYPES.HEXEVENQ].includes(scene.grid.type) };
+  },
+
+  /**
+   * The party's formation record: the one tied to the party actor, adopted by
+   * the actor's create hook when it settles, or made here when none stands.
+   */
+  formation: async ({ partyId }) => {
+    const H = globalThis.__wc;
+    const { getFormations, adoptPartyActor } = await H.mod("formation/formation-model.mjs");
+    const party = game.actors.get(partyId);
+    const find = () => Object.values(getFormations()).filter((f) => f.actorId === partyId);
+    for (let n = 0; n < 50 && !find().length; n++) await H.sleep(200);
+    if (!find().length) await adoptPartyActor(party);
+    const found = find();
+    return { formationId: found[0]?.id ?? null, records: found.length };
+  },
+
+  /** The party's token adopted as the formation's, and the hex the formation stands in. */
+  partyToken: async ({ formationId, sceneId, tokenId }) => {
+    const H = globalThis.__wc;
+    const { getFormation, adoptPartyToken } = await H.mod("formation/formation-model.mjs");
+    const { trueHexOf } = await H.mod("formation/hex-stock-run.mjs");
+    const standing = () => getFormation(formationId);
+    // The token's create hook adopts it, unless the record names another token.
+    for (let n = 0; n < 50 && standing()?.tokenId !== tokenId; n++) await H.sleep(200);
+    if (standing()?.tokenId !== tokenId) await adoptPartyToken(formationId, game.scenes.get(sceneId).tokens.get(tokenId));
+    const formation = standing();
+    const here = trueHexOf(formation);
+    return { tokenId: formation.tokenId, sceneId: formation.sceneId, adopted: formation.tokenId === tokenId && formation.sceneId === sceneId, hex: here?.key ?? null, onMap: !!here?.offset };
+  },
 
   market: async ({ kind, cls, townUuid, traderId }) => {
     const H = globalThis.__wc;
@@ -370,12 +422,12 @@ const P = {
   },
 
   /** The hex-stock restock confirm, through its own path; see the header for the one read answered here. */
-  restock: async () => {
+  restock: async ({ formationId }) => {
     const H = globalThis.__wc;
-    const { getFormations } = await H.mod("formation/formation-model.mjs");
+    const { getFormation } = await H.mod("formation/formation-model.mjs");
     const { openStockDialog, trueHexOf } = await H.mod("formation/hex-stock-run.mjs");
-    const formation = Object.values(getFormations()).find((f) => trueHexOf(f));
-    if (!formation) return { opened: false, why: "no formation stands on a map" };
+    const formation = getFormation(formationId);
+    if (!formation || !trueHexOf(formation)) return { opened: false, why: "the party's formation does not stand on a map" };
     const here = trueHexOf(formation);
     const before = H.live();
     here.scene.getFlag = () => ({ [here.key]: { stocked: true } });
@@ -598,8 +650,23 @@ try {
   const shaped = await run(gm, P.shape, { traderId: trader.id, sceneId: scene.id });
   note("shaped", shaped);
   check("the trader holds a stack of three and the scene a door", shaped.stack === 3 && shaped.doors === 1, shaped);
-  const townUuid = await run(gm, P.town);
-  check("the kept market town stands (tools/live/markets.mjs builds it)", !!townUuid, townUuid);
+  const town = await gm.fixture("lib/window-town", "Actor", { name: "Window walk town", type: "acks-extras.location" });
+  const townUuid = town.uuid;
+  const marketed = await run(gm, P.town, { uuid: townUuid });
+  check("the town holds a market of its own", marketed.hasMarket === true && marketed.marketClass === 3, marketed);
+
+  // A square-grid scene would not do: the party's place is read as a hex only on a hex grid.
+  const hexGrid = { type: 2, size: 100, distance: 6, units: "mi" };
+  const hexScene = await gm.fixture("lib/window-hex-scene", "Scene", { name: "Window walk hex scene", active: false, navigation: false, width: 2200, height: 1600, grid: hexGrid });
+  const hexed = await run(gm, P.hexScene, { uuid: hexScene.uuid, grid: hexGrid });
+  check("the hex scene stands on a hex grid", hexed.hex === true, hexed);
+  const party = await gm.fixture("lib/window-party", "Actor", { name: "Window walk party", type: "acks-extras.party" });
+  const formed = await run(gm, P.formation, { partyId: party.id });
+  check("one formation record is tied to the party actor", !!formed.formationId && formed.records === 1, formed);
+  // The record is in place before the token, since the token's create hook adopts it against the record.
+  const partyToken = await gm.fixture("lib/window-party-token", "Token", { name: "Window walk party", actorId: party.id, x: 1000, y: 700 }, { parent: hexScene.uuid });
+  const placed = await run(gm, P.partyToken, { formationId: formed.formationId, sceneId: hexScene.id, tokenId: partyToken.id });
+  check("the party's token is its formation's and the formation stands in a hex", placed.adopted === true && placed.onMap === true, placed);
 
   await stage(gm, "sheets a Judge opens on a document");
   // A tabbed sheet's body takes what its header leaves, so it is held at a height a display can be.
@@ -630,7 +697,7 @@ try {
   await walkWindow(gm, input, "map modes", await run(gm, P.map, { which: "modes", cls: "MapModesApp" }));
   await walkWindow(gm, input, "terrain palette", await run(gm, P.map, { which: "palette", cls: "TerrainPaletteApp" }));
   await walkWindow(gm, input, "door", await run(gm, P.door, { sceneId: scene.id, cls: "DoorApp" }));
-  await walkWindow(gm, input, "trapbreak", await run(gm, P.trapbreak, { cls: "TrapbreakApp" }));
+  await walkWindow(gm, input, "trapbreak", await run(gm, P.trapbreak, { cls: "TrapbreakApp", formationId: formed.formationId }));
 
   await stage(gm, "market dialogs");
   for (const [kind, cls] of [["purchase", "PurchaseDialog"], ["commission", "CommissionDialog"], ["sell", "SellDialog"], ["venture", "VentureTradeDialog"]]) {
@@ -641,7 +708,7 @@ try {
   await walkWindow(gm, input, "Divide prompt", await run(gm, P.divide, { traderId: trader.id }));
   await walkWindow(gm, input, "importer contract", await run(gm, P.importerDialog));
   await walkWindow(gm, input, "pack macro", await run(gm, P.macro, { name: "Uninstall — Strip Equipment Data" }));
-  await walkWindow(gm, input, "restock confirm", await run(gm, P.restock));
+  await walkWindow(gm, input, "restock confirm", await run(gm, P.restock, { formationId: formed.formationId }));
 
   await stage(gm, "frames that scroll at a part root");
   await walkWindow(gm, input, "character sheet", await run(gm, P.sheet, { uuid: trader.uuid, name: "AcksCharacterSheet" }), { short: 300 });

@@ -3843,9 +3843,13 @@ one declared compendium.
 `lib/window-ability` (raised to observer for every seat at the player's step, and
 left so), `lib/window-spell`, the character `lib/window-trader`
 holding a stack of three, `lib/window-monster`, `lib/window-domain`, the scene
-`lib/window-scene` holding one door, and one `lib/window-sheet-<type>` for each
-remaining sheet type. Read and never driven: `markets/gate-town`, and the first
-formation standing on a map.
+`lib/window-scene` holding one door, the location `lib/window-town` holding a
+market of its own, the hex scene `lib/window-hex-scene`, the party
+`lib/window-party` with its token `lib/window-party-token` on that scene and the
+one formation record tied to it, and one `lib/window-sheet-<type>` for each
+remaining sheet type. A fixture found standing is brought to the shape a step
+needs at the step's start: the town to a market with a class override, the
+scene to a hex grid, the token to the formation's own.
 
 **Drive mechanics.**
 
@@ -3854,7 +3858,13 @@ formation standing on a map.
   wearing `acks-ui`. A 7px step leaves it, and `pointerdown` then fires with no
   capture and no resize. The driver's 40 steps over the distance hold.
 - A location with no market of its own is pruned at a GM's `ready`, so the market
-  windows open on the kept town.
+  windows open on a town given one (`system.market`, written as `emptyMarket()`
+  and then a class override).
+- A formation is a record in a world setting, not a document. The party actor's
+  create hook adopts it a moment after the create resolves, so the walk waits for
+  it and makes the record itself only when none stands. The token goes on after
+  the record, since the token's create hook adopts it against the record, and a
+  hex is read off the token only on a hex grid.
 - The restock confirm asks only whether a hex is stocked. The walk answers that
   one `getFlag` in the page for the synchronous length of the call, and writes
   nothing to the world.
