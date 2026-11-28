@@ -2590,13 +2590,14 @@ A whispered card prints user names in its header: crop the shot to the card body
 
 ## A failure throw on the cast card (Disfavored, Forgetful)
 
-A caster carrying Disfavored rolls a die on a divine cast, one carrying Forgetful on an arcane cast; a result in the band fails the spell (`cast-fail.mjs`; "The failure throw" in `MODEL.md`). The die and the band are printed figures read from the `conditions` document, so the recipe walks three states of the world: nothing imported, figures imported, and figures a Judge overrode. Offline: `tools/test-magic-cast.mjs` ("A condition's failure throw on a cast"), `tools/test-conditions.mjs` and `tools/importer/test-conditions-binding.mjs`, with mocked globals and an invented roll; they cannot say the dice show in chat or that the palette's status reaches the cast. Not walked.
+A caster carrying Disfavored rolls a die on a divine cast, one carrying Forgetful on an arcane cast; a result in the band fails the spell (`cast-fail.mjs`; "The failure throw" in `MODEL.md`). The die and the band are printed figures read from the `conditions` document, so the recipe walks three states of the world: nothing imported, figures imported, and figures a Judge overrode. Offline: `tools/test-magic-cast.mjs` ("A condition's failure throw on a cast"), `tools/test-conditions.mjs` and `tools/importer/test-conditions-binding.mjs`, with mocked globals and an invented roll; they cannot say the dice show in chat or that the palette's status reaches the cast. Walked 2026-11-27 on a test node, GM and Player seats, by a scripted probe of every step: 40 checks passed, with no console error on either seat, among them the figures the conditions import reads from the staged book against the page.
 
 ### Fixtures
 
 Found by marker, kept, built with `api.fixture` when none carries it.
 
-- `magic/fail-caster`: a character owned by the Player seat, with a class holding a divine tradition and an arcane tradition (keys `divine` and `arcane`) with a slot at the spells' level, and one spell of each list as an Item on it: `magic/fail-divine` (a damage row with an invented die, on the divine list) and `magic/fail-arcane` (the same, on the arcane list). Each spell's rows are rolled when the cast resolves, which is the observable that the cast went on.
+- `magic/fail-class`: a class Item (`acks-extras.class`) with two vancian traditions keyed `divine` and `arcane`, each with a first-level slot row.
+- `magic/fail-caster`: a character owned by the Player seat, bound to `magic/fail-class` with both traditions' pools written at zero spent, and one spell of each list as an Item on it: `magic/fail-divine` (a damage row with an invented die, on the divine list) and `magic/fail-arcane` (the same, on the arcane list). Each spell's rows are rolled when the cast resolves, which is the observable that the cast went on.
 - Figures: the world's own where the book is imported. To give a world figures with none imported, or to force a result, override the `conditions` document's `modifiers` table through the Ruledata Browser's override layer (`table-store.mjs` `setOverride("conditions", "modifiers", rows)`, with an invented `disfavored` row `{failDie: 10, failEdge: 10}` and `forgetful` row `{failDie: 10, failEdge: 3}`; the override replaces the whole table, so the walk clears it with `clearOverride` in its teardown). An edge equal to the die fails every cast, which is how the failing step is made certain; the passing step rigs `CONFIG.Dice.randomUniform` for one roll and restores it at once. A table another hand overrode blocks the walk.
 
 ### Steps
@@ -2614,6 +2615,8 @@ Each step starts by asserting the shape it needs: the caster carries only the co
 ### Drive mechanics
 
 A throw is not offered a press: the card's first section is read from `castCard.castFail` (`{condition, die, edge, rolled, failed, cite}`, with `judge: true` where the figures are a Judge's override, or `{condition, blank: true}` where none was made), which the walk reads from the message's flag beside the screen. A failed cast returns `failed: true` from `castSpellRun`; the Cast button on the Magic tab does not show it, so the card is the observable.
+
+The imported state needs the RR open on the GM seat: a node opens no book by itself, so connect the staged copy with `acksExtras.importer.connectBookUrl("rr", <staged path>, {remember: false, bridge: false})` and poll `bookOpen("rr")`, then re-read the one document with `cookbookImportTables(["conditions"])`. Start both without awaiting them in the page and poll a flag from the driver: the connect and the read outlast the driver's evaluate timeout, which surfaces as `timeout: Runtime.evaluate` and leaves the world unimported. A spell's list is the flag's `lists[].source`, which must name the tradition's key (`divine`, `arcane`) for the cast to go through it. `toggleStatusEffect(id, {active})` on the caster is the palette's own write. The rig reads from the top on any die: 0.975 throws a 1 (in the band), 0.025 the die's top (above it).
 
 ### Teardown
 

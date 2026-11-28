@@ -1476,3 +1476,36 @@ both rosters are empty and the links stand as above; ownership stays as the fixt
 recorders and the wrapped `warn` are restored and the open sheets closed.
 
 **Walk:** `tools/live/character-followers-views.mjs` carries steps 1 to 8.
+
+## Where a slot maximum and a ladder capacity come from
+
+The Magic tab's level slots in levels mode and a capacity-only tradition's figure each carry a tooltip
+naming their parts (`tabs/magic.mjs` `buildMagicTab`, `classes/casting.mjs` `stripHtml`). Walked
+2026-11-27 on a test node, GM seat, by a scripted probe: 7 checks passed, no console error.
+
+**Fixtures** (invented names, figures and page references; found by marker, kept):
+
+- `character-sheet/levels-class`: a class whose one vancian tradition has NO key, with a first-level
+  slot row giving levels 1 and 2. Levels mode is the class with no keyed tradition
+  (`cast-capacity.mjs` `listTraditions`); a keyed one puts the tab in lists mode and the level rows do
+  not draw.
+- `character-sheet/levels-caster`: a character at level 1 bound to it, with spells at levels 1, 2 and
+  3 (`character-sheet/levels-s1` to `-s3`; a level draws only where a spell stands) and stored maxima
+  equal to the row at level 1, above it at level 2 and with no row figure at level 3.
+- `classes/ladder-class` and `classes/ladder-caster`: a class whose one tradition names a `levelCap`
+  ladder of two rungs and has no slots or points, and a character at a level between the rungs.
+
+**Steps.**
+
+1. Open the levels caster on the Magic tab. *Observable:* level 1's `Slots used /` and its maximum carry
+   the class's slot-row tooltip with the class's page; level 2's maximum input is `is-overridden` and
+   its tooltip names the figure the class gives; level 3's tooltip is the section reference alone.
+2. Read the ladder caster's strip (`castingStripElement(actor, app)`). *Observable:* the capacity figure
+   is the rung at the character's level, and its tooltip names the ladder, the rung, the class, the
+   level and the class's page.
+
+**Drive mechanics.** The module's own sheet mounts the strip with `traditions: false`, so a capacity
+tradition draws there as its group's note (`noteTip`), not as the strip's figure; the strip's figure is
+the system sheet's, and building the element is how a probe reads it without switching the actor's sheet.
+
+**Teardown.** None: the fixtures are kept and the probe writes nothing else.

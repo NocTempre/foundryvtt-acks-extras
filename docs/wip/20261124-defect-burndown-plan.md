@@ -1299,3 +1299,115 @@ Not checked:
 
 To try: nothing was built on the batch's own approval, since no row changed
 what a user sees.
+
+### 2026-11-27, B17
+
+Nine rows held under the claim `burn-B17`, lane A on F-Test-1. Written in
+`main`'s tree; no topic opened. Two commits landed through the commit tool's
+full gate: cbcd1788 (build:packs 5 s, test 254 s, validate 422 s) and
+2cdff718 (2 s, 235 s, 422 s). Nothing is pushed.
+
+- Fixed, unreleased, in cbcd1788: T-0865 and T-0850.
+  - T-0865: a market's venture, extended-search and import writes run on one
+    writer, in order. While a GM is connected they are relayed to that GM's
+    client.
+  - T-0850: beastman gear holds references to the equipment row's figures and
+    resolves them at the swig and the hit, so a Judge's edit or a re-import
+    reaches gear that was already generated.
+- Fixed, unreleased, in 2cdff718: T-0643, T-0807, T-0854, T-0681 and T-0893.
+  - T-0893: a condition can put a failure throw on a cast. The die and the
+    band come from the conditions import. The recipes are in
+    `importer/books/rr/`, so the silo gate's book-roles baseline did not
+    grow. lib's apiVersion is now 104.
+  - T-0854: the level-only henchman kind follows Foundry's permissions. The
+    owner's words of 2026-11-27 supersede in part the 2026-11-25 henchmen
+    ruling.
+- Docs only, in 2cdff718: T-0731, measured over a full import, with nothing
+  to change. Influence's MODEL and DECISIONS record why its kind reader stays.
+- Released before this batch: T-0901. Its slice shipped in 09d7c239
+  (v2026.11.26), and the kept walk confirmed it.
+- Findings registered `new` for B21: T-0945 (market writes still outside the
+  write chain) and T-0951 (the vendored design system's rules with no caps
+  seam).
+- Design choices made inside fixes, and how each meets the three principles:
+  - The failure figures are imported slots that a Judge can override in the
+    Ruledata Browser. With nothing imported, the row is blank and carries its
+    page reference.
+  - Each casting figure's tooltip names its parts. A typed maximum is marked
+    as typed and names the class's figure it replaced.
+
+Walked live on F-Test-1 (lane A's node; nobody else seated; capture ports
+9483 to 9485):
+
+- T-0901: magic-spell-die, 30 pass, 0 fail, GM and Player seats, no console
+  error on either.
+- T-0865: probe 8/8 on the GM, Player and Assistant GM seats. The unchained
+  control write lost one write, as reported, and the chained writes all
+  landed in order.
+- T-0850: probe 5/5, then lib-aura-swig 102 pass, 0 fail.
+- T-0731: the measure ran over the node's full import (1,982 actors).
+- T-0893: probe 40/40 on the GM and Player seats, no console error. The
+  conditions import ran from the staged book, and the die and band it read
+  equal the page's. That comparison was done locally and is not recorded
+  here.
+- T-0643: probe 2/2 on the GM seat. T-0807: probe 5/5 on the GM seat; the
+  data and the drawn tab agree.
+- T-0681: GM seat, character sheet. Under System style the seamed labels draw
+  in the body face. Under Book style they keep the display face.
+  `--acks-font-display` resolves to core's `--font-h1` under System style, so
+  headings keep Foundry's heading face.
+- T-0854: henchmen-owner-controls 45/45, then a Player-seat probe 10/10. The
+  probe covered a blank level refused with nothing posted, and the Player's
+  level-only post for its own character naming the employer and charging its
+  purse. Its only console lines were the notices' own echoes.
+
+Deleted and kept:
+
+- Kept on F-Test-1: `magic/fail-class`, `magic/fail-caster`,
+  `magic/fail-divine`, `magic/fail-arcane`, `classes/ladder-class`,
+  `classes/ladder-caster`, `character-sheet/levels-class`,
+  `character-sheet/levels-caster` with its three spells, and
+  `markets/b17-relay-probe`.
+- The world's conditions document was re-imported from the staged book.
+- `henchmen/owner-market` keeps one closed posting from the probe.
+  `henchmen/owner-employer`'s purse was funded by the mint and then sunk back
+  to its starting figure.
+- Swept, by tracked uuid: each probe's cards (the T-0854 probe's one card: 1
+  removed, 0 missing, 0 refused).
+
+Checked offline only:
+
+- Both landings' full gates.
+- For the move of the conditions recipes: `check-silos` ok,
+  `test-conditions-binding` 295, and `test-recipe-pages` 3698 against the
+  staged books.
+
+Not checked:
+
+- T-0893: concentration still ends before the throw. The condition's end on
+  prayer or study is unbuilt (`docs/lib/ROADMAP.md`).
+- T-0681: the vendored rules (T-0951).
+- T-0945 and T-0951 are registered, not fixed.
+- The generated site reference's architecture page was already stale before
+  this batch and was not regenerated.
+- Keyboard reach, a large type size and narrow widths. No window's layout
+  changed. The batch added one card row, some tooltips, and an option that a
+  Player's search window now shows.
+
+To try, each built on the batch's own approval from the board
+<https://claude.ai/artifact/MZDeaNcY7kf4eaiYadrBRo>:
+
+- A cast by a Disfavored caster (a divine spell) or a Forgetful caster (an
+  arcane spell), with the conditions import run: the cast's card in the Chat
+  tab gains a "Failure throw" row. Hover it for the throw's parts.
+- The system's character sheet, the casting strip under the class field:
+  hover a capacity-only tradition's figure.
+- The module's character sheet, Magic tab, for a class with levels-mode
+  slots: hover a level's Slots count. Type a maximum over the class's figure
+  and it is marked as typed.
+- A place's sheet, Post a search window, seated as a Player who owns a
+  character there: "Henchmen by level" is offered, and posting it charges
+  that character's purse.
+- `Settings tab → Game Settings → ACKS II — Extras → ACKS look` set to
+  System style: the module's labels drawn in the display face take
+  Foundry's body face.

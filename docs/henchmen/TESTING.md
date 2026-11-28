@@ -1340,6 +1340,16 @@ by id; a card's author sees the card and its buttons, so a button's press is
 the check that the handler refuses. The loyalty-figure check assumes the
 entry's delta does not reach the score's upper bound.
 
+The script does not drive the Player's own submit; a probe did (2026-11-27,
+10 checks). `owner-employer` holds no coin, so a Player's level-only post for
+it is refused with `ACKS-LIB.money.insufficient` and nothing is posted: fund it
+first from the GM seat with `lib/money.mjs` `mintCoin`, and afterwards
+`sinkCoin` what is left so the purse reads as it did. Funded, the post names
+the employer, records the week's fee in `feesPaid` and lowers the purse by it.
+A blank level is refused with `posting.error.level-required` and posts
+nothing. Foundry echoes each notice to the console, so a console recorder
+that compares against the notices' text keeps them apart from real errors.
+
 **Teardown.** The fixtures stay. The cards the run's calamities and transfers
 posted are tracked by id on the GM seat and swept by that list alone
 (`api.sweepTracked`), as is the fee card the Judge's post throws. The world's
