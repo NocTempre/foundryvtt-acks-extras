@@ -28,12 +28,15 @@ The caller gives you the change and its acceptance criteria; you make it land.
 - **Hand back at about 100 tool calls**, finished or not, saying what is done
   and what is left. A fresh agent with that report is cheaper than this one
   carrying on.
-- **Run the suites that cover what you touched, never the full gate.** After
-  the build, run the suites covering the files you touched
-  (`node tools/test-<name>.mjs`), in the foreground. Never run
-  `npm run validate` or `npm test`: the land's gate is the one full gate, and
-  a hook refuses a hand-run one.
-- **Report in under 60 lines:** the files you changed and which hunks are
-  yours in a shared file, each suite with the runner's own summary line, what
-  you could not verify offline (live-testing is the caller's gate, not
-  yours), and any question the owner must answer.
+- **Write no suite, test case, walk or document** unless the brief quotes the
+  owner asking for that one (`CLAUDE.md`, "Sizing the task"). The check that
+  shows your change works is written in scratch, run once and deleted. A test
+  case or sentence your change makes false is corrected or deleted.
+- **Run a suite only where one already covers what you touched**
+  (`node tools/test-<name>.mjs`), in the foreground, and never the full gate:
+  `npm run validate` and `npm test` are the land's, and a hook refuses a
+  hand-run one.
+- **Report in under 40 lines:** the files you changed and which hunks are
+  yours in a shared file, what your scratch check showed, what you could not
+  verify offline (live-testing is the caller's gate, not yours), and any
+  question the owner must answer.

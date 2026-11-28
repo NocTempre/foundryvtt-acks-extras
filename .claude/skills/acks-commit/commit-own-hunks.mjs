@@ -78,6 +78,10 @@
  *   link     untracked directories joined into the clone by a link. Default: ["node_modules"]
  *   tooling  a regex over paths whose change makes a gate result stale for every file
  *   timeoutMinutes  per command line, default 30
+ *   asked   the owner's words asking for the checks or documents this change adds. Without
+ *            it a tree that adds more lines of them than of product, past a small allowance,
+ *            is refused (`CLAUDE.md`, "Sizing the task"). `postgate` holds a landed topic's
+ *            commits to the same count
  *
  * Exit status: 0 done, 1 refused, 2 usage, 3 the base moved (gate again), 4 the shared index
  * holds another session's staging (wait for its commit), 5 the landing lease was still held
@@ -92,7 +96,13 @@ import { acquire, holds } from "./lease.mjs";
 
 const EXIT = { refused: 1, usage: 2, movedBase: 3, peerStaging: 4, leaseHeld: 5 };
 /** The keys change.json accepts; any other is refused, since a key the tool ignores commits less than the change says. */
-const CHANGE_KEYS = ["files", "added", "removed", "mode", "mine", "leave", "adopt", "gate", "carry", "expect", "link", "tooling", "timeoutMinutes"];
+const CHANGE_KEYS = ["files", "added", "removed", "mode", "mine", "leave", "adopt", "gate", "carry", "expect", "link", "tooling", "timeoutMinutes", "asked"];
+/** Paths whose added lines are checks and documents. `CHANGELOG.md` is compiled, and is neither. */
+const UPKEEP = /^(tools\/(.*\/)?test-[^/]*$|tools\/(live|toolchain-tests)\/|docs\/|(?!CHANGELOG\.md$)[^/]+\.md$)/;
+/** Paths whose added lines are product: what the zip ships, and what the importer and the packs are built from. */
+const PRODUCT = /^((scripts|templates|styles|lang|vendor|register|cookbook)\/|tools\/pack-data|module\.json$)/;
+/** Added lines of checks and documents a change carries with no ask: a ruling's entry, a corrected case. */
+const UPKEEP_FREE = 40;
 /** Minutes a run waits for the landing lease where `--wait` gives none. */
 const WAIT_MINUTES = 20;
 const LOCK_TRIES = 8;
@@ -208,6 +218,7 @@ function readChange({ resolved = true } = {}) {
     const taken = JSON.parse(fs.readFileSync(at("record.json"), "utf8")).paths;
     if (taken) ({ files, added } = taken);
   }
+  if (raw.asked !== undefined && (typeof raw.asked !== "string" || !raw.asked.trim())) refuse('"asked" quotes the owner\'s words, as a string', EXIT.usage);
   const modeOnly = Object.keys(modes).filter((f) => !(f in files) && !added.includes(f));
   const all = [...Object.keys(files), ...added, ...removed, ...modeOnly].sort();
   return {
@@ -226,7 +237,27 @@ function readChange({ resolved = true } = {}) {
     link: raw.link ?? ["node_modules"],
     tooling: raw.tooling ? new RegExp(raw.tooling) : GATE_TOOLING,
     timeoutMs: (raw.timeoutMinutes ?? 30) * 60_000,
+    asked: raw.asked ?? null,
   };
+}
+
+/**
+ * Refuse a change that adds more lines of checks and documents than of
+ * product, past the allowance, where change.json quotes no ask for them. Only
+ * added lines count, so a change that corrects or deletes either passes.
+ */
+function refuseUpkeep(from, to, asked) {
+  if (asked) return;
+  let upkeep = 0;
+  let product = 0;
+  for (const line of git(["diff", "--numstat", "--no-renames", from, to]).split("\n")) {
+    const [add, , file] = line.split("\t");
+    if (!file || add === "-") continue;
+    if (UPKEEP.test(file)) upkeep += Number(add);
+    else if (PRODUCT.test(file)) product += Number(add);
+  }
+  if (upkeep <= UPKEEP_FREE || upkeep <= product) return;
+  refuse(`the change adds ${upkeep} line(s) of checks and documents (suites, walks, docs/) to ${product} of product. A check is written in scratch, run and deleted, and a document waits for the owner's ask (CLAUDE.md, "Sizing the task"). Take them out, or quote the owner's ask for them under "asked" in change.json`);
 }
 
 /** The working tree's zero-context hunks against HEAD for one text file. */
@@ -651,6 +682,7 @@ function build({ shared = false } = {}) {
   const tree = git(["write-tree"], { env }).trim();
   const changed = changedPaths("HEAD", tree).sort();
   if (JSON.stringify(changed) !== JSON.stringify(change.all)) refuse(`the tree changes [${changed.join(", ")}] and change.json names [${change.all.join(", ")}]`);
+  refuseUpkeep("HEAD", tree, change.asked);
   return { tree, head: revParse("HEAD"), leftOut };
 }
 
@@ -977,6 +1009,8 @@ async function commit({ carry = false } = {}) {
 async function postgate() {
   const sha = argv[1] && !argv[1].startsWith("--") ? revParse(`${argv[1]}^{commit}`) : refuse("postgate takes a commit", EXIT.usage);
   const change = readChange();
+  // A topic's commits are made by hand in its worktree, so its landing is where they are counted.
+  refuseUpkeep(git(["merge-base", "HEAD", sha]).trim(), sha, change.asked);
   freshClone(change, sha, null);
   let run;
   try {

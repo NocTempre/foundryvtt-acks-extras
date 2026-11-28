@@ -55,10 +55,10 @@ How much one agent and one session carry:
 
 - **One slice, one agent.** A finished agent is not resumed with new work; the
   next slice gets a fresh agent and a fresh brief.
-- **A session works one batch of about ten ledger rows**, then hands the next
-  batch to a new session. Findings made on the way are registered, and are
-  fixed in the batch that picks them up. A printed value found in source is
-  the exception: the work that finds it fixes it
+- **A session works about ten ledger rows** and reports to the owner
+  (`docs/wip/20261128-work-queue.md`). Findings made on the way are
+  registered, and are fixed by the session that picks them up. A printed value
+  found in source is the exception: the work that finds it fixes it
   (`.claude/rules/ip-doctrine.md`).
 - **Every agent and session starts on a model chosen for its work.** The
   owner: "always select agent model intentionally". Picking one of the five agents
@@ -76,10 +76,10 @@ How much one agent and one session carry:
 - **A new phase is a clean session, its own orchestrator.** The owner: "when
   launching a new phase, launch a clean session as orchestrator. End these
   long chains once the plan is architected". A planning session ends once its
-  plan is written. A phase session reads the plan, runs its own agents,
-  appends its results to the plan, corrects the next phase's start prompt and
-  reports to the owner; it starts no session that reports back to it. The plan
-  file is the only hand-over.
+  plan is written. A phase session reads the plan, runs its own agents and
+  reports to the owner; it starts no session that reports back to it. What it
+  built is its commits and the ledger's rows: it writes into the plan only
+  what the next phase cannot read from those.
 
 ## Layout
 
