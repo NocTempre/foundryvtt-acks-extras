@@ -921,8 +921,8 @@ try {
     const bright0 = await both((v) => v.line && v.level === "bright", "before a radius, inside the light's bright radius, the line reads Bright light", same(ambientTip));
     chk("LH-1", "the line's words are the stage's name", bright0.g.text === (await levelWord("bright")), { text: bright0.g.text });
     await setRadius("4");
-    const day = await both((v) => v.level === "daylight", "a Daylight radius saved from the window redraws the open sheet to Daylight", same(`${ambientTip} · RR p. 228`));
-    chk("LH-2", "the daylight line's tooltip names a placed light (by its name) and ends on the page reference", !!day.g.tip && day.g.tip.startsWith(ambientTip) && day.g.tip.endsWith("RR p. 228"), { startsOk: day.g.tip?.startsWith(ambientTip) });
+    const day = await both((v) => v.level === "daylight", "a Daylight radius saved from the window redraws the open sheet to Daylight", same(`${ambientTip} · RR p.228`));
+    chk("LH-2", "the daylight line's tooltip names a placed light (by its name) and ends on the page reference", !!day.g.tip && day.g.tip.startsWith(ambientTip) && day.g.tip.endsWith("RR p.228"), { startsOk: day.g.tip?.startsWith(ambientTip) });
     await at(B);
     await both((v) => v.level === "bright", "the party token moved past the radius reads Bright light by the light's own radius", same(ambientTip));
     await at(C);
@@ -931,7 +931,7 @@ try {
     const dark = await both((v) => v.level === "dark" && v.line, "moved out of every radius it reads Dark");
     chk("LH-2", "a Dark line carries no tooltip", dark.g.tip === null && dark.p.tip === null && dark.g.text === (await levelWord("dark")), { gm: dark.g.tip, player: dark.p.tip });
     await at(A);
-    await both((v) => v.level === "daylight", "moved back inside the radius it reads Daylight again", same(`${ambientTip} · RR p. 228`));
+    await both((v) => v.level === "daylight", "moved back inside the radius it reads Daylight again", same(`${ambientTip} · RR p.228`));
     await run(gm, P.openLightConfig, { sceneId: W.scene, lightId: ld.lightId });
     await run(gm, P.typeDaylight, { sceneId: W.scene, lightId: ld.lightId, text: "", save: true });
     await both((v) => v.level === "bright", "the radius cleared from the window with the token inside redraws the line to Bright light", same(ambientTip));

@@ -2043,8 +2043,6 @@ by a scratch driver through the capture driver; no walk script is kept.
 - A shield in hand carries no `hand` flag; tell it by `system.equipped`.
 - Report keys, booleans and counts from a scripted step, never a cost's text:
   the cost is the Judge's book's.
-- A page the import recorded reads `RR p.294`, with no space, beside the shipped
-  `RR p. 294`: match a tooltip's page with `/RR p\.\s*\d+/`.
 - The module sheet's controls: `[data-action="weaponSetSwitch"][data-set][data-gesture]`,
   `[data-action="weaponSetRemember"]`, `select[data-weapon-set-slot]`, and
   `[data-action="pickUpItem"]` on a gear row; the grip cell is
@@ -2160,8 +2158,6 @@ All kept and found by marker:
   `#tooltip`'s text after about a second, then `game.tooltip.deactivate()`. It
   works with the pane hidden; the canvas errors a hidden pane logs come from
   its 0×0 size.
-- A tooltip from the import's own cite is spelled `RR p.129`; one the module
-  ships is spelled `RR p. 129`. The two spellings tell the paths apart.
 - Embedding a world item's copy: `delete data._id` before
   `createEmbeddedDocuments`. A `-=_id` key fails validation.
 - A maneuver blank on a world that imported the tables: import

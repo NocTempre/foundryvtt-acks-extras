@@ -366,7 +366,7 @@ await ok("a Strength-scaled check with a modifier and no imported factor is not 
   assert.equal(seen.formulas.length, 0, "no die was thrown");
   const result = await rollAbilityForParty(party("Birch"), { key: "name:dungeonbashing", name: "Dungeonbashing" });
   assert.deepEqual([result.rolled, result.cannot, result.unthrown], [0, [], ["Birch"]], "the audit leaves the member out and files them as not thrown");
-  assert.match(seen.created.at(-1).content, /Not thrown for Birch \(RR p\. 267\)\./);
+  assert.match(seen.created.at(-1).content, /Not thrown for Birch \(RR p\.267\)\./);
   assert.doesNotMatch(seen.created.at(-1).content, /cannot attempt/);
   strong.system.scores = { str: { mod: 0 } };
   dice.push(11);
@@ -386,7 +386,7 @@ await ok("the party check's card words a member it did not throw for apart from 
   const rows = await rollPartyCheck(party("Birch", "Oak"), "dungeonbashing", { spend: false });
   assert.equal(rows, 1, "only the member with nothing owed rolled");
   const card = seen.created.at(-1).content;
-  assert.match(card, /Not thrown for Birch \(RR p\. 267\)\./);
+  assert.match(card, /Not thrown for Birch \(RR p\.267\)\./);
   assert.doesNotMatch(card, /Cannot attempt/, "a missing figure is never reported as incapable");
   reset();
   assert.equal(await rollPartyCheck(party("Birch"), "dungeonbashing", { spend: false }), 0, "nobody thrown");

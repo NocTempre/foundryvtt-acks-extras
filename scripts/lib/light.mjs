@@ -721,7 +721,7 @@ export function ambientDaylight(lightDoc) {
 /** The page naming the sky's daylight, shown beside a reading the sky decided. */
 const SKY_CITE = "RR ch. 6";
 /** The page naming a light's daylight band, shown beside a reading a light's daylight decided. */
-const DAYLIGHT_BAND_CITE = "RR p. 228";
+const DAYLIGHT_BAND_CITE = "RR p.228";
 
 /** A source's own name, or null when it has none. */
 const sourceName = (thing) => String(thing?.name ?? "").trim() || null;

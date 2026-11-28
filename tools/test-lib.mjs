@@ -2959,7 +2959,7 @@ t("lightLevelAt: a magic light's daylight radius lights its reach as daylight, i
   // 30' of daylight on a yard scene (5 yd a square, so 20px a yard): 10 yd, 200px.
   const bearer = lightTok(0, 0, { actor: effectActor([{ id: "e1", daylight: "30" }]) });
   const near = litScene({ units: "yd", distance: 5, tokens: [bearer] });
-  assert.deepEqual(lightLevelAt(near, { x: 50 + 150, y: 50 }), { level: "daylight", by: "light", source: SRC("token", null, "RR p. 228") });
+  assert.deepEqual(lightLevelAt(near, { x: 50 + 150, y: 50 }), { level: "daylight", by: "light", source: SRC("token", null, "RR p.228") });
   assert.equal(lightLevelAt(near, { x: 50 + 250, y: 50 }).level, "dark", "past ten yards");
   assert.equal(lightLevelAt(litScene({ tokens: [bearer] }), { x: 50 + 250, y: 50 }).level, "daylight", "the same 30' on a feet scene reaches 250px");
 
@@ -3012,8 +3012,8 @@ t("lightLevelAt: an ambient light's daylight radius lights its reach as daylight
   // The lamp is 30 units away; core's bright radius is 20, the flag's daylight radius 35.
   const night = (lamp, rest = {}) => litScene({ darkness: 0.9, lights: [lamp], ...rest });
   const flagged = ambient(350, 50, { bright: 20, dim: 40 }, { daylight: 35, name: "Test Lamp" });
-  assert.deepEqual(lightLevelAt(night(flagged), origin), { level: "daylight", by: "light", source: SRC("ambient", "Test Lamp", "RR p. 228") });
-  assert.deepEqual(lightLevelOf({ ...lightTok(0, 0), parent: night(flagged) }), { level: "daylight", by: "light", source: SRC("ambient", "Test Lamp", "RR p. 228") });
+  assert.deepEqual(lightLevelAt(night(flagged), origin), { level: "daylight", by: "light", source: SRC("ambient", "Test Lamp", "RR p.228") });
+  assert.deepEqual(lightLevelOf({ ...lightTok(0, 0), parent: night(flagged) }), { level: "daylight", by: "light", source: SRC("ambient", "Test Lamp", "RR p.228") });
 
   // The flag blank: the light is the bright light core's radius states, and still names itself.
   for (const blank of [undefined, null, "", 0]) {
@@ -3034,7 +3034,7 @@ t("lightLevelAt: an ambient light's daylight radius lights its reach as daylight
   // the next band down is whatever else reaches.
   const backup = lightTok(0, 0, { name: "Test Bearer", light: { bright: 0, dim: 12 } });
   const reading = (over) => lightLevelAt(night(ambient(350, 50, { bright: 20, dim: 40, ...over.config }, { daylight: 35, ...over.light }), { tokens: [backup] }), origin);
-  assert.deepEqual(reading({}), { level: "daylight", by: "light", source: SRC("ambient", null, "RR p. 228") });
+  assert.deepEqual(reading({}), { level: "daylight", by: "light", source: SRC("ambient", null, "RR p.228") });
   assert.deepEqual(reading({ config: { darkness: { min: 0, max: 0.5 } } }), { level: "dim", by: "light", source: SRC("token", "Test Bearer") }, "outside its activation range");
   assert.deepEqual(reading({ light: { hidden: true } }), { level: "dim", by: "light", source: SRC("token", "Test Bearer") }, "hidden");
   assert.deepEqual(reading({ config: { negative: true } }), { level: "dim", by: "light", source: SRC("token", "Test Bearer") }, "a darkness source");
@@ -3079,7 +3079,7 @@ t("lightLevelAt: the source is chosen by the largest reach, then by kind order, 
   assert.equal(lightLevelAt(litScene(), origin, { extra: [{ x: 50, y: 50, daylight: 5, bright: 5 }] }).source.cite, null, "a caller's own point names no page");
   globalThis.acksExtras = { ...(globalThis.acksExtras ?? {}), formation: { carriedLightPoints: () => [{ x: 50, y: 50, daylight: 6, bright: 6, dim: 6 }] } };
   try {
-    assert.deepEqual(lightLevelAt(litScene(), origin).source, SRC("column", null, "RR p. 228"));
+    assert.deepEqual(lightLevelAt(litScene(), origin).source, SRC("column", null, "RR p.228"));
     assert.equal(kindOf(litScene(), { extra: [{ x: 50, y: 50, daylight: 6, bright: 6 }] }), "column", "equal reach: the column before extra");
   } finally {
     delete globalThis.acksExtras.formation;

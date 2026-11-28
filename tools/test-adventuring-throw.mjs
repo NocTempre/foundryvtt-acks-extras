@@ -334,7 +334,7 @@ await ok("Dungeonbashing takes the thrower's Strength at the imported factor, as
     assert.equal(adventuringThrow(strong, "dungeonbashing", { strength: false }).target, 17, "a caller that itemizes Strength reads the bare figure");
     assert.equal(adventuringThrow(strong, "climb").target, 7, "no other Adventuring throw takes it");
     assert.equal(bashRow().value, "11+", "the Rolls tab shows the figure with Strength in it");
-    assert.match(bashRow().tip, new RegExp(`${LANG["ACKS-FORMATION.doors.mod.str"]} \\+6 \\(RR p\\. 267\\)`), "its tooltip names the part and its page");
+    assert.match(bashRow().tip, new RegExp(`${LANG["ACKS-FORMATION.doors.mod.str"]} \\+6 \\(RR p\\.267\\)`), "its tooltip names the part and its page");
   } finally {
     unregisterTable(FORMATION_DOC, "test");
   }

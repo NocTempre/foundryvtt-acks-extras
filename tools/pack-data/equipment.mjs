@@ -167,7 +167,7 @@ const render = (st) => \`<div style="display:grid;gap:.75rem;align-content:start
   <fieldset><legend>Fighting styles (weapon style proficiencies)</legend>
     <p class="notes">How the character is trained to hold weapons — the book calls these <em>fighting styles</em>;
       character sheets and class tables often call the same thing <em>weapon style proficiencies</em>.
-      The single-weapon and missile styles are written on every profile and are not listed (RR p. 15).</p>
+      The single-weapon and missile styles are written on every profile and are not listed (RR p.15).</p>
     \${STYLES.map(([k, l]) => box("style", k, l, on(st.styles, k))).join("")}
   </fieldset>
   <fieldset><legend>Weapon proficiency</legend>

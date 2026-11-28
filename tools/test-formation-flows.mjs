@@ -7386,8 +7386,6 @@ await scenario("the door window: one per door, the basher is the selected token,
     const blankFoot = render("door-footer.hbs", ctx);
     assert.equal([...blankFoot.matchAll(/<button[^>]*>/g)].every((m) => m[0].includes("disabled")), true, "both footer buttons are disabled");
     assert.match(render("door.hbs", ctx), /acks-extras-door-needs-figure">—</, "the needs figure is blank");
-    assert.equal(lang["ACKS-FORMATION.doors.page.bash"], "RR p. 267", "the bash reference is the page's");
-    assert.equal(lang["ACKS-FORMATION.doors.page.grid"], "RR p. 266", "the door grid reference is the page's");
     assert.equal(lang["ACKS-FORMATION.doors.spikeHint"].includes("most a door holds"), true, "the spike count's tooltip");
 
     /* --- the picture frame is the icon module's glyph, and absent without it --- */

@@ -933,8 +933,8 @@ const stripOf = (id) => {
 
   // Every seat's title carries a tooltip from the same figures, ending in the page it cites.
   for (const [mode, html, key, ending] of [
-    ["Dungeon", headOf(gmDelve), "delveTip", /\(RR p\. 263\)$/],
-    ["City", cityHead, "cityTip", /\(RR p\. 263\)$/],
+    ["Dungeon", headOf(gmDelve), "delveTip", /\(RR p\.263\)$/],
+    ["City", cityHead, "cityTip", /\(RR p\.263\)$/],
     ["Wilderness", head, "journeyTip", /\(RR ch\. 6, Wilderness Expeditions\)$/],
   ]) {
     assert.ok(tipOf(html)?.startsWith(`ACKS-FORMATION.frame.head.${key} `), `${mode}: the Judge's title carries its tip`);

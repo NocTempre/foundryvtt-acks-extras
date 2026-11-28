@@ -3001,7 +3001,7 @@ await ok("a holder's row has a pace pick listing each imported size; a non-holde
   load();
   const bare = rowOf(buildCrossingView(formation), "Alder").pace;
   assert.deepEqual(bare.options.map((o) => o.label), ["Normal"], "no unpriced pace is offered");
-  assert.deepEqual([bare.disabled, bare.tip], [true, "RR pp. 269-270"], "disabled, the page reference alone");
+  assert.deepEqual([bare.disabled, bare.tip], [true, "RR p.269-270"], "disabled, the page reference alone");
   load({ pace: { crawlPacePenalties: [4, 9] } });
   assert.deepEqual(rowOf(buildCrossingView(formation), "Alder").pace.options.map((o) => o.label), ["Normal"], "a climb reads the climb's pair, not the crawl's");
 });

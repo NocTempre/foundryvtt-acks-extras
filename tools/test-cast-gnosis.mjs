@@ -691,7 +691,7 @@ t("a finding with no table to cite shows the shipped page of its figure; one a J
 
 t("every reason a mark is not written, every figure's shipped page and every pace and outcome word has a string", () => {
   for (const reason of ["noFigure", "replay", "failed", "notOwner", "noSet", "setLost"]) assert.ok(realLoc(`${ROOT}.reason.${reason}`));
-  for (const figure of ["damageOnBotch", "creates", "stigmaOnFailure", "souls", "rest", "rite", "grid", "pace", "degrees", "mishap"]) assert.match(realLoc(`${ROOT}.cite.${figure}`), /p\. \d+/);
+  for (const figure of ["damageOnBotch", "creates", "stigmaOnFailure", "souls", "rest", "rite", "grid", "pace", "degrees", "mishap"]) assert.match(realLoc(`${ROOT}.cite.${figure}`), /p\.\d+/);
   for (const key of ["hasty", "regular", "methodical"]) assert.ok(realLoc(`${ROOT}.pace.${key}`));
   for (const key of ["success", "failure", "botch", "passed", "failed"]) assert.ok(realLoc(`${ROOT}.outcome.${key}`));
 });
