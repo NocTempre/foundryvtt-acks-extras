@@ -46,21 +46,9 @@ modifier tables, proficiency boxes included.
   figure on morale rolls reaches the obedience roll of RR 167 is a reading of
   RR 507-515 nobody has made; until it is, a Judge adds one through the
   adjustment row.
-- **Conditions are read when the page opens.** The modifier hook fires once
-  per open, so a condition gained while the page is up is not on it.
-
-## 4. A dialog keeps the target it was opened for
-
-The dialog takes its target when it opens, from the caller or from the first
-targeted token (`openingTarget` in `scripts/influence/actor-data.mjs`), and the
-modifier hook's rows are that target's. Reset defaults reads the current target
-again (`#onResetDefaults` in `scripts/influence/influence-app.mjs`) without
-firing the hook again, so a dialog opened against one token switches to
-whichever token is targeted when Reset is pressed while keeping the first
-target's standing rows. The code comment calls the re-read deliberate. Not
-built: a dialog that keeps the target it was opened for, or a Reset that
-re-fires the hook for the new one. That needs a ruling first, since the re-read
-is how a newly selected token is picked up.
+- **Conditions are read when the page opens.** The modifier hook fires when the
+  page opens, when it takes another target and on Reset defaults, so a
+  condition gained while the page is up is not on it until one of those.
 
 ## 5. Result text arrives through the importer (T-0512)
 

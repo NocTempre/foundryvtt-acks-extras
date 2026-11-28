@@ -2,6 +2,7 @@
 import { acksExtras, assertAcksSystem } from "../namespace.mjs";
 import { registerHandler } from "../lib/sockets.mjs";
 import InfluenceApp from "./influence-app.mjs";
+import { collectModifiers } from "./modifier-hook.mjs";
 import AttitudeData from "./attitude-data.mjs";
 import AttitudeSheet from "./attitude-sheet.mjs";
 import {
@@ -46,7 +47,11 @@ const ATTITUDE_TYPE = `${MODULE_ID}.attitude`;
  * The hook is handed the target the page will use: the one the caller names,
  * else the actor of the user's first targeted token, and never the actor
  * itself. The same resolved target goes on to the constructor, so a listener
- * and the page cannot disagree about who is across the table.
+ * and the page cannot disagree about who is across the table. The open dialog
+ * fires the hook again, through the same `collectModifiers`, whenever it takes
+ * another target; the caller's own rows go on with `callerModifiers` so the
+ * dialog can keep them while the listeners' rows are replaced. A dialog whose
+ * caller named its target does not follow the user's targeting (`followTarget`).
  *
  * Deliberately synchronous. See docs/influence/DECISIONS.md, "Opening the
  * roller stays synchronous so a constructor throw reaches the caller".
@@ -56,20 +61,11 @@ const ATTITUDE_TYPE = `${MODULE_ID}.attitude`;
  *   synchronous, the render is core's and is async.
  */
 function openInfluenceApp(actor = null, options = {}) {
-  const modifiers = [...(options.modifiers ?? [])];
   const targetActor = openingTarget(actor, options.targetActor);
-  try {
-    Hooks.callAll(HOOKS.INFLUENCE_MODIFIERS, {
-      actor,
-      targetActor,
-      mode: options.mode ?? null,
-      modifiers,
-    });
-  } catch (err) {
-    // A listener's own throw must not stop the roller from opening.
-    console.error(`${MODULE_ID} | ${HOOKS.INFLUENCE_MODIFIERS} listener failed`, err);
-  }
-  return new InfluenceApp({ actor, ...options, targetActor, modifiers }).render(true);
+  const callerModifiers = options.modifiers ?? [];
+  const modifiers = collectModifiers({ actor, targetActor, mode: options.mode ?? null, callerModifiers });
+  const followTarget = !options.targetActor;
+  return new InfluenceApp({ actor, ...options, targetActor, modifiers, callerModifiers, followTarget }).render(true);
 }
 
 /** One conditions entry as the wording of its row. */

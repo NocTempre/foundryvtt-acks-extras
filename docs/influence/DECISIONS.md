@@ -24,3 +24,30 @@ because it changed influence's answers.
 
 **Rejected.** Merging the two readers. Giving lib the name matchers, which
 would let a scope fire on a guess.
+
+## 2026-11-28 — The dialog follows the current target (T-0378)
+
+Ruled: the influence dialog uses the target the user has now, not the one it
+was created for. While it is open it hears the seat's own `targetToken`
+changes; a different actor takes the page, the modifier hook fires again for
+that actor and its rows replace the previous target's, and a target cleared to
+none keeps the one the dialog has. Reset defaults fires the hook for the target
+it reads, and opening, following and Reset all go through one function
+(`collectModifiers`), so the target on the page and the standing rows beside it
+cannot come from two pairings. The caller's own rows are kept apart from the
+listeners' so a change of target replaces only the latter. A dialog whose
+caller named its target (a morale page opened from a creature's sheet, a
+hiring page's candidate, a trade's location) stays on that actor: the name is
+the caller's choice, and the user's targeting is not asked to override it.
+
+**Rejected.** A dialog that keeps the target it was opened for, the
+alternative the roadmap offered beside a Reset that re-fires the hook: it left
+the page on a token the user had stopped targeting, with Reset the one way to
+move it and the first target's rows still on it after.
+
+**Not changed.** The system's attack dialog has the same complaint and stays
+the system's: the owner declined a module workaround for it on 2026-11-03.
+
+**Cost.** The hook fires on every change of target while the dialog is open,
+so a listener doing heavy work runs more often than once per open; and a named
+target's dialog is moved only by a drop on its party panel or by Reset.

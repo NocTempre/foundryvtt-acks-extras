@@ -38,6 +38,7 @@ import {
   resolveParties,
   toLibAlignment,
 } from "./actor-data.mjs";
+import { collectModifiers } from "./modifier-hook.mjs";
 import { getAbilityReactionMods, itemsWithReactionEffects } from "./ability-effects.mjs";
 import { getRecordReactionMods, keptRecordRows, liveRecordIds, moraleWorkingLine } from "./record-effects.mjs";
 import { henchmanWageCite, signingBonusCite, signingBonusCost } from "../henchmen/rules/wages.mjs";
@@ -97,11 +98,19 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
   #forceHidden = false;
   /**
    * Externally injected modifiers: `api.open(actor, {modifiers: [{label, value}]})`
-   * plus whatever `HOOKS.INFLUENCE_MODIFIERS` listeners added before this app
-   * was constructed (module.mjs merges both into one array). Read-only here —
-   * see the render-context note in _prepareContext.
+   * plus whatever `HOOKS.INFLUENCE_MODIFIERS` listeners added for the current
+   * target (module.mjs merges both into one array at open, and
+   * `#refreshModifierRows` rebuilds it when the target changes). Read-only
+   * here — see the render-context note in _prepareContext.
    */
   #externalModifiers = [];
+  /** The rows the caller passed in, which survive a change of target; the listeners' rows do not. */
+  #callerModifiers = [];
+  /** The `targetToken` listener id while the window is open, else null. */
+  #targetHook = null;
+
+  /** Whether the dialog moves with the user's targeting: true unless a caller named its target. */
+  #followsTarget = true;
   /** External mode (hiring / loyalty page hosted for consumer modules). */
   #modeId = "";
   #mode = null;
@@ -130,6 +139,8 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
     // Other features (e.g. the henchmen feature: per-settlement slander
     // penalties) can inject flat modifiers; they apply to every tone and show on the card.
     this.#externalModifiers = externalRows(options.modifiers);
+    this.#callerModifiers = options.callerModifiers ?? options.modifiers ?? [];
+    this.#followsTarget = options.followTarget ?? !options.targetActor;
 
     // External mode: a consumer-module page (hiring / loyalty) replaces the
     // three core tones; tone selector and attitude tracker hide.
@@ -1164,8 +1175,10 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
    * @this {InfluenceApp}
    */
   static #onResetDefaults() {
-    // Re-read the current target so a newly-selected token is picked up.
+    // The target the user has now, with that target's modifier rows: the page
+    // never shows one target beside another's standing.
     this.#targetActor = openingTarget(this.#actor, null) ?? this.#targetActor;
+    this.#refreshModifierRows();
     this.#system.targetKindOverridden = false;
     this.#system.targetKind = this.#autoTargetKind();
     this.#modConfig = this.#buildModConfig();
@@ -1184,9 +1197,58 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
   /* -------------------------------------------- */
 
   /** @override */
+  async _onFirstRender(context, options) {
+    await super._onFirstRender?.(context, options);
+    // A target of this user, changed anywhere (the canvas's T, a drop), is the dialog's target.
+    this.#targetHook = Hooks.on("targetToken", (user) => {
+      if (user === game.user) this.#followTarget();
+    });
+  }
+
+  /** @override */
+  _onClose(options) {
+    super._onClose?.(options);
+    if (this.#targetHook !== null) Hooks.off("targetToken", this.#targetHook);
+    this.#targetHook = null;
+  }
+
+  /** @override */
   _onRender(context, options) {
     super._onRender?.(context, options);
     for (const dragDrop of this.#dragDrop) dragDrop.bind(this.element);
+  }
+
+  /**
+   * Take the user's current target when it is another actor, with the rows the
+   * modifier hook gives that target. No target, or the roller itself, keeps the
+   * one the dialog has: clearing a target is not a choice of nobody.
+   * A dialog a caller opened for a named actor (a candidate, a creature) stays
+   * on it: that actor is the caller's choice, not the user's targeting.
+   */
+  #followTarget() {
+    if (!this.#followsTarget) return;
+    const next = openingTarget(this.#actor, null);
+    if (!next || next === this.#targetActor) return;
+    this.#targetActor = next;
+    this.#refreshFromActors();
+    this.render();
+  }
+
+  /**
+   * Replace the listeners' rows with the ones `HOOKS.INFLUENCE_MODIFIERS` gives
+   * the current actor and target, keeping the caller's own. Every path that
+   * changes who is across the table calls this, so the rows and the target
+   * cannot come from different pairings.
+   */
+  #refreshModifierRows() {
+    this.#externalModifiers = externalRows(
+      collectModifiers({
+        actor: this.#actor,
+        targetActor: this.#targetActor,
+        mode: this.#modeId || null,
+        callerModifiers: this.#callerModifiers,
+      }),
+    );
   }
 
   async #onDropActor(event, side) {
@@ -1205,6 +1267,7 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
 
   /** Rebuild config + re-apply auto/effect values for the current actors, keeping manual edits. */
   #refreshFromActors() {
+    this.#refreshModifierRows();
     // A new target invalidates any manual kind override.
     this.#system.targetKindOverridden = false;
     this.#system.targetKind = this.#autoTargetKind();

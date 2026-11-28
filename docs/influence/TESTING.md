@@ -404,6 +404,25 @@ Steps:
     *Observable:* the races are `people1` and `people2`, each with the `human`
     category and not `demi-human`; with `characterAging` read, each actor's
     age row is the `people1` / `people2` row of the table, not the human one.
+33. The dialog follows the current target (T-0378). Register a listener of the
+    client's own on `acksExtras.influenceModifiers` that pushes
+    `{label: "standing of " + targetActor.name, value: 1}` when it has a
+    `targetActor`, and keep its id for the teardown. Open the dialog from the
+    influencer's sheet (the Influence button in the sheet header) with token A
+    targeted, then target token B on the canvas (T, or the target icon on the
+    token HUD) with the dialog still open. Then clear the target, target the
+    influencer's own token, and press Reset defaults with a third token C
+    targeted by a path that fires no event (an API write to `user.targets`).
+    Close the dialog and target another token. Then open a creature's morale
+    page from its sheet's Morale button (`monster.rollMorale({})`, the morale
+    pages' fixture) and target token B.
+    *Observable:* after A, the target panel names A and the external rows show
+    `standing of A`. After B, with no button pressed, the panel names B and the
+    rows show `standing of B` alone. Clearing the target, and targeting the
+    influencer's own token, leave B and its row. After Reset, the panel and
+    the row both show C. After the close, targeting another token fires the
+    listener no more. The morale page stays on its creature when B is
+    targeted: a named target does not follow.
 
 ## Teardown
 
@@ -416,4 +435,5 @@ its cards are retired by the next run (docs/henchmen/TESTING.md, Teardown);
 remove the `influence` document if the run imported it, or unregister the
 figures it registered; the tone pages' walk (steps 23-31) leaves the same
 layers behind and removes them the same way.
-Unregister any condition figures the run registered in the client.
+Unregister any condition figures the run registered in the client, and
+`Hooks.off` step 33's listener by its id.

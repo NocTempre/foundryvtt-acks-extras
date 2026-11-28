@@ -286,7 +286,7 @@ rows.
 A consumer that holds the roll passes flat rows in `options.modifiers`
 (`[{label, value}]`); a consumer that only knows the party's surroundings has no
 call to hold. `openInfluenceApp` therefore fires `acksExtras.influenceModifiers`
-(`HOOKS.INFLUENCE_MODIFIERS` in `constants.mjs`) once, before the app is
+(`HOOKS.INFLUENCE_MODIFIERS` in `constants.mjs`) before the app is
 constructed, with `{actor, targetActor, mode, modifiers}`, and every listener
 pushes its own rows onto that same array. `targetActor` is the one the roller
 opens with (`openingTarget`, `actor-data.mjs`): the caller's own, else the
@@ -305,6 +305,23 @@ figure beside it, left out of the subtotal and out of the card's list of what
 was added. It exists for a listener that has something to SAY about the roll and
 nothing to add to it, and a row that carries a figure is never a note whatever
 it was marked. A note about one item keeps that item's `itemId`.
+
+**The dialog's target is the user's current target.** An open dialog listens for
+the seat's own `targetToken` changes (registered at first render, removed on
+close). When the first targeted token's actor is another actor than the dialog's
+and is not the influencer, the dialog takes it, re-detects the target kind as
+Reset defaults does, and replaces the listeners' rows with the ones the hook
+gives the new target; the caller's own rows (`callerModifiers`, passed beside
+the merged `modifiers`) stay. A target cleared to none keeps the dialog's
+target. Opening, taking a new target, Reset defaults and an actor dropped on
+either party panel all fire the hook through `collectModifiers`
+(`modifier-hook.mjs`), so the rows are always those of the target on the page.
+A dialog built without `callerModifiers` treats its `modifiers` as the caller's.
+A dialog whose caller named its target does not follow: `openInfluenceApp`
+passes `followTarget` false when `options.targetActor` was given, and a
+dialog constructed directly with a target and no `followTarget` is read the
+same way.
+The system's own attack dialog is outside this: it is the system's.
 
 The call is synchronous by design. A constructor throw — a bad `mode`, an
 invalid actor — has to reach the caller as a real exception, because the
