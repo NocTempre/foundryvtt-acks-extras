@@ -23,7 +23,7 @@ export { slotsOf };
  */
 async function pickLanguage() {
   if (!freeSlots(this.item)) return;
-  const options = worldLanguages()
+  const options = (await worldLanguages())
     .map((i) => `<option value="${i.uuid}">${escape(i.name)}</option>`)
     .join("");
   const form = await foundry.applications.api.DialogV2.prompt({

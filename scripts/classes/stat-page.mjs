@@ -22,7 +22,7 @@
  * select rule leads with its module class to clear it; never weaken that selector.
  */
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
-import { classItems, byBookOrder } from "./registry.mjs";
+import { classItems, byBookOrder, refsReady } from "./registry.mjs";
 import { legalTemplates, netBonusPicks, templateShortfall, applyChargen } from "./chargen.mjs";
 import { choosableGenerals, refOf } from "./grants.mjs";
 import { classPanelHtml, picksPanelHtml, templatePanelHtml } from "./panels.mjs";
@@ -716,6 +716,7 @@ export function registerChargenPage() {
       // docs/classes/DECISIONS.md, "the library is warmed unconditionally,
       // because emptiness is not coldness".
       await whenReady();
+      await refsReady();
       if (!root.isConnected || !classItems().length) return;
       inject(app, root, state);
     } catch (err) {

@@ -11,11 +11,11 @@
  * the character was given by hand, is never doubled.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { findByRef, refName, templatePartOf } from "./registry.mjs";
+import { findByRef, findByRefAsync, refName, refRow, refsReady, templatePartOf } from "./registry.mjs";
 import { unattendedOperation } from "../lib/constants.mjs";
 import { choiceOptions } from "../lib/choice-spec.mjs";
 import { ITEM_TYPE, selectionVocabFor, nameWithSelections } from "../lib/vocab.mjs";
-import { libraryItems, cookbookId, openPacks } from "../lib/library.mjs";
+import { libraryItems, libraryRows, cookbookId, openPacks } from "../lib/library.mjs";
 import { foldKey, spellTraditions, spellDedupeKey } from "../magic/spell-logic.mjs";
 import { levelUnder } from "../magic/spell-names.mjs";
 import { FLAG_SPELL } from "../magic/constants.mjs";
@@ -43,10 +43,13 @@ export function ownsRef(actor, ref) {
 }
 
 /** How many copies of the ability carrying this ref the actor holds, each
- *  recognised the way `ownsRef` recognises one. */
-export function heldCount(actor, ref) {
+ *  recognised the way `ownsRef` recognises one. `source` is the definition the
+ *  ref names, anything with its name and type (an index row will do); it
+ *  defaults to the ref's index row, which a shelf not yet indexed does not
+ *  answer, so a caller that writes on the count awaits `refsReady` first or
+ *  hands the document it loaded. */
+export function heldCount(actor, ref, source = refRow(ref)) {
   if (!ref) return 0;
-  const source = findByRef(ref);
   const key = source ? nameKey(source) : null;
   return actor.items.filter(
     (i) => refOf(i) === ref || grantedFrom(i) === ref || (!!source && i.type === source.type && nameKey(i) === key),
@@ -91,9 +94,12 @@ export function offeredProficiencyType(classItem, level, ref) {
  * @param {{upTo?: number, proficiencyType?: string|null, unattended?: boolean}} [options]
  */
 export async function grantAbility(actor, ref, grants, { upTo = 1, proficiencyType = null, unattended = false } = {}) {
-  const owed = upTo - heldCount(actor, ref);
-  if (!ref || owed <= 0) return;
-  const source = findByRef(ref);
+  if (!ref) return;
+  // The definition is read before the count: a copy held by its name alone is
+  // only recognised against the source it was copied from.
+  const source = await findByRefAsync(ref);
+  const owed = upTo - heldCount(actor, ref, source);
+  if (owed <= 0) return;
   if (!source) {
     grants.push({ ref, name: ref, missing: true });
     return;
@@ -165,13 +171,16 @@ export const choosableGenerals = () =>
       !isAdventuring(i),
   );
 
-/** The library's Adventuring proficiency document, if it holds one. Never a
- *  class's copy of it, for the reason `choosableGenerals` states. */
+/** The index row of the library's Adventuring proficiency, null if it holds
+ *  none. Never a class's copy of it, for the reason `choosableGenerals`
+ *  states. A class's copy is told by its flag, which an unindexed shelf's
+ *  rows lack, so a caller that decides on the answer awaits `refsReady` first. */
 export const adventuringDoc = () =>
-  libraryItems().find((i) => i.type === ITEM_TYPE.ability && !templatePartOf(i) && isAdventuring(i));
+  libraryRows("Item", (i) => i.type === ITEM_TYPE.ability && !templatePartOf(i) && isAdventuring(i))[0] ?? null;
 
 /** Grant the free-with-every-class Adventuring proficiency, once. `unattended` is `grantAbility`'s. */
 export async function grantAdventuring(actor, grants, { unattended = false } = {}) {
+  await refsReady();
   const doc = adventuringDoc();
   if (doc) await grantAbility(actor, refOf(doc), grants, { unattended });
 }

@@ -2675,6 +2675,9 @@ test("a typed level carries the damage bonus only under the character's standing
   }
 });
 
+// A grant reads its definition through the awaited reader, which resolves a uuid ref with `fromUuid`.
+globalThis.fromUuid = async (uuid) => globalThis.fromUuidSync?.(uuid) ?? null;
+
 await atest("a rung's pick is granted as the type of the list it was picked from", async () => {
   const { rungProficiencyType, grantAbility } = await import("../scripts/classes/grants.mjs");
   assert.equal(rungProficiencyType({ from: "classInventory" }), "class");

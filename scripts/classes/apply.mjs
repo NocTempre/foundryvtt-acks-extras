@@ -18,7 +18,7 @@ import { MODULE_ID, LANG_PREFIX, FLAG_CLASSES, FLAG_FROM_CLASS } from "./constan
 import { managedDelete } from "../lib/managed-effects.mjs";
 import { pathGroups, pathTrainingChanges, unansweredGroups, actorPaths } from "./paths.mjs";
 import { planTrainingSync } from "./training-logic.mjs";
-import { saveBandAt, attackBandAt, resolveLevelValue, refName } from "./registry.mjs";
+import { saveBandAt, attackBandAt, resolveLevelValue, refName, refsReady } from "./registry.mjs";
 import { HP_ROLLS_KEY, closeHpRolls, normalizeHd, rebuildHitPoints, storedMaxHp, xpForLevel } from "./hitpoints.mjs";
 import { clampLevel } from "./level-cap.mjs";
 import { grantLanguages } from "./languages.mjs";
@@ -334,6 +334,8 @@ export async function applyClass(
 ) {
   const ready = await readyToApply(actor, classItem, { election: electionAnswer, unattended });
   if (!ready.ok) return { applied: false };
+  // The awards read below name and count by index row, and the dialog that lists them never redraws.
+  if (grantAwards) await refsReady();
   const { election, classKey } = ready;
   const targetLevel = level ?? Math.max(1, Number(actor.system?.details?.level) || 1);
   const { update, level: clamped, missing } = classUpdateData(actor, classItem, targetLevel, { election });

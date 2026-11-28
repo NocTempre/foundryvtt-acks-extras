@@ -131,8 +131,8 @@ export default class RaceSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     if (update) await this.item.update(update);
   }
 
-  static #onRefOpen(event, target) {
-    openRef(target.dataset.ref ?? "");
+  static async #onRefOpen(event, target) {
+    await openRef(target.dataset.ref ?? "");
   }
 
   /** @override — rung power lists and traits accept ability drops. */

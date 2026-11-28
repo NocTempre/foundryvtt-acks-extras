@@ -36,7 +36,7 @@
  * document against it first, and an edited document is skipped and reported.
  */
 import { MODULE_ID, LANG_PREFIX, FLAG_TEMPLATE_PART } from "./constants.mjs";
-import { findByRef, refName, templatePartOf as partOf } from "./registry.mjs";
+import { findByRef, refName, refsReady, templatePartOf as partOf } from "./registry.mjs";
 import { refOf } from "./grants.mjs";
 import { ITEM_TYPE, selectionVocabFor, nameWithSelections, nameVariants, singularsOf } from "../lib/vocab.mjs";
 import { libraryItems, libraryDocs, libraryPacks, loadLibrary, cookbookId, isLibraryPack, lineOfPack, openPacks } from "../lib/library.mjs";
@@ -679,7 +679,9 @@ export function stripRepresented(row, bundle) {
  * names no bundle is simply cleared. Mutates `row`.
  */
 export async function unbindTemplateRow(row) {
-  const bundle = row?.bundle ? await fromUuid(row.bundle).catch(() => null) : null;
+  // The names written onto the row come off the whole index, never a late one.
+  await refsReady();
+  const bundle =row?.bundle ? await fromUuid(row.bundle).catch(() => null) : null;
   const abilities = [];
   const items = [];
   const spells = [];

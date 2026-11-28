@@ -16,9 +16,13 @@ const PROVIDER_READY = "polyglot.languageProvider.ready";
  * Add every language document the world holds to Polyglot's list, keeping
  * any font and rng the GM already chose. An entry the provider already
  * knows is left as it is.
- * @returns {number} how many were added.
+ * It waits for the library shelves' indexes, so a tongue on a shelf not read
+ * yet is published too, and reads the provider after that wait.
+ * @returns {Promise<number>} how many were added.
  */
-export function publishWorldLanguages() {
+export async function publishWorldLanguages() {
+  if (!game.polyglot?.languageProvider?.languages) return 0;
+  const languages = await worldLanguages();
   const provider = game.polyglot?.languageProvider;
   if (!provider?.languages) return 0;
   // The GM asked for their own list and nothing else. Honour it.
@@ -26,7 +30,7 @@ export function publishWorldLanguages() {
 
   const chosen = game.settings.get("polyglot", "Languages") ?? {};
   let added = 0;
-  for (const item of worldLanguages()) {
+  for (const item of languages) {
     const key = item.name;
     if (provider.languages[key]) continue;
     provider.languages[key] = {
@@ -48,8 +52,8 @@ export function publishWorldLanguages() {
  * simply never fires.
  */
 export function installPolyglotBridge() {
-  Hooks.on(PROVIDER_READY, () => {
-    const added = publishWorldLanguages();
+  Hooks.on(PROVIDER_READY, async () => {
+    const added = await publishWorldLanguages();
     if (added) console.log(`${MODULE_ID} | told Polyglot about ${added} imported language(s)`);
   });
 

@@ -19,7 +19,7 @@ import {
   levelFactor,
 } from "../lib/vocab.mjs";
 import { CLASS_TYPE, CHASSIS_KEYS, PROGRESSIONS_DOC_ID, CLASS_DOC_PREFIX, FLAG_CLASSES, FLAG_TEMPLATE_PART, MODULE_ID } from "./constants.mjs";
-import { libraryItems, libraryPacks, libraryDocsWhere, cookbookId, cookbookRow, byCookbookIdAsync } from "../lib/library.mjs";
+import { libraryItems, libraryPacks, libraryDocsWhere, libraryRows, cookbookId, cookbookRow, byCookbookIdAsync } from "../lib/library.mjs";
 import { createRepublisher } from "../lib/republish.mjs";
 import { perfMark } from "../lib/util.mjs";
 import { skillLadderRungs } from "../abilities/skill-ladders.mjs";
@@ -231,7 +231,18 @@ export function refRow(ref, redraw = null) {
 export const refName = (ref, redraw = null) => refRow(ref, redraw)?.name ?? null;
 
 /**
- * `findByRef` for a caller that can wait: the document itself, a `uuid:` ref
+ * Resolves once every Item shelf's index has been read, so `refRow` and
+ * `refName` answer from the whole library. A window that never redraws, and
+ * anything that writes a name onto a document, awaits it before reading them.
+ * Never rejects; nothing is loaded beyond the index.
+ * @returns {Promise<void>}
+ */
+export async function refsReady() {
+  await libraryRows("Item", () => false).pending;
+}
+
+/**
+ * `findByRef` for a caller that can wait:the document itself, a `uuid:` ref
  * loaded by `fromUuid` and a stamp read by `byCookbookIdAsync` (the index, then
  * one `_id__in` for the document), never a whole shelf. Null when nothing
  * carries the ref.

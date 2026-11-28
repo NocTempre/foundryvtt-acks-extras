@@ -13,7 +13,7 @@
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
 import { EXPERIENCE_DOC } from "./xp-bonus.mjs";
 import { abilityBucket } from "./sheet-tabs.mjs";
-import { refName } from "./registry.mjs";
+import { refName, refsReady } from "./registry.mjs";
 import { ADVENTURING_REF } from "./grants.mjs";
 import { PROFICIENCY_BUCKETS, SETTLE, foldName, generalLimit, settleProficiencies, zeroLevelThreshold } from "./zero-level-logic.mjs";
 import { getDoc, hasDoc } from "../lib/tables.mjs";
@@ -79,6 +79,8 @@ export async function settleAdvance(actor, classItem, before) {
   const ids = new Set(actor.items.map((i) => i.id));
   const held = before.filter((p) => ids.has(p.id));
   if (!held.length) return;
+  // The names the settle matches on and the dialog shows come off the whole index.
+  await refsReady();
   const sys = classItem.system;
   const awards = (sys.awards ?? []).filter((a) => (a.atLevel ?? 1) === 1);
   const powers = [ADVENTURING_REF, ...awards.filter((a) => a.kind === "fixed").map((a) => a.ref)].filter(Boolean).map(named);

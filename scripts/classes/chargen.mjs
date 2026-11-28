@@ -18,7 +18,7 @@
  * bundle.
  */
 import { MODULE_ID, LANG_PREFIX, FLAG_CLASSES } from "./constants.mjs";
-import { findByRef } from "./registry.mjs";
+import { findByRefAsync } from "./registry.mjs";
 import { applyClass, readyToApply, syncClassTraining } from "./apply.mjs";
 import { templateSelection, setActorPath, actorPaths } from "./paths.mjs";
 import { awardKey, grantAbility, grantAdventuring, offeredProficiencyType, rankedCopies, refOf } from "./grants.mjs";
@@ -30,7 +30,7 @@ import { stackCountOf } from "../lib/item-model.mjs";
 import { resolveBase, templateItemName, buildGearData, expandTemplate, applyShortfall } from "./template-packages.mjs";
 import { isUnidentifiedWeapon } from "../equipment/profiles.mjs";
 import { elementOf, unset } from "../lib/util.mjs";
-import { libraryItems, whenReady } from "../lib/library.mjs";
+import { libraryRows } from "../lib/library.mjs";
 
 // The base-resolution and skinning layer lives in template-packages.mjs (the
 // materializer resolves once, at import; this file resolves at grant time only
@@ -132,7 +132,7 @@ export function templateShortfall(intScore, assumed = 0, actor = null) {
 
 /** Grant one ability ref N times (rank N = N copies, the family convention). */
 async function grantRanked(actor, entry, report) {
-  const source = findByRef(entry.ref);
+  const source = await findByRefAsync(entry.ref);
   if (!source) {
     report.unresolved.push(entry.name || entry.ref);
     return;
@@ -186,13 +186,19 @@ async function grantRowEntries(actor, { abilities = [], items = [], spells = [] 
     if (s.uuid) doc = await fromUuid(s.uuid).catch(() => null);
     if (!doc && name) {
       const f = fold(name);
-      // The whole library, as package building reads it: a spell on an imported shelf is as findable as a sidebar one.
-      await whenReady();
-      const spellDocs = libraryItems().filter((i) => i.type === ITEM_TYPE.spell);
-      doc =
-        spellDocs.find((i) => fold(i.name) === f) ??
-        (f.length >= 6 ? spellDocs.find((i) => fold(i.name).includes(f)) : null) ??
+      // The whole library's index rows, as package building reads it: a spell on an imported shelf is as findable as a sidebar one.
+      // The one row that matches is loaded by its uuid.
+      const isSpell = (i) => i.type === ITEM_TYPE.spell;
+      let spellRows = libraryRows("Item", isSpell);
+      if (spellRows.pending) {
+        await spellRows.pending;
+        spellRows = libraryRows("Item", isSpell);
+      }
+      const row =
+        spellRows.find((i) => fold(i.name) === f) ??
+        (f.length >= 6 ? spellRows.find((i) => fold(i.name).includes(f)) : null) ??
         null;
+      if (row?.uuid) doc = await fromUuid(row.uuid).catch(() => null);
     }
     if (doc) {
       const data = doc.toObject();

@@ -17,7 +17,7 @@
  */
 import { MODULE_ID } from "./constants.mjs";
 import { abilityMod } from "../lib/actor-read.mjs";
-import { libraryItems, cookbookId } from "../lib/library.mjs";
+import { libraryRows, byCookbookIdAsync } from "../lib/library.mjs";
 
 /** The system's item type for a language. */
 export const LANGUAGE_TYPE = "language";
@@ -102,13 +102,27 @@ export function languageGrant({
 /*  Finding a language before building one                             */
 /* ------------------------------------------------------------------ */
 
-/** Every language document the library holds, one per name, sorted by name. */
-export function worldLanguages() {
+/** The library's language index rows, read once its shelves' indexes have landed. */
+async function languageRows() {
+  const isLanguage = (row) => row.type === LANGUAGE_TYPE;
+  let rows = libraryRows("Item", isLanguage);
+  if (rows.pending) {
+    await rows.pending;
+    rows = libraryRows("Item", isLanguage);
+  }
+  return rows;
+}
+
+/**
+ * Every language the library holds as an index row (`{uuid, name, …}`, never a
+ * document), one per name, sorted by name. Waits for the shelves' indexes, so
+ * the list is whole on a page that has not read them yet.
+ */
+export async function worldLanguages() {
   const seen = new Map();
-  for (const item of libraryItems()) {
-    if (item.type !== LANGUAGE_TYPE) continue;
-    const key = item.name.toLowerCase();
-    if (!seen.has(key)) seen.set(key, item);
+  for (const row of await languageRows()) {
+    const key = row.name.toLowerCase();
+    if (!seen.has(key)) seen.set(key, row);
   }
   return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
@@ -131,12 +145,12 @@ export async function resolveLanguage(entry) {
     if (doc) return doc;
   }
   if (raw.includes(".")) {
-    const byId = libraryItems().find((i) => cookbookId(i) === raw);
+    const byId = await byCookbookIdAsync("Item", raw);
     if (byId) return byId;
   }
 
   const key = raw.toLowerCase();
-  const worldLangs = libraryItems().filter((i) => i.type === LANGUAGE_TYPE);
+  const worldLangs = await languageRows();
   const local =
     worldLangs.find((i) => i.name.toLowerCase() === key) ??
     wordPrefixMatch(
@@ -144,7 +158,9 @@ export async function resolveLanguage(entry) {
       worldLangs.map((i) => i.name),
       (name) => worldLangs.find((i) => i.name === name),
     );
-  if (local) return local;
+  // The caller copies the document, so the one row that answered is loaded.
+  const found = local?.uuid ? await fromUuid(local.uuid).catch(() => null) : null;
+  if (found) return found;
 
   const pack = game.packs?.get(SYSTEM_PACK);
   if (!pack) return null;

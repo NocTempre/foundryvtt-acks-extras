@@ -7,7 +7,7 @@
  */
 import { LANG_PREFIX } from "./constants.mjs";
 import { ARMOR_LADDER } from "../equipment/config.mjs";
-import { findByRef } from "./registry.mjs";
+import { findByRefAsync } from "./registry.mjs";
 
 /** Set on the drop zone under the cursor while a drag is over it. */
 export const DROPPING_CLASS = "acks-extras-classes-dropping";
@@ -70,8 +70,8 @@ export function bindDropHighlight(element) {
 }
 
 /** Open the sheet of the document `ref` names, or say that nothing answers it. */
-export function openRef(ref) {
-  const doc = findByRef(ref);
+export async function openRef(ref) {
+  const doc = await findByRefAsync(ref);
   if (doc?.sheet) doc.sheet.render(true);
   else ui.notifications?.warn(game.i18n.localize(`${LANG_PREFIX}.sheet.unresolvedRef`));
 }

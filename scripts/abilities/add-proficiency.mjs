@@ -16,7 +16,7 @@
 import { LANG_PREFIX, ABILITY_TYPE } from "./constants.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { whenReady } from "../lib/library.mjs";
-import { classForActor, classForActorAsync, refRow } from "../classes/registry.mjs";
+import { classForActor, classForActorAsync, refRow, refsReady } from "../classes/registry.mjs";
 import { rungOptions, rungSelectHtml } from "../classes/picks.mjs";
 import { grantAbility, heldCount } from "../classes/grants.mjs";
 
@@ -96,6 +96,8 @@ export async function addProficiency(actor, list, { ask = askProficiency } = {})
   if (!actor?.isOwner || !PROFICIENCY_LISTS[list]) return null;
   // A shelf still loading reads as an empty list and would skip the picker.
   await whenReady();
+  // The list is cut to what the index answers, and its held marks read names off it.
+  await refsReady();
   const options = proficiencyOptions(actor, list, await classForActorAsync(actor));
   const answer = options.length ? await ask(list, options) : { blank: true };
   if (!answer) return null;

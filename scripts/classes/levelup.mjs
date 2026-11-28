@@ -30,7 +30,7 @@
  * picker at 1st.
  */
 import { MODULE_ID, LANG_PREFIX, FLAG_CLASSES } from "./constants.mjs";
-import { classForActor, classForActorAsync, refName } from "./registry.mjs";
+import { classForActor, classForActorAsync, refName, refsReady } from "./registry.mjs";
 import { atLevelCap } from "./level-cap.mjs";
 import { applyClass, classUpdateData, XP_PATH } from "./apply.mjs";
 import {
@@ -202,6 +202,8 @@ async function runLevelUp(actor) {
   // The rung's keys are the ones the picker remembers, so an answer here is
   // not asked again there.
   const takenAlready = actor.getFlag(MODULE_ID, FLAG_CLASSES)?.awardsTaken ?? [];
+  // The dialog below never redraws, so the names and held counts it reads come off the whole index.
+  await refsReady();
   const { fixed, choices } = awardsAt(actor, classItem, next, takenAlready);
   const choiceBlocks = choices
     .map((a, index) =>

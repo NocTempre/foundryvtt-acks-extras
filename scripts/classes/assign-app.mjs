@@ -7,7 +7,7 @@
  * picker".
  */
 import { MODULE_ID, LANG_PREFIX, FLAG_CLASSES } from "./constants.mjs";
-import { classItems, classForActor, byBookOrder } from "./registry.mjs";
+import { classItems, classForActor, byBookOrder, refsReady } from "./registry.mjs";
 import { applyClass, rebindsHeldClass } from "./apply.mjs";
 import { clampLevel, levelCap } from "./level-cap.mjs";
 import { applyTemplate, netBonusPicks, templateShortfall } from "./chargen.mjs";
@@ -145,6 +145,8 @@ export class ClassAssignApp extends HandlebarsApplicationMixin(ApplicationV2) {
   /** @override */
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
+    // The rung options name and count off the index, which a window with no redraw of its own reads whole.
+    await refsReady();
     const actor = this.actor;
     const cls = this.#classItem;
     const level = clampLevel(cls?.system, this.binding.level);
