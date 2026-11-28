@@ -13,7 +13,7 @@ import {
   rowsOf, urbanFamiliesOf, wouldCycleDomain,
 } from "./domain-logic.mjs";
 import { ancestorUuids, indexPlaces } from "../lib/place-logic.mjs";
-import { allPlaces, packIdOf } from "../lib/place.mjs";
+import { allPlaces, placePackOf } from "../lib/place.mjs";
 import { docOf } from "../lib/util.mjs";
 import { LOCATION_TYPE } from "../location/constants.mjs";
 
@@ -46,12 +46,14 @@ export function domainsHolding(placeOrUuid) {
  * The domain a place belongs to: the one holding it, else the one holding the
  * nearest place it stands inside. A town held by a barony answers for every
  * inn in it. Null where no domain holds the place or anything around it.
+ * Synchronous: a place whose family is in a compendium not yet indexed reads
+ * short until it is, so an async caller awaits `placesReady(place)` first.
  */
 export function domainOf(place) {
   const uuid = uuidOf(place);
   if (!uuid) return null;
   const doc = typeof place === "string" ? docOf(place) : place;
-  const nodes = allPlaces({ pack: doc?.pack ?? packIdOf(doc?.system?.parentUuid) });
+  const nodes = allPlaces({ pack: placePackOf(doc) });
   const chain = [uuid, ...ancestorUuids(uuid, indexPlaces(nodes))];
   const domains = allDomains();
   const found = domainHolding(domains.map(domainRecord), chain);

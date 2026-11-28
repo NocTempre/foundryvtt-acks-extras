@@ -28,6 +28,7 @@ import { coinReach } from "../../lib/money.mjs";
 import { ITEM_TYPE, slug } from "../../lib/vocab.mjs";
 import { judgesAndOwners, gmIds } from "../../lib/util.mjs";
 import { ownerOf } from "../../lib/storage.mjs";
+import { placesReady } from "../../lib/place.mjs";
 import { getTable, optTable } from "../../henchmen/rules/tables.mjs";
 import { now, calendarMonthStart, secondsPerMonth } from "../../henchmen/time.mjs";
 import * as adapter from "../../henchmen/acks-adapter.mjs";
@@ -543,6 +544,7 @@ export async function deliverGoods(buyer, { entry, qty }) {
  * because the magic transaction grid is not imported.
  */
 export async function resolveMonthlyAvailability(location, goods, { itemData, bandValueGp, magic = false, trader, direction, claimDedicated = false }) {
+  await placesReady(location);
   const grid = bandGridFor(magic);
   if (!grid) return err("tablesMissing");
   const rules = marketRules(["marketTotalMultiplier"]);

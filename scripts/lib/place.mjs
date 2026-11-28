@@ -231,6 +231,26 @@ export function packIdOf(uuid) {
   return scope && name ? `${scope}.${name}` : null;
 }
 
+/** The compendium a place's family is read from: the pack it lives in, else the one its parent pointer names. */
+export const placePackOf = (doc) => doc?.pack ?? packIdOf(doc?.system?.parentUuid);
+
+/**
+ * Resolves once the index of the compendium `place` (a document or a uuid)
+ * has family in is read, so `allPlaces` and everything that walks a place's
+ * ancestors (`domainOf`, `factionsAt`) answer whole afterwards. They stay
+ * synchronous and read short on the first ask against an unindexed pack; an
+ * async caller that decides or writes on their answer awaits this first, and
+ * a window that cannot wait redraws on `allPlaces`' `pending`. A place with no
+ * compendium behind it has nothing to wait for. Never rejects.
+ * @param {object|string|null} place
+ * @returns {Promise<void>}
+ */
+export async function placesReady(place) {
+  const doc = typeof place === "string" ? resolvePlaceSync(place) : place;
+  const pack = placePackOf(doc);
+  if (pack) await packPlaces(pack).pending;
+}
+
 /**
  * The places one compendium holds, read from its index — no fetch on a render
  * path. Scoped to a single pack; see docs/lib/PLACES.md, "Cost".

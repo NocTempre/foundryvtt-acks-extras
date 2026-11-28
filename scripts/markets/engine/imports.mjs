@@ -21,6 +21,7 @@ import { registerHandler, executeAsGM, judgeDeclares } from "../../lib/sockets.m
 import { serializeMarketWrite, writerElsewhere, relayToWriter } from "./market-writes.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
 import { judgesAndOwners } from "../../lib/util.mjs";
+import { placesReady } from "../../lib/place.mjs";
 import { getTable, optTable } from "../../henchmen/rules/tables.mjs";
 import { findRow } from "../../lib/tables.mjs";
 import { now, onTimeAdvanced } from "../../henchmen/time.mjs";
@@ -77,6 +78,7 @@ export function placeImportOrder(location, payload) {
 
 /** `placeImportOrder` run inside the market's write chain. */
 async function writeImportOrder(location, payload) {
+  await placesReady(location);
   const { buyerUuid, itemName, sourceUuid = "", qty: rawQty, hub: rawHub, requestUserId = null, resolutionId = "" } = payload;
   const { merchantRanks } = merchantFigures(payload, judgeDeclares(requestUserId));
   const hub = Object.hasOwn(HUBS, rawHub) ? rawHub : "local";

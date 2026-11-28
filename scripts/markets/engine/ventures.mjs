@@ -54,6 +54,7 @@ import { VEHICLE_TYPE } from "../../vehicles/constants.mjs";
 import { holdOf } from "../../vehicles/hold.mjs";
 import { quantityOf, storageFlagOf } from "../../lib/storage-logic.mjs";
 import { stackCountOf } from "../../lib/item-model.mjs";
+import { placesReady } from "../../lib/place.mjs";
 import { MARKET_LOG_CAP } from "../../location/data/market-log.mjs";
 
 const SECONDS_PER_DAY = 86400;
@@ -281,6 +282,7 @@ export function postVentureAction(location, payload) {
 
 /** `postVentureAction` run inside the market's write chain. */
 async function writeVentureAction(location, payload) {
+  await placesReady(location);
   const { kind, actorUuid, category = "", cargoSt = 0, vehicleUuids = [], requestUserId = null, resolutionId = "", roll = null, bribeGp = 0, networkMode = "auto", forSale = [], smuggled = [], sneak = false, mode = "party", stayAt = "berth", animals = {}, stabled = {} } = payload;
   const actorDoc = await fromUuid(actorUuid).catch(() => null);
   const actor = actorDoc?.actor ?? actorDoc;

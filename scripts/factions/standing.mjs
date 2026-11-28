@@ -14,7 +14,7 @@ import {
 } from "./standing-logic.mjs";
 import { getFormationForActor, readFormations } from "../formation/formation-model.mjs";
 import { ancestorUuids, indexPlaces } from "../lib/place-logic.mjs";
-import { allPlaces, packIdOf } from "../lib/place.mjs";
+import { allPlaces, placePackOf } from "../lib/place.mjs";
 
 /** Is this document a faction actor? */
 export const isFaction = (doc) => doc?.documentName === "Actor" && doc?.type === FACTION_TYPE;
@@ -39,11 +39,13 @@ export function factionsOfMember(actorUuid) {
 /**
  * The factions that hold a PLACE: seated at it or holding it, or at a place it
  * is inside of, or controlling the quarter the place is — its own region, or
- * the region its scene link's quarter names.
+ * the region its scene link's quarter names. Synchronous: a place whose family
+ * is in a compendium not yet indexed reads short until it is, so an async
+ * caller awaits `placesReady(place)` first.
  */
 export function factionsAt(place) {
   if (!place) return [];
-  const nodes = allPlaces({ pack: place.pack ?? packIdOf(place.system?.parentUuid) });
+  const nodes = allPlaces({ pack: placePackOf(place) });
   const index = indexPlaces(nodes);
   const chain = new Set([place.uuid, ...ancestorUuids(place.uuid, index)]);
   const region = place.system?.regionUuid ?? "";

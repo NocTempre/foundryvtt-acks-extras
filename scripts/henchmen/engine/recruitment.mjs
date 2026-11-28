@@ -49,6 +49,7 @@ import { registerHandler, judgeDeclares } from "../../lib/sockets.mjs";
 import { now, secondsPerMonth, calendarMonthStart, sameMarketMonth, marketAnchored } from "../time.mjs";
 import { postSlaveMarketCard } from "./slavery-market.mjs";
 import { postToJudges } from "../../lib/roll-audience.mjs";
+import { placesReady } from "../../lib/place.mjs";
 import { appendMarketLog } from "../../location/data/market-log.mjs";
 import { serializeMarketWrite } from "../../markets/engine/market-writes.mjs";
 
@@ -665,6 +666,7 @@ export async function createPosting(
 
 /** `createPosting`'s read, roll and write, run inside the market's write chain: it never queues another write on this market. */
 async function writePosting(location, { spec, presentedLevel, isPrivate, gmAdd, segment, employer, currentTime, dedicatedSearcherUuid, playersSeeDetails, requestUserId, network }) {
+  await placesReady(location);
   // Duplicate checks: one active search per employer per segment / spec-month.
   const postings = (location.system.postings ?? []).map((p) => p.toObject?.() ?? foundry.utils.deepClone(p));
   if (!isPrivate) {
@@ -836,6 +838,7 @@ export async function processLocation(location, currentTime = now()) {
 
 /** `processLocation`'s body, run inside the market's write chain; `arrivals` counts new candidates by segment. */
 async function processLocationNow(location, currentTime) {
+  await placesReady(location);
   const sys = location.system;
   // Not merely an optimisation: `system.market` is genuinely null on a place
   // without one, and every write below addresses `system.market.*` — there is
