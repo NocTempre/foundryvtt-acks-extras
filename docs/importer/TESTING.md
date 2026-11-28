@@ -4873,8 +4873,10 @@ is open on the Judge's seat.
 ### Fixtures
 
 - Marker `importer/f2-throw-time`: a character actor holding `ability` items,
-  copies of the library's imported Searching, Lockpicking and Hiding thief
-  skills (each keeps its `cookbook.id`, and is found on the actor by it). Build
+  copies of the library's imported Searching, Lockpicking, Hiding,
+  Trapbreaking, Sneaking and Listening thief skills and its Adventuring,
+  Alchemy, Animal Husbandry and Eavesdropping proficiencies (each keeps its
+  `cookbook.id`, and is found on the actor by it). Build
   it when nothing carries the marker: copy each from the library
   (`importedIndex()` in `importer/cookbook/target.mjs`, by cookbook id), then,
   at the start of every walk, clear `duration` and `secrecy` from every roll in
@@ -4900,6 +4902,23 @@ Hiding's copy carries one throw, `throw1`, marked `secret` and labelled with
 the skill's word read off the page. The observer saw `updateItem` for the
 copies and no other document.
 
+4. Read the other copies' rolls.
+
+*Observable:* Trapbreaking's hasty and methodical throws and the throws of
+Alchemy's that take time each carry a `duration`, with no `secrecy`;
+Adventuring's Searching and Listening throws carry both, and its
+Trapbreaking throw a `duration` alone; Sneaking's and Listening's `throw1` and
+Eavesdropping's listen throw carry `secret`; Animal Husbandry's venom throw
+carries a `duration`. No condition names a time.
+
+5. Give a Player seat ownership of the fixture, then roll Searching's hasty
+   throw from the GM seat (`rollAbility` on the copy, roll key `hasty`).
+
+*Observable:* a public line naming the item and the throw's label and saying
+it was rolled for the Judges, and a card whispered to every GM user whose time
+line states the `duration` the copy carries, with the item's own
+`cookbook.cite` as its tooltip.
+
 Drive mechanics: `acksExtras.importer` is set by the importer's own `ready`
 hook only after the cookbook has loaded, so a script that waited for `ready`
 alone finds it undefined; wait for the object itself. Connect the book from
@@ -4915,4 +4934,5 @@ is enabled again.
 
 The actor stays under its marker; nothing a step wrote needs undoing, since the
 next walk clears the two keys again where a step needs the old shape. Restore
-the overrides in the `finally` that set them.
+the overrides in the `finally` that set them. Step 5's two chat messages are
+tracked by the ids the roll's result reads back and swept by them.
