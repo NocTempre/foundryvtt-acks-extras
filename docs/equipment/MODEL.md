@@ -602,7 +602,8 @@ binds the decisions to Foundry: the form, the actions, the drops, the chrome.
 **Tabs exist only when earned**, always in the order Rolls · Chart ·
 Durability · Effects · Contents · Appearance · Details. Rolls, Effects and
 Details are always defined; Chart needs a bound scene, Durability a physical or
-damaged or container item, Contents a declared capacity or a spell book,
+damaged or container item or an implement set (magic MODEL, "Stigma, corruption
+and the implement set by hand"), Contents a declared capacity or a spell book,
 Appearance a Judge and a magical or disguisable item. An item that earns
 nothing beyond the always-on three — coin, gems, a trinket — is **simple**: no
 tab strip, no state rail, and a quiet Details button that unfolds the one

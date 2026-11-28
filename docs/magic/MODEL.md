@@ -1415,6 +1415,38 @@ wounds (`unrecordCast`) and its damage on the set (`unmarkItemDamage`).
 `lost` is a botch thrown hurt: it writes the stigma and damage, no corruption, and posts
 a card with the sections and a line saying the invocation was lost.
 
+**Stigma, corruption and the implement set by hand.** Every control here is drawn and
+honoured on one predicate, `ceremony-state.mjs` `mayWriteCeremony(doc)`: the seat's
+ownership of the document the press writes, asked at the draw and again at the press.
+The casting strip (`classes/casting.mjs`) hosts the ceremony section
+(`ceremony-chip.mjs`) beside the power chip, for a character whose class has a casting
+row of a ceremonial kind (`ceremony-tables.mjs` `ceremonyRowOf`) or whose ceremony flag
+holds stigma, points or wounds. The stigma badge is the count against the threshold
+(the tradition's cap at the character's class level), with three static steps that
+split the threshold for display only; the corruption badge is the points, with the
+wounds due written beside a colour mark. Each figure's tooltip names its parts and the
+page. An owner's seat gets a step down and a step up on each badge and Purify.
+`stepStigma` adds a `hand:` entry or takes the newest entry off, whichever cast wrote
+it. `stepCorruption` up adds one point by the wound rule a cast follows; down takes one
+point off, taking a step up back whole where it is the newest entry and otherwise
+logging a `hand:` entry of one point less with the wounds left standing. Purify
+(`purify-card.mjs` `purifyAndPost`) needs stigma to clear and a set carried (an item
+holding an implement level): without one a Player's seat is refused and a GM's purifies
+with a warning. It empties the ledger at once and posts a card speaking as the caster
+with the sets carried, the imported rest and rite times (blank with the page alone where
+not imported), the marks cleared, and, kept on its flag (`purifyCard.removed`), the
+entries it took. A render hook draws Undo per seat for an owner of the caster while the
+card is not undone; `unpurify` puts the entries back once, ahead of any newer one, and
+the card is stamped undone where the seat may write the message.
+
+On the item sheet's Durability tab (`equipment/item-sheet/implement-set.mjs`) an item
+holding an implement level shows its group: the level (a box for an owner), the damage,
+the effective level, the imported cost for its level (`readImplementCosts`, the page in
+the tooltip, blank where not imported), and Reset damage for an owner. An item a
+character of a ceremonial class holds, coin aside, is offered Make an implement set,
+which sets level 1; the offer is drawn only for an owner, so it brings the Durability
+tab only to an owner's sheet.
+
 *A dismissal is the concentration's own act.* Dismissing a held cast's
 creatures through lib's `dismissSummons` (the character sheet's Dismiss, a
 card's) fires lib's `SUMMONS_DISMISSED_HOOK` on the asking client with the
