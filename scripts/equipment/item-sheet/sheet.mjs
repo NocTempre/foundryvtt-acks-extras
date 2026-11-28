@@ -25,7 +25,7 @@ import { ITEM_FLAG as MARKETS_FLAG } from "../../markets/constants.mjs";
 import { applyVariation, isVariationItem, removeVariation, revealVariation, concealVariation } from "../variation-items.mjs";
 import { containerFieldsOnlyWhenFired, disguiseItem, revealItem, setGearHolds, prepareTorch, readiedWeaponData, wearItem, removeItem, setDestroyed } from "../actions.mjs";
 import { restoreItemLoss } from "../item-loss-flow.mjs";
-import { PRISTINE, recomputeItemFields, layerDeltas, baseForTyped } from "../properties.mjs";
+import { PRISTINE, recomputeItemFields, layerDeltas, layerLibrary, baseForTyped } from "../properties.mjs";
 import { containerOf, setLocked, storeIn, takeOut, setContainerRecord, sameKey, keySourceOf } from "../containers.mjs";
 import { isSpellbook, spellbookSpells, setSpellbookSpells, parseSpellList, formatSpellList } from "../spellbook.mjs";
 import * as named from "../overlays/named.mjs";
@@ -208,7 +208,7 @@ export default class AcksItemSheet extends PicksMixin(HandlebarsApplicationMixin
       enrich(item.system?.description, item),
       gm && disguise?.true ? enrich(disguise.true.description, item) : Promise.resolve(""),
     ]);
-    const snap = snapshotItem(item, { gm, descriptionHTML, trueDescriptionHTML });
+    const snap = snapshotItem(item, { gm, descriptionHTML, trueDescriptionHTML, redraw: this });
     const model = buildItemSheetModel(snap, {
       isGM: gm,
       editable: this.isEditable,
@@ -300,12 +300,17 @@ export default class AcksItemSheet extends PicksMixin(HandlebarsApplicationMixin
    * carries values the recompute writes anyway.
    */
   #writeLayeredFields(event, data) {
-    const delta = layerDeltas(this.item);
+    const library = layerLibrary(this.item, this);
+    // A read still loading, or failed, cannot say what the layers add: a typed
+    // figure would move the snapshot by the wrong base, so none does and the
+    // redraw puts the field back.
+    const short = !!(library?.pending || library?.failed?.length);
+    const delta = layerDeltas(this.item, { library });
     for (const [path, key] of Object.entries(AcksItemSheet.#LAYERED)) {
       if (!foundry.utils.hasProperty(data, path)) continue;
       const typed = foundry.utils.getProperty(data, path);
       foundry.utils.deleteProperty(data, path);
-      if (event?.target?.name !== path) continue;
+      if (short || event?.target?.name !== path) continue;
       const base = baseForTyped(key, typed, delta);
       if (base === null) continue;
       foundry.utils.setProperty(data, `flags.${MODULE_ID}.${PRISTINE}.${key}`, base);
@@ -407,7 +412,7 @@ export default class AcksItemSheet extends PicksMixin(HandlebarsApplicationMixin
   #mountConstruction() {
     const mount = this.element.querySelector('[data-mount="construction"]');
     if (!mount || mount.children.length) return;
-    mount.append(buildConstructionPanel(this.item, { editing: !!this.#model?.editing }));
+    mount.append(buildConstructionPanel(this.item, { editing: !!this.#model?.editing, redraw: this }));
   }
 
   #mountMagic() {

@@ -16,7 +16,7 @@
  */
 import { MODULE_ID, ITEM_FLAGS } from "./constants.mjs";
 import { MASTERWORK, SILVER } from "./config.mjs";
-import { silverFigure, masterworkFigure, provenanceTip, libraryVariations } from "./printed-layers.mjs";
+import { silverFigure, masterworkFigure, provenanceTip, libraryVariations, heldVariations } from "./printed-layers.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { sumDeltas, entryOf, definitionFrom } from "./variations.mjs";
 import { variationItemsOf } from "./variation-items.mjs";
@@ -99,9 +99,22 @@ export const scavengedOf = (item) => item?.getFlag?.(MODULE_ID, "scavenged") ?? 
 export const itemLossAcOf = (item) => Math.max(0, Number(item?.getFlag?.(MODULE_ID, ITEM_FLAGS.ITEM_LOSS_AC)) || 0);
 
 /**
+ * The held variations a window's render reads an item's silver and masterwork
+ * figures from, asked once with `redraw` (the window, re-rendered when a
+ * variation loads), or undefined for an item that carries neither layer, which
+ * asks the shelves for nothing. Hand it to `layerDeltas`, `unstatedLayers`,
+ * `layerSummary`, `layerProvenance` and the figure readers as `library`.
+ */
+export function layerLibrary(item, redraw = null) {
+  const tier = masterworkTierOf(item);
+  return (tier && tier !== "none") || silveredFlagOf(item) === true ? heldVariations(redraw) : undefined;
+}
+
+/**
  * The combined deltas of every active layer. `library` is the library
  * documents the silver and masterwork variations are found among
- * (`libraryVariations`); left out, the instantiated library is read.
+ * (`libraryVariations` for a write, `heldVariations` for a window's render);
+ * left out, the held variations are read.
  * @returns {{bonus:number, damage:number, ac:number, weight6:number}}
  */
 export function layerDeltas(
@@ -228,17 +241,23 @@ export function baseForTyped(key, typed, delta) {
 /**
  * The silver and masterwork layers an item is set to but whose imported
  * document is absent, so they apply nothing. Each names the variation key a
- * Judge would import or make by hand.
+ * Judge would import or make by hand. `library` is `layerDeltas`'; while a read
+ * of it is pending or has failed, no layer can be said to be absent and none is
+ * listed.
  *
  * @returns {{layer: "silver"|"masterwork", tier?: string, key: string}[]}
  */
 export function unstatedLayers(
   item,
-  { masterwork = masterworkTierOf(item), silvered = silveredFlagOf(item) === true } = {},
+  { masterwork = masterworkTierOf(item), silvered = silveredFlagOf(item) === true, library } = {},
 ) {
   const out = [];
-  if (silvered && !silverFigure()) out.push({ layer: "silver", key: SILVER.variation });
-  if (masterwork && masterwork !== "none" && MASTERWORK[masterwork] && !masterworkFigure(masterwork)) {
+  const tiered = !!masterwork && masterwork !== "none" && !!MASTERWORK[masterwork];
+  if (!silvered && !tiered) return out;
+  const held = library ?? heldVariations();
+  if (held.pending || held.failed?.length) return out;
+  if (silvered && !silverFigure(held)) out.push({ layer: "silver", key: SILVER.variation });
+  if (tiered && !masterworkFigure(masterwork, held)) {
     out.push({ layer: "masterwork", tier: masterwork, key: MASTERWORK[masterwork] });
   }
   return out;
@@ -248,22 +267,22 @@ export function unstatedLayers(
  * Where the silver and masterwork figures on an item came from, one clause
  * per layer it carries, joined as a tooltip: the document and page each was
  * read from. A layer whose figure is not imported adds no clause; empty when
- * the item carries neither layer or no figure.
+ * the item carries neither layer or no figure. `library` is `layerDeltas`'.
  */
-export function layerProvenance(item) {
+export function layerProvenance(item, library) {
   const tier = masterworkTierOf(item);
   const parts = [];
   const add = (label, fig) => {
     if (fig) parts.push(`${game.i18n.localize(label)}: ${provenanceTip(fig.source)}`);
   };
-  if (tier && tier !== "none" && MASTERWORK[tier]) add("ACKS-EQUIPMENT.props.masterwork", masterworkFigure(tier));
-  if (silveredFlagOf(item) === true) add("ACKS-EQUIPMENT.props.silver", silverFigure());
+  if (tier && tier !== "none" && MASTERWORK[tier]) add("ACKS-EQUIPMENT.props.masterwork", masterworkFigure(tier, library));
+  if (silveredFlagOf(item) === true) add("ACKS-EQUIPMENT.props.silver", silverFigure(library));
   return parts.join(" · ");
 }
 
-/** Human summary of what the layers are doing, for the sheet. */
-export function layerSummary(item) {
-  const d = layerDeltas(item);
+/** Human summary of what the layers are doing, for the sheet. `library` is `layerDeltas`'. */
+export function layerSummary(item, library) {
+  const d = layerDeltas(item, { library });
   const bits = [];
   if (d.bonus) bits.push(`${d.bonus > 0 ? "+" : ""}${d.bonus} hit`);
   if (d.damage) bits.push(`${d.damage > 0 ? "+" : ""}${d.damage} dmg`);

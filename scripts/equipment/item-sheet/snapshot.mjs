@@ -13,7 +13,7 @@ import { FLAG_GEAR } from "../../lib/constants.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 import { finesseTakes, finesseSizesImported } from "../attack-mods.mjs";
 import { isDisguised, readiedWeaponData } from "../actions.mjs";
-import { masterworkTierOf, scavengedOf, itemLossAcOf, silveredFlagOf, pristineOf, layerDeltas, unstatedLayers } from "../properties.mjs";
+import { masterworkTierOf, scavengedOf, itemLossAcOf, silveredFlagOf, pristineOf, layerDeltas, unstatedLayers, layerLibrary } from "../properties.mjs";
 import { silverFigure, masterworkFigure, provenanceTip, capacityTip } from "../printed-layers.mjs";
 import { variationItemsOf, itemBaseType } from "../variation-items.mjs";
 import { containerOf, isContainer, isLocked, canSeeInside } from "../containers.mjs";
@@ -288,7 +288,7 @@ function declaredPerStone(item) {
 }
 
 /** The price ledger's inputs, read from the layers. */
-function priceOf(item, marketsFlag) {
+function priceOf(item, marketsFlag, library) {
   // Currency has no listed price to build on: it is worth its count at its
   // rate, and the ledger is that one line.
   if (isCurrency(item)) {
@@ -297,15 +297,15 @@ function priceOf(item, marketsFlag) {
   }
   const base = Number(pristineOf(item).cost ?? item.system?.cost ?? 0);
   const tier = masterworkTierOf(item);
-  const mwFigure = tier && tier !== "none" ? masterworkFigure(tier) : null;
+  const mwFigure = tier && tier !== "none" ? masterworkFigure(tier, library) : null;
   const mw = mwFigure
     ? { label: game.i18n.localize(`ACKS-EQUIPMENT.masterwork.${tier}`), add: mwFigure.costAdd, tip: provenanceTip(mwFigure.source) }
     : null;
-  const svFigure = silveredFlagOf(item) === true ? silverFigure() : null;
+  const svFigure = silveredFlagOf(item) === true ? silverFigure(library) : null;
   // A layer the item is set to whose document is not imported is a line with
   // a blank figure and the page that layer's figure prints on alone as its
   // tooltip, so the layer stays listed.
-  const unstated = unstatedLayers(item).map((u) => ({
+  const unstated = unstatedLayers(item, { library }).map((u) => ({
     key: u.layer,
     label: u.layer === "silver" ? loc("itemSheet.ledger.silver") : game.i18n.localize(`ACKS-EQUIPMENT.masterwork.${u.tier}`),
     tip: game.i18n.localize(u.layer === "silver" ? "ACKS-EQUIPMENT.printed.silverPage" : "ACKS-EQUIPMENT.printed.masterworkPage"),
@@ -423,7 +423,7 @@ function acTipOf({ full, scavenged, lost }) {
 }
 
 /** Condition, armour class now-of-full, material: the Durability tab's facts. */
-export function conditionOf(item, container) {
+export function conditionOf(item, container, library) {
   const physical = item.type === ITEM_TYPE.weapon || item.type === ITEM_TYPE.armor;
   const sc = scavengedOf(item);
   const material = item.getFlag(MODULE_ID, ITEM_FLAGS.MATERIAL) ?? null;
@@ -431,7 +431,7 @@ export function conditionOf(item, container) {
   const lockish = !!(container?.holds || container?.locked || container?.lockMod);
   if (!physical && !sc && !material && !destroyed && !lockish) return null;
   const lost = itemLossAcOf(item);
-  const deltas = layerDeltas(item, { scavenged: null, itemLossAc: 0 });
+  const deltas = layerDeltas(item, { scavenged: null, itemLossAc: 0, library });
   const base = pristineOf(item);
   const acNow = item.type === ITEM_TYPE.armor ? Number(item.system?.ac?.value ?? 0) : null;
   const acFull = item.type === ITEM_TYPE.armor ? Math.max(0, Number(base.ac ?? 0) + deltas.ac) : null;
@@ -572,9 +572,11 @@ export function magicSnapshotOf(item, markets) {
 /**
  * Read the item.
  * @param {Item} item
- * @param {{gm:boolean, descriptionHTML?:string, trueDescriptionHTML?:string}} opts
+ * @param {{gm:boolean, descriptionHTML?:string, trueDescriptionHTML?:string, redraw?: object}} opts
+ *   `redraw` is the window re-rendered when a variation the layers read loads
  */
-export function snapshotItem(item, { gm = false, descriptionHTML = "", trueDescriptionHTML = "" } = {}) {
+export function snapshotItem(item, { gm = false, descriptionHTML = "", trueDescriptionHTML = "", redraw = null } = {}) {
+  const library = layerLibrary(item, redraw);
   const actor = item.parent ?? null;
   const baseType = itemBaseType(item);
   const gear = inferGear(item);
@@ -652,12 +654,12 @@ export function snapshotItem(item, { gm = false, descriptionHTML = "", trueDescr
     weather: weatherView(item, loc),
     spellbook: spellbookSnapshot(item),
     chart: chartSnapshot(item),
-    condition: conditionOf(item, container),
+    condition: conditionOf(item, container, library),
     // The implement set a ceremonial class carries on its gear; null on every other item.
     implement: implementSnapshot(item, { holderClass: actor?.type === ACTOR_TYPE.character ? classForActor(actor) : null }),
     rolls: rollGroups(item),
     effects: { own: ownEffects(item), inherited: inheritedGrants(item, actor) },
-    price: priceOf(item, markets),
+    price: priceOf(item, markets, library),
     variations: variationItemsOf(item).map((v) => ({ id: v.id, name: v.name, key: v.system?.key ?? "", hidden: !!v.system?.hidden })),
     acceptKinds: [...ACCEPT_KINDS],
     kinds: [...kindsOf({ type: item.type, name: item.name, baseType, clothing: isClothing(item), ammo: isAmmoItem(item), chart: isChart(item) })],

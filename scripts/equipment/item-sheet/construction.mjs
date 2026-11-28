@@ -27,7 +27,7 @@ import {
   setShieldVariant, SHIELD_VARIANT_KEYS, setGearSlotList, setGearAccess, setGearRelief, SLOT_AUTO,
   setWeaponProfile, setWeaponSize, setWeaponGrips, setWeaponCategory,
 } from "../actions.mjs";
-import { masterworkTierOf, scavengedOf, layerSummary, layerProvenance } from "../properties.mjs";
+import { masterworkTierOf, scavengedOf, layerSummary, layerProvenance, layerLibrary } from "../properties.mjs";
 import { canBeSilvered, isSilvered, setSilvered, silverChoiceOf } from "../silver.mjs";
 import { classifyWeapon, isHelmet, inferGear, weaponIdentity, inferredGrips, WEAPON_CATEGORY_VALUES } from "../profiles.mjs";
 import { weaponName, CATEGORY_TOKENS } from "../training-view.mjs";
@@ -89,9 +89,10 @@ async function postScavengeCard(item, { rolls, cond }) {
 /**
  * Build the panel. `editing` is the sheet's armed state: every control is
  * rendered either way, so the reading stays on screen, and is disabled until
- * the sheet is armed.
+ * the sheet is armed. `redraw` is the sheet, re-rendered when a variation the
+ * layer figures read loads.
  */
-export function buildConstructionPanel(item, { editing = false } = {}) {
+export function buildConstructionPanel(item, { editing = false, redraw = null } = {}) {
   const section = el("section", "acks-extras-item-sheet__props");
   const guard = (fn) => Promise.resolve(fn()).catch((e) => console.error(`${MODULE_ID} | item property`, e));
 
@@ -354,10 +355,11 @@ export function buildConstructionPanel(item, { editing = false } = {}) {
     // reader forms the opposite impression.
     if (item.type === ITEM_TYPE.weapon && tier !== "none" && !isSilvered(item)) note(loc("props.masterworkReachNote"));
 
-    const summary = layerSummary(item);
+    const library = layerLibrary(item, redraw);
+    const summary = layerSummary(item, library);
     if (summary) {
       const net = el("span", "acks-extras-item-sheet__prop-note", summary);
-      const provenance = layerProvenance(item);
+      const provenance = layerProvenance(item, library);
       if (provenance) net.dataset.tooltipText = provenance;
       row("ACKS-EQUIPMENT.props.net", net);
     }

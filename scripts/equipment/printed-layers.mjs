@@ -16,7 +16,7 @@
  * stamp names, "by hand" where the document was typed in, or "edited by hand"
  * where a Judge changed the figures the import stamped as read.
  */
-import { libraryItems, libraryDocsWhere, cookbookId } from "../lib/library.mjs";
+import { libraryHeld, libraryDocsWhere, cookbookId } from "../lib/library.mjs";
 import { containedIn, capacityOf, contentsIn, isContainer } from "../lib/item-model.mjs";
 import { MODULE_ID, ITEM_FLAGS, VARIATION_ITEM_TYPE } from "./constants.mjs";
 import { MASTERWORK, SILVER } from "./config.mjs";
@@ -26,13 +26,22 @@ import { sumDeltas, definitionFrom, entryOf, familyOf } from "./variations.mjs";
 const MASTERWORK_FAMILY = "masterwork";
 
 /**
+ * The library's variation documents the shelves hold now, answered
+ * synchronously (`libraryHeld`): a variation a shelf does not hold is loaded by
+ * id in the background and `redraw` (a window, or a function) re-renders once
+ * it has landed. The answer carries `pending` and `failed`; a reader that
+ * would state a figure as absent checks them first.
+ */
+export const heldVariations = (redraw = null) => libraryHeld("Item", (row) => row.type === VARIATION_ITEM_TYPE, { redraw });
+
+/**
  * The library's variation document carrying `key`, or null. A variation
  * applied to an item is a document in the same collection and is not the
  * library's published copy, so contained ones are skipped. `items` is the
- * library documents it searches: the instantiated library by default, or a list
- * a caller has read with `libraryDocsWhere`.
+ * library documents it searches: a list a caller has read with `heldVariations`
+ * or `libraryVariations`, or, left out, the ones the shelves hold now.
  */
-export function libraryVariation(key, items = libraryItems()) {
+export function libraryVariation(key, items = heldVariations()) {
   if (!key) return null;
   return items.find((i) => i.type === VARIATION_ITEM_TYPE && i.system?.key === key && !containedIn(i)) ?? null;
 }
@@ -108,7 +117,7 @@ export const silverFigure = (items) => figureOf(SILVER.variation, items);
  * One masterwork tier's figures (`bonus`, `damage`, `ac`, `weight6`,
  * `costAdd`), or null when the tier is unknown or its document is not
  * imported. `items` is the library documents the variation is found among, as
- * `libraryVariation` takes it; left out, the instantiated library is read, and
+ * `libraryVariation` takes it; left out, the held variations are read, and
  * an unknown tier reads nothing.
  */
 export const masterworkFigure = (tier, items) => figureOf(MASTERWORK[tier], items);

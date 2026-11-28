@@ -407,9 +407,9 @@ const fourShelves = () => {
 };
 const wholeLoads = (pack) => pack.calls.getDocuments.filter((query) => !query?._id__in).length;
 
-await ok("WARM_TYPES is Item alone, and the Item warm is five sub-types", () => {
+await ok("WARM_TYPES is Item alone, and the Item warm is four sub-types", () => {
   assert.deepEqual([...lib.WARM_TYPES], ["Item"]);
-  assert.deepEqual([...lib.WARM_ITEM_TYPES].sort(), ["ability", "class", "race", "spell", "variation"]);
+  assert.deepEqual([...lib.WARM_ITEM_TYPES].sort(), ["ability", "class", "race", "spell"]);
 });
 
 await ok("the ready warm loads the Item shelves' warm sub-types by id and no Actor, RollTable or JournalEntry shelf", async () => {

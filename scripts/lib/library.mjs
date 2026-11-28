@@ -204,7 +204,7 @@ export const WARM_TYPES = new Set(["Item"]);
  * where an index row answers for them; a sub-type leaves the set when its last
  * synchronous reader moves to the index or to an awaited load.
  */
-export const WARM_ITEM_TYPES = new Set(["class", "race", "spell", "ability", "variation"]);
+export const WARM_ITEM_TYPES = new Set(["class", "race", "spell", "ability"]);
 
 /** Does an index row, or a document, belong to the Item sub-types the warm loads? */
 const isWarmRow = (row) => WARM_ITEM_TYPES.has(row.type);
