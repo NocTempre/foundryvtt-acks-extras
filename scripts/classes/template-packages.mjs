@@ -38,7 +38,7 @@ import { MODULE_ID, LANG_PREFIX, FLAG_TEMPLATE_PART } from "./constants.mjs";
 import { findByRef, refName, refsReady, templatePartOf as partOf } from "./registry.mjs";
 import { refOf } from "./grants.mjs";
 import { ITEM_TYPE, selectionVocabFor, nameWithSelections, nameVariants, singularsOf } from "../lib/vocab.mjs";
-import { libraryItems, libraryDocs, libraryPacks, loadLibrary, cookbookId, isLibraryPack, lineOfPack, openPacks } from "../lib/library.mjs";
+import { libraryItems, libraryDocs, libraryPacks, loadLibrary, loadIds, cookbookId, isLibraryPack, lineOfPack, openPacks } from "../lib/library.mjs";
 import { ensureLibraryPack, ensureFolderIn } from "../lib/library-target.mjs";
 import { equipmentClass, isUnidentifiedWeapon } from "../equipment/profiles.mjs";
 import { isOffer } from "./pending-choices.mjs";
@@ -527,10 +527,38 @@ export function buildProfData(entry, sourceDoc = null) {
 /*  Reading a package                                                  */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Loads the documents the uuids name so `fromUuidSync` answers them whole, not
+ * as a pack's index row: a compendium's ids go to `loadIds`, one `_id__in` per
+ * pack, and any other uuid to `fromUuid`. Never throws.
+ */
+async function loadUuids(uuids) {
+  const byPack = new Map();
+  const loads = [];
+  for (const uuid of new Set([...uuids].filter(Boolean))) {
+    const { collection, id } = globalThis.foundry?.utils?.parseUuid?.(uuid) ?? {};
+    if (id && typeof collection?.getIndex === "function") byPack.set(collection, [...(byPack.get(collection) ?? []), id]);
+    else loads.push(fromUuid(uuid).catch(() => null));
+  }
+  for (const [pack, ids] of byPack) loads.push(loadIds(pack, ids).catch(() => []));
+  await Promise.all(loads);
+}
+
 /** Loads the templates' bundle documents so the synchronous readers see their itemList; never throws. */
-export async function warmTemplateBundles(templates) {
-  const uuids = new Set((templates ?? []).map((t) => t?.bundle).filter(Boolean));
-  await Promise.all([...uuids].map((uuid) => fromUuid(uuid).catch(() => null)));
+export const warmTemplateBundles = (templates) => loadUuids((templates ?? []).map((t) => t?.bundle));
+
+/**
+ * Loads the documents a bundle's itemList links, so `stripRepresented` reads
+ * their flags rather than an index row's; never throws.
+ * @returns {Promise<boolean>} whether every linked document that still exists is held whole
+ */
+export async function warmBundleRows(bundle) {
+  const uuids = (bundle?.system?.itemList ?? []).map((r) => r.uuid).filter(Boolean);
+  await loadUuids(uuids);
+  return uuids.every((uuid) => {
+    const doc = fromUuidSync(uuid);
+    return !doc || typeof doc.documentName === "string";
+  });
 }
 
 /**
@@ -623,7 +651,9 @@ const listRow = (doc, quantity = 1) => ({
  * plain name of the linked base, a spell by uuid or folded name.
  *
  * Removal is per-entry and evidence-based: an entry the bundle does not carry
- * stays on the row. Returns whether anything was stripped. Mutates `row`.
+ * stays on the row. Returns whether anything was stripped. Mutates `row`. A
+ * caller outside `loadLibrary` awaits `warmBundleRows(bundle)` first, or the rows'
+ * linked documents answer as index rows and nothing matches.
  */
 export function stripRepresented(row, bundle) {
   const list = (bundle?.system?.itemList ?? []).map((r) => ({ row: r, doc: fromUuidSync(r.uuid) }));

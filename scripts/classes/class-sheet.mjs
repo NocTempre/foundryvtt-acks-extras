@@ -26,7 +26,7 @@ import { armourOptionsFor, bindDropHighlight, confirmRowDelete, openRef, rejectD
 import { refOf } from "./grants.mjs";
 import { levelCap } from "./level-cap.mjs";
 import { builderTables, raceItems, raceDocuments, raceForClass, planFor, applyBuilder, issueLabels } from "./builder.mjs";
-import { materializeTemplates, detachTemplatePackages, unbindTemplateRow, stripRepresented } from "./template-packages.mjs";
+import { materializeTemplates, detachTemplatePackages, unbindTemplateRow, stripRepresented, warmTemplateBundles, warmBundleRows } from "./template-packages.mjs";
 import { CHOICE_SOURCES, CHOICE_FILTERS } from "../lib/choice-spec.mjs";
 import { keepUnrenderedFields, rowListUpdate } from "../lib/sheet-rows.mjs";
 import { ATTRIBUTES, ITEM_TYPE } from "../lib/vocab.mjs";
@@ -317,6 +317,7 @@ export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) 
     });
 
     // --- templates ---
+    await warmTemplateBundles(sys.templates);
     context.templatesEdit = (sys.templates ?? []).map((t, index) => {
       const bundleDoc = t.bundle ? fromUuidSync(t.bundle) : null;
       const leftovers = [
@@ -441,8 +442,11 @@ export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) 
   }
 
   /** Open a linked document (a template's bundle, or the 3d6 table). */
-  static #onTemplateOpen(event, target) {
-    fromUuidSync(target.dataset.uuid ?? "")?.sheet?.render(true);
+  static async #onTemplateOpen(event, target) {
+    const uuid = target.dataset.uuid ?? "";
+    // Loaded first: `fromUuidSync` of an idle compendium's document is an index row with no sheet.
+    const doc = uuid ? await fromUuid(uuid).catch(() => null) : null;
+    doc?.sheet?.render(true);
   }
 
   /** Detach a row's bundle — what it carried is written back onto the row, which applies from its own entries again. */
@@ -600,6 +604,9 @@ export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) 
     };
     if (dropped.type === ITEM_TYPE.bundle) {
       // Whatever the bundle carries leaves the row, so a grant never hands it over twice.
+      // Nothing is written from a bundle whose rows could not be read: what it
+      // carries would stay on the row beside it and be granted twice.
+      if (!(await warmBundleRows(dropped))) return console.warn(`${MODULE_ID} | the bundle's contents could not be read, so it was not bound`);
       t.bundle = dropped.uuid;
       stripRepresented(t, dropped);
     }
