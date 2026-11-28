@@ -943,4 +943,4 @@ The owner, 2026-09-22: "Extend the split rewards tool to include loot added to i
 - A settlement-only tool: a pot's coin and cards would still be moved by hand, which is the work the owner asked the tool to take on.
 - Moving a claimed item between members, and `gate: false` on a settlement: a taken card counts against its taker and the money API's reach rule stands, with the Judge's override.
 
-**Cost.** One window is now two tools, so a seat reaching it for experience also sees the treasure half. A division through the pot is asked of the Judge's client and waits on it. A member whose sheet lists no goods is told only by the relay's answer, after the press. Experience for the treasure's worth is a ROADMAP row, not built.
+**Cost.** One window is now two tools, so a seat reaching it for experience also sees the treasure half. A division through the pot is asked of the Judge's client and waits on it. A member whose sheet lists no goods is told only by the relay's answer, after the press. Experience for the treasure's worth is a ROADMAP row, not built. Walked live (TESTING, "Rewards: dividing the pot", all ten steps).

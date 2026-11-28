@@ -3600,7 +3600,7 @@ purpose is that coin has a place.
 
 **Cost.** A pair the ordinary pass refuses reads the party list and every
 party's members once for each of the two actors, and scans each scene's tokens
-when a party holds one of them. Not walked live.
+when a party holds one of them. Walked live (TESTING, Coin, step 22).
 
 ## 2026-11-28 — The attack dialog reads the side from the map (T-0288)
 
@@ -3655,6 +3655,8 @@ An attack made from a sheet whose actor has several tokens reads from the
 first (`actorToken`). A flank picked by hand against a vulnerable target still
 stacks the system's direction bonus with the vulnerable figure; the module only
 declines to preselect it. The preselection depends on core's form change
-handling running for a `change` dispatched during the render hook, which an
-offline suite cannot show.
+handling running for a `change` dispatched during the render hook, which no
+offline suite can show; the live walk does (TESTING, "The attack dialog reads
+the side from the map", step 8), and a stand-down on a hand-picked flank is
+ledger row T-0960.
 

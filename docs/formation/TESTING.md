@@ -1013,15 +1013,20 @@ the pot's own mechanics are docs/treasure/TESTING.md.
   feature's hire path by `f2-split-pc-1`, so it carries a record, with
   `terms.treasureShare` written by an update to a half share (`0.5`). Written, not
   imported, so the step does not depend on an import; the record's own figure is
-  the first of the three states below.
+  the first of the three states below. The hire path is a special hire: a
+  location `formation/f2-split-market` given a market (`system.market` from
+  `location/data/location-data.mjs` `emptyMarket()`, `marketClassOverride` set),
+  then `henchmen/engine/hire.mjs` `addSpecialHire(place, actor)` and
+  `hireExistingActor(place, entry.id, pc1, {skipLimit: true})`. The hire grants
+  the employer's owners OWNER on the henchman, so the Player seat owns every
+  member without a further write.
 - `formation/f2-split-party`: a party actor (`acks-extras.party`) holding the three
-  actors above (seat each by dropping its uuid on the party sheet, as the Deal XP
-  fixtures do) and the world's only formation, so a pot with no `partyId` answers
-  to it. Put the party's token on an active scene and **stash the two player
-  characters inside it** (form up, so neither has a token of its own); the
-  henchman stays a placed token or is stashed too, as the step says. A standing
-  second formation breaks "the world's only formation": check
-  `services.get("party-roster").list()` answers one entry.
+  actors above. Put the party's token on a scene (`formation/f2-split-scene`) and
+  **stash every member inside it**: a token of the member on that scene handed
+  to `addMember(formation, actor, token, {scene})`, which places the party token
+  at the first and deletes each member's own. The pot below names this party in
+  its `partyId`, so a second formation on the world changes nothing; a pot with
+  no `partyId` resolves only where the world holds one formation.
 - `treasure/f2-split-pot`: the pot, not kept between runs. Make it as
   docs/treasure/TESTING.md does (the scene control's tool with no token selected,
   `acksExtras.treasure.newDealPot()`), mark it `treasure/f2-split-pot` (retire a
@@ -1029,7 +1034,25 @@ the pot's own mechanics are docs/treasure/TESTING.md.
   a second coin card of another rate, two item cards of invented cost, one item
   card with no cost anywhere, and leave one card face down; open it to the table
   and turn all but the face-down card. The Player seat holds LIMITED on it once
-  open.
+  open. Each card is made from a world Item kept under its own marker
+  (`formation/f2-split-coin-*`, `formation/f2-split-item-*`): `money` Items
+  with invented names and `coppervalue`, plain items with a `cost`, and for the
+  card with no cost anywhere a magic item nobody has detected, with no disguise
+  and no apparent value. An item's cost of `0` is a figure, not a blank. Give a
+  cost to the item taken in step 3 that is larger than its taker's share, so
+  the coin cannot square it and step 6 pays a settlement.
+
+Drive mechanics the walk learned: a message the press posts is found by the
+ids that were not there before the press, never by `timestamp` against the
+page's clock, since a node's clock and the driving machine's differ. Step 2's
+blank share needs a world with no imported `treasureShare`; where the wages
+import stands, clearing the record's figure shows the imported share and the
+import's page instead. Step 9's two scenes: leave a member behind with
+`formation/deployment.mjs` `deployMembers(formation, {members, detached: true})`,
+then delete the party token and `ensurePartyToken(formation, otherScene, x, y)`;
+restore with the reverse and `recallMembers`. Both deployment calls match
+members by identity, so the members handed in come from the same copy of the
+formation the call is handed.
 
 **Steps (Player seat owning every member, two members inside the party token):**
 
