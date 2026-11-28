@@ -36,10 +36,9 @@ other points at it; a pointer is not duplication.
   records the non-obvious drive mechanics live testing discovers (how a thing
   is actually created, which API finds it, what a real user gesture looks
   like scripted), so the next session walks in minutes what the last one
-  learned in hours. Written during the build, before the surface's first
-  release — `tools/release-preflight.mjs` notes a changed surface that has
-  none, and refuses nothing for it. A repo with a flat `scripts/` keeps one
-  `docs/TESTING.md`.
+  learned in hours. Written only where the owner asks (`CLAUDE.md`, "Sizing
+  the task"); the preflight's note of a surface without one asks for nothing.
+  A repo with a flat `scripts/` keeps one `docs/TESTING.md`.
 - `docs/guides/<feature>.md` — user-facing how-to, where screenshots land
   when the owner asks for them. `docs/GALLERY.md` indexes them. **A guide step or a changelog
   bullet that names a control says where it is**, as a path from what Foundry

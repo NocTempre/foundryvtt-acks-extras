@@ -80,13 +80,11 @@ the `take` kinds.
    precedent (`acks-release`).
 6. **Tests, offline.**
    - Removing the literal breaks every test that asserted it, and that
-     failure is correct. Each such test registers its own ruledata with
-     INVENTED figures, on the model test of its route (table above). A real
-     figure sits only in the gitignored `tools/rules-tests/`.
-   - `test-recipe-pages.mjs` checks every recipe's folio on its own.
-     `test-recipe-content.mjs` checks shape only for the tables in its
-     `TABLES` list, so a new recipe is added there. Both skip without the
-     books and never assert a value.
+     failure is correct. Such a case is deleted, or keeps its place with an
+     INVENTED figure it registers; no case is added (`CLAUDE.md`, "Sizing the
+     task").
+   - `test-recipe-pages.mjs` checks every recipe's folio on its own. It skips
+     without the books and never asserts a value.
    - Where the WIKI-SNAPSHOT covers the book, the read is checked against it
      and the result quoted as counts.
    - The suites above and `validate-producers.mjs` stay green; the full gate
@@ -95,12 +93,10 @@ the `take` kinds.
    import reads the figure and the consumer acts on it; with the table absent
    the field is blank, its tooltip names the page, and nothing throws; an
    override set in the Ruledata Browser
-   wins and reverts. The walk goes into the feature's `TESTING.md`.
-8. **Docs** (`docs-doctrine.md`): the feature's `MODEL.md` says what it reads,
-   from which page, and what it does without it; `docs/importer/MODEL.md`
-   gains a line where the read is a new kind; the ROADMAP row is deleted in
-   the same commit. A `DECISIONS.md` entry only where something was ruled.
-   The commit message carries counts and page references, no values.
+   wins and reverts.
+8. **Docs**: a `MODEL.md` sentence the change makes false is corrected, and
+   the ROADMAP row is deleted in the same commit. A `DECISIONS.md` entry only
+   where something was ruled. The commit message carries counts and page references, no values.
 
 ## When it cannot be done as written
 

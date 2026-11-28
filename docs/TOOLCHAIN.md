@@ -233,11 +233,7 @@ The steps and their commands are the **`acks-release` skill**.
 
 ### Release discipline
 
-- **A new surface's `docs/<feature>/TESTING.md` is written during the build,
-  before its first release** — not after the first field report. The recipe
-  is the definition of "works", and the landing that changes the surface
-  checks it by that recipe. There is no release-cadence rule; ship as often
-  as the gates pass. (Rulings: DECISIONS.md, 2026-08-19 and 2026-11-26.)
+- There is no release-cadence rule; ship as often as the gates pass.
 - **A published version is never retagged.** A release that needs fixing is
   the day's next version, which the preflight prints.
 - **A runtime or manifest change and its release travel together.** After

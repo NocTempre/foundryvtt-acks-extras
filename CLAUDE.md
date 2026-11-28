@@ -35,8 +35,15 @@ drives the test world), `doc-scribe` (haiku: docs chores).
   `doc-scribe`.
 - Mechanical multi-file change → `scout` enumerates, `implementer` applies;
   the enumeration is the review.
-- Runtime-surface change → implement, then walk the feature's
-  `docs/<feature>/TESTING.md` recipe live (`live-tester`) before it ships.
+- Runtime-surface change → implement, then walk it live (`live-tester`)
+  before it ships.
+- **A check is used and thrown away; a document waits for the owner's ask.**
+  The owner: "I said STOP WASTE producing more". The check that shows a change
+  works is written in scratch, run, reported by its output and deleted. No new
+  suite, test case, walk, recipe, guide or MODEL text is committed unless the
+  owner asks for that one. A kept check must "catch errors not found otherwise
+  and not require agent supervision". What a change makes false, a test case
+  or a sentence, is corrected or deleted and never added to.
 - New feature → its plan or brief names `topic/<slug>` before the first
   edit; each slice is built there, landed, and walked on `main`
   (`.claude/rules/shared-tree.md`, "Topic and parked branches").

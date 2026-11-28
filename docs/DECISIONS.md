@@ -764,3 +764,23 @@ fine" permits it, and a retrofit sweep is the effort the ruling cuts.
 
 **Cost.** A Judge without the book learns which book a surface needs, not
 where in it; the page reference, where one is given, is that pointer.
+
+## 2026-11-28 — Checks are used and thrown away, and documents wait for the owner's ask
+
+**New evidence.** The 2026-11-26 order ("park on a branch every walk and test
+that is not justifiable"; "The documentation is a separate ask") was carried
+out as a removal. Only its walk half was written as a rule, so the lines that
+order new recipes stayed and every batch kept adding suites. From v2026.11.27
+to adbe2217, 135 commits added 28,193 lines: 10,596 under `tools`, 5,775 under
+`docs` and 5,484 of code in `scripts`. The owner: "I parked old tests and I
+said STOP WASTE producing more", and "you are saving them instead of
+disposing".
+
+**Ruled.** `CLAUDE.md`, "Sizing the task", holds the rule. That the owner's
+ask is what admits a kept check or a document is the orchestrator's reading.
+What landed before it stays until the owner says. This supersedes the
+2026-08-19 ruling's remaining clause, that a new surface's recipe is written
+during its build.
+
+**Cost.** A regression on a surface no kept suite covers is found by the next
+change's own check, in use or by a report.
