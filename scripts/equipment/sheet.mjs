@@ -126,6 +126,19 @@ function buildWeaponSetStrip(actor) {
   return strip;
 }
 
+/**
+ * The tooltip of the wear strip's status line, naming where the armour limits
+ * on abilities were read from: the import's page or the Judge's own edit; with
+ * neither, the page reference the field ships in its lang string, alone.
+ * Composed at render, so text rather than a lang key.
+ */
+export function armourSourceTip() {
+  const source = armourLimitSource();
+  if (source?.judge) return game.i18n.localize("ACKS-EQUIPMENT.wear.armourSourceJudge");
+  if (source?.cite) return game.i18n.format("ACKS-EQUIPMENT.wear.armourSourceCite", { cite: source.cite });
+  return game.i18n.localize("ACKS-EQUIPMENT.wear.armourSourcePage");
+}
+
 /** Build the "Worn & Wielded" section, or null when nothing is equipped and no set is saved. */
 function buildWornSection(actor, tab, loadout) {
   const buckets = wearBuckets(actor, loadout);
@@ -147,16 +160,7 @@ function buildWornSection(actor, tab, loadout) {
       style: wearLabel(`style.${loadout.activeStyle}`),
     }) + (held ? ` · ${held}` : "") + style,
   );
-  // Where the armour limits were read from: the import's page or the Judge's
-  // own edit; with neither the status carries no tooltip. Composed at render,
-  // so text rather than a lang key.
-  const source = armourLimitSource();
-  const sourceTip = source?.judge
-    ? game.i18n.localize("ACKS-EQUIPMENT.wear.armourSourceJudge")
-    : source?.cite
-      ? game.i18n.format("ACKS-EQUIPMENT.wear.armourSourceCite", { cite: source.cite })
-      : "";
-  if (sourceTip) status.dataset.tooltipText = sourceTip;
+  status.dataset.tooltipText = armourSourceTip();
   head.append(status);
   const limits = loadout.armourLimits ?? { blocked: [], undecided: [] };
   if (limits.blocked.length) {

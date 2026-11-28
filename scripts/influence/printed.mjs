@@ -59,13 +59,13 @@ export function printedLabel(tableId, key, docId = MORALE_DOC) {
  * `printedDoc`.
  *
  * Any of them, unread, becomes a `signed` field flagged `unread`, for the Judge
- * to type. Every other row passes through untouched, and a group keeps the
+ * to type, its `tip` the row's own `cite` or the mode's page alone. Every other row passes through untouched, and a group keeps the
  * keys it declared beside its rows.
  * @param {{printed?: string, printedDoc?: string, groups: Array<{group: string, mods: object[]}>}} mode
  * @returns {Array<{group: string, mods: object[]}>}
  */
 export function modeRows(mode) {
-  const unread = (mod) => ({ key: mod.key, label: mod.label, type: "signed", unread: true });
+  const unread = (mod) => ({ key: mod.key, label: mod.label, type: "signed", unread: true, tip: mod.cite ?? mode?.cite });
   const row = (mod) => {
     const tableId = mod.printed ?? mode?.printed;
     const docId = mod.printedDoc ?? mode?.printedDoc ?? MORALE_DOC;

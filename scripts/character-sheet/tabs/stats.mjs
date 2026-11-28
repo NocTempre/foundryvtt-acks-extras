@@ -129,7 +129,8 @@ const SHORTCUT_FACE = Object.freeze({
  * the press read one list. Its tooltip names the list, the marker, the page and
  * how many of its weapons are in the grant; a group no weapon is placed on is
  * `aria-disabled` and says so. With no list imported there are no rows and
- * `imported` is false.
+ * `imported` is false; the template then draws one caption row carrying the
+ * pages that print the groups, with no buttons.
  *
  * @returns {{imported: boolean, rows: {key: string, caption: string, buttons: object[]}[]}}
  */
@@ -474,25 +475,31 @@ export function buildThrows(actor) {
 
 /**
  * One light's vision row: how far it reaches, from the imported light table,
- * with the page it was read from as the tooltip. Until the table is imported
- * the value is blank and carries no tooltip.
+ * with the page it was read from as the value's tooltip. Until the table is
+ * imported the value is blank, and an empty span has no area for a pointer, so
+ * the row's page reference is `labelTip`, set on the label.
  */
 export function lightRow(key) {
   const icon = LIGHT_ICONS[key] ?? LIGHT_ICONS.torch;
   const label = loc(`vision.${key}`);
   const dim = lightFigures(key).dim;
-  if (dim == null) return { icon, label, value: "", note: "" };
+  if (dim == null) return { icon, label, value: "", note: "", labelTip: loc("vision.lightPage") };
   const cite = lightCite();
   return { icon, label, value: `${dim}′`, tip: cite ? loc("vision.lightTip", { cite }) : loc("vision.lightTipJudge") };
 }
 
 /**
  * The reach cell of the dark sense a character sees by: its radius with the
- * page the shadowy senses' radius was read from as the tooltip, or, with no
- * radius imported, a blank value with no tooltip.
+ * page the shadowy senses' radius was read from as the value's tooltip, or,
+ * with no radius imported, a blank value and the kind's page reference alone as
+ * `labelTip`, for the row's label (a character with no dark sense has no kind
+ * and no `labelTip`).
  */
-function senseReach(profile, kind) {
-  if (profile.sightRange == null) return { value: "", note: "" };
+export function senseReach(profile, kind) {
+  if (profile.sightRange == null) {
+    const page = kind === "shadowy" ? "vision.shadowyPage" : kind === "lightless" ? "vision.lightlessPage" : null;
+    return { value: "", note: "", ...(page ? { labelTip: loc(page) } : {}) };
+  }
   const value = `${num(profile.sightRange)}′`;
   if (kind !== "shadowy") return { value, note: "" };
   const cite = senseCite("shadowy");
@@ -502,11 +509,12 @@ function senseReach(profile, kind) {
 /**
  * One armour-training ability's line under the armour rungs: the rungs it
  * adds, its step times its rank, with the parts and the page the import read
- * as the tooltip. With no step imported the line's value is blank and carries
- * no tooltip.
+ * as the value's tooltip. With no step imported the value is blank and the
+ * line's page reference alone is `labelTip`, for the label: the ability's own
+ * recorded page when it has one, else the page that prints armour training.
  */
 export function armourStepRow({ name, step, rank, steps, cite }) {
-  if (step == null) return { label: name, value: "", note: "" };
+  if (step == null) return { label: name, value: "", note: "", labelTip: cite || loc("stats.armourStepPage") };
   const parts = { step: num(step), rank: num(rank), steps: signed(num(steps)) };
   return { label: name, value: signed(num(steps)), tip: cite ? loc("stats.armourStepTip", { ...parts, cite }) : loc("stats.armourStepTipRow", parts) };
 }

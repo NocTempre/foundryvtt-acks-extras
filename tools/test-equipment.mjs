@@ -480,6 +480,64 @@ check("Weapon Finesse does not apply to missile attacks", attackThrowRows(a, swo
   unreg("equipment", { priority: P.WORLD });
 }
 
+// The item sheet's Dexterity row for Weapon Finesse names the page of each figure
+// the gate took as no refusal for want of an answer, each page once, and no page
+// where every figure was decided. Weapon sizes come from the invented fixture.
+{
+  const { registerTable: reg, unregisterTable: unreg, PRIORITY: P } = await import(new URL("../lib/tables.mjs", S));
+  const { snapshotItem } = await import(new URL("item-sheet/snapshot.mjs", S));
+  const FINESSE = "ACKS-EQUIPMENT.itemSheet.grant.finessePage";
+  const GRID = "ACKS-EQUIPMENT.props.weaponGridPage";
+  const DEX = "ACKS-EQUIPMENT.itemSheet.grant.dexterity";
+  const hadCanvas = "canvas" in globalThis;
+  if (!hadCanvas) globalThis.canvas = null;
+  const hadConfig = "CONFIG" in globalThis;
+  if (!hadConfig) globalThis.CONFIG = { ACKS: {} };
+  SETTINGS_STATE.rollAutomation = true;
+  const sizes = (list) => reg({ id: "equipment", tables: { weaponFinesse: { sizes: list } } }, { priority: P.WORLD, source: "test" });
+  /** The Dexterity row the sheet lists for `item` carried by an actor holding `over`, or undefined. */
+  const dexRow = (item, over = {}) => {
+    const bearer = rollActor([item], { effects: [marker("finesse", "1")], system: { scores: { str: { mod: 1 }, dex: { mod: 3 } } }, ...over });
+    item.parent = bearer;
+    try {
+      return snapshotItem(item).effects.inherited.find((r) => r.label === DEX);
+    } finally {
+      delete item.parent;
+    }
+  };
+  const unsized = weapon("Unlisted Blade", { melee: true, id: "un" });
+  const sizedUnlisted = weapon("Unlisted Blade", { melee: true, id: "su", flags: { size: "medium" } });
+
+  const everything = dexRow(swordItem);
+  check("sizes not imported: the Dexterity row's tooltip is the finesse page alone", everything?.tip === FINESSE, JSON.stringify(everything));
+  sizes(["medium"]);
+  check("every figure decided: the row carries no tooltip", dexRow(swordItem)?.tip === "");
+  check("sizes imported but the weapon's size unknown: the weapon grid's page alone", dexRow(unsized)?.tip === GRID);
+  const grantsUnsized = dexRow(unsized, { flags: { weaponProficiency: "melee:medium" } });
+  check("size unknown and the trained-with state undecided: the weapon grid's page, once", grantsUnsized?.tip === GRID);
+  const undecidedGrant = dexRow(sizedUnlisted, { flags: { weaponProficiency: "swordDagger" } });
+  check("size known, the trained-with state undecided: the weapon grid's page alone", undecidedGrant?.tip === GRID);
+  unreg("equipment", { priority: P.WORLD });
+  check("nothing imported and the size unknown: both pages, the finesse page first, joined", dexRow(unsized)?.tip === `${FINESSE} · ${GRID}`);
+  check("sizes not imported and the trained-with state undecided: both pages joined", dexRow(sizedUnlisted, { flags: { weaponProficiency: "swordDagger" } })?.tip === `${FINESSE} · ${GRID}`);
+  sizes(["medium"]);
+  check("a decided grant leaves the row without a tooltip", dexRow(swordItem, { flags: { weaponProficiency: "melee:medium" } })?.tip === "");
+  const strRow = (() => {
+    const bearer = rollActor([swordItem], { system: { scores: { str: { mod: 2 }, dex: { mod: 1 } } } });
+    swordItem.parent = bearer;
+    try {
+      return snapshotItem(swordItem).effects.inherited.find((r) => r.label === "ACKS-EQUIPMENT.itemSheet.grant.strength");
+    } finally {
+      delete swordItem.parent;
+    }
+  })();
+  check("the Strength row carries no tooltip", strRow && !("tip" in strRow));
+  unreg("equipment", { priority: P.WORLD });
+  delete SETTINGS_STATE.rollAutomation;
+  if (!hadConfig) delete globalThis.CONFIG;
+  if (!hadCanvas) delete globalThis.canvas;
+}
+
 // Lone medium sword is wielded two-handed → the two-handed die is the system's
 // ALTERNATE damage mode, offered first; the alternate the item leaves blank
 // reads the table's two-handed die.
@@ -1834,6 +1892,25 @@ check("registerSettings() runs and registers the settings", registered.includes(
 const { registerSheet } = await import(new URL("sheet.mjs", S));
 registerSheet();
 check("registerSheet() runs without throwing", true);
+
+// The wear strip's status tooltip names where the armour limits came from; with
+// nothing imported it is the field's page reference alone. Tables are INVENTED.
+{
+  const { armourSourceTip } = await import(new URL("sheet.mjs", S));
+  const { registerTable: reg, unregisterTable: unreg, PRIORITY: P } = await import(new URL("../lib/tables.mjs", S));
+  const { BUILDER_DOC_ID: builderDoc } = await import("../scripts/classes/builder-logic.mjs");
+  const limits = (cites) => ({ id: builderDoc, cites, tables: { thiefLimits: { skills: "Gliding", forbidden: "heavy armour", noShield: "a shield. the" } } });
+  check("armour limits not imported: the tooltip is the page reference alone", armourSourceTip() === "ACKS-EQUIPMENT.wear.armourSourcePage");
+  reg(limits({ thiefLimits: "XX p.1" }), { priority: P.WORLD, source: "test" });
+  check("armour limits imported with a page: the tooltip names the page read", armourSourceTip() === "ACKS-EQUIPMENT.wear.armourSourceCite");
+  reg(limits({ thiefLimits: "XX p.1" }), { priority: P.OVERRIDE, source: "test" });
+  check("armour limits a Judge edited: the tooltip says so", armourSourceTip() === "ACKS-EQUIPMENT.wear.armourSourceJudge");
+  unreg(builderDoc, { priority: P.OVERRIDE });
+  unreg(builderDoc, { priority: P.WORLD });
+  reg(limits({}), { priority: P.WORLD, source: "test" });
+  check("armour limits imported with no page recorded: the page reference alone", armourSourceTip() === "ACKS-EQUIPMENT.wear.armourSourcePage");
+  unreg(builderDoc, { priority: P.WORLD });
+}
 
 // The weapon rows publish after a seat's first sheets may be open: the announced
 // change redraws each OPEN window that reads weapon classes, once, and no other.
@@ -3667,7 +3744,7 @@ await setSpellbookSpells(book, [{ name: "A", lvl: 1 }, { name: "B", lvl: 3 }]);
 check("spellbook pages used = sum of levels (1+3)", pagesUsed(book) === 4);
 check("unimported: a book has no capacity, no value and no verdict", pagesCapacity(book) === null && spellbookValue(book) === null && !bookOver(book));
 check("unimported: a new book's record stores no page count", !("pages" in (book._flags.spellbook ?? {})));
-check("unimported: every figure is blank and carries no tooltip", ["pages", "blank", "scribing"].every((w) => spellbookFigureSource(w).state === "none" && spellbookFigureTip(w) === ""));
+check("unimported: every figure is blank and its tooltip is its page reference alone", ["pages", "blank", "scribing"].every((w) => spellbookFigureSource(w).state === "none" && spellbookFigureTip(w) === `ACKS-EQUIPMENT.spellbook.tip.printed.${w}`));
 await setSpellbookSpells(book, Array.from({ length: 20 }, (_, i) => ({ name: `S${i}`, lvl: 6 })));
 check("unimported: a book scribed to any length is never over capacity", !bookOver(book));
 

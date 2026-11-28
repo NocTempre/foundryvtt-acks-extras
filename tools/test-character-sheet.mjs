@@ -1061,16 +1061,46 @@ test("a light's vision row reads its reach from the imported table, cites the pa
     const bare = lightRow("torch");
     assert.equal(bare.value, "", "no figure before the import");
     assert.ok(!String(bare.value).includes("undefined"));
-    assert.ok(!bare.note && !bare.tip, "nothing imported is a blank row with no note and no tooltip");
+    assert.ok(!bare.note && !bare.tip, "nothing imported is a blank row with no note and no value tooltip");
+    assert.equal(bare.labelTip, "ACKS-CHARACTER.vision.lightPage|{}", "the blank row's tooltip is the page reference alone (the page key, no figures), on the label");
     conditionTables.registerTable({ id: LIGHT_DOC, source: { pages: "ZZ p. 4" }, tables: { [LIGHT_TABLE]: { torch: { bright: 7, dim: 13, turns: 5 } } } }, { priority: conditionTables.PRIORITY.WORLD });
     const lit = lightRow("torch");
     assert.equal(lit.value, "13′", "the imported reach");
     assert.ok(lit.tip.includes("vision.lightTip") && lit.tip.includes("ZZ p. 4"), "the tooltip names the page");
     assert.ok(!lit.note, "an imported figure carries no not-imported note");
+    assert.equal(lit.labelTip, undefined, "an imported figure keeps its tooltip on the value alone");
   } finally {
     conditionTables.unregisterTable(LIGHT_DOC);
     delete globalThis.game;
   }
+});
+
+const { senseReach } = await import("../scripts/character-sheet/tabs/stats.mjs");
+test("a dark sense's reach cell is blank with its kind's page on the label when no radius is imported, and unchanged when one is", () => {
+  globalThis.game = { i18n: { has: () => false, localize: (k) => k, format: (k, d = {}) => `${k}|${JSON.stringify(d)}` } };
+  try {
+    const blank = { seesInDark: true, sightRange: null };
+    const shadowy = senseReach(blank, "shadowy");
+    assert.deepEqual([shadowy.value, shadowy.note, shadowy.tip, shadowy.labelTip], ["", "", undefined, "ACKS-CHARACTER.vision.shadowyPage|{}"], "a blank shadowy sense names its page alone, on the label");
+    const lightless = senseReach(blank, "lightless");
+    assert.deepEqual([lightless.value, lightless.tip, lightless.labelTip], ["", undefined, "ACKS-CHARACTER.vision.lightlessPage|{}"], "a blank lightless sense names its own page");
+    assert.equal(senseReach({ seesInDark: false, sightRange: null }, null).labelTip, undefined, "no dark sense, no kind, no page");
+    const valued = senseReach({ seesInDark: true, sightRange: 60 }, "lightless");
+    assert.deepEqual([valued.value, valued.tip, valued.labelTip], ["60′", undefined, undefined], "a lightless reach with a value is unchanged");
+    const valuedShadowy = senseReach({ seesInDark: true, sightRange: 60 }, "shadowy");
+    assert.ok(valuedShadowy.value === "60′" && valuedShadowy.tip.includes("vision.senseTip") && valuedShadowy.labelTip === undefined, "a shadowy reach with a value keeps the tooltip on the value");
+  } finally {
+    delete globalThis.game;
+  }
+});
+
+test("the vision and armour-step rows put a blank figure's page on the label span and keep the value span's tooltip", () => {
+  const tpl = readFileSync(new URL("../templates/character-sheet/stats.hbs", import.meta.url), "utf8");
+  const labels = tpl.split("\n").filter((l) => l.includes("acks-extras-frame__fact-label") && l.includes("{{label}}") && l.includes("labelTip"));
+  assert.equal(labels.length, 2, "the vision rows and the armour-step rows each tooltip their label");
+  for (const l of labels) assert.ok(l.includes('{{#if labelTip}} data-tooltip-text="{{labelTip}}"{{/if}}'), "as text, only when the row carries one");
+  const values = tpl.split("\n").filter((l) => l.includes("acks-extras-frame__fact-value") && l.includes("{{#if tip}}"));
+  assert.equal(values.length, 2, "the value span's own tooltip stays on both");
 });
 
 const { armourStepRow } = await import("../scripts/character-sheet/tabs/stats.mjs");
@@ -1079,11 +1109,14 @@ test("an armour-training line shows the rungs it adds with their parts, and is b
   try {
     const bare = armourStepRow({ name: "Plate Drill", step: null, rank: 2, steps: null, cite: "" });
     assert.equal(bare.value, "", "no figure before the import");
-    assert.ok(!bare.note && !bare.tip, "a blank line with no note and no tooltip");
+    assert.ok(!bare.note && !bare.tip, "a blank line with no note and no value tooltip");
+    assert.equal(bare.labelTip, "ACKS-CHARACTER.stats.armourStepPage|{}", "the blank line's tooltip is the page reference alone, on the label");
+    assert.equal(armourStepRow({ name: "Plate Drill", step: null, rank: 2, steps: null, cite: "ZZ p. 4" }).labelTip, "ZZ p. 4", "the ability's own recorded page leads when it has one");
     const read = armourStepRow({ name: "Plate Drill", step: 2, rank: 3, steps: 6, cite: "ZZ p. 4" });
     assert.equal(read.value, "+6", "step times rank");
     assert.ok(read.tip.includes("stats.armourStepTip|") && read.tip.includes('"step":2') && read.tip.includes('"rank":3') && read.tip.includes("ZZ p. 4"), "the tooltip names its parts and the page");
     assert.ok(!read.note, "an imported step carries no not-imported note");
+    assert.equal(read.labelTip, undefined, "an imported step keeps its tooltip on the value alone");
     assert.ok(armourStepRow({ name: "Plate Drill", step: 2, rank: 1, steps: 2, cite: "" }).tip.includes("stats.armourStepTipRow|"), "a step with no page names the row alone");
   } finally {
     delete globalThis.game;

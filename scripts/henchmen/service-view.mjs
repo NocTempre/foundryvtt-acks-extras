@@ -41,15 +41,16 @@ const sameShare = (a, b) => (a == null || b == null ? a == b : a.kind === b.kind
 /**
  * Where the two shares came from, as `termsOf` names them: the record's own
  * term, or the imported table with the page its import recorded (or "no page
- * recorded" where a Judge's override stands). A share with neither has no
- * words. One sentence where both say the same, else each named.
+ * recorded" where a Judge's override stands). A share with neither answers
+ * the page that prints it, alone: treasure and experience each have their own.
+ * One sentence where both say the same, else each named.
  */
-function shareTip(terms) {
+export function shareTip(terms) {
   const part = (kind) => {
     const from = terms.shareFrom[kind];
     if (from === "record") return loc("tip.shareRecord");
     if (from === "imported") return loc("tip.shareImported", { page: importedShareCite(kind) ?? loc("tip.noPage") });
-    return "";
+    return loc(kind === "xp" ? "tip.sharePageXp" : "tip.sharePageTreasure");
   };
   const treasure = part("treasure");
   const xp = part("xp");

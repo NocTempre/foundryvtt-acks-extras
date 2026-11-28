@@ -1765,7 +1765,8 @@ connected. The walk prints booleans and counts, never a page figure.
    with the used and capacity counts. Clear it; the imported figure returns.
 5. The absent case. Blank `spellBookPages.pages` in an override. *Observable:*
    the Pages line shows the pages used alone, no capacity digit
-   and no bar; its tooltip is empty; `pagesCapacity` answers null and
+   and no bar; the Pages title's tooltip is the page reference alone and the
+   empty capacity span carries none; `pagesCapacity` answers null and
    saving the spells never warns. Create a second spell book and save a spell:
    its flag record holds the spell and no `pages`.
 6. Blank `spellBookBlank.value`, then restore it and blank

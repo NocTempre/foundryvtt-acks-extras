@@ -2192,6 +2192,7 @@
       "armourBlocked": "{abilities} unavailable in this armour",
       "armourSourceCite": "Armour limits on abilities: read from {cite}.",
       "armourSourceJudge": "Armour limits on abilities: the Judge's own edit.",
+      "armourSourcePage": "Armour limits on abilities: JJ p. 292",
       "manage": "Open the Container Manager",
       "noContainers": "No containers yet — use “Annotate carrying gear” above to flag the packs and sacks this character already carries, then drag gear onto one to stow it.",
       "head": "Head",
@@ -2572,7 +2573,12 @@
         },
         "page": "{what}: read from {cite}.",
         "book": "{what}: read from your own book.",
-        "judge": "{what}: set in the Ruledata Browser."
+        "judge": "{what}: set in the Ruledata Browser.",
+        "printed": {
+          "pages": "RR p. 145",
+          "blank": "RR p. 181",
+          "scribing": "RR p. 391"
+        }
       }
     },
     "disguise": {
@@ -3091,6 +3097,7 @@
         "ac": "armor class",
         "strength": "Strength {n}",
         "dexterity": "Dexterity {n}",
+        "finessePage": "RR p. 121",
         "attribute": "{attr} {n}",
         "style": "Fighting style: {style}",
         "styleTrained": "Trained",
@@ -5772,6 +5779,7 @@
   "ACKS-HENCHMEN.roster.limit": "Henchmen",
   "ACKS-HENCHMEN.roster.limitHint": "Maximum henchmen: a base allowance modified by Charisma, plus powers and proficiencies (RR 168). The count leaves out mercenaries, specialists, and followers recorded as taking no slot.",
   "ACKS-HENCHMEN.roster.limitUnknown": "No limit counted: this actor has no Charisma score to count one from, so none is enforced on its hires.",
+  "ACKS-HENCHMEN.roster.limitPage": "RR 168",
   "ACKS-HENCHMEN.roster.employerModsHint": "Employer modifiers applied to every hireling's effective loyalty.",
   "ACKS-HENCHMEN.roster.effects": "powers",
   "ACKS-HENCHMEN.roster.unvalued": "No value imported for {powers}: the limit and loyalty above leave them out. Re-import them from your book, or give them an Active Effect.",
@@ -5938,6 +5946,8 @@
   "ACKS-HENCHMEN.service.tip.shareRecord": "set on this hireling's own record",
   "ACKS-HENCHMEN.service.tip.shareImported": "the imported share · {page}",
   "ACKS-HENCHMEN.service.tip.shareSplit": "treasure: {treasure} · experience: {xp}",
+  "ACKS-HENCHMEN.service.tip.sharePageTreasure": "RR 162",
+  "ACKS-HENCHMEN.service.tip.sharePageXp": "RR 311",
   "ACKS-HENCHMEN.service.tip.experience": "Kept on this creature's own record, since the system holds no experience for it. Credited so far: {parts} · MM 351–352",
   "ACKS-HENCHMEN.service.tip.experienceNone": "Kept on this creature's own record, since the system holds no experience for it. Nothing credited yet; Deal XP credits its share here · MM 351–352",
   "ACKS-HENCHMEN.service.tip.signing": "agreed at hire · RR 162",
@@ -10051,6 +10061,7 @@
   "ACKS-CHARACTER.stats.armourNote": "every rung shown · lit to the heaviest trained · the shield is its own slot",
   "ACKS-CHARACTER.stats.armourStepTip": "{steps} rungs: a step of {step} from the ability's effect row, times rank {rank} ({cite})",
   "ACKS-CHARACTER.stats.armourStepTipRow": "{steps} rungs: a step of {step} from the ability's effect row, times rank {rank}",
+  "ACKS-CHARACTER.stats.armourStepPage": "RR p. 107",
   "ACKS-CHARACTER.stats.view": "Regroup the weapons: {view}",
   "ACKS-CHARACTER.stats.edit": "Edit the training",
   "ACKS-CHARACTER.stats.editing": "Editing — click a slot to grant or withdraw it",
@@ -10078,6 +10089,8 @@
   "ACKS-CHARACTER.stats.shortcutAria": "{label}: {state}, {held} of {total} weapons",
   "ACKS-CHARACTER.stats.shortcutTip": "{label} · {where} · {held} of {total} weapons are in the class's training · click to grant or withdraw them",
   "ACKS-CHARACTER.stats.shortcutTipEmpty": "{label} · {where} · no weapon of the table is placed on it",
+  "ACKS-CHARACTER.stats.shortcutsCaption": "Printed groups",
+  "ACKS-CHARACTER.stats.shortcutsPages": "JJ p. 290 · RR p. 114 · RR p. 121",
   "ACKS-CHARACTER.stats.sourceTip": "also from {names}",
   "ACKS-CHARACTER.stats.sourceFlag": "the sheet's own profile",
   "ACKS-CHARACTER.stats.source.effect": "an effect",
@@ -10141,6 +10154,9 @@
   "ACKS-CHARACTER.vision.lightTipJudge": "How far it reaches, as the Judge set it in the Ruledata Browser",
   "ACKS-CHARACTER.vision.senseTip": "How far it reaches, from the senses table ({cite})",
   "ACKS-CHARACTER.vision.senseTipJudge": "How far it reaches, as the Judge set it in the Ruledata Browser",
+  "ACKS-CHARACTER.vision.lightPage": "RR p. 265",
+  "ACKS-CHARACTER.vision.shadowyPage": "RR p. 265",
+  "ACKS-CHARACTER.vision.lightlessPage": "MM p. 392",
   "ACKS-CHARACTER.vision.shadowy": "Shadowy senses",
   "ACKS-CHARACTER.vision.lightless": "Lightless vision",
   "ACKS-CHARACTER.vision.lightlessNote": "a spell or a monster grants it",

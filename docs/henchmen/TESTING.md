@@ -988,9 +988,10 @@ walked in docs/lib/TESTING.md, "The repair tool".
       share where the two differ. Compare in page and report the match, never
       the fraction.
     - *Absent.* Register an empty `wages.treasureShare` and `wages.xpShare`
-      (`table: {}`) at priority 30. *Observable:* the row is blank, dimmed,
-      and has no tooltip. Register only `xpShare`: the row's treasure side is
-      blank beside the experience figure.
+      (`table: {}`) at priority 30. *Observable:* the row is blank and
+      dimmed, and the **Share** label's tooltip is each share's page
+      reference alone, joined by `tip.shareSplit`. Register only `xpShare`:
+      the row's treasure side is blank beside the experience figure.
     - *Override.* Register an invented `xpShare` at priority 30 with no
       `cites`. *Observable:* the figure is the invented one and the tooltip
       says "no page recorded"; lifting the layer returns the imported figure

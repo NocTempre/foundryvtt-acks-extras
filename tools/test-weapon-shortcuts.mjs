@@ -10,6 +10,7 @@
  * value is read off a book.
  */
 import assert from "node:assert";
+import { readFileSync } from "node:fs";
 
 globalThis.acksExtras ??= {};
 globalThis.game = { i18n: { has: () => false, localize: (k) => k, format: (k, d = {}) => `${k}|${JSON.stringify(d)}` } };
@@ -92,7 +93,18 @@ const layer = { priority: PRIORITY.WORLD, source: "test" };
 const before = registerWeaponSource(librarySource);
 
 eq("nothing imported, no unit, no shortcut and nothing to report", [weaponUnits().length, shortcuts(), optionFindings()], [0, [], { unplaced: [], notWhole: [] }]);
-eq("with no list the surface draws no row", trainingShortcuts({ effects: [] }), { imported: false, rows: [] });
+eq("with no list the surface draws no row of buttons", trainingShortcuts({ effects: [] }), { imported: false, rows: [] });
+{
+  // The empty state is the template's: one caption row in the shortcut row's frame, the pages as its tooltip, no controls.
+  const tpl = readFileSync(new URL("../templates/character-sheet/stats.hbs", import.meta.url), "utf8");
+  const block = /\{\{#if st\.training\.shortcuts\.imported\}\}([\s\S]*?)\{\{else\}\}([\s\S]*?)\{\{\/if\}\}/.exec(tpl);
+  check("the shortcut block has an else branch for the unimported state", !!block);
+  const [, imported, empty] = block;
+  check("the imported branch is the button rows", /data-action="toggleTrainingShortcut"/.test(imported) && /role="group"/.test(imported));
+  check("the empty branch is one shortcut-frame row with the caption, tooltipped with the pages", /<div class="acks-extras-frame__shortcuts">\s*<span class="acks-extras-frame__shortcuts-caption" data-tooltip-text="\{\{localize 'ACKS-CHARACTER\.stats\.shortcutsPages'\}\}">\{\{localize "ACKS-CHARACTER\.stats\.shortcutsCaption"\}\}<\/span>\s*<\/div>/.test(empty) && (empty.match(/shortcuts-caption/g) ?? []).length === 1);
+  check("the empty row holds no control and is no group", !/<button|data-action|role=|<input/.test(empty));
+  check("the block sits in the editing branch only", /\{\{#if st\.training\.editing\}\}\s*\{\{!--[^]*?--\}\}\s*\{\{#if st\.training\.shortcuts\.imported\}\}/.test(tpl));
+}
 
 registerTable({ id: WEAPONS_DOC, tables: { [WEAPONS_TABLE]: GRID } }, layer);
 eq("a grid with no lists has units and still no shortcut", [weaponUnits().length, shortcuts()], [12, []]);

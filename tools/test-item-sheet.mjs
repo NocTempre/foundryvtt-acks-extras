@@ -554,15 +554,28 @@ console.log("item sheet: a spell book's pages");
     const model = buildItemSheetModel(base({ spellbook: { count: 1, pagesUsed: 4, pagesCap, capTip: "cap-tip", usedTip: "used-tip", spells: [] } }), { isGM: true, editable: true });
     return contentsTemplate({ ...model, editable: true, editing: true, gm: true });
   };
-  test("an imported capacity shows its figure, the bar and its tooltip", () => {
+  const spanOf = (html, cls) => html.match(new RegExp(`<span class="${cls}"([^>]*)>([^<]*)</span>`)) ?? [];
+  test("an imported capacity shows its figure, the bar and its tooltip, on the figure's own span", () => {
     const html = render(7);
-    assert.ok(html.includes("itemSheet.of:7") && html.includes('data-tooltip-text="cap-tip"') && html.includes('data-tooltip-text="used-tip"'));
+    assert.ok(html.includes("itemSheet.of:7") && html.includes('data-tooltip-text="used-tip"'));
     assert.ok(html.includes("acks-bar-fill"));
+    const [, attrs, text] = spanOf(html, "acks-extras-item-sheet__of");
+    assert.ok(attrs.includes('data-tooltip-text="cap-tip"') && text.endsWith("itemSheet.of:7"), "the figure carries the tooltip");
+    assert.ok(!spanOf(html, "acks-extras-item-sheet__rule-title")[1].includes("data-tooltip-text"), "the title carries none");
+    assert.equal(html.split('data-tooltip-text="cap-tip"').length - 1, 1, "once");
   });
-  test("no capacity imported is blank, with no figure and no bar, and keeps the tooltip it is given", () => {
+  test("no capacity imported is blank, with no figure and no bar, and its tooltip lands on the Pages title, not the empty span", () => {
     const html = render(null);
     assert.ok(!html.includes("printed.notImported") && !html.includes("itemSheet.of:") && !html.includes("acks-bar-fill"));
-    assert.ok(html.includes('data-tooltip-text="cap-tip"'));
+    const [, titleAttrs, titleText] = spanOf(html, "acks-extras-item-sheet__rule-title");
+    assert.ok(titleAttrs.includes('data-tooltip-text="cap-tip"') && titleText === "ACKS-EQUIPMENT.itemSheet.spellbook.pages", "the title carries the tooltip");
+    const [, ofAttrs, ofText] = spanOf(html, "acks-extras-item-sheet__of");
+    assert.ok(ofText === "" && !ofAttrs.includes("data-tooltip-text"), "the empty span carries none");
+    assert.equal(html.split('data-tooltip-text="cap-tip"').length - 1, 1, "once");
+  });
+  test("no tooltip given, none is written, with a capacity or without", () => {
+    const bare = (pagesCap) => contentsTemplate({ ...buildItemSheetModel(base({ spellbook: { count: 1, pagesUsed: 4, pagesCap, capTip: "", usedTip: "u", spells: [] } }), { isGM: true, editable: true }), editable: true, editing: true, gm: true });
+    for (const cap of [7, null]) assert.ok(!bare(cap).includes("cap-tip") && spanOf(bare(cap), "acks-extras-item-sheet__rule-title")[1] === "");
   });
 }
 

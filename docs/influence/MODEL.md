@@ -133,7 +133,8 @@ draws, against what the world holds:
 
 A ladder stores the **position** of the chosen rung, not its figure, so two
 rungs that print one figure stay two options and a rung printing zero is not
-the blank. A row left as a typed field carries no badge. The label of
+the blank. A row left as a typed field carries no badge; its label's tooltip
+is the row's own page, else the mode's, alone. The label of
 every row names the field and cites its page; the wording of a rung is the
 reader's own page and exists in no file of this repo.
 
@@ -205,7 +206,11 @@ attitude stays where it was, and the attempt is not counted, so
 the `acksExtras.influenceRollComplete` payload carries `band: null` and
 `newAttitude` equal to `startAttitude`. A rung's tooltip names the modifier it
 adds and where it was read, that the page prints none for it, or the page
-reference alone where the table is not imported. The `band` of that payload is the result's position key
+reference alone where the table is not imported. The window's relationship line
+reads the current rung the same way, its tooltip on the line: the modifier
+with where it was read, "none" with the page that prints none, or a blank
+line with the page reference alone where the table is not imported (an
+external-mode page draws no such line). The `band` of that payload is the result's position key
 (`result1` to `result5`).
 
 The Seduction page's age row counts categories between the two actors, which

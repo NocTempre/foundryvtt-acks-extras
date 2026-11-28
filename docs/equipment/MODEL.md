@@ -1207,7 +1207,11 @@ reader's own book gave them. Nothing falls back to a shipped number.
   are `proseValues` reads (`sizeList` and `dice` takes). `attack-mods.mjs`
   `finesseTakes(size)` is true, false or null: only false refuses, a size or
   list the import cannot answer never does (`finesseSizesImported` tells the two
-  apart), and the ledger row carries no tooltip for it. `unarmedStrikeDie()` answers the
+  apart). The item sheet's Dexterity grant row then carries a tooltip of the
+  pages of the figures it could not decide (the finesse list's, the weapon
+  grid's for an unknown size or an undecided trained-with state), each once,
+  joined with " · "; with every figure decided it carries none.
+  `unarmedStrikeDie()` answers the
   imported die or null; `unarmedStrikeData` then carries a blank formula and
   `rollUnarmed` says "no die imported"; the damage prompt then asks for the
   die through the strike's own window (the damage-formula prompt above) before
@@ -1288,8 +1292,8 @@ reader's own book gave them. Nothing falls back to a shipped number.
   with no resolvable rung); `getLoadout` raises them as advisory violations
   (`abilityArmourLimited`, `abilityArmourUndecided`) and the equipment tab's
   Worn & Wielded header lists the blocked ones, its tooltip saying where the
-  figures came from (the Judge's override or the page; with neither, no
-  tooltip). Nothing imported is nothing blocked: the abilities read as
+  figures came from (the Judge's override or the page read; with neither, the
+  page reference alone, `armourSourceTip`). Nothing imported is nothing blocked: the abilities read as
   undecided and the header lists none.
 - **Special maneuvers** (`overlays/maneuvers.mjs`, gated by `overlayManeuvers`).
   Five `equipment` tables, each a `proseValues` read: `maneuverDisarm` (RR 305:
@@ -1372,7 +1376,9 @@ reader's own book gave them. Nothing falls back to a shipped number.
   figure the import did not read. The Contents tab's Pages line shows the
   pages used, then "of N" with the capacity bar, or the pages used alone and no
   bar; each figure's tooltip (`spellbookFigureTip`) names the page read or the
-  Ruledata Browser override, and is empty where nothing is imported. The value has no
+  Ruledata Browser override, and is the field's page reference alone where
+  nothing is imported. With no capacity the "of N" span is empty, so the
+  capacity tooltip sits on the "Pages" title instead. The value has no
   surface in the module; it is the equipment API's `spellbookValue`.
 
 ## Weapon rows read from the book — `weapon-source.mjs`

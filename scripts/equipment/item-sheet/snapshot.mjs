@@ -11,7 +11,7 @@
 import { MODULE_ID, ITEM_FLAGS, LANG, EFFECT_DOMAINS, SETTINGS } from "../constants.mjs";
 import { FLAG_GEAR } from "../../lib/constants.mjs";
 import { makeLoc } from "../../lib/util.mjs";
-import { finesseTakes } from "../attack-mods.mjs";
+import { finesseTakes, finesseSizesImported } from "../attack-mods.mjs";
 import { isDisguised, readiedWeaponData } from "../actions.mjs";
 import { masterworkTierOf, scavengedOf, itemLossAcOf, silveredFlagOf, pristineOf, layerDeltas, unstatedLayers } from "../properties.mjs";
 import { silverFigure, masterworkFigure, provenanceTip, capacityTip } from "../printed-layers.mjs";
@@ -24,7 +24,7 @@ import { classifyWeapon, inferGear, isShield, isHelmet } from "../profiles.mjs";
 import { wearLabel } from "../wear.mjs";
 import { collectEffectModifiers, hasEffectFlag, stringFlagValue } from "../effects.mjs";
 import { getLoadout } from "../loadout.mjs";
-import { isWeaponProficient } from "../proficiency.mjs";
+import { isWeaponProficient, weaponProficiencyDecided } from "../proficiency.mjs";
 import { trainingProvenance, trainingClassItem } from "../../classes/training.mjs";
 import { abilityGrants } from "../../lib/proficiency-strip.mjs";
 import { isSilvered } from "../silver.mjs";
@@ -127,6 +127,24 @@ function tagsOf(item, { gm }) {
   return out;
 }
 
+/**
+ * The tooltip of the Weapon Finesse Dexterity row: the pages of the figures the
+ * finesse gate took as no refusal because it could not decide them, each page
+ * once, joined with " · ". The list of sizes Weapon Finesse takes, when it is
+ * not imported, cites its own page; a weapon whose size is unknown, or whose
+ * trained-with state the grants cannot decide, cites the weapon grid's. Empty
+ * where every figure was decided.
+ * @param {Actor} actor the bearer
+ * @param {object} profile the weapon's `classifyWeapon` profile
+ * @param {object|null} loadout the bearer's loadout, null where it could not be computed
+ */
+function finesseUndecidedTip(actor, profile, loadout) {
+  const pages = [];
+  if (!finesseSizesImported()) pages.push(loc("itemSheet.grant.finessePage"));
+  if (profile.size == null || (!!loadout && !weaponProficiencyDecided(actor, profile))) pages.push(game.i18n.localize("ACKS-EQUIPMENT.props.weaponGridPage"));
+  return pages.join(" · ");
+}
+
 /** The bearer's grants that touch this item: effects, bridged abilities, attributes. */
 function inheritedGrants(item, actor) {
   if (!actor || actor.type !== ACTOR_TYPE.character) return [];
@@ -176,8 +194,9 @@ function inheritedGrants(item, actor) {
     const finesse = !!loadout && game.settings.get(MODULE_ID, SETTINGS.ROLL_AUTOMATION) &&
       !loadout.nonProficientUse && !usingNonProfWeapon && dex > str &&
       finesseTakes(profile.size) !== false && hasEffectFlag(actor, EFFECT_DOMAINS.FINESSE);
-    // A figure the gate could not decide is taken as no refusal.
-    if (finesse && dex) out.push({ label: loc("itemSheet.grant.dexterity", { n: scores.dex?.value ?? "" }), detail: `${signed(dex)} ${loc("itemSheet.grant.attackMelee")}`, src: loc("itemSheet.src.attribute") });
+    // A figure the gate could not decide is taken as no refusal, and the row's
+    // tooltip names the page each such figure is printed on.
+    if (finesse && dex) out.push({ label: loc("itemSheet.grant.dexterity", { n: scores.dex?.value ?? "" }), detail: `${signed(dex)} ${loc("itemSheet.grant.attackMelee")}`, src: loc("itemSheet.src.attribute"), tip: finesseUndecidedTip(actor, profile, loadout) });
     else if (str) out.push({ label: loc("itemSheet.grant.strength", { n: scores.str?.value ?? "" }), detail: `${signed(str)} ${loc("itemSheet.grant.attackMelee")}`, src: loc("itemSheet.src.attribute") });
 
     // Mirrors roll-wrap.mjs's damage-attribute substitution: a domain-named

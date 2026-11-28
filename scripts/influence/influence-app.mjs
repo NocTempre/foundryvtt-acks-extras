@@ -599,10 +599,15 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
    */
   #figureTip({ docId, tableId, cite: own }, tone) {
     const origin = figureOrigin(tableId, docId);
-    const cite = own ?? TONE_PAGES[tone]?.cite ?? this.#mode?.cite ?? "";
+    const cite = own ?? this.#pageCite(tone);
     if (origin.state === "override") return game.i18n.localize("ACKS-INFLUENCE.figure.tipOverride");
     if (origin.state === "imported") return game.i18n.format("ACKS-INFLUENCE.figure.tipImported", { cite: origin.cite ?? cite });
     return cite;
+  }
+
+  /** The page the open window prints its figures on: the mode's on an external-mode page (whose `tone` is only a default), else the tone's. */
+  #pageCite(tone) {
+    return (this.#mode ? this.#mode.cite : TONE_PAGES[tone]?.cite) ?? "";
   }
 
   /** Refresh the auto bribe fee unless the GM has overridden it. */
@@ -959,7 +964,7 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
           // A held proficiency whose item carries no figure: typed by hand.
           isUnvalued: Boolean(mod.unvalued),
           // The badge's tooltip is the page that prints the figure.
-          unvaluedTip: mod.unvalued ? (TONE_PAGES[tone]?.cite ?? this.#mode?.cite ?? "") : "",
+          unvaluedTip: mod.unvalued ? this.#pageCite(tone) : "",
           // A ladder's options are a page's wording, wider than the control
           // column: the row stacks so the chosen rung can be read.
           isWide: mod.byIndex === true,
@@ -1020,7 +1025,26 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
       .filter((m) => !(m.note && m.itemId && this.#heldItems.has(m.itemId)))
       .map((m) => ({ label: m.label, value: m.value, note: m.note }));
     const rungFigure = this.#mode ? null : this.#rungFigure(this.#system.tone, this.#system.currentAttitude);
-    context.relationshipText = rungFigure === null ? game.i18n.localize("ACKS-INFLUENCE.tracker.none") : signed(rungFigure);
+    // The relationship line reads like a rung: its figure with where it came
+    // from, "none" with the page that prints none, or blank with the page alone
+    // where the tone's attitude table is not imported. The external-mode page
+    // draws no relationship line.
+    context.relationshipText = game.i18n.localize("ACKS-INFLUENCE.tracker.none");
+    context.relationshipTip = "";
+    if (!this.#mode) {
+      const tone = this.#system.tone;
+      const table = TONE_PAGES[tone].attitude;
+      const cite = TONE_PAGES[tone].cite;
+      if (rungFigure !== null) {
+        context.relationshipText = signed(rungFigure);
+        context.relationshipTip = this.#figureTip({ docId: INFLUENCE_DOC, tableId: table }, tone);
+      } else if (figureOrigin(table, INFLUENCE_DOC).state === "missing") {
+        context.relationshipText = "";
+        context.relationshipTip = cite;
+      } else {
+        context.relationshipTip = game.i18n.format("ACKS-INFLUENCE.tracker.nonePrinted", { cite });
+      }
+    }
     context.finalModifier = this.#finalModifier;
     context.targetHidden = this.#targetHidden();
     context.targetKindOverridden = this.#system.targetKindOverridden;

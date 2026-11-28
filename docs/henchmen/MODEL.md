@@ -303,7 +303,8 @@ imported the base, has no limit: `max` is null, no hire is refused or warned
 for it, and the roster shows the limit as unknown. `checkHenchmanLimit`'s
 `why` (`acks-adapter.mjs > retainGap`) says which gap it is, the actor's own
 first, and the roster's limit note names an actor's own gap in its tooltip
-(§4d); the import gap leaves that tooltip empty.
+(§4d); the import gap's tooltip is the page that prints the limit (RR 168)
+alone.
 
 The highest henchman level an employer may seek
 (`rules/wages.mjs > maxHenchmanLevel`) is the imported ladder
@@ -689,7 +690,9 @@ table at the hireling's level with the page that table was imported from
 (`henchmanWageCite`, lib `citeOf`), or that it was neither agreed nor set; each
 share whether it is the record's own or the imported table's (with
 `importedShareCite`'s page, or "no page recorded" under a Judge's override)
-(`shareFrom`; a share that is neither has no tooltip);
+(`shareFrom`; a share that is neither answers the page that prints it alone,
+treasure's and experience's each their own, and a Share row with no value
+carries that tooltip on its label, which a pointer can reach);
 the counters and recorded rolls
 that the record keeps them. A downed hireling's calamity
 (`special.pendingCalamity`, which the event watcher sets when hit points

@@ -26,7 +26,7 @@
  *              | null
  *   rolls      groups[{key, name, note, src, rows[{id, m, glyph, v, label,
  *              line, mods[], rollable}]}]
- *   effects    {own[{id,label,detail,when}], inherited[{label,detail,src}]}
+ *   effects    {own[{id,label,detail,when}], inherited[{label,detail,src,tip?}]}
  *   price      {lines[], final, apparent}    valueMode "priced"|"unknown"|"na"
  *   variations [{id,name,hidden}]
  *   pins       string[] (roll ids the item pins to its art)

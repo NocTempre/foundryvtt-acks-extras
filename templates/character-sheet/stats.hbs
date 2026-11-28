@@ -61,6 +61,10 @@
           {{/each}}
         </div>
         {{/each}}
+        {{else}}
+        <div class="acks-extras-frame__shortcuts">
+          <span class="acks-extras-frame__shortcuts-caption" data-tooltip-text="{{localize 'ACKS-CHARACTER.stats.shortcutsPages'}}">{{localize "ACKS-CHARACTER.stats.shortcutsCaption"}}</span>
+        </div>
         {{/if}}
         {{/if}}
         {{#each st.training.groups as |g|}}
@@ -87,7 +91,7 @@
         {{#each st.training.armourSteps}}
         <div class="acks-extras-frame__fact">
           <i class="fa-solid fa-arrow-up-wide-short acks-extras-frame__fact-icon" inert></i>
-          <span class="acks-extras-frame__fact-label">{{label}}</span>
+          <span class="acks-extras-frame__fact-label"{{#if labelTip}} data-tooltip-text="{{labelTip}}"{{/if}}>{{label}}</span>
           <span class="acks-extras-frame__fact-value acks-nums"{{#if tip}} data-tooltip-text="{{tip}}"{{/if}}>{{value}}{{#if note}} <span class="acks-extras-frame__fact-note">· {{note}}</span>{{/if}}</span>
         </div>
         {{/each}}
@@ -121,7 +125,7 @@
         {{#each st.vision}}
         <div class="acks-extras-frame__fact">
           <i class="{{icon}} acks-extras-frame__fact-icon" inert></i>
-          <span class="acks-extras-frame__fact-label">{{label}}</span>
+          <span class="acks-extras-frame__fact-label"{{#if labelTip}} data-tooltip-text="{{labelTip}}"{{/if}}>{{label}}</span>
           <span class="acks-extras-frame__fact-value acks-nums"{{#if tip}} data-tooltip-text="{{tip}}"{{/if}}>{{value}}{{#if note}} <span class="acks-extras-frame__fact-note">· {{note}}</span>{{/if}}</span>
         </div>
         {{/each}}

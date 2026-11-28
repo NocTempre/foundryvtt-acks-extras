@@ -337,7 +337,20 @@ t("an unread page offers typed fields and reads no result column", () => {
     assert.equal(printedBands(mode.printed, mode.bandKeys), null, id);
     for (const declared of mode.groups.flatMap((g) => g.mods)) {
       if (declared.type !== "ladder" && declared.type !== "printed") continue;
-      assert.deepEqual(rowOf(mode, declared.key), { key: declared.key, label: declared.label, type: "signed", unread: true }, declared.key);
+      assert.deepEqual(rowOf(mode, declared.key), { key: declared.key, label: declared.label, type: "signed", unread: true, tip: mode.cite }, declared.key);
+    }
+  }
+});
+
+t("an unread typed field's tooltip is its page alone: the row's own cite, else the mode's", () => {
+  resetTables();
+  for (const mode of Object.values(EXTERNAL_MODES)) {
+    for (const declared of mode.groups.flatMap((g) => g.mods)) {
+      if (!["ladder", "printed", "printedFactor"].includes(declared.type)) continue;
+      const row = rowOf(mode, declared.key);
+      if (!row.unread || row.disabled) continue;
+      assert.equal(row.tip, declared.cite ?? mode.cite, `${mode.label}.${declared.key}`);
+      assert.ok(row.tip, `${mode.label}.${declared.key}: a page to point at`);
     }
   }
 });
@@ -437,7 +450,7 @@ t("an unread hiring page types its penalties and reads no result column", () => 
   assert.equal(printedBands(mode.printed, mode.bandKeys, mode.printedDoc), null);
   for (const key of ["previousRefusals", "slander"]) {
     const declared = mode.groups.flatMap((g) => g.mods).find((m) => m.key === key);
-    assert.deepEqual(rowOf(mode, key), { key, label: declared.label, type: "signed", unread: true }, key);
+    assert.deepEqual(rowOf(mode, key), { key, label: declared.label, type: "signed", unread: true, tip: mode.cite }, key);
   }
 });
 
@@ -497,7 +510,7 @@ t("an unread irrefusable offer types its alignment figure by hand and names no r
   resetTables();
   const mode = EXTERNAL_MODES.irrefusableOffer;
   const declared = mode.groups.flatMap((g) => g.mods).find((m) => m.key === "oppositeAlignment");
-  assert.deepEqual(rowOf(mode, "oppositeAlignment"), { key: "oppositeAlignment", label: declared.label, type: "signed", unread: true });
+  assert.deepEqual(rowOf(mode, "oppositeAlignment"), { key: "oppositeAlignment", label: declared.label, type: "signed", unread: true, tip: mode.cite });
   assert.equal(printedBands(mode.printed, mode.bandKeys, mode.printedDoc), null);
   assert.equal(printedBands(EXTERNAL_MODES.loyalty.printed, EXTERNAL_MODES.loyalty.bandKeys, INFLUENCE_DOC), null);
 });
@@ -527,7 +540,7 @@ t("an unread loyalty figure is typed by hand and leaves the page's other rows al
   resetTables();
   const mode = EXTERNAL_MODES.loyalty;
   const declared = mode.groups.flatMap((g) => g.mods).find((m) => m.key === "apparentLevelDiff");
-  assert.deepEqual(rowOf(mode, "apparentLevelDiff"), { key: "apparentLevelDiff", label: declared.label, type: "signed", unread: true });
+  assert.deepEqual(rowOf(mode, "apparentLevelDiff"), { key: "apparentLevelDiff", label: declared.label, type: "signed", unread: true, tip: mode.cite });
   assert.equal(rowOf(mode, "effectiveLoyalty").auto, "ctx:effectiveLoyalty", "a row with no printed figure passes through");
   // A hiring import is another table of the same document.
   registerTable(INVENTED_HIRING, { priority: PRIORITY.WORLD });

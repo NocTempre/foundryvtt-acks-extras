@@ -386,4 +386,50 @@ await test("the dialog a player opens never carries a concealed organisation's n
   }
 });
 
+/* -------------------------------------------- */
+/*  The relationship line's and the rows' pages */
+/* -------------------------------------------- */
+
+console.log("influence: a blank relationship line or typed row names its page alone");
+
+await test("the relationship line: blank with the tone's page, none with the printed-none words, a figure with its origin", async () => {
+  const { resetTables } = await import("../scripts/lib/tables.mjs");
+  const { TONE_PAGES } = await import("../scripts/influence/constants.mjs");
+  const context = async () => new InfluenceApp({ actor: makeActor({ id: "line" }) })._prepareContext({});
+  try {
+    resetTables();
+    let ctx = await context();
+    assert.equal(ctx.relationshipText, "", "table not imported: blank");
+    assert.equal(ctx.relationshipTip, TONE_PAGES.diplomacy.cite, "and the tip is the page alone");
+    // Another rung printed, the neutral one not: the page prints none for it.
+    registerTable({ id: "influence", tables: { diplomacyAttitude: { attitude0: -2 } } }, { priority: PRIORITY.WORLD });
+    ctx = await context();
+    assert.equal(ctx.relationshipText, "ACKS-INFLUENCE.tracker.none");
+    assert.equal(ctx.relationshipTip, "ACKS-INFLUENCE.tracker.nonePrinted", "the page prints none: said so, not blank");
+    registerTable({ id: "influence", tables: { diplomacyAttitude: { attitude0: -2, attitude2: 3 } } }, { priority: PRIORITY.WORLD });
+    ctx = await context();
+    assert.equal(ctx.relationshipText, "+3", "a figure is shown signed");
+    assert.equal(ctx.relationshipTip, "ACKS-INFLUENCE.figure.tipImported", "with where it was read from");
+  } finally {
+    resetTables();
+    registerTable({ id: "influence", tables: { bribeTiers: { tier1: TIER_BONUS[1], tier2: TIER_BONUS[2], tier3: TIER_BONUS[3] } } }, { priority: PRIORITY.WORLD });
+  }
+});
+
+await test("a typed field's label on a mode page names the mode's page alone", async () => {
+  const { resetTables } = await import("../scripts/lib/tables.mjs");
+  const { EXTERNAL_MODES } = await import("../scripts/influence/constants.mjs");
+  try {
+    resetTables();
+    const app = new InfluenceApp({ actor: makeActor({ id: "modes" }), mode: "loyalty" });
+    const ctx = await app._prepareContext({});
+    const row = ctx.groups.flatMap((g) => g.mods).find((m) => m.key === "apparentLevelDiff");
+    assert.ok(row, "the typed row is on the page");
+    assert.equal(row.figureTip, EXTERNAL_MODES.loyalty.cite, "the mode's page alone");
+    assert.equal(ctx.relationshipTip, "", "a mode page has no relationship line to tip");
+  } finally {
+    registerTable({ id: "influence", tables: { bribeTiers: { tier1: TIER_BONUS[1], tier2: TIER_BONUS[2], tier3: TIER_BONUS[3] } } }, { priority: PRIORITY.WORLD });
+  }
+});
+
 console.log(`\n${passed} tests passed (influence bribe)`);

@@ -85,7 +85,7 @@
       </div>
       <div class="acks-extras-frame__row">
         <span class="acks-extras-frame__row-text">
-          <span class="acks-extras-frame__row-label">{{localize "ACKS-HENCHMEN.service.share"}}</span>
+          <span class="acks-extras-frame__row-label"{{#if s.terms.shareUnset}} data-tooltip-text="{{s.terms.shareTip}}"{{/if}}>{{localize "ACKS-HENCHMEN.service.share"}}</span>
           <span class="acks-extras-frame__row-line">{{localize "ACKS-HENCHMEN.service.shareLine"}}</span>
         </span>
         <span class="acks-extras-frame__row-value acks-nums{{#if s.terms.shareUnset}} is-faint{{/if}}" data-tooltip-text="{{s.terms.shareTip}}">{{s.terms.share}}</span>
