@@ -237,10 +237,10 @@ because `module.json` gained a stylesheet.
   fragments say how, and the importer recipe's step 1 records it for the
   invocations.
 
-**Owner question, open.** Should the stigma step, the corruption step and Reset
-damage stay with any owner, or go to the Judge alone (DECISIONS, "Stigma,
-corruption, Purify and the implement set follow the owner of what they write";
-canvas https://claude.ai/artifact/DyscmRWo2r7x3fpzbSRMZT)?
+**Owner question, settled 2026-11-28.** The stigma step, the corruption step
+and Reset damage stay with any owner, as built. The owner's standing ruling on
+Foundry permissions decides it (DECISIONS, "Stigma, corruption, Purify and the
+implement set follow the owner of what they write", "Settled").
 
 **Hand-over: S5, the invocations' effect rows.** A scout checked the shelf's
 per-level matrix (LOCAL-ONLY) against the spell-row vocabulary.
