@@ -89,11 +89,6 @@
       "file": "tools/importer/compile-cookbook.mjs",
       "target": ".book === ax2",
       "count": 3
-    },
-    {
-      "rule": "book-roles",
-      "file": "tools/importer/compile-cookbook.mjs",
-      "target": ".book === bta"
     }
   ]
 }
