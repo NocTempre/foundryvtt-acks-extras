@@ -1972,7 +1972,8 @@ try {
       const others = poolState(withCite).filter((t) => t.key !== "reach");
       assert.equal(others.length, 2);
       for (const t of others) assert.deepEqual(Object.keys(t).filter((k) => ["capacity", "ladder", "className", "cite"].includes(k)), []);
-      assert.equal(html.split("data-tooltip-text=").length - 1, 1);
+      // Only the ladder tradition carries a capacity tooltip; the gnostic row's ceremony section draws tooltips of its own.
+      assert.equal(html.split('data-tooltip-text="capacityTip').length - 1, 1);
       assert.ok(html.includes("0/3") && html.includes("data-slot=\"s1\""));
     } finally {
       globalThis.fromUuidSync = () => null;
