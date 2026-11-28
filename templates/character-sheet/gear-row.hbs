@@ -16,7 +16,7 @@
     <span class="acks-extras-frame__ctls">
       {{#if controls.roll}}
       <span class="acks-extras-frame__grp">
-        <button type="button" class="acks-extras-frame__mini{{#if wielded}} is-eq{{/if}}" data-action="roll" data-roll="{{controls.roll}}" data-tooltip="{{localize 'ACKS-CHARACTER.equipment.attack'}}" aria-label="{{localize 'ACKS-CHARACTER.equipment.attack'}}"><i class="fa-solid fa-dice-d20" inert></i></button>
+        <button type="button" class="acks-extras-frame__mini{{#if wielded}} is-eq{{/if}}" data-action="roll" data-roll="{{controls.roll}}" {{#if attackTip}}data-tooltip-text="{{attackTip}}"{{else}}data-tooltip="{{localize 'ACKS-CHARACTER.equipment.attack'}}"{{/if}} aria-label="{{localize 'ACKS-CHARACTER.equipment.attack'}}"><i class="fa-solid fa-dice-d20" inert></i></button>
       </span>
       {{/if}}
       {{#if controls.state.length}}

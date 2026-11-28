@@ -279,6 +279,23 @@ magic they know of (`slotUse` with a `viewer`). A cap that is an imported
 figure (the ring place's, lib MODEL "Slots") adds the page it was read from or
 that the Judge set it to the tooltip; unread, the figure after the slash is
 blank, the tooltip names the pages that print it, and the place is never tinted.
+A wielded weapon's row names the parts of its front attack in two tooltips.
+The attack button's reads *Attack*, then each modifier the throw carries, named
+by its source with the actor's own figure and joined by " · "; the damage
+line's keeps the sentence saying where the die came from and adds the damage
+modifiers the same way. The parts are the rows the roll itself would carry for
+a front attack with this weapon, no target and no situational input, read from
+the attack seam with no throw made (`previewAttack`; `attack-tips.mjs`), never
+summed again here. Core's attack and damage bonus rows, which fold an actor's
+active effects into one figure, are replaced by one line per effect with the
+stored remainder left on the system's row (`splitRow`), and the loadout's effect
+is named part by part from its ledger. A roll-gated modifier
+that applies only in some case (a gate the roll reads, such as a target in a
+condition) follows apart under "not counted, in some cases only", named with
+the case it waits on (`rollGateHeldBack`). The attack tooltip closes on the
+attack procedure's page reference. Only wielded rows ask, and the throw target
+is not on the button's tooltip. The header AC
+lists its own parts (`acTips`) and is unchanged.
 `bridgeHands` folds the both-hands place into the main hand's when a weapon
 is held in both — one row carrying both hands' labels and everything held,
 keyed by the main hand so a drop on it still draws — and lists nothing for

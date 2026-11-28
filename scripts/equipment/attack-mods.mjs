@@ -392,6 +392,21 @@ export function damageModesFor(actor, item, attackType, modes, preferred = null)
   return out;
 }
 
+/**
+ * The system's kind of attack a weapon's attack row sends: the melee row is a
+ * melee attack, and the missile row is the system's "thrown" where the weapon
+ * offers it and a missile attack otherwise. The one answer the roll and the
+ * tooltips that name its parts read.
+ *
+ * @param {Item} item the weapon
+ * @param {string} key the row's mode, `melee` or `missile` (the part of `atk:<mode>` after the colon)
+ */
+export function attackTypeOfRow(item, key) {
+  if (key !== "missile") return ATTACK_TYPE.melee;
+  const types = item?.system?.getAttackTypes?.() ?? [];
+  return types.includes(ATTACK_TYPE.missile) ? ATTACK_TYPE.missile : types.includes(ATTACK_TYPE.thrown) ? ATTACK_TYPE.thrown : ATTACK_TYPE.missile;
+}
+
 /** The die a damage mode deals: the system's, else the table's two-handed die for an ALTERNATE the item leaves blank. */
 export function damageFormulaFor(item, mode, formula) {
   if (mode !== DAMAGE_MODE.alternate || String(formula ?? "").trim()) return formula;

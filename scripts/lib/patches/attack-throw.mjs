@@ -378,6 +378,60 @@ export async function magicDamageSpec(actor, carrier, { terms = [] } = {}) {
 }
 
 /* -------------------------------------------- */
+/*  A read of the attack's parts                 */
+/* -------------------------------------------- */
+
+/** A told-set that has already told everything: a read of the parts is silent, so a contributor that would notify finds its notice told. */
+const TOLD_ALREADY = Object.freeze({ has: () => true, add() {} });
+
+/**
+ * The parts an attack would carry, read with no throw made: the same four
+ * questions the system's builder asks (`buildAttackThrow`), the attacker's
+ * attack and damage modifiers for the kind and the weapon's own, asked while a
+ * context for the attack is held so every contributor answers as it would inside
+ * the throw. Front attack, no target, no situational modifier: a target, a
+ * range band and a direction are the dialog's choices, so the rows that wait
+ * on them are not here.
+ *
+ * Read-only. Nothing is written, no card is posted, and the conditions' and
+ * the roll modifiers' notices are told already (`conditionsTold`, `rollModsTold`)
+ * so a sheet drawing this on every render notifies nobody. The contributors'
+ * `ready` and `prepare` are skipped (the first waits, the second may ask), and
+ * `getDamageFormula` is never asked, so the dice are the caller's. The rows a
+ * pre-attack listener would place through `ctx.terms` are left out.
+ *
+ * @param {Actor} actor  the attacker
+ * @param {Item} item  the weapon
+ * @param {{attackType: string, damageMode?: string|null}} how  the kind of attack the button sends, and the grip it opens on
+ * @returns {{attack: Array<{label: string, value: string}>, damage: Array<{label: string, value: string}>, ctx: object}|null}
+ *   signed, nonzero rows as the throw's breakdown lists them, and the context
+ *   they were read in (a no-target one); null when the question cannot be put
+ */
+export function previewAttack(actor, item, { attackType, damageMode = null } = {}) {
+  const model = actor?.system;
+  if (!attackType || typeof model?.getAttackThrowModifiers !== "function" || item?.type !== ITEM_TYPE.weapon) return null;
+  const ctx = attackContext(actor, { item, attackType, acksLib: { damageMode } });
+  ctx.target = null;
+  ctx.targetActor = null;
+  ctx.targetName = null;
+  ctx.conditionsTold = true;
+  ctx.rollModsTold = TOLD_ALREADY;
+  const prior = inFlight.get(actor) ?? null;
+  inFlight.set(actor, ctx);
+  try {
+    const attack = [...(model.getAttackThrowModifiers(attackType) ?? []), ...(item.system?.getAttackThrowModifiers?.() ?? [])];
+    const damage = [...(model.getDamageModifiers?.(attackType) ?? []), ...(item.system?.getDamageModifiers?.() ?? [])];
+    return { attack: modifiedFormula("", attack).modifiers, damage: modifiedFormula("", damage).modifiers, ctx };
+  } catch (err) {
+    console.error(`${MODULE_ID} | the parts of an attack could not be read; the sheet shows none`, err);
+    return null;
+  } finally {
+    if (prior) inFlight.set(actor, prior);
+    else inFlight.delete(actor);
+  }
+}
+
+/* -------------------------------------------- */
 /*  The attack card a cast owns                  */
 /* -------------------------------------------- */
 

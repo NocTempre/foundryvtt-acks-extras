@@ -141,6 +141,28 @@ export function rollGateRows(ctx, attackType) {
 }
 
 /**
+ * The attacker's roll-gated modifiers an attack of this kind does NOT carry now:
+ * the ones whose gate answers no, or cannot answer for this context (a gate that
+ * reads a target, asked with none). Each is labelled as `rollGateRows` labels a
+ * row, so its source and the case it waits on read in one line. They are
+ * listed apart and never summed: a gate that holds at the roll adds the row.
+ *
+ * @param {{actor: object, token?: object|null, target?: object|null, targetActor?: object|null, item?: object|null}} ctx the attack, as `rollGateRows` reads it
+ * @param {string} attackType `melee`, `missile` or `thrown`
+ * @returns {{attack: {label: string, value: number}[], damage: {label: string, value: number}[]}}
+ */
+export function rollGateHeldBack(ctx, attackType) {
+  const { actor, token = null, target: aimed = null, targetActor = null, item = null } = ctx ?? {};
+  const asked = { token, target: aimed, targetActor, item, type: attackType };
+  const heldBack = (target) =>
+    rollGatedModifiers(actor, target)
+      .filter((row) => reaches(row.spec.forWhat, attackType))
+      .filter((row) => gateVerdict(actor, row.gate, asked) !== true)
+      .map((row) => ({ label: labelOf(row), value: row.value }));
+  return { attack: heldBack("attackThrow"), damage: heldBack("damage") };
+}
+
+/**
  * The rows the attacker's gated `damage` modifiers add to the damage roll, as
  * `rollGateRows` reads the throw's: same context, same label, a row only under a
  * gate that answers yes.

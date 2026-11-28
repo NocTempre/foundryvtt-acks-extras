@@ -26,7 +26,7 @@ import { containerOf, isLocked } from "../containers.mjs";
 import { pickLock, bashOpen, canPick, canBash, wearingGloves } from "../locks.mjs";
 import { isWeaponProficient } from "../proficiency.mjs";
 import { figureState, figureTip, heldDieTip } from "../weapon-figures.mjs";
-import { ATTACK_TYPE, DAMAGE_MODE, heldGrip } from "../attack-mods.mjs";
+import { ATTACK_TYPE, DAMAGE_MODE, attackTypeOfRow, heldGrip } from "../attack-mods.mjs";
 import { damageGlyphOf, damageTypeLabel, damageTypeOf } from "../../lib/damage-type.mjs";
 import { ITEM_TYPE, ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { signed, DASH } from "./format.mjs";
@@ -254,11 +254,7 @@ export async function rollById(item, id, { event } = {}) {
   const [kind, key] = String(id).split(":");
   const skipDialog = skipDialogFor(event);
   if (kind === "atk") {
-    const types = item.system?.getAttackTypes?.() ?? [];
-    const attackType =
-      key === "missile"
-        ? (types.includes("missile") ? "missile" : types.includes("thrown") ? "thrown" : "missile")
-        : "melee";
+    const attackType = attackTypeOfRow(item, key);
     // The melee row sends the mode its die was shown in.
     const acksLib = key === "melee" ? { damageMode: heldGrip(actor, item).mode } : {};
     await actor.makeAttackThrow({ item, attackType, skipDialog, acksLib });

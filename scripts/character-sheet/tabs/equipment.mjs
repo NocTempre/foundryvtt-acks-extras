@@ -17,8 +17,9 @@ import { companionSlots } from "../../abilities/companions.mjs";
 import { carriedWeight6, capacity6, load6, riderBodyTip } from "../../lib/capacity.mjs";
 import { mountOf } from "../../lib/mount.mjs";
 import { getLoadout, heldHandsClause } from "../../equipment/loadout.mjs";
-import { heldGrip } from "../../equipment/attack-mods.mjs";
+import { attackTypeOfRow, heldGrip } from "../../equipment/attack-mods.mjs";
 import { heldDieTip } from "../../equipment/weapon-figures.mjs";
+import { weaponTips } from "../attack-tips.mjs";
 import { setRows, awayView } from "../../equipment/weapon-set-view.mjs";
 import { wearLocation, wearLabel } from "../../equipment/wear.mjs";
 import { WEAR, WEAR_ICONS } from "../../equipment/config.mjs";
@@ -96,6 +97,9 @@ function equipTitle(item, plain, one) {
   return rest === null ? game.i18n.localize(plain) : game.i18n.format(one, { rest });
 }
 
+/** The mode of a weapon's attack row, `melee` or `missile`: the part of its roll id (`atk:<mode>`) after the colon. */
+const attackKeyOf = (item) => (item.system?.melee || !item.system?.missile ? "melee" : "missile");
+
 /**
  * The controls a row offers its owner, in three groups: the roll, the state
  * toggles, and the housekeeping. An item the carrier runs adds its presses
@@ -103,7 +107,7 @@ function equipTitle(item, plain, one) {
  * toggle, Use for a used-up kind, the last off once nothing is left.
  */
 function rowControls(actor, item, loadout, lights, run = null) {
-  const roll = item.type === ITEM_TYPE.weapon ? `wpn:${item.id}:${item.system?.melee || !item.system?.missile ? "atk:melee" : "atk:missile"}` : null;
+  const roll = item.type === ITEM_TYPE.weapon ? `wpn:${item.id}:atk:${attackKeyOf(item)}` : null;
   const state = [];
   const keep = [];
   if (!actor.isOwner) return { roll, state, keep };
@@ -199,6 +203,15 @@ export function containerControls(actor, report) {
   return out;
 }
 
+/**
+ * What the attack button of a weapon row sends the system, as `rollById` does:
+ * the kind of attack and, on a melee attack, the grip the weapon is held in.
+ */
+function tipHow(item, held) {
+  const key = attackKeyOf(item);
+  return { attackType: attackTypeOfRow(item, key), damageMode: key === "melee" ? held.mode : null };
+}
+
 /** One gear row. A container row carries its contents and its capacity bar. */
 function rowOf(actor, item, ctx, depth = 0) {
   const { loadout, lights, reports, wieldedIds } = ctx;
@@ -211,13 +224,18 @@ function rowOf(actor, item, ctx, depth = 0) {
   const run = itemRunRowFor(item);
   // A weapon dropped or thrown is away: it carries its tag and its Pick up.
   const away = item.type === ITEM_TYPE.weapon ? awayView(item) : null;
+  // A wielded weapon's attack button and damage line name the parts the roll
+  // would carry for a front attack. Only wielded rows ask: each read asks the
+  // seam's questions, and the loadout under them is rebuilt per question.
+  const tips = held && wieldedIds.has(item.id) ? weaponTips(actor, item, tipHow(item, held)) : null;
   const row = {
     id: item.id,
     name: item.name,
     img: item.img,
     line: [lineOf(item, held), kit ? loc("equipment.kitInHand") : "", away?.note ?? ""].filter(Boolean).join(" · "),
     away: away ? { ...away, canPick: !!actor.isOwner } : null,
-    lineTip: held ? heldDieTip(held) : "",
+    lineTip: held ? [heldDieTip(held), tips?.damage].filter(Boolean).join(" ") : "",
+    attackTip: tips?.attack ?? "",
     qty,
     stack,
     countTip,

@@ -1509,3 +1509,46 @@ tradition draws there as its group's note (`noteTip`), not as the strip's figure
 the system sheet's, and building the element is how a probe reads it without switching the actor's sheet.
 
 **Teardown.** None: the fixtures are kept and the probe writes nothing else.
+
+## A wielded weapon's tooltips name the parts of its front attack (T-0074)
+
+The attack button and the damage line of a wielded weapon on the Equipment tab, Worn & wielded group,
+read the parts from the attack seam with no throw made (`previewAttack`). Offline suite:
+`tools/test-attack-tips.mjs`; what it cannot reach is the real system's rows and the rendered tooltip.
+
+**Fixtures** (invented names and figures; found by marker, kept):
+
+- `character-sheet/parts-hero`: a `character` with a score high enough that its Strength gives a
+  modifier, holding `character-sheet/parts-blade` (a melee `weapon` with a damage die and a weapon
+  bonus on attack and on damage), equipped, plus the effects below.
+- On it, two ActiveEffects: one adding to `system.attack.mod.melee` (named "Test Boon"), one adding to
+  `system.damage.mod.melee` (named "Test Edge"); and an `ability` carrying a roll-gated modifier on the
+  attack throw (target `attackThrow`, gate `targetCondition`), the one a gate no target can satisfy.
+- `character-sheet/parts-bow`: a missile-only weapon, equipped, to read the missile side.
+
+**Steps.**
+
+1. Open `parts-hero`'s sheet, Equipment tab, and hover the d20 button on the blade's row in Worn &
+   wielded. *Observable:* the tooltip reads *Attack*, then the score, the system's attack bonus row
+   (the stored remainder, where one is left), "Test Boon" with its figure and the weapon's bonus, joined by " · ",
+   each with the actor's own figure; the gated modifier follows apart under "Not counted, in some
+   cases only", named with its ability, its case and its page; the tooltip closes on the attack procedure's
+   page reference. Where the hero's loadout writes an always-on attack bonus (a weapon focus or a fighting
+   style it holds), that part is named by its ability, not by the loadout. The aria-label still reads
+   "Attack with it".
+2. Hover the damage line under the blade's name. *Observable:* the sentence about where the die came
+   from, then "Damage modifiers:" with the Strength modifier, "Test Edge" and the weapon's bonus.
+3. Compare with the roll: press the button with the dialog on and read the attack card's breakdown.
+   *Observable:* the card lists core's folded bonus row where the tooltip lists the stored remainder
+   and one line per effect, and the lines add up to the card's row; every other figure is the same
+   (the card also carries the dialog's own direction and range rows, which are zero for a front
+   attack at short range).
+4. Hover the bow's button and damage line. *Observable:* the missile bonus row and no Strength
+   modifier on the damage.
+5. Disable "Test Boon" and re-render. *Observable:* its line is gone and the system's row shows the
+   stored figure alone; the tooltip never throws and no notification appears at any render.
+
+**Drive mechanics.** Not walked yet. The attribute `data-tooltip-text` on the button carries the string
+the row was built with; how the tooltip manager lays it out is for the walk to record.
+
+**Teardown.** None: the fixtures are kept; the walk writes nothing.
