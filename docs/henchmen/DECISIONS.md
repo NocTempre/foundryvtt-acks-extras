@@ -688,20 +688,29 @@ six ids.
 
 Qualifies the entry above, "No seat is gated on role". **New evidence:** the
 review of the built dialog found that a free pick lets a Player roll a class's
-troops on a group whose heading does not name it, which the page does not
-allow. That is a refusal, and the owner's standing ruling of 2026-11-14 governs
-every refusal in automation: "players get blocks, judges get warnings". The
-first entry did not weigh it.
+troops on a group whose heading does not name it, a table the import did not
+link to that class. The first entry did not weigh the owner's standing ruling
+of 2026-11-14 on refusals in automation: "players get blocks, judges get
+warnings". This is the F1 batch session's reading of that ruling, not a new
+ruling of the owner's, and it is put to the owner with the board.
 
 - On a Player's seat the Troop table select stands every table the class does
   not link disabled, and "No type rolled" too where the class links one
   (`troopTablesOpen`). A class with troops and no link leaves the Player only
   "No type rolled". A value outside that set, sent anyway, rolls on the class's
   first link, or no type where it links none.
-- A Judge's seat keeps the free pick, every table or none.
+- A Judge's seat keeps the free pick, every table or none, and hears no
+  warning. The swap is the control the board approved for the Judge, and the
+  card names the table it rolled on, so a warning would tell the Judge nothing
+  the card does not.
 - The seat is read the way `followerGate` already reads it, so the dialog has
   one rule for who is refused.
 - Rejected: hiding the closed tables from a Player (the prompt would differ
   between seats, and a Player could not see what the Judge may pick); a
   warning to the Player in place of the block (the ruling gives warnings to
   Judges only).
+- *Counter (moderate):* the owner's ruling of 2026-11-25 limits role reads to
+  Judge secrets, read narrowly, and a troop table is no secret. *Answer:* the
+  2026-11-14 ruling reads the role for every refusal, and `followerGate`
+  already does so in this dialog. *Cost:* a Player sees the closed tables with
+  no stated reason.
