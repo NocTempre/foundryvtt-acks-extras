@@ -16,7 +16,7 @@ import { verifyDoc } from "./book-handle.mjs";
 import { rowsByY, applyCellPattern, slugLabel, takeProse, joinRuns as joinCellRuns } from "./table-extract.mjs";
 import { opensWithNumber, printKey } from "./printed-name.mjs";
 import { scenarioRoutines } from "./statline-attacks.mjs";
-import { levelFraction, DAMAGE_TYPES, SAVE_CATEGORIES, TARGET_FILTERS } from "../lib/vocab.mjs";
+import { levelFraction, DAMAGE_TYPES, SAVE_CATEGORIES, TARGET_FILTERS, TIME_UNITS } from "../lib/vocab.mjs";
 import { CONDITIONS } from "../lib/conditions.mjs";
 import { printedFrequencyText } from "../lib/magic-vocab.mjs";
 import { ceilingOf } from "../equipment/armour-limits.mjs";
@@ -634,6 +634,34 @@ export function locateCondition(loc, text) {
   return out && out.length <= CONDITION_MAX ? out : null;
 }
 
+/**
+ * The time a throw takes, read off the seat's own page (`durationFrom` on a
+ * roll spec): `amount` and `unit` are the capture-group numbers of the figure
+ * and of the unit word. The figure reads as `readNumber` reads a count, with an
+ * indefinite article as one; the word, singular or plural, must be a
+ * `TIME_UNITS` key. Null when the locator misses, is malformed, or reads no
+ * figure above zero or no known unit: the roll stands with no duration stated,
+ * and is never dropped for it.
+ *
+ * @param {{pattern: string, flags?: string, amount: number, unit: number}} loc
+ * @param {string} text the seat's extracted prose, joined
+ * @returns {{amount: number, unit: string}|null}
+ */
+export function locateDuration(loc, text) {
+  if (!loc?.pattern || !text || !Number.isInteger(loc.amount) || !Number.isInteger(loc.unit)) return null;
+  let m = null;
+  try {
+    m = new RegExp(loc.pattern, loc.flags ?? "i").exec(text);
+  } catch {
+    return null; // a malformed locator never throws at the table
+  }
+  if (!m) return null;
+  const amount = readNumber(m[loc.amount], true, { articles: true });
+  const word = String(m[loc.unit] ?? "").trim().toLowerCase();
+  const unit = word.endsWith("s") ? word : `${word}s`;
+  return amount > 0 && Object.hasOwn(TIME_UNITS, unit) ? { amount, unit } : null;
+}
+
 /** What a locator answers when its pattern finds nothing, or finds something its field cannot hold. */
 const MISS = Symbol("miss");
 
@@ -925,10 +953,15 @@ const INVOCATION_BOUNDS = Object.freeze(["invocationFrom", "invocationTo"]);
  * or level ladder. A spec whose locator does not match drops that roll.
  *
  *   { key, label:{pattern,group?}, target:{pattern} | {pattern,on,steps},
- *     rollType?, formula?|{pattern,group?}, condition?, conditionFrom?, note? }
+ *     rollType?, formula?|{pattern,group?}, condition?, conditionFrom?,
+ *     durationFrom?, secrecy?, note? }
  *
  * `conditionFrom` reads the throw's condition off the page in place of the
  * shipped neutral `condition` (`locateCondition`), and never drops the roll.
+ * `durationFrom: {pattern, amount, unit}` reads the time the throw takes into
+ * the roll's `duration` (`locateDuration`), and never drops the roll either.
+ * A spec's `secrecy` ("secret" where the page has the Judge make the throw)
+ * is the procedure and passes to the roll as written.
  *
  * `formula` may be a locator instead of a string, for a roll whose DICE are
  * part of the printed rule. A `measure` needs no target and is complete
@@ -958,12 +991,14 @@ export function materializeRolls(specs, paras, ctx = {}) {
     }
   };
   for (const spec of specs ?? []) {
-    const { label, target, formula, fromLadders, conditionFrom, ...rest } = spec ?? {};
+    const { label, target, formula, fromLadders, conditionFrom, durationFrom, ...rest } = spec ?? {};
     // A `fromLadders` spec is expanded by the binder, not located in prose.
     if (fromLadders) continue;
     const roll = { formula: "1d20", rollType: "above", ...rest };
     const read = locateCondition(conditionFrom, text);
     if (read) roll.condition = read;
+    const took = locateDuration(durationFrom, text);
+    if (took) roll.duration = took;
 
     // The dice may be a string the spec names outright, or a locator that reads them.
     if (typeof formula === "string") roll.formula = formula;

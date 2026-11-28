@@ -100,7 +100,7 @@ export function citeLabel(value, cite, field = "condition") {
 export function fieldProblem(field, value) {
   if (value == null || value === "") return null;
   if (typeof value !== "string") return `a ${field} is a string`;
-  if (TIME_PHRASE.test(value)) return `${field} "${value}" carries a time phrase; a duration is read off the page with ${field}From, never written in a field`;
+  if (TIME_PHRASE.test(value)) return `${field} "${value}" carries a time phrase; a duration is read off the page with durationFrom on a roll spec, never written in a field`;
   if (isShortCondition(value) || isLabel(value, field)) return null;
   return `${field} "${value}" is neither a neutral label (scripts/importer/condition-labels.mjs) nor two words; read the page's words with ${field}From`;
 }

@@ -4863,3 +4863,42 @@ reads the registry (a GM seat cannot see a leak).
 
 The files stay in `Data/acks-extras-art/`, as portraits and maps do; nothing
 deletes them. Remove the override step 6 saved. The `bookArt` document stays.
+
+## An imported throw states its time and who reads it
+
+Update Abilities writes a roll's `duration` (`durationFrom`) and `secrecy`
+(the spec's own flag) onto an imported ability's rolls. The Revised Rulebook
+is open on the Judge's seat.
+
+### Fixtures
+
+- Marker `importer/f2-throw-time`: a character actor holding two `ability`
+  items, copies of the library's imported Searching and Lockpicking thief
+  skills (each keeps its `cookbook.id`). Build it when nothing carries the
+  marker: copy both from the Items sidebar tab, then clear `duration` and
+  `secrecy` from every roll in each copy's
+  `flags["acks-extras"].extras.rolls`, which is the shape an import from before
+  the recipe left.
+
+### Steps
+
+1. Scope the run to the fixture, as step 4 of *Update Abilities reports a name
+   once* does (the own-property overrides on `game.packs`, `game.actors` and
+   `game.items`, deleted again in a `finally`), and watch `updateItem` for this
+   user.
+2. Click *Update Abilities* in the Items sidebar tab's header (a Judge's seat).
+3. Read both copies' `extras.rolls`.
+
+*Observable:* each Searching roll (hasty, methodical) carries `secrecy:
+"secret"` and a `duration` with the amount and unit RR p.32 prints for that
+method; each Lockpicking roll carries a `duration` for its method (RR p.31) and
+no `secrecy`; neither copy's rolls carry a `condition` naming a time. Open the
+copy's Rolls tab and a throw's edit window: *Who Sees the Result* reads The
+Judges for Searching, blank for Lockpicking, and *Time Taken* shows the figure.
+The observer saw `updateItem` for the two copies and no other document.
+
+### Teardown
+
+The actor stays under its marker; nothing a step wrote needs undoing, since the
+next walk clears the two keys again where a step needs the old shape. Restore
+the overrides in the `finally` that set them.

@@ -90,28 +90,6 @@ another ability is absorbed by that root, leaving the root's own count alone,
 so the mechanics read the count plus every granted rank. The two numbers
 answer different questions — how often it was taken, and what it reads at.
 
-## A throw that states what it costs in time
-
-Nothing records how long an ability's throw takes. The party's checks already
-state the unit they spend (`consumesRound` and `consumesTurn` in
-`scripts/formation/party-rolls.mjs`), but an ability's roll definition, read
-through `scripts/abilities/ability-rolls.mjs`, carries no time, so using the
-ability spends none the module can see. Not built: a structured time cost on
-the roll definition, stated in the unit vocabulary the turn plan spends
-([formation ROADMAP](../formation/ROADMAP.md), "The turn plan"), with the
-imported figure where the book prints one.
-
-## A throw whose outcome the player cannot know
-
-An ability rolled through `rollAbility` posts one card to one audience, so a
-roll like hiding, whose result the player cannot know, shows its result to the
-roller. Not built: a per-throw secrecy setting on the roll definition that
-posts a public notice naming the actor and what was attempted, and whispers the
-result to the Judge. It needs one shared owner of the chat-visibility policy in
-lib (the initiative, surprise and influence cards each spell the Judge test and
-the split their own way), and `stats-map.mjs` writes `blindroll: false` on
-every imported proficiency, so a recipe-side flag comes with it.
-
 ## Effect rows on an owner's seat
 
 An ability's sheet → Mechanics tab → each effect row's Edit and Delete, and Add a row, are drawn on a Judge's

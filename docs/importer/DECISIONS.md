@@ -455,7 +455,7 @@ roll-table updates, 27 creates). Whether the abilities step's count stays flat
 as its writes grow is importer TESTING, "Counting reads", which has not been
 walked.
 
-## 2026-11-13 — A time phrase is refused in a row's prose fields (T-0173)
+## 2026-11-13 — A time phrase is refused in a row's prose fields (T-0173) — SUPERSEDED IN PART 2026-11-28
 
 **Ruled.** `condition-labels.mjs` `TIME_PHRASE` matches an amount (a digit, a
 number word one to twelve, "a" or "an", "once", "twice", "half", "a full")
@@ -3399,3 +3399,31 @@ adds the mode with its table.
 
 **Cost.** The equality is proved on these two tables' pages; a future grid may
 differ, and the first one that does reopens this.
+
+## 2026-11-28 — A throw's duration is read at import, beside the condition it leaves (T-0060)
+
+**Ruled.** A roll spec reads the time its throw takes through `durationFrom`
+(`executor.mjs` `locateDuration`) into `rollField.duration`, and a spec's
+`secrecy` passes to the roll as written. The twelve `conditionFrom` captures
+that carried a time phrase are re-cut to name what the throw is for (a thief
+skill, whose condition was only the time, carries none), and the
+time clause moves to the `durationFrom` beside each. The refusal of a time
+phrase in a prose field stays as the 2026-11-13 entry ruled it, and its
+problem message now names `durationFrom` as where a duration goes: only that
+entry's Rejected clause, a structured duration read at import, is superseded.
+
+**New evidence.** The owner, 2026-11-27: "See if you can closeout some of the
+deferred work while waiting then". The 2026-11-13 rejection rested on the phase
+ruling "Fixes in, new features out"; with the deferred rows now in scope, and
+`rollField.duration` built by the abilities slice, the field the rejection
+withheld has a reader that fills it, and the unfilled field leaves every
+imported throw stating no time.
+
+**Rejected.** Reading the time into the `condition` string, which is what the
+refusal exists to stop. A `secrecy` locator on the page's sentence: the Judge's
+throw is stated on another page than the entry for the adventuring search and
+listen throws, and the flag is procedure, as `rollType` is.
+
+**Cost.** A time clause worded outside the pattern reads no duration, and the
+roll stands with none stated. Entries that print a time without a `durationFrom`
+yet (a diagnosis, a cure) state none until one is authored.

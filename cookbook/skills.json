@@ -437,6 +437,21 @@
               }
             }
           ]
+        },
+        "rolls": {
+          "op": "rolls",
+          "specs": [
+            {
+              "key": "throw1",
+              "label": {
+                "pattern": "(Hiding)\\s*proficiency\\s*throw"
+              },
+              "target": {
+                "fromProgression": true
+              },
+              "secrecy": "secret"
+            }
+          ]
         }
       }
     },
@@ -522,6 +537,21 @@
               "restrictionFrom": {
                 "pattern": "(once\\s*per\\s*turn[^,.]*)"
               }
+            }
+          ]
+        },
+        "rolls": {
+          "op": "rolls",
+          "specs": [
+            {
+              "key": "throw1",
+              "label": {
+                "pattern": "(Listening)\\s*proficiency\\s*throw"
+              },
+              "target": {
+                "fromProgression": true
+              },
+              "secrecy": "secret"
             }
           ]
         }
@@ -710,9 +740,10 @@
               "target": {
                 "fromProgression": true
               },
-              "condition": "by method (RR p.31)",
-              "conditionFrom": {
-                "pattern": "hastily\\s*\\w+\\s*(?:a\\s*\\w+\\s*)?(requires\\s*[^.]*?)\\s*and\\s*a"
+              "durationFrom": {
+                "pattern": "hastily\\s*\\w+\\s*(?:a\\s*\\w+\\s*)?requires\\s*(\\w+)\\s*(\\w+)",
+                "amount": 1,
+                "unit": 2
               }
             },
             {
@@ -723,9 +754,10 @@
               "target": {
                 "fromProgression": true
               },
-              "condition": "by method (RR p.31)",
-              "conditionFrom": {
-                "pattern": "methodically\\s*\\w+\\s*(?:a\\s*\\w+\\s*)?(requires\\s*[^.]*?)\\s*and\\s*a"
+              "durationFrom": {
+                "pattern": "methodically\\s*\\w+\\s*(?:a\\s*\\w+\\s*)?requires\\s*(\\w+)\\s*(\\w+)",
+                "amount": 1,
+                "unit": 2
               }
             }
           ]
@@ -1066,10 +1098,12 @@
               "target": {
                 "fromProgression": true
               },
-              "condition": "by method (RR p.32)",
-              "conditionFrom": {
-                "pattern": "hastily\\s*\\w+\\s*(?:a\\s*\\w+\\s*)?(requires\\s*[^.]*?)\\s*and\\s*a"
-              }
+              "durationFrom": {
+                "pattern": "hastily\\s*\\w+\\s*(?:a\\s*\\w+\\s*)?requires\\s*(\\w+)\\s*(\\w+)",
+                "amount": 1,
+                "unit": 2
+              },
+              "secrecy": "secret"
             },
             {
               "key": "methodical",
@@ -1079,10 +1113,12 @@
               "target": {
                 "fromProgression": true
               },
-              "condition": "by method (RR p.32)",
-              "conditionFrom": {
-                "pattern": "methodically\\s*\\w+\\s*(?:a\\s*\\w+\\s*)?(requires\\s*[^.]*?)\\s*and\\s*a"
-              }
+              "durationFrom": {
+                "pattern": "methodically\\s*\\w+\\s*(?:a\\s*\\w+\\s*)?requires\\s*(\\w+)\\s*(\\w+)",
+                "amount": 1,
+                "unit": 2
+              },
+              "secrecy": "secret"
             }
           ]
         }
@@ -1358,6 +1394,21 @@
               "noteFrom": {
                 "pattern": "(the\\s*opponent\\s*cannot[^.]*)"
               }
+            }
+          ]
+        },
+        "rolls": {
+          "op": "rolls",
+          "specs": [
+            {
+              "key": "throw1",
+              "label": {
+                "pattern": "(Sneaking)\\s*proficiency\\s*throw"
+              },
+              "target": {
+                "fromProgression": true
+              },
+              "secrecy": "secret"
             }
           ]
         }
@@ -1654,9 +1705,10 @@
               "target": {
                 "fromProgression": true
               },
-              "condition": "by method (RR p.32)",
-              "conditionFrom": {
-                "pattern": "hastily\\s*\\w+\\s*(?:a\\s*\\w+\\s*)?(requires\\s*[^.]*?)\\s*and\\s*a"
+              "durationFrom": {
+                "pattern": "hastily\\s*\\w+\\s*(?:a\\s*\\w+\\s*)?requires\\s*(\\w+)\\s*(\\w+)",
+                "amount": 1,
+                "unit": 2
               }
             },
             {
@@ -1667,9 +1719,10 @@
               "target": {
                 "fromProgression": true
               },
-              "condition": "by method (RR p.32)",
-              "conditionFrom": {
-                "pattern": "methodically\\s*\\w+\\s*(?:a\\s*\\w+\\s*)?(requires\\s*[^.]*?)\\s*and\\s*a"
+              "durationFrom": {
+                "pattern": "methodically\\s*\\w+\\s*(?:a\\s*\\w+\\s*)?requires\\s*(\\w+)\\s*(\\w+)",
+                "amount": 1,
+                "unit": 2
               }
             }
           ]

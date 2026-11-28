@@ -16,7 +16,7 @@ import {
 } from "../../scripts/importer/scene-binding.mjs";
 import { regionGroupOf } from "../../scripts/importer/poi-binding.mjs";
 import { wallsProblems, wallsWarnings } from "../../scripts/importer/wall-trace.mjs";
-import { ABILITY_CATEGORIES, TRAVEL_MODES, capabilityForId } from "../../scripts/lib/vocab.mjs";
+import { ABILITY_CATEGORIES, ROLL_SECRECY, TRAVEL_MODES, capabilityForId } from "../../scripts/lib/vocab.mjs";
 import { scenarioProblems, rosterProblems } from "./scenario-rules.mjs";
 import { spellRecipeProblems, spellcastingModProblems } from "./spell-recipe-rules.mjs";
 import { LABELLED_FIELDS, fieldProblem, noteProblem } from "../../scripts/importer/condition-labels.mjs";
@@ -295,7 +295,28 @@ function specConditionProblems(specs) {
     const note = noteProblem(s?.note);
     if (note) out.push(note);
     if (s?.noteFrom !== undefined) out.push(...clauseLocatorProblems("noteFrom", s.noteFrom));
+    out.push(...durationProblems(s));
   }
+  return out;
+}
+
+/**
+ * A roll spec's time and audience: a duration is a printed amount, so it is
+ * read by a `durationFrom` locator (a pattern and the numbers of the capture
+ * groups that hold the amount and the unit word) and never written beside it;
+ * a `secrecy` is one of `ROLL_SECRECY`.
+ */
+function durationProblems(spec) {
+  const out = [];
+  if (spec?.duration !== undefined) out.push("duration is read off the page with durationFrom, never written in a spec");
+  const loc = spec?.durationFrom;
+  if (loc !== undefined) {
+    out.push(...clauseLocatorProblems("durationFrom", loc));
+    for (const key of ["amount", "unit"]) {
+      if (!(Number.isInteger(loc?.[key]) && loc[key] > 0)) out.push(`durationFrom.${key} is a capture group number`);
+    }
+  }
+  if (spec?.secrecy !== undefined && !Object.hasOwn(ROLL_SECRECY, spec.secrecy)) out.push(`secrecy "${spec.secrecy}" is not one of ${Object.keys(ROLL_SECRECY).join(", ")}`);
   return out;
 }
 

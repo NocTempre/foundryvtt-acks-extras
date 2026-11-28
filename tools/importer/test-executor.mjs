@@ -18,7 +18,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
-import { CLAUSE_FIELDS, effectScan, executeEntry, locateCondition, lookup, materializeEffects, materializeRolls } from "../../scripts/importer/executor.mjs";
+import { CLAUSE_FIELDS, effectScan, executeEntry, locateCondition, locateDuration, lookup, materializeEffects, materializeRolls } from "../../scripts/importer/executor.mjs";
 import {
   CONDITION_LABELS, CONSEQUENCE_LABELS, RESTRICTION_LABELS, bareLabel, citeLabel, conditionProblem, fieldProblem, isConditionLabel, isLabel, noteProblem,
 } from "../../scripts/importer/condition-labels.mjs";
@@ -1187,6 +1187,56 @@ t("a roll's condition reads off the page beside its target", () => {
   );
   assert.deepEqual(r.target, { kind: "flat", flat: 9 });
   assert.equal(r.condition, "each attempt takes a full day");
+});
+const DIG = { key: "dig", label: { pattern: "(dig a tunnel)" }, target: { pattern: "throw\\s*of\\s*(\\d+)\\+" } };
+const DIG_TIME = "(?:each\\s*attempt|a\\s*dig)\\s*takes\\s*(\\w+)\\s*(\\w+)";
+t("a roll's duration reads off the page: the amount, the unit word and a TIME_UNITS key", () => {
+  const [r] = materializeRolls(
+    [{ ...DIG, durationFrom: { pattern: DIG_TIME, amount: 1, unit: 2 } }],
+    paras("To dig a tunnel, each attempt takes three hours and a throw of 9+."),
+  );
+  assert.deepEqual(r.duration, { amount: 3, unit: "hours" });
+  assert.deepEqual(r.target, { kind: "flat", flat: 9 });
+});
+t("a duration counts by an indefinite article and a singular unit word, and its flags are the spec's", () => {
+  const read = (text, extra = {}) =>
+    materializeRolls([{ ...DIG, durationFrom: { pattern: DIG_TIME, amount: 1, unit: 2, ...extra } }], paras(text))[0].duration;
+  assert.deepEqual(read("To dig a tunnel, each attempt takes an hour and a throw of 9+."), { amount: 1, unit: "hours" });
+  assert.deepEqual(read("To dig a tunnel, each attempt takes two rounds and a throw of 9+."), { amount: 2, unit: "rounds" });
+  assert.deepEqual(read("To dig a tunnel, each attempt takes one turn and a throw of 9+.", { flags: "" }), { amount: 1, unit: "turns" });
+  assert.equal(read("To dig a tunnel, Each attempt takes one turn and a throw of 9+.", { flags: "" }), undefined, "no `i` flag, no match");
+});
+t("a duration locator that misses, reads no amount or names an unknown unit leaves the roll standing without one", () => {
+  const run = (text, durationFrom) => materializeRolls([{ ...DIG, durationFrom }], paras(text));
+  const text = "To dig a tunnel, each attempt takes some days and a throw of 9+.";
+  for (const durationFrom of [
+    { pattern: "(\\d+)\\s*(\\w+)\\s*per\\s*attempt", amount: 1, unit: 2 }, // misses
+    { pattern: DIG_TIME, amount: 1, unit: 2 }, // "some" is no amount
+    { pattern: "takes\\s*(\\w+)\\s*(\\w+)", amount: 2, unit: 1 }, // swapped groups
+    { pattern: "([", amount: 1, unit: 2 }, // malformed
+    { pattern: DIG_TIME }, // no group numbers
+  ]) {
+    const [r, ...more] = run(text, durationFrom);
+    assert.equal(more.length, 0);
+    assert.equal(r.target.flat, 9, "the roll stands");
+    assert.equal("duration" in r, false);
+  }
+  const [r] = run("To dig a tunnel, each attempt takes two fortnights and a throw of 9+.", { pattern: DIG_TIME, amount: 1, unit: 2 });
+  assert.equal("duration" in r, false, "an unknown unit word states no time");
+  assert.equal(r.target.flat, 9, "and the roll stands");
+  assert.equal(locateDuration({ pattern: DIG_TIME, amount: 1, unit: 2 }, "a dig takes zero hours"), null, "a zero amount states no time");
+  assert.equal(locateDuration({ pattern: DIG_TIME, amount: 1, unit: 2 }, ""), null);
+});
+t("a spec's secrecy passes to the roll as written, and a spec that states none leaves the roll without one", () => {
+  const [secret, plain] = materializeRolls(
+    [{ ...DIG, secrecy: "secret" }, { ...DIG, key: "dig2" }],
+    paras("To dig a tunnel, each attempt takes an hour and a throw of 9+."),
+  );
+  assert.equal(secret.secrecy, "secret");
+  assert.equal("secrecy" in plain, false);
+});
+t("a time phrase refused in a field points at durationFrom", () => {
+  assert.match(fieldProblem("condition", "takes three hours"), /durationFrom/);
 });
 await ta("an effects frame is read by the recipe's locators and is not the entry's prose", async () => {
   const pd = page(run("The stance grants the listed bonus.", 40, 50), run("Stance of the Heron +3 to initiative", 40, 120));

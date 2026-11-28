@@ -851,8 +851,14 @@
               },
               "condition": "by method (RR p.105)",
               "conditionFrom": {
-                "pattern": "([^.;:]*?)\\s*and\\s*succeeding\\s*on\\s*a\\s*searching"
-              }
+                "pattern": "([^.;:]*?)\\s*by\\s*spending[^;.]*?succeeding\\s*on\\s*a\\s*searching"
+              },
+              "durationFrom": {
+                "pattern": "spending\\s*(\\w+)\\s*(\\w+)[^;.]*?succeeding\\s*on\\s*a\\s*searching",
+                "amount": 1,
+                "unit": 2
+              },
+              "secrecy": "secret"
             },
             {
               "key": "trapbreaking",
@@ -864,7 +870,12 @@
               },
               "condition": "by method (RR p.105)",
               "conditionFrom": {
-                "pattern": "([^.;:]*?)\\s*and\\s*succeeding\\s*on\\s*a\\s*trapbreaking"
+                "pattern": "([^.;:]*?)\\s*by\\s*spending[^;.]*?succeeding\\s*on\\s*a\\s*trapbreaking"
+              },
+              "durationFrom": {
+                "pattern": "spending\\s*(\\w+)\\s*(\\w+)[^;.]*?succeeding\\s*on\\s*a\\s*trapbreaking",
+                "amount": 1,
+                "unit": 2
               }
             },
             {
@@ -877,8 +888,14 @@
               },
               "condition": "by method (RR p.105)",
               "conditionFrom": {
-                "pattern": "([^.;:]*?)\\s*and\\s*succeeding\\s*on\\s*a\\s*listening"
-              }
+                "pattern": "([^.;:]*?)\\s*by\\s*spending[^;.]*?succeeding\\s*on\\s*a\\s*listening"
+              },
+              "durationFrom": {
+                "pattern": "spending\\s*(\\w+)\\s*(\\w+)[^;.]*?succeeding\\s*on\\s*a\\s*listening",
+                "amount": 1,
+                "unit": 2
+              },
+              "secrecy": "secret"
             }
           ]
         }
@@ -1152,7 +1169,12 @@
               },
               "condition": "by method (RR p.105)",
               "conditionFrom": {
-                "pattern": "alchemical\\s*substances\\s*([^.]*?)\\s*with\\s*a\\s*proficiency\\s*throw"
+                "pattern": "alchemical\\s*substances\\s*([^.]*?)\\s*in\\s*\\w+\\s*\\w+\\s*with\\s*a\\s*proficiency\\s*throw"
+              },
+              "durationFrom": {
+                "pattern": "alchemical\\s*substances\\s*[^.]*?\\s*in\\s*(\\w+)\\s*(\\w+)\\s*with\\s*a\\s*proficiency\\s*throw",
+                "amount": 1,
+                "unit": 2
               }
             },
             {
@@ -1176,7 +1198,12 @@
               },
               "condition": "by method (RR p.105)",
               "conditionFrom": {
-                "pattern": "(each\\s*attempt\\s*requires\\s*[^.]*?)\\s*and\\s*a\\s*proficiency\\s*throw"
+                "pattern": "each\\s*attempt\\s*requires\\s*\\w+\\s*\\w+\\s*of\\s*([^.]*?)\\s*and\\s*a\\s*proficiency\\s*throw"
+              },
+              "durationFrom": {
+                "pattern": "each\\s*attempt\\s*requires\\s*(\\w+)\\s*(\\w+)\\s*of\\s*[^.]*?\\s*and\\s*a\\s*proficiency\\s*throw",
+                "amount": 1,
+                "unit": 2
               },
               "note": "What a success, a failure and an unmodified roll yield is the Judge's to apply; the module rolls the throw only."
             },
@@ -1191,7 +1218,12 @@
               },
               "condition": "by method (RR p.105)",
               "conditionFrom": {
-                "pattern": "(each\\s*attempt\\s*requires\\s*[^.]*?)\\s*and\\s*a\\s*proficiency\\s*throw"
+                "pattern": "each\\s*attempt\\s*requires\\s*\\w+\\s*\\w+\\s*of\\s*([^.]*?)\\s*and\\s*a\\s*proficiency\\s*throw"
+              },
+              "durationFrom": {
+                "pattern": "each\\s*attempt\\s*requires\\s*(\\w+)\\s*(\\w+)\\s*of\\s*[^.]*?\\s*and\\s*a\\s*proficiency\\s*throw",
+                "amount": 1,
+                "unit": 2
               },
               "note": "What a success, a failure and an unmodified roll yield is the Judge's to apply; the module rolls the throw only."
             }
@@ -1567,6 +1599,11 @@
               "target": {
                 "on": "rank",
                 "pattern": "extract venom[\\s\\S]{0,220}?throw of (\\d+)\\+\\s*/\\s*(\\d+)\\+\\s*/\\s*(\\d+)\\+"
+              },
+              "durationFrom": {
+                "pattern": "venom[^.]*\\.\\s*each\\s*attempt\\s*requires\\s*(\\w+)\\s*(\\w+)",
+                "amount": 1,
+                "unit": 2
               },
               "note": "What an unmodified roll yields is the Judge's to apply; the module rolls the throw only."
             }
@@ -3952,6 +3989,7 @@
                   "table": "listening"
                 }
               },
+              "secrecy": "secret",
               "note": "Read from the imported Listening skill's ladder at the character's level."
             }
           ]

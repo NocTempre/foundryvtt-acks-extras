@@ -1165,6 +1165,30 @@ refuse an amount followed by a unit of game time ("three rounds", "a turn",
 "10-minute"), at any length (`TIME_PHRASE`). Whether a remark
 paraphrases the rule is left to review: no pattern tells the two apart.
 
+**A throw's time and audience.** A roll spec reads the time its throw takes
+through `durationFrom: {pattern, amount, unit, flags?}`, where `amount` and
+`unit` are the numbers of the capture groups holding the figure and the unit
+word (`executor.mjs` `locateDuration`, beside `locateCondition`). The figure
+reads as a located count does (`readNumber`, an indefinite article as one); the
+word, singular or plural, must be a `TIME_UNITS` key (`lib/magic-vocab.mjs`).
+The result is the roll's `duration: {amount, unit}`. A locator that misses, is
+malformed, reads no figure above zero or names a word that is no unit leaves
+`duration` unset and the roll in place, as a `conditionFrom` miss does. The
+pattern anchors on the words around the figure and captures it generically: no
+amount is written in a spec, and `lint-register.mjs` refuses a literal
+`duration` there. The time clause is read by `durationFrom` and left out of
+the `conditionFrom` capture beside it, so the condition names only what the
+throw is for. A thief skill whose two methods differ in time carries one
+`durationFrom` a method and no condition.
+
+A spec's `secrecy` ("secret" where the page has the Judge make the throw)
+reaches the roll as written, the way `rollType` does: whose throw it is, and
+that the player is not told, is the procedure and ships, and it needs no
+locator because the sentence that says so sits on a page other than the
+entry's for some throws. A spec whose target misses drops its roll, so the flag
+reaches a world only with the book that prints the throw. `lint-register.mjs`
+holds the value to `ROLL_SECRECY`.
+
 **A heading beside its stat run.** A sub-heading entry whose book sets the title
 on the line that carries the stat run's first label states that label in
 `assists.statBeside` (`"Range:"`). Its headings are then the lines with exactly
