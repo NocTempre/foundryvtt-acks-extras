@@ -1,4 +1,4 @@
-/* global game, fromUuidSync */
+/* global game, fromUuid, fromUuidSync */
 /**
  * The class's combat training as something a Judge can edit slot by slot, and
  * where each piece of a character's training came from.
@@ -190,13 +190,37 @@ export const editedWeaponTokens = (actor) => grantTokens(rawValue(targetEffect(a
 /** Does the actor have a class training effect to edit at all? */
 export const hasTraining = (actor) => trainingEffect(actor) !== null;
 
-/** The class document a training effect was copied from, or null (a hand-made one, or a class since deleted). */
-export function trainingClassItem(actor) {
+/** The uuid of the class a training effect was copied from, or null (a hand-made one). */
+function trainingClassUuid(actor) {
   const uuid = trainingEffect(actor)?.getFlag?.(MODULE_ID, FLAG_FROM_CLASS);
-  if (!uuid || uuid === MANUAL_TRAINING) return null;
+  return !uuid || uuid === MANUAL_TRAINING ? null : uuid;
+}
+
+/** A class document of this module; a pack's index row (no `effects`, no `system`) is none. */
+const classDocument = (item) => (item?.type === `${MODULE_ID}.class` && typeof item.documentName === "string" ? item : null);
+
+/**
+ * The class document a training effect was copied from, or null (a hand-made
+ * one, a class since deleted, or a class its pack has let go: `fromUuidSync`
+ * answers an index row then, which carries no effects). A write reads
+ * `trainingClassItemAsync`.
+ */
+export function trainingClassItem(actor) {
+  const uuid = trainingClassUuid(actor);
+  if (!uuid) return null;
   try {
-    const item = fromUuidSync(uuid);
-    return item?.type === `${MODULE_ID}.class` ? item : null;
+    return classDocument(fromUuidSync(uuid));
+  } catch {
+    return null;
+  }
+}
+
+/** `trainingClassItem` for a caller that can wait: the class is loaded back into its pack first. */
+export async function trainingClassItemAsync(actor) {
+  const uuid = trainingClassUuid(actor);
+  if (!uuid) return null;
+  try {
+    return classDocument(await fromUuid(uuid));
   } catch {
     return null;
   }
@@ -205,10 +229,10 @@ export function trainingClassItem(actor) {
 /**
  * Put the class's printed training back by re-applying the training alone,
  * which replaces every effect this module stamped. False when there is no class
- * document to read it from.
+ * document to read it from, and nothing is written then.
  */
 export async function resetTraining(actor) {
-  const classItem = trainingClassItem(actor);
+  const classItem = await trainingClassItemAsync(actor);
   if (!classItem) return false;
   await syncClassTraining(actor, classItem);
   return true;
