@@ -26,7 +26,7 @@ const labelRun = (prefix, count) => Array.from({ length: count }, (_, i) => ({ k
  *   heading as a row with no cell and a band's roll range as a row with its
  *   type cell. The binding tells the two apart.
  * - `companionProse` reads the sentence that prints the companion level roll,
- *   as one window after the clause that opens it.
+ *   as one window after the clause that opens it, the die left to the bands.
  */
 export const followersRecipes = {
   followers: {
@@ -84,7 +84,7 @@ export const followersRecipes = {
         locate: "Apprentices and companions function",
         locateBare: true,
         column: { xMin: 40, xMax: 325 },
-        values: [{ key: "levelRoll", find: "Roll 1d6", take: "window", span: 120 }],
+        values: [{ key: "levelRoll", findRe: "for\\s*each\\s*companion\\s*to\\s*determine", take: "window", span: 130 }],
       },
     },
   },

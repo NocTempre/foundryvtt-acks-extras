@@ -36,7 +36,7 @@ eq("an ordinal glued to its figure is dropped", plain("5d6 × 10 0th level"), "5
 eq("an ordinal that is a run of its own is dropped wherever it landed", plain("st 2d6 1 level zorbs rd th"), "2d6 1 level zorbs");
 eq("dashes fold to a hyphen and spacing collapses", plain("1 – 3  level"), "1 - 3 level");
 eq("plural forms of a word", [...pluralForms("quillard")], ["quillard", "quillards", "quillardes"]);
-check("a word ending in f takes ves", pluralForms("larkwife").has("larkwives") && pluralForms("thief").has("thieves"));
+check("a word ending in f takes ves", pluralForms("larkwife").has("larkwives") && pluralForms("leaf").has("leaves"));
 check("a consonant and y takes ies, a vowel and y does not", pluralForms("zenny").has("zennies") && !pluralForms("tray").has("traies"));
 
 /* ------------------------------ the Gained cell ------------------------------ */
@@ -81,7 +81,7 @@ eq("a heading is no band", parseBand("Rumblers & Quillards"), null);
 
 const pageA = {
   row1: { label: "Quillards (North)" },
-  row2: { label: "01-60", type: "Slingers (sling, club)" },
+  row2: { label: "01-60", type: "Tossers (sling, club)" },
   row3: { label: "61-100", type: "Pikemen (pike)" },
   row4: { label: "Quillards (South)" },
   row5: { label: "01-100", type: "Pikemen (pike, shield)" },
@@ -176,7 +176,7 @@ eq("the troop pages are the recipes' own", TROOP_PAGES.every((key) => recipes.ta
 const run = (x, y, str, w = str.length * 4) => ({ x, y, str, w, h: 9 });
 const gridRead = extractTable(
   [
-    run(50, 210, "class"), run(145, 210, "Stronghold"), run(212, 210, "Followers Gained"), run(342, 210, "Special"),
+    run(50, 210, "head"), run(145, 210, "head"), run(212, 210, "head Gained"), run(342, 210, "head"),
     run(49, 228, "Quillard"), run(145, 228, "Mossy Keep", 40), run(190, 228, "9,000gp", 28), run(212, 228, "2d6 1", 22), run(236, 228, "level quillards", 60), run(341, 228, "None"),
     run(248, 264, "th"), run(49, 270, "Rumbler"), run(145, 270, "Round Hut", 40), run(190, 270, "3,000gp", 28), run(212, 270, "5d6 × 10 0", 34), run(254, 270, "level troops", 50), run(341, 270, "None"),
     run(231, 276, "st"), run(247, 276, "rd"), run(212, 282, "1d6 1", 22), run(236, 282, "– 3", 14), run(253, 282, "level rumblers", 56),
@@ -191,16 +191,16 @@ const troopRead = extractTable(
   [
     run(45, 78, "Caption"), run(63, 105, "(1d100)"),
     run(49, 120, "Quillards (North)"),
-    run(68, 129, "01-25"), run(114, 129, "Slingers (sling)"),
+    run(68, 129, "01-25"), run(114, 129, "Tossers (sling)"),
     run(66, 141, "26-100"), run(114, 141, "Pikemen (pike)"),
     run(10, 150, "n"),
   ],
   recipes.tables.troopTypesA,
 );
 eq("a troop page reads a heading as a row with no cell and a band as a label and a type",
-  assembleTroopTypeTables({ troopTypesA: troopRead }).tables, { troops1: [{ min: 1, max: 25, type: "Slingers (sling)" }, { min: 26, max: 100, type: "Pikemen (pike)" }] });
+  assembleTroopTypeTables({ troopTypesA: troopRead }).tables, { troops1: [{ min: 1, max: 25, type: "Tossers (sling)" }, { min: 26, max: 100, type: "Pikemen (pike)" }] });
 const secondRead = extractTable(
-  [run(88, 84, "die roll"), run(76, 108, "Rumblers"), run(95, 120, "01-100"), run(141, 120, "Clubmen"), run(72, 327, "prose below the table")],
+  [run(88, 84, "header"), run(76, 108, "Rumblers"), run(95, 120, "01-100"), run(141, 120, "Clubmen"), run(72, 327, "prose below the table")],
   recipes.tables.troopTypesB,
 );
 eq("the second page's origin is its own and the prose under the table is fenced off", assembleTroopTypeTables({ troopTypesA: {}, troopTypesB: secondRead }).tables, { troops1: [{ min: 1, max: 100, type: "Clubmen" }] });

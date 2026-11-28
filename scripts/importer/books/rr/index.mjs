@@ -13,5 +13,5 @@ import { conditionsRecipes } from "./table-recipes-conditions.mjs";
 import { henchmenRecipes } from "./table-recipes-henchmen.mjs";
 import { abilitiesRecipes } from "./table-recipes-abilities.mjs";
 
-/** The formation, magic research, throws, equipment, conditions, wages and ability vocabulary documents' recipes, each under its own document id. */
+/** The formation, magic research, throws, equipment, conditions, wages, ability vocabulary and followers documents' recipes, each under its own document id. */
 export const tableRecipes = { ...formationRecipes, ...researchRecipes, ...throwsRecipes, ...equipmentRecipes, ...conditionsRecipes, ...henchmenRecipes, ...abilitiesRecipes, ...followersRecipes };
