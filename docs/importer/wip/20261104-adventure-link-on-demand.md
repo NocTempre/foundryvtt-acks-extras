@@ -147,6 +147,59 @@ first slice that lands.
 The in-use rules are walked live from a **Player seat**: a GM seat passes
 every ownership check and would report a false pass.
 
+## Re-cut against the code of 2026-11-27
+
+Feature batch F1 took T-0388 and T-0389 and had an architect re-read this
+design against the code of 2026-11-27. The batch built nothing of it. The
+rows went back to `deferred` with this section as what is left, sized for a
+phase session of its own.
+
+**The id ledger changes shape.** The stamp this design gives each document
+does not hold today: a scene's parts carry no cookbook id, twins share one,
+and the stamp would be read on every render. Instead **the stored Adventure
+is the ledger**. `ensureBookAdventure` reads the previous Adventure before
+`bookAdventureSource` rebuilds it. An id resolves from the world's map, then
+the previous Adventure, then the seed. The stamp gains only `maps: [{recipe,
+scene, place, page}]`. Clear Unused matches by exact id.
+
+| | Slice | Days |
+|---|---|---|
+| S0 | Probes: a scene's delete takes its fog and its combats with it (server code); embedded ids survive a round trip through the Adventure | 0.5 |
+| S1 | The ledger above; offline: delete, rebuild, same ids | 1 |
+| S2 | Zones laid from rows; a map refused alone strands nothing else | 1.5 |
+| S3a | The take-out api, `takeOutMaps(book, sceneIds)` and `restoreMissing(book)`; `fillPlan` gains `roots` and `followHeld`, with a narrowed closure | 2 |
+| S3b | The per-map list on Manage imports' Adventures tab, and the place sheet's trigger (boards A and C) | 1.5 |
+| S4 | Answer 1A: `importScene` stops creating maps | 0.5 |
+| S5 | The in-use reader and `clearUnused({dryRun})` | 2 |
+| S6 | The clear (board B) | 1.5 |
+| S7 | Guide; this file deleted | 0.5 |
+
+**Boards (`/design`, before S3b and S6).**
+
+- A: Manage imports → Adventures tab. A per-map list with each map's status
+  and Take out, plus Restore missing and an "n of m in the world" count with
+  its tooltip.
+- B: Tools tab → Clear Unused. A window with two groups, To be removed and
+  Kept (each with its reason), and a pinned footer: Confirm, showing counts
+  per type, and Cancel.
+- C: the place sheet's map tag gains an "on the shelf" state on a GM seat.
+
+**Found on the re-read.**
+
+- The closure cascades: an organisation's `controls` pulls in every
+  settlement map it names. Narrowing it costs half a day to a day more.
+- Deleting a scene clears the `sceneUuid` of every place that pointed at it.
+- A zone on another book's map needs that book open.
+- **Answer 1A changes play** (put to the owner before S4 lands).
+  Organisations stay on the shelf, and a lair with a plate is not rolled
+  until its map is taken out.
+- One bad page strands a whole book's take-out.
+- Answer 2A's detector would misread the Regions the importer lays as a
+  Judge's work. Fog is a separate question.
+- A clear keeps twins.
+- The importer's TESTING recipe names `tools/live/importer-ax1.mjs`, which
+  does not exist.
+
 ## Rejected
 
 - Dragging maps out of the compendium: a dragged scene names library actors
