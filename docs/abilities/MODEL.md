@@ -72,6 +72,18 @@ writer (`docs/equipment/MODEL.md`). What this feature owns:
   public API; copies of one definition count once, at that rank.
 - Monsters' abilities are not applied.
 
+## Selection vocabularies
+
+The Mechanics tab's Selections boxes come from `selectionVocabFor`
+(`scripts/lib/vocab.mjs`, `docs/lib/MODEL.md`). The closed families' entries are
+code. The open ones (Art/Craft, Labor, Performance, Profession) ship none: their
+entries are the examples each passage of RR ch. 3 prints, read by the Rules
+tables import into `abilityVocab` and assembled into the `acks.selectionVocab`
+document by `scripts/importer/ability-vocab-binding.mjs`, one table per family.
+An entry is a label, set to title case from the page's item, and the slug of
+that label as its key; no alias is written. With no import a family offers no
+boxes and the free-text line is the whole surface.
+
 ## Rolls are an inventory
 
 The Rolls tab lists every throw the ability offers and is edited like one: add a

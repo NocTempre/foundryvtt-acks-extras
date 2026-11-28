@@ -41,6 +41,7 @@ import { applyExperienceImport, EXPERIENCE_DOC_ID } from "./experience-binding.m
 import { applyLightImport, LIGHT_DOC_ID } from "./light-binding.mjs";
 import { applyDelveEncounterImport, DELVE_ENCOUNTER_DOC_ID } from "./delve-encounter-binding.mjs";
 import { applyWeaponListsImport, WEAPON_PROSE_DOC_ID } from "./weapon-binding.mjs";
+import { applyAbilityVocabImport, ABILITY_VOCAB_DOC_ID } from "./ability-vocab-binding.mjs";
 import { syncHeldRaceTongues, keysByBook } from "./cookbook.mjs";
 import { getDoc } from "../lib/tables.mjs";
 
@@ -63,6 +64,9 @@ export const SIMPLE_BINDINGS = Object.freeze([
   // Answers for the raw prose document; the lists it assembles are the
   // `weaponLists` document.
   { id: WEAPON_PROSE_DOC_ID, apply: applyWeaponListsImport },
+  // Answers for the raw lists document; the vocabularies it assembles are the
+  // `acks.selectionVocab` document.
+  { id: ABILITY_VOCAB_DOC_ID, apply: applyAbilityVocabImport },
 ]);
 
 /**

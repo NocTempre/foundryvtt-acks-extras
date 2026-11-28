@@ -31,6 +31,7 @@ import { parseMoneyCp } from "../../scripts/markets/rules/commissions.mjs";
 import { parseMiles } from "../../scripts/markets/rules/routes.mjs";
 import { feetPerMilePerDay, parseFigure, parseHours } from "../../scripts/importer/travel-binding.mjs";
 import { parseOptions, parseFocus, parseThrowable, parseDealtBy, parseMarkedOptions, parseSelection } from "../../scripts/importer/weapon-binding.mjs";
+import { FAMILY_LISTS, assembleFamily, pickLabel } from "../../scripts/importer/ability-vocab-binding.mjs";
 import { parseFrontage } from "../../scripts/monsters/sizes.mjs";
 import { SIZES } from "../../scripts/monsters/config.mjs";
 import { SIZE_ORDER } from "../../scripts/monsters/natural-weapons.mjs";
@@ -113,6 +114,8 @@ const TABLES = {
   // The ring place's capacity: one count the wear-slot reader answers from.
   wearSlots: ["ringCapacity"],
   gearAccess: ["retrieval"],
+  // The four open proficiency families' example lists: what the selection picker's boxes are built from.
+  abilityVocab: ["artcraft", "labor", "performance", "profession"],
   capacity: ["riderBody"],
   voyages: ["voyagesProse"],
   // The weapon lists' prose: the kinds each folio names, read into windows.
@@ -527,6 +530,23 @@ VERIFY["gearAccess.retrieval"] = (out, recipe, fail) => {
   const both = (lists.action ?? []).filter((w) => (lists.free ?? []).includes(w));
   if (both.length) fail("a word sits on both sides");
 };
+// The open families' lists: each declared list reads, and each item is a short label
+// the binding keeps. A cut that failed to end a list welds a clause in, which the
+// word cap and the stop check catch; no word of the page is named.
+for (const family of Object.keys(FAMILY_LISTS)) {
+  VERIFY[`abilityVocab.${family}`] = (out, recipe, fail) => {
+    for (const v of recipe.values) {
+      const list = out?.[v.key];
+      if (!Array.isArray(list) || !list.length) { fail(`${v.key}: not a list`); continue; }
+      for (const item of list) {
+        if (!isText(item)) fail(`${v.key}: an entry is empty or non-text`);
+        else if (pickLabel(item) === null) fail(`${v.key}: an entry is not a label the binding keeps`);
+        else if (/[.;:()]/.test(item)) fail(`${v.key}: an entry carries punctuation that ends a list`);
+      }
+      if (assembleFamily(list).dropped.length) fail(`${v.key}: the binding drops an entry`);
+    }
+  };
+}
 // The man-sized body's weight: a whole number above zero.
 VERIFY["capacity.riderBody"] = (out, recipe, fail) => {
   proseKeys(out, recipe, fail);

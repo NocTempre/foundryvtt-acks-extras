@@ -58,17 +58,14 @@ borrowers' own recipes".
   deliberately Foundry-free and logs nothing, so surfacing it means carrying
   unresolved picks out in the collector's return for a consumer to show, rather
   than warning from inside.
-- **Vocabularies for the open families** — Art/Craft, Profession, Labor and
-  Performance offer the entries core's pack happens to name, which are examples
-  rather than the book's full lists; Knowledge and the language families have no
-  shortlist at all and fall through to free text. Filling them means reading the
-  lists off the page, which is importer work on the `kind.proficiency` register
-  rather than a table hand-typed here.
-
-  Those four ship EMPTY: a shipped example list would be a value read off a
-  page ([DECISIONS.md](DECISIONS.md)). The seam they fill
-  through exists (`acks.selectionVocab`); the producer that reads them from the
-  GM's book is the remaining work, and until it lands free text is the surface.
+- **Vocabularies for the families with no shortlist** — Knowledge and the
+  language families have no shortlist at all and fall through to free text.
+  Art/Craft, Profession, Labor and Performance ship EMPTY, since a shipped
+  example list would be a value read off a page ([DECISIONS.md](DECISIONS.md)),
+  and the Rules tables import fills them from the Judge's own book
+  ([MODEL.md](MODEL.md)). Those lists are the examples each passage prints, so
+  a pick outside them is still typed into the free-text line; the passage on
+  Labor also names a few types beside its first list, and those are not read.
 - **The closed families' LABELS are still repo text.** Their keys are identifiers
   the loadout and combat rules branch on and must exist in code, but
   `"Weapon & Shield"` and `"Knock Down"` are display strings taken from the page.

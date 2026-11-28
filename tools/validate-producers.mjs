@@ -42,7 +42,6 @@ const WAIVERS = {
   "followers.companionLevel": { roadmap: "docs/henchmen/ROADMAP.md", find: "Four followers tables have no producer" },
   "followers.followerLoyalty": { roadmap: "docs/henchmen/ROADMAP.md", find: "Four followers tables have no producer" },
   economy: { roadmap: "docs/markets/ROADMAP.md", find: "Economy ruledata has no producer" },
-  "acks.selectionVocab": { roadmap: "docs/abilities/ROADMAP.md", find: "through exists (`acks.selectionVocab`)" },
 };
 
 /** The registry's read functions: which argument is the document, which the table. */
