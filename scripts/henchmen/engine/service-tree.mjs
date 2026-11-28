@@ -41,10 +41,12 @@ export function hirelingBuckets(employer) {
  * An employer's hirelings as one list, in the Followers tab's order: what the
  * payroll bills and the roster window lists, so neither can name a hireling the
  * tab does not show.
+ * @param {Actor} employer
+ * @param {ReturnType<typeof serviceReads>} [reads] the render's memo; the buckets come from it where given
  * @returns {Actor[]}
  */
-export function rosterOf(employer) {
-  const { henchmen, mercenaries, specialists } = hirelingBuckets(employer);
+export function rosterOf(employer, reads) {
+  const { henchmen, mercenaries, specialists } = (reads?.buckets ?? hirelingBuckets)(employer);
   return [...henchmen, ...mercenaries, ...specialists];
 }
 
@@ -54,8 +56,8 @@ export const hiredUnitsOf = (employer) =>
 
 /**
  * A memo of `hirelingBuckets` and `hiredUnitsOf`, one answer per employer, for the
- * surfaces that draw one render from the same reads (`serviceNodes` and the
- * Followers tab). Core's `getHirelings` duplicates every henchman it lists, so a
+ * surfaces that draw one render from the same reads (`serviceNodes`, the
+ * Followers tab and the wage bill, `wageBill`). Core's `getHirelings` duplicates every henchman it lists, so a
  * reader is made per render and dropped with it: it never outlives the world it read.
  * @returns {{buckets: (employer: Actor) => ReturnType<typeof hirelingBuckets>, units: (employer: Actor) => Actor[]}}
  */

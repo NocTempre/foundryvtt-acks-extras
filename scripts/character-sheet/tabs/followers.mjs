@@ -22,9 +22,11 @@ const loc = makeLoc(LANG);
  * The figures `actor`'s wage line reads, as one string: what is due, and the
  * days until more is. Two that are equal draw the same line and the same
  * Pay control.
+ * @param {Actor} actor
+ * @param {ReturnType<typeof serviceReads>} [reads] the render's memo of roster reads, where the key is taken during a render
  */
-export function wageLineKey(actor) {
-  const bill = wageBill(actor);
+export function wageLineKey(actor, reads) {
+  const bill = wageBill(actor, undefined, reads);
   return `${bill.due}|${bill.nextDue == null ? "" : daysUntil(bill.nextDue)}`;
 }
 
@@ -100,7 +102,7 @@ export async function buildFollowersTab(actor, { view = "cards", reads = service
     groups.push({ key: g.key, title: g.title, cards });
   }
   const count = groups.reduce((n, g) => n + g.cards.length, 0);
-  const bill = wageBill(actor);
+  const bill = wageBill(actor, undefined, reads);
   return {
     view: current,
     showCards: current === "cards",

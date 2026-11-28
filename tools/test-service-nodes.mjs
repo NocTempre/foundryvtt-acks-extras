@@ -92,7 +92,8 @@ function makeActor({ id, type = "character", category = "", hires = [], monsters
 }
 
 const { serviceNodes, serviceReads, hirelingBuckets, hiredUnitsOf } = await import("../scripts/henchmen/engine/service-tree.mjs");
-const { buildFollowersTab, followersSwitch, followersViewOf, hasServiceFollowers, FOLLOWERS_VIEWS } = await import("../scripts/character-sheet/tabs/followers.mjs");
+const { wageBill } = await import("../scripts/henchmen/engine/events.mjs");
+const { buildFollowersTab, wageLineKey, followersSwitch, followersViewOf, hasServiceFollowers, FOLLOWERS_VIEWS } = await import("../scripts/character-sheet/tabs/followers.mjs");
 const { orgChartView, rowRoots } = await import("../scripts/lib/org-tree-logic.mjs");
 
 /**
@@ -313,20 +314,15 @@ await test("the sheet's context build reads each lord's hirelings once, and the 
   const total = () => [...calls.values()].reduce((a, b) => a + b, 0);
   const reset = () => calls.forEach((_, id) => calls.set(id, 0));
 
-  // The wage bill reads the lord's roster on its own, so what it costs is measured alone and taken off.
-  const { wageBill } = await import("../scripts/henchmen/engine/events.mjs");
-  wageBill(w.boss);
-  const wageReads = calls.get(w.boss.id);
-  reset();
-
-  // The sheet's own sequence: one memo, the nodes, then the tab.
+  // The sheet's own sequence: one memo, the nodes, the wage line, then the tab (which bills the wages again).
   const reads = serviceReads();
   const nodes = serviceNodes(w.boss, reads);
+  wageLineKey(w.boss, reads);
   const tab = await buildFollowersTab(w.boss, { view: "cards", nodes, reads });
   for (const lord of [w.lead, w.under, w.plain, w.sworn, w.captain, w.beast, w.band]) {
     assert.ok(calls.get(lord.id) <= 1, `${lord.id} read ${calls.get(lord.id)} times`);
   }
-  assert.equal(calls.get(w.boss.id) - wageReads, 1, "the lord's own hirelings are read once for the nodes and the tab together");
+  assert.equal(calls.get(w.boss.id), 1, "the lord's own hirelings are read once for the nodes, the wage line and the tab together");
   assert.ok(total() > 0);
 
   reset();
@@ -339,6 +335,52 @@ await test("the sheet's context build reads each lord's hirelings once, and the 
     "the same cards",
   );
   assert.equal(tab.count, plainTab.count, "the same count");
+});
+
+console.log("service nodes: the wage bill rides the render's memo");
+await test("a render's wage bills read the lord's roster once between them, and the bill is the one a build without the memo gives", async () => {
+  const w = buildWorld();
+  const month = 28 * 86400;
+  // Wages on every hireling, a clock started two months back, so a month is due and the next payday is ahead.
+  const records = { lead: 300, plain: 200, sworn: 100, captain: 50, under: 25 };
+  for (const [id, wage] of Object.entries(records)) {
+    const hireling = actors.get(id);
+    hireling.system.retainer.wage = wage;
+    hireling.getFlag = (scope, key) => (scope === MODULE && key === "record" ? { terms: { lastPaidTime: 0 } } : undefined);
+  }
+  w.band.system.stacks = [];
+  w.band.getFlag = () => undefined;
+  const t = 2 * month + 3 * 86400;
+
+  let reads = 0;
+  for (const actor of actors.values()) {
+    const read = actor.getHirelings;
+    actor.getHirelings = function counted() {
+      if (actor.id === "boss") reads++;
+      return read.call(this);
+    };
+  }
+
+  const plainBill = wageBill(w.boss, t);
+  const plainReads = reads;
+  assert.ok(plainBill.due > 0 && plainBill.monthly > 0 && plainBill.nextDue != null && plainBill.count > 0, "the fixture bills something");
+  assert.equal(plainReads, 3, "without a memo one bill reads the roster for what is due, the monthly total and the next payday");
+
+  reads = 0;
+  const memo = serviceReads();
+  const first = wageBill(w.boss, t, memo);
+  const second = wageBill(w.boss, t, memo);
+  assert.deepEqual(first, plainBill, "the same bill with the memo");
+  assert.deepEqual(second, plainBill, "the same bill on the second read");
+  assert.equal(reads, 1, "two bills read the roster once");
+
+  reads = 0;
+  const renderReads = serviceReads();
+  const renderNodes = serviceNodes(w.boss, renderReads);
+  wageBill(w.boss, t, renderReads);
+  wageBill(w.boss, t, renderReads);
+  await buildFollowersTab(w.boss, { nodes: renderNodes, reads: renderReads });
+  assert.equal(reads, 1, "a whole render's bills, nodes and tab read the lord's roster once");
 });
 
 console.log(`\n${passed} passed`);

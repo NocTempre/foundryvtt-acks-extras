@@ -399,6 +399,9 @@ export async function recordCalamity(actor, note = "") {
 
 /* ------------------------- wages ------------------------- */
 
+/** The units an employer hires, from a render's memo where one is given. */
+const unitsOf = (employer, reads) => (reads?.units ?? hiredUnitsOf)(employer);
+
 /**
  * The roster entries an employer pays a wage to, each with its record and
  * what a month of it costs. RAW: the FULL monthly wage (RR 168) — the agreed
@@ -408,10 +411,12 @@ export async function recordCalamity(actor, note = "") {
  * until one is. An entry whose wage comes to nothing is not listed, as a unit's
  * is not: it is never due, so it cannot be paid, missed or start a countdown.
  * A vassal's domain income covers theirs, so a vassal is not listed either.
+ * @param {Actor} employer
+ * @param {ReturnType<typeof import("./service-tree.mjs").serviceReads>} [reads] a render's memo of the roster read
  */
-function wagedOf(employer) {
+function wagedOf(employer, reads) {
   const waged = [];
-  for (const actor of rosterOf(employer)) {
+  for (const actor of rosterOf(employer, reads)) {
     if (!adapter.isRetainer(actor)) continue;
     const record = actor.getFlag(MODULE_ID, FLAG_RECORD) ?? {};
     if (record.terms?.vassalDomain) continue;
@@ -429,11 +434,11 @@ function wagedOf(employer) {
 /**
  * Managed hirelings of one employer whose wage month has elapsed, billed the
  * monthly wage × every whole month elapsed since the last payday — no weekly
- * division anywhere in wage payment.
+ * division anywhere in wage payment. `reads` is `wagedOf`'s memo.
  */
-function dueHirelings(employer, currentTime) {
+function dueHirelings(employer, currentTime, reads) {
   const due = [];
-  for (const { actor, record, monthly } of wagedOf(employer)) {
+  for (const { actor, record, monthly } of wagedOf(employer, reads)) {
     const last = record.terms?.lastPaidTime ?? record.hiredTime;
     // No timestamp = a pre-existing henchman never enrolled; they owe nothing
     // until enrollNewcomers() starts their clock. See docs/henchmen/
@@ -458,10 +463,10 @@ function groupMonthlyWage(group) {
 
 /** The employer's paid GROUPS whose wage month has elapsed. A group is billed
  *  from its own actor (linked by `unit.employerUuid`), never `henchmenList`, so
- *  it costs no PC henchman-cap slot. */
-function dueGroups(employer, currentTime) {
+ *  it costs no PC henchman-cap slot. `reads` is a render's memo of the units read. */
+function dueGroups(employer, currentTime, reads) {
   const due = [];
-  for (const group of hiredUnitsOf(employer)) {
+  for (const group of unitsOf(employer, reads)) {
     const monthly = groupMonthlyWage(group);
     if (monthly <= 0) continue;
     const pay = group.getFlag(MODULE_ID, FLAG_GROUP_PAY) ?? {};
@@ -476,18 +481,18 @@ function dueGroups(employer, currentTime) {
 }
 
 /** Every entry a payday would bill `employer` at `currentTime`: hirelings, then units. */
-const dueOf = (employer, currentTime) => [...dueHirelings(employer, currentTime), ...dueGroups(employer, currentTime)];
+const dueOf = (employer, currentTime, reads) => [...dueHirelings(employer, currentTime, reads), ...dueGroups(employer, currentTime, reads)];
 
 /**
  * The world time at which a payday would next bill `employer` more than one
  * at `currentTime` does: the nearest month boundary ahead on any wage clock
- * that has started. Null while none has.
+ * that has started. Null while none has. `reads` is a render's memo of the roster and unit reads.
  */
-function nextDueOf(employer, currentTime) {
+function nextDueOf(employer, currentTime, reads) {
   const month = secondsPerMonth();
   const clocks = [
-    ...wagedOf(employer).map(({ record }) => record.terms?.lastPaidTime ?? record.hiredTime),
-    ...hiredUnitsOf(employer)
+    ...wagedOf(employer, reads).map(({ record }) => record.terms?.lastPaidTime ?? record.hiredTime),
+    ...unitsOf(employer, reads)
       .filter((group) => groupMonthlyWage(group) > 0)
       .map((group) => group.getFlag(MODULE_ID, FLAG_GROUP_PAY)?.lastPaidTime),
   ].filter((last) => last != null);
@@ -502,12 +507,15 @@ function nextDueOf(employer, currentTime) {
  * at which a payday would next bill more than it does now, null while no
  * wage clock has started. Reads only, so a hireling whose wage clock has not
  * started is billed nothing.
+ * @param {Actor} employer
+ * @param {number} [currentTime] the world time the bill is read at
+ * @param {ReturnType<typeof import("./service-tree.mjs").serviceReads>} [reads] the render's memo of roster and unit reads (`serviceReads`), shared with the other surfaces of one render so the employer's roster is read once; each read goes to the world afresh without it
  * @returns {{due: number, count: number, monthly: number, nextDue: number|null}}
  */
-export function wageBill(employer, currentTime = now()) {
-  const due = dueOf(employer, currentTime);
-  const monthly = wagedOf(employer).reduce((s, w) => s + w.monthly, 0) + hiredUnitsOf(employer).reduce((s, g) => s + groupMonthlyWage(g), 0);
-  return { due: due.reduce((s, d) => s + d.amount, 0), count: due.length, monthly, nextDue: nextDueOf(employer, currentTime) };
+export function wageBill(employer, currentTime = now(), reads = undefined) {
+  const due = dueOf(employer, currentTime, reads);
+  const monthly = wagedOf(employer, reads).reduce((s, w) => s + w.monthly, 0) + unitsOf(employer, reads).reduce((s, g) => s + groupMonthlyWage(g), 0);
+  return { due: due.reduce((s, d) => s + d.amount, 0), count: due.length, monthly, nextDue: nextDueOf(employer, currentTime, reads) };
 }
 
 /** Missed wages sour a unit (RR 166): drop its morale by one, clamped. */

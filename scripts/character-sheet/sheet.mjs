@@ -432,7 +432,7 @@ export class AcksCharacterSheet extends FrameMixin(PicksMixin(HandlebarsApplicat
     panels.followers = await buildFollowersTab(actor, { view: this.#ui.followersView, nodes: followNodes, reads: followReads });
     if (panels.followers.showChart) panels.followers.orgChart = await serviceChartContext(actor, followNodes, this, { isGM: gm });
     if (panels.followers.showLocations) panels.followers.orgLocations = serviceLocationsContext(actor, followNodes, { isGM: gm });
-    this.#wageLine = wageLineKey(actor);
+    this.#wageLine = wageLineKey(actor, followReads);
     this.#pileReach = pileReachKey(actor);
     this.#castKey = castTrackerKey(snap.cast.records);
     this.#castShape = castTrackerShape(castTrackers(snap.cast.records));
