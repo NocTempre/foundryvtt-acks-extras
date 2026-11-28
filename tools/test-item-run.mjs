@@ -1394,6 +1394,201 @@ await t("lowering lifts the activation's conditions and leaves the immunity wind
   }
 });
 
+await t("the fight's turn-life flag is the whole rounds to the end, rounded up and never below one, and a fight's end brings a record to the sooner of its two ends", async () => {
+  const base = { dueAt: 1120, now: 1000, roundSeconds: 60, combatId: "c1", combatantId: "m1" };
+  assert.deepEqual(logic.fightTurnLife(base), { combatId: "c1", combatantId: "m1", edge: "start", count: 2, seen: 0 }, "an exact number of rounds");
+  assert.equal(logic.fightTurnLife({ ...base, dueAt: 1121 }).count, 3, "a part of a round counts as one");
+  assert.equal(logic.fightTurnLife({ ...base, dueAt: 1001 }).count, 1, "never below one");
+  assert.equal(logic.fightTurnLife({ ...base, dueAt: 1000 }).count, 1, "a record due now still counts a turn");
+  assert.equal(logic.fightTurnLife({ ...base, now: 0, roundSeconds: 0.1, dueAt: 0.1 * 3 }).count, 3, "a float product a hair over a whole count costs no round");
+  assert.equal(logic.fightTurnLife({ ...base, dueAt: null }), null, "no end on the clock, no turn count");
+  assert.equal(logic.fightTurnLife({ ...base, now: undefined }), null, "no reading of the clock");
+  assert.equal(logic.fightTurnLife({ ...base, roundSeconds: 0 }), null, "no round length");
+  const record = (life, dueAt = 5000) => ({ itemRun: { dueAt }, ...(life ? { turnLife: life } : {}) });
+  const clock = { now: 1000, roundSeconds: 60 };
+  const life = (over = {}) => ({ combatId: "c1", combatantId: "m1", edge: "start", count: 4, seen: 1, ...over });
+  assert.equal(logic.dueAtAfterFight(record(life()), "c1", clock), 1180, "the three turns left, at the round's length");
+  assert.equal(logic.dueAtAfterFight(record(life({ seen: 0 }), 1100), "c1", clock), 1100, "the record's own end when it is sooner");
+  assert.equal(logic.dueAtAfterFight(record(life({ count: 2, seen: 5 })), "c1", clock), 1000, "nothing left is due now");
+  assert.equal(logic.dueAtAfterFight(record(life()), "c1", { now: 10, roundSeconds: 2.5 }), 18, "the moment rounds up (3 x 2.5 from 10)");
+  assert.equal(logic.dueAtAfterFight(record(life()), "c2", clock), null, "another fight's record");
+  assert.equal(logic.dueAtAfterFight(record(null), "c1", clock), null, "no turn-life");
+  assert.equal(logic.dueAtAfterFight(record({ combatId: "c1" }), "c1", clock), null, "a flag that is no turn-life");
+  assert.equal(logic.dueAtAfterFight({ turnLife: life() }, "c1", clock), null, "a record with no end of the runner's");
+  const win = logic.immunityRecordData({ name: "Pass", spellKey: "kind-1", dueAt: 60, turnLife: life(), ...ids });
+  assert.deepEqual(win.flags["acks-extras"].turnLife, life(), "the window takes the flag beside its end");
+  assert.equal(win.flags["acks-extras"].itemRun.dueAt, 60);
+  assert.equal("turnLife" in logic.immunityRecordData({ name: "Pass", spellKey: "kind-1", dueAt: 60, ...ids }).flags["acks-extras"], false, "none given, none written");
+});
+
+await t("a press on a combatant of a started fight writes the fight's turn count beside the world-clock end; with no such fight it writes the end alone", async () => {
+  stage();
+  seatOf(true);
+  globalThis.CONFIG.statusEffects.push({ id: "blind", name: "Blind Name", img: "blind.svg" });
+  const { executeAsGM } = await import("../scripts/lib/sockets.mjs");
+  const { saveSpec } = await import("../scripts/lib/saves.mjs");
+  const { turnSeconds, roundsPerTurn } = await import("../scripts/lib/time-unit.mjs");
+  assert.notEqual(roundsPerTurn(), 1, "the product below shows");
+  class Effects extends Array {
+    get(id) { return this.find((e) => e.id === id); }
+  }
+  let last = [];
+  const actor = monster(["alpha"], new Effects());
+  actor.createEmbeddedDocuments = async (kind, records) => {
+    last = records;
+    return records.map((r, i) => { const rec = { id: r._id ?? `E${i}`, flags: r.flags }; actor.effects.push(rec); return rec; });
+  };
+  actor.deleteEmbeddedDocuments = async (kind, ids) => ids.forEach((id) => actor.effects.splice(actor.effects.findIndex((e) => e.id === id), 1));
+  subjects["T.s1"] = { id: "s1", uuid: "T.s1", actor, parent: { id: "S1" }, testUserPermission: () => true };
+  const target = saveSpec(actor, "paralysis").target;
+  const reach = (over = {}) => ({ pulse: "turnStart+enter", engaged: true, lasts: { value: "3" }, immunity: { value: "2" }, ...over });
+  const setRow = (over = {}) => { itemFlags = { cookbook: { id: "kindX" }, itemRun: { activation: { kind: "once" }, rows: [{ key: "k", target: "paralysis", conditions: ["held", "blind"], reach: reach(over) }] } }; };
+  const press = (over = {}) => executeAsGM("acks-extras.itemRun.press", { itemUuid: "I.1", rowKey: "k", activationId: "act", subject: "T.s1", total: target - 1, target, ...over });
+  const stampOf = (i = 0) => last[i].flags["acks-extras"];
+  const fight = (over = {}, member = {}) => ({ id: "c1", started: true, combatants: [{ id: "m1", tokenId: "s1", sceneId: "S1", ...member }], ...over });
+  const priorRandom = globalThis.foundry.utils.randomID;
+  let minted = 0;
+  globalThis.foundry.utils.randomID = () => `card-${++minted}`;
+  const priorTime = gameStub.time;
+  const priorCombats = gameStub.combats;
+  try {
+    gameStub.time = { worldTime: 100 };
+    gameStub.combats = [fight()];
+    setRow();
+    const rounds = (turns) => turns * roundsPerTurn();
+    await press();
+    assert.equal(last.length, 2, "one record per condition");
+    for (const i of [0, 1]) {
+      assert.equal(stampOf(i).itemRun.dueAt, 100 + 3 * turnSeconds(), "the world clock still ends it");
+      assert.deepEqual(stampOf(i).turnLife, { combatId: "c1", combatantId: "m1", edge: "start", count: rounds(3), seen: 0 }, "and so do the subject's own turns, the row's turns times the rounds to a turn");
+    }
+    await press({ total: target });
+    assert.equal(stampOf().itemRun.dueAt, 100 + 2 * turnSeconds());
+    assert.deepEqual(stampOf().turnLife, { combatId: "c1", combatantId: "m1", edge: "start", count: rounds(2), seen: 0 }, "a timed pass's window carries both ends");
+    // An untimed row's passed window.
+    setRow({ lasts: undefined });
+    await press({ total: target });
+    assert.equal(stampOf().itemRun.dueAt, 100 + 2 * turnSeconds());
+    assert.deepEqual(stampOf().turnLife, { combatId: "c1", combatantId: "m1", edge: "start", count: rounds(2), seen: 0 }, "an untimed pass's window carries both ends");
+    // The first fight that holds the subject, started, on its scene: not the seat's own, not an unstarted one.
+    gameStub.combat = { id: "seat", started: true, combatants: [{ id: "mx", tokenId: "s1", sceneId: "S1" }] };
+    gameStub.combats = [fight({ id: "c0", started: false }), fight({ id: "c2" }, { id: "m2" }), fight({ id: "c3" })];
+    await press({ total: target });
+    assert.deepEqual([stampOf().turnLife.combatId, stampOf().turnLife.combatantId], ["c2", "m2"]);
+    delete gameStub.combat;
+    setRow();
+    // No started fight holds the subject: the end alone, as before.
+    const alone = [
+      ["no combats", []],
+      ["a combat not started", [fight({ started: false })]],
+      ["a started combat on another scene", [fight({}, { sceneId: "S2" })]],
+      ["a started combat without the token", [fight({}, { tokenId: "s9" })]],
+    ];
+    for (const [name, combats] of alone) {
+      gameStub.combats = combats;
+      await press({ total: target });
+      assert.equal(stampOf().itemRun.dueAt, 100 + 2 * turnSeconds(), `${name}: the world clock`);
+      assert.equal("turnLife" in stampOf(), false, `${name}: no turn count`);
+      await press();
+      assert.equal(stampOf().itemRun.dueAt, 100 + 3 * turnSeconds(), `${name}: a condition's world clock`);
+      assert.equal("turnLife" in stampOf(), false, `${name}: a condition has no turn count`);
+    }
+    gameStub.combats = undefined;
+    await press();
+    assert.equal("turnLife" in stampOf(), false, "no combats collection at all");
+  } finally {
+    gameStub.time = priorTime;
+    gameStub.combats = priorCombats;
+    delete gameStub.combat;
+    globalThis.foundry.utils.randomID = priorRandom;
+    delete subjects["T.s1"];
+    unstage();
+  }
+});
+
+await t("a timed record's lift costs one actor alone when its delete is refused, and a fight's end brings the records that name it onto the world clock", async () => {
+  const warned = [];
+  const priorWarn = console.warn;
+  console.warn = (...args) => warned.push(args);
+  const { managedDelete } = await import("../scripts/lib/managed-effects.mjs");
+  const dueRec = (id, dueAt, life) => ({ id, flags: { "acks-extras": { itemRun: { dueAt }, ...(life ? { turnLife: life } : {}) } } });
+  try {
+    const refusing = { name: "Refused", effects: [dueRec("R1", 10)], deleteEmbeddedDocuments: async () => { throw new Error("already gone"); } };
+    const dels = [];
+    const sound = { name: "Sound", effects: [dueRec("S1", 10)], deleteEmbeddedDocuments: async (kind, ids, options) => { dels.push([ids, options]); } };
+    assert.deepEqual(await run.liftDueRecords([refusing, sound], 20), ["S1"], "the later actor's record still goes");
+    assert.deepEqual(dels, [[["S1"], managedDelete()]]);
+    assert.equal(warned.length, 1, "the refusal is told once");
+    assert.match(String(warned[0][0]), /^acks-extras \| .*Refused/);
+  } finally {
+    console.warn = priorWarn;
+  }
+  // The fight ends.
+  const updates = [];
+  const life = (over = {}) => ({ combatId: "c1", combatantId: "m1", edge: "start", count: 4, seen: 1, ...over });
+  const effect = (id, dueAt, lifeFlag) => {
+    const e = dueRec(id, dueAt, lifeFlag);
+    e.update = async (data) => {
+      updates.push([id, data]);
+      const flags = e.flags["acks-extras"];
+      flags.itemRun.dueAt = data["flags.acks-extras.itemRun.dueAt"];
+      if (data["flags.acks-extras.turnLife"] instanceof ForcedDeletion) delete flags.turnLife;
+    };
+    return e;
+  };
+  const gone = [];
+  const stored = [effect("e1", 5000, life()), effect("e2", 1100, life({ seen: 0 })), effect("e3", 5000, life({ count: 2, seen: 2 })), effect("e4", 5000, life({ combatId: "c2" })), effect("e5", 5000, null)];
+  const fighter = { name: "Fighter", effects: stored, deleteEmbeddedDocuments: async (kind, ids, options) => { gone.push([ids, options]); } };
+  const worldEffect = effect("w1", 5000, life({ count: 1, seen: 0 }));
+  const worldBody = { name: "World", effects: [worldEffect], deleteEmbeddedDocuments: async () => {} };
+  const priorActors = gameStub.actors;
+  const priorScenes = gameStub.scenes;
+  const priorTime = gameStub.time;
+  const { roundSeconds } = await import("../scripts/lib/time-unit.mjs");
+  try {
+    seatOf(true);
+    gameStub.time = { worldTime: 1000 };
+    gameStub.actors = [worldBody];
+    gameStub.scenes = [];
+    await hooked.deleteCombat[0]({ id: "c1", combatants: [{ id: "m1", actor: fighter }, { id: "m2", actor: fighter }] });
+    const path = "flags.acks-extras.itemRun.dueAt";
+    const byId = Object.fromEntries(updates.map(([id, data]) => [id, data]));
+    assert.deepEqual(updates.map(([id]) => id).sort(), ["e1", "e2", "e3", "w1"], "one update per record that names the fight, a fighter behind two combatants once");
+    assert.equal(byId.e1[path], Math.ceil(1000 + 3 * roundSeconds()), "the three turns left at the round's length");
+    assert.equal(byId.e2[path], 1100, "its own end where that is sooner");
+    assert.equal(byId.e3[path], 1000, "no turns left is due now");
+    assert.equal(byId.w1[path], Math.ceil(1000 + 1 * roundSeconds()), "a world body's record too");
+    for (const data of Object.values(byId)) {
+      assert.deepEqual(Object.keys(data).sort(), [path, "flags.acks-extras.turnLife"], "both in one update");
+      assert.ok(data["flags.acks-extras.turnLife"] instanceof ForcedDeletion, "the turn count goes");
+    }
+    assert.deepEqual(gone, [[["e3"], managedDelete()]], "what is already due goes at once, and nothing else");
+    assert.equal(stored[3].flags["acks-extras"].turnLife.combatId, "c2", "another fight's record is untouched");
+    assert.equal(stored[4].flags["acks-extras"].itemRun.dueAt, 5000, "a record with no turn count is untouched");
+    // Not the primary GM's window.
+    updates.length = 0;
+    seatOf(false);
+    await hooked.deleteCombat[0]({ id: "c2", combatants: [{ id: "m1", actor: fighter }] });
+    assert.deepEqual(updates, []);
+    // An update the server refuses costs that record alone.
+    seatOf(true);
+    const warn2 = [];
+    console.warn = (...args) => warn2.push(args);
+    const broken = effect("b1", 5000, life({ combatId: "c3" }));
+    broken.update = async () => { throw new Error("gone"); };
+    const next = effect("b2", 5000, life({ combatId: "c3" }));
+    await hooked.deleteCombat[0]({ id: "c3", combatants: [{ id: "m1", actor: { name: "Both", effects: [broken, next], deleteEmbeddedDocuments: async () => {} } }] });
+    assert.deepEqual(updates.map(([id]) => id), ["b2"], "the later record is still moved");
+    assert.equal(warn2.length, 1);
+  } finally {
+    console.warn = priorWarn;
+    seatOf(true);
+    gameStub.actors = priorActors;
+    gameStub.scenes = priorScenes;
+    gameStub.time = priorTime;
+  }
+});
+
 await t("a press is thrown on the presser's seat: the Judge's runs here with the row's window, a Player's relays, and a row with no save or a subject with no actor throws nothing", async () => {
   stage();
   seatOf(true);

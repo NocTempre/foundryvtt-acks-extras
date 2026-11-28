@@ -28,18 +28,22 @@
  *   off at an exit, and every other act is offered to the presenter.
  * - A timed record (the immunity window) ends on the world clock: it carries
  *   `itemRun.dueAt` and `liftDueRecords` deletes it once the clock reaches it.
+ *   For a subject in a started fight, where world time does not move, it also
+ *   carries a turn-life (`fightTurnLife`) that lib lifts on the subject's own
+ *   turns, and the fight's end moves what is left onto the clock alone
+ *   (`convertTurnLives`).
  * - The fuse is stepped from lib's turn hooks as delayed damage is: the record
  *   is deleted first, then the registered burst runs (`setFuseBurst`), and a
  *   fight that ends moves it to the world clock. A bearer whose last token is
  *   deleted bursts nothing: the Judge is told (`noBearer`).
  */
-import { AURA_BEHAVIOR_TYPE, FLAG_DRINK, FLAG_FUSE, FLAG_ITEM_RUN, FLAG_ITEM_RUN_CARD, LANG_PREFIX, MODULE_ID, TURN_BEGAN_HOOK, TURN_ENDED_HOOK } from "./constants.mjs";
+import { AURA_BEHAVIOR_TYPE, FLAG_DRINK, FLAG_FUSE, FLAG_ITEM_RUN, FLAG_ITEM_RUN_CARD, FLAG_TURN_LIFE, LANG_PREFIX, MODULE_ID, TURN_BEGAN_HOOK, TURN_ENDED_HOOK } from "./constants.mjs";
 import { carriesItem, figureNumber, isEngagedActivation, momentKey, pulseAct, readAuraConfig, readReach, reachAdmits, resolveFigure } from "./aura-reach-logic.mjs";
 import { currentStamp, dispatchReachMoment, holdReachMoment, lowerReach, raiseReach, reachSnapshot, releaseReachMoment, setReachHandler, setReachTeardown } from "./aura-reach.mjs";
 import { behaviorsUnder } from "./regions.mjs";
 import {
   actionPartRecordData, activationRecordIds, alwaysOn, blastOf, burstAmount, checkApplyRequest, checkPressRequest, chooseBearerToken, claimsItemUse, conditionRecordData, entryStateOf, fuseDue, fuseFlag, fuseLight, fuseRecordData, fuseSpot, fuseStep, fuseToWorld, fuseWorldFlag,
-  dueAtAfter, dueRecordIds, immuneRecordId, immunityRecordData, itemCite, itemRunUsedUp, kindKeyOf, itemRunOf, itemRunRowsOf, lastsRecordId, mayUndoEntry, promptCardModel, reachFigures, reachParts, readFuse, selfCountUpdate, standingPartDiffers,
+  dueAtAfter, dueAtAfterFight, dueRecordIds, fightTurnLife, immuneRecordId, immunityRecordData, itemCite, itemRunUsedUp, kindKeyOf, itemRunOf, itemRunRowsOf, lastsRecordId, mayUndoEntry, promptCardModel, reachFigures, reachParts, readFuse, selfCountUpdate, standingPartDiffers,
   standingPartId, standingPartRecordData, undoGuard, undoPlan, litCountOf, secondLight,
 } from "./item-run-logic.mjs";
 import { stackCountOf } from "./item-model.mjs";
@@ -485,13 +489,14 @@ async function pressHere(payload) {
         for (const status of row.conditions ?? []) {
           const statusData = await statusEffectData(status);
           names.push(statusData?.name ?? String(status));
-          records.push(conditionRecordData({ statusData, ...flags, activationId: cardId, life: dueAt !== null ? { dueAt } : {}, id: lastsRecordId(kindKey, status, index++), ...own }));
+          const turnLife = dueAt !== null ? turnLifeInFight(subjectToken, dueAt) : null;
+          records.push(conditionRecordData({ statusData, ...flags, activationId: cardId, life: dueAt !== null ? { dueAt, ...(turnLife ? { turnLife } : {}) } : {}, id: lastsRecordId(kindKey, status, index++), ...own }));
         }
       } else {
         const dueAt = dueAtAfter(figures.immunityTurns, turnSeconds(), game.time?.worldTime);
         if (dueAt !== null) {
           immune = figures.immunityTurns;
-          records.push(immunityRecordData({ name: item.name, spellKey: kindKey, dueAt, cite: itemCite(item), ...flags, activationId: cardId, id: immuneRecordId(kindKey), ...own }));
+          records.push(immunityRecordData({ name: item.name, spellKey: kindKey, dueAt, turnLife: turnLifeInFight(subjectToken, dueAt), cite: itemCite(item), ...flags, activationId: cardId, id: immuneRecordId(kindKey), ...own }));
         }
       }
       const earlier = records.map((r) => r._id).filter((id) => actor.effects?.get?.(id));
@@ -506,7 +511,7 @@ async function pressHere(payload) {
       }
     } else {
       const dueAt = dueAtAfter(reachFigures(row)?.immunityTurns, turnSeconds(), game.time?.worldTime);
-      if (dueAt !== null) records.push(immunityRecordData({ name: item.name, spellKey: kindKeyOf(item, row), dueAt, cite: itemCite(item), ...flags, activationId: card?.cardId || foundry.utils.randomID() }));
+      if (dueAt !== null) records.push(immunityRecordData({ name: item.name, spellKey: kindKeyOf(item, row), dueAt, turnLife: turnLifeInFight(subjectToken, dueAt), cite: itemCite(item), ...flags, activationId: card?.cardId || foundry.utils.randomID() }));
     }
     const made = !records.length ? [] : timed ? await actor.createEmbeddedDocuments("ActiveEffect", records, { keepId: true }) : await actor.createEmbeddedDocuments("ActiveEffect", records);
     const prior = card?.entries?.[key] ?? {};
@@ -538,6 +543,26 @@ function lifeOf(subjectToken, edge = "start") {
   const combat = game.combat;
   const combatant = combat?.combatants?.find?.((c) => c.tokenId === subjectToken?.id);
   return combatant ? { turnLife: { combatId: combat.id, combatantId: combatant.id, edge, count: 1 } } : { mark: true };
+}
+
+/**
+ * The turn-life flag a record due on the world clock at `dueAt` also carries
+ * when its subject stands in a fight, else null (the record then ends on the
+ * clock alone). The fight is the first in `game.combats` that has started and
+ * holds a combatant of the subject's token on its scene: world time does not
+ * move while a combat runs, so the clock alone would outlast the subject's
+ * turns. The seat's own `game.combat` is never the question, since the press
+ * runs on the Judge's window and the subject may fight elsewhere.
+ */
+function turnLifeInFight(subjectToken, dueAt) {
+  const sceneId = subjectToken?.parent?.id;
+  if (!subjectToken?.id || !sceneId) return null;
+  for (const combat of game.combats ?? []) {
+    if (!combat?.started) continue;
+    const combatant = [...(combat.combatants ?? [])].find((c) => c?.tokenId === subjectToken.id && c?.sceneId === sceneId);
+    if (combatant) return fightTurnLife({ dueAt, now: game.time?.worldTime, roundSeconds: roundSeconds(), combatId: combat.id, combatantId: combatant.id });
+  }
+  return null;
 }
 
 /**
@@ -1311,17 +1336,54 @@ export async function convertFuses(combat, actors, clock) {
  * The world clock reached the runner's timed records on these actors: delete
  * each whose `dueAt` has passed (`managedDelete()`, so no teardown hook reads
  * the lifting as an edit). One clock for the immunity window and every record a
- * later kind writes with a `dueAt`. Answers the ids lifted.
+ * later kind writes with a `dueAt`. A delete the server refuses (a record on
+ * both clocks that the tracker's turn lift deleted first) costs that actor
+ * alone. Answers the ids lifted.
  */
 export async function liftDueRecords(actors, worldTime) {
   const lifted = [];
   for (const actor of actors ?? []) {
     const ids = dueRecordIds([...(actor?.effects ?? [])], worldTime);
     if (!ids.length) continue;
-    await deleteRecords(actor, ids, managedDelete());
-    lifted.push(...ids);
+    try {
+      await deleteRecords(actor, ids, managedDelete());
+      lifted.push(...ids);
+    } catch (err) {
+      console.warn(`${MODULE_ID} | a timed record on ${actor?.name} could not be lifted`, err);
+    }
   }
   return lifted;
+}
+
+/**
+ * A fight ended: each timed record of the runner on these actors whose turn-life
+ * names it moves onto the world clock alone. Its `dueAt` becomes the sooner of
+ * its own and the moment its remaining turns would end at the round's length
+ * (`dueAtAfterFight`), and its turn-life is removed, in one update. A record
+ * whose turn-life names another fight is left. An update that fails costs that
+ * record alone. Answers the actors it wrote on, once each, for the lift of what
+ * is already due.
+ *
+ * @param {object} combat  the fight that ended
+ * @param {object[]} actors
+ * @param {{now: number, roundSeconds: number}} clock  read once by the caller
+ * @returns {Promise<object[]>}
+ */
+export async function convertTurnLives(combat, actors, clock) {
+  const touched = new Set();
+  for (const actor of new Set(actors ?? [])) {
+    for (const effect of [...(actor?.effects ?? [])]) {
+      const dueAt = dueAtAfterFight(effect?.flags?.[MODULE_ID], combat?.id, clock);
+      if (dueAt === null) continue;
+      try {
+        await effect.update({ [`flags.${MODULE_ID}.${FLAG_ITEM_RUN}.dueAt`]: dueAt, [`flags.${MODULE_ID}.${FLAG_TURN_LIFE}`]: unset() });
+        touched.add(actor);
+      } catch (err) {
+        console.warn(`${MODULE_ID} | a timed record on ${actor?.name} could not leave the fight's turns`, err);
+      }
+    }
+  }
+  return [...touched];
 }
 
 /** The world clock reached these fuses: delete each that is due, then burst. */
@@ -2108,6 +2170,8 @@ export function installItemRun() {
     const actors = [...[...(combat?.combatants ?? [])].map((c) => c?.actor), ...worldActors()];
     await convertFuses(combat, actors, { now: game.time.worldTime, roundSeconds: roundSeconds() });
     await liftWorldFuses(actors, game.time.worldTime);
+    const converted = await convertTurnLives(combat, actors, { now: game.time.worldTime, roundSeconds: roundSeconds() });
+    await liftDueRecords(converted, game.time.worldTime);
   });
   // An item created with its actor takes the actor's stamp and no count; one created on an actor already in the world takes the stamp and, handed on, its rolled count.
   Hooks.on("createActor", (actor) => {

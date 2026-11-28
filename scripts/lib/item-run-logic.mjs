@@ -13,7 +13,7 @@
  */
 import { FLAG_ENDS_ON, FLAG_FUSE, FLAG_ITEM_RUN, FLAG_ROLL_MODS, FLAG_TURN_LIFE, FLAG_TURN_MARK, MODULE_ID, MORALE_ROLL_KEY } from "./constants.mjs";
 import { ITEM_RUN_ACTIVATIONS, ITEM_TYPE } from "./vocab.mjs";
-import { turnLifeStep } from "./turn-life.mjs";
+import { readTurnLife, turnLifeStep } from "./turn-life.mjs";
 import { conditionEffectId } from "./status-effects.mjs";
 import { numOrNull } from "./util.mjs";
 import { stackCountOf } from "./item-model.mjs";
@@ -191,7 +191,8 @@ export const itemCite = (item) => String(flagsOf(item, "cookbook")?.cite ?? "");
  * A condition record: the status data of the catalogue key the row names, owned
  * by the item. `life` is either `{turnLife: {combatId, combatantId, edge,
  * count}}` (ends with a combatant's turns), `{dueAt}` (ends when the world
- * clock reaches it, `liftDueRecords`) or `{mark: true}` (written outside a
+ * clock reaches it, `liftDueRecords`; with a `turnLife` beside it, whichever
+ * ends first deletes the record) or `{mark: true}` (written outside a
  * fight: it carries a turn mark, which lib's turn start lifts at the subject's
  * first initiative in a fight); with none the record stands until the
  * activation's Region goes. No core duration is written. `id` keeps the record
@@ -216,13 +217,15 @@ export function conditionRecordData({ statusData, source, activationId, rowKey, 
  * raised activation's, so lowering the item lifts the condition and leaves the
  * window. `cite` is the item's page reference. `id` keeps the window under a
  * fixed `_id` (`immuneRecordId`), with the `cardId` and `entryKey` that wrote it.
+ * `turnLife` (the flag `fightTurnLife` builds) puts the window on a combatant's
+ * turns as well, as `conditionRecordData`'s `life.turnLife` does.
  */
-export function immunityRecordData({ name, spellKey, source, activationId, rowKey, dueAt = null, cite = "", id = "", cardId = "", entryKey = "" }) {
+export function immunityRecordData({ name, spellKey, source, activationId, rowKey, dueAt = null, cite = "", id = "", cardId = "", entryKey = "", turnLife = null }) {
   return {
     ...(id ? { _id: id } : {}),
     name,
     origin: source,
-    flags: { [MODULE_ID]: { ...recordFlags({ source, activationId, rowKey, dueAt, cardId, entryKey }), [FLAG_ROLL_MODS]: { id: spellKey, label: name, cite, sourceAlignment: null, parts: [{ on: "immune", spells: [spellKey] }] } } },
+    flags: { [MODULE_ID]: { ...recordFlags({ source, activationId, rowKey, dueAt, cardId, entryKey }, turnLife ? { [FLAG_TURN_LIFE]: turnLife } : {}), [FLAG_ROLL_MODS]: { id: spellKey, label: name, cite, sourceAlignment: null, parts: [{ on: "immune", spells: [spellKey] }] } } },
   };
 }
 
@@ -379,6 +382,49 @@ export function dueRecordIds(effects, worldTime) {
       return !!e?.id && due !== null && now >= due;
     })
     .map((e) => e.id);
+}
+
+/**
+ * The turn-life flag that rides beside a world-clock `dueAt` on a record written
+ * for a combatant in a started fight, so the record also ends on the
+ * combatant's own turns: it lifts at the start of the turn that counts the
+ * rounds `dueAt` is away (`liftTurnLife`). The count is the whole rounds from
+ * `now`, rounding up and never below one. Null where `dueAt` is null, or the
+ * clock reading or the round's length is no usable number (the record then
+ * carries `dueAt` alone).
+ *
+ * @param {{dueAt: number|null, now: number, roundSeconds: number, combatId: string, combatantId: string}} p
+ * @returns {{combatId: string, combatantId: string, edge: "start", count: number, seen: 0}|null}
+ */
+export function fightTurnLife({ dueAt, now, roundSeconds, combatId, combatantId }) {
+  const due = numOrNull(dueAt);
+  const start = numOrNull(now);
+  const unit = numOrNull(roundSeconds);
+  if (due === null || start === null || unit === null || unit <= 0) return null;
+  // The tolerance keeps a quotient a hair over a whole round count (a float product) from costing a round.
+  const count = Math.max(1, Math.ceil((due - start) / unit - 1e-9));
+  return { combatId, combatantId, edge: "start", count, seen: 0 };
+}
+
+/**
+ * Where a record's `dueAt` stands when the fight `combatId` ends: the sooner of
+ * its own `dueAt` and the world-clock moment the turns its turn-life still
+ * counts (`count - seen`, never below none) would end, at `roundSeconds` each
+ * from `now`. Null where the record carries no `dueAt` of the runner's or its
+ * turn-life names another fight (or is no turn-life), so nothing is converted.
+ *
+ * @param {object} flags  the record's own module flags (`effect.flags[MODULE_ID]`)
+ * @param {string} combatId  the fight that ended
+ * @param {{now: number, roundSeconds: number}} clock
+ * @returns {number|null}
+ */
+export function dueAtAfterFight(flags, combatId, { now, roundSeconds }) {
+  const life = readTurnLife(flags?.[FLAG_TURN_LIFE]);
+  const due = numOrNull(flags?.[FLAG_ITEM_RUN]?.dueAt);
+  const start = numOrNull(now);
+  const unit = numOrNull(roundSeconds);
+  if (!life || life.combatId !== combatId || due === null || start === null || unit === null) return null;
+  return Math.min(due, Math.ceil(start + Math.max(life.count - life.seen, 0) * unit));
 }
 
 /** Whether a stored standing part differs from the one wanted: its parts, its source or its name. A part that is absent differs. */
