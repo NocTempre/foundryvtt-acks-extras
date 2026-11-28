@@ -404,15 +404,22 @@ Steps:
     *Observable:* the races are `people1` and `people2`, each with the `human`
     category and not `demi-human`; with `characterAging` read, each actor's
     age row is the `people1` / `people2` row of the table, not the human one.
-33. The dialog follows the current target (T-0378). Register a listener of the
+33. The dialog follows the current target (T-0378). Fixtures, kept: characters
+    `influence/f2-roller`, `influence/f2-a`, `influence/f2-b`, `influence/f2-c`, a
+    monster `influence/f2-creature`, and a scene `influence/f2-scene` holding one
+    token of each; the walk views the scene on the GM seat. Register a listener of the
     client's own on `acksExtras.influenceModifiers` that pushes
     `{label: "standing of " + targetActor.name, value: 1}` when it has a
     `targetActor`, and keep its id for the teardown. Open the dialog from the
-    influencer's sheet (the Influence button in the sheet header) with token A
-    targeted, then target token B on the canvas (T, or the target icon on the
-    token HUD) with the dialog still open. Then clear the target, target the
+    influencer's sheet with token A targeted (the speech-bubbles Influence
+    button: in the module's character sheet's left rail, in the system sheet's
+    header; both call `acksExtras.influence.open(actor)`, which a script may call
+    in their place), then target token B on the canvas (T, or the target icon on
+    the token HUD; scripted, `token.setTarget(true, {releaseOthers: true})`, which
+    fires `targetToken`) with the dialog still open. Then clear the target, target the
     influencer's own token, and press Reset defaults with a third token C
-    targeted by a path that fires no event (an API write to `user.targets`).
+    targeted by a path that fires no event (`Set.prototype.add` on
+    `game.user.targets`, which bypasses `setTarget`).
     Close the dialog and target another token. Then open a creature's morale
     page from its sheet's Morale button (`monster.rollMorale({})`, the morale
     pages' fixture) and target token B.
@@ -422,7 +429,8 @@ Steps:
     influencer's own token, leave B and its row. After Reset, the panel and
     the row both show C. After the close, targeting another token fires the
     listener no more. The morale page stays on its creature when B is
-    targeted: a named target does not follow.
+    targeted: a named target does not follow. The page reads its target with
+    `app._prepareContext({})` (`parties.target.name`, `externalModifiers`).
 
 ## Teardown
 

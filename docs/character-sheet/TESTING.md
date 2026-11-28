@@ -1521,8 +1521,8 @@ read the parts from the attack seam with no throw made (`previewAttack`). Offlin
 - `character-sheet/parts-hero`: a `character` with a score high enough that its Strength gives a
   modifier, holding `character-sheet/parts-blade` (a melee `weapon` with a damage die and a weapon
   bonus on attack and on damage), equipped, plus the effects below.
-- On it, two ActiveEffects: one adding to `system.attack.mod.melee` (named "Test Boon"), one adding to
-  `system.damage.mod.melee` (named "Test Edge"); and an `ability` carrying a roll-gated modifier on the
+- On it, two ActiveEffects: `character-sheet/parts-boon` adding to `system.attack.mod.melee` (named
+  "Test Boon") and `character-sheet/parts-edge` adding to `system.damage.mod.melee` (named "Test Edge"); and an `ability` carrying a roll-gated modifier on the
   attack throw (target `attackThrow`, gate `targetCondition`), the one a gate no target can satisfy.
 - `character-sheet/parts-bow`: a missile-only weapon, equipped, to read the missile side.
 
@@ -1548,7 +1548,17 @@ read the parts from the attack seam with no throw made (`previewAttack`). Offlin
 5. Disable "Test Boon" and re-render. *Observable:* its line is gone and the system's row shows the
    stored figure alone; the tooltip never throws and no notification appears at any render.
 
-**Drive mechanics.** Not walked yet. The attribute `data-tooltip-text` on the button carries the string
-the row was built with; how the tooltip manager lays it out is for the walk to record.
+**Drive mechanics.** Walked on a test node, 2026-11-28, from a GM seat and a Player seat that owns the
+hero. A step's start brings the fixtures to shape (Strength score, the blade's die and bonuses, both
+weapons' `system.equipped`, both effects enabled); only one weapon is equipped at a time, so each is the
+wielded row. Read the row, not the button by its roll id: the Rolls tab carries hidden buttons with the
+same `data-roll`, so `querySelector('[data-roll^="wpn:<id>:atk"]')` finds one with no tooltip. The row is
+`.acks-extras-frame__gear[data-item-id="<id>"]` (the wielded one carries `is-wielded`), its button
+`button[data-action="roll"]` and its damage line `.acks-extras-frame__gear-line`, each with the string in
+`data-tooltip-text`. Step 3 compares the tooltip's parts with `actor.system.getAttackThrowModifiers(kind)`
+plus the weapon's own rows, summed; under the 14.2.0 system those rows already name an effect by its own
+name and carry a zero "Melee Throw Bonus" row, which the tooltip drops. Notifications are counted by
+wrapping `ui.notifications.notify` across the renders. Not reached by that walk: a roll-gated part held
+back (step 1's last clause), the loadout's ledger naming, and a cold sheet's first render.
 
 **Teardown.** None: the fixtures are kept; the walk writes nothing.
