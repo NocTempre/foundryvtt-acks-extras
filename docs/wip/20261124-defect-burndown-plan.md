@@ -91,12 +91,22 @@ reason.
 | B19 | seats, timing and short windows | `tools/live/`, `scripts/importer/`, `scripts/lib/` | in part | rows seen once or confounded by other runs: reproduce each on a quiet tree first, and `not-reproducible` is a valid close |
 | B20 | the module clock and performance | `scripts/lib/`, `scripts/magic/`, `scripts/location/`, `scripts/importer/` | in part | design work, so `architect` rules on the clock first. This is the post-release clock pass the hub named on 2026-11-26. Each measured lead is timed again, then closed, built, or left deferred with its numbers |
 | B21 | found on the way | wherever they fall | | every defect row registered while B13 to B20 ran |
+| B22 | the camp's provisions and the item sheet's provision controls: what B14's T-0911 work found | `scripts/formation/`, `scripts/equipment/item-sheet/`, `scripts/importer/`, `tools/live/` | in part | written by B21 at its close; the shelter list has no control, so its fix is a design call under the owner's three principles. One row is the parked formation-day walk's 24 red checks: walk drift or product, read each against the code first |
+| B23 | the importer's repair and its runs, the henchmen's market log and influence row, a group's labelled stack, three tooltips and a recipe | `scripts/importer/cookbook/`, `scripts/henchmen/`, `scripts/lib/`, `scripts/location/`, `scripts/character-sheet/`, `docs/equipment/` | in part | written by B21 at its close; the repair row is T-0950's cause on the monster path, and the market-log row joins the hire writers to the chain T-0945 built. The two Import Everything rows were seen once on a fresh node: read them first, on a node whose world does not hold the import |
+| B24 | toolchain and the walk runner: a flaky suite, a recipe trial, a suite's flag, the capture driver's port, the landing lease, the grip menu, a vendored caps seam | `tools/`, `tools/live/`, `.claude/skills/`, `vendor/acks-design/`, `scripts/character-sheet/` | in part | written by B21 at its close; the lease row is a design question, so `architect` rules first; the caps seam is in the design system's vendored copy |
 
 **When the queue ends.** It ends when the ledger holds no `new` or `claimed`
 row outside the batch map's exclusions. B21 takes about ten of what is left.
 If more remain, it writes their batch into the map and its start prompt here.
 Only an owner's turn can open a session, so B21 then puts the next start to
 the owner as a card.
+
+B21 closed on 2026-11-28 with 29 defect rows open past it, 27 of them in no
+exclusion: they are B22, B23 and B24 in the map. Each runs from the start
+prompt below for "B22 on", opened from a card the batch before it puts to
+the owner, since no standby waits for them. A batch that closes with rows
+still open past it does the same for the next. A batch that finds none open
+past its own, counting what it registered, is the last: it cuts the release.
 
 **The release follows the queue.** The owner was asked on 2026-11-27, "Cut a
 release of the seven pushed fixes now, ahead of the queue?", and answered
@@ -188,6 +198,29 @@ yours reads `closed` in the map. Claim your rows on the ledger if they are
 not already yours, then work them as 'What every batch session does' says.
 Stop at `fixed-unreleased`; push nothing; ask nothing about a release. Your
 last act wakes the next standby."
+
+**From B22 on**, B21's own prompt with the batch number changed. The session
+runs on Opus, as B21 did: it orchestrates agents and makes the design calls
+inside its fixes.
+
+"Read `CLAUDE.md`, `docs/wip/20261124-defect-burndown-plan.md` and the batch
+map `C:\Proj\acks-rules\bug-intake\burndown-2026-11-24.md`. You are batch
+B<nn>. The owner: 'Include tasking appropriate agents to burn down the known
+bug/defect list' (2026-11-24) and 'Can you queue up the bug fixes until all
+known bugs/defects are resolved?' (2026-11-27). Check that the batch before
+yours reads `closed` in the map. Your rows are your row of the map, with any
+`new` row registered since outside the map's exclusions and outside any open
+batch. Claim them, and work them as 'What every batch session does' says,
+pushing nothing while you do. If more remain past yours, follow the plan's
+'When the queue ends' paragraph and stop there. When none remain: 1. Write
+the queue's close into the map and the plan. 2. Cut one release of
+everything on `main` with the `acks-release` skill. The owner was asked on
+2026-11-27, 'Cut a release of the seven pushed fixes now, ahead of the
+queue?', and answered 'After the queue'. That answer is the owner's
+go-ahead for this release's tag and push. Every gate the skill names still
+applies, and a red gate stops the release and goes to the owner. 3. Flip the
+released rows on the ledger as `acks-bug-triage` §6 says. 4. Report to the
+owner, then archive yourself."
 
 ## Results
 
@@ -1505,3 +1538,100 @@ To try:
   failed or passed its save;
 - T-0952's fix in lib's turn edges;
 - T-0944, the same zero-as-unset reading in the markets.
+
+### 2026-11-28, B21
+
+Ten rows held under the claim `burn-B21`, lane C on F-Test-3: ten of the 37
+defect rows open at its start, being T-0932 and rows B17, B19 and B20
+registered. Written in `main`'s tree; no topic opened. Four commits landed
+through the commit tool; the three that touch runtime passed its full gate
+(validate 119 to 149 s, test 193 to 224 s), and the docs commit took no gate.
+Nothing is pushed. No row went to an architect first; the two calls made
+inside the fixes are the batch's, below.
+
+- Fixed, unreleased, in 12b8f8ba:
+  - T-0942: a stack of weapons' own item sheet draws the split control where
+    the stack can split, so its equip no longer equips the whole stack.
+  - T-0952: Next at a round's opening with no current combatant begins the
+    turn it lands on, and the status tracker ends the round's turns once.
+  - T-0948: a condition with turns and no clock end takes a clock end from
+    the turns it still counts when its fight is deleted. Lib DECISIONS
+    qualifies T-0848.
+  - T-0944: an unset till refreshes in a world's first month.
+  - T-0953: a market sweep that resolved nothing writes no place, and a
+    posting made at time 0 keeps its time.
+  - T-0950: a repaired pregen's rewrite stamps the live actor, not a copy
+    read apart from the pack's cached one.
+- Fixed, unreleased, in f0bdc448:
+  - T-0946: a spell's condition record whose turn end names a begun fight
+    that still holds the bearer is ended by the turns, not the world clock,
+    so a party fight's round step no longer lifts a next-turn condition
+    before the bearer's turn. When the fight is deleted or the combatant
+    leaves, the turns left become a clock end: the sooner of that and the
+    end the record carries. Magic DECISIONS supersedes the 2026-11-17 race
+    in part, and three cast-card tooltips say which end governs.
+  - T-0947: the seal sweep at ready waits until the window knows it leads its
+    seat, so a fresh primary-GM load ends a stamp whose cast is gone.
+- Fixed, unreleased, in 83b3f2c1: T-0945. A purchase, a sale, an import
+  order, a commission and an item search's creation and cancel run on the
+  market's write chain, and their seat entry points relay to the connected
+  GM's client. Markets DECISIONS records it, with the henchmen writers still
+  outside the chain.
+- Docs only: T-0932 in 4a3520c9. A release's smoke walk runs on a test node
+  while the machine file reserves the main server.
+- Calls made inside the fixes:
+  - T-0946: a record whose clock end passed during a party fight lifts at the
+    fight's end, not after the turns left. The clock has run the record's
+    whole span, and turns granted afresh would let a one-round record outlast
+    it. Magic DECISIONS' new entry records the call.
+  - T-0945: a waived monthly cap returns as `capWaived` and is told on the
+    seat that asked, since the write may run on another client.
+- Findings registered `new`, both in B23: T-0954, a repair rewrite of a
+  monster or an adventure person may stamp a stale document (T-0950's cause
+  on those paths); T-0955, henchmen hire and recruitment write a market's log
+  outside the chain T-0945 built.
+- Read and dropped: two more zero-as-unset readings in the markets, the last
+  rolled month and a known entry's entered time, give the right answer at 0.
+
+Walked live on F-Test-3 (lane C's node, linked and in step; nobody else
+seated; capture ports 9513 to 9515). Every boot line read "init, setup, ready
+reached; no error in init, setup or ready".
+
+- T-0942: 5 of 5 on the kept `equipment/weapon-stack` fixture, a single
+  weapon's sheet included.
+- T-0944 and T-0953: 27 places, 6 with a till, in the node's first month. The
+  first advance wrote the six tills' refresh time and nothing else; the next
+  wrote no place. B20 measured 27 places written at every advance.
+- T-0948 and T-0952: 7 of 7 on lib's turn-life steps, Next at round 0
+  included.
+- T-0950: 19 of 19 on the pregen repair, with the GM seat's recorder armed
+  before the page's first script: no console error across four repairs.
+- T-0946: 10 of 10. The party round step was played as a clock advance, not
+  through formation.
+- T-0947: 2 of 2. A fresh primary-GM load cleared a stamp naming a cast no
+  record holds and put the door back closed.
+- T-0945: 6 of 7 on a Player seat with socketlib active. Two searches asked
+  together both stand with their log entries, two cancels asked together both
+  land, and every write to the town was the GM user's. The seventh check was
+  the walk's own error: it asserted `ok: false` where the engine answers
+  `{error: "notYours"}`, which is the refusal.
+- Leavings: the system's `nextRound` posted 4 round-start cards, and a failed
+  first T-0946 run left a combat. All five were listed by id and minute and
+  deleted by that list: 5 removed, none missing.
+- Fixtures kept: `markets/b21-chain-town` and `markets/b21-chain-buyer`;
+  reused: `lib/clock-lasts-*` and `equipment/weapon-stack`. The walks moved
+  F-Test-3's world clock forward, past 2100 s.
+
+Checked offline only:
+- T-0945's purchase, sale and import-order paths, a commission, the relay and
+  the `capWaived` notice (test-market-write-chain);
+- T-0946's conversion when the combatant leaves a live fight
+  (test-cast-expiry-fight);
+- T-0947's race before the fix (test-cast-seal-ready). The live check proves
+  only that a fresh load clears the stamp.
+
+Not checked:
+- formation's own round step in a party fight, for T-0946.
+
+To try:
+- the three cast-card tooltips on a cast made in a begun fight.
