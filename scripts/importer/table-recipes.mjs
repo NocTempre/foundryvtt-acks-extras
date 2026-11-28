@@ -1060,7 +1060,7 @@ const SHARED_TABLE_RECIPES = {
         locate: "Caving and Spelunking",
         column: { xMin: 40, xMax: 592, yMin: 470, yMax: 760 },
         labelMaxX: 165,
-        wrapRows: { boxed: true, tol: 30 },
+        wrapRows: { centered: true, tol: 30 },
         joinGap: 1,
         rows: [
           { key: "failFirst", labelRe: "^failed\\s*throw" },

@@ -1933,10 +1933,10 @@ by invoker level, its header row kept as the column scale), `paceTable`,
 three degree columns) and `implementCosts`. Rows are ordinals (`r1`...), the
 face and level read through `labelInt`, cells are `c1`... in print order and
 kept as printed; the derivation printed beside the performance grid is not
-read. The mishap table's label sits at the centre of a row of any height,
-which nearest-label joining mis-assigns, so its recipe sets `wrapRows.boxed`
-(`boxWrapLines`): the first line no earlier row took fixes the box's last line
-as its reflection about the label.
+read. The mishap table's label sits at the centre of a row of any height, which
+nearest-label joining mis-assigns, so its recipe sets `wrapRows.centered`
+(`centreWrapLines`): the lines between two labels are split so the upper row's
+lines centre on its label.
 
 The three prose tables each hold the figures one printed page states in
 sentences, so a figure cites the folio that prints it: `botchProse` (what a

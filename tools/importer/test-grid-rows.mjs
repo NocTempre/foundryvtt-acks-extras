@@ -332,7 +332,7 @@ check("the other print column never joins a cell", !ranges.some((r) => /across/.
   check("a header far above and a note below the last box are no lines of any row",
     !JSON.stringify(mishap).includes("heading") && !JSON.stringify(mishap).includes("note"));
   const nearest = extractTable(mishapRuns, { ...four, wrapRows: { tol: 30 } });
-  check("nearest-label joining hands the same page's first-row line to the row below, which is why the recipe asks for boxes",
+  check("nearest-label joining hands the same page's first-row line to the row below, which is why the recipe asks for centred rows",
     nearest.r2.c1.includes("r1c1l5"));
 
   // A figure the page sets after a line's words, though the sentence's sense puts it earlier, is

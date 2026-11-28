@@ -991,14 +991,6 @@ declarations that carry a book's print facts without one are listed here:
   Journal's and the Tome's treasure and magic-item recipes, their `tt` and `jj`
   rows interleaved. Each table moves to the `books/<id>/` of the book that
   prints it; the geometry builders `bandGrid` and `segment` stay engine.
-- **`table-extract.mjs`'s `centered`, `floorKey`, `smallCaps` and `boxed`
-  modes.** A recipe selects each and none names a book, so all four are engine.
-  `centered` and `boxed` both place the wrapped lines of a grid whose labels
-  sit centred on rows of uneven height (`centreWrapLines` splits so the mean of
-  a row's lines is nearest its label; `boxWrapLines` reflects the box about the
-  label). That one folds into the other is an inference from their docstrings,
-  untested: try `centered` on the two recipes that select `boxed` (the BTA
-  mishap table and one RR table) and drop `boxed` if the cells match.
 - **`resistanceProse` and `squeezingProse`** (6cac2c8a, 78434f38) are
   Revised Rulebook recipes in shared files. They moved the `rr` silo
   baseline from 161 to 163 and belong under `scripts/importer/books/rr/`.

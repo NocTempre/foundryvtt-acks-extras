@@ -106,7 +106,7 @@ export const gnosisRecipes = {
         labelMaxX: 85,
         rowTol: 3,
         joinGap: 0.5,
-        wrapRows: { boxed: true, tol: 30 },
+        wrapRows: { centered: true, tol: 30 },
         cellColumns: [
           { key: "c1", x: 88, w: 156, pattern: "raw", row: true },
           { key: "c2", x: 247, w: 155, pattern: "raw", row: true },

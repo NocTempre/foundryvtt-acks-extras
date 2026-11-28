@@ -3380,3 +3380,22 @@ writes a spell the page does not give.
 
 **Cost.** The character arrives one spell short until the Judge drags the
 right one onto it.
+
+## 2026-11-27 — The `boxed` wrap mode is dropped for `centered`
+
+**Asked.** `wrapRows` had two modes for a grid whose labels sit centred on rows
+of uneven height, `centered` and `boxed`, and the second was thought a case of
+the first on the strength of their docstrings alone.
+
+**Ruled.** Both recipes that selected `boxed` (the By This Axe mishap table and
+the Revised Rulebook's spelunking outcome grid) were read from the real books
+under each mode, and the two outputs were deeply equal, every cell. Both now
+select `centered`, and `boxed` and `boxWrapLines` are gone from
+`table-extract.mjs`.
+
+**Rejected.** Keeping `boxed` for a table that might need it: nothing selects it,
+and a mode no recipe uses is untested code. A recipe that needs row boxes later
+adds the mode with its table.
+
+**Cost.** The equality is proved on these two tables' pages; a future grid may
+differ, and the first one that does reopens this.
