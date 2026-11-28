@@ -169,7 +169,9 @@ export function normalizePot(flag) {
  * `apparent` is what a rolled magic arm ranks by while undetected: its base's
  * cost and the masterwork cost, kept only when both are positive figures; with
  * them `type`, the arm's type as the grid printed it, kept only where one was
- * rolled (a row linked by name rolled none).
+ * rolled (a row linked by name rolled none). `divided` marks a card already
+ * counted in a division of the pot's treasure by shares, so a second division
+ * does not count it again.
  */
 export function normalizeTruth(flag) {
   const f = flag && typeof flag === "object" ? flag : {};
@@ -201,6 +203,7 @@ export function normalizeTruth(flag) {
     found: f.found !== false,
     lot: typeof f.lot === "string" && f.lot ? f.lot : null,
     apparent,
+    divided: f.divided === true,
   };
 }
 
@@ -324,6 +327,45 @@ export function apparentWorth(truth) {
   if (raw == null || raw === "") return null;
   const n = Number(raw);
   return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+/** Whole copper from a figure in gp, or null where it is no non-negative finite number. */
+const cpFromGp = (gp) => {
+  if (gp == null || gp === "") return null;
+  const n = Number(gp);
+  return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : null;
+};
+
+/**
+ * What a card counts for when treasure is divided by shares, in whole copper,
+ * and which figure gave it: `stated` (coin by its count and rate, or a value
+ * card), else `mask` (the mask's cost), else for a magic item `apparent` (the
+ * snapshot's apparent value) or `arms` (an arm's base cost plus its masterwork
+ * cost), else for any other item `cost` (the snapshot's own cost). A magic
+ * item's true cost is never read, however well it is known: it counts at its
+ * apparent value, as it does in experience from treasure (RR ch. 6). `{cp:
+ * null, source: null}` where no figure answers.
+ * @param {object} truth a normalised card truth
+ * @returns {{cp: number|null, source: "stated"|"mask"|"apparent"|"arms"|"cost"|null}}
+ */
+export function apparentLotWorth(truth) {
+  if (truth?.coin) {
+    const cp = Math.round(num(truth.coin.count) * num(truth.coin.cv, 1));
+    return { cp, source: "stated" };
+  }
+  const stated = cpFromGp(truth?.valueGp);
+  if (stated != null) return { cp: stated, source: "stated" };
+  const mask = cpFromGp(maskCostOf(truth ?? {}));
+  if (mask != null) return { cp: mask, source: "mask" };
+  if (truth?.magical) {
+    const apparent = cpFromGp(apparentWorth(truth));
+    if (apparent != null) return { cp: apparent, source: "apparent" };
+    const arms = cpFromGp(armsWorth(truth));
+    if (arms != null) return { cp: arms, source: "arms" };
+    return { cp: null, source: null };
+  }
+  const cost = cpFromGp(truth?.source?.data?.system?.cost);
+  return cost != null ? { cp: cost, source: "cost" } : { cp: null, source: null };
 }
 
 /**

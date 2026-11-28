@@ -8,7 +8,8 @@
  * (`henchmen/rules/wages.mjs`, RR ch. 6); with neither, they take no computed
  * share and the division says why. Hired mercenaries and specialists are paid
  * in wages, and animals, wagons and anything summoned are not party members;
- * all take nothing.
+ * all take nothing. `shareFor` reads the same people for a treasure division
+ * (`kind: "treasure"`).
  */
 import { MODULE_ID } from "./constants.mjs";
 import { getMemberActor, realMembers } from "./formation-model.mjs";
@@ -51,12 +52,26 @@ export const SHARE_REASON = Object.freeze({
   npc: "npc", // no player owns them and nobody hired them
 });
 
+/** The two things a party divides by shares: an adventure's experience and its found treasure (RR ch. 4). */
+export const SHARE_KIND = Object.freeze({ xp: "xp", treasure: "treasure" });
+
 /**
  * What one actor is owed, as a multiplier of one full share.
  *
- * @returns {{share: number, reason: string}}
+ * `kind` `"xp"` (the default) is Deal XP's reading: a character scales by the
+ * system's `details.xp.share`, and a henchman by its record's `terms.xpShare`
+ * else the imported one, with `share` 0 where neither exists. `"treasure"` is
+ * the division of found treasure: a player character takes one full share
+ * whatever that system field says, and a henchman its record's
+ * `terms.treasureShare` else the imported one, with `share` null (never a
+ * number) where neither exists. Who is left out is the same for both kinds.
+ *
+ * @param {Actor} actor
+ * @param {{kind?: "xp"|"treasure"}} [opts]
+ * @returns {{share: number|null, reason: string, from?: "record"|"imported"}}
  */
-export function shareFor(actor) {
+export function shareFor(actor, { kind: shareKind = SHARE_KIND.xp } = {}) {
+  const treasure = shareKind === SHARE_KIND.treasure;
   if (!actor) return { share: 0, reason: SHARE_REASON.notAPerson };
 
   // A vehicle or anything else that is not a person takes no share.
@@ -70,8 +85,9 @@ export function shareFor(actor) {
   if (kind) {
     // The record's own figure, else the imported one, else none; a missing
     // figure is tested before any `Number()`, which reads null as zero.
-    const { value, from } = resolveShare(recordOf(actor)?.terms?.xpShare, importedShare("xp"));
-    if (value == null) return { share: 0, reason: SHARE_REASON.notImported };
+    const own = treasure ? recordOf(actor)?.terms?.treasureShare : recordOf(actor)?.terms?.xpShare;
+    const { value, from } = resolveShare(own, importedShare(shareKind));
+    if (value == null) return { share: treasure ? null : 0, reason: SHARE_REASON.notImported };
     return value > 0
       ? { share: value, reason: SHARE_REASON.henchman, from }
       : { share: 0, reason: SHARE_REASON.noShare };
@@ -82,6 +98,8 @@ export function shareFor(actor) {
 
   // Experience is tracked for player characters and henchmen only.
   if (!earnsExperience(actor)) return { share: 0, reason: SHARE_REASON.npc };
+
+  if (treasure) return { share: 1, reason: SHARE_REASON.full };
 
   // A player's character takes a full share scaled by the system's
   // `details.xp.share`, read as a percentage.

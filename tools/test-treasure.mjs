@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import { BUCKET, PHASE, POOL, REFUSAL } from "../scripts/treasure/constants.mjs";
 import {
-  AURA_BACK_ICON, DEAL_TOGGLE, apparentImg, apparentName, backIconOf, bandsOf, buildCard, cardInPot, cardView, claimCoinCredits, claimItemData, dealOf, faceLook, flipUpdate, haulOf,
+  AURA_BACK_ICON, DEAL_TOGGLE, apparentImg, apparentLotWorth, apparentName, backIconOf, bandsOf, buildCard, cardInPot, cardView, claimCoinCredits, claimItemData, dealOf, faceLook, flipUpdate, haulOf,
   normalizePot, normalizeTruth, placeAdds, planClaim, planClose, planFlip, planOpen, potCards, rankWorth, apparentWorth, armsWorth, setDealChoice, setToggle, shownPool, stage,
   replaceWarning, turnedOf, unstage, withBands, worthOf,
 } from "../scripts/treasure/pot-logic.mjs";
@@ -297,6 +297,45 @@ const cardOf = (id, t, face = null, value = 0) => ({ id, face, value, truth: t }
   eq(rankWorth(seeming(66, { detected: true })), 9000, "detected magic still ranks by what it is, not by the apparent value");
   eq(rankWorth(truth({ pool: POOL.magic, label: "M", magical: true, detected: false })), 0, "a placeholder with no snapshot ranks as nothing");
   eq([apparentWorth(seeming("66")), apparentWorth(truth()), apparentWorth(null)], [66, null, null], "apparentWorth reads a numeric string and answers null where nothing is carried");
+}
+
+/* --- apparentLotWorth: what a card counts for in a division, in copper, and which figure said so --- */
+{
+  const arm = (apparent, over = {}) => truth({ pool: POOL.magic, label: "Zork blade +1", magical: true, apparent, ...over });
+  const figures = { baseUuid: "Item.zorkBlade", baseGp: 19, masterworkGp: 403 };
+  const seen = (apparentValueGp, over = {}) => magicItem("M", 9000, { source: { uuid: "Item.M", data: snap(9000, { magic: true, apparentValueGp }) }, ...over });
+  eq(apparentLotWorth(truth({ coin: { name: "Pebble", cv: 10, count: 30 } })), { cp: 300, source: "stated" }, "coin counts by its count and rate");
+  eq(apparentLotWorth(truth({ valueGp: 12 })), { cp: 1200, source: "stated" }, "a value card counts by its stated worth, in copper");
+  eq(apparentLotWorth(truth({ valueGp: 0.25 })), { cp: 25, source: "stated" }, "a fraction of a gp is whole copper");
+  eq(apparentLotWorth(item("A", 40, { valueGp: 3 })), { cp: 300, source: "stated" }, "a stated worth outranks the item's cost");
+  eq(apparentLotWorth(item("A", 40, { valueGp: 0 })), { cp: 0, source: "stated" }, "a stated zero is zero");
+  eq(apparentLotWorth(item("A", 40, { mask: { name: "B", cost: 6 } })), { cp: 600, source: "mask" }, "a mask's cost outranks the item's");
+  eq(apparentLotWorth(item("A", 40, { mask: { name: "B", cost: 0 } })), { cp: 0, source: "mask" }, "a mask that says zero is zero");
+  eq(apparentLotWorth(item("A", 40, { mask: { name: "B" } })), { cp: 4000, source: "cost" }, "a mask with no cost falls to the item's own");
+  eq(apparentLotWorth(item("A", 40)), { cp: 4000, source: "cost" }, "an item counts by its own cost");
+  eq(apparentLotWorth(item("A", 0.5)), { cp: 50, source: "cost" }, "a fractional cost is whole copper");
+  eq(apparentLotWorth(truth()), { cp: null, source: null }, "an item with no cost has no worth");
+  eq(apparentLotWorth(truth({ source: { uuid: "Item.x", data: snap(null) } })), { cp: null, source: null }, "a snapshot with no cost has none either");
+  eq(apparentLotWorth(truth({ source: { uuid: "Item.x", data: snap("lots") } })), { cp: null, source: null }, "a cost that is no number is no worth");
+  eq(apparentLotWorth(seen(66)), { cp: 6600, source: "apparent" }, "a magic item counts by its apparent value");
+  eq(apparentLotWorth(seen(66, { mask: { name: "Plain", cost: 5 } })), { cp: 500, source: "mask" }, "a mask's cost outranks the apparent value");
+  eq(apparentLotWorth(seen(66, { valueGp: 7 })), { cp: 700, source: "stated" }, "and a stated worth outranks both");
+  eq(apparentLotWorth(seen(66, { detected: true, identified: "full" })), { cp: 6600, source: "apparent" }, "detected and identified, a magic item still counts at its apparent value");
+  eq(apparentLotWorth(arm(figures)), { cp: 42200, source: "arms" }, "a magic arm counts at its base's cost plus the masterwork cost");
+  eq(apparentLotWorth(arm(figures, { source: { uuid: "Item.z", data: snap(9000, { magic: true, apparentValueGp: 66 }) } })), { cp: 6600, source: "apparent" }, "an apparent value outranks the arm's figures");
+  eq(apparentLotWorth(arm(figures, { source: { uuid: "Item.z", data: snap(9000, { magic: true }) } })), { cp: 42200, source: "arms" }, "a snapshot with no apparent value falls to the arm's figures");
+  eq(apparentLotWorth(magicItem("M", 9000)), { cp: null, source: null }, "a magic item with no apparent figure has no worth, never its own cost");
+  eq(apparentLotWorth(magicItem("M", 9000, { detected: false })), { cp: null, source: null }, "undetected, the same");
+  eq(apparentLotWorth(arm({ baseGp: 19, masterworkGp: null }, { source: { uuid: "Item.z", data: snap(9000, { magic: true }) } })), { cp: null, source: null }, "half an arm's figures is none");
+  eq([apparentLotWorth(null), apparentLotWorth({})], [{ cp: null, source: null }, { cp: null, source: null }], "no truth is no worth");
+  ok(Number.isInteger(apparentLotWorth(item("A", 0.1 + 0.2)).cp), "a float cost never leaves as a float");
+}
+
+/* --- divided: a card counted in a division is marked --- */
+{
+  ok(truth().divided === false, "a card is not divided by default");
+  eq([normalizeTruth({ divided: true }).divided, normalizeTruth({ divided: "yes" }).divided, normalizeTruth(null).divided], [true, false, false], "only true marks it");
+  eq(normalizeTruth(normalizeTruth({ divided: true })).divided, true, "and it survives a second pass");
 }
 
 /* --- an undetected magic arm ranks at its base's cost plus the masterwork cost --- */

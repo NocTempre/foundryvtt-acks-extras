@@ -10,9 +10,13 @@ import * as tables from "../scripts/lib/tables.mjs";
  * else none. The imported figure here is invented, as are the records'. */
 globalThis.acksExtras = { lib: { tables } };
 const IMPORTED = 0.3;
+const IMPORTED_TREASURE = 0.45;
 const importShare = () => {
   tables.resetTables();
-  tables.registerTable({ id: "wages", source: { pages: "T 1" }, cites: { xpShare: "T 2" }, tables: { xpShare: { share: IMPORTED } } }, { priority: tables.PRIORITY.WORLD });
+  tables.registerTable({
+    id: "wages", source: { pages: "T 1" }, cites: { xpShare: "T 2", treasureShare: "T 3" },
+    tables: { xpShare: { share: IMPORTED }, treasureShare: { share: IMPORTED_TREASURE } },
+  }, { priority: tables.PRIORITY.WORLD });
 };
 importShare();
 
@@ -163,4 +167,45 @@ d = divideXp([pc("Leader")], 0);
 assert.equal(d.rows[0].xp, 0);
 assert.equal(divideXp([pc("Leader")], -100).rows[0].xp, 0, "a negative award is no award");
 
-console.log("test-xp-shares: OK (full, own terms, imported share, not imported, mercenaries, sheet category, non-persons, dead, rounding)");
+/* --- the treasure kind (RR ch. 4) ----------------------------------------- */
+const treasure = { kind: "treasure" };
+assert.deepEqual(shareFor(pc("Leader"), treasure), { share: 1, reason: SHARE_REASON.full }, "a player character takes one full share");
+assert.equal(shareFor(pc("Halved", 50), treasure).share, 1, "and the system's xp share is not read");
+assert.equal(shareFor(pc("Doubled", 200), treasure).share, 1, "up or down");
+assert.equal(shareFor(pc("Halved", 50), { kind: "xp" }).share, 0.5, "the xp kind still reads it");
+assert.equal(shareFor(pc("Halved", 50)).share, 0.5, "and so does the default");
+
+assert.deepEqual(shareFor(hireling("Squire", { treasureShare: 0.25, xpShare: 0.4, wageBasis: "level" }), treasure),
+  { share: 0.25, reason: SHARE_REASON.henchman, from: "record" }, "a henchman takes the record's treasure share, not the xp one");
+assert.deepEqual(shareFor(hireling("Vague", { xpShare: 0.4, wageBasis: "level" }), treasure),
+  { share: IMPORTED_TREASURE, reason: SHARE_REASON.henchman, from: "imported" }, "else the imported treasure share, not the xp one");
+assert.deepEqual(shareFor(hireling("Barred", { treasureShare: 0, wageBasis: "level" }), treasure),
+  { share: 0, reason: SHARE_REASON.noShare }, "a record's zero is its own");
+assert.equal(shareFor(hireling("Vague", { treasureShare: 0.25, wageBasis: "level" })).share, IMPORTED, "the xp kind never reads the treasure share");
+assert.deepEqual(shareFor(enrolled("Sworn", "henchman"), treasure), { share: IMPORTED_TREASURE, reason: SHARE_REASON.henchman, from: "imported" },
+  "a henchman by the sheet with no record takes the imported one");
+assert.deepEqual(shareFor(bear, treasure), { share: IMPORTED_TREASURE, reason: SHARE_REASON.henchman, from: "imported" }, "a monster henchman shares too");
+
+/* nothing set and nothing imported: a blank share, never a number */
+tables.resetTables();
+for (const terms of [{ wageBasis: "level" }, { treasureShare: null, wageBasis: "level" }, { treasureShare: "x", wageBasis: "level" }]) {
+  assert.deepEqual(shareFor(hireling("Vague", terms), treasure), { share: null, reason: SHARE_REASON.notImported },
+    `${JSON.stringify(terms)}: a blank share that says not imported`);
+}
+assert.equal(shareFor(hireling("Squire", { treasureShare: 0.25, wageBasis: "level" }), treasure).share, 0.25, "a record's own figure still answers");
+assert.equal(shareFor(hireling("Vague", { wageBasis: "level" })).share, 0, "the xp kind keeps its zero");
+assert.equal(shareFor(pc("Leader"), treasure).share, 1, "a player character needs no import");
+importShare();
+
+/* left out as Deal XP leaves them out; the fallen still count */
+for (const basis of UNSHARED_BASES) {
+  assert.deepEqual(shareFor(hireling("Hired sword", { treasureShare: 0.4, wageBasis: basis }), treasure), { share: 0, reason: SHARE_REASON.mercenary });
+}
+assert.deepEqual(shareFor(enrolled("Hand-enrolled", "mercenary"), treasure), { share: 0, reason: SHARE_REASON.mercenary });
+assert.deepEqual(shareFor(pc("Innkeeper", 100, { hasPlayerOwner: false }), treasure), { share: 0, reason: SHARE_REASON.npc });
+assert.equal(shareFor(beast("Wagon", "acks-extras.vehicle"), treasure).reason, SHARE_REASON.notAPerson);
+assert.equal(shareFor(beast("Summoned Bear"), treasure).reason, SHARE_REASON.notAPerson);
+assert.deepEqual(shareFor(null, treasure), { share: 0, reason: SHARE_REASON.notAPerson });
+assert.equal(shareFor(pc("Vitellia", 100, { system: { details: { xp: { share: 100 } }, hp: { value: 0 } } }), treasure).share, 1, "a fallen character still takes a share");
+
+console.log("test-xp-shares: OK (full, own terms, imported share, not imported, mercenaries, sheet category, non-persons, dead, rounding, treasure kind)");
