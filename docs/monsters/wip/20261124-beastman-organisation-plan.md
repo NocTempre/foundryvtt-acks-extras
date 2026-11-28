@@ -421,13 +421,7 @@ Not built:
   body part and `templates/lib/template-sheet.hbs` holds no image element on
   2026-11-28 (read, not walked), so this looks unbuilt.
 
-Found and not fixed, no ledger id in the cut text:
-
-- `chartContext`'s Out at (`scripts/lib/org-chart-ui.mjs`) reads `org.rostersHolding`,
-  which ignores a roster row's `hidden` mark, so a non-Judge can read where a hidden
-  group stands (still so on 2026-11-28). `org.recallHolder` takes a follower off a
-  roster row a non-Judge cannot see. With hired units and no hirelings, the Followers
-  tab's Cards view shows its empty hint under the switch.
+Found and not fixed: T-0982, T-0983 and T-0984. Also found:
 - A generated rank-and-file creature carries only the "By weapon" marker, so a walk of
   an attack, E7 or E8 gives the creature a weapon first.
 - In the first village walk one of 14 groups named no officer; which was not read.

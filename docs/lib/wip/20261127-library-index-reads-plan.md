@@ -641,12 +641,8 @@ The per-slice results were cut on 2026-11-28 and are in git history at 53dff726.
 - **What remains whole-loaded** is the Item shelf: 7.0 s (GM) and 7.8 s (Player) at load, and `classItems`' cold
   kick after an idle, 5.3 to 5.5 s on the character sheet. A lone pass on the Item shelf costs about 300 ms in
   quiet whatever it asks for.
-- **Unexplained `ready` error.** One smoke boot (GM, 5 s idle) logged 16 `ready` rejections ("reading
-  '_source'") while the Actor shelves grew from 1,534 to 1,538 rows; not seen in any later boot, cause not
-  found.
-- **Domains' and factions' synchronous `allPlaces({pack})`** is not awaited, so its first draw on an unindexed
-  pack shows the startup rows (section 9's named risk). Registered as a finding in S4b's results; no ledger id
-  is named.
+- **Found and not fixed:** T-0926 (an unexplained `ready` error, not seen again) and T-0925 (section 9's
+  named risk).
 - **Not walked, offline only:** the effect row window with a stamp of two carriers (`test-summon-list`); the
   organisation chart's Roll and the recipe editor's creature list; the companion picker window and a lair's
   Roll (their reads were called, not the windows).

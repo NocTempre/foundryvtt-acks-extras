@@ -285,9 +285,6 @@ Each importer half sits directly before its reader.
 | # | Row | Kind and tree | Size | Blocked on | Walk (TESTING section) |
 |---|---|---|---|---|---|
 | 1 | Obstacle crossing (§4, §8) | new surface, topic | several phases | per slice | new recipe |
-| 2 | ROADMAP §3 item 1: the disarm-or-discharge choice is asked of the wrong seat. `trap-zone.mjs` `attemptDisarm` calls a private `askDischarge` on whichever client runs it; `lib/sockets.mjs` exports only `executeAsGM`. | fix, `main` | M | nothing | "Steps" 8 and 11, a real player seat |
-| 3 | ROADMAP §6 step 1: the door figures import. No door recipe in `table-recipes.mjs`. | printed-value move, two commits with 4 | M | nothing | "The delve's figures, imported" |
-| 4 | ROADMAP §6 step 2: `doors.mjs` reads them (`BASH_TARGET`, `BASH_STR_FACTOR`, `MAX_SPIKES`, the per-spike penalty literal in `bashPlan`, `DOOR_KINDS`, the other magnitudes in `bashPlan` and `bashDoor`; the first four checked printed 2026-11-18 against RR ch. 6, doors). `api.formation.doors` publishes the module, so `apiVersion` moves. | as 3 | M | 3 | "Steps" 13 |
 | 5 | Turn plan: a door within reach. No door reader exists beside traps' `knownPlacementsNear`; it never lists a secret door to a player. | new surface, topic | S to M | nothing | "The turn plan" |
 | 6 | Turn plan: battering as a plan choice. `turn-plan.mjs` `BATTER_KEY` has no length and opens no door. | new surface, topic | S | 4, 5 | "The turn plan" |
 | 7 | ROADMAP §1: Mapping's secret throw. `def.prof.mapping` carries no `rolls` spec, so a `kw:mapping` check would resolve no target; the importer half comes first (RR ch. 3, Mapping), then a Judge-only `PARTY_CHECKS` entry for mappers who can work (`mappersOf`). | new surface, topic | M | nothing | "The mapper", "The audit roll", a new step |
@@ -295,9 +292,9 @@ Each importer half sits directly before its reader.
 | 9 | ROADMAP §6a: `encounter-scaling.mjs`. One more window in `delveEncounters`; `encounterShift` takes the rate as an argument. `announceShift` rolls a reaction of its own beside influence's; `district-influence.mjs` feeding `acksExtras.influenceModifiers` is the precedent. | printed-value move, two commits | M | nothing | "The wrong-floor shift" |
 | 10 | ROADMAP §6a: the zone schema's `max` on `encounter-zone.mjs` and `district-zone.mjs` fields. Both dice are already imported. | printed-value move, `main` | S | nothing | shares 9's |
 
-Routing follows `shared-tree.md`: rows 1, 5, 6 and 7 are features and are
-built on the topic; rows 3-4, 8 and 9 are multi-commit moves, which the rule
-lets ride the topic; rows 2 and 10 are single fixes written in `main`'s tree.
+Routing follows `shared-tree.md`: rows 5, 6 and 7 are features and are built on
+the topic; rows 8 and 9 are multi-commit moves; row 10 is a single fix in
+`main`'s tree. Rows 2 to 4 are built.
 
 ### Left out, and why
 
@@ -596,9 +593,6 @@ none of them again, and S24's brief puts OQ11. The UI slices are §10's findings
 
 | Id | Tree | Agent | Scope | Closes | Blocked on |
 |---|---|---|---|---|---|
-| U1 | `main` | implementer | `trapbreak-app.mjs`, `door-app.mjs`: an id built from the party and the actor; a re-render when their subjects change; `cite` kept on the parts; a pinned footer; a Judge warned where a player is blocked; `PressFocus`; the Trapbreaking floor read from the general rule's reader. | §10 Trapbreaking 1-7, 9-10; Door 3, 7, 9 | nothing |
-| U2 | `main` | implementer | `formation-strip.hbs` (the speed's parts, the rest, carry and elapsed tooltips), `formation-player-actions.hbs`, one home for the Trapbreaking opener, `planLock` warning the Judge. Check `topic/spell-effects` first. | §10 Dungeon tab 1, 3-9, 11 | nothing |
-| U3 | `main` | implementer | `door-app.mjs`: the basher captured at render and re-rendered on `controlToken`; partners limited to the party and the scene. | §10 Door 1-2 | nothing |
 | S26 | `main` | architect, then implementer | One owner for the Swimming term; a granted-modifier read for the Swimming, Acrobatics, Cat Burglary and Contortionism terms; `landingSave`'s `saveBonus`. | C8, the §6 read | OQ5 |
 | S20 | topic | implementer | `parseOutcomeCell` `unless`; the member inputs; `readThrow`'s exemption. | A2, §6.1 | OQ2, OQ3 |
 | S24 | topic | implementer | The cookbook rows; Mountaineering's kit, cap and leader's throw; the assisting mountaineer. | B11, A4, A8 in part, §6.10 | OQ2, OQ4 |
@@ -643,23 +637,17 @@ run in that order; the rest share only `lang/en.json` and
 
 | Id | Tree | Agent | Scope | Closes | Blocked on |
 |---|---|---|---|---|---|
-| U14 | `main` | implementer | The Skill audit's mechanics: an id per party, a re-render when the party or an ability item changes, the scroll on a part root, `PressFocus`, sizes off the ramp, columns that scroll and do not clip. `tools/live/formation-audit.mjs` finds the window by its new id. **Done**: `c3bce7a2`, and `b388e2cd` for what the walk found; `formation-audit` 47 of 47. | §10 Skill audit 1-4, 11-15; Skill tab 5 | nothing |
-| U15 | `main` | implementer | The audit's and the Skill tab's figures and names: one cited-parts helper shared with `rollCheckFor`; names on the Used-for selects and check names in their options; the Sheet target and the progression table with their sources; core's tooltip in place of `title`. **Done**: `a55dd9c5`, and `736dccfa` for what the walk found; `formation-audit` 60 of 60, twice. | §10 Skill audit 5, 6, 8, 9, 10; Skill tab 1-3 | U14 |
-| U16 | `main` | implementer | The trap sheet and the trap zone's config: the level strip's state in text; the pit's damage with its parts, and its page reference alone when a part is not imported; the trigger band shown with its source; a scrolling part root; the State select's labels and the `known` field's label. **Done**: `eb51e9b2`; `formation-trap-sheet` 23 of 23. | §10 Trap sheet 1-8; configs 1, 2 | nothing |
 | U17 | `main` | architect, then implementer | The party token's HUD: a named button; `addTokensToParty` as the `architect` rules it against the 2026-11-14 ruling and formation's MODEL. `module.mjs` is shared with S1, S11, S13 and `topic/summons-formation`: check them first. The picker's part is done: on the owner's "Fix it now" (2026-11-16) `dbdf1ecf` put both openers of the picker on `marching-templates.mjs` `carryOutPick`, walked by `formation-marching-picker`, 19 of 19 on the GM seat. | §10 HUD 1, 3 (2 closed by `dbdf1ecf`) | the ruling |
 | U18 | `main` | implementer | The Walls and Regions layers: the wall's trap row names its trap, opens it and takes it off; the canvas drop is tested by seat; the two tools told apart; the door tool's `order`; the Place row's button named. | §10 Walls 1-5; configs 5 | U1, U3 |
 | U19 | `main` | implementer | The experience dialog: the gain's parts, the unread adjustment's page reference where it can be hovered, a re-read at confirm, a total below nothing refused; the two unescaped names; the overview's `title`. | §10 small dialogs 1-5, 7, 8 | U2 |
 
-Findings the wider pass made that rows already in the plan close: the
-discharge question's 1 and 2 are §7's row 2 (Phase 4), which also escapes the
-name; the region configs' 3 and 4 are §7's row 10 (Phase 5).
+The region configs' findings 3 and 4 are §7's row 10 (Phase 5).
 
 ### Phase 4: doors and the turn plan
 
-§7's rows 2 to 6, cut into slices by the phase's own `architect` pass from the
-code as it then stands: the disarm seat (row 2, `main`), the door import and
-its reader (rows 3 and 4), a door within reach and battering as a plan choice
-(rows 5 and 6, topic). Asks BQ1.
+§7's rows 5 and 6, cut into slices by the phase's own `architect` pass from the
+code as it then stands: a door within reach, then battering as a plan choice
+(topic). Asks BQ1.
 
 ### Phase 5: rope work, the remaining moves, close-out
 
@@ -667,9 +655,8 @@ its reader (rows 3 and 4), a door within reach and battering as a plan choice
 |---|---|---|---|---|---|
 | S21 | topic | implementer | The grappling hook; its throw goes to the Judges alone, with no notice. | B4, §6.7 | nothing |
 | S22 | topic | implementer | Rigging and the traverse's load; the crawl's rigger. | B5, A4, §6.8 | nothing |
-| S23 | topic | implementer | Belaying and the rope-length fall. | B3, B12, §6.9 | Phase 4's door import |
+| S23 | topic | implementer | Belaying and the rope-length fall. | B3, B12, §6.9 | nothing |
 | | | | §7's rows 7 to 10: Mapping's throw, the crude-trap figures, the wrong-floor rate, the zone bound. | | nothing |
-| U20 | `main` | implementer | A bash's Strength term shown on the Skill audit and the Skill tab as `rollCheckFor` throws it, read from where Phase 4 leaves the factor. | §10 Skill audit 7; Skill tab 4 | Phase 4's door import, U15 |
 | S27 | `main` | the phase session | OQ6's answer carried out. | C9 | OQ6 |
 | S28 | `main` | the phase session, doc-scribe | The substance of this file moved into MODEL, DECISIONS, ROADMAP and TESTING; this file deleted; `acks-branch close dungeon-closeout`. | | all |
 
@@ -1073,13 +1060,10 @@ history at 53dff726.
 
 ### Carried from the results
 
-**Status as of 2026-11-19** (ids only; no result records S10, U4 to U13, U17
-to U20, S21 to S23, S27 or S28 as built):
-- Landed and walked on `main`: S1 to S9, S11 to S19, U0, U1 (door half U1d,
-  trap half U1t), U2, U3, U14 to U16, W, R-DC1, R-DC2, R-DC3, R-DC5, R-DC6, D1,
-  D2, T1, R2, H0, H3, H4, P3.
+**Status as of 2026-11-28:**
+- Landed: S1 to S9, S11 to S19, U0 to U3, U14 to U16, U20 and §7's rows 2 to 4.
 - Parked and unbuilt: S26, S20, S24, S25 (below).
-- Not started: §7 rows 5 and 6, Phase 3b and the rest of 3c.
+- Not started: §7 rows 5 to 10, Phase 3b, U17 to U19, S21 to S23, S27, S28.
 
 **Owner words that rule, and are in no DECISIONS file.**
 - 2026-11-17, OQ1, OQ8, OQ9, OQ10: "1a 8a 9a 10b". OQ1 (a): the Judge picks an
@@ -1105,25 +1089,10 @@ to U20, S21 to S23, S27 or S28 as built):
 - A Judge's Rescuer select lists down, detached and busy members with no
   marker beside them. A marker is a UI change and waits on a design.
 
-**Found and not fixed, no ledger id.**
-- `lang/en.json` `traps.hint.level` still states a printed range (U16's
-  finding). It is a printed value found in source: fix it with the work that
-  next touches the trap sheet (`acks-printed-value`).
-- `searchLock` has no `TRAP_ZONE.FIELDS` label.
-- The member record in the party flag keeps a copy of the imported outcome's
-  words, which a later Judge override does not reach. World data, not a leak;
-  S16 to S18 touch that record.
-- `tools/live/window-contract.mjs`: the importer's own settings window
-  (`importManager`) loses its Open and Remove buttons in a short window.
-- Bug-intake findings A0 listed with no id: `bashDoor`, `attemptDisarm` and
-  `rollCheckFor` test the total before the natural die, and `bashPlan.hopeless`
-  ignores the automatic-success clause. (`bashOpen`'s missing Strength term is
-  T-0678, fixed.) Whether the first two were fixed is not recorded.
-- Lang `app.speedHint` was found orphaned in batch 1 and is still in the lang
-  file; `effectiveSpeed`'s and `formatTurns`'s inline printed figures were
-  registered for the `acks-printed-value` pass, and are not re-checked.
-- `tools/rules-tests/test-obstacles.mjs` (gitignored) still calls the
-  `assisted` name that S6 renamed `ropeFixed`.
+**Found and not fixed:** T-0981 (the trap hint's printed range), T-0985,
+T-0986 and T-0987. Of §10's findings, checked against the code on 2026-11-28,
+these are fixed: Frame 5, Order 13, Walls 2, configs 5, HUD 1 and 2, small
+dialogs 2, 4 and 8, discharge 1 and 2.
 
 **Never walked live.** The imported figures' tooltip pages were never compared
 with the printed book at any phase.
