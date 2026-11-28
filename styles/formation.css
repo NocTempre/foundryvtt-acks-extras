@@ -805,8 +805,11 @@
 }
 
 /* The active panel is the scroller: it takes what height the window has left
-   under the frame and the tab row, and scrolls inside it. */
+   under the frame and the tab row, and scrolls inside it. It is positioned so
+   an absolutely placed child (a screen-reader-only label) is contained by it
+   and cannot stretch the window content's scroll height. */
 .acks-extras.acks-extras-party-sheet .acks-extras-party-sheet__panel.active {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--acks-sp-6);

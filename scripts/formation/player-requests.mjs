@@ -682,7 +682,10 @@ export async function requestCrossingLanding(formation, actorId, step, { footing
     const { landing, row } = rowFor(formation, crossing, entry);
     if (!landing.needed) refused = "noSave";
     // The footing is reported after the attempt, when the row can no longer be thrown; the GM client refuses it where a Judge would be warned.
-    else if (step === "land" && !landing.can) refused = row.refusal?.cls === "absence" ? "absence" : row.refusal?.reason ?? "member";
+    else if (step === "land" && !landing.can) {
+      const why = landing.refusal ?? row.refusal;
+      refused = why?.cls === "absence" ? "absence" : why?.reason ?? "member";
+    }
   }
   if (refused) {
     const said = relayRefusalWords(refused, entry?.actor ?? game.actors.get(actorId));

@@ -32,7 +32,8 @@
  * Foundry-free.
  */
 import { resolveLevelValue, scopeApplies, satisfies, abilitySlug, hasScope } from "./vocab.mjs";
-import { cookbookId } from "./library.mjs";
+import { cookbookId, cookbookCite, byCookbookId } from "./library.mjs";
+import { itemHasCapability } from "./capabilities.mjs";
 import { RELEASED_SAVE_KEYS } from "./actor-compat.mjs";
 import { LIGHT_LEVELS, lightAtLeast, lightLevelOf } from "./light.mjs";
 import { AC_WAIVER_TARGET } from "./conditions.mjs";
@@ -466,6 +467,98 @@ export function consumedRows(actor, target, { resolve = defaultResolve } = {}) {
     });
   }
   return out;
+}
+
+/**
+ * How to find each proficiency whose term a crossing reads, for
+ * `proficiencyTerm`: its capability `token`, a name `pattern` for a hand-made
+ * ability, the `defId` of its imported definition, and the `target` of the row
+ * that carries the term. Swimming (RR p. 119) is a `proficiencyThrow` row of its
+ * own; Acrobatics (RR p. 105), Cat Burglary (RR p. 108) and Contortionism
+ * (RR p. 109) are `save` rows. Only Contortionism's row is narrowed to a save,
+ * so it carries the `forWhat`; a caller asking of the others passes its own.
+ */
+export const PROFICIENCY_QUERIES = Object.freeze({
+  swimming: Object.freeze({ token: "kw:swimming", pattern: /\bswimming\b/i, defId: "def.prof.swimming", target: "proficiencyThrow", forWhat: "Swimming" }),
+  acrobatics: Object.freeze({ token: "kw:acrobatics", pattern: /acrobatics/i, defId: "def.prof.acrobatics", target: "save" }),
+  catBurglary: Object.freeze({ token: "kw:catburglary", pattern: /cat\s*burglary/i, defId: "def.prof.catBurglary", target: "save" }),
+  contortionism: Object.freeze({ token: "kw:contortionism", pattern: /contortionism/i, defId: "def.prof.contortionism", target: "save", forWhat: "Paralysis" }),
+});
+
+/**
+ * The first `modifier` row of `effects` that adds to `target`, for a roll about
+ * `forWhat`: `{spec, index}` or null. A row with no `forWhat` is not narrowed
+ * and answers any; a save's narrowing is compared as the system's save key
+ * (`saveKeyOf`), any other as its folded words. The row's `condition` is not
+ * read: the caller is the situation it names.
+ */
+function termRow(effects, target, forWhat) {
+  const fold = (text) => String(text ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const same = (a, b) => (target === "save" ? saveKeyOf(a) === saveKeyOf(b) : fold(a) === fold(b));
+  const wanted = String(forWhat ?? "").trim();
+  for (let index = 0; index < (effects?.length ?? 0); index++) {
+    const spec = effects[index];
+    if (spec?.type !== "modifier" || spec.target !== target || (spec.mode && spec.mode !== "add")) continue;
+    const narrowed = String(spec.forWhat ?? "").trim();
+    if (wanted && narrowed && !same(narrowed, wanted)) continue;
+    return { spec, index };
+  }
+  return null;
+}
+
+/**
+ * What one proficiency adds to a roll a feature owns, read once from the
+ * proficiency's own imported `modifier` row: null where the actor holds none,
+ * else `{value, label, cite, itemId, index, from, standAside}`.
+ *
+ * The holder is the first ability item answering `token`, else the first whose
+ * name matches `pattern`. The row is the first of its `modifier` specs that
+ * adds to `target` for `forWhat` (an absent `forWhat` asks for any). `value` is
+ * the holder's own row, else the world's imported definition `defId` read the
+ * same way (`from` is `"item"` or `"library"`), else null; a row that does not
+ * resolve to a nonzero number is no figure, and a figure is never invented, so
+ * a holder with none answers `value: null` and `from: null`. `cite` is the
+ * definition's page, "" where none is loaded. `standAside` is set when an
+ * enabled Active Effect of the holder's own writes the row's field: the caller
+ * then adds 0.
+ *
+ * @param {object} actor
+ * @param {object} query
+ * @param {string} [query.token] capability token the holder answers
+ * @param {RegExp} [query.pattern] name of a hand-made holder
+ * @param {string} [query.defId] cookbook id of the imported definition
+ * @param {string} query.target the `modifier` target of the row
+ * @param {string} [query.forWhat] the roll asked about; absent matches any row
+ * @param {Function} [query.resolve] replaces the level-value resolver
+ * @returns {{value: number|null, label: string, cite: string, itemId: string|null, index: number|null, from: "item"|"library"|null, standAside: boolean}|null}
+ */
+export function proficiencyTerm(actor, { token, pattern, defId, target, forWhat, resolve = defaultResolve } = {}) {
+  const abilities = [...(actor?.items ?? [])].filter((i) => i?.type === "ability");
+  const holder = abilities.find((i) => token && itemHasCapability(i, token)) ?? abilities.find((i) => pattern?.test?.(String(i.name ?? "")));
+  if (!holder) return null;
+  const figure = (item, row) => {
+    const { value } = modifierValue(actor, item, row.spec, { resolve });
+    return value !== null && value !== 0 ? value : null;
+  };
+  const result = { value: null, label: String(holder.name ?? ""), cite: cookbookCite(defId || cookbookId(holder)), itemId: holder.id ?? null, index: null, from: null, standAside: false };
+  let row = termRow(extrasOf(holder)?.effects, target, forWhat);
+  let value = row ? figure(holder, row) : null;
+  let from = "item";
+  if (value === null) {
+    let def = null;
+    try {
+      def = defId ? byCookbookId("Item", defId, { original: true }) : null;
+    } catch {
+      def = null;
+    }
+    row = def ? termRow(extrasOf(def)?.effects, target, forWhat) : null;
+    value = row ? figure(def, row) : null;
+    from = "library";
+  }
+  if (value === null) return result;
+  const written = new Set(abilities.filter((i) => definitionKey(i) === definitionKey(holder)).flatMap((i) => [...ownEffectPaths(i)]));
+  const standAside = modifierPaths(row.spec, actor.type).some((p) => written.has(p.path));
+  return { ...result, value, index: row.index, from, standAside };
 }
 
 /**

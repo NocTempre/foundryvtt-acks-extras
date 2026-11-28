@@ -259,10 +259,12 @@ export default class RewardsApp extends HandlebarsApplicationMixin(ApplicationV2
 
     const actors = participantsOf(formation);
     for (const actor of actors) if (!this.#bonuses.has(actor)) this.#bonuses.set(actor, readBonuses([actor]).get(actor));
-    const total = Math.max(0, Number(this.#draft.total) || 0);
+    const typed = Number(this.#draft.total) || 0;
+    const total = Math.max(0, typed);
     const xp = xpSection(actors, total, this.#bonuses);
     context.xp = {
       total: this.#draft.total,
+      negative: typed < 0,
       rows: xp.rows,
       excluded: xp.excluded,
       canDeal: total > 0 && xp.rows.length > 0 && !this.#busy,
@@ -328,7 +330,9 @@ export default class RewardsApp extends HandlebarsApplicationMixin(ApplicationV2
 
   /**
    * Deal the typed total: the same award and card Deal XP made, for a Judge or
-   * a seat that owns every member.
+   * a seat that owns every member. The roster and each member's adjustment are
+   * read again here, so what is dealt is what the world holds at the press; a
+   * total below nothing is refused.
    */
   static async #dealExperience() {
     if (this.#busy) return;
@@ -336,10 +340,15 @@ export default class RewardsApp extends HandlebarsApplicationMixin(ApplicationV2
     if (!formation) return;
     const actors = participantsOf(formation);
     if (!game.user.isGM && !(actors.length && actors.every((a) => a.isOwner))) return;
-    const total = Math.max(0, Number(this.#draft.total) || 0);
+    const typed = Number(this.#draft.total) || 0;
+    if (typed < 0) {
+      ui.notifications.warn(game.i18n.localize("ACKS-FORMATION.xp.totalNegative"));
+      return;
+    }
     this.#busy = true;
     try {
-      await dealXpTotal(actors, total, this.#bonuses);
+      this.#bonuses = readBonuses(actors);
+      await dealXpTotal(actors, typed, this.#bonuses);
       this.#draft.total = "";
     } catch (err) {
       console.error(`${MODULE_ID} | dealing experience failed`, err);

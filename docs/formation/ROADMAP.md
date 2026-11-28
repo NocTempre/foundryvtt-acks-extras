@@ -131,16 +131,13 @@ leave the module; the rest are inventoried" (2026-09-02).
 
 - **The crossing rules, parked 2026-11-19 (close-out batch 3).** The owner
   parked them out of the minor: "Just park the dungeoneering too. That will
-  be next week". Four slices remain:
-  - **S26:** one owner, the proficiency's own imported row, for the Swimming,
-    Acrobatics, Cat Burglary and Contortionism terms, and the landing save's
-    bonus.
+  be next week". Three slices remain:
   - **S20:** the Spelunking grid's fall exemption.
   - **S24:** Mountaineering's kit, its party cap, the leader's throw and the
     assisting mountaineer.
   - **S25:** the balance save when a member on a ledge is damaged.
 
-  The architect's S26 ruling, the S20/S24/S25 briefs and the slice order are
+  The S20/S24/S25 briefs and the slice order are
   in the dungeon close-out plan, §12, "Batch 3: parked" (`wip/20261116-dungeon-closeout-plan.md`).
   The three boards (MtnJudge, MtnPlayer, Balance) are approved, in the
   crossing canvas's "Batch 3" row. The owner's answers to OQ-A, OQ-B and OQ-C
@@ -320,7 +317,6 @@ options registers two keys (T-0487, re-cut 2026-11-28):
 | Key and lockpicking at a door | RR ch. 6 names using a key and picking a lock, hasty and methodical, among the turn's activities. The formation has no door-lock procedure: the door helper bashes, batters and spikes, and a container's pick belongs to the equipment feature. | a door-lock resolution (which door, the lockpicking throw through the abilities, what a key is) and the owner's word that the formation owns it. |
 | Battering as a plan choice | Registered with no length. The time is the picked door row's, imported (`doors.mjs` `batterPlan`), but a plan entry names no door, so the choice cannot lock, and its resolve has no door to open. | A door option per door within reach. |
 | A door within reach | Bashing in the plan is the party's Dungeonbashing check, as the party check rolls it; no door is named, so the Judge opens the door by hand. | a reader of the doors within reach of the party, like `knownPlacementsNear` for traps, that never lists a secret door to a player. |
-| The wiggle's Contortionism term | A holder's wiggle back is core's Paralysis save, and the ability's situational modifier is applied to it on no seat (the crossing never applies the specification, and a relayed press skips core's dialog), so the tooltip says nothing of it. The squeeze and the push already carry the imported figure. | The granted-modifier read for the Contortionism term (the `party-rolls.mjs` resolver row above, slice S26), then the wiggle takes it once and its tooltip lists it. |
 | Non-living creatures and drowning | A monster with no swim speed throws against its carried load whether or not it breathes; the page says a creature that does not live cannot drown, and no lib reader says which creatures live. | A lib "living" reader over the monster's type and traits, then the swim row reading it so a non-living creature has no throw and is never marked drowning. Nothing is automatic until then: the Judge declines the press. |
 | A swimmer's arrival | A swim crossing has no Across state and no control that carries a swimmer to the far bank: whether and when a member arrives is the Judge's call, and a haul brings a drowning member to the surface only. | A ruling on what arrival means (the distance swum against the crossing's length, a round count), then a state and a control for it. |
 | A climb begun in a fight | No time accrues and none is billed while the party is in a fight, so a stretch thrown in one is never timed afterward | A rule for a crossing that spans a fight's end (time the stretches it covered, or begin the count at the fight's end) |

@@ -390,7 +390,7 @@ Hooks.once("init", () => {
   // swimming throw (`swimming.mjs`).
   expectTables(FORMATION_DOC, [
     "restInterval", "carriedBodyStone", "carriedGearShare",
-    "swimWaterPenaltySteps", "swimmingBonus", "swimSpeedShare", "sinkFeetPerStone", "breathRounds",
+    "swimWaterPenaltySteps", "swimSpeedShare", "sinkFeetPerStone", "breathRounds",
     // Jumping and the Spelunking tables (`jumping.mjs`, `obstacles.mjs`).
     "jumping", "fall", "spelunking", "spelunkingOutcomes",
     // The column's spacing on the battlemap, in feet.
@@ -598,7 +598,7 @@ Hooks.once("init", () => {
      * the rule from here rather than deriving it a second time. The journey's
      * hooks and their payloads are in docs/formation/MODEL.md, "The journey".
      */
-    apiVersion: 36,
+    apiVersion: 37,
     travel: { ...travel, ...journey, closeDay, offerDayEnd },
     weather,
     settlement,

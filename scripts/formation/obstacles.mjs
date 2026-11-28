@@ -83,6 +83,20 @@ export function obstacleOutcome(kind, which) {
 }
 
 /**
+ * The words of the outcome row a member's record points at, read from the
+ * table as it stands now, so a Judge's later override reaches a throw already
+ * recorded. A record with no pointer, or a row the table no longer holds,
+ * answers null.
+ *
+ * @param {{kind?: string, which?: string}|null} [ref] the `outcomeRow` a record keeps
+ * @returns {string|null}
+ */
+export function outcomeWords(ref) {
+  if (!ref?.kind || !ref?.which) return null;
+  return obstacleOutcome(ref.kind, ref.which)?.text ?? null;
+}
+
+/**
  * Where an outcome came from, for its tooltip: the page the table was imported
  * from, a Judge's override (which holds no page), or an empty string while
  * nothing is imported.
@@ -237,11 +251,13 @@ export function readThrow({ plan, natural, total }) {
   const botch = band !== null && Number.isFinite(natural) && natural >= band.min && natural <= band.max;
   const success = !botch && total >= plan.target;
   if (success) return { ok: true, success: true, outcome: "progress", ends: false, botch: false, vulnerable };
-  const outcome = obstacleOutcome(kind, botch ? "botch" : "fail");
+  const which = botch ? "botch" : "fail";
+  const outcome = obstacleOutcome(kind, which);
   return {
     ok: true,
     success: false,
     outcome,
+    outcomeRow: { kind, which },
     ends: outcome == null || outcome.falls,
     botch,
     vulnerable,

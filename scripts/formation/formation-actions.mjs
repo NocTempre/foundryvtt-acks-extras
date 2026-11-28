@@ -578,7 +578,7 @@ export const SHARED_ACTIONS = {
     const confirmed = await foundry.applications.api.DialogV2.confirm({
       classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
       window: { title: game.i18n.localize("ACKS-FORMATION.app.disband") },
-      content: `<p>${game.i18n.format("ACKS-FORMATION.app.disbandConfirm", { name: formation.name })}</p>`,
+      content: `<p>${game.i18n.format("ACKS-FORMATION.app.disbandConfirm", { name: foundry.utils.escapeHTML(String(formation.name ?? "")) })}</p>`,
     });
     if (!confirmed) return;
     if (formation.mapSession) await closeMapSession(formation, { silent: true });

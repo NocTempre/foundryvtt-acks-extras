@@ -38,6 +38,7 @@ export function xpSection(actors, total, bonuses) {
       shareTip: shareTip(r),
       bonus: bonusCell(bonuses.get(r.actor)),
       xp: r.xp,
+      gainTip: gainTip(r),
       onRecord: r.onRecord,
     })),
     excluded: division.excluded.map((r) => ({ name: r.name, reason: reasonLabel(r.reason) })),
@@ -93,6 +94,11 @@ function shareTip(row) {
   return reason;
 }
 
+/** A row's gain tooltip: the whole-number base its share comes to, the adjustment applied to it, and the gain. */
+function gainTip(row) {
+  return game.i18n.format(`${LANG_PREFIX}.gainTip`, { base: row.base, adjustment: row.bonus ? signed(row.bonus) : "—", xp: row.xp });
+}
+
 /**
  * The adjustment column: the percentage as text, a hint beside it naming where
  * it was read from, and a tooltip carrying the page where nothing is imported.
@@ -124,6 +130,5 @@ export function installCoreXpSuppression() {
     const button = root?.querySelector('[data-action="dealXP"]');
     if (!button) return;
     button.hidden = true;
-    button.dataset.tooltip = `${LANG_PREFIX}.movedHint`;
   });
 }

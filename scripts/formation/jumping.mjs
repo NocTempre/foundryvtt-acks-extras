@@ -20,18 +20,20 @@
  * `extendedDexBands`); a caller's own `dexCap` or `extended` wins over them.
  * The sheet's modifier stands for the score the sheet holds, and the system's
  * attribute table answers for a score under the bands — see `dexModifier`.
- * What the proficiency is worth to the landing save is its own and is passed
- * in (`NO_ACROBATICS`).
+ * What the proficiency is worth to the landing save is its own: the
+ * ability's imported row, passed in as `saveBonus` (`landingSave`).
  */
 import { diceFormula, formationValue } from "./constants.mjs";
 import { attributeModifier } from "../lib/actor-read.mjs";
+import { PROFICIENCY_QUERIES, proficiencyTerm } from "../lib/typed-modifiers.mjs";
 
 /**
- * What Acrobatics is worth belongs to Acrobatics — passed in, never
- * hardcoded here. Absent the ability's terms, Acrobatics contributes nothing
- * rather than a guess.
+ * What Acrobatics is worth belongs to Acrobatics: passed in, never hardcoded
+ * here. Kept for the published API and blank in both fields; the save's figure
+ * is the ability's own row (`proficiencyTerm`), and a holder whose row carries
+ * none is a landing nobody can throw.
  */
-export const NO_ACROBATICS = Object.freeze({ dexCap: null, saveBonus: 0 });
+export const NO_ACROBATICS = Object.freeze({ dexCap: null, saveBonus: null });
 
 /**
  * A number that was actually supplied, or null.
@@ -405,16 +407,33 @@ export function canClear(gapFeet, options = {}) {
  * @param {boolean} [o.precarious] the caller marks the far side precarious
  * @param {boolean} [o.charging] the jump is made charging
  * @param {boolean} [o.acrobatics] has the Acrobatics proficiency
- * @param {number} [o.saveBonus] what that proficiency is worth here, from the
- *   ability's own terms — see NO_ACROBATICS
- * @returns {{needed: boolean, save: string, bonus: number}}
+ * @param {number|null} [o.saveBonus] what that proficiency adds to the save,
+ *   from the ability's own imported row; null for an acrobat whose row carries
+ *   none, which is no figure and never zero
+ * @returns {{needed: boolean, save: string, bonus: number|null}}
+ *   `bonus` is 0 for a jumper without the proficiency and null for an acrobat
+ *   with no figure
  */
-export function landingSave({ precarious = false, charging = false, acrobatics = false, saveBonus = 0 } = {}) {
+export function landingSave({ precarious = false, charging = false, acrobatics = false, saveBonus = null } = {}) {
+  const given = saveBonus !== null && saveBonus !== "" && Number.isFinite(Number(saveBonus));
   return {
     needed: !!(precarious || charging),
     save: "paralysis",
-    bonus: acrobatics ? Math.max(0, Number(saveBonus) || 0) : 0,
+    bonus: !acrobatics ? 0 : given ? Number(saveBonus) : null,
   };
+}
+
+/**
+ * What the Acrobatics proficiency adds to the landing save, from the holder's
+ * own imported row (`proficiencyTerm`): `null` where the actor holds none,
+ * else the term with `bonus` as the figure the save adds. `bonus` is null while
+ * the holder's row carries none, and 0 where an Active Effect of the holder's
+ * own already writes it on the save.
+ * @param {object} actor
+ */
+export function acrobaticsTerm(actor) {
+  const term = proficiencyTerm(actor, { ...PROFICIENCY_QUERIES.acrobatics, forWhat: landingSave().save });
+  return term && { ...term, bonus: term.standAside ? 0 : term.value };
 }
 
 /**

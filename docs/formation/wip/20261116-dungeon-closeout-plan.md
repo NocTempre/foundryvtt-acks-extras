@@ -533,8 +533,7 @@ reference when absent.
 
 **Agents.** `implementer` builds each scoped slice, since the design is ruled
 here; a slice that turns up a design question stops and goes to `architect`.
-`doc-scribe` takes the docs chores. `architect` rules S26's two-owner
-question before an `implementer` builds it. The phase's own session reviews
+`doc-scribe` takes the docs chores. The phase's own session reviews
 each diff for the word and value rules (no gate can), lands, and walks.
 
 **Order.** Slices that share a file run one after another, never in parallel;
@@ -593,10 +592,9 @@ none of them again, and S24's brief puts OQ11. The UI slices are §10's findings
 
 | Id | Tree | Agent | Scope | Closes | Blocked on |
 |---|---|---|---|---|---|
-| S26 | `main` | architect, then implementer | One owner for the Swimming term; a granted-modifier read for the Swimming, Acrobatics, Cat Burglary and Contortionism terms; `landingSave`'s `saveBonus`. | C8, the §6 read | OQ5 |
 | S20 | topic | implementer | `parseOutcomeCell` `unless`; the member inputs; `readThrow`'s exemption. | A2, §6.1 | OQ2, OQ3 |
 | S24 | topic | implementer | The cookbook rows; Mountaineering's kit, cap and leader's throw; the assisting mountaineer. | B11, A4, A8 in part, §6.10 | OQ2, OQ4 |
-| S25 | topic | implementer | Damage on a narrow or precarious path: a save, or a fall. | B9 | S26 |
+| S25 | topic | implementer | Damage on a narrow or precarious path: a save, or a fall. | B9 | nothing |
 
 ### Phase 3b: the party sheet in dungeon mode
 
@@ -617,7 +615,6 @@ player seat wherever a finding names one; what the walk settles goes into
 
 | Id | Tree | Agent | Scope | Closes | Blocked on |
 |---|---|---|---|---|---|
-| U4 | `main` | implementer | Lang strings that state a rule are rewritten to say what the field or the module does, the page reference kept, or moved to the comment beside the consumer (`buildWarnings`, `ROLE_HINTS`). The session reads every rewritten string itself before it lands. | §10 Frame 6; Order 5, 8, 9; Kit 4; Trap sheet 9; discharge 3; small dialogs 6 | U0 landed |
 | U5 | `main` | implementer | Provenance on the band, the figures rail, the overline and the tab heads: parts and page for each figure, the rest bar's page reference when nothing is imported, `data-tooltip-text` for a string assembled at render; `formatTurns` reads lib's `TURN_SECONDS`. `tools/test-party-frame.mjs`. | §10 Band 1; Frame 1, 3, 4, 5, 9 | S7, U2 |
 | U6 | `main` | architect, then implementer | Which count a stack eats by, read from the page (`rules-lookup.md`); then `campSupplies`, `consumeRations` and `provisions.mjs` agree with the Mouths cell, and the cell's tooltip lists parts that give the figure. A page that does not settle it is the owner's question, put once. | §10 Frame 2 | the ruling |
 | U7 | `main` | implementer | The Order tab's figures and glyphs: tooltips with their parts for speed, encumbrance, a carrier's load, the train's pace and counts, and the stack's body count; the dark-sight chip's source and its page reference when unread; an accessible name on every state glyph; a mark beside colour for the slowest. | §10 Order 4, 6, 7, 10, 11, 12 | U5 |
@@ -638,8 +635,6 @@ run in that order; the rest share only `lang/en.json` and
 | Id | Tree | Agent | Scope | Closes | Blocked on |
 |---|---|---|---|---|---|
 | U17 | `main` | architect, then implementer | The party token's HUD: a named button; `addTokensToParty` as the `architect` rules it against the 2026-11-14 ruling and formation's MODEL. `module.mjs` is shared with S1, S11, S13 and `topic/summons-formation`: check them first. The picker's part is done: on the owner's "Fix it now" (2026-11-16) `dbdf1ecf` put both openers of the picker on `marching-templates.mjs` `carryOutPick`, walked by `formation-marching-picker`, 19 of 19 on the GM seat. | §10 HUD 1, 3 (2 closed by `dbdf1ecf`) | the ruling |
-| U18 | `main` | implementer | The Walls and Regions layers: the wall's trap row names its trap, opens it and takes it off; the canvas drop is tested by seat; the two tools told apart; the door tool's `order`; the Place row's button named. | §10 Walls 1-5; configs 5 | U1, U3 |
-| U19 | `main` | implementer | The experience dialog: the gain's parts, the unread adjustment's page reference where it can be hovered, a re-read at confirm, a total below nothing refused; the two unescaped names; the overview's `title`. | §10 small dialogs 1-5, 7, 8 | U2 |
 
 The region configs' findings 3 and 4 are §7's row 10 (Phase 5).
 
@@ -675,7 +670,7 @@ code as it then stands: a door within reach, then battering as a plan choice
 | B2, B8 | S6 | C2, C4, C5, C9 | S1 |
 | B3, B12 | S23 | C6 | S11 |
 | B4 | S21 | C7 | S4 |
-| B5 | S22 | C8 | S26 |
+| B5 | S22 | | |
 
 ### Files more than one slice edits
 
@@ -683,8 +678,8 @@ code as it then stands: a door within reach, then battering as a plan choice
 |---|---|
 | `scripts/formation/obstacles.mjs` | S1, S2, S3, S6, S20 |
 | `scripts/importer/formation-binding.mjs`, `table-recipes.mjs`, `tools/test-formation-binding.mjs` | S2, S3, S4, S11, S14, S16, S17, S20, S24 |
-| `scripts/formation/jumping.mjs` | S1, S4, S19, S26 |
-| `scripts/formation/swimming.mjs` | S1, S11, S12, S26 |
+| `scripts/formation/jumping.mjs` | S1, S4, S19 |
+| `scripts/formation/swimming.mjs` | S1, S11, S12 |
 | `crossing-logic.mjs`, `crossing.mjs` | S6 to S9, S12 to S25 |
 | `formation-tab-dungeon.hbs`, `formation-player-actions.hbs`, `formation-actions.mjs`, `formation-view.mjs` | S7, S8, U2, U4, U5, U7, U9, U10, U13, U19 |
 | `formation-tab-order.hbs`, `formation-tab-kit.hbs`, `formation-frame.hbs` | U2, U5, U7, U8, U9, U10 |
@@ -804,7 +799,6 @@ and the journey tools (journey or settlement branches).
 | 3 | The overline's clock and the heads chip (`ACKS-FORMATION.frame.chip.heads`) have no tooltip | `frame-view.mjs` `readingOf`; `formation-frame.hbs` reading block | degrades | U5 |
 | 4 | The tab heads' figures have no tooltip: the turn count and elapsed time in `frame.head.delve`, the heads and frontage in `frame.head.order` | `frame-view.mjs` `headsOf` | degrades | U5 |
 | 5 | VALUE: the elapsed time comes from `formatTurns`, which keeps a literal for a turn's length beside lib's `TURN_SECONDS`: two owners of one figure | `turn-engine.mjs` `formatTurns` | degrades | U5 |
-| 6 | WORDS: `ACKS-FORMATION.warnings.noMapper`, `.noLight`, `.winded`, `.restDue` and `.darkSighted` each state a rule. `mapperNoLight`, `mapperDown`, `mapperNoProficiency`, `carrying` and `inCombat` say what the module does and stay | `lang/en.json`; `buildWarnings` | degrades | U4 |
 | 7 | The frame and the tab row are `flex: none` and the active panel has `min-height: 0`: when the art row, the warnings and an open Key outgrow the window the panel collapses to its padding, and the content box's scroll reaches the frame alone (inferred) | `styles/formation.css`, "The frame: the panels" | blocks a user | U11 |
 | 8 | The art row never wraps: its rails and plate are fixed widths scaled by the type ratio, the window's floor does not scale (by ruling, formation DECISIONS 2026-10-15), and the content box hides horizontal overflow. At a raised type size near the floor the sheet-tools rail is cut off (inferred) | `styles/formation.css`, "The frame: the art row" | degrades | U11 |
 | 9 | Rail cells pass a string assembled at render through `data-tooltip`, where `data-tooltip-text` is asked for | `formation-cell.hbs`, both branches | cosmetic | U5 |
@@ -821,11 +815,8 @@ and the journey tools (journey or settlement branches).
 | 2 | A member's sheet opens only from a click on an `<img data-action="openSheet">` | `formation-tab-order.hbs` member row | degrades | U8 |
 | 3 | The train row's name is an `<a>` with no `href` (`stationChipOpen`); the mount's chip uses a button for the same action | `formation-tab-order.hbs` train row | degrades | U8 |
 | 4 | A member's figures have no tooltip: speed per turn, encumbrance over its maximum, a carrier's load. `ACKS-FORMATION.app.enc` is an abbreviation with none. The slowest member is marked by border colour alone | `formation-tab-order.hbs` `.details`; `buildFormationView` members | degrades | U7 |
-| 5 | WORDS: `ACKS-FORMATION.app.darkSightHint` states a rule | `lang/en.json` | degrades | U4 |
 | 6 | The dark-sight chip does not say where the member's radius came from (`senseProfile`); with a dark sense whose radius is not imported (`darkSightUnread`) the glyph has no tooltip at all | `formation-tab-order.hbs` `.details` | degrades | U7 |
 | 7 | The state glyphs (down, blinded, detached, deployed, no stashed token, riding, casualty or dead, the train's pace-setter) have a tooltip and no accessible name: the tooltip holds the only copy | `formation-tab-order.hbs` `.name`, casualty span, mount, train row | degrades | U7 |
-| 8 | WORDS: `ACKS-FORMATION.app.downBadge` states a rule, its threshold included | `lang/en.json` | degrades | U4 |
-| 9 | WORDS: `ACKS-FORMATION.role.scoutHint`, `.rearguardHint`, `.carrierHint`, and `.mapperHint` in part, state rules. Their imported figures (`roleFigures`) and page references stay | `lang/en.json`; `constants.mjs` `ROLE_HINTS` | degrades | U4 |
 | 10 | Role-chip tooltips are assembled at render and passed through `data-tooltip` | `formation-tab-order.hbs` roles | cosmetic | U7 |
 | 11 | The train's pace and station counts have no tooltip | `buildTrain`; train row | degrades | U7 |
 | 12 | The stack badge's tooltip (`ACKS-FORMATION.app.stackHint`) says what a press does and not where the body count came from | `PartySheet` `#markStacks` | degrades | U7 |
@@ -842,7 +833,6 @@ and the journey tools (journey or settlement branches).
 | 1 | With the light table not imported a light's burn figure is blank and its tooltip empty (`burnTip` falls to `lightCite()`, which is null): no lang key carries the page reference, only a comment in `buildFormationView`. The light-type options have the same gap | `buildFormationView` lights; `buildGMExtras` `lightTypes` | degrades | U10 |
 | 2 | A tracked spell's turns-left figure has no tooltip, and the record keeps only the count (`addSpell`, `adjustSpell`), so nothing can say whether it came from the spell's duration, a hand entry or the Judge's adjustment | `formation-tab-kit.hbs` spells; `turn-engine.mjs` | degrades | U10 |
 | 3 | The Judge's add-spell inputs (`data-pick="spellName"`, `"spellTurns"`) are named only by their placeholders | `formation-tab-kit.hbs` add-spell row | blocks a user | U10 |
-| 4 | WORDS: `ACKS-FORMATION.app.shieldHint` and `ACKS-FORMATION.app.toggleLightHint` state rules; the second also carries a printed duration | `lang/en.json` | degrades | U4 |
 | 5 | Whether a light is lit shows only in its glyph's weight and colour, and the toggle's accessible name is the same in both states | `formation-tab-kit.hbs` lights | degrades | U8 |
 | 6 | A map's name opens its sheet from a clickable `<span data-action="openMapItem">`: no keyboard route, and it is shown to every seat, since `buildMapsView` computes `canOpen` and the template never reads it | `formation-tab-kit.hbs` map row | degrades | U8 |
 | 7 | Anchor's refusal reason lives only in the disabled button's tooltip (`anchorReason`), and a player who does not own the holder gets no reason at all | `formation-tab-kit.hbs` map row; `buildMapsView` | degrades | U9 |
@@ -944,7 +934,6 @@ windows.
 | 6 | The level field's `max` is a template literal and not `TRAP_LEVELS` | `trap-item.hbs` `system.level` | cosmetic | U16 |
 | 7 | An inline `style` gives the description editor a `rem` height | `trap-item.hbs` `prose-mirror` | cosmetic | U16 |
 | 8 | Width in px (inferred) | `DEFAULT_OPTIONS.position` | degrades | U16 |
-| 9 | WORDS: `ACKS-FORMATION.traps.hint.attackThrow` states a rule | `lang/en.json` | degrades | U4 |
 
 #### Region behaviour configs
 
@@ -954,7 +943,6 @@ windows.
 | 2 | `known` has no label or hint key under `ACKS-FORMATION.TRAP_ZONE.FIELDS`, so core labels the checkbox with its field path | `TrapZoneBehavior.defineSchema` | degrades | U16 |
 | 3 | `encounterEvery` and `encounterTarget` carry schema `max` literals the world settings of the same names do not: a figure the setting accepts is refused on a zone. The District behaviour repeats it | `EncounterZoneBehavior.defineSchema`; `DistrictBehavior.defineSchema` | degrades | §7 row 10 |
 | 4 | VALUE (inferred): the target's `max` stands for the encounter die's faces, which `importedEncounterCadence` reads from the Judge's book | same | degrades | §7 row 10 |
-| 5 | The Place row's create button is a glyph with a tooltip and no `aria-label`; its glyph is not `inert` | `district-tools.mjs` `installDistrictPlaceRow` | blocks a user | U18 |
 
 #### The discharge question
 
@@ -962,17 +950,11 @@ windows.
 |---|---|---|---|---|
 | 1 | A player's Trapbreaking runs `attemptDisarm` on the Judge's client, so the question opens on the Judge's screen and the thrower is never asked; the turn plan's resolution waits on the answer | `trap-zone.mjs` `askDischarge`, `attemptDisarm` | degrades | §7 row 2 |
 | 2 | The actor's name is interpolated into the dialog's HTML unescaped | `askDischarge` content | cosmetic | §7 row 2 |
-| 3 | WORDS: `ACKS-FORMATION.traps.chooseHint` states a rule | `lang/en.json` | degrades | U4 |
 
 #### The Walls layer and the canvas drop
 
 | # | What | Where | Severity | Fix |
 |---|---|---|---|---|
-| 1 | The wall sheet's trap row names the state alone: it neither names nor opens the trap item nor takes it off, and an item reaches a wall only by a drag | `trap-walls.mjs` `installTrapDrop`, the injected row | degrades | U18 |
-| 2 | The canvas drop has no seat test, where the row's injection has one: a player's drop attempts the wall write with no relay (inferred) | `installTrapDrop` | degrades | U18 |
-| 3 | The trap-area tool and the district-from-walls tool share one glyph on the Walls layer | `installTrapControls`; `installDistrictControls` | cosmetic | U18 |
-| 4 | The door tool declares no `order` | `door-app.mjs` `installDoorControl` | cosmetic | U18 |
-| 5 | The row's `<label>` fronts a `<span>` and names nothing | the injected row | cosmetic | U18 |
 
 #### The token HUD button
 
@@ -986,14 +968,6 @@ windows.
 
 | # | What | Where | Severity | Fix |
 |---|---|---|---|---|
-| 1 | `dealExperience`: the gain figure has no tooltip naming its parts | `xp-app.mjs` `preview` | degrades | U19 |
-| 2 | `dealExperience`: an unread adjustment renders an empty span that carries the cell's only page reference, with no width to hover (inferred) | `xp-app.mjs` `bonusCell` | degrades | U19 |
-| 3 | `dealExperience`: participants and adjustments are read at open and awarded at confirm with no re-read (inferred) | `dealExperience` | degrades | U19 |
-| 4 | `dealExperience`: a negative total passes the input; the division clamps it and the card still announces it | the ok callback | cosmetic | U19 |
-| 5 | `dealExperience`: width in px for a four-column table (inferred) | `position` | cosmetic | U19 |
-| 6 | WORDS: `ACKS-FORMATION.xp.reason.mercenary` states a rule | `lang/en.json` | degrades | U4 |
-| 7 | `disband`: the party's name is interpolated into the confirm unescaped | `SHARED_ACTIONS.disband` | cosmetic | U19 |
-| 8 | The overview injection sets a `title` on the button it hides | `installCoreXpSuppression` | cosmetic | U19 |
 
 No finding on `partyChecks`, `tweaks`, `newMap`, `promptForOrderName`,
 `askName`, `showDiscovery` or the monster-level row. Every dialog caller's
@@ -1062,8 +1036,8 @@ history at 53dff726.
 
 **Status as of 2026-11-28:**
 - Landed: S1 to S9, S11 to S19, U0 to U3, U14 to U16, U20 and §7's rows 2 to 4.
-- Parked and unbuilt: S26, S20, S24, S25 (below).
-- Not started: §7 rows 5 to 10, Phase 3b, U17 to U19, S21 to S23, S27, S28.
+- Parked and unbuilt: S20, S24, S25 (below).
+- Not started: §7 rows 5 to 10, Phase 3b (U5 to U13), U17, S21 to S23, S27, S28.
 
 **Owner words that rule, and are in no DECISIONS file.**
 - 2026-11-17, OQ1, OQ8, OQ9, OQ10: "1a 8a 9a 10b". OQ1 (a): the Judge picks an
@@ -1073,7 +1047,7 @@ history at 53dff726.
   member's turn whose button throws (S13, S15). OQ10 (b): S7's shipped
   audience stands. All built.
 - 2026-11-17, OQ2 to OQ5: "Yes, all four", taking 2a, 3c (conditions only), 4a
-  and 5a. The S20, S24 and S26 briefs below apply them.
+  and 5a. The S20 and S24 briefs below apply the rest; 5a is built.
 - 2026-11-18, OQ11, whose level an assisted member throws at on the rappel and
   the crawl: "Mountaineer's level". The member throws at the assisting
   mountaineer's level, per RR ch. 3 Mountaineering (p. 115); RR ch. 6's two
@@ -1089,8 +1063,7 @@ history at 53dff726.
 - A Judge's Rescuer select lists down, detached and busy members with no
   marker beside them. A marker is a UI change and waits on a design.
 
-**Found and not fixed:** T-0981 (the trap hint's printed range), T-0985,
-T-0986 and T-0987. Of §10's findings, a scout read these as fixed on 2026-11-28
+Of §10's findings, a scout read these as fixed on 2026-11-28
 (check each before skipping it): Frame 5, Order 13, Walls 2, configs 5, HUD 1 and 2, small
 dialogs 2, 4 and 8, discharge 1 and 2.
 
@@ -1112,6 +1085,11 @@ with the printed book at any phase.
   member removed from the party; whether the sheer grid carries Vulnerable on
   the climb-up; the jump steps on the city's dice; the turn plan's buttons at
   the type size.
+- The proficiency terms (never walked): a swim, a precarious or charging
+  landing and a wiggle, on fixtures `formation/swimmer`, `formation/acrobat`
+  and `formation/contortionist`, with each tooltip hovered and core's save
+  card read against the row's target; a holder whose row carries no figure;
+  and a term applied by the holder's own Active Effect, which adds nothing.
 - Batch 1: the turn plan's Judge lock past a refusal, a Player's refusal note,
   the strip tooltips' contents and the spell label; the door reveal from a
   Player seat; a pair bash with a party partner.
@@ -1129,7 +1107,6 @@ here and in ROADMAP §1's rows, so next week's phase starts from this.
 
 #### What was settled
 
-- **S26 was ruled by an `architect`, read-only.** The ruling is below.
 - **Three boards were approved:** MtnJudge, MtnPlayer and Balance. The
   owner's words were "Approve as drawn (Recommended)". The boards are the
   "Batch 3: the crossing rules" row on the crossing canvas,
@@ -1140,115 +1117,20 @@ here and in ROADMAP §1's rows, so next week's phase starts from this.
   - OQ-B: "Both (Recommended)".
   - OQ-C: "Any obstacle fall (Recommended)".
 - OQ11 was already answered 2026-11-18 ("Carried from the results", above).
-- **The managing session made three rulings:**
-  - S26 is written on `main` and gets its own land-and-walk turn.
-  - `swimming.swimmingBonus` and `jumping.NO_ACROBATICS` stay exported and
-    answer null or empty, following batch 1's door precedent.
-  - The crossing panel's target tooltip gains the throw's `cite`, as T-0683's
-    crossing half, built with S20 and S24.
+- **The managing session ruled** that the crossing panel's target tooltip
+  gains the throw's `cite`, as T-0683's crossing half, built with S20 and S24.
 - T-0683's party-check half is fixed-unreleased (`8b285f48`).
 
 #### Slice order
 
 | Slice | Tree | Visible | Scope |
 |---|---|---|---|
-| S26a | `main` | no | `lib/typed-modifiers.mjs` `proficiencyTerm` and `lib/library.mjs` `cookbookCite`, with the four query constants and `test-typed-modifiers`. No caller changes. |
-| S26b | `main` | tooltip | Swimming reads its term. The importer drops `swimmingBonus` from `PRODUCES`, `assembleFormationTables`, `expectTables` and the `swimmingProse` `proficiency` window. `apiVersion` + 1. |
-| S26c | `main` | tooltip, applied save | The landing save (OQ5 a) and the wiggle read their terms. Includes the DECISIONS entry, lang keys and fragments. |
 | S20a, S24a | topic | no | The `unless` binding and `readThrow`'s exemption. The Mountaineering rows, the `holds` split and the assisted targets. |
 | S20b + S24b | topic | MtnJudge, MtnPlayer | The kit toggle, Assisted by, Leads n / cap, the Fall lifted chip, and the target tooltip's `cite`. |
 | S24c | topic | MtnJudge | Cat Burglary's traverse term and catch-yourself (OQ-C). |
 | S25a, S25b | topic | Balance | The HP-fall hook, the balance record, the save path, then the surface (OQ-B). |
 
 Every slice edits `crossing.mjs`, so the slices run one after another.
-
-#### S26 ruling (architect)
-
-**One owner per term.** Each proficiency's own imported effect row is the one
-owner of its crossing term: Swimming (RR p. 119), Acrobatics (p. 105), Cat
-Burglary (p. 108) and Contortionism (p. 109). Today Swimming has a second
-owner: the formation register's `swimmingBonus`, from the ch. 6 Swimming and
-Drowning window. The crossing reads that one, and the ability's row applies
-only to the ability's own roll. The other three rows are SITUATIONAL in
-`modifierDisposition`: they are listed and never written, so nothing applies
-them.
-
-**The reader.**
-- Signature: `proficiencyTerm(actor, {token, pattern, defId, target, forWhat,
-  resolve})`.
-- With no holder it answers null. Otherwise `{value, label, cite, itemId,
-  index, from, standAside}`.
-- **Holder:** the first ability item with the capability token, else the
-  first whose name matches the pattern.
-- **Row:** the first `modifier` spec whose target matches and whose mode is
-  add. An absent `forWhat` matches any; for a save it is compared with
-  `saveKeyOf`.
-- **Value:** taken from the holder's own row, else from the world's imported
-  definition (`byCookbookId`), else null. It is never 0.
-- **`standAside`:** set when an enabled own Active Effect writes the spec's
-  path. Callers then add 0.
-- **The row's `condition` is ignored:** the caller is the situation it names.
-- **Rank:** the four rows are plain numbers, so rank does not matter for a
-  library definition. A ladder row read off a library item would take that
-  item's own `qty`.
-- **Rejected base:** `effect-scan.mjs` `abilityModifiers`. It drops
-  unresolved rows and has no `forWhat` filter, no stand-aside and no cite.
-
-**Callers.**
-- **Swimming:**
-  - `swimming.mjs` `swimmingThrow` takes `bonus`. A holder with no figure is
-    `unknown: ["swimmingTerm"]`.
-  - `crossing-logic.mjs` `swimRow` and `crossing.mjs` `swimEntry` read the
-    term once. `swimTargetTip` ends with the item's cite.
-- **The landing:**
-  - `jumping.mjs` `landingSave` drops the `Math.max` that turns a blank into
-    zero.
-  - `landingRow` refuses a blank acrobat as an absence (`landingTerm`), which
-    bites only on precarious or charging landings.
-  - `rowFor` passes the term.
-  - `attemptJump` and `landFor` compare against the target minus the term and
-    roll inside `withSaveShift`, so the row's verdict matches core's card.
-  - `landingTooltip` names the term and its cite. It retires
-    `crossing.tip.landingBonus`.
-- **The wiggle:**
-  - `squeezing.mjs` `wiggleShift` takes `saveTerm`, as the part
-    `contortionismSave`.
-  - `squeezeEntry` reads the term.
-  - `rollSqueeze` already shifts the save.
-- **Cat Burglary:** only the query constant ships until S25.
-
-**DECISIONS.** Title: "A proficiency's term on a crossing is its own imported
-row, read once".
-- It supersedes in part:
-  - 2026-09-02 "Swimming's printed magnitudes move to the register", In-force
-    row 47's Swimming clause;
-  - two 2026-11-17 squeeze entries, their wiggle clauses.
-- **New evidence (both squeeze entries are under 7 days old):**
-  - the effect is applied on no seat;
-  - SITUATIONAL rows are never written;
-  - a relayed press skips core's dialog;
-  - OQ5 (a) puts the landing on the same read.
-- It implements 2026-08-15 row 26.
-- **Cost:** a term needs the abilities import. Without it, the swim, a
-  precarious or charging landing and the wiggle refuse until a Judge adds a
-  row.
-
-**Mutations that must fail:**
-- the `formationValue` read restored in `swimmingThrow`;
-- the `Math.max` restored;
-- `rowFor` passing 0;
-- the landing's `withSaveShift` dropped;
-- the comparison made against the unshifted target;
-- `standAside` ignored;
-- 0 returned for a holder with no row;
-- the `forWhat` filter dropped;
-- the library fallback dropped.
-
-Tests must not pin `citedSource` output.
-
-**Live walk:** fixtures `formation/acrobat` and `formation/contortionist`.
-- Walk a precarious landing and a wiggle, and hover each tooltip.
-- Check that core's card agrees with the row.
 
 #### S20, S24 and S25 briefs (architect)
 
@@ -1308,8 +1190,12 @@ Tests must not pin `citedSource` output.
   - Nothing rolls by itself.
 - **While a save is due:** Throw blocks a player and warns a Judge, and Throw
   for all skips the member.
-- **The save.** Core's Paralysis save through `withSaveShift`, plus the Cat
-  Burglary term.
+- **The save.** Core's Paralysis save through `withSaveShift` (`crossing.mjs`),
+  plus the Cat
+  Burglary term, read once by `lib/typed-modifiers.mjs` `proficiencyTerm`
+  with `PROFICIENCY_QUERIES.catBurglary` and the roll's own save as `forWhat`
+  (the query ships with no caller; `jumping.mjs` `acrobaticsTerm` is the
+  pattern).
   - A failed save marks the member fallen.
   - The fall comes from the crossing's depth. It is reported, not applied.
 

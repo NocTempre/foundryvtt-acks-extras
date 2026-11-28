@@ -361,6 +361,22 @@ export async function libraryTwinReady(doc) {
 }
 
 /**
+ * The page an imported definition prints on, read through the importer's api
+ * (lib never imports the importer): "" with no importer, before its cookbook
+ * has loaded, or for an id it does not know.
+ * @param {string} id a cookbook id
+ * @returns {string}
+ */
+export function cookbookCite(id) {
+  if (!id) return "";
+  try {
+    return String(globalThis.acksExtras?.importer?.cookbookCite?.(id) ?? "");
+  } catch {
+    return "";
+  }
+}
+
+/**
  * The index fields the library's readers rely on, by document type, beyond the
  * core ones. An index row carries a flag only once its path is declared in
  * `CONFIG.<Type>.compendiumIndexFields` and a client `getIndex()` has been

@@ -1,0 +1,1 @@
+- **Formation warnings, role hints and button tips say what the module does** (Formation window → warnings strip, Order tab role hints, Kit tab light and shutter buttons, trap attack throw hint, the disarm-or-discharge dialog, the experience share list). They name the state or the action and keep their page references, where they used to restate the rule or print its figure.

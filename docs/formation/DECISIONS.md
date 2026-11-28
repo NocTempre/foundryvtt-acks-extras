@@ -44,7 +44,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-08-29 — [The faked reveal uncovers the GROUND, never the contents](DECISIONS-through-v11.14.5.md#2026-08-29--the-faked-reveal-uncovers-the-ground-never-the-contents) — superseded in part by "2026-08-29 — SUPERSEDES the reveal ruling above: observations are remapped, not withheld"
 - 2026-08-29 — [SUPERSEDES the reveal ruling above: observations are remapped, not withheld](DECISIONS-through-v11.14.5.md#2026-08-29--supersedes-the-reveal-ruling-above-observations-are-remapped-not-withheld)
 - 2026-08-29 — [The true position is a SHADOW TOKEN, not a coordinate](DECISIONS-through-v11.14.5.md#2026-08-29--the-true-position-is-a-shadow-token-not-a-coordinate)
-- 2026-09-02 — [Swimming's printed magnitudes move to the register](DECISIONS-through-v11.14.5.md#2026-09-02--swimmings-printed-magnitudes-move-to-the-register) — superseded in part by "2026-11-17 — The water penalty is a size the Judge picks, the conditions its reason" (`WATER`'s keys and the per-condition cost)
+- 2026-09-02 — [Swimming's printed magnitudes move to the register](DECISIONS-through-v11.14.5.md#2026-09-02--swimmings-printed-magnitudes-move-to-the-register) — superseded in part by "2026-11-17 — The water penalty is a size the Judge picks, the conditions its reason" (`WATER`'s keys and the per-condition cost) and by "2026-11-28 — A proficiency's term on a crossing is its own imported row, read once" (the Swimming bonus clause)
 - 2026-09-07 — [A formation that turns has not gone anywhere](DECISIONS-through-v11.14.5.md#2026-09-07--a-formation-that-turns-has-not-gone-anywhere) — superseded in part by "2026-11-04 — The party token is the head of its column"; "2026-10-15 — The party sheet takes the character sheet's frame"; "2026-10-16 — The party is shown the hex it believes in, and the day's throw comes at its first step"; "2026-10-28 — A city's buildings are the city"; "2026-11-11 — The encounter throw ships no house modifier"; "2026-11-11 — Jumping, the fall, Spelunking and the street's dice are imported"; "2026-11-13 — Only what the module and the current system write is served" (docs/DECISIONS.md §29)
 - 2026-10-15 — [The sky keys on the calendar day, and the day change settles it](DECISIONS-through-v11.14.5.md#2026-10-15--the-sky-keys-on-the-calendar-day-and-the-day-change-settles-it)
 - 2026-10-15 — [The party sheet takes the character sheet's frame](DECISIONS-through-v11.14.5.md#2026-10-15--the-party-sheet-takes-the-character-sheets-frame) — superseded in part by "2026-10-15 — The country is read from the map, and the Judge's word stands over it"; "2026-11-25 — A party-sheet press follows ownership of what it writes (T-0792)" (the player seat's rails); "2026-11-25 — A member-owner presses the mode's own clock and day, and drops onto a place they own (T-0792)" (the delve's and the city's pace)
@@ -394,7 +394,7 @@ of a trap zone is now outside it and measured to the hole's rim, so at a reach
 of 0 it no longer reaches that trap; a trap zone on another elevation stays in
 reach as before.
 
-## 2026-11-17 — The squeeze's printed figures are imported, and Contortionism's bonus there is the passage's own
+## 2026-11-17 — The squeeze's printed figures are imported, and Contortionism's bonus there is the passage's own — SUPERSEDED IN PART 2026-11-28 (the wiggle's save term)
 
 **Ruled.** (Dungeon close-out plan §6 item 5, slice S14.)
 - A `squeezingProse` recipe in `TABLE_RECIPES.formation` reads the Squeezing passage (RR ch. 6, which runs on from the foot of one column to the head of the next, so its column is the page's whole width) into one window per figure. `assembleSqueezing` yields `chokepointFeet`, `contortionismBonus`, `escapeFeet` and `escapePenaltyStep` as flat keys of the `formation` document, beside `swimmingBonus` and the trap figures, listed in `PRODUCES` and in the feature's `expectTables`.
@@ -470,7 +470,7 @@ Slice S13 of the dungeon close-out (finding B13), on the owner's answer to OQ9: 
 | Drowning is held through the crossing's own path | A second status mechanism for drowning is already in the conditions registry and the row could simply read it | Medium: the held path is what End, a drop and a haul already release, and a hand-set Drowning stays untouched |
 | A player names a rescuer only among members they own | The drowning member's owner is the one with something at stake | Weak: a drowning character cannot name who rescues them in play, and the rescuer's owner is who acts |
 
-## 2026-11-17 — The squeeze's rows and the two escapes — SUPERSEDED IN PART 2026-11-18 (open question 1: a made throw carries a round's move) and 2026-11-25 (a seat that owns the party actor picks the Shape: the clause "The Shape pick is the Judge's")
+## 2026-11-17 — The squeeze's rows and the two escapes — SUPERSEDED IN PART 2026-11-18 (open question 1: a made throw carries a round's move) and 2026-11-25 (a seat that owns the party actor picks the Shape: the clause "The Shape pick is the Judge's") and 2026-11-28 (the wiggle's save term)
 
 **Ruled.** (Dungeon close-out plan §4 B1, §9 slice S15; the surface is the approved board's "Squeeze" and "PromptCard".)
 - A squeeze is a crossing kind. A member is squeezing, stuck or through; through is the existing `across` state, so every reader of settled members (Throw all, the relay, End) treats it as settled with no new branch. Stuck is held through the crossing's own path as the fourth status, appended last because the slot is in the effect's id.
@@ -987,3 +987,17 @@ Supersedes in part "The Camp's rung menus set a ladder by hand" (2026-11-27), wh
 - Routing a second Judge window's presses to the primary alone: it leaves a second Judge's own writes during the run exposed, which the one write does not.
 
 **Cost.** The one write is one failure domain: where it throws, no party is settled, and the watermark pays each back at the next day change. **Residual:** two Judge windows writing the ledger within one round trip of each other stay last-write-wins; this ruling shortens the settle's exposure from about 90 writes to one, it does not make the setting a compare-and-set.
+
+## 2026-11-28 — A proficiency's term on a crossing is its own imported row, read once
+
+**Supersedes in part** *Swimming's printed magnitudes move to the register (2026-09-02)*, its Swimming-bonus clause; and *The squeeze's printed figures are imported, and Contortionism's bonus there is the passage's own* and *The squeeze's rows and the two escapes* (both 2026-11-17), their wiggle clauses. **Evidence** (both squeeze entries are under 7 days old): the ability's effect is applied on no seat; the cookbook's Acrobatics, Cat Burglary and Contortionism rows are never written to an actor, so nothing applied them; a relayed press skips core's dialog; and the landing save's bonus (owner, 2026-11-17, "5a") is the same read. Implements *Jumping holds no printed value that already has an owner* (2026-08-15): what Acrobatics is worth to the save is the ability's own row, passed in.
+
+**Ruled.**
+- Each proficiency's own imported `modifier` row owns its term on a crossing, read once by `lib/typed-modifiers.mjs` `proficiencyTerm` (`PROFICIENCY_QUERIES`): Swimming (RR p. 119) on the swim throw, Acrobatics (RR p. 105) on the landing save, Contortionism (RR p. 109) on the wiggle's Paralysis save. Cat Burglary's query ships and nothing reads it yet. A holder with no row of their own reads the world's imported definition. No figure is ever zero: a holder whose row carries none is an absence.
+- The landing save and the wiggle hold the term on the figure core's `rollSave` reads (`withSaveShift`), so core's dialog and card carry it, and the verdict compares against the target less the term. A term an enabled Active Effect of the holder's own already writes adds 0 (`standAside`). Example: a Contortionism row of +2 on the Paralysis save takes 2 off the number the wiggle rolls against; with the effect applied on the actor the save already holds it, and the crossing adds nothing.
+- The tooltip names the term and the page the proficiency is imported from. A holder with no figure has no landing save to roll and no wiggle, for every seat, and the tooltip says the row carries none.
+- Kept as before: the squeezing throw and the push still read the imported `contortionismBonus`, since neither is a saving throw. `swimming.swimmingBonus` and `jumping.NO_ACROBATICS` stay exported and answer null.
+
+**Rejected.** `effect-scan.mjs` `abilityModifiers` as the reader: it drops unresolved rows and has no save filter, stand-aside or page. A zero for a holder with no row.
+
+**Cost.** A term needs the abilities import. Without it a swim by a holder, a precarious or charging landing by an acrobat and a contortionist's wiggle refuse until a Judge adds a row to the ability.

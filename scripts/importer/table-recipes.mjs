@@ -928,7 +928,6 @@ const SHARED_TABLE_RECIPES = {
           // One sentence names the conditions and then the penalty sizes a
           // Judge may set; the binding reads the sizes in printed order.
           { key: "water", find: "if the water is", take: "window", span: 120 },
-          { key: "proficiency", find: "has the swimming proficiency", take: "window", span: 40 },
           { key: "pace", find: "swimming movement", take: "window", span: 130 },
           { key: "sink", find: "adventurer sinks", take: "window", span: 50 },
           // The body's figure and its kit's share sit in one parenthesis.

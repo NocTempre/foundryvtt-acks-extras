@@ -53,13 +53,13 @@ import {
 } from "./formation-model.mjs";
 import { carriersOf } from "./mapper-kit.mjs";
 import { standsAs } from "./deployment.mjs";
-import { WATER, holdsSwimming, ownSwimSpeed, rescueStone, waterPenaltySteps } from "./swimming.mjs";
-import { chokepointFeet, escapeFeet, holdsContortionism, squeezeBotched } from "./squeezing.mjs";
+import { WATER, holdsSwimming, ownSwimSpeed, rescueStone, swimmingTerm, waterPenaltySteps } from "./swimming.mjs";
+import { chokepointFeet, contortionismTerm, escapeFeet, holdsContortionism, squeezeBotched } from "./squeezing.mjs";
 import { PACE_RATE_TABLE, paceTableOf } from "./climb-pace.mjs";
 import { settlePrompts } from "./crossing-prompt.mjs";
 import { PARTY_CHECKS, citedSource, partText, resolveCheck } from "./party-rolls.mjs";
-import { OBSTACLES, adventuringTarget, outcomeProvenance, readThrow, stretchFeet } from "./obstacles.mjs";
-import { NO_ACROBATICS, fallFigures, jumpAt, jumpDistance, jumpFaces, shortfallDie } from "./jumping.mjs";
+import { OBSTACLES, adventuringTarget, outcomeProvenance, outcomeWords, readThrow, stretchFeet } from "./obstacles.mjs";
+import { acrobaticsTerm, fallFigures, jumpAt, jumpDistance, jumpFaces, shortfallDie } from "./jumping.mjs";
 import {
   CLIMB_CHECK, CROSSING_STATUSES, DROWNING, ESCAPES, FOOTINGS, FOOTING_STATE, HANGING, LANDING, SETTLED, STALLED, STUCK, SWIMMING, WIGGLE_SAVE, climbUpRow, crossingHeld, crossingOfHolder,
   fallFromClimb, fallFromDepth, haulStep, heldAfter, isHanging, jumpResult, jumpRow, landingOutcome, landingRow, memberRow, rescueIsCircumstance, rescueRefusal, stepMember, swimRow,
@@ -460,10 +460,14 @@ function rowOf(formation, crossing, { member, actor }, { judge = game.user.isGM,
     };
     const gap = positive(crossing.gap);
     const row = jumpRow(gap ?? 0, { options, seat, standing, member: record });
-    // What Acrobatics is worth to the save is passed in as the logic's neutral figure.
-    const landing = landingRow(row, {
-      precarious: !!crossing.precarious, charging: !!crossing.charging, acrobatics: options.acrobatics, saveBonus: NO_ACROBATICS.saveBonus,
-    });
+    // What Acrobatics adds to the save is the holder's own row, read once; the landing carries it for its tooltip.
+    const term = options.acrobatics ? acrobaticsTerm(actor) : null;
+    const landing = {
+      ...landingRow(row, {
+        precarious: !!crossing.precarious, charging: !!crossing.charging, acrobatics: options.acrobatics, saveBonus: term?.bonus ?? null,
+      }),
+      term,
+    };
     const hanging = isHanging(record);
     // A jumper hanging at the edge climbs up: the member's own climb figure, on the climb rows' logic.
     const figure = hanging ? resolveCheck(actor, CLIMB_CHECK) : null;
@@ -552,13 +556,14 @@ function swimEntry(formation, crossing, { member, actor }, { seat, standing, rec
   const bodyEntry = bodyId ? crossingMembers(formation).find((e) => e.member.actorId === bodyId) : null;
   const hauled = bodyEntry ? { stone: rescueStone(carriedBy(bodyEntry.actor, load)) } : null;
   const turn = crossingTurn(formation, member);
+  const term = swimmingTerm(actor);
   const row = markLoad(swimRow({
-    encumbrance: stone, holds: holdsSwimming(actor), own: ownSwimSpeed(actor), speeds: swimSpeeds(actor, (stone ?? 0) + (hauled?.stone ?? 0), !!hauled),
+    encumbrance: stone, holds: holdsSwimming(actor), bonus: term?.bonus ?? null, own: ownSwimSpeed(actor), speeds: swimSpeeds(actor, (stone ?? 0) + (hauled?.stone ?? 0), !!hauled),
     conMod: monster && enteredScore(actor, "con") === null ? null : abilityMod(actor, "con"), penalty: swimPenalty(crossing), conditions: swimConditions(crossing),
     judgeMod: crossing.judgeMod, hauled, turn: turn && { combatId: turn.combatId, round: turn.round }, seat, standing, member: record,
   }), monster);
   const windedBy = forbiddenBy(conditionSet(actor.statuses ?? []), "run");
-  return { actor, member, swim: true, standing, row, record, stone, hauled, bodyId, turn, winded: windedBy.length > 0, windedBy };
+  return { actor, member, swim: true, standing, row, record, stone, hauled, bodyId, turn, term, winded: windedBy.length > 0, windedBy };
 }
 
 /* -------------------------------------------- */
@@ -841,6 +846,8 @@ function obstacleRowView(crossing, entry) {
     ? fallFromClimb({ kind: row.effective ?? crossing.kind, covered: row.covered, feet: positive(crossing.length), depth: crossing.depth })
     : null;
   const last = record?.last ?? null;
+  // The words come from the table as it stands; a record with no row pointer shows none.
+  const lastWords = outcomeWords(last?.outcomeRow) ?? "";
   const said = refusalText(row.refusal, actor);
   return {
     actorId: entry.member.actorId,
@@ -868,8 +875,8 @@ function obstacleRowView(crossing, entry) {
         total: last.total,
         natural: last.natural,
         tip: loc("crossing.tip.lastThrow", { natural: last.natural, total: last.total }),
-        outcome: last.outcome ?? "",
-        outcomeTip: last.outcome ? outcomeProvenance({ text: last.outcome }) : "",
+        outcome: lastWords,
+        outcomeTip: lastWords ? outcomeProvenance({ text: lastWords }) : "",
         success: last.success === true,
       }
       : null,
@@ -893,11 +900,21 @@ function saveName(landing) {
   return game.i18n.has(key) ? game.i18n.localize(key) : loc("crossing.landing.label");
 }
 
-/** A landing save's working as a tooltip: its name, a bonus where one is held, then the page. */
+/**
+ * A landing save's working as a tooltip: its name, the Acrobatics row's term
+ * where the member holds the proficiency (the figure it adds, a note that the
+ * save already holds it, or that the row carries none), then the landing's
+ * page and the page the proficiency is imported from.
+ */
 function landingTooltip(landing) {
+  const { term } = landing;
   const parts = [saveName(landing)];
-  if (landing.bonus) parts.push(loc("crossing.tip.landingBonus", { bonus: landing.bonus }));
-  return [...parts, citeFor("jumping") ?? jumpingRef()].join(" · ");
+  if (term) {
+    if (landing.bonus) parts.push(loc("crossing.tip.landingTerm", { name: term.label, bonus: signed(landing.bonus) }));
+    else if (term.value !== null) parts.push(loc("crossing.tip.termApplied", { name: term.label }));
+    else parts.push(loc("crossing.tip.noTerm", { name: term.label }));
+  }
+  return [...parts, citeFor("jumping") ?? jumpingRef(), term?.cite].filter(Boolean).join(" · ");
 }
 
 /**
@@ -938,6 +955,7 @@ function attemptRefusal(seen) {
   if (!seen.row.can) return seen.row.refusal?.cls === "absence" ? "absence" : seen.row.refusal?.reason ?? "member";
   if (!seen.gapSet) return "noGap";
   if (seen.landing.needed) {
+    if (seen.landing.refusal) return "absence";
     if (seen.actor.system?.saves?.[saveKeyOf(seen.landing)]?.value == null) return "noCell";
     if (shortfallDie() === null) return "absence";
   }
@@ -1549,7 +1567,10 @@ async function rollSwim(formation, crossing, seen) {
   return { ok: true, message, step: step.set.state, success };
 }
 
-/** A swimmer's target as a tooltip: each part with the actor's own figure, the water's conditions, then the page. */
+/**
+ * A swimmer's target as a tooltip: each part with the actor's own figure, the water's conditions, then the
+ * page the Swimming proficiency is imported from (`seen.term.cite`), or the chapter's reference where none was.
+ */
 export function swimTargetTip(seen) {
   const { row } = seen;
   if (row.target === null) return swimmingRef();
@@ -1558,7 +1579,7 @@ export function swimTargetTip(seen) {
     const conditions = part.conditions?.length ? ` (${part.conditions.map((key) => loc(`swimming.water.${key}`)).join(", ")})` : "";
     return `${words} ${part.value}${conditions}${judgePartSuffix(part, row.judgeModBy)}`;
   });
-  return [...parts, citeFor("swimmingBonus") ?? swimmingRef()].join(" · ");
+  return [...parts, seen.term?.cite || swimmingRef()].join(" · ");
 }
 
 /** The imported page of a swimming figure's table, or the chapter's reference where none was imported. */
@@ -1859,11 +1880,12 @@ function landingEntry(formation, actorId, { judge = true } = {}) {
  * Roll one member's landing save, from a GM client: the system's own `rollSave`
  * on the member, whose dialog and card are the system's. The row is read for a
  * Judge, so an unreachable gap or a member who is down warns and goes ahead,
- * and a jump nobody imported the figures for rolls nothing; a relayed player's
+ * and a jump nobody imported the figures for, or an acrobat whose row carries
+ * no figure, rolls nothing; a relayed player's
  * press (`judge` false) is refused wherever the Judge would be warned. Nothing is written
- * to the flag. The save's bonus is not an argument of the system's roll; a
- * situational bonus is the dialog's field. A card to the Judges records the
- * total.
+ * to the flag. The Acrobatics row's term is held on the figure the system's roll
+ * reads (`withSaveShift`), so the system's dialog and card carry it. A card to
+ * the Judges records the total.
  *
  * @param {object} formation
  * @param {string} actorId the member's actor id
@@ -1879,7 +1901,10 @@ export async function landFor(formation, actorId, { event = null, judge = true, 
   const { crossing, seen, refused } = landingEntry(formation, actorId, { judge });
   if (refused) return { ok: false, refused };
   if (!seen.landing.needed) return { ok: false, refused: "noSave" };
-  if (!seen.landing.can) return { ok: false, refused: seen.row.refusal?.cls === "absence" ? "absence" : seen.row.refusal?.reason ?? "member" };
+  if (!seen.landing.can) {
+    const why = seen.landing.refusal ?? seen.row.refusal;
+    return { ok: false, refused: why?.cls === "absence" ? "absence" : why?.reason ?? "member" };
+  }
   // The system's roll reads the save's cell unguarded and throws where a member has none.
   if (seen.actor.system?.saves?.[saveKeyOf(seen.landing)]?.value == null) return { ok: false, refused: "noCell" };
   const key = `${crossing.id}:${actorId}:landing`;
@@ -1888,7 +1913,8 @@ export async function landFor(formation, actorId, { event = null, judge = true, 
   inFlight.add(key);
   try {
     await beforeRoll?.();
-    const roll = await seen.actor.rollSave(saveKeyOf(seen.landing), { event });
+    const saveKey = saveKeyOf(seen.landing);
+    const roll = await withSaveShift(seen.actor, saveKey, -(seen.landing.bonus ?? 0), () => seen.actor.rollSave(saveKey, { event }));
     if (!roll) return { ok: false, refused: "cancelled" };
     const foot = [];
     if (seen.landing.warn) foot.push(loc("crossing.card.overRefusal", { reason: refusalText(seen.row.refusal, seen.actor) || loc("crossing.card.overRefusalBare") }));
@@ -2133,8 +2159,11 @@ async function attemptJump(formation, crossing, seen, { event, over }) {
   let slip = null;
   if (clears && seen.landing.needed) {
     const key = saveKeyOf(seen.landing);
-    const target = saveSpec(actor, key, { magical: false }).target;
-    const rolled = await actor.rollSave(key, { event });
+    // The term lowers the figure core rolls against, so the card and this verdict read the same target.
+    const bonus = seen.landing.bonus ?? 0;
+    const spec = saveSpec(actor, key, { magical: false }).target;
+    const target = spec === null ? null : spec - bonus;
+    const rolled = await withSaveShift(actor, key, -bonus, () => actor.rollSave(key, { event }));
     if (!rolled) {
       await writeMemberStep(formation, crossing.id, actorId, { state: LANDING, covered: 0, throws, jump: { face, distance, gap, clears, save: null, slip: null, footing: null } });
       return { ok: false, refused: "cancelled" };
@@ -2187,8 +2216,10 @@ function squeezeCoveredTip(row) {
 /** One way out's target as a tooltip: the figure it starts from, its parts, then the page. */
 export function escapeTargetTip(entry, name) {
   const way = entry.row.escape[name];
-  const cite = squeezeCite("escapeFeet");
-  if (way.target === null) return cite;
+  // The wiggle is a save the Contortionism row adds to: its page follows the escape's, and a holder's row with no figure is said.
+  const term = name === "wiggle" ? entry.term : null;
+  const cite = [squeezeCite("escapeFeet"), term?.cite].filter(Boolean).join(" · ");
+  if (way.target === null) return term && term.bonus === null ? [loc("crossing.tip.noTerm", { name: term.label }), cite].join(" · ") : cite;
   const head = name === "push"
     ? loc("crossing.squeeze.part.figure", { figure: entry.pushFigure?.target, source: entry.pushFigure?.source ? loc("crossing.squeeze.part.figureFrom", { source: entry.pushFigure.source }) : "" })
     : loc("crossing.squeeze.part.save", { save: saveName({ save: WIGGLE_SAVE }), base: entry.save.base });
@@ -2331,12 +2362,14 @@ function squeezeEntry(formation, crossing, { member, actor }, { seat, standing, 
   // The push itemizes Strength itself (`pushThrow`), so the figure is read without it.
   const pushFigure = resolveCheck(actor, PARTY_CHECKS.dungeonbashing, { strength: false });
   const holds = holdsContortionism(actor);
+  // What Contortionism adds to the wiggle's save is the holder's own row, read once.
+  const term = holds ? contortionismTerm(actor) : null;
   const row = markLoad(squeezeRow({
-    encumbrance: stone, holds, shape: crossing.shape === "squeeze" ? "squeeze" : "chokepoint", length: crossing.length, judgeMod: crossing.judgeMod,
+    encumbrance: stone, holds, saveTerm: term?.bonus ?? null, shape: crossing.shape === "squeeze" ? "squeeze" : "chokepoint", length: crossing.length, judgeMod: crossing.judgeMod,
     pushFigure, strMod: abilityMod(actor, "str"), save, turn: turn && { combatId: turn.combatId, round: turn.round }, seat, standing, member: record,
     speeds: { combat: memberSpeeds(actor, stone).combat },
   }), monster);
-  return { actor, member, squeeze: true, standing, row, record, stone, holds, turn, pushFigure, save };
+  return { actor, member, squeeze: true, standing, row, record, stone, holds, term, turn, pushFigure, save };
 }
 
 /** The squeeze crossing's setup for the template: the shape pick, the length and the Judge's modifier, each with the page. */

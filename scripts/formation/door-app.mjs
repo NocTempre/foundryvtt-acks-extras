@@ -337,6 +337,8 @@ export function installDoorControl() {
       name: "acksDoor",
       title: game.i18n.localize(`${LANG_PREFIX}.tool`),
       icon: "fa-solid fa-door-closed",
+      // Ahead of the trap tools (20, 21); an absent `order` sorts as NaN.
+      order: 19,
       button: true,
       visible: game.user.isGM,
       // One handler only: v13+ calls BOTH `onChange` and `onClick` on a

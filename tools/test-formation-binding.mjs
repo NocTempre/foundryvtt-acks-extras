@@ -366,7 +366,6 @@ const page = (lines) => lines.map((str, i) => ({ x: 320, y: 100 + i * 12, str })
 const SWIM_PAGE = [
   "Otters scoff at all of this.",
   "If the water is rough, then cold, then swift, a swimmer counts -6 or -11, or worse, against the eel king.",
-  "A gnome who has the swimming proficiency adds +3 to the tally, or so the gnomes say.",
   "Her swimming movement shrinks to one-third of whatever she would manage ashore.",
   "Each luckless adventurer sinks 6’ a round for every stone he hauls.",
   "A limp body hauled up counts its weight in encumbrance (call it 9 1/4 stone and two-thirds of the pack).",
@@ -393,11 +392,10 @@ const PACE_KEYS = ["climbPacePenalties", "crawlPacePenalties", "balancePacePenal
 const RATE_KEYS = ["climbPaceRates", "crawlPaceRates", "balancePaceRates"];
 const DOOR_PROSE = ["doorGrid", "bashProse"];
 const DOOR_KEYS = Object.keys(PRODUCES[FORMATION_DOC_ID]).filter((k) => DOOR_PROSE.includes(PRODUCES[FORMATION_DOC_ID][k]));
-eq("all eight figures assemble from the recipes' windows", Object.keys(engine).sort(),
+eq("all seven figures assemble from the recipes' windows", Object.keys(engine).sort(),
   Object.keys(PRODUCES[FORMATION_DOC_ID])
     .filter((k) => !["jumping", "fall", "spelunking", "spelunkingOutcomes", ...FRONTAGE_KEYS, ...TRAP_KEYS, ...SQUEEZE_PROSE_KEYS, ...PACE_KEYS, ...RATE_KEYS, ...DOOR_KEYS].includes(k)).sort());
 eq("the water penalty sizes, three conditions named and two sizes printed", engine.swimWaterPenaltySteps, [6, 11]);
-check("the proficiency bonus", engine.swimmingBonus === 3);
 check("the swimmer's share of speed", near(engine.swimSpeedShare, 1 / 3));
 check("the sink rate per stone", engine.sinkFeetPerStone === 6);
 check("the breath's base", engine.breathRounds === 7);
@@ -678,7 +676,7 @@ eq("nor from an undefined raw", assembleFormationTables(), {});
 eq("a partial read assembles only what it read",
   Object.keys(assembleFormationTables({ swimmingProse: { water: raw.swimmingProse.water } })), ["swimWaterPenaltySteps"]);
 eq("a drifted window costs its own figure and nothing beside it",
-  Object.keys(assembleFormationTables({ ...raw, swimmingProse: { ...raw.swimmingProse, breath: " whatever her lungs allow" } })).length, 7);
+  Object.keys(assembleFormationTables({ ...raw, swimmingProse: { ...raw.swimmingProse, breath: " whatever her breath allows" } })).length, 6);
 
 /* --- the import writes the WORLD layer, citing the raw tables' page -------- */
 services.resetServices();
@@ -699,7 +697,7 @@ eq("nor any carried-body figure", carriedBody(), { stone: null, gearShare: null 
 const cites = { swimmingProse: recipeCite(recipes.swimmingProse), restProse: recipeCite(recipes.restProse) };
 registerTable({ id: FORMATION_DOC_ID, source: TABLE_RECIPES.formation.source, cites, tables: raw }, { priority: PRIORITY.WORLD });
 const applied = await applyFormationImport();
-check("the import assembles all eight", applied.assembled.length === 8);
+check("the import assembles all seven figures", applied.assembled.length === 7);
 const written = writes.at(-1);
 check("into the WORLD layer", written?.opts.priority === PRIORITY.WORLD);
 check("the raw windows stay beside the engine tables", "swimmingProse" in written.doc.tables && "restInterval" in written.doc.tables);
@@ -713,9 +711,9 @@ check("the rest interval reads through", restInterval() === 4);
 check("the rescue load: the body whole and its kit's share", near(rescueStone(6), 9.25 + 6 * (2 / 3)));
 check("a swimmer's pace is the imported share of it", near(swimSpeed(90), 30));
 eq("the imported sizes read back in printed order", waterPenaltySteps(), [6, 11]);
-let t = swimmingThrow({ encumbrance: 20, proficient: true, penalty: waterPenaltySteps()[1], conditions: ["cold"] });
+let t = swimmingThrow({ encumbrance: 20, proficient: true, bonus: 3, penalty: waterPenaltySteps()[1], conditions: ["cold"] });
 eq("a chosen step raises the target and the bonus lowers it", [t.target, t.needed, t.unknown, t.conditions], [20 - 3 + 11, true, [], ["cold"]]);
-t = swimmingThrow({ encumbrance: 2, proficient: true });
+t = swimmingThrow({ encumbrance: 2, proficient: true, bonus: 3 });
 eq("a target the bonus takes to zero or below is no throw at all", [t.target, t.needed], [-1, false]);
 eq("breath and the sink rate", drowning({ conMod: 1, encumbrance: 4 }), { rounds: 8, feetPerRound: 24, depthAtDeath: 192 });
 
@@ -724,7 +722,7 @@ check("with nothing imported the steps are null, never an empty guess", waterPen
 t = swimmingThrow({ encumbrance: 5, penalty: 13, conditions: ["rough"] });
 eq("a typed penalty prices the throw with nothing imported", [t.target, t.needed, t.unknown], [18, true, []]);
 t = swimmingThrow({ encumbrance: 5, proficient: true, penalty: 13 });
-eq("the proficiency's bonus is what is missing", [t.target, t.needed, t.unknown], [null, null, ["swimmingBonus"]]);
+eq("the proficiency's term is what is missing", [t.target, t.needed, t.unknown], [null, null, ["swimmingTerm"]]);
 eq("an unencumbered swimmer in calm water needs no import", swimmingThrow({ encumbrance: 0 }).target, 0);
 check("an unknown rescue load is unknown, never nothing", rescueStone(6) === null);
 eq("an unknown drowning is unknown", drowning({ conMod: 1, encumbrance: 4 }), { rounds: null, feetPerRound: null, depthAtDeath: null });

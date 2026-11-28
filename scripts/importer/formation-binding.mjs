@@ -4,11 +4,13 @@
  * carried-body load and the swimming throw read them through
  * `formationValue`).
  *
- * One page holds the first eight figures (RR p. 271). The swimming paragraph
- * gives seven: the penalty sizes a Judge may set on the throw, in printed order
- * and apart from any one water condition, what the Swimming proficiency is worth, the share of speed a swimmer makes, the sink
+ * One page holds the first seven figures (RR p. 271). The swimming paragraph
+ * gives six: the penalty sizes a Judge may set on the throw, in printed order
+ * and apart from any one water condition, the share of speed a swimmer makes, the sink
  * rate per stone, a breath's base before Constitution, and the load a rescuer
  * hauls — the body's own figure and the share of its kit that comes with it.
+ * What the Swimming proficiency adds is its own imported row, read where the
+ * throw is made.
  * The rest paragraph gives the turns an unrested party may explore before it
  * is winded.
  *
@@ -71,7 +73,6 @@ export const PRODUCES = Object.freeze({
     carriedBodyStone: "swimmingProse",
     carriedGearShare: "swimmingProse",
     swimWaterPenaltySteps: "swimmingProse",
-    swimmingBonus: "swimmingProse",
     swimSpeedShare: "swimmingProse",
     sinkFeetPerStone: "swimmingProse",
     breathRounds: "swimmingProse",
@@ -908,9 +909,6 @@ export function assembleFormationTables(raw = {}) {
 
   const steps = parseWaterPenaltySteps(swim.water);
   if (steps) out.swimWaterPenaltySteps = steps;
-
-  const bonus = parseBonusMagnitude(swim.proficiency);
-  if (bonus != null) out.swimmingBonus = bonus;
 
   const pace = parseShareOf(swim.pace);
   if (pace != null) out.swimSpeedShare = pace;

@@ -138,7 +138,7 @@ ok("Acrobatics adds level to the score and stops at the cap, the caller's or the
   assert.equal(effectiveDex({ dex: 16, acrobatics: true, level: 14 }), 23, "the imported cap");
   assert.equal(effectiveDex({ dex: 16, acrobatics: true, level: 14, dexCap: 20 }), 20, "the caller's cap wins");
   assert.equal(effectiveDex({ dex: 16, level: 14 }), 16, "no Acrobatics, no raise");
-  assert.equal(NO_ACROBATICS.saveBonus, 0);
+  assert.equal(NO_ACROBATICS.saveBonus, null);
   resetTables();
 });
 

@@ -181,10 +181,11 @@ export function installDistrictControls() {
       add(walls, {
         name: "acksDistrictFromWalls",
         title: game.i18n.localize("ACKS-FORMATION.settlement.district.toolRegion"),
-        icon: "fa-solid fa-draw-polygon",
-        // Past the trap tools (20, 21) and the road tool (22) so the family's
-        // wall-loop tools stay grouped at the end of the row.
-        order: 23,
+        // Not the trap area's glyph: both tools sit on the same layer.
+        icon: "fa-solid fa-chess-rook",
+        // Past the door (19), trap (20, 21), road (22) and water (23) tools so
+        // the family's wall-loop tools stay grouped at the end of the row.
+        order: 24,
         button: true,
         visible: game.user.isGM,
         onChange: reportFailure(districtFromSelection),

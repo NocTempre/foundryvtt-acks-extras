@@ -8,13 +8,17 @@
     <div class="acks-extras-rewards-bar">
       <label class="acks-extras-rewards-field">
         <span>{{localize "ACKS-FORMATION.xp.total"}}</span>
-        <input type="text" inputmode="numeric" class="acks-extras-rewards-figure" data-field="total" value="{{xp.total}}" autocomplete="off">
+        <input type="text" inputmode="numeric" class="acks-extras-rewards-figure" data-field="total" value="{{xp.total}}" autocomplete="off"{{#if xp.negative}} aria-invalid="true" aria-describedby="{{@root.partId}}-xp-hint"{{/if}}>
       </label>
       <button type="button" data-action="dealExperience" {{#unless xp.canDeal}}disabled{{/unless}}>
         <i class="fa-solid fa-star" aria-hidden="true"></i> {{localize "ACKS-FORMATION.rewards.dealExperience"}}
       </button>
     </div>
+    {{#if xp.negative}}
+    <p class="hint" id="{{@root.partId}}-xp-hint" role="alert">{{localize "ACKS-FORMATION.xp.totalNegative"}}</p>
+    {{else}}
     <p class="hint">{{localize "ACKS-FORMATION.xp.totalHint"}}</p>
+    {{/if}}
     {{#if xp.rows.length}}
     <table class="acks-extras-rewards-table">
       <thead>
@@ -30,10 +34,10 @@
         <tr>
           <th scope="row">{{name}}</th>
           <td class="num" data-label="{{localize 'ACKS-FORMATION.xp.share'}}" data-tooltip-text="{{shareTip}}">{{share}}</td>
-          <td class="num" data-label="{{localize 'ACKS-FORMATION.xp.bonus'}}">
-            <span data-tooltip-text="{{bonus.tip}}">{{bonus.text}}</span>{{#if bonus.hint}} <span class="hint">{{bonus.hint}}</span>{{/if}}
+          <td class="num" data-label="{{localize 'ACKS-FORMATION.xp.bonus'}}"{{#if bonus.tip}} data-tooltip-text="{{bonus.tip}}"{{/if}}>
+            {{bonus.text}}{{#if bonus.hint}} <span class="hint">{{bonus.hint}}</span>{{/if}}
           </td>
-          <td class="num" data-label="{{localize 'ACKS-FORMATION.xp.gets'}}">
+          <td class="num" data-label="{{localize 'ACKS-FORMATION.xp.gets'}}" data-tooltip-text="{{gainTip}}">
             <strong>{{xp}}</strong>{{#if onRecord}}<br><span class="hint">{{localize "ACKS-FORMATION.xp.onRecord"}}</span>{{/if}}
           </td>
         </tr>

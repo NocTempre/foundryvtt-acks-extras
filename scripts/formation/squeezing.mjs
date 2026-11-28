@@ -11,11 +11,12 @@
  * `formationValue`, and each reads as unknown until it does.
  *
  * Contortionism's figure is the squeeze's own and the push's own; the wiggle
- * back is a saving throw, and the ability's effect modifies a saving throw
- * through the save's own path, so `wiggleShift` never reads the figure.
- * See docs/formation/DECISIONS.md, "The squeeze's rows and the two escapes".
+ * back is a saving throw, and the holder's own imported row adds to it
+ * (`contortionismTerm`, read once by the caller and passed to `wiggleShift`).
+ * See docs/formation/DECISIONS.md, "A proficiency's term on a crossing is its own imported row, read once".
  */
 import { hasCapability } from "../lib/capabilities.mjs";
+import { PROFICIENCY_QUERIES, proficiencyTerm } from "../lib/typed-modifiers.mjs";
 import { formationValue } from "./constants.mjs";
 import { bashStrBonus } from "./doors.mjs";
 import { hasAbility } from "./formation-model.mjs";
@@ -24,6 +25,19 @@ const CONTORTIONISM = /contortionism/i;
 
 /** What Contortionism adds to the squeeze and the push, or null until it is imported. */
 export const contortionismBonus = () => formationValue("contortionismBonus");
+
+/**
+ * What the Contortionism proficiency adds to the Paralysis save a wiggle back
+ * rolls, from the holder's own imported row (`proficiencyTerm`): `null` where
+ * the actor holds none, else the term with `bonus` as the figure the save adds.
+ * `bonus` is null while the holder's row carries none, and 0 where an Active
+ * Effect of the holder's own already writes it on the save.
+ * @param {object} actor
+ */
+export function contortionismTerm(actor) {
+  const term = proficiencyTerm(actor, PROFICIENCY_QUERIES.contortionism);
+  return term && { ...term, bonus: term.standAside ? 0 : term.value };
+}
 
 /** The length a narrowing must stay under to be a chokepoint, or null until imported. */
 export const chokepointFeet = () => formationValue("chokepointFeet");
@@ -91,22 +105,31 @@ export function plightPenalty(plight = 0) {
 
 /**
  * What raises the number a stuck member's wiggle back rolls against: their
- * encumbrance, the failed pushes' penalty, less the Judge's modifier. The
- * save's own target (the actor's stored figure with its conditions and
- * effects) is the caller's to add to; Contortionism is not in it, since the
- * ability's effect reaches a saving throw by its own route.
+ * encumbrance, the failed pushes' penalty, less the Judge's modifier and less
+ * what the holder's Contortionism row adds to the Paralysis save
+ * (`saveTerm`, from `proficiencyTerm`). The save's own target (the actor's
+ * stored figure with its conditions and effects) is the caller's to add to.
  *
+ * @param {object} [o]
+ * @param {number|null} [o.saveTerm] what the holder's row adds to the save: a
+ *   figure to take off the number, 0 for a member who holds nothing or whose
+ *   own effect already writes it, null for a holder whose row carries none
+ *   (`contortionismSave` in `unknown`, and no shift)
  * @returns {{shift: number|null, parts: Array<{key: string, value: number}>, unknown: string[]}}
  */
-export function wiggleShift({ encumbrance = 0, plight = 0, judgeMod = 0 } = {}) {
+export function wiggleShift({ encumbrance = 0, plight = 0, judgeMod = 0, saveTerm = 0 } = {}) {
   const stone = Math.max(0, Number(encumbrance) || 0);
   const owed = plightPenalty(plight);
   const mod = Number(judgeMod) || 0;
+  const blank = saveTerm === null || !Number.isFinite(Number(saveTerm));
+  const term = blank ? 0 : Number(saveTerm);
   const parts = [{ key: "encumbrance", value: stone }];
   if (owed.value) parts.push({ key: "plight", value: owed.value });
+  if (term) parts.push({ key: "contortionismSave", value: -term });
   if (mod) parts.push({ key: "judge", value: -mod });
-  if (owed.unknown.length) return { shift: null, parts, unknown: owed.unknown };
-  return { shift: stone + owed.value - mod, parts, unknown: [] };
+  const unknown = [...owed.unknown, ...(blank ? ["contortionismSave"] : [])];
+  if (unknown.length) return { shift: null, parts, unknown };
+  return { shift: stone + owed.value - term - mod, parts, unknown: [] };
 }
 
 /**

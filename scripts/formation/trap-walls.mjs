@@ -1,4 +1,4 @@
-/* global game, canvas, ui, fromUuid, Hooks, CONST */
+/* global game, canvas, ui, fromUuid, fromUuidSync, Hooks, CONST */
 import { MODULE_ID, TRAP_ITEM_TYPE } from "./constants.mjs";
 import { STATES } from "./trap-rules.mjs";
 import { chainWalls, pointSegmentDistance, segmentCrossing, segmentDistance } from "../lib/wall-geometry.mjs";
@@ -13,7 +13,8 @@ import {
   wallNear,
   wallSheetFields,
 } from "../lib/wall-layers.mjs";
-import { elementOf } from "../lib/util.mjs";
+import { associateLabels } from "../lib/a11y.mjs";
+import { elementOf, escape as esc } from "../lib/util.mjs";
 import { dropOnMapPlace } from "./region-place-row.mjs";
 
 /**
@@ -313,16 +314,41 @@ export function installTrapDrop() {
     // The sheet re-renders on every field touched; do not append a second copy.
     if (root.querySelector(".acks-extras-trap-drop")) return;
 
+    const say = (key, data) => game.i18n.format(`ACKS-FORMATION.traps.${key}`, data);
     const trap = wallTrap(wall);
+    const state = trap ? say(`state.${trap.state}`) : "";
+    // The item behind the row, read without a fetch. A seat that cannot see the
+    // item is told the state alone, so the row never names a trap it hides.
+    const item = trap?.trapUuid ? fromUuidSync(trap.trapUuid, { strict: false }) : null;
+    const mayName = !!item && (game.user.isGM || !!item.testUserPermission?.(game.user, "LIMITED"));
+    // Markup, every interpolated piece escaped: a trap's name is the Judge's text.
+    let target = esc(say("wallTrapNone"));
+    if (trap?.trapUuid) {
+      target = mayName
+        ? `<button type="button" class="acks-extras-trap-drop-open" data-tooltip-text="${esc(say("wallTrapOpen"))}">${esc(item.name)}</button> ${esc(say("wallTrapSet", { state }))}`
+        : esc(say(item ? "wallTrapSet" : "wallTrapMissing", { state }));
+    }
     const row = document.createElement("div");
     row.className = "form-group acks-extras-trap-drop";
-    row.innerHTML = `<label>${game.i18n.localize("ACKS-FORMATION.traps.wallTrapLabel")}</label>
-      <div class="form-fields"><span class="acks-extras-trap-drop-target">${
-        trap?.trapUuid
-          ? game.i18n.format("ACKS-FORMATION.traps.wallTrapSet", { state: game.i18n.localize(`ACKS-FORMATION.traps.state.${trap.state}`) })
-          : game.i18n.localize("ACKS-FORMATION.traps.wallTrapNone")
-      }</span></div>
-      <p class="hint">${game.i18n.localize("ACKS-FORMATION.traps.wallTrapHint")}</p>`;
+    // The state sits in an `<output>`, which a label can name; a bare span is
+    // not labelable.
+    row.innerHTML = `<label>${esc(say("wallTrapLabel"))}</label>
+      <div class="form-fields">
+        <output class="acks-extras-trap-drop-target">${target}</output>
+        ${trap ? `<button type="button" class="acks-extras-trap-drop-remove" data-tooltip-text="${esc(say("wallTrapRemove"))}" aria-label="${esc(say("wallTrapRemove"))}"><i class="fa-solid fa-xmark" aria-hidden="true" inert></i></button>` : ""}
+      </div>
+      <p class="hint">${esc(say("wallTrapHint"))}</p>`;
+
+    row.querySelector(".acks-extras-trap-drop-open")?.addEventListener("click", () => {
+      fromUuid(trap.trapUuid)
+        .then((doc) => doc?.sheet?.render(true))
+        .catch((err) => console.error(`${MODULE_ID} | trap open failed`, err));
+    });
+    row.querySelector(".acks-extras-trap-drop-remove")?.addEventListener("click", () => {
+      clearWallTrap(wall)
+        .then(() => app.render(false))
+        .catch((err) => console.error(`${MODULE_ID} | trap remove failed`, err));
+    });
 
     row.addEventListener("dragover", (event) => event.preventDefault());
     row.addEventListener("drop", (event) => {
@@ -340,6 +366,7 @@ export function installTrapDrop() {
     });
 
     wallSheetFields(root).append(row);
+    associateLabels(row);
   });
 }
 

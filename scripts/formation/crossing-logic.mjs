@@ -309,7 +309,9 @@ export function memberRow({
  * throw, and `stalled` after a miss that covered no ground. A stalled member's
  * throw, which a Judge's ruling brings in, continues from the stretches
  * covered. A member who is across or fell takes no step and comes back as they
- * stood; a stretch count that is no count stalls the member.
+ * stood; a stretch count that is no count stalls the member. A miss keeps in
+ * `last` the outcome row it read (`outcomeRow`, `{kind, which}`) and never the
+ * row's words, which are read from the table at render.
  *
  * @param {object} o
  * @param {{state?: string, covered?: number, throws?: number, last?: object}|null} [o.member]
@@ -336,7 +338,7 @@ export function stepMember({ member = null, stretches = null, read = null, natur
       total: Number.isFinite(total) ? total : null,
       success: read?.success === true,
       botch: read?.botch === true,
-      outcome: read?.outcome?.text ?? null,
+      outcomeRow: read?.outcomeRow ?? null,
     },
   };
 }
@@ -589,19 +591,32 @@ export function jumpRow(gapFeet, { options = {}, seat = {}, standing = null, mem
  * the row's own refusals let a seat press it. A plain landing asks for no
  * throw, so nothing is offered; a precarious one, or a charging jump, asks for
  * the save. The save inherits the row's refusals whole: an unknown jump stops
- * every seat, an unreachable gap warns a Judge and stops a player.
+ * every seat, an unreachable gap warns a Judge and stops a player. An acrobat
+ * whose Acrobatics row carries no figure is an absence refusal of the landing's
+ * own (`landingTerm`), so no save is rolled against a guess; it bites only
+ * where the landing asks for a save.
  *
  * @param {{can: boolean, warn: boolean}} row a `jumpRow` result
  * @param {object} [o]
  * @param {boolean} [o.precarious] the setup marks the far side precarious
  * @param {boolean} [o.charging] the jump is made charging
  * @param {boolean} [o.acrobatics] the member holds Acrobatics
- * @param {number} [o.saveBonus] what Acrobatics is worth to the save, passed in
- * @returns {{needed: boolean, save: string, bonus: number, can: boolean, warn: boolean}}
+ * @param {number|null} [o.saveBonus] what the member's Acrobatics row adds to the save (`proficiencyTerm`); null for an acrobat is an absence
+ * @returns {{needed: boolean, save: string, bonus: number|null, unknown: string[],
+ *   refusal: {cls: string, reason: string}|null, can: boolean, warn: boolean}}
+ *   `refusal` is the landing's own absence, null where the row's refusal stands
  */
-export function landingRow(row, { precarious = false, charging = false, acrobatics = false, saveBonus = 0 } = {}) {
+export function landingRow(row, { precarious = false, charging = false, acrobatics = false, saveBonus = null } = {}) {
   const asked = landingSave({ precarious, charging, acrobatics, saveBonus });
-  return { ...asked, can: asked.needed && !!row?.can, warn: asked.needed && !!row?.can && !!row?.warn };
+  const blank = asked.needed && asked.bonus === null;
+  const can = asked.needed && !!row?.can && !blank;
+  return {
+    ...asked,
+    unknown: blank ? ["landingTerm"] : [],
+    refusal: blank ? { cls: REFUSAL.absence, reason: "landingTerm" } : null,
+    can,
+    warn: can && !!row?.warn,
+  };
 }
 
 /** The footings a Judge picks after a failed landing, in the order a pick lists them. */
@@ -778,7 +793,7 @@ export const DROWNING = "drowning";
  * nothing still throws. A drowning member takes no throw and no pace. `can`
  * says a throw may be pressed from this seat, which a skipped row never offers.
  *
- * A holder's bonus that is not imported is an absence refusal, so no throw is
+ * A holder whose proficiency row carries no figure is an absence refusal, so no throw is
  * rolled against a guess. A water penalty the page does not let a Judge set
  * (`waterPenaltyAllowed`) is a permission refusal: a player is stopped and a
  * Judge is warned. Every other figure is null on its own, with the missing
@@ -790,6 +805,7 @@ export const DROWNING = "drowning";
  * @param {number|null} [o.encumbrance] the stone the member carries; null is a figure
  *   nobody has (a creature that carries nothing the module reads), an absence refusal
  * @param {boolean} [o.holds] the member holds Swimming
+ * @param {number|null} [o.bonus] what the member's Swimming row adds (`swimmingTerm`); null for a holder is an absence
  * @param {{combat: number|null, run: number|null}|null} [o.own] the member's own
  *   swim speed (`ownSwimSpeed`)
  * @param {{combat?: number, run?: number}} [o.speeds] the member's combat and
@@ -818,7 +834,7 @@ export const DROWNING = "drowning";
  *   rescue: {stone: number|null, parts: object[], unknown: string[]}|null}}
  */
 export function swimRow({
-  encumbrance = 0, holds = false, own = null, speeds = {}, conMod = 0, penalty = 0, conditions = [], judgeMod = 0, hauled = null, turn = null,
+  encumbrance = 0, holds = false, bonus = null, own = null, speeds = {}, conMod = 0, penalty = 0, conditions = [], judgeMod = 0, hauled = null, turn = null,
   seat = {}, standing = null, member = null,
 } = {}) {
   const state = member?.state ?? SWIMMING;
@@ -832,7 +848,7 @@ export function swimRow({
   if (sinking) refusals.push({ cls: REFUSAL.seat, reason: DROWNING });
   else if (turn && sameTurn(member?.thrownAt, turn)) refusals.push({ cls: REFUSAL.seat, reason: "thrown" });
 
-  const thrown = swimmingThrow({ encumbrance: stone, proficient: holds, penalty, conditions, judgeMod });
+  const thrown = swimmingThrow({ encumbrance: stone, proficient: holds, bonus, penalty, conditions, judgeMod });
   const unknown = [];
   const water = waterPenaltyAllowed(penalty);
   if (!exempt && !sinking) {
@@ -1074,6 +1090,8 @@ const positiveFeet = (value) => {
  * @param {object} o
  * @param {number|null} [o.encumbrance] the stone carried; null (a creature that carries nothing the module reads) is an absence refusal
  * @param {boolean} [o.holds] the member holds Contortionism
+ * @param {number|null} [o.saveTerm] what the holder's Contortionism row adds to the Paralysis save the wiggle rolls
+ *   (`contortionismTerm`); null for a holder is an absence refusal of the wiggle, and a non-holder's is not read
  * @param {"chokepoint"|"squeeze"} [o.shape] what the Judge says the narrowing is
  * @param {number|string|null} [o.length] the squeeze's length in feet
  * @param {number} [o.judgeMod] the Judge's modifier; positive lowers a target
@@ -1090,7 +1108,7 @@ const positiveFeet = (value) => {
  *   wiggle, push}`, each way `{target, parts, unknown, refusal, can, warn, plan}`
  */
 export function squeezeRow({
-  encumbrance = 0, holds = false, shape = "squeeze", length = null, judgeMod = 0, pushFigure = null, strMod = 0, save = null,
+  encumbrance = 0, holds = false, saveTerm = null, shape = "squeeze", length = null, judgeMod = 0, pushFigure = null, strMod = 0, save = null,
   turn = null, seat = {}, standing = null, member = null, speeds = null,
 } = {}) {
   const state = member?.state ?? SQUEEZING;
@@ -1139,13 +1157,14 @@ export function squeezeRow({
     const extra = [];
     let figure;
     if (name === "wiggle") {
-      const shift = wiggleShift({ encumbrance: carried ?? 0, plight, judgeMod });
+      const shift = wiggleShift({ encumbrance: carried ?? 0, plight, judgeMod, saveTerm: holds ? saveTerm : 0 });
       unknown.push(...shift.unknown);
       if (!Number.isFinite(save?.base)) {
         unknown.push("save");
         extra.push({ cls: REFUSAL.absence, reason: "noCell" });
       }
-      if (shift.unknown.length) extra.push({ cls: REFUSAL.absence, reason: "step" });
+      if (shift.unknown.some((name) => name !== "contortionismSave")) extra.push({ cls: REFUSAL.absence, reason: "step" });
+      if (shift.unknown.includes("contortionismSave")) extra.push({ cls: REFUSAL.absence, reason: "bonus" });
       figure = { target: shift.shift === null || !Number.isFinite(save?.base) ? null : save.base + shift.shift, parts: shift.parts };
     } else {
       const pushed = pushThrow({ figure: pushFigure, encumbrance: carried ?? 0, proficient: holds, plight, strMod, judgeMod });
