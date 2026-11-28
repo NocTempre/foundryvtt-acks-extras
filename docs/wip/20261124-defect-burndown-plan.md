@@ -119,6 +119,19 @@ started. A batch whose card is not yet started
 does not archive itself, since the card lives in its session; if the card
 lapses, the start prompt below opens the next batch.
 
+**Three lanes again from 2026-11-28, 13:45.** Asked "Start B24 and B25 now on
+spare nodes, beside B23?", the owner answered "Start both now". The queue
+orchestrator opened B24 on F-Test-1 and B25 on F-Test-4, beside B23 on
+F-Test-3. B24 and B25 do not wait for the batch before them to read closed,
+and no batch puts B24's or B25's start to the owner. The first of B23, B24 and
+B25 to close puts B26's start to the owner as a card; the other two put none.
+The release is cut by the last batch to close: the one that finds no row open
+past its own and every other batch row in the map closed. A batch that closes
+with another still running writes that into the map and leaves the release to
+it. Where two running batches reach the same file, each edits apart from the
+other's uncommitted hunks or waits for them to land (the batch map's lane
+rules).
+
 **The release follows the queue.** The owner was asked on 2026-11-27, "Cut a
 release of the seven pushed fixes now, ahead of the queue?", and answered
 "After the queue". So once no defect row remains, the last batch cuts one
