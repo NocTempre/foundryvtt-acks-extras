@@ -117,4 +117,104 @@ A runtime landing waits out a release window (exit 6) until the tag.
 
 ## Results
 
-(Appended as slices land.)
+**State, 2026-11-27.** S1, S2, S3, S4, S4b and S6 are built, landed and walked.
+S5 is not built, and this file stays as its hand-over until S5 lands or is
+dropped; everything else in it has moved into MODEL, DECISIONS, ROADMAP and
+TESTING. `topic/bta-gnosis` stays open for S5 and is closed when S5 is
+settled.
+
+**Landed.** One land, `acks-branch land bta-gnosis`, fast-forwarded `main` from
+`28e93163` to `469982d0`. The full gate ran green on that tip under the landing
+lease. Nothing is pushed. The commits, oldest first:
+
+| Sha | Slice |
+|---|---|
+| `32ca624b` | S1: By This Axe's own importer folder; the gnosis recipes move to `books/bta` |
+| `6d5b240f` | S2: the corruption kind, its register rows, the Overview select (D7) |
+| `efbc50da` | S1: the cell-gap glue width as a typography field |
+| `75c6cca1` | S1: the gnosis prose figures and their reader |
+| `cb72f18e` | S1: the silo baseline sheds the cell-gap entry |
+| `6acef8b5` | S1: `boxed` dropped, its two recipes identical under `centered` |
+| `1345bd99` | S6: a power worth several ranks grants every rank |
+| `b2ff4ef0` | S3: the procedure's pure core |
+| `71dd7f9b` | docs: award ranks and corruption kind into MODEL and DECISIONS |
+| `5d10cc7c` | S3: the `gnosis` procedure on the cast seam (D1, D2, D8) |
+| `78df16ff` | docs: the gnosis procedure |
+| `d802df69` | S4: the strip's stigma and corruption, Purify, the item sheet's set (D3 to D6) |
+| `ac21fedb`, `bff5ab99` | docs: who may press, and Purify's no-set split |
+| `8506dc66` | test-classes: the capacity count after the ceremony section joined the strip |
+| `8f8de0ac` | the lang root constants renamed `PREFIX`, so validate reads them as roots |
+| `68a8fc99`, `469982d0` | S4b: the portrait's step and the sets list on the Magic tab, and its docs |
+
+The slices before the landing were folded once on the unpushed topic under the
+standing approval for wording fixes: `176b6aed` and `6c311e03` into `048fba10`
+(identical tree), `4ca856ff` into `3d714146`, `2baed9e4` into `bbf3c8bf`. Two
+syncs and the land then rebased every topic sha, so the table's shas are the
+ones on `main`.
+
+**Walked**, all on F-Test-4, the batch's lane, with main's tree served through
+the node's link. Before each run the node was in step with the tree, nobody was
+seated, and ports 9533 to 9535 were free. The node was restarted after the land
+because `module.json` gained a stylesheet.
+
+- Before the land: the two unwalked importer steps ("The gnostic tables" step
+  4, BTA closed by a real reload; "By This Axe invocations" steps 1 to 3). All
+  passed. Log: `aia-tmp/live/20261127-bta-unwalked.log`.
+- After the land, a scratch walk over magic TESTING's "The invocation throw" and
+  "Stigma, corruption and the implement set" (steps 1 to 11), importer TESTING's
+  gnostic tables with the prose read, the corruption select and the three class
+  awards. The first run passed 44 of 50 checks (log
+  `aia-tmp/live/20261127-bta-landed.log`). Four failures were the walk's own
+  checks:
+  - a stylesheet probe that missed core's nested import;
+  - a window probe defeated by core's minified window class;
+  - the cost fact read at the wrong index;
+  - an overlay read on a frame that has no overlay at step 0.
+
+  The fifth was the corruption select on invocations imported before S2. A
+  rebuild through the entry picker, with By This Axe open, wrote every kind
+  under the same ids. The rerun passed 51 of 51 (log
+  `aia-tmp/live/20261127-bta-landed-2.log`), with no console error on either
+  seat after the recorders attached at `ready`. Every card the runs posted was
+  swept by id: 6 and 6 removed, none missing, none refused. The fixtures were
+  kept: `importer/bta-gnostic-caster`, `magic/gnosis-implements` and
+  `magic/gnosis-plain-item`.
+- Not walked: the portrait's step on core's own character sheet. The world
+  opens characters on the module's sheet, so only the shared hook and its
+  selector cover core's.
+
+**Findings on the way.**
+- F1, fixed in S3: a gnostic class set neither the spell switch nor a pool, so
+  its character sheet drew no Magic tab (`snapshot.mjs` `castsByGnosis`).
+- F2, not this batch's: one GM boot recorded a syntax error in a peer's file the
+  node had caught mid-save; every script parsed a minute later.
+- Reimport: a world that imported the invocations before S2 needs them
+  reimported to carry their kind. The `upgrading` changelog fragment says how,
+  and the importer recipe's step 1 records it.
+
+**Owner question, open.** Should the stigma step, the corruption step and Reset
+damage stay with any owner, or go to the Judge alone (DECISIONS, "Stigma,
+corruption, Purify and the implement set follow the owner of what they write";
+canvas https://claude.ai/artifact/DyscmRWo2r7x3fpzbSRMZT)?
+
+**Hand-over: S5, the invocations' effect rows.** A scout checked the shelf's
+per-level matrix (LOCAL-ONLY) against the spell-row vocabulary.
+- Already present: the invocation-level gate, the invocation-level scale, pick
+  groups and supersession by bounds.
+- Seventeen gaps, among them:
+  - a die scaled by level, and a step per so many levels;
+  - an effect on a failed save only, and a save category per row;
+  - a row's own duration and range;
+  - wall geometry;
+  - a hit-dice cutoff per row;
+  - a summons' materials and a count from a roll;
+  - the rules for an item an invocation makes;
+  - damage multiplied by the defender's kind;
+  - frequency and casting time per row;
+  - placement along a path;
+  - a corruption multiplier per invocation level.
+
+Some of the matrix could be authored today as bounded fixed-dice rows. An
+approximated partial set would resolve outcomes wrong, so S5 starts with an
+`architect` ruling on the vocabulary, after which `implementer` authors the
+rows. ROADMAP 3c, "What remains", carries the same row.

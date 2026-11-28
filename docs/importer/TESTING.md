@@ -4255,7 +4255,12 @@ tracked or swept.
    range, a duration and one list whose source is gnostic at the level the
    page's tag prints, and a description holding the base text and every
    level paragraph, no worked example and no next entry's text. The fifth is
-   named from the page, not "Invocation 5".
+   named from the page, not "Invocation 5". Each carries the corruption kind
+   its register row authors (`flags["acks-extras"].spell.corruption`), and its
+   Overview's Corruption select reads it; the rebuild writes each over under
+   its own id (`_stats.createdTime` unchanged, `modifiedTime` new). The rows
+   rebuild only with By This Axe open on the picking seat: with it closed the
+   picker settles, warns that entries were left, and writes nothing.
 2. Same picker: tick the two gnostic classes, *Reimport*.
    *Observable:* each class's Casting tab shows its gnosis row's spell list:
    four entries on one class, one on the other, each opening the spell
