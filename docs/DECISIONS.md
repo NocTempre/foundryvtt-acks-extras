@@ -784,3 +784,23 @@ during its build.
 
 **Cost.** A regression on a surface no kept suite covers is found by the next
 change's own check, in use or by a report.
+
+## 2026-11-28 — The high-upkeep suites, the walk scripts and the MODEL and TESTING documents are cut
+
+**New evidence.** The entry above left what had landed "until the owner says".
+The owner said, the same day: "prune main down", "Git history stays", "the
+only thing that is repeatable is the import skin", and of the feature MODEL
+documents, "Cut MODEL too".
+
+**Ruled.** 193 files leave `main`: 70 suites outside the importer, picked by
+how often they were rewritten beside the runtime they cover; 80 walk scripts
+and their 2 kits; 21 TESTING recipes; 20 MODEL documents. They stand at
+`parked/unjustified-checks` (857d6310). Kept: the importer's 154 suites, 218
+others that cost little to keep, the toolchain's, the walk runner, the smoke
+walk and one importer walk. How a feature works now is read from its code. A
+pointer at a cut document is dropped by the work that next touches its file.
+The commit tool refuses a change that adds more checks and documents than
+product (`refuseUpkeep`).
+
+**Cost.** A surface whose suite was cut has no offline check, and a reader new
+to a feature has no prose account of it.

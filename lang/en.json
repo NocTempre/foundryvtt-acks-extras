@@ -3735,7 +3735,7 @@
       "mapperDown": "{names} cannot work the kit: the module draws no map for this party and the scene's measurements read \"?\" (RR ch. 6, Marching and Mapping).",
       "mapperNoProficiency": "No mapper who can work has the Mapping proficiency: the module warps the saved map and reads the scene's measurements vague (RR ch. 6, Marching and Mapping).",
       "noLight": "No lit light source — the party cannot see (unless members have shadowy senses or lightless vision).",
-      "winded": "Winded: the party cannot charge or run until it rests (RR p. 271).",
+      "winded": "Winded: the party cannot charge or run until it rests (RR p.271).",
       "restDue": "A rest is due. Turns since rest: {n}/{max} (RR p.271).",
       "roleNoKit": "{name} holds the {role} role without the kit it needs: {items}.",
       "hostileMember": "Hostile, and still in the party: {names}. Nothing is changed; the Judge decides whether they stay.",

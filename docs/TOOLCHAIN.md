@@ -52,9 +52,8 @@ acks-<feature>/
     pack-data.mjs          Module-owned document content; exports `packs` map
     validate.mjs           Validator
     test-logic.mjs         (optional) module-owned pure-logic tests
-  docs/                    Four kinds, one question each — see the repo's own
-    <feature>/MODEL.md       docs/README.md. How it works now (reuse → extend →
-    <feature>/DECISIONS.md   enhance → invent); why, dated and append-only;
+  docs/                    One question each — see the repo's own
+    <feature>/DECISIONS.md   docs/README.md. Why, dated and append-only;
     <feature>/ROADMAP.md     what is not built; and guides/ for the user-facing
     guides/<feature>.md      how-to that release snapshots illustrate (§4b).
   (rules extracts are NOT in the repo — see "Rules extracts" below)
@@ -596,7 +595,6 @@ per-module required publications live in the README "## License" section. Full r
 reuse core system documents and fields; extend only with genuinely new data in
 `flags["<module-id>"]`; enhance with alternate sheets/wrappers (libWrapper)
 rather than replacements; invent nothing the system already provides.
-`docs/MODEL.md` in each module records how that module applies this.
 
 **The system repo is a REFERENCE, not a target.** `C:\Proj\foundryvtt-acks-core`
 (the `acks` system) is read-only to module work: read it to learn what core
@@ -609,7 +607,7 @@ program, never as a side effect of module work.
 core behavior genuinely must be wrapped, shimmed, or superseded, that lives in
 `acks-extras/scripts/lib/` — the family's single sanctioned place for it. A
 feature patches core directly only when the behavior is unique to that feature's
-domain, and its `docs/<feature>/MODEL.md` says why it did not belong in the lib.
+domain, and its `docs/<feature>/DECISIONS.md` says why it did not belong in the lib.
 **One owner per wrapped core method**: two callers wrapping the same method in
 different directions is the failure this rule exists to prevent, and
 `tools/validate-extra.mjs` now fails on a second libWrapper registration against

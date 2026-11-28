@@ -81,8 +81,8 @@ the full pipeline (build + validate, no publish) is available anytime:
    section from the fragments and deletes them.
 3. **Preflight at the bump.** `node tools/release-preflight.mjs --live-pending`
    — a red result stops the release. It lists the smoke walk as still to run
-   and notes each changed surface that has no `docs/<feature>/TESTING.md`; its
-   header carries every check.
+   and notes each changed surface, a note that asks for nothing; its header
+   carries every check.
 4. **The release commit.** Run `npm run build:packs` (commit `packs/_source`
    if it changed). Where it fails on a running world's pack locks, shut that
    world down first. Where the machine file reserves that server for the

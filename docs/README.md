@@ -10,16 +10,13 @@ this file only indexes what this repo has.
 - [DECISIONS.md](DECISIONS.md) — repo-level: namespacing, flag scope, the macro pack,
   the docs site and its guards, and the toolchain's rulings.
 - [ROADMAP.md](ROADMAP.md) — repo-level: magic, the domain-module family.
-- [TESTING.md](TESTING.md) — repo-level: the entry point and the namespace load at all,
-  and walking a shipped macro.
 - [GALLERY.md](GALLERY.md) — one row per feature: guide, and the release its
   screenshot came from.
 - [guides/](guides/) — user-facing how-to, one per feature area.
-- [../tools/live/](../tools/live/README.md) — the live walks: the release
-  gate's live half as code, one walk per recipe area, run by
-  `node tools/live/run.mjs`; each `TESTING.md` names its walk.
+- [../tools/live/](../tools/live/README.md) — the walk runner and the smoke
+  walk, the release gate's live half, run by `node tools/live/run.mjs`.
 
-Per-feature: `abilities`, `battlemap`, `character-sheet`, `classes`,
+Per-feature, a `DECISIONS.md` and where work is open a `ROADMAP.md`: `abilities`, `battlemap`, `character-sheet`, `classes`,
 `domains`, `equipment`, `factions`, `formation`, `henchmen`, `importer`, `influence`, `lib`,
 `location`, `magic`, `magic-items`, `markets`, `monsters`, `scene-search`, `treasure`, `vehicles`.
 The `lib` feature additionally splits by topic (API, GROUPS, ORGANISATION, PLACES, FOLLOWER-CARD)
@@ -70,8 +67,7 @@ Three more conditions belong to the compendia reference. The sync exits
 non-zero when the README, a guide or a hand-written site page names a
 compendium pack `module.json` declared once and declares no longer
 ([DECISIONS.md](DECISIONS.md) §20). It does the same for a macro the pack held
-once and holds no longer, and for that name it also reads the repo's own
-`TESTING.md` and each feature's `MODEL.md` and `TESTING.md` (§22). Both checks
+once and holds no longer (§22). Both checks
 read git history, so a shallow checkout, CI's included, prints a note for each
 and checks nothing. It also exits non-zero when a compendium type the importer
 keeps has no brief in `tools/extract-library.mjs`, which is where the site

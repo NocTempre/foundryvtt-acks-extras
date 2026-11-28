@@ -30,6 +30,8 @@ at 857d6310.
 - The fixes landed on 2026-11-28 from T-0908 to T-0974 have had no live look.
 - T-0928, T-0929 and T-0941 hold work their ledger notes point at.
 - `tools/test-class-registry.mjs` refused one landing and passes alone.
+- `tools/release-preflight.mjs` check 2 still lists a recipe for each changed
+  surface. None exists now; the check and its suite cases are to be removed.
 
 ## Start prompt
 

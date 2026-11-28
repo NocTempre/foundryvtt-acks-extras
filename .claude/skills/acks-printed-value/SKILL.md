@@ -94,8 +94,8 @@ the `take` kinds.
    the field is blank, its tooltip names the page, and nothing throws; an
    override set in the Ruledata Browser
    wins and reverts.
-8. **Docs**: a `MODEL.md` sentence the change makes false is corrected, and
-   the ROADMAP row is deleted in the same commit. A `DECISIONS.md` entry only
+8. **Docs**: a comment or guide sentence the change makes false is corrected,
+   and the ROADMAP row is deleted in the same commit. A `DECISIONS.md` entry only
    where something was ruled. The commit message carries counts and page references, no values.
 
 ## When it cannot be done as written

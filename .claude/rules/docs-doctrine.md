@@ -2,13 +2,14 @@
 
 ## The documents
 
-Four kinds, one question each — a repo's `docs/README.md` indexes its own.
+One question each — a repo's `docs/README.md` indexes its own. How a feature
+works now is its code and the comments in it: no MODEL document and no
+live-test recipe is kept (`docs/DECISIONS.md`, 2026-11-28).
 **Nothing is stated in two places:** a fact lives at the deepest level where
 it is entirely true, and rises only when a second sibling needs it (symbol →
 file → feature → repo). A fact owned by one feature stays there and the
 other points at it; a pointer is not duplication.
 
-- `docs/<feature>/MODEL.md` — how it works now. Present tense.
 - `docs/<feature>/DECISIONS.md` — dated: what was ruled, what was rejected,
   what it cost. Each entry opens `## YYYY-MM-DD — <title>`. Append-only; a
   superseded entry stays, its heading marked `— SUPERSEDED <date>` (or `IN
@@ -30,15 +31,6 @@ other points at it; a pointer is not duplication.
   — one changelog bullet, written with its change; the release compiles and
   deletes them (`tools/logs.mjs compile`), and nothing is written into
   `CHANGELOG.md` by hand before then.
-- `docs/<feature>/TESTING.md` — the surface's live-test recipe: **fixtures to
-  find or build, each with its marker → steps to walk → the observable that
-  proves each → teardown, where setup is the subject.** It
-  records the non-obvious drive mechanics live testing discovers (how a thing
-  is actually created, which API finds it, what a real user gesture looks
-  like scripted), so the next session walks in minutes what the last one
-  learned in hours. Written only where the owner asks (`CLAUDE.md`, "Sizing
-  the task"); the preflight's note of a surface without one asks for nothing.
-  A repo with a flat `scripts/` keeps one `docs/TESTING.md`.
 - `docs/guides/<feature>.md` — user-facing how-to, where screenshots land
   when the owner asks for them. `docs/GALLERY.md` indexes them. **A guide step or a changelog
   bullet that names a control says where it is**, as a path from what Foundry
@@ -48,7 +40,7 @@ other points at it; a pointer is not duplication.
   path once and later mentions name the window; a changelog bullet carries
   the path itself, since it is read alone.
 - `docs/<feature>/wip/` — in-flight audits/plans/proposals only. When the
-  work lands, its substance moves into the three above and **the artifact is
+  work lands, its rulings move into DECISIONS, its unbuilt rows into ROADMAP, and **the artifact is
   deleted in the same session** — a wip file that outlives its work reads as
   design intent when it is history. Nothing permanent is named AUDIT, PLAN
   or PROPOSAL.

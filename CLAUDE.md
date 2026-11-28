@@ -13,8 +13,8 @@ When something worth keeping is learned, walk down and stop at the first match:
    rule, a hook, a preflight check) and delete the prose it replaces.
 2. True of the toolchain or of all work here, durably → `docs/TOOLCHAIN.md`,
    or a `.claude/rules/` file.
-3. True of one feature → `docs/<feature>/` (MODEL / DECISIONS / TESTING), or
-   the repo-level docs.
+3. True of one feature → a comment at the code it governs, or
+   `docs/<feature>/DECISIONS.md` where something was ruled.
 4. True only of this machine → `C:\Proj\acks-rules\TEST_ENVIRONMENT.md`.
 5. Tentative or unconfirmed → auto-memory, until it earns a tier above.
 
@@ -197,11 +197,11 @@ renders and hides exactly this.
   shared `lib` subsystem** (`acks-extras/scripts/lib/` — its `README.md` is
   the index; check it before writing any helper). Patch core from a feature
   only when the behavior is unique to that feature's domain, and record why in
-  `docs/<feature>/MODEL.md`. One owner per wrapped core method.
+  `docs/<feature>/DECISIONS.md`. One owner per wrapped core method.
 
 ## Documentation
 
-`docs/<feature>/{MODEL,DECISIONS,ROADMAP,TESTING}.md` + `docs/guides/` —
+`docs/<feature>/{DECISIONS,ROADMAP}.md` + `docs/guides/` —
 kinds, dedup law ("nothing is stated in two places"), wip/ lifecycle, and the
 comment/docstring rules are all `.claude/rules/docs-doctrine.md`. Read it
 before writing any doc, comment, or changelog prose.

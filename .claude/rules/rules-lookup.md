@@ -23,7 +23,7 @@ material starts at the Compatibility Guide, not at the core books.
    structure, never spacing: real extraction welds words together; write
    seams as `\s*`, not `\s+`.)
 2. **`C:\Proj\acks-rules\<feature>\RULES.md`** and the owning module's
-   `docs/<feature>/MODEL.md` / `DECISIONS.md` — rulings this family already
+   `docs/<feature>/DECISIONS.md` — rulings this family already
    made. A "maybe intentional" report is usually answered here, not in a book.
 3. **`C:\Proj\acks-reference\ACKSII\*.pdf`** — **only** where 1 and 2 both
    have a gap, or when explicitly asked to double-check the printed page.

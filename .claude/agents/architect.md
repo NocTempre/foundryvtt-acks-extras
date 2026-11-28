@@ -13,7 +13,7 @@ analysis, or root-cause findings — you never edit files.
 
 - Doctrine lives in the `.claude/rules/` files and
   `docs/TOOLCHAIN.md`; feature intent lives in
-  `docs/<feature>/MODEL.md` and `DECISIONS.md`. Read the relevant ones before
+  `docs/<feature>/DECISIONS.md`. Read the relevant ones before
   proposing anything; a design that contradicts a documented decision must
   name the entry it supersedes and the new evidence.
 - Design order is **reuse → extend → enhance → invent**: what does core

@@ -302,10 +302,6 @@
     "tools/find-dead-config.mjs",
     "tools/validate-extra.mjs",
     "tools/validate.mjs",
-    "tools/test-lib.mjs",
-    "tools/test-influence.mjs",
-    "tools/test-formation-flows.mjs",
-    "tools/test-equipment.mjs",
     "tools/test-classes.mjs",
     "tools/test-henchmen.mjs"
    ],

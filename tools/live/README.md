@@ -1,9 +1,8 @@
 # Live walks
 
-The live half of the release gate, as code. `tools/release-preflight.mjs` names
-the `docs/<feature>/TESTING.md` recipes for every surface changed since the
-last tag; a walk here drives a recipe's sections against the running test world
-and prints PASS or FAIL for each observable the recipe names. The rules a walk
+The live half of the release gate, as code. A walk here drives a surface on
+the running test world and prints PASS or FAIL for each observable it names.
+The release's gate is the smoke walk, `window-contract.mjs`. The rules a walk
 obeys are `.claude/rules/live-testing.md`; this file is only what a walk is and
 how one is run. Nothing under `tools/` ships, and the IP scan reads it like the
 rest of the directory.
@@ -17,8 +16,8 @@ The machine's values arrive as environment variables, from its
 node tools/live/run.mjs
 ```
 
-runs every walk, and `node tools/live/run.mjs markets henchmen` runs the named
-ones in that order. A walk takes both seats, so one runs at a time on a seat
+runs every walk, and `node tools/live/run.mjs window-contract` runs the named
+ones in the order given. A walk takes both seats, so one runs at a time on a seat
 pair, and a peer session's run on the same pair is waited for: the runner
 refuses to start while a browser already answers on either seat's port,
 because a second driver would attach to the first walk's browser and drive the
@@ -71,7 +70,7 @@ claimed or deferred. A new attempt of the walk drops the classification.
 
 - imports the driver from `./_driver.mjs` and its seats and paths from
   `./_env.mjs`, and names no path, port, world, user or book of its own;
-- finds each fixture by the marker its recipe names, or builds it carrying
+- finds each fixture by the marker its header names, or builds it carrying
   one (`api.fixture`), and brings it to the shape a step needs at that step's
   start; it deletes only in a section whose subject is setup, by the run's
   own ids (`api.retire`, `api.sweepTracked({only})`), as live-testing step 4
@@ -90,13 +89,11 @@ claimed or deferred. A new attempt of the walk drops the classification.
 - asserts a toast by the text that names its fixture, never by the tray
   being empty: the importer opens the shelf's books after `ready` and
   toasts each one on its own schedule, minutes into a walk;
-- prints `== <section> ==` per recipe section, `PASS  <observable>  <detail>`
+- prints `== <section> ==` per section, `PASS  <observable>  <detail>`
   or `FAIL  <observable>  <detail>` per check and `WALK ERROR:` on a throw,
   and exits non-zero on any FAIL;
 - prints `GAP   <observable> (ROADMAP: <row>)  <detail>` instead of FAIL where
   a check fails showing the signature of a gap its feature's `ROADMAP.md` row
   names. The runner counts a GAP and does not fail on it. A failure without
   that signature is still a FAIL, and once the row is built the check passes
-  and the GAP comes out with it;
-- lists in its header the recipe sections it covers, and the recipe points
-  back at it by name.
+  and the GAP comes out with it.

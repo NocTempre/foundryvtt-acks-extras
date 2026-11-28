@@ -167,8 +167,7 @@ style feedback — and `confirmed-defect` verdicts to flag any tripwire
 ### False report — works as coded and as intended
 
 The claim carries an evidence obligation in both halves: the code path
-(quoted, `file:line`) and the intent (the guide, `docs/<feature>/MODEL.md`,
-`DECISIONS.md`, or a book citation). When live reproduction is feasible,
+(quoted, `file:line`) and the intent (the guide, `docs/<feature>/DECISIONS.md`, or a book citation). When live reproduction is feasible,
 attempt it — "works as coded" read from source alone has been wrong in this
 family before (`DialogV2` strips attributes; correct code behind a stripped
 attribute is unreachable). If the intent is real but written down nowhere a

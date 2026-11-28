@@ -58,10 +58,9 @@ test server tags one (TOOLCHAIN §4a).
    reuses it instead of building it again; a sweep at the end of every walk
    spends the next walk on setup that is already proven. A fixture is found
    again by its **marker**, `flags.world.fixture` set to the
-   `<feature>/<name>` its recipe gives it, and never by its document name,
-   which two sessions spell alike as a matter of course. A recipe's fixtures
-   section names each marker and how to build the fixture when nothing
-   carries it. The capture driver's `api.fixture(marker, kind, data)` is the
+   `<feature>/<name>` the check that built it gave it, and never by its
+   document name, which two sessions spell alike as a matter of course. The
+   capture driver's `api.fixture(marker, kind, data)` is the
    lookup: it returns the one document carrying the marker, or builds one
    from `data` carrying it and tracks that, and it throws on two, since a
    twin is two runs that both missed and both built. A document with no
@@ -81,7 +80,7 @@ test server tags one (TOOLCHAIN §4a).
    surface. Before driving one, find out who is seated (Concurrency, below);
    where a peer is on the same surface, build your own: connect with
    `own: <tag>`, and every marker the run looks up or builds becomes
-   `<feature>/<name>@<tag>`, which never meets the recipe's or a peer's.
+   `<feature>/<name>@<tag>`, which never meets the plain marker or a peer's.
 
    **Delete a fixture only where setup is the subject.** A check of how a
    document comes to exist or stops existing needs it absent: a create path
