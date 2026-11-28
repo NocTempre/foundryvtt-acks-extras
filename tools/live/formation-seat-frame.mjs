@@ -252,15 +252,23 @@ const P = {
   },
 
   /** The Deal XP dialog, answered with a small total. */
+  /** The Rewards window's Experience section: type the total, wait for the redraw that enables the press, press, close the window. */
   dealXp: async ({ total }) => {
     const H = globalThis.__sf;
-    const input = await H.poll(() => document.querySelector('.acks-extras-scroll input[name="total"]'), { tries: 30, every: 100 });
+    const win = () => document.querySelector(".acks-extras-rewards-window");
+    const input = await H.poll(() => win()?.querySelector('input[data-field="total"]'), { tries: 30, every: 100 });
     if (!input) return { dialog: false };
     input.value = String(total);
     input.dispatchEvent(new Event("input", { bubbles: true }));
-    const ok = input.closest("dialog, .application")?.querySelector('button[data-action="ok"]');
+    // The window draws again once typing rests, replacing the button it enables.
+    const ok = await H.poll(() => {
+      const b = win()?.querySelector('button[data-action="dealExperience"]');
+      return b && !b.disabled ? b : null;
+    }, { tries: 30, every: 100 });
     ok?.click();
     await H.sleep(2000);
+    const app = [...foundry.applications.instances.values()].find((a) => a.rendered && a.options?.classes?.includes("acks-extras-rewards-window"));
+    await app?.close({ animate: false });
     return { dialog: true, pressed: !!ok };
   },
 
