@@ -38,8 +38,10 @@ import {
   noTokenSize,
   receiveStack,
   sizeFromEcology,
+  wornItems,
   wouldCycleGroup,
 } from "./group-logic.mjs";
+import { ORG_PROTOTYPE_FLAG } from "./org-write-logic.mjs";
 import { registerGroupCombat, whisperJudges } from "./group-combat.mjs";
 import { isPrimaryGM, makeLoc, replacementToken } from "./util.mjs";
 
@@ -1143,8 +1145,16 @@ export async function detach(group, stackKey, memberKey, { folder = null } = {})
   const snap = foundry.utils.deepClone(stack.template?.snapshot ?? {});
   if (!snap.type) return null;
   delete snap._id;
-  // The member delta overlays the snapshot. `system`/items/name from the delta win.
-  const data = foundry.utils.mergeObject(snap, cleanDelta(member.delta), { inplace: false });
+  // The member delta overlays the snapshot. `system`/name from the delta win; the items are
+  // what the body wears (the snapshot's less its tombstones, plus the delta's), never the delta's
+  // entries as they stand, which include the tombstones.
+  const delta = cleanDelta(member.delta);
+  const items = wornItems(snap.items, delta.items);
+  delete delta.items;
+  const data = foundry.utils.mergeObject(snap, delta, { inplace: false });
+  data.items = items;
+  // The snapshot of a stack's own base carries that base's marks; the actor made from it is nobody's template or prototype.
+  if (data.flags?.[MODULE_ID]) for (const flag of ["templateFor", ORG_PROTOTYPE_FLAG]) delete data.flags[MODULE_ID][flag];
   data.name = member.name || memberName(stack, member);
   data.folder = folder ?? null;
   foundry.utils.setProperty(data, "prototypeToken.actorLink", true);
