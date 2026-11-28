@@ -2445,7 +2445,7 @@ The owner, 2026-11-25: "follow foundry permissions, don't invent new ones"; 2026
 - **D4, Purify, has no confirm window.** It acts at once and posts a card with an Undo for the caster's owners. A confirm is a gate the owner never asked for, and the card is the record a Judge reads to move the clock.
 - **Who may press is one predicate**, `mayWriteCeremony`: the seat's ownership of the document the press writes. The canvas drew the stigma step, the corruption step and Reset damage for the Judge alone, and 3c answer D says "the Judge's reset is how a damaged set recovers". The owner's later ruling on Foundry permissions governs until the owner rules otherwise, and the question is put to the owner with the canvas: should those three presses stay with an owner, or go to the Judge alone? A change is one line.
 
-Ruling 9 of "Gnosis and ceremony" asks Purify to check a set is held. With none carried, a Player's Purify is refused and a Judge's goes ahead with a warning, and the card's set row reads none carried.
+Ruling 9 of "Gnosis and ceremony" asks Purify to check a set is held. With none carried, a Player's Purify is refused and a Judge's goes ahead with a warning, and the card's set row reads none carried. That split is the cast's own block-or-warn severity ("players get blocks, judges get warnings"), not a question of who may press: who may press is still ownership alone.
 
 **The steps by hand.** A stigma step down takes the newest mark off, whichever cast wrote it. A corruption step down takes one point off and leaves the wounds standing, since recorded wounds fall only by a cast's revert; where the newest entry is a step up, the step down takes it back whole with any wound it made due, so a mistaken plus is undone exactly.
 
