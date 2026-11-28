@@ -1305,8 +1305,15 @@ payment never mints. With no GM connected the answer is
 each other at all, before any store is read. It passes a place through the
 location feature's deposit reach, an employer and a hireling through the
 roster, an employer and a paid unit through the employer the unit's own actor
-names, and any other two actors when they stand on one scene. A refusal is a
-sentence naming the holder, the place and the map (`reachRefusalText`).
+names, and any other two actors when they stand on one scene. A member riding
+inside a party token has no token of its own and stands on the scene that
+party's token stands on: lib finds the party through the `party-roster`
+contract (a member whose row is stashed, linked or unlinked, matched by the
+world actor the row was made from) and finds the party's token by `partyOf`. A
+deployed member has a token and is matched by it, an actor that is itself a
+scene token is matched by that token alone, and with no provider the rule is
+the one above. A refusal is a sentence naming the holder, the place and the map
+(`reachRefusalText`).
 
 **The Judge's own payment.** `judgeDeclares(requestUserId)` (`sockets.mjs`)
 says whether the Judge declares an act: a GM's seat acting for itself, never a

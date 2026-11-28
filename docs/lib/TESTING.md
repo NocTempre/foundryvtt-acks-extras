@@ -1326,6 +1326,19 @@ feature's; each of those recipes carries its own coin steps.
     placed after that. A press on the input and a drag across the figure
     selects it: a digit typed next replaces the figure, the write lands, and
     no `dragstart` reaches the row.
+22. **A member riding in a party token pays its mate.** Fixtures: "Coin Rider
+    A", a `character` the Player seat owns holding Gold ×10, and "Coin Rider
+    B", a `character` holding none, each enrolled in one party through the
+    token HUD's formation button on Coin Scene, which deletes their own tokens so
+    both ride in the party token as stashes (the join and detach mechanics are
+    in [formation TESTING](../formation/TESTING.md), "Core drive mechanics").
+    From the Player seat read `money.coinReach(riderA, riderB)`, then
+    `await money.transferCoin({from: riderA, to: riderB, gp: 4, upTo: true})`.
+    **Observable:** reach is `{can: true, reason: null}`, the transfer answers
+    `{ok: true, paidCp: 400}`, Rider A holds Gold ×6 and Rider B Gold ×4 with
+    no `notTogether` warning. The same call from Rider A to a character whose
+    only token stands on another scene is refused `notTogether` and neither
+    purse moves.
 
 **Teardown.** `api.sweepTracked()`. Deleting the actors takes their coin with
 them, and deleting Coin Scene takes the tokens. The Bank and the vault each

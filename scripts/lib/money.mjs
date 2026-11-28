@@ -40,6 +40,7 @@ import { coinMayEnter, consolidateMoney, landGoods, providers, resolveActorSync,
 import { isGroundPile, isLocation } from "./place.mjs";
 import { openPacks } from "./library.mjs";
 import { registerHandler, executeAsGM } from "./sockets.mjs";
+import * as services from "./services.mjs";
 
 // The sentinel is storage-logic's; it is offered here because coin is what it
 // is asked about.
@@ -87,6 +88,32 @@ function standsOn(scene, actor) {
 }
 
 /**
+ * The scenes where a member riding inside a party token stands: the scenes the
+ * party's token stands on. A member stashed in the party token has no token of
+ * its own, so `standsOn` cannot find it. The parties are read through the
+ * `party-roster` contract (docs/lib/API.md), and an unlinked member's stash
+ * belongs to its party like a linked member's, so both are matched by the world
+ * actor the row was made from. An actor that is itself a scene token is matched
+ * by that token alone, and a deployed member has one. Empty with no provider.
+ * @param {Actor|null} actor
+ * @returns {Set<Scene>}
+ */
+function scenesRiddenBy(actor) {
+  const roster = services.get("party-roster");
+  const out = new Set();
+  if (!actor || actor.isToken || typeof roster?.list !== "function" || typeof roster.members !== "function" || typeof roster.partyOf !== "function") return out;
+  const parties = new Set();
+  for (const party of roster.list() ?? []) {
+    if ((roster.members(party.id) ?? []).some((row) => row?.stashed && row.actor?.id === actor.id)) parties.add(party.id);
+  }
+  if (!parties.size) return out;
+  for (const scene of game.scenes ?? []) {
+    if (scene.tokens.some((t) => parties.has(roster.partyOf(t)))) out.add(scene);
+  }
+  return out;
+}
+
+/**
  * Reach gate: may `from`'s coin get to `to` right now? A refusal about a place
  * on a map names that map in `scene`.
  * @returns {{can: boolean, reason: string|null, scene?: string}}
@@ -111,6 +138,14 @@ export function coinReach(from, to) {
   // Otherwise, actor to actor: they share a scene.
   for (const scene of game.scenes ?? []) {
     if (standsOn(scene, from) && standsOn(scene, to)) return { can: true, reason: null };
+  }
+  // A member riding inside a party token stands where that token does.
+  const fromRides = scenesRiddenBy(from);
+  const toRides = scenesRiddenBy(to);
+  if (fromRides.size || toRides.size) {
+    for (const scene of game.scenes ?? []) {
+      if ((fromRides.has(scene) || standsOn(scene, from)) && (toRides.has(scene) || standsOn(scene, to))) return { can: true, reason: null };
+    }
   }
   return { can: false, reason: "notTogether" };
 }

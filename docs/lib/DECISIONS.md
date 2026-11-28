@@ -3570,3 +3570,35 @@ and is not read.
 **Rejected.** A second listener on `deleteCombat` for records with no clock end:
 two owners of one conversion would disagree on the record that has both.
 
+## 2026-11-28 — A member riding in a party token stands on its scene (T-0160)
+
+Fills an omission in the reach gate's actor-to-actor rule, which no earlier
+entry ruled on. Two characters marching together inside one party token were
+refused `notTogether` when one paid the other: formation keeps a member's token
+as a stash while the party token stands for it, so the member had no token on
+any scene for `coinReach` to find.
+
+**Ruled.** `coinReach` treats a member whose row the `party-roster` contract
+lists as stashed (`members(id)`, `stashed`) as standing on every scene that
+holds a token the contract names as that party's (`partyOf`). The row is matched
+to the actor by the world actor it was made from, so a linked member, an
+unlinked member's stash and a summon's world copy all match, and an unlinked
+stash is the party's like any other. An actor that is itself a scene token is
+matched by its token uuid alone, as "A reach check matches an unlinked token by
+its own token, never by actor id" requires, and is never matched by a stash. A
+deployed member has a token and is matched by it. The rule runs only after the
+ordinary scene pass has refused, so a pair with tokens costs what it did. With
+no provider, or one that cannot list parties, members and a token's party, the
+gate is what it was. Lib reads the contract and imports no feature.
+
+**Rejected.** Reading the party through `summonerParty`: it names only the
+party of a person marching inside, refuses a party in a fight, and so would
+refuse the payment mid-fight, which is when a party's coin is most wanted.
+Waiving the gate for two members of one party wherever they stand: a member
+deployed on another scene is not within reach of its party mate, and the gate's
+purpose is that coin has a place.
+
+**Cost.** A pair the ordinary pass refuses reads the party list and every
+party's members once for each of the two actors, and scans each scene's tokens
+when a party holds one of them. Not walked live.
+

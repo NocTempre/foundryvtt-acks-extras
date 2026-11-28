@@ -564,6 +564,64 @@ await test("an employer's coin reaches the unit it pays, and no other", async ()
   assert.deepEqual([refused.ok, refused.reason, purse(boss), purse(stranger)], [false, "notTogether", ["Gold ×5"], []], "a refusal moves nothing and says so");
 });
 
+await test("a member riding inside a party token stands on the scene that token does", async () => {
+  const services = await import("../scripts/lib/services.mjs");
+  const sceneWith = (id, ...actorIds) => ({ id, uuid: `Scene.${id}`, tokens: actorIds.map((actorId) => ({ actorId, uuid: `Scene.${id}.Token.${actorId}` })) });
+  const camp = sceneWith("camp", "onmap");
+  camp.tokens.push({ actorId: "partyActor", uuid: "Scene.camp.Token.party1", party: "p1" });
+  const wilds = sceneWith("wilds", "away", "deployed");
+  wilds.tokens.push({ actorId: "partyActor2", uuid: "Scene.wilds.Token.party2", party: "p2" });
+  worldScenes.push(camp, wilds);
+  const payer = makeActor({ id: "rider1", items: [gold(9)] });
+  const mate = makeActor({ id: "rider2" });
+  const stasher = makeActor({ id: "rider3" });
+  const onMap = makeActor({ id: "onmap" });
+  const away = makeActor({ id: "away" });
+  const deployed = makeActor({ id: "deployed" });
+  const lost = makeActor({ id: "lost" });
+  const rowOf = (actor, extra = {}) => ({ actorId: actor.id, actor, stashed: true, unlinked: false, ...extra });
+  const rows = {
+    p1: [rowOf(payer), rowOf(mate), rowOf(stasher, { unlinked: true }), rowOf(deployed, { stashed: false })],
+    p2: [rowOf(away, { stashed: false })],
+    // A party whose token stands on no scene.
+    p3: [rowOf(lost)],
+  };
+  const provide = (extra = {}) => services.register("party-roster", {
+    list: () => Object.keys(rows).map((id) => ({ id, name: id })),
+    members: (id) => rows[id] ?? [],
+    partyOf: (token) => token.party ?? null,
+    ...extra,
+  });
+  const ok = { can: true, reason: null };
+  const no = { can: false, reason: "notTogether" };
+  try {
+    services.resetServices();
+    assert.deepEqual(money.coinReach(payer, mate), no, "with no roster provider a rider has no scene, as before");
+    provide({ partyOf: undefined });
+    assert.deepEqual(money.coinReach(payer, mate), no, "a provider that cannot name a party's token changes nothing");
+    provide();
+    assert.deepEqual([money.coinReach(payer, mate), money.coinReach(mate, payer)], [ok, ok], "two riders of one party reach each other");
+    const paid = await transferCoin({ from: payer, to: mate, gp: 4, upTo: true });
+    assert.deepEqual([paid.ok, paid.paidCp, purse(payer), purse(mate)], [true, 400, ["Gold ×5"], ["Gold ×4"]], "and the coin lands");
+    assert.deepEqual([money.coinReach(payer, onMap), money.coinReach(onMap, payer)], [ok, ok], "a rider reaches an actor with a token where the party's token stands");
+    assert.deepEqual([money.coinReach(payer, away), money.coinReach(away, payer)], [no, no], "a rider does not reach an actor on another scene");
+    assert.deepEqual(money.coinReach(payer, lost), no, "a rider of a party whose token stands on no scene reaches no rider of another party");
+    assert.deepEqual([money.coinReach(stasher, mate), money.coinReach(stasher, onMap)], [ok, ok], "an unlinked stashed member belongs to the party, so it stands where the party's token does");
+    assert.deepEqual(money.coinReach(stasher, away), no);
+    const refused = await transferCoin({ from: payer, to: away, gp: 1, upTo: true });
+    assert.deepEqual([refused.ok, refused.reason, purse(payer)], [false, "notTogether", ["Gold ×5"]], "a refusal moves nothing and says so");
+    assert.deepEqual([money.coinReach(deployed, payer), money.coinReach(payer, deployed)], [no, no],
+      "a member deployed as a token is matched by that token, which stands on another scene");
+    assert.deepEqual(money.coinReach(deployed, away), ok, "and reaches who stands there with it");
+    const tokenActor = makeActor({ id: "rider2" });
+    tokenActor.isToken = true;
+    tokenActor.token = { uuid: "Scene.nowhere.Token.t1" };
+    assert.deepEqual(money.coinReach(tokenActor, payer), no, "an actor that is a scene token is matched by its token, never by the stash of the world actor it shares an id with");
+  } finally {
+    services.resetServices();
+  }
+});
+
 /* -------------------------------------------- */
 /*  Where coin is kept                          */
 /* -------------------------------------------- */
