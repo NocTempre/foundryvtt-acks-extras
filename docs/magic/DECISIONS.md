@@ -276,7 +276,7 @@ every instance, so a large count writes a larger flag, and other seats see the
 caster's targets flicker during a throw. *Counter (medium):* a page that splits
 by creature needs another default; the split is editable.
 
-## 2026-11-17 — A condition row can last turns, and lib ends it
+## 2026-11-17 — A condition row can last turns, and lib ends it — SUPERSEDED IN PART 2026-11-28
 
 The owner: "cast time and spell duration (and if it requires concentration to
 hold) are the other obvious buckets to think about", "1 stops" (a record that
@@ -2458,3 +2458,62 @@ Ruling 9 of "Gnosis and ceremony" asks Purify to check a set is held. With none 
 **Strongest counter, MEDIUM.** The canvas and answer D put the steps and the reset in the Judge's hands, and an owning Player can now clear their own damage, step their own stigma down and purify without the rest the card names. Held: Foundry trusts an owner with their own documents, every press is visible on the strip or the sheet, the Purify card stays in the log, and the owner's question above is the route to narrowing it.
 
 *Cost:* a stigma step down that takes a cast's mark leaves that cast's Revert one mark short. An owning Player's Undo on a Judge's Purify card restores the marks and leaves the card unstamped until the Judge or its author presses it; a second press writes nothing and says so. The level box, Reset damage and Make an implement set answer ownership alone and not the item sheet's pencil. Every item a gnostic character's owner opens gains a Durability tab for the offer.
+
+## 2026-11-28 — A condition record's turn end governs while its fight holds the turn (T-0946)
+
+The owner: "Bugs: just fix them … No architect pass needed first" (2026-11-25),
+and the three principles for a design call inside a fix: "every value has a
+control, everything has a manual override or entry point, and nothing is buried
+in a hidden table".
+
+Supersedes in part "A condition row can last turns, and lib ends it"
+(2026-11-17), its clause that whichever end comes first ends the record. **The
+new evidence** (T-0946): the premise there was that the world clock does not move
+in a fight, and core's plain fight indeed never moves it. A fight holding a
+deployed party does: formation moves the clock at each round boundary
+(`combat-bridge` `onCombatRoundChange`, `turn-engine` `advanceRounds`, under
+`mayAdvanceWorldTime()`). A `nextTurn` record's clock is one round, so for a
+bearer who acted earlier in the round than the caster, whose next turn is in the
+next round, the clock end fell at that round's boundary and lifted the record
+before the bearer's turn began. The condition never touched the turn it was
+written for. A `followingTurn` or `rounds` record meets the same gap.
+
+**Ruled.**
+- While a condition record's `turnLife` names a fight that has begun and still
+  holds the record's combatant, the turn end governs and the world clock lifts
+  nothing (`cast-expiry.mjs` `endAction`, reading `cast-life.mjs` `turnGoverns`).
+- When that fight is deleted or the combatant leaves it, the turns left become
+  the record's clock end: `now + max(count - seen, 0) x roundSeconds()`, in the
+  record's own `startTime` and `duration` (`clockAfterTurns`, written by
+  `convertEndedFight` on the primary GM's window), keeping the sooner of the two
+  where a clock end is already written, and the clock lift then ends it on time.
+- Outside a fight nothing changes.
+
+The three principles: control is the row's imported `lasts`; the override is the
+ordinary Active Effect a Judge can delete, or ending the fight; the record stays
+on the sheet while it governs, so nothing is hidden.
+
+**Rejected.** The clock and the turns racing, as before: the evidence above is
+that the clock wins the race against a turn it was written to wait for. The clock
+standing down in every fight, for every record: a record with no turn end (a
+duration of turns or hours) has only the clock to end it, and in a party fight
+the clock is what moves.
+
+**Why lib's item-run records differ** (lib DECISIONS, 2026-11-27, T-0848: both
+clocks race). Their turn count is derived from the clock span (`fightTurnLife`
+rounds the `dueAt` span up to whole rounds), so the two ends fall within a round
+of each other and the race costs at most that round. A `nextTurn` row's turn end
+is not derived from its one-round clock and can be up to two rounds out.
+
+*Cost:* a record held by a fight that is never ended, and whose bearer never
+takes a turn, stands until the Judge deletes it or ends the fight. A fight ended
+while no GM window is connected converts nothing, and the record keeps its
+original clock end, which the next step of the clock lifts. A fight that ends
+before the bearer's turn, after the clock passed the record's written end, lifts
+the record at the fight's end, with the turn still unplayed. That is ruled, not
+left: the world clock has then run the record's whole span, and the turn it
+waited for will not come once the fight is gone; what is lost is the part of a
+round before that turn. Granting the turns left afresh from the fight's end
+would let a one-round record outlast its span by a round. *Counter (medium):*
+a Judge who advances the clock by hand inside a fight does not end a record the
+fight still holds; deleting its effect is the route.

@@ -27,7 +27,7 @@ import { spellEffectOf } from "./spell-effect.mjs";
 import { effectRowsOf, rowsOf } from "./cast-rows.mjs";
 import { actorsHolding } from "../lib/record-holders.mjs";
 import { centreOfToken, pointGapFeet } from "../lib/distance-units.mjs";
-import { isPrimaryGM, unset } from "../lib/util.mjs";
+import { isPrimaryGM, primaryGMSettled, unset } from "../lib/util.mjs";
 import { registerHandler, executeAsGM, judgeDeclares } from "../lib/sockets.mjs";
 
 /** The wall's flag path for the stamp. */
@@ -144,12 +144,14 @@ function onDeleteEffect(effect) {
 
 /**
  * Every stamp whose cast has no caster record left is ended. The live casts are
- * the caster records naming a seal on every actor and unlinked token.
+ * the caster records naming a seal on every actor and unlinked token. The sweep
+ * waits until this window knows who leads its seat (a window still joining
+ * answers "not primary"), then runs on the one that does.
  *
  * @returns {Promise<number>} the walls written
  */
 export async function sweepSeals() {
-  if (!isPrimaryGM()) return 0;
+  if (!(await primaryGMSettled())) return 0;
   const live = new Set();
   for (const actor of actorsHolding((effect) => Boolean(sealOf(effect)), { inherited: true })) {
     for (const effect of actor.effects ?? []) {

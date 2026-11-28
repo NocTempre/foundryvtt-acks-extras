@@ -473,15 +473,16 @@ is posted the GM's client reads the spell's `controlEnd`
 ("Casting a summoning spell", above): a `gone` cast is removed by its recorded
 creatures with no card, and any other keeps its card, which tells while the
 creatures stay until Dismiss is pressed. A
-recipient's record is never announced, since it carries the same cast. Combat
-does not move this system's clock, so a combat's rounds age no record by the
-clock; a record anchored to turns is aged by turns instead ("A record that
-lives", below).
+recipient's record is never announced, since it carries the same cast. A plain
+fight does not move the clock, and a fight holding a deployed party moves it at
+each round boundary (formation's `combat-bridge`), so a record anchored to turns
+is aged by turns while its fight holds it and by the clock otherwise ("A record
+that lives", below).
 
 **A record that lives** (`cast-life.mjs`, pure; `cast-apply.mjs`). A condition
 row whose `lasts` is `nextTurn`, `followingTurn` or `rounds` writes its
-condition record with two ends, and the first to come deletes the record by id.
-The clock end is the record's own flag `duration` and `startTime` (above): one
+condition record with two ends, and the one that governs deletes the record by
+id. The clock end is the record's own flag `duration` and `startTime` (above): one
 round for `nextTurn`, two for `followingTurn`, the rolled rounds for `rounds`,
 counted at `ROUND_SECONDS`. The turn end is lib's `turnLife` flag,
 `flags["acks-extras"].turnLife` beside the `spellEffect` mark,
@@ -500,6 +501,22 @@ bearer who is no combatant, or a fight that has ended, the clock alone ends the
 record. `lifeOf(row, {count, fight})` answers the kind, the rounds, the flag and
 the row's formula; `spellEffectData` takes the flag as `turnLife` (a malformed
 one is not written) and `spellEffectOf` reads it back.
+
+*Which end governs.* While the fight the flag names has begun and still holds the
+flag's combatant, the turn end governs: `endAction` returns nothing for the record
+whatever the clock reads (`turnGoverns`, `cast-life.mjs`, over the world's fights),
+so a step of the clock a party fight moves lifts no
+record before the bearer's turn. The record stays on the bearer's effects, and a
+Judge's deleting it is the override. When the fight is deleted or the combatant
+leaves it, the primary GM's window (`settleFight`, `cast-expiry.mjs`, on
+`deleteCombat` and `deleteCombatant`) writes the turns left as the record's
+clock: its `startTime` becomes now and its `duration` the turns left, `count`
+less `seen` and never below none, in rounds (`clockAfterTurns`,
+`convertEndedFight`). The sooner of that and the clock end already written is the
+record's end, so a record whose written end the clock passed during the fight
+(a party fight that ended before the bearer's turn) is lifted at once; the same
+handler then sweeps the actors it wrote, since nothing steps the clock when a
+fight ends. Outside a fight, the clock alone ends the record.
 
 The count of a `rounds` row is rolled once per target's record, on the casting
 client, as `buildTargets` opens the entry: `life {kind: "rounds", count,

@@ -25,19 +25,24 @@
  * A record the engine timed itself (`spell-effect.mjs`: its duration and start
  * ride in the flag) is not announced: when the clock reaches its end the record
  * is deleted by id, whichever actor or unlinked token carries it, so a status
- * it held ends with it and a second record of the same cast keeps its own.
+ * it held ends with it and a second record of the same cast keeps its own. A
+ * record that also counts a combatant's turns (`cast-life.mjs`) is left to the
+ * turns while its fight governs it; when the fight ends or the combatant leaves,
+ * the primary GM's window writes the turns left as the record's clock end
+ * (`convertEndedFight`) and sweeps the records it wrote.
  *
  * See docs/magic/DECISIONS.md, "A cast's end is told on a card, read from the
  * module's own clock math".
  */
 import { MODULE_ID, LANG_PREFIX, FLAG_SPELL_EFFECT } from "./constants.mjs";
 import { spellEffectOf } from "./spell-effect.mjs";
+import { turnGoverns, clockAfterTurns } from "./cast-life.mjs";
 import { roundSeconds } from "../lib/time-unit.mjs";
 import { summonerOf, summonRecordOf, summonOwnership } from "../lib/summons-logic.mjs";
 import { onWorldTimeAdvanced } from "../lib/world-time.mjs";
 import { castSummons } from "../lib/summons.mjs";
 import { actorsHolding } from "../lib/record-holders.mjs";
-import { docOf, escape as esc } from "../lib/util.mjs";
+import { docOf, escape as esc, isPrimaryGM } from "../lib/util.mjs";
 import { bindControlSelect, controlLoc, CONTROL_LINE_ATTR } from "./cast-control-hand.mjs";
 
 /** The chat-message flag a cast-ended card carries: `{casterUuid, castId}`. */
@@ -88,13 +93,18 @@ export function castEnded(effect, { worldTime, secondsOf }) {
  * caster's record that core times (a summoning's, told on a card), `delete` for
  * a record the engine timed itself, and null for a record still running, one
  * already stamped and one no cast made.
+ * A record that carries a turn end (`turnLife`) is not lifted by the clock while
+ * `fightHolds` says its turn end governs (`cast-life.mjs` `turnGoverns`): the
+ * turns end it, and the clock end is written back when the fight stops governing
+ * it (`convertEndedFight`).
  * @param {object} effect
- * @param {{worldTime: number, secondsOf: Function}} o
+ * @param {{worldTime: number, secondsOf: Function, fightHolds?: (life: object) => boolean}} o
  * @returns {"announce"|"delete"|null}
  */
-export function endAction(effect, { worldTime, secondsOf }) {
+export function endAction(effect, { worldTime, secondsOf, fightHolds }) {
   const record = spellEffectOf(effect);
   if (!record || record.ended != null) return null;
+  if (record.turnLife && fightHolds?.(record.turnLife)) return null;
   const end = castRecordEnd(effect, secondsOf);
   if (end == null || !(Number(worldTime) >= end)) return null;
   if (record.duration && record.startTime != null) return "delete";
@@ -178,7 +188,7 @@ export async function announceEndedCast(effect, { worldTime, stamp, standing, po
  * caster's core-timed record, delete an engine-timed one by id through
  * `deps.remove`. A record that fails is logged and the rest go on.
  * @param {Iterable<object>} actors
- * @param {object} deps  `announceEndedCast`'s, with `secondsOf` and `remove(effect)`
+ * @param {object} deps  `announceEndedCast`'s, with `secondsOf`, `remove(effect)` and `fightHolds(life)` (`endAction`'s)
  * @returns {Promise<Array<{posted: boolean, reason?: string, n?: number}|{deleted: true, uuid: string}>>}
  */
 export async function sweepEndedCasts(actors, deps) {
@@ -194,6 +204,47 @@ export async function sweepEndedCasts(actors, deps) {
         } else out.push(await announceEndedCast(effect, deps));
       } catch (err) {
         console.error(`${MODULE_ID} | a cast's end could not be announced`, err);
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * A fight ended, or a combatant left it: every record of the given actors whose
+ * turn flag names that fight (and, where `combatantId` is given, that combatant)
+ * takes the turns it has left as its clock end (`cast-life.mjs` `clockAfterTurns`),
+ * written through `deps.write`. A record with no clock of its own, or one already
+ * stamped ended, is left alone. A record that fails is logged and the rest go on.
+ *
+ * @param {Iterable<object>} actors
+ * @param {object} deps
+ * @param {string} deps.combatId  the fight that ended
+ * @param {string|null} [deps.combatantId]  the combatant that left it, null where the fight itself ended
+ * @param {number} deps.now  the world time
+ * @param {number} deps.roundSeconds
+ * @param {Function} deps.secondsOf
+ * @param {(effect: object, update: {startTime: number, duration: {value: number, units: string}}) => Promise<unknown>} deps.write
+ * @returns {Promise<Array<{effect: object, end: number|null, wrote: boolean}>>} the records the fight held, with the clock end each now carries
+ */
+export async function convertEndedFight(actors, { combatId, combatantId = null, now, roundSeconds, secondsOf, write }) {
+  const out = [];
+  const done = new Set();
+  for (const actor of actors ?? []) {
+    for (const effect of actor?.effects ?? []) {
+      const record = spellEffectOf(effect);
+      const life = record?.turnLife;
+      if (!life || life.combatId !== combatId || (combatantId && life.combatantId !== combatantId)) continue;
+      if (record.ended != null || !record.duration || record.startTime == null) continue;
+      const key = effect.uuid ?? effect;
+      if (done.has(key)) continue;
+      done.add(key);
+      const { end, write: update } = clockAfterTurns(life, { now, roundSeconds, end: castRecordEnd(effect, secondsOf) });
+      try {
+        if (update) await write(effect, update);
+        out.push({ effect, end, wrote: Boolean(update) });
+      } catch (err) {
+        console.error(`${MODULE_ID} | a record's turns could not become a clock end`, err);
       }
     }
   }
@@ -300,10 +351,14 @@ const removeRecord = (effect) => effect.parent?.deleteEmbeddedDocuments("ActiveE
 /** What one cast of this caster left standing: its scene tokens and its held summons. */
 const standingOf = (caster, castId) => (caster ? castSummons(caster, castId, { scenes: game.scenes }) : { tokens: [], held: [] });
 
+/** Does this record's turn end govern it now (`turnGoverns`), over the world's fights? */
+const turnHolds = (life) => turnGoverns(life, { combatOf: (id) => game.combats?.get?.(id) ?? null });
+
 /** The live dependencies of a sweep. */
 const liveDeps = (worldTime) => ({
   worldTime,
   secondsOf: calendarSeconds,
+  fightHolds: turnHolds,
   stamp: stampEnded,
   remove: removeRecord,
   standing: (record) => standingOf(fromUuidSync(record.casterUuid), record.castId),
@@ -344,9 +399,34 @@ export function bindCard(message, html) {
   }
 }
 
+/** A record's new clock, written to its mark in one update. */
+const writeClock = (effect, { startTime, duration }) =>
+  effect.update({ [`flags.${MODULE_ID}.${FLAG_SPELL_EFFECT}.startTime`]: startTime, [`flags.${MODULE_ID}.${FLAG_SPELL_EFFECT}.duration`]: duration });
+
+/**
+ * A fight ended or a combatant left it, on the window that runs the automation:
+ * the records that counted its turns take the turns they have left as a clock end,
+ * and the clock then lifts any that are due: nothing steps the clock when a fight
+ * ends, so a record with no turns left, or whose written end has passed, would
+ * otherwise wait for the next step.
+ *
+ * @param {{combatId: string, combatantId?: string|null}} fight
+ */
+function settleFight({ combatId, combatantId = null }) {
+  if (!combatId || !isPrimaryGM()) return;
+  const actors = actorsHolding((effect) => {
+    const life = spellEffectOf(effect)?.turnLife;
+    return life?.combatId === combatId && (!combatantId || life.combatantId === combatantId);
+  }, { inherited: true });
+  const now = game.time.worldTime;
+  convertEndedFight(actors, { combatId, combatantId, now, roundSeconds: roundSeconds(), secondsOf: calendarSeconds, write: writeClock })
+    .then(() => sweepEndedCasts(actors, liveDeps(Math.floor(game.time.worldTime))))
+    .catch((err) => console.error(`${MODULE_ID} | an ended fight's records could not be settled`, err));
+}
+
 let registered = false;
 
-/** Register the clock watch and the card's button. Once, at `init`. */
+/** Register the clock watch, the end of a fight and the card's button. Once, at `init`. */
 export function registerCastExpiry() {
   if (registered) return;
   registered = true;
@@ -354,5 +434,7 @@ export function registerCastExpiry() {
     // A sweep acts on a record a cast wrote, so only an actor holding one is built, a token's included.
     sweepEndedCasts(actorsHolding((effect) => spellEffectOf(effect) !== null, { inherited: true }), liveDeps(worldTime)).catch((err) => console.error(`${MODULE_ID} | the cast-end sweep failed`, err));
   });
+  Hooks.on("deleteCombat", (combat) => settleFight({ combatId: combat?.id }));
+  Hooks.on("deleteCombatant", (combatant) => settleFight({ combatId: combatant?.parent?.id ?? combatant?.combatId, combatantId: combatant?.id }));
   Hooks.on("renderChatMessageHTML", bindCard);
 }

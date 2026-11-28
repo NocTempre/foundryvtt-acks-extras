@@ -2409,6 +2409,99 @@ t("a spell record's turn flag passes through and a malformed one is not written;
   assert.equal(endAction(good, { worldTime: 100 + 3 * ROUND_SECONDS, secondsOf }), "delete", "deleted by id past its rounds");
 });
 
+const { turnGoverns, clockAfterTurns } = await import("../scripts/magic/cast-life.mjs");
+const { convertEndedFight } = await import("../scripts/magic/cast-expiry.mjs");
+
+/** A recipient record that lasts turns: its clock of `rounds` rounds from `startTime`, and lib's flag naming fight `c1` and combatant `k1`. */
+const turnRecord = ({ rounds = 1, startTime = 100, edge = "end", count = 1, seen = 0, combatId = "c1", combatantId = "k1", castId = "x", clock = true } = {}) =>
+  spellEffectData({
+    spell: { uuid: "S", name: "N", img: "i" },
+    caster: { uuid: "C" },
+    castId,
+    role: "recipient",
+    statuses: ["afraid"],
+    ...(clock ? { startTime, duration: { value: rounds, units: "rounds" } } : {}),
+    turnLife: { combatId, combatantId, edge, count, seen },
+  });
+
+t("a record whose turn end governs is not lifted by the world clock, and the clock lifts it once no fight holds the turn", () => {
+  const secondsOf = () => null;
+  const due = 100 + ROUND_SECONDS;
+  const record = turnRecord();
+  assert.equal(endAction(record, { worldTime: due, secondsOf }), "delete", "with no fight read, the clock governs");
+  assert.equal(endAction(record, { worldTime: due, secondsOf, fightHolds: () => true }), null, "a party fight moved the clock past the record's one round before the bearer's turn");
+  assert.equal(endAction(record, { worldTime: due, secondsOf, fightHolds: () => false }), "delete", "the fight no longer holds the turn");
+  const seen = [];
+  endAction(record, { worldTime: due, secondsOf, fightHolds: (life) => (seen.push(life), true) });
+  assert.deepEqual(seen, [{ combatId: "c1", combatantId: "k1", edge: "end", count: 1, seen: 0 }], "the record's own flag is what is asked about");
+  const plain = spellEffectData({ spell: { uuid: "S", name: "N", img: "i" }, caster: { uuid: "C" }, castId: "y", role: "recipient", statuses: ["afraid"], startTime: 100, duration: { value: 1, units: "rounds" } });
+  assert.equal(endAction(plain, { worldTime: due, secondsOf, fightHolds: () => true }), "delete", "a record with no turn end is the clock's alone");
+});
+
+t("a turn end governs while its fight has begun and still holds its combatant", () => {
+  const life = { combatId: "c1", combatantId: "k1", edge: "end", count: 1, seen: 0 };
+  const fight = (o = {}) => ({ started: true, combatants: new Map([["k1", {}]]), ...o });
+  const read = (combat) => turnGoverns(life, { combatOf: (id) => (id === "c1" ? combat : null) });
+  assert.equal(read(fight()), true);
+  assert.equal(read(fight({ started: false })), false, "a fight that has not begun");
+  assert.equal(read(fight({ started: false, flags: { acks: { initDone: true } } })), true, "begun by core's own flag, as a cast reads it");
+  assert.equal(read(fight({ combatants: new Map() })), false, "the combatant left");
+  assert.equal(read(null), false, "the fight is gone");
+  assert.equal(turnGoverns(null, { combatOf: () => fight() }), false);
+});
+
+t("the turns a fight leaves become a clock end, the sooner of that and an end already written", () => {
+  const now = 1000;
+  const life = (count, seen) => ({ combatId: "c1", combatantId: "k1", edge: "start", count, seen });
+  const turns = clockAfterTurns(life(4, 1), { now, roundSeconds: ROUND_SECONDS, end: null });
+  assert.deepEqual(turns, { end: now + 3 * ROUND_SECONDS, write: { startTime: now, duration: { value: 3, units: "rounds" } } }, "count less seen, a round each");
+  const spent = clockAfterTurns(life(1, 1), { now, roundSeconds: ROUND_SECONDS, end: null });
+  assert.deepEqual(spent, { end: now, write: { startTime: now, duration: { value: 0, units: "rounds" } } }, "no turns left ends it now");
+  assert.equal(clockAfterTurns(life(1, 3), { now, roundSeconds: ROUND_SECONDS, end: null }).end, now, "never below none");
+  const ahead = clockAfterTurns(life(4, 0), { now, roundSeconds: ROUND_SECONDS, end: now + ROUND_SECONDS });
+  assert.deepEqual(ahead, { end: now + ROUND_SECONDS, write: null }, "an end already written and sooner stays");
+  const passed = clockAfterTurns(life(2, 0), { now, roundSeconds: ROUND_SECONDS, end: now - 1 });
+  assert.deepEqual(passed, { end: now - 1, write: null }, "an end the clock passed during the fight stays, and lifts the record at once");
+  const later = clockAfterTurns(life(1, 0), { now, roundSeconds: ROUND_SECONDS, end: now + 4 * ROUND_SECONDS });
+  assert.equal(later.end, now + ROUND_SECONDS, "an end already written and later gives way to the turns left");
+  assert.equal(clockAfterTurns(life(2, 0), { now, roundSeconds: 0, end: null }).write, null, "no round length, nothing to write");
+});
+
+await ta("a fight's end writes the turns left into the clock of the records that counted its turns, and no other", async () => {
+  const secondsOf = () => null;
+  const now = 100 + 3 * ROUND_SECONDS;
+  // `passed`: a party fight moved the clock beyond its one round; `counted` and `other`: written at the fight's end with turns to spare on a longer clock.
+  const passed = { ...turnRecord({ castId: "a" }), uuid: "Actor.1.ActiveEffect.a" };
+  const counted = { ...turnRecord({ castId: "b", rounds: 4, startTime: now, edge: "start", count: 4, seen: 3 }), uuid: "Actor.1.ActiveEffect.b" };
+  const elsewhere = { ...turnRecord({ castId: "c", combatId: "c2", rounds: 4, startTime: now, count: 4 }), uuid: "Actor.1.ActiveEffect.c" };
+  const other = { ...turnRecord({ castId: "d", combatantId: "k2", rounds: 5, startTime: now, edge: "start", count: 3 }), uuid: "Actor.1.ActiveEffect.d" };
+  const untimed = { ...turnRecord({ castId: "e", clock: false }), uuid: "Actor.1.ActiveEffect.e" };
+  const actors = [{ effects: [passed, counted, elsewhere, other, untimed] }];
+  const wrote = [];
+  const write = async (effect, update) => wrote.push([effect.uuid, update]);
+  const out = await convertEndedFight(actors, { combatId: "c1", now, roundSeconds: ROUND_SECONDS, secondsOf, write });
+  assert.deepEqual(
+    wrote,
+    [
+      ["Actor.1.ActiveEffect.b", { startTime: now, duration: { value: 1, units: "rounds" } }],
+      ["Actor.1.ActiveEffect.d", { startTime: now, duration: { value: 3, units: "rounds" } }],
+    ],
+    "the turns left are written where they end the record sooner than its clock",
+  );
+  assert.deepEqual(
+    out.map((o) => [o.effect.uuid, o.end, o.wrote]),
+    [
+      ["Actor.1.ActiveEffect.a", 100 + ROUND_SECONDS, false],
+      ["Actor.1.ActiveEffect.b", now + ROUND_SECONDS, true],
+      ["Actor.1.ActiveEffect.d", now + 3 * ROUND_SECONDS, true],
+    ],
+    "a written end the clock already passed stays, for the clock lift to end it",
+  );
+  wrote.length = 0;
+  await convertEndedFight(actors, { combatId: "c1", combatantId: "k2", now, roundSeconds: ROUND_SECONDS, secondsOf, write });
+  assert.deepEqual(wrote.map(([uuid]) => uuid), ["Actor.1.ActiveEffect.d"], "a combatant that leaves converts the records of its own turns alone");
+});
+
 await ta("a card opens a rounds condition with its count rolled and shown, once for each target's record", async () => {
   const had = globalThis.Roll;
   globalThis.Roll = class {
@@ -2486,7 +2579,8 @@ t("a following-turn entry reads on the card as its own life, in the tooltip and 
   const view = (life) => castCardView({ ...lifeCard({ lasts: "followingTurn" }, { state: "applied", recordIds: ["r1"], life }), cite: "p. 9" }, { isGM: true, canPress: false }, realLoc).sections[0].rows[0];
   const turn = view({ kind: "followingTurn", count: 2, formula: "", turn: true });
   assert.match(turn.tooltipText, /^Lasts until the start of the bearer's following turn\./);
-  assert.match(turn.tooltipText, /makes 2 turns begun since the cast, or when the world clock passes 2 rounds/);
+  assert.match(turn.tooltipText, /makes 2 turns begun since the cast\. If the fight ends or the bearer leaves it first, the world clock ends it after the turns left/);
+  assert.doesNotMatch(turn.tooltipText, /whichever comes first/, "the clock no longer races a turn the fight holds");
   assert.match(turn.detail, /following turn/);
   assert.match(view({ kind: "followingTurn", count: 2, formula: "", turn: false }).tooltipText, /only the world clock ends it, after 2 rounds/);
 });
