@@ -31,7 +31,8 @@
  *   For a subject in a started fight, where world time does not move, it also
  *   carries a turn-life (`fightTurnLife`) that lib lifts on the subject's own
  *   turns, and the fight's end moves what is left onto the clock alone
- *   (`convertTurnLives`).
+ *   (`convertTurnLives`). A record written before its subject stood in a
+ *   fight takes a turn-life at the subject's first turn (`adoptTurnLives`).
  * - The fuse is stepped from lib's turn hooks as delayed damage is: the record
  *   is deleted first, then the registered burst runs (`setFuseBurst`), and a
  *   fight that ends moves it to the world clock. A bearer whose last token is
@@ -44,7 +45,7 @@ import { behaviorsUnder } from "./regions.mjs";
 import {
   actionPartRecordData, activationRecordIds, alwaysOn, blastOf, burstAmount, checkApplyRequest, checkPressRequest, chooseBearerToken, claimsItemUse, conditionRecordData, entryStateOf, fuseDue, fuseFlag, fuseLight, fuseRecordData, fuseSpot, fuseStep, fuseToWorld, fuseWorldFlag,
   dueAtAfter, dueAtAfterFight, dueRecordIds, fightTurnLife, immuneRecordId, immunityRecordData, itemCite, itemRunUsedUp, kindKeyOf, itemRunOf, itemRunRowsOf, lastsRecordId, mayUndoEntry, promptCardModel, reachFigures, reachParts, readFuse, selfCountUpdate, standingPartDiffers,
-  standingPartId, standingPartRecordData, undoGuard, undoPlan, litCountOf, secondLight,
+  standingPartId, standingPartRecordData, turnLifeToAdopt, undoGuard, undoPlan, litCountOf, secondLight,
 } from "./item-run-logic.mjs";
 import { stackCountOf } from "./item-model.mjs";
 import { creatureKinds } from "./actor-read.mjs";
@@ -1397,6 +1398,43 @@ export async function convertTurnLives(combat, actors, clock) {
   return [...touched];
 }
 
+/**
+ * A turn began: each timed record of the runner on the combatant's actor that
+ * is not yet on a fight's turns takes one (`turnLifeToAdopt`), counted from
+ * the clock and the round's length read once here. A record already on a
+ * started fight that still holds its combatant is left. lib has lifted this
+ * event's records first, so the new turn-life starts at none seen and the
+ * converting turn is not counted. An update that fails costs that record
+ * alone. Answers the number of records written.
+ *
+ * @param {object} combat  the fight the turn began in
+ * @param {string} combatantId  the combatant whose turn began
+ * @returns {Promise<number>}
+ */
+export async function adoptTurnLives(combat, combatantId) {
+  const combatant = [...(combat?.combatants ?? [])].find((c) => c?.id === combatantId);
+  const actor = combatant?.actor;
+  if (!actor || !combat?.id) return 0;
+  const now = game.time?.worldTime;
+  const seconds = roundSeconds();
+  const holds = (life) => {
+    const fight = [...(game.combats ?? [])].find((c) => c?.id === life.combatId);
+    return !!fight?.started && [...(fight.combatants ?? [])].some((c) => c?.id === life.combatantId);
+  };
+  let written = 0;
+  for (const effect of [...(actor.effects ?? [])]) {
+    const turnLife = turnLifeToAdopt(effect?.flags?.[MODULE_ID], { now, roundSeconds: seconds, combatId: combat.id, combatantId, holds });
+    if (!turnLife) continue;
+    try {
+      await effect.update({ [`flags.${MODULE_ID}.${FLAG_TURN_LIFE}`]: turnLife });
+      written += 1;
+    } catch (err) {
+      console.warn(`${MODULE_ID} | a timed record on ${actor.name} could not take the fight's turns`, err);
+    }
+  }
+  return written;
+}
+
 /** The world clock reached these fuses: delete each that is due, then burst. */
 export async function liftWorldFuses(actors, worldTime, deps = { burst: burster }) {
   if (!deps.burst) return [];
@@ -2170,7 +2208,9 @@ export function installItemRun() {
   setReachHandler(handleReachMoment);
   setReachTeardown(liftActivation);
   const on = (kind) => (combat, combatantId) => {
-    if (isPrimaryGM()) void liftFuses(combat, combatantId, kind);
+    if (!isPrimaryGM()) return undefined;
+    void liftFuses(combat, combatantId, kind);
+    return kind === "began" ? adoptTurnLives(combat, combatantId) : undefined;
   };
   Hooks.on(TURN_BEGAN_HOOK, on("began"));
   Hooks.on(TURN_ENDED_HOOK, on("ended"));

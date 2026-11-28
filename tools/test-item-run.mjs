@@ -1589,6 +1589,94 @@ await t("a timed record's lift costs one actor alone when its delete is refused,
   }
 });
 
+await t("a record written before the fight takes the fight's turns by the same formula, unless it is past due, a fuse, no timed record, or already on a fight that holds its combatant", () => {
+  const base = { now: 1000, roundSeconds: 60, combatId: "c1", combatantId: "m1", holds: () => false };
+  const flags = (itemRun, extra = {}) => ({ ...(itemRun ? { itemRun } : {}), ...extra });
+  const standing = (over = {}) => ({ combatId: "c9", combatantId: "m9", edge: "start", count: 2, seen: 1, ...over });
+  assert.deepEqual(logic.turnLifeToAdopt(flags({ dueAt: 1121 }), base), { combatId: "c1", combatantId: "m1", edge: "start", count: 3, seen: 0 }, "a dueAt-only record: the whole rounds to its end, rounded up");
+  assert.equal(logic.turnLifeToAdopt(flags({ dueAt: 1000 }), base), null, "due now is past due");
+  assert.equal(logic.turnLifeToAdopt(flags({ dueAt: 900 }), base), null, "a past-due record");
+  assert.equal(logic.turnLifeToAdopt(flags({}), base), null, "no dueAt");
+  assert.equal(logic.turnLifeToAdopt(flags({ dueAt: "soon" }), base), null, "a dueAt that is no number");
+  assert.equal(logic.turnLifeToAdopt({}, base), null, "no run record");
+  assert.equal(logic.turnLifeToAdopt(flags({ dueAt: 1121 }, { fuse: { source: "I.1" } }), base), null, "a lit fuse has its own fight handling");
+  assert.equal(logic.turnLifeToAdopt(flags({ dueAt: 1121 }), { ...base, now: undefined }), null, "no reading of the clock");
+  assert.equal(logic.turnLifeToAdopt(flags({ dueAt: 1121 }), { ...base, roundSeconds: 0 }), null, "no round length");
+  const seen = [];
+  const holding = (life) => { seen.push(life); return true; };
+  assert.equal(logic.turnLifeToAdopt(flags({ dueAt: 1121 }, { turnLife: standing() }), { ...base, holds: holding }), null, "a turn-life on a fight that holds its combatant stays");
+  assert.deepEqual(seen, [standing()], "the caller is asked about the record's own turn-life");
+  assert.deepEqual(logic.turnLifeToAdopt(flags({ dueAt: 1121 }, { turnLife: standing() }), base), { combatId: "c1", combatantId: "m1", edge: "start", count: 3, seen: 0 }, "a stale turn-life is replaced");
+  assert.deepEqual(logic.turnLifeToAdopt(flags({ dueAt: 1121 }, { turnLife: { combatId: "c9" } }), { ...base, holds: () => { throw new Error("no turn-life, no question"); } }), { combatId: "c1", combatantId: "m1", edge: "start", count: 3, seen: 0 }, "a flag that is no turn-life is replaced unasked");
+});
+
+await t("a turn that begins takes the fight's turns onto the subject's records written before the fight, on the primary GM's seat, one record at a time", async () => {
+  const { roundSeconds } = await import("../scripts/lib/time-unit.mjs");
+  const path = "flags.acks-extras.turnLife";
+  const updates = [];
+  const record = (id, dueAt, life, extra = {}) => ({
+    id,
+    flags: { "acks-extras": { itemRun: { dueAt }, ...(life ? { turnLife: life } : {}), ...extra } },
+    update: async (data) => { updates.push([id, data]); },
+  });
+  const onFight = { combatId: "c1", combatantId: "m1", edge: "start", count: 4, seen: 1 };
+  const goneFight = { combatId: "c8", combatantId: "m1", edge: "start", count: 4, seen: 1 };
+  const now = 500;
+  const due = now + 2 * roundSeconds() + 1;
+  const bare = record("e1", due);
+  const onThis = record("e2", due, onFight);
+  const pastDue = record("e3", now - 1);
+  const fuse = record("e4", due, null, { fuse: { source: "I.1", activationId: "act", spot: { x: 1 }, dueAt: due } });
+  const stale = record("e5", due, goneFight);
+  const actor = { name: "Subject", effects: [bare, onThis, pastDue, fuse, stale] };
+  const other = { name: "Other", effects: [record("o1", due)] };
+  const combat = { id: "c1", started: true, combatants: [{ id: "m1", actor }, { id: "m2", actor: other }] };
+  const priorTime = gameStub.time;
+  const priorCombats = gameStub.combats;
+  const priorWarn = console.warn;
+  try {
+    gameStub.time = { worldTime: now };
+    gameStub.combats = [combat];
+    seatOf(true);
+    await hooked[consts.TURN_BEGAN_HOOK][0](combat, "m1");
+    assert.deepEqual(updates.map(([id]) => id), ["e1", "e5"], "the bare record and the stale one only; the actor of another combatant is left");
+    const count = Math.ceil((due - now) / roundSeconds());
+    for (const [, data] of updates) {
+      assert.deepEqual(Object.keys(data), [path], "the turn-life alone");
+      assert.deepEqual(data[path], { combatId: "c1", combatantId: "m1", edge: "start", count, seen: 0 }, "counted from now, the converting turn not counted");
+    }
+    assert.equal(onThis.flags["acks-extras"].turnLife, onFight, "a record already on this fight is untouched");
+    // A turn that ends converts nothing.
+    updates.length = 0;
+    await hooked[consts.TURN_ENDED_HOOK][0](combat, "m1");
+    assert.deepEqual(updates, []);
+    // Not the primary GM's seat.
+    seatOf(false);
+    await hooked[consts.TURN_BEGAN_HOOK][0](combat, "m1");
+    assert.deepEqual(updates, [], "a seat that is not the primary GM's writes nothing");
+    // A combatant the fight does not hold, or one with no actor.
+    seatOf(true);
+    await hooked[consts.TURN_BEGAN_HOOK][0](combat, "m7");
+    await hooked[consts.TURN_BEGAN_HOOK][0]({ id: "c1", combatants: [{ id: "m3" }] }, "m3");
+    assert.deepEqual(updates, []);
+    // An update the server refuses costs that record alone.
+    const warned = [];
+    console.warn = (...args) => warned.push(args);
+    const broken = record("b1", due);
+    broken.update = async () => { throw new Error("gone"); };
+    const next = record("b2", due);
+    await hooked[consts.TURN_BEGAN_HOOK][0]({ id: "c1", started: true, combatants: [{ id: "m1", actor: { name: "Both", effects: [broken, next] } }] }, "m1");
+    assert.deepEqual(updates.map(([id]) => id), ["b2"], "the later record is still taken");
+    assert.equal(warned.length, 1);
+    assert.match(String(warned[0][0]), /Both/, "the warning names the actor");
+  } finally {
+    console.warn = priorWarn;
+    seatOf(true);
+    gameStub.time = priorTime;
+    gameStub.combats = priorCombats;
+  }
+});
+
 await t("a press is thrown on the presser's seat: the Judge's runs here with the row's window, a Player's relays, and a row with no save or a subject with no actor throws nothing", async () => {
   stage();
   seatOf(true);

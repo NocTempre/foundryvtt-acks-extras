@@ -407,6 +407,30 @@ export function fightTurnLife({ dueAt, now, roundSeconds, combatId, combatantId 
 }
 
 /**
+ * The turn-life a record written before its subject stood in a fight takes
+ * when the subject's first turn begins, else null. The record must carry a
+ * numeric `dueAt` still ahead of `now` and no lit fuse (a fuse has its own
+ * fight handling). A turn-life it already carries stays when `holds` answers
+ * true for it (it names a started fight that still holds that turn-life's
+ * combatant); a stale one is replaced. The count is `fightTurnLife`'s from
+ * `now`, and the turn that converts the record is not counted.
+ *
+ * @param {object} flags  the record's own module flags (`effect.flags[MODULE_ID]`)
+ * @param {{now: number, roundSeconds: number, combatId: string, combatantId: string, holds: (life: object) => boolean}} p
+ *   `holds` is the caller's reading of the world's fights
+ * @returns {{combatId: string, combatantId: string, edge: "start", count: number, seen: 0}|null}
+ */
+export function turnLifeToAdopt(flags, { now, roundSeconds, combatId, combatantId, holds }) {
+  const due = numOrNull(flags?.[FLAG_ITEM_RUN]?.dueAt);
+  const start = numOrNull(now);
+  if (due === null || start === null || due <= start) return null;
+  if (flags?.[FLAG_FUSE] !== undefined) return null;
+  const standing = readTurnLife(flags?.[FLAG_TURN_LIFE]);
+  if (standing && holds?.(standing)) return null;
+  return fightTurnLife({ dueAt: due, now: start, roundSeconds, combatId, combatantId });
+}
+
+/**
  * Where a record's `dueAt` stands when the fight `combatId` ends: the sooner of
  * its own `dueAt` and the world-clock moment the turns its turn-life still
  * counts (`count - seen`, never below none) would end, at `roundSeconds` each
