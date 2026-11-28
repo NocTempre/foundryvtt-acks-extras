@@ -1439,6 +1439,20 @@ entries it took. A render hook draws Undo per seat for an owner of the caster wh
 card is not undone; `unpurify` puts the entries back once, ahead of any newer one, and
 the card is stamped undone where the seat may write the message.
 
+Under the badges the section lists the sets the character carries (`implementsModel`,
+`cast-implements.mjs` `carriedSets`): each set's picture, name, level and effective
+level, with a filled diamond per effective level and a hollow one per level lost to
+damage, the parts and the page in the line's tooltip. A ceremonial caster carrying none
+reads one line in the spot colour. The list only reads, reaches every seat, and is drawn
+only inside the section. The portrait frame takes the badge's own step
+(`stigmaStepOf`, the lit steps of `ceremonyModel`): the strip host's character-sheet
+render hook (`casting.mjs` `paintPortraitStep`) puts `acks-extras-stigma-step-1` to `-3`
+on the module sheet's art frame or core's portrait on every render and clears the
+others, so a clean record, a blank threshold or a character with no section carries
+none. The darkening is an overlay that takes no pointer event, and it drops out under
+forced colours and a raised contrast preference, where the badge's count carries the
+meaning.
+
 On the item sheet's Durability tab (`equipment/item-sheet/implement-set.mjs`) an item
 holding an implement level shows its group: the level (a box for an owner), the damage,
 the effective level, the imported cost for its level (`readImplementCosts`, the page in

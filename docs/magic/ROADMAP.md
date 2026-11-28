@@ -97,8 +97,9 @@ questions, ruled"): 2 and 4a before 1b.
   (`SpellExtras.corruption`, authored on the invocation register rows) with
   its Overview select (D7); the `gnosis` procedure on the cast seam, with its
   band (D1), card (D2) and findings (D8) (MODEL, "The gnosis procedure"); the
-  strip's stigma and corruption, Purify and the implement set on the item
-  sheet (D3 to D6; MODEL, "Stigma, corruption and the implement set by hand").
+  strip's stigma and corruption with the portrait's steps, Purify, the sets
+  carried listed on the Magic tab, and the implement set on the item sheet (D3
+  to D6; MODEL, "Stigma, corruption and the implement set by hand").
   Deferred (owner, 2026-11-19), reopened for the By This Axe batch (owner,
   2026-11-27); the rulings these build to are [DECISIONS.md](DECISIONS.md),
   "Gnosis and ceremony", "An invocation casts through the gnosis procedure"
@@ -112,6 +113,10 @@ questions, ruled"): 2 and 4a before 1b.
     figures, area shapes, materials for a summons, an item an invocation
     makes), so the rows need a design pass on the vocabulary before they are
     authored;
+  - three parts of the approved D-series canvas: the stigma badge and the
+    portrait's step in the cast dialog's head (D1); the Magic tab list's "Last
+    used" tag, which needs a cast to record the set it used (only a botch's
+    damage names one today); and the list's drop target (D6b);
   - an HFH ceremony table set, once a reader exists; a record held for a
     regular or methodical invocation's performing time; purification as a turn
     activity. Extemporaneous invocations and the printed builds need 1b;

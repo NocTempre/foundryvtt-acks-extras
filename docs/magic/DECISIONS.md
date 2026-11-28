@@ -2440,10 +2440,12 @@ The owner, 2026-11-27: "See if you can closeout some of the deferred work while 
 
 The owner, 2026-11-25: "follow foundry permissions, don't invent new ones"; 2026-11-24, on controls: "owner can use the controls"; 2026-11-14: "players get blocks, judges get warnings". An example: a Player who owns a gnostic character presses the stigma plus on the casting strip and a mark is added by hand; a second Player with Observer on that character reads the same badges and is drawn no press; the Judge, who owns every document, is drawn the presses the owner is.
 
-**Ruled.** The canvas's surfaces D3, D4, D5 and D6 (https://claude.ai/artifact/DyscmRWo2r7x3fpzbSRMZT) are built as the batch plan approved them, with two changes:
+**Ruled.** The canvas's surfaces D3, D4, D5 and D6 (https://claude.ai/artifact/DyscmRWo2r7x3fpzbSRMZT) are built as the batch plan approved them, with four changes:
 
 - **D4, Purify, has no confirm window.** It acts at once and posts a card with an Undo for the caster's owners. A confirm is a gate the owner never asked for, and the card is the record a Judge reads to move the clock.
 - **Who may press is one predicate**, `mayWriteCeremony`: the seat's ownership of the document the press writes. The canvas drew the stigma step, the corruption step and Reset damage for the Judge alone, and 3c answer D says "the Judge's reset is how a damaged set recovers". The owner's later ruling on Foundry permissions governs until the owner rules otherwise, and the question is put to the owner with the canvas: should those three presses stay with an owner, or go to the Judge alone? A change is one line.
+- **A Player's Purify with no set is refused at the press,** with a notice that says why, where the canvas drew the chip disabled with its reason on the strip. The press stays live for every owner, so the Judge's warned Purify and the Player's refusal are one control answering two severities, and the reason is read the moment it matters.
+- **Make an implement set** is offered on the Durability tab of an item a gnostic character holds, a control the canvas did not draw (it drew the group only on an item already carrying a level). Without it a world with no imported implements item has no way to give a caster a set, and the module ships the Judge's tool for what it adds.
 
 Ruling 9 of "Gnosis and ceremony" asks Purify to check a set is held. With none carried, a Player's Purify is refused and a Judge's goes ahead with a warning, and the card's set row reads none carried. That split is the cast's own block-or-warn severity ("players get blocks, judges get warnings"), not a question of who may press: who may press is still ownership alone.
 

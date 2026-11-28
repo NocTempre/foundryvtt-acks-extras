@@ -2851,11 +2851,13 @@ the item sheet's tab are what mocked globals cannot reach.
    set's name), Rest, Rite and Stigma cleared (2). Rest and Rite show the imported
    words and their tooltips name the page; the stored message content holds no
    `magicPurifyUndo` and its flag `purifyCard.removed` holds the two entries.
-   Move the set out of the character's inventory, mark stigma again and press
-   Purify as the owning Player. *Observable:* nothing is written and the
-   notification says Purify needs a set carried. Press it as the GM:
-   *Observable:* the stigma clears, a warning says no set was carried, and the
-   card's Implement set row reads "None carried". Put the set back.
+   Clear the implement level of every item the character holds (a set is
+   carried while it holds a level, so the kept fixture stays in the inventory),
+   mark stigma again and press Purify as the owning Player. *Observable:*
+   nothing is written, no card posts, and the notification says Purify needs a
+   set carried. Press it as the GM: *Observable:* the stigma clears, a warning
+   says no set was carried, and the card's Implement set row reads "None
+   carried". Set the level back.
 5. **The Undo follows the caster's ownership.** *Observable:* the owning Player's
    and the GM's renderings of the card draw an Undo; the second Player's draws
    none. Press it as the owning Player. *Observable:* the stigma entries are back
@@ -2891,12 +2893,29 @@ the item sheet's tab are what mocked globals cannot reach.
     set). *Observable:* the threshold, the cost and
     the Purify card's rest and rite read empty and their tooltips are the page
     reference alone; nothing throws and no words say a figure is missing.
+11. **The sets carried and the portrait's step.** As the second Player, open the
+    character's Magic tab with the set at level 3 and one damage. *Observable:*
+    under the badges the Implements list draws one row with the set's picture,
+    name and "Level 3 · effective 2", two filled diamonds and one hollow, and the
+    line's tooltip names level, damage and effective level and ends with the
+    page. Mark stigma by hand from 0 up to the threshold as the owner.
+    *Observable:* the portrait frame carries no step class at 0, then
+    `acks-extras-stigma-step-1`, `-2` and `-3` exactly as the badge's lit steps
+    rise, on the module's sheet and on core's; it darkens without moving, and a
+    click on it still opens the image picker. Clear every item's level:
+    *Observable:* the list reads one spot-coloured line saying no set is carried.
+    A character whose class has no gnostic row and whose record is clean draws
+    neither the section nor the list, whatever it carries.
 
 ### Drive mechanics
 
 - The section is `.acks-extras-ceremony` inside `.acks-extras-classes-strip`;
   presses are `[data-ceremony-step="stigma|corruption"][data-by="1|-1"]` and
-  `[data-ceremony-purify]`. Read a tooltip by `data-tooltip-text`.
+  `[data-ceremony-purify]`. Read a tooltip by `data-tooltip-text`. The list is
+  `[data-ceremony-group="implements"]`, a row `.acks-extras-ceremony__set`, a
+  diamond `.acks-extras-ceremony__mark-lz` (`.is-lost` hollow), the empty line
+  `.acks-extras-ceremony__none`; the portrait is `.acks-extras-frame__art` on the
+  module's sheet and `.actor-portrait` on core's.
 - The card's flag is `flags["acks-extras"].purifyCard`; its press is
   `[data-action="magicPurifyUndo"]` in a seat's rendering. Find the card by the
   character's uuid on `purifyCard.casterUuid`.

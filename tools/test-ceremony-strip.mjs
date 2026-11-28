@@ -418,13 +418,11 @@ t("a ceremonial caster carrying no set sees the full-strength empty line", () =>
   assert.doesNotMatch(html, /ceremony__sets/);
 });
 
-t("an actor with no ceremonial class and no set gets no list, and a set alone gets the list without badges", () => {
+t("the list is drawn only inside the section: no ceremonial class and a clean record draw nothing, a set carried included", () => {
   assert.equal(C.implementsModel(doc(), { classItem: null, loc }), null);
   assert.equal(C.implementsModel(doc(), { classItem: classItem([{ key: "x", kind: "vancian" }]), loc }), null);
   assert.equal(C.ceremonySectionHtml(doc(), { classItem: null, loc }), "");
-  const alone = C.ceremonySectionHtml(withSets([[1, 0, "Delta"]]), { classItem: null, loc });
-  assert.match(alone, /Delta/);
-  assert.doesNotMatch(alone, /ceremony__badge/);
+  assert.equal(C.ceremonySectionHtml(withSets([[1, 0, "Delta"]]), { classItem: null, loc }), "");
   // stigma held with a class gone and no set: the badges, no list
   const held = C.ceremonySectionHtml(doc(stigmaOf("fail")), { classItem: null, loc });
   assert.match(held, /ceremony__count/);

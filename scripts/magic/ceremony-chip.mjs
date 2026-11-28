@@ -30,9 +30,8 @@
  * (`implementsModel`): a row for each with its picture, name, level, effective
  * level and a diamond mark for each level, hollow for a level lost to damage.
  * A ceremonial caster carrying none sees one line saying so. The list only
- * reads, so every seat sees it, and a character with no ceremonial class and
- * no set gets none of it. A set-carrying character whose class does not cast
- * by ceremony therefore gets the list alone, with no badges.
+ * reads, so every seat sees it, and it is drawn only inside the section: a
+ * character the section is not shown for gets no list, whatever it carries.
  *
  * The same static steps drive the portrait frame: `stigmaStepOf` is the number
  * of lit steps (0 for a clean record, a blank threshold or a character the
@@ -192,11 +191,10 @@ function pressHtml(attrs, glyph, label, { disabled = false } = {}) {
 
 /**
  * The markup of a model: the two badges, and an owning seat's controls. `list`
- * is the implements list's markup, set under the badges; with no model it
- * stands alone in the section.
+ * is the implements list's markup, set under the badges.
  */
 export function ceremonyHtml(model, loc = liveLoc, list = "") {
-  if (!model) return list ? `<div class="acks-extras-ceremony">${list}</div>` : "";
+  if (!model) return "";
   const { stigma: s, corruption: c, owns } = model;
   const steps = s.steps.map((on) => `<i class="acks-extras-ceremony__step${on ? " is-on" : ""}"></i>`).join("");
   const stigmaControls = owns
@@ -241,7 +239,8 @@ export function ceremonyHtml(model, loc = liveLoc, list = "") {
 export function ceremonySectionHtml(actor, reads = {}) {
   try {
     const loc = reads.loc ?? liveLoc;
-    return ceremonyHtml(ceremonyModel(actor, reads), loc, implementsHtml(implementsModel(actor, reads), loc));
+    const model = ceremonyModel(actor, reads);
+    return model ? ceremonyHtml(model, loc, implementsHtml(implementsModel(actor, reads), loc)) : "";
   } catch (err) {
     console.error("acks-extras | the ceremony section could not be read", err);
     return "";
