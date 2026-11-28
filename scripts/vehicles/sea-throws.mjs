@@ -16,7 +16,7 @@
  */
 import { MODULE_ID } from "../lib/constants.mjs";
 import { makeLoc, gmIds, fractionLabel } from "../lib/util.mjs";
-import { postToJudges } from "../lib/roll-audience.mjs";
+import { postToJudges, postSecretThrow } from "../lib/roll-audience.mjs";
 import { abilityRank } from "../lib/capabilities.mjs";
 import { occupantsOf } from "./occupants.mjs";
 import { isMasterMariner } from "./vehicle-speed.mjs";
@@ -56,7 +56,7 @@ const partsList = (parts) =>
     })
     .join("");
 
-async function whisperThrowCard({ title, parts, target, effective, roll, extra = "" }) {
+async function whisperThrowCard({ title, parts, target, effective, roll, extra = "", secret = false }) {
   const success = roll != null && effective != null && roll.total >= effective;
   const content = `
     <div class="acks-extras-sea-throw-card">
@@ -67,7 +67,7 @@ async function whisperThrowCard({ title, parts, target, effective, roll, extra =
         ${loc(success ? "sea.made" : "sea.failed", { total: roll.total })}</p>` : ""}
       ${extra}
     </div>`;
-  await postToJudges({
+  await (secret ? postSecretThrow : postToJudges)({
     speaker: { alias: loc("sea.speaker") },
     content,
     rolls: roll ? [roll] : [],
@@ -116,6 +116,7 @@ export async function openNavigationDialog(vehicleActor) {
     effective: spec.effective,
     roll,
     extra: "",
+    secret: true,
   });
   return spec;
 }

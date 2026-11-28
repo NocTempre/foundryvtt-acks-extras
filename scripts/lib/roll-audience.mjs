@@ -48,15 +48,16 @@ export function diceSettled(messageId) {
 const hasMarkup = (html) => /<[a-z][\w-]*[\s/>]/i.test(String(html ?? ""));
 
 /**
- * Post a card only the GMs see: whispered to every GM with no rolls attached.
+ * Post a card for the GMs: whispered to every GM with no rolls attached.
  * Where the content has no markup of its own the rolls' boxes become the
  * content, as Foundry would have drawn them; a card that states its own totals
  * keeps its content. The dice show through Dice So Nice to the GMs.
  *
- * A caller that sets `blind` has it carried on the message, which Foundry
- * answers by showing the author `???` in place of the card, and on the dice
- * shown through Dice So Nice. Without it the message is not blind, as every
- * caller before it was.
+ * Foundry shows a whisper to its author too unless it is `blind`, so a card
+ * holding a Judge secret that a Player's seat can make goes through
+ * `postSecretThrow`. A caller that sets `blind` has it carried on the message,
+ * which Foundry answers by showing the author `???` in place of the card, and
+ * on the dice shown through Dice So Nice. Without it the message is not blind.
  *
  * @param {object} data ChatMessage data; `rolls` is taken off it and `whisper` is set
  * @returns {Promise<ChatMessage>}
@@ -97,12 +98,12 @@ export async function postNotice({ actor, subtitle } = {}) {
 
 /**
  * Post a throw whose result is the Judges' alone: the public line first, then
- * the card to the GMs. From a player's seat the card is `blind`, so Foundry
+ * the card to the GMs. With no actor there is no public line. From a player's seat the card is `blind`, so Foundry
  * shows that player `???` in place of it and the dice are shown blind; from a
  * GM's seat it is not, since a GM is among its readers.
  *
  * @param {object} secret
- * @param {Actor} secret.actor who threw
+ * @param {Actor} [secret.actor] who threw; with none, no public line
  * @param {string} secret.notice the throw's label for the public line, already localized
  * @param {...*} secret.card the rest is `postToJudges` data
  * @returns {Promise<ChatMessage>} the Judges' card

@@ -33,13 +33,14 @@ import { markLifts, readTurnLife, turnLifeStep, turnEdges } from "./turn-life.mj
 import { endedBy } from "./ends-on.mjs";
 import { expectTables } from "./tables.mjs";
 import { signed } from "./frame-model.mjs";
-import { isPrimaryGM, numOrNull, seededId } from "./util.mjs";
+import { elementOf, isPrimaryGM, numOrNull, seededId } from "./util.mjs";
 import { saveKindOf } from "./actor-compat.mjs";
 import { sizeRank } from "./actor-read.mjs";
 import { STATUS_RUNNING } from "./perception.mjs";
 import { addAttackContributor, POST_ATTACK_HOOK } from "./patches/attack-throw.mjs";
 import { CONDITION_STEP_KEYS, acStepsCounted, conditionSteps, countsOnce, kindedLabel, moraleShift, sheetSaveShift, stepLabel, sumSteps, tellRollMods } from "./roll-mods.mjs";
 import { ACTOR_TYPE } from "./vocab.mjs";
+import { settleDirection } from "./attack-side.mjs";
 import { impliedStatuses } from "./held-condition.mjs";
 import {
   CONDITIONS, CONDITIONS_DOC, CONDITIONS_TABLE, STACKS_FLAG,
@@ -482,7 +483,12 @@ const conditionContributor = {
   attack(ctx, attackType, modifiers) {
     const math = conditionsOf(ctx, attackType);
     if (!math) return modifiers;
-    return [...modifiers, ...math.terms.map((part) => ({ label: termLabel(part), value: part.value }))];
+    // The direction is the dialog's live choice, so it is settled on every ask and never cached with the reading.
+    const settled = settleDirection(math.terms, ctx.directionPick?.());
+    if (settled.unread) console.warn(`${MODULE_ID} | the direction's figure is not in the attack dialog; the target's vulnerable figure is left out rather than stacked`);
+    const rows = settled.terms.map((part) => ({ label: termLabel(part), value: part.value }));
+    if (settled.offset) rows.push({ label: loc("term.directionOffset", { name: nameOf("vulnerable") }), value: -settled.offset });
+    return [...modifiers, ...rows];
   },
   damage(ctx, attackType, modifiers) {
     const math = conditionsOf(ctx, attackType);
@@ -738,6 +744,16 @@ export async function withSurpriseConditions(pools, run) {
 /* -------------------------------------------- */
 
 /**
+ * The ids of the effects on `actor` that hold status `id` and no status but the
+ * ones its entry brings: the effects a hand, a cast or an older entry made that
+ * Foundry's lookup by the entry's static `_id` does not reach.
+ */
+function holdingOnly(actor, id) {
+  const brought = new Set([id, ...impliedStatuses(id)]);
+  return [...(actor.effects ?? [])].filter((e) => e?.statuses?.has?.(id) && [...e.statuses].every((status) => brought.has(status))).map((e) => e.id);
+}
+
+/**
  * Take the statuses `ids` off an actor, one at a time, through the system's own
  * toggle. Foundry looks an entry with a static id up by that id alone, so an
  * effect that holds the status under another id, by itself or with only the
@@ -751,8 +767,7 @@ export async function lift(actor, ids) {
   for (const id of ids) {
     try {
       await actor.toggleStatusEffect(id, { active: false });
-      const brought = new Set([id, ...impliedStatuses(id)]);
-      const alone = [...(actor.effects ?? [])].filter((e) => e?.statuses?.has?.(id) && [...e.statuses].every((status) => brought.has(status))).map((e) => e.id);
+      const alone = holdingOnly(actor, id);
       if (alone.length) await actor.deleteEmbeddedDocuments("ActiveEffect", alone);
     } catch (err) {
       console.error(`${MODULE_ID} | could not lift ${id} from ${actor.name}`, err);
@@ -1100,8 +1115,9 @@ function registerLosses() {
  * @param {"Actor"|"ActiveEffect"} document
  * @param {string} name
  * @param {Function} wrapper  `(wrapped, ...args)`, called with the document as `this`
+ * @param {"WRAPPER"|"MIXED"} [type]  libWrapper's wrapper type; "MIXED" lets a wrapper that returns without calling `wrapped` stand
  */
-function wrapDocumentMethod(document, name, wrapper) {
+function wrapDocumentMethod(document, name, wrapper, type = "WRAPPER") {
   const proto = CONFIG[document]?.documentClass?.prototype;
   if (typeof proto?.[name] !== "function") {
     console.warn(`${MODULE_ID} | ${name} not found on the ${document} class; conditions do not reach it.`);
@@ -1109,7 +1125,7 @@ function wrapDocumentMethod(document, name, wrapper) {
   }
   try {
     if (globalThis.libWrapper?.register) {
-      globalThis.libWrapper.register(MODULE_ID, `CONFIG.${document}.documentClass.prototype.${name}`, wrapper, "WRAPPER");
+      globalThis.libWrapper.register(MODULE_ID, `CONFIG.${document}.documentClass.prototype.${name}`, wrapper, type);
       return;
     }
     const core = proto[name];
@@ -1122,7 +1138,46 @@ function wrapDocumentMethod(document, name, wrapper) {
 }
 
 /** Wrap one method of the system's actor class. */
-const wrapActorMethod = (name, wrapper) => wrapDocumentMethod("Actor", name, wrapper);
+const wrapActorMethod = (name, wrapper, type) => wrapDocumentMethod("Actor", name, wrapper, type);
+
+/**
+ * Foundry's `toggleStatusEffect`, for an entry that brings others and so has a
+ * static `_id`: it finds the entry's effect by that id alone, so a record that
+ * holds the status under another id (a cast's, a gear's, a hand's) is never
+ * reached and a click adds a second effect. The effects `holdingOnly` finds are
+ * ended with the entry's own in one call, so one click clears the tile whichever
+ * made it; a forced-active ask over such an effect finds the status already on.
+ * An effect that holds another status beside it is left, as Foundry leaves it.
+ */
+async function onToggleStatusEffect(wrapped, statusId, options = {}) {
+  const entry = CONFIG.statusEffects?.find?.((s) => s.id === statusId);
+  if (!entry?._id || entry._id !== conditionEffectId(statusId)) return wrapped(statusId, options);
+  const others = holdingOnly(this, statusId).filter((id) => id !== entry._id);
+  if (!others.length) return wrapped(statusId, options);
+  if (options?.active) return true;
+  const own = this.effects.has(entry._id) ? [entry._id] : [];
+  await this.deleteEmbeddedDocuments("ActiveEffect", [...others, ...own]);
+  return false;
+}
+
+/**
+ * Light the token HUD tile of each entry that brings others while an effect
+ * `holdingOnly` its status stands: Foundry lights a tile only for the effect
+ * under the entry's static `_id`, and its click reads the tile's `active` class
+ * to say which way to toggle.
+ */
+function lightHeldTiles(hud, html) {
+  const root = elementOf(html);
+  const actor = hud?.document?.actor ?? hud?.actor;
+  if (!root || !actor) return;
+  for (const entry of CONFIG.statusEffects ?? []) {
+    if (!entry?._id || entry._id !== conditionEffectId(entry.id)) continue;
+    if (!holdingOnly(actor, entry.id).length) continue;
+    for (const tile of root.querySelectorAll(".effect-control[data-status-id]")) {
+      if (tile.dataset.statusId === entry.id) tile.classList.add("active");
+    }
+  }
+}
 
 /**
  * Foundry's `shouldApplyChange`, asked once per change of every active effect as
@@ -1165,6 +1220,8 @@ export function installConditionRolls() {
   addAttackContributor(conditionContributor);
   wrapActorMethod("rollSave", onRollSave);
   wrapActorMethod("_calculateMovement", onCalculateMovement);
+  wrapActorMethod("toggleStatusEffect", onToggleStatusEffect, "MIXED");
+  Hooks.on("renderTokenHUD", lightHeldTiles);
 
   // One client lifts, so two Judges at the table do not both delete an effect.
   Hooks.on("combatTurnChange", (combat, prior, current) => {

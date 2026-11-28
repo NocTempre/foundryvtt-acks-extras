@@ -35,8 +35,9 @@ function hasBribery(employer) {
 }
 
 /** Resolve which character is attempting the recruitment. Players offer on
- *  behalf of characters they OWN; GMs may pick any PC. */
-export async function pickEmployer(preferred) {
+ *  behalf of characters they OWN; GMs may pick any PC. `title` names the
+ *  chooser window where the caller is not hiring. */
+export async function pickEmployer(preferred, { title = game.i18n.localize("ACKS-HENCHMEN.recruit.pickEmployer") } = {}) {
   if (preferred) return preferred;
   if (game.user.character) return game.user.character;
   const choices = game.actors.filter(
@@ -50,7 +51,7 @@ export async function pickEmployer(preferred) {
   const options = choices.map((a) => `<option value="${a.id}">${a.name}</option>`).join("");
   const id = await foundry.applications.api.DialogV2.prompt({
     classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
-    window: { title: game.i18n.localize("ACKS-HENCHMEN.recruit.pickEmployer") },
+    window: { title },
     content: `<select name="employerId">${options}</select>`,
     ok: {
       callback: (_event, button) => button.form.elements.employerId.value,

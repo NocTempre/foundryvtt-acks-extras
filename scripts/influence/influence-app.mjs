@@ -1,6 +1,6 @@
 /* global foundry, game, ChatMessage, CONST, Roll, fromUuid, ui, Hooks */
 import { getSocket } from "../lib/sockets.mjs";
-import { postToJudges } from "../lib/roll-audience.mjs";
+import { postToJudges, postSecretThrow } from "../lib/roll-audience.mjs";
 import {
   INFLUENCE_ATTITUDE_LABELS,
   BRIBE_CRIME_PAGE,
@@ -758,11 +758,16 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
     }
     // A note adds nothing, and this is the list of what was added.
     for (const external of this.#externalModifiers) {
-      if (external.value !== 0) list.push({ label: external.label, value: external.value });
+      if (external.value !== 0) list.push({ label: external.label, value: external.value, ...(external.tip ? { tip: external.tip } : {}) });
     }
     const gm = Number(this.#system.gmAdjustment) || 0;
     if (gm !== 0) list.push({ label: game.i18n.localize("ACKS-INFLUENCE.summary.gmAdjustment"), value: gm });
     return list;
+  }
+
+  /** External rows whose figure is not known, for the card: the label and the page that prints the figure, with no number. */
+  #blankModifiers() {
+    return this.#externalModifiers.filter((m) => m.blank).map((m) => ({ label: m.label, cite: m.tip ?? "" }));
   }
 
   /**
@@ -1554,6 +1559,7 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
       modifier,
       total,
       activeModifiers,
+      blankModifiers: this.#blankModifiers(),
       outcome,
       outcomeLabel: outcome ? game.i18n.format(this.#mode.bandLabels[outcome] ?? outcome, { cite: this.#mode.cite }) : "",
       secret: !!this.#mode.secret,
@@ -1572,7 +1578,7 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
       rolls: [roll],
       flags: { [MODULE_ID]: { mode: this.#modeId, outcome, rollResult: result } },
     };
-    if (this.#mode.secret) await postToJudges(message);
+    if (this.#mode.secret) await postSecretThrow(message);
     else ChatMessage.create(message);
 
     // The bribe a page priced, for the opener to collect: a gold row never
@@ -1667,6 +1673,7 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
       modifier,
       total,
       activeModifiers,
+      blankModifiers: this.#blankModifiers(),
       bandLabel: band ? game.i18n.format(INFLUENCE_BAND_LABELS[tone][band.key], { cite: TONE_PAGES[tone].cite }) : "",
       startAttitude: game.i18n.localize(labels[startIndex]),
       resultAttitude: game.i18n.localize(labels[newIndex]),

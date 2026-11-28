@@ -77,12 +77,23 @@
       <summary>{{localize 'ACKS-INFLUENCE.chat.activeModifiers' count=activeModifiers.length}}</summary>
       <ul>
         {{#each activeModifiers}}
-          <li><span class="mod-val">{{numberFormat this.value sign=true}}</span> {{this.label}}</li>
+          <li{{#if this.tip}} data-tooltip-text="{{this.tip}}"{{/if}}><span class="mod-val">{{numberFormat this.value sign=true}}</span> {{this.label}}</li>
         {{/each}}
       </ul>
     </details>
   {{else}}
     <div class="influence-chat-mods-none">{{localize 'ACKS-INFLUENCE.chat.noModifiers'}}</div>
+  {{/if}}
+
+  {{#if blankModifiers.length}}
+    {{!-- A row whose figure is not imported: named, with the page that prints it and no number. --}}
+    <div class="influence-chat-mods">
+      <ul>
+        {{#each blankModifiers}}
+          <li><span class="mod-val"></span> {{this.label}}{{#if this.cite}} <small class="acks-influence-mod-cite">{{this.cite}}</small>{{/if}}</li>
+        {{/each}}
+      </ul>
+    </div>
   {{/if}}
 
   {{/if}}{{! /attitudeOnly }}

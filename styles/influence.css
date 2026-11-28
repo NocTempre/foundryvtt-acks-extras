@@ -530,7 +530,8 @@
   margin-top: 0.3rem;
 }
 
-.acks-influence-mode-result .acks-influence-mod-cite {
+.acks-influence-mode-result .acks-influence-mod-cite,
+.acks-influence.chat-card .acks-influence-mod-cite {
   font-size: var(--acks-fs-fine);
   color: var(--acks-ink-soft);
 }

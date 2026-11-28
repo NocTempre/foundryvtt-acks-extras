@@ -165,6 +165,14 @@
         {{localize "ACKS-LOCATION.place.occupants"}} ({{occupants.length}})
         <span class="acks-extras-place-hint">{{localize "ACKS-LOCATION.place.dropHint"}}</span>
       </summary>
+      {{#if hasMarket}}
+      <div class="section-actions">
+        <button type="button" class="inline-add" data-action="influenceHere"
+          aria-label="{{localize 'ACKS-LOCATION.place.influenceLabel'}}" data-tooltip="ACKS-LOCATION.place.influenceTip">
+          <i class="fa-regular fa-comments" aria-hidden="true" inert></i> {{localize "ACKS-INFLUENCE.app.title"}}
+        </button>
+      </div>
+      {{/if}}
       {{#if occupants.length}}
       <table class="acks-table acks-extras-occupant-table">
         <tbody>

@@ -36,7 +36,8 @@ import { executeAsGM } from "../../lib/sockets.mjs";
 import { serializeMarketWrite, writerElsewhere, relayToWriter } from "../../markets/engine/market-writes.mjs";
 import { addSpecialHire, updateSpecialHire } from "../../henchmen/engine/hire.mjs";
 import { openPostingDialog } from "../../henchmen/apps/posting-dialog.mjs";
-import { openRecruitDialog, openRecruitSpecial } from "../../henchmen/apps/recruit-dialog.mjs";
+import { openRecruitDialog, openRecruitSpecial, pickEmployer } from "../../henchmen/apps/recruit-dialog.mjs";
+import { openInfluenceFor } from "../../henchmen/integrations/influence.mjs";
 import { openHireGroupDialog } from "../../henchmen/apps/hire-group-dialog.mjs";
 import { now, advanceDays, nextMarketRollTime, marketAnchored } from "../../henchmen/time.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
@@ -82,7 +83,7 @@ function directedSpecMatches(spec, c) {
 }
 
 /** Controls a non-owner viewer acts through: the Trade and Ventures tabs', the Research tab's own and the X of a bucket row it draws (each authorizes per researcher and relays to a GM), the Storage tab's deposit, pay and take controls (each moves goods or coin through a relay that checks the acting character), and the pure-DOM candidate filters. */
-const VIEWER_CONTROLS = ':is([data-tab="trade"], [data-tab="ventures"]) :is(button, select, input), [data-research-control], [data-tab="research"] [data-bucket] button, [data-tab="storage"] :is([data-action="depositHere"], [data-action="payHouse"], [data-action="retrieveAll"], [data-action="retrieveRow"], input[data-pick]), [data-candidate-filter]';
+const VIEWER_CONTROLS = ':is([data-tab="trade"], [data-tab="ventures"]) :is(button, select, input), [data-research-control], [data-tab="research"] [data-bucket] button, [data-tab="storage"] :is([data-action="depositHere"], [data-action="payHouse"], [data-action="retrieveAll"], [data-action="retrieveRow"], input[data-pick]), [data-candidate-filter], [data-action="influenceHere"]';
 
 /** The location sub-type's sheet: identity, nesting, contents, storage and, where there is one, the market. */
 export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSheetV2)) {
@@ -125,6 +126,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
       // --- contents tab: nesting, occupancy, stacking, the map ---
       openPlace: LocationSheet.#onOpenPlace,
       enterAtGate: LocationSheet.#onEnterAtGate,
+      influenceHere: LocationSheet.#onInfluenceHere,
       detachPlace: LocationSheet.#onDetachPlace,
       addChildPlace: LocationSheet.#onAddChildPlace,
       removeOccupant: LocationSheet.#onRemoveOccupant,
@@ -1201,6 +1203,16 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     if (!sheet?.isVisible) return;
     await sheet.render({ force: true });
     sheet.changeTab("ventures", "primary", { force: true });
+  }
+
+  /** Open the Influence window for a character the viewer chooses, with this place's slander held as a row. */
+  static async #onInfluenceHere() {
+    const speaker = await pickEmployer(null, { title: game.i18n.localize("ACKS-HENCHMEN.influence.pickSpeaker") });
+    if (!speaker) {
+      ui.notifications.warn(game.i18n.localize("ACKS-HENCHMEN.influence.noSpeaker"));
+      return;
+    }
+    openInfluenceFor(speaker, this.actor);
   }
 
   /** Lift a sub-place out to the root — the undo for a wrong drop. */

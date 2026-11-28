@@ -218,6 +218,21 @@ export async function applyLoyaltyOutcome(actor, { outcome, total = null, note =
 }
 
 /**
+ * Ask the Judges, with an event card, to make a secret throw for a hireling
+ * from a non-Judge seat: the throw opens only on a Judge's seat, through the
+ * card's button.
+ * @param {Actor} actor - the hireling
+ * @param {object} card - { title, action, label, icon, reason }; title and label are lang keys
+ */
+function askJudgeForThrow(actor, { title, action, label, icon, reason }) {
+  postEventCard({
+    titleKey: title,
+    buttons: [{ action, label, icon, payload: { actorUuid: actor.uuid, reason: reason ?? "" } }],
+    actor,
+  }).catch((err) => console.error(`${MODULE_ID} | could not ask a Judge for the throw`, err));
+}
+
+/**
  * Open the secret Hireling Loyalty roll for a hireling — as an influence-
  * hosted page when the influence feature hosts the modes (consistent UI, tones
  * hidden), else the module's own ThrowDialog. Outcome bookkeeping applies
@@ -231,6 +246,16 @@ export async function applyLoyaltyOutcome(actor, { outcome, total = null, note =
 export function openLoyaltyRoll(actor, opts = {}) {
   if (effectiveLoyaltyFor(actor) === null) {
     ui.notifications.warn(game.i18n.format("ACKS-LIB.loyaltyRoll.blank", { name: actor.name }));
+    return;
+  }
+  if (!game.user.isGM) {
+    askJudgeForThrow(actor, {
+      title: "ACKS-HENCHMEN.throw.hirelingLoyalty",
+      action: "rollLoyaltySecret",
+      label: "ACKS-HENCHMEN.card.rollLoyalty",
+      icon: "fas fa-user-secret",
+      reason: opts.reason,
+    });
     return;
   }
   const employer = adapter.getManager(actor);
@@ -286,6 +311,16 @@ export function openLoyaltyRoll(actor, opts = {}) {
 
 /** Open the secret Hireling Obedience throw (RR 167). */
 export function openObedienceRoll(actor, opts = {}) {
+  if (!game.user.isGM) {
+    askJudgeForThrow(actor, {
+      title: "ACKS-HENCHMEN.throw.hirelingObedience",
+      action: "rollObedienceSecret",
+      label: "ACKS-HENCHMEN.throw.hirelingObedience",
+      icon: "fas fa-user-secret",
+      reason: opts.reason,
+    });
+    return;
+  }
   const employer = adapter.getManager(actor);
 
   // Influence-hosted page when available (apiVersion 6+), same as loyalty.
@@ -958,6 +993,11 @@ export function registerEventEngine() {
     if (!game.user.isGM) return;
     const actor = await fromUuid(actorUuid);
     if (actor) openLoyaltyRoll(actor, { reason });
+  });
+  registerCardAction("rollObedienceSecret", async ({ actorUuid, reason }) => {
+    if (!game.user.isGM) return;
+    const actor = await fromUuid(actorUuid);
+    if (actor) openObedienceRoll(actor, { reason });
   });
   registerCardAction("waiveCalamityRoll", async ({ actorUuid }) => {
     if (!game.user.isGM) return;

@@ -15,7 +15,10 @@
  *
  * The preselection is only a default: the user's pick stands, and a pick made
  * by hand is never overwritten, because the preselection happens once per
- * dialog. Backstab is never preselected. Nothing is preselected against a
+ * dialog. Every render also hands the attack in flight a reader of the checked
+ * direction (`ctx.directionPick`), which the conditions' contributor settles
+ * against a vulnerable target each time the throw is built (`settleDirection`),
+ * whether the pick is the preselection's or the user's. Backstab is never preselected. Nothing is preselected against a
  * target that is already vulnerable, where the direction bonus and the
  * vulnerable figure are not both taken (RR App. B); the line says so. Whether
  * a target may turn to face its attacker stays with the Judge (RR p. 291): the
@@ -26,7 +29,7 @@
  * attack. On a hex grid no side is read and the line says so.
  *
  * Mixed: pure helpers (`gridKindOf`, `bodyOf`, `readSide`, `standsDown`,
- * `preselects`, `lineFor`) take plain objects and read no Foundry global; the
+ * `preselects`, `lineFor`, `directionFigures`, `pickedDirection`, `settleDirection`) take plain objects and read no Foundry global; the
  * hook, the setting read and the DOM writes are the rest. A DOM node is told
  * by its `nodeType`, never by the class it was built from: a dialog first
  * rendered in a browser window of its own is built by that window's document,
@@ -136,6 +139,63 @@ export function standsDown({ attackerActor, targetActor, kind, values } = {}) {
   }
 }
 
+/**
+ * The figure each direction's label in the dialog's context states, by direction
+ * value: the `(+N)` its tail carries, or null where the label states none. The
+ * figure is core's own and is read from what the dialog shows, never held here.
+ *
+ * @param {Array<{value: string, label: string}>} directions `context.directions`
+ * @returns {Record<string, number|null>}
+ */
+export function directionFigures(directions) {
+  const figures = {};
+  for (const direction of Array.isArray(directions) ? directions : []) {
+    const found = /\(\+?(\d+(?:\.\d+)?)\)\s*$/.exec(String(direction?.label ?? ""));
+    figures[direction?.value] = found ? Number(found[1]) : null;
+  }
+  return figures;
+}
+
+/**
+ * The direction checked in the dialog right now and its figure, or null where
+ * none is checked. The form is the live choice: core's preview and its submit
+ * both read it, so it is current where the dialog's own state lags a build.
+ *
+ * @param {{querySelector: Function}|null} element the dialog's root
+ * @param {Record<string, number|null>} figures from `directionFigures`
+ * @returns {{value: string, figure: number|null}|null}
+ */
+export function pickedDirection(element, figures = {}) {
+  const checked = element?.querySelector?.('input[name="direction"]:checked');
+  return checked ? { value: checked.value, figure: figures[checked.value] ?? null } : null;
+}
+
+/**
+ * Settle the direction bonus the system's throw adds against the target's
+ * `vulnerable` terms: the two are not both taken (RR App. B), and the larger
+ * stands. A front pick, no pick or no vulnerable term leaves the terms alone.
+ * Where the direction is the larger or equal, the vulnerable terms go; where
+ * the vulnerable figure is larger they stay and `offset` is the direction's
+ * figure, which the caller cancels. A figure the dialog does not state cannot
+ * be compared, so the vulnerable terms go rather than stack.
+ *
+ * @param {Array<{condition: string, value: number}>} terms from `attackMath`
+ * @param {{value: string, figure: number|null}|null} picked from `pickedDirection`
+ * @returns {{terms: Array<object>, offset: number, unread: boolean}}
+ */
+export function settleDirection(terms, picked) {
+  const same = { terms, offset: 0, unread: false };
+  if (!picked || picked.value === DIRECTION_FRONT) return same;
+  const vulnerable = terms.filter((term) => term.condition === "vulnerable");
+  if (!vulnerable.length) return same;
+  const held = vulnerable.reduce((sum, term) => sum + Number(term.value), 0);
+  if (!Number.isFinite(held)) return same;
+  const rest = terms.filter((term) => term.condition !== "vulnerable");
+  if (!Number.isFinite(picked.figure)) return { terms: rest, offset: 0, unread: true };
+  if (picked.figure >= held) return { terms: rest, offset: 0, unread: false };
+  return { terms, offset: picked.figure, unread: false };
+}
+
 /** Whether a read earns the flank / rear preselection: a flank or a rear, and no stand-down. */
 export const preselects = (read, down) => (read?.side === "flank" || read?.side === "rear") && !down;
 
@@ -205,6 +265,17 @@ function writeLine(element, read, down) {
 /** The render hook: the first render of the attack dialog reads and preselects, every options render writes the line. */
 function onRenderApplication(app, element, context, options) {
   if (!app?.options?.classes?.includes?.(DIALOG_CLASS) || element?.nodeType !== 1) return;
+  try {
+    // The attack in flight reads the direction from this form each time the throw is built, whatever the setting says.
+    const ctx = attackInFlight(context?.actor);
+    if (ctx) {
+      const figures = context?.directions ? directionFigures(context.directions) : (ctx.directionFigures ?? {});
+      ctx.directionFigures = figures;
+      ctx.directionPick = () => pickedDirection(element, figures);
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | the attack dialog's direction could not be bound; a picked direction is not settled against the target's conditions`, err);
+  }
   try {
     let entry = reads.get(app);
     if (!entry) {

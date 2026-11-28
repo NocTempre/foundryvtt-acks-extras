@@ -1458,7 +1458,7 @@ render: an old card would change with the target's effects.
 **Cost.** One module line on the system's card, and a render hook on it: a
 change to the card's footer markup in a later system version can displace it.
 
-## 2026-11-24 — A condition a state brings rides on that state's own effect
+## 2026-11-24 — A condition a state brings rides on that state's own effect — SUPERSEDED IN PART 2026-11-28
 
 Shown the boards for the provenance tooltips and for a condition a state brings
 held by a new module holder (its Token HUD click refused with a notice), the
@@ -3697,4 +3697,67 @@ hold the result; a table that wants even that hidden has no switch. The
 open/secret split is still made by hand in other places (lib ROADMAP, "One
 owner for the open and secret split"). Walked live (TESTING, "A secret
 adventuring throw is posted blind", steps 2, 4 and 8).
+
+## 2026-11-28 — A hand-picked direction and the vulnerable row are not both taken (T-0960)
+
+Supersedes the Cost of "The attack dialog reads the side from the map" on a
+flank picked by hand. New evidence: the dialog's checked direction radio and
+its printed `(+N)` are readable from the form each time the throw is built.
+
+**Ruling.** The larger of the two stands: the module leaves its vulnerable term
+out, or adds a row cancelling the direction's figure. A figure that cannot be
+read leaves the vulnerable term out.
+
+**Rejected.** Summing with a cap: no page prints one (RR App. B).
+
+**Cost.** The figure is read from the label's text, so a core relabel reads as
+unreadable and warns on the console.
+
+## 2026-11-28 — A Judge secret a Player's seat can make is posted blind (T-0959)
+
+Builds on T-0057; flips no default of `postToJudges`.
+
+**Ruling.** A card holding a Judge secret that a Player's seat can make goes
+through `postSecretThrow` with no actor, so Foundry shows its author `???` and
+no public line is posted: the influence window's secret external modes, the
+fallback throw card, the sea navigation throw. A loyalty or obedience throw
+asked for from a non-Judge seat posts an event card to the Judges whose button
+opens it on a Judge's seat (henchmen DECISIONS, 2026-11-25, keeps those throws
+there). Left as the roller's own report: the hazard dialog, the sinking clock,
+the weekly search fee receipt, the organisation run's own result.
+
+**Rejected.** Blind by default in `postToJudges`; the public line for these
+throws; blind alone for loyalty.
+
+**Cost.** A Player can no longer open the loyalty page themselves.
+
+## 2026-11-28 — A Token HUD tile of a state that brings a condition lights for any record of it and its click ends them (T-0989)
+
+Supersedes in part "A condition a state brings rides on that state's own effect"
+(2026-11-24) and magic's "A cast's condition record carries the system's
+changes" (2026-11-25), each under seven days old: their Cost paragraphs accept
+that a record of such a state, made by a cast, a gear or a hand under no static
+`_id`, lights no tile and that a click adds a second effect. New evidence: a
+run on a test node, where a Charging record alone left its tile dark, one click
+made a second effect and lit the tile, and the next click deleted only that
+second effect. With the owner's 2026-11-25 principle that everything has a
+manual override.
+
+**Ruling.** Foundry's `toggleStatusEffect` of an entry that names a static
+`_id` is wrapped, and the token HUD's render lights the tile: an effect that
+holds the status and only what its entry brings (`holdingOnly`, the set `lift`
+already reads) counts as the status standing. A click ends those effects and
+the entry's own in one call. A forced-active ask finds the status already on.
+An effect that holds another status beside it is left, as Foundry leaves it.
+
+**Rejected.** Writing the record under the static id when free (it misses a
+gear record and a second cast, and Restore skips a taken id); the render hook
+alone (a lit tile whose click does nothing); the wrap alone (a dark tile);
+dropping the static `_id` (`fromStatusEffect` throws); one status per entry
+(breaks `countsOnce`).
+
+**Cost.** Strongest counter, MEDIUM: lib wraps a second core method for a case
+a Judge writes. Held: it acts only on the module's own entries that bring
+others, and refuses nothing. A click on a lit tile ends a cast's record with no
+card, as it did for a single-status record.
 

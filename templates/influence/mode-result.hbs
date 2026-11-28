@@ -17,6 +17,14 @@
       {{/each}}
     </ul>
     {{/if}}
+    {{#if blankModifiers.length}}
+    {{!-- A row whose figure is not imported: named, with the page that prints it and no number. --}}
+    <ul class="acks-influence-mod-parts">
+      {{#each blankModifiers}}
+      <li><span>{{this.label}}{{#if this.cite}} <small class="acks-influence-mod-cite">{{this.cite}}</small>{{/if}}</span><span></span></li>
+      {{/each}}
+    </ul>
+    {{/if}}
     {{#if outcomeLabel}}
     <div class="acks-influence-outcome">
       <strong>{{outcomeLabel}}</strong>

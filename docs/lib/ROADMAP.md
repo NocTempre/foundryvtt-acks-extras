@@ -396,12 +396,8 @@ Animations"). Three things do not:
 
 `roll-audience.mjs` `postSecretThrow` is built and owns the split for a secret
 throw. The callers the formation roadmap's "One owner for chat visibility" row
-names (the initiative and surprise `postCards`, influence's hand-rolled split)
+names (the initiative and surprise `postCards`, influence's hidden-target split)
 are not on it yet, and that row's helper is now this file's to build.
-A `postToJudges` from a player's seat shows its author the whole card, since an
-author always sees their own whisper unless it is `blind` (candidates
-`influence-app.mjs` and `henchmen/chat/cards.mjs`; the other callers are
-unchecked).
 
 ## A creature that is bought, kept, trained and ridden
 
