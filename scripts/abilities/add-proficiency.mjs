@@ -16,7 +16,7 @@
 import { LANG_PREFIX, ABILITY_TYPE } from "./constants.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { whenReady } from "../lib/library.mjs";
-import { classForActor, classForActorAsync, findByRef } from "../classes/registry.mjs";
+import { classForActor, classForActorAsync, refRow } from "../classes/registry.mjs";
 import { rungOptions, rungSelectHtml } from "../classes/picks.mjs";
 import { grantAbility, heldCount } from "../classes/grants.mjs";
 
@@ -55,7 +55,7 @@ export function proficiencyOptions(actor, list, classItem = classForActor(actor)
   const choice = PROFICIENCY_LISTS[list];
   if (!choice) return [];
   if (list === "class" && !classItem) return [];
-  return rungOptions(choice, classItem ?? { system: {} }, actor).filter((o) => !!findByRef(o.ref));
+  return rungOptions(choice, classItem ?? { system: {} }, actor).filter((o) => !!refRow(o.ref));
 }
 
 /**

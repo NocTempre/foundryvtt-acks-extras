@@ -19,7 +19,7 @@ import {
   levelFactor,
 } from "../lib/vocab.mjs";
 import { CLASS_TYPE, CHASSIS_KEYS, PROGRESSIONS_DOC_ID, CLASS_DOC_PREFIX, FLAG_CLASSES, FLAG_TEMPLATE_PART, MODULE_ID } from "./constants.mjs";
-import { libraryItems, libraryPacks, libraryDocsWhere, cookbookId } from "../lib/library.mjs";
+import { libraryItems, libraryPacks, libraryDocsWhere, cookbookId, cookbookRow, byCookbookIdAsync } from "../lib/library.mjs";
 import { createRepublisher } from "../lib/republish.mjs";
 import { perfMark } from "../lib/util.mjs";
 import { skillLadderRungs } from "../abilities/skill-ladders.mjs";
@@ -204,6 +204,44 @@ export function findByRef(ref) {
     return doc ?? null;
   }
   return libraryItems().find((i) => cookbookId(i) === ref && !templatePartOf(i)) ?? null;
+}
+
+/**
+ * What a ref names, for a surface that shows it or tests that it resolves:
+ * `{uuid, name, type, img}` for a `uuid:` ref, the library's index row for a
+ * stamp (`cookbookRow`, the class's own copies skipped as `findByRef` skips
+ * them), null when nothing answers. Loads no document and no shelf; where the
+ * shelf is not indexed yet it answers null and `redraw` re-renders the caller
+ * once the index lands. A caller that opens or copies the document reads
+ * `findByRefAsync`.
+ * @param {string} ref
+ * @param {Function|object|null} [redraw] what to re-render when a read this ask started lands
+ */
+export function refRow(ref, redraw = null) {
+  if (!ref) return null;
+  if (ref.startsWith("uuid:")) {
+    const uuid = ref.slice(5);
+    const doc = fromUuidSync(uuid);
+    return doc ? { uuid, name: doc.name, type: doc.type, img: doc.img } : null;
+  }
+  return cookbookRow("Item", ref, { redraw });
+}
+
+/** The name a ref carries, or null (`refRow`). */
+export const refName = (ref, redraw = null) => refRow(ref, redraw)?.name ?? null;
+
+/**
+ * `findByRef` for a caller that can wait: the document itself, a `uuid:` ref
+ * loaded by `fromUuid` and a stamp read by `byCookbookIdAsync` (the index, then
+ * one `_id__in` for the document), never a whole shelf. Null when nothing
+ * carries the ref.
+ * @param {string} ref
+ * @returns {Promise<object|null>}
+ */
+export async function findByRefAsync(ref) {
+  if (!ref) return null;
+  if (ref.startsWith("uuid:")) return (await fromUuid(ref.slice(5)).catch(() => null)) ?? null;
+  return byCookbookIdAsync("Item", ref);
 }
 
 /**

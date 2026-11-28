@@ -36,7 +36,7 @@
  * document against it first, and an edited document is skipped and reported.
  */
 import { MODULE_ID, LANG_PREFIX, FLAG_TEMPLATE_PART } from "./constants.mjs";
-import { findByRef, templatePartOf as partOf } from "./registry.mjs";
+import { findByRef, refName, templatePartOf as partOf } from "./registry.mjs";
 import { refOf } from "./grants.mjs";
 import { ITEM_TYPE, selectionVocabFor, nameWithSelections, nameVariants, singularsOf } from "../lib/vocab.mjs";
 import { libraryItems, libraryDocs, libraryPacks, loadLibrary, cookbookId, isLibraryPack, lineOfPack, openPacks } from "../lib/library.mjs";
@@ -692,7 +692,7 @@ export async function unbindTemplateRow(row) {
       const selection = String(flags.extras?.selections?.[0] ?? "");
       const ref = doc ? flags.grantedFrom || refOf(doc) : "";
       // A specialized copy is named from its source; the row prints the source.
-      const printed = selection && ref ? (findByRef(ref)?.name ?? name) : name;
+      const printed = selection && ref ? (refName(ref) ?? name) : name;
       abilities.push({ ref, name: printed, rank: quantity, ...(selection ? { selection } : {}) });
     } else if (entry.type === ITEM_TYPE.spell) {
       spells.push({ uuid: doc ? entry.uuid : "", name });

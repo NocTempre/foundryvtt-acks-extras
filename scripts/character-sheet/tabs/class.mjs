@@ -9,7 +9,7 @@
  */
 import { LANG, MODULE_ID } from "../constants.mjs";
 import { makeLoc } from "../../lib/util.mjs";
-import { classForActor, classIsApplied, findByRef } from "../../classes/registry.mjs";
+import { classForActor, classIsApplied, refName } from "../../classes/registry.mjs";
 import { classUpdateData, damageBonusLadder } from "../../classes/apply.mjs";
 import { atLevelCap, levelCap } from "../../classes/level-cap.mjs";
 import { awardsAt } from "../../classes/grants.mjs";
@@ -152,7 +152,7 @@ export function buildClassTab(actor) {
     }
     out.preview = {
       deltas: out.atCap ? [] : previewRow(actor, classItem, level + 1),
-      granted: fixed.map((a) => findByRef(a.ref)?.name ?? a.name ?? a.ref),
+      granted: fixed.map((a) => refName(a.ref, actor) ?? a.name ?? a.ref),
       choices: choices.map((a) => a.choice?.label || a.name || loc("class.aChoice")),
     };
     out.damageBonus = damageBonusRow(actor, classItem);

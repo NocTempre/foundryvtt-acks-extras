@@ -19,7 +19,7 @@ import { MODULE_ID, LANG_PREFIX, CHASSIS_KEYS, CASTING_KINDS, REPERTOIRE_KINDS }
 import { pathGroups } from "./paths.mjs";
 import { AWARD_KINDS } from "./class-data.mjs";
 import ClassData from "./class-data.mjs";
-import { classByKey, findByRef } from "./registry.mjs";
+import { classByKey, refName } from "./registry.mjs";
 import { setClassTraining } from "./training.mjs";
 import { classTrainingEffect, trainingOf } from "./training-logic.mjs";
 import { armourOptionsFor, bindDropHighlight, confirmRowDelete, openRef, rejectDrop } from "./sheet-helpers.mjs";
@@ -203,12 +203,12 @@ export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) 
     context.builderPowers = (b.powers ?? []).map((p, index) => ({
       index,
       ...p,
-      refName: p.ref ? (findByRef(p.ref)?.name ?? null) : null,
+      refName: refName(p.ref, this),
     }));
     context.builderSkills = (b.thievery?.skills ?? []).map((ref, index) => ({
       index,
       ref,
-      name: findByRef(ref)?.name ?? null,
+      name: refName(ref, this),
     }));
     if (b.enabled) {
       const plan = planFor(this.item);
@@ -240,16 +240,16 @@ export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) 
       note: award.note,
       isChoice: award.kind === "choice",
       kindOptions: optionsOf(AWARD_KINDS, award.kind),
-      refName: award.ref ? (findByRef(award.ref)?.name ?? null) : null,
+      refName: refName(award.ref, this),
       choice: award.choice,
-      choiceRefs: (award.choice?.refs ?? []).map((ref, ri) => ({ index: ri, ref, name: findByRef(ref)?.name ?? null })),
+      choiceRefs: (award.choice?.refs ?? []).map((ref, ri) => ({ index: ri, ref, name: refName(ref, this) })),
       fromOptions: optionsOf(CHOICE_SOURCES, award.choice?.from),
       filterOptions: optionsOf(CHOICE_FILTERS, award.choice?.filter),
     }));
 
     // --- inventory ---
     const resolveList = (refs) =>
-      (refs ?? []).map((ref, index) => ({ index, ref, name: findByRef(ref)?.name ?? null }));
+      (refs ?? []).map((ref, index) => ({ index, ref, name: refName(ref, this) }));
     context.inventory = {
       classProfs: resolveList(sys.inventory?.classProfs),
       powers: resolveList(sys.inventory?.powers),
@@ -257,7 +257,7 @@ export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) 
         index,
         ref: row.ref,
         ladderKey: row.ladderKey,
-        name: findByRef(row.ref)?.name ?? null,
+        name: refName(row.ref, this),
       })),
     };
     context.unresolvedProfs = sys.unresolvedProfs ?? [];
@@ -341,14 +341,14 @@ export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) 
         abilities: (t.abilities ?? []).map((a, ai) => ({
           index: ai,
           ...a,
-          refName: a.ref ? (findByRef(a.ref)?.name ?? null) : null,
+          refName: refName(a.ref, this),
         })),
         items: (t.items ?? []).map((it, ii) => ({
           index: ii,
           ...it,
           // A `name:` reference is matched at build time and names nothing yet.
           refByName: it.ref?.startsWith("name:") ? it.ref.slice(5) : null,
-          refName: it.ref && !it.ref.startsWith("name:") ? (findByRef(it.ref)?.name ?? null) : null,
+          refName: it.ref && !it.ref.startsWith("name:") ? refName(it.ref, this) : null,
         })),
         spells: (t.spells ?? []).map((s, si) => ({
           index: si,

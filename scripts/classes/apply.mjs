@@ -18,7 +18,7 @@ import { MODULE_ID, LANG_PREFIX, FLAG_CLASSES, FLAG_FROM_CLASS } from "./constan
 import { managedDelete } from "../lib/managed-effects.mjs";
 import { pathGroups, pathTrainingChanges, unansweredGroups, actorPaths } from "./paths.mjs";
 import { planTrainingSync } from "./training-logic.mjs";
-import { saveBandAt, attackBandAt, resolveLevelValue, findByRef } from "./registry.mjs";
+import { saveBandAt, attackBandAt, resolveLevelValue, refName } from "./registry.mjs";
 import { HP_ROLLS_KEY, closeHpRolls, normalizeHd, rebuildHitPoints, storedMaxHp, xpForLevel } from "./hitpoints.mjs";
 import { clampLevel } from "./level-cap.mjs";
 import { grantLanguages } from "./languages.mjs";
@@ -454,7 +454,7 @@ export async function applyClass(
     // owed at 2nd is unreachable forever once a character stands at 5th.
     const grantedNames = [
       ...(owedAdventuring ? [adventuring.name] : []),
-      ...owed.fixed.map((a) => findByRef(a.ref)?.name ?? a.name ?? a.ref),
+      ...owed.fixed.map((a) => refName(a.ref) ?? a.name ?? a.ref),
     ];
     // Every option this rung lists, the held ones marked rather than dropped —
     // a character bound at a level they have already played to answers most of

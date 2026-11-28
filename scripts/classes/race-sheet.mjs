@@ -1,7 +1,7 @@
 /* global foundry, fromUuid */
 import { MODULE_ID } from "./constants.mjs";
 import RaceData from "./race-data.mjs";
-import { findByRef } from "./registry.mjs";
+import { refName } from "./registry.mjs";
 import { refOf } from "./grants.mjs";
 import { keepUnrenderedFields, rowListUpdate } from "../lib/sheet-rows.mjs";
 import { ATTRIBUTES, ITEM_TYPE } from "../lib/vocab.mjs";
@@ -69,14 +69,14 @@ export default class RaceSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       xpCost: rung.xpCost,
       maxLevel: rung.maxLevel,
       note: rung.note,
-      powers: (rung.powers ?? []).map((ref, pi) => ({ index: pi, ref, name: findByRef(ref)?.name ?? null })),
+      powers: (rung.powers ?? []).map((ref, pi) => ({ index: pi, ref, name: refName(ref, this) })),
     }));
 
     context.traits = (sys.traits ?? []).map((row, index) => ({
       index,
       name: row.name,
       ref: row.ref,
-      refName: row.ref ? (findByRef(row.ref)?.name ?? null) : null,
+      refName: refName(row.ref, this),
     }));
     return context;
   }

@@ -11,7 +11,7 @@
  * the character was given by hand, is never doubled.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { findByRef, templatePartOf } from "./registry.mjs";
+import { findByRef, refName, templatePartOf } from "./registry.mjs";
 import { unattendedOperation } from "../lib/constants.mjs";
 import { choiceOptions } from "../lib/choice-spec.mjs";
 import { ITEM_TYPE, selectionVocabFor, nameWithSelections } from "../lib/vocab.mjs";
@@ -282,7 +282,7 @@ export function optionsForChoice(choice, classItem, { level = null } = {}) {
     spellRefs: choice?.from === "spellList" ? choosableSpells(classItem, { level }).map(refOf) : [],
   });
   return refs
-    .map((ref) => ({ ref, name: findByRef(ref)?.name ?? ref }))
+    .map((ref) => ({ ref, name: refName(ref) ?? ref }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 

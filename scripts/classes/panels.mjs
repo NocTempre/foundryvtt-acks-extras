@@ -10,7 +10,7 @@
 import { LANG_PREFIX } from "./constants.mjs";
 import { coinLine, templateItemName } from "./chargen.mjs";
 import { templateContents } from "./template-packages.mjs";
-import { findByRef } from "./registry.mjs";
+import { refName } from "./registry.mjs";
 import { rungSelectHtml } from "./picks.mjs";
 import { escape as esc, makeLoc } from "../lib/util.mjs";
 
@@ -18,10 +18,10 @@ const loc = makeLoc(LANG_PREFIX);
 
 /** What a template's ability entry is called on the page. */
 export const grantLabel = (a) =>
-  `${a.name || findByRef(a.ref)?.name || a.ref}${a.selection ? ` (${a.selection})` : ""}${a.rank > 1 ? ` ×${a.rank}` : ""}`;
+  `${a.name || refName(a.ref) || a.ref}${a.selection ? ` (${a.selection})` : ""}${a.rank > 1 ? ` ×${a.rank}` : ""}`;
 
 /** What a template's equipment entry is called on the page: the name the grant gives it. */
-export const itemLabel = (i) => `${templateItemName(i) || findByRef(i.ref)?.name || i.ref}${i.qty > 1 ? ` ×${i.qty}` : ""}`;
+export const itemLabel = (i) => `${templateItemName(i) || refName(i.ref) || i.ref}${i.qty > 1 ? ` ×${i.qty}` : ""}`;
 
 /** What a template's spellbook entry is called on the page. */
 export const spellLabel = (s) => s.name || s.uuid || "";

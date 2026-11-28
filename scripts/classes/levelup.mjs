@@ -30,7 +30,7 @@
  * picker at 1st.
  */
 import { MODULE_ID, LANG_PREFIX, FLAG_CLASSES } from "./constants.mjs";
-import { classForActor, classForActorAsync, findByRef } from "./registry.mjs";
+import { classForActor, classForActorAsync, refName } from "./registry.mjs";
 import { atLevelCap } from "./level-cap.mjs";
 import { applyClass, classUpdateData, XP_PATH } from "./apply.mjs";
 import {
@@ -213,7 +213,7 @@ async function runLevelUp(actor) {
     )
     .join("");
   const fixedList = fixed
-    .map((a) => `<li>${foundry.utils.escapeHTML(findByRef(a.ref)?.name ?? a.name ?? a.ref)}</li>`)
+    .map((a) => `<li>${foundry.utils.escapeHTML(refName(a.ref) ?? a.name ?? a.ref)}</li>`)
     .join("");
 
   // Boxed: the hint rule in styles/classes.css reaches a `.hint` only inside a

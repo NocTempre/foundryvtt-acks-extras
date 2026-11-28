@@ -13,7 +13,7 @@
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
 import { EXPERIENCE_DOC } from "./xp-bonus.mjs";
 import { abilityBucket } from "./sheet-tabs.mjs";
-import { findByRef } from "./registry.mjs";
+import { refName } from "./registry.mjs";
 import { ADVENTURING_REF } from "./grants.mjs";
 import { PROFICIENCY_BUCKETS, SETTLE, foldName, generalLimit, settleProficiencies, zeroLevelThreshold } from "./zero-level-logic.mjs";
 import { getDoc, hasDoc } from "../lib/tables.mjs";
@@ -60,7 +60,7 @@ export function readyForFirst(actor) {
 }
 
 /** A ref with the name of the document it resolves to. */
-const named = (ref) => ({ ref, name: findByRef(ref)?.name ?? "" });
+const named = (ref) => ({ ref, name: refName(ref) ?? "" });
 
 /**
  * Settle the proficiencies a character held at 0th level, once the class
