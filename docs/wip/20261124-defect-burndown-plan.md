@@ -1189,15 +1189,19 @@ the figure is not imported:
 
 Eleven rows held under the claim `burn-B19`, lane B on F-Test-2: the ten the
 map gave and T-0938, which the batch registered and fixed. Written in
-`main`'s tree; no topic opened. One commit, d97d9630, landed through the
-commit tool's full gate (build:packs 3 s, validate 208 s, test 279 s).
-Nothing is pushed, and no runtime file changed.
+`main`'s tree; no topic opened. Two commits landed through the commit
+tool's full gate: d97d9630 (build:packs 3 s, validate 208 s, test 279 s) and
+258b311a (2 s, 143 s, 206 s). Nothing is pushed.
 
 - Fixed, unreleased: T-0938 in d97d9630, a tool change. The release smoke
   walk now builds the town, hex scene, party, party token and formation it
   reads, under `lib/window-*` markers, and takes the window that the import
   manager's menu raises. Without it the walk errored on a test node's fresh
   world (79 pass, 8 fail), and a node is where B21's smoke walk runs.
+- Fixed, unreleased: T-0739 in 258b311a. The primary GM's item hook found the
+  edited actor's tokens by reading every token's actor, which builds a
+  synthetic actor for every unlinked token in the world on the first item
+  edit after a page loads. It now matches on the stored actor id.
 - Not reproducible on a quiet node: T-0570, T-0784, T-0808, T-0758 and
   T-0529. Each red had been seen in the one shared world, beside another
   lane.
@@ -1209,11 +1213,10 @@ Nothing is pushed, and no runtime file changed.
   Its recipe walked: leave and restore behave, and after restore the next
   repair finds the character unchanged. The rewrite answer does not, which is
   T-0950.
-- Deferred: T-0528, measured (below). Its largest share is core's canvas.
-  Its second is the library warm's whole Item load, which the
-  library-index-reads plan's phase 2 removes and which the map bars this
-  batch from touching. T-0739 is its duplicate: the slow first unequip falls
-  in the same window.
+- Deferred: T-0528, measured (below). Its largest share is a canvas frame
+  callback (pixi), not traced into any module's ticker. Its second is the
+  library warm's whole Item load, which the library-index-reads plan's phase
+  2 removes and which the map bars this batch from touching.
 - Findings registered `new` for B21: T-0942, T-0949 and T-0950.
 - No design board: no row changed what a user sees.
 
@@ -1253,7 +1256,13 @@ init, setup or ready".
     Item shelf load returns (3,522 documents; 2.5 to 3.5 s), and a core timer
     (0.9 to 1.4 s).
   - On the GM seat the first unequip took 1.5 to 2.3 s; the next took 66 to
-    92 ms.
+    92 ms. Made 48 s after `ready`, it still took 1,751 ms, so it was not
+    the load window. A CPU profile put 1,315 ms of it in
+    `lib/token-sync.mjs`, reading every token's actor (T-0739).
+  - With 258b311a served, the first unequip took 89 ms and token sync left
+    the profile. Over the world's 80 scenes and 418 tokens (417 unlinked),
+    the new match picked the same tokens as the old for all 411 actors, and
+    every synthetic actor's id equals its token's actor id.
 
 Deleted and kept:
 
@@ -1273,16 +1282,20 @@ Deleted and kept:
 
 Checked offline only:
 
-- d97d9630's full gate. No unit suite was run beyond it, since no runtime
-  file changed.
+- Both landings' full gates, and `test-lib` (316 passed) for T-0739, whose
+  new case fails on the old match.
 
 Not checked:
 
 - T-0942, T-0949 and T-0950 are registered, not fixed.
 - Untraced: the canvas's 5 s first frame, into any module's ticker; and the
   system sheet's double draw per update (130 to 170 ms apart).
+- A Player seat's first unequip. The hook T-0739 fixed syncs tokens on the
+  primary GM only, so the 3.3 s the library-index-reads census records for a
+  Player has another cause.
 - The parked walks' own drift: henchmen's section 10 expectation and
   formation-day's 24 failures stay on the parked branch.
 - Keyboard reach, a large type size and narrow widths: no window changed.
 
-To try: nothing. No row built anything a user sees.
+To try: nothing was built on the batch's own approval, since no row changed
+what a user sees.
