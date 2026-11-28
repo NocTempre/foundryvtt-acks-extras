@@ -1090,8 +1090,8 @@ history at 53dff726.
   marker beside them. A marker is a UI change and waits on a design.
 
 **Found and not fixed:** T-0981 (the trap hint's printed range), T-0985,
-T-0986 and T-0987. Of §10's findings, checked against the code on 2026-11-28,
-these are fixed: Frame 5, Order 13, Walls 2, configs 5, HUD 1 and 2, small
+T-0986 and T-0987. Of §10's findings, a scout read these as fixed on 2026-11-28
+(check each before skipping it): Frame 5, Order 13, Walls 2, configs 5, HUD 1 and 2, small
 dialogs 2, 4 and 8, discharge 1 and 2.
 
 **Never walked live.** The imported figures' tooltip pages were never compared

@@ -89,7 +89,9 @@ through its window and the followers level gate with nothing imported.
   other session that writes it lands one at a time.
 - 7, 8, 9, 11 and 12 share the formation files and run one after another. 2
   comes first in that lane: it edits the same views.
-- 4, 5 and 6 are one lane on one topic, in order. 10 starts after 1 (both
+- 4, 5 and 6 are one lane on one topic, in order. The library plan's phase 2
+  prompt is one prompt for all three and names walks that are gone: this note's
+  split and "What a work session does" govern over it. 10 starts after 1 (both
   write lib's organisation code); 13 and 15 can run beside 4 to 6.
 - 3, 9 and 13 write the importer, so one waits for another's landing; 15
   follows 3.
@@ -114,8 +116,8 @@ through its window and the followers level gate with nothing imported.
 Held by measurement or cause not found: T-0593, T-0594, T-0729, T-0869, T-0871,
 T-0926, T-0990. Wait on nothing: item grants as effects
 (`docs/importer/wip/20261029-item-grants-as-effects-design.md`, seven slices
-from lib's worn gate), the party sheet's phases 4 to 6, dungeon §7 row 7 and
-S21 to S23, the vehicles, henchmen and classes printed values, and the
+from lib's worn gate), the party sheet's phases 4 to 6, dungeon §7 row 7,
+U17 (`architect` first), S21 to S23, S27 and S28, the vehicles, henchmen and classes printed values, and the
 ownership rows: each a later session, by its ROADMAP row or plan. Tools, tests and documents are
 in Q8, with the release preflight's recipe check, whose recipes are gone.
 
@@ -168,7 +170,7 @@ Answer with the letter. The first is recommended.
   (level 1 spells, Research presses). A: ask each when a session needs it. B:
   go through them now.
 
-Q1 to Q4 block the most: Q4 five slices, Q2 and Q3 the camp work, Q1 a defect
+Q1 to Q4 block the most: Q4 four slices, Q2 and Q3 the camp work, Q1 a defect
 met in every fight.
 
 ## Start prompt
