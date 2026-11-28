@@ -939,10 +939,13 @@ inside its own label. The troop select lists "No type rolled" first and then
 every table the import read, in print order, under its imported heading; it
 stands on the chosen class's first linked table, and again on each change of
 class (`troopTableChoice`). A class that grants no troops stands on no type with
-the select disabled and its reason shown. Every seat that may open the dialog
-sees the same control. The card's platoon types carry a tooltip naming the
-table's heading and its page (`troopTablesCite`); apprentices and troops show
-the level their row printed (`knownLevel`), or none.
+the select disabled and its reason shown. Every seat sees the same options; on
+a Player's seat the tables the class does not link stand disabled, and so does
+"No type rolled" where the class links one (`troopTablesOpen`; DECISIONS,
+2026-11-28). A Judge picks any table or none. The card's platoon types carry a
+tooltip naming the table's heading and its page (`troopTablesCite`);
+apprentices and troops show the level their row printed (`knownLevel`), or
+none, with a tooltip naming the class grid's page (`classGridCite`).
 
 Without the arrival level, or without any of the four tables, the dialog
 returns at once: no dialog, no notification, no card. A grant whose table printed

@@ -15,7 +15,7 @@
 import { bandDie, bracketRow, getTable } from "../rules/tables.mjs";
 import {
   arrivalLevel, arrivalLevelCite, followerGate, followerTablesImported, knownLevel, platoonCount, platoonSizeCite,
-  troopTableChoice, troopTableOptions, troopTablesCite,
+  classGridCite, troopTableChoice, troopTableOptions, troopTablesCite, troopTablesOpen,
 } from "../rules/followers.mjs";
 import { getStronghold } from "../facts.mjs";
 import * as adapter from "../acks-adapter.mjs";
@@ -47,10 +47,18 @@ function strongholdText(row) {
   return row.stronghold ? game.i18n.format("ACKS-HENCHMEN.followers.strongholdReqName", { stronghold: esc(row.stronghold) }) : "";
 }
 
+/** A level the class grid gave, carrying the page it was read from. */
+function gridLevel(level) {
+  const cite = classGridCite();
+  return `<span data-tooltip-text="${esc(loc("levelTip", { cite: cite ? ` (${cite})` : "" }))}">${level}</span>`;
+}
+
 /**
  * Keeps the troop table select in step with the class select: each change of
  * class stands the troop select on that class's first linked table, or on no
- * type and disabled with its reason shown where the class gains no troops.
+ * type and disabled with its reason shown where the class gains no troops. On
+ * a Player's seat the tables the class does not link stand disabled
+ * (`troopTablesOpen`).
  */
 function wireTroopSelect(element, rows, options) {
   const root = elementOf(element);
@@ -59,7 +67,10 @@ function wireTroopSelect(element, rows, options) {
     const classSelect = root.querySelector('select[name="classKey"]');
     const troopSelect = root.querySelector('select[name="troopTable"]');
     if (!classSelect || !troopSelect) return;
-    const choice = troopTableChoice(rows.find((r) => r.class === classSelect.value), options);
+    const row = rows.find((r) => r.class === classSelect.value);
+    const choice = troopTableChoice(row, options);
+    const open = troopTablesOpen(row, options, game.user.isGM);
+    for (const option of troopSelect.options) option.disabled = !open.has(option.value);
     troopSelect.value = choice.selected;
     troopSelect.disabled = choice.disabled;
     const reason = root.querySelector("[data-troop-reason]");
@@ -137,7 +148,11 @@ export async function openFollowersDialog(actor) {
   const row = rows.find((r) => r.class === picked.classKey);
   if (!row) return;
   const troopChoice = troopTableChoice(row, troopTables);
-  const troopTable = troopChoice.disabled || !troopTables.some((o) => o.id === picked.troopTable) ? "" : picked.troopTable;
+  // A value the seat may not take rolls no type for a Judge (no such table) and
+  // the class's own table for a Player (a table the class does not link).
+  const open = troopTablesOpen(row, troopTables, game.user.isGM);
+  const troopTable = troopChoice.disabled || (!open.has(picked.troopTable) && game.user.isGM) ? ""
+    : open.has(picked.troopTable) ? picked.troopTable : troopChoice.selected;
 
   const companionLevels = getTable("followers", "companionLevel");
   const companionDie = bandDie(companionLevels.rows);
@@ -162,7 +177,7 @@ export async function openFollowersDialog(actor) {
           troopLevel == null ? "ACKS-HENCHMEN.followers.troopsUnleveled" : "ACKS-HENCHMEN.followers.troopsResult",
           {
             count,
-            level: troopLevel,
+            level: troopLevel == null ? null : gridLevel(troopLevel),
             types: types.length
               ? game.i18n.format("ACKS-HENCHMEN.followers.troopsTypes", {
                   list: heading
@@ -198,7 +213,7 @@ export async function openFollowersDialog(actor) {
         kind: grant.kind,
         text: game.i18n.format(
           apprenticeLevel == null ? "ACKS-HENCHMEN.followers.apprenticesUnleveled" : "ACKS-HENCHMEN.followers.apprenticesResult",
-          { count, level: apprenticeLevel }
+          { count, level: apprenticeLevel == null ? null : gridLevel(apprenticeLevel) }
         ),
       });
     }

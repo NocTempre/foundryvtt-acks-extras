@@ -98,3 +98,26 @@ export function troopTableChoice(row, options) {
   const linked = (row.troopTables ?? []).find((id) => options.some((o) => o.id === id));
   return { selected: linked ?? "", disabled: false };
 }
+
+/**
+ * The troop table values a seat may pick for a class row. A Judge takes any
+ * table the import read, or none. A Player takes one of the row's own linked
+ * tables, or none only where the row links none: the select blocks a Player
+ * and leaves the Judge free.
+ *
+ * @param {object|null} row a `followersByClass` row
+ * @param {Array<{id: string}>} options `troopTableOptions`
+ * @param {boolean} isGM
+ * @returns {Set<string>} option values, "" for no type rolled
+ */
+export function troopTablesOpen(row, options, isGM) {
+  if (!grantsTroops(row)) return new Set([""]);
+  if (isGM) return new Set(["", ...options.map((o) => o.id)]);
+  const linked = (row.troopTables ?? []).filter((id) => options.some((o) => o.id === id));
+  return new Set(linked.length ? linked : [""]);
+}
+
+/** The page the class grid was read from; null where none is recorded. */
+export function classGridCite() {
+  return optCite("followers", "followersByClass");
+}

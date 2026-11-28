@@ -1208,12 +1208,15 @@ walked in docs/lib/TESTING.md, "The repair tool".
     stands on the class's first linked table. Change the class to one that
     grants no troops: the select stands on "No type rolled", disabled, with its
     reason shown; change it back and it re-selects. A class that lists several
-    tables preselects the first and lets another be picked. A Player seat opens
-    the same prompt. *The card:* the troop line names the die each type was
+    tables preselects the first and lets another be picked. A Player seat that
+    owns the character (and has a stronghold for it) opens the same prompt with
+    the same options, but only the class's own tables are enabled: "No type
+    rolled" and every other table stand disabled, and a linked table it picks
+    rolls. *The card:* the troop line names the die each type was
     rolled on (the die its table's own bands reach), and hovering the types shows
     the table's heading and page; a companion line lists levels rolled on the die
-    the companion bands reach; an apprentice line shows the level its row
-    printed. Pick "No type rolled": the troop line lists no types. *Gate.* One
+    the companion bands reach; the troop and apprentice lines show the level
+    their row printed, and hovering it shows the class grid's page. Pick "No type rolled": the troop line lists no types. *Gate.* One
     level below the arrival level, a Player seat is warned (the character, their
     level, the arrival level and the page) and nothing opens; a Judge seat is
     warned and the prompt opens. *Blank.* With `arrivalLevel` or any of the four

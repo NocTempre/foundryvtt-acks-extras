@@ -629,7 +629,7 @@ the owner ruled that permission follows Foundry and the module invents none;
 the notice names the kind as the module's own, so the Judge and the player both
 see what it is.
 
-## 2026-11-28 — The followers tables are read from the book, and a class picks its troop table
+## 2026-11-28 — The followers tables are read from the book, and a class picks its troop table — SUPERSEDED IN PART 2026-11-28
 
 Owner's word for the batch (2026-11-27): "See if you can closeout some of the
 deferred work while waiting then". The architect ruled the design; the shape
@@ -683,3 +683,25 @@ six ids.
   choice offered; a die read from the header; `bandList` and `indentTree`
   (they weld words). *Cost:* a world must re-run the Rules tables import before
   the dialog enables.
+
+## 2026-11-28 — A Player picks among the class's own troop tables
+
+Qualifies the entry above, "No seat is gated on role". **New evidence:** the
+review of the built dialog found that a free pick lets a Player roll a class's
+troops on a group whose heading does not name it, which the page does not
+allow. That is a refusal, and the owner's standing ruling of 2026-11-14 governs
+every refusal in automation: "players get blocks, judges get warnings". The
+first entry did not weigh it.
+
+- On a Player's seat the Troop table select stands every table the class does
+  not link disabled, and "No type rolled" too where the class links one
+  (`troopTablesOpen`). A class with troops and no link leaves the Player only
+  "No type rolled". A value outside that set, sent anyway, rolls on the class's
+  first link, or no type where it links none.
+- A Judge's seat keeps the free pick, every table or none.
+- The seat is read the way `followerGate` already reads it, so the dialog has
+  one rule for who is refused.
+- Rejected: hiding the closed tables from a Player (the prompt would differ
+  between seats, and a Player could not see what the Judge may pick); a
+  warning to the Player in place of the block (the ruling gives warnings to
+  Judges only).

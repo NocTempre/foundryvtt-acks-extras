@@ -6010,6 +6010,7 @@
   "ACKS-HENCHMEN.followers.troopTableNone": "No type rolled",
   "ACKS-HENCHMEN.followers.troopTableNoTroops": "This class gains no troops, so no troop type is rolled.",
   "ACKS-HENCHMEN.followers.troopsTableTip": "Rolled on the troop table headed \"{heading}\"{cite}.",
+  "ACKS-HENCHMEN.followers.levelTip": "The level this class's row of the followers grid gives{cite}.",
   "ACKS-HENCHMEN.followers.strongholdFound": "Stronghold on record: {name} ({value} gp).",
   "ACKS-HENCHMEN.followers.strongholdMissing": "No stronghold found (checked module APIs, flags, and inventory markers like \"Stronghold: Castle\"). The Judge decides whether followers arrive.",
   "ACKS-HENCHMEN.followers.troopsGeneric": "troops (see class table)",
