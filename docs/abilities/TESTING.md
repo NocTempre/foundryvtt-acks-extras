@@ -198,7 +198,7 @@ driver mechanics are `C:\Proj\acks-rules\TEST_ENVIRONMENT.md`.
      it harder.
    - Tick the ability's blind checkbox (the system's `blindroll`) and click:
      the dialog states the visibility as a line with no select, and the card
-     posts blind.
+     posts to the Judges (see "Who sees a throw, and the time it takes").
    - A throw standing on an automatic rung: the card posts with no dialog.
    - Pick a lock with the ability that opens it (the character sheet's
      Equipment tab, the container's pick control): no dialog opens, and the
@@ -384,6 +384,50 @@ Fixture, marker `abilities/progression-effect`: a disposable `ability` item whos
    the row is absent, not defaulted.
 
 Teardown: sweep the ledger (`api.sweepTracked()`).
+
+## Who sees a throw, and the time it takes
+
+Fixture, marker `abilities/f2-secret-throw`: an `ability` item with one stored
+throw (flat target, `rollType` above) on a `character` the Player seat owns.
+Build it with `api.fixture`, and leave it: the steps put it back to its shape
+at their start (`secrecy` blank, `duration` blank, `system.blindroll` off).
+Every figure is invented.
+
+1. **Who sees the result.** Open the ability's sheet → Rolls tab → the throw's
+   edit window. **Observable:** under Applies When a *Who sees the result*
+   select reads *As the ability: Blind roll is off*, with *Everyone* and *The
+   Judges* beside it, and a *Time taken* row follows. Pick *The Judges*;
+   `flags.acks-extras.extras.rolls[0].secrecy` is `"secret"`.
+2. **A secret throw from the Player seat.** Join as the Player seat and roll
+   the throw from the character sheet's Rolls tab. **Observable:** the dialog
+   states the visibility as a line with no select; two messages post, the
+   public line "Rolled for the Judges." (speaker the character, `rolls` empty,
+   no `whisper`) and a blind whisper to the GMs. The Player seat's log shows
+   the line and Foundry's `???` stub, the GM seat's the line and the card with
+   its dice. No message carries a Roll to a seat that is not a GM.
+3. **Everyone on a Blind roll ability.** Tick the ability's Blind roll and set
+   the select to *Everyone*; the blank option now reads *Blind roll is on*.
+   Roll from the Player seat. **Observable:** one ordinary message, its card
+   showing its body to the Player seat, and no public line.
+4. **The time line.** Set *Time taken* to 1 and *Turns*, and roll. **Observable:**
+   the card's details end with *Time: 1 turn*; hovering it shows the ability's
+   own page reference (`cookbook.cite`, where the item is imported), and
+   `game.time.worldTime` is the value it had before the roll. Set 2: *Time: 2
+   turns*.
+5. **A blank time.** Clear the amount. **Observable:** the card has no time
+   line, and the Time row in the window carries the ability's page as its
+   tooltip (`data-tooltip-text`) and no figure.
+6. **A Judge's own throw.** On the GM seat, set the throw to *The Judges* and
+   roll for the character. **Observable:** the line and the card post once
+   each; for an actor no player owns, only the card.
+
+Drive mechanics: the edit window is opened from the Rolls tab's edit control
+(`data-action="editRoll"`); a scripted `change` event on the select submits it
+(`submitOnChange`), and the stored throw is read back from the item, never from
+the form.
+
+Teardown: leave the fixture; delete the chat messages the steps posted by the
+ids read back from `game.messages`.
 
 ## Teardown
 

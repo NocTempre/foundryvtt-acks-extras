@@ -62,6 +62,32 @@
       <p class="hint">{{localize "ACKS-ABILITIES.roll.field.conditionHint"}}</p>
     </div>
 
+    {{! Who reads the result: blank follows the ability's Blind roll, so one
+        throw of a blind ability can be opened and one of an open ability closed. }}
+    <div class="form-group">
+      <label>{{localize "ACKS-ABILITIES.roll.field.secrecy"}}</label>
+      <div class="form-fields">
+        <select name="secrecy" aria-label="{{localize 'ACKS-ABILITIES.roll.field.secrecy'}}">
+          {{selectOptions choices.secrecy selected=roll.secrecy blank=secrecyDefault}}
+        </select>
+      </div>
+      <p class="hint">{{localize "ACKS-ABILITIES.roll.field.secrecyHint"}}</p>
+    </div>
+
+    {{! The time the throw takes, printed on the card. A blank row carries the
+        page the ability's card cites, and no figure. }}
+    <div class="form-group">
+      <label>{{localize "ACKS-ABILITIES.roll.field.duration"}}</label>
+      <div class="form-fields"{{#if timeTip}} data-tooltip-text="{{timeTip}}"{{/if}}>
+        <input type="number" step="any" min="0" name="duration.amount" value="{{roll.duration.amount}}" placeholder="—"
+               aria-label="{{localize 'ACKS-ABILITIES.roll.field.durationAmount'}}">
+        <select name="duration.unit" aria-label="{{localize 'ACKS-ABILITIES.roll.field.durationUnit'}}">
+          {{selectOptions choices.unit selected=roll.duration.unit blank=(localize "ACKS-ABILITIES.roll.field.durationNone")}}
+        </select>
+      </div>
+      <p class="hint">{{localize "ACKS-ABILITIES.roll.field.durationHint"}}</p>
+    </div>
+
     <div class="form-group">
       <label>{{localize "ACKS-ABILITIES.roll.field.note"}}</label>
       <div class="form-fields">

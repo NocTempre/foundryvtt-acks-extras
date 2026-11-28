@@ -13,7 +13,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-08-14 — [An open family's entries are registered; a closed one's are code (2026-08-14)](DECISIONS-through-v11.14.5.md#an-open-familys-entries-are-registered-a-closed-ones-are-code-2026-08-14)
 - 2026-08-14 — [A selection is chosen from a shortlist, and still typed when it is not on it (2026-08-14)](DECISIONS-through-v11.14.5.md#a-selection-is-chosen-from-a-shortlist-and-still-typed-when-it-is-not-on-it-2026-08-14)
 - 2026-08-06 — [A modifier must name what it modifies, and may name the throw (2026-08-06)](DECISIONS-through-v11.14.5.md#a-modifier-must-name-what-it-modifies-and-may-name-the-throw-2026-08-06)
-- 2026-08-06 — [An ability has a default throw, stored per item (2026-08-06)](DECISIONS-through-v11.14.5.md#an-ability-has-a-default-throw-stored-per-item-2026-08-06) — superseded in part by "The card renders its own dice (2026-08-31)"
+- 2026-08-06 — [An ability has a default throw, stored per item (2026-08-06)](DECISIONS-through-v11.14.5.md#an-ability-has-a-default-throw-stored-per-item-2026-08-06) — superseded in part by "The card renders its own dice (2026-08-31)"; its 2026-08-05 bullet "blind is per ABILITY" superseded in part by [a throw states who reads it and the time it takes](#2026-11-28--a-throw-states-who-reads-it-and-the-time-it-takes-t-0057-t-0060)
 - 2026-08-31 — [The card renders its own dice (2026-08-31)](DECISIONS-through-v11.14.5.md#the-card-renders-its-own-dice-2026-08-31)
 - 2026-09-03 — [A weapon proficiency's boxes are the grant grammar, and a weapon's name is not a group (2026-09-03)](DECISIONS-through-v11.14.5.md#a-weapon-proficiencys-boxes-are-the-grant-grammar-and-a-weapons-name-is-not-a-group-2026-09-03) — superseded in part by equipment's 2026-11-11 rulings
 - 2026-09-10 — [A companion is chosen into a slot the ability confers (2026-09-10)](DECISIONS-through-v11.14.5.md#a-companion-is-chosen-into-a-slot-the-ability-confers-2026-09-10)
@@ -86,3 +86,51 @@ whole level, and no tab line or editor box shows it. Reversing the call means
 restoring `PROGRESSION_LEVELS` in `scripts/lib/vocab.mjs`, the `atLevel` field
 in both schemas of `scripts/lib/fields.mjs`, and the shorthand fallbacks in
 `levelFactor` and `levelFactorLabel`.
+
+## 2026-11-28 — A throw states who reads it and the time it takes (T-0057, T-0060)
+
+Supersedes in part the 2026-08-05 bullet "blind is per ABILITY, and it is core's
+`system.blindroll`", filed with "An ability has a default throw, stored per
+item" (2026-08-06). That bullet ruled one switch for every throw an ability
+offers, and that `rollAbility()` posts under Foundry's own blind mode. It stands
+as the ability's default; it no longer decides each throw.
+
+**New evidence.** One ability prints both secret and open throws: Adventuring
+(RR p.105) against the Judge's throws at RR p.265, and Land Surveying (RR ch. 3);
+the thief's Searching against Lockpicking (RR ch. 2). A per-ability switch
+could close neither of the pair without closing the other. And a Roll attached to
+a whispered message shows every seat a "privately rolled" line
+(`ChatMessage#visible`), so the blind post gave the table the notice it was
+meant to withhold, with no way to say who tried what.
+
+**Ruled.**
+- `rollField.secrecy` is `open` or `secret`, from `ROLL_SECRECY`. Blank
+  follows the ability (`system.blindroll` set is secret, else open); `open`
+  opens one throw of a blind ability. `secrecyOf(roll, item)` is the one read
+  and replaces `messageModeFor`.
+- A secret throw is evaluated on the roller's seat and posted through lib's
+  `postSecretThrow` ([lib DECISIONS](../lib/DECISIONS.md), 2026-11-28, "A secret
+  throw announces who tried what"): the scored throw, an automatic rung and a
+  granted throw's line card alike. `blindroll` stays core's checkbox and no
+  longer posts Foundry's blind mode with the Roll attached. The dialog states
+  `blind` on a player's seat and `gm` on a Judge's, and `rollAbility` returns
+  `secret: true`.
+- `rollField.duration` is `{amount, unit}` over `TIME_UNITS`. It counts only with
+  an amount above zero and a unit; otherwise the throw states no time and the
+  card prints no line. The ability roll never moves the world clock.
+- The owner, 2026-11-25: "follow foundry permissions, don't invent new ones" and
+  "only judge secrets are supposed to be an exception to this rule". A player
+  may set a throw to Everyone in its edit window; no gate is added, and the
+  roles read are the Judges' whisper and `blind`.
+- The owner, 2026-11-24: "design a Judge's surface as controls, never as gates or
+  prompts". Both are rows in the throw's edit window, with no confirm.
+
+**Rejected.** A locator for secrecy in the importer's recipes (the throws that
+are the Judge's state it on pages the entry does not name; the importer ships
+`secrecy` on each spec, as it ships `rollType`). A Rolls-tab secret marker. A
+`TIME_KINDS` vocabulary beside `TIME_UNITS`. Moving the world clock by the time
+taken: the card states it and the Judge advances time.
+
+**Cost.** A throw stored before this carries neither field and reads as the
+ability's own default. A player who rolls a secret throw reads that a throw was
+made, and the card's body is the Judges' alone.

@@ -16,7 +16,7 @@
  * world holds — resolved through the classes registry at roll time.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { autoText, blankRoll, keyOf, labelOf, measures, readRolls, rollAbility, rollsOf, scoreApplies, scoreTerm, scoreText, throwOutcome, writeRolls, scalesFor } from "./ability-rolls.mjs";
+import { autoText, blankRoll, citeOf, durationOf, keyOf, labelOf, measures, readRolls, rollAbility, rollsOf, scoreApplies, scoreTerm, scoreText, throwOutcome, writeRolls, scalesFor } from "./ability-rolls.mjs";
 import {
   ATTRIBUTES,
   choicesOf,
@@ -26,7 +26,9 @@ import {
   VALUE_SCALES,
   valueScalesFor,
   PROGRESSION_CLASSES,
+  ROLL_SECRECY,
   RUNG_OUTCOMES,
+  vocabChoices,
 } from "../lib/vocab.mjs";
 import { classItems, laddersOf } from "../classes/registry.mjs";
 import { escape } from "../lib/util.mjs";
@@ -44,6 +46,27 @@ const TARGET_KINDS = ["flat", "perLevel", "breakpoints", "progression"];
 
 /** The kinds whose value is a table of rungs rather than a single number. */
 const isLadder = (kind) => kind === "breakpoints" || kind === "conditional";
+
+/**
+ * A throw with the window's fields laid over what is stored. `target`, `score`
+ * and `duration` merge field by field, so the shape not currently on screen
+ * keeps what was typed into it — switching to Flat and back must not cost the
+ * table, an unnamed score's absent multiplier is not read as a deletion, and a
+ * time's amount survives an edit of its unit.
+ *
+ * @param {object} stored the throw as written
+ * @param {object} form the window's fields, expanded
+ * @returns {object} a new throw
+ */
+export function mergeThrow(stored, form) {
+  return {
+    ...stored,
+    ...form,
+    target: { ...stored?.target, ...form.target },
+    score: { ...stored?.score, ...form.score },
+    duration: { ...stored?.duration, ...form.duration },
+  };
+}
 
 /**
  * One throw of one ability, in a window of its own.
@@ -105,6 +128,16 @@ export class AbilityRollEditor extends HandlebarsApplicationMixin(ApplicationV2)
       this.close();
       return context;
     }
+    // The rows every throw has, a measure's included: who reads the result and
+    // the time it takes. A blank Time row carries the page its card cites.
+    const common = {
+      secrecy: choicesOf(ROLL_SECRECY),
+      unit: vocabChoices("timeUnit"),
+    };
+    context.secrecyDefault = game.i18n.localize(
+      this.item.system?.blindroll ? "ACKS-ABILITIES.roll.field.secrecyDefaultOn" : "ACKS-ABILITIES.roll.field.secrecyDefaultOff",
+    );
+    context.timeTip = durationOf(roll) ? "" : citeOf(this.item);
     // A measure has no target, so the second fieldset (and `#shownKind`) is
     // withheld; a stale kind here would let #fromForm read absent rung inputs
     // as an emptied table and wipe a ladder.
@@ -113,7 +146,7 @@ export class AbilityRollEditor extends HandlebarsApplicationMixin(ApplicationV2)
       context.roll = { ...roll };
       context.kind = this.#shownKind = null;
       context.isMeasure = true;
-      context.choices = { rollType: choicesOf(THROW_TYPES), score: choicesOf(ATTRIBUTES) };
+      context.choices = { ...common, rollType: choicesOf(THROW_TYPES), score: choicesOf(ATTRIBUTES) };
       context.hasScore = !!roll.score?.key;
       context.preview = this.#preview(context.roll);
       return context;
@@ -142,6 +175,7 @@ export class AbilityRollEditor extends HandlebarsApplicationMixin(ApplicationV2)
     // know which state it rendered in — the same reason `#shownKind` exists.
     context.hasScore = !!roll.score?.key;
     context.choices = {
+      ...common,
       rollType: choicesOf(THROW_TYPES),
       score: choicesOf(ATTRIBUTES),
       // Only the kinds this window authors. A roll carrying `conditional` is
@@ -255,16 +289,7 @@ export class AbilityRollEditor extends HandlebarsApplicationMixin(ApplicationV2)
     if (index < 0) return this.close();
     const rolls = readRolls(this.item);
     const form = this.#fromForm() ?? {};
-    // `target` and `score` merge field by field, so the shape not currently on
-    // screen keeps what was typed into it — switching to Flat and back must
-    // not cost the table, and an unnamed score's absent multiplier is not read
-    // as a deletion.
-    const next = {
-      ...rolls[index],
-      ...form,
-      target: { ...rolls[index]?.target, ...form.target },
-      score: { ...rolls[index]?.score, ...form.score },
-    };
+    const next = mergeThrow(rolls[index], form);
     mutate?.(next);
     // A `conditional`'s own scale is dropped once the target section was
     // rendered — the rule the rungs follow, so an untouched ladder (or a

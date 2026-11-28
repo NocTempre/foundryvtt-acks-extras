@@ -629,8 +629,8 @@ export function createAbilitySheet(Base) {
     /**
      * Swaps the details partial the description tab renders (the roll block
      * moves to the Rolls tab) and tells it whether the ability throws at all.
-     * `system.blindroll` stays on this tab — one setting for all of an
-     * ability's throws — gated on `hasRolls`.
+     * `system.blindroll` stays on this tab — the default for every throw
+     * that states no `secrecy` of its own — gated on `hasRolls`.
      * @override
      */
     async _prepareDescriptionContext(context) {

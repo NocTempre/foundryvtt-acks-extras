@@ -363,4 +363,120 @@ await ok("two unlabelled rolls of one ability read apart by their targets; a lab
   assert.deepEqual(rolls.rollLabels([{ label: "Cure", text: "7+" }, { label: "Cure", text: "9+" }], text), ["Cure 7+", "Cure 9+"], "two rolls the Judge labelled alike are told apart the same way");
 });
 
+/* --- who reads a throw, and the time it takes ------------------------------- */
+
+await ok("secrecyOf: the throw's own word decides, and a blank one follows the ability's Blind roll", () => {
+  const blind = (on) => ({ system: { blindroll: on } });
+  const expected = { "": ["open", "secret"], open: ["open", "open"], secret: ["secret", "secret"] };
+  for (const [secrecy, [off, on]] of Object.entries(expected)) {
+    assert.equal(rolls.secrecyOf({ secrecy }, blind(false)), off, `${secrecy || "blank"} over a plain ability`);
+    assert.equal(rolls.secrecyOf({ secrecy }, blind(true)), on, `${secrecy || "blank"} over a blind ability`);
+  }
+  assert.equal(rolls.secrecyOf({}, blind(true)), "secret", "a throw that never stored the field follows the ability");
+  assert.equal(rolls.secrecyOf({ secrecy: "elsewhere" }, blind(false)), "open", "an unknown word is not a word");
+  assert.equal(rolls.secrecyOf(null, null), "open");
+  const fresh = rolls.blankRoll();
+  assert.deepEqual([fresh.secrecy, fresh.duration], ["", { amount: null, unit: "" }], "a new throw states neither");
+});
+
+await ok("a duration counts only with an amount above zero and a unit the vocabulary names", () => {
+  assert.deepEqual(rolls.durationOf({ duration: { amount: 1, unit: "turns" } }), { amount: 1, unit: "turns" });
+  for (const none of [undefined, {}, { duration: {} }, { duration: { amount: null, unit: "turns" } }, { duration: { amount: 0, unit: "turns" } }, { duration: { amount: -2, unit: "turns" } }, { duration: { amount: 3, unit: "" } }, { duration: { amount: 3, unit: "fortnights" } }, { duration: { amount: 3, unit: "toString" } }]) {
+    assert.equal(rolls.durationOf(none), null, JSON.stringify(none));
+  }
+  assert.equal(rolls.durationText({ amount: 1, unit: "turns" }), "1 turn");
+  assert.equal(rolls.durationText({ amount: 3, unit: "days" }), "3 days");
+  assert.equal(rolls.durationText({ amount: 1.5, unit: "hours" }), "1.5 hours", "a fraction takes the plural");
+});
+
+/** Who is seated, for the Judges' whisper. */
+const SEATS = { gm: { id: "gm1", isGM: true }, player: { id: "pl1", isGM: false } };
+game.users = Object.values(SEATS);
+const seatAs = (who) => { game.user = SEATS[who]; };
+/** A character holding `skill` (player-owned unless told otherwise), its default throw rolled with no dialog; what posted comes back with it. */
+const rolled = async (skill, { playerOwned = true } = {}) => {
+  const a = actor([skill]);
+  a.hasPlayerOwner = playerOwned;
+  posted.length = 0;
+  natural = 15;
+  const out = await rolls.rollAbility(skill, undefined, { skipDialog: true });
+  return { out, a, posted: posted.splice(0) };
+};
+
+await ok("the card prints the time after the condition, with the ability's page as its tooltip, and nothing for a blank time", async () => {
+  seatAs("gm");
+  const timed = lurking(flat(14), { condition: "by day", duration: { amount: 1, unit: "turns" } });
+  const { posted: out } = await rolled(timed);
+  const details = JSON.parse(out[0].data.content).details;
+  assert.match(details, /<em>by day<\/em><br><span data-tooltip-text="XX p\.9">Time: 1 turn<\/span>$/, details);
+  const bare = await rolled(lurking(flat(14), { duration: { amount: 0, unit: "turns" } }));
+  assert.ok(!/Time:/.test(JSON.parse(bare.posted[0].data.content).details), "an amount of zero states no time");
+  const uncited = item("Lurking", { id: LURKING, rolls: [throwOf("throw1", flat(14), { duration: { amount: 2, unit: "days" } })] });
+  assert.equal(JSON.parse((await rolled(uncited)).posted[0].data.content).details.split("<br>").pop(), "Time: 2 days", "no page, no tooltip");
+});
+
+await ok("an open throw posts as it did: the Roll on its message, no notice, no secret flag", async () => {
+  seatAs("player");
+  const r = await rolled(lurking(flat(14)));
+  assert.equal(r.posted.length, 1);
+  assert.ok(r.posted[0].roll, "the Roll rides the message");
+  assert.equal(r.out.secret, undefined);
+});
+
+await ok("a secret throw from a player's seat goes through postSecretThrow: the public line, then a blind whisper to the Judges with no Roll attached", async () => {
+  seatAs("player");
+  const skill = lurking(flat(14));
+  skill.system.blindroll = true;
+  const template = foundry.applications.handlebars.renderTemplate;
+  // The real card opens with a section, so the Judges' post keeps its content rather than the dice's.
+  foundry.applications.handlebars.renderTemplate = async (_t, data) => `<section>${JSON.stringify(data.result)}</section>`;
+  const r = await rolled(skill).finally(() => { foundry.applications.handlebars.renderTemplate = template; });
+  assert.equal(r.posted.length, 2, "the line and the card");
+  assert.ok(!r.posted.some((p) => p.roll), "no message carries toMessage's Roll");
+  const [line, card] = r.posted.map((p) => p.data);
+  assert.equal(line.whisper, undefined, "the line is public");
+  assert.match(line.content, /Tester/, "it names who tried");
+  assert.match(line.content, /Lurking/, "and what");
+  assert.deepEqual([card.whisper, card.blind, card.rolls], [["gm1"], true, []]);
+  assert.match(card.content, /"isSuccess":true/, "the card still states the roller's own result");
+  assert.deepEqual([r.out.secret, r.out.success], [true, true]);
+});
+
+await ok("a secret throw from a Judge's seat is a whisper that is not blind, and a GM-owned actor announces nothing", async () => {
+  seatAs("gm");
+  const owned = await rolled(lurking(flat(14), { secrecy: "secret" }));
+  assert.equal(owned.posted.length, 2);
+  assert.equal(owned.posted[1].data.blind, false);
+  const alone = await rolled(lurking(flat(14), { secrecy: "secret" }), { playerOwned: false });
+  assert.equal(alone.posted.length, 1, "no player owner, no line");
+  assert.deepEqual([alone.posted[0].data.whisper, alone.out.secret], [["gm1"], true]);
+});
+
+await ok("a throw set to Everyone on a blind ability posts open; a throw set to The Judges on a plain one is closed", async () => {
+  seatAs("player");
+  const skill = lurking(flat(14), { secrecy: "open" });
+  skill.system.blindroll = true;
+  const r = await rolled(skill);
+  assert.equal(r.posted.length, 1);
+  assert.ok(r.posted[0].roll, "an ordinary post");
+  assert.equal(r.out.secret, undefined);
+  assert.equal((await rolled(lurking(flat(14), { secrecy: "secret" }))).posted.length, 2);
+});
+
+await ok("a secret automatic rung and a secret granted throw take the same route", async () => {
+  seatAs("player");
+  const auto = lurking({ kind: "breakpoints", breakpoints: [{ atLevel: 1, value: null, outcome: "auto", text: "Auto" }] }, { secrecy: "secret" });
+  const r = await rolled(auto);
+  assert.deepEqual([r.posted.length, r.posted[1]?.data.blind, r.out.outcome, r.out.secret], [2, true, "auto", true]);
+  shelf(lurking(ladder([1, 14]), { secrecy: "secret" }));
+  const a = actor([], [record("Grant Edge", [grant(12)])]);
+  a.hasPlayerOwner = true;
+  const [g] = grantedThrows(a);
+  posted.length = 0;
+  const out = await rollGrantedThrow(a, g, { skipDialog: true });
+  assert.equal(out.secret, true);
+  assert.deepEqual([posted.length, posted[1].data.blind, posted.some((p) => p.roll)], [2, true, false]);
+  assert.match(posted[1].data.content, /acks-extras-roll-card/, "the one-line card goes to the Judges");
+});
+
 console.log(`\n${passed} passed`);

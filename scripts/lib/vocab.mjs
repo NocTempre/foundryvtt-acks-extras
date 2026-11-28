@@ -953,6 +953,16 @@ export const THROW_TYPES = {
 /** A throw whose result stands on its own, with nothing to score it against. */
 export const isMeasure = (rollType) => rollType === "measure";
 
+/**
+ * Who reads a throw's result: everyone at the table, or the Judges alone. A
+ * throw that states neither follows its ability's Blind roll; `open` opens one
+ * throw of an ability that is blind otherwise.
+ */
+export const ROLL_SECRECY = {
+  open: { label: "Everyone" },
+  secret: { label: "The Judges" },
+};
+
 /* ---------------------------------------------------------------- */
 /*  Capabilities — the gate pattern                                  */
 /* ---------------------------------------------------------------- */

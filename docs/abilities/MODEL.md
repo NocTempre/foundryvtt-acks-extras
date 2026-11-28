@@ -188,8 +188,8 @@ bonus, messageMode})` opens lib's roll dialog (`lib/roll-dialog.mjs`) once
 the rung is known to need a throw — a rung with no throw posts without asking,
 and an unavailable rung says why and posts nothing. The dialog's modifier is
 added to the formula as a `Situational` term, and the card's first detail line
-reads the natural die back out of the total. An ability the system marks blind
-fixes the visibility, so the dialog states it instead of offering the choice.
+reads the natural die back out of the total. A secret throw (below) fixes the
+visibility, so the dialog states it instead of offering the choice.
 The system's skip key skips the dialog on every surface that rolls a throw:
 the ability's Rolls tab, the system sheet's throw tags and favourites and the
 character sheet pass their click event; the system sheet's row reads the key
@@ -198,6 +198,28 @@ through `rollFormula`. The lock roll (`equipment/locks.mjs`) passes
 `skipDialog: true`, because it reads the result to open the lock. Closing the
 dialog returns `null` and posts nothing.
 Rulings: lib DECISIONS, "One roll dialog, and the natural die on the card".
+
+**Who reads a throw, and the time it takes.** A throw carries `secrecy` and
+`duration`, both set in its edit window (Who sees the result, Time taken).
+`secrecyOf(roll, item)` is the one read: the throw's own `open` or `secret`
+decides, and a blank one follows core's ability-wide `system.blindroll`, so
+`open` opens one throw of a blind ability and `secret` closes one throw of an
+open one. A secret throw is evaluated on the roller's seat and posted through
+lib's `postSecretThrow` (`lib/roll-audience.mjs`): the public line, then the
+card whispered to the Judges, blind from a player's seat. Its Roll is never
+attached to a Foundry-blind message, and `cardData` sets the core template's
+`blindroll` from `secrecyOf` too. The dialog states the visibility (`gm` on a
+Judge's seat, `blind` on a player's), `rollAbility` returns `secret: true`, and
+the scored throw, an automatic rung and a granted throw's line card all take the
+route. A player may set a throw to Everyone in its edit window; nothing gates
+it ([lib MODEL](../lib/MODEL.md), "Who reads a roll").
+
+`durationOf(roll)` answers `{amount, unit}` only for an amount above zero and a
+`TIME_UNITS` key, and null otherwise: a throw that states no time prints no
+line. The card's details print "Time: 1 turn" after the condition, the unit
+chosen by `Intl.PluralRules`, with the ability's own `cookbook.cite` as its
+tooltip; a blank Time row in the editor carries the same page and no figure.
+The ability roll never touches `game.time`.
 
 A throw whose Dice field is blank or not a dice formula rolls core's own throw
 die: `coreThrowDie` reads the initial value of the `roll` field on the ability

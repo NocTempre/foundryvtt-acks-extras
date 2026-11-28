@@ -10,7 +10,8 @@
  */
 import { MODULE_ID, FLAG_EXTRAS, ABILITY_TYPE } from "./constants.mjs";
 import AbilityExtras from "./ability-extras.mjs";
-import { slug, ATTRIBUTES, isMeasure, ITEM_TYPE, capabilityForId, satisfies } from "../lib/vocab.mjs";
+import { slug, ATTRIBUTES, isMeasure, ITEM_TYPE, capabilityForId, satisfies, TIME_UNITS } from "../lib/vocab.mjs";
+import { postSecretThrow } from "../lib/roll-audience.mjs";
 import { cookbookId, byCookbookId } from "../lib/library.mjs";
 import { resolveStacking } from "../lib/typed-modifiers.mjs";
 import { throwResolution, recordParts, rollModsOf } from "../lib/roll-mods.mjs";
@@ -607,6 +608,8 @@ export const blankRoll = () => ({
   scale: "level",
   score: { key: "", times: 1 },
   condition: "",
+  secrecy: "",
+  duration: { amount: null, unit: "" },
   note: "",
 });
 
@@ -639,14 +642,35 @@ export async function writeRolls(item, rolls) {
 }
 
 /**
- * The chat message mode for an ability's throws: "blind" when core's
- * ability-wide `system.blindroll` is set ("self" for a GM, as core's
- * `AcksDice.#sendRoll` does), else undefined for the seat's default. Mode names
- * are Foundry 14's `CONFIG.ChatMessage.modes` keys.
+ * Who reads a throw's result: "secret" (the Judges alone) or "open". The throw's
+ * own `secrecy` decides; a throw that states none follows its ability's
+ * `system.blindroll` (core's checkbox), so "open" opens one throw of a blind
+ * ability and "secret" closes one throw of an open one.
+ *
+ * @param {object} roll the throw
+ * @param {Item} item the ability holding it
+ * @returns {"secret"|"open"}
  */
-function messageModeFor(item) {
-  if (!item?.system?.blindroll) return undefined;
-  return game.user?.isGM ? "self" : "blind";
+export function secrecyOf(roll, item) {
+  if (roll?.secrecy === "secret" || roll?.secrecy === "open") return roll.secrecy;
+  return item?.system?.blindroll ? "secret" : "open";
+}
+
+/**
+ * The time a throw takes as `{amount, unit}`, or null when it states none. It
+ * counts only with an amount above zero and a unit `TIME_UNITS` names; a throw
+ * folded in from core's singleton fields has no duration at all.
+ */
+export function durationOf(roll) {
+  const amount = Number(roll?.duration?.amount);
+  const unit = String(roll?.duration?.unit ?? "");
+  return amount > 0 && Object.hasOwn(TIME_UNITS, unit) ? { amount, unit } : null;
+}
+
+/** A duration as the words the card prints: the amount with its unit in the plural form the locale picks. */
+export function durationText({ amount, unit }) {
+  const form = new Intl.PluralRules(game.i18n.lang).select(amount) === "one" ? "one" : "other";
+  return game.i18n.format(`ACKS-ABILITIES.roll.time.${unit}.${form}`, { amount });
 }
 
 /**
@@ -722,6 +746,18 @@ export function autoText(verdict) {
 }
 
 /**
+ * The card's time line, "Time: 1 turn", with the page the ability's own import
+ * cites as its tooltip; the empty string where the throw states no time.
+ */
+function timeLine(roll, item) {
+  const duration = durationOf(roll);
+  if (!duration) return "";
+  const line = esc(game.i18n.format("ACKS-ABILITIES.roll.duration", { time: durationText(duration) }));
+  const cite = citeOf(item);
+  return cite ? `<span data-tooltip-text="${esc(cite)}">${line}</span>` : line;
+}
+
+/**
  * The card's context in the shape core's template reads. The target rides
  * core's success row; the details slot carries the natural die behind a total
  * that is more than dice, the throw's condition and any unresolved-target
@@ -741,6 +777,7 @@ async function cardData(item, actor, roll, { target, success, suffix, verdict, e
     // Names the score term that moved the target.
     term ? esc(scoreText(term, roll)) : "",
     roll.condition ? `<em>${esc(roll.condition)}</em>` : "",
+    timeLine(roll, item),
   ].filter(Boolean).join("<br>");
 
   return {
@@ -751,8 +788,9 @@ async function cardData(item, actor, roll, { target, success, suffix, verdict, e
     data: {
       item: { img: item.img },
       actor: { img: actor?.img ?? item.img },
-      // Core's template hides a blind card's body; the message mode withholds it.
-      roll: { blindroll: !!item.system?.blindroll },
+      // Core's template hides a blind card's body; a secret throw is posted to
+      // the Judges alone, and an open throw of a blind ability shows its body.
+      roll: { blindroll: secrecyOf(roll, item) === "secret" },
     },
     result: {
       details,
@@ -864,9 +902,10 @@ export async function evaluateThrow(item, key, { bonus = 0 } = {}) {
  * @param {Event} [opts.event]          the gesture that asked, read for the skip key
  * @param {boolean} [opts.skipDialog]   true rolls without asking
  * @param {number} [opts.bonus]         the situational modifier, or what the dialog opens on
- * @param {string} [opts.messageMode]   the visibility, or what the dialog opens on; a blind ability overrides it
- * @returns {Promise<{total: number|null, target: number|null, success: boolean|null, outcome: string}|null>}
- *   null when the ability has no throw or the dialog was closed
+ * @param {string} [opts.messageMode]   the visibility, or what the dialog opens on; a secret throw overrides it
+ * @returns {Promise<{total: number|null, target: number|null, success: boolean|null, outcome: string, secret?: true}|null>}
+ *   null when the ability has no throw or the dialog was closed; `secret` is
+ *   present on a throw posted to the Judges (`secrecyOf`)
  */
 export async function rollAbility(item, key, { event, skipDialog, bonus = 0, messageMode } = {}) {
   const picked = pickThrow(item, key);
@@ -908,17 +947,20 @@ async function rollPicked(item, picked, { event, skipDialog, bonus = 0, messageM
     return { total: null, target: null, success: null, outcome: "none" };
   }
 
-  // A blind ability's mode is the ability's, not the roller's.
-  const forced = messageModeFor(item);
-  let mode = forced ?? messageMode;
+  const label = [item.name, roll.label].filter(Boolean).join(" — ");
+  // A secret throw's reader is the Judges, not the roller's choice: the dialog
+  // states it, and the post goes to them through `postSecretThrow`.
+  const secret = secrecyOf(roll, item) === "secret";
+  const told = secret ? { secret: true } : {};
+  let mode = secret ? (game.user?.isGM ? "gm" : "blind") : messageMode;
 
   // An automatic rung posts its card with no dice.
   if (verdict.outcome === "auto") {
     if (line) {
-      const title = [item.name, roll.label].filter(Boolean).join(" — ");
-      await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: lineCard({ title, actor, ...line, success: true, auto: true }) }, { messageMode: mode });
-    } else await postAutomatic(item, actor, roll, verdict, mode);
-    return { total: null, target: null, success: true, outcome: "auto" };
+      const data = { speaker: ChatMessage.getSpeaker({ actor }), content: lineCard({ title: label, actor, ...line, success: true, auto: true }) };
+      await postThrow({ secret, actor, label, mode, data });
+    } else await postAutomatic(item, actor, roll, verdict, mode, secret);
+    return { total: null, target: null, success: true, outcome: "auto", ...told };
   }
 
   const target = verdict.target;
@@ -927,10 +969,10 @@ async function rollPicked(item, picked, { event, skipDialog, bonus = 0, messageM
   let extra = Math.trunc(Number(bonus)) || 0;
   if (!skipDialogFor(event, skipDialog)) {
     const asked = await rollDetailsDialog({
-      title: [item.name, roll.label].filter(Boolean).join(" — "),
+      title: label,
       formula: base,
       messageMode: mode,
-      lockMode: !!forced,
+      lockMode: secret,
       bonus: extra,
       hint: type === "below" ? game.i18n.localize("ACKS-ABILITIES.roll.belowHint") : "",
     });
@@ -942,7 +984,6 @@ async function rollPicked(item, picked, { event, skipDialog, bonus = 0, messageM
 
   const suffix = type === "above" ? "+" : type === "below" ? "-" : "";
 
-  const label = [item.name, roll.label].filter(Boolean).join(" — ");
   // The card, or a plain line when it cannot render (a moved or renamed core
   // template): a missing template costs the throw its banner, never its result.
   let content = null;
@@ -966,8 +1007,13 @@ async function rollPicked(item, picked, { event, skipDialog, bonus = 0, messageM
   const word =
     success == null ? "" : success ? game.i18n.localize("ACKS-ABILITIES.roll.success") : game.i18n.localize("ACKS-ABILITIES.roll.failure");
 
-  await evaluated.toMessage(
-    {
+  await postThrow({
+    secret,
+    actor,
+    label,
+    mode,
+    rolled: evaluated,
+    data: {
       speaker: ChatMessage.getSpeaker({ actor }),
       // The card renders the dice (`rollACKS`); the Roll is still attached for
       // Dice So Nice and roll inspection.
@@ -983,17 +1029,28 @@ async function rollPicked(item, picked, { event, skipDialog, bonus = 0, messageM
             }${roll.condition ? `<br><em>${esc(roll.condition)}</em>` : ""}`,
           }),
     },
-    // undefined falls through to the seat's own default.
-    { messageMode: mode },
-  );
-  return { total, target, success, outcome: "throw" };
+  });
+  return { total, target, success, outcome: "throw", ...told };
+}
+
+/**
+ * Post one throw's message. A secret throw goes through `postSecretThrow`: the
+ * public line, then the card to the Judges with the roller's seat having
+ * evaluated it; its Roll is handed over, never attached to a Foundry-blind
+ * message, which every seat would read as a "privately rolled" line. Any other
+ * throw posts in `mode` (undefined falls through to the seat's own default).
+ */
+function postThrow({ secret, actor, label, mode, data, rolled = null }) {
+  if (secret) return postSecretThrow({ actor, notice: label, ...data, rolls: rolled ? [rolled] : [] });
+  if (rolled) return rolled.toMessage(data, { messageMode: mode });
+  return ChatMessage.create(data, { messageMode: mode });
 }
 
 /**
  * The card for a rung that needs no throw — same banner, no dice — posted as a
- * plain message because there is no Roll. Blind applies.
+ * plain message because there is no Roll. A secret throw's goes to the Judges.
  */
-async function postAutomatic(item, actor, roll, verdict, messageMode) {
+async function postAutomatic(item, actor, roll, verdict, messageMode, secret = false) {
   let content = null;
   try {
     content = await foundry.applications.handlebars.renderTemplate(
@@ -1004,8 +1061,12 @@ async function postAutomatic(item, actor, roll, verdict, messageMode) {
     console.error(`${MODULE_ID} | could not render ${CARD_TEMPLATE}; posting the automatic result without its card`, err);
   }
   const label = [item.name, roll.label].filter(Boolean).join(" — ");
-  await ChatMessage.create(
-    {
+  await postThrow({
+    secret,
+    actor,
+    label,
+    mode: messageMode,
+    data: {
       speaker: ChatMessage.getSpeaker({ actor }),
       ...(content
         ? { content }
@@ -1013,8 +1074,7 @@ async function postAutomatic(item, actor, roll, verdict, messageMode) {
             content: `<p>${esc(label)} — <strong>${esc(autoText(verdict))}</strong></p>`,
           }),
     },
-    { messageMode },
-  );
+  });
 }
 
 /* -------------------------------------------- */

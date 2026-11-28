@@ -9,8 +9,9 @@
   the first throw look like the only one, and put a bare "1d20 / = / 0" on every
   proficiency that makes no throw at all.
 
-  Blind is NOT a throw property: one `system.blindroll` hides every throw the
-  ability offers, so it stays here with the ability's other ability-wide fields.
+  `system.blindroll` is the ability's default for who reads a throw, so it stays
+  here with the ability's other ability-wide fields; a throw states its own
+  (`secrecy`, on its edit window) and a blank one follows this.
   It renders only when the ability HAS a throw — `hasRolls`, from
   ability-sheet.mjs — because a switch on a proficiency that never rolls
   controls nothing.

@@ -32,7 +32,9 @@ import {
   CONTROL_ENDS,
   RESOURCE_KINDS,
   ROLL_TYPES,
+  ROLL_SECRECY,
   THROW_TYPES,
+  TIME_UNITS,
   REROLL_KEEP,
   OUTCOME_TRIGGERS,
   VALUE_SCALES,
@@ -225,6 +227,12 @@ export function rollField() {
       times: num({ initial: 1 }),
     }),
     condition: str(), // when it applies, when that is not unconditional
+    // Who reads the result. Blank follows the ability's Blind roll; "open" opens
+    // one throw of a blind ability.
+    secrecy: choice(ROLL_SECRECY),
+    // What the throw takes, stated only with an amount above zero and a unit.
+    // Shown on the card; the throw never moves the world clock.
+    duration: new SchemaField({ amount: num(), unit: choice(TIME_UNITS) }),
     note: str(),
   });
 }

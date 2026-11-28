@@ -20,6 +20,7 @@ globalThis.foundry = {
 };
 
 const { describeEffect, rollScopeChip, capabilityLabel, nameForSelections, settleLanguageGrant, abilityEffectStore } =await import("../scripts/abilities/ability-sheet.mjs");
+const { mergeThrow } = await import("../scripts/abilities/roll-editor.mjs");
 const { default: AbilityExtras, selectionsOf, storedSelections } = await import("../scripts/abilities/ability-extras.mjs");
 const { registerSelectionVocab, selectionVocabFor } = await import("../scripts/lib/vocab.mjs");
 
@@ -216,6 +217,20 @@ check("an ability's effect store hands the reach group its item's carrier: the s
   assert.equal(updates[0]["flags.acks-extras.itemRun.activation.kind"], "toggle");
   assert.ok(updates[0]["flags.acks-extras.itemRun.activation.uses"] instanceof foundry.data.operators.ForcedDeletion);
   assert.equal(abilityEffectStore({ uuid: "Item.b", name: "Invented", getFlag: () => undefined, flags: {} }).carrier.activationKind(), "", "no activation reads no kind");
+});
+
+check("the roll editor merges a throw's duration, target and score field by field, and states secrecy as typed", () => {
+  const stored = { key: "a", secrecy: "", duration: { amount: 2, unit: "turns" }, target: { kind: "flat", flat: 9 }, score: { key: "wil", times: 3 } };
+  const unit = mergeThrow(stored, { duration: { unit: "hours" } });
+  assert.deepEqual(unit.duration, { amount: 2, unit: "hours" }, "an edit of the unit keeps the amount");
+  assert.deepEqual(mergeThrow(stored, { duration: { amount: 5 } }).duration, { amount: 5, unit: "turns" }, "and the reverse");
+  assert.deepEqual(mergeThrow(stored, { duration: { amount: null, unit: "" } }).duration, { amount: null, unit: "" }, "a cleared pair is cleared");
+  assert.deepEqual(mergeThrow(stored, {}).duration, stored.duration, "a form with no time rows leaves it alone");
+  assert.deepEqual(mergeThrow({ key: "a" }, {}).duration, {}, "a throw that never stored one gains no figure");
+  assert.equal(mergeThrow(stored, { secrecy: "secret" }).secrecy, "secret");
+  assert.equal(mergeThrow({ ...stored, secrecy: "secret" }, { secrecy: "" }).secrecy, "", "As the ability clears it");
+  assert.deepEqual([mergeThrow(stored, { target: { flat: 4 } }).target, mergeThrow(stored, {}).score], [{ kind: "flat", flat: 4 }, stored.score]);
+  assert.equal(stored.duration.unit, "turns", "the stored throw is not touched");
 });
 
 console.log(`test-ability-sheet: ${pass} passed`);
