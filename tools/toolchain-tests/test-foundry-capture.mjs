@@ -26,6 +26,9 @@ import vm from "node:vm";
 const TEMPLATE_ROOT = path.dirname(path.dirname(path.dirname(url.fileURLToPath(import.meta.url))));
 const DRIVER = path.resolve(process.argv[2] ?? path.join(TEMPLATE_ROOT, "tools", "live", "_capture.mjs"));
 const { Cdp, attachMap, attachSeat, connect, fixtureLedger, pageKeeper, strayPages } = await import(url.pathToFileURL(DRIVER).href);
+const { markSeat } = await import(url.pathToFileURL(DRIVER).href);
+const fs = await import("node:fs");
+const os = await import("node:os");
 
 const OWN = "target-own";
 const TRAY = "#notifications";
@@ -738,6 +741,48 @@ const CASES = [
         matches(problems, "refused", [error ?? ""], [/keeps "Gamemaster" open on port 9483/, /fresh-page/]);
       } finally {
         if (before === undefined) delete process.env.ACKS_ATTACH; else process.env.ACKS_ATTACH = before;
+      }
+    },
+  },
+  {
+    name: "a joined seat is recorded with its host, user, session, port and pid, and its remover takes the seat away and stamps when it left",
+    async run(problems) {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), "seat-marks-"));
+      try {
+        const times = ["2030-01-02T03:04:05.000Z", "2030-01-02T03:09:05.000Z"];
+        const now = () => new Date(times.shift() ?? "2030-01-02T03:59:59.000Z");
+        const unmark = markSeat({ dir, origin: "http://node-a.invalid:30000", user: "Seat One", port: 9411, session: "sess-aaaa", pid: 4242, now });
+        const seat = path.join(dir, "seats", "4242-9411.json");
+        const node = path.join(dir, "nodes", "node-a.invalid_30000__sess-aaaa.json");
+        same(problems, "seat record", JSON.parse(fs.readFileSync(seat, "utf8")),
+          { host: "node-a.invalid:30000", user: "Seat One", session: "sess-aaaa", port: 9411, pid: 4242, startedAt: "2030-01-02T03:04:05.000Z" });
+        same(problems, "node record at join", JSON.parse(fs.readFileSync(node, "utf8")),
+          { host: "node-a.invalid:30000", session: "sess-aaaa", user: "Seat One", at: "2030-01-02T03:04:05.000Z" });
+        unmark();
+        same(problems, "seat record removed", fs.existsSync(seat), false);
+        same(problems, "node record stamped at leave", JSON.parse(fs.readFileSync(node, "utf8")).at, "2030-01-02T03:09:05.000Z");
+        unmark();
+        same(problems, "a second removal changes nothing", JSON.parse(fs.readFileSync(node, "utf8")).at, "2030-01-02T03:09:05.000Z");
+        same(problems, "no temporary file left", fs.readdirSync(path.join(dir, "nodes")).filter((f) => f.endsWith(".tmp")), []);
+      } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
+    },
+  },
+  {
+    name: "a seat is not recorded where its origin is no URL or there is no record directory, and a record that cannot be written never throws",
+    async run(problems) {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), "seat-marks-"));
+      try {
+        same(problems, "origin that is no URL", markSeat({ dir, origin: "not a url", user: "Seat One", port: 9411, session: "s", pid: 1 }), null);
+        same(problems, "no record directory", markSeat({ dir: null, origin: "http://node-a.invalid", user: "Seat One", port: 9411, session: "s", pid: 1 }), null);
+        const blocked = path.join(dir, "a-file");
+        fs.writeFileSync(blocked, "");
+        const unmark = markSeat({ dir: blocked, origin: "http://node-a.invalid", user: "Seat One", port: 9411, session: "s", pid: 1 });
+        same(problems, "an unwritable directory still answers a remover", typeof unmark, "function");
+        unmark();
+      } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
       }
     },
   },

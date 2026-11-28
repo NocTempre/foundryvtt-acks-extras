@@ -111,6 +111,7 @@ import { spawn, execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -123,6 +124,77 @@ const PROBE_TIMEOUT_MS = 10_000;
 const FRAME_WAIT_MS = 4_000;
 // The stylesheet `pageTray` adds; a restore removes that sheet and no other.
 const TRAY_STYLE_ID = "foundry-capture-quiet-tray";
+
+/**
+ * Where the seat records live (`markSeat`): `acks-seats` in the repository's
+ * git common directory, which every worktree of it shares, so the session
+ * board reads one place whichever checkout a script ran from. Null where git
+ * cannot say; asked once.
+ */
+let seatRoot;
+function seatDir() {
+  if (seatRoot !== undefined) return seatRoot;
+  try {
+    const here = path.dirname(fileURLToPath(import.meta.url));
+    const common = execFileSync("git", ["rev-parse", "--git-common-dir"], { cwd: here, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+    seatRoot = common ? path.join(path.resolve(here, common), "acks-seats") : null;
+  } catch {
+    seatRoot = null;
+  }
+  return seatRoot;
+}
+
+/** The removers of the seats this process still holds, run on exit so a script that never calls `close()` leaves no marker. */
+const liveSeats = new Set();
+let seatExitHooked = false;
+
+/** A host, port or session as a file-name part: lower-case letters, digits, dots and dashes, anything else an underscore. */
+const fileSafe = (s) => String(s).toLowerCase().replace(/[^a-z0-9.-]/g, "_");
+
+/**
+ * Record a joined seat for the session board and return the function that
+ * removes the record, or null where `dir` is null or `origin` is no URL.
+ *
+ * While the seat is joined, `seats/<pid>-<port>.json` under `dir` names the
+ * server's host, the user, the Claude session (`CLAUDE_CODE_SESSION_ID`), the
+ * port and the pid. `nodes/<host>__<session>.json` keeps the last time that
+ * session joined or left a seat on that host; the remover stamps it as the
+ * seat leaves. The records are advisory: no write or removal here throws into
+ * a walk, and a marker a killed process left is told by its dead pid.
+ * Exported for the toolchain suite, which passes a scratch `dir`.
+ */
+export function markSeat({ dir = seatDir(), origin, user, port, session = process.env.CLAUDE_CODE_SESSION_ID || null, pid = process.pid, now = () => new Date() }) {
+  let host;
+  try { host = new URL(origin).host; } catch { return null; }
+  if (!dir || !host) return null;
+  const seatFile = path.join(dir, "seats", `${pid}-${fileSafe(port)}.json`);
+  const nodeFile = path.join(dir, "nodes", `${fileSafe(host)}__${fileSafe(session ?? "none")}.json`);
+  const write = (file, data) => {
+    try {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      const tmp = `${file}.${pid}.tmp`;
+      fs.writeFileSync(tmp, JSON.stringify(data));
+      fs.renameSync(tmp, file);
+    } catch { /* advisory: the board shows less, the walk goes on */ }
+  };
+  const startedAt = now().toISOString();
+  write(seatFile, { host, user, session, port, pid, startedAt });
+  write(nodeFile, { host, session, user, at: startedAt });
+  let removed = false;
+  const unmark = () => {
+    if (removed) return;
+    removed = true;
+    liveSeats.delete(unmark);
+    try { fs.rmSync(seatFile, { force: true }); } catch { /* advisory */ }
+    write(nodeFile, { host, session, user, at: now().toISOString() });
+  };
+  liveSeats.add(unmark);
+  if (!seatExitHooked) {
+    seatExitHooked = true;
+    process.on("exit", () => { for (const u of [...liveSeats]) u(); });
+  }
+  return unmark;
+}
 
 /**
  * Page-side expression that deletes exactly `entries` (`[{uuid, kind}]`, in
@@ -849,7 +921,9 @@ export async function launchSeat({ browser, origin, user, port = 9333, width = 1
    * Callers do not have to know any of this: `close()` leaves nothing running.
    */
   let cdpSocket = null;
+  let unmarkSeat = null;
   const cleanup = () => {
+    try { unmarkSeat?.(); } catch {}
     try { cdpSocket?.close(); } catch {}
     try { proc.kill(); } catch {}
     if (process.platform === "win32") {
@@ -928,6 +1002,7 @@ export async function launchSeat({ browser, origin, user, port = 9333, width = 1
       if (ready !== "ready") throw new Error(`foundry-capture: ${ready}`);
     };
     await join();
+    unmarkSeat = markSeat({ origin, user, port });
     const alive = async () => {
       try { return (await evaluate(`typeof game !== "undefined" && game.ready === true && game.user?.name === ${JSON.stringify(user)} && location.pathname.endsWith("/game")`, PROBE_TIMEOUT_MS)) === true; } catch { return false; }
     };

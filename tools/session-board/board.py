@@ -9,7 +9,9 @@ lease (`<git dir>/acks-lease/landing.json`), the edit ledger
 (`<git dir>/acks-ledger/<session>.jsonl`), the walk runner's results
 (`aia-tmp/live/walk-results.json`), the walks running now (a marker the runner
 keeps in `aia-tmp/live/running/` while one runs; a marker whose pid is gone is
-ignored, never deleted), the test nodes (LOCAL-ONLY list, `ACKS_TEST_NODES`
+ignored, never deleted), the seats joined and the last use of each node (the
+capture driver's records in `<git common dir>/acks-seats/`, which name a
+session and a user and are read the same way), the test nodes (LOCAL-ONLY list, `ACKS_TEST_NODES`
 else `acks-rules/test-servers/instances.json` beside the repository, read where
 it exists; each node's `/api/status` is asked at most once per REFRESH_S, and
 no node address reaches the page, only its host name), the bug-intake ledger
@@ -63,6 +65,8 @@ QUIET_S, DROP_S = 2 * 3600, 24 * 3600
 GIT_TIMEOUT_S = 20
 #: Seconds a test node has to answer its status call before it is shown as down.
 NODE_TIMEOUT_S = 3
+#: How far back a node's last use is shown: the newest session that joined a seat on it within this long.
+USE_S = 3 * 3600
 
 
 # --------------------------------------------------------------------- paths
@@ -344,6 +348,37 @@ def read_running(root: Path) -> list[dict]:
     return out
 
 
+def read_seats(common: Path) -> list[dict]:
+    """The seats joined now: the capture driver's markers in `<git common dir>/acks-seats/seats/` (`markSeat` in `tools/live/_capture.mjs`) whose pid is alive, oldest first. A dead marker is skipped and left where it is."""
+    d = common / "acks-seats" / "seats"
+    out = []
+    for f in d.glob("*.json") if d.is_dir() else []:
+        m = read_json(f)
+        if not isinstance(m, dict) or not isinstance(m.get("host"), str) or not pid_alive(m.get("pid")):
+            continue
+        out.append({"host": m["host"], "user": m.get("user") or "?", "session": m.get("session") or None,
+                    "pid": m["pid"], "started": iso_ts(m.get("startedAt"))})
+    out.sort(key=lambda m: m["started"] or 0)
+    return out
+
+
+def read_node_use(common: Path, walks: list[dict], since: float) -> list[dict]:
+    """`{host, session, at}`, newest first: when each session last joined or left a seat on each host since `since`, from the driver's `acks-seats/nodes/` records and the walks' own host and session. `host` is the bare name (`host_name`)."""
+    last: dict[tuple, float] = {}
+    d = common / "acks-seats" / "nodes"
+    for f in d.glob("*.json") if d.is_dir() else []:
+        m = read_json(f)
+        at = iso_ts(m.get("at")) if isinstance(m, dict) and isinstance(m.get("host"), str) else None
+        if at and at >= since:
+            key = (host_name(m["host"]), m.get("session") or None)
+            last[key] = max(last.get(key, 0.0), at)
+    for w in walks:
+        if w.get("host") and w.get("ended") and w["ended"] >= since:
+            key = (host_name(w["host"]), w.get("session") or None)
+            last[key] = max(last.get(key, 0.0), w["ended"])
+    return sorted(({"host": h, "session": s, "at": at} for (h, s), at in last.items()), key=lambda u: u["at"], reverse=True)
+
+
 def test_nodes_path(p: dict) -> Path:
     """The LOCAL-ONLY node list: `ACKS_TEST_NODES`, else the machine's rules shelf beside the repository."""
     env = os.environ.get("ACKS_TEST_NODES")
@@ -503,23 +538,53 @@ def age(now: float, ts: float | None) -> str:
     return f"{s}s" if s < 90 else f"{s // 60}m" if s < 5400 else f"{s // 3600}h"
 
 
-def node_card(nodes: list[dict], running: list[dict], now: float) -> dict | None:
-    """The "Test nodes" card: a line per node (state, version, world, seats seated, the walk running on it), then a line for each running walk that is on no listed node. None when there is nothing to say."""
-    if not nodes and not running:
+def node_card(nodes: list[dict], running: list[dict], now: float, seats: list[dict] | None = None,
+              used: list[dict] | None = None, name_of=None) -> dict | None:
+    """The "Test nodes" card: a line per node (state, version, world, how many users Foundry counts joined, the walk running on it, and which session holds it: the sessions with a seat joined there now, else the newest session to join one within USE_S), then a line for each running walk or joined seat on no listed node. Two sessions on one node at once, or one user joined twice on it, is flagged. `seats` and `used` are `read_seats` and `read_node_use`; `name_of(session)` names a session. None when there is nothing to say."""
+    seats, used = seats or [], used or []
+    name_of = name_of or (lambda sid: f"session {short(sid)}")
+    if not nodes and not running and not seats:
         return None
-    lines, local, claimed = [], False, set()
+    lines, local, claimed, warns = [], False, set(), []
     for n in nodes:
         st = n["status"]
         if st is None:
             line = f"{n['name']}: down"
         else:
             world = st.get("world") if st.get("active", True) else None
-            line = f"{n['name']}: up, Foundry {st.get('version') or '?'}, {'world ' + str(world) if world else 'no world running'}, {st.get('users') or 0} seated"
+            line = f"{n['name']}: up, Foundry {st.get('version') or '?'}, {'world ' + str(world) if world else 'no world running'}, {st.get('users') or 0} user(s) joined"
         for m in running:
             if host_label(m["host"], nodes) == n["name"]:
                 claimed.add(m["pid"])
                 line += f"; walk {m['walk']} (session {short(m['session'])}, {age(now, m['started'])})"
+        here = [s for s in seats if host_label(s["host"], nodes) == n["name"]]
+        by_session: dict = {}
+        for s in here:
+            by_session.setdefault(s["session"], []).append(s["user"])
+        for sid, users in by_session.items():
+            line += f"; joined now by {name_of(sid)}: {', '.join(users)}"
+        if len(by_session) > 1:
+            warns.append([f"{n['name']}: {len(by_session)} sessions at once", "warn"])
+        for user in sorted({s["user"] for s in here}):
+            if len({s["pid"] for s in here if s["user"] == user}) > 1:
+                warns.append([f"{n['name']}: {user} joined twice", "warn"])
+        walking = any(host_label(m["host"], nodes) == n["name"] for m in running)
+        last = next((u for u in used if u["host"] == n["name"].lower()), None)
+        if not here and last:
+            line += f"; last joined by {name_of(last['session'])}, {age(now, last['at'])} ago"
+        elif not here and not walking and st is not None:
+            line += f"; no session joined it in the last {USE_S // 3600}h"
         lines.append(line)
+    named = {n["name"] for n in nodes}
+    for s in seats:
+        label = host_label(s["host"], nodes)
+        if label in named:
+            continue
+        if label == "local server":
+            local = True
+            lines.append(f"A seat is joined on the local server, which is reserved for the owner: {s['user']} by {name_of(s['session'])}")
+        else:
+            lines.append(f"A seat is joined on a server that is no listed node: {s['user']} by {name_of(s['session'])}")
     for m in running:
         if m["pid"] in claimed:
             continue
@@ -538,6 +603,7 @@ def node_card(nodes: list[dict], running: list[dict], now: float) -> dict | None
         chips.append([f"{len(nodes) - up} down", "bad"])
     if local:
         chips.append(["local server in use", "warn"])
+    chips.extend(warns)
     return {"title": "Test nodes", "list": lines, "chips": chips}
 
 
@@ -560,6 +626,8 @@ def build(p: dict, now: float, remote_sha: str | None, nodes: list[dict] | None 
     edits = read_edits(common, now - 3600)
     walks = read_walks(root / "aia-tmp" / "live" / "walk-results.json", midnight)
     running = read_running(root)
+    seats = read_seats(common)
+    used = read_node_use(common, walks, now - USE_S)
     bugs = read_bug_ledger(bug_ledger_path(p), today)
     branches = read_branches(root)
     release = read_release(root)
@@ -601,7 +669,9 @@ def build(p: dict, now: float, remote_sha: str | None, nodes: list[dict] | None 
         if e.get("files"):
             chips.append([f"{len(e['files'])} file(s) edited in the hour", ""])
         on = next((host_label(m["host"], nodes) for m in running if sid and m["session"] == sid and m["host"]), "")
+        on = on or next((host_label(m["host"], nodes) for m in seats if sid and m["session"] == sid), "")
         last = next((host_label(w["host"], nodes) for w in walks if sid and w["session"] == sid and w["host"]), "")
+        last = last or next((host_label(u["host"], nodes) for u in used if sid and u["session"] == sid), "")
         if on:
             chips.append([f"on {on}", "warn" if on == "local server" else "ok"])
         elif last:
@@ -616,7 +686,11 @@ def build(p: dict, now: float, remote_sha: str | None, nodes: list[dict] | None 
         if sid not in seen:
             working.append({"title": f"Session {short(sid)}: edits, no task list seen", "list": e["files"][:8],
                             "chips": [[short(sid), "sha"], [f"last edit {age(now, e['last'])} ago", ""]]})
-    card = node_card(nodes, running, now)
+    steps = {s.get("session"): next((i["content"] for i in s.get("items") or [] if i.get("status") == "in_progress"), None) for s in sessions}
+    def name_of(sid: str | None) -> str:
+        step = steps.get(sid)
+        return f"session {short(sid)}" + (f" ({step[:48]})" if step else "")
+    card = node_card(nodes, running, now, seats, used, name_of)
     if card:
         working.insert(0, card)
     if lease:
@@ -717,7 +791,8 @@ def fingerprint(p: dict) -> tuple:
             mt(common / "HEAD"), mt(common / "acks-lease" / "landing.json"), mt(common / "acks-lease"),
             newest_edit, newest_session, mt(root / "aia-tmp" / "live" / "walk-results.json"),
             mt(bug_ledger_path(p)), mt(root / "module.json"), mt(common / "refs" / "tags"),
-            mt(root / "aia-tmp" / "live" / "running"))
+            mt(root / "aia-tmp" / "live" / "running"),
+            mt(common / "acks-seats" / "seats"), mt(common / "acks-seats" / "nodes"))
 
 
 # -------------------------------------------------------------------- daemon

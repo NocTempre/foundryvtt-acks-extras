@@ -181,6 +181,30 @@ def write_marker(root, pid, **kw):
     return d / f"{pid}.json"
 
 
+def iso_at(t: float) -> str:
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t))
+
+
+def write_seat(common: Path, pid: int, port: int = 9411, host: str = "node-a:30999", user: str = "Seat One",
+               session: str = "sess-aaaa-1111", started: float | None = None) -> Path:
+    """A capture-driver seat marker, as `markSeat` writes it."""
+    d = common / "acks-seats" / "seats"
+    d.mkdir(parents=True, exist_ok=True)
+    f = d / f"{pid}-{port}.json"
+    f.write_text(json.dumps({"host": host, "user": user, "session": session, "port": port, "pid": pid,
+                             "startedAt": iso_at(started or time.time() - 60)}))
+    return f
+
+
+def write_use(common: Path, host: str, session: str, at: float, user: str = "Seat One") -> Path:
+    """A capture-driver node record, as `markSeat` writes it."""
+    d = common / "acks-seats" / "nodes"
+    d.mkdir(parents=True, exist_ok=True)
+    f = d / f"{host.replace(':', '_')}__{session}.json"
+    f.write_text(json.dumps({"host": host, "session": session, "user": user, "at": iso_at(at)}))
+    return f
+
+
 NODES = [{"name": "node-a", "origin": "http://node-a:30999"}, {"name": "node-b", "origin": "http://node-b:30999"}]
 STATUS_A = {"active": True, "version": "14.999", "world": "w-test", "system": "acks", "users": 2}
 
@@ -257,7 +281,7 @@ class Running(unittest.TestCase):
 
 
 class NodeBoard(unittest.TestCase):
-    def build(self, nodes, markers=(), walk_entries=None, session=None):
+    def build(self, nodes, markers=(), walk_entries=None, session=None, seats=(), uses=()):
         with tempfile.TemporaryDirectory() as d:
             root = make_repo(d)
             for pid, kw in markers:
@@ -266,6 +290,10 @@ class NodeBoard(unittest.TestCase):
                 (root / "aia-tmp" / "live").mkdir(parents=True, exist_ok=True)
                 (root / "aia-tmp" / "live" / "walk-results.json").write_text(json.dumps({"schema": 1, "walks": walk_entries}))
             p = board.locate(root)
+            for seat in seats:
+                write_seat(p["common"], **seat)
+            for use in uses:
+                write_use(p["common"], **use)
             if session:
                 p["sessions"].mkdir(parents=True, exist_ok=True)
                 (p["sessions"] / "sess-aaaa-1111.json").write_text(json.dumps({"session": "sess-aaaa-1111", "cwd": "C:/x", "updated": time.time(),
@@ -291,7 +319,7 @@ class NodeBoard(unittest.TestCase):
         lines = self.card(b)["list"]
         self.assertIn("node-b: down", lines)
         a = next(l for l in lines if l.startswith("node-a: up"))
-        for part in ("Foundry 14.999", "world w-test", "2 seated", "walk w1", "session sess-aaa"):
+        for part in ("Foundry 14.999", "world w-test", "2 user(s) joined", "walk w1", "session sess-aaa"):
             self.assertIn(part, a)
         self.assertEqual(len(lines), 2)
         chips = [c[0] for c in self.card(b)["chips"]]
@@ -320,6 +348,63 @@ class NodeBoard(unittest.TestCase):
         self.assertIn("last walk on node-a", chips)
         self.assertFalse(any(c.startswith("on ") for c in chips))
         self.assertEqual(b["walks"][0][:2], ["w9", "node-a"])
+
+    def test_a_seat_joined_now_names_its_session_and_users_on_its_node(self):
+        nodes = [{**NODES[0], "status": STATUS_A}, {**NODES[1], "status": STATUS_A}]
+        b = self.build(nodes, session=True, seats=[{"pid": os.getpid(), "port": 9411, "user": "Seat One"},
+                                                   {"pid": os.getpid(), "port": 9412, "user": "Seat Two"}])
+        card = self.card(b)
+        a = next(l for l in card["list"] if l.startswith("node-a"))
+        self.assertIn("joined now by session sess-aaa (task): Seat One, Seat Two", a)
+        self.assertFalse(any(c[1] == "warn" for c in card["chips"]))
+        chips = next(i for i in b["working"] if i["title"] == "task")["chips"]
+        self.assertIn(["on node-a", "ok"], chips)
+
+    def test_two_sessions_on_one_node_and_one_user_joined_twice_are_flagged(self):
+        nodes = [{**NODES[0], "status": STATUS_A}]
+        b = self.build(nodes, seats=[{"pid": os.getpid(), "port": 9411, "session": "sess-aaaa-1111"},
+                                     {"pid": os.getppid(), "port": 9421, "session": "sess-bbbb-2222"}])
+        card = self.card(b)
+        a = card["list"][0]
+        self.assertIn("joined now by session sess-aaa: Seat One", a)
+        self.assertIn("joined now by session sess-bbb: Seat One", a)
+        self.assertIn(["node-a: 2 sessions at once", "warn"], card["chips"])
+        self.assertIn(["node-a: Seat One joined twice", "warn"], card["chips"])
+
+    def test_a_dead_seat_is_not_shown_and_the_newest_use_names_the_node_holder(self):
+        nodes = [{**NODES[0], "status": STATUS_A}, {**NODES[1], "status": STATUS_A}]
+        now = time.time()
+        b = self.build(nodes, seats=[{"pid": 999999, "port": 9411}],
+                       uses=[{"host": "node-a:30999", "session": "sess-aaaa-1111", "at": now - 1200},
+                             {"host": "node-a:30999", "session": "sess-bbbb-2222", "at": now - 300},
+                             {"host": "node-b:30999", "session": "sess-cccc-3333", "at": now - board.USE_S - 60}])
+        lines = self.card(b)["list"]
+        a = next(l for l in lines if l.startswith("node-a"))
+        self.assertIn("last joined by session sess-bbb, 5m ago", a)
+        self.assertNotIn("joined now", a)
+        bline = next(l for l in lines if l.startswith("node-b"))
+        self.assertIn("no session joined it in the last 3h", bline)
+
+    def test_node_use_merges_driver_records_and_walks_newest_first(self):
+        with tempfile.TemporaryDirectory() as d:
+            common = Path(d)
+            now = time.time()
+            write_use(common, "Node-A:30999", "sess-aaaa-1111", now - 900)
+            write_use(common, "node-b:30999", "sess-bbbb-2222", now - 99999)
+            (common / "acks-seats" / "nodes" / "junk.json").write_text("{nope")
+            walks = [{"host": "node-a:30999", "session": "sess-aaaa-1111", "ended": now - 100},
+                     {"host": "node-b:30999", "session": "sess-dddd-4444", "ended": now - 50}, {"host": None, "ended": now}]
+            got = board.read_node_use(common, walks, now - 3600)
+            self.assertEqual([(u["host"], u["session"]) for u in got], [("node-b", "sess-dddd-4444"), ("node-a", "sess-aaaa-1111")])
+            self.assertEqual(round(got[1]["at"]), round(now - 100))
+            self.assertEqual(board.read_node_use(common / "nowhere", [], 0), [])
+
+    def test_a_seat_on_the_local_server_is_flagged(self):
+        nodes = [{**NODES[0], "status": STATUS_A}]
+        b = self.build(nodes, seats=[{"pid": os.getpid(), "host": "127.0.0.1:30000"}])
+        card = self.card(b)
+        self.assertTrue(any(l.startswith("A seat is joined on the local server") for l in card["list"]))
+        self.assertIn(["local server in use", "warn"], card["chips"])
 
     def test_walk_table_node_column_is_blank_without_a_host(self):
         now = time.time()
