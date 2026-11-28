@@ -30,7 +30,7 @@ import {
   RUNG_OUTCOMES,
   vocabChoices,
 } from "../lib/vocab.mjs";
-import { classItems, laddersOf } from "../classes/registry.mjs";
+import { classItems, classDocuments, laddersOf } from "../classes/registry.mjs";
 import { escape } from "../lib/util.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
@@ -174,6 +174,25 @@ export class AbilityRollEditor extends HandlebarsApplicationMixin(ApplicationV2)
     // The multiplier only exists once a score is named, so the window has to
     // know which state it rendered in — the same reason `#shownKind` exists.
     context.hasScore = !!roll.score?.key;
+    // The class list is read whole before it is offered: a class its shelf has let
+    // go would otherwise leave the stored one out and the select would submit its
+    // first option.
+    await classDocuments().catch(() => []);
+    const asChoices = {
+      ...choicesOf(PROGRESSION_CLASSES),
+      ...Object.fromEntries(
+        (() => {
+          try {
+            return classItems().map((c) => [c.system.key, c.name]);
+          } catch {
+            return [];
+          }
+        })(),
+      ),
+    };
+    // A stored table stays selectable even where no class carries it.
+    const storedAs = roll.target?.as;
+    if (storedAs && !(storedAs in asChoices)) asChoices[storedAs] = storedAs;
     context.choices = {
       ...common,
       rollType: choicesOf(THROW_TYPES),
@@ -189,18 +208,7 @@ export class AbilityRollEditor extends HandlebarsApplicationMixin(ApplicationV2)
       // The four chassis, then every class DOCUMENT the world holds — a
       // published table is named here instead of retyping its rungs. A class
       // whose key matches a chassis takes the class's own label.
-      as: {
-        ...choicesOf(PROGRESSION_CLASSES),
-        ...Object.fromEntries(
-          (() => {
-            try {
-              return classItems().map((c) => [c.system.key, c.name]);
-            } catch {
-              return [];
-            }
-          })(),
-        ),
-      },
+      as: asChoices,
       // The ladders the NAMED class publishes. Blank means its attack bands.
       table: Object.fromEntries(
         (() => {
