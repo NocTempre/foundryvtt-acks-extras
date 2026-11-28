@@ -59,8 +59,7 @@
     {
       "rule": "book-roles",
       "file": "scripts/importer/table-recipes.mjs",
-      "target": "book: bta",
-      "count": 6
+      "target": "book: bta"
     },
     {
       "rule": "book-roles",

@@ -999,9 +999,6 @@ declarations that carry a book's print facts without one are listed here:
   label). That one folds into the other is an inference from their docstrings,
   untested: try `centered` on the two recipes that select `boxed` (the BTA
   mishap table and one RR table) and drop `boxed` if the cells match.
-- **The BTA `gnosis` group and `GNOSIS_GRID_COLUMNS`** in `table-recipes.mjs`
-  move to `books/bta/table-recipes.mjs`, by the session that holds that
-  topic's work, before it lands.
 - **`compile-cookbook.mjs`'s `entry.book === "bta"` cell gap** is a per-book
   figure; it moves to a field on the book's typography.
 - **`resistanceProse` and `squeezingProse`** (6cac2c8a, 78434f38) are
