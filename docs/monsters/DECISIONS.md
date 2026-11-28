@@ -1037,6 +1037,13 @@ stat changes and abilities only.
 
 - **A kit is a bundle** flagged `flags.acks-extras.kit` (`{stat, suits, cite}`): one
   minted per troop row, or a Judge's own bundle offered by a box on its sheet.
+- **A kit makes a body its troop type, so the troop type is the kit's stat side and
+  no condition on who may wear it** (ruled 2026-11-28; example: a plain stack of a
+  variant draws among every troop kit minted for that variant). A minted kit lists
+  its variant and ranks in what it suits and leaves the troop types empty, which
+  reads as any. A troop list on a Judge's kit holds the special-troop keys of the
+  organisation's troop axis and nothing else. A bundle minted earlier keeps its old
+  troop list until a repair rewrites it, and suits no plain stack until then.
 - **A stack's kit lands on a base actor of that stack's own.** Minted prototypes are
   shared by every stack of a kind and a library creature may be the base, so the
   first kit copies it. Item ids and the stat paths' old values are recorded.

@@ -137,7 +137,9 @@ function rolesOf(cells, key) {
  * is minted as (`kitRef`), and the row is returned as a spec for
  * `cookbook/kit-bundles.mjs`: `{id, variantKey, variant, troop, label, note,
  * words, stat, suits, cite}`, `stat` the rank-and-file `extras.kit` payload and
- * `suits` the variants, ranks and troops it dresses. The unarmoured option has
+ * `suits` the variant and the ranks it dresses. Its `troops` stay empty: the kit
+ * makes a body that troop type, so no troop type is a condition on who may wear
+ * it (a list there is the organisation's special-troop keys). The unarmoured option has
  * no row and so no bundle or `ref`. Returns `[]` where nothing is built.
  * @returns {object[]}
  */
@@ -177,7 +179,7 @@ export function kitPresets({ options, axes, cells, kits }) {
         note: stat.note,
         words: kitWords(stat.note),
         stat: { ...stat, role: STANDARD_ROLE },
-        suits: { variants: [option.key], roles: [STANDARD_ROLE, ...roles], troops: [row.troop], tags: [] },
+        suits: { variants: [option.key], roles: [STANDARD_ROLE, ...roles], troops: [], tags: [] },
         cite: stat.cite,
       });
       push(STANDARD_ROLE, row.troop, { ac: { value: row.ac }, damage: damageTotal(row.damage), ...moveAndMorale(row.move, row.morale) }, { ...kit, role: STANDARD_ROLE });
