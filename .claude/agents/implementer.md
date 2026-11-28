@@ -22,7 +22,8 @@ The caller gives you the change and its acceptance criteria; you make it land.
 - **One slice.** You hold the slice in your brief and nothing else. A finding
   outside it is reported, not fixed. A follow-up message corrects this slice;
   it never adds a second one.
-- **Search narrowly.** Grep with a path and a line limit, and read a file by
+- **Search narrowly.** `node tools/index.mjs <feature or path>` lists a
+  feature's files with what each is. Grep with a path and a line limit, and read a file by
   the range you need. Every result you pull stays in your context for the
   rest of the run.
 - **Hand back at about 100 tool calls**, finished or not, saying what is done

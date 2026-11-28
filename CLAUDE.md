@@ -85,6 +85,10 @@ How much one agent and one session carry:
 
 - `scripts/` — ESM runtime, entry `scripts/module.mjs`; `templates/` — .hbs;
   `styles/`; `lang/en.json` — flat i18n keys under root(s) `ACKS-CLASSES, ACKS-LIB, ACKS-ABILITIES, ACKS-EQUIPMENT, ACKS-FORMATION, ACKS-HENCHMEN, ACKS-INFLUENCE, ACKS-DOMAINS, ACKS-FACTIONS, ACKS-LOCATION, ACKS-MONSTERS, ACKS-MARKETS, ACKS-BATTLEMAP, ACKS-VEHICLES, ACKS-IMPORTER, ACKS-CHARACTER, ACKS-MAGIC, ACKS-TREASURE, ACKS-MAGICITEMS`
+- **Finding code:** `node tools/index.mjs` prints one line per feature,
+  `node tools/index.mjs <feature or path>` each file's size, header and
+  exports, and `--find <word>` every file that names the word. It reads the
+  code when asked, so run it before grepping a subsystem you do not know.
 - `packs/` — compiled LevelDB compendia. **Build output: gitignored, rebuilt
   by CI, shipped in module.zip.** Never committed, never hand-managed.
   Foundry cannot read `packs/_source` at runtime, so the compiled dirs must
