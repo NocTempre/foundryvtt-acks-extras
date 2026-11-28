@@ -11,7 +11,7 @@ import { slugLabel } from "../table-extract.mjs";
 import { pageItems } from "../extract.mjs";
 import { WEAPON_TABLE, extractWeaponsFromDoc, bindWeaponRow, bindAmmoRow } from "../weapon-tables.mjs";
 import { ARMOR_TABLE, extractArmorFromDoc, bindArmorRow } from "../armor-tables.mjs";
-import { extractPriceMapFromDoc, extractPriceRowsFromDoc, priceFor, priceKey, capacityFor, daysFor, labelDays, PRICE_TABLES } from "../gear-prices.mjs";
+import { extractPriceMapFromDoc, extractPriceRowsFromDoc, priceFor, priceKey, fullKey, capacityFor, daysFor, labelDays, PRICE_TABLES } from "../gear-prices.mjs";
 import { VESSEL_IDENTITY } from "../../formation/provisions.mjs";
 import { progressBar } from "../progress.mjs";
 import { priceStatedIn } from "../adventure-item-binding.mjs";
@@ -1028,13 +1028,16 @@ export async function importPricedGear(folderId, { repair = null } = {}) {
 
   // What `priceFor` resolves, asked once for the whole grid: a row is claimed by
   // an entry with its key, or by an entry whose key it alone extends. A key
-  // several rows extend claims none of them.
+  // several rows extend claims none of them, nor does a key several rows
+  // share by folding their qualifiers.
   const rowKeys = rows.map((r) => priceKey(r.name));
   const claimed = new Set();
   for (const id of cookbookEquipmentIds()) {
     const key = priceKey(cookbookEntry(id)?.entry?.name);
     if (!key) continue;
-    if (rowKeys.includes(key)) claimed.add(key);
+    const exact = new Set(rows.filter((r, i) => rowKeys[i] === key).map((r) => fullKey(r.name))).size;
+    if (exact === 1) claimed.add(key);
+    else if (exact > 1) continue;
     else {
       const ext = rowKeys.filter((rk) => rk.startsWith(key) && rk.length > key.length);
       if (ext.length === 1) claimed.add(ext[0]);

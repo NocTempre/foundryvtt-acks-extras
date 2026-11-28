@@ -61,17 +61,33 @@ export function priceKey(name) {
 }
 
 /**
+ * The key a printed name gives with its qualifier kept: the lookup key of rows
+ * whose names differ only inside a parenthetical, which `priceKey` folds to one.
+ */
+export function fullKey(name) {
+  return String(name ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+}
+
+/** Exact key, then the one priced variant whose key extends it; null for none or several. */
+function lookup(map, k) {
+  if (map.has(k)) return map.get(k);
+  const variants = [...map.keys()].filter((gk) => gk.startsWith(k) && gk.length > k.length);
+  return variants.length === 1 ? map.get(variants[0]) : null;
+}
+
+/**
  * Look up a gear/clothing entry's price. Exact key first; then an unambiguous
  * prefix: exactly one priced variant whose key extends the entry's. A category
  * with several priced variants returns null, since it is not one priced item.
+ * A name that states its qualifier is read with it first, so one of several
+ * rows sharing a folded key is found by its own qualifier.
  * @returns {{cost:number|null, weight6:number|null}|null}
  */
 export function priceFor(map, name) {
   const k = priceKey(name);
   if (!k) return null;
-  if (map.has(k)) return map.get(k);
-  const variants = [...map.keys()].filter((gk) => gk.startsWith(k) && gk.length > k.length);
-  return variants.length === 1 ? map.get(variants[0]) : null;
+  const full = fullKey(name);
+  return (full !== k ? lookup(map, full) : null) ?? lookup(map, k);
 }
 
 /** A price in gp from a gp/sp/cp amount (a trailing note is ignored); null for "Varies" or a blank cell. */
@@ -170,6 +186,9 @@ const PRICE_LEAD = /^\d[\d,.\s–—-]*?\s*(?:gp|sp|cp)\b/i;
  */
 const TRAILING_AMOUNT = /(\d[\d\s,]*(?:\.\d+)?\s*(?:gp|sp|cp))\s*$/i;
 
+/** A thousands comma a name's tidying or a run gap left as ", ": a digit, the comma, a space, a three-digit group. */
+const THOUSANDS_SPLIT = /(\d),\s+(?=\d{3}(?!\d))/g;
+
 /**
  * The whole cell at an x-anchor: every run within tol, plus any run in `extra`,
  * in x order, joined. The nearest run alone truncates a price split across runs.
@@ -181,6 +200,17 @@ function cellAt(runs, x, tol = 16, extra = []) {
     .map((r) => r.str.trim())
     .join("")
     .trim();
+}
+
+/**
+ * An encumbrance cell → weight6, where a range ("a – b") or a plus form ("a+")
+ * reads as its lower printed bound: the range's first figure, or the plus
+ * form's figure. Any other cell reads as `encToWeight6` does, so "By Weight"
+ * and a dash stay null.
+ */
+function openEndedWeight6(cell) {
+  const open = String(cell ?? "").trim().match(/^(\d+(?:\s*\/\s*\d+)?)\s*(?:\+|[–—-]\s*\d.*)$/);
+  return encToWeight6(open ? open[1] : cell);
 }
 
 /**
@@ -214,7 +244,9 @@ export function extractPrices(items, recipe) {
       // runs before the name is tidied, since the tidier treats a comma as
       // separating name parts.
       const bled = TRAILING_AMOUNT.exec(raw);
-      const name = tidyRowName(bled ? raw.slice(0, bled.index).replace(/[\s,]+$/, "") : raw);
+      // The tidier and the run gap both split a thousands comma into ", ";
+      // a figure's group is rejoined once the name's own commas are settled.
+      const name = tidyRowName(bled ? raw.slice(0, bled.index).replace(/[\s,]+$/, "") : raw).replace(THOUSANDS_SPLIT, "$1,");
       if (!name || name.length < 2) continue;
       names[names.length - 1] = name;
       // The bled reading wins when there is one: it begins at the price's first
@@ -222,7 +254,7 @@ export function extractPrices(items, recipe) {
       // prints a range reads its last amount that carries a unit.
       const cell = cellAt(r.items, side.costX, 16, priceRuns);
       const cost = (bled ? parseCost(bled[1]) : null) ?? parseCost(TRAILING_AMOUNT.exec(cell)?.[1] ?? cell);
-      const weight6 = side.encX != null ? encToWeight6(cellAt(r.items, side.encX)) : null;
+      const weight6 = side.encX != null ? openEndedWeight6(cellAt(r.items, side.encX)) : null;
       // A real row must carry a price; header/section rows do not.
       if (cost == null && weight6 == null) continue;
       priced++;
@@ -248,10 +280,20 @@ export function isPricePage(items, recipe) {
  * @returns {Promise<Map<string,{cost:number|null,weight6:number|null}>>}
  */
 export async function extractPriceMapFromDoc(doc, readPage) {
-  const map = new Map();
+  const byKey = new Map();
   for (const row of await extractPriceRowsFromDoc(doc, readPage)) {
     const key = priceKey(row.name);
-    if (key && !map.has(key)) map.set(key, { name: row.name, cost: row.cost, weight6: row.weight6, capacity: row.capacity ?? null, days: row.days ?? null });
+    if (key) byKey.set(key, [...(byKey.get(key) ?? []), row]);
+  }
+  const entryOf = (row) => ({ name: row.name, cost: row.cost, weight6: row.weight6, capacity: row.capacity ?? null, days: row.days ?? null });
+  const map = new Map();
+  for (const [key, rows] of byKey) {
+    // Rows printed under names that differ in their qualifier are several
+    // priced items, not one: each is kept under its own key and none stands
+    // for the folded key. A name printed twice keeps its first row.
+    const named = rows.filter((r, i) => rows.findIndex((o) => fullKey(o.name) === fullKey(r.name)) === i);
+    if (named.length === 1) map.set(key, entryOf(rows[0]));
+    else for (const row of named) map.set(fullKey(row.name), entryOf(row));
   }
   return map;
 }
