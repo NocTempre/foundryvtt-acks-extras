@@ -387,12 +387,20 @@ Teardown: sweep the ledger (`api.sweepTracked()`).
 
 ## Who sees a throw, and the time it takes
 
-Fixture, marker `abilities/f2-secret-throw`: an `ability` item with one stored
-throw (flat target, `rollType` above) on a `character` the Player seat owns.
-Give it an invented page reference, `flags.acks-extras.cookbook.cite` (steps 4
-and 5 hover it). Build it with `api.fixture`, and leave it: the steps put it back
-to its shape at their start (`secrecy` blank, `duration` blank,
-`system.blindroll` off). Every figure is invented.
+Fixtures, each built with `api.fixture` and left standing:
+
+- `abilities/f2-secret-thrower`: a `character` the Player seat owns.
+- `abilities/f2-secret-throw`: an `ability` item on it (`api.fixture(…, "Item",
+  data, {parent: <the character's uuid>})`) with one stored throw, key
+  `throw1`, flat target, `rollType` above, and an invented page reference in
+  `flags.acks-extras.cookbook.cite` (steps 4 and 5 hover it).
+- `abilities/f2-judge-thrower`: a `character` no player owns, holding
+  `abilities/f2-secret-throw-judge`, the same ability with its throw set to
+  *The Judges* (step 6).
+
+The steps put each back to its shape at their start (`secrecy` blank,
+`duration` blank, `system.blindroll` off, the Player seat owning the first
+character), through `writeRolls` on the GM seat. Every figure is invented.
 
 1. **Who Sees the Result.** Open the ability's sheet → Rolls tab → the throw's
    edit window. **Observable:** under Applies When a *Who Sees the Result*
@@ -400,7 +408,7 @@ to its shape at their start (`secrecy` blank, `duration` blank,
    Judges* beside it, and a *Time Taken* row follows. Pick *The Judges*;
    `flags.acks-extras.extras.rolls[0].secrecy` is `"secret"`.
 2. **A secret throw from the Player seat.** Join as the Player seat and roll
-   the throw from the character sheet's Rolls tab. **Observable:** the dialog
+   the throw from the ability's sheet → Rolls tab. **Observable:** the dialog
    states the visibility as a line with no select; two messages post, the
    public line "Rolled for the Judges." (speaker the character, `rolls` empty,
    no `whisper`) and a blind whisper to the GMs. The Player seat's log shows
@@ -420,12 +428,22 @@ to its shape at their start (`secrecy` blank, `duration` blank,
    tooltip (`data-tooltip-text`) and no figure.
 6. **A Judge's own throw.** On the GM seat, set the throw to *The Judges* and
    roll for the character. **Observable:** the line and the card post once
-   each; for an actor no player owns, only the card.
+   each; the card is not blind and is whispered to every GM user on the world
+   (`gmIds()`), and the Player seat holds it not `visible`. For an actor no
+   player owns, only the card.
 
-Drive mechanics: the edit window is opened from the Rolls tab's edit control
-(`data-action="editRoll"`); a scripted `change` event on the select submits it
-(`submitOnChange`), and the stored throw is read back from the item, never from
-the form.
+Drive mechanics: open the ability's sheet and press its `[data-tab="rolls"]`
+nav item; the edit window is opened from the Rolls tab's edit control
+(`data-action="editRoll"`), class `acks-abilities-roll-editor`. Setting a
+field's value and firing a bubbling `change` submits it (`submitOnChange`),
+and the stored throw is read back from the item, never from the form; clearing
+the amount keeps the unit, and the throw states no time. The Rolls tab's roll
+button (`data-action="rollOne"`) opens the roll dialog, found as the dialog
+holding `input[name="bonus"]`, and its `button[data-action="ok"]` rolls; the
+skip key (`skipDialogKey()`) in `rollAbility`'s `event` rolls with no dialog.
+The world's GM users all receive a secret card, so a check of its whisper
+names every GM, not the seat that rolled (core's Adventuring path from a GM
+differs: lib TESTING, "A secret adventuring throw is posted blind", step 4).
 
 Teardown: leave the fixture; delete the chat messages the steps posted by the
 ids read back from `game.messages`.

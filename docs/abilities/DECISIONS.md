@@ -131,4 +131,5 @@ and the Judge advances time.
 
 **Cost.** A throw stored before this carries neither field and reads as the
 ability's own default. A player who rolls a secret throw reads that a throw was
-made, and the card's body is the Judges' alone.
+made, and the card's body is the Judges' alone. Walked live (TESTING, "Who sees
+a throw, and the time it takes").
