@@ -389,14 +389,15 @@ Teardown: sweep the ledger (`api.sweepTracked()`).
 
 Fixture, marker `abilities/f2-secret-throw`: an `ability` item with one stored
 throw (flat target, `rollType` above) on a `character` the Player seat owns.
-Build it with `api.fixture`, and leave it: the steps put it back to its shape
-at their start (`secrecy` blank, `duration` blank, `system.blindroll` off).
-Every figure is invented.
+Give it an invented page reference, `flags.acks-extras.cookbook.cite` (steps 4
+and 5 hover it). Build it with `api.fixture`, and leave it: the steps put it back
+to its shape at their start (`secrecy` blank, `duration` blank,
+`system.blindroll` off). Every figure is invented.
 
-1. **Who sees the result.** Open the ability's sheet → Rolls tab → the throw's
-   edit window. **Observable:** under Applies When a *Who sees the result*
+1. **Who Sees the Result.** Open the ability's sheet → Rolls tab → the throw's
+   edit window. **Observable:** under Applies When a *Who Sees the Result*
    select reads *As the ability: Blind roll is off*, with *Everyone* and *The
-   Judges* beside it, and a *Time taken* row follows. Pick *The Judges*;
+   Judges* beside it, and a *Time Taken* row follows. Pick *The Judges*;
    `flags.acks-extras.extras.rolls[0].secrecy` is `"secret"`.
 2. **A secret throw from the Player seat.** Join as the Player seat and roll
    the throw from the character sheet's Rolls tab. **Observable:** the dialog
@@ -409,7 +410,7 @@ Every figure is invented.
    the select to *Everyone*; the blank option now reads *Blind roll is on*.
    Roll from the Player seat. **Observable:** one ordinary message, its card
    showing its body to the Player seat, and no public line.
-4. **The time line.** Set *Time taken* to 1 and *Turns*, and roll. **Observable:**
+4. **The time line.** Set *Time Taken* to 1 and *Turns*, and roll. **Observable:**
    the card's details end with *Time: 1 turn*; hovering it shows the ability's
    own page reference (`cookbook.cite`, where the item is imported), and
    `game.time.worldTime` is the value it had before the roll. Set 2: *Time: 2

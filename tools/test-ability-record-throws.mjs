@@ -452,15 +452,27 @@ await ok("a secret throw from a Judge's seat is a whisper that is not blind, and
   assert.deepEqual([alone.posted[0].data.whisper, alone.out.secret], [["gm1"], true]);
 });
 
-await ok("a throw set to Everyone on a blind ability posts open; a throw set to The Judges on a plain one is closed", async () => {
+/** What core's template is told about blindness, per card rendered while `run` goes. */
+async function blindnessTold(run) {
+  const template = foundry.applications.handlebars.renderTemplate;
+  const told = [];
+  foundry.applications.handlebars.renderTemplate = async (_t, data) => { told.push(data.data.roll.blindroll); return template(_t, data); };
+  try { await run(); } finally { foundry.applications.handlebars.renderTemplate = template; }
+  return told;
+}
+
+await ok("a throw set to Everyone on a blind ability posts open and tells the card its body shows; a throw set to The Judges on a plain one is closed and tells it to hide", async () => {
   seatAs("player");
   const skill = lurking(flat(14), { secrecy: "open" });
   skill.system.blindroll = true;
-  const r = await rolled(skill);
+  let r;
+  assert.deepEqual(await blindnessTold(async () => { r = await rolled(skill); }), [false]);
   assert.equal(r.posted.length, 1);
   assert.ok(r.posted[0].roll, "an ordinary post");
   assert.equal(r.out.secret, undefined);
-  assert.equal((await rolled(lurking(flat(14), { secrecy: "secret" }))).posted.length, 2);
+  let closed;
+  assert.deepEqual(await blindnessTold(async () => { closed = await rolled(lurking(flat(14), { secrecy: "secret" })); }), [true]);
+  assert.equal(closed.posted.length, 2);
 });
 
 await ok("a secret automatic rung and a secret granted throw take the same route", async () => {

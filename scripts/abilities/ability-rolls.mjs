@@ -760,8 +760,8 @@ function timeLine(roll, item) {
 /**
  * The card's context in the shape core's template reads. The target rides
  * core's success row; the details slot carries the natural die behind a total
- * that is more than dice, the throw's condition and any unresolved-target
- * reason. A measure is unscored and carries no target line.
+ * that is more than dice, the throw's condition, its stated time and any
+ * unresolved-target reason. A measure is unscored and carries no target line.
  */
 async function cardData(item, actor, roll, { target, success, suffix, verdict, evaluated }) {
   const term = scoreTerm(roll, actor);
@@ -888,8 +888,8 @@ export async function evaluateThrow(item, key, { bonus = 0 } = {}) {
 
 /**
  * Roll one of an ability's throws (its default when `key` is omitted) and post
- * the result. The one place an ability's throw is posted, so blind applies
- * wherever the roll started. Success is scored only when a target is known; a
+ * the result. The one place an ability's throw is posted, so a secret throw
+ * (`secrecyOf`) is the Judges' wherever the roll started. Success is scored only when a target is known; a
  * measure's total is the whole answer.
  *
  * A throw asks for a situational modifier first, unless `skipDialog` is true

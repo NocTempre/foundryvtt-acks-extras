@@ -125,11 +125,8 @@ meant to withhold, with no way to say who tried what.
 - The owner, 2026-11-24: "design a Judge's surface as controls, never as gates or
   prompts". Both are rows in the throw's edit window, with no confirm.
 
-**Rejected.** A locator for secrecy in the importer's recipes (the throws that
-are the Judge's state it on pages the entry does not name; the importer ships
-`secrecy` on each spec, as it ships `rollType`). A Rolls-tab secret marker. A
-`TIME_KINDS` vocabulary beside `TIME_UNITS`. Moving the world clock by the time
-taken: the card states it and the Judge advances time.
+**Rejected.** A Rolls-tab secret marker. A `TIME_KINDS` vocabulary beside
+`TIME_UNITS`.
 
 **Cost.** A throw stored before this carries neither field and reads as the
 ability's own default. A player who rolls a secret throw reads that a throw was

@@ -200,7 +200,7 @@ dialog returns `null` and posts nothing.
 Rulings: lib DECISIONS, "One roll dialog, and the natural die on the card".
 
 **Who reads a throw, and the time it takes.** A throw carries `secrecy` and
-`duration`, both set in its edit window (Who sees the result, Time taken).
+`duration`, both set in its edit window (Who Sees the Result, Time Taken).
 `secrecyOf(roll, item)` is the one read: the throw's own `open` or `secret`
 decides, and a blank one follows core's ability-wide `system.blindroll`, so
 `open` opens one throw of a blind ability and `secret` closes one throw of an
