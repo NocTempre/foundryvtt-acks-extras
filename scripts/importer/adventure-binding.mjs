@@ -200,15 +200,20 @@ const placeOfRegion = (region) => {
  * carries: the scene's, each region's (matched by the quarter it is drawn
  * for, or as the roof), each behaviour's (by type, inside its region), each token's (by the
  * actor it stands for) and each wall's (by its coordinates and door type).
- * What the world copy lacks takes an id derived from the seed, the same on
- * every rebuild. Neither input is changed.
+ * What the world copy lacks is read from `prior`, the same map as the book's
+ * stored Adventure last carried it, so a map deleted from the world and built
+ * again keeps every id; what neither holds takes an id derived from the seed,
+ * the same on every rebuild. No input is changed.
  * @param {object} scene the rebuilt scene's source, without ids
  * @param {object|null} held the world scene's `toObject()`
  * @param {string} seed the Adventure's cookbook id
+ * @param {object|null} [prior] the stored Adventure's scene source for this map
  */
-export function withWorldIds(scene, held, seed) {
+export function withWorldIds(scene, held, seed, prior = null) {
   const out = JSON.parse(JSON.stringify(scene ?? {}));
-  out._id = held?._id ?? stableDocId(`${seed}|scene`);
+  out._id = held?._id ?? prior?._id ?? stableDocId(`${seed}|scene`);
+  const from = [held, prior].filter(Boolean);
+  const heldAll = (key) => from.flatMap((s) => (Array.isArray(s[key]) ? s[key] : []));
   const seen = new Map();
   const nth = (key) => {
     const n = seen.get(key) ?? 0;
@@ -218,7 +223,7 @@ export function withWorldIds(scene, held, seed) {
   const takenRegions = new Set();
   for (const region of Array.isArray(out.regions) ? out.regions : []) {
     const place = placeOfRegion(region);
-    const twin = place ? (held?.regions ?? []).find((r) => !takenRegions.has(r._id) && placeOfRegion(r) === place) : null;
+    const twin = place ? heldAll("regions").find((r) => !takenRegions.has(r._id) && placeOfRegion(r) === place) : null;
     if (twin) takenRegions.add(twin._id);
     const regionSeed = `${seed}|region|${place}|${nth(`region|${place}`)}`;
     region._id = twin?._id ?? stableDocId(regionSeed);
@@ -231,7 +236,7 @@ export function withWorldIds(scene, held, seed) {
   }
   const takenTokens = new Set();
   for (const token of Array.isArray(out.tokens) ? out.tokens : []) {
-    const twin = (held?.tokens ?? []).find((t) => !takenTokens.has(t._id) && t.actorId === token.actorId);
+    const twin = heldAll("tokens").find((t) => !takenTokens.has(t._id) && t.actorId === token.actorId);
     if (twin) takenTokens.add(twin._id);
     token._id = twin?._id ?? stableDocId(`${seed}|token|${token.actorId}|${nth(`token|${token.actorId}`)}`);
   }
@@ -239,9 +244,26 @@ export function withWorldIds(scene, held, seed) {
   const takenWalls = new Set();
   for (const wall of Array.isArray(out.walls) ? out.walls : []) {
     const key = wallKey(wall);
-    const twin = (held?.walls ?? []).find((w) => !takenWalls.has(w._id) && wallKey(w) === key);
+    const twin = heldAll("walls").find((w) => !takenWalls.has(w._id) && wallKey(w) === key);
     if (twin) takenWalls.add(twin._id);
     wall._id = twin?._id ?? stableDocId(`${seed}|wall|${key}|${nth(`wall|${key}`)}`);
+  }
+  return out;
+}
+
+/**
+ * The scene sources a stored Adventure carried, by the map's cookbook id, read
+ * through the stamp's `maps` rows. A map whose scene the Adventure no longer
+ * holds is left out.
+ * @param {{maps?: {recipe: string, scene: string}[]}|null} stamp the stored Adventure's cookbook stamp
+ * @param {(sceneId: string) => object|null} sceneOf the stored scene's `toObject()`, or null
+ * @returns {Map<string, object>}
+ */
+export function priorScenes(stamp, sceneOf) {
+  const out = new Map();
+  for (const row of Array.isArray(stamp?.maps) ? stamp.maps : []) {
+    const scene = row?.recipe && row.scene ? sceneOf(row.scene) : null;
+    if (scene) out.set(row.recipe, scene);
   }
   return out;
 }
@@ -266,9 +288,11 @@ const linkKeyOf = (region) => String(region?.flags?.[MODULE_ID]?.cookbook?.link 
  *   a stored destination's absolute uuid while it still reaches a Region, else null
  * @param {(target: string, origin: string) => string} p.relative core's `buildRelativeUuid`
  * @param {(system: object, n: number) => {choice: boolean, revealed: string|null}} p.question `linkQuestion`
+ * @param {Map<string, object>} [p.prior] the stored Adventure's scene source by map cookbook id; a laid end
+ *   takes the ids of the end of that key it carried
  * @returns {{laid: number, repaired: number}}
  */
-export function withAdventureLinks({ scenes, ends, lay, keep, relative, question }) {
+export function withAdventureLinks({ scenes, ends, lay, keep, relative, question, prior = new Map() }) {
   let laid = 0;
   let repaired = 0;
   const at = new Map();
@@ -280,8 +304,14 @@ export function withAdventureLinks({ scenes, ends, lay, keep, relative, question
     if (!region) {
       const seed = `${adventureCookbookId(end.sceneId)}|link|${end.key}`;
       region = lay(end);
-      region._id = stableDocId(seed);
-      for (const [i, behavior] of (region.behaviors ?? []).entries()) behavior._id = stableDocId(`${seed}|behavior|${i}`);
+      const was = (prior.get(end.sceneId)?.regions ?? []).find((r) => linkKeyOf(r) === end.key);
+      region._id = was?._id ?? stableDocId(seed);
+      const takenBehaviors = new Set();
+      for (const [i, behavior] of (region.behaviors ?? []).entries()) {
+        const same = (was?.behaviors ?? []).find((b) => !takenBehaviors.has(b._id) && b.type === behavior.type);
+        if (same) takenBehaviors.add(same._id);
+        behavior._id = same?._id ?? stableDocId(`${seed}|behavior|${i}`);
+      }
       scene.regions.push(region);
       laid++;
     }

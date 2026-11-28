@@ -32,7 +32,7 @@ import { findLibraryPack, cookbookId, isWorldCopy } from "../../lib/library.mjs"
 import { ensureLibraryPack } from "../../lib/library-target.mjs";
 import {
   ADVENTURE_TYPE, BOOK_ADVENTURE_KIND, adventureCookbookId, bookAdventureCookbookId, bookAdventureId, withWorldIds,
-  withAdventureLinks, adventureRefs, linkFields, seatsLeft, adventureFolderSources, sourcesHashOf, bookAdventureState,
+  withAdventureLinks, priorScenes, adventureRefs, linkFields, seatsLeft, adventureFolderSources, sourcesHashOf, bookAdventureState,
   standInsByClaim,
 } from "../adventure-binding.mjs";
 import { adventureItemShape } from "../adventure-item-binding.mjs";
@@ -1331,17 +1331,21 @@ export async function cookbookImportAdventures({ books: only = null, force = fal
  */
 async function ensureBookAdventure(bookId, counts, { force = false } = {}) {
   try {
-    const source = await bookAdventureSource(bookId);
+    // The stored Adventure is the id ledger: it is read before the rebuild, and
+    // a map the world no longer holds is built again under the ids it carried.
+    const line = lineOf(bookId);
+    const had = findLibraryPack(ADVENTURE_TYPE, line);
+    const adventureId = bookAdventureId(bookId);
+    const stored = had?.index.has(adventureId) ? await had.getDocument(adventureId) : null;
+    const prior = priorScenes(stored?.flags?.[MODULE_ID]?.cookbook, (id) => [...(stored.scenes ?? [])].find((s) => s._id === id)?.toObject() ?? null);
+    const source = await bookAdventureSource(bookId, prior);
     if (!source) {
       counts.empty++;
       return "empty";
     }
-    const line = lineOf(bookId);
-    const had = findLibraryPack(ADVENTURE_TYPE, line);
     const pack = had ?? (await ensureLibraryPack(ADVENTURE_TYPE, line));
     if (!pack) throw new Error("the compendium could not be opened");
     if (!had) counts.created.packs.push(pack.collection);
-    const stored = pack.index.has(source._id) ? await pack.getDocument(source._id) : null;
     const state = bookAdventureState({
       stamp: stored ? (stored.flags?.[MODULE_ID]?.cookbook ?? {}) : null,
       modifiedTime: stored?._stats?.modifiedTime ?? null,
@@ -1484,7 +1488,7 @@ function carriedSource(type, doc, id) {
  * the library as one Adventure" and "How a book's Adventure is assembled and
  * kept current".
  */
-async function bookAdventureSource(bookId) {
+async function bookAdventureSource(bookId, prior = new Map()) {
   const seed = bookAdventureCookbookId(bookId);
   const label = bookLabel(bookId);
   const uuidMap = new Map();
@@ -1526,6 +1530,7 @@ async function bookAdventureSource(bookId) {
     .sort(([, a], [, b]) => (Number(a.scene.page) || 0) - (Number(b.scene.page) || 0));
   const scenes = [];
   const sceneOf = new Map();
+  const maps = [];
   let cover = null;
   for (const [id, row] of recipes) {
     const recipe = row.scene;
@@ -1538,12 +1543,14 @@ async function bookAdventureSource(bookId) {
     for (const crop of storeyCrops(recipe)) storeys.push(await sceneMapPath(bookId, id, { ...recipe, crop }, grid?.pixelsPerPoint));
     const held = heldMapOf(id);
     const traced = recipe.walls ? await ctx.traceSceneWalls(ctx.sessionDocs.get(bookId).doc, id, recipe) : null;
+    const ids = mapIds(bookId, recipe);
     const built = await mapCreateData({
-      bookId, id, recipe, ids: mapIds(bookId, recipe), actors: standIns, tableOf, src: picture, folderId: null,
+      bookId, id, recipe, ids, actors: standIns, tableOf, src: picture, folderId: null,
       fallbackName: row.name, grid, walls: traced?.walls ?? null, storeys,
     });
-    const scene = withWorldIds(built, held?.toObject() ?? null, adventureCookbookId(id));
+    const scene = withWorldIds(built, held?.toObject() ?? null, adventureCookbookId(id), prior.get(id) ?? null);
     scene.thumb = null;
+    maps.push({ recipe: id, scene: scene._id, place: ids.mapPlaceId, page: Number(recipe.page) || 0 });
     // A zone or a link end is no recipe's: it is a row, maybe another book's,
     // laid over this map. It was laid on the world map's picture, whose corner
     // a grid map made with another padding holds elsewhere on its canvas. A
@@ -1589,6 +1596,7 @@ async function bookAdventureSource(bookId) {
     },
     relative: foundry.utils.buildRelativeUuid,
     question: linkQuestion,
+    prior,
   });
 
   let actors = actorsNow();
@@ -1641,7 +1649,7 @@ async function bookAdventureSource(bookId) {
     combats: [], macros: [], cards: [], playlists: [],
     folder: null,
     sort: 0,
-    flags: { [MODULE_ID]: { cookbook: { id: seed, book: bookId, kind: BOOK_ADVENTURE_KIND, contents } } },
+    flags: { [MODULE_ID]: { cookbook: { id: seed, book: bookId, kind: BOOK_ADVENTURE_KIND, contents, maps } } },
   };
   source.flags[MODULE_ID].cookbook.sourcesHash = sourcesHashOf(source);
   return source;
