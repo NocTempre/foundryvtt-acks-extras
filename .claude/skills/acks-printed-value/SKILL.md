@@ -45,7 +45,7 @@ the `take` kinds.
 | a thing's own passage stating what it is (a weight, an armour class) | a `values` spec on its register entry | `docs/importer/COOKBOOK.md`, "`values`" |
 
 - A new binding runs only once it is listed in `SIMPLE_BINDINGS`
-  (`scripts/importer/module.mjs`); a document with its own wiring there needs
+  (`scripts/importer/tables-phases.mjs`); a document with its own wiring there needs
   none.
 - An engine table cites every page of the raw tables it reads
   (`produces.mjs` `assembledDoc`), so a figure on one page of a many-page raw
