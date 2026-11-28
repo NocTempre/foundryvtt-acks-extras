@@ -177,40 +177,7 @@ not generate one creature with a role or a trait).
   how often E5 is used; whether E9's condition is range alone; whether a
   breed's weapon damage modifier reaches T1's natural attacks.
 
-### c. Kits
-
-Section 4, answer 2 widens this section: the inventory is a humanoid
-monster's, opt-in, and a kit may carry stat changes and abilities beside its
-items. The bullets below are the design before that answer.
-
-- **A kit is a core bundle** (`system.itemList`, `bundles-logic.mjs`
-  `bundleRows`) linking shared library items, plus
-  `flags.acks-extras.kit = {stat, suits {variants, roles, troops, tags}, cite}`.
-  `stat` is today's `extras.kit` payload, or null.
-- **Minted at import:** one kit per breed × troop row (its stat side the
-  current Kit-cell payload, its weapons resolved with `lib/weapons.mjs`
-  `keyForName` against the library), and one per gear item.
-- **The Kit axis stays** (`kitPresets`, `applyGeneratedKit`); each option gains
-  a `ref` to its kit, so the weapons ride along at generation.
-- **Three scopes.** Individual: a drop on an actor sheet runs `unpackBundle`,
-  and on a group body the roster delta of 2b; the stat side goes through
-  `kitArmourClass` / `kitDamage` into `extras.derived.kit`. Stack: a drop on
-  the row regenerates the prototype with the kit pinned. Group: a drop on the
-  header reaches every stack the kit suits.
-- **Random kit** picks among library kits whose `suits` match. **Custom kit**
-  is a Judge-built bundle plus a suitability fieldset.
-- **Items against stat cells.** Armour stays a stat cell: core's `computeAC`
-  returns early for a monster, so an armour item would do nothing or count
-  twice. Weapons become items (the split needs a missile attack, and "by
-  weapon" needs a die). Gear becomes items: a stat cell cannot hold an action,
-  charges or a range.
-- **This supersedes in part** importer DECISIONS-through-v11.14.5, "2026-11-04
-  — A beastman's kit is a preset of stat cells…" (its no-items bullet), and
-  qualifies importer DECISIONS, "2026-11-14 — A kit leader's damage…". The new
-  evidence is the owner's words 2 and 3. The slice that lands it writes the
-  DECISIONS entry and edits the "In force" row in the same change.
-
-### d. What performs each piece at the table
+### c. What performs each piece at the table
 
 Exists: standing figures by the kit precedent (the resolved hook writes them,
 with `extras.derived.organisation` and `derivationTips`); gated rows through
@@ -250,7 +217,7 @@ breed page, which is what ships today.
 ### f. Art
 
 Section 4, answer 3 gives the plate to the warband generator and the overview
-page's strip to the template, which is built (Results). The plate has no
+page's strip to the template, which is built. The plate has no
 reader until S12. No head is cut from the strip onto a trait, a variant or a role: the heads
 are tribes' (Results, "Ruling 4 reaches S5"). A crop of the plate is E4's image. Portraits stay on their
 variants, and the group's image stays the creature's.
@@ -290,17 +257,14 @@ itself where the agent re-delegates.
 | S11c | 3 | topic | implementer | **Landed `a7eabfbb`..`bd069195`, walked.** Join, leave and make-its-own gestures (board 1m) | yes | S11b |
 | S12 | 3b | topic | implementer, then a live walk | **Released.** The tree and the Locations rows on the faction sheet and the root group's sheet; Roll, Add and Edit; nested rows; the p. 56 plate read by a register row of its own, as the generator's picture. Marker `lib/beastman-warband` | yes | S11b |
 | S12b | 3b | topic | implementer, then a live walk | **Released.** The Followers tab's views over `serviceNodes` (board 1l) | yes | S10c, S12 |
-| S13 | 4 | topic | implementer | Kit bundles minted; Kit option `ref` | no | S5 |
-| S14 | 4 | topic | implementer, then a live walk | **Released** on the go-ahead on canvases 2 to 5. Three scopes, random kit, what a kit suits, built from canvas 2. Marker `monsters/beastman-kits` | yes | S13, S12 |
 
-Phases 1, 3 and 4 run in order on the one worktree of
+Phases 1 and 3 run in order on the one worktree of
 `topic/beastman-organisation`. Phase 2 opens `topic/beastman-gear` after S5
 lands and may run beside phase 3: it writes lib's roll, defence and effect
 files, phase 3 the group's.
 
-**The design session** draws, before phases 2 to 4 build them: the group's
-Generate dialog and unit tree (S12), the kit scopes and the custom-kit fieldset
-(S14), the recipe editor (S4b), the activated-item and in-range surfaces (S8,
+**The design session** draws, before phases 2 and 3 build them: the group's
+Generate dialog and unit tree (S12), the recipe editor (S4b), the activated-item and in-range surfaces (S8,
 S9a). The owner's feedback on each is that slice's go-ahead
 (`.claude/rules/ui-layout.md`, "Design before build").
 
@@ -332,7 +296,7 @@ and a brief quotes the words, not the reading.
    table is no competing printing of the same leaders. Its leaders are a
    better-equipped, tougher grade, so where the two differ the difference is
    the table's point. The `table` option of Leader figures is that grade.
-2. **Real items (2c).** Assumed: kits give weapon items, the optional
+2. **Real items.** Assumed: kits give weapon items, the optional
    equipment is real items, armour stays a stat cell. Owner: "Humanoids,
    including beastmen, should have an (optional, not used for basic entries,
    used for advanced beastmen rules) equipment inventory. A kit can ALSO
@@ -408,18 +372,15 @@ The per-phase results were cut on 2026-11-28 and are in git history at 53dff726.
 
 ### Carried from the results
 
-Not built:
+Not built, kits:
 
-- **S13 and S14 (kits), and phase 4's start prompt.** The owner's "Go ahead" on canvas 2
-  released S14 after S13 and S12; its approved answers are kept below. Open for S14:
-  whether a kit dropped on a group reaches its nested groups.
-- **The template sheet draws no picture.** Phase 0 found the family template's image
-  shows only as the compendium thumbnail. Canvas 5 (Version 9,
-  https://claude.ai/artifact/PxYv6twWXeHwarsiXU8Vkh) was approved with the actor's image
-  at the head of the sheet, a click opening core's `editImage` and the large view being
-  `ActorSheetV2`'s header control. `scripts/lib/apps/template-sheet.mjs` declares one
-  body part and `templates/lib/template-sheet.hbs` holds no image element on
-  2026-11-28 (read, not walked), so this looks unbuilt.
+- Weapons ride along at generation: each Kit axis option's `ref` to its kit.
+- One kit per gear item.
+- Kits from the MM's own loadouts.
+- Tags and Side on a kit's suits (no vocabulary exists).
+- "drop a creature or family here to add a variant" on the bundle sheet.
+- "In this world" and "Reset to the import".
+- Nested groups (Q15, waits on the owner): whether a kit dropped on a group reaches its nested groups.
 
 Found and not fixed: T-0982, T-0983 and T-0984. Also found:
 - A generated rank-and-file creature carries only the "By weapon" marker, so a walk of
@@ -481,36 +442,3 @@ Not checked at the time of the cut, recorded nowhere else:
   here.
 - Hand-over, 2026-11-25: the battle-map recipe's Ruledata Browser step, chip click,
   reset arrow and two-scene comparison, and the time-unit recipe's drag step.
-
-### Canvas 2 (S14), approved 2026-11-24
-
-**Canvas 2 (S14)**, https://claude.ai/artifact/UaXrrRsaJwLm9GXEwBuLzY,
-Version 7.
-
-1. A random kit is drawn at the scope the Judge chose: the group, a stack
-   or one body. No stack is split: a body's own kit is a record on its
-   stack ("A stack stays one row", lib DECISIONS 2026-10-31, archived).
-2. What a kit suits is a group on the system's bundle item sheet, added by
-   the `renderApplicationV2` injection that
-   `scripts/monsters/item-annotations.mjs` already makes into an item
-   sheet's Details tab. No window of its own.
-3. A kit that does not suit a stack may be given, and the row is marked
-   (the owner, 2026-11-14: "players get blocks, judges get warnings").
-4. One Kits window with two tools, and no tabs. The owner, of the chart:
-   "The Roll at Random and Design by selection are tools for the tab."
-5. An armour item is listed and the kit's stat change carries the armour
-   class. The system's `computeAC()` returns early for an actor that is not
-   a character, and the module's own Inventory tab says so in
-   `ACKS-MONSTERS.hint.inventory`.
-6. Nothing turns an inventory on. Both monster sheets already list a
-   monster's items with their own Add controls: the system's
-   `attributes-monster.hbs` and the module's
-   `templates/monsters/tab-inventory.hbs`. This is a reading of the owner's
-   "optional, not used for basic entries": optional means empty until
-   something is given, and no switch hides the tab. Example: a basic entry
-   shows an empty Inventory tab, and giving it Kit B lists three items.
-
-The boards' "pinned" kits are gone with re-roll; a kit given by hand is
-left alone by a later roll through one tick box. `docs/monsters/DECISIONS.md`
-(2026-11-24, equipment rows) leaves armour as an ability rider until S14 moves
-the spec.
