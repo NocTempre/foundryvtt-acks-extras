@@ -102,7 +102,6 @@ through its window and the followers level gate with nothing imported.
 | Work | Waits on |
 |---|---|
 | T-0975 | Q5 |
-| S4 to S7 of the adventure link | Q4 |
 | T-0051's rest prompt and camp night | Q2, Q3 |
 | T-0487's harvest | Q6 |
 | T-0967 | Q1 |
@@ -133,10 +132,8 @@ Answer with the letter. The first is recommended.
 - **Q3, T-0051, the camp night.** Who sleeps when an encounter comes? A:
   everyone from Make camp, on journeys and in cities only. B: each member's
   owner marks who is awake. C: nobody is marked and the Judge applies it.
-- **Q4, adventure link (T-0388, T-0389).** With 1A an import makes no maps:
-  organisations stay on the shelf, and a lair with a plate is not rolled until
-  its map is taken out. A: keep 1A. B: an import also takes out plated lairs'
-  maps. Blocks S4.
+- **Q4, answered 2026-11-28:** the owner, "Yes, keep 1A". The adventure link's
+  S3b to S7 follow session 13, its boards first.
 - **Q5, T-0975.** A gear row whose printed name a fix shortened has a new id.
   A: leave the old entry, as the standing rule on earlier-version data says. B:
   the repair removes it.
@@ -170,7 +167,7 @@ Answer with the letter. The first is recommended.
   (level 1 spells, Research presses). A: ask each when a session needs it. B:
   go through them now.
 
-Q1 to Q4 block the most: Q4 four slices, Q2 and Q3 the camp work, Q1 a defect
+Q1 to Q3 block the most: Q2 and Q3 the camp work, Q1 a defect
 met in every fight.
 
 ## Start prompt

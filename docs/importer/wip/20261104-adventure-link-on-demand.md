@@ -190,7 +190,7 @@ scene, place, page}]`. Clear Unused matches by exact id.
   settlement map it names. Narrowing it costs half a day to a day more.
 - Deleting a scene clears the `sceneUuid` of every place that pointed at it.
 - A zone on another book's map needs that book open.
-- **Answer 1A changes play** (put to the owner before S4 lands).
+- **Answer 1A changes play**, kept by the owner on 2026-11-28 ("Yes, keep 1A").
   Organisations stay on the shelf, and a lair with a plate is not rolled
   until its map is taken out.
 - One bad page strands a whole book's take-out.
