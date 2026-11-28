@@ -332,26 +332,40 @@ const saveRows = (sys) =>
 const attackRows = (sys) => (sys.attack ?? []).map((b) => ({ min: b.minLevel, max: b.maxLevel, throw: b.throw }));
 
 /**
+ * The bands (`saves` or `attack`) the class `key` publishes: its chassis table
+ * where it is one of the chassis classes, else its own `acks.class.<key>`
+ * table. Plain published data, so a class a shelf has let go cannot make the
+ * answer short; empty while nothing is published (before the first publication,
+ * or for a class that prints none).
+ */
+function publishedBands(key, kind) {
+  const k = String(key ?? "").toLowerCase();
+  if (!k) return [];
+  const chassis = hasTableDoc(PROGRESSIONS_DOC_ID) ? getTableDoc(PROGRESSIONS_DOC_ID).tables?.[k]?.[kind] : null;
+  if (chassis?.length) return chassis;
+  const docId = `${CLASS_DOC_PREFIX}${k}`;
+  const own = hasTableDoc(docId) ? getTableDoc(docId).tables?.[kind] : null;
+  return Array.isArray(own) ? own : [];
+}
+
+/**
  * The save bands a class actually uses: its own when printed, else the
- * chassis class's (one hop; chassis never chain).
+ * chassis class's (one hop; chassis never chain), read from the published
+ * tables.
  */
 export function effectiveSaves(classItem) {
   const sys = classItem?.system;
   if (!sys) return [];
   const own = saveRows(sys);
-  if (own.length) return own;
-  const chassis = classByKey(sys.saveChassis);
-  return chassis ? saveRows(chassis.system) : [];
+  return own.length ? own : publishedBands(sys.saveChassis, "saves");
 }
 
-/** The attack bands a class actually uses (own, else chassis). */
+/** The attack bands a class actually uses (own, else the published chassis'). */
 export function effectiveAttack(classItem) {
   const sys = classItem?.system;
   if (!sys) return [];
   const own = attackRows(sys);
-  if (own.length) return own;
-  const chassis = classByKey(sys.attackChassis);
-  return chassis ? attackRows(chassis.system) : [];
+  return own.length ? own : publishedBands(sys.attackChassis, "attack");
 }
 
 /** The save band covering `level` (null when no table reaches it). */
