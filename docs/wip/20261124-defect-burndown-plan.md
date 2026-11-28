@@ -27,9 +27,12 @@ editing, and the deferred feature requests are not defects.
 
 Integration is exclusive: every landing takes the one landing lease and a full
 gate. Until 2026-11-27 every walk shared one test world, so one batch ran at
-a time. **From 2026-11-27 evening two batches run at a time**, one lane per
-test node, each walking on its own node. The batch map names the lanes, each
-batch's predecessor in its lane and whom it wakes.
+a time. **From 2026-11-27 evening up to three batches run at a time**, one
+lane per test node, each walking on its own node. Three is the owner's limit
+of 2026-11-18 on writer lanes, and a node beyond them is kept spare for a
+borrowed walk. A batch that shares code with a batch in another lane waits
+for that batch to close. The batch map names the lanes, each batch's
+predecessors and whom it wakes.
 
 **How the next batch starts.** The app opens a session only on a turn the
 owner's own message began. So each batch from B14 on has a **standby**
@@ -68,8 +71,8 @@ Order is severity first, then the files no live session is editing.
 
 **Re-cut 2026-11-27.** B05 to B12 had gone stale: other work had fixed,
 released or moved many of their rows since 2026-11-24. Their open rows, and
-every defect registered since, now run as B13 onward in this order, in two
-lanes from 2026-11-27 evening (Capacity). The batch map holds the rows, and it lists each row left out with the
+every defect registered since, now run as B13 onward in this order, in up
+to three lanes from 2026-11-27 evening (Capacity). The batch map holds the rows, and it lists each row left out with the
 reason.
 
 | Batch | Area | Files, mostly | A user sees a change | Notes |
