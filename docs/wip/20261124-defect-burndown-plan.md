@@ -93,7 +93,9 @@ reason.
 | B21 | found on the way | wherever they fall | | every defect row registered while B13 to B20 ran |
 | B22 | the camp's provisions and the item sheet's provision controls: what B14's T-0911 work found | `scripts/formation/`, `scripts/equipment/item-sheet/`, `scripts/importer/`, `tools/live/` | in part | written by B21 at its close; the shelter list has no control, so its fix is a design call under the owner's three principles. One row is the parked formation-day walk's 24 red checks: walk drift or product, read each against the code first |
 | B23 | the importer's repair and its runs, the henchmen's market log and influence row, a group's labelled stack, three tooltips and a recipe | `scripts/importer/cookbook/`, `scripts/henchmen/`, `scripts/lib/`, `scripts/location/`, `scripts/character-sheet/`, `docs/equipment/` | in part | written by B21 at its close; the repair row is T-0950's cause on the monster path, and the market-log row joins the hire writers to the chain T-0945 built. The two Import Everything rows were seen once on a fresh node: read them first, on a node whose world does not hold the import |
-| B24 | toolchain and the walk runner: a flaky suite, a recipe trial, a suite's flag, the capture driver's port, the landing lease, the grip menu, a vendored caps seam | `tools/`, `tools/live/`, `.claude/skills/`, `vendor/acks-design/`, `scripts/character-sheet/` | in part | written by B21 at its close; the lease row is a design question, so `architect` rules first; the caps seam is in the design system's vendored copy |
+| B24 | toolchain and the walk runner: a flaky suite, a recipe trial, a suite's flag, the capture driver's port, the landing lease, the grip menu, a vendored caps seam | `tools/`, `tools/live/`, `.claude/skills/`, `vendor/acks-design/`, `scripts/character-sheet/` | in part | written by B21 at its close; the lease row is a design question, so `architect` rules first; the caps seam is in the design system's vendored copy. B22 added the walks' card dating (T-0969), which the lesson ladder makes a driver helper or a gate |
+| B25 | docs, recipes and wording, a followers tooltip, throw durations, a press card's names | `docs/`, `lang/`, `scripts/formation/`, `scripts/importer/`, `scripts/henchmen/` | in part | written by B22 at its close: the rows feature sessions F1 and F2 registered, with B22's recipe and escaping rows |
+| B26 | a Judges' card on a player's seat, a hand-picked flank, the party sheet's second scroller, four gear-import rows | `scripts/lib/`, `scripts/formation/`, `styles/`, `scripts/importer/` | in part | written by B22 at its close. The repair row (T-0975) weighs two owner rulings, both quoted in its notes: no migrations for alpha data, and repair imports cover a fix rolled forward |
 
 **When the queue ends.** It ends when the ledger holds no `new` or `claimed`
 row outside the batch map's exclusions. B21 takes about ten of what is left.
@@ -108,7 +110,12 @@ the owner, since no standby waits for them. A batch that closes with rows
 still open past it does the same for the next. A batch that finds none open
 past its own, counting what it registered, is the last: it cuts the release.
 B23's and B24's rows are theirs although neither has started, so no batch
-takes them as rows registered since. A batch whose card is not yet started
+takes them as rows registered since.
+
+B22 closed on 2026-11-28 with 18 defect rows open past it, none in an
+exclusion: one joined B24 and the rest are B25 and B26 in the map, which run
+after B24 in that order. B23 to B26's rows are theirs although none has
+started. A batch whose card is not yet started
 does not archive itself, since the card lives in its session; if the card
 lapses, the start prompt below opens the next batch.
 
@@ -1639,3 +1646,107 @@ Not checked:
 
 To try:
 - the three cast-card tooltips on a cast made in a begun fight.
+
+### 2026-11-28, B22
+
+Ten rows held under the claim `2026-11-28 burn-B22`, lane C on F-Test-3:
+its row of the map. The ten rows registered after B21 wrote the map, and
+the eight B22 registered, went past it into B24, B25 and B26 (below).
+Written in `main`'s tree; no topic opened. Four commits landed through the
+commit tool, each through its full gate (validate 112 to 127 s, test 187 to
+200 s). Nothing is pushed. An architect read T-0949 and T-0920 before any
+edit. The batch approved one design board:
+https://claude.ai/artifact/SP4GJVdLwL4g2MpFXTRA7e (the item sheet's Weather
+block and Provides, and the camp's Vessels with found water).
+
+- Fixed, unreleased, in 07ff1362:
+  - T-0919: the Supplies press records which party it fed, on which day and
+    how much of the day, so a second press that day lists the member as
+    already fed and spends nothing. Another party's press reads the mark as
+    nothing.
+  - T-0922: End day deals a member the press part-fed only the rest of the
+    day, and counts a member fed in full as fed.
+- Fixed, unreleased, in 02fb21f8: T-0915. A price printed inside an
+  equipment row's name band goes to the cost cell, so the item's name no
+  longer carries it.
+- Fixed, unreleased, in 07e0104e:
+  - T-0914: an item's or armour's Details tab has a Weather block, "Keeps out
+    the cold" (as it reads, yes, no). End day, the night's rest and the
+    sheet's note read cover through one reader that matches whole words, so
+    a word inside another word no longer counts.
+  - T-0916: provisions are read from an item's name, import stamp or
+    foraging only on type item; a declaration counts on any type. Formation
+    DECISIONS records it.
+  - T-0917: Provides always offers Game.
+  - T-0921: found water leaves the camp's Vessels and Refill, and drinking
+    it lowers its quantity. Formation DECISIONS supersedes part of T-0911's
+    entry.
+- Fixed, unreleased, in 1374abb7: T-0920. The day change plans every party's
+  settle and writes the ledger once, with the watermark checked inside the
+  lock, so a second Judge's press no longer loses a day to about 90 writes
+  racing it. Formation DECISIONS records it.
+- Not reproducible: T-0918. A Days per unit change reaches the item in 14 to
+  16 ms and the sheet redraws in 49 to 63 ms on a quiet node.
+- False report: T-0949. 23 of the parked formation-day walk's 24 red checks
+  are the walk: six date cards by the server's clock (now T-0969), four
+  expect the player seat's view from before the T-0792 rulings (now
+  T-0970). The 24th, a second scroller on the party sheet, is T-0968.
+- Calls made inside the fixes:
+  - T-0915: a printed range prices at its last amount with a unit, the
+    reading the tool already had.
+  - T-0917: a hand-declared Game item with Days per unit blank stays blank,
+    as every kind does.
+  - T-0921: Left shows on found water while a part-day stands, so a stored
+    figure keeps a control. The board had it hidden.
+  - T-0916: the type gate above.
+  - T-0920: one batched write. Rejected: stamping only on entering journey,
+    relaying the writes, storing formations apart, a version check, spacing
+    the writes, routing presses to the primary alone (DECISIONS lists why).
+- Findings registered `new`: T-0968 to T-0975. T-0969 is in B24; the rest
+  are in B25 and B26.
+- Two ledger rows (T-0653, T-0677) carry extra unquoted fields. A
+  `csv.DictWriter` rewrite of the ledger stops at the first of them and
+  leaves the file cut short; B22's first close write did that and was
+  restored from its backup at once. Write the ledger with `csv.writer` over
+  raw rows, through a temp file.
+
+Walked live on F-Test-3 (lane C's node, linked and in step; nobody else
+seated; capture ports 9513 to 9515). Every boot line read "init, setup, ready
+reached; no error in init, setup or ready".
+
+- T-0919, T-0922, T-0914, T-0917, T-0921 and T-0918's timing: 29 of 29
+  (`aia-tmp/live/20261128-b22-walk-2.log`). The first run died on an eval
+  that returned a document and swept the fixtures it had built; the second
+  sweeps only its own cards.
+- T-0920 before the fix: two End day presses from the Assistant GM seat 8 s
+  apart moved the day counter 4 to 5 and dropped a log row, while the GM
+  seat wrote the ledger 182 times. After: 5 to 7 with both rows, 2 writes.
+- T-0915: with the rulebook connected for the seat only, Reimport One Shelf
+  → Equipment (Repair in place, 256 documents, 26 s) read the meal row
+  without its price. The old entry stays beside it under its old id: T-0975.
+  The world's cookbook item pack now holds that one more entry.
+- T-0916: the 16 imported rations and vessels in the node's world packs are
+  all type item.
+- T-0949: the node's clock read 1944 ms behind the page's, and the party
+  sheet's second scroller went from 634 px to 0 with `position: relative` on
+  the active panel.
+- Sweeps: 5, 2 and 2 cards removed, none missing or refused.
+- Fixtures kept: `formation/b14-spend-a`, `formation/b14-spend-b`,
+  `formation/b14-camp-party`, `formation/b22-day-party`,
+  `formation/b22-day-a`.
+
+Checked offline only:
+- T-0915's price reading (test-gear-prices);
+- T-0916's type gate and a declaration on a weapon (test-provisions);
+- T-0920's single write per day and none on a re-fired day
+  (test-formation-flows).
+
+Not checked:
+- Refill from a Player seat with found water in the pack;
+- a weapon or armour declared as provisions, live.
+
+To try:
+- an item's or armour's Details tab, Weather → Keeps out the cold, then End
+  day on a cold night;
+- Provides → Game on a plain item;
+- the camp's Vessels and Refill with found water carried.
