@@ -164,6 +164,7 @@ export function valueBadge({ mode, fullCost, apparentCost, hideMagic, masked, ma
  * @param {string|null} [viewer.activeTab]
  * @param {boolean} [viewer.showDetails]      simple mode's one unfolded panel
  * @param {boolean} [viewer.editing]          the pencil is armed
+ * @param {boolean} [viewer.ceremonyWritable] the seat passes `mayWriteCeremony` on this item
  */
 export function buildItemSheetModel(snap, viewer = {}) {
   const gm = !!viewer.isGM && !viewer.previewAsPlayer;
@@ -201,6 +202,10 @@ export function buildItemSheetModel(snap, viewer = {}) {
   const spellbook = snap.spellbook && !masked ? snap.spellbook : null;
   const holds = !!(container?.holds || spellbook);
   const dur = snap.condition && !masked ? snap.condition : null;
+  // The implement set (a ceremonial class's gear) rides the Durability tab, which it brings with it.
+  // A set shows to every seat that can see the item; the offer to make one is for a seat that may write it.
+  const ceremonyWritable = viewer.ceremonyWritable === true && !viewer.previewAsPlayer;
+  const impl = snap.implement && !masked && (snap.implement.set || ceremonyWritable) ? snap.implement : null;
   const named = snap.named && !masked ? snap.named : null;
   const chart = snap.chart && !masked ? snap.chart : null;
   const ownEffects = masked || hideMagic || undetected ? [] : snap.effects?.own ?? [];
@@ -210,7 +215,7 @@ export function buildItemSheetModel(snap, viewer = {}) {
   const tabDefs = [];
   tabDefs.push({ key: "rolls", count: flat.length || null });
   if (chart) tabDefs.push({ key: "chart", count: null });
-  if (dur) tabDefs.push({ key: "durability", count: null });
+  if (dur || impl) tabDefs.push({ key: "durability", count: null });
   tabDefs.push({ key: "effects", count: effectCount || null });
   if (holds) tabDefs.push({ key: "contents", count: (container?.contents?.length ?? spellbook?.count ?? 0) || null });
   if (gm && (dis.enabled || dis.active || magic.is)) tabDefs.push({ key: "appearance", count: null });
@@ -221,7 +226,7 @@ export function buildItemSheetModel(snap, viewer = {}) {
   // The state rail's equip cell is earned by anything with somewhere to be
   // worn, inferred slots included, and by a torch stack (it readies one torch
   // into the hand), so neither is simple even with nothing else to show.
-  const simple = !flat.length && !effectCount && !holds && !named && !dur && !chart && !snap.readiable && !snap.wearable;
+  const simple = !flat.length && !effectCount && !holds && !named && !dur && !impl && !chart && !snap.readiable && !snap.wearable;
 
   /* ---- title band ----------------------------------------------------- */
   const qty = snap.stackable && Number.isFinite(snap.qty) ? snap.qty : null;
@@ -406,17 +411,21 @@ export function buildItemSheetModel(snap, viewer = {}) {
       empty: flat.length === 0,
     },
     chart: chart ? { ...chart, pctLabel: pctLabel(chart.pct) } : null,
-    durability: dur
-      ? {
-          ...dur,
-          conditionLabel: dur.labels?.length ? dur.labels.join("; ") : null,
-          acLine: dur.acNow !== null && dur.acNow !== undefined ? { now: dur.acNow, full: dur.acFull, tip: dur.acTip ?? "" } : null,
-          lock: container?.holds || container?.locked || container?.lockMod ? container : null,
-          // Offered where Mark destroyed is (a Judge's armed sheet) and only
-          // while item loss has taken armour class: the count it would give back.
-          restoreLoss: gm && editing && Number(dur.itemLossAc) > 0 ? { n: dur.itemLossAc } : null,
-        }
-      : null,
+    durability:
+      dur || impl
+        ? {
+            // An item with an implement set and no condition facts is `bare`: the tab shows the set alone.
+            ...(dur ?? { bare: true }),
+            conditionLabel: dur?.labels?.length ? dur.labels.join("; ") : null,
+            acLine: dur && dur.acNow !== null && dur.acNow !== undefined ? { now: dur.acNow, full: dur.acFull, tip: dur.acTip ?? "" } : null,
+            lock: dur && (container?.holds || container?.locked || container?.lockMod) ? container : null,
+            // Offered where Mark destroyed is (a Judge's armed sheet) and only
+            // while item loss has taken armour class: the count it would give back.
+            restoreLoss: dur && gm && editing && Number(dur.itemLossAc) > 0 ? { n: dur.itemLossAc } : null,
+            // `writable` is the seat's ceremony predicate (`mayWriteCeremony`), read by the sheet.
+            implement: impl ? { ...impl, writable: ceremonyWritable } : null,
+          }
+        : null,
     effects: {
       own: ownEffects,
       inherited,

@@ -17,8 +17,17 @@ const {
   effectiveLevel,
   markDamage,
   markItemDamage,
+  mayWriteCeremony,
   purify,
   purifyActor,
+  setImplementLevel,
+  setItemImplementLevel,
+  stepActorCorruption,
+  stepActorStigma,
+  stepCorruption,
+  stepStigma,
+  unpurify,
+  unpurifyActor,
   readActorState,
   readItemState,
   recordCorruption,
@@ -336,6 +345,110 @@ await ta("unrecordCast and unmarkItemDamage write once, and a cast they hold not
   assert.deepEqual(readItemState(item), { implementLevel: 5, damage: 0, log: [] });
   assert.equal((await unmarkItemDamage(item, { castId: "c1" })).written, false);
   assert.equal(item.writes, 2);
+});
+
+t("stepStigma adds one entry per press under fresh hand ids, and takes the newest off", () => {
+  let s = stepStigma(undefined, { by: 1, at: 5 });
+  s = stepStigma(s.state, { by: 1, at: 6 });
+  assert.equal(stigmaCount(s.state), 2, "two presses are two entries, never a replay");
+  assert.equal(new Set(s.state.stigma.map((e) => e.castId)).size, 2);
+  assert.equal(s.state.stigma[0].cause, "hand");
+  const down = stepStigma(s.state, { by: -1 });
+  assert.equal(down.written, true);
+  assert.equal(stigmaCount(down.state), 1);
+  assert.equal(down.state.stigma[0].at, 5, "the newest went");
+  assert.equal(stepStigma(stepStigma(down.state, { by: -1 }).state, { by: -1 }).reason, "empty");
+  assert.equal(stepStigma(undefined, { by: 0 }).reason, "noFigure");
+});
+
+t("stepStigma skips an id a cast or an earlier hand already holds", () => {
+  const s = addStigma(undefined, { castId: "hand:1", marks: 1 }).state;
+  const r = stepStigma(s, { by: 1 });
+  assert.deepEqual(r.state.stigma.map((e) => e.castId), ["hand:1", "hand:2"]);
+});
+
+t("a hand mark made after a purify is not mistaken for one the purify removed, so an undo restores every mark", () => {
+  let s = stepStigma(undefined, { by: 1, at: 1, unique: "a" }).state;
+  s = stepStigma(s, { by: 1, at: 1, unique: "b" }).state;
+  const removed = s.stigma;
+  const after = stepStigma(purify(s).state, { by: 1, at: 1, unique: "c" }).state;
+  const restored = unpurify(after, { entries: removed });
+  assert.equal(restored.written, true);
+  assert.equal(stigmaCount(restored.state), 3, "two restored and the new one kept");
+});
+
+t("stepCorruption up adds one point and follows the wound rule; down right after takes that step back with its wounds", () => {
+  let s = stepCorruption(undefined, { by: 1, wisdomScore: 2, cap: 5 });
+  assert.deepEqual([s.written, s.woundsDue, s.state.corruption.points, s.state.corruption.wounds], [true, 0, 1, 0]);
+  s = stepCorruption(s.state, { by: 1, wisdomScore: 2, cap: 5 });
+  assert.deepEqual([s.woundsDue, s.state.corruption.points, s.state.corruption.wounds], [1, 2, 1], "the second point reaches a multiple");
+  const down = stepCorruption(s.state, { by: -1 });
+  assert.deepEqual([down.written, down.removed, down.state.corruption.points, down.state.corruption.wounds], [true, { points: 1, wounds: 1 }, 1, 0]);
+  assert.equal(down.state.corruption.log.length, 1);
+  assert.equal(stepCorruption(stepCorruption(down.state, { by: -1 }).state, { by: -1 }).reason, "empty");
+  assert.equal(stepCorruption(undefined, { by: 2 }).reason, "noFigure");
+});
+
+t("stepCorruption down after a cast takes one point off, leaves the cast's entry and wounds, and a revert still takes the cast back", () => {
+  const stigma = addStigma(undefined, { castId: "c1", marks: 1 }).state;
+  const s = addCorruption(stigma, { castId: "c1", points: 4, wisdomScore: 3 }).state;
+  const r = stepCorruption(s, { by: -1, unique: "u1" });
+  assert.deepEqual([r.written, r.removed, r.state.corruption.points, r.state.corruption.wounds, stigmaCount(r.state)], [true, { points: 1, wounds: 0 }, 3, 1, 1]);
+  assert.deepEqual(r.state.corruption.log.map((e) => [e.castId, e.points]), [["c1", 4], ["hand:u1", -1]]);
+  const again = stepCorruption(r.state, { by: -1, unique: "u2" });
+  assert.equal(again.state.corruption.points, 2, "a second step down after a step down logs another point off");
+  const reverted = unmarkCast(again.state, { castId: "c1" });
+  assert.deepEqual([reverted.state.corruption.points, reverted.state.corruption.wounds], [0, 0], "the revert takes the cast's points and wounds, never below 0");
+});
+
+t("unpurify puts the removed entries back ahead of newer ones, once", () => {
+  const before = addStigma(addStigma(undefined, { castId: "c1", at: 1, cause: "x", marks: 2 }).state, { castId: "c2", at: 2, cause: "x", marks: 1 }).state;
+  const cleared = purify(before).state;
+  const newer = addStigma(cleared, { castId: "c3", at: 9, cause: "x", marks: 1 }).state;
+  const r = unpurify(newer, { entries: before.stigma });
+  assert.equal(r.written, true);
+  assert.deepEqual(r.state.stigma.map((e) => e.castId), ["c1", "c1", "c2", "c3"]);
+  const again = unpurify(r.state, { entries: before.stigma });
+  assert.deepEqual([again.written, again.reason], [false, "replay"], "a second undo writes nothing");
+  assert.equal(unpurify(newer, { entries: [] }).reason, "empty");
+});
+
+t("setImplementLevel keeps damage and the log, and refuses a level that is not a whole number from one", () => {
+  const s = { implementLevel: 3, damage: 1, log: [{ castId: "c1", marks: 1 }] };
+  const r = setImplementLevel(s, { level: 4 });
+  assert.deepEqual(r.state, { implementLevel: 4, damage: 1, log: [{ castId: "c1", marks: 1 }] });
+  assert.equal(setImplementLevel(s, { level: 3 }).reason, "unchanged");
+  for (const level of [0, -1, 2.5, "3", null, undefined]) assert.equal(setImplementLevel(s, { level }).reason, "noFigure", String(level));
+  assert.equal(setImplementLevel(undefined, { level: 1 }).state.implementLevel, 1, "a plain item takes its first level");
+});
+
+t("mayWriteCeremony reads ownership of the document alone", () => {
+  assert.equal(mayWriteCeremony({ isOwner: true }), true);
+  assert.equal(mayWriteCeremony({ isOwner: false }), false);
+  assert.equal(mayWriteCeremony({ isOwner: true, role: 1, isGM: false }), true, "no role is read");
+  assert.equal(mayWriteCeremony({ isOwner: false, isGM: true }), false, "a role does not stand in for ownership");
+  assert.equal(mayWriteCeremony(null), false);
+});
+
+await ta("the document helpers write once, and purifyActor carries what it removed for the undo", async () => {
+  const actor = doc();
+  await stepActorStigma(actor, { by: 1, at: 1 });
+  await stepActorStigma(actor, { by: 1, at: 2 });
+  await stepActorCorruption(actor, { by: 1, wisdomScore: 9 });
+  assert.equal(actor.writes, 3);
+  assert.equal((await stepActorStigma(doc(), { by: -1 })).written, false);
+  const purified = await purifyActor(actor);
+  assert.equal(purified.removed.length, 2);
+  assert.equal(stigmaCount(readActorState(actor)), 0);
+  const writes = actor.writes;
+  assert.equal((await unpurifyActor(actor, { entries: purified.removed })).written, true);
+  assert.equal(stigmaCount(readActorState(actor)), 2);
+  assert.equal((await unpurifyActor(actor, { entries: purified.removed })).written, false);
+  assert.equal(actor.writes, writes + 1, "the second undo writes nothing");
+  const item = doc({ implementLevel: 2, damage: 1, log: [] });
+  assert.equal((await setItemImplementLevel(item, { level: 5 })).written, true);
+  assert.deepEqual(readItemState(item), { implementLevel: 5, damage: 1, log: [] });
+  assert.equal((await setItemImplementLevel(item, { level: 5 })).written, false);
 });
 
 console.log(`\n${n} ceremony-state tests passed`);

@@ -12,6 +12,7 @@ import { classForActor } from "./registry.mjs";
 import { elementOf, ownsSheet, unset } from "../lib/util.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
 import { forgetPowerSwitch, powerSectionHtml, powerSwitchOf, wirePowerChip } from "./power-chip.mjs";
+import { ceremonySectionHtml, wireCeremonyChip } from "../magic/ceremony-chip.mjs";
 
 /** The vancian slot row for `level`: exact rung, else the highest below it. */
 export function slotRowAt(tradition, level) {
@@ -171,7 +172,8 @@ export async function restPools(actor) {
 export function stripHtml(actor, switches, { traditions = true } = {}) {
   const state = poolState(actor);
   const power = powerSectionHtml(actor, state.length > 0, switches);
-  if (!state.length && !power) return "";
+  const ceremony = ceremonySectionHtml(actor, { classItem: classForActor(actor), capAt: traditionCapAt });
+  if (!state.length && !power && !ceremony) return "";
   const parts = (traditions ? state : []).map((t) => {
     if (t.slots) {
       const cells = t.slots
@@ -199,7 +201,7 @@ export function stripHtml(actor, switches, { traditions = true } = {}) {
   });
   // The rest control is drawn for a seat that owns the character; any other seat reads the strip.
   const rest = actor.isOwner === true ? `<a class="acks-extras-classes-rest" data-tooltip="${game.i18n.localize(`${LANG_PREFIX}.casting.restTip`)}"><i class="fa-solid fa-bed"></i></a>` : "";
-  return `<div class="acks-extras-classes-strip">${parts.join("")}${rest}${power}</div>`;
+  return `<div class="acks-extras-classes-strip">${parts.join("")}${rest}${ceremony}${power}</div>`;
 }
 
 /**
@@ -223,6 +225,7 @@ export function castingStripElement(actor, app, { traditions = true } = {}) {
   holder.innerHTML = html;
   const strip = holder.firstElementChild;
   wirePowerChip(strip, actor, switches);
+  wireCeremonyChip(strip, actor, { classFor: classForActor, capAt: traditionCapAt });
   strip.addEventListener("click", (event) => {
     // A pip, the points pair and the rest write the actor, so they answer only a seat that owns it.
     if (actor.isOwner !== true) return;

@@ -1,6 +1,7 @@
 {{!-- Durability: condition, armour class now-of-full, material; and the lock
       on a container — the only place locks live. --}}
 <div class="acks-extras-item-sheet__stack">
+  {{#unless durability.bare}}
   <div class="acks-extras-item-sheet__facts">
     <div class="acks-extras-item-sheet__fact">
       <span class="acks-extras-item-sheet__fact-label">{{localize 'ACKS-EQUIPMENT.props.condition'}}</span>
@@ -53,6 +54,59 @@
     {{/if}}
   </div>
   {{#each durability.notes}}<span class="acks-extras-item-sheet__note">{{this}}</span>{{/each}}
+  {{/unless}}
+
+  {{#if durability.implement}}
+  <div class="acks-extras-item-sheet__group acks-extras-implement">
+    <div class="acks-extras-item-sheet__rule">
+      <span class="acks-extras-item-sheet__rule-title">{{localize 'ACKS-MAGIC.gnosis.implements.title'}}</span>
+      <span class="acks-spacer"></span>
+      {{#if durability.implement.offered}}
+      <button type="button" class="acks-btn acks-btn--quiet acks-btn--sm" data-action="ceremonyMakeSet" data-tooltip-text="{{localize 'ACKS-MAGIC.gnosis.implements.makeTip'}}">
+        <i class="fa-solid fa-gem" inert></i>
+        {{localize 'ACKS-MAGIC.gnosis.implements.make'}}
+      </button>
+      {{/if}}
+    </div>
+    {{#if durability.implement.set}}
+    <div class="acks-extras-item-sheet__facts">
+      <div class="acks-extras-item-sheet__fact">
+        <span class="acks-extras-item-sheet__fact-label">{{localize 'ACKS-MAGIC.gnosis.implements.level'}}</span>
+        <span class="acks-spacer"></span>
+        {{#if durability.implement.writable}}
+        <input class="acks-input acks-input--line acks-nums acks-extras-implement__level" type="number" min="1" step="1" data-ceremony-level value="{{durability.implement.level}}" aria-label="{{localize 'ACKS-MAGIC.gnosis.implements.levelAria'}}" data-tooltip-text="{{durability.implement.levelTip}}">
+        {{else}}
+        <span class="acks-extras-item-sheet__fact-value acks-nums" data-tooltip-text="{{durability.implement.levelTip}}">{{durability.implement.level}}</span>
+        {{/if}}
+      </div>
+      <div class="acks-extras-item-sheet__fact">
+        <span class="acks-extras-item-sheet__fact-label">{{localize 'ACKS-MAGIC.gnosis.implements.damage'}}</span>
+        <span class="acks-spacer"></span>
+        <span class="acks-extras-item-sheet__fact-value acks-nums" data-tooltip-text="{{durability.implement.damageTip}}">{{durability.implement.damage}}</span>
+      </div>
+      <div class="acks-extras-item-sheet__fact">
+        <span class="acks-extras-item-sheet__fact-label">{{localize 'ACKS-MAGIC.gnosis.implements.effective'}}</span>
+        <span class="acks-spacer"></span>
+        <span class="acks-extras-item-sheet__fact-value acks-nums" data-tooltip-text="{{durability.implement.effectiveTip}}">{{durability.implement.effective}}</span>
+      </div>
+      <div class="acks-extras-item-sheet__fact">
+        <span class="acks-extras-item-sheet__fact-label">{{localize 'ACKS-MAGIC.gnosis.implements.cost'}}</span>
+        <span class="acks-spacer"></span>
+        <span class="acks-extras-item-sheet__fact-value acks-nums" data-tooltip-text="{{durability.implement.costTip}}">{{durability.implement.cost}}</span>
+      </div>
+    </div>
+    {{#if durability.implement.writable}}
+    <div class="acks-row acks-row--wrap">
+      <span class="acks-spacer"></span>
+      <button type="button" class="acks-btn acks-btn--quiet acks-btn--sm" data-action="ceremonyResetDamage" data-tooltip-text="{{localize 'ACKS-MAGIC.gnosis.implements.resetTip'}}">
+        <i class="fa-solid fa-rotate-left" inert></i>
+        {{localize 'ACKS-MAGIC.gnosis.implements.reset'}}
+      </button>
+    </div>
+    {{/if}}
+    {{/if}}
+  </div>
+  {{/if}}
 
   {{#if durability.lock}}
   <div class="acks-extras-item-sheet__group">

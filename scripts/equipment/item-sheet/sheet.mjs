@@ -43,6 +43,7 @@ import { bindScene, unbindScene, updateFromExploration, chartScene } from "./cha
 import { splitOne, restack, canSplit, splitFromOf } from "./stack.mjs";
 import { ACCEPT_KINDS } from "./accept-kinds.mjs";
 import { PicksMixin, spendPicks } from "../../lib/picks.mjs";
+import { mayWriteCeremony, readItemState, resetItemDamage, setItemImplementLevel } from "../../magic/ceremony-state.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
@@ -95,6 +96,8 @@ export default class AcksItemSheet extends PicksMixin(HandlebarsApplicationMixin
       removeKey: AcksItemSheet.#onRemoveKey,
       markDestroyed: AcksItemSheet.#onMarkDestroyed,
       restoreItemLoss: AcksItemSheet.#onRestoreItemLoss,
+      ceremonyMakeSet: AcksItemSheet.#onCeremonyMakeSet,
+      ceremonyResetDamage: AcksItemSheet.#onCeremonyResetDamage,
       addEffect: AcksItemSheet.#onAddEffect,
       configureEffect: AcksItemSheet.#onConfigureEffect,
       deleteEffect: AcksItemSheet.#onDeleteEffect,
@@ -212,6 +215,7 @@ export default class AcksItemSheet extends PicksMixin(HandlebarsApplicationMixin
       activeTab: this.tabGroups.primary,
       showDetails: this.#ui.showDetails,
       editing: this.#ui.editing,
+      ceremonyWritable: mayWriteCeremony(item),
     });
     this.#model = model;
     if (model.activeTab) this.tabGroups.primary = model.activeTab;
@@ -340,6 +344,7 @@ export default class AcksItemSheet extends PicksMixin(HandlebarsApplicationMixin
       ["construction", () => this.#mountConstruction()],
       ["magic", () => this.#mountMagic()],
       ["spellbook", () => this.#wireSpellbook()],
+      ["implement set", () => this.#wireImplementLevel()],
       ["drops", () => this.#markDropZones()],
       ["lock hint", () => this.#hintLockedFields()],
     ];
@@ -406,6 +411,22 @@ export default class AcksItemSheet extends PicksMixin(HandlebarsApplicationMixin
       if (mount.children.length) continue;
       mount.append(buildMagicPanel(this.item));
     }
+  }
+
+  /** The implement level box writes the item's ceremony flag on its own change, for a seat that passes `mayWriteCeremony`; a level it refuses puts the stored one back. */
+  #wireImplementLevel() {
+    const input = this.element.querySelector("[data-ceremony-level]");
+    if (!input || input.dataset.wired) return;
+    input.dataset.wired = "1";
+    input.addEventListener("change", (ev) => {
+      ev.stopPropagation(); // a flag write, not a form submit
+      if (!mayWriteCeremony(this.item)) return;
+      setItemImplementLevel(this.item, { level: Number(input.value) })
+        .then((answer) => {
+          if (!answer.written) input.value = readItemState(this.item).implementLevel ?? "";
+        })
+        .catch((e) => console.error(`${MODULE_ID} | implement level`, e));
+    });
   }
 
   #wireSpellbook() {
@@ -627,6 +648,19 @@ export default class AcksItemSheet extends PicksMixin(HandlebarsApplicationMixin
   static async #onRestoreItemLoss() {
     if (!this.#model?.durability?.restoreLoss) return;
     await restoreItemLoss(this.item);
+  }
+
+  /** Make an implement set of this item at level 1, for a seat that passes `mayWriteCeremony`; an item that already has a level is left alone. */
+  static async #onCeremonyMakeSet() {
+    if (!mayWriteCeremony(this.item)) return void ui.notifications?.warn(game.i18n.localize("ACKS-MAGIC.gnosis.implements.notOwner"));
+    if (readItemState(this.item).implementLevel !== null) return;
+    await setItemImplementLevel(this.item, { level: 1 });
+  }
+
+  /** Clear this implement set's damage, for a seat that passes `mayWriteCeremony`. */
+  static async #onCeremonyResetDamage() {
+    if (!mayWriteCeremony(this.item)) return void ui.notifications?.warn(game.i18n.localize("ACKS-MAGIC.gnosis.implements.notOwner"));
+    await resetItemDamage(this.item);
   }
 
   /* -------------------------------------------- */

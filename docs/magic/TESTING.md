@@ -2792,3 +2792,121 @@ first.
 Every card the run posted is tracked by its id as it is made and swept with
 `sweepTracked`. The fixtures stay: clear the character's `ceremony` flag and the
 set's damage by their own uuids at the end, restore the Wisdom score, and restore `CONFIG.Dice.randomUniform`.
+
+## Stigma, corruption and the implement set
+
+The casting strip's ceremony section (`scripts/magic/ceremony-chip.mjs`), Purify
+and its card (`purify-card.mjs`), and the implement set on an item's Durability
+tab (`scripts/equipment/item-sheet/implement-set.mjs`). Every press here is
+drawn and honoured on Foundry's ownership of the document it writes
+(`mayWriteCeremony`, `doc.isOwner`; a GM is owner of every document), so the walk
+is three seats: the GM's, a Player that owns the character, and a Player that
+owns nothing. Walked live because the strip, the chat card's per-seat render and
+the item sheet's tab are what mocked globals cannot reach.
+
+### Fixtures
+
+- `importer/bta-gnostic-caster` and `magic/gnosis-implements`: as in "The
+  invocation throw (gnosis procedure)", the character at level 5 and its set. The
+  set carries level 3 and no damage; the walk asserts that at each step's start
+  and clears the character's `ceremony` flag the same way.
+- A plain item in the character's inventory carrying no ceremony flag, marker
+  `magic/gnosis-plain-item` (`api.fixture(...)`, kind `Item`, type `item`), for the
+  entry point; step 8 turns it into a set, and its `ceremony` flag is cleared at
+  the end.
+- By This Axe imported on the world, so the threshold, the implement cost and the
+  rest and rite times read. Step 10 walks the blank case with no table
+  imported: a classless character holding stigma (a flag write on a fixture
+  marked `magic/gnosis-blank`) for the strip and a hand-flagged item (level set
+  by `setFlag`) for the sheet, since a node with no import has no gnostic class
+  to bind.
+- The three seats above. The second Player is given Observer on the character and
+  on the set, so it can open both sheets and own neither.
+
+### Steps
+
+1. **The badges as a reader.** As the second Player, open the character's sheet,
+   Magic tab. *Observable:* the strip's ceremony section reads Stigma `n / limit`
+   with three small steps and Corruption with its points and "Wounds due n" in
+   words beside a mark; no `button` is drawn in the section. Each figure's
+   `data-tooltip-text` names its parts (the count split into marks from casts and
+   by hand, the threshold's ladder and class level, the Wisdom score and the cap)
+   and ends with the page.
+2. **The steps as an owner.** As the owning Player, press the stigma plus three
+   times and the minus once. *Observable:* the count reads 2, the lit steps follow
+   the count, the character's `ceremony.stigma` holds two entries with cause
+   `hand`; the minus is disabled at 0. Press the corruption plus until the points
+   reach the Wisdom score. *Observable:* "Wounds due" gains 1 in the text and the
+   mark takes its colour; press the corruption minus and both fall back, since a
+   minus right after a plus takes that plus back whole. After a cast's
+   corruption (the invocation recipe's success step), press the minus once.
+   *Observable:* the points fall by one, the wounds stand, and the log gains a
+   `hand:` entry of one point less beside the cast's.
+3. **The GM's seat.** Foundry counts a GM as owner of every document, so no seat
+   is "a GM that does not own it". *Observable:* the GM's seat draws the same
+   presses as the owning Player, and the second Player none.
+4. **Purify acts at once.** As the owning Player, put the stigma at 2 and press
+   Purify. *Observable:* no confirm window opens; the count reads 0 at once; one
+   chat card posts speaking as the character with the rows Implement set (the
+   set's name), Rest, Rite and Stigma cleared (2). Rest and Rite show the imported
+   words and their tooltips name the page; the stored message content holds no
+   `magicPurifyUndo` and its flag `purifyCard.removed` holds the two entries.
+   Move the set out of the character's inventory, mark stigma again and press
+   Purify as the owning Player. *Observable:* nothing is written and the
+   notification says Purify needs a set carried. Press it as the GM:
+   *Observable:* the stigma clears, a warning says no set was carried, and the
+   card's Implement set row reads "None carried". Put the set back.
+5. **The Undo follows the caster's ownership.** *Observable:* the owning Player's
+   and the GM's renderings of the card draw an Undo; the second Player's draws
+   none. Press it as the owning Player. *Observable:* the stigma entries are back
+   (the same two, ahead of any newer one), the card reads "Undone" and draws no
+   Undo on any seat after its next render. Have the GM post a Purify and the
+   owning Player press its Undo: *Observable:* the entries are restored, the card
+   is not stamped (the Player cannot write the message) and still draws its Undo
+   on every seat's next render, and a second press by anyone restores nothing and
+   says the purify was already undone; a press by the GM then stamps the card.
+6. **A press the seat may not make.** Press the stigma step in a strip that was
+   drawn while the Player owned the character and is still open after the GM
+   lowered that Player to Observer (the sheet has not re-rendered). *Observable:*
+   the press writes nothing and the notification says only an owner changes it.
+7. **The set's group on the sheet.** Open the set's sheet and its Durability tab.
+   *Observable:* Level, Damage, Effective level and Cost read for every seat; the
+   owning seats draw the level box and Reset damage, the second Player neither.
+   Each figure's tooltip names its parts and the cost's names the page; the cost
+   is the imported one for the set's level. Change the level box to 4 as the
+   owner: the flag changes, the effective level and the cost follow on the
+   re-render, and a level the box refuses (0, blank) puts the stored one back.
+8. **Make an implement set.** As the owning Player open the plain item's sheet.
+   *Observable:* a Durability tab exists for it with "Make an implement set"; the
+   same item held by a character whose class has no gnostic row shows no tab, and
+   neither does a world item. Press it: the flag holds level 1, the group draws,
+   and the press is gone.
+9. **Reset damage.** Damage the set with a botched cast (the invocation recipe,
+   step 7) and open its sheet. *Observable:* Damage and the effective level show
+   the cast's marks; press Reset damage as the owner: damage reads 0, the log is
+   empty, the effective level is the level.
+10. **A figure not imported stays blank.** With the blank fixtures above on a
+    world that has no By This Axe table imported, open the character's strip and
+    the item's sheet, and purify as the GM (the classless fixture carries no
+    set). *Observable:* the threshold, the cost and
+    the Purify card's rest and rite read empty and their tooltips are the page
+    reference alone; nothing throws and no words say a figure is missing.
+
+### Drive mechanics
+
+- The section is `.acks-extras-ceremony` inside `.acks-extras-classes-strip`;
+  presses are `[data-ceremony-step="stigma|corruption"][data-by="1|-1"]` and
+  `[data-ceremony-purify]`. Read a tooltip by `data-tooltip-text`.
+- The card's flag is `flags["acks-extras"].purifyCard`; its press is
+  `[data-action="magicPurifyUndo"]` in a seat's rendering. Find the card by the
+  character's uuid on `purifyCard.casterUuid`.
+- The set's group is `.acks-extras-implement` on the Durability tab; its presses
+  are `[data-action="ceremonyMakeSet"]` and `[data-action="ceremonyResetDamage"]`,
+  its level box `[data-ceremony-level]`.
+
+### Teardown
+
+Every card the run posted is tracked by its id and swept with `sweepTracked`. The
+fixtures stay: clear the character's `ceremony` flag, the set's damage and the
+plain item's flag by their own uuids, and restore any ownership level changed in
+step 6.

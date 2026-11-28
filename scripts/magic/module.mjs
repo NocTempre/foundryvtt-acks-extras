@@ -32,6 +32,7 @@ import { registerCastSpell, castReading } from "./cast-spell.mjs";
 import { registerCastGate } from "./cast-gate.mjs";
 import { registerGnosis } from "./cast-gnosis-live.mjs";
 import { GNOSIS_BAND_TEMPLATE } from "./cast-gnosis.mjs";
+import { registerPurifyCard } from "./purify-card.mjs";
 import { registerCastProcedure, procedureOfKind } from "./cast-procedure.mjs";
 import { implementsBucket, IMPLEMENTS_KEY } from "./cast-implements.mjs";
 import { powerApi, registerPower } from "./power-ledger-live.mjs";
@@ -157,6 +158,12 @@ Hooks.once("init", () => {
     registerGnosis({ capAt: casting.traditionCapAt, classFor: classForActor });
   } catch (err) {
     console.error(`${MODULE_ID} | the gnosis procedure could not register`, err);
+  }
+  // Purify's card, which draws its Undo per seat.
+  try {
+    registerPurifyCard();
+  } catch (err) {
+    console.error(`${MODULE_ID} | the purify card could not register`, err);
   }
   // A spell the cast window declines, cast by a class that casts from a list, is refused a Player and spends the list's slot.
   try {

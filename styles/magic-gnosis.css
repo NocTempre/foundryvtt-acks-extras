@@ -96,3 +96,103 @@
   display: inline-flex;
   gap: var(--acks-sp-2);
 }
+
+/* The ceremony section of the casting strip (scripts/magic/ceremony-chip.mjs): stigma against its threshold, corruption and the wounds due. */
+
+.acks-extras-ceremony {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--acks-sp-2) var(--acks-sp-4);
+  min-width: 0;
+}
+
+.acks-extras-ceremony__group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--acks-sp-2);
+  min-width: 0;
+}
+
+.acks-extras-ceremony__name {
+  font-size: var(--acks-fs-label);
+  color: var(--acks-ink-soft);
+}
+
+.acks-extras-ceremony__badge {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--acks-sp-1);
+  padding: 0 var(--acks-sp-2);
+  border: var(--acks-rule-hair) solid var(--acks-ink-faint);
+  font-size: var(--acks-fs-body);
+}
+
+.acks-extras-ceremony__sep,
+.acks-extras-ceremony__limit {
+  color: var(--acks-ink-soft);
+}
+
+/* Three static steps that split the threshold for display; they are no book tier and are dropped under forced colours. */
+.acks-extras-ceremony__steps {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.acks-extras-ceremony__step {
+  width: 0.9em;
+  height: 0.5em;
+  border: var(--acks-rule-hair) solid var(--acks-ink-faint);
+  background: transparent;
+}
+
+.acks-extras-ceremony__step.is-on {
+  background: var(--acks-ink);
+  border-color: var(--acks-ink);
+}
+
+/* The wounds-due mark is a colour beside its words, never instead of them. */
+.acks-extras-ceremony__wounds {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--acks-sp-1);
+  font-size: var(--acks-fs-label);
+  color: var(--acks-ink-soft);
+}
+
+.acks-extras-ceremony__mark {
+  display: inline-block;
+  width: 0.6em;
+  height: 0.6em;
+  border-radius: 50%;
+  border: var(--acks-rule-hair) solid var(--acks-ink-faint);
+}
+
+.acks-extras-ceremony__wounds.is-owed {
+  color: var(--acks-danger-ink);
+  font-weight: bold;
+}
+
+.acks-extras-ceremony__wounds.is-owed .acks-extras-ceremony__mark {
+  background: var(--acks-danger);
+  border-color: var(--acks-danger);
+}
+
+.acks-extras-ceremony__press:focus-visible {
+  outline: var(--acks-rule-heavy) solid var(--acks-ink);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .acks-extras-ceremony__steps {
+    display: none;
+  }
+}
+
+/* The implement set group on the item sheet's Durability tab. */
+
+.acks-extras-implement__level {
+  width: 4.5em;
+  text-align: end;
+}

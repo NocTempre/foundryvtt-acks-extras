@@ -26,6 +26,7 @@ import { collectEffectModifiers, hasEffectFlag, stringFlagValue } from "../effec
 import { getLoadout } from "../loadout.mjs";
 import { isWeaponProficient, weaponProficiencyDecided } from "../proficiency.mjs";
 import { trainingProvenance, trainingClassItem } from "../../classes/training.mjs";
+import { classForActor } from "../../classes/registry.mjs";
 import { abilityGrants } from "../../lib/proficiency-strip.mjs";
 import { isSilvered } from "../silver.mjs";
 import { ITEM_FLAG as MARKETS_FLAG } from "../../markets/constants.mjs";
@@ -45,6 +46,7 @@ import { splitFromOf } from "./stack.mjs";
 import { ACCEPT_KINDS, kindsOf, cleanAccepts } from "./accept-kinds.mjs";
 import { priceLedger } from "./price-ledger.mjs";
 import { provisionView } from "./provision-fields.mjs";
+import { implementSnapshot } from "./implement-set.mjs";
 import { signed } from "./format.mjs";
 
 const loc = makeLoc(LANG);
@@ -646,6 +648,8 @@ export function snapshotItem(item, { gm = false, descriptionHTML = "", trueDescr
     spellbook: spellbookSnapshot(item),
     chart: chartSnapshot(item),
     condition: conditionOf(item, container),
+    // The implement set a ceremonial class carries on its gear; null on every other item.
+    implement: implementSnapshot(item, { holderClass: actor?.type === ACTOR_TYPE.character ? classForActor(actor) : null }),
     rolls: rollGroups(item),
     effects: { own: ownEffects(item), inherited: inheritedGrants(item, actor) },
     price: priceOf(item, markets),

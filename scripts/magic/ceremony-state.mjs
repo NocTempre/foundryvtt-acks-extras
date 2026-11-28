@@ -216,6 +216,124 @@ export function unmarkDamage(state, { castId } = {}) {
   return { state: s, removed: before - s.damage, written: true };
 }
 
+/** The id prefix of an entry a seat wrote by hand, so no cast's id is ever one of them. */
+const HAND = "hand:";
+
+/**
+ * A `hand:` id `taken` does not hold: `hand:<unique>` where the caller gives a
+ * `unique` string (a press's random id, so an id is never reused after a purify
+ * empties the ledger), else the first `hand:<n>` free counting from `start`.
+ */
+function freshHandId(taken, start, unique) {
+  if (typeof unique === "string" && unique && !taken.has(`${HAND}${unique}`)) return `${HAND}${unique}`;
+  let n = start;
+  while (taken.has(`${HAND}${n}`)) n++;
+  return `${HAND}${n}`;
+}
+
+/**
+ * One by-hand step on the stigma ledger. `by: 1` adds one entry under a fresh
+ * `hand:` id (so a repeated press is never a replay); `by: -1` takes the newest
+ * entry off, whatever cast wrote it, and an empty ledger writes nothing
+ * (`"empty"`). Any other `by` writes nothing (`"noFigure"`). `unique` is a
+ * string that makes the new id unique for the actor's life.
+ */
+export function stepStigma(state, { by, at, unique } = {}) {
+  const s = actorState(state);
+  if (by === 1) {
+    s.stigma.push({ castId: freshHandId(new Set(s.stigma.map((e) => e.castId)), s.stigma.length + 1, unique), at: at ?? null, cause: "hand" });
+    return { state: s, written: true };
+  }
+  if (by === -1) {
+    if (!s.stigma.length) return { state: s, written: false, reason: "empty" };
+    s.stigma.pop();
+    return { state: s, written: true };
+  }
+  return { state: s, ...NO_FIGURE };
+}
+
+/**
+ * One by-hand step on corruption. `by: 1` adds one point through `addCorruption`
+ * under a fresh `hand:` id, so the wounds it makes due follow the same rule as a
+ * cast's (`wisdomScore`, `cap`); the answer carries its `woundsDue`. `by: -1`
+ * takes one point off. Where the newest log entry is a step up, it is taken
+ * back whole with the wounds it made due, so a step down undoes a step up; else
+ * a `hand:` entry of one point less is logged and the wounds stand, since
+ * recorded wounds never fall but by a cast's revert. No points writes nothing
+ * (`"empty"`). The answer then carries `removed`, `{points, wounds}`.
+ */
+export function stepCorruption(state, { by, at, wisdomScore, cap, unique } = {}) {
+  const s = actorState(state);
+  if (by === 1) {
+    const castId = freshHandId(new Set(s.corruption.log.map((e) => e.castId)), s.corruption.log.length + 1, unique);
+    return addCorruption(s, { castId, at, points: 1, wisdomScore, cap });
+  }
+  if (by === -1) {
+    if (!(s.corruption.points > 0)) return { state: s, removed: { points: 0, wounds: 0 }, written: false, reason: "empty" };
+    const entry = s.corruption.log[s.corruption.log.length - 1];
+    if (typeof entry?.castId === "string" && entry.castId.startsWith(HAND) && entry.points > 0) {
+      const wounds = Number.isFinite(entry.wounds) ? entry.wounds : 0;
+      s.corruption.points = Math.max(0, s.corruption.points - entry.points);
+      s.corruption.wounds = Math.max(0, s.corruption.wounds - wounds);
+      s.corruption.log.pop();
+      return { state: s, removed: { points: entry.points, wounds }, written: true };
+    }
+    const castId = freshHandId(new Set(s.corruption.log.map((e) => e.castId)), s.corruption.log.length + 1, unique);
+    s.corruption.points -= 1;
+    s.corruption.log.push({ castId, at: at ?? null, points: -1, wounds: 0 });
+    return { state: s, removed: { points: 1, wounds: 0 }, written: true };
+  }
+  return { state: s, woundsDue: 0, ...NO_FIGURE };
+}
+
+/**
+ * Put back the stigma entries a purify took off, `entries` being what it removed.
+ * The entries join the ledger as it stands now, ahead of any newer one, and an
+ * entry the ledger already holds (same `castId`, `at` and `cause`) is not added
+ * twice, so a second undo of one purify writes nothing (`"replay"`). No entries
+ * writes nothing (`"empty"`).
+ */
+export function unpurify(state, { entries } = {}) {
+  const s = actorState(state);
+  const wanted = Array.isArray(entries) ? entries.filter((e) => e && typeof e === "object") : [];
+  if (!wanted.length) return { state: s, written: false, reason: "empty" };
+  const same = (a, b) => a.castId === b.castId && (a.at ?? null) === (b.at ?? null) && (a.cause ?? null) === (b.cause ?? null);
+  const held = [...s.stigma];
+  const restore = [];
+  for (const entry of wanted) {
+    const at = held.findIndex((h) => same(h, entry));
+    if (at >= 0) held.splice(at, 1);
+    else restore.push({ castId: entry.castId, at: entry.at ?? null, cause: entry.cause ?? null });
+  }
+  if (!restore.length) return { state: s, written: false, reason: "replay" };
+  s.stigma = [...restore, ...s.stigma];
+  return { state: s, written: true };
+}
+
+/**
+ * Set an implement's level. A level that is not a whole number from 1 up writes
+ * nothing (`"noFigure"`) and one equal to the stored level writes nothing
+ * (`"unchanged"`); the damage and the log are kept.
+ */
+export function setImplementLevel(state, { level } = {}) {
+  const s = itemState(state);
+  if (markCount(level) === null) return { state: s, ...NO_FIGURE };
+  if (s.implementLevel === level) return { state: s, written: false, reason: "unchanged" };
+  s.implementLevel = level;
+  return { state: s, written: true };
+}
+
+/**
+ * Whether a seat may press the ceremony's controls on `doc`: Foundry's own
+ * ownership of the document the press writes (`isOwner`, true for a GM), and no
+ * role. The stigma and corruption steps, Purify and its Undo write the actor; the
+ * level, Reset damage and Make an implement set write the item. Every draw and
+ * every press asks here, so a ruling that changes who may act changes this line.
+ */
+export function mayWriteCeremony(doc) {
+  return doc?.isOwner === true;
+}
+
 /** The actor's ceremony state, in full shape. */
 export function readActorState(actor) {
   return actorState(flagOf(actor));
@@ -237,9 +355,10 @@ export function recordStigma(actor, args) {
   return apply(actor, addStigma(flagOf(actor), args));
 }
 
-/** `purify` on an actor's flag. */
+/** `purify` on an actor's flag. The answer carries `removed`, the stigma entries it took off, for an undo. */
 export function purifyActor(actor) {
-  return apply(actor, purify(flagOf(actor)));
+  const before = flagOf(actor);
+  return apply(actor, { ...purify(before), removed: actorState(before).stigma });
 }
 
 /** `addCorruption` on an actor's flag; see there for the arguments and the answer. */
@@ -265,4 +384,24 @@ export function unmarkItemDamage(item, args) {
 /** `resetDamage` on an item's flag. */
 export function resetItemDamage(item) {
   return apply(item, resetDamage(flagOf(item)));
+}
+
+/** `stepStigma` on an actor's flag; see there for the arguments and the answer. */
+export function stepActorStigma(actor, args) {
+  return apply(actor, stepStigma(flagOf(actor), args));
+}
+
+/** `stepCorruption` on an actor's flag; see there for the arguments and the answer. */
+export function stepActorCorruption(actor, args) {
+  return apply(actor, stepCorruption(flagOf(actor), args));
+}
+
+/** `unpurify` on an actor's flag; see there for the arguments and the answer. */
+export function unpurifyActor(actor, args) {
+  return apply(actor, unpurify(flagOf(actor), args));
+}
+
+/** `setImplementLevel` on an item's flag; see there for the arguments and the answer. */
+export function setItemImplementLevel(item, args) {
+  return apply(item, setImplementLevel(flagOf(item), args));
 }

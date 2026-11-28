@@ -561,4 +561,28 @@ t("a cell that will not parse is null, never a guess", () => {
   assert.equal(T.readGnosisProse().present, false);
 });
 
+t("the implement costs read by the level a row's label holds, as the page's words, with the table's page", () => {
+  const raw = { r1: { label: 1, cost: "11 invented" }, r2: { label: "2", cost: " 22  invented " }, r3: { label: 3, cost: "—" }, r4: { cost: "44 invented" }, r5: { __missing: true } };
+  const costs = T.readImplementCosts(raw, { cite: "Invented p. 4" });
+  assert.deepEqual(costs.rows, { 1: "11 invented", 2: "22 invented", 4: "44 invented" });
+  assert.deepEqual(T.implementCostAt(costs, 2), { cost: "22 invented", cite: "Invented p. 4", byHand: false });
+  assert.equal(T.implementCostAt(costs, 3).cost, null, "a dash cell is no cost");
+  assert.equal(T.implementCostAt(costs, 9).cost, null);
+  assert.equal(T.implementCostAt(costs, 2.5).cost, null);
+  const absent = T.readImplementCosts(null, { byHand: true });
+  assert.deepEqual([absent.present, absent.byHand, T.implementCostAt(absent, 1).cost], [false, true, null]);
+  assert.equal(T.implementCostAt(undefined, 1).cost, null);
+});
+
+t("readCeremonyTables reads the cost table beside the others, and an unregistered one as absent", () => {
+  const via = (cites, hand = () => false) => ({ table: (doc, id) => (id === "implementCosts" ? { r1: { label: 1, cost: "11 invented" } } : null), citeOf: (doc, id) => cites[id] ?? null, isOverridden: (doc, id) => hand(id) });
+  const read = T.readCeremonyTables("gnosis", via({ implementCosts: "Invented p. 5" }));
+  assert.deepEqual([read.costs.present, T.implementCostAt(read.costs, 1).cost, read.costs.cite], [true, "11 invented", "Invented p. 5"]);
+  const hand = T.readCeremonyTables("gnosis", via({ implementCosts: "Invented p. 5" }, (id) => id === "implementCosts"));
+  assert.deepEqual([hand.costs.byHand, hand.costs.cite], [true, null]);
+  resetTables();
+  assert.equal(T.readCeremonyTables("gnosis").costs.present, false);
+  registerAll();
+});
+
 console.log(`test-ceremony: ${n} checks passed`);

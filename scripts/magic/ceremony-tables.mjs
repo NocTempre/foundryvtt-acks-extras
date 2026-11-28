@@ -22,7 +22,9 @@ import { PRIORITY, bandDie, bracketRow, citeOf, getLayer, getTable, isMissingRow
 
 /**
  * The table set of each tradition kind that has a reader: the registered
- * document, the ids of the four tables the engine reads, `prose`, the ids of
+ * document, the ids of the four tables the engine reads, `costs`, the id of the
+ * implement cost table (read by `readImplementCosts`, shown on an implement
+ * set's sheet, not by the throw), `prose`, the ids of
  * the three tables of figures the rules state in sentences (read by
  * `readGnosisProse`, not by the throw), and `gridIncludes`, the throw parts
  * the grid already counts, which a caller therefore never adds.
@@ -32,11 +34,21 @@ export const CEREMONY_SETS = Object.freeze({
   gnosis: Object.freeze({
     docId: "gnosis",
     tables: Object.freeze({ grid: "performanceGrid", pace: "paceTable", degrees: "ceremonyDegree", mishap: "mishapTable" }),
+    costs: "implementCosts",
     prose: Object.freeze({ botch: "botchProse", corruption: "corruptionProse", purification: "purificationProse" }),
     // BTA p. 120 (what every invoker is given) and p. 127 (a supplementary bonus).
     gridIncludes: Object.freeze(["invokerAbilities", "supplementBonus"]),
   }),
 });
+
+/**
+ * The casting row of a class item whose tradition kind has a ceremony set (the
+ * gnostic kind), or null. A class with no such row has no ceremony: no stigma
+ * threshold, no implement sets.
+ */
+export function ceremonyRowOf(classItem) {
+  return (classItem?.system?.casting ?? []).find((row) => typeof row?.kind === "string" && Object.hasOwn(CEREMONY_SETS, row.kind)) ?? null;
+}
 
 /** The pace keys, matched by the word a pace cell holds. */
 export const PACE_KEYS = Object.freeze(["hasty", "regular", "methodical"]);
@@ -291,6 +303,29 @@ function positiveInt(v) {
   return Number.isInteger(n) && n > 0 ? n : null;
 }
 
+/**
+ * The implement cost table: `{present, rows: {level: text}, cite, byHand}`. A
+ * row is read by the level its label holds (the row's place in print order where
+ * the label is not a whole number), and its cost is the cell's words as the page
+ * prints them, shown and never run; a row with no cost text is absent.
+ */
+export function readImplementCosts(raw, prov = {}) {
+  const rows = {};
+  for (const [key, row] of realRows(raw)) {
+    const label = Number(row.label);
+    const level = Number.isInteger(label) && label > 0 ? label : ordinalOf(key);
+    const cost = cellText(typeof row.cost === "number" ? String(row.cost) : row.cost);
+    if (level !== null && cost) rows[level] = cost;
+  }
+  return { present: raw != null, rows, cite: prov.cite ?? null, byHand: prov.byHand === true };
+}
+
+/** The cost at an implement level: `{cost, cite, byHand}`, the cost null where the table, the level or its cell is absent. */
+export function implementCostAt(costs, level) {
+  const cost = Number.isInteger(level) ? costs?.rows?.[level] ?? null : null;
+  return { cost, cite: costs?.cite ?? null, byHand: costs?.byHand === true };
+}
+
 /** A prose figure kept as the page's words: `cellText`-cleaned, brackets closed up, null when empty. */
 function proseText(v) {
   const t = cellText(v);
@@ -390,6 +425,7 @@ export function readCeremonyTables(setKey = "gnosis", lookup = {}) {
     pace: read(readPace, set.tables.pace),
     degrees: read(readDegrees, set.tables.degrees),
     mishap: read(readMishap, set.tables.mishap),
+    costs: read(readImplementCosts, set.costs),
     prose: readGnosisProse(proseRaws, proseProv),
   };
 }
