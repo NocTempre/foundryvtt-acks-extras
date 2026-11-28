@@ -94,4 +94,6 @@ export const REFUSAL = Object.freeze({
   noParty: "noParty",
   nothingToGrab: "nothingToGrab",
   notYours: "notYours",
+  notAuthorized: "notAuthorized",
+  noGm: "noGm",
 });

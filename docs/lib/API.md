@@ -248,7 +248,8 @@ hit-point tool (`lib/hp.mjs`), which works on a whole party at once, the
 summons (`lib/summons.mjs`), which reach a summon riding in a party token and
 make a cast's creatures members of the party the caster marches inside and end
 the control of a stashed one, and
-the treasure pot's party aside and Quick grab (`list`, `members`, `pace`). Shape:
+the treasure pot's party aside, Quick grab and share-out (`list`, `members`, `pace`;
+the share-out tests ownership on each row's `actor`). Shape:
 
 ```
 {
@@ -361,6 +362,80 @@ creature from, and a token's deletion never finds a record left behind. It
 runs on the GM's client only. It answers `released`, the count of members it
 removed, and skips an id no member carries. It does not ask whether a member is
 a summon: the caller has already authorized the dismissal.
+
+### Contract `treasure-finds` v1
+
+Provider: treasure (`scripts/treasure/pot.mjs` `findsFor` and `divideFinds`,
+registered at `init`). Consumer: formation's rewards window, which divides a
+pot's treasure among a party by shares and imports nothing of treasure. Shape:
+
+```
+{
+  finds(user?) → [{potId, name, partyId, mayDivide, faceDown, lots: [{
+    cardId, name, kind, coin, worth, claimedBy, holderId
+  }]}],
+  divide(potId, input) → Promise<result>        // never throws on a refusal
+}
+```
+
+`finds(user)` (default the current user) answers each open pot the user holds
+LIMITED or better on, with the party the pot answers to (`partyId`, null where
+none), `mayDivide` (the pot is open, and the user is a Judge or owns every
+member of the party), `faceDown` (how many found cards are still face down; they
+are never counted) and the lots a division would show, in the pot's order. A lot
+is a turned, found card no earlier division counted: `name` is the name a turned
+card shows a seat, `kind` is `coin`, `value` or `item`, `coin` is `{denom, count,
+cpEach}` for a stack and null otherwise, `worth` is `{cp, source}` where `cp` is
+whole copper (or null) and `source` is `stated`, `mask`, `apparent`, `arms` or
+`cost` (a seat that is not a Judge is told `cost` for a figure read from a magic
+item the card does not yet show as magic), and `claimedBy` is null for a card still in the pot, else `{actorUuid,
+actorName, placeUuid, placeName}`. `holderId` is the roster member id the claim
+names, null where the card is unclaimed or held by someone who is no member (an
+actor outside the party, or a place it was filed at).
+
+`divide(potId, input)` runs on the Judge's client through the pot relay and
+answers its result; with no Judge connected it answers `{ok: false, reason:
+"noGm"}`. `input` is the user's figures, each an object keyed by member id
+(`shares`, `alsoHolds`) or card id (`worths`, `picks`, `counts`), every key
+optional:
+
+- `shares`: a multiple of one full share. Absent or invalid, a member takes
+  nothing and is listed `noShare`; zero leaves the member out (`leftOut`); a
+  member whose sheet lists no goods is `noGoods` and is poured nothing. The
+  relay reads no share of its own, since treasure imports nothing of formation.
+- `worths`: whole copper over a lot's own worth (`worth.cp`); ignored on a coin
+  stack, whose worth is its coins.
+- `picks`: an unclaimed lot's member id, or `"leave"`. A coin stack with no pick
+  is poured; any other lot with no pick stays in the pot.
+- `counts`: `false` keeps a card a member holds out of the count.
+- `alsoHolds`: whole copper a member holds outside the pot, divided with the rest.
+
+The relay refuses (`ok: false, reason`) with `noPot`, `phase` (the pot is not
+open), `notAllowed` (no LIMITED on the pile), `noParty`, `notAuthorized` (the
+user is no Judge and does not own every member, or a member has no actor to test),
+`busy` (a division of that pot is in flight) or `failed`. On success it answers
+`{ok: true, partyId, members, owed, holds, after, settlements, undivided, claims,
+faceDown, marked, replanned}`:
+
+- `members`: `[{id, name, share, status}]`, `status` `counted`, `noShare`,
+  `noGoods` or `leftOut`.
+- `owed`, `holds`, `after`: `{memberId: cp}`, what each is owed, holds before the
+  hand-overs and holds after them.
+- `settlements`: `[{from, to, cp}]`, copper one member owes another to square
+  the rest. The relay moves none of it: the pressing seat pays it.
+- `undivided`: rows with a `reason` (`remainder`, `coinLeft`, `noWorth`,
+  `leftInPot`, `outsideHolder`, `outsideHolds`, `noShare`, `noShares`, and
+  `claimFailed` with the refusal as `why`).
+- `claims`: one row per hand-over tried, `{lotId, memberId, count?, cardId?, ok,
+  reason?, warn?}`; `cardId` is the card that moved (a split card has its own
+  id) and `warn` says a Judge gave to an actor no seat at the table owns.
+- `marked`: the card ids marked divided, which no later division counts.
+- `replanned`: a hand-over failed, so the figures and settlements are planned
+  again over what landed.
+
+Every hand-over is a Take (`anyTarget` is never set): a user gives only to actors
+they own, and the Judge to any. Reasons are codes, never words; the consumer
+localizes them.
 
 ### Contract `morale-roll` v1
 

@@ -26,6 +26,7 @@ import {
   buildCard, claimCoinCredits, claimItemData, flipUpdate, goodsWeights6, haulOf, normalizePot, normalizeTruth, planClose, planFound, planOpen, seatCards, addHand, addMonster, removeRow, setDealChoice, setMetInLair, setMonsters, stepRow, setToggle,
   stage, turnedOf, unstage, cardView,
 } from "./pot-logic.mjs";
+import { findLots, holderIdOf } from "./divide-logic.mjs";
 import { mayStartGrab, ownsAnyMember, resolveParty, splitCoin } from "./grab-pot.mjs";
 import { createRelay } from "./pot-relay.mjs";
 
@@ -458,7 +459,8 @@ export const potPartyId = (pile) => resolveParty(potOf(pile), roster()?.list?.()
  * contract alone: each member's actor uuid and figures, and `paceWith`, the
  * rank a member would pace at bearing `adding6` more. A member whose document
  * is missing or whose sheet lists no goods has no uuid and no figures, so it
- * is shown and takes nothing. A member at or below zero hit points is a
+ * is shown and takes nothing. `ownerUuid` is the member's world actor, the one
+ * ownership is tested on whatever the member's document is. A member at or below zero hit points is a
  * casualty (the contract carries no casualty flag).
  * @returns {{partyId: string, members: object[], paceWith: (id: string, adding6?: number) => number|null}|null}
  */
@@ -473,6 +475,7 @@ export function partyFigures(pile) {
     return {
       id: row.actorId,
       uuid: carries ? doc.uuid : null,
+      ownerUuid: row.actor?.uuid ?? null,
       name: row.name,
       capacity6: carries ? capacity6(doc) : null,
       load6: carries ? load6(doc) : null,
@@ -532,6 +535,54 @@ export function mayGrab(pile, user) {
 }
 
 /**
+ * Whether the user may divide this pot, read the way the relay reads it: the pot
+ * is open, the user holds LIMITED on the pile, and is a Judge or owns every
+ * member of its party (a member whose owner cannot be tested refuses).
+ */
+export function mayDivide(pile, user) {
+  if (potOf(pile).phase !== PHASE.open || !pile.testUserPermission(user, "LIMITED")) return false;
+  const members = partyFigures(pile)?.members ?? [];
+  return members.length > 0 && (!!user.isGM || members.every((m) => !!m.ownerUuid && !!actorOf(m.ownerUuid)?.testUserPermission(user, "OWNER")));
+}
+
+/**
+ * The `treasure-finds` contract's `finds`: the open pots the user holds LIMITED
+ * on, each with its party and the lots a division would show (`findLots`).
+ * A lot held by a member of the party carries that member's id as `holderId`.
+ * @param {User} [user]
+ * @returns {object[]}
+ */
+export function findsFor(user = game.user) {
+  return game.cards
+    .filter((pile) => isPot(pile) && potOf(pile).phase === PHASE.open && pile.testUserPermission(user, "LIMITED"))
+    .map((pile) => {
+      const { lots, faceDown } = findLots(viewOf(pile), { isGM: !!user.isGM });
+      const members = partyFigures(pile)?.members ?? [];
+      return {
+        potId: pile.id,
+        name: pile.name,
+        partyId: potPartyId(pile),
+        mayDivide: mayDivide(pile, user),
+        faceDown,
+        lots: lots.map((lot) => ({ ...lot, holderId: holderIdOf(lot.claimedBy, members) })),
+      };
+    });
+}
+
+/**
+ * The `treasure-finds` contract's `divide`: ask the Judge's client, through the
+ * pot relay, to divide the pot by the user's figures. Answers `noGm` where no
+ * Judge's client is connected to answer.
+ * @param {string} potId
+ * @param {object} input the user's figures (`divide-logic.mjs` `planDivision`)
+ * @returns {Promise<object>} the relay's result
+ */
+export async function divideFinds(potId, input) {
+  const done = await executeAsGM(POT_HANDLER, { potId, op: "divide", input: input ?? {} });
+  return done ?? { ok: false, reason: REFUSAL.noGm };
+}
+
+/**
  * The relay over the world's documents (`pot-relay.mjs` holds the rules).
  * `dealOffered(pile, sender, how)` is the Judge's client's deal of an offered
  * pot, supplied by the feature's module since dealing is `deal.mjs`'s.
@@ -566,6 +617,9 @@ export function createPotRelay({ dealOffered } = {}) {
       return pile ? partyFigures(pile) : null;
     },
     splitCard: (id, cardId, count) => splitCard(findPot(id), cardId, count),
+    markDivided: async (id, cardIds) => {
+      await findPot(id)?.updateEmbeddedDocuments("Card", cardIds.map((_id) => ({ _id, [`${cardPath}.divided`]: true })));
+    },
     valueWeights6: mintedWeights6,
     setGrab: async (id, grab) => {
       await findPot(id)?.update({ [`${potPath}.grab`]: grab });

@@ -411,6 +411,54 @@ the relay's answer is shown, a refusal included. Any other drop is left to the
 sheet. It reaches the sheets that fire the hook (the system's and extras'
 character sheets); a sheet that overrides `_onDrop` does not (ROADMAP).
 
+## The share-out
+
+Source: `divide-logic.mjs`, `pot-relay.mjs` (`divide`), `pot.mjs` (`findsFor`,
+`mayDivide`, `divideFinds`, `partyFigures`), `lib/share-out.mjs` (the planner),
+`pot-logic.mjs` (`apparentLotWorth`). The pot is what a party divides by
+shares (RR ch. 4): it records what was found, who took which card and the worth
+each card counts for. The contract `treasure-finds` (docs/lib/API.md) is the
+only way the rewards window reads or divides it.
+
+**What is counted.** A lot is a card the pot lists, a scene has found, a seat has
+turned and no earlier division marked `divided`. A face-down card is not a lot:
+the answer says how many remain. A lot's worth is its own (`apparentLotWorth`:
+stated, else its mask's cost, else a magic item's apparent value or an arm's base
+and masterwork cost, else the item's cost; never a magic item's true cost) unless
+the user's figure replaces it; a coin stack is worth its coins whatever a figure
+says. A seat that is not a Judge is told a worth read from a magic figure as the item's
+cost until the card shows as magic, so a figure never says what a card hides.
+A card a member holds counts against that member, unless it has no worth, which
+leaves it unmarked to be given one. A card held by someone who
+is no member of the party, or filed at a place, is listed and not counted, and so
+is a card the user keeps out of the count.
+
+**What `divide` does.** It is the relay's sixth op, in-flight key
+`potId:divide:` (no card in the key). The sender must hold LIMITED on the pile
+and be the Judge or own every member of the pot's party, the roster read on the
+Judge's client through `party-roster` and ownership tested on each row's world
+actor; a row with no actor refuses a player. `planDivision` builds the
+planner's input from the pot as the queue leaves it and the user's figures
+(shares, worths, picks, counts, what each member holds outside the pot), and
+`planShareOut` plans. A member whose sheet lists no goods is planned with no
+share and is poured nothing; a member given no share is listed and takes nothing;
+a share of zero leaves a member out. The relay then carries the plan out: an
+unclaimed lot picked for a member goes whole, a coin stack is poured by whole
+coins to the planned members (`splitCard` for any part but the last), and each
+hand-over is a `claimCard`, with no `anyTarget`, so a seat gives only to actors
+it owns. Each card is marked `divided` as its claim lands, and so is every card
+a member already held that the plan counted, so a second division counts what
+the first did not and moves nothing of what it did. A coin stack's coins no
+member's balance covers stay on the card, unmarked, and are poured by the next
+division.
+
+**What it leaves to the caller.** It moves no coin from member to member. It
+answers the plan's settlements (who owes whom how many copper), the undivided
+rows, what each claim did, and the face-down count. Where a hand-over failed, the
+figures and settlements are planned again over what landed (`landedLots`), the
+failed lot is left in the pot unmarked and listed, and `replanned` says so.
+Reasons are codes and the window words them.
+
 ## Bands, backs, faces and deal toggles
 
 Source: `pot-logic.mjs` (`rankWorth`, `bandsOf`, `dealOf`, `faceLook`,

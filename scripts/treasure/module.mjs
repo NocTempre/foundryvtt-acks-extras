@@ -3,8 +3,9 @@
  * Treasure: a window a table turns treasure over in, built on one core `pile`
  * Cards document per pot. This file wires the feature: the pot's sheet (chosen
  * per pot, never the default for a pile), the one relay handler, a card dragged
- * onto an actor's sheet, the doorway card, a Judge-only scene control, and
- * `acksExtras.treasure`.
+ * onto an actor's sheet, the doorway card, a Judge-only scene control,
+ * `acksExtras.treasure`, and the `treasure-finds` contract the rewards window
+ * divides a pot through.
  */
 import { acksExtras } from "../namespace.mjs";
 import { executeAsGM, registerHandler } from "../lib/sockets.mjs";
@@ -13,7 +14,8 @@ import { dealOfferedPot, newDealPot } from "./deal.mjs";
 import { declareTreasureTables } from "./expected.mjs";
 import { installDoorway } from "./doorway.mjs";
 import PotSheet, { report } from "./pot-sheet.mjs";
-import { createPotRelay, findPot, isPot, newPot, potOf } from "./pot.mjs";
+import * as services from "../lib/services.mjs";
+import { createPotRelay, divideFinds, findPot, findsFor, isPot, newPot, potOf } from "./pot.mjs";
 import { createCardDrop } from "./sheet-drop.mjs";
 import "./search.mjs";
 import "./search-deal.mjs";
@@ -43,6 +45,8 @@ Hooks.once("init", () => {
     label: `${LANG}.sheet.name`,
   });
   acksExtras.treasure = { newPot, newDealPot, findPot };
+  // The contract formation's rewards window divides a pot's treasure through (docs/lib/API.md, `treasure-finds`).
+  services.register("treasure-finds", { finds: findsFor, divide: divideFinds });
   declareTreasureTables();
   // The shared deal-options partial, which the pot's rail and the fight-over card's Deal block name as `{{> …}}`, and the block that names it.
   foundry.applications.handlebars.loadTemplates([DEAL_OPTIONS_TEMPLATE, DEAL_BLOCK_TEMPLATE]);

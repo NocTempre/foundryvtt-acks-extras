@@ -807,3 +807,57 @@ change reads as undealt and a Table-mode Open offers it; a Judge who wants it
 opened as it stands switches the mode to Judge. **Rejected:** retiring the
 toggle; testing OWNER, which no default world grants; a seat's own client
 dealing (a seat cannot write the pile).
+
+## 2026-11-28 — The pot is divided by shares (T-0160)
+
+The owner, 2026-09-22: "Extend the split rewards tool to include loot added to
+its container." The party actor has refused items since 2026-10-01, so the
+container is the pot: it records the find, who took which card (`claimedBy`) and
+the worth each card counts for. Dealing out rewards divides the pot's treasure by
+shares, beside experience, and the relay's `divide` op does the pot's half
+(MODEL, "The share-out"; contract `treasure-finds`, docs/lib/API.md).
+
+**Ruled:**
+- The op runs on the Judge's client and plans there, on the pot as the queue
+  leaves it, with `planShareOut`. The payload carries only the user's figures.
+  A seat may divide when it holds LIMITED on the pile and is the Judge or owns
+  every member of the pot's party; a row whose owner cannot be tested refuses.
+- It is a batch of Takes, not a grab: every hand-over is `claimCard` without
+  `anyTarget`, so a seat gives only to actors it owns. The 2026-11-17 ruling that
+  Quick grab needs no ownership of the members stands, and is not widened.
+- It moves no coin between members. It answers the settlements, and the pressing
+  seat pays them through lib's `transferCoin`, which holds the reach and
+  permission rules.
+- A card is marked `divided` as its claim lands, and a card a member already
+  held is marked when the plan counts it. A second division counts the loot the
+  first did not, and a coin remainder no balance covered stays unmarked on its
+  card, so the next division pours it.
+- Shares come in the payload. Treasure imports nothing of formation (2026-11-17,
+  "Members come through the roster contract alone"), and the window already
+  shows the shares it prefilled from `shareFor` and the user edited, so the
+  division is of the figures the user saw. An absent share is no share, listed.
+- A member whose sheet lists no goods is planned with no share, so no coin is
+  poured at a claim that would refuse; a share of zero leaves a member out and a
+  card that member holds is listed, not counted.
+- A failed hand-over is listed, its card left unclaimed and unmarked, and the
+  settlements are planned again over what landed.
+
+**Rejected:** a container item on the party, or the coin members already carry
+(neither records the find, and the party actor refuses items); `gate: false` on
+the settlements (the reach and permission gate is the point of `transferCoin`,
+and the Judge's override is its own); moving a claimed item from one member to
+another (a Take is the one route goods take, and an item in a member's hands is
+theirs, counted against them); a Divide button in the pot's party aside beside
+Quick grab (the rewards window is the one place shares are chosen); a share read
+on the Judge's client from formation (a cross-feature import, and a division the
+user did not preview).
+
+**Counter (moderate):** Divide could sit in the party aside, where the pot is
+already open and the party is already listed. The aside has no room for share,
+worth and holder figures, and a division wants every one of them in view first.
+**Cost:** a division is two writes in two places, the pot's on the Judge's client
+and the members' coin on the seat's, so a seat that closes the window between
+them leaves the settlements unpaid; the answer lists them for that seat to pay.
+The Judge's client must be connected for any card to move. A coin remainder is
+poured by the next division, not at once, and a member the roster lists but whose
+actor cannot be tested stops a player from dividing at all.
