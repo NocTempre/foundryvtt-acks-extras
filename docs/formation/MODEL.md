@@ -3051,7 +3051,9 @@ An override's table is **drawn with its own formula**, the way the delve clock
 already draws a zone's. The two city lists are **read by band** instead,
 because each carries a shift after dark that reaches rows past the die's last
 face, where a draw can never land: the world's imported list is a d100 with the
-registry's shift, and the map's list (`sceneIncidents`, the battlemap setup
+registry's shift, its rows coming from the imported RollTable
+`jj.settlementEncounters` alone (`settlementEncounter` reads only the rows it is
+handed and answers null with none), and the map's list (`sceneIncidents`, the battlemap setup
 record) is thrown on its own formula with the shift the map states. One pure
 reader serves both (`readIncident`); the shift and the band are handed in,
 because they belong to whichever list is being read.

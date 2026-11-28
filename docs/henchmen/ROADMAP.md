@@ -55,21 +55,16 @@ What is not built. How it behaves now is [MODEL.md](MODEL.md); why is
   `retainBonus` flag only adds to a limit that exists
   ([DECISIONS.md](DECISIONS.md), 2026-10-23). A Judge-set Charisma modifier
   or limit, from a flag or an Active Effect, would close the gap.
-- **Two reads have nothing to feed them.** `tools/validate-producers.mjs`
-  waives each against this entry until a recipe writes it or the read goes:
-  - **Four followers tables have no producer.** The followers dialog reads
-    followers by class, troop type tables, companion levels and follower
-    loyalty from the `followers` document, and no recipe reads them off a page.
-    The dialog does nothing until all four are imported, so no import enables
-    it; the arrival level and the platoon size are read ([MODEL.md](MODEL.md),
-    "The followers roll"). The troop type table's die is printed with the table
-    and is a literal in `rollTroopType` and the card's label until the table's
-    recipe supplies it.
-  - `wages.mercenaryOfficers`: a mercenary officer's own morale modifier and
-    command level (`engine/hire-group.mjs`, `rules/wages.mjs`
-    `officerMoraleModifier`) read rows no `wages` recipe writes, so the
-    modifier is null and the level takes the employer's. A marshal's or master
-    mariner's modifier reads the imported `wages.officerMorale` figure.
+- **Four followers tables have no producer.** `tools/validate-producers.mjs`
+  waives them against this entry until a recipe writes them or the read goes.
+  The followers dialog reads
+  followers by class, troop type tables, companion levels and follower
+  loyalty from the `followers` document, and no recipe reads them off a page.
+  The dialog does nothing until all four are imported, so no import enables
+  it; the arrival level and the platoon size are read ([MODEL.md](MODEL.md),
+  "The followers roll"). The troop type table's die is printed with the table
+  and is a literal in `rollTroopType` and the card's label until the table's
+  recipe supplies it.
 - **Hire as Group makes no hiring roll.** The unit dialog takes troops and an
   officer straight onto the employer's books, where an offer through the Hire
   button rolls each head's reaction (RR 162; [MODEL.md](MODEL.md) §2, "Bulk

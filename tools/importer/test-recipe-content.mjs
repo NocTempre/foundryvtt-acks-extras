@@ -95,7 +95,7 @@ const TABLES = {
   // The officer-role morale modifier: one signed figure.
   // The command ladder: three rungs, a minimum leader level and a count of each arm.
   // A mercenary officer's starting loyalty: one signed figure.
-  wages: ["henchmanLimit", "employerLevelCap", "levelMorale", "officerMorale", "specialistMorale", "treasureShare", "xpShare", "commandCapacity", "baseLoyalty"],
+  wages: ["henchmanLimit", "employerLevelCap", "levelMorale", "officerMorale", "specialistMorale", "treasureShare", "xpShare", "commandCapacity", "baseLoyalty", "mercenaryOfficers"],
   // The domain month: every table its procedure runs on.
   // The equipment document's two one-sentence figures: the sizes Weapon
   // Finesse takes and the unarmed strike's die; and item loss's six figures
@@ -571,6 +571,14 @@ VERIFY["wages.specialistMorale"] = (out, recipe, fail) => {
 VERIFY["wages.baseLoyalty"] = (out, recipe, fail) => {
   proseKeys(out, recipe, fail);
   if (!(Number.isInteger(out?.mercenaryOfficers) && out.mercenaryOfficers < 0)) fail("mercenaryOfficers: not a whole number below zero");
+};
+// The mercenary officers' grid: one row per declared title, each carrying a
+// whole level above zero and a whole morale modifier. Shape only; no figure is named.
+VERIFY["wages.mercenaryOfficers"] = (out, recipe, fail) => {
+  for (const row of declaredRows(out, recipe, fail)) {
+    if (!(Number.isInteger(row.level) && row.level > 0)) fail(`row ${row.title}: level is not a whole number above zero`);
+    if (!Number.isInteger(row.moraleModifier)) fail(`row ${row.title}: moraleModifier is not a whole number`);
+  }
 };
 // The henchman limit's base: a whole number the reader accepts as it stands.
 VERIFY["wages.henchmanLimit"] = (out, recipe, fail) => {

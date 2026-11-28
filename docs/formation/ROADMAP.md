@@ -227,16 +227,6 @@ surfaces as a manual toggle rather than silently dropping the bonus.
 `nonStackingGroups` stays unnecessary while every capability here is consumed
 as a boolean.
 
-## Figures the feature reads that no import writes
-
-`tools/validate-producers.mjs` checks every ruledata read against what the
-importer and its bindings write. This one has no producer, and is waived there
-against its line below.
-
-- **The street encounter list has no recipe.** `settlementEncounter` reads
-  `cityTravel.encounters100` when no RollTable is handed in. A Judge can author
-  it through the Ruledata Browser's absent row; no import writes it.
-
 ## The party sheet: what the frame leaves
 
 The frame's later phases are `wip/20261014-party-sheet-redesign.md` §7 until

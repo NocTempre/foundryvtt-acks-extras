@@ -1460,6 +1460,29 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
         wagesTables = mercWages;
       }
 
+      // A mercenary officer reads its own row for the morale modifier and the
+      // command level; with no row the modifier is null and the level is the
+      // employer's. The figures are invented.
+      group.update = async (u) => { officerWrites.push(u); };
+      try {
+        location.system.candidates.push({ ...candidate, id: "g-captain", status: "available", kind: "specialist", specialistType: "mercOfficerCaptain" });
+        for (const [rows, label, bonus, level] of [
+          [[{ title: "captain", level: 5, moraleModifier: -1 }], "a row for the title", -1, 5],
+          [[{ title: "colonel", level: 7, moraleModifier: 2 }], "a row for another title", null, 3],
+          [[{ title: "captain", moraleModifier: 2 }], "a row with no level", 2, 3],
+          [undefined, "no table", null, 3],
+        ]) {
+          wagesTables = { ...mercWages, ...(rows ? { mercenaryOfficers: { rows } } : {}) };
+          officerWrites.length = 0;
+          await quiet(() => hireAsGroup(location, employer, { officerCandidateId: "g-captain" }));
+          assert.strictEqual(officerWrites.at(-1)?.["system.unit.officerMoraleBonus"], bonus, `${label}: the officer's morale modifier`);
+          assert.strictEqual(officerWrites.at(-1)?.["system.unit.officerLevel"], level, `${label}: the officer's command level`);
+        }
+      } finally {
+        group.update = async () => {};
+        wagesTables = mercWages;
+      }
+
       // An employer with no company yet: the unit block rides the create, and
       // the system's override (which keeps the caller's `system` and flags the
       // actor new) is the only thing between the call and the database.

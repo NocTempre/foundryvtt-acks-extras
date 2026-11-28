@@ -1058,6 +1058,11 @@ walked in docs/lib/TESTING.md, "The repair tool".
       report the match, never the figure.
     - *Master mariner.* Repeat with the master mariner as officer.
       *Observable:* the same figure.
+    - *Mercenary officer.* With `wages.mercenaryOfficers` read off the
+      connected book (RR 171), repeat with a mercenary officer, each title in
+      turn. *Observable:* the field holds that title's row figure and
+      `system.unit.officerLevel` its row's level, not the employer's; report
+      the match against the page, never the figures.
     - *Override.* Register an invented `officerMorale` at priority 30
       (`{modifier: 3}`). *Observable:* a new unit's field holds 3; lifting the
       layer returns the imported figure for the next unit.

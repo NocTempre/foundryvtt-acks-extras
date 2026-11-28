@@ -36,13 +36,11 @@ const rel = (f) => path.relative(ROOT, f).split(path.sep).join("/");
  * cannot outlive the line that explains it.
  */
 const WAIVERS = {
-  "cityTravel.encounters100": { roadmap: "docs/formation/ROADMAP.md", find: "The street encounter list has no recipe" },
   "influence.attemptTime": { roadmap: "docs/influence/ROADMAP.md", find: "The attempt-time ladder has no producer" },
   "followers.followersByClass": { roadmap: "docs/henchmen/ROADMAP.md", find: "Four followers tables have no producer" },
   "followers.troopTypeTables": { roadmap: "docs/henchmen/ROADMAP.md", find: "Four followers tables have no producer" },
   "followers.companionLevel": { roadmap: "docs/henchmen/ROADMAP.md", find: "Four followers tables have no producer" },
   "followers.followerLoyalty": { roadmap: "docs/henchmen/ROADMAP.md", find: "Four followers tables have no producer" },
-  "wages.mercenaryOfficers": { roadmap: "docs/henchmen/ROADMAP.md", find: "`wages.mercenaryOfficers`" },
   variations: { roadmap: "docs/equipment/ROADMAP.md", find: "Variation ruledata has no producer" },
   economy: { roadmap: "docs/markets/ROADMAP.md", find: "Economy ruledata has no producer" },
   "acks.selectionVocab": { roadmap: "docs/abilities/ROADMAP.md", find: "through exists (`acks.selectionVocab`)" },

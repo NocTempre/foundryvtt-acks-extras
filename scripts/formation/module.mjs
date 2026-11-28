@@ -434,7 +434,7 @@ Hooks.once("init", () => {
   // encounter cadence.
   expectTables(SETTLEMENT_DOC, [
     "paces", "navigation", "straggling", "encounters",
-    "encounterIntent", "encounters100", "encounterAfterDark",
+    "encounterIntent", "encounterAfterDark",
     // The dice the street's encounter throw and the incident list are thrown on.
     "dice",
     // The turns a walk between two points of interest costs (`poi.mjs`). It

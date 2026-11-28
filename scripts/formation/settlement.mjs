@@ -706,12 +706,11 @@ export function advanceSettlementDays(board, { days = 1, rolls = [], cadence: gi
 /**
  * Which row of the settlement encounter table a roll lands on.
  *
- * The table is imported content; the procedure is one roll, a modifier after
- * dark, and the band it falls in. Returns null when unimported.
+ * The rows are the imported RollTable's, handed in by the caller; the
+ * procedure is one roll, a modifier after dark, and the band it falls in.
+ * Returns null when no rows are handed in.
  */
-export function settlementEncounter(roll, { night = false, rows: given = null } = {}) {
-  // Rows may be handed in (the imported RollTable's), keeping this pure.
-  const rows = given ?? table("encounters100");
+export function settlementEncounter(roll, { night = false, rows = null } = {}) {
   // The world's list names no quarter stretch, so nothing read here is `special`.
   return readIncident(roll, { night, afterDark: table("encounterAfterDark"), rows });
 }

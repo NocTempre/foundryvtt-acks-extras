@@ -48,13 +48,15 @@ const SAMPLE = {
     encounterIntent: { trouble: 2 },          // invented
     encounterAfterDark: 25,                   // invented
     dice: { street: "1d8", incident: "1d30" }, // invented
-    encounters100: [                          // invented incidents, invented bands
-      { min: 1, max: 40, text: "A goat is loose in the forum." },
-      { min: 41, max: 80, text: "Two carters are shouting about a wheel." },
-      { min: 81, max: 200, text: "Somebody is following you." },
-    ],
   },
 };
+
+/** The imported RollTable's rows, as the settlement turn hands them in: invented incidents, invented bands. */
+const INCIDENT_ROWS = [
+  { min: 1, max: 40, text: "A goat is loose in the forum." },
+  { min: 41, max: 80, text: "Two carters are shouting about a wheel." },
+  { min: 81, max: 200, text: "Somebody is following you." },
+];
 
 const load = () => registerTable(SAMPLE, { priority: PRIORITY.WORLD, source: "test" });
 
@@ -366,22 +368,24 @@ ok("zero days is a no-op, and an unimported street says so", () => {
 /* --- the settlement encounter table --------------------------------------- */
 ok("a d100 roll finds its band, and the dark shifts it", () => {
   load();
-  const day = settlementEncounter(35, { night: false });
+  const day = settlementEncounter(35, { night: false, rows: INCIDENT_ROWS });
   assert.equal(day.total, 35);
   assert.equal(day.afterDark, 0);
   assert.equal(day.entry, "A goat is loose in the forum.");
 
-  const night = settlementEncounter(35, { night: true });
+  const night = settlementEncounter(35, { night: true, rows: INCIDENT_ROWS });
   assert.equal(night.afterDark, 25, "the printed modifier is added");
   assert.equal(night.total, 60);
   assert.equal(night.entry, "Two carters are shouting about a wheel.", "the dark reaches worse rows");
   resetTables();
 });
 
-ok("an unimported table yields no incident rather than an invented one", () => {
+ok("no rows handed in yields no incident rather than an invented one", () => {
   assert.equal(settlementEncounter(35), null);
   load();
-  assert.equal(settlementEncounter("nonsense"), null, "and junk is not a roll");
+  assert.equal(settlementEncounter(35), null, "the registry holds no incident list to fall back on");
+  assert.equal(settlementEncounter(35, { rows: [] }), null);
+  assert.equal(settlementEncounter("nonsense", { rows: INCIDENT_ROWS }), null, "and junk is not a roll");
   resetTables();
 });
 

@@ -354,13 +354,22 @@ officer's morale modifier on the group (`unit.officerMoraleBonus`), which
 figure is held to the field's signed range, so a modifier that lowers morale
 keeps its sign. `rules/wages.mjs >
 officerMoraleModifier` answers it: a `mercOfficer*` row reads its own row of
-`wages.mercenaryOfficers` (RR 171), a marshal or master mariner reads the
+`wages.mercenaryOfficers` (RR 171: its Officer Characteristics grid, read
+by `TABLE_RECIPES.wages.tables.mercenaryOfficers` into one row per title,
+`{title, level, moraleModifier}`, the title lowercased to match
+`officerTitle`; the same row's `level` is the unit's command level,
+`commandLevel` in `engine/hire-group.mjs`), a marshal or master mariner reads the
 imported `wages.officerMorale` table (RR 166, the Morale paragraph's figure
 for the officer roles), and any other specialist type adds none. A table that
 is absent, blank or not a whole number answers null, the group stores null
 (the field is nullable, and `commandMorale` counts a null as nothing). A Judge changes the figure in
 the Ruledata Browser's override layer. A group hired while it was unread keeps
-the null; it is not made up by a later import.
+the null; it is not made up by a later import. A `mercOfficer*` officer with no
+row for its title (or a row with no level) stores a null modifier, and the
+command level falls back to the employer's. Neither the modifier nor the level
+is drawn as a figure on any sheet or card: the modifier enters `commandMorale`
+and the level the over-command check, so there is no face for a tooltip to sit
+on.
 
 A market hire's base morale is `rules/wages.mjs > hiredMorale`, by kind, and
 the group hire reads the troop's through the same function. A mercenary takes
