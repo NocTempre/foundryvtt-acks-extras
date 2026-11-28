@@ -206,8 +206,8 @@ const localImpl = Object.freeze({
   /**
    * The imported library, wherever it lives (library.mjs): `libraryItems` /
    * `libraryActors` / `libraryDocs(type)` read the sidebar AND the importer's
-   * world packs, `whenReady()` awaits the Item shelves (the only type the
-   * ready warm loads whole),
+   * world packs, `whenReady()` awaits the Item documents the ready warm loads
+   * (the `WARM_ITEM_TYPES` sub-types, by id),
    * `loadLibrary(types)` awaits the whole shelves of any types (the actor,
    * roll table and journal shelves are loaded only by it), and `libraryDocsWhere(type,
    * match)` reads only the documents a test on the index row picks, with no

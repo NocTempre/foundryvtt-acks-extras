@@ -3245,7 +3245,7 @@ await atest("a score rolled before the library arrives is counted against the di
     settings: { get: () => "standard" },
     items: [],
     packs: [
-      { metadata: { packageType: "world", label: libraryPackLabel("Item") }, documentName: "Item", index: { size: 2 }, size: 1, contents: [], getDocuments: () => gate },
+      { metadata: { packageType: "world", label: libraryPackLabel("Item") }, documentName: "Item", index: new Map([["c1", { type: "class" }], ["c2", { type: "class" }]]), size: 1, contents: [], get: () => null, getIndex: async () => new Map([["c1", { _id: "c1", type: "class" }], ["c2", { _id: "c2", type: "class" }]]), getDocuments: () => gate },
     ],
   };
   try {

@@ -209,9 +209,8 @@ await ok("at startup the class registry and the weapon rows share one index read
   await Promise.all([...bothHooks, warming]);
   assert.equal(startup.calls.getIndex.length, 1, "one server pass for both readers");
   const loads = startup.calls.getDocuments;
-  const wholeAt = loads.findIndex((query) => !query?._id__in);
   assert.equal(loads.filter((query) => query?._id__in).length, 2, "each reader loaded its own ids");
-  assert.ok(wholeAt === loads.length - 1, "the whole-shelf load came after both narrow loads");
+  assert.equal(loads.length, 2, "the warm came after both narrow loads and found the classes held, so it loaded nothing");
   assert.deepEqual(published(), ["fighter", "thief", "tinkerer"]);
 });
 
