@@ -32,6 +32,7 @@ import { BOOK_TO_RELEASED_SAVES } from "../lib/actor-compat.mjs";
 import { ACTOR_TYPE, ITEM_TYPE } from "../lib/vocab.mjs";
 import { isSummonSpell } from "../magic/summon-spell.mjs";
 import { spellEffectOf } from "../magic/spell-effect.mjs";
+import { GNOSIS_KIND } from "../magic/cast-gnosis.mjs";
 import { docOf } from "../lib/util.mjs";
 
 const num = (v, fallback = 0) => (Number.isFinite(Number(v)) ? Number(v) : fallback);
@@ -234,6 +235,13 @@ function darkSense(actor) {
 }
 
 /**
+ * Whether the bound class casts by gnosis. Such a tradition sets neither the
+ * system's spell switch nor a pool the sheet can count, yet its invocations are
+ * cast from the Magic tab.
+ */
+export const castsByGnosis = (classItem) => (classItem?.system?.casting ?? []).some((row) => row?.kind === GNOSIS_KIND);
+
+/**
  * Read the actor into the frame snapshot (shape documented in view-model.mjs).
  */
 export function snapshotFrame(actor) {
@@ -291,7 +299,7 @@ export function snapshotFrame(actor) {
     hpConditions: conditions.hp,
     formation: formationOf(actor),
     party: partyOf(actor),
-    caster: !!sys.spells?.enabled || poolState(actor).length > 0,
+    caster: !!sys.spells?.enabled || poolState(actor).length > 0 || castsByGnosis(classItem),
     cast: castOf(actor),
     pending: pendingChoices(actor).length + openLanguageSlots,
     followers: hirelings + monsters.length,

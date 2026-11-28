@@ -55,7 +55,32 @@ export const CARD_ACTIONS = Object.freeze({
   roll: "magicCastRoll",
   nextRound: "magicCastNextRound",
   revert: "magicCastRevert",
+  mortalWounds: "magicCastMortalWounds",
 });
+
+/** The presses a performed row may ask the card to draw, by the row's `press`: the action, and the lang keys of its label and tooltip under the cast's strings. */
+const ROW_PRESSES = Object.freeze({
+  mortalWounds: { action: CARD_ACTIONS.mortalWounds, label: "button.mortalWounds", tip: "tip.mortalWounds", icon: "fa-solid fa-heart-crack" },
+});
+
+/**
+ * The sections a tradition's procedure performed, as this seat draws them. A row
+ * naming a press (`press`) is given its button for a seat that owns the caster,
+ * until the performed step is reverted; the stored content is seatless and holds
+ * none. A card stored with one `section` reads as one.
+ */
+function performedSections(card, seat, loc) {
+  const done = card.procedure;
+  const list = Array.isArray(done?.sections) ? done.sections : done?.section ? [done.section] : [];
+  const mayPress = seat.ownsCaster === true && done?.reverted !== true;
+  return list.filter((section) => Array.isArray(section?.rows)).map((section) => ({
+    ...section,
+    rows: section.rows.map(({ press, ...row }) => {
+      const wanted = Object.hasOwn(ROW_PRESSES, press) ? ROW_PRESSES[press] : null;
+      return wanted && mayPress ? { ...row, actions: [{ action: wanted.action, label: loc(wanted.label), icon: wanted.icon, tooltip: loc(wanted.tip) }] } : row;
+    }),
+  }));
+}
 
 /** A new target key of the card. */
 export const newTargetKey = (randomID = () => Math.random().toString(36).slice(2, 8)) => `t${randomID(6)}`;
@@ -181,7 +206,7 @@ function invocationTip(card, loc) {
   return cap != null && card.invocation?.source === "chosen" ? loc("tip.invocation.chosen", { value: card.invocationLevel, cap }) : loc("tip.invocation.hand", { value: card.invocationLevel });
 }
 
-/** The casting time's note, on a cast longer than a round: the time and its unit. Empty on any other cast. */
+/** The casting time's note, on a cast whose card names a time (one longer than a round, or one its tradition's procedure set): the time and its unit. Empty on any other cast. */
 const castingTimeNote = (card, loc) => (card.castingTime ? loc("note.castingTime", { value: card.castingTime.value ?? "", unit: card.castingTime.unit ?? "" }) : "");
 
 /** The casting time's tooltip: whose time it is (the spell's, or its tradition's procedure's) with the spell's page reference. Empty where the card names no time. */
@@ -333,7 +358,7 @@ function summonedLines(summoned, seat, loc) {
  */
 export function castCardView(card, seat, loc) {
   // The failure throw stands first, then what the tradition's procedure performed, above the rows' sections.
-  const sections = [...(card.castFail ? [failSection(card.castFail, loc)] : []), ...(card.procedure?.section ? [card.procedure.section] : [])];
+  const sections = [...(card.castFail ? [failSection(card.castFail, loc)] : []), ...performedSections(card, seat, loc)];
   const canThrow = seat.isGM === true || seat.ownsCaster === true;
   const targets = Object.entries(card.targets ?? {});
   for (const rowKey of card.order ?? []) {

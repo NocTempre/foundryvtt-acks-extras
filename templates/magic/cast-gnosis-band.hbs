@@ -1,0 +1,32 @@
+{{!-- The gnosis procedure's band, drawn inside the cast dialog's Invocation band
+      (`cast-gnosis-words.mjs` `wordBand` makes this context, every string already
+      localized): the pace as a radiogroup, a glyph beside each word, the situational
+      modifier a seat sets by hand, and the parts the throw is made of, each with where
+      it came from. A control named `procedure.<key>` is read back under `<key>` of the
+      procedure's answer. No literal id: a second dialog may be open beside this one. --}}
+<div class="acks-extras-gnosis">
+  <fieldset class="acks-extras-gnosis__paces">
+    <legend>{{localize "ACKS-MAGIC.gnosis.band.pace"}}</legend>
+    {{#each paces}}
+    <label class="acks-extras-gnosis__pace{{#if selected}} is-selected{{/if}}"{{#if tip}} data-tooltip-text="{{tip}}"{{/if}}>
+      <input type="radio" class="acks-extras-gnosis__radio" name="procedure.pace" value="{{key}}"{{#if selected}} checked{{/if}}>
+      <span class="acks-extras-gnosis__glyph" aria-hidden="true">{{#if glyph.src}}<span class="acks-extras-gnosis__mask" style="--acks-extras-gnosis-glyph: url('{{glyph.src}}')"></span>{{else}}<i class="fa-solid {{glyph.fa}}" inert></i>{{/if}}</span>
+      <span class="acks-extras-gnosis__word">{{word}}</span>
+      {{#if modifier}}<span class="acks-extras-gnosis__fig acks-nums">{{modifier}}</span>{{/if}}
+      {{#if time}}<span class="acks-extras-gnosis__time">{{time}}</span>{{/if}}
+    </label>
+    {{/each}}
+  </fieldset>
+  <div class="acks-extras-cast-field">
+    <label data-tooltip="ACKS-MAGIC.gnosis.band.situationalTip">
+      <span>{{localize "ACKS-MAGIC.gnosis.band.situational"}}</span>
+      <input type="number" name="procedure.situational" step="1" placeholder="0" value="{{situational}}">
+    </label>
+    <span class="acks-extras-cast-hint">{{localize "ACKS-MAGIC.gnosis.band.byHand"}}</span>
+  </div>
+  <ul class="acks-extras-gnosis__parts" aria-label="{{localize 'ACKS-MAGIC.gnosis.band.parts'}}">
+    {{#each parts}}
+    <li{{#if tip}} data-tooltip-text="{{tip}}"{{/if}}><span>{{name}}</span><span class="acks-nums">{{value}}</span></li>
+    {{/each}}
+  </ul>
+</div>

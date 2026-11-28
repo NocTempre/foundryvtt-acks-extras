@@ -31,7 +31,7 @@ globalThis.ui = { notifications: { warn() {}, info() {} } };
 globalThis.fromUuidSync = () => null;
 globalThis.fromUuid = async () => null;
 
-const { registerCastProcedure, procedureFor, procedureOfKind, spellProcedureKind, runPerform, runRevert, runLost, procedureView, storedProcedure, normalizeBuckets, bucketUuids, withoutUuid, withoutMissing, procedureHeading, BUCKETS_KEY } = await import("../scripts/magic/cast-procedure.mjs");
+const { procedureVerdicts, registerCastProcedure, procedureFor, procedureOfKind, spellProcedureKind, runPerform, runRevert, runLost, procedureView, storedProcedure, normalizeBuckets, bucketUuids, withoutUuid, withoutMissing, procedureHeading, BUCKETS_KEY } = await import("../scripts/magic/cast-procedure.mjs");
 const { castMoment, longerThanRound, MOMENT } = await import("../scripts/magic/cast-moment.mjs");
 const { castVerdicts, blocked, VERDICT } = await import("../scripts/magic/cast-plan.mjs");
 const { castSpellRun, castSpellClaims, castSpellClaimant, castTimeOf } = await import("../scripts/magic/cast-spell.mjs");
@@ -312,6 +312,22 @@ t("a tradition with no procedure has no Invocation band and answers no procedure
   assert.deepEqual([field.isCheck, field.checked], [true, true]);
 });
 
+t("a finding carries the Judge's wording and its page through the procedure's verdicts, the bucket's and the plan; a finding with neither stays as it was", () => {
+  const found = [{ key: "a", notice: "Player text.", warn: "Judge text anyway.", tip: "p. 1" }, { key: "b", notice: "Plain." }];
+  const { procedure } = logging({ verdicts: () => found, buckets: () => [{ key: "bk", policy: { verdicts: () => found } }] });
+  assert.deepEqual(procedureVerdicts(procedure, {}, {}), found, "warn and tip are kept, and absent where none was given");
+  assert.deepEqual(procedureView(procedure, {}, {}).findings, found, "the bucket's findings keep them");
+  const plan = castVerdicts({ capacity: { verdict: "ok" }, procedure: found, isGM: true });
+  assert.deepEqual(plan.map((v) => [v.key, v.severity, v.notice, v.warn, v.tip]), [["a", "warn", "Player text.", "Judge text anyway.", "p. 1"], ["b", "warn", "Plain.", undefined, undefined]]);
+  assert.equal("warn" in plan[1] || "tip" in plan[1], false);
+  const verdictsAt = (mode, picks, level, typed, inv, praw) => castVerdicts({ capacity: { verdict: "ok" }, procedure: found, isGM: praw?.judge === true });
+  const ctx = dialogCtx(procedure, { verdictsAt, momentAt: () => MOMENT.free });
+  const player = dialogContext(ctx, { procedure: {} });
+  assert.deepEqual(player.footer.verdicts.map((v) => [v.severity, v.text, v.tip]), [["block", "Player text.", "p. 1"], ["block", "Plain.", ""]], "a Player reads the block text");
+  const judge = dialogContext(ctx, { procedure: { judge: true } });
+  assert.deepEqual(judge.footer.verdicts.map((v) => [v.severity, v.text, v.tip]), [["warn", "Judge text anyway.", "p. 1"], ["warn", "Plain.", ""]], "a Judge reads the warning text, and the notice where there is none");
+});
+
 t("the footer reads a procedure's finding in its own words, and the casting time the seat's answer gives moves the button and the hint", () => {
   const { procedure } = logging();
   const verdictsAt = (mode, picks, level, typed, inv, praw) => castVerdicts({ capacity: { verdict: "ok" }, procedure: praw?.pace === "hasty" ? [{ key: "tooHasty", notice: "Too hasty here." }] : [] });
@@ -365,7 +381,7 @@ await ta("perform runs once, after the cast has its id and before the first row 
   assert.deepEqual([ctx.castId, ctx.source, ctx.moment, ctx.tradition.kind, ctx.actor.name, ctx.spell.name, typeof ctx.roll, typeof ctx.now], ["castX", "spell", "free", KIND, "Tester", "Testrite", "function", "function"]);
   assert.deepEqual(["isGM", "ownsCaster", "ownsCard"].filter((k) => k in ctx), [], "a procedure's ctx carries no seat's role or ownership");
   const card = r.calls.posts[0].card;
-  assert.deepEqual(card.procedure, { kind: KIND, section: { title: "Rite", rows: [{ name: "Tester", total: 4 }] }, undo: { marks: 2 } });
+  assert.deepEqual(card.procedure, { kind: KIND, sections: [{ title: "Rite", rows: [{ name: "Tester", total: 4 }] }], undo: { marks: 2 } }, "a perform's one `section` is kept as the card's one section");
   assert.deepEqual(card.order, ["mend"], "the rows ran after it");
   const view = castCardView(card, { isGM: false, canPress: false }, (k) => k);
   assert.equal(view.sections[0].title, "Rite", "the section stands above the rows' sections");
@@ -380,8 +396,35 @@ await ta("a spell with no rows is cast through its procedure alone: the card hol
   const out = await cast(spell([]), r.deps);
   assert.equal(out.ok, true);
   const card = r.calls.posts[0].card;
-  assert.deepEqual([card.order, card.procedure.section.title], [[], "Rite"]);
+  assert.deepEqual([card.order, card.procedure.sections[0].title], [[], "Rite"]);
   off();
+});
+
+await ta("a perform's several sections ride the card in order above the rows, and a card stored with one `section` still reads", async () => {
+  const sections = [{ title: "A", rows: [{ name: "x", total: 1 }] }, { title: "B", rows: [{ name: "y", total: 2 }] }, { title: "none", rows: "bad" }];
+  const out = await runPerform({ perform: async () => ({ proceed: true, sections, rolls: [], undo: null }) }, {}, {});
+  assert.deepEqual(out.sections.map((s) => s.title), ["A", "B"], "an entry with no rows is left out");
+  const one = await runPerform({ perform: async () => ({ section: sections[0] }) }, {}, {});
+  assert.deepEqual([one.proceed, one.sections.length], [true, 1]);
+  assert.deepEqual((await runPerform({}, {}, {})).sections, []);
+  const card = { spellName: "T", procedure: { kind: KIND, sections, undo: 1 } };
+  assert.deepEqual(castCardView(card, { isGM: false, canPress: false }, (k) => k).sections.map((s) => s.title), ["A", "B"]);
+  const old = { spellName: "T", procedure: { kind: KIND, section: sections[0], undo: 1 } };
+  assert.deepEqual(castCardView(old, { isGM: false, canPress: false }, (k) => k).sections.map((s) => s.title), ["A"], "a card made before sections read as one");
+});
+
+await ta("a row that names a press is given its button for a seat that owns the caster until the step is reverted; the stored content and every other seat hold none", async () => {
+  const sections = [{ title: "Marks", rows: [{ name: "Wounds", total: 2, press: "mortalWounds" }, { name: "Other", total: 1, press: "unknown" }, { name: "Plain", total: 3 }] }];
+  const card = { spellName: "T", procedure: { kind: KIND, sections, undo: { x: 1 } } };
+  const pressesOf = (seat, c = card) => castCardView(c, seat, (k) => k).sections[0].rows.map((r) => (r.actions ?? []).map((a) => a.action));
+  assert.deepEqual(pressesOf({ isGM: false, canPress: false, ownsCaster: true }), [[CARD_ACTIONS.mortalWounds], [], []]);
+  assert.deepEqual(pressesOf({ isGM: true, canPress: true }), [[], [], []], "a GM role that owns no caster has none: the press follows ownership");
+  assert.deepEqual(pressesOf({ isGM: false, canPress: false }), [[], [], []]);
+  assert.deepEqual(pressesOf({ isGM: false, canPress: false, ownsCaster: true }, { ...card, procedure: { ...card.procedure, reverted: true } }), [[], [], []], "gone once the step is reverted");
+  assert.equal(castCardView(card, { isGM: true, canPress: true, ownsCaster: true }, (k) => k).sections[0].rows.some((r) => "press" in r), false, "the press name never reaches the markup");
+  assert.match(CARD_ACTIONS.mortalWounds, /^magicCast/, "named so the card's render hook binds it");
+  const { castCardContent } = await import("../scripts/magic/cast-card.mjs");
+  assert.equal(castCardContent(card, (k) => k).includes(CARD_ACTIONS.mortalWounds), false, "stored content is seatless");
 });
 
 await ta("a cast with a procedure that has no perform, or none registered at all, posts exactly the card it always did", async () => {
@@ -407,7 +450,7 @@ await ta("a perform that does not proceed posts only its section: no rows, no re
   assert.deepEqual([out.ok, out.performed], [true, false]);
   assert.equal(r.calls.posts.length, 1);
   const card = r.calls.posts[0].card;
-  assert.deepEqual([card.order, card.rows, card.targets, card.lines, card.procedure.section.title], [[], {}, {}, [], "Rite"]);
+  assert.deepEqual([card.order, card.rows, card.targets, card.lines, card.procedure.sections[0].title], [[], {}, {}, [], "Rite"]);
   assert.deepEqual(r.calls.posts[0].options.rolls, dice);
   assert.deepEqual([r.calls.records, r.calls.applied, order.includes("roll")], [[], [], false]);
   off();
@@ -446,7 +489,7 @@ await ta("a perform that throws posts only a card with no section, saying the st
   assert.deepEqual([out.ok, out.performed], [true, false]);
   assert.equal(r.calls.posts.length, 1);
   const card = r.calls.posts[0].card;
-  assert.deepEqual([card.order, card.procedure.section, card.lines], [[], null, ["ACKS-MAGIC.cast.line.procedureFailed|{}"]]);
+  assert.deepEqual([card.order, card.procedure.sections, card.lines], [[], [], ["ACKS-MAGIC.cast.line.procedureFailed|{}"]]);
   assert.equal(order.includes("roll"), false);
   assert.equal(errors.length, 1, "the throw is logged once");
   console.error = () => {};
@@ -607,6 +650,17 @@ await ta("the procedure's casting time stands over the spell's, is read from the
   assert.equal(r.calls.asked.momentAt("normal", 3, { pace: "slow" }), "long", "and the dialog can ask it of its own answer");
   assert.equal(r.calls.asked.momentAt("normal", 3, { pace: "calm" }), "declare");
   assert.equal(r.calls.declares.length, 0);
+  // A time of the procedure's that stands on a short cast is named on the card too.
+  const quick = logging({ castingTime: () => ({ shape: "timed", value: 1, unit: "rounds" }) });
+  const offQuick = registerCastProcedure(KIND, quick.procedure);
+  r = runDeps({ answer: { mode: "normal", picks: {}, procedure: { pace: "calm" } }, cap: 3 });
+  await cast(spellInv, r.deps);
+  assert.deepEqual(r.calls.posts[0].card.castingTime, { value: 1, unit: "rounds", source: "procedure" }, "the procedure's time stood, though no fight or longer time asked for it");
+  offQuick();
+  registerCastProcedure(KIND, procedure);
+  r = runDeps({ answer: { mode: "normal", picks: {}, procedure: { pace: "calm" } }, cap: 3 });
+  await cast(spellInv, r.deps);
+  assert.equal("castingTime" in r.calls.posts[0].card, false, "a spell's own short time is not named");
   // A Judge's cast names the procedure's time on the card.
   r = runDeps({ isGM: true, answer: { mode: "normal", picks: {}, procedure: { pace: "slow" } }, declared: fight("cb2"), cap: 3 });
   await cast(spellInv, r.deps);
@@ -834,6 +888,24 @@ await ta("the ritual dialog shows the Ritual band over the linked locations, ope
   const none = dialogContext(ctx([]), initialState(ctx([])));
   assert.deepEqual([none.ritual.none, none.footer.blocked, none.ritual.noneText.includes("ritualNone"), none.ritual.locations], [true, true, true, []], "no linked location: the button is off and the band says why");
   assert.equal(answerOf(ctx([]), initialState(ctx([]))).ritual.locationUuid, "");
+});
+
+await ta("the gnosis registration puts a worded procedure on the gnosis kind and removes it; the Mortal Wounds press opens the system's window for an owner of the caster, warns any other seat and writes nothing", async () => {
+  const live = await import("../scripts/magic/cast-gnosis-live.mjs");
+  const off = live.registerGnosis({ capAt: () => 2, classFor: () => null });
+  const registered = procedureOfKind("gnosis");
+  assert.ok(registered?.perform && registered.band && registered.buckets && registered.revert && registered.lost, "every member the cast reads");
+  assert.equal(registered.label, "ACKS-MAGIC.gnosis.label");
+  off();
+  assert.equal(procedureOfKind("gnosis"), null);
+  const message = { flags: { "acks-extras": { castCard: { casterUuid: "Actor.c1" } } } };
+  const seen = [];
+  const live2 = (actor) => ({ resolve: (uuid) => (uuid === "Actor.c1" ? actor : null), open: (key, who) => seen.push(["open", key, who]), warn: (text) => seen.push(["warn", text]), say: (key) => key });
+  assert.equal(await live.pressMortalWounds(message, live2({ isOwner: true })), true);
+  assert.equal(await live.pressMortalWounds(message, live2({ isOwner: false })), false, "the GM role owns nothing here: only Foundry's ownership opens it");
+  assert.equal(await live.pressMortalWounds({ flags: {} }, live2(null)), false);
+  assert.deepEqual(seen.map((s) => s[0]), ["open", "warn", "warn"]);
+  assert.equal(seen[0][1], "mortalWounds");
 });
 
 console.log(`\n${n} cast procedure tests passed`);

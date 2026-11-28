@@ -378,6 +378,30 @@ export const liveDeclareDeps = () => ({
   notify: (level, key, data) => ui.notifications?.[level]?.(game.i18n.format(`ACKS-MAGIC.cast.notice.${key}`, data ?? {})),
 });
 
+/** A stored level as a positive number, or none (a blank answer is no level, never a level of 0). */
+const storedLevel = (v) => (Number(v) > 0 ? Number(v) : undefined);
+
+/**
+ * The ctx a lost declaration's procedure is handed: what the cast's own ctx
+ * names (the cast, the levels the declaration stored, where the cast falls and
+ * how a document is read), over the world's reads. A level the declaration did
+ * not store is left out, so the procedure reads the character's own.
+ *
+ * @param {{castId: string, pending?: {invocationLevel?: *, casterLevel?: *}}} record  a pending record as `spellEffectOf` reads it
+ * @param {object} base  the world's reads: `{actor, spell, tradition, classItem, combat, now, roll}`
+ * @param {(uuid: string) => object|null} resolve  reads a document synchronously
+ */
+export function lostContext(record, base, resolve) {
+  return {
+    ...base,
+    castId: record.castId,
+    invocationLevel: storedLevel(record.pending?.invocationLevel),
+    casterLevel: storedLevel(record.pending?.casterLevel),
+    moment: "resolve",
+    resolve,
+  };
+}
+
 /** A lost declaration's tradition procedure is told, once for the cast, on the client that saw the loss. */
 async function procedureLost(actor, record) {
   const spell = fromUuidSync(record.pending.spellUuid);
@@ -385,15 +409,14 @@ async function procedureLost(actor, record) {
   const { classForActor } = await import("../classes/registry.mjs");
   const classItem = classForActor(actor) ?? null;
   const tradition = traditionFor(classItem?.system?.casting, { extras: spell.flags?.[MODULE_ID]?.[FLAG_SPELL] ?? {}, lvl: spell.system?.lvl, class: spell.system?.class })?.tradition ?? null;
-  await runLost(record, {
-    actor,
-    spell,
-    tradition,
-    classItem,
-    combat: game.combats?.get(record.pending.combatId) ?? null,
-    now: () => game.time.worldTime,
-    roll: (formula) => new Roll(formula).evaluateSync().total,
-  });
+  await runLost(
+    record,
+    lostContext(
+      record,
+      { actor, spell, tradition, classItem, combat: game.combats?.get(record.pending.combatId) ?? null, now: () => game.time.worldTime, roll: (formula) => new Roll(formula).evaluateSync().total },
+      (uuid) => fromUuidSync(uuid) ?? null,
+    ),
+  );
 }
 
 /** Lib's states-lost hook: a lost `casting` loses the declaration. */

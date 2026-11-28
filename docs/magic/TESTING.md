@@ -2659,3 +2659,136 @@ The Outcome select on the held-end card and the time-end card. Not walked.
 5. Pick "Control lost: they go" as the Judge. *Observable:* the tokens are deleted, the card reads "The creatures are gone" and draws no select on any seat.
 6. Repeat step 1 with a duration that runs out in place of the damage, then step 2 and step 5. *Observable:* the time-end card (the caster's name, the spell and the count) draws the same select under the same rules; set to "Control lost: they go" it draws the select and its Dismiss no more.
 7. Cast from inside `magic/hostile-party` with the party's token off every scene, so no token can be stood on a scene for the creature, and end the cast hostile. *Observable:* the card reads "Still on the party's roster" for the creature. Pick "Under control". *Observable:* that line is no longer drawn, the creature is still a member on the Order tab, its owners are the caster's owners and its lost mark is clear.
+
+## The invocation throw (gnosis procedure)
+
+A gnostic character's cast of an invocation is the `gnosis` procedure on the
+cast seam (`scripts/magic/cast-gnosis*.mjs`): the Invocation band takes a pace,
+an implement set and a situational modifier; the cast rolls the throw, writes
+the marks and posts the throw, the marks and any mishap on the cast card. Walked
+live because the dice, the writes, the card, the band and the presses are
+exactly what mocked globals cannot reach. Fixtures hold the cast's own state
+(stigma, corruption, set damage), so a step that needs a known shape asserts it
+first.
+
+### Fixtures
+
+- `importer/bta-gnostic-caster`: a character bound to the four-list gnostic
+  class at level 5 and holding one invocation (the importer recipe, "By This
+  Axe invocations and the gnostic classes' lists", builds it). The walk sets the
+  invocation's corruption kind to the one that creates corruption
+  (`flags["acks-extras"].spell.corruption`) and finds the Wisdom score the
+  wounds steps lower and restore.
+- `magic/gnosis-implements`: an item in that character's inventory carrying an
+  implement level (`flags["acks-extras"].ceremony.implementLevel`). The walk names
+  level 3 and casts the invocation at invocation level 2, so the set reaches it;
+  step 2 casts at 4, which it does not. Build it with
+  `api.fixture("magic/gnosis-implements", "Item", {...})`, then `setFlag` the
+  level, and `api.track` the set's uuid only where a step deletes it.
+- By This Axe imported on the world (the performance grid, the pace table, the
+  degrees, the mishap table and the prose tables): the importer recipe's first
+  steps. Nothing in the walk deletes the import.
+- A Player seat that owns the character, a second Player seat that owns nothing,
+  and the GM's seat.
+- The shape asserted at each step's start: the character's
+  `flags["acks-extras"].ceremony` has no stigma and no corruption, and the set's
+  damage is 0. Where it is not, the step clears it with a flag write by the
+  document's own uuid (the character and the set are the walk's).
+
+### Steps
+
+1. **The band.** Open the character's Magic tab as its owner and press the
+   invocation's cast. *Observable:* the cast dialog's Invocation band draws a
+   Pace group (a `<fieldset>` radiogroup with a legend) of three radios named
+   `procedure.pace`, each label showing a glyph and the pace's word, a
+   situational modifier box beside "Set by hand", and a parts line (Target,
+   Wisdom, Pace, Situational, Throw needs). With `game-icons-net` active the
+   glyph is its file (`blacktransparent`), else a Font Awesome icon. Each pace's
+   `data-tooltip-text` names its imported row's page; each part has a tooltip
+   naming where it came from, the Target's naming the grid row and column. Tab to
+   the radios: the focused one's label shows a focus ring. The implement set shows
+   in the bucket under the band with its level and effective level.
+2. **A Player is blocked, the GM is warned.** Set the dialog's invocation level
+   above the set's effective level. *Observable:* the Player's dialog footer
+   reads the bucket's block text and Cast is disabled. The GM's dialog reads the
+   same finding ending "casting anyway" with Cast enabled, and the verdict's
+   tooltip is the page. Press Cast as the GM: the cast runs, the notification is
+   the warning's words, and the card posts.
+3. **A set the seat does not own is dimmed.** As the owner Player, drag into the
+   bucket a world item that carries an implement level and that only the GM owns
+   (an item inside the character inherits the character's ownership, so it has
+   to come from outside; give the Player Observer on it so the drag can read it).
+   *Observable:* the row is dimmed with its reason and is
+   never the pick; with no other set reaching the level, the finding stands as in
+   step 2.
+4. **The pace follows the fight.** Put the character in a begun combat and open
+   the dialog. *Observable:* the hasty radio is preselected, picking another
+   shows the non-hasty finding (a block for a Player, a "casting anyway" warning
+   for the GM) with the pace table's page in its tooltip, and the footer's casting
+   time follows the pace's imported time.
+5. **A success writes corruption and posts the Marks section.** Rig the die for a
+   natural 20 (`CONFIG.Dice.randomUniform` returning 0.025) and cast at the
+   hasty pace outside a fight. *Observable:* one card posts. Its Invocation
+   throw section shows the die, the signed parts, the total, the target and
+   Success, each figure's tooltip naming its source (the pace's page, the
+   Wisdom score, "set by hand" for a situational modifier); its Marks section
+   shows Corruption `from to to`, and Wounds due with a "Mortal Wounds" press
+   where wounds are due (lower the Wisdom score until the line is above 0, restore
+   it after); the character's `ceremony` flag carries the corruption points and
+   the set's damage is unchanged, and the invocation's rows ran.
+6. **The Mortal Wounds press follows ownership.** *Observable:* the press is on
+   the card for the Player who owns the character, and not for the second Player
+   seat that owns nothing (Foundry counts a GM as owner of every document, so the
+   GM's seat draws it too); pressing it
+   opens the system's Mortal Wounds window for the character and writes nothing;
+   after Revert (step 8) the press is gone. The stored message content holds no
+   `magicCastMortalWounds`.
+7. **A failure and a botch write stigma and damage.** Rig a natural die between the
+   pace's botch band and the number the band's parts line says is needed, and
+   cast. *Observable:* the card's throw shows Failure; the Marks section shows
+   Stigma `from to to of limit`; no corruption is written, the invocation's rows did not run, and
+   the set is undamaged. Then rig 0.975 (a natural 1) and cast. *Observable:* Botch,
+   stigma, and "Implements damaged" with the set's effective level before and
+   after (the set's `ceremony` flag carries the damage and the cast's log); the
+   Mishap section shows the mishap throw Passed or Failed and, on a fail, the
+   degree and the imported mishap cell with its page, shown and not run.
+8. **Revert restores everything this cast wrote.** On the card of step 5 and the
+   botch card of step 7, the owner presses Revert. *Observable:* stigma, set
+   damage, corruption points and wounds are back to what the cast found (read
+   the flags), the button and the press are gone, and a later cast's marks stand.
+   The second Player seat, which owns nothing, draws no Revert (the GM's seat does,
+   since Foundry gives it ownership of every document).
+9. **A figure not imported stays blank.** Choose an invocation level the imported
+   grid has no row for (or walk a node whose world holds no import). *Observable:*
+   the Target part is a dash with its tooltip the page reference alone, the
+   verdicts show the grid finding (a block for a Player, "casting anyway" for the
+   GM) with the shipped page in its tooltip, and a GM cast past it posts the throw
+   with no target or outcome, no words saying a figure is missing, and writes
+   nothing. (A table the Judge overrode reads "set by hand" instead of a page.)
+10. **A lost cast posts the minimal card.** Declare the invocation in a begun
+    combat and lose the declaration before the caster's turn (the declaration
+    steps' way). *Observable:* one card posts with the line "Invocation lost:
+    thrown as a botch.", an Invocation throw with no die, Botch, the Marks
+    (stigma, damage) and the Mishap sections, and no corruption; Revert on it
+    restores the stigma and the damage; a second sight of the loss posts nothing
+    more.
+
+### Drive mechanics
+
+- The cast is pressed from the Magic tab's `data-action="spellCast"`; the band is
+  `.acks-extras-gnosis` inside the dialog; read the pace by
+  `input[name="procedure.pace"]:checked`, the modifier by
+  `input[name="procedure.situational"]`, a tooltip by the `data-tooltip-text`
+  attribute (a script cannot hover).
+- Rigging: `CONFIG.Dice.randomUniform = () => next` with 0.025 a natural 20 and
+  0.975 a natural 1 on core 14. A cast with a mishap asks for up to two more
+  dice, one per call, so queue them; restore the original function in the step's
+  `finally`.
+- A card is found by its cast id on the flag `castCard`; the press by
+  `[data-action="magicCastMortalWounds"]` in the Player's rendering.
+
+### Teardown
+
+Every card the run posted is tracked by its id as it is made and swept with
+`sweepTracked`. The fixtures stay: clear the character's `ceremony` flag and the
+set's damage by their own uuids at the end, restore the Wisdom score, and restore `CONFIG.Dice.randomUniform`.

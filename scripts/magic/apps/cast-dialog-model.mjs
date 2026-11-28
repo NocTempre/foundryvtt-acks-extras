@@ -703,9 +703,9 @@ export function dialogContext(ctx, state = {}, { modeLabel = (k) => k, visibilit
       verdicts: [
         ...verdicts.map((v) => ({
           severity: v.severity,
-          // A finding a procedure worded itself reads in its own words.
-          text: v.notice || loc(`notice.${v.severity === "block" ? "blocked" : "verdict"}.${v.key}`, { name: ctx.caster?.name ?? "", names: (v.out ?? []).map((o) => o.name).join(", "), max: v.max ?? "", over: v.over ?? "" }),
-          tip: v.key === "outOfRange" ? rangeTip(v, cite) : (v.key === "tooManyTargets" || v.key === "summonCount") && cite ? loc("tip.cite", { cite }) : "",
+          // A finding a procedure worded itself reads in its own words: a Judge's warning in the Judge's wording where it has one.
+          text: (v.severity === "warn" && v.warn) || v.notice || loc(`notice.${v.severity === "block" ? "blocked" : "verdict"}.${v.key}`, { name: ctx.caster?.name ?? "", names: (v.out ?? []).map((o) => o.name).join(", "), max: v.max ?? "", over: v.over ?? "" }),
+          tip: v.tip || (v.key === "outOfRange" ? rangeTip(v, cite) : (v.key === "tooManyTargets" || v.key === "summonCount") && cite ? loc("tip.cite", { cite }) : ""),
         })),
         ...heldLine,
       ],

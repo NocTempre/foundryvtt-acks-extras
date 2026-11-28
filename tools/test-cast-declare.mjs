@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 globalThis.foundry = { utils: { escapeHTML: (s) => String(s) } };
 globalThis.game = { i18n: { format: (key) => key, localize: (key) => key } };
 
-const { lapseRound, turnEnded, staleDeclarations, checkDeclareFlagRequest, declareCast, endDeclaration, onStatesLost, ANSWER_FIELDS, answerStored, answerFromPending, lostItemPlan, checkLostItemRequest, stripLostItem, registerCastDeclare } = await import("../scripts/magic/cast-declare.mjs");
+const { lapseRound, turnEnded, staleDeclarations, checkDeclareFlagRequest, declareCast, endDeclaration, onStatesLost, ANSWER_FIELDS, answerStored, answerFromPending, lostItemPlan, checkLostItemRequest, stripLostItem, registerCastDeclare, lostContext } = await import("../scripts/magic/cast-declare.mjs");
 const { LOST_ITEM_HANDLER } = await import("../scripts/magic/constants.mjs");
 const { castMoment, declarationOf, MOMENT } = await import("../scripts/magic/cast-moment.mjs");
 const { spellEffectOf } = await import("../scripts/magic/spell-effect.mjs");
@@ -403,6 +403,16 @@ await ta("the live hooks strike a deleted item, and an emptied stack, from every
   held = null;
   assert.equal((await executeAsGM(LOST_ITEM_HANDLER, { itemUuid: "Actor.a.Item.7" })).ok, true, "an item that is no longer there is struck too");
   assert.deepEqual(bucketsOf(other2), { kit: [] });
+});
+
+t("a lost declaration's procedure is handed the cast's id, the levels the declaration stored, the moment and a reader; a blank or zero level is none, never a level of 0", () => {
+  const resolve = () => null;
+  const base = { actor: "a", spell: "s" };
+  const ctx = lostContext({ castId: "c1", pending: { invocationLevel: 3, casterLevel: "7" } }, base, resolve);
+  assert.deepEqual([ctx.castId, ctx.invocationLevel, ctx.casterLevel, ctx.moment, ctx.resolve, ctx.actor], ["c1", 3, 7, "resolve", resolve, "a"]);
+  const blank = lostContext({ castId: "c2", pending: { invocationLevel: null, casterLevel: "" } }, base, resolve);
+  assert.deepEqual([blank.invocationLevel, blank.casterLevel], [undefined, undefined], "left for the procedure to read the character's own");
+  assert.equal(lostContext({ castId: "c3", pending: { casterLevel: 0 } }, base, resolve).casterLevel, undefined);
 });
 
 console.log(`\n${n} cast-declare tests passed`);

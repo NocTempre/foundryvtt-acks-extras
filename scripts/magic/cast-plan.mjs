@@ -59,9 +59,9 @@ export const VERDICT = Object.freeze({
  * @param {number|null} [from.count]  the target count the import read, a cap; null where it was left blank
  * @param {{counts: Record<string, number|null>, assigned?: Record<string, number>}|null} [from.instances]  by row key, each thrown row's instance count (`cast-instances.mjs`) and how many throws the seat's split assigns; a thrown row with no count here counts as one
  * @param {{value: number|null, cap: number|null, reads?: boolean}|null} [from.invocation]  `invocationLevel`'s answer with `reads`: a level above the tradition's cap and a level a row or figure reads and nothing sets are each a verdict (`invocationFindings`)
- * @param {Array<{key: string, notice: string}>} [from.procedure]  the findings the tradition's procedure adds (`cast-procedure.mjs`); each takes this plan's severity and carries its own text
+ * @param {Array<{key: string, notice: string, warn?: string, tip?: string}>} [from.procedure]  the findings the tradition's procedure adds (`cast-procedure.mjs`); each takes this plan's severity and carries its own text (`warn` is the Judge's wording, `tip` the page)
  * @param {{count: number|null, ceiling: number|null, refused?: {reason: string, notice: string}|null}|null} [from.summon]  a summoning's answer: the count asked and its ceiling at the caster level (`summonCeilingFor`), where a count above a stated ceiling is `summonCount`; `refused` is a refusal lib's request check gave before any click, which lib gives again at the placement to every seat, so it blocks a Judge too and carries lib's own words
- * @returns {Array<{key: string, severity: "block"|"warn", conditions?: string[], out?: object[], limit?: number, parts?: object[], max?: number, over?: number, notice?: string}>}
+ * @returns {Array<{key: string, severity: "block"|"warn", conditions?: string[], out?: object[], limit?: number, parts?: object[], max?: number, over?: number, notice?: string, warn?: string, tip?: string}>}
  */
 export function castVerdicts({ capacity, offList = false, targets = [], rows = [], statuses = [], isGM = false, bearers = targets.length, held = false, moment = MOMENT.free, declaration = null, range = null, count = null, instances = null, invocation = null, procedure = [], summon = null } = {}) {
   const severity = isGM ? "warn" : "block";
@@ -89,7 +89,7 @@ export function castVerdicts({ capacity, offList = false, targets = [], rows = [
   for (const finding of invocationFindings(invocation)) out.push({ ...finding, severity });
   // A time longer than a round is cast outside the initiative order: a Player is stopped and a Judge's cast resolves at its confirm.
   if (moment === MOMENT.long) out.push({ key: VERDICT.longCast, severity });
-  for (const found of procedure ?? []) out.push({ key: found.key, severity, notice: found.notice ?? "" });
+  for (const found of procedure ?? []) out.push({ key: found.key, severity, notice: found.notice ?? "", ...(found.warn ? { warn: found.warn } : {}), ...(found.tip ? { tip: found.tip } : {}) });
   const asked = Number(summon?.count);
   const ceiling = Number(summon?.ceiling);
   if (summon?.count != null && summon?.ceiling != null && Number.isFinite(asked) && Number.isFinite(ceiling) && ceiling > 0 && asked > ceiling) out.push({ key: VERDICT.summonCount, severity, max: ceiling, over: asked - ceiling });

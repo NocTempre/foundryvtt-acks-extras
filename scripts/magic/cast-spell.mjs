@@ -976,8 +976,11 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
   const verdicts = verdictsFor(mode, answer.picks, level.value, answer.allocation, invocation.value, answer.procedure, summon);
   const stop = verdicts.find((v) => v.severity === "block");
   const detail = (v) => ({ name: caster.name, names: (v.out ?? []).map((t) => t.name).join(", "), max: v.max ?? "", over: v.over ?? "" });
-  // A finding a procedure worded itself is told in its own words; every other has a key of the cast's own.
-  const tell = (v, prefix) => (v.notice ? (deps.notifyText ?? ((level, text) => ui.notifications?.[level]?.(text)))("warn", v.notice) : deps.notify("warn", `${prefix}.${v.key}`, detail(v)));
+  // A finding a procedure worded itself is told in its own words (a Judge's warning in the Judge's wording where it has one); every other has a key of the cast's own.
+  const tell = (v, prefix) => {
+    const words = (v.severity === "warn" && v.warn) || v.notice;
+    return words ? (deps.notifyText ?? ((level, text) => ui.notifications?.[level]?.(text)))("warn", words) : deps.notify("warn", `${prefix}.${v.key}`, detail(v));
+  };
   if (blocked(verdicts)) {
     tell(stop, "blocked");
     return { ok: false, reason: stop.key };
@@ -1030,8 +1033,9 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
   }
 
   const castId = deps.castId();
-  // How long a cast over a round takes, for its card.
-  const longTime = moment === MOMENT.long ? timeAt(mode, invocation.value, level.value, answer.procedure) : null;
+  // The cast's time, for its card: named where it runs over a round and wherever the tradition's own time stood in place of the spell's.
+  const standing = timeAt(mode, invocation.value, level.value, answer.procedure);
+  const longTime = standing && (moment === MOMENT.long || standing !== spellTime) ? standing : null;
   const card = {
     castId,
     spellUuid: spell.uuid,
@@ -1040,7 +1044,7 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
     casterName: caster.name,
     mode,
     picks: answer.picks ?? {},
-    // A cast longer than a round names its time, and whose time it is.
+    // A cast longer than a round, or one whose time its tradition's procedure set, names its time and whose time it is.
     ...(longTime ? { castingTime: { value: longTime.value ?? null, unit: longTime.unit ?? "", source: longTime === spellTime ? "spell" : "procedure" } } : {}),
     // The level with the abilities' deltas on it, and the parts that made it: the relay trusts this value.
     casterLevel: { value: level.value, source: level.source, base: level.base, parts: level.parts, listed: level.listed },
@@ -1086,7 +1090,7 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
   // The tradition's procedure performs once the cast has its id and before its first row. What it returned is on the card; a step it did not take, or threw in, posts only its section.
   if (procedure?.perform) {
     const done = await runPerform(procedure, { ...procCtx(invocation.value, level.value, moment), castId }, procedureAnswer);
-    card.procedure = { kind: procedureKind, section: done.section, undo: done.undo };
+    card.procedure = { kind: procedureKind, sections: done.sections, undo: done.undo };
     rolls.push(...done.rolls);
     if (!done.proceed) {
       const message = await deps.post({ ...card, lines: done.failed ? [loc("line.procedureFailed")] : [] }, { rolls, mode: answer.visibility || "public", speaker: deps.speaker?.(caster) });

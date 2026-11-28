@@ -30,6 +30,8 @@ import {
 import { registerCastSummon, castSummon } from "./cast-summon.mjs";
 import { registerCastSpell, castReading } from "./cast-spell.mjs";
 import { registerCastGate } from "./cast-gate.mjs";
+import { registerGnosis } from "./cast-gnosis-live.mjs";
+import { GNOSIS_BAND_TEMPLATE } from "./cast-gnosis.mjs";
 import { registerCastProcedure, procedureOfKind } from "./cast-procedure.mjs";
 import { implementsBucket, IMPLEMENTS_KEY } from "./cast-implements.mjs";
 import { powerApi, registerPower } from "./power-ledger-live.mjs";
@@ -130,6 +132,7 @@ Hooks.once("init", () => {
       `modules/${MODULE_ID}/templates/magic/tab-mechanics.hbs`,
       `modules/${MODULE_ID}/templates/magic/cast-dialog.hbs`,
       `modules/${MODULE_ID}/templates/magic/cast-dialog-footer.hbs`,
+      GNOSIS_BAND_TEMPLATE,
       LEVEL_VALUE_PARTIAL,
       `modules/${MODULE_ID}/templates/lib/effect-row-editor.hbs`,
       ...RESEARCH_TEMPLATES,
@@ -148,6 +151,12 @@ Hooks.once("init", () => {
     registerCastSpell({ classFor: classForActor });
   } catch (err) {
     console.error(`${MODULE_ID} | the spell cast could not register`, err);
+  }
+  // The ceremonial invocation throw: the gnostic tradition's procedure on the cast, and the Mortal Wounds press of its card.
+  try {
+    registerGnosis({ capAt: casting.traditionCapAt, classFor: classForActor });
+  } catch (err) {
+    console.error(`${MODULE_ID} | the gnosis procedure could not register`, err);
   }
   // A spell the cast window declines, cast by a class that casts from a list, is refused a Player and spends the list's slot.
   try {

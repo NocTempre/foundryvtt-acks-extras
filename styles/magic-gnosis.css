@@ -1,0 +1,98 @@
+/* The gnosis procedure's band in the cast dialog (templates/magic/cast-gnosis-band.hbs). */
+
+.acks-extras-gnosis {
+  display: flex;
+  flex-direction: column;
+  gap: var(--acks-sp-2);
+  min-width: 0;
+}
+
+.acks-extras-gnosis__paces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--acks-sp-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.acks-extras-gnosis__paces > legend {
+  padding: 0;
+  font-size: var(--acks-fs-label);
+  color: var(--acks-ink-soft);
+}
+
+.acks-extras-gnosis__pace {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--acks-sp-2);
+  padding: var(--acks-sp-2) var(--acks-sp-3);
+  border: var(--acks-rule-hair) solid var(--acks-ink-faint);
+  cursor: pointer;
+  min-width: 0;
+}
+
+.acks-extras-gnosis__pace.is-selected {
+  border-color: var(--acks-ink);
+  font-weight: bold;
+}
+
+/* The radio is clipped, not hidden, so it keeps keyboard focus; the label carries the ring. */
+.acks-extras-gnosis__radio {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.acks-extras-gnosis__pace:has(.acks-extras-gnosis__radio:focus-visible) {
+  outline: var(--acks-rule-heavy) solid var(--acks-ink);
+  outline-offset: 2px;
+}
+
+.acks-extras-gnosis__glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+}
+
+/* A game-icons file takes the label's own ink: the file is a mask over the text colour. */
+.acks-extras-gnosis__mask {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: currentColor;
+  mask: var(--acks-extras-gnosis-glyph) center / contain no-repeat;
+  -webkit-mask: var(--acks-extras-gnosis-glyph) center / contain no-repeat;
+}
+
+.acks-extras-gnosis__fig,
+.acks-extras-gnosis__time {
+  font-size: var(--acks-fs-label);
+  color: var(--acks-ink-soft);
+}
+
+.acks-extras-gnosis__parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--acks-sp-1) var(--acks-sp-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--acks-fs-label);
+  color: var(--acks-ink-soft);
+}
+
+.acks-extras-gnosis__parts > li {
+  display: inline-flex;
+  gap: var(--acks-sp-2);
+}

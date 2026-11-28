@@ -4260,12 +4260,14 @@ tracked or swept.
    *Observable:* each class's Casting tab shows its gnosis row's spell list:
    four entries on one class, one on the other, each opening the spell
    from step 1.
-3. Give a test character one of those classes and cast one invocation from
-   its sheet, with nothing targeted.
-   *Observable:* the cast takes the ordinary spell path and runs no
-   invocation effect row: the owner's answers A and B in magic DECISIONS,
-   2026-11-18, "Gnosis and ceremony: the By This Axe groundwork and the 3c
-   rulings". Record which card posts and what the record carries.
+3. Give a test character one of those classes and, from its sheet's Magic tab,
+   press the cast of one invocation, with nothing targeted.
+   *Observable:* the cast dialog opens on the Invocation band (the gnosis
+   procedure: a Pace radiogroup, the situational modifier, the implement set
+   bucket and the parts of the throw), not core's card; the throw's walk is
+   magic TESTING, "The invocation throw (gnosis procedure)". The sheet lists
+   the invocation under the gnostic list's heading, and the Magic tab is
+   there for a character with neither a spell switch nor a pool.
 
 ### Teardown
 

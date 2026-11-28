@@ -241,6 +241,23 @@ t("with no set reaching the level the bucket's finding is noSetReaches, worded b
   assert.deepEqual([unset.picked, unset.findings], [null, []]);
 });
 
+t("the finding carries the Judge's own wording; a set the seat does not own is listed and dimmed, is never the pick and leaves the finding standing", () => {
+  const [none] = bucketStates(bucketProcedure(), ctxFor(5), {});
+  assert.match(none.findings[0].warn, /noSetReachesWarn|.*"needed":5/, "the warning is the bucket's own, apart from the block");
+  const theirs = { ...set("t", 4), isOwner: false };
+  docs.set(theirs.uuid, theirs);
+  const held = { buckets: { implements: [{ uuid: theirs.uuid, qty: 1, fit: "" }, { uuid: "Actor.c1.Item.a", qty: 1, fit: "" }] } };
+  const [state] = bucketStates(bucketProcedure(), ctxFor(3), held);
+  assert.equal(state.picked, null, "the only set that reaches is not the seat's to write");
+  assert.deepEqual(state.findings.map((f) => f.key), ["noSetReaches"], "so the cast is judged as having no set that reaches");
+  const view = bucketStates(bucketProcedure(), ctxFor(3), {})[0].policy;
+  assert.equal(view.usable({ doc: theirs }), false);
+  assert.match(view.accepts.reason({}, theirs), /notOwned/);
+  assert.equal(view.usable({ doc: { ...set("o", 4), isOwner: true } }), true, "an owned set reaches as before");
+  assert.equal(view.usable({ doc: SETS.b }), true, "a document that states no ownership is the seat's own");
+  docs.delete(theirs.uuid);
+});
+
 t("the seat's pick stands while its set still reaches the level and the pick opens again when it no longer does; a dropped set is a row, and a uuid the world no longer holds is left out", () => {
   const held = { buckets: { implements: [{ uuid: "Actor.c1.Item.a", qty: 1, fit: "" }, { uuid: "Actor.c1.Item.d", qty: 1, fit: "" }, { uuid: "Actor.c1.Item.gone", qty: 1, fit: "" }] }, picked: { implements: "Actor.c1.Item.d" } };
   const [state] = bucketStates(bucketProcedure(), ctxFor(3), held);

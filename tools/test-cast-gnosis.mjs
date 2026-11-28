@@ -12,6 +12,8 @@
 import assert from "node:assert/strict";
 
 const G = await import("../scripts/magic/cast-gnosis.mjs");
+const W = await import("../scripts/magic/cast-gnosis-words.mjs");
+const fs = await import("node:fs");
 const S = await import("../scripts/magic/ceremony-state.mjs");
 const { readCeremonyTables } = await import("../scripts/magic/ceremony-tables.mjs");
 const { resolveCeremony } = await import("../scripts/magic/ceremony.mjs");
@@ -559,6 +561,139 @@ t("the band names its partial and answers the paces and the parts of the throw",
   assert.equal(need.value, 12 - (0 + 1 + 2), "what the natural roll must reach");
   assert.equal(w.proc.label, `${ROOT}.label`);
   assert.equal(w.proc.buckets(w.ctx({ moment: "free" }), {}).length, 1);
+});
+
+/* ------------------------- the words, against the real lang ------------------------- */
+
+const LANG = JSON.parse(fs.readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
+
+/** The live formatter's stand-in: the shipped string, every {name} it formats given, and a key that is not shipped refused. */
+const realLoc = (key, data = {}) => {
+  assert.ok(Object.hasOwn(LANG, key), `a shipped string exists for ${key}`);
+  return LANG[key].replace(/\{(\w+)\}/g, (_m, name) => {
+    assert.ok(name in data, `${key} formats {${name}} and the data gives it`);
+    return String(data[name]);
+  });
+};
+
+/** Every value of a worded thing is text or a number, and no string carries what a missing value leaves behind. */
+function assertClean(value, what, path = "") {
+  if (Array.isArray(value)) return value.forEach((v, i) => assertClean(v, what, `${path}[${i}]`));
+  if (value && typeof value === "object") return Object.entries(value).forEach(([k, v]) => assertClean(v, what, `${path}.${k}`));
+  assert.notEqual(value, null, `${what}${path} is not null`);
+  assert.notEqual(value, undefined, `${what}${path} is not undefined`);
+  if (typeof value === "string") assert.doesNotMatch(value, /undefined|null|\[object|NaN|\{\w*\}/, `${what}${path}: "${value}"`);
+  if (typeof value === "number") assert.ok(Number.isFinite(value), `${what}${path}`);
+}
+
+await ta("every section a cast makes is worded from the shipped strings, whatever the outcome or the tables, with no missing value showing", async () => {
+  const casts = {
+    success: { w: world({ queue: [18], score: 5 }), answer: { pace: "hasty" } },
+    failure: { w: world({ queue: [8] }), answer: { pace: "hasty" } },
+    botch: { w: world({ queue: [2, 3, 3] }), answer: { pace: "hasty" } },
+    botchPassed: { w: world({ queue: [2, 20] }), answer: { pace: "hasty" } },
+    blankTarget: { w: world({ queue: [10] }), answer: { pace: "hasty" }, level: 4 },
+    noSet: { w: world({ queue: [2, 3, 3] }), answer: { pace: "hasty" }, noPick: true },
+    noProse: { w: world({ queue: [18], tables: tablesOf(["botchProse", "corruptionProse", "purificationProse"]) }), answer: { pace: "hasty" } },
+    byHand: { w: world({ queue: [8], tables: tablesOf([], {}, ["performanceGrid", "paceTable", "purificationProse"]) }), answer: { pace: "regular", situational: "2" } },
+  };
+  for (const [name, { w, answer, level, noPick }] of Object.entries(casts)) {
+    const out = await w.proc.perform(w.ctx(level ? { invocationLevel: level } : {}), { ...(noPick ? {} : w.pick), ...answer });
+    const worded = W.wordSections(out.sections, realLoc);
+    assertClean(worded, name);
+    assert.deepEqual(worded.map((x) => x.title), out.sections.map((x) => realLoc(x.titleKey)));
+    for (const row of worded.flatMap((x) => x.rows)) assert.equal(typeof row.name === "string" && row.name.length > 0, true, name);
+  }
+  const again = world({ queue: [18], score: 5 });
+  const ok = W.wordSections((await again.proc.perform(again.ctx({ castId: "again" }), { ...again.pick, pace: "hasty" })).sections, realLoc);
+  const throwRow = ok[0].rows[0];
+  assert.deepEqual([throwRow.target, throwRow.outcome, throwRow.emphasis], [12, realLoc(`${ROOT}.outcome.success`), "success"]);
+  assert.match(throwRow.detail, /18/, "the die rolled is on the row");
+  assert.match(throwRow.targetTooltip, /Cite performanceGrid/, "the target's page is in its tooltip");
+});
+
+t("a wounds row keeps its press as a name and never a button, and a figure not imported is blank with the shipped page alone in its tooltip", () => {
+  const sections = [
+    {
+      key: "marks",
+      titleKey: `${ROOT}.section.marks`,
+      rows: [
+        { key: "wounds", nameKey: `${ROOT}.row.wounds`, detail: { key: `${ROOT}.row.woundsDetail`, data: { wounds: 1, cap: 2 } }, total: 1, reason: null, press: "mortalWounds", tips: { total: [{ key: `${ROOT}.tip.wounds`, data: { score: 5, cap: 2 } }] } },
+        { key: "stigma", nameKey: `${ROOT}.row.stigma`, detail: null, total: null, reason: "noFigure", tips: { total: [{ key: `${ROOT}.tip.cite`, data: { cite: null, figure: "stigmaOnFailure" } }] } },
+      ],
+    },
+  ];
+  const [marks] = W.wordSections(sections, realLoc);
+  assert.deepEqual([marks.rows[0].press, "actions" in marks.rows[0], marks.rows[0].total], ["mortalWounds", false, "1"]);
+  assert.deepEqual([marks.rows[1].total, marks.rows[1].detail, marks.rows[1].tooltipText], ["—", "", realLoc(`${ROOT}.tip.cite`, { cite: realLoc(`${ROOT}.cite.stigmaOnFailure`) })]);
+});
+
+t("a figure read off a table is in its tooltip as imported, a table set by hand says so, and a blank part is a dash", () => {
+  const frag = (key, data) => W.fragmentText({ key: `${ROOT}.${key}`, data }, realLoc);
+  assert.equal(frag("tip.cite", { cite: "Test p. 9", figure: "grid" }), realLoc(`${ROOT}.tip.cite`, { cite: "Test p. 9" }));
+  assert.equal(frag("tip.cite", { cite: "Test p. 9", figure: "grid", byHand: true }), realLoc(`${ROOT}.tip.cite`, { cite: realLoc(`${ROOT}.tip.byHand`) }), "set by hand, no page");
+  assert.match(frag("tip.part.pace", { value: -2, cite: "Test p. 9", byHand: false }), /-2 \(Test p\. 9\)/);
+  assert.match(frag("tip.part.wisdom", { value: 1, score: null, cite: null, byHand: false }), /—/, "a Wisdom score the sheet holds none of is a dash");
+  assert.match(frag("tip.botchBand", { min: 1, max: 3 }), /1-3/);
+  assert.match(frag("tip.botchBand", { min: null, max: 3 }), /<= 3/);
+  assert.match(frag("row.throwDetail", { pace: "hasty", parts: [{ key: "pace", value: -2 }, { key: "wisdom", value: 1 }] }), /Hasty: Pace -2, Wisdom \+1/);
+  assert.match(frag("tip.gridIncludes", { parts: ["invokerAbilities", "supplementBonus"] }), /invoker's abilities, a supplementary bonus/);
+  assert.equal(W.fragmentText(null, realLoc), "");
+});
+
+t("the band is worded for the dialog: each pace has its word and glyph (the game-icons file where that module is active, else Font Awesome), each part a tooltip, and a blank figure is empty or a dash", () => {
+  const w = world();
+  const made = w.proc.band(w.ctx({ moment: "free" }), { situational: "2" });
+  const icons = W.wordBand(made.context, realLoc, { icons: true });
+  const plain = W.wordBand(made.context, realLoc, { icons: false });
+  assertClean(icons, "band");
+  assert.deepEqual(icons.paces.map((p) => [p.key, p.selected, p.word]), [["hasty", false, "Hasty"], ["regular", true, "Regular"], ["methodical", false, "Methodical"]]);
+  assert.ok(icons.paces.every((p) => /^modules\/game-icons-net\/blacktransparent\/[a-z-]+\.svg$/.test(p.glyph.src) && !p.glyph.fa));
+  assert.ok(plain.paces.every((p) => /^fa-/.test(p.glyph.fa) && !p.glyph.src));
+  assert.ok(icons.paces.every((p) => p.tip.length > 0), "each option's tooltip names its row's page");
+  assert.equal(icons.paces[0].time, "7 weeks", "the time cell is cleaned of its footnote mark");
+  assert.deepEqual(icons.parts.map((p) => p.key), ["target", "wisdom", "pace", "situational", "needs"]);
+  assert.ok(icons.parts.every((p) => p.tip.length > 0), "each part names where it came from");
+  assert.equal(icons.situational, "2");
+  const blank = world({ tables: tablesOf(["performanceGrid", "paceTable"]) }).proc.band(w.ctx({ moment: "free" }), {});
+  const empty = W.wordBand(blank.context, realLoc);
+  assertClean(empty, "blank band");
+  assert.deepEqual(empty.paces.map((p) => [p.modifier, p.time]), [["", ""], ["", ""], ["", ""]], "an unread pace row shows empty");
+  assert.equal(empty.parts.find((p) => p.key === "target").value, "—");
+});
+
+await ta("wordGnosis answers perform in the card's sections and band in text, leaves every other member the procedure's own, and wordCard words a lost card", async () => {
+  const w = world({ queue: [18, 3, 3] });
+  const worded = W.wordGnosis(w.proc, { loc: realLoc, icons: () => true });
+  assert.equal(worded.label, w.proc.label);
+  assert.deepEqual(Object.keys(worded).sort(), Object.keys(w.proc).sort());
+  const out = await worded.perform(w.ctx(), { ...w.pick, pace: "hasty" });
+  assert.deepEqual([out.proceed, out.sections[0].title], [true, realLoc(`${ROOT}.section.throw`)]);
+  assert.equal(typeof worded.band(w.ctx({ moment: "free" }), {}).context.paces[0].word, "string");
+  await w.proc.lost({ actor: w.actor, spell: w.spell, tradition: { key: "tr" }, classItem: { name: "class" } }, { castId: "lostW", pending: { spellUuid: "Item.sp1", invocationLevel: 2, casterLevel: 3, procedure: { ...w.pick, pace: "hasty" } } });
+  const card = W.wordCard(w.posts[0].card, realLoc);
+  assertClean(card.procedure.sections, "lost card");
+  assert.equal(card.procedure.kind, "gnosis");
+  assert.equal(card.procedure.sections[0].rows[0].emphasis, "failure");
+});
+
+t("a finding with no table to cite shows the shipped page of its figure; one a Judge's hand set shows none", () => {
+  const found = G.gnosisFindings(
+    [{ key: "targetBlank", cite: null, byHand: false }, { key: "paceNotImported", pace: "hasty", missing: ["row"], cite: null, byHand: false }, { key: "nonHastyInCombat", pace: "regular" }, { key: "stigmaAtThreshold", stigma: 2, threshold: 2 }],
+    { loc: realLoc, tables: null },
+  );
+  assert.deepEqual(found.map((x) => x.tip), [realLoc(`${ROOT}.cite.grid`), realLoc(`${ROOT}.cite.pace`), realLoc(`${ROOT}.cite.pace`), ""]);
+  assertClean(found.map((x) => [x.notice, x.warn]), "findings");
+  assert.match(found[0].warn, /anyway/, "a Judge's line ends anyway");
+  assert.doesNotMatch(found[0].notice, /anyway/);
+  assert.equal(G.gnosisFindings([{ key: "targetBlank", cite: null, byHand: true }], { loc: realLoc })[0].tip, "");
+});
+
+t("every reason a mark is not written, every figure's shipped page and every pace and outcome word has a string", () => {
+  for (const reason of ["noFigure", "replay", "failed", "notOwner", "noSet", "setLost"]) assert.ok(realLoc(`${ROOT}.reason.${reason}`));
+  for (const figure of ["damageOnBotch", "creates", "stigmaOnFailure", "souls", "rest", "rite", "grid", "pace", "degrees", "mishap"]) assert.match(realLoc(`${ROOT}.cite.${figure}`), /p\. \d+/);
+  for (const key of ["hasty", "regular", "methodical"]) assert.ok(realLoc(`${ROOT}.pace.${key}`));
+  for (const key of ["success", "failure", "botch", "passed", "failed"]) assert.ok(realLoc(`${ROOT}.outcome.${key}`));
 });
 
 console.log(`\n${n} cast-gnosis tests passed`);

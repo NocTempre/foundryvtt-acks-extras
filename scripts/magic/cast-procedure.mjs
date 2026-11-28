@@ -13,11 +13,16 @@
  * - `band(ctx, answer)`: `{template, context}`, a partial and its context, for a
  *   band no field spec can say. A control in it named `procedure.<key>` is read
  *   back under `<key>` of the procedure's answer.
- * - `verdicts(ctx, answer)`: `[{key, notice}]`, findings with the text a seat
- *   reads; the plan (`castVerdicts`) gives each its severity.
+ * - `verdicts(ctx, answer)`: `[{key, notice, warn?, tip?}]`, findings with the text a
+ *   seat reads: `notice` is a Player's block, `warn` the Judge's own words for the
+ *   same finding (`notice` where it has none), `tip` the page it answers to; the
+ *   plan (`castVerdicts`) gives each its severity.
  * - `castingTime(ctx, answer)`: a casting time as the spell's flag holds one
  *   (`{shape, value, unit}`), or nothing to leave the spell's own.
- * - `perform(ctx, answer)`: `{proceed, section, rolls, undo}`.
+ * - `perform(ctx, answer)`: `{proceed, sections, rolls, undo}`; `sections` are roll-card
+ *   sections (`{title, titleTooltip?, rows}`, already localized; a row may carry
+ *   `press`, the name of a press the card draws for a seat that owns the caster),
+ *   and `section` is accepted as the one.
  * - `lost(ctx, declaration)` and `revert(ctx, undo)`.
  * - `buckets(ctx)`: `[{key, policy, initial}]`, the inventory buckets the cast
  *   asks for; the answer carries them as `buckets`. `initial` is the list a bucket
@@ -28,7 +33,7 @@
  *   and the pick rides the answer as `picked[key]`; `opens(rows, ctx)` is the uuid
  *   the pick opens on; `usable(row, ctx)` says whether a row may be the pick;
  *   `rowView(entry, row)` is a row's caption, diamonds, dimming and reason;
- *   `verdicts(rows, picked, ctx)` are `[{key, notice}]` findings the plan ranks;
+ *   `verdicts(rows, picked, ctx)` are `[{key, notice, warn?, tip?}]` findings the plan ranks;
  *   `legend`, `icon`, `dropText` and `emptyText` word the bucket, already localized.
  * - `label`: a lang key, owned by the tradition, that names the band's heading
  *   ("Invocation" and its kin); a string, not a function. Without one the
@@ -68,6 +73,9 @@ const registry = new Map();
 
 /** The casts whose `lost` has run on this client. */
 const lostRan = new Set();
+
+/** A finding as the plan reads it: `warn` and `tip` ride along only where the procedure gave them. */
+const findingOf = (v) => ({ key: v.key, notice: String(v.notice ?? ""), ...(v.warn ? { warn: String(v.warn) } : {}), ...(v.tip ? { tip: String(v.tip) } : {}) });
 
 /** Run a member of a procedure; a throw is logged and answers `fallback`, so a faulty procedure never takes the dialog down. */
 function guard(member, fn, fallback) {
@@ -217,7 +225,7 @@ export async function withoutMissing(answer, holds) {
  * @param {object|null} procedure
  * @param {object} ctx  carries `resolve(uuid)`; with none, every listed uuid is taken as held
  * @param {object} [held]  the answer as the seat holds it
- * @returns {Array<{key: string, policy: object, rows: object[], list: object[], picked: string|null, findings: Array<{key: string, notice: string}>}>}
+ * @returns {Array<{key: string, policy: object, rows: object[], list: object[], picked: string|null, findings: Array<{key: string, notice: string, warn?: string, tip?: string}>}>}
  */
 export function bucketStates(procedure, ctx, held = {}) {
   if (!procedure?.buckets) return [];
@@ -244,7 +252,7 @@ export function bucketStates(procedure, ctx, held = {}) {
       picked = stands ? row.uuid : (guard("opens", () => policy.opens?.(rows, ctx), null) ?? null);
     }
     const found = guard("verdicts", () => policy.verdicts?.(rows, picked, ctx), []);
-    const findings = (Array.isArray(found) ? found : []).filter((v) => v && typeof v.key === "string" && v.key).map((v) => ({ key: v.key, notice: String(v.notice ?? "") }));
+    const findings = (Array.isArray(found) ? found : []).filter((v) => v && typeof v.key === "string" && v.key).map(findingOf);
     out.push({ key, policy, rows, list: rows.map(({ uuid, qty, fit }) => ({ uuid, qty, fit })), picked, findings });
   }
   return out;
@@ -290,7 +298,7 @@ export function storedProcedure(v) {
  * @param {object|null} procedure
  * @param {object} ctx
  * @param {object} [raw]  the answer as the seat holds it
- * @returns {{specs: object[], answer: object, band: {template: string, context: object}|null, buckets: ReturnType<typeof bucketStates>, findings: Array<{key: string, notice: string}>}|null} null where there is no procedure; `findings` are the buckets' own verdicts
+ * @returns {{specs: object[], answer: object, band: {template: string, context: object}|null, buckets: ReturnType<typeof bucketStates>, findings: Array<{key: string, notice: string, warn?: string, tip?: string}>}|null} null where there is no procedure; `findings` are the buckets' own verdicts
  */
 export function procedureView(procedure, ctx, raw = {}) {
   if (!procedure) return null;
@@ -311,14 +319,14 @@ export function procedureView(procedure, ctx, raw = {}) {
 }
 
 /**
- * The findings a procedure adds to a cast, as `{key, notice}`; the plan gives
- * each its severity.
- * @returns {Array<{key: string, notice: string}>}
+ * The findings a procedure adds to a cast, as `{key, notice, warn?, tip?}`; the plan
+ * gives each its severity.
+ * @returns {Array<{key: string, notice: string, warn?: string, tip?: string}>}
  */
 export function procedureVerdicts(procedure, ctx, answer) {
   if (!procedure?.verdicts) return [];
   const found = guard("verdicts", () => procedure.verdicts(ctx, answer), []);
-  return (Array.isArray(found) ? found : []).filter((v) => v && typeof v.key === "string" && v.key).map((v) => ({ key: v.key, notice: String(v.notice ?? "") }));
+  return (Array.isArray(found) ? found : []).filter((v) => v && typeof v.key === "string" && v.key).map(findingOf);
 }
 
 /** The casting time of a cast: the procedure's, else `own`, the spell's. */
@@ -327,26 +335,32 @@ export function procedureTime(procedure, ctx, answer, own = null) {
   return time && typeof time === "object" ? time : own;
 }
 
+/** The sections a `perform` answered: its `sections`, else its one `section`; an entry with no rows is left out. */
+function performedSections(out) {
+  const list = Array.isArray(out.sections) ? out.sections : out.section ? [out.section] : [];
+  return list.filter((s) => s && typeof s === "object" && Array.isArray(s.rows));
+}
+
 /**
  * Run the procedure's `perform`. `proceed` is false where it says so and where it
  * throws; a throw leaves no section, and says so as `failed`.
  *
- * @returns {Promise<{proceed: boolean, section: object|null, rolls: object[], undo: *, failed: boolean}>}
+ * @returns {Promise<{proceed: boolean, sections: object[], rolls: object[], undo: *, failed: boolean}>} `sections` are the procedure's `sections`, or its one `section`, as the card draws them
  */
 export async function runPerform(procedure, ctx, answer) {
-  if (!procedure?.perform) return { proceed: true, section: null, rolls: [], undo: null, failed: false };
+  if (!procedure?.perform) return { proceed: true, sections: [], rolls: [], undo: null, failed: false };
   try {
     const out = (await procedure.perform(ctx, answer)) ?? {};
     return {
       proceed: out.proceed !== false,
-      section: out.section && typeof out.section === "object" && Array.isArray(out.section.rows) ? out.section : null,
+      sections: performedSections(out),
       rolls: Array.isArray(out.rolls) ? out.rolls : [],
       undo: out.undo ?? null,
       failed: false,
     };
   } catch (err) {
     console.error(`${MODULE_ID} | a cast procedure's perform threw`, err);
-    return { proceed: false, section: null, rolls: [], undo: null, failed: true };
+    return { proceed: false, sections: [], rolls: [], undo: null, failed: true };
   }
 }
 

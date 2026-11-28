@@ -8,7 +8,9 @@
  * (`usableSets`, lowest effective level first), a set too low is listed and
  * dimmed with its reason, and with no set reaching the level the bucket's finding
  * is `noSetReaches`, which the plan turns into a Player's block or a Judge's
- * warning. The procedure that wants the line returns `implementsBucket(ctx)` from
+ * warning. A set the seat does not own (`doc.isOwner === false`, Foundry's own
+ * permission) is listed and dimmed and is never the set used: no write of this
+ * cast reaches it. The procedure that wants the line returns `implementsBucket(ctx)` from
  * its `buckets(ctx)` and reads the pick from `answer.picked[IMPLEMENTS_KEY]`.
  * Nothing here states a figure: levels and damage are the item's own, the needed
  * level is the seat's, and the page a figure answers to is the procedure's `cite`.
@@ -27,6 +29,9 @@ export const IMPLEMENTS_KEY = "implements";
 export const IMPLEMENTS_LANG_PREFIX = `${LANG_PREFIX}.cast.implements`;
 
 /** The flag a set's level and damage live under, as `ceremony-state` reads it from a plain row. */
+/** Whether the seat may write the set: Foundry's own answer, and a document that gives none is the seat's. */
+const owned = (doc) => doc?.isOwner !== false;
+
 const asItem = (basis) => ({ flags: { [MODULE_ID]: { ceremony: { implementLevel: basis?.level ?? null, damage: basis?.damage ?? 0 } } } });
 
 /**
@@ -45,7 +50,8 @@ export const carriedSets = (actor) => [...(actor?.items ?? [])].filter((item) =>
 export function implementsBucket(ctx, { loc = makeLoc(IMPLEMENTS_LANG_PREFIX), cite = "" } = {}) {
   const needed = Number.isInteger(ctx?.invocationLevel) ? ctx.invocationLevel : null;
   const pageText = cite ? ` (${cite})` : "";
-  const reaches = (doc) => readItemState(doc).implementLevel !== null && (needed === null || effectiveLevel(doc) >= needed);
+  const reaches = (doc) => owned(doc) && readItemState(doc).implementLevel !== null && (needed === null || effectiveLevel(doc) >= needed);
+  const reachable = (rows) => usableSets(rows.map((r) => r.doc).filter(owned), needed);
   const policy = {
     pick: "one",
     legend: loc("legend"),
@@ -58,6 +64,7 @@ export function implementsBucket(ctx, { loc = makeLoc(IMPLEMENTS_LANG_PREFIX), c
       reason: (_entry, doc) => {
         const { implementLevel } = readItemState(doc);
         if (implementLevel === null) return loc("notSet");
+        if (!owned(doc)) return loc("notOwned");
         return needed !== null && effectiveLevel(doc) < needed ? loc("tooLow", { effective: effectiveLevel(doc), needed }) : null;
       },
     },
@@ -68,7 +75,7 @@ export function implementsBucket(ctx, { loc = makeLoc(IMPLEMENTS_LANG_PREFIX), c
     settle: {},
     usable: (row) => reaches(row.doc),
     opens: (rows) => {
-      const first = usableSets(rows.map((r) => r.doc), needed)[0];
+      const first = reachable(rows)[0];
       return rows.find((r) => r.doc === first)?.uuid ?? null;
     },
     rowView: (entry) => {
@@ -82,7 +89,7 @@ export function implementsBucket(ctx, { loc = makeLoc(IMPLEMENTS_LANG_PREFIX), c
         diamonds: { filled: effective, lost: Math.max(0, level - effective) },
       };
     },
-    verdicts: (rows) => (needed !== null && !usableSets(rows.map((r) => r.doc), needed).length ? [{ key: "noSetReaches", notice: loc("noSetReaches", { needed }) }] : []),
+    verdicts: (rows) => (needed !== null && !reachable(rows).length ? [{ key: "noSetReaches", notice: loc("noSetReaches", { needed }), warn: loc("noSetReachesWarn", { needed }) }] : []),
   };
   return { key: IMPLEMENTS_KEY, policy, initial: carriedSets(ctx?.actor).map((item) => ({ uuid: item.uuid, qty: 1 })) };
 }

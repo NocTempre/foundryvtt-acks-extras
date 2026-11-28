@@ -49,6 +49,9 @@ export const GNOSIS_BAND_TEMPLATE = "modules/acks-extras/templates/magic/cast-gn
 /** The blocks the cast leaves to others: `noRoll` is a dry run's own, and `noSetHighEnough` is the implements bucket's (`noSetReaches`). */
 const OWNED_ELSEWHERE = Object.freeze(["noRoll", "noSetHighEnough"]);
 
+/** The printed figure a finding answers to, whose shipped page stands in where the world holds no table to cite. */
+const FINDING_FIGURE = Object.freeze({ paceNotImported: "pace", nonHastyInCombat: "pace", targetBlank: "grid" });
+
 /** A lang fragment: a key under the procedure's root and the data it formats. */
 const frag = (key, data = {}) => ({ key: `${P}.${key}`, data });
 
@@ -175,8 +178,9 @@ export function paceTime(tables, pace) {
  * The findings a dry resolve makes, as the seam reads them: `{key, notice,
  * warn, tip}`. `notice` is a Player's block text, `warn` the Judge's "...
  * anyway" text, `tip` the page the figure answers to (empty where a Judge's
- * hand set it). `noRoll` and `noSetHighEnough` are dropped: the first belongs to
- * a dry run, the second to the implements bucket.
+ * hand set it; the shipped page of the figure where no table was imported to cite).
+ * `noRoll` and `noSetHighEnough` are dropped: the first belongs to a dry run, the
+ * second to the implements bucket.
  *
  * @param {object[]} blocks  `resolveCeremony`'s `blocks`
  * @param {{loc: (key: string, data?: object) => string, tables?: object|null}} o  `loc` takes a full lang key
@@ -185,7 +189,9 @@ export function gnosisFindings(blocks, { loc, tables = null } = {}) {
   return (blocks ?? [])
     .filter((b) => b && !OWNED_ELSEWHERE.includes(b.key))
     .map((b) => {
-      const cite = b.byHand ? null : (b.cite ?? (b.key === "nonHastyInCombat" ? (tables?.pace?.byHand ? null : tables?.pace?.cite) : null) ?? null);
+      const found = b.byHand ? null : (b.cite ?? (b.key === "nonHastyInCombat" ? (tables?.pace?.byHand ? null : tables?.pace?.cite) : null) ?? null);
+      const figure = FINDING_FIGURE[b.key];
+      const cite = found ?? (!b.byHand && figure && !(b.key === "nonHastyInCombat" && tables?.pace?.byHand) ? loc(`${P}.cite.${figure}`) : null);
       const data = { pace: b.pace ?? "", missing: Array.isArray(b.missing) ? b.missing.join(", ") : "", stigma: b.stigma ?? "", threshold: b.threshold ?? "" };
       return { key: b.key, notice: loc(`${P}.blocked.${b.key}`, data), warn: loc(`${P}.verdict.${b.key}`, data), tip: cite ?? "" };
     });

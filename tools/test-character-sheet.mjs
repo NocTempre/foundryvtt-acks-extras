@@ -1492,4 +1492,19 @@ test("the Followers tab's view switch: Send out and Recall are no view action, a
   assert.ok(!(viewRoot.slice(0, -1) in lang), "no key lands under a string key");
 });
 
+await testAsync("a class whose casting row is of kind gnosis makes its character a caster, though it sets no spell switch and no pool, and the Magic tab lists its invocation with a cast press a Player is not blocked from", async () => {
+  const { castsByGnosis } = await import("../scripts/character-sheet/snapshot.mjs");
+  const zeta = { key: "zeta", label: "Zeta", kind: "gnosis", levelCap: "reach", slots: [], pool: [] };
+  assert.equal(castsByGnosis({ system: { casting: [zeta] } }), true);
+  assert.equal(castsByGnosis({ system: { casting: [WISP, TIDE] } }), false, "slot and point rows are counted by their own pools");
+  for (const none of [null, undefined, {}, { system: {} }, { system: { casting: [] } }]) assert.equal(castsByGnosis(none), false);
+  const tab = await magicContextOf({ spells: [listedSpell("a", "Invoke", { lists: [["zeta", 1]] })], casting: [zeta], ladders: [], isGM: false });
+  assert.deepEqual(tab.groups.map((g) => g.key), ["zeta"], "a heading for the gnostic list");
+  const row = rowsUnder(tab).find((r) => r.row.id === "a");
+  assert.ok(row, "the invocation is listed under it");
+  assert.equal(row.row.gate, null, "no gate stands in front of the cast press");
+  const tpl = readFileSync(new URL("../templates/character-sheet/spell-row.hbs", import.meta.url), "utf8");
+  assert.ok(tpl.includes('data-action="spellCast"'), "and every row has the press");
+});
+
 console.log(`character sheet: ${passed} passed`);

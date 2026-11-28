@@ -1,0 +1,76 @@
+/* global game, ui, Roll, ChatMessage, fromUuidSync */
+/**
+ * The live registration of the `gnosis` cast procedure: the pure core
+ * (`cast-gnosis.mjs`) given the world's dice, tables, documents and language,
+ * its sections and band worded for the seat (`cast-gnosis-words.mjs`), and
+ * registered under the tradition kind the cast seam looks for. Also the press
+ * the card draws on a "wounds due" row: it opens the system's own Mortal Wounds
+ * window for the caster and writes nothing, so it is the caster's owner's alone
+ * (Foundry's ownership, no role).
+ */
+import { registerCastProcedure } from "./cast-procedure.mjs";
+import { registerCastCardHooks, postCastCard, cardOf, CARD_ACTIONS } from "./cast-card.mjs";
+import { makeGnosisProcedure, GNOSIS_KIND } from "./cast-gnosis.mjs";
+import { wordGnosis, wordCard } from "./cast-gnosis-words.mjs";
+import { readCeremonyTables } from "./ceremony-tables.mjs";
+import { readActorState, recordStigma, markItemDamage, recordCorruption, unrecordCast, unmarkItemDamage } from "./ceremony-state.mjs";
+import { openCoreWindow } from "../lib/core-windows.mjs";
+
+/** The lang root of the procedure's words. */
+const LANG = "ACKS-MAGIC.gnosis";
+
+/** A full lang key, formatted. */
+const loc = (key, data = {}) => game.i18n.format(key, data);
+
+/** Whether the game-icons module is active, so a pace draws its file; else Font Awesome stands in. */
+const iconsActive = () => game.modules?.get("game-icons-net")?.active === true;
+
+/**
+ * A Mortal Wounds press: opens the system's window for the card's caster where
+ * this seat owns it, else says so. Writes nothing.
+ *
+ * @param {object} message  the cast card's chat message
+ * @param {{resolve?: Function, open?: Function, warn?: Function, say?: Function}} [live]  the world's reads, replaceable
+ * @returns {Promise<boolean>} whether the window was asked for
+ */
+export async function pressMortalWounds(message, { resolve = (uuid) => fromUuidSync(uuid), open = openCoreWindow, warn = (text) => ui.notifications?.warn(text), say = (key) => game.i18n.localize(key) } = {}) {
+  const actor = resolve(cardOf(message)?.casterUuid) ?? null;
+  if (!actor || actor.isOwner !== true) {
+    warn(say(`${LANG}.notice.mortalWoundsNotOwner`));
+    return false;
+  }
+  open("mortalWounds", actor);
+  return true;
+}
+
+/**
+ * Register the `gnosis` procedure and the Mortal Wounds press. Once, at `init`;
+ * a second call replaces the first.
+ *
+ * @param {{capAt?: Function|null, classFor?: Function|null}} [from]  the classes feature's `traditionCapAt` and `classForActor`
+ * @returns {() => void} removes the procedure
+ */
+export function registerGnosis({ capAt = null, classFor = null } = {}) {
+  const raw = makeGnosisProcedure({
+    rollDie: async (formula) => {
+      const roll = await new Roll(formula).evaluate();
+      return { total: roll.total, roll };
+    },
+    readTables: (setKey) => readCeremonyTables(setKey),
+    readActorState,
+    recordStigma,
+    markItemDamage,
+    recordCorruption,
+    unrecordCast,
+    unmarkItemDamage,
+    capAt,
+    classFor,
+    resolve: (uuid) => fromUuidSync(uuid) ?? null,
+    loc,
+    // The loss can run on a seat that is not the caster's: the card is spoken for the caster, and its sections are put in words here.
+    postCastCard: (card, options = {}) => postCastCard(wordCard(card, loc), { ...options, speaker: ChatMessage.getSpeaker({ actor: fromUuidSync(card.casterUuid) }) }),
+    now: () => game.time.worldTime,
+  });
+  registerCastCardHooks({ [CARD_ACTIONS.mortalWounds]: (message) => pressMortalWounds(message) });
+  return registerCastProcedure(GNOSIS_KIND, wordGnosis(raw, { loc, icons: iconsActive }));
+}
