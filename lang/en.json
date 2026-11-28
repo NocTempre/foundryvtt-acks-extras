@@ -7038,7 +7038,6 @@
         "roles": "Ranks",
         "troops": "Troop types",
         "listHint": "Keys, comma separated.",
-        "saved": "Saved.",
         "contents": "{n} items, edited on the bundle's own sheet."
       }
     },

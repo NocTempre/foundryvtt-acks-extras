@@ -564,6 +564,51 @@
   align-items: center;
 }
 
+/* What a kit suits, on a bundle's item sheet (kit-suits.mjs): the same group look as above, one field per line. */
+.acks-monsters-kit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--acks-sp-2);
+  margin-block: var(--acks-sp-4) var(--acks-sp-2);
+}
+.acks-monsters-kit__head,
+.acks-monsters-kit__sub {
+  font-family: var(--acks-caps-font, var(--acks-font-display));
+  font-size: var(--acks-fs-label);
+  font-weight: var(--acks-caps-weight, var(--acks-weight-bold));
+  letter-spacing: var(--acks-caps-tracking, 0.1em);
+  text-transform: var(--acks-caps);
+  color: var(--acks-spot);
+}
+.acks-monsters-kit__head {
+  padding-block-end: var(--acks-sp-1);
+  border-block-end: var(--acks-rule-hair) solid var(--acks-spot);
+}
+.acks-monsters-kit__hint {
+  margin: 0;
+  font-size: var(--acks-fs-label);
+  color: var(--acks-ink-soft);
+}
+.acks-monsters-kit__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--acks-sp-1);
+  min-width: 0;
+}
+.acks-monsters-kit__field > input {
+  width: 100%;
+}
+.acks-monsters-kit__label {
+  font-family: var(--acks-font-ui);
+  font-size: var(--acks-fs-label);
+  color: var(--acks-ink-soft);
+}
+.acks-monsters-kit__check {
+  display: inline-flex;
+  gap: var(--acks-sp-2);
+  align-items: center;
+}
+
 /* The organisation Roll's whispered card. */
 .acks-extras-org-card__head {
   display: flex;

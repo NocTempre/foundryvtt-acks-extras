@@ -1,0 +1,159 @@
+/* global game, Hooks */
+/**
+ * What a kit suits, as one group inside the system's bundle item sheet: whether
+ * the bundle is offered as a kit, its page reference, and the variants, ranks
+ * and troop types it suits (`flags.acks-extras.kit`, `kit-logic.mjs`). It is
+ * added the way `item-annotations.mjs` adds the monster group to an item sheet
+ * (the generic `renderApplicationV2` hook, the group last in the Details host
+ * where the sheet has one), and rebuilt on every render so a write by the
+ * importer or a macro shows at once. A list left empty suits anything; a kit
+ * that lists nothing in any group says nothing of what it suits.
+ *
+ * Every control writes at once through `item.update`, and only where the seat
+ * may write the item (Foundry's ownership, and a pack not locked); any other
+ * seat reads the same group with its controls held. The controls carry
+ * `data-field`, not `data-action`, and stop their change from reaching the
+ * host sheet's own form submit.
+ */
+import { MODULE_ID } from "./constants.mjs";
+import { elementOf, makeLoc } from "../lib/util.mjs";
+import { findItemSheetHost, scrollerOf } from "../lib/item-sheet-host.mjs";
+import { bundleRows } from "../lib/bundles-logic.mjs";
+import { KIT_FLAG, kitOf } from "./kit-logic.mjs";
+
+const say = makeLoc("ACKS-MONSTERS.kits.suit");
+const CLASS = "acks-monsters-kit";
+
+/** The three lists of `suits` the group edits, in the order it draws them. */
+const LISTS = ["variants", "roles", "troops"];
+
+/** Scroll offsets read before a render, put back once the group is in. */
+const pendingScroll = new WeakMap();
+
+/** The sheet's item when it is a bundle, else null. */
+function bundleOf(app) {
+  const item = app?.document;
+  return item?.documentName === "Item" && item.type === "bundle" ? item : null;
+}
+
+/** Whether this seat may write the item: Foundry's own test, and a pack that is not locked. */
+const canWrite = (item) => !item.collection?.locked && !!(item.canUserModify?.(game.user, "update") ?? item.isOwner);
+
+/** A comma-separated field as a list of its non-blank entries. */
+const listFrom = (text) => String(text ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+
+/** One element made in the sheet's own document, so a sheet in a window of its own builds it right. */
+function make(doc, tag, className, text = "") {
+  const el = doc.createElement(tag);
+  if (className) el.className = className;
+  if (text) el.textContent = text;
+  return el;
+}
+
+/** A label that wraps its control, so each window's copy names its own. */
+function labelled(doc, caption, control, className = `${CLASS}__field`) {
+  const label = make(doc, "label", className);
+  label.append(make(doc, "span", `${CLASS}__label`, caption), control);
+  return label;
+}
+
+/** Build the group for a bundle, with its controls wired to write `item`. */
+function build(doc, item) {
+  const kit = kitOf(item);
+  const editable = canWrite(item);
+  const section = make(doc, "div", CLASS);
+  section.setAttribute("role", "group");
+  section.setAttribute("aria-label", say("section"));
+  section.append(make(doc, "div", `${CLASS}__head`, say("section")));
+  section.append(make(doc, "p", `${CLASS}__hint`, say("contents", { n: bundleRows(item).reduce((n, r) => n + r.count, 0) })));
+
+  const offer = make(doc, "label", `${CLASS}__check`);
+  const box = make(doc, "input");
+  box.type = "checkbox";
+  box.checked = !!kit;
+  box.disabled = !editable;
+  box.dataset.field = "offer";
+  offer.append(box, doc.createTextNode(` ${say("offer")}`));
+  section.append(offer);
+  if (!kit) return wire(section, item);
+
+  const cite = make(doc, "input");
+  cite.type = "text";
+  cite.value = kit.cite ?? "";
+  cite.disabled = !editable;
+  cite.dataset.field = "cite";
+  cite.setAttribute("data-tooltip-text", say("citeHint"));
+  section.append(labelled(doc, say("cite"), cite));
+
+  section.append(make(doc, "div", `${CLASS}__sub`, say("suitsHeading")));
+  section.append(make(doc, "p", `${CLASS}__hint`, say("suitsHint")));
+  for (const key of LISTS) {
+    const field = make(doc, "input");
+    field.type = "text";
+    field.value = (kit.suits?.[key] ?? []).join(", ");
+    field.disabled = !editable;
+    field.dataset.field = `suits.${key}`;
+    field.setAttribute("data-tooltip-text", say("listHint"));
+    section.append(labelled(doc, say(key), field));
+  }
+  return wire(section, item);
+}
+
+/** Write one control's value onto the kit flag. */
+async function write(item, field, target) {
+  const flag = `flags.${MODULE_ID}.${KIT_FLAG}`;
+  if (field === "offer") {
+    if (target.checked) await item.update({ [flag]: { stat: null, suits: { variants: [], roles: [], troops: [], tags: [] }, cite: "" } });
+    else await item.update({ [`flags.${MODULE_ID}.-=${KIT_FLAG}`]: null });
+  } else if (field === "cite") await item.update({ [`${flag}.cite`]: target.value.trim() });
+  else if (field.startsWith("suits.")) await item.update({ [`${flag}.${field}`]: listFrom(target.value) });
+}
+
+/** Wire the group's controls: each change is the group's own write and does not reach the sheet's form. */
+function wire(section, item) {
+  for (const el of section.querySelectorAll("[data-field]")) {
+    el.addEventListener("change", (event) => {
+      event.stopPropagation();
+      write(item, el.dataset.field, el).catch((err) => console.error(`${MODULE_ID} | kit suits write failed`, err));
+    });
+  }
+  return section;
+}
+
+/**
+ * Register the render hooks that keep the kit group on every open bundle sheet.
+ * The group lengthens its scroller, so the offset it was read at is taken before
+ * the render and put back once the group is in again.
+ */
+export function registerKitSuits() {
+  Hooks.on("preRenderApplicationV2", (app) => {
+    try {
+      if (!bundleOf(app)) return;
+      const root = elementOf(app.element);
+      const section = root?.querySelector(`.${CLASS}`);
+      const scroller = section ? scrollerOf(section, root) : null;
+      if (scroller) pendingScroll.set(app, scroller.scrollTop);
+    } catch (err) {
+      console.error(`${MODULE_ID} | kit suits scroll read failed`, err);
+    }
+  });
+
+  Hooks.on("renderApplicationV2", (app, element) => {
+    try {
+      const item = bundleOf(app);
+      const root = item ? elementOf(element) : null;
+      if (!root) return;
+      root.querySelector(`.${CLASS}`)?.remove();
+      const host = findItemSheetHost(root);
+      if (!host) return;
+      const section = build(host.ownerDocument, item);
+      host.appendChild(section);
+      const saved = pendingScroll.get(app);
+      pendingScroll.delete(app);
+      const scroller = scrollerOf(section, root);
+      if (scroller && saved > scroller.scrollTop) scroller.scrollTop = saved;
+    } catch (err) {
+      console.error(`${MODULE_ID} | kit suits injection failed`, err);
+    }
+  });
+}

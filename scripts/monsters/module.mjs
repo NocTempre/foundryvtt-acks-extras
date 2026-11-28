@@ -32,7 +32,9 @@ import { GEAR_AXIS, applyGeneratedLeaderGrade, applyGeneratedOrganisation, carri
 import { registerTemplateCarry } from "../lib/template-bands.mjs";
 import { registerCarryResolver, registerStackRowControl } from "../lib/group.mjs";
 import { carryRowControls } from "./carry-press.mjs";
-import { groupKitsService, kitRowControls } from "./kit-service.mjs";import { importedThrowLadder } from "../importer/leader-roles.mjs";
+import { groupKitsService, kitRowControls } from "./kit-service.mjs";
+import { registerKitSuits } from "./kit-suits.mjs";
+import { importedThrowLadder } from "../importer/leader-roles.mjs";
 import { libraryItems } from "../lib/library.mjs";
 import { setProficiencyReader } from "../lib/item-run.mjs";
 import { readBearerProficiency } from "./fuse-proficiency.mjs";
@@ -126,7 +128,9 @@ Hooks.once("init", () => {
   // and the kit a stack wears (the one slot carries both).
   registerStackRowControl((group, stack) => [...(carryRowControls(group, stack) ?? []), ...kitRowControls(group, stack)]);
   // What the group sheet's kit strip and a body's kit line say, and the press that opens the Kits window (contract `group-kits`, docs/lib/API.md).
-  services.register("group-kits", groupKitsService);  // A beastman defeated or dead loses its grog (the defeated status, on the primary GM's window).
+  services.register("group-kits", groupKitsService);
+  // What a kit suits, as a group on the bundle item sheet.
+  registerKitSuits();  // A beastman defeated or dead loses its grog (the defeated status, on the primary GM's window).
   installGrogBreakage();
   // A monster's entered Strength, as rows on the attack throw and the damage roll of an attack it makes (lib's attack seam asks the contributor).
   registerStrengthContributor();
