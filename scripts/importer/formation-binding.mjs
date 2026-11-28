@@ -627,10 +627,41 @@ function roundsOf(text) {
 }
 
 /**
+ * The proficiencies a fall's exemption can name, by the module's key and the
+ * word that reads onto it. Mountaineering followed by "gear" is the kit, which
+ * `parseUnless` reads as `gear`, not the proficiency.
+ */
+const UNLESS_PROFICIENCIES = Object.freeze([
+  ["climbing", /climbing/i],
+  ["mountaineering", /mountaineering(?!\s*gear)/i],
+  ["catBurglary", /cat\s*burglary/i],
+]);
+
+/**
+ * The exemption a fall cell names after its "unless": `{proficiencies, double,
+ * gear}`, the proficiencies it names (module keys), whether it asks for the
+ * double proficiency (`double`, which `formation/obstacles.mjs` `DOUBLE_PAIR`
+ * resolves, never this clause), and whether it names the gear. Null where the
+ * cell has no "unless" or the words after it name none of the three.
+ */
+function parseUnless(text) {
+  const clause = /unless(?![a-z])(.*)$/i.exec(text)?.[1];
+  if (!clause) return null;
+  const proficiencies = UNLESS_PROFICIENCIES.filter(([, word]) => word.test(clause)).map(([key]) => key);
+  const double = /double/i.test(clause);
+  const gear = /gear/i.test(clause);
+  return proficiencies.length || double || gear ? { proficiencies, double, gear } : null;
+}
+
+/**
  * One failed- or botched-throw cell as the obstacle procedure reads it: the
  * cell's words, kept whole for the card to print, `falls`, whether they name a
  * fall (which ends that climber's attempt), and `advances`, whether the
  * outcome still covers ground.
+ *
+ * `unless` is present only on a cell that names a fall and an exemption from
+ * it (`parseUnless`); an exemption whose words name no proficiency, double or
+ * gear is left off, and the fall stands for everyone.
  *
  * `advances` has three states and the key is present only in the first two.
  * A negated progress noun reads false. Checked first, so a cell that negates
@@ -642,7 +673,8 @@ function roundsOf(text) {
  *
  * `rounds`, the duration the outcome costs, is present only where the cell
  * prints a positive whole count right before a round noun (`roundsOf`).
- * @returns {{text: string, falls: boolean, advances?: boolean, rounds?: number}|null}
+ * @returns {{text: string, falls: boolean, advances?: boolean, rounds?: number,
+ *   unless?: {proficiencies: string[], double: boolean, gear: boolean}}|null}
  */
 export function parseOutcomeCell(cell) {
   const text = String(cell ?? "").replace(/\s+/g, " ").trim();
@@ -650,6 +682,8 @@ export function parseOutcomeCell(cell) {
   const out = { text: text[0].toUpperCase() + text.slice(1), falls: /\bfall(?:s|ing)?\b/i.test(text) };
   const rounds = roundsOf(text);
   if (rounds != null) out.rounds = rounds;
+  const unless = out.falls ? parseUnless(text) : null;
+  if (unless) out.unless = unless;
   // Seams are `\s*` and the noun's end is a letter test: extraction welds a figure onto the word after it.
   if (/\b(?:no|without)\s*progress(?![a-z])|\b(?:not|cannot|can't)\s*(?:progress|advance)(?![a-z])/i.test(text)) out.advances = false;
   else if (/\b(?:speed|pace)\b/i.test(text)) out.advances = true;

@@ -30,6 +30,11 @@
  * `ropeFixed` is one flag the caller sets: a rope is already fixed to the face.
  * Where it is true, `obstaclePlan` plans a sheer climb as the easy climb, for
  * the target and for the outcomes read; it changes no other obstacle.
+ *
+ * A fall the grid prints with an exemption (`unless`) is lifted for a member who
+ * is exempt (`exemptFrom`): the member's own proficiencies and kit, at the base
+ * pace. Who may try and against what figure is the crossing's
+ * (`crossing-logic.mjs` `proficiencyFor`), not this file's.
  */
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { citeOf } from "../lib/tables.mjs";
@@ -57,19 +62,48 @@ export const OBSTACLES = Object.freeze({
 });
 
 /**
+ * The proficiencies a fall's exemption can name, the module's keys: a member
+ * holds each as `plan.held[key]`.
+ */
+export const EXEMPT_PROFICIENCIES = Object.freeze(["climbing", "mountaineering", "catBurglary"]);
+
+/**
+ * What an exemption's "double" proficiency stands for: Climbing and
+ * Mountaineering (RR ch. 6, Spelunking). The cell's own words name no pair, and
+ * the row label of the grid is no source for one.
+ */
+export const DOUBLE_PAIR = Object.freeze(["climbing", "mountaineering"]);
+
+/**
+ * An outcome's exemption as the table holds it, or null: `{proficiencies,
+ * double, gear}` with the proficiencies kept to `EXEMPT_PROFICIENCIES`. A
+ * Judge's override is free text, so anything that is no object, or that names
+ * no proficiency, double or gear, is no exemption and the fall stands.
+ */
+function exemptionOf(cell) {
+  if (!cell || typeof cell !== "object") return null;
+  const proficiencies = Array.isArray(cell.proficiencies) ? cell.proficiencies.filter((p) => EXEMPT_PROFICIENCIES.includes(p)) : [];
+  const out = { proficiencies, double: cell.double === true, gear: cell.gear === true };
+  return out.proficiencies.length || out.double || out.gear ? out : null;
+}
+
+/**
  * What a missed throw costs at this obstacle: `which` is `"fail"` for a failed
  * throw and `"botch"` for a natural result inside the obstacle's botch band
- * (`botchBand`). Answers `{text, falls, advances?}` — the
+ * (`botchBand`). Answers `{text, falls, advances?, unless?}` — the
  * words the card prints, whether they end the attempt, and whether the outcome
  * still covers ground — or null until the table holds that outcome. A Judge's
  * override with no words reads as not imported. `advances` is present only
  * where the table says it with a boolean; absent, `obstacleStep` reads the
  * outcome as one that does not advance. `rounds`, the duration the outcome
  * costs, is present only as a positive integer; a Judge's override typed as text is read as a number, as `botchBand` and `progressRate` read theirs.
+ * `unless` is the exemption a fall carries (`exemptionOf`), `{proficiencies,
+ * double, gear}`, present only where the table names one.
  *
  * @param {string} kind a key of OBSTACLES
  * @param {"fail"|"botch"} which
- * @returns {{text: string, falls: boolean, advances?: boolean, rounds?: number}|null}
+ * @returns {{text: string, falls: boolean, advances?: boolean, rounds?: number,
+ *   unless?: {proficiencies: string[], double: boolean, gear: boolean}}|null}
  */
 export function obstacleOutcome(kind, which) {
   const cell = formationValue(OUTCOMES_TABLE)?.[kind]?.[which];
@@ -79,7 +113,32 @@ export function obstacleOutcome(kind, which) {
   if (typeof cell.advances === "boolean") out.advances = cell.advances;
   const rounds = typeof cell.rounds === "string" && cell.rounds.trim() !== "" ? Number(cell.rounds) : cell.rounds;
   if (Number.isInteger(rounds) && rounds > 0) out.rounds = rounds;
+  const unless = exemptionOf(cell.unless);
+  if (unless) out.unless = unless;
   return out;
+}
+
+/**
+ * Whether a member is exempt from a fall that names an exemption: every
+ * proficiency it names is held (`double` adds `DOUBLE_PAIR`), the member
+ * carries the kit where it names the gear, and the member is at the base pace.
+ * `held` is the member's own proficiencies as the plan states them, Mountaineering
+ * counting only with its kit; what an assisting mountaineer holds is not the
+ * member's.
+ *
+ * @param {{proficiencies: string[], double: boolean, gear: boolean}} unless an outcome's `unless`
+ * @param {{held?: object, pace?: string|null}} plan
+ * @returns {{exempt: boolean, parts: Array<{key: "proficiency"|"gear"|"pace", name?: string, met: boolean}>}}
+ *   `parts` names each condition and whether it is met, for the card and the chip
+ */
+export function exemptFrom(unless, { held = {}, pace = null } = {}) {
+  const names = [...new Set([...(unless?.proficiencies ?? []), ...(unless?.double ? DOUBLE_PAIR : [])])];
+  const parts = [
+    ...names.map((name) => ({ key: "proficiency", name, met: held?.[name] === true })),
+    ...(unless?.gear ? [{ key: "gear", met: held?.kit === true }] : []),
+    { key: "pace", met: pace == null },
+  ];
+  return { exempt: !!unless && parts.every((part) => part.met), parts };
 }
 
 /**
@@ -242,6 +301,13 @@ export function obstaclePlan({ kind, proficient = false, classThrow = null, rope
  * botch row. With no band imported no natural result is a botch and the target
  * alone decides the miss. `vulnerable` is the obstacle's imported helplessness,
  * null while not imported.
+ *
+ * A fall that names an exemption (`outcome.unless`) is lifted for a member who
+ * meets it (`exemptFrom` on the plan's `held` and `pace`): the outcome comes back
+ * with `falls` false, so the miss is the stalled one `obstacleStep` reads, and
+ * `lifted` carries the parts of the exemption. A plan's `leaderFace`, the
+ * natural result at or below which the mountaineer's own throw fails, replaces
+ * the target as what decides that member's miss; the botch band still reads first.
  */
 export function readThrow({ plan, natural, total }) {
   if (!plan?.permitted || plan.target == null) return { ok: false, outcome: null };
@@ -249,10 +315,13 @@ export function readThrow({ plan, natural, total }) {
   const vulnerable = obstacleVulnerable(kind);
   const band = botchBand(kind);
   const botch = band !== null && Number.isFinite(natural) && natural >= band.min && natural <= band.max;
-  const success = !botch && total >= plan.target;
+  const faceMax = Number.isFinite(plan.leaderFace?.naturalMax) && Number.isFinite(natural) ? plan.leaderFace.naturalMax : null;
+  const success = !botch && (faceMax !== null ? natural > faceMax : total >= plan.target);
   if (success) return { ok: true, success: true, outcome: "progress", ends: false, botch: false, vulnerable };
   const which = botch ? "botch" : "fail";
-  const outcome = obstacleOutcome(kind, which);
+  const read = obstacleOutcome(kind, which);
+  const exemption = read?.falls && read.unless ? exemptFrom(read.unless, plan) : null;
+  const outcome = exemption?.exempt ? { ...read, falls: false } : read;
   return {
     ok: true,
     success: false,
@@ -261,6 +330,7 @@ export function readThrow({ plan, natural, total }) {
     ends: outcome == null || outcome.falls,
     botch,
     vulnerable,
+    ...(exemption?.exempt ? { lifted: { parts: exemption.parts } } : {}),
   };
 }
 
