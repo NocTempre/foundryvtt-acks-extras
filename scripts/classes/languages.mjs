@@ -316,8 +316,16 @@ export async function clearSlot(item, index) {
  *   entries take the shape `grantAbility` pushes, since callers print `.name`.
  */
 export async function grantLanguages(actor, classItem, log = []) {
-  const { raceForClass } = await import("./builder.mjs");
+  const { raceForClass, raceDocuments } = await import("./builder.mjs");
+  // The race is read held: its documents are loaded by type first. A class that
+  // names a race the read could not reach grants nothing, since the tongues
+  // written would leave the race's out.
+  const races = await raceDocuments();
   const race = raceForClass(classItem);
+  if (classItem?.system?.race && !race && races.failed?.length) {
+    console.warn(`${MODULE_ID} | the race of ${classItem.name} could not be read, so its tongues were not granted`);
+    return null;
+  }
   const grant = languageGrant({
     intMod: abilityMod(actor, "int"),
     classLanguages: classItem?.system?.languages ?? null,
