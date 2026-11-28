@@ -1735,7 +1735,9 @@ await t("a lowered activation's records come off every actor that holds one, by 
   const priorActors = gameStub.actors;
   const priorScenes = gameStub.scenes;
   gameStub.actors = [holderOf([rec("e1", "act1"), rec("e2", "act2"), rec("e3")]), holderOf([rec("e4", "act9")])];
-  gameStub.scenes = [{ tokens: [{ actorLink: false, actor: holderOf([rec("e5", "act1")]) }, { actorLink: true, actor: holderOf([rec("e6", "act1")]) }] }];
+  // An unlinked token's records are read from its delta's source; its actor is built only for a hit.
+  const tokenOf = (effects, actorLink) => ({ actorLink, isLazyDelta: !actorLink, _source: { delta: { effects } }, actor: holderOf(effects) });
+  gameStub.scenes = [{ tokens: [tokenOf([rec("e5", "act1")], false), tokenOf([rec("e6", "act1")], true), tokenOf([rec("e7", "act9")], false)] }];
   updates.length = 0;
   try {
     itemFlags = toggleFlags({ active: true, activationId: "act1", regionId: "r1" });

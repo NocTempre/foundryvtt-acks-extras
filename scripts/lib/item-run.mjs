@@ -58,6 +58,7 @@ import { admittedWithCount, freshKey, patchCountIn, patchEngagedClose, patchEnga
 import { addItemUseClaimant } from "./patches/item-use.mjs";
 import { managedDelete } from "./managed-effects.mjs";
 import { deleteRecords, inTurn } from "./record-delete.mjs";
+import { actorsHolding } from "./record-holders.mjs";
 import { statusEffectData } from "./held-condition.mjs";
 import { recordImmunity } from "./roll-mods.mjs";
 import { saveSpec, saveThrow } from "./saves.mjs";
@@ -1238,9 +1239,9 @@ function otherRaisedOfKind(tokens, { source, rowKey }, activationId) {
 export async function liftActivation({ config }) {
   const item = fromUuidSync(config.sourceUuid);
   // An always-on reach's Region has an activation id of its own and no record carries it: its records outlive it. Only a source that resolves and is always-on skips the scan, so a deleted toggle item still has its records lifted.
-  const { worldActors } = alwaysOn(item) ? { worldActors: () => [] } : await import("./repair.mjs");
+  const holders = alwaysOn(item) ? [] : actorsHolding((effect) => !!config.activationId && effect?.flags?.[MODULE_ID]?.[FLAG_ITEM_RUN]?.activationId === config.activationId);
   const lifted = [];
-  for (const actor of worldActors()) {
+  for (const actor of holders) {
     const ids = activationRecordIds([...actor.effects], config.activationId);
     if (!ids.length) continue;
     const tokens = tokensOfActor(actor);
@@ -1276,6 +1277,16 @@ export async function liftActivation({ config }) {
 /* -------------------------------------------- */
 /*  The fuse                                     */
 /* -------------------------------------------- */
+
+/** Whether an effect is a lit fuse: it carries the fuse flag, as `fuseEffects` reads it. */
+const isFuse = (effect) => effect?.flags?.[MODULE_ID]?.[FLAG_FUSE] !== undefined;
+
+/**
+ * Whether an effect is one a clock acts on: a lit fuse (`liftWorldFuses`,
+ * `convertFuses`) or a record carrying a `dueAt` (`liftDueRecords`, and the
+ * turn-life conversion `convertTurnLives`, which needs a `dueAt` to move).
+ */
+const isTimedRecord = (effect) => isFuse(effect) || (effect?.flags?.[MODULE_ID]?.[FLAG_ITEM_RUN]?.dueAt ?? null) !== null;
 
 /** Every fuse effect on `actors`, once each. */
 function* fuseEffects(actors) {
@@ -1971,11 +1982,10 @@ async function stampConsumeItem(item, actor, { roll }) {
 /*  A lit fuse's controls                        */
 /* -------------------------------------------- */
 
-/** The actors a lit fuse may be on: every combat's and the world's (`worldActors`: each actor and each unlinked token's own), each effect read once. */
+/** The actors a lit fuse may be on: every combat's and each world actor or unlinked token's that holds one (`actorsHolding`), each effect read once. */
 async function fuseHolders() {
-  const { worldActors } = await import("./repair.mjs");
   const inFights = [...(game.combats ?? [])].flatMap((combat) => [...(combat?.combatants ?? [])].map((c) => c?.actor));
-  return [...inFights, ...worldActors()].filter(Boolean);
+  return [...inFights, ...actorsHolding(isFuse)].filter(Boolean);
 }
 
 /** The lit fuse of an activation, `{actor, effect, raw}`, or null. */
@@ -2166,8 +2176,7 @@ export function installItemRun() {
   Hooks.on(TURN_ENDED_HOOK, on("ended"));
   Hooks.on("deleteCombat", async (combat) => {
     if (!isPrimaryGM()) return;
-    const { worldActors } = await import("./repair.mjs");
-    const actors = [...[...(combat?.combatants ?? [])].map((c) => c?.actor), ...worldActors()];
+    const actors = [...[...(combat?.combatants ?? [])].map((c) => c?.actor), ...actorsHolding(isTimedRecord)];
     await convertFuses(combat, actors, { now: game.time.worldTime, roundSeconds: roundSeconds() });
     await liftWorldFuses(actors, game.time.worldTime);
     const converted = await convertTurnLives(combat, actors, { now: game.time.worldTime, roundSeconds: roundSeconds() });
@@ -2186,8 +2195,7 @@ export function installItemRun() {
     if (isPrimaryGM()) dropDeletedBearerFuses(token).catch((err) => console.error(`${MODULE_ID} | a deleted bearer's fuse could not be dropped`, err));
   });
   onWorldTimeAdvanced(async (worldTime) => {
-    const { worldActors } = await import("./repair.mjs");
-    const actors = worldActors();
+    const actors = actorsHolding(isTimedRecord);
     await liftWorldFuses(actors, worldTime);
     await liftDueRecords(actors, worldTime);
   });

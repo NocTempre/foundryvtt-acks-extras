@@ -37,6 +37,7 @@ import { readTurnLife, turnLifeStep } from "./turn-life.mjs";
 import { roundSeconds } from "./time-unit.mjs";
 import { isPrimaryGM, makeLoc, numOrNull, unset } from "./util.mjs";
 import { onWorldTimeAdvanced } from "./world-time.mjs";
+import { actorsHolding } from "./record-holders.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
 
@@ -318,10 +319,9 @@ function foundryDeps() {
   };
 }
 
-/** Every world actor and unlinked token's actor: where a record may live. */
+/** Every world actor and unlinked token's actor that holds a delayed-damage record, as `recordEffects` reads one. */
 async function recordHolders() {
-  const { worldActors } = await import("./repair.mjs");
-  return worldActors();
+  return actorsHolding((effect) => effect?.flags?.[MODULE_ID]?.[FLAG_DELAYED_DAMAGE] !== undefined);
 }
 
 let installed = false;
