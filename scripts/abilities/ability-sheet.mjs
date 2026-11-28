@@ -10,7 +10,7 @@
  */
 import { MODULE_ID, FLAG_EXTRAS } from "./constants.mjs";
 import { definitionId } from "../lib/capabilities.mjs";
-import { libraryItems, openPacks } from "../lib/library.mjs";
+import { libraryRows, openPacks } from "../lib/library.mjs";
 import AbilityExtras, { storedSelections } from "./ability-extras.mjs";
 import { keyOf, rollsOf, scalesFor, measures, throwText, throwOutcome, labelOf, citeOf, autoText } from "./ability-rolls.mjs";
 import { ladderRungs, classByKey, effectiveLevel } from "../classes/registry.mjs";
@@ -86,35 +86,42 @@ function companionName(uuid) {
  * A `kw:` capability token as a reader names it: the name of the library
  * ability whose own definition id yields that capability (an alias is skipped,
  * since it shares its target's), else the token without its prefix. Display
- * only; the data keeps the token.
+ * only; the data keeps the token. Read off the index, so a shelf not yet
+ * indexed answers the bare token and `redraw` re-renders once it lands.
  *
  * @param {string} token e.g. `kw:<slug>`
+ * @param {Function|object|null} [redraw] the window to re-render when an index read lands (`libraryRows`)
  * @returns {string}
  */
-export function capabilityLabel(token) {
+export function capabilityLabel(token, redraw = null) {
   const want = String(token).toLowerCase();
-  const owner = libraryItems().find((i) => {
-    const id = definitionId(i);
-    return id && !i.getFlag?.(MODULE_ID, FLAG_EXTRAS)?.aliasOf && capabilityForId(id) === want;
-  });
+  const [owner] = libraryRows(
+    "Item",
+    (row) => {
+      const id = definitionId(row);
+      return id && !row.flags?.[MODULE_ID]?.[FLAG_EXTRAS]?.aliasOf && capabilityForId(id) === want;
+    },
+    { redraw },
+  );
   return owner?.name || String(token).replace(/^kw:/i, "");
 }
 
 /**
  * A definition id ("def.power.longeval") shown as the ability's own name when
  * that ability is in the world. Display only: the data keeps the id, and the id
- * is returned whenever the referenced ability cannot be found.
+ * is returned whenever the referenced ability cannot be found. `redraw` is
+ * the window to re-render when an index read the lookup started lands.
  */
-function refName(ref) {
+function refName(ref, redraw = null) {
   if (!ref) return ref;
-  if (isCapabilityToken(ref)) return capabilityLabel(ref);
+  if (isCapabilityToken(ref)) return capabilityLabel(ref, redraw);
   // lib owns the provenance-flag read (and the importer's scope name with it);
   // it survives on the item whether or not the importer is active.
   const match = (i) => definitionId(i) === ref;
   // The library — the sidebar plus the importer's own pack — answers almost
-  // every ref.
-  const item = libraryItems().find(match);
-  if (item) return item.name;
+  // every ref, read off the index.
+  const [row] = libraryRows("Item", match, { redraw });
+  if (row) return row.name;
   // Any OTHER Item pack a world happens to hold, for a ref pointing outside
   // the library. Only already-loaded packs are searched: this is a synchronous
   // render path and must not await; an unopened pack falls back to the id.
@@ -166,8 +173,11 @@ export function rollScopeChip(e, rolls) {
   };
 }
 
-/** Human-readable one-liner for an effect row: `{kind, text}`. */
-export function describeEffect(e, V) {
+/**
+ * Human-readable one-liner for an effect row: `{kind, text}`. `redraw` is the
+ * window to re-render when a ref's name is read off a shelf's index that lands late.
+ */
+export function describeEffect(e, V, redraw = null) {
   const label = (enumObj, key) => enumObj?.[key]?.label ?? key ?? "";
   // A printed frequency shows the words the importer read; any other, its label.
   const frequencyFace = (row) => printedFrequencyText(row.frequency, row.frequencyText) || label(V.SPELL_LIKE_FREQ, row.frequency);
@@ -199,7 +209,7 @@ export function describeEffect(e, V) {
   };
   const n = lv(e.value);
   const signed = (x) => (x == null ? "" : `${x >= 0 ? "+" : ""}${x}`);
-  const refs = (a) => (a ?? []).map(refName).join(", ");
+  const refs = (a) => (a ?? []).map((ref) => refName(ref, redraw)).join(", ");
   // A row's condition, after its face, for the kinds whose face is not built around it.
   const withCondition = (text) => (e.condition ? `${text} (${e.condition})` : text);
 
@@ -272,7 +282,7 @@ export function describeEffect(e, V) {
     }
     case "requires":
     case "grants":
-      return { kind: label(V.EFFECT_TYPES, e.type), text: `${refs(e.refs) || refName(e.ref)}${e.choose ? ` (choose ${e.choose})` : ""}` };
+      return { kind: label(V.EFFECT_TYPES, e.type), text: `${refs(e.refs) || refName(e.ref, redraw)}${e.choose ?` (choose ${e.choose})` : ""}` };
     case "modifies": {
       // Target, figure and mode print only where the row carries them; a row
       // that names only what it modifies reads as that name alone.
@@ -280,7 +290,7 @@ export function describeEffect(e, V) {
       const mode = e.mode ? ` (${label(V.EFFECT_MODES, e.mode)})` : "";
       return {
         kind: label(V.EFFECT_TYPES, e.type),
-        text: `${refs(e.refs) || refName(e.ref)}${detail ? `: ${detail}` : ""}${mode}`,
+        text: `${refs(e.refs) || refName(e.ref, redraw)}${detail ?`: ${detail}` : ""}${mode}`,
       };
     }
     case "spellLike":
@@ -311,7 +321,7 @@ export function describeEffect(e, V) {
       // The slot exists whether or not a creature fills it: a filled slot names
       // the creature; an unfilled one shows its note as a label.
       const bound = companionName(e.actorUuid);
-      const who = bound || e.note || refName(e.ref) || "creature";
+      const who = bound || e.note || refName(e.ref, redraw) || "creature";
       const state = e.actorUuid ? "" : ` ${game.i18n.localize(e.ref ? "ACKS-ABILITIES.companion.notLoaded" : "ACKS-ABILITIES.companion.notChosen")}`;
       return { kind: label(V.EFFECT_TYPES, e.type), text: withCondition(`${e.amount > 1 ? `${e.amount}× ` : ""}${who}${state}`) };
     }
@@ -471,7 +481,7 @@ export function createAbilitySheet(Base) {
       context.effectsEditable = this.isEditable && !!game.user?.isGM;
       const ownRolls = rollsOf(this.item);
       context.effectRows = (extras.effects ?? []).map((e, index) => {
-        const row = describeEffect(e, V);
+        const row = describeEffect(e, V, this);
         const scope = rollScopeChip(e, ownRolls);
         if (scope) row.appliesToRoll = scope;
         const disposition = e?.type === "modifier" ? modifierDisposition(e, { actorType }) : null;
@@ -614,15 +624,15 @@ export function createAbilitySheet(Base) {
             icon: status.icon,
             label: status.label,
             tip: V.conversionTip?.(statusKey, extras.conversionFrom || this.item.name) ?? status.tip,
-            replacedBy: extras.replacedBy ? refName(extras.replacedBy) : "",
+            replacedBy: extras.replacedBy ? refName(extras.replacedBy, this) : "",
           }
         : null;
       // An alias is a real ability whose text lives under another entry. Say so
       // — otherwise the two look like accidental duplicates.
-      context.aliasOf = extras.aliasOf ? refName(extras.aliasOf) : null;
+      context.aliasOf = extras.aliasOf ? refName(extras.aliasOf, this) : null;
       // Capabilities read better as the thing they stand for than as raw
       // tokens: "kw:sensingevil" is the Sensing Evil capability.
-      context.provides = (extras.provides ?? []).map((token) => ({ token, label: capabilityLabel(token) }));
+      context.provides = (extras.provides ?? []).map((token) => ({ token, label: capabilityLabel(token, this) }));
       return context;
     }
 

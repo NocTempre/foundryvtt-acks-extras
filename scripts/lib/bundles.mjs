@@ -10,7 +10,7 @@ import { ACTOR_TYPE, ITEM_TYPE } from "./vocab.mjs";
 import { ANIMAL_TYPE, LANG_PREFIX } from "./constants.mjs";
 import { LIB_ID } from "./storage-logic.mjs";
 import { coinContainerOf, handOver, landGoods } from "./storage.mjs";
-import { libraryItems, whenReady } from "./library.mjs";
+import { libraryRows } from "./library.mjs";
 import { UNPACK_JOURNAL, bundleRows, goodsForDrop, goodsForRow, planEmbeddedUnpack, unpackStage } from "./bundles-logic.mjs";
 
 /**
@@ -82,8 +82,13 @@ export async function resolveBundleRow(row) {
   const byUuid = row.uuid ? await foundry.utils.fromUuid(row.uuid).catch(() => null) : null;
   if (byUuid?.documentName === "Item" && byUuid.type !== ITEM_TYPE.bundle) return byUuid;
   if (!row.name || row.type === ITEM_TYPE.bundle) return null;
-  await whenReady();
-  return libraryItems().find((d) => d.type === row.type && d.name === row.name) ?? null;
+  const named = (d) => d.type === row.type && d.name === row.name;
+  let rows = libraryRows("Item", named);
+  if (rows.pending) {
+    await rows.pending;
+    rows = libraryRows("Item", named);
+  }
+  return rows[0]?.uuid ? await foundry.utils.fromUuid(rows[0].uuid).catch(() => null) : null;
 }
 
 /**

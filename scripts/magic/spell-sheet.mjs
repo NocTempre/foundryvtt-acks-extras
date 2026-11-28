@@ -21,7 +21,7 @@ import { displayRange, displayDuration, coreFieldsFrom, retiredWith } from "./sp
 import { effectRowActions } from "../lib/apps/effect-row-editor.mjs";
 import { RungDrafts, isInvocationLadder, withKindChoice } from "../lib/rung-ladder.mjs";
 import { RUNG_ACTIONS, actionsContext, kindAllowed, kindContext, ladderContext, wireRungs } from "../lib/rung-view.mjs";
-import { cookbookId, byCookbookId, cookbookRow } from "../lib/library.mjs";
+import { cookbookId, byCookbookIdAsync, cookbookRow } from "../lib/library.mjs";
 import { creatureOpens, packIdOfUuid } from "../lib/summons-logic.mjs";
 import { creatureByStamp, resolveCreature, seatNameOf } from "../lib/summon-list.mjs";
 import { classItems } from "../classes/registry.mjs";
@@ -225,8 +225,12 @@ function areaExtentView(area, cite) {
   return { text: shown.join(" · "), tip: parts.join(" · ") };
 }
 
-/** The reversal partner's document, by uuid then by importer id; null when neither answers. */
-function reverseDocument(ref) {
+/**
+ * The reversal partner as the sheet names it, by uuid then by importer id: a
+ * document, or the library's index row where the shelf holds none. Null when
+ * neither answers; `redraw` re-renders the sheet when an index read lands.
+ */
+function reverseNamed(ref, redraw) {
   if (!ref) return null;
   if (ref.uuid) {
     try {
@@ -236,7 +240,14 @@ function reverseDocument(ref) {
       /* a uuid nothing answers falls through to the id */
     }
   }
-  return ref.cookbookId ? byCookbookId("Item", ref.cookbookId) : null;
+  return ref.cookbookId ? cookbookRow("Item", ref.cookbookId, { redraw }) : null;
+}
+
+/** The reversal partner's document to open, by uuid then by importer id; null when neither answers. */
+async function reverseDocument(ref) {
+  const byUuid = ref?.uuid ? await fromUuid(ref.uuid).catch(() => null) : null;
+  if (byUuid) return byUuid;
+  return ref?.cookbookId ? byCookbookIdAsync("Item", ref.cookbookId) : null;
 }
 
 /** The magic-type keys the world's classes cast under — the datalist behind a list's source. */
@@ -392,7 +403,7 @@ export function createSpellSheet(Base) {
         label: vocabLabel("targetFilter", key),
         checked: ticked.has(key),
       }));
-      const reverse = reverseDocument(data.reverseOf);
+      const reverse = reverseNamed(data.reverseOf, this);
       context.reverse = {
         name: reverse?.name ?? data.reverseOf?.name ?? "",
         resolved: !!reverse,
@@ -508,8 +519,7 @@ export function createSpellSheet(Base) {
 
     static async #onOpenReverse() {
       const ref = SpellExtras.fromItem(this.item).toObject().reverseOf;
-      let doc = reverseDocument(ref);
-      if (!doc && ref?.uuid) doc = await fromUuid(ref.uuid).catch(() => null);
+      const doc = await reverseDocument(ref);
       if (!doc) {
         ui.notifications?.warn(loc("overview.reverseMissing"));
         return;

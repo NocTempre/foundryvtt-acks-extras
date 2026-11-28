@@ -17,7 +17,7 @@
  */
 import { MODULE_ID } from "../lib/constants.mjs";
 import { definitionId } from "../lib/capabilities.mjs";
-import { libraryItems } from "../lib/library.mjs";
+import { libraryRows } from "../lib/library.mjs";
 import { spendPicks } from "../lib/picks.mjs";
 import { writeOnChange } from "../lib/press-safe-change.mjs";
 import { removeThingFrom, reviseThingsOn, thingsOf, updateThingOn } from "../lib/place-things.mjs";
@@ -73,15 +73,25 @@ function nameOfRef(uuid) {
   }
 }
 
-/** What a Proficiency check may name: each imported library ability that stands for a capability, once. */
-export function proficiencyChoices() {
+/**
+ * What a Proficiency check may name: each imported library ability that stands
+ * for a capability, once. Read off the index, so a shelf not yet indexed adds
+ * its choices when `redraw` (the window) re-renders after the index lands.
+ */
+export function proficiencyChoices(redraw = null) {
   const byToken = new Map();
   try {
-    for (const item of libraryItems()) {
-      const id = item.type === ITEM_TYPE.ability ? definitionId(item) : null;
-      if (!id) continue;
-      const token = capabilityForId(id);
-      if (!byToken.has(token)) byToken.set(token, { token, label: capabilityLabel(token) });
+    // One pass names every token; an alias shares its target's token and never names it (`capabilityLabel`).
+    for (const row of libraryRows("Item", (r) => r.type === ITEM_TYPE.ability && !!definitionId(r), { redraw })) {
+      const token = capabilityForId(definitionId(row));
+      const named = !row.flags?.[MODULE_ID]?.extras?.aliasOf;
+      const held = byToken.get(token);
+      if (!held) byToken.set(token, { token, label: named ? row.name : "", named });
+      else if (!held.named && named) Object.assign(held, { label: row.name, named });
+    }
+    for (const choice of byToken.values()) {
+      choice.label ||= String(choice.token).replace(/^kw:/i, "");
+      delete choice.named;
     }
   } catch {
     return [];
@@ -111,12 +121,13 @@ async function crossingInputs(entry) {
  *
  * @param {object[]} entries every entry of the scene, the Judge's view
  * @param {string|null} key the entry's key
+ * @param {Function|object|null} [redraw] the window to re-render when an index read lands
  * @returns {Promise<object|null>}
  */
-export async function railFor(entries, key) {
+export async function railFor(entries, key, redraw = null) {
   const entry = key ? entries.find((e) => e.key === key) : null;
   if (!entry) return null;
-  const rail = railOf(entry, entries, { names: plateNamesOf(entries), proficiencies: proficiencyChoices(), nameOfRef, t: say });
+  const rail = railOf(entry, entries, { names: plateNamesOf(entries), proficiencies: proficiencyChoices(redraw), nameOfRef, t: say });
   if (!rail.keyable || entry.kind !== "obstacle") return rail;
   return { ...rail, crossing: crossingOf(entry, { ...(await crossingInputs(entry)), t: say }) };
 }
@@ -139,12 +150,12 @@ export async function prepareKeyingTab(sheet, context) {
   const place = sheet.actor;
   const entries = sceneEntries({ things: thingsOf(place), ...derivedInputs(place, sceneOfPlace(place)) });
   const names = plateNamesOf(entries);
-  const tab = tabOf(entries, names, say, capabilityLabel);
+  const tab = tabOf(entries, names, say, (token) => capabilityLabel(token, sheet));
   const key = tab.things.some((row) => row.key === opened.get(sheet)) ? opened.get(sheet) : null;
   context.keying = {
     ...tab,
     things: tab.things.map((row) => ({ ...row, open: row.key === key })),
-    rail: await railFor(entries, key),
+    rail: await railFor(entries, key, sheet),
     count: tab.things.length,
   };
 }
