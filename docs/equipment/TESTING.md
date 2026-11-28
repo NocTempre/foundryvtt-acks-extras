@@ -1458,12 +1458,14 @@ book", below, walks the rows themselves and the layers of the registry.)
    text of any kind where a figure is missing: the notes, the class and size
    rows, the Rolls lines and the Rolls tags are blank. The container that
    states a capacity shows it; the one that only holds gear shows its load with
-   no capacity and no tooltip.
+   no capacity, and its load line hovers the shipped page alone ("Blank figures
+   and their page", step 3).
 3. Register an empty source, and render a fresh item sheet and a fresh
    character sheet inside the one `try`. *Observable:* there is no type note,
    the grips note names the grips alone, the class and size rows show an Auto
-   option with no guess, all four figures carry no tooltip, and a Rolls row
-   carries no proficiency tag and no refusal. The character sheet still renders
+   option with no guess, all four figures hover the weapon grid's page alone
+   ("Blank figures and their page", step 4), and a Rolls row carries no
+   proficiency tag and no refusal. The character sheet still renders
    the weapon and both containers.
 4. After the `finally`. *Observable:* the first row is the same object, the key
    count is the one found, and a fresh item sheet reads from the row again.
@@ -1558,8 +1560,10 @@ prints booleans and counts, never a page figure or a row's name.
    `holds` stays, the capacity is gone and the tooltip is empty. The Player
    seat's model reads the same.
 3. The container with no stated capacity. *Observable:* a container with no
-   limit; the capacity field is empty with no tooltip, and the Contents tab
-   shows the load with no capacity figure.
+   limit; the capacity field is empty and its label hovers a page alone: the
+   shipped page on a hand-made container, the container's own `cookbook.cite`
+   on an imported one ("Blank figures and their page", steps 1 and 2). The
+   Contents tab shows the load with no capacity figure.
 4. Holds other items. Press the pencil on the plain sack, then the checkbox.
    *Observable:* `gear.holds` is true and no capacity is stated; the capacity
    field appears empty; a figure typed there reads `byHand`; unticking the box
