@@ -86,7 +86,7 @@ Toolchain rulings made in `acks-module-template` before it was folded into this 
 - 2026-11-12 — [A release commits before its live session and tags its docs commit](https://github.com/NocTempre/acks-module-template/blob/a85dd503534ec040653930309ad6a2860944c23d/docs/DECISIONS.md#2026-11-12--a-release-commits-before-its-live-session-and-tags-its-docs-commit--in-force-r15s-by-procedure-qualified-2026-11-15-a-topics-landing-is-guarded) — R15's "by procedure" qualified 2026-11-15 (a topic's landing is guarded); there is no docs commit, and the tag is on the release commit (superseded in part 2026-11-26)
 - 2026-11-12 — [Topic and parked branches return, opened and landed by one tool](https://github.com/NocTempre/acks-module-template/blob/a85dd503534ec040653930309ad6a2860944c23d/docs/DECISIONS.md#2026-11-12--topic-and-parked-branches-return-opened-and-landed-by-one-tool--in-force-except-which-work-takes-a-branch-superseded-in-part-2026-11-15) — except which work takes a branch (superseded in part 2026-11-15)
 - 2026-11-12 — [A new phase is a clean session, its own orchestrator](https://github.com/NocTempre/acks-module-template/blob/a85dd503534ec040653930309ad6a2860944c23d/docs/DECISIONS.md#2026-11-12--a-new-phase-is-a-clean-session-its-own-orchestrator--in-force)
-- 2026-11-14 — [A field with nothing imported stays blank](https://github.com/NocTempre/acks-module-template/blob/a85dd503534ec040653930309ad6a2860944c23d/docs/DECISIONS.md#2026-11-14--a-field-with-nothing-imported-stays-blank--in-force)
+- 2026-11-14 — [A field with nothing imported stays blank](https://github.com/NocTempre/acks-module-template/blob/a85dd503534ec040653930309ad6a2860944c23d/docs/DECISIONS.md#2026-11-14--a-field-with-nothing-imported-stays-blank--in-force) — superseded in part by "2026-11-28 — A surface that cannot work without an import may say, in one line, which book to import"
 - 2026-11-15 — [Every agent and session starts on a model chosen for its work](https://github.com/NocTempre/acks-module-template/blob/a85dd503534ec040653930309ad6a2860944c23d/docs/DECISIONS.md#2026-11-15--every-agent-and-session-starts-on-a-model-chosen-for-its-work--in-force)
 - 2026-11-15 — [A new feature is built on a topic branch](https://github.com/NocTempre/acks-module-template/blob/a85dd503534ec040653930309ad6a2860944c23d/docs/DECISIONS.md#2026-11-15--a-new-feature-is-built-on-a-topic-branch--in-force)
 - 2026-11-15 — [A topic is synced between landings, and `land` keeps its lease and the release window](https://github.com/NocTempre/acks-module-template/blob/a85dd503534ec040653930309ad6a2860944c23d/docs/DECISIONS.md#2026-11-15--a-topic-is-synced-between-landings-and-land-keeps-its-lease-and-the-release-window--in-force)
@@ -723,3 +723,39 @@ reserves it, and no session joins, drives, shuts down or relaunches it.
 - `build:packs` in the tree can still meet the main world's pack locks while
   the owner has it up. That asks the owner; no session shuts the main world
   down.
+
+## 2026-11-28 — A surface that cannot work without an import may say, in one line, which book to import
+
+**Ruled.** The owner, 2026-11-28: "Also a pattern, don't need to waste time
+developing missing import cards. A simple "To Use This, Import from XXXX" book
+(not verbatim) is fine. That is separate from making sure there should always
+be a way to setup a feature manually."
+- A surface that cannot work at all without an import may show one line, in
+  the module's words, naming the book to import from. A page reference may go
+  with it. Nothing more is designed or built for the unimported case: no card,
+  no flow, no design board. The owner's sentence is the approved shape for that
+  line, so the line takes no `/design` step of its own.
+  `ACKS-MAGIC.gnosis.blocked.paceNotImported` already has the shape.
+- A single field with nothing imported still stays blank, with the page
+  reference alone in its tooltip ("A field with nothing imported stays blank",
+  2026-11-14, In force above). Where the boundary falls between a field and a
+  surface is the orchestrator's reading. An example: a blank price cell stays
+  blank, with its page in the tooltip, while a market window with no imported
+  price table at all may say which book to import.
+- The line is allowed, not owed. No surface built before this ruling is
+  retrofitted to carry one.
+- The second sentence restates a standing requirement: every feature has a
+  hand path a Judge can set it up by (`.claude/rules/ip-doctrine.md`, "A
+  printed value found in source is fixed by the work that finds it"). The line
+  never stands in for it.
+
+**Supersedes in part** "A field with nothing imported stays blank"
+(2026-11-14). Only its clause that no words say a figure is missing is
+superseded, and only for this one line; the blank field and its page reference
+stand. **Evidence:** the owner's ruling above.
+
+**Rejected.** Making the line a requirement on every surface. The owner's "is
+fine" permits it, and a retrofit sweep is the effort the ruling cuts.
+
+**Cost.** A Judge without the book learns which book a surface needs, not
+where in it; the page reference, where one is given, is that pointer.

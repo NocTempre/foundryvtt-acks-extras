@@ -24,7 +24,8 @@ already in acks-extras:
 - **Set by a hand or an effect**: which, and the figure it stands in for
   (the character sheet's `is-overridden` mark, `stats.effectiveTip`).
 - **With nothing behind it**: the page reference alone, on a field left
-  blank. No number in its place, and no words saying it was not imported.
+  blank. No number in its place; what a surface may say about a missing
+  import is `ip-doctrine.md`'s.
   `citeOf` answers null here by design, since nothing was read; the
   reference is the citation the module ships in the field's lang string.
 

@@ -64,9 +64,9 @@ the `take` kinds.
 2. **A Judge can edit it.** A registry table has this already: the Ruledata
    Browser's override layer (`scripts/location/ruledata-browser.mjs`). A value
    outside the registry needs the feature's own form.
-3. **Nothing imported, nothing shown.** The field stays blank: no figure, no
-   "not imported" text, and no toast, warning or refusal written only to say
-   the value is missing. The consumer answers null, and so does every figure
+3. **Nothing imported, nothing shown.** The field stays blank: no figure, and
+   no toast, warning or refusal built to say the value is missing; the one
+   line a surface may show is `ip-doctrine.md`'s. The consumer answers null, and so does every figure
    derived from it; nothing falls back to the old literal, and no zero stands
    in for a missing price. Without the value the feature only has to fail
    without breaking: nothing throws and no wrong figure is written.

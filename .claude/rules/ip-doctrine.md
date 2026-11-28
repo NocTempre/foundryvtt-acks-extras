@@ -66,10 +66,13 @@ is not left on a ledger row for a later program. The work that finds it moves
 it, in three parts: the importer reads the value from the Judge's own copy;
 the world exposes it where a Judge can edit it (the registry's override
 layer, or the feature's own form); and with nothing imported, the field
-stays blank. No figure stands in its place and no words say it is missing:
-its tooltip carries the page reference, the clue to where the figure is
-printed. Without the value the feature only has to fail without breaking:
-nothing throws and no wrong figure is written. Where the file is
+stays blank. No figure stands in its place: its tooltip carries the page
+reference, the clue to where the figure is printed. Without the value the
+feature only has to fail without breaking: nothing throws and no wrong figure
+is written. A surface that cannot work at all without an import may say so in
+one line, in the module's words, naming the book to import from, and nothing
+more is built for that case. The line never stands in for the hand path a
+Judge sets the feature up by (`docs/DECISIONS.md`, 2026-11-28). Where the file is
 another session's in-flight work, the finding goes to that session instead
 of into its lines. The procedure is the `acks-printed-value` skill.
 
