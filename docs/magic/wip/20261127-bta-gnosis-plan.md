@@ -160,10 +160,15 @@ because `module.json` gained a stylesheet.
 - Before the land: the two unwalked importer steps ("The gnostic tables" step
   4, BTA closed by a real reload; "By This Axe invocations" steps 1 to 3). All
   passed. Log: `aia-tmp/live/20261127-bta-unwalked.log`.
-- After the land, a scratch walk over magic TESTING's "The invocation throw" and
-  "Stigma, corruption and the implement set" (steps 1 to 11), importer TESTING's
-  gnostic tables with the prose read, the corruption select and the three class
-  awards. The first run passed 44 of 50 checks (log
+- After the land, a scratch walk covered:
+  - magic TESTING's "The invocation throw", steps 1, 2 and 5 to 8;
+  - "Stigma, corruption and the implement set", steps 1, 2, 4, 7, 8 and 11, the
+    first half of step 5, and the GM's Purify from step 3;
+  - importer TESTING's gnostic tables with the prose read, and the corruption
+    select;
+  - the three class awards.
+
+  The first run passed 44 of 50 checks (log
   `aia-tmp/live/20261127-bta-landed.log`). Four failures were the walk's own
   checks:
   - a stylesheet probe that missed core's nested import;
@@ -179,18 +184,35 @@ because `module.json` gained a stylesheet.
   swept by id: 6 and 6 removed, none missing, none refused. The fixtures were
   kept: `importer/bta-gnostic-caster`, `magic/gnosis-implements` and
   `magic/gnosis-plain-item`.
-- Not walked: the portrait's step on core's own character sheet. The world
-  opens characters on the module's sheet, so only the shared hook and its
-  selector cover core's.
+- The walk's award check was too wide. It bucketed rungs by their ref, so the
+  classes' refless rungs passed as one repeated rung, and the world's three
+  classes, imported before S6, held no repeated rung at all. A probe (log
+  `aia-tmp/live/20261127-bta-s6-reset.log`) rebuilt the three classes through
+  the entry picker with By This Axe open. Each then held several rungs of one
+  proficiency at one level. Applying one class to a new fixture,
+  `classes/bta-award-ranks`, granted one copy per rung, and a second grant
+  added none. The same probe pressed Reset damage as the owning Player (step 9):
+  damage 0, an empty log, the level kept.
+- Not walked:
+  - the throw recipe's steps 3, 4, 9 and 10 (the dimmed set nobody owns, the
+    pace in a fight, the blank figure, the lost cast);
+  - the strip recipe's step 6 (a press from a strip drawn before ownership
+    fell), the second half of step 5 (a Player's Undo on a GM's Purify card),
+    and step 10 (a world with nothing imported). Where a unit suite covers
+    them, they are checked offline only;
+  - the portrait's step on core's own character sheet, a `<div>` the overlay can
+    draw on. The world opens characters on the module's sheet, so only the
+    shared hook and its selector cover core's.
 
 **Findings on the way.**
 - F1, fixed in S3: a gnostic class set neither the spell switch nor a pool, so
   its character sheet drew no Magic tab (`snapshot.mjs` `castsByGnosis`).
 - F2, not this batch's: one GM boot recorded a syntax error in a peer's file the
   node had caught mid-save; every script parsed a minute later.
-- Reimport: a world that imported the invocations before S2 needs them
-  reimported to carry their kind. The `upgrading` changelog fragment says how,
-  and the importer recipe's step 1 records it.
+- Reimport: a world that imported the invocations before S2, or the classes
+  before S6, needs them reimported to carry the kind or the ranks. The changelog
+  fragments say how, and the importer recipe's step 1 records it for the
+  invocations.
 
 **Owner question, open.** Should the stigma step, the corruption step and Reset
 damage stay with any owner, or go to the Judge alone (DECISIONS, "Stigma,

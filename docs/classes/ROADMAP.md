@@ -53,7 +53,8 @@ side effect of whatever comes next.
 - **Points/ritual/ceremonial gnosis consumers** — the pool schedules and the
   strip already carry non-vancian kinds, and the gnostic classes name a
   level-cap ladder; their spend/refresh rules arrive with their books'
-  recipes (BTA invocation throws, HFH ceremonial).
+  recipes (HFH ceremonial; By This Axe's invocation throw is magic's `gnosis`
+  procedure, [magic MODEL](../magic/MODEL.md), "The gnosis procedure").
 - **Builder cookbook, the rest of it** — the JJ import now covers the core
   builder tables, four races (dwarf, elf, people1, people2) and the
   Ready-for-Play build of every RR class. Still importer-side work: the
