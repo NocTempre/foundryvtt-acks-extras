@@ -44,6 +44,19 @@ const generatedOf = (stack) => stack?.template?.snapshot?.flags?.[MODULE_ID]?.ge
 /** What a stack's creature is, as the kits' suits list it. */
 export const stackFacts = (stack) => factsOf(generatedOf(stack));
 
+/**
+ * The armour class and melee damage modifier a creature stands at as its own, for a leader's kit to be
+ * worked out from: where a troop kit already worked them out they are the leader's own figures kept in
+ * `extras.derived.kit`, else the creature's fields.
+ */
+function currentOf(source) {
+  const derived = foundry.utils.getProperty(source, `flags.${MODULE_ID}.extras.derived.kit`);
+  return {
+    ac: derived?.leaderAc ?? foundry.utils.getProperty(source, "system.ac.value"),
+    melee: derived?.damage?.leaderDamage ?? foundry.utils.getProperty(source, "system.damage.mod.melee"),
+  };
+}
+
 /** How a bundle reads against a stack: `suitReading` of its suits and the stack's facts. */
 export const suitingOf = (bundle, stack) => suitReading(kitOf(bundle)?.suits, stackFacts(stack));
 
@@ -141,7 +154,7 @@ export async function giveToStack(group, stackKey, bundle, { by = "hand" } = {})
   const plan = statPlan(kit.stat, {
     role: facts.role,
     cellKit: await cellKitOf(stack, kit),
-    current: { ac: base.system.ac?.value, melee: base.system.damage?.mod?.melee },
+    current: currentOf(base.toObject()),
   });
   const paths = Object.keys(plan.writes);
   const source = base.toObject();
@@ -220,7 +233,7 @@ export async function giveToBody(group, stackKey, memberKey, bundle, { by = "han
   const plan = statPlan(kit.stat, {
     role: facts.role,
     cellKit: await cellKitOf(stack, kit),
-    current: { ac: foundry.utils.getProperty(base, "system.ac.value"), melee: foundry.utils.getProperty(base, "system.damage.mod.melee") },
+    current: currentOf(base),
   });
   const delta = foundry.utils.deepClone(member.delta ?? {});
   const hidden = (stack.kit?.itemIds ?? []).filter((id) => !(delta.items ?? []).some((i) => i?._id === id && i._tombstone));

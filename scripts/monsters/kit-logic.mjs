@@ -33,18 +33,21 @@ export function kitOf(item) {
 }
 
 /**
- * What a stack's creature is, as the kit's suits list it: the variant, the rank
- * and the troop type its generation chose (`flags.acks-extras.generated.choices`).
- * A creature nothing generated gives blanks, which no list names.
+ * What a stack's creature is, as the kit's suits list it: the variant, the rank,
+ * the troop type of the organisation tables (`troop`) and the troop kit it was
+ * generated in (`kit`), as its generation chose them
+ * (`flags.acks-extras.generated.choices`). A creature nothing generated gives
+ * blanks, which no list names.
  */
 export function factsOf(generated) {
   const choices = generated?.choices ?? {};
-  return { variant: fold(choices.variant), role: fold(choices.role) || STANDARD_ROLE, troop: fold(choices.troop) || NO_TROOP };
+  return { variant: fold(choices.variant), role: fold(choices.role) || STANDARD_ROLE, troop: fold(choices.troop) || NO_TROOP, kit: fold(choices.kit) };
 }
 
 /**
  * Whether a kit suits a creature: every group of the kit that lists something
- * must list the creature's own. A kit listing nothing in any group says nothing
+ * must list the creature's own. A list of troop types is met by the creature's
+ * troop type or by the troop kit it was generated in. A kit listing nothing in any group says nothing
  * of what it suits and suits nothing; `misses` names the groups that left the
  * creature out.
  * @returns {{suits: boolean, says: boolean, misses: string[]}}
@@ -56,7 +59,7 @@ export function suitReading(suits, facts) {
   const misses = [];
   if (lists.variants.length && !lists.variants.includes(facts?.variant)) misses.push("variants");
   if (lists.roles.length && !lists.roles.includes(facts?.role)) misses.push("roles");
-  if (lists.troops.length && !lists.troops.includes(facts?.troop)) misses.push("troops");
+  if (lists.troops.length && !lists.troops.includes(facts?.troop) && !lists.troops.includes(facts?.kit)) misses.push("troops");
   return { suits: !misses.length, says: true, misses };
 }
 

@@ -1032,8 +1032,8 @@ what keeps the claim honest.
 **Ruled (owner), 2026-11-24.** "Humanoids, including beastmen, should have an
 (optional, not used for basic entries, used for advanced beastmen rules) equipment
 inventory. A kit can ALSO include stat bumps or abilities", and "The Roll at Random
-and Design by selection are tools for the tab". A take-off undoes the kit's items,
-stat changes and abilities and nothing else.
+and Design by selection are tools for the tab". A take-off undoes a kit's items,
+stat changes and abilities only.
 
 - **A kit is a bundle** flagged `flags.acks-extras.kit` (`{stat, suits, cite}`): one
   minted per troop row, or a Judge's own bundle offered by a box on its sheet.
@@ -1043,10 +1043,10 @@ stat changes and abilities and nothing else.
 - **One body's kit is a record on its stack:** its delta adds the kit's items, hides
   the stack kit's with tombstones and carries the stat changes. No stack is split.
 - **A leader's armour class and damage** come from the family's leader cell through
-  `kitArmourClass` and `kitDamage`; with no such cell they are left alone.
+  `kitArmourClass` and `kitDamage`, else stay as they are.
 - **Controls, not gates:** a kit that does not suit is given and the row is marked;
-  a stack with bodies on the map waits for a recall; a group's kit reaches its own
-  stacks and none inside it.
+  a stack with bodies on the map waits for a recall. A group's kit reaches its own
+  stacks only, pending the owner's answer on nested groups.
 
 Supersedes in part importer DECISIONS-through-v11.14.5, "2026-11-04 — A beastman's
 kit is a preset of stat cells…", its no-items bullet. New evidence: the owner's

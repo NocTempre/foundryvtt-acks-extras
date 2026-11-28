@@ -148,7 +148,13 @@ export class KitsWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     const kits = await kitBundles();
     const label = (s) => s.template?.label || say("random.label");
     const named = this.#scope === "group" ? stacks : stack ? [stack] : [];
-    const member = this.#scope === "body" && stack ? this.#bodies(stack).find((m) => m.key === this.#memberKey) ?? null : null;
+    const bodies = this.#scope === "body" && stack ? this.#bodies(stack) : [];
+    let member = bodies.find((m) => m.key === this.#memberKey) ?? null;
+    // With no pristine body left to make individual, the select shows a recorded one, and that is the one chosen.
+    if (!member && bodies.length && stack && group.system.pristineCountOf(stack) === 0) {
+      member = bodies[0];
+      this.#memberKey = member.key;
+    }
 
     context.canWrite = group.isOwner && !group.compendium?.locked;
     context.scopes = ["group", "stack", "body"].map((value) => ({ value, label: say(`window.scope${value[0].toUpperCase()}${value.slice(1)}`), checked: value === this.#scope }));
