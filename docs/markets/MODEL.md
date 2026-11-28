@@ -178,8 +178,9 @@ party's find.
     ledger, `goods.imports`, `goods.commissions`, `goods.searches`, and the
     venture lists `goods.actions`, `goods.ventures`, `goods.solicitations`),
     so two clients computing the next list from their own copies lose the
-    earlier write. The writes below are the chained ones; a hire's market-log
-    row (`scripts/henchmen/engine/`) is written outside the chain. While a GM is connected the write reaches the market on that GM's
+    earlier write. The writes below are the chained ones; the market-log writes
+    of `scripts/henchmen/` are chained too, on the seat that runs them. While a
+    GM is connected the write reaches the market on that GM's
     client whoever asks: a seat that owns the location relays
     (`relayToWriter`) instead of writing locally, and only with no GM
     connected does an owning seat write here. On the writing client one

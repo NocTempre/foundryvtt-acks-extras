@@ -26,6 +26,7 @@ import { getThrowDef } from "../rules/tables.mjs";
 import { hiringOffer, hiringOfferComplete } from "../rules/hiring-offer.mjs";
 import { HIRING_OUTCOMES, headAnswers, headsOffered, splitBulkRow, tallyOutcomes } from "../rules/bulk-offer.mjs";
 import { appendMarketLog } from "../../location/data/market-log.mjs";
+import { serializeMarketWrite } from "../../markets/engine/market-writes.mjs";
 
 function hasBribery(employer) {
   return (employer?.items ?? []).some(
@@ -416,12 +417,13 @@ async function hireOrQueue({ location, candidateId, specialHireId, employer, out
       time: now(),
       result: { outcome, natural: result.natural ?? 0, total: result.total ?? 0 },
     };
-    const queue = [...(location.system.pendingHires ?? []).map((p) => p.toObject?.() ?? p), entry];
-    const log = appendMarketLog(
-      (location.system.marketLog ?? []).map((l) => l.toObject?.() ?? l),
-      { time: now(), type: "reserve", note: `queued hire for ${employer.name}`, actorUuid: employer.uuid }
-    );
-    await location.update({ "system.market.pendingHires": queue, "system.market.marketLog": log });
+    const reserved = { time: now(), type: "reserve", note: `queued hire for ${employer.name}`, actorUuid: employer.uuid };
+    // The queue and the log are replaced whole, so both reads sit inside the market's write chain.
+    await serializeMarketWrite(location, async () => {
+      const queue = [...(location.system.pendingHires ?? []).map((p) => p.toObject?.() ?? p), entry];
+      const log = appendMarketLog((location.system.marketLog ?? []).map((l) => l.toObject?.() ?? l), reserved);
+      await location.update({ "system.market.pendingHires": queue, "system.market.marketLog": log });
+    });
     if (candidateId) await updateCandidate(location, candidateId, { status: "reserved" });
     ChatMessage.create({
       content: game.i18n.format("ACKS-HENCHMEN.hire.queuedChat", { employer: employer.name }),

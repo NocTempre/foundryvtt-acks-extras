@@ -36,6 +36,7 @@ import { now, secondsPerMonth, marketAnchored } from "../time.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { hirelingBuckets } from "./service-tree.mjs";
 import { appendMarketLog } from "../../location/data/market-log.mjs";
+import { serializeMarketWrite } from "../../markets/engine/market-writes.mjs";
 import { gpText } from "../../lib/money-logic.mjs";
 import { hireHitPoints, judgePickHitPoints } from "../rules/service.mjs";
 import { whenReady } from "../../lib/library.mjs";
@@ -641,9 +642,12 @@ export async function hire(location, candidateId, employer, opts = {}) {
 
   // 5. Market ledger (rollback record): who signed with whom, and when.
   try {
-    const log = (location.system.marketLog ?? []).map((l) => l.toObject?.() ?? l);
     const entry = { time: now(), type: "hire", note: `${actor.name} → ${employer.name} (${wageGp ?? "?"}gp)`, actorUuid: employer.uuid };
-    await location.update({ "system.market.marketLog": appendMarketLog(log, entry) });
+    // The log is replaced whole, so its read sits inside the market's write chain.
+    await serializeMarketWrite(location, async () => {
+      const log = (location.system.marketLog ?? []).map((l) => l.toObject?.() ?? l);
+      await location.update({ "system.market.marketLog": appendMarketLog(log, entry) });
+    });
   } catch {
     /* ledger is best-effort */
   }

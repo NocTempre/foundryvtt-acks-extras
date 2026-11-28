@@ -50,6 +50,7 @@ import { now, secondsPerMonth, calendarMonthStart, sameMarketMonth, marketAnchor
 import { postSlaveMarketCard } from "./slavery-market.mjs";
 import { postToJudges } from "../../lib/roll-audience.mjs";
 import { appendMarketLog } from "../../location/data/market-log.mjs";
+import { serializeMarketWrite } from "../../markets/engine/market-writes.mjs";
 
 /** Foundry dice bridge for the pure rules functions. */
 export async function rollDice(formula) {
@@ -654,6 +655,16 @@ export async function createPosting(
     }
   }
 
+  // The lists are replaced whole, so every read of them runs inside the market's write chain.
+  const written = await serializeMarketWrite(location, () =>
+    writePosting(location, { spec, presentedLevel, isPrivate, gmAdd, segment, employer, currentTime, dedicatedSearcherUuid, playersSeeDetails, requestUserId, network })
+  );
+  if (written.posting) Hooks.callAll(HOOKS.POSTING_CREATED, { location, posting: written.posting, employer });
+  return written;
+}
+
+/** `createPosting`'s read, roll and write, run inside the market's write chain: it never queues another write on this market. */
+async function writePosting(location, { spec, presentedLevel, isPrivate, gmAdd, segment, employer, currentTime, dedicatedSearcherUuid, playersSeeDetails, requestUserId, network }) {
   // Duplicate checks: one active search per employer per segment / spec-month.
   const postings = (location.system.postings ?? []).map((p) => p.toObject?.() ?? foundry.utils.deepClone(p));
   if (!isPrivate) {
@@ -801,7 +812,6 @@ export async function createPosting(
   if (networkRolls) update["system.market.networkRolls"] = networkRolls;
   if (anchorUpdate) update["system.market.monthAnchorTime"] = anchorUpdate;
   await location.update(update);
-  Hooks.callAll(HOOKS.POSTING_CREATED, { location, posting, employer });
   return { posting, fee, replaced: replacedCount, gmPlaced: gmAdd, placedName: gmAdd ? newCandidates[0]?.name : undefined };
 }
 
@@ -814,13 +824,23 @@ export async function createPosting(
  * fee and rolling again each month"). `deferred` names why a due month roll
  * did not run on a world whose tables are loaded (`"arrivals-missing"`), else
  * null.
+ * The whole pass runs inside the market's write chain; the arrival hooks fire after it.
  */
 export async function processLocation(location, currentTime = now()) {
+  const { arrivals, ...result } = await serializeMarketWrite(location, () => processLocationNow(location, currentTime));
+  for (const [segment, count] of arrivals) {
+    Hooks.callAll(HOOKS.CANDIDATES_ARRIVED, { location, segment, count });
+  }
+  return result;
+}
+
+/** `processLocation`'s body, run inside the market's write chain; `arrivals` counts new candidates by segment. */
+async function processLocationNow(location, currentTime) {
   const sys = location.system;
   // Not merely an optimisation: `system.market` is genuinely null on a place
   // without one, and every write below addresses `system.market.*` — there is
   // no subtree to write into.
-  if (!sys.hasMarket) return { changed: false, arrived: 0, deferred: null };
+  if (!sys.hasMarket) return { changed: false, arrived: 0, deferred: null, arrivals: new Map() };
   const postings = (sys.postings ?? []).map((p) => p.toObject?.() ?? foundry.utils.deepClone(p));
   let candidates = (sys.candidates ?? []).map((c) => c.toObject?.() ?? foundry.utils.deepClone(c));
   let marketRolls = (sys.marketRolls ?? []).map((r) => r.toObject?.() ?? foundry.utils.deepClone(r));
@@ -1071,11 +1091,8 @@ export async function processLocation(location, currentTime = now()) {
       "system.market.searchLedger": ledger,
       "system.market.marketLog": marketLog,
     });
-    for (const [segment, count] of arrivals) {
-      Hooks.callAll(HOOKS.CANDIDATES_ARRIVED, { location, segment, count });
-    }
   }
-  return { changed, arrived: [...arrivals.values()].reduce((s, n) => s + n, 0), deferred };
+  return { changed, arrived: [...arrivals.values()].reduce((s, n) => s + n, 0), deferred, arrivals };
 }
 
 /**
