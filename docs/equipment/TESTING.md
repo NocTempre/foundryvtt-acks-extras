@@ -2134,7 +2134,9 @@ All kept and found by marker:
   are not imported.
 - **`equipment/b15-holder`**: a `character` on the module sheet
   (`flags.core.sheetClass` `acks-extras.AcksCharacterSheet`) carrying a copy
-  of the hand-made container.
+  of the hand-made container and a copy of the library's Sword. A maneuver row
+  is listed only for a weapon an actor carries, with the Special maneuvers
+  overlay on.
 
 ### Drive mechanics (learned live)
 
@@ -2146,6 +2148,12 @@ All kept and found by marker:
   ships is spelled `RR p. 129`. The two spellings tell the paths apart.
 - Embedding a world item's copy: `delete data._id` before
   `createEmbeddedDocuments`. A `-=_id` key fails validation.
+- A maneuver blank on a world that imported the tables: import
+  `scripts/lib/tables.mjs` in the page and call `registerTable({id:
+  "equipment", tables: {<table>: {...getTable("equipment", <table>), <field>:
+  ""}}}, {priority: PRIORITY.OVERRIDE})`. A blank override field reads as not
+  imported. It lives in that client only, and a reload drops it. `getTable`
+  answers the merged table, so a second call carries the first call's blank.
 
 ### Steps
 
@@ -2161,8 +2169,12 @@ All kept and found by marker:
 5. Where the layers are not imported, the layered weapon's Details tab.
    *Observable:* the Silvered and Masterwork lines show no amount, and each
    label hovers its own layer's page.
+6. The holder's sword → its sheet → Rolls tab, with one maneuver field blanked
+   by an override (above). *Observable:* that maneuver's row shows no figure,
+   keeps its save line and hovers the page of the table the field is in. No
+   tooltip shows a lang key.
 
 ### Teardown
 
 All fixtures stay. Before reuse, step 4 checks that the weapon's die is still
-blank.
+blank. Step 6 ends with a reload, which drops its override.
