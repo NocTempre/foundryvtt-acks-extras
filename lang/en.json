@@ -9678,6 +9678,7 @@
   "ACKS-IMPORTER.ui.adventuresHeld": "{n} already current",
   "ACKS-IMPORTER.ui.adventuresEmpty": "{n} book(s) with nothing imported yet to carry",
   "ACKS-IMPORTER.ui.adventuresFailed": "{n} not written (see the console)",
+  "ACKS-IMPORTER.ui.adventuresMapsRefused": "{n} map(s) not rebuilt for their Adventure (see the console)",
   "ACKS-IMPORTER.ui.booksAdventure": "In the library as one Adventure: {scenes} map(s), {places} place(s) and quarter(s), {factions} organisation(s), {actors} other actor(s), {tables} list(s), {journals} journal(s), {items} item(s).",
   "ACKS-IMPORTER.ui.booksAdventureHeld": "In the library as one Adventure.",
   "ACKS-IMPORTER.ui.booksAdventureNone": "Not in the library as an Adventure yet; Import Everything writes it.",

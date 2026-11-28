@@ -268,6 +268,62 @@ export function priorScenes(stamp, sceneOf) {
   return out;
 }
 
+/** The zone id a Region source was laid for, or "" for any other Region source. */
+export const zoneIdOfSource = (region) => String(region?.flags?.[MODULE_ID]?.cookbook?.zone ?? "");
+
+/**
+ * A zone's Region source given its ids: the Region and its behaviours take the
+ * ids the stored Adventure's scene gave that zone (its behaviours matched by
+ * type), else ids derived from the map's seed and the zone's id, the same on
+ * every rebuild. The region is changed and returned.
+ * @param {object} region a laid zone's source
+ * @param {string} zoneId the zone row's cookbook id
+ * @param {string} sceneId the map's cookbook id
+ * @param {object|null} [prior] the stored Adventure's scene source for the map
+ */
+export function withZoneIds(region, zoneId, sceneId, prior = null) {
+  const was = (prior?.regions ?? []).find((r) => zoneIdOfSource(r) === zoneId);
+  const seed = `${adventureCookbookId(sceneId)}|zone|${zoneId}`;
+  region._id = was?._id ?? stableDocId(seed);
+  const taken = new Set();
+  for (const [i, behavior] of (region.behaviors ?? []).entries()) {
+    const same = (was?.behaviors ?? []).find((b) => !taken.has(b._id) && b.type === behavior.type);
+    if (same) taken.add(same._id);
+    behavior._id = same?._id ?? stableDocId(`${seed}|behavior|${i}`);
+  }
+  return region;
+}
+
+/**
+ * The zone Regions to lay on a map: one per zone row naming it that the map's
+ * regions do not already carry. A row that cannot be laid now (`lay` answers
+ * null: its book is not open, or its figures or cells are refused) keeps the
+ * Region the stored Adventure's scene held for it, ids and all; a row with
+ * none adds nothing. Returns the sources to append; the inputs are not changed.
+ * @param {object} p
+ * @param {string} p.sceneId the map's cookbook id
+ * @param {object[]} p.regions the map's regions as built, a held zone's among them
+ * @param {{id: string}[]} p.rows the zone rows naming the map
+ * @param {(row: object) => Promise<object|null>} p.lay the zone's Region source, without ids, or null
+ * @param {object|null} [p.prior] the stored Adventure's scene source for the map
+ * @returns {Promise<object[]>}
+ */
+export async function zonesFromRows({ sceneId, regions, rows, lay, prior = null }) {
+  const have = new Set((regions ?? []).map(zoneIdOfSource).filter(Boolean));
+  const out = [];
+  for (const row of rows) {
+    if (have.has(row.id)) continue;
+    const region = await lay(row);
+    if (region) {
+      out.push(withZoneIds(region, row.id, sceneId, prior));
+      continue;
+    }
+    const was = (prior?.regions ?? []).find((r) => zoneIdOfSource(r) === row.id);
+    if (was) out.push(JSON.parse(JSON.stringify(was)));
+  }
+  return out;
+}
+
 /** A link Region's end key, or "" for any other Region source. */
 const linkKeyOf = (region) => String(region?.flags?.[MODULE_ID]?.cookbook?.link ?? "");
 

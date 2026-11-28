@@ -32,7 +32,7 @@ import { findLibraryPack, cookbookId, isWorldCopy } from "../../lib/library.mjs"
 import { ensureLibraryPack } from "../../lib/library-target.mjs";
 import {
   ADVENTURE_TYPE, BOOK_ADVENTURE_KIND, adventureCookbookId, bookAdventureCookbookId, bookAdventureId, withWorldIds,
-  withAdventureLinks, priorScenes, adventureRefs, linkFields, seatsLeft, adventureFolderSources, sourcesHashOf, bookAdventureState,
+  withAdventureLinks, priorScenes, zonesFromRows, adventureRefs, linkFields, seatsLeft, adventureFolderSources, sourcesHashOf, bookAdventureState,
   standInsByClaim,
 } from "../adventure-binding.mjs";
 import { adventureItemShape } from "../adventure-item-binding.mjs";
@@ -997,6 +997,34 @@ async function zoneFigures(bookId, id, row) {
 }
 
 /**
+ * One zone row's Region source over a map's scene (a world scene, or an
+ * unsaved one built like it): the figures are read from the zone's own book,
+ * and on a hex or square map the outline is snapped to the live grid's cells
+ * whose centres it holds. Null when the figures cannot be read or a gridded
+ * map's grid holds no cell of the outline.
+ * @param {(cookbookId: string) => Promise<{uuid: string}|null>} tableFor the zone's list, by cookbook id
+ */
+async function zoneSource({ bookId, id, row }, recipe, scene, tableFor) {
+  const zone = row.zone;
+  const figures = await zoneFigures(bookId, id, row);
+  if (!figures) return null;
+  const list = zone.table ? await tableFor(zone.table) : null;
+  const { placed, dims } = liveFrame(recipe, scene);
+  const ring = ringToScene(zone.outline, placed);
+  const cells = pictureCells(scene, dims);
+  const whole = coversCrop(zone.outline, recipe.crop);
+  // A zone over the whole picture holds every cell on it, the edge cells whose
+  // centres a point-in-ring test leaves out included.
+  const hexes = !cells.length ? [] : whole ? cells.map(({ i, j }) => ({ i, j })) : offsetsInside(ring, cells);
+  if (cells.length && !hexes.length) return null;
+  const n = Number(/(\d+)$/.exec(id)?.[1]) || 1;
+  const name = game.i18n.format(`${LANG_PREFIX}.ui.sceneZone`, { n, book: BOOKS[bookId]?.short ?? bookId.toUpperCase() });
+  return zoneRegionData(zone, placed, {
+    name, tableUuid: list?.uuid ?? "", ...figures, hexes, whole, book: bookId, id,
+  });
+}
+
+/**
  * One zone row laid over its map as a Region carrying the encounter-zone
  * behaviour (`zoneRegionData`). Waits (counted) while the map it names is not
  * in the world; is held (counted, and its list relinked) when the map already
@@ -1017,22 +1045,8 @@ async function ensureZone({ bookId, id, row }, counts) {
     if (await repairZoneLink(held)) counts.repaired++;
     return void counts.zonesHeld++;
   }
-  const figures = await zoneFigures(bookId, id, row);
-  if (!figures) return void counts.zonesRefused++;
-  const list = zone.table ? await importedTable(zone.table) : null;
-  const { placed, dims } = liveFrame(recipe, scene);
-  const ring = ringToScene(zone.outline, placed);
-  const cells = pictureCells(scene, dims);
-  const whole = coversCrop(zone.outline, recipe.crop);
-  // A zone over the whole picture holds every cell on it, the edge cells whose
-  // centres a point-in-ring test leaves out included.
-  const hexes = !cells.length ? [] : whole ? cells.map(({ i, j }) => ({ i, j })) : offsetsInside(ring, cells);
-  if (cells.length && !hexes.length) return void counts.zonesRefused++;
-  const n = Number(/(\d+)$/.exec(id)?.[1]) || 1;
-  const name = game.i18n.format(`${LANG_PREFIX}.ui.sceneZone`, { n, book: BOOKS[bookId]?.short ?? bookId.toUpperCase() });
-  const source = zoneRegionData(zone, placed, {
-    name, tableUuid: list?.uuid ?? "", ...figures, hexes, whole, book: bookId, id,
-  });
+  const source = await zoneSource({ bookId, id, row }, recipe, scene, importedTable);
+  if (!source) return void counts.zonesRefused++;
   const [made] = (await scene.createEmbeddedDocuments("Region", [source])) ?? [];
   if (!made) return void counts.zonesRefused++;
   counts.zones++;
@@ -1294,7 +1308,7 @@ export async function cookbookImportAdventures({ books: only = null, force = fal
   const wanted = only ? new Set(only) : null;
   const books = Object.keys(BOOKS).filter((b) => bookIsJudges(b) && ctx.sessionDocs.has(b) && data.books.has(b) && (!wanted || wanted.has(b)));
   const counts = {
-    written: 0, rebuilt: 0, kept: 0, held: 0, empty: 0, failed: 0,
+    written: 0, rebuilt: 0, kept: 0, held: 0, empty: 0, failed: 0, mapsRefused: 0,
     books: {}, created: { adventures: [], packs: [] },
   };
   if (!books.length) return counts;
@@ -1315,8 +1329,9 @@ export async function cookbookImportAdventures({ books: only = null, force = fal
     said("adventuresHeld", counts.held),
     said("adventuresEmpty", counts.empty),
     said("adventuresFailed", counts.failed),
+    said("adventuresMapsRefused", counts.mapsRefused),
   ].filter(Boolean);
-  ui.notifications[counts.failed ? "warn" : "info"](`${MODULE_ID} | adventures: ${parts.join(", ")}.`);
+  ui.notifications[counts.failed || counts.mapsRefused ? "warn" : "info"](`${MODULE_ID} | adventures: ${parts.join(", ")}.`);
   return counts;
 }
 
@@ -1338,7 +1353,9 @@ async function ensureBookAdventure(bookId, counts, { force = false } = {}) {
     const adventureId = bookAdventureId(bookId);
     const stored = had?.index.has(adventureId) ? await had.getDocument(adventureId) : null;
     const prior = priorScenes(stored?.flags?.[MODULE_ID]?.cookbook, (id) => [...(stored.scenes ?? [])].find((s) => s._id === id)?.toObject() ?? null);
-    const source = await bookAdventureSource(bookId, prior);
+    const refused = [];
+    const source = await bookAdventureSource(bookId, prior, refused);
+    counts.mapsRefused += refused.length;
     if (!source) {
       counts.empty++;
       return "empty";
@@ -1488,7 +1505,7 @@ function carriedSource(type, doc, id) {
  * the library as one Adventure" and "How a book's Adventure is assembled and
  * kept current".
  */
-async function bookAdventureSource(bookId, prior = new Map()) {
+async function bookAdventureSource(bookId, prior = new Map(), refused = []) {
   const seed = bookAdventureCookbookId(bookId);
   const label = bookLabel(bookId);
   const uuidMap = new Map();
@@ -1532,7 +1549,8 @@ async function bookAdventureSource(bookId, prior = new Map()) {
   const sceneOf = new Map();
   const maps = [];
   let cover = null;
-  for (const [id, row] of recipes) {
+  // One map built from its recipe, with the world's ids where it holds the map.
+  const buildMap = async (id, row, ids) => {
     const recipe = row.scene;
     // The map step's own plan, solved the same way on an unsaved scene.
     const grid = recipe.grid ? gridScenePlan(recipe, new Scene({ name: row.name })) : null;
@@ -1543,14 +1561,12 @@ async function bookAdventureSource(bookId, prior = new Map()) {
     for (const crop of storeyCrops(recipe)) storeys.push(await sceneMapPath(bookId, id, { ...recipe, crop }, grid?.pixelsPerPoint));
     const held = heldMapOf(id);
     const traced = recipe.walls ? await ctx.traceSceneWalls(ctx.sessionDocs.get(bookId).doc, id, recipe) : null;
-    const ids = mapIds(bookId, recipe);
     const built = await mapCreateData({
       bookId, id, recipe, ids, actors: standIns, tableOf, src: picture, folderId: null,
       fallbackName: row.name, grid, walls: traced?.walls ?? null, storeys,
     });
     const scene = withWorldIds(built, held?.toObject() ?? null, adventureCookbookId(id), prior.get(id) ?? null);
     scene.thumb = null;
-    maps.push({ recipe: id, scene: scene._id, place: ids.mapPlaceId, page: Number(recipe.page) || 0 });
     // A zone or a link end is no recipe's: it is a row, maybe another book's,
     // laid over this map. It was laid on the world map's picture, whose corner
     // a grid map made with another padding holds elsewhere on its canvas. A
@@ -1570,6 +1586,22 @@ async function bookAdventureSource(bookId, prior = new Map()) {
       for (const behavior of zone.behaviors ?? []) await tableAt(behavior.system?.tableUuid);
       scene.regions = [...(scene.regions ?? []), zone];
     }
+    return scene;
+  };
+  for (const [id, row] of recipes) {
+    const ids = mapIds(bookId, row.scene);
+    let scene;
+    try {
+      scene = await buildMap(id, row, ids);
+    } catch (err) {
+      // A map that cannot be built is left out alone: what the stored Adventure
+      // carried of it stays as it was, and every other map is still built.
+      refused.push(id);
+      console.error(`${MODULE_ID} | map ${id} not built for the Adventure`, err);
+      scene = prior.get(id) ?? null;
+      if (!scene) continue;
+    }
+    maps.push({ recipe: id, scene: scene._id, place: ids.mapPlaceId, page: Number(row.scene.page) || 0 });
     scenes.push(scene);
     sceneOf.set(id, scene);
   }
@@ -1580,6 +1612,33 @@ async function bookAdventureSource(bookId, prior = new Map()) {
   // Adventure's, a held one's stored destinations are read from the world's
   // behaviour, and a destination is written as core stores it.
   const framed = new Map([...sceneOf].map(([id, s]) => [id, new Scene(foundry.utils.deepClone({ ...s, walls: [], tokens: [], regions: [] }))]));
+  // A zone is a row, maybe another book's, laid over the map it names: one the
+  // map's world copy holds is carried as the world holds it (above), the rest
+  // are laid here from their rows, so a map the world does not hold has them.
+  // A row whose own book is not open keeps what the stored Adventure carried.
+  for (const [id, scene] of sceneOf) {
+    const recipe = recipeById(id);
+    const rows = [];
+    for (const [zoneBook, cb] of data.books) {
+      for (const [zoneId, row] of Object.entries(cb.scenes ?? {})) {
+        if (isZoneRow(row) && row.zone.scene === id) rows.push({ id: zoneId, bookId: zoneBook, row });
+      }
+    }
+    if (!recipe || !rows.length) continue;
+    const laid = await zonesFromRows({
+      sceneId: id, regions: scene.regions, rows, prior: prior.get(id) ?? null,
+      lay: async (r) => {
+        // The list is carried even where the zone is not laid, for the Region kept in its place.
+        if (r.row.zone.table) await tableOf(r.row.zone.table);
+        if (!ctx.sessionDocs.has(r.bookId)) return null;
+        return zoneSource(r, recipe, framed.get(id), tableOf).catch((err) => {
+          console.error(`${MODULE_ID} | zone ${r.id} not laid for the Adventure`, err);
+          return null;
+        });
+      },
+    });
+    scene.regions = [...(scene.regions ?? []), ...laid];
+  }
   const ends = linkSlots((id) => framed.get(id) ?? null);
   const names = placeLinkEnds(ends, (id) => carried.find((e) => e.type === "Actor" && e.cbId === id)?.source.name);
   withAdventureLinks({
