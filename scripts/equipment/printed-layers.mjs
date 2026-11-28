@@ -17,7 +17,7 @@
  * where a Judge changed the figures the import stamped as read.
  */
 import { libraryItems, libraryDocsWhere, cookbookId } from "../lib/library.mjs";
-import { containedIn, capacityOf, contentsIn } from "../lib/item-model.mjs";
+import { containedIn, capacityOf, contentsIn, isContainer } from "../lib/item-model.mjs";
 import { MODULE_ID, ITEM_FLAGS, VARIATION_ITEM_TYPE } from "./constants.mjs";
 import { MASTERWORK, SILVER } from "./config.mjs";
 import { sumDeltas, definitionFrom, entryOf, familyOf } from "./variations.mjs";
@@ -178,10 +178,12 @@ export function capacitySource(item) {
 }
 
 /**
- * The tooltip of an item's capacity figure: its provenance when one is
- * stated, and empty when none is.
+ * The tooltip of an item's capacity figure: its provenance when one is stated.
+ * A container that states none shows the page the gear price grid prints
+ * capacities on, and nothing else; an item that holds nothing has no capacity
+ * figure and gets no tooltip.
  */
 export function capacityTip(item) {
-  if (capacityOf(item) === null) return "";
+  if (capacityOf(item) === null) return isContainer(item) ? game.i18n.localize("ACKS-EQUIPMENT.printed.capacityPage") : "";
   return provenanceTip(capacitySource(item));
 }

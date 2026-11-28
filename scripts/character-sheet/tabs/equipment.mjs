@@ -24,6 +24,7 @@ import { wearLocation, wearLabel } from "../../equipment/wear.mjs";
 import { WEAR, WEAR_ICONS } from "../../equipment/config.mjs";
 import { containerReport, containedIn, contentsOf, isContainer, lockBypass } from "../../equipment/containers.mjs";
 import { canPick, canBash } from "../../equipment/locks.mjs";
+import { capacityTip } from "../../equipment/printed-layers.mjs";
 import { ITEM_FLAGS } from "../../equipment/constants.mjs";
 import { strapOf, overlayEnabled as shieldOverlayEnabled } from "../../equipment/overlays/shield-variants.mjs";
 import { lightTypeOf } from "../../equipment/sheet.mjs";
@@ -234,9 +235,10 @@ function rowOf(actor, item, ctx, depth = 0) {
       pct: cap6 > 0 ? Math.min(100, Math.round((report.load6 / cap6) * 100)) : 0,
       ticks: cap6 > 0 ? [25, 50, 75] : [],
       // A container that declares it holds gear and states no size: no limit is
-      // counted, and the row shows the load alone.
+      // counted, the row shows the load alone, and its tooltip is the page the
+      // size prints on.
       load: `${stoneLabel(report.load6)}${report.capacityStone ? ` / ${report.capacityStone}` : ""} st`,
-      capacityTip: "",
+      capacityTip: report.capacityStone ? "" : capacityTip(item),
       over: report.over,
       locked: report.locked,
       concealed: report.concealed,

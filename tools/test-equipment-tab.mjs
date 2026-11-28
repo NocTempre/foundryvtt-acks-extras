@@ -532,6 +532,13 @@ const setDownOf = (controls) => controls.find((c) => c.action === "containerSetD
   for (const row of [stack, rowFor(hero, "w2")]) {
     for (const group of ["state", "keep"]) ok(row.controls[group].every((c) => c.title), `every ${group} control of ${row.id} has a title for its aria-label`);
   }
+
+  // A container that states no size: the load alone, and the page the size prints on.
+  const sack = { ...physical("c1", "Sack", "item"), getFlag: flagged({ "acks-extras": { container: { locked: false } } }) };
+  const sackRow = buildEquipmentTab(holder([sack])).stowed.find((r) => r.id === "c1");
+  ok(sackRow.container, "a container's row carries its container view");
+  ok(!sackRow.container.load.includes("/"), "with no size stated the row shows the load alone");
+  eq(sackRow.container.capacityTip, "ACKS-EQUIPMENT.printed.capacityPage", "and its tooltip is the page the size prints on");
 }
 
 /* -------------------------------------------- */

@@ -822,14 +822,23 @@ unregisterTable("equipment", { priority: PRIORITY.OVERRIDE });
 // The Rolls tab: the row shows the penalty the throw will carry, with its
 // tooltip; nothing imported shows no figure and still lists the roll.
 {
-  const { rollGroups } = await import("../scripts/equipment/item-sheet/rolls.mjs");
+  const { rollGroups, maneuverTip } = await import("../scripts/equipment/item-sheet/rolls.mjs");
   const manRow = (key) => rollGroups(swordItem, manActor).find((g) => g.key === "maneuvers")?.rows.find((r) => r.id === `man:${key}`);
   const read = manRow("knockDown");
   check("imported: the Rolls row shows the penalty and a provenance tooltip", read.v === "−11" && read.line.startsWith("−11 ") && /maneuver\.tip$/.test(read.tip));
+  const page = (table) => `ACKS-EQUIPMENT.itemSheet.rolls.maneuver.page.${table}`;
+  unregisterTable("equipment", { priority: PRIORITY.WORLD });
+  registerTable({ id: "equipment", tables: { ...MAN_FIG.tables, combatTrickery: undefined } }, { priority: PRIORITY.WORLD, source: "test" });
+  check("one part not imported: the blank's tooltip is that table's page alone, not the base table's",
+    maneuverTip(maneuverMods(trick, mSword, "knockDown")) === page("combatTrickery"));
   unregisterTable("equipment", { priority: PRIORITY.WORLD });
   const none = manRow("knockDown");
-  check("not imported: the Rolls row shows no figure and no tooltip, keeps its save line and still rolls",
-    none.v === "" && !/throw/.test(none.line) && none.line.length > 0 && none.tip === "" && none.rollable === true);
+  check("not imported: the Rolls row shows no figure and the base table's page alone, keeps its save line and still rolls",
+    none.v === "" && !/throw/.test(none.line) && none.line.length > 0 && none.tip === page("maneuverPenalties") && none.rollable === true);
+  check("not imported: disarm names its own folio's page and every other maneuver the shared table's",
+    manRow("disarm").tip === page("maneuverDisarm") && manRow("sunder").tip === page("maneuverPenalties"));
+  check("not imported: each missing table's page is named once, in the order read",
+    maneuverTip(maneuverMods(trick, mSword, "knockDown")) === `${page("maneuverPenalties")}; ${page("combatTrickery")}`);
 }
 
 // A hooked weapon (the flag or core's tag) and a rider ability: the disarm's
@@ -3470,7 +3479,9 @@ check("a capacity equal to the figure its import read cites the page", capTip(ca
 check("a capacity a Judge changed says so and names the page the import read", capTip(capItem(12, { cite: "Invented p. 2", read: { capacity: 9 } })).startsWith("ACKS-EQUIPMENT.printed.editedByHand") && capTip(capItem(12, { cite: "Invented p. 2", read: { capacity: 9 } })).includes("Invented p. 2"));
 check("a capacity the import did not read is set by hand, stamp or no stamp", capTip(capItem(3, { cite: "Invented p. 2" })).startsWith("ACKS-EQUIPMENT.printed.byHand") && capTip(capItem(3)).startsWith("ACKS-EQUIPMENT.printed.byHand"));
 check("a capacity of zero is stated and cites its source", capTip(capItem(0)).startsWith("ACKS-EQUIPMENT.printed.byHand"));
-check("no stated capacity has no tooltip and cites nothing", capTip(capItem(null, { cite: "Invented p. 2" })) === "" && capTip(capItem(null)) === "");
+const holdsNoLimit = (cookbook) => ({ name: "Crate", flags: { "acks-extras": { gear: { holds: true }, ...(cookbook ? { cookbook } : {}) } } });
+check("a container with no stated capacity shows the price grid's page alone", capTip(holdsNoLimit()) === "ACKS-EQUIPMENT.printed.capacityPage" && capTip(holdsNoLimit({ cite: "Invented p. 2" })) === "ACKS-EQUIPMENT.printed.capacityPage");
+check("an item that holds nothing has no capacity tooltip", capTip(capItem(null, { cite: "Invented p. 2" })) === "" && capTip(capItem(null)) === "");
 useLibrary(IMPORTED_VARIATIONS);
 const provenanceItem = mockDoc("weapon", { name: "Sword", damage: "1d6" });
 provenanceItem._flags.masterwork = { tier: "weaponToHit" };
@@ -3517,6 +3528,21 @@ const led = priceLedger({
 const ledLine = (key) => led.lines.find((l) => l.key === key);
 check("a ledger line carries the tooltip of the figure it shows", ledLine("silver").tip === "tip-silver" && ledLine("masterwork").tip === "tip-mw");
 check("a layer not imported is a line with no amount and its own tooltip", ledLine("unstated:masterwork").notImported === true && ledLine("unstated:masterwork").amount === 0 && ledLine("unstated:masterwork").tip === "tip-missing");
+{
+  // An item set to silvered and to a masterwork tier whose documents are not imported: each
+  // layer is a blank line wearing the one page both print on.
+  const unstatedItem = mockDoc("weapon", { name: "Sword", damage: "1d6" });
+  unstatedItem._flags.masterwork = { tier: "weaponToHit" };
+  unstatedItem._flags.silvered = true;
+  libraryAbsent();
+  const { snapshotItem } = await import(new URL("item-sheet/snapshot.mjs", S));
+  const hadCanvas = "canvas" in globalThis;
+  if (!hadCanvas) globalThis.canvas = null;
+  const unstatedLines = snapshotItem(unstatedItem).price.lines.filter((l) => l.notImported);
+  if (!hadCanvas) delete globalThis.canvas;
+  check("each unstated layer line carries the layer page and nothing else as its tooltip", unstatedLines.length === 2 && unstatedLines.every((l) => l.tip === "ACKS-EQUIPMENT.printed.layerPage"));
+  useLibrary(IMPORTED_VARIATIONS);
+}
 check("a layer not imported moves no price", led.final === 10 * FIG.silver + FIG.hit.add && ledLine("unstated:masterwork").running === 10);
 game.i18n.format = fmt;
 libraryAbsent();

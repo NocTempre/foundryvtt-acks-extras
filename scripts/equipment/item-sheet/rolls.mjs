@@ -41,12 +41,16 @@ const MANEUVER_MNEMONIC = Object.freeze({
 /**
  * Where a manoeuvre's penalty came from, as the tooltip on the figure: the
  * parts that make it up, each named and carrying its own number, and the page
- * (or the Judge's hand) each was read from. A penalty with a part not
- * imported has no tooltip.
+ * (or the Judge's hand) each was read from. A penalty with a part it needs
+ * not read is blank (`maneuverMods` answers null), and its tooltip is the page
+ * of each table a part is missing from, and nothing else.
  * @param {{attackPenalty: number|null, missing: string[], parts: {part: string, value: number, table: string}[]}} mods a `maneuverMods` result
  */
-function maneuverTip(mods) {
-  if (mods.attackPenalty == null) return "";
+export function maneuverTip(mods) {
+  if (mods.attackPenalty == null) {
+    const tables = [...new Set(mods.missing.map((field) => field.split(".")[0]))];
+    return tables.map((table) => loc(`itemSheet.rolls.maneuver.page.${table}`)).join("; ");
+  }
   const names = {
     base: () => loc("itemSheet.rolls.maneuver.part.base"),
     trickery: () => loc("itemSheet.rolls.maneuver.part.trickery"),

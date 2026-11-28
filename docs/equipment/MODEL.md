@@ -352,7 +352,7 @@ equipment API, so lib imports nothing here), and `damageModesFor`'s default,
 which puts the held grip's mode first for a caller that names none. Each die
 carries a tooltip (`heldDieTip`) naming the grip where the weapon offers a
 choice of grips, and whether the die is the item's own or a row's with its
-page; a die nothing states has no tooltip. A hand-set die on a Follower Card replaces the weapon's
+page; a die nothing states is blank and its tooltip is the weapon grid's page alone. A hand-set die on a Follower Card replaces the weapon's
 base die and is rolled in the base mode.
 
 A weapon whose minimum cost is both hands — a bow, a crossbow, a great sword —
@@ -949,7 +949,7 @@ Net row all read one answer.
   layer takes effect on the next import. Nothing falls back to a constant.
 - **The surface stays blank.** `unstatedLayers(item)` lists each layer an item is
   set to whose document is missing. The Details tab's price ledger shows that
-  layer's line with a blank figure and no tooltip, and the Net row on the
+  layer's line with a blank figure and the page both layers print on alone as its tooltip, and the Net row on the
   Construction tab leaves it out.
 - **Each figure carries where it came from.** The ledger line and the Net row
   take a tooltip: the page the document's import stamp cites, "set by hand" on a
@@ -1134,7 +1134,8 @@ weapon, a size or a class nothing imported states. Undecided never penalises.
   `capacityUnimported`, and the equipment tab's header shows the load alone.
 - The item sheet's Construction panel words each weapon figure's tooltip as one
   of three states (`weapon-figures.mjs`): declared on the item, read from the
-  weapon row with its page, or not imported, which is blank with no tooltip.
+  weapon row with its page, or not imported, which is blank with the weapon
+  grid's page alone as its tooltip.
 
 ## Figures the book prints, and what is read without them
 
@@ -1150,8 +1151,9 @@ reader's own book gave them. Nothing falls back to a shipped number.
   `capacitySource` tells a page-read figure (cites the page) from a typed one
   (the hand's). `GEAR_PROFILES` states only `holds: true`: structure. A
   container with no stated capacity is still a container with no limit; its
-  figure shows no capacity and `capacityTip` is empty (on the equipment tab's
-  container header and the item sheet's Details and Contents).
+  figure shows no capacity and `capacityTip` is the price grid's page alone (on
+  the equipment tab's container header and the item sheet's Details and
+  Contents); an item that holds nothing has no capacity figure and no tooltip.
   An item sheet's "Holds other items" toggle shows and writes the gear flag's
   declaration (`holdsGear`, `setGearHolds`), not `isContainer`: a container
   record (a lock, its keys) makes an item a container with the toggle
@@ -1307,7 +1309,8 @@ reader's own book gave them. Nothing falls back to a shipped number.
   non-proficient package does. The Rolls tab's manoeuvre rows show the penalty
   this actor's Trickery and this weapon's qualities give, its tooltip naming
   the parts and the pages (`citeOf`, or "set in the Ruledata Browser" for an
-  override); with a part unread the row's figure and tooltip are blank, and it
+  override); with a part unread the row's figure is blank and its tooltip is the
+  page of each table a part is missing from, and nothing else, and it
   stays rollable and rolls without the penalty. A weapon is hooked
   (`classifyWeapon`'s `hooked`) when it carries the item flag
   `flags.acks-extras.hooked` or the tag `hooked` in core's own tag list, so a

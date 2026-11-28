@@ -2377,7 +2377,9 @@
       "fromPage": "Read from {name} ({cite}).",
       "fromDocument": "Read from {name}.",
       "byHand": "Set by hand on {name}.",
-      "editedByHand": "Edited by hand on {name}; the import read it from {cite}."
+      "editedByHand": "Edited by hand on {name}; the import read it from {cite}.",
+      "capacityPage": "RR p. 129",
+      "layerPage": "RR p. 159"
     },
     "strap": {
       "cycle": "Carry position — click to cycle in hand / on the back / on the front. A strapped shield costs no hand.",
@@ -2400,6 +2402,7 @@
       "figureDeclared": "{figure}: set on this item, which outranks the weapon table.",
       "figureFromRow": "{figure}: read from the {weapon} row of the weapon table ({cite}).",
       "figureFromRowNoPage": "{figure}: read from the {weapon} row of the weapon table.",
+      "weaponGridPage": "RR p. 126",
       "dieOneHanded": "Damage die, one-handed grip",
       "dieTwoHanded": "Damage die, two-handed grip",
       "gripsAutoNoSize": "Auto: {grips}.",
@@ -2850,6 +2853,13 @@
           "noSave": "No save",
           "tip": "{parts}. Read from {cite}.",
           "byHand": "the value set in the Ruledata Browser",
+          "page": {
+            "maneuverDisarm": "RR p. 305",
+            "maneuverPenalties": "RR p. 306",
+            "combatTrickery": "RR p. 109",
+            "maneuverQualities": "RR p. 127",
+            "hookedWeapon": "MM p. 56"
+          },
           "part": {
             "base": "Base",
             "trickery": "Combat Trickery",
