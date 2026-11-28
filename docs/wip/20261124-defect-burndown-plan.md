@@ -107,6 +107,10 @@ prompt below for "B22 on", opened from a card the batch before it puts to
 the owner, since no standby waits for them. A batch that closes with rows
 still open past it does the same for the next. A batch that finds none open
 past its own, counting what it registered, is the last: it cuts the release.
+B23's and B24's rows are theirs although neither has started, so no batch
+takes them as rows registered since. A batch whose card is not yet started
+does not archive itself, since the card lives in its session; if the card
+lapses, the start prompt below opens the next batch.
 
 **The release follows the queue.** The owner was asked on 2026-11-27, "Cut a
 release of the seven pushed fixes now, ahead of the queue?", and answered
