@@ -11,8 +11,8 @@
 import { getDoc, hasDoc, expectTables } from "../lib/tables.mjs";
 import { BUILDER_DOC_ID, BUILDER_TABLE_IDS, derivePlan } from "./builder-logic.mjs";
 import { classByKey, classNamed, findByRef, effectiveAttack, redrawClassReaders } from "./registry.mjs";
-import { LANG_PREFIX, MODULE_ID, RACE_TYPE, CHASSIS_KEYS } from "./constants.mjs";
-import { libraryHeld } from "../lib/library.mjs";
+import { LANG_PREFIX, MODULE_ID, CLASS_TYPE, RACE_TYPE, CHASSIS_KEYS } from "./constants.mjs";
+import { libraryHeld, libraryDocsWhere } from "../lib/library.mjs";
 import { escape as esc } from "../lib/util.mjs";
 
 /**
@@ -186,6 +186,9 @@ export function issueLabels(issues) {
  * @returns {Promise<boolean>} whether the write happened
  */
 export async function applyBuilder(classItem) {
+  // The plan reads the chassis classes and the race the class names off the
+  // documents held; a write is derived from them only once both are loaded.
+  await libraryDocsWhere("Item", (row) => row.type === CLASS_TYPE || row.type === RACE_TYPE);
   const plan = planFor(classItem);
   const lines = planLines(plan);
   const issues = issueLabels(plan.issues);

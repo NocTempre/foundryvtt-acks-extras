@@ -21,7 +21,6 @@ import { ACTOR_TYPE, ALIGNMENTS, ITEM_TYPE, SLOT, slug } from "../../lib/vocab.m
 import { savesUpdateData } from "../../lib/actor-compat.mjs";
 import { wearableSlots } from "../../equipment/profiles.mjs";
 import { damageFormulaOf } from "../../equipment/properties.mjs";
-import { whenReady } from "../../lib/library.mjs";
 import { goodsForRow } from "../../lib/bundles-logic.mjs";
 import { deliverItems } from "../../lib/bundles.mjs";
 import { coinTemplate, creditCoin, ownCoin } from "../../lib/money.mjs";
@@ -50,7 +49,7 @@ import { DOMAIN_TYPE } from "../../domains/constants.mjs";
 import { normalizeDomain } from "../../domains/domain-logic.mjs";
 import { familiesOf, ledgerFor, placeFamilies, vassalsOf } from "../../domains/domains.mjs";
 import { ADVENTURING_KEYS, COIN_KEYS, MOVE_KEYS, SAVE_BOOK_KEYS, SCORE_KEYS, buildPlan } from "./plan.mjs";
-import { COIN_METALS, answerGear, classUnbound, coinsHeld, isCoinOf, matchAbility, matchClass, matchHenchman, matchLanguage, matchSpell, ownedCopies, ownedNamed } from "./match.mjs";
+import { COIN_METALS, answerGear, classUnbound, coinsHeld, isCoinOf, matchAbility, matchClass, matchHenchman, matchLanguage, matchReady, matchSpell, ownedCopies, ownedNamed } from "./match.mjs";
 import { notesBlock, replaceNotesBlock } from "./notes.mjs";
 
 const loc = makeLoc(LANG);
@@ -727,7 +726,7 @@ async function landDomain(character, plan, report, { writeDomain, previous }) {
  *   with `noted` (the notes rows besides the unmatched) when `record` is false
  */
 export async function importSheet({ actor = null, values, createHenchmen = false, writeDomain = true, unattended = false, record = true, fixedAwards = false } = {}) {
-  await whenReady();
+  await matchReady();
   const plan = buildPlan(values);
   let target = actor;
   let created = false;

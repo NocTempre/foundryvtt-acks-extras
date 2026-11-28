@@ -24,7 +24,7 @@
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
 import { classItems, classDocuments, byBookOrder, refsReady } from "./registry.mjs";
 import { legalTemplates, netBonusPicks, templateShortfall, applyChargen } from "./chargen.mjs";
-import { choosableGenerals, refOf } from "./grants.mjs";
+import { choiceLists, choosableGenerals, refOf } from "./grants.mjs";
 import { classPanelHtml, picksPanelHtml, templatePanelHtml } from "./panels.mjs";
 import { answeredByTemplate, isGranted, rungLabel, rungOptions } from "./picks.mjs";
 import { templateGrantKeys, warmTemplateBundles } from "./template-packages.mjs";
@@ -351,7 +351,7 @@ function refresh(root, state) {
   // The Intellect picks are in addition to the template's own list (RR p. 23),
   // but exclude an ability the package hands over.
   const granted = template ? templateGrantKeys(template) : null;
-  const generalOptions = choosableGenerals()
+  const generalOptions = choosableGenerals(state.lists?.abilities)
     .sort((a, b) => a.name.localeCompare(b.name))
     .map((i) => ({ ref: refOf(i), name: i.name }))
     .filter((o) => !isGranted(granted, o));
@@ -366,7 +366,7 @@ function refresh(root, state) {
       rungs: asked.map((a, i) => ({
         name: `acks-award-${i}`,
         label: rungLabel(a, "levelup.pick"),
-        options: rungOptions(a.choice, cls),
+        options: rungOptions(a.choice, cls, null, null, { lists: state.lists }),
         selected: state.awardPicks[i] ?? "",
       })),
       bonus: Array.from({ length: picks }, (_, i) => ({
@@ -704,6 +704,7 @@ export function registerChargenPage() {
           roll: null,
           gold: null,
           html: {},
+          lists: null,
           templateStamp: "",
           templateFormula: "",
           wrapped: false,
@@ -714,9 +715,11 @@ export function registerChargenPage() {
       // Read the classes unconditionally; never gate it on the library reading
       // empty. See docs/classes/DECISIONS.md, "the library is warmed
       // unconditionally, because emptiness is not coldness".
-      const classes = await classDocuments();
+      const [classes, lists] = await Promise.all([classDocuments(), choiceLists()]);
       await refsReady();
       if (!root.isConnected || !classes.length) return;
+      // The pick options read these, the page redrawing from the same state.
+      state.lists = lists;
       inject(app, root, state);
     } catch (err) {
       console.error("acks-extras | chargen page injection failed", err);

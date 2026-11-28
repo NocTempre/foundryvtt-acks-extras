@@ -14,9 +14,8 @@
  */
 import { MODULE_ID, LANG_PREFIX, FLAG_PENDING_CHOICE, FLAG_REDEEMED_CHOICES } from "./constants.mjs";
 import { ITEM_TYPE, ACTOR_TYPE } from "../lib/vocab.mjs";
-import { grantAbility, warmSpellPacks } from "./grants.mjs";
+import { grantAbility, choiceLists } from "./grants.mjs";
 import { refsReady } from "./registry.mjs";
-import { whenReady } from "../lib/library.mjs";
 import { rungOptions, rungSelectHtml } from "./picks.mjs";
 import { elementOf } from "../lib/util.mjs";
 
@@ -131,13 +130,13 @@ export async function openChoiceDialog(actor, item) {
   const pending = item?.getFlag?.(MODULE_ID, FLAG_PENDING_CHOICE);
   if (!pending) return false;
   const classItem = pending.classUuid ? await fromUuid(pending.classUuid).catch(() => null) : null;
-  // The options are read from the imported library; a shelf still warming would
-  // read as no options.
-  await whenReady();
+  // The options are read from the imported library; a shelf that has not loaded
+  // its definitions would read as no options. The ability definitions load
+  // first, and the spells (they live in compendia that are cold until something
+  // loads them) only for a spell choice.
+  const lists = await choiceLists({ spells: pending.choice?.from === "spellList" });
   await refsReady();
-  // Spells live in compendia that are cold until something loads them.
-  if (pending.choice?.from === "spellList") await warmSpellPacks();
-  const options = classItem ? rungOptions(pending.choice, classItem, actor) : [];
+  const options = classItem ? rungOptions(pending.choice, classItem, actor, null, { lists }) : [];
   if (!options.length) {
     ui.notifications?.warn(game.i18n.localize(`${LANG_PREFIX}.pending.noOptions`));
     return false;

@@ -15,10 +15,9 @@
  */
 import { LANG_PREFIX, ABILITY_TYPE } from "./constants.mjs";
 import { makeLoc } from "../lib/util.mjs";
-import { whenReady } from "../lib/library.mjs";
 import { classForActor, classForActorAsync, refRow, refsReady } from "../classes/registry.mjs";
 import { rungOptions, rungSelectHtml } from "../classes/picks.mjs";
-import { grantAbility, heldCount } from "../classes/grants.mjs";
+import { grantAbility, heldCount, choiceLists } from "../classes/grants.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
 
@@ -47,15 +46,17 @@ export const blankProficiencyData = (list, name) => ({ name, type: ABILITY_TYPE,
  * none; the general list is the world's and needs no class. A ref the library
  * cannot resolve is left out, since a pick of it could grant nothing. The
  * library and the bound class are read synchronously, so a caller that can wait
- * loads them first (`addProficiency` does) and hands the class in.
+ * loads them first (`addProficiency` does) and hands the class and the loaded
+ * lists in.
  * @param {Item|null} [classItem] the bound class, where the caller resolved it
+ * @param {{abilities?: object[], spells?: object[]}|null} [lists] what `choiceLists` loaded
  * @returns {Array<{ref: string, name: string, owned: boolean}>}
  */
-export function proficiencyOptions(actor, list, classItem = classForActor(actor)) {
+export function proficiencyOptions(actor, list, classItem = classForActor(actor), lists = null) {
   const choice = PROFICIENCY_LISTS[list];
   if (!choice) return [];
   if (list === "class" && !classItem) return [];
-  return rungOptions(choice, classItem ?? { system: {} }, actor).filter((o) => !!refRow(o.ref));
+  return rungOptions(choice, classItem ?? { system: {} }, actor, null, { lists }).filter((o) => !!refRow(o.ref));
 }
 
 /**
@@ -94,11 +95,12 @@ async function askProficiency(list, options) {
  */
 export async function addProficiency(actor, list, { ask = askProficiency } = {}) {
   if (!actor?.isOwner || !PROFICIENCY_LISTS[list]) return null;
-  // A shelf still loading reads as an empty list and would skip the picker.
-  await whenReady();
+  // A shelf still loading reads as an empty list and would skip the picker, so
+  // the ability definitions are read first. No spell rung is offered here.
+  const lists = await choiceLists({ spells: false });
   // The list is cut to what the index answers, and its held marks read names off it.
   await refsReady();
-  const options = proficiencyOptions(actor, list, await classForActorAsync(actor));
+  const options = proficiencyOptions(actor, list, await classForActorAsync(actor), lists);
   const answer = options.length ? await ask(list, options) : { blank: true };
   if (!answer) return null;
 

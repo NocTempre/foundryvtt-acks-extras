@@ -15,7 +15,7 @@ import { findByRef, findByRefAsync, refName, refRow, refsReady, templatePartOf }
 import { unattendedOperation } from "../lib/constants.mjs";
 import { choiceOptions } from "../lib/choice-spec.mjs";
 import { ITEM_TYPE, selectionVocabFor, nameWithSelections } from "../lib/vocab.mjs";
-import { libraryItems, libraryRows, cookbookId, openPacks } from "../lib/library.mjs";
+import { libraryItems, libraryRows, libraryDocsWhere, libraryPacks, packDocsWhere, cookbookId, openPacks } from "../lib/library.mjs";
 import { foldKey, spellTraditions, spellDedupeKey } from "../magic/spell-logic.mjs";
 import { levelUnder } from "../magic/spell-names.mjs";
 import { FLAG_SPELL } from "../magic/constants.mjs";
@@ -156,14 +156,39 @@ export const ADVENTURING_REF = "def.prof.adventuring";
 export const isAdventuring = (item) =>
   refOf(item) === ADVENTURING_REF || String(item.name ?? "").trim().toLowerCase() === "adventuring";
 
+const isAbilityRow = (row) => row.type === ITEM_TYPE.ability;
+const isSpellRow = (row) => row.type === ITEM_TYPE.spell;
+
+/**
+ * The lists a pick window reads its options from, loaded before it reads, for
+ * `choosableGenerals` and `choosableSpells` (through `rungOptions`): the
+ * library's ability definitions, and its spells followed by those of any other
+ * Item compendium the seat opens. Each is read by type off the shelves'
+ * indexes, so only those documents load, in one `_id__in` per shelf.
+ * `spells: false` leaves the spell list empty for a window whose rungs offer
+ * none.
+ * @param {{spells?: boolean}} [options]
+ * @returns {Promise<{abilities: object[], spells: object[]}>}
+ */
+export async function choiceLists({ spells = true } = {}) {
+  const shelves = new Set(libraryPacks("Item"));
+  const [library, others] = await Promise.all([
+    libraryDocsWhere("Item", spells ? (row) => isAbilityRow(row) || isSpellRow(row) : isAbilityRow),
+    spells ? packDocsWhere(openPacks("Item").filter((pack) => !shelves.has(pack)), isSpellRow) : [],
+  ]);
+  return { abilities: library.filter(isAbilityRow), spells: [...library.filter(isSpellRow), ...others] };
+}
+
 /**
  * Every general proficiency a character may still CHOOSE — never Adventuring
  * (RR Ch. 3 §III.4), and never a class's own template copy, only the
  * definition it copied. See docs/classes/DECISIONS.md, "2026-08-30 — a pick
- * list offers definitions, never a class's own copy".
+ * list offers definitions, never a class's own copy". `abilities` is the list
+ * a window loaded (`choiceLists`); left out, the Items the library holds now.
+ * @param {object[]} [abilities]
  */
-export const choosableGenerals = () =>
-  libraryItems().filter(
+export const choosableGenerals = (abilities = libraryItems()) =>
+  abilities.filter(
     (i) =>
       i.type === ITEM_TYPE.ability &&
       i.system.proficiencytype === "general" &&
@@ -195,17 +220,25 @@ export async function grantAdventuring(actor, grants, { unattended = false } = {
  * with no casting row offers no spells at all.
  * See docs/classes/DECISIONS.md, "2026-08-20 — a package resolves through
  * the IMPORTS, and mints what it cannot find", and "2026-09-25 — A tradition's
- * list narrows the picker, and a level caps it".
+ * list narrows the picker, and a level caps it". `spells` is the list a window
+ * loaded (`choiceLists`, the library's first); left out, the spells the
+ * library and the open compendia hold now.
+ * @param {{level?: number|null, spells?: object[]|null}} [options]
  */
-export function choosableSpells(classItem, { level = null } = {}) {
+export function choosableSpells(classItem, { level = null, spells = null } = {}) {
   const lanes = spellLanes(classItem, { level });
   if (!lanes.length) return [];
-  const packed = openPacks("Item").flatMap((p) => [...p.contents].filter((i) => i.type === ITEM_TYPE.spell));
+  const pool =
+    spells ??
+    [
+      ...libraryItems().filter((i) => i.type === ITEM_TYPE.spell),
+      ...openPacks("Item").flatMap((p) => [...p.contents].filter((i) => i.type === ITEM_TYPE.spell)),
+    ];
   const seen = new Set();
   const offered = new Set();
   // The library first, so an imported copy of a spell stands for a core-pack
   // copy of the same name: two documents of one spell are one option.
-  return [...libraryItems().filter((i) => i.type === ITEM_TYPE.spell), ...packed].filter((doc) => {
+  return pool.filter((doc) => {
     if (seen.has(doc.uuid)) return false;
     seen.add(doc.uuid);
     // A class's own copy of a spell is not a second spell to elect.
@@ -269,26 +302,27 @@ export function admitsSpell(lanes, doc) {
 }
 
 /**
- * Load every compendium holding a spell, so `choosableSpells` can see them. A
- * pack's `contents` is empty until its documents load; its index is always
- * present, so which packs to load costs no loading.
+ * Load the spell documents of every Item compendium the seat opens, so a
+ * synchronous `choosableSpells` sees them. A pack's `contents` is empty until
+ * its documents load; the spells are found off its index and loaded by id, the
+ * pack's other documents left where they are.
  */
 export async function warmSpellPacks() {
-  const wanted = [];
-  for (const pack of openPacks("Item")) {
-    const index = await pack.getIndex({ fields: ["type"] }).catch(() => null);
-    if (index?.some((e) => e.type === ITEM_TYPE.spell)) wanted.push(pack.getDocuments().catch(() => null));
-  }
-  await Promise.all(wanted);
+  await packDocsWhere(openPacks("Item"), isSpellRow);
 }
 
-/** Resolve a ChoiceSpec's options against this class doc and the world; `level` caps a spell offer at what the class casts there. */
-export function optionsForChoice(choice, classItem, { level = null } = {}) {
-  const generalRefs = choosableGenerals().map(refOf);
+/**
+ * Resolve a ChoiceSpec's options against this class doc and the world; `level`
+ * caps a spell offer at what the class casts there. `lists` is what a window
+ * loaded (`choiceLists`); left out, the documents the library holds now.
+ * @param {{level?: number|null, lists?: {abilities?: object[], spells?: object[]}|null}} [options]
+ */
+export function optionsForChoice(choice, classItem, { level = null, lists = null } = {}) {
+  const generalRefs = choosableGenerals(lists?.abilities).map(refOf);
   const refs = choiceOptions(choice, {
     inventory: classItem.system.inventory,
     generalRefs,
-    spellRefs: choice?.from === "spellList" ? choosableSpells(classItem, { level }).map(refOf) : [],
+    spellRefs: choice?.from === "spellList" ? choosableSpells(classItem, { level, spells: lists?.spells }).map(refOf) : [],
   });
   return refs
     .map((ref) => ({ ref, name: refName(ref) ?? ref }))

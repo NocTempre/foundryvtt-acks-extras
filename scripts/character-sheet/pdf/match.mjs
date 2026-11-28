@@ -8,8 +8,9 @@
  */
 import { MODULE_ID } from "../../lib/constants.mjs";
 import { ITEM_TYPE, slug, selectionVocabFor, matchSelectionKey } from "../../lib/vocab.mjs";
-import { libraryItems } from "../../lib/library.mjs";
+import { libraryHeld, libraryDocsWhere } from "../../lib/library.mjs";
 import { classItems, classByKey, templatePartOf } from "../../classes/registry.mjs";
+import { CLASS_TYPE } from "../../classes/constants.mjs";
 import { refOf } from "../../classes/grants.mjs";
 import { resolveLanguage } from "../../classes/languages.mjs";
 import { ownCoin } from "../../lib/money.mjs";
@@ -99,8 +100,19 @@ export function matchClass(name) {
  */
 export const classUnbound = (cls, bound) => !cls || !!cls.system?.isStub || !bound;
 
-/** The library's own definitions of a type — never a class's copy of one. */
-const definitions = (type) => libraryItems().filter((i) => i.type === type && !templatePartOf(i));
+/**
+ * Load what `matchClass`, `matchAbility` and `matchSpell` read, by type off the
+ * shelves' indexes: the classes, ability definitions and spells. They read the
+ * documents held, so a preview or an import awaits this first.
+ * @returns {Promise<void>}
+ */
+export async function matchReady() {
+  const wanted = [CLASS_TYPE, ITEM_TYPE.ability, ITEM_TYPE.spell];
+  await libraryDocsWhere("Item", (row) => wanted.includes(row.type));
+}
+
+/** The library's own definitions of a type held now — never a class's copy of one. */
+const definitions = (type) => libraryHeld("Item", (row) => row.type === type && !templatePartOf(row));
 
 /**
  * The library ability a sheet's proficiency names, with its pick read against

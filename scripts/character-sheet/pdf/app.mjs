@@ -14,13 +14,12 @@
  */
 import { makeLoc } from "../../lib/util.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
-import { whenReady } from "../../lib/library.mjs";
 import { openBook } from "../../importer/extract.mjs";
 import { releaseDoc } from "../../importer/release-doc.mjs";
 import { LANG, MODULE_ID } from "../constants.mjs";
 import { readForm } from "./form.mjs";
 import { buildPlan } from "./plan.mjs";
-import { matchAbility, matchClass, matchHenchman, matchLanguage, matchSpell } from "./match.mjs";
+import { matchAbility, matchClass, matchHenchman, matchLanguage, matchReady, matchSpell } from "./match.mjs";
 import { domainWritable, importSheet, keepSheetValue } from "./apply.mjs";
 import { exportSheet, saveExport, sheetDomain } from "./export.mjs";
 import { clean } from "./parse.mjs";
@@ -76,7 +75,7 @@ function domainTarget(plan, actor) {
  * domain the domain page goes into.
  */
 async function previewOf(values, actor) {
-  await whenReady();
+  await matchReady();
   const plan = buildPlan(values);
   const cls = matchClass(plan.className);
   const count = (list, match) => ({ found: list.filter(match).length, total: list.length });

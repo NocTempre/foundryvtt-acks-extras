@@ -11,7 +11,7 @@ import { classItems, classDocuments, classForActor, byBookOrder, refsReady } fro
 import { applyClass, rebindsHeldClass } from "./apply.mjs";
 import { clampLevel, levelCap } from "./level-cap.mjs";
 import { applyTemplate, netBonusPicks, templateShortfall } from "./chargen.mjs";
-import { awardsThrough, choosableGenerals, grantAbility, refOf } from "./grants.mjs";
+import { awardsThrough, choiceLists, choosableGenerals, grantAbility, refOf } from "./grants.mjs";
 import { classPanelHtml, picksPanelHtml, templatePanelHtml } from "./panels.mjs";
 import { answeredByTemplate, grantableRefs, isGranted, rungLabel, rungOptions } from "./picks.mjs";
 import { templateGrantKeys, warmTemplateBundles } from "./template-packages.mjs";
@@ -114,7 +114,7 @@ export class ClassAssignApp extends HandlebarsApplicationMixin(ApplicationV2) {
    * or by a previous binding — is not asked again; that record is what stops a
    * played character meeting every choice they ever made a second time.
    */
-  #rungs(cls, level, template = null) {
+  #rungs(cls, level, template = null, lists = null) {
     if (!cls) return { opening: [], ladder: [] };
     const held = this.actor.getFlag(MODULE_ID, FLAG_CLASSES);
     // A rung answered under another class does not close this class's rung.
@@ -127,7 +127,7 @@ export class ClassAssignApp extends HandlebarsApplicationMixin(ApplicationV2) {
       atLevel: a.atLevel ?? 1,
       // Only the opening picks can be answered by a package; a rung the
       // character climbed to at 4th is theirs whatever they start with.
-      options: rungOptions(a.choice, cls, this.actor, (a.atLevel ?? 1) <= 1 ? granted : null, { level }),
+      options: rungOptions(a.choice, cls, this.actor, (a.atLevel ?? 1) <= 1 ? granted : null, { level, lists }),
       selected: this.binding.answers[a.key] ?? "",
     });
     const opening = choices.filter((a) => (a.atLevel ?? 1) <= 1);
@@ -146,6 +146,9 @@ export class ClassAssignApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const context = await super._prepareContext(options);
     // The rung options name and count off the index, which a window with no redraw of its own reads whole.
     await refsReady();
+    // The pick lists are read before the options are, since a shelf may have
+    // let its documents go.
+    const lists = await choiceLists();
     const actor = this.actor;
     const cls = this.#classItem;
     const level = clampLevel(cls?.system, this.binding.level);
@@ -165,7 +168,7 @@ export class ClassAssignApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const intScore = Number(actor.system?.scores?.int?.value) || 0;
     const assumed = cls?.system?.templatesAssumeIntBonus ?? 0;
     const bonusCount = template ? netBonusPicks(intScore, assumed) : 0;
-    const { opening, ladder } = this.#rungs(cls, level, template);
+    const { opening, ladder } = this.#rungs(cls, level, template, lists);
     const granted = template ? templateGrantKeys(template) : null;
 
     // What the page is OFFERING, recorded for the write: both lists shrink
@@ -204,7 +207,7 @@ export class ClassAssignApp extends HandlebarsApplicationMixin(ApplicationV2) {
         label: loc("chargen.bonusPick", { n: i + 1 }),
         // Chosen in addition to the template's own grants (RR Ch. 2), minus
         // the abilities the package is already handing over.
-        options: choosableGenerals()
+        options: choosableGenerals(lists.abilities)
           .sort((a, b) => a.name.localeCompare(b.name))
           .map((item) => ({ ref: refOf(item), name: item.name }))
           .filter((o) => !isGranted(granted, o)),

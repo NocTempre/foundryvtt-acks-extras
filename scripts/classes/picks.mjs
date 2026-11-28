@@ -51,10 +51,11 @@ export const answeredByTemplate = (award) => ["classInventory", "generalList"].i
  * (`applyTemplate` grants a printed rank as N copies, so a pick on it would
  * double it). `level` is the level the answer is for (a spell offer lists what
  * the class casts there); otherwise the actor's own level stands, and a
- * character being generated is 1st level.
+ * character being generated is 1st level. `lists` is what the window loaded
+ * (`choiceLists`); left out, the documents the library holds now.
  */
-export function rungOptions(choice, classItem, actor = null, granted = null, { level = null } = {}) {
-  return optionsForChoice(choice, classItem, { level: level ?? actorLevel(actor) })
+export function rungOptions(choice, classItem, actor = null, granted = null, { level = null, lists = null } = {}) {
+  return optionsForChoice(choice, classItem, { level: level ?? actorLevel(actor), lists })
     .filter((o) => !isGranted(granted, o))
     .map((o) => ({
       ...o,
