@@ -353,4 +353,88 @@ t("a condition item keeps its facts and gains the set beside them", () => {
   assert.equal(m.durability.implement.level, 1);
 });
 
+/* ------------------- the portrait steps and the implements list ------------------- */
+
+/** An actor stub holding implement sets (`[level, damage, name]`) and the ceremony record. */
+const withSets = (sets, flag = stigmaOf(), extra = {}) =>
+  doc(flag, { items: sets.map(([level, damage, name]) => doc({ implementLevel: level, damage, log: [] }, { name, img: `icons/${name}.webp`, uuid: `Item.${name}` })), ...extra });
+const stepsFor = (count, capFn = capAt) => C.stigmaStepOf(doc(stigmaOf(...Array(count).fill("fail"))), { classItem: classItem(), capAt: capFn, loc });
+
+t("the portrait step is the badge's own count of lit steps, and none when clean or the threshold is blank", () => {
+  // threshold 3 at level 5: marks 1 lights step 1, 2 lights two, 3 lights all three
+  assert.deepEqual([0, 1, 2, 3].map((c) => stepsFor(c)), [0, 1, 2, 3]);
+  const m = C.ceremonyModel(doc(stigmaOf("fail", "fail")), { classItem: classItem(), capAt, loc });
+  assert.equal(C.stigmaStepOf(doc(stigmaOf("fail", "fail")), { classItem: classItem(), capAt, loc }), m.stigma.steps.filter(Boolean).length, "the same split, not a second one");
+  assert.equal(stepsFor(2, () => null), 0, "a blank threshold has no step");
+  assert.equal(C.stigmaStepOf(doc(), { classItem: null, loc }), 0, "no section, no step");
+});
+
+t("the step classes are set and cleared on a portrait frame", () => {
+  const classes = new Set(["keep"]);
+  const frame = { nodeType: 1, classList: { toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)) } };
+  assert.deepEqual([...C.STIGMA_STEP_CLASSES], ["acks-extras-stigma-step-1", "acks-extras-stigma-step-2", "acks-extras-stigma-step-3"]);
+  C.paintStigmaStep(frame, 2);
+  assert.deepEqual([...classes].sort(), ["acks-extras-stigma-step-2", "keep"]);
+  C.paintStigmaStep(frame, 3);
+  assert.deepEqual([...classes].sort(), ["acks-extras-stigma-step-3", "keep"]);
+  C.paintStigmaStep(frame, 0);
+  assert.deepEqual([...classes], ["keep"]);
+  assert.doesNotThrow(() => C.paintStigmaStep(null, 1));
+});
+
+t("the implements list has a row for each set with its level, effective level and diamond marks", () => {
+  const actor = withSets([
+    [3, 0, "Alpha"],
+    [4, 3, "Beta"],
+  ]);
+  const model = C.implementsModel(actor, { classItem: classItem(), loc });
+  assert.equal(model.none, false);
+  assert.deepEqual(model.rows.map((r) => [r.name, r.level, r.effective, r.filled, r.lost]), [["Alpha", 3, 3, 3, 0], ["Beta", 4, 1, 1, 3]]);
+  assert.match(model.rows[1].caption, /cast\.implements\.caption\|4,1/);
+  assert.match(model.rows[1].tip, /cast\.implements\.captionTip\|4,3,1, \(cite\.damageOnBotch\)/);
+  const html = C.implementsHtml(model, loc);
+  assert.match(html, /implements\.legend/);
+  assert.equal((html.match(/acks-extras-ceremony__set"/g) ?? []).length, 2);
+  assert.match(html, /<img class="acks-extras-ceremony__set-img" src="icons\/Alpha\.webp" alt="" inert>/);
+  const beta = html.split('class="acks-extras-ceremony__set"')[2];
+  assert.equal((beta.match(/__mark-lz"/g) ?? []).length, 1, "one filled");
+  assert.equal((beta.match(/__mark-lz is-lost"/g) ?? []).length, 3, "three hollow");
+  assert.match(beta, /set-marks" aria-hidden="true"/);
+  assert.match(beta, /set-line" data-tooltip-text="ACKS-MAGIC\.cast\.implements\.captionTip\|4,3,1, \(cite\.damageOnBotch\)"/);
+});
+
+t("the list reaches every seat and sits inside the ceremony section under the badges", () => {
+  const reader = withSets([[2, 0, "Gamma"]], stigmaOf("fail"), { isOwner: false });
+  const html = C.ceremonySectionHtml(reader, { classItem: classItem(), capAt, loc });
+  assert.match(html, /ceremony__count/);
+  assert.match(html, /Gamma/);
+  assert.ok(html.indexOf("ceremony__count") < html.indexOf("ceremony__implements"), "under the badges");
+  assert.ok(html.trimEnd().endsWith("</div></div>"), "inside the section's own root");
+});
+
+t("a ceremonial caster carrying no set sees the full-strength empty line", () => {
+  const html = C.ceremonySectionHtml(doc(), { classItem: classItem(), capAt, loc });
+  assert.match(html, /<span class="acks-extras-ceremony__none">implements\.none<\/span>/);
+  assert.doesNotMatch(html, /ceremony__sets/);
+});
+
+t("an actor with no ceremonial class and no set gets no list, and a set alone gets the list without badges", () => {
+  assert.equal(C.implementsModel(doc(), { classItem: null, loc }), null);
+  assert.equal(C.implementsModel(doc(), { classItem: classItem([{ key: "x", kind: "vancian" }]), loc }), null);
+  assert.equal(C.ceremonySectionHtml(doc(), { classItem: null, loc }), "");
+  const alone = C.ceremonySectionHtml(withSets([[1, 0, "Delta"]]), { classItem: null, loc });
+  assert.match(alone, /Delta/);
+  assert.doesNotMatch(alone, /ceremony__badge/);
+  // stigma held with a class gone and no set: the badges, no list
+  const held = C.ceremonySectionHtml(doc(stigmaOf("fail")), { classItem: null, loc });
+  assert.match(held, /ceremony__count/);
+  assert.doesNotMatch(held, /ceremony__implements/);
+});
+
+t("a set's name and picture are escaped", () => {
+  const html = C.implementsHtml(C.implementsModel(withSets([[1, 0, '<b>"x"']]), { classItem: classItem(), loc }), loc);
+  assert.doesNotMatch(html, /<b>/);
+  assert.match(html, /&lt;b&gt;&quot;x&quot;/);
+});
+
 console.log(`\n${n} ceremony-strip tests passed`);

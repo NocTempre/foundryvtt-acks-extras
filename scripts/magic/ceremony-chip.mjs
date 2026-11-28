@@ -25,14 +25,31 @@
  * Every figure carries a tooltip naming its parts, with the page that prints
  * the procedure. A threshold or a cap the world did not import shows blank and
  * its tooltip is the page alone.
+ *
+ * Under the badges the section lists the implement sets the character carries
+ * (`implementsModel`): a row for each with its picture, name, level, effective
+ * level and a diamond mark for each level, hollow for a level lost to damage.
+ * A ceremonial caster carrying none sees one line saying so. The list only
+ * reads, so every seat sees it, and a character with no ceremonial class and
+ * no set gets none of it. A set-carrying character whose class does not cast
+ * by ceremony therefore gets the list alone, with no badges.
+ *
+ * The same static steps drive the portrait frame: `stigmaStepOf` is the number
+ * of lit steps (0 for a clean record, a blank threshold or a character the
+ * section is not drawn for) and `STIGMA_STEP_CLASSES` are the classes the host
+ * puts on the frame.
  */
-import { mayWriteCeremony, readActorState, stepActorCorruption, stepActorStigma } from "./ceremony-state.mjs";
+import { effectiveLevel, mayWriteCeremony, readActorState, readItemState, stepActorCorruption, stepActorStigma } from "./ceremony-state.mjs";
 import { ceremonyRowOf } from "./ceremony-tables.mjs";
+import { carriedSets, IMPLEMENTS_LANG_PREFIX } from "./cast-implements.mjs";
 import { purifyAndPost } from "./purify-card.mjs";
 import { classLevel } from "../lib/actor-read.mjs";
 
 /** The lang root of the strip's words. */
 const PREFIX = "ACKS-MAGIC.gnosis";
+
+/** The classes a portrait frame takes for stigma step 1, 2 and 3 (index 0 is step 1). */
+export const STIGMA_STEP_CLASSES = Object.freeze(["acks-extras-stigma-step-1", "acks-extras-stigma-step-2", "acks-extras-stigma-step-3"]);
 
 /** A figure as a finite number, else null. */
 const numeric = (v) => (v === null || v === undefined || v === "" || typeof v === "boolean" || !Number.isFinite(Number(v)) ? null : Number(v));
@@ -94,14 +111,92 @@ export function ceremonyModel(actor, { classItem = null, capAt = null, loc = liv
   };
 }
 
+/**
+ * The static stigma step an actor's portrait takes: how many of the strip
+ * badge's three steps are lit (`ceremonyModel`'s `stigma.steps`), 0 for none.
+ * One function, so the portrait and the badge never split the threshold twice.
+ *
+ * @param {object} actor
+ * @param {{classItem?: object|null, capAt?: Function|null, loc?: Function}} [reads]
+ */
+export function stigmaStepOf(actor, reads = {}) {
+  const model = ceremonyModel(actor, reads);
+  return model ? model.stigma.steps.filter(Boolean).length : 0;
+}
+
+/**
+ * Set the step class on a portrait frame and clear the others. A node that is
+ * not an element is left alone.
+ *
+ * @param {Element|null} portrait
+ * @param {number} step  0 to 3
+ */
+export function paintStigmaStep(portrait, step) {
+  if (portrait?.nodeType !== 1) return;
+  STIGMA_STEP_CLASSES.forEach((cls, i) => portrait.classList.toggle(cls, i === step - 1));
+}
+
+/**
+ * What the implements list draws, or null where it is not shown (no ceremonial
+ * class and no set carried). `rows` is one entry for each set carried; `none`
+ * is true for a ceremonial caster carrying no set.
+ *
+ * @param {object} actor
+ * @param {{classItem?: object|null, loc?: Function}} [reads]
+ */
+export function implementsModel(actor, { classItem = null, loc = liveLoc } = {}) {
+  const casts = !!ceremonyRowOf(classItem);
+  const sets = carriedSets(actor);
+  if (!casts && !sets.length) return null;
+  const cite = ` (${loc(`${PREFIX}.cite.damageOnBotch`)})`;
+  const rows = sets.map((item) => {
+    const { implementLevel: level, damage } = readItemState(item);
+    const effective = effectiveLevel(item);
+    return {
+      name: item.name ?? "",
+      img: item.img ?? "",
+      level,
+      effective,
+      caption: loc(`${IMPLEMENTS_LANG_PREFIX}.caption`, { level, effective }),
+      tip: loc(`${IMPLEMENTS_LANG_PREFIX}.captionTip`, { level, damage, effective, cite }),
+      filled: effective,
+      lost: Math.max(0, level - effective),
+    };
+  });
+  return { rows, none: casts && !rows.length };
+}
+
+/** The markup of the implements list: the legend, then a row for each set or the full-strength empty line. */
+export function implementsHtml(model, loc = liveLoc) {
+  if (!model) return "";
+  const rows = model.rows
+    .map((r) => {
+      const marks = "<i class=\"acks-extras-ceremony__mark-lz\"></i>".repeat(r.filled) + "<i class=\"acks-extras-ceremony__mark-lz is-lost\"></i>".repeat(r.lost);
+      return (
+        `<li class="acks-extras-ceremony__set">` +
+        `<img class="acks-extras-ceremony__set-img" src="${esc(r.img)}" alt="" inert>` +
+        `<span class="acks-extras-ceremony__set-body"><span class="acks-extras-ceremony__set-name">${esc(r.name)}</span>` +
+        `<span class="acks-extras-ceremony__set-line" data-tooltip-text="${esc(r.tip)}">${esc(r.caption)}<span class="acks-extras-ceremony__set-marks" aria-hidden="true">${marks}</span></span></span>` +
+        `</li>`
+      );
+    })
+    .join("");
+  const body = model.none ? `<span class="acks-extras-ceremony__none">${esc(loc(`${PREFIX}.implements.none`))}</span>` : `<ul class="acks-extras-ceremony__sets">${rows}</ul>`;
+  return `<div class="acks-extras-ceremony__implements" data-ceremony-group="implements"><span class="acks-label acks-extras-ceremony__name">${esc(loc(`${PREFIX}.implements.legend`))}</span>${body}</div>`;
+}
+
 /** One icon press of the section: `aria-label` names it and an empty `data-tooltip` shows that name. */
 function pressHtml(attrs, glyph, label, { disabled = false } = {}) {
   return `<button type="button" class="acks-btn acks-btn--quiet acks-btn--sm acks-extras-ceremony__press" ${attrs} aria-label="${esc(label)}" data-tooltip=""${disabled ? " disabled" : ""}><i class="fa-solid ${glyph}" inert></i></button>`;
 }
 
-/** The markup of a model: the two badges, and an owning seat's controls. */
-export function ceremonyHtml(model, loc = liveLoc) {
-  if (!model) return "";
+/**
+ * The markup of a model: the two badges, and an owning seat's controls. `list`
+ * is the implements list's markup, set under the badges; with no model it
+ * stands alone in the section.
+ */
+export function ceremonyHtml(model, loc = liveLoc, list = "") {
+  if (!model) return list ? `<div class="acks-extras-ceremony">${list}</div>` : "";
   const { stigma: s, corruption: c, owns } = model;
   const steps = s.steps.map((on) => `<i class="acks-extras-ceremony__step${on ? " is-on" : ""}"></i>`).join("");
   const stigmaControls = owns
@@ -131,6 +226,7 @@ export function ceremonyHtml(model, loc = liveLoc) {
     `<span class="acks-extras-ceremony__wounds${c.wounds > 0 ? " is-owed" : ""}" data-tooltip-text="${esc(c.pointsTip)}"><i class="acks-extras-ceremony__mark" aria-hidden="true"></i>${esc(c.woundsText)}</span>` +
     corruptionControls +
     `</div>` +
+    list +
     `</div>`
   );
 }
@@ -144,7 +240,8 @@ export function ceremonyHtml(model, loc = liveLoc) {
  */
 export function ceremonySectionHtml(actor, reads = {}) {
   try {
-    return ceremonyHtml(ceremonyModel(actor, reads), reads.loc ?? liveLoc);
+    const loc = reads.loc ?? liveLoc;
+    return ceremonyHtml(ceremonyModel(actor, reads), loc, implementsHtml(implementsModel(actor, reads), loc));
   } catch (err) {
     console.error("acks-extras | the ceremony section could not be read", err);
     return "";

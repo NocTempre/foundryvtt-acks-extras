@@ -12,7 +12,7 @@ import { classForActor } from "./registry.mjs";
 import { elementOf, ownsSheet, unset } from "../lib/util.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
 import { forgetPowerSwitch, powerSectionHtml, powerSwitchOf, wirePowerChip } from "./power-chip.mjs";
-import { ceremonySectionHtml, wireCeremonyChip } from "../magic/ceremony-chip.mjs";
+import { ceremonySectionHtml, paintStigmaStep, stigmaStepOf, wireCeremonyChip } from "../magic/ceremony-chip.mjs";
 
 /** The vancian slot row for `level`: exact rung, else the highest below it. */
 export function slotRowAt(tradition, level) {
@@ -249,11 +249,34 @@ export function castingStripElement(actor, app, { traditions = true } = {}) {
   return strip;
 }
 
+/** The portrait frame of each character sheet this module hosts the strip on: the module's own sheet's art frame, core's portrait. */
+const PORTRAIT_SELECTOR = ".acks-extras-frame__art, .actor-portrait";
+
+/**
+ * Put the stigma step class on a sheet's portrait frame, or take it off. The
+ * step is `stigmaStepOf`, the strip badge's own split, read for the same class
+ * and cap the strip reads; a portrait of an actor the ceremony section is not
+ * drawn for carries no class.
+ */
+export function paintPortraitStep(root, actor) {
+  const portrait = root?.querySelector?.(PORTRAIT_SELECTOR);
+  if (!portrait) return;
+  let step = 0;
+  try {
+    step = stigmaStepOf(actor, { classItem: classForActor(actor), capAt: traditionCapAt });
+  } catch (err) {
+    console.error("acks-extras | the stigma step could not be read", err);
+  }
+  paintStigmaStep(portrait, step);
+}
+
 function onRenderCharacterSheet(app, element) {
   const root = elementOf(element);
   if (!root) return;
   const doc = app.document;
   if (!(doc instanceof Actor) || doc.type !== ACTOR_TYPE.character) return;
+  // The portrait takes its step on every render, on either sheet, before the strip's own placement.
+  paintPortraitStep(root, doc);
   // A sheet this module draws itself places the strip where its own Magic
   // tab wants it; this injector dresses the system's sheet alone.
   if (ownsSheet(app)) return;

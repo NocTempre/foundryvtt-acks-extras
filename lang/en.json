@@ -11637,6 +11637,8 @@
   "ACKS-MAGIC.gnosis.purify.noSetAnyway": "Purified with no implement set carried.",
   "ACKS-MAGIC.gnosis.purify.notOwner": "Only an owner of the caster undoes a purify.",
   "ACKS-MAGIC.gnosis.purify.alreadyUndone": "This purify was already undone.",
+  "ACKS-MAGIC.gnosis.implements.legend": "Implements",
+  "ACKS-MAGIC.gnosis.implements.none": "No implement set carried.",
   "ACKS-MAGIC.gnosis.implements.title": "Implement set",
   "ACKS-MAGIC.gnosis.implements.level": "Level",
   "ACKS-MAGIC.gnosis.implements.levelAria": "Implement level",
