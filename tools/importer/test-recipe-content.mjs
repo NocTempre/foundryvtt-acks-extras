@@ -23,7 +23,7 @@ import { BODY_FORM_ICONS } from "../../scripts/monsters/statblock.mjs";
 import { cultureNames, extractPlain, locatePageNumber, recipeLocates, recipePages } from "../../scripts/importer/tables-binding.mjs";
 import { ROLE_ORDER } from "../../scripts/importer/leader-roles.mjs";
 import { TABLE_RECIPES } from "../../scripts/importer/table-recipes.mjs";
-import { PRIORITY, isMissingRow, missingRowKeys, quantity, registerTable, resetTables } from "../../scripts/lib/tables.mjs";
+import { PRIORITY, bandDie, isMissingRow, missingRowKeys, quantity, registerTable, resetTables } from "../../scripts/lib/tables.mjs";
 import { strengthBands } from "../../scripts/monsters/strength-attack.mjs";
 import { parseCell } from "../../scripts/markets/rules/availability.mjs";
 import { parseStones, parseTollCpPerSt, parseTariffPct, parseStayFee, diceRange } from "../../scripts/markets/rules/arbitrage.mjs";
@@ -32,6 +32,7 @@ import { parseMiles } from "../../scripts/markets/rules/routes.mjs";
 import { feetPerMilePerDay, parseFigure, parseHours } from "../../scripts/importer/travel-binding.mjs";
 import { parseOptions, parseFocus, parseThrowable, parseDealtBy, parseMarkedOptions, parseSelection } from "../../scripts/importer/weapon-binding.mjs";
 import { FAMILY_LISTS, assembleFamily, pickLabel } from "../../scripts/importer/ability-vocab-binding.mjs";
+import { assembleCompanionLevel, assembleFollowersTables, assembleTroopTypeTables, parseGained, parseStronghold } from "../../scripts/importer/followers-binding.mjs";
 import { parseFrontage } from "../../scripts/monsters/sizes.mjs";
 import { SIZES } from "../../scripts/monsters/config.mjs";
 import { SIZE_ORDER } from "../../scripts/monsters/natural-weapons.mjs";
@@ -75,7 +76,7 @@ const TABLES = {
   // The influence roller's two morale pages: a result column and a modifier
   // list each, every modifier with the wording of its own row.
   morale: ["monsterMorale", "hirelingObedience"],
-  followers: ["arrivalLevel", "platoonSize"],
+  followers: ["arrivalLevel", "platoonSize", "classGrid", "troopTypesA", "troopTypesB", "companionProse"],
   // The hiring offer: a result column and the two penalties beside it.
   // The loyalty roll's figure per level of apparent difference.
   // The three tone pages' modifier lists (diplomacy, intimidation, seduction).
@@ -575,6 +576,59 @@ VERIFY["followers.arrivalLevel"] = (out, recipe, fail) => {
 VERIFY["followers.platoonSize"] = (out, recipe, fail) => {
   proseKeys(out, recipe, fail);
   if (isNum(out?.troops) && !(Number.isInteger(out.troops) && out.troops > 0)) fail("troops: not a positive whole number");
+};
+// The Followers by Class grid: every row keeps its label, a stronghold cell the binding reads into a
+// name and a whole value, and a Gained cell every clause of which parses to a grant.
+VERIFY["followers.classGrid"] = (out, recipe, fail) => {
+  if (!Object.keys(out ?? {}).length) fail("no row read");
+  for (const [key, row] of Object.entries(out ?? {})) {
+    if (row?.__missing) { fail(`row ${key}: __missing placeholder`); continue; }
+    if (!isText(row?.label)) fail(`row ${key}: no label`);
+    const stronghold = parseStronghold(row?.stronghold);
+    if (!isText(stronghold.stronghold) || !(Number.isInteger(stronghold.value) && stronghold.value > 0)) fail(`row ${key}: stronghold cell is not a name and a whole value`);
+    const gained = parseGained(row?.gained, row?.label);
+    if (!gained.grants.length) fail(`row ${key}: no grant parses`);
+    if (gained.unread.length) fail(`row ${key}: ${gained.unread.length} clause(s) outside the grammar`);
+    if (!isText(row?.special)) fail(`row ${key}: no special rules cell`);
+  }
+};
+// A troop page: every group opens on a heading, and its bands run on from 1 without a gap.
+for (const page of ["troopTypesA", "troopTypesB"]) {
+  VERIFY[`followers.${page}`] = (out, recipe, fail) => {
+    const read = assembleTroopTypeTables({ [page]: out });
+    if (!Object.keys(read.tables).length) fail("no group read");
+    for (const message of read.unread) fail(message);
+    for (const [id, bands] of Object.entries(read.tables)) {
+      bands.forEach((band, i) => {
+        if (band.min !== (i ? bands[i - 1].max + 1 : 1)) fail(`${id}: bands do not run on from 1 without a gap`);
+        if (!isText(band.type)) fail(`${id}: a band has no type`);
+      });
+    }
+  };
+}
+// The companion roll's bands read, and the whole import is checked across its four reads: every
+// class's grants parse, every troop-granting row links a group, every group is used and every group's
+// bands share one die. The counts print and are never asserted: a printing may differ.
+VERIFY["followers.companionProse"] = (out, recipe, fail) => {
+  proseKeys(out, recipe, fail);
+  const companion = assembleCompanionLevel({ companionProse: out });
+  if (!companion) fail("levelRoll: no contiguous bands read");
+  const raw = { classGrid: READS["followers.classGrid"], troopTypesA: READS["followers.troopTypesA"], troopTypesB: READS["followers.troopTypesB"], companionProse: out };
+  const { engine, unread } = assembleFollowersTables(raw);
+  for (const message of unread) fail(message);
+  for (const key of ["followersByClass", "troopTypeTables", "companionLevel", "followerLoyalty"]) if (!engine[key]) fail(`${key}: not assembled`);
+  const rows = engine.followersByClass?.rows ?? [];
+  const groups = Object.keys(engine.troopTypeTables?.tables ?? {});
+  const used = new Set(rows.flatMap((r) => r.troopTables));
+  for (const row of rows) if (row.grants.some((g) => g.kind === "troops") && !row.troopTables.length) fail("a troop-granting row links no group");
+  for (const id of groups) if (!used.has(id)) fail(`${id}: no row links this group`);
+  if (new Set(groups.map((id) => bandDie(engine.troopTypeTables.tables[id]))).size > 1) fail("the groups do not share one die");
+  if (!bandDie(companion?.rows)) fail("the companion bands reach no die");
+  const grants = rows.flatMap((r) => r.grants);
+  const kinds = {};
+  for (const g of grants) kinds[g.kind] = (kinds[g.kind] ?? 0) + 1;
+  const bands = groups.reduce((n, id) => n + engine.troopTypeTables.tables[id].length, 0);
+  console.log(`  followers counts: ${rows.length} rows; clauses ${JSON.stringify(kinds)}, ${grants.filter((g) => g.levelDie).length} ranged; ${groups.length} troop groups, ${bands} bands; ${rows.filter((r) => r.troopTables.length).length} rows link, ${used.size} groups used, most links on one row ${Math.max(0, ...rows.map((r) => r.troopTables.length))}; ${engine.followerLoyalty?.fanatic.classes.length ?? 0} loyalty-marked; ${companion?.rows.length ?? 0} companion bands`);
 };
 // The officer-role morale modifier: a positive whole number, the sign the reader keeps.
 VERIFY["wages.officerMorale"] = (out, recipe, fail) => {

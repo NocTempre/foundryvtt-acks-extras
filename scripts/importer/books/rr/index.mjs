@@ -4,6 +4,7 @@
  * recipes. A file here never imports another book's folder or
  * `table-recipes.mjs`.
  */
+import { followersRecipes } from "./table-recipes-followers.mjs";
 import { tableRecipes as formationRecipes } from "./table-recipes.mjs";
 import { researchRecipes } from "./table-recipes-research.mjs";
 import { throwsRecipes } from "./table-recipes-throws.mjs";
@@ -13,4 +14,4 @@ import { henchmenRecipes } from "./table-recipes-henchmen.mjs";
 import { abilitiesRecipes } from "./table-recipes-abilities.mjs";
 
 /** The formation, magic research, throws, equipment, conditions, wages and ability vocabulary documents' recipes, each under its own document id. */
-export const tableRecipes = { ...formationRecipes, ...researchRecipes, ...throwsRecipes, ...equipmentRecipes, ...conditionsRecipes, ...henchmenRecipes, ...abilitiesRecipes };
+export const tableRecipes = { ...formationRecipes, ...researchRecipes, ...throwsRecipes, ...equipmentRecipes, ...conditionsRecipes, ...henchmenRecipes, ...abilitiesRecipes, ...followersRecipes };

@@ -37,10 +37,6 @@ const rel = (f) => path.relative(ROOT, f).split(path.sep).join("/");
  */
 const WAIVERS = {
   "influence.attemptTime": { roadmap: "docs/influence/ROADMAP.md", find: "The attempt-time ladder has no producer" },
-  "followers.followersByClass": { roadmap: "docs/henchmen/ROADMAP.md", find: "Four followers tables have no producer" },
-  "followers.troopTypeTables": { roadmap: "docs/henchmen/ROADMAP.md", find: "Four followers tables have no producer" },
-  "followers.companionLevel": { roadmap: "docs/henchmen/ROADMAP.md", find: "Four followers tables have no producer" },
-  "followers.followerLoyalty": { roadmap: "docs/henchmen/ROADMAP.md", find: "Four followers tables have no producer" },
   economy: { roadmap: "docs/markets/ROADMAP.md", find: "Economy ruledata has no producer" },
 };
 

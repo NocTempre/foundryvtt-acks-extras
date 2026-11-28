@@ -42,6 +42,7 @@ import { applyLightImport, LIGHT_DOC_ID } from "./light-binding.mjs";
 import { applyDelveEncounterImport, DELVE_ENCOUNTER_DOC_ID } from "./delve-encounter-binding.mjs";
 import { applyWeaponListsImport, WEAPON_PROSE_DOC_ID } from "./weapon-binding.mjs";
 import { applyAbilityVocabImport, ABILITY_VOCAB_DOC_ID } from "./ability-vocab-binding.mjs";
+import { applyFollowersImport, FOLLOWERS_DOC_ID } from "./followers-binding.mjs";
 import { syncHeldRaceTongues, keysByBook } from "./cookbook.mjs";
 import { getDoc } from "../lib/tables.mjs";
 
@@ -67,6 +68,8 @@ export const SIMPLE_BINDINGS = Object.freeze([
   // Answers for the raw lists document; the vocabularies it assembles are the
   // `acks.selectionVocab` document.
   { id: ABILITY_VOCAB_DOC_ID, apply: applyAbilityVocabImport },
+  // Answers for the followers document, whose raw reads and the four tables it assembles share one id.
+  { id: FOLLOWERS_DOC_ID, apply: applyFollowersImport },
 ]);
 
 /**

@@ -25,7 +25,7 @@ What is not built. How it behaves now is [MODEL.md](MODEL.md); why is
   dialog (`apps/followers-dialog.mjs`) picks the fanatic or the default
   line from the `followerLoyalty` table's class list and prints each as a
   field name with its page; the starting loyalty, morale and calamity rule
-  they point at arrive when a followers recipe exists (next entry).
+  they point at have no recipe yet.
 
 - **Loyalty penalty magnitudes arrive through the importer.** `WOUND_PENALTIES`
   in `rules/loyalty.mjs` ships the printed magnitudes (RR 166). The agreed
@@ -55,16 +55,6 @@ What is not built. How it behaves now is [MODEL.md](MODEL.md); why is
   `retainBonus` flag only adds to a limit that exists
   ([DECISIONS.md](DECISIONS.md), 2026-10-23). A Judge-set Charisma modifier
   or limit, from a flag or an Active Effect, would close the gap.
-- **Four followers tables have no producer.** `tools/validate-producers.mjs`
-  waives them against this entry until a recipe writes them or the read goes.
-  The followers dialog reads
-  followers by class, troop type tables, companion levels and follower
-  loyalty from the `followers` document, and no recipe reads them off a page.
-  The dialog does nothing until all four are imported, so no import enables
-  it; the arrival level and the platoon size are read ([MODEL.md](MODEL.md),
-  "The followers roll"). The troop type table's die is printed with the table
-  and is a literal in `rollTroopType` and the card's label until the table's
-  recipe supplies it.
 - **Hire as Group makes no hiring roll.** The unit dialog takes troops and an
   officer straight onto the employer's books, where an offer through the Hire
   button rolls each head's reaction (RR 162; [MODEL.md](MODEL.md) §2, "Bulk
