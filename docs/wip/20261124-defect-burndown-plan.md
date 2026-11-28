@@ -1433,6 +1433,9 @@ That ruling holds both clocks for T-0848 and measures first for T-0870.
   advance; lib's new `actorsHolding` builds one only where a record stands.
   The first advance in a fight went from 1765.5 ms, building 414 actors, to
   34.8 ms. The 25 actors still built that time came from T-0943's writes.
+  Measured again after T-0943's fix: 62.6 ms, with 1.8 s of long tasks
+  against 5.4 s before, and 27 places written by the markets' import sweep
+  (T-0953).
 - Fixed, unreleased: T-0943 in 173bf002. A market anchored at the clock's
   start read as never rolled, so every advance in a world's first calendar
   month re-rolled every market.
@@ -1447,9 +1450,15 @@ That ruling holds both clocks for T-0848 and measures first for T-0870.
   recipe records that.
 - Deferred, re-timed and no longer plainly bad: T-0869 (glyph pass 5.2 ms
   with 3602 chat messages) and T-0871 (12-row org chart 53.8 ms).
-- Findings registered `new` for B21: T-0944, T-0946, T-0947, T-0948 and
-  T-0952. T-0952 came from the walk: lib begins no turn on the step from no
-  current combatant to turn 0, which a Next pressed at round 0 produces.
+- Findings registered `new` for B21: T-0944, T-0946, T-0947, T-0948,
+  T-0952 and T-0953. T-0953 came from the last measurement: the markets'
+  import sweep writes every market place at every forward advance. T-0952 came from the walk: lib begins no turn on the step from no
+  current combatant to turn 0, which a `nextTurn()` at round 0 produces. It
+  was reached by script; whether the tracker offers a Next at round 0 is
+  unchecked.
+- Docs refreshed by the change: lib TESTING's T10 steps 6 and 7 and the
+  monsters guide's strip line, which read turns where a fight now reads
+  rounds.
 
 Walked live on F-Test-3 (lane C's node, linked and in step; nobody else
 seated; capture ports 9513 to 9515). Every boot line read "init, setup, ready
@@ -1460,21 +1469,36 @@ reached; no error in init, setup or ready".
   walk's own driving, which the recipe's drive mechanics now record: the
   system's Begin is a surprise dialog, and initiative resets at every round.
   The sweep removed 3 records; 2 records and the combat read as missing,
-  lifted by the run itself.
+  lifted by the run itself. Its records were written through the press's own
+  builders (`immunityRecordData`, `fightTurnLife`), not by a press. The two
+  fields the press finds the fight by were read on real documents.
 - T-0943: three advances at world time 180 to 360 on 27 places wrote no
-  market and posted no card. Before the fix, each advance wrote 25.
+  market. Before the fix, each advance wrote 25. No card posted either, but
+  slavery is off on the node, so that proves nothing about the card.
 - T-0870: the perf leads before and after S1 and S2, on 414 and 416 unlinked
   tokens with a fight of 20 begun.
 - T-0872's sheet render with 20 henchmen, T-0535's bestiary rebuild, and
   T-0811, T-0869 and T-0871 re-timed.
+- Leavings: the system's `nextRound` posts a round-start card at every round,
+  and the five clock-walk runs left 32 of them, none tracked. They were listed
+  by id, minute and seat and deleted by that list: 32 removed, none missing.
+  The subject holds no record of the runs, and no combat stands on the scene.
 
-Checked offline only: the strip's rounds figure (test-item-run-strip,
-test-item-run-cards). Walking it needs the aura-reach fixture chain. T-0943's
-month turn (test-market-anchor), since walking it would move the node's clock
-out of its first month for good.
+Checked offline only:
+- T-0848's press: its fight resolver and its three writes (test-item-run);
+- the strip's rounds figure (test-item-run-strip, test-item-run-cards).
+  Walking the press or the strip needs the aura-reach fixture chain;
+- T-0943's month turn, its first contact and its slave-market card
+  (test-market-anchor). Walking the month turn would move the node's clock
+  out of its first month for good, and its only unrolled places have no
+  market class.
 
-Not checked: a party fight, where formation moves the clock each round, for
-T-0848; and the second roster read T-0872's commit message missed.
+Not checked:
+- a party fight, where formation moves the clock each round, for T-0848;
+- the second roster read that T-0872's commit message missed;
+- the edge T-0943's implementer named. A posting made at world time 0 on a
+  never-rolled place whose month rolls no segment writes no anchor, and its
+  market reads as never rolled until `processLocation` logs its month.
 
 To try:
 - the strip in a live fight, from an item reach's aura over a subject that

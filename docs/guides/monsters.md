@@ -250,8 +250,9 @@ opens it again.
 
 The token's own sheet (**Actors tab → the character or monster → the sheet**)
 shows the same reach in its **In reach of** strip: *Save owed* with a **Save**
-while a row is open, *Failed* with the turns left while the failure lasts, and
-*Immune* with the turns left after a pass. Several bearers of one kind make one
+while a row is open, *Failed* with the time left while the failure lasts, and
+*Immune* with the time left after a pass: rounds while the token's fight
+runs, turns otherwise. Several bearers of one kind make one
 row.
 
 ### Editing a recipe

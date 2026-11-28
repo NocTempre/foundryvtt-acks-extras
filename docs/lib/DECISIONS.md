@@ -3534,7 +3534,10 @@ five cast readers pass true. `worldActors` stays for the repair tool, which has
 to visit every actor. After the change, the first advance in the fight took
 34.8 ms, a second 40.1 ms, one out of the fight 48.7 ms. The first still built
 25 actors, every one through the hiring markets' month re-roll writing to
-places, which is its own defect (henchmen, T-0943).
+places, which is its own defect (henchmen, T-0943). With that fixed, the first
+advance took 62.6 ms with 1.8 s of long tasks after it, and still wrote 27
+places, through the markets' import sweep stamping each one's processed time
+(markets, T-0953). None of those writes come from a clock listener's walk.
 
 **Counter-argument, MEDIUM: it reads two core internals,** `token.isLazyDelta`
 and the delta's `_source`. A core change to either would show as a holder
@@ -3543,6 +3546,6 @@ function, its suite pins the shapes it reads, and a core update is walked
 before it ships.
 
 **Rejected.** One shared pass per advance collecting every listener's records at
-once: at 35 to 49 ms an advance once nothing is built, it buys too little for
+once: at 35 to 125 ms an advance once nothing is built, it buys too little for
 the coupling it adds, and it is revisited only if a measurement shows the walks
 dominating again. Batching the lifts.
