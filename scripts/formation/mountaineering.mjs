@@ -96,7 +96,13 @@ export function climbingFigure(actor, level) {
     }
   }
   if (!item) return null;
-  const found = skillThrow(actor, item, CLIMB_CHECK.rollKey, { fallback: true, auto: false, level });
+  // A library definition is no embedded item: a read that throws is a ladder not imported, never a dead section.
+  let found = null;
+  try {
+    found = skillThrow(actor, item, CLIMB_CHECK.rollKey, { fallback: true, auto: false, level });
+  } catch {
+    found = null;
+  }
   if (!found || !Number.isFinite(found.target)) return null;
   const parts = found.parts.filter((p) => p.kind !== "conditions").map(({ label, value, cite }) => ({ label, value, ...(cite ? { cite } : {}) }));
   const conditions = conditionBonus(actor);

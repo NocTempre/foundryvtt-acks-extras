@@ -510,9 +510,10 @@ export function proficiencyRows(actor, { token, pattern, defId } = {}) {
   } catch {
     def = null;
   }
+  const listOf = (item) => (Array.isArray(extrasOf(item)?.effects) ? extrasOf(item).effects : []);
   return {
-    rows: extrasOf(holder)?.effects ?? [],
-    library: extrasOf(def)?.effects ?? [],
+    rows: listOf(holder),
+    library: listOf(def),
     label: String(holder.name ?? ""),
     cite: cookbookCite(defId || cookbookId(holder)),
     itemId: holder.id ?? null,
