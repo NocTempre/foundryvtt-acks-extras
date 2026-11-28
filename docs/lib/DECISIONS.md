@@ -3468,7 +3468,7 @@ style computes what it did before and nothing is buried in a rule.
 **Rejected.** Mapping `--acks-font-display` itself to the body face under `core`:
 it would take Foundry's heading face from the real headings along with the labels.
 
-## 2026-11-27 — A timed record on a combatant counts the subject's turns while its fight lasts (T-0848)
+## 2026-11-27 — A timed record on a combatant counts the subject's turns while its fight lasts (T-0848) — SUPERSEDED IN PART 2026-11-27
 
 An item run's timed condition (a failed save's `lasts`) and its immunity window
 were written on the world clock alone, a `dueAt` with no `turnLife`, from the
@@ -3549,3 +3549,24 @@ before it ships.
 once: at 35 to 125 ms an advance once nothing is built, it buys too little for
 the coupling it adds, and it is revisited only if a measurement shows the walks
 dominating again. Batching the lifts.
+
+## 2026-11-27 — A condition with turns and no clock end takes one when its fight ends (T-0948)
+
+Qualifies the last clause of the third bullet of "A timed record on a combatant
+counts the subject's turns while its fight lasts" (T-0848): a record with no
+`dueAt` is not converted. **The new evidence** (a walk of that batch): a failed
+save with no `lasts` is written by `lifeOf` with a turn-life naming the fight
+and no `dueAt`, so a fight deleted before the subject's next turn left it with
+no clock and no tracker to end it, and it stood for good.
+
+**Ruled.** `convertTurnLives` is the one owner of the fight-end conversion and
+reads such a record too: its `dueAt` becomes now plus the turns it still counts
+at the round's length (the formula the other records use), its turn-life goes
+in the same update, and the clock lift ends it on time. A record that has a
+`dueAt` keeps the sooner of the two. A turn-life on a record with no `itemRun`
+flag is another writer's (magic's spell records are timed by their own mark)
+and is not read.
+
+**Rejected.** A second listener on `deleteCombat` for records with no clock end:
+two owners of one conversion would disagree on the record that has both.
+

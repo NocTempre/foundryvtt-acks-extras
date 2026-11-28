@@ -434,7 +434,9 @@ export function turnLifeToAdopt(flags, { now, roundSeconds, combatId, combatantI
  * Where a record's `dueAt` stands when the fight `combatId` ends: the sooner of
  * its own `dueAt` and the world-clock moment the turns its turn-life still
  * counts (`count - seen`, never below none) would end, at `roundSeconds` each
- * from `now`. Null where the record carries no `dueAt` of the runner's or its
+ * from `now`. A record with a turn-life and no `dueAt` (a condition written in
+ * a fight) takes that moment alone. Null where the record carries no run flag
+ * of the runner's (another writer's turn-life is not this converter's) or its
  * turn-life names another fight (or is no turn-life), so nothing is converted.
  *
  * @param {object} flags  the record's own module flags (`effect.flags[MODULE_ID]`)
@@ -444,11 +446,13 @@ export function turnLifeToAdopt(flags, { now, roundSeconds, combatId, combatantI
  */
 export function dueAtAfterFight(flags, combatId, { now, roundSeconds }) {
   const life = readTurnLife(flags?.[FLAG_TURN_LIFE]);
-  const due = numOrNull(flags?.[FLAG_ITEM_RUN]?.dueAt);
+  const run = flags?.[FLAG_ITEM_RUN];
+  const due = numOrNull(run?.dueAt);
   const start = numOrNull(now);
   const unit = numOrNull(roundSeconds);
-  if (!life || life.combatId !== combatId || due === null || start === null || unit === null) return null;
-  return Math.min(due, Math.ceil(start + Math.max(life.count - life.seen, 0) * unit));
+  if (!run || typeof run !== "object" || !life || life.combatId !== combatId || start === null || unit === null) return null;
+  const ends = Math.ceil(start + Math.max(life.count - life.seen, 0) * unit);
+  return due === null ? ends : Math.min(due, ends);
 }
 
 /** Whether a stored standing part differs from the one wanted: its parts, its source or its name. A part that is absent differs. */

@@ -70,7 +70,9 @@ export function turnLifeStep(life, event) {
  * the tracker re-sorting after an initiative roll or the Judge stepping back,
  * and cross neither. A position in a round that opened before its initiative
  * was rolled (`unrolled`, that round's number) never began, so leaving it ends
- * no turn. Pure.
+ * no turn. A step from no current combatant (a round opened with no one on the
+ * tracker) to a combatant begins the turn it lands on, whatever that turn's
+ * number, and ends none. Pure.
  *
  * @param {{round: number, turn: number, combatantId?: string}} prior
  * @param {{round: number, turn: number, combatantId?: string}} current
@@ -81,7 +83,9 @@ export function turnEdges(prior, current, { unrolled = null } = {}) {
   if (!prior || !current) return { ended: null, began: false };
   const priorRound = numOrNull(prior.round) ?? 0;
   const advancedRound = current.round > priorRound;
-  const advancedTurn = current.round === priorRound && current.turn > prior.turn && current.combatantId !== prior.combatantId;
+  // `0 > null` is false: a step off an empty tracker is forward whatever the number it lands on.
+  const fromNone = !prior.combatantId && !!current.combatantId;
+  const advancedTurn = current.round === priorRound && (current.turn > prior.turn || fromNone) && current.combatantId !== prior.combatantId;
   if (!advancedRound && !advancedTurn) return { ended: null, began: false };
   const leaves = prior.combatantId && !(unrolled != null && unrolled === priorRound) ? prior.combatantId : null;
   return { ended: leaves, began: true };

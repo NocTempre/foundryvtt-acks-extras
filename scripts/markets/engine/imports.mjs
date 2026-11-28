@@ -185,8 +185,9 @@ export async function placeImportOrder(location, payload) {
 
 /**
  * Resolve every due order on one location: deliver to the buyer, or reveal
- * the loss. Idempotent — resolved rows change status; the watermark records
- * the sweep. The sweep writes the market's venture lists with the rest, so it
+ * the loss. Idempotent — resolved rows change status; a sweep that resolved
+ * something stamps `lastProcessedTime` with its write, and one that resolved
+ * nothing writes no place. The sweep writes the market's venture lists with the rest, so it
  * runs on the market's one writer (the connected GM's client) and holds the
  * market's write chain from its first read to its last write.
  */
@@ -301,12 +302,10 @@ async function sweepMarketNow(location) {
     updates["system.market.goods.partyMonths"] = goodsWrites.goods.partyMonths;
   }
 
-  if (!Object.keys(updates).length) {
-    if (Number(goods.lastProcessedTime ?? 0) < t) {
-      await location.update({ "system.market.goods.lastProcessedTime": t });
-    }
-    return { resolved };
-  }
+  // A sweep that resolved nothing writes nothing: every due check reads its own
+  // stored time, so no reader needs the stamp, and a write here would touch every
+  // market place on every advance.
+  if (!Object.keys(updates).length) return { resolved };
   updates["system.market.goods.lastProcessedTime"] = t;
   updates["system.market.marketLog"] = log.slice(-MARKET_LOG_CAP);
   await location.update(updates);

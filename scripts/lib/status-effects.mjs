@@ -891,14 +891,24 @@ async function endTurn(combat, combatantId) {
  * the order and no turn. The turn the tracker leaves ends before the next one
  * begins, and a round that opens unrolled still ends the turn it was
  * advanced from; a turn the Judge passed over by hand begins and ends as it
- * is passed.
+ * is passed. A round that opens with no combatant current (the system's
+ * `nextRound` at round 0) is marked unrolled as well, and the step that then
+ * puts a combatant on the tracker begins that turn and ends none.
  */
 async function onTurnChange(combat, prior, current) {
-  const now = combat.combatants.get(current?.combatantId);
-  if (!now) return;
+  if (!current) return;
+  const now = combat.combatants.get(current.combatantId);
   const opening = prior?.round !== current.round;
   // Read before an opening overwrites it: leaving a round that never began ends no turn.
   const edges = turnEdges(prior, current, { unrolled: unrolled.get(combat.id) ?? null });
+  if (!now) {
+    // A round opened with no one on the tracker is unrolled all the same: the step that puts a combatant on it begins that turn.
+    if (opening) {
+      unrolled.set(combat.id, current.round);
+      await endTurn(combat, edges.ended);
+    }
+    return;
+  }
   if (opening && now.initiative == null) {
     unrolled.set(combat.id, current.round);
     await endTurn(combat, edges.ended);
@@ -907,7 +917,8 @@ async function onTurnChange(combat, prior, current) {
   let { ended, began } = edges;
   let passed = null;
   if (!opening && unrolled.get(combat.id) === current.round) {
-    const advanced = current.turn > prior.turn;
+    // A step off an empty tracker is forward, whatever number it lands on.
+    const advanced = current.turn > prior.turn || !prior.combatantId;
     if (!advanced && awaitsRoll(combat)) return;
     if (advanced) passed = prior.combatantId;
     // The round's first turn begins here, forward or back; the position the tracker held was no turn.

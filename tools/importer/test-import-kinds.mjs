@@ -1392,9 +1392,34 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
   check("and counts the character once, restored or, where the import made nothing, refused", (restore.restored ?? 0) + (restore.pregenRefused ?? 0) === 1);
   same("the kept copy's uuid is recorded, so a caller can find it", restore.kept, [`Compendium.${pack}.Actor.copy0000000001`]);
   calls.length = 0;
+  const wasFrom = globalThis.fromUuid;
+  globalThis.fromUuid = async () => null;
   const rewrite = second("rewrite");
   await repairPregens(["zz.npc1"], held, rewrite);
   same("a rewrite whose import throws is counted refused, never rewritten", [rewrite.rewritten ?? 0, rewrite.pregenRefused ?? 0], [0, 1]);
+  {
+    // A library read hands back instances of its own; a write lands on the collection's instance of the document, so a
+    // rewrite holds that one, or the stamp it records is taken from data the write has since moved off.
+    const reads = { live: 0, listed: 0 };
+    const counted = (doc, key) => Object.defineProperty(doc, "uuid", { get() { reads[key]++; return held[0].uuid; } });
+    const live = counted(stamped("zz.npc1"), "live");
+    const listed = [counted(stamped("zz.npc1"), "listed")];
+    globalThis.fromUuid = async () => live;
+    await repairPregens(["zz.npc1"], listed, second("rewrite"));
+    // The scope's close reads the uuid of each document it held: one read beyond what the listing itself makes.
+    const apart = reads.listed;
+    check("a rewrite holds the collection's own instance of the character, not the library read's", reads.live > 0);
+    reads.live = reads.listed = 0;
+    globalThis.fromUuid = async () => null;
+    await repairPregens(["zz.npc1"], listed, second("rewrite"));
+    same("and holds the character as listed where the collection has none to give", [reads.live, reads.listed], [0, apart + 1]);
+    reads.listed = 0;
+    globalThis.fromUuid = async () => { throw new Error("gone"); };
+    await repairPregens(["zz.npc1"], listed, second("rewrite"));
+    same("or where the lookup throws", reads.listed, apart + 1);
+  }
+  if (wasFrom) globalThis.fromUuid = wasFrom;
+  else delete globalThis.fromUuid;
   calls.length = 0;
   refuseCopy = true;
   const refused = second("restore");

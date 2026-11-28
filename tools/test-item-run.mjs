@@ -1414,7 +1414,13 @@ await t("the fight's turn-life flag is the whole rounds to the end, rounded up a
   assert.equal(logic.dueAtAfterFight(record(life()), "c2", clock), null, "another fight's record");
   assert.equal(logic.dueAtAfterFight(record(null), "c1", clock), null, "no turn-life");
   assert.equal(logic.dueAtAfterFight(record({ combatId: "c1" }), "c1", clock), null, "a flag that is no turn-life");
-  assert.equal(logic.dueAtAfterFight({ turnLife: life() }, "c1", clock), null, "a record with no end of the runner's");
+  assert.equal(logic.dueAtAfterFight({ turnLife: life() }, "c1", clock), null, "a turn-life with no run flag is another writer's");
+  const open = (flag, over = {}) => ({ itemRun: { source: "I.1", rowKey: "k" }, turnLife: { ...life(), ...over }, ...flag });
+  assert.equal(logic.dueAtAfterFight(open(), "c1", clock), 1180, "a condition written in the fight has no clock end: the turns it has left, at the round's length");
+  assert.equal(logic.dueAtAfterFight(open({}, { count: 1, seen: 0 }), "c1", clock), 1060, "one turn left");
+  assert.equal(logic.dueAtAfterFight(open({}, { count: 1, seen: 3 }), "c1", clock), 1000, "none left is due now");
+  assert.equal(logic.dueAtAfterFight(open(), "c2", clock), null, "another fight's record");
+  assert.equal(logic.dueAtAfterFight(open(), "c1", { now: 1000 }), null, "no round length");
   const win = logic.immunityRecordData({ name: "Pass", spellKey: "kind-1", dueAt: 60, turnLife: life(), ...ids });
   assert.deepEqual(win.flags["acks-extras"].turnLife, life(), "the window takes the flag beside its end");
   assert.equal(win.flags["acks-extras"].itemRun.dueAt, 60);
@@ -1537,10 +1543,12 @@ await t("a timed record's lift costs one actor alone when its delete is refused,
     return e;
   };
   const gone = [];
-  const stored = [effect("e1", 5000, life()), effect("e2", 1100, life({ seen: 0 })), effect("e3", 5000, life({ count: 2, seen: 2 })), effect("e4", 5000, life({ combatId: "c2" })), effect("e5", 5000, null)];
+  const stored = [effect("e1", 5000, life()), effect("e2", 1100, life({ seen: 0 })), effect("e3", 5000, life({ count: 2, seen: 2 })), effect("e4", 5000, life({ combatId: "c2" })), effect("e5", 5000, null), effect("e6", undefined, life({ count: 2, seen: 0 })), effect("e7", undefined, life({ combatId: "c2" }))];
   const fighter = { name: "Fighter", effects: stored, deleteEmbeddedDocuments: async (kind, ids, options) => { gone.push([ids, options]); } };
   const worldEffect = effect("w1", 5000, life({ count: 1, seen: 0 }));
   const worldBody = { name: "World", effects: [worldEffect], deleteEmbeddedDocuments: async () => {} };
+  const bareEffect = effect("w2", undefined, life({ count: 1, seen: 0 }));
+  const bareBody = { name: "Bare", effects: [bareEffect], deleteEmbeddedDocuments: async () => {} };
   const priorActors = gameStub.actors;
   const priorScenes = gameStub.scenes;
   const priorTime = gameStub.time;
@@ -1548,12 +1556,15 @@ await t("a timed record's lift costs one actor alone when its delete is refused,
   try {
     seatOf(true);
     gameStub.time = { worldTime: 1000 };
-    gameStub.actors = [worldBody];
+    gameStub.actors = [worldBody, bareBody];
     gameStub.scenes = [];
     await hooked.deleteCombat[0]({ id: "c1", combatants: [{ id: "m1", actor: fighter }, { id: "m2", actor: fighter }] });
     const path = "flags.acks-extras.itemRun.dueAt";
     const byId = Object.fromEntries(updates.map(([id, data]) => [id, data]));
-    assert.deepEqual(updates.map(([id]) => id).sort(), ["e1", "e2", "e3", "w1"], "one update per record that names the fight, a fighter behind two combatants once");
+    assert.deepEqual(updates.map(([id]) => id).sort(), ["e1", "e2", "e3", "e6", "w1", "w2"], "one update per record that names the fight, a fighter behind two combatants once");
+    assert.equal(byId.e6[path], Math.ceil(1000 + 2 * roundSeconds()), "a record with a turn count and no end of its own takes the turns it has left");
+    assert.equal(byId.w2[path], Math.ceil(1000 + 1 * roundSeconds()), "so does one on a world body that holds no combatant of the fight");
+    assert.equal(stored[6].flags["acks-extras"].itemRun.dueAt, undefined, "another fight's record with no end is untouched");
     assert.equal(byId.e1[path], Math.ceil(1000 + 3 * roundSeconds()), "the three turns left at the round's length");
     assert.equal(byId.e2[path], 1100, "its own end where that is sooner");
     assert.equal(byId.e3[path], 1000, "no turns left is due now");

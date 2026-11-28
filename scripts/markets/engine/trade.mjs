@@ -46,6 +46,21 @@ export function marketMonthStart(t = now()) {
   return calendarMonthStart(t) ?? Math.floor(t / secondsPerMonth()) * secondsPerMonth();
 }
 
+/**
+ * A stored world time as a number, `fallback` when none was stored. 0 is the
+ * clock's start and a real time, so only a missing (null or undefined) or
+ * non-numeric value falls back; `Number(x) || fallback` would date a time-0
+ * stamp to the fallback.
+ * @param {*} value A stored time.
+ * @param {number} fallback The time to use when `value` holds none.
+ * @returns {number}
+ */
+export function storedTime(value, fallback) {
+  if (value == null) return fallback;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : fallback;
+}
+
 /** Deep-cloned goods arrays, ready to mutate and write back. */
 export function goodsOf(location) {
   const goods = location.system.market?.goods;

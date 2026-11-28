@@ -329,7 +329,7 @@ test("damage is never disguised: the band keeps the condition tag under a mask",
 
 console.log("item sheet: rails");
 test("a stack offers a split, a split item offers a restack, a single item equips", () => {
-  const stack = buildItemSheetModel(base({ qty: 3, wearable: true, rolls: weaponRolls }), { isGM: true });
+  const stack = buildItemSheetModel(base({ qty: 3, wearable: true, canSplit: true, rolls: weaponRolls }), { isGM: true });
   assert.equal(stack.rails.right[0].key, "split");
   assert.equal(stack.band.qtyShown, 3);
   const split = buildItemSheetModel(base({ qty: 1, wearable: true, split: true, rolls: weaponRolls }), { isGM: true });
@@ -338,6 +338,16 @@ test("a stack offers a split, a split item offers a restack, a single item equip
   const single = buildItemSheetModel(base({ qty: 1, wearable: true, worn: true, slotShort: "Main", rolls: weaponRolls }), { isGM: true });
   assert.equal(single.rails.right[0].key, "equip");
   assert.equal(single.rails.right[0].on, true);
+});
+test("a stack core equips (a weapon of 3) offers equip and no split; the count still shows", () => {
+  // `canSplit` is false for a row core equips: the equip write divides one off.
+  const weapons = buildItemSheetModel(base({ type: "weapon", qty: 3, wearable: true, canSplit: false, rolls: weaponRolls }), { isGM: true });
+  assert.deepEqual(weapons.rails.right.map((c) => c.key), ["equip"]);
+  assert.equal(weapons.rails.right[0].title, "equipHint", "the quantity-1 equip's own tooltip");
+  assert.equal(weapons.rails.right[0].on, false);
+  assert.equal(weapons.band.qtyShown, 3);
+  const plain = buildItemSheetModel(base({ qty: 3, wearable: true, canSplit: true, rolls: weaponRolls }), { isGM: true });
+  assert.deepEqual(plain.rails.right.map((c) => c.key), ["split"], "a stack a split can act on still splits");
 });
 test("a garment with nothing else to show is not simple: its slot earns the equip cell", () => {
   const belt = buildItemSheetModel(base({ qty: 1, wearable: true }), { isGM: true });

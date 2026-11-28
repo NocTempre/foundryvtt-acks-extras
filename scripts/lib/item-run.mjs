@@ -1284,10 +1284,13 @@ const isFuse = (effect) => effect?.flags?.[MODULE_ID]?.[FLAG_FUSE] !== undefined
 
 /**
  * Whether an effect is one a clock acts on: a lit fuse (`liftWorldFuses`,
- * `convertFuses`) or a record carrying a `dueAt` (`liftDueRecords`, and the
- * turn-life conversion `convertTurnLives`, which needs a `dueAt` to move).
+ * `convertFuses`) or a record carrying a `dueAt` (`liftDueRecords`,
+ * `convertTurnLives`).
  */
 const isTimedRecord = (effect) => isFuse(effect) || (effect?.flags?.[MODULE_ID]?.[FLAG_ITEM_RUN]?.dueAt ?? null) !== null;
+
+/** Whether an effect is a record of the runner that counts a combatant's turns, with or without a `dueAt`: what a fight's end has to move onto the clock. */
+const isRunTurnLife = (effect) => !!effect?.flags?.[MODULE_ID]?.[FLAG_ITEM_RUN] && effect?.flags?.[MODULE_ID]?.[FLAG_TURN_LIFE] !== undefined;
 
 /** Every fuse effect on `actors`, once each. */
 function* fuseEffects(actors) {
@@ -1368,10 +1371,11 @@ export async function liftDueRecords(actors, worldTime) {
 }
 
 /**
- * A fight ended: each timed record of the runner on these actors whose turn-life
+ * A fight ended: each record of the runner on these actors whose turn-life
  * names it moves onto the world clock alone. Its `dueAt` becomes the sooner of
- * its own and the moment its remaining turns would end at the round's length
- * (`dueAtAfterFight`), and its turn-life is removed, in one update. A record
+ * its own (a condition written in the fight has none) and the moment its
+ * remaining turns would end at the round's length (`dueAtAfterFight`), and its
+ * turn-life is removed, in one update. A record
  * whose turn-life names another fight is left. An update that fails costs that
  * record alone. Answers the actors it wrote on, once each, for the lift of what
  * is already due.
@@ -2216,7 +2220,7 @@ export function installItemRun() {
   Hooks.on(TURN_ENDED_HOOK, on("ended"));
   Hooks.on("deleteCombat", async (combat) => {
     if (!isPrimaryGM()) return;
-    const actors = [...[...(combat?.combatants ?? [])].map((c) => c?.actor), ...actorsHolding(isTimedRecord)];
+    const actors = [...[...(combat?.combatants ?? [])].map((c) => c?.actor), ...actorsHolding((e) => isTimedRecord(e) || isRunTurnLife(e))];
     await convertFuses(combat, actors, { now: game.time.worldTime, roundSeconds: roundSeconds() });
     await liftWorldFuses(actors, game.time.worldTime);
     const converted = await convertTurnLives(combat, actors, { now: game.time.worldTime, roundSeconds: roundSeconds() });

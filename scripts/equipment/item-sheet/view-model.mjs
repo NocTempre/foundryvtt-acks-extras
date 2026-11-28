@@ -274,10 +274,13 @@ export function buildItemSheetModel(snap, viewer = {}) {
     if (snap.readiable) {
       rightCells.push({ key: "equip", m: "EQP", v: DASH, on: false, title: "readyHint" });
     } else if (snap.wearable) {
-      if (isStack && !snap.split) {
-        rightCells.push({ key: "split", m: "EQP", v: DASH, on: false, title: "splitHint" });
-      } else if (snap.split) {
+      // A split is offered only where `canSplit` says one can act; a stack core
+      // equips (a weapon, armour) takes the equip cell, whose press divides one
+      // off at the equip write.
+      if (snap.split) {
         rightCells.push({ key: "restack", m: snap.slotShort ?? "EQP", v: "1", on: true, title: "restackHint" });
+      } else if (isStack && snap.canSplit) {
+        rightCells.push({ key: "split", m: "EQP", v: DASH, on: false, title: "splitHint" });
       } else {
         rightCells.push({ key: "equip", m: "EQP", v: snap.worn ? snap.slotShort ?? "On" : DASH, on: !!snap.worn, title: "equipHint" });
       }

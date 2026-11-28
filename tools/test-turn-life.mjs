@@ -61,6 +61,10 @@ const ok = (message) => {
   assert.deepEqual(edges({ round: 0, turn: 0 }, at(1, 0, "a")), { ended: null, began: true }, "a fight's start leaves no turn");
   assert.deepEqual(edges(at(2, 0, "a"), at(3, 0, "a"), { unrolled: 2 }), { ended: null, began: true }, "leaving a round that never began ends no turn");
   assert.deepEqual(edges(at(2, 0, "a"), at(3, 0, "a"), { unrolled: 3 }), { ended: "a", began: true }, "another round's flag does not hold it");
+  assert.deepEqual(edges({ round: 1, turn: null }, at(1, 0, "a")), { ended: null, began: true }, "a step from no current combatant to turn 0 begins it and ends none");
+  assert.deepEqual(edges({ round: 1, turn: null }, at(1, 2, "c")), { ended: null, began: true }, "to any turn");
+  assert.deepEqual(edges({ round: 1, turn: null }, at(1, 0, "a"), { unrolled: 1 }), { ended: null, began: true }, "an unrolled round holds no turn to end");
+  assert.deepEqual(edges({ round: 1, turn: null }, { round: 1, turn: null }), { ended: null, began: false }, "no combatant to no combatant is no turn");
   assert.deepEqual(edges(null, at(1, 0, "a")), { ended: null, began: false });
   ok("which turn edges a change of the tracker crosses");
 }
@@ -250,6 +254,39 @@ try {
     await move(skipped, 3, 0);
     assert.deepEqual(seen(), [], "the round that never began ends no turn");
     ok("a round that opens before its initiative is rolled ends the last turn, begins none, and begins its first when rolled");
+  }
+
+  // Next at round 0 instead of Begin: the round opens with no combatant current, and the step onto turn 0 begins that turn.
+  {
+    const { combat, actors } = trio("blank");
+    const [a1] = actors;
+    for (const c of combat.combatants) c.initiative = null;
+    combat.turn = null;
+    const step = async (round, turn) => {
+      const who = turn == null ? null : combat.combatants[turn];
+      const prior = { round: combat.round, turn: combat.turn, combatantId: combat.combatant?.id };
+      Object.assign(combat, { round, turn, combatant: who });
+      fire("combatTurnChange", combat, prior, { round, turn, combatantId: who?.id });
+      await tick();
+    };
+    record(a1, "firstStart", { combatId: "blank", combatantId: "c1", edge: "start", count: 1 });
+    await step(1, null);
+    assert.deepEqual(seen(), [], "a round that opens with no one current begins and ends no turn");
+    await step(1, 0);
+    assert.deepEqual(seen(), ["delete firstStart", "began c1"], "the first step onto a combatant begins its turn, lifting its start record");
+    assert.equal(a1.effects.length, 0);
+    for (const [at, c] of combat.combatants.entries()) await roll(combat, c, 9 - at, 0);
+    assert.deepEqual(seen(), [], "the rolls that follow begin nothing a second time");
+    await step(1, 1);
+    await step(1, 2);
+    seen();
+    // A later round opened the same way ends the last turn once, and begins the next one on the step.
+    for (const c of combat.combatants) c.initiative = null;
+    await step(2, null);
+    assert.deepEqual(seen(), ["ended c3"], "the turn the tracker left ends once, and none begins");
+    await step(2, 0);
+    assert.deepEqual(seen(), ["began c1"], "the step onto a combatant begins it, ending none");
+    ok("a step from no current combatant to a combatant begins its turn once, in the opening round and after");
   }
 
   // The Judge moves on without the roll: the turn the tracker passes over begins and ends as it is passed.

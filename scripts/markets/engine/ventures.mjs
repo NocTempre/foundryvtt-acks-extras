@@ -45,7 +45,7 @@ import { dayOfWorldTime } from "../../lib/world-time.mjs";
 import { now, nextMarketRollTime, secondsPerMonth } from "../../henchmen/time.mjs";
 import * as adapter from "../../henchmen/acks-adapter.mjs";
 import { partyOf, partyMembers } from "./parties.mjs";
-import { marketMonthStart, abilityRanks, awayFromMarket } from "./trade.mjs";
+import { marketMonthStart, storedTime, abilityRanks, awayFromMarket } from "./trade.mjs";
 import { impactLimits, assessmentBands, priceShifts, negotiation, printedError } from "./printed.mjs";
 import { merchandiseCatalog, merchandiseFor } from "./merchandise.mjs";
 import { characteristicsFor, entryQuote, gateTollOf, settleToll, settleTariff, extraCpOf, stayCpPerDayOf, stabledAsOf } from "./gate.mjs";
@@ -704,7 +704,7 @@ export async function processVentureActions(location, log, t) {
       row.gateToll = GATE_TOLLS.includes(action.gateToll) ? action.gateToll : null;
       row.privilegeUuid = action.privilegeUuid ?? "";
       row.entered = true;
-      row.enteredTime = Number(action.postedTime) || t;
+      row.enteredTime = storedTime(action.postedTime, t);
       row.rawImpact = rawImpact;
       row.impactCap = cap;
       row.networkMode = NETWORK_MODES.includes(action.networkMode) ? action.networkMode : "auto";
@@ -850,7 +850,7 @@ export async function processVentureActions(location, log, t) {
       // had been in before this visit; the price stays the market's own.
       const base = { cls: Number(venture.effectiveClass) || trueClass, imp: Number(venture.impact) || 0 };
       const stonesAt = (cls, imp) => solicitedStones({ baseStones: Number(merch.dailyStones?.[cls - 1]) || 0, impact: imp });
-      const known = marketKnownTo(location, actor, { at: Number(action.postedTime) || t });
+      const known = marketKnownTo(location, actor, { at: storedTime(action.postedTime, t) });
       const steps = known ? networkSteps(actor) : { classStep: 0, impactStep: 0 };
       const options = networkOptions({
         impact: base.imp,

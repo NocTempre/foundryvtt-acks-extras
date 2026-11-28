@@ -4420,9 +4420,9 @@ the primary GM seat alone; nothing here needs a player seat. Offline:
 - Start the fight the way the system's Begin ends: its `startCombat()` only
   opens the surprise dialog, whose confirm rolls everyone and sets round 1,
   turn 0. With the initiatives set at create, set the `acks` flag `initDone`,
-  then `combat.update({round: 1, turn: 0})`. A `nextTurn()` at round 0 is no
-  substitute: it opens round 1 with no current combatant, and lib begins no
-  turn on the step from there to turn 0.
+  then `combat.update({round: 1, turn: 0})`. A `nextTurn()` at round 0 is the
+  other way in: it opens round 1 with no current combatant, and the next
+  `nextTurn()` puts turn 0 on the tracker (step 5 walks it).
 - The system resets every initiative as a round opens (its
   `initiativePersistence` setting, `reset` by default: read it, never set it),
   and lib begins the round's first turn only once all have rolled. After each
@@ -4466,7 +4466,19 @@ the primary GM seat alone; nothing here needs a player seat. Offline:
      up, with no turn-life;
    - the second is gone, since no turns were left and it was due at once;
    - the third is unchanged.
-4. Teardown. `api.sweepTracked({only})` over the run's combat and records (a
+4. A condition with no clock end. On the subject's turn, write a record as a
+   failed save with no `lasts` writes it: `conditionRecordData({statusData,
+   ...ids, life: {turnLife: {combatId, combatantId, edge: "start", count: 1}}})`,
+   which carries the turn-life and no `dueAt`. Delete the combat before the
+   subject's next turn. *Observable:* the record reads `itemRun.dueAt` = the
+   clock at the deletion + one round, rounded up, with no turn-life, and is
+   gone once `game.time.advance` passes that moment.
+5. Next at round 0. On a second combat of the same tokens left at round 0, press
+   the tracker's Next (`combat.nextTurn()`), not Begin. *Observable:* round 1 with
+   `combat.turn` null and no `turnBegan`; the next Next puts turn 0 current and
+   fires `acksExtras.turnBegan` once for that combatant, lifting a start record
+   written for its first turn (count 1) at that moment.
+6. Teardown. `api.sweepTracked({only})` over the run's combat and records (a
    bare `sweepTracked()` also takes the fixtures built this run); the
    deleted combat and the lifted records read as `missing`. Quote the result.
    The fixtures stay.

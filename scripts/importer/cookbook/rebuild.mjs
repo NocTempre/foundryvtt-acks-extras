@@ -352,7 +352,12 @@ export async function repairPregens(ids, actors, tally) {
     const answer = pregenAnswer(tally.decision, doc.uuid);
     if (answer === "leave") continue;
     if (answer === "rewrite") {
-      const wrote = await withRewrite({ held: new Map([[id, doc]]), tally, ...decisionOf(tally) }, () => importOne(bookOf(cookbookEntry(id)), id, null))
+      // A library read (`getDocuments`) returns instances apart from the collection's own, and every write
+      // lands on the collection's: the character is held as it answers by uuid, so the play stamp the
+      // import records is taken from the data the writes changed.
+      const live = await fromUuid(doc.uuid).catch(() => null);
+      const held = live?.documentName === "Actor" ? live : doc;
+      const wrote = await withRewrite({ held: new Map([[id, held]]), tally, ...decisionOf(tally) }, () => importOne(bookOf(cookbookEntry(id)), id, null))
         .then(() => true)
         .catch((err) => (console.error(`${MODULE_ID} | repair ${id}`, err), false));
       if (wrote) tally.rewritten = (tally.rewritten ?? 0) + 1;

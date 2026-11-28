@@ -42,7 +42,7 @@ import { damageGlyphOf } from "../../lib/damage-type.mjs";
 import { ITEM_TYPE, ACTOR_TYPE, WEAR_SLOTS } from "../../lib/vocab.mjs";
 import { rollGroups } from "./rolls.mjs";
 import { chartSnapshot, isChart } from "./chart.mjs";
-import { splitFromOf } from "./stack.mjs";
+import { splitFromOf, canSplit } from "./stack.mjs";
 import { ACCEPT_KINDS, kindsOf, cleanAccepts } from "./accept-kinds.mjs";
 import { priceLedger } from "./price-ledger.mjs";
 import { provisionView } from "./provision-fields.mjs";
@@ -624,6 +624,9 @@ export function snapshotItem(item, { gm = false, descriptionHTML = "", trueDescr
     slotTitle: slotKey ? loc(isWorn(item) ? "itemSheet.slot.wornAt" : "itemSheet.slot.wouldWear", { slot: wearLabel(slotKey) }) : loc("itemSheet.slot.carried"),
     favorite: "favorite" in (item.system ?? {}) ? !!item.system.favorite : null,
     split: !!splitFromOf(item),
+    // The checker the split press itself answers to, so the rail offers a split
+    // exactly where one can act; an equippable stack is divided by its equip.
+    canSplit: canSplit(item),
     typeIcon: typeIconOf(item, baseType),
     slotIcon: slotKey ? `fa-solid ${WEAR_SLOTS[slotKey]?.icon ?? "fa-circle"}` : "fa-solid fa-hand-holding",
     typeShort: typeShortOf(item, baseType),

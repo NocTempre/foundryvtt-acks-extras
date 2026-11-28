@@ -297,7 +297,8 @@ export function goodsSchema() {
         stones: num({ min: 0 }),
       })
     ),
-    // Import-arrival watermark for idempotent onTimeAdvanced processing.
+    // The world time of the last due-work sweep that wrote this market; no reader
+    // gates on it, so a sweep that resolved nothing leaves it behind.
     lastProcessedTime: int(0),
   });
 }

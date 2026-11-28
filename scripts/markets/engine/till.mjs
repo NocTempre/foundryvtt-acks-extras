@@ -62,7 +62,8 @@ export async function refreshTill(location, { force = false } = {}) {
   const market = location.system?.market;
   if (!market) return { refreshed: false };
   const monthStart = marketMonthStart(now());
-  if (!force && Number(market.tillRefreshTime) >= monthStart) return { refreshed: false };
+  // An unset watermark (null or undefined) is no refresh: the first month starts at 0, and Number(null) is 0.
+  if (!force && market.tillRefreshTime != null && Number(market.tillRefreshTime) >= monthStart) return { refreshed: false };
   // No target and nothing to derive one from: leave the month unwatermarked so the
   // refresh runs as soon as the families are entered.
   if (!hasStoredTarget(market) && !(Number(market.urbanFamilies) > 0)) return { refreshed: false };
