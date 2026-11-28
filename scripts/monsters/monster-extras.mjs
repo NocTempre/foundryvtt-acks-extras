@@ -240,8 +240,10 @@ export default class MonsterExtras extends foundry.abstract.DataModel {
 
       // --- The troop kit a template generated the creature in
       //     (importer/kit-presets.mjs): the troop type, its own words, the
-      //     figures its row printed and the row's citation. `compute` marks a
-      //     kit whose armour class was worked out at generation. ---
+      //     figures its row printed and the row's citation. `ref` is the
+      //     cookbook id of the kit's bundle on the library's Item shelf;
+      //     `compute` marks a kit whose armour class was worked out at
+      //     generation. ---
       kit: new SchemaField({
         troop: str(),
         label: str(),
@@ -255,6 +257,7 @@ export default class MonsterExtras extends foundry.abstract.DataModel {
         move: num({ integer: true }),
         morale: num({ integer: true }),
         cite: str(),
+        ref: str(),
         compute: bool(false),
       }),
 

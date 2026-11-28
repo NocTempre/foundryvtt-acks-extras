@@ -13,9 +13,14 @@
  * have no printed armour class: their cells carry `extras.kit.compute` and the
  * monsters feature works it out at generation (`kitArmourClass`).
  *
+ * Each troop row is also a kit spec: the same stat side plus the things its
+ * note lists, which `cookbook/kit-bundles.mjs` mints as a bundle of library
+ * items. The cells carry only the bundle's id (`extras.kit.ref`).
+ *
  * Rulings: docs/importer/DECISIONS.md, 2026-11-04.
  */
 import { MODULE_ID } from "./constants.mjs";
+import { creatureKeys } from "../lib/vocab.mjs";
 import { damageTotal, hdOf, ratingText, STANDARD_ROLE } from "./leader-roles.mjs";
 import { damageModOf, KIT_AXIS, OWN_KIT, UNARMOURED } from "../monsters/kits.mjs";
 
@@ -33,6 +38,74 @@ const TROOP_LABELS = {
 
 /** Roles a kit dresses: every rank that fights, never a dependant. */
 const DRESSED = new Set(["champion", "subChieftain", "chieftain", "shaman", "witchDoctor"]);
+
+/** The book the troop rows are read from (RR ch. 9), which files a kit's bundle on that book's shelf. */
+export const KIT_BOOK = "rr";
+
+/**
+ * The cookbook id a troop kit's bundle is minted under, from the variant's key
+ * and the troop's: stable across a re-import, so the template's cells name the
+ * bundle before it exists and a shelf rebuilt under new ids is found again.
+ */
+export const kitRef = (variantKey, troop) => `def.kit.${variantKey}.${troop}`;
+
+/**
+ * The things a row's bracketed note lists, one per entry: split on commas,
+ * semicolons and "and", a leading article or number dropped. Each entry is the
+ * page's own words, matched against the library by name and never named here;
+ * `count` is 1 where the entry opens with no number.
+ * @returns {{word: string, count: number}[]}
+ */
+export function kitWords(note) {
+  return String(note ?? "")
+    .split(/[,;]|\band\b/i)
+    .map((part) => part.trim().replace(/^(?:an?|the|his|its|their)\s+/i, ""))
+    .map((part) => {
+      const m = /^(\d+)\s+(.+)$/.exec(part);
+      return m ? { word: m[2].trim(), count: Math.max(1, parseInt(m[1], 10)) } : { word: part, count: 1 };
+    })
+    .filter((entry) => entry.word);
+}
+
+/**
+ * A kit's words as bundle rows. `find(keys)` answers the library document
+ * whose name matches one of the folded keys (`creatureKeys`), or null; a word
+ * it answers for becomes a row (`itemList` shape) and a word it does not is
+ * listed in `unresolved`. Two words that find one document are one row holding
+ * both counts.
+ * @returns {{rows: object[], unresolved: string[]}}
+ */
+export function resolveKitWords(words, find) {
+  const rows = [];
+  const unresolved = [];
+  for (const { word, count } of words) {
+    const doc = find(creatureKeys(word));
+    if (!doc) {
+      unresolved.push(word);
+      continue;
+    }
+    const held = rows.find((r) => r.uuid === doc.uuid);
+    if (held) held.quantity += count;
+    else rows.push({ id: doc.id, uuid: doc.uuid, quantity: count, name: doc.name, img: doc.img, type: doc.type, inCompendium: !!doc.pack });
+  }
+  return { rows, unresolved };
+}
+
+/**
+ * The bundle a kit spec is minted as: its resolved rows as the system's
+ * `itemList`, the row's own note as the description, and the module's kit flag
+ * (`{stat, suits, cite}`) beside the importer's stamp, filed on the troop rows'
+ * book. `name` and `img` are the caller's.
+ */
+export function kitBundleData(spec, rows, { name, img, escape = (s) => s }) {
+  return {
+    name,
+    type: "bundle",
+    img,
+    system: { itemList: rows, description: spec.note ? `<p>${escape(spec.note)}${spec.cite ? ` (${escape(spec.cite)})` : ""}</p>` : "" },
+    flags: { [MODULE_ID]: { cookbook: { id: spec.id, cite: spec.cite, book: KIT_BOOK }, kit: { stat: spec.stat, suits: spec.suits, cite: spec.cite } } },
+  };
+}
 
 /** The rating a member's option carries, as the page prints it. */
 const ratingOf = (option) => ratingText(hdOf(option.flags?.[MODULE_ID]?.extras?.hd));
@@ -58,9 +131,18 @@ function rolesOf(cells, key) {
  * stat block, so nothing changes unless a kit is picked. `kits` is
  * `importedKits()`. Pushes onto `axes` and `cells`; adds nothing where no
  * variant is dressed.
+ *
+ * Every troop row's cells carry `extras.kit.ref`, the id of the bundle that row
+ * is minted as (`kitRef`), and the row is returned as a spec for
+ * `cookbook/kit-bundles.mjs`: `{id, variantKey, variant, troop, label, note,
+ * words, stat, suits, cite}`, `stat` the rank-and-file `extras.kit` payload and
+ * `suits` the variants, ranks and troops it dresses. The unarmoured option has
+ * no row and so no bundle or `ref`. Returns `[]` where nothing is built.
+ * @returns {object[]}
  */
 export function kitPresets({ options, axes, cells, kits }) {
-  if (!kits) return;
+  const specs = [];
+  if (!kits) return specs;
   const hasRole = axes.some((a) => a.key === "role");
   const found = new Set();
   const built = [];
@@ -83,7 +165,20 @@ export function kitPresets({ options, axes, cells, kits }) {
     for (const row of kits.troops ?? []) {
       if (row.kind !== kind || !TROOP_LABELS[row.troop]) continue;
       if (!rating || ratingText(hdOf(row.hd)) !== rating) continue;
-      const kit = { troop: row.troop, label: TROOP_LABELS[row.troop], note: row.note, ac: row.ac, damage: row.damage, move: row.move, morale: row.morale, cite: kits.troopsCite ?? "" };
+      const stat = { troop: row.troop, label: TROOP_LABELS[row.troop], note: row.note, ac: row.ac, damage: row.damage, move: row.move, morale: row.morale, cite: kits.troopsCite ?? "" };
+      const kit = { ...stat, ref: kitRef(option.key, row.troop) };
+      specs.push({
+        id: kit.ref,
+        variantKey: option.key,
+        variant: option.label,
+        troop: row.troop,
+        label: stat.label,
+        note: stat.note,
+        words: kitWords(stat.note),
+        stat: { ...stat, role: STANDARD_ROLE },
+        suits: { variants: [option.key], roles: [STANDARD_ROLE, ...roles], troops: [row.troop], tags: [] },
+        cite: stat.cite,
+      });
       push(STANDARD_ROLE, row.troop, { ac: { value: row.ac }, damage: damageTotal(row.damage), ...moveAndMorale(row.move, row.morale) }, { ...kit, role: STANDARD_ROLE });
       // A leader takes the kit's move and morale; its armour class and damage
       // modifier have no page and are worked out at generation.
@@ -97,9 +192,10 @@ export function kitPresets({ options, axes, cells, kits }) {
       for (const role of [STANDARD_ROLE, ...roles]) push(role, UNARMOURED, {}, { ...kit, role });
     }
   }
-  if (!found.size) return;
+  if (!found.size) return specs;
   cells.push(...built);
   kitAxis(axes, found);
+  return specs;
 }
 
 /** The Kit axis holding `found` troop types, the creature's own stat block first and the default; widened where the template already has one. */

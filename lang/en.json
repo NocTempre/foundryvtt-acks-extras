@@ -9551,6 +9551,8 @@
   "ACKS-ABILITIES.roll.grantedAt": "Read at level {level}.",
   "ACKS-ABILITIES.roll.grantLatent": "Castable on yourself, not cast: {detail}",
   "ACKS-IMPORTER.leaderTemplate.name": "{name} (leaders)",
+  "ACKS-IMPORTER.kits.name": "{variant} — {kit}",
+  "ACKS-IMPORTER.kits.folder": "Kits",
   "ACKS-IMPORTER.organisation.troopAxis": "Special troop",
   "ACKS-IMPORTER.organisation.noTroop": "No special troop",
   "ACKS-IMPORTER.organisation.traitAxis": "Tribal trait",

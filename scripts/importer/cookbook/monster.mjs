@@ -35,6 +35,7 @@ import { TEMPLATE_TYPE } from "../../lib/constants.mjs";
 import { data, ctx, cookbookEntry, bookOf, firstInt, diceOf, capitalize, intFrom } from "./state.mjs";
 import { verifyDoc } from "../book-handle.mjs";
 import { isRewriting, createDoc, importedIndex, importedActorsOfType, primaryTypeOf, sysObject } from "./target.mjs";
+import { mintKitBundles } from "./kit-bundles.mjs";
 import { bindAbility, refForPrintedName, idForName, abilityNameIndex, loadedAbilityIndex, reportGuess } from "./abilities.mjs";
 
 /* -------------------------------------------- */
@@ -868,7 +869,7 @@ export async function mintLeaderTemplate({ id, found, node, bound, extras, recip
     });
     if (!built) return null;
     // Kits its kind fields where the Judge's tables hold them; a kit alone mints no template.
-    kitPresets({ options: [option], axes: built.axes, cells: built.cells, kits: importedKits() });
+    await mintKitBundles(kitPresets({ options: [option], axes: built.axes, cells: built.cells, kits: importedKits() }));
     mintOrganisation({ options: [option], axes: built.axes, cells: built.cells, out: built.out });
     const templateId = leaderTemplateId(id);
     const label = game.i18n.format(`${LANG_PREFIX}.leaderTemplate.name`, { name });
@@ -1121,7 +1122,7 @@ export async function importFamily(bookId, famId, folderId) {
   }
   // Kits run after the roles so a leader's kit cells know which ranks the variant has.
   try {
-    kitPresets({ options, axes, cells, kits: importedKits() });
+    await mintKitBundles(kitPresets({ options, axes, cells, kits: importedKits() }));
   } catch (err) {
     console.warn(`${MODULE_ID} | ${famId}: kit pass failed — importing without kits.`, err);
   }
