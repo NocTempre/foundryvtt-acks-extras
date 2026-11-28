@@ -1,4 +1,4 @@
-/* global game, foundry, ui, fromUuid */
+/* global game, foundry, ui, fromUuid, CONST */
 /**
  * The `acks-extras.template` BUILDER sheet: one select per axis (defaulting to
  * "Roll"), a drop zone for an optional base actor, and Generate. Pins and the
@@ -54,6 +54,7 @@ export class TemplateSheet extends HandlebarsApplicationMixin(foundry.applicatio
     context.actor = this.actor;
     context.isStub = sys.isStub;
     context.base = this.#baseUuid ? { uuid: this.#baseUuid, name: this.#baseName } : null;
+    context.picture = this.#picture();
 
     context.editing = this.#editing && this.isEditable;
     // An option the tables give nothing for beside the other pins is listed
@@ -130,9 +131,34 @@ export class TemplateSheet extends HandlebarsApplicationMixin(foundry.applicatio
     return context;
   }
 
+  /**
+   * The actor's own image at the head of the sheet. Core's default image counts
+   * as none: the sheet then draws an empty box that is the same image control,
+   * tipped with the page the import recorded when there is one. Choosing a
+   * variant never reaches it.
+   */
+  #picture() {
+    const img = this.actor.img;
+    const none = !img || img === this.actor.constructor.getDefaultArtwork?.(this.actor._source)?.img;
+    const change = game.i18n.localize("ACKS-LIB.template.pictureChange");
+    const cite = templateCite(this.actor.getFlag(MODULE_ID, "cookbook"));
+    return {
+      src: img || CONST.DEFAULT_TOKEN,
+      none,
+      alt: game.i18n.localize(none ? "ACKS-LIB.template.pictureNone" : "ACKS-LIB.template.picture"),
+      tip: [this.isEditable ? change : "", none ? cite : ""].filter(Boolean).join(" · "),
+    };
+  }
+
   /** @override — record pin changes; they are UI state, not document fields. */
   async _onRender(context, options) {
     await super._onRender(context, options);
+    // The picture is an img, which has no key activation of its own.
+    this.element.querySelector("img.picture-img")?.addEventListener("keydown", (ev) => {
+      if (!this.isEditable || (ev.key !== "Enter" && ev.key !== " ")) return;
+      ev.preventDefault();
+      ev.currentTarget.click();
+    });
     for (const sel of this.element.querySelectorAll("select.acks-lib-template-pin")) {
       sel.addEventListener("change", (ev) => {
         const key = ev.currentTarget.dataset.axis;

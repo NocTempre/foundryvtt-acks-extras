@@ -878,6 +878,40 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
 
 /* --- template sheet --- */
 
+/* The actor's own image at the head of the sheet: full width, its own
+   proportions. With none, a dashed box the transparent img covers, so the
+   control is the same img either way. */
+.acks-lib-template-picture {
+  position: relative;
+  flex: none;
+}
+.acks-lib-template-picture .picture-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: none;
+  cursor: pointer;
+}
+.acks-lib-template-picture .picture-img.disabled {
+  cursor: default;
+}
+.acks-lib-template-picture.is-none {
+  min-height: 6rem;
+  border: 2px dashed var(--acks-ink-soft, currentColor);
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--acks-fs-fine);
+  color: var(--acks-ink-soft, inherit);
+}
+.acks-lib-template-picture.is-none .picture-img {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  opacity: 0;
+}
+
 .acks-lib-template-base {
   display: flex;
   align-items: center;
