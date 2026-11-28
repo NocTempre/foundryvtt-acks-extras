@@ -12,7 +12,7 @@ import {
   keptTokenSize, nextOrdinal, platoonCapacity, sizeFromEcology, wouldCycleGroup,
 } from "../scripts/lib/group-logic.mjs";
 import {
-  ROLL_PIN, axisIsBanded, axisOffersChoice, chooseAxes, mergePatch, optionAvailable, optionStands, pinOptionRows, resolveActor, rollDie, rollMenu, rollOption, seededRng,
+  ROLL_PIN, axisIsBanded, axisOffersChoice, chooseAxes, mergePatch, optionAvailable, optionStands, pinOptionRows, resolveActor, templateCite, rollDie, rollMenu, rollOption, seededRng,
 } from "../scripts/lib/template-logic.mjs";
 import { registerTemplateCarry, registryBands, registryCarry } from "../scripts/lib/template-bands.mjs";
 import { bindPinLabels } from "../scripts/lib/template-pins.mjs";
@@ -1316,6 +1316,29 @@ t("pinOptionRows lists every option, marks the ones the bands do not give, and a
     assert.deepEqual(printer.map((r) => r.unavailable), [false, false, false, true], "the variant's own bands decide");
     assert.equal(pinOptionRows(sys, troop, {}, { bandOf }).find((r) => r.key === "gadget").label, "gadget", "no mark given, the label stands");
   });
+});
+
+t("an unavailable option's tip is the template's recorded page reference, an available one's is empty, and no reference means no tip", () => {
+  withGizmos((bandOf) => {
+    const sys = bandedSystem({ def: "widget" });
+    const troop = sys.axes[1];
+    const cite = templateCite({ id: "x", cite: "  ZZ 123  " });
+    assert.equal(cite, "ZZ 123", "the recorded reference is trimmed");
+    const rows = pinOptionRows(sys, troop, { variant: "snark" }, { bandOf, cite });
+    assert.deepEqual(rows.map((r) => r.unavailable), [false, true, true, true]);
+    assert.deepEqual(rows.map((r) => r.tip), ["", "ZZ 123", "ZZ 123", "ZZ 123"], "only an unavailable option carries it");
+    const handBuilt = pinOptionRows(sys, troop, { variant: "snark" }, { bandOf, cite: templateCite(undefined) });
+    assert.deepEqual(handBuilt.map((r) => r.tip), ["", "", "", ""], "a template with no recorded page shows no tip");
+    assert.deepEqual(pinOptionRows(sys, troop, { variant: "snark" }, { bandOf }).map((r) => r.tip), ["", "", "", ""], "no cite given, no tip");
+  });
+  assert.equal(templateCite({ cite: "   " }), "", "a blank reference is none");
+  assert.equal(templateCite({ cite: 12 }), "", "a non-text reference is none");
+  assert.equal(templateCite(null), "");
+  // The sheet hosts the tip as core-written text on the axis label of both axis shapes and on a multi option's label.
+  const hbs = readFileSync(new URL("../templates/lib/template-sheet.hbs", import.meta.url), "utf8");
+  assert.equal((hbs.match(/<span class="axis-label"\{\{#if tip\}\} data-tooltip-text="\{\{tip\}\}"\{\{\/if\}\}>/g) ?? []).length, 2, "single and multi axis labels");
+  assert.equal((hbs.match(/<label\{\{#if tip\}\} data-tooltip-text="\{\{tip\}\}"\{\{\/if\}\}><input/g) ?? []).length, 1, "a multi option's label");
+  assert.equal(/\btitle=["']\{\{tip/.test(hbs), false, "never a title attribute");
 });
 
 t("a carry resolver marks an option of a multi axis the tables say the choices cannot carry, and removes none", () => {

@@ -238,13 +238,26 @@ export function optionStands(system, axis, option, choices = {}, { bandOf = null
  * keeps its place, takes the label `mark(label)` gives and is flagged. The
  * sheet and the variant prompt build their options here, so the words cannot
  * drift apart. `mark` takes the option's own label and returns the listed one.
+ * Each row also carries `tip`: `cite` (the template's page reference, see
+ * `templateCite`) on an unavailable row and "" on any other, so a pin control
+ * that can host a tooltip says where the missing figures print.
  */
-export function pinOptionRows(system, axis, choices = {}, { bandOf = null, carryOf = null, mark = (label) => label } = {}) {
+export function pinOptionRows(system, axis, choices = {}, { bandOf = null, carryOf = null, mark = (label) => label, cite = "" } = {}) {
   return (axis?.options ?? []).map((o) => {
     const unavailable = !optionStands(system, axis, o, choices, { bandOf, carryOf });
     const label = o.label || o.key;
-    return { key: o.key, label: unavailable ? mark(label) : label, unavailable };
+    return { key: o.key, label: unavailable ? mark(label) : label, unavailable, tip: unavailable ? cite : "" };
   });
+}
+
+/**
+ * The page reference a template actor's import recorded, from its
+ * `flags["acks-extras"].cookbook` value: the trimmed `cite`, or "" when the
+ * template was built by hand or the value is not text. Shown as a tooltip and
+ * never composed into a sentence.
+ */
+export function templateCite(cookbook) {
+  return typeof cookbook?.cite === "string" ? cookbook.cite.trim() : "";
 }
 
 /**

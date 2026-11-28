@@ -8,7 +8,7 @@
  */
 import { MODULE_ID, TEMPLATE_TYPE } from "../constants.mjs";
 import { generateFromTemplate } from "../template-generate.mjs";
-import { axisIsBanded, axisOffersChoice, pinOptionRows, removeAxisOption, ROLL_PIN, setAxisDefault } from "../template-logic.mjs";
+import { axisIsBanded, axisOffersChoice, pinOptionRows, removeAxisOption, ROLL_PIN, setAxisDefault, templateCite } from "../template-logic.mjs";
 import { registryBands, registryCarry } from "../template-bands.mjs";
 import * as services from "../services.mjs";
 
@@ -74,6 +74,8 @@ export class TemplateSheet extends HandlebarsApplicationMixin(foundry.applicatio
       return Array.isArray(held) ? held.length > 0 : held != null && held !== "";
     });
     const pinsOnly = stringPins();
+    // The page the import recorded for this template; it tips every axis label and each unavailable option.
+    const cite = templateCite(this.actor.getFlag(MODULE_ID, "cookbook"));
     context.axes = shown.map((axis) => {
       const fallback = axis.default ? (axis.options ?? []).find((o) => o.key === axis.default) : null;
       const others = { ...pinsOnly };
@@ -81,6 +83,7 @@ export class TemplateSheet extends HandlebarsApplicationMixin(foundry.applicatio
       return {
         key: axis.key,
         label: axis.label || axis.key,
+        tip: cite,
         multi: !!axis.multi,
         // A multi axis never reads a default, so edit mode draws no Default select for it.
         canDefault: !axis.multi,
@@ -98,6 +101,7 @@ export class TemplateSheet extends HandlebarsApplicationMixin(foundry.applicatio
         options: pinOptionRows(sys, axis, others, {
           bandOf,
           carryOf,
+          cite,
           mark: (label) => game.i18n.format("ACKS-LIB.template.unavailable", { option: label }),
         }).map((row, i) => {
           const o = axis.options[i];

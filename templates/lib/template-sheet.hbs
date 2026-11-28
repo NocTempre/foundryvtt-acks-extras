@@ -26,17 +26,17 @@
       {{#each axes}}
         {{#if multi}}
           <div class="axis-row axis-multi">
-            <span class="axis-label">{{label}}</span>
+            <span class="axis-label"{{#if tip}} data-tooltip-text="{{tip}}"{{/if}}>{{label}}</span>
             <div class="axis-multi-options">
               {{#each options}}
-                <label><input type="checkbox" class="acks-lib-template-multi" data-axis="{{../key}}"
+                <label{{#if tip}} data-tooltip-text="{{tip}}"{{/if}}><input type="checkbox" class="acks-lib-template-multi" data-axis="{{../key}}"
                               value="{{key}}" {{#if selected}}checked{{/if}} /> {{label}}</label>
               {{/each}}
             </div>
           </div>
         {{else}}
           <label class="axis-row">
-            <span class="axis-label">{{label}}</span>
+            <span class="axis-label"{{#if tip}} data-tooltip-text="{{tip}}"{{/if}}>{{label}}</span>
             <select class="acks-lib-template-pin" data-axis="{{key}}">
               <option value="">{{#if derived}}{{localize "ACKS-LIB.template.derived"}}{{else}}{{rollLabel}}{{/if}}</option>
               {{#if canRoll}}<option value="{{rollPin}}" {{#if rollSelected}}selected{{/if}}>{{localize "ACKS-LIB.template.rollOnTable"}}</option>{{/if}}

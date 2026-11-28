@@ -2304,7 +2304,14 @@ row it refines), and composes the name from `output.nameFormat`
 
 The **builder sheet** (`TemplateSheet`, registered at `ready`) shows one select
 per axis defaulting to "Roll", a drop zone for the base actor, and Generate;
-pins and the base are per-window UI state, never document data. Generated
+pins and the base are per-window UI state, never document data. An option the
+tables give nothing for beside the other pins keeps its place, marked
+unavailable and still pickable. The page the import recorded for the template
+(`flags["acks-extras"].cookbook.cite`, read by `templateCite`) is the tooltip,
+as core-written text (`data-tooltip-text`), of every axis label and of each
+unavailable option's checkbox label on a multi axis, since a native `<option>`
+cannot host one; a template built by hand records no page and shows none.
+Generated
 actors carry `flags["acks-extras"].generated = {templateUuid, choices, log, menu}`
 as provenance.
 
