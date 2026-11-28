@@ -434,10 +434,10 @@ async function onDeleteCombat(combat) {
   }
 }
 
-/** Every declaration record of the world, with its document: the world's actors, and each unlinked token's. */
+/** Every declaration record of the world, with its document: the world's actors, and each unlinked token's. Only an actor holding a pending record is built. */
 async function liveDeclarations() {
-  const { worldActors } = await import("../lib/repair.mjs");
-  return worldActors().flatMap((actor) => liveEntries(actor).filter(({ record }) => record.pending).map(({ id, record }) => ({ id, record, effect: actor.effects.get(id) })));
+  const { actorsHolding } = await import("../lib/record-holders.mjs");
+  return actorsHolding((effect) => Boolean(spellEffectOf(effect)?.pending), { inherited: true }).flatMap((actor) => liveEntries(actor).filter(({ record }) => record.pending).map(({ id, record }) => ({ id, record, effect: actor.effects.get(id) })));
 }
 
 /** The dependencies of a strip run from this client: a record is written where Foundry lets this user write it, and asked of the GM's client where not. */

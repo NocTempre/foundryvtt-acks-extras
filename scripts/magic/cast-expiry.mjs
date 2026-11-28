@@ -36,7 +36,7 @@ import { roundSeconds } from "../lib/time-unit.mjs";
 import { summonerOf, summonRecordOf, summonOwnership } from "../lib/summons-logic.mjs";
 import { onWorldTimeAdvanced } from "../lib/world-time.mjs";
 import { castSummons } from "../lib/summons.mjs";
-import { worldActors } from "../lib/repair.mjs";
+import { actorsHolding } from "../lib/record-holders.mjs";
 import { docOf, escape as esc } from "../lib/util.mjs";
 import { bindControlSelect, controlLoc, CONTROL_LINE_ATTR } from "./cast-control-hand.mjs";
 
@@ -351,7 +351,8 @@ export function registerCastExpiry() {
   if (registered) return;
   registered = true;
   onWorldTimeAdvanced((worldTime) => {
-    sweepEndedCasts(worldActors(), liveDeps(worldTime)).catch((err) => console.error(`${MODULE_ID} | the cast-end sweep failed`, err));
+    // A sweep acts on a record a cast wrote, so only an actor holding one is built, a token's included.
+    sweepEndedCasts(actorsHolding((effect) => spellEffectOf(effect) !== null, { inherited: true }), liveDeps(worldTime)).catch((err) => console.error(`${MODULE_ID} | the cast-end sweep failed`, err));
   });
   Hooks.on("renderChatMessageHTML", bindCard);
 }

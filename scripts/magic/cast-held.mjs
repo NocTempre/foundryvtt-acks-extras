@@ -52,7 +52,7 @@ import { MODULE_ID, LANG_PREFIX, FLAG_SPELL_EFFECT, FLAG_SPELL, CAST_HELD_END_FL
 import { spellEffectOf, spellEffectData } from "./spell-effect.mjs";
 import { castEndedRecipients, endedContent, CAST_ENDED_FLAG } from "./cast-expiry.mjs";
 import { creatureEntries, summonsAfterLeave, bindControlSelect, setControlOnCard, controlLoc } from "./cast-control-hand.mjs";
-import { worldActors } from "../lib/repair.mjs";
+import { actorsHolding } from "../lib/record-holders.mjs";
 import { lossInFlight } from "../lib/status-effects.mjs";
 import { statusEffectData } from "../lib/held-condition.mjs";
 import { unset } from "../lib/util.mjs";
@@ -423,10 +423,14 @@ const funnels = new Map();
 /** Resolves once every end this window has begun has posted its card. */
 export const settledEnds = () => Promise.all([...funnels.values()]);
 
-/** Every recipient record of one cast, on every actor and unlinked token, with what this user may do to it. */
+/** Every recipient record of one cast, on every actor and unlinked token, with what this user may do to it. Only an actor holding one is built. */
 function liveRecipients(castId, { all = false } = {}) {
   const out = [];
-  for (const actor of worldActors()) {
+  const holdsOne = (effect) => {
+    const record = spellEffectOf(effect);
+    return record?.role === "recipient" && record.castId === castId;
+  };
+  for (const actor of actorsHolding(holdsOne, { inherited: true })) {
     for (const effect of actor.effects ?? []) {
       const record = spellEffectOf(effect);
       if (record?.role !== "recipient" || record.castId !== castId) continue;

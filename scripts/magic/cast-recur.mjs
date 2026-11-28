@@ -405,10 +405,14 @@ async function castOf(castId) {
   if (!card || !spell || !caster) return null;
   const rows = rowsForMode(rowsOf(spell, await worldLookups()).rows, card.mode, card.picks, castAt(card));
   if (!rows.some(({ row }) => isRecurring(row))) return null;
-  const { worldActors } = await import("../lib/repair.mjs");
+  const { actorsHolding } = await import("../lib/record-holders.mjs");
   const failKeys = new Set(rows.filter(({ row }) => row.recurSave === "fail").map(({ key }) => key));
   const bearers = [];
-  for (const actor of worldActors()) {
+  const bearsOne = (effect) => {
+    const record = spellEffectOf(effect);
+    return record?.castId === castId && record.role === "recipient";
+  };
+  for (const actor of actorsHolding(bearsOne, { inherited: true })) {
     const held = [...(actor?.effects ?? [])].flatMap((e) => {
       const r = spellEffectOf(e);
       return r?.castId === castId && r.role === "recipient" ? [{ rowKey: r.rowKey, written: Boolean(e.statuses?.size) }] : [];

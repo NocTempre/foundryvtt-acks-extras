@@ -25,7 +25,7 @@ import {
 } from "./cast-seal.mjs";
 import { spellEffectOf } from "./spell-effect.mjs";
 import { effectRowsOf, rowsOf } from "./cast-rows.mjs";
-import { worldActors } from "../lib/repair.mjs";
+import { actorsHolding } from "../lib/record-holders.mjs";
 import { centreOfToken, pointGapFeet } from "../lib/distance-units.mjs";
 import { isPrimaryGM, unset } from "../lib/util.mjs";
 import { registerHandler, executeAsGM, judgeDeclares } from "../lib/sockets.mjs";
@@ -151,7 +151,7 @@ function onDeleteEffect(effect) {
 export async function sweepSeals() {
   if (!isPrimaryGM()) return 0;
   const live = new Set();
-  for (const actor of worldActors()) {
+  for (const actor of actorsHolding((effect) => Boolean(sealOf(effect)), { inherited: true })) {
     for (const effect of actor.effects ?? []) {
       if (sealOf(effect)) live.add(spellEffectOf(effect)?.castId);
     }
