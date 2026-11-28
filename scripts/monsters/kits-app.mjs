@@ -17,7 +17,7 @@ import { MODULE_ID } from "./constants.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { GROUP_STATE } from "../lib/data/group-data.mjs";
 import { memberName } from "../lib/group-logic.mjs";
-import { kitOf, reach } from "./kit-logic.mjs";
+import { heldKit, kitOf, reach } from "./kit-logic.mjs";
 import { drawKits, giveKit, holdsOf, kitBundles, suitingOf, takeKitOff } from "./kit-give.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
@@ -172,7 +172,7 @@ export class KitsWindow extends HandlebarsApplicationMixin(ApplicationV2) {
 
     // The random tool: each stack the scope reaches and what it would draw from.
     const reached = reach(stacks, { scope: this.#scope === "body" ? "stack" : this.#scope, stackKey: stack?.key });
-    const held = (s) => (this.#scope === "body" ? member?.kit : s.kit);
+    const held = (s) => (this.#scope === "body" ? member?.kit : heldKit(s));
     const rows = reached.map(({ stack: s, reason }) => {
       const suiting = kits.filter((k) => suitingOf(k, s).suits);
       const hand = this.#leaveHand && held(s)?.by === "hand";
@@ -202,7 +202,7 @@ export class KitsWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     // The choose tool: the library's kits, the ones that suit the scope first.
     const suitsAny = (k) => named.some((s) => suitingOf(k, s).suits);
     const shown = kits.filter((k) => !this.#onlySuits || suitsAny(k));
-    const givenHere = this.#scope === "body" ? (member?.kit?.ref ? [member.kit] : []) : named.map((s) => s.kit).filter((k) => k?.ref);
+    const givenHere = this.#scope === "body" ? (member?.kit?.ref ? [member.kit] : []) : named.map((s) => heldKit(s)).filter(Boolean);
     const pick = this.#pick === "off" && givenHere.length ? "off" : (kits.find((k) => k.uuid === this.#pick)?.uuid ?? "");
     context.kitCount = say("list.inLibrary", { n: kits.length });
     context.kits = shown.map((k) => {

@@ -24,6 +24,7 @@ import { GRADE_SOURCE, NO_TRAIT, NO_TROOP, importedOrganisation } from "./organi
 import { STANDARD_ROLE } from "../importer/leader-roles.mjs";
 import { planOrganisationRoll } from "./organisation-logic.mjs";
 import { cardView, withHoards } from "./organisation-card.mjs";
+import { KIT_BASE_FLAG } from "./kit-logic.mjs";
 
 const loc = makeLoc("ACKS-MONSTERS");
 
@@ -104,8 +105,8 @@ export async function makeLeaderActor(family, spec, op, mount = null) {
   return actor;
 }
 
-/** The world actor already minted for a prototype key, or null. */
-const mintedFor = (key) => [...game.actors].find((a) => a.flags?.[MODULE_ID]?.[ORG_PROTOTYPE_FLAG] === key) ?? null;
+/** The world actor already minted for a prototype key, or null. A stack's own copy under a kit carries the key too and is never the one handed to another stack. */
+const mintedFor = (key) => [...game.actors].find((a) => a.flags?.[MODULE_ID]?.[ORG_PROTOTYPE_FLAG] === key && !a.flags[MODULE_ID][KIT_BASE_FLAG]) ?? null;
 
 /**
  * The world actor of one prototype spec: the one already minted for its key, else a new one

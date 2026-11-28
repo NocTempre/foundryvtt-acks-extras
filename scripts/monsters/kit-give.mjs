@@ -10,21 +10,20 @@
  * copies it into a base of this stack alone (`flags.acks-extras.kitBase`) and
  * the stack points there. The kit's items are created stamped with the kit
  * (`GIVEN_FLAG`) and their ids, and the stat paths with the values they held,
- * are recorded on the stack (`stack.kit`), so a take-off removes exactly those.
+ * are recorded on the stack (`stack.kit`, with the base it was laid on), so a
+ * take-off removes exactly those; a record whose base the stack no longer stands
+ * on is not a kit the stack wears (`heldKit`).
  * One body's own kit is a record on its stack: its delta adds the kit's items,
- * hides the stack kit's with tombstones and carries the stat changes, and no
- * stack is split. A stack with bodies on the map takes no kit until recalled.
+ * hides the stack kit's with tombstones (laid again whenever the stack's kit
+ * changes) and carries the stat changes, and no stack is split. A stack with bodies on the map takes no kit until recalled.
  */
 import { MODULE_ID } from "./constants.mjs";
 import { ensureBaseActor, materializeMember, patchMember, patchStack, setStackPrototype } from "../lib/group.mjs";
 import { goodsOfBundle } from "../lib/bundles.mjs";
 import { bundleRows } from "../lib/bundles-logic.mjs";
-import { ORG_PROTOTYPE_FLAG } from "../lib/org.mjs";
 import { libraryItems, whenReady } from "../lib/library.mjs";
-import { GIVEN_FLAG, factsOf, kindCounts, kitOf, pickAt, reach, statPlan, suitReading } from "./kit-logic.mjs";
-
-/** The flag that marks a base actor as one stack's own. */
-const KIT_BASE_FLAG = "kitBase";
+import { unset } from "../lib/util.mjs";
+import { GIVEN_FLAG, KIT_BASE_FLAG, factsOf, heldKit, hideStackKit, kindCounts, kitOf, pickAt, reach, statPlan, suitReading } from "./kit-logic.mjs";
 
 /** Every kit the world and the library hold: bundles with the kit flag, one per cookbook id, the world's copy first. */
 export async function kitBundles() {
@@ -78,16 +77,41 @@ async function stampedGoods(bundle, scope) {
   return { missing, goods: goods.map((g) => ({ ...g, flags: { ...(g.flags ?? {}), [MODULE_ID]: { ...(g.flags?.[MODULE_ID] ?? {}), [GIVEN_FLAG]: stamp } } })) };
 }
 
-/** The base actor of one stack's own: this stack's copy, made once from the base it had. Null where it cannot be made. */
+/** What a stack's own base is marked with: the group and the key the stack stands under now. */
+const ownMark = (group, stackKey) => `${group.uuid}#${stackKey}`;
+
+/**
+ * Whether a base is the one actor of this stack alone. It carries the mark of the stack it was
+ * made for; a stack moved to another group stands under a new key and so no longer matches its
+ * own mark, and is still the base's only user once the stack the mark names is gone. Where that
+ * stack still points at the base (a duplicated group shares it) the base is not this stack's.
+ */
+async function ownsBase(base, group, stackKey) {
+  const mark = base?.flags?.[MODULE_ID]?.[KIT_BASE_FLAG];
+  if (!mark) return false;
+  if (mark === ownMark(group, stackKey)) return true;
+  const [groupUuid, key] = String(mark).split("#");
+  const there = groupUuid ? await fromUuid(groupUuid).catch(() => null) : null;
+  return !(there?.system?.stacks ?? []).some((s) => s.key === key && s.template?.uuid === base.uuid);
+}
+
+/**
+ * The base actor of one stack's own: this stack's copy, made once from the base it had. The copy
+ * keeps the base's organisation prototype mark, so the chart still reads the stack's troop; the
+ * mark of its own (`KIT_BASE_FLAG`) is what keeps the generator from handing the copy to another
+ * stack. Null where it cannot be made.
+ */
 async function privateBase(group, stackKey) {
-  const own = `${group.uuid}#${stackKey}`;
+  const own = ownMark(group, stackKey);
   const base = await ensureBaseActor(group, stackKey);
   if (!base) return null;
-  if (base.flags?.[MODULE_ID]?.[KIT_BASE_FLAG] === own) return base;
+  if (await ownsBase(base, group, stackKey)) {
+    if (base.flags[MODULE_ID][KIT_BASE_FLAG] !== own) await base.update({ [`flags.${MODULE_ID}.${KIT_BASE_FLAG}`]: own });
+    return base;
+  }
   const data = base.toObject();
   delete data._id;
   const flags = (data.flags[MODULE_ID] ??= {});
-  delete flags[ORG_PROTOTYPE_FLAG];
   flags[KIT_BASE_FLAG] = own;
   flags.templateFor = group.uuid;
   data.ownership = { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE };
@@ -108,22 +132,25 @@ const refused = (reason, extra = {}) => ({ ok: false, reason, ...extra });
  */
 export async function takeOffStack(group, stackKey) {
   const stack = group.system.stackOf(stackKey);
-  const given = stack?.kit;
-  if (!given?.ref) return refused("none");
+  const given = heldKit(stack);
+  if (!given) return refused("none");
   if (!group.isOwner) return refused("notOwner");
   if (stack.roster.some((m) => m.state === "deployed")) return refused("out");
   const base = stack.template?.uuid ? await fromUuid(stack.template.uuid).catch(() => null) : null;
-  if (base?.documentName === "Actor" && base.flags?.[MODULE_ID]?.[KIT_BASE_FLAG] === `${group.uuid}#${stackKey}`) {
+  if (base?.documentName === "Actor" && (await ownsBase(base, group, stackKey))) {
     const held = (given.itemIds ?? []).filter((id) => base.items.has(id));
     if (held.length) await base.deleteEmbeddedDocuments("Item", held);
-    const update = { ...(given.prior?.values ?? {}) };
+    const update = { ...(given.prior?.values ?? {}), [`flags.${MODULE_ID}.${KIT_BASE_FLAG}`]: ownMark(group, stackKey) };
     const extras = `flags.${MODULE_ID}.extras`;
-    update[given.prior?.extrasKit ? `${extras}.==kit` : `${extras}.-=kit`] = given.prior?.extrasKit ?? null;
-    update[given.prior?.derivedKit ? `${extras}.derived.==kit` : `${extras}.derived.-=kit`] = given.prior?.derivedKit ?? null;
+    update[`${extras}.kit`] = given.prior?.extrasKit ? foundry.data.operators.ForcedReplacement.create(given.prior.extrasKit) : unset();
+    update[`${extras}.derived.kit`] = given.prior?.derivedKit ? foundry.data.operators.ForcedReplacement.create(given.prior.derivedKit) : unset();
     await base.update(update);
     await setStackPrototype(group, stackKey, base);
   }
-  await patchStack(group, stackKey, (s) => (s.kit = {}));
+  await patchStack(group, stackKey, (s) => {
+    s.kit = {};
+    for (const m of s.roster ?? []) hideStackKit(m, []);
+  });
   return { ok: true, name: given.name };
 }
 
@@ -143,7 +170,7 @@ export async function giveToStack(group, stackKey, bundle, { by = "hand" } = {})
   if (!group.isOwner) return refused("notOwner");
   const skip = reach([stack], { scope: "stack", stackKey })[0].reason;
   if (skip) return refused(skip);
-  if (stack.kit?.ref) await takeOffStack(group, stackKey);
+  if (heldKit(stack)) await takeOffStack(group, stackKey);
   const base = await privateBase(group, stackKey);
   if (!base) return refused("noBase");
   stack = group.system.stackOf(stackKey);
@@ -165,14 +192,17 @@ export async function giveToStack(group, stackKey, bundle, { by = "hand" } = {})
     derivedKit: source.flags?.[MODULE_ID]?.extras?.derived?.kit ?? null,
   };
   if (paths.length) {
-    const update = { ...plan.writes, [`${extras}.==kit`]: { ...plan.extrasKit, ref: bundle.uuid } };
-    if (plan.derived) update[`${extras}.derived.==kit`] = plan.derived;
+    const update = { ...plan.writes, [`${extras}.kit`]: foundry.data.operators.ForcedReplacement.create({ ...plan.extrasKit, ref: bundle.uuid }) };
+    if (plan.derived) update[`${extras}.derived.kit`] = foundry.data.operators.ForcedReplacement.create(plan.derived);
     await base.update(update);
   }
   await setStackPrototype(group, stackKey, base);
   const off = !suitReading(kit.suits, facts).suits;
+  const itemIds = created.map((i) => i.id);
   await patchStack(group, stackKey, (s) => {
-    s.kit = { ref: bundle.uuid, name: bundle.name, by, off, cite: kit.cite ?? "", itemIds: created.map((i) => i.id), paths, prior };
+    s.kit = { ref: bundle.uuid, name: bundle.name, by, off, cite: kit.cite ?? "", base: base.uuid, itemIds, paths, prior };
+    // A body with a kit of its own hides the stack kit's items, the new ones included.
+    for (const m of s.roster ?? []) hideStackKit(m, itemIds);
   });
   return { ok: true, name: bundle.name, missing, off };
 }
@@ -236,7 +266,7 @@ export async function giveToBody(group, stackKey, memberKey, bundle, { by = "han
     current: currentOf(base),
   });
   const delta = foundry.utils.deepClone(member.delta ?? {});
-  const hidden = (stack.kit?.itemIds ?? []).filter((id) => !(delta.items ?? []).some((i) => i?._id === id && i._tombstone));
+  const hidden = (heldKit(stack)?.itemIds ?? []).filter((id) => !(delta.items ?? []).some((i) => i?._id === id && i._tombstone));
   delta.items = [...(delta.items ?? []), ...items, ...hidden.map((id) => ({ _id: id, _tombstone: true }))];
   for (const [path, value] of Object.entries(plan.writes)) foundry.utils.setProperty(delta, path, value);
   const paths = Object.keys(plan.writes);
@@ -281,7 +311,7 @@ export async function takeKitOff(group, { scope, stackKey, memberKey = null }) {
   if (scope === "body") return [{ stack: stackKey, label: "", result: await takeOffBody(group, stackKey, memberKey) }];
   const out = [];
   for (const { stack, kind } of reach(group.system.stacks, { scope, stackKey })) {
-    if (kind === "take" && stack.kit?.ref) out.push({ stack: stack.key, label: stack.template?.label ?? "", result: await takeOffStack(group, stack.key) });
+    if (kind === "take" && heldKit(stack)) out.push({ stack: stack.key, label: stack.template?.label ?? "", result: await takeOffStack(group, stack.key) });
   }
   return out;
 }
@@ -306,7 +336,7 @@ export async function drawKits(group, { scope, stackKey, memberKey = null, leave
       out.push({ stack: stack.key, label, state: "skipped", result: refused(reason) });
       continue;
     }
-    const held = scope === "body" ? stack.roster.find((m) => m.key === memberKey)?.kit : stack.kit;
+    const held = scope === "body" ? stack.roster.find((m) => m.key === memberKey)?.kit : heldKit(stack);
     if (leaveHand && held?.by === "hand") {
       out.push({ stack: stack.key, label, state: "hand" });
       continue;

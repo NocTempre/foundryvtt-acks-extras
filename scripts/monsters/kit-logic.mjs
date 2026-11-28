@@ -18,6 +18,35 @@ export const KIT_FLAG = "kit";
 /** The flag a given item carries, naming the kit it came from: `{ref, scope}`. */
 export const GIVEN_FLAG = "kitFrom";
 
+/** The flag that marks a base actor as one stack's own: `<group uuid>#<stack key>` of the stack it was made for. */
+export const KIT_BASE_FLAG = "kitBase";
+
+/**
+ * The kit a stack wears, or null. The record names the base it was laid on (`base`), and holds
+ * only while the stack still stands on it: a stack re-pointed at another creature, by the
+ * organisation chart's troop Edit or a drop on its row, no longer wears the old base's items.
+ */
+export const heldKit = (stack) => (stack?.kit?.ref && stack.kit.base && stack.kit.base === stack.template?.uuid ? stack.kit : null);
+
+/**
+ * Hide a stack kit's items from a recorded body that wears a kit of its own: the tombstones it
+ * laid over the stack's earlier kit are taken out of its delta, and one is laid over each of `ids`,
+ * which its record keeps as `removed`. A body with no kit of its own is left as it is. Mutates the
+ * plain roster record.
+ * @param {object} member a roster record
+ * @param {string[]} ids the item ids the stack's kit now holds, none where it holds none
+ */
+export function hideStackKit(member, ids) {
+  if (!member?.kit?.ref) return;
+  const old = new Set(member.kit.removed ?? []);
+  const items = (member.delta?.items ?? []).filter((i) => !(i?._tombstone && old.has(i._id)));
+  items.push(...ids.map((id) => ({ _id: id, _tombstone: true })));
+  member.delta ??= {};
+  if (items.length) member.delta.items = items;
+  else delete member.delta.items;
+  member.kit.removed = [...ids];
+}
+
 /** The scopes a kit is given at. */
 export const SCOPES = Object.freeze(["group", "stack", "body"]);
 
@@ -138,7 +167,7 @@ export function reach(stacks, { scope, stackKey }) {
  * kit a Judge gave, which a later draw leaves alone.
  */
 export function chipOf(stack) {
-  const k = stack?.kit;
-  if (!k?.ref) return null;
+  const k = heldKit(stack);
+  if (!k) return null;
   return { name: k.name, by: k.by, hand: k.by === "hand", off: !!k.off, cite: k.cite };
 }

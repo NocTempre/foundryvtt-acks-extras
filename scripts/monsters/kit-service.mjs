@@ -7,7 +7,7 @@
  * from. The window itself is `kits-app.mjs`, loaded on the first press.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { GIVEN_FLAG, chipOf, skipReason } from "./kit-logic.mjs";
+import { GIVEN_FLAG, chipOf, heldKit, skipReason } from "./kit-logic.mjs";
 import { makeLoc } from "../lib/util.mjs";
 
 const say = makeLoc("ACKS-MONSTERS.kits");
@@ -37,7 +37,7 @@ export function kitRowControls(group, stack) {
   let lineTip;
   if (chip) {
     line = say(chip.off ? "row.off" : "row.given", { name: chip.name });
-    lineTip = say("tip.given", { name: chip.name, how: howOf(chip.by), n: stack.kit.itemIds?.length ?? 0, cite: chip.cite || say("tip.noCite") });
+    lineTip = say("tip.given", { name: chip.name, how: howOf(chip.by), n: heldKit(stack)?.itemIds?.length ?? 0, cite: chip.cite || say("tip.noCite") });
   } else if (own?.label) {
     line = say("row.own", { label: own.label });
     lineTip = say("tip.own", { label: own.label, cite: own.cite || say("tip.noCite") });
@@ -67,7 +67,7 @@ export const groupKitsService = {
   strip(group) {
     const stacks = group.system.stacks.filter((s) => skipReason(s) !== "label");
     if (!stacks.length) return null;
-    const given = stacks.filter((s) => s.kit?.ref).length;
+    const given = stacks.filter((s) => heldKit(s)).length;
     return {
       line: say("strip.line", { given, n: stacks.length }),
       lineTip: say("strip.lineTip"),
