@@ -24,7 +24,7 @@ import { tellResults } from "./kit-service.mjs";
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
 const T = `modules/${MODULE_ID}/templates/monsters`;
-const say = makeLoc("ACKS-MONSTERS.kits");
+const say = makeLoc("ACKS-MONSTERS");
 
 /** The two tools, the first the window opens on. */
 const TOOLS = ["random", "choose"];
@@ -36,7 +36,7 @@ const OPEN = new Map();
 function suitsLine(kit) {
   const s = kit?.suits ?? {};
   const parts = [s.variants, s.roles, s.troops].map((list) => (Array.isArray(list) ? list.filter(Boolean).join(", ") : "")).filter(Boolean);
-  return parts.length ? say("list.suits", { what: parts.join(" · ") }) : say("list.says");
+  return parts.length ? say("kits.list.suits", { what: parts.join(" · ") }) : say("kits.list.says");
 }
 
 /** The Kits window. */
@@ -78,7 +78,7 @@ export class KitsWindow extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** @override */
   get title() {
-    return say("window.title", { name: this.#group.name });
+    return say("kits.window.title", { name: this.#group.name });
   }
 
   /** Aim the window at a scope, as a press on a strip, a row or a body does. */
@@ -147,7 +147,7 @@ export class KitsWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     const stacks = group.system.stacks;
     const stack = this.#stack();
     const kits = await kitBundles();
-    const label = (s) => s.template?.label || say("random.label");
+    const label = (s) => s.template?.label || say("kits.random.label");
     const named = this.#scope === "group" ? stacks : stack ? [stack] : [];
     const bodies = this.#scope === "body" && stack ? this.#bodies(stack) : [];
     let member = bodies.find((m) => m.key === this.#memberKey) ?? null;
@@ -158,15 +158,15 @@ export class KitsWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     }
 
     context.canWrite = group.isOwner && !group.compendium?.locked;
-    context.scopes = ["group", "stack", "body"].map((value) => ({ value, label: say(`window.scope${value[0].toUpperCase()}${value.slice(1)}`), checked: value === this.#scope }));
+    context.scopes = ["group", "stack", "body"].map((value) => ({ value, label: say(`kits.window.scope${value[0].toUpperCase()}${value.slice(1)}`), checked: value === this.#scope }));
     context.stackOptions = this.#scope === "group" ? [] : stacks.map((s) => ({ value: s.key, label: label(s), selected: s.key === stack?.key }));
     context.bodyOptions = this.#scope === "body" && stack
       ? [
-          ...(group.system.pristineCountOf(stack) > 0 ? [{ value: "", label: say("window.newBody"), selected: !member }] : []),
+          ...(group.system.pristineCountOf(stack) > 0 ? [{ value: "", label: say("kits.window.newBody"), selected: !member }] : []),
           ...this.#bodies(stack).map((m) => ({ value: m.key, label: memberName(stack, m), selected: m.key === member?.key })),
         ]
       : [];
-    context.tools = TOOLS.map((key) => ({ key, label: say(`window.tool${key[0].toUpperCase()}${key.slice(1)}`), pressed: key === this.#tool }));
+    context.tools = TOOLS.map((key) => ({ key, label: say(`kits.window.tool${key[0].toUpperCase()}${key.slice(1)}`), pressed: key === this.#tool }));
     context.random = this.#tool === "random";
     context.leaveHand = this.#leaveHand;
     context.onlySuits = this.#onlySuits;
@@ -179,33 +179,33 @@ export class KitsWindow extends HandlebarsApplicationMixin(ApplicationV2) {
       const hand = this.#leaveHand && held(s)?.by === "hand";
       let text;
       let draws = false;
-      if (reason) text = say(`random.${reason}`);
-      else if (hand) text = say("random.hand", { name: held(s).name });
-      else if (!suiting.length) text = say("random.none");
+      if (reason) text = say(`kits.random.${reason}`);
+      else if (hand) text = say("kits.random.hand", { name: held(s).name });
+      else if (!suiting.length) text = say("kits.random.none");
       else {
-        text = say("random.suitCount", { n: suiting.length });
+        text = say("kits.random.suitCount", { n: suiting.length });
         draws = true;
       }
       return {
         label: label(s),
         bodies: s.size?.current ?? 0,
-        bodiesTip: say("random.bodiesTip"),
+        bodiesTip: say("kits.random.bodiesTip"),
         text,
-        tip: suiting.length ? say("random.rowTip", { n: suiting.length, stack: label(s), names: suiting.map((k) => k.name).join(", ") }) : "",
+        tip: suiting.length ? say("kits.random.rowTip", { n: suiting.length, stack: label(s), names: suiting.map((k) => k.name).join(", ") }) : "",
         hand,
         draws,
       };
     });
     context.rows = rows;
     context.canDraw = rows.filter((r) => r.draws).length;
-    context.canDrawLine = say("random.canDraw", { n: context.canDraw, m: rows.length });
+    context.canDrawLine = say("kits.random.canDraw", { n: context.canDraw, m: rows.length });
 
     // The choose tool: the library's kits, the ones that suit the scope first.
     const suitsAny = (k) => named.some((s) => suitingOf(k, s).suits);
     const shown = kits.filter((k) => !this.#onlySuits || suitsAny(k));
     const givenHere = this.#scope === "body" ? (member?.kit?.ref ? [member.kit] : []) : named.map((s) => heldKit(s)).filter(Boolean);
     const pick = this.#pick === "off" && givenHere.length ? "off" : (kits.find((k) => k.uuid === this.#pick)?.uuid ?? "");
-    context.kitCount = say("list.inLibrary", { n: kits.length });
+    context.kitCount = say("kits.list.inLibrary", { n: kits.length });
     context.kits = shown.map((k) => {
       const holds = holdsOf(k);
       const data = kitOf(k);
@@ -216,35 +216,35 @@ export class KitsWindow extends HandlebarsApplicationMixin(ApplicationV2) {
         checked: k.uuid === pick,
         line: suitsLine(data),
         notSuit: !fits,
-        notSuitLine: say("list.notSuit"),
-        items: say("list.items", { n: holds.count }),
-        itemsTip: say("list.itemsTip", { n: holds.count, kinds: holds.kinds.map((x) => `${x.n} ${x.type}`).join(", ") }),
+        notSuitLine: say("kits.list.notSuit"),
+        items: say("kits.list.items", { n: holds.count }),
+        itemsTip: say("kits.list.itemsTip", { n: holds.count, kinds: holds.kinds.map((x) => `${x.n} ${x.type}`).join(", ") }),
         cite: data?.cite ?? "",
         needsSuits: !suitingOf(k, { template: {} }).says,
       };
     });
     context.empty = !shown.length;
-    context.emptyLine = say("list.empty");
+    context.emptyLine = say("kits.list.empty");
     context.takeOff = givenHere.length
-      ? { checked: pick === "off", label: say("list.takeOff"), line: say("list.takeOffLine", { name: [...new Set(givenHere.map((k) => k.name))].join(", ") }) }
+      ? { checked: pick === "off", label: say("kits.list.takeOff"), line: say("kits.list.takeOffLine", { name: [...new Set(givenHere.map((k) => k.name))].join(", ") }) }
       : null;
 
     // What a press will change, said before it is pressed.
     const chosen = kits.find((k) => k.uuid === pick) ?? null;
     const steps = [];
-    if (pick === "off") steps.push({ left: label(named[0] ?? {}), right: say("change.off", { stack: label(named[0] ?? {}), kit: givenHere[0]?.name ?? "" }) });
-    else if (chosen && this.#scope === "group") steps.push({ left: say("random.stacks"), right: say("change.giveGroup", { kit: chosen.name }) });
-    else if (chosen && stack && this.#scope === "stack") steps.push({ left: label(stack), tip: say("change.bodiesTip"), right: say("change.give", { n: stack.size?.current ?? 0, stack: label(stack), kit: chosen.name }) });
-    else if (chosen && stack) steps.push({ left: label(stack), right: say("change.body", { name: member ? memberName(stack, member) : say("window.newBody"), stack: label(stack), kit: chosen.name }) });
-    if (chosen) steps.push({ left: say("change.stats"), right: "" }, { left: say("change.keeps"), right: "" });
+    if (pick === "off") steps.push({ left: label(named[0] ?? {}), right: say("kits.change.off", { stack: label(named[0] ?? {}), kit: givenHere[0]?.name ?? "" }) });
+    else if (chosen && this.#scope === "group") steps.push({ left: say("kits.random.stacks"), right: say("kits.change.giveGroup", { kit: chosen.name }) });
+    else if (chosen && stack && this.#scope === "stack") steps.push({ left: label(stack), tip: say("kits.change.bodiesTip"), right: say("kits.change.give", { n: stack.size?.current ?? 0, stack: label(stack), kit: chosen.name }) });
+    else if (chosen && stack) steps.push({ left: label(stack), right: say("kits.change.body", { name: member ? memberName(stack, member) : say("kits.window.newBody"), stack: label(stack), kit: chosen.name }) });
+    if (chosen) steps.push({ left: say("kits.change.stats"), right: "" }, { left: say("kits.change.keeps"), right: "" });
     context.steps = steps;
 
     context.foot = {
-      note: this.#status || say(this.#tool === "random" ? "foot.random" : "foot.choose"),
+      note: this.#status || say(this.#tool === "random" ? "kits.foot.random" : "kits.foot.choose"),
       action: this.#tool === "random" ? "draw" : "give",
-      primary: say(this.#tool === "random" ? "foot.draw" : pick === "off" ? "foot.takeOff" : "foot.give"),
+      primary: say(this.#tool === "random" ? "kits.foot.draw" : pick === "off" ? "kits.foot.takeOff" : "kits.foot.give"),
       disabled: !context.canWrite || (this.#tool === "random" ? !context.canDraw : !pick),
-      cancel: say("foot.cancel"),
+      cancel: say("kits.foot.cancel"),
     };
     context.pick = pick;
     return context;
@@ -268,8 +268,8 @@ export class KitsWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     const pick = this.#pick;
     if (pick === "off") {
       const results = await takeKitOff(this.#group, this.#target());
-      for (const { label, result } of results) if (!result.ok) ui.notifications.warn(say(`refused.${result.reason}`, { label }));
-      this.#status = say("result.takenOff", { n: results.filter((r) => r.result.ok).length });
+      for (const { label, result } of results) if (!result.ok) ui.notifications.warn(say(`kits.refused.${result.reason}`, { label }));
+      this.#status = say("kits.result.takenOff", { n: results.filter((r) => r.result.ok).length });
     } else {
       const bundle = kits.find((k) => k.uuid === pick);
       if (!bundle) return;

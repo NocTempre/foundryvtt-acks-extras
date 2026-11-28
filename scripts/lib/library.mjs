@@ -449,7 +449,7 @@ export function cookbookCite(id) {
  * built with it, so a reader that matches on a stamp declares it here.
  */
 export const LIBRARY_INDEX_FIELDS = Object.freeze({
-  Item: Object.freeze([`flags.${MODULE_ID}.cookbook.id`, `flags.${MODULE_ID}.cookbook.merged`, `flags.${MODULE_ID}.templatePart`, `flags.${MODULE_ID}.extras.aliasOf`]),
+  Item: Object.freeze([`flags.${MODULE_ID}.cookbook.id`, `flags.${MODULE_ID}.cookbook.merged`, `flags.${MODULE_ID}.templatePart`, `flags.${MODULE_ID}.extras.aliasOf`, `flags.${MODULE_ID}.kit`]),
   Actor: Object.freeze([`flags.${MODULE_ID}.cookbook.id`, `flags.${MODULE_ID}.templatePart`, `flags.${MODULE_ID}.extras.types`]),
 });
 

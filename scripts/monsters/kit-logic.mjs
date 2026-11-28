@@ -54,6 +54,13 @@ const fold = (v) => String(v ?? "").trim().toLowerCase();
 const listOf = (v) => (Array.isArray(v) ? v.map(fold).filter(Boolean) : []);
 const isNum = (n) => n !== null && n !== undefined && n !== "" && Number.isFinite(Number(n));
 
+/**
+ * Whether a library row or document is a bundle carrying the kit flag: the one test the library's narrow
+ * readers (`libraryDocsWhere`, `libraryHeld`) are handed, which see `{type, flags}` only. The flag path
+ * is declared in `LIBRARY_INDEX_FIELDS`.
+ */
+export const isKitRow = (row) => row?.type === "bundle" && !!row.flags?.[MODULE_ID]?.[KIT_FLAG];
+
 /** A bundle's kit data, or null where the bundle is no kit. */
 export function kitOf(item) {
   if (item?.type !== "bundle") return null;

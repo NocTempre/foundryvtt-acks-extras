@@ -12,7 +12,7 @@ import { GIVEN_FLAG, chipOf, heldKit, kitOf, skipReason } from "./kit-logic.mjs"
 import { memberName } from "../lib/group-logic.mjs";
 import { makeLoc } from "../lib/util.mjs";
 
-const say = makeLoc("ACKS-MONSTERS.kits");
+const say = makeLoc("ACKS-MONSTERS");
 const ICON = "fa-solid fa-bag-shopping";
 
 /** Open the Kits window onto a group, preset to a scope. The window loads on first use. */
@@ -34,14 +34,14 @@ export function tellResults(results, bundle = null) {
     if (state === "hand" || state === "none") continue;
     if (result?.ok) {
       given++;
-      if (result.off) ui.notifications.warn(say("result.off", { label, kit: result.name }));
-      if (result.missing?.length) ui.notifications.warn(say("result.missing", { kit: result.name ?? bundle?.name ?? "", words: result.missing.join(", ") }));
-    } else if (result) ui.notifications.warn(say(`refused.${result.reason}`, { label }));
+      if (result.off) ui.notifications.warn(say("kits.result.off", { label, kit: result.name }));
+      if (result.missing?.length) ui.notifications.warn(say("kits.result.missing", { kit: result.name ?? bundle?.name ?? "", words: result.missing.join(", ") }));
+    } else if (result) ui.notifications.warn(say(`kits.refused.${result.reason}`, { label }));
   }
   const rest = results.length - given;
-  if (!given) return say("result.nothing");
-  if (bundle) return given === 1 ? say("result.given", { kit: bundle.name, label: results.find((r) => r.result?.ok)?.label ?? "" }) : say("result.givenMany", { kit: bundle.name, n: given });
-  return say("result.drawn", { n: given, rest });
+  if (!given) return say("kits.result.nothing");
+  if (bundle) return given === 1 ? say("kits.result.given", { kit: bundle.name, label: results.find((r) => r.result?.ok)?.label ?? "" }) : say("kits.result.givenMany", { kit: bundle.name, n: given });
+  return say("kits.result.drawn", { n: given, rest });
 }
 
 /**
@@ -58,7 +58,7 @@ async function dropKit(group, item, { stackKey = "", memberKey = "" } = {}) {
   const stack = stackKey ? group.system.stackOf(stackKey) : null;
   const member = stack && memberKey ? stack.roster.find((m) => m.key === memberKey) : null;
   if (member && member.state !== "materialized") {
-    ui.notifications.warn(say("drop.notBody", { name: memberName(stack, member) }));
+    ui.notifications.warn(say("kits.drop.notBody", { name: memberName(stack, member) }));
     return true;
   }
   const { giveKit } = await import("./kit-give.mjs");
@@ -69,7 +69,7 @@ async function dropKit(group, item, { stackKey = "", memberKey = "" } = {}) {
 }
 
 /** How a kit came to a stack: by a hand or by a draw. */
-const howOf = (by) => say(by === "hand" ? "how.hand" : "how.roll");
+const howOf = (by) => say(by === "hand" ? "kits.how.hand" : "kits.how.roll");
 
 /** The kit the stack's creature was generated in, from the Kit axis, or null. */
 const generatedKit = (stack) => stack?.template?.snapshot?.flags?.[MODULE_ID]?.extras?.kit ?? null;
@@ -86,24 +86,24 @@ export function kitRowControls(group, stack) {
   let line;
   let lineTip;
   if (chip) {
-    line = say(chip.off ? "row.off" : "row.given", { name: chip.name });
-    lineTip = say("tip.given", { name: chip.name, how: howOf(chip.by), n: heldKit(stack)?.itemIds?.length ?? 0, cite: chip.cite || say("tip.noCite") });
+    line = say(chip.off ? "kits.row.off" : "kits.row.given", { name: chip.name });
+    lineTip = say("kits.tip.given", { name: chip.name, how: howOf(chip.by), n: heldKit(stack)?.itemIds?.length ?? 0, cite: chip.cite || say("kits.tip.noCite") });
   } else if (own?.label) {
-    line = say("row.own", { label: own.label });
-    lineTip = say("tip.own", { label: own.label, cite: own.cite || say("tip.noCite") });
+    line = say("kits.row.own", { label: own.label });
+    lineTip = say("kits.tip.own", { label: own.label, cite: own.cite || say("kits.tip.noCite") });
   } else {
-    line = say("row.none");
-    lineTip = say("tip.none");
+    line = say("kits.row.none");
+    lineTip = say("kits.tip.none");
   }
-  if (reason === "label") line = say("row.label");
-  if (reason === "out") line = `${line} · ${say("row.out")}`;
+  if (reason === "label") line = say("kits.row.label");
+  if (reason === "out") line = `${line} · ${say("kits.row.out")}`;
   return [
     {
       key: "kit",
       line,
       lineTip,
-      label: say("row.press"),
-      tip: say(reason ? `row.held.${reason}` : "row.pressTip"),
+      label: say("kits.row.press"),
+      tip: say(reason ? `kits.row.held.${reason}` : "kits.row.pressTip"),
       icon: ICON,
       disabled: !!reason,
       press: () => openKitsFor(group, { scope: "stack", stackKey: stack.key }),
@@ -119,10 +119,10 @@ export const groupKitsService = {
     if (!stacks.length) return null;
     const given = stacks.filter((s) => heldKit(s)).length;
     return {
-      line: say("strip.line", { given, n: stacks.length }),
-      lineTip: say("strip.lineTip"),
-      label: say("strip.press"),
-      tip: say("strip.pressTip"),
+      line: say("kits.strip.line", { given, n: stacks.length }),
+      lineTip: say("kits.strip.lineTip"),
+      label: say("kits.strip.press"),
+      tip: say("kits.strip.pressTip"),
       icon: ICON,
     };
   },
@@ -132,10 +132,10 @@ export const groupKitsService = {
     const added = (member.delta?.items ?? []).filter((i) => i?.flags?.[MODULE_ID]?.[GIVEN_FLAG]?.scope === "body").length;
     const hidden = own?.removed?.length ?? 0;
     return {
-      line: own ? say("member.own", { name: own.name, added, hidden }) : "",
-      lineTip: own ? say("member.lineTip", { name: own.name, added, hidden }) : "",
-      label: say("member.press"),
-      tip: say("member.pressTip"),
+      line: own ? say("kits.member.own", { name: own.name, added, hidden }) : "",
+      lineTip: own ? say("kits.member.lineTip", { name: own.name, added, hidden }) : "",
+      label: say("kits.member.press"),
+      tip: say("kits.member.pressTip"),
       icon: ICON,
     };
   },

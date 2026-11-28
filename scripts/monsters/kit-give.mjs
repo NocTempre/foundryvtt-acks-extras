@@ -21,16 +21,14 @@ import { MODULE_ID } from "./constants.mjs";
 import { ensureBaseActor, materializeMember, patchMember, patchStack, setStackPrototype } from "../lib/group.mjs";
 import { goodsOfBundle } from "../lib/bundles.mjs";
 import { bundleRows } from "../lib/bundles-logic.mjs";
-import { libraryItems, whenReady } from "../lib/library.mjs";
+import { libraryDocsWhere } from "../lib/library.mjs";
 import { unset } from "../lib/util.mjs";
-import { GIVEN_FLAG, KIT_BASE_FLAG, factsOf, heldKit, hideStackKit, kindCounts, kitOf, pickAt, reach, statPlan, suitReading } from "./kit-logic.mjs";
+import { GIVEN_FLAG, KIT_BASE_FLAG, factsOf, heldKit, hideStackKit, isKitRow, kindCounts, kitOf, pickAt, reach, statPlan, suitReading } from "./kit-logic.mjs";
 
 /** Every kit the world and the library hold: bundles with the kit flag, one per cookbook id, the world's copy first. */
 export async function kitBundles() {
-  await whenReady();
   const found = new Map();
-  for (const item of [...(game.items ?? []), ...libraryItems()]) {
-    if (!kitOf(item)) continue;
+  for (const item of await libraryDocsWhere("Item", isKitRow)) {
     const key = item.flags?.[MODULE_ID]?.cookbook?.id || item.uuid;
     if (!found.has(key)) found.set(key, item);
   }

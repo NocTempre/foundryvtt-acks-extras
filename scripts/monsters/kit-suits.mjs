@@ -16,16 +16,16 @@
  * host sheet's own form submit.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { elementOf, makeLoc } from "../lib/util.mjs";
+import { elementOf, makeLoc, unset } from "../lib/util.mjs";
 import { findItemSheetHost, scrollerOf } from "../lib/item-sheet-host.mjs";
 import { bundleRows } from "../lib/bundles-logic.mjs";
-import { libraryItems } from "../lib/library.mjs";
+import { libraryHeld } from "../lib/library.mjs";
 import { TEMPLATE_TYPE } from "../lib/constants.mjs";
 import { ROLE_LABELS, ROLE_ORDER, STANDARD_ROLE } from "../importer/leader-roles.mjs";
-import { KIT_FLAG, kitOf, suitBoxes } from "./kit-logic.mjs";
+import { KIT_FLAG, isKitRow, kitOf, suitBoxes } from "./kit-logic.mjs";
 import { NO_TROOP, importedOrganisation } from "./organisation.mjs";
 
-const say = makeLoc("ACKS-MONSTERS.kits.suit");
+const say = makeLoc("ACKS-MONSTERS");
 const CLASS = "acks-monsters-kit";
 
 /** The three lists of `suits` the group edits, in the order it draws them. */
@@ -58,15 +58,15 @@ function labelled(doc, caption, control, className = `${CLASS}__field`) {
   return label;
 }
 
-/** Build the group for a bundle, with its controls wired to write `item`. */
-function build(doc, item) {
+/** Build the group for a bundle, with its controls wired to write `item`; `app` is the sheet a late read redraws. */
+function build(doc, item, app) {
   const kit = kitOf(item);
   const editable = canWrite(item);
   const section = make(doc, "div", CLASS);
   section.setAttribute("role", "group");
-  section.setAttribute("aria-label", say("section"));
-  section.append(make(doc, "div", `${CLASS}__head`, say("section")));
-  section.append(make(doc, "p", `${CLASS}__hint`, say("contents", { n: bundleRows(item).reduce((n, r) => n + r.count, 0) })));
+  section.setAttribute("aria-label", say("kits.suit.section"));
+  section.append(make(doc, "div", `${CLASS}__head`, say("kits.suit.section")));
+  section.append(make(doc, "p", `${CLASS}__hint`, say("kits.suit.contents", { n: bundleRows(item).reduce((n, r) => n + r.count, 0) })));
 
   const offer = make(doc, "label", `${CLASS}__check`);
   const box = make(doc, "input");
@@ -74,7 +74,7 @@ function build(doc, item) {
   box.checked = !!kit;
   box.disabled = !editable;
   box.dataset.field = "offer";
-  offer.append(box, doc.createTextNode(` ${say("offer")}`));
+  offer.append(box, doc.createTextNode(` ${say("kits.suit.offer")}`));
   section.append(offer);
   if (!kit) return wire(section, item);
 
@@ -83,16 +83,16 @@ function build(doc, item) {
   cite.value = kit.cite ?? "";
   cite.disabled = !editable;
   cite.dataset.field = "cite";
-  cite.setAttribute("data-tooltip-text", say("citeHint"));
-  section.append(labelled(doc, say("cite"), cite));
+  cite.setAttribute("data-tooltip-text", say("kits.suit.citeHint"));
+  section.append(labelled(doc, say("kits.suit.cite"), cite));
 
-  section.append(make(doc, "div", `${CLASS}__sub`, say("suitsHeading")));
-  section.append(make(doc, "p", `${CLASS}__hint`, say("suitsHint")));
+  section.append(make(doc, "div", `${CLASS}__sub`, say("kits.suit.suitsHeading")));
+  section.append(make(doc, "p", `${CLASS}__hint`, say("kits.suit.suitsHint")));
   for (const key of LISTS) {
     const box = make(doc, "fieldset", `${CLASS}__box`);
-    box.append(make(doc, "legend", `${CLASS}__label`, say(key)));
+    box.append(make(doc, "legend", `${CLASS}__label`, say(`kits.suit.${key}`)));
     const row = make(doc, "div", `${CLASS}__checks`);
-    for (const { value, label, checked } of suitBoxes(listed(key), kit.suits?.[key])) {
+    for (const { value, label, checked } of suitBoxes(listed(key, app), kit.suits?.[key])) {
       const tick = make(doc, "input");
       tick.type = "checkbox";
       tick.checked = checked;
@@ -113,12 +113,12 @@ function build(doc, item) {
  * The vocabulary of one suits group, as the world holds it. Ranks are the Role axis's; troop types are
  * the organisation's troop axis (the importer's labels, the imported rows' keys); variants are the ones a
  * kit already lists, named by a family template that carries them. Where nothing is imported the group
- * lists only what the kit itself stores.
+ * lists only what the kit itself stores. A kit a shelf holds unloaded is read by `libraryHeld`, which redraws `app` once it lands.
  * @returns {{value: string, label: string}[]}
  */
-function listed(key) {
+function listed(key, app) {
   if (key === "roles") {
-    return [STANDARD_ROLE, ...ROLE_ORDER].map((value) => ({ value, label: value === STANDARD_ROLE ? say("rankStandard") : (ROLE_LABELS[value] ?? value) }));
+    return [STANDARD_ROLE, ...ROLE_ORDER].map((value) => ({ value, label: value === STANDARD_ROLE ? say("kits.suit.rankStandard") : (ROLE_LABELS[value] ?? value) }));
   }
   if (key === "troops") {
     const rows = importedOrganisation().troops.rows;
@@ -130,7 +130,7 @@ function listed(key) {
     for (const option of (actor.system?.axes ?? []).find((a) => a.key === "variant")?.options ?? []) if (!labels.has(option.key)) labels.set(option.key, option.label);
   }
   const keys = new Set();
-  for (const doc of [...(game.items ?? []), ...libraryItems()]) for (const v of kitOf(doc)?.suits?.variants ?? []) keys.add(v);
+  for (const doc of libraryHeld("Item", isKitRow, { redraw: app })) for (const v of kitOf(doc)?.suits?.variants ?? []) keys.add(v);
   return [...keys].sort().map((value) => ({ value, label: labels.get(value) ?? value }));
 }
 
@@ -139,7 +139,7 @@ async function write(item, field, target) {
   const flag = `flags.${MODULE_ID}.${KIT_FLAG}`;
   if (field === "offer") {
     if (target.checked) await item.update({ [flag]: { stat: null, suits: { variants: [], roles: [], troops: [], tags: [] }, cite: "" } });
-    else await item.update({ [`flags.${MODULE_ID}.-=${KIT_FLAG}`]: null });
+    else await item.update({ [flag]: unset() });
   } else if (field === "cite") await item.update({ [`${flag}.cite`]: target.value.trim() });
   else if (field.startsWith("suits.")) {
     const ticked = [...target.closest("fieldset").querySelectorAll(`input[data-field="${field}"]`)].filter((box) => box.checked).map((box) => box.value);
@@ -184,7 +184,7 @@ export function registerKitSuits() {
       root.querySelector(`.${CLASS}`)?.remove();
       const host = findItemSheetHost(root);
       if (!host) return;
-      const section = build(host.ownerDocument, item);
+      const section = build(host.ownerDocument, item, app);
       host.appendChild(section);
       const saved = pendingScroll.get(app);
       pendingScroll.delete(app);
