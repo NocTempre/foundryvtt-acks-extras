@@ -3695,5 +3695,6 @@ seat but the Judges'. This one adds the line that says a throw was made.
 **Cost.** A player who rolls reads that a throw was made and that the Judges
 hold the result; a table that wants even that hidden has no switch. The
 open/secret split is still made by hand in other places (lib ROADMAP, "One
-owner for the open and secret split").
+owner for the open and secret split"). Walked live (TESTING, "A secret
+adventuring throw is posted blind", steps 2, 4 and 8).
 

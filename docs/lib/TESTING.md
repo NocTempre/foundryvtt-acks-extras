@@ -1536,7 +1536,8 @@ window is its header's.
    on seat A, with seat A's chat mode set to a private one.
    **Observable:** two messages, in this order. The first is public (no
    `whisper`, `rolls.length === 0`), speaker the character, a card titled with
-   its name, the subtitle "Searching" and the note "Rolled for the Judges.",
+   its name, the system's own label for the throw (`ACKS.adventuring.searching`)
+   as subtitle and the note "Rolled for the Judges.",
    with no figure and no success or failure word; it is `visible` on seats A
    and B and on the GM seat, whatever mode seat A's selector holds. The second
    is step 1's blind message: seat A's log shows its `???` stub beside the
