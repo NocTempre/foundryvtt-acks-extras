@@ -87,9 +87,10 @@ where they were.
 ## The engine
 
 One writer path: every mutation of `system.market.goods` runs through the
-GM-routable handlers in `scripts/markets/engine/` (local-first — a seat
-that can write both documents acts directly; the venture lists are the
-exception, under Ventures below). All flows share
+GM-routable handlers in `scripts/markets/engine/`, on the market's one
+writer (the connected GM's client, with no GM connected a seat that can
+write both documents acts directly; "One writer, writing in order" under
+Ventures below). All flows share
 `resolveMonthlyAvailability`: band from price (ceiling into the book's
 integer bounds), the party's cell at its EFFECTIVE market class against the
 market total at the town's TRUE class, monthly rows pruned on write, and
@@ -173,19 +174,28 @@ party's find.
   A day that cannot resolve because its imported table is missing posts a
   card to the actor's owners and the GM naming the table.
   - **One writer, writing in order** (`engine/market-writes.mjs`). Every
-    venture write replaces a whole list (`goods.actions`, `goods.ventures`,
-    `goods.solicitations`), so two clients computing the next list from
-    their own copies lose the earlier write. While a GM is connected the
-    write reaches the market on that GM's client whoever asks: a seat that
-    owns the location relays (`relayToWriter`) instead of writing locally,
-    and only with no GM connected does an owning seat write here. On the
-    writing client one market's writes run one at a time
-    (`serializeMarketWrite`, a chain per location uuid): posting, withdrawing,
-    leaving, trading, an extended-search day and the due-work sweep each
-    run entirely inside the chain, so each reads the lists only after the
-    write before it has landed. A throw rejects its own caller and leaves
-    the chain open. The permission checks stay in the handlers and read
-    the `requestUserId` the relay carries.
+    write of the goods engine replaces a whole list (the market log, the goods
+    ledger, `goods.imports`, `goods.commissions`, `goods.searches`, and the
+    venture lists `goods.actions`, `goods.ventures`, `goods.solicitations`),
+    so two clients computing the next list from their own copies lose the
+    earlier write. The writes below are the chained ones; a hire's market-log
+    row (`scripts/henchmen/engine/`) is written outside the chain. While a GM is connected the write reaches the market on that GM's
+    client whoever asks: a seat that owns the location relays
+    (`relayToWriter`) instead of writing locally, and only with no GM
+    connected does an owning seat write here. On the writing client one
+    market's writes run one at a time (`serializeMarketWrite`, a chain per
+    location uuid): a purchase, a sale, an import order, a commission, posting
+    or cancelling an item search, posting, withdrawing, leaving and trading
+    in a venture, an extended-search day and the due-work sweep each run
+    entirely inside the chain, so each reads the market only after the write
+    before it has landed. A write never queues another on the same market from
+    inside itself. A throw rejects its own caller and leaves the chain open.
+    The permission checks stay in the handlers and read the `requestUserId`
+    the relay carries: the buyer's or seller's owner, or a Judge. The writer's
+    client creates the chat cards and fires the hooks; the notice that a
+    purchase, sale or order went over the month's cap with the world's setting
+    allowing it comes back as `capWaived` in the result, and the seat that
+    asked tells its user (`noteCapWaived`).
   - **The gate** (`engine/gate.mjs` `entryQuote`, `settleTariff`; RR 372)
     assesses the book's fees and no others. They fall on what the party
     brings, never on its people, and the trader pays them, the stay at

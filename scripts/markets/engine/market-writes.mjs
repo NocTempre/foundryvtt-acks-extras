@@ -1,13 +1,15 @@
 /* global game */
 /**
- * One writer per market, writing in order. A market's venture lists
- * (`goods.actions`, `goods.ventures`, `goods.solicitations`) are replaced
- * whole on every write, so two clients that each compute the new array from
- * their own copy of the document lose the earlier write. Two rules keep the
- * lists whole: while a GM is connected every write reaches the market on that
- * GM's client (`writerElsewhere`, `relayToWriter`), and on the client that
- * writes, one market's writes run one at a time (`serializeMarketWrite`), each
- * reading the document only once the one before it has landed.
+ * One writer per market, writing in order. A market's lists (the market log,
+ * the goods ledger, the import orders, the commissions, the item searches and
+ * the venture lists `goods.actions`, `goods.ventures`, `goods.solicitations`)
+ * are replaced whole on every write, so two clients that each compute the new
+ * array from their own copy of the document lose the earlier write. Two rules
+ * keep the lists whole for the goods engine's writes: while a GM is connected
+ * every one reaches the market on that GM's client (`writerElsewhere`,
+ * `relayToWriter`), and on the client that writes, one market's writes run one
+ * at a time (`serializeMarketWrite`), each reading the document only once the
+ * one before it has landed.
  */
 import { executeAsGM, executeAsUser } from "../../lib/sockets.mjs";
 

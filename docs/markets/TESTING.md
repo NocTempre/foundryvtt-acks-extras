@@ -912,9 +912,11 @@ A load is an `item` with `system.quantity` stones, `system.cost`,
 - A's owner is a second player where the world has one: role PLAYER or above
   and not a Judge, since core gives a banned (role NONE) user no permission
   on anything. The roster makes A a member either way.
-- The Player seat owns G, T and VH, so its entries run on its own client
-  (local-first dispatch): its cards are created there, and a handler on the
-  gate's hook must be registered on that seat as well as the GM's. Find the
+- The Player seat owns G, T and VH, but while the GM seat is connected its
+  entries run on the GM's client (`market-writes.mjs` `relayToWriter`): its
+  cards are created there, so a handler on the gate's hook is registered on
+  the GM seat, and on the Player seat as well where a step runs with no GM
+  connected. Find the
   smuggling card by its text with a time floor, and track only the ids the
   Player seat did not already capture.
 - The goods block also lists the hold of every other vehicle the Player seat

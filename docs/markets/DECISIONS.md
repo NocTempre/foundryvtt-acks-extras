@@ -319,3 +319,36 @@ value badge.
 **Rejected.** *Prefilling the field from the imported typical merchant.* The reason is that entry's: it would change what a plain purchase costs, and the field is the Judge's control, left as the Judge sets it.
 
 *Cost:* a Judge who types ranks and leaves Charisma blank rolls the merchant with no modifier.
+
+## 2026-11-28 — Purchases, sales, orders and searches join the market's write chain (T-0945)
+
+The owner: "Bugs: just fix them … No architect pass needed first" (2026-11-25).
+T-0865 put the venture writes, the extended-search day and the import sweep on
+the one-writer chain (`engine/market-writes.mjs`); a purchase, a sale, an import
+order, a commission and an item search's creation and cancel still read the
+market and wrote its whole lists back on the asking client, so one landing
+between another's read and write took that one's market-log row or list entry
+with it.
+
+**Ruled.**
+- `purchase`, `sell`, `placeImportOrder`, `placeCommission`, `createItemSearch`
+  and `cancelItemSearch` run inside `serializeMarketWrite`, and their seat
+  dispatchers relay to the connected GM's client whoever asks; with no GM
+  connected an owning seat writes here, still on the chain. The ownership checks
+  stay in the bodies and read the relay's server-attested `requestUserId`.
+- The monthly cap notice a waived cap raises moves from the engine to the seat
+  that asked: a purchase, sale or import order over the cap with the world's
+  setting allowing it returns `capWaived` (the room that was left), and
+  `noteCapWaived` warns on the asking seat. A relayed write would otherwise warn
+  the Judge for the player's purchase.
+
+**Rejected.** Keeping the notice in the engine: on a relayed write it reaches the
+GM's screen and the player who bought is told nothing.
+
+*Cost:* a script that calls `acksExtras.markets` `purchase`, `sell` or
+`placeImportOrder` directly gets no notice for a waived cap and reads `capWaived`
+off the result. Coin notices raised by `lib/money.mjs` `transferCoin` (short of
+coin, out of reach) appear on the writer's screen on a relayed write; the player
+reads the refusal the dialog shows. The hire and recruitment writers in
+`henchmen/` still write the market log outside the chain (MODEL, "One writer,
+writing in order").

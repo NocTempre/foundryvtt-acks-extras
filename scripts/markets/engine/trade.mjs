@@ -2,10 +2,12 @@
 /**
  * The goods-trade engine: the ONLY writer of `system.market.goods`.
  *
- * One atomic entry point per action (purchase, extended search day), run
- * LOCAL-FIRST like the recruitment engine: a seat that can write both the
- * location and the trader acts directly; other seats relay through the GM
- * socket. Every action re-derives band, caps and price from current data —
+ * One atomic entry point per action (purchase, sale, extended search day).
+ * While a GM is connected the action runs on that GM's client, whoever asks
+ * (`market-writes.mjs`); with none connected a seat that can write both the
+ * location and the trader acts directly. Each entry point runs inside the
+ * market's write chain, so it reads the market only after the write before it
+ * has landed. Every action re-derives band, caps and price from current data —
  * a dialog's numbers are a preview, never an input to the ledger.
  */
 import { MODULE_ID, LANG, HOOKS, ITEM_FLAG } from "../constants.mjs";
@@ -355,16 +357,23 @@ export async function buildCatalog(location) {
 }
 
 /**
- * The atomic purchase. Runs on a seat that can write the location AND the
- * buyer (players hold OWNER on both by default); other seats relay via the
- * "marketsPurchase" socket. Delivery is `deliverGoods`: a stackable merges into
- * the buyer's existing row, anything else arrives one row per unit.
+ * The atomic purchase, run inside the market's write chain. A relayed request
+ * acts for its user, who must own the buyer; `performPurchase` is the seat's
+ * way in. Delivery is `deliverGoods`: a stackable merges into the buyer's
+ * existing row, anything else arrives one row per unit. A purchase that went
+ * over the month's cap with the world's setting allowing it reports `capWaived`
+ * (the room that was left), for the asking seat to tell its user.
  * A `heldItemId` payload buys one of the market's own holdings (a magic item a
  * sale left on the location): the embedded item MOVES to the buyer, priced as
  * magic stock and outside the monthly grid — it is a physical thing on the
  * shelf, not a roll of the market.
  */
-export async function purchase(location, payload) {
+export function purchase(location, payload) {
+  return serializeMarketWrite(location, () => writePurchase(location, payload));
+}
+
+/** `purchase` run inside the market's write chain. */
+async function writePurchase(location, payload) {
   const {
     buyerUuid,
     itemName,
@@ -418,6 +427,7 @@ export async function purchase(location, payload) {
   const { magic, baseGp: magicBaseGp } = magicBasisOf(itemData);
   const goods = goodsOf(location);
   let monthState = null;
+  let capWaived = null;
   if (!held) {
     monthState = await resolveMonthlyAvailability(location, goods, {
       itemData,
@@ -431,7 +441,7 @@ export async function purchase(location, payload) {
     const { remaining } = monthState.room;
     const verdict = capVerdict({ qty, remaining, enforce: !!getSetting("marketsEnforceCaps") });
     if (verdict === "exceeded") return err("capExceeded", { remaining });
-    if (verdict === "waived") ui?.notifications?.warn(game.i18n.format(`${LANG}.trade.capWaived`, { remaining }));
+    if (verdict === "waived") capWaived = remaining;
   }
 
   // Price: demand steps by category and the Bargaining swing — or, for a
@@ -493,7 +503,7 @@ export async function purchase(location, payload) {
   if (gmLines.length) await postGmNote({ trader: buyer, html: gmLines.join("<br>") });
 
   Hooks.callAll(HOOKS.PURCHASED, { location, buyer, itemName: itemData.name, qty, totalGp });
-  return { ok: true, qty, unitGp: toGp(priced.unitCp), totalGp, ...(gridFallback ? { gridFallback } : {}) };
+  return { ok: true, qty, unitGp: toGp(priced.unitCp), totalGp, ...(gridFallback ? { gridFallback } : {}), ...(capWaived != null ? { capWaived } : {}) };
 }
 
 /**
@@ -722,9 +732,17 @@ function noteGridFallback() {
  * The atomic sale: same monthly cells as buying, charged to the independent
  * `sold` counters. The sold document is destroyed. See
  * docs/markets/DECISIONS.md, "a sale destroys the sold item document
- * (quantity decrement for stacks); only a purchase creates one."
+ * (quantity decrement for stacks); only a purchase creates one." Runs inside
+ * the market's write chain; a relayed request acts for its user, who must own
+ * the seller, and a sale over the month's cap that the world's setting allows
+ * reports `capWaived` as a purchase does.
  */
-export async function sell(location, payload) {
+export function sell(location, payload) {
+  return serializeMarketWrite(location, () => writeSale(location, payload));
+}
+
+/** `sell` run inside the market's write chain. */
+async function writeSale(location, payload) {
   const {
     sellerUuid,
     itemId,
@@ -786,7 +804,7 @@ export async function sell(location, payload) {
   const { existRow, ledgerRow, totalsRow, room, gridFallback } = monthState;
   const verdict = capVerdict({ qty, remaining: room.remaining, enforce: !!getSetting("marketsEnforceCaps") });
   if (verdict === "exceeded") return err("capExceeded", { remaining: room.remaining });
-  if (verdict === "waived") ui?.notifications?.warn(game.i18n.format(`${LANG}.trade.capWaived`, { remaining: room.remaining }));
+  const capWaived = verdict === "waived" ? room.remaining : null;
 
   const totalGp = toGp(plan.unitCp * qty);
   // The proceeds are paid out here: onto the seller, or into coin this market keeps for them.
@@ -840,7 +858,7 @@ export async function sell(location, payload) {
   if (gmLines.length) await postGmNote({ trader: seller, html: gmLines.join("<br>") });
 
   Hooks.callAll(HOOKS.SOLD, { location, seller, itemName: itemData.name, qty, totalGp });
-  return { ok: true, qty, unitGp: toGp(plan.unitCp), totalGp, ...(gridFallback ? { gridFallback } : {}) };
+  return { ok: true, qty, unitGp: toGp(plan.unitCp), totalGp, ...(gridFallback ? { gridFallback } : {}), ...(capWaived != null ? { capWaived } : {}) };
 }
 
 /**
@@ -954,27 +972,45 @@ registerHandler("marketsSearchDay", async ({ locationUuid, ...payload }) => {
   return postSearchDay(location, payload);
 });
 
-/** Local-first dispatch: write directly when this seat can, else relay. */
+/**
+ * Tell this seat's user that a purchase, sale or order went over the month's
+ * availability cap with the world's setting allowing it. The engine runs on
+ * the market's writer, which is not always this seat, so the result carries the
+ * figure (`capWaived`) and the seat that asked says it.
+ * @param {*} result  What the engine answered.
+ * @returns {*} `result`, unchanged.
+ */
+export function noteCapWaived(result) {
+  if (result?.capWaived != null) ui?.notifications?.warn(game.i18n.format(`${LANG}.trade.capWaived`, { remaining: result.capWaived }));
+  return result;
+}
+
+/**
+ * Buy: relay to the connected GM's client, whoever asks; with no GM connected
+ * write here when this seat owns the location and the buyer, else ask the GM.
+ */
 export async function performPurchase(location, payload) {
+  if (writerElsewhere()) return noteCapWaived(await relayToWriter("marketsPurchase", { locationUuid: location.uuid, ...payload }));
   const canLocal =
     game.user.isGM ||
     (location.testUserPermission(game.user, "OWNER") &&
       (await fromUuid(payload.buyerUuid).catch(() => null))?.testUserPermission?.(game.user, "OWNER"));
-  if (canLocal) return purchase(location, { ...payload, requestUserId: game.user.isGM ? null : game.user.id });
-  return executeAsGM("marketsPurchase", { locationUuid: location.uuid, ...payload, requestUserId: game.user.id });
+  if (canLocal) return noteCapWaived(await purchase(location, { ...payload, requestUserId: game.user.isGM ? null : game.user.id }));
+  return noteCapWaived(await executeAsGM("marketsPurchase", { locationUuid: location.uuid, ...payload, requestUserId: game.user.id }));
 }
 
-/** Local-first dispatch for a sale. */
+/** Sell, routed as `performPurchase` is, by the seller's ownership. */
 export async function performSell(location, payload) {
+  if (writerElsewhere()) return noteCapWaived(await relayToWriter("marketsSale", { locationUuid: location.uuid, ...payload }));
   const canLocal =
     game.user.isGM ||
     (location.testUserPermission(game.user, "OWNER") &&
       (await fromUuid(payload.sellerUuid).catch(() => null))?.testUserPermission?.(game.user, "OWNER"));
-  if (canLocal) return sell(location, { ...payload, requestUserId: game.user.isGM ? null : game.user.id });
-  return executeAsGM("marketsSale", { locationUuid: location.uuid, ...payload, requestUserId: game.user.id });
+  if (canLocal) return noteCapWaived(await sell(location, { ...payload, requestUserId: game.user.isGM ? null : game.user.id }));
+  return noteCapWaived(await executeAsGM("marketsSale", { locationUuid: location.uuid, ...payload, requestUserId: game.user.id }));
 }
 
-/** Local-first dispatch for the extended-search day. */
+/** Post an extended-search day: relayed to the connected GM's client, else written here by a seat that owns the location. */
 export async function performSearchDay(location, payload) {
   if (writerElsewhere()) return relayToWriter("marketsSearchDay", { locationUuid: location.uuid, ...payload });
   const canLocal = game.user.isGM || location.testUserPermission(game.user, "OWNER");

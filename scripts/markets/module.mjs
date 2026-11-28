@@ -150,7 +150,7 @@ Hooks.once("setup", () => {
     HOOKS,
     config,
     getSetting,
-    // engine (local-first; relays through the GM socket when the seat cannot write)
+    // engine (the perform* entry points relay to the connected GM's client; the bare writes run on the market's write chain where called)
     purchase,
     sell,
     performPurchase,

@@ -1,4 +1,4 @@
-/* global game, ui, foundry, Hooks, ChatMessage, Roll, fromUuid */
+/* global game, foundry, Hooks, ChatMessage, Roll, fromUuid */
 /**
  * Merchant importing (RR 124): order goods from a local or a regional hub,
  * paid up front, after the wait the imported market rules give that hub; on
@@ -43,6 +43,7 @@ import {
   bandGridFor,
   goodsOf,
   awayFromMarket,
+  noteCapWaived,
 } from "./trade.mjs";
 
 const SECONDS_PER_DAY = 86400;
@@ -66,9 +67,16 @@ async function postCard(buyer, html) {
  * The hub is `payload.hub` ("local" or "regional"; anything else is local).
  * How far each hub shifts the market class, how long it takes and which
  * transit result loses the goods are printed figures read from the imported
- * market rules.
+ * market rules. Runs inside the market's write chain; a relayed request acts
+ * for its user, who must own the buyer. An order over the month's cap that the
+ * world's setting allows reports `capWaived` (the room that was left).
  */
-export async function placeImportOrder(location, payload) {
+export function placeImportOrder(location, payload) {
+  return serializeMarketWrite(location, () => writeImportOrder(location, payload));
+}
+
+/** `placeImportOrder` run inside the market's write chain. */
+async function writeImportOrder(location, payload) {
   const { buyerUuid, itemName, sourceUuid = "", qty: rawQty, hub: rawHub, requestUserId = null, resolutionId = "" } = payload;
   const { merchantRanks } = merchantFigures(payload, judgeDeclares(requestUserId));
   const hub = Object.hasOwn(HUBS, rawHub) ? rawHub : "local";
@@ -126,7 +134,7 @@ export async function placeImportOrder(location, payload) {
   }
   const verdict = capVerdict({ qty, remaining, enforce: !!getSetting("marketsEnforceCaps") });
   if (verdict === "exceeded") return err("capExceeded", { remaining });
-  if (verdict === "waived") ui?.notifications?.warn(game.i18n.format(`${LANG}.trade.capWaived`, { remaining }));
+  const capWaived = verdict === "waived" ? remaining : null;
 
   // Price as a local purchase (demand and Bargaining still apply; the hub's
   // advantage is availability, not price).
@@ -180,7 +188,7 @@ export async function placeImportOrder(location, payload) {
       `${game.i18n.format(`${LANG}.imports.paid`, { total: totalGp })}`
   );
   Hooks.callAll(HOOKS.IMPORT_ORDERED, { location, buyer, itemName: itemData.name, qty, totalGp });
-  return { ok: true, totalGp, etaDays: Math.ceil((plan.arrivalTime - t) / 86400), ...(grid.fallback ? { gridFallback: true } : {}) };
+  return { ok: true, totalGp, etaDays: Math.ceil((plan.arrivalTime - t) / 86400), ...(grid.fallback ? { gridFallback: true } : {}), ...(capWaived != null ? { capWaived } : {}) };
 }
 
 /**
@@ -316,9 +324,16 @@ async function sweepMarketNow(location) {
  * Commission an item's construction (RR §IV.11): the item is a project of
  * its base cost, built at the chosen worker's construction rate; the wages
  * for the duration are paid up front and the finished goods deliver at
- * completion through the same due-work sweep as imports.
+ * completion through the same due-work sweep as imports. Runs inside the
+ * market's write chain; a relayed request acts for its user, who must own the
+ * buyer.
  */
-export async function placeCommission(location, payload) {
+export function placeCommission(location, payload) {
+  return serializeMarketWrite(location, () => writeCommission(location, payload));
+}
+
+/** `placeCommission` run inside the market's write chain. */
+async function writeCommission(location, payload) {
   const { buyerUuid, itemName, sourceUuid = "", qty: rawQty, worker, requestUserId = null, resolutionId = "" } = payload;
   const qty = Math.max(1, Math.floor(Number(rawQty) || 1));
   const buyerDoc = await fromUuid(buyerUuid).catch(() => null);
@@ -396,9 +411,16 @@ export async function placeCommission(location, payload) {
 /**
  * Post a directed search: a standing ask for one specific item the merchant
  * keeps looking for. Re-examined at each new market month's availability by
- * the due-work sweep; a find is announced, never auto-bought.
+ * the due-work sweep; a find is announced, never auto-bought. Runs inside the
+ * market's write chain; a relayed request acts for its user, who must own the
+ * buyer.
  */
-export async function createItemSearch(location, payload) {
+export function createItemSearch(location, payload) {
+  return serializeMarketWrite(location, () => writeItemSearch(location, payload));
+}
+
+/** `createItemSearch` run inside the market's write chain. */
+async function writeItemSearch(location, payload) {
   const { buyerUuid, itemName, sourceUuid = "", qty: rawQty, requestUserId = null, resolutionId = "" } = payload;
   const qty = Math.max(1, Math.floor(Number(rawQty) || 1));
   const buyerDoc = await fromUuid(buyerUuid).catch(() => null);
@@ -442,8 +464,13 @@ export async function createItemSearch(location, payload) {
   return { ok: true };
 }
 
-/** Cancel a directed search (its owner or the GM). */
-export async function cancelItemSearch(location, { searchId, requestUserId = null }) {
+/** Cancel a directed search (its owner or the GM), inside the market's write chain. */
+export function cancelItemSearch(location, request) {
+  return serializeMarketWrite(location, () => writeSearchCancel(location, request));
+}
+
+/** `cancelItemSearch` run inside the market's write chain. */
+async function writeSearchCancel(location, { searchId, requestUserId = null }) {
   const goods = location?.system?.market?.goods;
   if (!goods) return err("noMarket");
   const searches = (goods.searches ?? []).map((r) => r.toObject?.() ?? foundry.utils.deepClone(r));
@@ -552,8 +579,14 @@ registerHandler("marketsProcessImports", async ({ locationUuid, requestUserId = 
   return sweepMarket(location);
 });
 
-/** Local-first dispatch shared by the buyer-actor order paths. */
+/**
+ * The order paths' dispatch: relay to the connected GM's client, whoever asks;
+ * with no GM connected write here when this seat owns the location and the
+ * buyer, else ask the GM. The handler it relays to runs the same function
+ * through the market's chain.
+ */
 async function dispatch(handler, fn, location, payload, buyerUuidField = "buyerUuid") {
+  if (writerElsewhere()) return relayToWriter(handler, { locationUuid: location.uuid, ...payload });
   const target = payload[buyerUuidField] ? await fromUuid(payload[buyerUuidField]).catch(() => null) : null;
   const canLocal =
     game.user.isGM ||
@@ -562,22 +595,22 @@ async function dispatch(handler, fn, location, payload, buyerUuidField = "buyerU
   return executeAsGM(handler, { locationUuid: location.uuid, ...payload, requestUserId: game.user.id });
 }
 
-/** Local-first dispatch for placing an import order. */
+/** Place an import order, routed by `dispatch`; the seat tells its user of a waived cap. */
 export async function performImportOrder(location, payload) {
-  return dispatch("marketsImportOrder", placeImportOrder, location, payload);
+  return noteCapWaived(await dispatch("marketsImportOrder", placeImportOrder, location, payload));
 }
 
-/** Local-first dispatch for commissioning an item. */
+/** Commission an item, routed by `dispatch`. */
 export async function performCommission(location, payload) {
   return dispatch("marketsCommission", placeCommission, location, payload);
 }
 
-/** Local-first dispatch for posting a directed search. */
+/** Post a directed search, routed by `dispatch`. */
 export async function performItemSearch(location, payload) {
   return dispatch("marketsSearch", createItemSearch, location, payload);
 }
 
-/** Local-first dispatch for cancelling a directed search. */
+/** Cancel a directed search, routed by `dispatch`. */
 export async function performSearchCancel(location, payload) {
   return dispatch("marketsSearchCancel", cancelItemSearch, location, payload);
 }
