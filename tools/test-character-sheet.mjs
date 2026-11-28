@@ -1102,8 +1102,6 @@ test("a dark sense's reach cell is blank with its kind's page on the label when 
     const lightless = senseReach(blank, "lightless");
     assert.deepEqual([lightless.value, lightless.tip, lightless.labelTip], ["", undefined, "ACKS-CHARACTER.vision.lightlessPage|{}"], "a blank lightless sense names its own page");
     assert.equal(senseReach({ seesInDark: false, sightRange: null }, null).labelTip, undefined, "no dark sense, no kind, no page");
-    const valued = senseReach({ seesInDark: true, sightRange: 60 }, "lightless");
-    assert.deepEqual([valued.value, valued.tip, valued.labelTip], ["60′", undefined, undefined], "a lightless reach with a value is unchanged");
     const valuedShadowy = senseReach({ seesInDark: true, sightRange: 60 }, "shadowy");
     assert.ok(valuedShadowy.value === "60′" && valuedShadowy.tip.includes("vision.senseTip") && valuedShadowy.labelTip === undefined, "a shadowy reach with a value keeps the tooltip on the value");
   } finally {

@@ -448,7 +448,7 @@ export class GroupSheet extends PicksMixin(HandlebarsApplicationMixin(foundry.ap
     const stackKey = GroupSheet.#stackKey(target);
     if (!stackKey) return;
     const member = await groups.materializeMember(this.actor, stackKey);
-    if (!member) ui.notifications.warn(game.i18n.localize("ACKS-LIB.group.warn.noPristine"));
+    if (!member) ui.notifications.warn(groups.materializeRefusal(this.actor, stackKey));
     this.render();
   }
 

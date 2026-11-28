@@ -56,7 +56,7 @@ const ATTITUDE_TYPE = `${MODULE_ID}.attitude`;
  * Deliberately synchronous. See docs/influence/DECISIONS.md, "Opening the
  * roller stays synchronous so a constructor throw reaches the caller".
  * @param {Actor|null} actor
- * @param {object} [options] - { targetActor, mode, modifiers: [{label, value}] }
+ * @param {object} [options] - { targetActor, mode, modifiers: [{label, value, note?, blank?, tip?}] }
  * @returns {Promise<InfluenceApp>} what `render` returns; the throw itself is
  *   synchronous, the render is core's and is async.
  */

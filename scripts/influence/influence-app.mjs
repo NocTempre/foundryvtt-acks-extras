@@ -1034,7 +1034,7 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
     // say: the box shows the figure, or the field to type it in.
     context.externalModifiers = this.#externalModifiers
       .filter((m) => !(m.note && m.itemId && this.#heldItems.has(m.itemId)))
-      .map((m) => ({ label: m.label, value: m.value, note: m.note }));
+      .map((m) => ({ label: m.label, value: m.value, note: m.note, blank: m.blank === true, tip: m.tip ?? "" }));
     const rungFigure = this.#mode ? null : this.#rungFigure(this.#system.tone, this.#system.currentAttitude);
     // The relationship line reads like a rung: its figure with where it came
     // from, "none" with the page that prints none, or blank with the page alone

@@ -8,8 +8,11 @@ import { ROLL_KIND, isCreatureStack, planStack } from "./group-encounter-logic.m
 /** The key under `flags["acks-extras"]` that marks a place as a monster's lair. The importer writes `of` at creation; lair.mjs writes the rest. */
 export const LAIR_KEY = "lair";
 
-/** Every reason a lair gives for making no group; each has words under the lair lang root's `why` block. `noted` holds the last one told to the Judges. */
-export const LAIR_REASONS = Object.freeze(["notImported", "template", "units", "none", "invalid", "failed", "rolled", "shelved"]);
+/** The reason a lair gives when its monster is not imported; it has no words. */
+export const NOT_IMPORTED = "notImported";
+
+/** Every reason a lair gives for making no group; each but `NOT_IMPORTED` has words under the lair lang root's `why` block. `noted` holds the last one a roll met. */
+export const LAIR_REASONS = Object.freeze([NOT_IMPORTED, "template", "units", "none", "invalid", "failed", "rolled", "shelved"]);
 
 /**
  * Is this place a document of a compendium? Only a world place rolls.
@@ -52,7 +55,7 @@ export function lairOf(place) {
  * @returns {{ok: true, formula: string, noun: string}|{ok: false, reason: string, count?: string, unit?: string}}
  */
 export function planLair(monster, context) {
-  if (!monster) return { ok: false, reason: "notImported" };
+  if (!monster) return { ok: false, reason: NOT_IMPORTED };
   if (!isCreatureStack({ template: { type: monster.type } })) return { ok: false, reason: "template" };
   const plan = planStack({ size: { current: 0 } }, monster, { context, state: "lair" });
   if (plan.kind === ROLL_KIND.roll) return { ok: true, formula: plan.formula, noun: plan.noun };

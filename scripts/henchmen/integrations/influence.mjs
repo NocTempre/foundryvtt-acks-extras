@@ -259,7 +259,7 @@ export function registerInfluenceIntegration() {
 /**
  * Open the core influence roller for an employer with the location's slander
  * against the party injected (RR 162): the count times the imported per-slander
- * figure, or nothing while that figure is not imported.
+ * figure, or a blank row while that figure is not imported.
  */
 export function openInfluenceFor(employer, location = null, targetActor = null) {
   const api = influenceApi();
@@ -268,8 +268,12 @@ export function openInfluenceFor(employer, location = null, targetActor = null) 
   const slanderCount = location?.system?.slanderCountFor?.({ employerUuid: employer?.uuid }) ?? 0;
   if (slanderCount > 0) {
     const perSlander = hiringOffer().slanderPenalty;
+    const label = game.i18n.format("ACKS-HENCHMEN.influence.slanderLabel", { name: location.name, count: slanderCount });
     if (perSlander !== null) {
-      modifiers.push({ label: game.i18n.format("ACKS-HENCHMEN.influence.slanderLabel", { name: location.name }), value: slanderCount * perSlander });
+      const per = new Intl.NumberFormat(game.i18n.lang, { signDisplay: "always" }).format(perSlander);
+      modifiers.push({ label, value: slanderCount * perSlander, tip: game.i18n.format("ACKS-HENCHMEN.influence.slanderTip", { count: slanderCount, per }) });
+    } else {
+      modifiers.push({ label, value: 0, blank: true, tip: game.i18n.localize("ACKS-HENCHMEN.influence.slanderPage") });
     }
   }
   return api.open(employer, { targetActor, modifiers });

@@ -120,7 +120,8 @@ figures as `stepValues`), a peaceful monster offer, every further head of a
 bulk offer and the core influence roller's slander row all read it, so no two
 of them can answer on different edges. The `throws` config carries none of
 it; a throw that needs a figure the world has not imported does not open, and
-the core roller's slander row is left out.
+the core roller's slander row stays with its count, adds nothing, and has the
+page as its tooltip.
 
 **A network posting.** A posting made with the employer's mercantile network
 (`network`; the posting dialog offers it to a holder and ticks it where the

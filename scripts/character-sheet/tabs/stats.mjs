@@ -26,6 +26,7 @@ import { trainingSourceName, trainingProvenance, editedSlots, editedWeaponTokens
 import { hitPointAuditText } from "../../classes/hitpoints.mjs";
 import { LIGHT_SOURCES, lightFigures, lightCite } from "../../lib/light.mjs";
 import { senseCite, senseProfile, VISION_MODES } from "../../lib/senses.mjs";
+import { itemCite } from "../../lib/item-run-logic.mjs";
 import { ATTRIBUTES, slug } from "../../lib/vocab.mjs";
 import { carriesMorale, signed, storedSystem } from "../view-model.mjs";
 import { blankLoyaltyCite } from "../../lib/score-bounds.mjs";
@@ -493,16 +494,20 @@ export function lightRow(key) {
  * page the shadowy senses' radius was read from as the value's tooltip, or,
  * with no radius imported, a blank value and the kind's page reference alone as
  * `labelTip`, for the row's label (a character with no dark sense has no kind
- * and no `labelTip`).
+ * and no `labelTip`). `statCite` is the page a stat line's own reach is tipped
+ * with, "" when none is recorded.
  */
-export function senseReach(profile, kind) {
+export function senseReach(profile, kind, statCite = "") {
   if (profile.sightRange == null) {
     const page = kind === "shadowy" ? "vision.shadowyPage" : kind === "lightless" ? "vision.lightlessPage" : null;
     return { value: "", note: "", ...(page ? { labelTip: loc(page) } : {}) };
   }
   const value = `${num(profile.sightRange)}′`;
-  if (kind !== "shadowy") return { value, note: "" };
-  const cite = senseCite("shadowy");
+  if (kind === "lightless" && profile.rangeSource === "stat") {
+    return { value, note: "", tip: statCite ? loc("vision.senseTipStat", { cite: statCite }) : loc("vision.senseTipStatLine") };
+  }
+  if (kind !== "shadowy" && kind !== "lightless") return { value, note: "" };
+  const cite = senseCite(kind);
   return { value, note: "", tip: cite ? loc("vision.senseTip", { cite }) : loc("vision.senseTipJudge") };
 }
 
@@ -613,7 +618,7 @@ export function buildStatsTab(actor, { openBuckets = new Set(), editing = false,
 
   const profile = senseProfile(actor);
   const senseKind = profile.seesInDark ? (profile.visionMode === VISION_MODES.SHADOWY ? "shadowy" : "lightless") : null;
-  const reach = senseReach(profile, senseKind);
+  const reach = senseReach(profile, senseKind, itemCite(actor));
   const vision = [
     { icon: LIGHT_ICONS.day, label: loc("vision.daylight"), value: "∞" },
     { icon: LIGHT_ICONS.dark, label: loc("vision.dark"), ...(profile.seesInDark ? reach : { value: "0′", note: loc("vision.darkNote") }) },

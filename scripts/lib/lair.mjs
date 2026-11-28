@@ -7,7 +7,7 @@
 import { MODULE_ID, LAIR_LANG_PREFIX } from "./constants.mjs";
 import { byCookbookIdAsync } from "./library.mjs";
 import { citeOf, countTip, makeEncounter, rollEncounter } from "./group-encounter.mjs";
-import { LAIR_KEY, isShelved, lairOf, planLair } from "./lair-logic.mjs";
+import { LAIR_KEY, NOT_IMPORTED, isShelved, lairOf, planLair } from "./lair-logic.mjs";
 import { occupantRow } from "./place.mjs";
 import { postToJudges } from "./roll-audience.mjs";
 import { docOf, escape as esc, makeLoc } from "./util.mjs";
@@ -31,8 +31,9 @@ export async function lairMonster(place) {
   return byCookbookIdAsync("Actor", of, { original: true });
 }
 
-/** The words for a refusal: why a lair made no group. */
+/** The words for a refusal: why a lair made no group, "" for a monster that is not imported. */
 export function lairWhy(reason, { count = "", unit = "" } = {}) {
+  if (reason === NOT_IMPORTED) return "";
   return loc(`why.${reason}`, { count, unit });
 }
 
@@ -53,13 +54,15 @@ function monsterPage(of) {
 const heldGroup = (lair) => (lair?.group ? docOf(lair.group) : null);
 
 /**
- * Tell the Judges once why a lair made nothing; the reason is written before the post.
+ * Tell the Judges once why a lair made nothing, where the reason has words; the reason is written before the post.
  */
 async function note(place, lair, refusal) {
   if (lair.noted === refusal.reason) return;
   await place.update({ [`flags.${MODULE_ID}.${LAIR_KEY}.noted`]: refusal.reason });
+  const why = lairWhy(refusal.reason, refusal);
+  if (!why) return;
   await postToJudges({
-    content: `<p>${esc(loc("noted", { place: place.name, why: lairWhy(refusal.reason, refusal) }))}</p>`,
+    content: `<p>${esc(loc("noted", { place: place.name, why }))}</p>`,
     speaker: { alias: loc("speaker") },
   });
 }

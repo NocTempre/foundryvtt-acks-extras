@@ -175,25 +175,26 @@ const SENSE_MODES = Object.freeze({
 const byRange = (a, b) => (b.range ?? -1) - (a.range ?? -1);
 
 /**
- * Every sense this actor has, as `[{ key, range }]`, longest first. A range is
- * null where it stands on a figure the world has not imported (the shadowy
- * radius, or the reach a dark sense takes when the stat line records none): the
- * creature still has the sense, with no radius to give it.
+ * Every sense this actor has, as `[{ key, range, rangeSource }]`, longest first.
+ * A range is null where it stands on a figure the world has not imported (the
+ * shadowy radius, or the reach a dark sense takes when the stat line records
+ * none): the creature still has the sense, with no radius to give it.
+ * `rangeSource` is whose figure the range is: `"stat"` or `"table"`.
  */
 function sensesOf(actor) {
   const found = [];
   const extras = getMonsterExtras(actor);
   if (extras && hasSenseData(extras)) {
     for (const mode of Array.from(extras.vision ?? [])) {
-      if (mode === "lightless") found.push({ key: "lightless", range: Number(extras.lightlessRange) || lightlessDefaultRange() });
+      if (mode === "lightless") found.push(statSense("lightless", extras.lightlessRange));
     }
     for (const sense of extras.otherSenses ?? []) {
-      if (DARK_SENSES.has(sense?.type)) found.push({ key: sense.type, range: Number(sense.range) || lightlessDefaultRange() });
+      if (DARK_SENSES.has(sense?.type)) found.push(statSense(sense.type, sense.range));
     }
     // Blind with nothing else recorded still navigates — it simply has no
     // number on its sheet, which is not the same as being helpless.
     if (!found.length && Array.from(extras.vision ?? []).includes("blind")) {
-      found.push({ key: "shadowy", range: shadowySenseRange() });
+      found.push({ key: "shadowy", range: shadowySenseRange(), rangeSource: "table" });
     }
     return found.sort(byRange);
   }
@@ -202,11 +203,17 @@ function sensesOf(actor) {
   // checked first — the capability claims what the sense counts as, not how
   // far it reaches, so it never outranks a named shadowy-sense match alone.
   const shadowy = matchesByName(actor, SHADOWY_PATTERN);
-  if (shadowy) found.push({ key: "shadowy", range: shadowySenseRange() });
+  if (shadowy) found.push({ key: "shadowy", range: shadowySenseRange(), rangeSource: "table" });
   if (matchesByName(actor, LIGHTLESS_PATTERN) || (!shadowy && hasCapability(actor, CAP_LIGHTLESS))) {
-    found.push({ key: "lightless", range: lightlessDefaultRange() });
+    found.push({ key: "lightless", range: lightlessDefaultRange(), rangeSource: "table" });
   }
   return found.sort(byRange);
+}
+
+/** A dark sense off a stat block, at its recorded reach or the senses table's default. */
+function statSense(key, recorded) {
+  const own = Number(recorded);
+  return own ? { key, range: own, rangeSource: "stat" } : { key, range: lightlessDefaultRange(), rangeSource: "table" };
 }
 
 /** Is this sense switched off by a condition the creature is currently under? */
@@ -229,7 +236,8 @@ export function hasNightVision(actor) {
 
 /**
  * How this actor's token should perceive:
- * `{ seesInDark, sightRange, visionMode, detection, suppressed }`.
+ * `{ seesInDark, sightRange, rangeSource, visionMode, detection, suppressed }`.
+ * `rangeSource` is null where the creature sees by no dark sense.
  *
  * A creature with several senses looks through its longest, and detects with
  * all of them at their own ranges. See docs/lib/MODEL.md, "Perception:
@@ -263,6 +271,7 @@ export function senseProfile(actor, { litBy = 0 } = {}) {
     return {
       seesInDark: false,
       sightRange: night ? nightReach(litBy) : 0,
+      rangeSource: null,
       visionMode: night ? VISION_MODES.NIGHT : VISION_MODES.BASIC,
       detection,
       suppressed: senses.length > 0,
@@ -273,6 +282,7 @@ export function senseProfile(actor, { litBy = 0 } = {}) {
   return {
     seesInDark: true,
     sightRange: best.range,
+    rangeSource: best.rangeSource,
     visionMode: SENSE_MODES[best.key]?.vision ?? VISION_MODES.LIGHTLESS,
     detection,
     suppressed: false,

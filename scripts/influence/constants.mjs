@@ -81,16 +81,17 @@ export function isReactionMode(mode) {
 
 /**
  * The rows a roller keeps of what its listeners and its opener pushed, as
- * `{label, value, note}`.
+ * `{label, value, note}`, with `blank` and `tip` where the pusher gave them.
  *
  * A zero row adds nothing and says nothing, so it is dropped: a listener that
- * computed a quarter's figure as 0 has nothing to show. The exception is a
+ * computed a quarter's figure as 0 has nothing to show. The exceptions are a
  * NOTE, a row its pusher marked `note: true` to SAY something with no figure
- * beside it (who holds legal authority here). A note never carries a value,
- * so one pushed with a figure is an ordinary row and its mark is ignored. A
+ * beside it (who holds legal authority here), and a row marked `blank: true`,
+ * whose figure is not known. Neither carries a value, so one pushed
+ * with a figure is an ordinary row and its mark is ignored. A
  * note about one item keeps its `itemId`, so a page that draws that item as a
  * row of its own can leave the note out.
- * @param {Array<{label?: string, value?: number, note?: boolean, itemId?: string}>} modifiers
+ * @param {Array<{label?: string, value?: number, note?: boolean, blank?: boolean, tip?: string, itemId?: string}>} modifiers
  */
 export function externalRows(modifiers) {
   if (!Array.isArray(modifiers)) return [];
@@ -98,14 +99,17 @@ export function externalRows(modifiers) {
     .map((m) => {
       const value = Number(m?.value) || 0;
       const note = m?.note === true && value === 0;
+      const blank = m?.blank === true && value === 0 && !note;
       return {
         label: String(m?.label ?? "external"),
         value,
         note,
+        ...(blank ? { blank } : {}),
+        ...(m?.tip ? { tip: String(m.tip) } : {}),
         ...(note && m?.itemId ? { itemId: String(m.itemId) } : {}),
       };
     })
-    .filter((m) => m.value !== 0 || m.note);
+    .filter((m) => m.value !== 0 || m.note || m.blank);
 }
 
 /** The three tones a spokesperson can adopt when attempting to influence. */

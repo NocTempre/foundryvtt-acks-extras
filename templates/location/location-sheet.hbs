@@ -214,7 +214,7 @@
         <button type="button" class="inline-add" data-action="rollLair"
                 {{#unless lair.canRoll}}disabled{{/unless}}
                 aria-label="{{localize 'ACKS-LOCATION.place.lair.rollLabel'}}"
-                data-tooltip-text="{{#if lair.canRoll}}{{localize 'ACKS-LOCATION.place.lair.rollHint'}}{{else}}{{lair.why}}{{/if}}">
+                {{#if lair.canRoll}}data-tooltip-text="{{localize 'ACKS-LOCATION.place.lair.rollHint'}}"{{else if lair.why}}data-tooltip-text="{{lair.why}}"{{else if lair.monsterCite}}data-tooltip-text="{{lair.monsterCite}}"{{/if}}>
           <i class="fas fa-dice-d20"></i> {{localize "ACKS-LOCATION.place.lair.roll"}}
         </button>
         {{#if lair.shelved}}<span class="acks-extras-place-hint">{{lair.why}}</span>{{/if}}
@@ -226,7 +226,7 @@
           <a data-action="openPlace" class="acks-extras-place-name" data-tooltip-text="{{lair.monster.tip}}">{{lair.monster.name}}</a>
           {{/if}}
         </li>
-        <li class="acks-extras-place-row" data-place-uuid="{{lair.group.uuid}}">
+        <li class="acks-extras-place-row" data-place-uuid="{{lair.group.uuid}}"{{#unless lair.monster}}{{#unless lair.why}}{{#if lair.monsterCite}} data-tooltip-text="{{lair.monsterCite}}"{{/if}}{{/unless}}{{/unless}}>
           <span class="acks-extras-place-hint">{{localize "ACKS-LOCATION.place.lair.group"}}</span>
           {{#if lair.group}}
           <a data-action="openPlace" class="acks-extras-place-name">{{lair.group.name}}</a>

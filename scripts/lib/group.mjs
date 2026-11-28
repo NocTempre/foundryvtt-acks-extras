@@ -72,6 +72,9 @@ export {
 
 const loc = makeLoc(GROUP_LANG_PREFIX);
 
+/** A stack's name in a warning: its label, or the empty-row word. */
+const stackLabel = (stack) => stack?.template?.label || game.i18n.localize(`${GROUP_LANG_PREFIX}.emptyStack`);
+
 /** Hooks other modules key off. Namespaced per the family convention. */
 export const GROUP_HOOKS = Object.freeze({
   DEPLOYED: "acksLibGroupDeployed",
@@ -625,6 +628,16 @@ async function rollBodyHp(stack) {
   }
 }
 
+/** Whether a stack has a creature behind it: a prototype uuid or a snapshot of one. */
+const hasCreature = (stack) => Boolean(stack?.template?.uuid || stack?.template?.snapshot?.type);
+
+/** The localized warning for an individuate press that made nobody. */
+export function materializeRefusal(group, stackKey) {
+  const stack = isGroup(group) ? group.system.stackOf(stackKey) : null;
+  if (stack && !hasCreature(stack)) return loc("warn.noCreatureMaterialize", { label: stackLabel(stack) });
+  return loc("warn.noPristine");
+}
+
 /**
  * Turn `n` pristine bodies of ONE stack into roster records in ONE write — the
  * transition that first makes members individual. Each rolls its own HP (a body
@@ -645,7 +658,7 @@ export async function materializeMembers(group, stackKey, n, { names = [], extra
   if (!isGroup(group)) return [];
   const stack = group.system.stackOf(stackKey);
   if (!stack) return [];
-  if (!stack.template?.uuid && !stack.template?.snapshot?.type) return [];
+  if (!hasCreature(stack)) return [];
   const count = Math.min(Math.max(0, Math.floor(n)), group.system.pristineCountOf(stack));
   if (count <= 0) return [];
 
@@ -725,8 +738,7 @@ export async function applyCasualties(group, stackKey, n) {
  * and leaves every other stack to go.
  */
 async function warnNoCreature(group, stack) {
-  const label = stack?.template?.label || game.i18n.localize(`${GROUP_LANG_PREFIX}.emptyStack`);
-  await whisperJudges(group, loc("warn.noCreature", { name: group.name, label }));
+  await whisperJudges(group, loc("warn.noCreature", { name: group.name, label: stackLabel(stack) }));
 }
 
 /**

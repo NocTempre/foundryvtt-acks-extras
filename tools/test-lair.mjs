@@ -235,8 +235,8 @@ await ok("a lair side that counts units, states no count, or belongs to a templa
   assert.equal(planLair(null, "wilderness").reason, "notImported");
 });
 
-await ok("every reason a lair gives has its words, and the words name the unit they were given", () => {
-  for (const reason of LAIR_REASONS) assert.ok(lairWhy(reason, { count: "4d4 troops", unit: "troops" }).length > 0, reason);
+await ok("every reason a lair gives but a monster not imported has its words, and the words name the unit they were given", () => {
+  for (const reason of LAIR_REASONS) assert.equal(lairWhy(reason, { count: "4d4 troops", unit: "troops" }).length > 0, reason !== "notImported", reason);
   assert.match(lairWhy("units", { count: "4d4 troops", unit: "troops" }), /troops/);
 });
 
@@ -396,11 +396,11 @@ await ok("a lair counted in units makes no group, tells the Judges once, and rem
   assert.equal(place.flags[MODULE_ID].lair.noted, "units");
 });
 
-await ok("a lair whose monster is not imported says so, and rolls once it is", async () => {
+await ok("a lair whose monster is not imported says nothing, and rolls once it is", async () => {
   const place = lairPlace({ of: "zz.later", name: "Place 9" });
   const notes = lairNotes().length;
   assert.equal((await rollLair(place)).reason, "notImported");
-  assert.equal(lairNotes().length, notes + 1);
+  assert.equal(lairNotes().length, notes);
   stock(monster({ id: "zz.later", name: "Later", encounter: LINES }));
   const result = await rollLair(place);
   assert.equal(result.ok, true);

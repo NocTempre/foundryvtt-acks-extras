@@ -164,9 +164,9 @@
       <legend data-tooltip="{{localize 'ACKS-INFLUENCE.external.hint'}}">{{localize 'ACKS-INFLUENCE.external.legend'}}</legend>
       <ul class="influence-external-list">
         {{#each externalModifiers}}
-          <li class="influence-external-mod">
+          <li class="influence-external-mod"{{#if this.tip}} data-tooltip-text="{{this.tip}}"{{/if}}>
             <span class="influence-external-label">{{this.label}}</span>
-            {{#unless this.note}}<span class="influence-external-value">{{numberFormat this.value sign=true}}</span>{{/unless}}
+            {{#unless this.note}}{{#unless this.blank}}<span class="influence-external-value">{{numberFormat this.value sign=true}}</span>{{/unless}}{{/unless}}
           </li>
         {{/each}}
       </ul>

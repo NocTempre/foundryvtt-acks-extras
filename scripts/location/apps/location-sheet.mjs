@@ -1303,7 +1303,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     scene?.view?.();
   }
 
-  /** Roll this lair's encounter on the wilderness line; a refusal is said on the sheet and the group opens from its row. */
+  /** Roll this lair's encounter on the wilderness line; a refusal that has words is said on the sheet and the group opens from its row. */
   static async #onRollLair() {
     const result = await rollLair(this.actor);
     if (!result.ok && result.text) ui.notifications.warn(result.text);
