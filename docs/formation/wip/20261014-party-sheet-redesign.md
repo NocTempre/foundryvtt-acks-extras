@@ -2,9 +2,9 @@
 
 **Status: PROPOSAL — NOT IN EFFECT.** A first-round design answering the
 owner's 2026-10-14 feedback on the shipped party sheet (11.2.0). Nothing below
-is MODEL until adopted. As each phase lands, its substance moves into
-`docs/formation/{MODEL,DECISIONS,ROADMAP,TESTING}.md` (and `docs/vehicles/`,
-`docs/battlemap/`, `docs/lib/` where named) and this file is deleted with the
+is in effect until adopted. As each phase lands, its rulings move into
+`docs/formation/DECISIONS.md` and its unbuilt rows into `ROADMAP.md` (and
+`docs/vehicles/`, `docs/battlemap/`, `docs/lib/` where named) and this file is deleted with the
 last of them (`.claude/rules/docs-doctrine.md`, wip lifecycle). The owner
 answered the first round's questions on 2026-10-14 (§8); the surfaces below
 carry those answers.
@@ -60,52 +60,11 @@ not a UI change, it is a correctness fix the UI then shows.
    an open ruling in `docs/vehicles/DECISIONS.md` that is not there; formation
    DECISIONS 2026-08-29 (Lost) answers it.
 
-**Phase 0 landed 2026-10-15 (d3c9edc): defects 1 to 4 and 6, the day-change
-watcher, the *Calendar seasons* setting and the locked season select; walked
-live (TESTING, *The day change*). Defect 5 stays for phase 3.**
-
-**Phase 1 landed 2026-10-16 (db20994): the frame (band in the header, the one
-set of rails with the Key legend, the plate, pill tabs named by domain, each
-mode's actions at its tab's head, the Judge part a GM seat's only), part-root
-scroll, the ratio; walked live on both seats (TESTING, *The frame*). What it
-leaves is ROADMAP, *The party sheet: what the frame leaves*.**
-
-**Phase 2a landed 2026-10-16 (7a59357): the country read off the map
-(`countryAt`; the brush's territory and climate layers; water walls; the
-scene's country), `travelOf`'s resolution with provenance, the Judge's
-overrides and declarations on the Judge tab, the Country cards; the review's
-fixes landed with it (an overridden ground takes its encounter table, a paused
-journey follows its token, a declaration clears). Walked live on both seats
-(TESTING, *The country*; battlemap TESTING, *The country's layers and water*).
-What it leaves is ROADMAP, *The arrival on another scene* and *The cadence
-carry across territories*.**
-
-**Phase 2b landed 2026-10-16 (22fe69c): the plate's drawing, Where they are
-and Shift the truth, the navigation throw at the day's first step off a road
-(keyed on the calendar day and the End-day count together), the card's Begin
-at the belief, What the party is shown, Navigation, quietly, the hex stock's
-age; the read-only review's fixes landed with it (DECISIONS 2026-10-16, *The
-day is keyed twice, the stock says its age, and the card's Begin is the
-throw's own opening*). Walked live on both seats, 67 of 67, and the GM seat
-booted under a recorder with no init, setup or ready error (TESTING, *The hex
-the party is shown*). What it leaves is ROADMAP: the day's claim across two
-GM clients, the plate's crop off a background that does not fill the scene,
-and the faked reveal when the active GM is viewing another scene. The guide's
-lost-episode shots (v8.1.0) show the old Begin wording and are the next
-release's to re-take.**
-
-**Phase 3 landed 2026-10-31: `formation/conveyance.mjs` (the offers, the pin,
-the group's presses and Undo, the dawn and the join), the mode read off the
-attachments, the pace line and the five tiles on every seat, each member's row
-on the Order tab, the `conveyance` relay, and a pace that reads the same on a
-seat owning only part of the party (DECISIONS 2026-10-31, *What carries a member
-is arranged, and the mode is read off it*). Walked live on both seats, 46 of 46
-(TESTING, *Conveyance*). Two readings differ from the above: a tile outranks a
-pin, the plan's reading over the canvas's, and the GM's client writes the pin
-with its ride, so §4a's "written by the actor's owner" no longer holds. What it
-leaves is ROADMAP: a carrying rule on another seat, and a free carrier across
-parties. Any guide shot of the Movement section still shows the old select and
-is the next release's to re-take.**
+**Phases 0 to 3 landed** (`d3c9edc`, `db20994`, `7a59357`, `22fe69c`, and
+phase 3 on 2026-10-31); phases 4 to 6 of §7 are not built. What the landed
+phases left is in formation ROADMAP. Two readings of phase 3 differ from the
+text below: a tile outranks a pin, and the GM's client writes the pin with its
+ride, so §4a's "written by the actor's owner" no longer holds.
 
 ## 2. Principles
 

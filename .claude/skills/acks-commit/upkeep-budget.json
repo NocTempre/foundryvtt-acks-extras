@@ -1,0 +1,6 @@
+{
+  "checks": { "ceiling": 99255, "slack": 200 },
+  "importerChecks": { "ceiling": 35449, "slack": 1500 },
+  "docs": { "ceiling": 18545, "slack": 300 },
+  "plans": { "ceiling": 4314, "slack": 300 }
+}

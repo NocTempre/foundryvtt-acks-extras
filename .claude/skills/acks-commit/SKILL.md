@@ -30,6 +30,13 @@ repo's own voice (`acks-hotfix`, "Voice", for a fix), and `change.json`:
 - **A change that touches no gated file takes `"gate": []`**: docs, `.claude/`
   text, `CHANGELOG.md`. Nothing offline reads them and the default gate is
   minutes. Where `package.json` names no gate, `gate` lists the commands.
+- **Checks and documents are held to a budget.** The tool refuses a change
+  that adds a new suite, walk or document, or more lines of them than of
+  product past 40, unless `"asked"` quotes the owner's ask and the commit
+  message holds the same words. It refuses a change that takes a count over
+  its ceiling in `upkeep-budget.json` whatever is quoted: delete what is
+  finished, or raise the ceiling in the same change with the owner's ask.
+  Where it names a lower ceiling to set, set it and run again.
 
 Finish the wording first; every edit after the gate costs another gate.
 

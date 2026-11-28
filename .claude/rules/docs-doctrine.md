@@ -42,8 +42,8 @@ other points at it; a pointer is not duplication.
 - `docs/<feature>/wip/` — in-flight audits/plans/proposals only. When the
   work lands, its rulings move into DECISIONS, its unbuilt rows into ROADMAP, and **the artifact is
   deleted in the same session** — a wip file that outlives its work reads as
-  design intent when it is history. Nothing permanent is named AUDIT, PLAN
-  or PROPOSAL.
+  design intent when it is history. A plan carries no results (`CLAUDE.md`,
+  "Sizing the task"). Nothing permanent is named AUDIT, PLAN or PROPOSAL.
 
 **One feature-slug vocabulary**, shared by `docs/<feature>/`,
 `docs/releases/v*/<slug>.png` and `docs/guides/<slug>.md`. Never "henchmen"

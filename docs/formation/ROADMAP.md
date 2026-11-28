@@ -141,7 +141,7 @@ leave the module; the rest are inventoried" (2026-09-02).
   - **S25:** the balance save when a member on a ledge is damaged.
 
   The architect's S26 ruling, the S20/S24/S25 briefs and the slice order are
-  in the dungeon close-out plan, §19 (`wip/20261116-dungeon-closeout-plan.md`).
+  in the dungeon close-out plan, §12, "Batch 3: parked" (`wip/20261116-dungeon-closeout-plan.md`).
   The three boards (MtnJudge, MtnPlayer, Balance) are approved, in the
   crossing canvas's "Batch 3" row. The owner's answers to OQ-A, OQ-B and OQ-C
   are in DECISIONS 2026-11-19, "The crossing rules' three owner answers".
@@ -149,10 +149,10 @@ leave the module; the rest are inventoried" (2026-09-02).
   `crossing.mjs` builds the climb target's source itself, without the `cite`
   that `resolveCheck` now carries (T-0683, `8b285f48`). A climb figure's
   tooltip therefore ends on the Spelunking page and never on the page of the
-  skill that supplied the figure. It is built with S20 and S24 (plan §19).
+  skill that supplied the figure. It is built with S20 and S24 (plan §12).
 - **What close-out batch 2 left for next week.** The owner, relayed:
   "anything left on batch 2 is moved to next week with batch 3... Close out
-  what's in flight." Batch 2 landed and walked (plan §20). What is left:
+  what's in flight." Batch 2 landed and walked. What is left:
   - **A Judge's Lock past a hard trap refusal (T-0686).** `lockForJudge`
     treats every `trap:<reason>` as soft, since `HARD_REASONS` lists none, so
     a Judge can lock a Trapbreaking row on a trap already disarmed, spent,

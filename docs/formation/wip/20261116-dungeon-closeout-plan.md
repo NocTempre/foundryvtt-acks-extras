@@ -12,11 +12,10 @@ substance moved into MODEL, DECISIONS, ROADMAP and TESTING
 ## 0. How the plan is used
 
 Each phase is a clean session and its own orchestrator (CLAUDE.md, "Sizing the
-task"). It reads this file, runs its own agents, appends a results section
-(exercised live, checked offline only, not checked; commits by sha; fixtures by
-marker), corrects the next phase's start prompt, and reports to the owner. It
-starts no session that reports back to it. Nothing may live only in a
-session's context.
+task"). It reads this file, runs its own agents and reports to the owner. A
+slice that lands leaves this file in the landing change, and nothing is
+appended as results: the commits say what landed. It starts no session that
+reports back to it.
 
 Before any phase fans work out it lists the sessions, reads the running ones'
 latest turns, reads `main`'s dirty paths and each open topic's changed files,
@@ -223,22 +222,22 @@ ones its slices need, once, and builds what they do not touch meanwhile.
   penalty sizes or types a larger one, and ticks the conditions as the reason.
   (b) The Judge types the penalty; the imported sizes show in the tooltip. (c)
   Keep a price per condition, which the page does not print. Recommended: (a).
-  **Answered 2026-11-17: (a)** (§13, "Owner answers").
+  **Answered 2026-11-17: (a)** (§12, "Carried from the results").
 - **OQ2, the Cat Burglary no-fall (A2, B11).** RR ch. 6 and RR ch. 3 state it
   differently. (a) Ch. 6 governs on this surface. (b) Ch. 3 governs. (c)
   Either route exempts, and ch. 3's extras apply. **Answered 2026-11-17:
-  (a)** (§12, "Phase 3's questions").
+  (a)** (§12, "Carried from the results").
 - **OQ3, where the Spelunking grid and its prose disagree (A2, A4).** (a) The
   grid governs. (b) The prose governs. (c) Clause by clause, the stricter.
-  **Answered 2026-11-17: (c), applied to conditions only** (§12, "Phase 3's
-  questions").
+  **Answered 2026-11-17: (c), applied to conditions only** (§12, "Carried
+  from the results").
 - **OQ4, Mountaineering without its kit (A4, B11).** (a) The ch. 3 rule
   applies everywhere. (b) Only where a ch. 6 cell names gear. **Answered
-  2026-11-17: (a)** (§12, "Phase 3's questions").
+  2026-11-17: (a)** (§12, "Carried from the results").
 - **OQ5, which Acrobatics terms the landing save takes.** (a) The ch. 6 term
   only, read from the item's situational effect. (b) Both ch. 3 terms. (c) The
   ch. 6 term plus the class-level term. **Answered 2026-11-17: (a)** (§12,
-  "Phase 3's questions").
+  "Carried from the results").
 - **OQ6, the archived DECISIONS entries that state figures (C9).** (a) Leave
   them. (b) Amend the frozen archive. (c) Run the leak procedure.
 - **OQ7, what the UI pass covers.** (a) The crossing surface and the
@@ -566,7 +565,7 @@ feature is not reported built until that walk has run.
 
 ### Phase 2: the round rules
 
-OQ1, OQ8, OQ9 and OQ10 were answered on 2026-11-17 (§13, "Owner answers"), so nothing in this phase waits on the owner.
+OQ1, OQ8, OQ9 and OQ10 were answered on 2026-11-17 (§12, "Carried from the results"), so nothing in this phase waits on the owner.
 
 **Design approved 2026-11-17.** `ui-layout.md` "Design before build" was
 synced after this plan was written, so Phase 2 drew its surface first: six
@@ -592,7 +591,7 @@ built to those boards.
 
 ### Phase 3: the windows it joins, and the proficiency terms
 
-OQ2 to OQ5 were answered 2026-11-17 (§12, "Phase 3's questions"); it asks
+OQ2 to OQ5 were answered 2026-11-17 (§12, "Carried from the results"); it asks
 none of them again, and S24's brief puts OQ11. The UI slices are §10's findings.
 
 | Id | Tree | Agent | Scope | Closes | Blocked on |
@@ -644,9 +643,9 @@ run in that order; the rest share only `lang/en.json` and
 
 | Id | Tree | Agent | Scope | Closes | Blocked on |
 |---|---|---|---|---|---|
-| U14 | `main` | implementer | The Skill audit's mechanics: an id per party, a re-render when the party or an ability item changes, the scroll on a part root, `PressFocus`, sizes off the ramp, columns that scroll and do not clip. `tools/live/formation-audit.mjs` finds the window by its new id. **Done**: `c3bce7a2`, and `b388e2cd` for what the walk found; `formation-audit` 47 of 47 (§14). | §10 Skill audit 1-4, 11-15; Skill tab 5 | nothing |
-| U15 | `main` | implementer | The audit's and the Skill tab's figures and names: one cited-parts helper shared with `rollCheckFor`; names on the Used-for selects and check names in their options; the Sheet target and the progression table with their sources; core's tooltip in place of `title`. **Done**: `a55dd9c5`, and `736dccfa` for what the walk found; `formation-audit` 60 of 60, twice (§15). | §10 Skill audit 5, 6, 8, 9, 10; Skill tab 1-3 | U14 |
-| U16 | `main` | implementer | The trap sheet and the trap zone's config: the level strip's state in text; the pit's damage with its parts, and its page reference alone when a part is not imported; the trigger band shown with its source; a scrolling part root; the State select's labels and the `known` field's label. **Done**: `eb51e9b2`; `formation-trap-sheet` 23 of 23 (§14). | §10 Trap sheet 1-8; configs 1, 2 | nothing |
+| U14 | `main` | implementer | The Skill audit's mechanics: an id per party, a re-render when the party or an ability item changes, the scroll on a part root, `PressFocus`, sizes off the ramp, columns that scroll and do not clip. `tools/live/formation-audit.mjs` finds the window by its new id. **Done**: `c3bce7a2`, and `b388e2cd` for what the walk found; `formation-audit` 47 of 47. | §10 Skill audit 1-4, 11-15; Skill tab 5 | nothing |
+| U15 | `main` | implementer | The audit's and the Skill tab's figures and names: one cited-parts helper shared with `rollCheckFor`; names on the Used-for selects and check names in their options; the Sheet target and the progression table with their sources; core's tooltip in place of `title`. **Done**: `a55dd9c5`, and `736dccfa` for what the walk found; `formation-audit` 60 of 60, twice. | §10 Skill audit 5, 6, 8, 9, 10; Skill tab 1-3 | U14 |
+| U16 | `main` | implementer | The trap sheet and the trap zone's config: the level strip's state in text; the pit's damage with its parts, and its page reference alone when a part is not imported; the trigger band shown with its source; a scrolling part root; the State select's labels and the `known` field's label. **Done**: `eb51e9b2`; `formation-trap-sheet` 23 of 23. | §10 Trap sheet 1-8; configs 1, 2 | nothing |
 | U17 | `main` | architect, then implementer | The party token's HUD: a named button; `addTokensToParty` as the `architect` rules it against the 2026-11-14 ruling and formation's MODEL. `module.mjs` is shared with S1, S11, S13 and `topic/summons-formation`: check them first. The picker's part is done: on the owner's "Fix it now" (2026-11-16) `dbdf1ecf` put both openers of the picker on `marching-templates.mjs` `carryOutPick`, walked by `formation-marching-picker`, 19 of 19 on the GM seat. | §10 HUD 1, 3 (2 closed by `dbdf1ecf`) | the ruling |
 | U18 | `main` | implementer | The Walls and Regions layers: the wall's trap row names its trap, opens it and takes it off; the canvas drop is tested by seat; the two tools told apart; the door tool's `order`; the Place row's button named. | §10 Walls 1-5; configs 5 | U1, U3 |
 | U19 | `main` | implementer | The experience dialog: the gain's parts, the unread adjustment's page reference where it can be hovered, a re-read at confirm, a total below nothing refused; the two unescaped names; the overview's `title`. | §10 small dialogs 1-5, 7, 8 | U2 |
@@ -1067,1099 +1066,99 @@ outcomes" with the lowest face rigged; S2 in "The Spelunking outcomes" step 2;
 S3 in the same section; S4 in "Jumping, the fall, the Spelunking table"; U0 as
 a hover pass over the six controls.
 
-## 12. Start prompts
+## 12. Results
 
-A phase corrects the next one's prompt before it ends.
+The start prompts and per-phase results were cut on 2026-11-28 and are in git
+history at 53dff726.
 
-The planning session closed on 2026-11-17 and answers nothing further. Each
-later phase is started by the session managing the walk lanes, from the
-"Phase 2 and later" prompt below, once the phase before it has appended its
-results.
+### Carried from the results
 
-**The phase session's model.** `claude-opus-5-5`. The design is ruled and
-every slice is briefed, so the session's own work is dispatching, reading
-diffs against the word and value rules, landing, and driving the walk: review
-and judgment on a settled design, which does not need the planning session's
-model. Its agents take their definitions' models with no override.
+**Status as of 2026-11-19** (ids only; no result records S10, U4 to U13, U17
+to U20, S21 to S23, S27 or S28 as built):
+- Landed and walked on `main`: S1 to S9, S11 to S19, U0, U1 (door half U1d,
+  trap half U1t), U2, U3, U14 to U16, W, R-DC1, R-DC2, R-DC3, R-DC5, R-DC6, D1,
+  D2, T1, R2, H0, H3, H4, P3.
+- Parked and unbuilt: S26, S20, S24, S25 (below).
+- Not started: §7 rows 5 and 6, Phase 3b and the rest of 3c.
 
-### Phase 1
+**Owner words that rule, and are in no DECISIONS file.**
+- 2026-11-17, OQ1, OQ8, OQ9, OQ10: "1a 8a 9a 10b". OQ1 (a): the Judge picks an
+  imported penalty size or types a larger one, ticking the conditions as the
+  reason (S11). OQ8 (a): the attempt rolls the distance's die, the footing
+  follows, the verdict still shown first (S19). OQ9 (a): a prompt card at the
+  member's turn whose button throws (S13, S15). OQ10 (b): S7's shipped
+  audience stands. All built.
+- 2026-11-17, OQ2 to OQ5: "Yes, all four", taking 2a, 3c (conditions only), 4a
+  and 5a. The S20, S24 and S26 briefs below apply them.
+- 2026-11-18, OQ11, whose level an assisted member throws at on the rappel and
+  the crawl: "Mountaineer's level". The member throws at the assisting
+  mountaineer's level, per RR ch. 3 Mountaineering (p. 115); RR ch. 6's two
+  sentences giving the member's own level (p. 269) are not followed. DECISIONS
+  records it in S24's change, which is owed.
+- Standing approval, "Yes, standing approval": a session may fold any review
+  commit that removes page wording into the commit it fixes, on an unpushed
+  topic branch only, and records the old and new ids in its plan.
 
-> You are the Phase 1 session of the dungeon close-out in
-> `C:\Proj\foundryvtt-acks-extras`, and its orchestrator. Read
-> `docs/formation/wip/20261116-dungeon-closeout-plan.md` whole before anything
-> else; it is the only hand-over. Read `CLAUDE.md`, `.claude/rules/` and
-> `C:\Proj\acks-rules\TEST_ENVIRONMENT.md`.
->
-> Build §9's Phase 1: S1, S2, S3, S4, U0 and S5 in `main`'s tree, in that
-> order, each landed with `acks-commit` as it passes; then
-> `acks-branch sync dungeon-closeout`, and S6, S7, S8, S9 in the worktree
-> `C:\Proj\foundryvtt-acks-extras.dungeon-closeout`, committed there by hand
-> and landed once with `acks-branch land dungeon-closeout`. One slice, one
-> fresh `implementer`, started with no model override; its brief is the
-> slice's row, the sections of the plan it rests on, its files by symbol, its
-> acceptance with the mutation, and the reporting rule that no printed value,
-> rule sentence or shelf path enters a tracked file. A slice that meets a
-> design question stops and goes to an `architect`. Review every diff yourself
-> for the word and value rules before it lands. S5 goes to `doc-scribe`.
->
-> Before the first agent and before each topic slice: list the sessions, read
-> the running ones' latest turns, `main`'s dirty paths and each open topic's
-> changed files (§2 names the peers), and say in one line what you found.
-> `docs/importer/ROADMAP.md` is a peer's.
->
-> When S6 to S9 have landed, find out who is seated, re-import the Rulebook's
-> tables in the test world (§11 step 0), walk the S1 to S4 and U0 sections
-> §11 names, then walk §11 on `main` yourself in the Foundry pane, with a real
-> player seat; do not hand the walk to an agent. Register §10's
-> door finding 4 on the bug-intake ledger. Then append "Phase 1 results" to
-> the plan (exercised live, checked offline only, not checked; commits by sha
-> and whether pushed; fixtures by marker), correct Phase 2's prompt, and
-> report to the owner with OQ1, OQ8, OQ9 and OQ10 put as lettered questions.
-> Push nothing. Cut no release: the next minor is held by the owner.
+**Open owner questions (S13).**
+- A Player's drowning row: the board draws no Rescuer, Sinks or Vulnerable;
+  the build shows all three, since a Player names a rescuer. Keep or hide?
+- A Judge's Rescuer select lists down, detached and busy members with no
+  marker beside them. A marker is a UI change and waits on a design.
 
-### Phase 2 and later
-
-> You are the Phase N session of the dungeon close-out in
-> `C:\Proj\foundryvtt-acks-extras`, and its orchestrator. Read
-> `docs/formation/wip/20261116-dungeon-closeout-plan.md` whole, the last
-> phase's results first. Ask the owner the questions §9 lists for this phase,
-> once, and build what they do not touch meanwhile. Otherwise as Phase 1's
-> prompt: one slice, one fresh agent of the kind §9 names; the peer check
-> before every fan-out; your own review, landing and walk; results appended;
-> the next prompt corrected.
-
-**Phase 2's corrections, from Phase 1's walk.** The Phase 2 session also
-reads these before its first agent:
-
-- The owner was put OQ1, OQ8, OQ9 and OQ10 in Phase 1's report. Answers given
-  since are recorded under §13; ask only the ones still open.
-- `topic/summons-formation` has landed and closed, so S13's check reads
-  `main`. `topic/dungeon-closeout` is landed and open: `acks-branch sync
-  dungeon-closeout` before S12.
-- The test world runs parallel walk lanes. Take the lane the managing session
-  assigns: export its `SEAT_GM`, `SEAT_PLAYER`, `CAPTURE_PORT_GM` and
-  `CAPTURE_PORT_PLAYER`, and set `FIXTURE_OWN` where a peer may drive the same
-  fixtures. A failure that shows only with other lanes up is checked again
-  alone before it is called a bug.
-- The crossing walk is a hand walk: no `tools/live` walk drives it. The pane
-  must be the active GM for its die rig to reach a relayed player throw, and a
-  hidden pane throttles its timers (Phase 1's froze once); timing and focus
-  checks run on a driver seat.
-- Ledger rows T-0638 to T-0641 (§13's W2, W3, W4, W7) are fixes to the shipped
-  surface: written in `main`'s tree, by one `implementer`, before S12.
-- S10's shot is of a crossing a user set up through the section; Phase 1's
-  fixtures (§13) are API-built and are not shot.
-
-**The next start, from Phase 2's results (§16).** The owner capped Phase 2
-on 2026-11-17 at the unpushed work it had landed, and asked for build-ahead
-meanwhile. The managing session starts the next session on the topic from
-the "Phase 2 and later" prompt; it also reads these before its first agent:
-
-- What lands waits for the owner's minor. A slice is built to an offline
-  green on `topic/dungeon-closeout` and committed there; nothing is landed
-  on `main` until the managing session says the minor is tagged. Then
-  `acks-branch sync dungeon-closeout`, the full gate on the tip, the land,
-  and the walk on `main`.
-- Phase 2's remaining slices come first, in this order: S13 (built on
-  S12's logic, `982eee0a`), S15, S16, S17; then Phase 3's. S10 waits for a
-  walk on `main` of a crossing a user set up, so it follows the first land
-  after the minor. Phase 3's S20 and S24 read S16's pace pick.
-- S12's full gate has not run on its tip: run it before S13 starts. S12
-  left S13 the stepping questions B13 owns: where a round's throw leaves a
-  swimmer, how a swimmer gets across, who counts `drownedRounds` and when
-  `left` reaching 0 ends it, a rescuer's cost and who may rescue, and what
-  each pace allows. S13's brief reads B13 against the page; a question the
-  page leaves open goes to an `architect`, not to the implementer.
-- OQ2 to OQ5 are answered (below); OQ11 is put in S24's brief.
-- Re-run rigged, on a lane with no other GM seated, the Player-relayed
-  presses §16 records as unrigged (step 5, 11j), and walk the relayed
-  landing save and 11k there too.
-- Formation's `apiVersion` is 31 on `main` and 32 on the topic. A
-  topic-side gate can rewrite `tools/importer/cookbook-stamp.json`; restore
-  it before `land`, which refuses a dirty worktree.
-- The CPU is shared with release walks: no full gate in the worktree while
-  the managing session says a walk holds the machine.
-
-### The next start, from the landed close-out and obstacle regions (2026-11-18)
-
-This start supersedes "Phases 3–4 (door figures to importer)" in the
-managing session's queue. That label was shorthand: by §9, Phase 3 is U1,
-U2, U3, S26, S20, S24 and S25, and the door import is §7 rows 3–4, inside
-Phase 4. No slice below has a build commit on `main` yet.
-
-- **When it starts.** It takes batch 1 of the table below, after obstacle
-  regions frees the formation lane. Batch 1 shares no file with an
-  obstacle-regions slice except `module.mjs`, so the managing session may
-  start it earlier as a lane of its own.
-- **Later batches.** Batch 2 waits until H0 and P3 have landed, and batch 3
-  until H3 and H4 have. Rows 5–6, 3b and the rest of 3c go to later
-  sessions. *Corrected 2026-11-19 (§18):* H0 (`7d26b616`), P3
-  (`3d74d294`) and H3 (`0da6368f`) are on `main`, so batch 2 may start;
-  H4 is still only a ROADMAP row, so batch 3 waits. W is done (T-0669,
-  `8583a950` and `63588364`). R-DC2 now goes into H0's landed
-  `sweepForTraps` rather than its hunks, and U1t reads P3's thing
-  placements through `allPlacements`. T-0677's open half, `attemptDisarm`,
-  rides U1t.
-- **Scene search.** Its S2 waits on R-DC1 to R-DC3, so this batch unblocks
-  it.
-- **Setup.** Run `acks-branch sync dungeon-closeout` first; the build-ahead
-  hold is lifted ("Minor release is after all are merged.").
-- **Landing.** A group lands on the managing session's "your turn" and is
-  walked on `main`. U1, U3 and row 2 each ride a group of several commits,
-  walked once (`shared-tree.md` allows it on a topic). U2 and W stay in
-  `main`'s tree and are written inside an integration turn.
-- **Before each fan-out**, read `topic/obstacle-regions`' commits and dirty
-  files. Before D1, also read the importer-books worktree's.
-- **Design.** Draw every board below in one `/design` round
-  (`ui-layout.md`). A slice waits for the owner's feedback on its own board.
-- **Checks.** Agents run targeted suites; `land` runs the full gate
-  (`full-gate-guard.mjs`).
-- **Debts from the `4d32132a` walk:**
-  - W, below.
-  - Recheck the turn-0 prompt that never posted, and the party left in
-    combat after its combat was deleted. Do it alone on one lane, with the
-    walker as primary GM.
-  - Rerun step 5, 11j and 11k with the dice rigged.
-  - Work through the walk's "Not checked" list.
-  - Shoot S10 from a crossing a user sets up.
-
-| Batch | Id | Scope | Agent | Board | Walk (TESTING) | Waits on |
-|---|---|---|---|---|---|---|
-| 1 | W | Crossing wording: "1 stretches" and "1 misses"; "not yours to throw for". The no-steps penalty tooltip becomes the page reference alone. Q6's base label is checked against `resolveCheck`. | implementer | no | Squeeze rows Q6; Rounds spent | `crossing.mjs` free of H3 and H4 |
-| 1 | R-DC1 | `doors.mjs` `revealSecretDoor(wall)` | implementer | no | One reveal, both seats | none |
-| 1 | R-DC3, R-DC6 | `turn-plan.mjs` `optionLabel`, `reasonText`, `resolvePlanRound`. DECISIONS supersedes 2026-11-11 in part (scene search Q2 "B"). | implementer ×2 | no | The turn plan | `topic/spell-effects`' diff |
-| 1 | A0 | Rulings, read-only (below) | architect | none | none | none |
-| 1 | D1 | Door and Strength windows in `importer/books/rr/table-recipes.mjs`; `formation-binding.mjs` `PRODUCES`; `expectTables`; `test-formation-binding` and `test-recipe-content`; an `upgrading` fragment | implementer | no | "The delve's figures, imported" | A0 |
-| 1 | D2, U3, U1d | `doors.mjs` loses its printed names and inline magnitudes. `door-app.mjs`, `door.hbs`, `party-rolls.mjs` and `squeezing.mjs` change, and `test-formation-flows`, `test-crossing`, `test-skill-audit-roll` and `live/formation-steps.mjs` move onto invented figures. Also: `apiVersion`; ROADMAP §6; U3's basher and partners; U1's door half. | implementer ×3 | door window | Steps 13, imported and blanked; party bash; Q6; §10's door look | D1 |
-| 1 | U2 | Strip, player actions, one Trapbreaking opener; `planLock` warns the Judge | implementer | Dungeon tab | The turn plan, player seat | none |
-| 2 | R-DC2, U1t, R2 | `trap-zone.mjs`, `trapbreak-app.mjs`, `player-requests.mjs`, `lib/sockets.mjs` | implementer ×3 | Trapbreaking (U1t) | Steps 8 and 11, real player seat | H0 and P3 landed. **Landed and walked 2026-11-19** (§20) |
-| 3 | S26→S25, S20→S24 | As §9, with an architect first for S26. **Parked 2026-11-19 out of the minor** (§19) | per §9 | S20, S24, S25 (approved) | The crossing | the next week's start (§19) |
-
-**Files shared with obstacle regions.**
-- `trap-zone.mjs`: R-DC2 goes inside H0's `sweepForTraps` hunks, and U1t and R2 edit `attemptDisarm` and `askDischarge`.
-- `module.mjs`: D1 edits `expectTables`, and D2 moves `apiVersion`.
-- `docs/formation/MODEL.md`: keep both sides on rebase.
-
-Inferred from the plan rows, not from code:
-- P3 collides with U1t, because it reaches `trapbreak-app.mjs` through a new placement kind.
-- H3 and H4 edit `crossing.mjs`, which S20, S24, S25 and S26 also edit.
-- B3's `district-tools.mjs` is U18's file.
-
-**A0 rules on these, read-only:**
-- **The bash target's owner:** `resolveCheck` Dungeonbashing, as `equipment/locks.mjs` `bashOpen` does, or a window on RR ch. 6.
-- **The Strength factor:** RR ch. 1 lies outside the formation document's `source.pages`. While the factor is unread, every Dungeonbashing throw refuses: the door, the party check and the squeeze push.
-- **A shared reader for the general automatic-failure band**, which U1t and the door both need.
-- **The door grid:** imported rows, with no default kind.
-- **The refusal:** the 2026-08-30 clause that bash and batter "say so" is superseded in part by the 2026-11-14 blank rule.
-- **R2's question to the thrower's seat:** it needs a per-user call, since `lib/sockets.mjs` exports only `executeAsGM`.
-
-**Owner-facing questions**, after a rules lookup has failed to answer each:
-- **OQ11:** whose level an assisted member throws at.
-- **BQ1:** who handles a door's lock: formation registers key and pick, equipment extends `locks.mjs`, or the row is deleted.
-- **OQ6:** what happens to archived entries that state figures.
-
-### A0 results (architect, 2026-11-18, read-only)
-
-Page checks were made against the printed RR. Figures are named by role and
-page, never by value.
-
-1. **Bash target:** `resolveCheck(actor, PARTY_CHECKS.dungeonbashing)`.
-   - RR ch. 3 (p. 105) and RR ch. 6 Doors (p. 267) print the same target,
-     and core stores it per character (`adventuring.dungeonbashing`).
-   - D1 imports no target. A window on p. 267 was rejected, because it would
-     give the figure two owners.
-   - Guard a null actor: monsters have no `adventuring` field. D2 looks up
-     how a monster throws in MM ch. 1.
-2. **Strength factor:** a window on RR p. 267, which is already inside
-   `source.pages`.
-   - This corrects §7's false-sentences item 2 and the A0 bullet above.
-   - `bashStrBonus` stays the one reader; qualify In-force row 11 in the same
-     change.
-   - D1 adds **p. 266**, where the door grid and the Opening Doors table sit.
-3. **Automatic-failure band:** no reader exists.
-   - Add `scripts/lib/throws.mjs`, shaped like `lib/defenses.mjs`: a
-     lib-owned `throws` document with a window on RR p. 10, read with
-     `take: "band"`.
-   - Exports: `isAutoFail(natural)` (true, false or null), `dieFloor()`, and
-     a cite.
-   - The natural die is read before the target. With nothing imported, the
-     target alone decides, per the 2026-11-16 entry.
-4. **Door grid:** imported rows, no default kind.
-   - `DOOR_KINDS` and the `ironBanded` default go.
-   - Rows are keyed by ordinal plus label, since two rows share a name.
-   - Batter is owned by each row's notes cell: parse unit and tool, else null.
-   - AC and SHP are not imported, since they have no reader.
-   - Old stored keys read as unset.
-5. **Refusal:** the 2026-11-14 blank rule supersedes 2026-08-30 in part.
-   D2 writes this DECISIONS entry and qualifies In-force row 10 in the same
-   change:
-   > ## 2026-11-18 — An unimported door figure leaves bash or batter blank
-   > **Supersedes** (in part) *The door numbers are content, and move behind the registry (2026-08-30)*: bash and batter "report that no door table has been imported", the `doors` document route, and the bash target as an import. **Evidence:** the template's 2026-11-14 "A field with nothing imported stays blank"; the target is the character's Adventuring throw.
-   > **Ruled.** A bash missing a term it applies is not thrown: needs blank, Bash disabled, tooltip RR p. 267; callers get `{ok: false, missing}`, never "incapable". A door with no imported row shows no batter (RR p. 266). No message says so. A construction no axe beats still refuses.
-   > **Rejected.** A remembered figure. **Cost.** A bookless world bashes no door.
-6. **R2:** add `executeAsUser(action, userId, payload)` to `lib/sockets.mjs`,
-   shaped like `executeAsGM`.
-   - Without socketlib, or on any throw, it returns undefined, read as
-     disarmed.
-   - The seat asked: `user.id` from player-requests, `game.user.id` from
-     trapbreak-app, and `entry.by` from the turn plan, so `resolveDue` passes
-     `entry` to `def.resolve`.
-   - Write the disarmed state first.
-
-**Findings for the bug-intake ledger:**
-- `bashDoor`, `attemptDisarm` and `rollCheckFor` test the total before the
-  natural die.
-- `bashOpen` applies no Strength term.
-- `bashPlan.hopeless` ignores the automatic-success clause.
-
-**Owner answers (2026-11-18):**
-- OQ11, assisted rappel and crawl: "Mountaineer's level". The member throws
-  at the assisting mountaineer's level, per RR ch. 3 Mountaineering
-  (p. 115). RR ch. 6's two sentences giving the member's own level (p. 269)
-  are not followed; DECISIONS records it in S24's change.
-- Pair bash: "Follow raw". The builder reads RR ch. 6 Doors and ch. 3 for
-  how a pair's throw is made and follows the page. Where the page prints no
-  combination, the basher throws at their own target and the partner adds
-  only the terms the page gives a partner; no combination rule is invented.
-- Boards for D2, U3, U1d and U2, approved 2026-11-18 as drawn: "Approve,
-  build it" (relayed by the managing session). Canvas "Door window and
-  Dungeon tab", https://claude.ai/artifact/6V9wnpVeCzqTHRZkLVbaSM (private to
-  the owner). It has four boards: the door window with figures imported, the
-  door window with nothing imported, and the Dungeon tab on the Judge and
-  Player seats. The door window's art frame is the box of the banded door
-  at the right edge of the portal picture on RR p. 261, cut by the importer.
-  RR pp. 266–267 print no picture; with none imported, a dashed frame shows
-  the door glyph. Icons are game-icons.net glyphs (CC BY 3.0) from the
-  game-icons-net module.
-- Close-out scope: "A: whole close-out". The minor holds until every
-  close-out batch has landed. After batch 1 the session carries on through
-  the remaining batches without a new ask.
-
-### Phase 3's questions, put for one pass
-
-Phase 2 read RR ch. 3 and ch. 6 against §5's OQ2 to OQ5 (an `architect`,
-read-only, 2026-11-17) so the owner can answer all four in one reply, e.g.
-"2a 3c 4a 5a". No printed rule says which of two statements in the same book
-wins (a phrase search of the RR introduction, ch. 3 and ch. 6, not a full
-read), and "later printing wins" is between books only.
-**Answered 2026-11-17**, the owner's words relayed by the managing session:
-"Yes, all four", to taking the recommendations 2a, 3c (conditions only), 4a
-and 5a. Each question below carries its answer; OQ11 stays open. The test applied: an
-option is printed procedure when every clause it applies is printed and it
-drops none that bears on the case; the owner ruled no house rules ship.
-
-- **OQ2, the Cat Burglary no-fall.** Ch. 6 (grid and prose agree) lifts the
-  fall for a member holding both Climbing and Cat Burglary, at the base pace
-  only, and lifts the fall alone. Ch. 3 lifts it for a Cat Burglary holder
-  alone, at any pace; on the precarious path its wording can be read as a
-  success rule. **(a)** ch. 6's conditions. **(b)** ch. 3's (§5's (c) is the
-  same as (b): everyone ch. 6 exempts, ch. 3 exempts too). **(d)** ch. 6's
-  conditions, with ch. 3's precarious wording read as a success rule.
-  *Recommended: (a)* — the imported cell names both proficiencies, so the
-  exemption has one source and a Judge's override reaches it; (b) needs a
-  rule in source that contradicts the imported cell. *Strongest counter
-  (moderate):* ch. 3 is the proficiency's own grant, and under (a) a holder
-  without Climbing gains nothing on a narrow ledge. *Build:* S20 parses the
-  pair from the cell and reads the pace from S16. Under every option an
-  exempted miss lifts the fall and does not advance, which `obstacleStep`
-  answers as stalled; ch. 3's other Cat Burglary terms apply whatever the
-  answer. **Answered: (a).**
-- **OQ3, where the Spelunking grid and its prose disagree.** Mostly one side
-  is silent where the other prints a condition: the prose adds the base-pace
-  condition to the exemptions on five columns, and the grid's cells name gear
-  on the rappel and the crawl. One real conflict: the grid's proficiency row
-  admits Mountaineering on the precarious path, the prose Climbing only.
-  **(a)** the grid. **(b)** the prose. **(c)** every printed condition
-  applies (pace and gear both), and on the precarious path Climbing only.
-  *Recommended: (c), applied to conditions only* — (a) and (b) each drop a
-  printed clause; "the stricter" is not extended to who may try, which would
-  also refuse the supervised and assisted routes the grid admits. *Strongest
-  counter (moderate):* the prose's rappel sentence reads as unconditional,
-  though the grid on the same page prints the gear. *Build:* S20 parses
-  proficiencies and gear per cell, gear being S24's per-member input, and
-  waits on S16's pace pick. **Answered: (c), conditions only.**
-- **OQ4, Mountaineering without its kit.** Ch. 3 makes its kit the
-  condition for the leader's and the party's level-based throws, and refuses
-  a sheer climb without it. Ch. 6 names gear only in the exemption for a
-  member holding Climbing and Mountaineering. **(a)** the kit gates every
-  Mountaineering benefit. **(b)** only the exemption. *Recommended: (a)* —
-  it reads the page whole; (b) is a house rule on the sheer face, where
-  ch. 3 says no. *Strongest counter (moderate; weak on the sheer face):*
-  ch. 6 is the procedure the surface performs and names gear selectively.
-  *Build:* S24's rows (the kit, the party cap; blank with their page
-  reference until imported); under (a) a Mountaineering member counts as
-  proficient only with the kit, the supervised and assisted routes need the
-  leader's kit and each member's, a missing kit warns a Judge and blocks a
-  player. A per-member gear control is a visible control: `/design` first.
-  **Answered: (a).**
-- **OQ5, which Acrobatics terms the landing save takes.** Ch. 6 names one
-  term for the landing; ch. 3 grants two save terms under different
-  conditions, the agility term and a class-level term against falling down.
-  Each procedure in the book names one of the two, never both, and the
-  landing names the agility term. **(a)** the agility term only, read from
-  the proficiency's situational save effect. **(b)** both. (§5's (c) is
-  (b) if the ch. 6 term is the agility term restated.) *Recommended: (a)*
-  — the landing names one term, and the archived 2026-08-15 ruling (in
-  force) holds that the save bonus belongs to the proficiency. *Strongest
-  counter (moderate):* a failed landing on solid ground leaves the jumper
-  prone, which is the class-level term's own condition. *Build:* S26
-  replaces `NO_ACROBATICS.saveBonus` at `rowFor`, no import needed; (b) adds
-  the actor's level, which `rowFor` already reads. **Answered: (a).**
-
-Not asked by §5 and found on the way: whose level an assisted member throws
-at on the rappel and the crawl (ch. 6 prose: the member's own; ch. 3
-Mountaineering: the mountaineer's) — S24 needs it, so it is put as
-**OQ11**, (a) the member's own, (b) the mountaineer's, with no
-recommendation until S24's brief reads both passages in full.
-
-## 13. Phase 1 results
-
-Phase 1 ran on 2026-11-16. Nothing is pushed; no release was cut.
-
-**Commits on `main`, none pushed.** S1 `f7e37962`, S2 `d591105a`, S3
-`6cea4785`, U0 `e95da0b6`, S4 `ea4174f9`, S5 `ce5f6b6e`; the topic's S6
-`bb559b5e`, S7 `99563419`, S8 `4527eb4d`, S9 `918fde8f`, landed by one
-fast-forward from `0abb2ac5` with the gate green on `918fde8f`;
-`topic/dungeon-closeout` stays open. The walk's fixes: `4d6dd428`.
-
-**Published names.** Formation's `apiVersion` rose one step at each of S1,
-S2, S3, S4 and S6, from 24 to 29. Two steps remove or rename a published
-name: S1's (`vertical` and `descendOnly` left `OBSTACLES`) and S6's
-(`assisted` became `ropeFixed`).
-
-**Rulings the slices took, for the owner to see.** S4: an imported extended
-band answers for a raised score where core's own table also has a row, so the
-import wins over core inside the bands. S6: a fall from a climb in progress
-counts the stretches covered and half the stretch under way. S7: OQ10 shipped
-as its default (b). S9: core's save card follows the roll mode the Judge set;
-the save term from Acrobatics is 0 until OQ5 is answered; the jump rows gained
-a depth field so a failed landing can price its fall.
-
-### Exercised live
-
-On `main` at `918fde8f` plus the walk's fixes, the GM in the app's pane and
-a player in a driver seat whose recorder was attached before load (`init`,
-`setup` and `ready`, no errors; a trusted-player and an assistant-GM seat the
-same). The pane's recorder was attached after load and saw core socket errors
-only, with no module frame.
-
-- §11 step 0: the formation tables re-imported (11), and `formationValue`
-  read back `advances`, `vulnerable`, the botch band, the Acrobatics cap and
-  the extended bands.
-- TESTING's Swimming steps 1 to 7, the Spelunking outcomes steps 1 to 4 and
-  the Jumping steps 1 to 5, each with its teardown.
-- U0: the six strings read live; the pace and speed hints hovered on the
-  Dungeon tab, each naming its field and carrying its page.
-- §11 steps 1 to 13 and 16, including 5a to 5e (a non-owner, a refused
-  member, an ended crossing, two interleaved requests, a member already
-  across; 5c's die count was not captured) and 11a to 11d (the landing save's
-  card, a closed dialog, a member out of reach, each footing). Step 14 in
-  part: scroll kept across a press; focus back on the pressed row while its
-  button survives, except on the first press after the sheet opened, which
-  lost it to the page in the pane (1 of 5); two party sheets
-  render with no duplicate id; no row clips at the largest font knob or at
-  420 px. Step 16's sweep of the run's own cards: asked 49, removed 49, could
-  not find 0, refused none.
-
-### Found by the walk
-
-Each fix below was re-walked live on `4d6dd428` after its landing: W1 by
-`readThrow` in the GM pane; W5 and W6 by requests from the player and the
-trusted-player seats with the adventurer dropped from the party (the owner
-told it is no longer in the party, a non-owner told it is not theirs, a
-request with no member answered with the neutral fallback); W8 by measuring
-the button against the font knob. The three whispers were swept by id
-(removed 3, could not find 0, refused none), the adventurer re-added and
-the crossing ended.
-
-- **W1, fixed.** `readThrow`'s success read carried no `botch` key.
-- **W2, T-0638.** A member's target tooltip names its source only, with no
-  part and no page.
-- **W3, T-0639.** A Climbing holder's permitted cell is blank.
-- **W4, T-0640.** A player's refused request still toasts that it was
-  declared.
-- **W5, fixed.** A refusal named its member "?".
-- **W6, fixed.** A player asking for a member the party dropped was refused
-  as not the owner.
-- **W7, T-0641.** A press that takes the member across drops focus to the
-  page.
-- **W8, fixed.** The panel's buttons kept core's size at every font knob
-  setting. The turn plan's buttons may share it: not checked.
+**Found and not fixed, no ledger id.**
+- `lang/en.json` `traps.hint.level` still states a printed range (U16's
+  finding). It is a printed value found in source: fix it with the work that
+  next touches the trap sheet (`acks-printed-value`).
+- `searchLock` has no `TRAP_ZONE.FIELDS` label.
 - The member record in the party flag keeps a copy of the imported outcome's
   words, which a later Judge override does not reach. World data, not a leak;
   S16 to S18 touch that record.
-- TESTING's step 2 observable over-reached plan C5, which names the easy
-  climb and rappel labels; the ledge labels keep the word that tells them
-  apart. Narrowed with the fixes.
-- §10's door finding 4 is T-0637.
-
-### Checked offline only
-
-The suites the slices added or changed and `npm test` at each landing's
-gate; the walk's fixes against the crossing (29 checks), crossing-surface
-(34) and obstacle (40) suites and the landing gate on `4d6dd428`.
-
-### Not checked
-
-- Jumping steps 6 and 7 (the city's dice): Phase 1 did not touch them.
-- Jumping step 8 and the pane's own load: the pane takes no pre-load
-  recorder.
-- Step 14's detached window: the driver opened no second document.
-- Step 15 against the printed page: every tooltip's text was read and its
-  page is the importer's citation at render, but none was compared with the
-  book open.
-
-### Fixtures kept
-
-`formation/imported-climber`, `formation/crossing-scene`,
-`formation/crossing-party`, `formation/crossing-adventurer` (owned by the
-player seat), `formation/crossing-climber` (an imported class bound, Climbing
-taken through the sheet's class proficiency chip), `formation/crossing-acrobat`
-(Acrobatics the same way), `formation/crossing-beast`. The crossing is ended.
-
-### Incidents
-
-The Foundry server process died mid-walk, not stopped by this session; the
-app was restarted and the world relaunched, and the crossing and the import
-survived. The pane's in-page fixture ledger did not, so the run's own cards
-were listed by author, time and fixture, and swept by that list.
-
-### Owner answers
-
-Given 2026-11-17 in reply to Phase 1's report, in the owner's words:
-"1a 8a 9a 10b". OQ1 (a): the Judge picks an imported penalty size or types
-a larger one, ticking the conditions as the reason (S11). OQ8 (a): the
-attempt rolls the distance's die and the footing follows, the verdict still
-shown first (S19). OQ9 (a): a prompt card at the member's turn whose button
-throws (S13, S15). OQ10 (b): S7's shipped audience stands. Phase 2 asks none
-of the four again.
-
-## 14. Phase 3c results: U14 and U16
-
-Run 2026-11-16/17 by a session started beside Phase 1, in `main`'s tree. Each
-slice was built by a fresh `implementer`. The walks were driven by the session
-itself. U15 follows U14 and is not built.
-
-Commits, none pushed:
-- `c3bce7a2`: U14.
-- `b388e2cd`: what the U14 walk found.
-- `eb51e9b2`: U16, with its walk.
-
-### Exercised live
-
-- `tools/live/formation-audit.mjs`: 47 of 47 on lane A (the GM and Player
-  seats), before the seat lanes existed. The load recorder was attached before
-  `init`. Its new section "the audit window" covered:
-  - two parties' audits open together, the first still posting its card;
-  - a second press bringing the open window forward;
-  - a redraw on an ability's create, rename and delete on a member, none for
-    an actor outside the party, and a redraw on a member leaving and
-    rejoining;
-  - the body part's scroll kept across a ruling's render;
-  - focus back on the ruling button and on a Used-for select;
-  - the Resolution table scrolling sideways to its last column at 340 px;
-  - the window and its select growing with the type size.
-- `tools/live/formation-trap-sheet.mjs` (new): 23 of 23 on lane C with
-  `FIXTURE_OWN=u14-u16`. It is recorded as partial, so the release lane walks
-  it again without the tag. It covered TESTING steps 1, 2, 5, 6, 7 and 8:
-  - the strip's caption, its `aria-current` and each step's words;
-  - the pit line's figure equal to the world's formula, its depth, fall and
-    spike parts each ending in the imported page, and spiked and unspiked;
-  - the band in force when blank, typed and 0;
-  - the form part keeping a mid offset across a changed field;
-  - the State labels and the Known label and hint;
-  - the width at the largest type size, on a fresh instance.
-- `tools/live/window-contract.mjs`: 247 of 248 on lane C. Every trap sheet
-  check passes. The failure is in the importer's own window, under Found below.
-
-### Found by the walks
-
-- Each draw of the audit read every world compendium through
-  `refreshLadders`. That took about 2 s warm and 14 s cold on the test seat,
-  past `PressFocus`'s 3 s, so focus came back only by luck. Fixed in
-  `b388e2cd`: the first draw only reads the ladders fresh.
-- A Used-for change rendered twice and lost its focus. A ruling pressed just
-  before a change took the focus back. Both fixed in `b388e2cd`.
-- The first walk's redraw checks read before the redraw landed, so three of
-  them passed on nothing. The walk now counts the watched audit's renders.
-- Core puts an auto-height window back to `height: auto` on every render, a
-  bare `ApplicationV2` included. A trap sheet the user shrinks therefore
-  regrows when a field changes. This is core's behaviour, not U16's, and
-  TESTING step 6 says so.
-- An item keeps one sheet instance, and its width is decided when that
-  instance is built. A trap sheet opened once keeps its width until reload
-  after the type size changes. TESTING step 8 says so.
-- Not this plan's: `window-contract`'s "settings menu importManager: every
-  control is reachable in a short window" fails. Its Open and Remove buttons
-  are lost at 300 px.
-- The U16 implementer flagged two more: `traps.hint.level` still says "1st to
-  6th", and `searchLock` has no `TRAP_ZONE.FIELDS` label.
-
-### Checked offline only
-
-- `test-skill-audit-window` (12 checks; written against a stand-in
-  application, with no mutation check).
-- `test-trap-sheet-view` (13 checks).
-- `npm test` and `validate` at each landing's gate.
-- U16's TESTING steps 3 and 4 (spike tables cleared, `fall` cleared). They
-  clear tables every lane of the shared world reads.
-
-### Not checked
-
-- U16 on a Player seat: the trap sheet and the zone config are the Judge's.
-- Any tooltip's page against the printed page with the book open. The pit's
-  shipped fallback references are `crossing.ref.jumping` for the fall (its
-  dice come from the landing passage) and "JJ ch. 8" for the spikes.
-
-### Fixtures kept
-
-- `formation/audit-party` with `formation/audit-member-1` to `-3` (lane A, no
-  tag).
-- `formation/combat-party` and `formation/combat-member-1` (read as the second
-  party).
-- `formation/trap-sheet-pit@u14-u16`, `formation/trap-sheet-scene@u14-u16` and
-  `formation/trap-sheet-zone@u14-u16`.
-- The walks swept their own cards and probe items by tracked id.
-
-## 15. Phase 3c results: U15
-
-Run 2026-11-17 in `main`'s tree by a session started for U15. A fresh
-`implementer` built the slice, and the session drove the walks itself.
-
-No `/design` was run. The visible changes stay within the design fence the
-brief set:
-- check names in the Skill tab's options, in place of flag ids;
-- skill names on the progression rows, in place of ladder keys;
-- an empty Sheet target cell in place of `0+`;
-- the level tag read from a lang string, the same text in English.
-
-Every page reference is in a tooltip. Nothing new was added as a column, an
-element or inline text. Finding 8 was ruled before the brief: the column stays
-the sheet's stored target, blank when that is not a positive number. The
-resolved figure is not shown there.
-
-Commits, none pushed:
-- `a55dd9c5`: U15. `party-rolls.mjs` exports `citedParts`, `citedSource`,
-  `checkTip` and `usedForOptions`. `rollCheckFor`'s `sourceTip` comes from
-  `citedSource`, unchanged byte for byte (pinned in `test-skill-audit-roll`).
-  `skill-ladders.mjs` exports `importedSkillFor`. The walk section is in the
-  same commit.
-- `736dccfa`: what the walk found. A Used-for option is named by its own
-  `audit.flag.<flag>` string.
-
-The landing adopted orphan session `db28ad96` under the owner's "Adopt orphans
-as necessary" (2026-11-14). Its last ledger record is from 2026-11-12. The one
-hunk it shared was the deletion of `skill-audit.mjs`'s old option builder,
-whose lines date from `569d7d67`.
-
-### Exercised live
-
-- `tools/live/formation-audit.mjs`: 60 of 60 on lane B with `FIXTURE_OWN=u15`,
-  once on `a55dd9c5`'s tree and once with the fix. Both runs are recorded as
-  partial. The load recorder was attached before `init`, and both seats loaded
-  with no error through `ready`. The new section "names and sources" checked
-  each of the following against the module's own `resolveCheck` and
-  `usedForOptions` on the same seat:
-  - finding 6: a member's Methodical Search cell carries `audit.checkTip`
-    with the part's page ("QA p. 9"), and core's tooltip shows that text when
-    activated;
-  - finding 8: a stored target reads `13+` with the sheet-target tooltip, and an
-    imported item with no stored target shows an empty cell whose tooltip is
-    its page alone;
-  - finding 5: each select's `aria-label` names its item, `data-item-uuid` and
-    `data-field` are kept, and the options read the binding names in order;
-  - finding 9: the progression row is named for the imported skill, its
-    tooltip is its page, and a rung with no value is blank;
-  - finding 10: the level column reads `audit.levelTag`;
-  - no `title` attribute anywhere in the audit;
-  - Skill tab 1-3 on the GM seat: the select is named, editable and bound, with
-    binding names; the Throw bonus has an `aria-label` and core's tooltip and no
-    `title`; the resolution's tooltip cites the part's page, and core shows it;
-  - the Skill tab on a Player seat that owns the member: read-only, named, with
-    binding names and the cited tooltip. Ownership was put back after the step.
-
-### Found by the walk
-
-- A Used-for option was named by the first check that takes its flag, so the
-  search binding read "Hasty Search" and the trapbreaking binding read "Hasty
-  Trapbreaking", though each serves both of its checks. The audit had shown
-  this before U15, and U15 carried it to the Skill tab. Fixed in `736dccfa`;
-  the second walk read "Search".
-
-### Checked offline only
-
-- `test-skill-audit-window` (20 checks), `test-skill-audit-roll` (18 checks, plus
-  the binding-name assertion in `736dccfa`), `test-skill-ladders` (12 checks).
-- `npm test` and `validate` at each landing's gate. `a55dd9c5`: test 145 s,
-  validate 622 s. `736dccfa`: test 151 s, validate 587 s.
-- The first gate of `a55dd9c5` timed out after 10218 s with no output. At the
-  time about six validates from several worktrees were compiling the cookbook
-  at once in `check-cookbook-drift.mjs`, one of them since 02:36. A rerun was
-  green.
-
-### Not checked
-
-- A screen reader reading the selects. The names were checked as attributes.
-- A quote passing through a `data-tooltip-text` value. `esc` is core's
-  `escapeHTML`, and the select's `aria-label` escape is tested offline.
-- Any page against the printed book. The fixture's pages ("QA p. 9", "QA p. 11",
-  "QA p. 13") are invented.
-- An item with no cookbook page on a progression row. The table lists imported
-  skills only.
-- The Strength term on a bash, which is U20.
-
-### Fixtures kept
-
-- `formation/audit-party@u15` with `formation/audit-member-1@u15` to `-3@u15`,
-  and `formation/combat-party@u15` and `formation/combat-scene@u15` with their
-  members, built by the first run on lane B.
-- `formation/audit-skill-ladder@u15`: a world ability item, "QA Audit Ladder",
-  carrying an invented `def.skill.qaauditladder` ladder and page. Every Skill
-  audit in the world lists it as a progression row.
-- The three probe items on member 1 and the run's cards were swept by tracked
-  id each run.
-
-## 16. Phase 2 results
-
-Phase 2 ran on 2026-11-17 and is capped there by the owner: "A lot of
-changes hanging open. Needs to be a cap that now is clearly past", then "As
-in unpushed commits, I'm fine burning the work down for the next release."
-Later the same day: "Get as much work done unsupervised over the next
-several hours, skipping around work that requires more input to clear
-blockers", which the managing session read as build-ahead: slices built to
-an offline green on the topic and not landed until the minor is tagged.
-Nothing is pushed; no release was cut.
-
-**Commits on `main`, none pushed.** T-0639, T-0640 and T-0641 `ecbe809c`;
-the design approval `6ef27ea4`; S11 `848f3702`; T-0638 `a587ac26`; the
-topic's S14, S18, S19, the S19 defect fixes and two review commits, landed
-by one fast-forward as `7289480d` (gate green on that tip); the OQ answers
-`f212486d`. Ledger: T-0638 to T-0641 fixed-unreleased; T-0642 registered.
-
-**Built ahead on `topic/dungeon-closeout`, not landed.** S12 `982eee0a`,
-the swim row's logic. Its single suites are green (test-crossing 50,
-test-swimming 15, test-crossing-surface 65; `npm test` 268 suites before a
-comment-only edit); the full gate was held while the machine served the
-minor's walks and has not run on the tip.
-
-S13, the swim rows on the section, in five commits: `244dc7b8` (the logic,
-`crossing-driver.mjs` on the primary GM's `combatTurnChange` with the
-`thrownAt`, `drownedAt`, `breathOut` and `promptedAt` guards, the prompt
-card, drowning held as a crossing status), `f2c2949d` (the view, template,
-CSS, the `rescue` relay step and the haul), `eaf7417b` (MODEL, DECISIONS,
-TESTING "Swim rows" S0 to S14, ROADMAP, fragment), `30d8a9c3` (review
-fixes) and `d5e10365` (a Judge picking a down, detached or busy rescuer is
-warned and the link written; a Player is refused, per the owner's "Players
-get blocks, judges get warnings"). Single suites: test-crossing 58,
-test-crossing-surface 96, test-swimming 16, test-formation-flows all
-scenarios; fourteen mutations, each caught. Not walked; no full gate.
-`apiVersion` stays 32. S13's owner questions:
-- A monster with no swim figure of its own has no target, so its row is
-  refused for every seat and the board's "Throw anyway" on a monster is not
-  built. What would a Judge throw against?
-- The SwimPlayer board draws no Rescuer, Sinks or Vulnerable on a Player's
-  drowning row; the build shows all three, since a Player names a rescuer.
-  Keep or hide?
-- A Player cannot replace or clear a rescuer another seat owns (the
-  implementer's call, in DECISIONS).
-- A Judge's Rescuer select lists down, detached and busy members with no
-  marker beside them; a marker is a UI change and waits on a design.
-
-S15, the squeeze rows: `7f91a0a5` (logic), `72da18c3` (rows, the two
-escapes, the driver's squeeze prompts), `3366892b` (docs, folded below).
-S16, the faster paces: `5c535e15` (the three pace-penalty imports, folded
-below), `bace53bb` (the pace pick on a Climbing holder's row, its relay and
-docs), `607d2940` (review fixes). A read-only architect then ruled the open
-stepping questions against the page; the rulings are in the managing
-session's notes, `20261117-s13-s15-rulings.md`. Two were build defects
-against rulings in force, fixed with three more found the same way:
-`cbd91b3e` (the push takes Strength, per the 2026-08-30 "Strength on a
-Dungeonbashing throw has one owner"), `bc4b8ba5` (the squeeze's botch band
-is imported from S14's own passage, a printed value per the template's
-2026-08-15 ruling), `59dc1c79` (a monster's swim and squeeze target is the
-load it carries, through `lib/capacity.mjs` `loadStone`), `f91fb968` (the
-wiggle's tooltip no longer names a Contortionism part the figure lacks; S26
-owns that read), `75d8b2a7` (End warns the Judge naming members still stuck
-or drowning) and `c2a13680` (its lang keys moved off `crossing.end`, which
-the gate caught as a parent and a string at once). `520a16eb` marks S15's
-open questions 2 and 3 answered by the page; `1c98be5b` rewords a phrase
-that echoed it. S15's question 1, how far a made squeeze throw carries a
-member, went to the owner; the managing session: build (a), nothing moves,
-and no "Through" control until its design has the owner's feedback.
-
-S17, the grid's rates of progress: `2fda5ba5` (the import of
-`spelunking.progress.<kind>` and `progressRate`) and `497cc8d6`
-(`apiVersion` 33, since `obstacles` is published whole). The round half
-stopped on seven questions, which a second architect pass ruled
-(`20261117-s17-rulings.md`): a made throw covers one stretch and the rate
-sets the time; outside a fight a base pace bills the exploration branch;
-time sums across the crossing and bills whole rounds; nothing accrues in a
-fight; the non-advancing miss's duration and the faster paces' shares are
-printed and imported. Then `b3382eff` (each pace's speed shares and the
-non-advancing miss's duration imported; `apiVersion` 34), `ccbbdffc` (a
-throw on an obstacle spends rounds on the party's clock through
-`advanceRounds`, serialized per formation, nothing while the party fights
-or its clock is paused; Rounds spent in the section header), `2fa15bf6`
-(invented fixture shares, the dice-rig lines in TESTING made right, the
-tooltip's whole-round note, DECISIONS evidence as bare citations) and
-`9f3cd758` (the tooltip's share to three places). Phase 2 is complete on
-the topic: test-crossing 96, test-crossing-surface 134, test-obstacles 46,
-test-formation-binding 251; `npm test` 268 suites and `validate` OK on
-`9f3cd758`. Not walked.
-
-**Rewritten on the owner's word.** The owner, relayed: "Yes, fold both".
-Both on the unpushed topic, between slices, by one rebase from `7289480d`:
-- S15's doc fix `1aa32a94` folded into `3af1167a`: now `3366892b`.
-- S16's review fix `15b81fb4`: its three import files folded into
-  `17585f07`, now `5c535e15`; its surface and doc hunks touch `a820c524`'s
-  files, so they stay after it as `607d2940` (`a820c524` is `bace53bb`).
-The rebased tip's tree is byte-identical to the old tip `3f6c7e1b`, and
-neither folded commit's diff holds the quoted words or the printed face.
-- Under the owner's standing approval, relayed: "Yes, standing approval"
-  ("a session may fold any review commit that removes page wording into the
-  commit it fixes, on an unpushed topic branch only, and record the old and
-  new commit ids in its plan"): S17's review fix `8f86fd82` folded into
-  `b1617d99`, now `b3382eff`, by one rebase from `c2a13680`; tip tree
-  byte-identical to the old tip `82bef9dd`, the folded diff free of the
-  page's words, the gate above run on the new tip.
-
-**The offline gate on the topic** ran once the machine's hold allowed it:
-`npm test` 268 suites passing on `1c98be5b`; `validate` failed there on the
-lang collision above and passed on `c2a13680`; the crossing suites passed
-again after the rename. Single suites on the tip: test-crossing 83,
-test-crossing-surface 125, test-formation-binding 211, test-obstacles 44,
-test-swimming 16. Nothing on the topic is walked.
-
-Owner questions this stretch adds: S17-3, how several members on one face
-spend time ((a) together, the slowest member's time once, built as the
-default; (c) a Judge's setup pick, which needs a design; (d) a fixed rope
-starts the later members' time); and, optionally, B-b, billing the grid's
-round rate everywhere instead of the exploration branch outside a fight.
-Registered: T-0644 (a monster carrier's own pack is not counted on the
-Order tab) and T-0645 (a drowning monster's breath reads a Constitution it
-lacks).
-
-**Published names.** Formation's `apiVersion` is 31 on `main`: S11 took 30
-and removes `waterModifier` and `WATER.calm`, a removal the module's own
-comment calls a major; S19 took 31 when the sync met it. S12 takes 32 on the
-topic.
-
-**Rulings the slices took, for the owner to see.**
-- S14: Contortionism's figure applies to the squeeze and push throws, not to
-  the wiggle-back save, which its ch. 3 effect already modifies (DECISIONS).
-- S18: Clambering is not held, since the condition catalogue puts it in
-  combat toward a creature; the board's example chip showed one. Only the
-  status the imported grid row names is held, and nothing while the figure
-  is not imported.
-- S19: the footing is the rolled distance less the slip less the gap: past
-  the edge, solid ground and prone; on it, the edge and hanging; short of
-  it, empty space and a fall. A short jump falls with no save. The climb up
-  is one stretch of the sheer climb on the member's own figure, the easy
-  climb with Rope fixed. A dismissed save dialog keeps the distance and the
-  next press finishes the save. Two controls are not on the board: Rope
-  fixed on a jump, and the "Save to roll" state with its resume press.
-- S12: a water penalty is none, an imported step, or a figure above the
-  largest step; one between or below the steps is refused; with no steps
-  imported any size stands.
-
-### Exercised live
-
-On `main` at `7289480d`, lane B: Gamemaster 2 in the app's pane (its
-recorder attached after load and saw the hidden pane's zero-size canvas
-errors only, no module frame) and Player 2 in a capture-driver seat held
-open for the walk.
-
-- Step 0: the formation tables re-imported through the reimport dialog; the
-  log names the four squeeze keys and `swimWaterPenaltySteps`, each read
-  back in its shape (four positive figures; a list of two positive sizes);
-  `vulnerable` and `advances` present.
-- T-0638: a member's target tooltip reads its source with the base figure
-  and ends on the Spelunking page; the beast's blank target carries the page
-  alone. T-0639: the Climbing holder's Permitted cell reads "May try" with
-  the kind, the proficiency and the page. T-0640: two refused Player
-  requests (a member across, a stale crossing id) whispered their reasons
-  and raised no "Declared" toast. T-0641: a focused press that takes the
-  member across leaves focus on the row, on an obstacle row and on a jump
-  row.
-- TESTING steps 1 to 4.
-- Step 6a on the narrow ledge: one marked Vulnerable per member beside an
-  unmarked hand-set one; the chip on both seats with its tooltip and page; a
-  second throw makes no second effect; a hand delete is refused; across, a
-  fall and End each release it; the hand-set effect stands; the easy climb,
-  not vulnerable, held nothing.
-- 11e; 11f; 11g with the save made (two dice; the system's card target
-  equal to the row's); the failed save and 11h's three footings (three dice,
-  two cards each); the Judge's override to the edge (record and state
-  follow, Climb up offered, "Set by the Judge" in the tooltip); 11i, a
-  climb-up miss that fell, thrown over a refusal and priced at the setup's
-  depth, and a make by the Climbing holder with the footing kept as the
-  edge, neither holding a condition; a blank gap drawing no Attempt.
-- Teardown: the run's cards swept by id, asked 29, removed 29, could not
-  find 0, refused none; the two hand-set Vulnerable effects removed; the
-  crossing ended.
-
-**Ran unrigged: lane A's GM was the active relay.** Lane A joined mid-walk,
-and Foundry handed every Player-relayed request to its GM client, where the
-pane's die rig does not reach: step 5's Throw (the declaration, the
-Judges-only card, the toast and no local write, as written), a narrow-ledge
-Throw (it rolled a botch and fell) and 11j's Attempt (the declaration "…
-jumps.", one card, the record written). They are re-run rigged on a lane
-with no other GM seated.
-
-### Found by the walk
-
-- After a climb-up fall the row's state reads Fell while its result line
-  still reads "An edge: Hanging". Fixed on `main` as `59f2aa34` and walked
-  there with Gamemaster 2 in a capture-driver seat, the die rigged (a 20 on
-  the distance, a 1 on the shortfall and the save, then 7s): the member hung
-  on the edge, and the climb-up miss left the row reading "Landing short by
-  1 ft → An edge: Fell" with "Fell 20 ft, 2d6" priced at the depth, and the
-  footing tooltip ending "Climb up: Natural 7, total 7 · RR p.270-271". The
-  run's three cards were swept by id: asked 3, left 0.
-- The Judge's "Climb up anyway" press is preceded by a warn toast and no
-  dialog: "<member> cannot attempt this", raised at the press, after which
-  the climb up throws (captured on the same run; a Judge is warned where a
-  Player is blocked).
-- The covered cell's tooltip reads "1 stretches"; older than this phase.
-- T-0642 (`tooltip:2026-11-17`): the target's base figure carries no page,
-  since `resolveCheck` drops the winning item's cite.
-- Found offline, not by the walk: `acks-rules`' formation RULES.md §11 has
-  the narrow and precarious botched-throw cells swapped against the printed
-  grid (local-only; corrected there, uncommitted by design); `tools/rules-tests/test-obstacles.mjs`
-  (gitignored) still calls the `assisted` name S6 renamed.
-
-### Checked offline only
-
-Each slice's suites with its mutations (S11 13 and 165, S14 182, S18 32 and
-46, S19 38 and 60, then 39 and 65 after its fixes, S12 50 and 15); `npm
-test` and `validate` on each landing's gate; the topic's tip before the land
-(`npm test` 260 suites, `validate` OK).
-
-### Not checked
-
-- 11k with the jumping table or the shortfall die blanked: lane A shares
-  the world's tables.
-- A relayed landing save: its dialog would open on lane A's GM client.
-- A climb-up miss that holds on, short of a fall; a holding member removed
-  from the party.
-- Swimming in a crossing: S12 has no surface yet.
-- The detached window and the font knob on the new jump result cells.
-
-### Fixtures kept
-
-`formation/crossing-party`, `formation/crossing-adventurer` (owned by
-Player 2), `formation/crossing-climber`, `formation/crossing-acrobat`,
-`formation/crossing-beast`, all reused; nothing built. The crossing is
-ended.
-
-### The landed close-out, walked on `main` at `4d32132a` (2026-11-18)
-
-Lane B (Gamemaster 2 and Player 2), with a load-error recorder injected at
-document start on both seats before their reload. The GM seat recorded 0
-errors through init, setup, ready and the whole run. The Player seat recorded
-1, after ready (finding 1). The world's formation tables were stale, so the
-recipe's Rules-tables step re-ran the formation document's import, scoped to
-it. The import is still refreshed.
-
-**Exercised live.**
-
-| Recipe | Steps walked |
-|---|---|
-| Imports | 1–5 |
-| Climber's pace | P1–P7, P9 |
-| Rounds spent | R1–R10 |
-| Climb-up result line | 11i |
-| Squeeze rows | Q1–Q13 |
-| Swim rows | S0–S6, S8–S12 |
-
-Each step's observable matched its TESTING line. Some highlights:
-
-- R4's 250 ft billed 21 rounds, the total rounded up once.
-- R8 and R9: a fight or a pause bills nothing.
-- Q7: the wiggle's save card reads the shifted target while the stored save is
-  unchanged.
-- Q13 and S12: End removes every held effect, with the warning.
-
-The Player seat shows no `crossing.*` field, and every block on it states its
-reason in words. Every new figure's tooltip names its parts and a page, and a
-blank figure's tooltip is the page alone.
-
-**Found by the walk.**
-
-1. One console error on the Player seat. A prompt-card Throw was relayed to a
-   peer's stale Gamemaster 3 client, which was primary and had no
-   `partyRequest` handler registered. The press worked once the primary GM
-   changed. It is client staleness across lanes, not a code defect.
-2. Possibly a bug, unverified: in round 1 turn 0, after core `nextTurn()`, no
-   prompt was posted for the first member, for swim or squeeze alike. From
-   turn 1 on, prompts posted. The walker could not tell `turnBegan(prior
-   null)` from primary-GM drift. It needs a recheck with the walker as
-   primary GM.
-3. A combat deleted while a peer client held primary left the party in
-   combat until `reformIfOver` ran. It looks like a multi-client artifact.
-   Check it on one lane before calling it a bug.
-4. Wording:
-   - "1 stretches" and "1 misses × 1 rd" pluralize at a count of 1.
-   - The pace pick refused for another seat's member reads "not yours to
-     throw for".
-   - With no penalty steps imported, the penalty tooltip reads "No penalty ·
-     RR p.271".
-   - Q6's push tooltip labels its base "Adventuring" where the button says
-     Dungeonbashing.
-5. On 11i, the walker did not confirm that the sheer grid carries
-   Vulnerable, so "no chip" is weaker than the recipe's claim.
-
-**Not checked:**
-
-- S7 (drowning rounds and the breath-out card): primary GM drifted to peers.
-- The card-press Throw for S5 and S6 (S6 was covered from the row).
-- P8 (rappel).
-- Q14, S13, P10 and R11 (second sheet, detached window, type knob).
-- S3b's Carrier part.
-- The jump recipe other than 11e, 11h and 11i.
-- The imported figures against the page with the book open.
-
-**Fixtures.**
-
-- Reused: `formation/crossing-party` and its four members, and
-  `formation/crossing-scene`.
-- Built and kept: `formation/pace-climber`, `pace-fallen`, `squeeze-owner`,
-  `squeeze-holder`, `squeeze-stranger`, `squeeze-beast`, `swim-owner`,
-  `swim-friend`, `swim-stranger`, `swim-swimmer` and `swim-beast`, all
-  added to `crossing-party`, which now has 15 members. The recipes'
-  separate squeeze and swim party markers were not built.
-- Sweep: removed 93 chat messages; missing 4 combats, already deleted by the
-  walk; failed 0.
-- The party clock keeps the walk's own billing.
-
-## 17. Formation work taken from scene search
-
-These requests come from the scene-search plan, sent 2026-11-18 by the
-treasure session and the scene-search orchestrator. They touch files this
-topic changes, so they are built after `topic/dungeon-closeout` lands on
-`main`. The shape of the things a place carries is signed in lib's DECISIONS,
-"A place carries its things, one list in one shape for every feature"
-(`topic/scene-search` d8efe23b).
-
-| Row | What | Notes |
-|---|---|---|
-| R-DC1 | `doors.mjs` `revealSecretDoor(wall)` | with Phase 4's door import |
-| R-DC2 | The trap hasty-search ledger, exported for reading and writing | |
-| R-DC3 | `optionLabel` reads a registrant's `option.label`; `reasonText` maps a registrant's `<prefix>:` to its own lang root | |
-| R-DC5 | `skillCandidates` guards a missing pattern | done on `main`, f6dcc299 |
-| R-DC6 | A Round resolver: `resolvePlanRound(formation)`, returning `resolvePlanTurn`'s outcome shape, called from the manual Round press only. An activity opts in with `length: "round"`. A Turn or Rest press first resolves round entries still due. A DECISIONS entry supersedes 2026-11-11's "only Turn and Rest resolve it" in part, with the owner's scene-search Q2 "B" as the new evidence | scene search's S2 stubs against this signature |
-| P3 | trap-zone's third `Placement` source: a trap thing on a place, read with its fields and kept nowhere else | |
-
-R-DC4, the Turn plan's "Search here" button, is built on scene search's own
-topic, together with `acksExtras.sceneSearch.open`. Formation reviews its diff
-before it lands.
-
-## 18. Batch 1 results (2026-11-19)
-
-Built on `topic/dungeon-closeout`, one agent per slice, and landed on
-`main` as `357e6081` (full gate green, 330 suites). The landed slices:
-R-DC3 `9800d341`, R-DC1 `c6aa127f`, R-DC6 `9d6e876c`, D1 `0e4b375b`, T1
-`56001464` (`lib/throws.mjs`), U2 `5a95732a`, D2 `ccf2633a` with its
-follow-ups `74195a47`, U3 and U1d `3e9fe506`, and docs `48ca93d3`,
-`f1f4bf62` and `71372a03`. Gate fixes are in `357e6081`. W was taken by
-lane 3 as T-0669 (`8583a950`). Walk fixes on `main`: `63588364` and
-`64a7f873`. None of these is pushed by this session.
-
-Owner rulings it was built on: the four `api.formation.doors` names stay
-exported and empty. A bookless world bashes no door. The shape change
-stays in the minor ("Still a minor", told that the functions shipped in
-v2026.11.14 and that outside callers are unknown).
-
-### Exercised live
-
-Walked on `main` at `63588364`, lane B (Gamemaster 2 / Player 2), with
-fixture tag `dc1`. The world stayed up throughout.
-
-- `formation-turn-plan`: 36 pass, 0 fail.
-- `formation-steps`: 57 pass, 1 fail (T-0680, below). The door section
-  passed 15/15 again after `64a7f873`.
-- **R-DC1:** a secret door becomes an ordinary door with its marks and
-  state kept, and a second reveal writes nothing.
-- **Door window:**
-  - Each door opens its own window, and reopening one fronts it.
-  - The basher follows the selected token.
-  - The partner list holds the party's members only.
-  - Every tooltip is `data-tooltip-text` with a page, and no `title`
-    attribute is left.
-  - Bash and Batter sit in the pinned footer part.
-  - Seeded with invented figures, Needs shows a figure. Blank, it shows
-    "—", Bash is disabled and the tooltip is the page reference alone.
-- **D1 and T1:** the RR Rules import of `formation` and `throws` on the
-  lane wrote the door grid with batter rows, all nine bash figures cited,
-  and both natural-die edges. With only the import, the door window lists
-  the rows, Needs is a figure, Bash and Batter are enabled, and every
-  tooltip carries an RR page. `lib/throws` answers a boolean (7/7).
-- **U2:** the Trapbreaking opener appears once, in the Dungeon tab's head
-  pill, and not on the Order tab. The strip's figures carry tooltips.
-
-### Found by the walk
-
-- **T-0669 d (fixed, `63588364`):** the squeeze Push forward tooltip named
-  only the figure's source. It now names the Dungeonbashing throw, with
-  the source after it.
-- **T-0671 (fixed, `63588364`):** a monster with no character speeds was
-  refused on every squeeze row. It now falls back to the speeds core
-  derives for it.
-- **The `formation-turn-plan` walk crashed** with a variable-before-
-  declaration error: a local named `blocked` shadowed the imported
-  helper. It was renamed in `63588364`.
-- **The `formation-steps` "Batter, no formation" step was stale:** door 2
-  had no row picked, so it had no batter. Fixed in `64a7f873`.
-- **T-0680 (registered, outside batch 1):** the city "Quiet" check in
-  `formation-steps` fails with one row. Suspects: a stale walk step or the
-  bug-sweep merges.
-
-### Checked offline only
-
-- The pair-bash and solo `bashStrength` terms, and the `unthrown` audit
-  bucket (`test-formation-flows`, `test-crossing`,
-  `test-skill-audit-roll`).
-- The four empty kept names and `apiVersion`.
-- Q6's base label against `resolveCheck` (`test-crossing-surface`).
-
-### Not checked
-
-- Turn-plan TESTING steps 10–13 as written: the Judge's warned lock past a
-  refusal, a player's refusal note when pressing, the contents of the strip
-  tooltips, and the spell label. The walk's lock steps passed, but not
-  these specific observables.
-- The reveal as seen from the player seat.
-- A pair bash with a party partner, live.
-- The Trapbreaking dialog (batch 2).
-
-Printed literals U2 found in turn-plan code, registered for the
-`acks-printed-value` pass:
-- `ROUNDS_PER_TURN`.
-- The `/3` and `*10` in `effectiveSpeed`.
-- `turns * 10` in `formatTurns`, and the "(10 minutes)" string.
-
-Also left over:
-- The lang key `app.speedHint` is orphaned.
-- ROADMAP gains a row for the door window's art register entry (RR p. 261).
-- The generated API page is gitignored, so `apiVersion`'s change shows
-  only in the `upgrading` fragment.
-
-### Fixtures kept
-
-The `formation/steps-*` door fixtures, all under `@dc1`: scene, doors 1
-and 2, basher and stranger tokens, door party, and
-`formation/secret-door`. Also the `formation/plan-*` turn-plan fixtures.
-The world registry holds the RR `formation` and `throws` import. Nothing
-was swept.
-
-## 19. Batch 3 results: parked (2026-11-19)
+- `tools/live/window-contract.mjs`: the importer's own settings window
+  (`importManager`) loses its Open and Remove buttons in a short window.
+- Bug-intake findings A0 listed with no id: `bashDoor`, `attemptDisarm` and
+  `rollCheckFor` test the total before the natural die, and `bashPlan.hopeless`
+  ignores the automatic-success clause. (`bashOpen`'s missing Strength term is
+  T-0678, fixed.) Whether the first two were fixed is not recorded.
+- Lang `app.speedHint` was found orphaned in batch 1 and is still in the lang
+  file; `effectiveSpeed`'s and `formatTurns`'s inline printed figures were
+  registered for the `acks-printed-value` pass, and are not re-checked.
+- `tools/rules-tests/test-obstacles.mjs` (gitignored) still calls the
+  `assisted` name that S6 renamed `ropeFixed`.
+
+**Never walked live.** The imported figures' tooltip pages were never compared
+with the printed book at any phase.
+- Recheck alone on one lane, with the walker as primary GM: round 1, turn 0
+  after core `nextTurn()` posted no swim or squeeze prompt for the first member
+  (later turns posted); and a party left in combat after its combat was deleted
+  while a peer held primary.
+- Rerun rigged on a lane with no other GM seated (the pane must be the active
+  GM for its die rig to reach a relayed Player throw, and a hidden pane
+  throttles timers): the Player-relayed Throw, the narrow-ledge Throw, the jump
+  Attempt, the relayed landing save, and a jump with the jumping table or the
+  shortfall die blanked.
+- Not driven: drowning rounds and the breath-out card; the card-press Throw for
+  swim and squeeze; the rappel's pace pick; a second sheet, a detached window
+  and the type size on the swim, squeeze, pace, rounds and jump-result cells;
+  the Carrier part of the party's load; a climb-up miss that holds on; a holding
+  member removed from the party; whether the sheer grid carries Vulnerable on
+  the climb-up; the jump steps on the city's dice; the turn plan's buttons at
+  the type size.
+- Batch 1: the turn plan's Judge lock past a refusal, a Player's refusal note,
+  the strip tooltips' contents and the spell label; the door reveal from a
+  Player seat; a pair bash with a party partner.
+- U14 to U16: the trap sheet on a Player seat; the spike-table and fall clearing
+  steps (offline only); a screen reader on the Used-for selects; a quote
+  through a `data-tooltip-text` value; a progression row for an item with no
+  cookbook page.
+
+### Batch 3: parked (2026-11-19)
 
 The owner, relayed by the managing session: "Just park the dungeoneering
 too. That will be next week". Batch 3 leaves the minor. Nothing was built
 and nothing is on `topic/dungeon-closeout` for it. What it settled is kept
 here and in ROADMAP §1's rows, so next week's phase starts from this.
 
-### What was settled
+#### What was settled
 
 - **S26 was ruled by an `architect`, read-only.** The ruling is below.
 - **Three boards were approved:** MtnJudge, MtnPlayer and Balance. The
@@ -2171,7 +1170,7 @@ here and in ROADMAP §1's rows, so next week's phase starts from this.
   - OQ-A: "Mountaineer + assisted (Recommended)".
   - OQ-B: "Both (Recommended)".
   - OQ-C: "Any obstacle fall (Recommended)".
-- OQ11 was already answered in §12's A0 results.
+- OQ11 was already answered 2026-11-18 ("Carried from the results", above).
 - **The managing session made three rulings:**
   - S26 is written on `main` and gets its own land-and-walk turn.
   - `swimming.swimmingBonus` and `jumping.NO_ACROBATICS` stay exported and
@@ -2180,7 +1179,7 @@ here and in ROADMAP §1's rows, so next week's phase starts from this.
     crossing half, built with S20 and S24.
 - T-0683's party-check half is fixed-unreleased (`8b285f48`).
 
-### Slice order
+#### Slice order
 
 | Slice | Tree | Visible | Scope |
 |---|---|---|---|
@@ -2194,7 +1193,7 @@ here and in ROADMAP §1's rows, so next week's phase starts from this.
 
 Every slice edits `crossing.mjs`, so the slices run one after another.
 
-### S26 ruling (architect)
+#### S26 ruling (architect)
 
 **One owner per term.** Each proficiency's own imported effect row is the one
 owner of its crossing term: Swimming (RR p. 119), Acrobatics (p. 105), Cat
@@ -2282,7 +1281,7 @@ Tests must not pin `citedSource` output.
 - Walk a precarious landing and a wiggle, and hover each tooltip.
 - Check that core's card agrees with the row.
 
-### S20, S24 and S25 briefs (architect)
+#### S20, S24 and S25 briefs (architect)
 
 **S20 (A2, §6.1; OQ2 a, OQ3 c).**
 - **Binding.** `parseOutcomeCell` adds `unless: {proficiencies, double,
@@ -2345,74 +1344,3 @@ Tests must not pin `citedSource` output.
   - A failed save marks the member fallen.
   - The fall comes from the crossing's depth. It is reported, not applied.
 
-## 20. Batch 2 results (2026-11-19)
-
-Built on `topic/dungeon-closeout`, one agent per slice, and landed on
-`main` as `abfcdde3` (full gate green; the first two tries stopped on a
-DECISIONS conflict with H4's entry, kept both, and on T-0666's capitals rule,
-fixed in the last commit). The landed commits: R-DC2 `ac0194de`; R2
-`6c0539b9`, `4d4fc5bd` and the non-blocking follow-up `7404de4e`; U1t
-`ce1d8d85`, `c7512f50`, `369e7b9a`, `486d0829` and `384c2232`; docs
-`ae82ed28`; the RAW ruling `4208f4e3`; capitals `abfcdde3`. `apiVersion` is
-36: H4 did not bump it. The walk is `7d5f87fd` on `main`. None of these is
-pushed by this session.
-
-Owner rulings it was built on, relayed: the board, "Approve, build it
-(Recommended)"; the late discharge, "No, stays disarmed (Recommended)";
-"Build U1t from the board, quote both in DECISIONS"; and on the hasty column,
-"Check RAW on adventuring, follow RAW" (RR ch. 6, Disabling Traps, p. 267:
-hasty without the skill is a hard refusal for the Judge too). Then, closing
-the minor: "anything left on batch 2 is moved to next week with batch 3...
-Close out what's in flight."
-
-### Exercised live
-
-Walked on `main` on lane C (Gamemaster 3 / Player 3) by
-`tools/live/formation-trapbreak.mjs`: 77 pass, 0 fail
-(`aia-tmp/live/formation-trapbreak-20261119-152519.log`), every section A to
-G, the rigged half of step 11 included; nothing thrown on either seat since
-the recorder attached after `ready`. TESTING step 8's bullets: the Judge
-warned past the missing tools with Work on it enabled, refusals for an
-unfound and a disarmed trap, a rigged press whose trap reads disarmed as the
-card posts; the Player blocked beside a disabled Work on it, with only found
-traps and no Judge controls, redrawn when tools are given; two windows per
-pair; redraws on Rebuild and Mark spotted; each figure's tooltip ending on a
-page; the footer pinned while the body scrolls at 260 px; the Character
-select handing over; the Dungeon tab's pill. Step 11: the question opens on
-the Player's seat, Discharge writes discharged and whispers one line, a
-Discharge after the Judge's Rebuild leaves the trap armed, and an unowned
-member's relay writes nothing.
-
-### Found by the walk
-
-No product defect. Three walk faults, fixed in the walk: a poll that read
-"Work on it disabled" before the redraw it was waiting for; a resize measured
-across a re-render; and a gate demanding that the walk's GM be the active GM,
-which only the step-11 relay needs. With a second lane up a player's relay
-goes to that lane's GM, and one that has just joined refuses it unregistered
-(runs 15:01 and 15:22); TESTING step 8 records it.
-
-### Registered for next week
-
-T-0686 (a Judge's Lock past a hard trap refusal), T-0687 (a trap thing's
-plan label), T-0688 (the guide's Trapbreaking shot). Each is a row in the
-formation ROADMAP, "What close-out batch 2 left for next week".
-
-### Checked offline only
-
-The suites over every module the batch touches, green before the land; the
-land's full gate on `abfcdde3` and the commit gate on `7d5f87fd`.
-
-### Not checked
-
-Deleting the trap thing; the floor and blank-figure variants of the figures;
-Re-arm and the type size; step 11's canvas markers and closing the question;
-the turn plan clause (the plan's next entry resolves without waiting). All in
-the same ROADMAP row.
-
-### Fixtures kept
-
-`formation/trapbreak-scene`, `-party`, `-wall`, `-place`, `-region`,
-`-trap`, `-thief`, `-thief-skill`, `-thief-tools` and `-fighter`.
-`formation/trapbreak-fighter-tools` and the `formation/trapbreak-card-<n>`
-cards are retired by the next run.

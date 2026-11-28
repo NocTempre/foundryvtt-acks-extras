@@ -1,8 +1,8 @@
 # By This Axe gnosis batch: plan and results
 
-In flight. When this work lands, its substance moves into MODEL, DECISIONS,
-ROADMAP and TESTING, and this file is deleted in the same session that lands
-it (`.claude/rules/docs-doctrine.md`).
+In flight. When this work lands, its rulings move into DECISIONS and its
+unbuilt rows into ROADMAP, and this file is deleted in the same session that
+lands it (`.claude/rules/docs-doctrine.md`).
 
 - **Tree:** `topic/bta-gnosis`, in the worktree `foundryvtt-acks-extras.bta-gnosis`,
   opened with `acks-branch`. Each slice is built there, landed with
@@ -117,131 +117,21 @@ A runtime landing waits out a release window (exit 6) until the tag.
 
 ## Results
 
-**State, 2026-11-28.** S1, S2, S3, S4, S4b and S6 are built, landed and walked,
-except the steps named under "Not walked" below. S5 is ruled, not built: the
-owner answered Q1 (b), so S5a is built after S5c (below, "S5 ruling").
-S5 is not built, and this file stays as its hand-over until S5 lands or is
-dropped; everything else in it has moved into MODEL, DECISIONS, ROADMAP and
-TESTING. `topic/bta-gnosis` stays open for S5 and is closed when S5 is
-settled.
+**State, 2026-11-28.** S1, S2, S3, S4, S4b and S6 are built, landed
+(`28e93163`..`469982d0` on `main`) and walked, except the steps named under
+"Not walked" below. S5 is ruled, not built: the owner answered Q1 (b), so S5a
+is built after S5c (below, "S5 ruling"). This file stays as S5's hand-over
+until S5 lands or is dropped. `topic/bta-gnosis` stays open for S5 and is
+closed when S5 is settled. The landing's commits and its walks were cut from
+this file on 2026-11-28 and are in git history at 53dff726.
 
-**Landed.** One land, `acks-branch land bta-gnosis`, fast-forwarded `main` from
-`28e93163` to `469982d0`. The full gate ran green on that tip under the landing
-lease. Nothing is pushed. The commits, oldest first:
-
-| Sha | Slice |
-|---|---|
-| `32ca624b` | S1: By This Axe's own importer folder; the gnosis recipes move to `books/bta` |
-| `6d5b240f` | S2: the corruption kind, its register rows, the Overview select (D7) |
-| `efbc50da` | S1: the cell-gap glue width as a typography field |
-| `75c6cca1` | S1: the gnosis prose figures and their reader |
-| `cb72f18e` | S1: the silo baseline sheds the cell-gap entry |
-| `6acef8b5` | S1: `boxed` dropped, its two recipes identical under `centered` |
-| `1345bd99` | S6: a power worth several ranks grants every rank |
-| `b2ff4ef0` | S3: the procedure's pure core |
-| `71dd7f9b` | docs: award ranks and corruption kind into MODEL and DECISIONS |
-| `5d10cc7c` | S3: the `gnosis` procedure on the cast seam (D1, D2, D8) |
-| `78df16ff` | docs: the gnosis procedure |
-| `d802df69` | S4: the strip's stigma and corruption, Purify, the item sheet's set (D3 to D6) |
-| `ac21fedb`, `bff5ab99` | docs: who may press, and Purify's no-set split |
-| `8506dc66` | test-classes: the capacity count after the ceremony section joined the strip |
-| `8f8de0ac` | the lang root constants renamed `PREFIX`, so validate reads them as roots |
-| `68a8fc99`, `469982d0` | S4b: the portrait's step and the sets list on the Magic tab, and its docs |
-
-The slices before the landing were folded once on the unpushed topic under the
-standing approval for wording fixes: `176b6aed` and `6c311e03` into `048fba10`
-(identical tree), `4ca856ff` into `3d714146`, `2baed9e4` into `bbf3c8bf`. Two
-syncs and the land then rebased every topic sha, so the table's shas are the
-ones on `main`.
-
-**Walked**, all on F-Test-4, the batch's lane, with main's tree served through
-the node's link. Before each run the node was in step with the tree, nobody was
-seated, and ports 9533 to 9535 were free. The node was restarted after the land
-because `module.json` gained a stylesheet.
-
-- Before the land: the two unwalked importer steps ("The gnostic tables" step
-  4, BTA closed by a real reload; "By This Axe invocations" steps 1 to 3). All
-  passed. Log: `aia-tmp/live/20261127-bta-unwalked.log`.
-- After the land, a scratch walk covered:
-  - magic TESTING's "The invocation throw", steps 1, 2 and 5 to 8;
-  - "Stigma, corruption and the implement set", steps 1, 2, 4, 7, 8 and 11, the
-    first half of step 5, and the GM's Purify from step 3;
-  - importer TESTING's gnostic tables with the prose read, and the corruption
-    select;
-  - the three class awards.
-
-  The first run passed 44 of 50 checks (log
-  `aia-tmp/live/20261127-bta-landed.log`). Four failures were the walk's own
-  checks:
-  - a stylesheet probe that missed core's nested import;
-  - a window probe defeated by core's minified window class;
-  - the cost fact read at the wrong index;
-  - an overlay read on a frame that has no overlay at step 0.
-
-  The fifth was the corruption select on invocations imported before S2. A
-  rebuild through the entry picker, with By This Axe open, wrote every kind
-  under the same ids. The rerun passed 51 of 51 (log
-  `aia-tmp/live/20261127-bta-landed-2.log`), with no console error on either
-  seat after the recorders attached at `ready`. Every card the runs posted was
-  swept by id: 6 and 6 removed, none missing, none refused. The fixtures were
-  kept: `importer/bta-gnostic-caster`, `magic/gnosis-implements` and
-  `magic/gnosis-plain-item`.
-- The walk's award check was too wide. It bucketed rungs by their ref, so the
-  classes' refless rungs passed as one repeated rung, and the world's three
-  classes, imported before S6, held no repeated rung at all. A probe (log
-  `aia-tmp/live/20261127-bta-s6-reset.log`) rebuilt the three classes through
-  the entry picker with By This Axe open. Each then held several rungs of one
-  proficiency at one level. Applying one class to a new fixture,
-  `classes/bta-award-ranks`, granted one copy per rung, and a second grant
-  added none. The same probe pressed Reset damage as the owning Player (step 9):
-  damage 0, an empty log, the level kept.
-- 2026-11-28, a second walk took the steps the first left (log
-  `aia-tmp/live/20261128-bta-gaps.log`):
-  - the throw recipe's steps 3, 4 and 10;
-  - the strip recipe's step 3, the second half of step 5, and step 6;
-  - the award ranks pressed through Class tab → Choose class, twice.
-
-  It passed 29 of 31. Both failures were step 4 and neither was the module's:
-  - the check wanted `p. <n>` where the pace row's imported citation reads
-    `p.<n>`;
-  - the recipe named a casting time in the dialog's footer. The built surface
-    puts each pace's imported time on its own label. A pace slower than a round
-    adds the long-cast finding, and the confirm reads Cast, since a long cast is
-    never declared.
-
-  A probe (log `aia-tmp/live/20261128-bta-pace.log`) passed 3 of 3: every pace
-  label shows its time in and out of a fight; out of one no pace is blocked; in
-  one only the first pace is free. The recipe's step 4 now says what the
-  surface does. The run kept one new fixture, `magic/gnosis-world-set`, and
-  swept its fight and two cards by id: 3 removed, none missing, none refused.
-  No console error on either seat after the recorders attached at `ready`.
-- Not walked:
-  - the throw recipe's step 9. Every level the dialog offers has a grid row on
-    this world, so the blank Target needs a world holding no import.
-    `tools/test-cast-gnosis.mjs` checks the blank Target, its page-only
-    tooltip and the findings offline. A GM's cast past the blank figure is not
-    checked;
-  - the strip recipe's step 10, which needs a world with nothing imported.
-    `tools/test-ceremony-strip.mjs` checks the blank threshold and the blank
-    cost offline. The Purify card's blank rest and rite are not checked;
-  - the portrait's step on core's own character sheet, a `<div>` the overlay can
-    draw on. The world opens characters on the module's sheet, so only the
-    shared hook and its selector cover core's.
-
-**Findings on the way.**
-- F1, fixed in S3: a gnostic class set neither the spell switch nor a pool, so
-  its character sheet drew no Magic tab (`snapshot.mjs` `castsByGnosis`).
-- F2, not this batch's: one GM boot recorded a syntax error in a peer's file the
-  node had caught mid-save; every script parsed a minute later.
-- Reimport: a world that imported the invocations before S2, or the classes
-  before S6, needs them reimported to carry the kind or the ranks. The changelog
-  fragments say how, and the importer recipe's step 1 records it for the
-  invocations.
-
-**Owner question, settled 2026-11-28.** The stigma step, the corruption step
-and Reset damage stay with any owner, as built. The owner's standing ruling on
-Foundry permissions decides it (DECISIONS, "Stigma, corruption, Purify and the
-implement set follow the owner of what they write", "Settled").
+**Not walked.**
+- A cast at a level with no grid row, which leaves the Target blank, and a
+  GM's cast past the blank figure. Both need a world holding no import.
+- The strip with nothing imported: the blank threshold, the blank cost, and
+  the Purify card's blank rest and rite.
+- The portrait's step on core's own character sheet. The world opens
+  characters on the module's sheet, so only the shared hook covers core's.
 
 **Hand-over: S5, the invocations' effect rows.** A scout checked the shelf's
 per-level matrix (LOCAL-ONLY) against the spell-row vocabulary.

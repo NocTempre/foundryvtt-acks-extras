@@ -28,6 +28,8 @@ at 857d6310.
 - The owner's four open questions on F2:
   `docs/formation/wip/20261128-feat-f2-plan.md`.
 - The fixes landed on 2026-11-28 from T-0908 to T-0974 have had no live look.
+- Feature batch F1 left two things unchecked: Hire as Group's officer command
+  level through its window, and the followers level gate with nothing imported.
 - T-0928, T-0929 and T-0941 hold work their ledger notes point at.
 - `tools/test-class-registry.mjs` refused one landing and passes alone.
 - `tools/release-preflight.mjs` check 2 still lists a recipe for each changed

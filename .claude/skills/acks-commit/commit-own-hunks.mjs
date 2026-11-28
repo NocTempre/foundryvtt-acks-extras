@@ -78,10 +78,12 @@
  *   link     untracked directories joined into the clone by a link. Default: ["node_modules"]
  *   tooling  a regex over paths whose change makes a gate result stale for every file
  *   timeoutMinutes  per command line, default 30
- *   asked   the owner's words asking for the checks or documents this change adds. Without
- *            it a tree that adds more lines of them than of product, past a small allowance,
- *            is refused (`CLAUDE.md`, "Sizing the task"). `postgate` holds a landed topic's
- *            commits to the same count
+ *   asked   the owner's words asking for the checks or documents this change adds, which the
+ *            commit message must hold too. Without it a tree is refused that adds a new suite,
+ *            walk or document, that adds more lines of them than of product past a small
+ *            allowance, or that raises `upkeep-budget.json` (`CLAUDE.md`, "Sizing the task").
+ *            No ask lifts a count over its ceiling in that budget. `postgate` holds a landed
+ *            topic's commits to the same rules
  *
  * Exit status: 0 done, 1 refused, 2 usage, 3 the base moved (gate again), 4 the shared index
  * holds another session's staging (wait for its commit), 5 the landing lease was still held
@@ -97,8 +99,25 @@ import { acquire, holds } from "./lease.mjs";
 const EXIT = { refused: 1, usage: 2, movedBase: 3, peerStaging: 4, leaseHeld: 5 };
 /** The keys change.json accepts; any other is refused, since a key the tool ignores commits less than the change says. */
 const CHANGE_KEYS = ["files", "added", "removed", "mode", "mine", "leave", "adopt", "gate", "carry", "expect", "link", "tooling", "timeoutMinutes", "asked"];
-/** Paths whose added lines are checks and documents. `CHANGELOG.md` is compiled, and is neither. */
-const UPKEEP = /^(tools\/(.*\/)?test-[^/]*$|tools\/(live|toolchain-tests)\/|docs\/|(?!CHANGELOG\.md$)[^/]+\.md$)/;
+/**
+ * Paths whose added lines are checks and documents. `CHANGELOG.md` is
+ * compiled, the site under `docs/site/` is code, and `docs/releases/` holds
+ * pictures: none of the three is either.
+ */
+const UPKEEP = /^(tools\/(.*\/)?test-[^/]*$|tools\/(live|toolchain-tests)\/|docs\/(?!site\/|releases\/)|(?!CHANGELOG\.md$)[^/]+\.md$)/;
+/** The standing budget, read from the tree a change commits. A repository without one has none. */
+const BUDGET_FILE = ".claude/skills/acks-commit/upkeep-budget.json";
+/**
+ * What each ceiling in the budget counts, as git pathspecs. Only what a
+ * session may delete is capped: a decision log is append-only and a rolled
+ * log is frozen, so neither can be brought back under a ceiling.
+ */
+const BUDGET = {
+  checks: ["tools/test-*", "tools/toolchain-tests", "tools/live"],
+  importerChecks: ["tools/importer/test-*"],
+  docs: ["docs", ":(glob)*.md", ":(exclude)docs/site", ":(exclude)docs/releases", ":(exclude,glob)docs/**/wip/**", ":(exclude,glob)**/DECISIONS*.md", ":(exclude,glob)**/*-through-v*.md", ":(exclude,glob)CHANGELOG*.md"],
+  plans: [":(glob)docs/**/wip/**"],
+};
 /** Paths whose added lines are product: what the zip ships, and what the importer and the packs are built from. */
 const PRODUCT = /^((scripts|templates|styles|lang|vendor|register|cookbook)\/|tools\/pack-data|module\.json$)/;
 /** Added lines of checks and documents a change carries with no ask: a ruling's entry, a corrected case. */
@@ -241,13 +260,71 @@ function readChange({ resolved = true } = {}) {
   };
 }
 
+/** The lines a tree holds under some pathspecs, binary files aside. */
+function linesUnder(tree, specs) {
+  let out;
+  try {
+    out = git(["grep", "-I", "-c", "-e", "", tree, "--", ...specs]);
+  } catch (e) {
+    if (e.status === 1) return 0;
+    throw e;
+  }
+  return out.split("\n").reduce((sum, line) => sum + (Number(line.slice(line.lastIndexOf(":") + 1)) || 0), 0);
+}
+
+/** The budget a tree holds, or null where it holds none. */
+function budgetOf(tree) {
+  let text;
+  try {
+    text = git(["show", `${tree}:${BUDGET_FILE}`]);
+  } catch {
+    return null;
+  }
+  return JSON.parse(text);
+}
+
 /**
- * Refuse a change that adds more lines of checks and documents than of
- * product, past the allowance, where change.json quotes no ask for them. Only
- * added lines count, so a change that corrects or deletes either passes.
+ * Hold the tree a change commits to its standing budget. Each ceiling is a
+ * count of lines the tree may hold, so growth too slow for the per-change
+ * count to see still stops. A change is refused where it leaves a count over
+ * its ceiling, where it raises a ceiling or drops the budget with no ask, and
+ * where it grows a count whose ceiling stands more than its slack above: the
+ * room a deletion made is not there to be refilled. A change that only
+ * deletes is never refused.
+ */
+function refuseBudget(from, to, asked) {
+  const budget = budgetOf(to);
+  const before = budgetOf(from);
+  if (!budget) {
+    if (before && !asked) refuse(`the change removes ${BUDGET_FILE}, the budget for checks and documents; that takes the owner's ask, quoted under "asked"`);
+    return;
+  }
+  for (const [name, specs] of Object.entries(BUDGET)) {
+    const row = budget[name];
+    if (!Number.isInteger(row?.ceiling) || !Number.isInteger(row?.slack)) refuse(`${BUDGET_FILE}: "${name}" takes a whole "ceiling" and a whole "slack"`);
+    const was = before?.[name];
+    if (was && (row.ceiling > was.ceiling || row.slack > was.slack) && !asked) refuse(`the change raises the budget for ${name} (ceiling ${was.ceiling} to ${row.ceiling}, slack ${was.slack} to ${row.slack}); that takes the owner's ask, quoted under "asked" in change.json and in the commit message`);
+    const now = linesUnder(to, specs);
+    if (now <= linesUnder(from, specs)) continue;
+    if (now > row.ceiling) refuse(`${name}: the change takes it to ${now} line(s) and its budget is ${row.ceiling} (${BUDGET_FILE}). Delete what is finished, which git history keeps, or drop what the change adds. Raising the ceiling takes the owner's ask`);
+    if (row.ceiling - now > row.slack) refuse(`${name}: the change grows it to ${now} line(s) while its ceiling, ${row.ceiling}, stands more than ${row.slack} above. Set the ceiling to ${now + row.slack} in ${BUDGET_FILE} and run again`);
+  }
+}
+
+/** Whether a text holds the owner's quoted ask, whatever its line breaks. */
+const holdsAsk = (text, asked) => text.replace(/\s+/gu, " ").includes(asked.replace(/\s+/gu, " ").trim());
+
+/**
+ * Refuse a change that adds a new file of checks or documents, or more lines
+ * of them than of product past the allowance, where change.json quotes no
+ * ask for them. Only added lines count, so a change that corrects or deletes
+ * either passes. The standing budget is held first, ask or no ask.
  */
 function refuseUpkeep(from, to, asked) {
+  refuseBudget(from, to, asked);
   if (asked) return;
+  const born = git(["diff", "--name-only", "--no-renames", "--diff-filter=A", from, to]).split("\n").filter((file) => UPKEEP.test(file));
+  if (born.length) refuse(`the change adds ${born.length} new file(s) of checks or documents: ${born.join(", ")}. A new suite, walk or document waits for the owner's ask (CLAUDE.md, "Sizing the task"): drop it, or quote the owner's ask for it under "asked" in change.json and in the commit message`);
   let upkeep = 0;
   let product = 0;
   for (const line of git(["diff", "--numstat", "--no-renames", from, to]).split("\n")) {
@@ -683,6 +760,8 @@ function build({ shared = false } = {}) {
   const changed = changedPaths("HEAD", tree).sort();
   if (JSON.stringify(changed) !== JSON.stringify(change.all)) refuse(`the tree changes [${changed.join(", ")}] and change.json names [${change.all.join(", ")}]`);
   refuseUpkeep("HEAD", tree, change.asked);
+  // The ask is quoted where git keeps it, so a later reader can find who asked for what.
+  if (change.asked && !(fs.existsSync(at("commit-msg.txt")) && holdsAsk(fs.readFileSync(at("commit-msg.txt"), "utf8"), change.asked))) refuse(`change.json quotes an ask under "asked" and commit-msg.txt does not hold those words; quote the owner's ask in the commit message too`);
   return { tree, head: revParse("HEAD"), leftOut };
 }
 
@@ -1010,7 +1089,9 @@ async function postgate() {
   const sha = argv[1] && !argv[1].startsWith("--") ? revParse(`${argv[1]}^{commit}`) : refuse("postgate takes a commit", EXIT.usage);
   const change = readChange();
   // A topic's commits are made by hand in its worktree, so its landing is where they are counted.
-  refuseUpkeep(git(["merge-base", "HEAD", sha]).trim(), sha, change.asked);
+  const base = git(["merge-base", "HEAD", sha]).trim();
+  refuseUpkeep(base, sha, change.asked);
+  if (change.asked && !holdsAsk(git(["log", "--format=%B", `${base}..${sha}`]), change.asked)) refuse(`change.json quotes an ask under "asked" and no commit message from ${base.slice(0, 8)} to ${sha.slice(0, 8)} holds those words`);
   freshClone(change, sha, null);
   let run;
   try {

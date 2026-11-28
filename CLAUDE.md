@@ -44,6 +44,13 @@ drives the test world), `doc-scribe` (haiku: docs chores).
   owner asks for that one. A kept check must "catch errors not found otherwise
   and not require agent supervision". What a change makes false, a test case
   or a sentence, is corrected or deleted and never added to.
+- **Finished work leaves the tree.** The owner: "Git can manage remembering
+  history." A plan holds what is not built: a landed slice's text leaves it in
+  the landing change, nothing is appended as results, and a finished plan is
+  cut to what it left open and deleted once that is empty. The commit tool
+  holds checks, documents and plans to a budget of lines
+  (`.claude/skills/acks-commit/upkeep-budget.json`): past a ceiling, something
+  finished is deleted first, and only the owner's ask raises one.
 - New feature → its plan or brief names `topic/<slug>` before the first
   edit; each slice is built there, landed, and walked on `main`
   (`.claude/rules/shared-tree.md`, "Topic and parked branches").

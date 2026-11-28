@@ -804,3 +804,27 @@ product (`refuseUpkeep`).
 
 **Cost.** A surface whose suite was cut has no offline check, and a reader new
 to a feature has no prose account of it.
+
+## 2026-11-28 — Checks, documents and plans are held to a budget, and finished work leaves the tree
+
+**New evidence.** The count of a change's added lines, landed the same day,
+passes growth that comes forty lines at a time, and nothing removed a plan
+whose work had landed: three of the ten plans standing after the cut were
+finished and still tracked. The owner: "make sure there are safeguard
+procedures against test and documentation bloat (including finished work)
+from reoccurring. Git can manage remembering history."
+
+**Ruled.** The commit tool reads `upkeep-budget.json` and holds four counts of
+lines to their ceilings: suites and walks, the importer's suites, documents,
+and plans. No ask lifts a count over its ceiling; raising one is a change to
+that file, which takes the owner's quoted ask, and the ask is in the commit
+message too. A new suite, walk or document file takes the same ask. A plan
+carries no results, and a finished one is cut to what it left open. The
+decision logs and the rolled logs are counted nowhere: one is append-only and
+the other frozen. That every ceiling starts at the day's count plus a small
+slack is the orchestrator's choice.
+
+**Rejected.** A validate rule: a change of documents alone runs no gate.
+
+**Cost.** A session whose change needs room deletes something first, and a
+ruling that needs a new document waits for the owner.

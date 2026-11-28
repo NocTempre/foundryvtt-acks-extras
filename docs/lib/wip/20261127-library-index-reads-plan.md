@@ -76,14 +76,12 @@ file when the last slice lands (`.claude/rules/docs-doctrine.md`, wip lifecycle)
 >   in the worktree while the previous one is walked is set aside as a patch (`git diff --binary`, then
 >   `git apply -R`) and put back after the land. The landing lease is shared with peers, and a land may wait
 >   up to 20 minutes for it.
-> - **Walks.** `docs/magic/TESTING.md` names `tools/live/magic-cast-summon.mjs`, which is parked on
->   `parked/unjustified-checks` and absent from `main`. A Player summoning cast is `formation-summons`, and
->   summon names are `magic-summon-list`. Run
+> - **Walks.** `tools/live/magic-cast-summon.mjs` is parked on `parked/unjustified-checks` and absent from
+>   `main`. A Player summoning cast is `formation-summons`, and summon names are `magic-summon-list`. Run
 >   `formation-summons` with `FIXTURE_OWN=libidx` while a peer's twin of `summons/spike-source`
 >   (`Actor.z4L9ENrfSvN7Rzye`) stands; it is that peer's to retire.
-> - **Section 11.** Among the docs: `docs/lib/MODEL.md` still describes the Actor warm and `whenReady`;
->   `docs/lib/PLACES.md` says a pack place reads an "already-loaded index"; lib DECISIONS needs S4b's entry
->   (T-0824 decided lazy; the `parentUuid` exception to 2026-11-24).
+> - **Section 11.** Among the docs: `docs/lib/PLACES.md` says a pack place reads an "already-loaded index";
+>   lib DECISIONS needs S4b's entry (T-0824 decided lazy; the `parentUuid` exception to 2026-11-24).
 >
 > Append results to the plan, then do section 11's docs, close the topic, delete the plan, set ledger rows,
 > and report to the owner. Push nothing.
@@ -116,9 +114,8 @@ Grounded in a file and line unless marked inferred.
 - **F1. Step 0's script is parked.** `e35040ed` (2026-11-26) moved `tools/live/perf-leads.mjs` to
   `parked/unjustified-checks`, byte-identical to `e35040ed^`. These still name the path:
   `tools/live/run.mjs:128-129`, `equipment/weapon-rows.mjs:62`, `classes/registry.mjs:518`,
-  `lib/library.mjs:394`, `lib/util.mjs:323`, `docs/equipment/TESTING.md:137,1414`,
-  `docs/lib/DECISIONS.md:3205,3324`. Its imports still resolve on `main` (`acquire`, `connect`, `sleep`,
-  `seats`, `PORTS`, `ROOT`, `walkDone`). It writes `aia-tmp/20261126-perf-timings.json`, so a rerun would
+  `lib/library.mjs:394`, `lib/util.mjs:323`, `docs/lib/DECISIONS.md:3205,3324`. Its imports still resolve on
+  `main` (`acquire`, `connect`, `sleep`, `seats`, `PORTS`, `ROOT`, `walkDone`). It writes `aia-tmp/20261126-perf-timings.json`, so a rerun would
   overwrite the baseline. The baseline holds no `libraryLoad` key and no `getDocuments` log.
 - **F2. There are whole loads beside the warm.**
   - `abilities/skill-ladders.mjs` `refreshLadders` (:90-109) runs `pack.getDocuments()` on every world Item
@@ -607,8 +604,6 @@ the build stop there.
 
 ## 11. Docs on finishing
 
-- `docs/lib/MODEL.md`, "The imported library": the synchronous readers become rows and the held reader, the
-  warm and the cold kick are gone, the eviction section stays, the consumers list is updated.
 - `docs/lib/DECISIONS.md`, one entry per ruling slice:
   - S1 and S2: whole loads beside the warm, and the warm kept per type.
   - S3: the held reader. Supersedes in part 2026-08-24's rejections of "making the readers async" and
@@ -622,11 +617,8 @@ the build stop there.
   - S10, if built: supersedes 2026-09-02's rejected loading state. The redraw helper is not 2026-09-02's
     rejected "re-running the injection": it re-renders module windows, and the stat page awaits instead.
 - Classes DECISIONS: 2026-09-07 "warmed unconditionally" superseded in part.
-- Feature MODEL files: classes, equipment, abilities, markets and location, each for its slice.
 - `scripts/lib/README.md`'s `library.mjs` row; `docs/lib/API.md` and the generated
   `docs/site/.../reference/api/lib.md` for `whenReady` and `libraryDocs`.
-- TESTING: `docs/lib/TESTING.md` step 4 (it times `whenReady`), `docs/classes/TESTING.md:396,899`,
-  `docs/equipment/TESTING.md:137,1414`; new steps in each feature's TESTING.
 - A `changelog.d` fragment per slice; `fixed` for the latent defects (the claim, the Polyglot list,
   `removeMaterializedDocs`, the ladder reload).
 - The built groups of `docs/lib/ROADMAP.md`'s row come out. Ledger T-0824 closes. This plan is deleted in
@@ -634,271 +626,33 @@ the build stop there.
 
 ## Results
 
-(Appended by the phase sessions, one entry per slice: commit, census and timings before and after, what was
-walked, what was checked offline only, what was not checked.)
+The per-slice results were cut on 2026-11-28 and are in git history at 53dff726.
 
-### S0. Baseline (phase 1, 2026-11-27)
+### Where it stands
+- Landed and walked on `main`: S0 to S4b (phase 1), plus the summon-name fix `d42c2bb3` found by S4b's walk.
+  S2c is not built, by decision.
+- Left: S5a, S5b-1, S5b-2, S6, S7a to S7d, S8a to S8c, S9, and S10 if its bar is met (phase 2). Section 11's
+  DECISIONS entries for S1 to S4b are not yet written.
 
-Run on `main` at `2aceec65` with peers' uncommitted edits in the working tree (the junction serves the tree),
-the machine's test world, a GM seat and a Player seat, both on fresh pages at once. The script is the untracked
-`tools/live/perf-leads.mjs` (ruling 1), run as `PERF_LEADS=1 PERF_SET=census PERF_LABEL=<label>`; it wraps the
-database backend's `get` before the page's first script, so every compendium server pass is recorded with its
-kind, documents returned and caller frames. Output: `aia-tmp/20261127-perf-timings-baseline.json`. Counts are
-the measure; every ms figure is one run and swung widely between runs (the GM's first unequip took 92 ms in a
-smoke run and 2,636 ms here). Every boot reached `ready` with no error in init, setup or ready. A smoke run
-before it (5 s idle) logged 16 `ready` rejections ("reading '_source'") on one GM boot, right after its own
-chat messages were swept and while the Actor shelves grew from 1,534 to 1,538 rows; not seen again, cause not
-found.
-
-- **Shelves.** Item 4,474 rows on two shelves (the ACKS shelf 4,473, a Judge's shelf 1), Actor 1,538 (374 on
-  the ACKS shelf, 1,164 on a Judge's shelf), RollTable 427, JournalEntry 6. The Player seat opens 4,473, 374,
-  378 and 2 of them. No shelf holds an invalid document, and a shelf loaded whole reads not cold (F3's
-  unverified case does not occur here).
-- **Load (ready+60 s, untouched).** GM: 9 whole loads, 1 `getDocument`, 2 index passes, **6,447 documents**;
-  ready to warm end 23.5 s. Player: 4 whole loads, 1 `getDocument`, 1 index pass, **5,228 documents**; 21.4 s.
-  By caller: `refreshLadders` made the whole Item load on both seats (4,474 GM, 4,473 Player) before the warm
-  began, so the warm's Item share was the Judge's 1-row shelf on the GM seat and nothing on the Player's; the
-  warm loaded Actor, JournalEntry and RollTable whole (GM 1,972 documents, Player 754).
-  `primeMerchandiseCatalog` made one `getDocument` and found the other 28 goods held, because the ladder's
-  whole load had landed first. `readClasses` made the index passes.
-- **F2 corrected.** On a quiet page the Item shelf is instantiated once, by `refreshLadders`, not twice. The
-  second whole Item load happens where a `whenReady` races it (the first cast below: 10,920 documents on the GM
-  seat, 9,701 on the Player's) and on every burst of sidebar item edits, where the bare `getDocuments()` moves
-  and instantiates the whole shelf again although it is held.
-- **Quiet queries (ruling 2).** Lone queries on the ACKS Item shelf, median of five: index 443 ms, `_id__in` of
-  40 **360 ms**, `_id` 298 ms, whole 5,391 ms. The floor is about 300 ms per pass (the server scans the shelf
-  for any query), so F14's 4.7 s narrow reads were contention. **S2c is not built** (360 ms is under the
-  1,000 ms bar).
-- **Item rows by sub-type (ruling 3).** class 31, race 4, spell 342, ability 700, variation 7: 1,084 of 4,473.
-  The rest is 3,389 rows (76%: item 2,171, weapon 597, armor 273, bundle 248, language 58, merchandise 29,
-  trap 13). **S6's bar is met**; phase 2 builds it.
-- **After a real 310 s idle** (310,001 ms measured): every shelf on both seats held **0** documents. Then, on
-  each seat: the character sheet bound to its class by name rendered in 5.5 s (0.8 s before the idle), with
-  `classItems`' cold kick loading the Item shelf whole and `warmDocument` one `getDocument`; the ability sheet
-  and the masterwork weapon's sheet made no server pass; the spell sheet with a summon row loaded the Actor
-  shelves whole through `resolveCreature`'s cold kick (GM 1,538, Player 374); the cast window stood after
-  4.3 s (GM) and 4.0 s (Player), its `whenReady` loading JournalEntry and RollTable whole; the attack made no
-  pass. Total after the idle: GM 8 whole loads and 6,446 documents, Player 4 and 5,228, the whole library again.
-- **Firsts on a fresh page.** Cast window: GM 14.9 s, Player 11.5 s (`castSpellRun`'s `whenReady`). Unequip:
-  GM 2.6 s, Player 3.3 s.
-- **T-0824 confirmed:** both Actor shelves read `indexed: false` on both seats throughout; nothing builds their
-  declared-field index.
-
-### S1. The two loads at `ready` beside the warm (phase 1, 2026-11-27)
-
-Commit `f4f95130`, landed with the full gate green. Walked on `main` at `f20b4e9a` with a clean tree, same
-world and seats, the census extended with two observables: each seat's readers (`P.readers`: skill rows on the
-index, imported skill keys, the first key's rungs, goods on the index, catalogue rows) and a sidebar edit (the GM
-writes a flag on the kept world Item `perf/sidebar-item`, then both seats are counted for 3 s; the ladder's quiet
-period is 1 s). Output: `aia-tmp/20261127-perf-timings-s1.json`, after a smoke run with a 5 s idle
-(`…-s1-smoke.json`). Nine boots, each reaching `ready` with no error in init, setup or ready.
-
-- **Callers.** `refreshLadders` made index passes only (GM 2, Player 1); the skill definitions it names load
-  through `packDocsWhere`'s `_id__in`, which the census attributes to `lib/library.mjs` `readPacks`, since the
-  async frames above it are lost after the index await. `primeMerchandiseCatalog` made one `_id__in` of 29 goods
-  on each seat. Neither made a whole load.
-- **Load (ready+60 s).** GM: 8 whole loads, 4 `_id__in`, 2 index passes, 6,561 documents, ready to warm end
-  27.4 s. Player: 4 whole, 4 `_id__in`, 1 index, 5,343 documents, 16.4 s. At a quiet ready nothing is saved:
-  the warm now makes the whole Item load `refreshLadders` made in the baseline, and the narrow startup reads
-  (classes, variations, weapon rows, skills) load their 87 ids in three `_id__in` passes, where in the baseline
-  they found them held because the ladder's load had landed first.
-- **Sidebar edit.** At ready+60 s: no server pass on either seat. After the 310 s idle (310,006 ms measured,
-  every shelf at 0): one `_id__in` of 15 documents on each seat. The baseline re-fetched the whole shelf
-  (4,474 documents) on each burst.
-- **Readers, both seats, at ready+60 s and after the idle:** 14 skill rows on the index, 9 imported skill keys,
-  the first key's ladder 14 rungs; 29 goods on the index, catalogue 37 rows, 29 of them from the compendium.
-- **Firsts.** Cast window: GM 19.9 s with 6,561 documents (baseline 10,920: the Item shelf now loads once, not
-  twice), Player 13.5 s with 5,343 (baseline 9,701). Unequip: GM 0.19 s, Player 0.15 s.
-- **After the idle**, the sheet, spell and cast steps load as in the baseline (`classItems` and
-  `resolveCreature` cold kicks, the cast's `whenReady`); S1 does not touch them.
-- **Quiet queries:** `_id__in` of 40 364 ms, index 436 ms, whole 5,225 ms.
-- **Offline only:** `test-library-where` 30, `test-skill-ladders` 16, `test-merchandise` 254 checks, and the
-  land's full gate.
-- **Not checked:** the rendered borrowed-skill throw and the market window were not opened (the ladder map and
-  the catalogue they read were); a compendium merchandise change was not driven.
-- The S1 changelog fragment is reworded on `main`: the saving is the sidebar-edit burst and the first action
-  that races the warm, not the quiet ready.
-- **Process note:** S2 was committed in the worktree during this walk and is landed only after it passed.
-
-### S2. Warm per type; RollTable and JournalEntry come off (phase 1, 2026-11-27)
-
-Commit `2fd1798a`, landed with the full gate green. Walked on `main` at `a526d375` (S1's results and a peer's
-commit above it), same world and seats. The census gains each seat's shelf state per type and three GM leads:
-building and detaching template packages (the shelf class whose packages already exist, then a kept fixture
-class, `perf/s2-package-class`, carrying one row of the kept world Item `perf/s2-flask`), the rules-table pass
-on a fresh page, and a book adventure's `prepareImport` on a fresh page. Two smoke runs (`…-s2-smoke.json`,
-`…-s2-smoke2.json`) fixed the script's fixture sub-type and the prepare call's options. Output:
-`aia-tmp/20261127-perf-timings-s2.json`. Eleven boots, each reaching `ready` with no error in init, setup or
-ready.
-
-- **Load (ready+60 s).** GM: 4 whole loads (Item 4,474, Actor 1,538), 4 `_id__in`, 2 index passes, **6,128
-  documents**, ready to warm end 19.8 s. Player: 2 whole, 4 `_id__in`, 1 index, **4,963 documents**, 17.4 s.
-  RollTable and JournalEntry hold 0 on both seats (S1: GM 6,561, Player 5,343; the difference is the 433 and
-  380 roll tables and journal entries).
-- **Sidebar edit and readers:** as in S1, at ready+60 s and after the idle.
-- **After the 310 s idle** (310,017 ms measured, every shelf at 0): the cast window stood in 132 ms (GM) and
-  151 ms (Player) with **no server pass**, where S1's `whenReady` loaded JournalEntry and RollTable whole. The
-  character sheet (5.5 s, 5.3 s, `classItems`' cold kick on Item) and the summon-row spell sheet
-  (`resolveCreature`'s cold kick on Actor: 1,538 and 374) load as before; S3 and S4 take those. Total after the
-  idle: GM 4 whole loads and 6,013 documents, Player 2 and 4,848 (S1: 6,446 and 5,228).
-- **Firsts.** Cast window: GM 13.5 s, its `whenReady` loading Item and Actor only (6,128 documents; S1 19.9 s,
-  6,561), Player 7.9 s (4,963; S1 13.5 s). Unequip: GM 0.22 s, Player 0.14 s.
-- **Template packages** (GM, Item held, RollTable cold): rebuilding the shelf class's packages loaded the
-  RollTable shelves (427) and created 0, relinked 0, left 0 unresolved, and kept its table and bundles; the
-  fixture class built one bundle and one table in 60 ms, and detaching removed both and the one item. The sweep
-  found both already gone.
-- **Rules-table pass** (fresh page, RollTable and JournalEntry cold): loaded both shelves (427 and 6),
-  exported 1,091, 346 keyed tables, **0 duplicate keys**, 4.4 s.
-- **Adventure prepare** (fresh page, both cold): loaded all four types before planning (none cold after) and
-  planned 49 actors, 1 journal entry, 1 roll table and 17 folders to create, 77 actors, 11 scenes and 3 folders
-  to update. Prepare only: nothing was imported.
-- **Quiet queries:** `_id__in` of 40 383 ms, index 470 ms, whole 5,436 ms.
-- **Offline only:** `test-library-where` 37, `test-lib` 314, `test-table-docs` 49, `test-classes` 169 checks,
-  the book-adventure suite, and the land's full gate.
-- **Not checked:** removing materialized tables was not driven (it deletes the world's materialized tables);
-  the packages were built and detached through the module's functions, not the class sheet's controls; the
-  adventure's plan was not compared against one made on warm shelves.
-
-### S3. The held reader and the Actor lists (phase 1, 2026-11-27)
-
-Commit `b6591ae3`, landed with the full gate green; the lib diff was read against section 4 before landing
-(ruling 8). Walked on `main` at `b6591ae3`, same world and seats. The census gains `encounterEarly`: on a fresh
-GM page, as soon as the page allows, an encounter card for the world's first formation names a monster by its
-startup index row; the card's message is swept by id. The main run skipped it on a lookup bug in the script
-(formations are keyed by id), so it was run again alone. Output: `aia-tmp/20261127-perf-timings-s3.json` and
-`…-s3-encounter.json`. Fourteen boots, each reaching `ready` with no error in init, setup or ready.
-
-- **Encounter card before the warm ends:** posted in 320 ms, the warm not yet ended; it resolved its creature
-  and the card links it. No server pass in the window came from the card (the passes there are the warm's and
-  the startup narrow reads).
-- **Load (ready+60 s):** as in S2: GM 6,128 documents, Player 4,963; RollTable and JournalEntry hold 0.
-- **After the 310 s idle** (310,007 ms measured, every shelf at 0): the summon-row spell sheet made one
-  `_id__in` of 1 document and the Actor index passes (GM 2, Player 1), where S2's cold kick loaded the Actor
-  shelves whole (1,538 and 374). The cast window then loads the Actor shelves whole through its `whenReady`
-  (GM 7.4 s, Player 3.3 s), because Actor is warmed until S4b; in S2 it found them held from the spell sheet.
-  Total after the idle: GM 4 whole loads and 6,014 documents, Player 2 and 4,849 (S2: 6,013 and 4,848), the
-  same documents moved from the spell sheet to the cast. The character sheet loads as before (`classItems`).
-- **Render times** (the per-call projection's cost, a review concern): spell sheet 129 and 197 ms (S2 225 and
-  224), ability sheet 67 and 89 ms (68 and 91), weapon sheet 175 and 153 ms (229 and 207). No sheet is slower.
-- **Firsts.** Cast window: GM 16.5 s and Player 9.5 s, their `whenReady` loading the same 6,128 and 4,963
-  documents as S2 (13.5 s and 7.9 s): the difference is run-to-run time, not load. Unequip: 0.22 s, 0.16 s.
-- **Template packages, rules-table pass, adventure prepare:** as in S2 (created 0 on the shelf class, the
-  fixture built and detached, 0 duplicate keys, the cold shelves loaded by the actions that read them).
-- **Quiet queries:** `_id__in` of 40 433 ms, index 541 ms, whole 6,040 ms.
-- **Offline only:** `test-library-held` 31, `test-library-where` 37, `test-encounter-line` 22,
-  `test-recipe-editor-logic` 31, `test-organisation` 39, `-axes` 192, `-logic` 40, `-preview` 10, `-card` 6
-  checks, `test-encounters` OK, and the land's full gate. The organisation chart's Roll and the recipe editor's
-  creature list were checked offline only (their fixtures are a whole organisation and a recipe).
-- **Not checked:** the summon name the spell sheet shows after its redraw (S4b's walk reads it); a redraw asked
-  of a window still in its first render; `byCookbookIdAsync` on a roll table or journal entry, which answers the
-  world's documents alone.
-
-### S4a. Actor documents by stamp (phase 1, 2026-11-27)
-
-Commit `7eefa481`, landed with the full gate green. Walked on `main` from `7eefa481`, same world and seats. The
-census gains the Actor readers S4a moved, counted apart on each seat at ready+60 s and after the idle: the
-companion candidates, a summon ref resolved by stamp through `liveResolveRef`, and on the GM seat a lair's
-monster (a place naming an imported monster's stamp) and the token-art restore's subjects, driven only where no
-index row carries the token-art flag (none did; it restored 0). Output: `aia-tmp/20261127-perf-timings-s4a.json`.
-Twelve boots, each reaching `ready` with no error in init, setup or ready.
-
-- **At ready+60 s** (Actor still warmed): every reader answered from held documents with no server pass: 2
-  eligible and 52 other animals on both seats, the summon ref resolved (the GM's to a world document, the
-  Player's to a shelf one, by the observer preference), the lair's monster resolved with a lair plan.
-- **After the 310 s idle** (310,007 ms measured, every shelf at 0): the companion candidates loaded by one
-  `_id__in` of 45 documents (GM 853 ms, Player 978 ms), with the same 2 and 52; the summon ref by one `_id__in`
-  of 1 (311 and 341 ms); the token-art restore's subjects by two `_id__in`, 591 documents, 5.6 s, writing
-  nothing. Each used to await `whenReady`, which after an idle loads the Item and Actor shelves whole. The lair
-  made no pass, because its monster was the one the summon ref had just loaded.
-- **The rest after the idle:** the summon-row spell sheet made no server pass (the readers had read the Actor
-  index and held its creature); the cast window loads the Actor shelves whole through its `whenReady` (GM
-  11.5 s, Player 5.6 s) until S4b.
-- **Load (ready+60 s):** as in S2. **Firsts:** cast window GM 14.1 s, Player 6.7 s.
-- **A summoning cast from the Player seat:** the `formation-summons` walk (formation TESTING, "Summons in the
-  party") passed 105 checks with 0 failed, and both seats' recorders saw no error from `init` on. The Player
-  cast twice through the cast dialog, and the creatures joined the party through `joinOp`, which now awaits the
-  spell's twin. It ran on fixtures of its own (`FIXTURE_OWN=libidx`; kept: `summons/scene`, `summoner-a`,
-  `summoner-b`, `stranger`, `spike-source`, `spell-named-a`, `spell-named-b`, `party`, `party-token` and two
-  more, each `@libidx`). It did not use the recipe's own, because a peer's 2026-11-26 `character-sheet-summons`
-  run tracked a second document carrying `summons/spike-source` (`Actor.z4L9ENrfSvN7Rzye`). That document is
-  left for the run that built it to retire.
-- **Offline only:** `test-companions` 7, `test-lair` 23, `test-summons` 120, `test-magic-cast` 156,
-  `test-token-art` 48, `test-library-where` 37 checks, and the land's full gate.
-- **Not checked:** the companion picker window and a lair's Roll were not opened (the reads under them were
-  called); token art's Apply was not driven (it needs a third-party monster compendium and writes the library's
-  monsters); the walk's summon rows name their creature by uuid, so the stamp path ran in the census alone; the
-  lair's read was not counted apart from the summon ref's.
-
-### S4b. Actor names on sheets, T-0824, and Actor comes off the warm (phase 1, 2026-11-27)
-
-Commit `6dd4b8f0`, landed with the full gate green. It also declares the token-art flag on the Actor index at
-the importer's `init`, so the restore offer reads index rows (core rebuilds a row from `_source` on every create
-and update, `client/documents/abstract/client-document.mjs` `_onCreate` and `_onUpdate`, so the flag follows
-writes). Walked on `main` at `6dd4b8f0`, same world and seats. The census gains two leads:
-- `t0824`: on a fresh GM page with the pack unindexed, a place held in a Judge's Actor shelf with 167
-  sub-places is picked and its family read. The place is the shelf's own, read only, so no fixture was built.
-- `summonEarly`: on a fresh Player page, the census's summon spell's sheet is rendered and read until it
-  names its creature or shows the neutral label.
-
-Output: `aia-tmp/20261127-perf-timings-s4b.json`; the before reading is `…-s4a-pre4b.json`, taken on S4a's
-`main`. Fifteen boots, each reaching `ready` with no error in init, setup or ready.
-
-- **Load (ready+60 s).** GM: 2 whole loads (Item 4,474), 4 `_id__in`, 2 index passes, **4,590 documents**,
-  ready to warm end 11.9 s (the Item load 7.0 s). Player: 1 whole, 4 `_id__in`, 1 index, **4,589 documents**,
-  13.9 s (Item 7.8 s). Actor holds 0 on both seats (S3: 6,128 and 4,963).
-- **S4a's readers without the Actor warm, at ready+60 s:** the companion candidates by one `_id__in` of 45
-  (693 and 667 ms), the summon ref by one `_id__in` of 1, the restore's subjects by two `_id__in` of 591
-  documents (3.6 s).
-- **After the 310 s idle** (310,009 ms measured, every shelf at 0): the cast window stood in 139 ms (GM) and
-  155 ms (Player) with **no server pass**, where S3's `whenReady` loaded the Actor shelves whole (7.4 and
-  3.3 s). The summon-row spell sheet made no pass. Total after the idle: GM 2 whole loads and 4,475 documents,
-  Player 1 and 4,474: this is `classItems`' cold kick on the character sheet alone (5.5 and 5.3 s), which phase
-  2 takes.
-- **Firsts.** Cast window: GM 7.3 s (S3 16.5 s), Player 6.4 s (S3 9.5 s), each loading the Item shelf alone.
-  Unequip: 0.22 s, 0.16 s.
-- **T-0824:** the Judge's shelf place shows 167 content rows, and its sub-place's breadcrumb is 2 deep. One
-  index pass, from `packPlaces`, 1,104 ms. On S4a's `main` the same pick showed 0 and 0.
-- **Summon names: a finding, fixed on `main` as `d42c2bb3`.** On a fresh Player page, the census's summon
-  spell read the neutral label after its redraw, on S4a's `main` and on S4b's alike, so it predates this slice.
-  - The probe (`…-s4b-summon-probe.json`) found the spell's stamp carried by one world actor the Player does
-    not observe and one actor on a shelf the Player opens.
-  - `cookbookRow` took the world's carrier first, while the cast summons the copy the seat can read.
-  - The fix: `cookbookRow` takes `prefer`, and the stamp lookup in `summon-list` passes `creatureOpens` for the
-    seat. The spell sheet's Mechanics tab and the effect row window now name the shelf copy.
-  - Walked live (`…-s4b-fix.json`): named after one redraw, 2 renders, one Actor index pass from the spell
-    sheet, no document loaded.
-  - Unit cases: `test-library-held` 36 checks, `test-summon-list` 18.
-- **`magic-summon-list` walk:** 50 passed, 0 failed, no console error on either seat (recorders attached after
-  `ready`), at `6dd4b8f0` before the fix and again at `eb7ff5a7` after it, once release 2026.11.27's cut had
-  the world back up. The Player seat's effect row window names the creatures it observes and reads the closed
-  one by the neutral label.
-- **Encounter card before the warm ends:** linked in 289 ms. **Template packages, rules-table pass:** as in
-  S2 (0 duplicate keys). **Adventure prepare:** it now loads the Actor shelves too (6 whole loads, 1,971
-  documents, 16.7 s), since its explicit load names all four types.
-- **Quiet queries:** `_id__in` of 40 478 ms, index 572 ms, whole 4,986 ms.
-- **Offline only:** `test-library-where` 38, `test-library-held` 35, `test-summon-list` 17, `test-token-art`
-  55, `test-lib` 314, `test-summons` 120, `test-region-place-row` 80, `test-magic-summon-rows` 22,
-  `test-magic` 108, `test-magic-cast` 156, `test-import-manager` 43, `test-companions` 7, `test-lair` 23
-  checks. `test-judge-shelf`, the location suites, the domains and factions suites and the book-adventure
-  suite passed. Then the land's full gate.
-- **Not checked:**
-  - The effect row window's case of a stamp with two carriers: an unobserved world copy and a shelf copy the
-    seat opens. It is checked offline only (`test-summon-list`); the walk's rows name their creatures by uuid.
-  - Restore being offered after token art's Apply (it needs a third-party source).
-  - A place's providers, which were not counted apart from its children.
-  - Domains' and factions' synchronous `allPlaces({pack})`. It is not awaited, so its first draw on an
-    unindexed pack shows the startup rows (section 9's named risk). It is registered as a finding.
-
-**The decision point (ruling 4).** Phase 1's census, baseline to S4b:
-
-| | Baseline | S4b |
-|---|---|---|
-| GM at ready+60 s | 6,447 documents | 4,590 |
-| Player at ready+60 s | 5,228 | 4,589 |
-| GM after a 310 s idle | 6,446 | 4,475 |
-| Player after a 310 s idle | 5,228 | 4,474 |
-| First cast, GM | 14.9 s | 7.3 s |
-| First cast, Player | 11.5 s | 6.4 s |
-
-The Item warm is not under 1 s per seat. It loads the whole Item shelf in 7.0 s (GM) and 7.8 s (Player) at
-load. After an idle, the first Item reader reloads the shelf whole (5.3 to 5.5 s). **Phase 2 goes ahead.**
+### Carried from the results
+- **Phase 1 census, baseline to S4b** (S9 and S10 are judged against it): documents at ready+60 s, GM 6,447 to
+  4,590, Player 5,228 to 4,589; after a 310 s idle, GM 6,446 to 4,475, Player 5,228 to 4,474; first cast, GM
+  14.9 s to 7.3 s, Player 11.5 s to 6.4 s.
+- **What remains whole-loaded** is the Item shelf: 7.0 s (GM) and 7.8 s (Player) at load, and `classItems`' cold
+  kick after an idle, 5.3 to 5.5 s on the character sheet. A lone pass on the Item shelf costs about 300 ms in
+  quiet whatever it asks for.
+- **Unexplained `ready` error.** One smoke boot (GM, 5 s idle) logged 16 `ready` rejections ("reading
+  '_source'") while the Actor shelves grew from 1,534 to 1,538 rows; not seen in any later boot, cause not
+  found.
+- **Domains' and factions' synchronous `allPlaces({pack})`** is not awaited, so its first draw on an unindexed
+  pack shows the startup rows (section 9's named risk). Registered as a finding in S4b's results; no ledger id
+  is named.
+- **Not walked, offline only:** the effect row window with a stamp of two carriers (`test-summon-list`); the
+  organisation chart's Roll and the recipe editor's creature list; the companion picker window and a lair's
+  Roll (their reads were called, not the windows).
+- **Not checked live:** the borrowed-skill throw and the market window, and a compendium merchandise change
+  (S1); removing materialized tables, the class sheet's package controls, and the adventure plan against one
+  made on warm shelves (S2); a redraw asked of a window still in its first render, and `byCookbookIdAsync` on a
+  roll table or journal entry, which answers the world's documents alone (S3); token art's Apply and the
+  restore offer after it, the stamp path on a walk's own summon rows (the walk names creatures by uuid), and a
+  place's providers counted apart from its children (S4a, S4b).
