@@ -773,7 +773,8 @@ const isSectionLabel = (it, x0) => !!SECTION_LABELS[it.str.trim()] && it.x - x0 
 /**
  * The columns a passage turns onto, as the body runs of each.
  * `assists.continuation` lists them in reading order ({page, col, y1?}); each
- * is read from the body top to the column's first display heading, to a stop
+ * is read from the body top (or its own `y0`, where a printed table opens the
+ * column) to the column's first display heading, to a stop
  * run (`stopRuns`: a label such as "Spoils" opening another block in the
  * column), or to its own `y1` where a printed table closes the column, less
  * any `exclude` box on that page (another field's claim there). A stop run
@@ -807,7 +808,7 @@ async function continuationColumns(doc, entryId, assists, { exclude = [], stopRu
     const hardEnd = Math.min(headY != null ? headY - 4 : Infinity, c.y1 ?? Infinity, cpd.height);
     const end = Math.min(hardEnd, stopY != null ? stopY - 3 : Infinity);
     const labelBelow = (y) => firstY(cpd.items.filter((it) => it.h < HEADING_MIN_H && inCol(it) && it.y > y && resumeAt && isSectionLabel(it, x0)));
-    let from = -Infinity;
+    let from = c.y0 ?? -Infinity;
     if (c.afterSpoils) {
       const lY = labelBelow(top);
       if (lY == null) {

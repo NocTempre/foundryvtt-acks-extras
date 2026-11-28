@@ -128,6 +128,15 @@
     "name": "Báleygr",
     "anchor": {
       "display": "Báleygr"
+    },
+    "assists": {
+      "continuation": [
+        {
+          "page": 37,
+          "col": 0,
+          "y1": 530
+        }
+      ]
     }
   },
   {
@@ -2897,7 +2906,13 @@
       "display": "Khepri"
     },
     "assists": {
-      "spoilsPage": 196
+      "spoilsPage": 196,
+      "continuation": [
+        {
+          "page": 196,
+          "col": 2
+        }
+      ]
     }
   },
   {
@@ -2915,6 +2930,10 @@
     "assists": {
       "spoilsPage": 198,
       "continuation": [
+        {
+          "page": 198,
+          "col": 0
+        },
         {
           "page": 198,
           "col": 1
@@ -3240,6 +3259,20 @@
     "name": "Man, Merchant Mariner",
     "anchor": {
       "display": "Man, Merchant Mariner"
+    },
+    "assists": {
+      "pageColumns": {
+        "225": [
+          72,
+          328
+        ]
+      },
+      "continuation": [
+        {
+          "page": 225,
+          "col": 0
+        }
+      ]
     }
   },
   {
@@ -3300,6 +3333,22 @@
     "name": "Man, Pirate",
     "anchor": {
       "display": "Man, Pirate"
+    },
+    "assists": {
+      "continuation": [
+        {
+          "page": 231,
+          "col": 0,
+          "y0": 118,
+          "y1": 395
+        },
+        {
+          "page": 231,
+          "col": 1,
+          "afterSpoils": true,
+          "y1": 380
+        }
+      ]
     }
   },
   {
@@ -3474,6 +3523,15 @@
     "name": "Nathaghol (Glintersnatch)",
     "anchor": {
       "display": "Nathaghol (Glintersnatch)"
+    },
+    "assists": {
+      "continuation": [
+        {
+          "page": 245,
+          "col": 0,
+          "y1": 440
+        }
+      ]
     }
   },
   {
@@ -4256,7 +4314,13 @@
       "display": "Thrassian (Greater Lizardman)"
     },
     "assists": {
-      "spoilsPage": 311
+      "spoilsPage": 311,
+      "continuation": [
+        {
+          "page": 311,
+          "col": 0
+        }
+      ]
     }
   },
   {
@@ -4403,7 +4467,17 @@
       "display": "Vampire"
     },
     "assists": {
-      "spoilsPage": 324
+      "spoilsPage": 324,
+      "continuation": [
+        {
+          "page": 324,
+          "col": 0
+        },
+        {
+          "page": 324,
+          "col": 1
+        }
+      ]
     }
   },
   {

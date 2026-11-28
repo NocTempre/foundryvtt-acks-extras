@@ -487,29 +487,6 @@ compile time (`attacks.colors`), and the segment's `quality` writes the
 `extraordinary` mark. Damage typed through any other path, a prose read or a
 picture's text, carries the type and never the variant.
 
-## A monster whose entry runs past its first page
-
-The plain monster recipe reads an entry's description from its anchor page
-alone: the anchor's column down to the next display heading, plus the spill
-columns a chef authored on that page (`assists.descColumns`). Nothing flows
-onto a second page. The Monstrous Manual starts every entry at the top of a
-left column, so any page between an entry's first and its successor's first
-is that entry's continuation — and the register declares one page for all
-but a handful. Seventeen entries lose their tail this way (found 2026-09-25
-by listing every entry whose successor starts two or more pages later, then
-reading the pages between for a display heading: none had one). Among them
-are casters whose spell paragraph sits on the lost page — the draugr, the
-kraken, the leyak, the mummy lord, the vampire, the incarnation on p.36 of
-the PDF — so `bindMonsterSpells` never sees it and the actor imports with
-no spells.
-
-What it takes: a description page-flow in `compileMonster` keyed on
-`pages[1..]` — each continuation page's columns from the body top to that
-column's first display heading, grids and stat boxes excluded as the template
-flow already does — then the seventeen spans widened in the register and each
-entry's paragraph count read against the page. A refill in place then
-completes every affected actor.
-
 ## A monster's lair: what the Encounter field does not reach
 
 The lair or encounter printed after a monster's Spoils is read into its
@@ -531,8 +508,6 @@ not. Left:
   that no `spoilsPage` names, so the block is left unclaimed: two human
   variants and the mummy lord. Seven more carry a Spoils label
   that yields no spoils field.
-- **The kraken's first column on p.198 of the PDF** is still unread: the
-  continuation reads only that page's second column.
 - **The demonic attercop's spoils tail on p.31 of the PDF** sits above its
   section label and is still part of no field.
 
