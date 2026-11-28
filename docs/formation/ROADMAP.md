@@ -203,13 +203,12 @@ leave the module; the rest are inventoried" (2026-09-02).
   recipes ship first and this degrades by refusing to adjudicate, never by
   defaulting. `survival.mjs`'s `naturalHealing` forbid has no consumer until
   the day's healing exists.
-- **One owner for chat visibility.** `lib/roll-audience.mjs` `postToJudges`
-  covers the card meant for the Judges alone. The public/private split of a
-  card is still its own in `initiative-card`, `surprise-card` and
-  `influence-app`. Wants one `lib/` helper taking an explicit policy (`secret`,
-  `declared`: a public notice naming the actor plus a whispered result, or
-  `public`) absorbing all of them. **Traps take `secret` explicitly**, stated in
-  the helper's own docstring: a trap crossing has no declaration, and
+- **One owner for chat visibility.** The helper is lib's to build (lib
+  ROADMAP, "One owner for the open and secret split"); `postSecretThrow`
+  already posts a declared throw, a public line and a whispered result, and
+  formation's initiative and surprise cards are among the callers not on it
+  yet. What formation needs of it: **traps take `secret` explicitly**, stated
+  in the helper's own docstring: a trap crossing has no declaration, and
   announcing that the party checked is the leak the 2026-08-18 secrecy ruling
   exists to prevent.
 - **The party's position is its centre, not its corner.** `clock.lastPosition`,
