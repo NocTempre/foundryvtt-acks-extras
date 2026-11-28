@@ -2971,31 +2971,6 @@ const SHARED_TABLE_RECIPES = {
         locateBare: true,
         values: [{ key: "mercenaryOfficers", find: "officers have a base loyalty of", take: "signedInt" }],
       },
-      // The mercenary officers' own grid (RR 171, its Officer Characteristics
-      // table): one row per title, of which the level and the morale modifier
-      // are read. The row keys are the four titles the specialist types name
-      // (`officerTitle`), lowercased as the readers find them; the grid's
-      // other columns have no reader. A level's ordinal suffix is a run of its
-      // own set above the line, and the nearest-run rule leaves it out.
-      mercenaryOfficers: {
-        shape: "gridRows",
-        book: "rr",
-        printedPage: 171,
-        locate: "Mercenary Officer Characteristics",
-        column: { yMin: 650 },
-        labelMaxX: 150,
-        cellColumns: [
-          { key: "level", x: 175, row: true, pattern: "intDash" },
-          { key: "moraleModifier", x: 379, row: true, pattern: "intDash" },
-        ],
-        rows: [
-          { key: "lieutenant", labelRe: "^lieutenant" },
-          { key: "captain", labelRe: "^captain" },
-          { key: "colonel", labelRe: "^colonel" },
-          { key: "general", labelRe: "^general" },
-        ],
-        emit: { container: "rows", keyField: "title" },
-      },
       // The henchman limit's base (RR 168 prose), before the Charisma modifier
       // and the powers that raise it: one integer after a clause that no other
       // page of the book prints and that carries no digit of its own.

@@ -9,6 +9,7 @@ import { researchRecipes } from "./table-recipes-research.mjs";
 import { throwsRecipes } from "./table-recipes-throws.mjs";
 import { equipmentRecipes } from "./table-recipes-equipment.mjs";
 import { conditionsRecipes } from "./table-recipes-conditions.mjs";
+import { henchmenRecipes } from "./table-recipes-henchmen.mjs";
 
-/** The formation, magic research, throws, equipment and conditions documents' recipes, each under its own document id. */
-export const tableRecipes = { ...formationRecipes, ...researchRecipes, ...throwsRecipes, ...equipmentRecipes, ...conditionsRecipes };
+/** The formation, magic research, throws, equipment, conditions and wages documents' recipes, each under its own document id. */
+export const tableRecipes = { ...formationRecipes, ...researchRecipes, ...throwsRecipes, ...equipmentRecipes, ...conditionsRecipes, ...henchmenRecipes };
