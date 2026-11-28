@@ -258,8 +258,8 @@ check("the other print column never joins a cell", !ranges.some((r) => /across/.
   const g = TABLE_RECIPES.gnosis;
   // A cell's characters arrive as runs set flush against each other.
   const cell = (str, x, y) => [...str].map((ch, i) => run(ch, x + i * 5, y, 5));
-  check("the group is optional, tied to the supplement and cites its three pages",
-    Object.values(g.tables).every((t) => t.book === "bta" && t.optional === true) && g.source.pages === "BTA 120-121, 128");
+  check("the group is optional, tied to the supplement and cites its pages",
+    Object.values(g.tables).every((t) => t.book === "bta" && t.optional === true) && g.source.pages === "BTA 120-123, 128");
 
   // Invocation level by invoker level: a header row of column numbers, then ordinal rows.
   const starts = [146, 191, 235, 280, 324, 369, 413, 458, 502, 546];

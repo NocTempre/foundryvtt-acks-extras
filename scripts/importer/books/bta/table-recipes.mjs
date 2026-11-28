@@ -6,6 +6,11 @@
  * imports another book's folder or `table-recipes.mjs`.
  */
 
+// The recto pages put their right column further in than the verso pages, so a
+// prose read splits at its own x.
+const RECTO = 320;
+const VERSO = 300;
+
 // The performance grid's ten cell windows (BTA 121): each runs to the next one's
 // start, and a cell's sign and digits arrive as separate runs the window joins.
 const GNOSIS_GRID_COLUMNS = [143, 188, 232, 277, 321, 366, 410, 455, 499, 543].map((x, i, xs) => ({
@@ -20,7 +25,7 @@ const GNOSIS_GRID_COLUMNS = [143, 188, 232, 277, 321, 366, 410, 455, 499, 543].m
  * The Cyclopedia's contribution for `gnosis`, `{docId: {pages, tables}}`.
  */
 export const gnosisRecipes = {
-  // The tables BTA's gnostic procedure rolls against (BTA 120-121, 128): the
+  // The tables BTA's gnostic procedure rolls against (BTA 120-123, 128): the
   // invocation performance grid, the pace table, the ceremony level to mishap
   // degree table, the mishap table and the gnostic implement costs. Raw reads
   // of the grids only; the derivation printed beside the performance grid is
@@ -28,7 +33,7 @@ export const gnosisRecipes = {
   // cells are `c1`... in print order, and every cell is kept as printed.
   // Optional: a supplement.
   gnosis: {
-    pages: "BTA 120-121, 128",
+    pages: "BTA 120-123, 128",
     tables: {
       // Invocation level (rows) by invoker level (columns): the header row
       // keeps the column scale so a reader can check which column is which.
@@ -124,6 +129,48 @@ export const gnosisRecipes = {
         joinGap: 0.5,
         cellColumns: [{ key: "cost", x: 505, w: 70, pattern: "raw", row: true }],
         rows: Array.from({ length: 6 }, (_, i) => ({ key: `r${i + 1}`, labelRe: "^\\d+$", labelPattern: "labelInt" })),
+      },
+      // The figures the rules state in sentences, one table per printed page so
+      // a figure cites the folio that prints it. Each is anchored on the words
+      // leading into it; the figure itself is read from the Judge's copy.
+      // What a botch costs the implements (BTA 121).
+      botchProse: {
+        shape: "proseValues",
+        book: "bta",
+        optional: true,
+        printedPage: 121,
+        locate: "reducing their effective",
+        colSplit: RECTO,
+        values: [{ key: "damageOnBotch", find: "reducing their effective level by", take: "int", span: 12 }],
+      },
+      // The corruption multiplier for an invocation that creates something from
+      // nothing (BTA 122).
+      corruptionProse: {
+        shape: "proseValues",
+        book: "bta",
+        optional: true,
+        printedPage: 122,
+        locate: "invoker ever perform",
+        colSplit: VERSO,
+        values: [{ key: "creates", find: "suffers corruption equal to", take: "times", span: 30 }],
+      },
+      // The stigma a failed throw adds, the corruption multiplier for one dealing
+      // with souls (its sentence opens at the foot of BTA 122, so the anchor is
+      // its closing half) and the purification's rest and rite times, each kept
+      // as the page's own words (BTA 123).
+      purificationProse: {
+        shape: "proseValues",
+        book: "bta",
+        optional: true,
+        printedPage: 123,
+        locate: "cleansing rites",
+        colSplit: RECTO,
+        values: [
+          { key: "stigmaOnFailure", find: "an invoker gains", take: "wordInt", span: 12 },
+          { key: "souls", find: "even more dangerous", take: "times", span: 40 },
+          { key: "rest", findRe: "resting\\s*for\\s*(\\d+\\s*[a-z]+)", group: 1, take: "window" },
+          { key: "rite", findRe: "spending\\s*(\\d+\\s*[a-z]+(?:\\s*\\([^)]*\\))?)", group: 1, take: "window" },
+        ],
       },
     },
   },

@@ -144,8 +144,8 @@ const TABLES = {
   treasure: Object.keys(TABLE_RECIPES.treasure.tables),
   // The Judges Journal's magic-item generation and arms-and-armour tables.
   magicItemTables: Object.keys(TABLE_RECIPES.magicItemTables.tables),
-  // The gnostic procedure's five tables, all from the supplement.
-  gnosis: ["performanceGrid", "paceTable", "ceremonyDegree", "mishapTable", "implementCosts"],
+  // The gnostic procedure's eight tables, all from the supplement.
+  gnosis: ["performanceGrid", "paceTable", "ceremonyDegree", "mishapTable", "implementCosts", "botchProse", "corruptionProse", "purificationProse"],
 };
 
 /** Whether a recipe's book is on this machine. */
@@ -1500,6 +1500,25 @@ Object.assign(VERIFY, {
       if (!/^[\d,]+gp$/.test(r.cost ?? "")) fail(`row r${i + 1}: cost is not a figure and gp`);
     });
     ascending(rows.map((r) => parseInt(String(r.cost).replace(/,/g, ""), 10)), "cost", fail);
+  },
+  // The gnostic prose figures: each count and multiplier a whole number above
+  // zero (the multipliers are an amount of times, never a fraction), and the two
+  // purification times kept as text that holds a figure.
+  "gnosis.botchProse": (out, recipe, fail) => {
+    proseKeys(out, recipe, fail);
+    if (isNum(out?.damageOnBotch) && !(Number.isInteger(out.damageOnBotch) && out.damageOnBotch > 0)) fail("damageOnBotch: not a whole number above zero");
+  },
+  "gnosis.corruptionProse": (out, recipe, fail) => {
+    proseKeys(out, recipe, fail);
+    if (isNum(out?.creates) && !(Number.isInteger(out.creates) && out.creates > 0)) fail("creates: not a whole number above zero");
+  },
+  "gnosis.purificationProse": (out, recipe, fail) => {
+    proseKeys(out, recipe, fail);
+    for (const key of ["stigmaOnFailure", "souls"]) if (isNum(out?.[key]) && !(Number.isInteger(out[key]) && out[key] > 0)) fail(`${key}: not a whole number above zero`);
+    for (const key of ["rest", "rite"]) {
+      if (!isText(out?.[key])) fail(`${key}: no text read`);
+      else if (!/\d/.test(out[key])) fail(`${key}: holds no figure`);
+    }
   },
   "people.cultureAppearance": (out, recipe, fail) => {
     for (const b of recipe.valueBlocks) {

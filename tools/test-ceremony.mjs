@@ -492,4 +492,73 @@ t("a throw from frozen inputs answers the same twice and alters nothing it was g
   assert.equal(JSON.stringify(read), before);
 });
 
+/* ------------------------------ prose figures ------------------------------ */
+
+// Invented figures, in the shapes the importer stores for a prose table.
+const PROSE_BOTCH = { damageOnBotch: 2 };
+const PROSE_CORRUPTION = { creates: 7 };
+const PROSE_PURIFICATION = { stigmaOnFailure: 3, souls: 11, rest: "5 days", rite: "2 hours ( 12 turns )" };
+const proseLookup = (tablesById, { hand = [] } = {}) => ({
+  table: (doc, id) => tablesById[id] ?? null,
+  citeOf: (doc, id) => `Invented ${id}`,
+  isOverridden: (doc, id) => hand.includes(id),
+});
+
+t("the prose set names its three tables beside the four the throw reads", () => {
+  assert.deepEqual(T.CEREMONY_SETS.gnosis.prose, { botch: "botchProse", corruption: "corruptionProse", purification: "purificationProse" });
+  assert.deepEqual([...T.GNOSIS_PROSE_KEYS], ["damageOnBotch", "creates", "stigmaOnFailure", "souls", "rest", "rite"]);
+});
+
+t("a full read returns each figure with its own table's cite", () => {
+  const prose = T.readCeremonyTables("gnosis", proseLookup({ botchProse: PROSE_BOTCH, corruptionProse: PROSE_CORRUPTION, purificationProse: PROSE_PURIFICATION })).prose;
+  assert.equal(prose.present, true);
+  assert.equal(prose.damageOnBotch, 2);
+  assert.equal(prose.stigmaOnFailure, 3);
+  assert.deepEqual(prose.corruption, { creates: 7, souls: 11 });
+  assert.deepEqual(prose.purification, { rest: "5 days", rite: "2 hours (12 turns)" });
+  assert.equal(prose.cites.damageOnBotch, "Invented botchProse");
+  assert.equal(prose.cites.creates, "Invented corruptionProse");
+  for (const k of ["stigmaOnFailure", "souls", "rest", "rite"]) assert.equal(prose.cites[k], "Invented purificationProse");
+  assert.ok(T.GNOSIS_PROSE_KEYS.every((k) => prose.byHand[k] === false));
+});
+
+t("a missing table leaves its figures null with that table's cite, and the others read", () => {
+  const prose = T.readCeremonyTables("gnosis", proseLookup({ botchProse: PROSE_BOTCH, purificationProse: PROSE_PURIFICATION })).prose;
+  assert.equal(prose.present, true);
+  assert.equal(prose.corruption.creates, null);
+  assert.equal(prose.cites.creates, "Invented corruptionProse");
+  assert.equal(prose.corruption.souls, 11);
+  const none = T.readCeremonyTables("gnosis", proseLookup({})).prose;
+  assert.equal(none.present, false);
+  assert.deepEqual(none.corruption, { creates: null, souls: null });
+  assert.deepEqual(none.purification, { rest: null, rite: null });
+  assert.equal(none.damageOnBotch, null);
+  assert.equal(none.stigmaOnFailure, null);
+});
+
+t("an overridden table reads with byHand set and no cite, and only its own figures carry it", () => {
+  const prose = T.readCeremonyTables("gnosis", proseLookup({ botchProse: PROSE_BOTCH, corruptionProse: PROSE_CORRUPTION, purificationProse: PROSE_PURIFICATION }, { hand: ["corruptionProse"] })).prose;
+  assert.equal(prose.corruption.creates, 7);
+  assert.equal(prose.byHand.creates, true);
+  assert.equal(prose.cites.creates, null);
+  assert.equal(prose.byHand.damageOnBotch, false);
+  assert.equal(prose.cites.damageOnBotch, "Invented botchProse");
+});
+
+t("a cell that will not parse is null, never a guess", () => {
+  const prose = T.readGnosisProse(
+    { botch: { damageOnBotch: 0 }, corruption: { creates: "many" }, purification: { stigmaOnFailure: 2.5, souls: -3, rest: "\u2014", rite: 4 } },
+    { botch: { cite: "B" }, corruption: { cite: "C" }, purification: { cite: "P" } },
+  );
+  assert.equal(prose.present, true);
+  assert.equal(prose.damageOnBotch, null);
+  assert.equal(prose.corruption.creates, null);
+  assert.equal(prose.stigmaOnFailure, null);
+  assert.equal(prose.corruption.souls, null);
+  assert.deepEqual(prose.purification, { rest: null, rite: null });
+  assert.equal(T.readGnosisProse({ botch: { damageOnBotch: " 4 " } }).damageOnBotch, 4);
+  assert.equal(T.readGnosisProse({ botch: { damageOnBotch: " 4 " } }).cites.damageOnBotch, null);
+  assert.equal(T.readGnosisProse().present, false);
+});
+
 console.log(`test-ceremony: ${n} checks passed`);

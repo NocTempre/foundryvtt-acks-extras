@@ -4602,8 +4602,9 @@ the world's Tome items.
 
 ## The gnostic tables, read from By This Axe
 
-The `gnosis` ruledata document (MODEL, "The gnostic tables"): five tables, no
-reader yet, so the Ruledata Browser is where they are seen.
+The `gnosis` ruledata document (MODEL, "The gnostic tables"): five grids and
+three prose tables; the ceremony reader reads them, and the Ruledata Browser
+lists them.
 
 ### Fixtures
 
@@ -4618,14 +4619,16 @@ documents, not world documents: nothing is tracked or swept.
    not found; `acksExtras.lib.tables.getDoc("gnosis")` answers.
 2. **Settings tab → Game Settings → ACKS II — Extras → Imported Rules Tables →
    Open Ruledata Browser**, filter on `gnosis`.
-   *Observable:* five entries, each with a By This Axe page line under its
-   name (pages 120, 121 and 128, `citeOf` per table), and none greyed as absent.
+   *Observable:* eight entries, each with a By This Axe page line under its
+   name (`citeOf` per table), and none greyed as absent.
 3. Read the shapes from `acksExtras.lib.tables.getDoc("gnosis").tables`.
    *Observable:* the performance grid has a header row and five rows of ten
    cells; the pace table three rows of five; the ceremony table three bands
    with a degree word each; the mishap table ten rows of three whole
    sentences, none opening mid-sentence; the implement costs six rows. No
-   cell is empty and no row is `__missing`.
+   cell is empty and no row is `__missing`. Each prose table holds its
+   figures: `botchProse` one, `corruptionProse` one, `purificationProse` four
+   (two numbers, two texts that hold a figure).
 4. With By This Axe closed on the seat, repeat step 1.
    *Observable:* a supplement notice naming the book, no error, and the
    document unchanged.

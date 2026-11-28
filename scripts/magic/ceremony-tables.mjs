@@ -1,6 +1,6 @@
 /**
  * The gnostic procedure's tables, read: one reader per imported table, each
- * turning the raw cells the importer stored into plain values (BTA pp. 120-121,
+ * turning the raw cells the importer stored into plain values (BTA pp. 120-123,
  * 128; the importer's `gnosis` group). Pure: it imports the tables registry and
  * nothing of Foundry, and `readCeremonyTables` takes its lookups as an
  * argument, so a test or another tradition kind supplies its own.
@@ -22,14 +22,17 @@ import { PRIORITY, bandDie, bracketRow, citeOf, getLayer, getTable, isMissingRow
 
 /**
  * The table set of each tradition kind that has a reader: the registered
- * document, the ids of the four tables the engine reads, and `gridIncludes`, the
- * throw parts the grid already counts, which a caller therefore never adds.
+ * document, the ids of the four tables the engine reads, `prose`, the ids of
+ * the three tables of figures the rules state in sentences (read by
+ * `readGnosisProse`, not by the throw), and `gridIncludes`, the throw parts
+ * the grid already counts, which a caller therefore never adds.
  * Another kind registers its own set beside this one once it has a reader.
  */
 export const CEREMONY_SETS = Object.freeze({
   gnosis: Object.freeze({
     docId: "gnosis",
     tables: Object.freeze({ grid: "performanceGrid", pace: "paceTable", degrees: "ceremonyDegree", mishap: "mishapTable" }),
+    prose: Object.freeze({ botch: "botchProse", corruption: "corruptionProse", purification: "purificationProse" }),
     // BTA p. 120 (what every invoker is given) and p. 127 (a supplementary bonus).
     gridIncludes: Object.freeze(["invokerAbilities", "supplementBonus"]),
   }),
@@ -279,6 +282,67 @@ export function mishapAt(mishap, face, degreeOrdinal) {
   return { ...base, cell: row?.cells[degreeOrdinal - 1] ?? null };
 }
 
+/** A figure as a positive whole number (a number or its digits), else null: never a guess. */
+function positiveInt(v) {
+  const n = typeof v === "string" && /^\s*\d+\s*$/.test(v) ? Number(v) : v;
+  return Number.isInteger(n) && n > 0 ? n : null;
+}
+
+/** A prose figure kept as the page's words: `cellText`-cleaned, brackets closed up, null when empty. */
+function proseText(v) {
+  const t = cellText(v);
+  return t ? t.replace(/\(\s+/g, "(").replace(/\s+\)/g, ")") : null;
+}
+
+/** The figures `readGnosisProse` returns, each with the prose table that holds it and how it is read. */
+const GNOSIS_PROSE_FIGURES = Object.freeze({
+  damageOnBotch: { set: "botch", key: "damageOnBotch", read: positiveInt },
+  creates: { set: "corruption", key: "creates", read: positiveInt },
+  stigmaOnFailure: { set: "purification", key: "stigmaOnFailure", read: positiveInt },
+  souls: { set: "purification", key: "souls", read: positiveInt },
+  rest: { set: "purification", key: "rest", read: proseText },
+  rite: { set: "purification", key: "rite", read: proseText },
+});
+
+/** The figure names `readGnosisProse` carries a cite and a `byHand` for, in the order of its result. */
+export const GNOSIS_PROSE_KEYS = Object.freeze(Object.keys(GNOSIS_PROSE_FIGURES));
+
+/**
+ * The figures the gnostic rules state in sentences: `{present, stigmaOnFailure,
+ * damageOnBotch, corruption: {creates, souls}, purification: {rest, rite},
+ * cites, byHand}`. `raws` is the three prose tables as the importer stored
+ * them, `{botch, corruption, purification}`, each null when nothing registered
+ * it; `prov` is each one's `{cite, byHand}`, under the same keys. A count or a
+ * multiplier is a positive whole number or null; `rest` and `rite` are the
+ * page's words, cleaned, or null, and are shown and never run. `cites` and
+ * `byHand` are keyed by figure name (`GNOSIS_PROSE_KEYS`) and carry the cite
+ * and the override mark of the table holding that figure, so a figure whose
+ * table is absent is null with the table's cite beside it. `present` is true
+ * when any of the three tables was read.
+ */
+export function readGnosisProse(raws = {}, prov = {}) {
+  const read = {};
+  const cites = {};
+  const byHand = {};
+  for (const [name, spec] of Object.entries(GNOSIS_PROSE_FIGURES)) {
+    const raw = raws?.[spec.set];
+    const p = prov?.[spec.set] ?? {};
+    const isHand = p.byHand === true;
+    read[name] = raw != null && typeof raw === "object" ? spec.read(raw[spec.key]) : null;
+    cites[name] = isHand ? null : p.cite ?? null;
+    byHand[name] = isHand;
+  }
+  return {
+    present: Object.values(raws ?? {}).some((raw) => raw != null),
+    stigmaOnFailure: read.stigmaOnFailure,
+    damageOnBotch: read.damageOnBotch,
+    corruption: { creates: read.creates, souls: read.souls },
+    purification: { rest: read.rest, rite: read.rite },
+    cites,
+    byHand,
+  };
+}
+
 /** The lookups `readCeremonyTables` reads through by default: the tables registry, whole. */
 const REGISTRY_LOOKUP = Object.freeze({
   table(docId, tableId) {
@@ -294,7 +358,8 @@ const REGISTRY_LOOKUP = Object.freeze({
 
 /**
  * Read a tradition kind's tables into the shape `resolveCeremony` takes:
- * `{set, docId, gridIncludes, grid, pace, degrees, mishap}`. `lookup` is
+ * `{set, docId, gridIncludes, grid, pace, degrees, mishap, prose}`, `prose`
+ * being `readGnosisProse`'s answer. `lookup` is
  * `{table(docId, tableId), citeOf(docId, tableId), isOverridden(docId,
  * tableId)}` and defaults to the registry; `table` answers null for a table
  * nothing registered. Null for a kind with no set.
@@ -303,10 +368,17 @@ export function readCeremonyTables(setKey = "gnosis", lookup = {}) {
   const set = Object.hasOwn(CEREMONY_SETS, setKey) ? CEREMONY_SETS[setKey] : null;
   if (!set) return null;
   const via = { ...REGISTRY_LOOKUP, ...lookup };
-  const read = (reader, tableId) => {
+  const provOf = (tableId) => {
     const byHand = via.isOverridden(set.docId, tableId) === true;
-    return reader(via.table(set.docId, tableId) ?? null, { cite: byHand ? null : via.citeOf(set.docId, tableId) ?? null, byHand });
+    return { cite: byHand ? null : via.citeOf(set.docId, tableId) ?? null, byHand };
   };
+  const read = (reader, tableId) => reader(via.table(set.docId, tableId) ?? null, provOf(tableId));
+  const proseRaws = {};
+  const proseProv = {};
+  for (const [part, tableId] of Object.entries(set.prose ?? {})) {
+    proseRaws[part] = via.table(set.docId, tableId) ?? null;
+    proseProv[part] = provOf(tableId);
+  }
   return {
     set: setKey,
     docId: set.docId,
@@ -315,5 +387,6 @@ export function readCeremonyTables(setKey = "gnosis", lookup = {}) {
     pace: read(readPace, set.tables.pace),
     degrees: read(readDegrees, set.tables.degrees),
     mishap: read(readMishap, set.tables.mishap),
+    prose: readGnosisProse(proseRaws, proseProv),
   };
 }
