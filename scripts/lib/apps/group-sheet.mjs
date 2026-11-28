@@ -263,13 +263,15 @@ export class GroupSheet extends PicksMixin(HandlebarsApplicationMixin(foundry.ap
    * Coin dropped from elsewhere joins the purse by the one rule every sheet
    * uses (`landCoin`). A group lists nothing else it holds, so any other item
    * is refused in the words every such sheet uses (`refuseGoods`), and a
-   * purse row dropped back on its own sheet moves nothing.
+   * purse row dropped back on its own sheet moves nothing. What the feature that
+   * gives kits takes (the `group-kits` service's `drop`, told the stack and the
+   * body the drop landed on) is its own; lib names no kit.
    */
-  async #onDropItem(data) {
+  async #onDropItem(data, where) {
     const item = await foundry.utils.getDocumentClass("Item").fromDropData(data);
     if (!item || item.parent?.uuid === this.actor.uuid) return;
     if (isCurrency(item)) await landCoin(this.actor, item);
-    else refuseGoods(this.actor);
+    else if (!(await services.get("group-kits")?.drop?.(this.actor, item, where))) refuseGoods(this.actor);
   }
 
   /** Another group's row moves here. Its own row dropped back moves nothing. */
@@ -285,7 +287,14 @@ export class GroupSheet extends PicksMixin(HandlebarsApplicationMixin(foundry.ap
     const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
     if (data?.type === groups.STACK_DRAG_TYPE) return this.#onDropStack(data);
     if (!this.isEditable) return;
-    if (data?.type === "Item") return this.#onDropItem(data);
+    if (data?.type === "Item") {
+      // Read before the await in the drop: the event's target does not outlive it.
+      const target = event.target?.closest ? event.target : null;
+      return this.#onDropItem(data, {
+        stackKey: target?.closest("[data-stack-key]")?.dataset.stackKey ?? "",
+        memberKey: target?.closest("[data-member-key]")?.dataset.memberKey ?? "",
+      });
+    }
     if (data?.type !== "Actor") return;
     const dropped = await foundry.utils.getDocumentClass("Actor").fromDropData(data);
     if (!dropped) return;

@@ -1,13 +1,15 @@
+/* global ui */
 /**
  * What the group sheet says of kits, registered with lib's service registry as
  * `group-kits` so lib never learns what a kit is: the strip over the stacks, the
  * line a body wears and the press that opens the Kits window, and the control a
  * stack's row carries (`kitRowControls`, composed with the carry press into
- * lib's one stack-row slot). Every figure's tooltip says where it was counted
- * from. The window itself is `kits-app.mjs`, loaded on the first press.
+ * lib's one stack-row slot), and what a kit bundle dropped on the sheet does
+ * (`drop`). Every figure's tooltip says where it was counted from. The window itself is `kits-app.mjs`, loaded on the first press.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { GIVEN_FLAG, chipOf, heldKit, skipReason } from "./kit-logic.mjs";
+import { GIVEN_FLAG, chipOf, heldKit, kitOf, skipReason } from "./kit-logic.mjs";
+import { memberName } from "../lib/group-logic.mjs";
 import { makeLoc } from "../lib/util.mjs";
 
 const say = makeLoc("ACKS-MONSTERS.kits");
@@ -16,6 +18,54 @@ const ICON = "fa-solid fa-bag-shopping";
 /** Open the Kits window onto a group, preset to a scope. The window loads on first use. */
 export async function openKitsFor(group, opts = {}) {
   return (await import("./kits-app.mjs")).openKits(group, opts);
+}
+
+/**
+ * The words a batch of results is told in, as the Kits window and a drop on the sheet both say them:
+ * a warning for each stack that was off-suit or could not take the kit (the held ones are named),
+ * and the returned line for how many took it.
+ * @param {{label: string, result?: object, state?: string}[]} results `giveKit`'s or `drawKits`' answer
+ * @param {Item|null} [bundle] the kit given by hand, none for a draw
+ * @returns {string}
+ */
+export function tellResults(results, bundle = null) {
+  let given = 0;
+  for (const { label, result, state } of results) {
+    if (state === "hand" || state === "none") continue;
+    if (result?.ok) {
+      given++;
+      if (result.off) ui.notifications.warn(say("result.off", { label, kit: result.name }));
+      if (result.missing?.length) ui.notifications.warn(say("result.missing", { kit: result.name ?? bundle?.name ?? "", words: result.missing.join(", ") }));
+    } else if (result) ui.notifications.warn(say(`refused.${result.reason}`, { label }));
+  }
+  const rest = results.length - given;
+  if (!given) return say("result.nothing");
+  if (bundle) return given === 1 ? say("result.given", { kit: bundle.name, label: results.find((r) => r.result?.ok)?.label ?? "" }) : say("result.givenMany", { kit: bundle.name, n: given });
+  return say("result.drawn", { n: given, rest });
+}
+
+/**
+ * A kit bundle dropped on the group sheet: on a body's row it gives that body the kit, on a stack's row the
+ * stack, anywhere else on the sheet every stack of the group it suits. The same writes as the Kits window's
+ * Give kit, told in the same words. A row that is no living recorded body takes none.
+ * @param {Actor} group
+ * @param {Item} item the dropped document
+ * @param {{stackKey?: string, memberKey?: string}} [where] the rows the drop landed on
+ * @returns {Promise<boolean>} whether the item was a kit, so the sheet leaves any other item to its own refusal
+ */
+async function dropKit(group, item, { stackKey = "", memberKey = "" } = {}) {
+  if (!kitOf(item)) return false;
+  const stack = stackKey ? group.system.stackOf(stackKey) : null;
+  const member = stack && memberKey ? stack.roster.find((m) => m.key === memberKey) : null;
+  if (member && member.state !== "materialized") {
+    ui.notifications.warn(say("drop.notBody", { name: memberName(stack, member) }));
+    return true;
+  }
+  const { giveKit } = await import("./kit-give.mjs");
+  const scope = member ? "body" : stack ? "stack" : "group";
+  const results = await giveKit(group, item, { scope, stackKey: stack?.key, memberKey: member?.key ?? null, by: "hand" });
+  ui.notifications.info(tellResults(results, item));
+  return true;
 }
 
 /** How a kit came to a stack: by a hand or by a draw. */
@@ -90,4 +140,6 @@ export const groupKitsService = {
     };
   },
   open: openKitsFor,
+  /** A kit bundle dropped on the sheet: answers true where the item was a kit and has been dealt with. */
+  drop: dropKit,
 };

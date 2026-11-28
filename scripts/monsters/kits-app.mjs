@@ -19,6 +19,7 @@ import { GROUP_STATE } from "../lib/data/group-data.mjs";
 import { memberName } from "../lib/group-logic.mjs";
 import { heldKit, kitOf, reach } from "./kit-logic.mjs";
 import { drawKits, giveKit, holdsOf, kitBundles, suitingOf, takeKitOff } from "./kit-give.mjs";
+import { tellResults } from "./kit-service.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
@@ -249,25 +250,6 @@ export class KitsWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     return context;
   }
 
-  /** The words a batch of results is told in: one line per stack that gave, and a warning for each that could not. */
-  #report(results, bundle = null) {
-    const said = [];
-    let given = 0;
-    for (const { label, result, state } of results) {
-      if (state === "hand" || state === "none") continue;
-      if (result?.ok) {
-        given++;
-        if (result.off) ui.notifications.warn(say("result.off", { label, kit: result.name }));
-        if (result.missing?.length) ui.notifications.warn(say("result.missing", { kit: result.name ?? bundle?.name ?? "", words: result.missing.join(", ") }));
-      } else if (result) ui.notifications.warn(say(`refused.${result.reason}`, { label }));
-    }
-    const rest = results.length - given;
-    if (!given) said.push(say("result.nothing"));
-    else if (bundle) said.push(given === 1 ? say("result.given", { kit: bundle.name, label: results.find((r) => r.result?.ok)?.label ?? "" }) : say("result.givenMany", { kit: bundle.name, n: given }));
-    else said.push(say("result.drawn", { n: given, rest }));
-    return said.join(" ");
-  }
-
   /** The target the window's scope names, as the writes take it. */
   #target() {
     const stack = this.#stack();
@@ -291,7 +273,7 @@ export class KitsWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     } else {
       const bundle = kits.find((k) => k.uuid === pick);
       if (!bundle) return;
-      this.#status = this.#report(await giveKit(this.#group, bundle, { ...this.#target(), by: "hand" }), bundle);
+      this.#status = tellResults(await giveKit(this.#group, bundle, { ...this.#target(), by: "hand" }), bundle);
     }
     this.render();
   }
@@ -299,7 +281,7 @@ export class KitsWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   /** The primary press of Pick at random. */
   static async #onDraw() {
     const results = await drawKits(this.#group, { ...this.#target(), leaveHand: this.#leaveHand });
-    this.#status = this.#report(results);
+    this.#status = tellResults(results);
     this.render();
   }
 

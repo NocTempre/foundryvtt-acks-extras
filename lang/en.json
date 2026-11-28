@@ -7027,6 +7027,9 @@
         "noBody": "{label} has no body to give it to.",
         "none": "{label} has no kit to take off."
       },
+      "drop": {
+        "notBody": "{name} is not a body that can wear a kit."
+      },
       "suit": {
         "section": "Kit",
         "offer": "Offer this bundle as a kit",
