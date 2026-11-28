@@ -9,8 +9,9 @@
  * kind, length, depth, rope, Judge modifier, gap, run-up, precarious,
  * charging) and `members`, one record per actor id (`covered`, `throws`,
  * `state`, `last`, and for a Climbing holder on an obstacle that prices one, `pace`: `faster` or
- * `fastest`, absent at the base pace; and `kit`, `assistedBy` where the Judge sets
- * them, read by `leadInputs`). Only a GM client writes it. Begin replaces the whole flag
+ * `fastest`, absent at the base pace; and `kit`, `assistedBy` where the party's
+ * owner sets them (`setLead`), read by `leadInputs`). Only a GM client writes the
+ * records, the setup keys and `setLead`'s two being an owner's. Begin replaces the whole flag
  * with a fresh id and no members; End unsets it. A setup edit writes the
  * setup keys it changes by dotted path and a throw writes its member's record
  * by dotted path, so neither can drop the other's concurrent write. A throw
@@ -59,7 +60,7 @@ import { chokepointFeet, contortionismTerm, escapeFeet, holdsContortionism, sque
 import { PACE_RATE_TABLE, paceTableOf } from "./climb-pace.mjs";
 import { settlePrompts } from "./crossing-prompt.mjs";
 import { PARTY_CHECKS, citedSource, partText, resolveCheck } from "./party-rolls.mjs";
-import { OBSTACLES, adventuringTarget, outcomeProvenance, outcomeWords, readThrow, stretchFeet } from "./obstacles.mjs";
+import { OBSTACLES, adventuringTarget, liftedFall, outcomeProvenance, outcomeWords, readThrow, stretchFeet } from "./obstacles.mjs";
 import { acrobaticsTerm, fallFigures, jumpAt, jumpDistance, jumpFaces, shortfallDie } from "./jumping.mjs";
 import { climbingFigure, holdsCatBurglary, holdsMountaineering, mountaineeringOf } from "./mountaineering.mjs";
 import {
@@ -479,32 +480,40 @@ function rowOf(formation, crossing, { member, actor }, { judge = game.user.isGM,
   }
   const figure = resolveCheck(actor, CLIMB_CHECK);
   const holds = holdsClimbing(actor);
+  const { inputs, lead } = leadInputs(formation, crossing, { member, actor }, record);
   const row = memberRow({
     kind: crossing.kind, ropeFixed: !!crossing.ropeFixed, feet: positive(crossing.length), climbing: holds, figure,
-    ...leadInputs(formation, crossing, { member, actor }, record),
+    ...inputs,
     judgeMod: crossing.judgeMod, seat, standing, member: record,
   });
-  return { actor, member, jump: false, standing, figure, holds, row };
+  return { actor, member, jump: false, standing, figure, holds, row, lead };
 }
 
 /**
- * The member's inputs to `memberRow` for the ways Mountaineering lets them try.
- * The member's record holds the two the Judge sets: `kit`, whether the member
+ * The member's inputs to `memberRow` for the ways Mountaineering lets them try,
+ * and what the view says of them. The member's record holds the two a setup
+ * seat sets: `kit`, whether the member
  * carries the gear, and `assistedBy`, the actor id of the member whose
  * mountaineering leads them. Nothing here reads a sheet's inventory. A
  * mountaineer who carries the kit reads Climbing's ladder at their own level; an
  * assisted member reads it at the leading member's, with their own conditions,
  * and is counted against that member's cap in the order the roster lists
  * those he leads.
+ *
+ * @returns {{inputs: object, lead: {mountaineering: object|null, leader: {name: string, level: number, cite: string|null,
+ *   cap: number|null, rank: number}|null}}} `lead.mountaineering` is the member's own Mountaineering rows
+ *   (`mountaineeringOf`), `lead.leader` the member who assists them
  */
 function leadInputs(formation, crossing, { member, actor }, record) {
   const levelOf = (body) => Number(body.system?.details?.level) || 1;
   const mine = holdsMountaineering(actor);
   const kit = record?.kit === true;
-  const out = { catBurglary: holdsCatBurglary(actor), mountaineer: { holds: mine, kit }, assist: null, ladder: null, leaderFace: null };
+  const inputs = { catBurglary: holdsCatBurglary(actor), mountaineer: { holds: mine, kit }, assist: null, ladder: null, leaderFace: null };
+  const own = mine ? mountaineeringOf(actor) : null;
+  const out = { inputs, lead: { mountaineering: own, leader: null } };
   if (mine) {
-    out.leaderFace = mountaineeringOf(actor)?.face ?? null;
-    if (kit) out.ladder = climbingFigure(actor, levelOf(actor));
+    inputs.leaderFace = own?.face ?? null;
+    if (kit) inputs.ladder = climbingFigure(actor, levelOf(actor));
   }
   const by = typeof record?.assistedBy === "string" && record.assistedBy !== member.actorId ? record.assistedBy : null;
   if (!by) return out;
@@ -513,14 +522,17 @@ function leadInputs(formation, crossing, { member, actor }, record) {
   if (!lead) return out;
   const led = members.filter((entry) => crossing.members?.[entry.member.actorId]?.assistedBy === by);
   const holds = holdsMountaineering(lead.actor);
-  out.assist = {
+  const theirs = holds ? mountaineeringOf(lead.actor) : null;
+  const rank = led.findIndex((entry) => entry.member.actorId === member.actorId) + 1;
+  inputs.assist = {
     holds,
     kit,
     assistantKit: crossing.members?.[by]?.kit === true,
     figure: holds ? climbingFigure(actor, levelOf(lead.actor)) : null,
-    cap: holds ? mountaineeringOf(lead.actor)?.cap ?? null : null,
-    rank: led.findIndex((entry) => entry.member.actorId === member.actorId) + 1,
+    cap: theirs?.cap ?? null,
+    rank,
   };
+  out.lead.leader = { name: lead.actor.name, level: levelOf(lead.actor), cite: theirs?.cite ?? null, cap: theirs?.cap ?? null, rank };
   return out;
 }
 
@@ -786,25 +798,61 @@ function paceView(entry) {
 }
 
 /**
- * The Permitted cell and its tooltip. A member who holds Climbing is permitted
- * at any obstacle the row resolves (`memberRow` plans a holder as permitted
- * whatever the table says), so the cell reads the permitted word and the tip
- * names the proficiency; the table's cell is not read for them. Anyone else
- * reads the Adventuring column: blank while it is not imported, with the page
- * reference alone as the tip.
- * @param {boolean} holds the member holds Climbing
+ * The way a row's member gets in by proficiency, as the Permitted tip words it:
+ * Climbing, Mountaineering with the kit, or an assist from a named member; null
+ * for a member with no proficient way in. `cite` is the page the way is
+ * imported from, where there is one.
+ *
+ * @returns {{label: string, cite: string|null}|null}
+ */
+function wayIn(entry) {
+  const route = entry.row.proficiency?.route ?? null;
+  if (route === "climbing") return { label: loc("crossing.lead.way.climbing"), cite: null };
+  if (route === "mountaineer") return { label: loc("crossing.lead.way.mountaineer"), cite: entry.lead?.mountaineering?.cite || loc("crossing.lead.ref") };
+  if (route === "assist") return { label: loc("crossing.lead.way.assist", { name: entry.lead?.leader?.name ?? "" }), cite: entry.lead?.leader?.cite || loc("crossing.lead.ref") };
+  return null;
+}
+
+/**
+ * The throw a row's target was read from, as the target tooltip reads it. The
+ * member's own Climbing throw is what `resolveCheck` gave; a mountaineer's and
+ * an assisted member's is the Climbing ladder at a level, so the source names
+ * whose level it is and the page of Mountaineering follows the ladder's.
+ * A jump's climb-up row, which has no way in but Climbing, takes the entry's.
+ */
+function usedFigure(entry) {
+  const { row, lead } = entry;
+  const used = row.figure ?? entry.figure ?? null;
+  const route = row.proficiency?.route ?? null;
+  if (!used || (route !== "mountaineer" && route !== "assist")) return used;
+  const assisted = route === "assist";
+  const source = assisted
+    ? loc("crossing.lead.sourceAssist", { source: used.source, name: lead?.leader?.name ?? "", level: used.level })
+    : loc("crossing.lead.sourceOwn", { source: used.source, level: used.level });
+  const mountaineering = (assisted ? lead?.leader?.cite : lead?.mountaineering?.cite) || loc("crossing.lead.ref");
+  return { ...used, source, cite: [used.cite, mountaineering].filter(Boolean).join("; ") };
+}
+
+/**
+ * The Permitted cell and its tooltip. A member with a proficient way in
+ * (`wayIn`) is permitted at any obstacle the row resolves (`memberRow` plans
+ * them as permitted whatever the table says), so the cell reads the permitted
+ * word and the tip names the way; the table's cell is not read for them.
+ * Anyone else reads the Adventuring column: blank while it is not imported,
+ * with the page reference alone as the tip.
+ * @param {{label: string, cite: string|null}|null} way `wayIn`'s answer
  * @param {number|false|null} adventuring `adventuringTarget` for the row's kind
  * @param {string|null} effective the kind the row resolved to, null for an unknown kind
  * @param {string} kind the crossing's kind
  * @returns {{permitted: string, permittedTip: string}}
  */
-function permittedCell(holds, adventuring, effective, kind) {
+function permittedCell(way, adventuring, effective, kind) {
   const cite = citeFor("spelunking") || spelunkingRef();
-  if (holds) {
+  if (way) {
     if (effective === null) return { permitted: "", permittedTip: spelunkingRef() };
     return {
       permitted: loc("crossing.permitted"),
-      permittedTip: [loc("crossing.tip.permittedHolder", { kind: kindLabel(effective), holds: loc("crossing.holds") }), cite].join(" · "),
+      permittedTip: [loc("crossing.tip.permittedHolder", { kind: kindLabel(effective), holds: way.label }), cite, way.cite].filter(Boolean).join(" · "),
     };
   }
   if (adventuring === null) return { permitted: "", permittedTip: spelunkingRef() };
@@ -875,20 +923,114 @@ function roundsView(crossing, entries) {
   return { text: String(Math.max(0, Math.floor(Number(crossing.rounds) || 0))), tip: [...lines, ...(cites.length ? cites : [spelunkingRef()])].join(" · ") };
 }
 
+/** The words a fall's exemption names, part by part: the proficiencies, the kit and the base pace. */
+function liftedParts(parts) {
+  return parts.map((part) => loc(part.key === "proficiency" ? `crossing.lead.part.${part.name}` : `crossing.lead.part.${part.key === "gear" ? "gear" : "pace"}`)).join(" · ");
+}
+
+/** The tooltip of a lifted fall: each part of the exemption named, then the Spelunking page. */
+const liftedTip = (parts) => [loc("crossing.lead.tip.lifted", { parts: liftedParts(parts) }), citeFor("spelunking") ?? spelunkingRef()].join(" · ");
+
+/**
+ * The names a member holds by proficiency, as the chips on the row beside the
+ * name: Climbing, Mountaineering and Cat Burglary, read from what the member
+ * holds and not from the way they get in, so a Mountaineering holder with no
+ * kit marked still shows it.
+ */
+function holdTags(entry) {
+  return [
+    ...(entry.holds ? [{ label: loc("crossing.holds") }] : []),
+    ...(holdsMountaineering(entry.actor) ? [{ label: loc("crossing.lead.tag.mountaineering") }] : []),
+    ...(holdsCatBurglary(entry.actor) ? [{ label: loc("crossing.lead.tag.catBurglary") }] : []),
+  ];
+}
+
+/** How many members a mountaineer's row counts as led: the members whose record names them. */
+const ledCount = (crossing, entries, actorId) => entries.filter((e) => crossing.members?.[e.member.actorId]?.assistedBy === actorId && e.member.actorId !== actorId).length;
+
+/**
+ * What a row carries of Mountaineering: the "Leads n / cap" chip of a
+ * mountaineer, the kit and Assisted by controls for a seat that sets the
+ * crossing up, and the same two as read-only chips for every other seat.
+ * The kit control is on a Mountaineering holder's row and on the row of a member who
+ * could be assisted (holds neither Climbing nor Mountaineering) while the party
+ * holds a mountaineer; Assisted by is on the latter alone. A cap or a kit's words the
+ * import has not read leave the chip bare and the page alone in the tip.
+ */
+function leadView(crossing, entry, entries, canSetup) {
+  const { actor, lead, member } = entry;
+  const record = crossing.members?.[member.actorId] ?? null;
+  const mountaineer = holdsMountaineering(actor);
+  const leaders = entries.filter((e) => e.member.actorId !== member.actorId && holdsMountaineering(e.actor));
+  const partyHolds = entries.some((e) => holdsMountaineering(e.actor));
+  const assistable = !entry.holds && !mountaineer && partyHolds;
+  const source = lead?.mountaineering ?? entries.find((e) => e.lead?.mountaineering)?.lead.mountaineering ?? null;
+  const cite = source?.cite || loc("crossing.lead.ref");
+  const kitTip = [
+    source?.kit.leader ? loc("crossing.lead.tip.kitLeader", { words: source.kit.leader }) : null,
+    source?.kit.assistant ? loc("crossing.lead.tip.kitMember", { words: source.kit.assistant }) : null,
+    cite,
+  ].filter(Boolean).join(" · ");
+  const n = ledCount(crossing, entries, member.actorId);
+  const cap = lead?.mountaineering?.cap ?? null;
+  const leads = mountaineer
+    ? {
+      text: cap === null ? loc("crossing.lead.leadsBare", { n }) : loc("crossing.lead.leads", { n, cap }),
+      tip: [loc("crossing.lead.tip.leads", { n }), cap === null ? null : loc("crossing.lead.tip.cap", { cap }), cite].filter(Boolean).join(" · "),
+    }
+    : null;
+  const assistedBy = lead?.leader ? lead.leader.name : "";
+  const kit = record?.kit === true;
+  if (!canSetup) {
+    return {
+      leads,
+      chips: [
+        ...(kit ? [{ label: loc("crossing.lead.kitChip"), tip: kitTip }] : []),
+        ...(assistedBy ? [{ label: loc("crossing.lead.assistedChip", { name: assistedBy }), tip: cite }] : []),
+      ],
+      kit: null,
+      assist: null,
+    };
+  }
+  return {
+    leads,
+    chips: [],
+    kit: mountaineer || assistable ? { checked: kit, tip: kitTip } : null,
+    assist: assistable
+      ? {
+        tip: cite,
+        options: [
+          { value: "", label: loc("crossing.lead.assistedNone"), selected: !assistedBy },
+          ...leaders.map((e) => ({ value: e.member.actorId, label: e.actor.name, selected: record?.assistedBy === e.member.actorId })),
+        ],
+      }
+      : null,
+  };
+}
+
 /** One obstacle row for the template. */
-function obstacleRowView(crossing, entry) {
-  const { actor, row, figure } = entry;
+function obstacleRowView(crossing, entry, { entries = [], canSetup = false } = {}) {
+  const { actor, row } = entry;
+  const figure = usedFigure(entry);
   const record = crossing.members?.[entry.member.actorId] ?? null;
   const target = Number.isFinite(row.target) ? row.target : null;
   const permitted = adventuringTarget(row.effective ?? crossing.kind);
   const settled = SETTLED.includes(row.state);
+  const lifted = !settled && row.can ? liftedFall(row.effective ?? crossing.kind, { held: row.proficiency.held, pace: row.pace.pick }) : null;
   const fall = row.state === "fell"
     ? fallFromClimb({ kind: row.effective ?? crossing.kind, covered: row.covered, feet: positive(crossing.length), depth: crossing.depth })
     : null;
   const last = record?.last ?? null;
   // The words come from the table as it stands; a record with no row pointer shows none.
-  const lastWords = outcomeWords(last?.outcomeRow) ?? "";
-  const said = refusalText(row.refusal, actor);
+  const leading = leadView(crossing, entry, entries, canSetup);
+  // A lifted miss says so in place of the table's fall words, which the card of a fall prints and a lifted one does not.
+  const lastWords = last?.lifted === true ? loc("crossing.lead.lifted") : outcomeWords(last?.outcomeRow) ?? "";
+  const lastTip = last?.lifted === true ? (lifted ? liftedTip(lifted) : citeFor("spelunking") ?? spelunkingRef()) : lastWords ? outcomeProvenance({ text: lastWords }) : "";
+  const noKit = row.refusal?.reason === "noKit";
+  const overCap = row.refusal?.reason === "overCap";
+  let said = refusalText(row.refusal, actor);
+  if (noKit) said = loc(game.user.isGM ? "crossing.lead.noKitJudge" : "crossing.lead.noKitPlayer");
+  else if (overCap) said = loc("crossing.lead.overCap", { leader: entry.lead?.leader?.name ?? "" });
   return {
     actorId: entry.member.actorId,
     name: actor.name,
@@ -896,12 +1038,13 @@ function obstacleRowView(crossing, entry) {
     stateLabel: loc(`crossing.state.${row.state}`),
     settled,
     stalled: row.state === STALLED,
-    target: target === null ? "" : `${target}+`,
+    target: target === null ? "—" : `${target}+`,
     targetTip: target === null ? spelunkingRef() : targetTooltip(figure, row.judgeMod, paceOfRow(row), row.judgeModBy),
     pace: paceView(entry),
-    holds: entry.holds,
-    holdsLabel: entry.holds ? loc("crossing.holds") : "",
-    ...permittedCell(entry.holds, permitted, row.effective, crossing.kind),
+    tags: holdTags(entry),
+    lead: leading,
+    lifted: lifted ? { label: loc("crossing.lead.lifted"), tip: liftedTip(lifted) } : null,
+    ...permittedCell(wayIn(entry), permitted, row.effective, crossing.kind),
     covered: row.stretches === null ? "" : `${row.covered} / ${row.stretches}`,
     coveredTip: stretchTooltip(row.stretches),
     held: heldChips(crossing, entry, settled),
@@ -916,7 +1059,7 @@ function obstacleRowView(crossing, entry) {
         natural: last.natural,
         tip: loc("crossing.tip.lastThrow", { natural: last.natural, total: last.total }),
         outcome: lastWords,
-        outcomeTip: lastWords ? outcomeProvenance({ text: lastWords }) : "",
+        outcomeTip: lastTip,
         success: last.success === true,
       }
       : null,
@@ -1223,7 +1366,7 @@ export function buildCrossingView(formation) {
     view.canThrowAll = ownsParty && entries.some((entry) => mayThrow(entry) && entry.row.can && !entry.row.warn);
     return view;
   }
-  view.rows = entries.map((entry) => (jump ? jumpRowView(crossing, entry) : obstacleRowView(crossing, entry)));
+  view.rows = entries.map((entry) => (jump ? jumpRowView(crossing, entry) : obstacleRowView(crossing, entry, { entries, canSetup: ownsParty })));
   if (!jump) view.rounds = roundsView(crossing, entries);
   view.canThrowAll = ownsParty && !jump && entries.some((entry) => mayThrow(entry) && entry.row.can && !entry.row.warn && !SETTLED.includes(entry.row.state));
   return view;
@@ -1235,7 +1378,8 @@ export function buildCrossingView(formation) {
 
 /** The card for one throw, from what `readThrow`, `stepMember` and `fallFromClimb` answered. */
 function throwCard({ crossing, entry, plan, read, roll, natural, stepped, fall, title = "" }) {
-  const { actor, row, figure } = entry;
+  const { actor, row } = entry;
+  const figure = usedFigure(entry);
   const target = Number.isFinite(plan.target) ? plan.target : null;
   const foot = [];
   if (plan.overRefusal) {
@@ -1250,11 +1394,13 @@ function throwCard({ crossing, entry, plan, read, roll, natural, stepped, fall, 
       : loc(fall.damage ? "crossing.card.fall" : "crossing.card.fallNoDice", { feet: fall.feet, damage: fall.damage ?? "" }));
   }
   const missed = !read.success && read.outcome?.text;
+  // A lifted fall prints the exemption's parts where the table's fall words would read as a fall that did not happen.
+  const lifted = read.lifted?.parts ?? null;
   return renderRollCard({
     title: title || loc("crossing.card.title", { kind: kindLabel(row.effective ?? crossing.kind) }),
     subtitle: actor.name,
-    note: missed ? read.outcome.text : "",
-    noteTooltip: missed ? outcomeProvenance(read.outcome) : "",
+    note: lifted ? loc("crossing.lead.tip.lifted", { parts: liftedParts(lifted) }) : missed ? read.outcome.text : "",
+    noteTooltip: lifted ? liftedTip(lifted) : missed ? outcomeProvenance(read.outcome) : "",
     sections: [{
       rows: [{
         name: actor.name,
@@ -1539,6 +1685,40 @@ export async function setPace(formation, actorId, pick, { player = false, crossi
   return (await writeMemberPatches(formation, crossing.id, [{ id: actorId, ...step.patch }])) ? { ok: true } : { ok: false, refused: "stale" };
 }
 
+/**
+ * Mark a member's Mountaineering kit, or name the member whose mountaineering
+ * leads them, on an obstacle crossing. The seat is the party actor's owner,
+ * Foundry's own test, and the write is a dotted path on that actor from that
+ * client, as a setup field is. A cap passed or a kit not marked is no refusal
+ * here: the member's row warns a Judge and blocks a player where it matters.
+ *
+ * @param {object} formation
+ * @param {string} actorId the member's actor id
+ * @param {"kit"|"assistedBy"} field
+ * @param {boolean|string} value `kit`: whether the member carries it; `assistedBy`: the leading member's actor id, "" for none
+ * @param {object} [o]
+ * @param {string|null} [o.crossingId] the crossing the control was drawn for; null skips the check
+ * @returns {Promise<{ok: boolean, refused?: string}>} `refused` is `setup`, `closed`, `stale`, `notClimb`, `member` or `leader`
+ */
+export async function setLead(formation, actorId, field, value, { crossingId = null } = {}) {
+  const party = getPartyActor(formation);
+  if (!party?.isOwner) return { ok: false, refused: "setup" };
+  const crossing = readCrossing(formation);
+  if (!crossing) return { ok: false, refused: "closed" };
+  if (crossingId !== null && crossingId !== crossing.id) return { ok: false, refused: "stale" };
+  if (!Object.hasOwn(OBSTACLES, crossing.kind)) return { ok: false, refused: "notClimb" };
+  const entries = crossingMembers(formation);
+  if (!entries.some((e) => e.member.actorId === actorId)) return { ok: false, refused: "member" };
+  const path = `${memberPath(actorId)}.${field}`;
+  if (field === "kit") await party.update({ [path]: value === true ? true : unset() });
+  else if (field === "assistedBy") {
+    const id = typeof value === "string" ? value : "";
+    if (id && (id === actorId || !entries.some((e) => e.member.actorId === id && holdsMountaineering(e.actor)))) return { ok: false, refused: "leader" };
+    await party.update({ [path]: id || unset() });
+  } else return { ok: false, refused: "stale" };
+  return { ok: true };
+}
+
 /* -------------------------------------------- */
 /*  The swimmer                                 */
 /* -------------------------------------------- */
@@ -1613,7 +1793,9 @@ async function rollSwim(formation, crossing, seen) {
  */
 export function swimTargetTip(seen) {
   const { row } = seen;
-  if (row.target === null) return swimmingRef();
+  if (row.target === null) {
+    return seen.term && row.unknown.includes("swimmingTerm") ? [loc("crossing.tip.noTerm", { name: seen.term.label }), seen.term.cite || swimmingRef()].join(" · ") : swimmingRef();
+  }
   const parts = row.parts.map((part) => {
     const words = loc(`swimming.part.${partKey(part)}`);
     const conditions = part.conditions?.length ? ` (${part.conditions.map((key) => loc(`swimming.water.${key}`)).join(", ")})` : "";
@@ -1773,6 +1955,8 @@ function swimRowView(crossing, entry, entries) {
   const target = Number.isFinite(row.target) ? row.target : null;
   // No throw is a statement about a known figure: a row whose stone is not known (needed null) stays blank.
   const exempt = row.needed === false;
+  // A holder whose Swimming row carries no figure says so where the figure would stand, as the jump's landing and the squeeze's wiggle do in their tooltips.
+  const noFigure = !sinking && !exempt && !!entry.term && row.unknown.includes("swimmingTerm");
   // A drowning member's refusal is a player's to be told; a Judge reads the state and the Haul beside it.
   const said = sinking && judge ? "" : refusalText(row.refusal, actor);
   const last = record?.last ?? null;
@@ -1790,7 +1974,7 @@ function swimRowView(crossing, entry, entries) {
     holdsLabel: own ? loc("crossing.swim.badge.ownSpeed") : holdsSwimming(actor) ? loc("crossing.swim.badge.swimming") : "",
     badgeTip: [own ? loc("crossing.swim.tip.ownSpeed") : loc("crossing.swim.tip.holds"), swimmingRef()].join(" · "),
     exempt,
-    noThrow: exempt && !sinking ? loc("crossing.swim.noThrow") : "",
+    noThrow: noFigure ? loc("crossing.tip.noTerm", { name: entry.term.label }) : exempt && !sinking ? loc("crossing.swim.noThrow") : "",
     target: !sinking && !exempt && target !== null ? `${target}+` : "",
     targetTip: sinking ? "" : exempt && row.skip === "swimSpeed" ? [loc("crossing.swim.tip.ownSpeed"), swimmingRef()].join(" · ") : swimTargetTip(entry),
     pace: sinking ? { text: "", tip: "" } : swimPaceView(crossing, entry),

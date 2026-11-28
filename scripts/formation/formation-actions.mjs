@@ -35,7 +35,7 @@ import {
 } from "./marching-templates.mjs";
 import { PARTY_CHECKS, rollPartyCheck } from "./party-rolls.mjs";
 import {
-  applyCrossingForm, beginCrossing, endCrossing, haulToSurface, jumpFor, landFor, readCrossing, relayRefusalWords, reportLanding, rescueRefusalWords, setPace, setRescuer, throwAll, throwFor,
+  applyCrossingForm, beginCrossing, endCrossing, haulToSurface, jumpFor, landFor, readCrossing, relayRefusalWords, reportLanding, rescueRefusalWords, setLead, setPace, setRescuer, throwAll, throwFor,
 } from "./crossing.mjs";
 import { lockPlanAsJudge, parsePick, planNote, planRefusal, reasonText, resolvePlanRound, resolvePlanTurn, unlockPlan } from "./turn-plan.mjs";
 import { deploymentOf, deployVehicle, strikeVehicle } from "../vehicles/deploy.mjs";
@@ -1580,6 +1580,34 @@ export function bindCrossingPace(app) {
         }
       } else {
         await requestCrossingPace(formation, actorId, select.value);
+      }
+      app.render?.();
+    });
+  }
+}
+
+/** The kit and Assisted by controls already carrying a listener, so a re-render of a part that kept its element does not stack a second. */
+const leadBound = new WeakSet();
+
+/**
+ * Bind each member's kit checkbox and Assisted by select: a change marks the
+ * kit or names the leading member on the crossing, from the seat that owns the
+ * party (`setLead`). The controls are staging picks, so a change is no form
+ * submit; a refusal is said as a warning and the redraw puts the stored value back.
+ */
+export function bindCrossingLead(app) {
+  for (const control of app.element?.querySelectorAll?.("[data-lead-for]") ?? []) {
+    if (leadBound.has(control)) continue;
+    leadBound.add(control);
+    control.addEventListener("change", async () => {
+      const formation = app.formation;
+      const actorId = control.dataset.leadFor;
+      const field = control.dataset.leadField;
+      if (!formation || !actorId || !field) return;
+      const result = await setLead(formation, actorId, field, field === "kit" ? control.checked : control.value, { crossingId: control.dataset.crossingId || null });
+      if (!result.ok) {
+        const said = relayRefusalWords(result.refused, game.actors.get(actorId));
+        if (said) ui.notifications.warn(said);
       }
       app.render?.();
     });

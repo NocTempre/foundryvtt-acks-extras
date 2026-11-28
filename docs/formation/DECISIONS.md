@@ -1012,4 +1012,4 @@ Supersedes in part "The Camp's rung menus set a ladder by hand" (2026-11-27), wh
 
 **Rejected.** The member's own level for an assisted throw. Reading the kit from carried gear.
 
-**Cost.** Until the Judge's controls land (the kit toggle and Assisted by), `kit` and `assistedBy` are set by hand on the crossing record. A world imported before this version holds neither the exemptions nor the Mountaineering rows until its tables and abilities are read again.
+**Cost.** The kit is a mark on the member's row that a seat owning the party sets, so it can disagree with what the character carries. A world imported before this version holds neither the exemptions nor the Mountaineering rows until its tables and abilities are read again.

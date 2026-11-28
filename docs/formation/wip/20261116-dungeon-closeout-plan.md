@@ -1035,8 +1035,8 @@ history at 53dff726.
 ### Carried from the results
 
 **Status as of 2026-11-28:**
-- Landed: S1 to S9, S11 to S19, U0 to U3, U14 to U16, U20 and §7's rows 2 to 4.
-- Parked and unbuilt: S20, S24, S25 (below).
+- Landed: S1 to S9, S11 to S20, S24 (less S24c), U0 to U3, U14 to U16, U20 and §7's rows 2 to 4.
+- Parked and unbuilt: S24c, S25 (below).
 - Not started: §7 rows 5 to 10, Phase 3b (U5 to U13), U17, S21 to S23, S27, S28.
 
 **Owner words that rule, and are in no DECISIONS file.**
@@ -1047,12 +1047,7 @@ history at 53dff726.
   member's turn whose button throws (S13, S15). OQ10 (b): S7's shipped
   audience stands. All built.
 - 2026-11-17, OQ2 to OQ5: "Yes, all four", taking 2a, 3c (conditions only), 4a
-  and 5a. The S20 and S24 briefs below apply the rest; 5a is built.
-- 2026-11-18, OQ11, whose level an assisted member throws at on the rappel and
-  the crawl: "Mountaineer's level". The member throws at the assisting
-  mountaineer's level, per RR ch. 3 Mountaineering (p. 115); RR ch. 6's two
-  sentences giving the member's own level (p. 269) are not followed. DECISIONS
-  records it in S24's change, which is owed.
+  and 5a. All built.
 - Standing approval, "Yes, standing approval": a session may fold any review
   commit that removes page wording into the commit it fixes, on an unpushed
   topic branch only, and records the old and new ids in its plan.
@@ -1117,63 +1112,20 @@ here and in ROADMAP §1's rows, so next week's phase starts from this.
   - OQ-B: "Both (Recommended)".
   - OQ-C: "Any obstacle fall (Recommended)".
 - OQ11 was already answered 2026-11-18 ("Carried from the results", above).
-- **The managing session ruled** that the crossing panel's target tooltip
-  gains the throw's `cite`, as T-0683's crossing half, built with S20 and S24.
 - T-0683's party-check half is fixed-unreleased (`8b285f48`).
 
 #### Slice order
 
 | Slice | Tree | Visible | Scope |
 |---|---|---|---|
-| S20a, S24a | topic | no | The `unless` binding and `readThrow`'s exemption. The Mountaineering rows, the `holds` split and the assisted targets. |
-| S20b + S24b | topic | MtnJudge, MtnPlayer | The kit toggle, Assisted by, Leads n / cap, the Fall lifted chip, and the target tooltip's `cite`. |
 | S24c | topic | MtnJudge | Cat Burglary's traverse term and catch-yourself (OQ-C). |
 | S25a, S25b | topic | Balance | The HP-fall hook, the balance record, the save path, then the surface (OQ-B). |
 
 Every slice edits `crossing.mjs`, so the slices run one after another.
 
-#### S20, S24 and S25 briefs (architect)
+#### S24c and S25 briefs (architect)
 
-**S20 (A2, §6.1; OQ2 a, OQ3 c).**
-- **Binding.** `parseOutcomeCell` adds `unless: {proficiencies, double,
-  gear}`, and only where the cell carries the exemption.
-  - "Double" resolves to `DOUBLE_PAIR`, Climbing and Mountaineering (RR
-    ch. 6, Spelunking).
-  - The block's "Using …" label is rejected as its source.
-  - Pin the cell strings from the real extraction, not the wiki.
-- **Logic.** `readThrow` lifts the fall when `exempt(unless)` holds:
-  - the member holds the proficiencies;
-  - the member carries the kit, where the cell names gear;
-  - the member is at base pace. The rappel has no pace pick, so it is always
-    at base pace.
-- An exempted miss is `stalled`.
-- **Surface:** a "Fall lifted" chip, its tooltip naming each part, and a card
-  note.
-
-**S24 (B11, A4, A8 in part, §6.10; OQ4 a, OQ11, OQ-A).**
-- **Cookbook rows** go on Mountaineering (RR p. 115), in the register source,
-  compiled. Never hand-edit the cookbook.
-  - The rows: the party cap, the kit by role, and the leader's failing face.
-  - The failing face is the proficiency page's own row. The grid's botch band
-    and `lib/throws` are rejected for it.
-- **The `holds` split.** It becomes `climbing`, `mountaineer: {holds, kit}`
-  and `assist: {…, kit, assistantKit}`, through
-  `proficiencyFor(kind, member)`.
-  - Without the kit, Mountaineering gives nothing (OQ4 a).
-  - An assist counts only with both kits.
-  - On the precarious path, a kitted mountaineer and those he assists may try
-    (OQ-A).
-- **The assisted target.** The member throws on the imported Climbing ladder
-  at the mountaineer's level (OQ11), plus their own conditions, the Judge
-  modifier, and their pace if they hold Climbing.
-- **Controls** are Judge-set; a player sees chips.
-  - A per-member kit toggle.
-  - An "Assisted by" select.
-  - "Leads n / cap" on the mountaineer's row. Over the cap, a player is
-    blocked and a Judge warned.
-- **The kit is not read from inventory**, because party gear rides on the
-  party. A ROADMAP row offers an inventory hint instead.
-- **S24c, Cat Burglary.**
+**S24c, Cat Burglary (OQ2 a, OQ-C).**
   - The traverse term is a conditioned `proficiencyThrow` row, which
     `resolveCheck` leaves pending. The crossing adds it on the narrow and
     precarious ledges.

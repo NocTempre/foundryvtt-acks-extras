@@ -2293,7 +2293,7 @@
 
 /* A condition the crossing holds on the member: a chip in the cells line, its
    text being its own accessible name. A rule carries it as well as ink. */
-.acks-extras.party-sheet .acks-extras-crossing-held {
+.acks-extras.party-sheet :is(.acks-extras-crossing-held, .acks-extras-crossing-chip) {
   font-size: var(--acks-fs-label);
   padding: 0 var(--acks-sp-2);
   border: 1px solid var(--acks-ink-soft);

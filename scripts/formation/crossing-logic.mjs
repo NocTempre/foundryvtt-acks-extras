@@ -280,10 +280,11 @@ export function proficiencyFor({ climbing = false, catBurglary = false, mountain
  * @param {string|null} [o.standing] `down`, `leftBehind` or `detached`, else null
  * @param {{state?: string, covered?: number, throws?: number, pace?: string}|null} [o.member] the member's crossing record
  * @returns {{kind: string, effective: string|null, stretches: number|null, target: number|null,
- *   judgeMod: number, parts: object[], covered: number, throws: number, state: string,
+ *   judgeMod: number, parts: object[], figure: object|null, covered: number, throws: number, state: string,
  *   refusal: {cls: string, reason: string}|null, can: boolean, warn: boolean,
  *   pace: object, proficiency: object, plan: object|null, unknown: string[]}}
- *   `pace` is `paceRow`'s answer for the member and `proficiency` is `proficiencyFor`'s. `plan` is what
+ *   `figure` is the throw the target was read from (the one of the way in the member takes). `pace` is
+ *   `paceRow`'s answer for the member and `proficiency` is `proficiencyFor`'s. `plan` is what
  *   `readThrow` takes and is null while `can` is false; its `overRefusal` is true where a Judge goes
  *   ahead over a permission refusal, its `pace` and `paceSize` are the pick in force and what it
  *   added to the target, its `held` is the member's own proficiencies and kit, and its `leaderFace`
@@ -319,6 +320,8 @@ export function memberRow({
     unknown.push("figure");
   }
   if (base.reason === "notPermitted") refusals.push({ cls: REFUSAL.permission, reason: "notPermitted" });
+  // A Mountaineering holder with no kit marked and no other way in is the Judge's to confirm: blocked for a player, a warning for a Judge.
+  if (proficiency.route === null && mountaineer?.holds === true) refusals.push({ cls: REFUSAL.permission, reason: "noKit" });
   if (proficiency.route === "assist") {
     const cap = Number.isFinite(assist?.cap) ? assist.cap : null;
     if (cap === null) {
@@ -345,6 +348,7 @@ export function memberRow({
     target,
     judgeMod: mod,
     parts: used?.parts ?? [],
+    figure: used ?? null,
     covered: Math.max(0, Number(member?.covered) || 0),
     throws: Math.max(0, Number(member?.throws) || 0),
     state,
@@ -372,7 +376,8 @@ export function memberRow({
  * covered. A member who is across or fell takes no step and comes back as they
  * stood; a stretch count that is no count stalls the member. A miss keeps in
  * `last` the outcome row it read (`outcomeRow`, `{kind, which}`) and never the
- * row's words, which are read from the table at render.
+ * row's words, which are read from the table at render, and `lifted`, whether
+ * the member's exemption lifted the fall that row names.
  *
  * @param {object} o
  * @param {{state?: string, covered?: number, throws?: number, last?: object}|null} [o.member]
@@ -399,6 +404,7 @@ export function stepMember({ member = null, stretches = null, read = null, natur
       total: Number.isFinite(total) ? total : null,
       success: read?.success === true,
       botch: read?.botch === true,
+      lifted: !!read?.lifted,
       outcomeRow: read?.outcomeRow ?? null,
     },
   };

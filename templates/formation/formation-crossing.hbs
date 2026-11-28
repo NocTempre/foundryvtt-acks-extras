@@ -2,7 +2,8 @@
       A seat that owns the party actor (`crossing.canSetup`) always has the begin
       row; every seat has the member rows while a crossing is open, an owner the
       setup fields, Throw all and End too. A figure nobody imported
-      is blank and its tooltip is the page reference alone. A swim crossing has its own setup
+      is blank and its tooltip is the page reference alone. On an obstacle, a seat that owns the party also
+      has each row's kit and Assisted by (`bindCrossingLead`); any other seat reads them as chips. A swim crossing has its own setup
       and rows (the Rescuer select is a staging pick bound by `bindCrossingRescuer`). A label wraps its
       control, so no control needs an id of its own. --}}
 {{#if crossing}}
@@ -341,7 +342,7 @@
     {{else}}
     {{#each crossing.rows}}
     <li class="acks-extras-crossing-row" data-state="{{this.state}}" data-press-home="{{this.actorId}}" tabindex="-1">
-      <span class="acks-extras-crossing-name">{{this.name}}{{#if this.holds}} <span class="acks-extras-crossing-badge">{{this.holdsLabel}}</span>{{/if}}</span>
+      <span class="acks-extras-crossing-name">{{this.name}}{{#each this.tags}} <span class="acks-extras-crossing-badge">{{this.label}}</span>{{/each}}</span>
       {{#if this.can}}
       <button type="button" data-action="crossingThrow" data-actor-id="{{this.actorId}}"
               aria-label="{{localize 'ACKS-FORMATION.crossing.throwFor' name=this.name}}" data-tooltip="">
@@ -349,6 +350,28 @@
       </button>
       {{/if}}
       <span class="acks-extras-crossing-cells">
+      {{#if this.lead.kit}}
+      <label class="acks-extras-crossing-check" data-tooltip-text="{{this.lead.kit.tip}}">
+        <input type="checkbox" data-pick="crossing-kit-{{this.actorId}}" data-lead-for="{{this.actorId}}" data-lead-field="kit" data-crossing-id="{{@root.crossing.id}}"{{#if this.lead.kit.checked}} checked{{/if}}>
+        <span>{{localize "ACKS-FORMATION.crossing.lead.kit"}}</span>
+      </label>
+      {{/if}}
+      {{#if this.lead.assist}}
+      <label class="acks-extras-crossing-field" data-tooltip-text="{{this.lead.assist.tip}}">
+        <span>{{localize "ACKS-FORMATION.crossing.lead.assistedBy"}}</span>
+        <select data-pick="crossing-assist-{{this.actorId}}" data-lead-for="{{this.actorId}}" data-lead-field="assistedBy" data-crossing-id="{{@root.crossing.id}}">
+          {{#each this.lead.assist.options}}
+          <option value="{{this.value}}"{{#if this.selected}} selected{{/if}}>{{this.label}}</option>
+          {{/each}}
+        </select>
+      </label>
+      {{/if}}
+      {{#each this.lead.chips}}
+      <span class="acks-extras-crossing-chip" data-tooltip-text="{{this.tip}}">{{this.label}}</span>
+      {{/each}}
+      {{#if this.lead.leads}}
+      <span class="acks-extras-crossing-chip" data-tooltip-text="{{this.lead.leads.tip}}">{{this.lead.leads.text}}</span>
+      {{/if}}
       {{#if this.pace}}
       <label class="acks-extras-crossing-field" data-tooltip-text="{{this.pace.tip}}">
         <span>{{this.pace.label}}</span>
@@ -365,6 +388,9 @@
       {{#each this.held}}
       <span class="acks-extras-crossing-held" data-status="{{this.statusId}}" data-tooltip-text="{{this.tip}}">{{this.label}}</span>
       {{/each}}
+      {{#if this.lifted}}
+      <span class="acks-extras-crossing-chip" data-tooltip-text="{{this.lifted.tip}}">{{this.lifted.label}}</span>
+      {{/if}}
       <span class="acks-extras-crossing-state">{{this.stateLabel}}</span>
       {{#if this.last}}
       <span class="acks-nums acks-extras-crossing-last"><span data-tooltip-text="{{this.last.tip}}">{{this.last.total}}</span>{{#if this.last.outcome}} · <span data-tooltip-text="{{this.last.outcomeTip}}">{{this.last.outcome}}</span>{{/if}}</span>

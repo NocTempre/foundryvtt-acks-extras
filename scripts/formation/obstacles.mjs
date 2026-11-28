@@ -142,6 +142,25 @@ export function exemptFrom(unless, { held = {}, pace = null } = {}) {
 }
 
 /**
+ * The parts of the exemption that lifts this member's fall at this obstacle
+ * before any throw is made, or null: the first of the failed and botched rows
+ * that names a fall and an exemption the member meets (`exemptFrom`). The row
+ * a throw reads stays `readThrow`'s; this is what a chip shows ahead of it.
+ *
+ * @param {string} kind a key of OBSTACLES
+ * @param {{held?: object, pace?: string|null}} plan the member's `proficiency.held` and pace pick
+ * @returns {Array<{key: "proficiency"|"gear"|"pace", name?: string, met: boolean}>|null}
+ */
+export function liftedFall(kind, plan) {
+  for (const which of ["fail", "botch"]) {
+    const read = obstacleOutcome(kind, which);
+    const exemption = read?.falls && read.unless ? exemptFrom(read.unless, plan) : null;
+    if (exemption?.exempt) return exemption.parts;
+  }
+  return null;
+}
+
+/**
  * The words of the outcome row a member's record points at, read from the
  * table as it stands now, so a Judge's later override reaches a throw already
  * recorded. A record with no pointer, or a row the table no longer holds,
