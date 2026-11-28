@@ -136,8 +136,8 @@
 /* A roll button — the one place a Foundry sheet earns emphasis. Display face,
  * because rolling is the ceremonial act of the game. */
 .acks-btn--roll {
-  font-family: var(--acks-font-display);
-  font-weight: var(--acks-weight-bold);
+  font-family: var(--acks-caps-font, var(--acks-font-display));
+  font-weight: var(--acks-caps-weight, var(--acks-weight-bold));
   letter-spacing: var(--acks-tracking-display);
 }
 

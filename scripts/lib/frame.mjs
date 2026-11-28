@@ -154,11 +154,37 @@ export function FrameMixin(Base) {
     /** After every hook has run: focus back on the control a press re-rendered (`press-focus.mjs`). */
     async _postRender(context, options) {
       await super._postRender(context, options);
-      try {
-        this.#press.restore(this.element);
-      } catch (err) {
-        console.error(`${MODULE_ID} | ${this.constructor.name}: restoring focus failed`, err);
-      }
+      this._renderSteps([
+        ["keeping the menu", () => this.#keepMenu()],
+        ["restoring focus", () => this.#press.restore(this.element)],
+      ]);
+    }
+
+    /** The menu open under a rail cell: `{el, action, close, focus}`, `focus` its row that held focus. Null while none is open. */
+    #menu = null;
+
+    /** @override Note which row of the open menu holds focus, before its part is replaced. */
+    _preSyncPartState(partId, newElement, priorElement, state) {
+      super._preSyncPartState(partId, newElement, priorElement, state);
+      const menu = this.#menu;
+      if (menu && priorElement.contains(menu.el)) menu.focus = [...menu.el.children].indexOf(menu.el.ownerDocument.activeElement);
+    }
+
+    /** Open again a menu the render took with its part; a cell now gone or disabled leaves it closed. */
+    #keepMenu() {
+      const menu = this.#menu;
+      if (!menu || menu.el.isConnected) return;
+      menu.close();
+      const anchor = this.element.querySelector(`[data-action="${menu.action}"]:not(:disabled)`);
+      const bound = this.options.actions[menu.action];
+      if (anchor) (bound?.handler ?? bound)?.call(this, null, anchor);
+      this.#menu?.el.children[menu.focus]?.focus({ preventScroll: true });
+    }
+
+    /** @override A closed window keeps no menu to open again. */
+    _onClose(options) {
+      super._onClose(options);
+      this.#menu?.close();
     }
 
     /** Run render steps one by one; a step that throws is logged and the rest still run. */
@@ -176,15 +202,16 @@ export function FrameMixin(Base) {
      * A small menu under a rail cell: one row per option, the current one
      * marked; a click picks, a click anywhere else closes. Built by the
      * anchor's own document, so a sheet in a detached window gets a menu of
-     * that window's.
-     * @param {HTMLElement} anchor the cell the menu hangs under
+     * that window's. A render runs the cell's action again to keep it open,
+     * so the action's handler reads no event and writes nothing before a pick.
+     * @param {HTMLElement} anchor the cell the menu hangs under, with its `data-action`
      * @param {object[]} items [{label, icon?, img?, value?, on?, disabled?, tip?}, …];
      *   `tip` is a tooltip assembled at render, written as text
      * @param {(item: object, event: Event) => any} onPick called with the item picked and the click that picked it
      */
     _frameMenu(anchor, items, onPick) {
       const doc = anchor.ownerDocument;
-      this.element.querySelector(`.${FRAME_CLASS}__menu`)?.remove();
+      this.#menu?.close();
       const menu = doc.createElement("div");
       menu.className = `${FRAME_CLASS}__menu`;
       menu.innerHTML = items
@@ -202,11 +229,16 @@ export function FrameMixin(Base) {
       const close = () => {
         menu.remove();
         doc.removeEventListener("pointerdown", onOutside, true);
+        this.#menu = null;
       };
       const onOutside = (ev) => {
         if (!menu.contains(ev.target)) close();
       };
-      setTimeout(() => doc.addEventListener("pointerdown", onOutside, true), 0);
+      const open = { el: menu, action: anchor.dataset.action, close, focus: -1 };
+      this.#menu = open;
+      setTimeout(() => {
+        if (this.#menu === open) doc.addEventListener("pointerdown", onOutside, true);
+      }, 0);
       menu.addEventListener("click", (ev) => {
         const btn = ev.target.closest("[data-menu-index]");
         if (!btn) return;

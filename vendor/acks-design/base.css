@@ -240,8 +240,8 @@
 
 .acks-ui ol > li::marker {
   color: var(--acks-spot);
-  font-family: var(--acks-font-display);
-  font-weight: var(--acks-weight-bold);
+  font-family: var(--acks-caps-font, var(--acks-font-display));
+  font-weight: var(--acks-caps-weight, var(--acks-weight-bold));
 }
 
 /* Nested lists step down to a hollow lozenge. */
