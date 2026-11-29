@@ -54,6 +54,7 @@ import { elementOf } from "../util.mjs";
  * DragDrop once if any row changed. A row has a handle of its own when it is
  * `.draggable` itself, holds a `.draggable` descendant (core's item name), or
  * sits inside a `.draggable` ancestor; such a row is left as the sheet drew it.
+ * A row that names an effect as well (`data-effect-id`) is that effect's, not goods.
  * Exported for the suite that drives it; the render hook is the one caller.
  */
 export function markGoodsDraggable(app, element) {
@@ -64,7 +65,7 @@ export function markGoodsDraggable(app, element) {
   if (!root) return;
 
   let marked = false;
-  for (const row of root.querySelectorAll("[data-item-id]:not(.draggable)")) {
+  for (const row of root.querySelectorAll("[data-item-id]:not(.draggable, [data-effect-id])")) {
     if (row.querySelector(".draggable") || row.closest(".draggable")) continue;
     const item = actor.items.get(row.dataset.itemId);
     if (!item || !isGoods(item)) continue;
