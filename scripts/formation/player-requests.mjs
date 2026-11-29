@@ -18,6 +18,7 @@ import { OBSTACLES } from "./obstacles.mjs";
 import { addLight, addSpell, toggleLight, toggleShield } from "./turn-engine.mjs";
 import { activityLabel, declaredActivity, lockPlan, lockPlanMany, reasonText, resolvePlanTurn, unlockPlan } from "./turn-plan.mjs";
 import { turnActivity } from "../lib/turn-activities.mjs";
+import { proficiencyTermsReady } from "../lib/typed-modifiers.mjs";
 import { formUp, getTemplate } from "./marching-templates.mjs";
 import { PARTY_PRESSES, PRESS_REFUSALS } from "./party-press.mjs";
 import { travelOf } from "./travel.mjs";
@@ -667,6 +668,7 @@ export async function requestTakeOut(formation, actorId) {
  *   sent and the GM client took it, or why not
  */
 export async function requestCrossingThrow(formation, actorId, step = null) {
+  await proficiencyTermsReady();
   const crossing = readCrossing(formation);
   const entry = crossingMembers(formation).find((e) => e.member.actorId === actorId);
   let refused = null;
@@ -702,6 +704,7 @@ export async function requestCrossingThrow(formation, actorId, step = null) {
  * @returns {Promise<{ok: boolean, refused?: string}>}
  */
 export async function requestCrossingLanding(formation, actorId, step, { footing = null } = {}) {
+  await proficiencyTermsReady();
   const crossing = readCrossing(formation);
   const entry = crossingMembers(formation).find((e) => e.member.actorId === actorId);
   let refused = null;
@@ -784,6 +787,7 @@ export async function requestCrossingRescue(formation, drownedId, rescuerId) {
  * @returns {Promise<{ok: boolean, refused?: string}>}
  */
 export async function requestCrossingPace(formation, actorId, pick) {
+  await proficiencyTermsReady();
   const crossing = readCrossing(formation);
   const entry = crossingMembers(formation).find((e) => e.member.actorId === actorId);
   let refused = null;

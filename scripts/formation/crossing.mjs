@@ -2419,6 +2419,7 @@ export function balanceTooltip(row) {
  */
 export async function markBalanceDue(formation, actorId, { crossingId = null } = {}) {
   if (!game.user.isGM) return { ok: false, refused: "notGM" };
+  await proficiencyTermsReady();
   const crossing = readCrossing(formation);
   if (!crossing) return { ok: false, refused: "closed" };
   if (crossingId !== null && crossingId !== crossing.id) return { ok: false, refused: "stale" };
@@ -2492,13 +2493,14 @@ function balanceCard({ seen, row, roll, natural, success, fall }) {
  */
 export async function balanceFor(formation, actorId, { event = null, judge = true, crossingId = null, beforeRoll = null } = {}) {
   if (!game.user.isGM) return { ok: false, refused: "notGM" };
+  await proficiencyTermsReady();
   const crossing = readCrossing(formation);
   if (!crossing) return { ok: false, refused: "closed" };
   if (crossingId !== null && crossingId !== crossing.id) return { ok: false, refused: "stale" };
   const entry = crossingMembers(formation).find((e) => e.member.actorId === actorId);
   if (!entry) return { ok: false, refused: "member" };
   if (!Object.hasOwn(OBSTACLES, crossing.kind)) return { ok: false, refused: "notLedge" };
-  const seen = { ...entry, ...rowFor(formation, crossing, entry, judge ? { judge: true } : { judge: false, owns: true }) };
+  const seen ={ ...entry, ...rowFor(formation, crossing, entry, judge ? { judge: true } : { judge: false, owns: true }) };
   const row = balanceOf(entry, crossing, { judge });
   if (!row.can) return { ok: false, refused: row.refusal?.cls === "absence" ? "absence" : row.refusal?.reason ?? "member" };
   const key = `${crossing.id}:${actorId}`;

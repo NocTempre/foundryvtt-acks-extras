@@ -286,10 +286,10 @@ function draw(root, offer, said = "") {
   }
 }
 
-/** The load of the spell's library twin a card's read waits on, or null where the card reads through lookups of its own (which hold their own); a failed load is reported and the card reads what is held. */
+/** The load of the spell's library twin a card's read waits on, or null where the card reads through lookups of its own (which hold their own); a failed load is reported by `libraryTwinReady` and the card reads what is held. */
 function twinHeld(spell) {
   if (cardLookups !== liveLookups) return null;
-  return libraryTwinReady(spell).catch((err) => console.warn(`${MODULE_ID} | the spell's library copy was not loaded for the offer card`, err));
+  return libraryTwinReady(spell);
 }
 
 /** Draw the card once its spell's twin is held. The render hook is synchronous: it starts this and returns, and the card shows its markup's own state (the press offered) until the draw lands. */
