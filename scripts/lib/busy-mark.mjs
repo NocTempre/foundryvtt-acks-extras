@@ -25,7 +25,7 @@ export const BUSY_LIMIT_MS = 30000;
 /** The classes a marked control's icon carries in place of its own. */
 export const BUSY_ICON = "fa-solid fa-spinner fa-spin";
 
-/** Waits standing by key: `{control, icon, was, kept, minWidth, label, shown, timer, limit}`. */
+/** Waits standing by key: `{control, icon, was, kept, minWidth, minHeight, label, shown, timer, limit}`. */
 const flights = new Map();
 
 /** Swap the held control's icon for the spinner, if the control is still on the page. */
@@ -47,8 +47,10 @@ function showMark(flight) {
     flight.icon = icon;
     flight.kept = [...control.childNodes];
     flight.minWidth = control.style.minWidth;
+    flight.minHeight = control.style.minHeight;
     flight.label = control.getAttribute("aria-label");
     if (control.offsetWidth) control.style.minWidth = `${control.offsetWidth}px`;
+    if (control.offsetHeight) control.style.minHeight = `${control.offsetHeight}px`;
     if (flight.label === null && control.textContent?.trim()) control.setAttribute("aria-label", control.textContent.trim());
     control.replaceChildren(icon);
   }
@@ -68,7 +70,7 @@ function showMark(flight) {
 export function beginBusy(key, control, { delay = BUSY_DELAY_MS, limit = BUSY_LIMIT_MS } = {}) {
   if (!key) return true;
   if (flights.has(key)) return false;
-  const flight = { control: control ?? null, icon: null, was: null, kept: null, minWidth: "", label: null, shown: false, timer: null, limit: null };
+  const flight = { control: control ?? null, icon: null, was: null, kept: null, minWidth: "", minHeight: "", label: null, shown: false, timer: null, limit: null };
   flight.timer = setTimeout(() => showMark(flight), delay);
   flight.limit = setTimeout(() => endBusy(key), limit);
   flights.set(key, flight);
@@ -92,6 +94,7 @@ export function endBusy(key) {
     if (flight.kept) {
       flight.control.replaceChildren(...flight.kept);
       flight.control.style.minWidth = flight.minWidth;
+      flight.control.style.minHeight = flight.minHeight;
       if (flight.label === null) flight.control.removeAttribute("aria-label");
     } else flight.icon.className = flight.was;
     flight.control.removeAttribute("aria-busy");
