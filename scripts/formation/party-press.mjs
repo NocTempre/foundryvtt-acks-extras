@@ -139,8 +139,7 @@ export const PARTY_PRESSES = Object.freeze({
     async run(formation, _args, { user }) {
       const refused = campRefusal(formation, user);
       if (refused) return { ok: false, refused };
-      if (formation.combat?.active) ui.notifications.warn(loc("campNight.fightWarn"));
-      return (await makeCamp(formation.id)) ? { ok: true } : { ok: false, refused: "quiet" };
+      return (await makeCamp(formation.id, { user })) ? { ok: true } : { ok: false, refused: "quiet" };
     },
   }),
 

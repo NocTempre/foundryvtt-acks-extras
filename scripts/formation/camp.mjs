@@ -50,14 +50,21 @@ export function campRefusal(formation, user) {
  * camp; a member the camp already holds is left as the Judge has it, awake or
  * asleep. A body already slumbering from another cause stays as it is.
  *
+ * The refusal `campRefusal` gives `user` holds for every route in: a camp the
+ * seat may not make is not made, and a Judge's camp in a fight is made after
+ * the one warning.
+ *
  * @param {string} formationId
+ * @param {{user?: User}} [opts] the seat making it, the local user by default
  * @returns {Promise<{names: string[]}|null>} the members put to sleep, or null
- *   when nobody joined the camp
+ *   when the camp is refused or nobody joined it
  */
-export async function makeCamp(formationId) {
+export async function makeCamp(formationId, { user = game.user } = {}) {
   const formation = getFormation(formationId);
   const scene = formation ? getPartyToken(formation)?.parent : null;
   if (!scene) return null;
+  if (campRefusal(formation, user)) return null;
+  if (formation.combat?.active) ui.notifications.warn(loc("campNight.fightWarn"));
   const standsOut = !isExpeditionScale(scene);
   const joining = formation.members.filter((m) => m && !m.blank && m.actorId && !m.camped && !m.left && !m.detached && !m.deployedCombatId
     && !isDown(getMemberActor(m), m));
