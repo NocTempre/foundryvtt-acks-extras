@@ -7039,22 +7039,31 @@
         }
       },
       "tip": {
-        "given": "{name}, {how}. {n} items went onto the stack's own creature with the kit's stat changes, counted from the kit's own contents. {cite}",
+        "given": {
+          "one": "{name}, {how}. {n} item went onto the stack's own creature with the kit's stat changes, counted from the kit's own contents. {cite}",
+          "other": "{name}, {how}. {n} items went onto the stack's own creature with the kit's stat changes, counted from the kit's own contents. {cite}"
+        },
         "own": "From the variant's own Kit choice: {label}. {cite}",
         "none": "No kit given. The stack wears its creature's own stat block.",
         "noCite": "The kit carries no page reference."
       },
       "strip": {
-        "line": "{given} of {n} stacks wear a given kit.",
+        "line": "Stacks wearing a given kit: {given} of {n}.",
         "lineTip": "Counted from each stack's own record of the kit it was given.",
-        "lineTipNested": "{nested} of them stand in nested groups.",
-        "lineTipLeft": "{left} nested groups this seat may not change are not counted.",
+        "lineTipNested": {
+          "one": "{nested} of them stands in a nested group.",
+          "other": "{nested} of them stand in nested groups."
+        },
+        "lineTipLeft": {
+          "one": "{left} nested group this seat may not change is not counted.",
+          "other": "{left} nested groups this seat may not change are not counted."
+        },
         "press": "Kits…",
         "pressTip": "Give kits to the stacks of this group and of the groups nested in it, or draw them at random."
       },
       "member": {
         "own": "Kit: {name} (+{added}, -{hidden} items)",
-        "lineTip": "{name} against its stack: {added} items added from this kit, {hidden} items of the stack's kit set aside.",
+        "lineTip": "{name} against its stack. Items added from this kit: {added}. Items of the stack's kit set aside: {hidden}.",
         "press": "Kit",
         "pressTip": "Give this body a kit of its own. The stack keeps its kit and no stack is split."
       },

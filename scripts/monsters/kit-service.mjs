@@ -120,7 +120,8 @@ export function kitRowControls(group, stack) {
   let lineTip;
   if (chip) {
     line = say(chip.off ? "kits.row.off" : "kits.row.given", { name: chip.name });
-    lineTip = say("kits.tip.given", { name: chip.name, how: howOf(chip.by), n: heldKit(stack)?.itemIds?.length ?? 0, cite: chip.cite || say("kits.tip.noCite") });
+    const items = heldKit(stack)?.itemIds?.length ?? 0;
+    lineTip = say(countKey("kits.tip.given", items), { name: chip.name, how: howOf(chip.by), n: items, cite: chip.cite || say("kits.tip.noCite") });
   } else if (own?.label) {
     line = say("kits.row.own", { label: own.label });
     lineTip = say("kits.tip.own", { label: own.label, cite: own.cite || say("kits.tip.noCite") });
@@ -167,7 +168,7 @@ export const groupKitsService = {
     }
     if (!stacks.length) return null;
     const given = stacks.filter((s) => heldKit(s)).length;
-    const tip = [say("kits.strip.lineTip"), nested ? say("kits.strip.lineTipNested", { nested }) : "", left ? say("kits.strip.lineTipLeft", { left }) : ""];
+    const tip = [say("kits.strip.lineTip"), nested ? say(countKey("kits.strip.lineTipNested", nested), { nested }) : "", left ? say(countKey("kits.strip.lineTipLeft", left), { left }) : ""];
     return {
       line: say("kits.strip.line", { given, n: stacks.length }),
       lineTip: tip.filter(Boolean).join(" "),
