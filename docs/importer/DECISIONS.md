@@ -123,7 +123,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-09-17 — [A quarter's overview is the notes of the quarter's place (2026-09-17)](DECISIONS-through-v11.14.5.md#a-quarters-overview-is-the-notes-of-the-quarters-place-2026-09-17)
 - 2026-09-17 — [An organisation the book introduces by name is an authored row (2026-09-17)](DECISIONS-through-v11.14.5.md#an-organisation-the-book-introduces-by-name-is-an-authored-row-2026-09-17) — superseded in part by "2026-09-17 — A body becomes a faction one way: a row that was read"
 - 2026-09-17 — [A printed map is a recipe of geometry over its page (2026-09-17)](DECISIONS-through-v11.14.5.md#a-printed-map-is-a-recipe-of-geometry-over-its-page-2026-09-17) — superseded in part by "2026-10-17 — Walls are traced at import from the Judge's own page"
-- 2026-09-17 — [A map and what stands on it are world documents, owned by nobody (2026-09-17)](DECISIONS-through-v11.14.5.md#a-map-and-what-stands-on-it-are-world-documents-owned-by-nobody-2026-09-17) — superseded in part by "2026-09-30 — A settlement's map is in the library too, as one Adventure"
+- 2026-09-17 — [A map and what stands on it are world documents, owned by nobody (2026-09-17)](DECISIONS-through-v11.14.5.md#a-map-and-what-stands-on-it-are-world-documents-owned-by-nobody-2026-09-17) — superseded in part by "2026-09-30 — A settlement's map is in the library too, as one Adventure"; "2026-11-28 — A map comes into the world on a press, and an import makes none"
 - 2026-09-17 — [A printed proper name is not an identifier either (2026-09-17)](DECISIONS-through-v11.14.5.md#a-printed-proper-name-is-not-an-identifier-either-2026-09-17)
 - 2026-09-17 — [A body becomes a faction one way: a row that was read (2026-09-17)](DECISIONS-through-v11.14.5.md#a-body-becomes-a-faction-one-way-a-row-that-was-read-2026-09-17)
 - 2026-09-17 — [A body ships when the page sets its name apart (2026-09-17)](DECISIONS-through-v11.14.5.md#a-body-ships-when-the-page-sets-its-name-apart-2026-09-17)
@@ -167,7 +167,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-10-09 — [A row's explanation stands as its own paragraph, and an opener line opens one](DECISIONS-through-v11.14.5.md#2026-10-09--a-rows-explanation-stands-as-its-own-paragraph-and-an-opener-line-opens-one)
 - 2026-10-09 — [A legacy stat row's band reaches halfway to its neighbours](DECISIONS-through-v11.14.5.md#2026-10-09--a-legacy-stat-rows-band-reaches-halfway-to-its-neighbours)
 - 2026-10-13 — [An icon the core build renamed keeps the path it was given, and the gate reads the build's aliases](DECISIONS-through-v11.14.5.md#2026-10-13--an-icon-the-core-build-renamed-keeps-the-path-it-was-given-and-the-gate-reads-the-builds-aliases)
-- 2026-10-17 — [A book is in the library as one Adventure](DECISIONS-through-v11.14.5.md#2026-10-17--a-book-is-in-the-library-as-one-adventure) — superseded in part by "2026-10-17 — How a book's Adventure is assembled and kept current"; "2026-11-13 — Only what the module and the current system write is served"
+- 2026-10-17 — [A book is in the library as one Adventure](DECISIONS-through-v11.14.5.md#2026-10-17--a-book-is-in-the-library-as-one-adventure) — superseded in part by "2026-10-17 — How a book's Adventure is assembled and kept current"; "2026-11-13 — Only what the module and the current system write is served"; "2026-11-28 — A map comes into the world on a press, and an import makes none"
 - 2026-10-17 — [Later books supersede, by the year their printing carries](DECISIONS-through-v11.14.5.md#2026-10-17--later-books-supersede-by-the-year-their-printing-carries) — superseded in part by "2026-10-24 — An item two books print is the later printing's"; "2026-11-13 — Same-year adventures are ordered by their place in the series (K9)"
 - 2026-10-17 — [The earlier printing's unique paragraphs follow the later one's](DECISIONS-through-v11.14.5.md#2026-10-17--the-earlier-printings-unique-paragraphs-follow-the-later-ones)
 - 2026-10-17 — [A person the page prints in full becomes a character, and the derivation wins](DECISIONS-through-v11.14.5.md#2026-10-17--a-person-the-page-prints-in-full-becomes-a-character-and-the-derivation-wins)
@@ -225,7 +225,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-10-28 — [A seat opens only the shelved books it may read](DECISIONS-through-v11.14.5.md#2026-10-28--a-seat-opens-only-the-shelved-books-it-may-read) — superseded in part by "2026-11-18 — Nothing opens at join: a shelved book is registered, and its file opens when a read needs it" (it registers those books; it no longer opens them)
 - 2026-10-28 — [One management window](DECISIONS-through-v11.14.5.md#2026-10-28--one-management-window) — superseded in part by "2026-11-04 — The Books window is a tab of the import manager"
 - 2026-10-28 — [An adventure book is a reimport unit](DECISIONS-through-v11.14.5.md#2026-10-28--an-adventure-book-is-a-reimport-unit) — superseded in part by "2026-11-11 — One repair, in place, and the Judge chooses what it writes over"; "2026-11-11 — The manager draws only the one repair, and Repair everything replaces the Mode select"; "2026-11-13 — Book repair reaches a book's own rows and vehicles (T-0458)"
-- 2026-10-28 — [Every rebuilt document keeps its id](DECISIONS-through-v11.14.5.md#2026-10-28--every-rebuilt-document-keeps-its-id)
+- 2026-10-28 — [Every rebuilt document keeps its id](DECISIONS-through-v11.14.5.md#2026-10-28--every-rebuilt-document-keeps-its-id) — superseded in part by "2026-11-28 — A map comes into the world on a press, and an import makes none"
 - 2026-10-28 — [ERRATA.md is a repo document, not shipped](DECISIONS-through-v11.14.5.md#2026-10-28--erratamd-is-a-repo-document-not-shipped)
 - 2026-10-28 — [A walled map is indoors, and the fort's maps are a city](DECISIONS-through-v11.14.5.md#2026-10-28--a-walled-map-is-indoors-and-the-forts-maps-are-a-city)
 - 2026-10-29 — [A held map's travel system is a link when the importer minted it](DECISIONS-through-v11.14.5.md#2026-10-29--a-held-maps-travel-system-is-a-link-when-the-importer-minted-it)
@@ -3428,3 +3428,61 @@ listen throws, and the flag is procedure, as `rollType` is.
 roll stands with none stated. Entries that print a time without a `durationFrom`
 yet (a diagnosis, a cure) state none until one is authored. Walked live
 (TESTING, "An imported throw states its time and who reads it").
+
+## 2026-11-28 — A map comes into the world on a press, and an import makes none
+
+**Ruled.** The owner, 2026-11-28: "Yes, keep 1A". Answer 1A, as put to the
+owner: an import does not put a book's maps in the world; they stay in the
+book's Adventure and come out on use. "Answered 2026-11-11: A to each of the
+five"; answer 3A: only the Adventures tab and a place sheet take a map out. An
+Import Everything with Lairs & Encounters open makes no Scene, and its maps
+wait on the Adventures tab.
+
+- **The maps step makes no map.** `cookbookImportScenes` repairs the links of a
+  map the world already holds under the recipe's id (`repairHeldMap`), lays the
+  zones and joins the links over held maps, and counts every other map as on
+  the shelf. Its notice is an info whatever it counted, naming where Take out is.
+  `planCrossing`, `bringAcross`, `ensureWorldFolderPath` and the step's picture
+  uploads are gone, and with them the restamp of a world copy.
+- **A map comes by a press.** Manage Imports, Adventures tab (Take out, Take out
+  all) and a GM's place sheet (the map tag) call `takeOutMaps`: the Adventure's
+  own fill, narrowed to the map as its only root, with the places, quarters and
+  parent chain the map needs. Organisations and people stay on the shelf. It
+  runs one fill at a time. `restoreMissing` mends documents a held one names
+  and never a map, since a map put away and a map deleted by hand look alike.
+- **The ids are the ledger.** A take-out creates the map under the ids the
+  stored Adventure carries, so a delete and a take-out leave the same uuid and
+  the teleports that name it live. The stamp's `maps` rows
+  (`recipe`, `scene`, `place`, `page`, `name`, and `part` where a recipe has
+  one) are what the tab and the tag read; an Adventure written before them is
+  rebuilt at its next write.
+- **A teleport into a shelved map goes nowhere** (3A), as core's does into a
+  deleted one: it logs and returns.
+- **What the owner's 1A costs.** A take-out puts no organisation in the world,
+  and `allFactions` reads the world's actors alone, so no quarter is controlled
+  and nobody hunts until an organisation is brought. Inferred hand path: Import
+  Entry from the shelf, then Run on "Importing organisations as factions…",
+  which calls `claimHeldMaps`. A lair with a plate is not rolled until its map
+  is taken out.
+- **The Adventure's builder is the only builder.** A wall trace that fails
+  leaves the map in the Adventure without its walls, and the Adventures notice
+  says how many.
+- **A zone on another book's map** reaches a shelved map only when that book's
+  Adventure is written again with both books open.
+
+**Supersedes in part.** 2026-09-17, "A map and what stands on it are world
+documents, owned by nobody": on when a map stands in the world, not on what
+stands there. 2026-10-17, "A book is in the library as one Adventure": "Every
+carried document is a root" is narrowed to the named map for a take-out. 2026-10-28,
+"Every rebuilt document keeps its id": extended to scenes.
+
+**Rejected.** Dragging a map out of the compendium: a dragged scene names
+library actors, which was 2026-09-17's own reason. Taking out one document at a
+time, since a map's places stand in the world with it. Telling a touched map
+from an untouched one by a hash, which drifts as data models change. Widening
+`adventureBooks()` to the tab's rows, since Repair everything repairs each row
+it returns.
+
+**Cost.** A world's existing maps stay as they are and nothing is deleted on
+upgrade. Every Adventure rebuilds once, for the name on its map rows. A Judge
+who wants a book's maps in the world presses Take out all.

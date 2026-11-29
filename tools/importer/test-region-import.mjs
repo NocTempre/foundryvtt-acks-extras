@@ -639,19 +639,33 @@ function fetched(url) {
   throw new Error(`404 ${url}`);
 }
 
-const uploads = [];
 const sessions = new Map([
   ["zz", { doc: pdf([["11", 110], ["three", 210], ["five", 310]]) }],
   ["yy", { doc: pdf([["9", 110], ["seven", 210], ["3", 310]]) }],
 ]);
-initCookbook({
-  sessionDocs: sessions,
-  uploadSceneMap: async (doc, id, recipe, opts) => {
-    uploads.push({ id, opts });
-    return { path: `maps/${id}.webp` };
-  },
-});
+initCookbook({ sessionDocs: sessions });
 ok("the invented cookbooks load", await loadCookbook());
+
+/**
+ * A map the world holds, as a take-out from a book's Adventure leaves it: the
+ * maps step builds none, so a case that needs one builds it from `mapCreateData`
+ * over a world copy of each place the map names (made here when the world has none).
+ */
+async function seedMap({ bookId, id, recipe, ids, fallbackName = "Map" }) {
+  const actors = new Map();
+  for (const cbId of new Set([ids.mapPlaceId, ...ids.districtIds, ...ids.placeIds])) {
+    let actor = game.actors.find((a) => a.getFlag(MODULE_ID, "cookbook")?.id === cbId);
+    actor ??= await MockActor.create({
+      name: `Place ${cbId}`, type: LOCATION_TYPE, system: { notes: "", parentUuid: "" },
+      flags: { [MODULE_ID]: { cookbook: { id: cbId, book: bookId, kind: "kind.location" } } },
+    });
+    actors.set(cbId, actor);
+  }
+  const grid = recipe.grid ? gridScenePlan(recipe, new MockScene({ name: fallbackName })) : null;
+  return Scene.create(await mapCreateData({
+    bookId, id, recipe, ids, actors, tableOf: async () => null, src: `maps/${id}.webp`, folderId: null, fallbackName, grid,
+  }));
+}
 
 // --- the claim a region site lands under -----------------------------------------------------
 {
@@ -856,7 +870,7 @@ await MockActor.create({ name: "Market 3", type: LOCATION_TYPE, system: { notes:
 await MockActor.create({ name: "zz", type: LOCATION_TYPE, system: { notes: "", parentUuid: "" }, flags: { [MODULE_ID]: { cookbook: { id: "zz.adventure", book: "zz", kind: "kind.oseAdventure" } } } }, { pack: ACTOR_PACK });
 {
   const early = await cookbookImportScenes();
-  check("a region map waits for its places", [early.made, early.unready, game.scenes.size], [0, 1, 0]);
+  check("a map the world lacks is counted on the shelf and none is made", [early.held, early.shelved, early.refused, game.scenes.size], [0, 1, 0, 0]);
   let threw = null;
   await cookbookImportJournals().catch((err) => (threw = err));
   ok("region rows are no journal pages", !threw && notices.at(-1)?.[1]?.includes("no journal pages"), String(threw ?? notices.at(-1)?.[1]));
@@ -891,13 +905,15 @@ const city = new MockScene({ name: "City", padding: 0, grid: { type: 0, size: 10
 game.scenes.set(city.id, city);
 forgetImportedIndex();
 
+const map = await seedMap({
+  bookId: "zz", id: "zz.map", recipe,
+  ids: { mapPlaceId: "zz.region", districtIds: [], placeIds: ["zz.mkt3", "zz.adventure", "zz.site3"] },
+});
 const first = await cookbookImportScenes();
-const map = game.scenes.find((s) => s.getFlag(MODULE_ID, "cookbook")?.id === "zz.map");
 {
-  check("one map made, none refused", [first.made, first.refused, first.gridRefused, first.unready], [1, 0, 0, 0]);
-  ok("the map was made", !!map);
-  const plan = gridScenePlan(recipe, new MockScene({ name: "again", padding: 0 }));
-  ok("the picture was cut at the probed scale", near(uploads[0]?.opts?.pixelsPerPoint, plan.pixelsPerPoint, 1e-12));
+  check("the held map is kept, none is on the shelf, none refused", [first.held, first.shelved, first.refused], [1, 0, 0]);
+  ok("the map is the one held", game.scenes.find((s) => s.getFlag(MODULE_ID, "cookbook")?.id === "zz.map") === map);
+  const plan = gridScenePlan(recipe, new MockScene({ name: "Map" }));
   check("the scene is the grid's", [map.grid.type, map.source.grid.size, map.source.grid.distance, map.source.grid.units], [4, GRID.pixels, 6, "mi"]);
   check("the shift is the solved one", [map.shiftX, map.shiftY], [plan.shiftX, plan.shiftY]);
   check("set up for journey travel", map.flags[MODULE_ID].battlemap.mapSystem, "journey");
@@ -909,7 +925,7 @@ const map = game.scenes.find((s) => s.getFlag(MODULE_ID, "cookbook")?.id === "zz
   ok("on the made scene a drawn centre sits under a Foundry centre", near(under.x, at.x, 1) && near(under.y, at.y, 1), JSON.stringify({ at, under }));
   const region = game.actors.find((a) => a.getFlag(MODULE_ID, "cookbook")?.id === "zz.region");
   ok("the region's place was brought into the world and is the map's place", !!region && map.flags[MODULE_ID].location === region.uuid);
-  check("three sites set down", first.tokens, 3);
+  check("three sites set down", map.tokens.size, 3);
   const worldOf = (cbId) => game.actors.find((a) => a.getFlag(MODULE_ID, "cookbook")?.id === cbId)?.id;
   check("each token stands on the document its text went to", map.tokens.map((t) => t.actorId), [worldOf("zz.mkt3"), worldOf("zz.adventure"), worldOf("zz.site3")]);
   const token = map.tokens.map((t) => t)[0];
@@ -960,7 +976,7 @@ const map = game.scenes.find((s) => s.getFlag(MODULE_ID, "cookbook")?.id === "zz
   game.tables.set(late.id, late);
   const regionsBefore = map.regions.size;
   const second = await cookbookImportScenes();
-  check("the map is held, not made again", [second.made, second.already], [0, 1]);
+  check("the map is held, not made", [second.held, second.shelved], [1, 0]);
   check("held zones are added once, not twice", [second.zones, second.zonesHeld, second.zonesWaiting], [0, 3, 1]);
   check("no Region is added", map.regions.size, regionsBefore);
   const crossed = map.regions.find((r) => r.getFlag(MODULE_ID, "cookbook")?.zone === "yy.zone1")?.behaviors.find(() => true);
@@ -992,36 +1008,21 @@ const map = game.scenes.find((s) => s.getFlag(MODULE_ID, "cookbook")?.id === "zz
   sessions.delete("zz");
   const third = await cookbookImportScenes();
   sessions.set("zz", zzDoc);
-  check("with the map's book closed the zone pass relinks", [third.made, third.already, third.zonesHeld, crossed.system.tableUuid], [0, 0, 1, late.uuid]);
+  check("with the map's book closed the zone pass relinks", [third.held, third.shelved, third.zonesHeld, crossed.system.tableUuid], [0, 0, 1, late.uuid]);
 }
 
-// --- a plan of a key space: its rooms come into the world inside the places they sit in -----
+// --- a plan of a key space held in the world: the step lays its zone over the plan ----------
 {
-  const lib = {};
-  const shelve = async (cbId, parent) => {
-    lib[cbId] = await MockActor.create({
-      name: `Place ${cbId}`, type: LOCATION_TYPE, system: { notes: "", parentUuid: parent ? lib[parent].uuid : "" },
-      flags: { [MODULE_ID]: { cookbook: { id: cbId, book: "ww", kind: "kind.location" } } },
-    }, { pack: ACTOR_PACK });
-  };
-  await shelve("ww.adventure");
-  await shelve("ww.l1", "ww.adventure");
-  await shelve("ww.l1-a1", "ww.l1");
-  await shelve("ww.l1-1", "ww.l1-a1");
-  await shelve("ww.l1-2", "ww.l1-a1");
-  forgetImportedIndex();
+  const plan = await seedMap({
+    bookId: "ww", id: "ww.plan", recipe: BOOK_FILES.ww.scenes["ww.plan"].scene,
+    ids: { mapPlaceId: "ww.l1", districtIds: [], placeIds: ["ww.l1-1", "ww.l1-2"] },
+  });
+  const world = (cbId) => game.actors.find((a) => a.getFlag(MODULE_ID, "cookbook")?.id === cbId);
   sessions.set("ww", { doc: pdf([["a 4 on a d6", 110], ["every three turns", 210], ["level 2", 310]]) });
   const out = await cookbookImportScenes({ books: ["ww"] });
-  const plan = game.scenes.find((s) => s.getFlag(MODULE_ID, "cookbook")?.id === "ww.plan");
-  const world = (cbId) => game.actors.find((a) => a.getFlag(MODULE_ID, "cookbook")?.id === cbId);
-  check("the plan is made, and nothing it needs is missing", [out.made, out.missing, !!plan], [1, 0, true]);
-  check("every place from a pinned room up to the book's own is brought into the world", out.copied, 5);
+  check("the plan is held and kept", [out.held, out.shelved], [1, 0]);
   ok("the plan is the place it draws", plan?.name === world("ww.l1")?.name && plan?.flags[MODULE_ID].location === world("ww.l1")?.uuid);
   check("each room stands on the plan, hidden", plan?.tokens.map((t) => [t.actorId, t.hidden]), [[world("ww.l1-1")?.id, true], [world("ww.l1-2")?.id, true]]);
-  check("each copy sits in its parent's copy, and none in the library",
-    ["ww.l1", "ww.l1-a1", "ww.l1-1", "ww.l1-2"].map((id) => world(id)?.system.parentUuid),
-    [world("ww.adventure")?.uuid, world("ww.l1")?.uuid, world("ww.l1-a1")?.uuid, world("ww.l1-a1")?.uuid]);
-  check("the book's own place sits in nothing", world("ww.adventure")?.system.parentUuid, "");
   check("the plan is explored a turn at a time", plan?.flags[MODULE_ID].battlemap.mapSystem, "delve");
   const level = plan?.regions.find((r) => r.getFlag(MODULE_ID, "cookbook")?.zone === "ww.zone1");
   const delve = level?.behaviors.find(() => true)?.system;
@@ -1039,33 +1040,6 @@ const map = game.scenes.find((s) => s.getFlag(MODULE_ID, "cookbook")?.id === "zz
   check("it carries the chance, the interval and the dungeon level read off its page",
     [delve?.encounterTarget, delve?.encounterEvery, delve?.dungeonLevel, delve?.journeyCadence], [4, 3, 2, ""]);
   sessions.delete("ww");
-}
-
-// --- a region map that stands a key space: the space comes with the place it sits in --------
-{
-  const lib = {};
-  const shelve = async (cbId, parent) => {
-    lib[cbId] = await MockActor.create({
-      name: `Place ${cbId}`, type: LOCATION_TYPE, system: { notes: "", parentUuid: parent ? lib[parent].uuid : "" },
-      flags: { [MODULE_ID]: { cookbook: { id: cbId, book: "qq", kind: "kind.location" } } },
-    }, { pack: ACTOR_PACK });
-  };
-  await shelve("qq.adventure");
-  await shelve("qq.l1", "qq.adventure");
-  await shelve("qq.region");
-  await shelve("qq.site1", "qq.region");
-  forgetImportedIndex();
-  sessions.set("qq", { doc: pdf([]) });
-  const out = await cookbookImportScenes({ books: ["qq"] });
-  const map = game.scenes.find((s) => s.getFlag(MODULE_ID, "cookbook")?.id === "qq.map");
-  const world = (cbId) => game.actors.find((a) => a.getFlag(MODULE_ID, "cookbook")?.id === cbId);
-  check("the region map is made, and nothing it needs is missing", [out.made, out.missing, !!map], [1, 0, true]);
-  check("the region, its site, the space and the book's own place are brought into the world", out.copied, 4);
-  check("each copy sits in its parent's copy, and none in the library",
-    ["qq.site1", "qq.l1", "qq.region", "qq.adventure"].map((id) => world(id)?.system.parentUuid), [world("qq.region")?.uuid, world("qq.adventure")?.uuid, "", ""]);
-  check("the map is the region's, and stands the space and the site, hidden",
-    [map?.flags[MODULE_ID].location, ...(map?.tokens.map((t) => [t.actorId, t.hidden]) ?? [])], [world("qq.region")?.uuid, [world("qq.l1")?.id, true], [world("qq.site1")?.id, true]]);
-  sessions.delete("qq");
 }
 
 // --- one place two books print: either book first, the same place ---------------------------
@@ -1559,7 +1533,7 @@ const map = game.scenes.find((s) => s.getFlag(MODULE_ID, "cookbook")?.id === "zz
   const frameOf = (f) => JSON.stringify({ ...f, toScene: f.toScene(123, 45) });
   check("a recipe without a grid frames the same picture", frameOf(sceneFrame(CITY_RECIPE, { pixelsPerPoint: undefined })), frameOf(sceneFrame(CITY_RECIPE)));
   const lang = JSON.parse(read("lang/en.json"));
-  for (const key of ["sceneZone", "scenesGridRefused", "scenesZonesMade", "scenesZonesHeld", "scenesZonesWaiting", "scenesZonesRefused", "poiRegionsDescribed", "poiSitesBound"]) {
+  for (const key of ["sceneZone", "scenesSummary", "scenesZonesMade", "scenesZonesHeld", "scenesZonesRefused", "poiRegionsDescribed", "poiSitesBound"]) {
     ok(`lang has ACKS-IMPORTER.ui.${key}`, typeof lang[`ACKS-IMPORTER.ui.${key}`] === "string");
   }
 }

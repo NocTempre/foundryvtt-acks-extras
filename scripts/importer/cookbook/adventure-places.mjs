@@ -1097,8 +1097,9 @@ export function quarterPlaceIds(bookId, recipe) {
  * of the book now in the world has its flagged quarter ids turned into the
  * regions this scene drew. A Region it held that no longer exists is dropped
  * in the same write; one on some other scene is kept. The single writer of the
- * claim: the map step calls it for a map it has just made, the organisations
- * step for a map already held. A claim already in place writes nothing.
+ * claim: `claimHeldMaps` calls it for each map the world holds, which a
+ * take-out and the organisations step both reach. A claim already in place
+ * writes nothing.
  * @returns {Promise<number>} how many factions were written to
  */
 export async function claimControlledQuarters(bookId, scene, recipe, districtIds) {
@@ -1130,7 +1131,7 @@ export async function claimControlledQuarters(bookId, scene, recipe, districtIds
  * The claim for every settlement map of a book that the world already holds,
  * so the organisations step hands quarters out whichever of the two steps ran
  * first. A region's map draws no quarters and is passed over; a recipe whose
- * map is not in the world is left for the map step.
+ * map is not in the world waits until it is taken out.
  * @returns {Promise<number>} how many faction writes were made
  */
 export async function claimHeldMaps(bookId) {
@@ -1154,7 +1155,7 @@ export async function claimHeldMaps(bookId) {
  * strength grids: each read once, its columns written onto the factions they
  * belong to, and a faction already carrying figures keeps them. A settlement
  * map the world already holds hands the organisations their quarters here
- * (`claimHeldMaps`), as the map step does for one it makes. See
+ * (`claimHeldMaps`), as a take-out does for one it brings. See
  * docs/importer/DECISIONS.md, "An organisation the book introduces by name
  * is an authored row", "A body becomes a faction one way: a row that was
  * read" and "A body's unnamed people are a grid the page prints".

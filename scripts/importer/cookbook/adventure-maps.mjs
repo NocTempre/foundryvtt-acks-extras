@@ -4,11 +4,10 @@
  */
 import { MODULE_ID, LANG_PREFIX, DEFAULT_IMG } from "../constants.mjs";
 import { editedInBlocks, entryText, sumsUpdate } from "../prose.mjs";
-import { claimIds } from "../place-pair.mjs";
 import { handWrittenProse, REPAIR, countRepair, unrepaired } from "../refresh.mjs";
 import { decides, heldEdit } from "../held-edits.mjs";
 import {
-  isRegionSite, isRegionOverview, regionPlaceId, keySpacesOf, isKeyedPlace, keyedParentId, adventurePlaceId,
+  isRegionSite, regionPlaceId, keySpacesOf, isKeyedPlace, keyedParentId, adventurePlaceId,
 } from "../poi-binding.mjs";
 import { printedNameOf } from "../printed-name.mjs";
 import {
@@ -23,7 +22,6 @@ import { DISTRICT_TYPE } from "../../formation/district-find.mjs";
 import { sceneIncidents, writeSceneIncidents, hexProbe, sceneTravelSystem, writeSceneSetup } from "../../battlemap/scene-setup.mjs";
 import { hexAlignment } from "../../battlemap/hex-fit.mjs";
 import { gridTypeFor } from "../../battlemap/constants.mjs";
-import { mirrorCreatedLinks } from "../../location/scene-link.mjs";
 import { BOOKS, bookIsJudges, citeFor } from "../books.mjs";
 import { executeEntry } from "../executor.mjs";
 import { pageArtPlacements } from "../extract.mjs";
@@ -36,13 +34,13 @@ import {
   standInsByClaim, mapRows, placeMapRow,
 } from "../adventure-binding.mjs";
 import { adventureItemShape } from "../adventure-item-binding.mjs";
-import { ensureSceneThumb, importFill } from "../book-adventure.mjs";
+import { importFill } from "../book-adventure.mjs";
 import { lineOf, bookOfCookbookId, isContentId, data, ctx, cookbookEntry, bookLabel } from "./state.mjs";
 import { repairFromEntry } from "./read.mjs";
 import {
-  packLabel, ourPacksOfType, createDoc, WRITE_CHUNK, claimImport, importedItem, targetFolder, importedIdsOfType, heldDocs,
+  packLabel, ourPacksOfType, createDoc, claimImport, importedItem, targetFolder, importedIdsOfType, heldDocs,
 } from "./target.mjs";
-import { regionSiteClaim, heldMapOf, heldMapsOf, quarterPlaceIds, claimControlledQuarters, claimHeldMaps } from "./adventure-places.mjs";
+import { regionSiteClaim, heldMapOf, heldMapsOf, quarterPlaceIds, claimHeldMaps } from "./adventure-places.mjs";
 
 /**
  * Roll tables: ranges are shipped structure (r<lo> / r<lo>-<hi> sections);
@@ -232,143 +230,6 @@ async function importedTable(id, { copies = true } = {}) {
 }
 
 /**
- * A folder path in the WORLD, whatever target the library writes to. A scene
- * and the actors standing on it are world documents by construction, so their
- * folders are too; each is marked the way `ensureFolderPath` marks its own, and
- * an adopted one left unmarked, so removal takes exactly what was made here.
- * `made` collects the uuid of each folder this call had to create.
- */
-async function ensureWorldFolderPath(type, names, made = []) {
-  let parent = null;
-  for (const name of names.map((n) => String(n ?? "").trim()).filter(Boolean)) {
-    const parentId = parent?.id ?? null;
-    let folder = game.folders.find((fo) => fo.type === type && fo.name === name && (fo.folder?.id ?? null) === parentId);
-    if (!folder) {
-      folder = await Folder.create({ name, type, folder: parentId, sorting: "a", flags: { [MODULE_ID]: { cookbook: { id: `folder.${type}.${name}` } } } });
-      if (folder) made.push(folder.uuid);
-    }
-    parent = folder;
-  }
-  return parent;
-}
-
-/**
- * What bringing a book's places and organisations into the world would take,
- * worked out WITHOUT writing anything: which of the cookbook ids the world
- * already holds, which the library holds and would be made again, and which
- * neither has. Asked before the picture is drawn, so a map that cannot be
- * built leaves no actor behind it. See docs/importer/DECISIONS.md, "A map
- * and what stands on it are world documents, owned by nobody".
- *
- * @returns {Promise<{actors: Map<string, Actor>, queued: Map<object, {id: string, _id: string}[]>,
- *   worldIds: Map<string, string>, missing: string[], known: Set<string>,
- *   shelf: Map<string, {collection: object, _id: string, faction: boolean, flag: object}>,
- *   restamp: Map<Actor, object>}>}
- *   `restamp`: world copies found by their library document's id whose stamp
- *   predates it, each with the stamp to take
- */
-async function planCrossing(bookId, cookbookIds) {
-  const flagOf = (row) => row?.flags?.[MODULE_ID]?.cookbook ?? {};
-  const shelf = new Map();
-  for (const collection of ourPacksOfType("Actor")) {
-    const index = await collection
-      .getIndex({ fields: ["type", ...["id", "kind", "book", "merged"].map((k) => `flags.${MODULE_ID}.cookbook.${k}`)] })
-      .catch(() => null);
-    for (const row of index ?? []) {
-      const flag = flagOf(row);
-      // A place another book took over answers for its merged ids too.
-      for (const id of claimIds(flag)) {
-        if (!shelf.has(id)) shelf.set(id, { collection, _id: row._id, faction: flag.kind === "kind.faction" && flag.book === bookId, flag });
-      }
-    }
-  }
-  const wanted = new Set(cookbookIds);
-  for (const [id, row] of shelf) if (row.faction) wanted.add(id);
-
-  const actors = new Map();
-  for (const actor of game.actors) {
-    for (const id of claimIds(actor.getFlag(MODULE_ID, "cookbook"))) if (wanted.has(id) && !actors.has(id)) actors.set(id, actor);
-  }
-  const worldIds = new Map();
-  const queued = new Map();
-  const missing = [];
-  const restamp = new Map();
-  for (const id of wanted) {
-    const row = shelf.get(id);
-    let held = actors.get(id);
-    // A world copy keeps its library document's id, and its stamp from the day
-    // it was copied: one made before its place joined another book's is that
-    // place's copy all the same, and is restamped rather than copied twice.
-    const twin = !held && row ? game.actors.get(row._id) : null;
-    if (twin && isWorldCopy(twin)) {
-      held = twin;
-      actors.set(id, twin);
-      restamp.set(twin, row.flag);
-    }
-    if (row) worldIds.set(row._id, held?.id ?? row._id);
-    if (held) continue;
-    if (!row) missing.push(id);
-    else if (queued.has(row.collection)) queued.get(row.collection).push({ id, _id: row._id });
-    else queued.set(row.collection, [{ id, _id: row._id }]);
-  }
-  const known = new Set([...wanted].filter((id) => actors.has(id) || shelf.has(id)));
-  return { actors, queued, worldIds, missing: missing.filter((id) => cookbookIds.includes(id)), known, shelf, restamp };
-}
-
-/**
- * Carry out a crossing plan, and answer with the world's document for every
- * cookbook id the plan knew. What only the library holds is created again
- * from its source (`worldCopySource`), keeping its id so references between
- * the copies can be rewritten before any of them exists. See
- * docs/importer/DECISIONS.md, "A map and what stands on it are world
- * documents, owned by nobody".
- *
- * @param {{actors: string[], folders: string[]}} created collects the uuid of everything made
- * @returns {Promise<{actors: Map<string, Actor>, copied: number}>}
- */
-async function bringAcross(bookId, plan, created) {
-  const { actors, queued, worldIds, restamp = new Map() } = plan;
-  for (const [copy, flag] of restamp) {
-    await copy.update({
-      [`flags.${MODULE_ID}.cookbook.id`]: flag.id,
-      [`flags.${MODULE_ID}.cookbook.book`]: flag.book,
-      [`flags.${MODULE_ID}.cookbook.merged`]: flag.merged ?? [],
-    });
-  }
-  const sources = [];
-  const label = bookLabel(bookId);
-  const folders = new Map();
-  const folderFor = async (name) => {
-    if (!folders.has(name)) folders.set(name, (await ensureWorldFolderPath("Actor", [label, name], created.folders))?.id ?? null);
-    return folders.get(name);
-  };
-  for (const [collection, rows] of queued) {
-    const docs = await heldDocs(collection, { _id__in: rows.map((r) => r._id) });
-    for (const doc of docs) {
-      const folderId = await folderFor(doc.type === FACTION_TYPE ? "Factions" : "Places");
-      // Owned by nobody — see docs/importer/DECISIONS.md, "A map and what
-      // stands on it are world documents, owned by nobody".
-      sources.push(game.actors.fromCompendium(
-        worldCopySource(doc.toObject(), worldIds, { folderId, sourceUuid: doc.uuid }),
-        { keepId: true, clearOwnership: false },
-      ));
-    }
-  }
-  let copied = 0;
-  for (let i = 0; i < sources.length; i += WRITE_CHUNK) {
-    const made = await Actor.createDocuments(sources.slice(i, i + WRITE_CHUNK), { keepId: true });
-    for (const actor of made ?? []) {
-      const ids = claimIds(actor?.getFlag(MODULE_ID, "cookbook"));
-      if (!ids.length) continue;
-      for (const id of ids) actors.set(id, actor);
-      created.actors.push(actor.uuid);
-      copied++;
-    }
-  }
-  return { actors, copied };
-}
-
-/**
  * Items a book introduces (`kind.adventureItem`): each becomes a core item
  * whose name and description are the page's own, filed under the book's
  * folder in its line's Item pack, read beside its prose for the place it is
@@ -462,31 +323,24 @@ async function importAdventureItem(bookId, id, entry) {
   return createDoc(Item, adventureItemData(bookId, id, entry, node, folder));
 }
 
-/** How many times one map steps its bar: the anchor, the plan, the picture, the scene. */
-const SCENE_STEPS = 4;
-
 /**
- * Maps: a book's scene recipes, stood up as WORLD scenes. A recipe is
- * geometry over one page of the seat's own book (`scene-binding.mjs`): the
- * picture is cut from that page and turned upright, each quarter becomes a
- * District region over the quarter's place, each keyed place a token of its
- * own actor. Nothing is drawn until the page answers to the recipe's anchor.
- * A scene the world already holds under the recipe's id keeps its shape; only
- * its links are repaired (`repairHeldMap`). See docs/importer/DECISIONS.md,
- * "A printed map is a recipe of geometry over its page" and "A map and what
- * stands on it are world documents, owned by nobody". A region map (a recipe
- * with a `grid` and no quarters) is built on Foundry's lattice of its drawn
- * cells. The maps reach the library in their book's Adventure, written by the
- * adventures step (`cookbookImportAdventures`).
+ * Maps: the maps this world holds, kept current. An import makes no map: a
+ * book's maps live in its Adventure and come into the world on a Judge's press
+ * (`takeOutMaps`, Manage Imports' Adventures tab). For each scene recipe of an
+ * open book, a map the world holds under the recipe's id has its links
+ * repaired (`repairHeldMap`) and nothing else of it is read, and a map it
+ * does not hold is counted as on the shelf. See docs/importer/DECISIONS.md,
+ * "A printed map is a recipe of geometry over its page" and "A map comes into
+ * the world on a press, and an import makes none".
  *
  * Zones follow the maps (`ensureZone`): each open book's zone rows are laid
- * over whichever map they name, made this run or held from an earlier one.
- * `books` narrows the run to the open books it names; without it every open
- * book's maps are built. With no map to build, a run so narrowed or `quiet`
- * (one step of a batch) resolves null with no notice.
+ * over whichever map they name that the world holds. `books` narrows the run
+ * to the open books it names; without it every open book's maps are read. With
+ * no map to read, a run so narrowed or `quiet` (one step of a batch) resolves
+ * null with no notice. The notice is an info whatever was counted.
  */
 export async function cookbookImportScenes({ books = null, quiet = false } = {}) {
-  if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only (creates scenes).`);
+  if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only (writes scenes).`);
   const wanted = books ? new Set(books) : null;
   const openBooks = [...data.books.keys()].filter((b) => ctx.sessionDocs.has(b) && (!wanted || wanted.has(b)));
   const jobs = [];
@@ -504,28 +358,20 @@ export async function cookbookImportScenes({ books = null, quiet = false } = {})
       .map((b) => BOOKS[b]?.label ?? b.toUpperCase());
     return ui.notifications.warn(`${MODULE_ID} | no map in any open book — connect ${carriers.join(" or ") || "a book that has one"} first.`);
   }
-  // `created` names every world document the run made, by uuid: the counts
-  // say what happened, and the uuids are what a caller can undo it by.
+  // `created` names every world document the run made, by uuid.
   const counts = {
-    made: 0, already: 0, repaired: 0, refused: 0, unready: 0, copied: 0, missing: 0, regions: 0, tokens: 0, controlled: 0,
-    gridRefused: 0, zones: 0, zonesHeld: 0, zonesWaiting: 0, zonesRefused: 0, walls: 0, wallsFailed: 0,
+    held: 0, shelved: 0, repaired: 0, refused: 0, zones: 0, zonesHeld: 0, zonesWaiting: 0, zonesRefused: 0,
     ...linkCounts(),
-    created: { scenes: [], actors: [], folders: [], regions: [] },
+    created: { regions: [] },
   };
-  const bar = progressBar(game.i18n.localize(`${LANG_PREFIX}.ui.progressScenes`), jobs.length * SCENE_STEPS + zoneJobs.length);
+  const bar = progressBar(game.i18n.localize(`${LANG_PREFIX}.ui.progressScenes`), jobs.length + zoneJobs.length);
   try {
     for (const job of jobs) {
-      let stepped = 0;
-      const tick = () => {
-        stepped++;
-        bar.step(job.row.name);
-      };
-      await importScene(job, counts, tick).catch((err) => {
+      bar.step(job.row.name);
+      await importScene(job, counts).catch((err) => {
         counts.refused++;
         console.error(`${MODULE_ID} | map ${job.id} failed`, err);
       });
-      // A map that stopped early still took its whole share of the bar.
-      while (stepped < SCENE_STEPS) tick();
     }
     for (const job of zoneJobs) {
       bar.step(job.row.name);
@@ -534,34 +380,21 @@ export async function cookbookImportScenes({ books = null, quiet = false } = {})
         console.error(`${MODULE_ID} | zone ${job.id} failed`, err);
       });
     }
-    // Every map this run could make exists now, so every link can be joined.
+    // Every map this run can reach exists now, so every link can be joined.
     await joinLinks(counts);
   } finally {
     bar.finish();
   }
   const said = (key, n) => (n ? game.i18n.format(`${LANG_PREFIX}.ui.${key}`, { n }) : "");
-  const parts = [
-    `${counts.made} map(s) created`,
-    counts.already ? `${counts.already} already held` : "",
-    said("scenesGridRefused", counts.gridRefused),
-    said("scenesWalls", counts.walls),
-    said("scenesWallsFailed", counts.wallsFailed),
+  const summary = game.i18n.format(`${LANG_PREFIX}.ui.scenesSummary`, { held: counts.held, repaired: counts.repaired, shelved: counts.shelved });
+  const more = [
     said("scenesZonesMade", counts.zones),
     said("scenesZonesHeld", counts.zonesHeld),
-    said("scenesZonesWaiting", counts.zonesWaiting),
     said("scenesZonesRefused", counts.zonesRefused),
     ...linkParts(counts),
-    counts.repaired ? game.i18n.format(`${LANG_PREFIX}.ui.scenesRepaired`, { n: counts.repaired }) : "",
-    counts.made ? `${counts.regions} quarter(s), ${counts.tokens} place(s) set down hidden` : "",
-    counts.copied ? `${counts.copied} place(s) and organisation(s) brought into the world` : "",
-    counts.controlled ? `${counts.controlled} organisation(s) given their quarters` : "",
-    counts.missing ? `${counts.missing} place(s) not yet imported` : "",
-    counts.unready ? `${counts.unready} waiting on the points of interest step` : "",
-    counts.refused ? `${counts.refused} refused (the page did not match the cookbook, or would not render)` : "",
+    said("scenesRepairFailed", counts.refused),
   ].filter(Boolean);
-  const landed = counts.made || counts.already || counts.zones || counts.zonesHeld || counts.links || counts.linksHeld;
-  const say = landed && !counts.gridRefused && !counts.wallsFailed && !counts.linksRefused ? "info" : "warn";
-  ui.notifications[say](`${MODULE_ID} | maps: ${parts.join(", ")}.`);
+  ui.notifications.info(`${MODULE_ID} | ${summary}${more.length ? `; ${more.join(", ")}` : ""}.`);
   return counts;
 }
 
@@ -608,9 +441,6 @@ function keyedAbove(cb, bookId, starts) {
   }
   return above;
 }
-
-/** Whether a book prints a region's gazetteer, which its map waits on as a city's waits on its quarters. */
-const hasRegionRows = (bookId) => Object.values(data.books.get(bookId)?.entries ?? {}).some((e) => isRegionSite(e) || isRegionOverview(e));
 
 /**
  * A frame whose points land on the scene's canvas: `toScene` plus the
@@ -876,65 +706,12 @@ async function repairZoneLink(region) {
   return true;
 }
 
-/** One recipe, from anchor to scene. Counts into `counts`; calls `tick` once per stage it reaches. */
-async function importScene({ bookId, id, row }, counts, tick) {
-  const recipe = row.scene;
-  const region = isRegionRecipe(recipe);
-  tick();
+/** One recipe: the map the world holds under its id has its links repaired; any other is counted as on the shelf. */
+async function importScene({ id, row }, counts) {
   const held = game.scenes.find((s) => s.getFlag(MODULE_ID, "cookbook")?.id === id);
-  if (held) {
-    counts.already++;
-    counts.repaired += await repairHeldMap(recipe, held);
-    return;
-  }
-  const doc = ctx.sessionDocs.get(bookId).doc;
-  const placements = await pageArtPlacements(doc, recipe.page).catch(() => []);
-  if (!placementMatches(placements, recipe.placement)) return void counts.refused++;
-
-  // Nothing is written until the picture exists.
-  tick();
-  const ids = mapIds(bookId, recipe);
-  const plan = await planCrossing(bookId, ids.all);
-  if (ids.districtIds.length && !ids.districtIds.some((d) => plan.known.has(d))) return void counts.unready++;
-  if (region && hasRegionRows(bookId) && !plan.known.has(ids.mapPlaceId)) return void counts.unready++;
-  // A grid's scale and shift are solved on an unsaved scene, before the
-  // picture is cut at that scale.
-  const grid = recipe.grid ? gridScenePlan(recipe, new Scene({ name: row.name })) : null;
-  if (recipe.grid && !grid) return void counts.gridRefused++;
-
-  tick();
-  const up = await ctx.uploadSceneMap(doc, id, recipe, { pixelsPerPoint: grid?.pixelsPerPoint });
-  if (!up) return void counts.refused++;
-  const storeys = [];
-  for (const crop of storeyCrops(recipe)) {
-    const above = await ctx.uploadSceneMap(doc, id, { ...recipe, crop }, { pixelsPerPoint: grid?.pixelsPerPoint });
-    if (!above) return void counts.refused++;
-    storeys.push(above.path);
-  }
-  const traced = recipe.walls ? await ctx.traceSceneWalls(doc, id, recipe) : null;
-  if (recipe.walls && !traced) counts.wallsFailed++;
-
-  tick();
-  const world = await bringAcross(bookId, plan, counts.created);
-  counts.copied += world.copied;
-  counts.missing += plan.missing.length;
-  const folder = await ensureWorldFolderPath("Scene", [bookLabel(bookId)], counts.created.folders);
-  // One create for the whole map; the places' mirrors alone wait for the
-  // documents they name. See docs/importer/DECISIONS.md, "A map and what
-  // stands on it are world documents, owned by nobody".
-  const scene = await Scene.create(await mapCreateData({
-    bookId, id, recipe, ids, actors: world.actors, tableOf: importedTable, src: up.path, folderId: folder?.id ?? null,
-    fallbackName: row.name, grid, walls: traced?.walls ?? null, storeys,
-  }));
-  if (!scene) return void counts.refused++;
-  counts.made++;
-  counts.created.scenes.push(scene.uuid);
-  counts.regions += scene.regions.size;
-  counts.tokens += scene.tokens.size;
-  counts.walls += scene.walls.size;
-  await mirrorCreatedLinks(scene);
-  if (!region) counts.controlled += await claimControlledQuarters(bookId, scene, recipe, ids.districtIds);
-  await ensureSceneThumb(scene);
+  if (!held) return void counts.shelved++;
+  counts.held++;
+  counts.repaired += await repairHeldMap(row.scene, held);
 }
 
 /**
@@ -1056,18 +833,16 @@ async function ensureZone({ bookId, id, row }, counts) {
 /** A link Region's end key (`linkEndKey`), or "" for any other Region. */
 const linkIdOf = (region) => String(region?.getFlag?.(MODULE_ID, "cookbook")?.link ?? "");
 
-/** The link pass's counters, zeroed; `linksWaitingOn` collects the books whose maps a waiting link names. */
-const linkCounts = () => ({ links: 0, linksHeld: 0, linksRepaired: 0, linksWaiting: 0, linksRefused: 0, linksWaitingOn: new Set() });
+/** The link pass's counters, zeroed. */
+const linkCounts = () => ({ links: 0, linksHeld: 0, linksRepaired: 0, linksWaiting: 0, linksRefused: 0 });
 
 /** The link pass's phrases for a maps notification, empty ones left out. */
 function linkParts(counts) {
   const said = (key, n, extra = {}) => (n ? game.i18n.format(`${LANG_PREFIX}.ui.${key}`, { n, ...extra }) : "");
-  const books = [...counts.linksWaitingOn].map((b) => bookLabel(b)).join(", ");
   return [
     said("scenesLinksMade", counts.links),
     said("scenesLinksHeld", counts.linksHeld),
     said("scenesLinksRepaired", counts.linksRepaired),
-    said("scenesLinksWaiting", counts.linksWaiting, { books }),
     said("scenesLinksRefused", counts.linksRefused),
   ];
 }
@@ -1156,10 +931,7 @@ function linkSlots(mapOf, counts = null) {
         continue;
       }
       if (resolved.some((r) => !r.scene)) {
-        if (counts) {
-          counts.linksWaiting++;
-          for (const r of resolved) if (!r.scene) counts.linksWaitingOn.add(bookOfCookbookId(r.end.scene));
-        }
+        if (counts) counts.linksWaiting++;
         continue;
       }
       const at = (r, key, mode) => {
@@ -1308,7 +1080,7 @@ export async function cookbookImportAdventures({ books: only = null, force = fal
   const wanted = only ? new Set(only) : null;
   const books = Object.keys(BOOKS).filter((b) => bookIsJudges(b) && ctx.sessionDocs.has(b) && data.books.has(b) && (!wanted || wanted.has(b)));
   const counts = {
-    written: 0, rebuilt: 0, kept: 0, held: 0, empty: 0, failed: 0, mapsRefused: 0,
+    written: 0, rebuilt: 0, kept: 0, held: 0, empty: 0, failed: 0, mapsRefused: 0, wallsFailed: 0,
     books: {}, created: { adventures: [], packs: [] },
   };
   if (!books.length) return counts;
@@ -1330,8 +1102,9 @@ export async function cookbookImportAdventures({ books: only = null, force = fal
     said("adventuresEmpty", counts.empty),
     said("adventuresFailed", counts.failed),
     said("adventuresMapsRefused", counts.mapsRefused),
+    said("scenesWallsFailed", counts.wallsFailed),
   ].filter(Boolean);
-  ui.notifications[counts.failed || counts.mapsRefused ? "warn" : "info"](`${MODULE_ID} | adventures: ${parts.join(", ")}.`);
+  ui.notifications[counts.failed || counts.mapsRefused || counts.wallsFailed ? "warn" : "info"](`${MODULE_ID} | adventures: ${parts.join(", ")}.`);
   return counts;
 }
 
@@ -1465,8 +1238,10 @@ async function ensureBookAdventure(bookId, counts, { force = false } = {}) {
     const stored = had?.index.has(adventureId) ? await had.getDocument(adventureId) : null;
     const prior = priorScenes(stored?.flags?.[MODULE_ID]?.cookbook, (id) => [...(stored.scenes ?? [])].find((s) => s._id === id)?.toObject() ?? null);
     const refused = [];
-    const source = await bookAdventureSource(bookId, prior, refused);
+    const trace = { failed: 0 };
+    const source = await bookAdventureSource(bookId, prior, refused, trace);
     counts.mapsRefused += refused.length;
+    counts.wallsFailed += trace.failed;
     if (!source) {
       counts.empty++;
       return "empty";
@@ -1690,7 +1465,7 @@ function carriedSource(type, doc, id) {
  * the library as one Adventure" and "How a book's Adventure is assembled and
  * kept current".
  */
-async function bookAdventureSource(bookId, prior = new Map(), refused = []) {
+async function bookAdventureSource(bookId, prior = new Map(), refused = [], trace = { failed: 0 }) {
   const seed = bookAdventureCookbookId(bookId);
   const label = bookLabel(bookId);
   const uuidMap = new Map();
@@ -1737,7 +1512,7 @@ async function bookAdventureSource(bookId, prior = new Map(), refused = []) {
   // One map built from its recipe, with the world's ids where it holds the map.
   const buildMap = async (id, row, ids) => {
     const recipe = row.scene;
-    // The map step's own plan, solved the same way on an unsaved scene.
+    // The grid plan the map's creation data takes, solved on an unsaved scene.
     const grid = recipe.grid ? gridScenePlan(recipe, new Scene({ name: row.name })) : null;
     if (recipe.grid && !grid) throw new Error(`map ${id}: its grid could not be fitted`);
     const picture = await sceneMapPath(bookId, id, recipe, grid?.pixelsPerPoint);
@@ -1746,6 +1521,7 @@ async function bookAdventureSource(bookId, prior = new Map(), refused = []) {
     for (const crop of storeyCrops(recipe)) storeys.push(await sceneMapPath(bookId, id, { ...recipe, crop }, grid?.pixelsPerPoint));
     const held = heldMapOf(id);
     const traced = recipe.walls ? await ctx.traceSceneWalls(ctx.sessionDocs.get(bookId).doc, id, recipe) : null;
+    if (recipe.walls && !traced) trace.failed++;
     const built = await mapCreateData({
       bookId, id, recipe, ids, actors: standIns, tableOf, src: picture, folderId: null,
       fallbackName: row.name, grid, walls: traced?.walls ?? null, storeys,
@@ -1906,7 +1682,7 @@ async function bookAdventureSource(bookId, prior = new Map(), refused = []) {
  * A map's picture for its book's Adventure: the page is checked against the
  * recipe's anchor first, exactly as a made map is, then the picture the world
  * already holds answers from the art cache without a render. A grid recipe's
- * picture is cut at its plan's scale, as the map step cuts it.
+ * picture is cut at its plan's scale.
  */
 async function sceneMapPath(bookId, id, recipe, pixelsPerPoint) {
   const doc = ctx.sessionDocs.get(bookId).doc;

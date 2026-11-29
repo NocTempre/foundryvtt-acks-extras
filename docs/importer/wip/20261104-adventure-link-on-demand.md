@@ -5,7 +5,7 @@
 > putting everything in the world, taking out only what is in use; and a clear
 > button that removes everything except maps with player characters present
 > and documents a player owns or can see. Nothing here is ruled beyond the
-> owner's answers below. Slices S0 to S3b are built on `topic/adventure-link`
+> owner's answers below. Slices S0 to S4 are built on `topic/adventure-link`
 > and their text is cut from this file. When a remaining slice lands, its
 > rulings move into DECISIONS and its unbuilt rows into ROADMAP; when the last
 > slice lands, this file is deleted. Line numbers are from the tree of
@@ -13,13 +13,7 @@
 
 ## How an adventure imports and links today
 
-- **Import Everything puts every map, and what stands on it, into the world.**
-  `cookbookImportScenes` runs `importScene`, which carries the map's places,
-  quarters, rooms (with their parent chain) and the book's organisations
-  across as world copies owned by nobody (`bringAcross`, the `worldCopy` flag;
-  library ids kept as `worldCopySource`), then `Scene.create(mapCreateData(…))`.
-  S4 (answer 1A) stops this for maps.
-- **Everything else stays shelved.** People, pregens, monsters, journals,
+- **What a book carries besides its maps stays shelved.** People, pregens, monsters, journals,
   lists and items live on the Judge's world compendia, closed to players
   (`JUDGE_SHELF_OWNERSHIP`, `lib/library.mjs`).
 - **The book's Adventure.** `ensureBookAdventure` and `bookAdventureSource`
@@ -113,18 +107,11 @@ Adventure, a template part or a materialized rules table.
 
 ## Questions for the owner
 
-1. **Does Import Everything still put a book's maps in the world?**
-   (A) No: maps go to the Adventure only and come out on use. (B) Yes, as
-   today, and the clear trims them. (C) A setting. Recommended: A.
 2. **A map the Judge has worked on** (notes, drawings, their own tokens, fog):
    (A) counts as in use and is never removed, detected by embedded ids absent
    from the carried source; (B) is set aside on a closed shelf and restored
    with the work (needs a Scene shelf); (C) is removed, and restore brings back
    the book's version, which the confirm says. Recommended: A first.
-3. **What takes a document out automatically?** (A) Only the Adventures tab
-   and the place sheet. (B) A, and a teleport into a map not in the world
-   (needs a hook ahead of core's teleport; unproven). (C) A, and Show Players
-   on a shelf journal. Recommended: A first.
 4. **What can the clear reach?** (A) Only what a book's Adventure carries.
    (B) Every importer world document with a shelf twin. Recommended: A, the
    only ones whose restore keeps links.
@@ -132,8 +119,8 @@ Adventure, a template part or a materialized rules table.
    (B) OBSERVER or more. Recommended: A.
 
 **Answered 2026-11-11: A to each of the five.** The proposal is otherwise
-unchanged and still not in effect. The answers are not yet in DECISIONS; they
-move there with the next slice that lands a ruling.
+unchanged and still not in effect. Answers 1A and 3A are in DECISIONS
+(2026-11-28); 2A, 4A and 5A move there with S6.
 
 The in-use rules are walked live from a **Player seat**: a GM seat passes
 every ownership check and would report a false pass.
@@ -151,7 +138,6 @@ S5 relies on it.
 
 | | Slice | Days |
 |---|---|---|
-| S4 | Answer 1A: `importScene` stops creating maps | 0.5 |
 | S5 | The in-use reader and `clearUnused({dryRun})` | 2 |
 | S6 | The clear (board B) | 1.5 |
 | S7 | Guide; this file deleted | 0.5 |
@@ -166,30 +152,11 @@ S5 relies on it.
 
 - Deleting a scene clears the `sceneUuid` of every place that pointed at it.
 - A zone on another book's map needs that book open.
-- **Answer 1A changes play**, kept by the owner on 2026-11-28 ("Yes, keep 1A").
-  Organisations stay on the shelf, and a lair with a plate is not rolled
-  until its map is taken out.
 - Answer 2A's detector would misread the Regions the importer lays as a
   Judge's work. Fog is a separate question.
 - A clear keeps twins.
 - The importer's TESTING recipe names `tools/live/importer-ax1.mjs`, which
   does not exist.
-
-## Rejected
-
-- Dragging maps out of the compendium: a dragged scene names library actors
-  (DECISIONS 2026-09-17's own reason).
-- Taking out one document at a time: places and organisations must stand in
-  the world with their map.
-- Telling a touched map by hash: the hash drifts as data models change
-  (DECISIONS 2026-10-17).
-
-## What it would supersede
-
-DECISIONS 2026-09-17 "A map and what stands on it are world documents, owned
-by nobody" on WHEN maps stand in the world, not on WHAT stands there; 2026-10-17
-"Every carried document is a root", narrowed for take-outs; 2026-10-28 "Every
-rebuilt document keeps its id", extended to scenes.
 
 ## Not verified
 

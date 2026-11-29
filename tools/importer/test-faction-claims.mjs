@@ -177,7 +177,7 @@ reset();
   const src = cookbookSource();
   const count = (re) => (src.match(re) ?? []).length;
   check("one declaration of the claim", count(/function claimControlledQuarters\(/g), 1);
-  check("the map step is its caller there", count(/await claimControlledQuarters\(bookId, scene, recipe, ids\.districtIds\)/g), 1);
+  check("the held-map claim is its one caller", count(/await claimControlledQuarters\(/g), 1);
   check("the map's quarter ids are the ones the organisations step reads", count(/districtIds = quarterPlaceIds\(bookId, recipe\)/g), 1);
   const start = src.indexOf("async function cookbookImportFactions(");
   const body = src.slice(start, src.indexOf("\n}\n", start));

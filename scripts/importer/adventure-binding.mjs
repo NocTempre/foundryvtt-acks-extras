@@ -452,7 +452,7 @@ const actorIdOf = (uuid) => /^Actor\.([A-Za-z0-9]{16})$/.exec(String(uuid ?? "")
  * The link fields a map implies, set on copies of the actors it carries: the
  * city's `sceneUuid`, each quarter's `regionUuid` (the region whose link flag
  * names it), and each of the book's organisations' `controls`, from its flag's
- * quarter ids through `controlledRegions`, as the map step computes them. A
+ * quarter ids through `controlledRegions`, as `claimControlledQuarters` computes them. A
  * quarter with no region gives no control; a control on another map is kept,
  * so a book's maps are linked one after another. A scene that is a part of its
  * place (`SCENE_PART_FLAG`) gives the city no `sceneUuid`: the place's own map
@@ -489,7 +489,7 @@ export function linkFields(scene, actors, book) {
  * One stand-in per carried actor (`make` builds it from the source), under
  * every id its place claims (`claimIds`), so a pin of the earlier book's row
  * finds the place a later book took it over into. The first actor to claim an
- * id keeps it, as in the world (`cookbook/adventure-maps.mjs` `planCrossing`).
+ * id keeps it, as the world's first claimant of a place does.
  * @param {object[]} actors carried actor sources
  * @param {(source: object) => object} make
  * @returns {Map<string, object>} cookbook id to stand-in
