@@ -11,7 +11,8 @@ import { throwsRecipes } from "./table-recipes-throws.mjs";
 import { equipmentRecipes } from "./table-recipes-equipment.mjs";
 import { conditionsRecipes } from "./table-recipes-conditions.mjs";
 import { henchmenRecipes } from "./table-recipes-henchmen.mjs";
+import { survivalRecipes } from "./table-recipes-survival.mjs";
 import { abilitiesRecipes } from "./table-recipes-abilities.mjs";
 
-/** The formation, magic research, throws, equipment, conditions, wages, ability vocabulary and followers documents' recipes, each under its own document id. */
-export const tableRecipes = { ...formationRecipes, ...researchRecipes, ...throwsRecipes, ...equipmentRecipes, ...conditionsRecipes, ...henchmenRecipes, ...abilitiesRecipes, ...followersRecipes };
+/** The formation, magic research, throws, equipment, conditions, wages, ability vocabulary, followers and survival documents' recipes, each under its own document id. */
+export const tableRecipes = { ...formationRecipes, ...researchRecipes, ...throwsRecipes, ...equipmentRecipes, ...conditionsRecipes, ...henchmenRecipes, ...abilitiesRecipes, ...followersRecipes, ...survivalRecipes };

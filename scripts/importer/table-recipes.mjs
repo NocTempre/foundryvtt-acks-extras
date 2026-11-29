@@ -1374,7 +1374,7 @@ const SHARED_TABLE_RECIPES = {
   // survival-binding.mjs parses them into the engine shape declared via
   // expectTables.
   survival: {
-    source: { book: "ACKS II Revised Rulebook", pages: "RR 276-277, 279, 301" },
+    source: { book: "ACKS II Revised Rulebook", pages: "RR 276-277, 279" },
     tables: {
       starvationProse: {
         shape: "proseValues",
@@ -1463,19 +1463,6 @@ const SHARED_TABLE_RECIPES = {
         column: { xMin: 300, xMax: 600 },
         values: [
           { key: "paragraph", find: "sleeping with equipment", take: "window", span: 500 },
-        ],
-      },
-      // A day's natural healing (RR ch. 6, Healing): the sentence that states
-      // what a day dedicated to rest recovers, taken whole for survival-binding
-      // to read the die out of.
-      healingProse: {
-        shape: "proseValues",
-        book: "rr",
-        printedPage: 301,
-        locate: "reasonably sanitary",
-        locateBare: true,
-        values: [
-          { key: "restDay", find: "full day dedicated to rest", take: "window", span: 120 },
         ],
       },
     },
