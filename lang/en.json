@@ -7067,7 +7067,7 @@
         "drawn": "{n} stacks drew a kit; {rest} were left as they are.",
         "takenOff": "{n} kits taken off.",
         "nothing": "Nothing changed.",
-        "held": "{n} stacks held: bodies on the map, or no stat block.",
+        "held": "{n} stacks held: bodies on the map, no stat block, or a creature this seat may not change.",
         "skipped": "{n} nested groups skipped: this seat may not change them.",
         "missing": "{kit}: no library item for {words}."
       },
@@ -7076,12 +7076,14 @@
         "label": "{label} has no stat block, so no kit.",
         "notOwner": "This seat may not change {label}.",
         "noBase": "{label} has no creature to copy.",
+        "base": "{label} stands on a creature this seat may not change.",
         "gone": "The stack or the kit is gone.",
         "noBody": "{label} has no body to give it to.",
         "none": "{label} has no kit to take off."
       },
       "drop": {
-        "notBody": "{name} is not a body that can wear a kit."
+        "notBody": "{name} is not a body that can wear a kit.",
+        "failed": "The kit could not be given: {error}"
       },
       "suit": {
         "section": "Kit",

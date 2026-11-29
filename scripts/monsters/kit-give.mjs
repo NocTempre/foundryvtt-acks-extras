@@ -15,7 +15,8 @@
  * on is not a kit the stack wears (`heldKit`).
  * One body's own kit is a record on its stack: its delta adds the kit's items,
  * hides the stack kit's with tombstones (laid again whenever the stack's kit
- * changes) and carries the stat changes, and no stack is split. A stack with bodies on the map takes no kit until recalled.
+ * changes) and carries the stat changes, and no stack is split. A stack with bodies on the map takes no kit until recalled, and a stack whose
+ * creature this seat may not write (`baseHeld`) is held and written nowhere.
  */
 import { MODULE_ID } from "./constants.mjs";
 import { applyStackPrototype, materializeMember, patchMember, resolveBaseActor } from "../lib/group.mjs";
@@ -157,6 +158,18 @@ async function privateBase(ctx, stack) {
   return copy;
 }
 
+/**
+ * Whether this seat may not write the creature a stack's kit lands on: the stack's own base is written
+ * in place only by its owner, and a first kit that must mint or copy a base needs the right to create
+ * an actor. A stack held so is left as it is.
+ */
+async function baseHeld(ctx, stack) {
+  const uuid = stack.template?.uuid;
+  const base = uuid ? await fromUuid(uuid).catch(() => null) : null;
+  if (base?.documentName === "Actor" && !base.pack && (await ownsBase(base, ctx, stack.key))) return !base.isOwner;
+  return !game.user.can("ACTOR_CREATE");
+}
+
 /** A refusal for a seat that may not write the group. */
 const refused = (reason, extra = {}) => ({ ok: false, reason, ...extra });
 
@@ -176,7 +189,9 @@ async function takeOffIn(ctx, stackKey) {
   if (!group.isOwner) return refused("notOwner");
   if (stack.roster.some((m) => m.state === "deployed")) return refused("out");
   const base = stack.template?.uuid ? await fromUuid(stack.template.uuid).catch(() => null) : null;
-  if (base?.documentName === "Actor" && (await ownsBase(base, ctx, stackKey))) {
+  const written = base?.documentName === "Actor" && (await ownsBase(base, ctx, stackKey));
+  if (written && !base.isOwner) return refused("base");
+  if (written) {
     const held = (given.itemIds ?? []).filter((id) => base.items.has(id));
     if (held.length) await base.deleteEmbeddedDocuments("Item", held);
     const update = { ...(given.prior?.values ?? {}), [`flags.${MODULE_ID}.${KIT_BASE_FLAG}`]: ownMark(group, stackKey) };
@@ -212,6 +227,7 @@ async function giveIn(ctx, stackKey, bundle, { by = "hand" } = {}) {
   if (!group.isOwner) return refused("notOwner");
   const skip = reach([stack], { scope: "stack", stackKey })[0].reason;
   if (skip) return refused(skip);
+  if (await baseHeld(ctx, stack)) return refused("base");
   if (heldKit(stack)) await takeOffIn(ctx, stackKey);
   const base = await privateBase(ctx, stack);
   if (!base) return refused("noBase");

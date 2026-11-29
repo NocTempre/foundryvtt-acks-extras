@@ -49,14 +49,14 @@ export function tellResults(results, bundle = null) {
 
 /**
  * What a batch that spanned nested groups adds to its one line: how many stacks were held (bodies on
- * the map, or no creature) and how many nested groups this seat does not own. Empty for a batch
+ * the map, no creature, or a creature this seat may not change) and how many nested groups this seat does not own. Empty for a batch
  * inside one group, and for a clause that counts none.
  * @param {{result?: object, nested?: boolean, skippedGroup?: boolean}[]} results
  * @returns {string}
  */
 export function nestedClauses(results) {
   if (!results.some((r) => r.nested)) return "";
-  const held = results.filter((r) => !r.skippedGroup && !r.result?.ok && ["out", "label"].includes(r.result?.reason)).length;
+  const held = results.filter((r) => !r.skippedGroup && !r.result?.ok && ["out", "label", "base"].includes(r.result?.reason)).length;
   const skipped = results.filter((r) => r.skippedGroup).length;
   return [held ? say("kits.result.held", { n: held }) : "", skipped ? say("kits.result.skipped", { n: skipped }) : ""].filter(Boolean).map((c) => ` ${c}`).join("");
 }
@@ -80,8 +80,13 @@ async function dropKit(group, item, { stackKey = "", memberKey = "" } = {}) {
   }
   const { giveKit } = await import("./kit-give.mjs");
   const scope = member ? "body" : stack ? "stack" : "group";
-  const results = await giveKit(group, item, { scope, stackKey: stack?.key, memberKey: member?.key ?? null, by: "hand" });
-  ui.notifications.info(tellResults(results, item));
+  try {
+    const results = await giveKit(group, item, { scope, stackKey: stack?.key, memberKey: member?.key ?? null, by: "hand" });
+    ui.notifications.info(tellResults(results, item));
+  } catch (err) {
+    console.error(`${MODULE_ID} | a kit dropped on the group sheet failed`, err);
+    ui.notifications.warn(say("kits.drop.failed", { error: err?.message ?? String(err) }));
+  }
   return true;
 }
 
