@@ -73,8 +73,8 @@ function figureAt(value, level) {
  * made of: its number plus the step's figure once for each completed step of
  * caster levels (`countStep`: `per` for each `every` levels, rounded down). A
  * blank number gives null. A step with no positive `every` or no positive `per`
- * (blank, zero, or below the first rung of a ladder on the invocation level)
- * adds nothing, so the number stands alone. A step that applies but whose caster
+ * (blank, zero, or below the first rung of a ladder on the invocation level), or no completed step,
+ * adds nothing and names no part, so the number stands alone. A step that applies but whose caster
  * level is unknown gives null, and so does a figure keyed on the invocation
  * level (`reads`) while none is set. The target is read after `flattenAt`: the
  * invocation scale is already a number, or null.
@@ -92,15 +92,19 @@ export function targetCount(target, level, { reads = false, invocation = null } 
   const parts = [{ key: "figure", value: figure }];
   const every = positive(target?.countStep?.every);
   let value = figure;
+  let stepped = false;
   if (authored(target?.countStep?.per) && every !== null) {
     const at = positive(level);
     if (at === null) return none;
     const per = positive(figureAt(target.countStep.per, at));
-    if (per !== null) {
-      value = figure + per * Math.floor(at / every);
+    const steps = Math.floor(at / every);
+    if (per !== null && steps > 0) {
+      value = figure + per * steps;
+      stepped = true;
       parts.push({ key: "per", value: per }, { key: "every", value: every }, { key: "level", value: at });
     }
-  } else if (authored(target?.count) && (target.count.kind ?? "flat") !== "flat") {
+  }
+  if (!stepped && authored(target?.count) && (target.count.kind ?? "flat") !== "flat") {
     parts.push({ key: "level", value: Number(level) });
   }
   if (reads) parts.push({ key: "invocation", value: invocation });
