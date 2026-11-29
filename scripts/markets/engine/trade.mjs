@@ -177,11 +177,16 @@ async function postReceipt({ location, trader, html }) {
   });
 }
 
-/** A whisper for the GM alone: roll records and diagnostics a receipt must not carry. */
+/**
+ * A whisper for the GM alone: roll records and diagnostics a receipt must not
+ * carry. Blind from a Player's seat (the trade written there with no GM
+ * connected), so the trader reads the receipt and not these lines.
+ */
 async function postGmNote({ trader, html }) {
   await ChatMessage.create({
     content: `<div class="acks-extras-markets-receipt">${html}</div>`,
     whisper: gmIds(),
+    blind: !game.user.isGM,
     speaker: ChatMessage.getSpeaker({ actor: trader }),
   });
 }

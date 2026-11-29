@@ -202,10 +202,11 @@ export async function hireMonster(monster, employer, opts = {}) {
   );
 
   if (opts.irrefusableOutcome === "betrayal" || opts.irrefusableOutcome === "escape") {
-    // GM-only truth: the acceptance is feigned.
+    // GM-only truth: the acceptance is feigned; blind from a Player's seat, which the roll can be made on.
     ChatMessage.create({
       content: game.i18n.format(`ACKS-HENCHMEN.monster.feigned.${opts.irrefusableOutcome}`, { name: monster.name }),
       whisper: adapter.gmIds(),
+      blind: !game.user.isGM,
     });
   }
   ChatMessage.create({
