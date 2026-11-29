@@ -301,9 +301,8 @@ the topic; rows 8 and 9 are multi-commit moves; row 10 is a single fix in
 - **The wandering-monster tables' importer half** (ROADMAP §1): large, the
   importer's own wave, and it carries a routing conflict between the importer
   ROADMAP and the importer's 2026-09-23 chart ruling that its plan settles.
-- **The combat-speed ratio** and **`ROLE_GEAR`'s parchment cost** (§6a): each a
-  single-commit fix in `main`'s tree that needs no branch. The ratio needs no
-  import: core derives `movementacks.combat` and `lib/capacity.mjs`
+- **The combat-speed ratio** (§6a): a single-commit fix in `main`'s tree that
+  needs no branch. The ratio needs no import: core derives `movementacks.combat` and `lib/capacity.mjs`
   `explorationSpeedBearing` already runs that derivation.
 - **A fight that is over**: a mode-agnostic fix in `main`'s tree.
 - **Key and lockpicking, the detach leash, the trail with no GM, earshot,
