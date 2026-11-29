@@ -1651,8 +1651,7 @@ async function recallDeployed(formation, members) {
   const deployed = (members ?? []).filter((m) => isMemberDeployed(m) || m?.camped);
   if (!deployed.length) return;
   try {
-    // A member just taken out of `formation.members` is not found by the recall
-    // below, so a camper wakes here, where it still can be told from its body.
+    // A camper wakes first, from the bodies the camp laid inside the party token.
     const { campActors, campTokens, wakeBody } = await import("./camp-sleep.mjs");
     for (const member of deployed.filter((m) => m.camped)) {
       for (const actor of campActors(member, campTokens(member, getPartyScene(formation)))) await wakeBody(actor);
@@ -1759,16 +1758,17 @@ export async function removeMembers(formation, actorIds, { restore = true } = {}
   const departing = formation.members.filter((m) => m?.actorId && leaving.has(m.actorId));
   if (!departing.length) return formation;
 
+  // The recall finds a member only while the record still lists it, so a
+  // deployed member's token is brought in before the member is dropped.
+  const returning = restore ? departing.filter((m) => !heldByFight(formation, m)) : [];
+  await recallDeployed(formation, returning);
+
   formation.members = formation.members.filter((m) => !(m?.actorId && leaving.has(m.actorId)));
   // Drop lights borne by, and spells cast by, the departing members.
   formation.lights = formation.lights.filter((l) => !leaving.has(l.bearerId));
   formation.spells = (formation.spells ?? []).filter((s) => !leaving.has(s.casterId));
 
-  if (restore) {
-    const returning = departing.filter((m) => !heldByFight(formation, m));
-    await recallDeployed(formation, returning);
-    await restoreMemberTokens(formation, returning);
-  }
+  if (restore) await restoreMemberTokens(formation, returning);
   await syncPartyActorSpeed(formation);
   await updateFormation(formation);
   return formation;
