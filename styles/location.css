@@ -518,6 +518,7 @@ button.acks-extras-place-scene {
 }
 button.acks-extras-place-scene:disabled {
   cursor: default;
+  opacity: 0.5;
 }
 /* A map still on the Adventure's shelf: dashed, as an unbuilt slot is. */
 .acks-extras-place-scene.is-shelved {
