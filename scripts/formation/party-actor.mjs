@@ -1,6 +1,8 @@
 /* global game, foundry, document, CSS, Hooks */
 import { MODULE_ID, PANEL_FLAG, PARTY_TYPE } from "./constants.mjs";
 import { SHARED_ACTIONS, bindCampRungs, bindCrossingLead, bindCrossingPace, bindCrossingRescuer, bindMemberDrop, onChangeForm } from "./formation-actions.mjs";
+import { treeTotals } from "../lib/group-logic.mjs";
+import { stackTip } from "./order-tips.mjs";
 import { cellBodies, getFormations, getMemberActor, isStackMember, memberHp, partyHeadcount, realMembers } from "./formation-model.mjs";
 import { seatChanged } from "./conveyance.mjs";
 import { bindLightCast, lightCastContext } from "./light-cast.mjs";
@@ -169,7 +171,9 @@ function stackRows(formation) {
   const rows = new Map();
   for (const member of formation.members ?? []) {
     if (!member?.actorId || !isStackMember(member)) continue;
-    rows.set(member.actorId, { bodies: cellBodies(member), noun: stackNoun(getMemberActor(member)) });
+    const actor = getMemberActor(member);
+    const bodies = cellBodies(member);
+    rows.set(member.actorId, { bodies, noun: stackNoun(actor), tip: stackTip(bodies, actor ? treeTotals(actor).parts : []) });
   }
   return rows;
 }
@@ -539,7 +543,7 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
       badge.dataset.action = "openSheet";
       badge.textContent = row.stack.noun ? `${row.stack.bodies} ${row.stack.noun}` : `×${row.stack.bodies}`;
       const hint = "ACKS-FORMATION.app.stackHint";
-      if (game.i18n.has(hint)) badge.dataset.tooltip = game.i18n.localize(hint);
+      badge.dataset.tooltipText = game.i18n.has(hint) ? `${row.stack.tip} · ${game.i18n.localize(hint)}` : row.stack.tip;
       (cell.querySelector(".info .name") ?? cell).append(badge);
     }
   }

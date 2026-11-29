@@ -600,8 +600,7 @@ player seat wherever a finding names one; what the walk settles goes into
 | Id | Tree | Agent | Scope | Closes | Blocked on |
 |---|---|---|---|---|---|
 | U6 | `main` | architect, then implementer | Which count a stack eats by, read from the page (`rules-lookup.md`); then `campSupplies`, `consumeRations` and `provisions.mjs` agree with the Mouths cell, and the cell's tooltip lists parts that give the figure. A page that does not settle it is the owner's question, put once. | §10 Frame 2 | the ruling |
-| U7 | `main` | implementer | The Order tab's figures and glyphs: tooltips with their parts for speed, encumbrance, a carrier's load, the train's pace and counts, and the stack's body count; the dark-sight chip's source and its page reference when unread; an accessible name on every state glyph; a mark beside colour for the slowest. | §10 Order 4, 6, 7, 10, 11, 12 | S7, U2 |
-| U8 | `main` | implementer | Keyboard routes and names: buttons where an `<a>` with no `href`, an `<img>` or a `<span>` takes the press; the map name shown only where `canOpen`; a lit state in text and in the toggle's name; `inert` glyphs. | §10 Frame 10; Order 1, 2, 3, 15; Kit 5, 6, 8 | U7 |
+| U8 | `main` | implementer | Keyboard routes and names: buttons where an `<a>` with no `href`, an `<img>` or a `<span>` takes the press; the map name shown only where `canOpen`; a lit state in text and in the toggle's name; `inert` glyphs. | §10 Frame 10; Order 1, 2, 3, 15; Kit 5, 6, 8 | S7, U2 |
 | U9 | `main` | implementer | Refusals say why, on the surface: a reason beside take-out, detach and anchor; the Judge warned and let through where `toggleDetachMember` itself does not refuse. | §10 Order 13, 14; Kit 7 | U8 |
 | U10 | `main` | implementer | The Kit tab: a citation key for the light table's page, shown on a blank burn figure and on the light types; the tracked spell's record keeps where its count came from (`addSpell`, `adjustSpell`, the `spell` request) and the tooltip says it; labels on the add-spell inputs. | §10 Kit 1, 2, 3 | U9, S8 |
 
@@ -779,12 +778,6 @@ and the journey tools (journey or settlement branches).
 | 1 | Leave behind and go back for them is an `<a>` with no `href` (`toggleLeftBehind`): no keyboard route | `formation-tab-order.hbs` casualty span | blocks a user | U8 |
 | 2 | A member's sheet opens only from a click on an `<img data-action="openSheet">` | `formation-tab-order.hbs` member row | degrades | U8 |
 | 3 | The train row's name is an `<a>` with no `href` (`stationChipOpen`); the mount's chip uses a button for the same action | `formation-tab-order.hbs` train row | degrades | U8 |
-| 4 | A member's figures have no tooltip: speed per turn, encumbrance over its maximum, a carrier's load. `ACKS-FORMATION.app.enc` is an abbreviation with none. The slowest member is marked by border colour alone | `formation-tab-order.hbs` `.details`; `buildFormationView` members | degrades | U7 |
-| 6 | The dark-sight chip does not say where the member's radius came from (`senseProfile`); with a dark sense whose radius is not imported (`darkSightUnread`) the glyph has no tooltip at all | `formation-tab-order.hbs` `.details` | degrades | U7 |
-| 7 | The state glyphs (down, blinded, detached, deployed, no stashed token, riding, casualty or dead, the train's pace-setter) have a tooltip and no accessible name: the tooltip holds the only copy | `formation-tab-order.hbs` `.name`, casualty span, mount, train row | degrades | U7 |
-| 10 | Role-chip tooltips are assembled at render and passed through `data-tooltip` | `formation-tab-order.hbs` roles | cosmetic | U7 |
-| 11 | The train's pace and station counts have no tooltip | `buildTrain`; train row | degrades | U7 |
-| 12 | The stack badge's tooltip (`ACKS-FORMATION.app.stackHint`) says what a press does and not where the body count came from | `PartySheet` `#markStacks` | degrades | U7 |
 | 13 | A player's take-out button is disabled during a fight (`takeOutLocked`) with no reason shown; the bring-in list beside it shows one | `formation-tab-order.hbs` member controls | degrades | U9 |
 | 14 | Detach is disabled with no reason on either seat (`canDetach`), and for the Judge also when the member is down, though `toggleDetachMember` refuses only a fight | `formation-view.mjs` `canDetach`; `SHARED_ACTIONS.toggleDetach` | degrades | U9 |
 | 15 | The detach, remove and casualty glyphs are not `inert` | `formation-tab-order.hbs` | cosmetic | U8 |

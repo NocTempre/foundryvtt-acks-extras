@@ -104,9 +104,9 @@
       {{else}}
       <li data-actor-id="{{this.actorId}}" data-cell-index="{{this.cellIndex}}" class="member {{#if this.slowest}}slowest{{/if}}{{#if this.casualty}} casualty{{/if}}{{#if this.left}} left-behind{{/if}}">
         {{#if this.canLeave}}
-        <span class="acks-extras-formation-casualty"
-              data-tooltip="{{#if this.left}}{{localize 'ACKS-FORMATION.app.leftBehindHint'}}{{else}}{{localize 'ACKS-FORMATION.app.casualtyHint'}}{{/if}}">
-          <i class="fa-solid {{#if this.dead}}fa-skull{{else}}fa-heart-crack{{/if}}"></i>
+        <span class="acks-extras-formation-casualty">
+          <i class="fa-solid {{#if this.dead}}fa-skull{{else}}fa-heart-crack{{/if}}" role="img"
+             aria-label="{{#if this.left}}{{localize 'ACKS-FORMATION.app.leftBehindHint'}}{{else}}{{localize 'ACKS-FORMATION.app.casualtyHint'}}{{/if}}" data-tooltip=""></i>
           {{#if this.canControl}}
           <a data-action="toggleLeftBehind">{{#if this.left}}{{localize "ACKS-FORMATION.app.goBackFor"}}{{else}}{{localize "ACKS-FORMATION.app.leaveBehind"}}{{/if}}</a>
           {{/if}}
@@ -115,12 +115,12 @@
         <span class="rank">{{this.index}}</span>
         <img src="{{this.img}}" data-action="openSheet" alt="{{this.name}}" />
         <div class="info">
-          <span class="name">{{this.name}} {{#if this.down}}<i class="fa-solid fa-skull down-badge" data-tooltip="{{localize 'ACKS-FORMATION.app.downBadge'}}"></i>{{/if}}{{#if this.blind}}<i class="fa-solid fa-eye-slash down-badge" data-tooltip-text="{{this.blindTip}}"></i>{{/if}}{{#with this.summonLost as |lost|}}<i class="fa-solid {{lost.icon}}{{#if lost.danger}} down-badge{{/if}}" role="img" aria-label="{{localize lost.key}}" data-tooltip=""></i>{{/with}} {{#if this.detached}}<i class="fa-solid fa-person-hiking" data-tooltip="{{localize 'ACKS-FORMATION.app.detachedBadge'}}"></i>{{else if this.camped}}<i class="fa-solid fa-campground" data-tooltip="{{localize 'ACKS-FORMATION.campNight.badgeTip'}}" aria-label="{{localize 'ACKS-FORMATION.campNight.badge'}}"></i>{{else if this.deployed}}<i class="fa-solid fa-swords" data-tooltip="{{localize 'ACKS-FORMATION.app.deployedBadge'}}"></i>{{else}}{{#unless this.stashed}}<i class="fa-solid fa-location-dot" data-tooltip="{{localize 'ACKS-FORMATION.app.noStashedToken'}}"></i>{{/unless}}{{/if}}</span>
-          <span class="details">{{this.speed}}'/{{localize "ACKS-FORMATION.app.turn"}} · {{localize "ACKS-FORMATION.app.enc"}} {{this.enc}}/{{this.encMax}}{{#if this.darkSight}} · <span class="dark-sight" data-tooltip="{{localize 'ACKS-FORMATION.app.darkSightHint'}}"><i class="fa-solid fa-low-vision"></i> {{this.darkSight}}'</span>{{else if this.darkSightUnread}} · <span class="dark-sight"><i class="fa-solid fa-low-vision"></i></span>{{/if}}</span>
+          <span class="name">{{this.name}} {{#if this.down}}<i class="fa-solid fa-skull down-badge" role="img" aria-label="{{localize 'ACKS-FORMATION.app.downBadge'}}" data-tooltip=""></i>{{/if}}{{#if this.blind}}<i class="fa-solid fa-eye-slash down-badge" role="img" aria-label="{{this.blindTip}}" data-tooltip-text="{{this.blindTip}}"></i>{{/if}}{{#with this.summonLost as |lost|}}<i class="fa-solid {{lost.icon}}{{#if lost.danger}} down-badge{{/if}}" role="img" aria-label="{{localize lost.key}}" data-tooltip=""></i>{{/with}} {{#if this.detached}}<i class="fa-solid fa-person-hiking" role="img" aria-label="{{localize 'ACKS-FORMATION.app.detachedBadge'}}" data-tooltip=""></i>{{else if this.camped}}<i class="fa-solid fa-campground" role="img" aria-label="{{localize 'ACKS-FORMATION.campNight.badge'}}" data-tooltip="{{localize 'ACKS-FORMATION.campNight.badgeTip'}}"></i>{{else if this.deployed}}<i class="fa-solid fa-swords" role="img" aria-label="{{localize 'ACKS-FORMATION.app.deployedBadge'}}" data-tooltip=""></i>{{else}}{{#unless this.stashed}}<i class="fa-solid fa-location-dot" role="img" aria-label="{{localize 'ACKS-FORMATION.app.noStashedToken'}}" data-tooltip=""></i>{{/unless}}{{/if}}</span>
+          <span class="details"><span {{#if this.speedTip}}data-tooltip-text="{{this.speedTip}}"{{/if}}>{{this.speed}}'/{{localize "ACKS-FORMATION.app.turn"}}{{#if this.slowest}} <i class="fa-solid fa-hourglass-half" inert></i> {{localize "ACKS-FORMATION.app.slowest"}}{{/if}}</span> · <span {{#if this.encTip}}data-tooltip-text="{{this.encTip}}"{{/if}}>{{localize "ACKS-FORMATION.app.enc"}} {{this.enc}}/{{this.encMax}}</span>{{#if this.darkSight}} · <span class="dark-sight" data-tooltip-text="{{this.darkSightTip}}"><i class="fa-solid fa-low-vision" inert></i> {{this.darkSight}}'</span>{{else if this.darkSightUnread}} · <span class="dark-sight" role="img" aria-label="{{this.darkSightTip}}" data-tooltip-text="{{this.darkSightTip}}"><i class="fa-solid fa-low-vision" inert></i></span>{{/if}}</span>
           <span class="roles">
             {{#each this.roles}}
             <button type="button" class="role-chip {{#if this.active}}active{{/if}}" data-action="toggleRole"
-                    data-role="{{this.key}}" data-tooltip="{{this.hint}}" {{#unless ../canControl}}disabled{{/unless}}>
+                    data-role="{{this.key}}" data-tooltip-text="{{this.hint}}" {{#unless ../canControl}}disabled{{/unless}}>
               {{this.label}}
             </button>
             {{/each}}
@@ -147,7 +147,7 @@
           {{/with}}
           {{#if this.mount}}
           <span class="acks-extras-formation-mount">
-            <i class="fa-solid fa-horse" data-tooltip="{{localize 'ACKS-FORMATION.app.ridingBadge'}}"></i>
+            <i class="fa-solid fa-horse" role="img" aria-label="{{localize 'ACKS-FORMATION.app.ridingBadge'}}" data-tooltip=""></i>
             {{> "modules/acks-extras/templates/lib/station-chip.hbs" this.mount}}
           </span>
           {{/if}}
@@ -211,11 +211,11 @@
     <div class="acks-extras-formation-train-row{{#if setsPace}} is-pace-setter{{/if}}">
       <img src="{{img}}" alt="">
       <a class="acks-extras-formation-train-name" data-action="stationChipOpen" data-uuid="{{uuid}}">{{name}}</a>
-      {{#if setsPace}}<i class="fa-solid fa-gauge-simple-high"
-        data-tooltip="{{localize 'ACKS-FORMATION.app.trainSetsPace'}}"></i>{{/if}}
+      {{#if setsPace}}<i class="fa-solid fa-gauge-simple-high" role="img"
+        aria-label="{{localize 'ACKS-FORMATION.app.trainSetsPace'}}" data-tooltip=""></i>{{/if}}
       {{#if deployed}}<span class="acks-extras-formation-train-tag"
         data-tooltip="{{localize 'ACKS-FORMATION.app.trainDeployedHint'}}"><i class="fa-solid fa-campground" inert></i> {{localize "ACKS-FORMATION.app.trainDeployed"}}</span>{{/if}}
-      <span class="acks-extras-formation-train-details">{{pace}}{{#if summary}} · {{summary}}{{/if}}</span>
+      <span class="acks-extras-formation-train-details"><span data-tooltip-text="{{paceTip}}">{{pace}}</span>{{#if summary}} · <span data-tooltip-text="{{summaryTip}}">{{summary}}</span>{{/if}}</span>
       {{#if canDeploy}}
         <button type="button" class="acks-extras-formation-train-deploy" data-action="trainDeploy" data-uuid="{{uuid}}"
            aria-label="{{#if deployed}}{{localize 'ACKS-FORMATION.app.trainStrike'}}{{else}}{{localize 'ACKS-FORMATION.app.trainDeploy'}}{{/if}}"

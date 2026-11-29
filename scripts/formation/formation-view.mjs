@@ -92,6 +92,8 @@ import { userOwnsMember } from "./player-requests.mjs";
 import { TERRAIN, travelMultiplier } from "../vehicles/vehicle-speed.mjs";
 import { carrierPool, wheelsEnter } from "./conveyance.mjs";
 import { buildMemberConveyance, buildMovementView, paceSetterNote } from "./movement-view.mjs";
+import { darkSightTip, encFigureOf, encTip, loadedCarrier, speedTip, trainPaceTip, trainStationsTip } from "./order-tips.mjs";
+import { holdOf } from "../vehicles/hold.mjs";
 import { citeOf } from "../lib/tables.mjs";
 import {
   CLIMATES,
@@ -365,6 +367,7 @@ export function buildFormationView(formation) {
     const memberSpeed = (actor && memberPace(formation, member, actor, load)) ?? explorationSpeedOf(actor);
     const owned = actor?.testUserPermission?.(game.user, "OWNER") ?? false;
     const sight = senseProfile(actor);
+    const encFigure = encFigureOf(actor, loadedCarrier(load, member, actor), load);
     return {
       ...grid,
       actorId: member.actorId,
@@ -387,15 +390,9 @@ export function buildFormationView(formation) {
       img: actor?.img ?? "icons/svg/mystery-man.svg",
       speed: memberSpeed,
       slowest: memberSpeed === speed && formation.members.length > 1,
-      enc: (() => {
-        const base = actor?.system?.encumbrance?.value ?? "—";
-        const carrier = load.down.length && member.roles?.includes("carrier")
-          ? load.carriers.find((c) => c.actor?.id === actor?.id)
-          : null;
-        if (!carrier) return base;
-        // A monster's sheet holds no encumbrance figure: its base is the load the party's reading counted.
-        return `${actor.type === "monster" ? carrier.baseEnc ?? "—" : base}→${carrier.effEnc ?? "—"}`;
-      })(),
+      speedTip: actor ? speedTip(formation, member, actor, load, memberSpeed) : "",
+      enc: encFigure.enc,
+      encTip: encTip(encFigure.enc, actor?.system?.encumbrance?.max ?? "—", encFigure.carried),
       encMax: actor?.system?.encumbrance?.max ?? "—",
       stashed: !!member.tokenData,
       deployed: isMemberDeployed(member),
@@ -418,6 +415,7 @@ export function buildFormationView(formation) {
       // chip says so instead.
       darkSight: sight.sightRange > 0 ? sight.sightRange : null,
       darkSightUnread: sight.seesInDark && sight.sightRange == null,
+      darkSightTip: sight.seesInDark || sight.sightRange > 0 ? darkSightTip(sight) : "",
       down: isDown(actor, member),
       // A summoned member whose control has ended says so on its name line (RR ch. 5).
       summonLost: isSummonMember(member)
@@ -826,7 +824,9 @@ function buildTrain(formation, partyPace) {
       img: carrier.img,
       isVehicle,
       pace: typeof pace === "number" ? `${pace}'/${game.i18n.localize("ACKS-FORMATION.app.turn")}` : "—",
+      paceTip: trainPaceTip(carrier.name, pace, isVehicle && carrier.system?.kind === "land" ? holdOf(carrier).used : null),
       summary,
+      summaryTip: summary ? trainStationsTip(summary) : "",
       setsPace: typeof pace === "number" && pace === partyPace && formation.members.length > 0,
       // A vehicle stood as a place beside the party (vehicles/deploy.mjs), and
       // whether this seat may deploy or strike it.
