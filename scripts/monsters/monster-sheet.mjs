@@ -38,6 +38,8 @@ import { bodyFormView } from "./body-forms.mjs";
 import { importedKits } from "./kits.mjs";
 import { openHpTool } from "../lib/apps/hp-app.mjs";
 import { makeLoc, numOrNull, plainRoll } from "../lib/util.mjs";
+import { skipDialogFor } from "../lib/roll-dialog.mjs";
+import { useWithBusy } from "../lib/busy-mark.mjs";
 import { FLAG_RECORD } from "../henchmen/constants.mjs";
 import { buildServicePanel } from "../henchmen/service-view.mjs";
 import { openLoyaltyRoll, openObedienceRoll, payWagesFor, setPermanentCompensated } from "../henchmen/engine/events.mjs";
@@ -196,6 +198,7 @@ export function createFullMonsterSheet(Base) {
       actions: {
         ...ACTIONS,
         roll: FullMonsterSheet.#onRoll,
+        itemUse: FullMonsterSheet.#onItemUse,
         reachStripSave: (_event, target) => pressStripSave(target),
         itemRunPress: (_event, target) => pressItemRun(target),
         itemRunCard: (_event, target) => openItemRunCard(target),
@@ -760,6 +763,21 @@ export function createFullMonsterSheet(Base) {
     /* -------------------------------------------- */
     /*  Actions                                      */
     /* -------------------------------------------- */
+
+    /**
+     * The system's `itemUse` (an item's icon on the Spells, Attacks and
+     * inventory lists), kept as it does it: the item's `use`, the skip key read
+     * off the click. A spell's press also shows the busy mark while its cast
+     * window is not yet open (`lib/busy-mark.mjs`).
+     */
+    static #onItemUse(event, target) {
+      const id = target.closest(".item")?.dataset?.itemId;
+      const item = id ? this.actor.items.get(id) : null;
+      if (typeof item?.use !== "function") return;
+      const options = { skipDialog: skipDialogFor(event) };
+      if (item.type === "spell") useWithBusy(item, target, options);
+      else void item.use(options);
+    }
 
     static async #onRoll(event, target) {
       const id = target.dataset.roll;

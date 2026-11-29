@@ -25,7 +25,7 @@ export const BUSY_LIMIT_MS = 30000;
 /** The classes a marked control's icon carries in place of its own. */
 export const BUSY_ICON = "fa-solid fa-spinner fa-spin";
 
-/** Waits standing by key: `{control, icon, was, added, shown, timer, limit}`. */
+/** Waits standing by key: `{control, icon, was, kept, minWidth, label, shown, timer, limit}`. */
 const flights = new Map();
 
 /** Swap the held control's icon for the spinner, if the control is still on the page. */
@@ -34,17 +34,24 @@ function showMark(flight) {
   const control = flight.control;
   if (!control || control.isConnected === false) return;
   let icon = control.querySelector?.("i");
-  // A text-only control grows the spinner ahead of its label, and loses it again on release.
-  if (!icon) {
+  if (icon) {
+    flight.icon = icon;
+    flight.was = icon.className;
+    icon.className = BUSY_ICON;
+  } else {
+    // A control with no glyph of its own (a picture, a text label) holds the spinner in place of its children, and keeps its width.
     icon = control.ownerDocument?.createElement?.("i");
     if (!icon) return;
+    icon.className = BUSY_ICON;
     icon.setAttribute("aria-hidden", "true");
-    control.prepend(icon);
-    flight.added = true;
+    flight.icon = icon;
+    flight.kept = [...control.childNodes];
+    flight.minWidth = control.style.minWidth;
+    flight.label = control.getAttribute("aria-label");
+    if (control.offsetWidth) control.style.minWidth = `${control.offsetWidth}px`;
+    if (flight.label === null && control.textContent?.trim()) control.setAttribute("aria-label", control.textContent.trim());
+    control.replaceChildren(icon);
   }
-  flight.icon = icon;
-  flight.was = icon.className;
-  icon.className = BUSY_ICON;
   control.setAttribute("aria-busy", "true");
   control.setAttribute("aria-disabled", "true");
   flight.shown = true;
@@ -61,7 +68,7 @@ function showMark(flight) {
 export function beginBusy(key, control, { delay = BUSY_DELAY_MS, limit = BUSY_LIMIT_MS } = {}) {
   if (!key) return true;
   if (flights.has(key)) return false;
-  const flight = { control: control ?? null, icon: null, was: null, added: false, shown: false, timer: null, limit: null };
+  const flight = { control: control ?? null, icon: null, was: null, kept: null, minWidth: "", label: null, shown: false, timer: null, limit: null };
   flight.timer = setTimeout(() => showMark(flight), delay);
   flight.limit = setTimeout(() => endBusy(key), limit);
   flights.set(key, flight);
@@ -82,8 +89,11 @@ export function endBusy(key) {
   clearTimeout(flight.timer);
   clearTimeout(flight.limit);
   if (flight.shown) {
-    if (flight.added) flight.icon.remove();
-    else flight.icon.className = flight.was;
+    if (flight.kept) {
+      flight.control.replaceChildren(...flight.kept);
+      flight.control.style.minWidth = flight.minWidth;
+      if (flight.label === null) flight.control.removeAttribute("aria-label");
+    } else flight.icon.className = flight.was;
     flight.control.removeAttribute("aria-busy");
     flight.control.removeAttribute("aria-disabled");
   }

@@ -22,6 +22,7 @@
  */
 import { MODULE_ID, SPELL_DIE_OFFER_FLAG } from "./constants.mjs";
 import { escape as esc } from "../lib/util.mjs";
+import { endBusy } from "../lib/busy-mark.mjs";
 import { addAttackContributor, carrierOf } from "../lib/patches/attack-throw.mjs";
 import { byCookbookId, libraryTwinReady } from "../lib/library.mjs";
 import { damageBlank } from "./cast-rows.mjs";
@@ -167,6 +168,8 @@ export async function askSpellDie({ caster, spell, rowKey, castId = null, lookup
   const lookups = given ?? liveLookups();
   const scope = keepScopeFor(spell);
   const fill = { spell: spell?.name ?? "", name: caster?.name ?? "", count: scope === "all" ? blankCount(planKeepForAll(spell, rowKey, { lookups })) : 0 };
+  // A cast that opens no cast window reaches the seat here; the sheet control's busy mark ends with the window (`lib/busy-mark.mjs`).
+  endBusy(spell?.uuid);
   const answer = await openSpellDieWindow({ scope, fill });
   if (!answer) return null;
   if (answer.keep && scope === "all") {
