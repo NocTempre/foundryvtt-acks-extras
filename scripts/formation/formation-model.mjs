@@ -34,6 +34,8 @@ import { equipForRole } from "./judge-override.mjs";
 import { ACTOR_TYPE, ITEM_TYPE } from "../lib/vocab.mjs";
 import { clearShadows } from "./shadow.mjs";
 import { sceneFeetPerCell } from "../lib/distance-units.mjs";
+import { combatSpeedAtPace } from "../lib/capacity.mjs";
+import { roundsPerTurn } from "../lib/time-unit.mjs";
 
 /** World-setting key holding all formation records, keyed by formation id. */
 export const SETTING_FORMATIONS = "formations";
@@ -1033,11 +1035,16 @@ export async function setHurried(formationId, hurried) {
   return record ? changed : false;
 }
 
-/** Feet covered per turn: exploration speed, or combat speed × 10 rounds. */
+/**
+ * Feet covered per turn: exploration speed, or a hurried party's whole feet of
+ * combat speed (the system's figure for that pace) over the rounds to a turn
+ * (RR p. 263). Null where the system gives no combat speed.
+ */
 export function effectiveSpeed(formation) {
   const speed = partySpeed(formation);
   if (!isHurried(formation)) return speed;
-  return Math.floor(speed / 3) * 10;
+  const combat = combatSpeedAtPace(speed);
+  return combat == null ? null : Math.floor(combat) * roundsPerTurn();
 }
 
 /** Returns the formation's party actor, or null. */

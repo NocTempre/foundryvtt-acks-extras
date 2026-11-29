@@ -1,6 +1,7 @@
 /* global game, foundry */
 import { KEEP_HIT_POINTS_OPTION, MODULE_ID } from "../lib/constants.mjs";
 import { GROUP_FLAG, deployedTree, groupTree } from "../lib/group-logic.mjs";
+import { combatSpeedAtPace } from "../lib/capacity.mjs";
 import {
   blockOrigin,
   cellPosition,
@@ -490,12 +491,15 @@ export function followMemberToken(formationId, from, to) {
 /*  The leash                                   */
 /* -------------------------------------------- */
 
-/** One round of movement in feet: the system derives combat = exploration ÷ 3. */
+/**
+ * One round of movement in feet: the sheet's combat figure, else the system's
+ * combat figure for the sheet's exploration pace.
+ */
 export function oneRoundFeet(actor) {
   const combat = Number(actor?.system?.movementacks?.combat);
   if (Number.isFinite(combat) && combat > 0) return combat;
   const exploration = Number(actor?.system?.movementacks?.exploration);
-  return Number.isFinite(exploration) && exploration > 0 ? exploration / 3 : 0;
+  return Number.isFinite(exploration) && exploration > 0 ? (combatSpeedAtPace(exploration) ?? 0) : 0;
 }
 
 /**

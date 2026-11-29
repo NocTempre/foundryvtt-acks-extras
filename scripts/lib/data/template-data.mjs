@@ -144,11 +144,6 @@ export default class TemplateData extends foundry.abstract.TypeDataModel {
     };
   }
 
-  /** The encounter speed the system computes for every actor. */
-  prepareDerivedData() {
-    this.movement.encounter = Math.floor((this.movement.base ?? 0) / 3);
-  }
-
   /** A template has no modifiers of its own; the attack seam's answer is the whole answer. */
   getAttackThrowModifiers(attackType) {
     return attackThrowModifiersFor(this, attackType, []);

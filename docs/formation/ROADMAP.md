@@ -114,7 +114,6 @@ worst first:
 
 | Where | What | Note |
 |---|---|---|
-| `formation-model.mjs`, `formation-view.mjs`, `deployment.mjs` | the combat-speed ratio | The exploration-speed bands are read off the system's own movement calculation (`lib/capacity.mjs` `explorationSpeedBearing`), and the blinded share is imported (`blindedSpeedShare`); the combat ratio is not. |
 | `deployment.mjs` leash, `lang` `app.leashed` | how far a detached member may range ahead of the party | No printed rule found for it (RR ch. 6); a house limit, so removal is a behaviour ruling. The `detachHint` string does not state it, but the guide does. |
 
 Ruled STRUCTURAL and not to be stripped: see DECISIONS, "Three printed figures

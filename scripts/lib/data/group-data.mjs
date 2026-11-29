@@ -270,15 +270,6 @@ export default class GroupData extends foundry.abstract.TypeDataModel {
     return allowed;
   }
 
-  /**
-   * The encounter speed the system derives for every actor, so a group is not
-   * the one token on the table without one. Mirrors AnimalData.prepareDerivedData.
-   * @override
-   */
-  prepareDerivedData() {
-    this.movement.encounter = Math.floor((this.movement.base ?? 0) / 3);
-  }
-
   /** The attack throw's modifiers from the representative body: its Tweaks adjustment for the attack's kind, then the attack seam's. */
   getAttackThrowModifiers(attackType) {
     return attackThrowModifiersFor(this, attackType, creatureAttackModifiers(this, attackType).attack);

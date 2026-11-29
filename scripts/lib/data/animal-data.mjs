@@ -67,11 +67,11 @@ export default class AnimalData extends foundry.abstract.TypeDataModel {
         base: new NumberField({ initial: 120 }),
         mod: new NumberField({ initial: 0 }),
         // The monster sheet reads `movement.value` (a String); the system's
-        // computeAdditionnalData writes `movement.encounter` on every actor.
-        // Both exist so the sheet renders and the system's derived pass has its
-        // target — the same reason the compat stubs carry `encounter`.
+        // computeAdditionnalData writes `movement.encounter` on every actor
+        // after this model's derived pass, so it is only the system's target —
+        // the same reason the compat stubs carry `encounter`.
         value: new StringField({ blank: true, initial: "" }),
-        encounter: new NumberField({ initial: 40 }),
+        encounter: new NumberField({ initial: 0 }),
       }),
       initiative: new SchemaField({
         value: int(0),
@@ -156,15 +156,6 @@ export default class AnimalData extends foundry.abstract.TypeDataModel {
         cost: new NumberField({ required: false, nullable: true, initial: null, min: 0 }),
       }),
     };
-  }
-
-  /**
-   * Derived: the encounter speed the system computes for its own actors, so
-   * an animal is not the one actor on the table without one.
-   * @override
-   */
-  prepareDerivedData() {
-    this.movement.encounter = Math.floor((this.movement.base ?? 0) / 3);
   }
 
   /** The attack throw's modifiers from this animal: its Tweaks adjustment for the attack's kind, then the attack seam's. */

@@ -233,6 +233,24 @@ export function movementBearing({ stone, max, mod = 0 }) {
 }
 
 /**
+ * The combat speed in feet per round that the system's own movement
+ * calculation gives a pace of `speed` feet per turn; null where it gives none.
+ * The calculation takes a bearing and not a pace, so the stand-in is given the
+ * movement modifier that lands its base speed on `speed`: the unmodified base
+ * is read from the same calculation first, so no tier is stated here.
+ *
+ * @param {number} speed the exploration pace in feet per turn
+ * @returns {number|null}
+ */
+export function combatSpeedAtPace(speed) {
+  const pace = Number(speed);
+  if (!Number.isFinite(pace) || pace < 0) return null;
+  const base = movementBearing({ stone: 0, max: 1 })?.exploration;
+  if (!Number.isFinite(base)) return null;
+  return movementBearing({ stone: 0, max: 1, mod: pace - base })?.combat ?? null;
+}
+
+/**
  * The exploration speed in feet per turn of a bearing (`movementBearing`), or
  * null where the system gives none.
  *
