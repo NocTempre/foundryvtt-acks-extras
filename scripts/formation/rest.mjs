@@ -6,7 +6,8 @@
  * [lib/fatigue.mjs](../lib/fatigue.mjs) holds the ladder and is pure; this is
  * the impure half that reads each member, throws the armoured sleeper's die,
  * writes the body's fatigue state and the Fatigued condition, restores a
- * restful body's castings, and tells the Judge on one whispered card. It runs after the day closes, on the day's own
+ * restful body's castings, heals the bodies of a day of rest (`rest-healing.mjs`),
+ * and tells the Judge on one whispered card. It runs after the day closes, on the day's own
  * sky: `closeDay` captures the weather, camp and exposure BEFORE the end of the
  * day advances them, and passes them in. A body's fatigue is a flag on the
  * actor, like its hunger.
@@ -14,6 +15,7 @@
 import { MODULE_ID } from "./constants.mjs";
 import { getMemberActor, hasAbility, memberOwnToken, realMembers } from "./formation-model.mjs";
 import { holdsCastings, restCastings } from "../classes/casting.mjs";
+import { healRestDay, restDieCite, stashReader } from "./rest-healing.mjs";
 import { sheltered } from "./provision-day.mjs";
 import { conditionsOf } from "./weather.mjs";
 import { weatherEffects } from "./weather-effects.mjs";
@@ -46,6 +48,19 @@ const nightReason = (key) => loc(`rest.reason.${key}`);
 const fatigueReason = (key) => loc(`rest.fatigue.${key}`);
 
 /**
+ * What a day of rest did for one body's hit points, as the card's words: the
+ * die rolled and the page it was read from (a Judge's own die names none).
+ */
+function healingNote(healing) {
+  if (healing.status === "barred") return loc("rest.healing.barred", { why: loc(`rest.healing.why.${healing.why}`) });
+  if (healing.status !== "healed") return loc(`rest.healing.${healing.status}`);
+  const cite = restDieCite();
+  return loc(cite ? "rest.healing.healed" : "rest.healing.healedSet", {
+    roll: healing.roll, die: healing.die, before: healing.before, after: healing.after, cite,
+  });
+}
+
+/**
  * One card row for one body's night; the detail cell joins the armour throw, why
  * the night was not restful, and why the fatigue stacks moved.
  */
@@ -57,6 +72,7 @@ function rowOf(result) {
   if (!result.restful) detail.push(result.nightReasons.map(nightReason).join(", "));
   if (result.reasons.length) detail.push(result.reasons.map(fatigueReason).join(", "));
   if (result.castings) detail.push(loc(`rest.castings.${result.castings}`));
+  if (result.healing) detail.push(healingNote(result.healing));
   return {
     name: result.name,
     total: result.stacks,
@@ -111,6 +127,9 @@ export async function runRestNight(formation, { weather = {}, ground = "", expos
   const fx = weatherEffects(conditionsOf(weather ?? {}), { terrain: ground });
   const results = [];
   const seen = new Set();
+  const healed = new Set();
+  const rolls = [];
+  const stash = stashReader(formation?.id);
   for (const { member, actor } of bodies) {
     const warm = sheltered(actor);
     let armour = null;
@@ -147,8 +166,20 @@ export async function runRestNight(formation, { weather = {}, ground = "", expos
       console.error(`${MODULE_ID} | ${actor.name}'s castings could not be restored; the night goes on`, err);
     }
 
+    // A dedicated day of rest, never the night alone, is what heals the body.
+    let healing = null;
+    if (day?.kind === "camp") {
+      try {
+        healing = await healRestDay({ formation, member, actor, seen: healed, stash });
+        if (healing?.rolls) rolls.push(...healing.rolls);
+      } catch (err) {
+        console.error(`${MODULE_ID} | ${actor.name}'s day of rest could not heal; the night goes on`, err);
+      }
+    }
+
     results.push({
       castings,
+      healing,
       actorId: actor.id,
       name: actor.name,
       restful: night.restful,
@@ -168,6 +199,7 @@ export async function runRestNight(formation, { weather = {}, ground = "", expos
     .map((r) => loc("rest.donRounds", { name: r.name, rounds: r.armour.donRounds }))
     .join("; ");
   await postToJudges({
+    rolls,
     speaker: { alias: loc("rest.speaker") },
     content: renderRollCard({
       title: loc("rest.title"),

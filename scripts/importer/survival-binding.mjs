@@ -35,6 +35,7 @@ export const PRODUCES = Object.freeze({
     simplified: "simplifiedProse",
     fatigue: "fatigueProse",
     sleep: "sleepProse",
+    healing: "healingProse",
   },
 });
 
@@ -249,6 +250,13 @@ export function assembleSleep(raw = {}) {
   return { donRoundsPerStone: rounds / stone };
 }
 
+/** What a day dedicated to rest recovers: the figure the healing sentence states, kept as it reads (a die or a flat number). */
+export function assembleHealing(raw = {}) {
+  const p = String(raw.restDay ?? "").toLowerCase().replace(/\s+/g, " ");
+  const restDay = parseToll(p, /recover\s+(\d+\s*d\s*\d+|\d+)/);
+  return restDay == null ? null : { restDay };
+}
+
 /**
  * The engine tables from the raw ones. Pure — the committed tests feed it
  * invented prose. Each table assembles independently, so a page that failed to
@@ -270,6 +278,8 @@ export function assembleSurvivalTables(raw = {}) {
   if (fatigue) out.fatigue = fatigue;
   const sleep = assembleSleep(raw.sleepProse ?? {});
   if (sleep) out.sleep = sleep;
+  const healing = assembleHealing(raw.healingProse ?? {});
+  if (healing) out.healing = healing;
   return out;
 }
 

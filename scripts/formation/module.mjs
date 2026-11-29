@@ -454,8 +454,8 @@ Hooks.once("init", () => {
   ]);
   // Flight: the day-aloft, wind and load factors.
   expectTables(FLIGHT_DOC, ["aloftFactor", "windFactor", "loadFactors"]);
-  // Hunger, thirst, exposure, fatigue and sleep (`lib/fatigue.mjs`).
-  expectTables(SURVIVAL_DOC, ["food", "water", "exposure", "heat", "simplified", "fatigue", "sleep"]);
+  // Hunger, thirst, exposure, fatigue and sleep (`lib/fatigue.mjs`), and what a day of rest heals (`rest.mjs`).
+  expectTables(SURVIVAL_DOC, ["food", "water", "exposure", "heat", "simplified", "fatigue", "sleep", "healing"]);
   // Living off the country: foraging, hunting and the dog pack.
   expectTables(FORAGING_DOC, [
     "targets", "forageTerrain", "forageTerritory", "survivalBonus", "partyGroupSize",

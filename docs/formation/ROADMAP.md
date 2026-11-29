@@ -147,9 +147,6 @@ leave the module; the rest are inventoried" (2026-09-02).
     member. Needs first: the owner's pick between this, one seat's Rest
     resting the whole party, or no prompt (the warning and the plan's Rest
     standing). The re-cut picks the per-seat prompt.
-  - *A day of rest restores hit points* (`topic/rest-recovery`, `implementer`
-    for the recipe, then the consumer): RR ch. 6 Healing's die is not
-    imported; a blank die heals nothing.
   - *Camp rows left open*: a city camp's night restores nothing (only the
     casting strip's bed does); slumbering's `lost` list lacks "attacked", so
     noise ends it only by Wake all; the surprise roll does not skip a sleeper.
@@ -158,8 +155,9 @@ leave the module; the rest are inventoried" (2026-09-02).
   Matrix takes no watch input), so a watch roster would be invention and is not
   planned. Every hour count and healing die is a printed value: the importer
   recipes ship first and this degrades by refusing to adjudicate, never by
-  defaulting. `survival.mjs`'s `naturalHealing` forbid has no consumer until
-  the day's healing exists.
+  defaulting. A day of rest heals on the journey's camp day only
+  (`formation/rest-healing.mjs`): a party holed up in a city runs no night and
+  marks no day as rest, so its days heal nothing.
 - **One owner for chat visibility.** The helper is lib's to build (lib
   ROADMAP, "One owner for the open and secret split"); `postSecretThrow`
   already posts a declared throw, a public line and a whispered result, and
