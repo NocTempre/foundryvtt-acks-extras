@@ -1,0 +1,17 @@
+{{!-- The Clear Unused window's one write. A separate part so it stays pinned below
+      the scrolling body. --}}
+<footer class="form-footer acks-extras-clear-footer">
+  <div class="acks-extras-clear-status">
+    <span class="acks-extras-clear-count" aria-live="polite" data-tooltip="ACKS-IMPORTER.clear.countTip">{{countText}}</span>
+    {{#if notActive}}<span class="acks-extras-clear-notice">{{notActiveText}}</span>{{/if}}
+  </div>
+  <button type="button" data-action="scan" {{disabled working}}>
+    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+    {{localize "ACKS-IMPORTER.clear.scan"}}
+  </button>
+  <button type="button" data-action="cancel">{{localize "ACKS-IMPORTER.clear.cancel"}}</button>
+  <button type="button" class="acks-extras-clear-remove" data-action="remove" {{disabled noRemove}}>
+    <i class="fa-solid fa-trash" aria-hidden="true"></i>
+    {{removeLabel}}
+  </button>
+</footer>

@@ -115,6 +115,7 @@
       <button type="button" data-action="audit" {{disabled busy}}>{{localize "ACKS-IMPORTER.manager.toolAudit"}}</button>
       <button type="button" data-action="repair" {{disabled busy}}>{{localize "ACKS-IMPORTER.manager.toolRepair"}}</button>
       <button type="button" data-action="merchandise" {{disabled busy}}>{{localize "ACKS-IMPORTER.gs.merchGo"}}</button>
+      <button type="button" data-action="clearUnused" {{disabled busy}} data-tooltip="ACKS-IMPORTER.manager.toolClearUnusedTip">{{localize "ACKS-IMPORTER.manager.toolClearUnused"}}</button>
       <button type="button" class="acks-extras-importer-manager-danger" data-action="removeAll" {{disabled busy}}>{{localize "ACKS-IMPORTER.manager.toolRemove"}}</button>
     </div>
     {{#if tokenArt.length}}

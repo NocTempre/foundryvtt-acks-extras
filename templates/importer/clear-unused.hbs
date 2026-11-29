@@ -1,0 +1,55 @@
+{{!-- The Clear Unused window's body: what would be removed, grouped by type,
+      and what stays with its reasons. The part root is the scroller. --}}
+<div class="acks-extras-clear-body">
+  <p class="acks-extras-clear-intro">{{localize "ACKS-IMPORTER.clear.intro"}}</p>
+
+  {{#if working}}
+  <p class="acks-extras-clear-working" role="status">
+    <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+    {{workingText}}
+  </p>
+  {{/if}}
+  {{#if error}}<p class="acks-extras-clear-failed" role="alert">{{error}}</p>{{/if}}
+
+  {{#if scanned}}
+  <section class="acks-extras-clear-group">
+    <h2 data-tooltip="ACKS-IMPORTER.clear.listTip">{{removeHeading}}</h2>
+    {{#each groups as |group|}}
+    <h3 data-tooltip="ACKS-IMPORTER.clear.listTip">{{group.heading}}</h3>
+    <ul class="acks-extras-clear-rows">
+      {{#each group.rows as |row|}}
+      <li>
+        <button type="button" class="acks-extras-clear-subject" data-action="openRow" data-uuid="{{row.uuid}}">{{row.name}}</button>
+        <span class="acks-extras-clear-book">{{row.book}}</span>
+        <button type="button" class="acks-extras-clear-act" data-action="keepRow" data-uuid="{{row.uuid}}" aria-label="{{row.keepLabel}}" {{disabled @root.working}}>{{localize "ACKS-IMPORTER.clear.keep"}}</button>
+      </li>
+      {{/each}}
+    </ul>
+    {{else}}
+    <p class="acks-extras-clear-empty">{{localize "ACKS-IMPORTER.clear.nothing"}}</p>
+    {{/each}}
+  </section>
+
+  {{#if kept.length}}
+  <section class="acks-extras-clear-group">
+    <h2 data-tooltip="ACKS-IMPORTER.clear.listTip">{{keptHeading}}</h2>
+    <ul class="acks-extras-clear-rows">
+      {{#each kept as |row|}}
+      <li>
+        <button type="button" class="acks-extras-clear-subject" data-action="openRow" data-uuid="{{row.uuid}}">{{row.name}}</button>
+        <span class="acks-extras-clear-book">{{row.book}}</span>
+        <span class="acks-extras-clear-reasons">
+          {{#each row.reasons as |reason|}}
+          <span class="acks-extras-clear-reason" {{#if reason.tip}}data-tooltip-text="{{reason.tip}}"{{/if}}>{{reason.text}}</span>
+          {{/each}}
+        </span>
+        {{#if row.canLetGo}}
+        <button type="button" class="acks-extras-clear-act" data-action="letGo" data-uuid="{{row.uuid}}" aria-label="{{localize 'ACKS-IMPORTER.clear.letGoLabel' name=row.name}}" {{disabled @root.working}}>{{localize "ACKS-IMPORTER.clear.letGo"}}</button>
+        {{/if}}
+      </li>
+      {{/each}}
+    </ul>
+  </section>
+  {{/if}}
+  {{/if}}
+</div>

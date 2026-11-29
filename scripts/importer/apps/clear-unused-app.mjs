@@ -1,0 +1,244 @@
+/* global foundry, game, ui, fromUuid */
+/**
+ * The Clear Unused window: what `clearUnused` lists as removable and as kept,
+ * grouped by type, with each kept row's reasons, and the one write that removes
+ * the list. It holds the Judge's hand-kept uuids and the last plan, nothing
+ * else. Every change of the list (Keep, Let go, Scan again) is a fresh dry run,
+ * since what a document names moves with what stays; a dry run can take
+ * seconds on a large world, so the window opens in its working state and
+ * disables its controls until the run answers. Remove runs the plan again and
+ * passes the uuids shown as `only`, so only a document in both the new plan and
+ * the list goes. A seat that is not the active Judge's lists and cannot remove.
+ * One window per seat.
+ */
+import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
+
+const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
+
+/** The types a list is grouped by, in the order its groups show. */
+const TYPE_ORDER = Object.freeze(["Scene", "Actor", "Item", "JournalEntry", "RollTable"]);
+
+const loc = (key, data) => (data ? game.i18n.format(`${LANG_PREFIX}.clear.${key}`, data) : game.i18n.localize(`${LANG_PREFIX}.clear.${key}`));
+
+let instance = null;
+
+/**
+ * The words of one reason of staying, `{code, ...data}` as `clearUnused` reports it.
+ * @returns {{text: string, tip: string, handKept: boolean}}
+ */
+export function reasonText(reason) {
+  const code = reason?.code ?? "";
+  const data = { name: reason?.name ?? "", n: reason?.n ?? 0 };
+  const key = code === "explored" && reason.unread ? "exploredUnread" : code;
+  let tip = "";
+  if (code === "added") {
+    tip = Object.entries(reason.counts ?? {})
+      .map(([kind, n]) => `${game.i18n.has(`${LANG_PREFIX}.clear.kind.${kind}`) ? loc(`kind.${kind}`) : kind}: ${n}`)
+      .join(", ");
+  }
+  return { text: loc(`reason.${key}`, data), tip, handKept: code === "handKept" };
+}
+
+/** The Clear Unused window. */
+export class ClearUnusedApp extends HandlebarsApplicationMixin(ApplicationV2) {
+  static DEFAULT_OPTIONS = {
+    id: "acks-extras-clear-unused",
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-clear-unused"],
+    position: { width: 720, height: 640 },
+    window: { title: `${LANG_PREFIX}.clear.title`, icon: "fa-solid fa-broom", resizable: true },
+    actions: {
+      openRow: ClearUnusedApp.#onOpenRow,
+      keepRow: ClearUnusedApp.#onKeep,
+      letGo: ClearUnusedApp.#onLetGo,
+      scan: ClearUnusedApp.#onScan,
+      cancel: ClearUnusedApp.#onCancel,
+      remove: ClearUnusedApp.#onRemove,
+    },
+  };
+
+  // The body is the scroller; the footer is its own part so Remove stays in reach.
+  static PARTS = {
+    body: { template: `modules/${MODULE_ID}/templates/importer/clear-unused.hbs`, scrollable: [""] },
+    footer: { template: `modules/${MODULE_ID}/templates/importer/clear-unused-footer.hbs` },
+  };
+
+  /** `clearUnused`, as the importer's api gives it. */
+  #run;
+  /** A book id's label. */
+  #labelOf;
+  /** The last plan, or null before the first answer. */
+  #plan = null;
+  /** The uuids the Judge asked to keep. */
+  #keep = new Set();
+  /** What the window is doing, as "scan" or "remove", or "". */
+  #working = "scan";
+  /** The text of a run that threw, or "". */
+  #error = "";
+
+  constructor({ run, labelOf = (id) => id, ...options } = {}) {
+    super(options);
+    this.#run = run;
+    this.#labelOf = labelOf;
+  }
+
+  /** @override */
+  async _prepareContext() {
+    const plan = this.#plan;
+    const activeGM = game.users.activeGM;
+    const isActive = !!activeGM?.isSelf;
+    const rowOf = (r) => ({
+      uuid: r.uuid,
+      name: r.name,
+      book: this.#labelOf(r.book),
+      keepLabel: loc("keepLabel", { name: r.name }),
+      reasons: (r.reasons ?? []).map(reasonText),
+    });
+    const groups = TYPE_ORDER.map((type) => {
+      const rows = (plan?.remove ?? []).filter((r) => r.type === type).map(rowOf);
+      return { type, rows, heading: `${loc(`type.${type}`)} (${rows.length})` };
+    }).filter((g) => g.rows.length);
+    const kept = (plan?.keep ?? []).map((r) => {
+      const row = rowOf(r);
+      return { ...row, canLetGo: row.reasons.some((x) => x.handKept) };
+    });
+    const total = plan?.remove.length ?? 0;
+    const counts = [
+      ...groups.map((g) => loc("count", { what: loc(`type.${g.type}`), n: g.rows.length })),
+      ...(plan?.folders.length ? [loc("count", { what: loc("type.Folder"), n: plan.folders.length })] : []),
+    ];
+    const working = this.#working;
+    return {
+      scanned: !!plan,
+      working: !!working,
+      workingText: loc(working === "remove" ? "removing" : "scanning"),
+      error: this.#error,
+      groups,
+      kept,
+      removeHeading: loc("removeHeading", { n: total }),
+      keptHeading: loc("keptHeading", { n: kept.length }),
+      countText: counts.join(", "),
+      notActive: !isActive,
+      notActiveText: loc("notActive", { user: activeGM?.name ?? "" }),
+      noRemove: !!working || !total || !isActive,
+      removeLabel: loc("removeButton", { n: total }),
+    };
+  }
+
+  /** @override */
+  async _onFirstRender(context, options) {
+    await super._onFirstRender(context, options);
+    this.#scan({ redraw: false });
+  }
+
+  /** @override */
+  _onClose(options) {
+    super._onClose(options);
+    if (instance === this) instance = null;
+  }
+
+  /** Redraw both parts, if the window is rendering or rendered (a run that outlives its window draws nothing). */
+  #draw() {
+    return this.state >= ApplicationV2.RENDER_STATES.RENDERING ? this.render({ parts: ["body", "footer"] }) : null;
+  }
+
+  /**
+   * One dry run with the hand-kept uuids, then the redraw. `redraw: false` is
+   * the first render's own call, whose render already shows the working state.
+   */
+  async #scan({ redraw = true } = {}) {
+    this.#working = "scan";
+    this.#error = "";
+    if (redraw) await this.#draw();
+    try {
+      const plan = await this.#run({ dryRun: true, keep: [...this.#keep] });
+      this.#plan = plan;
+      const live = new Set([...plan.remove, ...plan.keep].map((r) => r.uuid));
+      for (const uuid of [...this.#keep]) if (!live.has(uuid)) this.#keep.delete(uuid);
+    } catch (err) {
+      console.error(`${MODULE_ID} | clear unused: the scan failed`, err);
+      this.#error = loc("scanFailed", { error: err?.message ?? err });
+    } finally {
+      this.#working = "";
+      await this.#draw();
+    }
+  }
+
+  static async #onScan() {
+    if (!this.#working) await this.#scan();
+  }
+
+  static async #onKeep(_event, target) {
+    if (this.#working) return;
+    this.#keep.add(target.dataset.uuid);
+    await this.#scan();
+  }
+
+  static async #onLetGo(_event, target) {
+    if (this.#working) return;
+    this.#keep.delete(target.dataset.uuid);
+    await this.#scan();
+  }
+
+  static async #onCancel() {
+    await this.close();
+  }
+
+  /** Show a row's document: a map on the canvas, any other document's sheet. */
+  static async #onOpenRow(_event, target) {
+    const doc = await fromUuid(target.dataset.uuid).catch(() => null);
+    if (!doc) return ui.notifications.warn(`${MODULE_ID} | ${loc("gone")}`);
+    if (doc.documentName === "Scene") return doc.view();
+    return doc.sheet?.render(true);
+  }
+
+  /** Remove what is shown: the run recomputes the plan and takes the shown uuids that are still in it. */
+  static async #onRemove() {
+    if (this.#working || !this.#plan?.remove.length) return;
+    this.#working = "remove";
+    this.#error = "";
+    await this.#draw();
+    const shown = this.#plan.remove.map((r) => r.uuid);
+    try {
+      const result = await this.#run({ dryRun: false, keep: [...this.#keep], only: shown });
+      if (result.reason) {
+        ui.notifications.warn(`${MODULE_ID} | ${loc(result.reason === "gmOnly" ? "gmOnly" : "notActiveGM")}`);
+      } else {
+        const refused = result.refused ?? [];
+        const stayed = result.stayed ?? [];
+        const removed = (result.removed ?? []).filter((uuid) => !uuid.startsWith("Folder."));
+        if (refused.length) console.warn(`${MODULE_ID} | clear unused: not removed`, refused);
+        const text = [
+          loc("removed", { n: removed.length }),
+          ...(stayed.length ? [loc("stayed", { k: stayed.length })] : []),
+          ...(refused.length ? [loc("refused", { r: refused.length })] : []),
+        ].join(" ");
+        ui.notifications[refused.length ? "warn" : "info"](`${MODULE_ID} | ${text}`);
+      }
+    } catch (err) {
+      console.error(`${MODULE_ID} | clear unused: the removal failed`, err);
+      ui.notifications.error(`${MODULE_ID} | ${loc("removeFailed", { error: err?.message ?? err })}`);
+    }
+    await this.#scan();
+  }
+}
+
+/**
+ * Open the Clear Unused window, or raise the open one. A seat that is not a GM
+ * gets a warning instead.
+ * @param {{run: Function, labelOf?: Function}} options `run` is the importer's `clearUnused`; `labelOf` turns a book id into its label
+ * @returns {ClearUnusedApp|null}
+ */
+export function openClearUnused(options) {
+  if (!game.user?.isGM) {
+    ui.notifications.warn(`${MODULE_ID} | ${loc("gmOnly")}`);
+    return null;
+  }
+  // `instance` clears on close, so a window still rendering is reused rather than doubled.
+  if (instance) {
+    instance.bringToFront();
+    return instance;
+  }
+  instance = new ClearUnusedApp(options);
+  instance.render(true);
+  return instance;
+}

@@ -10,7 +10,8 @@
  * with what the library holds of its Adventure, to repair or write, and each
  * map of it in the world or on the shelf, to take out. Tools — the entry
  * picker, the audit, the repair window, overhead token art from an installed
- * compendium (Apply per source, Restore) and Remove All Imports. The window
+ * compendium (Apply per source, Restore), Clear unused (its own window) and
+ * Remove All Imports. The window
  * holds nothing of its own: every tab reads the importer's api at render, and
  * every press hands off to a run that already exists and asks its own
  * questions. One window per seat, however it was opened.
@@ -19,6 +20,7 @@
  * per-seat act, and the other four write the world.
  */
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
+import { openClearUnused } from "./clear-unused-app.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
@@ -68,6 +70,7 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
       audit: ImportManagerApp.#onTool,
       repair: ImportManagerApp.#onTool,
       removeAll: ImportManagerApp.#onTool,
+      clearUnused: ImportManagerApp.#onClearUnused,
       merchandise: ImportManagerApp.#onTool,
       refresh: ImportManagerApp.#onRefresh,
       tokenArtApply: ImportManagerApp.#onTokenArt,
@@ -287,6 +290,17 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
     if (target.dataset.action === "tokenArtRestore") return this.#run(target.textContent.trim(), () => host.tokenArt.restore());
     const source = this.#tokenSources.get(target.dataset.source);
     if (source) await this.#run(target.textContent.trim(), () => host.tokenArt.apply(source));
+  }
+
+  /** Open the Clear Unused window, which lists before it removes anything. */
+  static #onClearUnused() {
+    if (!game.user?.isGM) return ui.notifications.warn(notice("manager.gmOnly"));
+    const api = host?.api;
+    if (!api?.clearUnused) return ui.notifications.warn(notice("manager.notReady"));
+    return openClearUnused({
+      run: (options) => api.clearUnused(options),
+      labelOf: (id) => api.BOOKS?.[id]?.label ?? String(id ?? "").toUpperCase(),
+    });
   }
 
   static async #onTool(_event, target) {

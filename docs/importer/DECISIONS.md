@@ -3486,3 +3486,39 @@ it returns.
 **Cost.** A world's existing maps stay as they are and nothing is deleted on
 upgrade. Every Adventure rebuilds once, for the name on its map rows. A Judge
 who wants a book's maps in the world presses Take out all.
+
+## 2026-11-28 — Clear Unused removes only what a stored Adventure can bring back, and keeps what is in use
+
+**Ruled.** "Answered 2026-11-11: A to each of the five": answers 2A, 4A and 5A,
+as put to the owner. 2A: a map a Judge worked on counts as in use and stays; a
+map holding one drawing of the Judge's stays. 4A: the clear reaches only what a
+book's Adventure carries; an MM monster dragged in stays, since no book's
+Adventure carries it. 5A: a document a player can see at LIMITED or more stays;
+a journal one player has at LIMITED stays, and a map has ownership too.
+
+- **Added to a map.** Every embedded collection of the Scene is walked, and an
+  id the carried map lacks counts, except one carrying the importer's own
+  cookbook flag (zones and joins mint fresh ids). A behaviour a Judge added in
+  such a Region counts. A change inside a map the Adventure carried (a moved
+  pin, an opened door) is invisible and is not kept; the window says so.
+- **Seeing and fog.** Ownership is read through `testUserPermission` over the
+  non-GM users, a journal's pages included. Only players' fog counts; a fog a
+  seat cannot read keeps the map.
+- **Differs.** A place, person, item, journal or list is compared with the
+  Adventure's copy on name, picture, items, effects and system, slots blanked.
+  An organisation whose import grew relations or holdings rows reads as
+  "differs" and stays, as does a place the Judge edited that no player sees.
+- **The window.** Keep and Let go replan. Remove is the only confirm: it runs
+  the plan again from the active Judge's seat and passes the uuids shown as
+  `only`, so only a document in both the new plan and the list goes. A carried
+  document never keeps a Scene, or a kept market would keep its city map.
+
+**Rejected.** 2B, a worked map set aside on a closed shelf with its work, which
+needs a Scene shelf; 2C, removing it and restoring the book's version; 4B, every
+importer document with a shelf twin, whose restore loses its links; 5B, OBSERVER
+or more as "visible". `refsOf` as the in-use closure, which lacks combatants,
+group flags and settings. A dialog over the window. A hash for a changed place.
+
+**Cost.** A dry run took 8.8 s on a large world, so the window opens working and
+rescans only on a press. After a Repair a stale copy also reads as different
+and stays.

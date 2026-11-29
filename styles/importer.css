@@ -740,3 +740,122 @@
 .acks-extras-importer-manager .acks-extras-importer-manager-danger {
   margin-left: auto;
 }
+
+/* --- The Clear Unused window: a scrolling body over a pinned footer ---
+   The body part is the scroller, so a rescan keeps its place; the footer never
+   shrinks, so Remove stays in reach. */
+
+.acks-extras-clear-unused.application .window-content {
+  padding: 0;
+}
+
+.acks-extras-clear-unused .acks-extras-clear-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: var(--acks-sp-3);
+  font-size: var(--acks-fs-body);
+  overflow-wrap: anywhere;
+}
+
+.acks-extras-clear-unused .acks-extras-clear-footer {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--acks-sp-2) var(--acks-sp-3);
+  padding: var(--acks-sp-2) var(--acks-sp-3);
+  border-top: var(--acks-border-soft);
+  font-size: var(--acks-fs-body);
+}
+
+.acks-extras-clear-unused .acks-extras-clear-status {
+  flex: 1 1 12em;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: var(--acks-fs-label);
+  color: var(--acks-ink-soft);
+}
+
+.acks-extras-clear-unused .acks-extras-clear-notice {
+  color: var(--acks-danger-ink);
+}
+
+/* Core pins a button's type size, so the window's own buttons re-take it. */
+.acks-extras-clear-unused .acks-extras-clear-footer button,
+.acks-extras-clear-unused .acks-extras-clear-act {
+  font-size: var(--acks-fs-body);
+  width: auto;
+  flex: 0 0 auto;
+}
+
+.acks-extras-clear-unused .acks-extras-clear-intro,
+.acks-extras-clear-unused .acks-extras-clear-working,
+.acks-extras-clear-unused .acks-extras-clear-empty {
+  font-size: var(--acks-fs-label);
+  color: var(--acks-ink-soft);
+}
+
+.acks-extras-clear-unused .acks-extras-clear-failed {
+  color: var(--acks-danger-ink);
+}
+
+.acks-extras-clear-unused .acks-extras-clear-group h2 {
+  font-size: var(--acks-fs-h2);
+  margin: var(--acks-sp-3) 0 var(--acks-sp-2);
+}
+
+.acks-extras-clear-unused .acks-extras-clear-group h3 {
+  font-size: var(--acks-fs-body);
+  margin: var(--acks-sp-2) 0 var(--acks-sp-1);
+}
+
+.acks-extras-clear-unused .acks-extras-clear-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.acks-extras-clear-unused .acks-extras-clear-rows li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--acks-sp-1) var(--acks-sp-2);
+  padding: var(--acks-sp-1) 0;
+  border-bottom: var(--acks-border-soft);
+}
+
+.acks-extras-clear-unused .acks-extras-clear-book,
+.acks-extras-clear-unused .acks-extras-clear-reasons {
+  font-size: var(--acks-fs-label);
+  color: var(--acks-ink-soft);
+}
+
+.acks-extras-clear-unused .acks-extras-clear-reasons {
+  flex: 1 1 10em;
+  min-width: 0;
+}
+
+.acks-extras-clear-unused .acks-extras-clear-reason + .acks-extras-clear-reason::before {
+  content: " · ";
+}
+
+.acks-extras-clear-unused .acks-extras-clear-act {
+  margin-left: auto;
+}
+
+/* The row's name opens the document: a button, so the keyboard reaches it,
+   drawn as the link it reads as. */
+.acks-extras-clear-unused .acks-extras-clear-subject {
+  all: unset;
+  cursor: pointer;
+  color: var(--acks-spot);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+
+.acks-extras-clear-unused .acks-extras-clear-subject:focus-visible {
+  outline: 2px solid var(--acks-spot);
+}
