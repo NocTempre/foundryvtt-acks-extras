@@ -1066,3 +1066,11 @@ Supersedes in part "The Camp's rung menus set a ladder by hand" (2026-11-27), wh
 **Rejected.** A Mouths cell of one per row, which contradicts the pages. Expanding bodies into single mouths and slicing the levels back, which spends food a stack's ladder cannot show. Half a warband fed on one ladder. Leaving animals out with no control to put them back. A zero read from army Supply Cost (RR p. 450, MM p. 359): a different procedure, and the importer stores its "None" as no value.
 
 **Cost.** A stack walks one ladder and takes one toll for all its bodies. Where a stack's owner does not own a carrier, the press cannot feed it, and says so.
+
+## 2026-11-29 — Combat rounds count toward rest
+
+**Asked.** Whether the rest clock (`turnsSinceRest`) should run through a fight, as `onCombatRoundChange` makes it.
+
+**Ruled.** It does. The page says adventurers rest one turn for every five turns of "exploration and combat" (RR ch. 6, the delve's rest rule), so a fight's rounds are billed through `advanceRounds` like any other time. No code changes.
+
+**Rejected.** Pausing the rest clock during a fight, which the page's words do not support.
