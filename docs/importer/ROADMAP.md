@@ -856,7 +856,7 @@ The scenarios' rulings are DECISIONS 2026-11-13 and 2026-11-14. Left:
 
 A book's importer code belongs in `scripts/importer/books/<id>/` (DECISIONS
 2026-11-17, "An ACKS book's importer code lives in its own folder, and the silo
-gate counts what is left"). The seam is built and no book has a folder yet; what
+gate counts what is left"). Five books have a folder (`bta`, `jj`, `mm`, `rr`, `tt`); what
 landed before it is mixed into shared files and moves at the owner's cleanup,
 not before. `tools/importer/silo-baseline.json` is the machine list of the
 `book:` rows and `.book` tests (each count is to shrink to nothing); the
