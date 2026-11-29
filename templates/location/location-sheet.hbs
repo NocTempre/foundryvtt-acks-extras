@@ -813,7 +813,8 @@
           <a class="inline-add" data-action="addRarityOverride" data-tooltip="{{localize 'ACKS-HENCHMEN.location.rarityAdd'}}"><i class="fas fa-plus"></i></a>
         </label>
         {{#each rarityOverrides}}
-        <div class="demographic-row" data-rarity-index="{{index}}">
+        <div class="demographic-row" data-row-id="{{id}}">
+          <input type="hidden" name="system.market.rarityOverrides.{{index}}.id" value="{{id}}" />
           <input type="text" name="system.market.rarityOverrides.{{index}}.classKey" value="{{classKey}}" placeholder="{{localize 'ACKS-HENCHMEN.location.rarityClass'}}" />
           <select name="system.market.rarityOverrides.{{index}}.rarity">
             {{#each tiers}}
@@ -834,7 +835,7 @@
           {{/if}}
         </div>
         {{#each blockedClasses}}
-        <div class="demographic-row" data-blocked-index="{{index}}">
+        <div class="demographic-row" data-blocked-value="{{value}}">
           <select name="system.market.blockedClasses.{{index}}" aria-label="{{localize 'ACKS-HENCHMEN.location.blockedClassPick'}}">
             {{#each options}}
             <option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>
@@ -867,7 +868,8 @@
         {{/if}}
       </label>
       {{#each demographics}}
-      <div class="demographic-row" data-demographic-index="{{index}}">
+      <div class="demographic-row" data-row-id="{{id}}">
+        <input type="hidden" name="system.market.demographics.{{index}}.id" value="{{id}}" />
         <select name="system.market.demographics.{{index}}.culture">
           {{#each @root.cultureOptions}}
           <option value="{{id}}" {{#if (eq id ../culture)}}selected{{/if}}>{{label}}</option>
@@ -882,7 +884,7 @@
     </div>
 
     {{!-- The Judge's record. The section is drawn whole or not at all: the
-          form rebuilds `system.market.slander` from the rows it carries, and
+          form sends `system.market.slander` rows from the rows it carries, and
           an owner's render holds none of them. --}}
     {{#if isGM}}
     <details class="section">
@@ -892,7 +894,8 @@
       </div>
       <p class="hint">{{localize "ACKS-HENCHMEN.location.slanderHint"}}</p>
       {{#each slander}}
-      <div class="slander-row" data-slander-index="{{index}}">
+      <div class="slander-row" data-row-id="{{id}}">
+        <input type="hidden" name="system.market.slander.{{index}}.id" value="{{id}}" />
         <select name="system.market.slander.{{index}}.subject.scope">
           <option value="all" {{#if (eq subject.scope "all")}}selected{{/if}}>{{localize "ACKS-HENCHMEN.location.slanderScopeAll"}}</option>
           <option value="party" {{#if (eq subject.scope "party")}}selected{{/if}}>{{localize "ACKS-HENCHMEN.location.slanderScopeParty"}}</option>

@@ -34,6 +34,8 @@ import * as adapter from "../acks-adapter.mjs";
 import HenchmanRecord from "../data/henchman-record.mjs";
 import { now, secondsPerMonth, marketAnchored } from "../time.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
+import { seededId } from "../../lib/util.mjs";
+import { RARITY_TIERS } from "../config.mjs";
 import { hirelingBuckets } from "./service-tree.mjs";
 import { appendMarketLog } from "../../location/data/market-log.mjs";
 import { serializeMarketWrite, writerElsewhere, relayToWriter } from "../../markets/engine/market-writes.mjs";
@@ -721,9 +723,62 @@ export async function hireHere(location, candidateId, employer, opts = {}) {
 }
 
 /**
+ * The market's lists a sheet edits row by row, with the fields a form may set on
+ * a row and a blank row to start from. Each row carries an `id`, and every op
+ * and every form addresses a row by it, never by its place in the list.
+ */
+const ROW_LISTS = {
+  slander: { fields: ["subject", "npcName", "note"], blank: () => ({ subject: { scope: "all", uuid: "" }, npcName: "", time: now(), note: "" }) },
+  demographics: { fields: ["culture", "weight"], blank: () => ({ culture: "", weight: 1 }) },
+  rarityOverrides: { fields: ["classKey", "rarity"], blank: () => ({ classKey: "", rarity: RARITY_TIERS[0] }) },
+};
+
+/**
+ * A market list's rows as plain copies, each with an `id`. A row with no stored
+ * id takes one derived from list and index: every seat reading one state
+ * derives the same, so a form drawn before ids were stored still names its own
+ * rows. Every writer of a whole list spreads these rows, so the first write
+ * stores the ids the open forms show.
+ * @param {Actor} location
+ * @param {"slander"|"demographics"|"rarityOverrides"} list
+ * @returns {object[]}
+ */
+export function marketRows(location, list) {
+  const seen = new Set();
+  return [...(location.system.market?.[list] ?? [])].map((row, index) => {
+    const plain = foundry.utils.deepClone(row.toObject?.() ?? row);
+    let id = plain.id || seededId(`${list}|${index}`);
+    if (seen.has(id)) id = seededId(`${id}|${index}`);
+    seen.add(id);
+    return { ...plain, id };
+  });
+}
+
+/**
+ * The form's rows of one list that differ from those held, as `{ id, ...the
+ * fields that differ }`. A row whose id the place does not hold is dropped.
+ */
+export function changedMarketRows(location, list, rows) {
+  const held = new Map(marketRows(location, list).map((r) => [r.id, r]));
+  return Object.values(rows ?? {}).flatMap((row) => {
+    const was = held.get(row?.id);
+    if (!was) return [];
+    const changed = ROW_LISTS[list].fields.filter((f) => f in row && !foundry.utils.equals(row[f], was[f]));
+    return changed.length ? [{ id: row.id, ...Object.fromEntries(changed.map((f) => [f, row[f]])) }] : [];
+  });
+}
+
+const rowFields = (list, row) => Object.fromEntries(Object.entries(row ?? {}).filter(([k]) => ROW_LISTS[list].fields.includes(k)));
+const newRow = (list, row) => ({ ...ROW_LISTS[list].blank(), ...rowFields(list, row), id: foundry.utils.randomID() });
+const writeList = (location, list, rows) => location.update({ [`system.market.${list}`]: rows });
+const blockedOf = (location) => [...(location.system.market?.blockedClasses ?? [])];
+
+/**
  * The market's lists a place's sheet edits by hand, each as a function of the
  * place and the op's arguments that reads the list and writes it whole; every
- * one runs inside the market's write chain.
+ * one runs inside the market's write chain. A row op names its list and is
+ * ignored for a list `ROW_LISTS` does not hold; blocked classes are plain
+ * strings and are addressed by value.
  */
 const LIST_OPS = {
   removeSpecial: (location, { id }) =>
@@ -734,17 +789,6 @@ const LIST_OPS = {
     location.update({
       "system.market.candidates": (location.system.candidates ?? []).map((c) => c.toObject?.() ?? c).filter((c) => c.id !== id),
     }),
-  addSlander: (location) =>
-    location.update({
-      "system.market.slander": [
-        ...(location.system.slander ?? []).map((s) => s.toObject?.() ?? s),
-        { subject: { scope: "all", uuid: "" }, npcName: "", time: now(), note: "" },
-      ],
-    }),
-  removeSlander: (location, { index }) =>
-    location.update({
-      "system.market.slander": (location.system.slander ?? []).map((s) => s.toObject?.() ?? s).filter((_, i) => i !== index),
-    }),
   takeHeads: (location, { candidateId, count }) =>
     location.update({
       "system.market.candidates": (location.system.candidates ?? []).flatMap((c) => {
@@ -752,36 +796,55 @@ const LIST_OPS = {
         return obj.id === candidateId ? takeFromRow(obj, count, () => foundry.utils.randomID()).rows : [obj];
       }),
     }),
-  addDemographic: (location, { culture }) =>
-    location.update({
-      "system.market.demographics": [...(location.system.demographics ?? []).map((d) => d.toObject?.() ?? d), { culture: String(culture ?? ""), weight: 1 }],
-    }),
-  removeDemographic: (location, { index }) =>
-    location.update({
-      "system.market.demographics": (location.system.demographics ?? []).map((d) => d.toObject?.() ?? d).filter((_, i) => i !== index),
-    }),
+  addRow: (location, { list, row }) => {
+    if (!Object.hasOwn(ROW_LISTS, list)) return undefined;
+    return writeList(location, list, [...marketRows(location, list), newRow(list, row)]);
+  },
+  removeRow: (location, { list, id }) => {
+    if (!Object.hasOwn(ROW_LISTS, list)) return undefined;
+    return writeList(location, list, marketRows(location, list).filter((r) => r.id !== id));
+  },
   /**
-   * A sheet form's rows of one list, `{ index: fields }`, set over the rows as the
-   * writer holds them now: the list keeps the writer's rows and length, a row the
-   * form did not send stands, and an index past the writer's end is ignored.
+   * A sheet form's changed rows of one list, `[{ id, ...fields }]`, set over the
+   * rows as the writer holds them now: a row is found by its id, a row the form
+   * did not send stands, and an id the writer no longer holds is ignored.
    */
   patchRows: (location, { list, rows }) => {
-    const fields = ROW_FIELDS[list];
-    if (!fields) return undefined;
-    const held = (location.system[list] ?? []).map((r) => r.toObject?.() ?? r);
-    const patched = held.map((row, index) => {
-      const sent = rows?.[index];
-      return sent ? { ...row, ...Object.fromEntries(Object.entries(sent).filter(([key]) => fields.includes(key))) } : row;
-    });
-    return location.update({ [`system.market.${list}`]: patched });
+    if (!Object.hasOwn(ROW_LISTS, list)) return undefined;
+    const edits = new Map(Object.values(rows ?? {}).map((r) => [r?.id, r]));
+    const held = marketRows(location, list);
+    if (!held.some((r) => edits.has(r.id))) return undefined;
+    return writeList(location, list, held.map((row) => (edits.has(row.id) ? { ...row, ...rowFields(list, edits.get(row.id)) } : row)));
+  },
+  /** One list replaced by `rows`, each a new row of the fields it names (a dropped table). */
+  setRows: (location, { list, rows }) => {
+    if (!Object.hasOwn(ROW_LISTS, list)) return undefined;
+    return writeList(location, list, Object.values(rows ?? {}).map((r) => newRow(list, r)));
+  },
+  addBlocked: (location, { value }) => {
+    const held = blockedOf(location);
+    const named = String(value ?? "");
+    if (!named || held.includes(named)) return undefined;
+    return location.update({ "system.market.blockedClasses": [...held, named] });
+  },
+  changeBlocked: (location, { from, to }) => {
+    const held = blockedOf(location);
+    const at = held.indexOf(from);
+    if (at < 0) return undefined;
+    held[at] = String(to ?? "");
+    return location.update({ "system.market.blockedClasses": held });
+  },
+  removeBlocked: (location, { value }) => {
+    const held = blockedOf(location);
+    const at = held.indexOf(value);
+    if (at < 0) return undefined;
+    held.splice(at, 1);
+    return location.update({ "system.market.blockedClasses": held });
   },
 };
 
 /** The fields of a special hire a sheet's relayed edit may set: its decision time limit and its note. */
 const SPECIAL_FIELDS = ["expiresTime", "notes"];
-
-/** The fields of each list's rows a sheet form may set, by list. */
-const ROW_FIELDS = { slander: ["subject", "npcName", "note"], demographics: ["culture", "weight"] };
 
 /**
  * Write one of a place's lists on the client that holds the market's write
@@ -800,6 +863,8 @@ export function writePlaceList(location, op, args = {}) {
 
 async function runPlaceListWrite(location, op, args, requestUserId = null) {
   if (requestUserId && !location.testUserPermission?.(game.users.get(requestUserId), "OWNER")) return { error: "not-yours" };
+  // A relayed edit that arrives after the market was removed would re-create it.
+  if (!location.system?.market) return { error: "no-market" };
   if (op === "patchSpecial") {
     const changes = Object.fromEntries(Object.entries(args.changes ?? {}).filter(([key]) => SPECIAL_FIELDS.includes(key)));
     await updateSpecialHire(location, args.id, changes);

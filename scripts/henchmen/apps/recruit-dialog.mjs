@@ -15,7 +15,7 @@ import { openThrowDialog } from "./throw-dialog.mjs";
 import { collectEffectModifiers, toDialogModifiers, unvaluedDialogModifiers } from "../effects.mjs";
 import { signingBonusCost } from "../rules/wages.mjs";
 import { henchmanWage, monthlyWage } from "../rules/wages.mjs";
-import { hireHere, updateCandidate, hireExistingActorHere, updateSpecialHire } from "../engine/hire.mjs";
+import { hireHere, updateCandidate, hireExistingActorHere, updateSpecialHire, marketRows } from "../engine/hire.mjs";
 import * as adapter from "../acks-adapter.mjs";
 import { executeAsGM, registerHandler, judgeDeclares } from "../../lib/sockets.mjs";
 import { escape as esc } from "../../lib/util.mjs";
@@ -448,6 +448,7 @@ async function hireOrQueue({ location, candidateId, specialHireId, employer, out
 /** Record one refuse-and-slander against the employer's party at this location. */
 function slanderEntry(employer, npcName) {
   return {
+    id: foundry.utils.randomID(),
     subject: { scope: "party", uuid: employer.uuid },
     npcName,
     time: now(),
@@ -477,7 +478,7 @@ async function handleBulkOutcome({ location, candidateId, employer, result, sign
     const update = { "system.market.candidates": candidates };
     if (split.slandered) {
       update["system.market.slander"] = [
-        ...(location.system.slander ?? []).map((s) => s.toObject?.() ?? s),
+        ...marketRows(location, "slander"),
         ...Array.from({ length: split.slandered }, () => slanderEntry(employer, plain.name ?? "")),
       ];
     }
@@ -552,7 +553,7 @@ async function handleOutcome({ location, candidateId, specialHireId, employer, r
       }
       // The list is replaced whole, so its read sits inside the market's write chain.
       await serializeMarketWrite(location, () => {
-        const slander = [...(location.system.slander ?? []).map((s) => s.toObject?.() ?? s), slanderEntry(employer, npcName)];
+        const slander = [...marketRows(location, "slander"), slanderEntry(employer, npcName)];
         return location.update({ "system.market.slander": slander });
       });
       Hooks.callAll(HOOKS.SLANDER_CHANGED, { location, subject: { scope: "party", uuid: employer.uuid } });

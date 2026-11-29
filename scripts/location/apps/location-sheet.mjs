@@ -34,7 +34,7 @@ import { offerableClasses } from "../../henchmen/rules/availability.mjs";
 import { processLocation, closePosting, setPostingDetails, candidateMasked, reloadMarket } from "../../henchmen/engine/recruitment.mjs";
 import { executeAsGM } from "../../lib/sockets.mjs";
 import { writerElsewhere, relayToWriter } from "../../markets/engine/market-writes.mjs";
-import { addSpecialHire, writePlaceList } from "../../henchmen/engine/hire.mjs";
+import { addSpecialHire, writePlaceList, marketRows, changedMarketRows } from "../../henchmen/engine/hire.mjs";
 import { openPostingDialog } from "../../henchmen/apps/posting-dialog.mjs";
 import { openRecruitDialog, openRecruitSpecial, pickEmployer } from "../../henchmen/apps/recruit-dialog.mjs";
 import { openInfluenceFor } from "../../henchmen/integrations/influence.mjs";
@@ -542,7 +542,8 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     }));
     // The market's own word on a class's rarity: one row per class, the tier
     // picked from the ladder the availability rules shift along.
-    context.rarityOverrides = (sys.market?.rarityOverrides ?? []).map((r, index) => ({
+    context.rarityOverrides = marketRows(this.actor, "rarityOverrides").map((r, index) => ({
+      id: r.id,
       index,
       classKey: r.classKey,
       tiers: RARITY_TIERS.map((id) => ({
@@ -558,16 +559,14 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     context.offerableClasses = offerable.length > 0;
     context.blockedClasses = [...(sys.market?.blockedClasses ?? [])].map((value, index) => ({
       index,
+      value,
       options: [...new Set([...(value && !offerable.includes(value) ? [value] : []), ...offerable])].map((id) => ({ id, label: id, selected: id === value })),
     }));
     context.cultureOptions = Object.entries(optTable("people", "cultures")?.list ?? {}).map(([id, c]) => ({
       id,
       label: c.label,
     }));
-    context.demographics = (sys.demographics ?? []).map((d, index) => ({
-      ...(d.toObject?.() ?? d),
-      index,
-    }));
+    context.demographics = marketRows(this.actor, "demographics").map((d, index) => ({ ...d, index }));
 
     const candidates = (sys.candidates ?? []).map((c) => c.toObject?.() ?? c);
     const postings = (sys.postings ?? []).map((p) => p.toObject?.() ?? p);
@@ -738,7 +737,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
             : game.i18n.localize("ACKS-HENCHMEN.special.noLimit"),
       }));
 
-    context.slander = (sys.slander ?? []).map((s, index) => ({ ...(s.toObject?.() ?? s), index }));
+    context.slander = marketRows(this.actor, "slander").map((s, index) => ({ ...s, index }));
     context.ledger = (sys.searchLedger ?? []).slice(-20).reverse();
     context.ledgerTotal = (sys.searchLedger ?? []).reduce((s, l) => s + l.gp, 0);
     // Market ledger (rollback record) — newest first, day-stamped.
@@ -834,22 +833,36 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
   }
 
   /**
-   * Indexed form arrays (slander rows, demographics rows) arrive as
-   * numeric-keyed objects. They are not written with the rest of the form: each
-   * list goes to the market's writer as its rows' fields, which it merges over
-   * the list it holds at that moment.
+   * Indexed form arrays arrive as numeric-keyed objects. The rows of the
+   * three row lists (slander, demographics, class rarity) and the blocked
+   * classes are not written with the rest of the form: each goes to the market's
+   * writer as the changes the form holds, each row named by its id and each
+   * blocked class by its value, and the writer applies them over the lists it
+   * holds at that moment.
    * @override
    */
   async _processSubmitData(event, form, submitData, options) {
     const edits = [];
-    for (const list of ["slander", "demographics"]) {
+    for (const list of ["slander", "demographics", "rarityOverrides"]) {
       const rows = submitData.system?.market?.[list];
       if (rows === undefined) continue;
-      edits.push([list, rows]);
+      edits.push([list, changedMarketRows(this.actor, list, rows)]);
       delete submitData.system.market[list];
     }
+    if (submitData.system?.market) delete submitData.system.market.blockedClasses;
+    // A changed select is taken once: its remembered value moves to the new one at
+    // once, so a second change before the sheet draws again names the right row.
+    const blockedChanges = [];
+    for (const row of form?.querySelectorAll?.("[data-blocked-value]") ?? []) {
+      const to = row.querySelector("select")?.value;
+      const from = row.dataset.blockedValue;
+      if (to === undefined || to === from) continue;
+      blockedChanges.push({ from, to });
+      row.dataset.blockedValue = to;
+    }
     await super._processSubmitData(event, form, submitData, options);
-    for (const [list, rows] of edits) await writePlaceList(this.actor, "patchRows", { list, rows });
+    for (const [list, rows] of edits) if (rows.length) await writePlaceList(this.actor, "patchRows", { list, rows });
+    for (const change of blockedChanges) await writePlaceList(this.actor, "changeBlocked", change);
   }
 
   #posting(target) {
@@ -1063,34 +1076,30 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
   }
 
   static async #onRemoveSlander(_event, target) {
-    const index = Number(target.closest("[data-slander-index]")?.dataset.slanderIndex);
-    await writePlaceList(this.actor, "removeSlander", { index });
+    const id = target.closest("[data-row-id]")?.dataset.rowId;
+    await writePlaceList(this.actor, "removeRow", { list: "slander", id });
     Hooks.callAll(HOOKS.SLANDER_CHANGED, { location: this.actor });
   }
 
   /** Adds a demographics row on the first imported culture; the culture is left for the Judge to pick when none is imported. */
   static async #onAddDemographic() {
     const [firstCulture = ""] = Object.keys(optTable("people", "cultures")?.list ?? {});
-    await writePlaceList(this.actor, "addDemographic", { culture: firstCulture });
+    await writePlaceList(this.actor, "addRow", { list: "demographics", row: { culture: firstCulture } });
   }
 
   static async #onRemoveDemographic(_event, target) {
-    const index = Number(target.closest("[data-demographic-index]")?.dataset.demographicIndex);
-    await writePlaceList(this.actor, "removeDemographic", { index });
+    const id = target.closest("[data-row-id]")?.dataset.rowId;
+    await writePlaceList(this.actor, "removeRow", { list: "demographics", id });
   }
 
   /** A blank rarity row: the class is typed, the tier picked. */
   static async #onAddRarityOverride() {
-    const rows = (this.actor.system.market?.rarityOverrides ?? []).map((r) => r.toObject?.() ?? r);
-    await this.actor.update({ "system.market.rarityOverrides": [...rows, { classKey: "", rarity: RARITY_TIERS[0] }] });
+    await writePlaceList(this.actor, "addRow", { list: "rarityOverrides" });
   }
 
   static async #onRemoveRarityOverride(_event, target) {
-    const index = Number(target.closest("[data-rarity-index]")?.dataset.rarityIndex);
-    const rows = (this.actor.system.market?.rarityOverrides ?? [])
-      .map((r) => r.toObject?.() ?? r)
-      .filter((_, i) => i !== index);
-    await this.actor.update({ "system.market.rarityOverrides": rows });
+    const id = target.closest("[data-row-id]")?.dataset.rowId;
+    await writePlaceList(this.actor, "removeRow", { list: "rarityOverrides", id });
   }
 
   /** A new blocked-class row, on the first offerable class no row names yet. */
@@ -1098,13 +1107,12 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     const rows = [...(this.actor.system.market?.blockedClasses ?? [])];
     const free = offerableClasses(this.actor.system.market?.classRarityTableId || "default").find((c) => !rows.includes(c));
     if (!free) return;
-    await this.actor.update({ "system.market.blockedClasses": [...rows, free] });
+    await writePlaceList(this.actor, "addBlocked", { value: free });
   }
 
   static async #onRemoveBlockedClass(_event, target) {
-    const index = Number(target.closest("[data-blocked-index]")?.dataset.blockedIndex);
-    const rows = [...(this.actor.system.market?.blockedClasses ?? [])].filter((_, i) => i !== index);
-    await this.actor.update({ "system.market.blockedClasses": rows });
+    const value = target.closest("[data-blocked-value]")?.dataset.blockedValue;
+    await writePlaceList(this.actor, "removeBlocked", { value });
   }
 
   /** Drop a RollTable on the demographics block → set the culture mix. */
@@ -1138,7 +1146,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
       ui.notifications.warn(game.i18n.format("ACKS-HENCHMEN.location.mixNoCultures", { name: table.name }));
       return;
     }
-    await this.actor.update({ "system.market.demographics": demographics });
+    await writePlaceList(this.actor, "setRows", { list: "demographics", rows: demographics });
     ui.notifications.info(
       game.i18n.format("ACKS-HENCHMEN.location.mixApplied", { name: table.name, n: demographics.length }) +
         (unknown.length ? " " + game.i18n.format("ACKS-HENCHMEN.location.mixUnknown", { list: unknown.join(", ") }) : "")

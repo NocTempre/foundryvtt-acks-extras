@@ -189,6 +189,7 @@ function marketSchema() {
     // the rarity table on every directed search (henchmen `overrideRarity`).
     rarityOverrides: new fields.ArrayField(
       new fields.SchemaField({
+        id: str(),
         classKey: str(),
         rarity: str(),
       })
@@ -214,6 +215,7 @@ function marketSchema() {
     // generation (RR 495-503). Empty = uniform random across all cultures.
     demographics: new fields.ArrayField(
       new fields.SchemaField({
+        id: str(),
         culture: str(),
         weight: int(1),
       })
@@ -315,6 +317,7 @@ function marketSchema() {
     ),
     slander: new fields.ArrayField(
       new fields.SchemaField({
+        id: str(),
         // Who the entry applies to: a party (employer uuid) or an individual
         // character, so a subject is counted once across a party and its members.
         subject: new fields.SchemaField({
