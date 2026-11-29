@@ -24,6 +24,13 @@ export const FLAG_GEAR = "gear";
 export const FLAG_ROLL_MODS = "rollMods";
 
 /**
+ * Flag key under `flags["acks-extras"]` on an Active Effect that a wearable
+ * item transfers: when set, the effect applies while the item is carried and
+ * worn alike (`patches/worn-effects.mjs`).
+ */
+export const FLAG_WHILE_CARRIED = "whileCarried";
+
+/**
  * Flag key under `flags["acks-extras"]` on an Active Effect that lasts a number
  * of one combatant's turns inside one fight (`turn-life.mjs`): `{combatId,
  * combatantId, edge, count, seen}`. Named here because the feature that writes

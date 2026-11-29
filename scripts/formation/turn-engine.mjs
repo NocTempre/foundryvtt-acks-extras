@@ -24,6 +24,7 @@ import { sceneBlockFeet } from "../battlemap/scene-setup.mjs";
 import { roadDistance } from "../battlemap/roads.mjs";
 import { feetPerUnit, isExpeditionScale, sceneFeetPerCell, sceneMilesPerCell } from "../lib/distance-units.mjs";
 import { lightFigures, prepareToLight } from "../lib/light.mjs";
+import { suppressedByWear } from "../lib/patches/worn-effects.mjs";
 import { EPSILON, tidy } from "./provisions.mjs";
 import { fedPartOf, markFed, spendFood, spendShares } from "./provision-spend.mjs";
 import { isGroupActor } from "../lib/group-logic.mjs";
@@ -55,7 +56,9 @@ function memberEffects(actor) {
   const effects = [];
   if (!actor) return effects;
   const iter = typeof actor.allApplicableEffects === "function" ? actor.allApplicableEffects() : actor.effects;
-  for (const effect of iter) effects.push(effect);
+  // An effect the wear rule holds back never ran, so it has no time to report; an expired one is
+  // suppressed too and must stay, which is why this asks the wear reason and not `active`.
+  for (const effect of iter) if (!suppressedByWear(effect)) effects.push(effect);
   return effects;
 }
 

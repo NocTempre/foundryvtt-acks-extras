@@ -2998,6 +2998,7 @@
         "noChanges": "No changes",
         "disabled": "Disabled",
         "whileEquipped": "Equipped",
+        "notWorn": "Not worn",
         "onItem": "On the item"
       },
       "named": {

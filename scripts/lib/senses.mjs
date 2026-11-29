@@ -116,12 +116,13 @@ function hasSenseData(extras) {
   return Array.from(extras?.vision ?? []).length > 0 || (extras?.otherSenses ?? []).length > 0;
 }
 
-/** Does any item or enabled effect on this actor match `pattern` by name? */
+/** Does any item or applying effect (enabled, not expired, not held back by wear) on this actor match `pattern` by name? */
 function matchesByName(actor, pattern) {
   if (actor?.items?.some?.((i) => pattern.test(i.name))) return true;
   const effects = typeof actor?.allApplicableEffects === "function" ? actor.allApplicableEffects() : actor?.effects;
   for (const effect of effects ?? []) {
-    if (!effect.disabled && pattern.test(effect.name)) return true;
+    if (effect.disabled || effect.isSuppressed === true) continue;
+    if (pattern.test(effect.name)) return true;
   }
   return false;
 }

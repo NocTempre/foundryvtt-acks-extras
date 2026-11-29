@@ -128,6 +128,7 @@ import { installStoredInputs } from "./patches/stored-inputs.mjs";
 import { installTokenLightPaddingPatch } from "./patches/token-light-padding.mjs";
 import { installCompendiumEmptyLoadPatch } from "./patches/compendium-empty-load.mjs";
 import { installWeaponAlternatePatch } from "./patches/weapon-alternate.mjs";
+import { installWornEffectsPatch } from "./patches/worn-effects.mjs";
 import { installWelcomeVersionPatch } from "./patches/welcome-version.mjs";
 import { addSpellUseClaimant, installSpellUsePatch, removeSpellUseClaimant } from "./patches/spell-use.mjs";
 import { addItemUseClaimant, installItemUsePatch, removeItemUseClaimant } from "./patches/item-use.mjs";
@@ -720,6 +721,8 @@ Hooks.once("init", () => {
   installCompendiumEmptyLoadPatch();
   // Before any weapon is built from a record that states no alternate.
   installWeaponAlternatePatch();
+  // Before the first actor prepares: a transferred effect asks the wrapped getter as it applies.
+  installWornEffectsPatch();
   // Before the system's ready handler stores its welcome version.
   installWelcomeVersionPatch();
   installSpellUsePatch();
