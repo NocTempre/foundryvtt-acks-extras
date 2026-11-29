@@ -66,6 +66,9 @@ function sameSpell(a, b) {
 const sources = new Map();
 let reach = null;
 
+/** The awaited loads each source and the reach declared (`registerSpellSource`, `registerSpellReach`), by the function they belong to. */
+const readies = new Map();
+
 /** A provider's call, with a throw reported and its answer left out. */
 function attempt(what, fn, fallback) {
   try {
@@ -88,15 +91,22 @@ function attempt(what, fn, fallback) {
  * Registering a kind again replaces its source. A source that throws is
  * reported and contributes nothing. Returns the function that removes it.
  *
+ * A source reads synchronously, so what it reads must be held first: `ready(actor,
+ * {viewer})` is the load a caller that can wait awaits (`spellSourcesReady`) before
+ * it asks, and a source with nothing to load gives none.
+ *
  * @param {string} kind
  * @param {(actor: object, options: {viewer: object|null, call: object}) => object[]} source
+ * @param {((actor: object, options: {viewer: object|null}) => Promise<unknown>)|null} [ready]
  * @returns {() => void}
  */
-export function registerSpellSource(kind, source) {
+export function registerSpellSource(kind, source, ready = null) {
   if (!kind || typeof source !== "function") return () => {};
   sources.set(kind, source);
+  if (typeof ready === "function") readies.set(source, ready);
   return () => {
     if (sources.get(kind) === source) sources.delete(kind);
+    readies.delete(source);
   };
 }
 
@@ -106,17 +116,48 @@ export function registerSpellSource(kind, source) {
  * a cast lands on the caster, false where it does not and null where that cannot
  * be told, and `selfParts` the lib roll-mod parts that cast would write there,
  * `[]` where none. The register has one reach; registering again replaces it.
- * Returns the function that removes it.
+ * `ready(actor, {viewer})` is what the reach reads that a caller must await
+ * (`spellSourcesReady`). Returns the function that removes it.
  *
  * @param {(actor: object, entry: object, call: object) => {onSelf: boolean|null, selfParts: object[]}} fn
+ * @param {((actor: object, options: {viewer: object|null}) => Promise<unknown>)|null} [ready]
  * @returns {() => void}
  */
-export function registerSpellReach(fn) {
+export function registerSpellReach(fn, ready = null) {
   if (typeof fn !== "function") return () => {};
   reach = fn;
+  if (typeof ready === "function") readies.set(fn, ready);
   return () => {
     if (reach === fn) reach = null;
+    readies.delete(fn);
   };
+}
+
+/**
+ * Resolves once what every source and the reach read for this actor is held, so
+ * `castableSpells` and `availableRollMods` answer whole. A load that rejects is
+ * reported and does not hold the others.
+ *
+ * @param {object} actor
+ * @param {{viewer?: object|null, kinds?: string[]|null}} [options] the same narrowing `castableSpells` takes
+ * @returns {Promise<void>}
+ */
+export async function spellSourcesReady(actor, { viewer = null, kinds = null } = {}) {
+  const waits = [];
+  for (const [kind, source] of sources) {
+    if (kinds && !kinds.includes(kind)) continue;
+    if (readies.has(source)) waits.push([`source (${kind})`, readies.get(source)]);
+  }
+  if (reach && readies.has(reach)) waits.push(["reach", readies.get(reach)]);
+  await Promise.all(
+    waits.map(async ([what, ready]) => {
+      try {
+        await ready(actor, { viewer });
+      } catch (err) {
+        console.error(`${MODULE_ID} | a spell ${what} could not load what it reads; it answers with what is held`, err);
+      }
+    }),
+  );
 }
 
 /** A capacity word the register knows, else `unknown`. */

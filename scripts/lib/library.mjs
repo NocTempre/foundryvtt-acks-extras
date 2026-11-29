@@ -200,9 +200,11 @@ export const WARM_TYPES = new Set(["Item"]);
  * reader still reads off a shelf's documents. The warm loads these documents
  * of each Item shelf by id (`readPacks`) and leaves the others on the shelf,
  * where an index row answers for them; a sub-type leaves the set when its last
- * synchronous reader moves to the index or to an awaited load.
+ * synchronous reader moves to the index or to an awaited load. Empty: every
+ * Item reader reads the index, what is held, or an awaited narrow load, so the
+ * warm and the cold kick load no Item document.
  */
-export const WARM_ITEM_TYPES = new Set(["spell", "ability"]);
+export const WARM_ITEM_TYPES = new Set();
 
 /** Does an index row, or a document, belong to the Item sub-types the warm loads? */
 const isWarmRow = (row) => WARM_ITEM_TYPES.has(row.type);
@@ -367,13 +369,15 @@ const stampMatch = (id) => (row) => cookbookId(row) === id && !row.flags?.[MODUL
  * own (never a whole shelf) and answers on the next ask. A type that declares no
  * stamp reads the documents held (`libraryDocs`). A caller that can wait reads
  * `byCookbookIdAsync`, and one that shows only a name reads `cookbookRow`.
+ * `redraw` (a target, as `libraryHeld` takes it) re-renders the caller once a
+ * load this ask started has landed.
  * @param {string} type
  * @param {string} id
- * @param {{original?: boolean, prefer?: ((doc: object) => boolean)|null}} [options] see `pickCarrier`
+ * @param {{original?: boolean, prefer?: ((doc: object) => boolean)|null, redraw?: Function|object|null}} [options] see `pickCarrier`
  */
 export function byCookbookId(type, id, options = {}) {
   if (!id) return null;
-  const docs = declaresStamp(type) ? libraryHeld(type, stampMatch(id)) : libraryDocs(type);
+  const docs = declaresStamp(type) ? libraryHeld(type, stampMatch(id), { redraw: options.redraw ?? null }) : libraryDocs(type);
   return pickCarrier(docs, id, options);
 }
 
@@ -420,10 +424,18 @@ export function cookbookRow(type, id, { redraw = null, prefer = null } = {}) {
  * document carrying no cookbook stamp.
  * @param {object} doc a document carrying the importer's stamp (a spell, a creature)
  * @returns {Promise<object|null>} the twin, or null where there is none to find
+ *   and where the load failed (reported once): a cast whose copy carries its own
+ *   rows goes on without it, so a caller never needs a catch of its own
  */
 export async function libraryTwinReady(doc) {
   const id = cookbookId(doc);
-  return id ? byCookbookIdAsync(doc.documentName, id) : null;
+  if (!id) return null;
+  try {
+    return await byCookbookIdAsync(doc.documentName, id);
+  } catch (err) {
+    warnOnce(err, `could not load the library copy of ${doc.documentName} ${id}`);
+    return null;
+  }
 }
 
 /**

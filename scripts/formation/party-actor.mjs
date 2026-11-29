@@ -21,6 +21,7 @@ import { isPick, readPicks, restorePicks } from "../lib/picks.mjs";
 import { PressFocus } from "../lib/press-focus.mjs";
 import { atTypeScale } from "../lib/util.mjs";
 import { clockReading } from "../lib/world-time.mjs";
+import { proficiencyTermsReady } from "../lib/typed-modifiers.mjs";
 
 /**
  * The dedicated "party" actor sub-type backing party tokens, and its sheet.
@@ -492,6 +493,7 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
     context.partyName = this.actor.name;
     context.panelHidden = this.panelHidden;
     if (!formation) return context;
+    await proficiencyTermsReady();
     Object.assign(context, buildFormationView(formation));
     if (isGM) Object.assign(context, buildGMExtras(formation));
     else Object.assign(context, buildPlayerPanel(formation));

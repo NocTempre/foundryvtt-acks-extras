@@ -26,6 +26,10 @@ globalThis.game = { items: [], packs: [] };
 const lib = await import("../scripts/lib/library.mjs");
 const { libraryDocsWhere, declareLibraryIndexFields, libraryCold, cookbookId, loadIds, packDocsWhere, WARM_MARK_ENDED, warmMarkEnded } = lib;
 
+// The warm's own mechanics are exercised with two sub-types named here; shipped, the set is empty.
+const shippedWarm = [...lib.WARM_ITEM_TYPES];
+for (const type of ["spell", "ability"]) lib.WARM_ITEM_TYPES.add(type);
+
 const STAMP = "flags.acks-extras.cookbook.id";
 const { shelfMock: shelf, sourceDoc: source } = await import("./lib-shelf-mock.mjs");
 
@@ -407,9 +411,9 @@ const fourShelves = () => {
 };
 const wholeLoads = (pack) => pack.calls.getDocuments.filter((query) => !query?._id__in).length;
 
-await ok("WARM_TYPES is Item alone, and the Item warm is two sub-types", () => {
+await ok("WARM_TYPES is Item alone, and the Item warm names no sub-type as shipped", () => {
   assert.deepEqual([...lib.WARM_TYPES], ["Item"]);
-  assert.deepEqual([...lib.WARM_ITEM_TYPES].sort(), ["ability", "spell"]);
+  assert.deepEqual(shippedWarm, []);
 });
 
 await ok("the ready warm loads the Item shelves' warm sub-types by id and no Actor, RollTable or JournalEntry shelf", async () => {

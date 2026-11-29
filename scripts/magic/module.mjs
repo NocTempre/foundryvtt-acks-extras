@@ -26,6 +26,7 @@ import {
   spellsByName,
   fillGeneratedRepertoire,
   makeRepertoireSource,
+  makeRepertoireReady,
 } from "./repertoire.mjs";
 import { registerCastSummon, castSummon } from "./cast-summon.mjs";
 import { registerCastSpell, castReading } from "./cast-spell.mjs";
@@ -39,7 +40,7 @@ import { powerApi, registerPower } from "./power-ledger-live.mjs";
 import { researchApi, registerProjects } from "./research-project-live.mjs";
 import { sacrificeApi, registerSacrifice } from "./sacrifice-live.mjs";
 import { RESEARCH_TEMPLATES } from "./research-tab.mjs";
-import { selfReach, twinLookups } from "./cast-reach.mjs";
+import { selfReach, selfReachReady, twinLookups } from "./cast-reach.mjs";
 import { classForActor, classForActorAsync, classDocuments } from "../classes/registry.mjs";
 import { warmSpellPacks } from "../classes/grants.mjs";
 import { addGenerateReady } from "../lib/template-generate.mjs";
@@ -183,8 +184,12 @@ Hooks.once("init", () => {
   // What a character can cast is one register in lib: the repertoire is a source, and magic decides what a cast would write on its caster.
   try {
     // A namespace, so the tradition's cap is read where the classes feature has `traditionCapAt` and is none where it has not.
-    registerSpellSource("repertoire", makeRepertoireSource({ castReading, classFor: classForActor, poolsOf: casting.poolState, lookups: twinLookups, capAt: casting.traditionCapAt }));
-    registerSpellReach(selfReach);
+    registerSpellSource(
+      "repertoire",
+      makeRepertoireSource({ castReading, classFor: classForActor, poolsOf: casting.poolState, lookups: twinLookups, capAt: casting.traditionCapAt }),
+      makeRepertoireReady({ classForAsync: classForActorAsync }),
+    );
+    registerSpellReach(selfReach, selfReachReady);
   } catch (err) {
     console.error(`${MODULE_ID} | the castable-spell register could not be filled`, err);
   }

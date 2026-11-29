@@ -36,6 +36,7 @@ import { requestCrossingThrow } from "./player-requests.mjs";
 import { onHpFall } from "../lib/status-effects.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
+import { proficiencyTermsReady } from "../lib/typed-modifiers.mjs";
 import { elementOf, isPrimaryGM, makeLoc } from "../lib/util.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
@@ -81,6 +82,7 @@ export async function onTurnChange(combat, prior, current, { primary = isPrimary
   if (!primary() || !turnBegan(prior, current)) return done;
   const combatant = combat.combatants?.get?.(current.combatantId);
   if (!combatant) return done;
+  await proficiencyTermsReady();
   const turn = { combatId: combat.id, round: current.round };
   for (const formation of Object.values(getFormations())) {
     const crossing = readCrossing(formation);

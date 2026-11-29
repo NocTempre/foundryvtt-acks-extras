@@ -27,7 +27,7 @@ import { foldKey } from "./spell-logic.mjs";
 import { levelUnder, titleIndex } from "./spell-names.mjs";
 import { libraryTwin } from "./summon-spell.mjs";
 import { casterLevel } from "./cast-level.mjs";
-import { cookbookId } from "../lib/library.mjs";
+import { cookbookId, libraryTwinReady } from "../lib/library.mjs";
 
 /** The spell levels the system's slot block carries. */
 export const SLOT_LEVELS = Object.freeze([1, 2, 3, 4, 5, 6]);
@@ -241,6 +241,39 @@ export function canCastNow(reading, coreOn) {
   return coreOn && capacity.source === "core";
 }
 
+/** The spell items an actor carries that hold this module's spell flag: the repertoire's candidates. */
+const flaggedSpells = (actor) => [...(actor?.items ?? [])].filter((i) => i.type === ITEM_TYPE.spell && Object.keys(spellFlagOf(i) ?? {}).length > 0);
+
+/**
+ * What the repertoire source reads synchronously, held: the actor's bound class
+ * (`classForAsync`, the classes feature's `classForActorAsync`) and the library
+ * twin of every flagged spell it carries, since the reach reads a copy's rows
+ * through its twin and the source its page reference. A copy with no stamp reads
+ * the document it was made from (`_stats.compendiumSource`), loaded here.
+ *
+ * @param {{classForAsync?: ((actor: object) => Promise<object|null>)|null}} [deps]
+ * @returns {(actor: object) => Promise<void>}
+ */
+export function makeRepertoireReady({ classForAsync = null } = {}) {
+  return async (actor) => {
+    const spells = flaggedSpells(actor);
+    if (!spells.length) return;
+    await Promise.all([
+      classForAsync?.(actor),
+      ...spells.map(async (spell) => {
+        if (cookbookId(spell)) return libraryTwinReady(spell);
+        const source = spell._stats?.compendiumSource;
+        if (!source) return null;
+        try {
+          return await globalThis.fromUuid?.(source);
+        } catch {
+          return null;
+        }
+      }),
+    ]);
+  };
+}
+
 /**
  * The repertoire as a castable-spell source (`lib/spell-sources.mjs`): every
  * spell item the actor carries that holds this module's spell flag (an unflagged
@@ -264,7 +297,7 @@ export function canCastNow(reading, coreOn) {
  */
 export function makeRepertoireSource({ castReading, classFor, poolsOf, lookups = null, capAt = null }) {
   return (actor, { call = {} } = {}) => {
-    const spells = [...(actor?.items ?? [])].filter((i) => i.type === ITEM_TYPE.spell && Object.keys(spellFlagOf(i) ?? {}).length > 0);
+    const spells = flaggedSpells(actor);
     if (!spells.length) return [];
     const classItem = classFor(actor);
     const pools = poolsOf(actor);

@@ -12,7 +12,7 @@ import { MODULE_ID, FLAG_EXTRAS, ABILITY_TYPE } from "./constants.mjs";
 import AbilityExtras from "./ability-extras.mjs";
 import { slug, ATTRIBUTES, isMeasure, ITEM_TYPE, capabilityForId, satisfies, TIME_UNITS } from "../lib/vocab.mjs";
 import { postSecretThrow } from "../lib/roll-audience.mjs";
-import { cookbookId, byCookbookId } from "../lib/library.mjs";
+import { cookbookId, byCookbookId, byCookbookIdAsync, redrawOpen } from "../lib/library.mjs";
 import { resolveStacking } from "../lib/typed-modifiers.mjs";
 import { throwResolution, recordParts, rollModsOf } from "../lib/roll-mods.mjs";
 import { availableRollMods } from "../lib/spell-sources.mjs";
@@ -1202,22 +1202,37 @@ function grantTip(hit, roll, verdict, level, names = [hit.label]) {
   return bits.filter(Boolean).join(" · ");
 }
 
-/**
- * The grant rows `entries` give, one per proficiency and throw: the parts are
- * read through `recordParts`, so a grant is narrowed, tested and stacked exactly
- * as a recorded one is. A row is `latent` where the part that won is one no
- * record holds (an available cast's, `effect` null).
- */
-function grantRows(actor, entries) {
+/** The proficiencies `entries` grant a throw of, by their reference. */
+function grantRefs(actor, entries) {
   const probe = recordParts(actor, "grant", { entries });
-  const refs = new Set(
+  return new Set(
     [...probe.kept, ...probe.dropped, ...probe.pending.map((p) => ({ refTo: [].concat(p.part?.ref ?? p.part?.refs ?? [])[0] }))]
       .map((p) => p.refTo)
       .filter(Boolean),
   );
+}
+
+/** The redraw target of an actor's granted throws, one object per actor so `libraryHeld` joins the asks of one render: every rendered window of the actor. */
+const redrawTargets = new WeakMap();
+
+/** @param {object} actor */
+function redrawOf(actor) {
+  if (!redrawTargets.has(actor)) redrawTargets.set(actor, redrawOpen((doc) => doc === actor));
+  return redrawTargets.get(actor);
+}
+
+/**
+ * The grant rows `entries` give, one per proficiency and throw: the parts are
+ * read through `recordParts`, so a grant is narrowed, tested and stacked exactly
+ * as a recorded one is. A row is `latent` where the part that won is one no
+ * record holds (an available cast's, `effect` null). A definition the library
+ * does not hold is loaded by id and the actor's windows redraw when it lands
+ * (`redraw`); until then its row is the blank grant.
+ */
+function grantRows(actor, entries, { redraw = redrawOf(actor) } = {}) {
   const out = [];
-  for (const ref of refs) {
-    const def = byCookbookId("Item", ref, { original: true });
+  for (const ref of grantRefs(actor, entries)) {
+    const def = byCookbookId("Item", ref, { original: true, redraw });
     const all = def ? rollsOf(def) : [];
     const throws = all.map((roll, i) => ({ roll, key: keyOf(roll, i) })).filter(({ roll }) => !measures(roll));
     for (const { roll, key } of throws.length ? throws : [{ roll: blankGrantRoll(), key: "grant" }]) {
@@ -1290,7 +1305,8 @@ export function grantedThrows(actor) {
  * the register's available grants (`availableRollMods`) stacked after the
  * recorded ones, so one is narrowed and tested as a recorded grant is. Display
  * only. A proficiency and throw a record already grants (`grantedThrows`) is left
- * out, and two spells giving one throw make one row naming both.
+ * out, and two spells giving one throw make one row naming both. The sources read
+ * what is held, so a caller that can wait awaits `spellSourcesReady` first.
  *
  * @param {Actor} actor
  * @param {object} [options]
@@ -1308,13 +1324,16 @@ export function availableThrows(actor, { viewer = null } = {}) {
  * Roll a throw `grantedThrows` listed and post it as a one-line row on the
  * party card. Resolved afresh: a grant whose record has ended since the list was
  * read is gone, and nothing is rolled (null); a latent row is never rolled,
- * since `grantedThrows` does not list it. Takes `rollAbility`'s options.
+ * since `grantedThrows` does not list it. The definitions the grants name are
+ * loaded first, so the throw rolled is the one the list showed and not the
+ * blank one a definition not yet held reads as. Takes `rollAbility`'s options.
  *
  * @param {Actor} actor
  * @param {{id: string}} grant a `grantedThrows` entry
  * @returns {Promise<{total: number|null, target: number|null, success: boolean|null, outcome: string}|null>}
  */
 export async function rollGrantedThrow(actor, grant, opts = {}) {
+  await Promise.all([...grantRefs(actor, rollModsOf(actor))].map((ref) => byCookbookIdAsync("Item", ref, { original: true }).catch(() => null)));
   const live = grantedThrows(actor).find((g) => g.id === grant?.id);
   if (!live) return null;
   return rollPicked(live.item, { roll: live.roll, actor, verdict: live.verdict }, { ...opts, line: { detail: live.spell, tip: live.tip } });

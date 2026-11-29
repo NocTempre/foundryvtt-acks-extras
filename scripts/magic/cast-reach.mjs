@@ -19,8 +19,9 @@ import { modParts } from "./cast-mods.mjs";
 import { targetGate } from "./cast-gates.mjs";
 import { castGateExtrasOf } from "./cast-spell.mjs";
 import { invocationFigure } from "./cast-level.mjs";
-import { MODULE_ID } from "./constants.mjs";
-import { libraryDocs, cookbookId } from "../lib/library.mjs";
+import { byCookbookId } from "../lib/library.mjs";
+import { racesReady } from "../lib/actor-read.mjs";
+import { ITEM_TYPE } from "../lib/vocab.mjs";
 
 /** The subjects a row names for what the cast is aimed at; a creature standing where the caster stands is one of them. */
 const AIMED = Object.freeze(["target", "recipient", "area"]);
@@ -33,32 +34,36 @@ const NOT_A_CREATURE = Object.freeze(["object", "structure"]);
 
 /**
  * The lookups a spell's twin is read through, built once for one
- * `castableSpells` call and kept on its `call` object: a map from cookbook id to
- * the first library document carrying it (a template part is no twin), read from
- * the library on first use only, since `byCookbookId` is a linear scan.
+ * `castableSpells` call and kept on its `call` object: each cookbook id is read
+ * from the library once (`byCookbookId`, which answers what is held and loads a
+ * twin it lacks by id, never a shelf), and the answer, a miss included, stands
+ * for the call.
  *
  * @param {object} call  the register's per-call scratch
  * @returns {{byCookbookId: (type: string, id: string) => object|null, fromUuidSync: (uuid: string) => object|null}}
  */
 export function twinLookups(call) {
   if (call.lookups) return call.lookups;
-  const indexes = {};
+  const seen = new Map();
   call.lookups = {
     byCookbookId: (type, id) => {
       if (!id) return null;
-      if (!indexes[type]) {
-        indexes[type] = new Map();
-        for (const doc of libraryDocs(type)) {
-          const key = cookbookId(doc);
-          if (key && !doc.flags?.[MODULE_ID]?.templatePart && !indexes[type].has(key)) indexes[type].set(key, doc);
-        }
-      }
-      return indexes[type].get(id) ?? null;
+      const key = `${type}:${id}`;
+      if (!seen.has(key)) seen.set(key, byCookbookId(type, id));
+      return seen.get(key);
     },
     fromUuidSync: (uuid) => fromUuidSync(uuid),
   };
   return call.lookups;
 }
+
+/**
+ * What the reach reads that must be held before it is asked: the classes and
+ * races a creature's kinds are read from, which `targetGate` reads for each row
+ * aimed at a creature. Asked only of an actor that carries a spell, since the
+ * reach is asked of nothing else. A spell's twin is the repertoire source's own wait.
+ */
+export const selfReachReady = (actor) => ([...(actor?.items ?? [])].some((i) => i.type === ITEM_TYPE.spell) ? racesReady() : undefined);
 
 /**
  * The reach of a cast on its caster, as the register asks it.

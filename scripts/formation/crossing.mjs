@@ -77,6 +77,7 @@ import {
 import { setupKeysOf } from "./hazard-logic.mjs";
 import { BOOK_TO_RELEASED_SAVES } from "../lib/actor-compat.mjs";
 import { abilityMod, enteredScore } from "../lib/actor-read.mjs";
+import { proficiencyTermsReady } from "../lib/typed-modifiers.mjs";
 import { capacityStone, loadStone, movementBearing } from "../lib/capacity.mjs";
 import { ownSpeeds } from "../lib/movement-scales.mjs";
 import { conditionSet, forbiddenBy } from "../lib/conditions.mjs";
@@ -1563,6 +1564,7 @@ function throwCard({ crossing, entry, plan, read, roll, natural, stepped, fall, 
  */
 export async function throwFor(formation, actorId, { player = false, crossingId = null, beforeRoll = null, step = null, event = null, bill = true } = {}) {
   if (!game.user.isGM) return { ok: false, refused: "notGM" };
+  await proficiencyTermsReady();
   const crossing = readCrossing(formation);
   if (!crossing) return { ok: false, refused: "closed" };
   if (crossingId !== null && crossingId !== crossing.id) return { ok: false, refused: "stale" };
@@ -1746,6 +1748,7 @@ async function payCrossing(formationId, crossingId) {
  * @returns {Promise<{thrown: number, left: number, messages: object[]}>}
  */
 export async function throwAll(formation, { asUser = game.user } = {}) {
+  await proficiencyTermsReady();
   const crossing = readCrossing(formation);
   const out = { thrown: 0, left: 0, messages: [] };
   if (!crossing || crossing.kind === JUMP_KIND || !game.user.isGM) return out;
@@ -1793,6 +1796,7 @@ export async function throwAll(formation, { asUser = game.user } = {}) {
  */
 export async function setPace(formation, actorId, pick, { player = false, crossingId = null } = {}) {
   if (!game.user.isGM) return { ok: false, refused: "notGM" };
+  await proficiencyTermsReady();
   const crossing = readCrossing(formation);
   if (!crossing) return { ok: false, refused: "closed" };
   if (crossingId !== null && crossingId !== crossing.id) return { ok: false, refused: "stale" };
@@ -2255,6 +2259,7 @@ function landingEntry(formation, actorId, { judge = true } = {}) {
  *   `absence` (a figure was never imported) or the row's refusal reason
  */
 export async function landFor(formation, actorId, { event = null, judge = true, beforeRoll = null } = {}) {
+  await proficiencyTermsReady();
   const { crossing, seen, refused } = landingEntry(formation, actorId, { judge });
   if (refused) return { ok: false, refused };
   if (!seen.landing.needed) return { ok: false, refused: "noSave" };
@@ -2309,6 +2314,7 @@ export async function landFor(formation, actorId, { event = null, judge = true, 
  *   press) the row's refusal reason; `step` is the state the record was written to, absent where nothing was written
  */
 export async function reportLanding(formation, actorId, footing, { judge = true } = {}) {
+  await proficiencyTermsReady();
   const { crossing, seen, refused } = landingEntry(formation, actorId, { judge });
   if (refused) return { ok: false, refused };
   if (!judge) {
@@ -2614,6 +2620,7 @@ function jumpCard({ seen, result, face, save, over }) {
  */
 export async function jumpFor(formation, actorId, { step = "attempt", player = false, crossingId = null, beforeRoll = null, event = null } = {}) {
   if (!game.user.isGM) return { ok: false, refused: "notGM" };
+  await proficiencyTermsReady();
   const crossing = readCrossing(formation);
   if (!crossing) return { ok: false, refused: "closed" };
   if (crossingId !== null && crossingId !== crossing.id) return { ok: false, refused: "stale" };

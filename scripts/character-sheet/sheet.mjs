@@ -79,6 +79,7 @@ import { serviceNodes, serviceReads } from "../henchmen/engine/service-tree.mjs"
 import { ORG_ACTIONS, serviceChartContext, serviceLocationsContext } from "../lib/org-chart-ui.mjs";
 import { getManager } from "../henchmen/acks-adapter.mjs";
 import { inService } from "../lib/actor-read.mjs";
+import { spellSourcesReady } from "../lib/spell-sources.mjs";
 import { openStashDialog } from "../location/apps/stash-dialog.mjs";
 import { setPinnedPlace, pinnedPlaces } from "../location/reach.mjs";
 import { setDown } from "../location/ground.mjs";
@@ -401,6 +402,8 @@ export class AcksCharacterSheet extends FrameMixin(PicksMixin(HandlebarsApplicat
     // A class evicted from its pack is loaded back before anything reads it:
     // the snapshot, the tabs and the casting strip all deref `classItem.system`.
     await classForActorAsync(actor);
+    // The Rolls tab lists the throws a self-cast would grant, which read what the castable-spell sources hold.
+    await spellSourcesReady(actor, { viewer: game.user });
     const snap = snapshotFrame(actor);
     snap.trader = traderTabShown(actor);
     const frame = buildFrameModel(snap, {

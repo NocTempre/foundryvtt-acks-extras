@@ -152,7 +152,7 @@ import {
 } from "./status-effects.mjs";
 import { installRollGates } from "./roll-gates.mjs";
 import { countsOnce, installRollMods, ownSaveParts, partHolds, recordImmunity, recordParts, registerItemBonusSource, rollModsOf, throwResolution } from "./roll-mods.mjs";
-import { availableRollMods, castableSpells, registerSpellReach, registerSpellSource, spellRefOf, SPELL_CAPACITY } from "./spell-sources.mjs";
+import { availableRollMods, castableSpells, registerSpellReach, registerSpellSource, spellSourcesReady, spellRefOf, SPELL_CAPACITY } from "./spell-sources.mjs";
 import { StatusPaletteMenu, openStatusPalette, refreshStatusPalette } from "./apps/status-palette-app.mjs";
 import {
   SETTING_MANAGE_VISION,
@@ -209,7 +209,7 @@ const localImpl = Object.freeze({
    * The imported library, wherever it lives (library.mjs): `libraryItems` /
    * `libraryActors` / `libraryDocs(type)` read the sidebar AND the importer's
    * world packs, `whenReady()` awaits the Item documents the ready warm loads
-   * (the `WARM_ITEM_TYPES` sub-types, by id),
+   * (the `WARM_ITEM_TYPES` sub-types, by id; none are named now),
    * `loadLibrary(types)` awaits the whole shelves of any types (the actor,
    * roll table and journal shelves are loaded only by it), and `libraryDocsWhere(type,
    * match)` reads only the documents a test on the index row picks, with no
@@ -524,11 +524,14 @@ const localImpl = Object.freeze({
    * `castableSpells(actor, {viewer, kinds})` is the merged answer, one entry per
    * spell, and `availableRollMods(actor, {viewer})` the parts those casts would
    * write, in `rollMods.rollModsOf`'s entry shape, for `recordParts`' `entries`
-   * option. `spellRefOf(spell, twin)` is a spell's identity.
+   * option. `spellSourcesReady(actor, {viewer, kinds})` awaits what the sources
+   * and the reach read, for a caller that can wait before it asks.
+   * `spellRefOf(spell, twin)` is a spell's identity.
    */
   spellSources: {
     registerSpellSource,
     registerSpellReach,
+    spellSourcesReady,
     castableSpells,
     availableRollMods,
     spellRefOf,

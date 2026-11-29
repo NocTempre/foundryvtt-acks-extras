@@ -31,8 +31,9 @@
  * `spellcastingRows` gathers an actor's, and the cast matches them to a spell.
  * Foundry-free.
  */
+import { MODULE_ID } from "./constants.mjs";
 import { resolveLevelValue, scopeApplies, satisfies, abilitySlug, hasScope } from "./vocab.mjs";
-import { cookbookId, cookbookCite, byCookbookId } from "./library.mjs";
+import { cookbookId, cookbookCite, byCookbookId, libraryDocsWhere } from "./library.mjs";
 import { itemHasCapability } from "./capabilities.mjs";
 import { RELEASED_SAVE_KEYS } from "./actor-compat.mjs";
 import { LIGHT_LEVELS, lightAtLeast, lightLevelOf } from "./light.mjs";
@@ -520,6 +521,23 @@ export function proficiencyRows(actor, { token, pattern, defId } = {}) {
     cite: cookbookCite(defId || cookbookId(holder)),
     itemId: holder.id ?? null,
   };
+}
+
+/**
+ * Resolves once the imported definition of every `PROFICIENCY_QUERIES`
+ * proficiency is held, in one narrow read, so `proficiencyTerm` finds the figure
+ * a holder's own row lacks. A caller that can wait awaits it before it builds a
+ * row or a roll that reads a term. A read that fails is reported by the library
+ * and leaves the term blank, as an unimported definition does.
+ * @returns {Promise<void>}
+ */
+export async function proficiencyTermsReady() {
+  const ids = new Set(Object.values(PROFICIENCY_QUERIES).map((q) => q.defId));
+  try {
+    await libraryDocsWhere("Item", (row) => ids.has(cookbookId(row)) && !row.flags?.[MODULE_ID]?.templatePart);
+  } catch {
+    /* the term reads as it does with the definition not imported */
+  }
 }
 
 /**
