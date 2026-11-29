@@ -4863,6 +4863,8 @@
       "both": "Two ways of knowing the country, and they compound.",
       "result": "Threw {total} against {target}+.",
       "botched": "The throw failed automatically (RR ch. 6, Navigation).",
+      "noBand": "No automatic-failure result is imported, so the total alone decided ({page}).",
+      "page": "RR p.275",
       "kept": "They are where they think they are.",
       "lost": "They have strayed, and do not know it.",
       "weather": "The weather: {value}",

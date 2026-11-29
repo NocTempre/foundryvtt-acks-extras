@@ -416,8 +416,8 @@ Hooks.once("init", () => {
   // no throw is made, and with no dice no distance is rolled.
   expectTables(DELVE_ENCOUNTER_DOC, ["die", "every", "target", "distance"]);
   // The journey's registry tables: getting lost, encounter frequency and the
-  // navigation bonus.
-  expectTables(TRAVEL_DOC, ["gettingLost", "encounterFrequency", "navigationBonus"]);
+  // navigation bonus and the natural result that fails the navigation throw.
+  expectTables(TRAVEL_DOC, ["gettingLost", "encounterFrequency", "navigationBonus", "navigationFailure"]);
   // The sky's generator, speed factors and condition effects (`weather-effects.mjs`).
   expectTables(WEATHER_DOC, [
     "climateModifiers",

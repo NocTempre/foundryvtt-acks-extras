@@ -1182,13 +1182,24 @@ export function landNavigationSpec(formation) {
   const targets = readTable(TRAVEL_DOC, "gettingLost");
   const target = Number(targets?.[t.ground]);
   const competence = navigationCompetence(formation);
+  const failMax = navigationFailMax();
   // The sky's signed modifier on the throw (RR 277-279), from the party's own
   // weather and ground; 0 while the effects table is unimported.
   const weather = throwPenalty(weatherEffects(conditionsOf(t.weather), { terrain: t.ground }), "navigation");
   if (!Number.isFinite(target)) {
-    return { throws: true, target: null, missing: "gettingLost", terrain: t.ground, competence, weather };
+    return { throws: true, target: null, missing: "gettingLost", terrain: t.ground, competence, weather, failMax };
   }
-  return { throws: true, target, terrain: t.ground, competence, weather };
+  return { throws: true, target, terrain: t.ground, competence, weather, failMax };
+}
+
+/**
+ * The highest natural result that fails the navigation throw whatever the
+ * bonus, from the travel document's `navigationFailure` row; null where it is
+ * not imported, and the throw is then decided by its total alone.
+ */
+export function navigationFailMax() {
+  const n = numOrNull(readTable(TRAVEL_DOC, "navigationFailure")?.failMax);
+  return n != null && Number.isInteger(n) && n >= 0 ? n : null;
 }
 
 /**
@@ -1204,8 +1215,9 @@ export async function rollStrayFace() {
 
 /**
  * The day's navigation throw: a d20 against the terrain's imported target,
- * plus the marching order's competence and the sky's modifier; an unmodified 1
- * fails whatever the bonus.
+ * plus the marching order's competence and the sky's modifier; a natural
+ * result inside the imported failure band (`navigationFailMax`) fails whatever
+ * the bonus, and with none imported the total alone decides.
  *
  * Returns `{throws: false}` untouched when a road or river carries the party,
  * and `{missing}` when the target was never imported. It reports and writes
@@ -1219,7 +1231,7 @@ export async function rollLandNavigation(formation) {
   const formula = bonus > 0 ? `1d20 + ${bonus}` : bonus < 0 ? `1d20 - ${Math.abs(bonus)}` : "1d20";
   const roll = await new Roll(formula).evaluate();
   const natural = roll.dice?.[0]?.results?.[0]?.result ?? null;
-  const botched = natural === 1;
+  const botched = spec.failMax != null && natural != null && natural <= spec.failMax;
   return {
     ...spec,
     rolled: true,
