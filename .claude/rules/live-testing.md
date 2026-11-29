@@ -1,3 +1,7 @@
+---
+paths:
+  - "tools/live/**"
+---
 # Live testing (canonical — every other statement points here)
 
 Read this before any live test, live check, or release gate. A release's live
