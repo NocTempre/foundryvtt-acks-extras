@@ -228,7 +228,8 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
     if (this.#busy) return;
     if (!game.user?.isGM) return ui.notifications.warn(notice("manager.gmOnly"));
     if (!host?.api) return ui.notifications.warn(notice("manager.notReady"));
-    this.#busy = loc("manager.running", { what: label });
+    // The running line adds its own ellipsis, so one a step label carries is dropped.
+    this.#busy = loc("manager.running", { what: String(label).replace(/\s*(…|\.{3})\s*$/u, "") });
     await this.render();
     try {
       await fn();

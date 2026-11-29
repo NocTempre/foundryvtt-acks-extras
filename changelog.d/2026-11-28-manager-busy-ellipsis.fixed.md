@@ -1,0 +1,1 @@
+- **The Manager's busy line no longer doubles its ellipsis.** While a step runs, the line under the tabs of Settings tab → Game Settings → ACKS II — Extras → Manage imports read "Running Importing organisations as factions……"; it now reads "Running Importing organisations as factions…" for every step.
