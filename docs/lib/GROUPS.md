@@ -191,9 +191,8 @@ items `gen.carry` gives it.
 A stack's row can also carry a press for the item, drawn from a second slot:
 `registerStackRowControl(fn)`, where `fn(group, stack)` answers `{key, line, lineTip,
 label, tip, icon, variant, disabled, gate, press}` entries (a blank `label` draws the line
-alone). The sheet draws them only where `canPressControl` answers true (`canDeploy`, or the
-group's ownership alone for `gate: "owner"`) and runs a pressed one
-by `pressStackRowControl`, which reads the slot again by `key`. monsters fills it
+alone). The sheet draws them only where `canPressControl` answers true (`canDeploy`, or
+ownership for `gate: "owner"`) and runs a pressed one by `pressStackRowControl`, which reads the slot again by `key`. monsters fills it
 (`scripts/monsters/carry-press.mjs`; the decisions are `carry-press-logic.mjs`) with
 "{n} carry {item}" for each `gen.carry` row whose item the carrier runs.
 
