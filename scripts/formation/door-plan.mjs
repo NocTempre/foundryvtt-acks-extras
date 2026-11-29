@@ -174,6 +174,7 @@ function bashItem(door, basher, partner, result) {
     detail: parts,
     total: result.total,
     target: result.plan.target,
+    targetTooltip: loc("doors.tip.needsThrow", { name: basher.name, target: result.plan.target, page: loc("doors.page.throw") }),
     outcome,
     emphasis: result.success ? "success" : "failure",
   }, { roll: result.roll });
