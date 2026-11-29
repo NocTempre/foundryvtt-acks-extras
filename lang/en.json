@@ -8891,6 +8891,7 @@
   "ACKS-FORMATION.scaling.encounter": "Encounter",
   "ACKS-FORMATION.scaling.flavor": "Wandering monster, off its floor",
   "ACKS-FORMATION.scaling.line": "A level {monster} table drawn on dungeon level {dungeon}: {steps} step(s) {direction}. Number appearing x{multiplier}; reaction {reaction}.",
+  "ACKS-FORMATION.scaling.lineNoRate": "A level {monster} table drawn on dungeon level {dungeon}: {steps} step(s) {direction}. Number appearing left as rolled (JJ p. 36); reaction {reaction}.",
   "ACKS-FORMATION.scaling.deeper": "deeper",
   "ACKS-FORMATION.scaling.shallower": "shallower",
   "ACKS-FORMATION.scaling.levelLabel": "Monster level",

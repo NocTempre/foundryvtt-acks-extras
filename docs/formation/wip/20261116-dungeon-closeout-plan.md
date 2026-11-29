@@ -288,7 +288,6 @@ Each importer half sits directly before its reader.
 | 5 | Turn plan: a door within reach. No door reader exists beside traps' `knownPlacementsNear`; it never lists a secret door to a player. | new surface, topic | S to M | nothing | "The turn plan" |
 | 6 | Turn plan: battering as a plan choice. `turn-plan.mjs` `BATTER_KEY` has no length and opens no door. | new surface, topic | S | 4, 5 | "The turn plan" |
 | 7 | ROADMAP §1: Mapping's secret throw. `def.prof.mapping` carries no `rolls` spec, so a `kw:mapping` check would resolve no target; the importer half comes first (RR ch. 3, Mapping), then a Judge-only `PARTY_CHECKS` entry for mappers who can work (`mappersOf`). | new surface, topic | M | nothing | "The mapper", "The audit roll", a new step |
-| 9 | ROADMAP §6a: `encounter-scaling.mjs`. One more window in `delveEncounters`; `encounterShift` takes the rate as an argument. `announceShift` rolls a reaction of its own beside influence's; `district-influence.mjs` feeding `acksExtras.influenceModifiers` is the precedent. | printed-value move, two commits | M | nothing | "The wrong-floor shift" |
 | 10 | ROADMAP §6a: the zone schema's `max` on `encounter-zone.mjs` and `district-zone.mjs` fields. Both dice are already imported. | printed-value move, `main` | S | nothing | shares 9's |
 
 Routing follows `shared-tree.md`: rows 5, 6 and 7 are features and are built on

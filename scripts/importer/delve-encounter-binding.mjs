@@ -3,9 +3,10 @@
  * the scalar `die`, `every`, `target` and `distance` tables
  * formation/constants.mjs `importedEncounterCadence` reads.
  *
- * Two windows (JJ p. 36): the cadence sentences name the die, the turns
+ * Three windows (JJ p. 36): the cadence sentences name the die, the turns
  * between throws and the throw that meets a monster; the distance step names
- * the distance dice and their factor. A figure that did not read is left
+ * the distance dice and their factor; the level step names the share the
+ * number appearing changes by per step of dungeon level. A figure that did not read is left
  * absent and nothing is defaulted. No value ships.
  */
 import { MODULE_ID } from "./constants.mjs";
@@ -13,7 +14,7 @@ import * as services from "../lib/services.mjs";
 import { getLayer, PRIORITY } from "../lib/tables.mjs";
 import { DELVE_ENCOUNTER_DOC } from "../formation/constants.mjs";
 import { assembledDoc } from "./produces.mjs";
-import { firstSentence } from "./formation-binding.mjs";
+import { firstSentence, parseShareOf } from "./formation-binding.mjs";
 import { parseCount } from "./survival-binding.mjs";
 
 /** The engine doc both halves agree on (formation/module.mjs `expectTables`). */
@@ -21,7 +22,7 @@ export const DELVE_ENCOUNTER_DOC_ID = DELVE_ENCOUNTER_DOC;
 
 /** The engine tables this binding assembles, with the raw table each is read from. */
 export const PRODUCES = Object.freeze({
-  [DELVE_ENCOUNTER_DOC_ID]: { die: "cadenceProse", every: "cadenceProse", target: "cadenceProse", distance: "cadenceProse" },
+  [DELVE_ENCOUNTER_DOC_ID]: { die: "cadenceProse", every: "cadenceProse", target: "cadenceProse", distance: "cadenceProse", levelRate: "cadenceProse" },
 });
 
 /** Dice as prose prints them, with an optional trailing factor. */
@@ -77,6 +78,7 @@ export function assembleDelveEncounterTables(raw = {}) {
     every: parseEvery(window),
     target: parseTarget(window),
     distance: parseDice(raw.cadenceProse?.distance, { factor: true }),
+    levelRate: parseShareOf(raw.cadenceProse?.levelRate),
   };
   return Object.fromEntries(Object.entries(read).filter(([, value]) => value != null));
 }

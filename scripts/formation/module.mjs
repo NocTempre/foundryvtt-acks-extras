@@ -415,8 +415,9 @@ Hooks.once("init", () => {
     "bashSpikePenalty", "doorSpikeMax", "bashBotchBand", "bashReboundDamage",
   ]);
   // The delve's wandering throw (`getEncounterParams`): with no die and target
-  // no throw is made, and with no dice no distance is rolled.
-  expectTables(DELVE_ENCOUNTER_DOC, ["die", "every", "target", "distance"]);
+  // no throw is made, and with no dice no distance is rolled; with no
+  // `levelRate` a wrong-floor table's number appearing is not scaled.
+  expectTables(DELVE_ENCOUNTER_DOC, ["die", "every", "target", "distance", "levelRate"]);
   // The journey's registry tables: getting lost, encounter frequency and the
   // navigation bonus and the natural result that fails the navigation throw.
   expectTables(TRAVEL_DOC, ["gettingLost", "encounterFrequency", "navigationBonus", "navigationFailure"]);

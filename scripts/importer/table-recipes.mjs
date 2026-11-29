@@ -1336,6 +1336,9 @@ const SHARED_TABLE_RECIPES = {
         values: [
           { key: "cadence", find: "make an encounter throw of", take: "window", span: 110 },
           { key: "distance", find: "start by rolling", take: "window", span: 40 },
+          // The number appearing's change per step between the dungeon level
+          // and the table's monster level (`encounter-scaling.mjs`).
+          { key: "levelRate", find: "decrease this roll by", take: "window", span: 20 },
         ],
       },
     },

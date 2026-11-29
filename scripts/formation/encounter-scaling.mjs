@@ -1,13 +1,15 @@
-/* global game, Roll */
+/* global game, foundry, Roll */
 /**
  * A wandering monster met on the wrong floor (JJ p. 36). A random encounter
  * table is written for a monster level; when the dungeon level it is drawn
  * on differs, the number appearing and the reaction roll both shift with
- * the difference, in exact opposite amounts, so one subtraction drives
- * both.
+ * the difference: the reaction by the difference itself, the number by the
+ * imported share per step (`importedLevelRate`), so one subtraction drives
+ * both. With no share imported the number is left as rolled.
  */
 import { postToJudges } from "../lib/roll-audience.mjs";
-import { MODULE_ID } from "./constants.mjs";
+import { citeOf } from "../lib/tables.mjs";
+import { DELVE_ENCOUNTER_DOC, MODULE_ID, importedLevelRate } from "./constants.mjs";
 
 const LANG_PREFIX = "ACKS-FORMATION.scaling";
 
@@ -46,16 +48,21 @@ export function shiftSources(named, results = []) {
  * from. Steps are counted from the MONSTER's level to the DUNGEON's, so a
  * positive number means the party has gone deeper than the table assumes.
  *
- * @returns {{steps: number, multiplier: number, reaction: number, matched: boolean}}
+ * @param {object} [o]
+ * @param {number|null} [o.rate] the share the number appearing changes by per
+ *   step, a fraction above 0 and at most 1 (`importedLevelRate`); null leaves
+ *   `multiplier` null and the number unscaled
+ * @returns {{steps: number, multiplier: number|null, reaction: number, matched: boolean}}
  */
-export function encounterShift({ dungeonLevel = 0, monsterLevel = 0 } = {}) {
+export function encounterShift({ dungeonLevel = 0, monsterLevel = 0, rate = null } = {}) {
   const d = Number(dungeonLevel) || 0;
   const m = Number(monsterLevel) || 0;
   // Without both levels there is nothing to compare, and an encounter must
   // never be silently scaled by a missing number.
   if (!d || !m) return { steps: 0, multiplier: 1, reaction: 0, matched: false };
   const steps = d - m;
-  const multiplier = steps >= 0 ? 1.5 ** steps : 0.5 ** -steps;
+  const share = Number(rate);
+  const multiplier = !(share > 0 && share <= 1) ? null : steps >= 0 ? (1 + share) ** steps : (1 - share) ** -steps;
   // `-steps` on a level match is negative zero, which prints as "-0" on the
   // card and reads as a penalty nobody applied.
   return { steps, multiplier, reaction: steps === 0 ? 0 : -steps, matched: true };
@@ -64,7 +71,7 @@ export function encounterShift({ dungeonLevel = 0, monsterLevel = 0 } = {}) {
 /** The number actually encountered, rounded up as the book rounds it. */
 export function scaleNumber(rolled, shift) {
   const n = Math.max(0, Number(rolled) || 0);
-  if (!shift?.matched || !n) return n;
+  if (!shift?.matched || !n || shift.multiplier == null) return n;
   return Math.max(1, Math.ceil(n * shift.multiplier));
 }
 
@@ -74,7 +81,7 @@ export function scaleNumber(rolled, shift) {
  * count, and the adjustment is the Judge's to apply.
  */
 export async function announceShift(table, { dungeonLevel, monsterLevel } = {}) {
-  const shift = encounterShift({ dungeonLevel, monsterLevel });
+  const shift = encounterShift({ dungeonLevel, monsterLevel, rate: importedLevelRate() });
   if (!shift.matched || !shift.steps) return shift;
 
   // The reaction roll is worth making here — it is a 2d6 the Judge would
@@ -86,17 +93,23 @@ export async function announceShift(table, { dungeonLevel, monsterLevel } = {}) 
   await postToJudges({
     speaker: { alias: table?.name ?? game.i18n.localize(`${LANG_PREFIX}.encounter`) },
     flavor: game.i18n.localize(`${LANG_PREFIX}.flavor`),
-    content: `<p>${game.i18n.format(`${LANG_PREFIX}.line`, {
+    content: `<p>${game.i18n.format(`${LANG_PREFIX}.${shift.multiplier == null ? "lineNoRate" : "line"}`, {
       monster: monsterLevel,
       dungeon: dungeonLevel,
       steps: Math.abs(shift.steps),
       direction: game.i18n.localize(`${LANG_PREFIX}.${shift.steps > 0 ? "deeper" : "shallower"}`),
-      multiplier: fraction(shift.multiplier),
+      multiplier: shift.multiplier == null ? "" : `<span data-tooltip-text="${foundry.utils.escapeHTML(rateProvenance())}">${fraction(shift.multiplier)}</span>`,
       reaction: shift.reaction > 0 ? `+${shift.reaction}` : shift.reaction,
     })}</p>${await reaction.render()}`,
     rolls: [reaction],
   });
   return { ...shift, reactionTotal: reaction.total };
+}
+
+/** Where the per-step share came from, for the multiplier's tooltip: the page it was imported from, or a Judge's override. */
+function rateProvenance() {
+  const cite = citeOf(DELVE_ENCOUNTER_DOC, "levelRate");
+  return game.i18n.format(`ACKS-FORMATION.chat.cadenceFrom.${cite ? "import" : "override"}`, { cite });
 }
 
 /** 2.25 → "2 1/4"-ish; the book writes these as repeated halves, so show both. */

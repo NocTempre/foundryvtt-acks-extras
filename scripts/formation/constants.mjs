@@ -91,7 +91,8 @@ export const FLAG_TRAIL = "trail";
  * (JJ p. 36). Four scalar tables, so an override of one leaves the rest
  * imported: `die`, the encounter throw's dice; `every`, the turns between
  * throws; `target`, the throw that meets a wandering monster; `distance`, the
- * dice of the encounter distance in feet.
+ * dice of the encounter distance in feet; and `levelRate` (`importedLevelRate`),
+ * the share the number appearing changes by per level step.
  */
 export const DELVE_ENCOUNTER_DOC = "delveEncounters";
 
@@ -125,6 +126,18 @@ export function importedEncounterCadence() {
     target: positiveWhole(tables.target),
     distance: diceFormula(tables.distance),
   };
+}
+
+/**
+ * The imported share by which a wandering table's number appearing changes
+ * per step between the dungeon level and the table's monster level (JJ p. 36),
+ * as a fraction above 0 and at most 1; null where nothing imported it or a
+ * Judge's override is no such fraction. A Judge's override wins over the import.
+ */
+export function importedLevelRate() {
+  if (!hasTableDoc(DELVE_ENCOUNTER_DOC)) return null;
+  const n = Number(getTableDoc(DELVE_ENCOUNTER_DOC)?.tables?.levelRate);
+  return Number.isFinite(n) && n > 0 && n <= 1 ? n : null;
 }
 
 /** Special formation roles (marching order itself is the member list order). */
