@@ -6235,6 +6235,7 @@
   "ACKS-HENCHMEN.followers.rolled": "Follower grants rolled — see the GM chat card.",
   "ACKS-HENCHMEN.followers.cardTitle": "Followers arrive: {name} ({class})",
   "ACKS-HENCHMEN.influence.slanderLabel": "Slander against the party in {name} ({count})",
+  "ACKS-HENCHMEN.influence.slanderAt": "Slandered at {name} ({count})",
   "ACKS-HENCHMEN.influence.slanderTip": "{count} × {per} (RR 162)",
   "ACKS-HENCHMEN.influence.slanderPage": "RR 162",
   "ACKS-HENCHMEN.influence.pickSpeaker": "Who is speaking?",

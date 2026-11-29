@@ -714,3 +714,9 @@ ruling of the owner's, and it is put to the owner with the board.
   2026-11-14 ruling reads the role for every refusal, and `followerGate`
   already does so in this dialog. *Cost:* a Player sees the closed tables with
   no stated reason.
+
+## 2026-11-29 — A roll with no place lists the places that slander its speaker
+
+**Ruled:** a reaction roll opened with no place (a character sheet's own roll) carries, on a Judge's seat only, one note row per place whose slander counts against its speaker, "Slandered at <place> (n)", worth nothing; the Judge sets any figure by hand. A roll opened for a place keeps the row it pushes itself (`openInfluenceFor`), and a Player's seat gets no note.
+
+**Why.** RR 162 carries slander to further reaction rolls in the town, and a sheet roll names no town, so no row can state the figure; the roll's holder does not know the place, which is the case the modifier hook serves, so the ruling of 2026-09-16 (factions, "The slander row stays with its holder") stands for the rolls that hold a place. A note, not a figure: which town the speaker is in is the Judge's to say. *Counter (moderate):* the Judge could be left to look the slander up on each sheet. *Answer:* the note costs one row and a Judge opening a roll sees where it applies.

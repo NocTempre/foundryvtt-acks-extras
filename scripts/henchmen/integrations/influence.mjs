@@ -15,7 +15,8 @@
  * hiring throws (scripts/effects.mjs); influence rolls AGAINST managed
  * hirelings are logged into their HenchmanRecord.
  */
-import { MODULE_ID, EFFECT_DOMAINS } from "../constants.mjs";
+import { MODULE_ID, EFFECT_DOMAINS, LOCATION_TYPE } from "../constants.mjs";
+import { HOOKS } from "../../influence/constants.mjs";
 import { isPrimaryGM } from "../../lib/util.mjs";
 import HenchmanRecord from "../data/henchman-record.mjs";
 import * as adapter from "../acks-adapter.mjs";
@@ -253,6 +254,13 @@ export function registerInfluenceIntegration() {
       console.warn(`${MODULE_ID} | acksExtras.influenceRollComplete handling failed`, err);
     }
   });
+  Hooks.on(HOOKS.INFLUENCE_MODIFIERS, (context) => {
+    try {
+      pushSlanderNotes(context);
+    } catch (err) {
+      console.error(`${MODULE_ID} | slander notes failed`, err);
+    }
+  });
   console.log(`${MODULE_ID} | influence integration active (hostsModes: ${hostsModes()})`);
 }
 
@@ -273,6 +281,29 @@ function slanderRowsFor(roller, location) {
 }
 
 /**
+ * A zero row, which the roller drops, that marks a roll opened for one place:
+ * that roll carries its own place's slander row and takes no other place's note.
+ */
+const heldPlaceMark = (location) => ({ label: "", value: 0, heldPlace: location.uuid });
+
+/**
+ * On a Judge's seat, a roll opened with no place (the bare roll a character
+ * sheet opens, RR 162's further reaction rolls in the town) gets one note per
+ * place whose slander counts against its speaker, for the Judge to turn into a
+ * modifier by hand. A Player's seat gets none, and a roll hosted for a hiring,
+ * a loyalty or another page already holds its own.
+ * @param {{actor: Actor|null, mode: string|null, modifiers: object[]}} context
+ */
+export function pushSlanderNotes({ actor, mode, modifiers }) {
+  if (!game.user?.isGM || mode || !actor?.uuid || !Array.isArray(modifiers)) return;
+  if (modifiers.some((m) => m?.heldPlace)) return;
+  for (const location of game.actors.filter((a) => a.type === LOCATION_TYPE)) {
+    const count = location.system.slanderCountFor?.({ employerUuid: actor.uuid, characterUuid: actor.uuid }) ?? 0;
+    if (count > 0) modifiers.push({ label: game.i18n.format("ACKS-HENCHMEN.influence.slanderAt", { name: location.name, count }), value: 0, note: true, tip: game.i18n.localize("ACKS-HENCHMEN.influence.slanderPage") });
+  }
+}
+
+/**
  * Open the core influence roller for an employer with the location's slander
  * against whoever rolls injected (RR 162). The row is given as a function of
  * the roller, so dropping another actor onto the window swaps it for that
@@ -281,5 +312,5 @@ function slanderRowsFor(roller, location) {
 export function openInfluenceFor(employer, location = null, targetActor = null) {
   const api = influenceApi();
   if (!api) return null;
-  return api.open(employer, { targetActor, modifiers: ({ actor }) => slanderRowsFor(actor, location) });
+  return api.open(employer, { targetActor, modifiers: ({ actor }) => (location ? [heldPlaceMark(location), ...slanderRowsFor(actor, location)] : []) });
 }
