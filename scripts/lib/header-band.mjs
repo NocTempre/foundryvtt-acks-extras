@@ -47,8 +47,9 @@ function heldField(root, stale) {
 /**
  * Put focus, caret and uncommitted text back on the fresh band's field of the
  * same name. A value set by script is not a user edit, so the browser would
- * fire no `change` when the field is left; the text is committed from `blur`
- * instead, until the user leaves the field or commits it by hand.
+ * fire no `change` when the field is left or Enter is pressed; the text is
+ * committed from `blur` or Enter instead, until either commits it. Once the user
+ * types again the browser fires its own `change` on Enter.
  */
 function restoreField(header, band, held) {
   const field = band.querySelector(`[name="${CSS.escape(held.name)}"]`);
@@ -63,11 +64,17 @@ function restoreField(header, band, held) {
     hook.abort();
     if (field.value === field.defaultValue) ev.stopPropagation();
   }, { once: true, signal: hook.signal });
-  field.addEventListener("blur", () => {
+  const commit = () => {
     if (field.value === field.defaultValue) return;
     const Change = field.ownerDocument.defaultView?.Event ?? Event;
     field.dispatchEvent(new Change("change", { bubbles: true }));
-  }, { once: true, signal: hook.signal });
+  };
+  let typed = false;
+  field.addEventListener("input", () => { typed = true; }, { signal: hook.signal });
+  field.addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter" && !ev.isComposing && !typed) commit();
+  }, { signal: hook.signal });
+  field.addEventListener("blur", commit, { once: true, signal: hook.signal });
 }
 
 /**
