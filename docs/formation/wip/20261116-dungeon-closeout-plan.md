@@ -614,7 +614,6 @@ player seat wherever a finding names one; what the walk settles goes into
 | U8 | `main` | implementer | Keyboard routes and names: buttons where an `<a>` with no `href`, an `<img>` or a `<span>` takes the press; the map name shown only where `canOpen`; a lit state in text and in the toggle's name; `inert` glyphs. | §10 Frame 10; Order 1, 2, 3, 15; Kit 5, 6, 8 | U7 |
 | U9 | `main` | implementer | Refusals say why, on the surface: a reason beside take-out, detach and anchor; the Judge warned and let through where `toggleDetachMember` itself does not refuse. | §10 Order 13, 14; Kit 7 | U8 |
 | U10 | `main` | implementer | The Kit tab: a citation key for the light table's page, shown on a blank burn figure and on the light types; the tracked spell's record keeps where its count came from (`addSpell`, `adjustSpell`, the `spell` request) and the tooltip says it; labels on the add-spell inputs. | §10 Kit 1, 2, 3 | U9, S8 |
-| U12 | `main` | implementer | The band's focus and uncommitted name text kept across a re-render, with S7's `PressFocus`; an open description edit not rebuilt by a peer's write; the overline clock redrawn on `updateWorldTime` in dungeon mode. | §10 Band 2; Frame 12, 13 | U11, S7 |
 | U13 | `main` | implementer | The strip's combat figure by `acks-printed-value`: core's own encounter-movement reader first; the unread `combatSpeed` removed. `tools/test-strip.mjs`. | §10 the view's finding 1 | U2 |
 
 ### Phase 3c: the other dungeon windows
@@ -674,13 +673,13 @@ code as it then stands: a door within reach, then battering as a plan choice
 | `formation-tab-dungeon.hbs`, `formation-player-actions.hbs`, `formation-actions.mjs`, `formation-view.mjs` | S7, S8, U2, U4, U5, U7, U9, U10, U13, U19 |
 | `formation-tab-order.hbs`, `formation-tab-kit.hbs`, `formation-frame.hbs` | U2, U5, U7, U8, U9, U10 |
 | `frame-view.mjs`, `turn-engine.mjs` | U5, U10 |
-| `party-actor.mjs` | S7, U2, U7, U12 |
+| `party-actor.mjs` | S7, U2, U7 |
 | `skill-audit.mjs`, `party-rolls.mjs` | U14, U15, U20 |
 | `door-app.mjs` | U1, U3, U18 |
 | `trap-zone.mjs` | U16, §7's row 2 |
 | `player-requests.mjs` | S8, S13, S15, U10 |
 | `trapbreak-app.mjs` | S3, U1 |
-| `scripts/formation/module.mjs` | S1, S11, S13, U12, U17, and `topic/summons-formation` |
+| `scripts/formation/module.mjs` | S1, S11, S13, U17, and `topic/summons-formation` |
 | `styles/formation.css` | S7, U1, U2, U8, U14, U16 |
 | `lang/en.json` | nearly every slice, and `topic/cast-cell` |
 
@@ -778,7 +777,6 @@ and the journey tools (journey or settlement branches).
 | # | What | Where | Severity | Fix |
 |---|---|---|---|---|
 | 1 | The rest bar's tooltip `ACKS-FORMATION.frame.bar.restTitle` names the field and not the page its interval was imported from; with nothing imported (`frame.bar.restUnpriced`) it carries no page reference either | `frame-view.mjs` `bandBar`; `formation-band.hbs` bar block | degrades | U5 |
-| 2 | Core restores focus by finding the prior part inside the content box, and the sheet has moved the band into the window header: every re-render, a peer's write included, drops the Judge's focus and any uncommitted name text (inferred). A different mechanism from the Dungeon tab's finding 10 | `party-actor.mjs` `#moveBandIntoHeader`, `_preSyncPartState` | blocks a user | U12 |
 
 #### Frame
 
@@ -791,8 +789,6 @@ and the journey tools (journey or settlement branches).
 | 5 | VALUE: the elapsed time comes from `formatTurns`, which keeps a literal for a turn's length beside lib's `TURN_SECONDS`: two owners of one figure | `turn-engine.mjs` `formatTurns` | degrades | U5 |
 | 9 | Rail cells pass a string assembled at render through `data-tooltip`, where `data-tooltip-text` is asked for | `formation-cell.hbs`, both branches | cosmetic | U5 |
 | 10 | The warnings glyph is not `inert` | `formation-frame.hbs` warnings block | cosmetic | U8 |
-| 12 | The open description editor sits in the frame part, which re-renders on every write to the formations setting and on a member's hit-point or item change: an open edit is rebuilt from the saved source (inferred) | `formation-frame.hbs` reading block; `_onFirstRender` | degrades | U12 |
-| 13 | In dungeon mode the overline clock is not redrawn when world time moves with no formation write: the `updateWorldTime` hook refreshes party sheets only on a journey or in a city (inferred) | `module.mjs` `updateWorldTime` hook | cosmetic | U12 |
 
 #### Order tab
 

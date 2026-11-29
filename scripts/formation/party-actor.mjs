@@ -277,6 +277,9 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
   /** The debounced re-render the watch calls, made at first render. */
   #renderSoon = null;
 
+  /** Set by a press that redraws the frame's own readings: the next render replaces the frame even while the description editor is open. */
+  #forceFrame = false;
+
   /** Bumped by every `refreshAll`: the formation changes the sheets have been told of. */
   static #generation = 0;
 
@@ -424,7 +427,17 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
     const keep = new Set(framePartIds({ isGM: game.user.isGM, hasFormation: !!formation }));
     for (const id of Object.keys(parts)) if (!keep.has(id)) delete parts[id];
     if (parts.mode) parts.mode.template = `${T}/${MODE_TEMPLATES[travelOf(formation).mode] ?? MODE_TEMPLATES.delve}`;
+    // An open description editor lives in the frame part, and replacing the part
+    // destroys the edit in progress: the frame is left as drawn until the editor
+    // closes, unless a press of the frame's own asked for the redraw.
+    if (parts.frame && !this.#forceFrame && this.#editorOpen) delete parts.frame;
+    this.#forceFrame = false;
     return parts;
+  }
+
+  /** Whether the description editor is open with an edit that a redraw of the frame would lose. */
+  get #editorOpen() {
+    return this.#ui.editing && !!this.element?.querySelector("prose-mirror.acks-extras-party-sheet__editor[open]");
   }
 
   /**
@@ -601,9 +614,11 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
     const bands = [...this.element.querySelectorAll('[data-application-part="band"]')];
     const band = bands.find((b) => b.parentElement !== header) ?? bands[0];
     if (!header || !band) return;
+    const held = this.#heldBandField(bands.filter((b) => b !== band));
     for (const stale of bands) if (stale !== band) stale.remove();
     const controls = header.querySelector("button[data-action=toggleControls]");
     if (band.parentElement !== header) header.insertBefore(band, controls ?? null);
+    if (held) this.#restoreBandField(band, held);
     if (!band.dataset.guarded) {
       band.dataset.guarded = "1";
       for (const type of ["pointerdown", "dblclick"]) {
@@ -612,6 +627,54 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
         });
       }
     }
+  }
+
+  /**
+   * The band field that holds focus inside a stale band, with its caret and any
+   * text typed into it and not yet committed. Core finds a part's prior copy
+   * only inside the content box, so a band in the header is replaced by
+   * removal and the field would otherwise lose focus and its text. A node is
+   * told by `nodeType`, since a detached window builds its own.
+   */
+  #heldBandField(stale) {
+    const active = this.element.ownerDocument?.activeElement;
+    if (!active || active.nodeType !== 1 || !active.name || !stale.some((b) => b.contains(active))) return null;
+    const text = active.matches("input");
+    return {
+      name: active.name,
+      text,
+      dirty: text && active.value !== active.defaultValue,
+      value: active.value,
+      start: text ? active.selectionStart : null,
+      end: text ? active.selectionEnd : null,
+      direction: text ? active.selectionDirection : null,
+    };
+  }
+
+  /**
+   * Put focus, caret and uncommitted text back on the fresh band's field of the
+   * same name. A value set by script is not a user edit, so the browser would
+   * fire no `change` when the field is left; the text is committed from `blur`
+   * instead.
+   */
+  #restoreBandField(band, held) {
+    const field = band.querySelector(`[name="${CSS.escape(held.name)}"]`);
+    if (!field || field.disabled) return;
+    if (held.dirty) field.value = held.value;
+    field.focus({ preventScroll: true });
+    if (held.start !== null) {
+      try {
+        field.setSelectionRange(held.start, held.end, held.direction ?? undefined);
+      } catch {
+        // A field type without a caret keeps focus alone.
+      }
+    }
+    if (!held.dirty) return;
+    field.addEventListener("blur", () => {
+      if (field.value === field.defaultValue) return;
+      const Change = field.ownerDocument.defaultView?.Event ?? Event;
+      field.dispatchEvent(new Change("change", { bubbles: true }));
+    }, { once: true });
   }
 
   /**
@@ -637,12 +700,20 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
   _preSyncPartState(partId, newElement, priorElement, state) {
     super._preSyncPartState(partId, newElement, priorElement, state);
     state.picks = readPicks(priorElement);
+    // A redraw of the frame the Judge asked for while the editor was open keeps the text typed so far.
+    state.draft = partId === "frame" ? (priorElement.querySelector("prose-mirror.acks-extras-party-sheet__editor[open]")?.value ?? null) : null;
   }
 
   /** @override — and written into its replacement, so a redraw keeps the member or spell picked. */
   _syncPartState(partId, newElement, priorElement, state) {
     super._syncPartState(partId, newElement, priorElement, state);
     restorePicks(newElement, state.picks);
+    // The value is set below the setter, which would write the draft as a change; opening the editor draws it.
+    const editor = state.draft == null ? null : newElement.querySelector("prose-mirror.acks-extras-party-sheet__editor");
+    if (editor) {
+      editor._setValue(state.draft);
+      editor.open = true;
+    }
   }
 
   /**
@@ -705,12 +776,14 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
 
   static #onToggleKey() {
     this.#ui.keyOpen = !this.#ui.keyOpen;
+    this.#forceFrame = true;
     this.render();
   }
 
   /** Flip the saves rail's Magical toggle: window state only, so every seat holds it. */
   static #onToggleMagical() {
     this.#ui.magical = !this.#ui.magical;
+    this.#forceFrame = true;
     this.render();
   }
 
