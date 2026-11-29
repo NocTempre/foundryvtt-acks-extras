@@ -33,6 +33,7 @@ import { overlayGate } from "../settings.mjs";
 import { MODULE_ID, SETTINGS, ITEM_FLAGS } from "../constants.mjs";
 import { SHIELD_VARIANTS, STYLE } from "../config.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
+import { coreWeight6Of, stackCountOf } from "../../lib/item-model.mjs";
 
 /** Whether the `overlayShieldVariants` world setting is on. */
 export const overlayEnabled = overlayGate(SETTINGS.OVERLAY_SHIELD_VARIANTS);
@@ -155,9 +156,10 @@ export function shieldEnc6(item, actor = null) {
 
 /**
  * Correction to core's flat encumbrance sum for the shields an actor is
- * carrying, in `weight6`. Core adds each item's own `weight6`; a shield is
- * rated by variant and carry state instead, so the difference is contributed.
- * Only EQUIPPED shields are re-rated; one in a pack weighs what the item says.
+ * carrying, in `weight6`. Core adds each item's own `weight6` times its quantity
+ * (`coreWeight6Of`); a shield is rated by variant and carry state instead, each
+ * of a stack alike, so the difference is contributed. Only EQUIPPED shields are
+ * re-rated; one in a pack weighs what the item says.
  */
 export function shieldEncumbranceDelta6(actor) {
   if (!overlayEnabled()) return 0;
@@ -166,7 +168,7 @@ export function shieldEncumbranceDelta6(actor) {
     if (item.type !== ITEM_TYPE.armor || item.system?.type !== "shield" || !item.system?.equipped) continue;
     const want = shieldEnc6(item, actor);
     if (want == null) continue;
-    delta += want - Number(item.system?.weight6 ?? 0);
+    delta += want * (stackCountOf(item) ?? 1) - coreWeight6Of(item);
   }
   return delta;
 }
