@@ -1035,11 +1035,12 @@ Not built:
 
 ## Monster special components (the MM harvest), partly built
 
-The owner deferred this on 2026-11-19: "Defer, the MM imports already partially carry that data, and those need a full audit in general that I will dedicate a full pass to." On 2026-11-28 (T-0487) he ruled that the chapter-level figures are imported now and the procedure comes after the audit ("All recommended"). The `harvest` document's six chapter-level tables are built (`books/mm/table-recipes-harvest.mjs`, `harvest-binding.mjs`, `lib/harvest.mjs`). Left:
+The owner deferred this on 2026-11-19: "Defer, the MM imports already partially carry that data, and those need a full audit in general that I will dedicate a full pass to." On 2026-11-28 (T-0487) the owner ruled that the chapter-level figures are imported now and the procedure comes after the audit ("All recommended"). Left:
 - **Per-monster components.** The catalogue that follows those pages (a monster's components, their values and associated spell effects) waits for the owner's audit pass, which first decides what the existing monster imports already carry, so the harvest does not import it twice.
 - **Prerequisites read as rules.** The `prerequisites` rows keep each type's wording as printed. The page prints alternatives, ranks totalled across two proficiencies, a specialty and a body-state qualifier, and none of it is read into fields.
+- **Monster types as printed.** The `parts` and `prerequisites` keys are slugs of the whole printed label, brackets included, and are not folded onto `MONSTER_TYPES`.
 - **Kinds spelled alike.** `harvesting.freeParts` names the kinds any adventurer may take in the sentence's words and `parts` labels them in the grid's; the two do not spell a kind alike, and no alias is built.
-- **The identify target.** It is printed in the Revised Rulebook's proficiency entries, not on the MM pages, and is not imported.
+- **The identify target.** It is printed in the Revised Rulebook's proficiency entries (and RR ch. 4, Metamphora, is not read either), not on the MM pages, and is not imported.
 - **The procedure.** Who may harvest what, time, storage gates and identifying are scene-search's S7b and the formation turn plan. `lib/harvest.mjs` is not on the `lib` namespace, since nothing reads it yet.
 
 ## Importer tools on a seat that is not the Judge's
