@@ -336,7 +336,7 @@ export async function unlockPlan(formation, actorId) {
 /* -------------------------------------------- */
 
 /** The members who take part in the turn: in the party, not left behind, detached or down. */
-export function takingPart(formation) {
+function takingPart(formation) {
   return realMembers(formation)
     .filter((m) => !m.left && !m.detached)
     .filter((m) => {

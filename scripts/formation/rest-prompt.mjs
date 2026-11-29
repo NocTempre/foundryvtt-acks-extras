@@ -235,7 +235,9 @@ export class RestPromptApp extends HandlebarsApplicationMixin(ApplicationV2) {
       let state = loc(`state.${row.state}`);
       let tip = "";
       if (row.state === ROW_STATES.busy) {
-        state = loc("state.busy", { activity: activityLabel(entry.key), remaining: entry.remaining, turns: entry.turns ?? entry.remaining });
+        const turns = entry.turns ?? entry.remaining;
+        state = loc("state.busy", { activity: activityLabel(entry.key), remaining: entry.remaining, turns });
+        tip = game.i18n.format("ACKS-FORMATION.plan.entryTip", { remaining: entry.remaining, turns });
       } else if (row.state === ROW_STATES.endures) {
         tip = loc("tip.endures", { name: row.actor.name, cite });
       }
@@ -293,6 +295,7 @@ export class RestPromptApp extends HandlebarsApplicationMixin(ApplicationV2) {
         this.#note(actorId, planNote("refused", refused.reason, actor, turn)?.text);
       }
       if (!accepted.length) return void this.render();
+      if (!game.users.activeGM) return void ui.notifications.warn(game.i18n.localize("ACKS-FORMATION.request.noGM"));
       await requestPartyAction(formation.id, "plan", { actorIds: accepted, key: REST_KEY, turn });
       await this.close();
       return;
