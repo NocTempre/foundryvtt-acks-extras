@@ -1122,8 +1122,8 @@ const GIVE_REFUSALS = ["shut", "notCoin", "notPlace", "nothing", "notYours"];
  *
  * The payer must be in reach of the place (`coinReach`) and the Judge's own
  * payment is carried past a refusal and says so (`judge`, as in
- * `transferCoin`). A seat that does not own the place relays the whole payment
- * to the GM (`libGiveCoin`), which refuses a sender who does not own the payer
+ * `transferCoin`). A seat that does not own the place, or any seat while a GM
+ * is connected, relays the whole payment to the GM (`libGiveCoin`), which refuses a sender who does not own the payer
  * and never treats the relayed payment as the Judge's.
  * @param {object} opts
  * @param {Actor} opts.from  the payer
