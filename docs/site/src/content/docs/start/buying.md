@@ -22,7 +22,7 @@ Game Master needs one, and players join for free.
 
 :::note[Version]
 This module needs **Foundry v14 or later**, and the ACKS II game system at
-14.1.0 or later. See [Install](../install/) for the full requirements.
+14.2.0 or later. See [Install](../install/) for the full requirements.
 :::
 
 ## The ACKS II game system for Foundry

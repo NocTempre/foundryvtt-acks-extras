@@ -131,7 +131,7 @@ rest.
 
 The **Compendium Packs** sidebar tab keeps this module's compendium in an
 *ACKS II — Extras* folder, with the *ACKS Extras Macros* pack in a *Macros*
-folder inside it, rather than loose at the root among everything else
+folder and the *ACKS Extras Hazards* pack in a *Hazards* folder inside it, rather than loose at the root among everything else
 installed. The system's own packs stay in the system's own folders, and the
 packs the importer builds from your books are shelved in a *From your books*
 folder inside the module's.

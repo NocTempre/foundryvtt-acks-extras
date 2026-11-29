@@ -67,6 +67,9 @@ ways to take a row off:
 
 After every Delete, a strip at the top of the tab offers **Undo** until you reload the page.
 
+A card's **Out at** line, and **Recall**, leave out a place whose roster marks the
+group hidden when a player reads them; the Judge sees and recalls every place.
+
 Tick **Don't warn me before a Delete again** and later Deletes act at once, applying the tick as you left it. Turn
 the warning back on at Settings tab → Game Settings → ACKS II — Extras → **Warn before deleting chart rows**.
 
@@ -187,8 +190,12 @@ Books that describe a settlement's organisations bring them in as factions.
 The importer's **getting started** run has an organisations step: each one
 arrives as the kind the importer assigns it, seated at the place the book
 keys it to, with the people the book lists for it enrolled from whatever the
-world already holds. The quarters it controls arrive with the map: the maps
-step hands each organisation the regions its quarters became.
+world already holds. They stay on the book's shelf until you bring one in:
+**Compendium Packs** tab → the library's Actor compendium for the book's Judge
+shelf (its label ends "Judge — Actor") → right-click the organisation →
+**Import Entry**. The quarters it controls arrive with its map: they are
+controlled once the map is in the world ([a settlement's map](importer.md#a-settlements-map)),
+whichever comes first, and until then nobody hunts.
 
 Where the book prints a body's strength as a table, the step fills the
 faction's Strength table from your own copy of the page, and the step's

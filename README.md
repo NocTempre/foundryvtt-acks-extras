@@ -34,7 +34,7 @@ Update All**.
 | | |
 |---|---|
 | Foundry VTT | v14+ |
-| System | ACKS II (`acks`) 14.1.0+ |
+| System | ACKS II (`acks`) 14.2.0+ |
 | [lib-wrapper](https://github.com/ruipin/fvtt-lib-wrapper) | v1.12.0+ — wraps core roll methods |
 | [socketlib](https://github.com/manuelVo/foundryvtt-socketlib) | v1.1.0+ — routes GM-only writes so players can act without ownership grants |
 | Your own ACKS II PDFs | Only for importing. The importer reads them in the browser; a book leaves your machine only if the GM puts it on your own Foundry server for the table. Everything else works without them |
@@ -401,7 +401,7 @@ party hunted in those quarters, so the district's hunted table answers there; an
 an optional setting lets standing move a market's class for one recruiter. The
 influence roller also fills its social status row from the ranks of the two
 people talking. Adventure books that describe a settlement's organisations import
-them as factions seated in their quarter.
+them as factions seated in their quarter, on the book's shelf until you bring one in.
 
 Guide: [Factions, standing and status](https://noctempre.github.io/foundryvtt-acks-extras/guides/factions/).
 

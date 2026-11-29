@@ -327,6 +327,16 @@ book prints. Compare the stat block before assuming a typo.
 
 *Where everything lands: a set of compendiums per SERIES, so another game's creatures never share a shelf with the ACKS ones.*
 
+### A beastman family's kits
+
+Importing a beastman family (with the Revised Rulebook's rules tables read) files
+one kit bundle per breed and troop type in **Compendium Packs** tab → the
+library's Item compendium → *Kits* folder. A bundle lists the library items its
+troop row's own words name, with the row's figures and the breeds, ranks and
+troop type it suits. A word no imported item answers is left out and named in the
+browser console; importing the family again once the equipment is imported links
+it and adds no second bundle. The template's Kit cells name their bundle.
+
 ### A community book's own shelf
 
 A book from outside the ACKS II line files its classes and powers on its own
@@ -681,7 +691,8 @@ above).
 On the **Tools** tab, **Clear unused…** opens Clear Unused. It lists what would
 go and what stays, each kept row with its reason (*A player can see it*).
 **Keep** moves a row to the kept list, and **Let go** undoes that. **Remove N**
-deletes the list, from the active Judge's seat only. A map comes back by Take
+deletes the list, from the active Judge's seat only, after recomputing it, and
+removes only what is still on the list you saw. **Scan again** recounts. A map comes back by Take
 out with its places; an organisation comes back by **Import Entry** (above) or
 the Adventure's **Import**.
 
@@ -701,7 +712,9 @@ level, scores, hit points, proficiencies by kind, abilities, inventory) is
 made a character the same way. Class and general proficiencies go in their
 own rows, the inventory is worn and the coin counted, and the paragraph about
 the person is the biography, before the as-printed block. A proficiency your
-library lacks is imported from your open books first.
+library lacks is imported from your open books first, and so is each spell the
+line or the spellbook names; one no open book prints is listed as missing in the
+biography.
 
 ![](../releases/v11.8.0/importer-character-writeup.png)
 

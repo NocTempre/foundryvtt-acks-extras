@@ -19,9 +19,10 @@ Choose what you are looking for under **Searching for**:
 
 - **Adventuring henchmen (general)** — the general post; covers the whole
   henchman market.
-- **Henchmen by level** — offered to the Judge only, who is warned that it is
-  this module's own narrower search and not one of the book's listed search
-  types; the level is capped by the employer's (RR 168).
+- **Henchmen by level** — a paid search like the general one, which a player can
+  post for a character they own. Posting it shows a notice that it is this
+  module's own narrower search and not one of the book's listed search types;
+  the level is capped by the employer's (RR 168).
 - **Henchman of a specific class**, optionally at a level — a directed search
   (JJ 118).
 - **Henchman with a proficiency** and **Recruit: by class proficiency** —
@@ -97,6 +98,12 @@ untouched. The heads who accept join as one hireling of that count, and the
 signing bonus is paid per head.
 
 ![](../releases/v11.4.0/henchmen-bulk-offer.png)
+
+**Hire as Group**, on the Mercenaries tab, assembles available troops and an
+optional officer into one stacked unit. With an officer chosen, the unit takes
+that title's morale modifier and leads at that title's level, both read from
+your Revised Rulebook with the rules tables (RR 171); a title the page does not
+print leaves the modifier blank and the level the employer's.
 
 Candidates are plain records until this moment — a Class I market can roll
 hundreds of them, and creating hundreds of actors would be unusable.
@@ -270,7 +277,12 @@ your own character when nothing is selected.
 - **Obedience Check (Selected)** rolls an obedience check for the selected
   hireling.
 - **Generate Followers (Selected)** opens the followers dialog for the selected
-  character.
+  character. Its classes, grants and troop tables are read from your Revised
+  Rulebook with the rules tables, and with no book connected the dialog stays
+  closed. Pick the class and, below it, a **Troop table** (a player can pick only
+  another of the class's own tables); a class that gains no troops stands on "No type rolled". The
+  card names the die each troop type was rolled on, and hovering a figure gives
+  its formula and page.
 - **Recruit Monster (Targeted)** recruits the targeted monster for the selected
   character, as a captive or by an offer; it asks which first.
 - **Process Recruitment Time Now** advances every place's postings by the time

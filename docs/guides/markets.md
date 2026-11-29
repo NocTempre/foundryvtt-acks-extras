@@ -319,7 +319,9 @@ resolve as game time passes:
    reaction effects set the Judge's throw against the imported bands, which
    decides how many demand modifiers you learn, and whether they are true;
    what you learn lands as a market report (RR 373). The bribe is paid to
-   the market as the day is posted, whatever the day brings.
+   the market as the day is posted, whatever the day brings. From a player's
+   seat the throw is secret: the card goes to the Judges and the player sees
+   `???` in its place.
 3. **Solicit** a merchandise type — opens base stones × impact to trade and
    reveals the month's price (rolled once per type per month).
 4. **Trade merchandise** — buy or sell stones against your solicitation,
@@ -391,4 +393,10 @@ listed as partial.
 Imports, commissions, searches, and venture days all resolve when world
 time advances (any worldTime clock), on the GM's client — or the **Process
 due work** button on the Trade tab, which the Judge always has and an owner
-has while something of theirs is pending.
+has while something of theirs is pending. A place is written only when
+something in it came due.
+
+While a Judge is connected, every write to a market (a purchase, a sale, an
+import order, a commission, a search, a venture day posted or withdrawn,
+leaving the market) goes through the Judge's seat, one market at a time in the
+order the seats asked, so two seats working one market do not undo each other.
