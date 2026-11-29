@@ -178,23 +178,3 @@ export function associateLabels(root, { seed } = {}) {
   }
   return bound;
 }
-
-/**
- * `associateLabels` for what an application just rendered. A re-render of some
- * of its parts replaces only those parts' HTML, so the parts left standing are
- * bound already and only the replaced ones are walked; a first render, or a
- * part that cannot be found, walks the whole window.
- *
- * @param {ApplicationV2} app
- * @param {HTMLElement} element  The window's root element.
- * @param {object} [options]     The render options the hook passes.
- * @returns {number} How many labels were bound.
- */
-export function associateRendered(app, element, options = {}) {
-  const parts = options?.parts;
-  if (!options?.isFirstRender && Array.isArray(parts) && parts.length && element?.querySelectorAll) {
-    const named = parts.map((id) => element.querySelector?.(`[data-application-part="${CSS.escape(String(id))}"]`));
-    if (named.every(Boolean)) return named.reduce((n, part) => n + associateLabels(part, { seed: app.id }), 0);
-  }
-  return associateLabels(element, { seed: app.id });
-}
