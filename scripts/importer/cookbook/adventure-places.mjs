@@ -3,7 +3,7 @@
  * The facade ../cookbook.mjs re-exports what the rest of the module imports by name.
  */
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
-import { bookText, entryText, entryTable, escapeText, keepParagraphs } from "../prose.mjs";
+import { bookText, entryText, entryTable, escapeText, keepParagraphs, sumsUpdate } from "../prose.mjs";
 import { bindPatch, claimIds, placePairs, rowBlockPatch, siteNamePatch, takeoverPatch } from "../place-pair.mjs";
 import { unrepaired, unstampedTwins } from "../refresh.mjs";
 import { coversFigure, decides, heldEdit } from "../held-edits.mjs";
@@ -303,7 +303,8 @@ export async function cookbookImportPoiPlaces({ books = null, ids = null, quiet 
         continue;
       }
       if (overview) {
-        await district.update({ "system.notes": entryText(node, id, e.cite) });
+        const notes = entryText(node, id, e.cite);
+        await district.update({ "system.notes": notes, ...sumsUpdate(notes, "system.notes") });
         described++;
         continue;
       }
@@ -740,7 +741,8 @@ async function importRegionRow({ bookId, id, e, region }, tally, run) {
     if (!place || place.system?.notes) return void tally.already++;
     const node = await read();
     if (!node?.ok) return void tally.refused++;
-    await place.update({ "system.notes": entryText(node, id, e.cite) });
+    const notes = entryText(node, id, e.cite);
+    await place.update({ "system.notes": notes, ...sumsUpdate(notes, "system.notes") });
     return void tally.regions++;
   }
 

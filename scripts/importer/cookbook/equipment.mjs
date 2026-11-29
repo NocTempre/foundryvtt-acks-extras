@@ -991,9 +991,9 @@ export function withCapacity(doc, stone) {
 
 /**
  * Materialize the printed price rows that no cookbook entry of its own
- * claims. A row an entry already resolves is left alone (that item carries the
- * book's own description); everything else becomes an item priced from the
- * reader's own page.
+ * claims. A row an entry of an open book resolves is left alone (that item
+ * carries the book's own description); everything else becomes an item priced
+ * from the reader's own page.
  *
  * `repair`, a tally (`repairTally`), first writes each row this world already
  * made an item of over that item in place (`rewriteRow`).
@@ -1032,7 +1032,7 @@ export async function importPricedGear(folderId, { repair = null } = {}) {
   // share by folding their qualifiers. An entry whose book is not open on this
   // seat is passed over by its import and makes no item, so it claims nothing:
   // the row then makes its item from the price page, and a later import of the
-  // entry merges into it by name (`reconcileByName`).
+  // entry meets that item by name (`reconcileByName`).
   const rowKeys = rows.map((r) => priceKey(r.name));
   const claimed = new Set();
   for (const id of cookbookEquipmentIds()) {

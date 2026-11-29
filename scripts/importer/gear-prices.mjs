@@ -180,8 +180,8 @@ const PRICE_LEAD = /^\d[\d,.\s–—-]*?\s*(?:gp|sp|cp)\b/i;
 
 /**
  * The last amount that carries a coin unit, at the end of a string: where a
- * range's price is read from, and where a price sharing a run with the name's
- * tail begins. Spaces are allowed inside the figure: the run gap also lands
+ * single price is read from (a range is read by `costOf`), and where a price
+ * sharing a run with the name's tail begins. Spaces are allowed inside the figure: the run gap also lands
  * after a thousands comma.
  */
 const TRAILING_AMOUNT = /(\d[\d\s,]*(?:\.\d+)?\s*(?:gp|sp|cp))\s*$/i;
