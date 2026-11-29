@@ -1,1 +1,0 @@
-- **A roll card's Result shows in full in the chat.** A result longer than a word or two (a picked lock's, a door's) ran past the edge of the card in the sidebar (Chat tab → the card's table) and was cut off; it now wraps between words.

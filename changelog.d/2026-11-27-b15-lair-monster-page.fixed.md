@@ -1,1 +1,0 @@
-- **A lair whose monster is not imported now names the page the monster prints on.** The Monster row stays blank and its tooltip gives the page reference alone (Actors sidebar → a lair place → its sheet → Contents tab → Lair → Monster). Once the monster is imported the row is its link, as before.

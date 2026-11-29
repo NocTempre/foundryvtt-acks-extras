@@ -1,1 +1,0 @@
-- **A hidden exit a scene search finds now shows on the map.** A check that finds an exit (Search here on the Party sheet → Dungeon tab, or the scene search screen) recorded the find but never turned the wall into an ordinary door, so the exit stayed secret on the map; the found exit's wall now becomes a door the party can see and use.

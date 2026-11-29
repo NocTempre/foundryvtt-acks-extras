@@ -1,1 +1,0 @@
-- **A light or a tracked spell with one turn left reads "1 turn left", not "1 turns left".** On a party's sheet (Actors sidebar → the party actor → its sheet → the Kit tab → Lights and Spells) the count beside each row and the tooltips that give where it came from and the burn time take the singular for one, and the "turn(s)" wording in them is gone.
