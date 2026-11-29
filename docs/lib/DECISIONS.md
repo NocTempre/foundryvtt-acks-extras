@@ -3962,7 +3962,7 @@ Supersedes the last paragraph of "2026-11-28 — No warm at `ready`, and no read
 
 *Cost:* the wait is keyed by the spell item, so a hotbar cast of a spell whose sheet press is waiting ends that mark early; a wait that never reports is ended after 30 s.
 
-## 2026-11-29 — A wearable item's transferred effect applies while the item is worn
+## 2026-11-29 — A wearable item's transferred effect applies while the item is worn — SUPERSEDED IN PART 2026-11-29
 
 The item grants design (`docs/importer/wip/20261029-item-grants-as-effects-design.md`, section (a) and findings 1, 2 and 7) and the item sheet's own "Equipped" label on a transferred effect both claim it; Foundry's `allApplicableEffects` yielded every transferred effect of every owned item, worn or not.
 
@@ -3978,3 +3978,19 @@ The item grants design (`docs/importer/wip/20261029-item-grants-as-effects-desig
 **Readers.** `senses.mjs` `matchesByName` skips a disabled or suppressed effect; the formation `turn-engine.mjs` `memberEffects` skips an effect the wear rule holds back (`suppressedByWear`) and keeps an expired one, since an expired effect is suppressed too and the expiry report looks for exactly those. The item sheet's effects ledger (`equipment/item-sheet/snapshot.mjs`) says "Not worn" where it said "Equipped" for such an effect. The character sheet's Effects tab lists `actor.effects` only, never an item's transferred effect, so it has no row to relabel.
 
 *Cost:* a Judge's existing carried effect on a weapon, armour or slot-bearing item that is not worn stops working until the item is worn or the effect is marked `whileCarried`. Not built, named by the design: a repair listing of such effects, and widening `isEquipToggle` (`enforce.mjs`) to `gear.wornAt` so a loadout-folded domain refreshes when a plain item's wear changes. *Strongest counter (moderate):* wrapping a Foundry getter is global, and a third-party module that also overrides suppression collides with it; libWrapper reports the clash.
+
+*Superseded in part by "2026-11-29 — A worn item's effects are listed, marked as carried and reported" below: the mark's control, the Effects tab's list of an item's effects, the repair listing and the `isEquipToggle` widening are built.*
+
+## 2026-11-29 — A worn item's effects are listed, marked as carried and reported
+
+Builds the three parts the entry above names as unbuilt, plus the control for the mark, under seven days old. New evidence: the owner, 2026-11-29, asked "Worn effects: is any of these three unbuilt parts wanted: the effects list on the actor's Effects tab, a repair listing, or a wider equip toggle?" and answered "7) build them". The design board was approved by the orchestrator on the owner's delegation.
+
+**Built.**
+- **The list.** Character sheet → Effects tab, right column under Modifiers, group "From items": every transferring effect of the actor's items, listed whether or not it applies, with a tag (Worn, Not worn, While carried, Off; a magic light reads its own state as the item sheet's row does) and controls to turn it off, edit it and open the item. No delete: the effect is the item's. A module-managed effect stays under Managed. An item whose Active Effects its own sheet hides from the reader (unidentified or undetected magic, a disguise) has no row: `concealment` in `equipment/item-sheet/view-model.mjs` is the one rule, used by the sheet's view-model and by this list (`effectsConcealed`). The rail's timer count is unchanged.
+- **The mark's control.** Item sheet → Effects tab: a hand-holding toggle on a transferring effect the wear rule would read, which writes `flags["acks-extras"].whileCarried` (unset when off). `wearIsAsked` in `patches/worn-effects.mjs` is that question apart from the worn state and the mark, and `suppressedByWear` is built on it; an item no actor holds is asked as well, since it is asked once a character takes it.
+- **The repair listing.** Settings tab → Game Settings → ACKS II — Extras → Repair this world → Open the repair tool, the check `lib.wornEffects`: one finding per enabled transferring effect the wear rule holds back, on any world actor's item, subject the item.
+- **The equip toggle.** `enforce.mjs` `isPlainWearWrite`: a write of `gear.wornAt` (a value, the empty string, or a deletion) on an owned wearable that has no `system.equipped` takes the loadout re-sync in `onUpdateItem`. `isEquipToggle` is unchanged, so the veto and `foldOnUnequip` read `system.equipped` only. The loadout sync writes no slot, so nothing recurses.
+
+**Why the repair check reports only.** A ring in a pack is ordinary play, and a "fix all" would put every such item on or mark every such effect; the Judge's two answers, wear it or mark the effect, are per effect and are made on the item.
+
+*Cost:* `onLoadoutItemChange` (`equipment/module.mjs`) already re-synced the loadout on any other write to a wearable, so a plain item's wear refreshed it before; the widening adds the enforcement and advisory pass a weapon's equip takes, and the two syncs queue on one actor and the second writes nothing. *Strongest counter (weak):* the list and the repair check read one rule from two places; both call `suppressedByWear`, so they cannot disagree.

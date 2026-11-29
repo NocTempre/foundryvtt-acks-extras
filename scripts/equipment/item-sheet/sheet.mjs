@@ -30,6 +30,7 @@ import { isSpellbook, spellbookSpells, setSpellbookSpells, parseSpellList, forma
 import * as named from "../overlays/named.mjs";
 import { containedIn, siblingsOf, isEquippable, isWorn, markIdentified, toggleDetected, toggleCursed, toggleCurseKnown } from "../../lib/item-model.mjs";
 import { isLightShuttered, setLightShutter } from "../../lib/light.mjs";
+import { isMarkedCarried, setMarkedCarried } from "../../lib/patches/worn-effects.mjs";
 import { EFFECT_STARTS, effectStartData } from "./effect-starts.mjs";
 import { wearableSlots } from "../profiles.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
@@ -100,6 +101,7 @@ export default class AcksItemSheet extends PicksMixin(HandlebarsApplicationMixin
       ceremonyResetDamage: AcksItemSheet.#onCeremonyResetDamage,
       addEffect: AcksItemSheet.#onAddEffect,
       configureEffect: AcksItemSheet.#onConfigureEffect,
+      toggleCarried: AcksItemSheet.#onToggleCarried,
       deleteEffect: AcksItemSheet.#onDeleteEffect,
       shutterEffect: AcksItemSheet.#onShutterEffect,
       guessName: AcksItemSheet.#onGuessName,
@@ -683,6 +685,12 @@ export default class AcksItemSheet extends PicksMixin(HandlebarsApplicationMixin
 
   static #onConfigureEffect(event, target) {
     this.item.effects.get(target.dataset.effect)?.sheet?.render(true);
+  }
+
+  /** Mark an effect as applying while carried, worn or not, or take the mark off. */
+  static async #onToggleCarried(event, target) {
+    const effect = this.item.effects.get(target.dataset.effect);
+    if (effect) await setMarkedCarried(effect, !isMarkedCarried(effect));
   }
 
   static async #onDeleteEffect(event, target) {

@@ -812,9 +812,13 @@ export class AcksCharacterSheet extends FrameMixin(PicksMixin(HandlebarsApplicat
     return id ? this.actor.items.get(id) : null;
   }
 
+  /** The actor's own effect a row names, or, on a row that also names its item (`data-item-id`), that item's. */
   #effectOf(target) {
-    const id = target?.closest?.("[data-effect-id]")?.dataset.effectId;
-    return id ? this.actor.effects.get(id) : null;
+    const row = target?.closest?.("[data-effect-id]");
+    const id = row?.dataset.effectId;
+    if (!id) return null;
+    const itemId = row.dataset.itemId;
+    return itemId ? this.actor.items.get(itemId)?.effects.get(id) ?? null : this.actor.effects.get(id) ?? null;
   }
 
   /* -------------------------------------------- */
@@ -1704,7 +1708,9 @@ export class AcksCharacterSheet extends FrameMixin(PicksMixin(HandlebarsApplicat
   }
 
   static async #onEffectDelete(event, target) {
-    await this.#effectOf(target)?.delete();
+    // An item's effect is the item's: no row of this sheet deletes it.
+    const effect = this.#effectOf(target);
+    if (effect?.parent === this.actor) await effect.delete();
   }
 
   static async #onFateAdjust(event, target) {

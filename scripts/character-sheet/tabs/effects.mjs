@@ -3,18 +3,21 @@
  * The Effects tab's data: what is burning and what is blessing you (timers,
  * each with its bar in the tone of what it is), what is riding on a save,
  * what the module manages and a hand cannot delete, the counts a player
- * checks between fights (resources), and the modifiers in force.
+ * checks between fights (resources), the modifiers in force, and what the
+ * actor's items bring.
  */
 import { MODULE_ID, LANG, CONDITION_SAVES, RAIL_CONDITIONS } from "../constants.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 import { isManagedEffect } from "../../lib/managed-effects.mjs";
 import { stackCountOf } from "../../lib/item-model.mjs";
-import { bearerLights, LIGHT_SOURCES, lightFigures } from "../../lib/light.mjs";
+import { bearerLights, LIGHT_SOURCES, lightFigures, lightControl, writesMagicLight } from "../../lib/light.mjs";
+import { suppressedByWear, wearIsAsked, isMarkedCarried } from "../../lib/patches/worn-effects.mjs";
+import { effectsConcealed } from "../../equipment/item-sheet/snapshot.mjs";
 import { poolState } from "../../classes/casting.mjs";
 import { trainingEffects } from "../../classes/training.mjs";
 import { effectClock, isTimer, saveRiders, sheetFlag, saveLabel } from "../snapshot.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
-import { CHANGE, changeType } from "../../lib/effect-scan.mjs";
+import { changesLine } from "../../lib/changes-line.mjs";
 
 const loc = makeLoc(LANG);
 
@@ -32,42 +35,6 @@ export function heroicFateOn() {
 }
 const num = (v, fallback = 0) => (Number.isFinite(Number(v)) ? Number(v) : fallback);
 
-/**
- * A change's value marked with what its type does: `+1`, `−1`, `×2`, `=10`,
- * `≥10`, `≤10`; a custom change shows its bare value, and so does a word
- * overriding one of this module's flags, which joins that flag's set as an add
- * does (`csvFlagSet`).
- */
-function changeGlyph(change) {
-  const raw = String(change.value ?? "").trim();
-  const n = raw === "" ? NaN : Number(raw);
-  const magnitude = Number.isFinite(n) ? String(Math.abs(n)) : raw;
-  switch (changeType(change)) {
-    case CHANGE.ADD:
-      return Number.isFinite(n) ? `${n < 0 ? "−" : "+"}${magnitude}` : raw;
-    case CHANGE.SUBTRACT:
-      return Number.isFinite(n) ? `${n < 0 ? "+" : "−"}${magnitude}` : `−${raw}`;
-    case CHANGE.MULTIPLY:
-      return `×${raw}`;
-    case CHANGE.OVERRIDE:
-      return !Number.isFinite(n) && String(change.key ?? "").startsWith(`flags.${MODULE_ID}.`) ? raw : `=${raw}`;
-    case CHANGE.UPGRADE:
-      return `≥${raw}`;
-    case CHANGE.DOWNGRADE:
-      return `≤${raw}`;
-    default:
-      return raw;
-  }
-}
-
-/** A one-line reading of an effect's changes: `ac.mod +1 · save.mod −1 · …`. */
-function changesLine(effect) {
-  return (effect.changes ?? [])
-    .slice(0, 4)
-    .map((c) => `${String(c.key).replace(/^system\./, "").replace(/^flags\.acks-extras\./, "")} ${changeGlyph(c)}`)
-    .join(" · ");
-}
-
 /** The tone a timer wears: mundane, magic, negative or positive. */
 function toneOf(effect) {
   const statuses = [...(effect.statuses ?? [])];
@@ -80,6 +47,52 @@ function toneOf(effect) {
   }
   if (origin?.type === ITEM_TYPE.spell) return "ts";
   return "pos";
+}
+
+/**
+ * The tag an item's transferred effect wears, and what the tag says: off,
+ * a magic light's own state, held back by the wear rule, marked as applying
+ * while carried, worn, or (wear never asked of it) carried. `held` is an
+ * effect that is not applying now.
+ */
+function itemEffectTag(effect, item, bearer) {
+  const named = { item: item.name };
+  const tag = (key, ghost = false) => ({ label: loc(`effects.tag.${key}`), tip: loc(`effects.tag.${key}Tip`, named), ghost, held: ghost });
+  if (effect.disabled) return tag("off", true);
+  const light = writesMagicLight(effect) ? lightControl(effect, { name: item.name, bearer: bearer.name }) : null;
+  if (light) return { label: light.badge, tip: light.stateTip, ghost: !light.shining, held: !light.shining };
+  if (suppressedByWear(effect)) return tag("notWorn", true);
+  if (isMarkedCarried(effect)) return tag("carried");
+  return tag(wearIsAsked(effect) ? "worn" : "carried");
+}
+
+/**
+ * The "From items" rows: every effect an item of the actor transfers, listed
+ * whether or not it applies now, one row each with its item. A module-managed
+ * effect is left to its own group, and an item whose Active Effects its own
+ * sheet hides from this reader is left out here too (`effectsConcealed`).
+ */
+function itemEffectRows(actor) {
+  const gm = !!game.user?.isGM;
+  const rows = [];
+  for (const item of actor.items ?? []) {
+    const own = [...(item.effects ?? [])].filter((e) => e.transfer && !isManagedEffect(e));
+    if (!own.length || effectsConcealed(item, { gm })) continue;
+    for (const effect of own) {
+      const tag = itemEffectTag(effect, item, actor);
+      rows.push({
+        id: effect.id,
+        itemId: item.id,
+        name: effect.name,
+        img: effect.img,
+        line: [item.name, changesLine(effect)].filter(Boolean).join(" · "),
+        tag,
+        disabled: !!effect.disabled,
+        dim: !!effect.disabled || tag.held,
+      });
+    }
+  }
+  return rows;
 }
 
 /** Build the tab's data. */
@@ -163,5 +176,5 @@ export function buildEffectsTab(actor) {
     }
   }
 
-  return { timers, riders, managed, resources, modifiers, editable: actor.isOwner, count: timers.length };
+  return { timers, riders, managed, resources, modifiers, fromItems: itemEffectRows(actor), editable: actor.isOwner, count: timers.length };
 }

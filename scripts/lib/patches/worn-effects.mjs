@@ -14,6 +14,8 @@
  *
  * `suppressedByWear` is the rule and is exported for the readers that need the
  * wear reason apart from the others (an expired effect is suppressed too).
+ * `wearIsAsked` is the question under it, apart from the worn state and the
+ * mark, for the surfaces that offer the mark.
  * Exempt, because wear is the wrong question for them:
  * - an effect carrying `flags.acks-extras.whileCarried`;
  * - an effect that writes a magic light, which `light.mjs` states as shining or
@@ -42,11 +44,42 @@ const TARGET = "CONFIG.ActiveEffect.documentClass.prototype.isSuppressed";
 /** The actor kinds a piece of gear is worn on. */
 const WEARERS = new Set([ACTOR_TYPE.character, ACTOR_TYPE.monster, ANIMAL_TYPE]);
 
+/** Whether the effect carries the mark that exempts it from the wear rule. */
+export const isMarkedCarried = (effect) => !!effect?.flags?.[MODULE_ID]?.[FLAG_WHILE_CARRIED];
+
+/** Put the mark on an effect, or take it off (the flag is unset, never stored false). */
+export function setMarkedCarried(effect, on) {
+  return on ? effect.setFlag(MODULE_ID, FLAG_WHILE_CARRIED, true) : effect.unsetFlag(MODULE_ID, FLAG_WHILE_CARRIED);
+}
+
 /**
- * Whether the wear rule holds this effect back: it transfers from a wearable
- * item an actor of a wearing kind holds, the item is not worn, and no
- * exemption (file header) applies. The cheap tests run first, since the getter
- * is read for every effect on every preparation.
+ * Whether the wear rule asks about this effect at all, whatever the item's
+ * worn state and whatever mark the effect carries: it transfers from a wearable
+ * item, no exemption other than the mark applies (file header), and the holder
+ * is of a wearing kind. With `holderless`, an item no actor holds (a world
+ * item) is asked as well, since it is asked the moment an actor of a wearing
+ * kind takes it; a place's or a party's item never is.
+ * @param {ActiveEffect} effect
+ * @param {{holderless?: boolean}} [options]
+ * @returns {boolean}
+ */
+export function wearIsAsked(effect, { holderless = false } = {}) {
+  if (!effect?.transfer) return false;
+  const item = effect.parent;
+  if (item?.documentName !== "Item") return false;
+  const holder = item.parent;
+  if (!(holder ? WEARERS.has(holder.type) : holderless)) return false;
+  const own = item.flags?.[MODULE_ID];
+  if (own?.naturalWeapon || Number(own?.attackMode) > 0) return false;
+  if (writesMagicLight(effect)) return false;
+  return canWear(item);
+}
+
+/**
+ * Whether the wear rule holds this effect back: the rule asks about it
+ * (`wearIsAsked`), it carries no mark, and the item is not worn. The cheap
+ * tests run first, since the getter is read for every effect on every
+ * preparation.
  * @param {ActiveEffect} effect
  * @returns {boolean}
  */
@@ -55,12 +88,9 @@ export function suppressedByWear(effect) {
   const item = effect.parent;
   if (item?.documentName !== "Item") return false;
   if (!WEARERS.has(item.parent?.type)) return false;
-  if (effect.flags?.[MODULE_ID]?.[FLAG_WHILE_CARRIED]) return false;
-  const own = item.flags?.[MODULE_ID];
-  if (own?.naturalWeapon || Number(own?.attackMode) > 0) return false;
+  if (isMarkedCarried(effect)) return false;
   if (isWorn(item)) return false;
-  if (writesMagicLight(effect)) return false;
-  return canWear(item);
+  return wearIsAsked(effect);
 }
 
 /** WRAPPER form: Foundry's answer stands when it is true, else the wear rule decides. */

@@ -39,8 +39,9 @@ import { isStackable } from "../../lib/storage-logic.mjs";
 import { countView } from "../../lib/stack-count.mjs";
 import { lightControl, writesMagicLight } from "../../lib/light.mjs";
 import { damageGlyphOf } from "../../lib/damage-type.mjs";
-import { suppressedByWear } from "../../lib/patches/worn-effects.mjs";
+import { suppressedByWear, wearIsAsked, isMarkedCarried } from "../../lib/patches/worn-effects.mjs";
 import { ITEM_TYPE, ACTOR_TYPE, WEAR_SLOTS } from "../../lib/vocab.mjs";
+import { concealment } from "./view-model.mjs";
 import { rollGroups } from "./rolls.mjs";
 import { chartSnapshot, isChart } from "./chart.mjs";
 import { splitFromOf, canSplit } from "./stack.mjs";
@@ -268,9 +269,12 @@ export function styleGrant(actor, loadout) {
  * carries `light`, the state tag and shutter control `lightControl` builds
  * (named for the item, never the effect), which the row's tag shows in place
  * of its "when". A transferred effect the wear rule holds back says "Not worn"
- * (`suppressedByWear`). An effect that is disabled, or does not transfer to the
- * bearer, sheds nothing and has none; nor has an item no actor carries, whose
- * light is no one's to shine or shutter.
+ * (`suppressedByWear`), and one marked as applying whatever the wear says
+ * "While carried". `carriedOffered` is whether the wear rule would read the
+ * effect, so the row offers the mark (`carried`) that exempts it; an item no
+ * actor holds is asked as well. An effect that is disabled, or does not
+ * transfer to the bearer, sheds nothing and has none; nor has an item no actor
+ * carries, whose light is no one's to shine or shutter.
  */
 function ownEffects(item) {
   const carried = item.parent?.documentName === "Actor";
@@ -278,7 +282,19 @@ function ownEffects(item) {
     id: e.id,
     label: e.name,
     detail: (e.changes ?? []).map((c) => `${c.key.replace(/^system\./, "")} ${c.value}`).join(" · ") || loc("itemSheet.effects.noChanges"),
-    when: loc(e.disabled ? "itemSheet.effects.disabled" : suppressedByWear(e) ? "itemSheet.effects.notWorn" : e.transfer ? "itemSheet.effects.whileEquipped" : "itemSheet.effects.onItem"),
+    when: loc(
+      e.disabled
+        ? "itemSheet.effects.disabled"
+        : e.transfer && isMarkedCarried(e)
+          ? "itemSheet.effects.whileCarried"
+          : suppressedByWear(e)
+            ? "itemSheet.effects.notWorn"
+            : e.transfer
+              ? "itemSheet.effects.whileEquipped"
+              : "itemSheet.effects.onItem",
+    ),
+    carriedOffered: wearIsAsked(e, { holderless: true }),
+    carried: isMarkedCarried(e),
     light: carried && !e.disabled && e.transfer && writesMagicLight(e) ? lightControl(e, { name: item.name, bearer: item.parent?.name ?? "" }) : null,
   }));
 }
@@ -570,6 +586,18 @@ export function magicSnapshotOf(item, markets) {
     curseKnown: curse.curseKnown,
     curseShown: curse.showCurse,
   };
+}
+
+/**
+ * Whether the item sheet would hide this item's own Active Effects from the
+ * viewer (`concealment`, the one rule the sheet's view-model applies too), so
+ * a list of items' effects elsewhere shows no row the sheet would not.
+ * @param {Item} item
+ * @param {{gm: boolean}} viewer
+ */
+export function effectsConcealed(item, { gm }) {
+  const markets = item.getFlag(MODULE_ID, MARKETS_FLAG) ?? {};
+  return concealment({ gm, magic: magicSnapshotOf(item, markets), disguise: { active: isDisguised(item) } }).concealed;
 }
 
 /**

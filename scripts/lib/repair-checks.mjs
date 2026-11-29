@@ -3,8 +3,9 @@
  * The repair checks lib owns: bundles embedded where no sheet lists them,
  * carry links to actors that are gone, a weapon's two-handed die that
  * disagrees with its imported row, images whose file the server no longer has,
- * and the coin of actors a package no longer installed left unloadable. The
- * stranded-coin check reports only: it lists what it finds and writes nothing.
+ * the effects the wear rule holds back, and the coin of actors a package no
+ * longer installed left unloadable. The stranded-coin and worn-effects checks
+ * report only: they list what they find and write nothing.
  */
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
 import { makeLoc } from "./util.mjs";
@@ -15,6 +16,9 @@ import { bundleRows, unpackStage } from "./bundles-logic.mjs";
 import { ATTACH_FLAG, ATTACH_ROLES, attachmentOf } from "./attachment.mjs";
 import { resolveActorSync } from "./storage.mjs";
 import { distinctPaths, missingPaths, planRepair } from "./missing-images.mjs";
+import { suppressedByWear } from "./patches/worn-effects.mjs";
+import { isManagedEffect } from "./managed-effects.mjs";
+import { changesLine } from "./changes-line.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
 const key = (name) => `${LANG_PREFIX}.repair.check.${name}`;
@@ -210,6 +214,29 @@ async function missingImageFindings() {
   return out;
 }
 
+/**
+ * Every enabled effect an actor's item transfers that the wear rule holds back
+ * (`suppressedByWear`), one finding each. The finding's subject is the item,
+ * which is where the effect is worn or marked; the effect's own uuid is the key.
+ */
+function wornEffectFindings() {
+  const out = [];
+  for (const actor of worldActors()) {
+    for (const item of actor.items ?? []) {
+      for (const effect of item.effects ?? []) {
+        if (effect.disabled || isManagedEffect(effect) || !suppressedByWear(effect)) continue;
+        out.push({
+          key: effect.uuid,
+          uuid: item.uuid,
+          name: `${actor.name} → ${item.name}`,
+          detail: `${effect.name}: ${changesLine(effect) || loc("repair.check.wornEffects.noChanges")}`,
+        });
+      }
+    }
+  }
+  return out;
+}
+
 /** Registers lib's checks. Called once, at `init`. */
 export function registerLibRepairChecks() {
   registerRepairCheck({
@@ -224,6 +251,15 @@ export function registerLibRepairChecks() {
         if (!item) throw new Error(loc("repair.subjectGone"));
         await item.update({ "system.damage.alternate.formula": f.want });
       }),
+  });
+
+  // Report only: an item in a pack is ordinary, and a fix would put every one on.
+  registerRepairCheck({
+    id: "lib.wornEffects",
+    label: key("wornEffects.label"),
+    hint: key("wornEffects.hint"),
+    order: 8,
+    scan: wornEffectFindings,
   });
 
   registerRepairCheck({

@@ -317,7 +317,10 @@ they run.
 Effects is where the timers live — what is burning, what is blessing you, what
 is riding on a save — with the counts a player checks between fights (rations,
 oil, torches, fate points, a caster's pools) and the modifiers in force. A
-star on any row keeps it on the folded card.
+star on any row keeps it on the folded card. Under the modifiers, **From items**
+lists every effect the items you hold bring, tagged Worn, Not worn, While
+carried or Off, with a switch to turn one off, an edit and a press that opens
+the item (Actors sidebar tab → the character's sheet → Effects tab).
 
 ## The official sheet (PDF)
 

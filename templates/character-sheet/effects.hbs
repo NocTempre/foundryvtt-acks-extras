@@ -1,5 +1,5 @@
 {{!-- Effects: timers with their bars, what rides on a save, what the module
-      manages, the resources, and the modifiers in force. --}}
+      manages, the resources, the modifiers in force, and what items bring. --}}
 {{#with panels.effects as |ef|}}
 <div class="acks-extras-frame__stack">
   <div class="acks-extras-frame__cols is-2">
@@ -121,6 +121,28 @@
         </div>
         {{/each}}
         {{#unless ef.modifiers.length}}<div class="acks-extras-frame__hint">{{localize "ACKS-CHARACTER.effects.noModifiers"}}</div>{{/unless}}
+      </div>
+      <div>
+        <div class="acks-extras-frame__rule">
+          <span class="acks-extras-frame__rule-title">{{localize "ACKS-CHARACTER.effects.fromItems"}}</span>
+          <span class="acks-extras-frame__rule-note">{{localize "ACKS-CHARACTER.effects.fromItemsNote"}}</span>
+        </div>
+        {{#each ef.fromItems as |f|}}
+        {{!-- The row carries the item and the effect both. It is not draggable and offers no delete: the effect is the item's. --}}
+        <div class="acks-extras-frame__row{{#if f.dim}} is-disabled{{/if}}" data-item-id="{{f.itemId}}" data-effect-id="{{f.id}}">
+          <img class="acks-extras-frame__gear-img" src="{{f.img}}" alt="" inert>
+          <span class="acks-extras-frame__row-text"><span class="acks-extras-frame__row-name">{{f.name}}</span><span class="acks-extras-frame__row-line">{{f.line}}</span></span>
+          <span class="acks-tag{{#if f.tag.ghost}} acks-tag--ghost{{/if}}" data-tooltip-text="{{f.tag.tip}}">{{f.tag.label}}</span>
+          {{#if @root.editable}}
+          <span class="acks-extras-frame__ctls"><span class="acks-extras-frame__grp">
+            <button type="button" class="acks-extras-frame__ctl" data-action="effectToggle" aria-label="{{#if f.disabled}}{{localize 'ACKS-CHARACTER.effects.itemOn'}}{{else}}{{localize 'ACKS-CHARACTER.effects.itemOff'}}{{/if}}" data-tooltip="{{#if f.disabled}}{{localize 'ACKS-CHARACTER.effects.itemOn'}}{{else}}{{localize 'ACKS-CHARACTER.effects.itemOff'}}{{/if}}"><i class="fa-solid fa-toggle-{{#if f.disabled}}off{{else}}on{{/if}}" inert></i></button>
+            <button type="button" class="acks-extras-frame__ctl" data-action="effectEdit" aria-label="{{localize 'ACKS-CHARACTER.effects.itemEffectEdit'}}" data-tooltip="{{localize 'ACKS-CHARACTER.effects.itemEffectEdit'}}"><i class="fa-solid fa-pen-to-square" inert></i></button>
+            <button type="button" class="acks-extras-frame__ctl" data-action="itemEdit" aria-label="{{localize 'ACKS-CHARACTER.effects.itemOpen'}}" data-tooltip="{{localize 'ACKS-CHARACTER.effects.itemOpen'}}"><i class="fa-solid fa-suitcase" inert></i></button>
+          </span></span>
+          {{/if}}
+        </div>
+        {{/each}}
+        {{#unless ef.fromItems.length}}<div class="acks-extras-frame__hint">{{localize "ACKS-CHARACTER.effects.noItemEffects"}}</div>{{/unless}}
       </div>
     </div>
   </div>

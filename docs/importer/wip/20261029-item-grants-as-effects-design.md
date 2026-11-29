@@ -41,7 +41,7 @@ The grant shapes are described by structure only:
    - Core's `rollSave` adds it to every save, for characters only (`documents/actor.mjs` `rollSave`; Actor Tweaks labels it "Saving Throw Bonus").
    - Formation's `rollPartySave` applies it only against magic (`formation/turn-engine.mjs`).
    - Core's `computeAC` adds `ac.mod` for characters only and returns early for monsters.
-7. **The loadout never resyncs when a plain item's wear changes.** `enforce.mjs` `isEquipToggle` requires `isEquippable`, so a `gear.wornAt` change is ignored. The loadout effect also exists only on characters (`managesLoadout`).
+7. Closed: a plain item's wear (`gear.wornAt`) resyncs the loadout (`enforce.mjs` `isPlainWearWrite`).
 8. **No shipped document carries `"transfer": true` effects.** A grep found none in core's `src/packs/_source` or in extras' `packs/_source`. The only writers are the equipment item sheet's Add-effect action (`item-sheet/sheet.mjs` `#onAddEffect`, `transfer: true`) and the class training effect on class items.
 9. **Every entry's description is already scanned for effects.** `executeEntry` scans any entry with a description into `fields.effects` (`effectScan`) unless the entry carries authored `effects.specs` (`executor.mjs`). Authored specs replace the scan and go through `materializeEffects`, which is all-or-nothing. So the ten item nodes already hold guessed effects, and the binding ignores them.
 10. **`abilityModifiers` (`lib/effect-scan.mjs`) reads `flags.acks-extras.extras.effects` on every item an actor holds, of any type, with no worn test.**
@@ -50,10 +50,6 @@ The grant shapes are described by structure only:
 
 Built: `scripts/lib/patches/worn-effects.mjs`, whose header states the rule and
 its exemptions. Left open:
-- a repair listing of the effects the gate silences;
-- a worn item's grants key core fields or the roll-time domains below, because a
-  loadout-folded domain such as `styleAC` stays stale until `isEquipToggle`
-  widens to `gear.wornAt` (finding 7); the slice that needs one widens it;
 - a magic slot over its capacity (`slotOverfilled`) does not suppress.
 
 ## (b) Natural- and thrown-scoped attack and damage

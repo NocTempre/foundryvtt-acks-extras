@@ -496,7 +496,10 @@ the art, its toolbar wrapped onto a second row above the text.*
 - **Effects** — the item's own Active Effects (hidden from players until a magic
   item is identified), what the bearer grants it (class, proficiencies,
   attributes — read only), and for a named item **The Name**: the pip track,
-  the true name (Judge only), guessing and renaming.
+  the true name (Judge only), guessing and renaming. On an effect the item
+  transfers to its bearer, the hand-holding toggle makes it apply while carried,
+  worn or not (Items sidebar tab → the item → Effects tab); without it the
+  effect applies only while a wearable item is worn.
 ![](../releases/v4.18.0/equipment-item-sheet-contents.png)
 
 *A backpack's Contents: the capacity bar, the stored gear, and the drop zone

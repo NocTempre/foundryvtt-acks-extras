@@ -22,6 +22,9 @@
       <span class="acks-tag">{{when}}</span>
       {{/if}}
       {{#if @root.editable}}
+      {{#if carriedOffered}}
+      <button type="button" class="acks-btn acks-btn--icon {{#if carried}}acks-btn--secondary{{else}}acks-btn--quiet{{/if}}" data-action="toggleCarried" data-effect="{{id}}" aria-pressed="{{#if carried}}true{{else}}false{{/if}}" aria-label="{{localize 'ACKS-EQUIPMENT.itemSheet.effects.carriedToggle'}}" data-tooltip="{{localize 'ACKS-EQUIPMENT.itemSheet.effects.carriedToggle'}}"><i class="fa-solid fa-hand-holding" inert></i></button>
+      {{/if}}
       <button type="button" class="acks-btn acks-btn--quiet acks-btn--icon" data-action="configureEffect" data-effect="{{id}}" data-tooltip="{{localize 'ACKS-EQUIPMENT.itemSheet.effects.configure'}}"><i class="fa-solid fa-pen-to-square" inert></i></button>
       {{/if}}
       {{#if @root.editing}}

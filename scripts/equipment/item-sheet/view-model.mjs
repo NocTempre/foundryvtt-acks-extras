@@ -27,7 +27,7 @@
  *              | null
  *   rolls      groups[{key, name, note, src, rows[{id, m, glyph, v, label,
  *              line, mods[], rollable}]}]
- *   effects    {own[{id,label,detail,when}], inherited[{label,detail,src,tip?}]}
+ *   effects    {own[{id,label,detail,when,carriedOffered,carried}], inherited[{label,detail,src,tip?}]}
  *   price      {lines[], final, apparent}    valueMode "priced"|"unknown"|"na"
  *   variations [{id,name,hidden}]
  *   pins       string[] (roll ids the item pins to its art)
@@ -156,6 +156,26 @@ export function valueBadge({ mode, fullCost, apparentCost, hideMagic, masked, ma
 }
 
 /**
+ * What a viewer is not told of a magic or disguised item, from the plain
+ * facts: `know` is the identification step (1 to 3; a mundane item counts as
+ * 3), `hideMagic` an item whose magic a player has not fully identified,
+ * `undetected` an item a player is not told is magic at all (`magic.known`
+ * absent counts as known, so only a snapshot that says `false` changes what a
+ * sheet shows), and `masked` a disguised item, whose document a player sees as
+ * it is. A Judge is told everything. `concealed` is the three together: the
+ * item's own Active Effects stay unlisted to this viewer.
+ * @param {{gm: boolean, magic?: object, disguise?: object}} facts
+ * @returns {{know: number, hideMagic: boolean, undetected: boolean, masked: boolean, concealed: boolean}}
+ */
+export function concealment({ gm, magic = { is: false, aura: null, identified: "full" }, disguise = { enabled: false, active: false } }) {
+  const know = magic.is ? (KNOW_STEPS.find((s) => s.key === magic.identified)?.n ?? 1) : 3;
+  const hideMagic = !gm && magic.is && know < 3;
+  const undetected = !gm && magic.is && magic.known === false;
+  const masked = !gm && !!disguise?.active;
+  return { know, hideMagic, undetected, masked, concealed: masked || hideMagic || undetected };
+}
+
+/**
  * Build the render context.
  * @param {object} snap the item snapshot (shape above)
  * @param {object} viewer
@@ -173,20 +193,13 @@ export function buildItemSheetModel(snap, viewer = {}) {
   const editable = !!viewer.editable;
   const editing = editable && !!viewer.editing;
   const magic = snap.magic ?? { is: false, aura: null, identified: "full" };
-  const know = magic.is ? (KNOW_STEPS.find((s) => s.key === magic.identified)?.n ?? 1) : 3;
-  const hideMagic = !gm && magic.is && know < 3;
-  // A player is not told an undetected item is magic: no aura, no note about
-  // hidden effects, no identify offer. `known` absent counts as known, so only
-  // a snapshot that says `false` changes what a sheet shows.
-  const undetected = !gm && magic.is && magic.known === false;
+  const { know, hideMagic, undetected, masked, concealed } = concealment({ gm, magic, disguise: snap.disguise });
   const showAura = gm || !magic.is || (know >= 2 && !undetected);
   // The curse is a knowledge mark: a Judge sees it from the moment it is set, a
   // player only once it is known (`curseShown`, read by `curseKnowledge` as a
   // player). A snapshot with neither mark counts as not cursed.
   const showCurse = gm ? magic.cursed === true : magic.curseShown === true;
   const dis = snap.disguise ?? { enabled: false, active: false };
-  // A player looking at a disguised item sees the document, which IS the mask.
-  const masked = !gm && dis.active;
   const maskedForJudge = gm && dis.active;
 
   /* ---- rolls and pins ------------------------------------------------- */
@@ -208,7 +221,7 @@ export function buildItemSheetModel(snap, viewer = {}) {
   const impl = snap.implement && !masked && (snap.implement.set || ceremonyWritable) ? snap.implement : null;
   const named = snap.named && !masked ? snap.named : null;
   const chart = snap.chart && !masked ? snap.chart : null;
-  const ownEffects = masked || hideMagic || undetected ? [] : snap.effects?.own ?? [];
+  const ownEffects = concealed ? [] : snap.effects?.own ?? [];
   const inherited = masked ? [] : snap.effects?.inherited ?? [];
   const effectCount = ownEffects.length + inherited.length + (named ? 1 : 0);
 
@@ -303,8 +316,7 @@ export function buildItemSheetModel(snap, viewer = {}) {
   // while the item is disguised or its magic is unknown to this seat, so a
   // concealable cell is the Judge's until the item shows what it is. Every
   // other cell follows the owner's permission, which draws the rail at all.
-  const conceals = masked || hideMagic || undetected;
-  const editorCells = EDITOR_CELLS.filter((c) => (!c.worldOnly || !snap.embedded) && (!c.concealable || gm || !conceals)).map((c) => {
+  const editorCells = EDITOR_CELLS.filter((c) => (!c.worldOnly || !snap.embedded) && (!c.concealable || gm || !concealed)).map((c) => {
     const on = c.key === "edit" && editing;
     // The pencil's caption changes with its state; every other cell is named
     // by its key.
