@@ -757,15 +757,20 @@ const LIST_OPS = {
     location.update({
       "system.market.demographics": (location.system.demographics ?? []).map((d) => d.toObject?.() ?? d).filter((_, i) => i !== index),
     }),
-  /** A sheet form's rows of one list, `{ index: fields }`, merged over the rows as the writer holds them now. */
+  /**
+   * A sheet form's rows of one list, `{ index: fields }`, set over the rows as the
+   * writer holds them now: the list keeps the writer's rows and length, a row the
+   * form did not send stands, and an index past the writer's end is ignored.
+   */
   patchRows: (location, { list, rows }) => {
     const fields = ROW_FIELDS[list];
     if (!fields) return undefined;
     const held = (location.system[list] ?? []).map((r) => r.toObject?.() ?? r);
-    const merged = Object.entries(rows ?? {})
-      .sort(([a], [b]) => Number(a) - Number(b))
-      .map(([index, row]) => ({ ...(held[Number(index)] ?? {}), ...Object.fromEntries(Object.entries(row ?? {}).filter(([key]) => fields.includes(key))) }));
-    return location.update({ [`system.market.${list}`]: merged });
+    const patched = held.map((row, index) => {
+      const sent = rows?.[index];
+      return sent ? { ...row, ...Object.fromEntries(Object.entries(sent).filter(([key]) => fields.includes(key))) } : row;
+    });
+    return location.update({ [`system.market.${list}`]: patched });
   },
 };
 
