@@ -949,8 +949,10 @@ async function writeMerchandiseTrade(location, payload) {
   const draw = direction === "buy" ? null : planLoadDraw(stacks.map((i) => ({ id: i.id, qty: stackCountOf(i) })), stones);
   if (draw?.short) return err("noLoads", { remaining: draw.held });
   if (direction === "buy" && inVehicle) {
-    const free = Math.floor(holdOf(hold)?.free ?? 0);
-    if (free < stones) return err("noRoom", { remaining: Math.max(0, free), hold: hold.name });
+    // Room nobody could weigh (`holdOf`, an unweighed body aboard) refuses nothing.
+    const room = holdOf(hold).free;
+    const free = Math.floor(room);
+    if (room != null && free < stones) return err("noRoom", { remaining: Math.max(0, free), hold: hold.name });
   }
 
   const merchPrices = clone(goods.merchPrices);

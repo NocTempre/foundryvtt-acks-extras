@@ -15,6 +15,13 @@ import { toGp } from "../rules/pricing.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
+/** A vehicle as a hold to pick, with its room; its name alone while that room is unknown (`holdOf`). */
+function vehicleHoldLabel(vehicle) {
+  const room = holdOf(vehicle).free;
+  if (room == null) return vehicle.name;
+  return game.i18n.format(`${LANG}.ventures.holdVehicle`, { name: vehicle.name, free: Math.max(0, Math.floor(room)) });
+}
+
 /** The window that trades merchandise for a trader's venture at a location. */
 export class VentureTradeDialog extends HandlebarsApplicationMixin(ApplicationV2) {
   constructor({ location, trader, ...options } = {}) {
@@ -56,7 +63,7 @@ export class VentureTradeDialog extends HandlebarsApplicationMixin(ApplicationV2
       { uuid: this.trader.uuid, label: game.i18n.format(`${LANG}.ventures.holdPacks`, { name: this.trader.name }), selected: !vehicles.length },
       ...vehicles.map((v, i) => ({
         uuid: v.uuid,
-        label: game.i18n.format(`${LANG}.ventures.holdVehicle`, { name: v.name, free: Math.max(0, Math.floor(holdOf(v)?.free ?? 0)) }),
+        label: vehicleHoldLabel(v),
         selected: i === 0,
       })),
     ];
