@@ -32,6 +32,7 @@ import {
   getPartyScene,
   getPartyToken,
   hasAbility,
+  holdsColumn,
   isDown,
   blindedSpeedShare,
   isHurried,
@@ -355,6 +356,7 @@ export function buildFormationView(formation) {
   const count = formation.members.length;
   // Each member's own say on how they travel is a journey's; a fight freezes it.
   const going = journeying ? { load, pool: carrierPool(), t: travelOf(formation) } : null;
+  const haltsColumn = realMembers(formation).some((m) => holdsColumn(getMemberActor(m), m, load));
   let ordinal = 0;
   view.members = formation.members.map((member, index) => {
     const grid = {
@@ -369,7 +371,9 @@ export function buildFormationView(formation) {
     };
     if (member?.blank || !member?.actorId) return { ...grid, blank: true };
     const actor = getMemberActor(member);
-    const memberSpeed = (actor && memberPace(formation, member, actor, load)) ?? explorationSpeedOf(actor);
+    // Whoever holds the column at nothing reads 0 and is the slowest mark; with none held, the members at the party's figure carry it, a casualty walking nothing aside.
+    const halts = !!actor && holdsColumn(actor, member, load);
+    const memberSpeed = halts ? 0 : (actor && memberPace(formation, member, actor, load)) ?? explorationSpeedOf(actor);
     const owned = actor?.testUserPermission?.(game.user, "OWNER") ?? false;
     const sight = senseProfile(actor);
     const encFigure = encFigureOf(actor, loadedCarrier(load, member, actor), load);
@@ -395,7 +399,7 @@ export function buildFormationView(formation) {
       name: actor?.name ?? game.i18n.localize("ACKS-FORMATION.app.missingActor"),
       img: actor?.img ?? "icons/svg/mystery-man.svg",
       speed: memberSpeed,
-      slowest: memberSpeed === speed && formation.members.length > 1,
+      slowest: halts || (!haltsColumn && !isCasualty(actor, member) && memberSpeed === speed && formation.members.length > 1),
       speedTip: actor ? speedTip(formation, member, actor, load, memberSpeed) : "",
       enc: encFigure.enc,
       encTip: encTip(encFigure.enc, actor?.system?.encumbrance?.max ?? "—", encFigure.carried),

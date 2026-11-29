@@ -946,8 +946,16 @@ export function blindedSpeedShare() {
 }
 
 /**
+ * Whether this member holds the column at nothing: a casualty the party has
+ * not left where they fell and none of its Carriers has up. Every reading of
+ * the party's pace asks this one.
+ * @param {object} load  `carriedLoad`
+ */
+export const holdsColumn = (actor, member, load) => isCasualty(actor, member) && !member.left && !load.carriers.length;
+
+/**
  * The party moves at the pace of its slowest walking member; down members do
- * not walk. `dark` defaults to the scene's reading; a journey passes
+ * not walk, and one nobody carries (`holdsColumn`) stops the party. `dark` defaults to the scene's reading; a journey passes
  * `dark: false` because daylight is the clock's to say, not the scene's.
  * @param {object} formation
  * @param {object} [o]
@@ -977,9 +985,8 @@ function marchRows(formation, dark) {
     // carries them (costing the Carriers speed) or leaves them (skipped
     // here, but still on the roster).
     if (isCasualty(actor, member)) {
-      if (member.left) continue;
-      if (load.carriers.length) continue; // somebody has them up
-      return null;
+      if (holdsColumn(actor, member, load)) return null;
+      continue; // left, or somebody has them up
     }
     let speed = memberPace(formation, member, actor, load);
     if (typeof speed !== "number") continue;
@@ -1025,8 +1032,8 @@ export function paceSetter(formation) {
     const actor = getMemberActor(member);
     if (!actor) continue;
     if (isCasualty(actor, member)) {
-      if (member.left || load.carriers.length) continue;
-      return { member, actor, speed: 0 };
+      if (holdsColumn(actor, member, load)) return { member, actor, speed: 0 };
+      continue;
     }
     const speed = memberPace(formation, member, actor, load);
     if (typeof speed === "number" && (!slowest || speed < slowest.speed)) slowest = { member, actor, speed };

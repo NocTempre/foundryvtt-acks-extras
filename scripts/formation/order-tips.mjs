@@ -10,6 +10,7 @@
 import { makeLoc } from "../lib/util.mjs";
 import { VISION_MODES, senseCite } from "../lib/senses.mjs";
 import { rideLabel, rideOf } from "./conveyance.mjs";
+import { holdsColumn } from "./formation-model.mjs";
 
 const say = makeLoc("ACKS-FORMATION");
 const loc = (key, data) => say(`app.orderTip.${key}`, data);
@@ -35,12 +36,14 @@ export function encFigureOf(actor, carrier, load) {
 }
 
 /**
- * A member's speed figure: the ride that gives it and, for a Carrier hauling
- * the downed, the share they bear.
+ * A member's speed figure: the ride that gives it (a casualty nobody carries
+ * is "down", at nothing) and, for a Carrier hauling the downed, the share
+ * they bear.
  * @returns {string}
  */
 export function speedTip(formation, member, actor, load, feet) {
-  const parts = [loc("speed", { feet, how: rideLabel(rideOf(formation, member, actor, load)) })];
+  const how = holdsColumn(actor, member, load) ? say("conveyance.held.casualty") : rideLabel(rideOf(formation, member, actor, load));
+  const parts = [loc("speed", { feet, how })];
   if (loadedCarrier(load, member, actor) && load.sharePerCarrier != null) {
     parts.push(loc("speedShare", { share: load.sharePerCarrier }));
   }

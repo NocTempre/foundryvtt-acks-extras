@@ -12,6 +12,7 @@ import {
   cellBodies,
   explorationSpeedOf,
   getMemberActor,
+  holdsColumn,
   memberPace,
   paceSetter,
   partySpeed,
@@ -58,6 +59,7 @@ function paceParts(formation, load) {
   return realMembers(formation).flatMap((member) => {
     const actor = getMemberActor(member);
     if (!actor || member.left) return [];
+    if (holdsColumn(actor, member, load)) return [`${actor.name} 0'`];
     const speed = memberPace(formation, member, actor, load);
     return typeof speed === "number" ? [`${actor.name} ${speed}'`] : [];
   });
@@ -72,7 +74,10 @@ function paceParts(formation, load) {
 export function paceSetterNote(formation) {
   const setter = paceSetter(formation);
   if (!setter) return null;
-  const how = rideLabel(rideOf(formation, setter.member, setter.actor, carriedLoad(formation)));
+  const load = carriedLoad(formation);
+  const how = holdsColumn(setter.actor, setter.member, load)
+    ? loc("conveyance.held.casualty")
+    : rideLabel(rideOf(formation, setter.member, setter.actor, load));
   return { name: setter.actor.name, how, speed: setter.speed };
 }
 
