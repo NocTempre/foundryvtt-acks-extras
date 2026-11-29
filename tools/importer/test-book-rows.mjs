@@ -41,6 +41,7 @@ const pointer = (over = {}) => ({ stamp: PARSE_STAMP, file: "books/parsed/inv-on
 const store = (stamp) =>
   new ParsedBooks({
     isGM: () => true,
+    formOf: (id) => id === "form",
     srcOf: (id) => journals[id]?.src ?? null,
     pointerOf: (id) => journals[id]?.pointer ?? null,
     writePointer: async () => {},
@@ -111,6 +112,8 @@ const html = (view) => shelfRowHtml(view, { esc, L });
   ok("refused: only Remove is drawn", h.includes("data-unshelve") && !h.includes("data-shelf-read") && !h.includes("data-shelf-open"));
   ok("refused: the chip class is danger", /acks-tag--danger/.test(h));
 
+  // A gone file refuses a book only where no text stands.
+  journals.one.pointer = null;
   const gone = row({ status: status({}, Object.assign(new Error("gone"), { kind: "gone", status: 404 })) });
   ok("refused (gone): its own line and tip", gone.line === "textLineRefusedGone" && gone.chip.tip.includes('status=404'));
   same("refused (wrong book): the generic line", row({ status: status({}, Object.assign(new Error("w"), { wrongBook: "x" })) }).line, "textLineRefused");

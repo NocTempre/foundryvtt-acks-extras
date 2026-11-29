@@ -232,8 +232,6 @@ const digest = (text) => createHash("sha256").update(text).digest("hex");
   const page = await book.getPage(1);
   assert.throws(() => page.getOperatorList(), /no operator list/);
   pass++;
-  assert.throws(() => new SavedBook({ ...saved, src: "elsewhere.pdf" }, { src: PDF }), /src/);
-  pass++;
   assert.throws(() => new SavedBook({ ...saved, numPages: 9 }), /page count/);
   pass++;
 }
@@ -314,9 +312,6 @@ const digest = (text) => createHash("sha256").update(text).digest("hex");
   await handle.verify();
   ok("a re-pointed book is parsed again into a new file", w2.uploads.length === 2 && w2.uploads[1].name !== first && w2.files.has(`books/parsed/${first}`));
   ok("its pointer follows the new src and size", w2.journals.rr.pointer.src === "books/rr-2.pdf" && w2.journals.rr.pointer.bytes === 2048);
-  // A handle still holding the old src finds no saved text of its own.
-  const old = w2.seat({ isGM: false }).handle(PDF);
-  ok("a handle on another src does not read the pointer's text", old.numPages === 3);
 }
 
 /** The seams of a world's store, to build a second store over it. */
@@ -333,7 +328,7 @@ function stub(w) {
   };
 }
 
-/* --- the file must answer a HEAD ------------------------------------------------------------- */
+/* --- the PDF page's HEAD: another size refuses, a missing page refuses nothing ---------------- */
 
 {
   const w = world();
@@ -355,15 +350,15 @@ function stub(w) {
   w.headLength = undefined;
   w.files.delete(PDF);
   const gone = w.seat().handle();
-  ok("a HEAD answering 404 refuses the book", (await gone.verify()) === false && gone.verified === false);
-  await assert.rejects(() => pageItems(gone, 1), /404/);
-  pass++;
-  ok("a 404 never opens the PDF or reads the saved file", w.opens === 0 && w.gets(".json") === 0);
+  ok("a HEAD answering 404 refuses nothing: the saved text stands on its own", (await gone.verify()) === true && gone.verified === true);
+  ok("its page is read from the saved file, with no PDF fetched or opened", (await pageItems(gone, 1)).items.length > 0 && w.opens === 0 && w.gets(".pdf") === 0);
 
-  // S1's gone-file guarantee over saved text: no entry read, no delete licence.
-  const result = await executeEntry(gone, { schema: "acks-cookbook/2", entries: { "rr.x": { fields: {}, pages: [1] } } }, {}, "rr.x");
-  ok("a direct reader of a gone book gets the refusal, not blank fields", result.ok === false && result.reason === "book-closed" && !Object.keys(result.fields).length);
-  const pool = { doc: gone };
+  // S1's gone-file guarantee over saved text, for a file at another size: no entry read, no delete licence.
+  w.files.set(PDF, { bytes: PDF_BYTES });
+  w.headLength = "999";
+  const result = await executeEntry(wrongSize, { schema: "acks-cookbook/2", entries: { "rr.x": { fields: {}, pages: [1] } } }, {}, "rr.x");
+  ok("a direct reader of a refused book gets the refusal, not blank fields", result.ok === false && result.reason === "book-closed" && !Object.keys(result.fields).length);
+  const pool = { doc: wrongSize };
   ok("a delete resting on this handle is not licensed", pool.doc.verified === false);
 }
 
@@ -477,7 +472,7 @@ function stub(w) {
   ok("a saved file that is gone leaves the PDF to read", fallback.items.length > 0 && v.gets(".pdf") === 2);
   await reader.destroy();
 
-  // A handle with no src (a file this seat picked) has no saved text and never parses.
+  // A handle with no src, no document and no local source has no PDF to open, and it never parses.
   const p = world();
   const picked = p.seat().handle(null);
   await assert.rejects(() => picked.getPage(1), /no file to open/);
@@ -590,22 +585,17 @@ const ANCHOR_3 = { x: 20, y: H - 350, w: 100, h: 50 };
   ok("its text is still read from the file", v.gets(".pdf") === 1 && v.uploads.length === 1 && JSON.stringify(await pageItems(older, 2)).includes("ed A"));
   await older.destroy();
 
-  // A book that is gone is refused and not opened by another road.
+  // A PDF that is gone leaves the saved text answering; a page the text lacks needs the PDF and says so.
   const g = world();
   await g.seat().handle().verify();
   g.files.delete(PDF);
   g.log.length = 0;
   g.opens = 0;
   const gone = g.seat().handle();
-  const warn = console.warn;
-  console.warn = () => {};
-  try {
-    await assert.rejects(() => pageArtPlacements(gone, 3), /404/);
-    pass++;
-  } finally {
-    console.warn = warn;
-  }
-  ok("a gone file's placements are not opened live or read from the saved file", g.opens === 0 && g.gets(".pdf") === 0 && g.gets(".json") === 0);
+  same("a gone PDF's placements come from the saved text", boxes(await pageArtPlacements(gone, 3)), await liveBoxes(3));
+  await assert.rejects(() => pageArtPlacements(gone, 4), (err) => err.kind === "nopdf");
+  pass++;
+  ok("none of it opened a PDF", g.opens === 0);
 }
 
 /* --- a re-pointed page: nothing of the old file answers --------------------------------------- */
@@ -830,22 +820,15 @@ const parseOf = (o = {}) => parseDocument(fakeDoc(7, 5), { book: "rr", src: PDF,
   ok("its text is still read from the file", JSON.stringify(await pageItems(older, 2)).includes("ed A") && v.uploads.length === 1);
   await older.destroy();
 
-  // A book that is gone is refused and not opened by another road.
+  // A PDF that is gone leaves the saved walls answering, with nothing traced or opened.
   const g = world();
   await g.seat().handle().verify();
   g.files.delete(PDF);
   g.log.length = 0;
   g.opens = 0;
   const gone = g.seat().handle();
-  const warn = console.warn;
-  console.warn = () => {};
-  try {
-    await assert.rejects(() => sceneWallTrace(gone, MAP_A.id, MAP_A.recipe, g.liveTrace), /404/);
-    pass++;
-  } finally {
-    console.warn = warn;
-  }
-  ok("a gone file's walls are neither opened live nor read from the saved file", g.opens === 0 && g.liveTraces === 0 && g.gets(".json") === 0);
+  ok("a gone PDF's walls are the saved ones", (await sceneWallTrace(gone, MAP_A.id, MAP_A.recipe, g.liveTrace)).saved === true);
+  ok("and nothing was opened or traced live", g.opens === 0 && g.liveTraces === 0);
 }
 
 /* --- a re-pointed page: the old file's walls answer nothing ----------------------------------- */

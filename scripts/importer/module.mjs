@@ -256,6 +256,15 @@ const shelfReadable = (record) =>
   !!shelfPage(game.journal.get(record.journalId))?.testUserPermission(game.user, "OBSERVER");
 
 /**
+ * Whether this seat may read a book's record, which is what makes its path and
+ * its saved text this seat's to use: the PDF page's permission where the
+ * journal has a page, else the journal's own, at Observer. A record that fails
+ * answers no path and no pointer (`parsedBooks`), so a player reads nothing of
+ * a journal the Judge has not shared.
+ */
+const recordReadable = (journal) => !!journal && (shelfPage(journal) ?? journal).testUserPermission(game.user, "OBSERVER");
+
+/**
  * Open the shelved copy of a book at one PDF page — what a citation does when
  * it is pressed.
  *
@@ -607,8 +616,8 @@ async function stageFile(bookId, file) {
 
 /**
  * The shelf journal flag that points at a book's saved text, beside `shelf`:
- * `{stamp, file, src, bytes, numPages, title}`. It is current while `src` is the
- * journal's PDF page and `stamp` is this build's.
+ * `{stamp, file, src, bytes, numPages, title}`. It is current while `stamp` is
+ * this build's and the journal either has no PDF page or names `src` in it.
  */
 const PARSED_FLAG = "parsed";
 
@@ -618,16 +627,24 @@ const PARSED_DIR = `${SHELF_DIR}/parsed`;
 /**
  * The world's saved text of shelved books (`parsed-book.mjs`), over the shelf
  * journals. Every call reads the journal at that moment: a pointer is current
- * only while the journal's PDF page still names the file it was parsed from.
+ * only while the journal has no PDF page or its page still names the file the
+ * pointer was parsed from, and only where this seat may read the record.
  */
 const parsedBooks = new ParsedBooks({
   isGM: () => !!game.user?.isGM,
   // A form is read by field and never parsed.
-  srcOf: (bookId) => (bookIsForm(bookId) ? null : (shelfPage(shelfJournal(bookId))?.src ?? null)),
+  formOf: bookIsForm,
+  srcOf: (bookId) => {
+    const journal = shelfJournal(bookId);
+    return bookIsForm(bookId) || !recordReadable(journal) ? null : (shelfPage(journal)?.src ?? null);
+  },
   // Read when a parse starts: the cookbook loads after this store is built.
   placementPagesOf: (bookId) => cookbookScenePages(bookId),
   wallScenesOf: (bookId) => cookbookWalledScenes(bookId),
-  pointerOf: (bookId) => shelfJournal(bookId)?.getFlag(MODULE_ID, PARSED_FLAG) ?? null,
+  pointerOf: (bookId) => {
+    const journal = shelfJournal(bookId);
+    return recordReadable(journal) ? (journal.getFlag(MODULE_ID, PARSED_FLAG) ?? null) : null;
+  },
   writePointer: async (bookId, pointer) => {
     const journal = shelfJournal(bookId);
     if (!journal) throw saidError("notOnShelf", { book: BOOKS[bookId]?.label ?? bookId });
@@ -761,6 +778,13 @@ function readBookText(bookId, notify = readNotifier(bookId)) {
 }
 
 /**
+ * The bytes of a book's PDF that this seat holds and may read without asking
+ * (`BookHandle`'s `local`): none while no source is wired, so a pixel read
+ * with no document and no staged file counts the picture as needing the PDF.
+ */
+const localBytes = async () => null;
+
+/**
  * A handle for a book: the saved text's page count and label (the registry
  * row's until one is made) until a live open reports the file's own, the book's
  * typography from the first page read, and `openChecked` as the open that
@@ -776,6 +800,7 @@ function handleFor(bookId, src) {
     title: row?.label ?? bookId,
     open: (buffer) => openChecked(bookId, buffer),
     parsed: parsedBooks,
+    local: localBytes,
     onChange: (id) => shelfWatcher?.(id, "state"),
   });
   return useTypography(handle, bookId);

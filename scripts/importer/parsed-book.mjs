@@ -1,8 +1,8 @@
 /**
- * A shelved book's text layer, parsed once and saved: the file a seat reads
- * instead of opening the PDF.
+ * A book's text layer, parsed once and saved: the file a seat reads instead of
+ * opening the PDF, whichever seat connected the book.
  *
- * One JSON file per shelved book, written by `FilePicker.upload` under the
+ * One JSON file per book, written by `FilePicker.upload` under the
  * shelf directory, holds what `pageItems` consumes from pdf.js: per page its
  * size and its text runs, after `textRuns` (empty runs and coincident
  * duplicates gone, the word-space boundary kept as `sp`), at full precision,
@@ -16,6 +16,8 @@
  * traced live, and the text is read from the file as before.
  *
  *   header  {book, stamp, src, bytes, numPages, title, fonts, placements, walls}
+ *           (`src` is the journal's PDF page when the parse was made with one,
+ *           else null; a reader does not compare it)
  *   page    [width, height, runs]
  *   run     [str, x, y, width, height, font, sp]   x, y the text matrix's
  *           translation (pdf.js's own origin), font an index into `fonts`
@@ -35,11 +37,14 @@
  * Foundry overwrites no non-media file and deletes none, so every attempt is
  * named uniquely and a stale file stays.
  *
- * What makes a file the book's current text is a pointer on the shelf journal
- * (`{stamp, file, src, bytes, numPages, title}`), current while its `src` is
- * the journal's PDF page and its stamp is this build's. The pointer is written
- * after the file is up. Only a GM seat parses (`canParse`); a player seat reads
- * a current file and otherwise opens the PDF.
+ * What makes a file the book's current text is a pointer on the book's journal
+ * (`{stamp, file, src, bytes, numPages, title}`), current while it is complete,
+ * its stamp is this build's, and either the journal has no PDF page or its `src`
+ * is that page's. A journal with no PDF page is a text-only record, and its
+ * pointer's `src` may be null. The pointer is written after the file is up; a
+ * peer's pointer that became current while an unforced run parsed is kept and
+ * nothing is uploaded. Only a GM seat parses (`canParse`), never a form; any
+ * seat reads a current file, and a player seat with none opens the PDF.
  *
  * Fetch, upload, open and the journal are injected, so this holds no Foundry
  * and no PDF engine beyond the version stamp.
@@ -77,7 +82,7 @@ export const fontId = (name) => (typeof name === "string" ? name.replace(/^(g_)?
  * @param {object} doc a freshly opened pdf.js document
  * @param {object} o
  * @param {string} o.book the registry id
- * @param {string} o.src the path the file is served from
+ * @param {string|null} o.src the path the file is served from; null for a book with no PDF page
  * @param {number} o.bytes the file's size in bytes
  * @param {string} o.title the document's own title
  * @param {number[]} [o.placementPages] the 1-based pages whose image placements are saved; a page the document lacks is skipped
@@ -184,7 +189,8 @@ export class SavedBook {
   constructor(json, expect = null) {
     if (!json || !Array.isArray(json.pages) || !Array.isArray(json.fonts)) throw new Error("not a saved book");
     if (json.pages.length !== json.numPages) throw new Error("a saved book's page count does not match its pages");
-    for (const key of ["book", "stamp", "src", "bytes", "numPages"]) {
+    // `src` is not compared: a text saved with no PDF page names none, and the file stands on its own header.
+    for (const key of ["book", "stamp", "bytes", "numPages"]) {
       if (expect && key in expect && json[key] !== expect[key]) throw new Error(`a saved book's ${key} is not the pointer's`);
     }
     this.#json = json;
@@ -241,6 +247,7 @@ export class ParsedBooks {
   #stamp;
   #fetch;
   #isGM;
+  #formOf;
   #srcOf;
   #placementPagesOf;
   #wallScenesOf;
@@ -257,12 +264,13 @@ export class ParsedBooks {
   /**
    * @param {object} o
    * @param {() => boolean} o.isGM whether this seat is a GM's
-   * @param {(bookId: string) => string|null} o.srcOf the path of the shelf journal's PDF page now; null when the book is not shelved
+   * @param {(bookId: string) => boolean} [o.formOf] whether the book is a form, which is read by field and never saved
+   * @param {(bookId: string) => string|null} o.srcOf the path of the journal's PDF page now; null when the book has no PDF page this seat may read
    * @param {(bookId: string) => number[]} [o.placementPagesOf] the pages whose image placements a parse saves, read when a parse starts (the recipes load after this is built)
    * @param {(bookId: string) => {id: string, recipe: object}[]} [o.wallScenesOf] the walled scene recipes whose traced walls a parse saves, read when a parse starts
    * @param {typeof traceRecipeWalls} [o.traceWalls] the tracer a parse runs on each, over the open document
-   * @param {(bookId: string) => object|null} o.pointerOf the pointer stored on the shelf journal
-   * @param {(bookId: string, pointer: object) => Promise<void>} o.writePointer store a pointer on the shelf journal
+   * @param {(bookId: string) => object|null} o.pointerOf the pointer stored on the book's journal; null where this seat may not read the record
+   * @param {(bookId: string, pointer: object) => Promise<void>} o.writePointer store a pointer on the book's journal
    * @param {(name: string, text: string) => Promise<string>} o.upload put a file under the saved-books directory; resolves its path
    * @param {(bookId: string, buffer: ArrayBuffer) => Promise<{doc: object, numPages: number, title: string}>} o.open open and fingerprint the bytes; rejects for another book
    * @param {() => string} o.attempt a token no other attempt shares, for the file name
@@ -270,9 +278,10 @@ export class ParsedBooks {
    * @param {string} [o.stamp]
    * @param {(bookId: string, kind: "state"|"progress") => void} [o.onChange] told when a run starts or ends ("state") and after each page it reads ("progress")
    */
-  constructor({ isGM, srcOf, placementPagesOf = () => [], wallScenesOf = () => [], traceWalls = traceRecipeWalls, pointerOf, writePointer, upload, open, attempt, fetchImpl = (...args) => globalThis.fetch(...args), stamp = PARSE_STAMP, onChange = null }) {
+  constructor({ isGM, formOf = () => false, srcOf, placementPagesOf = () => [], wallScenesOf = () => [], traceWalls = traceRecipeWalls, pointerOf, writePointer, upload, open, attempt, fetchImpl = (...args) => globalThis.fetch(...args), stamp = PARSE_STAMP, onChange = null }) {
     this.#onChange = onChange;
     this.#isGM = isGM;
+    this.#formOf = formOf;
     this.#srcOf = srcOf;
     this.#placementPagesOf = placementPagesOf;
     this.#wallScenesOf = wallScenesOf;
@@ -290,43 +299,57 @@ export class ParsedBooks {
     return this.#stamp;
   }
 
-  /**
-   * The pointer for a book when it is current: this build's stamp, and a `src`
-   * that is the journal's PDF page now. A re-staged book or an older build
-   * answers null.
-   */
-  pointer(bookId) {
-    const pointer = this.#pointerOf(bookId);
-    const src = this.#srcOf(bookId);
-    if (!pointer || !src || pointer.stamp !== this.#stamp || pointer.src !== src) return null;
-    if (typeof pointer.file !== "string" || !pointer.file || !(pointer.numPages > 0) || !(pointer.bytes > 0)) return null;
-    return pointer;
+  /** Whether a pointer is complete and this build's: the part of "current" that needs no journal. */
+  #wellFormed(pointer) {
+    return (
+      !!pointer &&
+      pointer.stamp === this.#stamp &&
+      typeof pointer.file === "string" &&
+      !!pointer.file &&
+      pointer.numPages > 0 &&
+      pointer.bytes > 0
+    );
   }
 
-  /** The path of the shelf journal's PDF page now; null when the book is not shelved. A handle follows it when its own path goes stale. */
+  /**
+   * The pointer for a book when it is current: this build's stamp, complete,
+   * readable by this seat, and either the journal has no PDF page or the
+   * pointer's `src` is the page's now. A re-staged book or an older build
+   * answers null, and a form never has one.
+   */
+  pointer(bookId) {
+    if (this.#formOf(bookId)) return null;
+    const pointer = this.#pointerOf(bookId);
+    if (!this.#wellFormed(pointer)) return null;
+    const src = this.#srcOf(bookId);
+    return !src || pointer.src === src ? pointer : null;
+  }
+
+  /** The path of the journal's PDF page now; null when the book has none this seat may read. A handle follows it when its own path goes stale. */
   shelfSrc(bookId) {
     return this.#srcOf(bookId);
   }
 
-  /** Whether this seat may make a saved book: a GM seat, for a shelved book. */
+  /** Whether this seat may make a saved book: a GM seat, for a book that is not a form. */
   canParse(bookId) {
-    return !!this.#isGM() && !!this.#srcOf(bookId);
+    return !!this.#isGM() && !this.#formOf(bookId);
   }
 
-  /** Whether a book can have saved text at all, on any seat: it is shelved and not a form. */
+  /** Whether a book can have saved text at all, on any seat: it is not a form. */
   savable(bookId) {
-    return !!this.#srcOf(bookId);
+    return !this.#formOf(bookId);
   }
 
   /**
-   * The pointer the shelf journal holds, current or not; null when none was
-   * ever written. A stored pointer that `pointer` refuses is a stale one.
+   * The pointer the book's journal holds, current or not; null when none was
+   * ever written or this seat may not read the record. A stored pointer that
+   * `pointer` refuses is a stale one.
    */
   stored(bookId) {
     return this.#pointerOf(bookId) ?? null;
   }
 
-  /** The path the shelf journal's PDF page names now; null when the book is not shelved. */
+  /** The path the journal's PDF page names now; null when the book has none this seat may read. */
   src(bookId) {
     return this.#srcOf(bookId) ?? null;
   }
@@ -355,6 +378,35 @@ export class ParsedBooks {
     return this.#flights.has(bookId);
   }
 
+  /** Resolves once no run of this seat is making the book's text, whatever the runs' outcome. */
+  async settled(bookId) {
+    while (this.#flights.has(bookId)) await this.#flights.get(bookId).promise.catch(() => {});
+  }
+
+  /**
+   * Carry a current text over to a file the journal's PDF page newly names,
+   * without parsing: a stored pointer that is complete, this build's, and was
+   * read from as many bytes as the new file has is rewritten with the page's
+   * `src` and returned. A pointer already naming `src` is returned as it stands.
+   * Answers null where a parse is needed: this seat may not make text, the page
+   * does not name `src`, no usable pointer is stored, or the sizes differ.
+   *
+   * @param {string} bookId
+   * @param {object} o
+   * @param {string} o.src the path the journal's PDF page names now
+   * @param {number} o.bytes the new file's size in bytes
+   * @returns {Promise<object|null>} the pointer now current, or null
+   */
+  async follow(bookId, { src, bytes }) {
+    if (!this.canParse(bookId) || !src || this.#srcOf(bookId) !== src) return null;
+    const stored = this.#pointerOf(bookId);
+    if (!this.#wellFormed(stored) || stored.bytes !== bytes) return null;
+    if (stored.src === src) return stored;
+    const pointer = { ...stored, src };
+    await this.#writePointer(bookId, pointer);
+    return pointer;
+  }
+
   /**
    * Read the saved book a pointer names. Rejects when the file is gone or is
    * not the book the pointer says, and the reader then opens the PDF.
@@ -367,20 +419,23 @@ export class ParsedBooks {
   }
 
   /**
-   * Make a book's saved text: fetch the PDF, open and fingerprint it, parse
-   * every page, upload the file, then write the pointer. One run per book at a
-   * time; a second caller takes the first's result. A book whose pointer is
-   * already current is not parsed again, unless `force` asks for a fresh run:
-   * the old file stays where it is and the pointer moves only once the new one
-   * is up, so a failed run leaves the book as it was. A forced call that finds
-   * an unforced run in flight starts after it rather than taking its result.
+   * Make a book's saved text: fetch the PDF (or take the caller's bytes), open
+   * and fingerprint it, parse every page, upload the file, then write the
+   * pointer. One run per book at a time; a second caller takes the first's
+   * result. A book whose pointer is already current is not parsed again, unless
+   * `force` asks for a fresh run: the old file stays where it is and the
+   * pointer moves only once the new one is up, so a failed run leaves the book
+   * as it was. A forced call that finds an unforced run in flight starts after
+   * it rather than taking its result. An unforced run whose pointer became
+   * current while it parsed (a peer's) uploads nothing and answers that pointer
+   * with `fresh: false`.
    *
    * @param {string} bookId
    * @param {object} [o]
-   * @param {() => Promise<ArrayBuffer>} [o.getBytes] the file's bytes where the caller holds them, else the shelved path is fetched
-   * @param {string|null} [o.src] the path those bytes are of; the parse refuses unless it is the journal's PDF page now, since a pointer names the file of the page and a parse of another file would be served as its text
+   * @param {() => Promise<ArrayBuffer>} [o.getBytes] the file's bytes where the caller holds them, else the journal's PDF page is fetched; a book with no PDF page needs them (the run rejects with kind `nopdf` otherwise)
+   * @param {string|null} [o.src] the path those bytes are of; the parse refuses unless it is the journal's PDF page now, since a pointer names the file of the page and a parse of another file would be served as its text. Null claims no path.
    * @param {boolean} [o.force] parse again although the pointer is current
-   * @returns {Promise<{pointer: object, fresh: boolean}>} `fresh` says this run opened and fingerprinted the file
+   * @returns {Promise<{pointer: object, fresh: boolean}>} `fresh` says this run opened and fingerprinted the file and wrote the pointer
    */
   prepare(bookId, { getBytes = null, src = null, force = false } = {}) {
     let flight = this.#flights.get(bookId);
@@ -414,6 +469,7 @@ export class ParsedBooks {
     if (current) return { pointer: current, fresh: false };
     const src = this.#srcOf(bookId);
     if (bytesSrc && bytesSrc !== src) throw new Error(`${bookId}: the bytes are of ${bytesSrc}, not of the shelf's ${src}`);
+    if (!getBytes && !src) throw Object.assign(new Error(`${bookId}: there is no PDF to make its text from`), { kind: "nopdf" });
     const buffer = await (getBytes ?? (() => this.#fetchBytes(src)))();
     // The open hands the buffer to pdf.js, which detaches it.
     const bytes = buffer.byteLength;
@@ -437,9 +493,12 @@ export class ParsedBooks {
     } finally {
       await releaseDoc(doc);
     }
-    const file = await this.#upload(`${bookId}-${this.#stamp}-${this.#attempt()}.json`, JSON.stringify(saved));
     // A book re-staged while it parsed is another file: the pointer would name a parse of the old one.
     if (this.#srcOf(bookId) !== src) throw new Error(`${bookId}: its file changed while it was parsed`);
+    // A text a peer made current meanwhile stands, and nothing is uploaded.
+    const peer = force ? null : this.pointer(bookId);
+    if (peer) return { pointer: peer, fresh: false };
+    const file = await this.#upload(`${bookId}-${this.#stamp}-${this.#attempt()}.json`, JSON.stringify(saved));
     const pointer = { stamp: this.#stamp, file, src, bytes, numPages, title };
     await this.#writePointer(bookId, pointer);
     return { pointer, fresh: true };

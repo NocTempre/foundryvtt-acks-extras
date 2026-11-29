@@ -1,21 +1,24 @@
 /**
- * What the Books tab says of a shelved book's saved text, and what a press of
- * its read control does.
+ * What the Books tab says of a book's saved text, and what a press of its read
+ * control does.
  *
- * A shelved book's text is parsed once and kept beside its PDF (`parsed-book.mjs`).
- * This module turns what the store and the book's handle already know into one
- * of four states, decides which controls a seat is offered, and runs the press
- * that makes the text again. It asks nothing of the server: no fetch, no HEAD,
- * no open. A state is derived from the pointer on the shelf journal, the
- * run in flight and the refusal a handle remembers, so building the tab costs
- * nothing, and a file is checked only where something already touched it (an
- * import, a repair or a press this session).
+ * A book's text is parsed once and kept in the world (`parsed-book.mjs`), beside
+ * its PDF where the book is staged and alone where it is not. This module turns
+ * what the store and the book's handle already know into one of four states,
+ * decides which controls a seat is offered, and runs the press that makes the
+ * text again. It asks nothing of the server: no fetch, no HEAD, no open. A
+ * state is derived from the pointer on the book's journal, the run in flight
+ * and the refusal a handle remembers, so building the tab costs nothing, and a
+ * file is checked only where something already touched it (an import, a repair
+ * or a press this session).
  *
  *   none      no pointer was ever written; the book's text is not prepared
- *   prepared  the pointer is current: this build's stamp over the journal's PDF
+ *   prepared  the pointer is current: this build's stamp, and either no PDF
+ *             page on the journal or the page the text was read from
  *   stale     a pointer is stored and is not current (another build, or the
  *             journal names another file)
- *   refused   a check made this session found the file gone or not this book
+ *   refused   a check made this session found the book's PDF at another size
+ *             or not this book, or, where no text stands, gone or absent
  *
  * Every dependency is passed in, so the suite drives it with no Foundry.
  */
@@ -29,14 +32,15 @@ export const TEXT_STATES = Object.freeze({ NONE: "none", PREPARED: "prepared", S
  * @param {object} o
  * @param {{savable: function(string): boolean, pointer: function(string): object|null, stored: function(string): object|null, reading: function(string): boolean, progress: function(string): object|null, src: function(string): string|null, stamp: string}} o.parsed the saved-text store
  * @param {string} o.bookId
- * @param {Error|null} [o.refusal] the handle's remembered refusal for this book; one recorded against another path than the journal's PDF page now (`refusedSrc`) is dropped, since it says nothing of this file
+ * @param {Error|null} [o.refusal] the handle's remembered refusal for this book; one recorded against another path than the journal's PDF page now (`refusedSrc`) is dropped, since it says nothing of this file, and a `gone` one is dropped while a current text stands
  * @returns {{state: string|null, base: string|null, cause: string|null, reading: boolean, progress: object|null, refusal: Error|null, pointer: object|null, src: string|null, stamp: string|null}}
- *   `state` is null for a book that has no saved text to speak of (not shelved,
- *   or a form); `base` is the state with any refusal left out, which is what a
- *   seat that checks no file shows; `cause` says why a stale pointer is stale
- *   (`reader`: another stamp, `file`: the journal names another PDF, `pointer`: it
- *   is incomplete); `pointer` is the stored one, current or not; `progress`
- *   is `{page, total}` while a run on this seat has read a page
+ *   `state` is null for a book that has no saved text to speak of (a form);
+ *   `base` is the state with any refusal left out, which is what a seat that
+ *   checks no file shows; `cause` says why a stale pointer is stale (`reader`:
+ *   another stamp, `file`: the journal names another PDF, `pointer`: it is
+ *   incomplete); `pointer` is the stored one, current or not; `src` is the
+ *   journal's PDF page, null for a text-only record; `progress` is
+ *   `{page, total}` while a run on this seat has read a page
  */
 export function textState({ parsed, bookId, refusal = null }) {
   if (!parsed.savable(bookId)) {
@@ -45,10 +49,12 @@ export function textState({ parsed, bookId, refusal = null }) {
   const reading = !!parsed.reading(bookId);
   const stored = parsed.stored(bookId);
   const src = parsed.src(bookId);
-  const held = refusal && refusal.refusedSrc !== undefined && refusal.refusedSrc !== src ? null : refusal;
   const base = parsed.pointer(bookId) ? TEXT_STATES.PREPARED : stored ? TEXT_STATES.STALE : TEXT_STATES.NONE;
+  const aboutThisFile = refusal && (refusal.refusedSrc === undefined || refusal.refusedSrc === src);
+  // A file that is gone is no refusal of a book whose text stands on its own.
+  const held = aboutThisFile && !(base === TEXT_STATES.PREPARED && refusal.kind === "gone") ? refusal : null;
   const cause =
-    base !== TEXT_STATES.STALE ? null : stored.stamp !== parsed.stamp ? "reader" : stored.src !== src ? "file" : "pointer";
+    base !== TEXT_STATES.STALE ? null : stored.stamp !== parsed.stamp ? "reader" : src && stored.src !== src ? "file" : "pointer";
   return {
     state: held ? TEXT_STATES.REFUSED : base,
     base,

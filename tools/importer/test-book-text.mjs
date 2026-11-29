@@ -77,6 +77,7 @@ function world({ pages = 4 } = {}) {
   w.seat = ({ isGM = true, stamp } = {}) => {
     const parsed = new ParsedBooks({
       isGM: () => isGM,
+      formOf: (id) => id === "form",
       srcOf: (id) => w.journals[id]?.src ?? null,
       pointerOf: (id) => w.journals[id]?.pointer ?? null,
       writePointer: async (id, pointer) => {
@@ -110,7 +111,7 @@ const stateOf = (parsed, bookId = "rr", refusal = null) => textState({ parsed, b
   const gm = w.seat();
   same("a shelved book with no pointer is none", [stateOf(gm.parsed).state, stateOf(gm.parsed).pointer], [TEXT_STATES.NONE, null]);
   ok("a form has no state to speak of", stateOf(gm.parsed, "form").state === null);
-  ok("a book that is not on the shelf has none either", stateOf(gm.parsed, "nowhere").state === null);
+  ok("a book that is not on the shelf is none, since its text may still be saved", stateOf(gm.parsed, "nowhere").state === TEXT_STATES.NONE);
 
   const handle = gm.handle();
   await handle.getPage(1); // the first read makes the text
@@ -145,13 +146,13 @@ const stateOf = (parsed, bookId = "rr", refusal = null) => textState({ parsed, b
   await handle.getPage(1);
   ok("a book read and verified is prepared", stateOf(gm.parsed, "rr", handle.refusal).state === TEXT_STATES.PREPARED);
 
-  // The file goes; the next check is the one that finds out.
+  // The file is replaced by one of another length; the next check is the one that finds out.
   const player = w.seat({ isGM: false });
   const seen = player.handle();
-  w.files.delete(PDF);
+  w.files.set(PDF, { bytes: PDF_BYTES + 1 });
   await assert.rejects(() => seen.getPage(1));
   pass++;
-  ok("a check that finds the file gone leaves a refusal", seen.refusal instanceof Error && /404/.test(seen.refusal.message), String(seen.refusal));
+  ok("a check that finds the file at another size leaves a refusal", seen.refusal instanceof Error && /bytes/.test(seen.refusal.message), String(seen.refusal));
   same("and the state is refused, ahead of a current pointer", stateOf(player.parsed, "rr", seen.refusal).state, TEXT_STATES.REFUSED);
 
   // The file comes back: the next check clears it.
@@ -216,11 +217,11 @@ const stateOf = (parsed, bookId = "rr", refusal = null) => textState({ parsed, b
   ok("a re-read of a prepared book makes a new file", w.journals.rr.pointer.file !== first && w.uploads.length === 2);
   ok("the handle reads the new file's pages", (await handle.getPage(2)) != null && w.log.filter((l) => l.endsWith(w.journals.rr.pointer.file)).length === 1);
 
-  // The file is gone: a re-read refuses the book, a later good one clears it.
+  // The file is gone: a re-read fails and the text that stands is kept, and a later good one reads again.
   w.files.delete(PDF);
   await assert.rejects(() => handle.reread(), /404/);
   pass++;
-  ok("a re-read that cannot fetch the file refuses the book", stateOf(gm.parsed, "rr", handle.refusal).state === TEXT_STATES.REFUSED);
+  ok("a re-read that cannot fetch the file keeps the text and refuses nothing", handle.refusal === null && stateOf(gm.parsed, "rr", handle.refusal).state === TEXT_STATES.PREPARED);
   w.files.set(PDF, { bytes: PDF_BYTES });
   await handle.reread();
   ok("a re-read that succeeds clears the refusal", handle.refusal === null && stateOf(gm.parsed, "rr", handle.refusal).state === TEXT_STATES.PREPARED);
@@ -252,15 +253,6 @@ const stateOf = (parsed, bookId = "rr", refusal = null) => textState({ parsed, b
   ok("a re-read of a re-pointed book fetches the journal's file", made.pointer.src === V2 && w.log.includes(`GET ${V2}`) && !w.log.includes(`GET ${PDF}`), w.log.join(" | "));
   ok("and the handle serves that text", handle.src === V2 && (await handle.getPage(1)) != null);
 
-  // A file this seat connected on purpose is not the journal's: the parse refuses its bytes and the book stays unrefused.
-  const own = gm.handle();
-  own.adopt({ doc: fakeDoc(4), numPages: 4, title: "Mine", src: "books/mine.pdf" });
-  w.files.set("books/mine.pdf", { bytes: 3000 });
-  const uploads = w.uploads.length;
-  await assert.rejects(() => own.reread(), /not of the shelf/);
-  pass++;
-  ok("a re-read of a connected file records nothing and refuses nothing", w.uploads.length === uploads && own.refusal === null);
-
   // A journal that moves while the press runs: the result is not the new file's text, so the handle takes none of it.
   w.journals.rr.src = PDF;
   w.journals.rr.pointer = null;
@@ -288,7 +280,8 @@ const stateOf = (parsed, bookId = "rr", refusal = null) => textState({ parsed, b
   await gm.handle().reread(); // the text is saved by another handle, so this one holds no vouching
   told.length = 0;
 
-  // The press: the run's own end has gone by when the 404 is recorded, so the handle tells the redraw itself.
+  // The press: the run's own end has gone by when the 404 is recorded, so the handle tells the redraw itself. A book whose text stands is not refused for a gone PDF, so the text is not current here.
+  w.journals.rr.pointer = null;
   w.files.delete(PDF);
   await assert.rejects(() => handle.reread(), /404/);
   pass++;
@@ -306,6 +299,7 @@ const stateOf = (parsed, bookId = "rr", refusal = null) => textState({ parsed, b
 
   // A check made by a read (an import, a repair) is told the same way.
   const reader = w.seat().handle({ onChange: (id) => told.push({ id, via: "verify", refusal: reader.refusal }) });
+  w.journals.rr.pointer = null;
   w.files.delete(PDF);
   await assert.rejects(() => reader.getPage(1));
   pass++;
@@ -322,6 +316,7 @@ const stateOf = (parsed, bookId = "rr", refusal = null) => textState({ parsed, b
   w.files.set(OTHER, { bytes: 2000 });
   const handle = gm.handle();
   await handle.getPage(1);
+  w.journals.rr.pointer = null;
   w.files.delete(PDF);
   await assert.rejects(() => handle.reread(), /404/);
   pass++;
@@ -332,7 +327,7 @@ const stateOf = (parsed, bookId = "rr", refusal = null) => textState({ parsed, b
   w.journals.rr.src = OTHER;
   const carried = Object.assign(new Error("rr: could not read books/rr.pdf (404)"), { kind: "gone", refusedSrc: PDF });
   const redrawn = stateOf(gm.parsed, "rr", carried);
-  same("a refusal of another path does not refuse the journal's file now", [redrawn.state, redrawn.refusal], [TEXT_STATES.STALE, null]);
+  same("a refusal of another path does not refuse the journal's file now", [redrawn.state, redrawn.refusal], [TEXT_STATES.NONE, null]);
   ok("the handle holds no refusal once its journal moved on", handle.refusal === null);
   w.journals.rr.src = PDF;
 }
@@ -346,14 +341,15 @@ const stateOf = (parsed, bookId = "rr", refusal = null) => textState({ parsed, b
   await handle.reread();
   ok("a re-read that succeeds leaves the handle verified, and the document a delete may rest on", handle.verified === true && verifiedDoc(handle) === true);
 
+  w.journals.rr.pointer = null;
   w.files.delete(PDF);
   await assert.rejects(() => handle.reread(), /404/);
   pass++;
-  ok("a later re-read that finds the file gone leaves the handle unverified", handle.verified === false && verifiedDoc(handle) === false);
+  ok("a later re-read that finds the file gone, with no text standing, leaves the handle unverified", handle.verified === false && verifiedDoc(handle) === false);
 
-  const heads = () => w.log.filter((l) => l === `HEAD ${PDF}`).length;
-  const before = heads();
-  ok("so the next verify asks the file again and the gone file stays refused", (await handle.verify()) === false && heads() === before + 1 && handle.verified === false);
+  const asks = () => w.log.filter((l) => l === `GET ${PDF}`).length;
+  const before = asks();
+  ok("so the next verify asks the file again and the gone file stays refused", (await handle.verify()) === false && asks() > before && handle.verified === false);
   ok("and the refusal stands", handle.refusal instanceof Error && handle.refusal.kind === "gone" && stateOf(gm.parsed, "rr", handle.refusal).state === TEXT_STATES.REFUSED);
   ok("and no delete may rest on the book", verifiedDoc(handle) === false);
 
