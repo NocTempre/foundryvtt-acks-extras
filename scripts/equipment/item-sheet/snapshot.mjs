@@ -496,6 +496,7 @@ function containerSnapshot(item) {
     quality: rec?.quality ?? "",
     keys: Array.isArray(rec?.keys) ? rec.keys : [],
     fragile: !!rec?.fragile,
+    jammed: !!rec?.jammed,
     accepts: cleanAccepts(rec?.accepts),
     refusal: rec?.refusal ?? "",
     canSee: canSeeInside(item),

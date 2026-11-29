@@ -36,7 +36,7 @@ import { unset } from "../lib/util.mjs";
 
 /**
  * The container STATE record on an item: `flags.acks-extras.container` —
- * `{locked, opened, concealed, fragile, lockMod}`. Capacity is NOT here (see
+ * `{locked, opened, concealed, fragile, lockMod, jammed}`. Capacity is NOT here (see
  * docs/equipment/DECISIONS.md, "Capacity lives on the gear flag, not the
  * container record (2026-09-22)").
  */
@@ -154,6 +154,14 @@ export async function setLocked(item, locked = true) {
 export async function setOpened(item, opened = true) {
   const c = { ...(containerOf(item) ?? {}) };
   c.opened = !!opened;
+  await item.setFlag(MODULE_ID, ITEM_FLAGS.CONTAINER, c);
+  return true;
+}
+
+/** Record that a pick broke in the lock (or, with false, that the Judge cleared it): a jammed lock is not picked again. */
+export async function setJammed(item, jammed = true) {
+  const c = { ...(containerOf(item) ?? {}) };
+  c.jammed = !!jammed;
   await item.setFlag(MODULE_ID, ITEM_FLAGS.CONTAINER, c);
   return true;
 }

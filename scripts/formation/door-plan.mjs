@@ -34,14 +34,13 @@ import { renderRollCard } from "../lib/roll-card.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { registerTurnActivity, turnActivity } from "../lib/turn-activities.mjs";
 import { roundsPerTurn } from "../lib/time-unit.mjs";
-import { outcomeFires } from "../lib/vocab.mjs";
 import { durationOf, keyOf, rollsOf } from "../abilities/ability-rolls.mjs";
 import { carriesListedKey } from "../equipment/containers.mjs";
-import { wearingGloves } from "../equipment/locks.mjs";
+import { PICK_CHECKS, heldItem, pickThrow, wearingGloves } from "../equipment/locks.mjs";
 import { FORMATION_DOC, MODULE_ID } from "./constants.mjs";
 import { queueGroup } from "./turn-plan-logic.mjs";
 import { memberActorById } from "./formation-model.mjs";
-import { PARTY_CHECKS, checkTip, partText, resolveCheck, rollCheckFor } from "./party-rolls.mjs";
+import { PARTY_CHECKS, checkTip, partText, resolveCheck } from "./party-rolls.mjs";
 import { bashDoor, bashPlan, bashStrength, batterDoor, batterPlan, doorState, maxSpikes, setDoorTraits, setFailedPick, spikeDoor } from "./doors.mjs";
 import { doorsNear, seatOf } from "./door-reach.mjs";
 import { durationTurns } from "./turn-throw.mjs";
@@ -72,19 +71,6 @@ export const PICK_METHODICAL_KEY = "pickMethodical";
 
 /** The door choices in the order a door's group lists them. */
 export const DOOR_ORDER = Object.freeze([DOOR_BASH_KEY, BATTER_KEY, BATTER_ROUND_KEY, DOOR_KEY_KEY, PICK_HASTY_KEY, PICK_METHODICAL_KEY, DOOR_SPIKE_KEY]);
-
-/**
- * The Lockpicking throw a door's pick rolls, per method: the character's own
- * held ability, as a chest's pick reads it, never the Adventuring figure. The
- * flag key is this config's own, so no party check's binding reaches it.
- */
-const PICK_CHECKS = Object.freeze(Object.fromEntries(["hasty", "methodical"].map((mode) => [mode, {
-  flagKey: "doorLockpicking",
-  capability: "kw:lockpicking",
-  advKey: null,
-  pattern: /lock\s*pick|pick\s*locks?|open\s*locks?/i,
-  rollKey: mode,
-}])));
 
 /** Whether an activity key is one of the door choices. */
 export const isDoorKey = (key) => DOOR_ORDER.includes(key);
@@ -307,25 +293,6 @@ const LABELS = Object.freeze({
   [PICK_METHODICAL_KEY]: "ACKS-FORMATION.plan.activity.pickMethodical",
 });
 
-/** The ability item an id names among an actor's items, or null. */
-const itemOf = (actor, id) => [...(actor?.items ?? [])].find((item) => item.id === id) ?? null;
-
-/**
- * Whether a failed pick breaks in the lock: the throw failed and the unmodified
- * die falls in the band an outcome row of the ability states for this method. A
- * row for no method applies to both; an ability with no such row, or a row whose
- * band is not imported, jams nothing.
- * @param {object[]|null} effects The ability's effect rows.
- * @param {"hasty"|"methodical"} mode
- * @param {number|null} natural The unmodified die.
- * @returns {boolean}
- */
-export function jamFires(effects, mode, natural) {
-  const band = (Array.isArray(effects) ? effects : []).find((row) => row?.type === "outcome" && row.trigger === "naturalBand"
-    && Number.isInteger(row.naturalMax) && row.naturalMax >= 1 && (!row.appliesToRoll || row.appliesToRoll === mode));
-  return !!band && outcomeFires(band, { natural }) === true;
-}
-
 /**
  * A member's own Lockpicking throw for one method, read the way the pick needs
  * it: the check, the ability holding it and the length its throw states, or null
@@ -334,7 +301,7 @@ export function jamFires(effects, mode, natural) {
 function pickFigure(actor, mode) {
   const check = resolveCheck(actor, PICK_CHECKS[mode]);
   if (!check || check.auto || !Number.isFinite(check.target)) return null;
-  const item = itemOf(actor, check.itemId);
+  const item = heldItem(actor, check.itemId);
   const roll = item ? rollsOf(item).find((r, i) => keyOf(r, i) === check.rollKey) : null;
   return { check, item, duration: durationOf(roll) };
 }
@@ -409,9 +376,9 @@ function registerPick(mode) {
       if (state.jammed) return done(loc("plan.door.card.jammed"), "failure");
       // A seal's lock cannot be picked at all, so nothing is rolled and nothing jams.
       if (sealHolds(wall.flags?.[MODULE_ID]?.[FLAG_SEALED_BY], wall.ds)) return done(loc("plan.door.card.sealed"), "failure");
-      const rolled = await rollCheckFor(actor, PICK_CHECKS[mode], { extra: state.lockMod });
-      if (!rolled?.row) return done(loc("plan.door.card.notDone"), "failure");
-      const { roll, row, check } = rolled;
+      const thrown = await pickThrow(actor, mode, { extra: state.lockMod });
+      if (!thrown) return done(loc("plan.door.card.notDone"), "failure");
+      const { roll, row, jams } = thrown;
       const shown = {
         total: row.total,
         target: row.target ?? undefined,
@@ -422,8 +389,6 @@ function registerPick(mode) {
         await wall.update({ ds: doorStates().closed });
         return done(loc("plan.door.card.picked"), "success", shown, roll);
       }
-      const natural = roll?.dice?.[0]?.results?.[0]?.result ?? null;
-      const jams = jamFires(itemOf(actor, check.itemId)?.getFlag?.(MODULE_ID, "extras")?.effects, mode, natural);
       if (jams) await setDoorTraits(wall, { jammed: true });
       if (hasty) await setFailedPick(wall, actor.id, levelOf(actor));
       return done(loc(jams ? "plan.door.card.missedJam" : "plan.door.card.missed"), "failure", shown, roll);

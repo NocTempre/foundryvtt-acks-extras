@@ -132,6 +132,10 @@
         <input type="checkbox" name="{{containerPath}}.fragile" {{checked durability.lock.fragile}} {{disabled (not editing)}}>
         <span>{{localize 'ACKS-EQUIPMENT.itemSheet.lock.fragile'}}</span>
       </label>
+      <label class="acks-check" data-tooltip="{{localize 'ACKS-EQUIPMENT.itemSheet.lock.jammedHint'}}">
+        <input type="checkbox" name="{{containerPath}}.jammed" {{checked durability.lock.jammed}} {{disabled (not editing)}}>
+        <span>{{localize 'ACKS-EQUIPMENT.itemSheet.lock.jammed'}}</span>
+      </label>
     </div>
     <div class="acks-extras-item-sheet__row" data-drop="keys">
       <span class="acks-extras-item-sheet__row-text">

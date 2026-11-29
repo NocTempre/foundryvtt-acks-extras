@@ -121,11 +121,12 @@ export const ITEM_FLAGS = Object.freeze({
   LOSS_CATEGORY: "lossCategory", // explicit position in the item-loss order
   ITEM_LOSS_AC: "itemLossAc", // armour class an armour has lost to item loss: a lasting layer, apart from the scavenged record
   LAYER: "layer", // clothing: "over" | "under" (armour)
-  // {capacity: <stone>, locked, opened, concealed, fragile, lockMod} — marks an
+  // {capacity: <stone>, locked, opened, concealed, fragile, lockMod, jammed} — marks an
   // item as a container. See containers.mjs for what each means; in short:
   // `locked` hides the contents from a player who has not defeated the lock,
   // `opened` records that they have, `concealed` is a tidiness toggle with no
-  // secrecy behind it, and `fragile` says the contents break when it is bashed.
+  // secrecy behind it, `fragile` says the contents break when it is bashed, and
+  // `jammed` says a pick broke in the lock, so it is not picked again.
   CONTAINER: "container",
   CONTAINED_IN: "containedIn", // id of the container item this item is stored in
   HARNESS: "harness", // adventurer's harness: relieves the wearer of the weight its `gear.relief` states

@@ -1,9 +1,8 @@
 /**
  * A container's bash (`equipment/locks.mjs` `bashOpen`), offline: the
  * Dungeonbashing throw it rolls takes the basher's Strength at the imported
- * factor (`bashStrPart`, the one owner of that figure), and the lock pick does
- * not. The ability roller is a recording stand-in, so what is pinned is the
- * modifier handed to the roll: its size, its sign by the throw's type, and that
+ * factor (`bashStrPart`, the one owner of that figure). The ability roller is a
+ * recording stand-in, so what is pinned is the modifier handed to the roll: its size, its sign by the throw's type, and that
  * it is absent with no factor imported, with no Strength modifier, and where the
  * throw already declares a Strength score term. Actors, abilities and every
  * figure are invented.
@@ -49,7 +48,7 @@ globalThis.acksExtras = {
   },
 };
 
-const { bashOpen, pickLock } = await import("../scripts/equipment/locks.mjs");
+const { bashOpen } = await import("../scripts/equipment/locks.mjs");
 const { registerTable, unregisterTable, PRIORITY } = await import("../scripts/lib/tables.mjs");
 const { FORMATION_DOC } = await import("../scripts/formation/constants.mjs");
 
@@ -99,20 +98,6 @@ await ok("the term follows the throw's type, and a throw that carries Strength a
     assert.equal(await bashBonus(basher(2, { rollType: "result" })), 0, "an exact-match throw takes none");
     assert.equal(await bashBonus(basher(2, { score: { key: "str", times: 1 } })), 0, "a Strength score term on the throw already carries it");
     assert.equal(await bashBonus(basher(2, { score: { key: "dex", times: 1 } })), 6, "another score's term does not");
-  } finally {
-    unregisterTable(FORMATION_DOC, "test");
-  }
-});
-
-await ok("picking a lock takes no Strength term", async () => {
-  factor(3);
-  try {
-    rolled.length = 0;
-    const locked = { id: "c2", name: "Chest", flags: { "acks-extras": { container: { locked: true } } }, getFlag() {} };
-    const actor = basher(2);
-    await pickLock(actor, locked);
-    assert.deepEqual(rolled.map(([name]) => name), ["Lockpicking"], "the pick rolls its own ability");
-    assert.equal(rolled[0][2].bonus, 0, "and carries no bonus");
   } finally {
     unregisterTable(FORMATION_DOC, "test");
   }

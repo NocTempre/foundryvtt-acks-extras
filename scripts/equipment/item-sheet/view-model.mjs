@@ -17,7 +17,7 @@
  *              trueDescription, trueCost, apparentName}
  *   named      {given, trueName, revealed, unlocked, total, cats[], by} | null
  *   container  {holds, capacityStone, capacityStated, capacityTip, load6, cap6, locked, lockMod, quality,
- *              keys[], fragile, accepts[], refusal, contents[], canSee} | null
+ *              keys[], fragile, jammed, accepts[], refusal, contents[], canSee} | null
  *   provision  what the Provision fieldset shows (`provision-fields.mjs` `provisionView`), absent in a bare snapshot
  *   weather    what the Weather fieldset shows (`weather-fields.mjs` `weatherView`), null on a type that is not read
  *   spellbook  {pagesUsed, pagesCap (null until imported), hasCap, capTip, usedTip, groups[]} | null

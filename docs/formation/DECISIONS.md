@@ -1042,7 +1042,7 @@ Supersedes in part "The Camp's rung menus set a ladder by hand" (2026-11-27), wh
 
 **Cost.** Slumbering implies blinded in `lib/conditions.mjs`, so a sleeping owner's vision may go black on the camp scene; and its `lost` list lacks "attacked", so noise ends it only by the Judge's Wake all. The vision is walked live; the noise is a ROADMAP row.
 
-## 2026-11-28 — Doors on the turn plan: reach, a key and a pick (Q10)
+## 2026-11-28 — Doors on the turn plan: reach, a key and a pick (Q10) — SUPERSEDED IN PART 2026-11-29 (a container's pick: the Cost sentence on it)
 
 **Ruled.** The owner, 2026-11-28: "A: formation registers key and lockpick"; "All recommended". Example: a thief beside a locked door picks "Pick the lock, hastily" from the Dungeon tab's Turn plan, and the throw is that thief's own Lockpicking throw, as a chest's is.
 - A door is a plan choice where the party token's edge is no more than a map cell from it, on its level, with no movement wall between the token's centre and the door's middle (`door-reach.mjs`). No page prints that reach, so it is structure. A secret door is listed to a Judge's seat only; a Player's lock and resolution list by the locker's seat, so a secret door's uuid answers as no door.
@@ -1084,3 +1084,15 @@ Supersedes in part "The Camp's rung menus set a ladder by hand" (2026-11-27), wh
 **Rejected.** Refusing a bash or a battering at a sealed door, which no page says and which would leave a locked door bashable and a sealed one not. Refusing the pick in `blocked`, which would show a Player whether a door is locked.
 
 **Cost.** A bash or a battering leaves the stamp on the wall until the cast ends; the door reads as sealed again only if a hand locks it. A key still unlocks a sealed door, since the page names none. Whether a locked (not stuck) door may be bashed at all is open: RR p. 267 gives a bash for a stuck door and a lock only a key, a pick or a battering.
+
+## 2026-11-29 — A chest's pick is a door's pick, through one function
+
+**Ruled.** A character's pick at a container (`equipment/locks.mjs` `pickLock`) makes the throw a door's pick makes (`pickThrow`: the character's own Lockpicking at the method, the lock's modifier on the die, the jam band read from the natural die), so the two cannot disagree about a target or a jam. Example: a thief with both a hasty and a methodical throw is asked which on a chest and rolls that one, and a methodical die in the imported band jams the chest as it jams a door.
+- The method is asked in a two-button dialog only where the ability states a throw for both methods; an ability with one throw is rolled as it stands, with no question. Dismissing the dialog rolls nothing. A caller that knows the method passes `mode`.
+- A throw the party check does not read (a flat target, a name it does not match) is rolled as the ability states it, with the lock's modifier on the die, no method and no jam.
+- A jam is `jammed` on the container's record, cleared by the Jammed box in the item sheet's lock row. A jammed chest is refused before any die; a bash is not.
+- The result is a chat card on the pick's own throw, as the Doors card is, and no clock time is spent: a chest has no formation clock behind it.
+
+**Supersedes** in part "Doors on the turn plan: reach, a key and a pick (Q10)" (2026-11-28), its Cost sentence that a container's pick rolls its first throw and ignores method and jam. **Evidence:** ledger row T-1016: the door's pick reads both throws and the jam band, which the container's did not.
+
+**Cost.** The record of a failed hasty try is a door's only; a chest allows a second hasty pick.

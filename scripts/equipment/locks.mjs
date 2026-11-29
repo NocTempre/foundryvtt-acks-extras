@@ -1,38 +1,110 @@
-/* global game, ui, Hooks */
+/* global game, ui, Hooks, foundry, ChatMessage */
 /**
  * Defeating a container's lock — by picking it, or by breaking the container.
  *
- * Rolls the character's own Lockpicking or Dungeon Bashing item through
- * the abilities feature; invents no target of its own. RAW constraint enforced: gloves block lockpicking (RR p. 145).
+ * A pick is the character's own Lockpicking throw (`pickThrow`, the throw a
+ * door's pick makes); a bash rolls the Dungeon Bashing item through the
+ * abilities feature. Neither invents a target of its own. RAW constraint enforced: gloves block lockpicking (RR p. 145).
  */
 import { MODULE_ID, HOOKS, ITEM_FLAGS } from "./constants.mjs";
-import { containerOf, isLocked, setOpened, contentsOf, isFragile, lockBypass } from "./containers.mjs";
-import { slug, SLOT, ITEM_TYPE } from "../lib/vocab.mjs";
+import { containerOf, isLocked, setOpened, setJammed, contentsOf, isFragile, lockBypass } from "./containers.mjs";
+import { slug, SLOT, ITEM_TYPE, outcomeFires } from "../lib/vocab.mjs";
 import { isWorn, slotsOf, declaresSlots } from "../lib/item-model.mjs";
 import { unset } from "../lib/util.mjs";
 import { bashStrPart } from "../formation/doors.mjs";
 
 /**
- * Proficiency names that defeat a lock, and the ones that break a container.
- *
- * Matched loosely because the books rename them across editions and the shipped
- * system compendium, the RR register and a hand-made item all spell them
- * differently — "Lockpicking" / "Lockpicking Expertise", "Dungeon Bashing" /
+ * The Lockpicking throws a lock is picked with, as party-check configs
+ * (`formation/party-rolls.mjs` `resolveCheck`): the character's own held ability,
+ * never the Adventuring figure, read at the method's throw (`rollKey`). `any` has
+ * no method and reads the ability's default throw, for an ability that states
+ * none. The one reading of a pick, a door's (`formation/door-plan.mjs`) and a
+ * chest's alike; its name pattern is also what says a character can pick a lock.
+ */
+export const PICK_CHECKS = Object.freeze(Object.fromEntries([["hasty", "hasty"], ["methodical", "methodical"], ["any", null]].map(([mode, rollKey]) => [mode, {
+  flagKey: "doorLockpicking",
+  capability: "kw:lockpicking",
+  advKey: null,
+  pattern: /lock\s*pick|pick\s*locks?|open\s*locks?/i,
+  rollKey,
+}])));
+
+/**
+ * Proficiency names that break a container. Matched loosely because the books
+ * rename them across editions and the shipped system compendium, the RR register
+ * and a hand-made item all spell them differently — "Dungeon Bashing" /
  * "Dungeonbashing Expertise". Matching on a normalised prefix covers all of
  * them without this module keeping a rename table it would have to maintain.
  */
-const PICK_NAMES = ["lockpicking", "lockpick", "openlocks", "picklocks"];
 const BASH_NAMES = ["dungeonbashing", "dungeonbash", "bashing"];
 
-/** The actor's ability item whose name matches one of `names`, or null. */
-function findAbility(actor, names) {
-  return (
-    actor?.items?.find((i) => {
-      if (i.type !== ITEM_TYPE.ability) return false;
-      const n = slug(i.name);
-      return names.some((want) => n.startsWith(want));
-    }) ?? null
-  );
+/** The actor's ability item whose name `test` accepts, or null. */
+function findAbility(actor, test) {
+  return actor?.items?.find((i) => i.type === ITEM_TYPE.ability && test(i.name ?? "")) ?? null;
+}
+
+/** A name read as a Lockpicking ability's, spelled as written or run together ("Lock-picking"). */
+const isPickName = (name) => PICK_CHECKS.any.pattern.test(name) || PICK_CHECKS.any.pattern.test(slug(name));
+const isBashName = (name) => BASH_NAMES.some((want) => slug(name).startsWith(want));
+
+/** The actor's item with this id, or null. */
+export const heldItem = (actor, id) => [...(actor?.items ?? [])].find((item) => item.id === id) ?? null;
+
+/**
+ * Whether a failed pick breaks in the lock: the unmodified die falls in the band
+ * an outcome row of the ability states for this method. A row for no method
+ * applies to every method; an ability with no such row, or a row whose band is
+ * not imported, jams nothing.
+ * @param {object[]|null} effects The ability's effect rows.
+ * @param {"hasty"|"methodical"|"any"} mode
+ * @param {number|null} natural The unmodified die.
+ * @returns {boolean}
+ */
+export function jamFires(effects, mode, natural) {
+  const band = (Array.isArray(effects) ? effects : []).find((row) => row?.type === "outcome" && row.trigger === "naturalBand"
+    && Number.isInteger(row.naturalMax) && row.naturalMax >= 1 && (!row.appliesToRoll || row.appliesToRoll === mode));
+  return !!band && outcomeFires(band, { natural }) === true;
+}
+
+/**
+ * The methods this character's own Lockpicking states a throw for, among
+ * `hasty` and `methodical`: empty for an ability with one throw and no method,
+ * which is rolled as it stands. Loaded here, not at the top: the party check pulls
+ * in the Foundry-bound half of the module.
+ * @param {Actor} actor
+ * @returns {Promise<string[]>}
+ */
+export async function pickModes(actor) {
+  const { resolveCheck } = await import("../formation/party-rolls.mjs");
+  return ["hasty", "methodical"].filter((mode) => {
+    const check = resolveCheck(actor, PICK_CHECKS[mode]);
+    return !!check && !check.auto && Number.isFinite(check.target) && check.rollKey === mode;
+  });
+}
+
+/**
+ * Throw a character's own Lockpicking at one method, with `extra` on the die
+ * (a lock's modifier), and read whether a failure breaks the pick: the throw's
+ * die, the check it resolved and the card row, and `jams`, true where the throw
+ * failed on a natural die in the ability's imported band for the method. Null
+ * where the character has no figure to throw, or one needs a figure not
+ * imported; nothing is rolled then. The one throw a door's pick and a chest's
+ * both make.
+ *
+ * @param {Actor} actor
+ * @param {"hasty"|"methodical"|"any"} mode
+ * @param {object} [opts]
+ * @param {number} [opts.extra] a bonus on the die beyond the check's own
+ * @returns {Promise<{roll: Roll|null, check: object, row: object, natural: number|null, jams: boolean}|null>}
+ */
+export async function pickThrow(actor, mode, { extra = 0 } = {}) {
+  const { rollCheckFor } = await import("../formation/party-rolls.mjs");
+  const rolled = await rollCheckFor(actor, PICK_CHECKS[mode], { extra });
+  if (!rolled?.row) return null;
+  const { roll, check, row } = rolled;
+  const natural = roll?.dice?.[0]?.results?.[0]?.result ?? null;
+  const effects = heldItem(actor, check.itemId)?.getFlag?.(MODULE_ID, "extras")?.effects;
+  return { roll, check, row, natural, jams: !row.success && jamFires(effects, mode, natural) };
 }
 
 /** Names that read as handwear, for gear nobody has annotated. */
@@ -75,13 +147,13 @@ function bashStrengthTerm(actor, roll) {
 
 /**
  * Roll one of an actor's abilities through the abilities feature, with
- * Strength's term when `strength` is set (a bash).
+ * Strength's term when `strength` is set (a bash) and `extra` on the die.
  *
  * Returns `{ rolled: false }` when the roll cannot be made here — no ability,
  * no roller, or the ability carries no throw. The caller reports that rather
  * than substituting a number.
  */
-async function rollProficiency(actor, item, { strength = false } = {}) {
+async function rollProficiency(actor, item, { strength = false, extra = 0 } = {}) {
   const api = globalThis.acksExtras?.abilities;
   if (!api?.rollAbility) return { rolled: false, reason: "noAbilitiesModule" };
   // rollsOf is the module's single read path; an ability with no throw is a
@@ -90,7 +162,7 @@ async function rollProficiency(actor, item, { strength = false } = {}) {
   if (!rolls.length) return { rolled: false, reason: "noThrow" };
 
   // Rolled without the dialog: this path reads the result to open the lock.
-  const bonus = strength ? bashStrengthTerm(actor, rolls[0]) : 0;
+  const bonus = (strength ? bashStrengthTerm(actor, rolls[0]) : 0) + extra;
   const result = await api.rollAbility(item, rolls[0].key, { skipDialog: true, bonus });
   // `success` is null when the target could not be resolved — a shared item, or
   // a ladder with no character behind it. Unknown is not failure.
@@ -98,10 +170,47 @@ async function rollProficiency(actor, item, { strength = false } = {}) {
 }
 
 /**
- * Attempt to pick a container's lock.
- * @returns {Promise<{ok:boolean, reason?:string, success?:boolean|null}>}
+ * Ask how a lock is picked, where the character's Lockpicking states a throw for
+ * more than one method. Dismissing the question picks nothing.
+ * @param {string[]} modes
+ * @param {string} name the container
+ * @returns {Promise<string|null>} the method chosen, or null
  */
-export async function pickLock(actor, container) {
+async function askPickMode(modes, name) {
+  const loc = (key, data) => game.i18n.format(`ACKS-EQUIPMENT.lock.method.${key}`, data ?? {});
+  const chosen = await foundry.applications.api.DialogV2.wait({
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
+    window: { title: loc("title"), icon: "fa-solid fa-key" },
+    content: `<p>${loc("hint", { name: foundry.utils.escapeHTML(String(name ?? "")) })}</p>`,
+    buttons: modes.map((mode, i) => ({ action: mode, default: i === 0, icon: "fa-solid fa-key", label: loc(mode), callback: () => mode })),
+    rejectClose: false,
+  }).catch(() => null);
+  return modes.includes(chosen) ? chosen : null;
+}
+
+/** The pick's card in chat: the throw's own row, and what it did to the lock. */
+async function postPickCard(actor, container, { roll, row }, outcome, emphasis, detail) {
+  const { renderRollCard } = await import("../lib/roll-card.mjs");
+  const shown = { name: actor.name, detail, total: row.total, ...(row.target == null ? {} : { target: row.target }), targetTooltip: row.sourceTip, outcome, emphasis };
+  const content = renderRollCard({ title: game.i18n.format("ACKS-EQUIPMENT.lock.pickCard", { name: container.name }), subtitle: actor.name, sections: [{ rows: [shown] }] });
+  await ChatMessage.create({ content, speaker: ChatMessage.getSpeaker({ actor }), ...(roll ? { rolls: [roll] } : {}) });
+}
+
+/**
+ * Attempt to pick a container's lock, as the door's pick does: with the
+ * character's own Lockpicking at the method (`opts.mode`, else asked where the
+ * ability states a throw for each of hasty and methodical), the lock's modifier on
+ * the die, and a jam where the failed die falls in the ability's imported band
+ * (the lock then cannot be picked again until the Judge clears it). An ability
+ * with one throw and no method is rolled as it stands, and so is a throw the party
+ * check does not read, with the lock's modifier on the die. No clock time is spent.
+ * @param {Actor} actor
+ * @param {Item} container
+ * @param {object} [opts]
+ * @param {"hasty"|"methodical"} [opts.mode] the method, where the caller already knows it
+ * @returns {Promise<{ok:boolean, reason?:string, success?:boolean|null, jammed?:boolean}>}
+ */
+export async function pickLock(actor, container, { mode = null } = {}) {
   if (!isLocked(container)) return { ok: false, reason: "notLocked" };
 
   if (wearingGloves(actor)) {
@@ -109,33 +218,59 @@ export async function pickLock(actor, container) {
     return { ok: false, reason: "gloved" };
   }
 
-  const ability = findAbility(actor, PICK_NAMES);
+  const ability = findAbility(actor, isPickName);
   if (!ability) {
     notify("warn", "noPickProficiency", { name: actor?.name });
     return { ok: false, reason: "noProficiency" };
   }
 
-  const { rolled, reason, success } = await rollProficiency(actor, ability);
-  if (!rolled) {
-    notify("info", `manual.${reason}`, { ability: ability.name });
-    return { ok: false, reason };
+  const record = containerOf(container);
+  if (record?.jammed) {
+    notify("warn", "pickJammed", { name: container.name });
+    return { ok: false, reason: "jammed" };
   }
 
-  // An unresolved target leaves the outcome to the table: the roll is in chat,
-  // and the Judge opens the lock (or does not) with the manual control.
-  if (success === null) {
-    notify("info", "manual.unresolved", { name: container.name });
-    return { ok: true, success: null };
+  const modes = await pickModes(actor);
+  const how = modes.includes(mode) ? mode : modes.length > 1 ? await askPickMode(modes, container.name) : (modes[0] ?? "any");
+  if (!how) return { ok: false, reason: "cancelled" };
+
+  const lockMod = Number(record?.lockMod) || 0;
+  const thrown = await pickThrow(actor, how, { extra: lockMod });
+  let success;
+  let jams = false;
+  if (thrown) {
+    success = !!thrown.row.success;
+    jams = thrown.jams;
+  } else {
+    // A throw the party check does not read (a flat target, a name it does not match) is rolled
+    // as the ability states it: no method, no jam, the lock's modifier still on the die.
+    const rolled = await rollProficiency(actor, ability, { extra: lockMod });
+    if (!rolled.rolled) {
+      notify("info", `manual.${rolled.reason}`, { ability: ability.name });
+      return { ok: false, reason: rolled.reason };
+    }
+    // An unresolved target leaves the outcome to the table: the roll is in chat,
+    // and the Judge opens the lock (or does not) with the manual control.
+    if (rolled.success === null) {
+      notify("info", "manual.unresolved", { name: container.name });
+      return { ok: true, success: null };
+    }
+    success = rolled.success;
   }
 
+  const modText = lockMod ? `${lockMod < 0 ? "−" : "+"}${Math.abs(lockMod)} ${game.i18n.localize("ACKS-EQUIPMENT.lock.mod")}` : "";
+  const said = (key, level, emphasis) => thrown
+    ? postPickCard(actor, container, thrown, game.i18n.format(`ACKS-EQUIPMENT.lock.${key}`, { name: container.name }), emphasis, modText)
+    : notify(level, key, { name: container.name });
   if (success) {
     await setOpened(container, true);
-    notify("info", "picked", { name: container.name });
+    await said("picked", "info", "success");
     Hooks.callAll(HOOKS.LOCK_PICKED, actor, container);
-  } else {
-    notify("warn", "pickFailed", { name: container.name });
+    return { ok: true, success: true };
   }
-  return { ok: true, success };
+  if (jams) await setJammed(container, true);
+  await said(jams ? "pickJams" : "pickFailed", "warn", "failure");
+  return { ok: true, success: false, jammed: jams };
 }
 
 /**
@@ -152,7 +287,7 @@ export async function pickLock(actor, container) {
 export async function bashOpen(actor, container) {
   if (!container) return { ok: false, reason: "missing" };
 
-  const ability = findAbility(actor, BASH_NAMES);
+  const ability = findAbility(actor, isBashName);
   if (!ability) {
     notify("warn", "noBashProficiency", { name: actor?.name });
     return { ok: false, reason: "noProficiency" };
@@ -207,9 +342,9 @@ export async function destroyContainer(actor, container) {
 }
 
 /** Is a lock-defeating action available to this actor at all? */
-export const canPick = (actor) => !!findAbility(actor, PICK_NAMES);
+export const canPick = (actor) => !!findAbility(actor, isPickName);
 /** Does the actor have an ability that lets them bash a container open? */
-export const canBash =(actor) => !!findAbility(actor, BASH_NAMES);
+export const canBash = (actor) => !!findAbility(actor, isBashName);
 
 /**
  * Settle whether a locked container may be opened by `action` (`unlock`,
