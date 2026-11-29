@@ -3615,6 +3615,7 @@
       "card": {
         "made": "{party} makes camp: {names} asleep.",
         "madeNone": "{party} makes camp.",
+        "unmarked": "{names} cannot be put to sleep.",
         "broke": "{party} breaks camp."
       },
       "fightWarn": "A fight is running. The camp is made all the same.",

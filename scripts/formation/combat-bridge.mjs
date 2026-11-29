@@ -23,6 +23,7 @@ import {
   standsElsewhere,
 } from "./deployment.mjs";
 import { advanceRounds, storedPosition } from "./turn-engine.mjs";
+import { campActors, campTokens, sleepBody } from "./camp-sleep.mjs";
 
 /**
  * Combat integration (runs on the primary GM client): adding the party token
@@ -257,7 +258,13 @@ async function deployFor(combatant, tokenDoc, formationId) {
   // the marker goes, and they are deployed like anyone else.
   const stale = fighters.filter((m) => hasStaleDeployment(formation, m));
   if (stale.length) await recallMembers(formation, { members: stale });
+  // A camper left inside the party token comes out asleep: an unlinked body or a stack's
+  // holds a sleep only once it has a token (a linked one already carries it).
+  const camping = fighters.filter((m) => m.camped === "in" && !isMemberDeployed(m));
   await deployMembers(formation, { members: fighters, combatId: combat.id });
+  for (const member of camping) {
+    for (const actor of campActors(member, campTokens(member, scene))) await sleepBody(actor, formation.id);
+  }
 
   // Every body its own combatant, gathered per member: a member with a body on
   // this scene is the fight's. Nothing but the bodies decides who fights.

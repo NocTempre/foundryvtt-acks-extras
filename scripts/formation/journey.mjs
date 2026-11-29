@@ -100,7 +100,10 @@ async function dispatchPartyTokenMoved(tokenDoc, formationId, to, primary) {
     const reforming = reformIfOver(formationId, { inPlace: true });
     if (reforming) await reforming;
     // A move breaks the camp where the party stands: the party token is the camp.
-    if (campStands(readFormations()[formationId])) await breakCamp(formationId);
+    // A fight's reform writes the baseline before it moves the token, and moves no camp.
+    const stood = readFormations()[formationId]?.clock?.lastPosition;
+    const walked = !stood || stood.x !== to.x || stood.y !== to.y;
+    if (walked && campStands(readFormations()[formationId])) await breakCamp(formationId);
   }
   const formation = getFormation(formationId);
   if (!formation) return null;

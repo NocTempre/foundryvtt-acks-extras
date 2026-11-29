@@ -70,13 +70,17 @@ export async function makeCamp(formationId) {
   await patchDeployments(formation, campers);
 
   const names = [];
+  const unmarked = [];
   for (const member of campers) {
+    const bodies = campActors(member, campTokens(member, scene));
+    if (!bodies.length) unmarked.push(getMemberActor(member)?.name ?? "");
     let slept = false;
-    for (const actor of campActors(member, campTokens(member, scene))) slept = (await sleepBody(actor, formationId)) || slept;
+    for (const actor of bodies) slept = (await sleepBody(actor, formationId)) || slept;
     if (slept) names.push(getMemberActor(member)?.name ?? "");
   }
   const party = formation.name;
-  await announce(formation, names.length ? loc("campNight.card.made", { party, names: names.join(", ") }) : loc("campNight.card.madeNone", { party }));
+  const said = names.length ? loc("campNight.card.made", { party, names: names.join(", ") }) : loc("campNight.card.madeNone", { party });
+  await announce(formation, unmarked.length ? `${said} ${loc("campNight.card.unmarked", { names: unmarked.join(", ") })}` : said);
   return { names };
 }
 
@@ -160,14 +164,22 @@ export async function wakeAll(formationId) {
 export async function sweepStrayCampSleep(formations) {
   const actors = [...(game.actors ?? [])];
   for (const scene of game.scenes ?? []) {
-    for (const token of scene.tokens ?? []) if (!token.actorLink && token.actor) actors.push(token.actor);
+    // An unlinked token keeps its effects in its delta; one with none holds no camp's.
+    for (const token of scene.tokens ?? []) if (!token.actorLink && (token.delta?.effects?.size ?? 1) && token.actor) actors.push(token.actor);
+  }
+  // The bodies each standing camp holds, by uuid: what a camper's sleep is on is
+  // the camp's own read (`campActors`), never an id the actor shares with others.
+  const held = new Set();
+  for (const record of Object.values(formations)) {
+    const scene = game.scenes?.get(record.sceneId);
+    for (const member of record.members ?? []) {
+      if (member?.camped) for (const actor of campActors(member, campTokens(member, scene))) held.add(actor.uuid);
+    }
   }
   let swept = 0;
   for (const actor of actors) {
     for (const effect of campEffects(actor)) {
-      const record = formations[effect.getFlag(MODULE_ID, CAMP_SLEEP_FLAG)];
-      const held = record?.members?.some((m) => m?.camped && (m.baseActorId ?? m.actorId) === actor.id);
-      if (held) continue;
+      if (held.has(actor.uuid) && formations[effect.getFlag(MODULE_ID, CAMP_SLEEP_FLAG)]) continue;
       await actor.deleteEmbeddedDocuments("ActiveEffect", [effect.id]);
       swept += 1;
     }
