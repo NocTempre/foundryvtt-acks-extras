@@ -113,9 +113,12 @@ function weaponState(actor, item, loadout) {
 
 /**
  * Build the roll groups for an actor.
+ * @param {Actor} actor
+ * @param {object} [opts]
+ * @param {object} [opts.loadout] the actor's loadout, when the caller holds one for this read
  * @returns {{groups: object[], ids: string[]}}
  */
-export function rollInventory(actor) {
+export function rollInventory(actor, { loadout: held } = {}) {
   const sys = actor.system ?? {};
   const groups = [];
   const pins = new Set(Array.isArray(actor.getFlag("acks-extras", "sheet")?.pins) ? actor.getFlag("acks-extras", "sheet").pins : []);
@@ -143,7 +146,7 @@ export function rollInventory(actor) {
   const lead = T == null ? "" : `${T}+ · `;
   const melee = bestAttackBonus(actor, "melee");
   const missile = bestAttackBonus(actor, "missile");
-  const loadout = getLoadout(actor);
+  const loadout = held ?? getLoadout(actor);
   const attackRows = [
     row("atk:melee", game.i18n.localize("ACKS.Melee"), `${lead}${signed(melee.total)}`, { big: true }),
     row("atk:missile", game.i18n.localize("ACKS.Missile"), `${lead}${signed(missile.total)}`, { big: true }),

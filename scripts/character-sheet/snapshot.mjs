@@ -247,14 +247,16 @@ export const castsByGnosis = (classItem) => (classItem?.system?.casting ?? []).s
 
 /**
  * Read the actor into the frame snapshot (shape documented in view-model.mjs).
+ * @param {Actor} actor
+ * @param {object} [opts]
+ * @param {object} [opts.loadout] the actor's loadout, when the caller holds one for this read
  */
-export function snapshotFrame(actor) {
+export function snapshotFrame(actor, { loadout = getLoadout(actor) } = {}) {
   const sys = actor.system ?? {};
   const classItem = classForActor(actor);
   const level = Math.max(1, num(sys.details?.level, 1));
   const threshold = classItem ? classItem.system.nextXp?.(level) : null;
 
-  const loadout = getLoadout(actor);
   const conditions = railConditions(actor);
 
   const monsters = (actor.getFlag(MODULE_ID, FLAG_MONSTER_LIST) ?? []).filter((id) => game.actors.get(id)?.type === ACTOR_TYPE.monster);

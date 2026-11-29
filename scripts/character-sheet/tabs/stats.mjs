@@ -296,11 +296,11 @@ const NOT_APPLIED_REASONS = {
  * The typed modifiers resolved for this actor, or none: characters only, and
  * an actor with no items (a mock, a bare record) has none.
  */
-function typedFor(actor) {
+function typedFor(actor, held) {
   if (actor?.type !== "character" || !actor.items) return { parts: [], listed: [] };
-  let loadout = null;
+  let loadout = held ?? null;
   try {
-    loadout = getLoadout(actor);
+    loadout ??= getLoadout(actor);
   } catch {
     loadout = null; // a gate with no loadout answers undecided, which lists it
   }
@@ -357,12 +357,13 @@ const withLines = (tip, lines) => [tip, ...lines].join(" · ");
  * exactly that set. A record with no items, or a loadout that cannot be read,
  * has none.
  * @param {Actor} actor
+ * @param {object} [held] the actor's loadout, when the caller holds one for this read
  * @returns {{name: string, value: number}[]}
  */
-export function summedArmour(actor) {
+export function summedArmour(actor, held) {
   if (actor?.type !== "character" || !actor.items) return [];
   try {
-    const { extraArmor, armor, helmets } = getLoadout(actor);
+    const { extraArmor, armor, helmets } = held ?? getLoadout(actor);
     return [...extraArmor, ...(armor ? [armor] : []), ...helmets].map((item) => ({ name: item.name, value: num(item.system?.ac?.value) }));
   } catch {
     return []; // no loadout to read: the base is stated without its names
@@ -416,11 +417,15 @@ export function acTips(actor, sys, stored, typed, armour = summedArmour(actor)) 
  * ability carries for it and does not apply. The save row's figure is the
  * shared modifier in force, its effects named a line each (`effectBreakdown`); a save that a narrower modifier or a condition
  * moves further is named beside it.
+ * @param {Actor} actor
+ * @param {object} [opts] what the caller already read for this render
+ * @param {object} [opts.loadout] the actor's loadout
+ * @param {object} [opts.typed] `typedFor`'s answer for the same loadout
  */
-export function buildThrows(actor) {
+export function buildThrows(actor, { loadout, typed: held } = {}) {
   const sys = actor.system ?? {};
   const stored = storedSystem(actor);
-  const typed = typedFor(actor);
+  const typed = held ?? typedFor(actor, loadout);
   const surpriseOthers = num(stored.surprise?.surpriseothers);
   const avoidSurprise = num(stored.surprise?.avoidsurprise);
   const initiativeTotal = num(sys.initiative?.value);
@@ -524,8 +529,11 @@ export function armourStepRow({ name, step, rank, steps, cite }) {
   return { label: name, value: signed(num(steps)), tip: cite ? loc("stats.armourStepTip", { ...parts, cite }) : loc("stats.armourStepTipRow", parts) };
 }
 
-/** Build the tab's data. */
-export function buildStatsTab(actor, { openBuckets = new Set(), editing = false, view = TRAINING_VIEWS[0].key } = {}) {
+/**
+ * Build the tab's data. `opts.loadout` is the actor's loadout, when the caller
+ * holds one for this read.
+ */
+export function buildStatsTab(actor, { openBuckets = new Set(), editing = false, view = TRAINING_VIEWS[0].key, loadout } = {}) {
   const sys = actor.system ?? {};
   // Every input below renders `stored`; every figure it does not edit, `sys`.
   const stored = storedSystem(actor);
@@ -627,7 +635,8 @@ export function buildStatsTab(actor, { openBuckets = new Set(), editing = false,
     { icon: LIGHT_ICONS.lightless, label: loc("vision.lightless"), ...(senseKind === "lightless" ? reach : { value: "0′", note: loc("vision.lightlessNote") }) },
   ];
 
-  const acTip = acTips(actor, sys, stored, typedFor(actor));
+  const typed = typedFor(actor, loadout);
+  const acTip = acTips(actor, sys, stored, typed, summedArmour(actor, loadout));
   // The maximum's provenance (classes `hitPointAuditText`); a throw there leaves
   // the field without it rather than the tab unrendered.
   let hpAudit = null;
@@ -650,7 +659,7 @@ export function buildStatsTab(actor, { openBuckets = new Set(), editing = false,
     attackThrow: numOrNull(stored.attack?.throw),
   };
 
-  const throws = buildThrows(actor);
+  const throws = buildThrows(actor, { loadout, typed });
 
   // An empty Loyalty field stays empty and names the page that prints the
   // figure; a blank read as zero would be written back on the next save.

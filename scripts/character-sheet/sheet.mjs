@@ -44,7 +44,7 @@ import { drawItem, sheatheItem, wearItem, removeItem, prepareTorch } from "../eq
 import { clearCharacterDie } from "../equipment/unarmed-keep.mjs";
 import { placeItem } from "../equipment/placement.mjs";
 import { wearLabel } from "../equipment/wear.mjs";
-import { cycleGrip } from "../equipment/loadout.mjs";
+import { cycleGrip, getLoadout } from "../equipment/loadout.mjs";
 import { rememberSet, setSlot } from "../equipment/weapon-sets.mjs";
 import { runSwitch, runPickUp } from "../equipment/weapon-set-actions.mjs";
 import { menuEntries } from "../equipment/weapon-set-view.mjs";
@@ -405,7 +405,15 @@ export class AcksCharacterSheet extends FrameMixin(PicksMixin(HandlebarsApplicat
     await classForActorAsync(actor);
     // The Rolls tab lists the throws a self-cast would grant, which read what the castable-spell sources hold.
     await spellSourcesReady(actor, { viewer: game.user });
-    const snap = snapshotFrame(actor);
+    // One loadout serves every builder of this render; one that cannot be read
+    // is left for each builder to meet as it always has. Never kept past it.
+    let loadout;
+    try {
+      loadout = getLoadout(actor);
+    } catch {
+      loadout = undefined;
+    }
+    const snap = snapshotFrame(actor, { loadout });
     snap.trader = traderTabShown(actor);
     const frame = buildFrameModel(snap, {
       editable,
@@ -418,15 +426,15 @@ export class AcksCharacterSheet extends FrameMixin(PicksMixin(HandlebarsApplicat
     context.reachStrip = reachStripFor(actor);
     this.#decorateFrame(frame, snap);
 
-    const rolls = rollInventory(actor);
+    const rolls = rollInventory(actor, { loadout });
     this.#rolls = rolls;
 
     const tabs = Object.fromEntries(frame.tabs.map((t) => [t.key, t]));
     const panels = {};
     panels.rolls = { columns: this.#rollColumns(rolls.groups) };
     panels.abilities = buildAbilitiesTab(actor, { filter: this.#ui.abilityFilter });
-    panels.equipment = buildEquipmentTab(actor, { openPiles: this.#ui.openPiles });
-    panels.stats = buildStatsTab(actor, { openBuckets: this.#ui.openBuckets, editing: this.#ui.trainingEdit, view: this.#trainingView() });
+    panels.equipment = buildEquipmentTab(actor, { openPiles: this.#ui.openPiles, loadout });
+    panels.stats = buildStatsTab(actor, { openBuckets: this.#ui.openBuckets, editing: this.#ui.trainingEdit, view: this.#trainingView(), loadout });
     panels.class = buildClassTab(actor);
     if (tabs.magic) panels.magic = buildMagicTab(actor);
     if (tabs.trade) panels.trade = buildTraderTab(actor, { compare: this._traderCompare });

@@ -513,11 +513,12 @@ function companionRows(actor) {
  * @param {Actor} actor
  * @param {object} [opts]
  * @param {Set<string>} [opts.openPiles] the uuids of the piles whose list the sheet has unfolded
+ * @param {object} [opts.loadout] the actor's loadout, when the caller holds one for this read
  */
-export function buildEquipmentTab(actor, { openPiles = new Set() } = {}) {
+export function buildEquipmentTab(actor, { openPiles = new Set(), loadout: readLoadout } = {}) {
   const companions = companionRows(actor);
   const sys = actor.system ?? {};
-  const loadout = getLoadout(actor);
+  const loadout = readLoadout ?? getLoadout(actor);
   const lights = bearerLights(actor);
   const reports = new Map(containerReport(actor).map((r) => [r.item.id, r]));
   const wieldedIds = new Set(loadout.weapons.map((w) => w.item.id));
