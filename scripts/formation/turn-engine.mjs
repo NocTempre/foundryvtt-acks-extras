@@ -16,7 +16,7 @@ import {
   WINDED_EFFECT_NAME,
 } from "./constants.mjs";
 import { roundSeconds, roundsPerTurn, turnSeconds, turnsPerDay } from "../lib/time-unit.mjs";
-import { effectiveSpeed, formationHasLight, getMemberActor, getFormation, isDown, isHurried, mouthsOf, realMembers, updateFormation } from "./formation-model.mjs";
+import { effectiveSpeed, formationHasLight, getMemberActor, getFormation, isDown, isHurried, mouthsOf, partyHeadcount, updateFormation } from "./formation-model.mjs";
 import { hasCapability } from "./ability-bridge.mjs";
 import { feetPerTurn, settlementOf } from "./settlement.mjs";
 import { cityTurnCompleted, creditHoledUpDays } from "./settlement-turn.mjs";
@@ -652,7 +652,7 @@ export function turnDistance(formation, scene) {
     const s = settlementOf(formation.travel);
     const city = feetPerTurn({
       pace: s.pace,
-      headcount: realMembers(formation).length || 1,
+      headcount: partyHeadcount(formation) || 1,
       // A scene with no block yields 0, which `feetPerTurn` refuses as it does null.
       blockFeet: sceneBlockFeet(scene) * feetPerUnit(scene?.grid?.units),
     });

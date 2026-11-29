@@ -10,7 +10,7 @@ import { makeLoc } from "../lib/util.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { cookbookId, openPacks } from "../lib/library.mjs";
 import { clockReading } from "../lib/world-time.mjs";
-import { readFormations, patchFormation, realMembers } from "./formation-model.mjs";
+import { readFormations, patchFormation, partyHeadcount } from "./formation-model.mjs";
 import { storedTravelOf, travelOf } from "./travel.mjs";
 import {
   advanceSettlementTurn, advanceSettlementDays, citySpec, streetCadence,
@@ -81,7 +81,7 @@ export async function cityTurnCompleted(formation, notes = []) {
 
   // The board, with the hunt asked for the quarter the party now stands in (hunt.mjs).
   const board = withHunt(t.settlement, formation);
-  const headcount = realMembers(formation).length || 1;
+  const headcount = partyHeadcount(formation) || 1;
 
   // Only roll what the turn will consult: a stationary party's day tick owns both throws.
   // Where the party is: the road drawn under it when there is one, else the picker.

@@ -28,6 +28,7 @@ import {
   isSummonMember,
   mapperMembers,
   mouthsOf,
+  partyHeadcount,
   realMembers,
   getPartyScene,
   getPartyToken,
@@ -1244,10 +1245,11 @@ function buildSettlementView(formation, t) {
   const s = t.settlement;
   const opt = (value, label, selected) => ({ value, label, selected });
   const loc = (key) => game.i18n.localize(key);
-  // The SAME count the tick straggles by. A marching order keeps blank cells
-  // for the ranks a Judge has left open, and counting them puts a straggling
-  // tier on the panel that the turn never applies.
-  const heads = realMembers(formation ?? {}).length;
+  // The SAME count the tick straggles by: bodies, a stack counting the ones it
+  // holds. A marching order keeps blank cells for the ranks a Judge has left
+  // open, and counting them puts a straggling tier on the panel that the turn
+  // never applies.
+  const heads = partyHeadcount(formation ?? {});
 
   // A party staying put covers no ground, never navigates, and is thrown for
   // by the DAY. The tick branches on exactly this; a panel that did not would
