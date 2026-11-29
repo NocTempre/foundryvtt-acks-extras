@@ -37,6 +37,7 @@ drives the test world), `doc-scribe` (haiku: docs chores).
   the enumeration is the review.
 - Runtime-surface change → implement, then walk it live (`live-tester`)
   before it ships.
+- Any change a user can see → read `.claude/rules/ui-layout.md`, "Design before build", first.
 - **A check is used and thrown away; a document waits for the owner's ask.**
   The owner: "I said STOP WASTE producing more". The check that shows a change
   works is written in scratch, run, reported by its output and deleted. No new

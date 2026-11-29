@@ -1,3 +1,8 @@
+---
+paths:
+  - "templates/**"
+  - "styles/**"
+---
 # UI layout contract (canonical)
 
 Every window a module opens is **editable, resizable, and able to reflow and

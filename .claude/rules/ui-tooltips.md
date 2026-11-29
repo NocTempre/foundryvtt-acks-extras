@@ -1,3 +1,8 @@
+---
+paths:
+  - "templates/**"
+  - "styles/**"
+---
 # Tooltips: a figure says where it came from (canonical)
 
 Tooltips are liberal by default. **Every figure a user reads carries one** —
