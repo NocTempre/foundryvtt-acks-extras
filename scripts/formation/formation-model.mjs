@@ -727,19 +727,31 @@ export function partyHeadcount(formation) {
  * living bodies it holds (`cellBodies`), a person is one body, or none once
  * dead (a stack's dead are already out of its count), and a vehicle or a member
  * whose actor is gone eats none. Any other member, a mount for one, stays one
- * body. The one count the Supplies figure, the Mouths cell, the Supplies press
- * and End day agree on; `partyHeadcount` is the muster, which counts a dead
- * member and a vehicle as a body each.
+ * body. A member left behind is not with the party: it is no row, so neither
+ * its mouth nor its pack counts. Summons of one world copy share an actor and
+ * so one pack and one ladder; they are one row that eats for each of them, as a
+ * stack does. The one count the Supplies figure, the Mouths cell, the Supplies
+ * press and End day agree on; `partyHeadcount` is the muster, which counts a
+ * dead member and a vehicle as a body each.
  */
 export function mouthsOf(formation) {
-  const rows = realMembers(formation).map((member) => {
+  const rows = [];
+  const summoned = new Map();
+  for (const member of realMembers(formation)) {
+    if (member.left) continue;
     const actor = getMemberActor(member);
     let bodies = 1;
     if (!actor || actor.type === VEHICLE_TYPE) bodies = 0;
     else if (isGroupActor(actor)) bodies = cellBodies(member);
     else if (isPerson(actor) && isDead(actor, member)) bodies = 0;
-    return { member, actor, bodies };
-  });
+    const shared = actor && isSummonMember(member) ? summoned.get(actor.id) : null;
+    if (shared) shared.bodies += bodies;
+    else {
+      const row = { member, actor, bodies };
+      rows.push(row);
+      if (actor && isSummonMember(member)) summoned.set(actor.id, row);
+    }
+  }
   return { total: rows.reduce((n, r) => n + r.bodies, 0), rows };
 }
 

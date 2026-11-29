@@ -318,13 +318,13 @@ export async function consumeRations(formation, { only = null } = {}) {
   const owes = pool.map(() => 0);
   for (const [i, { actor, bodies }] of pool.entries()) {
     if (!bodies) continue;
-    // Read at the row's turn: a mark an earlier row of the same actor wrote counts.
+    // Read at the row's turn.
     parts[i] = fedPartOf(actor, formation);
     if (parts[i] >= 1 - EPSILON) {
       already.push(actor.name);
       continue;
     }
-    if (isGroupActor(actor)) {
+    if (isGroupActor(actor) || bodies > 1) {
       owes[i] = tidy(bodies * (1 - parts[i]));
       continue;
     }
