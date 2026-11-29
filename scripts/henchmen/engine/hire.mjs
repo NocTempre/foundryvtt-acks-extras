@@ -36,7 +36,8 @@ import { now, secondsPerMonth, marketAnchored } from "../time.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { hirelingBuckets } from "./service-tree.mjs";
 import { appendMarketLog } from "../../location/data/market-log.mjs";
-import { serializeMarketWrite } from "../../markets/engine/market-writes.mjs";
+import { serializeMarketWrite, writerElsewhere, relayToWriter } from "../../markets/engine/market-writes.mjs";
+import { registerHandler } from "../../lib/sockets.mjs";
 import { gpText } from "../../lib/money-logic.mjs";
 import { hireHitPoints, judgePickHitPoints } from "../rules/service.mjs";
 import { elanFigure, recordCalamity } from "./events.mjs";
@@ -684,3 +685,66 @@ export async function hire(location, candidateId, employer, opts = {}) {
   });
   return { actor };
 }
+
+/**
+ * The market's lists a place's sheet edits by hand, each as a function of the
+ * place and the op's arguments that reads the list and writes it whole; every
+ * one runs inside the market's write chain.
+ */
+const LIST_OPS = {
+  removeSpecial: (location, { id }) =>
+    location.update({
+      "system.market.specialHires": (location.system.specialHires ?? []).map((s) => s.toObject?.() ?? s).filter((s) => s.id !== id),
+    }),
+  removeCandidate: (location, { id }) =>
+    location.update({
+      "system.market.candidates": (location.system.candidates ?? []).map((c) => c.toObject?.() ?? c).filter((c) => c.id !== id),
+    }),
+  addSlander: (location) =>
+    location.update({
+      "system.market.slander": [
+        ...(location.system.slander ?? []).map((s) => s.toObject?.() ?? s),
+        { subject: { scope: "all", uuid: "" }, npcName: "", time: now(), note: "" },
+      ],
+    }),
+  removeSlander: (location, { index }) =>
+    location.update({
+      "system.market.slander": (location.system.slander ?? []).map((s) => s.toObject?.() ?? s).filter((_, i) => i !== index),
+    }),
+};
+
+/** The fields of a special hire a sheet's relayed edit may set: its decision time limit and its note. */
+const SPECIAL_FIELDS = ["expiresTime", "notes"];
+
+/**
+ * Write one of a place's lists on the client that holds the market's write
+ * chain: here, or the connected GM's client when this seat is not it. `op` is
+ * a key of `LIST_OPS`, or `patchSpecial` with `{ id, changes }` limited to
+ * `SPECIAL_FIELDS`. A relayed call is refused unless its sender owns the place.
+ * @param {Actor} location
+ * @param {string} op
+ * @param {object} [args]
+ * @returns {Promise<{error?: string}|undefined>}
+ */
+export function writePlaceList(location, op, args = {}) {
+  if (writerElsewhere()) return relayToWriter("placeListWrite", { locationUuid: location.uuid, op, args });
+  return runPlaceListWrite(location, op, args);
+}
+
+async function runPlaceListWrite(location, op, args, requestUserId = null) {
+  if (requestUserId && !location.testUserPermission?.(game.users.get(requestUserId), "OWNER")) return { error: "not-yours" };
+  if (op === "patchSpecial") {
+    const changes = Object.fromEntries(Object.entries(args.changes ?? {}).filter(([key]) => SPECIAL_FIELDS.includes(key)));
+    await updateSpecialHire(location, args.id, changes);
+  } else if (LIST_OPS[op]) {
+    await serializeMarketWrite(location, () => LIST_OPS[op](location, args));
+  } else return { error: "no-op" };
+  return {};
+}
+
+registerHandler("placeListWrite", async ({ locationUuid, op, args, requestUserId }) => {
+  const doc = await fromUuid(locationUuid).catch(() => null);
+  const location = doc?.actor ?? doc;
+  if (!location) return { error: "no-place" };
+  return runPlaceListWrite(location, op, args, requestUserId);
+});

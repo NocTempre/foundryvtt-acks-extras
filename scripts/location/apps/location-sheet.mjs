@@ -33,8 +33,8 @@ import { getTable, optTable } from "../../henchmen/rules/tables.mjs";
 import { offerableClasses } from "../../henchmen/rules/availability.mjs";
 import { processLocation, closePosting, setPostingDetails, candidateMasked, reloadMarket } from "../../henchmen/engine/recruitment.mjs";
 import { executeAsGM } from "../../lib/sockets.mjs";
-import { serializeMarketWrite, writerElsewhere, relayToWriter } from "../../markets/engine/market-writes.mjs";
-import { addSpecialHire, updateSpecialHire } from "../../henchmen/engine/hire.mjs";
+import { writerElsewhere, relayToWriter } from "../../markets/engine/market-writes.mjs";
+import { addSpecialHire, writePlaceList } from "../../henchmen/engine/hire.mjs";
 import { openPostingDialog } from "../../henchmen/apps/posting-dialog.mjs";
 import { openRecruitDialog, openRecruitSpecial, pickEmployer } from "../../henchmen/apps/recruit-dialog.mjs";
 import { openInfluenceFor } from "../../henchmen/integrations/influence.mjs";
@@ -1033,13 +1033,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
   static async #onRemoveSpecial(_event, target) {
     const entry = this.#specialHire(target);
     if (!entry) return;
-    // The lists below are replaced whole, so each read sits inside the market's write chain.
-    await serializeMarketWrite(this.actor, () => {
-      const entries = (this.actor.system.specialHires ?? [])
-        .map((s) => s.toObject?.() ?? s)
-        .filter((s) => s.id !== entry.id);
-      return this.actor.update({ "system.market.specialHires": entries });
-    });
+    await writePlaceList(this.actor, "removeSpecial", { id: entry.id });
   }
 
   /** GM: set/clear a decision time limit (in days from now; 0 = none). */
@@ -1054,37 +1048,23 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     }).catch(() => null);
     if (days === null) return;
     const n = Math.max(0, Number(days) || 0);
-    await updateSpecialHire(this.actor, entry.id, { expiresTime: n > 0 ? now() + n * SECONDS_PER_DAY : 0 });
+    await writePlaceList(this.actor, "patchSpecial", { id: entry.id, changes: { expiresTime: n > 0 ? now() + n * SECONDS_PER_DAY : 0 } });
   }
 
   static async #onRemoveCandidate(_event, target) {
     const candidate = this.#candidate(target);
     if (!candidate) return;
-    await serializeMarketWrite(this.actor, () => {
-      const candidates = (this.actor.system.candidates ?? [])
-        .map((c) => c.toObject?.() ?? c)
-        .filter((c) => c.id !== candidate.id);
-      return this.actor.update({ "system.market.candidates": candidates });
-    });
+    await writePlaceList(this.actor, "removeCandidate", { id: candidate.id });
   }
 
   static async #onAddSlander() {
-    await serializeMarketWrite(this.actor, () => {
-      const slander = [
-        ...(this.actor.system.slander ?? []).map((s) => s.toObject?.() ?? s),
-        { subject: { scope: "all", uuid: "" }, npcName: "", time: now(), note: "" },
-      ];
-      return this.actor.update({ "system.market.slander": slander });
-    });
+    await writePlaceList(this.actor, "addSlander");
     Hooks.callAll(HOOKS.SLANDER_CHANGED, { location: this.actor });
   }
 
   static async #onRemoveSlander(_event, target) {
     const index = Number(target.closest("[data-slander-index]")?.dataset.slanderIndex);
-    await serializeMarketWrite(this.actor, () => {
-      const slander = (this.actor.system.slander ?? []).map((s) => s.toObject?.() ?? s).filter((_, i) => i !== index);
-      return this.actor.update({ "system.market.slander": slander });
-    });
+    await writePlaceList(this.actor, "removeSlander", { index });
     Hooks.callAll(HOOKS.SLANDER_CHANGED, { location: this.actor });
   }
 
@@ -1323,7 +1303,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     const note = await this.#promptNote(row.notes, loc("place.noteTitle", { name: row.name ?? "" }));
     if (note === null) return;
     // The prompt awaited, so the list is read afresh inside the market's write chain.
-    await updateSpecialHire(this.actor, id, { notes: note });
+    await writePlaceList(this.actor, "patchSpecial", { id, changes: { notes: note } });
     this.render();
   }
 
