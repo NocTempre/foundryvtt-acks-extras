@@ -143,10 +143,41 @@ export class ClearUnusedApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   /**
+   * The row buttons that can take focus when the pressed one is gone: those of
+   * the same action in the same list, the ones after it first and then the ones
+   * before it, nearest first.
+   * @returns {{action: string, uuids: string[]}}
+   */
+  static #focusAfter(target) {
+    const action = target.dataset.action;
+    const list = target.closest("ul");
+    const all = [...(list?.querySelectorAll(`[data-action="${action}"]`) ?? [])];
+    const at = all.indexOf(target);
+    const order = [...all.slice(at + 1), ...all.slice(0, Math.max(at, 0)).reverse()];
+    return { action, uuids: order.map((el) => el.dataset.uuid) };
+  }
+
+  /** Put focus on the first of `focus.uuids` still drawn with its button, else on Scan again; a focus the user has since moved elsewhere in the page stays. */
+  #restoreFocus(focus) {
+    const root = this.element;
+    if (!root) return;
+    const active = root.ownerDocument.activeElement;
+    if (active && active !== root.ownerDocument.body && !root.contains(active)) return;
+    const buttons = [...root.querySelectorAll(`[data-action="${focus.action}"]`)];
+    for (const uuid of focus.uuids) {
+      const next = buttons.find((el) => el.dataset.uuid === uuid && !el.disabled);
+      if (next) return next.focus({ preventScroll: true });
+    }
+    root.querySelector('[data-action="scan"]')?.focus({ preventScroll: true });
+  }
+
+  /**
    * One dry run with the hand-kept uuids, then the redraw. `redraw: false` is
    * the first render's own call, whose render already shows the working state.
+   * `focus` is `#focusAfter`'s answer: the redraw replaces the pressed button,
+   * so focus is put back on a neighbour once the run's list is drawn.
    */
-  async #scan({ redraw = true } = {}) {
+  async #scan({ redraw = true, focus = null } = {}) {
     this.#working = "scan";
     this.#error = "";
     if (redraw) await this.#draw();
@@ -161,6 +192,7 @@ export class ClearUnusedApp extends HandlebarsApplicationMixin(ApplicationV2) {
     } finally {
       this.#working = "";
       await this.#draw();
+      if (focus) this.#restoreFocus(focus);
     }
   }
 
@@ -170,14 +202,16 @@ export class ClearUnusedApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static async #onKeep(_event, target) {
     if (this.#working) return;
+    const focus = ClearUnusedApp.#focusAfter(target);
     this.#keep.add(target.dataset.uuid);
-    await this.#scan();
+    await this.#scan({ focus });
   }
 
   static async #onLetGo(_event, target) {
     if (this.#working) return;
+    const focus = ClearUnusedApp.#focusAfter(target);
     this.#keep.delete(target.dataset.uuid);
-    await this.#scan();
+    await this.#scan({ focus });
   }
 
   static async #onCancel() {
