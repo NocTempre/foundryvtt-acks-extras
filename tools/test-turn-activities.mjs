@@ -159,13 +159,14 @@ await test("lock writes the entry and leaves the old plan alone", async () => {
     const plan = {};
     const r = lockActivity(plan, { actorId: "A", actor: a, key: "dig", option: "deep", by: "u1" });
     assert.equal(r.ok, true);
-    assert.deepEqual(r.entry, { key: "dig", option: "deep", remaining: 3, turns: 3, by: "u1" });
+    assert.deepEqual(r.entry, { key: "dig", option: "deep", remaining: 3, turns: 3, by: "u1", seq: 1 });
     assert.deepEqual(r.plan, { A: r.entry });
     assert.deepEqual(plan, {});
     const again = lockActivity(r.plan, { actorId: "A", actor: a, key: "probe" });
     assert.deepEqual(Object.keys(again.plan), ["A"]);
     assert.equal(again.plan.A.key, "probe");
     assert.equal(again.plan.A.option, null);
+    assert.equal(again.plan.A.seq, 2);
   });
 });
 
@@ -253,7 +254,7 @@ await test("a new lock replaces an entry in progress, progress and all", async (
   await withRegistry([probe(), dig()], () => {
     const progress = { A: { key: "dig", option: "deep", remaining: 1, turns: 3, by: "u" } };
     const r = lockActivity(progress, { actorId: "A", actor: a, key: "dig", option: "deep", by: "u2" });
-    assert.deepEqual(r.plan.A, { key: "dig", option: "deep", remaining: 3, turns: 3, by: "u2" });
+    assert.deepEqual(r.plan.A, { key: "dig", option: "deep", remaining: 3, turns: 3, by: "u2", seq: 1 });
     assert.equal(progress.A.remaining, 1);
   });
 });

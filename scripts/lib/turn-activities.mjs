@@ -240,8 +240,18 @@ export function lockActivity(plan, { actorId, actor, key, option = null, by, use
   if (blocked) return refuse(blocked.reason, blocked.missing);
   if (def.oncePerTurn && usedThisTurn?.(actorId, key)) return refuse(TURN_REASONS.alreadyUsed);
   if (turns == null) return refuse(TURN_REASONS.notImported, ["turns"]);
-  const entry = { key, option: option ?? null, remaining: turns, turns, by: by ?? null };
+  const entry = { key, option: option ?? null, remaining: turns, turns, by: by ?? null, seq: nextLockSeq(plan) };
   return { ok: true, plan: { ...plan, [actorId]: entry }, entry };
+}
+
+/**
+ * The `seq` a lock written now takes: one past the latest of the plan's entries,
+ * so it orders locks across a re-lock that keeps its member's key where it was.
+ * @param {object} plan
+ * @returns {number}
+ */
+export function nextLockSeq(plan) {
+  return 1 + Math.max(0, ...Object.values(plan ?? {}).map((entry) => (Number.isFinite(entry?.seq) ? entry.seq : 0)));
 }
 
 /**
@@ -325,7 +335,8 @@ export function cancelForCombat(plan) {
 }
 
 /**
- * Run each due entry's activity, in order, one at a time.
+ * Run each due entry's activity, one at a time, in the order the entries were
+ * locked (an entry with no `seq` after those that have one, in plan order).
  *
  * An entry whose activity or option no longer exists, or whose member is gone,
  * is dropped, not failed: the thing it was working on is not there to resolve.
@@ -339,7 +350,9 @@ export function cancelForCombat(plan) {
  */
 export async function resolveDue(due, { actorOf, ctx = {} } = {}) {
   const out = [];
-  for (const { actorId, entry } of due ?? []) {
+  const lockedAt = ({ entry }) => (Number.isFinite(entry?.seq) ? entry.seq : Infinity);
+  const inLockOrder = [...(due ?? [])].sort((a, b) => (lockedAt(a) === lockedAt(b) ? 0 : lockedAt(a) < lockedAt(b) ? -1 : 1));
+  for (const { actorId, entry } of inLockOrder) {
     const base = { actorId, key: entry.key, option: entry.option ?? null };
     const def = turnActivity(entry.key);
     const actor = actorOf?.(actorId) ?? null;

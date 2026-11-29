@@ -8,7 +8,7 @@
  * takes every effect — the clock's spend, the flag write, the rolls — as a
  * passed-in function, so the order is tested without a world.
  */
-import { TURN_REASONS, advanceTurn, lockActivity, partyRest, resolveDue } from "../lib/turn-activities.mjs";
+import { TURN_REASONS, advanceTurn, lockActivity, nextLockSeq, partyRest, resolveDue } from "../lib/turn-activities.mjs";
 
 /**
  * The reason ids the party itself refuses a lock with, before any activity is
@@ -102,7 +102,7 @@ export function lockForJudge(plan, request, state, { offered = [], said = (reaso
   const optionId = request.option ?? null;
   const row = offered.find((r) => r.key === request.key && (r.option?.id ?? null) === optionId);
   if (!row || row.turns == null) return first;
-  const entry = { key: request.key, option: optionId, remaining: row.turns, turns: row.turns, by: request.by ?? null };
+  const entry = { key: request.key, option: optionId, remaining: row.turns, turns: row.turns, by: request.by ?? null, seq: nextLockSeq(plan) };
   return { ok: true, plan: { ...plan, [request.actorId]: entry }, entry, warned: { reason: first.reason, missing: first.missing } };
 }
 
