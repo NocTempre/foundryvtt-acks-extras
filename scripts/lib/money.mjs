@@ -1029,7 +1029,8 @@ export const givableCoin = (holder) => openHandRows(holder).filter((r) => coinCo
  */
 function planGive(from, to, coins) {
   if (!from || !to) return { refusal: { ok: false, reason: "missing" } };
-  if (!isLocation(to) || isGroundPile(to)) return { refusal: { ok: false, reason: "notPlace" } };
+  // A place on a compendium shelf is no place: coin put on it leaves the world.
+  if (!isLocation(to) || isGroundPile(to) || to.pack) return { refusal: { ok: false, reason: "notPlace" } };
   const wanted = new Map();
   for (const one of Array.isArray(coins) ? coins : []) {
     const count = Math.floor(num(one?.count, 0));

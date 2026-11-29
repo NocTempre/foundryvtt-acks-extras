@@ -1467,8 +1467,9 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
       game.actors.some((a) => a.type === ACTOR_TYPE.character && a.isOwner);
     // Paying the house moves coin, which is not goods the place must be set to
     // hold: it needs a character this user could pay from, and a place that is
-    // not a pile on the ground.
-    context.canPay = !places.isGroundPile(actor) && game.actors.some((a) => a.type === ACTOR_TYPE.character && a.isOwner);
+    // not a pile on the ground nor a row on a compendium shelf, whose coin
+    // would leave the world.
+    context.canPay = !places.isGroundPile(actor) && !actor.pack && game.actors.some((a) => a.type === ACTOR_TYPE.character && a.isOwner);
 
     const HOUSE = acksExtras.lib?.money?.HOUSE_OWNER;
     const groups = [];
