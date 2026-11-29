@@ -6,8 +6,8 @@
  * the version checks accept; the cases that name another version, and the tags
  * beside it, decide the date and order checks.
  *
- * One release path: `--kind` is refused, a changed surface with no recipe is a
- * note, and a shot or no-shot comment in a changelog is ignored.
+ * One release path: `--kind` is refused, and a shot or no-shot comment in a
+ * changelog is ignored.
  *
  * The changelog-compiled cases stage fragments and a runtime file under
  * `changelog.d/` and `lang/`. A case may name `base` files committed at the
@@ -117,7 +117,6 @@ const SMOKE = "window-contract";
 const WALK_BASE = {
   ".gitignore": "aia-tmp/\n",
   "lang/en.json": "{\n  \"a\": 1\n}\n",
-  "docs/foo/TESTING.md": "# Foo\n\nWalked by hand.\n",
   "tools/live/run.mjs": "export {};\n",
   "tools/live/_helper.mjs": "export {};\n",
   "tools/live/alpha.mjs": "export {};\n// alpha\n",
@@ -194,45 +193,6 @@ const CASES = [
     status: 1,
     err: [/^release-preflight: release kinds are retired[^\n]*--kind[^\n]*\n?$/u],
     also: [{ args: ["--kind=major"], status: 1, err: [/^release-preflight: release kinds are retired/u] }],
-  },
-  {
-    name: "a surface with no recipe is a note and the run is clear",
-    args: [],
-    changelog: FIXED_LOG,
-    work: { "scripts/gadget/run.mjs": "export {};\n" },
-    status: 0,
-    out: [/note: scripts\/gadget\/ changed since v11\.14\.5 and docs\/gadget\/TESTING\.md does not exist/u, /clear\./u],
-    notErr: [/FAIL/u],
-  },
-  {
-    name: "files directly under scripts/ with no docs/TESTING.md are a note too",
-    args: [],
-    changelog: FIXED_LOG,
-    work: { "scripts/module.mjs": "export {};\n" },
-    status: 0,
-    out: [/note: scripts\/ changed since v11\.14\.5 and docs\/TESTING\.md does not exist/u, /clear\./u],
-  },
-  {
-    name: "a surface with a recipe lists it to walk",
-    args: [],
-    changelog: FIXED_LOG,
-    base: { "docs/gadget/TESTING.md": "# Gadget\n" },
-    work: { "scripts/gadget/run.mjs": "export {};\n" },
-    status: 0,
-    out: [/recipes to walk in the live session:\n {2}docs\/gadget\/TESTING\.md\n/u],
-    notOut: [/does not exist/u],
-  },
-  {
-    name: "the recipes are not read for walk names: a named file that is no walk, and a recipe naming none, pass without a note",
-    args: [],
-    changelog: FIXED_LOG,
-    base: { ...WALKS, "docs/gadget/TESTING.md": "# Gadget\n\nWalk tools/live/alpha.mjs and tools/live/ghost.mjs.\n", "docs/other/TESTING.md": "# Other\n\nWalked by hand.\n" },
-    work: { "scripts/gadget/run.mjs": "export {};\n", "scripts/other/run.mjs": "export {};\n" },
-    after: smokePassed(),
-    status: 0,
-    out: [/clear\./u],
-    notOut: [/names no walk/u, /ghost/u],
-    notErr: [/not a walk/u],
   },
   {
     name: "the logs are not read: an unrolled CHANGELOG and DECISIONS and an unlinked release folder do not stop a release",
@@ -433,40 +393,6 @@ const CASES = [
     status: 0,
     out: [new RegExp(`release-preflight: v${LAST_YEAR}\\.1\\.20 clear\\.`, "u")],
     also: [{ args: ["--at", "@sha"], status: 0, out: [new RegExp(`release-preflight: v${TODAY_RE} clear\\.`, "u")], notOut: [new RegExp(`${LAST_YEAR}\\.1\\.20`, "u")] }],
-  },
-  {
-    name: "--at notes a surface changed in the commit and ignores one only the working tree holds",
-    args: [],
-    changelog: FIXED_LOG,
-    work: { "scripts/gadget/run.mjs": "export {};\n" },
-    commit: true,
-    after: (ctx) => ctx.write("scripts/other/run.mjs", "export {};\n"),
-    status: 0,
-    out: [/note: scripts\/gadget\/ changed since v11\.14\.5/u, /note: scripts\/other\/ changed since v11\.14\.5/u],
-    also: [{ args: ["--at", "@sha"], status: 0, out: [/note: scripts\/gadget\/ changed since v11\.14\.5/u], notOut: [/scripts\/other\//u] }],
-  },
-  {
-    name: "a feature removed whole since the tag owes no recipe, not even a note, in the working tree or under --at",
-    args: [],
-    changelog: FIXED_LOG,
-    base: { "scripts/gadget/run.mjs": "export {};\n", "docs/gadget/TESTING.md": "# Gadget\n" },
-    setup: (ctx) => ctx.git("rm", "-r", "-q", "scripts/gadget", "docs/gadget"),
-    commit: true,
-    status: 0,
-    notOut: [/scripts\/gadget\//u],
-    also: [{ args: ["--at", "@sha"], status: 0, notOut: [/scripts\/gadget\//u] }],
-  },
-  {
-    name: "--at lists a recipe the commit holds and notes the lack of one only the working tree holds",
-    args: [],
-    changelog: FIXED_LOG,
-    work: { "scripts/gadget/run.mjs": "export {};\n" },
-    commit: true,
-    after: (ctx) => ctx.write("docs/gadget/TESTING.md", "# Gadget\n"),
-    status: 0,
-    out: [/recipes to walk in the live session:\n {2}docs\/gadget\/TESTING\.md/u],
-    notOut: [/does not exist/u],
-    also: [{ args: ["--at", "@sha"], status: 0, out: [/note: scripts\/gadget\/ changed since v11\.14\.5 and docs\/gadget\/TESTING\.md does not exist/u], notOut: [/recipes to walk/u] }],
   },
 
   // -- live-walks: the smoke walk alone, bound to the runtime tree ---------------

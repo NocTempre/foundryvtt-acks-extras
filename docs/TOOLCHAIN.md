@@ -303,9 +303,8 @@ past that the walk and those after it are not started and the runner exits 5.
 `--list` and `--classify` take none, and nothing skips it
 (`docs/DECISIONS.md`, 2026-11-25, "Each walk runs under the landing lease").
 
-- **Required walks.** The smoke walk, and no other. A walk a recipe names is
-  required by nothing, and a new walk script is written only where the owner
-  asks for one.
+- **Required walks.** The smoke walk, and no other. A new walk script is
+  written only where the owner asks for one.
 - **Classifying a non-pass.** The module runner's
   `node tools/live/run.mjs --classify <walk> <T-id> defect|world-state|stale-walk|environment`
   checks the bug-intake ledger row at that moment (the ledger's path comes

@@ -50,6 +50,9 @@ Where a slice draws or changes a surface, its design step comes first
 | 13 | Adventure link on demand, base | T-0388 and T-0389: S0 to S3a (`docs/importer/wip/20261104-adventure-link-on-demand.md`) | `importer/adventure-*`, `scene-*` | `implementer`; S0 probes first and stops the session on a bad answer | `topic/adventure-link` |
 | 14 | Gnosis invocations | S5c, then S5a (`docs/magic/wip/20261127-bta-gnosis-plan.md`) | `lib` effect field, magic plan, range, gate and relay readers | `architect`, then `implementer`; the design step stands before S5c | `topic/bta-gnosis` (sync first) |
 | 15 | Monster page flow | "A monster whose entry runs past its first page" (importer ROADMAP), then the unclaimed Spoils blocks | `importer` flow reader and register | `architect` on the widening, then `implementer` | `topic/monster-flow` |
+| 16 | The attack dialog follows the target | T-0967 (answer 1) | the wrap of the system's attack dialog, beside the module dialogs' own target re-read | `architect` first on where the wrap lives and what breaks it, then `implementer` | `main` |
+| 17 | Doors on the turn plan | dungeon §7 rows 5 and 6 (answer 10) | `formation/turn-plan`, a door reader | `implementer`; a new surface, so its design step first | `topic/turn-plan-doors`, in the formation lane after 12 |
+| 18 | The Rescuer list's marks | answer 12 | `formation/crossing`, `formation-actions` | a board first, then `implementer` | `main`, in the formation lane after 8 |
 
 What each session is done when:
 
@@ -75,6 +78,12 @@ What each session is done when:
 13. A map can be taken out and restored by api with the same ids.
 14. Entry 1 casts with its count and range bounded by level.
 15. Each listed monster's imported text ends where its page entry ends.
+16. The system's attack dialog rolls against the target current when it is
+    pressed, and T-0967 is at `fixed-unreleased`.
+17. A door within reach is a turn-plan choice, and a secret door is never
+    listed to a Player.
+18. A down, detached or busy member is marked in the Rescuer list as its board
+    drew it.
 
 **A check before any release.** 24 of the `fixed-unreleased` rows have had no
 live look: T-0601, T-0848, T-0854, T-0866, T-0893, T-0908, T-0919, T-0921,
@@ -105,7 +114,7 @@ the first one recommended: "All recommended".
 
 | Q | Ruled | Work it opens |
 |---|---|---|
-| 1 | The module wraps the system's attack dialog so it re-reads the target; a system change can break the wrap | T-0967 |
+| 1 | The module wraps the system's attack dialog so it re-reads the target; a system change can break the wrap | session 16 |
 | 2 | A rest prompt for each seat owning a member | T-0051's rest prompt, after session 11 |
 | 3 | Everyone sleeps from Make camp, on journeys and in cities only | T-0051's camp night, after session 11 |
 | 4 | An import makes no maps | S3b to S7 follow session 13, boards first |
@@ -113,18 +122,16 @@ the first one recommended: "All recommended".
 | 6 | The chapter-level harvest figures are imported now, the procedure after the monster audit | T-0487's figures, after session 12 |
 | 7 | T-0393, T-0278, T-0432, T-0652 and T-0286 stay held | none |
 | 8 | T-0957, T-0969 and T-0970 are closed; the other tool, test and document rows stay held, T-0913 with them, since one of its two suites is still on `main` | none |
-| 9 | The money enters the place's own till, pressed by any seat owning the place | T-0834 |
-| 10 | Formation registers key and lockpick | dungeon §7 rows 5 and 6, in the formation lane |
+| 9 | The money enters the place's own till, pressed by any seat owning the place | none; Pay the house shipped in v2026.11.26 and T-0834 is `released` |
+| 10 | Formation registers key and lockpick | session 17 |
 | 11 | The Player's drowning row keeps Rescuer, Sinks and Vulnerable shown | none, as built |
-| 12 | The Rescuer list marks a down, detached or busy member | a small board first, then the build |
+| 12 | The Rescuer list marks a down, detached or busy member | session 18 |
 | 13 | A thrown weapon from a stack that is not drawn is spent | none, as built |
-| 14 | `lib.legacyEffectKeys` is removed | a lib change, after session 1 |
+| 14 | `lib.legacyEffectKeys` is removed | none; removed 2026-11-28 (`docs/lib/DECISIONS.md`) |
 | 15 | A kit dropped on a group reaches its nested groups | session 10's S14 |
-| 16 | The five held upstream reports are filed | the owner sees each report's text before it is posted |
+| 16 | The upstream reports are filed | none; all seven drafts were filed on 2026-11-25, as the system repository's issues 283 to 287, 289 and 290 |
 | 17 | The smaller rulings are asked when a session needs each | none |
 
-Work a row opens with no session named is placed by the session that reads
-the row, in the lane that holds its files.
 
 ### Left out
 
@@ -134,7 +141,7 @@ T-0926, T-0990. Wait on nothing: item grants as effects
 from lib's worn gate), the party sheet's phases 4 to 6, dungeon §7 row 7,
 U17 (`architect` first), S21 to S23, S27 and S28, the vehicles, henchmen and classes printed values, and the
 ownership rows: each a later session, by its ROADMAP row or plan. Tools, tests and documents stay
-held (answer 8), with the release preflight's recipe check, whose recipes are gone.
+held (answer 8).
 
 ## Start prompt
 

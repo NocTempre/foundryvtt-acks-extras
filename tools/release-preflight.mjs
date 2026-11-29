@@ -22,41 +22,31 @@
  * Checks, in order:
  *   1. The tag (v<module.json version>, or --tag) does not already exist,
  *      locally or on origin. A published tag is never reused — a version that
- *      needs fixing is released as the day's next version (check 4), not
+ *      needs fixing is released as the day's next version (check 3), not
  *      retagged.
- *   2. Every feature surface changed since the last v* tag is listed with its
- *      live-test recipe: `scripts/<feature>/**` maps to
- *      `docs/<feature>/TESTING.md`, and files directly under `scripts/` map to
- *      `docs/TESTING.md`. A surface with no recipe is a note and never a
- *      failure, and the recipes are not read for walk names. Changed means
- *      changed relative to the last tag in the source the run reads. By
- *      default that is the WORKING TREE, committed or not, tracked or not: the
- *      run at the bump reads a release that is not committed yet. Under `--at`
- *      it is the commit the tag will name. A feature removed whole owes no
- *      recipe and no note.
- *   3. `version-date`: module.json's version is a release day, `YYYY.M.D` with
+ *   2. `version-date`: module.json's version is a release day, `YYYY.M.D` with
  *      no leading zeros and an optional `.N` from 1 for a later release that
  *      day. The date must exist and must not be after today; a date before
  *      today warns and never fails. Today is the local date of the machine
  *      running the preflight, so CI, which runs on UTC, never judges the date.
- *   4. `version-order`: the version is newer than every v* tag, local and on
+ *   3. `version-order`: the version is newer than every v* tag, local and on
  *      origin, whose version has the shape validate accepts, compared part by
  *      part as Foundry compares versions, and it is the day's next version:
  *      the bare date when no tag names that day, else the highest `.N` on that
  *      day plus one. A refusal prints the version it expects. Tags are never
  *      sorted as strings and `git describe` is not the last version: it names
  *      the nearest tag in history, not the highest.
- *   5. `changelog-compiled`: no tracked file is left under `changelog.d/`
+ *   4. `changelog-compiled`: no tracked file is left under `changelog.d/`
  *      (`node tools/logs.mjs compile` writes the section and deletes the
  *      fragments), no file there has a name that does not parse, and where
  *      runtime files (`scripts/`, `templates/`, `styles/`, `lang/`,
  *      `packs/_source/`) changed since the previous tag the version's CHANGELOG
  *      section holds a bullet. An untracked fragment is noted, not refused. A
  *      `<!-- shot: … -->` or `<!-- no-shot: … -->` comment in a bullet is
- *      ignored. The previous tag is the highest local v* tag by the check-4
+ *      ignored. The previous tag is the highest local v* tag by the check-3
  *      compare, excluding this release's own; with none, the changed-files
  *      clause is silent.
- *   6. `live-walks`, where `tools/live/run.mjs` is tracked (a repo with none
+ *   5. `live-walks`, where `tools/live/run.mjs` is tracked (a repo with none
  *      prints "no walks" and passes). The smoke walk, `window-contract`, is
  *      required alone, and its absence as `tools/live/window-contract.mjs` is
  *      a failure. A walk is a `tools/live/<name>.mjs` that is not `run` and
@@ -81,9 +71,8 @@
  *      when it is not yet current and passing, a missing file included, instead
  *      of refusing it, and `--at` takes no such listing.
  *
- * Exit 0 prints the recipes of the changed surfaces and the smoke walk with
- * its verdict (under --live-pending, the walk still to run); exit 1 lists
- * every failure. A repo with no v* tag yet (first release) skips check 2.
+ * Exit 0 prints the smoke walk with its verdict (under --live-pending, the
+ * walk still to run); exit 1 lists every failure.
  *
  * Usage: node tools/release-preflight.mjs [--tag v<version>] [--live-pending | --at <rev>]
  */
@@ -274,34 +263,10 @@ let lastTag = "";
 try {
   lastTag = git("describe", "--tags", "--abbrev=0", "--match", "v*", atSha || "HEAD");
 } catch {
-  console.log("note: no previous v* tag — first release, recipe listing skipped");
+  console.log("note: no previous v* tag — first release");
 }
 
 const notes = [];
-const recipes = new Set();
-let surfaces = 0;
-if (lastTag) {
-  const slugs = new Set();
-  let flatChanged = false;
-  for (const file of src.changedSince(lastTag)) {
-    const m = file.match(/^scripts\/([^/]+)\/(.+)/u);
-    if (m) slugs.add(m[1]);
-    else if (/^scripts\/[^/]+$/u.test(file)) flatChanged = true;
-  }
-  for (const slug of [...slugs].sort()) {
-    if (!src.list(`scripts/${slug}`).length) continue;
-    surfaces++;
-    const recipe = path.posix.join("docs", slug, "TESTING.md");
-    if (src.exists(recipe)) recipes.add(recipe);
-    else notes.push(`scripts/${slug}/ changed since ${lastTag} and ${recipe} does not exist — no live-test recipe to walk`);
-  }
-  if (flatChanged) {
-    surfaces++;
-    const recipe = "docs/TESTING.md";
-    if (src.exists(recipe)) recipes.add(recipe);
-    else notes.push(`scripts/ changed since ${lastTag} and ${recipe} does not exist — no live-test recipe to walk`);
-  }
-}
 
 /**
  * The top-level bullets in a changelog's section for `version`, or null where
@@ -441,12 +406,6 @@ if (failures.length) {
   process.exit(1);
 }
 console.log(`release-preflight: ${tag} clear.`);
-if (recipes.size) {
-  console.log("recipes to walk in the live session:");
-  for (const r of [...recipes].sort()) console.log(`  ${r}`);
-} else if (lastTag && !surfaces) {
-  console.log("no scripts/ surfaces changed since the last tag.");
-}
 if (walkRows.length) {
   const owed = walkRows.filter((r) => !r.ok);
   const listed = livePending && owed.length ? owed : walkRows;
