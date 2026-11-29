@@ -121,6 +121,20 @@ export function readStamp(raw) {
 }
 
 /**
+ * Whether a wall's seal still holds: a stamp is on it and its door state is still
+ * the LOCKED the spell left. A door a hand unlocked or a force opened is no longer
+ * held shut by the spell, though its stamp stays until the cast ends. The one
+ * reading of "sealed" for a surface that refuses what a seal forbids.
+ *
+ * @param {object|null} stamp  the wall's stamp as it stands
+ * @param {number} currentDs  the wall's door state now
+ * @returns {boolean}
+ */
+export function sealHolds(stamp, currentDs) {
+  return !!readStamp(stamp) && Number(currentDs) === doorConstants().LOCKED;
+}
+
+/**
  * What a seal writes to a wall: its door state LOCKED and the stamp. The first
  * seal on a door records the state it found; a second seal on a sealed door
  * appends its cast id and keeps the first `was`.

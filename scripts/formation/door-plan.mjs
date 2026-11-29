@@ -47,6 +47,7 @@ import { doorsNear, seatOf } from "./door-reach.mjs";
 import { durationTurns } from "./turn-throw.mjs";
 import { carriesTools } from "./trap-zone.mjs";
 import { repeatLocked } from "./trap-rules.mjs";
+import { FLAG_SEALED_BY, sealHolds } from "../magic/cast-seal.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
 
@@ -368,7 +369,8 @@ function registerKey() {
  * imported throw states one round; a methodical pick takes the imported length in
  * whole turns. A member's refusals: no Lockpicking throw and a jammed lock stop
  * everyone; no thieves' tools, gloves and (hasty) a failed try at this level are
- * the Judge's to work past.
+ * the Judge's to work past. A lock a seal holds is never picked: the throw is
+ * not made.
  */
 function registerPick(mode) {
   const hasty = mode === "hasty";
@@ -405,6 +407,8 @@ function registerPick(mode) {
       if (!isLockedWall(wall)) return done(loc("plan.door.card.notLocked"), "neutral");
       const state = doorState(wall);
       if (state.jammed) return done(loc("plan.door.card.jammed"), "failure");
+      // A seal's lock cannot be picked at all, so nothing is rolled and nothing jams.
+      if (sealHolds(wall.flags?.[MODULE_ID]?.[FLAG_SEALED_BY], wall.ds)) return done(loc("plan.door.card.sealed"), "failure");
       const rolled = await rollCheckFor(actor, PICK_CHECKS[mode], { extra: state.lockMod });
       if (!rolled?.row) return done(loc("plan.door.card.notDone"), "failure");
       const { roll, row, check } = rolled;

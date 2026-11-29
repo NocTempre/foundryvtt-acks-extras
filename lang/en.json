@@ -8598,6 +8598,7 @@
   "ACKS-FORMATION.plan.door.card.missed": "Missed.",
   "ACKS-FORMATION.plan.door.card.missedJam": "Missed. The lock is jammed.",
   "ACKS-FORMATION.plan.door.card.jammed": "The lock is jammed.",
+  "ACKS-FORMATION.plan.door.card.sealed": "The door is sealed by magic.",
   "ACKS-FORMATION.plan.door.card.notLocked": "Not locked.",
   "ACKS-FORMATION.plan.door.card.keyFits": "A key fits: the door is unlocked.",
   "ACKS-FORMATION.plan.door.card.noKey": "No key fits.",

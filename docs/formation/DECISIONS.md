@@ -1074,3 +1074,13 @@ Supersedes in part "The Camp's rung menus set a ladder by hand" (2026-11-27), wh
 **Ruled.** It does. The page says adventurers rest one turn for every five turns of "exploration and combat" (RR ch. 6, the delve's rest rule), so a fight's rounds are billed through `advanceRounds` like any other time. No code changes.
 
 **Rejected.** Pausing the rest clock during a fight, which the page's words do not support.
+
+## 2026-11-29 — A magic seal stops a pick and nothing else on a door
+
+**Ruled.** Seal Portal (RR ch. 5) closes a door as a locked one is and says the portal cannot be picked. Example: a thief's pick at a sealed door posts "The door is sealed by magic." and rolls nothing, so no pick can jam; a bash or a battering at the same door goes ahead as at any locked door.
+- The pick reads the seal (`cast-seal.mjs` `sealHolds`: the stamp is on the wall and its state is still LOCKED) where it resolves, never where it is listed, so a Player's view gives nothing away.
+- A bash and a battering do not read the seal. The page names the pick alone, and the spell names the portal's physical destruction as one of its ends, which a battering is. A bash follows what `bashDoor` already does at a locked door: it opens it, since it has never read the door's lock.
+
+**Rejected.** Refusing a bash or a battering at a sealed door, which no page says and which would leave a locked door bashable and a sealed one not. Refusing the pick in `blocked`, which would show a Player whether a door is locked.
+
+**Cost.** A bash or a battering leaves the stamp on the wall until the cast ends; the door reads as sealed again only if a hand locks it. A key still unlocks a sealed door, since the page names none. Whether a locked (not stuck) door may be bashed at all is open: RR p. 267 gives a bash for a stuck door and a lock only a key, a pick or a battering.
