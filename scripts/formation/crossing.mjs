@@ -2032,13 +2032,13 @@ function swimDrownView(row) {
 }
 
 /**
- * A drowning member's rescuer control for the seat: the options the member may
- * be rescued by (nothing is offered that `setRescuer` would refuse the seat),
- * each with the load it would take on, and the rescuer now named. A player's
- * seat is offered the members `rescueRefusal` passes among those it owns, and
- * only while the rescuer named, if any, is its own too. A Judge is offered
- * every member but the structural refusals, so a member who is down, detached,
- * left behind or busy is listed and a pick of one is warned, not refused.
+ * A drowning member's rescuer control for the seat: the members it may be
+ * rescued by or that the seat's rescuer choice is stopped at, each with the load
+ * it would take on, and the rescuer now named. Every member the seat owns but
+ * the structural refusals is listed; one who is down, detached, left behind or
+ * busy carries a mark saying which (the party's standing wins over busy). A
+ * Judge's pick of a marked member is warned, not refused; a player's option is
+ * `disabled`, as `rescueCheck` refuses it on that seat.
  */
 function swimRescueView(entry, entries) {
   const { row, record } = entry;
@@ -2047,25 +2047,33 @@ function swimRescueView(entry, entries) {
   const owns = (e) => judge || (e.actor.testUserPermission?.(game.user, "OWNER") ?? false);
   const current = record?.rescuer ?? null;
   const stone = row.rescue?.stone ?? null;
-  const offered = entries.filter((e) => {
-    if (e.member.actorId === actorId || !owns(e)) return false;
+  const markOf = (e, refusal) => {
+    if (refusal === "standing") return loc(`crossing.swim.rescuerMark.${e.standing}`);
+    const body = entries.find((o) => o.member.actorId === e.record?.hauling);
+    return loc("crossing.swim.rescuerMark.busy", { name: body?.actor.name ?? loc("crossing.relay.unnamed") });
+  };
+  const listed = [];
+  for (const e of entries) {
+    if (e.member.actorId === actorId || !owns(e)) continue;
     const refusal = rescueRefusal({
       drowner: { actorId, state: row.state },
       rescuer: { actorId: e.member.actorId, state: e.record?.state ?? SWIMMING, hauling: e.record?.hauling },
       standing: e.standing,
     });
-    return refusal === null || (judge && rescueIsCircumstance(refusal));
-  });
+    if (refusal === null || rescueIsCircumstance(refusal)) listed.push({ e, refusal });
+  }
   const named = entries.find((e) => e.member.actorId === current) ?? null;
   const options = [{ value: "", label: loc("crossing.swim.rescuerNone"), selected: !current }];
-  for (const e of offered) {
+  for (const { e, refusal } of listed) {
     const id = e.member.actorId;
-    options.push({ value: id, label: stone === null ? e.actor.name : loc("crossing.swim.rescuerOption", { name: e.actor.name, stone: tenth(stone) }), selected: id === current });
+    const plain = stone === null ? e.actor.name : loc("crossing.swim.rescuerOption", { name: e.actor.name, stone: tenth(stone) });
+    const marked = refusal !== null;
+    options.push({ value: id, label: marked ? loc("crossing.swim.rescuerMarked", { label: plain, mark: markOf(e, refusal) }) : plain, selected: id === current, disabled: marked && !judge });
   }
-  if (current && !offered.includes(named) && named) options.push({ value: current, label: named.actor.name, selected: true });
+  if (current && named && !listed.some(({ e }) => e === named)) options.push({ value: current, label: named.actor.name, selected: true });
   const parts = (row.rescue?.parts ?? []).map((p) => `${loc(`swimming.rescuePart.${p.key}`)} ${p.value}`);
   return {
-    canSet: offered.length > 0 && (judge || !named || owns(named)),
+    canSet: listed.length > 0 && (judge || !named || owns(named)),
     options,
     current: named?.actor.name ?? "",
     tip: [...parts, swimCite("carriedBodyStone")].join(" · "),

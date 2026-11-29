@@ -1053,8 +1053,6 @@ history at 53dff726.
 **Open owner questions (S13).**
 - A Player's drowning row: the board draws no Rescuer, Sinks or Vulnerable;
   the build shows all three, since a Player names a rescuer. Keep or hide?
-- A Judge's Rescuer select lists down, detached and busy members with no
-  marker beside them. A marker is a UI change and waits on a design.
 
 Of §10's findings, a scout read these as fixed on 2026-11-28
 (check each before skipping it): Frame 5, Order 13, Walls 2, configs 5, HUD 1 and 2, small

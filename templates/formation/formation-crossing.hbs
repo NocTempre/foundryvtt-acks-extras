@@ -199,7 +199,7 @@
           <span>{{localize "ACKS-FORMATION.crossing.swim.rescuer"}}</span>
           <select data-pick="crossing-rescuer-{{this.actorId}}" data-rescue-for="{{this.actorId}}">
             {{#each this.rescue.options}}
-            <option value="{{this.value}}"{{#if this.selected}} selected{{/if}}>{{this.label}}</option>
+            <option value="{{this.value}}"{{#if this.selected}} selected{{/if}}{{#if this.disabled}} disabled{{/if}}>{{this.label}}</option>
             {{/each}}
           </select>
         </label>
