@@ -245,7 +245,7 @@ function plainPicks({ troops, officerCandidateId }) {
   return {
     troops: (Array.isArray(troops) ? troops : [])
       .filter((p) => p && typeof p.candidateId === "string")
-      .map((p) => ({ candidateId: p.candidateId, quantity: Math.floor(Number(p.quantity)) || 1 })),
+      .map((p) => ({ candidateId: p.candidateId, quantity: p.quantity == null ? null : Math.floor(Number(p.quantity)) || 1 })),
     officerCandidateId: typeof officerCandidateId === "string" && officerCandidateId ? officerCandidateId : null,
   };
 }
