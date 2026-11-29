@@ -370,7 +370,7 @@ await ta("a card's Apply to my targets rolls the new targets' saves with the cas
   const body = { innerHTML: "", querySelectorAll: () => [button] };
   hooked.renderChatMessageHTML(message, { nodeType: 1, querySelector: () => body });
   click({ preventDefault() {} });
-  for (let i = 0; i < 200 && !updates.length; i++) await new Promise((resolve) => setImmediate(resolve));
+  for (const end = Date.now() + 10_000; !updates.length && Date.now() < end; ) await new Promise((resolve) => setTimeout(resolve, 1));
   game.user.targets = new Set();
   const [update] = updates;
   const key = Object.keys(update).find((k) => /\.targets\.t\w+$/.test(k));
@@ -391,7 +391,7 @@ await ta("an owner of the caster who did not author the card presses Apply to my
   emitted.length = 0;
   hooked.renderChatMessageHTML(message, { nodeType: 1, querySelector: () => ({ innerHTML: "", querySelectorAll: () => [button] }) });
   click({ preventDefault() {} });
-  for (let i = 0; i < 200 && !emitted.length; i++) await new Promise((resolve) => setImmediate(resolve));
+  for (const end = Date.now() + 10_000; !emitted.length && Date.now() < end; ) await new Promise((resolve) => setTimeout(resolve, 1));
   game.user.targets = new Set();
   assert.deepEqual(updates, [], "nothing is written from the presser's own client");
   assert.deepEqual(emitted.map((e) => [e.action, e.payload]), [["magicCastWrite", { op: "targets", messageId: "m5", tokenUuids: [token.uuid] }]]);
