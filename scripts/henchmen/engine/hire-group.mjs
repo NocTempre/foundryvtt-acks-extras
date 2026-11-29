@@ -10,7 +10,9 @@
  */
 import { MODULE_ID, HOOKS } from "../constants.mjs";
 import { GROUP_ACTOR_TYPE as GROUP_TYPE, clampOfficerMoraleBonus } from "../../lib/group-logic.mjs";
-import { hire, employerOwnership, writePlaceList } from "./hire.mjs";
+import { hireHere, employerOwnership, writePlaceList, actorAt, senderOwns } from "./hire.mjs";
+import { registerHandler } from "../../lib/sockets.mjs";
+import { writerElsewhere, relayToWriter } from "../../markets/engine/market-writes.mjs";
 import { commandRungs, hiredMorale, officerMoraleModifier, officerTitle, wageTroopType } from "../rules/wages.mjs";
 import { optTable } from "../rules/tables.mjs";
 import { hiredClassName } from "../rules/candidates.mjs";
@@ -107,19 +109,54 @@ async function findOrCreateGroup(employer, location) {
 }
 
 /**
- * Hire troops (and optionally an officer) from the market as one group.
+ * Hire troops (and optionally an officer) from the market as one group. While
+ * a GM is connected on another client the unit is made there, once, owned as
+ * a single hire is; a seat that cannot create actors with no GM connected is
+ * refused (`no-writer`) before anything is written. The over-command warning
+ * shows on the seat that asked, whichever client made the unit.
  * @param {Actor} location
  * @param {Actor} employer
  * @param {object} opts
  * @param {Array<{candidateId:string, quantity?:number}>} opts.troops
  * @param {string|null} [opts.officerCandidateId]
- * @returns {Promise<{group?:Actor, stacks:string[], officer?:Actor|null, error?:string}>}
+ * @returns {Promise<{group?:Actor|null, stacks:string[], officer?:Actor|null, error?:string}>}
  */
 export async function hireAsGroup(location, employer, { troops = [], officerCandidateId = null } = {}) {
+  const refused = groupHireRefusal(employer, troops, officerCandidateId);
+  if (refused) return { error: refused, stacks: [] };
+  let result;
+  if (writerElsewhere()) {
+    const answer = await relayToWriter("placeHireGroup", { locationUuid: location.uuid, employerUuid: employer.uuid, troops, officerCandidateId });
+    if (!answer) return { error: "no-writer", stacks: [] };
+    if (answer.error) return { error: answer.error, stacks: [] };
+    result = { group: await actorAt(answer.groupUuid), stacks: answer.stacks ?? [], officer: await actorAt(answer.officerUuid), overCommand: answer.overCommand };
+  } else if (game.user.can("ACTOR_CREATE")) {
+    result = await hireAsGroupHere(location, employer, { troops, officerCandidateId });
+  } else {
+    return { error: "no-writer", stacks: [] };
+  }
+  if (result.overCommand) ui.notifications?.warn(game.i18n.format(result.overCommand.key, result.overCommand.data));
+  return result;
+}
+
+/** The error that stops a group hire before anything is written, else null. */
+function groupHireRefusal(employer, troops, officerCandidateId) {
+  if (!acksGroups()?.addStack) return "no-lib-groups";
+  if (!employer) return "no-employer";
+  if (!troops.length && !officerCandidateId) return "empty";
+  return null;
+}
+
+/**
+ * `hireAsGroup` on the client that makes the actors: it never relays, so the
+ * relayed handler runs it without a second round trip. Answers the group, its
+ * stack keys, the officer and, where the unit is larger than its commander can
+ * lead, the notice's key and data for the asking seat to show.
+ */
+async function hireAsGroupHere(location, employer, { troops = [], officerCandidateId = null } = {}) {
+  const refused = groupHireRefusal(employer, troops, officerCandidateId);
+  if (refused) return { error: refused, stacks: [] };
   const groups = acksGroups();
-  if (!groups?.addStack) return { error: "no-lib-groups", stacks: [] };
-  if (!employer) return { error: "no-employer", stacks: [] };
-  if (!troops.length && !officerCandidateId) return { error: "empty", stacks: [] };
 
   const group = await findOrCreateGroup(employer, location);
   if (!group) return { error: "group-create-denied", stacks: [] };
@@ -131,7 +168,9 @@ export async function hireAsGroup(location, employer, { troops = [], officerCand
     if (!candidate || candidate.status === "hired") continue;
     // a network find is in its holder's market and nobody else's
     if (candidate.networkFor && candidate.networkFor !== employer.uuid) continue;
-    const count = Math.max(1, Math.floor(pick.quantity ?? candidate.quantity ?? 1));
+    // Never more heads than the row holds, whoever sent the count.
+    const held = Math.max(1, Math.floor(Number(candidate.quantity ?? 1)) || 1);
+    const count = Math.max(1, Math.min(Math.floor(Number(pick.quantity ?? held)) || 1, held));
     const proto = await createTroopPrototype(candidate, employer);
     if (!proto) continue;
     const key = await groups.addStack(group, proto, { count });
@@ -163,7 +202,7 @@ export async function hireAsGroup(location, employer, { troops = [], officerCand
   if (officerCandidateId) {
     const offCand = getCandidate(location, officerCandidateId);
     const specialistType = offCand?.specialistType ?? "";
-    const result = await hire(location, officerCandidateId, employer, { category: "specialist" });
+    const result = await hireHere(location, officerCandidateId, employer, { category: "specialist" });
     officer = result?.actor ?? null;
     if (officer) {
       // An unread modifier is stored as null (unknown), never as a 0 that
@@ -180,18 +219,12 @@ export async function hireAsGroup(location, employer, { troops = [], officerCand
   // still stands. With no ladder imported the status is null and nothing shows.
   const settled = game.actors.get(group.id) ?? group;
   const command = settled.system.commandStatus(commandRungs());
+  let overCommand = null;
   if (command?.over) {
     const { infantry, cavalry } = settled.system.troopCounts;
-    ui.notifications?.warn(
-      command.rung
-        ? game.i18n.format("ACKS-HENCHMEN.group.overCommand", {
-            infantry,
-            cavalry,
-            capInfantry: command.rung.infantry,
-            capCavalry: command.rung.cavalry,
-          })
-        : game.i18n.format("ACKS-HENCHMEN.group.overCommandRank", { infantry, cavalry })
-    );
+    overCommand = command.rung
+      ? { key: "ACKS-HENCHMEN.group.overCommand", data: { infantry, cavalry, capInfantry: command.rung.infantry, capCavalry: command.rung.cavalry } }
+      : { key: "ACKS-HENCHMEN.group.overCommandRank", data: { infantry, cavalry } };
   }
 
   Hooks.callAll(HOOKS.ROSTER_CHANGED, { employer });
@@ -204,5 +237,26 @@ export async function hireAsGroup(location, employer, { troops = [], officerCand
     }),
     speaker: ChatMessage.getSpeaker({ actor: employer }),
   });
-  return { group, stacks, officer };
+  return { group, stacks, officer, overCommand };
 }
+
+/** The picks a relayed call carries, as plain values: the payload's shape is never trusted. */
+function plainPicks({ troops, officerCandidateId }) {
+  return {
+    troops: (Array.isArray(troops) ? troops : [])
+      .filter((p) => p && typeof p.candidateId === "string")
+      .map((p) => ({ candidateId: p.candidateId, quantity: Math.floor(Number(p.quantity)) || 1 })),
+    officerCandidateId: typeof officerCandidateId === "string" && officerCandidateId ? officerCandidateId : null,
+  };
+}
+
+// The relayed group hire, on the GM's client. The unit is written into the place and
+// owned by the employer's owners, so the sender must own both.
+registerHandler("placeHireGroup", async ({ locationUuid, employerUuid, requestUserId, ...picks }) => {
+  const [location, employer] = await Promise.all([actorAt(locationUuid), actorAt(employerUuid)]);
+  if (!location || !employer) return { error: "no-candidate" };
+  if (!senderOwns(requestUserId, location, employer)) return { error: "not-yours" };
+  const result = await hireAsGroupHere(location, employer, plainPicks(picks));
+  if (result.error) return { error: result.error };
+  return { groupUuid: result.group?.uuid ?? "", stacks: result.stacks, officerUuid: result.officer?.uuid ?? "", overCommand: result.overCommand };
+});

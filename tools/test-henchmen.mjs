@@ -1216,7 +1216,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     i18n: { localize: (k) => k, format: (k) => k, has: () => true },
     settings: { get: (_m, k) => (k === "autoRollCalamity" ? autoRoll : "off") },
     time: { worldTime: 1000 },
-    user: { name: "gm", isGM: true },
+    user: { name: "gm", isGM: true, can: () => true },
     actors: { get: (id) => actors.get(id) ?? null },
     users: [],
     items: [],

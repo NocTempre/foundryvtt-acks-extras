@@ -567,7 +567,10 @@ export async function hireHere(location, candidateId, employer, opts = {}) {
   }
   // Actor creation needs a permission the seat may not have (player hiring
   // with no GM online and no Create Actor grant) — callers turn this error
-  // into a QUEUED hire that materializes at the next GM connect.
+  // into a QUEUED hire that materializes at the next GM connect. The permission
+  // is read before the create is attempted: a refused create raises core's own
+  // error notice and a console error, which a queued hire must not.
+  if (!game.user.can("ACTOR_CREATE")) return { error: "actor-create-denied" };
   let actor = null;
   try {
     actor = await Actor.create(actorData);
@@ -807,13 +810,13 @@ async function runPlaceListWrite(location, op, args, requestUserId = null) {
 }
 
 /** A document a uuid names, as its actor where it is a token's. */
-async function actorAt(uuid) {
+export async function actorAt(uuid) {
   const doc = uuid ? await fromUuid(uuid).catch(() => null) : null;
   return doc?.actor ?? doc ?? null;
 }
 
 /** Does the user who sent a relayed call own every one of these documents? A call from a GM's seat carries no sender and passes. */
-function senderOwns(requestUserId, ...documents) {
+export function senderOwns(requestUserId, ...documents) {
   if (!requestUserId) return true;
   const user = game.users.get(requestUserId);
   return !!user && documents.every((doc) => doc?.testUserPermission?.(user, "OWNER"));

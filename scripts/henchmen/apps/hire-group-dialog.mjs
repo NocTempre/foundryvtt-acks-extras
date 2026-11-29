@@ -135,12 +135,13 @@ export async function openHireGroupDialog(location) {
   if (!picks || (!picks.troops.length && !picks.officerCandidateId)) return;
 
   const result = await hireAsGroup(location, employer, picks);
+  if (result.error === "no-writer") return ui.notifications.warn(game.i18n.localize("ACKS-HENCHMEN.group.noWriter"));
   if (result.error) {
     return ui.notifications.warn(game.i18n.format("ACKS-HENCHMEN.group.hireFailed", { reason: result.error }));
   }
   ui.notifications.info(
-    game.i18n.format("ACKS-HENCHMEN.group.hiredInfo", { group: result.group.name, stacks: result.stacks.length })
+    game.i18n.format("ACKS-HENCHMEN.group.hiredInfo", { group: result.group?.name ?? "", stacks: result.stacks.length })
   );
-  result.group.sheet?.render(true);
+  result.group?.sheet?.render(true);
   location.sheet?.render(false);
 }

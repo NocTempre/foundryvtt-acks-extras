@@ -5926,6 +5926,7 @@
   "ACKS-HENCHMEN.group.hiredChat": "<strong>{employer}</strong> musters <strong>{group}</strong> — {stacks} troop stack(s), {total} strong.",
   "ACKS-HENCHMEN.group.hiredInfo": "Hired into {group} ({stacks} stack(s)).",
   "ACKS-HENCHMEN.group.hireFailed": "Could not hire as a group ({reason}).",
+  "ACKS-HENCHMEN.group.noWriter": "No GM answered and this seat cannot create actors, so nothing was hired or paid. Try again when a GM is connected.",
   "ACKS-HENCHMEN.group.ofAvailable": "/ {n}",
   "ACKS-HENCHMEN.group.takeAll": "Take all available",
   "ACKS-HENCHMEN.group.noEmployer": "No employer available to hire for.",
