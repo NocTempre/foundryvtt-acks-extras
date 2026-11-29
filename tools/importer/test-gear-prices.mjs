@@ -110,7 +110,7 @@ check("a name outside a parenthesis states no duration", labelDays("One Week Loa
   const at = (name) => rows.find((r) => r.name === name);
   check("a range that begins inside the name band leaves the name whole", at("Gruel, Thin (two days)") && at("Sundial") && at("Vial"));
   check("no name carries a price or a dash", rows.every((r) => !/\d\s*(gp|sp|cp)|[–—]/i.test(r.name)));
-  check("a range reads its last amount that carries a unit, wherever the range begins", at("Gruel, Thin (two days)").cost === 9 && at("Sundial").cost === 80);
+  check("a range reads its lower bound, wherever the range begins", Math.abs(at("Gruel, Thin (two days)").cost - 0.07) < 1e-9 && at("Sundial").cost === 4);
   check("a price opening with its own coin units is the cost, and the row survives its blank weight", at("Vial")?.cost === 2);
   check("the days of the label survive the split", at("Gruel, Thin (two days)").days === 2);
   check("a row whose price starts inside the cost column is untouched", at("Pennant")?.cost === 5 && rows.length === 4);

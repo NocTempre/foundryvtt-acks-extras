@@ -186,6 +186,24 @@ const PRICE_LEAD = /^\d[\d,.\s–—-]*?\s*(?:gp|sp|cp)\b/i;
  */
 const TRAILING_AMOUNT = /(\d[\d\s,]*(?:\.\d+)?\s*(?:gp|sp|cp))\s*$/i;
 
+/**
+ * A cost cell that prints a range: a figure with or without its own coin unit,
+ * a dash, and a closing figure that carries the unit. A figure without a unit
+ * of its own takes the closing one.
+ */
+const COST_RANGE = /^(\d[\d\s,]*(?:\.\d+)?)\s*(gp|sp|cp)?\s*[–—-]\s*\d[\d\s,]*(?:\.\d+)?\s*(gp|sp|cp)\s*$/i;
+
+/**
+ * A cost cell → gp, where a range reads as its lower printed bound (as the
+ * encumbrance cell does, `openEndedWeight6`): the range's first figure. Any
+ * other cell reads as its last amount that carries a unit.
+ */
+function costOf(cell) {
+  const range = COST_RANGE.exec(String(cell ?? "").trim());
+  if (range) return parseCost(`${range[1]}${range[2] ?? range[3]}`);
+  return parseCost(TRAILING_AMOUNT.exec(cell)?.[1] ?? cell);
+}
+
 /** A thousands comma a name's tidying or a run gap left as ", ": a digit, the comma, a space, a three-digit group. */
 const THOUSANDS_SPLIT = /(\d),\s+(?=\d{3}(?!\d))/g;
 
@@ -251,9 +269,9 @@ export function extractPrices(items, recipe) {
       names[names.length - 1] = name;
       // The bled reading wins when there is one: it begins at the price's first
       // digit, while the cost column's tolerance can start past it. A cell that
-      // prints a range reads its last amount that carries a unit.
+      // prints a range reads its lower bound (`costOf`).
       const cell = cellAt(r.items, side.costX, 16, priceRuns);
-      const cost = (bled ? parseCost(bled[1]) : null) ?? parseCost(TRAILING_AMOUNT.exec(cell)?.[1] ?? cell);
+      const cost = (bled ? parseCost(bled[1]) : null) ?? costOf(cell);
       const weight6 = side.encX != null ? openEndedWeight6(cellAt(r.items, side.encX)) : null;
       // A real row must carry a price; header/section rows do not.
       if (cost == null && weight6 == null) continue;
