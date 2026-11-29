@@ -51,7 +51,7 @@ function isPlainWearWrite(item, changes) {
   if (isEquippable(item) || !canWear(item)) return false;
   const gear = `flags.${MODULE_ID}.${FLAG_GEAR}`;
   const has = (path) => foundry.utils.hasProperty(changes, path);
-  return has(`${gear}.wornAt`) || has(`${gear}.-=wornAt`) || has(`${gear}.wornAt._del`) || has(`flags.${MODULE_ID}.-=${FLAG_GEAR}`);
+  return has(`${gear}.wornAt`) || has(`${gear}.-=wornAt`) || has(`flags.${MODULE_ID}.-=${FLAG_GEAR}`);
 }
 
 function mode() {

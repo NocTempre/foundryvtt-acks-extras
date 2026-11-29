@@ -1479,7 +1479,7 @@
   "ACKS-LIB.repair.check.strandedCoin.detail": "{type}, holding {coin}.",
   "ACKS-LIB.repair.check.strandedCoin.reportOnly": "Listed only: this version does not move the coin.",
   "ACKS-LIB.repair.check.wornEffects.label": "Item effects held back because the item is not worn",
-  "ACKS-LIB.repair.check.wornEffects.hint": "Wear the item, or mark the effect \"Applies while carried\" on the item's Effects tab. Listed only: an item in a pack is ordinary, so nothing here is changed for you.",
+  "ACKS-LIB.repair.check.wornEffects.hint": "Wear the item, or mark the effect \"Applies while carried\" on the item's Effects tab.",
   "ACKS-LIB.repair.check.wornEffects.noChanges": "not worn",
   "ACKS-LIB.repair.check.twoHandedRow.label": "Weapons whose alternate damage differs from their imported row",
   "ACKS-LIB.repair.check.twoHandedRow.hint": "Weapons imported from your weapon table whose stored alternate damage is not the one the table row names: the row's die where it names one, blank where it names none. A weapon created without one can store the system's default die there, which the sheet and the roll then offer as a second grip. Fixing writes the row's value into the alternate damage field. A weapon with no imported row is never listed.",

@@ -6,7 +6,7 @@
  * checks between fights (resources), the modifiers in force, and what the
  * actor's items bring.
  */
-import { MODULE_ID, LANG, CONDITION_SAVES, RAIL_CONDITIONS } from "../constants.mjs";
+import { LANG, CONDITION_SAVES, RAIL_CONDITIONS } from "../constants.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 import { isManagedEffect } from "../../lib/managed-effects.mjs";
 import { stackCountOf } from "../../lib/item-model.mjs";
