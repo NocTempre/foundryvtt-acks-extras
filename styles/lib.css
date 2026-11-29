@@ -734,11 +734,15 @@ body .sheet.acks.actor-v2 .encumbrance-label {
   white-space: nowrap;
 }
 
-/* Number and verdict columns hold their own line; Name takes the slack.
-   Without this the header wraps mid-word ("Tot / al") at chat width. */
+/* The number columns hold their own line and no more than they need; Name and
+   the words share the rest. A heading holds its line too, or it wraps mid-word
+   ("Tot / al") at chat width. */
 .acks-extras-roll-card .acks-table th:not(:first-child),
-.acks-extras-roll-card .acks-table td:not(:first-child) {
+.acks-extras-roll-card .acks-table td.acks-nums {
   white-space: nowrap;
+}
+
+.acks-extras-roll-card .acks-table :is(th, td).acks-nums {
   width: 1%;
 }
 
@@ -749,7 +753,6 @@ body .sheet.acks.actor-v2 .encumbrance-label {
   white-space: normal;
   word-break: normal;
   overflow-wrap: break-word;
-  width: auto;
 }
 
 /* A verdict row takes the state TINT as its ground and the matching `-ink` for
