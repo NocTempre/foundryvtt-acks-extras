@@ -13,12 +13,11 @@ reach: your own disk, or a book the GM has staged on the server for the table.
 A book is read at the moment something is imported from it; what comes out is
 written into the world, so nobody needs the file again afterwards.
 
-![](../releases/v2026.11.14/importer-books-tab.png)
+![](../releases/v2026.11.29/importer-books-tab.png)
 
-*The Books tab of Manage Imports: the books on the server, the picker and the
-folder scan that put more there, this seat's books folded by state, and Forget
-books on this computer. Taken before each staged book's row carried its saved-text
-chip and Read control.*
+*The Books tab of Manage Imports: the books staged on the server, each row with
+its saved-text chip and its Open, Read again and Remove controls, then the
+picker and the folder scan that put more there.*
 
 ### Connect
 
@@ -497,10 +496,11 @@ module imported, after one confirm that counts them; imported characters a
 player owns stay, and so do the kit parts of a class you made (Items sidebar
 tab → Class Templates). The **Delete Everything Imported (GM)** macro does the same.
 
-![](../releases/v11.12.0/importer-manager.png)
+![](../releases/v2026.11.29/importer-tools-tab.png)
 
-*The Import tab: the chain in its order, each step numbered with its Run
-button, and Import everything above them.*
+*The Tools tab: the entry picker, Audit the recipes, Repair checks, Build
+merchandise items from imported tables, Clear unused, Remove ALL imports and
+Refresh.*
 
 ### Rules tables
 
@@ -657,6 +657,11 @@ beside each shelved map and **Take out all** beside a book. A place's sheet
 shows its map as a tag, *· On the shelf*, and pressing it takes the map out.
 **Restore missing** puts back documents something in the world still names; it
 never brings a map back. A teleport into a shelved map goes nowhere.
+
+![](../releases/v2026.11.29/importer-adventures-tab.png)
+
+*The Adventures tab: each adventure book with what its Adventure carries, its
+Repair, Write Adventure and Restore missing, and its maps folded beneath.*
 
 ### Repair an adventure book
 

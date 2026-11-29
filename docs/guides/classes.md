@@ -227,10 +227,10 @@ side by side. On this module's character sheet the pips sit on the Magic tab
 instead (Actors sidebar tab → the character's sheet → Magic tab), beside each
 list's Slots figure at each level, and the strip keeps the bed icon.
 
-![](../releases/v3.3.0/classes-casting-strip.png)
+![](../releases/v2026.11.29/classes-casting-strip.png)
 
-*Slot pips, a points pool with its −/+ pair, the gnostic capacity rung, and the
-rest control.*
+*A caster's Magic tab: the casting head with its rest control, and under each
+level of the Arcane list its slot pips, one spent, above the spells known.*
 
 ### Class modifiers — what the class trained them in
 

@@ -41,9 +41,10 @@ duration, and the party sheet's Kit tab lists it. A radius left blank sheds
 nothing at that level; hover it to see the page the figure is printed on. The system's Active
 Effects sit below them.
 
-![](../releases/v2026.11.14/magic.png)
+![](../releases/v2026.11.29/magic.png)
 
-*An imported spell on the Overview tab.*
+*An imported spell's Overview tab, scrolled to its Target group: the model, the
+Hit Dice cap and floor, what it affects, and the note.*
 
 ## Casting
 

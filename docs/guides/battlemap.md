@@ -281,10 +281,10 @@ open.
 **Escape** puts the brush down and leaves the palette open, ready for the
 next swatch; typing in a field keeps Escape for the field.
 
-![](../releases/v2026.11.14/battlemap-country-brush.png)
+![](../releases/v2026.11.29/battlemap-country-brush.png)
 
-*The Country brush on its Territory tab: one swatch per territory, and the
-eraser.*
+*The Country brush on its Territory tab: one swatch per territory, the eraser,
+and the three brush sizes beneath them.*
 
 ### Map modes
 

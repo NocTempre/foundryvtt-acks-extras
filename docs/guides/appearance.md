@@ -136,9 +136,9 @@ installed. The system's own packs stay in the system's own folders, and the
 packs the importer builds from your books are shelved in a *From your books*
 folder inside the module's.
 
-![](../releases/v4.9.0/lib-compendium-folder.png)
+![](../releases/v2026.11.29/lib-compendium-folder.png)
 
-*The ACKS packs in their folders, rather than loose at the root.*
+*The Compendium Packs tab with the ACKS II — Extras folder open: a Macros folder holding ACKS Extras Macros, a Hazards folder holding ACKS Extras Hazards, and the From your books folder, rather than the packs loose at the root.*
 
 A folder is matched by name, so a module declaring one of the same name lands
 in it rather than making its own. If you have rearranged the sidebar and want
