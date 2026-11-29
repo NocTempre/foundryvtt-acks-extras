@@ -104,6 +104,8 @@ export async function cookbookImportJournals({ books = null, quiet = false } = {
   let updated = 0;
   let preserved = 0;
   let refused = 0;
+  // Books whose file could not be verified, with the handle's reason where it has one.
+  const closed = new Map();
   // Counted up front so the bar can say how far through the pages it is.
   const total = openBooks.reduce((n, b) => n + journalEntriesOf(data.books.get(b).entries).length, 0);
   if (!total && (quiet || books)) return null;
@@ -151,9 +153,11 @@ export async function cookbookImportJournals({ books = null, quiet = false } = {
           const node = await executeEntry(session.doc, cb, data.registers, id).catch(() => null);
           // `ok` is the heading anchor: a box that no longer frames its room
           // (a printing that moved the text, or a file read into the wrong slot)
-          // is refused rather than written.
+          // is refused rather than written. A book whose file the handle could
+          // not verify answers `book-closed` and is counted apart: no page was read.
           if (!node?.ok) {
             refused++;
+            if (node?.reason === "book-closed") closed.set(bookId, session.doc.refusal?.message ?? "");
             bar.step(e.name);
             continue;
           }
@@ -190,6 +194,8 @@ export async function cookbookImportJournals({ books = null, quiet = false } = {
     bar.finish();
   }
   // A run that refused everything is a wrong file or an unread printing, not an empty book.
+  if (!made && !updated && !preserved && refused && closed.size)
+    return ui.notifications.warn(`${MODULE_ID} | journals: ${[...closed].map(([b, why]) => `${bookLabel(b)} could not be read${why ? ` (${why})` : ""}`).join("; ")} — none written.`);
   if (!made && !updated && !preserved && refused)
     return ui.notifications.warn(`${MODULE_ID} | journals: ${refused} page(s) did not match the cookbook (different printing?) — none written.`);
   if (!made && !updated && !preserved) {
