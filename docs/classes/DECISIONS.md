@@ -4,7 +4,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 
 ## In force
 
-- 2026-10-23 — [experience follows a set level, is tracked for PCs and henchmen, and 0th level has a gate](DECISIONS-through-v11.14.5.md#2026-10-23--experience-follows-a-set-level-is-tracked-for-pcs-and-henchmen-and-0th-level-has-a-gate)
+- 2026-10-23 — [experience follows a set level, is tracked for PCs and henchmen, and 0th level has a gate](DECISIONS-through-v11.14.5.md#2026-10-23--experience-follows-a-set-level-is-tracked-for-pcs-and-henchmen-and-0th-level-has-a-gate) — the class-choice half superseded 2026-11-29: [the owner chooses](#2026-11-29--the-owner-of-a-0th-level-character-chooses-the-class-it-advances-into)
 - 2026-10-15 — [a level set by hand carries its class row](DECISIONS-through-v11.14.5.md#2026-10-15--a-level-set-by-hand-carries-its-class-row)
 - 2026-10-15 — [a gain stops at one level, and a lowered level reopens what the climbs above it closed](DECISIONS-through-v11.14.5.md#2026-10-15--a-gain-stops-at-one-level-and-a-lowered-level-reopens-what-the-climbs-above-it-closed)
 - 2026-09-10 — [a package lands beside its class](DECISIONS-through-v11.14.5.md#2026-09-10--a-package-lands-beside-its-class) — superseded in part by "2026-11-15 — A kit links one shared library, and a skin is minted once" (the placement of skins and copies under `Class Templates / <Class>`; bundles and tables stay there)
@@ -238,3 +238,24 @@ shift the keys of the awards after them. Only choice answers are remembered
 reimported can be asked it again. No repair is built (owner, 2026-11-11: no
 tools for previous-version data); a class imported before this needs a reimport
 to grant the ranks.
+
+## 2026-11-29 — The owner of a 0th-level character chooses the class it advances into
+
+Supersedes in part "2026-10-23 — experience follows a set level, is tracked for PCs
+and henchmen, and 0th level has a gate" (archived): its sentence that the control is
+the Judge's, since the Judge chooses the class. The rest of that entry stands.
+
+**Ruled.** The owner, 2026-11-29, asked "Class choice at 0th level: the Judge (my
+pick) or the character's owner?": "3) owner". Whoever `actor.isOwner` presses the
+level-up control (Character sheet → Class tab → Choose class; the sheet header's
+arrow beside the class picker) and the class picker opens on their seat; a Judge
+can still, since a Judge owns every character. Example: a Player who owns a
+0th-level character with the XP bar full presses it on their own sheet, picks the
+class and it is applied.
+
+`levelUpReady` and `openLevelUp` read ownership alone for a 0th-level character.
+The ready notice, at 0th level and above, is told to every seat that owns the
+character. The proficiency dialog after the bind is answered by whoever pressed.
+
+**Strongest counter (strong).** RR ch. 6 gives the choice of class to the Judge,
+and the owner's 2026-10-23 ruling followed the book ("Check and follow RAW").

@@ -213,7 +213,7 @@ export function windFor(roll) {
 }
 
 /**
- * What the crew's belly does to every speed, from the imported `hunger`
+ * What the crew's belly does to a vessel's every speed, from the imported `hunger`
  * table (RR p. 321). Starving outranks underfed — a crew is not penalized for
  * both at once. A crew that is neither is ×1; a rung the table does not
  * carry answers null, and so does every speed it would scale.
@@ -336,8 +336,8 @@ export function seaSpeeds(vehicle, { wind = "moderate", roles = null } = {}) {
  *   harnessed ATTACHMENTS this arithmetic cannot (occupants.mjs `draftPullOf`);
  *   omitted, only the abstract team rows count
  * @returns {{feetPerTurn, tier, overloaded, pull, reasons: object[]}}
- *   `feetPerTurn` is null where the load is unknown or the hunger rung a
- *   ticked crew is in is not imported.
+ *   `feetPerTurn` is null where the load is unknown. A crew's hunger is not
+ *   read: the page that prices it names oar and sail alone (RR p. 321).
  */
 export function landSpeed(vehicle, loadStone = 0, ground = null, { pull: statedPull = null } = {}) {
   const pull = statedPull ?? draftPull(vehicle);
@@ -361,9 +361,6 @@ export function landSpeed(vehicle, loadStone = 0, ground = null, { pull: statedP
   }
   if (usable[0] !== tier) reasons.push({ key: "heavyLoad", factor: (Number(tier.feetPerTurn) || 0) / (Number(usable[0].feetPerTurn) || 1) });
 
-  const cond = conditionMultiplier(vehicle?.condition);
-  if (cond == null || cond < 1) reasons.push({ key: vehicle?.condition?.starving ? "starving" : "underfed", factor: cond });
-
   // The ground, and whoever is holding the reins. Driving is worth nothing off
   // a road — it buys a better road, not better country.
   const terrain = ground
@@ -379,7 +376,7 @@ export function landSpeed(vehicle, loadStone = 0, ground = null, { pull: statedP
   }
 
   return {
-    feetPerTurn: cond == null ? null : round5((Number(tier.feetPerTurn) || 0) * cond * terrain.multiplier),
+    feetPerTurn: round5((Number(tier.feetPerTurn) || 0) * terrain.multiplier),
     tier,
     overloaded: false,
     pull,

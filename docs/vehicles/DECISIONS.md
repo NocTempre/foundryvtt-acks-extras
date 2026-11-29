@@ -8,7 +8,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-08-14 — [Land and sea are one sub-type, not two](DECISIONS-through-v11.14.5.md#2026-08-14--land-and-sea-are-one-sub-type-not-two)
 - 2026-08-15 — [What a hull weighs is a fraction of what hit it](DECISIONS-through-v11.14.5.md#2026-08-15--what-a-hull-weighs-is-a-fraction-of-what-hit-it)
 - 2026-08-15 — [Crew loss and hull damage do not stack](DECISIONS-through-v11.14.5.md#2026-08-15--crew-loss-and-hull-damage-do-not-stack)
-- 2026-08-15 — [A vessel's day is twelve hours and a party's is eight](DECISIONS-through-v11.14.5.md#2026-08-15--a-vessels-day-is-twelve-hours-and-a-partys-is-eight)
+- 2026-08-15 — [A vessel's day and a party's are kept apart](DECISIONS-through-v11.14.5.md#2026-08-15--a-vessels-day-and-a-partys-are-kept-apart)
 - 2026-08-15 — [Buckets are derived per vehicle, never assumed per family](DECISIONS-through-v11.14.5.md#2026-08-15--buckets-are-derived-per-vehicle-never-assumed-per-family) — superseded in part by "2026-09-30 — One hold, and a vessel's passengers are in it"
 - 2026-08-28 — [The team has two halves: abstract rows, real attachments](DECISIONS-through-v11.14.5.md#2026-08-28--the-team-has-two-halves-abstract-rows-real-attachments) — superseded in part by "2026-11-14 — 32. Four one-time conversions go, one slice per feature" (docs/DECISIONS.md)
 - 2026-08-28 — [Stations: typed counts are the unnamed complement; named add](DECISIONS-through-v11.14.5.md#2026-08-28--stations-typed-counts-are-the-unnamed-complement-named-add)
@@ -49,3 +49,15 @@ figure in the schema; a field with no ceiling until an import is the blank
 the rulings ask for. Rejected: reading the ranks a seat asks (`handProficiency`,
 `seatQualification`) in the same change; they are separate printed figures on
 the vehicles ROADMAP.
+
+## 2026-11-29 — A crew's hunger slows a vessel and never a land vehicle
+
+**Ruled** (owner, to "Carts: should a hungry crew slow them?"): "follow raw".
+RR p. 321 reads a crew's hunger under oar or sail, and RR ch. 6, "Starvation"
+and "Dehydration", and Appendix B change no pace. `landSpeed` reads no condition and the
+Travel tab's crew switches show on a vessel alone. An example: a wagon whose
+"Crew starving" was ticked makes the same speed as before it was ticked. The
+stored switches stay on the record, unread for a land vehicle.
+
+*Strongest counter (weak):* a Judge who ticked the switch on a cart to slow it
+loses that; the effect layer still takes a speed change.

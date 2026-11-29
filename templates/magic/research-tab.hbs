@@ -168,7 +168,7 @@
           {{/each}}
         </span>
         <span class="acks-extras-research__acts">
-          {{#if post.can}}<button type="button" class="acks-btn acks-btn--secondary" data-action="{{#if post.range}}postResearchDays{{else}}postResearchDay{{/if}}"{{#unless post.disabled}} data-research-control{{/unless}}{{#if post.disabled}} disabled{{/if}} data-tooltip-text="{{post.tip}}">{{post.label}}</button>{{/if}}
+          {{#if post.can}}<button type="button" class="acks-btn acks-btn--secondary" data-action="postResearchDays" data-research-control data-tooltip-text="{{post.tip}}">{{post.label}}</button>{{/if}}
           {{#if finish.tag}}<span class="acks-tag is-ok" tabindex="0" data-tooltip-text="{{finish.tag.tip}}">{{finish.tag.text}}</span>{{/if}}
           <button type="button" class="acks-btn acks-btn--roll" data-action="finishResearchProject"{{#if finish.live}} data-research-control{{else}} disabled{{/if}} data-tooltip-text="{{finish.tip}}">{{finish.label}}</button>
         </span>

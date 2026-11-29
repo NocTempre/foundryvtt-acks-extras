@@ -290,12 +290,11 @@ async function deployFor(combatant, tokenDoc, formationId) {
   }
 
   // A detached member is already deployed and already a token: the fight simply
-  // takes them over, so combat movement is not held to the one-round leash.
-  // Every member on the field is recorded as this combat's, which is what its
-  // end gathers.
+  // takes them over, so they are no longer on a deliberate detach. Every
+  // member on the field is recorded as this combat's, which is what its end
+  // gathers.
   for (const member of takenOver) {
     delete member.detached;
-    delete member.detach;
     member.deployedCombatId = combat.id;
   }
   await patchDeployments(formation, takenOver);

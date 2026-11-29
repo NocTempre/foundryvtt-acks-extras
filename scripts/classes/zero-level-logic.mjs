@@ -62,10 +62,10 @@ function memberOf(list) {
 
 /**
  * The first answer for each proficiency a 0th-level character held, before
- * the Judge changes any. One matching a class power the new class grants is
+ * the seat answering the dialog changes any. One matching a class power the new class grants is
  * replaced by it; a class proficiency the new class does not list is lost;
  * every other one is kept. Equivalence beyond a shared ref or name is the
- * Judge's call, which is why these are only the first answers.
+ * answering seat's call, which is why these are only the first answers.
  * @param {object} args
  * @param {Array<{id: string, name: string, ref?: string, bucket: string}>} args.held
  * @param {Array<{name: string, ref?: string}>} args.powers what the class grants through 1st

@@ -110,7 +110,7 @@ export function buildClassTab(actor) {
   // The inputs render `stored`; the level the tab reasons about is `sys`'s.
   const stored = storedSystem(actor);
   const classItem = classForActor(actor);
-  // A 0th-level character's threshold is the gate's, and the Judge's to act on.
+  // A 0th-level character's threshold is the gate's.
   const zero = isZeroLevel(actor);
   const level = zero ? 0 : Math.max(1, num(sys.details?.level, 1));
   const threshold = zero ? zeroLevelXp(actor) : classItem ? classItem.system.nextXp?.(level) : null;

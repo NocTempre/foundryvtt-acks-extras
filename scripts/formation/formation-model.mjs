@@ -440,10 +440,10 @@ export async function patchFormations(ids, mutate) {
 /**
  * The fields of a member record that say where the member's body is: the
  * token they stand as and its scene, a stack out on the map, the combat that
- * took them over, a detach and its leash, the camp they sleep in (`camped`:
- * "out" on the map, "in" the party token), and the token stashed while they
- * ride inside. Patches move them: a deploy, a recall, a combat taking members
- * over, a re-anchor, a move between scenes, a stash's hit points, a camp.
+ * took them over, a deliberate detach (`detached`), the camp they sleep in
+ * (`camped`: "out" on the map, "in" the party token), and the token stashed
+ * while they ride inside. Patches move them: a deploy, a recall, a combat
+ * taking members over, a move between scenes, a stash's hit points, a camp.
  */
 const DEPLOYMENT_FIELDS = [
   "deployedTokenId",
@@ -452,7 +452,6 @@ const DEPLOYMENT_FIELDS = [
   "deployedCombatId",
   "camped",
   "detached",
-  "detach",
   "tokenData",
 ];
 

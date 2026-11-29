@@ -196,9 +196,9 @@ export default class VehicleData extends TypeDataModel {
       shp: new SchemaField({ value: num({ min: 0, integer: true }), max: num({ min: 0, integer: true }) }),
 
       /**
-       * The crew's state, which multiplies every speed: underfed and
-       * starving/dehydrated each cost speed, at printed penalties (RR ch. 7
-       * §"Surviving").
+       * A vessel's crew's state, which multiplies her every speed: underfed
+       * and starving/dehydrated each cost speed, at printed penalties (RR ch. 7
+       * §"Surviving"). A land vehicle's speed does not read it.
        */
       condition: new SchemaField({
         underfed: bool(false),

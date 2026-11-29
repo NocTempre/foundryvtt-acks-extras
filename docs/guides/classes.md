@@ -198,9 +198,9 @@ class picker to set a level together with everything it owes.
 
 **Leaving 0th level** (RR ch. 6; JJ ch. 9). A character whose level is 0 (a
 level-0 hire, say) shows the experience 1st level needs once the experience
-tables are imported, and the Class tab says when it is reached. The Judge
-chooses the class, so the arrow is the Judge's: it opens the class picker at
-1st. Applying keeps the better hit points, grants Adventuring and the class's
+tables are imported, and the Class tab says when it is reached. The character's
+owner chooses the class, as a Judge can for any character: the arrow (Class tab
+→ Choose class) opens the class picker at 1st. Applying keeps the better hit points, grants Adventuring and the class's
 1st-level awards, and leaves the experience alone. A dialog then asks what
 becomes of each proficiency the character held:
 

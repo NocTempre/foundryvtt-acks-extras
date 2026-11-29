@@ -103,17 +103,16 @@
     {{/if}}
   </fieldset>
 
-  {{! What the crew is suffering and how she is rigged — the switches the
-      speed above answers to. }}
+  {{! What a vessel's crew is suffering and how she is rigged — the switches
+      the speed above answers to. Neither moves a land vehicle. }}
+  {{#if isSea}}
   <fieldset class="acks-extras-vehicle-conditions">
     <legend>{{localize "ACKS-VEHICLES.conditions.legend"}}</legend>
-    {{#if isSea}}
     <div class="form-group">
       <label>{{localize "ACKS-VEHICLES.vessel.mastStowed"}}</label>
       <div class="form-fields"><input type="checkbox" name="system.mastStowed" {{checked system.mastStowed}}></div>
       <p class="hint">{{localize "ACKS-VEHICLES.vessel.mastHint"}}</p>
     </div>
-    {{/if}}
     <div class="form-group">
       <label>{{localize "ACKS-VEHICLES.vessel.underfed"}}</label>
       <div class="form-fields"><input type="checkbox" name="system.condition.underfed" {{checked system.condition.underfed}}></div>
@@ -124,6 +123,7 @@
       <p class="hint">{{localize "ACKS-VEHICLES.vessel.hungerHint"}}</p>
     </div>
   </fieldset>
+  {{/if}}
 
   {{#if hull}}
   <fieldset class="acks-extras-vehicle-hull">

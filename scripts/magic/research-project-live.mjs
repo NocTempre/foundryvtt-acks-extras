@@ -228,26 +228,26 @@ export const researchApi = {
   gate(location, id) {
     return facilityGate(researchApi.verdicts(location, id), { judge: game.user.isGM === true });
   },
-  /** A project started: `create(location, {kind, subject, level, researcher, assistants})`; a Judge's carries `costs`, `paid` and `throw`. */
+  /** A project started: `create(location, {kind, subject, level, researcher, assistants})`; an owner of the researcher's carries `costs`, `paid`, `throw` and `common`. */
   create: (location, spec) => ops().create(location, spec),
   /**
-   * A project's fields changed: `update(location, id, patch)`, the patch's keys from `UPDATE_FIELDS`. `common` is a Judge's boolean on a spell
-   * project (a Player's write is refused `judge`, another kind's `field`); a common spell is finished with no throw.
+   * A project's fields changed: `update(location, id, patch)`, the patch's keys from `UPDATE_FIELDS`. `common` is a boolean on a spell
+   * project, written by an owner of the researcher (another kind's is refused `field`); a common spell is finished with no throw.
    */
   update: (location, id, patch) => ops().update(location, id, patch),
   /** A project closed; it stays on the record and counts for no facility. */
   close: (location, id) => ops().close(location, id),
   /**
    * A day posted: `post(location, id, {pace, day})`, the pace one of `PACES` (dedicated by default) and the
-   * day the calendar day the world clock stands in unless a Judge names another. A Player's day is today. A
+   * day the calendar day the world clock stands in unless another is named, past or future. A
    * facility below its minimum, or an assistant who does not count, blocks a Player and warns a Judge.
    * Answers `{ok, id, day, pace, warn?, warns?}`.
    */
   post: (location, id, options) => ops().post(location, id, options),
   /**
-   * A Judge's range of days posted: `postRange(location, id, {pace, from, days})`, `days` a whole number from one to
+   * A range of days posted, for a Judge or an owner of the project's researcher: `postRange(location, id, {pace, from, days})`, `days` a whole number from one to
    * `RANGE_MAX` and `from` the first calendar day (today unless named). Each day is posted once; a day already posted
-   * or credited is skipped. A Player's request is refused (`judge`). The facility and assistant warnings are read once.
+   * or credited is skipped. The facility and assistant warnings are read once.
    * Answers `{ok, id, pace, posted: [days], skipped: [days], warn?, warns?}`; nothing is written where every day is skipped.
    */
   postRange: (location, id, options) => ops().postRange(location, id, options),
@@ -284,7 +284,7 @@ export const researchApi = {
    * document made and opened for the Judge where the subject names none; a spell or an item's formula is recorded on the
    * researcher. The components bucket is settled on every outcome and the result is one chat card. It is refused (`notComplete`,
    * `componentsShort`, `throwUnread`, `intUnread`, `bonusUnread`, `penaltyUnread`, `subject`, `bucketOwner`, `subjectOwner`) before anything is rolled or written, and a Player's
-   * request keeps a Player's rules where the GM's client runs it. A project with no throw to make (an item whose formula is known and applied, or a spell the Judge marked `common` through `update`) rolls
+   * request keeps a Player's rules where the GM's client runs it. A project with no throw to make (an item whose formula is known and applied, or a spell marked `common` through `update`) rolls
    * nothing and succeeds. Answers `{ok, id, outcome, die, total, target, auto, modifier, formula, noThrow, written, failed, settled}`
    * (`die`, `total` and `target` null with no throw).
    */

@@ -25,9 +25,8 @@
  * experience only follows that level.
  *
  * A 0th-level character has no class to climb, so its threshold is the
- * 0th-level gate's (`zero-level.mjs`), its ready notice says the Judge picks
- * the class, and its level-up control is the Judge's and opens the class
- * picker at 1st.
+ * 0th-level gate's (`zero-level.mjs`), and its level-up control opens the class
+ * picker at 1st for whoever owns the character.
  */
 import { MODULE_ID, LANG_PREFIX, FLAG_CLASSES } from "./constants.mjs";
 import { classForActor, classForActorAsync, refName, refsReady } from "./registry.mjs";
@@ -181,11 +180,6 @@ export async function levelUpHitPoints(actor, classItem, next) {
  */
 export async function openLevelUp(actor) {
   if (isZeroLevel(actor)) {
-    // The Judge chooses the class a 0th-level character advances into.
-    if (!game.user?.isGM) {
-      ui.notifications?.info(game.i18n.format(`${LANG_PREFIX}.zero.judgeChooses`, { name: actor.name }));
-      return;
-    }
     // Loaded on demand: surfaces that read this file never open the picker.
     const { openClassPicker } = await import("./assign-app.mjs");
     await openClassPicker(actor);
@@ -542,9 +536,22 @@ async function settleLevelWrite(actor, s) {
   if (Object.keys(flattenObject(out)).length) await actor.update(out, { [MODULE_ID]: { [UNCAPPED_XP]: true, [SETTLED]: true } });
 }
 
-/** Notify (once per level) when a tracked character's XP reaches its threshold. */
+/** Tell this seat a character has the experience to leave `level` (0 leaves for a class of its owner's choosing). */
+const notifyReady = (actor, level) =>
+  ui.notifications?.info(game.i18n.format(`${LANG_PREFIX}.${level === 0 ? "zero" : "levelup"}.ready`, { name: actor.name, level: level + 1 }));
+
+/**
+ * Notify (once per level) when a tracked character's XP reaches its threshold.
+ * The seat that wrote the experience tells itself; the character's other owners
+ * are told when the record of that notice arrives, so an owner whose Judge
+ * awarded the experience hears it too.
+ */
 async function onActorUpdate(actor, changes, options, userId) {
-  if (userId !== game.userId) return;
+  if (userId !== game.userId) {
+    const told = foundry.utils.getProperty(changes, `flags.${MODULE_ID}.${FLAG_CLASSES}.notifiedLevel`);
+    if (Number.isInteger(told) && actor instanceof Actor && actor.isOwner) notifyReady(actor, told);
+    return;
+  }
   if (options?.[MODULE_ID]?.[SETTLED]) return;
   const token = options?.[MODULE_ID]?.[SETTLE];
   const settle = settling.get(token);
@@ -555,7 +562,7 @@ async function onActorUpdate(actor, changes, options, userId) {
   if (isZeroLevel(actor)) {
     const flag = actor.getFlag(MODULE_ID, FLAG_CLASSES) ?? {};
     if (readyForFirst(actor) && flag.notifiedLevel !== 0) {
-      ui.notifications?.info(game.i18n.format(`${LANG_PREFIX}.zero.ready`, { name: actor.name }));
+      notifyReady(actor, 0);
       actor.update({ [`flags.${MODULE_ID}.${FLAG_CLASSES}.notifiedLevel`]: 0 });
     }
     return;
@@ -568,7 +575,7 @@ async function onActorUpdate(actor, changes, options, userId) {
   const xp = Number(actor.system?.details?.xp?.value) || 0;
   const flag = actor.getFlag(MODULE_ID, FLAG_CLASSES) ?? {};
   if (xp >= threshold && flag.notifiedLevel !== level) {
-    ui.notifications?.info(game.i18n.format(`${LANG_PREFIX}.levelup.ready`, { name: actor.name, level: level + 1 }));
+    notifyReady(actor, level);
     actor.update({ [`flags.${MODULE_ID}.${FLAG_CLASSES}.notifiedLevel`]: level });
   }
 }
@@ -576,8 +583,7 @@ async function onActorUpdate(actor, changes, options, userId) {
 /** Is the level-up control this user's to press: a tracked character with the experience for the next level? */
 export function levelUpReady(actor) {
   if (!earnsExperience(actor) || !actor.isOwner) return false;
-  // Leaving 0th level is the Judge's: they choose the class.
-  if (isZeroLevel(actor)) return !!game.user?.isGM && readyForFirst(actor);
+  if (isZeroLevel(actor)) return readyForFirst(actor);
   const classItem = classForActor(actor);
   if (!classItem) return false;
   const threshold = classItem.system.nextXp(levelOf(actor));

@@ -1,7 +1,6 @@
 /* global game, foundry */
 import { KEEP_HIT_POINTS_OPTION, MODULE_ID } from "../lib/constants.mjs";
 import { GROUP_FLAG, deployedTree, groupTree } from "../lib/group-logic.mjs";
-import { combatSpeedAtPace } from "../lib/capacity.mjs";
 import {
   blockOrigin,
   cellPosition,
@@ -23,10 +22,9 @@ import { gatherSummons } from "./membership.mjs";
 import { campActors, wakeBody } from "./camp-sleep.mjs";
 
 /**
- * Putting members on the map and gathering them back in: the combat deploy,
- * the deliberate detach, and the movement leash on a detached member. A
- * member never leaves the formation while deployed — only which token
- * carries their vision and torch changes.
+ * Putting members on the map and gathering them back in: the combat deploy
+ * and the deliberate detach. A member never leaves the formation while
+ * deployed — only which token carries their vision and torch changes.
  *
  * Write ordering matters on both paths: deployed token ids are recorded
  * before anything else can fail, and a member's token snapshot is stashed
@@ -36,7 +34,7 @@ import { campActors, wakeBody } from "./camp-sleep.mjs";
 /**
  * The group lifecycle ops (deploy/recall of a stack's bodies), loaded on
  * demand: `lib/group.mjs` reaches a data model that subclasses a Foundry
- * class, and this file's leash predicates must stay importable with no
+ * class, and this file's predicates must stay importable with no
  * Foundry globals at all.
  */
 function groupOps() {
@@ -153,7 +151,7 @@ export function hasStaleDeployment(formation, member) {
  * @param {object} formation
  * @param {object[]} members  which members to send out (default: all of them)
  * @param {boolean} [detached] mark these as a deliberate detach rather than a
- *   combat deploy — this is what arms the movement leash
+ *   combat deploy
  * @param {string} [combatId] the combat these go out for, recorded on each
  *   with their tokens (`deployedCombatId`)
  * @param {boolean} [withDown] place a down member too, as a Judge's override
@@ -223,11 +221,7 @@ export async function deployMembers(formation, { members = formation.members, de
       placed.push(member);
       member.deployedTokenId = token.id;
       member.deployedSceneId = scene.id;
-      if (detached) {
-        member.detached = true;
-        // The leash measures from where they stood when they stepped out.
-        member.detach = { anchor: { x: token.x, y: token.y } };
-      }
+      if (detached) member.detached = true;
     }
     created.push(...tokens);
   }
@@ -256,7 +250,7 @@ export async function deployMembers(formation, { members = formation.members, de
       }
     }
     // Marked only once bodies are really on the map. No token id to keep —
-    // the bodies belong to the group — and no leash anchor for a crowd.
+    // the bodies belong to the group.
     if (created.length > before) {
       member.deployedStack = true;
       if (detached) member.detached = true;
@@ -320,7 +314,6 @@ export async function recallMembers(formation, { members = formation.members } =
     delete member.deployedStack;
     delete member.deployedCombatId;
     delete member.detached;
-    delete member.detach;
     // The party re-forms where its people actually stood, on its own scene.
     const here = bodies.find((t) => t.parent?.id === scene?.id);
     if (!anchor && here) anchor = settledAnchor(here, scene);
@@ -422,8 +415,8 @@ export function detachRefusal(formation, member, actor, { override = false } = {
  * Leave a member where they stand, or go back for them: flips `left`, writes
  * the roster, and then drops their token where the party stood (or recalls
  * it). The roster records the decision mid-combat but the canvas is never
- * touched then. Deployed without the detached flag: that flag arms the
- * movement leash, and a body on the floor follows nobody.
+ * touched then. Deployed without the detached flag: that flag marks a
+ * deliberate detach, and a body on the floor is not one.
  *
  * @returns {Promise<boolean|null>} the member's new `left`, or null when no
  *   such member is in the formation.
@@ -444,11 +437,6 @@ export async function toggleMemberLeft(formation, actorId) {
     }
   }
   return leaving;
-}
-
-/** The members currently out on a deliberate detach (not a combat deploy). */
-export function detachedMembers(formation) {
-  return formation.members.filter((m) => m?.detached && m.deployedTokenId);
 }
 
 /** The formation and member owning a deployed token (`holdsToken`), or null. */
@@ -493,10 +481,8 @@ export async function endSummonMembership(formationId, token) {
 
 /**
  * Core moved a member's own token to another scene (lib's
- * `replacementToken`): the record follows it, scene and id, and a detached
- * member's leash anchors where they arrived, since a step through a portal is
- * not a walk. Decided against the ledger at write time, as every write fired
- * from a hook is.
+ * `replacementToken`): the record follows it, scene and id. Decided against
+ * the ledger at write time, as every write fired from a hook is.
  *
  * @param {string} formationId
  * @param {TokenDocument} from the deleted token
@@ -508,96 +494,5 @@ export function followMemberToken(formationId, from, to) {
     if (!member) return false;
     member.deployedTokenId = to.id;
     member.deployedSceneId = to.parent.id;
-    if (member.detach) member.detach = { anchor: { x: to.x, y: to.y } };
-  });
-}
-
-/* -------------------------------------------- */
-/*  The leash                                   */
-/* -------------------------------------------- */
-
-/**
- * One round of movement in feet: the sheet's combat figure, else the system's
- * combat figure for the sheet's exploration pace.
- */
-export function oneRoundFeet(actor) {
-  const combat = Number(actor?.system?.movementacks?.combat);
-  if (Number.isFinite(combat) && combat > 0) return combat;
-  const exploration = Number(actor?.system?.movementacks?.exploration);
-  return Number.isFinite(exploration) && exploration > 0 ? (combatSpeedAtPace(exploration) ?? 0) : 0;
-}
-
-/**
- * Does this sheet state a speed at all? A stated zero is immobility; nothing
- * stated is a gap in the data, and the two must not be read alike.
- */
-function statesASpeed(actor) {
-  const m = actor?.system?.movementacks;
-  return Number.isFinite(Number(m?.combat)) || Number.isFinite(Number(m?.exploration));
-}
-
-/** Distance in scene units between two token positions. */
-function feetBetween(scene, a, b) {
-  return (Math.hypot(b.x - a.x, b.y - a.y) / scene.grid.size) * scene.grid.distance;
-}
-
-/**
- * Would moving this detached member's token to `target` break the leash? The
- * actor is passed in rather than looked up, keeping this a pure predicate
- * over geometry and one speed — no world state, so offline tests exercise
- * the real arithmetic. A member left in place has no leash; one that simply
- * cannot move has no licence to — those are different answers to a zero
- * speed.
- *
- * @param {object} member the formation member record (carries `detach.anchor`
- *   and `left`)
- * @param {TokenDocument} tokenDoc the token being moved (for its scene grid)
- * @param {{x: number, y: number}} target where it is being moved to
- * @param {Actor} actor the member's actor, for its per-round speed
- * @returns {{distance: number, allowance: number}|null} the breach, or null when
- *   the move is fine — and whenever there is nothing to enforce: no anchor, no
- *   scene, or a speed we cannot read. Never invent a limit.
- */
-export function leashBreach(member, tokenDoc, target, actor) {
-  const anchor = member?.detach?.anchor;
-  const scene = tokenDoc?.parent;
-  if (!anchor || !scene) return null;
-
-  // Left in place: no leash at all — nothing is following anybody.
-  if (member.left) return null;
-
-  const allowance = oneRoundFeet(actor);
-  // A stated zero speed freezes the member (no limit would let it slip the
-  // tether); an unstated speed invents no limit at all.
-  if (allowance <= 0) {
-    if (!statesASpeed(actor)) return null;
-    const distance = feetBetween(scene, anchor, target);
-    return distance > 0 ? { distance, allowance: 0, immobile: true } : null;
-  }
-
-  const distance = feetBetween(scene, anchor, target);
-  return distance > allowance ? { distance, allowance } : null;
-}
-
-/**
- * The party moved: every detached member may range a fresh round from
- * wherever they now stand. Goes through `patchFormation`, not
- * `updateFormation`: a member's `detach` is one of the deployment fields a
- * whole write keeps at the ledger's value, so only a patch moves the anchor.
- * The patch reads each member's token inside the lock and declines when no
- * anchor moved.
- */
-export async function reanchorDetached(formationId) {
-  await patchFormation(formationId, (record) => {
-    let dirty = false;
-    for (const member of detachedMembers(record)) {
-      const token = ownToken(member);
-      if (!token) continue;
-      const anchor = member.detach?.anchor;
-      if (anchor?.x === token.x && anchor?.y === token.y) continue;
-      member.detach = { anchor: { x: token.x, y: token.y } };
-      dirty = true;
-    }
-    return dirty ? undefined : false; // false declines the write
   });
 }

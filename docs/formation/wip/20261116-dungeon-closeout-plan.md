@@ -107,11 +107,6 @@ the leak procedure. S27 waits on this answer: the answer carried out, closing C9
 (the `jumping.mjs` `landingSave` docstring examples and the `obstacles.mjs`
 header's assistance sentence, both prose close to the page).
 
-**BQ2, the detach leash.** `deployment.mjs` lets a detached member range ahead of
-the party to a limit no printed rule supplies (ROADMAP §6a, the leash row). (a)
-Keep it as a clock guard. (b) Remove it as a house limit. (c) Keep it behind a
-Judge switch.
-
 ## 5. Symbols the slices use
 
 `crossing-logic.mjs`: `memberRow`, `stepMember`, `fallFromClimb`.

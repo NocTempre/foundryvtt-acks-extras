@@ -5,8 +5,8 @@
  * 0th-level character's experience is held against, and what advancing does
  * to the proficiencies they already held.
  *
- * The advance itself is the class picker binding a class at 1st, because the
- * Judge chooses the class: `applyClass` keeps the hit points such a character
+ * The advance itself is the class picker binding a class at 1st, opened by
+ * whoever owns the character: `applyClass` keeps the hit points such a character
  * already had, grants Adventuring and the class's 1st-level awards, and leaves
  * the experience where it stands. `settleAdvance` runs once that bind lands.
  */

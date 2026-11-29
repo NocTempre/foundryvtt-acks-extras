@@ -1,0 +1,1 @@
+- **A player who owns a 0th-level character chooses the class it advances into.** Character sheet → Class tab → Choose class, shown once the XP bar is full, now opens the class picker for the character's owner, not only for a Judge. A Judge can still press it for any character.

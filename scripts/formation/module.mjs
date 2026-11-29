@@ -90,7 +90,6 @@ import {
   getFormation,
   getFormationForActor,
   getFormations,
-  getMemberActor,
   getPartyActor,
   heldFast,
   isLinkedPartyToken,
@@ -102,7 +101,7 @@ import {
   publicApi as formationModelApi,
   syncPartyActorSpeed,
 } from "./formation-model.mjs";
-import { endSummonMembership, findDeployedMember, followMemberToken, leashBreach, reanchorDetached } from "./deployment.mjs";
+import { endSummonMembership, findDeployedMember, followMemberToken } from "./deployment.mjs";
 import {
   SETTING_TEMPLATES,
   carryOutPick,
@@ -901,8 +900,6 @@ Hooks.on("updateToken", (tokenDoc, changes, options, userId) => {
   // scene bills nothing and seats nobody.
   const record = getFormation(formationId);
   if (!isLinkedPartyToken(record, tokenDoc)) return;
-  // The party caught up: every scout ahead of it may range a fresh round.
-  reanchorDetached(formationId).catch((err) => console.error(`${MODULE_ID} | re-anchor failed`, err));
 
   // Where the party went to is the stored position, read once for the clock and
   // the trap check alike, since `tokenDoc.x`/`y` on a client drawing the token
@@ -929,27 +926,6 @@ Hooks.on("updateToken", (tokenDoc, changes, options, userId) => {
     // tracker, since ending a day spends provisions and the calendar.
     .then(() => offerDayEnd(formationId))
     .catch((err) => console.error(`${MODULE_ID} | movement processing failed`, err));
-});
-
-/*
- * The leash on a detached member (deployment.mjs): they may not get further than
- * one round's movement from where they stood when the party last moved.
- *
- * A breach is cancelled in preUpdateToken, on the dragging client, so no
- * corrective write follows. The GM is warned and not stopped.
- */
-Hooks.on("preUpdateToken", (tokenDoc, changes) => {
-  if (!("x" in changes) && !("y" in changes)) return;
-  const found = findDeployedMember(tokenDoc);
-  if (!found?.member?.detached) return;
-  const target = { x: changes.x ?? tokenDoc.x, y: changes.y ?? tokenDoc.y };
-  const actor = getMemberActor(found.member);
-  const breach = leashBreach(found.member, tokenDoc, target, actor);
-  if (!breach) return;
-
-  const name = actor?.name ?? tokenDoc.name;
-  ui.notifications.warn(game.i18n.format("ACKS-FORMATION.app.leashed", { name }));
-  if (!game.user.isGM) return false;
 });
 
 /**

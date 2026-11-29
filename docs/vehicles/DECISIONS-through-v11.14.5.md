@@ -36,12 +36,12 @@ missing rowers were costing all along. `voyageDay()` divides the crew fraction
 back out before applying it, because `seaSpeeds()` has already scaled by it and
 applying it twice would square it.
 
-## 2026-08-15 — A vessel's day is twelve hours and a party's is eight
+## 2026-08-15 — A vessel's day and a party's are kept apart
 
-Kept in separate modules that agree only on the HOUR. A single "miles per day"
-field shared between them silently understates a ship by half, and the
-round-the-clock rule makes it worse: sailing through the night doubles the day
-without changing the speed. `compareToMarch()` exists so a caller that wants
+Kept in separate modules that agree only on the HOUR (RR ch. 6, RR ch. 7). A
+single "miles per day" field shared between them silently understates a ship,
+and the round-the-clock rule makes it worse: sailing through the night lengthens
+the day without changing the speed. `compareToMarch()` exists so a caller that wants
 both has one honest way to get them.
 
 ## 2026-08-15 — Buckets are derived per vehicle, never assumed per family

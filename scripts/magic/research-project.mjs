@@ -6,7 +6,7 @@
  *
  * The record is `flags["acks-extras"].magic = {facilities, projects}` on the
  * `location` actor. `facilities` is `{library, workshop}`, the gold value the
- * Judge writes for each (null while unset). A PROJECT is `{id, kind, subject,
+ * place's owner writes for each (null while unset). A PROJECT is `{id, kind, subject,
  * level, costs, researcher, assistants, paid, posted, credited, dueDays, bucket, throw,
  * status, opened, closed}`:
  * - `kind` is one of `PROJECT_KIND`; `subject` is `{uuid, name, img}` of the spell
@@ -142,7 +142,7 @@ const FINISH_REFUSAL = Object.freeze({ credited: "notComplete", components: "com
 /** The kinds whose ladder target is raised by the project's level of effect: every kind a project is. */
 export const LEVEL_RAISED_KINDS = Object.freeze([PROJECT_KIND.spell, PROJECT_KIND.item, PROJECT_KIND.identify, PROJECT_KIND.ritual]);
 
-/** Why a Finish needs no throw: the researcher's formula completes an item, or the Judge marked a spell common. */
+/** Why a Finish needs no throw: the researcher's formula completes an item, or the project's spell is marked common. */
 export const NO_THROW = Object.freeze({ formula: "formula", common: "common" });
 
 /** What a closed project still waits on: a cast ritual waits for the caster to say where its effect goes. */
@@ -226,9 +226,6 @@ export function daysText(days) {
   }
   return parts.join(", ");
 }
-
-/** The fields of a project only a Judge writes; a request from anyone else that names one is refused. */
-export const JUDGE_FIELDS = Object.freeze(["common"]);
 
 /** The fields an update may change. */
 export const UPDATE_FIELDS = Object.freeze(["subject", "level", "costs", "paid", "throw", "dueDays", "assistants", "bucket", "common"]);
@@ -331,7 +328,7 @@ export function cleanOutcome(raw) {
 /**
  * One stored project cleaned to its shape, or null for one with no id or a kind
  * this module does not know. The researcher is never one of the assistants. `common`
- * is the Judge's mark that a spell is common (no research throw); it is false for any other kind.
+ * is the mark that a spell is common (no research throw), set by an owner of the researcher; it is false for any other kind.
  */
 export function cleanProject(raw) {
   if (!raw || typeof raw !== "object" || typeof raw.id !== "string" || !raw.id || !PROJECT_KINDS.includes(raw.kind)) return null;
@@ -712,7 +709,7 @@ export function withFormula(formulas, entry) {
  * the project's level included), `intUnread` is true while the Intellect bonus is not read, `bonusUnread` while any
  * facility's bonus is not read (its table, its figures or the project's level) and `penaltyUnread` while a substitute
  * is held and the penalty's size is not read. `modifier` counts an unread part as nothing, for display only.
- * `noThrow` names why no throw is made (`NO_THROW`: an item whose formula is applied, or a spell the Judge marked
+ * `noThrow` names why no throw is made (`NO_THROW`: an item whose formula is applied, or a spell marked
  * common) and is null where one is; the throw's parts are not held then. `components` is the bucket against the
  * component cost: `hold` is true while the cost is owed and the counted rows do not meet it or a counted row's value
  * is not read (a kind with no component cost is never held).
@@ -953,7 +950,6 @@ export function projectOps(deps) {
       const researcher = str(spec.researcher);
       if (!researcher || !linked.has(researcher)) return { ok: false, reason: "researcher" };
       if (!judge && who.owns(researcher) !== true) return { ok: false, reason: "owner" };
-      if (!judge && JUDGE_FIELDS.some((key) => spec[key] !== undefined)) return { ok: false, reason: "judge" };
       const assistants = uuids(spec.assistants).filter((u) => u !== researcher);
       if (assistants.some((u) => !linked.has(u))) return { ok: false, reason: "assistant" };
       const today = deps.today();
@@ -998,8 +994,7 @@ export function projectOps(deps) {
       const pace = args.pace ?? PACE.dedicated;
       if (!PACES.includes(pace)) return { ok: false, reason: "pace" };
       const day = args.day === undefined || args.day === null ? ctx.today : dayOf(args.day);
-      // A Player posts today and no other day, since a past day is credited at once; a Judge posts any.
-      if (day === null || !Number.isFinite(ctx.today) || (!judge && day !== ctx.today)) return { ok: false, reason: "day" };
+      if (day === null || !Number.isFinite(ctx.today)) return { ok: false, reason: "day" };
       if (project.posted.some((row) => row.day === day) || project.credited.some((c) => c.day === day)) return { ok: false, reason: "duplicate" };
       const gate = joinGates(
         facilityGate(facilityVerdicts(project, { facilities: record.facilities, projects: record.projects, tables: ctx.tables }), { judge }),
@@ -1012,8 +1007,6 @@ export function projectOps(deps) {
     }
 
     if (op === PROJECT_OP.postRange) {
-      // A range is a Judge's: a Player posts today alone, through `post`.
-      if (!judge) return { ok: false, reason: "judge" };
       const ctx = ctxOf();
       const pace = args.pace ?? PACE.dedicated;
       if (!PACES.includes(pace)) return { ok: false, reason: "pace" };
@@ -1055,7 +1048,6 @@ export function projectOps(deps) {
       const patch = args.patch ?? {};
       const keys = Object.keys(patch);
       if (keys.some((key) => !UPDATE_FIELDS.includes(key))) return { ok: false, reason: "field" };
-      if (!judge && keys.some((key) => JUDGE_FIELDS.includes(key))) return { ok: false, reason: "judge" };
       // The common mark is a boolean on a spell project; written on any other kind it would store nothing, so it is refused.
       if (patch.common !== undefined && (typeof patch.common !== "boolean" || project.kind !== PROJECT_KIND.spell)) return { ok: false, reason: "field" };
       const linked = new Set(deps.linked(location));
@@ -1089,13 +1081,13 @@ export function projectOps(deps) {
     apply,
     run,
     record: recordOf,
-    /** A project started: `spec` is `{kind, subject, level, researcher, assistants}`, with the costs, `paid`, `throw` and `dueDays` the researcher's owner's and `common` a Judge's. */
+    /** A project started: `spec` is `{kind, subject, level, researcher, assistants}`, with the costs, `paid`, `throw` and `dueDays` and `common` the researcher's owner's. */
     create: (location, spec) => run(location, PROJECT_OP.create, { spec }),
     /** A project's fields changed (`UPDATE_FIELDS`); the researcher and the kind never change. */
     update: (location, id, patch) => run(location, PROJECT_OP.update, { id, patch }),
-    /** A day posted: `{pace, day}`, the pace dedicated and the day today unless named; a Player's day is today. */
+    /** A day posted: `{pace, day}`, the pace dedicated and the day today unless named. */
     post: (location, id, { pace, day } = {}) => run(location, PROJECT_OP.post, { id, pace, day }),
-    /** A Judge's range of days posted: `{pace, from, days}`, each day once; a day already posted or credited is skipped and named. */
+    /** A range of days posted by an owner of the researcher: `{pace, from, days}`, each day once; a day already posted or credited is skipped and named. */
     postRange: (location, id, { pace, from, days } = {}) => run(location, PROJECT_OP.postRange, { id, pace, from, days }),
     /** A posted day, not yet credited, taken back: a Judge's any, a Player's on a project of a character they own. */
     withdraw: (location, id, day) => run(location, PROJECT_OP.withdraw, { id, day }),
@@ -1136,7 +1128,7 @@ const goldText = (n) => (n === null || n === undefined ? "" : Number.isInteger(n
  * `subjectTypeOf(uuid)` the type of the subject's document, null where it resolves to none, `powerOf(uuid, kind)` the power of a kind
  * a researcher holds and `addPowerOf(id)` this window's Add power row for a project, `{open, kind, amount}`.
  * `facilityEditable` is whether the viewer owns the place, which draws the facility values as inputs; `judge` is the
- * viewer's role and reads only the controls a Judge keeps (Post days…, the common mark) and the severity of a gate.
+ * viewer's role: a Judge acts on every project, and the severity of a gate reads it (blocks a Player, warns a Judge).
  */
 export function panelModel({ record, tables, linked, today, loc, bucketLoc, judge, facilityEditable = false, owns, entries = {}, levelOf = () => null, intBonusOf = () => 0, paceOf = () => PACE.dedicated, formulasOf = () => [], cookbookOf = () => "", subjectTypeOf = () => null, powerOf = () => 0, addPowerOf = () => ({}) }) {
   const open = openProjects(record.projects);
@@ -1243,7 +1235,6 @@ export function panelModel({ record, tables, linked, today, loc, bucketLoc, judg
     };
     const paceChosen = paceOf(p.id);
     const factor = (pace) => paceFactor(tables?.prose, pace);
-    const postedToday = p.posted.some((row) => row.day === today);
     // A power row says how much of the held power it takes; a ritual's barred row loses its reason line to the chip it wears instead.
     const rowExtras = Object.fromEntries(
       held.flatMap((e) => {
@@ -1298,9 +1289,9 @@ export function panelModel({ record, tables, linked, today, loc, bucketLoc, judg
       level: p.level ?? "",
       levelLabel: loc("levelLabel"),
       levelTip: loc("levelTip", { cite: citeOf("library") }),
-      // The Judge's common-spell mark, on a spell project only: a Judge's checkbox, and for a Player a text row shown while the mark is set.
-      common: p.kind === PROJECT_KIND.spell && (judge || p.common)
-        ? { editable: judge, checked: p.common === true, label: loc("commonLabel"), tip: loc("commonTip", { cite: citeOf("costs") }), rowLabel: loc("commonRow"), rowText: loc("commonRowText") }
+      // The common-spell mark, on a spell project only: a checkbox for a viewer who may act on the project, and for any other a text row shown while the mark is set.
+      common: p.kind === PROJECT_KIND.spell && (can || p.common)
+        ? { editable: can, checked: p.common === true, label: loc("commonLabel"), tip: loc("commonTip", { cite: citeOf("costs") }), rowLabel: loc("commonRow"), rowText: loc("commonRowText") }
         : null,
       caption: p.level ? loc("caption", { kind: loc(`kind.${p.kind}`), level: p.level }) : loc(`kind.${p.kind}`),
       can,
@@ -1343,10 +1334,8 @@ export function panelModel({ record, tables, linked, today, loc, bucketLoc, judg
           return { value, label: loc(`pace.${value}`), name: loc(`paceName.${value}`), checked: value === paceChosen, tip: value === PACE.dedicated ? loc("paceTip.dedicated") : f === null ? loc("paceUnread", { cite: citeOf("prose") }) : loc(`paceTip.${value}`, { share, cite: citeOf("prose") }) };
         }),
       },
-      // A Judge's control opens the range prompt and is never spent by today's post; a Player's posts today once.
-      post: judge
-        ? { label: loc("postDays"), can, range: true, disabled: false, tip: loc("postDaysTip") }
-        : { label: loc("post"), can, range: false, disabled: postedToday, tip: postedToday ? loc("postedToday") : loc("postTip") },
+      // Post days… opens the range prompt, for a viewer who may act on the project.
+      post: { label: loc("postDays"), can, tip: loc("postDaysTip") },
       verdicts,
       // A project that makes no throw shows why in the chip, with no target.
       throw: plan.noThrow ? { text: loc(`finishTag.${plan.noThrow}`), tip: finishTip } : throwTarget === null ? { text: "", tip: loc("throwUnread", { cite: citeOf("ladder") }) } : { text: loc("throw", { n: throwTarget }), tip: throwParts },

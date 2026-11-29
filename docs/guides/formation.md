@@ -1551,17 +1551,15 @@ which is the entire point of scouting.
 
 Players can detach their own character; the GM can detach anyone.
 
-A scout can range **one round's movement** ahead, then must wait for the party
-to catch up or pass before going further — you will see a notice when they hit
-the limit. This keeps the exploration clock honest: the party token is still
-what spends dungeon turns.
+A scout can be dragged as far as you like; nothing stops or warns them. The
+party token is still what spends dungeon turns, so a scout walking on their own
+spends none until the party moves.
 
 Press the button again to bring them back, with everything that happened to them
 while they were out. A scout who falls out there can still be brought back, to
 be carried. A player's seat cannot send a member who is down out; the Judge's
 press warns and sends them anyway. A refused **Detach** or **Anchor** says why
-in a line under its row. If a fight starts, the party deploys around the scout as normal and the leash lifts
-for the combat.
+in a line under its row. If a fight starts, the party deploys around the scout as normal.
 
 ## Party checks
 

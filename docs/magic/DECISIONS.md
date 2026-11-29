@@ -906,7 +906,7 @@ Judgment calls made in the fix, each with the default proceeded on and the count
 Not changed here, found on the way: the changelog fragment for the switch
 (`2026-11-18-spell-effects-power-stays.added.md`) still says every render starts it on Fades.
 
-## 2026-11-18 — Research days are posted and credited once passed (M-q2, ruling 222) — SUPERSEDED IN PART 2026-11-18
+## 2026-11-18 — Research days are posted and credited once passed (M-q2, ruling 222) — SUPERSEDED IN PART 2026-11-18, 2026-11-29
 
 Built to board 10, which the owner approved and moved onto the location sheet, adding the day
 strip and the pace radios M-q1 left undrawn. The owner on board 10: "Sure go with it." (the
@@ -1049,7 +1049,7 @@ fact held in source.
   are imported again; a Judge's override of the ladder must carry `marked` on its rows for the same
   reason. No migration is written (owner, 2026-11-11: none for previous-version data).
 
-## 2026-11-18 — Research days: the Judge's due, Post days… and withdrawing (owner, board 16) — SUPERSEDED IN PART 2026-11-18, 2026-11-25
+## 2026-11-18 — Research days: the Judge's due, Post days… and withdrawing (owner, board 16) — SUPERSEDED IN PART 2026-11-18, 2026-11-25, 2026-11-29
 
 Supersedes in part the M-q2 entry ("Research days are posted and credited once passed"): its bullet
 "The tab's Post button posts today at the chosen pace; there is no count prompt" and its closing
@@ -1203,7 +1203,7 @@ Each call below stands unless the owner says otherwise; the open ones are listed
 Not built, by design: a ritual's result (M-r); any control or window that adds a power row to the research
 bucket (none is drawn); a Finish-result presentation beyond the one roll card.
 
-## 2026-11-18 — Research Finish follows the page (RR ch. 8, "Magic Research")
+## 2026-11-18 — Research Finish follows the page (RR ch. 8, "Magic Research") — SUPERSEDED IN PART 2026-11-29
 
 The M-q3 entry's open questions were looked up in RR ch. 8, §VIII.8 ("Magic Research", "Component Cost",
 "Researching Spells", "Creating Magic Items", "Identifying Magic Items"). The coordinator ruled, under the
@@ -1245,7 +1245,7 @@ Ruling 223 names none of them, and a Finish without them writes wrong outcomes. 
 actor's or the subject's own numbers, and ship. A sample's bonus and a proficiency's bonus are printed
 figures, so they are ROADMAP rows, read from the import when they are built, never constants.
 
-## 2026-11-18 — Board 17 approved: ritual project, power row, formula Finish
+## 2026-11-18 — Board 17 approved: ritual project, power row, formula Finish — SUPERSEDED IN PART 2026-11-29
 
 The owner, on board 17 (canvas v30): "Approve, build it", A–E as drawn. On ruling 223, relayed by the
 coordinator: it did not mean to exclude anything the page prints ("No house rules ship", only printed
@@ -1639,7 +1639,7 @@ summoning made into a party fires no `acksExtras.summonsPlaced`, so a module tha
 it. A monster's hit points are rolled into its stash where the system's own setting rolls a new monster token's; one
 deployed later keeps that roll.
 
-## 2026-11-25 — The spell's audit mark, the Research tab's figures and a ritual's charge item follow ownership (T-0792, B1)
+## 2026-11-25 — The spell's audit mark, the Research tab's figures and a ritual's charge item follow ownership (T-0792, B1) — SUPERSEDED IN PART 2026-11-29
 
 **Ruled.** The owner, 2026-11-25: "Tool permissions are hardcoded (e.g. summons) by server role instead of object ownership, only judge secrets are supposed to be an exception to this rule"; of spells (T-0793): "Spell owner can setup the spell as needed. … In either case the approach is follow foundry permissions, don't invent new ones." On the hub's cards the owner selected "Summons plus the party sheet" for this minor, and every one of the thirteen reversals; card 2's "Standing under the same answer" names the research boards' level, cost, paid and due. Severity still reads the role, as the owner's 2026-11-14 rule has it ("players get blocks, judges get warnings"); permission reads Foundry's ownership. Nothing on these surfaces is a Judge secret. An example: a Player who owns a hand-made place and the researcher on it types the place's facility values and a project's cost; on an imported place, which no player owns, the same Player reads those values as text.
 
@@ -2307,7 +2307,7 @@ The owner chose that By This Axe's requests join this line: "(b) spell effects a
 - **211. Valuation never uses a constant:** an item is its cost by its stack, a monster part the spoil's cost, a creature its component items else its XP award (Judge-editable), and a character victim blank with its page. **212. Settlement is data per kind** (consume, keep, destroy or mark per outcome); a victim is never deleted. **213. Gates go through the cast's verdicts:** a Player is blocked and a Judge warned; an unwilling chaotic victim yields nothing without a block; willingness, helplessness and the site are Judge's toggles. As built for the sacrifice: [The Blood sacrifice window](#2026-11-18--the-blood-sacrifice-window-m-s-rulings-209-211-212-213-217-k2-to-k4-k-b3--superseded-in-part-2026-11-18-2026-11-25) (also 217, the power ledger, which has its own entry).
 - **216** (implements use the same bucket, held) is qualified by **229** (the rows are the gnostic pick rows and the pick opens on the lowest set high enough; the owner: "Approve as drawn"), built in [The Invocation band](#2026-11-18--the-invocation-band-one-menu-an-inventory-bucket-and-the-pick-on-the-answer-r-c-rulings-202-228-229-231-232). It supersedes ruling 5 of [the 3c rulings](#2026-11-18--gnosis-and-ceremony-the-by-this-axe-groundwork-and-the-3c-rulings--superseded-in-part-2026-11-27) in part, on the owner's word that implements are inventory and not a check box.
 - **219 and 227** (the research figures arrive as imported table rows): [The research, ritual and sacrifice figures are imported rows](#2026-11-18--the-research-ritual-and-sacrifice-figures-are-imported-rows-m-i-rulings-219-227--superseded-in-part-2026-11-18).
-- **K.1 and K.5** (research as a pay-and-throw prompt with no clock, and an outcome that is only a card) are **superseded by 220 and 223** the same day, on two pieces of new evidence: the owner's 2026-09-25 ruling that research projects live at locations with the proper facilities linked to characters (archived, in force), missed when K.1 was written, and RR ch. 8's daily research rate. **220 to 223** are [Research projects at a location](#2026-11-18--research-projects-at-a-location-and-the-facility-m-q1-rulings-220-221--superseded-in-part-2026-11-25), [Research days](#2026-11-18--research-days-are-posted-and-credited-once-passed-m-q2-ruling-222--superseded-in-part-2026-11-18) and [Research Finish](#2026-11-18--research-finish-writes-the-result-m-q3-ruling-223--superseded-in-part-2026-11-18).
+- **K.1 and K.5** (research as a pay-and-throw prompt with no clock, and an outcome that is only a card) are **superseded by 220 and 223** the same day, on two pieces of new evidence: the owner's 2026-09-25 ruling that research projects live at locations with the proper facilities linked to characters (archived, in force), missed when K.1 was written, and RR ch. 8's daily research rate. **220 to 223** are [Research projects at a location](#2026-11-18--research-projects-at-a-location-and-the-facility-m-q1-rulings-220-221--superseded-in-part-2026-11-25), [Research days](#2026-11-18--research-days-are-posted-and-credited-once-passed-m-q2-ruling-222--superseded-in-part-2026-11-18-2026-11-29) and [Research Finish](#2026-11-18--research-finish-writes-the-result-m-q3-ruling-223--superseded-in-part-2026-11-18).
 - **224. A ritual is a research project** (it revises 215 and qualifies 205): the cast window does not perform a ritual but opens its project at the caster's linked location, and its success either resolves the cast or stores it as a charge. **225. Only miscellaneous components are barred from a ritual** (it corrects 209); monster parts are valued by the XP of the monsters they came from, power from the ledger is accepted, and parts of another effect take the pro-rated penalty. As built: [M-r1 and M-r2a](#2026-11-19--m-r1-and-m-r2a-as-built-power-in-gp-the-ritual-project-board-18).
 - **226. A character victim is valued by XP** (it corrects 211, since the page values a sapient victim as other creatures), as the XP award for its level from an imported table, which the Judge may edit. No such table is imported yet, so the Judge's value box is the only way such a victim yields.
 - **230. A long cast's card names its casting time in the level note with a provenance tooltip, and a tradition step carries a Judge-only Revert that works once** (the owner on board 13: "Approve as drawn"). The Revert half is superseded by [the ownership ruling](#2026-11-25--a-summons-dismiss-and-restore-and-a-cast-cards-undo-and-revert-follow-ownership-a-procedures-context-carries-no-role-t-0792-b1-t-0842--superseded-in-part-2026-11-26).
@@ -2638,3 +2638,19 @@ dodge the botch; calling `procedureLost` from the hand's path flips it.
 (hides that the cast was spent); testing `userId` alone (a GM's second window sees
 the same user and no lift, and would lose the spell on its own turn); deciding by
 whose turn it is (a passed turn's lift runs after the tracker moved).
+
+## 2026-11-29 — Posting days and the Common check follow the researcher's ownership
+
+**Ruled.** The owner, 2026-11-29, asked "Research presses: should they follow item ownership, like the four presses in this release?": "4) owner". An example: a Player who owns the researcher of a project presses Post days… on the place's Research tab, posts a range of days including a past day, and ticks Common on their own project; a Player who does not own the researcher sees them as text or disabled, as the other owner fields are.
+
+**New evidence.** The owner's answer of 2026-11-29. The entry of 2026-11-25 (under 7 days old) left these three presses "as built, not ruled" because no card named them; the answer names them.
+
+**Supersedes IN PART:** "The spell's audit mark, the Research tab's figures and a ritual's charge item follow ownership" (2026-11-25), its "Left as built, not ruled" bullet and the `JUDGE_FIELDS` keeping `common`; "Research days are posted and credited once passed (M-q2, ruling 222)" (2026-11-18), its bullet "A Player posts today and no other day; a Judge posts any"; "Research days: the Judge's due, Post days… and withdrawing (owner, board 16)" (2026-11-18), its "B. Post days…" (a Judge's button, a Player's stays "Post day") and "A Judge's Post days… is never spent by today's post"; "Research Finish follows the page" and "Board 17 approved" (2026-11-18), where the common spell's no-throw is "the Judge's call".
+
+**Built.**
+
+- **Post days… is the one press for posting**, on a project whose researcher the viewer owns (a Judge owns every one). It opens the range prompt, and `postRange` and `post` refuse a requester who does not own the researcher with `owner`, as every project write does. The Player's "Post day" button, its "Today is already posted" state and the `judge` refusal are gone. A day may be past or future for every seat; a past day is credited by the next sweep of the primary GM's client.
+- **The Common mark** is a checkbox for an owner of the researcher and text for anyone else, written through `create` and `update`. `JUDGE_FIELDS` is gone, and with it the `judge` refusal.
+- **What stays.** A day must be a calendar day, a day already posted or credited is skipped (`duplicate` for a single post), a range is one to `RANGE_MAX` days, and a facility or assistant shortfall blocks a Player and warns a Judge, since severity reads the role.
+
+**Strongest counter, MEDIUM.** A Player can backdate their own days, and so credit research the table never worked, where the Judge saw and edited the record. Held: the owner's rule makes the project its researcher's owner's, the Judge still reads and withdraws a posted day before it is credited, and a day nobody worked is the same kind of entry as a cost or a due a Player already types.

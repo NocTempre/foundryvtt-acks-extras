@@ -107,13 +107,8 @@ Still unbuilt, in likely order:
 ## 6a. What else in formation still holds printed values
 
 A printed value here is imported or dropped under the trap-figures entry in
-DECISIONS; a row that names a ruling still open says so. The structure/content
-line is a reviewer's call by design (`.claude/rules/ip-doctrine.md`). Roughly
-worst first:
-
-| Where | What | Note |
-|---|---|---|
-| `deployment.mjs` leash, `lang` `app.leashed` | how far a detached member may range ahead of the party | No printed rule found for it (RR ch. 6); a house limit, so removal is a behaviour ruling. The `detachHint` string does not state it, but the guide does. |
+DECISIONS. The structure/content line is a reviewer's call by design
+(`.claude/rules/ip-doctrine.md`). No row is open now.
 
 Ruled STRUCTURAL and not to be stripped: see DECISIONS, "Three printed figures
 leave the module; the rest are inventoried" (2026-09-02).
@@ -142,7 +137,7 @@ leave the module; the rest are inventoried" (2026-09-02).
   announcing that the party checked is the leak the 2026-08-18 secrecy ruling
   exists to prevent.
 - **The party's position is its centre, not its corner.** `clock.lastPosition`,
-  the trap check's `from`/`to`, the halt's back-out and the scouts' leash all
+  the trap check's `from`/`to` and the halt's back-out both
   pass the party token's top-left corner around, so a change to the token's
   size moves the coordinate everything measures from. The module holds the
   token to one cell unless its footprint is locked or a Judge's resize stands

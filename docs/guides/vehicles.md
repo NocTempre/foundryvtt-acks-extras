@@ -237,8 +237,8 @@ the row's pull rather than being quietly counted as nothing.
 ## Making it move
 
 **Travel** always shows the speed the vehicle *actually* makes, with a list of
-what reduced it — short crew, a heavy load, a hungry crew, a stowed mast, the
-wind, the ground. Change the **wind** or the **terrain** selector to see the
+what reduced it: a vessel's short or hungry crew, stowed mast and wind; a land
+vehicle's heavy load and ground. Change the **wind** or the **terrain** selector to see the
 answer change; those are your view of the moment, not properties of the vehicle.
 
 ![](../releases/v4.3.0/vehicles-terrain.png)

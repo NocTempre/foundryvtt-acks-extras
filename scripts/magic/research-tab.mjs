@@ -3,8 +3,8 @@
  * The Research tab of the location sheet: the facility values, the open projects
  * with their researchers, credited research and costs, and each project's
  * components bucket, with the day each posted and credited as a strip, the posted days beneath it
- * with an X to withdraw each, a pace to work a day at and the button that posts it (a Judge's opens
- * a prompt for a range of days). The sheet hosts it (`prepareResearchTab` fills its context,
+ * with an X to withdraw each, a pace to work a day at and the Post days… button, which opens
+ * a prompt for a range of days. The sheet hosts it (`prepareResearchTab` fills its context,
  * `bindResearchTab` wires its controls, `RESEARCH_TAB_ACTIONS` are spread into its
  * `actions`); every write goes through `acksExtras.magic.research`
  * (`research-project-live.mjs`), which writes where the seat may and otherwise
@@ -12,8 +12,8 @@
  *
  * A control writes by its own listener and stops the event there, so the sheet's
  * submit-on-change never sees it: no control writes through the form, and the facility
- * inputs exist only on a Judge's render. The pace radios write nothing: the choice is held
- * per window (`paceMemory`) and read by the Post control. Finish throws the project's research and writes
+ * inputs exist only on a render of an owner of the place. The pace radios write nothing: the choice is held
+ * per window (`paceMemory`) and read by Post days…. Finish throws the project's research and writes
  * its result through the API; the result is a chat card, so the tab draws nothing for it. A cast ritual waits under
  * "awaiting" until its Choose… prompt says where the effect goes (`promptPlacement`): taken now through the cast,
  * stored on a new scroll, or stored as a charge in an item dropped on the prompt.
@@ -132,7 +132,7 @@ async function onNewProject() {
 }
 
 /**
- * The prompt behind a Judge's Post days…: how many days, from which day (today unless changed)
+ * The prompt behind Post days…: how many days, from which day (today unless changed)
  * and at what pace (this window's choice to start). Null when dismissed.
  * @returns {Promise<{days: number|null, from: number|null, pace: string}|null>}
  */
@@ -181,7 +181,7 @@ async function promptDays(project, today, pace) {
   }).catch(() => null);
 }
 
-/** Press of a Judge's Post days…: ask for the range, then post it. */
+/** Press of Post days…: ask for the range, then post it. */
 async function onPostDays(_event, target) {
   const id = projectIdOf(target);
   const project = recordOf(this.actor).projects.find((p) => p.id === id);
@@ -196,13 +196,6 @@ async function onPostDays(_event, target) {
 async function onWithdrawDay(_event, target) {
   const id = projectIdOf(target);
   if (id) announce(await researchApi.withdraw(this.actor, id, Number(target.dataset.day)));
-  this.render();
-}
-
-/** Press of Post: the day, at the pace this window chose, is posted. */
-async function onPostDay(_event, target) {
-  const id = projectIdOf(target);
-  if (id) announce(await researchApi.post(this.actor, id, { pace: paceOf(this, id) }));
   this.render();
 }
 
@@ -375,7 +368,6 @@ async function onBucketRemove(_event, target) {
 /** The actions the location sheet spreads into its own. */
 export const RESEARCH_TAB_ACTIONS = {
   newResearchProject: onNewProject,
-  postResearchDay: onPostDay,
   postResearchDays: onPostDays,
   withdrawResearchDay: onWithdrawDay,
   closeResearchProject: onCloseProject,
