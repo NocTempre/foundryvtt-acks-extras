@@ -3460,9 +3460,11 @@ wait on the Adventures tab.
   deleted one: it logs and returns.
 - **What the owner's 1A costs.** A take-out puts no organisation in the world,
   and `allFactions` reads the world's actors alone, so no quarter is controlled
-  and nobody hunts until an organisation is brought. Inferred hand path: Import
-  Entry from the shelf, then Run on "Importing organisations as factions…",
-  which calls `claimHeldMaps`. A lair with a plate is not rolled until its map
+  and nobody hunts until an organisation is brought. Hand path: Import
+  Entry on the organisation in the library's Actor shelf; the stored copy
+  already carries its quarters' regions (`linkFields`), and a take-out's
+  `claimHeldMaps` writes them for a map taken out after it. The step's Run only
+  fills the shelf. A lair with a plate is not rolled until its map
   is taken out.
 - **The Adventure's builder is the only builder.** A wall trace that fails
   leaves the map in the Adventure without its walls, and the Adventures notice
