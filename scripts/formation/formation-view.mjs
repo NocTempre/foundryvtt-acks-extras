@@ -2283,7 +2283,11 @@ export function buildGMExtras(formation) {
   // `buildPlayerPanel`'s own `canTrapbreak`. The Dungeon tab's head asks one question.
   extras.canTrapbreak = true;
 
-  extras.lightTypesTip = game.i18n.format("ACKS-FORMATION.app.lightTypesTip", { cite: lightCite() ?? game.i18n.localize(LIGHT_PAGE_KEY) });
+  // The page the table was read from; the Judge's own table where figures show without one; else the page that prints it.
+  const anyBurn = Object.keys(LIGHT_SOURCES).some((key) => lightFigures(key).turns != null);
+  extras.lightTypesTip = game.i18n.format("ACKS-FORMATION.app.lightTypesTip", {
+    cite: lightCite() ?? game.i18n.localize(anyBurn ? "ACKS-FORMATION.app.lightJudgeTable" : LIGHT_PAGE_KEY),
+  });
   extras.lightTypes = Object.entries(LIGHT_SOURCES).map(([key, cfg]) => {
     const { turns } = lightFigures(key);
     return {
