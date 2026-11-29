@@ -129,6 +129,14 @@ The penalty list is built from the steps your world imported, with *None* and
 blank figure, removes the value, so the crossing's own default stands. Each
 field's tooltip names the page the figure comes from.
 
+On the party sheet (Actors sidebar → the party → its sheet → Dungeon tab → **The
+crossing**), a jump's landing save and a stuck member's wiggle read the figure
+on the member's own Acrobatics or Contortionism ability, and a swim adds the one
+on Swimming; hover the target to see the ability and its page. A holder whose
+ability row carries no figure cannot roll that save, or reads as not set for the
+swim, until a Judge adds one (import abilities from the Revised Rulebook, or
+give the ability a saving-throw row).
+
 A keyed place survives the world-start clean-up of empty places
 ([Places and storage](location.md#make-a-place)).
 

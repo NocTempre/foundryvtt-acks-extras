@@ -293,5 +293,5 @@ At sea, **Travel** carries two throws (RR ch. 7):
   hazard does to her, from your imported tables.
 
 Both dialogs list the throw's parts before anything is rolled and whisper the
-result to the Judge. The prefills are a reading of who is aboard, and you can
-change them.
+result to the Judges. A Player who presses the navigation throw sees `???` in
+the card's place. The prefills are a reading of who is aboard, and you can change them.

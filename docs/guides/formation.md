@@ -357,7 +357,8 @@ their name: **Automatic**, **On foot**, or a ride, with each ride's pace beside
 it. A ride counts for a member when the same player owns both, in the train or
 not, and a wagon someone in the party is already in counts for everyone, so a
 hireling no player owns can board it. **Fastest for all** at the head of that
-tab gives each member their pick, or the fastest they have.
+tab gives each member their pick, or the fastest they have. Hover a member's
+speed, encumbrance or dark-sight chip to read what the figure was made from.
 
 ![](../releases/v11.13.0/formation-member-ride.png)
 
@@ -391,6 +392,10 @@ answers, the Sky section's season select shows its season and is locked.
 
 *The Calendar seasons setting and its hint.*
 
+**Fronts**, in the Sky section's weather block, applies a weather front's drift
+to each day's throws (JJ ch. 2); until the Judges Journal's rules tables are
+imported, ticking it changes nothing.
+
 Under the sky's chips a list says what today's weather does: the penalty on a
 search, a survey, the navigation throw and a tracker's hours, on foraging for
 firewood or water, how far the party can be seen, a flier's storm, what a
@@ -411,7 +416,11 @@ frostbite save for a hypothermic one and the sickness throw when a run of bad
 days comes due; a body that fails is marked Frostbitten or Diseased, and what
 that does is resolved from your book (RR 277-279). **The night's rest** says
 for each body whether the night was restful and where its fatigue stands, which
-the module keeps as the Fatigued condition on the body.
+the module keeps as the Fatigued condition on the body. A restful night also
+clears a caster's spent castings, once a day, and on a day set to Camp each
+member who can heal naturally adds the day's healing die to their hit points,
+once a day; the row says why anyone gets nothing. A march day heals nothing, and
+until the rules tables are imported neither does a Camp day.
 
 You rarely have to notice that the day is done. Once the hours the day holds
 have been walked, or the party marches on after dark, moving the token asks:
@@ -435,6 +444,13 @@ Game Settings (**How a short day is shared**): evenly, so everyone goes
 equally short, or by triage, so as many as possible eat properly. The strip
 shows the days of food and water to the players too.
 
+**Make camp**, beside **End day** on the Wilderness tab (and on the City tab
+while the party is holed up), puts the members who can sleep to sleep around the
+party token, or inside it where one cell spans miles. The Camp section lists who
+is asleep, with the Judge's **Wake**, **Sleep** and **Wake all**. **End day**
+while camped is the night, **Break camp** wakes and gathers everyone and closes
+nothing, and moving the party token breaks the camp.
+
 ![](../releases/v11.4.0/formation-camp-section.png)
 
 *The Camp section: the days of food and water, the hours in the weather with
@@ -447,10 +463,12 @@ at a time, and an emptied stack stays on the sheet at zero. Water leaves the
 vessels: each keeps what is left in it, an emptied vessel stays in the pack,
 and the days of water in the Camp section are what the vessels hold now. What
 is left in a vessel can be typed on the item (the **Left, days** field under
-**Provision** on its **Details** tab). Water found by foraging is added to
-what is left in the item it lands in. The **Supplies** press and End day spend
-through one routine and the press marks the member or stack it fed, so one the
-press fed for the day is not fed again when you end it (Actors sidebar tab → a
+**Provision** on its **Details** tab). Water found by foraging is a stack
+counted in the days found, no vessel: drinking lowers its quantity as eating
+lowers found food, and Vessels and Refill leave it alone. The **Supplies** press
+and End day spend through one routine and the press marks the member or stack it
+fed, so one the press fed for the day is not fed again when you end it, and one
+it fed only part of a day is dealt only the rest (Actors sidebar tab → a
 party actor → its sheet → the Supplies press in the frame, or **End day** on
 the Wilderness tab).
 
@@ -462,16 +480,16 @@ item's row → its sheet, armed with the pencil → **Details** tab →
 **Provision**) and End day counts it from then on.
 
 An item counts as food or water by what it is: an imported ration or vessel, a
-name that reads as one (a ration, a waterskin), or the **Provides** control on
-its **Details** tab, which also says the opposite for an item that only looks
-like one. A vessel may hold only part of a person's day, so the days of water
+name that reads as one (a ration, a waterskin) on a good of type item, or the
+**Provides** control on its **Details** tab, which works on any good and also
+says the opposite for an item that only looks like one. A vessel may hold only part of a person's day, so the days of water
 are the sum of what the vessels hold, not a count of vessels. Hover the **Food**
 or **Water** figure in the Camp section to see its parts: each item carried,
 its size and where the size was read, and the people it is shared across. When
 a day's supply cannot give everyone a whole day, an even share deals a full
 portion, a half portion or none, nothing between.
 
-**Vessels** lists every water item a member carries, with what is left of it
+**Vessels** lists every water vessel a member carries, with what is left of it
 (or *empty*, or the page that prints its size where it has none). **Refill**,
 beside the caption, fills every sized vessel carried by a member you own; a
 Judge owns every member. What is left is also set on the item's **Details**
@@ -596,7 +614,8 @@ day** makes none.
 The throw is made against your imported figure for the ground the party
 believes it is crossing, with what your import says the order's Navigation and
 Pathfinding are worth; the card shows the throw, its target and the weather
-that weighed on it.
+that weighed on it. The natural result that fails whatever the bonus comes with
+the rules tables; until it is imported the total alone decides, and the card says so.
 
 ![](../releases/v11.4.0/formation-navigation-card.png)
 
@@ -723,7 +742,8 @@ Somewhere the party is **holed up** is the one place its own movement cannot
 report, so a stay is counted off the calendar: advance world time however you
 like and each whole day is thrown for once. A day that does not pass quietly
 draws what found the party through the lists a street turn reads (the hunted
-list, the quarter's, the zone's, the map's city list, then the world's table),
+list, the quarter's, the zone's, the map's city list, then the imported settlement encounters table in the
+Rollable Tables sidebar tab; with none, no incident is reported),
 and the stay card lists it under that day's own *Day* row. Nothing is marked on
 the map and the card offers no *Make it a place*: the party was indoors.
 
@@ -1102,14 +1122,20 @@ cost in turns.*
   of the formation holding the basher, and the notice names them; a basher no
   formation holds spends nothing.
 
+A door within a map cell of the party's token, with no wall between, is also a
+choice in a member's picker in the Dungeon tab's **Turn plan** (*Door, north*):
+**Bash open**, **Batter down**, **Use a key**, **Pick the lock** and **Spike**.
+A secret door is listed to a Judge only. The door's keys, lock modifier and
+failed tries are set under **The lock** in its window.
+
 ## Dealing out experience
 
-**Deal XP** divides an adventure's total between the party and shows the
-division before it is given. It opens from **Deal experience**, the star among the
-party sheet's quick tools, and only a seat that owns every member sees it. While *Deal experience from
-the formation* is on in Game Settings, the system party sheet's own Deal XP
-button is hidden, so this is the one to use; turn the setting off to go back
-to the system's division.
+The **Rewards** window, opened from the star among the party sheet's quick tools,
+has an Experience section that divides an adventure's total between the party and
+shows the division before it is given. Only a seat that owns every member sees
+the star. While *Deal experience from the formation* is on in Game Settings, the
+system party sheet's own Deal XP button is hidden, so **Deal experience** here
+is the one to use; turn the setting off to go back to the system's division.
 
 ![](../releases/v4.5.0/formation-xp.png)
 
@@ -1119,7 +1145,7 @@ set, and the two taking nothing named with the reason.*
 Everyone's share is listed with what they will gain, and anyone taking nothing
 is listed too, with why — a mercenary is paid in wages rather than experience, a
 pack mule is not a party member. A fallen member still takes their share. Only
-**Deal XP** writes anything.
+**Deal experience** writes anything.
 
 A monster hired as a henchman takes its share too. The system keeps no
 experience for a monster, so the share is credited to the monster's own record
@@ -1130,8 +1156,13 @@ does not advance the monster, which stays the Judge's to do.
 
 Whether a hireling is a henchman, a mercenary or a specialist is read from the
 **Category** on the hireling's own sheet, including for a hireling added on the
-system sheet rather than hired through a market. Change it there and Deal XP
-follows.
+system sheet rather than hired through a market. Change it there and the
+experience division follows.
+
+Its **Treasure** section divides a pot: pick the party's open **Pot**, set each
+lot's worth and holder and each member's share, and **Divide treasure** pours the
+coin by share and settles the rest between members. A Judge has to be connected
+to move a pot's cards; with no pot, the figures under **Also holds** are settled.
 
 ## Hit points for the whole party
 
@@ -1236,7 +1267,11 @@ on that seat.
 
 A party that explores past its rest interval without resting is winded: the
 sheet warns when a rest is due, then marks the party winded, and a **Rest** turn
-clears it. To run a delve without that, turn off **Require rests in the delve**
+clears it. When a party in a dungeon has spent the interval, a **Rest due**
+window opens on each seat that owns a member (the Judge's lists the whole
+party). **Rest** (the Judge's is **Rest for ticked**) locks Rest for the ticked
+members into the Dungeon tab's Turn plan and takes no turn; **Not now** closes
+it for that interval. To run a delve without that, turn off **Require rests in the delve**
 in Game Settings. The clock keeps running, but no turn counts toward a
 rest, no warning or card line mentions one and nobody is winded; the Rest figure
 and the bar in the title bar disappear. A party already winded when you turn it
@@ -1400,8 +1435,10 @@ what spends dungeon turns.
 
 Press the button again to bring them back, with everything that happened to them
 while they were out. A scout who falls out there can still be brought back, to
-be carried. Only a member who is down cannot step out. If a fight starts, the
-party deploys around the scout as normal and the leash lifts for the combat.
+be carried. A player's seat cannot send a member who is down out; the Judge's
+press warns and sends them anyway. A refused **Detach** or **Anchor** says why
+in a line under its row. If a fight starts, the party deploys around the scout as normal and the leash lifts
+for the combat.
 
 ## Party checks
 

@@ -23,6 +23,10 @@ whole of the minimum: identity, and what it sits inside.
   captive. These are references to real actors, so a deleted actor leaves a
   struck-through row rather than vanishing.
 
+On a place with a market, **Influence** under **Who is here** asks which
+character is speaking and opens the Influence window for them, with any
+slander held at that place as a row ([influence](influence.md)).
+
 A place a domain holds names that domain beneath who is here. A place inside
 a held one names the domain that holds the place around it. Which places a
 domain holds is kept on the domain's own sheet
@@ -50,6 +54,12 @@ right-click the scene in the Scenes sidebar → **Create Place for Scene** (or
 **Open Place**, once it is linked). The link is never made automatically —
 most scenes are battle maps and lighting tests, and forty auto-created actors on
 first load is not a favour.
+
+A place an adventure's import made belongs to a map that stays on the shelf
+until you take it out. A Judge's place sheet header then shows a dashed tag,
+the map's name and *on the shelf*; pressing it takes the map and its places
+into the world and opens it ([Taking a map
+out](importer.md#taking-a-map-out)).
 
 A place can also stand ON a map: drop the actor on any scene and its token is a
 point of interest — a marker with its name on hover and no bars, which the
