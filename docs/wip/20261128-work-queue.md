@@ -82,12 +82,13 @@ What each session is done when:
 18. A down, detached or busy member is marked in the Rescuer list as its board
     drew it.
 
-**A check before any release.** 24 of the `fixed-unreleased` rows have had no
-live look: T-0601, T-0848, T-0854, T-0866, T-0893, T-0908, T-0919, T-0921,
-T-0922, T-0935, T-0936, T-0937, T-0939, T-0942 to T-0948, T-0951, T-0954,
-T-0955, T-0961. A session with a `live-tester` walks them on a node when no
-runtime slice is landing, and with them Hire as Group's officer command level
-through its window and the followers level gate with nothing imported.
+**A check before any release.** By their ledger notes, 27 of the
+`fixed-unreleased` rows have had no live look: from before the batch T-0866,
+T-0908, T-0935 to T-0937, T-0939, T-0954 and T-0955; from the batch T-0925,
+T-0959, T-0960, T-0971 to T-0973, T-0976, T-0977 and T-0979 to T-0988. T-0848
+and T-0943 were walked in part. A session walks them on a node when no runtime
+slice is landing, and with them Hire as Group's officer command level through
+its window and the followers level gate with nothing imported.
 
 ### Running at the same time
 
