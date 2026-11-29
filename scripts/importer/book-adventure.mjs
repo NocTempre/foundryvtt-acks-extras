@@ -164,7 +164,8 @@ function steerImport(adventure, options, toCreate, toUpdate) {
   try {
     const report = fillImport(adventure, toCreate, toUpdate, options?.[MODULE_ID]);
     if (!report.added) {
-      ui.notifications.info(say("nothingToAdd"));
+      // A run's presser says what its fill came to; core's own import says it here.
+      if (!runOf(options)) ui.notifications.info(say("nothingToAdd"));
       settleRun(options, { ...NOTHING, held: report.held, shelved: report.shelved, skipped: report.skipped, refused: "nothingToAdd" });
       return false;
     }
@@ -210,11 +211,13 @@ function afterImport(adventure, options, created) {
       const { cookbookImportLinks } = await import("./cookbook.mjs");
       await cookbookImportLinks({ quiet: true });
     }
-    ui.notifications.info(
-      `${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.adventure.filled`, {
-        name: adventure.name, added: report.added, held: report.held, shelved: report.shelved, skipped: report.skipped,
-      })}`,
-    );
+    if (!run) {
+      ui.notifications.info(
+        `${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.adventure.filled`, {
+          name: adventure.name, added: report.added, held: report.held, shelved: report.shelved, skipped: report.skipped,
+        })}`,
+      );
+    }
   })()
     .catch((err) => console.error(`${MODULE_ID} | ${adventure.name}: links after import`, err))
     .finally(() => {

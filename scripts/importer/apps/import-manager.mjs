@@ -6,8 +6,9 @@
  * heads it. Import — the chain, in its order, run whole or one step at a time,
  * and every open book repaired in place at once. Rebuild — a shelf, a book or
  * the rules tables, repaired in place. Adventures — each adventure book open
- * on this seat, with what the library holds of its Adventure, to repair or
- * write. Tools — the entry
+ * on this seat, and every book whose Adventure is on a shelf this seat opens,
+ * with what the library holds of its Adventure, to repair or write, and each
+ * map of it in the world or on the shelf, to take out. Tools — the entry
  * picker, the audit, the repair window, overhead token art from an installed
  * compendium (Apply per source, Restore) and Remove All Imports. The window
  * holds nothing of its own: every tab reads the importer's api at render, and
@@ -59,6 +60,10 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
       rebuild: ImportManagerApp.#onRebuild,
       adventureRepair: ImportManagerApp.#onAdventure,
       adventureWrite: ImportManagerApp.#onAdventure,
+      adventureTakeOut: ImportManagerApp.#onAdventure,
+      adventureTakeAll: ImportManagerApp.#onAdventure,
+      adventureRestore: ImportManagerApp.#onAdventure,
+      adventureOpenMap: ImportManagerApp.#onOpenMap,
       entries: ImportManagerApp.#onTool,
       audit: ImportManagerApp.#onTool,
       repair: ImportManagerApp.#onTool,
@@ -96,6 +101,9 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
   /** The Books tab as last built (`booksPanel`): its listeners are attached after each render. */
   #panel = null;
 
+  /** The books whose map list is open: the `<details>` of a book keeps its state through every render. */
+  #mapsOpen = new Set();
+
   /** The token-art sources found at the last render, by package id: what Apply is handed. */
   #tokenSources = new Map();
 
@@ -124,7 +132,7 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
       ...g,
       options: (g.options ?? []).map((o) => ({ ...o, selected: o.value === pick })),
     }));
-    const adventures = ready && isGM ? (await api.adventureBooks()).map((row) => ({ ...row, census: this.#censusText(row.census) })) : [];
+    const adventures = ready && isGM ? (await api.adventureShelf()).map((row) => this.#adventureRow(row)) : [];
     // A seat that is not a GM sees the Books tab alone.
     const tabs = Object.fromEntries(Object.entries(this._prepareTabs("primary")).filter(([id]) => isGM || id === "books"));
     this.#panel = ready && host.booksPanel ? await host.booksPanel(this.#booksOpts) : null;
@@ -157,9 +165,42 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
         return this.render();
       },
     });
+    // `toggle` does not bubble, so each list is listened to on its own.
+    for (const details of this.element?.querySelectorAll?.("details[data-maps-book]") ?? []) {
+      details.addEventListener("toggle", () => {
+        const book = details.dataset.mapsBook;
+        if (details.open) this.#mapsOpen.add(book);
+        else this.#mapsOpen.delete(book);
+      });
+    }
     this.element?.querySelector?.("[data-rebuild-form]")?.addEventListener("change", (event) => {
       if (event.target?.name === "pick") this.#rebuildPick = event.target.value;
     });
+  }
+
+  /**
+   * One book of the Adventures tab as the template draws it: the shelf's row
+   * (`adventureShelf`) with its census line and, for each map, the words its
+   * tooltips and its button's name are assembled from.
+   */
+  #adventureRow(row) {
+    const maps = row.maps;
+    const rows = (maps?.rows ?? []).map((m) => ({
+      ...m,
+      worldTip: loc("manager.mapWorldTip", { name: m.name }),
+      shelfTip: loc("manager.mapShelfTip", { book: row.label }),
+      takeLabel: loc("manager.mapTakeLabel", { name: m.name }),
+    }));
+    return {
+      ...row,
+      census: this.#censusText(row.census),
+      hasAdventure: !!row.census?.adventure,
+      maps: maps ? { ...maps, rows } : null,
+      shelvedIds: (maps?.shelved ?? []).join(" "),
+      mapsOpen: this.#mapsOpen.has(row.id),
+      mapsSummary: maps ? loc("manager.mapsSummary", { held: maps.held, total: rows.length }) : "",
+      mapsTip: maps ? loc("manager.mapsSummaryTip", { book: row.label, held: maps.held, total: rows.length }) : "",
+    };
   }
 
   /** One line for what the shelf holds of a book's Adventure. */
@@ -228,7 +269,17 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
     const api = host.api;
     const label = `${target.textContent.trim()} · ${book}`;
     if (action === "adventureWrite") return this.#run(label, () => api.cookbookImportAdventures({ books: [book] }));
+    if (action === "adventureTakeOut" || action === "adventureTakeAll") {
+      const scenes = String(target.dataset.scenes ?? "").split(" ").filter(Boolean);
+      return this.#run(label, () => api.takeOutMaps(book, scenes, { say: true }));
+    }
+    if (action === "adventureRestore") return this.#run(label, () => api.restoreMissing(book, { say: true }));
     return this.#run(label, () => api.cookbookReimportAdventure(book));
+  }
+
+  /** Show a map of this world on the canvas. */
+  static #onOpenMap(_event, target) {
+    return game.scenes.get(target.dataset.scene)?.view?.();
   }
 
   static async #onTokenArt(_event, target) {

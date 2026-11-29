@@ -72,7 +72,7 @@ const built = [];
 const wired = [];
 const api = {
   rebuildOptions: () => (reads.rebuild++, [{ key: "shelves", label: "Shelves", options: [] }]),
-  adventureBooks: async () => (reads.adventures++, []),
+  adventureShelf: async () => (reads.adventures++, []),
 };
 installImportManager({
   api,
@@ -94,7 +94,7 @@ installImportManager({
   ok("a GM has the five tabs, Books first", Object.keys(ctx.tabs).join() === "books,import,rebuild,adventures,tools", Object.keys(ctx.tabs).join());
   ok("and the importer's panel markup is handed to the template", ctx.booksHtml === "<div data-books-panel>built 1</div>", ctx.booksHtml);
   ok("the panel is built with no walkthrough forced and no notice", JSON.stringify(built[0]) === JSON.stringify({ firstRun: false, notice: "" }), JSON.stringify(built[0]));
-  ok("a GM's rebuild options and adventure books are read", reads.rebuild === 1 && reads.adventures === 1);
+  ok("a GM's rebuild options and adventure shelf are read", reads.rebuild === 1 && reads.adventures === 1);
   ok("the chain's steps are listed", ctx.steps.length === 1 && ctx.steps[0].key === "stepOne");
   ok("no mode is offered: the context carries no mode list", !("modes" in ctx) && !("importModes" in ctx), Object.keys(ctx).join());
   ok("the listeners are attached once the window is in the page", wired.length === 1 && wired[0].element === app.element);
@@ -235,7 +235,7 @@ installImportManager({
   ok("no Books table or button that opened another window is left", !/openBooks|manager-table/.test(hbs));
   ok("no mode select is left on any tab", !/name="(mode|importMode)"/.test(hbs));
   const adventureActions = [...hbs.matchAll(/data-action="(adventure\w+)"/g)].map((m) => m[1]);
-  ok("each adventure book offers Repair and Write Adventure, and nothing else", adventureActions.join() === "adventureRepair,adventureWrite", adventureActions.join());
+  ok("each adventure book offers Repair, Write Adventure, Take out all, Restore missing, and each map Open or Take out", adventureActions.join() === "adventureRepair,adventureWrite,adventureTakeAll,adventureRestore,adventureOpenMap,adventureTakeOut", adventureActions.join());
   const actions = ImportManagerApp.DEFAULT_OPTIONS.actions;
   const pressed = [...new Set([...hbs.matchAll(/data-action="(\w+)"/g)].map((m) => m[1]))];
   ok("every button the template draws has a handler", pressed.every((a) => typeof actions[a] === "function"), pressed.filter((a) => typeof actions[a] !== "function").join());

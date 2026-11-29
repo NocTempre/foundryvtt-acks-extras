@@ -15,9 +15,19 @@
         </span>
         {{/if}}
         {{#if scene}}
-        <a class="acks-tag acks-extras-place-scene{{#if scene.active}} is-active{{/if}}" data-action="openScene" data-tooltip="{{localize 'ACKS-LOCATION.place.openSceneHint'}}">
-          <i class="fas fa-map"></i> {{scene.name}}
-        </a>
+        <button type="button" class="acks-tag acks-extras-place-scene{{#if scene.active}} is-active{{/if}}" data-action="openScene" data-tooltip="{{localize 'ACKS-LOCATION.place.openSceneHint'}}">
+          <i class="fas fa-map" aria-hidden="true"></i> {{scene.name}}
+        </button>
+        {{else if shelfMap}}
+        {{#if shelfMap.worldId}}
+        <button type="button" class="acks-tag acks-extras-place-scene" data-action="openScene" data-scene-id="{{shelfMap.worldId}}" data-tooltip="{{localize 'ACKS-LOCATION.place.openSceneHint'}}">
+          <i class="fas fa-map" aria-hidden="true"></i> {{shelfMap.name}}
+        </button>
+        {{else}}
+        <button type="button" class="acks-tag acks-extras-place-scene is-shelved" data-action="takeOutMap" data-tooltip-text="{{shelfMap.tip}}" aria-label="{{shelfMap.label}}" {{#if shelfMap.taking}}disabled{{/if}}>
+          <i class="fas fa-map" aria-hidden="true"></i> {{#if shelfMap.taking}}{{localize 'ACKS-LOCATION.place.takingOut'}}{{else}}{{shelfMap.name}} · {{localize 'ACKS-LOCATION.place.onShelf'}}{{/if}}
+        </button>
+        {{/if}}
         {{/if}}
         {{#if researchOpen}}
         <span class="acks-tag" data-tooltip-text="{{localize 'ACKS-MAGIC.research.openHint'}}"><i class="fas fa-flask"></i> {{localize "ACKS-MAGIC.research.openCount" n=researchOpen}}</span>

@@ -60,9 +60,46 @@
           <span class="notes">{{a.census}}</span>
         </div>
         <div class="acks-extras-importer-manager-actions">
+          {{#if a.open}}
           <button type="button" data-action="adventureRepair" data-book="{{a.id}}" {{disabled @root.busy}}>{{localize "ACKS-IMPORTER.manager.adventureRepair"}}</button>
           <button type="button" data-action="adventureWrite" data-book="{{a.id}}" {{disabled @root.busy}}>{{localize "ACKS-IMPORTER.manager.adventureWrite"}}</button>
+          {{/if}}
+          {{#if a.shelvedIds}}
+          <button type="button" data-action="adventureTakeAll" data-book="{{a.id}}" data-scenes="{{a.shelvedIds}}" {{disabled @root.busy}}>{{localize "ACKS-IMPORTER.manager.adventureTakeAll"}}</button>
+          {{/if}}
+          {{#if a.hasAdventure}}
+          <button type="button" data-action="adventureRestore" data-book="{{a.id}}" data-tooltip="ACKS-IMPORTER.manager.adventureRestoreTip" {{disabled @root.busy}}>{{localize "ACKS-IMPORTER.manager.adventureRestore"}}</button>
+          {{/if}}
         </div>
+        {{#unless a.open}}
+        <p class="notes">{{localize "ACKS-IMPORTER.manager.adventureClosed"}}</p>
+        {{/unless}}
+        {{#if a.maps}}
+        {{#if a.maps.rows.length}}
+        <details class="acks-extras-importer-manager-maps" data-maps-book="{{a.id}}" {{#if a.mapsOpen}}open{{/if}}>
+          <summary data-tooltip-text="{{a.mapsTip}}">{{a.mapsSummary}}</summary>
+          <ol>
+            {{#each a.maps.rows as |m|}}
+            <li class="acks-extras-importer-manager-map">
+              <span class="acks-extras-importer-manager-map-name">{{m.name}}</span>
+              <span class="notes" data-tooltip="ACKS-IMPORTER.manager.mapCiteTip">{{m.cite}}</span>
+              {{#if m.inWorld}}
+              <span class="notes" data-tooltip-text="{{m.worldTip}}">{{localize "ACKS-IMPORTER.manager.mapInWorld"}}</span>
+              <button type="button" data-action="adventureOpenMap" data-scene="{{m.worldId}}" {{disabled @root.busy}}>{{localize "ACKS-IMPORTER.manager.mapOpen"}}</button>
+              {{else}}
+              <span class="notes is-shelved" data-tooltip-text="{{m.shelfTip}}">{{localize "ACKS-IMPORTER.manager.mapOnShelf"}}</span>
+              <button type="button" data-action="adventureTakeOut" data-book="{{a.id}}" data-scenes="{{m.scene}}" aria-label="{{m.takeLabel}}" {{disabled @root.busy}}>{{localize "ACKS-IMPORTER.manager.mapTakeOut"}}</button>
+              {{/if}}
+            </li>
+            {{/each}}
+          </ol>
+        </details>
+        {{else}}
+        <p class="notes">{{localize "ACKS-IMPORTER.manager.mapsNone"}}</p>
+        {{/if}}
+        {{else if a.hasAdventure}}
+        <p class="notes">{{localize "ACKS-IMPORTER.manager.mapsNoList"}}</p>
+        {{/if}}
       </li>
       {{/each}}
     </ul>

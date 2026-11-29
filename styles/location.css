@@ -509,6 +509,20 @@
   cursor: pointer;
   text-decoration: none;
 }
+/* The tag is a button, so it keeps the tag's own size against core's button box. */
+button.acks-extras-place-scene {
+  width: auto;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+}
+button.acks-extras-place-scene:disabled {
+  cursor: default;
+}
+/* A map still on the Adventure's shelf: dashed, as an unbuilt slot is. */
+.acks-extras-place-scene.is-shelved {
+  border-style: dashed;
+}
 /* A PERSISTENT CURRENT MARKER, not a hover or a focus state: "the map I am on"
    holds while nothing is being pointed at, so it never takes --acks-focus-color,
    which names the hover/focus role only. Deep gold is theme-invariant and clears

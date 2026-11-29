@@ -268,6 +268,52 @@ export function priorScenes(stamp, sceneOf) {
   return out;
 }
 
+/**
+ * The maps a stored Adventure lists, for the Adventures tab: null where its
+ * stamp has no `maps` key (written before the list existed), else one row per
+ * map with its state in this world. A row's name is the world map's, else the
+ * one the stamp holds, else the recipe row's (`nameOf`), else its citation.
+ * @param {{maps?: {recipe: string, scene: string, place?: string, page?: number, name?: string}[]}|null} stamp
+ * @param {{citeOf: (page: number) => string, nameOf?: (recipe: string) => string, worldMap: (row: object) => {id: string, name: string}|null}} read
+ *   `worldMap` answers the world's Scene for a row, or null
+ * @returns {{rows: {recipe: string, scene: string, place: string, name: string, cite: string, worldId: string|null, inWorld: boolean}[],
+ *   held: number}|null}
+ */
+export function mapRows(stamp, { citeOf, nameOf = () => "", worldMap }) {
+  if (!Array.isArray(stamp?.maps)) return null;
+  const rows = stamp.maps.filter((m) => m?.recipe && m.scene).map((m) => {
+    const world = worldMap(m);
+    const cite = citeOf(Number(m.page) || 0);
+    return {
+      recipe: m.recipe,
+      scene: m.scene,
+      place: String(m.place ?? ""),
+      name: String(world?.name || m.name || nameOf(m.recipe) || cite),
+      cite,
+      worldId: world?.id ?? null,
+      inWorld: !!world,
+    };
+  });
+  return { rows, held: rows.filter((r) => r.inWorld).length };
+}
+
+/**
+ * The listed map that is a place's own: the one row whose `place` is an id the
+ * place answers for (`claimIds`) and which is no part of a place (the row's
+ * `part`, else `partOf` of its recipe). Several own maps, or none, answer
+ * null, so no map is guessed.
+ * @param {{maps?: {recipe: string, place?: string, part?: number}[]}|null} stamp
+ * @param {object} flag the place's cookbook flag
+ * @param {(recipe: string) => boolean} [partOf]
+ * @returns {object|null} the stamp's row
+ */
+export function placeMapRow(stamp, flag, partOf = () => false) {
+  const ids = new Set(claimIds(flag));
+  if (!ids.size || !Array.isArray(stamp?.maps)) return null;
+  const own = stamp.maps.filter((m) => m?.recipe && m.scene && ids.has(m.place) && !m.part && !partOf(m.recipe));
+  return own.length === 1 ? own[0] : null;
+}
+
 /** The zone id a Region source was laid for, or "" for any other Region source. */
 export const zoneIdOfSource = (region) => String(region?.flags?.[MODULE_ID]?.cookbook?.zone ?? "");
 

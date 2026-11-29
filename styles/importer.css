@@ -698,6 +698,45 @@
   margin: 0;
 }
 
+.acks-extras-importer-manager .acks-extras-importer-manager-maps {
+  margin-top: var(--acks-sp-2);
+}
+
+.acks-extras-importer-manager .acks-extras-importer-manager-maps summary {
+  cursor: pointer;
+}
+
+.acks-extras-importer-manager .acks-extras-importer-manager-adventures .acks-extras-importer-manager-maps ol {
+  list-style: none;
+  margin: var(--acks-sp-1) 0 0;
+  padding: 0;
+}
+
+.acks-extras-importer-manager .acks-extras-importer-manager-adventures .acks-extras-importer-manager-maps li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--acks-sp-2);
+  margin: 0;
+  padding: var(--acks-sp-1) 0;
+  border: 0;
+  border-bottom: var(--acks-border-soft);
+}
+
+.acks-extras-importer-manager .acks-extras-importer-manager-map-name {
+  flex: 1 1 10em;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.acks-extras-importer-manager .acks-extras-importer-manager-map .notes {
+  margin: 0;
+}
+
+.acks-extras-importer-manager .acks-extras-importer-manager-map .is-shelved {
+  font-style: italic;
+}
+
 .acks-extras-importer-manager .acks-extras-importer-manager-danger {
   margin-left: auto;
 }

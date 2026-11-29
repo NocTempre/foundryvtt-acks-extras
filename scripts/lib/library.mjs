@@ -451,6 +451,7 @@ export function cookbookCite(id) {
 export const LIBRARY_INDEX_FIELDS = Object.freeze({
   Item: Object.freeze([`flags.${MODULE_ID}.cookbook.id`, `flags.${MODULE_ID}.cookbook.merged`, `flags.${MODULE_ID}.templatePart`, `flags.${MODULE_ID}.extras.aliasOf`, `flags.${MODULE_ID}.kit`]),
   Actor: Object.freeze([`flags.${MODULE_ID}.cookbook.id`, `flags.${MODULE_ID}.templatePart`, `flags.${MODULE_ID}.extras.types`]),
+  Adventure: Object.freeze([`flags.${MODULE_ID}.cookbook`]),
 });
 
 /**

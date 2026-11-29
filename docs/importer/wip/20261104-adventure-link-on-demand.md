@@ -5,7 +5,7 @@
 > putting everything in the world, taking out only what is in use; and a clear
 > button that removes everything except maps with player characters present
 > and documents a player owns or can see. Nothing here is ruled beyond the
-> owner's answers below. Slices S0 to S3a are built on `topic/adventure-link`
+> owner's answers below. Slices S0 to S3b are built on `topic/adventure-link`
 > and their text is cut from this file. When a remaining slice lands, its
 > rulings move into DECISIONS and its unbuilt rows into ROADMAP; when the last
 > slice lands, this file is deleted. Line numbers are from the tree of
@@ -151,21 +151,16 @@ S5 relies on it.
 
 | | Slice | Days |
 |---|---|---|
-| S3b | The per-map list on Manage imports' Adventures tab, and the place sheet's trigger (boards A and C) | 1.5 |
 | S4 | Answer 1A: `importScene` stops creating maps | 0.5 |
 | S5 | The in-use reader and `clearUnused({dryRun})` | 2 |
 | S6 | The clear (board B) | 1.5 |
 | S7 | Guide; this file deleted | 0.5 |
 
-**Boards (`/design`, before S3b and S6).**
+**Boards (`/design`, before S6).**
 
-- A: Manage imports → Adventures tab. A per-map list with each map's status
-  and Take out, plus Restore missing and an "n of m in the world" count with
-  its tooltip.
 - B: Tools tab → Clear Unused. A window with two groups, To be removed and
   Kept (each with its reason), and a pinned footer: Confirm, showing counts
   per type, and Cancel.
-- C: the place sheet's map tag gains an "on the shelf" state on a GM seat.
 
 **Found on the re-read.**
 

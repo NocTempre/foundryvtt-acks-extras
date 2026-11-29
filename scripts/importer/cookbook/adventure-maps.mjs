@@ -24,16 +24,16 @@ import { sceneIncidents, writeSceneIncidents, hexProbe, sceneTravelSystem, write
 import { hexAlignment } from "../../battlemap/hex-fit.mjs";
 import { gridTypeFor } from "../../battlemap/constants.mjs";
 import { mirrorCreatedLinks } from "../../location/scene-link.mjs";
-import { BOOKS, bookIsJudges } from "../books.mjs";
+import { BOOKS, bookIsJudges, citeFor } from "../books.mjs";
 import { executeEntry } from "../executor.mjs";
 import { pageArtPlacements } from "../extract.mjs";
 import { progressBar } from "../progress.mjs";
-import { findLibraryPack, cookbookId, isWorldCopy } from "../../lib/library.mjs";
+import { findLibraryPack, cookbookId, isWorldCopy, libraryPacks, shelfIndex, seatOpens } from "../../lib/library.mjs";
 import { ensureLibraryPack } from "../../lib/library-target.mjs";
 import {
   ADVENTURE_TYPE, BOOK_ADVENTURE_KIND, adventureCookbookId, bookAdventureCookbookId, bookAdventureId, withWorldIds,
   withAdventureLinks, priorScenes, zonesFromRows, adventureRefs, linkFields, seatsLeft, adventureFolderSources, sourcesHashOf, bookAdventureState,
-  standInsByClaim,
+  standInsByClaim, mapRows, placeMapRow,
 } from "../adventure-binding.mjs";
 import { adventureItemShape } from "../adventure-item-binding.mjs";
 import { ensureSceneThumb, importFill } from "../book-adventure.mjs";
@@ -1354,7 +1354,7 @@ const EMPTY_FILL = Object.freeze({ added: 0, held: 0, shelved: 0, skipped: 0, sc
  * a root (`restoreMissing`).
  * @returns {Promise<object>} `importFill`'s outcome with `refused`, and `reason` where nothing ran
  */
-async function importFromShelf(bookId, fill) {
+async function fillFromShelf(bookId, fill) {
   if (!game.user.isGM) {
     ui.notifications.warn(`${MODULE_ID} | GM only (creates documents).`);
     return { ...EMPTY_FILL, refused: [], reason: "gmOnly" };
@@ -1367,11 +1367,55 @@ async function importFromShelf(bookId, fill) {
   const taking = asked.filter((id) => known.has(id));
   const unknown = asked.filter((id) => !known.has(id));
   if (fill.maps && !taking.length) return { ...EMPTY_FILL, refused: unknown, reason: "noMaps" };
+  const before = new Set(game.scenes.map((s) => s.id));
   const result = await importFill(stored, { roots: taking.map((id) => `Scene.${id}`), followHeld: fill.followHeld });
   if (result.added || result.scenes.length) {
     await claimHeldMaps(bookId).catch((err) => console.error(`${MODULE_ID} | ${bookId}: controls after take-out`, err));
   }
-  return { ...result, refused: unknown };
+  return { ...result, refused: unknown, reason: result.refused, madeScenes: result.scenes.filter((id) => !before.has(id)) };
+}
+
+/** The end of the line of fills: one runs at a time, whichever book it is for. */
+let shelfLine = Promise.resolve();
+
+/**
+ * `fillFromShelf`, one at a time. Two fills running together would each read a
+ * world that lacks the same documents and create the same ids twice, so a
+ * fill starts after the one before it has settled, a failure included.
+ * `say` puts what the fill came to in a notice (`sayFill`).
+ * @returns {Promise<object>} `fillFromShelf`'s outcome
+ */
+function importFromShelf(bookId, fill, { say = false } = {}) {
+  const run = shelfLine.then(async () => {
+    const result = await fillFromShelf(bookId, fill);
+    if (say) sayFill(bookId, fill, result);
+    return result;
+  });
+  shelfLine = run.catch(() => {});
+  return run;
+}
+
+/**
+ * The notice a take-out or a restore that a press asked for ends with. A
+ * refusal the import already spoke of (a library still loading, a fill that
+ * failed, a seat that is no GM) is not said again.
+ */
+function sayFill(bookId, fill, result) {
+  const say = (key, data = {}) => ui.notifications.info(`${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.adventure.${key}`, { book: bookLabel(bookId), ...data })}`);
+  const { reason } = result;
+  if (reason === "noAdventure" || reason === "noMaps" || reason === "notRun") return say(reason);
+  const mapsAsked = !!fill.maps;
+  const made = result.madeScenes ?? [];
+  if (reason === "nothingToAdd" || (!reason && !result.added && !made.length)) {
+    if (!mapsAsked) return say("restoreNothing");
+    const only = fill.maps.length === 1 ? game.scenes.get(fill.maps[0])?.name : "";
+    return say("alreadyHeld", { name: only || bookLabel(bookId) });
+  }
+  if (reason) return;
+  if (!mapsAsked) return say("restored", { n: result.added });
+  const needed = Math.max(0, result.added - made.length);
+  if (made.length === 1) return say("takenOne", { name: game.scenes.get(made[0])?.name ?? bookLabel(bookId), n: needed });
+  return say("takenMany", { n: made.length, m: needed });
 }
 
 /**
@@ -1382,11 +1426,12 @@ async function importFromShelf(bookId, fill) {
  * (`fillPlan`, narrowed). Organisations and people stay on the shelf.
  * @param {string} bookId
  * @param {string[]} sceneIds Adventure scene ids, as the stamp's `maps` rows name them
- * @returns {Promise<object>} the fill's counts, `scenes` (the world ids of the maps now in the world), `refused`
- *   (ids the Adventure does not carry) and `reason` where nothing ran
+ * @param {{say?: boolean}} [options] `say` ends a press's take-out with a notice
+ * @returns {Promise<object>} the fill's counts, `scenes` (the world ids of the maps now in the world), `madeScenes`
+ *   (those this take-out made), `refused` (ids the Adventure does not carry) and `reason` where nothing ran
  */
-export function takeOutMaps(bookId, sceneIds) {
-  return importFromShelf(bookId, { maps: [...new Set(sceneIds ?? [])], followHeld: false });
+export function takeOutMaps(bookId, sceneIds, options = {}) {
+  return importFromShelf(bookId, { maps: [...new Set(sceneIds ?? [])], followHeld: false }, options);
 }
 
 /**
@@ -1394,10 +1439,11 @@ export function takeOutMaps(bookId, sceneIds) {
  * names that the world lacks and the Adventure carries, other than a map. No map
  * is taken out and nothing held is written to.
  * @param {string} bookId
+ * @param {{say?: boolean}} [options] as `takeOutMaps`
  * @returns {Promise<object>} as `takeOutMaps`
  */
-export function restoreMissing(bookId) {
-  return importFromShelf(bookId, { followHeld: true });
+export function restoreMissing(bookId, options = {}) {
+  return importFromShelf(bookId, { followHeld: true }, options);
 }
 
 /**
@@ -1461,12 +1507,86 @@ async function ensureBookAdventure(bookId, counts, { force = false } = {}) {
 export async function bookCensus(bookId) {
   const out = { adventure: null };
   const pack = bookIsJudges(bookId) ? findLibraryPack(ADVENTURE_TYPE, lineOf(bookId)) : null;
-  if (!pack) return out;
-  const index = await pack.getIndex({ fields: [`flags.${MODULE_ID}.cookbook`] }).catch(() => null);
-  const rows = [...(index ?? [])];
-  const row = rows.find((r) => r._id === bookAdventureId(bookId));
+  if (!pack || !seatOpens(pack)) return out;
+  const row = (await shelfIndex(pack).catch(() => null))?.get(bookAdventureId(bookId));
   if (row) out.adventure = { contents: row.flags?.[MODULE_ID]?.cookbook?.contents ?? null };
   return out;
+}
+
+/**
+ * The stamp of every book's Adventure on a shelf this seat opens, by book id,
+ * read off the shelves' indexes (`LIBRARY_INDEX_FIELDS` declares the stamp).
+ * @returns {Promise<Map<string, object>>}
+ */
+async function shelvedStamps() {
+  const out = new Map();
+  for (const pack of libraryPacks(ADVENTURE_TYPE)) {
+    for (const row of (await shelfIndex(pack).catch(() => null)) ?? []) {
+      const stamp = row.flags?.[MODULE_ID]?.cookbook;
+      if (stamp?.kind === BOOK_ADVENTURE_KIND && stamp.book && !out.has(stamp.book)) out.set(stamp.book, stamp);
+    }
+  }
+  return out;
+}
+
+/** The citation of a page of a book's map, "" where the stamp holds no page. */
+const mapCite = (bookId, page) => (page ? citeFor(bookId, page) : "");
+
+/**
+ * The Adventures tab's books: every adventure book open on this seat and every
+ * book whose Adventure is on a shelf this seat opens, in label order, each
+ * with what the shelf holds of its Adventure (`census`) and its maps as the
+ * stamp lists them (`maps`, null where the stamp has no list), each in the
+ * world or on the shelf. A world map is the Scene under the stamp's id, else the
+ * one `heldMapOf` finds for its recipe, as `fillPlan` reads it.
+ * @returns {Promise<{id: string, label: string, open: boolean, census: {adventure: object|null},
+ *   maps: {rows: object[], held: number, shelved: string[]}|null}[]>}
+ */
+export async function adventureShelf() {
+  const stamps = await shelvedStamps();
+  const open = (id) => bookIsJudges(id) && !!ctx?.sessionDocs?.has(id) && data.books.has(id);
+  const ids = new Set([...Object.keys(BOOKS).filter(open), ...stamps.keys()]);
+  const rows = [];
+  for (const id of ids) {
+    const stamp = stamps.get(id) ?? null;
+    const listed = stamp
+      ? mapRows(stamp, {
+        citeOf: (page) => mapCite(id, page),
+        nameOf: (recipe) => data.books.get(id)?.scenes?.[recipe]?.name ?? "",
+        worldMap: (m) => game.scenes.get(m.scene) ?? heldMapOf(m.recipe),
+      })
+      : null;
+    rows.push({
+      id,
+      label: bookLabel(id),
+      open: open(id),
+      census: { adventure: stamp ? { contents: stamp.contents ?? null } : null },
+      maps: listed ? { ...listed, shelved: listed.rows.filter((r) => !r.inWorld).map((r) => r.scene) } : null,
+    });
+  }
+  return rows.sort((a, b) => a.label.localeCompare(b.label));
+}
+
+/**
+ * The map a place of this world is, when a book's Adventure lists one for it
+ * (`placeMapRow`): which book, the Adventure's scene id, its name and page
+ * citation, and `worldId` where a Scene of this world already holds it. Null on
+ * a seat that is no GM, for a place held in a compendium, and where the Adventure lists no
+ * map of its own for the place.
+ * @param {Actor} actor
+ * @returns {Promise<{book: string, bookLabel: string, sceneId: string, name: string, cite: string, worldId: string|null}|null>}
+ */
+export async function placeMap(actor) {
+  const flag = actor?.flags?.[MODULE_ID]?.cookbook;
+  if (!game.user.isGM || actor.pack || actor.type !== LOCATION_TYPE || !flag) return null;
+  for (const [book, stamp] of await shelvedStamps()) {
+    const row = placeMapRow(stamp, flag, (recipe) => !!data.books.get(book)?.scenes?.[recipe]?.scene?.part);
+    if (!row) continue;
+    const world = game.scenes.get(row.scene) ?? heldMapOf(row.recipe);
+    const cite = mapCite(book, Number(row.page) || 0);
+    return { book, bookLabel: bookLabel(book), sceneId: row.scene, name: String(world?.name || row.name || cite), cite, worldId: world?.id ?? null };
+  }
+  return null;
 }
 
 /** The document types a book's Adventure carries besides its maps. */
@@ -1666,7 +1786,10 @@ async function bookAdventureSource(bookId, prior = new Map(), refused = []) {
       scene = prior.get(id) ?? null;
       if (!scene) continue;
     }
-    maps.push({ recipe: id, scene: scene._id, place: ids.mapPlaceId, page: Number(row.scene.page) || 0 });
+    maps.push({
+      recipe: id, scene: scene._id, place: ids.mapPlaceId, page: Number(row.scene.page) || 0, name: scene.name,
+      ...(row.scene.part ? { part: row.scene.part } : {}),
+    });
     scenes.push(scene);
     sceneOf.set(id, scene);
   }

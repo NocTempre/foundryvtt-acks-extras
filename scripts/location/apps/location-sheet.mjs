@@ -136,6 +136,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
       editSpecialNote: LocationSheet.#onEditSpecialNote,
       splitStack: LocationSheet.#onSplitStack,
       openScene: LocationSheet.#onOpenScene,
+      takeOutMap: LocationSheet.#onTakeOutMap,
       unlinkScene: LocationSheet.#onUnlinkScene,
       rollLair: LocationSheet.#onRollLair,
       // --- trade tab (handlers live in the markets feature) ---
@@ -353,6 +354,19 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     context.lair = game.user.isGM ? await LocationSheet.#lairView(actor) : null;
 
     context.scene = scene ? { uuid: scene.uuid, name: scene.name, active: scene.active } : null;
+    // A place with no map of this world may have one on the shelf of a book's Adventure; only a GM is offered it.
+    context.shelfMap = null;
+    if (game.user.isGM && !scene) {
+      const map = await LocationSheet.#shelfMap(actor);
+      if (map) {
+        context.shelfMap = {
+          ...map,
+          taking: this.#takingOut,
+          tip: game.i18n.format(`${LANG_PREFIX}.place.shelfMapTip`, { book: map.bookLabel, cite: map.cite }),
+          label: game.i18n.format(`${LANG_PREFIX}.place.shelfMapLabel`, { name: map.name }),
+        };
+      }
+    }
     // Unlinking writes the place and the scene it names, so the control needs both.
     context.canUnlinkScene = this.isEditable && (!scene || !!scene.isOwner);
     context.stackCount = actor.system.instanceCount;
@@ -1324,9 +1338,41 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     this.render();
   }
 
-  static async #onOpenScene() {
-    const scene = await fromUuid(this.actor.system.sceneUuid).catch(() => null);
+  /** Show the place's map: the world Scene a tag names (`data-scene-id`), else the scene its link resolves. */
+  static async #onOpenScene(_event, target) {
+    const id = target?.dataset?.sceneId;
+    const scene = id ? game.scenes.get(id) : await fromUuid(this.actor.system.sceneUuid).catch(() => null);
     scene?.view?.();
+  }
+
+  /** The map a book's Adventure lists for a place (`importer.placeMap`), or null; the importer is read through its api. */
+  static async #shelfMap(actor) {
+    try {
+      return (await acksExtras.importer?.placeMap?.(actor)) ?? null;
+    } catch (err) {
+      console.warn(`${MODULE_ID} | no shelf map read for ${actor.name}`, err);
+      return null;
+    }
+  }
+
+  /** Whether the map tag's take-out is under way: the tag is drawn disabled meanwhile. */
+  #takingOut = false;
+
+  /** Take this place's map out of its book's Adventure into the world, open it, and draw the sheet again. */
+  static async #onTakeOutMap() {
+    if (this.#takingOut || !game.user.isGM) return;
+    const map = await LocationSheet.#shelfMap(this.actor);
+    if (!map) return void this.render();
+    this.#takingOut = true;
+    await this.render();
+    try {
+      if (!map.worldId) await acksExtras.importer.takeOutMaps(map.book, [map.sceneId], { say: true });
+      const now = await LocationSheet.#shelfMap(this.actor);
+      game.scenes.get(now?.worldId ?? map.worldId ?? map.sceneId)?.view?.();
+    } finally {
+      this.#takingOut = false;
+      this.render();
+    }
   }
 
   /** Roll this lair's encounter on the wilderness line; a refusal that has words is said on the sheet and the group opens from its row. */
