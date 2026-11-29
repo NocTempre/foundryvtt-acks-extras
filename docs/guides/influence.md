@@ -34,12 +34,13 @@ it, the line marking the risk, and the modifiers that were in force.*
 Open a character's sheet and press the speech-bubbles button in its header,
 **Roll Influence** (on the module's sheet, the **Influence** entry on the rail),
 or run the **Influence Roller** macro ([Macros](#macros)). A place with a market
-has an **Influence** button under *Who is here* on its sheet: it asks which
-character is speaking and opens the roller for them. Pick a target actor if
+has an **Influence** button under *Who is here* on its sheet (Actors sidebar → the
+place → **Contents** tab): it asks which character is speaking and opens the
+roller for them, with any slander held at that place as a row. Pick a target actor if
 there is one, and a **tone**. With the window open, targeting another token moves it to
 that token's actor and its own rows; clearing the target leaves it where it is,
 and a window opened for a named actor (a hiring candidate, a creature's morale)
-stays on that actor. **Reset defaults** reads the rows of the target it has.
+stays on that actor. **Reset to defaults** reads the rows of the target it has.
 
 The dialog fills in what it can detect: alignment relationship, level gap, age,
 relevant proficiencies. Everything else defaults to neutral — `false` for
@@ -73,8 +74,9 @@ imported value is a field to type, marked with a book badge.
 An **attitude** item records how somebody feels about somebody else. Roll results
 can move it, and the current attitude feeds later rolls.
 
-The **Relationship modifier** under the attitude ladder is blank, not none, until the
-tone's attitude table is imported; hover it for the page.
+The **Relationship modifier** under the attitude ladder is blank until the
+tone's attitude table is imported, and its tooltip gives that table's page; once
+imported, the tooltip names where the figure came from.
 
 ## Effects that grant reactions
 
@@ -120,9 +122,11 @@ it is dealing with, and they sit read-only under their own heading.
   other party belongs to, except one that holds them on a membership row the
   Judge hid, which a player is never shown
   ([factions](factions.md#what-standing-does)).
-- **Slander in this town** appears at a place holding slander against the party:
-  its count times the book's per-slander figure, the tooltip giving the parts. With
-  that figure not imported the row stays and adds nothing; its tooltip is the page.
+- **Slander against the party in** the place appears under **From where they
+  stand** when the roller is opened for an employer at a place holding slander
+  against the party: its count times the book's per-slander figure, the tooltip
+  giving the parts. With that figure not imported the row stays and adds
+  nothing; its tooltip is the page.
 - **Legal authority here** is a note with no number beside it. It says the
   speaker belongs to the watch or the noble house that holds this quarter; the
   authority tick is still yours to set.

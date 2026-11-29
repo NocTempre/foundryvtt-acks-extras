@@ -128,6 +128,13 @@ A transfer moves the hireling's ownership with it. The new employer's owners can
 work the hireling's row from then on, and the players who owned it through the old
 employer no longer can.
 
+**The Followers tab has three views.** Once the character has a henchman, a hired
+unit or a monster follower, a **Cards / Org chart / Locations** switch sits under
+the tab's heading. Org chart draws the henchmen and hired units as a tree by who
+serves whom; Locations lists them by the place each stands on. On either view the
+owner can send a follower out to a place and recall it, and a player never sees a
+place whose roster marks the group hidden.
+
 **A hireling's own sheet carries a Service tab**: the same record from the
 hireling's side — loyalty and its parts, morale, the terms, the wage clock,
 the employer, the ledger and the events — with the Judge's throws beside it.
@@ -278,8 +285,8 @@ your own character when nothing is selected.
   hireling.
 - **Generate Followers (Selected)** opens the followers dialog for the selected
   character. Its classes, grants and troop tables are read from your Revised
-  Rulebook with the rules tables, and with no book connected the dialog stays
-  closed. Pick the class and, below it, a **Troop table** (a player can pick only
+  Rulebook with the rules tables, and until they are imported the dialog does
+  not open. Pick the class and, below it, a **Troop table** (a player can pick only
   another of the class's own tables); a class that gains no troops stands on "No type rolled". The
   card names the die each troop type was rolled on, and hovering a figure gives
   its formula and page.

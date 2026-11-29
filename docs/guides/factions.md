@@ -190,17 +190,14 @@ Books that describe a settlement's organisations bring them in as factions.
 The importer's **getting started** run has an organisations step: each one
 arrives as the kind the importer assigns it, seated at the place the book
 keys it to, with the people the book lists for it enrolled from whatever the
-world already holds. They stay on the book's shelf until you bring one in:
-**Compendium Packs** tab → the library's Actor compendium for the book's Judge
-shelf (its label ends "Judge — Actor") → right-click the organisation →
-**Import Entry**. The quarters it controls arrive with its map: they are
-controlled once the map is in the world ([a settlement's map](importer.md#a-settlements-map)),
-whichever comes first, and until then nobody hunts.
+world already holds. They stay on the book's shelf until you bring one in, and its quarters are
+controlled once its map is in the world, whichever comes first; until then nobody
+hunts ([a settlement's map](importer.md#a-settlements-map)).
 
 Where the book prints a body's strength as a table, the step fills the
 faction's Strength table from your own copy of the page, and the step's
 report says how many were given their figures. A table you have edited is
 kept on the next run.
 
-Running the step again makes nothing twice, and a faction you deleted comes
-back with its roster.
+Running the step again makes nothing twice, and a faction missing from the
+shelf is made again with its roster.

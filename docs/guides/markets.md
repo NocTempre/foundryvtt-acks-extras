@@ -39,7 +39,9 @@ cost, its availability and its buy and order controls.*
    every shop's stock comes from: the world's items and each Item compendium,
    with how many priced items each holds. Untick a source and no shop lists
    it. Every source is in until you untick it, so a compendium a module adds
-   later stocks the shops at once.
+   later stocks the shops at once, except the Judge's own library shelves of
+   your adventure books: those start unticked, and a shelf the importer makes
+   later does too, until you tick it.
 
 ![](../releases/v11.12.0/markets-shop-sources.png)
 
@@ -393,10 +395,9 @@ listed as partial.
 Imports, commissions, searches, and venture days all resolve when world
 time advances (any worldTime clock), on the GM's client — or the **Process
 due work** button on the Trade tab, which the Judge always has and an owner
-has while something of theirs is pending. A place is written only when
-something in it came due.
+has while something of theirs is pending.
 
-While a Judge is connected, every write to a market (a purchase, a sale, an
-import order, a commission, a search, a venture day posted or withdrawn,
-leaving the market) goes through the Judge's seat, one market at a time in the
-order the seats asked, so two seats working one market do not undo each other.
+While a Judge is connected, a market's own lists (its log, goods ledger, import
+orders, commissions, searches and venture days) are written on the Judge's
+seat, one market at a time in the order the seats asked, so two seats working
+one market do not undo each other.
