@@ -30,6 +30,11 @@ topic branch. Rows that share files are serial.
 
 | Row | What | Where |
 |---|---|---|
+| A breed's surprise quality | Read at import from MM p. 50 (read the page first) and shown as a surprise row | `docs/monsters/ROADMAP.md` |
+| Henchmen's printed values | `WOUND_PENALTIES` and the signing bonus through the importer (RR p. 166); the dead `liberationLoyalty` goes; retiring `RARITY_AUTOMATION`'s `settlementAlignment` needs a **board** | `rules/loyalty.mjs`, `data/throws-data.mjs`, `docs/henchmen/ROADMAP.md` |
+| Generation's printed values | `METHODS`, the template die and its bands through the importer (RR ch. 1, JJ ch. 16); read the level-up floor's page first | `classes/stat-page.mjs` |
+| Mapping's secret throw | `rolls` on `def.prof.mapping`, book-scoped compile and splice; then a Judge-only party check; blank with no import | dungeon close-out plan, row 7 |
+| A control for "applies while carried", **board** | The effect flag the worn gate reads (`FLAG_WHILE_CARRIED`) has no control on a sheet | `lib/patches/worn-effects.mjs`, the item sheet's effects |
 | Found points for players, **board** | A player sees the points their party found in its hex, with travel-to and Search; an unfound name never enters a player's page | party sheet redesign plan |
 | Night rows, then the Camp tab, **board** | One row a head for fire, wet, armour, stealing and hours in the open; the tab while camp stands. Serial with day boxes | same plan |
 | Player's own group, **board** | A standing list a player brings in with one press and leaves one actor out of, with no Judge action | same plan |

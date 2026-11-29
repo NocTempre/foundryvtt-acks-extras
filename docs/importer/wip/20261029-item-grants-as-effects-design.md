@@ -1,4 +1,4 @@
-> **NOT IN EFFECT — proposal.** An architect's design for reading an imported adventure item's grants into effects (scope B of the 2026-10-28 item report). Nothing here is ruled; the rulings it would need are importer DECISIONS 2026-10-28 "An item a book introduces is worn where its page says" (*Rejected: reading the grants into effects now*) and the ROADMAP row "The items' grants". When a slice lands, its substance moves into MODEL/DECISIONS/TESTING and this file is deleted.
+> **NOT IN EFFECT — proposal.** An architect's design for reading an imported adventure item's grants into effects (scope B of the 2026-10-28 item report). Nothing here is ruled; the rulings it would need are importer DECISIONS 2026-10-28 "An item a book introduces is worn where its page says" (*Rejected: reading the grants into effects now*) and the ROADMAP row "The items' grants". When a slice lands, its rulings move into DECISIONS, its text leaves this file, and the file is deleted when nothing is left. No MODEL text, test case or kept walk is written; the Tests and Walk lines below are what a slice is checked by in scratch.
 
 # Item grants as effects: design
 
@@ -25,7 +25,7 @@ The grant shapes are described by structure only:
 
 ## 0. Findings (grounded unless marked)
 
-1. **A transferred item effect applies whether or not the item is worn.** Foundry 14 `Actor#allApplicableEffects` yields every `transfer` effect on every owned item (`client/documents/actor.mjs`). `ActiveEffect#isSuppressed` is `system.isSuppressed ?? duration.expired` (`client/documents/active-effect.mjs`). Neither acks core nor extras overrides either one: there is no `CONFIG.ActiveEffect` registration anywhere. So the premise is confirmed by reading the code, not by a live walk: a hand-authored effect on gloves applies from the pack.
+1. Closed by the worn gate (a).
 2. **A gate at read time re-evaluates on every wear change.** Embedded create, update and delete each call `parent?.reset()` (`client/data/client-backend.mjs`).
 3. **`dealsExtraordinaryDamage` (`equipment/silver.mjs`) has no runtime caller.** It appears only in `api.mjs` and `test-equipment.mjs`, and it never reads core's own `system.damage.base.extraordinary`.
    - Core reads that field directly in `buildAttackThrow` (`attack-throw-builder.mjs:166-170`), not through any method the lib seam wraps.
@@ -36,7 +36,7 @@ The grant shapes are described by structure only:
    - `HOOKS.PRE_ROLL_ATTACK` (`equipment/constants.mjs`) is declared and never fired.
    - Core's attack dialog has only a free-text situational field.
    - The real per-attack seam is `makeAttackThrow({acksLib: {terms, damageTerms}})` (`lib/patches/attack-throw.mjs` `attackContext`).
-5. **`flags.acks-extras.naturalWeapon` includes the key `weapon`, meaning a manufactured-weapon attack** (`importer/stats-map.mjs` `NATURAL_WEAPON_KEYS`). `monsters/monster-sheet.mjs` reads `natural: !!naturalWeapon`, so it counts those attacks as natural.
+5. Built: `lib/vocab.mjs` `isNaturalMark` is the predicate (b) calls `isNaturalAttack`.
 6. **`system.save.mod` means two things.**
    - Core's `rollSave` adds it to every save, for characters only (`documents/actor.mjs` `rollSave`; Actor Tweaks labels it "Saving Throw Bonus").
    - Formation's `rollPartySave` applies it only against magic (`formation/turn-engine.mjs`).
@@ -48,39 +48,13 @@ The grant shapes are described by structure only:
 
 ## (a) Gating a worn plain item's transferred effects
 
-**Recommendation: suppress at read time, owned by lib.**
-
-A new file, `scripts/lib/patches/worn-effects.mjs`, registers one libWrapper WRAPPER on the getter `CONFIG.ActiveEffect.documentClass.prototype.isSuppressed`. libWrapper wraps getters by default (its README, the `#set` note).
-
-The rule: an effect is suppressed when all of these hold:
-- the effect is `transfer`;
-- its parent is an Item;
-- `isWearable(item)` is true;
-- `!isWorn(item)` is true;
-- the effect does not carry the opt-out flag `flags.acks-extras.whileCarried` (for an item that works merely carried).
-
-Mechanics:
-- Register at `init`, so the wrap is in place before `initializeDocuments`.
-- The predicate reads only source data (`gear.wornAt`, `system.equipped`). It runs inside `applyActiveEffects("initial")`, after `prepareEmbeddedDocuments`.
-- It composes with no other change: `actor.appliedEffects`, and so every effect-scan collector, filters on `effect.active`.
-
-Why this scope: the gate covers every wearable, not an opt-in subset. Finding 8 means the only existing-world change falls on effects a Judge authored on unworn weapons, armour or gear. That change is what the brief asks for, and core's own AC already counts only equipped armour.
-
-Cost:
-- One patch file and one docs/lib MODEL section ("Effects an item carries, and when they apply").
-- A lib repair-check, report-only: "transferred effects on unworn wearables", so a Judge sees what the gate newly silences.
-- A docs/lib DECISIONS entry, and a walk of the pre-upgrade shape.
-- Effects lists should show "not worn" where they now show only `disabled` (`character-sheet/tabs/effects.mjs`).
-- Two readers test `disabled` rather than `active` and will still count a suppressed effect: `lib/senses.mjs` `matchesByName` and `formation/turn-engine.mjs` `memberEffects`. They are named here as a cost, not a slice.
-- Rule for authors: a worn item's grants must key core fields or the roll-time domains below. A loadout-folded domain such as `styleAC` stays stale until `isEquipToggle` widens to `gear.wornAt` (finding 7), so widen it in the same slice.
-
-**Strongest counter (moderate):** wrapping a Foundry getter is global. A third-party module that also overrides suppression collides with it (libWrapper reports the clash), and a Judge's carried-not-worn effect on an armour silently stops applying. The opt-out flag and the repair listing cover the second risk; nothing covers the first except libWrapper's report.
-
-**Rejected:**
-- *A hook that toggles `disabled`.* It stores derived state, needs the single responder and `queueSync`, races across clients, clobbers a disable a Judge set on purpose, and leaves library copies in whatever state they were last left in.
-- *The loadout folding worn items' domains.* It reaches characters only, covers only the domains the loadout folds, goes stale (finding 7), and an effect with `transfer: false` is invisible to every other reader.
-- *An ActiveEffect sub-type whose `system.isSuppressed` gates it.* This is Foundry's own seam, but it gates only effects of that type, so a Judge's plain effect still leaks; it also needs `documentTypes` and a world relaunch. Keep it as the fallback if the getter wrap fails live.
-- *Suppressing at a magic slot's over-capacity (`slotOverfilled`).* It is the natural next rule but scans O(items) per effect. Leave it for a follow-up.
+Built: `scripts/lib/patches/worn-effects.mjs`, whose header states the rule and
+its exemptions. Left open:
+- a repair listing of the effects the gate silences;
+- a worn item's grants key core fields or the roll-time domains below, because a
+  loadout-folded domain such as `styleAC` stays stale until `isEquipToggle`
+  widens to `gear.wornAt` (finding 7); the slice that needs one widens it;
+- a magic slot over its capacity (`slotOverfilled`) does not suppress.
 
 ## (b) Natural- and thrown-scoped attack and damage
 
@@ -225,11 +199,7 @@ No core method gains a second owner.
 
 ## Order of work (each slice lands and is walked on its own)
 
-1. **Worn gate (lib).**
-   - Tests: `tools/test-lib.mjs` covers the predicate on a mock effect and item, worn, unworn, goods (never gated), `whileCarried`, and an equippable item.
-   - Walk: a fixture character holding a plain item that declares a slot and carries a hand-made `system.ac.mod` effect.
-   - Observables: worn → `actor.system.ac.value` changes and `actor.overrides` lists the path; unworn, or stowed in a pack → it does not; the effects tab says not worn.
-   - Also walk the pre-upgrade shape: an unequipped armour with an effect, and check the repair listing shows it.
+1. Built.
 2. **AC and saves (equipment `grantChanges`, the (d) keys).**
    - Tests: `test-equipment.mjs` covers the change shapes.
    - Walk: the same item worn by a character and by a monster.
@@ -260,7 +230,6 @@ not in effect until its slices land.
 
 ## Unverified
 
-- Live behaviour of the getter wrap.
 - How the character sheet's AC breakdown treats a final-phase change.
 - Which compiler stage carries specs for a composite kind.
 - That the monsters checkbox writes only the flag (read from `item-annotations.mjs` markup, not run).
