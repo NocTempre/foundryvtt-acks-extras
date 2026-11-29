@@ -32,8 +32,9 @@ ends in a second roll on a smaller die, the outer face then the inner roll,
 item the chain ended on.
 
 Hover a roll for where it came from: the die, the band it landed in, and the page
-the list was read from. A list you have overridden in the Ruledata Browser says
-*Set by hand* in the page's place.
+the list was read from. A list you have overridden in the Ruledata Browser
+(**Settings tab → Game Settings → ACKS II — Extras → Imported Rules Tables →
+Open Ruledata Browser**) says *Set by hand* in the page's place.
 
 A note under the card means the chain could not be followed to its end: a list
 it pointed at is not imported, or it would have looped. The item stands as it was
