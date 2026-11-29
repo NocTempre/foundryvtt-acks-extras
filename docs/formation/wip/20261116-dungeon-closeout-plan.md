@@ -288,11 +288,9 @@ Each importer half sits directly before its reader.
 | 5 | Turn plan: a door within reach. No door reader exists beside traps' `knownPlacementsNear`; it never lists a secret door to a player. | new surface, topic | S to M | nothing | "The turn plan" |
 | 6 | Turn plan: battering as a plan choice. `turn-plan.mjs` `BATTER_KEY` has no length and opens no door. | new surface, topic | S | 4, 5 | "The turn plan" |
 | 7 | ROADMAP §1: Mapping's secret throw. `def.prof.mapping` carries no `rolls` spec, so a `kw:mapping` check would resolve no target; the importer half comes first (RR ch. 3, Mapping), then a Judge-only `PARTY_CHECKS` entry for mappers who can work (`mappersOf`). | new surface, topic | M | nothing | "The mapper", "The audit roll", a new step |
-| 10 | ROADMAP §6a: the zone schema's `max` on `encounter-zone.mjs` and `district-zone.mjs` fields. Both dice are already imported. | printed-value move, `main` | S | nothing | shares 9's |
 
 Routing follows `shared-tree.md`: rows 5, 6 and 7 are features and are built on
-the topic; rows 8 and 9 are multi-commit moves; row 10 is a single fix in
-`main`'s tree. Rows 2 to 4 are built.
+the topic. Rows 2 to 4 are built.
 
 ### Left out, and why
 
@@ -631,8 +629,6 @@ run in that order; the rest share only `lang/en.json` and
 |---|---|---|---|---|---|
 | U17 | `main` | architect, then implementer | The party token's HUD: a named button; `addTokensToParty` as the `architect` rules it against the 2026-11-14 ruling and formation's MODEL. `module.mjs` is shared with S1, S11, S13 and `topic/summons-formation`: check them first. The picker's part is done: on the owner's "Fix it now" (2026-11-16) `dbdf1ecf` put both openers of the picker on `marching-templates.mjs` `carryOutPick`, walked by `formation-marching-picker`, 19 of 19 on the GM seat. | §10 HUD 1, 3 (2 closed by `dbdf1ecf`) | the ruling |
 
-The region configs' findings 3 and 4 are §7's row 10 (Phase 5).
-
 ### Phase 4: doors and the turn plan
 
 §7's rows 5 and 6, cut into slices by the phase's own `architect` pass from the
@@ -646,7 +642,7 @@ code as it then stands: a door within reach, then battering as a plan choice
 | S21 | topic | implementer | The grappling hook; its throw goes to the Judges alone, with no notice. | B4, §6.7 | nothing |
 | S22 | topic | implementer | Rigging and the traverse's load; the crawl's rigger. | B5, A4, §6.8 | nothing |
 | S23 | topic | implementer | Belaying and the rope-length fall. | B3, B12, §6.9 | nothing |
-| | | | §7's rows 7 to 10: Mapping's throw, the crude-trap figures, the wrong-floor rate, the zone bound. | | nothing |
+| | | | §7's row 7: Mapping's throw. | | nothing |
 | S27 | `main` | the phase session | OQ6's answer carried out. | C9 | OQ6 |
 | S28 | `main` | the phase session, doc-scribe | The substance of this file moved into MODEL, DECISIONS, ROADMAP and TESTING; this file deleted; `acks-branch close dungeon-closeout`. | | all |
 
@@ -936,8 +932,6 @@ windows.
 |---|---|---|---|---|
 | 1 | The trap zone's State select lists raw state ids; the `ACKS-FORMATION.traps.state.*` labels exist and are unused | `TrapZoneBehavior.defineSchema` `state` | degrades | U16 |
 | 2 | `known` has no label or hint key under `ACKS-FORMATION.TRAP_ZONE.FIELDS`, so core labels the checkbox with its field path | `TrapZoneBehavior.defineSchema` | degrades | U16 |
-| 3 | `encounterEvery` and `encounterTarget` carry schema `max` literals the world settings of the same names do not: a figure the setting accepts is refused on a zone. The District behaviour repeats it | `EncounterZoneBehavior.defineSchema`; `DistrictBehavior.defineSchema` | degrades | §7 row 10 |
-| 4 | VALUE (inferred): the target's `max` stands for the encounter die's faces, which `importedEncounterCadence` reads from the Judge's book | same | degrades | §7 row 10 |
 
 #### The discharge question
 

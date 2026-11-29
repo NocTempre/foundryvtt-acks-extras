@@ -48,15 +48,18 @@ export class EncounterZoneBehavior extends foundry.data.regionBehaviors.RegionBe
     return {
       tableUuid: new fields.DocumentUUIDField({ type: "RollTable" }),
       // In dungeon turns; a journey never reads it.
-      encounterEvery: new fields.NumberField({ required: true, initial: 0, min: 0, max: 24, integer: true }),
-      encounterTarget: new fields.NumberField({ required: true, initial: 0, min: 0, max: 6, integer: true }),
+      encounterEvery: new fields.NumberField({ required: true, initial: 0, min: 0, integer: true }),
+      // No ceiling on the target or the throw counts: the die it is thrown on
+      // is imported and a schema cannot read it; a target the die cannot reach
+      // never hits.
+      encounterTarget: new fields.NumberField({ required: true, initial: 0, min: 0, integer: true }),
       // Which floor this is. Compared against the monster level of the table
       // that named the monster (JJ p. 36); 0 means "do not scale".
       dungeonLevel: new fields.NumberField({ required: true, initial: 0, min: 0, max: 20, integer: true }),
       // Blank inherits; the select's blank option is core's, added for a blank field.
       journeyCadence: new fields.StringField({ required: true, blank: true, initial: "", choices: journeyCadenceChoices }),
-      dayThrows: new fields.NumberField({ required: true, initial: 0, min: 0, max: 6, integer: true }),
-      nightThrows: new fields.NumberField({ required: true, initial: 0, min: 0, max: 6, integer: true }),
+      dayThrows: new fields.NumberField({ required: true, initial: 0, min: 0, integer: true }),
+      nightThrows: new fields.NumberField({ required: true, initial: 0, min: 0, integer: true }),
     };
   }
 }

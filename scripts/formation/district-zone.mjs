@@ -56,10 +56,11 @@ export class DistrictBehavior extends foundry.data.regionBehaviors.RegionBehavio
       // the importer's map step fills a blank one from the list's own shape.
       specialAfterDark: new fields.NumberField({ required: true, nullable: true, initial: null, integer: true }),
       // 0 = inherit the layer outside this one, on each field independently.
-      encounterEveryDay: new fields.NumberField({ required: true, initial: 0, min: 0, max: 24, integer: true }),
-      encounterEveryNight: new fields.NumberField({ required: true, initial: 0, min: 0, max: 24, integer: true }),
-      encounterTargetDay: new fields.NumberField({ required: true, initial: 0, min: 0, max: 6, integer: true }),
-      encounterTargetNight: new fields.NumberField({ required: true, initial: 0, min: 0, max: 6, integer: true }),
+      encounterEveryDay: new fields.NumberField({ required: true, initial: 0, min: 0, integer: true }),
+      encounterEveryNight: new fields.NumberField({ required: true, initial: 0, min: 0, integer: true }),
+      // No ceiling on a target: the die it is thrown on is imported.
+      encounterTargetDay: new fields.NumberField({ required: true, initial: 0, min: 0, integer: true }),
+      encounterTargetNight: new fields.NumberField({ required: true, initial: 0, min: 0, integer: true }),
       // Signed; 0 means "no adjustment", never "inherit" — never passed
       // through the cadence layering's `stated()`. See
       // docs/formation/DECISIONS.md, "A district's reaction figure is
