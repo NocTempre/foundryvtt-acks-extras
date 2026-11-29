@@ -400,7 +400,7 @@ export async function toggleDetachMember(formation, actorId, { override = false 
 
 /**
  * Why a member's detach control is refused just now, as the key under
- * `ACKS-FORMATION.app.detachReason`, or null where it is open. The same
+ * the Detach reasons, or null where it is open. The same
  * readings `toggleDetachMember` and the deploy act on, so the control and the
  * press agree. A fight refuses everyone; a down member is refused to a seat
  * that has no `override`.
