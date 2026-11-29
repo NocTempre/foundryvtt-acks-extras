@@ -10544,7 +10544,7 @@
   "ACKS-IMPORTER.manager.toolClearUnused": "Clear unused…",
   "ACKS-IMPORTER.manager.toolClearUnusedTip": "Lists the maps and documents of your adventure books that nothing uses and their Adventure can bring back, and removes them once you press Remove.",
   "ACKS-IMPORTER.clear.title": "Clear Unused",
-  "ACKS-IMPORTER.clear.intro": "Removes the maps and documents of your adventure books that nothing uses. Take out (Manage Imports, Adventures tab) brings a map back with its places, under the same ids and as the book prints it. Changes inside a map it already carried (a moved pin, an opened door) are not kept.",
+  "ACKS-IMPORTER.clear.intro": "Removes the maps and documents of your adventure books that nothing uses. Take out (Manage Imports, Adventures tab) brings a map back with its places, under the same ids and as the book prints it. An organisation does not come back that way, nor by Restore missing: bring it back with Import Entry on the library's Actor shelf, or by the Adventure's Import. Changes inside a map it already carried (a moved pin, an opened door) are not kept.",
   "ACKS-IMPORTER.clear.scanning": "Looking through this world for what nothing uses. This can take several seconds on a large world.",
   "ACKS-IMPORTER.clear.removing": "Removing…",
   "ACKS-IMPORTER.clear.scanFailed": "The scan failed: {error}",
