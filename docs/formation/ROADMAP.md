@@ -129,16 +129,6 @@ leave the module; the rest are inventoried" (2026-09-02).
 
 ## Other open rows
 
-- **The crossing rules, parked 2026-11-19 (close-out batch 3).** The owner
-  parked them out of the minor: "Just park the dungeoneering too. That will
-  be next week". One slice remains:
-  - **S25:** the balance save when a member on a ledge is damaged.
-
-  Its brief and slice order are
-  in the dungeon close-out plan, §12, "Batch 3: parked" (`wip/20261116-dungeon-closeout-plan.md`).
-  The Balance board is approved, in the crossing canvas's "Batch 3" row. The
-  owner's answers to OQ-A, OQ-B and OQ-C are in DECISIONS 2026-11-19, "The
-  crossing rules' three owner answers".
 - **What close-out batch 2 left for next week.** The owner, relayed:
   "anything left on batch 2 is moved to next week with batch 3... Close out
   what's in flight." Batch 2 landed and walked. What is left:

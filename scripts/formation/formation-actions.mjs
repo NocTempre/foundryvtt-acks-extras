@@ -35,11 +35,11 @@ import {
 } from "./marching-templates.mjs";
 import { PARTY_CHECKS, rollPartyCheck } from "./party-rolls.mjs";
 import {
-  applyCrossingForm, beginCrossing, endCrossing, haulToSurface, jumpFor, landFor, readCrossing, relayRefusalWords, reportLanding, rescueRefusalWords, setLead, setPace, setRescuer, throwAll, throwFor,
+  applyCrossingForm, balanceFor, beginCrossing, endCrossing, haulToSurface, jumpFor, landFor, markBalanceDue, readCrossing, relayRefusalWords, reportLanding, rescueRefusalWords, setLead, setPace, setRescuer, throwAll, throwFor,
 } from "./crossing.mjs";
 import { lockPlanAsJudge, parsePick, planNote, planRefusal, reasonText, resolvePlanRound, resolvePlanTurn, unlockPlan } from "./turn-plan.mjs";
 import { deploymentOf, deployVehicle, strikeVehicle } from "../vehicles/deploy.mjs";
-import { requestBringIn, requestCrossingLanding, requestCrossingPace, requestCrossingRescue, requestCrossingRun, requestCrossingThrow, requestPartyAction, requestPartyForm, requestPartyPress, requestTakeOut, sayPartyFormAnswer, userOwnsMember } from "./player-requests.mjs";
+import { requestBringIn, requestCrossingBalance, requestCrossingLanding, requestCrossingPace, requestCrossingRescue, requestCrossingRun, requestCrossingThrow, requestPartyAction, requestPartyForm, requestPartyPress, requestTakeOut, sayPartyFormAnswer, userOwnsMember } from "./player-requests.mjs";
 import { spendPicks } from "../lib/picks.mjs";
 import { chooseConveyance } from "./conveyance.mjs";
 import { announce } from "./announce.mjs";
@@ -1240,6 +1240,36 @@ export const SHARED_ACTIONS = {
     const result = await reportLanding(formation, actorId, footing);
     const key = `ACKS-FORMATION.crossing.refusal.${result.refused}`;
     if (!result.ok && game.i18n.has(key)) ui.notifications.warn(game.i18n.localize(key));
+    this.render?.();
+  },
+
+  /**
+   * A hurt ledge member's balance save, rolled through the system's own save roll.
+   * The member's owner presses it: the Judge's seat rolls it with the press's
+   * event, another seat hands it to `requestCrossingBalance`, which relays it.
+   */
+  async crossingBalance(event, target) {
+    const formation = this.formation;
+    const actorId = target.dataset.actorId;
+    if (!formation || !actorId || (!game.user.isGM && !ownsActor(actorId))) return;
+    if (!game.user.isGM) {
+      await requestCrossingBalance(formation, actorId);
+      return;
+    }
+    const result = await balanceFor(formation, actorId, { event });
+    const key = `ACKS-FORMATION.crossing.refusal.${result.refused}`;
+    if (!result.ok && game.i18n.has(key)) ui.notifications.warn(game.i18n.format(key, { name: game.actors?.get?.(actorId)?.name ?? "" }));
+    this.render?.();
+  },
+
+  /** The Judge's "Took damage" press: puts a ledge member's balance save due for damage the hit-point hook could not see. */
+  async crossingDamaged(_event, target) {
+    const formation = this.formation;
+    const actorId = target.dataset.actorId;
+    if (!formation || !actorId || !game.user.isGM) return;
+    const result = await markBalanceDue(formation, actorId);
+    const key = `ACKS-FORMATION.crossing.refusal.${result.refused}`;
+    if (!result.ok && game.i18n.has(key)) ui.notifications.warn(game.i18n.format(key, { name: game.actors?.get?.(actorId)?.name ?? "" }));
     this.render?.();
   },
 

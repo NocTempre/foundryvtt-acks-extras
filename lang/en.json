@@ -13158,7 +13158,7 @@
   "ACKS-MONSTERS.organisation.willMake.ofBodies": "the bodies",
   "ACKS-MONSTERS.organisation.willMake.rowTip": "{label}: read from the family's imported line, not rolled here. {cite}",
   "ACKS-MONSTERS.organisation.willMake.lineTip": "The line as the importer read it for {where}.",
-  "ACKS-FORMATION.crossing.refusal.balanceDue": "{name} owes a balance save",
+  "ACKS-FORMATION.crossing.refusal.balanceDue": "Throw waits on {name}'s balance save",
   "ACKS-FORMATION.crossing.refusal.notDue": "{name} owes no balance save.",
   "ACKS-FORMATION.crossing.refusal.notLedge": "This crossing is not a ledge.",
   "ACKS-FORMATION.crossing.refusal.notThrown": "{name} has not started across.",
@@ -13175,5 +13175,11 @@
   "ACKS-FORMATION.crossing.balance.outcome.falls": "Falls",
   "ACKS-FORMATION.crossing.balance.line": "{total} against {target}+: {outcome}",
   "ACKS-FORMATION.crossing.balance.passedOver": "Put off by a throw.",
-  "ACKS-FORMATION.crossing.balance.tip.save": "{save} {base}+"
+  "ACKS-FORMATION.crossing.balance.tip.save": "{save} {base}+",
+  "ACKS-FORMATION.crossing.balance.due": "Balance save due",
+  "ACKS-FORMATION.crossing.balance.saveAnyway": "Save anyway",
+  "ACKS-FORMATION.crossing.balance.damaged": "Took damage",
+  "ACKS-FORMATION.crossing.balance.damagedFor": "Put {name}'s balance save due",
+  "ACKS-FORMATION.crossing.balance.last": "Balance save {total}: {outcome}",
+  "ACKS-FORMATION.request.crossingBalance": "{name} makes the balance save."
 }

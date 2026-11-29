@@ -10,7 +10,7 @@ import { executeAsGM, registerHandler } from "../lib/sockets.mjs";
 import { rollPartyCheck, PARTY_CHECKS } from "./party-rolls.mjs";
 import { attemptDisarm, attemptRearm } from "./trap-zone.mjs";
 import {
-  CROSSING_KINDS, JUMP_KIND, SQUEEZE_KIND, SWIM_KIND, beginCrossing, crossingMembers, endCrossing, haulToSurface, heldMembers, jumpFor, jumpPressRefusal, kindLabel, landFor, readCrossing, relayRefusalWords, reportLanding, rescueCheck, rescueRefusalWords, rowFor, saveEvent, setPace, setRescuer, squeezePress, throwAll, throwFor,
+  CROSSING_KINDS, JUMP_KIND, SQUEEZE_KIND, SWIM_KIND, balanceFor, beginCrossing, crossingMembers, endCrossing, haulToSurface, heldMembers, jumpFor, jumpPressRefusal, kindLabel, landFor, readCrossing, relayRefusalWords, reportLanding, rescueCheck, rescueRefusalWords, rowFor, saveEvent, setPace, setRescuer, squeezePress, throwAll, throwFor,
 } from "./crossing.mjs";
 import { DROWNING, FOOTINGS, paceStep } from "./crossing-logic.mjs";
 import { PACES } from "./climb-pace.mjs";
@@ -83,8 +83,8 @@ async function whisperCrossingRefusal(formation, user, reason, actor, words = re
   });
 }
 
-/** The presses a relayed crossing request may name: the jump itself, a hanging jumper's climb up, its landing save and footing, a swimmer's rescuer and haul, a squeezer's ways out and a climber's pace. */
-const CROSSING_STEPS = Object.freeze(["attempt", "climbUp", "rescue", "wiggle", "push", "pace", "land", "footing", "haul"]);
+/** The presses a relayed crossing request may name: the jump itself, a hanging jumper's climb up, its landing save and footing, a swimmer's rescuer and haul, a squeezer's ways out, a climber's pace and a hurt ledge member's balance save. */
+const CROSSING_STEPS = Object.freeze(["attempt", "climbUp", "rescue", "wiggle", "push", "pace", "land", "footing", "haul", "balance"]);
 
 /** The relayed steps that are a jump's; a squeezer's two escapes are thrown as the crossing's own throw. */
 const JUMP_STEPS = Object.freeze(["attempt", "climbUp"]);
@@ -526,6 +526,14 @@ async function executeRequest(formation, user, type, payload) {
       if (step === "rescue") return rescueStep(formation, user, actor, payload, crossingId);
       // A climber's pace is set or cleared; nothing is thrown.
       if (step === "pace") return paceRelay(formation, user, actor, payload, crossingId);
+      // A hurt ledge member's balance save: the Judge's own function, read for a player and rolled on the GM client.
+      if (step === "balance") {
+        const out = await balanceFor(formation, actorId, {
+          judge: false, crossingId, event: saveEvent(null, true),
+          beforeRoll: () => announceDeclaration(formation, user, loc("request.crossingBalance", { name: foundry.utils.escapeHTML(actor?.name ?? "?") })),
+        });
+        return out.ok ? { ok: true } : refuse(out.refused);
+      }
       // A jump's landing save or footing, or a haul: the Judge's own functions, run for a seat that owns the member.
       if (step === "land" || step === "footing" || step === "haul") return landingStep(formation, user, actor, payload, step, crossingId);
       // The declaration is made once every check has passed and the member's
@@ -695,6 +703,24 @@ export async function requestCrossingLanding(formation, actorId, step, { footing
   const answer = await requestPartyAction(formation.id, "crossing", {
     crossingId: crossing.id, actorId, step, ...(step === "footing" ? { footing } : {}),
   });
+  return answer?.ok === false ? { ok: false, refused: answer.refused } : { ok: true };
+}
+
+/**
+ * A seat's press on a hurt ledge member's balance save, for a member it owns.
+ * The GM client reads the row for a player, refuses what a Judge would be warned
+ * of and is the one that rolls, writes and posts; the request names the
+ * formation, the crossing the seat saw, the member and the step.
+ * @returns {Promise<{ok: boolean, refused?: string}>}
+ */
+export async function requestCrossingBalance(formation, actorId) {
+  const crossing = readCrossing(formation);
+  if (!crossing) {
+    const said = relayRefusalWords("closed", game.actors.get(actorId));
+    if (said) ui.notifications.warn(said);
+    return { ok: false, refused: "closed" };
+  }
+  const answer = await requestPartyAction(formation.id, "crossing", { crossingId: crossing.id, actorId, step: "balance" });
   return answer?.ok === false ? { ok: false, refused: answer.refused } : { ok: true };
 }
 

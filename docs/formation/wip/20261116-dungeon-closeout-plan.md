@@ -1034,8 +1034,7 @@ history at 53dff726.
 
 **Status as of 2026-11-28:**
 - Landed: S1 to S9, S11 to S19, U0 to U3, U14 to U16, U20 and §7's rows 2 to 4.
-- Built on `topic/dungeon-crossing`, not landed or walked: S20, S24, S25a.
-- Parked and unbuilt: S25b (below).
+- Built on `topic/dungeon-crossing`, not landed or walked: S20, S24, S25. Batch 3 has nothing left to build.
 - Not started: §7 rows 5 to 10, Phase 3b (U5 to U13), U17, S21 to S23, S27, S28.
 
 **Owner words that rule, and are in no DECISIONS file.**
@@ -1091,41 +1090,3 @@ with the printed book at any phase.
   steps (offline only); a screen reader on the Used-for selects; a quote
   through a `data-tooltip-text` value; a progression row for an item with no
   cookbook page.
-
-### Batch 3: parked (2026-11-19)
-
-The owner, relayed by the managing session: "Just park the dungeoneering
-too. That will be next week". Batch 3 leaves the minor. Nothing was built
-and nothing is on `topic/dungeon-closeout` for it. What it settled is kept
-here and in ROADMAP §1's rows, so next week's phase starts from this.
-
-#### What was settled
-
-- **Three boards were approved:** MtnJudge, MtnPlayer and Balance. The
-  owner's words were "Approve as drawn (Recommended)". The boards are the
-  "Batch 3: the crossing rules" row on the crossing canvas,
-  https://claude.ai/artifact/JmdFLnu3QPncGFCxQspvMX (private to the owner).
-- **The owner answered three questions.** They are recorded in DECISIONS
-  2026-11-19, "The crossing rules' three owner answers":
-  - OQ-A: "Mountaineer + assisted (Recommended)".
-  - OQ-B: "Both (Recommended)".
-  - OQ-C: "Any obstacle fall (Recommended)".
-- OQ11 was answered 2026-11-18 and is in DECISIONS, 2026-11-28.
-- T-0683's party-check half is fixed-unreleased (`8b285f48`).
-
-#### Slice order
-
-| Slice | Tree | Visible | Scope |
-|---|---|---|---|
-| S25b | topic | Balance | The surface (OQ-B). |
-
-Every slice edits `crossing.mjs`, so the slices run one after another.
-
-#### S25b brief (architect)
-
-**S25b (B9; OQ-B).** The row and the press over S25a's `markBalanceDue`,
-`balanceFor` and `balanceRow`, as the Balance board draws them.
-- A Judge-only "Took damage" press puts a save due (`markBalanceDue`).
-- The "Balance save due" chip and the Save button on a due row, for the
-  member's owner; a player's press is relayed (`judge: false`).
-

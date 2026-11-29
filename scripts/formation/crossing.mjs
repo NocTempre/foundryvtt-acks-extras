@@ -1052,9 +1052,43 @@ const blankTermTip = (term) => (term && !Number.isFinite(term.bonus)
   ? [loc("crossing.tip.noTerm", { name: term.label }), term.cite, spelunkingRef()].filter(Boolean).join(" · ")
   : null);
 
+/**
+ * A ledge row's balance part for the seat that reads it, or null off a narrow or
+ * precarious ledge: the chip while the save is due, the Save button for the
+ * member's owner (a Judge always, warned where a throw would be), the Judge's
+ * "Took damage" press where a save could be put due, and the last save's words.
+ * While a save is due its figure and working are the row's target and tooltip.
+ */
+function balanceView(crossing, entry) {
+  const { actor, row } = entry;
+  const kind = row.effective ?? crossing.kind;
+  if (!TRAVERSES.includes(kind)) return null;
+  const record = crossing.members?.[entry.member.actorId] ?? null;
+  const judge = game.user.isGM;
+  const balance = balanceOf(entry, crossing, { judge });
+  const due = balance.due;
+  const last = record?.balance?.last ?? null;
+  return {
+    due,
+    target: due && balance.target !== null ? `${balance.target}+` : null,
+    tip: balanceTooltip(balance),
+    dueLabel: loc("crossing.balance.due"),
+    canSave: due && !!actor.isOwner && balance.can,
+    warn: balance.warn,
+    saveLabel: loc(balance.warn ? "crossing.balance.saveAnyway" : "crossing.balance.save"),
+    saveAria: loc("crossing.balance.saveFor", { name: actor.name }),
+    canDamage: judge && balanceOwed({ kind, member: record }),
+    damageAria: loc("crossing.balance.damagedFor", { name: actor.name }),
+    last: last && last.total != null
+      ? { text: loc("crossing.balance.last", { total: last.total, outcome: loc(last.success ? "crossing.balance.outcome.holds" : "crossing.balance.outcome.falls") }), tip: [loc("crossing.tip.lastThrow", { natural: last.natural, total: last.total }), last.target != null ? `${last.target}+` : null, spelunkingRef()].filter(Boolean).join(" · ") }
+      : null,
+  };
+}
+
 /** One obstacle row for the template. */
 function obstacleRowView(crossing, entry, { entries = [], canSetup = false } = {}) {
   const { actor, row } = entry;
+  const balance = balanceView(crossing, entry);
   const figure = usedFigure(entry);
   const record = crossing.members?.[entry.member.actorId] ?? null;
   const target = Number.isFinite(row.target) ? row.target : null;
@@ -1085,8 +1119,10 @@ function obstacleRowView(crossing, entry, { entries = [], canSetup = false } = {
     stateLabel: loc(`crossing.state.${row.state}`),
     settled,
     stalled: row.state === STALLED,
-    target: target === null ? "—" : `${target}+`,
-    targetTip: target === null ? blankTermTip(row.traverse) ?? spelunkingRef() : targetTooltip(figure, row.judgeMod, paceOfRow(row), row.judgeModBy, row.traverse),
+    // While a balance save is due the target is the save's, with its own working.
+    target: balance?.target ?? (target === null ? "—" : `${target}+`),
+    targetTip: balance?.target ? balance.tip : target === null ? blankTermTip(row.traverse) ?? spelunkingRef() : targetTooltip(figure, row.judgeMod, paceOfRow(row), row.judgeModBy, row.traverse),
+    balance,
     pace: paceView(entry),
     tags: holdTags(entry),
     lead: leading,

@@ -398,6 +398,26 @@
       {{#if this.fall}}
       <span class="acks-nums acks-extras-crossing-fall" data-tooltip-text="{{this.fall.tip}}">{{this.fall.text}}</span>
       {{/if}}
+      {{#if this.balance}}
+      {{#if this.balance.due}}
+      <span class="acks-extras-crossing-chip" data-tooltip-text="{{this.balance.tip}}">{{this.balance.dueLabel}}</span>
+      {{/if}}
+      {{#if this.balance.canSave}}
+      <button type="button" data-action="crossingBalance" data-actor-id="{{this.actorId}}"
+              aria-label="{{this.balance.saveAria}}" data-tooltip-text="{{this.balance.tip}}">
+        <i class="fa-solid fa-dice-d20" inert></i> {{this.balance.saveLabel}}
+      </button>
+      {{/if}}
+      {{#if this.balance.canDamage}}
+      <button type="button" data-action="crossingDamaged" data-actor-id="{{this.actorId}}"
+              aria-label="{{this.balance.damageAria}}" data-tooltip="">
+        <i class="fa-solid fa-heart-crack" inert></i> {{localize "ACKS-FORMATION.crossing.balance.damaged"}}
+      </button>
+      {{/if}}
+      {{#if this.balance.last}}
+      <span class="acks-nums acks-extras-crossing-last" data-tooltip-text="{{this.balance.last.tip}}">{{this.balance.last.text}}</span>
+      {{/if}}
+      {{/if}}
       {{#if this.said}}<span class="acks-extras-crossing-block{{#if this.warn}} is-warn{{/if}}">{{this.said}}</span>{{/if}}
       </span>
     </li>
