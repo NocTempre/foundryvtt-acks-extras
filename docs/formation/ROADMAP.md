@@ -121,7 +121,6 @@ worst first:
 | `provision-day.mjs` `weatherToll` | the fatigue a failed heat throw adds | `heatProse` is read whole for the armour threshold and never for this count. |
 | `deployment.mjs` leash, `lang` `app.leashed` | how far a detached member may range ahead of the party | No printed rule found for it (RR ch. 6); a house limit, so removal is a behaviour ruling. The `detachHint` string does not state it, but the guide does. |
 | `encounter-zone.mjs`, `district-zone.mjs` | the schema's `max` on the encounter target and throw-count fields | The die the target is thrown on, written into a field bound. The delve die is imported; the bound needs the same reading. |
-| `constants.mjs` `ROLE_GEAR` | the parchment fallback's cost | A printed price in the fallback item's data. |
 | `encounter-scaling.mjs` | the number-appearing rate per level step | Pass them in, as `jumping.mjs` takes its figures. |
 
 Ruled STRUCTURAL and not to be stripped: see DECISIONS, "Three printed figures
