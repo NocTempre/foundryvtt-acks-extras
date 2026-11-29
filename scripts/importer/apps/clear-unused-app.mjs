@@ -12,6 +12,7 @@
  * One window per seat.
  */
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
+import { isActiveGMSeat } from "../../lib/util.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
@@ -85,7 +86,7 @@ export class ClearUnusedApp extends HandlebarsApplicationMixin(ApplicationV2) {
   async _prepareContext() {
     const plan = this.#plan;
     const activeGM = game.users.activeGM;
-    const isActive = !!activeGM?.isSelf;
+    const isActive = isActiveGMSeat();
     const rowOf = (r) => ({
       uuid: r.uuid,
       name: r.name,
