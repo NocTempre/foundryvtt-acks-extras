@@ -129,8 +129,8 @@ export class GroupSheet extends PicksMixin(HandlebarsApplicationMixin(foundry.ap
     const judge = game.user.isGM && this.isEditable;
 
     context.canDeploy = this.isEditable && groups.canDeploy(this.actor);
-    // What the feature that gives kits says of the group and of a body's kit; lib names no kit.
-    const kits = context.canDeploy ? services.get("group-kits") : null;
+    // What the feature that gives kits says of the group and of a body's kit; lib names no kit. Drawn for the group's owner, who needs no token permission.
+    const kits = this.isEditable && this.actor.isOwner ? services.get("group-kits") : null;
     context.kitStrip = kits?.strip?.(this.actor) ?? null;
 
     const viewFor = (stack) => (m) => ({
@@ -159,8 +159,8 @@ export class GroupSheet extends PicksMixin(HandlebarsApplicationMixin(foundry.ap
         countTip: GroupSheet.#countTip(stack, sources[i]),
         rollLabel: judge && offersRoll(stack, sources[i]) ? loc(stack.rolled?.total != null ? "roll.again" : "roll.press") : null,
         rollNotes: judge ? GroupSheet.#rollNotes(stack, sources[i]) : [],
-        // What a feature puts on the row (a press for what the bodies carry), without the press functions; drawn only where this seat can send a body out.
-        controls: context.canDeploy ? groups.stackRowControls(this.actor, stack).map(({ press, ...shown }) => shown) : [],
+        // What a feature puts on the row, without the press functions; each control is drawn where this seat may press it (`canPressControl`).
+        controls: this.isEditable ? groups.stackRowControls(this.actor, stack).filter((c) => groups.canPressControl(this.actor, c)).map(({ press, ...shown }) => shown) : [],
         members: sys.livingRecordedOf(stack).map(view).sort((a, b) => a.ordinal - b.ordinal),
         dead: sys.deadOf(stack).map(view).sort((a, b) => a.ordinal - b.ordinal),
         detached: (stack.roster ?? []).filter((m) => m.state === GROUP_STATE.detached).map(view),

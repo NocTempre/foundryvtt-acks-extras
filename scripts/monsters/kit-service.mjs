@@ -123,6 +123,7 @@ export function kitRowControls(group, stack) {
       tip: say(reason ? `kits.row.held.${reason}` : "kits.row.pressTip"),
       icon: ICON,
       disabled: !!reason,
+      gate: "owner",
       press: () => openKitsFor(group, { scope: "stack", stackKey: stack.key }),
     },
   ];

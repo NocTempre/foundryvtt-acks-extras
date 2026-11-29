@@ -124,8 +124,7 @@ Hooks.once("init", () => {
   });
   // Which ability a fuse's proficiency word names on the bearer, and what that ability adds to the lighting throw (lib's item runner reads none itself).
   setProficiencyReader(readBearerProficiency);
-  // The press a stack row carries for what its bodies carry (lib's group sheet draws it where the seat can place tokens).
-  // and the kit a stack wears (the one slot carries both).
+  // The press a stack row carries for what its bodies carry (drawn where the seat can place tokens) and the kit a stack wears (drawn for the group's owner): the one slot carries both.
   registerStackRowControl((group, stack) => [...(carryRowControls(group, stack) ?? []), ...kitRowControls(group, stack)]);
   // What the group sheet's kit strip and a body's kit line say, and the press that opens the Kits window (contract `group-kits`, docs/lib/API.md).
   services.register("group-kits", groupKitsService);

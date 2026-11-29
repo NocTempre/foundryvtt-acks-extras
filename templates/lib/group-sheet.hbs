@@ -77,7 +77,7 @@
   {{/if}}
 
   {{!-- What a feature says of the whole group's stacks (the group-kits service): a
-        line and its press. Drawn only where the seat can place tokens. --}}
+        line and its press. Drawn for the group's owner. --}}
   {{#if kitStrip}}
     <div class="stack-control acks-lib-group-strip">
       <span class="stack-control-line" data-tooltip-text="{{kitStrip.lineTip}}">{{kitStrip.line}}</span>
@@ -148,7 +148,7 @@
 
       <div class="stack-nest">
         {{!-- What a feature puts on this row (registerStackRowControl): a line and,
-              where the seat can place tokens, its press. --}}
+              where the seat may press it, its press. --}}
         {{#each this.controls}}
           <div class="stack-control">
             <span class="stack-control-line" data-tooltip-text="{{this.lineTip}}">{{this.line}}</span>

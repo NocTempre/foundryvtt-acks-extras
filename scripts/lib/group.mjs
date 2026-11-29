@@ -1008,6 +1008,9 @@ export const STACK_DRAG_TYPE = `${MODULE_ID}.groupStack`;
 /** Whether this seat can put a group's bodies on a map. */
 export const canDeploy = (group) => !!group?.isOwner && game.user.can("TOKEN_CREATE");
 
+/** Whether this seat may see and press a row control: `gate: "owner"` asks the group's ownership only, any other control `canDeploy`. */
+export const canPressControl = (group, control) => (control?.gate === "owner" ? !!group?.isOwner : canDeploy(group));
+
 /** The registered answer to "what controls does this stack's row carry", or null. */
 let stackRowControlFn = null;
 
@@ -1015,12 +1018,14 @@ let stackRowControlFn = null;
  * Register the one function that tells the group sheet what a stack's row carries
  * beside its own actions. `fn(group, stack)` answers an array of controls, or null
  * for none; a control is `{key, line, lineTip, label, tip, icon, variant, disabled,
- * press}`: `line` is the words the row reads (with `lineTip` as its tooltip),
+ * gate, press}`: `line` is the words the row reads (with `lineTip` as its tooltip),
  * `label`, `tip` and `icon` (a Font Awesome class) the button (a blank `label`
- * draws the line alone), `disabled` a button held off, and `press` the async
+ * draws the line alone), `disabled` a button held off, `gate` `"owner"` for a
+ * control that sends no body out, and `press` the async
  * function a press runs (it is never put in a template; the sheet asks again by
  * `key` when the press lands). The sheet draws
- * them only where `canDeploy` answers true. A feature that knows what a stack's
+ * them only where `canPressControl` answers true: `canDeploy` for a control with no
+ * `gate`, the group's ownership alone for `gate: "owner"`. A feature that knows what a stack's
  * bodies carry registers it; lib reads only this slot. A second registration
  * replaces the first, and `null` clears it.
  *
@@ -1055,9 +1060,9 @@ export function stackRowControls(group, stack) {
 }
 
 /**
- * Press one of a stack's row controls by its key: only where this seat `canDeploy`
- * the group, since a press may send a body out. The control is read again, so the
- * press acts on what the row holds now.
+ * Press one of a stack's row controls by its key: only where this seat
+ * `canPressControl` it. The control is read again, so the press acts on what the
+ * row holds now.
  *
  * @param {Actor} group
  * @param {string} stackKey
@@ -1065,10 +1070,9 @@ export function stackRowControls(group, stack) {
  * @returns {Promise<unknown>} what the press answered, or undefined where nothing ran
  */
 export async function pressStackRowControl(group, stackKey, key) {
-  if (!canDeploy(group)) return undefined;
   const stack = group.system.stackOf(stackKey);
   const control = stack ? stackRowControls(group, stack).find((c) => c.key === key) : null;
-  if (!control || control.disabled || typeof control.press !== "function") return undefined;
+  if (!control || !canPressControl(group, control) || control.disabled || typeof control.press !== "function") return undefined;
   return control.press();
 }
 
