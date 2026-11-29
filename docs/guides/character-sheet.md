@@ -37,7 +37,9 @@ its result, and the player sees only that the throw was made; a Judge's own
 throw is whispered to that Judge. The window says so and offers no choice of
 who sees the roll; to show the table a throw once it is made, the Judge
 right-clicks its card in the chat log and chooses **Reveal To Everyone**.
-A class's own Searching or Listening ability is a
+Every seat also reads a public line with the character's name, the throw and
+"Rolled for the Judges.", with no figure and no result; a character no player
+owns announces nothing. A class's own Searching or Listening ability is a
 proficiency throw, and follows that ability's **Blind roll** box instead.
 
 ![](../releases/v10.2.0/character-sheet-blind-throw.png)
@@ -119,6 +121,20 @@ gear files on the right by kind, containers you carry rather than wear sit
 under Stowed, and every place holding your goods lists under Kept elsewhere.
 Drop a thing on a place to wear or draw it, on a container to store it, on
 the right column to take it off or out.
+
+A wielded weapon's d20 button opens the Attack Throw dialog on the token you
+have targeted. Hover the button, or the damage line under the weapon's name,
+for the modifiers the roll would carry, each listed by what it comes from;
+a bonus that applies only in some case is listed apart and not counted. The
+dialog's *Direction* row opens on Flank / Rear when the map puts the attacker
+at the target's flank or rear, and a line under it says what was read (a hex
+grid is not read; your own pick stays yours, and a target already vulnerable is
+not preselected). Turn the reading off under **Settings tab → Game Settings →
+ACKS II — Extras → Read the attack's side from the map**. Targeting another
+token reopens the dialog on it with what you had set; clearing the target
+leaves it where it is. A direction picked by hand against a vulnerable target
+takes the larger of the two figures, not both. The Influence dialog follows the
+targeted token the same way.
 
 **Set a pack down.** To leave a container and everything in it where you stand,
 open the Actors sidebar → the character → Equipment tab → the container's
@@ -288,7 +304,8 @@ the first edit; applying a class later replaces it.
 
 Class shows the bound class document, the XP pair, and — while the bar is
 full — what the next level changes, grants and asks, with the Level up button.
-Magic appears for a caster, with the casting pools and the repertoire. Followers
+Magic appears for a caster, a gnostic invoker included, with the casting pools
+and the repertoire ([casting](magic.md#casting)). Followers
 renders the hirelings as Follower Cards beside the Roster chip. Notes holds the
 notes and the relationships on record, the notes shown whole however long
 they run.
