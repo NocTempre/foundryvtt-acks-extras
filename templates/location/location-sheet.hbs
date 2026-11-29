@@ -871,6 +871,7 @@
       <div class="demographic-row" data-row-id="{{id}}">
         <input type="hidden" name="system.market.demographics.{{index}}.id" value="{{id}}" />
         <select name="system.market.demographics.{{index}}.culture">
+          {{#if unlisted}}<option value="{{culture}}" selected>{{culture}}</option>{{/if}}
           {{#each @root.cultureOptions}}
           <option value="{{id}}" {{#if (eq id ../culture)}}selected{{/if}}>{{label}}</option>
           {{/each}}

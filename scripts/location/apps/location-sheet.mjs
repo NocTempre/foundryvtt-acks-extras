@@ -85,6 +85,24 @@ function directedSpecMatches(spec, c) {
 /** Controls a non-owner viewer acts through: the Trade and Ventures tabs', the Research tab's own and the X of a bucket row it draws (each authorizes per researcher and relays to a GM), the Storage tab's deposit, pay and take controls (each moves goods or coin through a relay that checks the acting character), and the pure-DOM candidate filters. */
 const VIEWER_CONTROLS = ':is([data-tab="trade"], [data-tab="ventures"]) :is(button, select, input), [data-research-control], [data-tab="research"] [data-bucket] button, [data-tab="storage"] :is([data-action="depositHere"], [data-action="payHouse"], [data-action="retrieveAll"], [data-action="retrieveRow"], input[data-pick]), [data-candidate-filter], [data-action="influenceHere"]';
 
+/** Whether a drawn input or select no longer holds the value it was drawn with. */
+function fieldTouched(el) {
+  if (!el.options) return el.value !== el.defaultValue;
+  const options = [...el.options];
+  return el.value !== (options.find((o) => o.defaultSelected) ?? options[0])?.value;
+}
+
+/** The form's rows of one market list, each cut to its `id` and the fields touched since the form was drawn. */
+function touchedRows(form, list, rows) {
+  return Object.entries(rows).map(([index, row]) => {
+    const prefix = `system.market.${list}.${index}.`;
+    const touched = new Set(
+      [...(form?.querySelectorAll?.(`[name^="${prefix}"]`) ?? [])].filter(fieldTouched).map((el) => el.name.slice(prefix.length).split(".")[0])
+    );
+    return Object.fromEntries(Object.entries(row).filter(([key]) => key === "id" || touched.has(key)));
+  });
+}
+
 /** The location sub-type's sheet: identity, nesting, contents, storage and, where there is one, the market. */
 export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSheetV2)) {
   static DEFAULT_OPTIONS = {
@@ -566,7 +584,8 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
       id,
       label: c.label,
     }));
-    context.demographics = marketRows(this.actor, "demographics").map((d, index) => ({ ...d, index }));
+    const listed = new Set(context.cultureOptions.map((c) => c.id));
+    context.demographics = marketRows(this.actor, "demographics").map((d, index) => ({ ...d, index, unlisted: Boolean(d.culture) && !listed.has(d.culture) }));
 
     const candidates = (sys.candidates ?? []).map((c) => c.toObject?.() ?? c);
     const postings = (sys.postings ?? []).map((p) => p.toObject?.() ?? p);
@@ -836,9 +855,10 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
    * Indexed form arrays arrive as numeric-keyed objects. The rows of the
    * three row lists (slander, demographics, class rarity) and the blocked
    * classes are not written with the rest of the form: each goes to the market's
-   * writer as the changes the form holds, each row named by its id and each
+   * writer as the changes made on this form, each row named by its id and each
    * blocked class by its value, and the writer applies them over the lists it
-   * holds at that moment.
+   * holds at that moment. A field nobody touched here is never sent: the form can
+   * still show what another seat has just changed.
    * @override
    */
   async _processSubmitData(event, form, submitData, options) {
@@ -846,7 +866,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     for (const list of ["slander", "demographics", "rarityOverrides"]) {
       const rows = submitData.system?.market?.[list];
       if (rows === undefined) continue;
-      edits.push([list, changedMarketRows(this.actor, list, rows)]);
+      edits.push([list, changedMarketRows(this.actor, list, touchedRows(form, list, rows))]);
       delete submitData.system.market[list];
     }
     if (submitData.system?.market) delete submitData.system.market.blockedClasses;
