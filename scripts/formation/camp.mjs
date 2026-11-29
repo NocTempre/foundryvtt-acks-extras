@@ -171,8 +171,14 @@ export async function wakeAll(formationId) {
 export async function sweepStrayCampSleep(formations) {
   const actors = [...(game.actors ?? [])];
   for (const scene of game.scenes ?? []) {
-    // An unlinked token keeps its effects in its delta; one with none holds no camp's.
-    for (const token of scene.tokens ?? []) if (!token.actorLink && (token.delta?.effects?.size ?? 1) && token.actor) actors.push(token.actor);
+    // An unlinked token keeps its own effects in its delta's source; a token
+    // whose delta holds none marked for a camp has no sleep of its own to sweep,
+    // and building its synthetic actor is the cost this check avoids.
+    for (const token of scene.tokens ?? []) {
+      if (token.actorLink) continue;
+      const sourced = token._source?.delta?.effects;
+      if (Array.isArray(sourced) && sourced.some((e) => e?.flags?.[MODULE_ID]?.[CAMP_SLEEP_FLAG]) && token.actor) actors.push(token.actor);
+    }
   }
   // The bodies each standing camp holds, by uuid: what a camper's sleep is on is
   // the camp's own read (`campActors`), never an id the actor shares with others.
