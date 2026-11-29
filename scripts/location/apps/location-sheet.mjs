@@ -1361,11 +1361,11 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
   /** Take this place's map out of its book's Adventure into the world, open it, and draw the sheet again. */
   static async #onTakeOutMap() {
     if (this.#takingOut || !game.user.isGM) return;
-    const map = await LocationSheet.#shelfMap(this.actor);
-    if (!map) return void this.render();
     this.#takingOut = true;
-    await this.render();
     try {
+      const map = await LocationSheet.#shelfMap(this.actor);
+      if (!map) return;
+      await this.render();
       if (!map.worldId) await acksExtras.importer.takeOutMaps(map.book, [map.sceneId], { say: true });
       const now = await LocationSheet.#shelfMap(this.actor);
       game.scenes.get(now?.worldId ?? map.worldId ?? map.sceneId)?.view?.();

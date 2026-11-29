@@ -1136,12 +1136,13 @@ async function fillFromShelf(bookId, fill) {
   if (!stored) return { ...EMPTY_FILL, refused: [], reason: "noAdventure" };
   const carried = new Set([...(stored.scenes ?? [])].map((s) => s._id));
   const known = new Set((stored.flags?.[MODULE_ID]?.cookbook?.maps ?? []).map((m) => m.scene).filter((id) => carried.has(id)));
-  const asked = fill.maps ?? [];
+  const asked = (fill.maps ?? []).filter((id) => !fill.struck?.has(id));
+  if (fill.maps?.length && !asked.length) return { ...EMPTY_FILL, refused: [], reason: "struck" };
   const taking = asked.filter((id) => known.has(id));
   const unknown = asked.filter((id) => !known.has(id));
   if (fill.maps && !taking.length) return { ...EMPTY_FILL, refused: unknown, reason: "noMaps" };
   const before = new Set(game.scenes.map((s) => s.id));
-  const result = await importFill(stored, { roots: taking.map((id) => `Scene.${id}`), followHeld: fill.followHeld });
+  const result = await importFill(stored, { roots: taking.map((id) => `Scene.${id}`), followHeld: fill.followHeld, struck: fill.struck });
   if (result.added || result.scenes.length) {
     await claimHeldMaps(bookId).catch((err) => console.error(`${MODULE_ID} | ${bookId}: controls after take-out`, err));
   }
@@ -1155,14 +1156,24 @@ let shelfLine = Promise.resolve();
  * `fillFromShelf`, one at a time. Two fills running together would each read a
  * world that lacks the same documents and create the same ids twice, so a
  * fill starts after the one before it has settled, a failure included.
- * `say` puts what the fill came to in a notice (`sayFill`).
+ * `say` puts what the fill came to in a notice (`sayFill`). A map's id is
+ * struck when a world Scene is deleted between the ask and the fill's end: the
+ * fill's roots are fixed at the ask, and a waiting fill would otherwise read a
+ * map the Judge just deleted as absent and bring it back.
  * @returns {Promise<object>} `fillFromShelf`'s outcome
  */
 function importFromShelf(bookId, fill, { say = false } = {}) {
+  const struck = new Set();
+  const hook = Hooks.on("deleteScene", (s) => { if (!s.pack) struck.add(s.id); });
   const run = shelfLine.then(async () => {
-    const result = await fillFromShelf(bookId, fill);
-    if (say) sayFill(bookId, fill, result);
-    return result;
+    try {
+      const asked = { ...fill, struck };
+      const result = await fillFromShelf(bookId, asked);
+      if (say) sayFill(bookId, asked, result);
+      return result;
+    } finally {
+      Hooks.off("deleteScene", hook);
+    }
   });
   shelfLine = run.catch(() => {});
   return run;
@@ -1175,6 +1186,7 @@ function importFromShelf(bookId, fill, { say = false } = {}) {
  */
 function sayFill(bookId, fill, result) {
   const say = (key, data = {}) => ui.notifications.info(`${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.adventure.${key}`, { book: bookLabel(bookId), ...data })}`);
+  if (fill.maps?.length && fill.maps.every((id) => fill.struck?.has(id))) return;
   const { reason } = result;
   if (reason === "noAdventure" || reason === "noMaps" || reason === "notRun") return say(reason);
   const mapsAsked = !!fill.maps;

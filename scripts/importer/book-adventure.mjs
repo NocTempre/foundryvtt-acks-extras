@@ -92,7 +92,8 @@ function fillImport(adventure, toCreate, toUpdate, fill = null) {
     if (src[field]?.length) content[cls.documentName] = src[field];
   }
   const book = kindOf(adventure) === BOOK_ADVENTURE_KIND;
-  const roots = book && Array.isArray(fill?.roots) ? fill.roots : null;
+  // `struck` is the Set of Scene ids a Judge deleted since the fill was asked; an empty roots list stays a narrowed fill.
+  const roots = book && Array.isArray(fill?.roots) ? fill.roots.filter((k) => !fill.struck?.has(k.slice("Scene.".length))) : null;
   const plan = fillPlan({
     content, book, roots, followHeld: fill?.followHeld !== false, included: includedKeys(toCreate, toUpdate), ...worldLookups(),
   });
