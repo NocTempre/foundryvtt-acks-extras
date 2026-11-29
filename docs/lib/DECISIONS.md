@@ -1169,11 +1169,10 @@ and its install at `init`, the `lib.stampedRecords` repair check, the
 `migrateLegacyCombatSource` and `legacyItemFields` (`actor-compat.mjs`) are
 deleted, with the `migrateData` overrides of the module's `animal`, `group`
 and `template` models that called the first of them. `LEGACY_SAVE_KEYS`,
-`saveKindOf` and the effect-key helpers stay: they read effect changes and
-dangling save references, which the runner does not rewrite.
-`lib.legacyEffectKeys` stays for the same reason; its 2026-11-13 reason, the
-worlds the rescue served, is gone, and whether it still stands is the owner's
-question.
+`saveKindOf` stays: it reads effect changes and dangling save references,
+which the runner does not rewrite. The effect-key helpers and
+`lib.legacyEffectKeys` stood on the same ground and are removed (2026-11-28,
+below).
 
 **Rejected.** Keeping the check for a world not yet launched on 14.2.0: the
 module's minimum is 14.2.0, and the runner repairs such a world at its first
@@ -3760,4 +3759,58 @@ dropping the static `_id` (`fromStatusEffect` throws); one status per entry
 a Judge writes. Held: it acts only on the module's own entries that bring
 others, and refuses nothing. A click on a lit tile ends a cast's record with no
 card, as it did for a single-status record.
+
+## 2026-11-28 — The `lib.legacyEffectKeys` check is removed
+
+Supersedes the part of "2026-11-24 — The system migrates a stamped record, so
+the module reads none" that kept the check and the effect-key helpers
+(`isLegacyChangeKey`, `migrateChangeKey`), and the "Kept" bullet for the check
+in the repo-level entry 29.
+
+**Ruled.** The owner, on the queue's Q14 ("A: remove it, as alpha data needs
+no bridge. B: keep it"): "All recommended", so A. An Active Effect authored
+under the system's earlier field names is no longer found or rewritten, and
+its lang keys and helpers go with the check. `saveKindOf` and
+`LEGACY_SAVE_KEYS` stay: they read a stored save key at run time.
+
+**Cost.** A world holding such an effect keeps a change that reaches nothing,
+and the Judge edits it by hand. Strongest counter, LOW: the system's runner
+does not rewrite effect keys. Held: the module serves no data from before its
+minimum system.
+
+## 2026-11-28 — The system's attack dialog follows the current target (T-0967)
+
+Supersedes the 2026-11-03 decline of a module workaround for T-0378's system
+half. **Ruled.** The owner, on the queue's Q1 ("May the module make the
+system's attack dialog follow the current target? A: yes, a wrap that re-reads
+the target, which a system change can break"): "All recommended", so A. An
+attack dialog that is open when the user targets another token is closed and
+the system is asked again, so its own read of `game.user.targets`, its preview
+and the throw all answer for the token targeted when Attack is pressed
+(`attack-retarget.mjs`; the loop is in the one wrap of `makeAttackThrow`,
+`patches/attack-throw.mjs`). The system holds its target in a private field of
+the dialog and a local of the method, so nothing outside can move either:
+asking again is the one route that needs no copy of the system's code. The
+attack's context is kept and everything read from the old target (conditions,
+roll modifiers, their notices, the direction reader) is dropped, so each is
+read for the new one; the attack kind, grip, range band, situational modifier
+and message mode are put back on the new dialog, and the window keeps its
+place. The direction and the subjacent box are not carried, since they say
+something about one target; the map is read again for the new token.
+
+**Rejected.** A stand-in object handed to the system in place of the target:
+the system tells no target by `null`, so a user who opens with nothing
+targeted could not be followed, and the card would name a target that is not
+there. Copying the system's builder into the module: it would drift from the
+system's own throw. A cleared target following to "no target": a click on
+another token clears the first, so each retarget would open the dialog twice;
+it keeps the dialog's token, as the influence and cast dialogs do.
+
+**Cost.** Strongest counter, MEDIUM: it breaks when the system changes the
+dialog. Held: it fails open. A dialog with no attack in flight for its actor
+or no situational field, or a user whose targets are not iterable, is left as
+the system builds it, with one console warning. A rider on the pre-attack hook
+or a contributor's `prepare` is not asked again, so a row one of them fixed at
+the first target stays; the registered contributors read the context at each
+question and do not.
 

@@ -1,0 +1,1 @@
+- **The repair check for Active Effects keyed to the system's old field names (aac, thac0, breath, wand) is gone.** Such an effect is no longer listed or rewritten in Settings tab → Game Settings → ACKS II — Extras → Repair this world → Open the repair tool; edit its change by hand.

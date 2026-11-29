@@ -14,7 +14,6 @@ import { resolveBundleRow, unpackEmbeddedBundle } from "./bundles.mjs";
 import { bundleRows, unpackStage } from "./bundles-logic.mjs";
 import { ATTACH_FLAG, ATTACH_ROLES, attachmentOf } from "./attachment.mjs";
 import { resolveActorSync } from "./storage.mjs";
-import { isLegacyChangeKey, migrateChangeKey } from "./actor-compat.mjs";
 import { distinctPaths, missingPaths, planRepair } from "./missing-images.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
@@ -54,28 +53,6 @@ function strandedCoin(src) {
   const count = (i) => (Number(i.system?.quantity) || 0) + (Number(i.system?.quantitybank) || 0);
   const coin = (Array.isArray(src?.items) ? src.items : []).filter((i) => i?.type === ITEM_TYPE.money && count(i) > 0);
   return { rows: coin.length, text: coin.map((i) => `${count(i)} × ${i.name ?? "?"}`).join(", ") };
-}
-
-/** Every effect a world actor or its items carry, labelled as the findings print them. */
-function* actorEffects() {
-  for (const actor of worldActors()) {
-    for (const fx of actor.effects ?? []) yield [fx, `${actor.name} → ${fx.name}`];
-    for (const item of actor.items ?? []) {
-      for (const fx of item.effects ?? []) yield [fx, `${actor.name} → ${item.name} → ${fx.name}`];
-    }
-  }
-  for (const item of game.items ?? []) {
-    for (const fx of item.effects ?? []) yield [fx, `${item.name} → ${fx.name}`];
-  }
-}
-
-/** Rewrite an effect's changes from the system's earlier field names; a key with no counterpart stays. */
-async function rewriteLegacyChanges(fx) {
-  const changes = (fx.changes ?? []).map((c) => {
-    const key = migrateChangeKey(c.key);
-    return key ? { ...c, key } : c;
-  });
-  await fx.update({ changes });
 }
 
 /**
@@ -324,33 +301,6 @@ export function registerLibRepairChecks() {
       clear: async (f) => (await fromUuid(f.uuid))?.unsetFlag(MODULE_ID, ATTACH_FLAG),
     })
   );
-
-  registerRepairCheck({
-    id: "lib.legacyEffectKeys",
-    label: key("legacyEffectKeys.label"),
-    hint: key("legacyEffectKeys.hint"),
-    order: 35,
-    scan: () => {
-      const out = [];
-      for (const [fx, label] of actorEffects()) {
-        const legacy = (fx.changes ?? []).map((c) => String(c.key ?? "")).filter(isLegacyChangeKey);
-        if (!legacy.length) continue;
-        const fixable = legacy.filter((k) => migrateChangeKey(k));
-        const stuck = legacy.filter((k) => !migrateChangeKey(k));
-        out.push({
-          key: `effect:${fx.uuid}`,
-          uuid: fx.uuid,
-          name: label,
-          detail: loc("repair.check.legacyEffectKeys.detail", { keys: legacy.join(", ") }),
-          // A finding with nothing to rewrite is listed only: it declares
-          // itself unfixable, or the window offers a Fix that reports failure.
-          ...(fixable.length ? {} : { fixable: false, reason: loc("repair.check.legacyEffectKeys.noCounterpart", { keys: stuck.join(", ") }) }),
-        });
-      }
-      return out;
-    },
-    fix: (findings) => fixEach(findings, async (f) => rewriteLegacyChanges(await fromUuid(f.uuid))),
-  });
 
   registerRepairCheck({
     id: "lib.strandedCoin",

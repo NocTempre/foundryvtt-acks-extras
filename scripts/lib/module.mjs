@@ -112,6 +112,7 @@ import { installAnimationBridge } from "./animations.mjs";
 import { installAttackApply } from "./attack-apply.mjs";
 import { installAttackCardTargetAc } from "./attack-card-target-ac.mjs";
 import { installAttackSide, SETTING_ATTACK_SIDE } from "./attack-side.mjs";
+import { installAttackRetarget } from "./attack-retarget.mjs";
 import { installDelayedDamage } from "./delayed-damage.mjs";
 import { declareDefenseTables } from "./defenses.mjs";
 import { declareThrowTables } from "./throws.mjs";
@@ -1227,6 +1228,9 @@ Hooks.once("ready", () => {
   // The attack dialog's direction read from the tokens' places and rotation;
   // its stand-down reads the conditions installed above.
   installAttackSide();
+
+  // The attack dialog opened again when the user targets another token.
+  installAttackRetarget();
 
   // Typed modifiers gated by a roll gate (a light), read on the attack throw.
   installRollGates();

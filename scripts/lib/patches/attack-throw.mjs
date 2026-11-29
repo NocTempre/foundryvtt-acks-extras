@@ -702,6 +702,12 @@ export function actorToken(actor) {
   }
 }
 
+/** The TokenDocument of the first token this user targets, which is the one the system attacks, or null. */
+export function firstTargetDoc() {
+  const targets = game.user?.targets ? Array.from(game.user.targets) : [];
+  return targets[0]?.document ?? null;
+}
+
 /**
  * The context one attack carries. Built once per `makeAttackThrow` and handed
  * to every hook and contributor for that attack. `token` is the attacker's
@@ -714,8 +720,7 @@ export function actorToken(actor) {
  *   grip to open on, a manoeuvre declared with the attack.
  */
 export function attackContext(actor, options = {}) {
-  const targets = game.user?.targets ? Array.from(game.user.targets) : [];
-  const target = targets[0]?.document ?? null;
+  const target = firstTargetDoc();
   const item = options.item ?? null;
   const own = options.acksLib ?? {};
   return {
@@ -735,11 +740,33 @@ export function attackContext(actor, options = {}) {
   };
 }
 
+/** The key on an attack's context where `true` asks the wrapper to make the attack again at the user's current target. */
+export const RETARGET_KEY = "retargetTo";
+
+/** What an attack's context holds that was read from its target; a retarget drops each, so the next question reads the new target. */
+const TARGET_READ = ["conditions", "conditionsTold", "rollMods", "rollModsTold", "directionPick", "directionFigures"];
+
+/**
+ * Point an attack's context at another target (a TokenDocument, or null): the
+ * target's three fields are replaced and everything read from the old target
+ * is dropped, so the conditions, roll modifiers, notices and direction read it
+ * all again. The attack's own rows and choices stay.
+ */
+export function retargetContext(ctx, target) {
+  for (const key of TARGET_READ) delete ctx[key];
+  ctx.target = target ?? null;
+  ctx.targetActor = target?.actor ?? null;
+  ctx.targetName = target?.name ?? null;
+  return ctx;
+}
+
 /**
  * MIXED wrapper around `AcksActor#makeAttackThrow`: refuses an attacker whose
  * attack throw is no number and rolls nothing; otherwise waits for the
  * contributors, lets each prepare the attack (one that declines cancels it,
- * and nothing is rolled), holds the context and fires the hooks.
+ * and nothing is rolled), holds the context and fires the hooks. A dialog closed
+ * with `RETARGET_KEY` set is opened again at the user's current target, on the
+ * same context and with what the old target gave it dropped (`retargetContext`).
  */
 async function onMakeAttackThrow(wrapped, options = {}) {
   const throwValue = this.system?.attack?.throw;
@@ -766,12 +793,24 @@ async function onMakeAttackThrow(wrapped, options = {}) {
   if (!carried) attackDamageInFlight.set(this.uuid, { ...attackDamageOf(ctx.item), gates: weaponGatesOf(ctx.item) });
   // What the target's Armor Class holds is read before the system rolls, for any attack, and stamped on its card.
   const priorTargetAc = targetAcInFlight.get(this.uuid) ?? null;
-  const targetAc = targetAcOf(ctx);
-  if (targetAc) targetAcInFlight.set(this.uuid, targetAc);
-  else targetAcInFlight.delete(this.uuid);
+  const stampTargetAc = () => {
+    const targetAc = targetAcOf(ctx);
+    if (targetAc) targetAcInFlight.set(this.uuid, targetAc);
+    else targetAcInFlight.delete(this.uuid);
+  };
   let outcome = null;
   try {
-    outcome = await wrapped({ ...options, item: ctx.item, attackType: ctx.type ?? undefined });
+    // The system reads the user's targets as it starts, so a dialog the user retargeted
+    // (`attack-retarget.mjs`) is closed and the system is asked again for the new one.
+    for (;;) {
+      stampTargetAc();
+      outcome = await wrapped({ ...options, item: ctx.item, attackType: ctx.type ?? undefined });
+      const again = ctx[RETARGET_KEY];
+      delete ctx[RETARGET_KEY];
+      if (outcome || !again) break;
+      // No await between this read and the system's own, which is the first thing it does.
+      retargetContext(ctx, firstTargetDoc());
+    }
   } finally {
     if (inFlight.get(this) === ctx) {
       if (prior) inFlight.set(this, prior);

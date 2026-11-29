@@ -143,7 +143,7 @@ stages 4–7 run only with `STAGE` set, and markets with `STAGE` set prints no
 not be read or a result could not be recorded. A peer's runtime edit during
 a walk marks it as changed during its run.
 
-## 2026-11-13 — 29. Only what the module and the current system write is served
+## 2026-11-13 — 29. Only what the module and the current system write is served — SUPERSEDED IN PART 2026-11-28
 
 **Ruled** (owner, 2026-11-12, for the Public Beta release): "Legacy support
 out." It follows the owner's 2026-11-11 words for the close-out, "cancel any
@@ -239,7 +239,8 @@ produces stays, under whatever name it carries.
   into the set the data model stores.
 - `lib.legacyEffectKeys`: Active Effects authored under `acks` 14.0.x still
   carry the old field names, in the worlds `legacy-source.mjs` is kept for.
-  Asked, the owner answered "Keep it (Recommended)".
+  Asked, the owner answered "Keep it (Recommended)". Removed 2026-11-28, see
+  `docs/lib/DECISIONS.md`.
 - The chargen "legacy row path" (`grantRowEntries`), the whole grant for a
   template row with no bundle; the equipment setters on the Construction tab;
   the base-type guess every item depends on; `WALL_DOOR_TYPES`, core 14's

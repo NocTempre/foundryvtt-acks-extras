@@ -158,32 +158,6 @@ export const LEGACY_SAVE_KEYS = Object.freeze({ breath: "blast", wand: "implemen
  * not yet migrated still lands on the right throw.
  */
 export const saveKindOf = (systemKey) => LEGACY_SAVE_KEYS[systemKey] ?? systemKey;
-/**
- * An Active Effect change key under the system's earlier field names, and the
- * key it is now. The system's own migration rewrites stored values and not
- * effect changes, so a key here reaches nothing until it is rewritten.
- */
-const LEGACY_CHANGE_KEYS = Object.freeze({
-  "system.aac.value": "system.ac.value",
-  "system.aac.mod": "system.ac.mod",
-  "system.thac0.throw": "system.attack.throw",
-  "system.thac0.mod.melee": "system.attack.mod.melee",
-  "system.thac0.mod.missile": "system.attack.mod.missile",
-  "system.saves.breath.value": "system.saves.blast.value",
-  "system.saves.wand.value": "system.saves.implements.value",
-});
-
-/** The earlier field roots an effect change key can start with. */
-const LEGACY_CHANGE_ROOTS = ["system.aac.", "system.thac0.", "system.saves.breath", "system.saves.wand", "system.surprise.mod", "system.exploration."];
-
-/** Whether a change key names a field the system no longer has. */
-export const isLegacyChangeKey = (key) => LEGACY_CHANGE_ROOTS.some((root) => String(key ?? "").startsWith(root));
-
-/**
- * The current key for an earlier one, or null where the field has no
- * counterpart (a derived base attack bonus, a surprise adjustment).
- */
-export const migrateChangeKey = (key) => LEGACY_CHANGE_KEYS[String(key ?? "")] ?? null;
 
 /**
  * Update paths for one set of book-vocabulary save values. Null/undefined
