@@ -15,11 +15,10 @@
  * instead. Every other violation is enforced as usual meanwhile.
  */
 import { MODULE_ID, SETTINGS, ENFORCE, HOOKS } from "./constants.mjs";
-import { FLAG_GEAR } from "../lib/constants.mjs";
 import { getLoadout, VIOLATION, heldHandsClause } from "./loadout.mjs";
 import { syncLoadoutEffect } from "./effects.mjs";
 import { rowsSettled } from "./weapon-rows.mjs";
-import { isEquippable, canWear, foldIntoRest } from "../lib/item-model.mjs";
+import { isEquippable, foldIntoRest } from "../lib/item-model.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
 import { isPrimaryGM } from "../lib/util.mjs";
 import { isLeadClient } from "../lib/automation-client.mjs";
@@ -38,20 +37,6 @@ function isEquipToggle(item, changes) {
   if (!item?.parent || item.parent.documentName !== "Actor") return false;
   if (!isEquippable(item)) return false;
   return foundry.utils.hasProperty(changes, "system.equipped");
-}
-
-/**
- * Does this write touch where a plain wearable sits: the slot, in any
- * spelling (a value, the whole gear object, or a deletion key), on a wearable
- * item that has no `system.equipped` of its own. Presence is what counts, not
- * truth: taking an item off writes an empty slot.
- */
-function isPlainWearWrite(item, changes) {
-  if (!item?.parent || item.parent.documentName !== "Actor") return false;
-  if (isEquippable(item) || !canWear(item)) return false;
-  const gear = `flags.${MODULE_ID}.${FLAG_GEAR}`;
-  const has = (path) => foundry.utils.hasProperty(changes, path);
-  return has(`${gear}.wornAt`) || has(`${gear}.-=wornAt`) || has(`flags.${MODULE_ID}.-=${FLAG_GEAR}`);
 }
 
 function mode() {
@@ -168,9 +153,8 @@ export function foldOnUnequip(item, changes, userId) {
  */
 export async function onUpdateItem(item, changes) {
   if (!item?.parent || item.parent.documentName !== "Actor") return;
-  // Only react to equip toggles and a plain wearable's wear (and never to our
-  // own AE writes elsewhere: the loadout sync writes no slot).
-  if (!isEquipToggle(item, changes) && !isPlainWearWrite(item, changes)) return;
+  // Only react to equip toggles (and never to our own AE writes elsewhere).
+  if (!isEquipToggle(item, changes)) return;
   const actor = item.parent;
   if (!managesLoadout(actor) || !primaryResponder(actor)) return;
 
