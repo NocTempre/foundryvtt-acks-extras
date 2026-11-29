@@ -2518,10 +2518,10 @@ would let a one-round record outlast its span by a round. *Counter (medium):*
 a Judge who advances the clock by hand inside a fight does not end a record the
 fight still holds; deleting its effect is the route.
 
-## 2026-11-28 — The first invocation's rows wait until its count and range are checked
+## 2026-11-28 — The first invocation's rows wait until its count and range are checked — SUPERSEDED IN PART 2026-11-28
 
-The By This Axe batch's S5 ruling (`wip/20261127-bta-gnosis-plan.md`, "S5 ruling")
-found that the first invocation register entry's damage can be authored entirely
+The By This Axe batch's S5 ruling (the batch plan, since deleted: its rulings are
+this entry and the next, its unbuilt rows are ROADMAP 3c) found that the first invocation register entry's damage can be authored entirely
 from rows the module already reads: a die laddered on invocation level. Its
 printed target count and range have no row to carry them until slice S5c builds a
 row's own count and range. The owner was asked whether entry 1 could ship with
@@ -2537,3 +2537,83 @@ at the cast. The question put it against answer B of "Gnosis and ceremony"
 (2026-11-18), where skipping a printed procedure is a house rule by omission.
 
 *Cost:* entry 1 also waits for S5c's architect design and its design step.
+
+## 2026-11-28 — The first invocation's rows ship, with the spell's own step and reach (S5c, S5a)
+
+The owner's answer to the hold stands as the entry above records it: "Hold it
+(b)". An example: with S5c unbuilt, an earthforger's Player could damage more
+creatures than the invocation level allows, unblocked, so no damage row shipped
+until a Player's over-count cast was refused. S5c now refuses it, so S5a ships
+the row (By This Axe p. 130, the first invocation entry of
+`register/bta/p129-p132-invocations.json`).
+
+**Built.**
+- **S5c, narrowed to the spell's own figures.** `SpellExtras.target` gains
+  `countStep` (`per`, a level value; `every`, in caster levels) and `range` (feet,
+  a level value; blank uses the spell's Range). `targetCount` and
+  `targetRangeFeet` in `cast-range.mjs` are the one reader of each; the cast
+  window, the recurring Roll, the item's cap and the relay's cap read them.
+  `pressApplyTargets` checks count and range before either write path (a Player is
+  blocked, a Judge warned), and `checkTargetsRequest` refuses a relayed press over
+  the count. A row keyed on the invocation scale that reads nothing is named
+  `unread`, so its count is blank where it was one.
+- **S5a, the register.** The entry gains a `wall` effect (an untimed duration, a
+  card line only), a `strike` damage effect (its roll located, its value a ladder
+  on the invocation level, a save that negates, no damage type since none is
+  printed), and values for the creature target model (count, step, step length and
+  range, located together), the save category, and the corruption kind it already
+  carried. The target values carry no `onMiss`: a miss leaves the model blank and
+  judges nothing. The spells cookbook was recompiled by a full `npm run compile`
+  into a scratch `--out`, with only `cookbook/spells.json` copied back; the
+  check: `check:drift` reports none and the entry count is unchanged.
+
+**Supersedes IN PART** "The first invocation's rows wait until its count and range
+are checked" (2026-11-28, under 7 days old): the hold is satisfied, and the scope
+the plan gave S5c is narrowed. The new evidence is three findings the plan lacked:
+- `castReach` already read `target.count` flattened at the invocation level and
+  had an editor for it (`LEVEL_VALUE_PATHS`), so the count needed a step and the
+  range a reader, and nothing in lib's `effectField`, `targetGate` or the cast
+  plan.
+- Entry 1 has one targeted group, so row-level count, range and Hit Dice bound
+  would have no reader in this batch, and would need bounded rows and S5b's
+  `rowsWhole` with them.
+- "Apply to my targets" on a card cast with no targets bypassed both checks for any
+  seat, which the plan did not know. The fix is S5c's, since the hold meant
+  nothing while the bypass stood. Also found: a blank ladder rolled one die
+  (`instanceCount` read null as never authored), fixed in the same slice.
+
+**Readings (BtA p. 130, entry 1).**
+- *Grounded, the page:* the damage is one group and a save negates it; the wall's
+  reach limit is worded as a distance from the earthforger, so caster to target is
+  the page's own measure; each level adds to the lower ones.
+- *Inferred, matching the rules shelf's invocation matrix (LOCAL-ONLY):* at the top
+  level the per-step figure replaces the lower one, because the sentence restates
+  the base creature. The alternative, that the two add up, is the locator switch
+  `accumulate: true`; the two differ only at the top level with a step completed.
+- *Inferred, the shelf marks it ambiguous* (the rounding is not printed): only
+  completed steps count, so the count is the number plus the per-step figure times
+  the caster level divided by the step, rounded down. The alternative counts a step
+  begun. They differ only at caster levels that are no multiple of the step. No
+  general rounding rule was found in RR or JJ. The figure is an editable field,
+  `targetCount` lists its parts in the cast window's tooltip, and a Judge is only
+  warned, so the reading is cheap to change: it lives in `targetCount`. Held with
+  Q2 on ROADMAP 3c.
+
+**Rejected.**
+- *A row's own count, range and Hit Dice bound on `effectField` now:* no reader in
+  entry 1. Strongest counter, MEDIUM: entry 4 forces it anyway. Held: a row would
+  override the spell's figure as `saveEffect` does, so what is built here is not
+  wasted.
+- *Steps inside a level value:* the resolver, the drafts and the hand marks all
+  read it, and two axes do not fit one value.
+- *`range.value` as a level value:* wide readers, and a stale own-range copy would
+  refuse wrongly; `target.range` falls back to the twin by `model`.
+- *Target model `special` for the wall:* it is never measured. Counter, LOW: it is a
+  wall spell; but every targeted figure is the creatures'.
+- *Fixed-dice rows bounded per level:* a missed bound drops the row.
+
+*Cost:* a character copy made before this register change casts the damage row with
+no save, since the twin's `save` is never read where its rows are; a fresh copy
+fixes it. `pressThrow` with no target on the card checks the gate and not range.
+Hit Dice bound, displacement, path placement and wall geometry stay in the imported
+description.

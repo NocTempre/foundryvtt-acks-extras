@@ -103,22 +103,34 @@ questions, ruled"): 2 and 4a before 1b.
   "Gnosis and ceremony", "An invocation casts through the gnosis procedure"
   and "Stigma, corruption, Purify and the implement set follow the owner of
   what they write". What remains:
-  - the invocations' effect rows (their per-level row matrix is on the rules
-    shelf, LOCAL-ONLY; for an invocation that summons, a `summon` row would
-    hand its cast to `castSummon`, which has no By This Axe creatures). The
-    vocabulary ruling of 2026-11-28 is in the batch plan
-    (`wip/20261127-bta-gnosis-plan.md`, "S5"). The first register entry's
-    damage is reuse (a die count laddered on invocation level), and the entry
-    is held until S5c can check its printed count and range
-    ([DECISIONS.md](DECISIONS.md), 2026-11-28). The other four wait on
-    vocabulary of their own:
-    - a row's own count, range and Hit Dice bound, and a step per so many
-      levels (S5c, with a design step for the row editor);
-    - damage multiplied against a defender's kind (S5d);
-    - an item an invocation makes, with riders on its wielder;
-    - a Hit Dice pool for a summons;
+  - the invocations' effect rows beyond the first entry (their per-level row
+    matrix is on the rules shelf, LOCAL-ONLY; for an invocation that summons, a
+    `summon` row would hand its cast to `castSummon`, which has no By This Axe
+    creatures). The first entry's rows are built ([DECISIONS.md](DECISIONS.md),
+    "The first invocation's rows ship"). Entries 2 to 5 each wait on vocabulary
+    of their own, and no row is authored for them until it exists:
+    - entry 5's blast: S5b, an `until` switch on an invocation-level locator
+      and `meta.rowsWhole`, so an entry writes none of its rows when any one
+      drops (built with whichever slice first needs it); its wall is an option
+      of the same pick group, so the entry also waits for S5d;
+    - a row's own count, range and Hit Dice bound (entry 4's), which needs
+      `rowsWhole`, since a missed bound drops the row; the spell-level count,
+      step and range are built;
+    - damage multiplied against a defender's kind (S5d, with a design step; a
+      kind the module has no key for is the Judge's case);
+    - an item an invocation makes, with riders on its wielder, and a row's own
+      duration (entry 2);
+    - a count from a roll for a summons, a frequency limit (entry 3), and a Hit
+      Dice pool for a summons (entry 4);
     - an attack throw then a save on one row, and an effect on a passed save,
-      or a recurring save whose pass restores what was taken.
+      or a recurring save whose pass restores what was taken (entry 4).
+
+    Owner questions: **Q2**, at S5d: entry 5's two readings the shelf marks
+    ambiguous, decided with the page open, and with them the two inferred
+    readings of entry 1 ([DECISIONS.md](DECISIONS.md), "The first invocation's
+    rows ship": the top level replaces the lower figure, and only completed
+    steps count). **Q3**, when entries 3 and 4 are scheduled: their open
+    readings, asked together.
 
     Movement, geometry, placement and materials stay in the imported
     description, as they do for every other tradition's spells;

@@ -270,11 +270,84 @@
             }
           ]
         },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "key": "wall",
+              "type": "wall",
+              "appliesTo": "area",
+              "lasts": "duration"
+            },
+            {
+              "key": "strike",
+              "type": "damage",
+              "appliesTo": "target",
+              "delivery": "none",
+              "lasts": "instant",
+              "saveEffect": "negates",
+              "from": [
+                {
+                  "into": "roll",
+                  "pattern": "suffers\\s*(\\d+\\s*d\\s*\\d+)"
+                },
+                {
+                  "into": "value",
+                  "on": "invocationLevel",
+                  "pairs": true,
+                  "pattern": "suffers\\s*(\\d+)\\s*d\\s*\\d+.*?Level\\s*(\\d+):\\s*The\\s*damage.*?increased\\s*to\\s*(\\d+)\\s*d.*?Level\\s*(\\d+):(?:(?!Level\\s*\\d).)*?damage.*?increased\\s*to\\s*(\\d+)\\s*d"
+                }
+              ]
+            }
+          ]
+        },
         "values": {
           "op": "effects",
           "specs": [
             {
               "corruption": "none"
+            },
+            {
+              "target": {
+                "model": "creature"
+              },
+              "from": [
+                {
+                  "into": "target.count",
+                  "articles": true,
+                  "pattern": "strike\\s*(an?)\\s*single"
+                },
+                {
+                  "into": "target.countStep.per",
+                  "on": "invocationLevel",
+                  "pairs": true,
+                  "pattern": "Level\\s*(\\d+):(?:(?!Level\\s*\\d).)*?plus\\s*(\\w+)\\s*creature\\s*per.*?Level\\s*(\\d+):(?:(?!Level\\s*\\d).)*?plus\\s*another\\s*(\\w+)\\s*creatures?\\s*per"
+                },
+                {
+                  "into": "target.countStep.every",
+                  "pattern": "creatures?\\s*per\\s*(\\d+)\\s*levels"
+                },
+                {
+                  "into": "target.range",
+                  "on": "invocationLevel",
+                  "pairs": true,
+                  "pattern": "extend\\s*more\\s*than\\s*(\\d+).*?Level\\s*(\\d+):(?:(?!Level\\s*\\d).)*?distance.*?increases\\s*to\\s*(\\d+)"
+                }
+              ]
+            },
+            {
+              "save": {
+                "effect": "negates",
+                "kind": "save",
+                "perTarget": true
+              },
+              "onMiss": "blank",
+              "from": [
+                {
+                  "into": "save.category",
+                  "pattern": "save\\s*versus\\s*(\\w+)"
+                }
+              ]
             }
           ]
         }
