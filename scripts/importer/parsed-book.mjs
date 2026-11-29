@@ -125,8 +125,8 @@ export async function parseDocument(doc, { book, src, bytes, title, placementPag
   for (const { id, recipe } of [...wallScenes].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))) {
     try {
       const traced = await trace(doc, recipe);
-      if (traced) walls[id] = { inputs: wallTraceInputs(recipe), walls: traced.walls, digest: traced.digest };
-      else console.warn(`acks-extras | ${book}: the walls of ${id} could not be rendered, so they are not saved`);
+      if (traced?.walls?.length) walls[id] = { inputs: wallTraceInputs(recipe), walls: traced.walls, digest: traced.digest };
+      else console.warn(`acks-extras | ${book}: the walls of ${id} could not be ${traced ? "found" : "rendered"}, so they are not saved`);
     } catch (err) {
       // A scene whose trace throws is left out, and a rebuild of it traces live and says why.
       console.warn(`acks-extras | ${book}: the walls of ${id} could not be saved`, err);

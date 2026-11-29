@@ -2472,15 +2472,20 @@ async function uploadBookPicture(doc, { stem, page, box, size, crop } = {}) {
 /**
  * A scene recipe's walls, traced off the Judge's own page or read from the
  * walls saved with the book's text (`sceneWallTrace`). Returns `{walls,
- * digest}` with the walls in page points, or null when a render failed or the
- * trace threw; the map is then made without walls. Rendered apart from the
- * picture, whose scale and cache differ.
+ * digest}` with the walls in page points, or null when a render failed, the
+ * trace threw or it found no wall at all (a recipe that asks for walls is on a
+ * plan that has them, so an empty trace is a failed one); the map is then made
+ * without walls. Rendered apart from the picture, whose scale and cache differ.
  */
 async function traceSceneWalls(doc, id, recipe) {
   try {
     const { traced, saved } = await sceneWallTrace(doc, id, recipe);
     if (!traced) {
       console.warn(`${MODULE_ID} | map ${id}: its walls could not be rendered; the map is made without them.`);
+      return null;
+    }
+    if (!traced.walls?.length) {
+      console.warn(`${MODULE_ID} | map ${id}: its walls ${saved ? "read from the saved text" : "traced"} hold no wall; the map takes none from this trace.`, traced.digest);
       return null;
     }
     console.log(`${MODULE_ID} | map ${id}: walls ${saved ? "read from the saved text" : "traced"}`, traced.digest);

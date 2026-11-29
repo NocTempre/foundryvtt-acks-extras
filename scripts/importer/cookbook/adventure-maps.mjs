@@ -1533,7 +1533,11 @@ async function bookAdventureSource(bookId, prior = new Map(), refused = [], trac
     for (const crop of storeyCrops(recipe)) storeys.push(await sceneMapPath(bookId, id, { ...recipe, crop }, grid?.pixelsPerPoint));
     const held = heldMapOf(id);
     const traced = recipe.walls ? await ctx.traceSceneWalls(ctx.sessionDocs.get(bookId).doc, id, recipe) : null;
-    if (recipe.walls && !traced) trace.failed++;
+    if (recipe.walls && !traced) {
+      trace.failed++;
+      // The stored map's walls stand over none: the map is left as the Adventure carried it.
+      if (prior.get(id)?.walls?.length) return prior.get(id);
+    }
     const built = await mapCreateData({
       bookId, id, recipe, ids, actors: standIns, tableOf, src: picture, folderId: null,
       fallbackName: row.name, grid, walls: traced?.walls ?? null, storeys,

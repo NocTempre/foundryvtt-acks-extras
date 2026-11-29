@@ -998,7 +998,7 @@ export async function traceRecipeWalls(doc, recipe) {
  */
 export async function sceneWallTrace(doc, id, recipe, trace = traceRecipeWalls) {
   const saved = await doc?.savedWalls?.(id, wallTraceInputs(recipe));
-  if (saved) return { traced: saved, saved: true };
+  if (saved?.walls?.length) return { traced: saved, saved: true };
   return { traced: await trace(doc, recipe), saved: false };
 }
 
