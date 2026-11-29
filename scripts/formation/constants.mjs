@@ -56,6 +56,24 @@ export function restEnforced() {
 }
 
 /**
+ * Whether the clock has reached the rest interval: rests are enforced, the
+ * interval is imported and above zero, and the turns since the last rest have
+ * come up to it. The party sheet's warning and the rest prompt both ask it; the
+ * prompt adds its own gates (the mode, a fight, a move).
+ * @param {{turnsSinceRest?: number}} clock
+ */
+export function restDueFor(clock) {
+  const interval = restInterval();
+  return restEnforced() && Number(interval) > 0 && (clock?.turnsSinceRest ?? 0) >= interval;
+}
+
+/**
+ * User flag holding, per formation id, the rest-prompt key the user last
+ * answered or closed: a scalar per party, so a write replaces and never merges.
+ */
+export const REST_PROMPT_FLAG = "restPrompt";
+
+/**
  * What a party token is on the map. `order`: a one-cell head with the marching
  * column drawn behind it along the ground it walked. `fixed`: whatever size the
  * Judge gives it, with nothing drawn. Lights shine from the bearers' places in

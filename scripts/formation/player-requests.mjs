@@ -16,7 +16,7 @@ import { DROWNING, FOOTINGS, paceStep } from "./crossing-logic.mjs";
 import { PACES } from "./climb-pace.mjs";
 import { OBSTACLES } from "./obstacles.mjs";
 import { addLight, addSpell, toggleLight, toggleShield } from "./turn-engine.mjs";
-import { activityLabel, lockPlan, reasonText, resolvePlanTurn, unlockPlan } from "./turn-plan.mjs";
+import { activityLabel, lockPlan, lockPlanMany, reasonText, resolvePlanTurn, unlockPlan } from "./turn-plan.mjs";
 import { turnActivity } from "../lib/turn-activities.mjs";
 import { formUp, getTemplate } from "./marching-templates.mjs";
 import { PARTY_PRESSES, PRESS_REFUSALS } from "./party-press.mjs";
@@ -248,6 +248,30 @@ async function crossingRunRelay(formation, user, payload) {
 }
 
 /**
+ * One choice for several of a seat's own members (`payload.actorIds`), locked in
+ * one write with one declaration line. An id the seat does not own is dropped,
+ * and a request made for another turn than the clock's is dropped whole. A
+ * member the party's state now refuses is told to the asking seat alone, and the
+ * rest still lock.
+ */
+async function planMany(formation, user, payload) {
+  if (typeof payload.key !== "string" || !turnActivity(payload.key)) return;
+  if (payload.turn !== undefined && payload.turn !== formation.clock?.turnsTotal) return;
+  const ids = [...new Set(payload.actorIds)].filter((id) => typeof id === "string" && userOwnsMember(formation, user, id));
+  if (!ids.length) return;
+  const { locked, refused } = await lockPlanMany(formation, ids, { key: payload.key, by: user.id });
+  for (const { actorId, reason } of refused) {
+    const said = reasonText(reason, game.actors.get(actorId));
+    if (said) await ChatMessage.create({ content: foundry.utils.escapeHTML(said), whisper: [user.id], speaker: { alias: formation.name ?? "" } });
+  }
+  if (!locked.length) return;
+  await announceDeclaration(formation, user, loc("plan.request.lock", {
+    name: locked.map(({ actorId }) => foundry.utils.escapeHTML(game.actors.get(actorId)?.name ?? "?")).join(", "),
+    activity: foundry.utils.escapeHTML(activityLabel(payload.key)),
+  }));
+}
+
+/**
  * Execute a validated request on the GM client. A crossing or party press
  * request answers `{ok, refused?}`, which the relay carries back to the
  * requesting seat; every other kind answers nothing.
@@ -288,6 +312,7 @@ async function executeRequest(formation, user, type, payload) {
 
     /* --- The turn plan: a player chooses for their own character --- */
     case "plan": {
+      if (Array.isArray(payload.actorIds)) return planMany(formation, user, payload);
       if (!userOwnsMember(formation, user, payload.actorId)) return;
       const name = foundry.utils.escapeHTML(game.actors.get(payload.actorId)?.name ?? "?");
       if (payload.unlock) {

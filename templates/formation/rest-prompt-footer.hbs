@@ -1,0 +1,13 @@
+{{!-- The rest prompt's buttons, a part of their own so they stay pinned below the scrolling body. Lock needs a
+      ticked box: the window's change listener keeps the disabled state in step with the boxes. --}}
+<footer class="form-footer acks-extras-rest-footer">
+  <button type="button" data-action="dismiss">{{localize "ACKS-FORMATION.restPrompt.notNow"}}</button>
+  {{#if judge}}
+    <button type="button" data-action="restTurn" data-tooltip="{{localize 'ACKS-FORMATION.app.restTurnHint'}}">
+      <i class="fa-solid fa-campfire" inert></i> {{localize "ACKS-FORMATION.frame.pill.restTurn"}}
+    </button>
+  {{/if}}
+  <button type="button" class="acks-btn" data-action="rest" data-needs-tick data-tooltip="{{localize 'ACKS-FORMATION.restPrompt.tip.rest'}}" {{#unless anyTicked}}disabled{{/unless}}>
+    <i class="fa-solid fa-campfire" inert></i> {{#if judge}}{{localize "ACKS-FORMATION.restPrompt.restTicked"}}{{else}}{{localize "ACKS-FORMATION.restPrompt.rest"}}{{/if}}
+  </button>
+</footer>

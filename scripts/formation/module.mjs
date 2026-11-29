@@ -174,6 +174,7 @@ import { registerFormationRepairChecks } from "./repair-checks.mjs";
 import { endFallenSummon, registerPartyRoster } from "./party-roster.mjs";
 import { registerFormationActivities } from "./turn-plan.mjs";
 import { registerThrowActivities, registerThrowSocket } from "./turn-throw.mjs";
+import { installRestPrompt } from "./rest-prompt.mjs";
 import {
   clearStock, hexStockView, installHexStockCardActions, placeFromPoint, readStock, stockFromInputs, surveyHex, trueHexOf, writeStock,
 } from "./hex-stock-run.mjs";
@@ -762,6 +763,7 @@ Hooks.once("ready", () => {
   registerRequestSocket();
   registerTrapZoneSocket();
   registerThrowSocket();
+  installRestPrompt();
   // Index the skill ladders the importer imported.
   initLadders();
   // A party holed up in a city has no movement to read, so its stay is

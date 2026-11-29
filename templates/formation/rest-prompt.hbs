@@ -1,0 +1,19 @@
+{{!-- The rest prompt's body: the turns since the party rested, and one row for each member the seat answers for,
+      with its state and a box to tick. A Judge's rows also say which seat answers for the member. The part root is
+      the scroller; the buttons are the footer part. --}}
+<div class="acks-extras-rest-body">
+  <p class="acks-extras-rest-line" data-tooltip-text="{{lineTip}}">{{line}}</p>
+  <ul class="acks-extras-rest-rows">
+    {{#each rows}}
+      <li class="acks-extras-rest-row{{#if disabled}} is-disabled{{/if}}">
+        <label class="acks-extras-rest-pick">
+          <input type="checkbox" data-tick="{{actorId}}" {{#if ticked}}checked{{/if}} {{#if disabled}}disabled{{/if}}>
+          <span class="acks-extras-rest-name">{{name}}</span>
+        </label>
+        <span class="acks-extras-rest-state"{{#if tip}} data-tooltip-text="{{tip}}"{{/if}}>{{state}}</span>
+        {{#if seat}}<span class="acks-extras-rest-seat">{{seat}}</span>{{/if}}
+        {{#if note}}<span class="acks-extras-rest-note">{{note}}</span>{{/if}}
+      </li>
+    {{/each}}
+  </ul>
+</div>

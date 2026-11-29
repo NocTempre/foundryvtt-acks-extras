@@ -1002,6 +1002,18 @@ Supersedes in part "The Camp's rung menus set a ladder by hand" (2026-11-27), wh
 
 **Cost.** A term needs the abilities import. Without it a swim by a holder, a precarious or charging landing by an acrobat and a contortionist's wiggle refuse until a Judge adds a row to the ability.
 
+## 2026-11-28 — The rest prompt (T-0051)
+
+**Ruled.** The owner, 2026-11-28: "A: a prompt for each seat owning a member"; "All recommended". Example: Ana owns two members and Bo one; at the interval each gets a prompt for their own, and Ana's Rest locks her two and rests nobody else's.
+- Each client derives the prompt from the clock it already reads (`rest-prompt.mjs` `evaluateRestPrompts`): a delve, the imported interval reached (`constants.mjs` `restDueFor`), no fight, no move this turn. Nothing is sent to open it, so a late join or a reload finds it. It is shown once for each interval (`restPromptKey`, the turn the party last rested on), and a seat that answered or closed it is not asked again for that interval (user flag `restPrompt`, one scalar per party).
+- Rest is the turn plan's lock and nothing else. The prompt sends `plan` with `actorIds`, never `rest`, which rests the whole party; only Turn and Rest resolve the plan (2026-11-11 stands), nothing is pre-locked, and the last lock spends no turn.
+- A seat is asked when it owns a member who takes part; a Judge always, for every member, with a member nobody present owns ticked to start. A press by a Judge who is not the active Judge is asked of the active one by user, with the turn seen.
+- Locks write only their own `turnPlan.<actorId>` (`turn-plan.mjs` `writeEntries`), so two seats pressing at once keep both entries. Only resolution writes the plan whole.
+
+**Rejected.** A held-open poll. One seat's Rest resting the whole party. A Rest default on every member (2026-11-11). A prompt in a city, which counts the turns but has no plan.
+
+**Cost.** A client that was closed for the whole interval is asked once on joining, since what a seat answered is remembered per client.
+
 ## 2026-11-28 — An assisted member throws at the assisting mountaineer's level
 
 **Ruled.** The owner, 2026-11-18, on whose level an assisted member throws on a rappel and a crawl: "Mountaineer's level". A member assisted by a mountaineer throws on the imported Climbing ladder at that mountaineer's level (RR ch. 3, Mountaineering, p. 115), with their own conditions, the Judge's modifier and, where they hold Climbing, their pace. RR ch. 6's two sentences that give the member's own level (p. 269) are not followed. Example: a member of level 2 assisted by a mountaineer of level 5 throws the figure the Climbing ladder gives at level 5.

@@ -138,14 +138,6 @@ leave the module; the rest are inventoried" (2026-09-02).
 - **The night, and what a night restores.** The night's fatigue and
   armoured-sleep clocks are built (`lib/fatigue.mjs`, `formation/rest.mjs`).
   Missing, cut into slices (T-0051, re-cut 2026-11-28):
-  - *A rest prompt in the dungeon* (`topic/rest-recovery`, `implementer` after
-    a design board): when the turn count reaches the imported rest interval,
-    each seat owning a member and the Judge get a prompt whose Rest locks Rest
-    for that seat's members through the plan relay. No held-open poll is
-    needed: lib `executeAsUser` and the turn plan's Rest already collect per
-    member. Needs first: the owner's pick between this, one seat's Rest
-    resting the whole party, or no prompt (the warning and the plan's Rest
-    standing). The re-cut picks the per-seat prompt.
   - *Camp rows left open*: a city camp's night restores nothing (only the
     casting strip's bed does); slumbering's `lost` list lacks "attacked", so
     noise ends it only by Wake all; the surprise roll does not skip a sleeper.

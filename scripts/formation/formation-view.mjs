@@ -7,6 +7,7 @@ import {
   FORMATION_DOC,
   LIGHT_SOURCES,
   PARTY_TOKEN_SHAPES,
+  restDueFor,
   restEnforced,
   restInterval,
   ROLE_HINTS,
@@ -727,7 +728,7 @@ export function buildWarnings(formation, speed) {
   const restOwed = !journeying && restEnforced();
   if (restOwed && formation.clock.winded) {
     warnings.push(game.i18n.localize("ACKS-FORMATION.warnings.winded"));
-  } else if (restOwed && restInterval() != null && formation.clock.turnsSinceRest >= restInterval()) {
+  } else if (restOwed && restDueFor(formation.clock)) {
     warnings.push(game.i18n.format("ACKS-FORMATION.warnings.restDue", { n: formation.clock.turnsSinceRest, max: restInterval() }));
   }
   if (speed <= 0 && formation.members.length) {

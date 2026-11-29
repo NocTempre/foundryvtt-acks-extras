@@ -36,7 +36,6 @@ import {
   partyRest,
   registerTurnActivity,
   turnActivity,
-  unlockActivity,
 } from "../lib/turn-activities.mjs";
 import { cancelForMove, lockForJudge, lockForMember, memberBlock, queueGroup, runPlanRound, runPlanTurn } from "./turn-plan-logic.mjs";
 import { getFormation, getMemberActor, getPartyActor, isDown, isHurried, memberActorById, realMembers } from "./formation-model.mjs";
@@ -88,6 +87,30 @@ async function writePlan(formation, plan) {
   const update = Object.keys(plan ?? {}).length
     ? { [`flags.${MODULE_ID}.${PLAN_FLAG}`]: foundry.data.operators.ForcedReplacement.create(plan) }
     : { [`flags.${MODULE_ID}.${PLAN_FLAG}`]: unset() };
+  await actor.update(update);
+  return true;
+}
+
+/**
+ * Write only the entries named, each at its own path under the plan flag and in
+ * one update, so a lock another seat makes at the same time keeps its entry
+ * (`writePlan` replaces the whole flag). An entry replaces what was stored for
+ * that member outright; a null removes it. Nothing is written for an entry
+ * already as stored.
+ * @param {object} formation
+ * @param {Object<string, object|null>} entries Actor id to the entry to store, or null to remove.
+ * @returns {Promise<boolean>} whether a write was made
+ */
+async function writeEntries(formation, entries) {
+  const actor = getPartyActor(formation);
+  if (!actor || !game.user.isGM) return false;
+  const stored = actor.getFlag(MODULE_ID, PLAN_FLAG) ?? {};
+  const update = {};
+  for (const [id, entry] of Object.entries(entries)) {
+    if (entry == null ? !(id in stored) : JSON.stringify(stored[id]) === JSON.stringify(entry)) continue;
+    update[`flags.${MODULE_ID}.${PLAN_FLAG}.${id}`] = entry == null ? unset() : foundry.data.operators.ForcedReplacement.create(entry);
+  }
+  if (!Object.keys(update).length) return false;
   await actor.update(update);
   return true;
 }
@@ -250,8 +273,29 @@ export function planRefusal(formation, request) {
 export async function lockPlan(formation, request) {
   const result = lockAgainst(formation, readPlan(formation), request);
   if (!result.ok) return result;
-  await writePlan(formation, result.plan);
+  await writeEntries(formation, { [request.actorId]: result.entry });
   return { ok: true, entry: result.entry };
+}
+
+/**
+ * Lock one choice for several members, on a GM client, in one write. Each is
+ * decided as `lockPlan` decides it, and a refusal stands for its member alone.
+ * @param {object} formation
+ * @param {string[]} actorIds
+ * @param {{key: string, option?: string|null, by?: string|null}} choice
+ * @returns {Promise<{locked: {actorId: string, entry: object}[], refused: {actorId: string, reason: string, missing: string[]}[]}>}
+ */
+export async function lockPlanMany(formation, actorIds, { key, option = null, by = null }) {
+  const plan = readPlan(formation);
+  const locked = [];
+  const refused = [];
+  for (const actorId of actorIds) {
+    const result = lockAgainst(formation, plan, { actorId, key, option, by });
+    if (result.ok) locked.push({ actorId, entry: result.entry });
+    else refused.push({ actorId, reason: result.reason, missing: result.missing });
+  }
+  await writeEntries(formation, Object.fromEntries(locked.map(({ actorId, entry }) => [actorId, entry])));
+  return { locked, refused };
 }
 
 /**
@@ -278,13 +322,13 @@ export async function lockPlanAsJudge(formation, request) {
     },
   );
   if (!result.ok) return result;
-  await writePlan(formation, result.plan);
+  await writeEntries(formation, { [request.actorId]: result.entry });
   return { ok: true, entry: result.entry, warned: result.warned };
 }
 
 /** Take a member's entry out of the stored plan, on a GM client: they keep watch again. */
 export async function unlockPlan(formation, actorId) {
-  return writePlan(formation, unlockActivity(readPlan(formation), actorId));
+  return writeEntries(formation, { [actorId]: null });
 }
 
 /* -------------------------------------------- */
@@ -292,7 +336,7 @@ export async function unlockPlan(formation, actorId) {
 /* -------------------------------------------- */
 
 /** The members who take part in the turn: in the party, not left behind, detached or down. */
-function takingPart(formation) {
+export function takingPart(formation) {
   return realMembers(formation)
     .filter((m) => !m.left && !m.detached)
     .filter((m) => {
