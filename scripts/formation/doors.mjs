@@ -160,7 +160,9 @@ export const doorRow = (key) => (typeof key === "string" && key ? doorRows().fin
 
 /**
  * Read a door's ACKS state. Absent flags read as a plain, unspiked door with no
- * construction picked: `kind` is the key of an imported row, or null.
+ * construction picked: `kind` is the key of an imported row, or null, and
+ * `chosenKind` is the key as stored, whether or not a row answers to it ("" for
+ * none), so a choice with no row to read stays distinct from no choice.
  */
 export function doorState(wall) {
   const f = wall?.getFlag?.(MODULE_ID, DOOR_FLAG) ?? wall?.flags?.[MODULE_ID]?.[DOOR_FLAG] ?? {};
@@ -171,6 +173,7 @@ export function doorState(wall) {
     wedged: !!f.wedged,
     evil: !!f.evil,
     kind: doorRow(f.kind) ? f.kind : null,
+    chosenKind: typeof f.kind === "string" ? f.kind : "",
     jammed: !!f.jammed, // a pick broken off in the lock
     batteredTurns: Math.max(0, Number(f.batteredTurns) || 0),
     // The keys that unlock it, as a container's record lists them: `{uuid, name, source}`.

@@ -275,7 +275,8 @@ function registerBatter(key, round) {
     options: (_actor, ctx) => among(ctx).map(optionOf),
     turns: (_actor, option) => (round ? 1 : batterTurns(batterPlan(option.wall))),
     blocked: (_actor, option) => {
-      if (!doorState(option.wall).kind) return "door:noKind";
+      // The stored choice decides "not set": a choice no row answers to stays blank, its page in the tooltip.
+      if (!doorState(option.wall).chosenKind) return "door:noKind";
       return batterPlan(option.wall).reason === "tooSolid" ? "door:tooSolid" : null;
     },
     figure: (_actor, option) => batterFigure(batterPlan(option.wall)),
