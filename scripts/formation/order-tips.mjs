@@ -11,7 +11,8 @@ import { makeLoc } from "../lib/util.mjs";
 import { VISION_MODES, senseCite } from "../lib/senses.mjs";
 import { rideLabel, rideOf } from "./conveyance.mjs";
 
-const loc = makeLoc("ACKS-FORMATION.app.orderTip");
+const say = makeLoc("ACKS-FORMATION");
+const loc = (key, data) => say(`app.orderTip.${key}`, data);
 
 /** The carrier's row of `carriedLoad` for this member, or null where they carry none of the downed. */
 export function loadedCarrier(load, member, actor) {
