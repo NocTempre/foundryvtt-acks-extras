@@ -19,6 +19,7 @@ import { printKey } from "../importer/printed-name.mjs";
 import { numOrNull } from "../lib/util.mjs";
 import { blankLoyaltyCite } from "../lib/score-bounds.mjs";
 import { damageTypeOf, extraordinaryOf } from "../lib/damage-type.mjs";
+import { isNaturalMark } from "../lib/vocab.mjs";
 import { FLAG_EXTRAS, MODULE_ID } from "./constants.mjs";
 
 /**
@@ -146,7 +147,7 @@ export function attackRowOf(weapon, damageLabel) {
     name: weapon.name,
     damage: weapon.system?.damage?.base?.formula ?? weapon.system?.damage?.formula ?? "",
     damageType: damageLabel(damageTypeOf(weapon)),
-    natural: !!weapon.flags?.[MODULE_ID]?.naturalWeapon,
+    natural: isNaturalMark(weapon.flags?.[MODULE_ID]?.naturalWeapon),
     extraordinary: extraordinaryOf(weapon),
     // The weapon's own damage bonus, which core adds to every roll beside the creature's modifier.
     bonusDamage: Number(weapon.system?.bonus?.damage) || 0,

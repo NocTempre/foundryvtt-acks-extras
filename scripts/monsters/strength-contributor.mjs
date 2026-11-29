@@ -25,14 +25,12 @@ import { MODULE_ID } from "./constants.mjs";
 import { strengthAttackBonus } from "./strength-attack.mjs";
 import { abilityMod, enteredScore } from "../lib/actor-read.mjs";
 import { formulaAverage } from "../lib/dice-bounds.mjs";
+import { WIELDED_WEAPON } from "../lib/vocab.mjs";
 import { addAttackContributor } from "../lib/patches/attack-throw.mjs";
 
 /** The system's attack kinds, as its `ATTACK_TYPE` spells them. */
 const MELEE = "melee";
 const THROWN = "thrown";
-
-/** The `naturalWeapon` mark of an arm a monster wields. */
-const WIELDED = "weapon";
 
 /** A number as text without a float tail (`3.5`, `7`). */
 const figure = (n) => String(Math.round(n * 100) / 100);
@@ -48,7 +46,7 @@ function rowFor(ctx) {
   const score = enteredScore(actor, "str");
   if (score === null || !weapon) return null;
   const mark = weapon.getFlag?.(MODULE_ID, "naturalWeapon") ?? weapon.flags?.[MODULE_ID]?.naturalWeapon ?? "";
-  if (mark === WIELDED) {
+  if (mark === WIELDED_WEAPON) {
     const value = abilityMod(actor, "str");
     if (!Number.isFinite(value)) return null;
     return { label: game.i18n.format("ACKS-MONSTERS.strength.wielded", { score, cite: game.i18n.localize("ACKS-MONSTERS.strength.page") }), value };

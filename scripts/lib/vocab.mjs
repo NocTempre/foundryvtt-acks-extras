@@ -266,6 +266,15 @@ export const NATURAL_WEAPONS = {
   envelopment: { label: "Envelopment" },
 };
 
+/** The `NATURAL_WEAPONS` key of a manufactured weapon a monster wields: an arm that is no natural attack. */
+export const WIELDED_WEAPON = "weapon";
+
+/**
+ * Whether a `naturalWeapon` mark names a natural attack. A blank mark and the
+ * wielded-weapon mark do not.
+ */
+export const isNaturalMark = (mark) => !!mark && mark !== WIELDED_WEAPON;
+
 /** Vision capabilities (MM Overview pp.12–13). */
 export const VISION_TYPES = {
   standard: { label: "Standard" },

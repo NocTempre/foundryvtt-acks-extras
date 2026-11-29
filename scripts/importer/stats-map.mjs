@@ -12,6 +12,7 @@ import { hdFormula } from "../lib/actor-read.mjs";
 import { parseEncounterLine, appearingFormula } from "../lib/encounter-line.mjs";
 import { SIZE_ORDER } from "../monsters/natural-weapons.mjs";
 import { weaponBaseDamage } from "../lib/damage-type.mjs";
+import { isNaturalMark } from "../lib/vocab.mjs";
 import { MODULE_ID, DEFAULT_IMG } from "./constants.mjs";
 
 const TYPE_KEYS = ["animal", "beastman", "construct", "enchanted", "giant", "humanoid", "incarnation", "monstrosity", "ooze", "plant", "undead", "vermin"];
@@ -330,7 +331,7 @@ export function mapPairs(pairs, { proficiency = namesakeAbility, naturalDamage =
         system: {
           description: "",
           // The type and the mark ride on the system's own fields; an unread mark (null) writes nothing.
-          damage: weaponBaseDamage(dmg, damageType, nw ? extraNatural === true : false),
+          damage: weaponBaseDamage(dmg, damageType, isNaturalMark(nw) ? extraNatural === true : false),
           bonus: 0,
           melee: true,
           missile: false,
