@@ -1,0 +1,1 @@
+- **The figures rail's tooltips keep their lines.** On a party's sheet (Actors sidebar → the party actor → its sheet → the figures rail) the Supplies tip lists one item carried per line and the Mouths tip puts who is not counted on a second line, where both ran together on one line.

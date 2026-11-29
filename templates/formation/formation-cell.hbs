@@ -7,13 +7,13 @@
 {{#if action}}
 <button type="button" class="acks-extras-party-sheet__cell{{#if cls}} {{cls}}{{/if}}" data-action="{{action}}"
         {{#if tab}}data-tab="{{tab}}"{{/if}} {{#if save}}data-save="{{save}}"{{/if}} {{#if check}}data-check="{{check}}"{{/if}}
-        data-tooltip-text="{{#if tip}}{{tip}}{{else}}{{title}}{{/if}}" aria-label="{{title}}"{{#if toggle}} aria-pressed="{{#if on}}true{{else}}false{{/if}}"{{/if}}>
+        data-tooltip-text="{{#if tip}}{{tip}}{{else}}{{title}}{{/if}}" data-tooltip-class="acks-extras-camp-tip" aria-label="{{title}}"{{#if toggle}} aria-pressed="{{#if on}}true{{else}}false{{/if}}"{{/if}}>
   <i class="{{icon}} acks-extras-party-sheet__cell-glyph" inert></i>
   {{#if short}}<span class="acks-extras-party-sheet__cell-short" aria-hidden="true">{{short}}</span>{{/if}}
   {{#if sub}}<span class="acks-extras-party-sheet__cell-sub acks-nums" aria-hidden="true">{{sub}}</span>{{/if}}
 </button>
 {{else}}
-<span class="acks-extras-party-sheet__cell is-reading{{#if cls}} {{cls}}{{/if}}" data-tooltip-text="{{#if tip}}{{tip}}{{else}}{{title}}{{/if}}">
+<span class="acks-extras-party-sheet__cell is-reading{{#if cls}} {{cls}}{{/if}}" data-tooltip-text="{{#if tip}}{{tip}}{{else}}{{title}}{{/if}}" data-tooltip-class="acks-extras-camp-tip">
   <i class="{{icon}} acks-extras-party-sheet__cell-glyph" inert></i>
   {{#if sub}}<span class="acks-extras-party-sheet__cell-sub acks-nums" aria-hidden="true">{{sub}}</span>{{/if}}
   <span class="acks-sr-only">{{title}}</span>

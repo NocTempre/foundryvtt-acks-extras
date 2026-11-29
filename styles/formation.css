@@ -3898,7 +3898,7 @@
   color: var(--acks-danger-ink);
 }
 
-/* The parts of the Food and Water figures are one line each. */
+/* A figure's parts are one line each: the camp's Food and Water, and every rail cell's tip. */
 #tooltip.acks-extras-camp-tip {
   white-space: pre-line;
 }
