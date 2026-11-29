@@ -519,7 +519,7 @@ function followLevel(actor, classItem, changes, level, past = null) {
 async function settleLevelWrite(actor, s) {
   const classItem = await classForActorAsync(actor);
   if (!classItem || levelOf(actor) !== s.level) return;
-  const { getProperty, setProperty, flattenObject } = foundry.utils;
+  const { setProperty, flattenObject } = foundry.utils;
   const out = {};
   if (s.capped && s.level === s.held && s.writtenXp !== undefined && earnsExperience(actor) && Number(actor.system?.details?.xp?.value) === Number(s.writtenXp)) {
     const { value, lost } = capXpGain(s.xp, Number(s.writtenXp) || 0, xpCeiling(classItem.system, s.held));
@@ -528,8 +528,7 @@ async function settleLevelWrite(actor, s) {
       ui.notifications?.info(game.i18n.format(`${LANG_PREFIX}.levelup.capped`, { name: actor.name, xp: value, lost }));
     }
   }
-  const flagPath = `flags.${MODULE_ID}.${FLAG_CLASSES}`;
-  if (s.follow && getProperty(actor, `${flagPath}.appliedLevel`) === undefined) {
+  if (s.follow) {
     const own = (path) => path in s.written && !sameValue(s.written[path], s.before[path]);
     followLevel(actor, classItem, out, s.level, { own, held: s.held, xp: s.xp });
   }
