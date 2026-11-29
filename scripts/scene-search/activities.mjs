@@ -40,7 +40,7 @@ const seams = { checks: null, postRoll: null, reveal: null, pot: null, planBy: n
  * @param {object} deps
  * @param {{PARTY_CHECKS: object, resolveCheck: Function, rollCheckFor: Function, citeOf?: Function}} deps.checks `formation/party-rolls.mjs`, and `abilities/ability-rolls.mjs` `citeOf`
  * @param {(card: {formation: object, actor: object, key: string, layer: string, rolled: object|null, outcome: object}) => *} [deps.postRoll] posts the Judges' card
- * @param {((wall: object) => *)|null} [deps.reveal] `revealSecretDoor`, once it exists
+ * @param {((wall: object) => *)|null} [deps.reveal] `revealSecretDoor`: shows the wall a found exit names
  * @param {((uuid: string) => object|null)|null} [deps.pot] finds a pot pile by uuid (`fromUuidSync` by default)
  * @param {((formation: object, actorId: string) => string|null)|null} [deps.planBy] the id of the user who locked a member's plan entry (the turn plan's `by`)
  * @param {((pile: object, only: {cardIds: string[]}) => Promise<number>)|null} [deps.takeOff] treasure's `takeOffBodies`: takes the goods of the lots a check found off the bodies that carried them

@@ -12,9 +12,9 @@
  * The formation registers the delve's own activities (RR ch. 6): the two
  * searches, listening and bashing as group checks rolled once per turn on one
  * card for the members who chose them; the two Trapbreaking columns against a
- * trap the party has found; battering; and Rest. Each answers a length of one
- * turn except battering, whose length is not imported (ROADMAP §6), so it
- * cannot lock.
+ * trap the party has found; and Rest. Each answers a length of one turn. A door
+ * within reach is the choices of `door-plan.mjs`, listed under the door's name,
+ * and a secret door is listed to a Judge only.
  *
  * The Advance turn and Rest presses resolve the plan (`resolvePlanTurn`), in
  * `runPlanTurn`'s order: the clock spends the turn once and every roll after it
@@ -43,6 +43,8 @@ import { PARTY_CHECKS, resolveCheck, rollPartyCheck } from "./party-rolls.mjs";
 import { advanceTurns, hasEndurance, postNotesCard } from "./turn-engine.mjs";
 import { attemptDisarm, disarmGate, disarmRefusal, knownPlacementsNear } from "./trap-zone.mjs";
 import { postThrowCard } from "./turn-throw.mjs";
+import { DOOR_ORDER, doorRefusalHeld, flushDoorGroup, isDoorGroup, postDoorsCard } from "./door-plan.mjs";
+import { seatOf } from "./door-reach.mjs";
 
 /** The party actor's flag holding the plan. */
 export const PLAN_FLAG = "turnPlan";
@@ -59,9 +61,6 @@ const GROUP_CHECKS = Object.freeze({
 
 /** The two Trapbreaking columns, by activity key. */
 const TRAPBREAKS = Object.freeze({ trapbreakHasty: "hasty", trapbreakMethodical: "methodical" });
-
-/** The activity battering a door down registers under. */
-export const BATTER_KEY = "batter";
 
 /* -------------------------------------------- */
 /*  Storage                                     */
@@ -205,15 +204,6 @@ export function registerFormationActivities() {
   for (const [key, pace] of Object.entries(GROUP_CHECKS)) registerGroupCheck(key, pace);
   for (const [key, mode] of Object.entries(TRAPBREAKS)) registerTrapbreak(key, mode);
   registerTurnActivity({
-    key: BATTER_KEY,
-    pace: "methodical",
-    label: "ACKS-FORMATION.plan.activity.batter",
-    options: () => [{}],
-    // The length is the door's printed figure, which no import reads: the choice cannot lock.
-    turns: () => null,
-    resolve: () => ({ done: BATTER_KEY }),
-  });
-  registerTurnActivity({
     key: REST_KEY,
     pace: "methodical",
     label: "ACKS-FORMATION.plan.activity.rest",
@@ -243,12 +233,21 @@ function memberState(formation, actorId) {
   };
 }
 
+/**
+ * The context a lock's registrants read: the party, the member, the plan so far
+ * and the seat the lock is for. A relayed lock runs on a Judge's client, so the
+ * locker's own seat (`by`) decides what is listed to it, a secret door included.
+ */
+function lockCtx(formation, member, by, plan = readPlan(formation)) {
+  return { formation, member, plan, user: seatOf(by ?? null) };
+}
+
 /** The lock against a plan, written nowhere. */
 function lockAgainst(formation, plan, { actorId, key, option = null, by = null }) {
   const { actor, state } = memberState(formation, actorId);
   return lockForMember(
     plan,
-    { actorId, actor, key, option, by, usedThisTurn: usedThisTurn(formation), ctx: { formation, member: state.member } },
+    { actorId, actor, key, option, by, usedThisTurn: usedThisTurn(formation), ctx: lockCtx(formation, state.member, by, plan) },
     state,
   );
 }
@@ -312,13 +311,13 @@ export async function lockPlanAsJudge(formation, request) {
   const { actor, state } = memberState(formation, request.actorId);
   const result = lockForJudge(
     readPlan(formation),
-    { ...request, actor, usedThisTurn: usedThisTurn(formation), ctx: { formation, member: state.member } },
+    { ...request, actor, usedThisTurn: usedThisTurn(formation), ctx: lockCtx(formation, state.member, request.by) },
     state,
     {
-      offered: actor ? offeredActivities(actor, { formation, member: state.member }) : [],
+      offered: actor ? offeredActivities(actor, lockCtx(formation, state.member, request.by)) : [],
       said: (reason) => reasonText(reason, actor),
       held: (reason, asked) =>
-        judgeTrapRefusal(reason, asked.key, actor, knownPlacementsNear(formation).find((p) => p.uuid === asked.option) ?? null),
+        judgeTrapRefusal(reason, asked.key, actor, knownPlacementsNear(formation).find((p) => p.uuid === asked.option) ?? null) ?? doorRefusalHeld(reason),
     },
   );
   if (!result.ok) return result;
@@ -379,6 +378,7 @@ export async function resolvePlanTurn(formation, { resting = false } = {}) {
   });
   await postUnresolved(formation, outcome.results);
   await postThrowCard(formation, outcome.results);
+  await postDoorsCard(formation, outcome.results, outcome.flushed);
   return { ...outcome, round };
 }
 
@@ -412,6 +412,7 @@ export async function resolvePlanRound(formation) {
   });
   await postUnresolved(formation, outcome.results);
   await postThrowCard(formation, outcome.results);
+  await postDoorsCard(formation, outcome.results, outcome.flushed);
   return outcome;
 }
 
@@ -419,7 +420,9 @@ export async function resolvePlanRound(formation) {
 async function flushGroups(formation, groups) {
   const rolled = {};
   for (const [checkKey, only] of groups) {
-    rolled[checkKey] = await rollPartyCheck(formation, checkKey, { only, spend: false });
+    rolled[checkKey] = isDoorGroup(checkKey)
+      ? await flushDoorGroup(formation, checkKey, only)
+      : await rollPartyCheck(formation, checkKey, { only, spend: false });
   }
   return rolled;
 }
@@ -554,10 +557,13 @@ export function reasonText(reason, actor = null) {
  * option names its target as the Trapbreaking dialog does (a trap thing by its
  * place's name, a wall and a zone by their kind); any other option whose
  * registrant gave it a string `label` shows that, localized when it is a lang key
- * that exists and as text otherwise (a name assembled at render).
+ * that exists and as text otherwise (a name assembled at render). An option with
+ * a `group` (a door's name) names it as the Trapbreaking target is named.
  */
 export function optionLabel(row) {
   const base = activityLabel(row.key);
+  const group = row.option?.group;
+  if (typeof group === "string" && group) return `${base} (${group})`;
   const kind = row.option?.kind;
   if (kind) {
     const target = kind === "wall" ? loc("traps.targetWall") : kind === "thing" ? loc("traps.targetThing", { place: row.option.place ?? "" }) : loc("traps.targetZone");
@@ -569,6 +575,23 @@ export function optionLabel(row) {
 }
 
 /**
+ * The words a public declaration names a locked choice by: the activity, and the
+ * door's name where the choice is at a door, read from a listing that is no
+ * Judge's, so a secret door's name is never in it.
+ * @param {object} formation
+ * @param {{actorId: string, key: string, option?: string|null}} request
+ * @returns {string}
+ */
+export function declaredActivity(formation, { actorId, key, option = null }) {
+  const actor = game.actors.get(actorId);
+  const member = memberOf(formation, actorId);
+  if (!actor || !member) return activityLabel(key);
+  const rows = offeredActivities(actor, { formation, member, plan: readPlan(formation), user: { isGM: false } });
+  const row = rows.find((r) => r.key === key && (r.option?.id ?? null) === (option ?? null));
+  return row?.option?.group ? optionLabel(row) : activityLabel(key);
+}
+
+/**
  * The Turn plan section on the Dungeon tab: one row per member, what they have
  * locked or that they keep watch, what stops them choosing, and the choices
  * they have, for the seats that may choose for them.
@@ -576,7 +599,7 @@ export function optionLabel(row) {
  */
 export function planView(formation) {
   const plan = readPlan(formation);
-  const ctx = { formation };
+  const ctx = { formation, plan, user: game.user, doorMemo: new Map() };
   const rows = realMembers(formation).map((member) => {
     const actor = getMemberActor(member);
     const owned = actor?.testUserPermission?.(game.user, "OWNER") ?? false;
@@ -592,14 +615,20 @@ export function planView(formation) {
       block: blockId ? reasonText(blockId, actor) : null,
       entry: null,
       options: [],
+      groups: [],
+      hasChoices: false,
     };
     if (entry) {
       const done = entry.resolvedTurn != null;
       const by = entry.by ? game.users.get(entry.by)?.name ?? "" : "";
       const chosen = actor ? offered().find((row) => row.key === entry.key && (row.option?.id ?? "") === (entry.option ?? "")) : null;
+      // A door's name and figure come from the viewer's own listing, never from the stored door: a seat that is not listed the door reads the activity alone.
+      const figure = chosen?.option?.group ? turnActivity(entry.key)?.figure?.(actor, chosen.option, ctx) ?? null : null;
       view.entry = {
         // A choice that carries a tip of its own (an ability throw) is named by its option; the others by their activity.
         label: chosen?.option?.tip ? optionLabel(chosen) : activityLabel(entry.key),
+        where: chosen?.option?.group ?? "",
+        figure,
         done,
         remaining: entry.remaining,
         turns: entry.turns,
@@ -618,16 +647,27 @@ export function planView(formation) {
     // length stays out of reach for every seat.
     const judge = game.user.isGM;
     if (actor && view.canControl && (!blockId || judge)) {
-      view.options = offered().map((row) => {
+      const doorRank = (key) => DOOR_ORDER.indexOf(key);
+      const choices = offered().map((row) => {
         const why = row.blocked ? reasonText(row.blocked.reason, actor) : null;
+        // Inside a door's group its name is the group's, so the option says the act alone.
+        const name = row.option?.group ? activityLabel(row.key) : optionLabel(row);
         return {
+          group: row.option?.group ?? "",
+          key: row.key,
           value: `${row.key}|${row.option?.id ?? ""}`,
           tip: row.option?.tip ?? "",
-          label: why ? `${optionLabel(row)} — ${why}` : optionLabel(row),
+          label: why ? `${name} — ${why}` : name,
           disabled: (!judge && !!row.blocked) || row.turns == null,
           selected: !!entry && entry.key === row.key && (entry.option ?? "") === (row.option?.id ?? ""),
         };
       });
+      view.options = choices.filter((c) => !c.group);
+      // One group per door, in the order the doors were listed, each in the doors' own order of choices.
+      const byDoor = new Map();
+      for (const c of choices.filter((x) => x.group)) byDoor.set(c.group, [...(byDoor.get(c.group) ?? []), c]);
+      view.groups = [...byDoor].map(([label, list]) => ({ label, options: list.sort((a, b) => doorRank(a.key) - doorRank(b.key)) }));
+      view.hasChoices = choices.length > 0;
     }
     return view;
   });

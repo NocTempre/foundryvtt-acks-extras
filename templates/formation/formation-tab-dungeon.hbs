@@ -73,7 +73,7 @@
         <span class="acks-extras-turn-plan-name">{{this.name}}</span>
         <span class="acks-extras-turn-plan-entry"{{#if this.entry.what}} data-tooltip-text="{{this.entry.what}}"{{/if}}>
           {{#if this.entry}}
-          {{this.entry.label}}{{#if this.entry.done}} · {{localize "ACKS-FORMATION.plan.done"}}{{else}}{{#if this.entry.multi}} · <span class="acks-nums" data-tooltip-text="{{this.entry.tip}}">{{localize "ACKS-FORMATION.plan.turnsLeft" remaining=this.entry.remaining turns=this.entry.turns}}</span>{{/if}}{{/if}}
+          {{this.entry.label}}{{#if this.entry.where}} · {{this.entry.where}}{{/if}}{{#if this.entry.figure}} · <span class="acks-nums" data-tooltip-text="{{this.entry.figure.tip}}">{{this.entry.figure.text}}</span>{{/if}}{{#if this.entry.done}} · {{localize "ACKS-FORMATION.plan.done"}}{{else}}{{#if this.entry.multi}} · <span class="acks-nums" data-tooltip-text="{{this.entry.tip}}">{{localize "ACKS-FORMATION.plan.turnsLeft" remaining=this.entry.remaining turns=this.entry.turns}}</span>{{/if}}{{/if}}
           {{else}}
           {{localize "ACKS-FORMATION.plan.keepsWatch"}}
           {{/if}}
@@ -81,10 +81,17 @@
         {{#if this.block}}<span class="acks-extras-turn-plan-block">{{this.block}}</span>{{/if}}
         {{#if this.canControl}}
         <span class="acks-extras-turn-plan-controls">
-          {{#if this.options.length}}
+          {{#if this.hasChoices}}
           <select data-pick="plan-{{this.actorId}}" aria-label="{{localize 'ACKS-FORMATION.plan.choose' name=this.name}}">
             {{#each this.options}}
             <option value="{{this.value}}"{{#if this.selected}} selected{{/if}}{{#if this.disabled}} disabled{{/if}}{{#if this.tip}} data-tooltip-text="{{this.tip}}"{{/if}}>{{this.label}}</option>
+            {{/each}}
+            {{#each this.groups}}
+            <optgroup label="{{this.label}}">
+              {{#each this.options}}
+              <option value="{{this.value}}"{{#if this.selected}} selected{{/if}}{{#if this.disabled}} disabled{{/if}}>{{this.label}}</option>
+              {{/each}}
+            </optgroup>
             {{/each}}
           </select>
           <button type="button" data-action="planLock" aria-label="{{localize 'ACKS-FORMATION.plan.lockHint'}}" data-tooltip="">

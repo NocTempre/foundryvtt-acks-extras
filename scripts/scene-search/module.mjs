@@ -13,6 +13,7 @@ import { requestPartyAction } from "../formation/player-requests.mjs";
 import { PARTY_CHECKS, resolveCheck, rollCheckFor } from "../formation/party-rolls.mjs";
 import { citeOf } from "../abilities/ability-rolls.mjs";
 import * as turnPlan from "../formation/turn-plan.mjs";
+import { revealSecretDoor } from "../formation/doors.mjs";
 import { drawFallenTable, markCardOpened, recordOfMessage, takeOffBodies } from "../treasure/search.mjs";
 import { configureSceneChecks, registerSceneActivities } from "./activities.mjs";
 import {
@@ -39,6 +40,7 @@ Hooks.once("init", () => {
     postRoll: postRollCard,
     planBy: (formation, actorId) => turnPlan.readPlan(formation)?.[actorId]?.by ?? null,
     takeOff: takeOffBodies,
+    reveal: revealSecretDoor,
   });
   registerSceneActivities();
   registerSceneScreen();

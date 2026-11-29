@@ -305,14 +305,14 @@ export async function setDoorTraits(wall, { kind, evil, jammed } = {}) {
  * spiked door is the only thing that keeps an evil door from opening for
  * whatever is on the other side. With no limit imported nothing is hammered.
  */
-export async function spikeDoor(wall, actor = null) {
+export async function spikeDoor(wall, actor = null, { post = true } = {}) {
   if (!isDoor(wall)) return { ok: false, reason: "notADoor" };
   const cap = maxSpikes();
   if (cap == null) return { ok: false, reason: "missing", missing: ["doorSpikeMax"] };
   const state = doorState(wall);
   if (state.spikes >= cap) return { ok: false, reason: "full" };
   await setDoorState(wall, { spikes: state.spikes + 1 });
-  await announce(wall, "spiked", { name: actor?.name ?? game.i18n.localize(`${LANG_PREFIX}.someone`), n: state.spikes + 1 });
+  if (post) await announce(wall, "spiked", { name: actor?.name ?? game.i18n.localize(`${LANG_PREFIX}.someone`), n: state.spikes + 1 });
   return { ok: true, spikes: state.spikes + 1 };
 }
 
@@ -341,9 +341,10 @@ export async function unspikeDoor(wall) {
  * where the actor has no Dungeonbashing throw, and `{ok: false, reason: "missing",
  * missing}` where a term it applies is not imported; `missing` names the figures.
  * A pair throws at the basher's own target with the stronger Strength adjustment
- * of the two and the pair term (RR p. 267).
+ * of the two and the pair term (RR p. 267). With `post` false the result is the
+ * caller's to report: no card is made and the dice come back as `roll`.
  */
-export async function bashDoor(wall, { actor = null, partner = null, crowbar = false, sizeSteps = 0, extra = 0 } = {}) {
+export async function bashDoor(wall, { actor = null, partner = null, crowbar = false, sizeSteps = 0, extra = 0, post = true } = {}) {
   if (!isDoor(wall)) return { ok: false, reason: "notADoor" };
   const state = doorState(wall);
   const pair = !!partner;
@@ -376,19 +377,21 @@ export async function bashDoor(wall, { actor = null, partner = null, crowbar = f
       + ` <em>${game.i18n.localize(`${LANG_PREFIX}.damageIsReported`)}</em></p>`
     : "";
 
-  await ChatMessage.create({
-    speaker: ChatMessage.getSpeaker({ actor }),
-    flavor: game.i18n.localize(`${LANG_PREFIX}.bashFlavor`),
-    content: `<p>${game.i18n.format(`${LANG_PREFIX}.bashResult`, {
-      name,
-      total: roll.total,
-      target: plan.target,
-      outcome: game.i18n.localize(`${LANG_PREFIX}.${success ? "opened" : botch ? "botched" : "held"}`),
-    })}</p>${damageLine}`,
-    rolls: [roll],
-  });
+  if (post) {
+    await ChatMessage.create({
+      speaker: ChatMessage.getSpeaker({ actor }),
+      flavor: game.i18n.localize(`${LANG_PREFIX}.bashFlavor`),
+      content: `<p>${game.i18n.format(`${LANG_PREFIX}.bashResult`, {
+        name,
+        total: roll.total,
+        target: plan.target,
+        outcome: game.i18n.localize(`${LANG_PREFIX}.${success ? "opened" : botch ? "botched" : "held"}`),
+      })}</p>${damageLine}`,
+      rolls: [roll],
+    });
+  }
 
-  return { ok: true, success, botch, natural, total: roll.total, plan, damage };
+  return { ok: true, success, botch, natural, total: roll.total, plan, damage, roll };
 }
 
 /**

@@ -175,6 +175,8 @@ import { endFallenSummon, registerPartyRoster } from "./party-roster.mjs";
 import { registerFormationActivities } from "./turn-plan.mjs";
 import { registerThrowActivities, registerThrowSocket } from "./turn-throw.mjs";
 import { installRestPrompt } from "./rest-prompt.mjs";
+
+import { registerDoorActivities } from "./door-plan.mjs";
 import {
   clearStock, hexStockView, installHexStockCardActions, placeFromPoint, readStock, stockFromInputs, surveyHex, trueHexOf, writeStock,
 } from "./hex-stock-run.mjs";
@@ -200,6 +202,7 @@ Hooks.once("init", () => {
   // On every client: a player's Turn plan column refuses from the same registrations the Judge's client locks by.
   registerFormationActivities();
   registerThrowActivities();
+  registerDoorActivities();
   // A held condition (the mapper's Vulnerable, a crossing's) is the party sheet's to keep and refuses a hand-delete.
   registerManagedEffect(HELD_CONDITION_FLAG, "ACKS-FORMATION.heldCondition.owner");
   game.settings.register(MODULE_ID, "ownXpDealing", {

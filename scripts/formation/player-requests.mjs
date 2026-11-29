@@ -16,7 +16,7 @@ import { DROWNING, FOOTINGS, paceStep } from "./crossing-logic.mjs";
 import { PACES } from "./climb-pace.mjs";
 import { OBSTACLES } from "./obstacles.mjs";
 import { addLight, addSpell, toggleLight, toggleShield } from "./turn-engine.mjs";
-import { activityLabel, lockPlan, lockPlanMany, reasonText, resolvePlanTurn, unlockPlan } from "./turn-plan.mjs";
+import { activityLabel, declaredActivity, lockPlan, lockPlanMany, reasonText, resolvePlanTurn, unlockPlan } from "./turn-plan.mjs";
 import { turnActivity } from "../lib/turn-activities.mjs";
 import { formUp, getTemplate } from "./marching-templates.mjs";
 import { PARTY_PRESSES, PRESS_REFUSALS } from "./party-press.mjs";
@@ -340,7 +340,8 @@ async function executeRequest(formation, user, type, payload) {
       }
       await announceDeclaration(formation, user, loc("plan.request.lock", {
         name,
-        activity: foundry.utils.escapeHTML(activityLabel(payload.key)),
+        // A door's name is read from a listing that is no Judge's, so a secret door is never named here.
+        activity: foundry.utils.escapeHTML(declaredActivity(formation, { actorId: payload.actorId, key: payload.key, option })),
       }));
       break;
     }
