@@ -2983,7 +2983,7 @@
         "add": "Add Effect",
         "addHint": "Adds an effect to this item and opens it. Choose a blank effect or a magic light.",
         "addBlank": "Blank Effect",
-        "addBlankHint": "Blank Effect: an empty effect carried by whoever holds this item, for you to fill in.",
+        "addBlankHint": "Blank Effect: an empty effect for whoever holds this item, applying only while it is worn if it can be worn, for you to fill in.",
         "addLight": "Magic Light",
         "addLightHint": "Magic Light: an effect that sheds light from whoever wears this item, or carries it outside a container if it cannot be worn, with the reach in feet left for you to type.",
         "lightEffect": "Magic light",

@@ -740,7 +740,7 @@ Left, each waiting on a kind or a reader rather than on authoring:
   yet: an attack and damage bonus scoped to natural or thrown attacks (the
   equipment contract's melee and missile domains are flat), a wearer-level
   mark that the wearer's own attacks deal extraordinary damage (the mark is
-  per weapon), a plain item's transferred effects gated on its worn state,
+  per weapon),
   and a player character's natural attack built from a power's row. That
   last one is ruled (DECISIONS 2026-10-29, "A player character's natural
   attack is a power's row") and not built: the class powers carry claws as

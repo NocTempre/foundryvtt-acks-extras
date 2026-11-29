@@ -21,10 +21,11 @@
  * - a natural weapon, or an alternate mode of one (`attackMode`), which a
  *   monster holds unequipped by design;
  * - an item that is not a wearable;
- * - an item held by an actor kind nothing can be worn on: only the character,
- *   the monster and the animal wear gear, so a place's, a party's, a group's,
- *   a template's, a faction's, a domain's or a vehicle's items keep their
- *   effects. An unlinked token's actor is its base's kind, and its items'
+ * - an item held by an actor kind that wears no gear: only the character, the
+ *   monster and the animal have a loadout or a follower card, so a place's, a
+ *   party's, a group's, a template's, a faction's, a domain's or a vehicle's items
+ *   keep their effects. The item sheet's wear toggle does not test its holder,
+ *   so a mark can be written on such an item; there is no wearer to gate by. An unlinked token's actor is its base's kind, and its items'
  *   source is the same.
  *
  * An effect carrying a light AND other changes is exempt whole. This file is
