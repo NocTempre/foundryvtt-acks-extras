@@ -314,10 +314,12 @@ export async function consumeRations(formation, { only = null } = {}) {
   const already = [];
   // The rows this seat may write; the packs of every one of them are drawn on.
   const pool = mouthsOf(formation).rows.filter((r) => r.actor && (!only || only(r.actor)));
-  const parts = pool.map((r) => fedPartOf(r.actor, formation));
+  const parts = pool.map(() => 0);
   const owes = pool.map(() => 0);
   for (const [i, { actor, bodies }] of pool.entries()) {
     if (!bodies) continue;
+    // Read at the row's turn: a mark an earlier row of the same actor wrote counts.
+    parts[i] = fedPartOf(actor, formation);
     if (parts[i] >= 1 - EPSILON) {
       already.push(actor.name);
       continue;
