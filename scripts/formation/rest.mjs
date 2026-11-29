@@ -5,14 +5,15 @@
  *
  * [lib/fatigue.mjs](../lib/fatigue.mjs) holds the ladder and is pure; this is
  * the impure half that reads each member, throws the armoured sleeper's die,
- * writes the body's fatigue state and the Fatigued condition, and tells the
- * Judge on one whispered card. It runs after the day closes, on the day's own
+ * writes the body's fatigue state and the Fatigued condition, restores a
+ * restful body's castings, and tells the Judge on one whispered card. It runs after the day closes, on the day's own
  * sky: `closeDay` captures the weather, camp and exposure BEFORE the end of the
  * day advances them, and passes them in. A body's fatigue is a flag on the
  * actor, like its hunger.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { getMemberActor, hasAbility, realMembers } from "./formation-model.mjs";
+import { getMemberActor, hasAbility, memberOwnToken, realMembers } from "./formation-model.mjs";
+import { holdsCastings, restCastings } from "../classes/casting.mjs";
 import { sheltered } from "./provision-day.mjs";
 import { conditionsOf } from "./weather.mjs";
 import { weatherEffects } from "./weather-effects.mjs";
@@ -55,6 +56,7 @@ function rowOf(result) {
   }
   if (!result.restful) detail.push(result.nightReasons.map(nightReason).join(", "));
   if (result.reasons.length) detail.push(result.reasons.map(fatigueReason).join(", "));
+  if (result.castings) detail.push(loc(`rest.castings.${result.castings}`));
   return {
     name: result.name,
     total: result.stacks,
@@ -62,6 +64,28 @@ function rowOf(result) {
     outcome: loc(result.restful ? "rest.restful" : "rest.restless"),
     emphasis: result.restful ? "success" : "failure",
   };
+}
+
+/**
+ * What the night does for one body's castings (RR ch. 5): a restful night
+ * restores them through `restCastings`, the one owner. An unlinked member's
+ * castings are their own token's, so a live token's actor is restored and a
+ * stashed one (plain token data) is left as it is. Each actor is handled once,
+ * whichever members share it.
+ *
+ * @returns {Promise<"restored"|"already"|"kept"|"stash"|null>} the card's note for the row,
+ *   null where the body has no castings or was already handled
+ */
+async function nightCastings(member, actor, restful, seen) {
+  const own = memberOwnToken(member);
+  const target = own ? (own.actor ?? null) : actor;
+  if (!target) return (await holdsCastings(actor)) ? "stash" : null;
+  const key = target.uuid ?? target.id;
+  if (seen.has(key)) return null;
+  seen.add(key);
+  if (!restful) return (await holdsCastings(target)) ? "kept" : null;
+  const { status } = await restCastings(target, { by: "night" });
+  return status === "restored" || status === "already" ? status : null;
 }
 
 /**
@@ -81,12 +105,13 @@ function rowOf(result) {
  */
 export async function runRestNight(formation, { weather = {}, ground = "", exposure = {}, day = {}, camp = {} } = {}) {
   if (!game.user?.isGM) return null;
-  const actors = realMembers(formation ?? {}).map(getMemberActor).filter(Boolean);
-  if (!actors.length) return null;
+  const bodies = realMembers(formation ?? {}).map((member) => ({ member, actor: getMemberActor(member) })).filter((b) => b.actor);
+  if (!bodies.length) return null;
 
   const fx = weatherEffects(conditionsOf(weather ?? {}), { terrain: ground });
   const results = [];
-  for (const actor of actors) {
+  const seen = new Set();
+  for (const { member, actor } of bodies) {
     const warm = sheltered(actor);
     let armour = null;
     if (camp?.sleepInArmour) {
@@ -115,7 +140,15 @@ export async function runRestNight(formation, { weather = {}, ground = "", expos
     await actor.setFlag(MODULE_ID, FATIGUE_FLAG, step.state);
     await setConditionStacks(actor, "fatigued", step.stacks);
 
+    let castings = null;
+    try {
+      castings = await nightCastings(member, actor, night.restful, seen);
+    } catch (err) {
+      console.error(`${MODULE_ID} | ${actor.name}'s castings could not be restored; the night goes on`, err);
+    }
+
     results.push({
+      castings,
       actorId: actor.id,
       name: actor.name,
       restful: night.restful,

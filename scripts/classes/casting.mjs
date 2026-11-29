@@ -1,4 +1,4 @@
-/* global game, foundry, Hooks, Actor */
+/* global game, foundry, Hooks, Actor, ui */
 /**
  * The casting framework: kind-typed traditions with extras-owned resource
  * pools, rendered as a per-tradition strip on the character sheet. The class
@@ -7,9 +7,10 @@
  * chip (`power-chip.mjs`), which a rest does not clear.
  */
 import { MODULE_ID, LANG_PREFIX, FLAG_CLASSES } from "./constants.mjs";
-import { classForActor } from "./registry.mjs";
+import { classForActor, classForActorAsync } from "./registry.mjs";
 import { elementOf, ownsSheet, unset } from "../lib/util.mjs";
-import { ACTOR_TYPE } from "../lib/vocab.mjs";
+import { ACTOR_TYPE, ITEM_TYPE } from "../lib/vocab.mjs";
+import { dayOfWorldTime } from "../lib/world-time.mjs";
 import { forgetPowerSwitch, powerSectionHtml, powerSwitchOf, wirePowerChip } from "./power-chip.mjs";
 import { ceremonySectionHtml, paintStigmaStep, stigmaStepOf, wireCeremonyChip } from "../magic/ceremony-chip.mjs";
 
@@ -160,11 +161,73 @@ export async function adjustPool(actor, traditionKey, slotKey, delta) {
   await actor.update({ [`flags.${MODULE_ID}.${FLAG_CLASSES}.pools`]: pools });
 }
 
-/** A night's rest: every tradition's spent count returns to zero. */
-export async function restPools(actor) {
+/** The spell items an actor holds. */
+const spellsOf = (actor) => (actor.items ?? []).filter((i) => i.type === ITEM_TYPE.spell);
+
+/** When an actor's castings last returned: `{day, by}` (`by` is `night` or `bed`), or null. */
+const restedOf = (actor) => actor.getFlag?.(MODULE_ID, FLAG_CLASSES)?.rested ?? null;
+
+/**
+ * Whether the actor has castings to restore: a casting tradition on its bound
+ * class, or spells on its sheet. Waits for the bound class to load, so a cold
+ * pack does not read as a body with none.
+ */
+export async function holdsCastings(actor) {
+  await classForActorAsync(actor);
+  return poolState(actor).length > 0 || spellsOf(actor).length > 0;
+}
+
+/**
+ * The one place castings return (RR ch. 5): every tradition's spent count and
+ * the system's per-spell counts (`system.cast`, `system.memorized`) go to zero,
+ * and the day is stamped on the actor. A day's castings return once; a second
+ * return the same world-clock day is refused (`already`), except that a Judge's
+ * press of the bed goes through (`again`) and the caller says so. A body with
+ * nothing to restore is left alone (`none`).
+ *
+ * @param {Actor} actor
+ * @param {{by?: "night"|"bed"}} [opts]  who restores: the journey's night or the bed
+ * @returns {Promise<{status: "restored"|"already"|"none", again?: boolean, last?: object|null}>}
+ */
+export async function restCastings(actor, { by = "bed" } = {}) {
+  if (!(await holdsCastings(actor))) return { status: "none" };
+  const day = dayOfWorldTime(game.time?.worldTime);
+  const last = restedOf(actor);
+  const again = day != null && last?.day === day;
+  if (again && !(by === "bed" && game.user?.isGM === true)) return { status: "already", last };
   // `update` MERGES objects — an empty object merged into pools changes
   // nothing, so the key must be deleted for the spend to reset.
-  await actor.update({ [`flags.${MODULE_ID}.${FLAG_CLASSES}.pools`]: unset() });
+  await actor.update({
+    [`flags.${MODULE_ID}.${FLAG_CLASSES}.pools`]: unset(),
+    [`flags.${MODULE_ID}.${FLAG_CLASSES}.rested`]: { day, by },
+  });
+  const counts = spellsOf(actor)
+    .filter((i) => Number(i.system?.cast) || Number(i.system?.memorized))
+    .map((i) => ({ _id: i.id, "system.cast": 0, "system.memorized": 0 }));
+  if (counts.length) await actor.updateEmbeddedDocuments("Item", counts);
+  return { status: "restored", again, last };
+}
+
+/**
+ * The bed's press: restore the actor's castings and tell the seat what
+ * happened. A Player's second press in a day is blocked; a Judge's is warned
+ * and goes through.
+ */
+export async function bedRest(actor) {
+  const result = await restCastings(actor, { by: "bed" });
+  const say = (key) => ui.notifications?.warn(game.i18n.format(`${LANG_PREFIX}.casting.${key}`, { name: actor.name }));
+  if (result.status === "already") say("restBlocked");
+  else if (result.again) say("restAgain");
+  return result;
+}
+
+/** The bed's tooltip: what it does and when it last did (`restedOf`). */
+function restTipOf(actor) {
+  const last = restedOf(actor);
+  const tail = last?.day != null
+    ? game.i18n.format(`${LANG_PREFIX}.casting.restTipLast`, { day: last.day, by: game.i18n.localize(`${LANG_PREFIX}.casting.restBy.${last.by === "night" ? "night" : "bed"}`) })
+    : game.i18n.localize(`${LANG_PREFIX}.casting.restTipNever`);
+  return `${game.i18n.localize(`${LANG_PREFIX}.casting.restTip`)} ${tail}`;
 }
 
 /** Render the strip markup for one actor (empty string when nothing casts and no power is held). */
@@ -199,7 +262,8 @@ export function stripHtml(actor, switches, { traditions = true } = {}) {
     return `<div class="acks-extras-classes-tradition"><label>${foundry.utils.escapeHTML(t.label)}</label><span class="acks-extras-classes-slotgroup" data-tooltip-text="${foundry.utils.escapeHTML(capacityTipOf(t))}">${foundry.utils.escapeHTML(t.capacity ?? "")}</span></div>`;
   });
   // The rest control is drawn for a seat that owns the character; any other seat reads the strip.
-  const rest = actor.isOwner === true ? `<a class="acks-extras-classes-rest" data-tooltip="${game.i18n.localize(`${LANG_PREFIX}.casting.restTip`)}"><i class="fa-solid fa-bed"></i></a>` : "";
+  const restTip = foundry.utils.escapeHTML(restTipOf(actor));
+  const rest = actor.isOwner === true ? `<a class="acks-extras-classes-rest" aria-label="${restTip}" data-tooltip-text="${restTip}"><i class="fa-solid fa-bed"></i></a>` : "";
   return `<div class="acks-extras-classes-strip">${parts.join("")}${rest}${ceremony}${power}</div>`;
 }
 
@@ -242,7 +306,7 @@ export function castingStripElement(actor, app, { traditions = true } = {}) {
     }
     if (event.target.closest(".acks-extras-classes-rest")) {
       event.preventDefault();
-      restPools(actor);
+      bedRest(actor);
     }
   });
   return strip;

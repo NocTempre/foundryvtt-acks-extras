@@ -66,7 +66,7 @@ import { openLegacy } from "../classes/legacy.mjs";
 import { setActorPath } from "../classes/paths.mjs";
 import { electDamageBonus } from "../classes/apply.mjs";
 import { classForActor, classForActorAsync } from "../classes/registry.mjs";
-import { adjustPool, castingStripElement, restPools } from "../classes/casting.mjs";
+import { adjustPool, bedRest, castingStripElement } from "../classes/casting.mjs";
 import { toggleTraining, toggleTrainingShortcut, resetTraining } from "../classes/training.mjs";
 import { nextTrainingView, TRAINING_VIEWS } from "../equipment/training-view.mjs";
 import { LANGUAGE_ACTIONS } from "../abilities/language-slots.mjs";
@@ -1562,7 +1562,7 @@ export class AcksCharacterSheet extends FrameMixin(PicksMixin(HandlebarsApplicat
   }
 
   static async #onRest() {
-    await restPools(this.actor);
+    await bedRest(this.actor);
   }
 
   /** A hand slot pip under a tradition's heading: a filled one (`data-spent`) gives the slot back, an empty one spends it. */

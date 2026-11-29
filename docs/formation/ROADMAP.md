@@ -147,13 +147,6 @@ leave the module; the rest are inventoried" (2026-09-02).
     member. Needs first: the owner's pick between this, one seat's Rest
     resting the whole party, or no prompt (the warning and the plan's Rest
     standing). The re-cut picks the per-seat prompt.
-  - *The night refreshes castings* (`topic/rest-recovery`, `implementer`): one
-    owner in `classes/casting.mjs` clears the tradition pool and the system's
-    per-spell counts (today `restPools` clears only the pool, and only the
-    casting strip's bed calls it), called by `runRestNight` for each restful
-    body and by the bed, at most once a day (RR ch. 5); a Player's second
-    press blocked, a Judge's warned. Only a journey has a night
-    (`runRestNight` is called by `closeDay` alone).
   - *A day of rest restores hit points* (`topic/rest-recovery`, `implementer`
     for the recipe, then the consumer): RR ch. 6 Healing's die is not
     imported; a blank die heals nothing.
