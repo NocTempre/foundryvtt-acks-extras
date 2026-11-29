@@ -1071,7 +1071,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
   }
 
   static async #onAddSlander() {
-    await writePlaceList(this.actor, "addSlander");
+    await writePlaceList(this.actor, "addRow", { list: "slander" });
     Hooks.callAll(HOOKS.SLANDER_CHANGED, { location: this.actor });
   }
 
