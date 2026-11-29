@@ -106,7 +106,9 @@ no figure and adds nothing; give it a Modifies row with Domain
 **Update Abilities**, a button at the top of the Items sidebar on a GM seat
 beside *Browse…*, *Import Abilities* and *Prune*, rewrites every ability in the world — loose
 items and the copies on characters — against the current import. An ability
-with no import id is matched by name and adopted.
+with no import id is matched by name and adopted. It also fills each imported
+throw's time and who throws it from your Revised Rulebook; a world whose
+abilities were imported earlier runs it once to pick the figures up.
 
 On the character sheet the ability list files itself, so a long proficiency list
 is not one scroll.
@@ -146,7 +148,11 @@ The **Rolls** tab is a list you edit like an inventory:
 
 The window that opens holds everything about that one throw — what it is called,
 what it rolls, whether the result must reach the target or stay under it, and
-when it applies. Changes save as you make them; there is no Save button.
+when it applies, who sees the result (*Who Sees the Result*: as the ability's
+Blind roll says, Everyone or The Judges) and the time it takes (*Time Taken*,
+printed as a line on the chat card; rolling never moves the world clock). A
+throw set to The Judges posts its result to the Judges alone and announces who
+tried it. Changes save as you make them; there is no Save button.
 
 ![](../releases/v3.3.0/ability-roll-editor.png)
 
@@ -263,9 +269,12 @@ profession can be is a list out of your book and this module ships none of it.
 Type the pick into the free-text line under the boxes — that line is also where
 a selection goes when you clear the boxes entirely, so it is always available.
 
-**Give them boxes by importing or registering them.** Once the entries have been
-read out of your own book they appear as ticks for everybody at your table. A
-Judge can also register them by hand:
+**Give them boxes by importing or registering them.** Importing the rules
+tables from your Revised Rulebook (**Settings tab → Game Settings → ACKS II —
+Extras → Manage imports → Import tab → Run** beside *Importing rules tables…*)
+reads the examples each passage prints, and they appear as ticks for everybody
+at your table; a pick the passage does not list still goes in the free-text
+line. A Judge can also register them by hand:
 
 ```js
 acksExtras.lib.tables.registerTable(
