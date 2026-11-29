@@ -203,6 +203,30 @@ export function owedRelations(held, planned, factions, note = "") {
 }
 
 /**
+ * The holdings and relation rows an import writes onto an organisation, without
+ * their uuids: what `organisationData` and `owedRelations` build from the plan.
+ * Clear Unused reads a world organisation against these, so a row the import
+ * grew onto it since its Adventure was stored is not a Judge's edit. A target
+ * the world holds no document for is skipped, as the import skips it.
+ * @param {ReturnType<typeof organisationPlan>} plan
+ * @param {(id: string) => string|null} nameOf the name of the world document built for a cookbook id
+ * @param {string} [note] the page reference the relation rows carry
+ * @returns {{holdings: {name: string, note: string, hidden: boolean}[], relations: {name: string, stance: string, note: string, hidden: boolean}[]}}
+ */
+export function writtenRows(plan, nameOf, note = "") {
+  const named = (id) => {
+    const name = nameOf(id);
+    return typeof name === "string" ? name : null;
+  };
+  return {
+    holdings: (plan?.holdings ?? []).map(named).filter((name) => name !== null).map((name) => ({ name, note: "", hidden: false })),
+    relations: (plan?.relations ?? [])
+      .map((r) => ({ name: named(r.to), stance: r.stance, note, hidden: r.hidden }))
+      .filter((r) => r.name !== null),
+  };
+}
+
+/**
  * The Regions a faction controls once a map is drawn: what it already held
  * that still exists, and the region of every quarter its flag names.
  * @param {string[]} held the faction's current `controls`

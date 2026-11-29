@@ -13,13 +13,15 @@
  */
 import { MODULE_ID } from "../constants.mjs";
 import { LOCATION_TYPE } from "../../location/constants.mjs";
+import { FACTION_TYPE } from "../../factions/constants.mjs";
 import { cookbookId, libraryPacks } from "../../lib/library.mjs";
 import { isMarkerActor } from "../../lib/place.mjs";
 import { isActiveGMSeat } from "../../lib/util.mjs";
 import { getFormations, getMemberActor } from "../../formation/formation-model.mjs";
 import { ADVENTURE_TYPE, BOOK_ADVENTURE_KIND } from "../adventure-binding.mjs";
 import { bookIsJudges } from "../books.mjs";
-import { bookOfCookbookId } from "./state.mjs";
+import { bookOf, bookOfCookbookId, cookbookEntry } from "./state.mjs";
+import { isOrganisationRow, organisationPlan, writtenRows } from "../faction-binding.mjs";
 import { clearPlan, addedToScene, differsFromBook, namedIn, shelfCopyOf } from "../clear-unused-logic.mjs";
 
 /** The document types a clear reaches, with the Adventure field that carries each. */
@@ -86,6 +88,25 @@ function worldFacts() {
       return [actor, ...(party?.members ?? []).map((m) => getMemberActor(m)).filter(Boolean)];
     },
     characters: new Set(game.users.map((u) => u.character?.id).filter(Boolean)),
+    writtenRows: writtenRowsOf(),
+  };
+}
+
+/**
+ * Asked of a world actor, the holdings and relations rows an import writes onto
+ * it when it is an authored organisation (`writtenRows`), else null. Names come
+ * from the actors the world holds for the plan's cookbook ids.
+ */
+function writtenRowsOf() {
+  const names = new Map();
+  for (const actor of worldOf("Actor")) {
+    const id = cookbookId(actor);
+    if (id && !names.has(id)) names.set(id, actor.name);
+  }
+  return (doc) => {
+    const found = doc.type === FACTION_TYPE ? cookbookEntry(cookbookId(doc)) : null;
+    if (!isOrganisationRow(found?.entry)) return null;
+    return writtenRows(organisationPlan(bookOf(found), found.entry, found.cb.entries), (id) => names.get(id) ?? null, found.entry.cite ?? "");
   };
 }
 
@@ -150,7 +171,7 @@ function documentUse(doc, type, facts, shelves) {
   }
   if (reasons.length) return reasons;
   try {
-    return differsFromBook(type, doc.toObject(), shelves.map((s) => s.doc.toObject())) ? [{ code: "differs" }] : [];
+    return differsFromBook(type, doc.toObject(), shelves.map((s) => s.doc.toObject()), type === "Actor" ? facts.writtenRows(doc) : null) ? [{ code: "differs" }] : [];
   } catch (err) {
     console.warn(`${MODULE_ID} | clear unused: ${doc.name} could not be compared with its Adventure, so it stays`, err);
     return [{ code: "differs" }];

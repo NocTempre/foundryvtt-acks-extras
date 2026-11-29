@@ -139,8 +139,28 @@ function plain(value) {
 /** A list read as a set: each member plain, then ordered, so the order the list is held in decides nothing. */
 const setOf = (list, type) => (Array.isArray(list) ? list : []).map((e) => JSON.stringify(plain(type ? withoutRefs(type, e) : e))).sort();
 
+/** The fields a written holdings row and a written relations row are told apart by, and the value an unset one reads as. */
+const WRITTEN_ROWS = Object.freeze({ holdings: ["name", "note", "hidden"], relations: ["name", "stance", "note", "hidden"] });
+
+/**
+ * An actor's source without the holdings and relations rows the import writes
+ * (`written`, by name, stance, note and whether hidden): a row equal to one is
+ * the import's, and a row a Judge changed no longer equals it.
+ */
+function withoutWritten(data, written) {
+  if (!written || !data?.system) return data;
+  const system = { ...data.system };
+  for (const [list, keys] of Object.entries(WRITTEN_ROWS)) {
+    if (!written[list]?.length || !Array.isArray(system[list])) continue;
+    const read = (row, key) => row?.[key] ?? (key === "hidden" ? false : "");
+    system[list] = system[list].filter((row) => !written[list].some((w) => keys.every((k) => read(row, k) === read(w, k))));
+  }
+  return { ...data, system };
+}
+
 /** The parts of one document whose difference is a Judge's edit. */
-function sheetOf(type, data) {
+function sheetOf(type, source, written = null) {
+  const data = type === "Actor" ? withoutWritten(source, written) : source;
   const base = withoutRefs(type, data);
   if (type === "Actor") {
     return { name: data.name, img: data.img, system: plain(base.system), items: setOf(data.items, "Item"), effects: setOf(data.effects) };
@@ -161,14 +181,18 @@ function sheetOf(type, data) {
  * an actor or an item, and by entries or results for a journal or a list, with
  * every reference slot emptied (`withoutRefs`) and the bookkeeping keys left
  * out. A document held in two Adventures is the same when it equals either.
+ * For an organisation, `written` names the holdings and relations rows the
+ * import writes (`writtenRows`); those rows are left out of both sides, so a row
+ * the import grew onto the world's copy after the Adventure was stored is no edit.
  * @param {string} type
  * @param {object} world the world document's source
  * @param {object[]} carried the Adventure copies' sources
+ * @param {{holdings: object[], relations: object[]}|null} [written]
  * @returns {boolean}
  */
-export function differsFromBook(type, world, carried) {
-  const mine = JSON.stringify(sheetOf(type, world));
-  return !(carried ?? []).some((copy) => JSON.stringify(sheetOf(type, copy)) === mine);
+export function differsFromBook(type, world, carried, written = null) {
+  const mine = JSON.stringify(sheetOf(type, world, written));
+  return !(carried ?? []).some((copy) => JSON.stringify(sheetOf(type, copy, written)) === mine);
 }
 
 /* -------------------------------------------- */
