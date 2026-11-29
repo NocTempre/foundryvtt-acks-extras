@@ -41,8 +41,8 @@ reached.
 
 ## Macros
 
-**Roll a Magic Item**, in the **ACKS Extras Macros** compendium (Compendium
-Packs sidebar tab), opens the window.
+**Roll a Magic Item**, in **Compendium Packs → ACKS II — Extras → Macros →
+ACKS Extras Macros**, opens the window.
 
 ## Common problems
 
