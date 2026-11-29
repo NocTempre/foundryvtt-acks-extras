@@ -1,19 +1,21 @@
 /**
  * The `ocr` op: text a book prints inside a picture, read at import from the
  * Judge's own copy and handed to the executor's own ops as text runs.
- * The crop padding, the scale and the line derivation are fixed here because the
- * recipe's corrections are fitted on them. A page is read once per document; its
- * engine closes when idle and on `closePictureReads`.
+ * The crop padding, the scale (`picture-reads.mjs`) and the line derivation are
+ * fixed because the recipe's corrections are fitted on them. A page is read once
+ * per document; its engine closes when idle and on `closePictureReads`. A page
+ * the world already holds the raw reads of (`savedPictureReads` on the book's
+ * handle) is seeded from them before any PDF is opened, so a seat with no PDF
+ * reads it; a seat whose saved reads lack the page reads its PDF.
  */
 import { openPinned, pictureBySize, scaledPicture, createReader } from "./ocr.mjs";
 import { LANG_PREFIX } from "./constants.mjs";
 import { progressBar } from "./progress.mjs";
+import { SCALE, BOX_PAD, pictureReadInputs } from "./picture-reads.mjs";
 
-/** The integer scale a picture is read at. */
-export const SCALE = 2;
-
-/** Source samples added on every side of a box before it is cut. */
-export const BOX_PAD = 4;
+// The read's fixed geometry (the scale, and the padding of a cut box) is declared
+// with the saved reads' inputs, which carry it.
+export { SCALE, BOX_PAD };
 
 /** How long a read engine may sit unused before it and the pinned copy are closed, in milliseconds. */
 export const IDLE_MS = 30000;
@@ -177,7 +179,8 @@ function withEngine(doc, st, task) {
 
 /**
  * Store a page's box reads for a document as if it had been read, so no engine
- * starts; the compiler seeds an author's read.
+ * starts; the compiler seeds an author's read and `readPictureText` the world's
+ * saved one.
  *
  * @param {object} doc the document the read is for
  * @param {number} page
@@ -186,6 +189,25 @@ function withEngine(doc, st, task) {
  */
 export function seedPictureRead(doc, page, picture, boxReads) {
   stateOf(doc).pages.set(page, { picture, result: Promise.resolve({ ...pictureRuns(boxReads, picture), boxReads }) });
+}
+
+/**
+ * Seed a page from the world's saved raw reads before any PDF is opened: a
+ * document that answers `savedPictureReads` (the book's handle) is asked for the
+ * page's reads made with this recipe's inputs, and a page already held for this
+ * recipe is left. Seeding is an optimisation, so an ask that fails or answers
+ * nothing leaves the page to be read from the PDF.
+ */
+async function seedSavedRead(doc, page, picture) {
+  if (typeof doc?.savedPictureReads !== "function" || stateOf(doc).pages.get(page)?.picture === picture) return;
+  let boxReads = null;
+  try {
+    boxReads = await doc.savedPictureReads(page, pictureReadInputs(picture));
+  } catch {
+    return;
+  }
+  // A read that began while the ask ran holds the page already.
+  if (boxReads && stateOf(doc).pages.get(page)?.picture !== picture) seedPictureRead(doc, page, picture, boxReads);
 }
 
 /**
@@ -205,22 +227,47 @@ function readBar(page, boxes) {
  * @param {object} doc the session's document, which hands back its own bytes through `getData()`
  * @param {number} page
  * @param {object} picture the page's recipe
+ * @param {object} [o]
+ * @param {boolean} [o.fresh] read the PDF again although the page is held, and hold the new read
+ * @param {number} [o.pages] the page count the PDF must have; another count rejects with kind `printing`
  */
-export function pictureReadFor(doc, page, picture) {
+export function pictureReadFor(doc, page, picture, { fresh = false, pages = null } = {}) {
   const st = stateOf(doc);
   const held = st.pages.get(page);
-  if (held?.picture === picture) return held.result;
+  if (!fresh && held?.picture === picture) return held.result;
   const bar = readBar(page, picture.read.length);
   const result = withEngine(doc, st, async ({ pinned, reader }) => {
+    if (pages != null && pinned.numPages !== pages) {
+      throw Object.assign(new Error(`this PDF has ${pinned.numPages} pages and the saved text ${pages}`), { kind: "printing", pages: pinned.numPages, expected: pages });
+    }
     const { scaled } = await pictureScaled(pinned, page, picture.size);
     const boxReads = await readBoxReads(reader, scaled, picture, () => bar?.step());
     return { ...pictureRuns(boxReads, picture), boxReads };
   }).finally(() => bar?.finish());
   st.pages.set(page, { picture, result });
   result.catch(() => {
-    if (st.pages.get(page)?.result === result) st.pages.delete(page);
+    if (st.pages.get(page)?.result !== result) return;
+    // A failed fresh read puts back the read it was to replace.
+    if (fresh && held) st.pages.set(page, held);
+    else st.pages.delete(page);
   });
   return result;
+}
+
+/**
+ * A page's raw box reads, as `readBoxReads` makes them and the world saves them
+ * (`picture-reads.mjs`), read from the PDF the document holds. Rejects with the
+ * document's own `nopdf` where it holds none. The store's `readPicture` is this.
+ *
+ * @param {object|null} doc the session's document; null for a book not open on this seat
+ * @param {number} page
+ * @param {object} picture the page's recipe
+ * @param {object} [o] `pictureReadFor`'s options
+ * @returns {Promise<object[]>}
+ */
+export async function pictureBoxReads(doc, page, picture, o = {}) {
+  if (!doc) throw Object.assign(new Error("no file to open, the book is not open on this seat"), { kind: "nopdf" });
+  return (await pictureReadFor(doc, page, picture, o)).boxReads;
 }
 
 /** Close every open engine and pinned copy; what was read stays cached. */
@@ -245,7 +292,10 @@ function deletePath(obj, path) {
  * Execute an `ocr` instruction `{ op: "ocr", page, then, unread? }`: `then` runs over
  * the page's corrected lines as its text runs. `unread`, on a `value` only, lists
  * parse paths deleted after the run, each recorded as a miss and echoed as
- * `result.unread`. Throws when the page has no recipe.
+ * `result.unread`. Throws when the page has no recipe. A page is first seeded
+ * from the world's saved reads where the document has them, so with a saved read
+ * and no PDF on the seat it still reads; with neither it rejects with the
+ * document's `nopdf`.
  *
  * @param {object} instr the instruction
  * @param {object} ctx the executor's context for the field
@@ -255,6 +305,7 @@ function deletePath(obj, path) {
 export async function readPictureText(instr, ctx, picture, run) {
   if (!picture) throw new Error(`no picture recipe for p.${instr.page}`);
   if (!instr.then?.op) throw new Error("an ocr instruction needs a then");
+  await seedSavedRead(ctx.doc, instr.page, picture);
   const { runs } = await pictureReadFor(ctx.doc, instr.page, picture);
   const result = await run({ ...instr.then, page: instr.page }, { ...ctx, claims: null, getPage: async () => ({ items: runs }) });
   if (instr.then.op !== "value" || !instr.unread?.length) return result;

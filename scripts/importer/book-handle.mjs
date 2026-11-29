@@ -27,7 +27,9 @@
  * refuses the book, whatever document this seat holds. The saved text also
  * holds the image placements of the pages a scene recipe names
  * (`savedPlacements`) and each walled scene's traced walls (`savedWalls`), so a
- * rebuild whose pictures are cached opens no PDF.
+ * rebuild whose pictures are cached opens no PDF. The raw OCR reads of the
+ * pictures whose text the cookbook reads (`savedPictureReads`) are a second
+ * file beside the text, so a seat with no PDF reads those entries too.
  *
  * The pixel readers take the live document (`liveDoc`), which comes from the
  * first of: the document the handle holds, the journal's PDF page (`src`), the
@@ -54,6 +56,7 @@
  */
 import { releaseDoc } from "./release-doc.mjs";
 import { identifyBook } from "./books.mjs";
+import { picturesOf } from "./picture-reads.mjs";
 
 /**
  * An error that says what kind of failure it is, which is what the Books tab
@@ -117,6 +120,7 @@ export class BookHandle {
   #refusal = null;
   #parsed;
   #saved = null;
+  #savedPictures = null;
   #badText = null;
   #localMiss = false;
   #nopdf = null;
@@ -207,6 +211,7 @@ export class BookHandle {
     this.#numPages = this.#row.numPages;
     this.#title = this.#row.title;
     this.#saved = null;
+    this.#savedPictures = null;
     this.#badText = null;
     this.#localMiss = false;
     this.#nopdf = null;
@@ -265,6 +270,7 @@ export class BookHandle {
       this.#verified = false;
       this.#vouched = false;
       this.#saved = null;
+      this.#savedPictures = null;
     }
     if (!!was === !!next && was?.kind === next?.kind && was?.refusedSrc === next?.refusedSrc) return;
     try {
@@ -548,6 +554,7 @@ export class BookHandle {
         this.#setRefusal(null);
         this.#noParse = false;
         this.#saved = null;
+        this.#savedPictures = null;
         this.#badText = null;
         this.#nopdf = null;
         this.#vouch();
@@ -652,6 +659,23 @@ export class BookHandle {
     return saved?.walls(id, inputs) ?? null;
   }
 
+  /**
+   * The raw OCR box reads the world saved for one page, or null when none are
+   * current, the saved file lacks the page, or the one it holds was read with
+   * other inputs, and the caller then reads the PDF. Verifies the book first, as a
+   * page read does, and rejects when it cannot be verified. The reads are not
+   * tied to this seat's file: whichever seat made them, a seat with no PDF is
+   * served.
+   * @param {number} page
+   * @param {string} inputs `pictureReadInputs` of the recipe asking
+   * @returns {Promise<object[]|null>}
+   */
+  async savedPictureReads(page, inputs) {
+    if (!(await this.verify())) throw this.#refusal ?? new Error(`${this.#bookId}: the file could not be verified`);
+    const saved = await this.#pictures();
+    return saved?.reads(page, inputs) ?? null;
+  }
+
   /** Whether a saved book is the book this handle stands for: the registry's identification of its page count and title names no other. */
   #fits(saved) {
     const who = identifyBook(saved.numPages, saved.title);
@@ -680,6 +704,25 @@ export class BookHandle {
         return null;
       });
     this.#saved = { file: pointer.file, promise };
+    return promise;
+  }
+
+  /**
+   * The saved picture reads, read once while the pointer names the same
+   * pictures file; null when none are current or the file cannot be read, which
+   * is remembered until a release like any answer. Keyed by the pictures file, so
+   * reads a peer seat saves after this one read the text are picked up.
+   */
+  #pictures() {
+    const pointer = this.#pointer();
+    const file = picturesOf(pointer)?.file;
+    if (!file) return Promise.resolve(null);
+    if (this.#savedPictures?.file === file) return this.#savedPictures.promise;
+    const promise = this.#parsed.readPictures(this.#bookId, pointer).catch((err) => {
+      console.warn(`acks-extras | ${this.#bookId}: its saved picture reads could not be used, so its pictures are read from the PDF`, err);
+      return null;
+    });
+    this.#savedPictures = { file, promise };
     return promise;
   }
 
@@ -735,6 +778,7 @@ export class BookHandle {
     }
     this.#vouched = false;
     this.#saved = null;
+    this.#savedPictures = null;
     this.#badText = null;
     this.#localMiss = false;
     this.#nopdf = null;
@@ -751,6 +795,7 @@ export class BookHandle {
     this.#doc = null;
     this.#vouched = false;
     this.#saved = null;
+    this.#savedPictures = null;
     await releaseDoc(doc);
   }
 }

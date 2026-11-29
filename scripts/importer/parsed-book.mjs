@@ -46,6 +46,15 @@
  * nothing is uploaded. Only a GM seat parses (`canParse`), never a form; any
  * seat reads a current file, and a player seat with none opens the PDF.
  *
+ * The text a book prints inside its pictures is read by OCR on a seat that holds
+ * the PDF, so the same pointer may carry a second file beside the text: the raw
+ * reads of every page the book's cookbook `ocr` instructions need
+ * (`savePictures`; the shapes are in `picture-reads.mjs`). The text stands
+ * alone and never waits for it. Pictures belong to the text file they were saved
+ * beside: a parse writes a pointer that holds none, `follow` keeps them (the
+ * same bytes), and a pointer's `pictures` answers only while it names that
+ * pointer's own `file`.
+ *
  * Fetch, upload, open and the journal are injected, so this holds no Foundry
  * and no PDF engine beyond the version stamp.
  */
@@ -53,6 +62,10 @@ import { version } from "../../vendor/pdfjs/pdf.mjs";
 import { placementsOfPage, textRuns, traceRecipeWalls } from "./extract.mjs";
 import { wallTraceInputs } from "./wall-trace.mjs";
 import { releaseDoc } from "./release-doc.mjs";
+import { SavedPictures, picturesOf, pictureKey } from "./picture-reads.mjs";
+
+/** The failures of a picture read that mean this seat has no usable PDF: the save stops, and what the world holds stands. */
+const NO_PDF_KINDS = new Set(["nopdf", "printing", "gone", "fetch"]);
 
 /**
  * The shape of a saved book, bumped with the shape or with `textRuns` or
@@ -252,12 +265,15 @@ export class ParsedBooks {
   #placementPagesOf;
   #wallScenesOf;
   #traceWalls;
+  #pictureRecipesOf;
+  #readPicture;
   #pointerOf;
   #writePointer;
   #upload;
   #open;
   #attempt;
   #flights = new Map();
+  #pictureFlights = new Map();
   #progress = new Map();
   #onChange;
 
@@ -269,6 +285,8 @@ export class ParsedBooks {
    * @param {(bookId: string) => number[]} [o.placementPagesOf] the pages whose image placements a parse saves, read when a parse starts (the recipes load after this is built)
    * @param {(bookId: string) => {id: string, recipe: object}[]} [o.wallScenesOf] the walled scene recipes whose traced walls a parse saves, read when a parse starts
    * @param {typeof traceRecipeWalls} [o.traceWalls] the tracer a parse runs on each, over the open document
+   * @param {(bookId: string) => {page: number, picture: object, inputs: string}[]} [o.pictureRecipesOf] the pages the book's cookbook reads through OCR (`ocrPictureRecipes`), read when a save starts; none means the book has no picture reads to save
+   * @param {(bookId: string, page: number, picture: object, o: {fresh: true, pages: number}) => Promise<object[]>} [o.readPicture] the raw box reads of a page from the PDF this seat holds (`pictureBoxReads`, over the book's session document), read afresh whatever the session already holds for the page, since a held read may be of another file; rejects with kind `nopdf` where it holds none, and `printing` where the PDF's page count is not `pages`
    * @param {(bookId: string) => object|null} o.pointerOf the pointer stored on the book's journal; null where this seat may not read the record
    * @param {(bookId: string, pointer: object) => Promise<void>} o.writePointer store a pointer on the book's journal
    * @param {(name: string, text: string) => Promise<string>} o.upload put a file under the saved-books directory; resolves its path
@@ -278,7 +296,7 @@ export class ParsedBooks {
    * @param {string} [o.stamp]
    * @param {(bookId: string, kind: "state"|"progress") => void} [o.onChange] told when a run starts or ends ("state") and after each page it reads ("progress")
    */
-  constructor({ isGM, formOf = () => false, srcOf, placementPagesOf = () => [], wallScenesOf = () => [], traceWalls = traceRecipeWalls, pointerOf, writePointer, upload, open, attempt, fetchImpl = (...args) => globalThis.fetch(...args), stamp = PARSE_STAMP, onChange = null }) {
+  constructor({ isGM, formOf = () => false, srcOf, placementPagesOf = () => [], wallScenesOf = () => [], traceWalls = traceRecipeWalls, pictureRecipesOf = () => [], readPicture = null, pointerOf, writePointer, upload, open, attempt, fetchImpl = (...args) => globalThis.fetch(...args), stamp = PARSE_STAMP, onChange = null }) {
     this.#onChange = onChange;
     this.#isGM = isGM;
     this.#formOf = formOf;
@@ -286,6 +304,8 @@ export class ParsedBooks {
     this.#placementPagesOf = placementPagesOf;
     this.#wallScenesOf = wallScenesOf;
     this.#traceWalls = traceWalls;
+    this.#pictureRecipesOf = pictureRecipesOf;
+    this.#readPicture = readPicture;
     this.#pointerOf = pointerOf;
     this.#writePointer = writePointer;
     this.#upload = upload;
@@ -387,7 +407,7 @@ export class ParsedBooks {
    * Carry a current text over to a file the journal's PDF page newly names,
    * without parsing: a stored pointer that is complete, this build's, and was
    * read from as many bytes as the new file has is rewritten with the page's
-   * `src` and returned. A pointer already naming `src` is returned as it stands.
+   * `src` and returned, its saved pictures kept (the same bytes). A pointer already naming `src` is returned as it stands.
    * Answers null where a parse is needed: this seat may not make text, the page
    * does not name `src`, no usable pointer is stored, or the sizes differ.
    *
@@ -416,6 +436,142 @@ export class ParsedBooks {
     const resp = await this.#fetch(pointer.file);
     if (!resp?.ok) throw new Error(`${bookId}: could not read ${pointer.file} (${resp?.status})`);
     return new SavedBook(await resp.json(), { ...pointer, book: bookId });
+  }
+
+  /** Whether the pointer's saved pictures cover every page of `recipes`, as made with the inputs the recipes carry now. */
+  #picturesCover(pointer, recipes) {
+    const keys = picturesOf(pointer)?.keys ?? [];
+    return recipes.every(({ page, inputs }) => keys.includes(pictureKey(page, inputs)));
+  }
+
+  /**
+   * Whether the book's saved pictures are complete: its cookbook reads no
+   * picture through OCR, or the current text's pointer carries reads of every
+   * page it needs made with the recipes' inputs now. False where no text is
+   * current. Nothing is fetched.
+   */
+  picturesCurrent(bookId) {
+    const recipes = this.#pictureRecipesOf(bookId) ?? [];
+    if (!recipes.length) return true;
+    const pointer = this.pointer(bookId);
+    return !!pointer && this.#picturesCover(pointer, recipes);
+  }
+
+  /** Whether a run of this seat is saving this book's picture reads now. */
+  savingPictures(bookId) {
+    return this.#pictureFlights.has(bookId);
+  }
+
+  /**
+   * Read the saved picture reads a pointer names. Rejects when the pointer
+   * carries none for its own text file, or the file is gone or is not the book's
+   * (the text it was saved beside, the book, the stamp and the byte count must be
+   * the pointer's).
+   */
+  async readPictures(bookId, pointer = this.pointer(bookId)) {
+    const pictures = picturesOf(pointer);
+    if (!pictures) throw new Error(`${bookId}: no saved picture reads are current`);
+    const resp = await this.#fetch(pictures.file);
+    if (!resp?.ok) throw new Error(`${bookId}: could not read ${pictures.file} (${resp?.status})`);
+    return new SavedPictures(await resp.json(), { ...pointer, book: bookId });
+  }
+
+  /**
+   * Save the raw OCR reads of the pages the book's cookbook `ocr` instructions
+   * need, so a seat with no PDF imports those entries from the world's copy. A
+   * GM seat that holds the PDF makes them, after the text is current: the
+   * reads go up as one file beside the text, and the pointer is rewritten with
+   * `pictures` once it is up. A failure here never touches the text or the
+   * pointer's other fields. What is wrong with the seat or the book resolves
+   * with `skipped` saying why; a failed upload or pointer write rejects, and the
+   * caller catches it.
+   *
+   * One run per book at a time; a second caller takes the first's result. Unforced,
+   * a book whose saved pictures are current is not read again, and a page already
+   * saved with the recipe's inputs is carried, so only a page that is new or
+   * whose recipe changed is read. `force` reads every page from the PDF again
+   * (a Read again), carrying a saved page only where its fresh read fails. A
+   * forced call that finds an unforced run in flight starts after it. A pointer
+   * that moved while the run read (another text file, or no longer current)
+   * adopts nothing and the uploaded file stays unreferenced; an unforced run whose
+   * pictures a peer completed meanwhile keeps the peer's.
+   *
+   * @param {string} bookId
+   * @param {object} [o]
+   * @param {boolean} [o.force] read every page again although the pictures are current
+   * @returns {Promise<{pointer: object|null, fresh: boolean, skipped: string|null}>} `fresh` says this run wrote the pointer; `skipped` is `not-gm`, `no-ocr` (no instruction needs a picture), `no-text` (no current text), `current`, `no-pdf` (this seat has none, or another printing), `unread` (no page could be read) or `moved`
+   */
+  savePictures(bookId, { force = false } = {}) {
+    let flight = this.#pictureFlights.get(bookId);
+    if (flight && force && !flight.force) {
+      const after = flight.promise.catch(() => {});
+      flight = this.#flyPictures(bookId, after.then(() => this.#savePictures(bookId, true)), true);
+    } else if (!flight) {
+      flight = this.#flyPictures(bookId, this.#savePictures(bookId, force), force);
+    }
+    return flight.promise;
+  }
+
+  /** Record a picture save as the book's picture flight until it settles. */
+  #flyPictures(bookId, run, force) {
+    const flight = { force, promise: null };
+    flight.promise = run.finally(() => {
+      if (this.#pictureFlights.get(bookId) === flight) this.#pictureFlights.delete(bookId);
+    });
+    this.#pictureFlights.set(bookId, flight);
+    return flight;
+  }
+
+  async #savePictures(bookId, force) {
+    const skip = (pointer, skipped) => ({ pointer: pointer ?? null, fresh: false, skipped });
+    if (!this.canParse(bookId)) return skip(null, "not-gm");
+    const recipes = this.#pictureRecipesOf(bookId) ?? [];
+    if (!recipes.length || !this.#readPicture) return skip(this.pointer(bookId), "no-ocr");
+    await this.settled(bookId);
+    // A copy: a journal update may merge into the object it handed out, and a moved pointer is told by comparing with this.
+    const current = this.pointer(bookId);
+    if (!current) return skip(null, "no-text");
+    const pointer = structuredClone(current);
+    if (!force && this.#picturesCover(pointer, recipes)) return skip(pointer, "current");
+    const held = await this.readPictures(bookId, pointer).catch(() => null);
+    const pages = {};
+    let read = 0;
+    let stopped = false;
+    for (const { page, picture, inputs } of recipes) {
+      const carried = held?.reads(page, inputs) ?? null;
+      if (carried && !force) {
+        pages[page] = { inputs, boxReads: carried };
+        continue;
+      }
+      try {
+        pages[page] = { inputs, boxReads: await this.#readPicture(bookId, page, picture, { fresh: true, pages: pointer.numPages }) };
+        read++;
+      } catch (err) {
+        if (carried) pages[page] = { inputs, boxReads: carried };
+        if (NO_PDF_KINDS.has(err?.kind)) {
+          stopped = true;
+          break;
+        }
+        console.warn(`acks-extras | ${bookId}: the picture of page ${page} could not be read, so it is not saved`, err);
+      }
+    }
+    if (!read) return skip(pointer, stopped ? "no-pdf" : "unread");
+    // Another text file, or none current, means the reads were made against a file the pointer no longer names.
+    const before = this.pointer(bookId);
+    if (before?.file !== pointer.file) return skip(before, "moved");
+    if (!force && this.#picturesCover(before, recipes)) return skip(before, "current");
+    const file = await this.#upload(
+      `${bookId}-${this.#stamp}-pictures-${this.#attempt()}.json`,
+      JSON.stringify({ book: bookId, stamp: this.#stamp, text: pointer.file, bytes: pointer.bytes, pages }),
+    );
+    // The upload took time: the pointer is read again, so a follow's new `src` is kept and a moved pointer adopts nothing.
+    const now = this.pointer(bookId);
+    if (now?.file !== pointer.file) return skip(now, "moved");
+    if (!force && this.#picturesCover(now, recipes)) return skip(now, "current");
+    const keys = Object.entries(pages).map(([page, { inputs }]) => pictureKey(page, inputs));
+    const written = { ...now, pictures: { file, text: now.file, keys } };
+    await this.#writePointer(bookId, written);
+    return { pointer: written, fresh: true, skipped: null };
   }
 
   /**
