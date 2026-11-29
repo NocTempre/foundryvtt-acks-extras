@@ -179,12 +179,14 @@ export const STATES = Object.freeze({
   discharged: "discharged",
 });
 
-/*
+/**
  * A crudely built trap (JJ p. 238) is easier to find and remove, feebler when
  * it fires. One modifier set covers every crude trap (a checkbox on the zone,
- * not a trap kind), read from `trapFigures().crude`; a magnitude not imported
- * adds nothing. Its upkeep decay is a Judge's clock and is not kept here.
+ * not a trap kind). Every figure is null: the magnitudes arrive from the import
+ * and are read through `trapFigures().crude`, and one not imported adds
+ * nothing. Its upkeep decay is a Judge's clock and is not kept here.
  */
+export const CRUDE = Object.freeze({ find: null, remove: null, attack: null, save: null });
 
 /* -------------------------------------------- */
 /*  Who walks into it                           */

@@ -4536,7 +4536,7 @@
         "level": "The trap's level (JJ ch. 8, Trap Level). Chooses which level's row is edited below and which one fires when the trap goes off.",
         "trigger": "How it is set off, in your own words: a tripwire, a pressure plate, a rune.",
         "triggerOn": "Springs the trap on a secret die at or under this figure (RR ch. 6, Traps and Trapbreaking). Leave it blank to read the imported figure; 0 never springs.",
-        "crude": "Ticked, the trap takes the crude-trap adjustments to finding, removing and its effect.",
+        "crude": "Ticked, the trap takes the crude-trap adjustments to finding, removing and its effect (JJ p. 238).",
         "attackThrow": "The attack throw this trap makes at this level, entered from your own book. The module rolls it against each victim's AC.",
         "damageFormula": "What it deals, as dice. Leave blank for a pit and the depth below supplies it.",
         "pitDepthFeet": "In feet. The fall's own damage is derived from it.",

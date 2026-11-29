@@ -112,7 +112,7 @@ function rateProvenance() {
   return game.i18n.format(`ACKS-FORMATION.chat.cadenceFrom.${cite ? "import" : "override"}`, { cite });
 }
 
-/** 2.25 → "2 1/4"-ish; the book writes these as repeated halves, so show both. */
+/** A multiplier as a short decimal: a whole one without its fraction digits, else two places with trailing zeros trimmed. */
 function fraction(m) {
   if (Math.abs(m - Math.round(m)) < 0.001) return String(Math.round(m));
   return m.toFixed(2).replace(/0+$/, "").replace(/\.$/, "");
