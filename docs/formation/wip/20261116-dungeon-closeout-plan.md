@@ -1034,8 +1034,8 @@ history at 53dff726.
 
 **Status as of 2026-11-28:**
 - Landed: S1 to S9, S11 to S19, U0 to U3, U14 to U16, U20 and §7's rows 2 to 4.
-- Built on `topic/dungeon-crossing`, not landed or walked: S20, S24 (less S24c).
-- Parked and unbuilt: S24c, S25 (below).
+- Built on `topic/dungeon-crossing`, not landed or walked: S20, S24.
+- Parked and unbuilt: S25 (below).
 - Not started: §7 rows 5 to 10, Phase 3b (U5 to U13), U17, S21 to S23, S27, S28.
 
 **Owner words that rule, and are in no DECISIONS file.**
@@ -1117,18 +1117,11 @@ here and in ROADMAP §1's rows, so next week's phase starts from this.
 
 | Slice | Tree | Visible | Scope |
 |---|---|---|---|
-| S24c | topic | MtnJudge | Cat Burglary's traverse term and catch-yourself (OQ-C). |
 | S25a, S25b | topic | Balance | The HP-fall hook, the balance record, the save path, then the surface (OQ-B). |
 
 Every slice edits `crossing.mjs`, so the slices run one after another.
 
-#### S24c and S25 briefs (architect)
-
-**S24c, Cat Burglary (OQ2 a, OQ-C).**
-  - The traverse term is a conditioned `proficiencyThrow` row, which
-    `resolveCheck` leaves pending. The crossing adds it on the narrow and
-    precarious ledges.
-  - Catch-yourself covers any obstacle fall (OQ-C).
+#### S25 brief (architect)
 
 **S25 (B9; OQ-B).**
 - **Hook.** Widen and export `lib/status-effects.mjs` `notePriorHp` as

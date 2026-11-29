@@ -245,6 +245,9 @@ export function proficiencyFor({ climbing = false, catBurglary = false, mountain
   return { route, assisted, held: { climbing: !!climbing, mountaineering, catBurglary: !!catBurglary, kit } };
 }
 
+/** The obstacles Cat Burglary's traverse term applies to: the two balancing ways across. */
+export const TRAVERSES = Object.freeze(["narrowLedge", "precariousLedge"]);
+
 /**
  * One member's row at an obstacle: what may be pressed from this seat, against
  * what, and why not.
@@ -259,8 +262,12 @@ export function proficiencyFor({ climbing = false, catBurglary = false, mountain
  * target by its size, and a pace whose size is gone refuses the row as an
  * absence rather than throwing at the base pace's target. An assisted member
  * past the mountaineer's cap is refused as a permission, and one whose
- * mountaineer's cap is not imported as an absence.
+ * mountaineer's cap is not imported as an absence. A member who holds Cat
+ * Burglary adds the term its own row gives (`traverse`) to the target on a
+ * narrow or precarious ledge, whichever way in they take; a holder whose row
+ * carries no figure is refused as an absence there, with no target.
  *
+
  * @param {object} o
  * @param {string} o.kind a key of OBSTACLES
  * @param {boolean} [o.ropeFixed] a rope is fixed to the face
@@ -275,6 +282,7 @@ export function proficiencyFor({ climbing = false, catBurglary = false, mountain
  *   `resolveCheck` result for `CLIMB_CHECK`, null when none resolved
  * @param {{target: number|null, parts?: object[]}|null} [o.ladder] the member's Climbing throw at their own level, for a mountaineer who holds no Climbing
  * @param {{naturalMax: number}|null} [o.leaderFace] the natural result at or below which a mountaineer's own throw fails, from his proficiency's row
+ * @param {{bonus: number|null}|null} [o.traverse] Cat Burglary's balancing-traverse term for a holder (`catBurglaryTerm`), null for a member who holds none; a `bonus` of null is a row with no figure
  * @param {number} [o.judgeMod] the Judge's throw modifier; positive lowers the target
  * @param {{judge?: boolean, owns?: boolean}} [o.seat] who is pressing
  * @param {string|null} [o.standing] `down`, `leftBehind` or `detached`, else null
@@ -283,18 +291,18 @@ export function proficiencyFor({ climbing = false, catBurglary = false, mountain
  *   judgeMod: number, parts: object[], figure: object|null, covered: number, throws: number, state: string,
  *   refusal: {cls: string, reason: string}|null, can: boolean, warn: boolean, overCap: boolean,
  *   pace: object, proficiency: object, plan: object|null, unknown: string[]}}
- *   `overCap` is whether the member is assisted and past their mountaineer's cap, whichever refusal the row reports first. `figure` is the throw the target was read from (the one of the way in the member takes). `pace` is
+ *   `traverse` is the term applied, null off a ledge or for a member who holds none. `overCap` is whether the member is assisted and past their mountaineer's cap, whichever refusal the row reports first. `figure` is the throw the target was read from (the one of the way in the member takes). `pace` is
  *   `paceRow`'s answer for the member and `proficiency` is `proficiencyFor`'s. `plan` is what
  *   `readThrow` takes and is null while `can` is false; its `overRefusal` is true where a Judge goes
  *   ahead over a permission refusal, its `pace` and `paceSize` are the pick in force and what it
  *   added to the target, its `held` is the member's own proficiencies and kit, and its `leaderFace`
  *   is set only where the member holds both proficiencies, carries the kit, is not assisted and is at
  *   the base pace. `unknown` names each figure missing: `stretchFeet`, `spelunking`, `figure`, `pace`,
- *   `mountaineeringCap`.
+ *   `mountaineeringCap`, `catBurglaryTerm`.
  */
 export function memberRow({
   kind, ropeFixed = false, feet = null, climbing = false, catBurglary = false, mountaineer = {}, assist = null, figure = null, ladder = null,
-  leaderFace = null, judgeMod = 0, seat = {}, standing = null, member = null,
+  leaderFace = null, traverse = null, judgeMod = 0, seat = {}, standing = null, member = null,
 } = {}) {
   const state = member?.state ?? "climbing";
   const stretches = throwsFor(feet);
@@ -334,6 +342,12 @@ export function memberRow({
     }
   }
   const effective = base.effective ?? null;
+  const term = traverse && TRAVERSES.includes(effective ?? kind) ? traverse : null;
+  const termBlank = !!term && !Number.isFinite(term.bonus);
+  if (termBlank) {
+    refusals.push({ cls: REFUSAL.absence, reason: "term" });
+    unknown.push("catBurglaryTerm");
+  }
   const pace = paceRow({ kind: effective ?? kind, holds: climbing, pick: member?.pace, seat, standing, state });
   if (pace.penalty === null) {
     refusals.push({ cls: REFUSAL.absence, reason: "pace" });
@@ -341,7 +355,7 @@ export function memberRow({
   }
 
   const { refusal, can, warn } = settle(refusals, seat?.judge);
-  const target = own === null ? null : own - mod + (pace.penalty ?? 0);
+  const target = own === null || termBlank ? null : own - mod - (term?.bonus ?? 0) + (pace.penalty ?? 0);
   const face = Number.isFinite(leaderFace?.naturalMax) && proficiency.held.climbing && proficiency.held.mountaineering && !proficiency.assisted && !pace.pick
     ? { naturalMax: leaderFace.naturalMax }
     : null;
@@ -360,6 +374,7 @@ export function memberRow({
     can,
     warn,
     overCap,
+    traverse: term,
     pace,
     proficiency,
     plan: can
@@ -381,8 +396,9 @@ export function memberRow({
  * covered. A member who is across or fell takes no step and comes back as they
  * stood; a stretch count that is no count stalls the member. A miss keeps in
  * `last` the outcome row it read (`outcomeRow`, `{kind, which}`) and never the
- * row's words, which are read from the table at render, and `lifted`, whether
- * the member's exemption lifted the fall that row names.
+ * row's words, which are read from the table at render, `lifted`, whether
+ * the member's exemption lifted the fall that row names, and `caught`, whether
+ * a second throw caught it.
  *
  * @param {object} o
  * @param {{state?: string, covered?: number, throws?: number, last?: object}|null} [o.member]
@@ -410,6 +426,7 @@ export function stepMember({ member = null, stretches = null, read = null, natur
       success: read?.success === true,
       botch: read?.botch === true,
       lifted: !!read?.lifted,
+      caught: read?.caught === true,
       outcomeRow: read?.outcomeRow ?? null,
     },
   };

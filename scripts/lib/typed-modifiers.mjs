@@ -477,6 +477,8 @@ export function consumedRows(actor, target, { resolve = defaultResolve } = {}) {
  * own; Acrobatics (RR p. 105), Cat Burglary (RR p. 108) and Contortionism
  * (RR p. 109) are `save` rows. Only Contortionism's row is narrowed to a save,
  * so it carries the `forWhat`; a caller asking of the others passes its own.
+ * Cat Burglary's two `proficiencyThrow` rows are asked for with their own
+ * `target` and `forWhat` over this query (`mountaineering.mjs` `catBurglaryTerm`).
  */
 export const PROFICIENCY_QUERIES = Object.freeze({
   swimming: Object.freeze({ token: "kw:swimming", pattern: /\bswimming\b/i, defId: "def.prof.swimming", target: "proficiencyThrow", forWhat: "Swimming" }),

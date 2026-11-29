@@ -2817,6 +2817,28 @@
               "from": {
                 "pattern": "\\+\\s*(\\d+)\\s*to\\s*saving\\s*throws\\s*where\\s*perfect\\s*balance"
               }
+            },
+            {
+              "type": "modifier",
+              "target": "proficiencyThrow",
+              "forWhat": "balancing traverse",
+              "mode": "add",
+              "condition": "situational (RR p.108)",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*when\\s*attempting\\s*balancing\\s*traverses"
+              },
+              "note": "The crossing's term on a narrow or precarious ledge."
+            },
+            {
+              "type": "modifier",
+              "target": "proficiencyThrow",
+              "forWhat": "catching a fall",
+              "mode": "add",
+              "condition": "situational (RR p.108)",
+              "from": {
+                "pattern": "second\\s*proficiency\\s*throw\\s*with\\s*a\\s*(-\\d+)\\s*penalty"
+              },
+              "note": "The crossing's second throw after a fall from an obstacle."
             }
           ]
         }

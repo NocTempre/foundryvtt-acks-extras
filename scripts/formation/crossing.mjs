@@ -63,7 +63,7 @@ import { settlePrompts } from "./crossing-prompt.mjs";
 import { PARTY_CHECKS, citedSource, partText, resolveCheck } from "./party-rolls.mjs";
 import { OBSTACLES, adventuringTarget, liftedFall, outcomeProvenance, outcomeWords, readThrow, stretchFeet } from "./obstacles.mjs";
 import { acrobaticsTerm, fallFigures, jumpAt, jumpDistance, jumpFaces, shortfallDie } from "./jumping.mjs";
-import { climbingFigure, holdsCatBurglary, holdsMountaineering, mountaineeringOf } from "./mountaineering.mjs";
+import { catBurglaryTerm, climbingFigure, holdsCatBurglary, holdsMountaineering, mountaineeringOf } from "./mountaineering.mjs";
 import {
   CLIMB_CHECK, CROSSING_STATUSES, DROWNING, ESCAPES, FOOTINGS, FOOTING_STATE, HANGING, LANDING, SETTLED, STALLED, STUCK, SWIMMING, WIGGLE_SAVE, climbUpRow, crossingHeld, crossingOfHolder,
   fallFromClimb, fallFromDepth, haulStep, heldAfter, isHanging, jumpResult, jumpRow, landingOutcome, landingRow, memberRow, rescueIsCircumstance, rescueRefusal, stepMember, swimRow,
@@ -514,6 +514,8 @@ export function leadMarks(formation) {
  * and is counted against that member's cap in the order the roster lists
  * those he leads. An `assistedBy` naming nobody the party holds, or a member who
  * holds no Mountaineering, assists no one: no leader is read and no chip is drawn.
+ * A Cat Burglary holder's balancing-traverse term (`catBurglaryTerm`) rides with them as
+ * `inputs.traverse`.
  *
  * @returns {{inputs: object, lead: {mountaineering: object|null, mark: {kit: boolean, assistedBy: string|null},
  *   leader: {id: string, name: string, level: number, cite: string|null, cap: number|null, rank: number}|null}}}
@@ -526,7 +528,13 @@ function leadInputs(formation, { member, actor }) {
   const kit = marks[member.actorId]?.kit === true;
   const named = marks[member.actorId]?.assistedBy;
   const by = typeof named === "string" && named !== member.actorId ? named : null;
-  const inputs = { catBurglary: holdsCatBurglary(actor), mountaineer: { holds: mine, kit }, assist: null, ladder: null, leaderFace: null };
+  const catBurglary = holdsCatBurglary(actor);
+  const traverse = catBurglary ? catBurglaryTerm(actor, "traverse") : null;
+  const inputs = {
+    catBurglary,
+    traverse: catBurglary ? { label: traverse?.label ?? "", cite: traverse?.cite ?? "", bonus: traverse?.bonus ?? null } : null,
+    mountaineer: { holds: mine, kit }, assist: null, ladder: null, leaderFace: null,
+  };
   const own = mine ? mountaineeringOf(actor) : null;
   const out = { inputs, lead: { mountaineering: own, mark: { kit, assistedBy: by }, leader: null } };
   if (mine) {
@@ -664,15 +672,16 @@ const judgePartSuffix = (part, judgeModBy) => (part.key === "judge" ? ` (${judge
 /**
  * A member's target as a tooltip: where the figure was read from with the figure
  * it starts at, each part that moved it with the page its import cites, and the
- * Judge's modifier where one is set, and the pace the member moves at with its own
- * page (`pace`: `{label, size, cite}` from `paceOfRow`). `resolveCheck` itemizes only what lowered
+ * Judge's modifier where one is set, the pace the member moves at with its own
+ * page (`pace`: `{label, size, cite}` from `paceOfRow`), and the term a
+ * Cat Burglary holder's own row adds on a ledge (`term`: `{label, bonus, cite}`). `resolveCheck` itemizes only what lowered
  * the figure, so the starting figure (a ladder's rung at the member's level, or the
  * sheet's stored figure) is read back as the target plus those parts, and carries
  * the page of the throw that supplied it (`figure.cite`; a stored figure has none).
  * Conditions arrive as a part of the figure. The procedure's page ends the line
  * unless the figure or a part names its own.
  */
-export function targetTooltip(figure, judgeMod = 0, pace = null, judgeModBy = null) {
+export function targetTooltip(figure, judgeMod = 0, pace = null, judgeModBy = null, term = null) {
   if (!figure) return spelunkingRef();
   const parts = figure.parts ?? [];
   const mod = Number(judgeMod) || 0;
@@ -681,6 +690,7 @@ export function targetTooltip(figure, judgeMod = 0, pace = null, judgeModBy = nu
   const extra = [];
   if (mod) extra.push(partText({ value: mod, label: `${loc("crossing.judgeMod")} (${judgeModSetBy(judgeModBy)})` }));
   if (pace) extra.push(`${partText({ value: -pace.size, label: pace.label })} (${pace.cite})`);
+  if (Number.isFinite(term?.bonus) && term.bonus) extra.push(`${partText({ value: term.bonus, label: term.label })}${term.cite ? ` (${term.cite})` : ""}`);
   const line = citedSource({ source, cite: figure.cite, parts }, extra);
   return figure.cite || parts.some((part) => part.cite) ? line : [line, spelunkingRef()].join(" · ");
 }
@@ -1029,6 +1039,11 @@ function leadView(entry, entries, canSetup) {
   };
 }
 
+/** What a target says where a Cat Burglary holder's traverse row carries no figure: the row and its page, or null for any other row. */
+const blankTermTip = (term) => (term && !Number.isFinite(term.bonus)
+  ? [loc("crossing.tip.noTerm", { name: term.label }), term.cite, spelunkingRef()].filter(Boolean).join(" · ")
+  : null);
+
 /** One obstacle row for the template. */
 function obstacleRowView(crossing, entry, { entries = [], canSetup = false } = {}) {
   const { actor, row } = entry;
@@ -1045,8 +1060,10 @@ function obstacleRowView(crossing, entry, { entries = [], canSetup = false } = {
   // The words come from the table as it stands; a record with no row pointer shows none.
   const leading = leadView(entry, entries, canSetup);
   // A lifted miss says so in place of the table's fall words, which the card of a fall prints and a lifted one does not.
-  const lastWords = last?.lifted === true ? loc("crossing.lead.lifted") : outcomeWords(last?.outcomeRow) ?? "";
-  const lastTip = last?.lifted === true
+  const lastWords = last?.caught === true ? loc("crossing.lead.caught") : last?.lifted === true ? loc("crossing.lead.lifted") : outcomeWords(last?.outcomeRow) ?? "";
+  const lastTip = last?.caught === true
+    ? catchTip(catBurglaryTerm(actor, "catchFall"))
+    : last?.lifted === true
     ? (lifted ? liftedTip(lifted.parts, last.outcomeRow?.which ? [last.outcomeRow.which] : lifted.covers) : citeFor("spelunking") ?? spelunkingRef())
     : lastWords ? outcomeProvenance({ text: lastWords }) : "";
   const noKit = row.refusal?.reason === "noKit";
@@ -1061,7 +1078,7 @@ function obstacleRowView(crossing, entry, { entries = [], canSetup = false } = {
     settled,
     stalled: row.state === STALLED,
     target: target === null ? "—" : `${target}+`,
-    targetTip: target === null ? spelunkingRef() : targetTooltip(figure, row.judgeMod, paceOfRow(row), row.judgeModBy),
+    targetTip: target === null ? blankTermTip(row.traverse) ?? spelunkingRef() : targetTooltip(figure, row.judgeMod, paceOfRow(row), row.judgeModBy, row.traverse),
     pace: paceView(entry),
     tags: holdTags(entry),
     lead: leading,
@@ -1398,8 +1415,38 @@ export function buildCrossingView(formation) {
 /*  Throwing                                    */
 /* -------------------------------------------- */
 
-/** The card for one throw, from what `readThrow`, `stepMember` and `fallFromClimb` answered. */
-function throwCard({ crossing, entry, plan, read, roll, natural, stepped, fall, title = "" }) {
+/** The tooltip of a Cat Burglary holder's second throw: the row's term, its page, then the Spelunking page. */
+const catchTip = (term) => [
+  loc("crossing.tip.catch", { name: term?.label ?? "", bonus: Number.isFinite(term?.bonus) ? signed(term.bonus) : "" }),
+  term?.cite,
+  citeFor("spelunking") ?? spelunkingRef(),
+].filter(Boolean).join(" · ");
+
+/**
+ * The second throw a Cat Burglary holder makes to catch a fall from an obstacle
+ * (any obstacle's, a jumper's climb up included; a jump and a balance save are not
+ * obstacle throws): null unless the throw just read is a miss that falls, the
+ * member holds Cat Burglary and the holder's row carries the term. The target is
+ * the throw's own with the term added, and the throw is the die against it.
+ *
+ * @param {object} o
+ * @param {object} o.seen the member's entry
+ * @param {object} o.row the row thrown
+ * @param {object} o.read `readThrow`'s answer for the first throw
+ * @returns {Promise<{roll: object, target: number, term: object, success: boolean}|null>}
+ */
+async function catchFall({ seen, row, read }) {
+  if (!read?.ok || read.success || read.outcome?.falls !== true) return null;
+  if (!holdsCatBurglary(seen.actor) || !Number.isFinite(row.plan?.target)) return null;
+  const term = catBurglaryTerm(seen.actor, "catchFall");
+  if (!term || !Number.isFinite(term.bonus)) return null;
+  const target = row.plan.target - term.bonus;
+  const roll = await new Roll("1d20").evaluate();
+  return { roll, target, term, success: roll.total >= target };
+}
+
+/** The card for one throw, from what `readThrow`, `stepMember` and `fallFromClimb` answered, and the second throw that caught a fall or failed to (`catchFall`). */
+function throwCard({ crossing, entry, plan, read, roll, natural, stepped, fall, catching = null, title = "" }) {
   const { actor, row } = entry;
   const figure = usedFigure(entry);
   const target = Number.isFinite(plan.target) ? plan.target : null;
@@ -1415,6 +1462,8 @@ function throwCard({ crossing, entry, plan, read, roll, natural, stepped, fall, 
       ? loc("crossing.card.fallUnknown")
       : loc(fall.damage ? "crossing.card.fall" : "crossing.card.fallNoDice", { feet: fall.feet, damage: fall.damage ?? "" }));
   }
+  const caught = catching?.success === true;
+  if (catching && !caught) foot.push(loc("crossing.card.catchFailed", { total: catching.roll.total, target: catching.target }));
   const missed = !read.success && read.outcome?.text;
   // A lifted fall prints the exemption's parts where the table's fall words would read as a fall that did not happen.
   const lifted = read.lifted?.parts ?? null;
@@ -1422,14 +1471,14 @@ function throwCard({ crossing, entry, plan, read, roll, natural, stepped, fall, 
   return renderRollCard({
     title: title || loc("crossing.card.title", { kind: kindLabel(row.effective ?? crossing.kind) }),
     subtitle: actor.name,
-    note: lifted ? liftedText(lifted, covers) : missed ? read.outcome.text : "",
-    noteTooltip: lifted ? liftedTip(lifted, covers) : missed ? outcomeProvenance(read.outcome) : "",
+    note: caught ? loc("crossing.card.caught", { total: catching.roll.total, target: catching.target }) : lifted ? liftedText(lifted, covers) : missed ? read.outcome.text : "",
+    noteTooltip: caught ? catchTip(catching.term) : lifted ? liftedTip(lifted, covers) : missed ? outcomeProvenance(read.outcome) : "",
     sections: [{
       rows: [{
         name: actor.name,
         total: roll.total,
         target: target ?? undefined,
-        targetTooltip: target === null ? "" : targetTooltip(figure, row.judgeMod, paceOfRow(row), row.judgeModBy),
+        targetTooltip: target === null ? "" : targetTooltip(figure, row.judgeMod, paceOfRow(row), row.judgeModBy, row.traverse),
         detail: read.botch ? loc("crossing.card.botch", { natural }) : "",
         outcome: loc(`crossing.state.${stepped.state}`),
         emphasis: read.success ? "success" : "failure",
@@ -1531,7 +1580,10 @@ async function rollStretch(formation, crossing, seen, { record, fallOf, row = se
   const actorId = seen.member.actorId;
   const roll = await new Roll("1d20").evaluate();
   const natural = roll.dice?.[0]?.results?.[0]?.result ?? roll.dice?.[0]?.total ?? roll.total;
-  const read = readThrow({ plan: row.plan, natural, total: roll.total });
+  const thrown = readThrow({ plan: row.plan, natural, total: roll.total });
+  const catching = await catchFall({ seen, row, read: thrown });
+  // A caught fall reads as a miss that covers no ground, as a lifted one does.
+  const read = catching?.success ? { ...thrown, outcome: { ...thrown.outcome, falls: false }, ends: false, caught: true } : thrown;
   const stepped = stepMember({ member: record, stretches: row.stretches, read, natural, total: roll.total });
   const fall = stepped.state === "fell" ? fallOf() : null;
   const timed = spend ? pressTiming(formation, crossing, seen, { record, row, read, stepped }) : null;
@@ -1544,9 +1596,9 @@ async function rollStretch(formation, crossing, seen, { record, fallOf, row = se
     if (wanted.length && readCrossing(formation)?.id !== crossing.id) await syncHeld(bodies, crossing.id, []);
   }
   const message = await postToJudges({
-    content: throwCard({ crossing, entry: { ...seen, row }, plan: row.plan, read, roll, natural, stepped, fall, title }),
+    content: throwCard({ crossing, entry: { ...seen, row }, plan: row.plan, read, roll, natural, stepped, fall, catching, title }),
     speaker: { alias: formation.name },
-    rolls: [roll],
+    rolls: catching ? [roll, catching.roll] : [roll],
   });
   return { ok: true, message, step: stepped.state, fall };
 }

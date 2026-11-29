@@ -9,11 +9,13 @@
  * A row the world has not imported answers null and the crossing says so; no
  * figure is written here. The Climbing figure is the proficiency's own ladder
  * read at a level the caller names (`climbingFigure`): the member's, or the
- * assisting mountaineer's.
+ * assisting mountaineer's. Cat Burglary's two terms on a crossing are its own
+ * imported rows too (`catBurglaryTerm`): what it adds on a balancing traverse,
+ * and what the second throw that catches a fall costs.
  */
 import { hasCapability, itemHasCapability } from "../lib/capabilities.mjs";
 import { byCookbookId } from "../lib/library.mjs";
-import { PROFICIENCY_QUERIES, proficiencyRows } from "../lib/typed-modifiers.mjs";
+import { PROFICIENCY_QUERIES, proficiencyRows, proficiencyTerm } from "../lib/typed-modifiers.mjs";
 import { resolveLevelValue } from "../lib/vocab.mjs";
 import { skillThrow } from "../abilities/adventuring-throw.mjs";
 import { hasAbility } from "./formation-model.mjs";
@@ -38,6 +40,28 @@ export const holdsMountaineering = (actor) => !!actor
 /** Does this actor hold Cat Burglary, the same way. */
 export const holdsCatBurglary = (actor) => !!actor
   && (hasCapability(actor, PROFICIENCY_QUERIES.catBurglary.token) || hasAbility(actor, PROFICIENCY_QUERIES.catBurglary.pattern));
+
+/**
+ * The `forWhat` of each of Cat Burglary's `proficiencyThrow` rows a crossing
+ * reads: `traverse` is the term on a narrow or precarious ledge, `catchFall`
+ * the term on the second throw after a fall from an obstacle.
+ */
+export const CAT_BURGLARY_ROWS = Object.freeze({ traverse: "balancing traverse", catchFall: "catching a fall" });
+
+/**
+ * What Cat Burglary adds to a throw a crossing makes (`which`, a key of
+ * `CAT_BURGLARY_ROWS`), from the holder's own imported row (`proficiencyTerm`):
+ * `null` where the actor holds none, else the term with `bonus` as the signed
+ * figure the throw adds. `bonus` is null while the holder's row carries none,
+ * and 0 where an Active Effect of the holder's own already writes it.
+ *
+ * @param {object} actor
+ * @param {"traverse"|"catchFall"} which
+ */
+export function catBurglaryTerm(actor, which) {
+  const term = proficiencyTerm(actor, { ...PROFICIENCY_QUERIES.catBurglary, target: "proficiencyThrow", forWhat: CAT_BURGLARY_ROWS[which] });
+  return term && { ...term, bonus: term.standAside ? 0 : term.value };
+}
 
 /** A whole number above zero, or null. */
 const wholeAbove = (n) => (Number.isInteger(n) && n > 0 ? n : null);
