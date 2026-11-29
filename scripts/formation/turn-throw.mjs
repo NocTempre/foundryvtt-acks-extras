@@ -45,6 +45,21 @@ export const THROW_KEY = "abilityThrow";
 /** The socket handler that makes a throw on the seat that locked it. */
 const THROW_HANDLER = "planAbilityThrow";
 
+/** How long the turn waits on the locker's seat before throwing here instead, in milliseconds. */
+const SEAT_WAIT_MS = 10000;
+
+/**
+ * Ask a seat to make a throw. A window that never answers (a seat marked
+ * active with no lead window) must not hold the press, so the wait is bounded
+ * and an unanswered ask reads as undefined; a late answer is harmless, since
+ * the seat posts nothing.
+ */
+function askSeat(userId, request) {
+  let timer;
+  const unanswered = new Promise((resolve) => { timer = setTimeout(() => resolve(undefined), SEAT_WAIT_MS); });
+  return Promise.race([executeAsUser(THROW_HANDLER, userId, request), unanswered]).finally(() => clearTimeout(timer));
+}
+
 /**
  * A duration in whole dungeon turns, rounded up, or null where `lib/time-unit.mjs`
  * has no conversion for the unit.
@@ -127,7 +142,7 @@ function registerThrow(key, round) {
     resolve: async (actor, option, _ctx, entry) => {
       const request = { actorId: actor.id, itemId: option.itemId, rollKey: option.rollKey };
       // The locker's own seat throws; a seat that does not answer leaves the throw to this client.
-      const answered = entry?.by ? await executeAsUser(THROW_HANDLER, entry.by, request) : undefined;
+      const answered = entry?.by ? await askSeat(entry.by, request) : undefined;
       const made = answered === undefined ? await makeThrow(request) : answered;
       return made ?? { name: actor.name };
     },
@@ -159,7 +174,8 @@ async function makeThrow({ actorId, itemId, rollKey }) {
 
 /** Register the handler a lock's seat answers the throw by. Called at init on every client. */
 export function registerThrowSocket() {
-  registerHandler(THROW_HANDLER, (request) => makeThrow(request ?? {}));
+  // Only the Judge's client asks; a call a player sent (`requestUserId` set) is refused.
+  registerHandler(THROW_HANDLER, ({ requestUserId = null, ...request } = {}) => (requestUserId ? null : makeThrow(request)));
 }
 
 /**
