@@ -59,6 +59,19 @@ export { parseHd };
 const UNCAPPED_XP = "uncappedXp";
 
 /**
+ * Operation-option key that names, by token, the write's held values kept in
+ * `settling` from `preUpdateActor` to `updateActor` when the bound class was not
+ * held at the first, so the guard's class-dependent half runs after the class
+ * loads (`settleLevelWrite`). The values stay in this client: options travel
+ * through the server, and only the writing client settles.
+ */
+const SETTLE = "levelSettle";
+
+/** The writes awaiting their class half, by token; an aborted write's entry is dropped once more than a few queue. */
+const settling = new Map();
+let settleSeq = 0;
+
+/**
  * The update options for a write whose experience is not an award and so is
  * not capped — a successor's starting experience, which the wizard then
  * climbs as far as it reaches.
@@ -377,10 +390,13 @@ export async function rerollRefusal(actor) {
  * - **A rebuilt maximum ends the record.** A write that sets the level and the
  *   maximum together has rolled a fresh total, and the climbs' record is
  *   replaced by that one figure.
+ * - **A bound class its shelf has let go cannot be awaited here.** The cap and
+ *   the class row are then folded in by a follow-up write once it loads
+ *   (`settleLevelWrite`); the rest of the guard needs no class.
  */
 export function guardLevelWrite(actor, changes, options) {
   if (actor?.type !== ACTOR_TYPE.character) return;
-  const { getProperty, setProperty } = foundry.utils;
+  const { getProperty, setProperty, flattenObject } = foundry.utils;
   const writtenLevel = getProperty(changes, "system.details.level");
   const writtenXp = getProperty(changes, "system.details.xp.value");
   if (writtenLevel === undefined && writtenXp === undefined) return;
@@ -392,14 +408,25 @@ export function guardLevelWrite(actor, changes, options) {
     return;
   }
   const classItem = classForActor(actor);
-  if (!classItem) return;
+  const flag = actor.getFlag(MODULE_ID, FLAG_CLASSES) ?? {};
+  // A class bound by an apply that its shelf has let go is not absent: its half
+  // of this guard runs once it loads (`settleLevelWrite`).
+  const deferred = !classItem && !!(flag.uuid || flag.key);
+  if (!classItem && !deferred) return;
   const held = levelOf(actor);
   // A form submits every field, so a level equal to the held one sets nothing.
   const level = writtenLevel === undefined ? held : Math.max(1, Number(writtenLevel) || 1);
   const flagPath = `flags.${MODULE_ID}.${FLAG_CLASSES}`;
-  const flag = actor.getFlag(MODULE_ID, FLAG_CLASSES) ?? {};
+  const settle = deferred && options ? { capped: !options[MODULE_ID]?.[UNCAPPED_XP], level, held, xp: Number(actor.system?.details?.xp?.value) || 0, writtenXp, written: flattenObject(changes), before: {} } : null;
+  if (settle) {
+    for (const path of Object.keys(settle.written)) settle.before[path] = getProperty(actor, path);
+    const token = `${actor.id}:${++settleSeq}`;
+    settling.set(token, settle);
+    for (const old of settling.keys()) if (settling.size > 16) settling.delete(old);
+    options[MODULE_ID] = { ...options[MODULE_ID], [SETTLE]: token };
+  }
 
-  if (writtenXp !== undefined && level === held && earnsExperience(actor) && !options?.[MODULE_ID]?.[UNCAPPED_XP]) {
+  if (classItem && writtenXp !== undefined && level === held && earnsExperience(actor) && !options?.[MODULE_ID]?.[UNCAPPED_XP]) {
     const before = Number(actor.system?.details?.xp?.value) || 0;
     const { value, lost } = capXpGain(before, Number(writtenXp) || 0, xpCeiling(classItem.system, held));
     if (lost) {
@@ -411,7 +438,10 @@ export function guardLevelWrite(actor, changes, options) {
   if (level === held) return;
   // A roll kept for the climb from the held level is that level's, not the new one's.
   if (flag[ROLL_KEY] != null) setProperty(changes, `${flagPath}.${ROLL_KEY}`, unset());
-  if (getProperty(changes, `${flagPath}.appliedLevel`) === undefined) followLevel(actor, classItem, changes, level);
+  if (getProperty(changes, `${flagPath}.appliedLevel`) === undefined) {
+    if (classItem) followLevel(actor, classItem, changes, level);
+    else if (settle) settle.follow = true;
+  }
   // Likewise a maximum equal to the one held was submitted, not rebuilt.
   const writtenMax = getProperty(changes, "system.hp.max");
   const setsMax = writtenMax !== undefined && Number(writtenMax) !== Number(actor.system?.hp?.max);
@@ -453,17 +483,20 @@ const sameValue = (written, held) => String(written ?? "") === String(held ?? ""
  * the next apply does not mark it as a hand edit. Hit points and abilities
  * are not touched: the wizard and the picker roll and grant them.
  */
-function followLevel(actor, classItem, changes, level) {
+function followLevel(actor, classItem, changes, level, past = null) {
   const { getProperty, setProperty } = foundry.utils;
   const flagPath = `flags.${MODULE_ID}.${FLAG_CLASSES}`;
   const classKey = classItem.system.key || classItem.name.toLowerCase();
   const standing = actor.getFlag(MODULE_ID, FLAG_CLASSES)?.damageBonus;
   const election = standing?.class === classKey ? standing.applies : null;
   const { update, level: rowLevel } = classUpdateData(actor, classItem, level, { election });
-  const own = (path) => {
-    const written = getProperty(changes, path);
-    return written !== undefined && !sameValue(written, getProperty(actor, path));
-  };
+  // `past` is the write as it stood before it landed, for a fold made after it did.
+  const own =
+    past?.own ??
+    ((path) => {
+      const written = getProperty(changes, path);
+      return written !== undefined && !sameValue(written, getProperty(actor, path));
+    });
   for (const [path, value] of Object.entries(update)) {
     if (path === "system.details.level" || path === "system.details.class" || own(path)) continue;
     setProperty(changes, path, value);
@@ -471,13 +504,45 @@ function followLevel(actor, classItem, changes, level) {
   }
   setProperty(changes, `${flagPath}.appliedLevel`, rowLevel);
   if (own(XP_PATH)) return;
-  const xp = xpForLevel(classItem, rowLevel, levelOf(actor), actor.system?.details?.xp?.value);
+  const xp = xpForLevel(classItem, rowLevel, past?.held ?? levelOf(actor), past?.xp ?? actor.system?.details?.xp?.value);
   if (xp != null) setProperty(changes, XP_PATH, xp);
 }
 
+/**
+ * The class-dependent half of `guardLevelWrite`, run after a write whose bound
+ * class was not held when it left: the gain's cap, and the class row a level set
+ * by hand carries, folded in by one follow-up write on the writing client. A
+ * write that has since moved the level or the experience again is left alone, and
+ * the follow-up is exempt from the cap and sets no level, so the guard cannot
+ * turn it into another.
+ */
+async function settleLevelWrite(actor, s) {
+  const classItem = await classForActorAsync(actor);
+  if (!classItem || levelOf(actor) !== s.level) return;
+  const { getProperty, setProperty, flattenObject } = foundry.utils;
+  const out = {};
+  if (s.capped && s.level === s.held && s.writtenXp !== undefined && earnsExperience(actor) && Number(actor.system?.details?.xp?.value) === Number(s.writtenXp)) {
+    const { value, lost } = capXpGain(s.xp, Number(s.writtenXp) || 0, xpCeiling(classItem.system, s.held));
+    if (lost) {
+      setProperty(out, XP_PATH, value);
+      ui.notifications?.info(game.i18n.format(`${LANG_PREFIX}.levelup.capped`, { name: actor.name, xp: value, lost }));
+    }
+  }
+  const flagPath = `flags.${MODULE_ID}.${FLAG_CLASSES}`;
+  if (s.follow && getProperty(actor, `${flagPath}.appliedLevel`) === undefined) {
+    const own = (path) => path in s.written && !sameValue(s.written[path], s.before[path]);
+    followLevel(actor, classItem, out, s.level, { own, held: s.held, xp: s.xp });
+  }
+  if (Object.keys(flattenObject(out)).length) await actor.update(out, uncappedXp());
+}
+
 /** Notify (once per level) when a tracked character's XP reaches its threshold. */
-function onActorUpdate(actor, changes, _options, userId) {
+async function onActorUpdate(actor, changes, options, userId) {
   if (userId !== game.userId) return;
+  const token = options?.[MODULE_ID]?.[SETTLE];
+  const settle = settling.get(token);
+  settling.delete(token);
+  if (settle) await settleLevelWrite(actor, settle).catch((err) => console.error(`${MODULE_ID} | the level write's class half failed`, err));
   if (!(actor instanceof Actor) || !earnsExperience(actor)) return;
   if (foundry.utils.getProperty(changes, XP_PATH) === undefined) return;
   if (isZeroLevel(actor)) {
@@ -488,7 +553,7 @@ function onActorUpdate(actor, changes, _options, userId) {
     }
     return;
   }
-  const classItem = classForActor(actor);
+  const classItem = await classForActorAsync(actor);
   if (!classItem) return;
   const level = Math.max(1, Number(actor.system?.details?.level) || 1);
   const threshold = classItem.system.nextXp(level);
