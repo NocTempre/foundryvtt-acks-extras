@@ -64,7 +64,7 @@ export function canSailRoundTheClock({ underSail = false, openSea = false, navig
  * @returns {{milesPerDay, milesPerHour, hours, combatFeet, factor, worst, doubled, reasons}}
  *   A figure is null where a figure it stands on is not imported (`seaSpeeds`);
  *   `hours` and `milesPerHour` are null while the day's hours are not, and
- *   a round-the-clock day then has no distance, because the doubling is the
+ *   a round-the-clock day then has no distance, since it is scaled by the
  *   day's length over the ordinary day's.
  */
 export function voyageDay(vehicle, { wind = "moderate", underSail = true, roundTheClock = false, roles = null } = {}) {

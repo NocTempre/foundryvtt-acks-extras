@@ -190,6 +190,8 @@ export default class VehicleSheet extends HandlebarsApplicationMixin(ActorSheetV
       sinkingClock: actor.getFlag(MODULE_ID, SINKING_FLAG) ?? null,
       speed,
       reasons,
+      // The oar sprint and cruise a stowed mast changes say where its cost was read.
+      mastTip: voyagesCite("mast"),
       winds: Object.entries(WIND).map(([value, w]) => ({
         value, label: game.i18n.localize(w.label), selected: value === this.#wind,
       })),

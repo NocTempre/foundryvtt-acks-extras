@@ -15,9 +15,9 @@
       </div>
 
       <table class="acks-extras-vehicle-speeds">
-        <tr><th>{{localize "ACKS-VEHICLES.speed.oarSprint"}}</th><td>{{#if speed.oarSprint includeZero=true}}{{speed.oarSprint}}'{{/if}}</td>
+        <tr><th>{{localize "ACKS-VEHICLES.speed.oarSprint"}}</th><td{{#if system.mastStowed}} data-tooltip-text="{{mastTip}}"{{/if}}>{{#if speed.oarSprint includeZero=true}}{{speed.oarSprint}}'{{/if}}</td>
             <th>{{localize "ACKS-VEHICLES.speed.sail"}}</th><td>{{#if speed.sail includeZero=true}}{{speed.sail}}'{{/if}}</td></tr>
-        <tr><th>{{localize "ACKS-VEHICLES.speed.oarCruise"}}</th><td>{{#if speed.oarCruise includeZero=true}}{{speed.oarCruise}}'{{/if}}</td>
+        <tr><th>{{localize "ACKS-VEHICLES.speed.oarCruise"}}</th><td{{#if system.mastStowed}} data-tooltip-text="{{mastTip}}"{{/if}}>{{#if speed.oarCruise includeZero=true}}{{speed.oarCruise}}'{{/if}}</td>
             <th>{{localize "ACKS-VEHICLES.speed.voyageSail"}}</th><td>{{#if speed.voyageSail includeZero=true}}{{speed.voyageSail}}{{/if}}</td></tr>
         <tr><th>{{localize "ACKS-VEHICLES.speed.oarSlow"}}</th><td>{{#if speed.oarSlow includeZero=true}}{{speed.oarSlow}}'{{/if}}</td>
             <th>{{localize "ACKS-VEHICLES.speed.voyageOar"}}</th><td>{{#if speed.voyageOar includeZero=true}}{{speed.voyageOar}}{{/if}}</td></tr>
