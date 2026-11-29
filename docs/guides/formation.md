@@ -1130,9 +1130,8 @@ set under **The lock** in its window.
 ## The Dungeon tab
 
 The party sheet's first tab in a dungeon (Actors sidebar tab → a party actor →
-its sheet → Dungeon tab) has the turn clock's actions at its head;
-[The party sheet](#the-party-sheet) says who may press them. Under them are the
-strip of speed, elapsed time, rest and carry-over, the Turn plan and The crossing.
+its sheet → Dungeon tab) has the clock's actions at its head ([The party
+sheet](#the-party-sheet) says who presses them), then the Turn plan and The crossing.
 
 ### The turn plan
 
@@ -1144,9 +1143,9 @@ whether the turn is a rest. A multi-turn choice reads *n of m turns left*, then
 *done*.
 
 - **Listen**, **Hasty Search**, **Methodical Search** and **Bash Door** are the
-  [party checks](#party-checks): everyone who chose one rolls it together, once,
-  on one card whispered to the Judge. A member with no throw for it is refused,
-  and so is a hasty search while the party is hurried.
+  [party checks](#party-checks): everyone who chose one rolls it together on one
+  card whispered to the Judge. A member with no throw for it is refused, as is a
+  hasty search while hurried (RR p. 263).
 - **Hasty Trapbreaking** and **Methodical Trapbreaking** offer one choice per
   trap the party has found within reach. The throw is made as in
   [Getting past one](#getting-past-one), and the question on a beaten trap goes
@@ -1163,10 +1162,11 @@ whether the turn is a rest. A multi-turn choice reads *n of m turns left*, then
   together; results are rows on a **Doors** card, whispered for a secret door.
 
 **Turn** and **Rest a turn** spend one turn of the clock and resolve what is
-due. **Round** resolves only the choices that last a round (a bash, a key, a
-hasty pick, a spike, a battering of one round, a one-round ability throw); any
-it did not reach resolve at the next Turn or Rest a turn. **Search here**, at the
-foot of the section, opens the [scene search](scene-search.md) where the party stands.
+due. **Round** resolves only the choices that last a round (**Bash open**,
+**Use a key**, a hasty pick, **Spike**, a battering of one round, a one-round
+ability throw); any it did not reach resolve at the next Turn or Rest a turn.
+**Search here**, at the foot of the section, opens the [scene search](scene-search.md)
+where the party stands, for a seat that owns a member.
 
 A player's lock that would be refused is not made: the reason shows in a toast
 and under the row, and the select greys a choice that cannot be made with the
@@ -1198,13 +1198,13 @@ The setup fields: a climb or traverse has **Length (ft)**, **Depth (ft)**,
 (*None*, an imported step or *Larger…*), **Movement** and the modifier. A
 figure nobody imported is blank, with its page in the tooltip.
 
-**Throw all** throws one stretch for every member whose row allows it, leaving
-the members a non-Judge party owner does not own for the Judge to press. **End**
+**Throw all** (not on a jump) throws one stretch for every member whose row
+allows it, leaving a non-Judge party owner's other members to the Judge. **End**
 closes the crossing: the Judge's End releases whoever is still stuck or drowning
 and names them, and anyone else's is refused while a member is. Each row has
-**Throw** (**Throw anyway** where a player would be refused and the Judge is
-warned), pressed by a player only for a member they own and made by the Judge's
-client. A crossing never changes hit points.
+**Throw**, or on a jump **Attempt** and **Climb up**, pressed by a player only
+for a member they own and made by the Judge's client. A crossing never changes
+hit points.
 
 - **Climbs and traverses.** A row shows the stretches covered, who *May try*
   (hover for the proficiency), the conditions held while on the obstacle and the
