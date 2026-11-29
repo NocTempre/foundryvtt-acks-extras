@@ -656,7 +656,7 @@ export function snapshotItem(item, { gm = false, descriptionHTML = "", trueDescr
     chart: chartSnapshot(item),
     condition: conditionOf(item, container, library),
     // The implement set a ceremonial class carries on its gear; null on every other item.
-    implement: implementSnapshot(item, { holderClass: actor?.type === ACTOR_TYPE.character ? classForActor(actor) : null }),
+    implement: implementSnapshot(item, { holderClass: actor?.type === ACTOR_TYPE.character ? classForActor(actor, redraw) : null }),
     rolls: rollGroups(item),
     effects: { own: ownEffects(item), inherited: inheritedGrants(item, actor) },
     price: priceOf(item, markets, library),

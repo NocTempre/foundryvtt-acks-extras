@@ -74,7 +74,7 @@ Hooks.once("init", () => {
   CONFIG.Item.dataModels[RACE_TYPE] = RaceData;
   builder.registerBuilderExpectations();
   // Lib's creature-kind reader asks for a character's race through this.
-  registerCharacterRace(builder.raceOfCharacterClass);
+  registerCharacterRace(builder.raceOfCharacterClass, builder.classRacesReady);
   registerHitPointExpectations();
   registerXpBonusExpectations();
   // Picks a character owes, drawn on the sheet and answerable from it.
@@ -223,6 +223,8 @@ Hooks.once("init", () => {
     builder,
     /** The race key of the class a name or key names, or null (builder.mjs). */
     raceKeyOfClass: builder.raceKeyOfClass,
+    /** Resolves once the classes and races `raceKeyOfClass` reads are loaded (builder.mjs). */
+    racesReady: builder.classRacesReady,
     derivePlan,
     xpSchedule,
   };

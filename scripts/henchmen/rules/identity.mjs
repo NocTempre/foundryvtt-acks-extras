@@ -68,6 +68,13 @@ export function raceFromClassKey(classKey) {
   return globalThis.acksExtras?.classes?.raceKeyOfClass?.(classKey) || null;
 }
 
+/**
+ * Resolves once the classes and races `raceFromClassKey` reads are loaded
+ * (the classes API, absent outside Foundry). A generation that writes on the
+ * answer awaits it first: a class its shelf has let go reads as no race.
+ */
+export const classRacesReady = () => globalThis.acksExtras?.classes?.racesReady?.() ?? Promise.resolve();
+
 /** The race a class belongs to ("human" when nothing declares otherwise). */
 export function raceForClass(classKey) {
   return classInfo(classKey)?.race ?? raceFromClassKey(classKey) ?? "human";

@@ -10,7 +10,7 @@
  */
 import { getDoc, hasDoc, expectTables } from "../lib/tables.mjs";
 import { BUILDER_DOC_ID, BUILDER_TABLE_IDS, derivePlan } from "./builder-logic.mjs";
-import { classByKey, classNamed, findByRef, effectiveAttack, redrawClassReaders } from "./registry.mjs";
+import { classByKey, classNamed, classDocuments, findByRef, ladderRungs, laddersOf, publishedBands, redrawClassReaders } from "./registry.mjs";
 import { LANG_PREFIX, MODULE_ID, CLASS_TYPE, RACE_TYPE, CHASSIS_KEYS } from "./constants.mjs";
 import { libraryHeld, libraryDocsWhere } from "../lib/library.mjs";
 import { escape as esc } from "../lib/util.mjs";
@@ -33,6 +33,14 @@ export function raceItems(redraw = redrawClassReaders) {
  * @returns {Promise<object[] & {failed: string[]}>}
  */
 export const raceDocuments = () => libraryDocsWhere("Item", (row) => row.type === RACE_TYPE);
+
+/**
+ * Resolves once the library's class and race documents are loaded, so
+ * `raceKeyOfClass` and `raceOfCharacterClass` answer from the whole library. A
+ * caller that writes on those answers awaits it first; a class a shelf has let
+ * go reads as a name no class answers to.
+ */
+export const classRacesReady = () => Promise.all([classDocuments(), raceDocuments()]);
 
 /** The race Item a class names (by cookbook ref, uuid:…, or key), or null. */
 export function raceForClass(classItem) {
@@ -98,25 +106,29 @@ export function progenitorGrids(builder, tables) {
   return out;
 }
 
-/** The four chassis classes' printed attack bands, as the engine wants them. */
+/**
+ * The four chassis classes' printed attack bands, as the engine wants them,
+ * read from the published tables so a class a shelf has let go cannot leave
+ * one out.
+ */
 export function chassisAttackMap() {
   const out = new Map();
   for (const key of CHASSIS_KEYS) {
-    const item = classByKey(key);
-    if (!item) continue;
-    const bands = effectiveAttack(item);
+    const bands = publishedBands(key, "attack");
     if (bands.length) out.set(key, bands.map((b) => ({ minLevel: b.min, maxLevel: b.max, throw: b.throw })));
   }
   return out;
 }
 
-/** The fighter chassis's ladders, keyed ({damageBonus} is what derive borrows). */
+/**
+ * The fighter chassis's ladders, keyed ({damageBonus} is what derive borrows):
+ * the rungs from the published table, the label from the class document where
+ * it is held.
+ */
 export function fighterLadderMap() {
-  const fighter = classByKey("fighter");
+  const labels = new Map((classByKey("fighter")?.system.ladders ?? []).map((l) => [l.key, l.label]));
   const out = {};
-  for (const ladder of fighter?.system.ladders ?? []) {
-    if (ladder.key) out[ladder.key] = { key: ladder.key, label: ladder.label, values: ladder.values ?? [] };
-  }
+  for (const key of laddersOf("fighter")) out[key] = { key, label: labels.get(key), values: ladderRungs("fighter", key) };
   return out;
 }
 

@@ -251,10 +251,10 @@ async function reverseDocument(ref) {
 }
 
 /** The magic-type keys the world's classes cast under — the datalist behind a list's source. */
-function knownTraditions() {
+function knownTraditions(redraw) {
   const keys = new Set();
   try {
-    for (const cls of classItems()) {
+    for (const cls of classItems(redraw)) {
       for (const row of cls.system?.casting ?? []) if (row?.key) keys.add(row.key);
     }
   } catch {
@@ -362,7 +362,7 @@ export function createSpellSheet(Base) {
       const corruptionKind = corruptionKindOf(data.corruption);
       context.corruption = { shown: corruptionOn, kind: corruptionKind, tip: corruptionOn ? corruptionTip(corruptionKind, gnosisProse, loc) : "" };
       context.lists = (data.lists ?? []).map((row) => ({ ...row, classesCSV: (row.classes ?? []).join(", ") }));
-      context.traditions = knownTraditions();
+      context.traditions = knownTraditions(this);
       context.schoolsCSV = (data.schools ?? []).join(", ");
       context.elementsCSV = (data.elements ?? []).join(", ");
       context.componentsCSV = (data.components ?? []).join(", ");

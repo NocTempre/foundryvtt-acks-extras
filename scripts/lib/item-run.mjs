@@ -48,7 +48,7 @@ import {
   standingPartId, standingPartRecordData, turnLifeToAdopt, undoGuard, undoPlan, litCountOf, secondLight,
 } from "./item-run-logic.mjs";
 import { stackCountOf } from "./item-model.mjs";
-import { creatureKinds } from "./actor-read.mjs";
+import { creatureKinds, racesReady } from "./actor-read.mjs";
 import { DRINKER_KIND, drinkerKindOf, readDrink, swigOutcome, swigStampPlan } from "./swig-logic.mjs";
 import { adjustHp, resolveTargets } from "./hp.mjs";
 import { HP_MODE, HP_REASON, hpEligibility } from "./hp-logic.mjs";
@@ -1836,6 +1836,7 @@ async function runConsume({ item, run, actor, token }) {
   if (!drink) return { ok: false, reason: "noFigure" };
   if (before !== null) await item.update({ [`flags.${MODULE_ID}.${FLAG_ITEM_RUN}.activation.left`]: before - 1 });
   const result = { ok: true, kind: "consume", outcome: "judge", itemUuid: item.uuid, itemName: item.name, actorUuid: actor.uuid, actorName: actor.name ?? "", tokenUuid: token.uuid, left: { before, after: before === null ? null : before - 1 }, heal: null, why: "" };
+  await racesReady();
   const drinkerKind = drinkerKindOf(creatureKinds(actor), drink.ownKind);
   const out = swigOutcome({ drinkerKind, drink });
   if (out?.kind === "heal") {

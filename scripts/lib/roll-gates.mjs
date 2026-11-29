@@ -23,6 +23,7 @@ import { addAttackContributor, attackInFlight } from "./patches/attack-throw.mjs
 import { consumedRows, gateVerdict, rollGatedModifiers } from "./typed-modifiers.mjs";
 import { conditionLabel } from "./conditions.mjs";
 import { locOr } from "./util.mjs";
+import { racesReady } from "./actor-read.mjs";
 import "./roll-gate-kinds.mjs";
 
 /** The lang key and English fallback of what each gate kind names; `{x}` marks a figure filled at render. */
@@ -213,6 +214,8 @@ const toldDice = new WeakSet();
 
 /** The attack seam's contributor. */
 const rollGateContributor = {
+  // A gate scoped to a race reads the other side's kinds, which come from the classes and races.
+  ready: racesReady,
   // A spell carrier's attack throw reads the attacker's gates; its damage has none.
   carriers: ["attack"],
   attack(ctx, attackType, modifiers) {

@@ -45,7 +45,7 @@ import { henchmanWageCite, signingBonusCite, signingBonusCost } from "../henchme
 import { hatredNotes, kindOf, optionalRuleEnabled, parseKindList, relationFor } from "./racial.mjs";
 import { attitudeFigure, figureOrigin, modeRows, printedBands, toneBands, toneRows } from "./printed.mjs";
 import { hasScope, scopeApplies } from "../lib/vocab.mjs";
-import { abilityMod } from "../lib/actor-read.mjs";
+import { abilityMod, racesReady } from "../lib/actor-read.mjs";
 import { MORALE_ROLL_KEY } from "../lib/constants.mjs";
 import { signed } from "../lib/frame-model.mjs";
 import { sinkCoin, spendableGp, transferCoin } from "../lib/money.mjs";
@@ -796,6 +796,8 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
       if (!user || !actor.testUserPermission(user, "OWNER")) return;
     }
     const target = payload.targetUuid ? await fromUuid(payload.targetUuid) : null;
+    // The race a class names is read while the app is built, so its classes load first.
+    await racesReady();
     const app = new InfluenceApp({ actor, targetActor: target, modifiers: payload.externalModifiers });
     app.#forceHidden = true;
     app.#applyExternalState(payload);
@@ -1008,9 +1010,31 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
     }));
   }
 
+  /** Whether the first render has loaded the classes and races the actors' races read from. */
+  #racesRead = false;
+
+  /**
+   * On the first render, once the classes and races are loaded, detects again
+   * what the constructor read from them: a class a shelf had let go read as no
+   * race, so the party's kinds, the detected modifiers and the target's kind
+   * were taken as human. Nothing has been edited yet, so the detection stands
+   * in for the earlier one.
+   */
+  async #readRaces() {
+    if (this.#racesRead) return;
+    this.#racesRead = true;
+    await racesReady();
+    this.#modConfig = this.#buildModConfig();
+    this.#defaults = computeDefaults(this.#actor, this.#targetActor, this.#modConfig, this.#ctx);
+    this.#modifiers = foundry.utils.deepClone(this.#defaults);
+    this.#system.targetKind = this.#autoTargetKind();
+    this.#loadAttitude();
+  }
+
   /** @override */
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
+    await this.#readRaces();
 
     this.#recalculate();
 

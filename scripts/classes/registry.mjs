@@ -19,7 +19,7 @@ import {
   levelFactor,
 } from "../lib/vocab.mjs";
 import { CLASS_TYPE, RACE_TYPE, CHASSIS_KEYS, PROGRESSIONS_DOC_ID, CLASS_DOC_PREFIX, FLAG_CLASSES, FLAG_TEMPLATE_PART, MODULE_ID } from "./constants.mjs";
-import { libraryHeld, libraryPacks, libraryDocsWhere, libraryRows, loadIds, redrawOpen, cookbookId, cookbookRow, byCookbookIdAsync } from "../lib/library.mjs";
+import { libraryHeld, libraryPacks, libraryDocsWhere, libraryRows, loadIds, redrawOnRead, redrawOpen, cookbookId, cookbookRow, byCookbookIdAsync } from "../lib/library.mjs";
 import { createRepublisher } from "../lib/republish.mjs";
 import { perfMark } from "../lib/util.mjs";
 import { skillLadderRungs } from "../abilities/skill-ladders.mjs";
@@ -72,11 +72,15 @@ export function classSortKey(item) {
 /** Sort classes as the books print them, ties broken by name. */
 export const byBookOrder = (a, b) => classSortKey(a) - classSortKey(b) || a.name.localeCompare(b.name);
 
-/** The class Item whose slug is `key` (case-insensitive), or null. */
-export function classByKey(key) {
+/**
+ * The class Item whose slug is `key` (case-insensitive), or null. `redraw` is
+ * `classItems`': a window that shows the answer hands itself, so it redraws
+ * when a class it started loading lands.
+ */
+export function classByKey(key, redraw = redrawClassReaders) {
   const k = String(key ?? "").toLowerCase();
   if (!k) return null;
-  return classItems().find((i) => (i.system.key || "").toLowerCase() === k) ?? null;
+  return classItems(redraw).find((i) => (i.system.key || "").toLowerCase() === k) ?? null;
 }
 
 /**
@@ -135,23 +139,26 @@ function warmDocument(uuid, actor = null) {
  * The class Item a character is bound to: the flag's uuid first, then a
  * name/key match on the free-text `details.class` the system stores. A bound
  * class whose pack has gone cold answers as unbound while it reloads;
- * `classForActorAsync` is the read for a caller that can wait for it.
+ * `classForActorAsync` is the read for a caller that can wait for it. `redraw`
+ * is a window that shows the answer and is not the actor's own (an item sheet):
+ * it re-renders when the class it started loading lands.
  */
-export function classForActor(actor) {
+export function classForActor(actor, redraw = null) {
   const flag = actor?.getFlag?.(MODULE_ID, FLAG_CLASSES);
   if (flag?.uuid) {
     const doc = fromUuidSync(flag.uuid);
     if (doc?.type === CLASS_TYPE) {
       if (!isIndexRow(doc)) return doc;
-      warmDocument(flag.uuid, actor);
+      const load = warmDocument(flag.uuid, actor);
+      if (redraw) redrawOnRead({ pending: load.then(() => {}) }, redraw);
       return null;
     }
   }
   const name = String(actor?.system?.details?.class ?? "").trim().toLowerCase();
   if (!name) return null;
   return (
-    classItems().find((i) => i.name.toLowerCase() === name) ??
-    classByKey(name)
+    classItems(redraw ?? undefined).find((i) => i.name.toLowerCase() === name) ??
+    classByKey(name, redraw ?? undefined)
   );
 }
 
@@ -338,7 +345,7 @@ const attackRows = (sys) => (sys.attack ?? []).map((b) => ({ min: b.minLevel, ma
  * answer short; empty while nothing is published (before the first publication,
  * or for a class that prints none).
  */
-function publishedBands(key, kind) {
+export function publishedBands(key, kind) {
   const k = String(key ?? "").toLowerCase();
   if (!k) return [];
   const chassis = hasTableDoc(PROGRESSIONS_DOC_ID) ? getTableDoc(PROGRESSIONS_DOC_ID).tables?.[k]?.[kind] : null;
@@ -470,9 +477,14 @@ export function publish(items) {
  * @returns {number|null} the throw, or null when the chassis is unpublished
  */
 export function progressionThrow(as, atLevel = null, level = 1, round = "up") {
+  const at = effectiveLevel(atLevel, level, round);
+  // The published bands first: plain data a shelf's eviction cannot shorten. A
+  // class that publishes none of its own borrows through its document.
+  const published = publishedBands(as, "attack");
+  if (published.length) return bracketRow(published, at)?.throw ?? null;
   const chassis = classByKey(as);
   if (!chassis) return null;
-  return bracketRow(effectiveAttack(chassis), effectiveLevel(atLevel, level, round))?.throw ?? null;
+  return bracketRow(effectiveAttack(chassis), at)?.throw ?? null;
 }
 
 /**

@@ -243,10 +243,30 @@ let characterRace = null;
  * Register the reader of a character's race: `fn(className)` answers the race
  * key of the class that name stands for, or null where it is unknown. The
  * classes feature registers it at `init`; a call with a non-function clears it.
+ * `ready`, where given, resolves once the reader can answer from everything it
+ * reads (`racesReady`).
  * @param {((className: string) => string|null)|null} fn
+ * @param {(() => Promise<unknown>)|null} [ready]
  */
-export function registerCharacterRace(fn) {
+export function registerCharacterRace(fn, ready = null) {
   characterRace = typeof fn === "function" ? fn : null;
+  characterRaceReady = typeof ready === "function" ? ready : null;
+}
+
+/** The registered reader's wait, or null where none is registered. */
+let characterRaceReady = null;
+
+/**
+ * Resolves once the registered race reader is ready to answer, immediately where
+ * it declares no wait. A roll or a write that reads `creatureKinds` for a
+ * character awaits it first; a failed wait is not allowed to hold the caller.
+ */
+export async function racesReady() {
+  try {
+    await characterRaceReady?.();
+  } catch {
+    // The reader answers from what it holds.
+  }
 }
 
 /** A character's race key from its class name through the registered reader, lowercase, or "". */

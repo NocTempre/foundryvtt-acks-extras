@@ -145,10 +145,10 @@ const ordinal = (n) => {
 };
 
 /** A class key as a name: the world's document for it, then the chassis vocabulary, then the key itself. */
-function className(key) {
+function className(key, redraw = undefined) {
   if (!key) return "";
   try {
-    return classByKey(key)?.name || PROGRESSION_CLASSES?.[key]?.label || key;
+    return classByKey(key, redraw ?? undefined)?.name || PROGRESSION_CLASSES?.[key]?.label || key;
   } catch {
     return PROGRESSION_CLASSES?.[key]?.label || key;
   }
@@ -253,7 +253,7 @@ export function describeEffect(e, V, redraw = null) {
       // named by its document before falling back to the chassis vocabulary.
       return {
         kind: label(V.EFFECT_TYPES, e.type),
-        text: [className(e.as), levelFactorLabel(e)].filter(Boolean).join(" — "),
+        text: [className(e.as, redraw), levelFactorLabel(e)].filter(Boolean).join(" — "),
       };
     case "proficiencyGrant":
       return { kind: label(V.EFFECT_TYPES, e.type), text: `${label(V.PROFICIENCY_DOMAINS, e.domain)} — ${label(V.PROFICIENCY_BREADTH, e.breadth)}${e.group ? ` (${e.group})` : ""}` };
@@ -549,7 +549,7 @@ export function createAbilitySheet(Base) {
         if (!borrows(t)) return null;
         let name = t.as;
         try {
-          name = className(t.as);
+          name = className(t.as, this);
         } catch {
           /* an unpublished class still labels the row with its key */
         }

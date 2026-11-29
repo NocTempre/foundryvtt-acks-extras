@@ -39,7 +39,7 @@ import {
 } from "../rules/availability.mjs";
 import { parseAvailability } from "../rules/dice.mjs";
 import { rollClassFromDistribution, rollRandomLevel, rollProficiencyLevel } from "../rules/candidates.mjs";
-import { generateIdentity, classInfo } from "../rules/identity.mjs";
+import { generateIdentity, classInfo, classRacesReady } from "../rules/identity.mjs";
 import { henchmanWage, COMPOSITE_TROOP, wageTroopType } from "../rules/wages.mjs";
 import { getTable, optTable, hasDoc } from "../rules/tables.mjs";
 import { collectEffectModifiers } from "../effects.mjs";
@@ -221,6 +221,7 @@ export function applyDirectedReplacement({ location, spec, employerUuid, quantit
  * not wander off after a week); the month rollover still refreshes the market.
  */
 async function buildGmCandidate(location, spec, { marketClass = null } = {}) {
+  await classRacesReady();
   const demographics = demographicsOf(location);
   const variant = location.system.market?.classRarityTableId || "default";
 
@@ -281,6 +282,7 @@ async function buildGmCandidate(location, spec, { marketClass = null } = {}) {
  * @returns {Promise<object[]>}
  */
 async function buildCandidates({ location, spec, total, marketClass, segment, privateToUuid, monthStart, rarity, notBefore = 0 }) {
+  await classRacesReady();
   const split = arrivalSplit(total, arrivalShares());
   if (!split) return [];
   const [w1, w2, w3] = split;
@@ -733,6 +735,7 @@ async function writePosting(location, { spec, presentedLevel, isPrivate, gmAdd, 
     posting.totalAvailable = result.quantity;
     posting.rollDetail = result.detail;
     replacedCandidates = (location.system.candidates ?? []).map((c) => c.toObject?.() ?? foundry.utils.deepClone(c));
+    await classRacesReady();
     replacedCount = applyDirectedReplacement({
       location,
       spec,
@@ -1059,6 +1062,7 @@ async function processLocationNow(location, currentTime) {
         posting.totalAvailable = result.quantity;
         posting.rollDetail = result.detail;
         posting.monthStartTime = currentTime;
+        await classRacesReady();
         const n = applyDirectedReplacement({
           location,
           spec,
