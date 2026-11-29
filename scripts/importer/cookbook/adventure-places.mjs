@@ -164,7 +164,8 @@ export async function cookbookImportJournals({ books = null, quiet = false } = {
           // a cookbook of another schema answers with its own reason: no page was
           // read, and each is counted apart.
           if (!node?.ok) {
-            const why = threw ?? (node?.reason === "book-closed" ? (session.doc.refusal?.message ?? "") : node?.reason ? "its cookbook is of another version" : null);
+            // The executor keeps a throw in the heading's read as a miss with its error.
+            const why = threw ?? node?.misses?.find((m) => m.field === "name" && m.error)?.error ?? (node?.reason === "book-closed" ? (session.doc.refusal?.message ?? "") : node?.reason ? "its cookbook is of another version" : null);
             if (why === null) refused++;
             else {
               unread++;
