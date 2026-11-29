@@ -12,10 +12,10 @@
  * body past its maximum.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { isDead, memberOwnToken } from "./formation-model.mjs";
+import { isDead, memberOwnToken, patchFormation } from "./formation-model.mjs";
 import { survivalStateOf } from "./provision-day.mjs";
 import { adjustHp, resolveTargets, rollAmounts } from "../lib/hp.mjs";
-import { HP_MODE } from "../lib/hp-logic.mjs";
+import { HP_MODE, tokenHasStatus } from "../lib/hp-logic.mjs";
 import { isGroupActor } from "../lib/group-logic.mjs";
 import { CONDITIONS, conditionSet } from "../lib/conditions.mjs";
 import { SURVIVAL_DOC, forbidden, isDiceExpression, survivalTable } from "../lib/survival.mjs";
@@ -23,13 +23,17 @@ import { citeOf } from "../lib/tables.mjs";
 import { dayOfWorldTime } from "../lib/world-time.mjs";
 import { numOrNull } from "../lib/util.mjs";
 
-/** The actor flag stamping the world-clock day a body's rest last healed it: `{day}`. */
+/**
+ * The actor flag stamping the world-clock day a body's rest last healed it:
+ * `{day}`. A member whose own token is stashed has no actor to flag, so the
+ * stamp is the member's row in the party record (`restHealedDay`).
+ */
 export const HEALED_FLAG = "restHealed";
 
 const NATURAL_HEALING = "naturalHealing";
 
-/** The bed-rest condition: an incapacitated body is not healed by a day of rest. */
-const BED_REST = "incapacitated";
+/** The conditions that take natural healing away. */
+const HEALING_BARS = Object.keys(CONDITIONS).filter((key) => CONDITIONS[key].forbids?.includes(NATURAL_HEALING));
 
 /**
  * The die a day of rest recovers, as the Roll formula it rolls: a die as
@@ -47,17 +51,17 @@ export const restDieCite = () => citeOf(SURVIVAL_DOC, "healing");
 
 /**
  * Why a body does not heal today, or null: `dead`, `down` (at 0 or below),
- * `incapacitated` (a bed-rest wound), `survival` (a hunger, thirst or cold rung
- * that forbids natural healing) or `condition` (a status that does).
+ * `survival` (a hunger, thirst or cold rung that forbids natural healing) or
+ * `condition` (a status that does). The statuses are read off the member's own
+ * token, a stashed one's included (`tokenHasStatus`).
  */
-function barredWhy(member, actor, live, hp) {
+function barredWhy(member, actor, hp) {
   if (isDead(actor, member)) return "dead";
   if (hp.value <= 0) return "down";
-  const set = conditionSet(live?.statuses ?? []);
-  if (set.has(BED_REST)) return BED_REST;
   if (forbidden(survivalStateOf(actor)).includes(NATURAL_HEALING)) return "survival";
-  if ([...set].some((key) => CONDITIONS[key].forbids?.includes(NATURAL_HEALING))) return "condition";
-  return null;
+  const own = memberOwnToken(member);
+  const held = conditionSet(HEALING_BARS.filter((key) => tokenHasStatus(own, actor, key)));
+  return [...held].some((key) => CONDITIONS[key].forbids?.includes(NATURAL_HEALING)) ? "condition" : null;
 }
 
 /** The hit-point target of this member: the stashed one a party token holds, else the live actor's. */
@@ -92,17 +96,25 @@ export async function healRestDay({ formation, member, actor, seen, stash }) {
   if (seen.has(key)) return null;
   seen.add(key);
 
-  const why = barredWhy(member, actor, live, target.hp);
+  const why = barredWhy(member, actor, target.hp);
   if (why) return { status: "barred", why };
   if (target.hp.value >= target.hp.max) return { status: "full" };
 
   const day = dayOfWorldTime(game.time?.worldTime);
-  if (day != null && live?.getFlag?.(MODULE_ID, HEALED_FLAG)?.day === day) return { status: "already" };
+  const last = live ? live.getFlag?.(MODULE_ID, HEALED_FLAG)?.day : member.restHealedDay;
+  if (day != null && last === day) return { status: "already" };
 
   const { amounts, rolls } = await rollAmounts(die, 1);
   const [result] = await adjustHp([{ target, amount: amounts[0] }], { mode: HP_MODE.heal });
   if (!result?.ok) return { status: "failed", die, rolls };
   if (live) await live.setFlag?.(MODULE_ID, HEALED_FLAG, { day });
+  else {
+    await patchFormation(formation.id, (record) => {
+      const row = record.members?.find((m) => m?.actorId === member.actorId);
+      if (!row) return false;
+      row.restHealedDay = day;
+    });
+  }
   return { status: "healed", die, roll: amounts[0], before: result.before, after: result.after, rolls };
 }
 

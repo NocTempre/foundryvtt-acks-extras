@@ -9729,7 +9729,6 @@
   "ACKS-FORMATION.rest.healing.barred": "day of rest: no natural healing ({why})",
   "ACKS-FORMATION.rest.healing.why.dead": "dead",
   "ACKS-FORMATION.rest.healing.why.down": "down",
-  "ACKS-FORMATION.rest.healing.why.incapacitated": "incapacitated",
   "ACKS-FORMATION.rest.healing.why.survival": "hunger, thirst or cold",
   "ACKS-FORMATION.rest.healing.why.condition": "a condition",
   "ACKS-FORMATION.rest.reason.noSleep": "no sleep",
