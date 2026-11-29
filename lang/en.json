@@ -10537,7 +10537,7 @@
   "ACKS-IMPORTER.clear.type.JournalEntry": "Journal entries",
   "ACKS-IMPORTER.clear.type.RollTable": "Roll tables",
   "ACKS-IMPORTER.clear.type.Folder": "Folders",
-  "ACKS-IMPORTER.clear.count": "{n} {what}",
+  "ACKS-IMPORTER.clear.count": "{what}: {n}",
   "ACKS-IMPORTER.clear.countTip": "Counted over the list above; folders are importer folders left empty.",
   "ACKS-IMPORTER.clear.notActive": "{user} is the active Judge; removing is done from that seat.",
   "ACKS-IMPORTER.clear.scan": "Scan again",
