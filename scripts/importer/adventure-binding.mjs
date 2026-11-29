@@ -270,6 +270,40 @@ export function withWorldIds(scene, held, seed, prior = null) {
 }
 
 /**
+ * A colour derived from a seed: the same seed gives the same `#rrggbb` in every
+ * world, at the saturation and value core draws a Region's random colour at.
+ */
+export function seedColor(seed) {
+  const hue = (parseInt(hash36(`color|${seed}`), 36) % 360) / 60;
+  const s = 0.8;
+  const v = 0.8;
+  const channel = (n) => {
+    const k = (n + hue) % 6;
+    return Math.round((v - v * s * Math.max(0, Math.min(k, 4 - k, 1))) * 255);
+  };
+  return `#${[5, 3, 1].map((n) => channel(n).toString(16).padStart(2, "0")).join("")}`;
+}
+
+/**
+ * The Regions of a rebuilt map, each given a stored colour: a Region the recipe
+ * or its row states none for takes the colour of the same-id Region in `from`
+ * (the world's copy, then the stored Adventure's), else `seedColor` of the
+ * map's seed and the Region's id. Core draws a random colour for a Region whose
+ * source states none, so without this each rebuild and each take-out would
+ * colour a restored map's Regions anew. The scene is changed in place.
+ * @param {object} scene the rebuilt scene's source, with ids
+ * @param {string} seed the Adventure's cookbook id of the map
+ * @param {(object|null)[]} [from] the world scene's `toObject()` and the stored Adventure's scene source
+ */
+export function colourRegions(scene, seed, from = []) {
+  const held = from.filter(Boolean).flatMap((s) => (Array.isArray(s.regions) ? s.regions : []));
+  for (const region of Array.isArray(scene?.regions) ? scene.regions : []) {
+    if (region.color) continue;
+    region.color = held.find((r) => r._id === region._id && r.color)?.color ?? seedColor(`${seed}|${region._id}`);
+  }
+}
+
+/**
  * The scene sources a stored Adventure carried, by the map's cookbook id, read
  * through the stamp's `maps` rows. A map whose scene the Adventure no longer
  * holds is left out.

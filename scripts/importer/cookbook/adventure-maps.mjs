@@ -30,7 +30,7 @@ import { findLibraryPack, cookbookId, isWorldCopy, libraryPacks, shelfIndex, sea
 import { ensureLibraryPack } from "../../lib/library-target.mjs";
 import {
   ADVENTURE_TYPE, BOOK_ADVENTURE_KIND, adventureCookbookId, bookAdventureCookbookId, bookAdventureId, withWorldIds,
-  withAdventureLinks, priorScenes, zonesFromRows, adventureRefs, linkFields, seatsLeft, adventureFolderSources, sourcesHashOf, bookAdventureState,
+  withAdventureLinks, colourRegions, priorScenes, zonesFromRows, adventureRefs, linkFields, seatsLeft, adventureFolderSources, sourcesHashOf, bookAdventureState,
   standInsByClaim, mapRows, placeMapRow,
 } from "../adventure-binding.mjs";
 import { adventureItemShape } from "../adventure-item-binding.mjs";
@@ -1633,6 +1633,8 @@ async function bookAdventureSource(bookId, prior = new Map(), refused = [], trac
     question: linkQuestion,
     prior,
   });
+  // Last: every Region the map carries now exists, the laid ones included.
+  for (const [id, scene] of sceneOf) colourRegions(scene, adventureCookbookId(id), [heldMapOf(id)?.toObject() ?? null, prior.get(id) ?? null]);
 
   let actors = actorsNow();
   for (let i = 0; i < scenes.length; i++) {
