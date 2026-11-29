@@ -46,7 +46,7 @@
       {{localize 'ACKS-EQUIPMENT.itemLoss.restore'}}
     </button>
     {{/if}}
-    {{#if (and gm editing)}}
+    {{#if editing}}
     <button type="button" class="acks-btn acks-btn--quiet acks-btn--sm" data-action="markDestroyed">
       <i class="fa-solid {{#if durability.destroyed}}fa-wrench{{else}}fa-heart-crack{{/if}}" inert></i>
       {{localize (concat 'ACKS-EQUIPMENT.itemSheet.condition.' (ifThen durability.destroyed 'restore' 'markDestroyed'))}}

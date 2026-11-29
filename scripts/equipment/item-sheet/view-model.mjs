@@ -421,8 +421,8 @@ export function buildItemSheetModel(snap, viewer = {}) {
             conditionLabel: dur?.labels?.length ? dur.labels.join("; ") : null,
             acLine: dur && dur.acNow !== null && dur.acNow !== undefined ? { now: dur.acNow, full: dur.acFull, tip: dur.acTip ?? "" } : null,
             lock: dur && (container?.holds || container?.locked || container?.lockMod) ? container : null,
-            // Offered where Mark destroyed is (a Judge's armed sheet) and only
-            // while item loss has taken armour class: the count it would give back.
+            // A Judge's armed sheet only (Mark destroyed follows ownership), and
+            // only while item loss has taken armour class: the count it would give back.
             restoreLoss: dur && gm && editing && Number(dur.itemLossAc) > 0 ? { n: dur.itemLossAc } : null,
             // `writable` is the seat's ceremony predicate (`mayWriteCeremony`), read by the sheet.
             implement: impl ? { ...impl, writable: ceremonyWritable } : null,

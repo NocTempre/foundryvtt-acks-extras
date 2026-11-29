@@ -88,6 +88,3 @@ The trade layer runs from trade routes through venturer powers. What is not buil
   the owner's. A hand-made place is every player's to own, so ownership would open both to every player there.
   Open: whether the page gives the contact to the Judge by name, which keeps it the Judge's press as printed
   procedure. 2 surfaces, 4 role reads.
-- **An item's Apparent value and Self-made, from its holder's seat.** An item's sheet → Details tab → the magic
-  panel draws both for the Judge only. The truth fields beside them are the Judge's secret and stay so; the
-  panel's mount on a fully identified item is equipment's. 1 surface, 1 role read.

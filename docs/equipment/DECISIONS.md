@@ -36,7 +36,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-11-11 — [Partial damage is not stored](DECISIONS-through-v11.14.5.md#2026-11-11--partial-damage-is-not-stored)
 - 2026-11-11 — [Item-loss armour class is its own layer](DECISIONS-through-v11.14.5.md#2026-11-11--item-loss-armour-class-is-its-own-layer) — superseded in part by "2026-11-11 — Item loss can be undone from the Durability tab"
 - 2026-11-11 — [A throwable needs no tag](DECISIONS-through-v11.14.5.md#2026-11-11--a-throwable-needs-no-tag)
-- 2026-11-11 — [Item loss can be undone from the Durability tab](DECISIONS-through-v11.14.5.md#2026-11-11--item-loss-can-be-undone-from-the-durability-tab)
+- 2026-11-11 — [Item loss can be undone from the Durability tab](DECISIONS-through-v11.14.5.md#2026-11-11--item-loss-can-be-undone-from-the-durability-tab) — superseded in part by "2026-11-29 — Mark destroyed follows ownership of the item; Restore lost AC stays the Judge's" (Mark destroyed is the owner's)
 
 ## 2026-11-13 — The draw and the attack wait for the weapon rows
 
@@ -598,3 +598,21 @@ schema nobody can populate is a surface nobody can reach.
 **Cost.** A later book that prints a per-category record would need the
 reader rebuilt: about fifty lines over `field-spec.mjs`. The two API keys are
 removed without a deprecation period.
+
+## 2026-11-29 — Mark destroyed follows ownership of the item; Restore lost AC stays the Judge's
+
+The archived 2026-11-11 entry "Item loss can be undone from the Durability tab" calls Mark destroyed "already a
+Judge's control". The owner's standing ruling of 2026-11-25 (docs/DECISIONS.md, 2026-11-26, "Tools follow
+Foundry's permissions") puts a press on ownership of the document it writes, and Mark destroyed writes only the
+item's own destroyed flag, directly, with no secret in it: the sheet already shows the destroyed band tag on a masked
+item, and a masked item draws no Durability tab.
+
+**Ruled.** An item sheet's Durability tab → Mark destroyed (and its Restore, the same button) shows on any seat
+whose sheet is armed for editing, which is the seat's own ownership of the item. Restore lost AC keeps the
+Judge's gate that entry gave it (`gm` and `editing` in `buildItemSheetModel`): item loss is the Judge's call and a
+player's own armour would undo it. The 2026-11-11 entry stands for Restore lost AC alone.
+
+**Rejected.** Moving every `viewer.isGM` read in the item sheet with this one: the others gate a Judge's
+secrets (the true name, aura, curse and the Appearance tab) and keep their shape.
+
+**Cost.** A player who owns an item can mark it destroyed and restore it, as Foundry lets them edit the item.

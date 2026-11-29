@@ -5,8 +5,9 @@
  * line; markets owns this panel and the flag it edits).
  *
  * GM: declare the item magic and set its market identity — kind, rarity,
- * apparent value, base cost, maker's provenance, identification state.
- * Owners: attempt identification through the JJ method ladder with any
+ * base cost, identification state.
+ * Owners (a Judge included): the apparent value and whether the owner made
+ * it, and attempts at identification through the JJ method ladder with any
  * qualified character or henchman.
  */
 import { MODULE_ID, LANG, ITEM_FLAG } from "../constants.mjs";
@@ -77,6 +78,10 @@ export function buildMagicPanel(item) {
     return root;
   }
 
+  // Kind, rarity, base cost and identification are the Judge's truth; Apparent
+  // value (what a player is already shown) and Self-made (priced only once the
+  // item is fully identified) are the item's owner's, who may update it.
+  const owns = !!item.isOwner;
   if (game.user.isGM) {
     root.appendChild(
       labeled("magic.kind", select(MAGIC_KINDS.map((v) => ({ v, label: loc(`magic.kinds.${v}`) })), f.kind ?? "misc", (v) => setFlag({ kind: v })))
@@ -84,19 +89,23 @@ export function buildMagicPanel(item) {
     root.appendChild(
       labeled("magic.rarity", select(RARITIES.map((v) => ({ v, label: loc(`magic.rarities.${v}`) })), f.rarity ?? "common", (v) => setFlag({ rarity: v })))
     );
-    root.appendChild(labeled("magic.apparentValue", numberInput(f.apparentValueGp ?? 0, (v) => setFlag({ apparentValueGp: v }))));
-    root.appendChild(labeled("magic.baseCost", numberInput(f.baseCostGp ?? Number(item.system?.cost ?? 0), (v) => setFlag({ baseCostGp: v }))));
+  } else {
+    const state = f.identified ?? "none";
+    root.appendChild(el("p", "hint", game.i18n.format(`${LANG}.magic.stateLine`, { state: loc(`magic.states.${state}`) })));
+  }
+  if (owns) root.appendChild(labeled("magic.apparentValue", numberInput(f.apparentValueGp ?? 0, (v) => setFlag({ apparentValueGp: v }))));
+  if (game.user.isGM) root.appendChild(labeled("magic.baseCost", numberInput(f.baseCostGp ?? Number(item.system?.cost ?? 0), (v) => setFlag({ baseCostGp: v }))));
+  if (owns) {
     const selfMade = document.createElement("input");
     selfMade.type = "checkbox";
     selfMade.checked = !!f.selfMade;
     selfMade.addEventListener("change", () => setFlag({ selfMade: selfMade.checked }));
     root.appendChild(labeled("magic.selfMade", selfMade));
+  }
+  if (game.user.isGM) {
     root.appendChild(
       labeled("magic.identified", select(ID_STATES.map((v) => ({ v, label: loc(`magic.states.${v}`) })), f.identified ?? "none", (v) => item.setFlag(MODULE_ID, ITEM_FLAG, markIdentified(flag(), v))))
     );
-  } else {
-    const state = f.identified ?? "none";
-    root.appendChild(el("p", "hint", game.i18n.format(`${LANG}.magic.stateLine`, { state: loc(`magic.states.${state}`) })));
   }
 
   // Identification attempts: any qualified character or henchman the user

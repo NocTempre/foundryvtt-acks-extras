@@ -79,9 +79,3 @@ without becoming a second copy. An alias or variant that grants a rank of
 another ability is absorbed by that root, leaving the root's own count alone,
 so the mechanics read the count plus every granted rank. The two numbers
 answer different questions — how often it was taken, and what it reads at.
-
-## Effect rows on an owner's seat
-
-An ability's sheet → Mechanics tab → each effect row's Edit and Delete, and Add a row, are drawn on a Judge's
-seat only (`effectsEditable`), while the editor under them writes for any seat that owns the item, as the item
-sheet's rows already draw. Drawing them on the sheet's own editability closes the gap. 1 surface, 1 role read.

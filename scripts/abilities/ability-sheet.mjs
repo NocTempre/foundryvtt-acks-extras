@@ -476,9 +476,10 @@ export function createAbilitySheet(Base) {
       // On a character's own copy, a row with a field offers a quick effect:
       // Start until one exists, then its state, and Refresh once it is stale.
       const canQuick = !!this.item.actor && this.isEditable;
-      // The rows are the import's reading of the page; a Judge corrects or
-      // adds one in the effect-row editor, a player's seat reads them.
-      context.effectsEditable = this.isEditable && !!game.user?.isGM;
+      // The rows are the import's reading of the page; a seat that can edit
+      // the item corrects or adds one in the effect-row editor, which writes
+      // the item directly.
+      context.effectsEditable = this.isEditable;
       const ownRolls = rollsOf(this.item);
       context.effectRows = (extras.effects ?? []).map((e, index) => {
         const row = describeEffect(e, V, this);

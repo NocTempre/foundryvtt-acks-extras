@@ -129,7 +129,3 @@ What is not built. Rulings are [DECISIONS.md](DECISIONS.md).
   sheet; the item sheet's Durability tab read only the dropped quantity
   maximum and that row is removed. Once the system shows or uses charges, the
   item sheet may show them beside it; nothing is built for it before then.
-- **Durability from the holder's seat.** An item's sheet → Durability tab → Mark destroyed is the Judge's,
-  where Foundry lets the item's owner edit it. Restore and Restore lost AC keep their shape until the page is
-  read for who restores. Built, it qualifies the archived 2026-11-11 entry "Item loss can be undone from the
-  Durability tab". 1 surface, 3 role reads.
