@@ -3602,6 +3602,7 @@
       "bringHint": "Your people who are in no party. The table sees who comes and goes.",
       "bring": "Bring {name} into the party",
       "takeOutHint": "Take out of the party",
+      "moved": "{name} left {party} and joined {into}.",
       "refused": {
         "cannotMarch": "{name} cannot stand in a party.",
         "notYours": "{name} is not yours to move in or out of a party.",

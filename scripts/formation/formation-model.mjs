@@ -1336,12 +1336,19 @@ export async function syncPartyActorSpeed(formation) {
  * member is recorded as deployed in that combat, with the token and scene it
  * stands as, which is what the combat's end gathers.
  *
+ * An actor another party holds is refused, unless `judge` is set: the Judge's
+ * own press moves the actor out of that party (`removeMember`, nothing
+ * restored) and warns which party it left. The flag is the caller's to pass,
+ * for the Judge's own press only, because this runs on the Judge's client for
+ * a player's request too.
+ *
  * ORDERING INVARIANT (data-loss guard): the member record — including the
  * stashed token — is PERSISTED to the world setting BEFORE the canvas token
- * is deleted. Anything that fails or interleaves after that point can at
- * worst leave a duplicate, never lose the character.
+ * is deleted, and before a mover leaves its old party. Anything that fails or
+ * interleaves after that point can at worst leave a duplicate, never lose the
+ * character.
  */
-export async function addMember(formation, actor, tokenDoc = null, { scene: searched = game.scenes.viewed ?? getPartyScene(formation) } = {}) {
+export async function addMember(formation, actor, tokenDoc = null, { scene: searched = game.scenes.viewed ?? getPartyScene(formation), judge = false } = {}) {
   if (!actor) return formation;
   // A summoning cast's creature joins under an id of its own, and the copy it
   // was made from never joins: both checks below key on the actor's id, which
@@ -1365,10 +1372,14 @@ export async function addMember(formation, actor, tokenDoc = null, { scene: sear
     ui.notifications.warn(game.i18n.format("ACKS-FORMATION.warn.alreadyMember", { name: actor.name }));
     return formation;
   }
-  // One party at a time, whoever adds them: the Judge's drop and HUD button
-  // meet the refusal a player's request does (`membership.bringInRefusal`).
+  // One party at a time. A player's request is refused when another party holds
+  // the actor (`membership.bringInRefusal`). The Judge's own press (`judge`,
+  // never read off `game.user`: the Judge's client also writes a player's
+  // request) moves the actor and says which party it left, unless a fight, a
+  // camp or a stack out on the map holds the member (`heldFast`).
   const holding = Object.values(getFormations()).find((f) => f.id !== formation.id && f.members.some((m) => m?.actorId === actor.id));
-  if (holding) {
+  const leaving = holding?.members.find((m) => m?.actorId === actor.id) ?? null;
+  if (holding && (!judge || heldFast(holding, leaving))) {
     ui.notifications.warn(game.i18n.format("ACKS-FORMATION.membership.refused.inParty", { name: actor.name, party: holding.name }));
     return formation;
   }
@@ -1376,8 +1387,12 @@ export async function addMember(formation, actor, tokenDoc = null, { scene: sear
   // Find the actor's token on its scene if not given one explicitly. Never a
   // summon's: another character's creature is no stand-in for this actor.
   tokenDoc ??= searched?.tokens?.find((t) => t.actorId === actor.id && !t.getFlag(MODULE_ID, FLAG_FORMATION_ID) && !summonOfData(t.toObject()).summonedBy) ?? null;
+  // A member out on the map under a token of the old party stands as that
+  // token wherever it is, so it is the one stashed and the map keeps no second.
+  if (leaving?.deployedTokenId) tokenDoc ??= game.scenes.get(leaving.deployedSceneId)?.tokens.get(leaving.deployedTokenId) ?? null;
 
-  const member = { actorId: actor.id, roles: [], tokenData: tokenDoc ? tokenDoc.toObject() : null };
+  // With no token in hand a mover brings the stash the old party held.
+  const member = { actorId: actor.id, roles: [], tokenData: tokenDoc ? tokenDoc.toObject() : (leaving ? memberStash(leaving) : null) };
   const inFight = !!tokenDoc && !!formation.combat?.active && !!formation.combat.combatId;
   if (inFight) {
     member.deployedTokenId = tokenDoc.id;
@@ -1391,6 +1406,15 @@ export async function addMember(formation, actor, tokenDoc = null, { scene: sear
   else formation.members.push(member);
   // Stash before destroy: the member (and its token snapshot) hit storage now.
   await updateFormation(formation);
+
+  // The mover leaves the old party only now that the new record holds them and
+  // their stash, so a failed write can leave a duplicate, never a lost
+  // character. Nothing is restored: the stash is the new record's. The old
+  // party's lights, spells and roles for them go with the member.
+  if (holding) {
+    await removeMember(getFormation(holding.id) ?? holding, actor.id, { restore: false });
+    ui.notifications.warn(game.i18n.format("ACKS-FORMATION.membership.moved", { name: actor.name, party: holding.name, into: formation.name }));
+  }
 
   if (tokenDoc) {
     const scene = tokenDoc.parent;
@@ -1633,6 +1657,14 @@ function heldByFight(formation, member) {
   // A camper no combat took over is the camp's, not the fight's.
   return !member.detached && !member.left && !member.camped;
 }
+
+/**
+ * Does something of this party hold the member where the Judge's move into
+ * another party cannot reach it: a fight that took its token over, a camp it
+ * sleeps in, or a stack of bodies out on the map? Such a member stays refused
+ * to the Judge as to a player until the party lets it go.
+ */
+export const heldFast = (formation, member) => !!member && (heldByFight(formation, member) || !!member.camped || !!member.deployedStack);
 
 /**
  * Bring every deployed member of `members` back inside the party token before

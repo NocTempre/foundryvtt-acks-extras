@@ -73,7 +73,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-11-03 — [A switch for the delve's rest](DECISIONS-through-v11.14.5.md#2026-11-03--a-switch-for-the-delves-rest)
 - 2026-11-03 — [The party token is the combat's switch, both ways](DECISIONS-through-v11.14.5.md#2026-11-03--the-party-token-is-the-combats-switch-both-ways)
 - 2026-11-03 — [The skill audit rolls an ability for the party, privately, on the ability's own throw](DECISIONS-through-v11.14.5.md#2026-11-03--the-skill-audit-rolls-an-ability-for-the-party-privately-on-the-abilitys-own-throw) — superseded in part by "2026-11-11 — The party check resolves through the abilities"; "2026-11-25 — A member-owner arranges, reads and fills the party's form (T-0792)" (the audit window is no longer the Judge's own; the roll stays the Judge's)
-- 2026-11-03 — [Only the token the record links acts for the party](DECISIONS-through-v11.14.5.md#2026-11-03--only-the-token-the-record-links-acts-for-the-party) — superseded in part by "2026-11-13 — Only what the module and the current system write is served" (docs/DECISIONS.md §29)
+- 2026-11-03 — [Only the token the record links acts for the party](DECISIONS-through-v11.14.5.md#2026-11-03--only-the-token-the-record-links-acts-for-the-party) — superseded in part by "2026-11-13 — Only what the module and the current system write is served" (docs/DECISIONS.md §29); qualified 2026-11-29 by "2026-11-29 — A Judge's press moves a member between parties; a player's request is still refused (U17)": the `addMember` refusal binds a player's request and a held member only
 - 2026-11-03 — [A party's light shines from its bearer's place in the order](DECISIONS-through-v11.14.5.md#2026-11-03--a-partys-light-shines-from-its-bearers-place-in-the-order)
 - 2026-11-03 — [The party token's size is the Judge's switch, and a moving party snakes](DECISIONS-through-v11.14.5.md#2026-11-03--the-party-tokens-size-is-the-judges-switch-and-a-moving-party-snakes) — qualified 2026-11-25 by "2026-11-25 — A member-owner arranges, reads and fills the party's form (T-0792)": a seat that owns a member sets the shape; the snaking stands
 - 2026-11-04 — [The party token is the head of its column](DECISIONS-through-v11.14.5.md#2026-11-04--the-party-token-is-the-head-of-its-column) — superseded in part by "2026-11-04 — The column stands inside its walls"; "2026-11-13 — The column is spaced as the book spaces it"
@@ -1149,3 +1149,15 @@ this one points at it.
   a line" (2026-10-15).
 - **8c, the plate.** The plate shows the module's drawing over a crop of the
   scene background when the scene has one. Not recorded before this entry.
+
+## 2026-11-29 — A Judge's press moves a member between parties; a player's request is still refused (U17)
+
+**Ruled.** "Players get blocks, judges get warnings" (docs/lib/DECISIONS.md, "2026-11-14 — Where the automation would refuse, a player is blocked and a Judge is warned"). `addMember` takes a `judge` option, passed only by the Judge's own press (the party sheet's drop, the Token HUD's Add to party), never read off `game.user`: the Judge's client also runs a player's request (`player-requests.mjs`), which keeps the refusal. Example: the Judge drops a member of party A on party B and the member stands in B alone, with one warning naming A; a player's request for the same actor is refused.
+- The new record is written first, with the token's stash or, with no token in hand, the old member's stash (a member out under a token of the old party is stashed from that token); only then does the actor leave the old party through `removeMember(..., {restore: false})`, which drops their lights, spells and roles there. A failed write between the two leaves a duplicate, never a lost character.
+- A member a fight holds (`heldFast`), a camper, or a stack out on the map stays refused to the Judge, as before.
+
+**Supersedes in part** "2026-11-03 — Only the token the record links acts for the party", its bullet "`addMember` refuses an actor another party holds, for the Judge's drop and HUD button as for a player's request": the refusal now binds a player's request and a held member only. An actor is still in one party at a time, since members are keyed by `actorId`. **Evidence:** the 2026-11-14 ruling is later than the entry and ruled the Judge's side of every such refusal.
+
+**Rejected.** Reading the Judge from `game.user` inside `addMember`, which would let a player's request through on the Judge's client.
+
+**Cost.** A retry after a failure between the two writes meets "already in the formation" and the Judge takes the actor out of the old party by hand.

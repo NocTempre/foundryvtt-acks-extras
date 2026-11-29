@@ -1712,6 +1712,6 @@ async function onDropMember(app, event) {
   const actor = data.type === "Actor" ? await foundry.utils.getDocumentClass("Actor").fromDropData(data) : tokenDoc?.actor;
   if (!actor) return;
   if (!game.user.isGM) return void (await requestBringIn(formation, actor, tokenDoc));
-  await addMember(formation, actor, tokenDoc);
+  await addMember(formation, actor, tokenDoc, { judge: true });
   app.render();
 }

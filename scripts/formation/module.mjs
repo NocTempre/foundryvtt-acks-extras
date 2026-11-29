@@ -92,6 +92,7 @@ import {
   getFormations,
   getMemberActor,
   getPartyActor,
+  heldFast,
   isLinkedPartyToken,
   isSummonMember,
   readFormations,
@@ -1255,12 +1256,13 @@ async function addTokensToParty(seedToken) {
   const scene = seedToken.parent;
   const candidates = (canvas?.tokens?.controlled ?? []).map((t) => t.document).filter(canJoin);
   if (!candidates.some((t) => t.id === seedToken.id) && canJoin(seedToken)) candidates.unshift(seedToken);
-  // An actor already in a party is refused as a player's request is, before a
-  // formation is made for nobody.
+  // The Judge's own press moves an actor out of the party holding them
+  // (`addMember`, `judge`), so only one a fight, a camp or a stack holds is
+  // refused here, before a formation is made for nobody.
   const tokens = [];
   for (const tokenDoc of candidates) {
     const holding = partyHolding(tokenDoc.actor.id);
-    if (holding) ui.notifications.warn(refusalText({ key: "inParty", party: holding.name }, tokenDoc.actor));
+    if (holding && heldFast(holding, holding.members.find((m) => m?.actorId === tokenDoc.actor.id))) ui.notifications.warn(refusalText({ key: "inParty", party: holding.name }, tokenDoc.actor));
     else tokens.push(tokenDoc);
   }
   if (!tokens.length) return;
@@ -1274,7 +1276,7 @@ async function addTokensToParty(seedToken) {
   formation ??= await createFormation();
 
   for (const tokenDoc of tokens) {
-    formation = (await addMember(formation, tokenDoc.actor, tokenDoc)) ?? formation;
+    formation = (await addMember(formation, tokenDoc.actor, tokenDoc, { judge: true })) ?? formation;
   }
   game.actors.get(formation.actorId)?.sheet?.render(true);
 }
@@ -1360,7 +1362,8 @@ Hooks.on("renderTokenHUD", (hud, html) => {
   const tip = isParty ? "formUp" : isGM ? "addToParty" : "bringIn";
   button.dataset.tooltip = game.i18n.localize(`ACKS-FORMATION.hud.${tip}`);
   button.setAttribute("aria-label", button.dataset.tooltip);
-  button.innerHTML = `<i class="fa-solid ${isParty ? "fa-people-line" : "fa-people-group"}"></i>`;
+  // The glyph is inert: the labelled button is the one thing to focus or announce.
+  button.innerHTML = `<i class="fa-solid ${isParty ? "fa-people-line" : "fa-people-group"}" inert></i>`;
   button.addEventListener("click", (event) => {
     event.preventDefault();
     const run = isParty ? formUpFromHud(tokenDoc) : isGM ? addTokensToParty(tokenDoc) : bringTokensIn(party, tokenDoc);
