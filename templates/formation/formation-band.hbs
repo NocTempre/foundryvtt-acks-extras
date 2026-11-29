@@ -19,10 +19,10 @@
   {{/if}}
   <div class="acks-extras-party-sheet__title">
     {{#if seat.ownsMember}}
-    <input class="acks-input acks-input--line acks-extras-party-sheet__name" type="text" name="name" value="{{formation.name}}"
+    <input class="acks-input acks-input--line acks-extras-party-sheet__name" type="text" name="name" value="{{partyName}}"
            aria-label="{{localize 'ACKS-FORMATION.frame.name'}}">
     {{else}}
-    <span class="acks-extras-party-sheet__name">{{formation.name}}</span>
+    <span class="acks-extras-party-sheet__name">{{partyName}}</span>
     {{/if}}
   </div>
   {{#if frame.band.bar}}
