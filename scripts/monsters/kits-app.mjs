@@ -20,7 +20,7 @@ import { GROUP_STATE } from "../lib/data/group-data.mjs";
 import { memberName } from "../lib/group-logic.mjs";
 import { heldKit, kitGroups, kitOf, reach } from "./kit-logic.mjs";
 import { drawKits, giveKit, holdsOf, kitBundles, suitingOf, takeKitOff } from "./kit-give.mjs";
-import { nestedClauses, tellResults } from "./kit-service.mjs";
+import { countKey, nestedClauses, tellResults } from "./kit-service.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
@@ -276,7 +276,8 @@ export class KitsWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     if (pick === "off") {
       const results = await takeKitOff(this.#group, this.#target());
       for (const { label, result, skippedGroup } of results) if (!result.ok && !skippedGroup) ui.notifications.warn(say(`kits.refused.${result.reason}`, { label }));
-      this.#status = `${say("kits.result.takenOff", { n: results.filter((r) => r.result.ok).length })}${nestedClauses(results)}`;
+      const taken = results.filter((r) => r.result.ok).length;
+      this.#status = `${say(countKey("kits.result.takenOff", taken), { n: taken })}${nestedClauses(results)}`;
     } else {
       const bundle = kits.find((k) => k.uuid === pick);
       if (!bundle) return;

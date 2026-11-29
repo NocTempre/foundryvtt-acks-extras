@@ -7064,11 +7064,27 @@
         "givenMany": "{kit} given to {n} stacks.",
         "given": "{kit} given to {label}.",
         "off": "{label} wears {kit}, which does not list it.",
-        "drawn": "{n} stacks drew a kit; {rest} were left as they are.",
-        "takenOff": "{n} kits taken off.",
+        "drawn": {
+          "one": "{n} stack drew a kit.",
+          "other": "{n} stacks drew a kit."
+        },
+        "left": {
+          "one": "{rest} was left as it is.",
+          "other": "{rest} were left as they are."
+        },
+        "takenOff": {
+          "one": "{n} kit taken off.",
+          "other": "{n} kits taken off."
+        },
         "nothing": "Nothing changed.",
-        "held": "{n} stacks held: bodies on the map, no stat block, or a creature this seat may not change.",
-        "skipped": "{n} nested groups skipped: this seat may not change them.",
+        "held": {
+          "one": "{n} stack held: bodies on the map, no stat block, or a creature this seat may not change.",
+          "other": "{n} stacks held: bodies on the map, no stat block, or a creature this seat may not change."
+        },
+        "skipped": {
+          "one": "{n} nested group skipped: this seat may not change it.",
+          "other": "{n} nested groups skipped: this seat may not change them."
+        },
         "missing": "{kit}: no library item for {words}."
       },
       "refused": {

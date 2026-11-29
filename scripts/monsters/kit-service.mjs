@@ -1,4 +1,4 @@
-/* global ui */
+/* global game, ui */
 /**
  * What the group sheet says of kits, registered with lib's service registry as
  * `group-kits` so lib never learns what a kit is: the strip over the stacks, the
@@ -14,6 +14,17 @@ import { makeLoc } from "../lib/util.mjs";
 
 const say = makeLoc("ACKS-MONSTERS");
 const ICON = "fa-solid fa-bag-shopping";
+
+/** A count's lang key in its plural form: `key.one` for one, `key.other` for the rest, by the active language's rule. */
+export function countKey(key, n) {
+  let form = "other";
+  try {
+    if (new Intl.PluralRules(game.i18n.lang).select(n) === "one") form = "one";
+  } catch {
+    // A runtime with no plural rules keeps "other".
+  }
+  return `${key}.${form}`;
+}
 
 /** Open the Kits window onto a group, preset to a scope. The window loads on first use. */
 export async function openKitsFor(group, opts = {}) {
@@ -44,7 +55,7 @@ export function tellResults(results, bundle = null) {
   const tail = nestedClauses(results);
   if (!given) return `${say("kits.result.nothing")}${tail}`;
   if (bundle) return `${given === 1 ? say("kits.result.given", { kit: bundle.name, label: results.find((r) => r.result?.ok)?.label ?? "" }) : say("kits.result.givenMany", { kit: bundle.name, n: given })}${tail}`;
-  return `${say("kits.result.drawn", { n: given, rest })}${tail}`;
+  return `${say(countKey("kits.result.drawn", given), { n: given })} ${say(countKey("kits.result.left", rest), { rest })}${tail}`;
 }
 
 /**
@@ -58,7 +69,7 @@ export function nestedClauses(results) {
   if (!results.some((r) => r.nested)) return "";
   const held = results.filter((r) => !r.skippedGroup && !r.result?.ok && ["out", "label", "base"].includes(r.result?.reason)).length;
   const skipped = results.filter((r) => r.skippedGroup).length;
-  return [held ? say("kits.result.held", { n: held }) : "", skipped ? say("kits.result.skipped", { n: skipped }) : ""].filter(Boolean).map((c) => ` ${c}`).join("");
+  return [held ? say(countKey("kits.result.held", held), { n: held }) : "", skipped ? say(countKey("kits.result.skipped", skipped), { n: skipped }) : ""].filter(Boolean).map((c) => ` ${c}`).join("");
 }
 
 /**
