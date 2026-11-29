@@ -10,6 +10,7 @@ import { ACTOR_TYPE, ITEM_TYPE } from "./vocab.mjs";
 import { ANIMAL_TYPE, LANG_PREFIX } from "./constants.mjs";
 import { LIB_ID } from "./storage-logic.mjs";
 import { coinContainerOf, handOver, landGoods } from "./storage.mjs";
+import { inGoodsTurn } from "./goods-turn.mjs";
 import { libraryRows } from "./library.mjs";
 import { UNPACK_JOURNAL, bundleRows, goodsForDrop, goodsForRow, planEmbeddedUnpack, unpackStage } from "./bundles-logic.mjs";
 
@@ -127,25 +128,28 @@ export async function unpackBundle(actor, bundle) {
  * The stack merges and a journal on the bundle land in one write, the copies
  * carry the bundle's id, and the bundle goes last, so a run that stops part-way
  * is finished by the next and nothing arrives twice (`unpackStage`). A bundle
- * with a row nothing resolves is left whole.
+ * with a row nothing resolves is left whole. The rows it folds into are read
+ * and written in the goods turn.
  * @returns {Promise<{ok: boolean, stage: string|null, created: Item[], missing: string[]}>}
  */
 export async function unpackEmbeddedBundle(bundle) {
   const actor = bundle?.parent;
   if (!actor || bundle.type !== ITEM_TYPE.bundle) return { ok: false, stage: null, created: [], missing: [] };
-  const held = () => actor.items.map((i) => i.toObject());
-  const stage = unpackStage(bundle.toObject(), held());
-  let created = [];
-  if (stage === "fresh") {
-    const { goods, missing } = await goodsOfBundle(bundle);
-    if (missing.length) return { ok: false, stage, created, missing };
-    const plan = planEmbeddedUnpack(bundle.id, goods, held(), { coinInto: coinContainerOf(actor) });
-    await actor.updateEmbeddedDocuments("Item", plan.updates);
-    if (plan.creates.length) created = await actor.createEmbeddedDocuments("Item", plan.creates);
-  } else if (stage === "create") {
-    const creates = bundle.getFlag(LIB_ID, UNPACK_JOURNAL)?.creates;
-    if (Array.isArray(creates) && creates.length) created = await actor.createEmbeddedDocuments("Item", creates);
-  }
-  await actor.deleteEmbeddedDocuments("Item", [bundle.id]);
-  return { ok: true, stage, created, missing: [] };
+  const { goods, missing } = await goodsOfBundle(bundle);
+  return inGoodsTurn(async () => {
+    const held = actor.items.map((i) => i.toObject());
+    const stage = unpackStage(bundle.toObject(), held);
+    let created = [];
+    if (stage === "fresh") {
+      if (missing.length) return { ok: false, stage, created, missing };
+      const plan = planEmbeddedUnpack(bundle.id, goods, held, { coinInto: coinContainerOf(actor) });
+      await actor.updateEmbeddedDocuments("Item", plan.updates);
+      if (plan.creates.length) created = await actor.createEmbeddedDocuments("Item", plan.creates);
+    } else if (stage === "create") {
+      const creates = bundle.getFlag(LIB_ID, UNPACK_JOURNAL)?.creates;
+      if (Array.isArray(creates) && creates.length) created = await actor.createEmbeddedDocuments("Item", creates);
+    }
+    await actor.deleteEmbeddedDocuments("Item", [bundle.id]);
+    return { ok: true, stage, created, missing: [] };
+  });
 }

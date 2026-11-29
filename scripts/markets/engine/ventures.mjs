@@ -41,6 +41,7 @@ import { serializeMarketWrite, writerElsewhere, relayToWriter } from "./market-w
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
 import { judgesAndOwners, isPrimaryGM } from "../../lib/util.mjs";
 import { coinReach } from "../../lib/money.mjs";
+import { inGoodsTurn } from "../../lib/goods-turn.mjs";
 import { dayOfWorldTime } from "../../lib/world-time.mjs";
 import { now, nextMarketRollTime, secondsPerMonth } from "../../henchmen/time.mjs";
 import * as adapter from "../../henchmen/acks-adapter.mjs";
@@ -990,10 +991,13 @@ async function writeMerchandiseTrade(location, payload) {
     if (!paid) return err("insufficientGold");
     // Merchandise loads: one stack per category, one unit per stone — joining
     // a stack nobody else's stamp is on.
-    const carried = stacks.find((i) => !storageFlagOf(i)) ?? stacks[0] ?? null;
-    if (carried) {
-      await carried.update({ [quantityOf(carried)?.path ?? "system.quantity"]: (stackCountOf(carried) ?? 0) + stones });
-    } else {
+    await inGoodsTurn(async () => {
+      const held = loadStacks(hold, category, actor.uuid);
+      const carried = held.find((i) => !storageFlagOf(i)) ?? held[0] ?? null;
+      if (carried) {
+        await carried.update({ [quantityOf(carried)?.path ?? "system.quantity"]: (stackCountOf(carried) ?? 0) + stones });
+        return;
+      }
       await hold.createEmbeddedDocuments("Item", [
         {
           name: label,
@@ -1008,15 +1012,19 @@ async function writeMerchandiseTrade(location, payload) {
           flags: { [MODULE_ID]: { [ITEM_FLAG]: { merchandise: true, category } } },
         },
       ]);
-    }
+    });
   } else {
     // The loads leave the hold only once the coin has landed.
     const earned = await adapter.grantGold(actor, totalGp, { from: location, at: location, allowMint: true, within: location, judge: judgeDeclares(requestUserId) });
     if (!earned) return err("payoutRefused");
-    if (draw.updates.length) {
-      await hold.updateEmbeddedDocuments("Item", loadDrawUpdates(stacks, draw.updates));
-    }
-    if (draw.deletes.length) await hold.deleteEmbeddedDocuments("Item", draw.deletes);
+    await inGoodsTurn(async () => {
+      // Drawn from the rows as they stand now; a hold left short since the check gives what it has.
+      const held = loadStacks(hold, category, actor.uuid);
+      const rows = held.map((i) => ({ id: i.id, qty: stackCountOf(i) }));
+      const drawn = planLoadDraw(rows, Math.min(stones, planLoadDraw(rows, 0).held));
+      if (drawn.updates.length) await hold.updateEmbeddedDocuments("Item", loadDrawUpdates(held, drawn.updates));
+      if (drawn.deletes.length) await hold.deleteEmbeddedDocuments("Item", drawn.deletes);
+    });
   }
 
   srow.stones -= stones;

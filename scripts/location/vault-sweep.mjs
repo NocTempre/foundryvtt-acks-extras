@@ -21,6 +21,7 @@ import { ITEM_TYPE, ACTOR_TYPE } from "../lib/vocab.mjs";
 import { coinCount } from "../lib/money-logic.mjs";
 import { mintCoin } from "../lib/money.mjs";
 import { inGoodsTurn } from "../lib/goods-turn.mjs";
+import { executeAsUser, getSocket, registerHandler } from "../lib/sockets.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
 
@@ -185,11 +186,36 @@ export function planVaultSweep() {
 /**
  * Move every banked balance in the world to where coin is kept now — a
  * character's into their vault, anyone else's into the coin they carry — or
- * only the balances of the actors whose uuids are in `only`. GM-elected; safe
- * to run again at any time.
+ * only the balances of the actors whose uuids are in `only`. Sweeps run one at
+ * a time, and a second Judge's runs on the active GM's client, so no two read
+ * the same pending ledger. Safe to run again at any time.
  * @returns {Promise<{swept: number, gp: number}>}
  */
 export async function runVaultSweep({ announce = true, only = null } = {}) {
+  const gm = game.users?.activeGM;
+  if (!game.user?.isGM || !gm || gm.id === game.user.id || !getSocket()) return queueSweep({ announce, only });
+  const done = await executeAsUser(SWEEP_HANDLER, gm.id, { announce, only: only ? [...only] : null });
+  if (!done) throw new Error(loc("sweep.noAnswer", { name: gm.name }));
+  return done;
+}
+
+const SWEEP_HANDLER = "vaultSweep";
+registerHandler(SWEEP_HANDLER, ({ announce = true, only = null, requestUserId = null } = {}) =>
+  requestUserId ? null : queueSweep({ announce, only: only ? new Set(only) : null })
+);
+
+/** The tail of this client's sweeps. */
+let sweeps = Promise.resolve();
+
+/** Run a sweep once every sweep already queued on this client has settled. */
+function queueSweep(options) {
+  const run = sweeps.then(() => sweepNow(options));
+  sweeps = run.then(() => {}, () => {});
+  return run;
+}
+
+/** `runVaultSweep`, in its turn. */
+async function sweepNow({ announce, only }) {
   const moved = [];
 
   // Resume first: a ledger means a previous run died before the coin landed.

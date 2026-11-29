@@ -11,6 +11,7 @@ import { WEAR_SLOTS, slotCapacity, ITEM_TYPE, PHYSICAL_ITEM_TYPES } from "./voca
 import { containedInOf, quantityOf, isStackable, stackSignature } from "./storage-logic.mjs";
 import { setPath } from "./dotted-path.mjs";
 import { copyIdFor, createCopyBeside } from "./stack-copy.mjs";
+import { inGoodsTurn } from "./goods-turn.mjs";
 
 const F = () => foundry.data.fields;
 
@@ -382,7 +383,9 @@ export function canDivide(item) {
  * The copy's id is derived from the state read (`copyIdFor`) and created with
  * `keepId`, so two seats dividing one stack in the same moment make one copy:
  * the server refuses the second create, and that seat resolves to null and
- * writes nothing, the other seat's divide standing.
+ * writes nothing, the other seat's divide standing. The stack is read and
+ * written in the goods turn (`inGoodsTurn`), so this is never called from
+ * inside one.
  * @param {Item} item the stack
  * @param {number} count how many go to the new row
  * @param {{also?: object}} [opts] `also` is a pending change to the stack
@@ -390,7 +393,12 @@ export function canDivide(item) {
  *   holds ends up reduced and changed in one write
  * @returns {Promise<Item|null>} the new row, or null when nothing was divided
  */
-export async function divideStack(item, count, { also = null } = {}) {
+export function divideStack(item, count, { also = null } = {}) {
+  return inGoodsTurn(() => divideNow(item, count, also));
+}
+
+/** `divideStack`, inside its goods turn. */
+async function divideNow(item, count, also) {
   const q = quantityOf(item);
   const take = Math.floor(Number(count));
   if (!canDivide(item) || !(take > 0) || !(take < q.value)) return null;
@@ -433,11 +441,17 @@ export async function divideStack(item, count, { also = null } = {}) {
  * already landed, so a caller outside the holder's turn can still race a fold
  * that is mid-write; a caller outside a turn joins through `joinInTurn`. Called
  * from inside a turn (`oneAtATime`), as `foldIntoRest` calls it, it needs no
- * more.
+ * more. The counts are read and written in the goods turn (`inGoodsTurn`), so
+ * this is never called from inside that one.
  * @returns {Promise<Item|null>} `onto`, or null when the two are not one thing
  *   or either row is gone
  */
-export async function joinStacks(item, onto) {
+export function joinStacks(item, onto) {
+  return inGoodsTurn(() => joinNow(item, onto));
+}
+
+/** `joinStacks`, inside its goods turn. */
+async function joinNow(item, onto) {
   const holder = item?.parent;
   if (!holder || onto?.parent !== holder || item.id === onto.id) return null;
   if (holder.items?.get && (!holder.items.get(item.id) || !holder.items.get(onto.id))) return null;

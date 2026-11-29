@@ -7023,6 +7023,7 @@
   "ACKS-LOCATION.sweep.chatTitle": "Banked coin moved to where coin is kept",
   "ACKS-LOCATION.sweep.chatHint": "The bank column is retired — coin now lives at a place or in a purse. A character's banked coin is in their vault; merge vaults into a shared location with the storage manager whenever you like.",
   "ACKS-LOCATION.sweep.carried": "the coin they carry",
+  "ACKS-LOCATION.sweep.noAnswer": "{name} did not answer, so nothing was reported. Scan again to see what is still banked.",
   "ACKS-LOCATION.repair.check.links.label": "Place links to maps and regions",
   "ACKS-LOCATION.repair.check.links.hint": "A place linked to a scene or region that is gone or now names another place, or a scene or region naming a place that is gone. Fixing clears the stale link. The place, the scene and the region all stay.",
   "ACKS-LOCATION.repair.check.links.sceneUuid.gone": "Its map no longer exists.",

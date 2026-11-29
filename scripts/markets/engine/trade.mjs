@@ -25,6 +25,7 @@ import { marketsFlagOf, isMasterwork, isTemplateCopy, magicBasisOf, capVerdict }
 import { registerHandler, executeAsGM, judgeDeclares } from "../../lib/sockets.mjs";
 import { serializeMarketWrite, writerElsewhere, relayToWriter } from "./market-writes.mjs";
 import { coinReach } from "../../lib/money.mjs";
+import { inGoodsTurn } from "../../lib/goods-turn.mjs";
 import { ITEM_TYPE, slug } from "../../lib/vocab.mjs";
 import { judgesAndOwners, gmIds } from "../../lib/util.mjs";
 import { ownerOf } from "../../lib/storage.mjs";
@@ -516,10 +517,14 @@ async function writePurchase(location, payload) {
  * Remove `qty` units of a held item from the location: a stack loses the
  * units, anything else (or the whole stack) is deleted.
  */
-async function takeHeld(held, qty) {
-  const stack = quantityOf(held.toObject());
-  if (stack && stack.value > qty) await held.update({ [stack.path]: stack.value - qty });
-  else await held.delete();
+function takeHeld(held, qty) {
+  return inGoodsTurn(async () => {
+    const row = held.parent?.items.get(held.id);
+    if (!row) return;
+    const stack = quantityOf(row.toObject());
+    if (stack && stack.value > qty) await row.update({ [stack.path]: stack.value - qty });
+    else await row.delete();
+  });
 }
 
 /**

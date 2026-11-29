@@ -7,6 +7,7 @@
 import { MODULE_ID, RATION_PATTERN } from "./constants.mjs";
 import { makeLoc, gmIds } from "./../lib/util.mjs";
 import { quantityOf } from "../lib/storage-logic.mjs";
+import { inGoodsTurn } from "../lib/goods-turn.mjs";
 import { figureOf, tidy } from "./provisions.mjs";
 import { getMemberActor, realMembers, hasAbility, mouthsOf } from "./formation-model.mjs";
 import { travelOf } from "./travel.mjs";
@@ -42,10 +43,15 @@ async function throwAgainst(target, modifier = 0) {
  * Add days of a provision to an actor's pack.
  *
  * Stacks onto an existing foraged item rather than littering the sheet with
- * one item per successful day.
+ * one item per successful day. The pack is read and written in the goods turn.
  */
 async function deposit(actor, kind, days) {
   if (!actor || !(days > 0)) return null;
+  return inGoodsTurn(() => depositNow(actor, kind, days));
+}
+
+/** `deposit`, inside its goods turn. */
+async function depositNow(actor, kind, days) {
   const name = DEPOSIT_NAMES[kind] ?? DEPOSIT_NAMES.food;
   const existing = actor.items.find((i) => i.name === name);
   if (existing) {
