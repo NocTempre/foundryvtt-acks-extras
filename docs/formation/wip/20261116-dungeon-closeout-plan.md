@@ -600,8 +600,7 @@ player seat wherever a finding names one; what the walk settles goes into
 | Id | Tree | Agent | Scope | Closes | Blocked on |
 |---|---|---|---|---|---|
 | U6 | `main` | architect, then implementer | Which count a stack eats by, read from the page (`rules-lookup.md`); then `campSupplies`, `consumeRations` and `provisions.mjs` agree with the Mouths cell, and the cell's tooltip lists parts that give the figure. A page that does not settle it is the owner's question, put once. | §10 Frame 2 | the ruling |
-| U8 | `main` | implementer | Keyboard routes and names: buttons where an `<a>` with no `href`, an `<img>` or a `<span>` takes the press; the map name shown only where `canOpen`; a lit state in text and in the toggle's name; `inert` glyphs. | §10 Frame 10; Order 1, 2, 3, 15; Kit 5, 6, 8 | S7, U2 |
-| U9 | `main` | implementer | Refusals say why, on the surface: a reason beside take-out, detach and anchor; the Judge warned and let through where `toggleDetachMember` itself does not refuse. | §10 Order 13, 14; Kit 7 | U8 |
+| U9 | `main` | implementer | Refusals say why, on the surface: a reason beside take-out, detach and anchor; the Judge warned and let through where `toggleDetachMember` itself does not refuse. | §10 Order 13, 14; Kit 7 | S7, U2 |
 | U10 | `main` | implementer | The Kit tab: a citation key for the light table's page, shown on a blank burn figure and on the light types; the tracked spell's record keeps where its count came from (`addSpell`, `adjustSpell`, the `spell` request) and the tooltip says it; labels on the add-spell inputs. | §10 Kit 1, 2, 3 | U9, S8 |
 
 ### Phase 3c: the other dungeon windows
@@ -775,9 +774,6 @@ and the journey tools (journey or settlement branches).
 
 | # | What | Where | Severity | Fix |
 |---|---|---|---|---|
-| 1 | Leave behind and go back for them is an `<a>` with no `href` (`toggleLeftBehind`): no keyboard route | `formation-tab-order.hbs` casualty span | blocks a user | U8 |
-| 2 | A member's sheet opens only from a click on an `<img data-action="openSheet">` | `formation-tab-order.hbs` member row | degrades | U8 |
-| 3 | The train row's name is an `<a>` with no `href` (`stationChipOpen`); the mount's chip uses a button for the same action | `formation-tab-order.hbs` train row | degrades | U8 |
 | 13 | A player's take-out button is disabled during a fight (`takeOutLocked`) with no reason shown; the bring-in list beside it shows one | `formation-tab-order.hbs` member controls | degrades | U9 |
 | 14 | Detach is disabled with no reason on either seat (`canDetach`), and for the Judge also when the member is down, though `toggleDetachMember` refuses only a fight | `formation-view.mjs` `canDetach`; `SHARED_ACTIONS.toggleDetach` | degrades | U9 |
 | 15 | The detach, remove and casualty glyphs are not `inert` | `formation-tab-order.hbs` | cosmetic | U8 |
@@ -789,10 +785,7 @@ and the journey tools (journey or settlement branches).
 | 1 | With the light table not imported a light's burn figure is blank and its tooltip empty (`burnTip` falls to `lightCite()`, which is null): no lang key carries the page reference, only a comment in `buildFormationView`. The light-type options have the same gap | `buildFormationView` lights; `buildGMExtras` `lightTypes` | degrades | U10 |
 | 2 | A tracked spell's turns-left figure has no tooltip, and the record keeps only the count (`addSpell`, `adjustSpell`), so nothing can say whether it came from the spell's duration, a hand entry or the Judge's adjustment | `formation-tab-kit.hbs` spells; `turn-engine.mjs` | degrades | U10 |
 | 3 | The Judge's add-spell inputs (`data-pick="spellName"`, `"spellTurns"`) are named only by their placeholders | `formation-tab-kit.hbs` add-spell row | blocks a user | U10 |
-| 5 | Whether a light is lit shows only in its glyph's weight and colour, and the toggle's accessible name is the same in both states | `formation-tab-kit.hbs` lights | degrades | U8 |
-| 6 | A map's name opens its sheet from a clickable `<span data-action="openMapItem">`: no keyboard route, and it is shown to every seat, since `buildMapsView` computes `canOpen` and the template never reads it | `formation-tab-kit.hbs` map row | degrades | U8 |
 | 7 | Anchor's refusal reason lives only in the disabled button's tooltip (`anchorReason`), and a player who does not own the holder gets no reason at all | `formation-tab-kit.hbs` map row; `buildMapsView` | degrades | U9 |
-| 8 | Glyphs in the light, spell and map rows and the add buttons are not `inert` | `formation-tab-kit.hbs` | cosmetic | U8 |
 
 The tab row, and the Sightings and Judge tabs as dungeon mode renders them,
 have no finding.

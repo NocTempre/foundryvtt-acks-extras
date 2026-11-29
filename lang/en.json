@@ -3421,6 +3421,11 @@
       "detachHint": "Detach: step out of the party token onto your own, carrying your own light and seeing with your own eyes. You stay in the formation — turns, rest and encounters keep counting.",
       "recallHint": "Rejoin the party token, bringing back everything that happened while you were out",
       "slowest": "slowest",
+      "openMember": "Open {name}'s sheet",
+      "lightLit": "lit",
+      "lightOut": "out",
+      "putOutLight": "Put out {name}",
+      "lightUp": "Light {name}",
       "orderTip": {
         "withCite": "{parts} ({cite})",
         "citeExploration": "RR p.263",

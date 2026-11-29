@@ -1799,12 +1799,44 @@
 
 /* --- Map items & skill audit --- */
 
-.acks-extras:is(.party-sheet, .skill-audit) .map-item .label.clickable {
+/* A press drawn as the text it is, so the keyboard reaches it: a map's name, the
+   leave-behind word, a train carrier's name. The doubled class outranks the
+   rows' own button rules, which size a row's glyph buttons. */
+.acks-extras:is(.party-sheet, .skill-audit) button.acks-extras-linkbtn.acks-extras-linkbtn {
+  flex: 0 1 auto;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  text-align: start;
+  white-space: normal;
   cursor: pointer;
 }
 
-.acks-extras:is(.party-sheet, .skill-audit) .map-item .label.clickable:hover {
+.acks-extras:is(.party-sheet, .skill-audit) button.acks-extras-linkbtn.acks-extras-linkbtn:hover {
   text-shadow: 0 0 6px var(--acks-focus-color);
+}
+
+/* A member's portrait opens the sheet: the button takes the picture's box. */
+.acks-extras:is(.party-sheet, .skill-audit) .member button.acks-extras-member-portrait {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  line-height: 0;
+  cursor: pointer;
 }
 
 .acks-extras:is(.party-sheet, .skill-audit) .audit-table {
@@ -3493,7 +3525,7 @@
   flex: 0 0 auto;
 }
 
-.acks-extras-formation-train-row.is-pace-setter .acks-extras-formation-train-name {
+.acks-extras-formation-train-row.is-pace-setter button.acks-extras-formation-train-name.acks-extras-linkbtn {
   font-weight: bold;
 }
 

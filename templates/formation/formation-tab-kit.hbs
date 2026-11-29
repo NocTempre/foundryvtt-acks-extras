@@ -11,17 +11,20 @@
     {{/if}}
     {{#each lights}}
     <div class="light {{#unless this.lit}}unlit{{/unless}}" data-light-id="{{this.id}}">
-      <i class="{{#if this.lit}}fa-solid fa-fire-flame-curved lit{{else}}fa-regular fa-fire-flame-curved{{/if}}"></i>
+      <i class="{{#if this.lit}}fa-solid fa-fire-flame-curved lit{{else}}fa-regular fa-fire-flame-curved{{/if}}" inert></i>
+      <span class="remaining">{{#if this.lit}}{{localize "ACKS-FORMATION.app.lightLit"}}{{else}}{{localize "ACKS-FORMATION.app.lightOut"}}{{/if}}</span>
       <span class="label">{{this.label}} — {{this.bearer}}</span>
       <span class="remaining" data-tooltip-text="{{this.burnTip}}">{{this.remainingText}}{{#if this.shielded}} · {{localize "ACKS-FORMATION.app.shieldedBadge"}}{{/if}}</span>
       {{#if this.canControl}}
       {{#if this.shieldable}}
       <button type="button" data-action="toggleShield" class="{{#if this.shielded}}paused{{/if}}" aria-label="{{localize 'ACKS-FORMATION.app.shieldHint'}}" data-tooltip="">
-        <i class="fa-solid {{#if this.shielded}}fa-door-closed{{else}}fa-door-open{{/if}}"></i>
+        <i class="fa-solid {{#if this.shielded}}fa-door-closed{{else}}fa-door-open{{/if}}" inert></i>
       </button>
       {{/if}}
-      <button type="button" data-action="toggleLight" aria-label="{{localize 'ACKS-FORMATION.app.toggleLightHint'}}" data-tooltip="">
-        <i class="fa-solid {{#if this.lit}}fa-moon{{else}}fa-lightbulb{{/if}}"></i>
+      <button type="button" data-action="toggleLight"
+              aria-label="{{#if this.lit}}{{localize 'ACKS-FORMATION.app.putOutLight' name=this.label}}{{else}}{{localize 'ACKS-FORMATION.app.lightUp' name=this.label}}{{/if}}"
+              data-tooltip="{{localize 'ACKS-FORMATION.app.toggleLightHint'}}">
+        <i class="fa-solid {{#if this.lit}}fa-moon{{else}}fa-lightbulb{{/if}}" inert></i>
       </button>
       {{/if}}
       {{#if this.canRemove}}
@@ -55,7 +58,7 @@
         <option value="{{this.id}}">{{this.name}}</option>
         {{/each}}
       </select>
-      <button type="button" data-action="addLight"><i class="fa-solid fa-fire"></i> {{localize "ACKS-FORMATION.app.lightIt"}}</button>
+      <button type="button" data-action="addLight"><i class="fa-solid fa-fire" inert></i> {{localize "ACKS-FORMATION.app.lightIt"}}</button>
     </div>
     {{/if}}
     {{#if lightCasts.length}}
@@ -79,12 +82,12 @@
     <h3>{{localize "ACKS-FORMATION.app.spells"}}</h3>
     {{#each spells}}
     <div class="light" data-spell-id="{{this.id}}">
-      <i class="fa-solid fa-wand-sparkles lit"></i>
+      <i class="fa-solid fa-wand-sparkles lit" inert></i>
       <span class="label">{{this.name}} — {{this.caster}}</span>
       <span class="remaining">{{this.remaining}} {{localize "ACKS-FORMATION.app.turnsLeft"}}</span>
       {{#if this.canAdjust}}
-      <button type="button" data-action="spellMinus" aria-label="{{localize 'ACKS-FORMATION.app.spellMinusHint'}}" data-tooltip=""><i class="fa-solid fa-minus"></i></button>
-      <button type="button" data-action="spellPlus" aria-label="{{localize 'ACKS-FORMATION.app.spellPlusHint'}}" data-tooltip=""><i class="fa-solid fa-plus"></i></button>
+      <button type="button" data-action="spellMinus" aria-label="{{localize 'ACKS-FORMATION.app.spellMinusHint'}}" data-tooltip=""><i class="fa-solid fa-minus" inert></i></button>
+      <button type="button" data-action="spellPlus" aria-label="{{localize 'ACKS-FORMATION.app.spellPlusHint'}}" data-tooltip=""><i class="fa-solid fa-plus" inert></i></button>
       <button type="button" data-action="removeSpell" class="danger" aria-label="{{localize 'ACKS-FORMATION.app.removeSpell'}}" data-tooltip=""><i class="fa-solid fa-xmark" inert></i></button>
       {{/if}}
     </div>
@@ -105,7 +108,7 @@
         {{/each}}
       </select>
       <button type="button" data-action="addSpell" data-tooltip="{{localize 'ACKS-FORMATION.app.trackSpellHint'}}">
-        <i class="fa-solid fa-wand-sparkles"></i> {{localize "ACKS-FORMATION.app.trackSpell"}}
+        <i class="fa-solid fa-wand-sparkles" inert></i> {{localize "ACKS-FORMATION.app.trackSpell"}}
       </button>
     </div>
     {{/if}}
@@ -148,15 +151,16 @@
     {{/if}}
     {{#each mapItems}}
     <div class="light map-item" data-item-uuid="{{this.uuid}}">
-      <i class="{{#if this.active}}fa-solid fa-map lit{{else}}fa-regular fa-map{{/if}}"></i>
-      <span class="label clickable" data-action="openMapItem" data-tooltip="{{localize 'ACKS-FORMATION.map.openHint'}}">
-        {{this.name}} — {{this.holder}} <em>({{this.sceneName}})</em>
-        {{#if this.distorted}}<i class="fa-solid fa-pen-nib distorted" data-tooltip="{{localize 'ACKS-FORMATION.map.distortedHint'}}"></i>{{/if}}
-        {{#if this.anchored}}<i class="fa-solid fa-anchor" data-tooltip="{{localize 'ACKS-FORMATION.map.anchoredHint'}}"></i>{{/if}}
+      <i class="{{#if this.active}}fa-solid fa-map lit{{else}}fa-regular fa-map{{/if}}" inert></i>
+      <span class="label">
+        {{#if this.canOpen}}<button type="button" class="acks-extras-linkbtn" data-action="openMapItem"
+                data-tooltip="{{localize 'ACKS-FORMATION.map.openHint'}}">{{this.name}} — {{this.holder}} <em>({{this.sceneName}})</em></button>{{else}}{{this.name}} — {{this.holder}} <em>({{this.sceneName}})</em>{{/if}}
+        {{#if this.distorted}}<i class="fa-solid fa-pen-nib distorted" role="img" aria-label="{{localize 'ACKS-FORMATION.map.distortedHint'}}" data-tooltip=""></i>{{/if}}
+        {{#if this.anchored}}<i class="fa-solid fa-anchor" role="img" aria-label="{{localize 'ACKS-FORMATION.map.anchoredHint'}}" data-tooltip=""></i>{{/if}}
       </span>
       <button type="button" data-action="anchorMap" {{#unless this.canAnchor}}disabled{{/unless}}
               data-tooltip="{{#if this.canAnchor}}{{localize 'ACKS-FORMATION.map.anchorHint'}}{{else}}{{this.anchorReason}}{{/if}}">
-        <i class="fa-solid fa-anchor"></i> {{localize "ACKS-FORMATION.map.anchor"}}
+        <i class="fa-solid fa-anchor" inert></i> {{localize "ACKS-FORMATION.map.anchor"}}
       </button>
     </div>
     {{/each}}

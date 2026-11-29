@@ -109,7 +109,7 @@ const T = `modules/${MODULE_ID}/templates/formation`;
  * DocumentSheetV2 disables every form control on a read-only sheet; these are
  * re-enabled after it does.
  */
-const VIEW_ACTIONS = new Set(["tab", "goTab", "togglePanel", "toggleKey"]);
+const VIEW_ACTIONS = new Set(["tab", "goTab", "togglePanel", "toggleKey", "openSheet", "stationChipOpen", "openMapItem"]);
 
 const enrich = (html, actor) =>
   foundry.applications.ux.TextEditor.implementation.enrichHTML(html, { relativeTo: actor, secrets: actor.isOwner });
