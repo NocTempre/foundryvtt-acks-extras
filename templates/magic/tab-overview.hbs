@@ -217,6 +217,30 @@
           {{> "modules/acks-extras/templates/magic/level-value.hbs" levelValues.count}}
         </div>
       </div>
+      <div class="form-group"{{#if figureTips.countStepPer}} data-tooltip-text="{{figureTips.countStepPer}}"{{/if}}>
+        {{!-- label-ok: the control is inside the level-value partial; associateLabels binds it at runtime --}}
+        <label>{{localize "ACKS-MAGIC.overview.countStep"}}</label>
+        <div class="form-fields">
+          {{> "modules/acks-extras/templates/magic/level-value.hbs" levelValues.countStepPer}}
+        </div>
+        <p class="hint">{{localize "ACKS-MAGIC.overview.countStepHint"}}</p>
+      </div>
+      <div class="form-group"{{#if figureTips.countEvery}} data-tooltip-text="{{figureTips.countEvery}}"{{/if}}>
+        <label>{{localize "ACKS-MAGIC.overview.countEvery"}}</label>
+        <div class="form-fields">
+          <input type="number" step="1" min="1" name="{{x}}.target.countStep.every" value="{{extras.target.countStep.every}}" placeholder="—">
+        </div>
+      </div>
+    {{/if}}
+    {{#if show.targetRange}}
+      <div class="form-group"{{#if figureTips.targetRange}} data-tooltip-text="{{figureTips.targetRange}}"{{/if}}>
+        {{!-- label-ok: the control is inside the level-value partial; associateLabels binds it at runtime --}}
+        <label>{{localize "ACKS-MAGIC.overview.targetRange"}}</label>
+        <div class="form-fields">
+          {{> "modules/acks-extras/templates/magic/level-value.hbs" levelValues.targetRange}}
+        </div>
+        <p class="hint">{{localize "ACKS-MAGIC.overview.targetRangeHint"}}</p>
+      </div>
     {{/if}}
     {{#if show.hdPool}}
       <div class="form-group">

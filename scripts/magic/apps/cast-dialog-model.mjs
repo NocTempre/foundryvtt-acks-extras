@@ -40,6 +40,13 @@ export function rangeTip(v, cite) {
   return loc("tip.range", { targets, limit: Math.round(v.limit * 10) / 10, parts, cite });
 }
 
+/** The text of the count's tooltip: the figure with the parts it is made of (`targetCount`) and the page reference; the page reference alone where the count is blank. */
+export function countTip(count, parts, cite) {
+  if (count == null || !parts?.length) return cite ? loc("tip.cite", { cite }) : "";
+  const made = parts.map((p) => loc(`tip.countPart.${p.key}`, { value: p.value })).join(" · ");
+  return loc("tip.count", { count, parts: made, cite });
+}
+
 /* -------------------------------------------- */
 /*  Effect rows: tone and symbol                */
 /* -------------------------------------------- */
@@ -686,7 +693,7 @@ export function dialogContext(ctx, state = {}, { modeLabel = (k) => k, visibilit
       parts,
     },
     bucket: {
-      count: { n: rows.length, max, over, text: max == null ? loc("dialog.countOnly", { n: rows.length }) : loc("dialog.count", { n: rows.length, max }), tip: cite ? loc("tip.cite", { cite }) : "" },
+      count: { n: rows.length, max, over, text: max == null ? loc("dialog.countOnly", { n: rows.length }) : loc("dialog.count", { n: rows.length, max }), tip: countTip(max, reach?.countParts, cite) },
       rows,
       empty: !rows.length,
       rangeNote: ctx.rangeUnmeasured ? loc("dialog.rangeUnmeasured") : "",
@@ -705,7 +712,7 @@ export function dialogContext(ctx, state = {}, { modeLabel = (k) => k, visibilit
           severity: v.severity,
           // A finding a procedure worded itself reads in its own words: a Judge's warning in the Judge's wording where it has one.
           text: (v.severity === "warn" && v.warn) || v.notice || loc(`notice.${v.severity === "block" ? "blocked" : "verdict"}.${v.key}`, { name: ctx.caster?.name ?? "", names: (v.out ?? []).map((o) => o.name).join(", "), max: v.max ?? "", over: v.over ?? "" }),
-          tip: v.tip || (v.key === "outOfRange" ? rangeTip(v, cite) : (v.key === "tooManyTargets" || v.key === "summonCount") && cite ? loc("tip.cite", { cite }) : ""),
+          tip: v.tip || (v.key === "outOfRange" ? rangeTip(v, cite) : v.key === "tooManyTargets" ? countTip(max, reach?.countParts, cite) : v.key === "summonCount" && cite ? loc("tip.cite", { cite }) : ""),
         })),
         ...heldLine,
       ],

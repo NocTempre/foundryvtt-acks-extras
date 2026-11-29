@@ -91,6 +91,10 @@ export default class SpellExtras extends foundry.abstract.DataModel {
       target: new SchemaField({
         model: choice(TARGET_MODELS),
         count: levelValueField(),
+        // Added to `count` once for each completed `every` caster levels (`cast-range.mjs` `targetCount`); blank adds nothing.
+        countStep: new SchemaField({ per: levelValueField(), every: num({ integer: true }) }),
+        // How far a target may stand from the caster, in feet; blank reads the spell's own `range` (`targetRangeFeet`).
+        range: levelValueField(),
         hdPool: levelValueField(),
         // The Hit Dice a target must be under to be affected at all; a target over it reads unaffected on its row.
         hdCap: levelValueField(),

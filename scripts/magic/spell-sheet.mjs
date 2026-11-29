@@ -83,6 +83,8 @@ export function spellEffectStore(item) {
  */
 export const LEVEL_VALUE_PATHS = Object.freeze([
   "target.count",
+  "target.countStep.per",
+  "target.range",
   "target.hdPool",
   "target.area.size",
   "target.area.width",
@@ -374,6 +376,8 @@ export function createSpellSheet(Base) {
         distance: ["touchOrDistance", "distance", "distancePerLevel"].includes(rs),
         castingTimed: data.castingTime?.shape === "timed",
         count: ["creature", "recipient", "object"].includes(tm),
+        // The models a target is measured to directly (`cast-range.mjs`).
+        targetRange: ["creature", "recipient", "hdPool", "object"].includes(tm),
         hdPool: tm === "hdPool",
         area: tm === "area",
         areaWidth: data.target?.area?.measure === "length",
@@ -383,6 +387,8 @@ export function createSpellSheet(Base) {
       const lv = { cite: data.cite ?? "", drafts: this.rungs, idBase: this.id, editable: this.isEditable === true };
       context.levelValues = {
         count: levelValue("target.count", data.target?.count, loc("overview.count"), lv),
+        countStepPer: levelValue("target.countStep.per", data.target?.countStep?.per, loc("overview.countStep"), lv),
+        targetRange: levelValue("target.range", data.target?.range, loc("overview.targetRange"), lv),
         hdPool: levelValue("target.hdPool", data.target?.hdPool, loc("overview.hdPool"), lv),
         areaSize: levelValue("target.area.size", data.target?.area?.size, loc("overview.areaSize"), lv),
         areaWidth: levelValue("target.area.width", data.target?.area?.width, loc("overview.areaWidth"), lv),
@@ -392,6 +398,9 @@ export function createSpellSheet(Base) {
         exemptBelowHd: levelValue("save.exemptBelowHd", data.save?.exemptBelowHd, loc("overview.exemptBelowHd"), lv),
       };
       context.figureTips = {
+        countStepPer: figureTip(data.target?.countStep?.per, data.cite),
+        countEvery: figureTip(data.target?.countStep?.every == null ? null : { kind: "flat", flat: data.target.countStep.every }, data.cite),
+        targetRange: figureTip(data.target?.range, data.cite),
         hdCap: figureTip(data.target?.hdCap, data.cite),
         hdBelow: figureTip(data.target?.hdBelow, data.cite),
         exemptBelowHd: figureTip(data.save?.exemptBelowHd, data.cite),
