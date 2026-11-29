@@ -16,7 +16,9 @@ import { BOOK_CODE } from "../books/index.mjs";
 import {
   booksWithArt, bookOfArtClaim, planBookArt, bookArtRows, bookArtDoc, refusedArtRows,
 } from "../book-art-binding.mjs";
+import { isPixelMiss } from "../executor.mjs";
 import { ctx, bookLabel } from "./state.mjs";
+import { noticingOwed, owePictures } from "./read.mjs";
 
 /** How long one picture may take before it counts as not found. */
 const PICTURE_MS = 30000;
@@ -47,7 +49,7 @@ export const BOOK_ART_SOURCE = {
 /**
  * One picture through the context's uploader, bounded at 30 s: `{path, cached}`
  * when it came back, else `{reason}` (`no-uploader`, `timeout`, `error`,
- * `not-found`).
+ * `not-found`, or `nopdf` / `printing` where the read found no PDF to read from).
  */
 async function fetchPicture(doc, pic) {
   const upload = ctx?.uploadBookPicture;
@@ -61,7 +63,7 @@ async function fetchPicture(doc, pic) {
       Promise.resolve()
         .then(() => upload(doc, { stem: pic.stem, page: pic.page, box: pic.box, size: pic.size, ...(pic.crop ? { crop: pic.crop } : {}) }))
         .then((r) => r ?? { reason: "not-found" })
-        .catch(() => ({ reason: "error" })),
+        .catch((err) => ({ reason: isPixelMiss(err) ? err.kind : "error" })),
       timeout,
     ]);
     return got?.path ? got : { reason: got?.reason ?? "not-found" };
@@ -76,13 +78,20 @@ async function fetchPicture(doc, pic) {
  * that came back becomes a row, and this run's rows replace that book's table
  * in the WORLD `bookArt` document, every other book's kept. A book that is not
  * open is left untouched; so is a book none of whose pictures resolved (a
- * wrong printing, or no uploader), and the Judge is warned. Quiet when no open
- * book has art. One notification counts the pictures written, reused, and not
- * found on this copy; the console lists the ordinals missed with their reasons.
- * GM only.
+ * wrong printing, or no uploader), and the Judge is warned. So is a book any
+ * of whose pictures needed a PDF this seat does not have: its table stands as
+ * it was, and the pictures are counted as owed (`noticingOwed`). Quiet when no
+ * open book has art. One notification counts the pictures written, reused, and
+ * not found on this copy; the console lists the ordinals missed with their
+ * reasons. GM only.
  * @returns {Promise<{written: number, reused: number, missed: number, books: string[], untouched: string[]}>}
  */
-export async function cookbookImportBookArt({ books = null } = {}) {
+export function cookbookImportBookArt(options = {}) {
+  return noticingOwed(() => importBookArt(options));
+}
+
+/** The body of `cookbookImportBookArt`, inside its scope for what is owed. */
+async function importBookArt({ books = null } = {}) {
   if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only.`);
   const wanted = books ? new Set(books) : null;
   const jobs = booksWithArt()
@@ -115,6 +124,13 @@ export async function cookbookImportBookArt({ books = null } = {}) {
     }
     counts.missed += missed.length;
     if (missed.length) console.warn(`${MODULE_ID} | book art ${bookId}: not found on this copy: ${missed.join(", ")}`);
+    // A picture the PDF would have given leaves the table as it was: rows built from the rest would replace it whole.
+    const owedHere = planned.filter((pic) => ["nopdf", "printing"].includes(results.get(pic.n)?.reason)).length;
+    if (owedHere) {
+      owePictures(bookId, owedHere);
+      counts.untouched.push(bookId);
+      continue;
+    }
     let rows = bookArtRows(bookId, planned, results);
     const refused = refusedArtRows(rows);
     if (refused.length) {

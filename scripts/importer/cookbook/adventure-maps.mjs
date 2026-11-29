@@ -23,7 +23,7 @@ import { sceneIncidents, writeSceneIncidents, hexProbe, sceneTravelSystem, write
 import { hexAlignment } from "../../battlemap/hex-fit.mjs";
 import { gridTypeFor } from "../../battlemap/constants.mjs";
 import { BOOKS, bookIsJudges, citeFor } from "../books.mjs";
-import { executeEntry } from "../executor.mjs";
+import { executeEntry, isPixelMiss } from "../executor.mjs";
 import { pageArtPlacements } from "../extract.mjs";
 import { progressBar } from "../progress.mjs";
 import { findLibraryPack, cookbookId, isWorldCopy, libraryPacks, shelfIndex, seatOpens } from "../../lib/library.mjs";
@@ -36,7 +36,7 @@ import {
 import { adventureItemShape } from "../adventure-item-binding.mjs";
 import { importFill } from "../book-adventure.mjs";
 import { lineOf, bookOfCookbookId, isContentId, data, ctx, cookbookEntry, bookLabel } from "./state.mjs";
-import { repairFromEntry } from "./read.mjs";
+import { repairFromEntry, noticingOwed, owePictures } from "./read.mjs";
 import {
   packLabel, ourPacksOfType, createDoc, claimImport, importedItem, targetFolder, importedIdsOfType, heldDocs,
 } from "./target.mjs";
@@ -1072,10 +1072,18 @@ export async function cookbookImportLinks({ quiet = false } = {}) {
  * checked against their pages. See docs/importer/DECISIONS.md, "A book is in
  * the library as one Adventure". `books` narrows the run to the open books
  * it names.
+ * A map this seat cannot read for want of the PDF is left out as any refused map is
+ * (the stored one stands, and so does the stored cover), and is counted as owed
+ * (`noticingOwed`).
  * @returns {Promise<object|undefined>} the counts, with `created` naming each
  *   Adventure and shelf this run made
  */
-export async function cookbookImportAdventures({ books: only = null, force = false } = {}) {
+export function cookbookImportAdventures(options = {}) {
+  return noticingOwed(() => importAdventures(options));
+}
+
+/** The body of `cookbookImportAdventures`, inside its scope for what is owed. */
+async function importAdventures({ books: only = null, force = false } = {}) {
   if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only (writes the library).`);
   const wanted = only ? new Set(only) : null;
   const books = Object.keys(BOOKS).filter((b) => bookIsJudges(b) && ctx.sessionDocs.has(b) && data.books.has(b) && (!wanted || wanted.has(b)));
@@ -1251,7 +1259,7 @@ async function ensureBookAdventure(bookId, counts, { force = false } = {}) {
     const prior = priorScenes(stored?.flags?.[MODULE_ID]?.cookbook, (id) => [...(stored.scenes ?? [])].find((s) => s._id === id)?.toObject() ?? null);
     const refused = [];
     const trace = { failed: 0 };
-    const source = await bookAdventureSource(bookId, prior, refused, trace);
+    const source = await bookAdventureSource(bookId, prior, refused, trace, stored?.img ?? null);
     counts.mapsRefused += refused.length;
     counts.wallsFailed += trace.failed;
     if (!source) {
@@ -1475,9 +1483,10 @@ function carriedSource(type, doc, id) {
  * one to anything else stays as the library wrote it. The stamp records the
  * `sourcesHash` of the rest. See docs/importer/DECISIONS.md, "A book is in
  * the library as one Adventure" and "How a book's Adventure is assembled and
- * kept current".
+ * kept current". A map that cannot be built keeps the stored one (`prior`),
+ * and `storedImg`, the stored cover, stands while any map was left out.
  */
-async function bookAdventureSource(bookId, prior = new Map(), refused = [], trace = { failed: 0 }) {
+async function bookAdventureSource(bookId, prior = new Map(), refused = [], trace = { failed: 0 }, storedImg = null) {
   const seed = bookAdventureCookbookId(bookId);
   const label = bookLabel(bookId);
   const uuidMap = new Map();
@@ -1574,6 +1583,7 @@ async function bookAdventureSource(bookId, prior = new Map(), refused = [], trac
       // A map that cannot be built is left out alone: what the stored Adventure
       // carried of it stays as it was, and every other map is still built.
       refused.push(id);
+      if (isPixelMiss(err)) owePictures(bookId);
       console.error(`${MODULE_ID} | map ${id} not built for the Adventure`, err);
       scene = prior.get(id) ?? null;
       if (!scene) continue;
@@ -1678,7 +1688,8 @@ async function bookAdventureSource(bookId, prior = new Map(), refused = [], trac
   const source = {
     _id: bookAdventureId(bookId),
     name: label,
-    img: cover,
+    // The cover is the first map's picture; a map left out, which may be that first one, leaves the stored cover.
+    img: refused.length && storedImg ? storedImg : cover,
     caption: say("caption"),
     description,
     actors,
@@ -1704,7 +1715,11 @@ async function bookAdventureSource(bookId, prior = new Map(), refused = [], trac
  */
 async function sceneMapPath(bookId, id, recipe, pixelsPerPoint) {
   const doc = ctx.sessionDocs.get(bookId).doc;
-  const placements = await pageArtPlacements(doc, recipe.page).catch(() => []);
+  const placements = await pageArtPlacements(doc, recipe.page).catch((err) => {
+    // A page this seat cannot read for want of the PDF is no page that failed to match.
+    if (isPixelMiss(err)) throw err;
+    return [];
+  });
   if (!placementMatches(placements, recipe.placement)) throw new Error(`map ${id}: the page does not match its recipe`);
   const up = await ctx.uploadSceneMap(doc, id, recipe, { pixelsPerPoint });
   if (!up) throw new Error(`map ${id}: its picture could not be made`);

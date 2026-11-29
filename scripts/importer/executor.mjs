@@ -2389,6 +2389,9 @@ async function execInstruction(instr, ctx) {
     }
     case "art": {
       const infos = await ctx.getArt(instr.page);
+      // A page whose pictures could not be read is not a page that prints none: the sentinel
+      // tells a writer to leave what it holds. `owed` is set where the PDF is what is missing.
+      if (infos === null) return { unread: true, name: instr.name ?? null, owed: ctx.unreadOwed?.(instr.page) ?? false };
       const chosen = selectArt(infos, instr.select, instr.name);
       return chosen ? { name: chosen.name, width: chosen.width, height: chosen.height, kind: chosen.kind } : null;
     }
@@ -2402,7 +2405,17 @@ async function execInstruction(instr, ctx) {
 /* -------------------------------------------- */
 
 /**
+ * Whether `err` is a pixel read that found no PDF to read from: the file is not on this seat
+ * (`nopdf`) or it is another printing than the saved text (`printing`). Such a miss leaves what
+ * the world holds as it is and is counted as owed; a failure of any other kind is neither.
+ */
+export const isPixelMiss = (err) => err?.kind === "nopdf" || err?.kind === "printing";
+
+/**
  * Execute one cookbook entry against an open document.
+ * An `art` field whose page could not be read is `{unread: true, name, owed}` (`owed`: the PDF is
+ * what is missing), never null, which means the page prints none; an `ocr` field that needs the
+ * PDF ends the read with `{ok: false, reason: "needs-pdf"}`.
  * Returns { id, kind, name, cite, ok, fields, misses } — `fields` nests
  * "stats.x" instructions under fields.stats.x. With opts.trackClaims, also
  * returns `claims` (Map: text item -> field name) and `pages` touched, for the
@@ -2425,11 +2438,22 @@ export async function executeEntry(doc, bookCookbook, registers, entryId, opts =
   };
   // Art is cached on the same terms as text: reading a page's placed images
   // decodes them, which is far dearer than reading its text.
+  // A failed read is cached as null; `unreadOwed` says which pages failed for want of the PDF.
   const artCache = opts.artCache ?? new Map();
+  const artOwed = new Set();
   const getArt = async (n) => {
-    if (!artCache.has(n)) artCache.set(n, await pageArtInfo(doc, n).catch(() => []));
+    if (!artCache.has(n)) {
+      artCache.set(
+        n,
+        await pageArtInfo(doc, n).catch((err) => {
+          if (isPixelMiss(err)) artOwed.add(n);
+          return null;
+        }),
+      );
+    }
     return artCache.get(n);
   };
+  const unreadOwed = (n) => artOwed.has(n);
   const claims = opts.trackClaims ? new Map() : null;
   const misses = [];
   const fields = {};
@@ -2439,11 +2463,13 @@ export async function executeEntry(doc, bookCookbook, registers, entryId, opts =
     if (opts.skipOps?.includes(instr.op)) continue; // caller choice (e.g. verify without art)
     // assist specs applied below, once the description they read exists
     if (field === "effects" || field === "rolls" || field === "variation" || field === "values") continue;
-    const ctx = { doc, registers, getPage, getArt, claims, misses, field };
+    const ctx = { doc, registers, getPage, getArt, unreadOwed, claims, misses, field };
     let result = null;
     try {
       result = instr.op === "ocr" ? await (await import("./picture-text.mjs")).readPictureText(instr, ctx, bookCookbook.pictures?.[instr.page], execInstruction) : await execInstruction(instr, ctx);
     } catch (err) {
+      // A picture's text read without the PDF is no page that failed to match: nothing of the entry is read.
+      if (instr.op === "ocr" && isPixelMiss(err)) return { id: entryId, ok: false, reason: "needs-pdf", fields: {} };
       misses.push({ field, error: err.message });
       result = null;
     }

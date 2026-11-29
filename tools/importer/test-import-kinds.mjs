@@ -251,11 +251,13 @@ const served = {
   "registers.json": {},
   "index.json": { books: ["mm", "ax1"], content: ["definitions"] },
   "mm.json": {
+    schema: "acks-cookbook/3",
     book: { id: "mm" },
     entries: {
       "mm.alpha": { kind: "kind.monster", name: "Alpha", pages: [1] },
       "mm.beta": { name: "Beta", pages: [2] },
       "mm.legacy": { kind: "kind.monsterLegacy", name: "Legacy", pages: [3] },
+      "zz.npc1": { kind: "kind.pregen", name: "Restorable", pages: [5] },
     },
     families: { "mm.fam": { name: "Family", cite: "", pages: [4], members: [{ id: "mm.alpha" }] } },
   },
@@ -512,7 +514,7 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
   const actorsRun = source.slice(source.indexOf("async function repairActors"), source.indexOf("async function repairEntries"));
   const picker = source.slice(source.indexOf("async function repairEntries"), source.indexOf("/*  Reimport one shelf"));
   check("the entry picker imports creatures through importMany",
-    /await importMany\(missing,/.test(actorsRun) && /refill\.rebuilt = await importMany\(rebuilds,/.test(picker));
+    /await importMany\(missing,/.test(actorsRun) && /refill\.rebuilt = await importMany\(readable,/.test(picker));
 }
 
 /* --- the chain's order and what it calls --- */

@@ -17,7 +17,7 @@ import { sheetValuesFromStatline, asPrintedBlock, classBehindQualifier, alternat
 import { slug, ITEM_TYPE } from "../../lib/vocab.mjs";
 import { lineOfData, data, ctx, cookbookEntry, bookOf, characterEntry, spellEntries } from "./state.mjs";
 import { importSpellEntry } from "./variations.mjs";
-import { readForImport } from "./read.mjs";
+import { readForImport, noticingOwed, oweEntry, pictureOwed } from "./read.mjs";
 import {
   packOptsFor, isRewriting, keepsJudgeProse, createDoc, importedIndex, claimImport, importedActor, importedIdSet,
   primaryTypeOf, actorFolderFor, prepareFolders, IMPORT_CONCURRENCY, ensureItemFolder, isDeferral,
@@ -25,7 +25,7 @@ import {
 import { bindAbility, allAbilities, idForName, abilityNameIndex, loadedAbilityIndex, reportGuess } from "./abilities.mjs";
 import {
   bindMonster, monsterProseChannels, warmCasterReads, mintLeaderTemplate, importFamily, importTemplate, deferTarget,
-  bindLegacyMonster, bindNpc,
+  bindLegacyMonster, bindNpc, artWanted,
 } from "./monster.mjs";
 import { laddersForEntry, liftBookSpells } from "./classes.mjs";
 
@@ -58,7 +58,8 @@ export async function importMany(ids, label) {
         bar.step(found?.entry?.name ?? id);
       }
     };
-    await Promise.all(Array.from({ length: Math.min(IMPORT_CONCURRENCY, total || 1) }, worker));
+    // What the batch could not read for want of the PDF is said once, when it ends.
+    await noticingOwed(() => Promise.all(Array.from({ length: Math.min(IMPORT_CONCURRENCY, total || 1) }, worker)));
   } finally {
     bar.finish(label);
   }
@@ -83,6 +84,7 @@ export async function importOne(bookId, id, folderId) {
   const artOnDisk = await ctx.cachedArt?.(id).catch(() => null);
   const node = await executeEntry(session.doc, found.cb, data.registers, id, artOnDisk ? { skipOps: ["art"] } : {});
   if (!node.ok) {
+    if (node.reason === "needs-pdf") return void oweEntry(bookId);
     ui.notifications.warn(`${MODULE_ID} | ${found.entry.name}: page did not match the cookbook (different printing?) — skipped.`);
     return null;
   }
@@ -131,9 +133,9 @@ export async function importOne(bookId, id, folderId) {
   }
   // Gated on the RECIPE asking for art, not on the op having run — see
   // docs/importer/DECISIONS.md, "The art op is skipped when the picture is
-  // already on disk".
+  // already on disk". An art read left unread (no PDF here) imports nothing and is counted as owed.
   const artInstr = found.entry.fields?.art ?? null;
-  if ((artInstr || node.fields.art) && ctx.importArtForPage && !isRewriting(id)) {
+  if ((artInstr || node.fields.art) && ctx.importArtForPage && artWanted(actor, id) && !(await pictureOwed(bookId, node, id))) {
     await ctx.importArtForPage(actor, session.doc, {
       id,
       page: artInstr?.page ?? found.entry.pages[0],
@@ -168,6 +170,7 @@ async function importAdventureActor(bookId, id, folderId) {
   const session = ctx.sessionDocs.get(bookId);
   const node = await executeEntry(session.doc, found.cb, data.registers, id);
   if (!node.ok) {
+    if (node.reason === "needs-pdf") return void oweEntry(bookId);
     ui.notifications.warn(`${MODULE_ID} | ${found.entry.name}: page did not match the cookbook (different printing?) — skipped.`);
     return null;
   }
@@ -232,11 +235,13 @@ async function importAdventureActor(bookId, id, folderId) {
 /**
  * Extracts and uploads the illustration the compiled entry names, the same art
  * path as the monster import. A shipped placement box alone is enough to
- * proceed: the AX books' art never registers on page.objs.
+ * proceed: the AX books' art never registers on page.objs. A repair in place writes
+ * it only where the actor still holds default artwork, and a page left unread (no PDF
+ * here) writes nothing and is counted as owed.
  */
 async function adventureActorArt(actor, session, id, found, node) {
   const artInstr = found.entry.fields?.art ?? null;
-  if (actor && artInstr && (artInstr.box || node.fields.art) && ctx.importArtForPage && !isRewriting(id)) {
+  if (actor && artInstr && (artInstr.box || node.fields.art) && ctx.importArtForPage && artWanted(actor, id) && !(await pictureOwed(bookOf(found), node, id))) {
     await ctx.importArtForPage(actor, session.doc, {
       id,
       page: artInstr.page ?? found.entry.pages[0],

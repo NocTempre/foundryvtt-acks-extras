@@ -7,7 +7,7 @@ import { bookText, entryText, escapeText, nodeParagraphs } from "../prose.mjs";
 import { REPAIR, REFILL_STAT_PATHS, actorPolicy, repairWrite, asMinted, stampPlay } from "../refresh.mjs";
 import { printedNameOf } from "../printed-name.mjs";
 import { BOOKS } from "../books.mjs";
-import { executeEntry, attackModel, convertName, frequencyOf, frequencyTextOf, stemNw } from "../executor.mjs";
+import { executeEntry, attackModel, convertName, frequencyOf, frequencyTextOf, stemNw, isPixelMiss } from "../executor.mjs";
 import { slugLabel } from "../table-extract.mjs";
 import { savesForLevel, parseHitDice } from "../stats.mjs";
 import { namesakeAbility } from "../stats-map.mjs";
@@ -35,7 +35,8 @@ import { classDocuments } from "../../classes/registry.mjs";
 import { TEMPLATE_TYPE } from "../../lib/constants.mjs";
 import { data, ctx, cookbookEntry, bookOf, firstInt, diceOf, capitalize, intFrom } from "./state.mjs";
 import { verifyDoc } from "../book-handle.mjs";
-import { isRewriting, createDoc, importedIndex, importedActorsOfType, primaryTypeOf, sysObject } from "./target.mjs";
+import { isRewriting, rewriteScope, createDoc, importedIndex, importedActorsOfType, primaryTypeOf, sysObject } from "./target.mjs";
+import { owePictures, oweEntry, pictureOwed } from "./read.mjs";
 import { mintKitBundles } from "./kit-bundles.mjs";
 import { bindAbility, refForPrintedName, idForName, abilityNameIndex, loadedAbilityIndex, reportGuess } from "./abilities.mjs";
 
@@ -979,9 +980,10 @@ function mintOrganisation(args) {
  * takes longer than 30 s: one undecodable image costs its owner (`what` names
  * it in the warning) a picture, never the import. `field` names the art
  * instruction read, `art` or the family's `plate`; a file is reused by its id,
- * so a second picture of one entry is uploaded under an id of its own.
+ * so a second picture of one entry is uploaded under an id of its own. A read that
+ * failed for want of the PDF (`isPixelMiss`) is counted against `bookId` as owed.
  */
-async function uploadEntryArt(bindDoc, id, entry, node, what, field = "art") {
+async function uploadEntryArt(bindDoc, id, entry, node, what, bookId, field = "art") {
   if (!ctx.uploadPageArt) return "";
   const artInstr = entry.fields?.[field] ?? {};
   const up = await Promise.race([
@@ -992,11 +994,42 @@ async function uploadEntryArt(bindDoc, id, entry, node, what, field = "art") {
         name: artInstr.name ?? node.fields[field]?.name ?? null,
         box: artInstr.box ?? null,
       })
-      .catch(() => null),
+      .catch((err) => {
+        if (isPixelMiss(err)) owePictures(bookId);
+        return null;
+      }),
     new Promise((r) => setTimeout(() => r(null), 30000)),
   ]);
   if (!up) console.warn(`${MODULE_ID} | ${entry.name}: ${what} art skipped (timeout or extraction failure).`);
   return up?.path ?? "";
+}
+
+/**
+ * Whether a document holds its type's default artwork, so a picture may still be put
+ * on it: what a repair in place fills, and the only thing it writes of a picture.
+ */
+export function hasDefaultArtwork(actor) {
+  const standard = actor?.constructor?.getDefaultArtwork?.(actor.toObject())?.img;
+  return !!standard && actor.img === standard;
+}
+
+/**
+ * Whether an importer may write art onto `actor`, the document an entry `id` made or
+ * wrote over: a fresh import always, a repair in place only while the actor holds default
+ * artwork (a held picture stands).
+ */
+export const artWanted = (actor, id) => !isRewriting(id) || hasDefaultArtwork(actor);
+
+/**
+ * The art a held template's option carries, by cookbook id and else by key, or "": what
+ * a repair in place keeps where this seat could not read the option's picture.
+ * `axisKey` names the axis the option is on.
+ */
+function heldOptionArt(held, axisKey, option) {
+  const idOf = (o) => o.flags?.[MODULE_ID]?.cookbook?.id ?? null;
+  const options = (sysObject(held).axes ?? []).find((a) => a.key === axisKey)?.options ?? [];
+  const same = options.find((o) => idOf(o) && idOf(o) === idOf(option)) ?? options.find((o) => o.key === option.key);
+  return same?.art ?? "";
 }
 
 /**
@@ -1024,6 +1057,8 @@ export async function importFamily(bookId, famId, folderId) {
   // read that failed, which leaves a held picture as it is.
   let familyImg = "";
   let pictureUnread = false;
+  // The variants whose book prints a picture that did not arrive: a repair in place keeps the held option's.
+  const unpictured = new Set();
   // The plate the organisation chart draws, read by the overview as well; "" when none arrived.
   let familyPlate = "";
   for (const member of fam.members) {
@@ -1038,16 +1073,17 @@ export async function importFamily(bookId, famId, folderId) {
       if (node.ok) {
         lore = entryText(node, member.id, entry.cite);
         if (node.fields.art && !familyImg) {
-          familyImg = await uploadEntryArt(session.doc, member.id, entry, node, "family");
+          familyImg = await uploadEntryArt(session.doc, member.id, entry, node, "family", bookId);
           pictureUnread = !familyImg;
         }
         // The family's plate, an assist on this row: its own file beside the
         // strip's, and no read leaves the flag out so a held plate stays.
         if (node.fields.plate && !familyPlate) {
-          familyPlate = await uploadEntryArt(session.doc, `${member.id}.plate`, entry, node, "family plate", "plate");
+          familyPlate = await uploadEntryArt(session.doc, `${member.id}.plate`, entry, node, "family plate", bookId, "plate");
         }
-      } else if (entry.fields?.art) {
-        pictureUnread = true;
+      } else {
+        if (entry.fields?.art) pictureUnread = true;
+        if (node.reason === "needs-pdf") oweEntry(bookId);
       }
       continue;
     }
@@ -1070,7 +1106,8 @@ export async function importFamily(bookId, famId, folderId) {
     }
     const node = await executeEntry(bindDoc, bindCb, data.registers, bindId);
     if (!node.ok) {
-      ui.notifications.warn(`${MODULE_ID} | ${entry.name}: page did not match the cookbook — variant skipped.`);
+      if (node.reason === "needs-pdf") oweEntry(bindId === member.id ? bookId : bindId.split(".")[0]);
+      else ui.notifications.warn(`${MODULE_ID} | ${entry.name}: page did not match the cookbook — variant skipped.`);
       continue;
     }
     // Per-member kind dispatch: stat-block monsters bind rich; legacy blocks bind
@@ -1092,7 +1129,8 @@ export async function importFamily(bookId, famId, folderId) {
       system.details = { ...(system.details ?? {}), biography: channels.biography };
     }
 
-    const art = node.fields.art ? await uploadEntryArt(bindDoc, bindId, entry, node, "variant") : "";
+    const art = node.fields.art ? await uploadEntryArt(bindDoc, bindId, entry, node, "variant", bindId === member.id ? bookId : bindId.split(".")[0]) : "";
+    if (node.fields.art && !art) unpictured.add(slugLabel(member.variant));
 
     options.push(
       creatureOption({ key: slugLabel(member.variant), label: member.variant, name: entry.name, art, system, items, flags, extras, recipe, prototypeToken, id: bindId, cite: entry.cite }),
@@ -1215,6 +1253,9 @@ export async function importFamily(bookId, famId, folderId) {
   // A repair in place writes this build over the held template whole (`createDoc`
   // under `withRewrite`); variants another book merged into it are carried over.
   if (existing && isRewriting(famId)) {
+    for (const option of options) {
+      if (unpictured.has(option.key) && !option.art) option.art = heldOptionArt(existing, "variant", option);
+    }
     carryMergedVariants(existing, axes, cells, loreIds);
     keepHeldRoleDefault(axes, sysObject(existing).axes);
     if (axes.some((a) => a.key === "role")) out.nameFormat = "{variant} {role}";
@@ -1284,6 +1325,7 @@ export async function importTemplate(bookId, id, folderId) {
   const session = ctx.sessionDocs.get(bookId);
   const node = await executeEntry(session.doc, found.cb, data.registers, id);
   if (!node.ok) {
+    if (node.reason === "needs-pdf") return void oweEntry(bookId);
     ui.notifications.warn(`${MODULE_ID} | ${found.entry.name}: page did not match the cookbook (different printing?) — skipped.`);
     return null;
   }
@@ -1316,15 +1358,22 @@ export async function importTemplate(bookId, id, folderId) {
       return templateOption(ax, row, cells, { id, cite, sectionText, spellSource, ladder });
     });
     if (!options.length) console.warn(`${MODULE_ID} | ${id}: axis "${ax.key}" materialized no options.`);
-    // Authored per-option art, associated by XObject name; uploaded once, timeout-bounded.
+    // Authored per-option art, associated by XObject name; uploaded once, timeout-bounded. A
+    // picture that did not arrive leaves the held option's as it is under a repair in place.
     for (const [optKey, spec2] of Object.entries(ax.art ?? {})) {
       const option = options.find((o) => o.key === optKey);
       if (!option || !ctx.uploadPageArt) continue;
       const up = await Promise.race([
-        ctx.uploadPageArt(session.doc, { id: `${id}-${optKey}`, page: spec2.page, name: spec2.name ?? null, box: spec2.box ?? null }).catch(() => null),
+        ctx
+          .uploadPageArt(session.doc, { id: `${id}-${optKey}`, page: spec2.page, name: spec2.name ?? null, box: spec2.box ?? null })
+          .catch((err) => {
+            if (isPixelMiss(err)) owePictures(bookId);
+            return null;
+          }),
         new Promise((r) => setTimeout(() => r(null), 30000)),
       ]);
       if (up?.path) option.art = up.path;
+      else if (rewriteScope?.held.has(id)) option.art = heldOptionArt(rewriteScope.held.get(id), ax.key, option) || option.art;
     }
     axes.push({
       key: ax.key,
@@ -1410,7 +1459,7 @@ export async function importTemplate(bookId, id, folderId) {
     ui.notifications.warn(`${MODULE_ID} | ${found.entry.name}: the system rejected the template — skipped (see console).`);
     return null;
   }
-  if (node.fields.art && ctx.importArtForPage && !isRewriting(id)) {
+  if (node.fields.art && ctx.importArtForPage && artWanted(actor, id) && !(await pictureOwed(bookId, node, id))) {
     const artInstr = found.entry.fields?.art ?? {};
     await ctx.importArtForPage(actor, session.doc, {
       id,
@@ -1427,7 +1476,8 @@ export async function importTemplate(bookId, id, folderId) {
  * Re-read an already-imported monster from this seat's book: the extraction and
  * binding of `importOne`, but it updates rather than creates. Returns null
  * when the actor is not ours; otherwise `{ ok }` with a `reason`:
- * `book-closed`, `no-match`, or `no-stats` for an entry with no stat block.
+ * `book-closed`, `no-match`, `needs-pdf` (its text is read from a picture and no PDF is here),
+ * or `no-stats` for an entry with no stat block.
  * See docs/importer/DECISIONS.md, "A refill retracts only what its entry
  * claimed to fill". By default only the stats are written and embedded items are left alone.
  * `whole` repairs the monster in place (`REPAIR.monster`): its minted
@@ -1445,7 +1495,10 @@ export async function refillMonster(actor, { whole = false, force = false, repai
   const session = ctx.sessionDocs.get(bookId);
   if (!session || !(await verifyDoc(session.doc))) return { ok: false, reason: "book-closed", book: bookId, name: found.entry.name };
   const node = await executeEntry(session.doc, found.cb, data.registers, found.id);
-  if (!node.ok) return { ok: false, reason: "no-match", book: bookId, name: found.entry.name };
+  if (!node.ok) {
+    if (node.reason === "needs-pdf") oweEntry(bookId);
+    return { ok: false, reason: node.reason === "needs-pdf" ? "needs-pdf" : "no-match", book: bookId, name: found.entry.name };
+  }
   // An entry with no `stats.*` fields retracts nothing (see the DECISIONS entry above).
   if (!node.fields.stats || !Object.keys(node.fields.stats).length) {
     return { ok: false, reason: "no-stats", book: bookId, name: found.entry.name };
@@ -1485,6 +1538,18 @@ export async function refillMonster(actor, { whole = false, force = false, repai
     if (plan.refused) return { ok: false, reason: plan.refused, book: bookId, name: found.entry.name };
     // A creature the repair holds back for the Judge's answer is written nowhere, its leaders included.
     if (plan.deferred) return { ok: true, deferred: true, book: bookId, name: found.entry.name, keptProse: [] };
+    // A creature imported before its picture could be read still holds default artwork, and takes it
+    // here where this seat can read the page; a picture that stands is never written over.
+    const written = plan.recreated ?? actor;
+    const artInstr = found.entry.fields?.art ?? null;
+    if ((artInstr || node.fields.art) && ctx.importArtForPage && hasDefaultArtwork(written) && !(await pictureOwed(bookId, node, id))) {
+      await ctx.importArtForPage(written, session.doc, {
+        id,
+        page: artInstr?.page ?? found.entry.pages[0],
+        name: artInstr?.name ?? node.fields.art?.name ?? null,
+        box: artInstr?.box ?? null,
+      });
+    }
     // Leaders are rebuilt from the same read, and minted where the world holds the creature without them.
     await mintLeaderTemplate({
       id, found, node, bound: { system, items, flags, prototypeToken }, extras, recipe,

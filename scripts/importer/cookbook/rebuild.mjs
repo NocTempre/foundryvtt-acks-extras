@@ -41,7 +41,7 @@ import {
   folderCache, packCache, packLabel, withRewrite, decisionOf, forgetImportedIndex, importedDocs, holdingLibrary,
   deleteImported, importedActor, importedIdSet, actorEntriesAcrossBooks, familyMemberIds, ITEM_SHELF, shelfKeyOf, isDeferral,
 } from "./target.mjs";
-import { holdingReads } from "./read.mjs";
+import { holdingReads, readForImport } from "./read.mjs";
 import { refillMonster } from "./monster.mjs";
 import { importClasses, cookbookUpdateClasses } from "./classes.mjs";
 import { importVehicles, importAllEquipment } from "./equipment.mjs";
@@ -334,7 +334,8 @@ export async function keepUnderNewId(doc) {
  * book's again under the id it stood under; `rewrite` writes the book over it
  * in place under the decision; `leave` does nothing. A copy dragged out of the
  * library, a player's character and a template's part are never listed. A
- * character whose kept copy is refused is left whole, and one whose book's
+ * character whose book's entry is not read first (`readForImport`), or whose
+ * kept copy is refused, is left whole, and one whose book's
  * import then makes nothing keeps only its copy; both are counted in
  * `tally.pregenRefused`, as is a rewrite that throws. Each kept copy's uuid
  * is listed in `tally.kept`.
@@ -362,6 +363,12 @@ export async function repairPregens(ids, actors, tally) {
         .catch((err) => (console.error(`${MODULE_ID} | repair ${id}`, err), false));
       if (wrote) tally.rewritten = (tally.rewritten ?? 0) + 1;
       else tally.pregenRefused = (tally.pregenRefused ?? 0) + 1;
+      continue;
+    }
+    // The book's character is read before anything is kept or removed: one this seat cannot read
+    // (its page did not match, or its text is read from a picture and no PDF is here) is left whole.
+    if (!(await readForImport(id).catch(() => null))?.node) {
+      tally.pregenRefused = (tally.pregenRefused ?? 0) + 1;
       continue;
     }
     const copy = await keepUnderNewId(doc);
@@ -611,7 +618,8 @@ async function repairActors({ monsters = [], rewrites = [] }, actors, tally) {
  * documents that hold them and imports the ones the world lacks, and rules
  * tables are read again; one pass of a merged repair, under `tally`.
  * A kind no run writes in place is deleted and imported again under the same
- * id (`stableDocId`), on the first pass only; a pregenerated character the
+ * id (`stableDocId`), on the first pass only, and only once its entry has been
+ * read (`readForImport`); a pregenerated character the
  * world holds is listed for the Judge and acted on as answered (`repairPregens`).
  *
  * @param {{key: string, id: string}[]} picked ticked rows whose book is open here
@@ -677,12 +685,19 @@ async function repairEntries(picked, closed, { tally, quiet = false, ask = null 
   const refill = {};
   const second = secondPass(tally);
   if (rebuilds.length && !second) {
+    // An entry is read before its document is removed: one this seat cannot read (its page did not
+    // match, or its text is read from a picture and no PDF is here) leaves its document whole, counted refused.
+    const readable = [];
+    for (const id of rebuilds) {
+      if ((await readForImport(id).catch(() => null))?.node) readable.push(id);
+      else tally.refused++;
+    }
     // Never a copy dragged out of the library, a template's part or a player's character.
     const doomed = docs.Actor.filter((doc) => !doc.flags?.[MODULE_ID]?.templatePart && !isWorldCopy(doc) && !playersCharacter(doc)
-      && rebuilds.some((id) => claimsEntry(doc, id)));
+      && readable.some((id) => claimsEntry(doc, id)));
     await deleteImported("Actor", doomed);
     forgetImportedIndex();
-    refill.rebuilt = await importMany(rebuilds, game.i18n.localize(`${LANG_PREFIX}.ui.cookbookWorking`));
+    refill.rebuilt = await importMany(readable, game.i18n.localize(`${LANG_PREFIX}.ui.cookbookWorking`));
   }
   const actors = await mergedStep(tally, "actors", () => repairActors({ monsters, rewrites }, docs.Actor, tally));
   if (actors?.missing.length) refill.Monsters = actors.imported;
