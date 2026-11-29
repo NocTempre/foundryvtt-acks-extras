@@ -84,7 +84,7 @@
     <div class="light" data-spell-id="{{this.id}}">
       <i class="fa-solid fa-wand-sparkles lit" inert></i>
       <span class="label">{{this.name}} — {{this.caster}}</span>
-      <span class="remaining"{{#if this.tip}} data-tooltip-text="{{this.tip}}"{{/if}}>{{this.remaining}} {{localize "ACKS-FORMATION.app.turnsLeft"}}</span>
+      <span class="remaining"{{#if this.tip}} data-tooltip-text="{{this.tip}}"{{/if}}>{{this.remainingText}}</span>
       {{#if this.canAdjust}}
       <button type="button" data-action="spellMinus" aria-label="{{localize 'ACKS-FORMATION.app.spellMinusHint'}}" data-tooltip=""><i class="fa-solid fa-minus" inert></i></button>
       <button type="button" data-action="spellPlus" aria-label="{{localize 'ACKS-FORMATION.app.spellPlusHint'}}" data-tooltip=""><i class="fa-solid fa-plus" inert></i></button>

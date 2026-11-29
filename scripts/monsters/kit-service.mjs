@@ -10,21 +10,10 @@
 import { MODULE_ID } from "./constants.mjs";
 import { GIVEN_FLAG, chipOf, heldKit, kitGroups, kitOf, skipReason } from "./kit-logic.mjs";
 import { memberName } from "../lib/group-logic.mjs";
-import { makeLoc } from "../lib/util.mjs";
+import { countKey, makeLoc } from "../lib/util.mjs";
 
 const say = makeLoc("ACKS-MONSTERS");
 const ICON = "fa-solid fa-bag-shopping";
-
-/** A count's lang key in its plural form: `key.one` for one, `key.other` for the rest, by the active language's rule. */
-export function countKey(key, n) {
-  let form = "other";
-  try {
-    if (new Intl.PluralRules(game.i18n.lang).select(n) === "one") form = "one";
-  } catch {
-    // A runtime with no plural rules keeps "other".
-  }
-  return `${key}.${form}`;
-}
 
 /** Open the Kits window onto a group, preset to a scope. The window loads on first use. */
 export async function openKitsFor(group, opts = {}) {

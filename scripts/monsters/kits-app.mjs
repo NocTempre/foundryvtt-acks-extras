@@ -15,12 +15,12 @@
  * write the group gets the window read-only.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { makeLoc } from "../lib/util.mjs";
+import { countKey, makeLoc } from "../lib/util.mjs";
 import { GROUP_STATE } from "../lib/data/group-data.mjs";
 import { memberName } from "../lib/group-logic.mjs";
 import { heldKit, kitGroups, kitOf, reach } from "./kit-logic.mjs";
 import { drawKits, giveKit, holdsOf, kitBundles, suitingOf, takeKitOff } from "./kit-give.mjs";
-import { countKey, nestedClauses, tellResults } from "./kit-service.mjs";
+import { nestedClauses, tellResults } from "./kit-service.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 

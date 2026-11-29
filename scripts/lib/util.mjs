@@ -69,6 +69,17 @@ export async function actorFolder(name) {
 /** Prefix-bound i18n formatter: `makeLoc("ACKS-FORMATION")` → `loc(key, data)`. */
 export const makeLoc = (prefix) => (key, data = {}) => game.i18n.format(`${prefix}.${key}`, data);
 
+/** A count's lang key in its plural form: `key.one` for one, `key.other` for the rest, by the active language's rule. */
+export function countKey(key, n) {
+  let form = "other";
+  try {
+    if (new Intl.PluralRules(game.i18n.lang).select(n) === "one") form = "one";
+  } catch {
+    // A runtime with no plural rules keeps "other".
+  }
+  return `${key}.${form}`;
+}
+
 /**
  * Localize a FULL key, falling back to a supplied string when the key is not
  * in the active translation. Distinct from `makeLoc`, which binds a prefix and

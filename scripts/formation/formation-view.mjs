@@ -110,7 +110,7 @@ import {
 } from "./weather.mjs";
 import { ENCOUNTER_TERRAINS, encounterTerrainFor } from "./encounters.mjs";
 import { expeditionFrom, expeditionTip } from "../lib/movement-scales.mjs";
-import { fractionLabel } from "../lib/util.mjs";
+import { countKey, fractionLabel, makeLoc } from "../lib/util.mjs";
 import { collectMapItems, heldByCombat } from "./map-items.mjs";
 import { PARTY_CHECKS, resolveCheck } from "./party-rolls.mjs";
 import { planView } from "./turn-plan.mjs";
@@ -151,6 +151,8 @@ function blindTip() {
     : game.i18n.format("ACKS-FORMATION.app.blindBadge", { share: fractionLabel(share) });
 }
 import { hexStockKey } from "./hex-stock.mjs";
+
+const tr = makeLoc("ACKS-FORMATION");
 
 /** The lang key of the light table's page, said where the table is not imported. */
 const LIGHT_PAGE_KEY = "ACKS-FORMATION.frame.tip.refLight";
@@ -485,10 +487,10 @@ export function buildFormationView(formation) {
       ...light,
       // A blank figure shows a dash so it has a face to hover; its tooltip is the table's page alone.
       remainingText: counted
-        ? `${light.remaining} ${game.i18n.localize("ACKS-FORMATION.app.turnsLeft")}`
+        ? `${light.remaining} ${tr(countKey("app.turnsLeft", light.remaining))}`
         : "—",
       burnTip: counted
-        ? game.i18n.format("ACKS-FORMATION.app.lightBurnTip", { remaining: light.remaining, turns, cite: burnCite })
+        ? tr(countKey("app.lightBurnTip", turns), { remaining: light.remaining, turns, cite: burnCite })
         : (lightCite() ?? game.i18n.localize(LIGHT_PAGE_KEY)),
       label: game.i18n.localize(LIGHT_SOURCES[light.type]?.label ?? light.type),
       bearer: bearerActor?.name ?? "?",
@@ -510,9 +512,10 @@ export function buildFormationView(formation) {
     return {
       ...spell,
       caster: casterName,
+      remainingText: `${spell.remaining} ${tr(countKey("app.turnsLeft", spell.remaining))}`,
       // Where the count came from; a record that kept no source says nothing.
       tip: Object.hasOwn(SPELL_SOURCES, spell.source)
-        ? game.i18n.format(`ACKS-FORMATION.app.spellTip.${spell.source}`, { spell: spell.name, caster: casterName, remaining: spell.remaining })
+        ? tr(countKey(`app.spellTip.${spell.source}`, spell.remaining), { spell: spell.name, caster: casterName, remaining: spell.remaining })
         : "",
       // A spell's turns and its tracking are its caster's owner's to set; a spell with no caster is the Judge's.
       canAdjust: game.user.isGM || !!caster?.isOwner,
