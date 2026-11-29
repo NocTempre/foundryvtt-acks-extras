@@ -16,6 +16,7 @@
  */
 
 import { bracketRow } from "../lib/tables.mjs";
+import { numOrNull } from "../lib/util.mjs";
 import { readTable, WEATHER_DOC, WIND, TERRAIN } from "../vehicles/vehicle-speed.mjs";
 
 export { WEATHER_DOC };
@@ -217,13 +218,18 @@ export function applyRewrites({ temperature = "", precipitation = "", wind = "" 
 const roll2d6 = (rng) => 2 + Math.floor(rng() * 6) + Math.floor(rng() * 6);
 
 /**
- * The weather-fronts drift: today's roll slides one step toward yesterday's.
- * The unmodified extremes stand.
+ * The weather-fronts drift (JJ 39): today's roll slides toward yesterday's by
+ * the imported `fronts` row's `step`, never past it, and the unmodified results
+ * the row's `exempt` lists stand. With no row imported nothing drifts.
  */
 export function frontShift(natural, prior) {
-  if (natural === 2 || natural === 12) return natural;
+  const row = readTable(WEATHER_DOC, "fronts");
+  const step = numOrNull(row?.step);
+  if (step == null || step <= 0) return natural;
+  const spared = Array.isArray(row.exempt) ? row.exempt : String(row.exempt ?? "").match(/\d+/g) ?? [];
+  if (spared.some((n) => Number(n) === natural)) return natural;
   if (!Number.isFinite(prior) || prior === natural) return natural;
-  return natural + Math.sign(prior - natural);
+  return natural + Math.sign(prior - natural) * Math.min(step, Math.abs(prior - natural));
 }
 
 /**

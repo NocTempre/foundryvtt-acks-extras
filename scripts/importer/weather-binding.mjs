@@ -12,6 +12,7 @@ import { MODULE_ID } from "./constants.mjs";
 import * as services from "../lib/services.mjs";
 import { getLayer, PRIORITY } from "../lib/tables.mjs";
 import { assembledDoc } from "./produces.mjs";
+import { parseCount } from "./survival-binding.mjs";
 
 /** The engine doc both halves agree on (acks-extras `expectTables`). */
 export const WEATHER_DOC_ID = "weather";
@@ -31,6 +32,7 @@ export const PRODUCES = Object.freeze({
     conditionSpeed: "conditionProse",
     accumulation: "accumulationProse",
     conditionEffects: "conditionEffectsProse",
+    fronts: "frontsProse",
   },
 });
 
@@ -301,6 +303,24 @@ export function parseConditionEntry(window) {
 }
 
 /**
+ * The weather-fronts window (JJ p. 39) → `{step, exempt}`: how many points a
+ * day's result drifts toward the prior day's, and the unmodified results the
+ * drift leaves alone. A part the sentence does not print is left out, and the
+ * drift then does not run.
+ */
+export function parseFronts(window) {
+  const t = String(window ?? "").toLowerCase().replace(/\s+/g, " ");
+  const out = {};
+  const step = /shift\s+each\s+day\S*\s+result\s+by\s+(\S+)\s+points?/.exec(t);
+  const n = step ? parseCount(step[1]) : null;
+  if (n != null && n > 0) out.step = n;
+  const spared = /do\s+not\s+shift\s+unmodified\s+([^.]*?)\s+results?/.exec(t);
+  const list = spared ? [...spared[1].matchAll(/\d+/g)].map((m) => Number(m[0])) : [];
+  if (list.length) out.exempt = list;
+  return Object.keys(out).length ? out : null;
+}
+
+/**
  * Every captured entry → the `conditionEffects` table, keyed by the
  * recipe's condition keys. The executor keys valueBlocks by block id; the
  * blocks are flattened back to their windows first.
@@ -398,6 +418,9 @@ export function assembleWeatherTables(raw = {}) {
 
   const effects = assembleConditionEffects(raw.conditionEffectsProse);
   if (effects) out.conditionEffects = effects;
+
+  const fronts = parseFronts(raw.frontsProse?.rule);
+  if (fronts) out.fronts = fronts;
 
   const acc = raw.accumulationProse;
   if (acc) {

@@ -2331,6 +2331,18 @@ const SHARED_TABLE_RECIPES = {
           { key: "fall", x: 457, w: 115, pattern: "raw", row: true },
         ],
       },
+      // The optional weather-fronts rule (JJ 39): one window opened on its
+      // label, from which the binding reads how far a day's result drifts and
+      // which unmodified results it leaves alone.
+      frontsProse: {
+        shape: "proseValues",
+        book: "jj",
+        printedPage: 39,
+        locate: "Weather Fronts",
+        values: [
+          { key: "rule", find: "weather fronts:", take: "window", span: 200 },
+        ],
+      },
       // Each condition's speed sentence, captured as a short window; the
       // binding maps the printed word to a factor. Anchors carry no values.
       conditionProse: {

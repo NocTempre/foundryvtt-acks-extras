@@ -61,6 +61,7 @@ const SAMPLE_WEATHER = {
       { min: 10, max: null, key: "gale" },
     ],
     conditionSpeed: { foggy: 0.5, muddy: 0.5, snowbound: 0.5, stormy: 0.25, snowy: 0.5 },
+    fronts: { step: 1, exempt: [3, 11] },
     accumulation: {
       snowFromSnowy: 1,
       snowFromFlurry: 3,
@@ -136,8 +137,8 @@ assert.equal(g.precipitation, "snowy", "the rolled rain fell as snow");
 assert.equal(frontShift(7, 10), 8, "one step toward yesterday");
 assert.equal(frontShift(7, 4), 6);
 assert.equal(frontShift(7, 7), 7, "no drift toward itself");
-assert.equal(frontShift(2, 9), 2, "a natural 2 stands");
-assert.equal(frontShift(12, 3), 12, "a natural 12 stands");
+assert.equal(frontShift(3, 9), 3, "an exempt result stands");
+assert.equal(frontShift(11, 3), 11, "the other exempt result stands");
 g = generateDay({ climate: "Af", season: "spring", rolls: { t: 8, p: 6, w: 6 }, fronts: true, prior: { t: 11, p: 2, w: 6 } });
 assert.deepEqual(g.rolls, { t: 9, p: 5, w: 6 }, "each axis drifted one step toward yesterday's roll");
 

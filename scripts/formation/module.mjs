@@ -428,6 +428,7 @@ Hooks.once("init", () => {
     "conditionSpeed",
     "accumulation",
     "conditionEffects",
+    "fronts",
   ]);
 
   // The encounter chain's bands, distances, visibility, evasion and terrain lists.
