@@ -1,6 +1,6 @@
 # Magic items — Roadmap
 
-What is not built. How the roll works now is `MODEL.md`.
+What is not built.
 
 - **The scroll, treasure-map, creature-type and arms tables are not walked.** They are
   in the `magicItemTables` document; `walkChain` follows the classic category and the

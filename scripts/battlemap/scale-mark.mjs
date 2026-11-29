@@ -2,8 +2,7 @@
 /**
  * The not-to-scale mark: a frame on a token whose size on the map is not its
  * footprint at the scene's scale, drawn as a magnifying glass (a rim along the
- * token's own shape and a short handle from its lower right). The model is in
- * docs/battlemap/MODEL.md, "Token sizing — ownership".
+ * token's own shape and a short handle from its lower right).
  *
  * **One owner, on hooks alone.** Each marked token carries one `PIXI.Graphics`
  * child named `SCALE_MARK_NAME`, deaf to pointer events and first among the

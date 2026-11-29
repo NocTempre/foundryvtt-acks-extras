@@ -10,7 +10,6 @@
  * In `mode: "pay"` the same window is "Pay the house": it offers the chosen
  * character's coin rows only, each with a count box, and the picks move into
  * the place's own coin through the lib's `giveCoin`.
- * See docs/location/MODEL.md, "Paying the house".
  */
 import { makeLoc, libStorage as storage, escape as esc, judgesAndOwners } from "../../lib/util.mjs";
 import { gpText } from "../../lib/money-logic.mjs";

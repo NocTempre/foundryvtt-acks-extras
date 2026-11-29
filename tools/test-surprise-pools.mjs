@@ -5,7 +5,7 @@
  * no surprise figures is taken out of the matrix's own pools before core
  * rolls, that a roll core throws out of is caught and named rather than lost,
  * and which side the notice names. That core's matrix then rolls and starts
- * the combat is the live recipe's to prove (docs/lib/TESTING.md).
+ * the combat is the live recipe's to prove.
  */
 import assert from "node:assert/strict";
 

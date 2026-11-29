@@ -1,8 +1,7 @@
 /**
  * A class's level cap, read through one door. The cap is the class's own
  * `maximumLevel`, printed on its page and read at import or typed on the class
- * sheet; a class holding none has no cap, and nothing here supplies one. See
- * docs/classes/MODEL.md, "Level cap".
+ * sheet; a class holding none has no cap, and nothing here supplies one.
  */
 
 /**

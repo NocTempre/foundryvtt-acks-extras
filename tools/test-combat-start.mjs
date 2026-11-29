@@ -8,8 +8,7 @@
  * every combatant's actor. What this pins is when the patch cleans (a fulfilled
  * start at round 0 on a GM seat, the last of the starts in flight, the combat still
  * in the world), when it does not, and that no error of the cleanup leaves the
- * wrapper. That the system's real methods behave so is the live recipe's to prove
- * (docs/lib/TESTING.md, "A cancelled declaration").
+ * wrapper. That the system's real methods behave so is the live recipe's to prove.
  */
 import assert from "node:assert/strict";
 

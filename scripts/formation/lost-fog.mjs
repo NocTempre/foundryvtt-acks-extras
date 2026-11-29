@@ -5,7 +5,7 @@
  * fog and nothing else. Tokens, pins, notes and paths are gated by vision and
  * the TRULY explored set, never by whether fog happens to be lifted, so a
  * feature that reads fog to decide what a player may see leaks straight
- * through this. See docs/formation/MODEL.md, "Lost". Runs on the primary GM
+ * through this. Runs on the primary GM
  * client, viewed scene, for the reason `map-items.mjs` does: a scene's fog
  * documents are reachable anywhere, but its fog TEXTURE only exists where it
  * is drawn.

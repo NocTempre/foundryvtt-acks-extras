@@ -4,7 +4,7 @@
  * the fog move in — snapshot before the first fake, faked ground closed
  * before anything is credited, shadows cleared on every ending. Every fog
  * write goes to the scene and level the episode began on, never to whatever
- * the Judge is looking at. See docs/formation/MODEL.md, "Lost".
+ * the Judge is looking at.
  */
 import { makeLoc } from "../lib/util.mjs";
 import { tokenCentre, tokenCorner } from "../lib/token-centre.mjs";

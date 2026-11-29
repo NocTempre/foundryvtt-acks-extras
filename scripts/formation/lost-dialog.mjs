@@ -5,7 +5,7 @@
  * roll for a Judge who would rather not choose (the navigation card's
  * failure opens at the belief instead); Shift the truth, one hex toward a
  * direction or a blind face; and the confirms for the realisation, the
- * re-anchor and the ending. See docs/formation/MODEL.md, "Lost".
+ * re-anchor and the ending.
  */
 import { makeLoc } from "../lib/util.mjs";
 import { isHexScene } from "../battlemap/terrain-paint.mjs";

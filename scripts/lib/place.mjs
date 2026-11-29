@@ -124,7 +124,7 @@ export const isPlace = (doc) => isLocation(doc) || isContainerItem(doc) || isPro
  * one that merely holds goods? A deployed place stands on a map as its own
  * marker, the way a location's token does. The mark is `deployed` on the
  * place flag, beside the parent it was set down under; the vehicles feature
- * writes it (docs/vehicles/MODEL.md, "Deployed as a place").
+ * writes it.
  */
 export const isDeployed = (doc) => isProvider(doc) && !!doc?.getFlag?.(MODULE_ID, PLACE_KEY)?.deployed;
 

@@ -595,8 +595,7 @@ Hooks.once("init", () => {
      * ({actorId, name, roles, rank, file}), `ROLES`, `getFormations()`,
      * `rollPartyCheck(formation, key)` and `PARTY_CHECKS`; every other member
      * publishes one feature's pure pieces and live surface so a consumer reads
-     * the rule from here rather than deriving it a second time. The journey's
-     * hooks and their payloads are in docs/formation/MODEL.md, "The journey".
+     * the rule from here rather than deriving it a second time.
      */
     apiVersion: 37,
     travel: { ...travel, ...journey, closeDay, offerDayEnd },

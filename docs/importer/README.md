@@ -4,7 +4,6 @@ This directory is the importer subsystem's doc set. It splits by topic because
 the pipeline has three independently-versioned surfaces and multiple extraction
 concerns:
 
-- [MODEL.md](MODEL.md) — how the importer works now.
 - [DECISIONS.md](DECISIONS.md) — why it is this way, what was rejected, what it
   cost. Append-only history.
 - [ROADMAP.md](ROADMAP.md) — what is not built yet.
@@ -21,8 +20,6 @@ concerns:
 - [ERRATA.md](ERRATA.md) — the printing errors the importer reads past, one
   entry per id a register row declares; the register lint holds every
   declaration to it.
-
-[TESTING.md](TESTING.md) carries the live-test recipes — the go-live gate.
 
 The importer user guide is [docs/guides/importer.md](../guides/importer.md) —
 it explains how to connect books, import content, set up a settlement's map,

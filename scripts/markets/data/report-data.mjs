@@ -3,8 +3,7 @@ import { REPORT_OUTCOMES } from "../rules/reports.mjs";
 
 /**
  * Data model for the `acks-extras.marketReport` Item sub-type: what one
- * character believes about one market's demand (docs/markets/MODEL.md, "Market
- * reports").
+ * character believes about one market's demand.
  *
  * The item is non-physical (no `cost`, no `weight6`) and lives on the trade
  * house, stamped with its owner through `lib/storage`. It holds only what its

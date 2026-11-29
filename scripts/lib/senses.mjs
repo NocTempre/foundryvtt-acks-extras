@@ -2,8 +2,7 @@
  * What a creature can PERCEIVE — the one place ACKS senses are read, and the
  * one place they become Foundry token vision. Read raw from the Full Monster
  * Sheet stat block first, so this stays independent of feature load order;
- * falls back to a capability, then to item/effect names. See
- * docs/lib/MODEL.md, "Perception: senses, light, and the token".
+ * falls back to a capability, then to item/effect names.
  */
 
 import { hasCapability } from "./capabilities.mjs";
@@ -130,8 +129,7 @@ function matchesByName(actor, pattern) {
 /**
  * Can this actor operate without light? One reading of the sheet, shared with
  * token vision, so a creature is never blind to the movement rules and
- * sighted on canvas (or the reverse). See docs/lib/MODEL.md, "Perception:
- * senses, light, and the token".
+ * sighted on canvas (or the reverse).
  */
 export function canSeeInDark(actor) {
   return actor ? senseProfile(actor).seesInDark : false;
@@ -240,8 +238,7 @@ export function hasNightVision(actor) {
  * `rangeSource` is null where the creature sees by no dark sense.
  *
  * A creature with several senses looks through its longest, and detects with
- * all of them at their own ranges. See docs/lib/MODEL.md, "Perception:
- * senses, light, and the token".
+ * all of them at their own ranges.
  *
  * `sightRange` is null where the figure it stands on is not imported: the
  * shadowy senses' radius, the default reach of a dark sense whose stat line

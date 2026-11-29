@@ -12,8 +12,8 @@ vehicles setting its market impact. What is not built:
 - **Trade routes and demand equalisation (P3)**: route Items (network and
   steady), the suggest-from-map helper, JJ Ch6 Step 7E over the base layer,
   timed class events, and the steady route's impact and price step (a
-  mercantile network itself is built: MODEL, Known markets and Ventures; so
-  is the Range of Trade table's import and reader: MODEL, Range of Trade).
+  mercantile network itself is built; so is the Range of Trade table's import
+  and reader).
   `goods.demandDerived` is reserved for it and unread until then. The shape
   drawn for it:
   - An `acks-extras.tradeRoute` Item sub-type: `role: network|steady`, the two
@@ -49,7 +49,7 @@ vehicles setting its market impact. What is not built:
   from the same plan: loot as merchandise, mercantile XP and venturer powers,
   JJ Ch7 venues, and the setting books' market-local business rules,
   contracts tables and venues. (Built: the tariff at the gate, smuggled goods, sneaking
-  in, and moorage and stabling; MODEL, Ventures.)
+  in, and moorage and stabling.)
 - **The smuggling throw**: the gate records what is smuggled in and tells
   the Judge; the Smuggling hijink itself (RR §VIII.5) and confiscation are
   the domains feature's hijinks, not built.
@@ -57,9 +57,6 @@ vehicles setting its market impact. What is not built:
   merged-repair path has no per-field force for `goods.gateToll`: only
   `repair.force` overwrites a value a Judge set, and a re-import does not.
   A per-field force would let Repair reset the one field.
-- **The gate toll has no step in the markets walk.** `tools/live/markets.mjs`
-  has no step for the city gate (TESTING G8, marker `markets/city-gate`), so
-  G8 is walked by hand.
 - **A trader's seen prices.** `pricesSeen` on a market report
   (`markets/data/report-data.mjs`) is reserved and nothing writes it.
 - **Calendar seasons for grain pricing** — the spring/autumn step waits on

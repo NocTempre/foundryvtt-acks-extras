@@ -260,8 +260,7 @@ function commit(mutate) {
  * onto the record read inside the lock, so a field a patch moved while the
  * caller awaited keeps the patch's value unless this copy changed it too; the
  * copy then counts as read as it was written. A copy with no read on record
- * is written whole. See docs/formation/MODEL.md, "Every write goes through
- * one private `commit(mutate)`".
+ * is written whole.
  *
  * The party token's linkage is not the copy's to write: the ledger's
  * `sceneId` and `tokenId` stand over the copy's, and where they name another
@@ -390,8 +389,7 @@ function takeStoredLinkage(formation, stored) {
  * re-reads the record fresh inside the save lock, applies `mutate` to that
  * copy only, and persists. `mutate` may return `false` to decline, with its
  * guards checked against this fresh copy, not the stale one it was called
- * with. See docs/formation/MODEL.md, "Every write goes through one private
- * `commit(mutate)`".
+ * with.
  */
 export async function patchFormation(id, mutate) {
   let absent = false;
@@ -1570,8 +1568,7 @@ async function restoreMemberTokens(formation, members, { grid = false } = {}) {
 
   const partyToken = getPartyToken(formation);
   const anchor = partyToken ? { x: partyToken.x, y: partyToken.y } : null;
-  // Read once and passed down — see docs/formation/MODEL.md, "Which way the
-  // block points".
+  // Read once and passed down.
   const heading = snapHeading(partyToken?.rotation);
   const origin = anchor && grid ? blockOrigin(formation, scene, anchor, { heading }) : null;
   const nextFree = anchor && !grid ? freeCellPlacer(scene, anchor) : null;

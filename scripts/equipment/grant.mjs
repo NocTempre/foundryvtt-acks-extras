@@ -8,9 +8,7 @@
  * Both are IDEMPOTENT — gear already carried is left alone and hands
  * already free are not disturbed.
  *
- * Nothing here decides WHETHER a character should be given anything (see
- * docs/equipment/MODEL.md, "Giving gear, and making room for it —
- * `grant.mjs`").
+ * Nothing here decides WHETHER a character should be given anything.
  */
 import { carriesItem } from "../lib/item-model.mjs";
 import { quantityOf } from "../lib/storage-logic.mjs";
@@ -159,8 +157,7 @@ export async function grantGear(actor, specs = []) {
  * time, re-reading the loadout after each so it stops the moment there is room.
  * A two-handed weapon therefore buys both hands in a single release.
  *
- * ROOM IS `handsSpare`, NOT `handsFree` (see docs/equipment/MODEL.md,
- * "Hands: free, committed, spare").
+ * ROOM IS `handsSpare`, NOT `handsFree`.
  *
  * It can FALL SHORT and says so rather than throwing: hands filled by lit
  * torches are not freed by sheathing anything, because a light is put out, not

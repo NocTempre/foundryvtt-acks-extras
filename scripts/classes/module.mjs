@@ -164,7 +164,7 @@ Hooks.once("init", () => {
     openClassPicker,
     openLevelUp,
     // A character's experience adjustment and its player's legacy (reserve
-    // fund, funerals, will) — docs/classes/MODEL.md.
+    // fund, funerals, will).
     xpBonusFor,
     legacy: {
       open: legacy.openLegacy,

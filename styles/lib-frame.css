@@ -22,8 +22,7 @@
  *
  * Six tones, one meaning each: pos/neg/warn/ts/gold/hi. See
  * docs/character-sheet/DECISIONS.md, "The design canvas is the
- * specification", and docs/character-sheet/MODEL.md § "The magic tone" for
- * `--acks-extras-magic`'s mix.
+ * specification".
  */
 
 /* The variables are a rule of their own so a window that is not a sheet (a

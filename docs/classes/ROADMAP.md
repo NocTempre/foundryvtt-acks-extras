@@ -2,8 +2,7 @@
 
 Re-issued 2026-11-14.
 
-How it behaves now is [MODEL.md](MODEL.md); rulings are
-[DECISIONS.md](DECISIONS.md).
+Rulings are [DECISIONS.md](DECISIONS.md).
 
 ## A racial power that raises the maximum level
 
@@ -54,7 +53,7 @@ side effect of whatever comes next.
   strip already carry non-vancian kinds, and the gnostic classes name a
   level-cap ladder; their spend/refresh rules arrive with their books'
   recipes (HFH ceremonial; By This Axe's invocation throw is magic's `gnosis`
-  procedure, [magic MODEL](../magic/MODEL.md), "The gnosis procedure").
+  procedure).
 - **Builder cookbook, the rest of it** — the JJ import now covers the core
   builder tables, four races (dwarf, elf, people1, people2) and the
   Ready-for-Play build of every RR class. Still importer-side work: the

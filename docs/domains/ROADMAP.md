@@ -2,15 +2,14 @@
 
 Re-issued 2026-11-14.
 
-Work that is designed but absent, deliberately. How the feature behaves now is
-[MODEL.md](MODEL.md); why it is shaped that way is [DECISIONS.md](DECISIONS.md).
+Work that is designed but absent, deliberately. Why it is shaped that way is [DECISIONS.md](DECISIONS.md).
 
 ---
 
 ## Wave 3 — the automation
 
 - **The favors-and-duties chart** as a roll table. The other rules tables
-  are read already ([MODEL.md](MODEL.md), "The rules tables"); what wave 3
+  are read already; what wave 3
   adds is their use, where a table the Judge's books did not yield degrades
   to "not run" and the Judge can type the figure.
 - **The derivations**, pure and with every table passed in: families across a

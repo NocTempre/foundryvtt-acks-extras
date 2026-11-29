@@ -2,8 +2,7 @@
 
 Re-issued 2026-11-14.
 
-What is not built. How it behaves now is [MODEL.md](MODEL.md); why is
-[DECISIONS.md](DECISIONS.md).
+What is not built. Rulings are [DECISIONS.md](DECISIONS.md).
 
 - **The abilities→attack effects bridge.** The mounted overlay's save
   prompts and economy card shipped WITHOUT pushing the proficiencies' attack
@@ -34,8 +33,7 @@ What is not built. How it behaves now is [MODEL.md](MODEL.md); why is
   variation while a flag holds it. Converting the flags to variation documents
   removes that refusal (DECISIONS 2026-08-15, "a variation is a document").
   `config.SILVER` and `config.MASTERWORK` hold no figure and read the imported
-  documents (MODEL, "The silver and masterwork flags read the imported
-  documents"); `config.SHIELD_VARIANTS` still holds a table, and whether the
+  documents; `config.SHIELD_VARIANTS` still holds a table, and whether the
   fields the imported shield documents do not carry are read from the book now
   or waived is the owner's call.
 - **An inventory of bespoke per-category items to retire onto base type +
@@ -46,7 +44,7 @@ What is not built. How it behaves now is [MODEL.md](MODEL.md); why is
   suit and charges a suit worn bare (RR ch. 4, "Helmet, Light"); nothing reads
   that yet. The figures are printed, so they arrive through the importer's
   equipment rule table and are applied by the loadout effect beside the
-  shield cut (MODEL, "The shield and its style").
+  shield cut.
 - **The item sheet's mocked groups.** The design's Upkeep, Study, Reading The
   Chart and Ability Rolls Boosted roll groups, the spell book's legibility
   rows and the named-item note prose have no data source in this module; the

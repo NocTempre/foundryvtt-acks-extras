@@ -9,11 +9,8 @@
  *
  * A part's mark is its `origin`: `REGISTER_ORIGIN` on a part as the import
  * wrote it, blank once a hand has changed it (a Judge's own part has none). The
- * import's copy is `cookbook.read.recipe`, kept whole beside each recipe
- * (docs/importer/MODEL.md, "A monster's recipe parts ride the same per-row
- * mechanism"). Every string this returns for a user is a lang key with its data.
- *
- * Rulings: docs/monsters/MODEL.md, "The encounter recipe".
+ * import's copy is `cookbook.read.recipe`, kept whole beside each recipe.
+ * Every string this returns for a user is a lang key with its data.
  */
 import { RECIPE_ROLES } from "./config.mjs";
 import { MODULE_ID } from "./constants.mjs";

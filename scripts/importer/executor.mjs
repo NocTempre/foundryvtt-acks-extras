@@ -787,7 +787,7 @@ function locateField(loc, kind, m) {
  * The cookbook ships the effect's STRUCTURE (type, target, mode, refs, ifHas,
  * stacking), never its numbers. A spec that carries a number points at it with
  * a locator applied to THIS SEAT'S own extracted prose. A locator that does not
- * match drops that effect. See docs/importer/MODEL.md, "An ability's modifiers: recipe or scan".
+ * match drops that effect.
  *
  * `from` is one locator or an array of them, each naming the field it fills:
  *
@@ -2479,7 +2479,7 @@ export async function executeEntry(doc, bookCookbook, registers, entryId, opts =
     // Structured effects: classified from this seat's prose against the shipped
     // vocabulary, unless authored specs exist for the entry, in which case the
     // recipe replaces the scan outright (as for rolls) and the two never
-    // concatenate. See docs/importer/MODEL.md, "An ability's modifiers: recipe or scan".
+    // concatenate.
     const authoredEffects = entry.fields?.effects?.specs;
     const effects = authoredEffects?.length
       ? materializeEffects(authoredEffects, [...mechanics, ...effectsText])

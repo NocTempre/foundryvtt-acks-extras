@@ -3,8 +3,7 @@
  * Binding a character to a class: one window, the Scores Generator's own
  * layout with the attribute column replaced by the level being set and its
  * picks. A package is opt-in here and defaults to none — binding never
- * wipes what a character already owns. See docs/classes/MODEL.md, "The
- * picker".
+ * wipes what a character already owns.
  */
 import { MODULE_ID, LANG_PREFIX, FLAG_CLASSES } from "./constants.mjs";
 import { classItems, classDocuments, classForActor, byBookOrder, refsReady } from "./registry.mjs";

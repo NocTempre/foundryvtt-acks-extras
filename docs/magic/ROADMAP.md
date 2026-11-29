@@ -3,7 +3,7 @@
 Re-issued 2026-11-14.
 
 What is designed and not built. The spell primitive, the vocabulary, the
-importer's spells and the first casting parts are built; MODEL carries them.
+importer's spells and the first casting parts are built.
 Each part below carries the design of what remains.
 
 Each part below ships the Judge tools for what it adds. The order is the
@@ -12,8 +12,7 @@ questions, ruled"): 2 and 4a before 1b.
 
 - **2 — Casting and tracking.** The cast of a spell, its card, targets and
   saves, records, concentration, declarations, summons and recurring prompts are
-  built for the level 1 spells (MODEL, "Casting a spell" and the sections after
-  it). Not built: area templates, line of sight, and what a creature that enters
+  built for the level 1 spells. Not built: area templates, line of sight, and what a creature that enters
   an area later gains (nothing today); an expiry card for a non-summoning
   spell's record; combat rounds that age a cast record by the clock (combat does
   not move it); preparing and unpreparing a repertoire, signature spells and a
@@ -31,8 +30,7 @@ questions, ruled"): 2 and 4a before 1b.
   damage per level with `max`, dispel and counterspell throws, detection
   results, beholding and earshot warnings, the perpetual cap, triggered starts,
   and transform and teleport executors. Rituals come with research (part 5).
-- **4a — Magic items.** Built: the generation tables and their roll
-  ([magic-items MODEL](../magic-items/MODEL.md)), and magic items imported as
+- **4a — Magic items.** Built: the generation tables and their roll, and magic items imported as
   documents (importer DECISIONS 2026-11-17, "A magic item is
   `kind.magicItem`; …"), which write no item flag; where both books print an
   item, the Treasure Tome wins. Not built: the
@@ -96,10 +94,10 @@ questions, ruled"): 2 and 4a before 1b.
   prose tables of the `gnosis` group); the spell's corruption kind
   (`SpellExtras.corruption`, authored on the invocation register rows) with
   its Overview select (D7); the `gnosis` procedure on the cast seam, with its
-  band (D1), card (D2) and findings (D8) (MODEL, "The gnosis procedure"); the
+  band (D1), card (D2) and findings (D8); the
   strip's stigma and corruption with the portrait's steps, Purify, the sets
   carried listed on the Magic tab, and the implement set on the item sheet (D3
-  to D6; MODEL, "Stigma, corruption and the implement set by hand").
+  to D6).
   Deferred (owner, 2026-11-19), reopened for the By This Axe batch (owner,
   2026-11-27); the rulings these build to are [DECISIONS.md](DECISIONS.md),
   "Gnosis and ceremony", "An invocation casts through the gnosis procedure"
@@ -145,7 +143,7 @@ questions, ruled"): 2 and 4a before 1b.
   triggered, user restrictions); and the appendices (item generation, traits,
   corruption, weapon development, potion miscibility, monsters).
 - **5 — Research.** Projects at a location, research days, Finish, rituals and
-  blood sacrifice are built (MODEL, "Research projects", "Blood sacrifice").
+  blood sacrifice are built.
   What remains: a visible link on the researcher's sheet; every RR ch. 8 project
   kind beyond the four built; experimentation; components and compounds;
   rituals learned (casting one is built); XP; material paid is recorded and
@@ -175,7 +173,7 @@ questions, ruled"): 2 and 4a before 1b.
   for each research kind), never on a fixture built by the API.
 - **A held cast whose caster's whole actor is deleted.** Foundry fires no
   `deleteActiveEffect` for the embedded records of a deleted actor (confirmed
-  live), so concentration's end (MODEL, "Concentration's end") never runs and
+  live), so concentration's end never runs and
   that cast's recipient records stay standing untimed. A Judge ends them by
   hand, from each recipient's effects. A sweep that finds recipient records
   whose caster no longer exists would close it.
@@ -193,7 +191,7 @@ questions, ruled"): 2 and 4a before 1b.
   research throw by a printed size. Neither is imported or read; when built,
   the size is a register row and the throw names it as a part.
 - **A range ring while summons are placed.** Board 21 of the cast canvas (approved by the owner, "Build it now", then moved out of the 2026-11-19 minor: "no new surfaces") draws a dashed ring of the spell's range around the caster's token while the seat clicks the summons' points, with a counting banner. The range check itself is built (lib `pickPlacement`); the ring is not. The rulings are [DECISIONS.md](DECISIONS.md), "Summons join the spell cast".
-- **A caster stashed in a party that is in a fight summons by click.** A summoning joins its caster's party only while the party is in no fight (MODEL, "Casting a summoning spell"). A caster still stashed in a party that is in a fight has its cast placed by click, and a spell that states a range is refused to a Player for want of a caster token to measure from.
+- **A caster stashed in a party that is in a fight summons by click.** A summoning joins its caster's party only while the party is in no fight. A caster still stashed in a party that is in a fight has its cast placed by click, and a spell that states a range is refused to a Player for want of a caster token to measure from.
 - **The Magic tab's summon row counts the scene in view.** Creatures held in a party read 0 from a scene the party's token does not stand on, on the standing figure and on the joined one.
 - **Creatures of one cast made into a party share one appended number**, where the creature's prototype token appends one to its name.
 - **What changes the end of a conjuration's control.** Three printed abilities change it (RR ch. 3, p. 115; JJ ch. 12, pp. 312 and 328). Two give a save that keeps the concentration against damage while a conjured creature is controlled, with a printed bonus when both are held; the third makes a conjured creature leave instead of turning hostile when concentration breaks. Building them takes an ability-domain `summonControl` effect kind with importer rows on the three entries, a keeper lib's `loseStates` consults before it lifts, the cause carried to `castControlOutcome`, and a tooltip naming the ability and its page. Until then a Judge who applies one changes the spell row's "When control ends" before the end, or the creature's token after it.

@@ -281,8 +281,8 @@ export const pileTakePick = (pile, itemId) => `take-${pile?.id}-${itemId}`;
  * One line per row the pile holds, as its Take control reads it. A line is
  * takeable by the viewer's own seat (the sheet is editable) and either stamped
  * to the viewer, who takes their own goods from anywhere, or the viewer
- * reaches the pile, where anyone standing at it takes any row
- * (docs/location/MODEL.md, "Who may take"). A row inside a container names it.
+ * reaches the pile, where anyone standing at it takes any row.
+ * A row inside a container names it.
  * @param {Actor} actor the viewer's character
  * @param {Actor} pile the pile
  * @param {Item[]} stored the goods on the pile, as `storedItems` lists them

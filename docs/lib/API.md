@@ -72,7 +72,7 @@ acksExtras.lib = {
   // 74: org.{runPlan, deleteRow, planRoll, planAddUnit, planEdit, planDelete, keySource, ORG_PROTOTYPE_FLAG} (below, "`org` — the organisation chart"); a stack's `gen` carries `mount`, `carry` and `speakers`
   // 73: fields.unitField; org.{orgHostOf, orgHosts, unitsOf, chartRows, addRow, setHolder, sendOut, recall, join, leave, orgChart, locations, chartOf, rostersHolding, moraleFromUnitsAbove, nodesOf, rowAncestors, rowDescendants, rowRoots, subtreeKeys, twinKeys, isEmptyRow, affiliationRows, registerOrgIndex} (below, "`org` — the organisation chart"); a faction and a group carry `system.units`
   // 86: a stack's `gen` carries `formula` and `thrown`; org.editRow's and planEdit's stack change takes `thrown` (below, "`org` — the organisation chart")
-  // 87: light.{MAGIC_LIGHT_CITE_FLAG, magicLightChanges, magicLightRecord, magicLightCite}; light.magicLights entries carry `cite`; fields.effectField carries `lightBands` (docs/lib/MODEL.md, "Perception: senses, light, and the token")
+  // 87: light.{MAGIC_LIGHT_CITE_FLAG, magicLightChanges, magicLightRecord, magicLightCite}; light.magicLights entries carry `cite`; fields.effectField carries `lightBands`
   // 88: a group roster record carries `tokenSize`, the size a hand gave its body token, kept across a gather; the token flags `FLAG_FOOTPRINT_LOCK` and `FLAG_SIZE_STAMP` live in lib/constants.mjs (docs/lib/GROUPS.md, "A size a hand gave a body")
   // 89: summons.dismissSummons refuses a non-GM only a creature whose control ended hostile; a bare summon reads Foundry's Create Tokens grant; the party-roster contract's v5 `amendSummons` (below, "`summons`" and "Contract `party-roster` v6")
   // 91: groups.registerCarryResolver; groups.deploy takes `extraDelta`; a group roster record carries `carries` (docs/lib/GROUPS.md, "A body sent out carrying its item"); itemRun.logic.{itemRunUsedUp, SPENDING_KINDS} (below, "`itemUse`, `itemRun` and `auraReach`")
@@ -743,7 +743,7 @@ A rung of a `conditional` ladder (`breakpoints[]`) may also carry `hand`
 (`"edited"` or `"added"`, blank as imported), `was` and `wasAt` (the figure and
 level an edit replaced): display marks a hand's edit in the rung editor
 leaves, read by nothing that resolves. The rung editor is not on the lib api;
-its model is `rung-ladder.mjs` (magic MODEL, "The rung editor").
+its model is `rung-ladder.mjs`.
 
 ### Rerolls
 
@@ -763,8 +763,7 @@ Pass the effect's own `rollType` and the polarity stays honest.
 entry id** the ability confers, when the page names one. The pointer ships; the
 creature's text does not. `actorUuid` is the bucket the actor lands in: the
 importer's fill pass writes it from `ref`, and for a slot the page leaves to
-the reader the table chooses (acks-extras `abilities/companions.mjs` — the
-slot, the picker and the sheet section are `docs/abilities/MODEL.md`).
+the reader the table chooses (acks-extras `abilities/companions.mjs`).
 Empty, a bookless seat still gets the slot and fills it later.
 
 ### Capabilities — the gate pattern
@@ -820,7 +819,7 @@ definition). Leaf helpers `num/str/bool/html/choice/choiceSet`, plus:
   silverFlaw, note }` (the shape the monsters feature’s defenses adopt on
   migration); a susceptibility also holds the creature's own nullable `factor`
   and `save`. How the bands act on damage is `lib/defenses.mjs`, not yet on this
-  api (docs/lib/MODEL.md, "Damage against defenses").
+  api.
 - `speedsField()` / `sensesField()` / `visionField()` — Speed/Senses/Vision
   shapes shared with the monster sheet.
 - `effectField()` / `effectsField()` — one typed effect primitive (wide
@@ -902,9 +901,9 @@ only the kind. A gate with no rung answers null. Evaluators
 answer true, false, or null when they cannot decide, which lists the row as
 situational: lib registers `status`, equipment `lightlyEquipped` (armour rung
 and load in stone, against the loadout), `activeStyle`, and `specializedStyle`
-(the active style, specialized in; `docs/equipment/MODEL.md`). The
+(the active style, specialized in). The
 `armourCeiling` gate is read off a `limitation` row, not a modifier: true is
-"the limit stands now" (`docs/equipment/MODEL.md`, "Armour limits on abilities").
+"the limit stands now".
 
 `standingModifiers(actor, {ctx, resolve})` values the standing and gated rows
 (the classes resolver where loaded; rank from `abilities.rankOf`, else the
@@ -922,8 +921,7 @@ It returns `parts` to write and `listed` rows left out with a `reason`
 (`unresolved`, `gateOff`, `gate`, `condition`, `scope`, `narrowed`,
 `standAside`, `notStacking`). Monsters and other actor types get nothing.
 `isUnverified(item)` is true for a scan's rows (`extras.effectsFrom`, else
-`unaudited`). The equipment loadout effect is the one writer
-(`docs/equipment/MODEL.md`).
+`unaudited`). The equipment loadout effect is the one writer.
 
 `spellcastingRows(actor, {resolve})` gathers a different kind of row: the
 `spellcastingMod` rows of an actor's abilities, which no reader above sees
@@ -1019,7 +1017,7 @@ them today; treat a change here as cheap until magic lands.
 `weaponThrowsAsAnyone(key)`, `listedKind(table, text)`,
 `optionUnits(id)`, `optionFindings()`, `martialOption(pick)` and `registerWeaponSource(source)`. Features import them from the file; `lib.*`
 does not carry them. A feature outside this module reads a weapon through the equipment
-API's `classifyWeapon`; its `config` holds no weapon table. The contract is docs/lib/MODEL.md, "The weapon seam".
+API's `classifyWeapon`; its `config` holds no weapon table.
 
 ## `senses` — what a creature perceives
 
@@ -1036,12 +1034,11 @@ to show, and `== null` for the "not imported" state.
 the `senses` ruledata document (`SENSES_DOC`, tables `shadowySensesProse`,
 `lightlessDefaultProse` and `nightVisionProse`) and answer a positive number or
 null; `senseCite("shadowy" | "lightless" | "night")` is the page the table was
-read from, null where it is the Judge's own. The importer reads both ([docs/lib/MODEL.md](MODEL.md),
-"Perception: senses, light, and the token").
+read from, null where it is the Judge's own. The importer reads both.
 
 ## `capacity` — what a document can hold and is holding (apiVersion 47)
 
-`capacity6`, `load6`, `overCapacity`, `capacityStone` and `loadStone` answer for a character, a monster or mount and a container item. A man-sized body's weight is imported (`capacity` ruledata document, table `riderBody`, RR p. 161), so `riderBody6()`, `borneBy6(actor)` (body plus kit) and, for a mount bearing such a rider, `load6` and `loadStone` answer **null** where the weight is unknown; `overCapacity` reads a null load as not over. `bodyWeight6(actor)` is one body, `statedBodyStone(actor)` the creature's own stated weight, `riderBodySource()` and `riderBodyTip(actor)` say where the figure came from. `RIDER_BODY6` is gone. See [MODEL](MODEL.md), "Capacity".
+`capacity6`, `load6`, `overCapacity`, `capacityStone` and `loadStone` answer for a character, a monster or mount and a container item. A man-sized body's weight is imported (`capacity` ruledata document, table `riderBody`, RR p. 161), so `riderBody6()`, `borneBy6(actor)` (body plus kit) and, for a mount bearing such a rider, `load6` and `loadStone` answer **null** where the weight is unknown; `overCapacity` reads a null load as not over. `bodyWeight6(actor)` is one body, `statedBodyStone(actor)` the creature's own stated weight, `riderBodySource()` and `riderBodyTip(actor)` say where the figure came from. `RIDER_BODY6` is gone.
 
 ## `timeUnit` — the dungeon turn and the round (apiVersion 72)
 
@@ -1089,12 +1086,11 @@ page the table was read from, null for a Judge's override.
 The formation `marchBudget` and `dayBudget` return null hours and miles, and
 the vessel `compareToMarch`'s `partyPerHour`, `marchHours` and `faster` are
 null, where a march is unpriced. Callers test `== null` for the "not imported"
-state, never `> 0` alone. The mechanics are [docs/lib/MODEL.md](MODEL.md),
-"Expedition figures".
+state, never `> 0` alone.
 
 ## `repair` — the standing repair tool (apiVersion 18)
 
-How the tool behaves is docs/lib/MODEL.md, "The repair tool". `scan` and `fix`
+`scan` and `fix`
 throw for a seat that is not a GM, and `open` warns and returns null.
 
 ```
@@ -1133,7 +1129,7 @@ carries `why` (`still`, `refused`, `threw` or `unverified`) and `error`. With
 
 ## `hp` — the group hit-point tool (apiVersion 19)
 
-How the tool behaves is docs/lib/MODEL.md, "The hit-point tool". `open` and
+`open` and
 `adjust` warn and return null for a seat that is not a GM.
 
 ```
@@ -1172,8 +1168,6 @@ the amount are not numbers. `eligibility(actor)` returns `missing`, `stack`,
 
 ## `worldTime` — the clock as this module reads it (apiVersion 27)
 
-The policy is docs/lib/MODEL.md, "The world clock".
-
 ```
 acksExtras.lib.worldTime = {
   SETTING_ADVANCE_WORLD_TIME, SETTING_DAWN_HOUR, SETTING_DUSK_HOUR,
@@ -1197,8 +1191,6 @@ times its seconds per minute, 3600 when it states neither.
 
 ## `drawQuietly` — a table draw for the caller's own card (apiVersion 27)
 
-The policy is docs/lib/MODEL.md, "Who reads a roll".
-
 ```
 acksExtras.lib.drawQuietly(table, options?)  // → Promise<{roll, results}>, what table.draw returned
 ```
@@ -1211,7 +1203,7 @@ directly) is this draw followed by core's own result card, whispered.
 
 ## `conditions` — the condition catalogue and its math (apiVersion 23, Foundry-free)
 
-The policy is docs/lib/MODEL.md, "Conditions". Every figure is read from the
+Every figure is read from the
 registered `conditions` document; with none registered each reader returns no
 parts and names the condition in `unpriced`.
 
@@ -1272,8 +1264,7 @@ carries an implied disordered; another enabled effect carrying disordered
 without such a status makes it carried in its own right). The decision does not
 count an implied condition as carried in its own right. A condition a state
 implies rides on that state's own effect (apiVersion 71, "A condition counted
-once", below). A subject with no `acWaived` reads as before. The rule is in docs/lib/MODEL.md,
-"Conditions".
+once", below). A subject with no `acWaived` reads as before.
 
 **The steps the system's condition effects make.** `conditionSteps(actor, key)`
 (`roll-mods.mjs`, used inside lib and not a member of the api object) answers
@@ -1308,8 +1299,7 @@ as a wrap of the Active Effect class's `shouldApplyChange` (the wrapped answer
 first, a refusal stands, a throw is logged and the wrapped answer returned),
 and `orderedChanges` and `activeNumericChanges` (`effect-scan.mjs`) take an
 optional `admit(effect, change)`, which `conditionSteps` fills with
-`countsOnce`: a step Foundry did not apply is a step no reader reports. The
-model is docs/lib/MODEL.md, "Conditions".
+`countsOnce`: a step Foundry did not apply is a step no reader reports.
 
 `rollMath` returns `{total, parts, pending, unpriced, exempt}`. A positive
 total helps the roll. `pending` holds the rows bound to a circumstance the
@@ -1367,8 +1357,6 @@ under it, reads `defending`.
 
 ## `statusPalette` — the token palette as the Judge arranged it (apiVersion 29)
 
-The model is docs/lib/MODEL.md, "The palette is arranged by the Judge".
-
 ```
 acksExtras.lib.statusPalette = {
   read(),   // → every known status: {id, source, name, img, defaultOn, keep, data?, on, order, registered}
@@ -1385,7 +1373,7 @@ writes its shape is `scripts/lib/status-palette.mjs`, imported directly.
 
 ## `summons` — a character's summoned creatures (apiVersion 64; 83 adds `creatureOpens`; 89: Dismiss refuses only a hostile end to a non-GM, and a stashed creature's control end is written through `amendSummons`)
 
-The model is docs/lib/MODEL.md, "Summons"; the ruling is
+The ruling is
 docs/character-sheet/DECISIONS.md, "A summon is an unlinked token of a GM-made copy".
 
 ```
@@ -1559,7 +1547,7 @@ the name of the creature a row's ref names, or null) are in
 
 ## `spellUse` — the cast seam (apiVersion 36)
 
-The model is docs/lib/MODEL.md, "The cast seam"; the ruling is DECISIONS, "One
+The ruling is DECISIONS, "One
 owner of the cast seam: lib".
 
 ```
@@ -1585,8 +1573,7 @@ not await `_useSpell`; a feature that must wait for a cast calls
 
 ## `attack`, `saves`, `rollMods` and `loseStates` — a spell on the weapon pipeline (apiVersion 52)
 
-The model is docs/lib/MODEL.md, "A spell's damage on the attack seam", "A
-record's modifiers at the roll" and "Saving throws as parts"; the rulings are
+The rulings are
 DECISIONS, "A spell's damage is a fourth attack type on a carrier", "A record's
 buff reaches its roll through a lib flag, resolved beside the weapon's own bonus"
 and "The loss path names its cause while it lifts".
@@ -1646,8 +1633,7 @@ target, no effect, a card that is not the system's attack card). The seam reads
 the rows through a reader slot, `setTargetAcReader(reader)` in
 `patches/attack-throw.mjs` (not on the api object), which
 `attack-card-target-ac.mjs` fills with `targetAcRows(actor)`; lib draws the line
-on the card in the Chat tab from the stamp alone. The model is
-docs/lib/MODEL.md, "The attack card names a target's condition".
+on the card in the Chat tab from the stamp alone.
 
 **The `rollMods` flag** is `{id, label, cite, sourceAlignment, parts}`, `id` the
 definition id the record stacks as. A part is `{key, on, value, itemId, gate,
@@ -1769,7 +1755,7 @@ told as yielding to it; figured parts stack by size as they always did.
 
 ## `bucket` — the inventory bucket (apiVersion 61)
 
-The ruling is DECISIONS, "The inventory bucket is lib's, and states no rule"; the model is MODEL, "The inventory bucket".
+The ruling is DECISIONS, "The inventory bucket is lib's, and states no rule".
 
 ```
 acksExtras.lib.bucket = {
@@ -1812,8 +1798,6 @@ and the `data-bucket-drop` zone itself.
 
 ## A reduction per die (`defenses.mjs`; not on the lib api yet)
 
-The model is docs/lib/MODEL.md, "Damage against defenses".
-
 ```
 REDUCTION_TARGET, REDUCTION_GATES     // "damageReduction"; ["weaponMundane", "weaponMagical"]
 actorReductions(actor) → [{source, cite, per, gate}]
@@ -1827,8 +1811,6 @@ where no die count could be read) and `gates`. `amountAfter` takes a stage with
 `minus`.
 
 ## Delayed damage (`scripts/lib/delayed-damage.mjs`, Foundry-free but `installDelayedDamage`; not on the lib api yet)
-
-The model is docs/lib/MODEL.md, "Damage that lands later".
 
 ```
 FLAG_DELAYED_DAMAGE                  // "delayedDamage", from constants.mjs
@@ -1852,8 +1834,7 @@ installDelayedDamage()               // the two turn hooks, deleteCombat and the
 
 ## Turn hooks and a record's turn life (apiVersion 54)
 
-The model is docs/lib/MODEL.md, "The tracker lifts what ends" and "A record that
-lasts turns"; the ruling is DECISIONS, "The tracker fires the turn hooks and
+The ruling is DECISIONS, "The tracker fires the turn hooks and
 lifts a record by its turn count".
 
 ```
@@ -1885,8 +1866,7 @@ need not write it again; lib writes it.
 
 ## Turn activities (`scripts/lib/turn-activities.mjs`)
 
-Imported from the file; `lib.*` does not carry it. The model is
-docs/lib/MODEL.md, "The turn-activity registry". Plans are plain objects,
+Imported from the file; `lib.*` does not carry it. Plans are plain objects,
 `{[actorId]: {key, option, remaining, turns, by, advancedTurn?, resolvedTurn?}}`,
 and every helper returns a new one.
 
@@ -2019,8 +1999,7 @@ const { mountOf, riderOf, isMounted, mountActor, ride, dismount, unseat } = acks
 ```
 
 Mounting is the `rider` role of the one attachment relationship, stored once on
-the rider ([MODEL.md](MODEL.md), "Carrying: mounts, teams and everything
-aboard"). `mountActor(rider, mount)` makes the binding and resolves to whether
+the rider. `mountActor(rider, mount)` makes the binding and resolves to whether
 it was made; the seat must own both. `ride(rider, mount)` is the same call with
 a notice naming both, for a gesture that leaves nothing else on screen. Hooks:
 `acksLibMounted`, `acksLibDismounted`. A mount need not be an
@@ -2171,7 +2150,7 @@ itself: `quiet` refuses by result alone (no warning for a refusal, and no
 Judge's reach warning before the move), and `userId` is the user the move is
 made for, reported on the `STASHED` hook in place of the seat's own. Both are
 forwarded to the transfer; a call that passes neither behaves as before. The
-set-down handler (`docs/location/MODEL.md`, "On the ground") is the caller.
+set-down handler is the caller.
 
 A seat that owns the character's end of a `stash` or a `retrieve` and not the
 place's hands the whole move to the GM (the `libMoveGoods` handler), whose seat
@@ -2294,10 +2273,6 @@ arriving coin, and coin kept at a place for somebody else goes there through
 draws on every store in reach. A caller that must keep to coin on hand passes
 `within: "hand"`.
 
-The rules these calls keep (one count, the kind as merge key, stores and a
-holder's order, a payment's reach, exact change) are [MODEL.md](MODEL.md),
-"Currency".
-
 ### `coinOrder` — the order on a sheet
 
 ```js
@@ -2343,8 +2318,7 @@ with), `blocksMovement`, `wallNear`, `armWallPreset`/`currentWallPreset`
 `wallSheetFields` (where a layer's row goes on the wall sheet, whose application
 root is its form), and `regionFromWalls` (the Region a closed loop encloses,
 idempotent by behaviour type). What a layer MEANS belongs to the feature that
-owns its key: the trap line in `docs/formation/MODEL.md`, the road in
-`docs/battlemap/MODEL.md` "Roads".
+owns its key.
 
 Versions 13 to 15 landed with 4.19.0 (the library read where the importer
 writes it), 4.20.0 (one name rule; packages that link rather than copy) and the
@@ -2466,9 +2440,7 @@ noncombatant dependant drops `weapon`, so it keeps no attack.
 uses it for a caster whose `extras.spellcasting.levelDie` stands in for a
 printed level, logs the roll as `{axis: "casterLevel"}`, and the magic
 listener then takes that class's slots at that level before drawing the
-repertoire. The family Role axis built on all of this is
-[docs/monsters/MODEL.md](../monsters/MODEL.md), "Family templates: the Role
-axis".
+repertoire.
 
 **Per-variant bands** (apiVersion 66). An axis may carry `bandsFrom: {doc,
 table, by}` (strings; all blank is none, and any one filled in makes the axis

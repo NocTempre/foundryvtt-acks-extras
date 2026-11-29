@@ -6,7 +6,6 @@
  * and a fallback partial degrades a lingering foreign pin to a note instead
  * of a thrown render. Runs last — imported at the end of `scripts/module.mjs`,
  * after every other ready-time sheet registration.
- * See docs/lib/MODEL.md, "The UI preset: whose defaults the world opens on".
  */
 import { MODULE_ID } from "./constants.mjs";
 import { primaryGMSettled } from "./util.mjs";

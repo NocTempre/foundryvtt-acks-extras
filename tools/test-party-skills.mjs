@@ -18,7 +18,7 @@
  * figure before conditions; the disarm dialog's two checks resolve through the
  * same function; `rollPartyCheck` posts one Judge-whispered card. Rendering of
  * the windows and the audit's own roll are the live recipe's and
- * `test-skill-audit-roll.mjs` (docs/formation/TESTING.md).
+ * `test-skill-audit-roll.mjs`.
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";

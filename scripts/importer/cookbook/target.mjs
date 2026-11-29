@@ -694,8 +694,8 @@ export const importedItemFor = (id) => importedItem(id);
  * first, in `ourPacksOfType` order, then the sidebar's imports; a class
  * template's part never answers; an id another document absorbed on merge
  * answers with the document that took it. An index carries the stamp, the merged
- * ids and the part flag only where `LIBRARY_INDEX_FIELDS` declares them
- * (docs/lib/MODEL.md). A shelf whose index cannot be read is skipped, so an item
+ * ids and the part flag only where `LIBRARY_INDEX_FIELDS` declares them. A
+ * shelf whose index cannot be read is skipped, so an item
  * held only there answers null.
  */
 export async function importedItemUuid(id) {

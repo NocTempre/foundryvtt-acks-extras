@@ -258,8 +258,7 @@ async function grantBundleRows(actor, rows, report) {
 
 /**
  * Apply one template's full package to the actor: bundle-first when a row is
- * bound to a materialized bundle, else the unchanged legacy row path. See
- * docs/classes/MODEL.md, the `applyTemplate` paragraph.
+ * bound to a materialized bundle, else the unchanged legacy row path.
  *
  * @param {object} [options]
  * @param {number|null} [options.gold] the coin actually granted; the printed

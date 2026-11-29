@@ -1,7 +1,7 @@
 /* global Actor, foundry */
 /**
- * The host a Generate on a family template makes (docs/monsters/MODEL.md, "The
- * organisation roll"): a root group holding one empty top row that carries the
+ * The host a Generate on a family template makes:
+ * a root group holding one empty top row that carries the
  * template's uuid in its `gen`, so the chart's Roll and Roll at random know which
  * family they roll. Nothing is rolled here and no window opens; the Judge rolls
  * from the group's Organisation section. Whether the roll then earns a faction card

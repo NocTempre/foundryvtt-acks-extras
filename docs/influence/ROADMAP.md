@@ -26,7 +26,7 @@ would let its cite name the bribe's own page.
 
 The `morale` document and the `influence` document's `hiringOffer` are the
 pattern: each has a recipe, and the `morale`, `obedience` and `hiring` pages
-read them (`MODEL.md`, "Printed pages"), and so do the three reaction tones'
+read them, and so do the three reaction tones'
 modifier tables, proficiency boxes included.
 
 ## 3. What the morale pages left behind

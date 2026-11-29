@@ -15,7 +15,7 @@
  * automatic, with no roll and no figure, while a caller that cannot act on it
  * reads the character's own; a record naming the Adventuring proficiency sets
  * or lowers its stored figure and never writes it. Clicking and rendering on a
- * real sheet are the live walk's (docs/magic/TESTING.md).
+ * real sheet are the live walk's.
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";

@@ -5,8 +5,7 @@
  * leave core's method and which are refused, the warning a refusal posts, and
  * that the wrapper installs through libWrapper where it is present and by
  * replacing the method where it is not. That Foundry's own header button and
- * every module button reach the wrapper is the live recipe's to prove
- * (docs/henchmen/TESTING.md).
+ * every module button reach the wrapper is the live recipe's to prove.
  */
 import assert from "node:assert/strict";
 

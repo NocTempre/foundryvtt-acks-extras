@@ -1,6 +1,6 @@
 /**
- * Live walk, the window contract: docs/lib/TESTING.md "Every window has a drag
- * corner and reaches its controls". Each window a module class declares shows
+ * Live walk, the window contract: every window has a drag
+ * corner and reaches its controls. Each window a module class declares shows
  * a corner a real pointer can drag, and every control in it stays reachable
  * when the window is shorter than its content. Pack macros, importer dialogs
  * and the frames that scroll at a part root are held to the same two tests. A
@@ -599,7 +599,7 @@ async function readRecorder(api, label, when) {
 
 /**
  * The platform facts `lib.missingImages` stands on, true only of a real core
- * and server (docs/lib/TESTING.md, "An image whose file is gone"): a HEAD for
+ * and server: a HEAD for
  * a path that names nothing answers a plain 404 and for a present core icon
  * 200, and `DEFAULT_ICON` is set on the document classes the repair writes to
  * and absent on the four it only lists. The dead path is built under the

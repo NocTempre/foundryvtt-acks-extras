@@ -22,8 +22,7 @@ import { dropOnMapPlace } from "./region-place-row.mjs";
  * included), never a wall of its own kind. A fresh trap line restricts nothing
  * and stops the party on detection instead; players see nothing while it is
  * armed and unfound, and a Judge sees a marker showing its state. `known` is
- * what the party has learned and outlives the state. See
- * docs/formation/MODEL.md, "Traps".
+ * what the party has learned and outlives the state.
  *
  * The wall-layer mechanics (the dual flag read, the merge that can empty a
  * field, the all-NONE line, the drawing preset, the region a loop encloses)

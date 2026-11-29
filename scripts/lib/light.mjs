@@ -793,8 +793,8 @@ function strongestReach(scene, me, options) {
 
 /**
  * The largest BRIGHT radius, in scene units, whose source actually reaches
- * this token — the "light range" ACKS Night Vision doubles indoors (MM §5;
- * docs/lib/MODEL.md's senses section). Straight-line, ignoring walls: this
+ * this token — the "light range" ACKS Night Vision doubles indoors (MM §5).
+ * Straight-line, ignoring walls: this
  * has to answer for scenes nobody is looking at.
  *
  * Read off stored data — an ambient light's `config.bright` and a token's

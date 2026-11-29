@@ -1,13 +1,12 @@
 # Monsters — not built
 
-Work that is designed but absent, deliberately. How the feature behaves now is
-[MODEL.md](MODEL.md); why it is shaped that way is [DECISIONS.md](DECISIONS.md).
+Work that is designed but absent, deliberately. Why it is shaped that way is [DECISIONS.md](DECISIONS.md).
 
 ---
 
 - **A leader part's `fixedHp` is not read.** The roll turns a leader part into an
   officer, not a stack, so the figure the recipe editor takes on a leader part is
-  stored and never used ("The recipe editor", `docs/monsters/MODEL.md`).
+  stored and never used.
 - **Reset all has no undo.** The recipe editor's Reset all writes the import's
   copy at once and removes every part a Judge added; nothing keeps the recipe it
   replaced.
@@ -19,8 +18,8 @@ Work that is designed but absent, deliberately. How the feature behaves now is
   first ("Design before build", `.claude/rules/ui-layout.md`).
 - **The rules MM ch. 3 gives a monster's ability scores apart from a character's
   are not applied.** An entered score feeds the module's own throws through the
-  system's table (the default-score paragraph, `docs/monsters/MODEL.md`) and
-  Strength adjusts a monster's attacks (the Strength paragraph beside it); the
+  system's table and
+  Strength adjusts a monster's attacks; the
   chapter's other figures for a monster are not imported or read: Strength on
   maximum load, Dexterity on a non-humanoid's speeds, Constitution on each Hit
   Die roll, Charisma on its morale and its followers', and Intelligence on a

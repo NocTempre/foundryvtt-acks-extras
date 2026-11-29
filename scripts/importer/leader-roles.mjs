@@ -12,8 +12,7 @@
  * gives it, the level it saves at, and the "by weapon" modifier a stat line
  * prints beside its damage.
  *
- * Rulings: docs/importer/DECISIONS.md, 2026-11-04 entries. Model:
- * docs/monsters/MODEL.md, "Family templates: the Role axis".
+ * Rulings: docs/importer/DECISIONS.md, 2026-11-04 entries.
  */
 import { MODULE_ID } from "./constants.mjs";
 import { parseHitDice, savesForLevel } from "./stats.mjs";

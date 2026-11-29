@@ -1,8 +1,7 @@
 /**
  * How a thing moves decides which modifiers it meets. Each movement mode
  * declares the ordered layers it consumes and what it replaces or refuses.
- * This file composes; it never prices. See docs/lib/MODEL.md, "Movement
- * modes".
+ * This file composes; it never prices.
  */
 
 /**

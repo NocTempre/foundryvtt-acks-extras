@@ -1,9 +1,7 @@
 /* global canvas, game, ui, Hooks, foundry */
 /**
  * The two ways a Judge turns ground already on the map into a district: mark
- * regions already drawn, or trace one from a loop of walls. See
- * docs/formation/MODEL.md, "The two tools make a district out of whatever
- * the Judge is already holding".
+ * regions already drawn, or trace one from a loop of walls.
  */
 import { MODULE_ID } from "./constants.mjs";
 import { DISTRICT_TYPE } from "./district-zone.mjs";
@@ -49,7 +47,6 @@ export function installDistrictPlaceRow() {
 
 /**
  * Has the server seen the District sub-type since the world launched? See
- * docs/formation/MODEL.md, "A behaviour sub-type is spelled twice", and
  * `.claude/rules/live-testing.md` on the relaunch requirement.
  */
 const subTypeRegistered = () => !!game.documentTypes?.RegionBehavior?.includes(DISTRICT_TYPE);

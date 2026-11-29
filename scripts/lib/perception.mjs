@@ -4,7 +4,7 @@
  * The ACKS senses as Foundry perception modes: `senses.mjs` decides WHAT a
  * creature perceives, this file registers what each sense IS to Foundry
  * (vision modes and detection modes), reading the statuses that switch a
- * sense off. See docs/lib/MODEL.md, "Perception: senses, light, and the token".
+ * sense off.
  */
 
 import { MODULE_ID } from "./constants.mjs";
@@ -66,8 +66,7 @@ function buildVisionModes() {
 
   /**
    * The shared shape of a "sees without light, as dim light" mode. Never
-   * remaps DIM to BRIGHT, unlike core's darkvision — see docs/lib/MODEL.md,
-   * "Perception: senses, light, and the token". `tint` is the only thing
+   * remaps DIM to BRIGHT, unlike core's darkvision. `tint` is the only thing
    * that varies.
    */
   const dimSense = (id, label, tint, saturation = -1) =>

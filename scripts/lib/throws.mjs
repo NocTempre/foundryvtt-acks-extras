@@ -19,8 +19,7 @@
  * Every answer is null while nothing is imported, a figure the Judge has not
  * read or set is never replaced by a default, and a pair of figures that
  * contradict each other (a success edge no higher than the failing one) is read
- * as neither. The caller then lets the target alone decide. See
- * docs/lib/MODEL.md, "The natural die of a throw".
+ * as neither. The caller then lets the target alone decide.
  */
 import { citeOf, expectTables, getDoc, hasDoc } from "./tables.mjs";
 import { numOrNull } from "./util.mjs";

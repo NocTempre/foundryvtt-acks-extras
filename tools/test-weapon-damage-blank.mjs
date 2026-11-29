@@ -7,7 +7,7 @@
  * only when the roller's own check accepts it; and saving the answer becomes
  * the captured base of every layer that captured a blank, so the layers apply
  * over it once. The prompt itself and the save through Foundry are the live
- * recipe's (docs/equipment/TESTING.md, "A weapon with no damage formula").
+ * recipe's.
  */
 import assert from "node:assert/strict";
 

@@ -44,7 +44,7 @@ right, standing on a map as its own marker the way a location's token does.
 `isDeployed` reads `deployed` on the same place flag as the parent pointer;
 `sceneOccupants` steps over a deployed provider's token as it does a
 marker's, since a marker is not a tenant. The vehicles feature is the one
-writer (`docs/vehicles/MODEL.md`, "Deployed as a place").
+writer.
 
 A **marker** (`isMarkerActor`) is a location, an organisation or a domain:
 an actor whose token marks a body on the map rather than standing for a
@@ -137,7 +137,7 @@ the place actually being looked at.
 `acksLib.places` — pure rules (Node-importable, unit-tested in `tools/test-lib.mjs`)
 plus the document layer:
 
-- **kinds** — `isPlace`, `isLocation`, `isMarkerActor`, `isContainerItem`, `isDeployed`, `isGroundPile` (a location set down to hold what a character put on the ground; `docs/location/MODEL.md`, "On the ground"), `kindOf`
+- **kinds** — `isPlace`, `isLocation`, `isMarkerActor`, `isContainerItem`, `isDeployed`, `isGroundPile` (a location set down to hold what a character put on the ground), `kindOf`
 - **nesting** — `parentUuidOf`, `setParent`, `childPlaces`, `placePath`,
   `ancestorUuids`, `descendantUuids`, `wouldCycle`, `planReparent`
 - **contents** — `contentsOf`, `contentRows`, `coinRollupGC`, `rollup`

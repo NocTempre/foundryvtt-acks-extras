@@ -11,8 +11,6 @@
  * loads the module as it would from such a host.
  *
  * Worker, wasm and engine requests print as they pass, redirected or served.
- * The recipe that walks it is `docs/importer/TESTING.md`, "A host that serves
- * the module's files from another origin".
  *
  * Usage: node tools/importer/dev-redirect-rig.mjs <foundryPort> <proxyPort> <filesPort>
  */

@@ -7,7 +7,7 @@
  * The order's fate is rolled AT PLACEMENT and stays hidden until due, so
  * resolution is deterministic under clock adjustments. Hubs are abstract in
  * v1 — availability checks run against the source class per order, with no
- * source-market ledger (MODEL.md; ROADMAP).
+ * source-market ledger (ROADMAP).
  */
 import { MODULE_ID, LANG, HOOKS } from "../constants.mjs";
 import { priceBandOf, cellFor, itemKeyOf } from "../rules/availability.mjs";

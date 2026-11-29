@@ -1,6 +1,6 @@
 /* global game, foundry, ui, ChatMessage, CONST, fromUuid */
 /**
- * The Foundry half of a player's legacy (docs/classes/MODEL.md, "Legacy"): the
+ * The Foundry half of a player's legacy: the
  * ledger kept on the PLAYER's User, a will kept on the character, the writes
  * that record into them, and the window that shows both.
  *

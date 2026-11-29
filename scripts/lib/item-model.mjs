@@ -3,8 +3,7 @@
  * The shared item baseline: the one place that answers "is this a thing?",
  * "can it be worn?" and "what does it weigh?" by reading the system's schema
  * rather than a per-module type list, plus the field builders a module's own
- * item sub-type should use to match the system exactly. See
- * docs/lib/MODEL.md, "The item taxonomy: goods, gear, and where it sits".
+ * item sub-type should use to match the system exactly.
  */
 
 import { MODULE_ID, FLAG_GEAR, VARIATION_TYPE } from "./constants.mjs";
@@ -593,7 +592,7 @@ export function slotsOf(item) {
 /**
  * Has anyone declared where this item sits, as opposed to declaring that it
  * sits NOWHERE? `slotsOf` cannot tell the two apart (both are an empty list).
- * See docs/lib/MODEL.md, "Slots" — every name-heuristic fallback gates on
+ * Every name-heuristic fallback gates on
  * this, never on `slotsOf(item).length`.
  */
 export const declaresSlots = (item) => Array.isArray(gearOf(item).slots);
@@ -644,9 +643,7 @@ export async function wearAt(item, slot) {
 }
 
 /**
- * Is it worn or wielded right now? READ THROUGH HERE, never off one store —
- * see docs/lib/MODEL.md, "Two stores, and why nothing outside this file
- * knows".
+ * Is it worn or wielded right now? READ THROUGH HERE, never off one store.
  */
 export function isWorn(item) {
   if (isEquippable(item)) return !!item.system.equipped;
@@ -711,8 +708,7 @@ export async function setWorn(item, slot = null) {
  * How much this item holds, in STONE, or `null` when it states no capacity.
  * Null is not "holds nothing": an item that declares `gear.holds` is a
  * container whose size is not imported (`holdsGear`). Capacity
- * is a property of GEAR, not of a category called containers — see
- * docs/lib/MODEL.md, "Capacity". Reads the gear model first and the
+ * is a property of GEAR, not of a category called containers. Reads the gear model first and the
  * container record second, so an item carrying only that record still answers.
  */
 export function capacityOf(item) {
@@ -788,9 +784,7 @@ export const isContainer = (item) =>
   holdsGear(item) || !!(item?.getFlag?.(MODULE_ID, "container") ?? item?.flags?.[MODULE_ID]?.container);
 
 /**
- * Is the container locked AND still shut? Two fields rather than one — see
- * docs/equipment/MODEL.md, "2026-07-24 — containers live on the sheet; locks
- * roll the character's own proficiency". The lock's writes stay in the
+ * Is the container locked AND still shut? Two fields rather than one. The lock's writes stay in the
  * equipment feature; the read is here because what a lock shuts in is asked
  * by more than that feature (coin inside a shut container is not spent).
  */
@@ -834,8 +828,7 @@ export function itemsInSlot(actor, slot) {
 /**
  * How a place is occupied. Two counts cap two different things — a form's
  * MAGIC-item cap (`slotCapacity`) and the body's one-of-what-core-can-equip
- * cap; clothing and plain gear count against neither. See docs/lib/MODEL.md,
- * "Slots" — a full magic count is a state rather than a refused write, so
+ * cap; clothing and plain gear count against neither. A full magic count is a state rather than a refused write, so
  * what it MEANS is the caller's to decide.
  * @param {string} slot a wear-slot key
  * @param {Item[]} items what is at that place, as the caller resolved it

@@ -11,7 +11,6 @@
  * (`isManagedLight`). A light set or edited by hand keeps core's padding.
  * `_getLightSourceData` is the light's own path; `getLightRadius` is left alone
  * because sight range, detection modes and the radius getters read it too.
- * See docs/lib/MODEL.md for the managed-light model.
  */
 import { MODULE_ID } from "../constants.mjs";
 import { isManagedLight } from "../token-sync.mjs";

@@ -8,8 +8,7 @@
  * and never on the player's — the GM handler's refusals (a stale round or
  * turn, an advance already in flight, a player whose combatant is not up, no
  * GM connected), and the actor-less stand-in on the GM's seat. That the two
- * seats' trackers then agree is the live recipe's to prove
- * (docs/lib/TESTING.md).
+ * seats' trackers then agree is the live recipe's to prove.
  */
 import assert from "node:assert/strict";
 

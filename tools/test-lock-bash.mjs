@@ -8,8 +8,7 @@
  * throw already declares a Strength score term. Actors, abilities and every
  * figure are invented.
  *
- * What the roll then posts, and the card a seat reads, are the live walk's
- * (docs/equipment/TESTING.md).
+ * What the roll then posts, and the card a seat reads, are the live walk's.
  *
  * Usage: node tools/test-lock-bash.mjs
  */

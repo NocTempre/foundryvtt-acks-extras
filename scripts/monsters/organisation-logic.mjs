@@ -30,8 +30,6 @@
  *     ranks, troops and scopes; a piece a leader's table does not give is listed
  *     as eligible-not and is never rolled onto.
  *  7. Speakers of Common, from the imported speech figures.
- *
- * Rulings: docs/monsters/MODEL.md, "The organisation roll".
  */
 import { OFFICER_MORALE_RANGE } from "../lib/group-logic.mjs";
 import { rollDie } from "../lib/template-logic.mjs";

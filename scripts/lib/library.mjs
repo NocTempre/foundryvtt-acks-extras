@@ -2,8 +2,7 @@
 /**
  * The imported library, wherever it lives: a read is world sidebar PLUS every
  * shelf, in that order, and it is SYNCHRONOUS because its callers are sheet
- * getters and `_prepareContext` bodies that cannot await. See
- * docs/lib/MODEL.md, "The imported library". Writing goes through
+ * getters and `_prepareContext` bodies that cannot await. Writing goes through
  * `library-target.mjs`, which opens the shelves this file reads.
  */
 import { MODULE_ID } from "./constants.mjs";
@@ -72,8 +71,7 @@ export const JUDGE_FOLDER = JUDGE_SHELF;
 /**
  * What a Judge's shelf is created with, and what a library restore puts back:
  * no player seat, trusted or not, is shown the pack or can open a document in
- * it. The server answers a read of it from any seat (docs/lib/MODEL.md, "The
- * imported library"), so this module's own reads leave it out (`seatOpens`).
+ * it. The server answers a read of it from any seat, so this module's own reads leave it out (`seatOpens`).
  */
 export const JUDGE_SHELF_OWNERSHIP = Object.freeze({ GAMEMASTER: "OWNER", ASSISTANT: "OWNER", TRUSTED: "NONE", PLAYER: "NONE" });
 
@@ -123,7 +121,7 @@ const worldCollection = (type) =>
 /**
  * Every shelf the importer has minted for a document type that this seat can
  * open (`seatOpens`) — every LINE of it. Matched on the label PREFIX, never on
- * a whole label (see docs/lib/MODEL.md, "The imported library"), and found by
+ * a whole label, and found by
  * label rather than by collection id, because the id differs between worlds.
  * The unlined shelf sorts FIRST.
  */
@@ -298,7 +296,7 @@ export const libraryCold = (types = LIBRARY_TYPES) => types.some((type) => libra
  * sub-type is held only after a whole load (`loadLibrary`); a cold shelf of any
  * other type answers with what is held and starts nothing. A caller that CANNOT
  * re-render must await `whenReady()` (the warm's documents) or `loadLibrary`
- * (any whole shelf) first — see docs/lib/MODEL.md, "The imported library".
+ * (any whole shelf) first.
  */
 export function libraryDocs(type) {
   const docs = [...(worldCollection(type) ?? [])];

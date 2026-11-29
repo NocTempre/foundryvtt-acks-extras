@@ -1,8 +1,7 @@
 /* global document, foundry */
 /**
  * The marks a page of this client carries, on every page the client draws in:
- * its look, theme and type size, and core's own mark on a detached page. See
- * docs/lib/MODEL.md's client-settings section.
+ * its look, theme and type size, and core's own mark on a detached page.
  */
 
 /** The detached browser windows core lists, less any that has closed. */

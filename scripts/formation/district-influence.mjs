@@ -1,9 +1,7 @@
 /* global Hooks, game */
 /**
  * Carries a district's reaction figure onto an influence throw, over the
- * roller's own `HOOKS.INFLUENCE_MODIFIERS` hook. See
- * docs/formation/MODEL.md, "A district prices an influence throw through
- * the roller's own hook".
+ * roller's own `HOOKS.INFLUENCE_MODIFIERS` hook.
  */
 import { MODULE_ID } from "./constants.mjs";
 import { getFormationForActor } from "./formation-model.mjs";
@@ -49,8 +47,7 @@ function pushDistrictModifier(context) {
   const district = findDistrict(formation);
   if (!district) return;
 
-  // Same reader the city turn and the panel use — see docs/formation/MODEL.md,
-  // "One reader answers where the party is standing".
+  // Same reader the city turn and the panel use.
   const here = streetUnder(formation, t.settlement).here;
 
   const reaction = districtReaction(district.behavior.system, { where: here.where });

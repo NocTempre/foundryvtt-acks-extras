@@ -4,8 +4,6 @@
  * The one reader: the journey's trace, the seat on arrival, the Judge's refresh
  * and the encounter context all ask here. No canvas: it reads the scene
  * document and what a registered layer derives from the world.
- *
- * See docs/battlemap/MODEL.md, "Country layers".
  */
 import { derivedValueAt, layerValueAt, terrainAtPoint } from "./terrain-paint.mjs";
 import { roadUnder, roadWallsOf } from "./roads.mjs";

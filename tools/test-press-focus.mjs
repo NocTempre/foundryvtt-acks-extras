@@ -7,7 +7,7 @@
  * a fresh tree, which detaches every old node and drops focus to the body, as
  * a part's replaced HTML does. What a mock cannot prove is that core's own
  * click dispatch, a real keyboard press and `focus()` on a live button behave
- * so; that is the live walk's (docs/character-sheet/TESTING.md).
+ * so; that is the live walk's.
  */
 import assert from "node:assert/strict";
 import { PressFocus, PRESS_FOCUS_TTL_MS } from "../scripts/lib/press-focus.mjs";

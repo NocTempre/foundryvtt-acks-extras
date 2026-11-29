@@ -1,8 +1,7 @@
 /**
  * How the importer's boot file looks after a book is opened, shelved, cited and
  * forgotten: the shape of each seam, read from source, because the module
- * needs Foundry and a PDF engine to run. What the seams DO is the live walk's
- * (docs/importer/TESTING.md, "Books: an open book, a citation, a forgotten book").
+ * needs Foundry and a PDF engine to run. What the seams DO is the live walk's.
  * No PDFs, no Foundry.
  */
 import assert from "node:assert";

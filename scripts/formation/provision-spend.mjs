@@ -9,8 +9,7 @@
  * and part-units (the `uses` flag, in days); water stays in its vessels as
  * what is left (`provision.left`, days across the stack), except found water,
  * which leaves as units like food. Only SIZED items are
- * touched: an item with no size is left as it is. See docs/formation/MODEL.md,
- * "Provisions".
+ * touched: an item with no size is left as it is.
  */
 import { MODULE_ID } from "./constants.mjs";
 import { unset } from "../lib/util.mjs";

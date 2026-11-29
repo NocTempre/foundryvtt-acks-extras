@@ -10,7 +10,7 @@
  * wherever initiative differs, a comparator that is antisymmetric and
  * transitive, no dependence on `this`, and the install paths with and without
  * libWrapper. That two real clients then agree on who is up is the live
- * recipe's to prove (docs/lib/TESTING.md).
+ * recipe's to prove.
  */
 import assert from "node:assert/strict";
 

@@ -6,8 +6,7 @@
  *
  * Entry points: `registerDeletionCleanup` (prune on delete), `sweepAtReady`
  * (one-time world sweep), `installWageGuard` (render-safe wrap for anything
- * the first two missed). See docs/henchmen/MODEL.md §4b for the full
- * mechanics and why the wrap lives here rather than in lib/.
+ * the first two missed).
  */
 import { MODULE_ID, FLAG_MONSTER_LIST } from "./constants.mjs";
 import { isPrimaryGM, primaryGMSettled } from "../lib/util.mjs";

@@ -90,8 +90,7 @@ const touches = (changes, path) => {
  * again when the trap, the party, or the character's tools and conditions
  * change. A Judge is warned of what stops a player and may work past it; what
  * leaves nothing to roll stops the Judge too (`disarmGate`). The footer is its
- * own part, pinned under the scrolling body. See docs/formation/MODEL.md, "The
- * Trapbreaking dialog".
+ * own part, pinned under the scrolling body.
  */
 export default class TrapbreakApp extends HandlebarsApplicationMixin(ApplicationV2) {
   #formationId;

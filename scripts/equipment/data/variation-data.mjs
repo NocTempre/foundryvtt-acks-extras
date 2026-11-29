@@ -3,8 +3,7 @@ import { VARIATION_KIND } from "../variations.mjs";
 
 /**
  * Data model for the `acks-extras.variation` Item subtype — one way an item
- * differs from its plain self, as a document (see docs/equipment/MODEL.md,
- * "Base types and variations", and docs/equipment/DECISIONS.md, "A variation
+ * differs from its plain self, as a document (see docs/equipment/DECISIONS.md, "A variation
  * is a document, and applying it is putting it inside (2026-08-15)").
  *
  * The item is deliberately non-physical: no `cost`, no `weight6`. That keeps
@@ -20,9 +19,7 @@ export default class VariationData extends foundry.abstract.TypeDataModel {
     const num = (initial = 0) => new fields.NumberField({ required: true, initial, nullable: false });
     return {
       /**
-       * The namespaced key: `masterwork.weaponToHit`, `material.silver` (see
-       * docs/equipment/MODEL.md, "Conflict is derived from the key's
-       * namespace."). A blank key is allowed so a half-typed hand-made
+       * The namespaced key: `masterwork.weaponToHit`, `material.silver`. A blank key is allowed so a half-typed hand-made
        * variation still saves; it applies to nothing until filled.
        */
       key: new fields.StringField({ required: true, blank: true, initial: "" }),
@@ -61,16 +58,12 @@ export default class VariationData extends foundry.abstract.TypeDataModel {
       }),
 
       /**
-       * Do they know it is there? Governs presentation and price only (see
-       * docs/equipment/MODEL.md, "Hidden governs presentation, never
-       * mechanics.").
+       * Do they know it is there? Governs presentation and price only.
        */
       hidden: new fields.BooleanField({ initial: false }),
 
       /**
-       * Do they know what it means? A different question from `hidden` (see
-       * docs/equipment/MODEL.md, "`hidden` and `read` are different
-       * questions.").
+       * Do they know what it means? A different question from `hidden`.
        */
       read: new fields.BooleanField({ initial: true }),
 

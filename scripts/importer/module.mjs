@@ -19,7 +19,7 @@
  * is fetched and opened only for pixels, bytes and a book with no saved text
  * on a seat that may not make one. The per-seat
  * kinds are how a book is read the first time and how its bytes reach the
- * shelf. Design: docs/importer/MODEL.md.
+ * shelf.
  *
  * api (acksExtras.importer / game.modules.get("acks-extras").api.importer):
  *   bookStatus()     the import manager on its Books tab: every book's state, and its control

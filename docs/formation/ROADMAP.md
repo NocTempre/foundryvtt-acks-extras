@@ -4,8 +4,7 @@ Re-issued 2026-11-14.
 
 What the formation feature does not do yet: the rules it does not automate, the
 mapping system's remainder, the wilderness and settlement gaps, the printed
-values still in its code, and what the party sheet leaves. How it works now is
-[MODEL.md](MODEL.md); the rulings are [DECISIONS.md](DECISIONS.md); the fog
+values still in its code, and what the party sheet leaves. The rulings are [DECISIONS.md](DECISIONS.md); the fog
 architecture is [FOG.md](FOG.md).
 
 Legend: 🟡 partial or assisted · 🔧 needs development
@@ -17,12 +16,12 @@ Legend: 🟡 partial or assisted · 🔧 needs development
 | Rule | Status | What is missing |
 |---|---|---|
 | Running fatigue, winded from running | 🔧 | Only the winded state from missed rest is automated. Per-round running fatigue (a Paralysis save after a CON-adjusted number of rounds, Endurance's allowance) is a combat-scale rule: it needs a combat-round hook and the save automation. Low priority; fights rarely last that long. |
-| Corridor-width formation (RR ch. 6, Marching and Mapping) | 🟡 | The party marches as a column and squeezes where a wall shuts a file out (MODEL "The column"). What remains is a per-formation toggle to march unsqueezed. |
-| Mapping proficiency's secret error-detection throw | 🔧 | A Judge-only party check, `kw:mapping`: rolled for a mapper who can work and holds the proficiency, when the map and the ground disagree. One more Judge-only entry in `PARTY_CHECKS` (`party-rolls.mjs`), resolved as the other party checks are (MODEL, "The party check's throw"), with the result shown to the Judge alone. What the proficiency changes today is read by the mapping verdict (MODEL, "Mapping"). |
+| Corridor-width formation (RR ch. 6, Marching and Mapping) | 🟡 | The party marches as a column and squeezes where a wall shuts a file out. What remains is a per-formation toggle to march unsqueezed. |
+| Mapping proficiency's secret error-detection throw | 🔧 | A Judge-only party check, `kw:mapping`: rolled for a mapper who can work and holds the proficiency, when the map and the ground disagree. One more Judge-only entry in `PARTY_CHECKS` (`party-rolls.mjs`), resolved as the other party checks are, with the result shown to the Judge alone. What the proficiency changes today is read by the mapping verdict. |
 | Earshot and noise | 🟡 | Left to the Judge's adjudication; nothing automates it. |
-| Wandering monsters: number appearing and reaction adjusted by the dungeon and monster level difference | 🟡 | The Encounter Zone carries the dungeon level, a table carries a monster level (`encounter-scaling.mjs` `LEVEL_FLAG`), and a Judge-only card states the multiplier and rolls the reaction (MODEL "Turn tick"). Nothing scales unless both levels are set. Not built: the importer half, the by-level tables and the dungeon-level matrix of the Judges Journal registered so the materializer stamps each level table with `LEVEL_FLAG` and a matrix shifts with no typing. The rate itself is in §6a. |
+| Wandering monsters: number appearing and reaction adjusted by the dungeon and monster level difference | 🟡 | The Encounter Zone carries the dungeon level, a table carries a monster level (`encounter-scaling.mjs` `LEVEL_FLAG`), and a Judge-only card states the multiplier and rolls the reaction. Nothing scales unless both levels are set. Not built: the importer half, the by-level tables and the dungeon-level matrix of the Judges Journal registered so the materializer stamps each level table with `LEVEL_FLAG` and a matrix shifts with no typing. The rate itself is in §6a. |
 | Surprise in the encounter procedure | 🔧 | The party's surprise roll against the monster, with light-source penalties and the noise interaction. The proficiency bonuses that modify it are read; the procedure they modify is not automated (core's Surprise Matrix stands, and detection states guide it). The reaction half belongs to the influence feature. |
-| Spelunking, squeezing, swimming, jumping | 🔧 | Obstacles, swimming and jumping are derivations published on `api.formation` (`obstacles`, `swimming`, `jumping`), each with a committed suite. Squeezing is `squeezing.mjs` and `crossing-logic.mjs`. Obstacles, jumping, swimming and squeezing have a surface, the Dungeon tab's crossing (MODEL, "The crossing" and "The squeezer"). The procedure the derivations leave out, and the Spelunking grid rows they do not read, are open in the wip plan's §4 until each lands (`wip/20261116-dungeon-closeout-plan.md`). |
+| Spelunking, squeezing, swimming, jumping | 🔧 | Obstacles, swimming and jumping are derivations published on `api.formation` (`obstacles`, `swimming`, `jumping`), each with a committed suite. Squeezing is `squeezing.mjs` and `crossing-logic.mjs`. Obstacles, jumping, swimming and squeezing have a surface, the Dungeon tab's crossing. The procedure the derivations leave out, and the Spelunking grid rows they do not read, are open in the wip plan's §4 until each lands (`wip/20261116-dungeon-closeout-plan.md`). |
 | Sequence of play, steps 2 to 4 | 🟡 | Stationary actions, traps and deliberate encounters are Judge-driven with helpers. |
 | Strenuous ancillary activity per delve hour (RR p. 21) | 🟡 | The wilderness day board carries an ancillary budget; the delve does not model it. |
 
@@ -46,10 +45,10 @@ Still unbuilt, in likely order:
    lights, rations and experience all go through `getMemberActor`, which
    returns the world actor, and a stash has no document to write to. Reading
    them from the stash needs an actor built from it, and a write path that
-   lands in the stash, as `adjustStashedHp` does for hit points (MODEL, "Data
-   flow"; DECISIONS 2026-09-23).
+   lands in the stash, as `adjustStashedHp` does for hit points (DECISIONS
+   2026-09-23).
 12. **Experience from treasure.** The Rewards window divides a pot's treasure
-   (MODEL, "Dividing the rewards") and takes an experience total typed by hand.
+   and takes an experience total typed by hand.
    Not built: the experience a party earns for the treasure it recovers (RR
    ch. 6, "Experience from Treasure"), which would add a From treasure field to the
    Experience section beside the typed total. The chapter prints a rate and a
@@ -82,7 +81,7 @@ Still unbuilt, in likely order:
 | Moonlight on the card; measuring along waypoints; two journeying parties on one clock; voyages | not built | Named out of scope by the movement ruling (DECISIONS 2026-10-09, *A drag on a journey spends miles*). |
 | The navigation throw at the halt after an evasion | not built | The rules price it apart from the day's throw. The Judge throws it by hand with the Judge tab's Throw now, which also counts as the day's throw (DECISIONS 2026-10-16). |
 | A calendar reminder that a hex's stock is old | not built | `hexStockView`'s `stockedAgo`, the age the Points of interest block says, is the reading it starts from. A restock stays the Judge's gesture, with its confirm (DECISIONS 2026-10-16). |
-| The day's claim across two GM clients | not built | `claimNavigationDay` locks on its own client, so two GM clients each stepping the party in one day can each throw once; one active GM is the premise (MODEL "The navigation throw"). A claim written to the setting and compared on read-back is the shape. |
+| The day's claim across two GM clients | not built | `claimNavigationDay` locks on its own client, so two GM clients each stepping the party in one day can each throw once; one active GM is the premise. A claim written to the setting and compared on read-back is the shape. |
 | The plate's crop off a background that does not fill the scene | not built | `paintPlate` crops the scene's background as if it filled `sceneRect`; a background placed, scaled or tiled off it draws the wrong ground under the cell. The level's background placement is the input the crop lacks. |
 | The faked reveal when the active GM is viewing another scene | not built | A drag walks the truth from the active GM's client and paints the reveal only where that client has the scene's fog texture drawn (`canFake`); a drag made while it views another scene records the faked hexes and paints none until the next walk made with the scene viewed. A paint routed to a client viewing the scene, or deferred to its next view, is the fix. |
 | Sea encounters | not built | The sea voyage encounter tables (Judges Journal ch. 2, the sea civilized and sea monster grids and their nautical follow-ups) have no recipe, no binding and no pick: `ENCOUNTER_TERRAINS` holds no sea entry, so the chain cannot be stood at sea, and the treasure-by-terrain lookup's ocean row is read by nothing. Voyages themselves are out of scope above; the tables are the import half, which ships first (TOOLCHAIN §10e). |
@@ -95,7 +94,7 @@ Still unbuilt, in likely order:
 
 | Not built | What it is |
 |---|---|
-| A city list routing several bands | The map states a single stretch and the district a single special list (MODEL "A city list can hand its roll to the quarter"). A list with several routed bands, each to its own sub-table (JJ ch. 7 Step 7), wants the band to become a list of `{from, to, table}` on the map, and the world's own imported list to take one as well. Core RollTable nesting still covers static routing. |
+| A city list routing several bands | The map states a single stretch and the district a single special list. A list with several routed bands, each to its own sub-table (JJ ch. 7 Step 7), wants the band to become a list of `{from, to, table}` on the map, and the world's own imported list to take one as well. Core RollTable nesting still covers static routing. |
 | The rest of JJ ch. 7 Step 5 | A settlement's dynamic buildings and the per-shop availability fractions are printed figures with no register yet; the place a point of interest is has the `market` subtree to receive them when they arrive. |
 | A quarter left and re-entered is asked again | `applyHunt` asks once per quarter (`huntRegion`), so a turn on a building's map with no district clears `huntedBy` and keeps `wanted`, and walking back out into the quarter asks it again: a hunter the Judge unticked marks the party hunted once more. A city's buildings are their own maps (DECISIONS 2026-10-28, "A city's buildings are the city"), so this happens at every door. It needs a ruling: the quarter's ask remembered across a building, or a building's map read as the quarter it stands in. |
 
@@ -119,7 +118,7 @@ worst first:
 | `travel.mjs` `rollLandNavigation`, `navigation-card.mjs` | the natural result on which a navigation throw fails whatever the bonus | `navigationProse` reads only the competence bonuses; the failure band needs a window on the same page and a binding read. |
 | `weather.mjs` `frontShift` | the size of a front's drift and the natural results it exempts | The weather recipe holds no fronts window; it needs a new recipe row and a binding. |
 | `provision-day.mjs` `weatherToll` | the fatigue a failed heat throw adds | `heatProse` is read whole for the armour threshold and never for this count. |
-| `deployment.mjs` leash, `lang` `app.leashed` | how far a detached member may range ahead of the party | No printed rule found for it (RR ch. 6); a house limit, so removal is a behaviour ruling. The `detachHint` string does not state it, but MODEL and the guide do. |
+| `deployment.mjs` leash, `lang` `app.leashed` | how far a detached member may range ahead of the party | No printed rule found for it (RR ch. 6); a house limit, so removal is a behaviour ruling. The `detachHint` string does not state it, but the guide does. |
 | `encounter-zone.mjs`, `district-zone.mjs` | the schema's `max` on the encounter target and throw-count fields | The die the target is thrown on, written into a field bound. The delve die is imported; the bound needs the same reading. |
 | `constants.mjs` `ROLE_GEAR` | the parchment fallback's cost | A printed price in the fallback item's data. |
 | `encounter-scaling.mjs` | the number-appearing rate per level step | Pass them in, as `jumping.mjs` takes its figures. |
@@ -160,10 +159,6 @@ leave the module; the rest are inventoried" (2026-09-02).
     name, as the Trapbreaking dialog's `traps.targetThing` gives it.
   - **The guide's Trapbreaking shot (T-0688).** It shows the dialog before
     the rework; reshot from a user-produced party at the next release.
-  - **Walk steps not yet driven** (TESTING step 8, `formation-trapbreak`):
-    deleting the trap thing, the floor and blank-figure variants of the
-    figures, Re-arm and the type size, step 11's canvas markers, closing the
-    question, and the turn plan clause.
 
 - **The night, and what a night restores.** The night's fatigue and
   armoured-sleep clocks are built (`lib/fatigue.mjs`, `formation/rest.mjs`).
@@ -262,9 +257,9 @@ each one lands.
 | The arrival on another scene | Placing the party token on a new scene re-reads the map (`refreshCountryOn`) but leaves `travel.hex` as the old scene's, so the first drag counts a crossing against an offset from elsewhere; on the module-created path the refresh can run before the token's linkage is written and pass the party over until it moves. A halt's or a resize's move, which the token hook passes over, re-reads nothing. | the arrival seating the hex as a drag does (`seatJourneyHex`), once the linkage is written; a ruling on which passed-over moves are moves. |
 | The cadence carry across territories | `day.cadenceCarry` banks miles under one territory's cadence and spends them under the next's unscaled, and a grid step leaves a miles carry to fire later. | a ruling: rescale the carry at the border, or clear it. |
 | The strip's next-hex line | The design names the hex ahead of the party on the strip; nothing in the record says which way the party is heading. Under unknown country it would hide with the hex label. | a heading the party walks: the token's rotation, or the Judge's word. |
-| A carrying rule on another seat | A seat that does not own a member reads their borne weight (MODEL "Conveyance"), so a member a harness, a bundle or a shield variant lightens can read a tier slower there than on the Judge's seat. | the equipment feature's correction reachable from a seat core gave no figure, without formation importing a sheet's module. |
+| A carrying rule on another seat | A seat that does not own a member reads their borne weight, so a member a harness, a bundle or a shield variant lightens can read a tier slower there than on the Judge's seat. | the equipment feature's correction reachable from a seat core gave no figure, without formation importing a sheet's module. |
 | A free carrier across parties | A carrier nobody rides goes to whichever of its player's parties meets a dawn first (DECISIONS 2026-10-31, "What carries a member is arranged"). | a test on party membership, or the owner's word that ruling 2a stands as read. |
-| The redesign's later phases | measure on the Judge's tab (phase 2; the rest of it is built, MODEL "The country", "The plate", "Lost" and "The navigation throw"); the day's boxes and their confirm, camp time's night rows, Make camp and Break camp (phase 4); the train's groups, with the owner's needs for a player's own (phase 5, the plan's §4f); the sightings feed's flags, reveal and count badges (phase 6); combat and night as gold states, and the Dungeon tab's own lights and spells sections (unscheduled). | each phase's own build. |
+| The redesign's later phases | measure on the Judge's tab (phase 2; the rest of it is built); the day's boxes and their confirm, camp time's night rows, Make camp and Break camp (phase 4); the train's groups, with the owner's needs for a player's own (phase 5, the plan's §4f); the sightings feed's flags, reveal and count badges (phase 6); combat and night as gold states, and the Dungeon tab's own lights and spells sections (unscheduled). | each phase's own build. |
 
 ## Combat: a fight that is over
 
@@ -291,7 +286,7 @@ a fight that is over").
 ## The turn plan
 
 Magic's cast, location's harvest and identification, and the abilities'
-generic throw register later slices on the turn plan (MODEL, "The turn plan").
+generic throw register later slices on the turn plan.
 An activity's `length` is per activity, so a slice with round and timed
 options registers two keys (T-0487, re-cut 2026-11-28):
 
@@ -308,7 +303,7 @@ options registers two keys (T-0487, re-cut 2026-11-28):
 - *Harvest, identification and storage*: scene-search's (its ROADMAP, S7b).
 - *The generic ability throw* (`topic/turn-plan-throw`, `implementer`):
   `abilityThrowRound` and `abilityThrow` over the held abilities' rolls that
-  carry a duration (abilities MODEL, the roll's time taken); a registration
+  carry a duration; a registration
   gains an optional `covers` list so a roll formation or scene-search already
   offers is left out.
 

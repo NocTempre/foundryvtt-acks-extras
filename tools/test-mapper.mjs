@@ -11,8 +11,7 @@
  * the switch that has the module assume light, a mapper who is dead, down, left
  * behind or standing on another scene, and one standing out on their own
  * token. Every figure is invented; none is read off a page. That the fog, the
- * measurement flag and the strip follow it live is the recipe's
- * (docs/formation/TESTING.md, "The mapper").
+ * measurement flag and the strip follow it live is the recipe's.
  */
 import assert from "node:assert/strict";
 

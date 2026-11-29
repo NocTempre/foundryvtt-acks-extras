@@ -2,14 +2,13 @@
 
 Re-issued 2026-11-14.
 
-Work that is designed but absent, deliberately. How the feature behaves now is
-[MODEL.md](MODEL.md); why it is shaped that way is [DECISIONS.md](DECISIONS.md).
+Work that is designed but absent, deliberately. Why it is shaped that way is [DECISIONS.md](DECISIONS.md).
 
 ---
 
 ## Typed modifiers: what is left
 
-Built: standing and gated rows apply (MODEL, "Imported modifiers apply").
+Built: standing and gated rows apply.
 Not built:
 
 - **The scan backlog.** 34 entries still carry a scan-read modifier on a field
@@ -62,8 +61,8 @@ borrowers' own recipes".
   language families have no shortlist at all and fall through to free text.
   Art/Craft, Profession, Labor and Performance ship EMPTY, since a shipped
   example list would be a value read off a page ([DECISIONS.md](DECISIONS.md)),
-  and the Rules tables import fills them from the Judge's own book
-  ([MODEL.md](MODEL.md)). Those lists are the examples each passage prints, so
+  and the Rules tables import fills them from the Judge's own book.
+  Those lists are the examples each passage prints, so
   a pick outside them is still typed into the free-text line; the passage on
   Labor also names a few types beside its first list, and those are not read.
 - **The closed families' LABELS are still repo text.** Their keys are identifiers

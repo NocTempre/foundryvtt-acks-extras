@@ -16,7 +16,7 @@
  * (`{state, applied, steps, before, after, by}`) and a Judge's Undo puts the
  * hit points back with `restoreHp`. Only a Judge presses, as in the system; a
  * defense is named to Judges and to the target's owners, and any other seat
- * reads "a defense". See docs/lib/MODEL.md, "Damage against defenses".
+ * reads "a defense".
  */
 import { LANG_PREFIX, MODULE_ID } from "./constants.mjs";
 import { amountAfter, HP_MODE } from "./hp-logic.mjs";

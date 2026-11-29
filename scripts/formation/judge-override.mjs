@@ -2,8 +2,7 @@
 /**
  * The Judge's override: what it means for a GM to simply give a character
  * something — the gear appears in the pack and a hand empties to hold it,
- * never blocking. Players are still gated. See docs/formation/MODEL.md,
- * "The Judge's override".
+ * never blocking. Players are still gated.
  */
 import { MODULE_ID, ROLE_GEAR, ROLE_HAND_COST, lightGear } from "./constants.mjs";
 import { makeLoc } from "../lib/util.mjs";

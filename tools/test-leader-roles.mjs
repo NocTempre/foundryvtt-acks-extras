@@ -13,7 +13,7 @@
  * only the printed GRAMMAR (which word sits where), never a page's words or
  * numbers. Saves are compared against `savesForLevel` itself, not against a
  * table. What a generated leader looks like on a real sheet is the live
- * recipe's (docs/monsters/TESTING.md, "Family templates: leaders").
+ * recipe's.
  */
 import assert from "node:assert/strict";
 import {

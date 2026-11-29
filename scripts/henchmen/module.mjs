@@ -60,10 +60,10 @@ Hooks.once("init", () => {
 
   // Core's getTotalWages dereferences every henchmenList id unguarded, so one
   // deleted hireling breaks character-sheet render for everyone. Guard first,
-  // repair after (scripts/henchmen/repair.mjs; see docs/henchmen/MODEL.md §4b).
+  // repair after (scripts/henchmen/repair.mjs).
   installWageGuard();
   // Core's payWages takes coin off the employer and lands it on nobody; the
-  // sheet's own button is handed to the wage engine (MODEL.md §4b).
+  // sheet's own button is handed to the wage engine.
   installWagePayment();
   registerDeletionCleanup();
   registerHenchmenRepairChecks();

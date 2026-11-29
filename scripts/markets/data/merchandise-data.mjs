@@ -3,7 +3,7 @@ import { DEMAND_COLUMN_KEYS, MARKET_CLASS_COUNT, MERCHANDISE_TIERS } from "../me
 
 /**
  * Data model for the `acks-extras.merchandise` Item sub-type: one good in the
- * trade catalogue (see docs/markets/MODEL.md, "The merchandise catalogue").
+ * trade catalogue.
  *
  * The item is non-physical: no `cost`, no `weight6`. It defines a kind of
  * goods, not a load of them, so encumbrance never counts it. Every figure is

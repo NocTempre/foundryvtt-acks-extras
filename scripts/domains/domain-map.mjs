@@ -12,8 +12,6 @@
  * on the hex overrides. A domain deleted leaves regions naming a uuid nothing
  * answers to: such a hex derives nothing, and the mode draws it in one neutral
  * colour so the Judge can find it and erase it.
- *
- * See docs/domains/MODEL.md, "Territory on the map".
  */
 import { LANG_PREFIX } from "./constants.mjs";
 import { allDomains, isDomain } from "./domains.mjs";

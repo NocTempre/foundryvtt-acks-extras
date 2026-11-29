@@ -12,7 +12,7 @@
  * to one write, that the call hands back its write, and that the list written
  * holds no token id that no combatant holds and no group those ids left under two
  * tokens. That the system's real
- * method behaves so is the live recipe's to prove (docs/lib/TESTING.md). A combat
+ * method behaves so is the live recipe's to prove. A combat
  * holding a combatant with no token is refused before the system's method, which
  * reads every combatant's token and throws on that one, is called.
  */

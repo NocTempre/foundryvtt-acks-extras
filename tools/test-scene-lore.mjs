@@ -14,8 +14,7 @@
  * non-measure throw, at the member's level); that a second rank still reads the
  * first rank's figure (R-I1b is unbuilt); what a skill holder with no figure and
  * a held skill that prints no throw each get; and the pure rules around them.
- * What it does not reach: the screen's picker and the Judges' card (the live
- * recipe, docs/scene-search/TESTING.md, "S7a").
+ * What it does not reach: the screen's picker and the Judges' card.
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";

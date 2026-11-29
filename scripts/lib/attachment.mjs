@@ -2,8 +2,7 @@
 /**
  * One actor attached to another, in a stated role — a rider, a passenger, a
  * draft animal in harness, a rower, cargo lashed on. Modelled once here
- * rather than per feature. See docs/lib/MODEL.md, "Carrying: mounts, teams
- * and everything aboard".
+ * rather than per feature.
  *
  * The binding is a flag on the ATTACHED actor naming its carrier, never a
  * roster on the carrier: one writer per fact, and one flag per actor makes

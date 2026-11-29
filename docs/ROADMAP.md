@@ -16,7 +16,6 @@ Rulings that wait for the owner (the sweep decided none of them):
 
 - **A search order's trader.** `markets/engine/imports.mjs` `createItemSearch` is the only order path without `awayFromMarket`. Should a search require the trader at the market?
 - **Container capacity stated as 0.** Does it mean "holds nothing" or "unstated"? `equipment/containers.mjs` (`if (!cap) return false`) and `lib/capacity.mjs` disagree, and `capacityStone` gives 0 versus null for an unstated capacity. Once ruled, containers delegate to lib.
-- **Combat rounds and rest.** `docs/formation/MODEL.md` says combat rounds do not count toward rest; the code counts them (`onCombatRoundChange` → `advanceRounds` → `turnsSinceRest`). Which is intended?
 - **A weapon dropped on a non-hand slot.** `equipment/placement.mjs` `placeItem` draws it. Should it draw, be worn where the slot allows, or be refused with `equipment.notWearable`?
 - **The detach leash's units.** `formation/deployment.mjs` `feetBetween` returns scene units and is compared with feet, so the leash is wrong on a metric scene. Converting with `sceneFeetPerCell` makes every step breach on an expedition-scale scene, so it needs a ruling on whether the leash stands down there (`isExpeditionScale`).
 - **A range hyphen read as a minus.** The prose readers in `importer/table-extract.mjs` (`signed`/`int`/`gp` windows) read the hyphen of "1-3" as a sign. The obvious lookbehind fix breaks "1d6-2". Needs a book check of which printed windows hold a range, then `test-recipe-content` with the books.
@@ -180,8 +179,8 @@ bequeathing named items to the heir is by hand (docs/classes/DECISIONS.md,
 2026-09-30).
 
 **A monster henchman's advancement.** Deal XP credits a monster henchman's
-share onto its own flag and the Service panel shows the total
-(docs/henchmen/MODEL.md). Not built: showing that the creature has enough
+share onto its own flag and the Service panel shows the total.
+Not built: showing that the creature has enough
 experience to advance, and advancing it. Both need the book's monster
 advancement thresholds, which no importer recipe reads yet, so the panel shows
 the credited figure alone. The importer reads the threshold first, then the
@@ -220,8 +219,7 @@ reading of the lair's stock and its place on the map waits on that read.
 ## Groups
 
 The Roll sizes a group from a creature's encounter line (`docs/lib/GROUPS.md`), a
-creature's encounter recipe makes a group's units, leaders and other parts
-(`docs/monsters/MODEL.md`, "The encounter recipe"), and a group token added to a
+creature's encounter recipe makes a group's units, leaders and other parts, and a group token added to a
 combat deploys the group (`GROUPS.md`, "In a fight"). The rows below are what is not
 built between the encounter card and the aftermath.
 
@@ -250,7 +248,7 @@ total of zero. It would fill the total from each stack's fallen (`deadOf`) and t
 XP of the creature each was.
 
 **Treasure by unit.** Only the organisation Roll hands a lair's hoards to a treasure
-pot (`docs/monsters/MODEL.md`, "The treasure hand-off"). A group sized by a stack's
+pot. A group sized by a stack's
 own Roll deals none, and the monster sheet's draw is once per monster. The draw
 would be made once for each unit the treasure line names, for a group in its lair
 (JJ ch. 8 says so of dungeon rooms; the wilderness reading is unchecked).
@@ -267,7 +265,7 @@ that says special, or varies by something other than its side) gives no Roll
 not built either.
 
 **What the recipe reader passes over.** `importer/ecology-recipe.mjs` reads a
-fixed set of sentences (`docs/monsters/MODEL.md`, "The encounter recipe"). Its
+fixed set of sentences. Its
 leader ranks and caster words are fixed, so one named otherwise adds no part. It
 counts young only where one of its dependant sentences calls them whelps, and
 writes them as a `dependant`, so no imported part has the `young` role. Other

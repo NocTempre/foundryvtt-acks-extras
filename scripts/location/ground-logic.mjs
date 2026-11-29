@@ -5,7 +5,7 @@
  * hands these functions plain facts and writes what they answer.
  *
  * A pile is a location holding one container and everything inside it, kept at
- * the spot its owner stood on. See docs/location/MODEL.md, "On the ground".
+ * the spot its owner stood on.
  */
 import { containerStoreKey } from "../lib/money-logic.mjs";
 

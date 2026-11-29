@@ -14,7 +14,7 @@
  * lists while its record lasts, with a blank figure where nothing is imported;
  * every figure's tooltip lists its parts; and every part is gone with its
  * record. Rolling on a real card and the sheet rows that list a grant are the
- * live walk's (docs/magic/TESTING.md).
+ * live walk's.
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";

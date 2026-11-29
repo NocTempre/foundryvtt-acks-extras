@@ -14,8 +14,7 @@
  * Statblock is the dashboard: every throw with its target and what it is made
  * of, and the readings — movement, senses, the load, the defences, the spell
  * slots. Classification is the pen for what the band, the rails and Statblock
- * read. The importer's provenance is a dialog from the tools rail. The frame's mechanics are docs/lib/MODEL.md, "The sheet frame";
- * this sheet's are docs/monsters/MODEL.md, "The sheet".
+ * read. The importer's provenance is a dialog from the tools rail.
  */
 import { MODULE_ID, FLAG_EXTRAS } from "./constants.mjs";
 import MonsterExtras from "./monster-extras.mjs";
@@ -249,7 +248,7 @@ export function createFullMonsterSheet(Base) {
 
     /**
      * The `system.animal` subtree, or null on a plain monster; gates the
-     * Animal tab. See docs/monsters/MODEL.md, "Animal tab".
+     * Animal tab.
      */
     get #animalData() {
       return this.actor.type === ANIMAL_SUBTYPE ? (this.actor.system?.animal ?? null) : null;
@@ -329,7 +328,7 @@ export function createFullMonsterSheet(Base) {
       context.ages = CFG.AGE_CATEGORIES;
       context.x = `flags.${MODULE_ID}.${FLAG_EXTRAS}`;
       // The Animal tab. `training` falls back to the schema initial so a blank
-      // string still selects a row. See docs/monsters/MODEL.md, "Animal tab".
+      // string still selects a row.
       const animal = this.#animalData;
       context.animal = animal
         ? {

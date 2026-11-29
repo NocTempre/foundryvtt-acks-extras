@@ -1,7 +1,7 @@
 /* global game, foundry, fromUuid, fromUuidSync */
 /**
- * The provider of the organisation Roll (docs/monsters/MODEL.md, "The organisation
- * roll"): the Foundry half that reads a family template and a chart's row, rolls
+ * The provider of the organisation Roll:
+ * the Foundry half that reads a family template and a chart's row, rolls
  * with `planOrganisationRoll`, plans the write with lib's `planRoll`, and carries
  * it out through lib's executor, supplying what lib knows nothing of: how a
  * prototype spec becomes an actor and how a leader is made. It then hands the

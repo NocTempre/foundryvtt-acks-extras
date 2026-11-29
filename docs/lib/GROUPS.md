@@ -126,7 +126,7 @@ token under the same id on another scene is not this body. Every deliberate
 route (recall, casualties, detach) clears the uuid first.
 
 - **A deletion that names a successor** carrying the same group and member
-  flags (docs/lib/MODEL.md, "A token moved to another scene") is the body
+  flags is the body
   standing somewhere else. The record stays `deployed` under the successor's
   uuid, its hit points are not read, and the headcount does not move. A later
   `recall(group)` with no scene gathers it from there.
@@ -156,8 +156,7 @@ hand, fold it in through the one reading (`foldOf` in `group.mjs`, deciding in
 - **`flags.acks-extras.sizeStamp`** (`{width, height}`) is the size the module
   last wrote to the token, written in the same update as the size. Deploy writes
   the prototype's size as the stamp of a body with nothing remembered; the
-  battlemap's own size writes stamp too (`docs/battlemap/MODEL.md`, "Token
-  sizing — ownership"). A stamp blocks nothing; only the lock does.
+  battlemap's own size writes stamp too. A stamp blocks nothing; only the lock does.
 - **The next `deploy` lays the remembered pair back with the lock**, so the
   scene's auto-size leaves it alone. A remembered scale goes onto the token's
   texture and takes no lock. A body with nothing remembered is sent out at its
@@ -531,8 +530,5 @@ documented and read by nothing.
   nested groups, `setParentGroup` and the labelled stack. `tools/test-lib.mjs` covers the
   walker, the live counts and the roster floors; `tools/test-group-deploy.mjs`, `fixedHp`
   and a stack with no creature.
-- Live: a body moved between scenes is docs/lib/TESTING.md, "A group body
-  moved between scenes"; the Roll, the reveal, a row's drag and its move are "The
-  encounter group", and a group token in a fight is "A group token in a fight".
 - Live: the model registration, sheet, and deploy/recall/detach round-trip need
   the test world (they write tokens and actors) and are a release gate.

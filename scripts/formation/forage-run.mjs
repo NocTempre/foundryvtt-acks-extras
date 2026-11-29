@@ -2,8 +2,7 @@
 /**
  * Spending the day's hours on the country, and what comes back.
  * [foraging.mjs](./foraging.mjs) prices the throws and owns no dice; this
- * rolls them and deposits what is found into the forager's own pack (see
- * docs/formation/MODEL.md, "Working the country").
+ * rolls them and deposits what is found into the forager's own pack.
  */
 import { MODULE_ID, RATION_PATTERN } from "./constants.mjs";
 import { makeLoc, gmIds } from "./../lib/util.mjs";
@@ -71,7 +70,7 @@ async function deposit(actor, kind, days) {
 /**
  * Work the country for one day. Water is thrown for the party once; food
  * and firewood are each forager's own attempt; hunting is its own throw
- * again. See docs/formation/MODEL.md, "Working the country".
+ * again.
  */
 export async function runForageDay(formation, { kinds = ["food"], hunting = false } = {}) {
   if (!game.user?.isGM) return null;

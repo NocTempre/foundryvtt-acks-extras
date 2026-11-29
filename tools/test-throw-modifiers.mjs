@@ -9,8 +9,7 @@
  * not stack and the larger applies; a replace row, an enemy-side row and a row
  * scoped to another throw are left out; a bonus a throw cannot take is returned
  * for display and not applied; and the parts name each ability and its page.
- * Rolling and the surfaces that print the parts are the live walk's
- * (docs/formation/TESTING.md).
+ * Rolling and the surfaces that print the parts are the live walk's.
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";

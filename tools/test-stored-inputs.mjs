@@ -4,7 +4,7 @@
  * Stand-in elements, hooks and actor: what this pins is which inputs take the
  * stored value — actor fields an effect changes, on a sheet carrying core's
  * base class — and which are left as rendered. That the system's form then
- * submits the stored figure is the live recipe's to prove (docs/lib/TESTING.md).
+ * submits the stored figure is the live recipe's to prove.
  */
 import assert from "node:assert/strict";
 

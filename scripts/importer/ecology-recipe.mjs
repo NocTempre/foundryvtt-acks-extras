@@ -25,8 +25,6 @@
  * left blank. `origin` is `REGISTER_ORIGIN` on every part this reader writes: a
  * repair replaces a part that carries it and keeps one a hand changed (its
  * origin blank).
- *
- * Rulings and the part kinds: docs/monsters/MODEL.md, "The encounter recipe".
  */
 import { roleKeyOf } from "./leader-roles.mjs";
 import { REGISTER_ORIGIN } from "../lib/magic-vocab.mjs";

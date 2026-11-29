@@ -235,7 +235,7 @@ export function buildLoadoutParts(actor, loadout) {
 
   // Core's AC computation adds every equipped shield's AC unconditionally; two
   // rules can say a shield grants nothing, and each cancels the AC of the
-  // shields it covers (see docs/equipment/MODEL.md, "The shield and its style").
+  // shields it covers.
   // The armour part of AC is core's alone: it sums every equipped armour that is
   // not a shield, a helmet included, and this effect writes nothing for it.
   const variantCut = shieldACCorrection(loadout, spec.has(STYLE.WEAPON_SHIELD.toLowerCase()), actor);

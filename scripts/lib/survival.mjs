@@ -8,7 +8,7 @@
  * ships is the ladder (rungs, order, what each forbids, and that a full day's
  * food steps a starving body down a rung rather than clearing it). Every
  * duration, penalty, drain and recovery rate arrives through the `survival`
- * registered document. See docs/lib/MODEL.md, "Survival".
+ * registered document.
  */
 import { getDoc, hasDoc } from "./tables.mjs";
 import { numOrNull } from "./util.mjs";

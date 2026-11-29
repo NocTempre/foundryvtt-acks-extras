@@ -2,8 +2,7 @@
 /**
  * Hit dice: reading the printed cell, the rules that turn it into a number of
  * hit points, and the per-level record of what was rolled. Owned here rather
- * than in apply.mjs or levelup.mjs because both need it. See
- * docs/classes/MODEL.md, "Hit points".
+ * than in apply.mjs or levelup.mjs because both need it.
  */
 import { getDoc, hasDoc, expectTables } from "../lib/tables.mjs";
 import { MODULE_ID, LANG_PREFIX, FLAG_CLASSES } from "./constants.mjs";

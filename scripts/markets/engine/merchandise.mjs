@@ -10,7 +10,7 @@
  * snapshot, cached until a merchandise Item is created, changed or deleted;
  * the compendium half is loaded by `primeMerchandiseCatalog` (at `ready`),
  * because a pack's documents are read asynchronously and the readers here are
- * synchronous. See docs/markets/MODEL.md, "The merchandise catalogue".
+ * synchronous.
  */
 import { MODULE_ID, LANG, MERCHANDISE_TYPE } from "../constants.mjs";
 import { merchandiseLabel } from "../config.mjs";

@@ -11,8 +11,7 @@
  * only where no skill is held, the `modifies` rows that name the activity lower
  * the stored figure or the skill's (an `ifHas` the skill must meet applies to
  * the skill alone), and the group lists a skill throw it stands for once.
- * The roll itself, and what a seat sees, are the live walk's
- * (docs/character-sheet/TESTING.md).
+ * The roll itself, and what a seat sees, are the live walk's.
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";

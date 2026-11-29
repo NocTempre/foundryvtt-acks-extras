@@ -2,8 +2,7 @@
 /**
  * The hunt: a faction that wants the party marks the settlement board
  * hunted in the quarters it controls. Asked once per quarter, not once
- * per turn — see docs/formation/MODEL.md, "Being hunted is a fact about
- * the board, not about the party".
+ * per turn.
  */
 import { findDistrict } from "./district-find.mjs";
 import { applyHunt } from "./settlement.mjs";

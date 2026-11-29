@@ -3,8 +3,7 @@
  * The casting framework: kind-typed traditions with extras-owned resource
  * pools, rendered as a per-tradition strip on the character sheet. The class
  * document is authoritative for capacity; the actor stores only what is
- * SPENT, under `flags["acks-extras"].classes.pools[traditionKey]`. See
- * docs/classes/MODEL.md, "Casting". The strip also hosts magic's power-ledger
+ * SPENT, under `flags["acks-extras"].classes.pools[traditionKey]`. The strip also hosts magic's power-ledger
  * chip (`power-chip.mjs`), which a rest does not clear.
  */
 import { MODULE_ID, LANG_PREFIX, FLAG_CLASSES } from "./constants.mjs";

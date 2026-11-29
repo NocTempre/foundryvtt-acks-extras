@@ -11,8 +11,7 @@
  * Foundry's method and never to the wrapped one, once-per-combat warning
  * included, that any other combat is the wrapped call as it was, and that a
  * throw from either path leaves the lock false and still reaches the caller.
- * That the real methods behave so is the live recipe's to prove
- * (docs/lib/TESTING.md, steps 12 and 13 of the steps list).
+ * That the real methods behave so is the live recipe's to prove.
  */
 import assert from "node:assert/strict";
 import { contractLibWrapper } from "./lib-wrapper-contract.mjs";

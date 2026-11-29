@@ -7,8 +7,7 @@
  * and the template's id answering for no entry.
  *
  * Every sentence, figure, ladder and step is invented, so a result can only
- * come from what is passed in. The live recipe is docs/monsters/TESTING.md,
- * "Leaders outside a family".
+ * come from what is passed in.
  */
 import assert from "node:assert/strict";
 import { entryLeaderTemplate, leaderTemplateId, procedureBuildsFor, SOURCE, SOURCE_AXIS, STANDARD_ROLE } from "../scripts/importer/leader-roles.mjs";

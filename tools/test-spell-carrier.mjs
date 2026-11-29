@@ -7,7 +7,7 @@
  * Stand-in libWrapper, Hooks, items and models: what this pins is which
  * questions the wrappers answer for a carrier and which for every other
  * weapon, and in what order. That core's dialog and card carry the same
- * object through is the live recipe's to prove (docs/magic/TESTING.md). Every
+ * object through is the live recipe's to prove. Every
  * spell, formula and figure below is invented.
  */
 import assert from "node:assert/strict";

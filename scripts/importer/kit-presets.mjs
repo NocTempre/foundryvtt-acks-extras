@@ -13,8 +13,7 @@
  * have no printed armour class: their cells carry `extras.kit.compute` and the
  * monsters feature works it out at generation (`kitArmourClass`).
  *
- * Model: docs/monsters/MODEL.md, "The Kit axis". Rulings:
- * docs/importer/DECISIONS.md, 2026-11-04.
+ * Rulings: docs/importer/DECISIONS.md, 2026-11-04.
  */
 import { MODULE_ID } from "./constants.mjs";
 import { damageTotal, hdOf, ratingText, STANDARD_ROLE } from "./leader-roles.mjs";

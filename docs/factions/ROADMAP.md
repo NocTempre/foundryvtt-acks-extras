@@ -2,8 +2,7 @@
 
 Re-issued 2026-11-14.
 
-Work that is designed but absent, deliberately. How the feature behaves now is
-[MODEL.md](MODEL.md); why it is shaped that way is [DECISIONS.md](DECISIONS.md).
+Work that is designed but absent, deliberately. Why it is shaped that way is [DECISIONS.md](DECISIONS.md).
 
 ---
 

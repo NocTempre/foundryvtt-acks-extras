@@ -11,7 +11,7 @@
  * GM-side function re-checks who asked (`handVerdict`) — the stamp is a UI
  * convention, so the check is the only thing keeping a seat to its own goods.
  * Nothing secret goes in an object: a report holds only what its owner
- * believes. See docs/markets/MODEL.md, "Market reports".
+ * believes.
  */
 import { MODULE_ID, LANG, REPORT_TYPE, TRADE_HOUSE_SETTING } from "../constants.mjs";
 import { LOCATION_TYPE } from "../../location/constants.mjs";

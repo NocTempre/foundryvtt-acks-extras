@@ -1,6 +1,6 @@
 /**
- * The encounter recipe evaluator: a variant's `extras.encounter.recipe` (docs/monsters/MODEL.md,
- * "The encounter recipe") rolled for one unit at a context and state into a tree
+ * The encounter recipe evaluator: a variant's `extras.encounter.recipe`
+ * rolled for one unit at a context and state into a tree
  * of units of units. Pure and Foundry-free; `rng` is injected, so a suite
  * supplies the dice. Nothing here names a unit, a rank or a creature: every unit
  * word, count, share, chance and rounding is read from the parts and the
@@ -24,8 +24,7 @@
  *
  * Choices. Where the page is silent the evaluator takes a default and returns it
  * in `choices`, so the caller keeps it with the roll and a Judge's surface can
- * show and change it: it asks nothing. Rulings: docs/monsters/MODEL.md, "The
- * organisation roll".
+ * show and change it: it asks nothing.
  */
 import { rollDice } from "../lib/template-logic.mjs";
 import { singular } from "./outside-reference.mjs";

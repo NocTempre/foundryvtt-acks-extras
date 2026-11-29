@@ -5,7 +5,7 @@
  * body. This owns the party half: supply is pooled across the order and dealt
  * out, under the Judge's sharing policy (`even` or `triage`). Pure: it takes
  * counts and returns an allocation; reading packs and writing conditions belong
- * to the caller. See docs/formation/MODEL.md, "Provisions".
+ * to the caller.
  */
 import { stackCountOf } from "../lib/item-model.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";

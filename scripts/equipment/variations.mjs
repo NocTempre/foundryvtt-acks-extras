@@ -1,6 +1,5 @@
 /**
- * VARIATIONS: the pure rules for the ways one item differs from its plain self
- * (docs/equipment/MODEL.md, "Base types and variations").
+ * VARIATIONS: the pure rules for the ways one item differs from its plain self.
  *
  * Foundry-free. It answers questions about ENTRIES (plain
  * `{id, key, hidden, read, data}` objects) and DEFINITIONS (what a key means);

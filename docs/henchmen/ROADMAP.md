@@ -2,8 +2,7 @@
 
 Re-issued 2026-11-14.
 
-What is not built. How it behaves now is [MODEL.md](MODEL.md); why is
-[DECISIONS.md](DECISIONS.md).
+What is not built. Rulings are [DECISIONS.md](DECISIONS.md).
 
 - **A relationship map / graph view** over attitude (character → character)
   and slander (party/character → location), rendered as one navigable web.
@@ -57,8 +56,7 @@ What is not built. How it behaves now is [MODEL.md](MODEL.md); why is
   or limit, from a flag or an Active Effect, would close the gap.
 - **Hire as Group makes no hiring roll.** The unit dialog takes troops and an
   officer straight onto the employer's books, where an offer through the Hire
-  button rolls each head's reaction (RR 162; [MODEL.md](MODEL.md) §2, "Bulk
-  rows"). The unit's heads would answer the same way before the stack is made.
+  button rolls each head's reaction (RR 162). The unit's heads would answer the same way before the stack is made.
 - **Result hints name the result and cite the page, and show no text
   (T-0512).** The throw card's `outcomeHint` strings for the hiring,
   Irrefusable Offer and Hireling Loyalty results carry the result's name and

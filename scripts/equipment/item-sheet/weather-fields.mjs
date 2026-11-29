@@ -5,7 +5,6 @@
  * (`shelterOf`), so the sheet and the camp read an item the same way;
  * `foldWeatherForm` turns the select's string into the flag write. The flag is
  * `flags["acks-extras"].shelter`: true, false, or absent for "as it reads".
- * See docs/equipment/MODEL.md, "Weather fields".
  */
 import { MODULE_ID } from "../constants.mjs";
 import { unset } from "../../lib/util.mjs";

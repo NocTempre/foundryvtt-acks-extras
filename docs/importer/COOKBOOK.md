@@ -100,8 +100,7 @@ its expression, so an entry compiled from such a row carries a neutral `name`
 the document from `fields.name.title`. The locator is a pointer of the same
 standing as a page number: the key number the book prints, or a hash of the
 name's folded letters that says nothing about what they are. A class's or a
-definition's display heading takes the hash too (`docs/importer/MODEL.md`,
-"A name read by its key").
+definition's display heading takes the hash too.
 
 **Defenses are materialized, never baked.** Immunities / resistances /
 susceptibilities are not shipped per creature. The executor scans each

@@ -1,6 +1,5 @@
 /**
- * Flight: the expedition, above the ground rather than on it. See
- * docs/formation/MODEL.md, "Flight". This file contributes only what
+ * Flight: the expedition, above the ground rather than on it. This file contributes only what
  * flight itself is worth; the `flying` mode
  * ([lib/movement-modes.mjs](../lib/movement-modes.mjs)) handles the ground
  * a flier still crosses.

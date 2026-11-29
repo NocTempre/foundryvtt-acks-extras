@@ -118,7 +118,7 @@ choices already made".
   are absent from the imported versions.
 - **Two henchmen mechanics the abilities model cannot yet say.** Imported
   proficiencies and powers reach henchmen's domains through located typed
-  effects (extras' `docs/henchmen/MODEL.md` §4, "Imported powers"). Two carry
+  effects. Two carry
   no locator: **Utter Domination's morale base** (its shape wants a ruling
   first: extras' `docs/henchmen/ROADMAP.md`), and **Inspire Courage's
   morale-roll bonus**, which reaches nothing at all.
@@ -212,8 +212,8 @@ A template names WHICH creature fills an ability's companion slot — "Rat totem
 animal" becomes `Totem Animal (rat)`, the selection on the ability — and that
 is what the page says. The slot itself is filled from the table: the picker in
 `abilities/companions.mjs` asks the moment such an ability lands on a
-character, and the Inventory tab offers the slot after that
-(`docs/abilities/MODEL.md`). What is not built is the LINK from the selection:
+character, and the Inventory tab offers the slot after that.
+What is not built is the LINK from the selection:
 a slot whose selection already names the creature is offered the whole library
 rather than opened on the rat.
 
@@ -445,7 +445,7 @@ and ruin lookups, and the throw now rolls them (DECISIONS, 2026-09-30). In order
    three batches: Random Type, the eight category lists, the five rarity lists
    and every subtable of folios 30 to 50, and the scroll sub-tables of folios 94
    to 98. Every list places on the author's copy and none waits. The Tome's
-   and the Journal's magic-item entries are imported (MODEL, `kind.magicItem`).
+   and the Journal's magic-item entries are imported.
    Not yet: a gem or jewelry RollTable that throws each kind on its own die
    (one still rolls one die, its description carrying the legend).
 8. **The custom-class, custom-spell and magic-type remainders**, gated on the
@@ -467,8 +467,6 @@ plain-string `locate` would put in source.
   mapper does not understand are not built either.
 - **Candidates not yet judged.** The importer and registry candidates the
   comment cut raised and no reviewer has read for printed values.
-- **`docs/importer/TESTING.md` states encumbrance figures** in its equipment
-  recipe: a page value in a tracked doc.
 - **`kind.rolltable` ships band edges as section keys.** The template's
   2026-08-15 owner correction ("band edges and modifier values are content
   and need importing") may forbid it. Whether it does is undetermined, and
@@ -521,8 +519,7 @@ not. Left:
 
 ## A family's leaders: what the Role axis does not reach
 
-The family import reads its leaders, casters and dependants into role cells
-(monsters MODEL, "Family templates: the Role axis"). Left:
+The family import reads its leaders, casters and dependants into role cells. Left:
 
 - **A standalone leader template outlives its creature.** Deleting the
   creature leaves its `.leaders` template standing; nothing removes or flags
@@ -546,9 +543,7 @@ the pick shown as provenance, and AXIOMS the only source where the MM prints no
 leader. Built: the compendium as one book (`axc`), its leader ladder and steps
 as imported tables, and the derived champion, sub-chieftain and chieftain
 cells for every family variant and for a beastman-type entry outside a family,
-with the Leader figures axis (monsters MODEL, "Derived leaders" and "Leaders
-outside a family"), and the Kit axis with its three tables (monsters MODEL,
-"The Kit axis"). Left:
+with the Leader figures axis, and the Kit axis with its three tables. Left:
 
 - **The compendium's other content.** No anchors, register or cookbook entries
   exist for anything past the beastman tables; the AXIOMS move, encumbrance
@@ -584,7 +579,7 @@ outside a family"), and the Kit axis with its three tables (monsters MODEL,
 
 ## Repair in place: what it does not write yet
 
-Repair (MODEL, "The merged repair") writes what a fresh read yields over a
+Repair writes what a fresh read yields over a
 held document. Four things it does not write yet:
 
 - **A field the page stopped printing.** Outside a monster's stat paths, a
@@ -677,8 +672,7 @@ and two zones, AX6's tables and zone (the user's ruling of 2026-10-09: ACKS II
 supersedes only where identical, else the more specific printing is correct).
 The underground city stays out of scope.
 
-**AX1 whole** is built under the rulings of 2026-10-17 (DECISIONS), with what
-has landed in MODEL and TESTING: one Adventure per book; key spaces of neutral
+**AX1 whole** is built under the rulings of 2026-10-17 (DECISIONS): one Adventure per book; key spaces of neutral
 rows; four maps and the fort's floor plans joined as scenes, with walls traced
 at import on the plans a tracer mode reads; characters from the page; later
 books superseding a shared place. What is left is listed under "What AX1 and
@@ -1000,7 +994,7 @@ declarations that carry a book's print facts without one are listed here:
 
 ## A book's pictures as world art: what is not built
 
-The step and lib's read are built (MODEL, "A book's pictures as world art").
+The step and lib's read are built.
 Not built:
 
 - **Pairing the pictures of each later S6 batch.** v1 rows the Tome's faces
@@ -1031,8 +1025,7 @@ Not built:
   fallback the ruling names.
 - **Not walked.** The art walk's step 6 (an override, whose path is
   untraced) and step 7 (a world without the Tome). The library journal page,
-  which no world journal held, so MODEL's projection inference stays
-  unconfirmed. The Player half, which is the treasure card's walk once the
+  which no world journal held. The Player half, which is the treasure card's walk once the
   card reads `treasureArt`.
 - **`check-book-art.mjs` on `placementAt`.** The gate keeps its own
   `placementsAt` with `BOX_SLACK`, the same 2 pt edge test as `extract.mjs`

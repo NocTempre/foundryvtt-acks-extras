@@ -10,8 +10,6 @@
  * The canonical axis order is Variant, Leader figures, Role, troop, Kit,
  * trait, gear (`orderAxes`); every path that builds or merges a template
  * restores it.
- *
- * Model: docs/monsters/MODEL.md, "The organisation axes".
  */
 import { MODULE_ID } from "./constants.mjs";
 import { SOURCE, SOURCE_AXIS, roleAxis, roleKeyOf } from "./leader-roles.mjs";

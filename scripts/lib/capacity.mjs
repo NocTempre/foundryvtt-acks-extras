@@ -1,8 +1,7 @@
 /**
  * Capacity is one concept, answered once: how much can this document hold, how
  * much is it holding, and is that too much — for any document that can carry
- * (a character, a monster or mount, a container item). See docs/lib/MODEL.md,
- * "Capacity".
+ * (a character, a monster or mount, a container item).
  *
  * The canonical unit is SIXTHS of a stone — the books' minimum denomination
  * and core's own storage unit (`item.system.weight6`, `encumbrance.value6`).
@@ -89,8 +88,7 @@ const present = (actor) => [...(actor.items ?? [])].filter((item) => !isAbsent(i
 /**
  * The "borne" reading: the kit a bearer answers for — no carrying overlay,
  * clothing free, nothing that has left the body. Coin is part of the kit and
- * weighs through the item model like the rest. See docs/lib/MODEL.md,
- * "Capacity", the burden/borne/carried table.
+ * weighs through the item model like the rest.
  */
 export function borneWeight6(actor) {
   if (!isActor(actor)) return 0;
@@ -99,7 +97,7 @@ export function borneWeight6(actor) {
 
 /**
  * The "carried" reading: everything on the body at what it weighs, clothing
- * included. See docs/lib/MODEL.md, "Capacity", the burden/borne/carried table.
+ * included.
  */
 export function carriedWeight6(actor) {
   if (!isActor(actor)) return 0;

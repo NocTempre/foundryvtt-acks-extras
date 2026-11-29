@@ -231,8 +231,7 @@ export async function setGearSlotList(item, slots) {
  * Declare WHICH RAW weapon this is — the answer the proficiency check, the
  * Weapon Focus group, the damage type and every derived default hang off.
  * `auto` clears the declaration and hands the question back to
- * `weaponIdentity` (see docs/equipment/MODEL.md, "What makes a sword a
- * sword — `weaponIdentity`").
+ * `weaponIdentity`.
  */
 export async function setWeaponProfile(item, key) {
   if (!item) return false;

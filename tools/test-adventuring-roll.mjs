@@ -5,8 +5,7 @@
  * throws leave core's roll, the message each seat's secret throw is posted as,
  * and that the target is the one stored when the throw was asked for. The die
  * is supplied here. That Foundry delivers a blind whisper to the GMs alone,
- * and withholds its content from the roller, are the live recipe's to prove
- * (docs/lib/TESTING.md).
+ * and withholds its content from the roller, are the live recipe's to prove.
  */
 import assert from "node:assert/strict";
 

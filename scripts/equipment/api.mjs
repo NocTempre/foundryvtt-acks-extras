@@ -208,8 +208,7 @@ export function buildApi() {
     // Free hands right now — read by the formation feature before it lights a source
     // (a light needs a hand to hold). The write half of the two-way hook.
     freeHands: (actor) => getLoadout(actor).handsFree,
-    // Room for one more thing (see docs/equipment/MODEL.md, "Hands: free,
-    // committed, spare"); the formation feature asks this before lighting a torch.
+    // Room for one more thing; the formation feature asks this before lighting a torch.
     spareHands: (actor) => getLoadout(actor).handsSpare,
     // Whether a light of this type can be struck without a further hand: one
     // already drawn and unlit is lit where it is. lib's `prepareToLight` asks
@@ -223,8 +222,7 @@ export function buildApi() {
     heldHandsClause: (actor) => heldHandsClause(getLoadout(actor)),
     heldLightHands,
     releaseOrder,
-    // The Judge's override mutations (see docs/equipment/MODEL.md, "Giving
-    // gear, and making room for it — `grant.mjs`").
+    // The Judge's override mutations.
     grantGear,
     clearHands,
     findGearSource,

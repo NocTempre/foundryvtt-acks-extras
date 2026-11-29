@@ -10,7 +10,7 @@
  * imported, a key the page did not yield, a value of the wrong kind — and
  * never a default. The roller turns a `null` figure into a field the Judge
  * types and a `null` result column into a roll that names no result, or into
- * a page that refuses to roll. See docs/influence/MODEL.md, "Printed pages".
+ * a page that refuses to roll.
  */
 import { citeOf, getDoc, getLayer, hasDoc, PRIORITY, quantity } from "../lib/tables.mjs";
 import { numOrNull } from "../lib/util.mjs";

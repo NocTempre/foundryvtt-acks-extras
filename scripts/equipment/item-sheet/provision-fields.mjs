@@ -7,7 +7,6 @@
  * `foldProvisionForm` turns the form's three controls into the flag write. The
  * flag is `flags["acks-extras"].provision = {kind, perUnit, left}`; a blank
  * control leaves its key out, and a blank form leaves no flag at all.
- * See docs/equipment/MODEL.md, "Provision fields".
  */
 import { MODULE_ID } from "../constants.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";

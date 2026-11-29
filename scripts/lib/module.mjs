@@ -818,8 +818,7 @@ Hooks.once("init", () => {
   });
 
   // The attack dialog's Direction row preselected from the two tokens on the
-  // map (attack-side.mjs; docs/lib/MODEL.md, "The attack dialog reads the side
-  // from the map"). Read per attack, so the toggle takes effect on the next one.
+  // map (attack-side.mjs). Read per attack, so the toggle takes effect on the next one.
   game.settings.register(MODULE_ID, SETTING_ATTACK_SIDE, {
     name: `${LANG_PREFIX}.settings.attackSide.name`,
     hint: `${LANG_PREFIX}.settings.attackSide.hint`,
@@ -829,8 +828,8 @@ Hooks.once("init", () => {
     default: true,
   });
 
-  // Token vision and light derived from the sheet (senses.mjs / light.mjs;
-  // docs/lib/MODEL.md's senses section). Off restores nothing — tokens keep
+  // Token vision and light derived from the sheet (senses.mjs / light.mjs).
+  // Off restores nothing — tokens keep
   // whatever they were last set to.
   game.settings.register(MODULE_ID, SETTING_MANAGE_VISION, {
     name: `${LANG_PREFIX}.settings.manageVision.name`,
@@ -931,8 +930,8 @@ Hooks.once("init", () => {
   installRecreatedHitPoints();
 
   // WHOSE DEFAULTS the world opens on — Foundry's, the system's or this
-  // module's — for every seat (ui-preset.mjs; docs/lib/MODEL.md's UI preset
-  // section). Registered here, during init, so the ladder's ready hook lands
+  // module's — for every seat (ui-preset.mjs).
+  // Registered here, during init, so the ladder's ready hook lands
   // after every other feature's own ready-time sheet registration.
   registerUiPresetSettings({ onLookChange: applyLook });
   Hooks.once("ready", () => {
@@ -941,7 +940,6 @@ Hooks.once("init", () => {
   });
 
   // Which palette the ACKS surfaces draw in; stands down under `look: core`.
-  // See docs/lib/MODEL.md's client-settings section.
   game.settings.register(MODULE_ID, CONFIRM_REMOVE_SETTING, {
     name: `${LANG_PREFIX}.settings.confirmRemoveRows.name`,
     hint: `${LANG_PREFIX}.settings.confirmRemoveRows.hint`,
@@ -987,8 +985,7 @@ Hooks.once("init", () => {
 
   // Whose look the family draws in at all — the outer of the two look
   // settings, governing `sheetStyle` and `theme` below it. `world` (default)
-  // defers to the world's UI preset via `effectiveLook()`. See docs/lib/MODEL.md's
-  // client-settings section.
+  // defers to the world's UI preset via `effectiveLook()`.
   game.settings.register(MODULE_ID, "look", {
     name: `${LANG_PREFIX}.settings.look.name`,
     hint: `${LANG_PREFIX}.settings.look.hint`,
@@ -1005,7 +1002,7 @@ Hooks.once("init", () => {
   });
 
   // How much of the ACKS look the SYSTEM's own windows take (both carry the
-  // same palette). See docs/lib/MODEL.md's client-settings section.
+  // same palette).
   game.settings.register(MODULE_ID, "sheetStyle", {
     name: `${LANG_PREFIX}.settings.sheetStyle.name`,
     hint: `${LANG_PREFIX}.settings.sheetStyle.hint`,
@@ -1020,8 +1017,7 @@ Hooks.once("init", () => {
     onChange: () => applyLook(),
   });
 
-  // The font knob, driving --acks-fs-base (docs/lib/MODEL.md's client-settings
-  // section). At 14 (the token default) the inline property is removed rather
+  // The font knob, driving --acks-fs-base. At 14 (the token default) the inline property is removed rather
   // than written, so a fresh client is byte-identical to no-setting.
   game.settings.register(MODULE_ID, "fontScale", {
     name: `${LANG_PREFIX}.settings.fontScale.name`,
@@ -1041,9 +1037,7 @@ Hooks.once("init", () => {
  *
  * One answer for both the render hook and the re-dress sweep, so a window
  * already open when a setting changes cannot end up dressed differently from
- * one opened a moment later. Under the `core` look, nothing is worn — see
- * docs/lib/MODEL.md's look section for why `core` and the dress classes must
- * never both hold.
+ * one opened a moment later. Under the `core` look, nothing is worn.
  *
  * @param {boolean} owned whether the application DECLARED itself an ACKS surface.
  * @returns {{ui: boolean, palette: boolean}} which of the two dress classes belong on the root.
@@ -1089,8 +1083,7 @@ function applyTheme(mode) {
 
 /**
  * Write (or clear) the `data-acks-theme` pin on every page's <html>, never
- * <body> — see docs/lib/MODEL.md's client-settings section for why the
- * element matters. Split out from applyTheme so applyLook can re-run it
+ * <body>. Split out from applyTheme so applyLook can re-run it
  * without the two calling each other. Stands down under the `core` look,
  * which resolves the ACKS tokens to Foundry's own theme-aware variables.
  */
@@ -1102,7 +1095,7 @@ function applyRootPin(mode) {
 /**
  * Mark every ACKS surface the SYSTEM renders as an ACKS surface, so the
  * system's own sheets and dialogs take the same colour remap as this
- * module's windows (docs/lib/MODEL.md's theming section). `acks2` is included
+ * module's windows. `acks2` is included
  * because the system's dialogs carry it without `acks`. Every root marked has
  * its title watched (window-title.mjs).
  */
@@ -1144,8 +1137,7 @@ Hooks.on("renderApplicationV2", (app, element) => {
  * Drive --acks-fs-base (the family-wide type knob) from the fontScale
  * setting. At the token default (14) the inline property is removed so the
  * stylesheet value governs. The pin lands on every page's <html>, never
- * <body> — see docs/lib/MODEL.md's client-settings section for why the
- * element matters.
+ * <body>.
  */
 function applyFontScale(px) {
   const n = Number(px);
@@ -1187,8 +1179,8 @@ Hooks.once("ready", () => {
     .then((primary) => primary && organizeCompendiumFolders())
     .catch((err) => console.error(`${MODULE_ID} | filing the ACKS compendiums failed`, err));
 
-  // `body.acks-lib-sheet-theme` is the marker that ACKS surfaces are themed
-  // (docs/lib/MODEL.md's theming section); it stays a class so these rules
+  // `body.acks-lib-sheet-theme` is the marker that ACKS surfaces are themed;
+  // it stays a class so these rules
   // out-specify the system's own unscoped window-header selectors.
   applyClientPins();
 
@@ -1199,8 +1191,7 @@ Hooks.once("ready", () => {
 
   // Bind every caption in every rendered window to the control it fronts —
   // this module's windows, the system's sheets, and Foundry's own config
-  // windows alike (docs/lib/MODEL.md's label-association section covers the
-  // ready-vs-import registration order this relies on).
+  // windows alike.
   Hooks.on("renderApplicationV2", (app, element) => associateLabels(element, { seed: app.id }));
 
   if (game.system?.id !== "acks") return;
@@ -1395,8 +1386,7 @@ Hooks.on("canvasReady", (canvas) => {
 });
 
 // Night Vision's reach depends on a light nobody's sheet tracks, so these
-// hooks watch the light instead (docs/lib/MODEL.md's senses section covers
-// why this is debounced and narrowed to the night-vision cast).
+// hooks watch the light instead.
 // Every scene asked for inside one debounce window is swept, not only the last.
 const pendingNightVision = new Set();
 const flushNightVision = foundry.utils.debounce(() => {

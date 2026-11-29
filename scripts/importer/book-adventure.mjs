@@ -230,7 +230,7 @@ const WARM_TRIES = 3;
  * `Adventure#prepareImport`, wrapped: a cookbook Adventure's import waits for
  * the library before core lists what it would create, so the fill core runs
  * next, in a hook it does not await, reads every shelf whole. Core empties an
- * idle shelf (docs/lib/MODEL.md, "A warm shelf does not stay warm"), so this
+ * idle shelf, so this
  * is the common case and not a startup one. Each warm reads only the shelves
  * cold when it starts, so one emptied during it is warmed by the next; a
  * shelf that never loads is left to `steerImport`, which refuses.

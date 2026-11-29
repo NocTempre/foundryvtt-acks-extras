@@ -169,8 +169,7 @@ export function valueBadge({ mode, fullCost, apparentCost, hideMagic, masked, ma
  */
 export function buildItemSheetModel(snap, viewer = {}) {
   const gm = !!viewer.isGM && !viewer.previewAsPlayer;
-  // `editable` is the permission; `editing` is the permission AND the pencil
-  // (see docs/equipment/MODEL.md, "Editing is armed, not assumed.").
+  // `editable` is the permission; `editing` is the permission AND the pencil.
   const editable = !!viewer.editable;
   const editing = editable && !!viewer.editing;
   const magic = snap.magic ?? { is: false, aura: null, identified: "full" };
@@ -365,8 +364,7 @@ export function buildItemSheetModel(snap, viewer = {}) {
       // `itemSheet.curse` its tooltip reads: `told` once the players know,
       // `secret` while only a Judge does.
       curse: showCurse ? { known: magic.curseKnown === true, tip: magic.curseKnown === true ? "told" : "secret" } : null,
-      // Editable only where the badge reads the plain value (see
-      // docs/equipment/MODEL.md, "The band types the two numbers it reads.").
+      // Editable only where the badge reads the plain value.
       valueEditable: value.reason === "value",
       listed: listedPrice(snap.price),
       valueDiffers: value.reason === "value" && listedPrice(snap.price) !== (snap.price?.final ?? 0),

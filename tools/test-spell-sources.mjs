@@ -10,7 +10,7 @@
  * its level, or core's own count), what a cast on the caster would write, how
  * two sources of one spell merge, and that an available part is narrowed and
  * stacked as a recorded one. The sheet rows and the live world are the live
- * walk's (docs/magic/TESTING.md).
+ * walk's.
  */
 import assert from "node:assert/strict";
 

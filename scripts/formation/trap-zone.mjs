@@ -50,8 +50,7 @@ import {
  *
  * The rule itself (probe order, who is caught, the disarm throw, the botch
  * bands) is `trap-rules.mjs`, which holds no dice and no documents. This file
- * is the world: the zone's stored state, the throws, and the cards. See
- * docs/formation/MODEL.md, "Traps".
+ * is the world: the zone's stored state, the throws, and the cards.
  */
 
 const LANG_PREFIX = "ACKS-FORMATION.traps";

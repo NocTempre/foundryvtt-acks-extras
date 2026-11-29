@@ -4,8 +4,7 @@
  *
  * A facade over lib/attachment.mjs: mounting is the `rider` role of the one
  * attachment relationship, stored once on the rider's flag. The API and hooks
- * here keep their mounted-combat names; only the storage moved. See
- * docs/lib/MODEL.md, "Carrying: mounts, teams and everything aboard".
+ * here keep their mounted-combat names; only the storage moved.
  *
  * A mount need not be an `acks-extras.animal` — a character can ride a
  * monster.

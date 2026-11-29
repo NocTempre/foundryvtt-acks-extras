@@ -46,8 +46,7 @@ const TOKEN_ID_MAX = 32;
  * and hunting, put what is found into the foragers' own packs and mark those
  * hours spent. Answers `{ ok: false, refused: "noHours" }` with none set aside,
  * `"worked"` when each such hour is already spent, and `"quiet"` when nothing
- * was rolled (no one to work it), which says nothing. See
- * docs/formation/MODEL.md, "Working the country".
+ * was rolled (no one to work it), which says nothing.
  * @returns {Promise<{ok: boolean, refused?: string}>}
  */
 export async function workTheCountry(formation) {

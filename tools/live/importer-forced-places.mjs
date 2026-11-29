@@ -1,8 +1,7 @@
 /**
  * Live walk, importer-forced-places: an adventure book's repair writes places
  * in place, holds a Judge's edits, and puts each pregenerated character to the
- * Judge. Walks docs/importer/TESTING.md, "An adventure book's repair writes
- * places in place, and holds a Judge's edits", on the books ax1 and ax3 (the
+ * Judge. Walks the books ax1 and ax3 (the
  * pair of books whose places two printings share, ax3's sites bound onto its
  * markets and its overviews, ax1's pregenerated characters), and the confirm's
  * census of "Rebuild or repair an adventure book". Machine values arrive

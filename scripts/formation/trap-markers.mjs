@@ -5,7 +5,7 @@ import { wallTrap } from "./trap-walls.mjs";
 
 /**
  * What a Judge can see of a trap, what the party has earned the right to, and
- * the two gestures that change either one; the model is in docs/formation/MODEL.md, "Traps".
+ * the two gestures that change either one.
  *
  * **Seeing it.** Two stages. While a trap is armed and unfound a player is
  * shown nothing and only the Judge sees a marker; once the party has found,

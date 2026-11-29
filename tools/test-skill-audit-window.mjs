@@ -9,8 +9,7 @@
  *
  * Stand-ins for the application base and the DOM; every id and name is
  * invented. What the page then does with those classes and parts — the scroll
- * kept across a render, two audits open together — is the live walk's
- * (docs/formation/TESTING.md, "The audit roll").
+ * kept across a render, two audits open together — is the live walk's.
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";

@@ -1,6 +1,6 @@
 /**
- * What a Roll's panel shows before anything is rolled (docs/monsters/MODEL.md, "The
- * organisation roll"): the choices the page leaves to the Judge that this recipe can
+ * What a Roll's panel shows before anything is rolled:
+ * the choices the page leaves to the Judge that this recipe can
  * reach, what a Roll of it will make, and the slots a unit's row can carry. Pure and
  * Foundry-free, read from the recipe parts and the encounter lines as imported: it
  * rolls nothing, throws no die and writes nothing, so a figure that depends on a throw

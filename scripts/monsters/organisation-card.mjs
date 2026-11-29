@@ -4,8 +4,7 @@
  * the findings it could not settle, the treasure it handed to the pot and what it
  * wrote. Pure and Foundry-free: strings arrive through `text(key, data)` and the
  * template prints what this returns, so every figure carries its tooltip here, and
- * the suite reads them with no world. Rulings: docs/monsters/MODEL.md, "The
- * organisation roll".
+ * the suite reads them with no world.
  */
 import { walk } from "./encounter-recipe.mjs";
 

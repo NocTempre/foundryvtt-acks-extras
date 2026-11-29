@@ -8,8 +8,7 @@
  * target, the fragment's model and shape. Every figure and every word a page
  * prints (dice, damage type, extraordinary mark, save category, filters) is
  * located at import (`materializeEffects`), so no number appears outside a
- * locator's `from` and no located field appears as a literal. See
- * docs/importer/MODEL.md, "Spell recipes".
+ * locator's `from` and no located field appears as a literal.
  *
  * A row's scope is structure too: `vsKinds`, `vsAlignment`, `vsAlignmentOf`,
  * `vsAlignmentMode`, `vsEnemy` and an `anyOf` list of branches that hold those

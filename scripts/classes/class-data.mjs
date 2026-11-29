@@ -147,8 +147,7 @@ export default class ClassData extends foundry.abstract.TypeDataModel {
 
     /**
      * One spell inside a starting template's bundle, or the OFFER of one (a
-     * pick the player still has to name). See docs/classes/MODEL.md, the
-     * template-offer row.
+     * pick the player still has to name).
      */
     const templateSpell = () =>
       new SchemaField({

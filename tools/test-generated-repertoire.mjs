@@ -8,8 +8,7 @@
  *
  * Every class, tradition, spell and figure here is invented; the grid is a
  * small one of this suite's own, so a result can only come from the code
- * reading what it is handed. The live recipe is docs/monsters/TESTING.md,
- * "A family's roles".
+ * reading what it is handed.
  */
 import assert from "node:assert/strict";
 

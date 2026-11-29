@@ -1,7 +1,7 @@
 # Follower Card
 
 The printed ACKS II **Henchman/Follower card** as a compact actor view, drawn
-on the lib's sheet frame (MODEL.md, "The sheet frame"). One template, two
+on the lib's sheet frame. One template, two
 faces:
 
 - **the follower's own sheet** (`FollowerCardSheet`, `editable`): the frame's
@@ -65,8 +65,7 @@ and show; **Adventuring** throws, a typed figure being a card-only target;
 **Attacks**, each row a throw on the row itself and on its die, with the
 pencil opening the attack's editor under it (`is-editing`, view state only).
 A weapon's melee row shows the die of the grip the weapon is held in and rolls
-that grip's damage mode (`heldGrip`, reached through the equipment API;
-docs/equipment/MODEL.md), with a tooltip naming where the die came from; the
+that grip's damage mode (`heldGrip`, reached through the equipment API), with a tooltip naming where the die came from; the
 editor's damage field stays the item's own base die, and a die typed there
 replaces it on the row and is rolled in the base mode. The damage bonus a row
 shows is what the system adds to its roll: the actor's Tweaks adjustment for
@@ -112,8 +111,7 @@ readings and Show alone.
 **Coin** is listed with the rest of what the follower carries: every coin row
 that holds anything, always with its count, and an emptied row not at all.
 The card's weight counts the purse to the coin and prints the nearest sixth.
-Coin dropped on the card is handed over or lands on the row of its kind
-(docs/lib/MODEL.md, "Currency"). On the follower's own sheet a row holding
+Coin dropped on the card is handed over or lands on the row of its kind. On the follower's own sheet a row holding
 more than one carries a divide control, which asks through the lib's one
 prompt (`promptDivide`), and the lib's coin-order block sits under the list
 wherever the follower has a store to choose or a row to fold. The compact

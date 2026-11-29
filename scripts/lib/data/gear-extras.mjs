@@ -9,7 +9,7 @@
  * WHAT IT DECLARES, and what it deliberately does not:
  *
  *  - `slots` is the set of places the item MAY sit. Empty means plain goods,
- *    and that is how "equippable" is answered. See docs/lib/MODEL.md, "Slots".
+ *    and that is how "equippable" is answered.
  *  - `wornAt` is where it sits NOW, and only for items core cannot answer for
  *    (core's own `equipped` stays the truth for `weapon`/`armor`). Read
  *    through `item-model.mjs`'s `isWorn`/`wornSlotOf`, which hide which store
@@ -51,8 +51,7 @@ export default class GearExtras extends foundry.abstract.DataModel {
       access: new StringField({ required: false, blank: true, initial: "", choices: choicesOf(ACCESS_COSTS) }),
       // How much this holds, in STONE. `null` is "holds nothing" — distinct
       // from 0, a container of unstated size that never warns. Capacity lives
-      // HERE rather than on the container record; see docs/lib/MODEL.md,
-      // "Capacity".
+      // HERE rather than on the container record.
       capacity: new NumberField({ required: false, nullable: true, initial: null, min: 0 }),
       // How many units one stated `weight6` covers — for goods the books
       // price per BUNDLE (a quiver of arrows, a set of spikes) rather than

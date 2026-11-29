@@ -2,7 +2,7 @@
 /**
  * Where every compendium sits in the sidebar, in two strengths —
  * `organizeCompendiumFolders()` (fills only) and `restoreCompendiumLibrary()`
- * (overrules). See docs/lib/MODEL.md, "The compendium sidebar".
+ * (overrules).
  *
  * THE SYSTEM'S TREE IS THE SYSTEM'S. Both strengths read the SYSTEM's own
  * declaration for the system's packs and this module's for this module's;
@@ -63,7 +63,7 @@ const declaresLivePack = (packageId, node) =>
 /**
  * Walk a declared subtree and answer, for each of its packs, the FOLDER PATH it
  * belongs at — root first, leaf last. Nothing is created here; planning is
- * separate from building (docs/lib/MODEL.md, "The compendium sidebar").
+ * separate from building.
  */
 function walkDeclared(packageId, nodes, prefix, targets) {
   for (const node of nodes ?? []) {
@@ -85,8 +85,7 @@ function walkDeclared(packageId, nodes, prefix, targets) {
  * your books", then — only for a pack of another series — that series' folder,
  * and last, for a Judge's shelf, a "Judge" folder inside whichever of those it
  * reached. The ACKS library gets no series folder; it is the default shelf.
- * Open folders take the root's colour, a Judge's folder its own. See
- * docs/lib/MODEL.md, "The compendium sidebar".
+ * Open folders take the root's colour, a Judge's folder its own.
  */
 function importPath(line, root) {
   const color = root.color ? String(root.color) : null;
@@ -180,9 +179,8 @@ const given = (entry) =>
 /**
  * Write the folder assignments and answer what changed.
  *
- * `reset` is the difference between the two strengths (docs/lib/MODEL.md,
- * "The compendium sidebar"): a restore rewrites each entry down to `{folder}`
- * alone, dropping every per-pack override back to the package's own defaults.
+ * `reset` is the difference between the two strengths: a restore
+ * rewrites each entry down to `{folder}` alone, dropping every per-pack override back to the package's own defaults.
  * Clearing `locked` is not the same as unlocking it: with no entry Foundry
  * reads a package's pack as locked and a world pack as writable.
  */
@@ -263,7 +261,7 @@ async function sweepVacated(vacated, { withinOwnTree = false } = {}) {
       }
       if (game.folders.some((f) => f.type === "Compendium" && f.folder?.id === id)) continue;
       // A configuration entry only holds a folder open while its pack still
-      // exists (docs/lib/MODEL.md, "The compendium sidebar"); a dead entry is
+      // exists; a dead entry is
       // dropped along with the folder it named.
       if (Object.entries(config).some(([c, entry]) => entry?.folder === id && game.packs.get(c))) continue;
       if (await folder.delete().then(() => true).catch(() => false)) {

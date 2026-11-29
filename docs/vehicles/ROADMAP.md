@@ -2,8 +2,7 @@
 
 Re-issued 2026-11-14.
 
-How it behaves now is [MODEL.md](MODEL.md); rulings are
-[DECISIONS.md](DECISIONS.md).
+Rulings are [DECISIONS.md](DECISIONS.md).
 
 - **Printed values still in code.** Each is a figure off the page that a
   derivation reads as a literal, and each moves to the imported `voyages` (or
@@ -38,7 +37,7 @@ How it behaves now is [MODEL.md](MODEL.md); rulings are
   imported rows, and log the leg. River current bands and draft gates, and
   the scurvy/morale calamity prompts, arrive with it. (Built: the marines'
   gear rate, the crew-for-cargo trade, the navigation and hazard dialogs and
-  the sinking clock; MODEL.md.)
+  the sinking clock.)
 - **Automatons are not vehicles.** BtA ch. 6 is a crafting economy — the
   machinist's design / build / repair project system, with blueprints, a
   proficiency throw that eases with level, major/minor ability tiers,

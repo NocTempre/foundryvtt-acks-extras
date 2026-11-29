@@ -126,7 +126,7 @@ import { weatherEffects, throwPenalty } from "./weather-effects.mjs";
 
 /**
  * The three things a formation can be doing, re-exported from `lib/vocab.mjs`
- * (a scene may declare which applies on it, `docs/battlemap/MODEL.md`). A
+ * (a scene may declare which applies on it). A
  * `journey` is the one that stops the turn clock.
  */
 export { TRAVEL_MODES };

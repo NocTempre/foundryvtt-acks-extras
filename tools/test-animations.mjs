@@ -6,7 +6,7 @@
  * the seam's own wrapper, as it is when the real card lands, and the listener
  * writes onto a plain object shaped like Automated Animations' gathered data.
  * That the module reads those fields, and what it draws from them, is the live
- * recipe's to prove (docs/lib/TESTING.md).
+ * recipe's to prove.
  */
 import assert from "node:assert/strict";
 

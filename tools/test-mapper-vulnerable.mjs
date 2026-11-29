@@ -9,7 +9,7 @@
  * marker, written never when it already stands, collapsed from duplicates, and
  * the same status set by hand left alone by both calls. That the tracker,
  * the system's surprise lift and a real token carry any of it is the live
- * recipe's (docs/formation/TESTING.md, "The mapper is vulnerable").
+ * recipe's.
  */
 import assert from "node:assert/strict";
 import { KIT_HELD as HELD, KIT_STASHED_FLAG, kitHeld, stashedIn, stashesNow } from "../scripts/formation/mapper-kit-logic.mjs";

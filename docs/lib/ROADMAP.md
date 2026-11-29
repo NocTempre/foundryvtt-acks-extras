@@ -37,8 +37,7 @@ edits:
   click, the band's own fields).
 - **The domain and party sheets onto the frame.** Each draws a band, rails
   and tabs with a vocabulary of its own (`acks-extras-domain-sheet__*`,
-  `acks-extras-party-sheet__*`) beside the frame's (MODEL.md, "The sheet
-  frame"). Each move replaces that sheet's copy with the frame's partials and
+  `acks-extras-party-sheet__*`) beside the frame's. Each move replaces that sheet's copy with the frame's partials and
   `FrameMixin`, and is a live check of the whole window.
 - **Settings registration convention.** Three competing styles (dedicated
   settings.mjs / feature module.mjs / arbitrary file); pick one, document it,
@@ -91,8 +90,7 @@ edits:
 
 ## What the carry does not do for a token
 
-An unlinked token is found as a rider, a passenger or a draft animal
-([MODEL.md](MODEL.md), "Carrying"). Not built:
+An unlinked token is found as a rider, a passenger or a draft animal. Not built:
 
 - **A carrier that is an unlinked token.** Deleting a world carrier frees
   whoever was attached to it. Deleting a token that carried someone leaves
@@ -128,7 +126,7 @@ An unlinked token is found as a rider, a passenger or a draft animal
 
 ## What damage against defenses does not do yet
 
-The procedure is built ([MODEL.md](MODEL.md), "Damage against defenses"). Not
+The procedure is built. Not
 built:
 
 - **A weapon Apply a target's owner can press.** Chat → a weapon attack's card → Apply and Undo are the
@@ -198,7 +196,7 @@ light drawn at a floor or by another means, and nothing here decides which.
 ## Events no window handled during a hand-over
 
 A seat's lead that crashes, loses its network or sleeps leaves the seat with
-no automation until a follower claims (MODEL.md, "Which window automates").
+no automation until a follower claims.
 That takes up to 20 s, and longer while the follower's tab is throttled. An
 event in that gap is handled by no window. So is one the server relays
 between a claim's send and its relay once the old lead is gone. Hooks fire
@@ -216,8 +214,7 @@ new lead reconciling what a gap could have dropped, writer by writer.
 ## What daylight from a magic light does not do yet
 
 A magic light can state a daylight radius (`MAGIC_LIGHT_BANDS`), and the
-`light` roll gate reads the level on the attack throw (MODEL, "The light level
-at a point"). Not yet:
+`light` roll gate reads the level on the attack throw. Not yet:
 
 - **Other throws under the light gate.** Saving throws, proficiency throws and
   morale do not read a `light` gate; an MM entry prints its penalty on all
@@ -376,12 +373,11 @@ the default type size an accent over a capital loses its top 2px and a
 descender half a pixel. The header is not what cuts them. Core's own title
 takes the header's height as its line height and loses nothing. A taller line
 changes the title's box on every window, and wants its own before-and-after
-reading (TESTING, "A long window title stays on one line").
+reading.
 
 ## What Automated Animations does not hear yet
 
-The listener sees only what passes `aa.getRequiredData` (MODEL, "Automated
-Animations"). Three things do not:
+The listener sees only what passes `aa.getRequiredData`. Three things do not:
 
 - **A status effect on a hidden token** plays, and shows where the token stands.
   `AutomatedAnimations-WorkflowStart` carries `stopWorkflow` and fires for that
@@ -458,15 +454,14 @@ through a facade. Nothing beyond them is designed.
 
 `magic/cast-declare.mjs` `turnEnded(prior, current)` and its `combatTurnChange` listener
 decide that a turn ended, a second owner of the reading `turn-life.mjs` `turnEdges`
-and `acksExtras.turnEnded` now give (MODEL.md, "Turn hooks"). Not built: the
+and `acksExtras.turnEnded` now give. Not built: the
 declaration's lapse listens to the hook and the local predicate goes, so the tracker's
 rounds that open before initiative is rolled are read once.
 
 ## What System style does not hand back yet
 
 System style (the client `look` set to `core`) moves every ACKS colour and
-face onto Foundry's own, and TESTING ("The UI preset and its prompt", step 6)
-walks what holds. Players who asked for sheets that look like Foundry's
+face onto Foundry's own. Players who asked for sheets that look like Foundry's
 default still find what follows. Each item changes what a user sees, so each
 starts with `/design`.
 
@@ -500,8 +495,7 @@ The weapon model gives `damage.alternate.formula` the damage field's default die
 and `scripts/lib/patches/weapon-alternate.mjs` blanks it until the system does.
 Delete the patch, its install in `scripts/lib/module.mjs`, its README row and
 `tools/test-weapon-alternate.mjs` once the system minimum names a release whose
-schema starts the alternate blank, and re-walk the two-handed die steps of
-`docs/lib/TESTING.md` without it.
+schema starts the alternate blank.
 
 ## The system's group control
 
@@ -509,8 +503,7 @@ schema starts the alternate blank, and re-walk the two-handed die steps of
 of the latest call, and returns nothing to wait on. `scripts/lib/patches/group-initiative.mjs`
 corrects the first and returns the write for the second. Delete the patch, its install in
 `scripts/lib/module.mjs`, its README row and `tools/test-group-initiative.mjs` once the
-system minimum names a release that carries both fixes. `groupGangs` keeps its await. Re-walk the group-initiative recipe of
-`docs/lib/TESTING.md` without it.
+system minimum names a release that carries both fixes. `groupGangs` keeps its await.
 
 ## The system's welcome-version write
 
@@ -519,8 +512,7 @@ system minimum names a release that carries both fixes. `groupGangs` keeps its a
 `scripts/lib/patches/welcome-version.mjs` answers it from a seat without the
 settings permission. Delete the patch, its install in `scripts/lib/module.mjs`, its
 README row and `tools/test-welcome-version.mjs` once the system minimum names a release
-that guards its own write, and re-walk the welcome-version recipe of
-`docs/lib/TESTING.md` without it.
+that guards its own write.
 
 ## Circumstances named by the cast engine
 
@@ -538,8 +530,7 @@ cancelled. `scripts/lib/patches/combat-start.mjs` unsets the flag and lifts the
 statuses after a cancel, and before a Begin Combat that meets an abandoned start.
 Delete the patch, its install in `scripts/lib/module.mjs`, its README row and
 `tools/test-combat-start.mjs` once the system minimum names a release whose method
-undoes its own flag and its matrix's statuses on a cancel, and re-walk "A cancelled
-declaration" in `docs/lib/TESTING.md` without it.
+undoes its own flag and its matrix's statuses on a cancel.
 
 ## A fuse item's sheet row
 

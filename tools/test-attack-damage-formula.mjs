@@ -5,8 +5,8 @@
  * Stand-in libWrapper, Roll and notices: what this pins is that a formula
  * that does not parse is answered as none, so the system's builder makes no
  * damage roll, and that the Judge is told once per weapon and text. That a hit
- * then posts its card without damage is the live recipe's to prove
- * (docs/lib/TESTING.md). The same stand-ins pin the seam's wait for a
+ * then posts its card without damage is the live recipe's to prove.
+ * The same stand-ins pin the seam's wait for a
  * contributor's `ready()` before an attack is built.
  */
 import assert from "node:assert/strict";

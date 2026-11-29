@@ -542,8 +542,7 @@ export function createAbilitySheet(Base) {
       };
       /**
        * A borrowed ladder's name, fraction, and rounding, for a header keyed to
-       * the LENDING class's levels rather than the reader's own. See
-       * docs/abilities/MODEL.md, borrowed ladders.
+       * the LENDING class's levels rather than the reader's own.
        */
       const borrowedAs = (r) => {
         const t = r.target ?? {};

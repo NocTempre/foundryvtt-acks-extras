@@ -6,15 +6,13 @@
  * (2026-08-23)"). Its shape is fixed; what varies is which flanking cells
  * carry data and which tabs exist.
  *
- * Three layers, and this file is only the outermost (see
- * docs/equipment/MODEL.md, "The item sheet"):
+ * Three layers, and this file is only the outermost:
  *   snapshot.mjs   reads the document into plain data
  *   view-model.mjs decides what to show (pure, tested offline)
  *   sheet.mjs      binds the decisions to Foundry — the form, the actions,
  *                  the drops, and the window chrome
  *
- * The sheet opens LOCKED (see docs/equipment/MODEL.md, "Editing is armed,
- * not assumed.").
+ * The sheet opens LOCKED.
  */
 import { MODULE_ID, ITEM_FLAGS, VARIATION_ITEM_TYPE } from "../constants.mjs";
 import { LANG } from "../constants.mjs";
@@ -155,8 +153,7 @@ export default class AcksItemSheet extends PicksMixin(HandlebarsApplicationMixin
   #model = null;
 
   /**
-   * Hook ids for the sibling watch (see docs/equipment/MODEL.md, "Sibling
-   * changes re-render it.").
+   * Hook ids for the sibling watch.
    */
   #siblingHooks = [];
 
@@ -368,8 +365,7 @@ export default class AcksItemSheet extends PicksMixin(HandlebarsApplicationMixin
   }
 
   /**
-   * The title band is the window header (see docs/equipment/MODEL.md, "The
-   * band is the window header."). The icon and title Foundry's header
+   * The title band is the window header. The icon and title Foundry's header
    * renders are hidden by CSS rather than removed, so `_updateFrame` still
    * has nodes to write.
    */

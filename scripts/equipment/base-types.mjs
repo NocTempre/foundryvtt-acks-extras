@@ -1,7 +1,6 @@
 /**
  * BASE TYPE — what an item is, as the books sort equipment. Refines the
- * document type; it never replaces it (see docs/equipment/MODEL.md, "Base
- * types and variations"). Nothing here knows what a gem has, only that gems
+ * document type; it never replaces it. Nothing here knows what a gem has, only that gems
  * are a thing items can be.
  */
 import { ITEM_TYPE } from "../lib/vocab.mjs";
@@ -71,8 +70,7 @@ export function documentBaseType(documentType) {
 
 /**
  * The base type of an item: what it DECLARES, else what can be inferred. The
- * declared flag always wins (see docs/equipment/MODEL.md, "Base types and
- * variations").
+ * declared flag always wins.
  *
  * @param {object} item a Foundry Item, or any `{type, name, flags}` shape
  * @param {object} [opts]

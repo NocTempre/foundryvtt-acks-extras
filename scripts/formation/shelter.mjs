@@ -5,9 +5,7 @@
  * sheet's Weather note both take `shelterOf`, so the sheet says what the camp
  * does. Only items of type `item` and `armor` are read; a weapon is never
  * clothing. The flag `flags["acks-extras"].shelter` is a Judge's word: true
- * counts, false never counts, and unset falls back to the item's name.
- * See docs/formation/MODEL.md, "The weather's toll", and docs/equipment/MODEL.md,
- * "Weather fields" (RR 277–279).
+ * counts, false never counts, and unset falls back to the item's name (RR 277–279).
  */
 import { MODULE_ID } from "../lib/constants.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";

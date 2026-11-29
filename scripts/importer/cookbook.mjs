@@ -13,7 +13,7 @@
  * The cookbook is read-only data; all judgment happened in the offline
  * pipeline. This file is the public import path: it holds no code and
  * re-exports each public name, by name, from the file under cookbook/ that
- * declares it (docs/importer/MODEL.md, "The cookbook's files").
+ * declares it.
  */
 
 export {

@@ -1,6 +1,5 @@
 /**
- * Living off the country: foraging, hunting, and grazing. See
- * docs/formation/MODEL.md, "Living off the country". Every target, bonus,
+ * Living off the country: foraging, hunting, and grazing. Every target, bonus,
  * cap and yield is printed and arrives through the `foraging` registered
  * document; what ships is which activities exist, who throws for each, and
  * how the modifiers combine.

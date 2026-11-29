@@ -9,8 +9,7 @@
  * cleared only if the module set it (`managedLight`), and each write stamps what
  * it wrote (`managedLightStamp`, `managedVision`) and hands the token back for
  * good once the stored value no longer matches. A token with `sight.enabled`
- * false is scenery and stays scenery. See docs/lib/MODEL.md, "Perception:
- * senses, light, and the token".
+ * false is scenery and stays scenery.
  *
  * Every radius this module computes is in FEET; Foundry reads a token's light,
  * sight and detection ranges in the SCENE's `grid.units`. Each radius is
@@ -142,8 +141,7 @@ function visionDelta(tokenDoc, profile) {
   const desiredDetection = {};
   for (const [id, range] of Object.entries(detection)) desiredDetection[id] = { enabled: true, range };
 
-  // `basicSight` is switched off wherever a real sense replaces it. See docs/lib/MODEL.md,
-  // "Why the detection modes matter".
+  // `basicSight` is switched off wherever a real sense replaces it.
   if (Object.keys(detection).length) desiredDetection.basicSight = { enabled: false, range: 0 };
 
   // Compare against STORED data: core injects basicSight and lightPerception in preparation.
@@ -413,8 +411,7 @@ export async function syncNightVisionTokens(scene) {
  * just changed; this reaches every scene at once.
  *
  * `reclaim` drops the release markers first, sight's and light's; it is never
- * the default, since a released token is a Judge's override. See docs/lib/MODEL.md,
- * "Asking for the whole world at once".
+ * the default, since a released token is a Judge's override.
  *
  * @param {object} [opts]
  * @param {boolean} [opts.reclaim] take back tokens released to a hand edit

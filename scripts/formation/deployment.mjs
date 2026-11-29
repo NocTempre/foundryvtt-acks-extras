@@ -24,8 +24,7 @@ import { gatherSummons } from "./membership.mjs";
  * Putting members on the map and gathering them back in: the combat deploy,
  * the deliberate detach, and the movement leash on a detached member. A
  * member never leaves the formation while deployed — only which token
- * carries their vision and torch changes. See docs/formation/MODEL.md,
- * "Detaching a member".
+ * carries their vision and torch changes.
  *
  * Write ordering matters on both paths: deployed token ids are recorded
  * before anything else can fail, and a member's token snapshot is stashed
@@ -162,8 +161,7 @@ export async function deployMembers(formation, { members = formation.members, de
   const scene = partyToken?.parent;
   if (!scene) return [];
   const wanted = new Set(members.filter(Boolean));
-  // Read once and passed to every placement below — see docs/formation/MODEL.md,
-  // "Which way the block points".
+  // Read once and passed to every placement below.
   const heading = formationHeading(formation);
   // The stored corner: on a client drawing the party token, `x`/`y` are a
   // move's tween, which starts at the corner the token is leaving.
@@ -483,8 +481,6 @@ export function followMemberToken(formationId, from, to) {
 /* -------------------------------------------- */
 /*  The leash                                   */
 /* -------------------------------------------- */
-
-// See docs/formation/MODEL.md, "The leash".
 
 /** One round of movement in feet: the system derives combat = exploration ÷ 3. */
 export function oneRoundFeet(actor) {

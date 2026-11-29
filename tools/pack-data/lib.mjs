@@ -18,8 +18,7 @@
 /**
  * Macro command: re-files every ACKS compendium to its manifest-declared
  * folder and resets each pack's per-pack overrides (sort, lock, ownership).
- * See docs/lib/MODEL.md (compendium-folders) for how this differs from the
- * load-time pass that only fills an empty or dangling slot
+ * It differs from the load-time pass that only fills an empty or dangling slot
  * (scripts/lib/compendium-folders.mjs).
  */
 const RESTORE_LIBRARY = `// Put every ACKS compendium back where its package's manifest says it goes.

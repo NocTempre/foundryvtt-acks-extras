@@ -14,7 +14,6 @@
  * effects accumulate. With a table not imported a roll refuses; with the cap
  * not read, nothing is capped. An item that breaks is recorded as a flag for
  * the Judge, never destroyed.
- * See docs/equipment/MODEL.md, "Scavenged condition (RR p. 160)".
  */
 import { overlayGate } from "../settings.mjs";
 import { MODULE_ID, SETTINGS } from "../constants.mjs";

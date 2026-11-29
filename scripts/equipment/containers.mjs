@@ -70,9 +70,7 @@ export const isFragile = (item) => !!containerOf(item)?.fragile;
  * it is locked, and you do not, until the lock is defeated. The GM always
  * sees inside.
  *
- * A UI rule, not a security boundary (see docs/equipment/MODEL.md,
- * "2026-07-24 — containers live on the sheet; locks roll the character's
- * own proficiency").
+ * A UI rule, not a security boundary.
  */
 export function canSeeInside(item, user = game.user) {
   if (!item) return false;
@@ -376,8 +374,7 @@ export function containerReport(actor) {
         concealed: isConcealed(c),
         fragile: isFragile(c),
         visible,
-        // Weight is not a secret (see docs/equipment/MODEL.md, "load is
-        // never hidden").
+        // Weight is not a secret.
         contents: visible ? contentsOf(actor, c.id) : [],
       };
     });

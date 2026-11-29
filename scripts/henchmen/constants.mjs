@@ -45,8 +45,7 @@ export const RULEDATA = Object.freeze([
  * Active Effect change-key prefix. Any effect change whose key is
  * `flags.acks-extras.<domain>` (for this feature's domains) contributes to
  * that modifier domain — this is how proficiency/power Items carry their
- * mechanics (data-driven, never a hardcoded name list). See
- * docs/henchmen/MODEL.md for the contract.
+ * mechanics (data-driven, never a hardcoded name list).
  */
 export const EFFECT_PREFIX = `flags.${MODULE_ID}.`;
 

@@ -1,8 +1,7 @@
 /* global game, foundry, fromUuid, fromUuidSync, Item, RollTable, Folder, console */
 /**
  * Template packages: a class's printed starting templates materialized as
- * repairable documents on the class's own shelf (docs/classes/MODEL.md,
- * "Template packages").
+ * repairable documents on the class's own shelf.
  *
  * Each template row on a class may bind a core `bundle` Item holding uuid links
  * to real documents: the abilities it grants (shared links, or specialized

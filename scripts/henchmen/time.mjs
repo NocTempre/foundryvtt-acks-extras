@@ -158,7 +158,7 @@ export function daysUntil(t1, t0 = now()) {
 
 /**
  * GM convenience: advance the shared world clock, gated by lib's world-clock
- * policy (docs/henchmen/MODEL.md §5); shows a notice rather than doing
+ * policy; shows a notice rather than doing
  * nothing when the policy is off.
  */
 export async function advanceDays(days) {

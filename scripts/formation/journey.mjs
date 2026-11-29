@@ -15,8 +15,7 @@
  * This file is the one owner of the `acksExtras.hexEntered` and
  * `acksExtras.searchHourSpent` hooks. It sits above `turn-engine.mjs`,
  * `travel.mjs` (the record), `march.mjs` (the arithmetic) and
- * `combat-bridge.mjs`; nothing below it imports it. See
- * docs/formation/MODEL.md for the journey.
+ * `combat-bridge.mjs`; nothing below it imports it.
  */
 import { turnSeconds } from "../lib/time-unit.mjs";
 import { isActiveGMSeat } from "../lib/util.mjs";

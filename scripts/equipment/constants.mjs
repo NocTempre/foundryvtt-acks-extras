@@ -25,7 +25,7 @@ export { VARIATION_TYPE as VARIATION_ITEM_TYPE } from "../lib/constants.mjs";
 /**
  * Effect domains — the `<domain>` in `flags.acks-extras.<domain>` change keys.
  * Numeric domains sum; string/CSV domains collect; boolean-ish domains test
- * presence. See docs/equipment/MODEL.md for the full contract.
+ * presence.
  */
 export const EFFECT_DOMAINS = Object.freeze({
   // Numeric, always-on → folded into the core `system.*.mod` fields.

@@ -1,7 +1,7 @@
 /**
  * Label association — binds a rendered window's `<label>`s to the controls
  * they front, and mints the ids that binding needs. Runs on every application,
- * not only this module's. See docs/lib/MODEL.md, "Label association".
+ * not only this module's.
  */
 
 /**

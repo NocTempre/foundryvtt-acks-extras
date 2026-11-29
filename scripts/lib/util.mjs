@@ -210,8 +210,7 @@ export function refOf(uuid) {
  * Core moves a token to another scene (a `teleportToken` region, a cut and
  * paste between scenes) by creating it there and then deleting the original
  * with `replacements: {[oldId]: newUuid}`. Read it inside the `deleteToken`
- * hook, while the successor is in its collection. See docs/lib/MODEL.md,
- * "A token moved to another scene".
+ * hook, while the successor is in its collection.
  */
 export function replacementToken(tokenDoc, options) {
   const uuid = options?.replacements?.[tokenDoc?.id];

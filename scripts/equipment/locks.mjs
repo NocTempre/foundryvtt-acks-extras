@@ -3,9 +3,7 @@
  * Defeating a container's lock — by picking it, or by breaking the container.
  *
  * Rolls the character's own Lockpicking or Dungeon Bashing item through
- * the abilities feature; invents no target of its own (see docs/equipment/MODEL.md,
- * "2026-07-24 — containers live on the sheet; locks roll the character's own
- * proficiency"). RAW constraint enforced: gloves block lockpicking (RR p. 145).
+ * the abilities feature; invents no target of its own. RAW constraint enforced: gloves block lockpicking (RR p. 145).
  */
 import { MODULE_ID, HOOKS, ITEM_FLAGS } from "./constants.mjs";
 import { containerOf, isLocked, setOpened, contentsOf, isFragile, lockBypass } from "./containers.mjs";

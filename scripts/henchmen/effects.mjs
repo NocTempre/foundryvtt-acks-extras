@@ -5,8 +5,7 @@
  * that domain's modifiers, then the typed effects the importer located on an
  * ability's page (for the domains in `TYPED_TARGETS`). An item that only
  * NAMES a domain's power (`config.NAME_PRESENCE`) contributes no value: it
- * makes `hasEffectFlag` true and `unvaluedPowers` names it. Full contract
- * (change keys, effect-level metadata flags) is docs/henchmen/MODEL.md §4.
+ * makes `hasEffectFlag` true and `unvaluedPowers` names it.
  *
  * Hiring rolls also honor the influence feature's own `flags.acks-extras.
  * reaction` effect convention, so reaction-granting effects feed hiring here.

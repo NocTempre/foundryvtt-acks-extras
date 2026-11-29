@@ -15,8 +15,6 @@
  * `readMountCell`) read the village table's and the mount row's printed text
  * into the recipe's part shape, at generation, over the imported cells, so a
  * Judge's override of a table counts without a repair.
- *
- * Rulings: docs/monsters/MODEL.md, "Outside references".
  */
 import { roleKeyOf } from "../importer/leader-roles.mjs";
 

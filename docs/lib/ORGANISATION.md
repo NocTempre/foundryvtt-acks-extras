@@ -4,7 +4,7 @@ Who belongs to whom, as rows on a host actor, and the controls that move groups
 about without changing it. A faction card is affiliation and a group is who is
 where; the chart is how the two meet. The groups it holds are
 [GROUPS.md](GROUPS.md)'s, the places they stand on are [PLACES.md](PLACES.md)'s,
-and the faction that hosts a village's chart is [factions/MODEL.md](../factions/MODEL.md)'s.
+and the faction that hosts a village's chart is the factions feature's.
 
 | File | Owns |
 |---|---|
@@ -30,8 +30,7 @@ A chart is a list of rows, `units`, on a host: `FactionData.units` and
 | `notes`, `hidden` | The Judge's note; a mark hiding the row from a player. |
 | `gen` | An object lib stores and never reads. The generating feature keeps there what a later Roll of an empty row needs. |
 
-An empty row is the open-language-slot pattern (`docs/classes/MODEL.md`,
-"Languages"): a row that waits to be decided, and a chart with empty rows is
+An empty row is the open-language-slot pattern: a row that waits to be decided, and a chart with empty rows is
 finished. A holder that no longer resolves reads empty too.
 
 One reduction serves every reader. `nodesOf(rows)` makes
@@ -177,8 +176,7 @@ a character's Followers tab. Pure functions over plain data in
 ### The Followers tab's service mode
 
 A lord's followers are a chart of their own kind: who serves whom is stored as child
-pointers on the followers (henchmen's `serviceNodes`, [henchmen/MODEL.md](../henchmen/MODEL.md),
-"Who serves whom"), so there are no rows to write through. The tab hands those nodes in and lib
+pointers on the followers (henchmen's `serviceNodes`), so there are no rows to write through. The tab hands those nodes in and lib
 draws them through the same two partials, never a second tree or a second card:
 
 - **`serviceChartContext(employer, nodes, app, {isGM})`** is `orgChartView` and `chartCards`
@@ -242,15 +240,13 @@ held to the character's morale range as before.
 ## Who a faction affiliates
 
 `affiliationRows(members, units, resolve)` is the pure reduction: a faction's
-`members` and the holder of each chart row as one list of roster rows. What it
-means for a faction, who reads it and how its headcount counts is
-[factions/MODEL.md](../factions/MODEL.md), "Who belongs".
+`members` and the holder of each chart row as one list of roster rows.
 
 ## The Roll, Add and Edit plans
 
 `org-write-logic.mjs` plans the three hand controls over a generated
 organisation and carries nothing out. What is rolled, and why, is the generating
-feature's ([monsters/MODEL.md](../monsters/MODEL.md), "The organisation roll");
+feature's;
 this file owns what the plans write. A plan is `{ok, reason?, ops}` as above, and
 an executor carries the ops out in order. A document a plan makes does not exist
 yet, so the plan names it by a ref, `"new:<id>"`: the executor creates it,
@@ -470,8 +466,7 @@ feature's `rollOrganisation`, and writes at once: there is nothing to save, no r
 ## What is not here
 
 Design by selection (the per-slot panel of board 1b) and a card's troop-type pick. Who serves
-whom is not read here: a character's service tree is henchmen's `serviceNodes`
-([henchmen/MODEL.md](../henchmen/MODEL.md), "Who serves whom"), passed in to the service
+whom is not read here: a character's service tree is henchmen's `serviceNodes`, passed in to the service
 contexts above, and lib imports no feature's reader.
 
 ## Verification
@@ -483,5 +478,4 @@ writes over mocked documents and their order, a follower sent out and recalled b
 `tools/test-factions.mjs` (the affiliation readers), `tools/test-org-write.mjs` (the
 Roll, Add and Edit plans), `tools/test-group-faction.mjs` (the faction line and its
 presses) and `tools/test-org-service.mjs` (a lord's service tree through the chart's and
-the Locations rows' adapters). Live: docs/lib/TESTING.md, "The organisation chart through the API" and
-"Join, leave and make its own".
+the Locations rows' adapters).

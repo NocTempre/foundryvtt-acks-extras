@@ -9,7 +9,7 @@
  * written; the window takes whatever the dice roller parses, refuses the rest on
  * itself, and keeps where the seat may; a cast asks once for a row however many
  * instances throw; and the offer card is drawn from the world. The live window
- * and the writes through Foundry are the recipe's (docs/magic/TESTING.md).
+ * and the writes through Foundry are the recipe's.
  */
 import assert from "node:assert/strict";
 

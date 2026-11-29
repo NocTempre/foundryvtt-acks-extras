@@ -4,8 +4,8 @@
  * read and written through a stand-in pdf.js document keyed by invented field
  * names, the notes block a re-import replaces, and the domain page read into a
  * domain record, checked against it and written back from it. No Foundry: the
- * writes onto a character and a domain are walked live
- * (docs/character-sheet/TESTING.md). Every name and figure here is invented
+ * writes onto a character and a domain are walked live.
+ * Every name and figure here is invented
  * fixture data.
  *
  * Run: npm test

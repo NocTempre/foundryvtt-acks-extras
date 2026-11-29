@@ -3,8 +3,7 @@
 Re-issued 2026-11-14.
 
 1. **Formation auto-squeeze.** Built in the formation column: a file a wall
-   shuts out goes to the other hand or the next rank (`docs/formation/MODEL.md`,
-   "The column"), and the trap sequence reads the squeezed ranks. What remains
+   shuts out goes to the other hand or the next rank, and the trap sequence reads the squeezed ranks. What remains
    of it, a per-formation toggle to march unsqueezed, is in
    `docs/formation/ROADMAP.md` (the corridor-width row).
 2. **Hex token behaviour.** Hex OUTPUT ships (DECISIONS 2026-08-30 and
@@ -33,8 +32,7 @@ Re-issued 2026-11-14.
    market class (`marketClass`) reaches the hexes within its Range of Trade
    (JJ Ch6 Step 7E), measured along roads (`roadDistance`) and navigable
    water, never as a circle; each hex is coloured by the market reaching it
-   and checkered outside every reach. The per-class reach figure is imported
-   (markets MODEL, "Range of Trade"); no mode registers (`registerMapMode`)
+   and checkered outside every reach. The per-class reach figure is imported; no mode registers (`registerMapMode`)
    to draw it. The distances from a city that classify a new domain (RR
    §VIII.3) are a different reach and are not this mode.
 7. **A hover card.** Every mode names, under the pointer, each key of

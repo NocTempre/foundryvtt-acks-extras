@@ -8,7 +8,7 @@
  * skill of that key, a class that does publish it wins, a pack-held skill is
  * read once the cache has loaded and a cold cache answers nothing rather than a
  * wrong figure, and the level reads at the fraction the throw states. The
- * figures a character sees are the live walk's (docs/formation/TESTING.md).
+ * figures a character sees are the live walk's.
  */
 import assert from "node:assert/strict";
 

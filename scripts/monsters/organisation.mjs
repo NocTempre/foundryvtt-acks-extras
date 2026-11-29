@@ -167,8 +167,8 @@ function flatFigures(table) {
  * `gradeCell`; troops and traits: `bandCell`), null where the page prints
  * none. `troopRules`, `traitRules` and `equipment` are `{key, label, figures}`
  * rows under the same keys as the grids' (equipment under its own): the
- * figures each paragraph prints, absent where it prints none (field names:
- * docs/monsters/MODEL.md). `organisation` is `{figures, cite}`, the flat map of
+ * figures each paragraph prints, absent where it prints none.
+ * `organisation` is `{figures, cite}`, the flat map of
  * the split, speech and sidebar figures. `cite` is the page the rows were read
  * from, null for an empty table and for a Judge's override.
  */

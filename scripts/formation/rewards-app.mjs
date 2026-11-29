@@ -59,7 +59,6 @@ export function openRewards(formation) {
  * shares. Experience is dealt as it always was; treasure is divided from the
  * party's pot through the `treasure-finds` contract, the pot's coin poured by
  * the Judge's client and the rest settled between the members on this seat.
- * See docs/formation/MODEL.md, "Dividing the rewards".
  *
  * What is typed is held on the window and never in the page: every draw
  * replaces the part's HTML, and the focused field is found again by its name.

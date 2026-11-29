@@ -185,7 +185,7 @@ only for new *dev-only* paths.
 `docs/` is the one non-runtime exception worth stating outright: the artifact
 carries the Foundry runtime plus the root `README.md`/`LICENSE` the package
 listing consumes, and nothing else. **Foundry never reads a markdown file out of
-a module directory** — every in-repo document (MODEL, DECISIONS, ROADMAP,
+a module directory** — every in-repo document (DECISIONS, ROADMAP,
 guides, the snapshot gallery) is read on GitHub, so shipping it would add weight
 to every user's download for no consumer.
 

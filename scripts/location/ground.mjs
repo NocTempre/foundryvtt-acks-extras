@@ -17,7 +17,6 @@
  * sent it. Three hooks finish the lifecycle: a pile is deleted once its last
  * item is gone, its tokens go with it, and a container that lands back on its
  * owner is returned to the slot it was set down from.
- * See docs/location/MODEL.md, "On the ground".
  */
 import { MODULE_ID, LANG_PREFIX, LOCATION_TYPE } from "./constants.mjs";
 import { makeLoc, isPrimaryGM } from "../lib/util.mjs";

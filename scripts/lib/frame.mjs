@@ -14,7 +14,7 @@
  * `window.contentClasses` whole, lists its own view-only actions in a static
  * `VIEW_ACTIONS`, its two canvas widths in `FRAME_WIDTHS`, and runs its own
  * render steps after `super._onRender`. The decisions on plain data are
- * `frame-model.mjs`; the mechanics are docs/lib/MODEL.md, "The sheet frame".
+ * `frame-model.mjs`.
  */
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
 import { atTypeScale } from "./util.mjs";

@@ -4,8 +4,7 @@
  * system sheet's Effects tab, lifted out of the ordinary effect row and drawn
  * as the same toggle-pill slot strip the Inventory tab and follower card use.
  * The training row is removed from the list beneath it; it is the same
- * Active Effect either way. See docs/classes/MODEL.md, "Class modifiers —
- * editing the training".
+ * Active Effect either way.
  */
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
 import { SLOT_VOCAB } from "../lib/proficiency-strip.mjs";

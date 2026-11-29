@@ -13,7 +13,6 @@
  * on the formation record. Every outcome is told on one whispered card.
  *
  * Only the journey calls this; a dungeon delve keeps its own ration bookkeeping.
- * See docs/formation/MODEL.md, "The weather's toll".
  */
 import { MODULE_ID, WATER_PATTERN } from "./constants.mjs";
 import { getMemberActor, hasAbility, patchFormation, realMembers } from "./formation-model.mjs";

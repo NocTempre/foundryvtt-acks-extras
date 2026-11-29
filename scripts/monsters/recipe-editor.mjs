@@ -16,7 +16,6 @@
  *
  * The body is its own scroller (`scrollable: [""]`) so a re-render after each change
  * keeps its place; the footer is a second part so Reset all and Close stay pinned.
- * Rulings: docs/monsters/MODEL.md, "The encounter recipe".
  */
 import { ANIMAL_TYPE } from "../lib/constants.mjs";
 import { libraryRows } from "../lib/library.mjs";

@@ -431,7 +431,7 @@ export function effectField() {
     // a damage or heal effect rolls; `damage` its damage types; `amount` a
     // summon's creature count and `value` its Hit Dice; `ref` the creature.
     healKind: choice(HEAL_KINDS),
-    // Cast behaviour of a spell row (docs/magic/MODEL.md, "Importing spells"):
+    // Cast behaviour of a spell row:
     // `saveEffect` overrides the spell's `save.effect` for this row (blank
     // inherits it); `delivery` is the attack throw the caster must land first;
     // `extraordinary` is the damage's printed mark, null where nothing read

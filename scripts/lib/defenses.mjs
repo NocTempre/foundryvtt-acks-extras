@@ -26,8 +26,7 @@
  * figure that is blank or differs between bands). A type covered twice counts
  * once, so a fraction or a factor never applies twice. `defenseStage` and
  * `defenseSaveParts` are that classification as the stage `amountAfter` takes
- * and as the parts `saveSpec` adds. See docs/lib/MODEL.md, "Damage against
- * defenses".
+ * and as the parts `saveSpec` adds.
  */
 import { LANG_PREFIX, MODULE_ID } from "./constants.mjs";
 import { getMonsterExtras } from "./senses.mjs";

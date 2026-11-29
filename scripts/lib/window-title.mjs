@@ -1,7 +1,6 @@
 /* global game, foundry */
 /**
- * A window title its header cuts short, shown whole on a hover. See
- * docs/lib/MODEL.md, "A window title cut short".
+ * A window title its header cuts short, shown whole on a hover.
  */
 
 /** The dress classes that make an application root an ACKS surface. */

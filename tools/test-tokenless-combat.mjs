@@ -12,7 +12,7 @@
  * a roll and the group control each go the way the ruling says in such a combat,
  * that the combat is told once across all three, and that a combat with every
  * token present is left to the system's methods. That the real methods behave so
- * is the live recipe's to prove (docs/lib/TESTING.md, step 13 of the steps list).
+ * is the live recipe's to prove.
  */
 import assert from "node:assert/strict";
 import { contractLibWrapper } from "./lib-wrapper-contract.mjs";

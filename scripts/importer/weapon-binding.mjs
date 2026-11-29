@@ -14,8 +14,7 @@
  *
  * A window that did not read leaves its list absent and nothing is defaulted.
  * No noun, die or type ships: the parsers hold punctuation, list separators and
- * the sentence shapes the book states each fact in. See docs/importer/MODEL.md,
- * "The weapon lists".
+ * the sentence shapes the book states each fact in.
  */
 import { MODULE_ID } from "./constants.mjs";
 import * as services from "../lib/services.mjs";

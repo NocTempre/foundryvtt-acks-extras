@@ -9,7 +9,7 @@
  *
  * The ladder, the steps and every figure are invented: an odd ladder and
  * step counts no page prints, so a result can only come from what is passed
- * in. The page's own procedure is the live recipe's (docs/monsters/TESTING.md).
+ * in. The page's own procedure is the live recipe's.
  */
 import assert from "node:assert/strict";
 import {

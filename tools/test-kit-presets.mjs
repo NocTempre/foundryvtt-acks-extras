@@ -11,7 +11,7 @@
  *
  * Every kind, row, figure and citation is invented: kinds no book prints and
  * figures chosen so a result can only come from what is passed in. The
- * pages' own rows are the live recipe's (docs/monsters/TESTING.md).
+ * pages' own rows are the live recipe's.
  */
 import assert from "node:assert/strict";
 import {
