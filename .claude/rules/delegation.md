@@ -1,3 +1,7 @@
+---
+paths:
+  - ".claude/rules/delegation.md"
+---
 # Delegating to self-hosted workers (canonical)
 
 The family offloads low-complexity, long-duration work to local hardware in

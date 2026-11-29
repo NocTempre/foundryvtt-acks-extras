@@ -1,3 +1,7 @@
+---
+paths:
+  - ".claude/rules/rules-lookup.md"
+---
 # Looking a rule up — cheapest source first (canonical)
 
 The moment any task turns on "what does the book actually say", the order is
