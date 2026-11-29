@@ -1041,6 +1041,7 @@ Supersedes in part "The Camp's rung menus set a ladder by hand" (2026-11-27), wh
 **Supersedes in part** "End day stays at the Wilderness tab's head until the redesign's phase 4 replaces it with Make camp and Break camp" (2026-10-15, The party sheet takes the character sheet's frame; its In force row says so) and the redesign plan's "Break camp closes the day". New evidence: the night's throws post from `closeDay` and need the camp standing.
 
 **Cost.** Slumbering implies blinded in `lib/conditions.mjs`, so a sleeping owner's vision may go black on the camp scene; and its `lost` list lacks "attacked", so noise ends it only by the Judge's Wake all. The vision is walked live; the noise is a ROADMAP row.
+
 ## 2026-11-28 — Doors on the turn plan: reach, a key and a pick (Q10)
 
 **Ruled.** The owner, 2026-11-28: "A: formation registers key and lockpick"; "All recommended". Example: a thief beside a locked door picks "Pick the lock, hastily" from the Dungeon tab's Turn plan, and the throw is that thief's own Lockpicking throw, as a chest's is.

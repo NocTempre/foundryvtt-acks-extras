@@ -600,8 +600,6 @@ player seat wherever a finding names one; what the walk settles goes into
 | Id | Tree | Agent | Scope | Closes | Blocked on |
 |---|---|---|---|---|---|
 | U6 | `main` | architect, then implementer | Which count a stack eats by, read from the page (`rules-lookup.md`); then `campSupplies`, `consumeRations` and `provisions.mjs` agree with the Mouths cell, and the cell's tooltip lists parts that give the figure. A page that does not settle it is the owner's question, put once. | §10 Frame 2 | the ruling |
-| U9 | `main` | implementer | Refusals say why, on the surface: a reason beside take-out, detach and anchor; the Judge warned and let through where `toggleDetachMember` itself does not refuse. | §10 Order 13, 14; Kit 7 | S7, U2 |
-| U10 | `main` | implementer | The Kit tab: a citation key for the light table's page, shown on a blank burn figure and on the light types; the tracked spell's record keeps where its count came from (`addSpell`, `adjustSpell`, the `spell` request) and the tooltip says it; labels on the add-spell inputs. | §10 Kit 1, 2, 3 | U9, S8 |
 
 ### Phase 3c: the other dungeon windows
 
@@ -651,17 +649,16 @@ run in that order; the rest share only `lang/en.json` and
 | `scripts/formation/jumping.mjs` | S1, S4, S19 |
 | `scripts/formation/swimming.mjs` | S1, S11, S12 |
 | `crossing-logic.mjs`, `crossing.mjs` | S6 to S9, S12 to S25 |
-| `formation-tab-dungeon.hbs`, `formation-player-actions.hbs`, `formation-actions.mjs`, `formation-view.mjs` | S7, S8, U2, U4, U5, U7, U9, U10, U19 |
-| `formation-tab-order.hbs`, `formation-tab-kit.hbs`, `formation-frame.hbs` | U2, U5, U7, U8, U9, U10 |
-| `frame-view.mjs`, `turn-engine.mjs` | U5, U10 |
-| `party-actor.mjs` | S7, U2, U7 |
+| `formation-tab-dungeon.hbs`, `formation-player-actions.hbs`, `formation-actions.mjs`, `formation-view.mjs` | S7, S8, U2, U4, U19 |
+| `formation-tab-order.hbs`, `formation-tab-kit.hbs`, `formation-frame.hbs` | U2 |
+| `party-actor.mjs` | S7, U2 |
 | `skill-audit.mjs`, `party-rolls.mjs` | U14, U15, U20 |
 | `door-app.mjs` | U1, U3, U18 |
 | `trap-zone.mjs` | U16, §7's row 2 |
 | `player-requests.mjs` | S8, S13, S15 |
 | `trapbreak-app.mjs` | S3, U1 |
 | `scripts/formation/module.mjs` | S1, S11, S13, U17, and `topic/summons-formation` |
-| `styles/formation.css` | S7, U1, U2, U8, U14, U16 |
+| `styles/formation.css` | S7, U1, U2, U14, U16 |
 | `lang/en.json` | nearly every slice, and `topic/cast-cell` |
 
 ## 10. The UI pass: findings
@@ -753,30 +750,11 @@ the Sightings day log and the Judge tab's five journey sections
 day, hex and season, the journey bar, the hours to dusk, the blocks per turn
 and the journey tools (journey or settlement branches).
 
-#### Band
-
-| # | What | Where | Severity | Fix |
-|---|---|---|---|---|
-| 1 | The rest bar's tooltip `ACKS-FORMATION.frame.bar.restTitle` names the field and not the page its interval was imported from; with nothing imported (`frame.bar.restUnpriced`) it carries no page reference either | `frame-view.mjs` `bandBar`; `formation-band.hbs` bar block | degrades | U5 |
-
 #### Frame
 
 | # | What | Where | Severity | Fix |
 |---|---|---|---|---|
 | 2 | The Supplies figure counts one mouth per member actor (`campSupplies`, as `consumeRations` does) and the Mouths cell beside it reads `partyHeadcount`, which counts a stack's bodies. With a stack in the party the two disagree and no tooltip can list parts that give both | `formation-view.mjs` `campSupplies`; `figureCells` | degrades | U6 |
-| 3 | The overline's clock and the heads chip (`ACKS-FORMATION.frame.chip.heads`) have no tooltip | `frame-view.mjs` `readingOf`; `formation-frame.hbs` reading block | degrades | U5 |
-| 4 | The tab heads' figures have no tooltip: the turn count and elapsed time in `frame.head.delve`, the heads and frontage in `frame.head.order` | `frame-view.mjs` `headsOf` | degrades | U5 |
-| 5 | VALUE: the elapsed time comes from `formatTurns`, which keeps a literal for a turn's length beside lib's `TURN_SECONDS`: two owners of one figure | `turn-engine.mjs` `formatTurns` | degrades | U5 |
-| 9 | Rail cells pass a string assembled at render through `data-tooltip`, where `data-tooltip-text` is asked for | `formation-cell.hbs`, both branches | cosmetic | U5 |
-| 10 | The warnings glyph is not `inert` | `formation-frame.hbs` warnings block | cosmetic | U8 |
-
-#### Order tab
-
-| # | What | Where | Severity | Fix |
-|---|---|---|---|---|
-| 13 | A player's take-out button is disabled during a fight (`takeOutLocked`) with no reason shown; the bring-in list beside it shows one | `formation-tab-order.hbs` member controls | degrades | U9 |
-| 14 | Detach is disabled with no reason on either seat (`canDetach`), and for the Judge also when the member is down, though `toggleDetachMember` refuses only a fight | `formation-view.mjs` `canDetach`; `SHARED_ACTIONS.toggleDetach` | degrades | U9 |
-| 15 | The detach, remove and casualty glyphs are not `inert` | `formation-tab-order.hbs` | cosmetic | U8 |
 
 The tab row, and the Sightings and Judge tabs as dungeon mode renders them,
 have no finding.
@@ -967,9 +945,8 @@ history at 53dff726.
 ### Carried from the results
 
 **Status as of 2026-11-28:**
-- Landed: S1 to S9, S11 to S19, U0 to U3, U14 to U16, U20 and §7's rows 2 to 4.
-- Built on `topic/dungeon-crossing`, not landed or walked: S20, S24, S25. Batch 3 has nothing left to build.
-- Not started: §7 rows 7 to 10, Phase 3b (U5 to U13), U17, S21 to S23, S27, S28.
+- Landed: S1 to S9, S11 to S20, S24, S25, U0 to U5, U7 to U16, U18 to U20 and §7's rows 2 to 6 and 8 to 10.
+- Not started: §7 row 7, U6, U17, S21 to S23, S27, S28.
 
 **Owner words that rule, and are in no DECISIONS file.**
 - 2026-11-17, OQ1, OQ8, OQ9, OQ10: "1a 8a 9a 10b". OQ1 (a): the Judge picks an
