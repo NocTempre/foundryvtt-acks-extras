@@ -1,0 +1,1 @@
+- **The entry picker names every group it lists.** Magic items, journals, places, organisations, markets, rollable tables, maps and adventures showed a raw key as their heading in Settings tab → Game Settings → ACKS II — Extras → Manage imports → Tools tab → (Re)import individual entries; each now reads its name.
