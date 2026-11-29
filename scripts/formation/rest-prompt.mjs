@@ -31,7 +31,8 @@ import { executeAsUser, registerHandler } from "../lib/sockets.mjs";
 import { atTypeScale, makeLoc } from "../lib/util.mjs";
 import { ROW_STATES, judgeStartsTicked, promptWanted, restPromptKey, restRowState, seatKind } from "./rest-prompt-logic.mjs";
 
-const loc = makeLoc("ACKS-FORMATION.restPrompt");
+const say = makeLoc("ACKS-FORMATION");
+const loc = (key, data) => say(`restPrompt.${key}`, data);
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 /** The socket handler a Judge's press is sent to the active Judge's client by. */
