@@ -108,8 +108,11 @@ export function associateLabels(root, { seed } = {}) {
 
   // Two controls sharing one id: `getElementById` resolves to the first, so
   // the later one is re-minted and its own caption carried across with it.
+  // The passes below change attributes, never which elements match, so one
+  // scan of the controls serves all of them.
+  const controls = [...root.querySelectorAll(LABELABLE)];
   const seen = new Set();
-  for (const control of root.querySelectorAll(LABELABLE)) {
+  for (const control of controls) {
     const id = control.id;
     if (!id) continue;
     const holder = document.getElementById(id) ?? root.querySelector?.(`#${CSS.escape(id)}`);
@@ -150,7 +153,7 @@ export function associateLabels(root, { seed } = {}) {
   // `for` names a single id, so a group with more than one control leaves the
   // rest silent once the first is bound; they borrow the group's caption
   // through `aria-labelledby` (the caption keeps its `for`).
-  for (const control of root.querySelectorAll(LABELABLE)) {
+  for (const control of controls) {
     if (named(control)) continue;
     const group = control.closest(".form-group");
     if (!group || !root.contains(group)) continue;
@@ -169,9 +172,29 @@ export function associateLabels(root, { seed } = {}) {
   // A control read through a `data-*` selector carries no `name` on purpose,
   // so a submit-on-change form does not write an unrecognised path; it still
   // needs a handle.
-  for (const control of root.querySelectorAll(LABELABLE)) {
+  for (const control of controls) {
     if (control.id || control.getAttribute("name")) continue;
     control.id = mintId(control, prefix, minted);
   }
   return bound;
+}
+
+/**
+ * `associateLabels` for what an application just rendered. A re-render of some
+ * of its parts replaces only those parts' HTML, so the parts left standing are
+ * bound already and only the replaced ones are walked; a first render, or a
+ * part that cannot be found, walks the whole window.
+ *
+ * @param {ApplicationV2} app
+ * @param {HTMLElement} element  The window's root element.
+ * @param {object} [options]     The render options the hook passes.
+ * @returns {number} How many labels were bound.
+ */
+export function associateRendered(app, element, options = {}) {
+  const parts = options?.parts;
+  if (!options?.isFirstRender && Array.isArray(parts) && parts.length && element?.querySelectorAll) {
+    const named = parts.map((id) => element.querySelector?.(`[data-application-part="${CSS.escape(String(id))}"]`));
+    if (named.every(Boolean)) return named.reduce((n, part) => n + associateLabels(part, { seed: app.id }), 0);
+  }
+  return associateLabels(element, { seed: app.id });
 }

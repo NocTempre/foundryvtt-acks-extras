@@ -57,7 +57,7 @@ import {
 } from "./compendium-folders.mjs";
 import { installPolyglotBridge, publishWorldLanguages } from "./polyglot.mjs";
 import { registerManagedEffectGuard, lockManagedEffectRows } from "./managed-effects.mjs";
-import { associateLabels } from "./a11y.mjs";
+import { associateRendered } from "./a11y.mjs";
 import { watchWindowTitle } from "./window-title.mjs";
 import { installWindowResize } from "./window-resize.mjs";
 import { installAmbientDaylightField } from "./ambient-daylight.mjs";
@@ -1191,7 +1191,7 @@ Hooks.once("ready", () => {
   // Bind every caption in every rendered window to the control it fronts —
   // this module's windows, the system's sheets, and Foundry's own config
   // windows alike.
-  Hooks.on("renderApplicationV2", (app, element) => associateLabels(element, { seed: app.id }));
+  Hooks.on("renderApplicationV2", (app, element, context, options) => associateRendered(app, element, options));
 
   if (game.system?.id !== "acks") return;
 
