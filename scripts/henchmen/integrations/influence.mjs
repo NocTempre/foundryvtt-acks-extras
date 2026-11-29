@@ -257,24 +257,29 @@ export function registerInfluenceIntegration() {
 }
 
 /**
+ * The slander row the location holds against one roller (RR 162): the count
+ * times the imported per-slander figure, or a blank row while that figure is
+ * not imported. An entry names the employer's party or the character, so the
+ * roller counts under both names. No row when nothing is held against them.
+ */
+function slanderRowsFor(roller, location) {
+  const slanderCount = location?.system?.slanderCountFor?.({ employerUuid: roller?.uuid, characterUuid: roller?.uuid }) ?? 0;
+  if (slanderCount <= 0) return [];
+  const perSlander = hiringOffer().slanderPenalty;
+  const label = game.i18n.format("ACKS-HENCHMEN.influence.slanderLabel", { name: location.name, count: slanderCount });
+  if (perSlander === null) return [{ label, value: 0, blank: true, tip: game.i18n.localize("ACKS-HENCHMEN.influence.slanderPage") }];
+  const per = new Intl.NumberFormat(game.i18n.lang, { signDisplay: "always" }).format(perSlander);
+  return [{ label, value: slanderCount * perSlander, tip: game.i18n.format("ACKS-HENCHMEN.influence.slanderTip", { count: slanderCount, per }) }];
+}
+
+/**
  * Open the core influence roller for an employer with the location's slander
- * against the party injected (RR 162): the count times the imported per-slander
- * figure, or a blank row while that figure is not imported.
+ * against whoever rolls injected (RR 162). The row is given as a function of
+ * the roller, so dropping another actor onto the window swaps it for that
+ * actor's own count.
  */
 export function openInfluenceFor(employer, location = null, targetActor = null) {
   const api = influenceApi();
   if (!api) return null;
-  const modifiers = [];
-  const slanderCount = location?.system?.slanderCountFor?.({ employerUuid: employer?.uuid }) ?? 0;
-  if (slanderCount > 0) {
-    const perSlander = hiringOffer().slanderPenalty;
-    const label = game.i18n.format("ACKS-HENCHMEN.influence.slanderLabel", { name: location.name, count: slanderCount });
-    if (perSlander !== null) {
-      const per = new Intl.NumberFormat(game.i18n.lang, { signDisplay: "always" }).format(perSlander);
-      modifiers.push({ label, value: slanderCount * perSlander, tip: game.i18n.format("ACKS-HENCHMEN.influence.slanderTip", { count: slanderCount, per }) });
-    } else {
-      modifiers.push({ label, value: 0, blank: true, tip: game.i18n.localize("ACKS-HENCHMEN.influence.slanderPage") });
-    }
-  }
-  return api.open(employer, { targetActor, modifiers });
+  return api.open(employer, { targetActor, modifiers: ({ actor }) => slanderRowsFor(actor, location) });
 }

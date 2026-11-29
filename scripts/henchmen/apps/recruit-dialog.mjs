@@ -95,7 +95,7 @@ function signingSetup(employer, wage) {
 /** Shared launcher for candidates and special hires. */
 async function launchOffer({ location, employer, offer }) {
   const signing = signingSetup(employer, offer.wage);
-  const slanderCount = location.system.slanderCountFor?.({ employerUuid: employer.uuid }) ?? 0;
+  const slanderCount = location.system.slanderCountFor?.({ employerUuid: employer.uuid, characterUuid: employer.uuid }) ?? 0;
 
   if (hostsModes()) {
     openHiringViaInfluence({

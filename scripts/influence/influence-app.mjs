@@ -104,7 +104,7 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
    * here — see the render-context note in _prepareContext.
    */
   #externalModifiers = [];
-  /** The rows the caller passed in, which survive a change of target; the listeners' rows do not. */
+  /** The rows the caller passed in (or its function for them), which survive a change of target; the listeners' rows do not. */
   #callerModifiers = [];
   /** The `targetToken` listener id while the window is open, else null. */
   #targetHook = null;
