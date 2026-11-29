@@ -2617,3 +2617,24 @@ no save, since the twin's `save` is never read where its rows are; a fresh copy
 fixes it. `pressThrow` with no target on the card checks the gate and not range.
 Hit Dice bound, displacement, path placement and wall geometry stay in the imported
 description.
+
+## 2026-11-29 — A hand that removes the casting marker loses the declaration, and its procedure does not run
+
+Qualifies "A declaration spends at its confirm and lapses with the caster's next
+turn". A click on the lit Casting tile (or deleting or disabling the marker in an
+effects list) removes the marker without lib's loss path, so `loseStates` found no
+`casting` and the declaration stood, resolving at the turn as if nothing had
+happened. The hand's change now stamps the pending record lost with the cause
+`removed` (as `cast-held.causeOf` answers for a held record a hand deletes), clears
+the flag and says so; it is told apart from the module's own ends by
+`liftInFlight` and by the ids `liveDeclareDeps().remove` is deleting.
+
+The tradition's `lost` procedure does NOT run: for a gnosis caster it is a botch,
+which the rules tie to disruption, and a hand's removal is neither damage nor a
+failed save. Strongest counter, MEDIUM: a gnosis seat can click the tile off to
+dodge the botch; calling `procedureLost` from the hand's path flips it.
+
+**Rejected.** Refusing or restoring the marker (a gate); ending the declaration
+(hides that the cast was spent); testing `userId` alone (a GM's second window sees
+the same user and no lift, and would lose the spell on its own turn); deciding by
+whose turn it is (a passed turn's lift runs after the tracker moved).

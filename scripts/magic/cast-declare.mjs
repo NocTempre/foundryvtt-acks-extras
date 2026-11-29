@@ -14,7 +14,11 @@
  *
  * A declaration is lost when the states `casting` stands for are lost
  * (`STATES_LOST_HOOK`): the pending record is stamped `lost` and the flag
- * cleared. It lapses when the caster's own turn that follows the declaration
+ * cleared, and the tradition's `lost` procedure runs. A hand that deletes or
+ * disables the `casting` marker (the token HUD's tile) loses it the same way
+ * with the cause `removed`; that loss runs no procedure, since it is neither
+ * damage nor a failed save, and a lift of `lib` (the turn's, a loss's, a
+ * fight's end) or this module's own end of a declaration is no hand. It lapses when the caster's own turn that follows the declaration
  * ends with it unresolved, and when the fight is deleted; the spend stands. Core
  * resets initiative each round and lib lifts `casting` at the turn without a
  * hook, so a record that waited longer could no longer be lost and would resolve
@@ -34,6 +38,7 @@ import { invocationFigure } from "./cast-level.mjs";
 import { storedProcedure, runLost, withoutUuid } from "./cast-procedure.mjs";
 import { traditionFor } from "./cast-capacity.mjs";
 import { STATES_LOST_HOOK } from "../lib/constants.mjs";
+import { liftInFlight } from "../lib/status-effects.mjs";
 import { hasStock } from "../lib/item-model.mjs";
 import { isPrimaryGM } from "../lib/util.mjs";
 
@@ -362,6 +367,12 @@ async function declareFlagHandler(payload = {}) {
   return { ok: true };
 }
 
+/** The ids of the records this module is deleting itself (`liveDeclareDeps().remove`): a resolved, lapsed or replaced declaration, not a hand's loss. */
+const ending = new Set();
+
+/** The `casting` markers a hand on this client is deleting or disabling, by effect id: `{actor, castId}`, set before the change and taken when it lands. */
+const byHand = new Map();
+
 /** The dependencies of a declaration written from this client. */
 export const liveDeclareDeps = () => ({
   castId: () => newCastId(),
@@ -369,7 +380,13 @@ export const liveDeclareDeps = () => ({
   entries: liveEntries,
   remove: async (actor, ids) => {
     const here = ids.filter((id) => actor.effects.has(id));
-    if (here.length) await actor.deleteEmbeddedDocuments("ActiveEffect", here);
+    if (!here.length) return;
+    for (const id of here) ending.add(id);
+    try {
+      await actor.deleteEmbeddedDocuments("ActiveEffect", here);
+    } finally {
+      for (const id of here) ending.delete(id);
+    }
   },
   create: async (actor, datas) => actor.createEmbeddedDocuments("ActiveEffect", datas),
   stamp: async (actor, id, lost) => actor.effects.get(id)?.update({ [`flags.${MODULE_ID}.${FLAG_SPELL_EFFECT}.pending.lost`]: lost }),
@@ -426,6 +443,34 @@ function onLost(actor, ids, cause) {
     .then(async (lost) => {
       for (const record of lost) deps.notify("info", "declarationLost", { name: actor.name, spell: fromUuidSync(record.pending.spellUuid)?.name ?? "" });
       for (const record of lost) await procedureLost(actor, record);
+    })
+    .catch((err) => console.error(`${MODULE_ID} | a lost declaration could not be recorded`, err));
+}
+
+/**
+ * Mark a `casting` marker a hand is about to remove (before its delete, or the
+ * update that disables it). Only the window that made the change runs the
+ * pre-hook. A marker with no cast record, a record that is a pending one, one
+ * this module is ending and one a lift of `lib` is taking off are no hand's.
+ */
+function markByHand(effect) {
+  const actor = effect.parent;
+  if (actor?.documentName !== "Actor" || !effect.statuses?.has(CASTING) || ending.has(effect.id)) return;
+  const record = spellEffectOf(effect);
+  if (record?.role !== "caster" || record.pending || liftInFlight(actor, CASTING)) return;
+  byHand.set(effect.id, { actor, castId: record.castId });
+}
+
+/** A marked `casting` marker is gone or disabled: its declaration is lost, with the cause `removed` and no procedure. */
+function lostByHand(effect) {
+  const mark = byHand.get(effect.id);
+  if (!mark) return;
+  byHand.delete(effect.id);
+  const { actor, castId } = mark;
+  const deps = { ...liveDeclareDeps(), entries: (a) => liveEntries(a).filter(({ record }) => record.castId === castId), findFight: (combatId) => findFight(combatId, actor) };
+  onStatesLost(actor, [CASTING], "removed", deps)
+    .then((lost) => {
+      for (const record of lost) deps.notify("info", "declarationLost", { name: actor.name, spell: fromUuidSync(record.pending.spellUuid)?.name ?? "" });
     })
     .catch((err) => console.error(`${MODULE_ID} | a lost declaration could not be recorded`, err));
 }
@@ -506,6 +551,14 @@ export function registerCastDeclare() {
   if (registered) return;
   registered = true;
   Hooks.on(STATES_LOST_HOOK, onLost);
+  Hooks.on("preDeleteActiveEffect", (effect) => void markByHand(effect));
+  Hooks.on("deleteActiveEffect", (effect) => lostByHand(effect));
+  Hooks.on("preUpdateActiveEffect", (effect, changes) => {
+    if (changes?.disabled === true && !effect.disabled) markByHand(effect);
+  });
+  Hooks.on("updateActiveEffect", (effect, changes) => {
+    if (changes?.disabled === true) lostByHand(effect);
+  });
   Hooks.on("combatTurnChange", (combat, prior, current) => onTurnChange(combat, prior, current).catch((err) => console.error(`${MODULE_ID} | a declaration's turn could not be settled`, err)));
   Hooks.on("deleteCombat", (combat) => onDeleteCombat(combat).catch((err) => console.error(`${MODULE_ID} | a deleted fight's declarations could not be ended`, err)));
   // An item deleted, or a stack emptied (an item's holder is fixed by its uuid, so moving it to another is a delete here), leaves the answers that name it.

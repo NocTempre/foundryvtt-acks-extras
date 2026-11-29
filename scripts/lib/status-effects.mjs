@@ -765,15 +765,31 @@ function holdingOnly(actor, id) {
  */
 export async function lift(actor, ids) {
   for (const id of ids) {
+    const key = `${actor.uuid}|${id}`;
+    LIFTING.set(key, (LIFTING.get(key) ?? 0) + 1);
     try {
       await actor.toggleStatusEffect(id, { active: false });
       const alone = holdingOnly(actor, id);
       if (alone.length) await actor.deleteEmbeddedDocuments("ActiveEffect", alone);
     } catch (err) {
       console.error(`${MODULE_ID} | could not lift ${id} from ${actor.name}`, err);
+    } finally {
+      const left = (LIFTING.get(key) ?? 1) - 1;
+      if (left > 0) LIFTING.set(key, left);
+      else LIFTING.delete(key);
     }
   }
 }
+
+/** The lifts in flight on this client, counted by `${actor uuid}|${status id}` while `lift` is taking that status off. */
+const LIFTING = new Map();
+
+/**
+ * Whether `lift` is taking status `id` off `actor` on this client right now: the
+ * tracker's turn lift, a loss's lift and a fight's end all pass through it, so
+ * a delete hook that sees it set knows no hand removed the effect.
+ */
+export const liftInFlight = (actor, id) => LIFTING.has(`${actor?.uuid}|${id}`);
 
 /**
  * For each state on `actor` that another combatant of `combat` gave it, that
