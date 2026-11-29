@@ -14,13 +14,13 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-09-08 — [a caption names every control in its group, not only the one](DECISIONS-through-v11.14.5.md#shared-library--decision-record)
 - 2026-09-07 — [extras guards the system's round counter, and the guard is](DECISIONS-through-v11.14.5.md#shared-library--decision-record)
 - 2026-09-02 — [hiding compendiums was a BAD DIRECTION. Explored, shipped,](DECISIONS-through-v11.14.5.md#shared-library--decision-record)
-- 2026-09-02 — [the library reads every shelf, and a caller that cannot](DECISIONS-through-v11.14.5.md#shared-library--decision-record), qualified 2026-11-26: [the library is read narrowly from the index](#2026-11-26--the-library-is-read-narrowly-from-the-index-and-its-stamp-is-declared)
+- 2026-09-02 — [the library reads every shelf, and a caller that cannot](DECISIONS-through-v11.14.5.md#shared-library--decision-record), qualified 2026-11-26: [the library is read narrowly from the index](#2026-11-26--the-library-is-read-narrowly-from-the-index-and-its-stamp-is-declared) and 2026-11-28: [no warm at `ready`](#2026-11-28--no-warm-at-ready-and-no-read-loads-a-shelf)
 - 2026-09-01 — [the system's compendium tree is the system's, and the library](DECISIONS-through-v11.14.5.md#shared-library--decision-record)
 - 2026-08-30 — [a missing-tables notice asks which TABLES are readable, never](DECISIONS-through-v11.14.5.md#shared-library--decision-record)
 - 2026-08-25 — [the effects the module maintains refuse hand-deletion, and](DECISIONS-through-v11.14.5.md#shared-library--decision-record)
 - 2026-08-24 — [the name-form rules live in `lib/vocab.mjs`, once](DECISIONS-through-v11.14.5.md#shared-library--decision-record)
 - 2026-08-24 — [a package links what exists and mints nothing empty](DECISIONS-through-v11.14.5.md#shared-library--decision-record)
-- 2026-08-24 — [one reader for the imported library, and it is synchronous](DECISIONS-through-v11.14.5.md#shared-library--decision-record), qualified 2026-11-26: [the library is read narrowly from the index](#2026-11-26--the-library-is-read-narrowly-from-the-index-and-its-stamp-is-declared)
+- 2026-08-24 — [one reader for the imported library, and it is synchronous](DECISIONS-through-v11.14.5.md#shared-library--decision-record), qualified 2026-11-26: [the library is read narrowly from the index](#2026-11-26--the-library-is-read-narrowly-from-the-index-and-its-stamp-is-declared), superseded in part 2026-11-28: [a render reads the index or what is held](#2026-11-28--a-render-reads-the-index-or-what-is-held-and-redraws-once-an-action-awaits-a-narrow-read)
 - 2026-08-24 — [a generated creature never lands in its template's folder](DECISIONS-through-v11.14.5.md#shared-library--decision-record)
 - 2026-07-18 — [v0.1 scope is effect/ability primitives only](DECISIONS-through-v11.14.5.md#shared-library--decision-record)
 - undated — [The shared vocabulary has one definition here](DECISIONS-through-v11.14.5.md#shared-library--decision-record)
@@ -3851,4 +3851,99 @@ where a held one answers at once. Held: a held document costs a `pack.get`, and
 an evicted one is the read the claim could not do without. The twin reads on the
 GM's client (apply, held, recur, seal, control) and the castable register are
 later slices; the live apply still reads a twin the shelf may not hold.
+
+## 2026-11-28 — Two whole loads beside the warm read by id, and the warm goes per type
+
+The first slices of "Library reads off the index". The skill ladders'
+`refreshLadders` and the merchandise catalogue's `primeMerchandiseCatalog` each
+loaded an Item shelf whole, or a document per row, beside the warm, so a seat paid
+the Item shelf twice at `ready` and again after any item hook. Each reads through
+`packDocsWhere` and `loadIds` now (one `_id__in` per shelf; an id already in
+flight is awaited, not asked again). The warm became a set of types and left
+RollTable and JournalEntry first: `template-packages`' entry points, `table-docs`'
+`openShelf`, `removeMaterializedDocs` and `book-adventure` await `loadLibrary(types)`
+themselves, which also mends `removeMaterializedDocs` deleting only the tables a
+shelf still held after an eviction.
+
+**Not built.** A coalescing `loadIds`: its bar was a lone `_id__in` of 40 ids
+taking 1,000 ms or more in quiet, and it took 360 ms. 2026-11-26's rejection of a
+shared `_id__in` stands.
+
+## 2026-11-28 — A render reads the index or what is held and redraws once; an action awaits a narrow read
+
+Supersedes in part "2026-08-24 — one reader for the imported library, and it is
+synchronous" (archived): its rejections of "making the readers async" and
+"reading the pack INDEX instead of instantiating", and its payment, a warm at
+`ready`. New evidence: Foundry evicts a shelf 300 s after its last read, so a read
+after an idle reloaded the whole type whatever the warm had done; the warm took
+11.7 s for 6,440 documents; and 2026-11-26's declared stamp puts the fields a
+reader needs on the index row. It qualifies 2026-09-02's "a caller that cannot
+re-render awaits `whenReady`" (archived) the same way: the caller awaits what it
+reads.
+
+**Ruled.** `lib/library.mjs` gains synchronous readers that load no shelf.
+`libraryRows(type, match, {redraw})` answers projections (`_id`, `id`, `uuid`,
+`name`, `type`, `img`, `flags`, `pack`) off the world's documents and each shelf's
+index, never `system`; `cookbookRow` is that by stamp. `libraryHeld` answers
+documents, the held ones by `pack.get` and the rest in one `_id__in`.
+`redrawOnRead(answer, target)` and `redrawOpen(predicate)` re-render a surface
+once when the reads it started land, and `HELD_RETRY_MS`, a timing choice of the
+module, keeps a failed shelf from looping a redraw. `byCookbookId` reads through
+`libraryHeld` where the type declares the stamp; `byCookbookIdAsync`,
+`libraryTwinReady` and `libraryDocsWhere` are the forms an action awaits. Item
+gains `extras.aliasOf` on its index rows, Actor `cookbook.id`, `templatePart`
+and `extras.types`. A seam that reads a library document gains an awaited `ready`:
+the cast's claimants, the castable register (`spellSourcesReady`), the generate
+seam (`addGenerateReady`), and `classDocuments`, `racesReady` and
+`proficiencyTermsReady` before a row or a roll reads a class, a race or a
+proficiency's term. The cast's later steps (apply, held, recur, seal, control,
+the die prompt, the card buttons) await the spell's twin.
+
+**Rejected.** A large flag on the index (the spell flag, `extras.rolls`): every row
+grows. An eager Actor index at `ready` on every seat.
+
+*Cost:* a render draws short once and again when its read lands. Strongest
+counter, MODERATE: about forty readers across ten features changed to save a warm
+that blocked no `ready`; held, because the Item shelf was most of 6,440 documents
+per seat and reloaded after every idle.
+
+## 2026-11-28 — T-0824 is read lazily, and a place's `parentUuid` is the one `system` read off an index row
+
+T-0824 priced its fix as an eager `getIndex()` per Actor pack per seat at `ready`.
+Not built: `packPlaces` starts `shelfIndex(pack)` when the pack is not indexed and
+the location sheet's async `#preparePlace` awaits it, so the cost is one index pass
+per pack at the first compendium place, summon or companion, and nothing at load.
+Actor left the warm with it.
+
+**Exception to "2026-11-26 — The library is read narrowly from the index, and its
+stamp is declared"**, which has an index row read for core fields and module flags
+only, since a row is stored source the system has not migrated: `place.mjs`
+`packNodeOf` reads `system.parentUuid` off a row. The field is the location
+sub-type's own; core holds none and `scripts/location` has no `migrateData`, so the
+stored value is the value. It is the one standing exception.
+
+## 2026-11-28 — No warm at `ready`, and no read loads a shelf
+
+Supersedes in part "2026-11-26 — The class registry, the warm and `documentOf`
+read through the index" (under seven days old), which kept the warm until the
+readers had moved. New evidence: with S8c landed every reader reads the index, what
+is held or an awaited narrow load, and a census of a test node at ready+60 s held 1,122
+documents on the GM seat and 1,118 on a Player's, where it held 4,590 and 4,589
+with only the Item warm and 6,447 and 5,228 before any slice; a first cast took
+2.6 s and 1.7 s, from 7.3 s and 6.4 s with only the Item warm and 14.9 s and
+11.5 s before any slice. It qualifies 2026-09-02 (archived).
+
+**Ruled.** `registerLibraryWarm`, `WARM_TYPES`, `WARM_ITEM_TYPES`, `warmLibrary`,
+the cold kick in `libraryDocs` and the warm's `performance.mark`s are removed.
+`libraryDocs`, `libraryItems` and `libraryActors` answer the sidebar plus the
+documents the shelves hold now and start no load. The roadmap's "the sidebar
+alone" is not taken: held documents keep `await whenReady(); libraryItems()`
+complete for an outside caller of `acksExtras.lib.library`, and `whenReady()` is
+`loadLibrary()` of every type for that caller alone. `tools/validate.mjs` check 9c
+fails a call of `libraryItems`, `libraryActors`, `libraryDocs` or `whenReady` in
+`scripts/` outside `lib/library.mjs`, `scripts/importer` and
+`classes/template-packages.mjs`, whose entry points await `loadLibrary` first.
+
+*Cost:* an outside caller that read `libraryItems()` with no `whenReady()` before
+it now sees what the shelves hold, not the warm's documents.
 

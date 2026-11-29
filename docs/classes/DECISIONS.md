@@ -8,7 +8,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-10-15 — [a level set by hand carries its class row](DECISIONS-through-v11.14.5.md#2026-10-15--a-level-set-by-hand-carries-its-class-row)
 - 2026-10-15 — [a gain stops at one level, and a lowered level reopens what the climbs above it closed](DECISIONS-through-v11.14.5.md#2026-10-15--a-gain-stops-at-one-level-and-a-lowered-level-reopens-what-the-climbs-above-it-closed)
 - 2026-09-10 — [a package lands beside its class](DECISIONS-through-v11.14.5.md#2026-09-10--a-package-lands-beside-its-class) — superseded in part by "2026-11-15 — A kit links one shared library, and a skin is minted once" (the placement of skins and copies under `Class Templates / <Class>`; bundles and tables stay there)
-- 2026-09-07 — [the library is warmed unconditionally, because emptiness is not coldness](DECISIONS-through-v11.14.5.md#2026-09-07--the-library-is-warmed-unconditionally-because-emptiness-is-not-coldness)
+- 2026-09-07 — [the library is warmed unconditionally, because emptiness is not coldness](DECISIONS-through-v11.14.5.md#2026-09-07--the-library-is-warmed-unconditionally-because-emptiness-is-not-coldness), superseded in part 2026-11-28: [no warm to await](#2026-11-28--the-classes-read-what-they-need-and-never-gate-on-emptiness-with-no-warm-to-await)
 - 2026-09-04 — [only a class that leaves the choice to the player asks for it](DECISIONS-through-v11.14.5.md#2026-09-04--only-a-class-that-leaves-the-choice-to-the-player-asks-for-it) — superseded in part by "2026-11-13 — Only what the module and the current system write is served" (docs/DECISIONS.md §29); qualified by "2026-11-14 — An import leaves an elected damage bonus unmade, and the next hand apply asks"
 - 2026-09-02 — [a disabled control says why, and the die is not always the reason](DECISIONS-through-v11.14.5.md#2026-09-02--a-disabled-control-says-why-and-the-die-is-not-always-the-reason)
 - 2026-08-30 — [a pick list offers definitions, never a class's own copy](DECISIONS-through-v11.14.5.md#2026-08-30--a-pick-list-offers-definitions-never-a-classs-own-copy) — qualified by "2026-11-15 — A kit links one shared library, and a skin is minted once" (a copy is no longer one per class; the predicate stands)
@@ -221,6 +221,16 @@ work while waiting then. BtA batch?", from the ROADMAP row it replaces.
 **Rejected.** A `copies` field on one rung, granted N at once: the grant path
 counts rungs per ref, and a second notion of "how many" beside it would make a
 re-apply's top-up disagree with the climb's.
+
+## 2026-11-28 — The classes read what they need and never gate on emptiness, with no warm to await
+
+Supersedes in part "2026-09-07 — the library is warmed unconditionally, because
+emptiness is not coldness" (archived): its means, awaiting `whenReady()` for the
+whole library, goes with the warm (lib DECISIONS, 2026-11-28). Its principle
+stands: a surface that needs the classes reads them unconditionally and never
+decides from an empty read that none exist. The stat page, the class picker and a
+hire await `classDocuments()` (the class rows by type, one narrow read) where they
+awaited the library.
 
 *Cost.* An award's key is positional (`index:atLevel`), so the rungs inserted
 shift the keys of the awards after them. Only choice answers are remembered

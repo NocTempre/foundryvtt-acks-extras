@@ -186,7 +186,7 @@ await ok("a first publication from a failed read is marked incomplete, and the n
   assert.deepEqual(published(), ["fighter", "thief", "tinkerer"]);
 });
 
-await ok("at startup the class registry and the weapon rows share one index read of the Item shelf, and the warm goes after both", async () => {
+await ok("at startup the class registry and the weapon rows share one index read of the Item shelf", async () => {
   wipe();
   tables.unregisterTable("weapons");
   for (const name of Object.keys(handlers)) handlers[name].length = 0;
@@ -205,12 +205,11 @@ await ok("at startup the class registry and the weapon rows share one index read
   weaponRows.registerWeaponRows();
   game.ready = true;
   const bothHooks = handlers["once:ready"].map((fn) => fn());
-  const warming = lib.registerLibraryWarm();
-  await Promise.all([...bothHooks, warming]);
+  await Promise.all(bothHooks);
   assert.equal(startup.calls.getIndex.length, 1, "one server pass for both readers");
   const loads = startup.calls.getDocuments;
   assert.equal(loads.filter((query) => query?._id__in).length, 2, "each reader loaded its own ids");
-  assert.equal(loads.length, 2, "the warm came after both narrow loads and found the classes held, so it loaded nothing");
+  assert.equal(loads.length, 2, "nothing else loaded");
   assert.deepEqual(published(), ["fighter", "thief", "tinkerer"]);
 });
 

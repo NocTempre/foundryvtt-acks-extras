@@ -36,7 +36,7 @@ import * as wallGeometry from "./wall-geometry.mjs";
 import * as wallLayers from "./wall-layers.mjs";
 import * as fields from "./fields.mjs";
 import * as library from "./library.mjs";
-import { declareLibraryIndexFields, registerLibraryWarm } from "./library.mjs";
+import { declareLibraryIndexFields } from "./library.mjs";
 import * as tables from "./tables.mjs";
 import * as services from "./services.mjs";
 import * as itemModel from "./item-model.mjs";
@@ -208,13 +208,12 @@ const localImpl = Object.freeze({
   /**
    * The imported library, wherever it lives (library.mjs): `libraryItems` /
    * `libraryActors` / `libraryDocs(type)` read the sidebar AND the importer's
-   * world packs, `whenReady()` awaits the Item documents the ready warm loads
-   * (the `WARM_ITEM_TYPES` sub-types, by id; none are named now),
-   * `loadLibrary(types)` awaits the whole shelves of any types (the actor,
-   * roll table and journal shelves are loaded only by it), and `libraryDocsWhere(type,
-   * match)` reads only the documents a test on the index row picks, with no
-   * whole-shelf load; `libraryActors()` answers the actors held, which on a
-   * cold shelf is the world's alone. Every "what has this world
+   * world packs and the documents they hold now, and load nothing. `loadLibrary(types)`
+   * awaits the whole shelves of any types, `whenReady()` is `loadLibrary()` of
+   * every type, and `libraryDocsWhere(type, match)` reads only the documents a
+   * test on the index row picks, with no whole-shelf load. A shelf
+   * answers the documents it holds, so an outside caller
+   * awaits `loadLibrary` or `whenReady()` before a synchronous read. Every "what has this world
    * imported?" question goes through it — a bare `game.items` finds an empty
    * shelf, because imports are written to a pack.
    */
@@ -1170,11 +1169,6 @@ function applyClientPins() {
  * rather than failing the world, and the console says which.
  */
 Hooks.once("ready", () => {
-  // Load the importer's packs once the module's own narrow reads at `ready`
-  // have landed, so the synchronous library reads a sheet makes are complete
-  // from the warm's end on; a read before it starts its shelf's load itself.
-  registerLibraryWarm();
-
   // File any compendium that has no folder, or names one that is gone — the
   // system's into the system's own declared tree, this module's into this
   // module's. A slot that resolves is a Judge's arrangement and is left; the

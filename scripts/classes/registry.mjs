@@ -197,7 +197,7 @@ function classRowsNamed(name) {
  * The bound class as a document, for a caller that can await: a class evicted
  * from its pack is loaded back first, and so is a class a character names
  * without being bound to it (the rows of that name only). A name no row carries
- * is answered from what is loaded while the shelves warm behind the read. The
+ * is answered from what is loaded. The
  * character sheet awaits this on every render, so it waits on one document,
  * never the library.
  */
@@ -605,7 +605,7 @@ let firstPublication = Promise.resolve();
 
 /**
  * Resolves once the registry's first publication (`registerRegistryHooks`'s
- * ready hook, after the library has warmed) has run, or failed. A pass that
+ * ready hook) has run, or failed. A pass that
  * retires documents for docs no longer registered (`materializeAll`) awaits it,
  * since before it the `acks.class.*` docs are absent rather than gone. Already
  * resolved where nothing is pending: the hooks were never registered, were
@@ -681,8 +681,6 @@ export function registerRegistryHooks() {
       settleFirstPublication = resolve;
     });
   }
-  // The read starts before this hook's first await, so the library's warm, which
-  // waits a macrotask for the narrow reads, finds it in flight.
   Hooks.once("ready", async () => {
     perfMark(CLASS_MARK_STARTED);
     try {

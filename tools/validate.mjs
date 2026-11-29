@@ -2375,6 +2375,34 @@ function quantityShapeUses(tokens) {
   );
 }
 
+/* 9c. No call of the library's whole-shelf readers in scripts/ outside the
+ *    library itself and the importer: `libraryItems`, `libraryActors`,
+ *    `libraryDocs` and `whenReady` answer what a shelf holds (or, for
+ *    `whenReady`, load every shelf), and nothing loads a shelf on a read, so a
+ *    feature reads the index (`libraryRows`, `libraryHeld`) or awaits
+ *    `libraryDocsWhere`. The template packages stand beside the importer: their
+ *    actions await `loadLibrary` first, as does `resolveBaseDoc`. Read from 2b's
+ *    tokens, so a call in a comment or a string is not one. */
+const WHOLE_SHELF_READERS = new Set(["libraryItems", "libraryActors", "libraryDocs", "whenReady"]);
+const WHOLE_SHELF_OWNERS = /^scripts\/(?:lib\/library\.mjs|importer\/|classes\/template-packages\.mjs$)/;
+let wholeShelfCalls = 0;
+walk(path.join(ROOT, "scripts"), (full) => {
+  if (!/\.m?js$/.test(full) || WHOLE_SHELF_OWNERS.test(rel(full))) return;
+  const mod = jsModule(full);
+  if (!mod) return;
+  const t = mod.tokens;
+  for (let k = 0; k < t.length; k++) {
+    if (t[k].type !== "ident" || !WHOLE_SHELF_READERS.has(t[k].value) || !punctAt(t, k + 1, "(")) continue;
+    wholeShelfCalls++;
+    const lineNo = mod.src.slice(0, t[k].start).split("\n").length;
+    fail(
+      rel(full),
+      `line ${lineNo}: ${t[k].value}() is a whole-shelf reader, and nothing loads a shelf on a read. Read the index (libraryRows, libraryHeld) or await libraryDocsWhere; a file whose actions await loadLibrary before each read joins WHOLE_SHELF_OWNERS`,
+    );
+  }
+});
+console.log(`validate: whole-shelf library readers called ${wholeShelfCalls} time${wholeShelfCalls === 1 ? "" : "s"} outside the library and the importer`);
+
 /* 10. IP leak scan — licensed book material must never reach a public repo or a
  *    release artifact. The release workflow scans the tree as a step of its own
  *    and passes that verdict in as ACKS_IP_SCAN_VERDICT, so the same scan is

@@ -6,7 +6,6 @@
  * `library-target.mjs`, which opens the shelves this file reads.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { perfMark } from "./util.mjs";
 
 /**
  * The definition id the importer stamped on a document, or the empty string;
@@ -188,86 +187,11 @@ function loadPack(type) {
 }
 
 /**
- * The document types the ready warm, `whenReady` and `libraryDocs`' cold kick
- * load: the types a synchronous reader still reads off the shelf, Item by its
- * `WARM_ITEM_TYPES` sub-types and any other whole. A type outside it is loaded
- * by the action that needs it (`loadLibrary`) and is never loaded on a read.
- */
-export const WARM_TYPES = new Set(["Item"]);
-
-/**
- * The Item sub-types the warm and the cold kick load: the ones a synchronous
- * reader still reads off a shelf's documents. The warm loads these documents
- * of each Item shelf by id (`readPacks`) and leaves the others on the shelf,
- * where an index row answers for them; a sub-type leaves the set when its last
- * synchronous reader moves to the index or to an awaited load. Empty: every
- * Item reader reads the index, what is held, or an awaited narrow load, so the
- * warm and the cold kick load no Item document.
- */
-export const WARM_ITEM_TYPES = new Set();
-
-/** Does an index row, or a document, belong to the Item sub-types the warm loads? */
-const isWarmRow = (row) => WARM_ITEM_TYPES.has(row.type);
-
-/** The count of a shelf's index rows in `WARM_ITEM_TYPES`, kept until the index changes size. */
-const warmRowCounts = new WeakMap();
-
-function warmRowCount(pack) {
-  const size = pack.index.size;
-  const known = warmRowCounts.get(pack);
-  if (known?.size === size) return known.count;
-  let count = 0;
-  for (const row of pack.index.values()) if (isWarmRow(row)) count++;
-  warmRowCounts.set(pack, { size, count });
-  return count;
-}
-
-/**
- * Whether a shelf of a `WARM_TYPES` type is short of what the warm loads. An
- * Item shelf is short when it holds fewer documents of `WARM_ITEM_TYPES` than
- * its index has rows of them, so a held document of another sub-type never
- * hides a missing one and a shelf with none to load is never cold; any other
- * type is short when it holds fewer documents than rows.
- */
-function warmCold(type, pack) {
-  if (type !== "Item") return isCold(pack);
-  const rows = warmRowCount(pack);
-  if (!rows) return false;
-  if (pack.size < rows) return true;
-  let held = 0;
-  for (const doc of pack.contents) if (isWarmRow(doc) && ++held >= rows) return false;
-  return true;
-}
-
-/** The warm loads in flight, per type. */
-const warming = new Map();
-
-/**
- * Load what the warm covers for a `WARM_TYPES` type: the `WARM_ITEM_TYPES`
- * documents of the Item shelves, in one `_id__in` per shelf, and every shelf of
- * any other type whole. A load already running is the one answered.
- */
-function loadWarm(type) {
-  if (type !== "Item") return loadPack(type);
-  const cold = libraryPacks(type).filter((pack) => warmCold(type, pack));
-  if (!cold.length) return warming.get(type) ?? Promise.resolve();
-  if (!warming.has(type)) {
-    warming.set(
-      type,
-      readPacks(cold, isWarmRow)
-        .then(() => undefined)
-        .finally(() => warming.delete(type)),
-    );
-  }
-  return warming.get(type);
-}
-
-/**
  * Instantiate every shelf of the given types whole, so the synchronous reads
- * below are complete for them. It is an action's own whole load, for a type
- * outside `WARM_TYPES`, for an Item reader past `WARM_ITEM_TYPES`, or for a
- * caller that wants the whole library; a pack already loading is awaited
- * rather than loaded twice.
+ * below are complete for them. It is an action's own whole load (a window's
+ * Apply, a template package's materialize) or a caller that wants the whole
+ * library; no read starts one, and a pack already loading is awaited rather
+ * than loaded twice.
  *
  * A pack that fails to load is reported and skipped — a partial library reads
  * as a smaller one, never as a broken sheet.
@@ -276,11 +200,13 @@ function loadWarm(type) {
  */
 export const loadLibrary = (types = LIBRARY_TYPES) => Promise.all(types.map(loadPack));
 
-/** Load what the warm covers (`loadWarm`): the `WARM_ITEM_TYPES` documents of the Item shelves. */
-export const warmLibrary = () => Promise.all([...WARM_TYPES].map(loadWarm));
-
-/** Resolves once the warm's documents are loaded (`warmLibrary`) — for callers that can await. */
-export const whenReady = () => warmLibrary();
+/**
+ * Resolves once every shelf is loaded whole (`loadLibrary()`), so `libraryItems()`
+ * and `libraryDocs(type)` after it are complete. Kept for an outside caller of
+ * `lib.library`; nothing in this module awaits it, and a reader that wants a few
+ * documents names them with `libraryDocsWhere`.
+ */
+export const whenReady = () => loadLibrary();
 
 /**
  * Whether any shelf of the given types holds rows not yet instantiated, so that
@@ -292,20 +218,14 @@ export const libraryCold = (types = LIBRARY_TYPES) => types.some((type) => libra
 
 /**
  * Every library document of a type — the sidebar's, then every shelf's.
- * Synchronous by design (see the file header): a shelf of a `WARM_TYPES` type
- * short of what the warm covers (`WARM_ITEM_TYPES` for Item) starts that load
- * in the background and answers with what is in hand, and an Item of another
- * sub-type is held only after a whole load (`loadLibrary`); a cold shelf of any
- * other type answers with what is held and starts nothing. A caller that CANNOT
- * re-render must await `whenReady()` (the warm's documents) or `loadLibrary`
- * (any whole shelf) first.
+ * Synchronous by design (see the file header), and it loads nothing: a cold
+ * shelf answers with the documents it holds. A caller reads the index
+ * (`libraryRows`, `libraryHeld`), awaits a narrow read (`libraryDocsWhere`), or
+ * awaits `loadLibrary` (any whole shelf) before it calls this.
  */
 export function libraryDocs(type) {
   const docs = [...(worldCollection(type) ?? [])];
-  const packs = libraryPacks(type);
-  if (!packs.length) return docs;
-  if (WARM_TYPES.has(type) && packs.some((pack) => warmCold(type, pack))) loadWarm(type);
-  for (const pack of packs) docs.push(...pack.contents);
+  for (const pack of libraryPacks(type)) docs.push(...pack.contents);
   return docs;
 }
 
@@ -314,8 +234,7 @@ export const libraryItems = () => libraryDocs("Item");
 
 /**
  * The library Actors held now: the world's, and the documents a shelf has
- * instantiated. Actor is outside `WARM_TYPES`, so this loads nothing and answers
- * short on a cold shelf; a reader that needs the creatures reads the index
+ * instantiated. It loads nothing and answers short on a cold shelf; a reader that needs the creatures reads the index
  * (`libraryRows`, `cookbookRow`) or awaits a narrow read (`libraryDocsWhere`,
  * `byCookbookIdAsync`).
  */
@@ -500,8 +419,7 @@ const rowOf = (source) => ({
  * first (`libraryPacks`). Per shelf it awaits one `pack.getIndex()`, tests each
  * index row, answers the documents the shelf already holds as they are, and
  * loads the rest in one `getDocuments({_id__in})`; the matches of a shelf come
- * back in its index order. It never kicks `loadPack`, so `libraryCold()` and the
- * synchronous readers' own load are as they were.
+ * back in its index order. It never loads a whole shelf.
  *
  * `match` is handed `{_id, id, uuid, name, type, flags}` and nothing else, for a
  * world document and an index row alike: an index row is stored source the
@@ -518,9 +436,7 @@ const rowOf = (source) => ({
  * document is left out when its id is in `except`, which a caller uses for a
  * delete whose hook fires before the collection drops the document.
  *
- * The shelves' half is `packDocsWhere` over `libraryPacks(type)`, so the read is
- * tracked while it runs and the warm (`registerLibraryWarm`) starts behind the
- * narrow reads under way rather than beside them.
+ * The shelves' half is `packDocsWhere` over `libraryPacks(type)`.
  *
  * @param {string} type a document type the importer keeps a shelf for
  * @param {(row: {_id: string, id: string, uuid?: string, name: string, type: string, flags: object}) => boolean} match
@@ -545,8 +461,7 @@ export async function libraryDocsWhere(type, match, options = {}) {
  * documents it does not hold through `loadIds`; a pack's matches come back in
  * its index order and the packs in the order given. The answer carries the same
  * non-enumerable `failed` (the collection ids of the packs that could not be
- * read), and `except` drops document ids as it does there. The read is tracked
- * as a narrow read while it runs, so the warm starts behind it.
+ * read), and `except` drops document ids as it does there.
  *
  * @param {object[]} packs compendium collections
  * @param {(row: {_id: string, id: string, uuid?: string, name: string, type: string, flags: object}) => boolean} match
@@ -555,15 +470,8 @@ export async function libraryDocsWhere(type, match, options = {}) {
  * @returns {Promise<object[] & {failed: string[]}>}
  */
 export function packDocsWhere(packs, match, options = {}) {
-  const read = readPacks(packs, match, options);
-  narrowReads.add(read);
-  const done = () => narrowReads.delete(read);
-  read.then(done, done);
-  return read;
+  return readPacks(packs, match, options);
 }
-
-/** The narrow reads (`libraryDocsWhere`) in flight, which the warm waits behind. */
-const narrowReads = new Set();
 
 /** The index reads in flight, by pack: one server pass is shared by every reader that arrives while it runs. */
 const indexReads = new Map();
@@ -849,7 +757,7 @@ export function libraryRows(type, match, { redraw = null } = {}) {
  * have landed, so the same ask then answers them. It never loads a whole shelf.
  *
  * A shelf that is not indexed cannot test a flag on its rows, so the documents it
- * holds are tested themselves (a warm page answers what `libraryDocs` answers),
+ * holds are tested themselves (a held page answers what `libraryDocs` answers),
  * and its index read is chained with the load of the rows that pass once it
  * lands: one `pending`, one redraw, and the redraw finds them held. A load that
  * fails, or a document the shelf will not hold, is left alone for
@@ -958,41 +866,3 @@ export const redrawOpen = (predicate) => () => {
     if (app?.rendered && app.document && predicate(app.document)) app.render();
   }
 };
-
-/** The `performance.mark` set when the warm begins loading whole shelves, read by a timing script. */
-export const WARM_MARK_STARTED = "acks-extras:libraryWarm:started";
-
-/** The `performance.mark` set once every type's warm load has settled, read by a timing script. */
-export const WARM_MARK_ENDED = "acks-extras:libraryWarm:ended";
-
-/** The `performance.mark` set when one document type's warm load settles, read by a timing script. */
-export const warmMarkEnded = (type) => `acks-extras:libraryWarm:${type}:ended`;
-
-/**
- * Warm the `WARM_TYPES` shelves at ready (the `WARM_ITEM_TYPES` documents of
- * the Item shelves), so a synchronous read of them is complete once it has
- * run. It starts a macrotask after it is registered,
- * which lets every `ready` hook begin its narrow read (`libraryDocsWhere`)
- * first, and then waits until no
- * narrow read is in flight, so the whole-shelf loads queue behind the reads the
- * module's own startup needs rather than beside them. A narrow read that never
- * settles holds the warm back, and a synchronous reader still loads its own
- * shelf on demand. Registered from the lib module's own ready hook rather than
- * at module scope: this file is imported by pure logic the offline suite
- * exercises with no Foundry global in sight, and a top-level `Hooks` call there
- * is a ReferenceError before any test body runs.
- *
- * It sets a mark as each warm type's load settles (`warmMarkEnded`) and one when
- * all have (`WARM_MARK_ENDED`); `whenReady`, `warmLibrary` and `loadLibrary` set
- * none.
- *
- * @returns {Promise<unknown>} resolves once the whole-shelf loads have settled
- */
-export async function registerLibraryWarm() {
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  while (narrowReads.size) await Promise.allSettled([...narrowReads]);
-  perfMark(WARM_MARK_STARTED);
-  const loaded = await Promise.all([...WARM_TYPES].map((type) => loadWarm(type).finally(() => perfMark(warmMarkEnded(type)))));
-  perfMark(WARM_MARK_ENDED);
-  return loaded;
-}

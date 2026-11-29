@@ -1116,7 +1116,7 @@ export function countMaterializedDocs(options = {}) {
  * next materialize rebuilds the documents from them. Deleted per collection —
  * a shelf's documents go through their pack, the sidebar's through the world.
  * The shelves are loaded first, since the listing reads only the documents a
- * shelf holds and the roll table and journal shelves are outside the ready warm.
+ * shelf holds, and no read loads a shelf.
  */
 export async function removeMaterializedDocs() {
   const shelved = ["RollTable", "JournalEntry"].filter((type) => findLibraryPack(type));

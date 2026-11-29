@@ -179,11 +179,10 @@ export class SeatKeeper {
   }
 }
 
-/** The page-side wait for the library's shelves to be loaded, as a seat's settle step. */
+/** The page-side settle step: the library module is loaded. It loads no shelf, so a walk starts on the page's own state. */
 export const LIBRARY_READY = `(async () => {
   try {
-    const L = await import("/modules/acks-extras/scripts/lib/library.mjs");
-    await L.whenReady();
+    await import("/modules/acks-extras/scripts/lib/library.mjs");
     return true;
   } catch { return false; }
 })()`;

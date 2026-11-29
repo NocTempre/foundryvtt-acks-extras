@@ -48,8 +48,8 @@ const fold = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
 /**
  * The shelves building or detaching a package reads whole before its first
  * library read: the parts and bases are Items, and the class table is looked
- * up among the roll tables. The roll table shelf is outside the ready warm, so
- * each entry point that reads it loads it first; one that reads only Items
+ * up among the roll tables. Nothing loads a shelf on a read, so each entry
+ * point that reads them loads them first; one that reads only Items
  * (`findSource`, `resolveBaseDoc`) loads `SOURCE_SHELVES`.
  */
 const PACKAGE_SHELVES = ["Item", "RollTable"];

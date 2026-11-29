@@ -24,11 +24,7 @@ globalThis.CONFIG = { Item: { compendiumIndexFields: [] } };
 globalThis.game = { items: [], packs: [] };
 
 const lib = await import("../scripts/lib/library.mjs");
-const { libraryDocsWhere, declareLibraryIndexFields, libraryCold, cookbookId, loadIds, packDocsWhere, WARM_MARK_ENDED, warmMarkEnded } = lib;
-
-// The warm's own mechanics are exercised with two sub-types named here; shipped, the set is empty.
-const shippedWarm = [...lib.WARM_ITEM_TYPES];
-for (const type of ["spell", "ability"]) lib.WARM_ITEM_TYPES.add(type);
+const { libraryDocsWhere, declareLibraryIndexFields, libraryCold, cookbookId, loadIds, packDocsWhere } = lib;
 
 const STAMP = "flags.acks-extras.cookbook.id";
 const { shelfMock: shelf, sourceDoc: source } = await import("./lib-shelf-mock.mjs");
@@ -46,12 +42,6 @@ const withWarnings = async (fn) => {
     console.warn = saved;
   }
 };
-
-/** `filler` and one ability, id `<tag>ab`: the one document of a shelf the warm loads. */
-const withAbility = (tag, n) => [...filler(tag, n), source(`${tag}ab`, `Ability ${tag}`, "ability")];
-/** The `_id__in` loads of a shelf that name this id. */
-const loadsOf = (pack, id) => pack.calls.getDocuments.filter((query) => query?._id__in?.includes(id));
-const bareLoads = (pack) => pack.calls.getDocuments.filter((query) => !query?._id__in).length;
 
 /** Twenty unstamped items around `n` stamped weapons, ids `<tag>1…`. */
 const filler = (tag, n) => [
@@ -245,41 +235,6 @@ await ok("an answer names the shelves that could not be read, so a failure is to
   assert.equal(Object.keys(clean).length, 0, "the list is still a plain array to every caller that ignores `failed`");
 });
 
-await ok("the warm waits for the narrow reads in flight, and starts after them", async () => {
-  const pack = shelf({ docs: withAbility("a", 3) });
-  game.packs = [pack];
-  let open;
-  const gate = new Promise((resolve) => (open = resolve));
-  const realIndex = pack.getIndex.bind(pack);
-  pack.getIndex = async (...args) => {
-    await gate;
-    return realIndex(...args);
-  };
-  const reading = libraryDocsWhere("Item", isWeapon);
-  const warming = lib.registerLibraryWarm();
-  await sleep(15);
-  assert.equal(loadsOf(pack, "aab").length, 0, "no warm load while a narrow read is under way");
-  open();
-  await reading;
-  await warming;
-  assert.deepEqual(loadsOf(pack, "aab"), [{ _id__in: ["aab"] }], "the warm loads its one document, by id, once the narrow read has landed");
-  assert.equal(bareLoads(pack), 0, "and no whole shelf");
-  pack.getIndex = realIndex;
-});
-
-await ok("the warm is deferred a macrotask even with nothing in flight, so a reader started in the same tick is seen", async () => {
-  const pack = shelf({ docs: withAbility("a", 3) });
-  game.packs = [pack];
-  const warming = lib.registerLibraryWarm();
-  const late = libraryDocsWhere("Item", isWeapon);
-  assert.equal(pack.calls.getDocuments.length, 0, "the warm has not started synchronously");
-  await Promise.all([warming, late]);
-  const loads = pack.calls.getDocuments;
-  const narrowAt = loads.findIndex((query) => query?._id__in?.includes("aw0"));
-  const warmAt = loads.findIndex((query) => query?._id__in?.includes("aab"));
-  assert.ok(narrowAt >= 0 && warmAt > narrowAt, "the narrow read's load goes first, the warm's after it");
-});
-
 await ok("loadIds: the same ids asked twice at once are one server call, answered in the order asked", async () => {
   const pack = shelf({ docs: filler("a", 3) });
   const [one, two] = await Promise.all([loadIds(pack, ["aw1", "aw0"]), loadIds(pack, ["aw1", "aw0"])]);
@@ -341,27 +296,6 @@ await ok("packDocsWhere: the packs are the caller's, so a shelf this seat cannot
   assert.deepEqual(found.failed, []);
 });
 
-await ok("packDocsWhere is a narrow read: the warm starts behind it", async () => {
-  const pack = shelf({ docs: withAbility("a", 3) });
-  game.packs = [pack];
-  let open;
-  const gate = new Promise((resolve) => (open = resolve));
-  const realIndex = pack.getIndex.bind(pack);
-  pack.getIndex = async (...args) => {
-    await gate;
-    return realIndex(...args);
-  };
-  const reading = packDocsWhere([pack], isWeapon);
-  const warming = lib.registerLibraryWarm();
-  await sleep(15);
-  assert.equal(loadsOf(pack, "aab").length, 0, "no warm load while the pack read is under way");
-  open();
-  await reading;
-  await warming;
-  assert.equal(loadsOf(pack, "aab").length, 1);
-  pack.getIndex = realIndex;
-});
-
 await ok("libraryDocsWhere answers the world's documents, then packDocsWhere over the seat's shelves, with `failed` carried", async () => {
   const bad = shelf({ docs: filler("a", 2), failLoad: true });
   const good = shelf({ line: "Sample Line", docs: filler("b", 1) });
@@ -375,34 +309,6 @@ await ok("libraryDocsWhere answers the world's documents, then packDocsWhere ove
   game.items = [];
 });
 
-await ok("registerLibraryWarm sets each type's ended mark and then the overall ended mark", async () => {
-  game.packs = [shelf({ docs: filler("a", 2) })];
-  performance.clearMarks();
-  await lib.registerLibraryWarm();
-  const at = (name) => {
-    const entries = performance.getEntriesByName(name, "mark");
-    assert.equal(entries.length, 1, `${name} set once`);
-    return entries[0].startTime;
-  };
-  assert.equal(WARM_MARK_ENDED, "acks-extras:libraryWarm:ended");
-  assert.equal(warmMarkEnded("Item"), "acks-extras:libraryWarm:Item:ended");
-  const ended = ["Item"].map((type) => at(warmMarkEnded(type)));
-  assert.ok(at(WARM_MARK_ENDED) >= Math.max(...ended), "the overall mark follows every warm type's");
-  for (const type of ["Actor", "JournalEntry", "RollTable"]) {
-    assert.equal(performance.getEntriesByName(warmMarkEnded(type), "mark").length, 0, `${type} is outside the warm, so it sets no mark`);
-  }
-  assert.equal(performance.getEntriesByName("acks-extras:libraryWarm:started", "mark").length, 1);
-});
-
-await ok("whenReady and warmLibrary set no ended mark", async () => {
-  game.packs = [shelf({ docs: filler("a", 2) })];
-  performance.clearMarks();
-  await lib.whenReady();
-  await lib.warmLibrary();
-  assert.equal(performance.getEntriesByName(WARM_MARK_ENDED, "mark").length, 0);
-  assert.equal(performance.getEntriesByName(warmMarkEnded("Item"), "mark").length, 0);
-});
-
 /** One shelf per document type, ids `<type><n>`, each type's documents distinct. */
 const fourShelves = () => {
   const make = (type, n = 2) => shelf({ type, docs: Array.from({ length: n }, (_, i) => source(`${type}${i}`, `${type} ${i}`, type === "Item" ? "ability" : "base")) });
@@ -411,32 +317,15 @@ const fourShelves = () => {
 };
 const wholeLoads = (pack) => pack.calls.getDocuments.filter((query) => !query?._id__in).length;
 
-await ok("WARM_TYPES is Item alone, and the Item warm names no sub-type as shipped", () => {
-  assert.deepEqual([...lib.WARM_TYPES], ["Item"]);
-  assert.deepEqual(shippedWarm, []);
-});
-
-await ok("the ready warm loads the Item shelves' warm sub-types by id and no Actor, RollTable or JournalEntry shelf", async () => {
+await ok("nothing loads at ready or on a read, and whenReady is the whole load of every shelf", async () => {
   const shelves = fourShelves();
   game.packs = Object.values(shelves);
-  await lib.registerLibraryWarm();
-  assert.equal(wholeLoads(shelves.Item), 0, "no whole Item shelf");
-  assert.deepEqual(shelves.Item.calls.getDocuments, [{ _id__in: ["Item0", "Item1"] }]);
-  assert.equal(shelves.Actor.calls.getDocuments.length, 0, "the Actor shelf is not warmed, whole or narrow");
-  assert.equal(shelves.Actor.size, 0);
-  assert.equal(wholeLoads(shelves.RollTable), 0, "the roll table shelf is not warmed");
-  assert.equal(wholeLoads(shelves.JournalEntry), 0, "the journal shelf is not warmed");
-  assert.equal(shelves.RollTable.size, 0);
-});
-
-await ok("whenReady loads the warm Item documents only, and warmLibrary is the same load", async () => {
-  const shelves = fourShelves();
-  game.packs = Object.values(shelves);
+  for (const type of lib.LIBRARY_TYPES) lib.libraryDocs(type);
+  await sleep(15);
+  assert.deepEqual(Object.values(shelves).map((pack) => pack.calls.getDocuments.length), [0, 0, 0, 0], "a read starts no load");
   await lib.whenReady();
-  assert.deepEqual(Object.entries(shelves).map(([type, pack]) => [type, pack.calls.getDocuments.length]), [["Item", 1], ["Actor", 0], ["JournalEntry", 0], ["RollTable", 0]]);
-  assert.equal(wholeLoads(shelves.Item), 0);
-  await lib.warmLibrary();
-  assert.equal(shelves.Item.calls.getDocuments.length, 1, "a warm shelf is not loaded again");
+  for (const pack of Object.values(shelves)) assert.equal(wholeLoads(pack), 1, `${pack.documentName} loaded once, whole`);
+  assert.equal(lib.libraryDocs("Item").length, 2, "a read after it is complete");
 });
 
 await ok("loadLibrary(types) loads only the types it is given", async () => {
@@ -475,9 +364,9 @@ await ok("a synchronous read of a cold RollTable or JournalEntry shelf answers w
   assert.equal(lib.byCookbookId("RollTable", "def.none"), null);
   await sleep(15);
   assert.equal(shelves.RollTable.calls.getDocuments.length, 0, "no load of any kind");
-  assert.equal(lib.libraryDocs("Item").length, 0, "a cold Item shelf still answers what is held");
+  assert.equal(lib.libraryDocs("Item").length, 0, "a cold Item shelf answers what is held");
   await sleep(15);
-  assert.equal(loadsOf(shelves.Item, "Item0").length, 1, "and still starts its own load");
+  assert.equal(shelves.Item.calls.getDocuments.length, 0, "and starts no load");
   assert.equal(lib.libraryDocs("RollTable").length, 0);
   await lib.loadLibrary(["RollTable"]);
   assert.equal(lib.libraryDocs("RollTable").length, 2, "an action's load makes the read whole");
