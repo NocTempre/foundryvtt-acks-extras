@@ -60,7 +60,7 @@ import {
   importWeapons, importArmor,
   importClasses, cookbookUpdateClasses, importTemplatePackages, importTraps, importSpells, importVariations, importVehicles, importMerchandise,
   cookbookImportJournals, cookbookImportPoiPlaces, cookbookImportMarketProfiles, cookbookImportFactions, cookbookImportRollTables, cookbookImportScenes, cookbookAudit, lastAudit, cookbookReimportShelf, reimportableShelves, cookbookReimportBook, reimportableBooks, cookbookReimportEntries,
-  cookbookImportAdventures, bookCensus, adventureShelf, placeMap, takeOutMaps, restoreMissing, cookbookReimportAdventure, adventureBooks, rebuildOptions, runRebuildPick,
+  cookbookImportAdventures, bookCensus, adventureShelf, placeMap, takeOutMaps, restoreMissing, clearUnused, cookbookReimportAdventure, adventureBooks, rebuildOptions, runRebuildPick,
   cookbookImportAdventureItems, cookbookImportBookArt, cookbookImportMagicItems, cookbookItemsProvider, cookbookImportLinks, cookbookReimportEverything,
 } from "./cookbook.mjs";
 import { registerGettingStartedSettings, runImportEverything, runImportStep, GM_STEPS, gettingStartedDismissed, SETTING_DISMISSED } from "./getting-started.mjs";
@@ -2727,6 +2727,8 @@ Hooks.once("ready", async () => {
     cookbookImportAdventures, bookCensus,
     /** Maps taken out of a book's Adventure into the world, and what a hand deletion took mended (GM seat). */
     takeOutMaps, restoreMissing,
+    /** The importer documents nothing uses and a stored Adventure can bring back: listed (`dryRun`, the default) or removed from the active Judge's seat. */
+    clearUnused,
     /** The Adventures tab's books with their maps (`adventureShelf`), and the map a place of the world is (`placeMap`). */
     adventureShelf, placeMap,
     /** An adventure book repaired in place as one unit, and the books it offers. */

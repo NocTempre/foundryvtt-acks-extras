@@ -189,6 +189,24 @@ export function adventureRefs(type, data, map) {
   return copy;
 }
 
+/**
+ * A copy of `data` with every reference slot emptied (the slots `refsOf` reads
+ * and `adventureRefs` rewrites): a uuid or actor id becomes "", a list becomes
+ * empty, and a link inside a text loses its uuid and keeps the text around it.
+ * Two copies of one document, one in world form and one as a library wrote it,
+ * then compare by what they say and not by where their links point. `data` is
+ * not changed.
+ */
+export function withoutRefs(type, data) {
+  const copy = JSON.parse(JSON.stringify(data ?? {}));
+  for (const [holder, key, form] of slotsOf(type, copy)) {
+    if (form === "list") holder[key] = [];
+    else if (form === "text") holder[key] = holder[key].replace(TEXT_LINK, (whole, at, attr) => whole.replace(at ?? attr, ""));
+    else holder[key] = "";
+  }
+  return copy;
+}
+
 /** What a region is drawn for: its quarter, by the place's cookbook id, or `indoors` for an indoor map's roof. */
 const placeOfRegion = (region) => {
   const cookbook = region?.flags?.[MODULE_ID]?.cookbook;

@@ -5,8 +5,8 @@
 > putting everything in the world, taking out only what is in use; and a clear
 > button that removes everything except maps with player characters present
 > and documents a player owns or can see. Nothing here is ruled beyond the
-> owner's answers below. Slices S0 to S4 are built on `topic/adventure-link`
-> and their text is cut from this file. When a remaining slice lands, its
+> owner's answers below. Slices S0 to S5 are built on `topic/adventure-link`
+> and `topic/adventure-restore`, and their text is cut from this file. When a remaining slice lands, its
 > rulings move into DECISIONS and its unbuilt rows into ROADMAP; when the last
 > slice lands, this file is deleted. Line numbers are from the tree of
 > 2026-11-04; cite symbols.
@@ -79,31 +79,13 @@ the migration; the clear refuses a document its book's ledger does not name.
 
 ## Clear Unused
 
-On the Tools tab beside Remove All Imports; it never touches a shelf, an
-Adventure, a template part or a materialized rules table.
-`clearUnused({dryRun})`, on the pattern of `pruneEmptyLocations({dryRun})`.
+On the Tools tab beside Remove All Imports. The list and the removal are built
+(`acksExtras.importer.clearUnused`); what is left is the window, which is S6's:
 
-- **May remove:** world Scenes, Actors, Items, JournalEntries and RollTables
-  that a book's Adventure carries, and their importer folders. Anything with
-  no shelf copy to restore from is kept, reason "no shelf copy".
-- **In use, kept:**
-  - a map with a token whose actor a non-GM user owns (party and group tokens
-    through their members; marker actors skipped), the active scene or a
-    connected player's viewed scene, a map with a combat, or a map the Judge
-    has worked on (question 2);
-  - an actor, item or table a non-GM user can see at LIMITED or more, or a
-    user's character; places that are vaults, markets or held by a domain;
-  - a journal with persisted OBSERVER or more on the entry or a page (a forced
-    show grants ownership only in memory and leaves no trace);
-  - everything a kept document names: `refsOf` slots, every token's actor on
-    a kept scene, combatants, group and party members, the parent-place chain.
-- **Guard:** the dry run lists every document by uuid in two groups, removed
+- **Guard:** the window lists every document by uuid in two groups, removed
   and kept with a reason; the confirm states counts per type; at confirm the
-  plan is recomputed and only what is in both the new plan and the shown list
-  goes; active GM seat only; scenes first, folders last; the result is
-  returned as uuids.
-- **Coming back:** Take out or Restore missing, under the same ids, followed by
-  the mirrors, the link pass and the controls pass.
+  plan is recomputed with the shown uuids as `only`, so only what is in both
+  the new plan and the shown list goes.
 
 ## Questions for the owner
 
@@ -132,13 +114,8 @@ design against the code of 2026-11-27. The batch built nothing of it. The
 rows went back to `deferred` with this section as what is left, sized for a
 phase session of its own.
 
-**The stored Adventure is the id ledger** (built, S1). Clear Unused matches
-by exact id against the stamp's `maps: [{recipe, scene, place, page}]` rows.
-S5 relies on it.
-
 | | Slice | Days |
 |---|---|---|
-| S5 | The in-use reader and `clearUnused({dryRun})` | 2 |
 | S6 | The clear (board B) | 1.5 |
 | S7 | Guide; this file deleted | 0.5 |
 
@@ -150,11 +127,7 @@ S5 relies on it.
 
 **Found on the re-read.**
 
-- Deleting a scene clears the `sceneUuid` of every place that pointed at it.
 - A zone on another book's map needs that book open.
-- Answer 2A's detector would misread the Regions the importer lays as a
-  Judge's work. Fog is a separate question.
-- A clear keeps twins.
 - The importer's TESTING recipe names `tools/live/importer-ax1.mjs`, which
   does not exist.
 
@@ -163,4 +136,7 @@ S5 relies on it.
 Whether a hook can act before core's teleport. Probed live (S0, a test node,
 Foundry 14.371): deleting a scene deletes its fog and combats in a world and
 not in a pack, and a Scene's embedded ids survive a round trip through a
-compendium. Everything else here is read from code and docs.
+compendium. The clear's reader ran as a dry run on a node: the query for a
+scene's fog returns without error where the world holds none, and whether a GM
+seat reads a player's saved fog is unproven. Everything else here is read from
+code and docs.
