@@ -10,8 +10,9 @@
  * figure is written here. The Climbing figure is the proficiency's own ladder
  * read at a level the caller names (`climbingFigure`): the member's, or the
  * assisting mountaineer's. Cat Burglary's two terms on a crossing are its own
- * imported rows too (`catBurglaryTerm`): what it adds on a balancing traverse,
- * and what the second throw that catches a fall costs.
+ * imported rows too: what it adds on a balancing traverse and what the second
+ * throw that catches a fall costs (`catBurglaryTerm`), and what it adds to the
+ * balance save (`catBurglarySaveTerm`).
  */
 import { hasCapability, itemHasCapability } from "../lib/capabilities.mjs";
 import { byCookbookId } from "../lib/library.mjs";
@@ -20,7 +21,7 @@ import { resolveLevelValue } from "../lib/vocab.mjs";
 import { skillThrow } from "../abilities/adventuring-throw.mjs";
 import { hasAbility } from "./formation-model.mjs";
 import { conditionBonus } from "./party-rolls.mjs";
-import { CLIMB_CHECK } from "./crossing-logic.mjs";
+import { BALANCE_SAVE, CLIMB_CHECK } from "./crossing-logic.mjs";
 
 /**
  * The `condition` each limitation row of Mountaineering carries, the module's
@@ -60,6 +61,20 @@ export const CAT_BURGLARY_ROWS = Object.freeze({ traverse: "balancing traverse",
  */
 export function catBurglaryTerm(actor, which) {
   const term = proficiencyTerm(actor, { ...PROFICIENCY_QUERIES.catBurglary, target: "proficiencyThrow", forWhat: CAT_BURGLARY_ROWS[which] });
+  return term && { ...term, bonus: term.standAside ? 0 : term.value };
+}
+
+/**
+ * What Cat Burglary adds to the balance save a hurt member on a ledge rolls,
+ * from the holder's own imported `save` row (`proficiencyTerm`, asked about the
+ * roll's own save): `null` where the actor holds none, else the term with
+ * `bonus` as the figure the save adds, null while the holder's row carries none
+ * and 0 where an Active Effect of the holder's own already writes it.
+ *
+ * @param {object} actor
+ */
+export function catBurglarySaveTerm(actor) {
+  const term = proficiencyTerm(actor, { ...PROFICIENCY_QUERIES.catBurglary, forWhat: BALANCE_SAVE });
   return term && { ...term, bonus: term.standAside ? 0 : term.value };
 }
 

@@ -44,7 +44,12 @@
  * `billCrossing` puts the slowest member's time, rounded up, on the party's clock
  * once, writing the whole rounds paid as the crossing's `rounds`. A jump, a swim,
  * a squeeze and the climb up spend none, and nothing is spent or billed while the
- * party is in a fight or its clock is paused. A crossing posts no damage: the card
+ * party is in a fight or its clock is paused. A member on a narrow or precarious
+ * ledge who has thrown and is not across or fell owes a balance save once hurt:
+ * the record's `balance.due`, put there by `markBalanceDue` (the hit-point hook of
+ * `crossing-driver.mjs`, or the Judge's own press), blocks a player's throw, warns
+ * a Judge's and is left by Throw all; `balanceFor` rolls core's Paralysis save and
+ * a failed one marks the member fell, keeping the save in `balance.last`. A crossing posts no damage: the card
  * reports a fall's distance and dice and touches no hit points. A player's client never writes or rolls: its press is relayed
  * (`player-requests.mjs`, kind `crossing`) and the GM client answers it with
  * `throwFor` read for a player's seat.
@@ -59,15 +64,15 @@ import { standsAs } from "./deployment.mjs";
 import { WATER, holdsSwimming, ownSwimSpeed, rescueStone, swimmingTerm, waterPenaltySteps } from "./swimming.mjs";
 import { chokepointFeet, contortionismTerm, escapeFeet, holdsContortionism, squeezeBotched } from "./squeezing.mjs";
 import { PACE_RATE_TABLE, paceTableOf } from "./climb-pace.mjs";
-import { settlePrompts } from "./crossing-prompt.mjs";
+import { postBalancePrompt, settlePrompts } from "./crossing-prompt.mjs";
 import { PARTY_CHECKS, citedSource, partText, resolveCheck } from "./party-rolls.mjs";
 import { OBSTACLES, adventuringTarget, liftedFall, outcomeProvenance, outcomeWords, readThrow, stretchFeet } from "./obstacles.mjs";
 import { acrobaticsTerm, fallFigures, jumpAt, jumpDistance, jumpFaces, shortfallDie } from "./jumping.mjs";
-import { catBurglaryTerm, climbingFigure, holdsCatBurglary, holdsMountaineering, mountaineeringOf } from "./mountaineering.mjs";
+import { catBurglaryTerm, catBurglarySaveTerm, climbingFigure, holdsCatBurglary, holdsMountaineering, mountaineeringOf } from "./mountaineering.mjs";
 import {
-  CLIMB_CHECK, CROSSING_STATUSES, DROWNING, ESCAPES, FOOTINGS, FOOTING_STATE, HANGING, LANDING, SETTLED, STALLED, STUCK, SWIMMING, WIGGLE_SAVE, climbUpRow, crossingHeld, crossingOfHolder,
-  fallFromClimb, fallFromDepth, haulStep, heldAfter, isHanging, jumpResult, jumpRow, landingOutcome, landingRow, memberRow, rescueIsCircumstance, rescueRefusal, stepMember, swimRow,
-  swimThrowStep, withFooting, escapeStep, monsterStone, squeezeRow, squeezeThrowStep, paceStep, crossingElapsed, pressRate, pressRounds, roundsDue, timedStep,
+  BALANCE_SAVE, CLIMB_CHECK, CROSSING_STATUSES, DROWNING, ESCAPES, FOOTINGS, FOOTING_STATE, HANGING, LANDING, SETTLED, STALLED, STUCK, SWIMMING, WIGGLE_SAVE, climbUpRow, crossingHeld, crossingOfHolder,
+  balanceOwed, balanceRow, balanceStep, fallFromClimb, fallFromDepth, haulStep, heldAfter, isHanging, jumpResult, jumpRow, landingOutcome, landingRow, memberRow, rescueIsCircumstance, rescueRefusal, stepMember, swimRow,
+  swimThrowStep, TRAVERSES, withFooting, escapeStep, monsterStone, squeezeRow, squeezeThrowStep, paceStep, crossingElapsed, pressRate, pressRounds, roundsDue, timedStep,
 } from "./crossing-logic.mjs";
 import { setupKeysOf } from "./hazard-logic.mjs";
 import { BOOK_TO_RELEASED_SAVES } from "../lib/actor-compat.mjs";
@@ -1591,6 +1596,11 @@ async function rollStretch(formation, crossing, seen, { record, fallOf, row = se
   const fall = stepped.state === "fell" ? fallOf() : null;
   const timed = spend ? pressTiming(formation, crossing, seen, { record, row, read, stepped }) : null;
   if (!(await writeMemberStep(formation, crossing.id, actorId, timed ? { ...stepped, ...timed } : stepped))) return { ok: false, refused: "stale" };
+  // A Judge who throws over a due balance save puts it off: the record loses it and the Judges' waiting card says so.
+  if (record?.balance?.due === true) {
+    await writeMemberPatches(formation, crossing.id, [{ id: actorId, unset: ["balance.due"] }]);
+    await settlePrompts(crossing.id, actorId, loc("crossing.balance.passedOver"));
+  }
   if (hold) {
     const wanted = heldAfter({ state: stepped.state, vulnerable: read.vulnerable });
     const bodies = carriersOf(seen.member);
@@ -2303,6 +2313,168 @@ async function postLanding(formation, seen, outcome) {
     speaker: { alias: formation.name },
   });
   return { ok: true, message, outcome };
+}
+
+/* -------------------------------------------- */
+/*  The balance save on a ledge                 */
+/* -------------------------------------------- */
+
+/**
+ * One member's balance save for a seat: `balanceRow` over the member's record,
+ * the figure the sheet holds for the save and the Cat Burglary row's term where
+ * the member holds the proficiency, read once. A Judge's seat reads it for a
+ * Judge; a relayed press reads it for a player who owns the member.
+ */
+function balanceOf(entry, crossing, { judge = true } = {}) {
+  const { actor, member } = entry;
+  const term = holdsCatBurglary(actor) ? catBurglarySaveTerm(actor) : null;
+  const key = saveKeyOf({ save: BALANCE_SAVE });
+  const base = actor.system?.saves?.[key]?.value == null ? null : saveSpec(actor, key, { magical: false }).target;
+  return balanceRow({ member: crossing.members?.[member.actorId] ?? null, seat: { judge, owns: true }, standing: standingOf(member, actor), term, base });
+}
+
+/**
+ * The balance save's working as a tooltip: its name and the figure the sheet
+ * holds, the Cat Burglary row's term where the member holds the proficiency (the
+ * figure it adds, a note that the save already holds it, or that the row carries
+ * none), then the page of the procedure and the page the proficiency is
+ * imported from. The page alone where the sheet holds no figure.
+ */
+export function balanceTooltip(row) {
+  const { term } = row;
+  const page = [spelunkingRef(), term?.cite].filter(Boolean);
+  if (row.base === null) return page.join(" · ");
+  const parts = [loc("crossing.balance.tip.save", { save: saveName({ save: BALANCE_SAVE }), base: row.base })];
+  if (term) {
+    if (row.bonus) parts.push(loc("crossing.tip.landingTerm", { name: term.label, bonus: signed(row.bonus) }));
+    else if (term.value !== null) parts.push(loc("crossing.tip.termApplied", { name: term.label }));
+    else parts.push(loc("crossing.tip.noTerm", { name: term.label }));
+  }
+  return [...parts, ...page].join(" · ");
+}
+
+/**
+ * Put a member's balance save due and tell the Judges, from a GM client: the
+ * record takes `balance.due` and a card with one Save button goes to the Judges
+ * alone. Nothing rolls and no hit point is read or written. Run by the hit-point
+ * hook for a member of a narrow or precarious ledge who was hurt, and by the
+ * Judge's own "Took damage" press for damage the hook cannot see.
+ *
+ * @param {object} formation
+ * @param {string} actorId the member's actor id
+ * @param {object} [o]
+ * @param {string|null} [o.crossingId] the crossing the caller saw; null skips the check
+ * @returns {Promise<{ok: boolean, refused?: string, message?: object}>}
+ *   `refused` is `notGM`, `closed`, `stale`, `member`, `notLedge`, `notThrown`, `settled` or `alreadyDue`
+ */
+export async function markBalanceDue(formation, actorId, { crossingId = null } = {}) {
+  if (!game.user.isGM) return { ok: false, refused: "notGM" };
+  const crossing = readCrossing(formation);
+  if (!crossing) return { ok: false, refused: "closed" };
+  if (crossingId !== null && crossingId !== crossing.id) return { ok: false, refused: "stale" };
+  const entry = crossingMembers(formation).find((e) => e.member.actorId === actorId);
+  if (!entry) return { ok: false, refused: "member" };
+  if (!Object.hasOwn(OBSTACLES, crossing.kind)) return { ok: false, refused: "notLedge" };
+  const { row } = rowFor(formation, crossing, entry, { judge: true });
+  const record = crossing.members?.[actorId] ?? null;
+  const kind = row.effective ?? crossing.kind;
+  if (!balanceOwed({ kind, member: record })) {
+    if (!TRAVERSES.includes(kind)) return { ok: false, refused: "notLedge" };
+    if (SETTLED.includes(record?.state)) return { ok: false, refused: "settled" };
+    return { ok: false, refused: record?.balance?.due === true ? "alreadyDue" : "notThrown" };
+  }
+  if (!(await writeMemberPatches(formation, crossing.id, [{ id: actorId, set: { "balance.due": true } }]))) return { ok: false, refused: "stale" };
+  const balance = balanceOf(entry, { ...crossing, members: { ...crossing.members, [actorId]: { ...record, balance: { ...record.balance, due: true } } } });
+  const message = await postBalancePrompt({
+    actor: entry.actor, alias: formation.name, formationId: formation.id, crossingId: crossing.id, actorId,
+    target: balance.target, targetTip: balanceTooltip(balance), balance: { kind: kindLabel(kind) },
+  });
+  return { ok: true, message };
+}
+
+/** The card for a made or failed balance save: the total against the figure, where it leaves the member, and a failed one's fall, reported and never applied. */
+function balanceCard({ seen, row, roll, natural, success, fall }) {
+  const { actor } = seen;
+  const foot = [];
+  if (row.warn) foot.push(loc("crossing.card.overRefusal", { reason: refusalText(seen.row.refusal, actor) || loc("crossing.card.overRefusalBare") }));
+  if (fall) foot.push(fallWords(fall, true));
+  return renderRollCard({
+    title: loc("crossing.balance.card.resultTitle"),
+    subtitle: actor.name,
+    note: spelunkingRef(),
+    sections: [{
+      rows: [{
+        name: actor.name,
+        total: roll.total,
+        target: row.target,
+        targetTooltip: balanceTooltip(row),
+        detail: loc("crossing.card.botch", { natural }),
+        outcome: loc(success ? "crossing.balance.outcome.holds" : "crossing.balance.outcome.falls"),
+        emphasis: success ? "success" : "failure",
+      }],
+    }],
+    footnote: foot.join(" · "),
+  });
+}
+
+/**
+ * Roll one member's balance save, from a GM client: the system's own `rollSave`
+ * for the Paralysis save, whose dialog and card are the system's, with the Cat
+ * Burglary row's term held on the figure the roll reads (`withSaveShift`). The
+ * total is read against the figure: a made save puts the save off; a failed one
+ * marks the member fallen, releases what the crossing held on them, and the card
+ * to the Judges reports the fall from the crossing's depth with the hit points
+ * unchanged. No second throw catches it. The record is written while the
+ * crossing still stands, and the member's waiting card is settled. The save
+ * rolls where the Judge would be warned only for a Judge's seat; a relayed
+ * press (`judge` false) is refused there.
+ *
+ * @param {object} formation
+ * @param {string} actorId the member's actor id
+ * @param {object} [o]
+ * @param {Event|null} [o.event] the press, so the system's skip-dialog key reads from it
+ * @param {boolean} [o.judge] the row is read for a Judge; false for a relayed player's press
+ * @param {string|null} [o.crossingId] the crossing the requester saw; null skips the check
+ * @param {Function|null} [o.beforeRoll] awaited once every check has passed, before the roll
+ * @returns {Promise<{ok: boolean, refused?: string, message?: object, success?: boolean, fall?: object|null}>}
+ *   `refused` is `notGM`, `closed`, `stale`, `member`, `notLedge`, `notDue`, `noCell`, `busy`, `cancelled`,
+ *   `absence` (a figure was never imported) or the row's refusal reason
+ */
+export async function balanceFor(formation, actorId, { event = null, judge = true, crossingId = null, beforeRoll = null } = {}) {
+  if (!game.user.isGM) return { ok: false, refused: "notGM" };
+  const crossing = readCrossing(formation);
+  if (!crossing) return { ok: false, refused: "closed" };
+  if (crossingId !== null && crossingId !== crossing.id) return { ok: false, refused: "stale" };
+  const entry = crossingMembers(formation).find((e) => e.member.actorId === actorId);
+  if (!entry) return { ok: false, refused: "member" };
+  if (!Object.hasOwn(OBSTACLES, crossing.kind)) return { ok: false, refused: "notLedge" };
+  const seen = { ...entry, ...rowFor(formation, crossing, entry, judge ? { judge: true } : { judge: false, owns: true }) };
+  const row = balanceOf(entry, crossing, { judge });
+  if (!row.can) return { ok: false, refused: row.refusal?.cls === "absence" ? "absence" : row.refusal?.reason ?? "member" };
+  const key = `${crossing.id}:${actorId}`;
+  if (inFlight.has(key)) return { ok: false, refused: "busy" };
+  if (row.warn) ui.notifications.warn(refusalText(row.refusal, seen.actor) || loc("crossing.card.overRefusalBare"));
+  inFlight.add(key);
+  try {
+    await beforeRoll?.();
+    const saveKey = saveKeyOf({ save: BALANCE_SAVE });
+    const roll = await withSaveShift(seen.actor, saveKey, -row.bonus, () => seen.actor.rollSave(saveKey, { event }));
+    if (!roll) return { ok: false, refused: "cancelled" };
+    const natural = roll.dice?.[0]?.results?.[0]?.result ?? roll.dice?.[0]?.total ?? roll.total;
+    const success = roll.total >= row.target;
+    if (!(await writeMemberPatches(formation, crossing.id, [{ id: actorId, ...balanceStep({ success, natural, total: roll.total, target: row.target }) }]))) return { ok: false, refused: "stale" };
+    // A failed save leaves the ledge: what the crossing held on the member comes off.
+    if (!success) await syncHeld(carriersOf(seen.member), crossing.id, []);
+    const fall = success ? null : fallFromDepth(crossing.depth);
+    const message = await postToJudges({
+      content: balanceCard({ seen, row, roll, natural, success, fall }),
+      speaker: { alias: formation.name },
+    });
+    await settlePrompts(crossing.id, actorId, loc("crossing.balance.line", { total: roll.total, target: row.target, outcome: loc(success ? "crossing.balance.outcome.holds" : "crossing.balance.outcome.falls") }));
+    return { ok: true, message, success, fall };
+  } finally {
+    inFlight.delete(key);
+  }
 }
 
 /* -------------------------------------------- */

@@ -1034,8 +1034,8 @@ history at 53dff726.
 
 **Status as of 2026-11-28:**
 - Landed: S1 to S9, S11 to S19, U0 to U3, U14 to U16, U20 and §7's rows 2 to 4.
-- Built on `topic/dungeon-crossing`, not landed or walked: S20, S24.
-- Parked and unbuilt: S25 (below).
+- Built on `topic/dungeon-crossing`, not landed or walked: S20, S24, S25a.
+- Parked and unbuilt: S25b (below).
 - Not started: §7 rows 5 to 10, Phase 3b (U5 to U13), U17, S21 to S23, S27, S28.
 
 **Owner words that rule, and are in no DECISIONS file.**
@@ -1117,29 +1117,15 @@ here and in ROADMAP §1's rows, so next week's phase starts from this.
 
 | Slice | Tree | Visible | Scope |
 |---|---|---|---|
-| S25a, S25b | topic | Balance | The HP-fall hook, the balance record, the save path, then the surface (OQ-B). |
+| S25b | topic | Balance | The surface (OQ-B). |
 
 Every slice edits `crossing.mjs`, so the slices run one after another.
 
-#### S25 brief (architect)
+#### S25b brief (architect)
 
-**S25 (B9; OQ-B).**
-- **Hook.** Widen and export `lib/status-effects.mjs` `notePriorHp` as
-  `onHpFall(handler, {where})`.
-  - `equipment/overlays/mounted.mjs` drops its own `markHpFall` and joins it,
-    which adds the mounted walk.
-- **When it fires.** A member on a narrow or precarious ledge who has thrown
-  and is not settled gets `balance: {due: true}`, and the Judges get a card.
-  - A Judge-only "Took damage" press sets the same thing.
-  - Nothing rolls by itself.
-- **While a save is due:** Throw blocks a player and warns a Judge, and Throw
-  for all skips the member.
-- **The save.** Core's Paralysis save through `withSaveShift` (`crossing.mjs`),
-  plus the Cat
-  Burglary term, read once by `lib/typed-modifiers.mjs` `proficiencyTerm`
-  with `PROFICIENCY_QUERIES.catBurglary` and the roll's own save as `forWhat`
-  (the query ships with no caller; `jumping.mjs` `acrobaticsTerm` is the
-  pattern).
-  - A failed save marks the member fallen.
-  - The fall comes from the crossing's depth. It is reported, not applied.
+**S25b (B9; OQ-B).** The row and the press over S25a's `markBalanceDue`,
+`balanceFor` and `balanceRow`, as the Balance board draws them.
+- A Judge-only "Took damage" press puts a save due (`markBalanceDue`).
+- The "Balance save due" chip and the Save button on a due row, for the
+  member's owner; a player's press is relayed (`judge: false`).
 

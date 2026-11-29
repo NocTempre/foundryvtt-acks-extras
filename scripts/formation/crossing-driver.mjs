@@ -20,16 +20,20 @@
  * A turn that is a step back, or the tracker re-sorting, does neither, and the
  * stamps on the member's record (`promptedAt`, `drownedAt`, `thrownAt`) keep a
  * round from being acted on twice. Outside a fight nothing counts.
+ *
+ * Beside the turns, a fall of a member's hit points on a ledge puts their balance
+ * save due (`onMemberHurt`), in a fight or out of one.
  */
 import { MODULE_ID } from "./constants.mjs";
 import { standsAs } from "./deployment.mjs";
 import { getFormation, getFormations } from "./formation-model.mjs";
 import { DROWNING, ESCAPES, SQUEEZING, STUCK, SWIMMING, notLater, sameTurn, swimTick } from "./crossing-logic.mjs";
 import {
-  SQUEEZE_KIND, SWIM_KIND, crossingMembers, readCrossing, rowFor, squeezeTargetTip, swimTargetTip, throwFor, writeMemberPatches,
+  SQUEEZE_KIND, SWIM_KIND, balanceFor, crossingMembers, markBalanceDue, readCrossing, rowFor, squeezeTargetTip, swimTargetTip, throwFor, writeMemberPatches,
 } from "./crossing.mjs";
-import { PROMPT_ACTION, postPrompt } from "./crossing-prompt.mjs";
+import { BALANCE_STEP, PROMPT_ACTION, postPrompt } from "./crossing-prompt.mjs";
 import { requestCrossingThrow } from "./player-requests.mjs";
+import { onHpFall } from "../lib/status-effects.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { elementOf, isPrimaryGM, makeLoc } from "../lib/util.mjs";
@@ -131,11 +135,19 @@ export async function onTurnChange(combat, prior, current, { primary = isPrimary
  *
  * @returns {Promise<{ok: boolean, refused?: string}>}
  */
-export async function pressPrompt({ formationId, crossingId, actorId, step = null }) {
+export async function pressPrompt({ formationId, crossingId, actorId, step = null, event = null }) {
   const formation = getFormation(formationId);
   const crossing = formation ? readCrossing(formation) : null;
   if (!crossing) return { ok: false, refused: "closed" };
   if (crossing.id !== crossingId) return { ok: false, refused: "stale" };
+  // A balance-save card goes to the Judges alone, so its press is a Judge's own.
+  if (step === BALANCE_STEP) {
+    if (!game.user.isGM) return { ok: false, refused: "notGM" };
+    const saved = await balanceFor(formation, actorId, { crossingId, event });
+    const said = `ACKS-FORMATION.crossing.refusal.${saved.refused}`;
+    if (!saved.ok && game.i18n.has(said)) ui.notifications.warn(game.i18n.localize(said));
+    return saved;
+  }
   if (!game.user.isGM) return requestCrossingThrow(formation, actorId, step);
   const result = await throwFor(formation, actorId, { crossingId, step });
   const key = `ACKS-FORMATION.crossing.refusal.${result.refused}`;
@@ -151,7 +163,7 @@ export function bindPromptCard(html) {
     button.addEventListener("click", (event) => {
       event.preventDefault();
       button.disabled = true;
-      pressPrompt({ formationId: button.dataset.formationId, crossingId: button.dataset.crossingId, actorId: button.dataset.actorId, step: button.dataset.step || null })
+      pressPrompt({ formationId: button.dataset.formationId, crossingId: button.dataset.crossingId, actorId: button.dataset.actorId, step: button.dataset.step || null, event })
         .then((result) => { if (!result?.ok) button.disabled = false; })
         .catch((err) => {
           button.disabled = false;
@@ -161,12 +173,36 @@ export function bindPromptCard(html) {
   }
 }
 
+/**
+ * A member's hit points fell: on the primary GM's client, each open obstacle
+ * crossing that holds the actor as a member of a narrow or precarious ledge who
+ * has thrown puts the member's balance save due and tells the Judges
+ * (`markBalanceDue`). Nothing rolls. A member the crossing owes nothing is left
+ * alone, and so is one whose save is already due, which a second blow does not
+ * prompt again.
+ *
+ * @param {object} actor the creature whose hit points fell
+ * @returns {Promise<string[]>} the formation ids whose crossing marked the member due
+ */
+export async function onMemberHurt(actor) {
+  const marked = [];
+  for (const formation of Object.values(getFormations())) {
+    const crossing = readCrossing(formation);
+    if (!crossing || !crossingMembers(formation).some((e) => e.member.actorId === actor.id)) continue;
+    const out = await markBalanceDue(formation, actor.id, { crossingId: crossing.id });
+    if (out.ok) marked.push(formation.id);
+  }
+  return marked;
+}
+
 let registered = false;
 
-/** Register the driver's two hooks. Once, at `init`. */
+/** Register the driver's hooks. Once, at `init`. */
 export function registerCrossingDriver() {
   if (registered) return;
   registered = true;
+  // Said once for the table, whoever dealt the damage: the primary GM's client alone.
+  onHpFall((actor) => void onMemberHurt(actor).catch((err) => console.error(`${MODULE_ID} | a hurt member's balance save could not be put due`, err)), { where: () => isPrimaryGM() });
   Hooks.on("combatTurnChange", (combat, prior, current) => onTurnChange(combat, prior, current)
     .catch((err) => console.error(`${MODULE_ID} | a swimmer's turn could not be driven`, err)));
   Hooks.on("renderChatMessageHTML", (_message, html) => bindPromptCard(html));

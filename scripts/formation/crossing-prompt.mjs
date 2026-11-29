@@ -1,7 +1,9 @@
 /* global game, ChatMessage */
 /**
  * The crossing's prompt card: what the swim crossing posts at a swimmer's turn in
- * a fight, with one Throw button, and what it keeps once the throw is made.
+ * a fight, with one Throw button, and what it keeps once the throw is made. A
+ * ledge's balance-save card (`postBalancePrompt`) is the same card with one Save
+ * button, whispered to the Judges alone.
  *
  * The card is whispered to the member's owners and the Judges. It carries the
  * crossing, the member and the turn it was posted for under
@@ -13,7 +15,7 @@
  */
 import { MODULE_ID } from "./constants.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
-import { judgesAndOwners, makeLoc } from "../lib/util.mjs";
+import { gmIds, judgesAndOwners, makeLoc } from "../lib/util.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
 
@@ -22,6 +24,9 @@ export const PROMPT_FLAG = "crossingPrompt";
 
 /** The `data-action` of the card's Throw button. */
 export const PROMPT_ACTION = "crossingPromptThrow";
+
+/** The `step` a balance-save card's button names, in place of a squeezer's way out. */
+export const BALANCE_STEP = "balance";
 
 /**
  * The prompt card's HTML for a member's turn. With `result` the button is gone
@@ -38,9 +43,22 @@ export const PROMPT_ACTION = "crossingPromptThrow";
  * @param {string} [o.targetKey] the lang key of the note that names the target, whose `{target}` is filled
  * @param {string[]|null} [o.steps] the ways out a stuck squeezer is offered, one button each, in place of the single Throw
  * @param {number} [o.tries] escapes already tried, for a stuck squeezer's card
+ * @param {{kind: string}|null} [o.balance] a ledge's balance-save card, `kind` the ledge's label: the one Save button, `step` "balance"
  */
-export function promptCard({ name, formationId, crossingId, actorId, target, targetTip, result = null, targetKey = "crossing.prompt.target", steps = null, tries = 0 }) {
+export function promptCard({ name, formationId, crossingId, actorId, target, targetTip, result = null, targetKey = "crossing.prompt.target", steps = null, tries = 0, balance = null }) {
   const data = { formationId, crossingId, actorId };
+  if (balance) {
+    return renderRollCard({
+      title: loc("crossing.balance.card.title", { name }),
+      note: target === null ? loc("crossing.balance.card.kind", { kind: balance.kind }) : loc("crossing.balance.card.target", { kind: balance.kind, target }),
+      noteTooltip: targetTip,
+      empty: result ?? loc("crossing.balance.card.waiting"),
+      footnote: loc("crossing.balance.card.meta", { name }),
+      buttons: result === null
+        ? [{ action: PROMPT_ACTION, label: loc("crossing.balance.save"), icon: "fa-solid fa-dice-d20", data: { ...data, step: BALANCE_STEP }, tooltip: loc("crossing.balance.saveFor", { name }) }]
+        : [],
+    });
+  }
   let buttons = [];
   if (result === null) {
     buttons = steps
@@ -95,6 +113,33 @@ export async function postPrompt({ actor, combatId, round, alias, ...card }) {
   });
 }
 
+/**
+ * Post a member's balance-save card to the Judges alone: the member's owners are
+ * not told, and nothing on it rolls by itself. The card is a prompt card with
+ * `balance` kept in its flag, so a save made from the card or from the row finds
+ * it (`settlePrompts`).
+ *
+ * @param {object} o the same fields as `promptCard`, less `result`, and:
+ * @param {object} o.actor the member's actor
+ * @param {string} o.alias the speaker's name on the card
+ * @param {{kind: string}} o.balance the ledge's label
+ * @returns {Promise<ChatMessage>}
+ */
+export async function postBalancePrompt({ actor, alias, balance, ...card }) {
+  return ChatMessage.create({
+    content: promptCard({ name: actor.name, balance, ...card }),
+    whisper: gmIds(),
+    speaker: { alias },
+    flags: {
+      [MODULE_ID]: {
+        [PROMPT_FLAG]: {
+          formationId: card.formationId, crossingId: card.crossingId, actorId: card.actorId, target: card.target, targetTip: card.targetTip, balance,
+        },
+      },
+    },
+  });
+}
+
 /** The prompt cards of a crossing for a member that are still waiting for their throw. */
 export function openPrompts(crossingId, actorId) {
   return [...(game.messages ?? [])].filter((message) => {
@@ -119,7 +164,7 @@ export async function settlePrompts(crossingId, actorId, result) {
     const name = game.actors?.get?.(actorId)?.name ?? "";
     await message.update({
       content: promptCard({ name, formationId: flag.formationId, crossingId, actorId, target: flag.target ?? null, targetTip: flag.targetTip ?? "", result,
-        ...(flag.targetKey ? { targetKey: flag.targetKey } : {}), ...(flag.steps ? { steps: flag.steps, tries: flag.tries ?? 0 } : {}),
+        ...(flag.targetKey ? { targetKey: flag.targetKey } : {}), ...(flag.steps ? { steps: flag.steps, tries: flag.tries ?? 0 } : {}), ...(flag.balance ? { balance: flag.balance } : {}),
       }),
       [`flags.${MODULE_ID}.${PROMPT_FLAG}.settled`]: true,
     });

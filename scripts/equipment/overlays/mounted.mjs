@@ -1,4 +1,4 @@
-/* global game, Hooks, ChatMessage, foundry */
+/* global game, Hooks, ChatMessage */
 /**
  * Overlay: mounted combat (RR p. 308; equipment RULES.md §15).
  * Gated by the `overlayMounted` world setting. The lib's attachment layer
@@ -20,11 +20,12 @@
  * See docs/equipment/DECISIONS.md, "The mounted overlay ships its structure; the numbers wait".
  */
 import { overlayGate } from "../settings.mjs";
-import { MODULE_ID, SETTINGS } from "../constants.mjs";
+import { SETTINGS } from "../constants.mjs";
 import { POST_ATTACK_HOOK } from "../../lib/patches/attack-throw.mjs";
 import { mountOf, riderOf } from "../../lib/mount.mjs";
 import { abilityRank } from "../../lib/capabilities.mjs";
-import { gmIds, isPrimaryGM, numOrNull } from "../../lib/util.mjs";
+import { onHpFall } from "../../lib/status-effects.mjs";
+import { gmIds, isPrimaryGM } from "../../lib/util.mjs";
 import { SIZES } from "../../monsters/config.mjs";
 
 /** Whether the `overlayMounted` world setting is on. */
@@ -136,25 +137,8 @@ async function whisperSave(rider, mount, reasonKey) {
   });
 }
 
-/** The operation key under which a pre-update tells the update that hit points fell. */
-const HP_FELL = "mountedHpFell";
-
-/**
- * Before an actor's update: mark the operation when it lowers the hit points.
- * The earlier value exists only here, and only on the client making the
- * change; the mark travels with the operation to every client.
- */
-function markHpFall(actor, changed, options) {
-  if (!overlayEnabled()) return;
-  const next = numOrNull(foundry.utils.getProperty(changed, "system.hp.value"));
-  const prior = numOrNull(actor?.system?.hp?.value);
-  if (next == null || prior == null || next >= prior) return;
-  options[MODULE_ID] = { ...options[MODULE_ID], [HP_FELL]: true };
-}
-
-/** After a marked update: the save either half's damage costs, said by the primary GM's client alone. */
-function promptOnHpFall(actor, _changed, options) {
-  if (!options?.[MODULE_ID]?.[HP_FELL] || !overlayEnabled() || !isPrimaryGM()) return;
+/** After a fall of hit points: the save either half's damage costs, said by the primary GM's client alone. */
+function promptOnHpFall(actor) {
   const asRider = mountOf(actor) ? { rider: actor, mount: mountOf(actor) } : null;
   const asMount = riderOf(actor) ? { rider: riderOf(actor), mount: actor } : null;
   const pair = asRider ?? asMount;
@@ -185,14 +169,10 @@ export function registerMountedOverlay() {
     }
   });
 
-  // On damage to either half of the pair. A pre-update runs only on the
-  // client making the change, so it marks the fall; the update reaches every
+  // On damage to either half of the pair. The hit-point listener reaches every
   // client, and only the primary GM's speaks, so the prompt is said once
-  // whoever dealt the damage. A token actor's update runs the actor's
-  // pre-update; a write to its ActorDelta document runs the delta's.
-  Hooks.on("preUpdateActor", markHpFall);
-  Hooks.on("preUpdateActorDelta", (delta, changed, options) => markHpFall(delta?.syntheticActor, changed, options));
-  Hooks.on("updateActor", promptOnHpFall);
+  // whoever dealt the damage.
+  onHpFall(promptOnHpFall, { where: () => overlayEnabled() && isPrimaryGM() });
 }
 
 /**

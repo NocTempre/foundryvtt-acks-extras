@@ -969,7 +969,7 @@ function onInitiativeRolled(combat) {
 /*  States lost before they end                  */
 /* -------------------------------------------- */
 
-/** The operation key under which a pre-update tells the update that hit points fell. */
+/** The operation key under which a pre-update tells the update that hit points fell, with the figures either side. */
 const HP_FELL = "hpFell";
 
 /** The loss in flight, by the losing actor's uuid: `{cause, ids}` for as long as `loseStates` is lifting. */
@@ -1049,17 +1049,60 @@ async function loseOnFailedSave(actor, rolled, target) {
   }
 }
 
+/** The listeners `onHpFall` holds, each `{handler, where}`. */
+const HP_FALL_LISTENERS = [];
+
+/** Whether the hit-point hooks that feed `HP_FALL_LISTENERS` are on yet. */
+let hpFallHooked = false;
+
 /**
- * Before an actor's update: mark the operation when it lowers the hit points
- * of a creature with a state or a record damage costs. The earlier value
- * exists only here.
+ * Before an actor's update: mark the operation when it lowers the hit points.
+ * The earlier value exists only here, on the client making the change; the
+ * mark travels with the operation to every client.
  */
 function notePriorHp(actor, changed, options) {
   const next = numOrNull(changed?.system?.hp?.value ?? changed?.["system.hp.value"]);
   const prior = numOrNull(actor?.system?.hp?.value);
   if (next == null || prior == null || next >= prior) return;
-  if (!lostTo(actor.statuses, "damage").length && !endedBy(actor.effects, "damage").length) return;
-  options[MODULE_ID] = { ...options[MODULE_ID], [HP_FELL]: true };
+  options[MODULE_ID] = { ...options[MODULE_ID], [HP_FELL]: { prior, next } };
+}
+
+/** After a marked update, on every client: each listener whose `where` admits the fall is handed it. */
+function runHpFall(actor, _changed, options, userId) {
+  const fell = options?.[MODULE_ID]?.[HP_FELL];
+  if (!fell) return;
+  const fall = { prior: fell.prior, next: fell.next, userId };
+  for (const { handler, where } of HP_FALL_LISTENERS) {
+    try {
+      if (where(actor, fall)) handler(actor, fall);
+    } catch (err) {
+      console.error(`${MODULE_ID} | a hit-point listener failed for ${actor?.name}`, err);
+    }
+  }
+}
+
+/**
+ * Listen for a creature's hit points falling: the one pre-update mark and the
+ * one update hook every feature shares, a token actor's delta included. The
+ * handler runs on every client after the update, so the listener says which
+ * client acts through `where`: it is given the actor and `{prior, next,
+ * userId}` (the earlier and later hit points, and the user who made the change)
+ * and answers whether `handler(actor, {prior, next, userId})` runs. A client
+ * making the change tests `userId === game.user.id`; a prompt said once for the
+ * table tests `isPrimaryGM()`. May be called before or after the status hooks
+ * are installed.
+ *
+ * @param {Function} handler
+ * @param {{where?: Function}} [o]
+ */
+export function onHpFall(handler, { where = () => true } = {}) {
+  HP_FALL_LISTENERS.push({ handler, where });
+  if (hpFallHooked) return;
+  hpFallHooked = true;
+  Hooks.on("preUpdateActor", notePriorHp);
+  // A token actor's update runs preUpdateActor; a write to its ActorDelta document runs the delta's.
+  Hooks.on("preUpdateActorDelta", (delta, changed, options) => notePriorHp(delta?.syntheticActor, changed, options));
+  Hooks.on("updateActor", runHpFall);
 }
 
 /**
@@ -1078,12 +1121,9 @@ async function loseToDamage(actor) {
 
 /** Listen for what takes a state away early: damage, an attack made, and a token moved out of its turn. */
 function registerLosses() {
-  Hooks.on("preUpdateActor", notePriorHp);
-  // A token actor's update runs preUpdateActor; a write to its ActorDelta document runs the delta's.
-  Hooks.on("preUpdateActorDelta", (delta, changed, options) => notePriorHp(delta?.syntheticActor, changed, options));
-  Hooks.on("updateActor", (actor, _changed, options, userId) => {
-    if (userId !== game.user?.id || !options?.[MODULE_ID]?.[HP_FELL]) return;
-    void loseToDamage(actor);
+  // The client that made the change takes away what damage costs, and only a creature with something to lose.
+  onHpFall((actor) => void loseToDamage(actor), {
+    where: (actor, { userId }) => userId === game.user?.id && (lostTo(actor.statuses, "damage").length > 0 || endedBy(actor.effects, "damage").length > 0),
   });
   // The hook fires on the attacker's own client, after the attack has resolved, so the attacker's
   // records are its own to end; a spell carrier's attack counts like any other.

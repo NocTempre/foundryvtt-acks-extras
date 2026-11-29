@@ -291,7 +291,7 @@ export const TRAVERSES = Object.freeze(["narrowLedge", "precariousLedge"]);
  *   judgeMod: number, parts: object[], figure: object|null, covered: number, throws: number, state: string,
  *   refusal: {cls: string, reason: string}|null, can: boolean, warn: boolean, overCap: boolean,
  *   pace: object, proficiency: object, plan: object|null, unknown: string[]}}
- *   `traverse` is the term applied, null off a ledge or for a member who holds none. `overCap` is whether the member is assisted and past their mountaineer's cap, whichever refusal the row reports first. `figure` is the throw the target was read from (the one of the way in the member takes). `pace` is
+ *   `traverse` is the term applied, null off a ledge or for a member who holds none. `balanceDue` is whether the record owes a balance save, which refuses the throw as a permission (`balanceRow`). `overCap` is whether the member is assisted and past their mountaineer's cap, whichever refusal the row reports first. `figure` is the throw the target was read from (the one of the way in the member takes). `pace` is
  *   `paceRow`'s answer for the member and `proficiency` is `proficiencyFor`'s. `plan` is what
  *   `readThrow` takes and is null while `can` is false; its `overRefusal` is true where a Judge goes
  *   ahead over a permission refusal, its `pace` and `paceSize` are the pick in force and what it
@@ -314,6 +314,9 @@ export function memberRow({
 
   const unknown = [];
   const refusals = seatRefusals({ seat, standing, state });
+  // A member whose balance save is due waits on it: a player's throw is blocked, a Judge's warned, and Throw all leaves them.
+  const balanceDue = member?.balance?.due === true;
+  if (balanceDue) refusals.push({ cls: REFUSAL.permission, reason: "balanceDue" });
   if (stretches === null) {
     refusals.push({ cls: REFUSAL.absence, reason: "stretch" });
     unknown.push("stretchFeet");
@@ -374,6 +377,7 @@ export function memberRow({
     can,
     warn,
     overCap,
+    balanceDue,
     traverse: term,
     pace,
     proficiency,
@@ -491,6 +495,80 @@ export function fallFromDepth(depth = null) {
   const out = landingOutcome({ footing: "empty", depth });
   const drop = Number(depth) > 0 ? Number(depth) : null;
   return { feet: out.feet, damage: out.damage, unknown: out.unknown.filter((key) => key !== "shortfallDie"), parts: drop ? [{ key: "depth", value: drop }] : [] };
+}
+
+/* -------------------------------------------- */
+/*  The balance save                            */
+/* -------------------------------------------- */
+
+/** The save a member on a narrow or precarious ledge owes when hurt (RR ch. 6, Spelunking); the system's own key is read from it at the roll. */
+export const BALANCE_SAVE = "paralysis";
+
+/**
+ * Whether a fall of hit points puts a balance save due on a member: they are on
+ * a narrow or precarious ledge, have thrown, are not across or fell, and are not
+ * already waiting on one. A jump's precarious landing is no ledge and owes none here.
+ *
+ * @param {object} o
+ * @param {string} o.kind the obstacle as planned (`row.effective ?? crossing.kind`)
+ * @param {{state?: string, throws?: number, balance?: {due?: boolean}}|null} [o.member] the member's crossing record
+ */
+export function balanceOwed({ kind, member = null } = {}) {
+  return TRAVERSES.includes(kind) && (Number(member?.throws) || 0) > 0 && !SETTLED.includes(member?.state) && member?.balance?.due !== true;
+}
+
+/**
+ * A member's balance save for a seat: whether it is due, the figure to meet and
+ * who may roll it. Who may roll is the owner (a Judge always), for a member who
+ * is not across or fell; a member who is down, left behind or detached blocks a
+ * player and warns a Judge, as a throw does, and a stalled one does not, since
+ * the save is no stretch. A save the sheet has no cell for is refused for every
+ * seat, and a Cat Burglary holder whose row carries no figure is an absence for
+ * every seat, with no target.
+ *
+ * @param {object} o
+ * @param {{state?: string, balance?: {due?: boolean}}|null} [o.member] the member's crossing record
+ * @param {{judge?: boolean, owns?: boolean}} [o.seat]
+ * @param {string|null} [o.standing] `down`, `leftBehind` or `detached`, else null
+ * @param {{bonus: number|null}|null} [o.term] what Cat Burglary adds to the save for a holder (`catBurglarySaveTerm`), null for a member who holds none; a `bonus` of null is a row with no figure
+ * @param {number|null} [o.base] the save's figure before the term, null where the sheet has none
+ * @returns {{due: boolean, base: number|null, bonus: number, target: number|null, term: object|null,
+ *   refusal: {cls: string, reason: string}|null, can: boolean, warn: boolean, unknown: string[]}}
+ */
+export function balanceRow({ member = null, seat = {}, standing = null, term = null, base = null } = {}) {
+  const due = member?.balance?.due === true;
+  const state = member?.state ?? "climbing";
+  const refusals = seatRefusals({ seat, standing, state: SETTLED.includes(state) ? state : "climbing" });
+  const unknown = [];
+  if (!due) refusals.push({ cls: REFUSAL.seat, reason: "notDue" });
+  const figure = Number.isFinite(base) ? base : null;
+  if (figure === null) refusals.push({ cls: REFUSAL.seat, reason: "noCell" });
+  const termBlank = !!term && !Number.isFinite(term.bonus);
+  if (termBlank) {
+    refusals.push({ cls: REFUSAL.absence, reason: "term" });
+    unknown.push("catBurglaryTerm");
+  }
+  const { refusal, can, warn } = settle(refusals, seat?.judge);
+  const bonus = termBlank ? 0 : Number(term?.bonus) || 0;
+  return { due, base: figure, bonus, target: figure === null || termBlank ? null : figure - bonus, term, refusal, can, warn, unknown };
+}
+
+/**
+ * Where a balance save leaves a member: the record's change, for
+ * `writeMemberPatches`. The save is answered, so it is no longer due and its
+ * total is kept as `balance.last`; a failed one marks the member fallen. A fall
+ * from the crossing's depth is reported on the card and never applied.
+ *
+ * @param {object} o
+ * @param {boolean} o.success
+ * @param {number|null} [o.natural] the die's face
+ * @param {number|null} [o.total] the save's total
+ * @param {number|null} [o.target] the figure it met
+ * @returns {{set: object, unset: string[]}}
+ */
+export function balanceStep({ success, natural = null, total = null, target = null } = {}) {
+  const last = { natural: Number.isFinite(natural) ? natural : null, total: Number.isFinite(total) ? total : null, target: Number.isFinite(target) ? target : null, success: success === true };
+  return { set: { "balance.last": last, ...(success === true ? {} : { state: "fell" }) }, unset: ["balance.due"] };
 }
 
 /* -------------------------------------------- */
