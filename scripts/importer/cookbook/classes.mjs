@@ -2115,7 +2115,7 @@ export async function cookbookUpdateClasses({ only = null, confirm = true, repai
   const closed = targets.length - readable.length;
   if (repair) repair.refused += closed;
   if (!readable.length) {
-    ui.notifications?.info(`${MODULE_ID} | ${closed} imported class document(s) left as they are — their book is not open on this seat.`);
+    ui.notifications?.info(`${MODULE_ID} | ${closed} imported class document(s) left as they are — this world holds no text of their book and its PDF is not on this seat.`);
     return 0;
   }
   const ok =
@@ -2125,7 +2125,7 @@ export async function cookbookUpdateClasses({ only = null, confirm = true, repai
       window: { title: "Update Classes" },
       content:
         `<p>Rewrite ${readable.length} imported class document(s) from the connected book? Hand edits on them are replaced, except a description you wrote, training you edited, and a level's experience or title you typed where the book's could not be read.</p>` +
-        (closed ? `<p>${closed} more come from a book that is not open on this seat and are left as they are.</p>` : ""),
+        (closed ? `<p>${closed} more come from a book this world holds no text of and whose PDF is not on this seat, and are left as they are.</p>` : ""),
       modal: true,
     }));
   if (!ok) return 0;
@@ -2169,7 +2169,7 @@ export async function cookbookUpdateClasses({ only = null, confirm = true, repai
   // re-strips the arrays it restored, so a package is never handed over twice.
   await materializeClassTemplates(written);
   ui.notifications?.info(
-    `${MODULE_ID} | classes updated: ${written.length}${unread ? `; ${unread} left untouched — their book is not open on this seat, or read nothing` : ""}.`,
+    `${MODULE_ID} | classes updated: ${written.length}${unread ? `; ${unread} left untouched — this world holds no text of their book and its PDF is not on this seat, or read nothing` : ""}.`,
   );
   return written.length;
 }

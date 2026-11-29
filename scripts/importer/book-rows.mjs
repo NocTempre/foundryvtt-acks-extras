@@ -11,6 +11,12 @@
  * A seat that is not a GM sees the state the journal holds and nothing a check
  * of the file would add: no Refused, no Reading, no control. A book the Judge
  * has not shared with it shows the withheld line and no state.
+ *
+ * A text-only row is a book whose journal holds saved text and no PDF page: its
+ * file line says so, it has no Open button (no page to open), and its state is
+ * the journal's alone: a refusal of a PDF this seat holds draws nothing on it.
+ * Where a tip or a line would name a path that is not there, it names the
+ * seat's own PDF instead, and nothing prints a missing path.
  */
 import { TEXT_STATES, refusalKind, rowActions } from "./book-text.mjs";
 
@@ -29,12 +35,14 @@ const number = (n) => (typeof n === "number" ? n.toLocaleString("en-US") : Strin
  * @param {object} o.status a `textState` result, widened by `rowActions`
  * @param {boolean} o.isGM
  * @param {string} o.fileName the staged file's name, for a tooltip that names it
+ * @param {boolean} o.textOnly the journal has no PDF page
  * @param {function(string, object=): string} o.L
  * @returns {{kind: string, chip: string, line: string, tip: string}|null}
  */
-function drawing({ status, isGM, fileName, L }) {
+function drawing({ status, isGM, fileName, textOnly, L }) {
   // A seat that checks no file shows what the journal holds, never a refusal or a run.
-  const state = isGM ? status.state : status.base;
+  // A text-only row's text stands on the journal alone: a refusal of a PDF this seat holds says nothing of it.
+  const state = isGM && !textOnly ? status.state : status.base;
   const pointer = status.pointer;
   const reader = (stamp) => {
     const r = readerOf(stamp);
@@ -46,7 +54,7 @@ function drawing({ status, isGM, fileName, L }) {
         kind: "prepared",
         chip: L("textChipPrepared"),
         line: L("textLinePrepared"),
-        tip: L("textTipPrepared", {
+        tip: L(pointer.src ? "textTipPrepared" : "textTipPreparedNoSrc", {
           file: pointer.file,
           src: pointer.src,
           reader: reader(pointer.stamp),
@@ -54,12 +62,15 @@ function drawing({ status, isGM, fileName, L }) {
         }),
       };
     case TEXT_STATES.STALE: {
-      const line = { reader: "textLineStaleReader", file: "textLineStaleFile", pointer: "textLineStalePointer" }[status.cause];
+      const lines = textOnly
+        ? { reader: "textLineStaleReaderSeat", file: "textLineStaleFile", pointer: "textLineStalePointerSeat" }
+        : { reader: "textLineStaleReader", file: "textLineStaleFile", pointer: "textLineStalePointer" };
+      const line = lines[status.cause];
       const tip =
         status.cause === "reader"
           ? L("textTipStaleReader", { was: reader(pointer.stamp), now: reader(status.stamp) })
           : status.cause === "file"
-            ? L("textTipStaleFile", { was: pointer.src, now: status.src })
+            ? L(pointer.src ? "textTipStaleFile" : "textTipStaleFileNoSrc", { was: pointer.src, now: status.src })
             : L("textTipStalePointer");
       return { kind: "stale", chip: L("textChipStale"), line: L(line), tip };
     }
@@ -95,19 +106,20 @@ function drawing({ status, isGM, fileName, L }) {
  * @param {string|null} o.journalId the shelf journal this seat can open, or null
  * @param {object} o.status a `textState` result
  * @param {boolean} o.isGM
+ * @param {boolean} [o.textOnly] the book's journal holds saved text and no PDF page
  * @param {function(string, object=): string} o.L
  */
-export function shelfRowView({ bookId, label, fileName, shared, journalId, status, isGM, L }) {
-  const draw = shared ? drawing({ status, isGM, fileName, L }) : null;
+export function shelfRowView({ bookId, label, fileName, shared, journalId, status, isGM, textOnly = false, L }) {
+  const draw = shared ? drawing({ status, isGM, fileName, textOnly, L }) : null;
   const reading = isGM && !!status.reading;
-  const acts = rowActions({ state: isGM ? status.state : null, reading, isGM });
+  const acts = rowActions({ state: isGM ? (textOnly ? status.base : status.state) : null, reading, isGM });
   const refused = draw?.kind === "refused";
   const read = acts.read
     ? {
         text: L(reading ? "textReading" : acts.read === "now" ? "textReadNow" : "textReadAgain"),
         aria: L("textReadAria", { action: L(acts.read === "now" ? "textReadNow" : "textReadAgain"), book: label }),
         disabled: acts.readDisabled,
-        tip: L("textTipRead"),
+        tip: L(textOnly ? "textTipReadSeat" : "textTipRead"),
       }
     : null;
   let chip = draw && { kind: draw.kind, text: draw.chip, tip: draw.tip };
@@ -123,11 +135,11 @@ export function shelfRowView({ bookId, label, fileName, shared, journalId, statu
     bookId,
     label,
     state: reading ? "reading" : (draw?.kind ?? null),
-    fileLine: L(shared ? "shelfHeld" : "shelfWithheld", { name: fileName }),
+    fileLine: textOnly ? L("shelfTextOnly") : L(shared ? "shelfHeld" : "shelfWithheld", { name: fileName }),
     chip,
     line,
     progress,
-    open: journalId && !refused ? journalId : null,
+    open: journalId && !refused && !textOnly ? journalId : null,
     read,
     remove: acts.remove ? { disabled: acts.removeDisabled } : null,
   };
@@ -170,16 +182,19 @@ const CHIP_CLASS = {
 };
 
 /**
- * The summary of the folded shelf: the count, and how many books are stale or
- * refused when any are. Each figure carries a tooltip, and nothing in it is a control.
+ * The summary of the folded shelf: the count, how many books hold saved text
+ * with no PDF page when any do, and how many are stale or refused when any
+ * are. Each figure carries a tooltip, and nothing in it is a control.
  *
  * @param {object} o
  * @param {number} o.count books staged
+ * @param {number} [o.textOnly] books whose journal holds saved text and no PDF page
  * @param {{stale: number, refused: number}} o.tally
  */
-export function foldSummaryHtml({ count, tally, esc, L }) {
+export function foldSummaryHtml({ count, textOnly = 0, tally, esc, L }) {
   const part = (text, tip) => `<span data-tooltip-text="${esc(tip)}">${esc(text)}</span>`;
   const parts = [part(L("shelfCount", { count }), L("shelfCountTip", { folder: L("shelfFolder") }))];
+  if (textOnly) parts.push(part(L("shelfTextCount", { count: textOnly }), L("shelfTextCountTip")));
   if (tally.stale) parts.push(part(L("textCountStale", { count: tally.stale }), L("textCountStaleTip")));
   if (tally.refused) parts.push(part(L("textCountRefused", { count: tally.refused }), L("textCountRefusedTip")));
   return parts.join(" · ");

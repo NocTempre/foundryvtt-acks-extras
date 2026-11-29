@@ -77,7 +77,7 @@ const P = {
     const H = globalThis.__fp;
     if (H.CB.cookbookSessionDoc(id)) return { already: true };
     globalThis.__fpBook = { done: false };
-    acksExtras.importer.connectBookUrl(id, path, { remember: false, bridge: false })
+    acksExtras.importer.connectBookUrl(id, path, { remember: false, bridge: false, save: false })
       .then(() => { globalThis.__fpBook = { done: true, ok: true }; })
       .catch((e) => { globalThis.__fpBook = { done: true, ok: false, error: String(e?.message ?? e) }; });
     return { started: true };

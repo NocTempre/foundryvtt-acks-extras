@@ -8,10 +8,12 @@ no books included.
 
 ## Connecting a book
 
-The importer reads **your own PDFs**, from a copy the importing seat can
-reach: your own disk, or a book the GM has staged on the server for the table.
-A book is read at the moment something is imported from it; what comes out is
-written into the world, so nobody needs the file again afterwards.
+The importer reads **your own PDFs**. A GM seat connects a copy it can reach,
+from your own disk or a book staged on the server for the table, and the text
+of it is saved to the world, so every other seat imports from that text
+without the file. A book is read at the moment something is imported from it;
+what comes out is written into the world, so nobody needs the file again
+afterwards.
 
 ![](../releases/v2026.11.29/importer-books-tab.png)
 
@@ -73,8 +75,8 @@ being remembered by name.
 ### Books on the server
 
 Browsers will not hand a file back after a reload without a fresh click, which
-is why a book connected from your own disk asks for a gesture every session.
-A book the **server** holds asks for nothing.
+is why the PDF of a book connected from your own disk asks for a gesture every
+session. A book the **server** holds asks for nothing.
 
 There are three ways in, and none of them asks you to connect the book on this
 computer first:
@@ -92,9 +94,9 @@ Every route **opens and checks the file before anything is staged**, and the
 first two check it before anything is uploaded: a PDF is only recorded as a
 book once it proves to be that book, so a misnamed file is refused rather than
 staged wrong. From then on every GM seat, on any machine, can read it with no
-picker, no permission click and nothing to remember: the seat fetches the file
-only when something is imported from it, and the book's text is saved beside it
-once, so every other seat reads the saved text instead (see *A staged book's
+picker, no permission click and nothing to remember: the book's text is saved
+beside it once, when it is staged, so every seat reads the saved text and
+fetches the file only for a picture (see *A staged book's
 text* below).
 
 If the server already holds a file under that book's name, nothing is uploaded
@@ -126,16 +128,17 @@ where.
 One thing to be clear about: a file under the Foundry data folder can be
 fetched by anyone signed in to your world who knows the path, whether or not
 you shared its journal. Staging a book makes it undiscoverable, not
-inaccessible. If that matters for your table, keep your books on your own disk
-and connect them per seat.
+inaccessible. The same goes for the text the world saves of a book, which is
+under that folder too, whether the book was staged or only connected.
 
 ### A staged book's text
 
-The first time something is imported from a staged book, a GM seat reads the
-whole file once and saves its text beside the PDF, in
-`acks-extras-books/parsed/` under the Foundry data folder. Every seat then
-reads that saved text and fetches nothing from the PDF, so an import reads the
-book in memory. Open the **Your Books** macro (**Compendium Packs tab → ACKS
+When a book is staged, or the first time something is imported from a staged
+book that has no text yet, a GM seat reads the whole file once and saves its
+text beside the PDF, in `acks-extras-books/parsed/` under the Foundry data
+folder; a book connected from your own disk on a GM seat has its text saved
+there too, with no PDF uploaded. Every seat then reads that saved text and
+fetches nothing from the PDF, so an import reads the book in memory. Open the **Your Books** macro (**Compendium Packs tab → ACKS
 II — Extras → Macros → ACKS Extras Macros → ACKS Extras → Your Books**); in the
 Books tab that opens, each staged book's row in the **On the server** band says
 where it stands:
@@ -149,8 +152,8 @@ where it stands:
   next import from the book reads it again. Hover the chip for which.
 - **Reading** — a read is running on this seat; the row shows the page it has
   reached, with a bar.
-- **Refused** — a check made this session found the file gone, or not the book
-  that was staged. Nothing is read from it. The row offers **Remove** only;
+- **Refused** — a check made this session found the file at another size, or
+  not the book that was staged, or gone with no saved text standing. Nothing is read from it. The row offers **Remove** only;
   remove it, then add the right file from the book's row below. The tab
   checks no file on its own, so a book shows Refused only after an import, a
   repair or a press of **Read again** has touched it, and it clears after a
@@ -197,9 +200,10 @@ undo than connecting again. Connect that book on its own, or pick the right file
 **A book's row says "nothing shipped for it yet".** The book connected but ships
 no cookbook entries, or you connected a book the current cookbook does not cover.
 
-**It forgot my book after a reload.** Expected for a book on your own disk —
-the browser will not re-grant file access without a click. Reconnect from the
-window, or put the book on the server and stop being asked.
+**It forgot my book after a reload.** Expected for a copy on your own disk —
+the browser will not re-grant file access without a click. The text the world
+saved of it still reads, so imports keep working; reconnect from the window for
+its pictures, or put the book on the server and stop being asked.
 
 ![](../releases/importer/v2.6.0/forget-books-toast.png)
 
@@ -232,9 +236,10 @@ filter, and **Import selected** imports the ticked ones.
 What you get depends on the entry's kind — a monster becomes an Actor with its
 weapons and abilities as embedded Items; a proficiency becomes an `ability` Item;
 a piece of gear becomes a weapon, armour or item. An entry is read from your
-own copy of its book: one whose book is not open on this seat is passed over,
-and the step's notice says how many it passed over and why. Connect the book
-and run the step again to import them.
+own copy of its book or the text the world saved of it: one whose book this
+world holds no text of, with its PDF not on this seat, is passed over, and the
+step's notice says how many it passed over and why. Connect the book and run
+the step again to import them.
 
 An import never rewrites a document the world already holds; a **repair**
 does. A description you edited is put to you before it is written over (*Your
@@ -395,9 +400,9 @@ entry that has no in-place write is deleted and imported again under the same
 id; the confirm counts these, and the entry picker marks each with a hammer.
 
 It asks first, with the count of what it will write over, and **No** writes
-nothing. A document whose book is not open on this seat is left as it is, and
-so is one whose book the cookbook does not carry; the repair counts both. Open
-the book and repair again.
+nothing. A document whose book this world holds no text of, with its PDF not
+on this seat, is left as it is, and so is one whose book the cookbook does not
+carry; the repair counts both. Connect the book and repair again.
 
 <!-- plate: importer-repair-in-place.png — the Rebuild tab's confirm, titled Repair in place (tools/live/importer-force-repair.mjs, SHOTS=1) -->
 
@@ -917,10 +922,12 @@ The sheet's other sections are in the location guide,
 
 ### Common problems
 
-**"N passed over — their book is not open on this seat."** The entry's book is
-not connected on this seat. Connect it and run the step again.
+**"N passed over — this world holds no text of their book and its PDF is not on
+this seat."** The entry's book is not connected on any GM seat. Connect it and
+run the step again.
 
-**Everything is passed over.** No books are connected on this seat.
+**Everything is passed over.** No books are connected on this seat, and the
+world holds the text of none.
 
 **"N passed over — their page did not match the cookbook."** Your printing's
 page does not carry the heading the cookbook expects, which usually means a

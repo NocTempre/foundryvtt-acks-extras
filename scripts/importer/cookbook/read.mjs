@@ -204,7 +204,7 @@ export function passedOver() {
     },
     get lines() {
       const out = [];
-      if (counts["book-closed"]) out.push(`${counts["book-closed"]} passed over — their book is not open on this seat`);
+      if (counts["book-closed"]) out.push(`${counts["book-closed"]} passed over — this world holds no text of their book and its PDF is not on this seat`);
       if (counts["no-match"]) out.push(`${counts["no-match"]} passed over — their page did not match the cookbook`);
       if (counts["needs-pdf"]) out.push(game.i18n.format(`${LANG_PREFIX}.ui.passedNeedsPdf`, { n: counts["needs-pdf"] }).replace(/\.$/, ""));
       return out;

@@ -495,7 +495,7 @@ export async function cookbookUpdateAbilities({ only = null, repair = null } = {
       `${renamed ? `; ${renamed} of your own renamed aside, ${created} reference(s) created beside them` : ""}` +
       `${overwritten ? `; ${overwritten} replaced on request` : ""}` +
       `${preserved ? `; ${preserved} kept the description you wrote` : ""}` +
-      `${unread ? `; ${unread} left untouched — their book is not open on this seat` : ""}` +
+      `${unread ? `; ${unread} left untouched — this world holds no text of their book and its PDF is not on this seat` : ""}` +
       `${kept ? `; ${kept} left untouched` : ""}` +
       `${stale ? `; ${stale} left over from a withdrawn definition — run Prune` : ""}.`,
   );

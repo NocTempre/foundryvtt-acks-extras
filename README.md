@@ -119,8 +119,10 @@ recipes run against that file, in the browser, and write real world documents.
   them everyone at the table has them, players who own no books included. Each
   imported passage closes on the book and page it was read from.
 - **Only the GM needs the books.** A book is read at the moment something is
-  imported from it. It can sit on the importing seat's own disk, or the GM can
-  put it on the Foundry server so every GM seat reads it without being asked.
+  imported from it. It can sit on the importing seat's own disk: connecting it
+  on any GM seat saves its text to the world, with no PDF uploaded, so every GM
+  seat imports from that text without being asked. The GM can also put the PDF
+  on the Foundry server, which pictures need.
 - **What it imports.** The Monstrous Manual's monsters with the full stat
   block, natural weapons, spoils and treasure links; the Revised Rulebook's
   classes (progressions, saves, award ladders, starting templates), spells,

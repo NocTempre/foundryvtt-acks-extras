@@ -41,7 +41,7 @@ const fn = (head) => src.match(new RegExp(`${head}[\\s\\S]*?\\n\\}`))?.[0] ?? ""
   ok("ingestBook opens through openChecked", /await openChecked\(bookId, buffer\)/.test(ingest));
   ok("ingestBook keeps a registered handle and adopts the open document into it", /held\?\.isBookHandle \? held : handleFor\(bookId, src\)\)\.adopt\(/.test(ingest));
   ok("the session record's document is the handle", /sessionDocs\.set\(bookId, \{ doc: handle, title \}\)/.test(ingest));
-  ok("a book opened by hand reaches the handle with no path", /async function ingestBook\(bookId, buffer, \{ silent = false, cache = null, src = null \} = \{\}\)/.test(src));
+  ok("a book opened by hand reaches the handle with no path", /async function ingestBook\(bookId, buffer, \{ silent = false, cache = null, src = null, save = true \} = \{\}\)/.test(src));
 }
 
 // The character sheet's export reads the file when Export is pressed, never at join.
@@ -86,8 +86,9 @@ const fn = (head) => src.match(new RegExp(`${head}[\\s\\S]*?\\n\\}`))?.[0] ?? ""
 // Reconnect all counts a book once.
 {
   ok(
-    "a book the folder opened and the pending list holds is counted once",
-    /const opened = new Set\(\[\.\.\.folderOpened, \.\.\.pending\.filter\(\(id\) => sessionDocs\.has\(id\)\)\]\)\.size;/.test(src),
+    "a book the folder opened and the waiting list holds is counted once",
+    /const opened = new Set\(\[\.\.\.folderOpened, \.\.\.gained\]\)\.size;/.test(src) &&
+      /for \(const id of waiting\) if \(sessionDocs\.has\(id\) && \(await pdfHere\(id\)\)\) gained\.push\(id\);/.test(src),
   );
   // The count's arithmetic, on the shapes the bulk button produces.
   const count = (folderOpened, pending, open) => new Set([...folderOpened, ...pending.filter((id) => open.has(id))]).size;

@@ -1,11 +1,14 @@
 /**
  * The importer: the bring-your-own-book content streamer.
  *
- * What persists across sessions is the LOCATION of each seat's book (in
- * IndexedDB, per seat), never the book; a session that cannot open the PDF
- * imports nothing. What an import produces is written into world documents by
- * the GM who owns the book and persists there; reading an imported document
- * needs no book on any seat.
+ * What persists across sessions on a seat is the LOCATION of its own copy of a
+ * book (in IndexedDB), never the file. A book's parsed TEXT belongs to the
+ * world: a GM seat that connects a book by any route saves its text to the
+ * world, with no PDF uploaded, and every seat that may observe the record
+ * imports from it. A seat with neither the saved text nor the PDF imports
+ * nothing of that book. What an import produces is written into world
+ * documents by the GM who owns the book and persists there; reading an
+ * imported document needs no book on any seat.
  *
  * A location is a file handle, a fetchable path, or the remembered NAME of the
  * file, which the join-time reconnect dialog offers back with a picker beside
@@ -16,12 +19,13 @@
  * kept on its journal too, and a journal with no PDF page holds the text alone.
  * Every seat that may observe such a journal (the world's books) registers the
  * book at join with no gesture and fetches nothing, and a create, update or
- * delete of one registers or drops a book on a running seat. The first read
- * that needs a staged book's text makes it once (a GM seat parses the PDF and
- * saves the text beside it), and every seat then reads the saved text; a file is
- * fetched and opened only for pixels, bytes and a book with no saved text on a
- * seat that may not make one. The per-seat kinds are how a seat reaches its own
- * PDF and how its bytes reach the shelf.
+ * delete of one registers or drops a book on a running seat. A GM seat that
+ * connects a book saves its text to the world in the background, one book at a
+ * time (`saveText`); a staged book's text is made from its staged file, by the
+ * staging or the first read that needs it. Every seat then reads the saved text,
+ * and a file is fetched and opened only for pixels, bytes and a book with no
+ * saved text on a seat that may not make one. The per-seat kinds are how a seat
+ * reaches its own PDF and how its bytes reach the shelf.
  *
  * api (acksExtras.importer / game.modules.get("acks-extras").api.importer):
  *   bookStatus()     the import manager on its Books tab: every book's state, and its control
@@ -42,6 +46,9 @@ import { RECIPES } from "./recipes.mjs";
 import { BookHandle } from "./book-handle.mjs";
 import { releaseDoc } from "./release-doc.mjs";
 import { ParsedBooks } from "./parsed-book.mjs";
+import { createTextSaver, putRecord } from "./book-save.mjs";
+import { ocrPictureRecipes } from "./picture-reads.mjs";
+import { stableDocId } from "./adventure-binding.mjs";
 import { pressRead, refusalKind, rowActions, tally, textState } from "./book-text.mjs";
 import { foldSummaryHtml, shelfRowHtml, shelfRowView } from "./book-rows.mjs";
 import { openBook, useTypography, pageItems, extractRecipe, extractDisplay, extractRunin, extractSpoils, extractPageArt, extractPageArtRegion, extractPageMap, listHeadings, sceneWallTrace, wirePdfjs } from "./extract.mjs";
@@ -58,7 +65,7 @@ import { rawTablesOf } from "./raw-tables.mjs";
 import {
   initCookbook, loadCookbook, cookbookImport, cookbookImportIds, cookbookImportMonsters, cookbookRemoveImports, cookbookImportAbilities, cookbookImportAbilitiesDialog, cookbookUpdateAbilities,
   cookbookFillCompanions, cookbookPruneAbilities, registerAbilityDirectoryButtons, importAbility, cookbookDebug,
-  cookbookCount, cookbookCite, cookbookScenePages, cookbookWalledScenes, refillMonster, resolveAbilities, proficiencyResolver,
+  cookbookCount, cookbookCite, cookbookScenePages, cookbookWalledScenes, cookbookBookFile, refillMonster, resolveAbilities, proficiencyResolver,
   importEquipment, importAllEquipment, cookbookEquipmentIds,
   importWeapons, importArmor,
   importClasses, cookbookUpdateClasses, importTemplatePackages, importTraps, importSpells, importVariations, importVehicles, importMerchandise,
@@ -429,14 +436,17 @@ const shelfPageData = (label, path) => ({ name: label, type: "pdf", src: path })
  *
  * Writing means the book's journal: made if absent, otherwise updated in place
  * (the stamp, the title, and the PDF page's `src`, re-pointed so a second
- * staging never leaves two pages). Dropping deletes the journal and only the
- * journal. Reads `game.journal` at the moment of writing, so two GM seats
- * staging different books never make a twin.
+ * staging never leaves two pages; a record that holds the book's text alone
+ * takes the PDF page and keeps its pointer). Dropping deletes every record the
+ * book has, the text-only one included, and only the journals. Reads
+ * `game.journal` at the moment of writing, so two GM seats staging different
+ * books never make a twin.
  */
 async function shelfPut(bookId, record) {
   const existing = shelfJournal(bookId);
   if (!record) {
-    if (existing) await existing.delete();
+    const records = [...game.journal].filter((journal) => journal.getFlag(MODULE_ID, SHELF_FLAG)?.book === bookId);
+    for (const journal of records) await journal.delete();
     return shelf();
   }
   const label = REGISTRY[bookId]?.label ?? bookId;
@@ -472,7 +482,8 @@ async function shelfPut(bookId, record) {
  */
 async function shelvePath(bookId, path, { name = null, size = 0 } = {}) {
   try {
-    await connectBookUrl(bookId, path, { remember: false, bridge: false });
+    // Staging makes the text (`parseStaged`), so the connect saves none.
+    await connectBookUrl(bookId, path, { remember: false, bridge: false, save: false });
   } catch (err) {
     console.warn(`${MODULE_ID} | ${path} could not be shelved as ${REGISTRY[bookId]?.label ?? bookId}`, err);
     ui.notifications.warn(
@@ -482,6 +493,7 @@ async function shelvePath(bookId, path, { name = null, size = 0 } = {}) {
   }
   const record = { path, name: name ?? path.split("/").pop(), size };
   await shelfPut(bookId, record);
+  parseStaged(bookId, null, path);
   return record;
 }
 
@@ -571,17 +583,39 @@ async function shelveUpload(bookId, file, { verified = false } = {}) {
   return record;
 }
 
+/** The staged books' parses, one after another (`parseStaged`). */
+let stagedTail = Promise.resolve();
+
 /**
- * Make a just-staged book's saved text from the bytes this seat holds, so the
- * first read finds it. Started once the file is up and fingerprinted, and not
- * waited for: staging does not take the length of a parse. A failure leaves the
- * book as it was; the first GM read makes the text instead.
+ * Make a just-staged book's saved text, so the first read finds it. Started once
+ * the file is up and fingerprinted, and not waited for: staging does not take the
+ * length of a parse. `file` is the File this seat holds, or null when the staged
+ * path is fetched instead. A text the world already holds for the book (a
+ * text-only record that now has its PDF page) is carried over, with no parse,
+ * when its bytes are as many as the staged file's; a parse already running for
+ * the book is waited for first. One staged book at a time: a scan stages many.
+ * A failure leaves the book as it was; the first GM read makes the text instead.
  */
 function parseStaged(bookId, file, src) {
   if (!parsedBooks.canParse(bookId)) return;
-  parsedBooks
-    .prepare(bookId, { getBytes: () => file.arrayBuffer(), src })
-    .catch((err) => console.warn(`${MODULE_ID} | the text of ${bookId} could not be saved after staging`, err));
+  stagedTail = stagedTail.then(async () => {
+    await parsedBooks.settled(bookId);
+    const bytes = file ? file.size : await stagedLength(src);
+    const followed = bytes ? await parsedBooks.follow(bookId, { src, bytes }) : null;
+    if (!followed) await parsedBooks.prepare(bookId, file ? { getBytes: () => file.arrayBuffer(), src } : { src });
+    textSaver.pictures(bookId);
+  }).catch((err) => console.warn(`${MODULE_ID} | the text of ${bookId} could not be saved after staging`, err));
+}
+
+/** The size in bytes a staged file's server reports, or null when it does not say. */
+async function stagedLength(src) {
+  try {
+    const resp = await fetch(src, { method: "HEAD" });
+    const length = resp?.ok ? resp.headers?.get?.("content-length") : null;
+    return length ? Number(length) : null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -628,8 +662,14 @@ async function shelveOpen(bookId) {
  * it accepted is sent. Reading it also opens the book here.
  */
 async function stageFile(bookId, file) {
-  await ingestBook(bookId, await file.arrayBuffer(), { cache: file });
-  return shelveUpload(bookId, file, { verified: true });
+  // Staging makes the text (`parseStaged`), so the open saves none; a staging that fails leaves the book open here, and its text is saved as a connect's is.
+  await ingestBook(bookId, await file.arrayBuffer(), { cache: file, save: false });
+  try {
+    return await shelveUpload(bookId, file, { verified: true });
+  } catch (err) {
+    saveText(bookId);
+    throw err;
+  }
 }
 
 /**
@@ -663,11 +703,11 @@ const parsedBooks = new ParsedBooks({
     const journal = shelfJournal(bookId);
     return recordReadable(journal) ? (journal.getFlag(MODULE_ID, PARSED_FLAG) ?? null) : null;
   },
-  writePointer: async (bookId, pointer) => {
-    const journal = shelfJournal(bookId);
-    if (!journal) throw saidError("notOnShelf", { book: BOOKS[bookId]?.label ?? bookId });
-    await journal.update({ [`flags.${MODULE_ID}.${PARSED_FLAG}`]: pointer });
-  },
+  // The pages a book's picture recipes name, read when a save starts, like the scenes' above.
+  pictureRecipesOf: (bookId) => ocrPictureRecipes(cookbookBookFile(bookId)),
+  // Imported on use, so the OCR engine's loading is as it was.
+  readPicture: async (bookId, ...rest) => (await import("./picture-text.mjs")).pictureBoxReads(sessionDocs.get(bookId)?.doc, ...rest),
+  writePointer: (bookId, pointer) => recordPut(bookId, pointer),
   upload: async (name, text) => {
     const FP = filePicker();
     for (const dir of [SHELF_DIR, PARSED_DIR]) {
@@ -683,6 +723,75 @@ const parsedBooks = new ParsedBooks({
   attempt: () => foundry.utils.randomID(10),
   onChange: (bookId, kind) => shelfWatcher?.(bookId, kind),
 });
+
+/**
+ * Write a pointer onto a book's record. A book with no record yet gets one made
+ * with the pointer in the same create: a text-only journal in the shelf folder,
+ * whose id is derived from the book so that two GM seats connecting it at once
+ * collide on it, and the seat refused updates its peer's record (`putRecord`).
+ * Ownership stays at Foundry's default, the creating GM alone, as a staged
+ * book's journal has it; a Judge shares it from the journal.
+ */
+async function recordPut(bookId, pointer) {
+  const id = stableDocId(`shelf.${bookId}`);
+  const label = REGISTRY[bookId]?.label ?? bookId;
+  const flag = `flags.${MODULE_ID}.${PARSED_FLAG}`;
+  const update = (journal) => journal.update({ [flag]: pointer });
+  const held = shelfJournal(bookId);
+  if (held) return update(held);
+  const folder = await shelfFolder();
+  await putRecord({
+    // The folder's await may have let a peer's record in, so every look is at the world as it is now.
+    find: () => shelfJournal(bookId),
+    create: () =>
+      game.journal.documentClass.create(
+        {
+          _id: id,
+          name: label,
+          folder: folder?.id ?? null,
+          pages: [],
+          flags: { [MODULE_ID]: { [SHELF_FLAG]: { book: bookId, name: label, size: 0 }, [PARSED_FLAG]: pointer } },
+        },
+        { keepId: true },
+      ),
+    update,
+  });
+}
+
+/**
+ * The queue that saves a connected book's text to the world and then its picture
+ * reads (`book-save.mjs`); `ingestBook` starts it on a GM seat by every route.
+ */
+const textSaver = createTextSaver({
+  parsed: parsedBooks,
+  bytesOf: async (bookId) => {
+    const doc = sessionDocs.get(bookId)?.doc;
+    if (!doc?.getData) throw Object.assign(new Error(`${bookId}: no PDF is on this seat`), { kind: "nopdf" });
+    return doc.getData();
+  },
+  misfit: fingerprintProblems,
+  report: ({ saved, kept, failed }) => {
+    const labels = (ids) => nameList(ids.map((id) => BOOKS[id]?.label ?? id));
+    if (saved.length) ui.notifications.info(noticeText("textSavedWorld", { books: labels(saved) }));
+    for (const { bookId, pages, held } of kept) {
+      ui.notifications.info(noticeText("textKeptWorld", { book: BOOKS[bookId]?.label ?? bookId, pages, held }));
+    }
+    if (failed.length) {
+      for (const { bookId, error } of failed) console.warn(`${MODULE_ID} | the text of ${bookId} could not be saved to the world`, error);
+      ui.notifications.warn(noticeText("textSaveFailed", { books: labels(failed.map((f) => f.bookId)) }));
+    }
+  },
+  pictureFailed: (bookId, error) => {
+    console.warn(`${MODULE_ID} | the picture reads of ${bookId} could not be saved to the world`, error);
+    ui.notifications.warn(noticeText("picturesNotSaved", { book: BOOKS[bookId]?.label ?? bookId }));
+  },
+});
+
+/**
+ * Queue a connected book's text for saving to the world, on a GM seat; a player
+ * seat and a form queue nothing. Never waited for by the connect that starts it.
+ */
+const saveText = (bookId, connected) => textSaver.save(bookId, connected);
 
 /**
  * The open Books tab's listener for a saved-text run starting, ending or
@@ -705,13 +814,53 @@ function bookTextStatus(bookId) {
   return { ...status, ...rowActions({ state: status.state, reading: status.reading, isGM: !!game.user?.isGM }) };
 }
 
-/** The counts of stale and refused books among the shelved ones that this seat is shown a state for, for a fold's closed summary. */
+/**
+ * The counts of stale and refused books among the listed ones (staged, or
+ * holding saved text alone) that this seat is shown a state for, for a fold's
+ * closed summary. A book whose record this seat may not observe is not counted.
+ */
 function bookTextTally(bookIds) {
-  const staged = shelf();
   return tally(
-    bookIds.map((id) => ({ ...bookTextStatus(id), shared: !!staged[id] && shelfReadable(staged[id]) })),
+    bookIds.map((id) => {
+      const journal = shelfJournal(id);
+      const status = bookTextStatus(id);
+      // A book with no PDF page is drawn from its journal alone (`shelfRowView`), so it is counted so.
+      return { ...status, ...(shelfPage(journal) ? {} : { state: status.base }), shared: recordReadable(journal) };
+    }),
     { isGM: !!game.user?.isGM },
   );
+}
+
+/**
+ * The books whose shelf journal holds saved text and no PDF page, that this
+ * seat may observe, in shelf order: the text-only rows of "On the server". A
+ * staged book is never listed, and a form has no saved text to list.
+ *
+ * @param {object} [staged] `shelf()`, when the caller holds it
+ * @returns {string[]} book ids
+ */
+function textOnlyBooks(staged = shelf()) {
+  const ids = [];
+  for (const journal of game.journal) {
+    const bookId = journal.getFlag(MODULE_ID, SHELF_FLAG)?.book;
+    if (!bookId || !BOOKS[bookId] || staged[bookId] || ids.includes(bookId) || shelfPage(journal)) continue;
+    if (parsedBooks.savable(bookId) && recordReadable(journal) && parsedBooks.stored(bookId)) ids.push(bookId);
+  }
+  return ids;
+}
+
+/**
+ * The books whose PDF this seat can reach (`pdfHere`), asked once for the whole
+ * register since the answer is async: a book registered from the world's saved
+ * text alone is readable here and is not in this set.
+ *
+ * @param {Map<string, object>} [records] the seat's remembered locations, when the caller holds them
+ * @returns {Promise<Set<string>>} book ids
+ */
+async function booksWithPdf(records = null) {
+  const held = records ?? (await locations());
+  const found = await Promise.all(Object.keys(BOOKS).map(async (id) => ((await pdfHere(id, held)) ? id : null)));
+  return new Set(found.filter(Boolean));
 }
 
 /** A localized Books-tab string. */
@@ -784,8 +933,10 @@ function readNotifier(bookId) {
 }
 
 /**
- * "Read now" / "Read again": make a shelved book's text again on this GM seat,
- * from a fresh fetch of its file, and tell the seat the result. The handle does
+ * "Read now" / "Read again": make a book's text again on this GM seat, from a
+ * fresh fetch of its staged file or, for a book with no PDF page, from this
+ * seat's own PDF, replacing the text the world holds, and tell the seat the
+ * result. A success then saves the book's picture reads again. The handle does
  * it where the book has one, so its refusal and saved text follow the result.
  * `notify` receives `{bookId, pointer}`, `{bookId, error}` or, for a seat that
  * may not read, `{bookId, error, denied: true}`; with none given the result
@@ -793,10 +944,15 @@ function readNotifier(bookId) {
  */
 function readBookText(bookId, notify = readNotifier(bookId)) {
   const doc = sessionDocs.get(bookId)?.doc;
-  const reread = doc?.isBookHandle ? () => doc.reread() : () => parsedBooks.prepare(bookId, { force: true });
+  const remake = doc?.isBookHandle ? () => doc.reread() : () => parsedBooks.prepare(bookId, { force: true });
   return pressRead({
     bookId,
-    reread,
+    // The picture reads follow a successful Read again, forced, in the background: the text is the press's result and never waits for them.
+    reread: async () => {
+      const made = await remake();
+      textSaver.pictures(bookId, { force: true });
+      return made;
+    },
     canRead: parsedBooks.canParse(bookId),
     reading: parsedBooks.reading(bookId),
     notify,
@@ -1123,9 +1279,11 @@ const allRecipes = () => [...RECIPES, ...Object.values(dynamicRecipes())];
  * See docs/importer/DECISIONS.md, "A book the server holds is never bridged (2026-08-24)".
  *
  * `silent` opens the book without a progress bar or an "entries available"
- * notice (see `ingestBook`); a failure still warns.
+ * notice (see `ingestBook`); a failure still warns. `save` says whether a GM
+ * seat then saves the book's text to the world (`saveText`); staging passes
+ * false, since it makes the text itself.
  */
-async function connectBookUrl(bookId, url, { remember = true, bridge = true, silent = false } = {}) {
+async function connectBookUrl(bookId, url, { remember = true, bridge = true, silent = false, save = true } = {}) {
   // Throws as well as warning: the shelf records a path only when this resolves.
   if (!BOOKS[bookId]) {
     const err = saidError("unknownBookId", { id: bookId });
@@ -1140,7 +1298,7 @@ async function connectBookUrl(bookId, url, { remember = true, bridge = true, sil
   }
   // Blob first, buffer from it: pdf.js detaches the array it is handed.
   const blob = await resp.blob();
-  const hits = await ingestBook(bookId, await blob.arrayBuffer(), { silent, cache: bridge ? blob : null, src: url });
+  const hits = await ingestBook(bookId, await blob.arrayBuffer(), { silent, cache: bridge ? blob : null, src: url, save });
   // A path is the one location kind that reopens with no gesture.
   if (remember) {
     await locationPut(bookId, { kind: "url", url, name: url.split("/").pop() || url }).catch((err) =>
@@ -1198,8 +1356,12 @@ async function openChecked(bookId, buffer) {
  * `cache` is the File/Blob the caller read `buffer` from, when it still holds
  * one; it is bridged across page reloads (see the refresh bridge above). `src`
  * is the path the bytes were fetched from, null for a file only this seat holds.
+ *
+ * A GM seat then queues the book's text for saving to the world (`saveText`),
+ * whichever route connected it, and does not wait for it; `save` false is the
+ * staging routes', which make the text themselves.
  */
-async function ingestBook(bookId, buffer, { silent = false, cache = null, src = null } = {}) {
+async function ingestBook(bookId, buffer, { silent = false, cache = null, src = null, save = true } = {}) {
   const entries = cookbookCount(bookId);
   // A silent open raises no bar and no notice; the caller reports the batch once.
   const bar = silent
@@ -1228,6 +1390,7 @@ async function ingestBook(bookId, buffer, { silent = false, cache = null, src = 
         : noticeText(entries === 1 ? "bookOpenOne" : "bookOpenMany", { book, n: entries ?? 0 });
     if (silent) console.debug(message);
     else ui.notifications.info(message);
+    if (save) saveText(bookId, { numPages, title });
     return true;
   } finally {
     bar.finish();
@@ -1583,7 +1746,9 @@ async function pdfHandlesIn(dirHandle, depth = 1) {
  * @param {FileSystemDirectoryHandle} [options.remember]  the folder itself, for one-gesture group reconnects
  */
 async function connectFolderPicks(picks, { remember = null } = {}) {
-  const candidates = Object.keys(BOOKS).filter((id) => !sessionDocs.has(id));
+  // A book readable from the world's saved text alone has no PDF here: a folder's file connects it.
+  const withPdf = await booksWithPdf();
+  const candidates = Object.keys(BOOKS).filter((id) => !(sessionDocs.has(id) && withPdf.has(id)));
   if (!candidates.length) {
     return ui.notifications.info(
       noticeText("reconnectAllOpen", {
@@ -1625,9 +1790,12 @@ async function connectFolderPicks(picks, { remember = null } = {}) {
  *
  *   1. the first-run walkthrough, open on a seat with nothing connected and
  *      collapsed once there is;
- *   2. the shelf, the books the SERVER holds;
+ *   2. the shelf, the books the SERVER holds: staged ones, and books whose
+ *      journal holds saved text and no PDF page;
  *   3. this computer, the controls that answer for SEVERAL books at once;
- *   4. the books themselves, grouped by what each one needs.
+ *   4. the books themselves, grouped by what each one needs. A book open from
+ *      the world's saved text with no PDF on this seat is in the readable group
+ *      and keeps the control that connects its PDF.
  *
  * Re-granting file permission consumes the user activation that authorized it,
  * so one click unlocks one handle: each waiting book keeps its own Unlock, and
@@ -1653,8 +1821,14 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
   const G = (key, data) =>
     data ? game.i18n.format(`${LANG_PREFIX}.gs.${key}`, data) : game.i18n.localize(`${LANG_PREFIX}.gs.${key}`);
 
+  // `pdfHere` is async, so the build asks it once. A book is READY when it is open and its PDF is
+  // within reach; one open from the world's saved text alone is readable but not ready, and
+  // keeps the control that connects its PDF. A book with text registered is never waiting.
+  const withPdf = await booksWithPdf(records);
+  const ready = (id) => sessionDocs.has(id) && withPdf.has(id);
+  const textOnly = textOnlyBooks(staged);
   const pending = Object.keys(BOOKS).filter((id) => records.has(id) && !sessionDocs.has(id));
-  const closed = Object.keys(BOOKS).filter((id) => !sessionDocs.has(id));
+  const closed = Object.keys(BOOKS).filter((id) => !ready(id));
 
   // What a connection unlocks: the scope figures of a book, on its row.
   const scopeOf = (id) => {
@@ -1668,7 +1842,7 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
   /* ---- band 1: the first-run walkthrough ---------------------------- */
 
   // Open when this seat has nothing at all and has not dismissed it.
-  const nothingYet = !sessionDocs.size && !records.size && !Object.keys(staged).length;
+  const nothingYet = !sessionDocs.size && !records.size && !Object.keys(staged).length && !textOnly.length;
   const startOpen = (firstRun || nothingYet) && !gettingStartedDismissed();
   const gmBand = isGM ? `<h4>${G("gmHead")}</h4><p>${G("gmBody")}</p>` : "";
   const intro = `<details class="acks-extras-importer-gs"${startOpen ? " open" : ""}>
@@ -1688,24 +1862,25 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
   const openable = (record) => !!game.journal.get(record.journalId)?.visible;
   // A row is drawn from the saved-text status of its book, read from the
   // journal and the store and never from the server, so opening the tab fetches nothing.
+  // A book whose journal holds saved text and no PDF page has no staged record; its row
+  // (`record` null) is listed only where this seat may observe the journal.
   const shelfRowFor = (id, record) =>
     shelfRowHtml(
       shelfRowView({
         bookId: id,
         label: BOOKS[id].label,
-        fileName: record.name ?? record.path,
-        shared: shelfReadable(record),
-        journalId: openable(record) ? record.journalId : null,
+        fileName: record ? (record.name ?? record.path) : "",
+        shared: record ? shelfReadable(record) : true,
+        journalId: record && openable(record) ? record.journalId : null,
+        textOnly: !record,
         status: bookTextStatus(id),
         isGM,
         L,
       }),
       { esc, L },
     );
-  const shelfRows = Object.entries(staged)
-    .filter(([id]) => BOOKS[id])
-    .map(([id, record]) => shelfRowFor(id, record))
-    .join("");
+  const stagedIds = Object.keys(staged).filter((id) => BOOKS[id]);
+  const shelfRows = [...stagedIds.map((id) => shelfRowFor(id, staged[id])), ...textOnly.map((id) => shelfRowFor(id, null))].join("");
   // Two ways in, neither needing a seat-local connect first: pick the files to
   // be read, checked and uploaded, or copy them onto the host and scan.
   const shelfControls = isGM
@@ -1722,11 +1897,10 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
        <p class="notes">${L("shelfScanNote", { dir: esc(SHELF_DIR) })}</p>`
     : "";
   // Past a handful the shelf list collapses behind its count, as the book groups do.
-  const staffCount = Object.keys(staged).filter((id) => BOOKS[id]).length;
   const shelfList = !shelfRows
     ? `<p class="notes">${L(isGM ? "shelfEmpty" : "shelfEmptyPlayer")}</p>`
-    : staffCount > 4
-      ? `<details class="acks-extras-importer-book-group"><summary data-shelf-count>${foldSummaryHtml({ count: staffCount, tally: bookTextTally(Object.keys(staged).filter((id) => BOOKS[id])), esc, L })}</summary>${shelfRows}</details>`
+    : stagedIds.length + textOnly.length > 4
+      ? `<details class="acks-extras-importer-book-group"><summary data-shelf-count>${foldSummaryHtml({ count: stagedIds.length, textOnly: textOnly.length, tally: bookTextTally([...stagedIds, ...textOnly]), esc, L })}</summary>${shelfRows}</details>`
       : shelfRows;
   const shelfBand = `<section class="acks-extras-importer-band">
     <h4>${L("shelfHead")}</h4>
@@ -1801,7 +1975,7 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
   const row = (id, book) => {
     const record = records.get(id);
     const scope = scopeOf(id) || L("booksNoScope");
-    if (sessionDocs.has(id)) {
+    if (ready(id)) {
       const where = staged[id] ? L("shelfSource") : record ? ` [${esc(describeLocation(record))}]` : "";
       // Shelving is offered on an open book, whose file has already been identified.
       const stage =
@@ -1812,13 +1986,24 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
         ${adventureLine(id)}
       </div>`;
     }
+    // Readable from the world's saved text with no PDF here: the row is open, and its control and
+    // "Add to server" (both asked by the PDF this seat holds, not by being registered) stay.
+    const textRead = sessionDocs.has(id);
+    const status = textRead
+      ? `${L("booksTextOnly", { scope })}${record ? ` ${why(record)}` : ""}`
+      : record
+        ? why(record)
+        : bookIsForm(id)
+          ? L("booksAbsentForm")
+          : L("booksAbsent", { scope });
     return `<div class="acks-extras-importer-reconnect-row" data-row="${esc(id)}">
       <div class="acks-extras-importer-reconnect-head">
         <strong>${esc(book.label)}</strong>
         ${control(id, record)}
         ${stage(id)}
       </div>
-      <p class="notes" data-status="${esc(id)}">${record ? why(record) : bookIsForm(id) ? L("booksAbsentForm") : L("booksAbsent", { scope })}</p>
+      <p class="notes" data-status="${esc(id)}">${status}</p>
+      ${textRead ? adventureLine(id) : ""}
     </div>`;
   };
 
@@ -1850,7 +2035,7 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
       (stamp ? `, stamped ${Math.round((Date.now() - stamp) / 1000)}s ago` : ", not stamped yet");
   const stateOf = (id) =>
     sessionDocs.has(id)
-      ? `OPEN this session${staged[id] ? " (from the shelf)" : ""}`
+      ? `OPEN this session${staged[id] ? " (from the shelf)" : ""}${withPdf.has(id) ? "" : " (saved text only, no PDF here)"}`
       : staged[id]
         ? `shelved [${staged[id].path}]`
         : records.has(id)
@@ -1877,7 +2062,10 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
     wire: (host, { rerender }) => {
       // Scoped to the panel: the manager's other tabs carry a `data-book` button too.
       const root = host.querySelector("[data-books-panel]") ?? host;
-      const left = new Set(pending);
+      // Waiting for a click: the remembered books not open, and the books open from the world's
+      // saved text whose PDF this seat remembers but does not hold yet.
+      const waiting = [...pending, ...Object.keys(BOOKS).filter((id) => records.has(id) && sessionDocs.has(id) && !withPdf.has(id))];
+      const left = new Set(waiting);
       const settle = (bookId, ok, message) => {
         const status = root.querySelector(`[data-status="${bookId}"]`);
         if (status) status.textContent = message;
@@ -1929,8 +2117,8 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
             button.disabled = true;
             const record = shelf()[bookId];
             await shelfPut(bookId, null);
-            // The journal goes with the entry; the file stays, and the report names its path.
-            await rebuild(L("shelfRemoved", { path: record?.path ?? SHELF_DIR }));
+            // The journal goes with the entry; a staged file stays, and the report names its path.
+            await rebuild(record ? L("shelfRemoved", { path: record.path }) : L("shelfTextRemoved"));
           });
         }
       };
@@ -1961,9 +2149,12 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
           return;
         }
         const row = root.querySelector(`[data-shelf-row="${bookId}"]`);
-        const record = shelf()[bookId];
-        if (kind === "world" || (row && !record)) return rebuildSoon();
-        if (!row || !record) return;
+        const now = shelf();
+        const record = now[bookId] ?? null;
+        // A row of a book that holds saved text and no PDF page is drawn with no record.
+        const textRow = !record && textOnlyBooks(now).includes(bookId);
+        if (kind === "world" || (row && !record && !textRow)) return rebuildSoon();
+        if (!row || (!record && !textRow)) return;
         if (kind === "progress") {
           const p = parsedBooks.progress(bookId);
           if (!p) return;
@@ -1978,7 +2169,8 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
         redrawShelfRow(row, bookId, record);
         const summary = root.querySelector("[data-shelf-count]");
         if (summary) {
-          summary.innerHTML = foldSummaryHtml({ count: shelfBooks().length, tally: bookTextTally(shelfBooks()), esc, L });
+          const textBooks = textOnlyBooks();
+          summary.innerHTML = foldSummaryHtml({ count: shelfBooks().length, textOnly: textBooks.length, tally: bookTextTally([...shelfBooks(), ...textBooks]), esc, L });
         }
       };
 
@@ -2119,12 +2311,12 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
         // bytes, and any handle whose permission still stands.
         await restoreShelf();
         const stillWaiting = await restoreBooks();
-        for (const id of Object.keys(BOOKS)) {
-          if (sessionDocs.has(id) && left.has(id)) settle(id, true, L("reconnectOpened"));
-        }
+        const gained = [];
+        for (const id of waiting) if (sessionDocs.has(id) && (await pdfHere(id))) gained.push(id);
+        for (const id of gained) if (left.has(id)) settle(id, true, L("reconnectOpened"));
         const blocked = stillWaiting.filter((id) => !sessionDocs.has(id));
-        // A book the folder opened is also one of `pending` that is now open: counted once.
-        const opened = new Set([...folderOpened, ...pending.filter((id) => sessionDocs.has(id))]).size;
+        // A book the folder opened is also one of `waiting` that is now open: counted once.
+        const opened = new Set([...folderOpened, ...gained]).size;
         // A seat with nothing waiting (its books are on the server) gets its own "nothing" message.
         say(
           "[data-status-bulk]",
@@ -2144,7 +2336,9 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
         bulkInput.disabled = true;
         // Matched against every book not open, not only the remembered ones: this
         // is also how a seat connects for the first time.
-        const candidates = Object.keys(BOOKS).filter((id) => !sessionDocs.has(id));
+        // A book open from the world's saved text alone still takes its PDF.
+        const nowWithPdf = await booksWithPdf(records);
+        const candidates = Object.keys(BOOKS).filter((id) => !(sessionDocs.has(id) && nowWithPdf.has(id)));
         const { matched, unmatched } = matchFilesToBooks(files, candidates, records);
         let opened = 0;
         for (const [bookId, file] of matched) {
@@ -2204,8 +2398,8 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
           for (const handle of handles) picks.push({ handle, file: await handle.getFile() });
           const done = await connectFolderPicks(picks, { remember: picked });
           say("[data-status-bulk]", L("reconnectAllDone", { count: done?.length ?? 0 }));
-          for (const id of Object.keys(BOOKS)) {
-            if (sessionDocs.has(id) && left.has(id)) settle(id, true, L("reconnectOpened"));
+          for (const id of left) {
+            if (sessionDocs.has(id) && (await pdfHere(id))) settle(id, true, L("reconnectOpened"));
           }
         } catch (err) {
           if (err?.name === "AbortError") return; // dismissing the OS picker is an answer
@@ -2260,7 +2454,7 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
               settle(bookId, false, L("reconnectFailed"));
             }
           } finally {
-            button.disabled = sessionDocs.has(bookId);
+            button.disabled = await pdfHere(bookId);
           }
         });
       }
@@ -2318,7 +2512,8 @@ async function reopenFromFolder(dir, records, settle) {
   const handles = await pdfHandlesIn(dir.handle);
   const byFile = new Map();
   for (const handle of handles) byFile.set(await handle.getFile(), handle);
-  const candidates = Object.keys(BOOKS).filter((id) => !sessionDocs.has(id));
+  const withPdf = await booksWithPdf(records);
+  const candidates = Object.keys(BOOKS).filter((id) => !(sessionDocs.has(id) && withPdf.has(id)));
   const { matched } = matchFilesToBooks([...byFile.keys()], candidates, records);
   const opened = [];
   // Sequential, to bound the PDFs in memory.

@@ -193,7 +193,7 @@ ok("the invented cookbooks load", await loadCookbook());
 
 const onShelf = (cbId) => shelf.docs.find((d) => d.getFlag(MODULE_ID, "cookbook")?.id === cbId) ?? null;
 const lastNotice = () => notices.at(-1)?.[1] ?? "";
-const CLOSED = /passed over — their book is not open on this seat/;
+const CLOSED = /passed over — this world holds no text of their book and its PDF is not on this seat/;
 
 /* --- spells: one book open, one closed --------------------------------------------------- */
 {
@@ -201,7 +201,7 @@ const CLOSED = /passed over — their book is not open on this seat/;
   const made = await importSpells();
   ok("the open book's spell is imported", made.length === 1 && onShelf("def.spell.alpha"), `${made.length}`);
   ok("the closed book's spell is not", !onShelf("def.spell.beta"));
-  ok("the notice counts the one passed over as its book not open", /1 passed over — their book is not open/.test(lastNotice()), lastNotice());
+  ok("the notice counts the one passed over as its book held nowhere", /1 passed over — this world holds no text of their book/.test(lastNotice()), lastNotice());
   ok("the shelf holds one document", shelf.docs.size === 1, `${shelf.docs.size}`);
 
   sessions.set("yy", { doc: {} });
