@@ -10,11 +10,12 @@
  * client from the same registrations, so those register on every client at init.
  *
  * The formation registers the delve's own activities (RR ch. 6): the two
- * searches, listening and bashing as group checks rolled once per turn on one
- * card for the members who chose them; the two Trapbreaking columns against a
- * trap the party has found; and Rest. Each answers a length of one turn. A door
- * within reach is the choices of `door-plan.mjs`, listed under the door's name,
- * and a secret door is listed to a Judge only.
+ * searches, listening and bashing as group checks rolled together on one card
+ * for the members who chose them; the two Trapbreaking columns against a trap
+ * the party has found; and Rest. Each answers a length of one turn, except the
+ * hasty search, listening and a bash, which are a round. A door within reach
+ * is the choices of `door-plan.mjs`, listed under the door's name, and a
+ * secret door is listed to a Judge only.
  *
  * The Advance turn and Rest presses resolve the plan (`resolvePlanTurn`), in
  * `runPlanTurn`'s order: the clock spends the turn once and every roll after it
@@ -58,6 +59,13 @@ const GROUP_CHECKS = Object.freeze({
   listen: "hasty",
   dungeonbashing: "hasty",
 });
+
+/**
+ * The group checks that last a round and resolve on the Round press, the ones
+ * `PARTY_CHECKS` prices as `consumesRound`: a hasty search, listening and a
+ * bash (RR pp. 265, 267).
+ */
+const ROUND_GROUPS = new Set(["searchHasty", "listen", "dungeonbashing"]);
 
 /** The two Trapbreaking columns, by activity key. */
 const TRAPBREAKS = Object.freeze({ trapbreakHasty: "hasty", trapbreakMethodical: "methodical" });
@@ -135,6 +143,7 @@ function registerGroupCheck(checkKey, pace) {
   registerTurnActivity({
     key: checkKey,
     pace,
+    ...(ROUND_GROUPS.has(checkKey) ? { length: "round" } : {}),
     label: cfg.label,
     oncePerTurn: !!cfg.oncePerTurn,
     options: () => [{}],
