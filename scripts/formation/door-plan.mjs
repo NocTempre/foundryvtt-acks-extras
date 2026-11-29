@@ -95,7 +95,7 @@ const GROUP_PREFIX = "doorBash:";
 const REASONS = Object.freeze({ prefix: "door:", root: ["ACKS-FORMATION", "plan.door"].join(".") });
 
 /** The refusals a Judge's lock cannot work past: nothing can be built from them, or the act itself would find them again. */
-const HELD = new Set(["door:noThrow", "door:notImported", "door:tooSolid", "door:full", "door:noPick", "door:jammed"]);
+const HELD = new Set(["door:noThrow", "door:notImported", "door:noKind", "door:tooSolid", "door:full", "door:noPick", "door:jammed"]);
 
 /** A carried spike, and a carried crowbar, found by name. */
 const SPIKE_ITEM = /\bspikes?\b/i;
@@ -274,7 +274,10 @@ function registerBatter(key, round) {
     reasons: REASONS,
     options: (_actor, ctx) => among(ctx).map(optionOf),
     turns: (_actor, option) => (round ? 1 : batterTurns(batterPlan(option.wall))),
-    blocked: (_actor, option) => (batterPlan(option.wall).reason === "tooSolid" ? "door:tooSolid" : null),
+    blocked: (_actor, option) => {
+      if (!doorState(option.wall).kind) return "door:noKind";
+      return batterPlan(option.wall).reason === "tooSolid" ? "door:tooSolid" : null;
+    },
     figure: (_actor, option) => batterFigure(batterPlan(option.wall)),
     resolve: async (actor, option, ctx, entry) => {
       const door = doorFor(ctx, entry, option);
