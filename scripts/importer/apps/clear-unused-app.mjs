@@ -76,10 +76,14 @@ export class ClearUnusedApp extends HandlebarsApplicationMixin(ApplicationV2) {
   /** The text of a run that threw, or "". */
   #error = "";
 
-  constructor({ run, labelOf = (id) => id, ...options } = {}) {
+  /** Called with the removed uuids after a Remove that took something out, or null. */
+  #onRemoved;
+
+  constructor({ run, labelOf = (id) => id, onRemoved = null, ...options } = {}) {
     super(options);
     this.#run = run;
     this.#labelOf = labelOf;
+    this.#onRemoved = onRemoved;
   }
 
   /** @override */
@@ -241,6 +245,7 @@ export class ClearUnusedApp extends HandlebarsApplicationMixin(ApplicationV2) {
         const refused = result.refused ?? [];
         const stayed = result.stayed ?? [];
         const removed = (result.removed ?? []).filter((uuid) => !uuid.startsWith("Folder."));
+        if (removed.length) this.#onRemoved?.(removed);
         if (refused.length) console.warn(`${MODULE_ID} | clear unused: not removed`, refused);
         const text = [
           loc("removed", { n: removed.length }),
@@ -260,7 +265,7 @@ export class ClearUnusedApp extends HandlebarsApplicationMixin(ApplicationV2) {
 /**
  * Open the Clear Unused window, or raise the open one. A seat that is not a GM
  * gets a warning instead.
- * @param {{run: Function, labelOf?: Function}} options `run` is the importer's `clearUnused`; `labelOf` turns a book id into its label
+ * @param {{run: Function, labelOf?: Function, onRemoved?: Function}} options `run` is the importer's `clearUnused`; `labelOf` turns a book id into its label; `onRemoved` hears the removed uuids after a Remove that took something out
  * @returns {ClearUnusedApp|null}
  */
 export function openClearUnused(options) {

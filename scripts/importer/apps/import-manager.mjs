@@ -301,6 +301,10 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
     return openClearUnused({
       run: (options) => api.clearUnused(options),
       labelOf: (id) => api.BOOKS?.[id]?.label ?? String(id ?? "").toUpperCase(),
+      // The Adventures tab's map counts read the world at render, so a clear that removed a map redraws the open window.
+      onRemoved: () => {
+        if (instance?.rendered) instance.render();
+      },
     });
   }
 
