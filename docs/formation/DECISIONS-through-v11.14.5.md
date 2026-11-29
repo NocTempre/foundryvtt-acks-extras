@@ -146,8 +146,8 @@ this", so it moved to `lib/world-time.mjs` and `onTimeAdvanced` now delegates.
 
 **Asked.** `doors.mjs` ships `BASH_TARGET`, `MAX_SPIKES`, `BASH_STR_FACTOR`,
 `DOOR_KINDS`, the inline pair / crowbar / size / spike modifiers, and the
-bludgeoning point a botch costs. `ip-scan.mjs` catches none of them — the value
-rule needs a reviewer. Are they structural, or are they content?
+bludgeoning damage a botch costs. `ip-scan.mjs` catches none of them — the
+value rule needs a reviewer. Are they structural, or are they content?
 
 **Ruled: content, all of them.** Two clauses of the doctrine decide it, and
 neither is a close call.
@@ -224,9 +224,9 @@ though it is not shipped.
 ### Strength on a Dungeonbashing throw has one owner (2026-08-30)
 
 **Asked.** A throw can now declare an ability score it is written against
-(abilities' `score` field). Should the importer put Strength ×4 on the
-Adventuring proficiency's Dungeonbashing roll, and is the ×4 a general rule for
-score-keyed throws?
+(abilities' `score` field). Should the importer put the Strength factor (RR
+ch. 1) on the Adventuring proficiency's Dungeonbashing roll, and is that factor
+a general rule for score-keyed throws?
 
 **Resolved against the page.** RR Ch.1 states the factor exactly once, in the
 Strength attribute entry, scoped to *all* Dungeonbashing throws; the
@@ -241,12 +241,12 @@ that penalises them).
 **Ruled: the factor belongs to the THROW, and `doors.mjs` owns it.**
 `BASH_STR_FACTOR` and `bashStrBonus()` are the definition; `bashPlan` and the
 party sheet's bash column both read it. They did not — the column carried its
-own `strTimes4: true` and multiplied by a second literal 4, reading
+own flag for the factor and multiplied by a second literal copy of it, reading
 `system.scores.str.mod` inline against the standing rule that score reads go
 through `lib/actor-read.mjs`. Two copies of one rule is a rule that drifts, and
 nothing would have caught the drift.
 
-**Rejected: a `times: 4` in the importer's Adventuring recipe.** It would state
+**Rejected: a `times` in the importer's Adventuring recipe.** It would state
 a character-wide rule in one of the five places it applies and leave the other
 four, and it would put a third copy of the number in the family — in the repo
 whose whole purpose is that printed values arrive from the reader's own book.
@@ -362,24 +362,25 @@ anyone who opens that layer.
 ### 2026-08-18 — The automatic search sweeps everything in reach, at RAW's reach
 
 The automatic hasty search only ever ran against the trap the party was walking
-into. RAW is wider and narrower at once: **wider**, because a thief moving at
-exploration speed throws against any hidden feature he passes within 5' of (10'
-with a pole), which includes the pit beside the corridor; **narrower**, because
-that is a reach in feet and not "whatever the party can see".
+into. RAW is wider and narrower at once (RR ch. 6, Searching): **wider**,
+because the automatic throw covers any hidden feature within a printed reach of
+the walker (a longer one with a pole), which includes the pit beside the
+corridor; **narrower**, because that is a reach in feet and not "whatever the
+party can see".
 
 The request that prompted this asked for vision range. RAW is what shipped, and
-the difference is not cosmetic — a lit corridor is 30' of vision, which would
-find six times as much ground per step as the book allows. The reaches are
-expressed as `FEET_PER_RANK` and twice it rather than as printed distances,
-because that is what they are: the square a rank occupies, and the pole's extra
-one.
+the difference is not cosmetic — a party sees far past the printed reach down a
+lit corridor, and vision range would find several times as much ground per step
+as the book allows. The reaches are expressed as multiples of `FEET_PER_RANK`
+rather than as printed distances, because the module counts them in the squares
+a rank occupies.
 
 Two consequences that had to come with it. The sweep measures against the
 SEGMENT the party walked, not its destination — a corridor crossed at speed
-passes within 5' of things it never stops beside. And each searcher gets **one
-throw per trap per level**, on the book's own note that the automatic throw
-counts as a failure to hastily search: without the ledger a party finds every
-trap in the dungeon by walking back and forth over it.
+passes within reach of things it never stops beside. And each searcher gets
+**one throw per trap per level**, because the automatic throw stands as that
+searcher's hasty search (RR ch. 6, Searching): without the ledger a party finds
+every trap in the dungeon by walking back and forth over it.
 
 The sweep is **silent**. It whispers only when something is spotted; a failed
 throw against a trap the party never touched posts nothing, which is what makes
@@ -444,10 +445,11 @@ carry were never read — `rollPartySave` reads each member's own — so folding
 the canonical stub drops them.
 
 Movement is re-declared for two party-specific reasons the shared stub cannot
-carry: `base` defaults to a human's 120 (synced from members on the first
-formation sync), where the stub's 0 is right for a settlement; and `value` holds
-the "N'/turn (exploration)" label. `mod` is deliberately absent — the system only
-reads it in `_calculateMovement`, which bails on `type !== "character"`.
+carry: `base` defaults to an unburdened human's speed (RR ch. 1, Speed and
+Encumbrance; synced from members on the first formation sync), where the stub's
+0 is right for a settlement; and `value` holds the "N'/turn (exploration)"
+label. `mod` is deliberately absent — the system only reads it in
+`_calculateMovement`, which bails on `type !== "character"`.
 
 ---
 
@@ -502,9 +504,9 @@ abilities"): the `thiefSkill` and `levelFactor` flags and their resolution are
 gone, and the ladder helpers live in `abilities/skill-ladders.mjs`. That the
 numbers come from the GM's own import stands.*
 
-**Attunement to Nature is +4 with Listening, not +2** — verified against JJ p.311
-and authored into the acks-importer register on 2026-07-19. It is deliberately not
-an alias of Alertness precisely because the value differs.
+**Attunement to Nature's bonus with Listening is its own** — verified against JJ
+p.311 and authored into the acks-importer register on 2026-07-19. It is
+deliberately not an alias of Alertness precisely because the value differs.
 
 A binding the world can no longer resolve still lists itself, so the GM sees
 their own choice rather than a silently blank select.
@@ -548,19 +550,19 @@ their own choice rather than a silently blank select.
     rather than throwing.
 
 - **2026-08-03 — The mapper's kit is quill and parchment, one hand each.** RR
-  p. 266 requires the mapper to have "both hands occupied" without naming what
-  occupies them. Ruled the kit is a quill and parchment, and that the hand cost
+  p. 266 gives the mapper's hands to the work without naming what fills them.
+  Ruled the kit is a quill and parchment, and that the hand cost
   DERIVES from the kit list (`ROLE_HAND_COST` = number of pieces) rather than
   being a second constant that can disagree with it.
-  - The RAW equipment list prices the quill and no writing surface, so
-    **parchment is a stand-in at 1 gp / 0 stone**, matching the quill's price
-    point. It is used only when the world has no item of that name to copy — a
-    Judge who adds a real one gets theirs. This is the one invented figure in the
-    feature and it is deliberately trivial; nothing mechanical reads it.
+  - The RAW equipment list (RR ch. 4) prices the quill and no writing surface,
+    so **parchment is a weightless stand-in at the quill's price**. It is used
+    only when the world has no item of that name to copy — a Judge who adds a
+    real one gets theirs. This is the one invented figure in the feature and it
+    is deliberately trivial; nothing mechanical reads it.
   - Rejected: shipping parchment in a module pack. The system already ships the
     quill, and a stand-in that only materialises when nothing better exists costs
     no pack, no `module.json` entry, and no rebuild.
-  - The 10' pole's implement moved into the same `ROLE_GEAR` table, so the pole
+  - The pole's implement moved into the same `ROLE_GEAR` table, so the pole
     gate, the mapper gate, the standing warnings and the override all read one
     list. `hasPoleItem` and the two pole-specific messages went with it.
 
@@ -578,11 +580,11 @@ their own choice rather than a silently blank select.
   Recorded because both had passed a green offline suite:
   - `POLE_ITEM_PATTERN` held literal **backspace bytes** where `\b` word
     boundaries were meant (`/\x08pole\x08|polearm|…/`), committed that way, so
-    the 10' Pole role never recognised an item named "Pole" — only a polearm,
+    the Pole role never recognised an item named "Pole" — only a polearm,
     spear, pike, halberd, glaive or lance.
   - A lantern's fuel pattern excluded military oil with a lookbehind
-    (`(?<!military\s)\boil\b`), which cannot work: the RAW item is named "Oil,
-    Military (1 pint)", with `oil` FIRST. A party's thrown-weapon oil read as
+    (`(?<!military\s)\boil\b`), which cannot work: the RAW item's name puts
+    `oil` FIRST and "Military" after it. A party's thrown-weapon oil read as
     lamp fuel and would have been burnt. Now the whole name is rejected when it
     mentions military.
 
@@ -696,32 +698,32 @@ would take them out of the initiative they are in.
 
 Checked against the wiki snapshot (ch. 6, *Jumping and Leaping*) before deciding
 where it belonged. Every row of `OBSTACLES` carries an Adventuring target, a
-per-100' cadence, a failure cost, a botch row and a vulnerable-in-combat flag.
-Jumping has none of the five. Crossing a chasm is not rolled for at all: the
-jumper has a distance (DEX + 1d6, less a foot per stone, halved without a 20'
-run-up), the gap has a width, and if the number reaches, an ordinary jump onto
-solid ground is simply made.
+cadence by distance, a failure cost, a botch row and a vulnerable-in-combat
+flag. Jumping has none of the five. Crossing a chasm is not rolled for at all:
+the jumper has a distance (built from Dexterity, a die, encumbrance and the
+run-up: RR pp. 270-271), the gap has a width, and if the number reaches, an
+ordinary jump onto solid ground is simply made.
 
 Adding it to the table would have meant six null columns and a primary output —
 a distance rather than a target number — that no other row produces. So it is
 its own derivation beside `swimming.mjs`, on that file's precedent.
 
-Rejected: rolling the 1d6 and reporting one distance. The die is inside the
+Rejected: rolling the die and reporting one distance. The die is inside the
 distance, so a single roll answers "could he have made it" for one attempt and
 tells a Judge nothing about whether to allow the attempt. `canClear` reports the
-range and how many of the six faces clear the gap, which is the question actually
-being asked at the table.
+range and how many of the die's faces clear the gap, which is the question
+actually being asked at the table.
 
 Rejected: prompting for a saving throw on every jump. RAW the landing save is
-owed only for a precarious destination or a jump made charging into melee, and
-asking for one otherwise would invent a check the rules do not have.
+owed only in the cases the rules name (RR pp. 270-271), and asking for one
+otherwise would invent a check the rules do not have.
 
 **What it cost.** Two readings had to be fixed where the text is silent, and
-both are marked in the code. The printed 1' minimum attaches to the leap's base
+both are marked in the code. The printed minimum attaches to the leap's base
 formula, so encumbrance can take a character below it — but the result is
 clamped at zero, because a negative maximum jump is arithmetic left over rather
-than a measurement. And the creature multiplier (running speed / 120) is applied
-last, after encumbrance and the standing-jump halving; the book's only worked
+than a measurement. And the creature multiplier (by running speed) is applied
+last, after encumbrance and the standing-jump share; the book's only worked
 example, the medium horse, carries nothing and so does not disambiguate the
 order. That example is pinned in `tools/test-jumping.mjs`.
 
@@ -736,7 +738,8 @@ stand.*
 
 Amends the entry above, which shipped with two tables it had no business
 holding: the attribute bonus bands (including the jumping rule's own extension
-to 19–24) and the Acrobatics numbers (a cap of 24, +2 on the landing save).
+of them) and the Acrobatics numbers (the score's cap and the landing save's
+bonus, RR pp. 270-271).
 
 Both are book content, and both already have an owner. The attribute modifier is
 the SYSTEM's — every sheet carries it as `system.scores.dex.mod` — so
@@ -822,15 +825,16 @@ requires the importer to have run.
 
 **What the module knows and does not.** It knows the SHAPE of §7 — that a trap
 resolves as a saving throw, an attack throw or damage with no throw; that a
-crude one is +4 to find and remove, attacks at -2 and is saved against at +2;
-that a pit deals a die per ten feet and its spikes 1d4 at 1d6 each; that the
-trigger is 1d6 and the band is adjustable. It holds none of the eleven traps,
-none of their damage by level, and no fighter attack progression — `attackThrow`
-stores the number the Judge read in their own book rather than deriving it from
-a level. Same ruling the ladders got.
+crude one is easier to find, remove and save against and attacks worse (JJ
+p. 238); that a pit's damage goes by its depth and its spikes' by their number
+(JJ ch. 8); that the trigger is a die and the band is adjustable (RR ch. 6,
+Traps and Trapbreaking). It holds none of the eleven traps, none of their damage
+by level, and no fighter attack progression — `attackThrow` stores the number
+the Judge read in their own book rather than deriving it from a level. Same
+ruling the ladders got.
 
 **A RAW correction this turned up.** The row this closes called for "Trapfinding
-/ Trapbreaking throws". Trapfinding is not a throw: it is a proficiency worth +2
+/ Trapbreaking throws". Trapfinding is not a throw: it is a proficiency's bonus
 on Searching *and* Trapbreaking (RR p. 121), and `party-rolls.mjs` already
 applied it. The finding throw is the hasty Search the party already had. Nothing
 new was needed on the finding side at all — only wiring it in ahead of the
@@ -874,7 +878,7 @@ success effect, which is now fixed.
 that decides it.
 
 The precedent. Nothing in this family writes damage to a sheet. `bashDoor`
-returns `damage: 1` on a botch and leaves the point to a human; the party's
+returns a botch's `damage` and leaves the writing to a human; the party's
 saves and the obstacle helper's falls do the same. A card that sometimes writes
 hit points and sometimes does not is worse than one that never does, because a
 Judge then has to remember which surfaces are which before deciding whether to
@@ -918,8 +922,8 @@ that has already gone off.
 
 **What stayed on the trap.** `trigger` and `triggerOn`, `crude` (it describes
 the BUILD, not the level), `scope`, and the description. `radiusFeet` went to the
-row, because the books do vary it — the same trap prints a 30' path at one level
-and 45' at another.
+row, because the books do vary it — the same trap prints different paths at
+different levels (JJ ch. 8).
 
 **Rejected: seventy-eight documents**, one per trap per level. It is the same
 content filed so that thirteen edits become seventy-eight, and it makes "the
@@ -960,10 +964,10 @@ the 1×1 rule guarded against (a wide token wedged in a tight corridor) is now
 the squeeze mechanic's job, ROADMAP §3 until built; until then a Judge who
 wants the old behaviour sets frontage 1 or widens the corridor.
 
-**Ruled:** the per-body march width is a world setting (`marchFeetPerBody`,
-default 3) rather than a constant. Unlike `FEET_PER_RANK` (the combat square
-itself), it is *derived from* RR Ch.6's corridor thresholds — ≤5' single
-file, ≥6' two abreast — and a Judge legitimately varies it (shield wall vs
+**Ruled:** the per-body march width is a world setting (`marchFeetPerBody`)
+rather than a constant. Unlike `FEET_PER_RANK` (the combat square itself), it
+is *derived from* RR Ch.6's corridor thresholds — the widths for single file
+and for two abreast — and a Judge legitimately varies it (shield wall vs
 loose order). **Reviewer flag (ip-doctrine value rule):** the default is
 page-derived; a human ruled that a Judge-editable parameter whose default
 falls out of two printed thresholds is structure, not content. The hint text
@@ -1106,8 +1110,8 @@ migration.
 **Ruled: two clocks, one running at a time.** Journey mode sets
 `clock.paused` (the flag the turn engine already honours) so token movement
 stops ticking dungeon turns, and the DAY becomes the unit: one day-kind
-(dedicated march / forced march / camp) plus the four ancillary slots the
-wilderness rules budget. A forced march CONSUMES the budget — every slot
+(dedicated march / forced march / camp) plus the ancillary slots the wilderness
+rules budget (RR p. 272). A forced march CONSUMES the budget — every slot
 becomes the road — and stepping back down returns a fresh budget rather than
 resurrecting what the march overwrote. Returning to delve mode un-pauses
 turns and holds the day board where it stood: a dungeon on the route does not
@@ -1137,13 +1141,13 @@ already accepts.
 
 The daily generator extends the Path-B ruling to a fourth registered
 document, `weather`. WHAT SHIPS: the three-throw procedure (temperature /
-precipitation / wind at 2d6 each, one climate-and-season modifier apiece,
+precipitation / wind, one climate-and-season modifier apiece,
 the day's temperature roll re-read at night under its own modifier, the
 temperature COLUMN picked by the day modifier's sign), the combination
 rules (freezing turns drizzle→flurry and rain→snow BEFORE still air is
 consulted for mist and fog — the book orders them by listing freezing
-first, so snow is never re-read as fog), the fronts drift (one step toward
-yesterday, natural 2s and 12s standing), the band and condition KEY LISTS,
+first, so snow is never re-read as fog), the fronts drift (a step toward
+yesterday, the natural extremes standing), the band and condition KEY LISTS,
 the Köppen climate codes (public science, not the book's expression), and
 the footing state machine's transitions. WHAT IMPORTS: every band edge, the
 climate×season modifier grid, every condition's speed factor
@@ -1157,8 +1161,8 @@ reviewer holds the line.
 **Two readings where the book is silent, both ours:** frozen mud THAWS back
 to mud on the first non-freezing day (the book freezes mud and says no
 more; leaving it frozen forever was the alternative and reads worse), and
-snow-melt mud forms on ANY terrain (the melt paragraph says "creating mud
-(as above)" without restating the grassland/scrubland gate; a swamp of
+snow-melt mud forms on ANY terrain (the melt paragraph points back at mud
+without restating the grassland/scrubland gate; a swamp of
 melt-water muds regardless of what rain would do). A day that CREATES mud
 does not also count as its first drying day.
 
@@ -1175,7 +1179,7 @@ anywhere but the travel subtree (same alternatives, same rejection as
 
 The wilderness chain extends Path B to a fifth document, `encounters`.
 WHAT SHIPS: the chain's order (territory throw, then the civilized draw or
-the rarity-then-monster draws or a terrain-encounter d12), the
+the rarity-then-monster draws or a terrain-encounter draw), the
 column-selection mapping (each printed column serves a roaded territory
 and the next-wilder unroaded one; night in settled country shifts right;
 Column Shift walks right and re-rolls, clamped at the wall), the
@@ -1186,7 +1190,7 @@ coarse-ground defaults — the wheelsNeedRoad precedent again,
 REVIEWER-FLAGGED like its siblings), the
 distance-vs-visibility detection procedure (own terrain per side, longer
 roll detects, caps hide), the evasion MODIFIER vocabulary, and the
-aftermath shape. WHAT IMPORTS: every d20/d100 band, every creature name,
+aftermath shape. WHAT IMPORTS: every die and band, every creature name,
 every distance die and multiplier, the visibility figures and the
 head-count ladder, every evasion target and modifier size, and the
 terrain-encounter lists.
@@ -1328,13 +1332,11 @@ three days with its eyes shut, which is a worse lie than the one the rule
 describes.
 
 And RR ch. 6 supplies the mechanism the earlier ruling lacked. Two throws, two
-different outcomes: the DAILY navigation throw's success means only that the
-party realises it is lost and may resume its intended heading, while a party
-halted after evasion throws at a penalty and, on success, "is aware of its
-location relative to its last known location". Separately, a lost party may
-**search for its last known landmark** with a Wilderness Searching throw, as if
-the landmark were a point of interest — and that search triggers an encounter
-throw of its own.
+different outcomes: the DAILY navigation throw's success tells the party it has
+strayed and no more, while the throw owed at a halt after an evasion places a
+party that makes it. Separately, a lost party may **search for its last known
+landmark** with a Wilderness Searching throw, as for any place, and that search
+owes an encounter throw of its own.
 
 Ruling, in three states:
 
@@ -1368,10 +1370,9 @@ coordinates make every spatial question arithmetic we would have to write:
 how far apart are two lost parties, can one see the other, is either near the
 landmark, does a search find anything.
 
-Foundry already answers all of those about TOKENS, and RR ch. 6 says a lost
-group IS one — a searching group finds it "as if it were a point of interest",
-and the last known landmark is shared by every lost group so they can
-rendezvous. The book models lost parties as objects in space. So do we.
+Foundry already answers all of those about TOKENS, and RR ch. 6 makes a lost
+group one: a thing on the map another group can search for, with a landmark the
+lost groups share. The book models lost parties as objects in space. So do we.
 
 Ruling: while a formation is astray, the module maintains a **shadow token** at
 its true position — hidden, vision-less, flagged to the formation, deleted when
@@ -1545,17 +1546,17 @@ superseded 2026-11-11 by "Jumping, the fall, Spelunking and the street's dice
 are imported". The two throws still run on two dice, and the card still names
 the one it rolled.*
 
-**Ruled.** The navigation throw is a d20 and the street's encounter throw is a
-d6, and both dice are named as exported constants the tick and the card read.
-One helper rolled both and defaulted to the d20, so the street was thrown for
-on a d20 against a target the registry prices on the d6 scale — an avenue that
-should answer on a 6+ answered on roughly three turns in four. Offline it was
-invisible: the tick is pure, takes the roll as an argument, and every suite
-passes it a number.
+**Ruled.** The navigation throw is a d20 and the street's encounter throw has a
+printed die of its own (JJ p. 80), and both dice are named as exported constants
+the tick and the card read. One helper rolled both and defaulted to the d20, so
+the street was thrown for on a d20 against a target the registry prices on the
+other die's scale — an avenue answered far more often than its page has it.
+Offline it was invisible: the tick is pure, takes the roll as an argument, and
+every suite passes it a number.
 
 **What it cost.** The live walk found it on the first card that showed a
-throw — *Threw 18 against 6+*. The card now names the die for exactly that
-reason: a wrongly scaled throw changes how often the street answers while
+throw, a total far past the street's die. The card now names the die for exactly
+that reason: a wrongly scaled throw changes how often the street answers while
 changing nothing else a Judge can see, so the scale has to sit on the surface
 where the mistake would show.
 
@@ -1578,12 +1579,13 @@ who typed both figures meant them, and refusing to throw because the city's own
 table is unimported would discard the one answer available. A half-stated
 override cannot: an interval with no target is not a throw.
 
-**Rejected: reading an override's table through the city's d100 procedure.**
-The imported incident table is a d100 of banded rows and carries the registry's
-after-dark shift; a table a Judge drew is an ordinary RollTable with a formula
-of its own, and a d100 forced onto a 1d6 table misses every row. Override
-tables are drawn the way the delve clock already draws a zone's, and the
-after-dark shift stays with the table it belongs to.
+**Rejected: reading an override's table through the city's own procedure.**
+The imported incident table is banded rows on its printed die (JJ p. 81) and
+carries the registry's after-dark shift; a table a Judge drew is an ordinary
+RollTable with a formula of its own, and the city's die forced onto a smaller
+table misses every row. Override tables are drawn the way the delve clock
+already draws a zone's, and the after-dark shift stays with the table it belongs
+to.
 
 **Rejected: one lookup for both questions.** Whether something finds the party
 and what it turns out to be are answered in different places — a zone may
@@ -1638,8 +1640,8 @@ in the tick; and the tracker's "timed by blocks" claim is published by the view
 instead of being re-derived in the template from the block size alone.
 
 **What it cost.** Three separate readings had drifted. The panel counted the
-marching order's blank ranks, so fifteen empty cells put a straggling tier on
-the panel at half the rate the turn actually applied. A holed-up party was
+marching order's blank ranks, so empty cells put a straggling tier on the
+panel, slower than the rate the turn actually applied. A holed-up party was
 shown a block rate and a navigation target nothing was going to consult. And
 the tracker claimed block timing whenever a scene declared a block size, even
 where the pace was unpriced and the clock had already fallen back to walking
@@ -1681,7 +1683,7 @@ difference: a gazetteer describes a quarter by what it is like in daylight and w
 like after dark (JJ ch. 7), not by one figure and a correction. Shipping both shapes would
 let a Judge state the same thing twice with no rule for which wins.
 
-**Where a shift does belong, unchanged.** The city's own d100 incident table carries one,
+**Where a shift does belong, unchanged.** The city's own incident table carries one,
 priced by the registry, because that is the figure the page prints for it. A district-level
 shift on that roll has no printed analogue; if one is ever found it is a new field, not a
 reinstatement of this one.
@@ -1695,7 +1697,7 @@ unremarkable"**, and it never passes through `stated()`.
 
 **Why the guard is worth writing down.** `stated()` is the cadence layering's reader and
 its whole contract is the opposite: it treats 0 as *inherit the layer outside me* and
-rejects a negative outright (`Number.isFinite(n) && n > 0`). A reaction penalty of −2 routed
+rejects a negative outright (`Number.isFinite(n) && n > 0`). A reaction penalty routed
 through it becomes null, which the layering reads as "not stated", which inherits — so the
 unwelcoming quarter would silently read as an ordinary one. The two fields look alike on the
 sheet and mean opposite things by zero; that is exactly how one comes to be read by the
@@ -1866,7 +1868,7 @@ be a second thing to keep true.
 
 **A table that will not resolve falls through to the next candidate.**
 `pickIncidentSource` returned one uuid, so a district whose hunted table had been
-deleted skipped its OWN list and the zone's and landed on the city d100 — the
+deleted skipped its OWN list and the zone's and landed on the city list — the
 quarter that had answered who walks its streets was silently overruled by a
 dangling pointer. It now returns the candidates in order and the roll takes the
 first that resolves, carrying that candidate's `source`, so the card still names
@@ -1881,7 +1883,7 @@ point with no journal entry, the row's text in a module flag, and an expiry in
 world seconds; the shared world-clock watcher removes it; a button on the turn
 card turns it into a place.
 
-**Why a Note and not a place at once.** Most of what the d100 throws up is
+**Why a Note and not a place at once.** Most of what the city list throws up is
 weather on the street — a procession, a pickpocket, a patrol — and a place for
 each would bury the city in actors nobody wanted. A marker records that
 something happened HERE, which is the one thing a chat card loses the moment it
@@ -1993,7 +1995,7 @@ way the world's list is found — two imported cities would race for one slot.
 `tableUuid` REPLACES the city's list for the quarter; AX3's quarters do not
 replace it, they are consulted for one stretch of it. Pointing `tableUuid` at
 a quarter's special list would send every incident in the quarter to a list
-written for one roll in eight.
+written for one stretch of the rolls.
 
 **This narrows "A district states a day figure and a night figure"
 (2026-09-12), five days old. The new evidence:** that ruling kept a shift off
@@ -2025,8 +2027,8 @@ city table and the district specific encounters."
 **Found.** Three things, none of which the board could show. The quarter's
 special list was DRAWN (`table.roll()`), so what it adds after dark never
 applied and its rows past the die could never be reached: each of AX3's
-quarter lists is a d10 whose rows run to 13 and whose heading states the
-addition, exactly as the city's list does at its own scale. Nothing on the
+quarter lists (AX3 ch. 3) runs its rows past its die and states the addition in
+its heading, exactly as the city's list does at its own scale. Nothing on the
 panel or the card said which list the next incident would be read from, so a
 district whose `tableUuid` REPLACES the city's list, or a world whose generic
 list answered, looked like the wrong list winning. And a list a map or a
@@ -2184,7 +2186,7 @@ example's named characters.
 - Time units (a turn of ten minutes, ten rounds to a turn) and rank geometry.
 - The round or turn an action marks off. That stays structural until
   durations are imported (2026-09-02, "What is NOT content").
-- The `(1d6)` on the encounter and district target labels. Each label reports
+- The die named on the encounter and district target labels. Each label reports
   the die the code rolls. The encounter die moves with the encounter values,
   and the district die is held with the city ruling of 2026-09-12.
 - The signal house rule's hint, which states the module's own figures.
@@ -2195,8 +2197,8 @@ example's named characters.
 - Tracking is RR p. 120, not p. 121.
 - Attunement to Nature is JJ p. 309. The old reference, "p.311", was the PDF
   page.
-- The bash note said an unmodified 1 deals 1d6. The code deals 1 point, and so
-  does RR p. 267. The rewritten note states no figure.
+- The bash note's botch damage was not the code's. The code's is the one RR
+  p. 267 prints. The rewritten note states no figure.
 
 **Rejected: dropping the page reference with the prose.** That turns a cited
 paraphrase into an uncited one (ip-doctrine, "What a citation does not do").
@@ -2435,7 +2437,7 @@ moving triggers resource use and appropriate rolls."
 
 **Found.** No setup step was missing; the journey only ever listened on a
 hex-gridded scene. `onJourneyTokenMoved` returned before measuring anything
-on a square or gridless map, so a party dragged across a map of six-mile
+on a square or gridless map, so a party dragged across a map of mile-scale
 squares walked for free, and on a hex map it counted crossings and nothing
 else: no hours, no world time, a day budgeted in hexes against a figure the
 readout only had when the scene was mile-scaled. Journey mode set
@@ -2447,7 +2449,7 @@ Three defects rode along: `buildCampView` and `search-run.mjs` read
 `t.readoutMiles`, which nothing writes, so the search target was priced at 0
 miles a day; `aerial` was never passed into the search; and the scene-scale
 guard for a declared delve did not exist, so a party ticking dungeon turns
-across a mile-scale map billed a turn per 120 feet of a 31,680-foot cell.
+across a mile-scale map billed a turn per exploration move inside one cell.
 
 **Ruled.**
 - **Every grid measures.** A journey's drag is miles through
@@ -2458,7 +2460,7 @@ across a mile-scale map billed a turn per 120 feet of a 31,680-foot cell.
   whole turns and carries the remainder; the rest and winded counters and the
   dungeon's wandering throw are the delve's and stay out of it.
 - **The day is budgeted in hours.** `marchBudget` is the day kind's hours plus
-  one per slot given to travel; `dayIsSpent(day, budget, {dark})` is true when
+  each travel slot's; `dayIsSpent(day, budget, {dark})` is true when
   the hours are walked or the clock says dark. The offer (`day-close.mjs`) is
   raised on the first spent or dark step, once, and **End day** moves the
   calendar to the next dawn (`untilNextDawn`), not forward by a flat day.
@@ -2499,16 +2501,16 @@ hours, not hexes; the Judge still answers.
 **Rejected.**
 - *A turn clock for the wilderness* (six turns an hour, every drag a tick):
   the journey's events are per hour and per mile, and a 600-second tick would
-  post a card per 120 feet of a mile.
+  post a card per exploration move of a mile.
 - *Keeping the Travel tab beside a journey-aware strip*: two surfaces for one
   state, the thing the user named as the failure.
-- *Budgeting the day in hexes*: a map of 24-mile hexes gets a day of a
-  quarter hex, and a square map gets no day at all.
+- *Budgeting the day in hexes*: a map of large hexes gets a day of a fraction of
+  a hex, and a square map gets no day at all.
 
 **Cost.** The strip prices the march on a camp day too, and says which day it is;
 a camp day's travel slots can still be walked, priced at the march pace. The
 printed figures the march still relies on (`MARCH_HOURS`, the forced march's
-factor, the one-hour slot) are named in ROADMAP for the movement-scales pass.
+factor, the slot's length) are named in ROADMAP for the movement-scales pass.
 `formation` `apiVersion` 15, lib `apiVersion` 27.
 
 *Superseded in part by "The party is shown the hex it believes in, and the
@@ -2675,7 +2677,7 @@ believes it is. Overlapping zones compose field by field, the smallest zone
 stating a field winning it and a zero or blank stating nothing — the city's
 "innermost-first and per field" and "a zero means inherit" (2026-09-12),
 with area standing in for nesting because a journey's zones are drawn freely
-rather than in fixed layers. A zone's target is a d6 that replaces the
+rather than in fixed layers. A zone's target is a throw that replaces the
 territory throw; a zone's table replaces the creature step and is drawn onto
 the encounter card itself (`drawQuietly`). A zone's cadence is new:
 `journeyCadence` blank inherits, `entry` throws once on crossing in and
@@ -2811,7 +2813,7 @@ spending the turns `batterPlan` priced.
 
 **Rejected.**
 - *Applying the botch damage to the basher's sheet*: it breaks the family's
-  one rule that a card never writes hit points, for a single point.
+  one rule that a card never writes hit points, for one botch.
 - *Charging the batter to the only formation on the scene when no formation
   holds the basher*: it guesses whose clock ran; a Judge who wants the time
   spent advances it by hand.
@@ -2819,7 +2821,7 @@ spending the turns `batterPlan` priced.
   (`api.doors.doorState`), and a companion module reading them has no other
   way to have them set.
 
-**Cost.** A Judge applies the rebound's point by hand, as for a trap. A batter
+**Cost.** A Judge applies the rebound's damage by hand, as for a trap. A batter
 by a token that belongs to no formation is free until the Judge advances the
 clock.
 
@@ -4224,7 +4226,7 @@ there brings no scrollbar (read, not walked).
 **Found.** Reported: a party travelling a wilderness map rolled no navigation,
 no encounter and no evasion. Reproduced live on 11.6.0: a party token placed
 on a new hex scene at core's default scale (feet) stays in Delve, and the scene
-is then set to six-mile cells. `adoptSceneSystem` ran only when a party token
+is then set to mile-scale cells. `adoptSceneSystem` ran only when a party token
 landed and when the battlemap declaration changed, so the scale the map now
 showed was never read for the party already standing on it. Every drag after
 that ran the turn engine, which on a mile-scale map bills nothing and whispers
@@ -4259,9 +4261,9 @@ other route still bills nothing until the Judge picks Journey in the band or
 re-places the token.
 
 - Walked: a hex scene at the default scale with a party placed on it, then set
-  to six-mile cells. Before the fix two hex drags billed 0 miles, 0 turns and
+  to mile-scale cells. Before the fix two hex drags billed 0 miles, 0 turns and
   0 s, with one scale whisper. After it, the re-grid switched the party to
-  Wilderness with the scale notice, and one drag billed 4.5 mi and 1.5 h and
+  Wilderness with the scale notice, and one drag billed its miles and hours and
   posted one encounter card (evasion target on it) and one navigation card.
   Back to feet and a pixel-size change switched nothing, and a Delve picked by
   hand survived a pixel-size change.

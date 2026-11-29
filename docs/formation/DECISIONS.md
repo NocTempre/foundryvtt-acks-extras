@@ -1174,3 +1174,7 @@ The owner, asked whether to remove the detach leash or keep it: "2) remove".
 
 **Strongest counter (medium).** That cost: the exploration clock counts only the party token's walking, so unlimited scouting is free time. Medium because a Judge who sees a scout range far can spend the turns by hand.
 
+
+## 2026-11-29 — The archived entries' printed figures become page references (OQ6)
+
+The owner, asked of `DECISIONS-through-v11.14.5.md` "replace with page references (my pick), leave, or purge from history?", answered "1) replace". 58 passages were reworded; no heading moved and history stands. C9 is closed: `landingSave` and the `obstacles.mjs` header no longer hold the sentences it named.

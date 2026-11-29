@@ -98,16 +98,7 @@ Mountaineering is not read yet: a holder of it alone is treated by the grid's
 column and the Judge may proceed. It waits on OQ4 and on the kit and cap that
 A4 names.
 
-## 4. Owner questions
-
-**OQ6, the archived entries that state figures.** The 2026-08-15 and 2026-08-19
-entries in `docs/formation/DECISIONS-through-v11.14.5.md` state printed figures
-in a tracked, frozen file. (a) Leave them. (b) Amend the frozen archive. (c) Run
-the leak procedure. S27 waits on this answer: the answer carried out, closing C9
-(the `jumping.mjs` `landingSave` docstring examples and the `obstacles.mjs`
-header's assistance sentence, both prose close to the page).
-
-## 5. Symbols the slices use
+## 4. Symbols the slices use
 
 `crossing-logic.mjs`: `memberRow`, `stepMember`, `fallFromClimb`.
 `crossing.mjs`: `readCrossing`, `buildCrossingView`.
