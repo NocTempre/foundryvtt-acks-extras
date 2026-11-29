@@ -12,14 +12,16 @@
  * it.
  *
  * A PDF staged under the Foundry data directory is the shelf: one JournalEntry
- * per book, its PDF page pointing at the staged file. Every seat that may read
- * a shelved book registers it at join with no gesture and fetches nothing: the
- * first read that needs its text makes it once (a GM seat parses the PDF and
- * saves the text beside it), and every seat then reads the saved text; the file
- * is fetched and opened only for pixels, bytes and a book with no saved text
- * on a seat that may not make one. The per-seat
- * kinds are how a book is read the first time and how its bytes reach the
- * shelf.
+ * per book, its PDF page pointing at the staged file. A book's saved text is
+ * kept on its journal too, and a journal with no PDF page holds the text alone.
+ * Every seat that may observe such a journal (the world's books) registers the
+ * book at join with no gesture and fetches nothing, and a create, update or
+ * delete of one registers or drops a book on a running seat. The first read
+ * that needs a staged book's text makes it once (a GM seat parses the PDF and
+ * saves the text beside it), and every seat then reads the saved text; a file is
+ * fetched and opened only for pixels, bytes and a book with no saved text on a
+ * seat that may not make one. The per-seat kinds are how a seat reaches its own
+ * PDF and how its bytes reach the shelf.
  *
  * api (acksExtras.importer / game.modules.get("acks-extras").api.importer):
  *   bookStatus()     the import manager on its Books tab: every book's state, and its control
@@ -27,7 +29,8 @@
  *   reconnectBooks() retry the silent reopen, then the same tab
  *   browseAndLoad()  GM: pick a page, choose headings, load actors/items
  *   applyStats()     fill monster actors from the connected book
- *   forgetBooks()    drop this computer's remembered locations (not the shelf)
+ *   forgetBooks()    drop this computer's remembered locations, bridged bytes and open
+ *                    documents (the world's books stay readable)
  *   cookbookCite(id) the page reference a cookbook entry prints on, "" when unknown
  */
 import { MODULE_ID, LANG_PREFIX, ACTOR_TYPE, DEFAULT_IMG } from "./constants.mjs";
@@ -241,8 +244,21 @@ async function shelfListing(FP) {
 
 const filePicker = () => foundry.applications?.apps?.FilePicker?.implementation ?? globalThis.FilePicker;
 
-/** The journal that holds one book on the shelf, or null. */
-const shelfJournal = (bookId) => game.journal.find((j) => j.getFlag(MODULE_ID, SHELF_FLAG)?.book === bookId) ?? null;
+/**
+ * The journal that holds one book, or null. A book can have more than one
+ * record (a staging and a text-only record written at the same moment); the one
+ * with a PDF page is the book's, and a text-only record answers only where no
+ * staged one stands.
+ */
+function shelfJournal(bookId) {
+  let found = null;
+  for (const journal of game.journal) {
+    if (journal.getFlag(MODULE_ID, SHELF_FLAG)?.book !== bookId) continue;
+    if (shelfPage(journal)) return journal;
+    found ??= journal;
+  }
+  return found;
+}
 
 /** The PDF page of a shelf journal — the one that carries the staged path. */
 const shelfPage = (journal) => journal?.pages.find((p) => p.type === "pdf") ?? null;
@@ -362,9 +378,10 @@ function listenForCites() {
 }
 
 /**
- * The world's shelf: bookId → { path, name, size, journalId }, read off the
- * shelf journals. A journal whose PDF page is gone holds no book: the page is
- * the record, so nothing else can vouch for a path.
+ * The world's staged books: bookId → { path, name, size, journalId }, read off
+ * the shelf journals. A journal whose PDF page is gone stages no book: the page
+ * is the record, so nothing else can vouch for a path. A journal holding saved
+ * text alone is a world book (`worldBooks`) and has no entry here.
  */
 function shelf() {
   const out = {};
@@ -570,7 +587,8 @@ function parseStaged(bookId, file, src) {
 /**
  * The file of a book open on this seat, as fresh bytes, or null when it is not
  * open or its file cannot be read (a registered handle's `getData` rejects for
- * a gone file, and a caller's no-book path takes null).
+ * a gone file and, kind `nopdf`, where no PDF is on this seat, and a caller's
+ * no-book path takes null).
  */
 const openBookBytes = async (bookId) => {
   try {
@@ -737,8 +755,10 @@ const nameList = (names) => `${names.slice(0, 5).join(", ")}${names.length > 5 ?
 
 /**
  * The notifier of a press: info when the text was saved, an error when the
- * file was refused (gone, another size, another book), a warning when the read
- * failed and the book is as it was, and a warning for a seat that may not read.
+ * file was refused (gone with no text standing, another size, another book), a
+ * warning when the read failed and the book is as it was (a file that is gone
+ * where the text stands, a PDF this seat does not hold, a request that failed)
+ * and a warning for a seat that may not read.
  */
 function readNotifier(bookId) {
   const book = BOOKS[bookId]?.label ?? bookId;
@@ -748,7 +768,13 @@ function readNotifier(bookId) {
     warn: ({ error, denied }) => {
       if (denied) return ui.notifications.warn(noticeText("readDenied"));
       const kind = refusalKind(error);
-      if (kind === "gone") return ui.notifications.error(noticeText("readRefusedGone", { book }));
+      if (kind === "gone") {
+        // The text a current pointer names stands on its own, so a missing PDF refuses nothing of it.
+        return parsedBooks.pointer(bookId)
+          ? ui.notifications.warn(`${noticeText("readGoneKept", { book })}${uiText("readKept")}`)
+          : ui.notifications.error(noticeText("readRefusedGone", { book }));
+      }
+      if (kind === "nopdf") return ui.notifications.warn(noticeText("readNoPdf", { book }));
       if (kind === "wrong" || kind === "size") return ui.notifications.error(noticeText("readRefused", { book }));
       const why = uiText(error?.kind === "fetch" ? "readWhyFetch" : "readWhySave");
       const said = noticeText(again ? "readFailedAgain" : "readFailed", { book, why });
@@ -779,17 +805,22 @@ function readBookText(bookId, notify = readNotifier(bookId)) {
 
 /**
  * The bytes of a book's PDF that this seat holds and may read without asking
- * (`BookHandle`'s `local`): none while no source is wired, so a pixel read
- * with no document and no staged file counts the picture as needing the PDF.
+ * (`BookHandle`'s `local`): the bridge's, a remembered address's, or a file the
+ * seat already granted. None where the only location needs a click, so a pixel
+ * read with no document and no staged file counts the picture as needing the
+ * PDF, and nothing here ever prompts.
  */
-const localBytes = async () => null;
+async function localBytes(bookId) {
+  const found = await rememberedBlob(bookId, (await locations()).get(bookId));
+  return found?.blob ?? null;
+}
 
 /**
  * A handle for a book: the saved text's page count and label (the registry
  * row's until one is made) until a live open reports the file's own, the book's
  * typography from the first page read, and `openChecked` as the open that
  * fingerprints. `src` is where the file can be fetched again, null for a file
- * only this seat holds.
+ * only this seat holds and for a book whose record has no PDF page.
  */
 function handleFor(bookId, src) {
   const row = REGISTRY[bookId];
@@ -807,25 +838,110 @@ function handleFor(bookId, src) {
 }
 
 /**
- * Register every shelved book this seat may read: all of them on a GM seat, on
- * a player seat only what the Judge shared. Registering is a handle in
+ * The books whose handle was registered from the world's records and has not
+ * adopted a document this seat connected: the only handles a change of those
+ * records may drop. Memory only.
+ */
+const worldOnly = new Set();
+
+/**
+ * The books this seat reads from the world's records: the staged ones whose PDF
+ * page the user may observe, then each book whose record has no PDF page, which
+ * the user may observe and whose saved text is current. Shelf order. A form is
+ * only ever a staged book.
+ *
+ * @returns {string[]} book ids
+ */
+function worldBooks() {
+  const ids = shelfBooksToOpen(shelf(), shelfReadable, () => false);
+  for (const journal of game.journal) {
+    const bookId = journal.getFlag(MODULE_ID, SHELF_FLAG)?.book;
+    if (!bookId || !BOOKS[bookId] || shelfPage(journal) || ids.includes(bookId)) continue;
+    if (parsedBooks.pointer(bookId)) ids.push(bookId);
+  }
+  return ids;
+}
+
+/** Put a world book's handle in the session and announce it: no fetch, no worker. `src` is the staged file's path, null for a record with no PDF page. */
+function registerWorldBook(bookId, src) {
+  const handle = handleFor(bookId, src);
+  sessionDocs.set(bookId, { doc: handle, title: handle.title });
+  worldOnly.add(bookId);
+  Hooks.callAll("acksExtras.bookOpened", bookId);
+}
+
+/**
+ * Register every world book this seat may read (`worldBooks`): on a GM seat all
+ * of them, on a player seat what the Judge shared. Registering is a handle in
  * `sessionDocs` and a `bookOpened`, with no fetch and no worker; the file is
  * fetched when a read first needs a page of it. Runs on join before the
- * per-seat restore, so a shelved book never waits for a gesture.
+ * per-seat restore, so a world book never waits for a gesture, and again after
+ * Forget books.
  */
 async function restoreShelf() {
   const staged = shelf();
   const registered = [];
-  for (const bookId of shelfBooksToOpen(staged, shelfReadable, (id) => sessionDocs.has(id))) {
-    const handle = handleFor(bookId, staged[bookId].path);
-    sessionDocs.set(bookId, { doc: handle, title: handle.title });
-    Hooks.callAll("acksExtras.bookOpened", bookId);
+  for (const bookId of worldBooks()) {
+    if (sessionDocs.has(bookId)) continue;
+    registerWorldBook(bookId, staged[bookId]?.path ?? null);
     registered.push(bookId);
   }
   if (registered.length) {
-    console.log(`${MODULE_ID} | registered ${registered.length} book(s) from the shelf: ${registered.map((id) => REGISTRY[id].label).join(", ")}`);
+    console.log(`${MODULE_ID} | registered ${registered.length} book(s) from the world: ${registered.map((id) => REGISTRY[id].label).join(", ")}`);
   }
   return registered;
+}
+
+/**
+ * Bring one book's registration in line with the world's records after a
+ * journal or page of it changed: register it when this seat may now read it,
+ * drop a registered handle whose record is gone or no longer observed, and tell
+ * the Books tab. A handle this seat connected itself (an adopted document), or
+ * one it can still read a PDF for without asking, is never dropped; the world
+ * going does not take a seat's own file with it.
+ *
+ * @param {string} bookId
+ */
+async function syncShelf(bookId) {
+  if (!BOOKS[bookId]) return;
+  const held = sessionDocs.get(bookId)?.doc;
+  let changed = false;
+  if (worldBooks().includes(bookId)) {
+    if (!held) {
+      registerWorldBook(bookId, shelf()[bookId]?.path ?? null);
+      changed = true;
+    }
+  } else if (held && worldOnly.has(bookId) && !(await localSource(bookId))) {
+    // The check waited: only the same handle, still unread by the world and still no seat's own, goes.
+    if (sessionDocs.get(bookId)?.doc === held && worldOnly.has(bookId) && !worldBooks().includes(bookId)) {
+      sessionDocs.delete(bookId);
+      worldOnly.delete(bookId);
+      changed = true;
+      await releaseDoc(held).catch((err) => console.warn(`${MODULE_ID} | ${bookId} could not be released`, err));
+    }
+  }
+  shelfWatcher?.(bookId, changed ? "world" : "state");
+}
+
+/** The shelf book a hooked journal, or the journal of a hooked page, is stamped with; null for any other document. */
+const hookedBook = (doc) => (doc?.documentName === "JournalEntryPage" ? doc.parent : doc)?.getFlag?.(MODULE_ID, SHELF_FLAG)?.book ?? null;
+
+/**
+ * Follow the world's records on a running seat. Every client hears a journal or
+ * page written by any other, so each keeps its own registration current: a book
+ * staged or saved by a peer appears, a Remove disappears, and a Judge's
+ * sharing or unsharing moves the book for the player, with no reload. Only a
+ * journal stamped as a shelf record counts. Each hook runs after the document is
+ * in or out of the collection, so `worldBooks` reads the new state.
+ */
+function watchShelf() {
+  const sync = (doc) => {
+    const bookId = hookedBook(doc);
+    if (bookId) syncShelf(bookId).catch((err) => console.warn(`${MODULE_ID} | ${bookId}: the world's record of it could not be followed`, err));
+  };
+  for (const name of ["createJournalEntry", "updateJournalEntry", "deleteJournalEntry", "createJournalEntryPage", "updateJournalEntryPage", "deleteJournalEntryPage"]) {
+    Hooks.on(name, sync);
+  }
 }
 
 /* -------------------------------------------- */
@@ -914,28 +1030,16 @@ async function cacheBytes(bookId, blob) {
 }
 
 /**
- * Reopen from the bridge. Returns whether it hit — a miss is the ordinary case
- * (a genuinely new session) and says nothing.
+ * The bridged bytes of a book, or null. A miss is the ordinary case (a
+ * genuinely new session) and says nothing.
  */
-async function openCached(bookId) {
-  if (!cacheWindowMs()) return false;
-  let blob = null;
+async function bridgedBlob(bookId) {
+  if (!cacheWindowMs()) return null;
   try {
-    blob = await bytesGet(bookId);
+    return (await bytesGet(bookId)) ?? null;
   } catch (err) {
     console.warn(`${MODULE_ID} | could not read the refresh bridge for ${bookId}`, err);
-    return false;
-  }
-  if (!blob) return false;
-  try {
-    // Re-stashed through `cache`, so a second refresh in a row is bridged too.
-    await ingestBook(bookId, await blob.arrayBuffer(), { silent: true, cache: blob });
-    console.log(`${MODULE_ID} | ${REGISTRY[bookId]?.label ?? bookId} restored across a page reload — no gesture needed.`);
-    return true;
-  } catch (err) {
-    // The file moved out from under a stored reference, or the blob is gone.
-    console.warn(`${MODULE_ID} | refresh bridge for ${bookId} could not be read — falling back to the remembered location`, err);
-    return false;
+    return null;
   }
 }
 
@@ -1109,6 +1213,8 @@ async function ingestBook(bookId, buffer, { silent = false, cache = null, src = 
     const held = sessionDocs.get(bookId)?.doc;
     const handle = (held?.isBookHandle ? held : handleFor(bookId, src)).adopt({ doc, numPages, title, src });
     sessionDocs.set(bookId, { doc: handle, title });
+    // A document this seat opened is its own, whatever the world's records do next.
+    worldOnly.delete(bookId);
     Hooks.callAll("acksExtras.bookOpened", bookId);
     // Bridged only once the book actually opened.
     await cacheBytes(bookId, cache);
@@ -1304,44 +1410,82 @@ async function ingestPairs(matched, byFile, { announce = true } = {}) {
 }
 
 /**
- * Reopen ONE remembered book. Returns whether this seat can now read it; each
- * kind's failure is logged as itself.
+ * Reopen ONE remembered book into the session, adopting the file into the
+ * handle a world record registered where there is one. Returns whether this
+ * seat holds a file of it now; each kind's failure is logged as itself.
  *
  * `interactive` is the caller promising it holds a fresh user gesture, the only
  * state in which a browser re-grants file permission.
  */
 async function openRemembered(bookId, record, { interactive = false } = {}) {
-  if (sessionDocs.has(bookId)) return true;
+  // A book held as a file here is open; a handle registered from the world's text alone is not, and a remembered location opens into it.
+  if (holdsFile(bookId)) return true;
   const label = REGISTRY[bookId]?.label ?? bookId;
+  for (const bridge of [true, false]) {
+    const found = await rememberedBlob(bookId, record, { interactive, bridge });
+    if (!found) return false;
+    try {
+      // The bridge's bytes are re-stashed through `cache`, so a second reload in a row is bridged too.
+      await ingestBook(bookId, await found.blob.arrayBuffer(), { silent: found.bridged || !interactive, cache: found.blob, src: found.src });
+      if (found.bridged) console.log(`${MODULE_ID} | ${label} restored across a page reload — no gesture needed.`);
+      return true;
+    } catch (err) {
+      if (!found.bridged) {
+        console.warn(`${MODULE_ID} | remembered ${label} could not be opened (moved/deleted?)`, err);
+        return false;
+      }
+      // The file moved out from under a stored reference, or the blob is gone.
+      console.warn(`${MODULE_ID} | refresh bridge for ${bookId} could not be read — falling back to the remembered location`, err);
+    }
+  }
+  return false;
+}
 
+/**
+ * The bytes of a book's PDF that this seat can reach from where it remembers
+ * them, or null: the bridge's, else the remembered location's own kind. It
+ * never prompts. A served path needs no permission; a stored file handle is
+ * read only while the browser already grants it (`interactive` is the caller
+ * promising a fresh user gesture, the only state in which a request for it is
+ * made); a picked file is a name and nothing more.
+ *
+ * @param {string} bookId
+ * @param {object|undefined} record the seat's remembered location of the book
+ * @param {object} [o]
+ * @param {boolean} [o.interactive] whether the caller holds a user gesture
+ * @param {boolean} [o.bridge] whether the bridge is looked in first
+ * @returns {Promise<{blob: Blob, src: string|null, bridged: boolean}|null>} the bytes, the served path they came from (null for a bridge or a file), and whether the bridge held them
+ */
+async function rememberedBlob(bookId, record, { interactive = false, bridge = true } = {}) {
+  const label = REGISTRY[bookId]?.label ?? bookId;
   // A page just reloaded still has its bridged bytes, for every kind including `file`.
-  if (await openCached(bookId)) return true;
+  const bridged = bridge ? await bridgedBlob(bookId) : null;
+  if (bridged) return { blob: bridged, src: null, bridged: true };
 
   // A served path needs no permission and no gesture.
   if (record?.kind === "url") {
     try {
       const resp = await fetch(record.url);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      const blob = await resp.blob();
-      await ingestBook(bookId, await blob.arrayBuffer(), { silent: !interactive, cache: blob });
-      return true;
+      return { blob: await resp.blob(), src: record.url, bridged: false };
     } catch (err) {
       console.warn(`${MODULE_ID} | remembered ${label}: ${record.url} could not be read`, err);
-      return false;
+      return null;
     }
   }
 
   // Identity only: the reconnect dialog names the file and offers the picker.
   if (record?.kind === "file") {
     console.log(`${MODULE_ID} | remembered ${label}: "${record.name}" must be re-picked (this browser cannot reopen it by itself).`);
-    return false;
+    return null;
   }
+  if (!record) return null;
 
-  if (!fsaAvailable() || !record?.handle?.queryPermission) {
+  if (!fsaAvailable() || !record.handle?.queryPermission) {
     console.warn(
       `${MODULE_ID} | remembered ${label}: this browser cannot reopen a stored file location (insecure origin, or no File System Access API) — re-pick the file.`,
     );
-    return false;
+    return null;
   }
   try {
     let perm = await record.handle.queryPermission({ mode: "read" });
@@ -1350,21 +1494,52 @@ async function openRemembered(bookId, record, { interactive = false } = {}) {
     if (perm === "prompt" && interactive) perm = await record.handle.requestPermission({ mode: "read" });
     if (perm !== "granted") {
       console.log(`${MODULE_ID} | remembered ${label}: permission "${perm}" — needs the unlock gesture this session.`);
-      return false;
+      return null;
     }
-    const file = await record.handle.getFile();
-    await ingestBook(bookId, await file.arrayBuffer(), { silent: !interactive, cache: file });
-    return true;
+    return { blob: await record.handle.getFile(), src: null, bridged: false };
   } catch (err) {
     console.warn(`${MODULE_ID} | remembered ${label} could not be opened (moved/deleted?)`, err);
-    return false;
+    return null;
   }
+}
+
+/**
+ * Whether this seat can reach a PDF of the book without asking, apart from the
+ * world's own copy: bridged bytes, a remembered served path, or a stored file
+ * handle the browser already grants. Reads only what the seat holds, and
+ * fetches nothing.
+ *
+ * @param {string} bookId
+ * @param {Map<string, object>} [records] the seat's remembered locations, when the caller holds them
+ */
+async function localSource(bookId, records = null) {
+  if (cacheWindowMs() && (await idbOp("readonly", (s) => s.getKey(bookId), IDB_BYTES).catch(() => null)) != null) return true;
+  const record = (records ?? (await locations())).get(bookId);
+  if (record?.kind === "url") return true;
+  if (record?.kind !== "handle" || !fsaAvailable() || !record.handle?.queryPermission) return false;
+  return (await record.handle.queryPermission({ mode: "read" }).catch(() => null)) === "granted";
+}
+
+/** Whether a book's registered document holds a file this seat can read from: a document it was handed, or a path to fetch one from. A handle registered from a record with no PDF page holds neither. */
+function holdsFile(bookId) {
+  const doc = sessionDocs.get(bookId)?.doc;
+  return !!doc && (!doc.isBookHandle || doc.hasFile);
+}
+
+/**
+ * Whether a PDF of the book is within this seat's reach: one it holds, the
+ * staged file its handle can fetch, or a remembered one it can read without
+ * asking (`localSource`).
+ */
+async function pdfHere(bookId, records = null) {
+  return holdsFile(bookId) || (await localSource(bookId, records));
 }
 
 /**
  * Reopen everything this seat remembers, silently. Runs on join: whatever can
  * be opened without asking is opened, and the rest comes back as `pending` for
- * the reconnect dialog.
+ * the reconnect dialog. A book the world already lets this seat read waits for
+ * nobody, so it is never pending, whether or not its remembered file opened.
  */
 async function restoreBooks() {
   const records = await locations();
@@ -1374,7 +1549,9 @@ async function restoreBooks() {
   }
   const pending = [];
   for (const [bookId, record] of records) {
-    if (!(await openRemembered(bookId, record))) pending.push(bookId);
+    // A served path is reached when a read needs its pixels, so a book whose text the world holds fetches nothing now.
+    if (record.kind === "url" && sessionDocs.has(bookId)) continue;
+    if (!(await openRemembered(bookId, record)) && !sessionDocs.has(bookId)) pending.push(bookId);
   }
   return pending;
 }
@@ -1768,13 +1945,24 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
         row.remove();
         if (fresh) wireShelfRow(fresh);
       };
+      // A change in which books the world lets this seat read (`syncShelf`), or a row whose
+      // record is gone, redraws the whole tab once the burst of writes behind it has landed.
+      let rebuildTimer = null;
+      const rebuildSoon = () => {
+        clearTimeout(rebuildTimer);
+        rebuildTimer = setTimeout(() => {
+          if (root.isConnected) rebuild();
+        }, 200);
+      };
       shelfWatcher = (bookId, kind) => {
         if (!root.isConnected) {
           shelfWatcher = null;
+          clearTimeout(rebuildTimer);
           return;
         }
         const row = root.querySelector(`[data-shelf-row="${bookId}"]`);
         const record = shelf()[bookId];
+        if (kind === "world" || (row && !record)) return rebuildSoon();
         if (!row || !record) return;
         if (kind === "progress") {
           const p = parsedBooks.progress(bookId);
@@ -2172,8 +2360,9 @@ async function bookStatus() {
 
 /**
  * Drops this computer's remembered book locations, the bridged bytes and the
- * open books, and notifies what was cleared. The shelf is world data and is
- * untouched.
+ * open books, and notifies what was cleared. The world's records and saved text
+ * are world data and are untouched: the books they let this seat read are
+ * registered again at once.
  * See docs/importer/DECISIONS.md, "A book the server holds asks nobody for anything (2026-08-21)".
  */
 async function forgetBooks() {
@@ -2195,6 +2384,9 @@ async function forgetBooks() {
   // each one's worker is released, and one that refuses does not hold the rest.
   const dropped = [...sessionDocs];
   sessionDocs.clear();
+  worldOnly.clear();
+  // Before any release waits, so a read never finds the world's books gone.
+  restoreShelf();
   for (const [bookId, { doc }] of dropped) {
     try {
       await releaseDoc(doc);
@@ -2813,9 +3005,10 @@ Hooks.once("ready", async () => {
   await sweepCache();
   startCacheHeartbeat();
 
-  // The shelf first, so a shelved book never waits for a gesture; then what
-  // this browser remembers. The same window opens for whatever is left, or with
-  // its walkthrough open on a seat with nothing anywhere.
+  // The world's books first, so none waits for a gesture, and followed from here
+  // on; then what this browser remembers. The same window opens for whatever is
+  // left, or with its walkthrough open on a seat with nothing anywhere.
+  watchShelf();
   await restoreShelf();
   const pending = await restoreBooks();
   if (pending.length) await openBooksDialog();

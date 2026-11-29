@@ -10356,6 +10356,8 @@
   "ACKS-IMPORTER.ui.readWhySave": "the text could not be saved",
   "ACKS-IMPORTER.ui.readRefused": "{book}: the file on the server is not the one that was staged — nothing was saved.",
   "ACKS-IMPORTER.ui.readRefusedGone": "{book}: the file is no longer on the server — nothing was saved.",
+  "ACKS-IMPORTER.ui.readGoneKept": "{book}: the file is no longer on the server, so its text was not read again.",
+  "ACKS-IMPORTER.ui.readNoPdf": "{book}: its PDF is not on this seat. Connect it, then read it again.",
   "ACKS-IMPORTER.ui.readDenied": "Only a GM can read a book's text again.",
   "ACKS-IMPORTER.ui.forgetGo": "Forget books on this computer…",
   "ACKS-IMPORTER.ui.forgetConfirm": "Drop this browser's remembered book locations and close the books it has open? Books on the server are not affected, and nothing already imported into the world is removed.",
