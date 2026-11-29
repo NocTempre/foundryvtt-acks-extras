@@ -1,0 +1,1 @@
+- **A field in a sheet's title band keeps its cursor when the sheet redraws.** A character sheet redrawn by a party press (party sheet → Dungeon tab → Turn) or a clock tick no longer drops the cursor out of the name field in its window header, and the text typed there and not yet committed stays.

@@ -16,10 +16,59 @@ import { elementOf } from "./util.mjs";
 /** A control in the band keeps the header's two gestures for itself. */
 const CONTROLS = "input, button, a, select, textarea, label";
 
+/** The commit-on-blur hook armed on a header's restored field, so the next redraw can drop it before its field is removed. */
+const blurHooks = new WeakMap();
+
+/**
+ * The named field of a stale band that holds focus: its caret and any text
+ * typed into it and not yet committed. Core's part sync looks for a part's
+ * prior copy inside the content box only, so the copy in the header is removed
+ * and its field would otherwise lose focus. A node is told by `nodeType`, since
+ * a detached window builds its own.
+ */
+function heldField(root, stale) {
+  const active = root.ownerDocument?.activeElement;
+  if (!active || active.nodeType !== 1 || !active.name || !stale.some((b) => b.contains(active))) return null;
+  const text = active.matches("input");
+  return {
+    name: active.name,
+    text,
+    dirty: text && active.value !== active.defaultValue,
+    value: active.value,
+    start: text ? active.selectionStart : null,
+    end: text ? active.selectionEnd : null,
+    direction: text ? active.selectionDirection : null,
+  };
+}
+
+/**
+ * Put focus, caret and uncommitted text back on the fresh band's field of the
+ * same name. A value set by script is not a user edit, so the browser would
+ * fire no `change` when the field is left; the text is committed from `blur`
+ * instead, until the user leaves the field or commits it by hand.
+ */
+function restoreField(header, band, held) {
+  const field = band.querySelector(`[name="${CSS.escape(held.name)}"]`);
+  if (!field) return;
+  if (held.dirty) field.value = held.value;
+  field.focus({ preventScroll: true });
+  if (held.text && Number.isInteger(held.start)) field.setSelectionRange(held.start, held.end, held.direction ?? "none");
+  if (!held.dirty) return;
+  const hook = new AbortController();
+  blurHooks.set(header, hook);
+  field.addEventListener("change", () => hook.abort(), { once: true, signal: hook.signal });
+  field.addEventListener("blur", () => {
+    if (field.value === field.defaultValue) return;
+    const Change = field.ownerDocument.defaultView?.Event ?? Event;
+    field.dispatchEvent(new Change("change", { bubbles: true }));
+  }, { once: true, signal: hook.signal });
+}
+
 /**
  * Move the band part of a rendered sheet into its window header. Called from
  * the sheet's `_onRender`; a window with no header or no band is left as it
- * is.
+ * is. A field of the stale band that held focus holds it again in the fresh
+ * one, with its caret and any text typed and not yet committed.
  * @param {Element|ArrayLike<Element>} root the application's element
  * @param {string} [part] the band's part id
  */
@@ -29,9 +78,15 @@ export function moveBandIntoHeader(root, part = "band") {
   const bands = [...(element?.querySelectorAll(`[data-application-part="${part}"]`) ?? [])];
   const band = bands.find((b) => b.parentElement !== header) ?? bands[0];
   if (!header || !band) return;
-  for (const stale of bands) if (stale !== band) stale.remove();
+  // The stale band's blur hook must not fire when that band is removed below.
+  blurHooks.get(header)?.abort();
+  blurHooks.delete(header);
+  const stale = bands.filter((b) => b !== band);
+  const held = heldField(element, stale);
+  for (const old of stale) old.remove();
   const controls = header.querySelector("button[data-action=toggleControls]");
   if (band.parentElement !== header) header.insertBefore(band, controls ?? null);
+  if (held) restoreField(header, band, held);
   if (band.dataset.guarded) return;
   band.dataset.guarded = "1";
   for (const type of ["pointerdown", "dblclick"]) {
