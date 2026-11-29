@@ -28,8 +28,9 @@ import { canSeeInDark } from "../lib/senses.mjs";
 import { LIGHT_STATE, magicLights } from "../lib/light.mjs";
 import { speedMath } from "../lib/conditions.mjs";
 import { carriesItem, findCarried } from "../lib/item-model.mjs";
-import { capacityStone, explorationSpeedBearing } from "../lib/capacity.mjs";
-import { announceChange } from "../lib/util.mjs";
+import { capacityStone, explorationSpeedBearing, movementBearing } from "../lib/capacity.mjs";
+import { ownSpeeds } from "../lib/movement-scales.mjs";
+import { announceChange, positiveFigure } from "../lib/util.mjs";
 import { equipForRole } from "./judge-override.mjs";
 import { ACTOR_TYPE, ITEM_TYPE } from "../lib/vocab.mjs";
 import { clearShadows } from "./shadow.mjs";
@@ -642,6 +643,33 @@ export function explorationSpeedOf(actor) {
 }
 
 /**
+ * The combat speed in feet per round of a character bearing `stone`, as the
+ * system's own movement calculation gives it; null where the system answers none.
+ */
+const combatBearing = (actor, stone) => {
+  const max = maxStoneOf(actor);
+  return max == null ? null : movementBearing({ stone, max, mod: actor?.system?.movement?.mod })?.combat ?? null;
+};
+
+/**
+ * Combat speed in feet per round, read where `explorationSpeedOf` reads the
+ * same actor's pace: a monster's own figures (`ownSpeeds`), a seat core derived
+ * nothing for through the system's calculation of the character's weight, else
+ * the figure core derives on the actor (`movementacks.combat`, then
+ * `movement.encounter`). Null where none answers.
+ */
+export function combatSpeedOf(actor) {
+  if (typeof monsterExplorationSpeed(actor) === "number") return ownSpeeds(actor).combat;
+  if (seatLacksDerived(actor) && actor.system?.config?.movementAuto) {
+    const bearing = combatBearing(actor, encumbranceOf(actor));
+    if (bearing != null) return bearing;
+  }
+  const v = actor?.system?.movementacks?.combat;
+  if (typeof v === "number") return v;
+  return positiveFigure(actor?.system?.movement?.encounter);
+}
+
+/**
  * Real members of the marching order (grid cells minus blank slots). The
  * party's headcount wherever one is wanted — `members` alone also counts
  * the empty ranks a Judge left in the grid.
@@ -872,6 +900,21 @@ export function memberPace(formation, member, actor = getMemberActor(member), lo
 }
 
 /**
+ * What one member moves at in a round, read from the same source `memberPace`
+ * reads their pace from: a carrier's own figure for a rider, the system's
+ * calculation for a Carrier's loaded bearing, else `combatSpeedOf`. Null for a
+ * land vehicle or any figure none answers.
+ */
+function memberCombat(member, actor, load) {
+  const carrier = pacingCarrierOf(actor);
+  if (carrier) return carrier.type === VEHICLE_TYPE ? null : combatSpeedOf(carrier);
+  if (load.down.length && member.roles?.includes(ROLES.CARRIER)) {
+    return combatBearing(actor, encumbranceOf(actor) + load.sharePerCarrier);
+  }
+  return combatSpeedOf(actor);
+}
+
+/**
  * The share of its speed a blinded creature keeps, as the conditions table
  * holds it (RR App. B, Blinded); null while the table has no figure for it.
  */
@@ -889,9 +932,21 @@ export function blindedSpeedShare() {
  * @param {boolean} [o.dark]  whether the dark slows members who cannot see in it
  */
 export function partySpeed(formation, { dark = isPartyInDark(formation) } = {}) {
+  const rows = marchRows(formation, dark);
+  if (!rows?.length) return 0;
+  return Math.min(...rows.map((r) => r.speed));
+}
+
+/**
+ * Each member on the march with the pace `partySpeed` weighs them at and the
+ * round figure that goes with it, read on demand: `{member, actor, speed,
+ * combat(), dimmed, blindShare}`. `dimmed` marks a member the dark slows. Null when a casualty nobody carries
+ * stops the column. Down members who are carried or left do not walk.
+ */
+function marchRows(formation, dark) {
   const load = carriedLoad(formation);
   const blindShare = blindedSpeedShare() ?? 1;
-  const speeds = [];
+  const rows = [];
   for (const member of realMembers(formation)) {
     const actor = getMemberActor(member);
     if (!actor) continue;
@@ -902,18 +957,37 @@ export function partySpeed(formation, { dark = isPartyInDark(formation) } = {}) 
     if (isCasualty(actor, member)) {
       if (member.left) continue;
       if (load.carriers.length) continue; // somebody has them up
-      return 0;
+      return null;
     }
     let speed = memberPace(formation, member, actor, load);
     if (typeof speed !== "number") continue;
     // A member who cannot see in the dark is blinded, so they slow the whole
     // party by the imported blinded share (RR App. B, Blinded); with none
     // imported the pace stands.
-    if (dark && !canSeeInDark(actor)) speed = Math.floor(Math.round(speed * blindShare * 1e6) / 1e6);
-    speeds.push(speed);
+    const dimmed = dark && !canSeeInDark(actor);
+    if (dimmed) speed = Math.floor(Math.round(speed * blindShare * 1e6) / 1e6);
+    rows.push({ member, actor, speed, combat: () => memberCombat(member, actor, load), dimmed, blindShare });
   }
-  if (!speeds.length) return 0;
-  return Math.min(...speeds);
+  return rows;
+}
+
+/**
+ * The party's feet per round: the combat figure of the member whose pace sets
+ * the party's, as the system derives it on that actor, with the imported blinded
+ * share applied where the dark slows that member. Zero where the column is
+ * stopped or nobody walks; null where the system gives that member none, so a
+ * surface leaves the figure blank.
+ * @param {object} formation
+ * @param {object} [o]
+ * @param {boolean} [o.dark]  as `partySpeed`
+ */
+export function partyCombatSpeed(formation, { dark = isPartyInDark(formation) } = {}) {
+  const rows = marchRows(formation, dark);
+  if (!rows?.length) return 0;
+  const slowest = rows.reduce((a, b) => (b.speed < a.speed ? b : a));
+  const combat = slowest.combat();
+  if (combat == null) return null;
+  return slowest.dimmed ? Math.floor(Math.round(combat * slowest.blindShare * 10 * 1e6) / 1e6) / 10 : combat;
 }
 
 /**

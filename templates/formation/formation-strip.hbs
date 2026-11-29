@@ -50,7 +50,7 @@
     <div class="stat {{#if strip.delve.hurried}}quiet{{/if}}" data-tooltip-text="{{strip.delve.tips.speed}}">
       <span class="stat-label">{{localize "ACKS-FORMATION.app.speed"}}</span>
       <span class="value">{{#if strip.delve.hurried}}{{strip.delve.effSpeed}}'{{else}}{{strip.delve.speed}}'{{/if}}</span>
-      <span class="sub">{{#if strip.delve.hurried}}{{localize "ACKS-FORMATION.app.hurriedBadge"}}{{else}}{{localize "ACKS-FORMATION.app.perTurn"}} · {{strip.delve.combatSpeed}}' {{localize "ACKS-FORMATION.app.perRound"}}{{/if}}</span>
+      <span class="sub">{{#if strip.delve.hurried}}{{localize "ACKS-FORMATION.app.hurriedBadge"}}{{else}}{{localize "ACKS-FORMATION.app.perTurn"}}{{#if strip.delve.combatSpeed includeZero=true}} · {{strip.delve.combatSpeed}}' {{localize "ACKS-FORMATION.app.perRound"}}{{/if}}{{/if}}</span>
     </div>
     <div class="stat" data-tooltip-text="{{strip.delve.tips.elapsed}}">
       <span class="stat-label">{{localize "ACKS-FORMATION.app.elapsed"}}</span>

@@ -605,7 +605,6 @@ player seat wherever a finding names one; what the walk settles goes into
 | U8 | `main` | implementer | Keyboard routes and names: buttons where an `<a>` with no `href`, an `<img>` or a `<span>` takes the press; the map name shown only where `canOpen`; a lit state in text and in the toggle's name; `inert` glyphs. | §10 Frame 10; Order 1, 2, 3, 15; Kit 5, 6, 8 | U7 |
 | U9 | `main` | implementer | Refusals say why, on the surface: a reason beside take-out, detach and anchor; the Judge warned and let through where `toggleDetachMember` itself does not refuse. | §10 Order 13, 14; Kit 7 | U8 |
 | U10 | `main` | implementer | The Kit tab: a citation key for the light table's page, shown on a blank burn figure and on the light types; the tracked spell's record keeps where its count came from (`addSpell`, `adjustSpell`, the `spell` request) and the tooltip says it; labels on the add-spell inputs. | §10 Kit 1, 2, 3 | U9, S8 |
-| U13 | `main` | implementer | The strip's combat figure by `acks-printed-value`: core's own encounter-movement reader first; the unread `combatSpeed` removed. `tools/test-strip.mjs`. | §10 the view's finding 1 | U2 |
 
 ### Phase 3c: the other dungeon windows
 
@@ -655,7 +654,7 @@ run in that order; the rest share only `lang/en.json` and
 | `scripts/formation/jumping.mjs` | S1, S4, S19 |
 | `scripts/formation/swimming.mjs` | S1, S11, S12 |
 | `crossing-logic.mjs`, `crossing.mjs` | S6 to S9, S12 to S25 |
-| `formation-tab-dungeon.hbs`, `formation-player-actions.hbs`, `formation-actions.mjs`, `formation-view.mjs` | S7, S8, U2, U4, U5, U7, U9, U10, U13, U19 |
+| `formation-tab-dungeon.hbs`, `formation-player-actions.hbs`, `formation-actions.mjs`, `formation-view.mjs` | S7, S8, U2, U4, U5, U7, U9, U10, U19 |
 | `formation-tab-order.hbs`, `formation-tab-kit.hbs`, `formation-frame.hbs` | U2, U5, U7, U8, U9, U10 |
 | `frame-view.mjs`, `turn-engine.mjs` | U5, U10 |
 | `party-actor.mjs` | S7, U2, U7 |
@@ -806,12 +805,6 @@ and the journey tools (journey or settlement branches).
 
 The tab row, and the Sightings and Judge tabs as dungeon mode renders them,
 have no finding.
-
-#### The view behind the strip
-
-| # | What | Where | Severity | Fix |
-|---|---|---|---|---|
-| 1 | VALUE: the strip's combat figure is the party's speed divided by a literal, written twice (`buildStripView`, and `buildFormationView`'s `combatSpeed`, which nothing reads). Core derives each actor's encounter movement itself (`computeAdditionnalData`); that reader is looked at first | `formation-view.mjs` | degrades | U13 |
 
 Only a live look settles, party sheet: the panel's collapse with the Key open
 and several warnings, on a short window or at a raised type size; the right

@@ -40,6 +40,7 @@ import {
   memberOwnToken,
   memberPace,
   missingRoleGear,
+  partyCombatSpeed,
   partySpeed,
 } from "./formation-model.mjs";
 import { isMemberDeployed } from "./deployment.mjs";
@@ -313,7 +314,6 @@ export function buildFormationView(formation) {
     speed,
     effSpeed: effectiveSpeed(formation),
     hurried,
-    combatSpeed: Math.floor((speed / 3) * 10) / 10,
     clock: formation.clock,
     elapsed: formatTurns(formation.clock.turnsTotal),
     restMax: restInterval(),
@@ -981,7 +981,9 @@ export function delveTips(formation, delve, mode) {
     // Only the dark lowers the party's figure below its slowest member's.
     if (delve.speed < setter.speed) speedParts.push(say("speedDark", { feet: delve.speed }));
   }
-  if (delve.hurried) speedParts.push(say("speedHurried", { combat: delve.combatSpeed, feet: delve.effSpeed }));
+  const combat = delve.combatSpeed;
+  if (delve.hurried) speedParts.push(say(combat == null ? "speedHurriedBare" : "speedHurried", { combat, feet: delve.effSpeed }));
+  else if (combat != null) speedParts.push(say("speedCombat", { combat }));
 
   const restCite = game.i18n.localize("ACKS-FORMATION.strip.tip.refRest");
   const rest = delve.restMax == null
@@ -1053,7 +1055,8 @@ export function buildStripView(formation, speed, travelView = null) {
       speed,
       effSpeed: effectiveSpeed(formation),
       hurried: isHurried(formation),
-      combatSpeed: Math.floor((speed / 3) * 10) / 10,
+      // Feet per round: the pace-setting member's own figure as the system derives it; null leaves the cell blank.
+      combatSpeed: partyCombatSpeed(formation),
       turns: clock.turnsTotal,
       elapsed: formatTurns(clock.turnsTotal),
       roundsPartial: clock.roundsPartial ?? 0,
