@@ -49,6 +49,7 @@ import { registerHandler, judgeDeclares } from "../../lib/sockets.mjs";
 import { now, secondsPerMonth, calendarMonthStart, sameMarketMonth, marketAnchored } from "../time.mjs";
 import { postSlaveMarketCard } from "./slavery-market.mjs";
 import { postToJudges } from "../../lib/roll-audience.mjs";
+import { judgesAndOwners } from "../../lib/util.mjs";
 import { placesReady } from "../../lib/place.mjs";
 import { appendMarketLog } from "../../location/data/market-log.mjs";
 import { serializeMarketWrite } from "../../markets/engine/market-writes.mjs";
@@ -553,7 +554,7 @@ function feeMarketClass(location, employer, posting) {
  * Roll and charge one week's search fee (RR 162: fee per week per hireling
  * type, rolled), at `marketClass` (the town's own unless the caller says;
  * `feeMarketClass`). Rolled once as a VISIBLE dice roll; the same total is
- * shown, deducted, and logged.
+ * shown (to the Judges and the employer's owners), deducted, and logged.
  *
  * A fee the employer's purse refuses (short, away from this market, a relay
  * refused) is no charge: no card, `gp` 0, `refused` true, and the caller books
@@ -585,10 +586,12 @@ async function chargeWeeklyFee(location, employer, week = 1, { judge = false, ma
     if (!paid) return { gp: 0, paid: false, refused: true };
   }
   // Show the fee as an actual roll so it never reads as a flat charge.
+  // The employer's own owners read the receipt for the fee they paid.
   await postToJudges({
     flavor: game.i18n.format("ACKS-HENCHMEN.fee.card", { name: location.name, week, formula }),
     rolls: [roll],
     speaker: ChatMessage.getSpeaker({ actor: employer ?? location }),
+    alsoTo: employer ? judgesAndOwners(employer) : [],
   });
   return { gp, paid, refused: false };
 }

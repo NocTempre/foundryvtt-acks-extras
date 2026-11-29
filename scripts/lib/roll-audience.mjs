@@ -59,12 +59,16 @@ const hasMarkup = (html) => /<[a-z][\w-]*[\s/>]/i.test(String(html ?? ""));
  * which Foundry answers by showing the author `???` in place of the card, and
  * on the dice shown through Dice So Nice. Without it the message is not blind.
  *
+ * A receipt for a seat's own act (a fee it paid) adds that seat's users with
+ * `alsoTo`, and they read it as the GMs do.
+ *
  * @param {object} data ChatMessage data; `rolls` is taken off it and `whisper` is set
+ * @param {string[]} [data.alsoTo] user ids besides the GMs who read the card; not sent on to ChatMessage
  * @returns {Promise<ChatMessage>}
  */
-export async function postToJudges({ rolls = [], ...data } = {}) {
+export async function postToJudges({ rolls = [], alsoTo = [], ...data } = {}) {
   const dice = [rolls].flat().filter(Boolean);
-  const whisper = gmIds();
+  const whisper = [...new Set([...gmIds(), ...alsoTo])];
   const message = { ...data, whisper, rolls: [] };
   if (dice.length && !hasMarkup(data.content)) {
     message.content = (await Promise.all(dice.map((r) => r.render()))).join("");
