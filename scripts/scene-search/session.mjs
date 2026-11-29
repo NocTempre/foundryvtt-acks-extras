@@ -1,4 +1,4 @@
-/* global game, foundry, fromUuidSync */
+/* global game, foundry, fromUuidSync, CONST */
 /**
  * The scene session on the table, the Foundry side of `session-logic.mjs`: read
  * the session off the party actor, find the place and its entries, write one
@@ -8,18 +8,21 @@
  * The session is `flags["acks-extras"].sceneSearch` on the party actor, written
  * whole by a GM client as a `ForcedReplacement` and unset to end it. A place's
  * thing keeps its own `state` on the place's list; a body has no thing, so its
- * state rides in the session's `bodies`. Doors and old-style traps are derived
- * from the map, not stored: `derivedInputs` is where they will be read, and
- * answers none until that derivation is built.
+ * state rides in the session's `bodies`. Doors are derived from the map, not
+ * stored: `derivedInputs` reads them off the scene's walls. Old-style traps are
+ * not read yet.
  */
 import { MODULE_ID } from "../lib/constants.mjs";
 import { tokenCentre } from "../lib/token-centre.mjs";
 import { sceneFeetPerCell } from "../lib/distance-units.mjs";
 import { thingsOf, updateThingOn } from "../lib/place-things.mjs";
+import { regionDistance } from "../lib/regions.mjs";
 import { unset } from "../lib/util.mjs";
+import { regionOfLocation } from "../location/scene-link.mjs";
+import { isDoor } from "../formation/doors.mjs";
 import { getFormation, getPartyActor, getPartyToken } from "../formation/formation-model.mjs";
 import { trapFigures } from "../formation/trap-rules.mjs";
-import { SESSION_FLAG } from "./constants.mjs";
+import { LAYER, REVEAL_PREFIXES, SESSION_FLAG } from "./constants.mjs";
 import { plateNames } from "./plate-logic.mjs";
 import { appendLog, normalizeSession, sessionEntries } from "./session-logic.mjs";
 
@@ -55,15 +58,46 @@ export function placeOfSession(session) {
   }
 }
 
+/** How far outside its area a door may lie and still be the area's, as a fraction of a grid square: a Region is drawn by hand and its edge lands near the wall, not on it. */
+const AREA_MARGIN = 0.25;
+
+/**
+ * The scene's walls that are doors, as the rows `sceneEntries` reads: `{id,
+ * hidden, point, layers?}` per wall, `id` the wall's own id and `point` the
+ * middle of its segment. A secret door is hidden, which keeps it among what only
+ * the Judge sees, and its methodical search names its own wall in a `wall:`
+ * reveal, so finding it shows the wall as an ordinary door. Where the place is a
+ * Region of this scene, only the doors within its area are read; with no such
+ * Region (the place is the whole map) only the secret ones are, since every
+ * ordinary door of a map is not what a search is about.
+ */
+function doorRows(place, scene) {
+  if (!scene) return [];
+  const secret = CONST.WALL_DOOR_TYPES?.SECRET ?? 2;
+  const region = regionOfLocation(place);
+  const area = region && region.parent?.id === scene.id ? region : null;
+  const margin = (Number(scene.grid?.size) || 0) * AREA_MARGIN;
+  const rows = [];
+  for (const wall of scene.walls ?? []) {
+    if (!isDoor(wall) || !Array.isArray(wall.c) || wall.c.length !== 4) continue;
+    const hidden = Number(wall.door) === secret;
+    if (area ? regionDistance(area, wall.c) > margin : !hidden) continue;
+    const row = { id: wall.id, hidden, point: { x: (wall.c[0] + wall.c[2]) / 2, y: (wall.c[1] + wall.c[3]) / 2 } };
+    if (hidden) row.layers = { [LAYER.METHODICAL]: { yields: { reveal: [`${REVEAL_PREFIXES[1]}${wall.id}`] } } };
+    rows.push(row);
+  }
+  return rows;
+}
+
 /**
  * The entries read from the map rather than from the place's list: its doors
- * (`{id, hidden, point, …}` per wall, a hidden exit being a door of the hidden
- * kind) and its old-style traps (`{id, known, point, …}`). Nothing derives them
- * yet, so both are empty.
+ * (`doorRows`) and its old-style traps (`{id, known, point, …}`), which nothing
+ * derives yet, so that list is empty: a trap read off the map has nowhere to
+ * keep that it was found, and a zone has no point to measure a reach to.
  * @returns {{doors: object[], oldTraps: object[]}}
  */
-export function derivedInputs(_place, _scene) {
-  return { doors: [], oldTraps: [] };
+export function derivedInputs(place, scene) {
+  return { doors: doorRows(place, scene), oldTraps: [] };
 }
 
 /**

@@ -1,7 +1,6 @@
 /**
- * The places scene search waits on work that has not landed. Each is one named
- * function so the wiring is a single edit when its owner arrives, and none edits
- * a document on its own.
+ * Where a scene search reaches the map: one named function, wired in
+ * `module.mjs`, that edits no document on its own.
  */
 
 /**
