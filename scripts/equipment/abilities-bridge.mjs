@@ -67,9 +67,9 @@ function picksOf(item) {
  */
 function categoryOf(item) {
   const api = globalThis.acksExtras?.abilities;
-  if (api?.getExtras) {
+  if (api?.categoryOf || api?.getExtras) {
     try {
-      const c = api.getExtras(item)?.category;
+      const c = api.categoryOf ? api.categoryOf(item) : api.getExtras(item)?.category;
       if (c) return String(c);
     } catch {
       /* fall through to the flag */

@@ -167,7 +167,7 @@ export function weaponTokenClasses(token) {
  * The character's imported proficiency items that state a training, one
  * entry per item: its name, its category (`fightingStyle` |
  * `weaponProficiency` | `armorProficiency`) and its picks as written. Read
- * through the abilities feature's own API (`getExtras().category` +
+ * through the abilities feature's own API (`categoryOf` +
  * `selectionsOf`) — never by parsing item names. A category with no
  * explicit pick still declares the domain; the item's own name is the
  * fallback pick.
@@ -181,7 +181,7 @@ export function abilityContributions(actor) {
     if (item.type !== ITEM_TYPE.ability) continue;
     let category = "";
     try {
-      category = api.getExtras?.(item)?.category ?? "";
+      category = (api.categoryOf ? api.categoryOf(item) : api.getExtras?.(item)?.category) ?? "";
     } catch {
       continue;
     }

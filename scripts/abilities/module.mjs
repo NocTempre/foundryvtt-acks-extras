@@ -9,7 +9,7 @@
  */
 import { acksExtras, assertAcksSystem } from "../namespace.mjs";
 import { MODULE_ID, FLAG_EXTRAS, ABILITY_TYPE } from "./constants.mjs";
-import AbilityExtras, { selectionsOf } from "./ability-extras.mjs";
+import AbilityExtras, { selectionsOf, categoryOf } from "./ability-extras.mjs";
 import { createAbilitySheet } from "./ability-sheet.mjs";
 import { rankOf, scalesFor, targetOf, rollsOf, rollAbility, defaultKeyOf, setDefaultKey, throwModifiers, scoreTerm } from "./ability-rolls.mjs";
 import { registerRollWrap } from "./roll-wrap.mjs";
@@ -34,6 +34,8 @@ Hooks.once("init", () => {
     AbilityExtras,
     /** Read the extended effect model for an ability item (an AbilityExtras instance). */
     getExtras: (item) => AbilityExtras.fromItem(item),
+    /** The category an ability item records: `getExtras(item).category` without building the model. */
+    categoryOf,
     // Rank and target semantics. Consumers call these rather than re-deriving
     // them — `extras.qty` is a count, not a rank.
     rankOf,

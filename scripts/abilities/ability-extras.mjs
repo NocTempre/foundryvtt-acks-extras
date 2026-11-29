@@ -122,12 +122,54 @@ export default class AbilityExtras extends foundry.abstract.DataModel {
 }
 
 /**
+ * The stored flag object on an item, read straight off its source, or `null`
+ * when the item carries no readable `flags` (a caller then builds the model).
+ * @param {Item} item
+ * @returns {object|null|undefined} undefined when the flag is absent
+ */
+function rawExtras(item) {
+  const flags = item?.flags;
+  if (!flags || typeof flags !== "object") return null;
+  const raw = flags[MODULE_ID]?.[FLAG_EXTRAS];
+  return raw === undefined || (raw && typeof raw === "object" && !Array.isArray(raw)) ? raw : null;
+}
+
+/**
+ * The category an ability item records, as `AbilityExtras.fromItem(item).category`
+ * answers it. A stored key of the category vocabulary, or none at all, is read
+ * straight off the flag (the model's cleaning leaves both as they are, and a
+ * missing one is the blank default); anything else builds the model and takes
+ * what it makes of it. A collector asks this once per ability per pass, so the
+ * common case never clones the flag and builds the whole model.
+ * @param {Item} item
+ * @returns {string} "" when none
+ */
+export function categoryOf(item) {
+  const raw = rawExtras(item);
+  if (raw !== null) {
+    const stored = raw?.category;
+    if (stored === undefined || stored === "" || (typeof stored === "string" && Object.hasOwn(ABILITY_CATEGORIES, stored))) {
+      return stored ?? "";
+    }
+  }
+  return AbilityExtras.fromItem(item).category;
+}
+
+/**
  * The picks STORED on an ability copy: its `selections` array, trimmed, with
  * blanks dropped. What a sheet shows and saves, since a name is never a store.
+ * An absent array, or one of strings, is read off the flag (the model's
+ * cleaning leaves strings as they are); any other shape builds the model.
  * @param {Item} item
  * @returns {string[]} [] when none are stored
  */
 export function storedSelections(item) {
+  const raw = rawExtras(item);
+  if (raw !== null) {
+    const stored = raw?.selections;
+    if (stored === undefined) return [];
+    if (Array.isArray(stored) && stored.every((s) => typeof s === "string")) return stored.map((s) => s.trim()).filter(Boolean);
+  }
   return (AbilityExtras.fromItem(item).selections ?? []).map((s) => String(s).trim()).filter(Boolean);
 }
 
@@ -143,5 +185,5 @@ export function storedSelections(item) {
 export function selectionsOf(item) {
   const stored = storedSelections(item);
   if (stored.length) return stored;
-  return namedPicks(item, AbilityExtras.fromItem(item).category);
+  return namedPicks(item, categoryOf(item));
 }
