@@ -19,6 +19,7 @@
  * @property {number|null} hp hit points read through the token, null when it has none
  */
 import { MODULE_ID } from "./constants.mjs";
+import { isNaturalMark } from "../lib/vocab.mjs";
 
 /** Flag key, under the module's scope, of the chat card that carries a fight's record. */
 export const SEARCH_FLAG = "treasureSearch";
@@ -78,7 +79,7 @@ export function fallenOf(facts, { hostile }) {
  * @param {{ownerType?: string}} [o] the owning actor's type
  */
 export const isNaturalWeapon = (item, { ownerType = null } = {}) =>
-  item?.type === "weapon" && (!!item.flags?.[MODULE_ID]?.naturalWeapon || (ownerType === "monster" && !(Number(item.system?.cost) > 0)));
+  item?.type === "weapon" && (isNaturalMark(item.flags?.[MODULE_ID]?.naturalWeapon) || (ownerType === "monster" && !(Number(item.system?.cost) > 0)));
 
 /** The uuid inside a `@UUID[...]{label}` link string, or null. */
 export function uuidOfLink(link) {
