@@ -82,7 +82,10 @@ system's Scores Generator, below.
 
   Applying the same class at the same level again hands over any ability the
   level owes that the character does not yet carry: the fields show nothing to
-  change, and the abilities are still listed.
+  change, and the abilities are still listed. A class power worth several ranks
+  of a proficiency grants as many copies as the class page prints (read at
+  import; a page that gives none leaves one), and applying again adds only the
+  copies the character lacks.
 
   ![](../releases/v3.0.0/classes-apply-diff.png)
 
@@ -215,7 +218,11 @@ and marked.
 
 On the system's character sheet, casters get a per-tradition slot strip under
 the class field — click a pip to spend, click a spent pip to refund, the bed
-icon to rest. A class with two traditions shows its arcane and divine pools
+icon to rest. The bed restores every spent slot, point and spell count, once a
+day, and its tooltip says by what and when it last did: a second press the same
+day is refused to a Player and goes through, with a warning, for a Judge. A
+journey day closed with a restful night restores the members' castings the same
+way ([formation guide](formation.md)). A class with two traditions shows its arcane and divine pools
 side by side. On this module's character sheet the pips sit on the Magic tab
 instead (Actors sidebar tab → the character's sheet → Magic tab), beside each
 list's Slots figure at each level, and the strip keeps the bed icon.
