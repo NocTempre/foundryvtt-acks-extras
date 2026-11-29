@@ -804,7 +804,9 @@ async function ensureFolders(docIds, pack) {
       })),
       packOpts(pack),
     );
-    created.forEach((folder, i) => out.set(missing[i].docId, folder));
+    // Core promises no order for the documents a batch returns, so each is matched by its name.
+    const byName = new Map(created.map((folder) => [folder.name, folder]));
+    for (const { docId, name } of missing) if (byName.has(name)) out.set(docId, byName.get(name));
   }
   return out;
 }

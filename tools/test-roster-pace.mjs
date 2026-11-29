@@ -17,7 +17,7 @@ class FieldStub {}
 globalThis.Hooks = { callAll() {}, on: () => 0, once() {}, off() {} };
 globalThis.foundry = {
   utils: {
-    randomID: () => "rnd",
+    randomID: (() => { let n = 0; return () => `rnd${++n}`; })(),
     deepClone: clone,
     escapeHTML: (s) => String(s),
     hasProperty: () => false,
@@ -399,7 +399,7 @@ function makeScene(id, { failCreate = false } = {}) {
     add(tk) { tk.parent = scene; tk.uuid = `Scene.${id}.Token.${tk.id}`; list.push(tk); return tk; },
     async createEmbeddedDocuments(_name, data) {
       if (failCreate) throw new Error("create refused");
-      return data.map((d) => { scene.created.push(d); return scene.add({ ...d, id: `new${scene.created.length}` }); });
+      return data.map((d) => { scene.created.push(d); return scene.add({ ...d, id: d._id ?? `new${scene.created.length}` }); });
     },
     async deleteEmbeddedDocuments(_name, ids) { scene.deleted.push(...ids); return ids; },
   };
@@ -426,14 +426,13 @@ await t("ejectSummons takes a stashed summon out of the party and stands it on t
   const id = partyOnScene([walker("c", 36), summonMember("s1"), summonMember("s2")], scene);
   const answer = await roster.ejectSummons(id, ["s1"], turn);
   assert.deepEqual(rows(id), ["c", "s2"], "s1 is on no roster afterwards, and nothing else left");
-  assert.deepEqual(answer.left, [{ actorId: "s1", name: "s1", tokenUuid: "Scene.sc.Token.new1", deployed: false }]);
+  assert.deepEqual(answer.left, [{ actorId: "s1", name: "s1", tokenUuid: `Scene.sc.Token.${scene.created[0]._id}`, deployed: false }]);
   assert.deepEqual([answer.kept, answer.amended], [[], ["s1"]]);
   const [made] = scene.created;
   assert.equal(made.disposition, -1, "hostile");
   assert.equal(made.delta.flags[SCOPE].summon.lost, "hostile", "its record survives on the token, stamped lost");
   assert.deepEqual(made.delta.ownership, { default: 0, p1: 0 });
   assert.notDeepEqual([made.x, made.y], [500, 500], "beside the party's token, not under it");
-  assert.equal(made._id, undefined);
   assert.deepEqual(scene.deleted, [], "no token is removed");
 });
 

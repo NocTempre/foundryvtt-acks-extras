@@ -135,7 +135,7 @@ function synthesize(spec) {
  * missing. Anything already carried is skipped, so this may create nothing.
  * @param {Actor} actor
  * @param {GearSpec[]} specs
- * @returns {Promise<Item[]>} the items created, in spec order
+ * @returns {Promise<Item[]>} the items created, in no set order
  */
 export async function grantGear(actor, specs = []) {
   if (!actor?.createEmbeddedDocuments) return [];

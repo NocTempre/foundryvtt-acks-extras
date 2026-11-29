@@ -3572,7 +3572,7 @@ await atest("two classes printing one kit link one shared library: the plain bas
   globalThis.game = { user: { isGM: true }, items: world };
   globalThis.foundry = {
     ...saved.foundry,
-    utils: { ...saved.foundry.utils, mergeObject: (a, b) => merge(a, b) },
+    utils: { ...saved.foundry.utils, mergeObject: (a, b) => merge(a, b), randomID: () => `id${++serial}` },
   };
   globalThis.fromUuidSync = (uuid) => world.find((d) => d.uuid === uuid) ?? null;
   globalThis.fromUuid = async (uuid) => globalThis.fromUuidSync(uuid);
@@ -3580,7 +3580,7 @@ await atest("two classes printing one kit link one shared library: the plain bas
   globalThis.Item = {
     implementation: {
       create: async (data) => {
-        const doc = make(data, `Item.made${++serial}`);
+        const doc = make(data, `Item.${data._id ?? `made${++serial}`}`);
         written.push(doc);
         return doc;
       },

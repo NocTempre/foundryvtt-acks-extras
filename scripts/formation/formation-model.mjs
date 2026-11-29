@@ -1574,12 +1574,14 @@ export async function ejectSummonMembers(formationId, actorIds, edit) {
       const nextFree = freeCellPlacer(scene, { x: partyToken.x, y: partyToken.y });
       const toCreate = standing.map((p) => {
         const data = foundry.utils.deepClone(p.data);
-        delete data._id;
+        data._id = foundry.utils.randomID();
         return Object.assign(data, nextFree());
       });
-      const made = await scene.createEmbeddedDocuments("Token", toCreate, { [KEEP_HIT_POINTS_OPTION]: true });
+      const made = await scene.createEmbeddedDocuments("Token", toCreate, { [KEEP_HIT_POINTS_OPTION]: true, keepId: true });
+      // Core promises no order for the documents a batch returns, so each is matched by its id.
       // A creation a hook cut short places none: every row stays.
-      if (made?.length === standing.length) standing.forEach((p, i) => placed.set(p.actorId, made[i]?.uuid ?? null));
+      const uuids = new Map((made ?? []).map((token) => [token.id, token.uuid]));
+      if (made?.length === standing.length) standing.forEach((p, i) => placed.set(p.actorId, uuids.get(toCreate[i]._id) ?? null));
     } catch (err) {
       console.error(`${MODULE_ID} | a hostile summon could not be stood on the party's scene; it stays in the party`, err);
       placed.clear();

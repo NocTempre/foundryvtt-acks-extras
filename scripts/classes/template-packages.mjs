@@ -1071,20 +1071,22 @@ export async function materializeTemplates(
         plan.shareWith = seen;
         continue;
       }
-      plan.at = pending.length;
+      plan.data._id = foundry.utils.randomID();
       pending.push(plan.data);
       if (plan.key) byKey.set(plan.key, plan);
     }
     if (!pending.length) return;
     const home = await sharedHome();
     if (home) for (const data of pending) data.folder = home;
-    const made = await Item.implementation.createDocuments(pending, itemOpts).catch((err) => {
+    const made = await Item.implementation.createDocuments(pending, { ...itemOpts, keepId: true }).catch((err) => {
       console.warn(`${MODULE_ID} | template row: batched create failed, writing singly`, err);
       return null;
     });
+    // Core promises no order for the documents a batch returns, so each is matched by its id.
+    const madeById = made ? new Map(made.map((doc) => [doc.id, doc])) : null;
     for (const plan of plans) {
-      if (plan.at == null) continue;
-      plan.doc = made ? made[plan.at] : await Item.implementation.create(plan.data, itemOpts).catch(() => null);
+      if (!pending.includes(plan.data)) continue;
+      plan.doc = madeById ? madeById.get(plan.data._id) : await Item.implementation.create(plan.data, itemOpts).catch(() => null);
       if (!plan.doc) continue;
       report.created.push(plan.doc.name);
       sharedKeys?.set(plan.key, plan.doc.uuid);
