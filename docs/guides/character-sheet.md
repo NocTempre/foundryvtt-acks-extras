@@ -40,7 +40,7 @@ right-clicks its card in the chat log and chooses **Reveal To Everyone**.
 Every seat also reads a public line with the character's name, the throw and
 "Rolled for the Judges.", with no figure and no result; a character no player
 owns announces nothing. A class's own Searching or Listening ability is a
-proficiency throw, and follows that ability's **Blind roll** box instead.
+proficiency throw, seen by whoever that throw's edit window names.
 
 ![](../releases/v10.2.0/character-sheet-blind-throw.png)
 

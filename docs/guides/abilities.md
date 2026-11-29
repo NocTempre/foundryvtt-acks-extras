@@ -236,7 +236,7 @@ situational modifier — a whole number, added to the dice as its own
 chat's own setting. The card then opens with the natural die: *Natural 14 + 2
 (Situational) = 16*, so the table can see what the die showed and what was
 added. Hold Shift, or whichever key the system's skip-dialog setting names, to
-roll at once. An ability marked blind always rolls blind, and the window says so
+roll at once. A throw the Judges see always rolls blind, and the window says so
 instead of asking. On a throw that succeeds low, a positive modifier makes it
 harder.
 
@@ -269,19 +269,12 @@ profession can be is a list out of your book and this module ships none of it.
 Type the pick into the free-text line under the boxes — that line is also where
 a selection goes when you clear the boxes entirely, so it is always available.
 
-**Give them boxes by importing or registering them.** Importing the rules
+**Give them boxes by importing them.** Importing the rules
 tables from your Revised Rulebook (**Settings tab → Game Settings → ACKS II —
 Extras → Manage imports → Import tab → Run** beside *Importing rules tables…*)
 reads the examples each passage prints, and they appear as ticks for everybody
 at your table; a pick the passage does not list still goes in the free-text
-line. A Judge can also register them by hand:
-
-```js
-acksExtras.lib.tables.registerTable(
-  { id: "acks.selectionVocab", tables: { profession: { myKey: { label: "…as your book prints it" } } } },
-  { priority: 20 },
-);
-```
+line.
 
 The closed families — Weapon Focus, fighting styles, Combat Trickery,
 Elementalism — take no additions, because each entry drives a rule the module
