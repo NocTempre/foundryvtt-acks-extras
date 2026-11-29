@@ -264,8 +264,10 @@ function bestSkill(actor, cfg, { auto = false } = {}) {
 }
 
 /**
- * Resolve one member's throw: `{target, source, cite?, bonus, parts, skilled}` or null;
- * `cite` is the page of the throw that supplied the figure, absent for a stored one.
+ * Resolve one member's throw: `{target, source, cite?, bonus, parts, skilled, itemId?, rollKey?}` or null;
+ * `cite` is the page of the throw that supplied the figure, absent for a stored one;
+ * `itemId` and `rollKey` name the held ability and the throw of it that supplied the
+ * figure, absent where an Adventuring figure did.
  *
  * A throw a spell record made automatic answers `auto` (the spell, its page)
  * with a null `target`, no parts and no bonus: nothing is rolled and the
@@ -299,6 +301,8 @@ export function resolveCheck(actor, cfg, { auto = false, strength = true } = {})
     const modTag = best.mod ? ` [${best.mod > 0 ? "+" : ""}${best.mod}]` : "";
     found = {
       target: best.target,
+      itemId: best.item.id,
+      rollKey: best.found.rollKey,
       source: (best.found.scaled ? `${best.item.name} (${game.i18n.format("ACKS-FORMATION.audit.levelTag", { level })})` : best.item.name) + modTag,
       ...(best.found.cite ? { cite: best.found.cite } : {}),
       parts,
@@ -368,13 +372,15 @@ export function boundChecks(item) {
  * imported) decide the throw, and otherwise the total against the target does.
  *
  * @param {Actor} actor
- * @param {object} cfg a `PARTY_CHECKS` entry
+ * @param {object} cfg a `PARTY_CHECKS` entry, or a caller's own config of the same shape
+ * @param {object} [opts]
+ * @param {number} [opts.extra] a bonus the caller adds to the die, beyond the check's own
  * @returns {Promise<{roll: Roll, check: object, row: {name: string, total: number, target: number, source: string, sourceTip: string, success: boolean}}|{roll: null, check: object, row: null, missing: string[]}|null>}
  *   null when the member cannot attempt the check; `missing` names the imported
  *   figure a bash needs and does not have, and nothing is rolled; `source` is the
  *   card's detail line and `sourceTip` the same with the page each part cites
  */
-export async function rollCheckFor(actor, cfg) {
+export async function rollCheckFor(actor, cfg, { extra = 0 } = {}) {
   const check = resolveCheck(actor, cfg, { auto: true });
   if (!check) return null;
   if (check.auto) {
@@ -387,7 +393,7 @@ export async function rollCheckFor(actor, cfg) {
   }
   // A figure the throw needs is not imported: nothing is rolled.
   if (check.missing) return { roll: null, check, row: null, missing: check.missing };
-  const bonus = check.bonus;
+  const bonus = check.bonus + (Number(extra) || 0);
   const formula = bonus > 0 ? `1d20 + ${bonus}` : bonus < 0 ? `1d20 - ${-bonus}` : "1d20";
   const roll = await new Roll(formula).evaluate();
   const breakdown = (check.parts ?? []).map(partText).join(", ");

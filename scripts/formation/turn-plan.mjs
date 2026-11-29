@@ -43,8 +43,8 @@ import { PARTY_CHECKS, resolveCheck, rollPartyCheck } from "./party-rolls.mjs";
 import { advanceTurns, hasEndurance, postNotesCard } from "./turn-engine.mjs";
 import { attemptDisarm, disarmGate, disarmRefusal, knownPlacementsNear } from "./trap-zone.mjs";
 import { postThrowCard } from "./turn-throw.mjs";
-import { DOOR_ORDER, doorRefusalHeld, flushDoorGroup, isDoorGroup, postDoorsCard } from "./door-plan.mjs";
-import { seatOf } from "./door-reach.mjs";
+import { DOOR_ORDER, doorRefusalHeld, flushDoorGroup, isDoorGroup, isDoorKey, postDoorsCard } from "./door-plan.mjs";
+import { doorsNear, seatOf } from "./door-reach.mjs";
 
 /** The party actor's flag holding the plan. */
 export const PLAN_FLAG = "turnPlan";
@@ -627,7 +627,8 @@ export function planView(formation) {
       view.entry = {
         // A choice that carries a tip of its own (an ability throw) is named by its option; the others by their activity.
         label: chosen?.option?.tip ? optionLabel(chosen) : activityLabel(entry.key),
-        where: chosen?.option?.group ?? "",
+        // A door no longer offered (opened since) is named from the viewer's own listing of every door, so a Player is never told a secret one's name.
+        where: chosen?.option?.group ?? (isDoorKey(entry.key) ? doorsNear(formation, { user: game.user }).find((d) => d.id === entry.option)?.label ?? "" : ""),
         figure,
         done,
         remaining: entry.remaining,

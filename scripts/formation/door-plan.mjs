@@ -1,14 +1,18 @@
 /* global game, ChatMessage */
 /**
  * A door within reach as a turn-plan choice (RR ch. 6, "Doors"): bashing it
- * open, battering it down and driving a spike. Each is registered under its own
- * key and offers one option per door the party's token can work on
- * (`door-reach.mjs`), with the door's name as the option's `group`, so the Dungeon
- * tab's select lists a door's choices under its name.
+ * open, battering it down, using a key, picking its lock and driving a spike.
+ * Each is registered under its own key and offers one option per door the party's
+ * token can work on (`door-reach.mjs`), with the door's name as the option's
+ * `group`, so the Dungeon tab's select lists a door's choices under its name.
  *
  * The throw and the time are the ones the door window uses (`doors.mjs`): a bash
  * is the member's own Dungeonbashing throw, a battering the door grid's imported
- * row, a spike one of the door's imported limit. A figure nobody imported leaves
+ * row, a spike one of the door's imported limit, a pick the member's own
+ * Lockpicking throw and the length it states. A key fits when the member carries
+ * an item the door's key list names (`carriesListedKey`). No choice reads whether a
+ * door is locked, or its keys, before it resolves: a Player's view draws a locked
+ * door as shut, so "Not locked" and "No key fits" are card rows only. A figure nobody imported leaves
  * its choice blank or refused with no words (`door:notImported`). Doors declare no
  * `covers`: a generic Lockpicking throw stays offered for a chest, and a cover that
  * hid it only beside a door would differ by seat.
@@ -30,12 +34,19 @@ import { renderRollCard } from "../lib/roll-card.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { registerTurnActivity, turnActivity } from "../lib/turn-activities.mjs";
 import { roundsPerTurn } from "../lib/time-unit.mjs";
-import { FORMATION_DOC } from "./constants.mjs";
+import { outcomeFires } from "../lib/vocab.mjs";
+import { durationOf, keyOf, rollsOf } from "../abilities/ability-rolls.mjs";
+import { carriesListedKey } from "../equipment/containers.mjs";
+import { wearingGloves } from "../equipment/locks.mjs";
+import { FORMATION_DOC, MODULE_ID } from "./constants.mjs";
 import { queueGroup } from "./turn-plan-logic.mjs";
 import { memberActorById } from "./formation-model.mjs";
-import { PARTY_CHECKS, checkTip, resolveCheck } from "./party-rolls.mjs";
-import { bashDoor, bashPlan, bashStrength, batterDoor, batterPlan, doorState, maxSpikes, spikeDoor } from "./doors.mjs";
+import { PARTY_CHECKS, checkTip, partText, resolveCheck, rollCheckFor } from "./party-rolls.mjs";
+import { bashDoor, bashPlan, bashStrength, batterDoor, batterPlan, doorState, maxSpikes, setDoorTraits, setFailedPick, spikeDoor } from "./doors.mjs";
 import { doorsNear, seatOf } from "./door-reach.mjs";
+import { durationTurns } from "./turn-throw.mjs";
+import { carriesTools } from "./trap-zone.mjs";
+import { repeatLocked } from "./trap-rules.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
 
@@ -51,8 +62,28 @@ export const BATTER_ROUND_KEY = "batterRound";
 /** The activity driving a spike registers under. */
 export const DOOR_SPIKE_KEY = "doorSpike";
 
+/** The activity using a key on a door registers under. */
+export const DOOR_KEY_KEY = "doorKey";
+
+/** The activities picking a door's lock registers under, hasty and methodical. */
+export const PICK_HASTY_KEY = "pickHasty";
+export const PICK_METHODICAL_KEY = "pickMethodical";
+
 /** The door choices in the order a door's group lists them. */
-export const DOOR_ORDER = Object.freeze([DOOR_BASH_KEY, BATTER_KEY, BATTER_ROUND_KEY, "doorKey", "pickHasty", "pickMethodical", DOOR_SPIKE_KEY]);
+export const DOOR_ORDER = Object.freeze([DOOR_BASH_KEY, BATTER_KEY, BATTER_ROUND_KEY, DOOR_KEY_KEY, PICK_HASTY_KEY, PICK_METHODICAL_KEY, DOOR_SPIKE_KEY]);
+
+/**
+ * The Lockpicking throw a door's pick rolls, per method: the character's own
+ * held ability, as a chest's pick reads it, never the Adventuring figure. The
+ * flag key is this config's own, so no party check's binding reaches it.
+ */
+const PICK_CHECKS = Object.freeze(Object.fromEntries(["hasty", "methodical"].map((mode) => [mode, {
+  flagKey: "doorLockpicking",
+  capability: "kw:lockpicking",
+  advKey: null,
+  pattern: /lock\s*pick|pick\s*locks?|open\s*locks?/i,
+  rollKey: mode,
+}])));
 
 /** Whether an activity key is one of the door choices. */
 export const isDoorKey = (key) => DOOR_ORDER.includes(key);
@@ -61,10 +92,10 @@ export const isDoorKey = (key) => DOOR_ORDER.includes(key);
 const GROUP_PREFIX = "doorBash:";
 
 /** The reason prefix and lang root every door refusal is worded under. */
-const REASONS = Object.freeze({ prefix: "door:", root: "ACKS-FORMATION.plan.door" });
+const REASONS = Object.freeze({ prefix: "door:", root: ["ACKS-FORMATION", "plan.door"].join(".") });
 
 /** The refusals a Judge's lock cannot work past: nothing can be built from them, or the act itself would find them again. */
-const HELD = new Set(["door:noThrow", "door:notImported", "door:tooSolid", "door:full"]);
+const HELD = new Set(["door:noThrow", "door:notImported", "door:tooSolid", "door:full", "door:noPick", "door:jammed"]);
 
 /** A carried spike, and a carried crowbar, found by name. */
 const SPIKE_ITEM = /\bspikes?\b/i;
@@ -127,13 +158,22 @@ const gridPage = () => citeOf(FORMATION_DOC, "doors") ?? loc("doors.page.grid");
 /**
  * A member's own Dungeonbashing throw read the way a bash needs it: the check,
  * or the block that keeps a bash from being thrown: `noThrow` for a member with no
- * such throw, `notImported` where a figure the bash applies is not imported.
+ * such throw, `notImported` where a figure the bash applies is not imported. The
+ * terms read are the ones the locker brings (their own Strength and crowbar) and
+ * the spikes the door holds, so a bash that could only be "not done" is refused at
+ * the lock.
  */
-function bashFigure(actor) {
+function bashFigure(actor, wall = null) {
   const check = resolveCheck(actor, PARTY_CHECKS.dungeonbashing, { strength: false });
   if (!check) return { block: "noThrow" };
   if (!Number.isFinite(check.target)) return { block: "notImported" };
-  const plan = bashPlan({ target: check.target, proficient: !!check.skilled, strMod: bashStrength(actor) });
+  const plan = bashPlan({
+    target: check.target,
+    proficient: !!check.skilled,
+    strMod: bashStrength(actor),
+    crowbar: carries(actor, CROWBAR_ITEM),
+    spikes: wall ? doorState(wall).spikes : 0,
+  });
   return plan.ready ? { check, plan } : { block: "notImported" };
 }
 
@@ -245,6 +285,144 @@ function registerBatter(key, round) {
   });
 }
 
+/* -------------------------------------------- */
+/*  The key and the picks                       */
+/* -------------------------------------------- */
+
+/** Core's door states, read at the call so a host without them gets core's own numbers. */
+const doorStates = () => ({ closed: globalThis.CONST?.WALL_DOOR_STATES?.CLOSED ?? 0, locked: globalThis.CONST?.WALL_DOOR_STATES?.LOCKED ?? 2 });
+
+/** Whether a door's wall is locked: read only where a throw or a key is resolved, never to list a choice, since a Player's view draws a locked door as shut. */
+const isLockedWall = (wall) => wall?.ds === doorStates().locked;
+
+/** The lang keys of the pick and key activities' names. */
+const LABELS = Object.freeze({
+  [DOOR_KEY_KEY]: "ACKS-FORMATION.plan.activity.doorKey",
+  [PICK_HASTY_KEY]: "ACKS-FORMATION.plan.activity.pickHasty",
+  [PICK_METHODICAL_KEY]: "ACKS-FORMATION.plan.activity.pickMethodical",
+});
+
+/** The ability item an id names among an actor's items, or null. */
+const itemOf = (actor, id) => [...(actor?.items ?? [])].find((item) => item.id === id) ?? null;
+
+/**
+ * Whether a failed pick breaks in the lock: the throw failed and the unmodified
+ * die falls in the band an outcome row of the ability states for this method. A
+ * row for no method applies to both; an ability with no such row, or a row whose
+ * band is not imported, jams nothing.
+ * @param {object[]|null} effects The ability's effect rows.
+ * @param {"hasty"|"methodical"} mode
+ * @param {number|null} natural The unmodified die.
+ * @returns {boolean}
+ */
+export function jamFires(effects, mode, natural) {
+  const band = (Array.isArray(effects) ? effects : []).find((row) => row?.type === "outcome" && row.trigger === "naturalBand"
+    && Number.isInteger(row.naturalMax) && row.naturalMax >= 1 && (!row.appliesToRoll || row.appliesToRoll === mode));
+  return !!band && outcomeFires(band, { natural }) === true;
+}
+
+/**
+ * A member's own Lockpicking throw for one method, read the way the pick needs
+ * it: the check, the ability holding it and the length its throw states, or null
+ * where the member has no figure for the method.
+ */
+function pickFigure(actor, mode) {
+  const check = resolveCheck(actor, PICK_CHECKS[mode]);
+  if (!check || check.auto || !Number.isFinite(check.target)) return null;
+  const item = itemOf(actor, check.itemId);
+  const roll = item ? rollsOf(item).find((r, i) => keyOf(r, i) === check.rollKey) : null;
+  return { check, item, duration: durationOf(roll) };
+}
+
+/** The level a character's failed hasty pick is recorded against. */
+const levelOf = (actor) => Number(actor?.system?.details?.level) || 1;
+
+/** The key activity: the member tries the keys they carry against a shut door. Never refused for want of a key, so a refusal cannot tell which door a carried item fits. */
+function registerKey() {
+  registerTurnActivity({
+    key: DOOR_KEY_KEY,
+    pace: "hasty",
+    length: "round",
+    label: LABELS[DOOR_KEY_KEY],
+    reasons: REASONS,
+    options: (_actor, ctx) => shutDoors(ctx).map(optionOf),
+    turns: () => 1,
+    resolve: async (actor, option, ctx, entry) => {
+      const door = doorFor(ctx, entry, option);
+      if (!door) return { name: actor.name };
+      const done = (outcome, emphasis) => ({ name: actor.name, door: cardItem(DOOR_KEY_KEY, door, { name: actor.name, outcome, emphasis }) });
+      if (!isLockedWall(door.wall)) return done(loc("plan.door.card.notLocked"), "neutral");
+      if (!carriesListedKey(actor, doorState(door.wall).keys)) return done(loc("plan.door.card.noKey"), "failure");
+      await door.wall.update({ ds: doorStates().closed });
+      return done(loc("plan.door.card.keyFits"), "success");
+    },
+  });
+}
+
+/**
+ * Register picking a door's lock. A hasty pick is a round, and only where the
+ * imported throw states one round; a methodical pick takes the imported length in
+ * whole turns. A member's refusals: no Lockpicking throw and a jammed lock stop
+ * everyone; no thieves' tools, gloves and (hasty) a failed try at this level are
+ * the Judge's to work past.
+ */
+function registerPick(mode) {
+  const hasty = mode === "hasty";
+  const key = hasty ? PICK_HASTY_KEY : PICK_METHODICAL_KEY;
+  registerTurnActivity({
+    key,
+    pace: mode,
+    ...(hasty ? { length: "round" } : {}),
+    label: LABELS[key],
+    reasons: REASONS,
+    options: (_actor, ctx) => shutDoors(ctx).map(optionOf),
+    turns: (actor) => {
+      const duration = pickFigure(actor, mode)?.duration;
+      if (!duration) return null;
+      return hasty ? (duration.unit === "rounds" && duration.amount === 1 ? 1 : null) : durationTurns(duration);
+    },
+    blocked: (actor, option) => {
+      if (!pickFigure(actor, mode)) return "door:noPick";
+      const state = doorState(option.wall);
+      if (state.jammed) return "door:jammed";
+      if (!carriesTools(actor)) return "door:noTools";
+      if (wearingGloves(actor)) return "door:gloved";
+      return hasty && repeatLocked(state.pickLock, actor.id, levelOf(actor)) ? "door:alreadyFailedHasty" : null;
+    },
+    figure: (actor) => {
+      const found = pickFigure(actor, mode);
+      return found ? { text: `${found.check.target}+`, tip: checkTip(found.check) } : { text: "—", tip: loc("plan.door.page.pick") };
+    },
+    resolve: async (actor, option, ctx, entry) => {
+      const door = doorFor(ctx, entry, option);
+      if (!door) return { name: actor.name };
+      const wall = door.wall;
+      const done = (outcome, emphasis, row = {}, roll = null) => ({ name: actor.name, door: cardItem(key, door, { name: actor.name, outcome, emphasis, ...row }, { roll }) });
+      if (!isLockedWall(wall)) return done(loc("plan.door.card.notLocked"), "neutral");
+      const state = doorState(wall);
+      if (state.jammed) return done(loc("plan.door.card.jammed"), "failure");
+      const rolled = await rollCheckFor(actor, PICK_CHECKS[mode], { extra: state.lockMod });
+      if (!rolled?.row) return done(loc("plan.door.card.notDone"), "failure");
+      const { roll, row, check } = rolled;
+      const shown = {
+        total: row.total,
+        target: row.target ?? undefined,
+        targetTooltip: row.sourceTip,
+        detail: state.lockMod ? partText({ value: state.lockMod, label: loc("doors.mod.lock") }) : "",
+      };
+      if (row.success) {
+        await wall.update({ ds: doorStates().closed });
+        return done(loc("plan.door.card.picked"), "success", shown, roll);
+      }
+      const natural = roll?.dice?.[0]?.results?.[0]?.result ?? null;
+      const jams = jamFires(itemOf(actor, check.itemId)?.getFlag?.(MODULE_ID, "extras")?.effects, mode, natural);
+      if (jams) await setDoorTraits(wall, { jammed: true });
+      if (hasty) await setFailedPick(wall, actor.id, levelOf(actor));
+      return done(loc(jams ? "plan.door.card.missedJam" : "plan.door.card.missed"), "failure", shown, roll);
+    },
+  });
+}
+
 /** Register the door choices. Called once at init on every client: the column and a player's own refusal read them where the plan is shown. */
 export function registerDoorActivities() {
   registerTurnActivity({
@@ -256,7 +434,7 @@ export function registerDoorActivities() {
     options: (_actor, ctx) => shutDoors(ctx).map(optionOf),
     turns: () => 1,
     blocked: (actor, option, ctx) => {
-      const figure = bashFigure(actor);
+      const figure = bashFigure(actor, option.wall);
       if (figure.block) return `door:${figure.block}`;
       return othersBashing(ctx, actor.id, option.id) >= 2 ? "door:pairFull" : null;
     },
@@ -268,6 +446,9 @@ export function registerDoorActivities() {
   });
   registerBatter(BATTER_KEY, false);
   registerBatter(BATTER_ROUND_KEY, true);
+  registerKey();
+  registerPick("hasty");
+  registerPick("methodical");
   registerTurnActivity({
     key: DOOR_SPIKE_KEY,
     pace: "hasty",

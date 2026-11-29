@@ -285,12 +285,10 @@ Each importer half sits directly before its reader.
 | # | Row | Kind and tree | Size | Blocked on | Walk (TESTING section) |
 |---|---|---|---|---|---|
 | 1 | Obstacle crossing (§4, §8) | new surface, topic | several phases | per slice | new recipe |
-| 5 | Turn plan: a door within reach. No door reader exists beside traps' `knownPlacementsNear`; it never lists a secret door to a player. | new surface, topic | S to M | nothing | "The turn plan" |
-| 6 | Turn plan: battering as a plan choice. `turn-plan.mjs` `BATTER_KEY` has no length and opens no door. | new surface, topic | S | 4, 5 | "The turn plan" |
 | 7 | ROADMAP §1: Mapping's secret throw. `def.prof.mapping` carries no `rolls` spec, so a `kw:mapping` check would resolve no target; the importer half comes first (RR ch. 3, Mapping), then a Judge-only `PARTY_CHECKS` entry for mappers who can work (`mappersOf`). | new surface, topic | M | nothing | "The mapper", "The audit roll", a new step |
 
-Routing follows `shared-tree.md`: rows 5, 6 and 7 are features and are built on
-the topic. Rows 2 to 4 are built.
+Routing follows `shared-tree.md`: row 7 is a feature and is built on the topic.
+Rows 2 to 4 are built.
 
 ### Left out, and why
 
@@ -298,8 +296,8 @@ the topic. Rows 2 to 4 are built.
   importer's own wave, and it carries a routing conflict between the importer
   ROADMAP and the importer's 2026-09-23 chart ruling that its plan settles.
 - **A fight that is over**: a mode-agnostic fix in `main`'s tree.
-- **Key and lockpicking, the detach leash, the trail with no GM, earshot,
-  running fatigue**: each waits on a question below.
+- **The detach leash, the trail with no GM, earshot, running fatigue**: each
+  waits on a question below.
 - **The corridor-width toggle**: stands against the in-force 2026-11-04 entry
   "The column stands inside its walls"; the row is to be deleted.
 - **Surprise**: core rolls the matrix and its modifier stack, and no module
@@ -310,10 +308,6 @@ the topic. Rows 2 to 4 are built.
 
 ### Backlog questions for the owner
 
-- **BQ1, a door's lock (turn plan, key and lockpicking).** (a) Formation
-  registers key and pick, thrown as `equipment/locks.mjs` throws a
-  container's. (b) Equipment extends `locks.mjs` to wall doors and formation
-  only registers the activities. (c) Neither; delete the row.
 - **BQ2, the detach leash (§6a).** (a) Keep it as a clock guard. (b) Remove it
   as a house limit. (c) Keep it behind a Judge switch.
 - **BQ3, the trail with no GM online.** (a) A straight column is enough;
@@ -623,12 +617,6 @@ run in that order; the rest share only `lang/en.json` and
 | Id | Tree | Agent | Scope | Closes | Blocked on |
 |---|---|---|---|---|---|
 | U17 | `main` | architect, then implementer | The party token's HUD: a named button; `addTokensToParty` as the `architect` rules it against the 2026-11-14 ruling and formation's MODEL. `module.mjs` is shared with S1, S11, S13 and `topic/summons-formation`: check them first. The picker's part is done: on the owner's "Fix it now" (2026-11-16) `dbdf1ecf` put both openers of the picker on `marching-templates.mjs` `carryOutPick`, walked by `formation-marching-picker`, 19 of 19 on the GM seat. | §10 HUD 1, 3 (2 closed by `dbdf1ecf`) | the ruling |
-
-### Phase 4: doors and the turn plan
-
-§7's rows 5 and 6, cut into slices by the phase's own `architect` pass from the
-code as it then stands: a door within reach, then battering as a plan choice
-(topic). Asks BQ1.
 
 ### Phase 5: rope work, the remaining moves, close-out
 
@@ -1013,7 +1001,7 @@ history at 53dff726.
 **Status as of 2026-11-28:**
 - Landed: S1 to S9, S11 to S19, U0 to U3, U14 to U16, U20 and §7's rows 2 to 4.
 - Built on `topic/dungeon-crossing`, not landed or walked: S20, S24, S25. Batch 3 has nothing left to build.
-- Not started: §7 rows 5 to 10, Phase 3b (U5 to U13), U17, S21 to S23, S27, S28.
+- Not started: §7 rows 7 to 10, Phase 3b (U5 to U13), U17, S21 to S23, S27, S28.
 
 **Owner words that rule, and are in no DECISIONS file.**
 - 2026-11-17, OQ1, OQ8, OQ9, OQ10: "1a 8a 9a 10b". OQ1 (a): the Judge picks an

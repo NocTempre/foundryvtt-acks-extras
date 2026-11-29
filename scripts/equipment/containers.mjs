@@ -98,23 +98,31 @@ export function sameKey(entry, item) {
 }
 
 /**
- * Does the actor carry one of this container's keys? A key is the document
- * dropped on the lock (`{uuid, name, source}` in the record), and a carried item
- * holds it when `sameKey` says so. A copy made from a world item keeps no link,
- * so a world key is also told by its name; a key whose `uuid` or `source` is a
- * compendium uuid is not, since a copy of a compendium key always carries that
- * link and a name alone could only pass an unrelated item. A key listed before
- * `source` was recorded has none and is tested by its `uuid`. The container is
- * never its own key.
+ * Does the actor carry one of the listed keys? A key is the document dropped on
+ * the lock (`{uuid, name, source}` in the record), and a carried item holds it
+ * when `sameKey` says so. A copy made from a world item keeps no link, so a world
+ * key is also told by its name; a key whose `uuid` or `source` is a compendium
+ * uuid is not, since a copy of a compendium key always carries that link and a
+ * name alone could only pass an unrelated item. A key listed before `source` was
+ * recorded has none and is tested by its `uuid`. The one reading of a key list,
+ * for a container's record and a door's.
+ * @param {Actor} actor
+ * @param {Array<{uuid: string, name: string, source: string|null}>} keys
+ * @param {object} [opts]
+ * @param {string} [opts.except] An item id the actor's own item list leaves out (a container is never its own key).
  */
-export function holdsKey(actor, container) {
-  const keys = containerOf(container)?.keys;
+export function carriesListedKey(actor, keys, { except = null } = {}) {
   if (!Array.isArray(keys) || !keys.length) return false;
   const named = (s) => String(s ?? "").trim().toLowerCase();
   const fromCompendium = (k) => [k?.uuid, k?.source].some((u) => typeof u === "string" && u.startsWith("Compendium."));
   const names = new Set(keys.filter((k) => !fromCompendium(k)).map((k) => named(k?.name)).filter(Boolean));
   const held = (i) => keys.some((k) => sameKey(k, i)) || names.has(named(i.name));
-  return !!actor?.items?.some?.((i) => i.id !== container.id && held(i));
+  return !!actor?.items?.some?.((i) => i.id !== except && held(i));
+}
+
+/** Does the actor carry one of this container's keys? The container is never its own key. */
+export function holdsKey(actor, container) {
+  return carriesListedKey(actor, containerOf(container)?.keys, { except: container.id });
 }
 
 /**

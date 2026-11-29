@@ -42,6 +42,33 @@
     <p class="hint">{{localize "ACKS-FORMATION.doors.recordHint"}}</p>
   </section>
 
+  {{! The lock: keys are items dropped on the row, the modifier is a bonus to a Lockpicking throw here, and a failed hasty try is the character's until it is cleared. }}
+  <section class="acks-extras-door-section">
+    <h3 class="acks-extras-door-heading"><i class="fa-solid fa-lock" aria-hidden="true"></i> {{localize "ACKS-FORMATION.doors.lock"}}</h3>
+    <div class="acks-extras-door-grid">
+      <span class="acks-label">{{localize "ACKS-FORMATION.doors.keys"}}</span>
+      <div class="acks-tag-group" data-drop="keys" data-tooltip-text="{{localize "ACKS-FORMATION.doors.keysHint"}}">
+        {{#each keys}}
+          <span class="acks-tag">{{name}}<button type="button" data-action="removeKey" data-uuid="{{uuid}}" aria-label="{{localize "ACKS-FORMATION.doors.removeKey"}}" data-tooltip=""><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></span>
+        {{else}}
+          <span class="acks-tag acks-tag--ghost">{{localize "ACKS-FORMATION.doors.noKey"}}</span>
+        {{/each}}
+      </div>
+
+      <label class="acks-label" for="{{@root.partId}}-lockmod" data-tooltip-text="{{localize "ACKS-FORMATION.doors.lockModTip"}}">{{localize "ACKS-FORMATION.doors.lockMod"}}</label>
+      <input class="acks-input acks-extras-door-number" type="number" id="{{@root.partId}}-lockmod" name="lockMod" step="1" value="{{state.lockMod}}" data-tooltip-text="{{localize "ACKS-FORMATION.doors.lockModTip"}}">
+
+      {{#if tries.length}}
+        <span class="acks-label">{{localize "ACKS-FORMATION.doors.failedTries"}}</span>
+        <div class="acks-tag-group">
+          {{#each tries}}
+            <span class="acks-tag">{{text}}<button type="button" data-action="removeTry" data-actor-id="{{id}}" aria-label="{{localize "ACKS-FORMATION.doors.removeTry"}}" data-tooltip=""><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></span>
+          {{/each}}
+        </div>
+      {{/if}}
+    </div>
+  </section>
+
   <section class="acks-extras-door-section">
     <h3 class="acks-extras-door-heading"><i class="fa-solid fa-person-falling-burst" aria-hidden="true"></i> {{localize "ACKS-FORMATION.doors.heave"}}</h3>
     <div class="acks-extras-door-grid">

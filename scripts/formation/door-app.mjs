@@ -17,7 +17,8 @@ import { MODULE_ID, FORMATION_DOC, formationValue } from "./constants.mjs";
 import { citeOf } from "../lib/tables.mjs";
 import { atTypeScale } from "../lib/util.mjs";
 import { getFormationForActor, getMemberActor, memberCanWork, realMembers } from "./formation-model.mjs";
-import { bashPlan, bashDoor, bashThrow, bashStrength, spikeDoor, unspikeDoor, batterPlan, batterDoor, setDoorTraits, doorRows, doorState, selectedDoor, maxSpikes } from "./doors.mjs";
+import { bashPlan, bashDoor, bashThrow, bashStrength, spikeDoor, unspikeDoor, batterPlan, batterDoor, setDoorTraits, setDoorKeys, setFailedPick, doorRows, doorState, selectedDoor, maxSpikes } from "./doors.mjs";
+import { keySourceOf, sameKey } from "../equipment/containers.mjs";
 
 const LANG_PREFIX = "ACKS-FORMATION.doors";
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -106,6 +107,8 @@ export default class DoorApp extends HandlebarsApplicationMixin(ApplicationV2) {
       spike: DoorApp.#onSpike,
       unspike: DoorApp.#onUnspike,
       batter: DoorApp.#onBatter,
+      removeKey: DoorApp.#onRemoveKey,
+      removeTry: DoorApp.#onRemoveTry,
     },
   };
 
@@ -166,6 +169,35 @@ export default class DoorApp extends HandlebarsApplicationMixin(ApplicationV2) {
     this.#watch = [["controlToken", Hooks.on("controlToken", () => this.#renderSoon())]];
   }
 
+  /**
+   * An application has no drop handler of its own: the key row takes an item
+   * dropped on it, listed as a key to this door.
+   *
+   * @override
+   */
+  async _onRender(context, options) {
+    await super._onRender(context, options);
+    for (const zone of this.element.querySelectorAll("[data-drop='keys']")) {
+      if (zone.dataset.wired) continue;
+      zone.dataset.wired = "1";
+      zone.addEventListener("dragover", (event) => event.preventDefault());
+      zone.addEventListener("drop", (event) => this.#onDropKey(event));
+    }
+  }
+
+  /** List a dropped item as a key to this door, once however many times it is dropped. */
+  async #onDropKey(event) {
+    event.preventDefault();
+    const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
+    if (data?.type !== "Item" || !data.uuid) return;
+    const dropped = await foundry.utils.fromUuid(data.uuid);
+    if (!dropped) return;
+    const keys = doorState(this.wall).keys;
+    if (keys.some((k) => sameKey(k, dropped))) return;
+    await setDoorKeys(this.wall, [...keys, { uuid: dropped.uuid, name: dropped.name, source: keySourceOf(dropped) }]);
+    this.render();
+  }
+
   /** @override */
   async _onClose(options) {
     for (const [hook, id] of this.#watch) Hooks.off(hook, id);
@@ -187,6 +219,7 @@ export default class DoorApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if (d.kind !== undefined && d.kind !== (state.kind ?? "")) traits.kind = d.kind;
     if (!!d.evil !== state.evil) traits.evil = !!d.evil;
     if (!!d.jammed !== state.jammed) traits.jammed = !!d.jammed;
+    if (d.lockMod !== undefined && (Number(d.lockMod) || 0) !== state.lockMod) traits.lockMod = Number(d.lockMod) || 0;
     if (Object.keys(traits).length) await setDoorTraits(this.wall, traits);
     this.opts = {
       crowbar: !!d.crowbar,
@@ -272,7 +305,20 @@ export default class DoorApp extends HandlebarsApplicationMixin(ApplicationV2) {
       maxSpikes: cap ?? "—",
       spikeTip: cap == null ? loc("page.bash") : loc("spikeHint", { page: pageOf("doorSpikeMax", "page.bash") }),
       glyph: doorGlyph(),
+      // The lock's record: the listed keys, and who failed a hasty pick here at what level.
+      keys: state.keys,
+      tries: Object.entries(state.pickLock).map(([id, level]) => ({ id, text: loc("failedTry", { name: game.actors.get(id)?.name ?? id, level }) })),
     };
+  }
+
+  static async #onRemoveKey(_event, target) {
+    await setDoorKeys(this.wall, doorState(this.wall).keys.filter((k) => k.uuid !== target.dataset.uuid));
+    this.render();
+  }
+
+  static async #onRemoveTry(_event, target) {
+    await setFailedPick(this.wall, target.dataset.actorId);
+    this.render();
   }
 
   static async #onBash() {

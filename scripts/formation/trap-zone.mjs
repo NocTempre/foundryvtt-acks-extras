@@ -941,7 +941,8 @@ async function fireTrap(formation, placement, trap, caught, { preface = [], roll
  */
 export const TOOLS_ITEM_PATTERN = /thie(f|ves)'?s?\s*tools|lock\s*picks?|pick\s*locks?/i;
 
-const carriesTools = (actor) =>
+/** Whether the actor carries a set of thieves' tools, found by name. */
+export const carriesTools = (actor) =>
   (actor?.items ?? []).some((i) => TOOLS_ITEM_PATTERN.test(i.name ?? ""));
 
 /**

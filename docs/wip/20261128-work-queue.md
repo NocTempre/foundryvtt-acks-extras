@@ -51,7 +51,6 @@ Where a slice draws or changes a surface, its design step comes first
 | 14 | Gnosis invocations | S5c, then S5a (`docs/magic/wip/20261127-bta-gnosis-plan.md`) | `lib` effect field, magic plan, range, gate and relay readers | `architect`, then `implementer`; the design step stands before S5c | `topic/bta-gnosis` (sync first) |
 | 15 | Monster page flow | "A monster whose entry runs past its first page" (importer ROADMAP), then the unclaimed Spoils blocks | `importer` flow reader and register | `architect` on the widening, then `implementer` | `topic/monster-flow` |
 | 16 | The attack dialog follows the target | T-0967 (answer 1) | the wrap of the system's attack dialog, beside the module dialogs' own target re-read | `architect` first on where the wrap lives and what breaks it, then `implementer` | `main` |
-| 17 | Doors on the turn plan | dungeon §7 rows 5 and 6 (answer 10) | `formation/turn-plan`, a door reader | `implementer`; a new surface, so its design step first | `topic/turn-plan-doors`, in the formation lane after 12 |
 | 18 | The Rescuer list's marks | answer 12 | `formation/crossing`, `formation-actions` | a board first, then `implementer` | `main`, in the formation lane after 8 |
 
 What each session is done when:
@@ -80,8 +79,6 @@ What each session is done when:
 15. Each listed monster's imported text ends where its page entry ends.
 16. The system's attack dialog rolls against the target current when it is
     pressed, and T-0967 is at `fixed-unreleased`.
-17. A door within reach is a turn-plan choice, and a secret door is never
-    listed to a Player.
 18. A down, detached or busy member is marked in the Rescuer list as its board
     drew it.
 
@@ -123,7 +120,6 @@ the first one recommended: "All recommended".
 | 7 | T-0393, T-0278, T-0432, T-0652 and T-0286 stay held | none |
 | 8 | T-0957, T-0969 and T-0970 are closed; the other tool, test and document rows stay held, T-0913 with them, since one of its two suites is still on `main` | none |
 | 9 | The money enters the place's own till, pressed by any seat owning the place | none; Pay the house shipped in v2026.11.26 and T-0834 is `released` |
-| 10 | Formation registers key and lockpick | session 17 |
 | 11 | The Player's drowning row keeps Rescuer, Sinks and Vulnerable shown | none, as built |
 | 12 | The Rescuer list marks a down, detached or busy member | session 18 |
 | 13 | A thrown weapon from a stack that is not drawn is spent | none, as built |

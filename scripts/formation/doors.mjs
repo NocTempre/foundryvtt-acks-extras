@@ -19,7 +19,8 @@ import { MODULE_ID, formationValue } from "./constants.mjs";
 import { roundsPerTurn } from "../lib/time-unit.mjs";
 import { abilityMod } from "../lib/actor-read.mjs";
 import { isAutoFail, isAutoSucceed, dieFloor, throwFigures } from "../lib/throws.mjs";
-import { gmIds } from "../lib/util.mjs";
+import { gmIds, unset } from "../lib/util.mjs";
+import { lockAfterFailure } from "./trap-rules.mjs";
 
 const LANG_PREFIX = "ACKS-FORMATION.doors";
 
@@ -172,6 +173,12 @@ export function doorState(wall) {
     kind: doorRow(f.kind) ? f.kind : null,
     jammed: !!f.jammed, // a pick broken off in the lock
     batteredTurns: Math.max(0, Number(f.batteredTurns) || 0),
+    // The keys that unlock it, as a container's record lists them: `{uuid, name, source}`.
+    keys: (Array.isArray(f.keys) ? f.keys : []).filter((k) => k && typeof k.uuid === "string" && k.uuid).map((k) => ({ uuid: k.uuid, name: String(k.name ?? ""), source: k.source ?? null })),
+    // The Judge's modifier on a Lockpicking throw at this door, a bonus to the roll.
+    lockMod: Number(f.lockMod) || 0,
+    // Who failed a hasty pick here and at what level: `{actorId: level}`.
+    pickLock: Object.fromEntries(Object.entries(f.pickLock ?? {}).filter(([, level]) => Number.isFinite(Number(level))).map(([id, level]) => [id, Number(level)])),
   };
 }
 
@@ -288,15 +295,37 @@ async function setDoorState(wall, patch) {
  * than stored. Returns the state as stored afterwards.
  *
  * @param {WallDocument} wall
- * @param {{kind?: string, evil?: boolean, jammed?: boolean}} traits
+ * @param {{kind?: string, evil?: boolean, jammed?: boolean, lockMod?: number}} traits `lockMod` is the Judge's modifier on a Lockpicking throw here.
  */
-export async function setDoorTraits(wall, { kind, evil, jammed } = {}) {
+export async function setDoorTraits(wall, { kind, evil, jammed, lockMod } = {}) {
   if (!isDoor(wall)) return { ok: false, reason: "notADoor" };
   const patch = {};
   if (kind !== undefined && (kind === "" || doorRow(kind))) patch.kind = kind;
   if (evil !== undefined) patch.evil = !!evil;
   if (jammed !== undefined) patch.jammed = !!jammed;
+  if (lockMod !== undefined) patch.lockMod = Number(lockMod) || 0;
   if (Object.keys(patch).length) await setDoorState(wall, patch);
+  return { ok: true, state: doorState(wall) };
+}
+
+/** Write the door's whole key list; an array is replaced outright by an update. */
+export async function setDoorKeys(wall, keys) {
+  if (!isDoor(wall)) return { ok: false, reason: "notADoor" };
+  await setDoorState(wall, { keys });
+  return { ok: true, state: doorState(wall) };
+}
+
+/**
+ * Record or clear a character's failed hasty pick at this door. A record names the
+ * level failed at (`lockAfterFailure`'s ledger); a clear with no level removes the
+ * character's entry.
+ */
+export async function setFailedPick(wall, actorId, level = null) {
+  if (!isDoor(wall) || !actorId) return { ok: false, reason: "notADoor" };
+  const patch = level == null
+    ? { pickLock: { [actorId]: unset() } }
+    : { pickLock: lockAfterFailure(doorState(wall).pickLock, actorId, level) };
+  await setDoorState(wall, patch);
   return { ok: true, state: doorState(wall) };
 }
 
