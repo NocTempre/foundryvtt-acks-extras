@@ -12,6 +12,7 @@
  * path. Built on the table primitives `rowsByY` and `joinRuns`.
  */
 import { rowsByY, joinRuns, tidyRowName } from "./table-extract.mjs";
+import { glyphTypes } from "./stats-map.mjs";
 import { MODULE_ID, DEFAULT_IMG } from "./constants.mjs";
 import { bookText } from "./prose.mjs";
 
@@ -153,20 +154,22 @@ export function bindRowCells(runs, columns) {
 
 /**
  * Read every DATA row from the page: its label band (for matching), whether it
- * is melee/missile (from the centered type band), its value cells, and the
- * sub-header (`block`) it sits under. Category sub-headers, the section title
+ * is melee/missile (from the centered type band), its value cells, the damage
+ * types its icons stand for (printed after the die, short of the Enc. column),
+ * and the sub-header (`block`) it sits under. Category sub-headers, the section title
  * and the column-header row all fail the "carries a die/cost/type" test and
  * are dropped as rows; a labelled one below the title (the first sub-header
  * shares its line with the column headers) becomes the block of every row
  * after it, and a row before any sub-header carries none. Whatever sits above
  * the title row is page furniture and names no block.
- * @returns {{label:string, melee:boolean, missile:boolean, ammunition:boolean, size:string|null, cells:object, block:string|null}[]}
+ * @returns {{label:string, melee:boolean, missile:boolean, ammunition:boolean, size:string|null, types:string[], cells:object, block:string|null}[]}
  */
 export function extractValueRows(items, recipe = WEAPON_TABLE) {
   const clean = stripNoise(items);
   const rows = rowsByY(clean, recipe.rowTol ?? 3);
   const out = [];
   const title = String(recipe.anchors?.[0] ?? "").toLowerCase();
+  const enc = recipe.columns.find((col) => col.key === "enc");
   let seenTitle = !title;
   let block = null;
   for (const r of rows) {
@@ -182,6 +185,9 @@ export function extractValueRows(items, recipe = WEAPON_TABLE) {
     const missile = /missile/i.test(typeSignal);
     const ammunition = /ammunition/i.test(typeSignal);
     const size = sizeOf(typeSignal);
+    const types = glyphTypes(
+      r.items.filter((it) => it.x >= recipe.typeBand.x1 && it.x < enc.x - enc.tol).sort((a, b) => a.x - b.x).map((it) => it.str).join("")
+    );
     // A real row carries a die, a PRICE, or a melee/missile type. The column
     // HEADER row would otherwise pass on a non-empty cost cell, so the cost must
     // look like a price (a digit or "gp").
@@ -192,7 +198,7 @@ export function extractValueRows(items, recipe = WEAPON_TABLE) {
       else if (seenTitle) block = label;
       continue;
     }
-    out.push({ label, melee, missile, ammunition, size, cells, block });
+    out.push({ label, melee, missile, ammunition, size, types, cells, block });
   }
   return out;
 }
@@ -220,7 +226,7 @@ export function sizeOf(typeSignal) {
  * instead. The seat's `label` rides along either way: it is the only place the
  * reader's spelling of the row survives, and `ammoLoad` reads the printed count
  * out of it.
- * @returns {{name:string, label:string, melee:boolean, missile:boolean, ammunition:boolean, size:string|null, cells:object, block:string|null}[]}
+ * @returns {{name:string, label:string, melee:boolean, missile:boolean, ammunition:boolean, size:string|null, types:string[], cells:object, block:string|null}[]}
  */
 export function extractWeapons(items, recipe = WEAPON_TABLE, names = WEAPON_NAMES) {
   const valueRows = extractValueRows(items, recipe);
@@ -232,7 +238,7 @@ export function extractWeapons(items, recipe = WEAPON_TABLE, names = WEAPON_NAME
     used.add(i);
     const r = valueRows[i];
     const name = spec.fromLabel ? tidyRowName(r.label) : spec.name;
-    out.push({ name, label: r.label, melee: r.melee, missile: r.missile, ammunition: r.ammunition, size: r.size ?? null, cells: r.cells, block: r.block ?? null });
+    out.push({ name, label: r.label, melee: r.melee, missile: r.missile, ammunition: r.ammunition, size: r.size ?? null, types: r.types ?? [], cells: r.cells, block: r.block ?? null });
   }
   return out;
 }
@@ -287,6 +293,35 @@ export function encToWeight6(enc) {
 function costGp(cost) {
   const m = String(cost ?? "").match(/(\d+(?:\.\d+)?)/);
   return m ? Number(m[1]) : null;
+}
+
+/**
+ * How many units a row's printed label says it is sold by: a whole count alone
+ * in the label's closing parenthetical, or null. Only the pattern ships; the
+ * count is the reader's page.
+ */
+export function labelCount(label) {
+  const m = /\(\s*(\d+)\s*\)\s*$/.exec(String(label ?? ""));
+  return m && Number(m[1]) > 1 ? Number(m[1]) : null;
+}
+
+/** A price printed for `count` units → one unit's, to four places. */
+export const unitCost = (gp, count) => (count > 1 ? Math.round((gp / count) * 1e4) / 1e4 : gp);
+
+/** A weight printed for `count` units → one unit's, unrounded: the quantity multiplies it back exactly. */
+export const unitWeight6 = (w6, count) => (count > 1 ? w6 / count : w6);
+
+/**
+ * The system's weapon category the grid's sub-header names, read from the
+ * running system's own choices so the vocabulary is never copied here; null
+ * where the sub-header names none, or no schema is reachable.
+ */
+function systemCategory(block) {
+  const choices = globalThis.CONFIG?.Item?.dataModels?.weapon?.schema?.getField?.("category")?.choices;
+  const letters = (s) => String(s ?? "").toLowerCase().replace(/[^a-z]/g, "");
+  const want = letters(block);
+  if (!want || !choices || typeof choices !== "object") return null;
+  return (Array.isArray(choices) ? choices : Object.keys(choices)).find((key) => letters(key) === want) ?? null;
 }
 
 /** A range cell, with or without its foot mark → the feet; a dash or blank → null. */
@@ -390,8 +425,14 @@ export function bindWeaponRow(row, id, cite) {
   const c = row.cells ?? {};
   const melee = !!row.melee;
   const missile = !!row.missile;
-  const weight6 = encToWeight6(c.enc);
-  const cost = costGp(c.cost);
+  // A row sold by the count is a stack of that many, each with its share of the printed weight and price.
+  const count = labelCount(row.label) ?? 1;
+  const printed6 = encToWeight6(c.enc);
+  const weight6 = printed6 != null ? unitWeight6(printed6, count) : null;
+  const printedCost = costGp(c.cost);
+  const cost = printedCost != null ? unitCost(printedCost, count) : null;
+  const types = row.types ?? [];
+  const category = systemCategory(row.block);
   const modes = damageModes(row);
   const primary = modes.find((m) => m.damage) ?? null;
   const twoHanded = modes.find((m) => m.grip === "two-handed" && m.damage) ?? null;
@@ -411,13 +452,16 @@ export function bindWeaponRow(row, id, cite) {
   // The printed size is the system's own: its dialog offers the two-handed grip
   // by it.
   if (row.size) system.size = row.size;
+  if (category) system.category = category;
+  if (count > 1) system.quantity = count;
   // The PRIMARY die is the base damage and a versatile row's second die the
   // system's ALTERNATE, so both grips roll in the base system; the full set of
   // modes lives in the module flag below. A row that prints no die writes both
   // blank, since the system's default formula is a die.
+  // Core reads the damage types off the base damage alone; they hold for both grips.
   system.damage = primary?.damage
-    ? { base: { formula: primary.damage }, alternate: { formula: twoHanded?.damage ?? "" } }
-    : { base: { formula: "" }, alternate: { formula: "" } };
+    ? { base: { formula: primary.damage, types }, alternate: { formula: twoHanded?.damage ?? "" } }
+    : { base: { formula: "", types }, alternate: { formula: "" } };
   if (weight6 != null) system.weight6 = weight6;
   if (cost != null) system.cost = cost;
   const range = { short: rangeFt(c.short), medium: rangeFt(c.med), long: rangeFt(c.long) };
@@ -431,6 +475,7 @@ export function bindWeaponRow(row, id, cite) {
     missile,
     damage: system.damage.base.formula,
     alternate: system.damage.alternate.formula,
+    types: [...types],
     special: Object.keys(special).sort(),
     cleaveLimit: cleaveLimit ? { numeric: cleaveLimit.numeric ?? null, addStrMod: cleaveLimit.addStrMod === true } : null,
     weight6: weight6 ?? null,
@@ -470,7 +515,8 @@ export function ammoLoad(row) {
 /**
  * Build a core `item` from a row the grid types **Ammunition**: inventory, not
  * a `weapon`, whose quantity is the printed count the ammunition tracker
- * spends one of per shot. See docs/importer/DECISIONS.md, "The weapons grid
+ * spends one of per shot. The printed price is the whole row's, so each unit
+ * carries its share of it. See docs/importer/DECISIONS.md, "The weapons grid
  * prints three types, and ammunition is not a weapon". The two shapes differ in
  * what the printed encumbrance covers:
  *
@@ -498,8 +544,8 @@ export function bindAmmoRow(row, id, cite, { device = false } = {}) {
     subtype: "item",
     quantity: count,
   };
-  if (printed6 != null) system.weight6 = device || count <= 1 ? printed6 : printed6 / count;
-  if (cost != null) system.cost = cost;
+  if (printed6 != null) system.weight6 = device ? printed6 : unitWeight6(printed6, count);
+  if (cost != null) system.cost = unitCost(cost, count);
   return {
     name: row.name,
     type: "item",

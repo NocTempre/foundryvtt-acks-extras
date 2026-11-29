@@ -9,9 +9,9 @@ import { BOOKS, citeFor, keptBook } from "../books.mjs";
 import { executeEntry } from "../executor.mjs";
 import { slugLabel } from "../table-extract.mjs";
 import { pageItems } from "../extract.mjs";
-import { WEAPON_TABLE, extractWeaponsFromDoc, bindWeaponRow, bindAmmoRow } from "../weapon-tables.mjs";
+import { WEAPON_TABLE, extractWeaponsFromDoc, bindWeaponRow, bindAmmoRow, unitCost, unitWeight6 } from "../weapon-tables.mjs";
 import { ARMOR_TABLE, extractArmorFromDoc, bindArmorRow } from "../armor-tables.mjs";
-import { extractPriceMapFromDoc, extractPriceRowsFromDoc, priceFor, priceKey, fullKey, capacityFor, daysFor, labelDays, PRICE_TABLES } from "../gear-prices.mjs";
+import { extractPriceMapFromDoc, extractPriceRowsFromDoc, priceFor, priceKey, fullKey, rowExtends, capacityFor, daysFor, labelDays, PRICE_TABLES } from "../gear-prices.mjs";
 import { VESSEL_IDENTITY } from "../../formation/provisions.mjs";
 import { progressBar } from "../progress.mjs";
 import { priceStatedIn } from "../adventure-item-binding.mjs";
@@ -660,6 +660,13 @@ async function repairEquipment(doc, id, asActor, tally = null) {
 }
 
 /**
+ * Is what another book's entry prices at `own` a different thing from the grid
+ * row priced at `grid`, however alike the two are named? An entry of the grid's
+ * own book never is, and one that states no price takes the grid's.
+ */
+const pricedApart = (found, own, grid) => !!found && bookOf(found) !== WEAPON_TABLE.book && own > 0 && own !== grid;
+
+/**
  * Write the price grid's figures over an item whose entry cannot be read on this
  * seat: its cost and weight, and the capacity and days the row's label states.
  * Nothing else is written, so the item keeps the entry's description, name,
@@ -669,6 +676,7 @@ async function repairEquipment(doc, id, asActor, tally = null) {
 async function repairPriced(doc, found, tally) {
   const figures = { system: {}, flags: { [MODULE_ID]: {} } };
   if (!(await withGridFigures(figures, found.entry))) return "book-closed";
+  if (pricedApart(found, doc.system?.cost, figures.system.cost)) return "book-closed";
   return repairWrite(doc, figures, REPAIR.equipment, tally);
 }
 
@@ -716,7 +724,7 @@ async function importEquipmentItem(found, id, folderId, node) {
   const doc = await buildEquipmentItem(found, id, node);
   // An item a price row made while this entry's book was closed is this entry's.
   const row = await heldPriceRow(found.entry);
-  if (row) {
+  if (row && !pricedApart(found, doc.system?.cost, row.system?.cost)) {
     const taken = await claimPriceRow(row, doc, id, bookOf(found));
     if (taken) return taken;
   }
@@ -747,14 +755,17 @@ async function importEquipmentItem(found, id, folderId, node) {
 /**
  * Enrich a gear or clothing document with the cost and weight from the RR price
  * grids (p131/p132), materialized per-seat, and the capacity and days the row's
- * label states. A category with several priced variants stays unpriced.
+ * label states. A row sold by the count makes a stack of that many, each with its
+ * share of the row's figures. A category with several priced variants stays unpriced.
  * Resolves to whether the grid priced the entry.
  */
 async function withGridFigures(doc, entry) {
   if (!["gear", "clothing"].includes(entry.meta?.group)) return false;
   const priced = priceFor(await gearPriceMap(), entry.name);
-  if (priced?.cost != null) doc.system.cost = priced.cost;
-  if (priced?.weight6 != null) doc.system.weight6 = priced.weight6;
+  const count = priced?.count ?? 1;
+  if (priced?.cost != null) doc.system.cost = unitCost(priced.cost, count);
+  if (priced?.weight6 != null) doc.system.weight6 = unitWeight6(priced.weight6, count);
+  if (count > 1) doc.system.quantity = count;
   const held = capacityFor(priced, entry.name);
   if (held != null) withCapacity(doc, held);
   const days = daysFor(priced, entry.name);
@@ -770,7 +781,9 @@ async function withGridFigures(doc, entry) {
  */
 async function buildEquipmentItem(found, id, node) {
   const doc = bindEquipment(found.entry, node, id);
-  await withGridFigures(doc, found.entry);
+  // Another book's entry that prices its own thing is not the grid's, however alike the two are named.
+  const ownPrice = bookOf(found) === WEAPON_TABLE.book ? null : priceStatedIn((node?.fields?.description ?? []).map((p) => p.text ?? "").join(" "));
+  if (ownPrice == null) await withGridFigures(doc, found.entry);
   // What the grids do not price, the entry's own paragraphs often do: a cost
   // run-in, a stated stone weight, a stated damage die. Page values, per seat.
   if (node?.fields?.description) {
@@ -949,21 +962,24 @@ async function rewriteRow(held, build, policy, repair) {
 /**
  * The item a printed price row makes: the type the equipment root maps its
  * name to (plain inventory without it), the subtype its section heading names,
- * and its price and weight from the page.
+ * and its price and weight from the page. A row sold by the count makes a stack
+ * of that many, each with its share of the two.
  */
 export function pricedDoc(row, id, cite) {
   // The equipment root maps a name to its item type; a row it has no class for is plain inventory.
   const klass = equipmentClass(row.name) ?? null;
   const type = klass?.type ?? "item";
   const subtype = subtypeForSection(row.section);
+  const count = row.count ?? 1;
   const doc = {
     name: row.name,
     type,
     img: "icons/containers/bags/pouch-simple-brown.webp",
     system: {
-      ...(type === "item" ? { subtype, quantity: 1 } : {}),
-      ...(row.cost != null ? { cost: row.cost } : {}),
-      ...(row.weight6 != null ? { weight6: row.weight6 } : {}),
+      ...(type === "item" ? { subtype } : {}),
+      ...(type === "item" || count > 1 ? { quantity: count } : {}),
+      ...(row.cost != null ? { cost: unitCost(row.cost, count) } : {}),
+      ...(row.weight6 != null ? { weight6: unitWeight6(row.weight6, count) } : {}),
     },
     flags: { [MODULE_ID]: { cookbook: { id, cite }, minted: true } },
   };
@@ -1115,23 +1131,20 @@ export async function importPricedGear(folderId, { repair = null } = {}) {
     if (exact === 1) claimed.add(key);
     else if (exact > 1) continue;
     else {
-      const ext = rowKeys.filter((rk) => rk.startsWith(key) && rk.length > key.length);
-      if (ext.length === 1) claimed.add(ext[0]);
+      const ext = new Set(rowKeys.filter((rk, i) => rowExtends(rows[i].name, key)));
+      if (ext.size === 1) claimed.add([...ext][0]);
     }
   }
 
   // And whatever the library already holds, under either spelling: the loop
   // above knows only the declared entries, not what the tables mint at run time.
   // See docs/importer/DECISIONS.md, "One name has many printed forms, and the rule lives in lib".
-  const libraryKeys = new Set();
-  for (const doc of await importedDocs("Item")) for (const k of nameKeys(doc.name)) libraryKeys.add(k);
+  const library = new Map();
+  for (const doc of await importedDocs("Item")) for (const k of nameKeys(doc.name)) library.set(k, [...(library.get(k) ?? []), doc]);
+  const otherThing = (doc, row) =>
+    pricedApart(cookbookEntry(doc.getFlag(MODULE_ID, "cookbook")?.id), doc.system?.cost, unitCost(row.cost, row.count ?? 1));
   rows.forEach((row, i) => {
-    for (const k of nameKeys(row.name)) {
-      if (libraryKeys.has(k)) {
-        claimed.add(rowKeys[i]);
-        break;
-      }
-    }
+    if ([...nameKeys(row.name)].some((k) => (library.get(k) ?? []).some((doc) => !otherThing(doc, row)))) claimed.add(rowKeys[i]);
   });
 
   // Their own shelf under Equipment: a row's group is a register fact about a

@@ -123,15 +123,14 @@ choices already made".
   `vsKinds` against the target. One slayer's scope omits two listed kinds that
   have no kind token; they wait for tokens.
 
-## Money, trade goods, and rows sold as a bundle
+## Money, trade goods, and what the weapon and armour grids leave unread
 
 Coins and trade bars (copper, silver, gold, platinum) and furs are not in the
 equipment grids at all — they are money and freight, priced in their own
-sections. Two rows the price list sells as one purchase (a bundle of torches,
-a count of sling stones) import as the single article instead, and the elven
-helmet has no row in the books read so far. The rest of the same gap: the
-helmet line, the three Saddle and Tack rows, candles by material, Craftsman's
-Tools and the ironbound chest.
+sections. The elven helmet has no row in the books read so far. The weapon and
+armour rows carry no description: the run-in entries (RR pp. 138–141) are not
+read. Nor are the armour grid's special column, the poisons, the war machines,
+the JJ's shield variants or AX1's weapons.
 
 ## A training stated as a subtraction
 

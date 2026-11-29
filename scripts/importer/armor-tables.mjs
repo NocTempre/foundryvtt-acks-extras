@@ -82,11 +82,16 @@ function acValue(ac) {
   return n < 0 ? 0 : n; // a dash grants no AC
 }
 
-/** Cost cell → gp. First number only; a "varies" or percentage cell → null. */
+/**
+ * Cost cell → gp; a "varies" or percentage cell → null. A cell that prints a
+ * second price in parentheses prints first what the piece costs as part of a
+ * suit and then what it costs bought by itself (RR p. 141), and the item is the
+ * piece by itself.
+ */
 function costGp(cost) {
   const s = String(cost ?? "");
   if (/var|%/i.test(s)) return null;
-  const m = s.match(/(\d+(?:\.\d+)?)/);
+  const m = s.match(/\(\s*(\d+(?:\.\d+)?)\s*gp\s*\)/i) ?? s.match(/(\d+(?:\.\d+)?)/);
   return m ? Number(m[1]) : null;
 }
 

@@ -8,7 +8,8 @@
  * converted from the gp/sp/cp the book prints.
  */
 import { rowsByY, joinRuns, tidyRowName } from "./table-extract.mjs";
-import { encToWeight6 } from "./weapon-tables.mjs";
+import { encToWeight6, labelCount } from "./weapon-tables.mjs";
+import { nameKeys, singularsOf } from "../lib/vocab.mjs";
 
 /**
  * Drop only footnote marks, never the weapon tables' `stripNoise`: it also eats
@@ -68,17 +69,40 @@ export function fullKey(name) {
   return String(name ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "");
 }
 
-/** Exact key, then the one priced variant whose key extends it; null for none or several. */
+/**
+ * Does a printed row's name go on from the key `k`: are its first words `k`'s,
+ * with at least one word or a plural ending after them? Whole words only, so a
+ * short name never claims a longer word that opens with its letters.
+ */
+export function rowExtends(rowName, k) {
+  const words = String(rowName ?? "").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  let lead = "";
+  return words.some((word, i) => {
+    const plural = singularsOf(word).slice(1).some((form) => lead + form === k);
+    lead += word;
+    return plural || (lead === k && i < words.length - 1);
+  });
+}
+
+/** Exact key, then the one priced variant whose name extends it; null for none or several. */
 function lookup(map, k) {
   if (map.has(k)) return map.get(k);
-  const variants = [...map.keys()].filter((gk) => gk.startsWith(k) && gk.length > k.length);
-  return variants.length === 1 ? map.get(variants[0]) : null;
+  const variants = [...map.values()].filter((row) => rowExtends(row.name, k));
+  return variants.length === 1 ? variants[0] : null;
+}
+
+/** The one row printed under another form of the name (`nameKeys`: inverted at its comma, one of two names a slash joins); null for none or several. */
+function otherForm(map, name) {
+  const keys = nameKeys(name);
+  const rows = [...map.values()].filter((row) => [...nameKeys(row.name)].some((key) => keys.has(key)));
+  return rows.length === 1 ? rows[0] : null;
 }
 
 /**
  * Look up a gear/clothing entry's price. Exact key first; then an unambiguous
- * prefix: exactly one priced variant whose key extends the entry's. A category
- * with several priced variants returns null, since it is not one priced item.
+ * prefix: exactly one priced variant whose name extends the entry's; then the
+ * one row that prints the name in another form. A category with several priced
+ * variants returns null, since it is not one priced item.
  * A name that states its qualifier is read with it first, so one of several
  * rows sharing a folded key is found by its own qualifier.
  * @returns {{cost:number|null, weight6:number|null}|null}
@@ -87,7 +111,7 @@ export function priceFor(map, name) {
   const k = priceKey(name);
   if (!k) return null;
   const full = fullKey(name);
-  return (full !== k ? lookup(map, full) : null) ?? lookup(map, k);
+  return (full !== k ? lookup(map, full) : null) ?? lookup(map, k) ?? otherForm(map, name);
 }
 
 /** A price in gp from a gp/sp/cp amount (a trailing note is ignored); null for "Varies" or a blank cell. */
@@ -117,6 +141,20 @@ export function labelCapacity(name) {
   if (!m) return null;
   const stone = m[2] ? Number(m[1]) / Number(m[2]) : Number(m[1]);
   return Number.isFinite(stone) && stone >= 0 ? stone : null;
+}
+
+/**
+ * Runs with their drop capitals restored: the grids set each capital as a run
+ * of one small-cap letter, which extracts lowercase, against the rest of its
+ * word (RR p. 130).
+ */
+function dropCapitals(runs) {
+  const ordered = [...runs].sort((a, b) => a.x - b.x);
+  return ordered.map((run, i) => {
+    const next = ordered[i + 1];
+    const opens = /^[a-z]$/.test(run.str) && next && /^[a-z]/.test(next.str) && next.x - (run.x + (run.w ?? 0)) <= NAME_GAP;
+    return opens ? { ...run, str: run.str.toUpperCase() } : run;
+  });
 }
 
 /** The number words a label may state a count in. Structure: the words of the language, not a page's figures. */
@@ -237,6 +275,8 @@ function openEndedWeight6(cell) {
  * A price page can stack several sections under one grid, and the heading
  * above a row is the only statement of what the row is. Each row carries the
  * last heading seen, verbatim; nothing here knows which headings mean anything.
+ * The figures are the row's as printed: a row sold by the count states it
+ * (`count`), and its cost and weight are the whole row's.
  * @returns {{name:string, cost:number|null, weight6:number|null, section:string}[]}
  */
 export function extractPrices(items, recipe) {
@@ -254,7 +294,7 @@ export function extractPrices(items, recipe) {
       // belongs to the cost cell, whole, however far left it begins.
       const priceRuns = bandRuns.filter((it) => PRICE_LEAD.test(it.str.trim()));
       const nameRuns = bandRuns.filter((it) => !priceRuns.includes(it));
-      const raw = joinRuns(nameRuns, recipe.nameGap ?? NAME_GAP).replace(/\s+/g, " ").trim();
+      const raw = joinRuns(dropCapitals(nameRuns), recipe.nameGap ?? NAME_GAP).replace(/\s+/g, " ").trim();
       if (!raw || raw.length < 2) continue;
       // A price can still share one run with the name's tail (a comma-bearing
       // clothing row with a four-digit price, RR p. 130). It is taken off
@@ -276,7 +316,7 @@ export function extractPrices(items, recipe) {
       // A real row must carry a price; header/section rows do not.
       if (cost == null && weight6 == null) continue;
       priced++;
-      out.push({ name, cost, weight6, section, capacity: labelCapacity(name), days: labelDays(name) });
+      out.push({ name, cost, weight6, section, capacity: labelCapacity(name), days: labelDays(name), count: labelCount(name) });
     }
     // A section heading: nothing on the line is priced and only the first
     // column carries text. The column-heading line repeats across every column,
@@ -303,7 +343,7 @@ export async function extractPriceMapFromDoc(doc, readPage) {
     const key = priceKey(row.name);
     if (key) byKey.set(key, [...(byKey.get(key) ?? []), row]);
   }
-  const entryOf = (row) => ({ name: row.name, cost: row.cost, weight6: row.weight6, capacity: row.capacity ?? null, days: row.days ?? null });
+  const entryOf = (row) => ({ name: row.name, cost: row.cost, weight6: row.weight6, capacity: row.capacity ?? null, days: row.days ?? null, count: row.count ?? null });
   const map = new Map();
   for (const [key, rows] of byKey) {
     // Rows printed under names that differ in their qualifier are several

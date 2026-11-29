@@ -131,6 +131,10 @@
       "ref": "def.weapon.whip",
       "as": "equivalent"
     },
+    "bullets": {
+      "ref": "def.weapon.slingStones",
+      "as": "equivalent"
+    },
     "ball-and-chain": {
       "ref": "def.weapon.flail",
       "as": "equivalent"

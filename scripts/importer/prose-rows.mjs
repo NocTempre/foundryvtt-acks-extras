@@ -27,7 +27,7 @@
  * never a string of this repo.
  */
 import { roleKeyOf } from "./leader-roles.mjs";
-import { glyphTypes } from "./weapon-binding.mjs";
+import { glyphTypes } from "./stats-map.mjs";
 
 /** Reading order within a window: left column, then right, each top to bottom. */
 const byColumn = (split) => (a, b) => ((a.x < split ? 0 : 1) - (b.x < split ? 0 : 1)) || (a.y - b.y) || (a.x - b.x);

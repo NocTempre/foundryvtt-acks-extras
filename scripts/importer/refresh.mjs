@@ -229,7 +229,7 @@ export const REPAIR = Object.freeze({
   // The rows a printed table builds: its figures, its page reference and the
   // structured modes the module reads are rewritten; what is worn, carried or
   // spent is play's.
-  weapon: { keep: ["equipped"], prose: ["description"], flags: ["weapon"] },
+  weapon: { keep: ["equipped", "quantity"], prose: ["description"], flags: ["weapon"] },
   armor: { keep: ["equipped"], prose: ["description"], flags: ["armor"] },
   // The equipment annotation layer settles an ammunition stack's subtype.
   ammunition: { keep: ["quantity", "subtype"], prose: ["description"], flags: ["ammunition"] },

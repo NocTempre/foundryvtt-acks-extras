@@ -4,6 +4,7 @@
  */
 import { MODULE_ID, LANG_PREFIX, DEFAULT_IMG } from "../constants.mjs";
 import { trainingChanges } from "../../classes/training-logic.mjs";
+import { bundledAmmoCount } from "../../equipment/config.mjs";
 import { BUILDER_DOC_ID, baseXpCost, xpSchedule } from "../../classes/builder-logic.mjs";
 import { entryText } from "../prose.mjs";
 import { REPAIR, repairWrite, countRepair } from "../refresh.mjs";
@@ -434,8 +435,27 @@ export function parseEquipment(cellText, menu, aliases = {}) {
     const isWhole = (m) => [...formsOf(m), ...strippedOf(m)].some((form) => form.fold === f);
     return aliasForms.find((a) => a.fold === f)?.ref ?? menu.find(isWhole)?.ref ?? "";
   };
+  // A carrying device sold with its load is its rounds: one unit of the row's
+  // document is one round, so an entry on such a row counts rounds.
+  const nameOf = (ref) => menu.find((m) => m.ref === ref)?.name ?? "";
+  const loadOf = (ref) => bundledAmmoCount(nameOf(ref));
+  const roundsIn = (descriptor, ref, lead) => {
+    const load = loadOf(ref);
+    if (load == null) return lead;
+    const stated = bundledAmmoCount(descriptor.replace(/^\d+\s+/, ""));
+    if (stated == null && bundledAmmoCount(descriptor) != null) return lead;
+    return lead * (stated ?? load);
+  };
+  /** The row a counted load of ammunition is: the one it resolves to where that is ammunition, else the one loaded device that names it. */
+  const roundsRow = (count, noun) => {
+    if (bundledAmmoCount(`${count} ${noun}`) !== Number(count)) return "";
+    const own = resolve(noun);
+    if (own && bundledAmmoCount(`1 ${nameOf(own)}`) != null) return own;
+    const loaded = menu.filter((m) => bundledAmmoCount(m.name) != null && wholeWordIn(noun.replace(/s$/i, ""), m.name));
+    return loaded.length === 1 ? loaded[0].ref : "";
+  };
   const items = [];
-  const push = (descriptor, note = "") => {
+  const push = (descriptor, note = "", ref = resolve(descriptor)) => {
     // Taking the coin out of a clause can strand a remainder of connective words.
     if (!descriptor || descriptor.split(/\s+/).every((w) => FUNCTION_WORD.has(w.toLowerCase().replace(/[^a-z]/g, "")))) return;
     const qty = parseInt(/^(\d+)\s/.exec(descriptor)?.[1] ?? "1", 10);
@@ -444,9 +464,9 @@ export function parseEquipment(cellText, menu, aliases = {}) {
     const priced = /\((\d[\d,]*)\s*gp[^)]*\)/i.exec(descriptor);
     const cost = priced ? parseInt(priced[1].replace(/,/g, ""), 10) : null;
     items.push({
-      ref: resolve(descriptor),
+      ref,
       name: descriptor,
-      qty: Number.isFinite(qty) && qty > 0 ? qty : 1,
+      qty: roundsIn(descriptor, ref, Number.isFinite(qty) && qty > 0 ? qty : 1),
       skinName: "",
       note,
       ...(Number.isFinite(cost) && cost > 0 ? { cost } : {}),
@@ -507,6 +527,13 @@ export function parseEquipment(cellText, menu, aliases = {}) {
     // catalogue set.
     // See docs/importer/DECISIONS.md, "The catalogue's conventions are rules; what is left is authored".
     const container = /^(.+?)\s+with\s+(\d+)\s+(.+)$/i.exec(descriptor);
+    // Ammunition is never a detail of what carries or throws it, unless the row is that device already loaded.
+    const rounds = container && loadOf(resolve(descriptor)) == null ? roundsRow(container[2], container[3]) : "";
+    if (rounds) {
+      push(container[1]);
+      push(`${container[2]} ${container[3]}`, `carried in ${container[1].toLowerCase()}`, rounds);
+      continue;
+    }
     if (container && !resolve(descriptor)) {
       push(container[1]);
       push(`${container[2]} ${container[3]}`, `carried in ${container[1].toLowerCase()}`);

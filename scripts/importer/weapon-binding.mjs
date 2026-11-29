@@ -24,7 +24,7 @@ import { WEAPON_LISTS_DOC, fold as letters, forms } from "../lib/weapons.mjs";
 import { WEAPON_CATEGORY, SIZE } from "../equipment/config.mjs";
 import { assembledDoc } from "./produces.mjs";
 import { firstSentence } from "./formation-binding.mjs";
-import { damageTypeOf } from "./stats-map.mjs";
+import { glyphTypes } from "./stats-map.mjs";
 
 /** The raw document the folios' windows are read into (`TABLE_RECIPES`). */
 export const WEAPON_PROSE_DOC_ID = "weaponProse";
@@ -337,16 +337,6 @@ export function parseDealtBy(window) {
 
 /** The first dice term in a sentence, or null. */
 const diceIn = (s) => /\b(\d+d\d+)\b/.exec(s)?.[1] ?? null;
-
-/** Every damage type whose icon a sentence holds, once each, in reading order. */
-export function glyphTypes(sentence) {
-  const out = [];
-  for (const ch of sentence) {
-    const type = damageTypeOf(ch);
-    if (type && DAMAGE_TYPES[type] && !out.includes(type)) out.push(type);
-  }
-  return out;
-}
 
 /**
  * What a thrown flask or torch deals, from the sentence that states it: the

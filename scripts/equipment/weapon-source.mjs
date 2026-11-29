@@ -67,7 +67,8 @@ function adapt(row) {
   const out = {
     ...row,
     cat: row.category ?? null,
-    type: row.damageType ?? row.types?.[0] ?? null,
+    // What the row itself prints outranks the kind its name and neighbours place it in.
+    type: row.types?.[0] ?? row.damageType ?? null,
     twoHandedForced: row.twoHands === true,
   };
   if (row.kind) {

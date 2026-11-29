@@ -59,6 +59,16 @@ export const damageTypeOf = (segment) => {
   return null;
 };
 
+/** Every damage type whose icon a run of page text holds, once each, in reading order. */
+export function glyphTypes(text) {
+  const out = [];
+  for (const ch of text ?? "") {
+    const type = DAMAGE_GLYPHS[ch];
+    if (type && !out.includes(type)) out.push(type);
+  }
+  return out;
+}
+
 // Natural-weapon name -> the lib NATURAL_WEAPONS enum key. Ordered so a more
 // specific stem wins. The damage type a key deals is the imported
 // `naturalWeaponDamage` table's (`monsters/natural-weapons.mjs`), passed to
