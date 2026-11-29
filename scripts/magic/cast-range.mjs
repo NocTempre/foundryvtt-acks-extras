@@ -11,6 +11,7 @@
  * the caller (`lib/distance-units.mjs` `tokenGapFeet`).
  */
 import { feetPerUnit } from "../lib/distance-units.mjs";
+import { resolveLevelValue } from "../lib/vocab.mjs";
 
 /** The range shapes that read the figure as one distance. */
 const FLAT = Object.freeze(["distance", "touchOrDistance"]);
@@ -45,6 +46,86 @@ export function rangeFeet(range, level) {
     return at === null ? null : { value: feet * at, parts: [{ key: "perLevel", value: feet }, { key: "level", value: at }] };
   }
   return null;
+}
+
+/** Does a figure carry anything? A number, or a LevelValue other than a flat one with nothing in it (the schema's blank). */
+const authored = (value) => {
+  if (value == null) return false;
+  if (typeof value === "number") return Number.isFinite(value);
+  if (typeof value !== "object") return false;
+  const kind = value.kind ?? (value.flat != null ? "flat" : "");
+  return kind === "flat" || kind === "" ? value.flat != null : true;
+};
+
+/** A figure at a caster level, as `modifierFigure` reads one: a number as it is, a flat LevelValue by its figure, any other shape only where a level is known. */
+function figureAt(value, level) {
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  if (!authored(value)) return null;
+  if ((value.kind ?? "flat") === "flat") return Number.isFinite(Number(value.flat)) ? Number(value.flat) : null;
+  const at = Number(level);
+  if (!Number.isFinite(at) || at < 1) return null;
+  const resolved = resolveLevelValue(value, at);
+  return Number.isFinite(resolved) ? resolved : null;
+}
+
+/**
+ * The number of targets a spell takes at a caster level, with the parts it is
+ * made of: its number plus the step's figure once for each completed step of
+ * caster levels (`countStep`: `per` for each `every` levels, rounded down). A
+ * blank number gives null. A step with no positive `every` or no positive `per`
+ * (blank, zero, or below the first rung of a ladder on the invocation level)
+ * adds nothing, so the number stands alone. A step that applies but whose caster
+ * level is unknown gives null, and so does a figure keyed on the invocation
+ * level (`reads`) while none is set. The target is read after `flattenAt`: the
+ * invocation scale is already a number, or null.
+ *
+ * @param {{count?: *, countStep?: {per?: *, every?: number|null}}|null} target  the spell's `target` figures
+ * @param {number|null} level  the resolved caster level
+ * @param {{reads?: boolean, invocation?: number|null}} [scale]  `reads`: the count or the step is keyed on the invocation level, `invocation`: the level it is read at
+ * @returns {{value: number|null, parts: Array<{key: "figure"|"per"|"every"|"level"|"invocation", value: number}>}}
+ */
+export function targetCount(target, level, { reads = false, invocation = null } = {}) {
+  const none = { value: null, parts: [] };
+  if (reads && !Number.isFinite(invocation)) return none;
+  const figure = figureAt(target?.count, level);
+  if (figure === null) return none;
+  const parts = [{ key: "figure", value: figure }];
+  const every = positive(target?.countStep?.every);
+  let value = figure;
+  if (authored(target?.countStep?.per) && every !== null) {
+    const at = positive(level);
+    if (at === null) return none;
+    const per = positive(figureAt(target.countStep.per, at));
+    if (per !== null) {
+      value = figure + per * Math.floor(at / every);
+      parts.push({ key: "per", value: per }, { key: "every", value: every }, { key: "level", value: at });
+    }
+  } else if (authored(target?.count) && (target.count.kind ?? "flat") !== "flat") {
+    parts.push({ key: "level", value: Number(level) });
+  }
+  if (reads) parts.push({ key: "invocation", value: invocation });
+  return { value, parts };
+}
+
+/**
+ * How far the spell reaches in feet where its target figures set a distance of
+ * their own (`target.range`, in feet, which may follow the caster level or the
+ * invocation level), with the parts it is made of. Where none is authored the
+ * spell's own range stands (`rangeFeet`); where one is authored and cannot be
+ * read (no level, a blank rung, an unset invocation level) the answer is null,
+ * and never the spell's range in its place.
+ *
+ * @param {{range?: object|null, target?: {range?: *}|null, reads?: boolean}} figures  the spell's figures after `flattenAt`; `reads`: `target.range` is keyed on the invocation level
+ * @param {number|null} level  the resolved caster level
+ * @param {number|null} [invocation]  the invocation level the figure is read at
+ * @returns {{value: number, parts: Array<{key: string, value: number}>}|null}
+ */
+export function targetRangeFeet({ range = null, target = null, reads = false } = {}, level, invocation = null) {
+  if (!reads && !authored(target?.range)) return rangeFeet(range, level);
+  if (reads && !Number.isFinite(invocation)) return null;
+  const feet = positive(figureAt(target?.range, level));
+  if (feet === null) return null;
+  return { value: feet, parts: [{ key: "target", value: feet }, ...(reads ? [{ key: "invocation", value: invocation }] : [])] };
 }
 
 /** How far past the area's own origin a creature in the area can stand: its radius, else its length; null where the import gave neither. */

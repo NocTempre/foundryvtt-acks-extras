@@ -140,7 +140,7 @@ t("the copy's range and target are read, else its library twin's", () => {
   const got = castFiguresOf(bare, lookups);
   assert.deepEqual([got.range.value, got.target.model], [80, "area"]);
   assert.equal(got.cite, "p. 3", "the page reference follows the copy the range is read from");
-  assert.deepEqual(castFiguresOf(bare, { byCookbookId: () => null }), { range: null, target: null, cite: "" });
+  assert.deepEqual(castFiguresOf(bare, { byCookbookId: () => null }), { range: null, target: null, cite: "", reads: { count: false, range: false } });
 });
 
 t("castReach reads the range, an area's extent and the count at the caster level, and reads nothing it was not given", () => {
@@ -155,7 +155,7 @@ t("castReach reads the range, an area's extent and the count at the caster level
   assert.deepEqual([noLevel.range.out, noLevel.range.limit], [[], null], "nothing is judged until a level is known");
   const capped = castReach({ figures: { range: null, target: { model: "creature", count: lv(2) } }, level: null, tokens, gaps: {} });
   assert.equal(capped.count, 2);
-  assert.deepEqual(castReach({ figures: { range: null, target: null }, level: 3, tokens, gaps: {} }), { range: { limit: null, parts: [], out: [], unmeasured: false }, count: null });
+  assert.deepEqual(castReach({ figures: { range: null, target: null }, level: 3, tokens, gaps: {} }), { range: { limit: null, parts: [], out: [], unmeasured: false }, count: null, countParts: [] });
 });
 
 t("a per-level range, count or area asks for the caster level", () => {

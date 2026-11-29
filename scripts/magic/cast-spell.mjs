@@ -44,7 +44,7 @@
  * applied by the cast, never by the system's Apply button.
  */
 import { MODULE_ID, FLAG_SPELL, SPELL_TYPE } from "./constants.mjs";
-import { rowsOf, rowsForMode, rowNeedsThrow, hasReversedRows, spellSaves, saveGoverns, keyedRows, effectRowsOf, pickGroups, aimedAtSelf, resistedDamage, rowsOfMode, damageBlank, optionTokenOf, resolvesAtCast, awaitsFail, isRecurring, castersTurnRecurs, recurringRows, castAt, flattenAt, readsInvocation, CAST_MODES } from "./cast-rows.mjs";
+import { rowsOf, rowsForMode, rowNeedsThrow, hasReversedRows, spellSaves, saveGoverns, keyedRows, effectRowsOf, pickGroups, aimedAtSelf, resistedDamage, rowsOfMode, damageBlank, optionTokenOf, resolvesAtCast, awaitsFail, isRecurring, castersTurnRecurs, recurringRows, castAt, flattenAt, rowAt, readsInvocation, CAST_MODES } from "./cast-rows.mjs";
 import { casterLevel, levelNeeded, invocationLevel, invocationFigure, invocationOffered } from "./cast-level.mjs";
 import { castAbilityLevel } from "./cast-abilities.mjs";
 import { castAbilitiesOf, castSaveParts, abilityDamageContributor } from "./cast-ability-use.mjs";
@@ -64,7 +64,7 @@ import { requestApply, requestUndo, requestWrite, gmReachable, WRITE_OPS, regist
 import { cardOf, postCastCard, updateEntry, addTargets, newTargetKey, registerCastCardHooks, CARD_ACTIONS, canPressCard, canWriteCard, markReverted } from "./cast-card.mjs";
 import { isModRow, modParts, needsBearer, dryYields, modifierFigure, ownSaveRows, spellSaveParts, saveModifierOf, ROW_ON } from "./cast-mods.mjs";
 import { libraryVariations } from "../equipment/printed-layers.mjs";
-import { rangeFeet, rangeVerdicts } from "./cast-range.mjs";
+import { rangeFeet, rangeVerdicts, targetCount, targetRangeFeet } from "./cast-range.mjs";
 import { instanceCount, instanceRow, allocate, assignedOf, wholeSplit } from "./cast-instances.mjs";
 import { OFF_SCENE, withOnlyTarget, waitingInstances, instancesState, throwInstances, splitFor, pendingRequests, requestOf } from "./cast-throw.mjs";
 import { areaExtent } from "./cast-area.mjs";
@@ -231,14 +231,18 @@ function rawFiguresOf(spell, lookups) {
  * The spell's range and target figures: the copy's own, else its library
  * twin's where the copy prints none (the twin is read as the duration's is).
  * A figure keyed on the invocation level is read at `at` (`flattenAt`): null
- * below its first rung and with no level set. A range is a distance and never
- * follows the level.
+ * below its first rung and with no level set. The spell's own range is a
+ * distance and never follows the level; the target's own (`target.range`) may.
+ * `reads` says, per figure, whether the raw one was keyed on the invocation
+ * level, which the flatten leaves no sign of (`targetCount`, `targetRangeFeet`).
  *
  * @param {{invocationLevel?: number|null}|null} [at]
+ * @returns {{range: object|null, target: object|null, cite: string, reads: {count: boolean, range: boolean}}}
  */
 export function castFiguresOf(spell, lookups, at = null) {
-  const { range, target, cite } = rawFiguresOf(spell, lookups);
-  return { ...flattenAt({ range, target }, at), cite };
+  const raw = rawFiguresOf(spell, lookups);
+  const { range, target, cite } = raw;
+  return { ...flattenAt({ range, target }, at), cite, reads: { count: readsInvocation([target?.count, target?.countStep]), range: readsInvocation(target?.range) } };
 }
 
 /**
@@ -248,13 +252,15 @@ export function castFiguresOf(spell, lookups, at = null) {
  * The cast, the card's presses and the relay's GM client all read them here, so
  * a gate is the same on each. `spell` is the spell as a record's immunity names
  * it (`{id}`, the definition id the record stacks as), null for a spell with none.
- * The figures are read at `at`, the invocation level (`castFiguresOf`).
+ * The figures are read at `at`, the invocation level (`castFiguresOf`), and
+ * `reads` is that function's, for the count (`targetCount`).
  *
  * @param {{invocationLevel?: number|null}|null} [at]
  */
 export function castGateExtrasOf(spell, lookups, at = null) {
   const id = cookbookId(spell) || null;
-  return { target: castFiguresOf(spell, lookups, at).target, save: flattenAt(flagOf(spell).save ?? null, at), spell: id ? { id, provides: [] } : null };
+  const figures = castFiguresOf(spell, lookups, at);
+  return { target: figures.target, reads: figures.reads, save: flattenAt(flagOf(spell).save ?? null, at), spell: id ? { id, provides: [] } : null };
 }
 
 /**
@@ -277,11 +283,14 @@ export const castReadsInvocation = (spell, lookups, rows) => {
  * once a level is known.
  * A cast whose rows open no entry for a target (`takesTargets`) measures none:
  * `takes` false answers no range verdict and no count.
- * @param {{figures: {range: object|null, target: object|null}, level: number|null, tokens: object[], gaps?: Record<string, number|null>, takes?: boolean}} from
- * @returns {{range: ReturnType<typeof rangeVerdicts>, count: number|null}}
+ * The count and the target's own range are read at the invocation level
+ * `invocation` where they are keyed on it (`figures.reads`); `countParts` are
+ * what the count is made of.
+ * @param {{figures: {range: object|null, target: object|null, reads?: {count?: boolean, range?: boolean}}, level: number|null, invocation?: number|null, tokens: object[], gaps?: Record<string, number|null>, takes?: boolean}} from
+ * @returns {{range: ReturnType<typeof rangeVerdicts>, count: number|null, countParts: object[]}}
  */
-export function castReach({ figures, level, tokens, gaps = {}, takes = true }) {
-  if (!takes) return { range: rangeVerdicts({}), count: null };
+export function castReach({ figures, level, invocation = null, tokens, gaps = {}, takes = true }) {
+  if (!takes) return { range: rangeVerdicts({}), count: null, countParts: [] };
   const target = figures?.target ?? {};
   const area = target.area ?? {};
   const figure = (value) => modifierFigure({ value }, level);
@@ -289,11 +298,12 @@ export function castReach({ figures, level, tokens, gaps = {}, takes = true }) {
   const range = rangeVerdicts({
     targets: tokens.map((token) => ({ key: token.uuid, name: targetOf(token).name })),
     gaps,
-    rangeFeet: rangeFeet(figures?.range, level),
+    rangeFeet: targetRangeFeet({ range: figures?.range, target, reads: figures?.reads?.range === true }, level, invocation),
     extent,
     model: target.model,
   });
-  return { range, count: figure(target.count) };
+  const counted = targetCount(target, level, { reads: figures?.reads?.count === true, invocation });
+  return { range, count: counted.value, countParts: counted.parts };
 }
 
 /**
@@ -800,7 +810,7 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
   let moment = momentAt(modeKeys[0], startInv, known.value, declared?.procedure);
   // What the range and the target count say of the targeted tokens at a caster level, for the rows the picks keep: a cast whose rows open no entry measures no target.
   const reachAt = (levelValue, inv = startInv, mode = modeKeys[0], picks = {}) =>
-    castReach({ figures: figuresAt(mode, inv), level: levelValue, tokens: seat.tokens, gaps: seat.gaps, takes: takesTargets(rowsForMode(all, mode, picks, atFor(mode, inv))) });
+    castReach({ figures: figuresAt(mode, inv), level: levelValue, invocation: levelFor(mode, inv).value, tokens: seat.tokens, gaps: seat.gaps, takes: takesTargets(rowsForMode(all, mode, picks, atFor(mode, inv))) });
   // Each thrown row's instance count at a caster level, and how many throws the seat's split assigns it (the default split assigns the count). A split is typed by token uuid.
   const instancesFor = (mode, picks, levelValue, typed = null, inv = startInv) => {
     const counts = {};
@@ -1369,7 +1379,7 @@ async function rowOfCard(card, rowKey) {
   const caster = fromUuidSync(card.casterUuid);
   await libraryTwinReady(spell);
   const found = spell ? keyedRows(rowsOf(spell, worldLookups()).rows).find((r) => r.key === rowKey) : null;
-  const keyed = found ? { ...found, row: flattenAt(found.row, castAt(card)) } : null;
+  const keyed = found ? { ...found, row: rowAt(found.row, castAt(card)) } : null;
   return { spell, caster, keyed };
 }
 
@@ -1464,9 +1474,38 @@ export async function applyTargetsFrom(message, tokens) {
 }
 
 /**
+ * Judge the presser's tokens against the card's spell as the cast judged them
+ * (`castReach`, read at the card's caster and invocation levels): a Player is
+ * blocked by a token beyond the range or past the count and a Judge is warned.
+ * A range that cannot be measured (no caster token, another scene) judges none.
+ * True where the press stops. The relay holds the same count (`checkTargetsRequest`).
+ */
+async function stopsOverReach(message, tokens) {
+  const card = cardOf(message);
+  const { spell, caster } = await rowOfCard(card, "");
+  if (!spell || !caster) return false;
+  const lookups = worldLookups();
+  const at = castAt(card);
+  const reach = castReach({
+    figures: castFiguresOf(spell, lookups, at),
+    level: card.casterLevel?.value ?? null,
+    invocation: at.invocationLevel,
+    tokens,
+    gaps: seatOf(actorToken(caster), tokens).gaps,
+    takes: takesTargets(rowsForMode(rowsOf(spell, lookups).rows, card.mode, card.picks, at)),
+  });
+  const over = Number.isFinite(reach.count) && reach.count > 0 ? new Set(tokens.map((t) => t.uuid)).size - reach.count : 0;
+  const stands = game.user.isGM ? "verdict" : "blocked";
+  if (reach.range.out.length) ui.notifications?.warn(loc(`notice.${stands}.outOfRange`, { names: reach.range.out.map((o) => o.name).join(", ") }));
+  if (over > 0) ui.notifications?.warn(loc(`notice.${stands}.tooManyTargets`, { over, max: reach.count }));
+  return !game.user.isGM && (reach.range.out.length > 0 || over > 0);
+}
+
+/**
  * Apply with no target on the card: the presser's targets take the rolled rows.
  * The card is built here where this seat can edit it, and by the GM's client
  * (`magicCastWrite`) where it cannot, from the uuids of the presser's tokens.
+ * A Player's tokens past the spell's range or count stop the press first.
  */
 async function pressApplyTargets(message) {
   const tokens = [...(game.user.targets ?? [])].map((t) => t.document ?? t).filter((t) => t?.actor);
@@ -1475,6 +1514,7 @@ async function pressApplyTargets(message) {
     return;
   }
   if (!canPressCard(message)) return;
+  if (await stopsOverReach(message, tokens)) return;
   await once(`targets:${message.id}`, async () => {
     if (canWriteCard(message)) {
       await applyTargetsFrom(message, tokens);

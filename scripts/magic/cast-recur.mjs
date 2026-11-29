@@ -28,7 +28,7 @@
 import { MODULE_ID } from "./constants.mjs";
 import { TURN_BEGAN_HOOK, TURN_ENDED_HOOK } from "../lib/constants.mjs";
 import { isRecurring, recurringRows, rowsOf, rowsForMode, castAt, saveFractionOf, saveGoverns, resistedDamage } from "./cast-rows.mjs";
-import { rangeFeet, rangeVerdicts } from "./cast-range.mjs";
+import { rangeVerdicts, targetRangeFeet } from "./cast-range.mjs";
 import { spellEffectOf } from "./spell-effect.mjs";
 import { newTargetKey, cardOf, cardLoc, castCardContent, postCastCard, updateEntry, addTargets, registerCastCardHooks, CARD_ACTIONS } from "./cast-card.mjs";
 
@@ -276,11 +276,15 @@ export function promptModel({ source, due, rows, round, combatId, bearer = "", r
  * cannot be measured. A Player is blocked by a token out of range and a Judge
  * warned, as at the cast; the relay does not measure again.
  *
- * @param {{range: object|null, model?: string, level: number|null, token: {uuid: string, name?: string}, gap: number|null}} from
+ * The reach is the target's own range where the spell has one (`target`, with
+ * `reads` and `invocation` where it is keyed on the invocation level), else the
+ * spell's (`targetRangeFeet`).
+ *
+ * @param {{range: object|null, target?: object|null, reads?: boolean, model?: string, level: number|null, invocation?: number|null, token: {uuid: string, name?: string}, gap: number|null}} from
  * @returns {ReturnType<typeof rangeVerdicts>}
  */
-export function pickRange({ range, model = "", level, token, gap }) {
-  return rangeVerdicts({ targets: [{ key: token.uuid, name: token.name ?? "" }], gaps: { [token.uuid]: gap }, rangeFeet: rangeFeet(range, level), extent: null, model });
+export function pickRange({ range, target = null, reads = false, model = "", level, invocation = null, token, gap }) {
+  return rangeVerdicts({ targets: [{ key: token.uuid, name: token.name ?? "" }], gaps: { [token.uuid]: gap }, rangeFeet: targetRangeFeet({ range, target, reads }, level, invocation), extent: null, model });
 }
 
 /**
@@ -632,7 +636,7 @@ export async function pressRecurRoll(message, { target, row }) {
     const { actorToken } = await import("../lib/patches/attack-throw.mjs");
     const [token] = tokens;
     const figures = castFiguresOf(spell, lookups, castAt(card));
-    const reach = pickRange({ range: figures.range, model: figures.target?.model, level: card.casterLevel?.value ?? null, token, gap: tokenGapFeet(actorToken(caster), token) });
+    const reach = pickRange({ range: figures.range, target: figures.target, reads: figures.reads?.range === true, model: figures.target?.model, level: card.casterLevel?.value ?? null, invocation: castAt(card).invocationLevel, token, gap: tokenGapFeet(actorToken(caster), token) });
     if (reach.out.length) {
       const names = reach.out.map((t) => t.name).join(", ");
       if (!game.user.isGM) return void notify("warn", "blocked.outOfRange", { names });

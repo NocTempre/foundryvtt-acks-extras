@@ -62,8 +62,9 @@ import { amountAfter, HP_MODE } from "../lib/hp-logic.mjs";
 import { actorDefenses, defenseFigures, defenseStage } from "../lib/defenses.mjs";
 import { rowsOf, rowsForMode, castAt, rowNeedsThrow, saveFractionOf, damageOfRow, resistedDamage, awaitsFail, CAST_MODES } from "./cast-rows.mjs";
 import { spellEffectData, spellEffectOf } from "./spell-effect.mjs";
-import { isModRow, modParts, modRecordData, modifierFigure } from "./cast-mods.mjs";
-import { liftPlan, isDestroyed, chosenWeapon } from "./cast-kinds.mjs";
+import { isModRow, modParts, modRecordData } from "./cast-mods.mjs";
+import { liftPlan, isDestroyed, chosenWeapon, takesTargets } from "./cast-kinds.mjs";
+import { targetCount } from "./cast-range.mjs";
 import { actorAlignment, racesReady } from "../lib/actor-read.mjs";
 import { instanceCount, assignedOf } from "./cast-instances.mjs";
 import { targetGate, noSaveResist } from "./cast-gates.mjs";
@@ -471,7 +472,8 @@ export function checkThrowRequest(req, world) {
  * @param {object|null} world.card  the message's cast card
  * @param {boolean} world.ownsCaster  the requesting user owns the card's caster
  * @param {Array<{actor: object|null}|null>} world.tokens  what each uuid resolved to
- * @returns {{ok: true}|{refused: "noCard"|"notOwner"|"hasTargets"|"badTarget"}}
+ * @param {number|null} [world.targetCap]  how many distinct tokens the spell takes at the card's levels, null where it names none or the requester is a Judge
+ * @returns {{ok: true}|{refused: "noCard"|"notOwner"|"hasTargets"|"badTarget"|"tooMany"}}
  */
 export function checkTargetsRequest(req, world) {
   const { card, message } = world;
@@ -479,6 +481,8 @@ export function checkTargetsRequest(req, world) {
   if (req.requestUserId && !world.ownsCaster) return { refused: "notOwner" };
   if (Object.keys(card.targets ?? {}).length) return { refused: "hasTargets" };
   if (!world.tokens?.length || world.tokens.some((t) => !t?.actor)) return { refused: "badTarget" };
+  const cap = Number(world.targetCap);
+  if (world.targetCap != null && Number.isFinite(cap) && cap > 0 && new Set(world.tokens.map((t) => t.uuid)).size > cap) return { refused: "tooMany" };
   return { ok: true };
 }
 
@@ -1048,8 +1052,8 @@ async function castInputs(card, targetDoc, { recompute = false } = {}) {
     caster,
     spell,
     rows,
-    // The spell's count of weapons a destroy row may take across the cast, at the card's caster level; null where the import read none.
-    itemCap: extras ? modifierFigure({ value: extras.target?.count }, card?.casterLevel?.value ?? null) : null,
+    // The spell's count of targets (and of weapons a destroy row may take across the cast) at the card's caster and invocation levels; null where the import read none.
+    itemCap: extras ? targetCount(extras.target, card?.casterLevel?.value ?? null, { reads: extras.reads?.count === true, invocation: castAt(card).invocationLevel }).value : null,
     gate: (actor, row) => targetGate({ actor, extras, row, level: card?.casterLevel?.value ?? null }),
     item: pick?.type === "weapon" ? { id: pick.id, name: pick.name } : null,
     spellMeta: spell ? { uuid: spell.uuid, name: spell.name, img: spell.img, id: cookbookId(spell) || null, cite: spell.flags?.[MODULE_ID]?.[FLAG_SPELL]?.cite ?? "" } : null,
@@ -1269,7 +1273,10 @@ async function writeTargets(payload, message) {
     const doc = typeof uuid === "string" ? await fromUuid(uuid) : null;
     return doc?.documentName === "Token" ? doc : null;
   }));
-  const verdict = checkTargetsRequest(payload, { ...world, tokens });
+  // The count the press judged (`pressApplyTargets`): the same figure and the same rows. A Judge's request is warned on its own seat, never refused here.
+  const byJudge = game.users.get(payload.requestUserId)?.isGM === true;
+  const targetCap = byJudge || !takesTargets(world.rows ?? []) ? null : world.inputs.itemCap;
+  const verdict = checkTargetsRequest(payload, { ...world, tokens, targetCap });
   if (verdict.refused) return { ok: false, reason: verdict.refused };
   const { applyTargetsFrom } = await import("./cast-spell.mjs");
   return applyTargetsFrom(message, tokens);

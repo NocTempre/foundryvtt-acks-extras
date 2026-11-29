@@ -138,6 +138,21 @@ export function flattenAt(node, at = null) {
 }
 
 /**
+ * A row read at the invocation level `at`: its conditionals flattened
+ * (`flattenAt`), and a `value` or `max` that was keyed on the scale and
+ * flattened to nothing (below its first rung, or no level set) named in `unread`,
+ * so the count reads as left unread and the row acts on nothing
+ * (`cast-instances.mjs`). A row with no such field is `flattenAt`'s own answer.
+ * @param {object} row
+ * @param {{invocationLevel?: number|null}|null} [at]
+ */
+export function rowAt(row, at = null) {
+  const flat = flattenAt(row, at);
+  const blanked = ["value", "max"].filter((field) => onScale(row?.[field]) && flat?.[field] == null && !Array.from(flat?.unread ?? []).includes(field));
+  return blanked.length ? { ...flat, unread: [...Array.from(flat.unread ?? []), ...blanked] } : flat;
+}
+
+/**
  * Does any of this read the invocation level: a row bounded by it, or a
  * LevelValue keyed on it, anywhere inside? Asked of the RAW rows and figures,
  * before a gate drops a row or a flatten replaces a figure, since with no level
@@ -164,7 +179,7 @@ export function readsInvocation(node) {
 export const rowsOfMode = (rows, mode, at = null) =>
   keyedRows(rows)
     .filter(({ row }) => Boolean(row.reversed) === (mode === CAST_MODES.reversed) && rowInInvocationRange(row, levelAt(at)))
-    .map((keyed) => ({ ...keyed, row: typedDie(flattenAt(keyed.row, at), keyed.key, at) }));
+    .map((keyed) => ({ ...keyed, row: typedDie(rowAt(keyed.row, at), keyed.key, at) }));
 
 /** A damage row that states no die given the die its cast was typed (`castAt`); any other row is the very object it was. */
 function typedDie(row, key, at) {
