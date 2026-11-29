@@ -437,15 +437,17 @@ export async function patchFormations(ids, mutate) {
 /**
  * The fields of a member record that say where the member's body is: the
  * token they stand as and its scene, a stack out on the map, the combat that
- * took them over, a detach and its leash, and the token stashed while they
+ * took them over, a detach and its leash, the camp they sleep in (`camped`:
+ * "out" on the map, "in" the party token), and the token stashed while they
  * ride inside. Patches move them: a deploy, a recall, a combat taking members
- * over, a re-anchor, a move between scenes, a stash's hit points.
+ * over, a re-anchor, a move between scenes, a stash's hit points, a camp.
  */
 const DEPLOYMENT_FIELDS = [
   "deployedTokenId",
   "deployedSceneId",
   "deployedStack",
   "deployedCombatId",
+  "camped",
   "detached",
   "detach",
   "tokenData",
@@ -1506,7 +1508,8 @@ function heldByFight(formation, member) {
   const fight = formation.combat;
   if (!fight?.active || !isMemberDeployed(member)) return false;
   if (member.deployedCombatId) return member.deployedCombatId === fight.combatId;
-  return !member.detached && !member.left;
+  // A camper no combat took over is the camp's, not the fight's.
+  return !member.detached && !member.left && !member.camped;
 }
 
 /**
@@ -1522,9 +1525,17 @@ function heldByFight(formation, member) {
  * would close a cycle.
  */
 async function recallDeployed(formation, members) {
-  const deployed = (members ?? []).filter(isMemberDeployed);
+  // A member asleep in the party token is recalled too: the recall wakes it.
+  const deployed = (members ?? []).filter((m) => isMemberDeployed(m) || m?.camped);
   if (!deployed.length) return;
   try {
+    // A member just taken out of `formation.members` is not found by the recall
+    // below, so a camper wakes here, where it still can be told from its body.
+    const { campActors, campTokens, wakeBody } = await import("./camp-sleep.mjs");
+    for (const member of deployed.filter((m) => m.camped)) {
+      for (const actor of campActors(member, campTokens(member, getPartyScene(formation)))) await wakeBody(actor);
+      delete member.camped;
+    }
     const { recallMembers } = await import("./deployment.mjs");
     await recallMembers(formation, { members: deployed });
   } catch (err) {

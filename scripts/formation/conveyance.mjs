@@ -84,6 +84,7 @@ export function pinOf(actor) {
 export function heldReason(member, actor, load) {
   if (isSummonMember(member) || (!isPerson(actor) && !isGroupActor(actor))) return "notPerson";
   if (member.left) return "left";
+  if (member.camped) return "camped";
   if (isMemberDeployed(member)) return "deployed";
   if (isCasualty(actor, member)) return "casualty";
   if (load.down.length && member.roles?.includes(ROLES.CARRIER)) return "hauling";

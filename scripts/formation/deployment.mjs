@@ -19,6 +19,7 @@ import {
 } from "./formation-model.mjs";
 import { columnPlacement, columnSpacing, deploySpot, spotFits } from "./column.mjs";
 import { gatherSummons } from "./membership.mjs";
+import { campActors, wakeBody } from "./camp-sleep.mjs";
 
 /**
  * Putting members on the map and gathering them back in: the combat deploy,
@@ -304,6 +305,13 @@ export async function recallMembers(formation, { members = formation.members } =
     // reads; an individual's on whichever scene their token stands.
     const bodies = member.deployedStack ? await deployedTokens(member, scene) : [ownToken(member)].filter(Boolean);
     const wasStack = member.deployedStack;
+    // A camp's sleep comes off first, so the token stashed below and the folded
+    // deltas of a stack's bodies carry none of it, and a body inside the party
+    // token wakes where it lies.
+    if (member.camped) {
+      for (const actor of campActors(member, bodies)) await wakeBody(actor);
+      delete member.camped;
+    }
     delete member.deployedTokenId;
     delete member.deployedSceneId;
     delete member.deployedStack;

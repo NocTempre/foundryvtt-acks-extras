@@ -57,6 +57,8 @@ function takeoverOf(formation, member) {
   if (!isMemberDeployed(member)) return null;
   if (member.deployedCombatId) return member.deployedCombatId;
   if (member.detached || member.left) return null;
+  // A camper no combat took over: answering "" would let any combat's end gather the camp.
+  if (member.camped) return null;
   return formation.combat?.combatId ?? "";
 }
 
