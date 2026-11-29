@@ -960,10 +960,11 @@ function hexFamilyWarnings({ own, boxes, probe, otherProbe, scale }) {
  * image's own proportions, and `read` says which one answered. That reading
  * stands where the canvas reading fails, and where it uses more boxes than the
  * canvas one and either carries no family warning or meets one on the canvas
- * reading too: a family warning only the image reading carries leaves the
- * canvas reading standing, while a canvas reading that finds no hex at all
- * leaves the image one to answer with its warning. A box that is
- * not one hex is left out of the fit and flagged `notOneHex`: one whose
+ * reading too, and where it uses as many, clearly smaller hexes and carries no
+ * warning against a canvas reading that does: a family warning only the image
+ * reading carries leaves the canvas reading standing, while a canvas reading
+ * that finds no hex at all leaves the image one to answer with its warning. A
+ * box that is not one hex is left out of the fit and flagged `notOneHex`: one whose
  * proportions no hex has, one that spans several hexes and one whose size
  * disagrees with the rest (`HEX_SHAPE_LEAN`, `HEX_SIZE_SPREAD`). Placement is
  * outward from an anchor, nearest first, and a box farther than the fit can
@@ -1025,10 +1026,29 @@ export function fitHexLattice({ boxes = [], probe = null, scale = { x: 1, y: 1 }
   // on canvas. Apply rescales each axis on its own, so the image's own reading
   // holds on the scene. It stands where the canvas reading finds no hex, and
   // where it places more boxes and the family has nothing against it that the
-  // canvas reading is free of.
+  // canvas reading is free of. With as many boxes on each side, a canvas reading
+  // the family speaks against yields to an image reading it does not and whose
+  // hex is clearly the smaller: a strip of several hexes can pass the canvas
+  // shape gate only because the stretch bent its proportions toward the other
+  // family's hex, and then the honest box is the one the image reading keeps.
   const image = readHexLattice({ boxes, probe, scale: { x: 1, y: 1 }, otherProbe, lattice, read: "image" });
-  const imageStands = image.ok && (!canvas.ok || (image.used > canvas.used && (!image.warnings.length || canvas.warnings.length > 0)));
+  const imageStands =
+    image.ok &&
+    (!canvas.ok ||
+      (image.used > canvas.used && (!image.warnings.length || canvas.warnings.length > 0)) ||
+      (image.used === canvas.used && canvas.warnings.length > 0 && !image.warnings.length && clearlySmallerHex(image, canvas)));
   return imageStands ? image : canvas;
+}
+
+/**
+ * Whether one reading's hex is smaller than another's by more than
+ * `HEX_SIZE_SPREAD` on some axis and larger by more than it on none, the
+ * test that tells one hex from a block of several (both sizes are in image px).
+ */
+function clearlySmallerHex(a, b) {
+  const spread = Math.log(1 + HEX_SIZE_SPREAD);
+  const smallerBy = (axis) => Math.log(b[axis] / a[axis]);
+  return ["sizeX", "sizeY"].some((axis) => smallerBy(axis) > spread) && !["sizeX", "sizeY"].some((axis) => smallerBy(axis) < -spread);
 }
 
 /** One reading of `fitHexLattice`'s boxes, in the proportions `scale` gives them; `read` names which. */
