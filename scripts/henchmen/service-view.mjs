@@ -58,9 +58,18 @@ export function shareTip(terms) {
   return treasure && xp ? loc("tip.shareSplit", { treasure, xp }) : treasure || xp;
 }
 
-/** A ledger entry with its words: the track, the reason and the toggle's tooltip. */
+/** The loyalty reasons that name a secret throw's result (`applyLoyaltyOutcome`). */
+const SECRET_REASONS = new Set(["fanatic", "grudging"]);
+
+/**
+ * A ledger entry with its words: the track, the reason and the toggle's
+ * tooltip. A seat that is not a Judge's reads no entry a secret loyalty result
+ * left, whose reason is that result's name; its figure still counts.
+ */
 export function ledgerRows(record) {
-  return ledgerEntries(record).map((e) => ({
+  const judge = !!game.user?.isGM;
+  const shown = ledgerEntries(record).filter((e) => judge || e.track !== "loyalty" || !SECRET_REASONS.has(e.reason));
+  return shown.map((e) => ({
     ...e,
     trackLabel: game.i18n.localize(`ACKS-HENCHMEN.ledger.track.${e.track}`),
     reasonLabel: localizeIf(reasonKey(e.track, e.reason), e.reason),

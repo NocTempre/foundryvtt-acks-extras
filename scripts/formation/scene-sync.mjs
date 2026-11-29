@@ -123,11 +123,26 @@ async function syncMeasureFlag(scene, formationsOnScene) {
 }
 
 /**
- * Run `fn` against a scene only while the world still holds it, resolved at
- * call time because the caller awaits between steps.
+ * The scenes this client has asked the server to delete. A deleted scene stays
+ * in `game.scenes` until the server answers, and a write sent meanwhile reaches
+ * the server after the delete and fails there. A mark lapses after ten seconds,
+ * so a scene whose delete was refused is written to again.
+ */
+const leaving = new Set();
+
+/** Mark a scene whose delete this client has requested. */
+export function markSceneLeaving(scene) {
+  leaving.add(scene.id);
+  setTimeout(() => leaving.delete(scene.id), 10000);
+}
+
+/**
+ * Run `fn` against a scene only while the world still holds it and its delete
+ * is not on its way, resolved at call time because the caller awaits between
+ * steps.
  */
 function withLiveScene(sceneId, fn) {
-  const scene = game.scenes.get(sceneId);
+  const scene = leaving.has(sceneId) ? null : game.scenes.get(sceneId);
   return scene ? fn(scene) : null;
 }
 

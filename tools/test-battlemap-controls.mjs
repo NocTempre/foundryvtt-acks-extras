@@ -203,6 +203,7 @@ for (const by of ["sheet", "palette"]) {
   // The hook marks every render of the toolbar, and a grid change on the scene in view redraws it.
   assert.equal(typeof hooks.renderSceneControls, "function", "the toolbar's render is hooked");
   canvas.scene = square;
+  ui.controls.control = { name: CONTROL_GROUP };
   hooks.renderSceneControls({}, html);
   assert.equal(button.disabled, true, "a render of the toolbar on a square scene marks the brush");
   const rendered = [];

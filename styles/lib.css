@@ -746,13 +746,19 @@ body .sheet.acks.actor-v2 .encumbrance-label {
   width: 1%;
 }
 
-/* A result is words, and a sentence of them wraps between words: held on one
-   line it runs past the message's edge, which clips it. The system's
-   `word-break` on a message would split it inside a word. */
-.acks-extras-roll-card .acks-table td:not(:first-child, .acks-nums) {
+/* A name and a result are words, and wrap between them: held on one line they
+   run past the message's edge, which clips it. The system's `word-break` on a
+   message would split them inside a word. Each keeps room for an ordinary word
+   at chat width, and only a word longer than its column's share is broken. */
+.acks-extras-roll-card .acks-table td:is(:first-child, :not(.acks-nums)) {
+  min-width: 6em;
   white-space: normal;
   word-break: normal;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
+}
+
+.acks-extras-roll-card .acks-table :is(th, td) {
+  padding-inline: var(--acks-sp-2);
 }
 
 /* A verdict row takes the state TINT as its ground and the matching `-ink` for

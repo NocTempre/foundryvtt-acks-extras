@@ -397,7 +397,9 @@ export function installSceneControls() {
   // The brush's button is drawn off on a scene with no hex grid, and the tools
   // are redrawn when the scene in view changes its grid type.
   Hooks.on("renderSceneControls", (_app, element) => {
-    if (game.user.isGM) markBrushControl(elementOf(element), canvas?.scene);
+    // Core's Walls group has a tool of the brush's own name, so only this
+    // group's tools are marked.
+    if (game.user.isGM && ui.controls?.control?.name === CONTROL_GROUP) markBrushControl(elementOf(element), canvas?.scene);
   });
   Hooks.on("updateScene", (scene, changes) => {
     if (game.user.isGM && scene === canvas?.scene && changes?.grid?.type !== undefined) ui.controls?.render?.({ parts: ["tools"] });
