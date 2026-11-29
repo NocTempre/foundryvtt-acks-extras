@@ -68,17 +68,33 @@ export function ledgerRows(record) {
   }));
 }
 
-/** The record's events, newest first, each with its words and its date. */
+/** The events whose outcome and total are the Judges' alone: the secret loyalty and obedience throws. */
+const SECRET_EVENT_TYPES = new Set(["loyaltyRoll", "obedienceRoll"]);
+
+/** The event a Judge's dismissal from a loyalty result logs, whose note is that result's name. */
+const DISMISSED_TYPE = "dismissed";
+
+/**
+ * The record's events, newest first, each with its words and its date. A seat
+ * that is not a Judge's reads the secret throws as having happened, with their
+ * outcome and total left off, and a dismissal without the result's name.
+ */
 export function eventRows(record, limit = EVENTS_SHOWN) {
+  const judge = !!game.user?.isGM;
   return (record?.events ?? [])
     .slice(-limit)
     .reverse()
-    .map((e) => ({
-      ...e,
-      date: dateLabel(e.time),
-      typeLabel: localizeIf(`ACKS-HENCHMEN.event.${e.type}`, e.type ?? ""),
-      outcomeLabel: localizeIf(`ACKS-HENCHMEN.outcome.${e.outcome}`, e.outcome ?? ""),
-    }));
+    .map((e) => {
+      const { outcome, rollTotal, ...open } = e;
+      const hidden = !judge && SECRET_EVENT_TYPES.has(e.type);
+      return {
+        ...(hidden ? open : e),
+        ...(!judge && e.type === DISMISSED_TYPE ? { note: "" } : {}),
+        date: dateLabel(e.time),
+        typeLabel: localizeIf(`ACKS-HENCHMEN.event.${e.type}`, e.type ?? ""),
+        outcomeLabel: hidden ? "" : localizeIf(`ACKS-HENCHMEN.outcome.${e.outcome}`, e.outcome ?? ""),
+      };
+    });
 }
 
 /** The wage in force for a hireling, as `termsOf` decides it, with the ladder read for a henchman. */
