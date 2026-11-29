@@ -1029,11 +1029,16 @@ export async function importPricedGear(folderId, { repair = null } = {}) {
   // What `priceFor` resolves, asked once for the whole grid: a row is claimed by
   // an entry with its key, or by an entry whose key it alone extends. A key
   // several rows extend claims none of them, nor does a key several rows
-  // share by folding their qualifiers.
+  // share by folding their qualifiers. An entry whose book is not open on this
+  // seat is passed over by its import and makes no item, so it claims nothing:
+  // the row then makes its item from the price page, and a later import of the
+  // entry merges into it by name (`reconcileByName`).
   const rowKeys = rows.map((r) => priceKey(r.name));
   const claimed = new Set();
   for (const id of cookbookEquipmentIds()) {
-    const key = priceKey(cookbookEntry(id)?.entry?.name);
+    const found = cookbookEntry(id);
+    if (!found || !ctx.sessionDocs.get(bookOf(found))) continue;
+    const key = priceKey(found.entry?.name);
     if (!key) continue;
     const exact = new Set(rows.filter((r, i) => rowKeys[i] === key).map((r) => fullKey(r.name))).size;
     if (exact === 1) claimed.add(key);
