@@ -30,11 +30,6 @@ edits:
   ruling revisited, not silently overridden.
 - **Chat cards onto `roll-card.mjs`.** Direct `ChatMessage.create` in 49
   files under `scripts/`; henchmen has a parallel card layer.
-- **The band copies onto `header-band.mjs`.** The item sheet and the party
-  sheet each move their band into the header with a private copy of
-  `moveBandIntoHeader`; the frame and the domain sheet are the helper's
-  callers. Each move is a live check of that sheet's header (drag, double
-  click, the band's own fields).
 - **The domain and party sheets onto the frame.** Each draws a band, rails
   and tabs with a vocabulary of its own (`acks-extras-domain-sheet__*`,
   `acks-extras-party-sheet__*`) beside the frame's. Each move replaces that sheet's copy with the frame's partials and

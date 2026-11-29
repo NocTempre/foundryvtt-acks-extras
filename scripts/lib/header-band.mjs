@@ -19,6 +19,9 @@ const CONTROLS = "input, button, a, select, textarea, label";
 /** The commit-on-blur hook armed on a header's restored field, so the next redraw can drop it before its field is removed. */
 const blurHooks = new WeakMap();
 
+/** Keep a `change` from reaching the form that holds the band. */
+const swallow = (ev) => ev.stopPropagation();
+
 /**
  * The named field of a stale band that holds focus: its caret and any text
  * typed into it and not yet committed. Core's part sync looks for a part's
@@ -49,14 +52,17 @@ function heldField(root, stale) {
  */
 function restoreField(header, band, held) {
   const field = band.querySelector(`[name="${CSS.escape(held.name)}"]`);
-  if (!field) return;
+  if (!field || field.disabled) return;
   if (held.dirty) field.value = held.value;
   field.focus({ preventScroll: true });
   if (held.text && Number.isInteger(held.start)) field.setSelectionRange(held.start, held.end, held.direction ?? "none");
   if (!held.dirty) return;
   const hook = new AbortController();
   blurHooks.set(header, hook);
-  field.addEventListener("change", () => hook.abort(), { once: true, signal: hook.signal });
+  field.addEventListener("change", (ev) => {
+    hook.abort();
+    if (field.value === field.defaultValue) ev.stopPropagation();
+  }, { once: true, signal: hook.signal });
   field.addEventListener("blur", () => {
     if (field.value === field.defaultValue) return;
     const Change = field.ownerDocument.defaultView?.Event ?? Event;
@@ -83,7 +89,13 @@ export function moveBandIntoHeader(root, part = "band") {
   blurHooks.delete(header);
   const stale = bands.filter((b) => b !== band);
   const held = heldField(element, stale);
-  for (const old of stale) old.remove();
+  for (const old of stale) {
+    // Removing a focused field with typed text makes the browser fire `change`
+    // on it, and the form then holds the fresh band's field of the same name as
+    // well. Stopped at the stale band, the redraw commits nothing.
+    old.addEventListener("change", swallow, { capture: true, once: true });
+    old.remove();
+  }
   const controls = header.querySelector("button[data-action=toggleControls]");
   if (band.parentElement !== header) header.insertBefore(band, controls ?? null);
   if (held) restoreField(header, band, held);

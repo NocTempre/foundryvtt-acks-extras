@@ -17,6 +17,7 @@
 import { MODULE_ID, ITEM_FLAGS, VARIATION_ITEM_TYPE } from "../constants.mjs";
 import { LANG } from "../constants.mjs";
 import { makeLoc, atTypeScale } from "../../lib/util.mjs";
+import { moveBandIntoHeader } from "../../lib/header-band.mjs";
 import { buildConstructionPanel } from "./construction.mjs";
 import { buildMagicPanel } from "../../markets/apps/magic-panel.mjs";
 import { ITEM_FLAG as MARKETS_FLAG } from "../../markets/constants.mjs";
@@ -346,7 +347,8 @@ export default class AcksItemSheet extends PicksMixin(HandlebarsApplicationMixin
   async _onRender(context, options) {
     await super._onRender(context, options);
     const steps = [
-      ["band", () => this.#moveBandIntoHeader()],
+      // The title band is the window header; Foundry's own icon and title are hidden by CSS, so `_updateFrame` still has nodes to write.
+      ["band", () => moveBandIntoHeader(this.element)],
       ["construction", () => this.#mountConstruction()],
       ["magic", () => this.#mountMagic()],
       ["spellbook", () => this.#wireSpellbook()],
@@ -360,34 +362,6 @@ export default class AcksItemSheet extends PicksMixin(HandlebarsApplicationMixin
         step();
       } catch (err) {
         console.error(`${MODULE_ID} | item sheet: ${what} failed`, err);
-      }
-    }
-  }
-
-  /**
-   * The title band is the window header. The icon and title Foundry's header
-   * renders are hidden by CSS rather than removed, so `_updateFrame` still
-   * has nodes to write.
-   */
-  #moveBandIntoHeader() {
-    const header = this.element.querySelector(":scope > .window-header");
-    // The freshly rendered part lands in the window content; any band already
-    // in the header is the previous render's and goes — the mixin cannot
-    // replace a part it no longer finds inside the content.
-    const bands = [...this.element.querySelectorAll('[data-application-part="band"]')];
-    const band = bands.find((b) => b.parentElement !== header) ?? bands[0];
-    if (!header || !band) return;
-    for (const stale of bands) if (stale !== band) stale.remove();
-    const controls = header.querySelector("button[data-action=toggleControls]");
-    if (band.parentElement !== header) header.insertBefore(band, controls ?? null);
-    if (!band.dataset.guarded) {
-      band.dataset.guarded = "1";
-      // Core's header drags the window on a pointerdown and minimizes it on a
-      // double click; a control in the band keeps both gestures for itself.
-      for (const type of ["pointerdown", "dblclick"]) {
-        band.addEventListener(type, (ev) => {
-          if (ev.target.closest("input, button, a, select, textarea, label")) ev.stopPropagation();
-        });
       }
     }
   }

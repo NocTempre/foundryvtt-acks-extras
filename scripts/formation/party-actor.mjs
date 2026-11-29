@@ -17,6 +17,7 @@ import { attachPlanNotes } from "./turn-plan.mjs";
 import { travelOf } from "./travel.mjs";
 import { acksCompatStubs } from "../lib/actor-compat.mjs";
 import { refuseGoods } from "../lib/bundles.mjs";
+import { moveBandIntoHeader } from "../lib/header-band.mjs";
 import { isPick, readPicks, restorePicks } from "../lib/picks.mjs";
 import { PressFocus } from "../lib/press-focus.mjs";
 import { atTypeScale } from "../lib/util.mjs";
@@ -281,9 +282,6 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
 
   /** The debounced re-render the watch calls, made at first render. */
   #renderSoon = null;
-
-  /** Drops the band field's commit-on-blur hook (`#restoreBandField`). */
-  #bandBlur = null;
 
   /** Set by a press that redraws the frame's own readings: the next render replaces the frame even while the description editor is open. */
   #forceFrame = false;
@@ -571,7 +569,7 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
       }
     }
     const steps = [
-      ["band", () => this.#moveBandIntoHeader()],
+      ["band", () => moveBandIntoHeader(this.element)],
       ["parts", () => this.#dropStaleParts()],
       ["drop", () => bindMemberDrop(this)],
       ["rescuer", () => bindCrossingRescuer(this)],
@@ -618,87 +616,6 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
     } catch (err) {
       console.error(`${MODULE_ID} | party sheet: restoring focus failed`, err);
     }
-  }
-
-  /**
-   * Move the fresh band into the window header, before the header's controls,
-   * and remove the stale copy. A press on the band's own controls stops at the
-   * band; anywhere else it falls through and drags the window.
-   */
-  #moveBandIntoHeader() {
-    const header = this.element.querySelector(":scope > .window-header");
-    const bands = [...this.element.querySelectorAll('[data-application-part="band"]')];
-    const band = bands.find((b) => b.parentElement !== header) ?? bands[0];
-    if (!header || !band) return;
-    // The stale band's blur hook must not fire when that band is removed below.
-    this.#bandBlur?.abort();
-    this.#bandBlur = null;
-    const held = this.#heldBandField(bands.filter((b) => b !== band));
-    for (const stale of bands) if (stale !== band) stale.remove();
-    const controls = header.querySelector("button[data-action=toggleControls]");
-    if (band.parentElement !== header) header.insertBefore(band, controls ?? null);
-    if (held) this.#restoreBandField(band, held);
-    if (!band.dataset.guarded) {
-      band.dataset.guarded = "1";
-      for (const type of ["pointerdown", "dblclick"]) {
-        band.addEventListener(type, (ev) => {
-          if (ev.target.closest("input, button, a, select, textarea, label")) ev.stopPropagation();
-        });
-      }
-    }
-  }
-
-  /**
-   * The band field that holds focus inside a stale band, with its caret and any
-   * text typed into it and not yet committed. Core finds a part's prior copy
-   * only inside the content box, so a band in the header is replaced by
-   * removal and the field would otherwise lose focus and its text. A node is
-   * told by `nodeType`, since a detached window builds its own.
-   */
-  #heldBandField(stale) {
-    const active = this.element.ownerDocument?.activeElement;
-    if (!active || active.nodeType !== 1 || !active.name || !stale.some((b) => b.contains(active))) return null;
-    const text = active.matches("input");
-    return {
-      name: active.name,
-      text,
-      dirty: text && active.value !== active.defaultValue,
-      value: active.value,
-      start: text ? active.selectionStart : null,
-      end: text ? active.selectionEnd : null,
-      direction: text ? active.selectionDirection : null,
-    };
-  }
-
-  /**
-   * Put focus, caret and uncommitted text back on the fresh band's field of the
-   * same name. A value set by script is not a user edit, so the browser would
-   * fire no `change` when the field is left; the text is committed from `blur`
-   * instead.
-   */
-  #restoreBandField(band, held) {
-    const field = band.querySelector(`[name="${CSS.escape(held.name)}"]`);
-    if (!field || field.disabled) return;
-    if (held.dirty) field.value = held.value;
-    field.focus({ preventScroll: true });
-    if (held.start !== null) {
-      try {
-        field.setSelectionRange(held.start, held.end, held.direction ?? undefined);
-      } catch {
-        // A field type without a caret keeps focus alone.
-      }
-    }
-    if (!held.dirty) return;
-    // Armed until the user leaves the field or commits it by hand, and dropped
-    // by the next redraw, so it never fires on a band that is being replaced.
-    this.#bandBlur = new AbortController();
-    const { signal } = this.#bandBlur;
-    field.addEventListener("change", () => this.#bandBlur?.abort(), { once: true, signal });
-    field.addEventListener("blur", () => {
-      if (field.value === field.defaultValue) return;
-      const Change = field.ownerDocument.defaultView?.Event ?? Event;
-      field.dispatchEvent(new Change("change", { bubbles: true }));
-    }, { once: true, signal });
   }
 
   /**
