@@ -525,9 +525,12 @@ the item: Items sidebar tab (or Actors sidebar tab → an actor → its Inventor
 tab → the item's row) → its sheet → **Details** tab → **Provision**, after
 arming the sheet with the pencil.
 
-- **Provides** — *As it reads* follows the book import, then the item's name;
-  *Food*, *Water* or *Nothing* says it by hand. *Nothing* takes the item out of
-  every count.
+- **Provides** — *As it reads* follows the book import, then the item's name
+  (by name only for an item of the item type: a weapon or armour named like a
+  ration counts as nothing until a declaration says otherwise); *Food*,
+  *Water*, *Game* or *Nothing* says it by hand, on any item. *Nothing* takes
+  the item out of every count. A *Game* item counts toward food days once its
+  *Days per unit* is set.
 - **Days per unit** — how many days one unit lasts. Blank follows the import:
   the size an imported ration or waterskin reads from your book shows greyed in
   the field, and hovering the field says where it came from. A size you type
@@ -539,6 +542,12 @@ arming the sheet with the pencil.
 
 The line under the fields, **Reads as**, states the kind, the size and where it
 came from. Clearing all three controls removes the declaration.
+
+An item of the item type, or armour, offers a **Weather** fieldset on the same
+tab: **Keeps out the cold** reads *As it reads* (a whole word of the item's
+name, with its page in the tooltip), *Yes* or *No*, and a *Reads as* line says
+which. End day and the night's rest read the same answer; a weapon is never
+read as clothing.
 
 A once-only item can be set to spend its count with each use. On the Details tab,
 under **Effect rows**, press a row's pen to open the row's editor; in its **Reach**
