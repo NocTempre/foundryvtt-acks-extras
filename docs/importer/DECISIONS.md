@@ -6,7 +6,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 
 - 2026-09-05 — [A browse recipe is a pointer and carries no mechanics (2026-09-05)](DECISIONS-through-v11.14.5.md#a-browse-recipe-is-a-pointer-and-carries-no-mechanics-2026-09-05)
 - 2026-09-04 — [The barbarian's column is declared elected (2026-09-04)](DECISIONS-through-v11.14.5.md#the-barbarians-column-is-declared-elected-2026-09-04) — superseded in part 2026-11-13 (the re-key of a barbarian imported before the declaration: `docs/DECISIONS.md` §29)
-- 2026-09-03 — [A book the server holds is a journal (2026-09-03)](DECISIONS-through-v11.14.5.md#a-book-the-server-holds-is-a-journal-2026-09-03)
+- 2026-09-03 — [A book the server holds is a journal (2026-09-03)](DECISIONS-through-v11.14.5.md#a-book-the-server-holds-is-a-journal-2026-09-03) — superseded in part by "2026-11-29 — A book's text belongs to the world, whichever seat connected it"
 - 2026-09-02 — [The whole chain gets one bar, and it counts steps (2026-09-02)](DECISIONS-through-v11.14.5.md#the-whole-chain-gets-one-bar-and-it-counts-steps-2026-09-02)
 - 2026-09-02 — [Importing again refreshes what it did not create (2026-09-02)](DECISIONS-through-v11.14.5.md#importing-again-refreshes-what-it-did-not-create-2026-09-02)
 - 2026-09-01 — [One picture per entry, one register per kind (2026-09-01)](DECISIONS-through-v11.14.5.md#one-picture-per-entry-one-register-per-kind-2026-09-01)
@@ -35,7 +35,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-08-24 — [A namespace with no shelf is a failing test, not a folder nobody notices (2026-08-24)](DECISIONS-through-v11.14.5.md#a-namespace-with-no-shelf-is-a-failing-test-not-a-folder-nobody-notices-2026-08-24)
 - 2026-08-24 — [Organize is deleted, because destination has one author (2026-08-24)](DECISIONS-through-v11.14.5.md#organize-is-deleted-because-destination-has-one-author-2026-08-24)
 - 2026-08-21 — [Four macros, three dialogs, one question (2026-08-21)](DECISIONS-through-v11.14.5.md#four-macros-three-dialogs-one-question-2026-08-21)
-- 2026-08-21 — [A book the server holds asks nobody for anything (2026-08-21)](DECISIONS-through-v11.14.5.md#a-book-the-server-holds-asks-nobody-for-anything-2026-08-21) — superseded in part by "2026-09-03 — A book the server holds is a journal"; "2026-11-18 — Nothing opens at join: a shelved book is registered, and its file opens when a read needs it" (the join-time open)
+- 2026-08-21 — [A book the server holds asks nobody for anything (2026-08-21)](DECISIONS-through-v11.14.5.md#a-book-the-server-holds-asks-nobody-for-anything-2026-08-21) — superseded in part by "2026-09-03 — A book the server holds is a journal"; "2026-11-18 — Nothing opens at join: a shelved book is registered, and its file opens when a read needs it" (the join-time open); "2026-11-29 — A book's text belongs to the world, whichever seat connected it"
 - 2026-08-23 — [A class's variants are PATHS, and the grid that prints them is read by geometry (2026-08-23)](DECISIONS-through-v11.14.5.md#a-classs-variants-are-paths-and-the-grid-that-prints-them-is-read-by-geometry-2026-08-23)
 - 2026-08-21 — [A totem animal is a creature, and the template is which one (2026-08-21)](DECISIONS-through-v11.14.5.md#a-totem-animal-is-a-creature-and-the-template-is-which-one-2026-08-21)
 - 2026-08-21 — [A head dress is a hat (2026-08-21)](DECISIONS-through-v11.14.5.md#a-head-dress-is-a-hat-2026-08-21)
@@ -55,7 +55,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-08-12 — [The class-builder import leaves working examples, not just tables (2026-08-12)](DECISIONS-through-v11.14.5.md#the-class-builder-import-leaves-working-examples-not-just-tables-2026-08-12)
 - 2026-08-11 — [Position is not evidence, and a file that is another book is refused (2026-08-11)](DECISIONS-through-v11.14.5.md#position-is-not-evidence-and-a-file-that-is-another-book-is-refused-2026-08-11)
 - 2026-08-06 — [One dedup rule for every importer: ask the shelf you write to, and claim before you build (2026-08-06)](DECISIONS-through-v11.14.5.md#one-dedup-rule-for-every-importer-ask-the-shelf-you-write-to-and-claim-before-you-build-2026-08-06) — superseded in part by "2026-10-18 — A presence check reads; only an import opens a shelf"
-- 2026-07-29 — [The refresh bridge: bytes may cross a reload, and nothing longer (2026-07-29)](DECISIONS-through-v11.14.5.md#the-refresh-bridge-bytes-may-cross-a-reload-and-nothing-longer-2026-07-29) — superseded in part by "2026-08-24 — Imported text is written into the world, once, by the GM who owns the book"
+- 2026-07-29 — [The refresh bridge: bytes may cross a reload, and nothing longer (2026-07-29)](DECISIONS-through-v11.14.5.md#the-refresh-bridge-bytes-may-cross-a-reload-and-nothing-longer-2026-07-29) — superseded in part by "2026-08-24 — Imported text is written into the world, once, by the GM who owns the book"; "2026-11-29 — A book's text belongs to the world, whichever seat connected it"
 - 2026-07-29 — [Dialogs are singletons (2026-07-29)](DECISIONS-through-v11.14.5.md#dialogs-are-singletons-2026-07-29)
 - undated — [Withdrawn surface](DECISIONS-through-v11.14.5.md#withdrawn-surface)
 - undated — [The book-progress denominator measured the wrong thing](DECISIONS-through-v11.14.5.md#the-book-progress-denominator-measured-the-wrong-thing)
@@ -230,7 +230,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-10-28 — [A walled map is indoors, and the fort's maps are a city](DECISIONS-through-v11.14.5.md#2026-10-28--a-walled-map-is-indoors-and-the-forts-maps-are-a-city)
 - 2026-10-29 — [A held map's travel system is a link when the importer minted it](DECISIONS-through-v11.14.5.md#2026-10-29--a-held-maps-travel-system-is-a-link-when-the-importer-minted-it)
 - 2026-10-28 — [An item a book introduces is worn where its page says](DECISIONS-through-v11.14.5.md#2026-10-28--an-item-a-book-introduces-is-worn-where-its-page-says) — superseded in part by "2026-10-29 — A book's own item is repaired in place"
-- 2026-10-29 — [Nothing is imported without the book](DECISIONS-through-v11.14.5.md#2026-10-29--nothing-is-imported-without-the-book) — superseded in part by "2026-11-13 — Only what the module and the current system write is served"
+- 2026-10-29 — [Nothing is imported without the book](DECISIONS-through-v11.14.5.md#2026-10-29--nothing-is-imported-without-the-book) — superseded in part by "2026-11-13 — Only what the module and the current system write is served"; qualified by "2026-11-29 — A book's text belongs to the world, whichever seat connected it" (the book may be its saved text)
 - 2026-10-29 — [A player character's natural attack is a power's row](DECISIONS-through-v11.14.5.md#2026-10-29--a-player-characters-natural-attack-is-a-powers-row)
 - 2026-10-29 — [A book's own item is repaired in place](DECISIONS-through-v11.14.5.md#2026-10-29--a-books-own-item-is-repaired-in-place) — superseded in part by "2026-11-11 — One repair, in place, and the Judge chooses what it writes over"
 - 2026-10-30 — [A class stated in sentences](DECISIONS-through-v11.14.5.md#2026-10-30--a-class-stated-in-sentences) — superseded in part by "2026-10-30 — A community class's experience is priced from its build"
@@ -2692,7 +2692,7 @@ for `blob:` workers, or what its file server lets another origin read. Where
 a `blob:` worker is refused, pdf.js opens the book on the main thread, slower;
 the OCR engine has no such fallback.
 
-## 2026-11-18 — Nothing opens at join: a shelved book is registered, and its file opens when a read needs it — SUPERSEDED IN PART 2026-11-18
+## 2026-11-18 — Nothing opens at join: a shelved book is registered, and its file opens when a read needs it — SUPERSEDED IN PART 2026-11-18, 2026-11-29
 
 **Ruled.** The owner: "Parse once, read everywhere". This slice (S1) is its
 first half: nothing is fetched or parsed at join. Example: a GM seat joining
@@ -2779,7 +2779,7 @@ imported in. Journal first leaves it in the Judge's pack; Tome first puts it
 in the Tome's line pack. A Judge who looks for every Tome item in the Tome's
 pack finds the ones the Journal made first in the Judge's pack.
 
-## 2026-11-18 — A shelved book's text is parsed once and saved beside its PDF — SUPERSEDED IN PART 2026-11-24
+## 2026-11-18 — A shelved book's text is parsed once and saved beside its PDF — SUPERSEDED IN PART 2026-11-24, 2026-11-29
 
 **Ruled.** The owner: "Parse once, read everywhere", and on persisting it, "Yes,
 save it". Books already shelved: "On first read", so no background parse.
@@ -2863,7 +2863,7 @@ parse serves every GM seat.
 - `verify()` on a GM seat with no current pointer now parses, so `verifyBooks`,
   which a repair runs before it asks to delete, can make the first parse.
 
-## 2026-11-19 — Placements ride in the saved text, and a handle follows its journal — SUPERSEDED IN PART 2026-11-19
+## 2026-11-19 — Placements ride in the saved text, and a handle follows its journal — SUPERSEDED IN PART 2026-11-19, 2026-11-29
 
 **Ruled.** The owner: "Parse once, read everywhere". Example: AX1 is parsed once
 on a GM seat. A later Adventure rebuild asks each scene's page for its image
@@ -2914,7 +2914,7 @@ session should read what the world now names).
   the journal then moves to the path the handle already holds, which changes
   nothing.
 
-## 2026-11-19 — The Books tab shows a staged book's saved text, and a GM can read it again
+## 2026-11-19 — The Books tab shows a staged book's saved text, and a GM can read it again — SUPERSEDED IN PART 2026-11-29
 
 Ruled by the owner on the S4 board for "parse once": the pointer stays
 `{stamp, file, src, bytes, numPages, title}` ("No, keep it simple"), so the tab
@@ -3524,3 +3524,43 @@ group flags and settings. A dialog over the window. A hash for a changed place.
 **Cost.** A dry run took 8.8 s on a large world, so the window opens working and
 rescans only on a press. After a Repair a stale copy also reads as different
 and stays.
+
+## 2026-11-29 — A book's text belongs to the world, whichever seat connected it
+
+**Ruled.** The owner: "Why is there a need to open per seat? The world should be
+sharing a cached import that doesn't care which seat originally provided".
+Connecting a book on a GM seat by any route saves its parsed text, with no PDF
+uploaded. The record is the shelf journal; an unstaged book's has no PDF page.
+Every seat that may observe it reads the text.
+- *Verification.* The saved text answers for itself: header, stamp and the
+  registry's fingerprint. A staged PDF that is missing no longer refuses the
+  book; one that answers at another size does.
+- *Pixels* come from the seat's PDF or the staged file. Without either a picture
+  is skipped and counted, and no held picture, table or map is blanked. A Repair
+  with the PDF fills an actor still on default artwork.
+- *Who wins.* A current text of equal fit is kept; Read again replaces it.
+- *Forget* leaves world text. *Remove* deletes the record; a seat that opens the
+  PDF saves it again.
+
+**Supersedes in part:** 2026-11-18 "A shelved book's text is parsed once"
+(staged only; HEAD/404), 2026-11-18 "Nothing opens at join" (a gone file
+licenses nothing), 2026-11-19 "Placements ride in the saved text" (a connected
+file has no saved text), 2026-11-19 "The Books tab shows a staged book's saved
+text" (404 reads Refused), 2026-09-03 "A book the server holds is a journal" (a
+record without a page holds text), 2026-07-29 "The refresh bridge" (nothing
+uploaded), 2026-08-21 (the possession clause). Qualifies 2026-10-29 "Nothing is
+imported without the book" (the book may be its saved text) and 2026-11-26 "A
+repair resets the library's copies whole" (a missing picture may be fetched).
+2026-10-28, 2026-11-10 and 2026-11-24 "A check ahead of a Repair" stand.
+
+**New evidence.** The owner's ruling of this date. Under it an actor can be
+imported before any seat can draw its picture, which the 11-26 entry did not
+know.
+
+**Rejected.** A world setting (no ownership). Parsing on first read. Last
+connect wins (copies differ by watermark). A digest (`crypto.subtle` is absent
+on plain http).
+
+**Cost.** The text of a book kept off the server, its purchaser's watermark
+included, is under the data folder. A new pdf.js build or schema needs a seat
+with the PDF. Re-reads leave files. A replacement of equal length is unnoticed.
