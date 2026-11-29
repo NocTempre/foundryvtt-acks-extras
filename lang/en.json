@@ -3421,6 +3421,12 @@
       "detachHint": "Detach: step out of the party token onto your own, carrying your own light and seeing with your own eyes. You stay in the formation — turns, rest and encounters keep counting.",
       "recallHint": "Rejoin the party token, bringing back everything that happened while you were out",
       "slowest": "slowest",
+      "detachReason": {
+        "inFight": "In a fight",
+        "noToken": "No party token",
+        "onMap": "Left on the map",
+        "down": "Down"
+      },
       "openMember": "Open {name}'s sheet",
       "lightLit": "lit",
       "lightOut": "out",
@@ -3515,6 +3521,7 @@
       "itemName": "Map of {scene}",
       "itemDescription": "<p>A working map of {scene}, drawn in the field by {mapper}.</p><p><em>The recorded exploration is stored on this item and updates each dungeon turn. Whoever holds it holds the map: trade or loot it freely. When the party can match it to their surroundings, the Judge anchors it from the party sheet to reveal its territory.</em></p>",
       "openHint": "Open the Map item's sheet",
+      "reasonNotYours": "Held by a member you do not own",
       "reasonAnchored": "Already anchored on this scene",
       "reasonEmpty": "Nothing recorded on this map yet (it archives each dungeon turn while the GM views the scene)",
       "reasonScene": "This map depicts a different scene than the party's",
@@ -3846,6 +3853,7 @@
     "warn": {
       "noFormationYet": "No formation exists yet — right-click a token and use \"Add to party\", or create a Party Formation actor.",
       "detachFailed": "Nothing moved — the party has no token on the canvas to step out from.",
+      "detachDown": "{name} is down and would be carried: sent out anyway.",
       "duplicatePartyToken": "This formation already has a party token on the canvas — delete it first to re-place the party.",
       "alreadyMember": "{name} is already in the formation.",
       "summonCopy": "{name} is the source copy of summoned creatures and cannot join a party; only a summoning cast's creatures do.",

@@ -126,6 +126,7 @@
             </button>
             {{/each}}
           </span>
+          {{#if this.canControl}}{{#if this.detachReason}}<span class="hint acks-extras-refusal">{{this.detachReason}}</span>{{/if}}{{/if}}
           {{#with this.conveyance as |ride|}}
           <div class="acks-extras-formation-conveyance">
             <span class="acks-extras-formation-conveyance-how">{{ride.how}}</span>

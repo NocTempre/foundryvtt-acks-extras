@@ -43,7 +43,7 @@ import {
   partyCombatSpeed,
   partySpeed,
 } from "./formation-model.mjs";
-import { isMemberDeployed } from "./deployment.mjs";
+import { detachRefusal, isMemberDeployed } from "./deployment.mjs";
 import { campNightView } from "./camp.mjs";
 import { isTemporaryAlly, summonOfData, summonRecordOf } from "../lib/summons-logic.mjs";
 import { trapFigures } from "./trap-rules.mjs";
@@ -368,6 +368,7 @@ export function buildFormationView(formation) {
     const owned = actor?.testUserPermission?.(game.user, "OWNER") ?? false;
     const sight = senseProfile(actor);
     const encFigure = encFigureOf(actor, loadedCarrier(load, member, actor), load);
+    const detachKey = detachRefusal(formation, member, actor, { override: game.user.isGM });
     return {
       ...grid,
       actorId: member.actorId,
@@ -400,15 +401,13 @@ export function buildFormationView(formation) {
       // Out on their own feet rather than swept out by a combat. Only a detach
       // can be undone from here; a fighter is recalled when the fight ends.
       detached: !!member.detached,
-      // A detach places the member's token beside the party token, so with no
-      // party token on the canvas there is nowhere to step out to and the
-      // deploy returns empty. Without this term the control renders enabled and
-      // does nothing at all when pressed. Only stepping out needs a member on
-      // their feet, since a deploy carries a casualty rather than placing them;
-      // recall is open to anyone out on a detach, down or not, to be carried.
-      canDetach:
-        !!formation.tokenId && !formation.combat?.active
-        && (isMemberDeployed(member) ? !!member.detached : !isDown(actor, member)),
+      // `detachRefusal` is the one reading of when the control is open and why
+      // not: a detach places the member's token beside the party token, so with
+      // none on the canvas the deploy returns empty. Stepping out needs a member
+      // on their feet (a deploy carries a casualty) except for the Judge, whose
+      // press is warned; recall is open to anyone out on a detach, down or not.
+      canDetach: !detachKey,
+      detachReason: detachKey ? game.i18n.localize(`ACKS-FORMATION.app.detachReason.${detachKey}`) : "",
       // How far this character sees with no light at all, for the chip that
       // explains why the scout can go where the rest of the party cannot. A
       // dark sense whose radius is not imported has no figure to show, and the
@@ -598,6 +597,7 @@ function buildMapsView(formation) {
     else if (map.sceneId !== formation.sceneId) anchorReason = "ACKS-FORMATION.map.reasonScene";
     else if (!viewing) anchorReason = "ACKS-FORMATION.map.reasonViewing";
     const owned = holder?.testUserPermission?.(game.user, "OWNER") ?? false;
+    if (!anchorReason && !gm && !owned) anchorReason = "ACKS-FORMATION.map.reasonNotYours";
     const row = {
       uuid: item.uuid,
       name: item.name,

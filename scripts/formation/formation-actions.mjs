@@ -45,7 +45,7 @@ import { chooseConveyance } from "./conveyance.mjs";
 import { announce } from "./announce.mjs";
 import { sleepCamper, wakeAll, wakeCamper } from "./camp.mjs";
 import { refillVessels, setBodyRung } from "./provision-day.mjs";
-import { toggleDetachMember, toggleMemberLeft } from "./deployment.mjs";
+import { detachRefusal, toggleDetachMember, toggleMemberLeft } from "./deployment.mjs";
 import { dismount } from "../lib/mount.mjs";
 import { appliedEffects } from "../lib/effect-scan.mjs";
 import { isLightShuttered, setLightShutter } from "../lib/light.mjs";
@@ -678,7 +678,13 @@ export const SHARED_ACTIONS = {
     if (!formation) return;
     const actorId = target.closest("[data-actor-id]")?.dataset.actorId;
     if (game.user.isGM) {
-      const result = await toggleDetachMember(formation, actorId);
+      // A down member is carried, not sent out: the Judge's press sends them anyway, with a warning.
+      const member = formation.members.find((m) => m?.actorId === actorId);
+      const actor = game.actors.get(actorId);
+      if (member && detachRefusal(formation, member, actor) === "down") {
+        ui.notifications.warn(loc("warn.detachDown", { name: actor?.name ?? "" }));
+      }
+      const result = await toggleDetachMember(formation, actorId, { override: true });
       if (result) {
         const name = game.actors.get(actorId)?.name ?? "";
         await announce(formation, loc(`chat.${result}`, { name }));

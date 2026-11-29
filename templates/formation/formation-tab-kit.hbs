@@ -163,6 +163,7 @@
         <i class="fa-solid fa-anchor" inert></i> {{localize "ACKS-FORMATION.map.anchor"}}
       </button>
     </div>
+    {{#unless this.canAnchor}}{{#if this.anchorReason}}<p class="hint acks-extras-refusal">{{this.anchorReason}}</p>{{/if}}{{/unless}}
     {{/each}}
   </section>
   {{/if}}

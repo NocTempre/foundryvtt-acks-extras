@@ -156,9 +156,11 @@ export function hasStaleDeployment(formation, member) {
  *   combat deploy — this is what arms the movement leash
  * @param {string} [combatId] the combat these go out for, recorded on each
  *   with their tokens (`deployedCombatId`)
+ * @param {boolean} [withDown] place a down member too, as a Judge's override
+ *   of the carry
  * @returns {Promise<TokenDocument[]>} the tokens created
  */
-export async function deployMembers(formation, { members = formation.members, detached = false, combatId = null } = {}) {
+export async function deployMembers(formation, { members = formation.members, detached = false, combatId = null, withDown = false } = {}) {
   const partyToken = getPartyToken(formation);
   const scene = partyToken?.parent;
   if (!scene) return [];
@@ -183,7 +185,7 @@ export async function deployMembers(formation, { members = formation.members, de
     if (isMemberDeployed(member)) continue; // already out
     const actor = getMemberActor(member);
     // A casualty is carried rather than deployed, unless the party left them.
-    if (isDown(actor, member) && !member.left) continue;
+    if (isDown(actor, member) && !member.left && !withDown) continue;
     if (isStackMember(member)) {
       // Held out of the individuals' batch: the group model does its own batched
       // creation, once per stack, after theirs.
@@ -375,10 +377,13 @@ export async function gatherRecalled(formation, members) {
  * mid-combat, and refuses to recall a member deployed by a combat rather
  * than by a detach.
  *
+ * A down member is carried and not sent out, unless `override` (the Judge's own
+ * press) sends them anyway.
+ *
  * @returns {Promise<"detached"|"recalled"|null>} what happened, or null if the
  *   request was declined.
  */
-export async function toggleDetachMember(formation, actorId) {
+export async function toggleDetachMember(formation, actorId, { override = false } = {}) {
   const member = formation.members.find((m) => m?.actorId === actorId);
   if (!member) return null;
   if (formation.combat?.active) return null;
@@ -389,8 +394,28 @@ export async function toggleDetachMember(formation, actorId) {
     await gatherRecalled(formation, [member]);
     return "recalled";
   }
-  const created = await deployMembers(formation, { members: [member], detached: true });
+  const created = await deployMembers(formation, { members: [member], detached: true, withDown: override });
   return created.length ? "detached" : null;
+}
+
+/**
+ * Why a member's detach control is refused just now, as the key under
+ * `ACKS-FORMATION.app.detachReason`, or null where it is open. The same
+ * readings `toggleDetachMember` and the deploy act on, so the control and the
+ * press agree. A fight refuses everyone; a down member is refused to a seat
+ * that has no `override`.
+ * @param {object} formation
+ * @param {object} member
+ * @param {Actor|null} actor
+ * @param {{override?: boolean}} [o] the Judge's seat
+ * @returns {"inFight"|"noToken"|"onMap"|"down"|null}
+ */
+export function detachRefusal(formation, member, actor, { override = false } = {}) {
+  if (formation.combat?.active) return "inFight";
+  if (!formation.tokenId) return "noToken";
+  if (isMemberDeployed(member)) return member.detached ? null : "onMap";
+  if (!override && isDown(actor, member)) return "down";
+  return null;
 }
 
 /**

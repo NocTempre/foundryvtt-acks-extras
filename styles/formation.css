@@ -2461,6 +2461,11 @@
   font-style: italic;
 }
 
+/* The line that says why a control beside it is refused, shown only while it is. */
+.acks-extras:is(.party-sheet, .skill-audit) .acks-extras-refusal {
+  margin: 0 0 2px;
+}
+
 /* --- Spells --- */
 
 .acks-extras:is(.party-sheet, .skill-audit) .add-spell input[type="text"] {
