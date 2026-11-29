@@ -42,6 +42,7 @@ import {
 import { isContainer, isGoods, isShutAway } from "./item-model.mjs";
 import { gmIds, isPrimaryGM } from "./util.mjs";
 import { isLeadClient } from "./automation-client.mjs";
+import { inGoodsTurn, landInTurn } from "./goods-turn.mjs";
 import { ITEM_TYPE } from "./vocab.mjs";
 import { coinCount, coinOrderOf, readStoreKey } from "./money-logic.mjs";
 
@@ -202,7 +203,9 @@ export const storedCoinGC = (owner) => providersFor(owner).reduce((sum, entry) =
  * identical stack already there and the rest are created (`planStackMerge`).
  * A transfer, a place stocked from a shelf, a delivery and a coin credit all
  * land through it, so they cannot disagree about which row an arrival joins.
- * Creates go before updates; either order lands the same rows.
+ * Creates go before updates; either order lands the same rows. It waits its
+ * turn behind every other write of goods or coin on this client
+ * (`inGoodsTurn`) and plans from the rows as they stand then.
  *
  * @param {Actor} actor
  * @param {object[]} arrivals plain item data
@@ -212,12 +215,7 @@ export const storedCoinGC = (owner) => providersFor(owner).reduce((sum, entry) =
  *   other arrivals point at
  * @returns {Promise<{created: Item[], updated: Item[]}>}
  */
-export async function landGoods(actor, arrivals, { byOwner = false, coinInto = null, keepId = false } = {}) {
-  const plan = planStackMerge(arrivals, actor.items.map((i) => i.toObject()), { byOwner, coinInto });
-  const created = plan.creates.length ? ((await actor.createEmbeddedDocuments("Item", plan.creates, keepId ? { keepId: true } : {})) ?? []) : [];
-  const updated = plan.targetUpdates.length ? ((await actor.updateEmbeddedDocuments("Item", plan.targetUpdates)) ?? []) : [];
-  return { created, updated };
-}
+export const landGoods = (actor, arrivals, opts = {}) => inGoodsTurn(() => landInTurn(actor, arrivals, opts));
 
 /**
  * May coin be put inside `box`, a container `holder` carries? Not while a lock
@@ -293,56 +291,63 @@ async function transfer(source, target, spec, { hook, stampOwner, preserveOwner 
     return refuse("permission");
   }
 
-  const ownerActor = stampOwner ? (preserveOwner ? null : source) : target;
-  const plainItems = source.items.map((i) => i.toObject());
-  const planned = buildTransferPayload(plainItems, spec, {
-    ownerUuid: ownerActor?.uuid ?? null,
-    ownerName: ownerActor?.name ?? "",
-    stampOwner,
-    preserveOwner,
-    newId: () => foundry.utils.randomID(),
-  });
+  // The planning and the writes are one turn: the plan reads both documents as
+  // they stand once every write before it has come back.
+  const made = await inGoodsTurn(async () => {
+    const ownerActor = stampOwner ? (preserveOwner ? null : source) : target;
+    const plainItems = source.items.map((i) => i.toObject());
+    const planned = buildTransferPayload(plainItems, spec, {
+      ownerUuid: ownerActor?.uuid ?? null,
+      ownerName: ownerActor?.name ?? "",
+      stampOwner,
+      preserveOwner,
+      newId: () => foundry.utils.randomID(),
+    });
 
-  const tidied = emptyMoneyDeletes(planned.sourceUpdates, plainItems, planned.sourceDeletes);
+    const tidied = emptyMoneyDeletes(planned.sourceUpdates, plainItems, planned.sourceDeletes);
 
-  // Read before the landing is planned, which folds arriving stacks together.
-  const manifest = planned.creates.map((c) => ({
-    name: c.name,
-    type: c.type,
-    quantity: quantityOf(c)?.value ?? 1,
-    coppervalue: c.system?.coppervalue ?? null,
-  }));
-  if (!manifest.length) return refuse("empty");
-
-  // Coin handed to a holder goes where they keep arriving coin; goods kept for
-  // an owner at a place are put where the move put them.
-  let created = [];
-  try {
-    ({ created } = await landGoods(target, planned.creates, {
-      byOwner: stampOwner,
-      coinInto: stampOwner ? null : coinContainerOf(target),
-      keepId: true,
+    // Read before the landing is planned, which folds arriving stacks together.
+    const manifest = planned.creates.map((c) => ({
+      name: c.name,
+      type: c.type,
+      quantity: quantityOf(c)?.value ?? 1,
+      coppervalue: c.system?.coppervalue ?? null,
     }));
-  } catch (err) {
-    console.error(`${MODULE_ID} | storage transfer failed before anything moved`, err, manifest);
-    return refuse("create");
-  }
+    if (!manifest.length) return { result: refuse("empty") };
 
-  try {
-    if (tidied.sourceUpdates.length) await source.updateEmbeddedDocuments("Item", tidied.sourceUpdates);
-    if (tidied.sourceDeletes.length) await source.deleteEmbeddedDocuments("Item", tidied.sourceDeletes);
-  } catch (err) {
-    console.error(`${MODULE_ID} | storage transfer failed after arrival — compensating`, err, manifest);
+    // Coin handed to a holder goes where they keep arriving coin; goods kept for
+    // an owner at a place are put where the move put them.
+    let created = [];
     try {
-      if (created.length) await target.deleteEmbeddedDocuments("Item", created.map((d) => d.id));
-    } catch (undoErr) {
-      // Both halves failed: the goods exist twice. Say so on the seat that wrote.
-      console.error(`${MODULE_ID} | compensation failed; goods are duplicated`, undoErr, manifest);
-      ui.notifications?.error(loc("storage.duplicated", { name: target.name }));
-      return { ok: false, reason: "duplicated" };
+      ({ created } = await landInTurn(target, planned.creates, {
+        byOwner: stampOwner,
+        coinInto: stampOwner ? null : coinContainerOf(target),
+        keepId: true,
+      }));
+    } catch (err) {
+      console.error(`${MODULE_ID} | storage transfer failed before anything moved`, err, manifest);
+      return { result: refuse("create") };
     }
-    return refuse("source");
-  }
+
+    try {
+      if (tidied.sourceUpdates.length) await source.updateEmbeddedDocuments("Item", tidied.sourceUpdates);
+      if (tidied.sourceDeletes.length) await source.deleteEmbeddedDocuments("Item", tidied.sourceDeletes);
+    } catch (err) {
+      console.error(`${MODULE_ID} | storage transfer failed after arrival — compensating`, err, manifest);
+      try {
+        if (created.length) await target.deleteEmbeddedDocuments("Item", created.map((d) => d.id));
+      } catch (undoErr) {
+        // Both halves failed: the goods exist twice. Say so on the seat that wrote.
+        console.error(`${MODULE_ID} | compensation failed; goods are duplicated`, undoErr, manifest);
+        ui.notifications?.error(loc("storage.duplicated", { name: target.name }));
+        return { result: { ok: false, reason: "duplicated" } };
+      }
+      return { result: refuse("source") };
+    }
+    return { ownerActor, manifest };
+  });
+  if (made.result) return made.result;
+  const { ownerActor, manifest } = made;
 
   const payload = {
     sourceUuid: source.uuid,
@@ -531,13 +536,14 @@ export async function depositCoin(provider, { ownerUuid, ownerName = "", copperv
  * rows are folded; the holder's own when none is given.
  * @returns {Promise<{merged: number}>} how many rows were folded away
  */
-export async function consolidateMoney(holder, ownerUuid = null) {
-  const owner = ownerUuid ?? HOUSE_OWNER;
-  const plan = planCoinFold(holder.items.map((i) => i.toObject()), (row) => rowOwnerOf(row) === owner);
-  if (plan.updates.length) await holder.updateEmbeddedDocuments("Item", plan.updates);
-  if (plan.deletes.length) await holder.deleteEmbeddedDocuments("Item", plan.deletes);
-  return { merged: plan.merged };
-}
+export const consolidateMoney = (holder, ownerUuid = null) =>
+  inGoodsTurn(async () => {
+    const owner = ownerUuid ?? HOUSE_OWNER;
+    const plan = planCoinFold(holder.items.map((i) => i.toObject()), (row) => rowOwnerOf(row) === owner);
+    if (plan.updates.length) await holder.updateEmbeddedDocuments("Item", plan.updates);
+    if (plan.deletes.length) await holder.deleteEmbeddedDocuments("Item", plan.deletes);
+    return { merged: plan.merged };
+  });
 
 /* -------------------------------------------- */
 /*  When a place is destroyed                    */

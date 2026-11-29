@@ -20,6 +20,7 @@ import { MODULE_ID, LANG_PREFIX, LOCATION_TYPE, FLAG_PENDING_DEPOSIT } from "./c
 import { ITEM_TYPE, ACTOR_TYPE } from "../lib/vocab.mjs";
 import { coinCount } from "../lib/money-logic.mjs";
 import { mintCoin } from "../lib/money.mjs";
+import { inGoodsTurn } from "../lib/goods-turn.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
 
@@ -142,14 +143,16 @@ function carriers(only = null) {
  * Fold a banked balance into the coin its actor carries, in one write.
  */
 async function unbank(actor, ledger) {
-  await actor.updateEmbeddedDocuments(
-    "Item",
-    ledger.map((e) => ({
-      _id: e.sourceItemId,
-      "system.quantity": coinCount(actor.items.get(e.sourceItemId)) + e.quantity,
-      "system.quantitybank": 0,
-    })),
-  );
+  // The quantities are read inside the turn, so a coin write ahead of it is counted.
+  await inGoodsTurn(() =>
+    actor.updateEmbeddedDocuments(
+      "Item",
+      ledger.map((e) => ({
+        _id: e.sourceItemId,
+        "system.quantity": coinCount(actor.items.get(e.sourceItemId)) + e.quantity,
+        "system.quantitybank": 0,
+      })),
+    ));
 }
 
 /**

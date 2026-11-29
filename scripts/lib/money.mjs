@@ -36,7 +36,8 @@ import {
 import { HOUSE_OWNER, STORAGE_KEY, emptyMoneyDeletes, rowOwnerOf } from "./storage-logic.mjs";
 import { arrivalOf } from "./bundles-logic.mjs";
 import { STONE, containedIn, isContainer, isShutAway, perStoneOf } from "./item-model.mjs";
-import { coinMayEnter, consolidateMoney, landGoods, providers, resolveActorSync, vaultOwnerUuid } from "./storage.mjs";
+import { coinMayEnter, consolidateMoney, providers, resolveActorSync, vaultOwnerUuid } from "./storage.mjs";
+import { inGoodsTurn, landInTurn } from "./goods-turn.mjs";
 import { isGroundPile, isLocation } from "./place.mjs";
 import { openPacks } from "./library.mjs";
 import { registerHandler, executeAsGM } from "./sockets.mjs";
@@ -518,7 +519,10 @@ function kinOf(holder, landing) {
   return (fits) => near.find(fits) ?? (far ??= placeStores(holder).flatMap((s) => s.rows)).find(fits);
 }
 
-/** `creditCoin` over a reach already resolved (`scopeOf`). */
+/**
+ * `creditCoin` over a reach already resolved (`scopeOf`), from inside a turn
+ * of `goods-turn.mjs`: the unqueued half every payment calls once it holds one.
+ */
 async function credit(holder, credits, { ownerUuid = null, ownerName = "", into = null, scope = null } = {}) {
   const wanted = (credits ?? []).filter((c) => Math.floor(num(c?.count, 0)) > 0);
   if (!holder || !wanted.length) return { updates: 0, creates: 0 };
@@ -533,7 +537,7 @@ async function credit(holder, credits, { ownerUuid = null, ownerName = "", into 
     if (landing.stamp) data.flags = { ...(data.flags ?? {}), [MODULE_ID]: { ...(data.flags?.[MODULE_ID] ?? {}), [STORAGE_KEY]: { ...landing.stamp } } };
     arrivals.push(data);
   }
-  const landed = await landGoods(landing.actor, arrivals, { byOwner: !!landing.stamp, coinInto: landing.containerId });
+  const landed = await landInTurn(landing.actor, arrivals, { byOwner: !!landing.stamp, coinInto: landing.containerId });
   return { updates: landed.updated.length, creates: landed.created.length };
 }
 
@@ -559,7 +563,7 @@ async function credit(holder, credits, { ownerUuid = null, ownerName = "", into 
  * @returns {Promise<{updates: number, creates: number}>} what was written, for the caller's receipt
  */
 export const creditCoin = (holder, credits, { ownerUuid = null, ownerName = "", into = null, within = null } = {}) =>
-  credit(holder, credits, { ownerUuid, ownerName, into, scope: scopeOf(within, holder) });
+  inGoodsTurn(() => credit(holder, credits, { ownerUuid, ownerName, into, scope: scopeOf(within, holder) }));
 
 /* -------------------------------------------- */
 /*  Taking coin, and change                      */
@@ -755,9 +759,32 @@ function writesOf(pay, from, to, scope) {
  *
  * The coins paid land before they are taken, and change lands before it is
  * taken, so a payment cut short leaves a duplicate and never a loss.
+ *
+ * A payment is written by one seat: with a GM connected a player's seat hands
+ * it over whole, because two seats paying one place write its coin from two
+ * clients and only one client's queue (`goods-turn.mjs`) is in order. The
+ * relay is made outside the turn.
  * @returns {Promise<object>} `transferCoin`'s result; a reach refusal carries `outOfReach: true`
  */
-async function moveCoin({ from, to = null, needCp, at = null, gate = true, allowMint = false, upTo = false, within = null }) {
+async function moveCoin(ask) {
+  if (!game.user?.isGM && game.users?.activeGM) return relayMove(ask);
+  const done = await inGoodsTurn(() => payNow(ask));
+  return done === RELAY ? relayMove(ask) : done;
+}
+
+/** What `payNow` answers where the payment is the GM's to write. */
+const RELAY = Symbol("relay");
+
+/** The payment handed to the GM's seat (`libMoveCoin`), which plans it again from the same arguments. */
+async function relayMove({ from, to = null, needCp, at = null, gate = true, upTo = false, within = null }) {
+  const relayed = await executeAsGM("libMoveCoin", {
+    fromUuid: from.uuid, toUuid: to?.uuid ?? null, atUuid: at?.uuid ?? null, needCp, gate, upTo, within: scopeToWire(within),
+  });
+  return relayed ?? { ok: false, reason: "noGm" };
+}
+
+/** The payment itself, from inside a turn: gate, plan, then the writes. */
+async function payNow({ from, to = null, needCp, at = null, gate = true, allowMint = false, upTo = false, within = null }) {
   if (to && gate) {
     const reach = coinReach(from, to);
     if (!reach.can) return { ok: false, reason: reach.reason ?? "outOfReach", scene: reach.scene ?? "", outOfReach: true };
@@ -777,12 +804,7 @@ async function moveCoin({ from, to = null, needCp, at = null, gate = true, allow
     if (pay.refusal) return pay.refusal;
   }
 
-  if (!game.user?.isGM && writesOf(pay, from, to, scope).some((a) => !a.isOwner)) {
-    const relayed = await executeAsGM("libMoveCoin", {
-      fromUuid: from.uuid, toUuid: to?.uuid ?? null, atUuid: at?.uuid ?? null, needCp, gate, upTo, within: scopeToWire(within),
-    });
-    return relayed ?? { ok: false, reason: "noGm" };
-  }
+  if (!game.user?.isGM && writesOf(pay, from, to, scope).some((a) => !a.isOwner)) return RELAY;
 
   // Both landings are worked out from the rows as they stand, then written
   // ahead of both takes.
@@ -936,8 +958,8 @@ export async function transferCoin({ from, to, gp, reason = "", at = null, gate 
  * coin, so the actor never loses value to the split.
  *
  * The exchange writes BOTH sides: the actor's coin goes down and the till's
- * goes up. A seat that cannot write the place relays the whole exchange to
- * the GM instead (`libExchangeCoins`); the result shape is the same either way.
+ * goes up. A seat that cannot write the place, or any seat while a GM is
+ * connected, relays the whole exchange to the GM instead (`libExchangeCoins`); the result shape is the same either way.
  * `judge` is `transferCoin`'s: the Judge's own exchange is carried past a
  * reach refusal and says so.
  * @returns {{ok: boolean, reason?: string, paidOutCp?: number}}
@@ -956,11 +978,11 @@ export async function exchangeCoins({ actor, place, itemId, count, toCv, gate = 
     }
     if (!reach.can) noteJudgeOverride(reach, actor, place);
   }
-  if (!game.user.isGM && !place.isOwner) {
+  if (!game.user.isGM && (game.users?.activeGM || !place.isOwner)) {
     const relayed = await executeAsGM("libExchangeCoins", { actorUuid: actor.uuid, placeUuid: place.uuid, itemId, count, toCv });
     return relayed ?? { ok: false, reason: "noGm" };
   }
-  return applyExchange({ actor, place, itemId, count, toCv });
+  return inGoodsTurn(() => applyExchange({ actor, place, itemId, count, toCv }));
 }
 
 /**
@@ -1062,8 +1084,8 @@ function planGive(from, to, coins) {
 /**
  * The write behind `giveCoin`, with no warning raised: the caller's seat says
  * why a refusal happened. A seat that does not own the payer is refused, and a
- * seat that does not own the place hands the whole call to the GM, whose seat
- * plans and gates it again. The coins land before they are taken, so a payment
+ * seat that does not own the place, or any seat while a GM is connected, hands
+ * the whole call to the GM, whose seat plans and gates it again. The coins land before they are taken, so a payment
  * cut short leaves a duplicate and never a loss.
  */
 async function moveGive({ from, to, coins, gate = true }) {
@@ -1074,14 +1096,19 @@ async function moveGive({ from, to, coins, gate = true }) {
     if (!reach.can) return { ok: false, reason: reach.reason ?? "outOfReach", scene: reach.scene ?? "", outOfReach: true };
   }
   if (!game.user?.isGM && !from.isOwner) return { ok: false, reason: "notYours" };
-  if (!game.user?.isGM && !to.isOwner) {
+  if (!game.user?.isGM && (game.users?.activeGM || !to.isOwner)) {
     const relayed = await executeAsGM("libGiveCoin", { fromUuid: from.uuid, toUuid: to.uuid, coins: plan.takes.map((t) => ({ id: t.id, count: t.take })) });
     return relayed ?? { ok: false, reason: "noGm" };
   }
-  // The place's coin is its own, on hand there and nowhere else.
-  await credit(to, takenAsCredits(plan.purse, plan.takes), { scope: "hand" });
-  await takeCoin(plan.purse, plan.takes);
-  return { ok: true, paidCp: plan.paidCp, parts: plan.parts };
+  return inGoodsTurn(async () => {
+    // Planned again at its turn: the purse is read once every write before it has come back.
+    const now = planGive(from, to, coins);
+    if (now.refusal) return now.refusal;
+    // The place's coin is its own, on hand there and nowhere else.
+    await credit(to, takenAsCredits(now.purse, now.takes), { scope: "hand" });
+    await takeCoin(now.purse, now.takes);
+    return { ok: true, paidCp: now.paidCp, parts: now.parts };
+  });
 }
 
 /** The refusals of `giveCoin` that carry a sentence of their own. */
