@@ -32,3 +32,13 @@ Work that is designed but absent, deliberately. Why it is shaped that way is [DE
   them on the sheet needs a seam question that answers with no attack, and a
   design board for the figure ("Design before build",
   `.claude/rules/ui-layout.md`).
+- **A breed's own surprise quality is not read at import.** It is printed on MM
+  p. 50 and is not shown as a surprise row.
+- **The speakers and the mount a generation rolls are not shown** on the chart
+  card or the group row.
+- **A rolled mount is not paired at deploy.** No second actor is made for it.
+- **The elite wage figures the import keeps have no reader.**
+- **The group gear run has no default picture.**
+- **Monstrous Manual loadouts are not minted as kits.** The kit list holds one
+  book only.
+- **A creature dropped on a kit's bundle sheet does not add its variant.**

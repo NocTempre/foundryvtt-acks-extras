@@ -1070,3 +1070,23 @@ Supersedes in part importer DECISIONS-through-v11.14.5, "2026-11-04 — A beastm
 kit is a preset of stat cells…", its no-items bullet. New evidence: the owner's
 words above. Rejected: pinning a kit against a re-roll, and weapons riding along at
 generation (it meets the "By weapon" marker ruling).
+
+## 2026-11-29 — The owner's answers the beastman plan held
+
+The beastman organisation plan, retired 2026-11-29, quoted the owner's words
+below, and no DECISIONS file held them. Each is verbatim under its own date.
+
+- 2026-11-24, on the group actor type: "Fixing the group actor type to handle
+  generating a warband, assigning special troop types, equipment packages, spell
+  casters, etc. Seems like the right approach. Many of these items generate
+  ranged aura effects or require an action to activate. All of that game surface
+  is in scope."
+- 2026-11-24, on kits: "Furthermore, creating kits (including random ones suited
+  to matching roles and custom as a group, as a unit type, or as an individual)
+  is desired."
+- 2026-11-24, on pictures: "Use the template picture for the template, use the
+  specifics for each where available. Use the art splash (pg 56) for the warband
+  generator."
+- 2026-11-24, answering the planning session's questions 3 and 4 on the
+  template's picture: "3) no, see previous answer" and "4) yes, template should
+  show a unique template image or none at all".

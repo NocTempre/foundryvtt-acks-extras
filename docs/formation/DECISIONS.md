@@ -1096,3 +1096,56 @@ Supersedes in part "The Camp's rung menus set a ladder by hand" (2026-11-27), wh
 **Supersedes** in part "Doors on the turn plan: reach, a key and a pick (Q10)" (2026-11-28), its Cost sentence that a container's pick rolls its first throw and ignores method and jam. **Evidence:** ledger row T-1016: the door's pick reads both throws and the jam band, which the container's did not.
 
 **Cost.** The record of a failed hasty try is a door's only; a chest allows a second hasty pick.
+
+## 2026-11-29 — The owner's words the dungeon plan held
+
+The dungeon close-out plan opened on these words (2026-11-16, the first message
+of the work):
+
+> I'd like to start a work branch to close out roadmap features on the dungeon
+> formation. Hazardous terrain navigation comes to mind but might need an audit
+> against RAW and roadmap in addition to a UI improvement pass following best
+> practices principals. Please follow repo design principals and task out
+> agents intentionally and appropriately.
+
+Asked, 2026-11-16, whether the UI pass covers the crossing surface plus the three
+windows it joins, the owner answered with the option:
+
+> Every dungeon window
+
+The plan's reading of these words, "Read here as", is not a ruling.
+
+## 2026-11-29 — Rulings the party sheet plan held
+
+The owner's answers to the party sheet's first round, 2026-10-14, as given:
+
+> 1a 2a 3b 4a 5a 6 (rescoped) 7a 8c
+
+The letters are the owner's words. The option texts below are the plan's
+wording of the option each letter took. Where an entry already carries a ruling,
+this one points at it.
+
+- **1a, pinned.** Fastest available applies itself when a member joins and at
+  each dawn, unless the member is pinned. Carried by the 2026-10-31 entry, "What
+  carries a member is arranged, and the mode is read off it" (archived in
+  `DECISIONS-through-v11.14.5.md`).
+- **2a, the carrier.** A carrier counts for a member when its owners include the
+  member's player, in the train or not. Carried by the same 2026-10-31 entry.
+- **3b, the day plan.** Any one player confirms the day plan, or the Judge. No
+  Ready marks. Not recorded before this entry.
+- **4a, the country's layers.** Territory and climate are brush layers per hex,
+  with a scene default. Overtaken for climate: `docs/DECISIONS.md`, the
+  2026-11-14 entry 32, battlemap bullet, deletes the climate brush ("The brush
+  paints no climate regions"). The territory layer was not checked against code.
+- **5a, camp time.** Camp time starts from the dusk offer and the Camp tile only.
+  Carried by "The camp night" (2026-11-28).
+- **6 (rescoped), the sightings.** Sightings are the journey's results: encounter
+  rolls, the results of hours spent, and the rest. Who sees an entry follows its
+  card's visibility. That visibility is the design's reading of this answer, not a
+  ruling of its own, and it stays open until the feed's visibility is ruled. Not
+  recorded before this entry.
+- **7a, the river.** A river is drawn like a road, not painted as a hex type.
+  Carried by `docs/battlemap/DECISIONS-through-v11.14.5.md`, "A river or a coast is
+  a line" (2026-10-15).
+- **8c, the plate.** The plate shows the module's drawing over a crop of the
+  scene background when the scene has one. Not recorded before this entry.

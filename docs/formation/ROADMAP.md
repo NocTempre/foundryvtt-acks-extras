@@ -1,6 +1,6 @@
 # Formation — not built
 
-Re-issued 2026-11-14.
+Re-issued 2026-11-14; rows corrected 2026-11-29 against the code.
 
 What the formation feature does not do yet: the rules it does not automate, the
 mapping system's remainder, the wilderness and settlement gaps, the printed
@@ -16,14 +16,13 @@ Legend: 🟡 partial or assisted · 🔧 needs development
 | Rule | Status | What is missing |
 |---|---|---|
 | Running fatigue, winded from running | 🔧 | Only the winded state from missed rest is automated. Per-round running fatigue (a Paralysis save after a CON-adjusted number of rounds, Endurance's allowance) is a combat-scale rule: it needs a combat-round hook and the save automation. Low priority; fights rarely last that long. |
-| Corridor-width formation (RR ch. 6, Marching and Mapping) | 🟡 | The party marches as a column and squeezes where a wall shuts a file out. What remains is a per-formation toggle to march unsqueezed. |
-| Mapping proficiency's secret error-detection throw | 🔧 | A Judge-only party check, `kw:mapping`: rolled for a mapper who can work and holds the proficiency, when the map and the ground disagree. One more Judge-only entry in `PARTY_CHECKS` (`party-rolls.mjs`), resolved as the other party checks are, with the result shown to the Judge alone. What the proficiency changes today is read by the mapping verdict. |
+| Mapping proficiency's secret error-detection throw | 🔧 | A Judge-only party check, `kw:mapping`: rolled for a mapper who can work and holds the proficiency, when the map and the ground disagree. One more Judge-only entry in `PARTY_CHECKS` (`party-rolls.mjs`), resolved as the other party checks are, with the result shown to the Judge alone. What the proficiency changes today is read by the mapping verdict. The importer half is unbuilt too: `def.prof.mapping` (`cookbook/proficiencies.json`) carries no `rolls` spec, so no import gives the check a target. |
 | Earshot and noise | 🟡 | Left to the Judge's adjudication; nothing automates it. |
 | Wandering monsters: number appearing and reaction adjusted by the dungeon and monster level difference | 🟡 | The Encounter Zone carries the dungeon level, a table carries a monster level (`encounter-scaling.mjs` `LEVEL_FLAG`), and a Judge-only card states the multiplier and rolls the reaction. Nothing scales unless both levels are set and the per-step share is imported. Not built: the importer half, the by-level tables and the dungeon-level matrix of the Judges Journal registered so the materializer stamps each level table with `LEVEL_FLAG` and a matrix shifts with no typing. |
 | Surprise in the encounter procedure | 🔧 | The party's surprise roll against the monster, with light-source penalties and the noise interaction. The proficiency bonuses that modify it are read; the procedure they modify is not automated (core's Surprise Matrix stands, and detection states guide it). The reaction half belongs to the influence feature. |
-| Spelunking, squeezing, swimming, jumping | 🔧 | Obstacles, swimming and jumping are derivations published on `api.formation` (`obstacles`, `swimming`, `jumping`), each with a committed suite. Squeezing is `squeezing.mjs` and `crossing-logic.mjs`. Obstacles, jumping, swimming and squeezing have a surface, the Dungeon tab's crossing. The procedure the derivations leave out, and the Spelunking grid rows they do not read, are open in the wip plan's §4 until each lands (`wip/20261116-dungeon-closeout-plan.md`). |
+| Spelunking, squeezing, swimming, jumping | 🔧 | Obstacles, swimming and jumping are derivations published on `api.formation` (`obstacles`, `swimming`, `jumping`), each with a committed suite. Squeezing is `squeezing.mjs` and `crossing-logic.mjs`. Obstacles, jumping, swimming and squeezing have a surface, the Dungeon tab's crossing. The procedure the derivations leave out, and the Spelunking grid rows they do not read, are open until each lands: the rope slices S21 to S23 in `wip/20261116-dungeon-closeout-plan.md`. |
 | Mountaineering's kit read from inventory | 🟡 | A crossing member's kit is a mark whoever owns the party (Foundry ownership) sets on the member (`crossingLead`, kept on the party), since party gear rides on the party and no sheet holds it. A hint could offer the toggle from the gear a member carries, and from the party's kit where it is held there. |
-| Sequence of play, steps 2 to 4 | 🟡 | Stationary actions, traps and deliberate encounters are Judge-driven with helpers. |
+| Sequence of play, steps 2 to 4 | 🟡 | Partly built as turn-plan activities (`door-plan.mjs` and the other `registerTurnActivity` callers); which parts stay open is not yet itemised. |
 | Strenuous ancillary activity per delve hour (RR p. 21) | 🟡 | The wilderness day board carries an ancillary budget; the delve does not model it. |
 
 ## 2. The mapping system
@@ -148,8 +147,8 @@ leave the module; the rest are inventoried" (2026-09-02).
   size moves the coordinate everything measures from. The module holds the
   token to one cell unless its footprint is locked or a Judge's resize stands
   (`scene-sync.mjs` `partySizeTarget`). `syncPartyTokenSize`
-  re-baselines the clock after each resize; a centre-based position would make
-  that unnecessary and would stop a frontage edit from reading as a step. It is
+  re-baselines the clock after each resize, so a frontage edit does not read as a step today; a centre-based position would make
+  that re-baseline unnecessary. It is
   a change to the trap geometry, not to the clock: `trap-zone.mjs` converts
   corner to centre and back at three seams that would collapse. The journey's
   miles (`journeyMilesBetween`) measure the same corner, so the same change
@@ -182,12 +181,12 @@ as a boolean.
 
 ## The party sheet: what the frame leaves
 
-The frame's later phases are `wip/20261014-party-sheet-redesign.md` §7 until
-each one lands.
+The frame's open pieces are `wip/20261014-party-sheet-redesign.md` until each
+one lands.
 
 | Not built | What it is | What it needs first |
 |---|---|---|
-| The Camp tab | the Camp tab, gold, while camp time is on; needs the camp-time state | the camp-time state (the redesign's phase 4). Until then camp is a section of the Wilderness tab and End day stays at that tab's head. |
+| The Camp tab | the Camp tab, gold, while camp time is on; needs the camp-time state | the camp-time state, which is built (DECISIONS 2026-11-28, "The camp night"); the tab is open in the redesign plan. Until then camp is a section of the Wilderness tab and End day stays at that tab's head. |
 | The city's stay bar | The City band's bar reads the turns since the last rest, as the Dungeon's does; the redesign's city bar fills with the days credited to a stay. | a figure for the bar to fill against: the board credits days (`creditHoledUpDays`) but keeps no stay's length. |
 | The light cell's press | The light figure opens the Kit tab in every mode; the design canvas names the clock as that cell's press. | a ruling between the two, and a clock control for the press to reach. |
 | Tweaks' other contents | Tweaks holds the encounter table alone. | what else a party's tweak could hold. |
@@ -199,7 +198,14 @@ each one lands.
 | A carrying rule on another seat | A seat that does not own a member reads their borne weight, so a member a harness, a bundle or a shield variant lightens can read a tier slower there than on the Judge's seat. | the equipment feature's correction reachable from a seat core gave no figure, without formation importing a sheet's module. |
 | A free carrier across parties | A carrier nobody rides goes to whichever of its player's parties meets a dawn first (DECISIONS 2026-10-31, "What carries a member is arranged"). | a test on party membership, or the owner's word that ruling 2a stands as read. |
 | An "Eats as" override on a mouth | A mount, a mule or a creature neither humanoid nor animal counts one mouth a body, and a Judge cannot say otherwise: an actor flag `eats` (people's rations a day per body, unset = counted) set from an input in Camp's Going without table, animals defaulting to none (RR p.276). | the owner's reading for creatures that are neither humanoid nor animal: one per living body with the override (recommended), or none until a hand sets it (DECISIONS 2026-11-28, "A stack eats by its living bodies"). |
-| The redesign's later phases | measure on the Judge's tab (phase 2; the rest of it is built); the day's boxes and their confirm, camp time's night rows (phase 4); the train's groups, with the owner's needs for a player's own (phase 5, the plan's §4f); the sightings feed's flags, reveal and count badges (phase 6); combat and night as gold states, and the Dungeon tab's own lights and spells sections (unscheduled). | each phase's own build. |
+| The redesign's open pieces | The night's rows and the Camp tab; found points for players; a player's own group; the Sightings feed's reveal, outcome tiles, chips and count, with the measure override on the Judge's tab; day boxes and Confirm; train groups and standing tags. The Dungeon tab's own lights and spells sections are unscheduled. | each piece's own build, in the order `wip/20261014-party-sheet-redesign.md` §9 gives. |
+
+- **Players' found points.** A player's sheet does not show the points their formation has found in its hex, with Open, Walk there, Search an hour and Survey (`wip/20261014-party-sheet-redesign.md` §4).
+
+## Suspected defects, not reproduced live
+
+- Suspected: no swim or squeeze prompt for the first member at round 1, turn 0, after core `nextTurn()`; later turns post one.
+- Suspected: a party left in combat after its combat was deleted while a peer held primary.
 
 ## Combat: a fight that is over
 
@@ -210,12 +216,6 @@ a fight that is over").
 | Not built | What it is | What it needs first |
 |---|---|---|
 | The record read before the next move | Until that move, deploy or Form Up, the party still reads "in combat": the sheet's warning and its detach, a relayed leave-behind and the map session refuse. | a ruling: each reader asks whether the party is fighting, or reforms first. |
-
-## The marching column
-
-| Not built | What it is | What it needs first |
-|---|---|---|
-| The trail with no GM online | The trail is written by the primary GM, so a party moved while no GM is seated keeps the trail of its last GM-seen step and reads straight behind the head after a reload. | a writer other than the primary GM that is still one writer, or a ruling that a straight column is enough there. |
 
 ## A copy of the party token on another scene
 
