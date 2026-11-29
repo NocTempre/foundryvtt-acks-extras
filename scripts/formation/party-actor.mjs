@@ -277,6 +277,9 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
   /** The debounced re-render the watch calls, made at first render. */
   #renderSoon = null;
 
+  /** Drops the band field's commit-on-blur hook (`#restoreBandField`). */
+  #bandBlur = null;
+
   /** Set by a press that redraws the frame's own readings: the next render replaces the frame even while the description editor is open. */
   #forceFrame = false;
 
@@ -614,6 +617,9 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
     const bands = [...this.element.querySelectorAll('[data-application-part="band"]')];
     const band = bands.find((b) => b.parentElement !== header) ?? bands[0];
     if (!header || !band) return;
+    // The stale band's blur hook must not fire when that band is removed below.
+    this.#bandBlur?.abort();
+    this.#bandBlur = null;
     const held = this.#heldBandField(bands.filter((b) => b !== band));
     for (const stale of bands) if (stale !== band) stale.remove();
     const controls = header.querySelector("button[data-action=toggleControls]");
@@ -670,11 +676,16 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
       }
     }
     if (!held.dirty) return;
+    // Armed until the user leaves the field or commits it by hand, and dropped
+    // by the next redraw, so it never fires on a band that is being replaced.
+    this.#bandBlur = new AbortController();
+    const { signal } = this.#bandBlur;
+    field.addEventListener("change", () => this.#bandBlur?.abort(), { once: true, signal });
     field.addEventListener("blur", () => {
       if (field.value === field.defaultValue) return;
       const Change = field.ownerDocument.defaultView?.Event ?? Event;
       field.dispatchEvent(new Change("change", { bubbles: true }));
-    }, { once: true });
+    }, { once: true, signal });
   }
 
   /**
