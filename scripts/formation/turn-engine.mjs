@@ -16,7 +16,7 @@ import {
   WINDED_EFFECT_NAME,
 } from "./constants.mjs";
 import { roundSeconds, roundsPerTurn, turnSeconds, turnsPerDay } from "../lib/time-unit.mjs";
-import { effectiveSpeed, formationHasLight, getMemberActor, getFormation, isDown, isHurried, realMembers, updateFormation } from "./formation-model.mjs";
+import { effectiveSpeed, formationHasLight, getMemberActor, getFormation, isDown, isHurried, mouthsOf, realMembers, updateFormation } from "./formation-model.mjs";
 import { hasCapability } from "./ability-bridge.mjs";
 import { feetPerTurn, settlementOf } from "./settlement.mjs";
 import { cityTurnCompleted, creditHoledUpDays } from "./settlement-turn.mjs";
@@ -24,8 +24,9 @@ import { sceneBlockFeet } from "../battlemap/scene-setup.mjs";
 import { roadDistance } from "../battlemap/roads.mjs";
 import { feetPerUnit, isExpeditionScale, sceneFeetPerCell, sceneMilesPerCell } from "../lib/distance-units.mjs";
 import { lightFigures, prepareToLight } from "../lib/light.mjs";
-import { EPSILON } from "./provisions.mjs";
-import { fedPartOf, markFed, spendFood } from "./provision-spend.mjs";
+import { EPSILON, tidy } from "./provisions.mjs";
+import { fedPartOf, markFed, spendFood, spendShares } from "./provision-spend.mjs";
+import { isGroupActor } from "../lib/group-logic.mjs";
 import { citeOf } from "../lib/tables.mjs";
 import { tokenCentre } from "../lib/token-centre.mjs";
 import { equipForLight } from "./judge-override.mjs";
@@ -287,40 +288,66 @@ export async function encounterCheck(formation, { manual = false, params = null 
 /* -------------------------------------------- */
 
 /**
- * Spend one day of food per member through `spendFood`, the consumer End day
- * shares, and report who ate what and who is out. Every member it spent
- * anything for, a whole day or part, is marked with the formation, its End-day
- * counter and the days given (`FED_FLAG`), so End day, which spends for the same
- * day, counts what the press gave and does not feed them again. A member the
- * press gave nothing keeps whatever mark they had. A press again on the same day
+ * Spend one day of food per mouth (`mouthsOf`) through `spendFood`, the
+ * consumer End day shares, and report who ate what and who is out. A dead
+ * member, a vehicle and an empty stack are no mouth and are not listed. An
+ * individual eats from their own pack. A stack eats by its living bodies and
+ * has no pack (its sheet takes coin only): what its bodies are owed is drawn by
+ * `spendShares` from the packs this press covers, after the individuals have
+ * eaten. Every row it spent anything for, a whole day or part, is marked with
+ * the formation, its End-day counter and the days given (`FED_FLAG`; a stack's
+ * is the share of its day each body had), so End day, which spends for the
+ * same day, counts what the press gave and does not feed them again. A row the
+ * press gave nothing keeps whatever mark it had. A press again on the same day
  * for the same formation tops up: it asks only for the days the mark says are
- * still owed, adds what it spent to the mark, and lists a member already given a
+ * still owed, adds what it spent to the mark, and lists a row already given a
  * whole day as already fed. Only food is spent, never hunted game, and never an
  * item with no size.
  *
  * `only` is a predicate over a member's actor: one it refuses is neither fed
- * nor reported, so a seat feeds just the members whose packs it may write.
+ * nor reported nor drawn on, so a seat feeds just the members whose packs it
+ * may write.
  */
 export async function consumeRations(formation, { only = null } = {}) {
   const fed = [];
   const hungry = [];
   const already = [];
-  for (const member of formation.members) {
-    const actor = getMemberActor(member);
-    if (!actor) continue;
-    if (only && !only(actor)) continue;
-    const part = fedPartOf(actor, formation);
-    if (part >= 1 - EPSILON) {
+  // The rows this seat may write; the packs of every one of them are drawn on.
+  const pool = mouthsOf(formation).rows.filter((r) => r.actor && (!only || only(r.actor)));
+  const parts = pool.map((r) => fedPartOf(r.actor, formation));
+  const owes = pool.map(() => 0);
+  for (const [i, { actor, bodies }] of pool.entries()) {
+    if (!bodies) continue;
+    if (parts[i] >= 1 - EPSILON) {
       already.push(actor.name);
       continue;
     }
-    const got = await spendFood(actor, 1 - part);
+    if (isGroupActor(actor)) {
+      owes[i] = tidy(bodies * (1 - parts[i]));
+      continue;
+    }
+    const got = await spendFood(actor, 1 - parts[i]);
     if (got.spent > EPSILON) {
       const ration = got.from.map((f) => (f.perUnit > 1 ? `${f.name} (${f.eaten || f.perUnit}/${f.perUnit})` : f.name));
       fed.push({ name: actor.name, ration: ration.join(", ") });
-      await markFed(actor, formation, part + got.spent);
+      await markFed(actor, formation, parts[i] + got.spent);
     }
     if (got.short > EPSILON) hungry.push(actor.name);
+  }
+  if (owes.some((n) => n > 0)) {
+    const drawn = await spendShares(pool.map((r) => r.actor), owes, (actor, days) => spendFood(actor, days));
+    for (const [i, { actor, bodies }] of pool.entries()) {
+      if (!(owes[i] > 0)) continue;
+      if (drawn[i].days > EPSILON) {
+        const days = (n) => String(Math.round(n * 100) / 100);
+        fed.push({
+          name: loc("chat.rationsStack", { name: actor.name, n: bodies }),
+          ration: drawn[i].from.map((f) => loc("chat.rationsFrom", { item: f.name, owner: f.owner, days: days(f.days) })).join("; "),
+        });
+        await markFed(actor, formation, parts[i] + (drawn[i].days / bodies));
+      }
+      if (drawn[i].short > EPSILON) hungry.push(actor.name);
+    }
   }
   let content = `<div class="acks-formation-card"><strong>${foundry.utils.escapeHTML(formation.name)}</strong> — ${loc("chat.rationsTitle")}<ul>`;
   for (const f of fed) content += `<li>${foundry.utils.escapeHTML(f.name)}: ${foundry.utils.escapeHTML(f.ration)}</li>`;

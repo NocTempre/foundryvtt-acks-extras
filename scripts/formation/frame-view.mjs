@@ -166,6 +166,19 @@ function railCell({ name, reading, press = null, parts = "", ...cell }) {
 /** The heads' parts: the bodies the order counts over the places it lays out, a stack counting the bodies it holds. */
 const headsParts = (view, headcount) => loc("tip.heads", { heads: headcount, rows: (view.members ?? []).filter((m) => !m.blank).length });
 
+/**
+ * The Mouths cell's parts: the members that eat, a stack with the bodies it
+ * holds, then who is not counted (the dead, a vehicle, an empty stack).
+ * @param {{total: number, rows: Array<{name: string, bodies: number, stack: boolean}>}} mouths  `strip.supplies.mouths`
+ */
+function mouthsParts({ total, rows }) {
+  const eating = rows.filter((r) => r.bodies > 0)
+    .map((r) => (r.stack ? loc("figure.mouthsStack", { name: r.name, n: r.bodies }) : loc("figure.mouthsPart", { name: r.name })));
+  const out = rows.filter((r) => r.bodies === 0 && r.name).map((r) => r.name);
+  const tip = loc("figure.mouthsTip", { total, parts: eating.join(", ") });
+  return out.length ? `${tip}\n${loc("figure.mouthsOut", { names: out.join(", ") })}` : tip;
+}
+
 /** A press carried where `can` holds; a seat that cannot make it keeps the cell's reading alone. */
 const pressIf = (can, action, press) => (can ? { action, press } : {});
 
@@ -198,13 +211,15 @@ function figureCells(view, { seat, headcount, hitPoints, clockTime }) {
     ...pressIf(seat.ownsMember, "consumeRations", loc(seat.isGM ? "presses.ration" : "presses.rationOwned")),
   });
 
+  // Who eats is `mouthsOf`, the count the Supplies figure divides by; the heads chip and the Order head keep the muster.
+  const eaters = stock.mouths ?? null;
   const mouths = railCell({
     key: "mouths",
     icon: "fa-solid fa-users",
     name: loc("figure.mouths"),
-    reading: String(headcount),
-    sub: String(headcount),
-    parts: headsParts(view, headcount),
+    reading: String(eaters?.total ?? headcount),
+    sub: String(eaters?.total ?? headcount),
+    parts: eaters ? mouthsParts(eaters) : headsParts(view, headcount),
     action: "goTab",
     tab: "order",
     press: loc("presses.roster"),

@@ -19,7 +19,8 @@ import { EPSILON, figureOf, flagOf, isFoundWater, provisionOf, tidy } from "./pr
 /**
  * The actor flag recording what the Supplies press gave a member:
  * `{formation, day, days}`, the formation's id, its End-day counter (`fedDayOf`)
- * and the days of food spent, up to one. Read it through `fedPartOf`.
+ * and the days of food spent, up to one. A stack's `days` is the share of its
+ * day that each of its bodies has had. Read it through `fedPartOf`.
  */
 export const FED_FLAG = "fedOn";
 

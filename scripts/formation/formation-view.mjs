@@ -27,6 +27,7 @@ import {
   getMemberActor,
   isSummonMember,
   mapperMembers,
+  mouthsOf,
   realMembers,
   getPartyScene,
   getPartyToken,
@@ -95,6 +96,7 @@ import { buildMemberConveyance, buildMovementView, paceSetterNote } from "./move
 import { darkSightTip, encFigureOf, encTip, loadedCarrier, speedTip, trainPaceTip, trainStationsTip } from "./order-tips.mjs";
 import { holdOf } from "../vehicles/hold.mjs";
 import { citeOf } from "../lib/tables.mjs";
+import { isGroupActor } from "../lib/group-logic.mjs";
 import {
   CLIMATES,
   CONDITIONS,
@@ -1037,6 +1039,7 @@ export function buildStripView(formation, speed, travelView = null) {
 
   const own = tv.camp ? null : campSupplies(formation, t);
   const stock = own ?? { forecast: tv.camp.forecast, short: tv.camp.short };
+  const mouths = own ? mouthsView(own.mouths) : tv.camp.mouthsView;
   const tips = own ? supplyTips(own) : tv.camp;
   const strip = {
     mode,
@@ -1056,6 +1059,8 @@ export function buildStripView(formation, speed, travelView = null) {
       foodDays: stock.forecast.foodDays,
       waterDays: stock.forecast.waterDays,
       short: stock.short,
+      // Who eats: the total both figures divide by and the Mouths cell reads, with a row per member.
+      mouths,
       // The packs' parts, one line per item carried, for the rail cell's tooltip.
       tip: [tips.foodTip, tips.waterTip].filter(Boolean).join("\n"),
     },
@@ -1422,16 +1427,19 @@ function buildSettlementView(formation, t) {
 
 /**
  * What the packs hold against the mouths in the order: the forecast the camp
- * block and the strip both print, read by the SAME reader the provisioning uses
- * so the forecast and the meal can never disagree about what is carried.
+ * block and the strip both print, read by the SAME readers the provisioning
+ * uses (`foodDaysOf`, `mouthsOf`) so the forecast and the meal can never
+ * disagree about what is carried or who eats it. `actors` is every member's,
+ * since every pack feeds the order; `mouths` is `mouthsOf`, whose total the
+ * forecast and both tips divide by, as the Mouths cell does.
  */
 function campSupplies(formation, t) {
-  const actors = realMembers(formation ?? {}).map(getMemberActor).filter(Boolean);
-  const mouths = actors.length;
+  const mouths = mouthsOf(formation ?? {});
+  const actors = mouths.rows.map((r) => r.actor).filter(Boolean);
   const food = actors.reduce((n, a) => n + foodDaysOf(a), 0);
   const water = actors.reduce((n, a) => n + waterDaysOf(a), 0);
   const burden = heatBurden({ band: t.weather?.temperature ?? "" });
-  const forecast = provisionForecast({ mouths, food, water, waterNeed: burden.waterNeed });
+  const forecast = provisionForecast({ mouths: mouths.rows.map((r) => r.bodies), food, water, waterNeed: burden.waterNeed });
   return {
     actors,
     mouths,
@@ -1507,10 +1515,20 @@ function supplyTips({ actors, mouths, burden, forecast }) {
   const food = actors.reduce((n, a) => n + foodDaysOf(a), 0);
   const water = actors.reduce((n, a) => n + waterDaysOf(a), 0);
   return {
-    foodTip: provisionTip("food", actors, { figure: forecast.foodDays, pooled: food, mouths }),
-    waterTip: provisionTip("water", actors, { figure: forecast.waterDays, pooled: water, mouths, need: burden.waterNeed }),
+    foodTip: provisionTip("food", actors, { figure: forecast.foodDays, pooled: food, mouths: mouths.total }),
+    waterTip: provisionTip("water", actors, { figure: forecast.waterDays, pooled: water, mouths: mouths.total, need: burden.waterNeed }),
   };
 }
+
+/**
+ * The mouths as a view carries them, with no document in it: `{total, rows}`,
+ * a row `{name, bodies, stack}` for every member `mouthsOf` read, those that
+ * eat none (the dead, a vehicle, an empty stack) included at zero.
+ */
+const mouthsView = ({ total, rows }) => ({
+  total,
+  rows: rows.map((r) => ({ name: r.actor?.name ?? "", bodies: r.bodies, stack: isGroupActor(r.actor) })),
+});
 
 /** The rungs of a ladder as `<option>` rows, the member's own marked selected. */
 const rungOptions = (rungs, current) => Object.entries(rungs).map(([value, { label }]) => ({
@@ -1527,6 +1545,7 @@ const rungOptions = (rungs, current) => Object.entries(rungs).map(([value, { lab
  * built only from it.
  *
  * `foodTip` and `waterTip` are the parts of the two figures (`provisionTip`).
+ * `mouths` is the total both divide by (`mouthsOf`), `mouthsView` its rows.
  * `vessels` is a row per water vessel a member carries, as `provisionOf` reads
  * it, found water left out since it is no container; `canRefill` says this seat owns at least one member, whose vessels the
  * Refill press fills. `members` is every member's hunger and thirst rung, the
@@ -1636,7 +1655,8 @@ function buildCampView(formation, t, milesPerDay = 0, stock = null) {
   }
 
   return {
-    mouths,
+    mouths: mouths.total,
+    mouthsView: mouthsView(mouths),
     forecast,
     waterNeed: burden.waterNeed,
     thirstyWeather: burden.waterNeed > 1,

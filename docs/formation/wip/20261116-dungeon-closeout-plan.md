@@ -580,27 +580,6 @@ none of them again. The UI slices are §10's findings.
 |---|---|---|---|---|---|
 | S25 | topic | implementer | Damage on a narrow or precarious path: a save, or a fall. | B9 | nothing |
 
-### Phase 3b: the party sheet in dungeon mode
-
-Added on OQ7's answer; §10's wider pass is its findings. It runs after Phase 3
-and before Phase 4, as a clean session of its own, and asks nothing of the
-owner at its start. Every slice shares `formation-view.mjs`, `lang/en.json`,
-`party-actor.mjs` or `styles/formation.css` with another, with S7 and S8, and
-with U2, so they run one after another in this order. All are surfaces already
-shipped, so all are `main`'s tree. Before its first slice the session
-registers Frame 2 on the bug-intake ledger, source
-`tooltip:2026-11-16`: a figure whose tooltip cannot be written yet.
-
-Nothing in the wider pass was seen live. This phase's walk, and Phase 3c's, is
-§10's two "Only a live look settles" lists for the surfaces its slices
-touched, hovered figure by figure against the pages they name, with a real
-player seat wherever a finding names one; what the walk settles goes into
-`docs/formation/TESTING.md` with the slice.
-
-| Id | Tree | Agent | Scope | Closes | Blocked on |
-|---|---|---|---|---|---|
-| U6 | `main` | architect, then implementer | Which count a stack eats by, read from the page (`rules-lookup.md`); then `campSupplies`, `consumeRations` and `provisions.mjs` agree with the Mouths cell, and the cell's tooltip lists parts that give the figure. A page that does not settle it is the owner's question, put once. | §10 Frame 2 | the ruling |
-
 ### Phase 3c: the other dungeon windows
 
 Also added on OQ7's answer, after Phase 3b and before Phase 4, a clean session
@@ -749,12 +728,6 @@ the Sightings day log and the Judge tab's five journey sections
 (`travel.isJourney`); the frame's territory, following and astray chips, its
 day, hex and season, the journey bar, the hours to dusk, the blocks per turn
 and the journey tools (journey or settlement branches).
-
-#### Frame
-
-| # | What | Where | Severity | Fix |
-|---|---|---|---|---|
-| 2 | The Supplies figure counts one mouth per member actor (`campSupplies`, as `consumeRations` does) and the Mouths cell beside it reads `partyHeadcount`, which counts a stack's bodies. With a stack in the party the two disagree and no tooltip can list parts that give both | `formation-view.mjs` `campSupplies`; `figureCells` | degrades | U6 |
 
 The tab row, and the Sightings and Judge tabs as dungeon mode renders them,
 have no finding.
@@ -945,8 +918,6 @@ history at 53dff726.
 ### Carried from the results
 
 **Status as of 2026-11-28:**
-- Landed: S1 to S9, S11 to S20, S24, S25, U0 to U5, U7 to U16, U18 to U20 and §7's rows 2 to 6 and 8 to 10.
-- Not started: §7 row 7, U6, U17, S21 to S23, S27, S28.
 
 **Owner words that rule, and are in no DECISIONS file.**
 - 2026-11-17, OQ1, OQ8, OQ9, OQ10: "1a 8a 9a 10b". OQ1 (a): the Judge picks an

@@ -261,54 +261,81 @@ export const SHARE_POLICIES = Object.freeze({
 /** The world setting naming the policy. */
 export const SETTING_SHARE_POLICY = "provisionSharing";
 
+/** The share of a full day's need a dealt level stands for. */
+export const LEVEL_SHARE = Object.freeze({ full: 1, half: 0.5, none: 0 });
+
 /**
- * Deal `supply` days of one provision across `mouths`.
+ * The bodies each row of the order stands for, as `dealProvisions` and its
+ * callers take them: a number is that many rows of one body each, a list is the
+ * bodies of each row (a stack of several, a row of none). Whole, never negative.
+ */
+const bodiesOf = (mouths) => (Array.isArray(mouths)
+  ? mouths.map((n) => Math.max(0, Math.floor(Number(n) || 0)))
+  : Array(Math.max(0, Math.floor(Number(mouths) || 0))).fill(1));
+
+/** The bodies a `bodiesOf` list adds to. */
+const sumOf = (rows) => rows.reduce((n, b) => n + b, 0);
+
+/**
+ * Deal `supply` days of one provision across `mouths`: a number of single
+ * bodies, or the bodies each row of the order stands for (`bodiesOf`).
  *
- * Returns a ration level per mouth in the order given, plus what the pool has
+ * Returns a ration level per row in the order given, plus what the pool has
  * left. Levels are survival's own vocabulary, so the result feeds straight into
- * `advanceSurvival`. `even` deals full, half or nothing, the ladder's three
- * levels. A pool within `EPSILON` of a need meets it, so five fifths of a day
- * are a whole day.
+ * `advanceSurvival`. A pool within `EPSILON` of a need meets it, so five fifths
+ * of a day are a whole day. A short pool is shared by the policy. `even` deals
+ * every row the same full, half or nothing, the ladder's three levels.
+ * `triage` goes down the rows in order and feeds each at its bodies times the
+ * need: a row the pool covers takes full, one it cannot cover takes the level
+ * its share reaches, rounded down to half or nothing (a single body takes full
+ * or nothing), spends what that level stands for and passes the rest on.
+ * `fed` is the bodies the levels stand for.
  */
 export function dealProvisions({ mouths = 0, supply = 0, policy = "even", need = 1 } = {}) {
-  const n = Math.max(0, Math.floor(Number(mouths) || 0));
+  const rows = bodiesOf(mouths);
+  const total = sumOf(rows);
   const have = tidy(Math.max(0, Number(supply) || 0));
-  if (!n) return { levels: [], remaining: have, short: false };
+  if (!total) return { levels: rows.map(() => "full"), remaining: have, short: false };
 
-  // `need` is what ONE mouth costs today.
+  // `need` is what ONE body costs today.
   const per = Number(need) > 0 ? Number(need) : 1;
-  const wanted = n * per;
+  const wanted = total * per;
 
   if (have >= wanted - EPSILON) {
-    return { levels: Array(n).fill("full"), remaining: tidy(Math.max(0, have - wanted)), short: false };
+    return { levels: rows.map(() => "full"), remaining: tidy(Math.max(0, have - wanted)), short: false };
   }
 
   if (policy === "triage") {
-    // Feed as many as can be fed properly; the rest get nothing.
-    const fed = Math.floor(have / per + EPSILON);
-    const levels = Array.from({ length: n }, (_, i) => (i < fed ? "full" : "none"));
-    return { levels, remaining: tidy(Math.max(0, have - (fed * per))), short: true, fed };
+    let pool = have;
+    let fed = 0;
+    const levels = rows.map((bodies) => {
+      const cost = bodies * per;
+      let level = "none";
+      if (pool >= cost - EPSILON) level = "full";
+      else if (bodies > 1 && pool / cost >= 0.5 - EPSILON) level = "half";
+      pool = tidy(Math.max(0, pool - (cost * LEVEL_SHARE[level])));
+      fed += bodies * LEVEL_SHARE[level];
+      return level;
+    });
+    return { levels, remaining: pool, short: true, fed };
   }
 
   // Even: everyone takes the same cut, rounded DOWN to a level the ladder recognises.
-  const each = have / n / per;
+  const each = have / total / per;
   const level = each >= 1 - EPSILON ? "full" : each >= 0.5 - EPSILON ? "half" : "none";
   const spent = level === "full" ? wanted : level === "half" ? wanted * 0.5 : 0;
-  return { levels: Array(n).fill(level), remaining: tidy(Math.max(0, have - spent)), short: true, level };
+  return { levels: rows.map(() => level), remaining: tidy(Math.max(0, have - spent)), short: true, level };
 }
-
-/** The share of a full day's need a dealt level stands for. */
-export const LEVEL_SHARE = Object.freeze({ full: 1, half: 0.5, none: 0 });
 
 /**
  * A day's provisioning for the whole order, both provisions at once.
  *
  * Food and water are dealt independently, each with its own pool and shortfall.
- * `foodMouths` is how many of the `mouths` are dealt food (all, by default);
- * the rest were fed already and take no share of it. `food.levels` is then for
- * those mouths only, in order, while `water.levels` is for all of them;
- * `meals` pairs the two lists by position, so it is by mouth only where every
- * mouth is dealt food.
+ * `mouths` and `foodMouths` are as `dealProvisions` takes them; `foodMouths` is
+ * the rows dealt food (all, by default), the rest were fed already and take no
+ * share of it. `food.levels` is then for those rows only, in order, while
+ * `water.levels` is for all of them; `meals` pairs the two lists by position,
+ * so it is by row only where every row is dealt food.
  */
 export function provisionDay({ mouths = 0, foodMouths = mouths, food = 0, water = 0, policy = "even", waterNeed = 1 } = {}) {
   const f = dealProvisions({ mouths: foodMouths, supply: food, policy });
@@ -325,10 +352,12 @@ export function provisionDay({ mouths = 0, foodMouths = mouths, food = 0, water 
 
 /**
  * How many days the order's food and water cover, for the forecast: whole days,
- * a pool within `EPSILON` of a whole day counting as it.
+ * a pool within `EPSILON` of a whole day counting as it. `mouths` is as
+ * `dealProvisions` takes it; the figure the forecast carries back is the
+ * bodies' total.
  */
 export function provisionForecast({ mouths = 0, food = 0, water = 0, waterNeed = 1 } = {}) {
-  const n = Math.max(0, Math.floor(Number(mouths) || 0));
+  const n = sumOf(bodiesOf(mouths));
   const per = Number(waterNeed) > 0 ? Number(waterNeed) : 1;
   return {
     mouths: n,

@@ -1053,3 +1053,16 @@ Supersedes in part "The Camp's rung menus set a ladder by hand" (2026-11-27), wh
 **Rejected.** Equipment extending `locks.mjs` to wall doors. A key matched by type or by a guessed name. A key listed only where the member holds it. Listing a door by the nearest point of its wall, which lands on the shared end of the wall beside it.
 
 **Cost.** A key opens a jammed lock, since the table's key does not pick it (the owner may rule otherwise). A partner's crowbar is not known at the lock, so a pair whose partner's crowbar term is not imported still reaches the card as "Not done". A container's pick still rolls its first throw and ignores method and jam.
+
+## 2026-11-28 — A stack eats by its living bodies, and one count says so everywhere
+
+**Ruled.** The ration is per head for adventurers and other humanoid creatures (RR p. 276, RR p. 321, JJ p. 470), and the day's procedure marks it per creature (JJ p. 38 on land, JJ p. 70 at sea). No page gives a stack one mouth, so a stack eats by the living bodies it holds.
+- `formation-model.mjs` `mouthsOf` is the one count: a stack is `cellBodies`, a person one body or none once dead (a stack's dead are already out), a vehicle or a member whose actor is gone none. Henchmen, hirelings, crew and passengers are one each (RR p. 166, 316, 381). `partyHeadcount` stays the muster the heads chip and the Order head read.
+- The Supplies figure, both Camp tips, the Mouths cell, the Supplies press (`consumeRations`) and End day (`runProvisionDay`) all read it. `provisions.mjs` deals by the bodies of each row: `even` one level for all, `triage` down the rows in order, a row the pool cannot cover whole taking the level its share reaches (a single body full or none) and passing the rest on.
+- A stack has no pack (its sheet takes coin only), so the press draws what its bodies are owed with `spendShares` from the packs it covers, after the individuals have eaten, and a stack's `fedOn` mark is the share of its day each body had. A dead member's, a wagon's and a mule's packs stay in the pool. A stack's unsized-goods test reads the whole order's.
+- A mount keeps one mouth until its override is built (ROADMAP, "An "Eats as" override"). Their own food and water by kind (RR p. 276, 277) stay blank: `animalNeeds` has no runtime caller and nothing writes `extras.feed`.
+- **Open, put once:** a creature neither humanoid nor animal (undead, a construct, a monstrosity) is not settled by a page. Recommended: one per living body as now, with the override. The alternative is none until a hand sets it.
+
+**Rejected.** A Mouths cell of one per row, which contradicts the pages. Expanding bodies into single mouths and slicing the levels back, which spends food a stack's ladder cannot show. Half a warband fed on one ladder. Leaving animals out with no control to put them back. A zero read from army Supply Cost (RR p. 450, MM p. 359): a different procedure, and the importer stores its "None" as no value.
+
+**Cost.** A stack walks one ladder and takes one toll for all its bodies. Where a stack's owner does not own a carrier, the press cannot feed it, and says so.

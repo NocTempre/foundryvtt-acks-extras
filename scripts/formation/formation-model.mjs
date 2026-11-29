@@ -722,6 +722,28 @@ export function partyHeadcount(formation) {
 }
 
 /**
+ * The mouths the order feeds: `{total, rows: [{member, actor, bodies}]}`, a row
+ * for every real member and `total` the bodies they add to. A stack eats by the
+ * living bodies it holds (`cellBodies`), a person is one body, or none once
+ * dead (a stack's dead are already out of its count), and a vehicle or a member
+ * whose actor is gone eats none. Any other member, a mount for one, stays one
+ * body. The one count the Supplies figure, the Mouths cell, the Supplies press
+ * and End day agree on; `partyHeadcount` is the muster, which counts a dead
+ * member and a vehicle as a body each.
+ */
+export function mouthsOf(formation) {
+  const rows = realMembers(formation).map((member) => {
+    const actor = getMemberActor(member);
+    let bodies = 1;
+    if (!actor || actor.type === VEHICLE_TYPE) bodies = 0;
+    else if (isGroupActor(actor)) bodies = cellBodies(member);
+    else if (isPerson(actor) && isDead(actor, member)) bodies = 0;
+    return { member, actor, bodies };
+  });
+  return { total: rows.reduce((n, r) => n + r.bodies, 0), rows };
+}
+
+/**
  * The token holding an unlinked member's own state: the live token while they
  * are deployed, else the token stashed when they formed up. Null for a linked
  * member, and for one who never had a token — their state is the world

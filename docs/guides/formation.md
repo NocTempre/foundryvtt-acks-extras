@@ -63,10 +63,10 @@ the same cells in every mode:
   against magic, which decides whether each member's bonuses against magic
   count.
 - **The figures**: hit points (how many are hurt), supplies (days of food and
-  water), mouths, pace and light, each read the way the mode reads it. Press
-  hit points to adjust them, supplies to ration, and pace to switch between
-  careful and hurried (on a journey, to open Movement); mouths and light open
-  the marching order and the kit.
+  water), mouths (who eats), pace and light, each read the way the mode reads
+  it. Press hit points to adjust them, supplies to ration, and pace to switch
+  between careful and hurried (on a journey, to open Movement); mouths and light
+  open the marching order and the kit.
 - **The quick tools**: the encounter throw, the party's checks, a search, the
   pause and experience.
 - **The reading**: the mode, and on a journey the day, the hex and the season;
@@ -428,32 +428,31 @@ the party has not.
 ### The camp
 
 The **Camp** section, after Day on the Wilderness tab, is what the party is
-living on: how many days of food and
-water the packs hold across everyone in the order, and who is going short.
-Food and water are **pooled** — one member's rations feed the whole order —
-and dealt by a policy you choose in Game Settings (**How a short day is
-shared**): evenly, so everyone
-goes equally short, or by triage, so as many as possible eat properly. The
-strip shows the days of food and water to the players too.
+living on: how many days of food and water the packs hold across the mouths in
+the order, and who is going short. Food and water are **pooled** — one
+member's rations feed the whole order — and dealt by a policy you choose in
+Game Settings (**How a short day is shared**): evenly, so everyone goes
+equally short, or by triage, so as many as possible eat properly. The strip
+shows the days of food and water to the players too.
 
 ![](../releases/v11.4.0/formation-camp-section.png)
 
 *The Camp section: the days of food and water, the hours in the weather with
 At a fire and Got wet, and the three declarations.*
 
-**End day** spends what it deals. Each member's share comes out of their own
-pack first and then out of the rest of the order's, in the order of the
-marching grid. Food leaves a pack as units: a ration worth several days is
-eaten a day at a time, and an emptied stack stays on the sheet at zero. Water
-leaves the vessels: each keeps what is left in it, an emptied vessel stays in
-the pack, and the days of water in the Camp section are what the vessels hold
-now. What is left in a vessel can be typed on the item (the **Left, days**
-field under **Provision** on its **Details** tab). Water found by foraging
-is added to what is left in the item it lands in. The **Supplies**
-press and End day spend through one routine and the press marks the member it
-fed, so a member the press fed for the day is not fed again when you end it
-(Actors sidebar tab → a party actor → its sheet → the Supplies press in the
-frame, or **End day** on the Wilderness tab).
+**End day** spends what it deals. Each mouth's share comes out of its own pack
+first (a stack has none), then out of the rest of the order's in marching-grid
+order. Food leaves a pack as units: a ration worth several days is eaten a day
+at a time, and an emptied stack stays on the sheet at zero. Water leaves the
+vessels: each keeps what is left in it, an emptied vessel stays in the pack,
+and the days of water in the Camp section are what the vessels hold now. What
+is left in a vessel can be typed on the item (the **Left, days** field under
+**Provision** on its **Details** tab). Water found by foraging is added to
+what is left in the item it lands in. The **Supplies** press and End day spend
+through one routine and the press marks the member or stack it fed, so one the
+press fed for the day is not fed again when you end it (Actors sidebar tab → a
+party actor → its sheet → the Supplies press in the frame, or **End day** on
+the Wilderness tab).
 
 A member short of a day who carries food or water that has no size has that
 ladder left as it was, not advanced: **The weather's toll** card names them, the

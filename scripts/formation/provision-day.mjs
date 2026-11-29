@@ -15,7 +15,8 @@
  * Only the journey calls this; a dungeon delve keeps its own ration bookkeeping.
  */
 import { MODULE_ID, WATER_PATTERN } from "./constants.mjs";
-import { getMemberActor, hasAbility, patchFormation, realMembers } from "./formation-model.mjs";
+import { getMemberActor, hasAbility, mouthsOf, patchFormation, realMembers } from "./formation-model.mjs";
+import { isGroupActor } from "../lib/group-logic.mjs";
 import {
   EPSILON, LEVEL_SHARE, SETTING_SHARE_POLICY, daysCarried, dealProvisions, provisionDay, provisionOf, tidy, unsizedProvisions,
 } from "./provisions.mjs";
@@ -294,23 +295,27 @@ async function walkExposure(state, { hours, band, protectedFrom, atHeatSource, w
  * Feed the order for one day, spend what was dealt and walk every ladder one
  * step.
  *
- * The pool is every member's sized food and water. It is dealt under the
- * sharing policy, then taken out of the packs through `spendShares`: each
- * member's share from their own pack first, then from the rest of the order's,
- * in member order, so the food and water spent are what was dealt. What the
- * Supplies press gave a member for the day being ended is read through
- * `fedPartOf`, which counts a mark only for this formation and this End-day
- * counter. A member given a whole day is counted fed in full and neither dealt
- * nor spent for. A member given part of a day is dealt as any mouth, but is
- * spent for no more than the rest of the day, and the level their ladder walks
- * is the one the press's part and what End day spent together reach, so the
- * day's food is the press's part plus the spend, never more than one day.
- * A member dealt less than full of a kind while carrying an item of that kind
- * with no size has that ladder held: left as it was, and named on the card.
+ * The pool is every member's sized food and water, a dead member's, a wagon's
+ * and a mule's included. Mouths are `mouthsOf`: a stack is one row that eats by
+ * the living bodies it holds, a dead member, a vehicle and an empty stack are
+ * rows of none and take no meal, ladder or toll. The pool is dealt under the
+ * sharing policy, a row at its bodies, then taken out of the packs through
+ * `spendShares`: each row's share from its own pack first (a stack has none),
+ * then from the rest of the order's, in member order, so the food and water
+ * spent are what was dealt. What the Supplies press gave a row for the day being
+ * ended is read through `fedPartOf`, which counts a mark only for this
+ * formation and this End-day counter. A row given a whole day is counted fed in
+ * full and neither dealt nor spent for. A row given part of a day is dealt as
+ * any mouth, but is spent for no more than the rest of the day, and the level
+ * its ladder walks is the one the press's part and what End day spent together
+ * reach, so the day's food is the press's part plus the spend, never more than
+ * one day. A row dealt less than full of a kind while carrying an item of that
+ * kind with no size has that ladder held: left as it was, and named on the card.
+ * A stack carries no goods, so its test reads the unsized items across the
+ * whole order.
  *
- * Returns a per-member report: what they got, what was drawn for them, where
- * it left them, and what it cost. Nothing is written when there is nobody to
- * feed.
+ * Returns a per-row report: what it got, what was drawn for it, where it left
+ * it, and what it cost. Nothing is written when there is nobody to feed.
  *
  * @returns {Promise<object|null>} `{report, weatherRuns, short, food, water,
  *   pooled, spent: {food, water}, exposure}`; `spent` is the days drawn, and
@@ -320,12 +325,13 @@ async function walkExposure(state, { hours, band, protectedFrom, atHeatSource, w
  */
 export async function runProvisionDay(formation) {
   if (!game.user?.isGM) return null;
-  const members = realMembers(formation ?? {});
-  const actors = members.map(getMemberActor).filter(Boolean);
-  if (!actors.length) return null;
+  const rows = mouthsOf(formation ?? {}).rows.filter((r) => r.actor);
+  const actors = rows.map((r) => r.actor);
+  const bodies = rows.map((r) => r.bodies);
+  if (!bodies.some((n) => n > 0)) return null;
 
   const travel = travelOf(formation);
-  // The days of food the press gave each member for the day being closed.
+  // The days of food the press gave each row for the day being closed.
   const given = actors.map((a) => fedPartOf(a, formation));
   const fedToday = given.map((part) => part >= 1 - EPSILON);
 
@@ -334,14 +340,15 @@ export async function runProvisionDay(formation) {
   // The band comes from the day's own weather.
   const burden = heatBurden({ band: travel.weather?.temperature ?? "" });
   const day = provisionDay({
-    mouths: actors.length,
-    foodMouths: fedToday.filter((fed) => !fed).length,
+    mouths: bodies,
+    foodMouths: bodies.filter((_, i) => !fedToday[i]),
     food, water, policy: policy(), waterNeed: burden.waterNeed,
   });
 
-  // A member fed a whole day is full and takes no share. One fed part of a day
+  // A row fed a whole day is full and takes no share. One fed part of a day
   // is dealt as any mouth, is spent for no more than the rest of the day, and
-  // takes the level the press's part and the share together reach.
+  // takes the level the press's part and the share together reach. A share is
+  // a body's, and a row owes it for each of its bodies.
   let nextFood = 0;
   const foodShares = [];
   const meals = actors.map((_, i) => {
@@ -352,7 +359,7 @@ export async function runProvisionDay(formation) {
       share = Math.min(LEVEL_SHARE[dealt], tidy(1 - given[i]));
       level = given[i] > EPSILON ? dealProvisions({ mouths: 1, supply: tidy(given[i] + share), policy: "even" }).levels[0] : dealt;
     }
-    foodShares.push(share);
+    foodShares.push(bodies[i] * share);
     return { food: level, water: day.water.levels[i] ?? "none" };
   });
 
@@ -362,7 +369,7 @@ export async function runProvisionDay(formation) {
     foodShares,
     (actor, days) => spendFood(actor, days, { kinds: FOOD_AND_GAME }),
   );
-  const waterDrawn = await spendShares(actors, meals.map((m) => LEVEL_SHARE[m.water] * burden.waterNeed), spendWater);
+  const waterDrawn = await spendShares(actors, meals.map((m, i) => bodies[i] * LEVEL_SHARE[m.water] * burden.waterNeed), spendWater);
   const sum = (rows) => tidy(rows.reduce((n, r) => n + r.days, 0));
 
   // The ladder is pure, so the dice are thrown here, one per body.
@@ -387,14 +394,19 @@ export async function runProvisionDay(formation) {
 
   const report = [];
   for (const [i, actor] of actors.entries()) {
+    // A row of no bodies eats nothing, so no ladder or toll is walked for it.
+    if (!bodies[i]) continue;
     const meal = meals[i];
     const before = survivalOf(actor.getFlag(MODULE_ID, SURVIVAL_FLAG) ?? freshSurvival());
     const thirstRoll = die ? (await new Roll(die).evaluate()).total : null;
     // A ladder short of its day, with food or water on the body that has no
-    // size, is held: the day it would count is not known.
+    // size, is held: the day it would count is not known. A stack carries no
+    // goods, so what it eats from is the whole order's.
     const held = {};
-    const foodUnsized = meal.food === "full" ? [] : unsizedNames(actor, FOOD_AND_GAME);
-    const waterUnsized = meal.water === "full" ? [] : unsizedNames(actor, "water");
+    const carriers = isGroupActor(actor) ? actors : [actor];
+    const unsized = (kinds) => carriers.flatMap((c) => unsizedNames(c, kinds));
+    const foodUnsized = meal.food === "full" ? [] : unsized(FOOD_AND_GAME);
+    const waterUnsized = meal.water === "full" ? [] : unsized("water");
     if (foodUnsized.length) held.food = foodUnsized;
     if (waterUnsized.length) held.water = waterUnsized;
     const step = advanceSurvival(before, {
