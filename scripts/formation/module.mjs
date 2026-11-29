@@ -171,6 +171,7 @@ import { TRAVEL_DOC, WEATHER_DOC } from "../vehicles/vehicle-speed.mjs";
 import { registerFormationRepairChecks } from "./repair-checks.mjs";
 import { endFallenSummon, registerPartyRoster } from "./party-roster.mjs";
 import { registerFormationActivities } from "./turn-plan.mjs";
+import { registerThrowActivities, registerThrowSocket } from "./turn-throw.mjs";
 import {
   clearStock, hexStockView, installHexStockCardActions, placeFromPoint, readStock, stockFromInputs, surveyHex, trueHexOf, writeStock,
 } from "./hex-stock-run.mjs";
@@ -195,6 +196,7 @@ Hooks.once("init", () => {
   registerPartyRoster();
   // On every client: a player's Turn plan column refuses from the same registrations the Judge's client locks by.
   registerFormationActivities();
+  registerThrowActivities();
   // A held condition (the mapper's Vulnerable, a crossing's) is the party sheet's to keep and refuses a hand-delete.
   registerManagedEffect(HELD_CONDITION_FLAG, "ACKS-FORMATION.heldCondition.owner");
   game.settings.register(MODULE_ID, "ownXpDealing", {
@@ -753,6 +755,7 @@ Hooks.once("ready", () => {
   registerLostSocket();
   registerRequestSocket();
   registerTrapZoneSocket();
+  registerThrowSocket();
   // Index the skill ladders the importer imported.
   initLadders();
   // A party holed up in a city has no movement to read, so its stay is

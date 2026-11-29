@@ -61,8 +61,11 @@ function checkRowFor({ roll, row }) {
   };
 }
 
-/** One member's row on the card, for an ability's own throw. */
-function rowFor(actor, item, ev) {
+/**
+ * One member's row on the card, for an ability's own throw as `evaluateThrow`
+ * answers it; the turn plan's ability throws print the same row.
+ */
+export function rowFor(actor, item, ev) {
   const label = [item.name, ev.roll.label].filter(Boolean).join(" — ");
   const row = { name: actor.name };
 

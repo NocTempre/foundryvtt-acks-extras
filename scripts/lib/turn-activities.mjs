@@ -81,6 +81,11 @@ const activities = new Map();
  *   plan entry being resolved, so a resolver can read who locked it (`entry.by`).
  * @param {boolean} [def.oncePerTurn] A member who already used this activity this
  *   turn is refused a second (`lockActivity`'s `usedThisTurn` says who did).
+ * @param {Array<(item: Item, roll: object, ctx: object) => boolean>} [def.covers]
+ *   Tests naming the ability throws that are already offered elsewhere on the
+ *   table, by this activity's own choices or by its feature's other surfaces.
+ *   A generic ability throw leaves out every throw any registration covers
+ *   (`isCoveredThrow`).
  * @returns {() => boolean} Unregisters this declaration; a no-op once another
  *   declaration has replaced it under the key.
  */
@@ -96,9 +101,29 @@ export function registerTurnActivity(def = {}) {
   if (def.blocked != null && typeof def.blocked !== "function") {
     throw new TypeError(`registerTurnActivity: activity "${key}" has a blocked that is not a function`);
   }
+  if (def.covers != null && (!Array.isArray(def.covers) || def.covers.some((test) => typeof test !== "function"))) {
+    throw new TypeError(`registerTurnActivity: activity "${key}" has a covers that is not a list of functions`);
+  }
   const stored = Object.freeze({ ...def, oncePerTurn: def.oncePerTurn === true });
   activities.set(key, stored);
   return () => (activities.get(key) === stored ? activities.delete(key) : false);
+}
+
+/**
+ * Whether some registered activity's `covers` names this ability throw. A test
+ * that throws counts as not naming it.
+ * @param {Item} item The ability holding the throw.
+ * @param {object} roll The throw.
+ * @param {object} [ctx] Passed to every test.
+ * @returns {boolean}
+ */
+export function isCoveredThrow(item, roll, ctx = {}) {
+  for (const def of activities.values()) {
+    for (const test of def.covers ?? []) {
+      if (safely(def, "covers", () => test(item, roll, ctx) === true, false)) return true;
+    }
+  }
+  return false;
 }
 
 /**

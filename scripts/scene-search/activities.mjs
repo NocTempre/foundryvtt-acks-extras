@@ -233,6 +233,7 @@ export function registerSceneActivities() {
       pace: name === LAYER.HASTY ? "hasty" : "methodical",
       length: name === LAYER.HASTY ? "round" : "turn",
       label: `${LANG_ACTIVITY}${name}`,
+      covers: [(item) => itemHasCapability(item, CAPABILITY.SEARCHING)],
       options: (_actor, ctx) => {
         const world = ctx?.formation ? readWorld(ctx.formation) : null;
         if (!world) return [];

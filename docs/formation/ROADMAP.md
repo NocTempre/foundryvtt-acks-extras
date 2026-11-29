@@ -268,8 +268,8 @@ a fight that is over").
 
 ## The turn plan
 
-Magic's cast, location's harvest and identification, and the abilities'
-generic throw register later slices on the turn plan.
+Magic's cast, and location's harvest and identification, register later
+slices on the turn plan.
 An activity's `length` is per activity, so a slice with round and timed
 options registers two keys (T-0487, re-cut 2026-11-28):
 
@@ -284,11 +284,6 @@ options registers two keys (T-0487, re-cut 2026-11-28):
   writes to an unlinked stashed member beyond hit points. No importer writes a
   spell's casting time.
 - *Harvest, identification and storage*: scene-search's (its ROADMAP, S7b).
-- *The generic ability throw* (`topic/turn-plan-throw`, `implementer`):
-  `abilityThrowRound` and `abilityThrow` over the held abilities' rolls that
-  carry a duration; a registration
-  gains an optional `covers` list so a roll formation or scene-search already
-  offers is left out.
 
 | Not built | What it is | What it needs first |
 |---|---|---|

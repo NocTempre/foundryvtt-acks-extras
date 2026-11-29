@@ -43,6 +43,7 @@ import { getFormation, getMemberActor, getPartyActor, isDown, isHurried, memberA
 import { PARTY_CHECKS, resolveCheck, rollPartyCheck } from "./party-rolls.mjs";
 import { advanceTurns, hasEndurance, postNotesCard } from "./turn-engine.mjs";
 import { attemptDisarm, disarmGate, disarmRefusal, knownPlacementsNear } from "./trap-zone.mjs";
+import { postThrowCard } from "./turn-throw.mjs";
 
 /** The party actor's flag holding the plan. */
 export const PLAN_FLAG = "turnPlan";
@@ -333,6 +334,7 @@ export async function resolvePlanTurn(formation, { resting = false } = {}) {
     flush: (groups) => flushGroups(getFormation(fid) ?? formation, groups),
   });
   await postUnresolved(formation, outcome.results);
+  await postThrowCard(formation, outcome.results);
   return { ...outcome, round };
 }
 
@@ -365,6 +367,7 @@ export async function resolvePlanRound(formation) {
     flush: (groups) => flushGroups(current(), groups),
   });
   await postUnresolved(formation, outcome.results);
+  await postThrowCard(formation, outcome.results);
   return outcome;
 }
 
@@ -536,6 +539,8 @@ export function planView(formation) {
     const { state } = memberState(formation, member.actorId);
     const blockId = memberBlock(state);
     const entry = plan[member.actorId] ?? null;
+    let offeredRows = null;
+    const offered = () => (offeredRows ??= offeredActivities(actor, { ...ctx, member }));
     const view = {
       actorId: member.actorId,
       name: actor?.name ?? game.i18n.localize("ACKS-FORMATION.app.missingActor"),
@@ -547,8 +552,10 @@ export function planView(formation) {
     if (entry) {
       const done = entry.resolvedTurn != null;
       const by = entry.by ? game.users.get(entry.by)?.name ?? "" : "";
+      const chosen = actor ? offered().find((row) => row.key === entry.key && (row.option?.id ?? "") === (entry.option ?? "")) : null;
       view.entry = {
-        label: activityLabel(entry.key),
+        // A choice that carries a tip of its own (an ability throw) is named by its option; the others by their activity.
+        label: chosen?.option?.tip ? optionLabel(chosen) : activityLabel(entry.key),
         done,
         remaining: entry.remaining,
         turns: entry.turns,
@@ -558,6 +565,8 @@ export function planView(formation) {
           turns: entry.turns ?? entry.remaining,
           by,
         }),
+        // A choice's own tip (an ability throw's length and page).
+        what: chosen?.option?.tip ?? "",
       };
     }
     // The Judge is offered the choices a refusal would hide or grey out, and
@@ -565,10 +574,11 @@ export function planView(formation) {
     // length stays out of reach for every seat.
     const judge = game.user.isGM;
     if (actor && view.canControl && (!blockId || judge)) {
-      view.options = offeredActivities(actor, { ...ctx, member }).map((row) => {
+      view.options = offered().map((row) => {
         const why = row.blocked ? reasonText(row.blocked.reason, actor) : null;
         return {
           value: `${row.key}|${row.option?.id ?? ""}`,
+          tip: row.option?.tip ?? "",
           label: why ? `${optionLabel(row)} — ${why}` : optionLabel(row),
           disabled: (!judge && !!row.blocked) || row.turns == null,
           selected: !!entry && entry.key === row.key && (entry.option ?? "") === (row.option?.id ?? ""),
