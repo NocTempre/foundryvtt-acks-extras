@@ -51,7 +51,8 @@ function tokensOf(actor) {
 async function spellHasSealRow(spell) {
   if (!spell) return false;
   if (effectRowsOf(spell).some((row) => row.type === SEAL_ROW_TYPE)) return true;
-  const { byCookbookId } = await import("../lib/library.mjs");
+  const { byCookbookId, libraryTwinReady } = await import("../lib/library.mjs");
+  await libraryTwinReady(spell);
   return rowsOf(spell, { byCookbookId, fromUuidSync: (uuid) => fromUuidSync(uuid) }).rows.some((row) => row.type === SEAL_ROW_TYPE);
 }
 

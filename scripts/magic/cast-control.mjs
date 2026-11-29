@@ -16,7 +16,7 @@
  */
 import { summonRecordOf } from "../lib/summons-logic.mjs";
 import { castSummons } from "../lib/summons.mjs";
-import { byCookbookId } from "../lib/library.mjs";
+import { byCookbookId, libraryTwinReady } from "../lib/library.mjs";
 import { summonRowsOf, controlEndFor } from "./cast-summon.mjs";
 
 /** The world lookups the rows and the twin need. */
@@ -33,6 +33,13 @@ function creatureOf(record, lookups) {
   return { source: source ?? { uuid: record.sourceUuid ?? "", name: record.name ?? "" }, sourceRef: record.sourceUuid ?? "" };
 }
 
+/** The cast's creature record and the summoner's own spell item it names (null where either is gone). */
+function controlSpellOf(caster, found) {
+  const record = summonRecordOf(found?.tokens?.[0]?.actor) ?? found?.held?.[0]?.record ?? null;
+  const spell = record?.spellId ? (caster?.items?.get?.(record.spellId) ?? null) : null;
+  return { record, spell };
+}
+
 /**
  * The outcome a cast's control ends with: the `controlEnd` the summoner's spell
  * row states for the cast's creature. The spell is the summoner's own item the
@@ -44,8 +51,7 @@ function creatureOf(record, lookups) {
  * @returns {"stays"|"gone"|"hostile"}
  */
 export function castControlOutcome(caster, found, lookups) {
-  const record = summonRecordOf(found?.tokens?.[0]?.actor) ?? found?.held?.[0]?.record ?? null;
-  const spell = record?.spellId ? (caster?.items?.get?.(record.spellId) ?? null) : null;
+  const { record, spell } = controlSpellOf(caster, found);
   if (!spell) return "stays";
   return controlEndFor(summonRowsOf(spell, lookups), creatureOf(record, lookups));
 }
@@ -62,6 +68,8 @@ export async function applyCastControl({ casterUuid, castId } = {}, deps = {}) {
   if (!caster || !castId) return { ok: false, reason: "noCaster" };
   const found = (deps.standing ?? castSummons)(caster, castId);
   if (!found.tokens.length && !found.held.length) return { ok: true, outcome: "stays", stamped: 0, deleted: 0, released: 0, hostile: 0, unapplied: 0 };
+  // The world's lookups read the spell's twin from memory, so it is loaded first; a caller's own lookups are its own.
+  if (!deps.lookups) await libraryTwinReady(controlSpellOf(caster, found).spell);
   const outcome = castControlOutcome(caster, found, deps.lookups ?? worldLookups());
   const apply = deps.apply ?? (async (...args) => (await import("../lib/summons.mjs")).applyControlEnd(...args));
   return apply(caster, { castId, outcome });

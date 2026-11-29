@@ -1363,10 +1363,11 @@ export function castSpellClaimant(deps, { classFor = null, classForAsync = null 
 /*  The card's buttons                           */
 /* -------------------------------------------- */
 
-/** The spell of a card and the keyed row it names, from the caster's own spell, read at the card's invocation level (`castAt`). */
-function rowOfCard(card, rowKey) {
+/** The spell of a card and the keyed row it names, from the caster's own spell, read at the card's invocation level (`castAt`), once the spell's library twin is held. */
+async function rowOfCard(card, rowKey) {
   const spell = fromUuidSync(card.spellUuid);
   const caster = fromUuidSync(card.casterUuid);
+  await libraryTwinReady(spell);
   const found = spell ? keyedRows(rowsOf(spell, worldLookups()).rows).find((r) => r.key === rowKey) : null;
   const keyed = found ? { ...found, row: flattenAt(found.row, castAt(card)) } : null;
   return { spell, caster, keyed };
@@ -1448,7 +1449,7 @@ export async function writeThrown(message, { targetKey = null, rowKey, token, in
  */
 export async function applyTargetsFrom(message, tokens) {
   const card = cardOf(message);
-  const { spell, caster } = rowOfCard(card, "");
+  const { spell, caster } = await rowOfCard(card, "");
   if (!spell || !caster) return { ok: false, reason: "noCard" };
   await racesReady();
   const kept = rowsForMode(rowsOf(spell, worldLookups()).rows, card.mode, card.picks, castAt(card));
@@ -1495,7 +1496,7 @@ async function pressApplyTargets(message) {
  */
 async function pressThrow(message, { target, row }) {
   const card = cardOf(message);
-  const { spell, caster, keyed } = rowOfCard(card, row);
+  const { spell, caster, keyed } = await rowOfCard(card, row);
   const token = target ? fromUuidSync(card.targets[target]?.uuid) : ([...(game.user.targets ?? [])][0]?.document ?? null);
   if (!spell || !caster?.isOwner || !keyed || !token?.actor) {
     ui.notifications?.warn(loc("notice.noTargets"));

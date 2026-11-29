@@ -1033,10 +1033,12 @@ async function recomputeDuration(spell, card) {
  */
 async function castInputs(card, targetDoc, { recompute = false } = {}) {
   await racesReady();
-  const { byCookbookId, cookbookId } = await import("../lib/library.mjs");
+  const { byCookbookId, cookbookId, libraryTwinReady } = await import("../lib/library.mjs");
   const { castGateExtrasOf } = await import("./cast-spell.mjs");
   const caster = card ? fromUuidSync(card.casterUuid) : null;
   const spell = card ? fromUuidSync(card.spellUuid) : null;
+  // The rows, the gate's extras and the recomputed duration below read the spell's twin synchronously.
+  await libraryTwinReady(spell);
   const lookups = { byCookbookId, fromUuidSync: (u) => fromUuidSync(u) };
   const rows = spell ? rowsForMode(rowsOf(spell, lookups).rows, card.mode, card.picks, castAt(card)) : [];
   const pick = card?.item?.id ? actorOfTarget(targetDoc)?.items?.get?.(card.item.id) : null;

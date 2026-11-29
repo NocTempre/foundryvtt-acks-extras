@@ -23,7 +23,7 @@
 import { MODULE_ID, SPELL_DIE_OFFER_FLAG } from "./constants.mjs";
 import { escape as esc } from "../lib/util.mjs";
 import { addAttackContributor, carrierOf } from "../lib/patches/attack-throw.mjs";
-import { byCookbookId } from "../lib/library.mjs";
+import { byCookbookId, libraryTwinReady } from "../lib/library.mjs";
 import { damageBlank } from "./cast-rows.mjs";
 import { planKeepForAll, blankCount, keepOn, keepForAll } from "./spell-die.mjs";
 
@@ -159,9 +159,12 @@ const REMEMBERED = 40;
  * @param {{caster: Actor|null, spell: Item, rowKey: string, castId?: string|null, lookups?: object}} options
  * @returns {Promise<string|null>}
  */
-export async function askSpellDie({ caster, spell, rowKey, castId = null, lookups = liveLookups() }) {
+export async function askSpellDie({ caster, spell, rowKey, castId = null, lookups: given = null }) {
   const memo = castId ? `${castId}|${rowKey}` : null;
   if (memo && answers.has(memo)) return answers.get(memo);
+  // The live lookups read the spell's twin from memory: it is loaded before the plan counts its blanks and before a keep writes.
+  if (!given) await libraryTwinReady(spell);
+  const lookups = given ?? liveLookups();
   const scope = keepScopeFor(spell);
   const fill = { spell: spell?.name ?? "", name: caster?.name ?? "", count: scope === "all" ? blankCount(planKeepForAll(spell, rowKey, { lookups })) : 0 };
   const answer = await openSpellDieWindow({ scope, fill });
@@ -230,9 +233,11 @@ export function offerContent({ player, character, spell, die, count = 0 }) {
  * Whisper the offer to every seat that may modify world settings.
  * @returns {Promise<ChatMessage|null>} null where no seat can be told
  */
-export async function offerToJudge({ caster, spell, rowKey, die, lookups = liveLookups() }) {
+export async function offerToJudge({ caster, spell, rowKey, die, lookups: given = null }) {
   const to = [...(game.users ?? [])].filter((user) => user.can?.("SETTINGS_MODIFY") && user.id !== game.user.id).map((user) => user.id);
   if (!to.length) return null;
+  if (!given) await libraryTwinReady(spell);
+  const lookups = given ?? liveLookups();
   const plan = planKeepForAll(spell, rowKey, { lookups });
   try {
     return await ChatMessage.create({
@@ -281,9 +286,22 @@ function draw(root, offer, said = "") {
   }
 }
 
+/** The load of the spell's library twin a card's read waits on, or null where the card reads through lookups of its own (which hold their own); a failed load is reported and the card reads what is held. */
+function twinHeld(spell) {
+  if (cardLookups !== liveLookups) return null;
+  return libraryTwinReady(spell).catch((err) => console.warn(`${MODULE_ID} | the spell's library copy was not loaded for the offer card`, err));
+}
+
+/** Draw the card once its spell's twin is held. The render hook is synchronous: it starts this and returns, and the card shows its markup's own state (the press offered) until the draw lands. */
+function drawHeld(root, offer) {
+  const held = twinHeld(offer.spellUuid ? fromUuidSync(offer.spellUuid) : null);
+  if (held) void held.then(() => draw(root, offer));
+  else draw(root, offer);
+}
+
 /** Wire the one press. */
 function bind(root, offer) {
-  draw(root, offer);
+  drawHeld(root, offer);
   const button = root.querySelector(`[${PRESS}]`);
   if (!button || button.dataset.bound) return;
   button.dataset.bound = "1";
@@ -292,6 +310,7 @@ function bind(root, offer) {
     const spell = offer.spellUuid ? fromUuidSync(offer.spellUuid) : null;
     if (!mayKeepForAll() || !spell) return draw(root, offer);
     button.disabled = true;
+    await twinHeld(spell);
     const made = await keepForAll(spell, offer.rowKey, offer.die, { lookups: cardLookups() });
     button.disabled = false;
     draw(root, offer, doneLine(made));

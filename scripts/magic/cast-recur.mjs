@@ -381,8 +381,10 @@ export async function resolveRecurEntry({ card, targetKey, request, keyed, found
 
 const notify = (level, key, data = {}) => ui.notifications?.[level]?.(game.i18n.format(`ACKS-MAGIC.cast.notice.${key}`, data));
 
-const worldLookups = async () => {
-  const { byCookbookId } = await import("../lib/library.mjs");
+/** The lookups a cast's rows are read through, once the spell's library twin is held (`libraryTwinReady`), since `byCookbookId` reads only what is in memory. */
+const worldLookups = async (spell) => {
+  const { byCookbookId, libraryTwinReady } = await import("../lib/library.mjs");
+  await libraryTwinReady(spell);
   return { byCookbookId, fromUuidSync: (u) => fromUuidSync(u) };
 };
 
@@ -403,7 +405,7 @@ async function castOf(castId) {
   const spell = card ? fromUuidSync(card.spellUuid) : null;
   const caster = card ? fromUuidSync(card.casterUuid) : null;
   if (!card || !spell || !caster) return null;
-  const rows = rowsForMode(rowsOf(spell, await worldLookups()).rows, card.mode, card.picks, castAt(card));
+  const rows = rowsForMode(rowsOf(spell, await worldLookups(spell)).rows, card.mode, card.picks, castAt(card));
   if (!rows.some(({ row }) => isRecurring(row))) return null;
   const { actorsHolding } = await import("../lib/record-holders.mjs");
   const failKeys = new Set(rows.filter(({ row }) => row.recurSave === "fail").map(({ key }) => key));
@@ -554,7 +556,7 @@ async function pressed(message, rowKey) {
   const card = cardOf(message);
   const spell = card ? fromUuidSync(card.spellUuid) : null;
   const caster = card ? fromUuidSync(card.casterUuid) : null;
-  const lookups = await worldLookups();
+  const lookups = await worldLookups(spell);
   const kept = spell ? rowsForMode(rowsOf(spell, lookups).rows, card.mode, card.picks, castAt(card)) : [];
   const keyed = kept.find((k) => k.key === rowKey) ?? null;
   return { card, spell, caster, keyed, kept, lookups };

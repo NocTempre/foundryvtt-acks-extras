@@ -552,7 +552,8 @@ export async function magicHeldEnd(payload = {}) {
   let tail;
   if (spell?.parent?.uuid === caster.uuid) {
     const { castDurationOf } = await import("./cast-spell.mjs");
-    const { byCookbookId } = await import("../lib/library.mjs");
+    const { byCookbookId, libraryTwinReady } = await import("../lib/library.mjs");
+    await libraryTwinReady(spell);
     tail = castDurationOf(spell, { byCookbookId, fromUuidSync: (u) => fromUuidSync(u) }, null).tail;
   }
   const plan = heldEndPlan({ tail, recipients, now: game.time.worldTime });
