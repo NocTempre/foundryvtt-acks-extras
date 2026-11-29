@@ -358,7 +358,8 @@ it. A ride counts for a member when the same player owns both, in the train or
 not, and a wagon someone in the party is already in counts for everyone, so a
 hireling no player owns can board it. **Fastest for all** at the head of that
 tab gives each member their pick, or the fastest they have. Hover a member's
-speed, encumbrance or dark-sight chip to read what the figure was made from.
+speed, encumbrance or dark-sight chip, a train row's pace or station count, or a
+stack's body count to read what the figure was made from.
 
 ![](../releases/v11.13.0/formation-member-ride.png)
 
@@ -1122,11 +1123,111 @@ cost in turns.*
   of the formation holding the basher, and the notice names them; a basher no
   formation holds spends nothing.
 
-A door within a map cell of the party's token, with no wall between, is also a
-choice in a member's picker in the Dungeon tab's **Turn plan** (*Door, north*):
-**Bash open**, **Batter down**, **Use a key**, **Pick the lock** and **Spike**.
-A secret door is listed to a Judge only. The door's keys, lock modifier and
-failed tries are set under **The lock** in its window.
+A door beside the party is also a choice in the Dungeon tab's Turn plan
+([below](#the-turn-plan)). The door's keys, lock modifier and failed tries are
+set under **The lock** in its window.
+
+## The Dungeon tab
+
+The party sheet's first tab in a dungeon (Actors sidebar tab → a party actor →
+its sheet → Dungeon tab) has the turn clock's actions at its head;
+[The party sheet](#the-party-sheet) says who may press them. Under them are the
+strip of speed, elapsed time, rest and carry-over, the Turn plan and The crossing.
+
+### The turn plan
+
+The **Turn plan** says what each member spends a turn the party stands still
+on; a member with no choice **Keeps watch**. Every seat reads it; the select,
+**Lock** and **Keep watch** show on a row for the Judge and for a player who
+owns that member. Once anyone has chosen Rest, a line above the rows says
+whether the turn is a rest. A multi-turn choice reads *n of m turns left*, then
+*done*.
+
+- **Listen**, **Hasty Search**, **Methodical Search** and **Bash Door** are the
+  [party checks](#party-checks): everyone who chose one rolls it together, once,
+  on one card whispered to the Judge. A member with no throw for it is refused,
+  and so is a hasty search while the party is hurried.
+- **Hasty Trapbreaking** and **Methodical Trapbreaking** offer one choice per
+  trap the party has found within reach. The throw is made as in
+  [Getting past one](#getting-past-one), and the question on a beaten trap goes
+  to whoever locked the choice.
+- **Rest** makes the turn a rest once every member who owes rest has chosen it
+  ([Resting](#resting)). **Ability throw** lists each throw of the member's own
+  abilities that states how long it takes, by name (hover the row for the length
+  and page), unless a party check, the crossing or the scene search offers it;
+  results post on one **Ability throws** card, whispered to the Judge.
+- A door within a map cell of the party's token, with no wall between, is
+  listed under its name (*Door, north*; *Secret door, north* to a Judge only):
+  **Bash open**, **Batter down**, **Use a key**, **Pick the lock, hastily**,
+  **Pick the lock, methodically** and **Spike**. Bashes at one door roll
+  together; results are rows on a **Doors** card, whispered for a secret door.
+
+**Turn** and **Rest a turn** spend one turn of the clock and resolve what is
+due. **Round** resolves only the choices that last a round (a bash, a key, a
+hasty pick, a spike, a battering of one round, a one-round ability throw); any
+it did not reach resolve at the next Turn or Rest a turn. **Search here**, at the
+foot of the section, opens the [scene search](scene-search.md) where the party stands.
+
+A player's lock that would be refused is not made: the reason shows in a toast
+and under the row, and the select greys a choice that cannot be made with the
+reason beside it. Any other lock goes to the Judge's client and is declared in
+chat. The Judge's lock past a refusal stands, with *A player would be refused:
+…* under the row, unless there is nothing to work on (a trap that is not there,
+a length no import supplies). Moving the party token ends every open choice, and
+chat says whose. A fight cancels single-turn choices, keeps the progress of
+longer work, and says which on one **Turn plan interrupted** card. A player who
+owns a member also has **Declare Actions** at the foot of the tab: a light,
+**Track** a spell, **Rest** or a party check, sent to the Judge's client.
+
+### The crossing
+
+**The crossing** is the party's way over one obstacle or gap, a member at a
+time. A seat that owns the party actor, the Judge's always, has a **Crossing**
+pick (*Easy climb*, *Sheer surface*, *Rappel*, *Crawling traverse*, *Balancing
+traverse* narrow or precarious, *Jump*, *Swim · deep water*, *Squeeze ·
+chokepoint*), **Begin**, and the setup fields once one is open; every seat sees
+the member rows. The card **The party reaches**, whispered to the Judges when
+the token enters a place holding an obstacle, has a **Begin** that opens the
+crossing with that place's figures ([Searching a scene](scene-search.md)).
+
+The setup fields: a climb or traverse has **Length (ft)**, **Depth (ft)**,
+**Rope fixed** and a **Judge modifier**; a jump **Gap (ft)**, **Run-up**,
+**Precarious**, **Charging**, **Depth (ft)** and **Rope fixed**; a squeeze a
+**Shape** (*Chokepoint* or *Squeeze*), **Length (ft)** and the modifier; a swim
+**Conditions** (*Cold water*, *Rough water*, *Fast-moving water*), a **Penalty**
+(*None*, an imported step or *Larger…*), **Movement** and the modifier. A
+figure nobody imported is blank, with its page in the tooltip.
+
+**Throw all** throws one stretch for every member whose row allows it, leaving
+the members a non-Judge party owner does not own for the Judge to press. **End**
+closes the crossing: the Judge's End releases whoever is still stuck or drowning
+and names them, and anyone else's is refused while a member is. Each row has
+**Throw** (**Throw anyway** where a player would be refused and the Judge is
+warned), pressed by a player only for a member they own and made by the Judge's
+client. A crossing never changes hit points.
+
+- **Climbs and traverses.** A row shows the stretches covered, who *May try*
+  (hover for the proficiency), the conditions held while on the obstacle and the
+  last throw. **Pace** (*Normal*, *Faster*, *Fastest*), on a Climbing holder's
+  row where the import prices one, is the member's owner's or the Judge's. The
+  party owner sets **Mountaineering kit** on a Mountaineering holder's row and
+  on a member's who could be assisted, and **Assisted by**, the party's
+  Mountaineering member who leads them, on the latter; other seats read **Kit**
+  and **Assisted by** chips, and a mountaineer's row reads **Leads n / cap**.
+  **Rounds spent** is the slowest member's time, billed once to the party's
+  clock. A member hurt on a balancing traverse shows **Balance save due**; their
+  owner presses **Save**, and the Judge's **Took damage** puts one due that hit
+  points did not.
+- **Jumps.** The verdict (*Clears*, *A chance*, *Out of reach*) reads against
+  the gap. **Attempt** rolls the distance; where the landing asks a save, its
+  owner presses **Roll**, or picks a **Footing** (*Solid ground*, *An edge*,
+  *Empty space*) and presses **Failed**. A member left hanging presses **Climb up**.
+- **Swims.** In a fight a card prompts at each swimmer's turn; nothing rolls by
+  itself. A drowning member shows **Breath** and *Sinks*, a **Rescuer** select of
+  the members the seat owns, and **Haul to the surface**, the drowning member's
+  owner's or the Judge's.
+- **Squeezes.** A stuck member's row offers **Wiggle back** and **Push
+  forward**, each with its target and the penalty the failed pushes have added.
 
 ## Dealing out experience
 
@@ -1256,6 +1357,9 @@ guide](magic.md#the-spell-sheet) for where its reach is typed). A shining light
 counts as the party's light whether or not its reach is set. Where a row's reach
 is blank, the seat that owns the light has a **Set reach** button that opens the
 light's own effect sheet, where its bands are typed.
+
+On the Kit tab, hover a tracked spell's turns to read whether they were counted
+from the spell's own duration, set by hand or adjusted by the Judge.
 
 The light figures and the wandering-monster cadence (below) arrive with the
 **Rules tables**. Until they are imported the Kit tab leaves the light figures
