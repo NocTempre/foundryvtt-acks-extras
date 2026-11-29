@@ -1,1 +1,0 @@
-- **A monster's wielded weapon is no longer read as a natural attack.** An attack marked Weapon (a monster sheet's Statblock tab, Attacks group) no longer lists "natural" beside its damage type, and the importer no longer gives it the natural extraordinary-damage mark when it reads a stat block.
