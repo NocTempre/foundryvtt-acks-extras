@@ -141,18 +141,25 @@ function carriers(only = null) {
 
 /**
  * Fold a banked balance into the coin its actor carries, in one write.
+ * @returns {Promise<object[]>} the ledger folded in, empty where none was left
  */
-async function unbank(actor, ledger) {
-  // The quantities are read inside the turn, so a coin write ahead of it is counted.
-  await inGoodsTurn(() =>
-    actor.updateEmbeddedDocuments(
-      "Item",
-      ledger.map((e) => ({
-        _id: e.sourceItemId,
-        "system.quantity": coinCount(actor.items.get(e.sourceItemId)) + e.quantity,
-        "system.quantitybank": 0,
-      })),
-    ));
+async function unbank(actor) {
+  // The balance and the quantities are read inside the turn, so a write ahead
+  // of it is counted and a balance already folded in is not added again.
+  return inGoodsTurn(async () => {
+    const ledger = bankedLedger(actor);
+    if (ledger.length) {
+      await actor.updateEmbeddedDocuments(
+        "Item",
+        ledger.map((e) => ({
+          _id: e.sourceItemId,
+          "system.quantity": coinCount(actor.items.get(e.sourceItemId)) + e.quantity,
+          "system.quantitybank": 0,
+        })),
+      );
+    }
+    return ledger;
+  });
 }
 
 /**
@@ -208,9 +215,9 @@ export async function runVaultSweep({ announce = true, only = null } = {}) {
   }
 
   for (const actor of carriers(only)) {
-    const ledger = bankedLedger(actor);
+    if (!bankedLedger(actor).length) continue;
+    const ledger = await unbank(actor);
     if (!ledger.length) continue;
-    await unbank(actor, ledger);
     moved.push({ character: actor, vault: null, ledger, resumed: false, carried: true });
   }
 

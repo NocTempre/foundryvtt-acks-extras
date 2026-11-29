@@ -104,8 +104,9 @@ export async function cookbookImportJournals({ books = null, quiet = false } = {
   let updated = 0;
   let preserved = 0;
   let refused = 0;
-  // Books whose file could not be verified, with the handle's reason where it has one.
+  // Books with a page that could not be read at all, with the reason where there is one.
   const closed = new Map();
+  let unread = 0;
   // Counted up front so the bar can say how far through the pages it is.
   const total = openBooks.reduce((n, b) => n + journalEntriesOf(data.books.get(b).entries).length, 0);
   if (!total && (quiet || books)) return null;
@@ -150,14 +151,25 @@ export async function cookbookImportJournals({ books = null, quiet = false } = {
         let sort = 0;
         for (const [id, e] of list) {
           sort += 100;
-          const node = await executeEntry(session.doc, cb, data.registers, id).catch(() => null);
+          let threw = null;
+          const node = await executeEntry(session.doc, cb, data.registers, id).catch((err) => {
+            threw = String(err?.message ?? err);
+            console.error(`${MODULE_ID} | reading ${id} of ${bookId} failed`, err);
+            return null;
+          });
           // `ok` is the heading anchor: a box that no longer frames its room
           // (a printing that moved the text, or a file read into the wrong slot)
           // is refused rather than written. A book whose file the handle could
-          // not verify answers `book-closed` and is counted apart: no page was read.
+          // not verify answers `book-closed`, and a read that throws or that meets
+          // a cookbook of another schema answers with its own reason: no page was
+          // read, and each is counted apart.
           if (!node?.ok) {
-            refused++;
-            if (node?.reason === "book-closed") closed.set(bookId, session.doc.refusal?.message ?? "");
+            const why = threw ?? (node?.reason === "book-closed" ? (session.doc.refusal?.message ?? "") : node?.reason ? "its cookbook is of another version" : null);
+            if (why === null) refused++;
+            else {
+              unread++;
+              closed.set(bookId, why);
+            }
             bar.step(e.name);
             continue;
           }
@@ -194,8 +206,9 @@ export async function cookbookImportJournals({ books = null, quiet = false } = {
     bar.finish();
   }
   // A run that refused everything is a wrong file or an unread printing, not an empty book.
-  if (!made && !updated && !preserved && refused && closed.size)
-    return ui.notifications.warn(`${MODULE_ID} | journals: ${[...closed].map(([b, why]) => `${bookLabel(b)} could not be read${why ? ` (${why})` : ""}`).join("; ")} — none written.`);
+  const unreadBooks = [...closed].map(([b, why]) => `${bookLabel(b)} could not be read${why ? ` (${why})` : ""}`).join("; ");
+  if (!made && !updated && !preserved && unread)
+    return ui.notifications.warn(`${MODULE_ID} | journals: ${unreadBooks} — none written.`);
   if (!made && !updated && !preserved && refused)
     return ui.notifications.warn(`${MODULE_ID} | journals: ${refused} page(s) did not match the cookbook (different printing?) — none written.`);
   if (!made && !updated && !preserved) {
@@ -203,9 +216,9 @@ export async function cookbookImportJournals({ books = null, quiet = false } = {
     return ui.notifications.warn(`${MODULE_ID} | no journal pages in any open book — connect a book with keyed rooms, setting tables or passages.`);
   }
   ui.notifications.info(
-    `${MODULE_ID} | journals: ${made} page(s) created, ${updated} refreshed${preserved ? `, ${preserved} kept (edited)` : ""}${refused ? `, ${refused} skipped (page did not match the cookbook)` : ""}, on each book's JournalEntry shelf.`,
+    `${MODULE_ID} | journals: ${made} page(s) created, ${updated} refreshed${preserved ? `, ${preserved} kept (edited)` : ""}${refused ? `, ${refused} skipped (page did not match the cookbook)` : ""}${unread ? `, ${unread} not read (${unreadBooks})` : ""}, on each book's JournalEntry shelf.`,
   );
-  return { made, updated, preserved, refused, created };
+  return { made, updated, preserved, refused: refused + unread, created };
 }
 
 /**
