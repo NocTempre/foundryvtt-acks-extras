@@ -218,7 +218,7 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
    */
   static PARTS = {
     band: { template: `${T}/formation-band.hbs` },
-    frame: { template: `${T}/formation-frame.hbs`, templates: [`${T}/formation-cell.hbs`, `${T}/formation-plate.hbs`] },
+    frame: { template: `${T}/formation-frame.hbs`, templates: [`${T}/formation-cell.hbs`, `${T}/formation-plate.hbs`], scrollable: [".acks-extras-party-sheet__prose"] },
     tabs: { template: `${T}/formation-tabs.hbs` },
     mode: {
       template: `${T}/${MODE_TEMPLATES.journey}`,
@@ -227,7 +227,7 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
       ],
       scrollable: [""],
     },
-    order: { template: `${T}/formation-tab-order.hbs`, scrollable: [""] },
+    order: { template: `${T}/formation-tab-order.hbs`, scrollable: ["", ".members"] },
     kit: { template: `${T}/formation-tab-kit.hbs`, scrollable: [""] },
     sightings: { template: `${T}/formation-tab-sightings.hbs`, scrollable: [""] },
     judge: {

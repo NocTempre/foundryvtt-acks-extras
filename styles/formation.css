@@ -357,8 +357,13 @@
   flex-direction: column;
 }
 
+/* The row wraps where the rails, the plate and the reading's floor no longer
+   fit, which happens when a raised type size scales them and the window's
+   floor holds still: the reading (and the sheet-tools rail behind it) drops to
+   a second line instead of being cut off. */
 .acks-extras-party-sheet__art-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: stretch;
   gap: var(--acks-sp-4);
   padding: var(--acks-sp-5) var(--acks-sp-5) var(--acks-sp-4);
@@ -546,7 +551,7 @@
 }
 
 .acks-extras-party-sheet__reading {
-  flex: 1;
+  flex: 1 1 calc(180px * var(--acks-extras-k));
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -807,14 +812,17 @@
 /* The active panel is the scroller: it takes what height the window has left
    under the frame and the tab row, and scrolls inside it. It is positioned so
    an absolutely placed child (a screen-reader-only label) is contained by it
-   and cannot stretch the window content's scroll height. */
+   and cannot stretch the window content's scroll height. The floor keeps the
+   panel usable when the frame, the warnings and an open Key outgrow a short
+   window: the content box scrolls instead of the panel collapsing to its
+   padding. */
 .acks-extras.acks-extras-party-sheet .acks-extras-party-sheet__panel.active {
   position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--acks-sp-6);
   flex: 1 1 auto;
-  min-height: 0;
+  min-height: calc(160px * var(--acks-extras-k));
   overflow-x: hidden;
   overflow-y: auto;
   padding: var(--acks-sp-5) var(--acks-sp-5) var(--acks-sp-6);
@@ -1845,7 +1853,7 @@
 
 .acks-extras:is(.party-sheet, .skill-audit) .member-controls.grid-controls {
   display: grid;
-  grid-template-columns: repeat(2, 22px);
+  grid-template-columns: repeat(2, calc(22px * var(--acks-extras-k)));
   gap: 1px;
 }
 
@@ -1973,8 +1981,8 @@
 }
 
 .acks-extras:is(.party-sheet, .skill-audit) .member-controls button {
-  width: 22px;
-  height: 16px;
+  width: calc(22px * var(--acks-extras-k));
+  height: calc(16px * var(--acks-extras-k));
   line-height: var(--acks-lh-snug);
   font-size: var(--acks-fs-fine);
   padding: 0;
@@ -2719,7 +2727,7 @@
 }
 
 .acks-extras:is(.party-sheet, .skill-audit) .members ol {
-  grid-template-columns: repeat(var(--frontage, 1), minmax(7rem, 1fr));
+  grid-template-columns: repeat(var(--frontage, 1), minmax(calc(112px * var(--acks-extras-k)), 1fr));
 }
 
 /* --- the door window: a scrolling body over a pinned footer ---

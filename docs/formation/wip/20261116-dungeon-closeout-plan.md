@@ -614,7 +614,6 @@ player seat wherever a finding names one; what the walk settles goes into
 | U8 | `main` | implementer | Keyboard routes and names: buttons where an `<a>` with no `href`, an `<img>` or a `<span>` takes the press; the map name shown only where `canOpen`; a lit state in text and in the toggle's name; `inert` glyphs. | §10 Frame 10; Order 1, 2, 3, 15; Kit 5, 6, 8 | U7 |
 | U9 | `main` | implementer | Refusals say why, on the surface: a reason beside take-out, detach and anchor; the Judge warned and let through where `toggleDetachMember` itself does not refuse. | §10 Order 13, 14; Kit 7 | U8 |
 | U10 | `main` | implementer | The Kit tab: a citation key for the light table's page, shown on a blank burn figure and on the light types; the tracked spell's record keeps where its count came from (`addSpell`, `adjustSpell`, the `spell` request) and the tooltip says it; labels on the add-spell inputs. | §10 Kit 1, 2, 3 | U9, S8 |
-| U11 | `main` | implementer | Layout: the active panel keeps a usable height under the frame, the warnings and an open Key; the art row wraps or takes an em container breakpoint, the window's floor left as ruled 2026-10-15; `scrollable` gains the members grid and the description box; member controls sized off the ramp. | §10 Frame 7, 8, 11; Order 16, 17 | U10 |
 | U12 | `main` | implementer | The band's focus and uncommitted name text kept across a re-render, with S7's `PressFocus`; an open description edit not rebuilt by a peer's write; the overline clock redrawn on `updateWorldTime` in dungeon mode. | §10 Band 2; Frame 12, 13 | U11, S7 |
 | U13 | `main` | implementer | The strip's combat figure by `acks-printed-value`: core's own encounter-movement reader first; the unread `combatSpeed` removed. `tools/test-strip.mjs`. | §10 the view's finding 1 | U2 |
 
@@ -675,14 +674,14 @@ code as it then stands: a door within reach, then battering as a plan choice
 | `formation-tab-dungeon.hbs`, `formation-player-actions.hbs`, `formation-actions.mjs`, `formation-view.mjs` | S7, S8, U2, U4, U5, U7, U9, U10, U13, U19 |
 | `formation-tab-order.hbs`, `formation-tab-kit.hbs`, `formation-frame.hbs` | U2, U5, U7, U8, U9, U10 |
 | `frame-view.mjs`, `turn-engine.mjs` | U5, U10 |
-| `party-actor.mjs` | S7, U2, U7, U11, U12 |
+| `party-actor.mjs` | S7, U2, U7, U12 |
 | `skill-audit.mjs`, `party-rolls.mjs` | U14, U15, U20 |
 | `door-app.mjs` | U1, U3, U18 |
 | `trap-zone.mjs` | U16, §7's row 2 |
 | `player-requests.mjs` | S8, S13, S15, U10 |
 | `trapbreak-app.mjs` | S3, U1 |
 | `scripts/formation/module.mjs` | S1, S11, S13, U12, U17, and `topic/summons-formation` |
-| `styles/formation.css` | S7, U1, U2, U8, U11, U14, U16 |
+| `styles/formation.css` | S7, U1, U2, U8, U14, U16 |
 | `lang/en.json` | nearly every slice, and `topic/cast-cell` |
 
 ## 10. The UI pass: findings
@@ -790,11 +789,8 @@ and the journey tools (journey or settlement branches).
 | 3 | The overline's clock and the heads chip (`ACKS-FORMATION.frame.chip.heads`) have no tooltip | `frame-view.mjs` `readingOf`; `formation-frame.hbs` reading block | degrades | U5 |
 | 4 | The tab heads' figures have no tooltip: the turn count and elapsed time in `frame.head.delve`, the heads and frontage in `frame.head.order` | `frame-view.mjs` `headsOf` | degrades | U5 |
 | 5 | VALUE: the elapsed time comes from `formatTurns`, which keeps a literal for a turn's length beside lib's `TURN_SECONDS`: two owners of one figure | `turn-engine.mjs` `formatTurns` | degrades | U5 |
-| 7 | The frame and the tab row are `flex: none` and the active panel has `min-height: 0`: when the art row, the warnings and an open Key outgrow the window the panel collapses to its padding, and the content box's scroll reaches the frame alone (inferred) | `styles/formation.css`, "The frame: the panels" | blocks a user | U11 |
-| 8 | The art row never wraps: its rails and plate are fixed widths scaled by the type ratio, the window's floor does not scale (by ruling, formation DECISIONS 2026-10-15), and the content box hides horizontal overflow. At a raised type size near the floor the sheet-tools rail is cut off (inferred) | `styles/formation.css`, "The frame: the art row" | degrades | U11 |
 | 9 | Rail cells pass a string assembled at render through `data-tooltip`, where `data-tooltip-text` is asked for | `formation-cell.hbs`, both branches | cosmetic | U5 |
 | 10 | The warnings glyph is not `inert` | `formation-frame.hbs` warnings block | cosmetic | U8 |
-| 11 | The description box scrolls and the frame part declares no `scrollable`, so its position resets on every re-render (inferred) | `party-actor.mjs` `PARTS.frame`; `__prose` | cosmetic | U11 |
 | 12 | The open description editor sits in the frame part, which re-renders on every write to the formations setting and on a member's hit-point or item change: an open edit is rebuilt from the saved source (inferred) | `formation-frame.hbs` reading block; `_onFirstRender` | degrades | U12 |
 | 13 | In dungeon mode the overline clock is not redrawn when world time moves with no formation write: the `updateWorldTime` hook refreshes party sheets only on a journey or in a city (inferred) | `module.mjs` `updateWorldTime` hook | cosmetic | U12 |
 
@@ -814,8 +810,6 @@ and the journey tools (journey or settlement branches).
 | 13 | A player's take-out button is disabled during a fight (`takeOutLocked`) with no reason shown; the bring-in list beside it shows one | `formation-tab-order.hbs` member controls | degrades | U9 |
 | 14 | Detach is disabled with no reason on either seat (`canDetach`), and for the Judge also when the member is down, though `toggleDetachMember` refuses only a fight | `formation-view.mjs` `canDetach`; `SHARED_ACTIONS.toggleDetach` | degrades | U9 |
 | 15 | The detach, remove and casualty glyphs are not `inert` | `formation-tab-order.hbs` | cosmetic | U8 |
-| 16 | `.members` scrolls sideways inside a part that declares only `scrollable: [""]`: a wide frontage loses its horizontal position on every re-render (inferred) | `PARTS.order`; `styles/formation.css`, "Arbitrary frontage" | degrades | U11 |
-| 17 | Member controls are fixed px boxes holding ramp-sized glyphs, and the grid's track floor is in rem (inferred) | `styles/formation.css`, "Marching order controls", "Members" | cosmetic | U11 |
 
 #### Kit tab
 
