@@ -226,10 +226,29 @@ Import the tables before the family, or repair the family in place after
 importing them: a template built without them has no Kit axis. Mounted troops
 (the rider rows) are not offered.
 
+Importing a family also files one **kit bundle** for each breed and troop type
+(**Compendium Packs tab** → the library's Item compendium → **Kits** folder).
+A bundle lists the library items its troop row's own words name and carries the
+row's figures and the breeds, ranks and troop type it suits; a word no imported
+item answers is left out, and importing the family again once the equipment is
+imported links it. The template's Kit cells name their bundle, and generating a
+creature does not yet hand over its items. What a bundle suits is set in its
+own sheet (**Items sidebar tab** → the bundle → the *Kit* group at the end of
+its **Description** tab); a group left with nothing ticked suits any.
+
+A group's stacks and bodies are given kits from the group's sheet (see
+[Groups of monsters](#groups-of-monsters)).
+
 A family template that shows no Role axis, or a creature whose page names
 leaders but has no leader template beside it, is repaired in place: open
 **Manage Imports**, pick the shelf or book on the **Rebuild** tab and press
 **Go** (the *Reimport One Shelf (GM)* macro asks the same question).
+
+A family template's sheet (**Actors sidebar tab** → a template actor) shows the
+actor's own picture at its head, at the sheet's full width; click it to change
+the file. A template with none shows a dashed empty box that is the same
+control, and its tooltip gives the page the import recorded, when there is one.
+Choosing a variant never changes the picture.
 
 ### Engaged reach (T10)
 
@@ -381,8 +400,24 @@ the art. Your own nameplate always reads the name and the count. While it is set
 token's name and art follow it, so a name or art you set on the token by hand is
 replaced. Hide the token with Foundry's own toggle until they meet it.
 
+**Kits.** A strip over the stacks reads how many stacks wear a given kit, those
+of the groups nested in it included, and has a **Kits…** button; every stack row
+has a **Kit** button and every recorded body has one too. Each opens one Kits
+window aimed at the whole group, one stack or one body, with two tools: *Pick at
+random* draws a kit for each stack from the kits that suit it (**Draw kits**),
+and *Choose a kit* gives the one picked (**Give kit**) or takes it off
+(**Take kit off**). Dropping a kit bundle on a body's row gives that body the
+kit, on a stack's row that stack, and anywhere else every stack of the group and
+of the groups nested in it that it suits; the sheet says how many took it and
+how many it skipped. A kit's items, stat changes and abilities go onto the
+stack's own creature and come off with the kit and nothing else. A stack with
+bodies on the map takes no kit until they are recalled. The strip and the
+buttons are drawn for a seat that owns the group.
+
 A family dropped on the sheet asks which variant the stack is, and generates that
-creature, as the template's own Generate does.
+creature, as the template's own Generate does. The individuate button on a stack
+made from a label and a count says it has no creature behind it; drop a creature
+on the row to link one.
 
 ![](../releases/v11.13.0/group-encounter-variant.png)
 
