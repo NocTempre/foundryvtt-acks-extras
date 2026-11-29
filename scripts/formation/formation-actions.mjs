@@ -1591,7 +1591,7 @@ const leadBound = new WeakSet();
 
 /**
  * Bind each member's kit checkbox and Assisted by select: a change marks the
- * kit or names the leading member on the crossing, from the seat that owns the
+ * kit or names the leading member on the party, from the seat that owns the
  * party (`setLead`). The controls are staging picks, so a change is no form
  * submit; a refusal is said as a warning and the redraw puts the stored value back.
  */

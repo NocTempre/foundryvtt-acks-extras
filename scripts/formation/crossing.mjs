@@ -513,7 +513,8 @@ export function leadMarks(formation) {
  * assisted member reads it at the leading member's, with their own conditions,
  * and is counted against that member's cap in the order the roster lists
  * those he leads. An `assistedBy` naming nobody the party holds, or a member who
- * holds no Mountaineering, assists no one: no leader is read and no chip is drawn.
+ * holds no Mountaineering, assists no one, and a member who holds Climbing or
+ * Mountaineering is not assisted: no leader is read and no chip is drawn.
  * A Cat Burglary holder's balancing-traverse term (`catBurglaryTerm`) rides with them as
  * `inputs.traverse`.
  *
@@ -527,7 +528,9 @@ function leadInputs(formation, { member, actor }) {
   const mine = holdsMountaineering(actor);
   const kit = marks[member.actorId]?.kit === true;
   const named = marks[member.actorId]?.assistedBy;
-  const by = typeof named === "string" && named !== member.actorId ? named : null;
+  // Only a member who holds neither Climbing nor Mountaineering is assisted, as the Assisted by select is drawn.
+  const assistable = (body) => !holdsClimbing(body) && !holdsMountaineering(body);
+  const by = typeof named === "string" && named !== member.actorId && assistable(actor) ? named : null;
   const catBurglary = holdsCatBurglary(actor);
   const traverse = catBurglary ? catBurglaryTerm(actor, "traverse") : null;
   const inputs = {
@@ -545,7 +548,7 @@ function leadInputs(formation, { member, actor }) {
   const members = crossingMembers(formation);
   const lead = members.find((entry) => entry.member.actorId === by);
   if (!lead || !holdsMountaineering(lead.actor)) return out;
-  const led = members.filter((entry) => marks[entry.member.actorId]?.assistedBy === by);
+  const led = members.filter((entry) => marks[entry.member.actorId]?.assistedBy === by && assistable(entry.actor));
   const theirs = mountaineeringOf(lead.actor);
   const rank = led.findIndex((entry) => entry.member.actorId === member.actorId) + 1;
   inputs.assist = {
