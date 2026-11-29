@@ -76,13 +76,13 @@ import { SEAL_ROW_TYPE } from "./cast-seal.mjs";
 import { askSpellDie } from "./spell-die-prompt.mjs";
 import { displayDuration, castMagicKind } from "./spell-logic.mjs";
 import { castFailThrow } from "./cast-fail.mjs";
-import { byCookbookId, byCookbookIdAsync, cookbookId, whenReady } from "../lib/library.mjs";
+import { byCookbookId, byCookbookIdAsync, cookbookId, libraryTwinReady } from "../lib/library.mjs";
 import { sourceReadable } from "../lib/summons-logic.mjs";
 import { addSpellUseClaimant, removeSpellUseClaimant } from "../lib/patches/spell-use.mjs";
 import { MAGIC_ATTACK_TYPE, spellCarrier, magicDamageSpec, actorToken, addAttackContributor } from "../lib/patches/attack-throw.mjs";
 import { saveThrow, saveSpec } from "../lib/saves.mjs";
 import { defenseCite } from "../lib/defenses.mjs";
-import { actorAlignment } from "../lib/actor-read.mjs";
+import { actorAlignment, racesReady } from "../lib/actor-read.mjs";
 import { tokenGapFeet } from "../lib/distance-units.mjs";
 import { isMagical } from "../lib/item-model.mjs";
 import { TEMPLATE_TYPE } from "../lib/constants.mjs";
@@ -124,6 +124,43 @@ export function castSpellClaims(item, lookups = worldLookups(), classFor = null)
   if (isSummonSpell(item)) return true;
   if (summoning(item)) return false;
   return rowsOf(item, lookups).rows.length > 0;
+}
+
+/** The class wait the classes feature injected through `registerCastSpell`, for a run that has no claimant's wait behind it (`castFromProject`, a hand call). */
+let classReader = null;
+
+/** A summon row's ref that names a document by uuid, which `liveResolveRef` loads itself. */
+const UUID_REF = /^(uuid:|Actor\.|Compendium\.)/;
+
+/** Run one wait of a cast's readiness; one that throws is reported and no longer holds the cast. */
+async function waitFor(wait) {
+  try {
+    await wait();
+  } catch (err) {
+    console.error(`${MODULE_ID} | a cast's wait failed; the cast does not wait for it`, err);
+  }
+}
+
+/**
+ * Resolves once what the cast reads synchronously is held: the spell's library
+ * twin (its rows, summon rows and casting time), the caster's bound class, the
+ * classes and races a character's kinds read (`racesReady`), and the creature a
+ * summon row names by its importer id. The twin loads first, since the summon
+ * rows may be its own. A wait that fails is reported and does not stop the cast.
+ * @param {Item} spell
+ * @param {((actor: object) => Promise<object|null>)|null} [classForAsync]  the classes feature's `classForActorAsync`; absent, the one `registerCastSpell` was given
+ */
+export async function castReady(spell, classForAsync = classReader) {
+  await waitFor(() => libraryTwinReady(spell));
+  let refs = [];
+  await waitFor(async () => {
+    refs = [...new Set(summonRowsOf(spell, worldLookups()).map((row) => row.ref).filter((ref) => ref && !UUID_REF.test(ref)))];
+  });
+  await Promise.all([
+    waitFor(() => classForAsync?.(spell?.parent)),
+    waitFor(() => racesReady()),
+    ...refs.map((ref) => waitFor(() => byCookbookIdAsync("Actor", ref))),
+  ]);
 }
 
 /** The casting time the spell prints: the copy's own, else its library twin's where the copy prints none. */
@@ -534,7 +571,7 @@ export const liveResolveRef = (ref) =>
 
 /** The dependencies a cast uses, as the live world gives them; a test supplies its own. */
 const liveDeps = () => ({
-  ready: whenReady,
+  ready: (spell) => castReady(spell),
   lookups: worldLookups(),
   read: readWorld,
   targets: (world) => readTargets(world.casterToken),
@@ -687,7 +724,7 @@ async function castRitual(spell, deps) {
  */
 export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}) {
   const caster = spell.parent;
-  await deps.ready?.();
+  await deps.ready?.(spell);
   const extras = flagOf(spell);
   // A ritual is not cast from a slot or a turn: its dialog names a location and the cast opens a project there.
   const fromProject = options.fromProject === true;
@@ -1304,13 +1341,19 @@ async function applyAll(message, deps) {
 export const castFromProject = (spell, deps = liveDeps()) => castSpellRun(spell, async () => true, deps, { fromProject: true });
 
 /**
- * The claimant for the cast seam. `claims` is synchronous.
+ * The claimant for the cast seam. `claims` is synchronous; `ready` loads what it
+ * reads (`castReady`) for the casts it could take, the flagged spells on an actor
+ * this seat owns.
  * @param {object} [deps]  see `liveDeps`
- * @param {{classFor?: ((actor: object) => object|null)|null}} [claim]  the classes feature's `classForActor`, kept apart from `deps` since the claimant hands `deps` to the cast whole
+ * @param {{classFor?: ((actor: object) => object|null)|null, classForAsync?: ((actor: object) => Promise<object|null>)|null}} [claim]  the classes feature's `classForActor` and `classForActorAsync`, kept apart from `deps` since the claimant hands `deps` to the cast whole
  */
-export function castSpellClaimant(deps, { classFor = null } = {}) {
+export function castSpellClaimant(deps, { classFor = null, classForAsync = null } = {}) {
   return {
     key: CAST_SPELL_KEY,
+    ready: async (item) => {
+      if (item?.type !== SPELL_TYPE || item.parent?.isOwner !== true || !Object.keys(flagOf(item)).length) return;
+      await castReady(item, classForAsync ?? undefined);
+    },
     claims: (item) => castSpellClaims(item, deps?.lookups, classFor),
     cast: (item, options, spend) => castSpellRun(item, spend, deps, options),
   };
@@ -1407,6 +1450,7 @@ export async function applyTargetsFrom(message, tokens) {
   const card = cardOf(message);
   const { spell, caster } = rowOfCard(card, "");
   if (!spell || !caster) return { ok: false, reason: "noCard" };
+  await racesReady();
   const kept = rowsForMode(rowsOf(spell, worldLookups()).rows, card.mode, card.picks, castAt(card));
   const built = await buildTargets({ tokens, card, rows: kept, save: card.save, situational: card.situational, caster, casterToken: actorToken(caster), extras: castGateExtrasOf(spell, worldLookups(), castAt(card)), saveParts: [...castSaveParts(castAbilitiesOf(caster, spell, worldLookups())), ...spellSaveParts(flagOf(spell).save, { level: card.casterLevel?.value ?? null, applied: card.saveMod === true, label: card.spellName })] });
   await addTargets(message, built.targets, built.entries);
@@ -1457,6 +1501,8 @@ async function pressThrow(message, { target, row }) {
     ui.notifications?.warn(loc("notice.noTargets"));
     return;
   }
+  // The kinds a target's gate and its throw read are loaded first (`racesReady`).
+  await racesReady();
   // With no target on the card the row's gate is read here, before a throw is spent on a creature the spell does not reach.
   if (!target && !targetGate({ actor: token.actor, extras: castGateExtrasOf(spell, worldLookups(), castAt(card)), row: keyed.row, level: card.casterLevel?.value ?? null }).affected) {
     ui.notifications?.warn(loc("notice.exempt", { name: token.name ?? token.actor.name }));
@@ -1542,11 +1588,12 @@ let unregister = null;
 /**
  * Register the claimant after the summoning's, the card's buttons and the
  * relay. Once, at `init`; a second call replaces the first.
- * @param {{classFor?: ((actor: object) => object|null)|null}} [claim]  the classes feature's `classForActor`; without it no tradition's procedure is found
+ * @param {{classFor?: ((actor: object) => object|null)|null, classForAsync?: ((actor: object) => Promise<object|null>)|null}} [claim]  the classes feature's `classForActor`, without which no tradition's procedure is found, and `classForActorAsync`, which the cast waits on so the bound class is held before `classFor` is asked
  * @returns {() => void}
  */
 export function registerCastSpell(claim = {}) {
   unregister?.();
+  classReader = typeof claim.classForAsync === "function" ? claim.classForAsync : null;
   addSpellUseClaimant(castSpellClaimant(undefined, claim));
   addAttackContributor(abilityDamageContributor);
   registerCastCardHooks({
@@ -1562,7 +1609,10 @@ export function registerCastSpell(claim = {}) {
     if (done) return;
     done = true;
     removeSpellUseClaimant(CAST_SPELL_KEY);
-    if (unregister === off) unregister = null;
+    if (unregister === off) {
+      unregister = null;
+      classReader = null;
+    }
   };
   unregister = off;
   return off;

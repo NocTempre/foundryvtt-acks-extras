@@ -16,7 +16,7 @@ import { MODULE_ID, SACRIFICE_HANDLER } from "./constants.mjs";
 import { SACRIFICE_DIE, VICTIM_KINDS, sapientOf, planOf, performSacrifice, checkMarkRequest, SACRIFICE_SETTLE } from "./sacrifice.mjs";
 import { readResearchTables } from "./research-tables.mjs";
 import { levelOf, intBonusOf } from "./research-project-live.mjs";
-import { actorAlignment, creatureKinds } from "../lib/actor-read.mjs";
+import { actorAlignment, creatureKinds, racesReady } from "../lib/actor-read.mjs";
 import { creatureValue, characterValue } from "../lib/bucket-value.mjs";
 import { summonerOf } from "../lib/summons-logic.mjs";
 import { STATUS_DEAD } from "../lib/status-effects.mjs";
@@ -51,6 +51,7 @@ export async function victimFacts(uuid, { young = false } = {}) {
   const doc = await fromUuid(uuid).catch(() => null);
   const actor = creatureOf(doc);
   if (!actor) return null;
+  await racesReady();
   const cite = loc("cite.value");
   const isCharacter = actor.type === ACTOR_TYPE.character;
   const value = isCharacter

@@ -12,7 +12,7 @@
  * and the GM's relay each read one answer from one actor.
  */
 import { matchAbilities, perDieTotal } from "./cast-abilities.mjs";
-import { byCookbookId } from "../lib/library.mjs";
+import { byCookbookId, libraryTwinReady } from "../lib/library.mjs";
 import { abilityRefs } from "../lib/capabilities.mjs";
 import { carrierOf } from "../lib/patches/attack-throw.mjs";
 import { spellcastingRows } from "../lib/typed-modifiers.mjs";
@@ -71,10 +71,16 @@ export function castDamageRows(matched, formula) {
  * The attack contributor for a spell's damage. Only a spell carrier's damage is
  * asked (`carriers`), and a weapon's own attack is never touched: the answer for
  * a carrier is the caster's matched `damage` parts for the spell the carrier was
- * made for, read on the carrier's own formula.
+ * made for, read on the carrier's own formula. `ready` holds that spell's library
+ * twin, which the match reads where the copy prints none.
  */
 export const abilityDamageContributor = {
   carriers: ["damage"],
+  async ready({ item } = {}) {
+    const carried = carrierOf(item);
+    const spell = carried?.spellUuid ? globalThis.fromUuidSync?.(carried.spellUuid) : null;
+    if (spell) await libraryTwinReady(spell);
+  },
   damage(ctx, _attackType, modifiers) {
     const carried = carrierOf(ctx?.item);
     if (!carried) return modifiers;

@@ -82,12 +82,17 @@ export async function castGateRun(item, options, spend, deps = liveDeps()) {
 /**
  * The claimant for the cast seam. `claims` is synchronous.
  * @param {object} [deps]  see `castGateRun`; `classFor` here is the lookup `claims` and the run use where `claim` gives none
- * @param {{classFor?: ((actor: object) => object|null)|null}} [claim]  the classes feature's `classForActor`
+ * @param {{classFor?: ((actor: object) => object|null)|null, classForAsync?: ((actor: object) => Promise<object|null>)|null}} [claim]  the classes feature's `classForActor` and `classForActorAsync`; the claimant's `ready` awaits the second so the bound class is held when `claims` asks the first
  */
-export function castGateClaimant(deps = liveDeps(), { classFor = null } = {}) {
+export function castGateClaimant(deps = liveDeps(), { classFor = null, classForAsync = null } = {}) {
   const lookup = classFor ?? deps.classFor ?? null;
+  const wait = classForAsync ?? deps.classForAsync ?? null;
   return {
     key: CAST_GATE_KEY,
+    ready: async (item) => {
+      if (item?.type !== SPELL_TYPE || item.parent?.isOwner !== true || typeof wait !== "function") return;
+      await wait(item.parent);
+    },
     claims: (item) => castGateClaims(item, lookup),
     cast: (item, options, spend) => castGateRun(item, options, spend, { ...deps, classFor: lookup }),
   };
@@ -98,7 +103,7 @@ let unregister = null;
 /**
  * Register the claimant after the cast window's. Once, at `init`; a second call
  * replaces the first.
- * @param {{classFor?: ((actor: object) => object|null)|null}} [claim]  the classes feature's `classForActor`; without it the gate takes nothing
+ * @param {{classFor?: ((actor: object) => object|null)|null, classForAsync?: ((actor: object) => Promise<object|null>)|null}} [claim]  the classes feature's `classForActor`, without which the gate takes nothing, and `classForActorAsync`
  * @returns {() => void}
  */
 export function registerCastGate(claim = {}) {

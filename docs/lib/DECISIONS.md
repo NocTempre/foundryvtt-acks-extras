@@ -3254,7 +3254,7 @@ fresh page, the rows published within 3,500 ms of `ready`) are inferred from the
 Item shelf's 4,556 ms and are not results. The class registry, the warm at `ready`
 and the `documentOf` lookup are the next slice.
 
-## 2026-11-26 — The class registry, the warm and `documentOf` read through the index
+## 2026-11-26 — The class registry, the warm and `documentOf` read through the index — SUPERSEDED IN PART 2026-11-28
 
 Builds the second half of "2026-11-26 — The library is read narrowly from the
 index, and its stamp is declared", whose Cost line named it, and settles that
@@ -3813,4 +3813,42 @@ the system builds it, with one console warning. A rider on the pre-attack hook
 or a contributor's `prepare` is not asked again, so a row one of them fixed at
 the first target stays; the registered contributors read the context at each
 question and do not.
+
+## 2026-11-28 — The cast waits on what its claim reads, and not on the library
+
+Supersedes in part the Rejected paragraph of "2026-11-26 — The class registry,
+the warm and `documentOf` read through the index" (under seven days old), which
+refused to narrow the cast's wait (`castSpellRun`'s `deps.ready`, then
+`whenReady`) to the spell's twin. New evidence: the cast's reads were traced
+call by call, and the claim runs before that wait. `claimantFor` is synchronous
+and runs before `claimant.cast`, so a stamped spell with none of its own rows
+whose twin was not held was declined and the system's own cast ran; a bound
+caster whose class had left its pack's cache was claimed by neither the cast
+window nor the cast gate, so no list or slot gate ran and no slot was spent.
+The reads the 2026-11-26 grep found are not the cast's: spells by name and the
+repertoire's `classNamed` serve generation and the importer's monster, and the
+cast reads the bound class, which `classForActorAsync` already loads by id.
+
+**Ruling.** A claimant on the cast seam may declare `ready(item, options)`; the
+seam awaits every claimant's before any `claims`, and one that throws is
+logged and does not hold the cast. The cast window's claimant loads the spell's
+twin, the bound class, the kinds a character's race reads (`racesReady`) and
+the creature each non-uuid summon ref names; the gate's loads the bound class.
+`castSpellRun` waits on the same (`castReady`) instead of `whenReady`, since a
+cast from a project bypasses the seam. The attack seam hands a contributor's
+`ready` the attacker and item, so the spell-damage contributor loads the
+carried spell's twin, and the card buttons, the sacrifice's victim read and
+grog's break await `racesReady` before they read a kind.
+
+**Rejected.** Keeping `whenReady` in the cast: it loads every spell and
+ability for a cast that reads one twin and one class, and S9 removes it. A
+synchronous claim that starts a load and declines: the cast runs the system's
+way before the load lands.
+
+**Cost.** Strongest counter, MEDIUM: every cast of a flagged spell on an owned
+actor now awaits a twin and a class read before the cast opens,
+where a held one answers at once. Held: a held document costs a `pack.get`, and
+an evicted one is the read the claim could not do without. The twin reads on the
+GM's client (apply, held, recur, seal, control) and the castable register are
+later slices; the live apply still reads a twin the shelf may not hold.
 

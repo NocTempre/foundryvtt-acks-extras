@@ -11,7 +11,7 @@
  */
 import { MODULE_ID } from "./constants.mjs";
 import { ITEM_FLAGS } from "../equipment/constants.mjs";
-import { creatureKinds } from "../lib/actor-read.mjs";
+import { creatureKinds, racesReady } from "../lib/actor-read.mjs";
 import { STATUS_DEAD } from "../lib/status-effects.mjs";
 import { escape, gmIds, isPrimaryGM, makeLoc } from "../lib/util.mjs";
 import { BEASTMAN_KIND } from "./organisation.mjs";
@@ -54,7 +54,10 @@ const breaking = new Set();
 
 /** Delete the actor's breaking grog and whisper the GMs one line naming it. */
 async function breakGrog(actor) {
-  if (!actor || breaking.has(actor.id)) return;
+  if (!actor) return;
+  // A character's kinds read its race, which loads first; nothing else awaits between the guard and the add below.
+  await racesReady();
+  if (breaking.has(actor.id)) return;
   const broken = grogToBreak(actor);
   if (!broken.length) return;
   breaking.add(actor.id);

@@ -1564,13 +1564,15 @@ owner of the cast seam: lib".
 
 ```
 acksExtras.lib.spellUse = {
-  addClaimant({key, claims, cast}),   // register, or replace the claimant under `key` in place
+  addClaimant({key, claims, cast, ready}),   // register, or replace the claimant under `key` in place
   removeClaimant(key),                // → whether one was registered
 }
 ```
 
 `claims(item, options)` is synchronous and answers whether this claimant takes
-this cast; claimants are asked in registration order and the first to answer
+this cast; `ready(item, options)`, where given, is awaited for every claimant before
+any `claims` runs, so what `claims` reads (a library twin, a bound class) is held; a
+wait that throws is logged and does not hold the cast. Claimants are asked in registration order and the first to answer
 exactly `true` wins (a promise declines).
 `cast(item, options, spend)` is awaited. `spend()` runs the system's own
 `_useSpell(options)`, the cast count and the chat card, and a second call

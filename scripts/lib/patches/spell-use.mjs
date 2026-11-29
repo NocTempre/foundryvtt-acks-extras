@@ -8,9 +8,10 @@
  * every cast door (the system's sheet button and hotbar macro, the Magic tab
  * button, the monster sheet) reaches it through `item.use()`. A hand edit of a
  * Cast count field writes the count directly and is no cast. A feature
- * registers a claimant with `addSpellUseClaimant`; the wrapper offers each cast
- * to the claimants in registration order, and the first whose `claims` answers
- * true runs it. With no claimant the system's method runs untouched.
+ * registers a claimant with `addSpellUseClaimant`; the wrapper first awaits
+ * every claimant's `ready`, then offers the cast to the claimants in
+ * registration order, and the first whose `claims` answers true runs it. With
+ * no claimant the system's method runs untouched.
  *
  * A claimant's `cast(item, options, spend)` decides whether the cast happens.
  * `spend` is the system's own `_useSpell(options)` behind a once-only door, and
@@ -54,13 +55,17 @@ const installed = new WeakSet();
  *   Runs the cast, awaited. Calls `spend()` before it returns when the cast is
  *   to count; never calling it spends nothing. `spend()` resolves true when the
  *   system's method ran and false when it was called too late to run it.
+ * @param {(item: Item, options: object) => Promise<unknown>} [claimant.ready]
+ *   Resolves once what `claims` reads synchronously (a library twin, a bound
+ *   class) is held. Awaited for every claimant before any `claims` runs; a wait
+ *   that throws is logged and does not hold the cast.
  */
-export function addSpellUseClaimant({ key, claims, cast } = {}) {
+export function addSpellUseClaimant({ key, claims, cast, ready } = {}) {
   if (typeof key !== "string" || !key) throw new TypeError("addSpellUseClaimant: a claimant needs a key");
   if (typeof claims !== "function" || typeof cast !== "function") {
     throw new TypeError(`addSpellUseClaimant: claimant "${key}" needs claims and cast functions`);
   }
-  claimants.set(key, { key, claims, cast });
+  claimants.set(key, { key, claims, cast, ready: typeof ready === "function" ? ready : null });
 }
 
 /**
@@ -70,6 +75,20 @@ export function addSpellUseClaimant({ key, claims, cast } = {}) {
  */
 export function removeSpellUseClaimant(key) {
   return claimants.delete(key);
+}
+
+/** Resolves once every claimant that declares `ready` says its `claims` can answer; one whose wait throws is reported and no longer holds the cast. */
+async function claimantsReady(item, options) {
+  await Promise.all(
+    [...claimants.values()].map(async (claimant) => {
+      if (!claimant.ready) return;
+      try {
+        await claimant.ready(item, options);
+      } catch (err) {
+        console.error(`${MODULE_ID} | spell-use claimant "${claimant.key}" failed to get ready; the cast does not wait for it`, err);
+      }
+    }),
+  );
 }
 
 /** The first claimant that claims this cast, or null; one that throws is passed over. */
@@ -89,6 +108,7 @@ function claimantFor(item, options) {
  * `spend`; with no claimant the system's method runs as it stands.
  */
 async function onUseSpell(wrapped, options = {}) {
+  await claimantsReady(this, options);
   const claimant = claimantFor(this, options);
   if (!claimant) return wrapped(options);
   let spent = null;

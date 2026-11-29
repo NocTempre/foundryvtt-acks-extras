@@ -40,7 +40,7 @@ import { researchApi, registerProjects } from "./research-project-live.mjs";
 import { sacrificeApi, registerSacrifice } from "./sacrifice-live.mjs";
 import { RESEARCH_TEMPLATES } from "./research-tab.mjs";
 import { selfReach, twinLookups } from "./cast-reach.mjs";
-import { classForActor, classDocuments } from "../classes/registry.mjs";
+import { classForActor, classForActorAsync, classDocuments } from "../classes/registry.mjs";
 import { warmSpellPacks } from "../classes/grants.mjs";
 import { addGenerateReady } from "../lib/template-generate.mjs";
 import * as casting from "../classes/casting.mjs";
@@ -158,7 +158,7 @@ Hooks.once("init", () => {
   }
   // A spell with effect rows, and every summoning spell, is cast through a dialog, a card and an applier.
   try {
-    registerCastSpell({ classFor: classForActor });
+    registerCastSpell({ classFor: classForActor, classForAsync: classForActorAsync });
   } catch (err) {
     console.error(`${MODULE_ID} | the spell cast could not register`, err);
   }
@@ -176,7 +176,7 @@ Hooks.once("init", () => {
   }
   // A spell the cast window declines, cast by a class that casts from a list, is refused a Player and spends the list's slot.
   try {
-    registerCastGate({ classFor: classForActor });
+    registerCastGate({ classFor: classForActor, classForAsync: classForActorAsync });
   } catch (err) {
     console.error(`${MODULE_ID} | the cast gate could not register`, err);
   }

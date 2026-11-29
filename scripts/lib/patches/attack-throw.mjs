@@ -100,7 +100,7 @@ export const attackInFlight = (actor) => (actor ? (inFlight.get(actor) ?? null) 
  *   attackTypes(item, types)                → the kinds of attack a weapon offers
  *   damageModes(item, attackType, modes)    → the grips a weapon offers, first is the default
  *   damageFormula(item, mode, formula)      → the die a grip deals
- *   ready()                                 → a promise the attack waits for before
+ *   ready({actor, item})                    → a promise the attack waits for before
  *                                              it is built: what the contributor
  *                                              answers from must have loaded
  *   carriers: ["attack"|"damage"]           → the questions it answers for a spell
@@ -146,15 +146,16 @@ function ask(question, args, initial, carried = null) {
 }
 
 /**
- * Resolves once every contributor that declares `ready()` says it can answer.
+ * Resolves once every contributor that declares `ready` says it can answer; each is
+ * handed the attacker and the item the attack is made with, `{actor, item}`.
  * A contributor whose wait throws is reported and no longer holds the attack.
  */
-async function contributorsReady() {
+async function contributorsReady(attack = {}) {
   await Promise.all(
     contributors.map(async (c) => {
       if (typeof c.ready !== "function") return;
       try {
-        await c.ready();
+        await c.ready(attack);
       } catch (err) {
         console.error(`${MODULE_ID} | an attack contributor failed to get ready; the attack does not wait for it`, err);
       }
@@ -350,7 +351,7 @@ export async function magicDamageSpec(actor, carrier, { terms = [] } = {}) {
   if (!actor || !isSpellCarrier(carrier)) return null;
   const formula = String(carrier.system?.getDamageFormula?.(BASE_MODE) ?? "").trim();
   if (!formula) return null;
-  await contributorsReady();
+  await contributorsReady({ actor, item: carrier });
   const ctx = attackContext(actor, { item: carrier, attackType: MAGIC_ATTACK_TYPE, acksLib: { damageTerms: terms } });
   // A no-throw damage has nobody it is thrown at; the conditions' reading of a target is not asked.
   ctx.target = null;
@@ -774,7 +775,7 @@ async function onMakeAttackThrow(wrapped, options = {}) {
     globalThis.ui?.notifications?.warn(game.i18n.format("ACKS-LIB.attack.noThrow", { name: this.name }));
     return null;
   }
-  await contributorsReady();
+  await contributorsReady({ actor: this, item: options.item ?? null });
   const ctx = attackContext(this, options);
   if (!(await contributorsPrepare(ctx))) return null;
   try {
