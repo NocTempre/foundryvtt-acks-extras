@@ -8557,7 +8557,7 @@
   "ACKS-FORMATION.doors.refuse.notADoor": "That wall is not a door.",
   "ACKS-FORMATION.doors.construction": "Construction",
   "ACKS-FORMATION.plan.title": "Turn plan",
-  "ACKS-FORMATION.plan.hint": "What each member does with a turn the party stands still. A member with no choice keeps watch. The tab's Turn and Rest a turn resolve the plan.",
+  "ACKS-FORMATION.plan.hint": "What each member does with a turn the party stands still. A member with no choice keeps watch. The tab's Turn and Rest a turn resolve the plan, and Round resolves the choices that last a round.",
   "ACKS-FORMATION.plan.keepsWatch": "Keeps watch",
   "ACKS-FORMATION.plan.keepWatch": "Keep watch",
   "ACKS-FORMATION.plan.lock": "Lock",

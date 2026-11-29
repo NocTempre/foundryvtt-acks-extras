@@ -164,5 +164,4 @@ Judges see the figure.
   press resolves.
 - **The Things here tab is missing.** It is a Judge's tab. A player's sheet
   has none.
-- **The From the map list is empty.** Doors and old-style trap zones are not
-  read from the map yet. Key them as things.
+- **The From the map list is empty.** It lists the doors inside the place's area, and the secret doors of the map where the place is the whole map. Old-style trap zones are not listed; key them as things. A place whose Region is on another scene reads as the whole map.

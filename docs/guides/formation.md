@@ -452,10 +452,12 @@ is asleep, with the Judge's **Wake**, **Sleep** and **Wake all**. **End day**
 while camped is the night, **Break camp** wakes and gathers everyone and closes
 nothing, and moving the party token breaks the camp.
 
-![](../releases/v11.4.0/formation-camp-section.png)
+![](../releases/v2026.11.29/formation-camp-section.png)
 
-*The Camp section: the days of food and water, the hours in the weather with
-At a fire and Got wet, and the three declarations.*
+*The Camp section after Make camp: the days of food and water, who is going
+without, the hours in the weather with At a fire and Got wet, the three
+declarations, and Encamped, listing who is asleep with Wake and Wake all; a
+member who is down stays out of the camp.*
 
 **End day** spends what it deals. Each mouth's share comes out of its own pack
 first (a stack has none), then out of the rest of the order's in marching-grid
@@ -1043,14 +1045,16 @@ again for the same character brings that window forward, and picking another
 character in the **Character** select hands the choice to that character's
 window. The window redraws when the trap, the party or the character changes.
 
-![](../releases/v4.12.0/formation-trapbreaking.png)
+![](../releases/v2026.11.29/formation-trapbreaking.png)
 
 *The target is picked, never guessed: a party halted in a corridor can be
 standing at more than one trap. A player's list holds only traps the party has
 found — offering an unfound one would give it away. Yours also lists the unfound
 traps in reach, tagged *not found*, with **Mark spotted** for a trap they found
 some other way than a throw and **Rebuild it** to make a trap a fresh secret
-again.*
+again. Shown: a Judge's view of a spotted trap after a hasty try failed, with
+the amber note that the try is recorded and the Judge may proceed; Re-arm and
+Work on it stay pinned below the scrolling body.*
 
 The list holds the traps within the imported Trapbreaking reach, and the dialog
 says which reach it used; where that figure is not imported, the dialog names no
@@ -1142,6 +1146,12 @@ owns that member. Once anyone has chosen Rest, a line above the rows says
 whether the turn is a rest. A multi-turn choice reads *n of m turns left*, then
 *done*.
 
+![](../releases/v2026.11.29/formation-turn-plan.png)
+
+*The Turn plan with choices locked: each locked row names its choice, its select
+and **Lock** stay for another, and **Keep watch** takes the choice back. The
+line above the rows says the turn is not yet a rest.*
+
 - **Listen**, **Hasty Search**, **Methodical Search** and **Bash Door** are the
   [party checks](#party-checks): everyone who chose one rolls it together on one
   card whispered to the Judge. A member with no throw for it is refused, as is a
@@ -1189,6 +1199,12 @@ chokepoint*), **Begin**, and the setup fields once one is open; every seat sees
 the member rows. The card **The party reaches**, whispered to the Judges when
 the token enters a place holding an obstacle, has a **Begin** that opens the
 crossing with that place's figures ([Searching a scene](scene-search.md)).
+
+![](../releases/v2026.11.29/formation-crossing.png)
+
+*A crossing begun on an easy climb: **Throw all** and **End** at the head, the
+setup fields with a length typed in, and a row for each member with the figure
+to throw, *May try* and the state they are in.*
 
 The setup fields: a climb or traverse has **Length (ft)**, **Depth (ft)**,
 **Rope fixed** and a **Judge modifier**; a jump **Gap (ft)**, **Run-up**,
@@ -1238,10 +1254,11 @@ the star. While *Deal experience from the formation* is on in Game Settings, the
 system party sheet's own Deal XP button is hidden, so **Deal experience** here
 is the one to use; turn the setting off to go back to the system's division.
 
-![](../releases/v4.5.0/formation-xp.png)
+![](../releases/v2026.11.29/formation-xp.png)
 
-*Full shares to the player characters, a henchman at the share their terms
-set, and the two taking nothing named with the reason.*
+*The Rewards window: full shares to the player characters, a henchman at the
+share their terms set, and the two taking nothing named with the reason, above
+the Treasure section's shares and settlements.*
 
 Everyone's share is listed with what they will gain, and anyone taking nothing
 is listed too, with why — a mercenary is paid in wages rather than experience, a
