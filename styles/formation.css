@@ -1839,6 +1839,12 @@
   cursor: pointer;
 }
 
+/* Both presses clear the button's shadow, so the focus ring is put back. */
+.acks-extras:is(.party-sheet, .skill-audit) button.acks-extras-linkbtn.acks-extras-linkbtn:focus-visible,
+.acks-extras:is(.party-sheet, .skill-audit) .member button.acks-extras-member-portrait:focus-visible {
+  box-shadow: var(--acks-focus-ring);
+}
+
 .acks-extras:is(.party-sheet, .skill-audit) .audit-table {
   width: 100%;
   border-collapse: collapse;
