@@ -27,7 +27,8 @@ at 857d6310.
 
 **A check before any release.** The rows the batch marked `fixed-unreleased` were
 walked on test nodes 2026-11-28 (the ledger's notes), except in part: T-0848,
-T-0943, T-0954, T-0973, T-0977, T-0985 and T-0988. Not looked at for the library
+T-0866, T-0936, T-0943, T-0954, T-0959, T-0960, T-0973, T-0977, T-0985 and
+T-0988. Not looked at for the library
 reads: the PDF import's preview counts, a scroll or wand's spell row, the offer
 card, the seal, the sacrifice victim and grog breakage.
 

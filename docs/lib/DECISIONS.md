@@ -3947,8 +3947,9 @@ fails a call of `libraryItems`, `libraryActors`, `libraryDocs` or `whenReady` in
 *Cost:* an outside caller that read `libraryItems()` with no `whenReady()` before
 it now sees what the shelves hold, not the warm's documents.
 
-**The busy mark (S10) is not built.** Its bar was a wait of 1,000 ms that the read
-causes. Measured on a test node after this slice, the first cast window opened in
-2,061 ms (Judge) and 1,647 ms (Player) on a fresh page, about 100 ms of it the
-library read; after 310 s idle it opened in 928 and 615 ms. A deal and a first
-Actor index answered in 141 ms and under.
+**The busy mark (S10) is not built.** The owner's bar: "a wait a user meets on a
+fresh page or after an idle is still at least 1,000 ms". Measured on a test node
+after this slice, the first cast window opened in 2,061 ms (Judge) and 1,647 ms
+(Player) on a fresh page, so the bar is met as worded; about 100 ms of it is the
+library read (one run). After 310 s idle it opened in 928 and 615 ms. Whether the
+mark is built is put to the owner.
