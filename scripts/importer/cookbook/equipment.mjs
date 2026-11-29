@@ -4,7 +4,7 @@
  */
 import { MODULE_ID, LANG_PREFIX, ITEM_TYPE } from "../constants.mjs";
 import { bookText, entryText } from "../prose.mjs";
-import { REPAIR, repairWrite, countRepair, unrepaired } from "../refresh.mjs";
+import { REPAIR, repairWrite, refreshImported, countRepair, unrepaired } from "../refresh.mjs";
 import { BOOKS, citeFor, keptBook } from "../books.mjs";
 import { executeEntry } from "../executor.mjs";
 import { slugLabel } from "../table-extract.mjs";
@@ -30,7 +30,7 @@ import { verifyDoc } from "../book-handle.mjs";
 import { repairFromEntry, readForImport, passedOver } from "./read.mjs";
 import {
   createDoc, rememberImported, claimImport, claimActorImport, importedDocs, importedItem, importedActor, actorFolderFor,
-  ensureItemFolder, prepareItemShelves, libraryNameIndex, printedName,
+  ensureItemFolder, prepareItemShelves, libraryNameIndex, printedName, reidentifyImported,
 } from "./target.mjs";
 import { abilityIcon } from "./abilities.mjs";
 import { weaponBaseDamage } from "../../lib/damage-type.mjs";
@@ -654,13 +654,73 @@ async function repairEquipment(doc, id, asActor, tally = null) {
   const found = cookbookEntry(own);
   if (!found) return "no-match";
   if (asActor) return repairFromEntry(doc, own, (node) => bindAnimal(found.entry, node, own), REPAIR.animal, tally);
-  return repairFromEntry(doc, own, (node) => buildEquipmentItem(found, own, node), REPAIR.equipment, tally);
+  const result = await repairFromEntry(doc, own, (node) => buildEquipmentItem(found, own, node), REPAIR.equipment, tally);
+  // The entry's book is closed here; the price grid, in a book that is open, still states the item's figures.
+  return result === "book-closed" ? repairPriced(doc, found, tally) : result;
+}
+
+/**
+ * Write the price grid's figures over an item whose entry cannot be read on this
+ * seat: its cost and weight, and the capacity and days the row's label states.
+ * Nothing else is written, so the item keeps the entry's description, name,
+ * picture and stamp. Resolves to the written plan, or `book-closed` where the
+ * grid prices nothing for the entry.
+ */
+async function repairPriced(doc, found, tally) {
+  const figures = { system: {}, flags: { [MODULE_ID]: {} } };
+  if (!(await withGridFigures(figures, found.entry))) return "book-closed";
+  return repairWrite(doc, figures, REPAIR.equipment, tally);
+}
+
+/**
+ * The item a price row made that this entry's price resolves to and no entry has
+ * claimed yet, or null: the row `priceFor` gives the entry's name where the grid
+ * is open, else the one price-row item whose printed name is the entry's.
+ */
+async function heldPriceRow(entry) {
+  if (!["gear", "clothing"].includes(entry.meta?.group)) return null;
+  const isRow = (doc) => String(doc?.getFlag(MODULE_ID, "cookbook")?.id ?? "").startsWith("def.priced.");
+  const priced = priceFor(await gearPriceMap(), entry.name);
+  if (priced) {
+    const held = await importedItem(pricedId(priced.name));
+    return held && held.getFlag(MODULE_ID, "cookbook")?.id === pricedId(priced.name) ? held : null;
+  }
+  const rows = new Set();
+  const index = await libraryNameIndex();
+  for (const k of nameKeys(entry.name)) for (const doc of index.get(k) ?? []) if (isRow(doc)) rows.add(doc);
+  return rows.size === 1 ? [...rows][0] : null;
+}
+
+/**
+ * Take over the item a price row made, as the entry's own: the entry's build is
+ * written over it under the equipment repair policy, so a Judge's prose, quantity
+ * and subtype stay, and a cost or weight the row holds stays too; then the item
+ * answers to the entry's id and book. Resolves to the item, or null where the
+ * build is another document type.
+ */
+async function claimPriceRow(held, built, id, bookId) {
+  const stamped = held.getFlag(MODULE_ID, "cookbook")?.id;
+  const kept = ["cost", "weight6"].filter((key) => held.system?.[key]);
+  const plan = await refreshImported(held, built, { ...REPAIR.equipment, keep: [...REPAIR.equipment.keep, ...kept] });
+  if (plan?.refused) return null;
+  await held.update({
+    [`flags.${MODULE_ID}.cookbook.id`]: id,
+    ...(bookId ? { [`flags.${MODULE_ID}.cookbook.book`]: bookId } : {}),
+  });
+  overlaps.merged++;
+  return reidentifyImported(stamped, id, held);
 }
 
 /** Build and create the ITEM half of an equipment import (the claimed body). */
 async function importEquipmentItem(found, id, folderId, node) {
-  const folder = folderId ?? (await ensureItemFolder(id))?.id ?? null;
   const doc = await buildEquipmentItem(found, id, node);
+  // An item a price row made while this entry's book was closed is this entry's.
+  const row = await heldPriceRow(found.entry);
+  if (row) {
+    const taken = await claimPriceRow(row, doc, id, bookOf(found));
+    if (taken) return taken;
+  }
+  const folder = folderId ?? (await ensureItemFolder(id))?.id ?? null;
   // Two books printing one thing is one document (`reconcileByName`).
   const verdict = await reconcileByName(doc, id, bookOf(found));
   if (verdict.skip) return verdict.doc;
@@ -685,6 +745,24 @@ async function importEquipmentItem(found, id, folderId, node) {
 }
 
 /**
+ * Enrich a gear or clothing document with the cost and weight from the RR price
+ * grids (p131/p132), materialized per-seat, and the capacity and days the row's
+ * label states. A category with several priced variants stays unpriced.
+ * Resolves to whether the grid priced the entry.
+ */
+async function withGridFigures(doc, entry) {
+  if (!["gear", "clothing"].includes(entry.meta?.group)) return false;
+  const priced = priceFor(await gearPriceMap(), entry.name);
+  if (priced?.cost != null) doc.system.cost = priced.cost;
+  if (priced?.weight6 != null) doc.system.weight6 = priced.weight6;
+  const held = capacityFor(priced, entry.name);
+  if (held != null) withCapacity(doc, held);
+  const days = daysFor(priced, entry.name);
+  if (days != null) withDays(doc, days);
+  return priced?.cost != null || priced?.weight6 != null || held != null || days != null;
+}
+
+/**
  * The creation data for one equipment ITEM: the binding, then the page values
  * the price grids and the entry's own paragraphs supply. Everything an import
  * does except deciding where the document goes and writing it, so a repair
@@ -692,17 +770,7 @@ async function importEquipmentItem(found, id, folderId, node) {
  */
 async function buildEquipmentItem(found, id, node) {
   const doc = bindEquipment(found.entry, node, id);
-  // Enrich gear/clothing with cost/weight from the RR price grids (p131/p132),
-  // materialized per-seat; a category with several priced variants stays unpriced.
-  if (["gear", "clothing"].includes(found.entry.meta?.group)) {
-    const priced = priceFor(await gearPriceMap(), found.entry.name);
-    if (priced?.cost != null) doc.system.cost = priced.cost;
-    if (priced?.weight6 != null) doc.system.weight6 = priced.weight6;
-    const held = capacityFor(priced, found.entry.name);
-    if (held != null) withCapacity(doc, held);
-    const days = daysFor(priced, found.entry.name);
-    if (days != null) withDays(doc, days);
-  }
+  await withGridFigures(doc, found.entry);
   // What the grids do not price, the entry's own paragraphs often do: a cost
   // run-in, a stated stone weight, a stated damage die. Page values, per seat.
   if (node?.fields?.description) {
@@ -991,9 +1059,11 @@ export function withCapacity(doc, stone) {
 
 /**
  * Materialize the printed price rows that no cookbook entry of its own
- * claims. A row an entry of an open book resolves is left alone (that item
- * carries the book's own description); everything else becomes an item priced
- * from the reader's own page.
+ * claims. A row an entry of an open book resolves, or whose entry the library
+ * already holds an item for, is left alone (that item carries the book's own
+ * description); everything else becomes an item priced from the reader's own
+ * page, and the entry's import takes it over once its book is open
+ * (`claimPriceRow`).
  *
  * `repair`, a tally (`repairTally`), first writes each row this world already
  * made an item of over that item in place (`rewriteRow`).
@@ -1030,14 +1100,15 @@ export async function importPricedGear(folderId, { repair = null } = {}) {
   // an entry with its key, or by an entry whose key it alone extends. A key
   // several rows extend claims none of them, nor does a key several rows
   // share by folding their qualifiers. An entry whose book is not open on this
-  // seat is passed over by its import and makes no item, so it claims nothing:
-  // the row then makes its item from the price page, and a later import of the
-  // entry meets that item by name (`reconcileByName`).
+  // seat is passed over by its import and makes no item, so it claims nothing
+  // unless the library already holds its item: the row then makes its item from
+  // the price page, and a later import of the entry takes that item over
+  // (`claimPriceRow`).
   const rowKeys = rows.map((r) => priceKey(r.name));
   const claimed = new Set();
   for (const id of cookbookEquipmentIds()) {
     const found = cookbookEntry(id);
-    if (!found || !ctx.sessionDocs.get(bookOf(found))) continue;
+    if (!found || (!ctx.sessionDocs.get(bookOf(found)) && !(await importedItem(id)))) continue;
     const key = priceKey(found.entry?.name);
     if (!key) continue;
     const exact = new Set(rows.filter((r, i) => rowKeys[i] === key).map((r) => fullKey(r.name))).size;

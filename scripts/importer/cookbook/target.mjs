@@ -629,6 +629,18 @@ export function rememberImported(id, doc) {
 }
 
 /**
+ * Move a held document's answer from the cookbook id it was stamped with to the
+ * one it now carries, so the next dedup asks for the new id and finds it, and
+ * the old id finds nothing.
+ */
+export function reidentifyImported(oldId, newId, doc) {
+  if (!importedCache) return doc;
+  if (oldId && importedCache.get(oldId) === doc) importedCache.delete(oldId);
+  if (newId && doc) importedCache.set(newId, doc);
+  return doc;
+}
+
+/**
  * Imports for a cookbook id that are still being built, keyed by id. The claim
  * is the promise, as `ensureFolderPath` claims a folder: the second caller
  * waits for the first one's document. Shared by every item importer. See
