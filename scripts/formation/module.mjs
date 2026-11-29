@@ -168,7 +168,7 @@ import * as sky from "./sky.mjs";
 import * as flight from "./flight.mjs";
 import { FLIGHT_DOC } from "./flight.mjs";
 import { SURVIVAL_DOC } from "../lib/survival.mjs";
-import { expectTables } from "../lib/tables.mjs";
+import { expectTables, onTablesChanged } from "../lib/tables.mjs";
 import { TRAVEL_DOC, WEATHER_DOC } from "../vehicles/vehicle-speed.mjs";
 import { registerFormationRepairChecks } from "./repair-checks.mjs";
 import { endFallenSummon, registerPartyRoster } from "./party-roster.mjs";
@@ -767,6 +767,9 @@ Hooks.once("ready", () => {
   registerTrapZoneSocket();
   registerThrowSocket();
   installRestPrompt();
+  // A sheet reads its tables when it draws, so an import or an override made
+  // while one is open repaints the open party sheets, once for a burst.
+  onTablesChanged(foundry.utils.debounce(() => PartySheet.refreshAll(), 150));
   // Index the skill ladders the importer imported.
   initLadders();
   // A party holed up in a city has no movement to read, so its stay is
