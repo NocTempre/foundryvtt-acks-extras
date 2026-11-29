@@ -228,6 +228,18 @@ function rawFiguresOf(spell, lookups) {
 }
 
 /**
+ * The save a cast of this spell reads: the copy's own where it names a category, else
+ * its library twin's, as the rows and the figures are read. A copy made before the
+ * twin's save was imported holds none of its own.
+ */
+export function saveOf(spell, lookups) {
+  const own = flagOf(spell).save;
+  if (own?.category) return own;
+  const id = spell?.flags?.[MODULE_ID]?.cookbook?.id;
+  return (id ? flagOf(lookups?.byCookbookId?.("Item", id)).save : null) ?? own ?? null;
+}
+
+/**
  * The spell's range and target figures: the copy's own, else its library
  * twin's where the copy prints none (the twin is read as the duration's is).
  * A figure keyed on the invocation level is read at `at` (`flattenAt`): null
@@ -260,7 +272,7 @@ export function castFiguresOf(spell, lookups, at = null) {
 export function castGateExtrasOf(spell, lookups, at = null) {
   const id = cookbookId(spell) || null;
   const figures = castFiguresOf(spell, lookups, at);
-  return { target: figures.target, reads: figures.reads, save: flattenAt(flagOf(spell).save ?? null, at), spell: id ? { id, provides: [] } : null };
+  return { target: figures.target, reads: figures.reads, save: flattenAt(saveOf(spell, lookups), at), spell: id ? { id, provides: [] } : null };
 }
 
 /**
@@ -273,7 +285,7 @@ export function castGateExtrasOf(spell, lookups, at = null) {
  */
 export const castReadsInvocation = (spell, lookups, rows) => {
   const { range, target } = rawFiguresOf(spell, lookups);
-  return readsInvocation([rows, range, target, flagOf(spell).save]);
+  return readsInvocation([rows, range, target, saveOf(spell, lookups)]);
 };
 
 /**
@@ -736,6 +748,7 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
   const caster = spell.parent;
   await deps.ready?.(spell);
   const extras = flagOf(spell);
+  const save = saveOf(spell, deps.lookups);
   // A ritual is not cast from a slot or a turn: its dialog names a location and the cast opens a project there.
   const fromProject = options.fromProject === true;
   if (extras.ritual === true && !fromProject) return castRitual(spell, deps);
@@ -922,15 +935,15 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
     // The invocation level, per form: the cap the tradition gives, whether a row or figure reads the scale, whether it is asked, and the level it stands at (a declaration's, else none).
     invocation: Object.fromEntries(modeKeys.map((m) => [m, levelFor(m, startInv)])),
     // `levelNeeded` reads the rows themselves, not the keyed pairs.
-    levelNeeded: [CAST_MODES.normal, CAST_MODES.reversed].some((m) => levelNeeded({ ...extras, ...figures }, rowsForMode(all, m, {}, atFor(m, startInv)).map(({ row }) => row))),
+    levelNeeded: [CAST_MODES.normal, CAST_MODES.reversed].some((m) => levelNeeded({ ...extras, save, ...figures }, rowsForMode(all, m, {}, atFor(m, startInv)).map(({ row }) => row))),
     // Each targeted holder's weapons, and the one a pick starts on (the equipped weapon, else the first).
     holders: seat.tokens.map((t) => ({ uuid: t.uuid, weapons: weaponsOf(t.actor), pick: pickWeapon(t.actor)?.id ?? "" })),
     needsWeapon: Object.fromEntries(modeKeys.map((m) => [m, needsBearer(rowsForMode(all, m, {}, atFor(m, startInv)))])),
     targets: seat.tokens.map(bucketOf),
     gaps: seat.gaps,
-    saves: spellSaves(extras.save),
+    saves: spellSaves(save),
     // The spell's own modifier on the save, as imported (a level value), and the caster's abilities' parts on it.
-    saveModifier: extras.save?.modifier ?? null,
+    saveModifier: save?.modifier ?? null,
     saveParts: castSaveParts(abilities),
     capacity: world.capacity,
     verdicts: Object.fromEntries(modeKeys.map((m) => [m, verdictsFor(m, {}, known.value)])),
@@ -947,8 +960,8 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
     // The spell's own save rows a target's throw cannot yet decide, by token uuid (`saveSpec`'s pending).
     pendingAt: (mode, picks, levelValue, inv = startInv) => {
       const ownRows = ownSaveRows(rowsForMode(all, mode, picks, atFor(mode, inv)), { level: levelValue, label: spell.name, cite: extras.cite ?? "" });
-      if (!ownRows.length || !extras.save?.category) return {};
-      return Object.fromEntries(seat.tokens.map((t) => [t.uuid, (saveSpec(t.actor, extras.save.category, { ownRows, bearerToken: t, against: caster ? { actor: caster, token: world.casterToken ?? null } : null }).pending ?? []).filter((q) => q.when !== "defense").map((q) => q.label)]));
+      if (!ownRows.length || !save?.category) return {};
+      return Object.fromEntries(seat.tokens.map((t) => [t.uuid, (saveSpec(t.actor, save.category, { ownRows, bearerToken: t, against: caster ? { actor: caster, token: world.casterToken ?? null } : null }).pending ?? []).filter((q) => q.when !== "defense").map((q) => q.label)]));
     },
     // The bucket was changed in the dialog: read the seat's targets again.
     refresh: () => {
@@ -1002,7 +1015,7 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
   const kept = rowsForMode(all, mode, answer.picks, at);
   const level = castAbilityLevel(casterLevel({ ...world.level, override: answer.casterLevel }), abilities.casterLevel);
   // The save modifier counts only where a save is made and the import read a figure for it at this level.
-  const saveMod = answer.saveMod === true && spellSaves(extras.save) && saveModifierOf(extras.save, level.value) != null;
+  const saveMod = answer.saveMod === true && spellSaves(save) && saveModifierOf(save, level.value) != null;
   // The level the answer resolved to, never the declaration's default: a null stays null, so the verdicts and the kept rows read one level.
   // Where the cast falls given the final answer: the procedure's casting time is read from it.
   moment = momentAt(mode, invocation.value, level.value, answer.procedure);
@@ -1099,7 +1112,7 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
     // The invocation level the rows were read at, and where it came from (a figure chosen under the tradition's cap, or set by hand); the relay and every press read the card's spell again at it (`castAt`).
     ...(invocation.value !== null ? { invocationLevel: invocation.value, invocation: { source: invocation.source, cap: invocation.cap } } : {}),
     ...(abilities.save.length || abilities.damage.length ? { abilities: { save: abilities.save, damage: abilities.damage } } : {}),
-    save: { category: extras.save?.category ?? "", effect: extras.save?.effect ?? "", kind: extras.save?.kind ?? "" },
+    save: { category: save?.category ?? "", effect: save?.effect ?? "", kind: save?.kind ?? "" },
     situational: Number.isFinite(Number(answer.situational)) && answer.situational !== "" ? Number(answer.situational) : null,
     // The spell's own save modifier the seat switched on for every target; the figure is read again from the spell at the card's caster level wherever the card is read.
     ...(saveMod ? { saveMod: true } : {}),
@@ -1238,7 +1251,7 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
     caster,
     casterToken: world.casterToken ?? null,
     extras: castGateExtrasOf(spell, deps.lookups, at),
-    saveParts: [...castSaveParts(abilities), ...spellSaveParts(extras.save, { level: level.value, applied: saveMod, label: spell.name })],
+    saveParts: [...castSaveParts(abilities), ...spellSaveParts(save, { level: level.value, applied: saveMod, label: spell.name })],
     items: answer.items ?? {},
   });
   rolls.push(...built.rolls);
@@ -1463,7 +1476,7 @@ export async function applyTargetsFrom(message, tokens) {
   if (!spell || !caster) return { ok: false, reason: "noCard" };
   await racesReady();
   const kept = rowsForMode(rowsOf(spell, worldLookups()).rows, card.mode, card.picks, castAt(card));
-  const built = await buildTargets({ tokens, card, rows: kept, save: card.save, situational: card.situational, caster, casterToken: actorToken(caster), extras: castGateExtrasOf(spell, worldLookups(), castAt(card)), saveParts: [...castSaveParts(castAbilitiesOf(caster, spell, worldLookups())), ...spellSaveParts(flagOf(spell).save, { level: card.casterLevel?.value ?? null, applied: card.saveMod === true, label: card.spellName })] });
+  const built = await buildTargets({ tokens, card, rows: kept, save: card.save, situational: card.situational, caster, casterToken: actorToken(caster), extras: castGateExtrasOf(spell, worldLookups(), castAt(card)), saveParts: [...castSaveParts(castAbilitiesOf(caster, spell, worldLookups())), ...spellSaveParts(saveOf(spell, worldLookups()), { level: card.casterLevel?.value ?? null, applied: card.saveMod === true, label: card.spellName })] });
   await addTargets(message, built.targets, built.entries);
   const fresh = cardOf(message);
   for (const targetKey of Object.keys(built.targets)) {
@@ -1530,7 +1543,8 @@ async function pressApplyTargets(message) {
  * A Throw press: the instances still waiting at the target are thrown, each at
  * that one token, and the hits apply once none waits. With no target on the card
  * the presser's first target takes all the row's throws, and the card keeps that
- * split. The throw is made here, on the seat of an owner of the caster, and its
+ * split; that target is judged for range as an apply's are (`stopsOverReach`).
+ * The throw is made here, on the seat of an owner of the caster, and its
  * result is written here where this seat can edit the card and by the GM's client
  * (`magicCastWrite`) where it cannot.
  */
@@ -1549,6 +1563,8 @@ async function pressThrow(message, { target, row }) {
     ui.notifications?.warn(loc("notice.exempt", { name: token.name ?? token.actor.name }));
     return;
   }
+  // The same reach judgment the targeted press makes: a Player's token beyond the range stops the throw, a Judge is warned.
+  if (!target && await stopsOverReach(message, [token])) return;
   const writes = canWriteCard(message);
   await once(`throw:${message.id}:${target ? entryId(target, row) : row}`, async () => {
     // The throw is spent before its write is asked for, so a seat that cannot write the card asks first whether a GM is there to.
