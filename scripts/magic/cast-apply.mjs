@@ -64,7 +64,7 @@ import { rowsOf, rowsForMode, castAt, rowNeedsThrow, saveFractionOf, damageOfRow
 import { spellEffectData, spellEffectOf } from "./spell-effect.mjs";
 import { isModRow, modParts, modRecordData, modifierFigure } from "./cast-mods.mjs";
 import { liftPlan, isDestroyed, chosenWeapon } from "./cast-kinds.mjs";
-import { actorAlignment } from "../lib/actor-read.mjs";
+import { actorAlignment, racesReady } from "../lib/actor-read.mjs";
 import { instanceCount, assignedOf } from "./cast-instances.mjs";
 import { targetGate, noSaveResist } from "./cast-gates.mjs";
 import { lifeOf, lifeEntry, roundsBounds, roundsFormulaOf, hasLife, readsFight } from "./cast-life.mjs";
@@ -1032,6 +1032,7 @@ async function recomputeDuration(spell, card) {
  * client); otherwise the card's own stands (the client that cast it).
  */
 async function castInputs(card, targetDoc, { recompute = false } = {}) {
+  await racesReady();
   const { byCookbookId, cookbookId } = await import("../lib/library.mjs");
   const { castGateExtrasOf } = await import("./cast-spell.mjs");
   const caster = card ? fromUuidSync(card.casterUuid) : null;

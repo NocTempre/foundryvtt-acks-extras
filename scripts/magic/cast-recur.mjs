@@ -583,6 +583,8 @@ export async function pressRecurSave(message, { target, row }) {
   const { rollResist, rollRow, castGateExtrasOf } = await import("./cast-spell.mjs");
   const { castAbilitiesOf, castSaveParts } = await import("./cast-ability-use.mjs");
   const { targetGate } = await import("./cast-gates.mjs");
+  const { racesReady } = await import("../lib/actor-read.mjs");
+  await racesReady();
   const { ownSaveRows } = await import("./cast-mods.mjs");
   const { actorToken } = await import("../lib/patches/attack-throw.mjs");
   const level = card.casterLevel?.value ?? null;
