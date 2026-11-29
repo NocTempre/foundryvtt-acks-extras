@@ -20,11 +20,11 @@
     </div>
     {{/if}}
     <div class="acks-extras-party-sheet__reading">
-      <div class="acks-extras-party-sheet__overline">{{frame.reading.overline}}</div>
+      <div class="acks-extras-party-sheet__overline" data-tooltip-text="{{frame.reading.overlineTip}}">{{frame.reading.overline}}</div>
       {{#if frame.reading.chips.length}}
       <div class="acks-extras-party-sheet__chips">
         {{#each frame.reading.chips}}
-        <span class="acks-extras-party-sheet__chip{{#if cls}} {{cls}}{{/if}}"{{#if title}} data-tooltip="{{title}}"{{/if}}>{{#if icon}}<i class="{{icon}}" inert></i> {{/if}}{{label}}</span>
+        <span class="acks-extras-party-sheet__chip{{#if cls}} {{cls}}{{/if}}"{{#if title}} data-tooltip-text="{{title}}"{{/if}}>{{#if icon}}<i class="{{icon}}" inert></i> {{/if}}{{label}}</span>
         {{/each}}
       </div>
       {{/if}}

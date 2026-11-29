@@ -5101,12 +5101,19 @@
       "name": "Party name",
       "cell": "{name}: {reading}",
       "press": "{label} · {press}",
+      "cellParts": "{label} — {parts}",
+      "tip": {
+        "hp": "{hurt} of {n}: the members below their maximum hit points, of those with hit points on their sheet",
+        "heads": "{heads} bodies in {rows} places of the marching order; a stack counts the bodies it holds",
+        "lightBurning": "{lit} lit · fewest turns left {turns} (burn times: {cite})",
+        "lightShining": "{badge}: a member's shining magic light, which counts no turns",
+        "refLight": "RR p.265"
+      },
       "bar": {
         "journey": "Day {day} · {hours} of {budget} h",
         "journeyTitle": "Hours walked today, of the day's travel budget",
         "rest": "Rest {since} / {max}",
-        "restUnpriced": "{since} since rest",
-        "restTitle": "Turns since the party last rested, of the rest interval"
+        "restUnpriced": "{since} since rest"
       },
       "figure": {
         "hp": "Hit points",
@@ -5169,7 +5176,15 @@
         "key": "Key: what each glyph is"
       },
       "overline": {
-        "hex": "Hex {hex}"
+        "hex": "Hex {hex}",
+        "tip": "{text}: {from}",
+        "from": {
+          "mode": "the party's travel mode",
+          "day": "the days logged with End day, plus the one being walked",
+          "hex": "the hex the party believes it stands in",
+          "clock": "the world clock",
+          "season": "the season set for the journey"
+        }
       },
       "chip": {
         "heads": "{n} heads",
@@ -5198,7 +5213,8 @@
         "sightingsSub": "The road so far, day by day.",
         "judge": "Judge",
         "judgeSub": "Only the Judge's seat renders this tab.",
-        "delveTip": "Turn {turns}: the turns this party's clock has spent, and {elapsed} of game time (RR p.263)",
+        "orderTip": "{frontage} abreast: the frontage set for the marching order",
+        "delveTip": "Turn {turns}: the turns this party's clock has spent; {elapsed} of game time is those turns at {length} minutes each ({cite})",
         "cityTip": "Turn {turns}: the turns this party's clock has spent in the city (RR p.263)",
         "journeyTip": "Day {day}: the days this journey has logged with End day (RR ch. 6, Wilderness Expeditions)",
         "asks": "Turn and Round ask the Judge."

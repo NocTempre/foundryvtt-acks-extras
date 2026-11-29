@@ -1026,9 +1026,9 @@ export function buildStripView(formation, speed, travelView = null) {
   const mode = t.mode;
   const loc = (key) => game.i18n.localize(key);
 
-  const stock = tv.camp
-    ? { forecast: tv.camp.forecast, short: tv.camp.short }
-    : campSupplies(formation, t);
+  const own = tv.camp ? null : campSupplies(formation, t);
+  const stock = own ?? { forecast: tv.camp.forecast, short: tv.camp.short };
+  const tips = own ? supplyTips(own) : tv.camp;
   const strip = {
     mode,
     isDelve: mode === "delve",
@@ -1047,6 +1047,8 @@ export function buildStripView(formation, speed, travelView = null) {
       foodDays: stock.forecast.foodDays,
       waterDays: stock.forecast.waterDays,
       short: stock.short,
+      // The packs' parts, one line per item carried, for the rail cell's tooltip.
+      tip: [tips.foodTip, tips.waterTip].filter(Boolean).join("\n"),
     },
   };
 
@@ -1491,6 +1493,16 @@ function provisionTip(kind, actors, { figure, pooled, mouths, need = 1 }) {
   return lines.join("\n");
 }
 
+/** The parts of the two supply figures for a `campSupplies` read: what the packs pool and the mouths counted, one line per item carried. */
+function supplyTips({ actors, mouths, burden, forecast }) {
+  const food = actors.reduce((n, a) => n + foodDaysOf(a), 0);
+  const water = actors.reduce((n, a) => n + waterDaysOf(a), 0);
+  return {
+    foodTip: provisionTip("food", actors, { figure: forecast.foodDays, pooled: food, mouths }),
+    waterTip: provisionTip("water", actors, { figure: forecast.waterDays, pooled: water, mouths, need: burden.waterNeed }),
+  };
+}
+
 /** The rungs of a ladder as `<option>` rows, the member's own marked selected. */
 const rungOptions = (rungs, current) => Object.entries(rungs).map(([value, { label }]) => ({
   value, label: game.i18n.localize(label), selected: value === current,
@@ -1514,15 +1526,11 @@ const rungOptions = (rungs, current) => Object.entries(rungs).map(([value, { lab
  * lost Constitution ride as a trailing note.
  */
 function buildCampView(formation, t, milesPerDay = 0, stock = null) {
-  const { actors, mouths, burden, forecast, short } = campSupplies(formation, t);
+  const supplies = campSupplies(formation, t);
+  const { actors, mouths, burden, forecast, short } = supplies;
   const loc = (key, data) => (data ? game.i18n.format(key, data) : game.i18n.localize(key));
 
-  const pooled = {
-    food: actors.reduce((n, a) => n + foodDaysOf(a), 0),
-    water: actors.reduce((n, a) => n + waterDaysOf(a), 0),
-  };
-  const foodTip = provisionTip("food", actors, { figure: forecast.foodDays, pooled: pooled.food, mouths });
-  const waterTip = provisionTip("water", actors, { figure: forecast.waterDays, pooled: pooled.water, mouths, need: burden.waterNeed });
+  const { foodTip, waterTip } = supplyTips(supplies);
 
   const vessels = carriedProvisions(actors, CAMP_KINDS.water).filter(({ item, provision }) => !isFoundWater(item, provision)).map(({ actor, item, provision }) => {
     const unsized = !provision.sized;

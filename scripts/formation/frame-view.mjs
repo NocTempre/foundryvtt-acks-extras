@@ -26,6 +26,8 @@
 import { SAVE_ICONS } from "../character-sheet/constants.mjs";
 import { saveKindOf } from "../lib/actor-compat.mjs";
 import { makeLoc } from "../lib/util.mjs";
+import { lightCite } from "../lib/light.mjs";
+import { timeUnitCite, turnSeconds } from "../lib/time-unit.mjs";
 
 const LANG_PREFIX = "ACKS-FORMATION.frame";
 const loc = makeLoc(LANG_PREFIX);
@@ -101,8 +103,9 @@ export function frameTabs({ mode, isGM }) {
  * gold once the day is spent; in the delve and the city the turns since the
  * last rest of the rest interval, red while the party is winded. A rest
  * interval that was never imported leaves the count with no ceiling and the
- * bar unfilled. A delve whose world does not require rests has no reading to
- * give, and the band shows no bar.
+ * bar unfilled, and its tooltip carries the page reference alone. A delve
+ * whose world does not require rests has no reading to give, and the band
+ * shows no bar. The title is assembled at render, for `data-tooltip-text`.
  * @returns {{label: string, title: string, pct: number, full: boolean, bad: boolean}|null}
  */
 export function bandBar(strip) {
@@ -122,7 +125,7 @@ export function bandBar(strip) {
   const max = Number(strip?.delve?.restMax) || 0;
   return {
     label: max > 0 ? loc("bar.rest", { since, max }) : loc("bar.restUnpriced", { since }),
-    title: loc("bar.restTitle"),
+    title: strip?.delve?.tips?.rest ?? "",
     pct: percent(since, max),
     full: false,
     bad: !!strip?.delve?.winded,
@@ -140,20 +143,28 @@ export function hurtCount(hitPoints) {
 }
 
 /**
- * One rail cell. Its name and reading make the tooltip; a press, where this
- * seat has one, is named after them. `keyLabel` is the cell's line in the Key.
+ * One rail cell. Its name and reading make the title, which is also the cell's
+ * accessible name; a press, where this seat has one, is named after them.
+ * `parts` is where the figure came from, and the title with the parts after it
+ * is `tip`, the tooltip text assembled at render. `keyLabel` is the cell's line
+ * in the Key.
  */
-function railCell({ name, reading, press = null, ...cell }) {
+function railCell({ name, reading, press = null, parts = "", ...cell }) {
   const said = loc("cell", { name, reading });
   const pressed = cell.action && press;
+  const title = pressed ? loc("press", { label: said, press }) : said;
   return {
     cls: "",
     sub: null,
     ...cell,
-    title: pressed ? loc("press", { label: said, press }) : said,
+    title,
+    tip: parts ? loc("cellParts", { label: title, parts }) : title,
     keyLabel: pressed ? loc("press", { label: name, press }) : name,
   };
 }
+
+/** The heads' parts: the bodies the order counts over the places it lays out, a stack counting the bodies it holds. */
+const headsParts = (view, headcount) => loc("tip.heads", { heads: headcount, rows: (view.members ?? []).filter((m) => !m.blank).length });
 
 /** A press carried where `can` holds; a seat that cannot make it keeps the cell's reading alone. */
 const pressIf = (can, action, press) => (can ? { action, press } : {});
@@ -171,6 +182,7 @@ function figureCells(view, { seat, headcount, hitPoints, clockTime }) {
     reading: hurt ? loc("figure.hurt", { n: hurt }) : loc("figure.noneHurt"),
     sub: hurt ? loc("figure.hurt", { n: hurt }) : DASH,
     cls: hurt ? "is-bad" : "",
+    parts: loc("tip.hp", { hurt, n: (hitPoints ?? []).filter((h) => typeof h?.value === "number" && Number(h.max) > 0).length }),
     ...pressIf(seat.isGM, "adjustHp", loc("presses.hp")),
   });
 
@@ -182,6 +194,7 @@ function figureCells(view, { seat, headcount, hitPoints, clockTime }) {
     reading: stock.known ? loc("figure.suppliesReading", { food: stock.foodDays, water: stock.waterDays ?? DASH }) : loc("figure.unknown"),
     sub: stock.known ? loc("figure.days", { n: stock.foodDays }) : DASH,
     cls: stock.short ? "is-bad" : "",
+    parts: stock.tip ?? "",
     ...pressIf(seat.ownsMember, "consumeRations", loc(seat.isGM ? "presses.ration" : "presses.rationOwned")),
   });
 
@@ -191,6 +204,7 @@ function figureCells(view, { seat, headcount, hitPoints, clockTime }) {
     name: loc("figure.mouths"),
     reading: String(headcount),
     sub: String(headcount),
+    parts: headsParts(view, headcount),
     action: "goTab",
     tab: "order",
     press: loc("presses.roster"),
@@ -219,6 +233,7 @@ function figureCells(view, { seat, headcount, hitPoints, clockTime }) {
       reading: journey && strip.speed?.partsLine ? strip.speed.partsLine : loc("figure.feetReading", { n: feet ?? 0 }),
       sub: `${feet ?? 0}'`,
       cls: view.hurried ? "is-warn" : "",
+      parts: mode === "delve" ? strip.delve?.tips?.speed ?? "" : "",
       ...(journey
         ? { action: "goTab", tab: "mode", press: loc("presses.movement") }
         : pressIf(seat.ownsMember, "togglePace", loc("presses.pace"))),
@@ -249,15 +264,20 @@ function lightReading(view, { mode, clockTime }) {
     return { reading: clock.time || loc("figure.noClock"), sub: clock.time || DASH };
   }
   if (mode === "delve") {
+    // The light table's page where imported, else the page that prints it, on a world with nothing imported.
+    const cite = lightCite() ?? loc("tip.refLight");
     const left = (view.lights ?? []).filter((l) => l.lit).map((l) => Number(l.remaining)).filter(Number.isFinite);
     if (!left.length) {
       // A magic light has no turns to count down: with one shining and no flame lit, the cell names its state, whether or not its reach is set.
       const shining = (view.magicLights ?? []).find((row) => row.shining);
-      if (shining) return { reading: shining.badge ?? DASH, sub: shining.badge ?? DASH };
-      return { reading: loc("figure.noLight"), sub: DASH };
+      if (shining) {
+        const what = loc("tip.lightShining", { badge: shining.badge ?? DASH });
+        return { reading: shining.badge ?? DASH, sub: shining.badge ?? DASH, parts: shining.cite ? `${what} (${shining.cite})` : what };
+      }
+      return { reading: loc("figure.noLight"), sub: DASH, parts: cite };
     }
     const n = Math.min(...left);
-    return { reading: loc("figure.turnsReading", { n }), sub: loc("figure.turnsSub", { n }) };
+    return { reading: loc("figure.turnsReading", { n }), sub: loc("figure.turnsSub", { n }), parts: loc("tip.lightBurning", { lit: left.length, turns: n, cite }) };
   }
   const line = strip.settlement?.clockLine || clockTime;
   return { reading: line || loc("figure.noClock"), sub: clockTime || DASH };
@@ -348,15 +368,15 @@ function readingOf(view, { seat, headcount, clockTime }) {
   const travel = view.travel ?? {};
   const journey = modeOf(strip.mode) === "journey";
   const selected = (options) => (options ?? []).find((o) => o.selected) ?? null;
-  const overline = [
-    strip.modeLabel,
-    journey ? game.i18n.format("ACKS-FORMATION.travel.dayN", { n: dayOf(strip) }) : null,
-    journey && strip.hex?.label ? loc("overline.hex", { hex: strip.hex.label }) : null,
-    (journey ? strip.clock?.time : "") || clockTime || null,
-    journey ? selected(travel.weather?.seasons)?.label : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const pieces = [
+    { text: strip.modeLabel, from: "mode" },
+    { text: journey ? game.i18n.format("ACKS-FORMATION.travel.dayN", { n: dayOf(strip) }) : null, from: "day" },
+    { text: journey && strip.hex?.label ? loc("overline.hex", { hex: strip.hex.label }) : null, from: "hex" },
+    { text: (journey ? strip.clock?.time : "") || clockTime || null, from: "clock" },
+    { text: journey ? selected(travel.weather?.seasons)?.label : null, from: "season" },
+  ].filter((p) => p.text);
+  const overline = pieces.map((p) => p.text).join(" · ");
+  const overlineTip = pieces.map((p) => loc("overline.tip", { text: p.text, from: loc(`overline.from.${p.from}`) })).join(" · ");
 
   const chips = [];
   if (journey && !travel.blank) {
@@ -365,12 +385,12 @@ function readingOf(view, { seat, headcount, clockTime }) {
     const following = selected(travel.followingOptions);
     if (following && following.value !== "none") chips.push({ key: "following", label: following.label });
   }
-  chips.push({ key: "heads", label: loc("chip.heads", { n: headcount }) });
+  chips.push({ key: "heads", label: loc("chip.heads", { n: headcount }), title: headsParts(view, headcount) });
   if (strip.paused) chips.push({ key: "paused", label: loc("chip.paused"), cls: "is-gold" });
   if (seat.isGM && journey && travel.lost?.active) {
     chips.push({ key: "astray", label: loc("chip.astray"), icon: "fa-solid fa-compass", cls: "is-judge", title: game.i18n.localize("ACKS-FORMATION.travel.lostHint") });
   }
-  return { overline, chips };
+  return { overline, overlineTip, chips };
 }
 
 /** The Key: every rail glyph with its name, grouped as the rails are; a group is drawn when its rail has cells. */
@@ -395,8 +415,8 @@ function judgeState(travel) {
 
 /**
  * Each tab's head: a glyph, a title that reads the tab's state, and a line
- * under it. The mode head also carries `tip`, the title's tooltip built from
- * the figures the title prints, and `asks`, the line that says a clock press
+ * under it. The mode and order heads also carry `tip`, the title's tooltip
+ * built from the figures the title prints, and the mode head `asks`, the line that says a clock press
  * goes to the Judge, on a delve or city head whose seat owns a member and is
  * not the Judge's.
  */
@@ -409,12 +429,18 @@ function headsOf(view, { headcount, seat = {} }) {
   const asks = !seat.isGM && seat.ownsMember ? loc("head.asks") : "";
   const modeHead = {
     journey: { title: loc("head.journey", { day }), sub: loc("head.journeySub"), tip: loc("head.journeyTip", { day }) },
-    delve: { title: loc("head.delve", { turns, elapsed }), sub: loc("head.delveSub"), tip: loc("head.delveTip", { turns, elapsed }), asks },
+    delve: {
+      title: loc("head.delve", { turns, elapsed }),
+      sub: loc("head.delveSub"),
+      // The elapsed time is the turns at the turn's length, which `formatTurns` reads from lib's time unit.
+      tip: loc("head.delveTip", { turns, elapsed, length: Math.round((turnSeconds() / 60) * 10) / 10, cite: timeUnitCite() }),
+      asks,
+    },
     settlement: { title: loc("head.city", { turns }), sub: loc("head.citySub"), tip: loc("head.cityTip", { turns }), asks },
   }[mode];
   return {
     mode: { icon: MODE_TAB[mode].icon, ...modeHead },
-    order: { icon: "fa-solid fa-people-line", title: loc("head.order", { heads: headcount, frontage: view.frontage ?? 1 }), sub: loc("head.orderSub") },
+    order: { icon: "fa-solid fa-people-line", title: loc("head.order", { heads: headcount, frontage: view.frontage ?? 1 }), sub: loc("head.orderSub"), tip: `${headsParts(view, headcount)} · ${loc("head.orderTip", { frontage: view.frontage ?? 1 })}` },
     sightings: { icon: "fa-solid fa-binoculars", title: loc("head.sightings"), sub: loc("head.sightingsSub") },
     judge: { icon: "fa-solid fa-user-secret", title: loc("head.judge"), sub: loc("head.judgeSub"), ...judgeState(view.travel) },
   };
