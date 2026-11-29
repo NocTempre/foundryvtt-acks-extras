@@ -464,7 +464,7 @@ the Books tab. Its five tabs:
   Adventure carries: see *Repair an adventure book* below.
 - **Tools** — **(Re)import individual entries** (the entry picker), **Audit the
   recipes**, **Repair checks**, **Build merchandise items from imported
-  tables**, overhead tokens (below), **Remove ALL imports** and **Refresh**.
+  tables**, overhead tokens (below), **Clear unused…**, **Remove ALL imports** and **Refresh**.
 
 **Overhead tokens.** When another module you have installed and active ships
 monster compendium art, the Tools tab offers **Overhead tokens from** that
@@ -579,16 +579,18 @@ terrain still reads the import.*
 
 ### A settlement's map
 
-Books that key a city to a map bring the map in as a scene, with a region for
-each quarter and a hidden token for each keyed place, in the chain's maps step
-(**Standing up maps…**). Run it after the **Importing points of interest…** and
-**Importing organisations as factions…** steps: the map stands on their places,
-and hands each organisation the quarters it controls.
+Books that key a city to a map keep it in the book's Adventure until you take it
+out (*Taking a map out*, below). The organisations stay on the shelf too, so no
+quarter is controlled until you bring them in: in the **Compendium Packs** tab,
+open the library's Actor compendium for the book's Judge shelf (its label ends
+"Judge — Actor"), right-click the organisation and choose **Import Entry**. An
+organisation brought in carries its quarters, and they are controlled once their
+map is in the world, whichever comes first.
 
 ### A dungeon map's walls
 
-Some adventure maps are walled as they import. The maps step reads the plan
-off your own copy of the page and draws its walls, doors, secret doors,
+Some adventure maps are walled as they come out of the Adventure. Taking one out
+reads the plan off your own copy of the page and draws its walls, doors, secret doors,
 terrain walls and invisible walls (which stop movement and let sight through,
 like bars). The scene is dark and turns token vision on, so a token sees what
 its own torch or lantern, or its party's, lights, and nothing past the walls.
@@ -599,7 +601,8 @@ Region over the whole map keeps that module's weather out. To light a
 building by day, uncheck **Darkness Level Lock** in its Scene Configuration first.
 A map without walls is outdoors and takes the day, the night and the weather.
 A map already in your world is never re-drawn. To draw it again, delete the
-scene and run the step again.
+scene and take it out again. A wall trace that fails leaves the map without its
+walls, and the Adventures notice says how many.
 
 ### A book's passages, as journal pages
 
@@ -618,10 +621,11 @@ paragraphs as the page sets them, and ends with its page reference.
 The last step of **Import everything** keeps each open adventure book in your
 library as one **Adventure**, on the book's Adventure shelf. It carries every
 document the book's import made, every map, and the zones laid over those
-maps, filed in the world's folders. Open it and click **Import** to set the
-adventure up again in another world. Import adds what that world is missing
-and changes nothing it already holds. To put a document back as the book has
-it, delete it and import again.
+maps. An import leaves the maps on that shelf until you take them out (*Taking
+a map out*, below). Open it and click **Import** to set the adventure up again
+in another world: core's Import brings everything, maps included, and changes
+nothing the world already holds. To put a document back as the book has it,
+delete it and import again.
 
 Your edits to the Adventure are kept. A later run rebuilds it only when what
 it carries has changed and you have not edited it since.
@@ -635,13 +639,23 @@ holds, under the book's row in **Open this session**.
 
 ![](../releases/v11.6.0/importer-census.png)
 
+#### Taking a map out
+
+A map waits on the shelf until a press brings it in, with its places and
+quarters, under the ids it had. On the **Adventures** tab, **Take out** sits
+beside each shelved map and **Take out all** beside a book. A place's sheet
+shows its map as a tag, *· On the shelf*, and pressing it takes the map out.
+**Restore missing** puts back documents something in the world still names; it
+never brings a map back. A teleport into a shelved map goes nowhere.
+
 ### Repair an adventure book
 
 The **Adventures** tab of *Manage Imports* lists each adventure book open on
 this seat. **Repair** beside a book repairs it in place: it writes over what your world holds of the book's
 creatures and people, its places and organisations, the market profiles on
 them, its items and its roll tables; imports what your world lacks of the
-book; refreshes its maps; and writes its Adventure on the shelf anew. Every
+book; mends the maps your world holds, leaving the rest on the shelf; and writes
+its Adventure anew. Every
 document keeps its id, so pins on its maps and seats in its organisations
 still point at the right thing.
 
@@ -659,7 +673,17 @@ Everything* does.
 
 <!-- plate: importer-adventure-repair.png — an adventure book's confirm, titled Repair in place (tools/live/importer-force-repair.mjs, SHOTS=1) -->
 
-To build a map again, delete the scene first and then repair.
+To build a map again, delete the scene, then take it out (*Taking a map out*,
+above).
+
+### Clear unused
+
+On the **Tools** tab, **Clear unused…** opens Clear Unused. It lists what would
+go and what stays, each kept row with its reason (*A player can see it*).
+**Keep** moves a row to the kept list, and **Let go** undoes that. **Remove N**
+deletes the list, from the active Judge's seat only. A map comes back by Take
+out with its places; an organisation comes back by **Import Entry** (above) or
+the Adventure's **Import**.
 
 ### People an adventure prints in full
 
@@ -806,12 +830,12 @@ the book has it, delete it and run the step; the rooms inside it move onto
 the new one.
 
 A plan of a dungeon level or a building is named for that place, and each
-room on it stands as a hidden token on the key the page prints. The maps
-step, and the Adventure's **Import**, bring those rooms into the world with
+room on it stands as a hidden token on the key the page prints. Taking the plan
+out, and the Adventure's **Import**, bring those rooms into the world with
 their plan, each inside the area, level and book it belongs to, so a place's
-sheet lists the rooms in it. A room no plan shows stays in your library. Run
-the maps step after the rooms exist as places: a plan drawn before they do has
-no tokens, and the fix is to delete the scene and run the maps step again.
+sheet lists the rooms in it. A room no plan shows stays in your library. Take
+the plan out after its rooms exist as places: a plan taken out before they do
+has no tokens, and the fix is to delete the scene and take it out again.
 
 At world start the module cleans up a place that holds nothing and is nothing
 in particular. A place that other places sit in is kept, so a level with its
@@ -824,9 +848,8 @@ Lairs & Encounters is a book you can connect, a Judge's book like the
 adventures: its places, creatures and Scenes land where only Judges can open
 them. Connect your copy under **Books**, as above (its PDF carries no
 metadata title, so it is recognised by its page count and the book's name in
-its stock file name), then run
-**Import everything**, or **Run** beside the places and maps steps
-(**Importing points of interest…**, **Standing up maps…**).
+its stock file name), then run **Import everything**, or **Run** beside the
+places step (**Importing points of interest…**).
 
 - **Each lair is a place.** The how-to of its lair chapter becomes a Lairs
   place, and every listing in the chapter a place inside it, in print order.
@@ -834,9 +857,9 @@ its stock file name), then run
   the roster as creatures: the ACKS II monster where the book's creature has
   one, and a creature made from the stat line where it has none, filed in the
   book's **Creatures** folder as an adventure's rooms are.
-- **A lair that prints a plate gets a Scene.** The plates in the book's lair
-  maps become Scenes, each linked to its lair's place and gridded to the
-  squares the plate draws; a plate turned on its page is set upright. A plate
+- **A lair that prints a plate gets a Scene when the plate is taken out.** The
+  plates in the book's lair maps become Scenes, each linked to its lair's place
+  and gridded to the squares the plate draws; a plate turned on its page is set upright. A plate
   drawn on a larger scale, with gridded insets, is a map with insets: the full
   plate is a gridless Scene at its own scale, and each inset is a Scene of its
   own, linked from its dot on the full map. A party that moves onto a dot is
@@ -853,7 +876,7 @@ its stock file name), then run
 The importer makes the Scenes from a world copy of each lair's place, and the
 roll happens there:
 
-- **On arrival.** When your party's token is placed on a lair's Scene, or
+- **On arrival.** Once a lair's Scene is in the world, when your party's token is placed on it, or
   teleported onto it, the monster's in-lair encounter is rolled once as an
   encounter group in the **Encounters** folder, and a roll card is whispered to
   the Judges. The place's roster gains a hidden row for the group. Entering the

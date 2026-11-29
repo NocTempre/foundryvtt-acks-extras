@@ -1055,3 +1055,17 @@ The owner deferred this on 2026-11-19: "Defer, the MM imports already partially 
 - **Read-only diagnostics.** Manage imports → Tools tab → Audit, and `cookbookDebug`, refuse every seat that
   is not a Judge's though they write nothing. The writing tabs keep Foundry's own tests (Create Actors, the
   pack's ownership). 9 role reads.
+
+## Adventure maps taken out on demand: what is not built
+
+Rulings are in [DECISIONS.md](DECISIONS.md), 2026-11-28.
+
+- **Zones across closed books.** A zone on another book's map reaches a shelved
+  map only when that book's Adventure is written again with both books open.
+- **A teleport hook.** Whether a hook can act before core's teleport runs is
+  unverified. A teleport into a shelved map goes nowhere until a map is taken
+  out, as one into a deleted map does.
+- **A Scene shelf for a worked map** (2B, rejected for Clear Unused): a map set
+  aside with its work on a closed shelf waits for that shelf.
+- **Restoring shelf twins** (4B, rejected for Clear Unused): a restore of every
+  document with a shelf twin would lose its links.
