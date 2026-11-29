@@ -17,7 +17,8 @@
 import { MODULE_ID } from "../lib/constants.mjs";
 import { VEHICLE_TYPE } from "./constants.mjs";
 import VehicleData, { VEHICLE_KINDS, DRAFT_KINDS, CARRIAGE } from "./vehicle-data.mjs";
-import { seaSpeeds, landSpeed, draftEquivalent, masterMarinerRank, WIND, TERRAIN } from "./vehicle-speed.mjs";
+import { seaSpeeds, landSpeed, draftEquivalent, masterMarinerRank, WIND, TERRAIN, VOYAGES_DOC } from "./vehicle-speed.mjs";
+import { citeOf } from "../lib/tables.mjs";
 import { isSinking, hullValue, speedFactor, repairPlan, sinkFormula } from "./vessel-damage.mjs";
 import { SINKING_FLAG, openHazardDialog, openNavigationDialog, startSinkingClock, tickSinkingClock } from "./sea-throws.mjs";
 import { voyageDay } from "./voyage.mjs";
@@ -144,6 +145,8 @@ export default class VehicleSheet extends HandlebarsApplicationMixin(ActorSheetV
     // list leaves it out.
     const reasons = (speed.reasons ?? []).filter((r) => r.key !== "tablesMissing").map((r) => ({
       label: game.i18n.localize(`${LANG_PREFIX}.reason.${r.key}`),
+      // A hunger rung's figure says where it was read, or the page that prints it.
+      tip: r.key === "underfed" || r.key === "starving" ? voyagesCite("hunger") : "",
       // A factor reads better as the fraction the book prints than as 0.667.
       factor: r.factor != null ? fractionLabel(r.factor) : null,
       over: r.over,
@@ -161,7 +164,7 @@ export default class VehicleSheet extends HandlebarsApplicationMixin(ActorSheetV
       header: {
         kindLabel: game.i18n.localize(VEHICLE_KINDS[sys.kind]?.label ?? ""),
         pace: isSea ? null : speed.feetPerTurn,
-        holdUsed: round2(hold.used),
+        holdUsed: hold.used == null ? null : round2(hold.used),
         holdCapacity: round2(hold.capacity),
         deployedAt: place.deployed ? (place.parentName || game.i18n.localize(`${LANG_PREFIX}.place.nowhere`)) : null,
         sinking: !!hull?.sinking,
@@ -177,9 +180,9 @@ export default class VehicleSheet extends HandlebarsApplicationMixin(ActorSheetV
       })),
       hold: {
         ...hold,
-        used: round2(hold.used),
+        used: hold.used == null ? null : round2(hold.used),
         capacity: round2(hold.capacity),
-        free: round2(hold.free),
+        free: hold.free == null ? null : round2(hold.free),
         aboardStone: round2(hold.aboardStone),
         passengerStone: round2(hold.passengerStone),
         marineGear: round2(hold.marineGear),
@@ -196,10 +199,11 @@ export default class VehicleSheet extends HandlebarsApplicationMixin(ActorSheetV
       // a second time here.
       // Null miles while the expedition figures are not imported; `tip` names
       // the parts and the page they were read from.
-      expedition: isSea ? null : { ...expeditionFrom(speed.feetPerTurn, { pace: this.#pace }), tip: expeditionTip({ pace: this.#pace }) },
+      // Null too while the pace itself is unknown (an unweighed body aboard).
+      expedition: isSea || speed.feetPerTurn == null ? null : { ...expeditionFrom(speed.feetPerTurn, { pace: this.#pace }), tip: expeditionTip({ pace: this.#pace }) },
       // A vessel's day and the wagon's day run on different clocks, so the
       // two are never shown as the same kind of number.
-      voyage: isSea ? voyageDay(sys, { wind: this.#wind, underSail: true, roles: effRoles }) : null,
+      voyage: isSea ? { ...voyageDay(sys, { wind: this.#wind, underSail: true, roles: effRoles }), tip: voyagesCite("day") } : null,
       hull,
       stations,
       skills: this.#skillNotes(),
@@ -652,6 +656,15 @@ export default class VehicleSheet extends HandlebarsApplicationMixin(ActorSheetV
 }
 
 const round2 = (n) => Math.round(n * 100) / 100;
+
+/**
+ * Where a figure of the voyages document comes from, for its tooltip: the
+ * page the import recorded, else the page the module cites for it (a Judge's
+ * override, or nothing imported, carries no page of its own).
+ */
+function voyagesCite(table) {
+  return citeOf(VOYAGES_DOC, table) ?? game.i18n.localize(`${LANG_PREFIX}.cite.${table}`);
+}
 
 /**
  * A hull, said plainly: how much of her is left, what her damage is costing

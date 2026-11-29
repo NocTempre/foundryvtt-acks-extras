@@ -11,6 +11,7 @@
 import { MODULE_ID } from "./constants.mjs";
 import * as services from "../lib/services.mjs";
 import { getLayer, PRIORITY } from "../lib/tables.mjs";
+import { HOURS_PER_DAY } from "../lib/time-unit.mjs";
 import { assembledDoc } from "./produces.mjs";
 import { parseMultiplier } from "./travel-binding.mjs";
 import { parseTargetPlus, parseSignedClause } from "./binding-parse.mjs";
@@ -30,6 +31,10 @@ export const PRODUCES = Object.freeze({
     berth: "voyagesProse",
     crew: "voyagesProse",
     masterMariner: "voyagesProse",
+    seatRanks: "voyagesProse",
+    hunger: "voyagesProse",
+    mast: "voyagesProse",
+    day: "voyagesProse",
     hazardThrow: "voyagesProse",
     hazards: "voyagesProse",
     repair: "voyagesProse",
@@ -64,6 +69,27 @@ export function parseHalved(window) {
 export function parseShare(window) {
   return parseMultiplier(String(window ?? ""));
 }
+
+const WORD_FRACTIONS = { half: 0.5, third: 1 / 3, quarter: 0.25 };
+
+/**
+ * The share a clause opens with, written as a fraction ("a/b") or as a word
+ * (half, third, quarter), whichever stands first in the window; any other
+ * opening, or a share that is none or all, → null. A later clause in the same
+ * window is never read.
+ */
+export function parseOpeningShare(window) {
+  const s = String(window ?? "").toLowerCase();
+  const frac = /(\d+)\s*\/\s*(\d+)/.exec(s);
+  const word = /\b(half|third|quarter)\b/.exec(s);
+  const first = [frac && { at: frac.index, share: Number(frac[1]) / Number(frac[2]) }, word && { at: word.index, share: WORD_FRACTIONS[word[1]] }]
+    .filter(Boolean)
+    .sort((a, b) => a.at - b.at)[0];
+  return first && Number.isFinite(first.share) && first.share > 0 && first.share < 1 ? first.share : null;
+}
+
+/** A whole number of at least one; anything else → null. */
+const wholeRank = (n) => (Number.isInteger(Number(n)) && Number(n) >= 1 ? Number(n) : null);
 
 /* ------------------------------------------------------------------ */
 /*  Assembly                                                           */
@@ -120,6 +146,23 @@ export function assembleVoyageTables(raw = {}) {
   // ranks, at least one.
   const masterRank = Number(flat.masterRank);
   if (Number.isInteger(masterRank) && masterRank >= 1) out.masterMariner = { rank: masterRank };
+
+  // The Seafaring ranks a captain's and a navigator's seat ask.
+  const seatRanks = { captain: wholeRank(flat.captainRank), navigator: wholeRank(flat.navigatorRank) };
+  for (const seat of Object.keys(seatRanks)) if (seatRanks[seat] == null) delete seatRanks[seat];
+  if (Object.keys(seatRanks).length) out.seatRanks = seatRanks;
+
+  // What a crew's hunger does to a vessel's speed: the share each rung leaves.
+  const hunger = { underfed: parseOpeningShare(flat.underfed), starving: parseOpeningShare(flat.starving) };
+  for (const rung of Object.keys(hunger)) if (hunger[rung] == null) delete hunger[rung];
+  if (Object.keys(hunger).length) out.hunger = hunger;
+
+  // The flat amount a stowed mast takes off the oars' speeds, and the hours
+  // of a vessel's day; the day is whole hours short of a full day's.
+  const stowedFeet = Number(flat.stowedFeet);
+  if (Number.isFinite(stowedFeet) && stowedFeet > 0) out.mast = { stowedFeet };
+  const dayHours = Number(flat.dayHours);
+  if (Number.isInteger(dayHours) && dayHours >= 1 && dayHours < HOURS_PER_DAY) out.day = { hours: dayHours };
 
   if (raw.navigationRaw) {
     const targets = {};
@@ -187,7 +230,6 @@ export function assembleVoyageTables(raw = {}) {
 
   {
     const WORD_INTS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
-    const WORD_FRACTIONS = { half: 0.5, third: 1 / 3, quarter: 0.25 };
     const repair = {};
     const crewM = new RegExp(`(${Object.keys(WORD_INTS).join("|")}|\\d+)\\s*crew`).exec(String(flat.repairCrew ?? "").toLowerCase());
     if (crewM) repair.crewPerPoint = WORD_INTS[crewM[1]] ?? Number(crewM[1]);

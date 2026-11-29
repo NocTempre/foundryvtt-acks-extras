@@ -31,12 +31,15 @@ const sumOf = (rows, key) => rows.reduce((n, o) => n + (Number(o[key]) || 0), 0)
  * @param {object} [o]
  * @param {number} [o.aboardStone] what the vehicle's own inventory weighs
  * @param {object[]} [o.occupants] occupants.mjs rows
- * @returns {{capacity: number, used: number, free: number, over: boolean,
+ * @returns {{capacity: number, used: number|null, free: number|null, over: boolean|null,
  *   aboardStone: number, passengerStone: number, cargoActorStone: number,
- *   marineGear: number, trade: object|null, pct: number, unweighed: number}}
+ *   marineGear: number, trade: object|null, pct: number|null, unweighed: number}}
  *   `used` is the whole load the vehicle bears — the figure a land vehicle's
  *   speed tiers are priced against; `trade` is the crew-for-cargo credit
  *   already folded into `capacity`; `unweighed` counts rows of unknown weight.
+ *   While any row is unweighed, `used`, `free`, `over` and `pct` are null:
+ *   a load that leaves a body out is not the load. The parts
+ *   (`passengerStone`, `cargoActorStone`, ...) stay what each could weigh.
  */
 export function holdFrom(sys, { aboardStone = 0, occupants = [] } = {}) {
   const namedPassengerStone = sumOf(occupants.filter((o) => o.role === "passenger"), "stone");
@@ -47,18 +50,19 @@ export function holdFrom(sys, { aboardStone = 0, occupants = [] } = {}) {
   const trade = crewTradeCredit(sys, headsOf(occupants.filter((o) => o.role === "crew")));
   const capacity = base.capacity + (trade?.stone ?? 0);
   const free = capacity - base.used;
+  const weighed = unweighed === 0;
   return {
     capacity,
-    used: base.used,
-    free,
-    over: free < 0,
+    used: weighed ? base.used : null,
+    free: weighed ? free : null,
+    over: weighed ? free < 0 : null,
     aboardStone,
     passengerStone: base.passengerStone,
     cargoActorStone,
     marineGear,
     trade,
     unweighed,
-    pct: capacity > 0 ? Math.min(100, Math.round((base.used / capacity) * 100)) : 0,
+    pct: !weighed ? null : capacity > 0 ? Math.min(100, Math.round((base.used / capacity) * 100)) : 0,
   };
 }
 

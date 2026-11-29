@@ -145,7 +145,8 @@ function offerOf(entry, actor, formation, t) {
   if (entry.vehicle) {
     if (deploymentOf(carrier) || !wheelsEnter(carrier, t).ok) return null;
     const adding = aboard ? 0 : passengerCost(actor);
-    if (adding !== null && holdOf(carrier).free < adding) return null;
+    const free = holdOf(carrier).free;
+    if (adding !== null && free != null && free < adding) return null;
     return { carrier, role: "passenger", kind: kindOf(carrier), speed: adding === null ? null : carrierSpeedFor(carrier, formation, { adding }) };
   }
   if (isGroupActor(actor) || attachmentOf(carrier)) return null;

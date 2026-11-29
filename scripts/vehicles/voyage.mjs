@@ -1,24 +1,34 @@
 /**
  * A vessel's own clock (RR ch. 7): a ship's day is not a party's day. An
  * expedition speed is miles over a dedicated march's hours; a voyage speed is
- * miles over the vessel's own, longer day — so the two live in separate
+ * miles over the vessel's own day — so the two live in separate
  * modules, agreeing only on the HOUR, never a single "miles per day" field.
  *
- * See docs/vehicles/DECISIONS.md, "A vessel's day is twelve hours and a
- * party's is eight."
+ * The length of the vessel's day is printed and is read from the imported
+ * `voyages` table `day` (RR p. 316); until it is imported the hour-based
+ * figures are null. The ruling is docs/vehicles/DECISIONS.md, 2026-08-15.
  */
 import { paceFigures } from "../lib/movement-scales.mjs";
-import { seaSpeeds } from "./vehicle-speed.mjs";
+import { seaSpeeds, readTable, VOYAGES_DOC } from "./vehicle-speed.mjs";
 import { speedFactor, roundVoyage, roundCombat } from "./vessel-damage.mjs";
 
-/** Hours a crew works a vessel in a day — not the dedicated march's a party walks. */
-export const VOYAGE_HOURS = 12;
+/**
+ * Hours a crew works a vessel in a day — not the dedicated march's a party
+ * walks — from the imported `day` table; null until imported.
+ */
+export function voyageHours() {
+  const hours = Number(readTable(VOYAGES_DOC, "day")?.hours);
+  return Number.isInteger(hours) && hours >= 1 ? hours : null;
+}
 
 /** Hours in a day when sail, sea room, a navigator and a full crew allow it. */
 export const ROUND_THE_CLOCK_HOURS = 24;
 
-/** A voyage speed is a day's distance; this is the hour inside it. */
-export const milesPerHour = (milesPerDay) => (Number(milesPerDay) || 0) / VOYAGE_HOURS;
+/** A voyage speed is a day's distance; this is the hour inside it. Null while the day's hours are not imported. */
+export const milesPerHour = (milesPerDay) => {
+  const hours = voyageHours();
+  return hours == null ? null : (Number(milesPerDay) || 0) / hours;
+};
 
 /**
  * Whether this vessel may keep sailing after dark.
@@ -52,6 +62,10 @@ export function canSailRoundTheClock({ underSail = false, openSea = false, navig
  * @param {object[]} [o.roles] the EFFECTIVE crew rows (typed plus named), fed
  *   to BOTH derivations so the divide-back-out below stays honest
  * @returns {{milesPerDay, milesPerHour, hours, combatFeet, factor, worst, doubled, reasons}}
+ *   A figure is null where a figure it stands on is not imported (`seaSpeeds`);
+ *   `hours` and `milesPerHour` are null while the day's hours are not, and
+ *   a round-the-clock day then has no distance, because the doubling is the
+ *   day's length over the ordinary day's.
  */
 export function voyageDay(vehicle, { wind = "moderate", underSail = true, roundTheClock = false, roles = null } = {}) {
   const speeds = seaSpeeds(vehicle, { wind, roles });
@@ -62,7 +76,11 @@ export function voyageDay(vehicle, { wind = "moderate", underSail = true, roundT
   // only the worse of the two is left standing.
   const applied = crew > 0 ? factor / crew : factor;
   const base = underSail ? speeds.voyageSail : speeds.voyageOar;
-  const day = roundVoyage(base * applied) * (roundTheClock ? 2 : 1);
+  const hours = voyageHours();
+  const reach = base == null ? null : roundVoyage(base * applied);
+  // Sailing round the clock covers the listed distance again for each further
+  // ordinary day it spans.
+  const stretch = roundTheClock ? (hours == null ? null : ROUND_THE_CLOCK_HOURS / hours) : 1;
   const combatBase = underSail ? speeds.sail : speeds.oarCruise;
 
   const reasons = [...speeds.reasons];
@@ -70,11 +88,11 @@ export function voyageDay(vehicle, { wind = "moderate", underSail = true, roundT
   if (worst === "hull" && hull < crew) reasons.push({ key: "hullGoverns", factor: hull });
 
   return {
-    milesPerDay: day,
-    // The HOUR does not change when the day doubles: she sails longer, not faster.
-    milesPerHour: milesPerHour(roundVoyage(base * applied)),
-    hours: roundTheClock ? ROUND_THE_CLOCK_HOURS : VOYAGE_HOURS,
-    combatFeet: roundCombat(combatBase * applied),
+    milesPerDay: reach == null || stretch == null ? null : reach * stretch,
+    // The HOUR does not change when the day lengthens: she sails longer, not faster.
+    milesPerHour: reach == null ? null : milesPerHour(reach),
+    hours: roundTheClock ? ROUND_THE_CLOCK_HOURS : hours,
+    combatFeet: combatBase == null ? null : roundCombat(combatBase * applied),
     factor,
     worst,
     doubled: roundTheClock,
@@ -90,8 +108,8 @@ export function voyageDay(vehicle, { wind = "moderate", underSail = true, roundT
  *
  * @param {number} vesselMilesPerDay her voyage speed
  * @param {number} partyMilesPerDay the formation's expedition speed
- * @returns {{vesselPerHour: number, partyPerHour: number|null, marchHours: number|null,
- *   voyageHours: number, faster: "vessel"|"party"|"equal"|null}}
+ * @returns {{vesselPerHour: number|null, partyPerHour: number|null, marchHours: number|null,
+ *   voyageHours: number|null, faster: "vessel"|"party"|"equal"|null}}
  */
 export function compareToMarch(vesselMilesPerDay, partyMilesPerDay) {
   const marchHours = paceFigures("dedicated").hours;
@@ -101,8 +119,8 @@ export function compareToMarch(vesselMilesPerDay, partyMilesPerDay) {
     vesselPerHour: ship,
     partyPerHour: march,
     marchHours,
-    voyageHours: VOYAGE_HOURS,
-    faster: march == null ? null : ship > march ? "vessel" : ship < march ? "party" : "equal",
+    voyageHours: voyageHours(),
+    faster: march == null || ship == null ? null : ship > march ? "vessel" : ship < march ? "party" : "equal",
   };
 }
 

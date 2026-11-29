@@ -2199,6 +2199,36 @@ const SHARED_TABLE_RECIPES = {
             ],
           },
           {
+            // The Seafaring ranks a captain's and a navigator's seat ask (RR 315).
+            id: "seats",
+            printedPage: 315,
+            locate: "master mariners are captains with",
+            values: [
+              { key: "captainRank", findRe: "to\\s*qualify\\s*as\\s*a\\s*captain,\\s*a\\s*character\\s*must\\s*have", take: "wordInt", span: 14 },
+              { key: "navigatorRank", findRe: "to\\s*qualify\\s*as\\s*a\\s*navigator\\s*a\\s*character\\s*must\\s*have", take: "wordInt", span: 14 },
+            ],
+          },
+          {
+            // How a hungry crew slows a vessel (RR 321): one clause for each rung.
+            id: "hunger",
+            printedPage: 321,
+            locate: "manned by underfed crew",
+            values: [
+              { key: "underfed", findRe: "manned\\s*by\\s*underfed\\s*crew\\s*moves\\s*at", take: "window", span: 14 },
+              { key: "starving", findRe: "crewed\\s*by\\s*starving\\s*or\\s*dehydrated\\s*crew\\s*moves\\s*at", take: "window", span: 14 },
+            ],
+          },
+          {
+            // The length of a vessel's day and what a stowed mast costs the oars (RR 316).
+            id: "day",
+            printedPage: 316,
+            locate: "main mast stowed on board",
+            values: [
+              { key: "dayHours", findRe: "vessel\\s*can\\s*travel\\s*in\\s*a", take: "int", span: 10 },
+              { key: "stowedFeet", findRe: "oar\\s*cruise\\s*speed\\s*are\\s*reduced\\s*by", take: "int", span: 10 },
+            ],
+          },
+          {
             id: "shares",
             printedPage: 316,
             locate: "cannot deal damage to vessels",

@@ -14,7 +14,7 @@ import { bodyCount } from "../lib/group-logic.mjs";
 import { STONE } from "../lib/item-model.mjs";
 import { abilityRank } from "../lib/capabilities.mjs";
 import { DRAFT_KINDS } from "./vehicle-data.mjs";
-import { draftPull, draftEquivalent } from "./vehicle-speed.mjs";
+import { draftPull, draftEquivalent, readTable, masterMarinerRank, VOYAGES_DOC } from "./vehicle-speed.mjs";
 import { stationKeyOf, OFFICER_STATIONS } from "./stations.mjs";
 
 /** The attachment roles a vehicle seats, in the order a sheet shows them. */
@@ -102,7 +102,7 @@ export function handProficiency(actor, role, station, sys) {
     const row = (sys?.crew?.roles ?? []).find((r, i) => stationKeyOf(r, i) === station);
     if (row && row.motive === false) return null;
   }
-  return abilityRank(actor, "Seafaring", "kw:seafaring") >= 1;
+  return abilityRank(actor, "Seafaring", "kw:seafaring") > 0;
 }
 
 /**
@@ -121,29 +121,42 @@ function isNonMotiveStation(sys, station) {
 /*  Qualifications                                                      */
 /* -------------------------------------------------------------------- */
 
+/** The Seafaring rank a seat asks (RR p. 315), from the imported `seatRanks` table; null until imported. */
+function seatRank(seat) {
+  const rank = Number(readTable(VOYAGES_DOC, "seatRanks")?.[seat]);
+  return Number.isInteger(rank) && rank >= 1 ? rank : null;
+}
+
 /**
  * Whether this actor is qualified for the seat it occupies, or null when the
  * seat asks nothing (passengers, the team, cargo, non-motive crew such as
- * marines). RR ch. 3/7: Driving holds the reins; Seafaring rows or sails (an
- * unproficient body is weighed by the imported rate, stations.mjs
- * `unproficientHand`, and the chip's badge flags it); a captain's seat asks a
- * higher rank; a navigator needs Seafaring plus Navigation or Pathfinding.
+ * marines) or asks a rank that is not imported. RR ch. 3/7: Driving holds the
+ * reins; Seafaring rows or sails (an unproficient body is weighed by the
+ * imported rate, stations.mjs `unproficientHand`, and the chip's badge flags
+ * it); a captain's seat asks the rank the `voyages` table `seatRanks` states;
+ * a navigator asks Seafaring to that table's rank, plus Navigation or
+ * Pathfinding.
  */
 export function seatQualification(actor, role, station, sys) {
   if (role !== "crew") return null;
   if (sys?.kind !== "sea") {
     return abilityRank(actor, "Driving", "kw:driving") > 0;
   }
-  if (station === "captain") return abilityRank(actor, "Seafaring", "kw:seafaring") >= 2;
+  if (station === "captain") {
+    const asked = seatRank("captain");
+    return asked == null ? null : abilityRank(actor, "Seafaring", "kw:seafaring") >= asked;
+  }
   if (station === "navigator") {
-    const seafaring = abilityRank(actor, "Seafaring", "kw:seafaring") >= 1;
+    const asked = seatRank("navigator");
+    if (asked == null) return null;
+    const seafaring = abilityRank(actor, "Seafaring", "kw:seafaring") >= asked;
     const charts = abilityRank(actor, "Navigation", "kw:navigation") > 0 || abilityRank(actor, "Pathfinding", "kw:pathfinding") > 0;
     return seafaring && charts;
   }
   // A named hand at a NON-motive row (marines) is not asked for Seafaring.
   const row = (sys?.crew?.roles ?? []).find((r, i) => stationKeyOf(r, i) === station);
   if (row && row.motive === false) return null;
-  return abilityRank(actor, "Seafaring", "kw:seafaring") >= 1;
+  return abilityRank(actor, "Seafaring", "kw:seafaring") > 0;
 }
 
 /**
@@ -160,7 +173,8 @@ export function derivedSkills(vehicle) {
   let charts = { has: false, from: null };
   for (const actor of crew) {
     const s = abilityRank(actor, "Seafaring", "kw:seafaring");
-    if (s > seafaring.rank) seafaring = { rank: Math.min(3, s), from: actor.name };
+    // The best rank the book gives is the master mariner's, once imported.
+    if (s > seafaring.rank) seafaring = { rank: Math.min(masterMarinerRank() ?? s, s), from: actor.name };
     if (!driving.has && abilityRank(actor, "Driving", "kw:driving") > 0) driving = { has: true, from: actor.name };
     if (!charts.has && (abilityRank(actor, "Navigation", "kw:navigation") > 0 || abilityRank(actor, "Pathfinding", "kw:pathfinding") > 0)) {
       charts = { has: true, from: actor.name };

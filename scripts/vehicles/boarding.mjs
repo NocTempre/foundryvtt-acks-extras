@@ -62,10 +62,12 @@ export async function boardForBestPace(vehicle, candidates = [], { ground = null
   const boarded = [];
   for (const actor of walking) {
     const pace = paceNow();
-    // Riding must be an improvement for THIS member, or they walk.
-    if (ownSpeed(actor) >= pace) continue;
+    // Riding must be an improvement for THIS member, or they walk; a pace
+    // that cannot be stated (an unweighed body already aboard) is none.
+    if (pace == null || ownSpeed(actor) >= pace) continue;
     const cost = passengerCost(actor);
-    if (cost !== null && holdOf(vehicle).free < cost) break; // the hold is full
+    const free = holdOf(vehicle).free;
+    if (cost !== null && free != null && free < cost) break; // the hold is full
     await attach(actor, vehicle, "passenger");
     boarded.push(actor.name);
   }
@@ -75,7 +77,7 @@ export async function boardForBestPace(vehicle, candidates = [], { ground = null
     ui.notifications?.info(game.i18n.format(`${LANG_PREFIX}.board.nobody`, { name: vehicle.name }));
   } else {
     ui.notifications?.info(game.i18n.format(`${LANG_PREFIX}.board.boarded`, {
-      n: boarded.length, name: vehicle.name, speed,
+      n: boarded.length, name: vehicle.name, speed: speed ?? "—",
     }));
   }
   return { ok: true, boarded, speed };

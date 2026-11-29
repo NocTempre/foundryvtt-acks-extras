@@ -251,8 +251,9 @@ slow, and says so.
 
 ## A ship's day is not a party's day
 
-**Travel** prints the hours in a voyage day and her **miles per hour** beside
-the miles a day (RR ch. 7); compare a ship's day and a party's day by the
+Once your voyage tables are imported, **Travel** prints the hours in a voyage day
+and her **miles per hour** beside the miles a day (RR ch. 7); until then both are
+blank. Compare a ship's day and a party's day by the
 hour, not by the miles.
 
 ## Damage, and what it costs

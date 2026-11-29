@@ -15,12 +15,12 @@
       </div>
 
       <table class="acks-extras-vehicle-speeds">
-        <tr><th>{{localize "ACKS-VEHICLES.speed.oarSprint"}}</th><td>{{speed.oarSprint}}'</td>
-            <th>{{localize "ACKS-VEHICLES.speed.sail"}}</th><td>{{speed.sail}}'</td></tr>
-        <tr><th>{{localize "ACKS-VEHICLES.speed.oarCruise"}}</th><td>{{speed.oarCruise}}'</td>
-            <th>{{localize "ACKS-VEHICLES.speed.voyageSail"}}</th><td>{{speed.voyageSail}}</td></tr>
-        <tr><th>{{localize "ACKS-VEHICLES.speed.oarSlow"}}</th><td>{{speed.oarSlow}}'</td>
-            <th>{{localize "ACKS-VEHICLES.speed.voyageOar"}}</th><td>{{speed.voyageOar}}</td></tr>
+        <tr><th>{{localize "ACKS-VEHICLES.speed.oarSprint"}}</th><td>{{#if speed.oarSprint includeZero=true}}{{speed.oarSprint}}'{{/if}}</td>
+            <th>{{localize "ACKS-VEHICLES.speed.sail"}}</th><td>{{#if speed.sail includeZero=true}}{{speed.sail}}'{{/if}}</td></tr>
+        <tr><th>{{localize "ACKS-VEHICLES.speed.oarCruise"}}</th><td>{{#if speed.oarCruise includeZero=true}}{{speed.oarCruise}}'{{/if}}</td>
+            <th>{{localize "ACKS-VEHICLES.speed.voyageSail"}}</th><td>{{#if speed.voyageSail includeZero=true}}{{speed.voyageSail}}{{/if}}</td></tr>
+        <tr><th>{{localize "ACKS-VEHICLES.speed.oarSlow"}}</th><td>{{#if speed.oarSlow includeZero=true}}{{speed.oarSlow}}'{{/if}}</td>
+            <th>{{localize "ACKS-VEHICLES.speed.voyageOar"}}</th><td>{{#if speed.voyageOar includeZero=true}}{{speed.voyageOar}}{{/if}}</td></tr>
       </table>
 
       {{#if speed.becalmed}}
@@ -36,11 +36,11 @@
       {{! A ship's day and a marching column's run on different clocks, so the
           hour is printed beside it — the only figure the two share. }}
       {{#if voyage}}
-        <p class="acks-extras-vehicle-voyage">
+        <p class="acks-extras-vehicle-voyage" data-tooltip-text="{{voyage.tip}}">
           {{localize "ACKS-VEHICLES.voyage.legend"}}:
-          <strong>{{voyage.milesPerDay}}</strong>
-          {{localize "ACKS-VEHICLES.voyage.milesPerDay" hours=voyage.hours}}
-          — {{voyage.milesPerHour}} {{localize "ACKS-VEHICLES.voyage.perHour"}}
+          <strong>{{#if voyage.milesPerDay includeZero=true}}{{voyage.milesPerDay}}{{/if}}</strong>
+          {{#if voyage.hours}}{{localize "ACKS-VEHICLES.voyage.milesPerDay" hours=voyage.hours}}{{else}}{{localize "ACKS-VEHICLES.voyage.milesPerDayBare"}}{{/if}}
+          {{#if voyage.milesPerHour includeZero=true}}— {{voyage.milesPerHour}} {{localize "ACKS-VEHICLES.voyage.perHour"}}{{/if}}
         </p>
         <p class="hint">{{localize "ACKS-VEHICLES.voyage.dayHint"}}</p>
       {{/if}}
@@ -74,7 +74,7 @@
           because quoting one where the other is meant is how a party ends up
           marching sixty miles down a corridor. }}
       <p class="acks-extras-vehicle-landspeed">
-        <strong>{{speed.feetPerTurn}}'</strong> {{localize "ACKS-VEHICLES.speed.perTurn"}}
+        {{#if speed.feetPerTurn includeZero=true}}<strong>{{speed.feetPerTurn}}'</strong> {{localize "ACKS-VEHICLES.speed.perTurn"}}{{/if}}
       </p>
       {{#if expedition}}
       <table class="acks-extras-vehicle-speeds">
@@ -97,7 +97,7 @@
     {{#if reasons.length}}
       <ul class="acks-extras-vehicle-reasons">
         {{#each reasons}}
-          <li>{{label}}{{#if factor}} <span>&times;{{factor}}</span>{{/if}}{{#if over}} <span>+{{over}} st</span>{{/if}}</li>
+          <li{{#if tip}} data-tooltip-text="{{tip}}"{{/if}}>{{label}}{{#if factor}} <span>&times;{{factor}}</span>{{/if}}{{#if over}} <span>+{{over}} st</span>{{/if}}</li>
         {{/each}}
       </ul>
     {{/if}}

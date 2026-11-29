@@ -907,7 +907,8 @@ export function carrierSpeedFor(carrier, formation, { adding = 0 } = {}) {
     // The whole load — freight and everyone riding — prices the tier. No
     // ground here — see docs/formation/DECISIONS.md, "Ruled: the party's
     // speeds are compared on a common UNSCALED base".
-    return landSpeed(carrier.system, holdOf(carrier).used + adding, formation?.ground ?? null, { pull: draftPullOf(carrier) }).feetPerTurn;
+    const used = holdOf(carrier).used;
+    return landSpeed(carrier.system, used == null ? null : used + adding, formation?.ground ?? null, { pull: draftPullOf(carrier) }).feetPerTurn;
   }
   return explorationSpeedOf(carrier);
 }

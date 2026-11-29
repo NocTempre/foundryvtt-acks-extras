@@ -19,12 +19,12 @@
   </div>
   <dl class="acks-extras-vehicle-glance">
     {{#if isLand}}
-      <div><dt>{{localize "ACKS-VEHICLES.header.pace"}}</dt><dd>{{header.pace}}'</dd></div>
+      <div><dt>{{localize "ACKS-VEHICLES.header.pace"}}</dt><dd>{{#if header.pace includeZero=true}}{{header.pace}}'{{/if}}</dd></div>
     {{else}}
       <div><dt>{{localize "ACKS-VEHICLES.speed.sail"}}</dt><dd>{{speed.sail}}'</dd></div>
     {{/if}}
     <div class="{{#if header.over}}is-over{{/if}}">
-      <dt>{{localize "ACKS-VEHICLES.header.hold"}}</dt><dd>{{header.holdUsed}} / {{header.holdCapacity}} st</dd>
+      <dt>{{localize "ACKS-VEHICLES.header.hold"}}</dt><dd>{{#if header.holdUsed includeZero=true}}{{header.holdUsed}}{{/if}} / {{header.holdCapacity}} st</dd>
     </div>
   </dl>
 </header>

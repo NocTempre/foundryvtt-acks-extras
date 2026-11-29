@@ -53,6 +53,10 @@ Hooks.once("init", () => {
     "berth",
     "crew",
     "masterMariner",
+    "seatRanks",
+    "hunger",
+    "mast",
+    "day",
   ]);
 });
 
@@ -99,14 +103,14 @@ Hooks.on("updateActor", (actor, changes) => {
  * Published because `landSpeed`/`seaSpeeds` are what another module (a
  * caravan cost, a wagon train's day) wants rather than its own reading of
  * the tables. Trap to note: `voyageDay` counts a vessel's day where a
- * marching party counts a dedicated march's, which is shorter — compare
+ * marching party counts a dedicated march's — compare
  * through `compareToMarch`, never by setting the two day-figures side by side.
  */
 // apiVersion: bumped on additive changes; a removal is a new major. See
 // docs/vehicles/DECISIONS.md, "The sea's numbers come off the page too
 // (Path B completes)."
 acksExtras.vehicles = {
-  apiVersion: 3,
+  apiVersion: 4,
   VEHICLE_TYPE,
   ...speed,
   ...boarding,

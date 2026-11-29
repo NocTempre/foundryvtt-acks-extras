@@ -4,23 +4,6 @@ Re-issued 2026-11-14.
 
 Rulings are [DECISIONS.md](DECISIONS.md).
 
-- **Printed values still in code.** Each is a figure off the page that a
-  derivation reads as a literal, and each moves to the imported `voyages` (or
-  `travel`) document with an importer recipe, the way Path B moved the rest
-  (DECISIONS 2026-08-28):
-  - `conditionMultiplier`'s fractions (vehicle-speed.mjs): an underfed and a
-    starving crew (RR ch. 7);
-  - the stowed mast's cost to the oars (vehicle-speed.mjs `seaSpeeds`, RR ch. 7);
-  - the Seafaring ranks a seat asks (occupants.mjs `handProficiency`,
-    `seatQualification`) (RR ch. 3);
-  - the voyage day length (voyage.mjs `VOYAGE_HOURS`, RR ch. 7); the march
-    day it is compared with is read from the import.
-- **The hold counts an unweighed passenger as nothing.** A passenger whose
-  body weight is not known (no `bodyStone`, no imported `capacity.riderBody`,
-  RR p. 161) adds no stone to the hold's used, free, over and percentage
-  figures, nor to a boarded wagon's pace. `hold.mjs` counts them in
-  `unweighed`, which nothing reads yet. The honest figure is null through
-  `holdFrom`, `landSpeed` and the sheets.
 - **Venture logistics a vehicle would carry** — moorage and stabling by the
   day, cargo handling time, warehousing and hiring a hold out as a carrier
   (RR §VIII.6) are `docs/markets/ROADMAP.md` (Venture logistics). The deploy

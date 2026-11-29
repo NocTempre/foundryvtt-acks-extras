@@ -12,13 +12,14 @@
  *  - **missing rowers** reduce rowing speed IN PROPORTION to the shortfall,
  *    not a step on a table;
  *  - **crew condition** (underfed, starving, dehydrated) scales speed under
- *    oar or sail, and starts rolling morale — a mutiny problem, not only a
- *    speed one;
+ *    oar or sail, by what the imported `hunger` table prints for each rung,
+ *    and starts rolling morale — a mutiny problem, not only a speed one;
  *  - **wind** multiplies sail speed across its printed bands, from a dead
  *    calm up through a strong wind, and past that it starts costing the
  *    oars too;
- *  - **a stowed mast** costs the bigger galleys a flat printed amount of
- *    oar sprint and cruise, because there is no room to work the oars.
+ *  - **a stowed mast** costs the bigger galleys a flat amount of oar sprint
+ *    and cruise (the imported `mast` table), because there is no room to
+ *    work the oars.
  *
  * WHAT MOVES A CART is simpler and stranger: the printed rows pair a LOAD
  * with a SPEED, so a cart does not have a speed and a capacity — it has a
@@ -212,13 +213,25 @@ export function windFor(roll) {
 }
 
 /**
- * What the crew's belly does to every speed. Starving outranks underfed —
- * a crew is not penalized for both at once.
+ * What the crew's belly does to every speed, from the imported `hunger`
+ * table (RR p. 321). Starving outranks underfed — a crew is not penalized for
+ * both at once. A crew that is neither is ×1; a rung the table does not
+ * carry answers null, and so does every speed it would scale.
  */
 export function conditionMultiplier({ underfed = false, starving = false } = {}) {
-  if (starving) return 1 / 3;
-  if (underfed) return 1 / 2;
-  return 1;
+  const rung = starving ? "starving" : underfed ? "underfed" : null;
+  if (!rung) return 1;
+  const share = Number(readTable(VOYAGES_DOC, "hunger")?.[rung]);
+  return Number.isFinite(share) && share > 0 && share < 1 ? share : null;
+}
+
+/**
+ * The flat feet a stowed mast takes off oar sprint and cruise (RR p. 316),
+ * from the imported `mast` table; null until imported.
+ */
+export function stowedMastFeet() {
+  const feet = Number(readTable(VOYAGES_DOC, "mast")?.stowedFeet);
+  return Number.isFinite(feet) && feet > 0 ? feet : null;
 }
 
 /**
@@ -249,6 +262,9 @@ export function crewFraction(roles = []) {
  *   attachments), when the caller can see the attached crew this arithmetic
  *   cannot; omitted, the typed rows stand
  * @returns {{oarSprint, oarCruise, oarSlow, sail, voyageOar, voyageSail, reasons: object[]}}
+ *   A speed is null where a figure it stands on is not imported: the hunger
+ *   rung a ticked crew is in (all of them), the stowed mast's cost (sprint and
+ *   cruise).
  */
 export function seaSpeeds(vehicle, { wind = "moderate", roles = null } = {}) {
   // The master mariner's rank (RR ch. 3) is the one the wind rules care about.
@@ -265,16 +281,16 @@ export function seaSpeeds(vehicle, { wind = "moderate", roles = null } = {}) {
   const cond = conditionMultiplier(vehicle?.condition);
   const reasons = [];
   if (crew < 1) reasons.push({ key: "shortCrew", factor: crew });
-  if (cond < 1) reasons.push({ key: vehicle?.condition?.starving ? "starving" : "underfed", factor: cond });
+  if (cond == null || cond < 1) reasons.push({ key: vehicle?.condition?.starving ? "starving" : "underfed", factor: cond });
   if (!spec) reasons.push({ key: "tablesMissing", factor: 1, missing: true });
   if (sailF !== 1) reasons.push({ key: `wind.${key}`, factor: sailF, appliesTo: "sail" });
   if (oarF !== 1) reasons.push({ key: `wind.${key}`, factor: oarF, appliesTo: "oar" });
 
   // A stowed mast leaves the rowers no room: a flat amount off sprint and
   // cruise rather than a multiplier, so it comes off before anything scales.
-  const stow = vehicle?.mastStowed ? 30 : 0;
-  const oar = (base) => Math.max(0, ((Number(base) || 0) - stow)) * crew * cond * oarF;
-  const plain = (base) => Math.max(0, Number(base) || 0) * crew * cond * oarF;
+  const stow = vehicle?.mastStowed ? stowedMastFeet() : 0;
+  const oar = (base) => (stow == null || cond == null ? null : Math.max(0, ((Number(base) || 0) - stow)) * crew * cond * oarF);
+  const plain = (base) => (cond == null ? null : Math.max(0, Number(base) || 0) * crew * cond * oarF);
 
   // What tacking is worth is printed with the points of sail and read from
   // the same voyages document; without it a master mariner still MAY tack in
@@ -285,18 +301,18 @@ export function seaSpeeds(vehicle, { wind = "moderate", roles = null } = {}) {
     oarSprint: round5(oar(s.oarSprint)),
     oarCruise: round5(oar(s.oarCruise)),
     oarSlow: round5(plain(s.oarSlow)),
-    sail: round5((Number(s.sail) || 0) * cond * sailF),
+    sail: cond == null ? null : round5((Number(s.sail) || 0) * cond * sailF),
     // Voyage speed under oar takes the crew shortfall the same way; under sail
     // the wind governs and the rowers are irrelevant.
-    voyageOar: round1((Number(s.voyageOar) || 0) * crew * cond * oarF),
-    voyageSail: round1((Number(s.voyageSail) || 0) * cond * sailF),
+    voyageOar: cond == null ? null : round1((Number(s.voyageOar) || 0) * crew * cond * oarF),
+    voyageSail: cond == null ? null : round1((Number(s.voyageSail) || 0) * cond * sailF),
     reasons,
     becalmed: !!spec && sailF === 0,
     // Strong and worse forbid tacking to everyone EXCEPT a master mariner —
     // the difference between beating upwind slowly and not at all.
     canTack: !w.noTack || masterMariner,
     tackSpeed:
-      w.noTack && masterMariner && Number.isFinite(tackFactor)
+      w.noTack && masterMariner && Number.isFinite(tackFactor) && cond != null
         ? round5((Number(s.sail) || 0) * cond * tackFactor)
         : null,
     masterMariner,
@@ -312,13 +328,16 @@ export function seaSpeeds(vehicle, { wind = "moderate", roles = null } = {}) {
  * exceed every tier and it does not move at all.
  *
  * @param {object} vehicle the vehicle's `system` data
- * @param {number} loadStone what is aboard right now
+ * @param {number|null} loadStone what is aboard right now; null where a body
+ *   aboard has no known weight (`hold.mjs`), and the speed is then null too
  * @param {object} [ground] terrain/road/rain, for `travelMultiplier`
  * @param {object} [o]
  * @param {number} [o.pull] the team's real pull, when the caller can see the
  *   harnessed ATTACHMENTS this arithmetic cannot (occupants.mjs `draftPullOf`);
  *   omitted, only the abstract team rows count
  * @returns {{feetPerTurn, tier, overloaded, pull, reasons: object[]}}
+ *   `feetPerTurn` is null where the load is unknown or the hunger rung a
+ *   ticked crew is in is not imported.
  */
 export function landSpeed(vehicle, loadStone = 0, ground = null, { pull: statedPull = null } = {}) {
   const pull = statedPull ?? draftPull(vehicle);
@@ -331,6 +350,9 @@ export function landSpeed(vehicle, loadStone = 0, ground = null, { pull: statedP
   if (!pull) return { feetPerTurn: 0, tier: null, overloaded: false, pull, reasons: [{ key: "noTeam" }] };
   if (!usable.length) return { feetPerTurn: 0, tier: null, overloaded: false, pull, reasons: [{ key: "noTier" }] };
 
+  // No row can be chosen for a load nobody could weigh.
+  if (loadStone == null) return { feetPerTurn: null, tier: null, overloaded: false, pull, reasons: [] };
+
   // Fastest row whose load limit still covers what is aboard.
   const tier = usable.find((t) => loadStone <= (Number(t.maxLoadStone) || 0)) ?? null;
   if (!tier) {
@@ -340,7 +362,7 @@ export function landSpeed(vehicle, loadStone = 0, ground = null, { pull: statedP
   if (usable[0] !== tier) reasons.push({ key: "heavyLoad", factor: (Number(tier.feetPerTurn) || 0) / (Number(usable[0].feetPerTurn) || 1) });
 
   const cond = conditionMultiplier(vehicle?.condition);
-  if (cond < 1) reasons.push({ key: vehicle?.condition?.starving ? "starving" : "underfed", factor: cond });
+  if (cond == null || cond < 1) reasons.push({ key: vehicle?.condition?.starving ? "starving" : "underfed", factor: cond });
 
   // The ground, and whoever is holding the reins. Driving is worth nothing off
   // a road — it buys a better road, not better country.
@@ -357,7 +379,7 @@ export function landSpeed(vehicle, loadStone = 0, ground = null, { pull: statedP
   }
 
   return {
-    feetPerTurn: round5((Number(tier.feetPerTurn) || 0) * cond * terrain.multiplier),
+    feetPerTurn: cond == null ? null : round5((Number(tier.feetPerTurn) || 0) * cond * terrain.multiplier),
     tier,
     overloaded: false,
     pull,
@@ -434,5 +456,5 @@ export function cargoRemaining(vehicle, loadStone = 0, namedStone = 0) {
 }
 
 /* Speeds in feet are always printed in fives; miles per day in whole numbers. */
-const round5 = (n) => Math.max(0, Math.round(n / 5) * 5);
-const round1 = (n) => Math.max(0, Math.round(n));
+const round5 = (n) => (n == null ? null : Math.max(0, Math.round(n / 5) * 5));
+const round1 = (n) => (n == null ? null : Math.max(0, Math.round(n)));

@@ -3,9 +3,9 @@
   <fieldset>
     <legend>{{localize "ACKS-VEHICLES.cargo.legend"}}</legend>
     <div class="acks-extras-vehicle-hold{{#if hold.over}} is-over{{/if}}" data-accept-drop>
-      <div class="acks-extras-vehicle-bar" role="img" aria-label="{{hold.used}} / {{hold.capacity}}"><span style="width:{{hold.pct}}%"></span></div>
-      <p>{{hold.used}} / {{hold.capacity}} {{localize "ACKS-VEHICLES.cargo.stone"}}
-         <span class="hint">({{localize "ACKS-VEHICLES.cargo.free" free=hold.free}})</span></p>
+      <div class="acks-extras-vehicle-bar" role="img" aria-label="{{#if hold.used includeZero=true}}{{hold.used}}{{/if}} / {{hold.capacity}}"><span{{#if hold.pct includeZero=true}} style="width:{{hold.pct}}%"{{/if}}></span></div>
+      <p>{{#if hold.used includeZero=true}}{{hold.used}}{{/if}} / {{hold.capacity}} {{localize "ACKS-VEHICLES.cargo.stone"}}
+         {{#if hold.free includeZero=true}}<span class="hint">({{localize "ACKS-VEHICLES.cargo.free" free=hold.free}})</span>{{/if}}</p>
       {{! What the used figure is made of, part by part. }}
       <ul class="acks-extras-vehicle-hold-parts">
         <li>{{localize "ACKS-VEHICLES.cargo.part.freight" stone=hold.aboardStone}}</li>
