@@ -1170,9 +1170,11 @@ line above the rows says the turn is not yet a rest.*
   **Bash open**, **Batter down**, **Use a key**, **Pick the lock, hastily**,
   **Pick the lock, methodically** and **Spike**. Bashes at one door roll
   together; results are rows on a **Doors** card, whispered for a secret door.
+  A door held shut by magic refuses a pick when it is resolved, with no roll.
 
 **Turn** and **Rest a turn** spend one turn of the clock and resolve what is
-due. **Round** resolves only the choices that last a round (**Bash open**,
+due. **Round** resolves only the choices that last a round (**Listen**,
+**Hasty Search**, **Bash Door**, **Bash open**,
 **Use a key**, a hasty pick, **Spike**, a battering of one round, a one-round
 ability throw); any it did not reach resolve at the next Turn or Rest a turn.
 **Search here**, at the foot of the section, opens the [scene search](scene-search.md)

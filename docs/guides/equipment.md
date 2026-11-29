@@ -479,7 +479,10 @@ the art, its toolbar wrapped onto a second row above the text.*
 - **Rolls** — a weapon's attack modes, the special manoeuvres when that overlay
   is on (a monster's weapon lists them as a character's does), a spell book's recorded formulae, a locked container's Pick / Break
   rows. Roll buttons appear only where a real throw exists — the lock rows need
-  the character's own Lockpicking or Dungeon Bashing. A manoeuvre's row shows
+  the character's own Lockpicking or Dungeon Bashing. A pick asks **Hastily** or
+  **Methodically** where the ability states both, adds the lock's modifier, and a
+  bad failure jams the lock until a Judge clears **Jammed** on the Durability tab's
+  The Lock row. A manoeuvre's row shows
   the penalty the throw will carry, its tooltip naming the parts and the pages
   they were read from; the figures come from your own books on import, and a
   manoeuvre whose penalty is not imported shows no figure and rolls

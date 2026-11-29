@@ -126,7 +126,9 @@ it is dealing with, and they sit read-only under their own heading.
   stand** when the roller is opened for an employer at a place holding slander
   against the party: its count times the book's per-slander figure, the tooltip
   giving the parts. With that figure not imported the row stays and adds
-  nothing; its tooltip is the page.
+  nothing; its tooltip is the page. A roll opened from a character sheet names no
+  place, so a Judge sees a note per place where that character is slandered,
+  **Slandered at** the place, with no number beside it.
 - **Legal authority here** is a note with no number beside it. It says the
   speaker belongs to the watch or the noble house that holds this quarter; the
   authority tick is still yours to set.
