@@ -1071,9 +1071,9 @@ Supersedes in part "The Camp's rung menus set a ladder by hand" (2026-11-27), wh
 
 **Asked.** Whether the rest clock (`turnsSinceRest`) should run through a fight, as `onCombatRoundChange` makes it.
 
-**Ruled.** It does. The page says adventurers rest one turn for every five turns of "exploration and combat" (RR ch. 6, the delve's rest rule), so a fight's rounds are billed through `advanceRounds` like any other time. No code changes.
+**Ruled.** It does. The delve's rest rule counts fighting with exploring (RR ch. 6), so a fight's rounds are billed through `advanceRounds` like any other time. No code changes.
 
-**Rejected.** Pausing the rest clock during a fight, which the page's words do not support.
+**Rejected.** Pausing the rest clock during a fight, which the page does not say.
 
 ## 2026-11-29 — A magic seal stops a pick and nothing else on a door
 
