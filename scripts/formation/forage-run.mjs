@@ -8,7 +8,7 @@ import { MODULE_ID, RATION_PATTERN } from "./constants.mjs";
 import { makeLoc, gmIds } from "./../lib/util.mjs";
 import { quantityOf } from "../lib/storage-logic.mjs";
 import { figureOf, tidy } from "./provisions.mjs";
-import { getMemberActor, realMembers, hasAbility } from "./formation-model.mjs";
+import { getMemberActor, realMembers, hasAbility, mouthsOf } from "./formation-model.mjs";
 import { travelOf } from "./travel.mjs";
 import { forageSpec, huntSpec, forageYield, partyThrows, standingWaterOf, FORAGE_KINDS } from "./foraging.mjs";
 import { conditionsOf } from "./weather.mjs";
@@ -105,7 +105,8 @@ export async function runForageDay(formation, { kinds = ["food"], hunting = fals
     const unit = provisioning(yielded) ? "days" : (yielded?.unit ?? null);
 
     if (spec.perParty) {
-      const throws = partyThrows(actors.length);
+      // The group the page caps counts creatures, so a stack counts the bodies it holds.
+      const throws = partyThrows(mouthsOf(formation).total);
       let found = 0;
       for (let n = 0; n < throws; n++) {
         const r = await throwAgainst(spec.target, spec.bonus);
