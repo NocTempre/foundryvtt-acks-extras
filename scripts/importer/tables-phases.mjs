@@ -43,6 +43,7 @@ import { applyDelveEncounterImport, DELVE_ENCOUNTER_DOC_ID } from "./delve-encou
 import { applyWeaponListsImport, WEAPON_PROSE_DOC_ID } from "./weapon-binding.mjs";
 import { applyAbilityVocabImport, ABILITY_VOCAB_DOC_ID } from "./ability-vocab-binding.mjs";
 import { applyFollowersImport, FOLLOWERS_DOC_ID } from "./followers-binding.mjs";
+import { applyHarvestImport, HARVEST_DOC_ID } from "./harvest-binding.mjs";
 import { syncHeldRaceTongues, keysByBook } from "./cookbook.mjs";
 import { getDoc } from "../lib/tables.mjs";
 
@@ -70,6 +71,8 @@ export const SIMPLE_BINDINGS = Object.freeze([
   { id: ABILITY_VOCAB_DOC_ID, apply: applyAbilityVocabImport },
   // Answers for the followers document, whose raw reads and the four tables it assembles share one id.
   { id: FOLLOWERS_DOC_ID, apply: applyFollowersImport },
+  // Answers for the harvest document, whose raw reads and the six tables it assembles share one id.
+  { id: HARVEST_DOC_ID, apply: applyHarvestImport },
 ]);
 
 /**

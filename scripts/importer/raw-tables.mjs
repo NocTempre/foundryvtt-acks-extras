@@ -11,9 +11,10 @@
  */
 import { PRODUCES as TREASURE_PRODUCES } from "./treasure-binding.mjs";
 import { PRODUCES as MAGIC_ITEM_PRODUCES } from "./magic-item-binding.mjs";
+import { PRODUCES as HARVEST_PRODUCES } from "./harvest-binding.mjs";
 
 /** The bindings whose page reads the browser sets apart, each a `PRODUCES` map (`{docId: {engineTable: rawTable|rawTable[]|null}}`). */
-const BINDINGS = Object.freeze([TREASURE_PRODUCES, MAGIC_ITEM_PRODUCES]);
+const BINDINGS = Object.freeze([TREASURE_PRODUCES, MAGIC_ITEM_PRODUCES, HARVEST_PRODUCES]);
 
 /** Append `engine` to the list `raw` keeps in `out`, once. */
 function addTo(out, raw, engine) {

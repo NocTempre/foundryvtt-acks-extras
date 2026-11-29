@@ -142,6 +142,7 @@ import { installGearEffectSheet } from "./gear-effect-sheet.mjs";
 import * as itemRunLogic from "./item-run-logic.mjs";
 import * as senses from "./senses.mjs";
 import * as light from "./light.mjs";
+import { declareHarvestTables } from "./harvest.mjs";
 import * as timeUnit from "./time-unit.mjs";
 import * as perception from "./perception.mjs";
 import { registerPerceptionModes } from "./perception.mjs";
@@ -706,6 +707,7 @@ Hooks.once("init", () => {
   senses.declareSenseTables();
   declareDefenseTables();
   declareThrowTables();
+  declareHarvestTables();
   movementScales.declareMovementTables();
   vocab.declareWearSlotTables();
   vocab.declareGearAccessTables();

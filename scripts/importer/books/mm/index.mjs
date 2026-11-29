@@ -4,6 +4,8 @@
  * recipes. A file here never imports another book's folder or
  * `table-recipes.mjs`.
  */
-import { tableRecipes } from "./table-recipes.mjs";
+import { tableRecipes as monsterRecipes } from "./table-recipes.mjs";
+import { harvestRecipes } from "./table-recipes-harvest.mjs";
 
-export { tableRecipes };
+/** The monsters and harvest documents' recipes, each under its own document id. */
+export const tableRecipes = { ...monsterRecipes, ...harvestRecipes };

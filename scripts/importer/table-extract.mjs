@@ -479,7 +479,8 @@ export function capitalInitials(runs, gap) {
  * executor's grids use) and sets the row's `label` to that label's tidied
  * print; the specs are then a generic run, each one only claiming the next
  * row, and a row whose label folds to no key or to one already minted is
- * dropped. `smallCaps` restores a small-capital initial in the label and the
+ * dropped. `rawLabel` keeps that label whole as printed, for a label that is a
+ * clause with its own commas and brackets. `smallCaps` restores a small-capital initial in the label and the
  * cells (`capitalInitials`), and `labelGap` joins the label gap-aware
  * (`joinRuns`'s `gapMin`): a gap wider than that many points is a word space.
  * `markKey` names a boolean each row carries, true where a lone footnote mark
@@ -682,7 +683,7 @@ export function extractGridRows(items, recipe) {
     if (spec.labelPattern) Object.assign(row, applyCellPattern(matchedLabel, spec.labelPattern) ?? {});
     if (spec.set) Object.assign(row, spec.set);
     if (recipe.markKey) row[recipe.markKey] = marked;
-    if (recipe.keyByLabel) row.label = tidyRowName(matchedLabel.replace(/\W+$/, ""));
+    if (recipe.keyByLabel) row.label = recipe.rawLabel ? matchedLabel : tidyRowName(matchedLabel.replace(/\W+$/, ""));
     out[key] = row;
   }
   return out;

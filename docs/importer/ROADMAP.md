@@ -1033,21 +1033,14 @@ Not built:
   Calling the shipped function (or one that shares its test) keeps the gate
   and the import from drifting apart.
 
-## Monster special components (the MM harvest), deferred
+## Monster special components (the MM harvest), partly built
 
-The owner deferred this on 2026-11-19: "Defer, the MM imports already partially carry that data, and those need a full audit in general that I will dedicate a full pass to."
-
-The 2026-11-18 design proposes:
-- one ruledata document, `harvest`, assembled from six raw tables that the existing engine modes read;
-- the Monstrous Manual's book facts in `scripts/importer/books/mm/`;
-- the assembly in `scripts/importer/harvest-binding.mjs`;
-- a lib reader, `scripts/lib/harvest.mjs`.
-
-Two parts of the requested schema did not fit:
-- **Prerequisites.** The page prints alternatives, ranks totalled across two proficiencies, a specialty and a body-state qualifier.
-- **The identify target.** It is printed in the Revised Rulebook's proficiency entries, not on the MM pages.
-
-It waits for the owner's audit pass over the MM imports. That pass first decides what the existing monster imports already carry, so the harvest does not import it twice.
+The owner deferred this on 2026-11-19: "Defer, the MM imports already partially carry that data, and those need a full audit in general that I will dedicate a full pass to." On 2026-11-28 (T-0487) he ruled that the chapter-level figures are imported now and the procedure comes after the audit ("All recommended"). The `harvest` document's six chapter-level tables are built (`books/mm/table-recipes-harvest.mjs`, `harvest-binding.mjs`, `lib/harvest.mjs`). Left:
+- **Per-monster components.** The catalogue that follows those pages (a monster's components, their values and associated spell effects) waits for the owner's audit pass, which first decides what the existing monster imports already carry, so the harvest does not import it twice.
+- **Prerequisites read as rules.** The `prerequisites` rows keep each type's wording as printed. The page prints alternatives, ranks totalled across two proficiencies, a specialty and a body-state qualifier, and none of it is read into fields.
+- **Kinds spelled alike.** `harvesting.freeParts` names the kinds any adventurer may take in the sentence's words and `parts` labels them in the grid's; the two do not spell a kind alike, and no alias is built.
+- **The identify target.** It is printed in the Revised Rulebook's proficiency entries, not on the MM pages, and is not imported.
+- **The procedure.** Who may harvest what, time, storage gates and identifying are scene-search's S7b and the formation turn plan. `lib/harvest.mjs` is not on the `lib` namespace, since nothing reads it yet.
 
 ## Importer tools on a seat that is not the Judge's
 

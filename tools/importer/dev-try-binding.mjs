@@ -30,6 +30,7 @@ const BINDERS = {
   formation: () => import("../../scripts/importer/formation-binding.mjs").then((m) => m.assembleFormationTables),
   travel: () => import("../../scripts/importer/travel-binding.mjs").then((m) => m.assembleTravelTables),
   experience: () => import("../../scripts/importer/experience-binding.mjs").then((m) => m.assembleExperienceTables),
+  harvest: () => import("../../scripts/importer/harvest-binding.mjs").then((m) => m.assembleHarvestTables),
 };
 
 const [docId] = process.argv.slice(2);
