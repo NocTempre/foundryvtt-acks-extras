@@ -29,11 +29,12 @@ const physicalNamed = (index) => (keys) => {
 /** Does a held bundle already say what the import would write? */
 function sameBundle(held, data) {
   const rows = (list) => (list ?? []).map((r) => [r.uuid, r.quantity]);
+  const equal = foundry.utils.equals ?? foundry.utils.objectsEqual;
   return (
     held.name === data.name &&
-    foundry.utils.objectsEqual(rows(held.system?.itemList), rows(data.system.itemList)) &&
+    equal(rows(held.system?.itemList), rows(data.system.itemList)) &&
     (held.system?.description ?? "") === data.system.description &&
-    foundry.utils.objectsEqual(held.flags?.[MODULE_ID]?.kit ?? {}, data.flags[MODULE_ID].kit)
+    equal(held.flags?.[MODULE_ID]?.kit ?? {}, data.flags[MODULE_ID].kit)
   );
 }
 
