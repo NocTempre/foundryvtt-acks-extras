@@ -3892,6 +3892,29 @@
   color: var(--acks-danger-ink);
 }
 
+.acks-extras-formation-camp-night {
+  margin: var(--acks-sp-3) 0 0;
+  font-size: var(--acks-fs-label);
+}
+
+.acks-extras-formation-camp-night-rows {
+  margin: var(--acks-sp-1) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.acks-extras-formation-camp-night-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--acks-sp-2);
+}
+
+.acks-extras-formation-camp-night-row.is-down {
+  color: var(--acks-danger-ink);
+}
+
 .acks-extras-formation-camp-without-table {
   width: 100%;
   margin: var(--acks-sp-1) 0;

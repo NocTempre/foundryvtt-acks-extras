@@ -1,8 +1,10 @@
+/* global ui */
 import { escape as esc, makeLoc } from "../lib/util.mjs";
 import { addBlank, autoArrange, getFrontage, removeBlank, setHurried, swapCells } from "./formation-model.mjs";
 import { hopRefusal, travelToPlace, whisperHop } from "./poi.mjs";
 import { nextHex, spendActivityHours } from "./journey.mjs";
 import { closeDay } from "./day-close.mjs";
+import { breakCamp, campRefusal, makeCamp } from "./camp.mjs";
 import { runForageDay } from "./forage-run.mjs";
 import { rollWeatherNow, travelOf, TRAVEL_MODES } from "./travel.mjs";
 import { arrangeFastest, setGroupMovement, undoArrangement } from "./conveyance.mjs";
@@ -125,6 +127,29 @@ export const PARTY_PRESSES = Object.freeze({
     modes: Object.freeze(["journey"]),
     async run(formation) {
       return (await closeDay(formation)) ? { ok: true, said: loc("request.endDay") } : { ok: false, refused: "quiet" };
+    },
+  }),
+
+  // The camp (`camp.mjs`): the Wilderness and City heads'. The run posts the one
+  // public card itself, so a Judge's press says what a relayed one does. A Judge
+  // is warned of a fight and the camp is made all the same; the seat is refused.
+  makeCamp: Object.freeze({
+    parse: () => ({}),
+    modes: Object.freeze(["journey", "settlement"]),
+    async run(formation, _args, { user }) {
+      const refused = campRefusal(formation, user);
+      if (refused) return { ok: false, refused };
+      if (formation.combat?.active) ui.notifications.warn(loc("campNight.fightWarn"));
+      return (await makeCamp(formation.id)) ? { ok: true } : { ok: false, refused: "quiet" };
+    },
+  }),
+
+  // A camp standing in any mode can be broken: leaving shelter must not strand it.
+  breakCamp: Object.freeze({
+    parse: () => ({}),
+    modes: Object.freeze([...TRAVEL_MODES]),
+    async run(formation) {
+      return (await breakCamp(formation.id, { dawn: true })) ? { ok: true } : { ok: false, refused: "stale" };
     },
   }),
 
@@ -294,5 +319,9 @@ export const PRESS_REFUSALS = Object.freeze({
   noTarget: Object.freeze({ key: "ACKS-FORMATION.settlement.poi.refused.noTarget", level: "warn" }),
   far: Object.freeze({ key: "ACKS-FORMATION.settlement.poi.refused.far", level: "warn" }),
   outside: Object.freeze({ key: "ACKS-FORMATION.settlement.poi.refused.outside", level: "warn" }),
+  inCombat: Object.freeze({ key: "ACKS-FORMATION.campNight.refused.inCombat", level: "warn" }),
+  noToken: Object.freeze({ key: "ACKS-FORMATION.campNight.refused.noToken", level: "warn" }),
+  notHoledUp: Object.freeze({ key: "ACKS-FORMATION.campNight.refused.notHoledUp", level: "warn" }),
+  noCamp: Object.freeze({ key: "ACKS-FORMATION.campNight.refused.noCamp", level: "warn" }),
   quiet: Object.freeze({ key: null, level: "none" }),
 });

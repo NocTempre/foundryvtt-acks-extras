@@ -19,13 +19,14 @@
  */
 import { turnSeconds } from "../lib/time-unit.mjs";
 import { isActiveGMSeat } from "../lib/util.mjs";
-import { getFormation, getPartyScene, partySpeed, patchFormation } from "./formation-model.mjs";
+import { getFormation, getPartyScene, partySpeed, patchFormation, readFormations } from "./formation-model.mjs";
 import {
   claimNavigationDay, journeyDayKey, mapReadingAt, navigationOwed, sameReading, seatJourneyHex, storedTravelOf, tokenCentre,
   travelOf, traceStep, trueTravelOf,
 } from "./travel.mjs";
 import { beginEpisode, walkAstrayPath } from "./lost-episode.mjs";
 import { reformIfOver } from "./combat-bridge.mjs";
+import { breakCamp, campStands } from "./camp.mjs";
 import { shadowFor } from "./shadow.mjs";
 import { postNavigationThrow } from "./navigation-card.mjs";
 import { travelReadout } from "./formation-view.mjs";
@@ -91,12 +92,15 @@ export async function onPartyTokenMoved(tokenDoc, formationId, to = storedPositi
  * One move, spent: a journey the Judge has paused (`clock.pausedBy ===
  * "judge"`) bills nothing and follows the token; any other journey spends
  * miles; every other mode keeps the turn clock. On the primary window a party
- * whose fight is over first reforms where the move put it (`reformIfOver`).
+ * whose fight is over first reforms where the move put it (`reformIfOver`), and
+ * a camp standing is broken (`breakCamp`).
  */
 async function dispatchPartyTokenMoved(tokenDoc, formationId, to, primary) {
   if (primary) {
     const reforming = reformIfOver(formationId, { inPlace: true });
     if (reforming) await reforming;
+    // A move breaks the camp where the party stands: the party token is the camp.
+    if (campStands(readFormations()[formationId])) await breakCamp(formationId);
   }
   const formation = getFormation(formationId);
   if (!formation) return null;

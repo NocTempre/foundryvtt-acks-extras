@@ -94,6 +94,7 @@ import {
   getPartyActor,
   isLinkedPartyToken,
   isSummonMember,
+  readFormations,
   getPartyToken,
   patchFormation,
   pruneFormations,
@@ -153,6 +154,7 @@ import {
   pickAndTravel, poiTargets, promoteIncident, transientNotesOn, travelToPlace,
 } from "./poi.mjs";
 import { closeDay, offerDayEnd } from "./day-close.mjs";
+import { sweepStrayCampSleep } from "./camp.mjs";
 import { onWorldTimeAdvanced, calendarDay, clockReading, dawnWithin } from "../lib/world-time.mjs";
 import { arrangeAllAtDawn, arrangeJoined, seatChanged } from "./conveyance.mjs";
 import { SETTING_SKY_CACHE } from "./sky.mjs";
@@ -790,6 +792,8 @@ Hooks.once("ready", () => {
       // A true-position marker whose formation is gone stands in no episode.
       .then(() => clearOrphanShadows(new Set(Object.values(getFormations()).map((f) => f.id))))
       .then(() => syncEnvironments())
+      // A camp's sleep with no camp to answer for it is taken off.
+      .then(() => sweepStrayCampSleep(readFormations()))
       .catch((err) => console.error(`${MODULE_ID} | startup sync failed`, err));
   });
 });

@@ -27,9 +27,21 @@
         <i class="fa-solid fa-wheat-awn" inert></i> {{localize "ACKS-FORMATION.forageRun.work"}}
       </button>
       <button type="button" class="acks-extras-party-sheet__head-pill" data-action="travelEndDay"
-              data-tooltip="{{localize 'ACKS-FORMATION.travel.endDayHint'}}">
+              {{#if campNight}}data-tooltip-text="{{campNight.endDayTip}}"{{else}}data-tooltip="{{localize 'ACKS-FORMATION.travel.endDayHint'}}"{{/if}}>
         <i class="fa-solid fa-moon" inert></i> {{localize "ACKS-FORMATION.travel.endDay"}}
       </button>
+      {{#if campNight.canMake}}
+      <button type="button" class="acks-extras-party-sheet__head-pill" data-action="makeCamp"
+              data-tooltip="{{localize 'ACKS-FORMATION.campNight.makeTip'}}">
+        <i class="fa-solid fa-campground" inert></i> {{localize "ACKS-FORMATION.campNight.make"}}
+      </button>
+      {{/if}}
+      {{#if campNight.standing}}
+      <button type="button" class="acks-extras-party-sheet__head-pill" data-action="breakCamp"
+              data-tooltip="{{localize 'ACKS-FORMATION.campNight.breakTip'}}">
+        <i class="fa-solid fa-campground" inert></i> {{localize "ACKS-FORMATION.campNight.break"}}
+      </button>
+      {{/if}}
     </div>
     {{/if}}
   </header>
@@ -486,6 +498,7 @@
       {{/if}}
       {{/if}}
     </div>
+    {{> "modules/acks-extras/templates/formation/formation-camp-night.hbs"}}
   </section>
   {{/if}}
 

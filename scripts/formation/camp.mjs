@@ -215,5 +215,6 @@ export function campNightView(formation, { isGM }) {
     count: loc("campNight.count", { a: asleep, b: campers.length }),
     countTip: rows.map((r) => `${r.name}: ${r.label}`).join(" · ") + ` (${loc("campNight.cite")})`,
     anyAsleep: rows.some((r) => r.canWake),
+    endDayTip: loc("travel.endDayHint") + (standing ? ` ${loc("campNight.endDayCamp")}` : ""),
   };
 }

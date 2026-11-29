@@ -39,6 +39,18 @@
               data-tooltip="{{#if isGM}}{{localize 'ACKS-FORMATION.app.advanceRoundHint'}}{{else}}{{localize 'ACKS-LOCATION.sceneSearch.screen.button.askRoundTip'}}{{/if}}">
         {{#if isGM}}<i class="fa-solid fa-hourglass-start" inert></i>{{else}}<svg class="acks-extras-party-sheet__head-ask" viewBox="0 0 12 12" aria-hidden="true" inert><path d="M1 2h10v6H5L2 10V8H1z"/></svg>{{/if}} {{localize "ACKS-FORMATION.app.advanceRound"}}
       </button>
+      {{#if @root.campNight.canMake}}
+      <button type="button" class="acks-extras-party-sheet__head-pill" data-action="makeCamp"
+              data-tooltip="{{localize 'ACKS-FORMATION.campNight.makeTip'}}">
+        <i class="fa-solid fa-campground" inert></i> {{localize "ACKS-FORMATION.campNight.make"}}
+      </button>
+      {{/if}}
+      {{#if @root.campNight.standing}}
+      <button type="button" class="acks-extras-party-sheet__head-pill" data-action="breakCamp"
+              data-tooltip="{{localize 'ACKS-FORMATION.campNight.breakTip'}}">
+        <i class="fa-solid fa-campground" inert></i> {{localize "ACKS-FORMATION.campNight.break"}}
+      </button>
+      {{/if}}
       <button type="button" class="acks-extras-party-sheet__head-pill" data-action="restTurn"
               data-tooltip="{{localize 'ACKS-FORMATION.app.restTurnHint'}}">
         <i class="fa-solid fa-campfire" inert></i> {{localize "ACKS-FORMATION.frame.pill.restTurn"}}
@@ -182,6 +194,7 @@
     {{#each city.listLines}}
     <p class="hint acks-extras-formation-settlement-lists{{#if warn}} acks-extras-formation-settlement-lists-warn{{/if}}">{{text}}</p>
     {{/each}}
+    {{> "modules/acks-extras/templates/formation/formation-camp-night.hbs"}}
   </section>
   {{/if}}
   {{/with}}

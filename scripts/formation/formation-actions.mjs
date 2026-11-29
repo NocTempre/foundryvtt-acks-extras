@@ -43,6 +43,7 @@ import { requestBringIn, requestCrossingBalance, requestCrossingLanding, request
 import { spendPicks } from "../lib/picks.mjs";
 import { chooseConveyance } from "./conveyance.mjs";
 import { announce } from "./announce.mjs";
+import { sleepCamper, wakeAll, wakeCamper } from "./camp.mjs";
 import { refillVessels, setBodyRung } from "./provision-day.mjs";
 import { toggleDetachMember, toggleMemberLeft } from "./deployment.mjs";
 import { dismount } from "../lib/mount.mjs";
@@ -569,6 +570,40 @@ export const SHARED_ACTIONS = {
     const formation = this.formation;
     if (!formation || !seatOwnsMember(formation)) return;
     await requestPartyPress(formation, "endDay");
+    this.render();
+  },
+
+  /** Make camp, or break it. A seat that owns a member presses it too; the Judge's client does the work. */
+  async makeCamp() {
+    const formation = this.formation;
+    if (!formation || !seatOwnsMember(formation)) return;
+    await requestPartyPress(formation, "makeCamp");
+    this.render();
+  },
+
+  async breakCamp() {
+    const formation = this.formation;
+    if (!formation || !seatOwnsMember(formation)) return;
+    await requestPartyPress(formation, "breakCamp");
+    this.render();
+  },
+
+  /** The Judge wakes one camper, puts one back to sleep, or wakes the camp. */
+  async campWake(_event, target) {
+    const formation = gmFormation(this);
+    if (formation) await wakeCamper(formation.id, target?.dataset?.actorId ?? "");
+    this.render();
+  },
+
+  async campSleep(_event, target) {
+    const formation = gmFormation(this);
+    if (formation) await sleepCamper(formation.id, target?.dataset?.actorId ?? "");
+    this.render();
+  },
+
+  async campWakeAll() {
+    const formation = gmFormation(this);
+    if (formation) await wakeAll(formation.id);
     this.render();
   },
 

@@ -3577,13 +3577,52 @@
         "deployed": "out on the map",
         "casualty": "down",
         "hauling": "carrying a casualty",
-        "station": "at a station"
+        "station": "at a station",
+        "camped": "at camp"
       },
       "offerTip": {
         "foot": "Their own pace, on their own legs.",
         "animal": "{name}'s own pace.",
         "land": "{name}'s pace with this member aboard.",
         "vessel": "{name} keeps a voyage's clock, not a march's."
+      }
+    },
+    "campNight": {
+      "make": "Make camp",
+      "makeTip": "Stands every member on the map around the party, asleep. End day is the night; Break camp gathers them. (RR ch. 6, Sleep)",
+      "break": "Break camp",
+      "breakTip": "Wakes whoever the camp put to sleep and gathers everyone",
+      "endDayCamp": "The camp sleeps through it.",
+      "title": "Encamped",
+      "count": "{a} of {b} asleep",
+      "cite": "RR ch. 6, Sleep; App. B",
+      "state": {
+        "asleep": "Asleep",
+        "awake": "Awake",
+        "other": "Asleep by another cause",
+        "out": "Out on their own",
+        "down": "Down",
+        "unmarked": "Cannot be marked"
+      },
+      "wake": "Wake",
+      "wakeTip": "Wakes this member from the camp's sleep",
+      "sleep": "Sleep",
+      "sleepTip": "Puts this member back to sleep",
+      "wakeAll": "Wake all",
+      "wakeAllTip": "Wakes everyone the camp put to sleep",
+      "badge": "At camp",
+      "badgeTip": "At camp",
+      "card": {
+        "made": "{party} makes camp: {names} asleep.",
+        "madeNone": "{party} makes camp.",
+        "broke": "{party} breaks camp."
+      },
+      "fightWarn": "A fight is running. The camp is made all the same.",
+      "refused": {
+        "inCombat": "A fight is running: the Judge makes camp.",
+        "noToken": "The party has no token on the map to camp around.",
+        "notHoledUp": "A city camp is made while the party is holed up.",
+        "noCamp": "A camp is made on a journey, or in a city while holed up."
       }
     },
     "request": {

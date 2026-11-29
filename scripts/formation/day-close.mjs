@@ -1,4 +1,4 @@
-/* global game, foundry */
+/* global game, foundry, ui */
 /**
  * Calling a travel day done. The tracker raises the question when the day's
  * hours have reached its budget, or the party marched on after dusk; the Judge
@@ -12,6 +12,7 @@ import { getFormation, partySpeed, patchFormation } from "./formation-model.mjs"
 import { rollDayEncounters } from "./encounter-card.mjs";
 import { runRestNight } from "./rest.mjs";
 import { arrangeAtDawn } from "./conveyance.mjs";
+import { campRefusal, campStands, makeCamp } from "./camp.mjs";
 import { MODULE_ID } from "./constants.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { calendarDay } from "../lib/world-time.mjs";
@@ -71,9 +72,10 @@ function markOffered(formationId) {
  * day) is already answered: the answer is not applied, and the question is
  * not put again.
  *
- * @returns {Promise<"ended"|"pushed"|"barred"|"later"|"answered"|null>} null when
+ * @returns {Promise<"ended"|"pushed"|"barred"|"camped"|"later"|"answered"|null>} null when
  *   nothing was asked; "barred" when the push was refused and the day stands as
- *   it was; "answered" when the day moved while the dialog was open.
+ *   it was; "camped" when the party made camp and the day stays open;
+ *   "answered" when the day moved while the dialog was open.
  */
 export async function offerDayEnd(formationId) {
   const formation = getFormation(formationId);
@@ -88,6 +90,7 @@ export async function offerDayEnd(formationId) {
   const dark = journeyNight(t);
   if (!dayIsSpent(t.day, budget, { dark })) return null;
 
+  const canCamp = !campStands(formation) && !campRefusal(formation, game.user);
   await markOffered(formationId);
   const dayBefore = Number(t.dayCount) || 0;
 
@@ -103,6 +106,8 @@ export async function offerDayEnd(formationId) {
     buttons: [
       { action: "end", label: loc("travel.dayEnd.end"), default: true },
       { action: "push", label: loc("travel.dayEnd.push") },
+      // Make camp leaves the day open: End day is the night, pressed when the Judge calls it.
+      ...(canCamp ? [{ action: "camp", label: loc("campNight.make") }] : []),
       { action: "later", label: loc("travel.dayEnd.later") },
     ],
     rejectClose: false,
@@ -122,6 +127,12 @@ export async function offerDayEnd(formationId) {
     // from the sheet's day-kind control, not from this question.
     if ((await setDayKind(formationId, "forced")) === false) return "barred";
     return "pushed";
+  }
+  if (answer === "camp") {
+    const refused = campRefusal(fresh, game.user);
+    if (refused) ui.notifications.warn(game.i18n.localize(`ACKS-FORMATION.campNight.refused.${refused}`));
+    else if (!campStands(fresh)) await makeCamp(formationId);
+    return "camped";
   }
   return "later";
 }

@@ -42,6 +42,7 @@ import {
   partySpeed,
 } from "./formation-model.mjs";
 import { isMemberDeployed } from "./deployment.mjs";
+import { campNightView } from "./camp.mjs";
 import { isTemporaryAlly, summonOfData, summonRecordOf } from "../lib/summons-logic.mjs";
 import { trapFigures } from "./trap-rules.mjs";
 import { LIT_BY, MAP_BLOCK } from "./mapper-logic.mjs";
@@ -397,6 +398,7 @@ export function buildFormationView(formation) {
       encMax: actor?.system?.encumbrance?.max ?? "—",
       stashed: !!member.tokenData,
       deployed: isMemberDeployed(member),
+      camped: !!member.camped,
       // Out on their own feet rather than swept out by a combat. Only a detach
       // can be undone from here; a fighter is recalled when the fight ends.
       detached: !!member.detached,
@@ -463,6 +465,7 @@ export function buildFormationView(formation) {
   // The strip is the play surface in every mode; it reads the travel view it
   // sits beside so the camp forecast and the city board are derived once.
   view.strip = buildStripView(formation, speed, view.travel);
+  view.campNight = campNightView(formation, { isGM: !!game.user?.isGM });
 
   const burnCite = lightCite() ?? game.i18n.localize("ACKS-FORMATION.app.lightJudgeTable");
   view.lights = formation.lights.map((light) => {

@@ -1,0 +1,38 @@
+{{!-- The camp night's block (Wilderness Camp section, City section foot): the
+      count, one row for each member, and the Judge's Wake and Sleep. It is drawn
+      only while a camp stands, and reads the sheet's `campNight` view. --}}
+{{#with @root.campNight as |camp|}}
+{{#if camp.standing}}
+<div class="acks-extras-formation-camp-night" data-section="camp-night">
+  <div class="acks-extras-formation-camp-caption">
+    <h3 class="acks-extras-formation-camp-subtitle">{{localize "ACKS-FORMATION.campNight.title"}}</h3>
+    <span class="hint" data-tooltip-text="{{camp.countTip}}">{{camp.count}}</span>
+  </div>
+  <ul class="acks-extras-formation-camp-night-rows">
+    {{#each camp.rows}}
+    <li class="acks-extras-formation-camp-night-row is-{{state}}">
+      <span>{{name}}</span>
+      <span class="hint"{{#if tip}} data-tooltip-text="{{tip}}"{{/if}}>{{label}}</span>
+      {{#if canWake}}
+      <button type="button" data-action="campWake" data-actor-id="{{actorId}}"
+              data-tooltip="{{localize 'ACKS-FORMATION.campNight.wakeTip'}}">
+        <i class="fa-solid fa-bell" inert></i> {{localize "ACKS-FORMATION.campNight.wake"}}
+      </button>
+      {{/if}}
+      {{#if canSleep}}
+      <button type="button" data-action="campSleep" data-actor-id="{{actorId}}"
+              data-tooltip="{{localize 'ACKS-FORMATION.campNight.sleepTip'}}">
+        <i class="fa-solid fa-moon" inert></i> {{localize "ACKS-FORMATION.campNight.sleep"}}
+      </button>
+      {{/if}}
+    </li>
+    {{/each}}
+  </ul>
+  {{#if camp.anyAsleep}}
+  <button type="button" data-action="campWakeAll" data-tooltip="{{localize 'ACKS-FORMATION.campNight.wakeAllTip'}}">
+    <i class="fa-solid fa-bell" inert></i> {{localize "ACKS-FORMATION.campNight.wakeAll"}}
+  </button>
+  {{/if}}
+</div>
+{{/if}}
+{{/with}}

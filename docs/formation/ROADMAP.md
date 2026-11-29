@@ -157,14 +157,10 @@ leave the module; the rest are inventoried" (2026-09-02).
   - *A day of rest restores hit points* (`topic/rest-recovery`, `implementer`
     for the recipe, then the consumer): RR ch. 6 Healing's die is not
     imported; a blank die heals nothing.
-  - *The camp night* (`topic/camp-night`, `architect` first): Make camp
-    deploys the members, sleepers carry the system's slumbering, Break camp
-    recalls them. Needs first: the owner's answer on who is slumbering when an
-    encounter comes (everyone from Make camp with the Judge lifting it from
-    whoever was awake; a per-member Awake mark set by its owner; or nothing at
-    camp, the Judge applying it at the encounter) and whether a dungeon gets a
-    camp night. The re-cut picks everyone from Make camp, journeys and city
-    stays only. ACKS II has no watch
+  - *Camp rows left open*: a city camp's night restores nothing (only the
+    casting strip's bed does); slumbering's `lost` list lacks "attacked", so
+    noise ends it only by Wake all; the surprise roll does not skip a sleeper.
+    ACKS II has no watch
   procedure (standing watch is an activity, not a throw, and the Surprise
   Matrix takes no watch input), so a watch roster would be invention and is not
   planned. Every hour count and healing die is a printed value: the importer
@@ -235,7 +231,7 @@ each one lands.
 | The strip's next-hex line | The design names the hex ahead of the party on the strip; nothing in the record says which way the party is heading. Under unknown country it would hide with the hex label. | a heading the party walks: the token's rotation, or the Judge's word. |
 | A carrying rule on another seat | A seat that does not own a member reads their borne weight, so a member a harness, a bundle or a shield variant lightens can read a tier slower there than on the Judge's seat. | the equipment feature's correction reachable from a seat core gave no figure, without formation importing a sheet's module. |
 | A free carrier across parties | A carrier nobody rides goes to whichever of its player's parties meets a dawn first (DECISIONS 2026-10-31, "What carries a member is arranged"). | a test on party membership, or the owner's word that ruling 2a stands as read. |
-| The redesign's later phases | measure on the Judge's tab (phase 2; the rest of it is built); the day's boxes and their confirm, camp time's night rows, Make camp and Break camp (phase 4); the train's groups, with the owner's needs for a player's own (phase 5, the plan's §4f); the sightings feed's flags, reveal and count badges (phase 6); combat and night as gold states, and the Dungeon tab's own lights and spells sections (unscheduled). | each phase's own build. |
+| The redesign's later phases | measure on the Judge's tab (phase 2; the rest of it is built); the day's boxes and their confirm, camp time's night rows (phase 4); the train's groups, with the owner's needs for a player's own (phase 5, the plan's §4f); the sightings feed's flags, reveal and count badges (phase 6); combat and night as gold states, and the Dungeon tab's own lights and spells sections (unscheduled). | each phase's own build. |
 
 ## Combat: a fight that is over
 

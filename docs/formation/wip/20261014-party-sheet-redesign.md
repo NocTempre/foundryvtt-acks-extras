@@ -178,8 +178,8 @@ keeps only what Foundry's title bar owns, the menu and close. A mode's own
 actions sit at the head of its tab: Work the country and Make camp on the
 Wilderness tab; turn, round, rest and undo on the Dungeon tab; hop and lodge
 on the City tab. Disband is the Train tab's, beside Form up. End day leaves
-the sheet: it is the Camp tab's **Break camp** and the dusk offer's **Make
-camp**.
+the sheet: it is the Camp tab's, and the dusk offer's **Make camp** leaves the
+day open.
 
 Mechanics: the Camp part is added through `_configureRenderParts` only while
 `travel.camp.active` is set, the dynamic-tab shape the character sheet uses for
@@ -357,9 +357,9 @@ inferred travel system.
 - **Store:** the five toggles and the hours move from the party-wide camp
   record to a per-member one (`travel.camp.heads[memberId]`); water, fire and
   traps stay on `travel.camp`. The toll reads the member's row.
-- **Break camp** closes the day: `closeDay` stays the one closer; the toll and
-  the rest post whispered to the Judge as now; the clock runs to dawn; the sky
-  settles for the new day; the tab folds away. **Strike camp now** ends camp
+- **End day** closes the day, camp standing (**Break camp** closes nothing):
+  `closeDay` stays the one closer; the toll and the rest post whispered to the
+  Judge as now; the clock runs to dawn; the sky settles; the tab folds away. **Strike camp now** ends camp
   time without closing the day (a night march).
 
 ### f. The train: the Order tab in journey mode
@@ -553,7 +553,7 @@ the owner's call.
 | 1 | the frame: band, the one set of rails (saves, figures, quick tools, sheet tools with the Key legend), plate, pill tabs named by domain, a mode's own actions at its tab's head, the Judge part replacing the folds, part-root scroll, the ratio | low: view only | every former fold's control reachable; the rails identical across modes and states; a player seat never receives the Judge part; the ui-layout pass at two type sizes |
 | 2 | brush layers, scene default, the river and coast line layer, `travel.map` and `travel.override`, the Country cards and plate, the believed hex driving them while an episode is open, `travel.shown` | medium | paint territory, draw a river, drag; the cards, the plate and the encounter column follow; override and clear; open an episode: a player's sheet reads the believed hex, the Judge's the true one; unknown country blanks the plate |
 | 3 | conveyance, derived mode, dawn and join application, Fastest for all and Undo, the relay | medium: writes to holds | a player pins foot; a member joins and is mounted; the Judge presses Fastest for all, then Undo |
-| 4 | the day's boxes, confirm, camp time, the Camp tab with the night one row a head, the offer's answers | high: supersedes rulings | a player seat fills and confirms; the Judge changes a box; Make camp, one head wet and out an hour, then Break camp: that head alone owes the throw |
+| 4 | the day's boxes, confirm, camp time, the Camp tab with the night one row a head, the offer's answers | high: supersedes rulings | a player seat fills and confirms; the Judge changes a box; Make camp, one head wet and out an hour, then End day: that head alone owes the throw |
 | 5 | the train with the party's own groups (`travel.train.groups`), a player's own groups in delve and journey (§4f, the owner's needs), standing tags, the `led` role | medium: a new lib role needs its ruling | a player names a group and adds one; a player moves an actor of theirs out of their group for this delve, no Judge involved; a drag into the front group marks the scout; a mule led by a handler slows the party; a herd without a herder reads red |
 | 6 | sightings: the results feed, the encounter flags, reveal, the tab | low | a search hour and a throw appear as entries; Reveal from the Judge; a player seat sees only the public ones |
 
