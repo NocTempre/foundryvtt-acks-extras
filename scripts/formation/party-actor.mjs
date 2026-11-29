@@ -307,6 +307,13 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
     }
   }
 
+  /** Redraw the frame, which holds the overline's clock, on every open party sheet in dungeon mode: the only part there that reads world time. */
+  static refreshClocks() {
+    for (const app of foundry.applications.instances.values()) {
+      if (app instanceof PartySheet && app.rendered && !app.#editorOpen) app.render({ parts: ["frame"] });
+    }
+  }
+
   /** Stamp the generation before `_configureRenderParts`, the render's first read of the formation. */
   _configureRenderOptions(options) {
     this.#readAt = PartySheet.#generation;

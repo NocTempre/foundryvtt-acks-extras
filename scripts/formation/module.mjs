@@ -1107,11 +1107,13 @@ function onFormationsChanged(setting) {
 Hooks.on("createSetting", onFormationsChanged);
 Hooks.on("updateSetting", onFormationsChanged);
 
-// A board following the world clock reads its hour off it, and the frame's
-// overline reads it in every mode, so every client redraws when the clock moves
-// in either direction.
+// A board following the world clock reads its hour off it, and in dungeon mode
+// the frame's overline alone does, so every client redraws what reads the clock
+// when it moves in either direction.
 Hooks.on("updateWorldTime", () => {
-  if (Object.keys(getFormations()).length) PartySheet.refreshAll();
+  const modes = Object.values(getFormations()).map((f) => f.travel?.mode);
+  if (modes.some((mode) => mode === "settlement" || mode === "journey")) PartySheet.refreshAll();
+  else if (modes.length) PartySheet.refreshClocks();
 });
 
 /* -------------------------------------------- */
