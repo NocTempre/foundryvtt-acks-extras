@@ -1,4 +1,4 @@
-/* global game, foundry, ui, fromUuid */
+/* global game, foundry, ui, fromUuid, Hooks */
 /**
  * The `acks-extras.group` sheet.
  *
@@ -216,6 +216,32 @@ export class GroupSheet extends PicksMixin(HandlebarsApplicationMixin(foundry.ap
     const sides = unitSides(source).map(({ context, state, count }) =>
       `${loc(`roll.context.${context}`)}, ${loc(`roll.state.${state}`)}: ${count}`);
     return sides.length ? [loc("roll.note.units", { sides: sides.join(" · ") })] : [];
+  }
+
+  #treeHook = null;
+  #treeTimer = null;
+
+  /**
+   * @override — a group nested in this one is written by its own actor's update, which
+   * redraws only its own sheet; this sheet's tree totals and strips read it, so a
+   * change to a group inside the tree draws this sheet again, the burst once.
+   */
+  _onFirstRender(context, options) {
+    super._onFirstRender?.(context, options);
+    this.#treeHook = Hooks.on("updateActor", (actor) => {
+      if (actor.id === this.actor.id || !groups.isGroupActor(actor)) return;
+      if (!groups.groupTree(this.actor).some((g) => g.id === actor.id)) return;
+      clearTimeout(this.#treeTimer);
+      this.#treeTimer = setTimeout(() => this.render(), 150);
+    });
+  }
+
+  /** @override */
+  _onClose(options) {
+    if (this.#treeHook !== null) Hooks.off("updateActor", this.#treeHook);
+    this.#treeHook = null;
+    clearTimeout(this.#treeTimer);
+    super._onClose?.(options);
   }
 
   /**
