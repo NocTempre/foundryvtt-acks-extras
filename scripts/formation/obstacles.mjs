@@ -142,22 +142,28 @@ export function exemptFrom(unless, { held = {}, pace = null } = {}) {
 }
 
 /**
- * The parts of the exemption that lifts this member's fall at this obstacle
- * before any throw is made, or null: the first of the failed and botched rows
- * that names a fall and an exemption the member meets (`exemptFrom`). The row
- * a throw reads stays `readThrow`'s; this is what a chip shows ahead of it.
+ * What lifts this member's fall at this obstacle before any throw is made, or
+ * null: `covers` names each of the failed and botched rows that names a fall
+ * and an exemption the member meets (`exemptFrom`), and `parts` are the first
+ * such row's. A row that falls with no exemption, or one the member does not
+ * meet, is not covered. The row a throw reads stays `readThrow`'s; this is what
+ * a chip shows ahead of it.
  *
  * @param {string} kind a key of OBSTACLES
  * @param {{held?: object, pace?: string|null}} plan the member's `proficiency.held` and pace pick
- * @returns {Array<{key: "proficiency"|"gear"|"pace", name?: string, met: boolean}>|null}
+ * @returns {{covers: Array<"fail"|"botch">, parts: Array<{key: "proficiency"|"gear"|"pace", name?: string, met: boolean}>}|null}
  */
 export function liftedFall(kind, plan) {
+  const covers = [];
+  let parts = null;
   for (const which of ["fail", "botch"]) {
     const read = obstacleOutcome(kind, which);
     const exemption = read?.falls && read.unless ? exemptFrom(read.unless, plan) : null;
-    if (exemption?.exempt) return exemption.parts;
+    if (!exemption?.exempt) continue;
+    covers.push(which);
+    parts ??= exemption.parts;
   }
-  return null;
+  return covers.length ? { covers, parts } : null;
 }
 
 /**

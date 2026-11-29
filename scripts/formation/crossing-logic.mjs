@@ -281,9 +281,9 @@ export function proficiencyFor({ climbing = false, catBurglary = false, mountain
  * @param {{state?: string, covered?: number, throws?: number, pace?: string}|null} [o.member] the member's crossing record
  * @returns {{kind: string, effective: string|null, stretches: number|null, target: number|null,
  *   judgeMod: number, parts: object[], figure: object|null, covered: number, throws: number, state: string,
- *   refusal: {cls: string, reason: string}|null, can: boolean, warn: boolean,
+ *   refusal: {cls: string, reason: string}|null, can: boolean, warn: boolean, overCap: boolean,
  *   pace: object, proficiency: object, plan: object|null, unknown: string[]}}
- *   `figure` is the throw the target was read from (the one of the way in the member takes). `pace` is
+ *   `overCap` is whether the member is assisted and past their mountaineer's cap, whichever refusal the row reports first. `figure` is the throw the target was read from (the one of the way in the member takes). `pace` is
  *   `paceRow`'s answer for the member and `proficiency` is `proficiencyFor`'s. `plan` is what
  *   `readThrow` takes and is null while `can` is false; its `overRefusal` is true where a Judge goes
  *   ahead over a permission refusal, its `pace` and `paceSize` are the pick in force and what it
@@ -322,12 +322,16 @@ export function memberRow({
   if (base.reason === "notPermitted") refusals.push({ cls: REFUSAL.permission, reason: "notPermitted" });
   // A Mountaineering holder with no kit marked and no other way in is the Judge's to confirm: blocked for a player, a warning for a Judge.
   if (proficiency.route === null && mountaineer?.holds === true) refusals.push({ cls: REFUSAL.permission, reason: "noKit" });
+  let overCap = false;
   if (proficiency.route === "assist") {
     const cap = Number.isFinite(assist?.cap) ? assist.cap : null;
     if (cap === null) {
       refusals.push({ cls: REFUSAL.absence, reason: "cap" });
       unknown.push("mountaineeringCap");
-    } else if ((Number(assist?.rank) || 0) > cap) refusals.push({ cls: REFUSAL.permission, reason: "overCap" });
+    } else if ((Number(assist?.rank) || 0) > cap) {
+      overCap = true;
+      refusals.push({ cls: REFUSAL.permission, reason: "overCap" });
+    }
   }
   const effective = base.effective ?? null;
   const pace = paceRow({ kind: effective ?? kind, holds: climbing, pick: member?.pace, seat, standing, state });
@@ -355,6 +359,7 @@ export function memberRow({
     refusal,
     can,
     warn,
+    overCap,
     pace,
     proficiency,
     plan: can

@@ -22,7 +22,7 @@ Legend: 🟡 partial or assisted · 🔧 needs development
 | Wandering monsters: number appearing and reaction adjusted by the dungeon and monster level difference | 🟡 | The Encounter Zone carries the dungeon level, a table carries a monster level (`encounter-scaling.mjs` `LEVEL_FLAG`), and a Judge-only card states the multiplier and rolls the reaction. Nothing scales unless both levels are set. Not built: the importer half, the by-level tables and the dungeon-level matrix of the Judges Journal registered so the materializer stamps each level table with `LEVEL_FLAG` and a matrix shifts with no typing. The rate itself is in §6a. |
 | Surprise in the encounter procedure | 🔧 | The party's surprise roll against the monster, with light-source penalties and the noise interaction. The proficiency bonuses that modify it are read; the procedure they modify is not automated (core's Surprise Matrix stands, and detection states guide it). The reaction half belongs to the influence feature. |
 | Spelunking, squeezing, swimming, jumping | 🔧 | Obstacles, swimming and jumping are derivations published on `api.formation` (`obstacles`, `swimming`, `jumping`), each with a committed suite. Squeezing is `squeezing.mjs` and `crossing-logic.mjs`. Obstacles, jumping, swimming and squeezing have a surface, the Dungeon tab's crossing. The procedure the derivations leave out, and the Spelunking grid rows they do not read, are open in the wip plan's §4 until each lands (`wip/20261116-dungeon-closeout-plan.md`). |
-| Mountaineering's kit read from inventory | 🟡 | A crossing member's kit is a flag the Judge sets on the member's crossing record (`kit`), since party gear rides on the party and no sheet holds it. A hint could offer the toggle from the gear a member carries, and from the party's kit where it is held there. |
+| Mountaineering's kit read from inventory | 🟡 | A crossing member's kit is a mark whoever owns the party (Foundry ownership) sets on the member (`crossingLead`, kept on the party), since party gear rides on the party and no sheet holds it. A hint could offer the toggle from the gear a member carries, and from the party's kit where it is held there. |
 | Sequence of play, steps 2 to 4 | 🟡 | Stationary actions, traps and deliberate encounters are Judge-driven with helpers. |
 | Strenuous ancillary activity per delve hour (RR p. 21) | 🟡 | The wilderness day board carries an ancillary budget; the delve does not model it. |
 
@@ -131,22 +131,14 @@ leave the module; the rest are inventoried" (2026-09-02).
 
 - **The crossing rules, parked 2026-11-19 (close-out batch 3).** The owner
   parked them out of the minor: "Just park the dungeoneering too. That will
-  be next week". Three slices remain:
-  - **S20:** the Spelunking grid's fall exemption.
-  - **S24:** Mountaineering's kit, its party cap, the leader's throw and the
-    assisting mountaineer.
+  be next week". One slice remains:
   - **S25:** the balance save when a member on a ledge is damaged.
 
-  The S20/S24/S25 briefs and the slice order are
+  Its brief and slice order are
   in the dungeon close-out plan, §12, "Batch 3: parked" (`wip/20261116-dungeon-closeout-plan.md`).
-  The three boards (MtnJudge, MtnPlayer, Balance) are approved, in the
-  crossing canvas's "Batch 3" row. The owner's answers to OQ-A, OQ-B and OQ-C
-  are in DECISIONS 2026-11-19, "The crossing rules' three owner answers".
-- **The crossing panel's target tooltip names no throw page.**
-  `crossing.mjs` builds the climb target's source itself, without the `cite`
-  that `resolveCheck` now carries (T-0683, `8b285f48`). A climb figure's
-  tooltip therefore ends on the Spelunking page and never on the page of the
-  skill that supplied the figure. It is built with S20 and S24 (plan §12).
+  The Balance board is approved, in the crossing canvas's "Batch 3" row. The
+  owner's answers to OQ-A, OQ-B and OQ-C are in DECISIONS 2026-11-19, "The
+  crossing rules' three owner answers".
 - **What close-out batch 2 left for next week.** The owner, relayed:
   "anything left on batch 2 is moved to next week with batch 3... Close out
   what's in flight." Batch 2 landed and walked. What is left:

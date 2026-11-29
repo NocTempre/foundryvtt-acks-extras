@@ -588,12 +588,10 @@ built to those boards.
 ### Phase 3: the windows it joins, and the proficiency terms
 
 OQ2 to OQ5 were answered 2026-11-17 (§12, "Carried from the results"); it asks
-none of them again, and S24's brief puts OQ11. The UI slices are §10's findings.
+none of them again. The UI slices are §10's findings.
 
 | Id | Tree | Agent | Scope | Closes | Blocked on |
 |---|---|---|---|---|---|
-| S20 | topic | implementer | `parseOutcomeCell` `unless`; the member inputs; `readThrow`'s exemption. | A2, §6.1 | OQ2, OQ3 |
-| S24 | topic | implementer | The cookbook rows; Mountaineering's kit, cap and leader's throw; the assisting mountaineer. | B11, A4, A8 in part, §6.10 | OQ2, OQ4 |
 | S25 | topic | implementer | Damage on a narrow or precarious path: a save, or a fall. | B9 | nothing |
 
 ### Phase 3b: the party sheet in dungeon mode
@@ -660,12 +658,12 @@ code as it then stands: a door within reach, then battering as a plan choice
 | Finding | Slice | Finding | Slice |
 |---|---|---|---|
 | A1 | S2 | B6 | S16 |
-| A2 | S20 | B7 | S17 |
+| | | B7 | S17 |
 | A3, A6 | S1 | B9 | S25 |
-| A4 | S6, S22, S24 | B10 | S18 |
-| A5 | S11 | B11 | S24 |
+| A4 | S6, S22 | B10 | S18 |
+| A5 | S11 | | |
 | A7 | S4 | B13 | S12, S13 |
-| A8 | S6, S16, S24 | B14 | S19 |
+| A8 | S6, S16 | B14 | S19 |
 | B1 | S14, S15 | C1, C3 | S3 |
 | B2, B8 | S6 | C2, C4, C5, C9 | S1 |
 | B3, B12 | S23 | C6 | S11 |
@@ -676,8 +674,8 @@ code as it then stands: a door within reach, then battering as a plan choice
 
 | File | Slices |
 |---|---|
-| `scripts/formation/obstacles.mjs` | S1, S2, S3, S6, S20 |
-| `scripts/importer/formation-binding.mjs`, `table-recipes.mjs`, `tools/test-formation-binding.mjs` | S2, S3, S4, S11, S14, S16, S17, S20, S24 |
+| `scripts/formation/obstacles.mjs` | S1, S2, S3, S6 |
+| `scripts/importer/formation-binding.mjs`, `table-recipes.mjs`, `tools/test-formation-binding.mjs` | S2, S3, S4, S11, S14, S16, S17 |
 | `scripts/formation/jumping.mjs` | S1, S4, S19 |
 | `scripts/formation/swimming.mjs` | S1, S11, S12 |
 | `crossing-logic.mjs`, `crossing.mjs` | S6 to S9, S12 to S25 |
