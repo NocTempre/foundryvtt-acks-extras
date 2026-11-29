@@ -284,10 +284,11 @@ export const PARTY_PRESSES = Object.freeze({
     parse: (args) => (typeof args?.spellId === "string" && args.spellId && (args.delta === 1 || args.delta === -1) ? { spellId: args.spellId, delta: args.delta } : null),
     actor: ({ spellId }, formation) => (formation.spells ?? []).find((s) => s.id === spellId)?.casterId ?? null,
     modes: Object.freeze([...TRAVEL_MODES]),
-    async run(formation, { spellId, delta }) {
+    async run(formation, { spellId, delta }, { user }) {
       const spell = (formation.spells ?? []).find((s) => s.id === spellId);
       if (!spell) return { ok: false, refused: "stale" };
-      await adjustSpell(formation, spellId, delta);
+      // The declaring user's authority, not this client's.
+      await adjustSpell(formation, spellId, delta, { judge: !!user?.isGM });
       return { ok: true, said: loc("request.spellAdjust", { spell: esc(spell.name) }) };
     },
   }),

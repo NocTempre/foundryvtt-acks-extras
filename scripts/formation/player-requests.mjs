@@ -300,7 +300,7 @@ async function executeRequest(formation, user, type, payload) {
         caster: foundry.utils.escapeHTML(game.actors.get(payload.casterId)?.name ?? "?"),
         turns: payload.turns,
       }));
-      await addSpell(formation, { name: payload.name, casterId: payload.casterId, turns: payload.turns });
+      await addSpell(formation, { name: payload.name, casterId: payload.casterId, turns: payload.turns, source: payload.source });
       break;
     }
     case "rest": {

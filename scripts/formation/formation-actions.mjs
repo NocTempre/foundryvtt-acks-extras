@@ -79,6 +79,7 @@ import {
   consumeRations,
   encounterCheck,
   parseSpellTurns,
+  SPELL_SOURCES,
   rollPartySave,
   storedPosition,
   toggleLight,
@@ -909,6 +910,7 @@ export const SHARED_ACTIONS = {
     let name = manualName;
     let casterId = manualCaster;
     let turns = manualTurns;
+    let source = SPELL_SOURCES.hand;
     if (pick) {
       const [actorId, itemId] = pick.split("|");
       const caster = game.actors.get(actorId);
@@ -917,6 +919,7 @@ export const SHARED_ACTIONS = {
         name = item.name;
         casterId = actorId;
         turns = manualTurns || parseSpellTurns(item.system?.duration, caster.system?.details?.level ?? 1) || 0;
+        if (!manualTurns) source = SPELL_SOURCES.spell;
       }
     }
     if (!name) {
@@ -928,12 +931,12 @@ export const SHARED_ACTIONS = {
       return;
     }
     if (game.user.isGM) {
-      await addSpell(formation, { name, casterId, turns });
+      await addSpell(formation, { name, casterId, turns, source });
       this.render();
       return;
     }
     if (!casterId || !ownsActor(casterId)) return;
-    await requestPartyAction(formation.id, "spell", { name, casterId, turns });
+    await requestPartyAction(formation.id, "spell", { name, casterId, turns, source });
   },
 
   async removeSpell(event, target) {
@@ -1474,7 +1477,7 @@ export const SHARED_ACTIONS = {
       ui.notifications.warn(game.i18n.localize("ACKS-FORMATION.warn.spellNeedsTurns"));
       return;
     }
-    await requestPartyAction(id, "spell", { name: item.name, casterId, turns });
+    await requestPartyAction(id, "spell", { name: item.name, casterId, turns, source: override ? SPELL_SOURCES.hand : SPELL_SOURCES.spell });
   },
 
   async playerRest() {

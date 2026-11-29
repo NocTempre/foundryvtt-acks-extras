@@ -840,8 +840,15 @@ export function parseSpellTurns(duration, casterLevel = 1) {
   return flat ? Number(flat[1]) : null;
 }
 
-/** Track an ongoing spell: counts down 1 per dungeon turn, announced at 1 and 0. */
-export async function addSpell(formation, { name, casterId, turns }) {
+/** Where a tracked spell's count came from, the values its record's `source` holds. */
+export const SPELL_SOURCES = Object.freeze({ spell: "spell", hand: "hand", judge: "judge" });
+
+/**
+ * Track an ongoing spell: counts down 1 per dungeon turn, announced at 1 and 0.
+ * The record keeps `source`: `spell` when the count is the spell's own duration,
+ * `hand` for any other count a seat entered (the default).
+ */
+export async function addSpell(formation, { name, casterId, turns, source }) {
   if (!name || !(turns > 0)) return;
   formation.spells ??= [];
   formation.spells.push({
@@ -849,6 +856,7 @@ export async function addSpell(formation, { name, casterId, turns }) {
     name,
     casterId: casterId ?? null,
     remaining: Math.floor(turns),
+    source: source === SPELL_SOURCES.spell ? SPELL_SOURCES.spell : SPELL_SOURCES.hand,
   });
   await updateFormation(formation);
 }
@@ -859,11 +867,18 @@ export async function removeSpell(formation, spellId) {
   await updateFormation(formation);
 }
 
-/** Change a tracked spell's remaining turns by `delta`, never below 1. */
-export async function adjustSpell(formation, spellId, delta) {
+/**
+ * Change a tracked spell's remaining turns by `delta`, never below 1. The count
+ * is then no longer the spell's own: the record's `source` becomes `judge` for
+ * the Judge's adjustment, `hand` for an owner's.
+ */
+export async function adjustSpell(formation, spellId, delta, { judge = false } = {}) {
   const spell = (formation.spells ?? []).find((s) => s.id === spellId);
   if (!spell) return;
-  spell.remaining = Math.max(1, spell.remaining + delta);
+  const next = Math.max(1, spell.remaining + delta);
+  if (next === spell.remaining) return;
+  spell.remaining = next;
+  spell.source = judge ? SPELL_SOURCES.judge : SPELL_SOURCES.hand;
   await updateFormation(formation);
 }
 

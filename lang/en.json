@@ -3343,6 +3343,7 @@
       "turnsLeft": "turns left",
       "lightBurnTip": "{remaining} of {turns} turn(s) left · burn time: {cite}",
       "lightJudgeTable": "the Judge's table",
+      "lightTypesTip": "Burn times of the light sources: {cite}",
       "magicLightReach": "{bright} / {dim} ft",
       "magicLightBrightOnly": "{bright} ft bright",
       "magicLightDimOnly": "{dim} ft dim",
@@ -3404,6 +3405,11 @@
       "spellName": "Spell or effect name",
       "spellTurns": "turns",
       "spellTurnsLabel": "Duration in turns",
+      "spellTip": {
+        "spell": "{spell} ({caster}): {remaining} turn(s) left, counted from the spell's own duration",
+        "hand": "{spell} ({caster}): {remaining} turn(s) left, set by hand",
+        "judge": "{spell} ({caster}): {remaining} turn(s) left, adjusted by the Judge"
+      },
       "trackSpell": "Track",
       "trackSpellHint": "Counts down one per dungeon turn; announced when it gutters (1 turn) and expires",
       "spellPlusHint": "Add one turn (e.g. higher caster level)",

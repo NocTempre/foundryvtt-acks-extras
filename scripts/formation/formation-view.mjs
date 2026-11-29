@@ -112,7 +112,7 @@ import { collectMapItems, heldByCombat } from "./map-items.mjs";
 import { PARTY_CHECKS, resolveCheck } from "./party-rolls.mjs";
 import { planView } from "./turn-plan.mjs";
 import { buildCrossingView, canCross } from "./crossing.mjs";
-import { formatTurns, parseSpellTurns, turnDistance } from "./turn-engine.mjs";
+import { formatTurns, parseSpellTurns, SPELL_SOURCES, turnDistance } from "./turn-engine.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { EPSILON, isFoundWater, provisionForecast, provisionOf, tidy } from "./provisions.mjs";
 import { survivalStateOf, foodDaysOf, waterDaysOf } from "./provision-day.mjs";
@@ -148,6 +148,9 @@ function blindTip() {
     : game.i18n.format("ACKS-FORMATION.app.blindBadge", { share: fractionLabel(share) });
 }
 import { hexStockKey } from "./hex-stock.mjs";
+
+/** The lang key of the light table's page, said where the table is not imported. */
+const LIGHT_PAGE_KEY = "ACKS-FORMATION.frame.tip.refLight";
 
 /** The lang key naming each kind of source a light reading can be decided by (`lightLevelAt`'s `source.kind`). */
 const LIGHT_HERE_KINDS = Object.freeze({
@@ -474,12 +477,13 @@ export function buildFormationView(formation) {
     const counted = turns != null && Number.isFinite(light.remaining);
     return {
       ...light,
+      // A blank figure shows a dash so it has a face to hover; its tooltip is the table's page alone.
       remainingText: counted
         ? `${light.remaining} ${game.i18n.localize("ACKS-FORMATION.app.turnsLeft")}`
-        : "",
+        : "—",
       burnTip: counted
         ? game.i18n.format("ACKS-FORMATION.app.lightBurnTip", { remaining: light.remaining, turns, cite: burnCite })
-        : (lightCite() ?? ""),
+        : (lightCite() ?? game.i18n.localize(LIGHT_PAGE_KEY)),
       label: game.i18n.localize(LIGHT_SOURCES[light.type]?.label ?? light.type),
       bearer: bearerActor?.name ?? "?",
       shieldable: !!LIGHT_SOURCES[light.type]?.shieldable,
@@ -496,9 +500,14 @@ export function buildFormationView(formation) {
 
   view.spells = (formation.spells ?? []).map((spell) => {
     const caster = spell.casterId ? game.actors.get(spell.casterId) : null;
+    const casterName = caster?.name ?? "—";
     return {
       ...spell,
-      caster: caster?.name ?? "—",
+      caster: casterName,
+      // Where the count came from; a record that kept no source says nothing.
+      tip: Object.hasOwn(SPELL_SOURCES, spell.source)
+        ? game.i18n.format(`ACKS-FORMATION.app.spellTip.${spell.source}`, { spell: spell.name, caster: casterName, remaining: spell.remaining })
+        : "",
       // A spell's turns and its tracking are its caster's owner's to set; a spell with no caster is the Judge's.
       canAdjust: game.user.isGM || !!caster?.isOwner,
     };
@@ -2274,7 +2283,8 @@ export function buildGMExtras(formation) {
   // `buildPlayerPanel`'s own `canTrapbreak`. The Dungeon tab's head asks one question.
   extras.canTrapbreak = true;
 
-  extras.lightTypes =Object.entries(LIGHT_SOURCES).map(([key, cfg]) => {
+  extras.lightTypesTip = game.i18n.format("ACKS-FORMATION.app.lightTypesTip", { cite: lightCite() ?? game.i18n.localize(LIGHT_PAGE_KEY) });
+  extras.lightTypes = Object.entries(LIGHT_SOURCES).map(([key, cfg]) => {
     const { turns } = lightFigures(key);
     return {
       key,

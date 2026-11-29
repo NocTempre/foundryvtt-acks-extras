@@ -48,7 +48,7 @@
     {{/each}}
     {{#if isGM}}
     <div class="add-light">
-      <select data-pick="lightType" aria-label="{{localize 'ACKS-FORMATION.app.lightTypeLabel'}}" data-tooltip="">
+      <select data-pick="lightType" aria-label="{{localize 'ACKS-FORMATION.app.lightTypeLabel'}}" data-tooltip-text="{{lightTypesTip}}">
         {{#each lightTypes}}
         <option value="{{this.key}}">{{this.label}}{{#if this.turnsText}} ({{this.turnsText}}){{/if}}</option>
         {{/each}}
@@ -84,7 +84,7 @@
     <div class="light" data-spell-id="{{this.id}}">
       <i class="fa-solid fa-wand-sparkles lit" inert></i>
       <span class="label">{{this.name}} — {{this.caster}}</span>
-      <span class="remaining">{{this.remaining}} {{localize "ACKS-FORMATION.app.turnsLeft"}}</span>
+      <span class="remaining"{{#if this.tip}} data-tooltip-text="{{this.tip}}"{{/if}}>{{this.remaining}} {{localize "ACKS-FORMATION.app.turnsLeft"}}</span>
       {{#if this.canAdjust}}
       <button type="button" data-action="spellMinus" aria-label="{{localize 'ACKS-FORMATION.app.spellMinusHint'}}" data-tooltip=""><i class="fa-solid fa-minus" inert></i></button>
       <button type="button" data-action="spellPlus" aria-label="{{localize 'ACKS-FORMATION.app.spellPlusHint'}}" data-tooltip=""><i class="fa-solid fa-plus" inert></i></button>
@@ -100,8 +100,8 @@
         <option value="{{this.key}}">{{this.label}}</option>
         {{/each}}
       </select>
-      <input type="text" data-pick="spellName" placeholder="{{localize 'ACKS-FORMATION.app.spellName'}}" />
-      <input type="number" data-pick="spellTurns" min="1" placeholder="{{localize 'ACKS-FORMATION.app.spellTurns'}}" />
+      <input type="text" data-pick="spellName" aria-label="{{localize 'ACKS-FORMATION.app.spellName'}}" placeholder="{{localize 'ACKS-FORMATION.app.spellName'}}" />
+      <input type="number" data-pick="spellTurns" min="1" aria-label="{{localize 'ACKS-FORMATION.app.spellTurnsLabel'}}" placeholder="{{localize 'ACKS-FORMATION.app.spellTurns'}}" />
       <select data-pick="spellCaster" aria-label="{{localize 'ACKS-FORMATION.app.spellCasterLabel'}}" data-tooltip="">
         {{#each spellCasters}}
         <option value="{{this.id}}">{{this.name}}</option>

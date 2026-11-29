@@ -588,8 +588,8 @@ owner at its start. Every slice shares `formation-view.mjs`, `lang/en.json`,
 `party-actor.mjs` or `styles/formation.css` with another, with S7 and S8, and
 with U2, so they run one after another in this order. All are surfaces already
 shipped, so all are `main`'s tree. Before its first slice the session
-registers Frame 2 and Kit 2 on the bug-intake ledger, source
-`tooltip:2026-11-16`: two figures whose tooltip cannot be written yet.
+registers Frame 2 on the bug-intake ledger, source
+`tooltip:2026-11-16`: a figure whose tooltip cannot be written yet.
 
 Nothing in the wider pass was seen live. This phase's walk, and Phase 3c's, is
 §10's two "Only a live look settles" lists for the surfaces its slices
@@ -658,7 +658,7 @@ run in that order; the rest share only `lang/en.json` and
 | `skill-audit.mjs`, `party-rolls.mjs` | U14, U15, U20 |
 | `door-app.mjs` | U1, U3, U18 |
 | `trap-zone.mjs` | U16, §7's row 2 |
-| `player-requests.mjs` | S8, S13, S15, U10 |
+| `player-requests.mjs` | S8, S13, S15 |
 | `trapbreak-app.mjs` | S3, U1 |
 | `scripts/formation/module.mjs` | S1, S11, S13, U17, and `topic/summons-formation` |
 | `styles/formation.css` | S7, U1, U2, U8, U14, U16 |
@@ -777,14 +777,6 @@ and the journey tools (journey or settlement branches).
 | 13 | A player's take-out button is disabled during a fight (`takeOutLocked`) with no reason shown; the bring-in list beside it shows one | `formation-tab-order.hbs` member controls | degrades | U9 |
 | 14 | Detach is disabled with no reason on either seat (`canDetach`), and for the Judge also when the member is down, though `toggleDetachMember` refuses only a fight | `formation-view.mjs` `canDetach`; `SHARED_ACTIONS.toggleDetach` | degrades | U9 |
 | 15 | The detach, remove and casualty glyphs are not `inert` | `formation-tab-order.hbs` | cosmetic | U8 |
-
-#### Kit tab
-
-| # | What | Where | Severity | Fix |
-|---|---|---|---|---|
-| 1 | With the light table not imported a light's burn figure is blank and its tooltip empty (`burnTip` falls to `lightCite()`, which is null): no lang key carries the page reference, only a comment in `buildFormationView`. The light-type options have the same gap | `buildFormationView` lights; `buildGMExtras` `lightTypes` | degrades | U10 |
-| 2 | A tracked spell's turns-left figure has no tooltip, and the record keeps only the count (`addSpell`, `adjustSpell`), so nothing can say whether it came from the spell's duration, a hand entry or the Judge's adjustment | `formation-tab-kit.hbs` spells; `turn-engine.mjs` | degrades | U10 |
-| 3 | The Judge's add-spell inputs (`data-pick="spellName"`, `"spellTurns"`) are named only by their placeholders | `formation-tab-kit.hbs` add-spell row | blocks a user | U10 |
 
 The tab row, and the Sightings and Judge tabs as dungeon mode renders them,
 have no finding.
