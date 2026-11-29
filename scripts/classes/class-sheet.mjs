@@ -606,7 +606,11 @@ export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) 
       // Whatever the bundle carries leaves the row, so a grant never hands it over twice.
       // Nothing is written from a bundle whose rows could not be read: what it
       // carries would stay on the row beside it and be granted twice.
-      if (!(await warmBundleRows(dropped))) return console.warn(`${MODULE_ID} | the bundle's contents could not be read, so it was not bound`);
+      if (!(await warmBundleRows(dropped))) {
+        console.warn(`${MODULE_ID} | the bundle's contents could not be read, so it was not bound`);
+        ui.notifications?.warn(game.i18n.format(`${LANG_PREFIX}.sheet.templates.bundleUnread`, { name: dropped.name }));
+        return;
+      }
       t.bundle = dropped.uuid;
       stripRepresented(t, dropped);
     }

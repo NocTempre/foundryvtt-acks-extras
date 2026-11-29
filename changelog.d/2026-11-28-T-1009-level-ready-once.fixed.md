@@ -1,0 +1,1 @@
+- **The "ready to level up" notice appears once when experience is raised on a character whose class had not loaded** (character sheet, the experience field). The experience cap is applied once the class has loaded, by a second write, and that write no longer raises the notice a second time.

@@ -70,6 +70,7 @@
   "ACKS-CLASSES.sheet.templates.abilities": "Abilities",
   "ACKS-CLASSES.sheet.templates.items": "Equipment",
   "ACKS-CLASSES.sheet.templates.spells": "Spells",
+  "ACKS-CLASSES.sheet.templates.bundleUnread": "{name} could not be read; nothing was added.",
   "ACKS-CLASSES.sheet.templates.rank": "Rank",
   "ACKS-CLASSES.sheet.templates.selection": "Selection",
   "ACKS-CLASSES.sheet.templates.qty": "Qty",

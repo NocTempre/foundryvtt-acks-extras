@@ -15,7 +15,7 @@ import { findByRef, findByRefAsync, refName, refRow, refsReady, templatePartOf }
 import { unattendedOperation } from "../lib/constants.mjs";
 import { choiceOptions } from "../lib/choice-spec.mjs";
 import { ITEM_TYPE, selectionVocabFor, nameWithSelections } from "../lib/vocab.mjs";
-import { libraryItems, libraryRows, libraryHeld, libraryDocsWhere, libraryPacks, packDocsWhere, cookbookId, openPacks } from "../lib/library.mjs";
+import { libraryRows, libraryHeld, libraryDocsWhere, libraryPacks, packDocsWhere, cookbookId, openPacks } from "../lib/library.mjs";
 import { foldKey, spellTraditions, spellDedupeKey } from "../magic/spell-logic.mjs";
 import { levelUnder } from "../magic/spell-names.mjs";
 import { FLAG_SPELL } from "../magic/constants.mjs";
@@ -70,13 +70,14 @@ export const rungProficiencyType = (choice) => RUNG_PROFICIENCY_TYPE[choice?.fro
 /**
  * The proficiency type of a pick whose rung was not kept beside it: the type
  * every `level` rung of the ladder that offers `ref` grants as, or null where
- * no rung offers it or two offer it as different types.
+ * no rung offers it or two offer it as different types. `lists` is what
+ * `choiceLists` loaded; a caller that writes on the answer loads it first.
  */
-export function offeredProficiencyType(classItem, level, ref) {
+export function offeredProficiencyType(classItem, level, ref, lists = null) {
   const types = new Set(
     (classItem?.system?.awards ?? [])
       .filter((a) => (a.atLevel ?? 1) === level && a.kind === "choice" && a.choice)
-      .filter((a) => optionsForChoice(a.choice, classItem, { level }).some((o) => o.ref === ref))
+      .filter((a) => optionsForChoice(a.choice, classItem, { level, lists }).some((o) => o.ref === ref))
       .map((a) => rungProficiencyType(a.choice)),
   );
   return types.size === 1 ? [...types][0] : null;
@@ -184,11 +185,11 @@ export async function choiceLists({ spells = true } = {}) {
  * (RR Ch. 3 §III.4), and never a class's own template copy, only the
  * definition it copied. See docs/classes/DECISIONS.md, "2026-08-30 — a pick
  * list offers definitions, never a class's own copy". `abilities` is the list
- * a window loaded (`choiceLists`); left out, the Items the library holds now.
- * @param {object[]} [abilities]
+ * a window loaded (`choiceLists`); none loaded offers none.
+ * @param {object[]} abilities
  */
-export const choosableGenerals = (abilities = libraryItems()) =>
-  abilities.filter(
+export const choosableGenerals = (abilities) =>
+  (abilities ?? []).filter(
     (i) =>
       i.type === ITEM_TYPE.ability &&
       i.system.proficiencytype === "general" &&
@@ -314,7 +315,8 @@ export async function warmSpellPacks() {
 /**
  * Resolve a ChoiceSpec's options against this class doc and the world; `level`
  * caps a spell offer at what the class casts there. `lists` is what a window
- * loaded (`choiceLists`); left out, the documents the library holds now.
+ * loaded (`choiceLists`); left out, no abilities are offered and the spells are
+ * the ones `choosableSpells` holds now.
  * @param {{level?: number|null, lists?: {abilities?: object[], spells?: object[]}|null}} [options]
  */
 export function optionsForChoice(choice, classItem, { level = null, lists = null } = {}) {

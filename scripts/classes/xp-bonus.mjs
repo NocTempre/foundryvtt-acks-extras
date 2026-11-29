@@ -10,7 +10,7 @@
  */
 import { getDoc, hasDoc, expectTables, bracketRow } from "../lib/tables.mjs";
 import { ATTRIBUTES } from "../lib/vocab.mjs";
-import { classForActor } from "./registry.mjs";
+import { classForActor, classForActorAsync } from "./registry.mjs";
 
 /** The registered tables document the adjustment reads. */
 export const EXPERIENCE_DOC = "experience";
@@ -67,6 +67,15 @@ export function xpBonusFor(actor) {
   if (manual) return { ...base, bonus: manual, source: "tweaks" };
   if (derived.bonus) return { ...base, bonus: derived.bonus, source: "keyAttribute" };
   return { ...base, bonus: 0, source: null };
+}
+
+/**
+ * `xpBonusFor` once the actor's class is loaded: a class its shelf has let go
+ * reads as no key attributes, so a caller that writes on the answer awaits it.
+ */
+export async function xpBonusForAsync(actor) {
+  await classForActorAsync(actor);
+  return xpBonusFor(actor);
 }
 
 /** `amount` with an adjustment of `bonus` percent applied, rounded down as core rounds. */

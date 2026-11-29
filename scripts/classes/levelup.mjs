@@ -46,7 +46,7 @@ import {
   withHpRoll,
   xpForLevel,
 } from "./hitpoints.mjs";
-import { awardKeyLevel, awardsAt, grantAbility, rungProficiencyType } from "./grants.mjs";
+import { awardKeyLevel, awardsAt, choiceLists, grantAbility, rungProficiencyType } from "./grants.mjs";
 import { closesRung, grantsFrom, readRungs, rungLabel, rungOptions, rungSelectHtml } from "./picks.mjs";
 import { isZeroLevel, readyForFirst, zeroLevelXp } from "./zero-level.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
@@ -66,6 +66,9 @@ const UNCAPPED_XP = "uncappedXp";
  * through the server, and only the writing client settles.
  */
 const SETTLE = "levelSettle";
+
+/** Operation-option key on the follow-up write `settleLevelWrite` makes: the write it settles tells the ready notice, never the follow-up. */
+const SETTLED = "levelSettled";
 
 /** The writes awaiting their class half, by token; an aborted write's entry is dropped once more than a few queue. */
 const settling = new Map();
@@ -218,12 +221,15 @@ async function runLevelUp(actor) {
   // The dialog below never redraws, so the names and held counts it reads come off the whole index.
   await refsReady();
   const { fixed, choices } = awardsAt(actor, classItem, next, takenAlready);
+  const lists = choices.length
+    ? await choiceLists({ spells: choices.some((a) => a.choice?.from === "spellList") })
+    : null;
   const choiceBlocks = choices
     .map((a, index) =>
       rungSelectHtml({
         name: `choice-${index}`,
         label: rungLabel(a, "levelup.pick"),
-        options: rungOptions(a.choice, classItem, actor, null, { level: next }),
+        options: rungOptions(a.choice, classItem, actor, null, { level: next, lists }),
       }),
     )
     .join("");
@@ -532,12 +538,14 @@ async function settleLevelWrite(actor, s) {
     const own = (path) => path in s.written && !sameValue(s.written[path], s.before[path]);
     followLevel(actor, classItem, out, s.level, { own, held: s.held, xp: s.xp });
   }
-  if (Object.keys(flattenObject(out)).length) await actor.update(out, uncappedXp());
+  // The follow-up carries the settled mark: the write that left it tells the ready notice once, after this.
+  if (Object.keys(flattenObject(out)).length) await actor.update(out, { [MODULE_ID]: { [UNCAPPED_XP]: true, [SETTLED]: true } });
 }
 
 /** Notify (once per level) when a tracked character's XP reaches its threshold. */
 async function onActorUpdate(actor, changes, options, userId) {
   if (userId !== game.userId) return;
+  if (options?.[MODULE_ID]?.[SETTLED]) return;
   const token = options?.[MODULE_ID]?.[SETTLE];
   const settle = settling.get(token);
   settling.delete(token);

@@ -21,7 +21,7 @@ import { MODULE_ID, LANG_PREFIX, FLAG_CLASSES } from "./constants.mjs";
 import { findByRefAsync } from "./registry.mjs";
 import { applyClass, readyToApply, syncClassTraining } from "./apply.mjs";
 import { templateSelection, setActorPath, actorPaths } from "./paths.mjs";
-import { awardKey, grantAbility, grantAdventuring, offeredProficiencyType, rankedCopies, refOf } from "./grants.mjs";
+import { awardKey, choiceLists, grantAbility, grantAdventuring, offeredProficiencyType, rankedCopies, refOf } from "./grants.mjs";
 import { isOffer, mintPendingChoices } from "./pending-choices.mjs";
 import { grantLanguages } from "./languages.mjs";
 import { ACTOR_TYPE, ITEM_TYPE, slug } from "../lib/vocab.mjs";
@@ -436,8 +436,9 @@ export async function applyChargen(
   }
   // The picks arrive without their rungs, so each takes the proficiency type
   // the 1st-level rungs offering it agree on.
+  const pickLists = awardPicks?.length ? await choiceLists() : null;
   for (const ref of awardPicks ?? []) {
-    await grantAbility(actor, ref, startingGrants, { proficiencyType: offeredProficiencyType(cls, 1, ref) });
+    await grantAbility(actor, ref, startingGrants, { proficiencyType: offeredProficiencyType(cls, 1, ref, pickLists) });
   }
   // Tongues are owed at 1st level like everything else here, and a generated
   // character was getting none: the granting rides `applyClass`'s grantAwards

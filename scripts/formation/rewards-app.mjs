@@ -257,7 +257,8 @@ export default class RewardsApp extends HandlebarsApplicationMixin(ApplicationV2
     if (!formation) return context;
 
     const actors = participantsOf(formation);
-    for (const actor of actors) if (!this.#bonuses.has(actor)) this.#bonuses.set(actor, readBonuses([actor]).get(actor));
+    const unread = actors.filter((actor) => !this.#bonuses.has(actor));
+    if (unread.length) for (const [actor, bonus] of await readBonuses(unread)) this.#bonuses.set(actor, bonus);
     const typed = Number(this.#draft.total) || 0;
     const total = Math.max(0, typed);
     const xp = xpSection(actors, total, this.#bonuses);
@@ -346,7 +347,7 @@ export default class RewardsApp extends HandlebarsApplicationMixin(ApplicationV2
     }
     this.#busy = true;
     try {
-      this.#bonuses = readBonuses(actors);
+      this.#bonuses = await readBonuses(actors);
       await dealXpTotal(actors, typed, this.#bonuses);
       this.#draft.total = "";
     } catch (err) {

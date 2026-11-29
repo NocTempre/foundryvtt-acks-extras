@@ -817,7 +817,7 @@ test("the general list offers definitions, never a class's specialized copy", ()
   ];
   try {
     // Adventuring is never on offer; the two copies are not two more options.
-    assert.deepEqual(choosableGenerals().map((i) => i.name), ["Performance"]);
+    assert.deepEqual(choosableGenerals(globalThis.game.items).map((i) => i.name), ["Performance"]);
   } finally {
     globalThis.game.items = items;
   }

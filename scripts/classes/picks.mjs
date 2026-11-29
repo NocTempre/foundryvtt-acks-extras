@@ -52,7 +52,8 @@ export const answeredByTemplate = (award) => ["classInventory", "generalList"].i
  * double it). `level` is the level the answer is for (a spell offer lists what
  * the class casts there); otherwise the actor's own level stands, and a
  * character being generated is 1st level. `lists` is what the window loaded
- * (`choiceLists`); left out, the documents the library holds now.
+ * (`choiceLists`); left out, no abilities are offered and the spells are the
+ * ones held now.
  */
 export function rungOptions(choice, classItem, actor = null, granted = null, { level = null, lists = null } = {}) {
   return optionsForChoice(choice, classItem, { level: level ?? actorLevel(actor), lists })

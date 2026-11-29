@@ -11,13 +11,13 @@ import { MODULE_ID } from "./constants.mjs";
 import { divideXp, awardXp, reasonLabel } from "./xp-shares.mjs";
 import { importedShareCite } from "../henchmen/rules/wages.mjs";
 import { elementOf, gmIds } from "../lib/util.mjs";
-import { xpBonusFor } from "../classes/xp-bonus.mjs";
+import { xpBonusForAsync } from "../classes/xp-bonus.mjs";
 
 const LANG_PREFIX = "ACKS-FORMATION.xp";
 
-/** The key-attribute adjustment each actor takes, read once per window. */
-export function readBonuses(actors) {
-  return new Map(actors.map((a) => [a, xpBonusFor(a)]));
+/** The key-attribute adjustment each actor takes, read once per window, after each actor's class has loaded. */
+export async function readBonuses(actors) {
+  return new Map(await Promise.all(actors.map(async (a) => [a, await xpBonusForAsync(a)])));
 }
 
 /**

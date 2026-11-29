@@ -23,7 +23,7 @@ import { HP_ROLLS_KEY, closeHpRolls, normalizeHd, rebuildHitPoints, storedMaxHp,
 import { clampLevel } from "./level-cap.mjs";
 import { grantLanguages } from "./languages.mjs";
 import { slotRowAt } from "./casting.mjs";
-import { adventuringDoc, awardsThrough, grantAbility, grantAdventuring, ownsRef, refOf, rungProficiencyType } from "./grants.mjs";
+import { adventuringDoc, awardsThrough, choiceLists, grantAbility, grantAdventuring, ownsRef, refOf, rungProficiencyType } from "./grants.mjs";
 import { closesRung, grantsFrom, readRungs, rungLabel, rungOptions, rungSelectHtml } from "./picks.mjs";
 
 export { normalizeHd };
@@ -462,13 +462,17 @@ export async function applyClass(
     // a character bound at a level they have already played to answers most of
     // these rungs with a proficiency they are already carrying, and a list that
     // hides those leaves the rung answerable only by a pick to delete later.
+    // The dialog never redraws, so the lists its options read are loaded first.
+    const lists = owed.choices.length
+      ? await choiceLists({ spells: owed.choices.some((a) => a.choice?.from === "spellList") })
+      : null;
     const choiceBlocks = owed.choices
       .map((a, index) =>
         rungSelectHtml({
           name: `award-${index}`,
           label: rungLabel(a),
           atLevel: a.atLevel ?? 1,
-          options: rungOptions(a.choice, classItem, actor),
+          options: rungOptions(a.choice, classItem, actor, null, { lists }),
         }),
       )
       .join("");
