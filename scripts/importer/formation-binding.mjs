@@ -28,11 +28,12 @@
  * Combatant Frontage and Interval passage (RR ch. 6) gives three distances in
  * feet: the march and wide frontages and the rank interval, one window each.
  * The trap passages (RR ch. 6 Searching, Traps and Trapbreaking, the combat
- * actions; JJ ch. 8 the pit) give eleven more, one window per figure
+ * actions; JJ ch. 8 the pit and Crude Traps) give fourteen more, one window per figure
  * (`assembleTrapFigures`): the search reach bare and with a pole, the pole's
  * lead, the secret die and the band that springs it, the botch band of each
- * Trapbreaking mode, the methodical bonus, the trapbreak reach, and the spiked
- * pit's two dice. The Squeezing passage (RR ch. 6) gives four more
+ * Trapbreaking mode, the methodical bonus, the trapbreak reach, the spiked
+ * pit's two dice, and the three magnitudes a crude trap is worth (finding and
+ * removing it, the penalty on its attack, the bonus on a save it grants). The Squeezing passage (RR ch. 6) gives four more
  * (`assembleSqueezing`): the length a chokepoint is told by, the bonus
  * Contortionism adds, the distance an escape carries and the penalty each
  * failed escape adds to the next. The faster paces of a proficient climber (RR
@@ -94,6 +95,9 @@ export const PRODUCES = Object.freeze({
     trapbreakReachFeet: "actionProse",
     pitSpikeCount: "pitSpikeProse",
     pitSpikeDie: "pitSpikeProse",
+    crudeFindRemoveBonus: "crudeTrapProse",
+    crudeAttackPenalty: "crudeTrapProse",
+    crudeSaveBonus: "crudeTrapProse",
     contortionismBonus: "squeezingProse",
     chokepointFeet: "squeezingProse",
     escapeFeet: "squeezingProse",
@@ -740,8 +744,9 @@ export function parseBotchBand(window) {
  * The trap passages' figures, each on its own so a window that drifted costs
  * that figure and nothing beside it: the automatic search's reach bare and with
  * a pole (`searchProse`), the pole's lead, the secret die and its band and the
- * Trapbreaking figures (`trapProse`, `actionProse`), and the spiked pit's dice
- * (`pitSpikeProse`).
+ * Trapbreaking figures (`trapProse`, `actionProse`), the spiked pit's dice
+ * (`pitSpikeProse`) and a crude trap's three magnitudes (`crudeTrapProse`),
+ * each stored as a magnitude and signed where it is applied.
  */
 export function assembleTrapFigures(raw = {}) {
   const out = {};
@@ -766,6 +771,11 @@ export function assembleTrapFigures(raw = {}) {
   if (count) out.pitSpikeCount = count;
   const each = parseDie(firstSentence(spikes.each));
   if (each && /^1d/.test(each)) out.pitSpikeDie = each;
+  const crude = raw.crudeTrapProse ?? {};
+  for (const [key, window] of [["crudeFindRemoveBonus", crude.findRemove], ["crudeAttackPenalty", crude.attack], ["crudeSaveBonus", crude.save]]) {
+    const magnitude = parseBonusMagnitude(window);
+    if (magnitude != null && magnitude > 0) out[key] = magnitude;
+  }
   return out;
 }
 

@@ -401,6 +401,8 @@ Hooks.once("init", () => {
     "searchReachFeet", "poleSearchReachFeet", "poleLeadFeet", "trapTriggerDie", "trapTriggerOn",
     "trapbreakReachFeet", "trapbreakHastyBotch", "trapbreakMethodicalBotch", "trapbreakMethodicalBonus",
     "pitSpikeCount", "pitSpikeDie",
+    // What a crude trap is worth (`trapFigures().crude`).
+    "crudeFindRemoveBonus", "crudeAttackPenalty", "crudeSaveBonus",
     // The squeeze and its two ways out (`assembleSqueezing`).
     "contortionismBonus", "chokepointFeet", "escapeFeet", "escapePenaltyStep", "squeezeBotchBand",
     // A proficient climber's faster paces, one pair per way of crossing (`assemblePacePenalties`).

@@ -385,7 +385,7 @@ const engine = assembleFormationTables(raw);
 // The jumping, fall and Spelunking tables are fed their own windows above; the
 // invented pages here carry only the swimming and rest passages.
 const FRONTAGE_KEYS = ["marchFrontageFeet", "wideFrontageFeet", "rankIntervalFeet"];
-const TRAP_PROSE = ["searchProse", "trapProse", "actionProse", "pitSpikeProse"];
+const TRAP_PROSE = ["searchProse", "trapProse", "actionProse", "pitSpikeProse", "crudeTrapProse"];
 const TRAP_KEYS = Object.keys(PRODUCES[FORMATION_DOC_ID]).filter((k) => TRAP_PROSE.includes(PRODUCES[FORMATION_DOC_ID][k]));
 const SQUEEZE_PROSE_KEYS = Object.keys(PRODUCES[FORMATION_DOC_ID]).filter((k) => PRODUCES[FORMATION_DOC_ID][k] === "squeezingProse");
 const PACE_KEYS = ["climbPacePenalties", "crawlPacePenalties", "balancePacePenalties"];
@@ -442,19 +442,21 @@ const TRAP_PAGE = [
 ];
 const ACTION_PAGE = ["Hastily Trapbreak: A gnome works at a trap within 4’ of itself."];
 const PIT_PAGE = ["Creatures that fall are impaled on 1d3 spikes dealing 1d5 damage each."];
+const CRUDE_PAGE = ["Crude Traps", "Sprites and characters gain a +5 bonus to find and remove. If it attacks, it attacks with a -3 penalty. If a target saves with a +6 bonus, it lives."];
 const trapRaw = {
   searchProse: extractTable(leftPage(SEARCH_PAGE), recipes.searchProse),
   trapProse: extractTable(leftPage(TRAP_PAGE), recipes.trapProse),
   actionProse: extractTable(leftPage(ACTION_PAGE), recipes.actionProse),
   pitSpikeProse: extractTable(leftPage(PIT_PAGE), recipes.pitSpikeProse),
+  crudeTrapProse: extractTable(leftPage(CRUDE_PAGE), recipes.crudeTrapProse),
 };
-eq("every trap figure is produced from one of the four passages",
-  TRAP_KEYS.sort(), ["pitSpikeCount", "pitSpikeDie", "poleLeadFeet", "poleSearchReachFeet", "searchReachFeet",
+eq("every trap figure is produced from one of the five passages",
+  TRAP_KEYS.sort(), ["crudeAttackPenalty", "crudeFindRemoveBonus", "crudeSaveBonus", "pitSpikeCount", "pitSpikeDie", "poleLeadFeet", "poleSearchReachFeet", "searchReachFeet",
     "trapTriggerDie", "trapTriggerOn", "trapbreakHastyBotch", "trapbreakMethodicalBonus", "trapbreakMethodicalBotch", "trapbreakReachFeet"]);
 eq("each trap figure reads from its own window", assembleFormationTables(trapRaw), {
   searchReachFeet: 3, poleSearchReachFeet: 7, poleLeadFeet: 2.5, trapTriggerDie: "1d8", trapTriggerOn: 3,
   trapbreakHastyBotch: 2, trapbreakMethodicalBotch: 1, trapbreakMethodicalBonus: 3, trapbreakReachFeet: 4,
-  pitSpikeCount: "1d3", pitSpikeDie: "1d5",
+  pitSpikeCount: "1d3", pitSpikeDie: "1d5", crudeFindRemoveBonus: 5, crudeAttackPenalty: 3, crudeSaveBonus: 6,
 });
 eq("a band reads as its top, a lone count as itself", [parseBandTop(" 1-3, it"), parseBandTop(" 1–4,"), parseBandTop("1 only"), parseBotchBand(" if it fails on a natural roll of 1-2, ok"), parseBotchBand(" natural roll of 1.")],
   [3, 4, 1, 2, 1]);

@@ -1069,7 +1069,8 @@ place's name, a trapped wall as "Wall trap" and a trap region as "Trap area".
 
 **Crudely built** on the trap item marks it crude, and the module applies the
 crude adjustments to finding it, removing it, saving against it and its attack
-throw (JJ p. 238).
+throw (JJ p. 238) once the Judges Journal's rules tables are read; until then a
+crude trap adds nothing.
 
 ## Doors
 

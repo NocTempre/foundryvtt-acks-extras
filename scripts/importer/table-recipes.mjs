@@ -842,7 +842,7 @@ const SHARED_TABLE_RECIPES = {
   // each figure; formation-binding.mjs parses them into the engine shape
   // declared via expectTables.
   formation: {
-    source: { book: "ACKS II Revised Rulebook + Judges Journal", pages: "RR 265, 267-271, 288, 293; JJ 239" },
+    source: { book: "ACKS II Revised Rulebook + Judges Journal", pages: "RR 265, 267-271, 288, 293; JJ 238-239" },
     tables: {
       // RR ch. 6 combatant frontage and interval: prose only. One sentence names
       // the wide frontage and the march frontage together, so each window opens on
@@ -916,6 +916,21 @@ const SHARED_TABLE_RECIPES = {
         values: [
           { key: "count", find: "impaled on", take: "window", span: 14 },
           { key: "each", find: "spikes dealing", take: "window", span: 16 },
+        ],
+      },
+      // JJ ch. 8 Crude Traps (JJ 238): what a crude trap is worth to a finder, a
+      // remover, an attack it makes and a save it grants. Finding and removing
+      // share one figure in one clause, so one window answers for both.
+      crudeTrapProse: {
+        shape: "proseValues",
+        book: "jj",
+        printedPage: 238,
+        locate: "Crude Traps",
+        column: { xMin: 40, xMax: 592 },
+        values: [
+          { key: "findRemove", find: "characters gain a", take: "window", span: 14 },
+          { key: "attack", find: "it attacks with a", take: "window", span: 14 },
+          { key: "save", find: "target saves with a", take: "window", span: 14 },
         ],
       },
       swimmingProse: {

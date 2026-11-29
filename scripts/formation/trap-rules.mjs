@@ -44,11 +44,15 @@ const faces = (value) => {
  * bearer), `trapTriggerDie` and `trapTriggerOn` (the secret die and the band
  * that springs the trap), `trapbreakReachFeet`, `trapbreakHastyBotch` and
  * `trapbreakMethodicalBotch` (the unmodified die at or below which a throw goes
- * wrong) and `trapbreakMethodicalBonus`.
+ * wrong), `trapbreakMethodicalBonus`, and a crude trap's three magnitudes:
+ * `crudeFindRemoveBonus` (to find it and to remove it), `crudeAttackPenalty`
+ * and `crudeSaveBonus`.
  * @returns {{searchFeet: number|null, poleSearchFeet: number|null,
  *   poleLeadFeet: number|null, triggerFaces: number|null, triggerOn: number|null,
  *   trapbreakReachFeet: number|null, botch: {hasty: number|null, methodical: number|null},
- *   methodicalBonus: number|null}}
+ *   methodicalBonus: number|null,
+ *   crude: {findRemove: number|null, attack: number|null, save: number|null}}}
+ *   `crude.attack` is the size of the penalty, not a signed modifier.
  */
 export function trapFigures() {
   return {
@@ -63,6 +67,11 @@ export function trapFigures() {
       methodical: wholePositive(formationValue("trapbreakMethodicalBotch")),
     },
     methodicalBonus: wholePositive(formationValue("trapbreakMethodicalBonus")),
+    crude: {
+      findRemove: wholePositive(formationValue("crudeFindRemoveBonus")),
+      attack: wholePositive(formationValue("crudeAttackPenalty")),
+      save: wholePositive(formationValue("crudeSaveBonus")),
+    },
   };
 }
 
@@ -170,12 +179,12 @@ export const STATES = Object.freeze({
   discharged: "discharged",
 });
 
-/**
- * A crudely built trap: easier to find and remove, feebler when it fires. One
- * modifier set covers every crude trap (a checkbox on the zone, not a trap
- * kind). Its upkeep decay (JJ p. 238) is a Judge's clock and is not kept here.
+/*
+ * A crudely built trap (JJ p. 238) is easier to find and remove, feebler when
+ * it fires. One modifier set covers every crude trap (a checkbox on the zone,
+ * not a trap kind), read from `trapFigures().crude`; a magnitude not imported
+ * adds nothing. Its upkeep decay is a Judge's clock and is not kept here.
  */
-export const CRUDE = Object.freeze({ find: 4, remove: 4, attack: -2, save: 2 });
 
 /* -------------------------------------------- */
 /*  Who walks into it                           */
@@ -430,7 +439,7 @@ export function disarmPlan({ mode = "methodical", crude = false, skilled = true,
   // The methodical bonus is the skill's; a non-thief working through
   // Adventuring does not collect it.
   push(methodical && skilled ? (figures.methodicalBonus ?? 0) : 0, "methodical");
-  push(crude ? CRUDE.remove : 0, "crude");
+  push(crude ? (figures.crude?.findRemove ?? 0) : 0, "crude");
   push(extra, "judge");
   return {
     mode,
@@ -526,6 +535,7 @@ export const pitDamageFormula = (depthFeet, spiked = false, figures = pitFigures
  * victim's AC as every attack throw does.
  *
  * @param {object} [o.pit] `pitFigures()`, injectable
+ * @param {object} [o.crudeFigures] `trapFigures().crude`, injectable
  * @returns {{resolution: string, saveKey: string|null, saveBonus: number,
  *   attackThrow: number|null, attackModifier: number, formula: string|null,
  *   pitUnknown: string[]}} `pitUnknown` is `pitDamage`'s `unknown`, empty where a
@@ -541,15 +551,16 @@ export function firingPlan({
   crude = false,
   onSuccess = ON_SUCCESS.half,
   pit = pitFigures(),
+  crudeFigures = trapFigures().crude,
 } = {}) {
   const typed = String(damageFormula ?? "").trim();
   const derived = typed ? { formula: null, unknown: [] } : pitDamage(pitDepthFeet, spiked, pit);
   return {
     resolution,
     saveKey: resolution === RESOLUTIONS.save ? saveKey || null : null,
-    saveBonus: crude ? CRUDE.save : 0,
+    saveBonus: crude ? (crudeFigures?.save ?? 0) : 0,
     attackThrow: resolution === RESOLUTIONS.attack ? (Number(attackThrow) || 0) : null,
-    attackModifier: crude ? CRUDE.attack : 0,
+    attackModifier: crude && crudeFigures?.attack ? -crudeFigures.attack : 0,
     // A missed attack deals nothing, so `onSuccess` governs only the save case.
     onSuccess: resolution === RESOLUTIONS.attack ? ON_SUCCESS.none : onSuccess,
     // A typed formula wins; the pit derivation is the fallback.

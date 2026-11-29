@@ -16,7 +16,6 @@ import { thingsOf, updateThingOn } from "../lib/place-things.mjs";
 import { behaviorsUnder, regionDistance } from "../lib/regions.mjs";
 import { sceneFeetPerCell } from "../lib/distance-units.mjs";
 import {
-  CRUDE,
   RESOLUTIONS,
   STATES,
   autoSearchers,
@@ -522,7 +521,8 @@ export async function sweepForTraps(formation, { from = null, to = null, hurried
       const level = Number(actor?.system?.details?.level) || 1;
       if (searchLedgerLocks(lock, actor.id, level)) continue;
 
-      const bonus = check.bonus + (crude ? CRUDE.find : 0);
+      const crudeBonus = crude ? (figures.crude.findRemove ?? 0) : 0;
+      const bonus = check.bonus + crudeBonus;
       const formula = bonus > 0 ? `1d20 + ${bonus}` : bonus < 0 ? `1d20 - ${-bonus}` : "1d20";
       const roll = await new Roll(formula).evaluate();
       rolls.push(roll);
@@ -532,7 +532,7 @@ export async function sweepForTraps(formation, { from = null, to = null, hurried
       else lock = lockAfterFailure(lock, actor.id, level);
 
       const breakdown = (check.parts ?? []).map(partText);
-      if (crude) breakdown.push(`+${CRUDE.find} ${loc("partCrude")}`);
+      if (crudeBonus) breakdown.push(`+${crudeBonus} ${loc("partCrude")}`);
       const thrown = {
         name: actor.name,
         total: roll.total,
@@ -1060,7 +1060,8 @@ export async function attemptDisarm(formation, actor, { mode = "methodical", ext
 
   // `resolveCheck` carries the character's bonuses in its target; the die adds
   // what is true of the trap.
-  const bonus = check.bonus + (crude ? CRUDE.remove : 0) + (Number(extra) || 0);
+  const crudeBonus = crude ? (trapFigures().crude.findRemove ?? 0) : 0;
+  const bonus = check.bonus + crudeBonus + (Number(extra) || 0);
   const roll = await new Roll(bonus > 0 ? `1d20 + ${bonus}` : bonus < 0 ? `1d20 - ${-bonus}` : "1d20").evaluate();
   const natural = roll.dice[0]?.results?.[0]?.result ?? roll.total - bonus;
   // The natural die settles an automatic result before the total does; with
@@ -1071,7 +1072,7 @@ export async function attemptDisarm(formation, actor, { mode = "methodical", ext
   const botched = isBotch(natural, mode);
 
   const breakdown = (check.parts ?? []).map(partText);
-  if (crude) breakdown.push(`+${CRUDE.remove} ${loc("partCrude")}`);
+  if (crudeBonus) breakdown.push(`+${crudeBonus} ${loc("partCrude")}`);
 
   let outcome;
   let asked;
