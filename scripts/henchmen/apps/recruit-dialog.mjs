@@ -15,7 +15,7 @@ import { openThrowDialog } from "./throw-dialog.mjs";
 import { collectEffectModifiers, toDialogModifiers, unvaluedDialogModifiers } from "../effects.mjs";
 import { signingBonusCost } from "../rules/wages.mjs";
 import { henchmanWage, monthlyWage } from "../rules/wages.mjs";
-import { hire, updateCandidate, hireExistingActor, updateSpecialHire } from "../engine/hire.mjs";
+import { hireHere, updateCandidate, hireExistingActorHere, updateSpecialHire } from "../engine/hire.mjs";
 import * as adapter from "../acks-adapter.mjs";
 import { executeAsGM, registerHandler, judgeDeclares } from "../../lib/sockets.mjs";
 import { escape as esc } from "../../lib/util.mjs";
@@ -392,8 +392,8 @@ export async function materializePendingHires(location) {
     }
     const opts = { elan: entry.result?.outcome === "acceptElan", signingBonusGp: entry.signingGp, origin: "market", fromQueue: true };
     const hired = entry.specialHireId
-      ? await hireExistingActor(location, entry.specialHireId, employer, opts)
-      : await hire(location, entry.candidateId, employer, opts);
+      ? await hireExistingActorHere(location, entry.specialHireId, employer, opts)
+      : await hireHere(location, entry.candidateId, employer, opts);
     if (hired?.error && hired.error !== "not-available") {
       console.warn(`${MODULE_ID} | queued hire failed (${hired.error}) — keeping in queue`, entry);
     } else {
@@ -416,8 +416,8 @@ registerHandler("hiringOutcome", handleHiringOutcomePayload);
 async function hireOrQueue({ location, candidateId, specialHireId, employer, outcome, result, signingGp, judge = false }) {
   const opts = { elan: outcome === "acceptElan", signingBonusGp: signingGp, origin: "market", judge };
   const hired = specialHireId
-    ? await hireExistingActor(location, specialHireId, employer, opts)
-    : await hire(location, candidateId, employer, opts);
+    ? await hireExistingActorHere(location, specialHireId, employer, opts)
+    : await hireHere(location, candidateId, employer, opts);
   if (hired.error === "actor-create-denied") {
     const entry = {
       id: foundry.utils.randomID(),

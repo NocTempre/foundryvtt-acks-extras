@@ -52,7 +52,7 @@ import { postToJudges } from "../../lib/roll-audience.mjs";
 import { judgesAndOwners } from "../../lib/util.mjs";
 import { placesReady } from "../../lib/place.mjs";
 import { appendMarketLog } from "../../location/data/market-log.mjs";
-import { serializeMarketWrite } from "../../markets/engine/market-writes.mjs";
+import { serializeMarketWrite, writerElsewhere, relayToWriter } from "../../markets/engine/market-writes.mjs";
 
 /** Foundry dice bridge for the pure rules functions. */
 export async function rollDice(formula) {
@@ -605,7 +605,26 @@ async function chargeWeeklyFee(location, employer, week = 1, { judge = false, ma
  * shifted class, a generic one adds `rollNetworkSupplement`'s finds, and the
  * fee is the shifted class's (`feeMarketClass`).
  */
-export async function createPosting(
+export async function createPosting(location, rawSpec, employer, opts = {}) {
+  // While another client holds the market's write chain the posting is made there and its
+  // notices come back; a call that names another user's id is not this seat's and runs here.
+  const own = game.user?.isGM ? null : game.user?.id;
+  if (writerElsewhere() && (opts.requestUserId ?? null) === own) {
+    const answer = await relayToWriter("createPosting", {
+      locationUuid: location.uuid,
+      spec: rawSpec,
+      employerUuid: employer?.uuid ?? "",
+      dedicatedSearcherUuid: opts.dedicatedSearcherUuid ?? "",
+      playersSeeDetails: opts.playersSeeDetails ?? true,
+      network: !!opts.network,
+    });
+    return answer ?? { error: "no-writer" };
+  }
+  return createPostingHere(location, rawSpec, employer, opts);
+}
+
+/** `createPosting` on the client that holds the write chain: it never relays. */
+async function createPostingHere(
   location,
   rawSpec,
   employer,
@@ -1205,17 +1224,26 @@ export function candidateMasked({ isGM, segment, maskedSegments, coveredSegments
   return !(String(segment).startsWith("henchman:") && coversAllHenchmen);
 }
 
-/** Player posting creation relays through the GM (players cannot write the
- *  location actor); employer ownership + criteria are enforced in
- *  createPosting against requestUserId. The refusal goes back to the seat that
- *  asked, as `{error}`, so its dialog can say why. */
-registerHandler("createPosting", async ({ locationUuid, spec, employerUuid, playersSeeDetails, requestUserId, network }) => {
+/** Posting creation relays through the market's writer (a player's seat cannot write the
+ *  location actor, and a second GM's must not); employer ownership + criteria are enforced
+ *  in createPosting against requestUserId. The answer goes back to the seat that asked: the
+ *  refusal as `error`, or what its notices read (`gmPlaced`, `placedName`, `replaced`, the
+ *  posting's `totalAvailable` and the fee's `gp`). */
+registerHandler("createPosting", async ({ locationUuid, spec, employerUuid, dedicatedSearcherUuid, playersSeeDetails, requestUserId, network }) => {
   const locationDoc = await fromUuid(locationUuid);
   const location = locationDoc?.actor ?? locationDoc;
   const employerDoc = employerUuid ? await fromUuid(employerUuid).catch(() => null) : null;
   if (!location) return { error: "no-market" };
-  const result = await createPosting(location, spec, employerDoc?.actor ?? employerDoc, { playersSeeDetails, requestUserId, network: !!network });
-  return { error: result?.error ?? null };
+  const result = await createPostingHere(location, spec, employerDoc?.actor ?? employerDoc, { dedicatedSearcherUuid, playersSeeDetails, requestUserId, network: !!network });
+  if (result?.error) return { error: result.error };
+  return {
+    error: null,
+    gmPlaced: result.gmPlaced,
+    placedName: result.placedName,
+    replaced: result.replaced,
+    posting: { totalAvailable: result.posting?.totalAvailable },
+    fee: { gp: result.fee?.gp },
+  };
 });
 
 /** Process every location actor in the world (GM-side time hook target).

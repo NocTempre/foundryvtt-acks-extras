@@ -5606,6 +5606,7 @@
   "ACKS-HENCHMEN.posting.error.criteria-required": "A post must name what you are looking for — a class, proficiency, troop or specialist type.",
   "ACKS-HENCHMEN.posting.error.level-required": "A leveled search must name the level — it sets the price.",
   "ACKS-HENCHMEN.posting.error.not-yours": "You can only post on behalf of a character you own.",
+  "ACKS-HENCHMEN.posting.error.no-writer": "No GM answered, so nothing was posted.",
   "ACKS-HENCHMEN.posting.submitted": "Posting submitted — the GM client rolls the search.",
   "ACKS-HENCHMEN.posting.advertVeteranHint": "Advertised a full market month: it renews as a commissioned search while the post stays up (JJ ch. 3, \"Commissioning the Hire of a Henchman\").",
   "ACKS-HENCHMEN.market.header": "The Market — monthly availability",

@@ -350,7 +350,7 @@ ok("Remove market on a seat that is not a Judge's counts no slander and still re
 ok("a dropped place or hire needs the place's owner and the dropped actor's owner", async () => {
   const { calls, spy } = spies();
   const places = { isLocation: (a) => a.isLocation, setParent: spy("setParent") };
-  const addSpecialHire = spy("addSpecialHire");
+  const addSpecialHire = spy("addSpecialHire", { id: "s1" });
   const globals = {
     acksExtras: {},
     ui: { notifications: { info: () => {}, warn: () => {} } },

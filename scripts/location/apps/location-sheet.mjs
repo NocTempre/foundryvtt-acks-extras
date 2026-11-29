@@ -835,22 +835,21 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
 
   /**
    * Indexed form arrays (slander rows, demographics rows) arrive as
-   * numeric-keyed objects; rebuild them, merging over stored rows.
+   * numeric-keyed objects. They are not written with the rest of the form: each
+   * list goes to the market's writer as its rows' fields, which it merges over
+   * the list it holds at that moment.
    * @override
    */
-  _prepareSubmitData(event, form, formData, updateData) {
-    const data = super._prepareSubmitData(event, form, formData, updateData);
-    for (const path of ["system.market.slander", "system.market.demographics"]) {
-      const submitted = foundry.utils.getProperty(data, path);
-      if (submitted && !Array.isArray(submitted)) {
-        const existing = (foundry.utils.getProperty(this.actor, path) ?? []).map((s) => s.toObject?.() ?? s);
-        const merged = Object.entries(submitted)
-          .sort(([a], [b]) => Number(a) - Number(b))
-          .map(([index, row]) => ({ ...(existing[Number(index)] ?? {}), ...row }));
-        foundry.utils.setProperty(data, path, merged);
-      }
+  async _processSubmitData(event, form, submitData, options) {
+    const edits = [];
+    for (const list of ["slander", "demographics"]) {
+      const rows = submitData.system?.market?.[list];
+      if (rows === undefined) continue;
+      edits.push([list, rows]);
+      delete submitData.system.market[list];
     }
-    return data;
+    await super._processSubmitData(event, form, submitData, options);
+    for (const [list, rows] of edits) await writePlaceList(this.actor, "patchRows", { list, rows });
   }
 
   #posting(target) {
@@ -987,8 +986,9 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
         return;
       }
       // The row records who placed it: the Judge, or a player who owns both.
-      await addSpecialHire(this.actor, actor, { origin: game.user.isGM ? "gm" : "owner" });
-      ui.notifications.info(game.i18n.format("ACKS-HENCHMEN.special.added", { name: actor.name }));
+      const entry = await addSpecialHire(this.actor, actor, { origin: game.user.isGM ? "gm" : "owner" });
+      if (!entry) ui.notifications.warn(game.i18n.localize("ACKS-LIB.socket.noGm"));
+      else ui.notifications.info(game.i18n.format("ACKS-HENCHMEN.special.added", { name: actor.name }));
       return;
     }
 
@@ -1071,19 +1071,12 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
   /** Adds a demographics row on the first imported culture; the culture is left for the Judge to pick when none is imported. */
   static async #onAddDemographic() {
     const [firstCulture = ""] = Object.keys(optTable("people", "cultures")?.list ?? {});
-    const demographics = [
-      ...(this.actor.system.demographics ?? []).map((d) => d.toObject?.() ?? d),
-      { culture: firstCulture, weight: 1 },
-    ];
-    await this.actor.update({ "system.market.demographics": demographics });
+    await writePlaceList(this.actor, "addDemographic", { culture: firstCulture });
   }
 
   static async #onRemoveDemographic(_event, target) {
     const index = Number(target.closest("[data-demographic-index]")?.dataset.demographicIndex);
-    const demographics = (this.actor.system.demographics ?? [])
-      .map((d) => d.toObject?.() ?? d)
-      .filter((_, i) => i !== index);
-    await this.actor.update({ "system.market.demographics": demographics });
+    await writePlaceList(this.actor, "removeDemographic", { index });
   }
 
   /** A blank rarity row: the class is typed, the tier picked. */

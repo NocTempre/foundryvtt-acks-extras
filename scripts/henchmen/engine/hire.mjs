@@ -41,6 +41,7 @@ import { registerHandler } from "../../lib/sockets.mjs";
 import { gpText } from "../../lib/money-logic.mjs";
 import { hireHitPoints, judgePickHitPoints } from "../rules/service.mjs";
 import { elanFigure, recordCalamity } from "./events.mjs";
+import { takeFromRow } from "../rules/bulk-offer.mjs";
 
 async function roll(formula) {
   return (await new Roll(formula).evaluate()).total;
@@ -237,13 +238,25 @@ export async function updateSpecialHire(location, specialHireId, changes) {
 /**
  * Register a real actor as a special hire at a location. GM entries have no
  * time limit unless one is set; found recruits default to the end of the
- * current market month.
+ * current market month. While another client holds the market's write chain
+ * the entry is built and written there (`placeSpecialAdd`); the answer is the
+ * entry, or null when no GM answered or the sender owns neither the place nor
+ * the actor.
  */
-export async function addSpecialHire(location, actor, { origin = "gm", expiresTime = null, notes = "" } = {}) {
+export async function addSpecialHire(location, actor, opts = {}) {
   // Somebody is only "for hire" where there is a market to hire them in. Exported,
   // so this guards a public entry point rather than trusting every caller: the
   // write below addresses `system.market.*`, which is genuinely null otherwise.
   if (!location?.system?.hasMarket) return null;
+  if (writerElsewhere()) {
+    const { origin = "gm", expiresTime = null, notes = "" } = opts;
+    const answer = await relayToWriter("placeSpecialAdd", { locationUuid: location.uuid, actorUuid: actor.uuid, origin, expiresTime, notes });
+    return answer?.entry ?? null;
+  }
+  return writeSpecialHire(location, actor, opts);
+}
+
+async function writeSpecialHire(location, actor, { origin = "gm", expiresTime = null, notes = "" } = {}) {
   const { secondsPerMonth } = await import("../time.mjs");
   const anchor = marketAnchored(location.system) ? location.system.monthAnchorTime : now();
   const defaultExpiry = origin === "found" ? anchor + secondsPerMonth() : 0;
@@ -271,8 +284,16 @@ export async function addSpecialHire(location, actor, { origin = "gm", expiresTi
 /**
  * Hire an EXISTING actor (special hire): characters wire through the core
  * roster; monsters through the monster path. The record notes the origin.
+ * While another client holds the market's write chain the hire runs there
+ * (`placeHire`), and the answer carries the hired actor or `{error}`.
  */
 export async function hireExistingActor(location, specialHireId, employer, opts = {}) {
+  if (writerElsewhere()) return relayHire("special", location, specialHireId, employer, opts);
+  return hireExistingActorHere(location, specialHireId, employer, opts);
+}
+
+/** `hireExistingActor` on the client that holds the write chain: it never relays. */
+export async function hireExistingActorHere(location, specialHireId, employer, opts = {}) {
   const entry = (location.system.specialHires ?? []).find((s) => s.id === specialHireId);
   if (!entry) return { error: "no-candidate" };
   if (entry.status !== "available") return { error: "not-available" };
@@ -467,6 +488,16 @@ function admitsHenchman(employer) {
  * @returns {Promise<{actor: Actor}|{error: string}>}
  */
 export async function hire(location, candidateId, employer, opts = {}) {
+  if (writerElsewhere()) return relayHire("candidate", location, candidateId, employer, opts);
+  return hireHere(location, candidateId, employer, opts);
+}
+
+/**
+ * `hire` on the client that holds the write chain: it never relays, so the
+ * relayed handler and the queued-hire sweep run it without a second round trip
+ * and a hire is never made twice.
+ */
+export async function hireHere(location, candidateId, employer, opts = {}) {
   const candidate = getCandidate(location, candidateId);
   if (!candidate) return { error: "no-candidate" };
   const okStatus = candidate.status === "available" || (opts.fromQueue && candidate.status === "reserved");
@@ -711,10 +742,38 @@ const LIST_OPS = {
     location.update({
       "system.market.slander": (location.system.slander ?? []).map((s) => s.toObject?.() ?? s).filter((_, i) => i !== index),
     }),
+  takeHeads: (location, { candidateId, count }) =>
+    location.update({
+      "system.market.candidates": (location.system.candidates ?? []).flatMap((c) => {
+        const obj = c.toObject?.() ?? foundry.utils.deepClone(c);
+        return obj.id === candidateId ? takeFromRow(obj, count, () => foundry.utils.randomID()).rows : [obj];
+      }),
+    }),
+  addDemographic: (location, { culture }) =>
+    location.update({
+      "system.market.demographics": [...(location.system.demographics ?? []).map((d) => d.toObject?.() ?? d), { culture: String(culture ?? ""), weight: 1 }],
+    }),
+  removeDemographic: (location, { index }) =>
+    location.update({
+      "system.market.demographics": (location.system.demographics ?? []).map((d) => d.toObject?.() ?? d).filter((_, i) => i !== index),
+    }),
+  /** A sheet form's rows of one list, `{ index: fields }`, merged over the rows as the writer holds them now. */
+  patchRows: (location, { list, rows }) => {
+    const fields = ROW_FIELDS[list];
+    if (!fields) return undefined;
+    const held = (location.system[list] ?? []).map((r) => r.toObject?.() ?? r);
+    const merged = Object.entries(rows ?? {})
+      .sort(([a], [b]) => Number(a) - Number(b))
+      .map(([index, row]) => ({ ...(held[Number(index)] ?? {}), ...Object.fromEntries(Object.entries(row ?? {}).filter(([key]) => fields.includes(key))) }));
+    return location.update({ [`system.market.${list}`]: merged });
+  },
 };
 
 /** The fields of a special hire a sheet's relayed edit may set: its decision time limit and its note. */
 const SPECIAL_FIELDS = ["expiresTime", "notes"];
+
+/** The fields of each list's rows a sheet form may set, by list. */
+const ROW_FIELDS = { slander: ["subject", "npcName", "note"], demographics: ["culture", "weight"] };
 
 /**
  * Write one of a place's lists on the client that holds the market's write
@@ -742,9 +801,54 @@ async function runPlaceListWrite(location, op, args, requestUserId = null) {
   return {};
 }
 
+/** A document a uuid names, as its actor where it is a token's. */
+async function actorAt(uuid) {
+  const doc = uuid ? await fromUuid(uuid).catch(() => null) : null;
+  return doc?.actor ?? doc ?? null;
+}
+
+/** Does the user who sent a relayed call own every one of these documents? A call from a GM's seat carries no sender and passes. */
+function senderOwns(requestUserId, ...documents) {
+  if (!requestUserId) return true;
+  const user = game.users.get(requestUserId);
+  return !!user && documents.every((doc) => doc?.testUserPermission?.(user, "OWNER"));
+}
+
 registerHandler("placeListWrite", async ({ locationUuid, op, args, requestUserId }) => {
-  const doc = await fromUuid(locationUuid).catch(() => null);
-  const location = doc?.actor ?? doc;
+  const location = await actorAt(locationUuid);
   if (!location) return { error: "no-place" };
   return runPlaceListWrite(location, op, args, requestUserId);
+});
+
+registerHandler("placeSpecialAdd", async ({ locationUuid, actorUuid, origin, expiresTime, notes, requestUserId }) => {
+  const [location, actor] = await Promise.all([actorAt(locationUuid), actorAt(actorUuid)]);
+  if (!location || !actor) return { error: "no-place" };
+  if (!senderOwns(requestUserId, location, actor)) return { error: "not-yours" };
+  // Only the Judge's own seat places a "gm" entry; a player's is the owner's.
+  const claimed = requestUserId ? (origin === "found" ? "found" : "owner") : origin;
+  const entry = await writeSpecialHire(location, actor, { origin: claimed, expiresTime, notes });
+  return { entry };
+});
+
+/**
+ * Ask the market's writer to make a hire, and give the caller what `hire`
+ * would have: the hired actor, or `{error}`. No answer reads as `no-writer`.
+ */
+async function relayHire(kind, location, id, employer, opts) {
+  const answer = await relayToWriter("placeHire", { locationUuid: location.uuid, kind, id, employerUuid: employer?.uuid ?? "", opts });
+  if (!answer) return { error: "no-writer" };
+  if (answer.error) return { error: answer.error };
+  return { actor: await actorAt(answer.actorUuid) };
+}
+
+registerHandler("placeHire", async ({ locationUuid, kind, id, employerUuid, opts, requestUserId }) => {
+  const [location, employer] = await Promise.all([actorAt(locationUuid), actorAt(employerUuid)]);
+  if (!location || !employer) return { error: "no-candidate" };
+  // The hire writes the place and pays from the employer's coin: the sender owns both.
+  if (!senderOwns(requestUserId, location, employer)) return { error: "not-yours" };
+  // What a Judge alone may grant is read from who sent the call, never from the payload.
+  const { judge, skipLimit, fromQueue, ...plain } = opts ?? {};
+  const given = requestUserId ? { ...plain, judge: false } : { ...plain, judge: !!judge, skipLimit, fromQueue };
+  const result = kind === "special" ? await hireExistingActorHere(location, id, employer, given) : await hireHere(location, id, employer, given);
+  return result?.error ? { error: result.error } : { actorUuid: result?.actor?.uuid ?? "" };
 });
