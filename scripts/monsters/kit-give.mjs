@@ -18,12 +18,12 @@
  * changes) and carries the stat changes, and no stack is split. A stack with bodies on the map takes no kit until recalled.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { ensureBaseActor, materializeMember, patchMember, patchStack, setStackPrototype } from "../lib/group.mjs";
+import { applyStackPrototype, materializeMember, patchMember, resolveBaseActor } from "../lib/group.mjs";
 import { goodsOfBundle } from "../lib/bundles.mjs";
 import { bundleRows } from "../lib/bundles-logic.mjs";
 import { libraryDocsWhere } from "../lib/library.mjs";
 import { unset } from "../lib/util.mjs";
-import { GIVEN_FLAG, KIT_BASE_FLAG, factsOf, heldKit, hideStackKit, isKitRow, kindCounts, kitOf, pickAt, reach, statPlan, suitReading } from "./kit-logic.mjs";
+import { GIVEN_FLAG, KIT_BASE_FLAG, factsOf, heldKit, hideStackKit, isKitRow, kindCounts, kitGroups, kitOf, pickAt, reach, stackLabel, statPlan, suitReading } from "./kit-logic.mjs";
 
 /** Every kit the world and the library hold: bundles with the kit flag, one per cookbook id, the world's copy first. */
 export async function kitBundles() {
@@ -84,13 +84,46 @@ const ownMark = (group, stackKey) => `${group.uuid}#${stackKey}`;
  * own mark, and is still the base's only user once the stack the mark names is gone. Where that
  * stack still points at the base (a duplicated group shares it) the base is not this stack's.
  */
-async function ownsBase(base, group, stackKey) {
+async function ownsBase(base, ctx, stackKey) {
+  const { group } = ctx;
   const mark = base?.flags?.[MODULE_ID]?.[KIT_BASE_FLAG];
   if (!mark) return false;
   if (mark === ownMark(group, stackKey)) return true;
   const [groupUuid, key] = String(mark).split("#");
-  const there = groupUuid ? await fromUuid(groupUuid).catch(() => null) : null;
-  return !(there?.system?.stacks ?? []).some((s) => s.key === key && s.template?.uuid === base.uuid);
+  // This group's own stacks are read from the draft, which holds what the batch has changed.
+  const stacks = groupUuid === group.uuid ? ctx.stacks : ((groupUuid ? await fromUuid(groupUuid).catch(() => null) : null)?.system?.stacks ?? []);
+  return !stacks.some((s) => s.key === key && s.template?.uuid === base.uuid);
+}
+
+/**
+ * One group's stacks as a draft (`stacks`, a plain copy edited in place), so a batch of kits
+ * changes the group in one write: the stacks the batch touched (`touched`) and the fields that
+ * write carries beyond them (`extra`). The creatures' own documents are written as they are reached.
+ */
+const draftOf = (group) => ({ group, stacks: group.system.toObject().stacks, touched: new Set(), extra: {} });
+
+/** The draft's stack of a key, or null. */
+const draftStack = (ctx, key) => ctx.stacks.find((s) => s.key === key) ?? null;
+
+/**
+ * Write a draft: the touched stacks go over a fresh read of the group's, so a stack the batch
+ * never reached keeps whatever another write made meanwhile. A draft that touched nothing writes nothing.
+ */
+async function commit(ctx) {
+  if (!ctx.touched.size) return;
+  const drafted = new Map(ctx.stacks.map((s) => [s.key, s]));
+  const stacks = ctx.group.system.toObject().stacks.map((s) => (ctx.touched.has(s.key) ? (drafted.get(s.key) ?? s) : s));
+  await ctx.group.update({ "system.stacks": stacks, ...ctx.extra });
+}
+
+/** Run `work` on a group's draft and write the group once, also where `work` throws part-way. */
+async function inDraft(group, work) {
+  const ctx = draftOf(group);
+  try {
+    return await work(ctx);
+  } finally {
+    await commit(ctx);
+  }
 }
 
 /**
@@ -99,11 +132,14 @@ async function ownsBase(base, group, stackKey) {
  * mark of its own (`KIT_BASE_FLAG`) is what keeps the generator from handing the copy to another
  * stack. Null where it cannot be made.
  */
-async function privateBase(group, stackKey) {
+async function privateBase(ctx, stack) {
+  const { group } = ctx;
+  const stackKey = stack.key;
   const own = ownMark(group, stackKey);
-  const base = await ensureBaseActor(group, stackKey);
+  const { actor: base, minted } = await resolveBaseActor(group, stack.template);
   if (!base) return null;
-  if (await ownsBase(base, group, stackKey)) {
+  if (minted) stack.template.uuid = base.uuid;
+  if (await ownsBase(base, ctx, stackKey)) {
     if (base.flags[MODULE_ID][KIT_BASE_FLAG] !== own) await base.update({ [`flags.${MODULE_ID}.${KIT_BASE_FLAG}`]: own });
     return base;
   }
@@ -116,7 +152,8 @@ async function privateBase(group, stackKey) {
   foundry.utils.setProperty(data, "prototypeToken.actorLink", false);
   const copy = await Actor.implementation.create(data);
   if (!copy) return null;
-  await patchStack(group, stackKey, (s) => (s.template.uuid = copy.uuid));
+  stack.template.uuid = copy.uuid;
+  ctx.touched.add(stackKey);
   return copy;
 }
 
@@ -128,14 +165,18 @@ const refused = (reason, extra = {}) => ({ ok: false, reason, ...extra });
  * they held, the record cleared. Bodies with a kit of their own keep it.
  * @returns {Promise<{ok: boolean, reason?: string, name?: string}>}
  */
-export async function takeOffStack(group, stackKey) {
-  const stack = group.system.stackOf(stackKey);
+export const takeOffStack = (group, stackKey) => inDraft(group, (ctx) => takeOffIn(ctx, stackKey));
+
+/** `takeOffStack` on a draft: the stack's change is left in the draft for its one write. */
+async function takeOffIn(ctx, stackKey) {
+  const { group } = ctx;
+  const stack = draftStack(ctx, stackKey);
   const given = heldKit(stack);
   if (!given) return refused("none");
   if (!group.isOwner) return refused("notOwner");
   if (stack.roster.some((m) => m.state === "deployed")) return refused("out");
   const base = stack.template?.uuid ? await fromUuid(stack.template.uuid).catch(() => null) : null;
-  if (base?.documentName === "Actor" && (await ownsBase(base, group, stackKey))) {
+  if (base?.documentName === "Actor" && (await ownsBase(base, ctx, stackKey))) {
     const held = (given.itemIds ?? []).filter((id) => base.items.has(id));
     if (held.length) await base.deleteEmbeddedDocuments("Item", held);
     const update = { ...(given.prior?.values ?? {}), [`flags.${MODULE_ID}.${KIT_BASE_FLAG}`]: ownMark(group, stackKey) };
@@ -143,12 +184,11 @@ export async function takeOffStack(group, stackKey) {
     update[`${extras}.kit`] = given.prior?.extrasKit ? foundry.data.operators.ForcedReplacement.create(given.prior.extrasKit) : unset();
     update[`${extras}.derived.kit`] = given.prior?.derivedKit ? foundry.data.operators.ForcedReplacement.create(given.prior.derivedKit) : unset();
     await base.update(update);
-    await setStackPrototype(group, stackKey, base);
+    Object.assign(ctx.extra, applyStackPrototype(ctx.stacks, stackKey, base));
   }
-  await patchStack(group, stackKey, (s) => {
-    s.kit = {};
-    for (const m of s.roster ?? []) hideStackKit(m, []);
-  });
+  stack.kit = {};
+  for (const m of stack.roster ?? []) hideStackKit(m, []);
+  ctx.touched.add(stackKey);
   return { ok: true, name: given.name };
 }
 
@@ -161,17 +201,20 @@ export async function takeOffStack(group, stackKey) {
  * @param {{by?: "hand"|"roll"}} [opts] who chose it: a draw's kit is not left alone by a later draw only where a hand gave it
  * @returns {Promise<{ok: boolean, reason?: string, name?: string, missing?: string[], off?: boolean}>}
  */
-export async function giveToStack(group, stackKey, bundle, { by = "hand" } = {}) {
+export const giveToStack = (group, stackKey, bundle, opts = {}) => inDraft(group, (ctx) => giveIn(ctx, stackKey, bundle, opts));
+
+/** `giveToStack` on a draft: the stack's change is left in the draft for its one write. */
+async function giveIn(ctx, stackKey, bundle, { by = "hand" } = {}) {
+  const { group } = ctx;
   const kit = kitOf(bundle);
-  let stack = group.system.stackOf(stackKey);
+  const stack = draftStack(ctx, stackKey);
   if (!kit || !stack) return refused("gone");
   if (!group.isOwner) return refused("notOwner");
   const skip = reach([stack], { scope: "stack", stackKey })[0].reason;
   if (skip) return refused(skip);
-  if (heldKit(stack)) await takeOffStack(group, stackKey);
-  const base = await privateBase(group, stackKey);
+  if (heldKit(stack)) await takeOffIn(ctx, stackKey);
+  const base = await privateBase(ctx, stack);
   if (!base) return refused("noBase");
-  stack = group.system.stackOf(stackKey);
   const facts = stackFacts(stack);
   const { goods, missing } = await stampedGoods(bundle, "stack");
   const created = goods.length ? await base.createEmbeddedDocuments("Item", goods) : [];
@@ -194,14 +237,13 @@ export async function giveToStack(group, stackKey, bundle, { by = "hand" } = {})
     if (plan.derived) update[`${extras}.derived.kit`] = foundry.data.operators.ForcedReplacement.create(plan.derived);
     await base.update(update);
   }
-  await setStackPrototype(group, stackKey, base);
+  Object.assign(ctx.extra, applyStackPrototype(ctx.stacks, stackKey, base));
   const off = !suitReading(kit.suits, facts).suits;
   const itemIds = created.map((i) => i.id);
-  await patchStack(group, stackKey, (s) => {
-    s.kit = { ref: bundle.uuid, name: bundle.name, by, off, cite: kit.cite ?? "", base: base.uuid, itemIds, paths, prior };
-    // A body with a kit of its own hides the stack kit's items, the new ones included.
-    for (const m of s.roster ?? []) hideStackKit(m, itemIds);
-  });
+  stack.kit = { ref: bundle.uuid, name: bundle.name, by, off, cite: kit.cite ?? "", base: base.uuid, itemIds, paths, prior };
+  // A body with a kit of its own hides the stack kit's items, the new ones included.
+  for (const m of stack.roster ?? []) hideStackKit(m, itemIds);
+  ctx.touched.add(stackKey);
   return { ok: true, name: bundle.name, missing, off };
 }
 
@@ -281,36 +323,64 @@ export async function giveToBody(group, stackKey, memberKey, bundle, { by = "han
 }
 
 /**
- * Give one kit at a scope: every stack of the group a kit is given to (a stack that does not suit
- * takes it marked), a stack, or a body.
- * @returns {Promise<{stack: string, label: string, result: object}[]>}
+ * A result row of a batch: the stack, the group it stands in (`nested` where that is a group inside
+ * the one the press was made on), its label (the group's name leads a nested one) and what was done.
+ */
+const rowOf = (g, nested, stack, rest) => ({ stack: stack.key, group: g.uuid, nested, label: stackLabel(g, stack, nested), ...rest });
+
+/** The row that counts a nested group the seat does not own: none of its stacks is reached. */
+const skippedGroup = (g) => ({ stack: "", group: g.uuid, nested: true, skippedGroup: true, label: g.name ?? "", result: refused("notOwner") });
+
+/**
+ * Run `work(ctx, stacks, nested)` on each group a scope reaches (`kitGroups`), the group first, each
+ * written once after its stacks are done; a nested group the seat does not own is counted in the
+ * rows (`skippedGroup`) where `counts(group)` holds, and its stacks are not read.
+ */
+async function eachGroup(group, scope, out, counts, work) {
+  for (const { group: g, nested, owned } of kitGroups(group, scope)) {
+    if (!owned) {
+      if (counts(g)) out.push(skippedGroup(g));
+      continue;
+    }
+    await inDraft(g, (ctx) => work(ctx, nested));
+  }
+}
+
+/**
+ * Give one kit at a scope: every stack of the group and of each group nested in it that the kit
+ * suits (a stack that does not suit is left out, and a held one is refused), one stack, or a body.
+ * @returns {Promise<{stack: string, group?: string, nested?: boolean, label: string, result: object}[]>}
  */
 export async function giveKit(group, bundle, { scope, stackKey, memberKey = null, by = "hand" }) {
-  const stacks = group.system.stacks;
   const out = [];
   if (scope === "body") {
     const stack = group.system.stackOf(stackKey);
     out.push({ stack: stackKey, label: stack?.template?.label ?? "", result: await giveToBody(group, stackKey, memberKey, bundle, { by }) });
     return out;
   }
-  for (const { stack, kind, reason } of reach(stacks, { scope, stackKey })) {
-    const suited = scope === "group" ? suitingOf(bundle, stack).suits : true;
-    if (kind === "skip") out.push({ stack: stack.key, label: stack.template?.label ?? "", result: refused(reason) });
-    else if (suited) out.push({ stack: stack.key, label: stack.template?.label ?? "", result: await giveToStack(group, stack.key, bundle, { by }) });
-  }
+  await eachGroup(group, scope, out, () => true, async (ctx, nested) => {
+    for (const { stack, kind, reason } of reach(ctx.stacks, { scope, stackKey })) {
+      const suited = scope === "group" ? suitingOf(bundle, stack).suits : true;
+      if (kind === "skip") out.push(rowOf(ctx.group, nested, stack, { result: refused(reason) }));
+      else if (suited) out.push(rowOf(ctx.group, nested, stack, { result: await giveIn(ctx, stack.key, bundle, { by }) }));
+    }
+  });
   return out;
 }
 
 /**
- * Take the kit off at a scope: every stack that holds one, a stack, or a body.
- * @returns {Promise<{stack: string, label: string, result: object}[]>}
+ * Take the kit off at a scope: every stack that holds one in the group and in each group nested in
+ * it, one stack, or a body.
+ * @returns {Promise<{stack: string, group?: string, nested?: boolean, label: string, result: object}[]>}
  */
 export async function takeKitOff(group, { scope, stackKey, memberKey = null }) {
   if (scope === "body") return [{ stack: stackKey, label: "", result: await takeOffBody(group, stackKey, memberKey) }];
   const out = [];
-  for (const { stack, kind } of reach(group.system.stacks, { scope, stackKey })) {
-    if (kind === "take" && heldKit(stack)) out.push({ stack: stack.key, label: stack.template?.label ?? "", result: await takeOffStack(group, stack.key) });
-  }
+  await eachGroup(group, scope, out, (g) => g.system.stacks.some((s) => heldKit(s)), async (ctx, nested) => {
+    for (const { stack, kind } of reach(ctx.stacks, { scope, stackKey })) {
+      if (kind === "take" && heldKit(stack)) out.push(rowOf(ctx.group, nested, stack, { result: await takeOffIn(ctx, stack.key) }));
+    }
+  });
   return out;
 }
 
@@ -320,34 +390,37 @@ async function dieOf(n) {
 }
 
 /**
- * Draw a kit at random for every stack (or the one body) the scope reaches, each from the kits that
- * suit it, each as likely as the next. A stack a hand gave a kit to is left alone while `leaveHand`
- * holds; a stack no kit suits is left as it is.
- * @returns {Promise<{stack: string, label: string, state: "given"|"hand"|"none"|"skipped", result?: object}[]>}
+ * Draw a kit at random for every stack (or the one body) the scope reaches, in the group and each
+ * group nested in it, each from the kits that suit it, each as likely as the next. A stack a hand
+ * gave a kit to is left alone while `leaveHand` holds, nested groups included; a stack no kit suits
+ * is left as it is.
+ * @returns {Promise<{stack: string, group?: string, nested?: boolean, label: string, state: "given"|"hand"|"none"|"skipped", result?: object}[]>}
  */
 export async function drawKits(group, { scope, stackKey, memberKey = null, leaveHand = true, kits = null }) {
   const library = kits ?? (await kitBundles());
   const out = [];
-  for (const { stack, kind, reason } of reach(group.system.stacks, { scope, stackKey })) {
-    const label = stack.template?.label ?? "";
-    if (kind === "skip") {
-      out.push({ stack: stack.key, label, state: "skipped", result: refused(reason) });
-      continue;
+  await eachGroup(group, scope, out, () => true, async (ctx, nested) => {
+    for (const { stack, kind, reason } of reach(ctx.stacks, { scope, stackKey })) {
+      const row = (state, result) => rowOf(ctx.group, nested, stack, { state, ...(result ? { result } : {}) });
+      if (kind === "skip") {
+        out.push(row("skipped", refused(reason)));
+        continue;
+      }
+      const held = scope === "body" ? stack.roster.find((m) => m.key === memberKey)?.kit : heldKit(stack);
+      if (leaveHand && held?.by === "hand") {
+        out.push(row("hand"));
+        continue;
+      }
+      const suiting = library.filter((b) => suitingOf(b, stack).suits);
+      const chosen = pickAt(suiting, await dieOf(suiting.length));
+      if (!chosen) {
+        out.push(row("none"));
+        continue;
+      }
+      const result = scope === "body" ? await giveToBody(ctx.group, stack.key, memberKey, chosen, { by: "roll" }) : await giveIn(ctx, stack.key, chosen, { by: "roll" });
+      out.push(row("given", result));
     }
-    const held = scope === "body" ? stack.roster.find((m) => m.key === memberKey)?.kit : heldKit(stack);
-    if (leaveHand && held?.by === "hand") {
-      out.push({ stack: stack.key, label, state: "hand" });
-      continue;
-    }
-    const suiting = library.filter((b) => suitingOf(b, stack).suits);
-    const chosen = pickAt(suiting, await dieOf(suiting.length));
-    if (!chosen) {
-      out.push({ stack: stack.key, label, state: "none" });
-      continue;
-    }
-    const result = scope === "body" ? await giveToBody(group, stack.key, memberKey, chosen, { by: "roll" }) : await giveToStack(group, stack.key, chosen, { by: "roll" });
-    out.push({ stack: stack.key, label, state: "given", result });
-  }
+  });
   return out;
 }
 

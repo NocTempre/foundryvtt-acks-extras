@@ -1063,8 +1063,8 @@ stat changes and abilities only.
 - **A leader's armour class and damage** come from the family's leader cell through
   `kitArmourClass` and `kitDamage`, else stay as they are.
 - **Controls, not gates:** a kit that does not suit is given and the row is marked;
-  a stack with bodies on the map waits for a recall. A group's kit reaches its own
-  stacks only, pending the owner's answer on nested groups.
+  a stack with bodies on the map waits for a recall. 2026-11-28, "All recommended" (Q15,
+  yes): a group's kit reaches every nested group's stacks; one the seat does not own is skipped.
 
 Supersedes in part importer DECISIONS-through-v11.14.5, "2026-11-04 — A beastman's
 kit is a preset of stat cells…", its no-items bullet. New evidence: the owner's

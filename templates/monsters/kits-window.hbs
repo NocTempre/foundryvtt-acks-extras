@@ -54,11 +54,17 @@
       </thead>
       <tbody>
         {{#each rows}}
+        {{#if heading}}
+        <tr>
+          <th scope="colgroup" colspan="3" class="acks-extras-kits-cap">{{heading}}{{#if note}} · {{note}}{{/if}}</th>
+        </tr>
+        {{else}}
         <tr class="{{#if hand}}is-hand{{/if}}">
           <th scope="row">{{label}}</th>
           <td data-tooltip-text="{{bodiesTip}}">{{bodies}}</td>
           <td {{#if tip}}data-tooltip-text="{{tip}}"{{/if}}>{{text}}</td>
         </tr>
+        {{/if}}
         {{/each}}
       </tbody>
     </table>

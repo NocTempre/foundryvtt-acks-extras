@@ -11,6 +11,7 @@ import { MODULE_ID } from "./constants.mjs";
 import { STANDARD_ROLE } from "../importer/leader-roles.mjs";
 import { kitArmourClass, kitDamage } from "./kits.mjs";
 import { NO_TROOP } from "./organisation.mjs";
+import { groupTree } from "../lib/group-logic.mjs";
 
 /** The flag key a bundle carries its kit data under. */
 export const KIT_FLAG = "kit";
@@ -183,10 +184,30 @@ export function kindCounts(rows) {
 }
 
 /**
+ * The groups a scope reaches: at "group" the group and every group nested in it at any depth
+ * (lib's `groupTree`, cycle-guarded, the group first), else the group alone. `owned` is Foundry
+ * ownership, which a GM holds of all; the group itself is always `owned` here, since a refusal at
+ * its own stacks is the writes' to make. A nested group the seat does not own is left to the
+ * caller to skip and count.
+ * @returns {{group: Actor, nested: boolean, owned: boolean}[]}
+ */
+export function kitGroups(group, scope) {
+  const tree = scope === "group" ? groupTree(group) : [];
+  if (!tree.length) return [{ group, nested: false, owned: true }];
+  return tree.map((g, i) => ({ group: g, nested: i > 0, owned: i === 0 || !!g.isOwner }));
+}
+
+/** The stack row's name, led by its group's where the stack stands in a nested group. */
+export const stackLabel = (group, stack, nested) => {
+  const own = stack?.template?.label ?? "";
+  return nested ? `${group.name} · ${own}` : own;
+};
+
+/**
  * Which stacks a scope reaches, and what each does: `{stack, kind, reason}` with
  * `kind` "take" (a kit may go on), "skip" (`reason`: `label` or `out`). A stack
  * the chosen scope names alone is reached at "stack" and "body"; "group" reaches
- * every stack of the group itself.
+ * every stack of the group it is handed (`kitGroups` names the groups).
  */
 export function reach(stacks, { scope, stackKey }) {
   const named = scope === "group" ? stacks : stacks.filter((s) => s.key === stackKey);

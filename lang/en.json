@@ -6936,8 +6936,10 @@
       "strip": {
         "line": "{given} of {n} stacks wear a given kit.",
         "lineTip": "Counted from each stack's own record of the kit it was given.",
+        "lineTipNested": "{nested} of them stand in nested groups.",
+        "lineTipLeft": "{left} nested groups this seat may not change are not counted.",
         "press": "Kits…",
-        "pressTip": "Give kits to the stacks of this group, or draw them at random."
+        "pressTip": "Give kits to the stacks of this group and of the groups nested in it, or draw them at random."
       },
       "member": {
         "own": "Kit: {name} (+{added}, -{hidden} items)",
@@ -6961,7 +6963,7 @@
       "random": {
         "hint": "Each stack draws one kit from the library kits that suit it, each as likely as the next.",
         "drawHeading": "Draw",
-        "drawHint": "Drawn at the scope chosen above. On the group or a stack, each stack a kit suits draws one. On one body, the kit is that body's own and stays recorded on its stack.",
+        "drawHint": "Drawn at the scope chosen above. On the group, each stack a kit suits draws one, those of nested groups included. On a stack, that stack draws one. On one body, the kit is that body's own and stays recorded on its stack.",
         "leaveHand": "Leave kits given by hand alone",
         "stacks": "Stacks",
         "canDraw": "{n} of {m} can draw",
@@ -6973,7 +6975,8 @@
         "hand": "{name}, given by hand: left alone",
         "out": "bodies on the map: recall them first",
         "label": "no stat block",
-        "rowTip": "{n} kits suit {stack}: {names}.",
+        "notOwner": "this seat may not change it: left as it is",
+        "rowTip":"{n} kits suit {stack}: {names}.",
         "bodiesTip": "The stack's living bodies, from its own count."
       },
       "list": {
@@ -6994,7 +6997,7 @@
       "change": {
         "heading": "This will change",
         "give": "{n} bodies of {stack} wear {kit}",
-        "giveGroup": "Each stack {kit} suits wears it",
+        "giveGroup": "Each stack {kit} suits wears it, in nested groups too",
         "body": "{name} of {stack} wears {kit}",
         "off": "{stack} loses {kit}",
         "stats": "Armour class, attacks, damage and movement follow the kit's stat changes",
@@ -7016,6 +7019,8 @@
         "drawn": "{n} stacks drew a kit; {rest} were left as they are.",
         "takenOff": "{n} kits taken off.",
         "nothing": "Nothing changed.",
+        "held": "{n} stacks held: bodies on the map, or no stat block.",
+        "skipped": "{n} nested groups skipped: this seat may not change them.",
         "missing": "{kit}: no library item for {words}."
       },
       "refused": {

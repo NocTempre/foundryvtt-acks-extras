@@ -5,7 +5,8 @@
  * from the kits that suit it, each as likely as the next; Choose a kit gives one
  * kit the Judge picked, suiting the scope or not (a kit that does not suit is
  * given and its row is marked). The scope is the whole group (its own stacks
- * alone), one stack, or one body of a stack. Nothing is given until the primary
+ * and those of every group nested in it, each nested group's stacks listed under
+ * its name), one stack, or one body of a stack. Nothing is given until the primary
  * press. What a kit holds and what it suits are read from the bundle
  * (`kit-logic.mjs`); the writes are `kit-give.mjs`'s.
  *
@@ -17,9 +18,9 @@ import { MODULE_ID } from "./constants.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { GROUP_STATE } from "../lib/data/group-data.mjs";
 import { memberName } from "../lib/group-logic.mjs";
-import { heldKit, kitOf, reach } from "./kit-logic.mjs";
+import { heldKit, kitGroups, kitOf, reach } from "./kit-logic.mjs";
 import { drawKits, giveKit, holdsOf, kitBundles, suitingOf, takeKitOff } from "./kit-give.mjs";
-import { tellResults } from "./kit-service.mjs";
+import { nestedClauses, tellResults } from "./kit-service.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
@@ -97,7 +98,7 @@ export class KitsWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     this.element.addEventListener("change", (event) => this.#onChange(event));
     const id = this.#group.id;
     this.#hook = [
-      ["updateActor", Hooks.on("updateActor", (actor) => { if (actor.id === id) this.render(); })],
+      ["updateActor", Hooks.on("updateActor", (actor) => { if (kitGroups(this.#group, "group").some((n) => n.group.id === actor.id)) this.render(); })],
       ["deleteActor", Hooks.on("deleteActor", (actor) => { if (actor.id === id) this.close(); })],
     ];
   }
@@ -148,7 +149,8 @@ export class KitsWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     const stack = this.#stack();
     const kits = await kitBundles();
     const label = (s) => s.template?.label || say("kits.random.label");
-    const named = this.#scope === "group" ? stacks : stack ? [stack] : [];
+    const nodes = kitGroups(group, this.#scope);
+    const named = this.#scope === "group" ? nodes.filter((n) => n.owned).flatMap((n) => n.group.system.stacks) : stack ? [stack] : [];
     const bodies = this.#scope === "body" && stack ? this.#bodies(stack) : [];
     let member = bodies.find((m) => m.key === this.#memberKey) ?? null;
     // With no pristine body left to make individual, the select shows a recorded one, and that is the one chosen.
@@ -172,33 +174,38 @@ export class KitsWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     context.onlySuits = this.#onlySuits;
 
     // The random tool: each stack the scope reaches and what it would draw from.
-    const reached = reach(stacks, { scope: this.#scope === "body" ? "stack" : this.#scope, stackKey: stack?.key });
     const held = (s) => (this.#scope === "body" ? member?.kit : heldKit(s));
-    const rows = reached.map(({ stack: s, reason }) => {
-      const suiting = kits.filter((k) => suitingOf(k, s).suits);
-      const hand = this.#leaveHand && held(s)?.by === "hand";
-      let text;
-      let draws = false;
-      if (reason) text = say(`kits.random.${reason}`);
-      else if (hand) text = say("kits.random.hand", { name: held(s).name });
-      else if (!suiting.length) text = say("kits.random.none");
-      else {
-        text = say("kits.random.suitCount", { n: suiting.length });
-        draws = true;
+    const rows = [];
+    for (const { group: g, nested, owned } of nodes) {
+      // A nested group's stacks stand under a heading of its name; one this seat does not own is named and left out.
+      if (nested) rows.push({ heading: g.name, note: owned ? "" : say("kits.random.notOwner") });
+      if (!owned) continue;
+      for (const { stack: s, reason } of reach(g.system.stacks, { scope: this.#scope === "body" ? "stack" : this.#scope, stackKey: stack?.key })) {
+        const suiting = kits.filter((k) => suitingOf(k, s).suits);
+        const hand = this.#leaveHand && held(s)?.by === "hand";
+        let text;
+        let draws = false;
+        if (reason) text = say(`kits.random.${reason}`);
+        else if (hand) text = say("kits.random.hand", { name: held(s).name });
+        else if (!suiting.length) text = say("kits.random.none");
+        else {
+          text = say("kits.random.suitCount", { n: suiting.length });
+          draws = true;
+        }
+        rows.push({
+          label: label(s),
+          bodies: s.size?.current ?? 0,
+          bodiesTip: say("kits.random.bodiesTip"),
+          text,
+          tip: suiting.length ? say("kits.random.rowTip", { n: suiting.length, stack: label(s), names: suiting.map((k) => k.name).join(", ") }) : "",
+          hand,
+          draws,
+        });
       }
-      return {
-        label: label(s),
-        bodies: s.size?.current ?? 0,
-        bodiesTip: say("kits.random.bodiesTip"),
-        text,
-        tip: suiting.length ? say("kits.random.rowTip", { n: suiting.length, stack: label(s), names: suiting.map((k) => k.name).join(", ") }) : "",
-        hand,
-        draws,
-      };
-    });
+    }
     context.rows = rows;
     context.canDraw = rows.filter((r) => r.draws).length;
-    context.canDrawLine = say("kits.random.canDraw", { n: context.canDraw, m: rows.length });
+    context.canDrawLine = say("kits.random.canDraw", { n: context.canDraw, m: rows.filter((r) => !r.heading).length });
 
     // The choose tool: the library's kits, the ones that suit the scope first.
     const suitsAny = (k) => named.some((s) => suitingOf(k, s).suits);
@@ -268,8 +275,8 @@ export class KitsWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     const pick = this.#pick;
     if (pick === "off") {
       const results = await takeKitOff(this.#group, this.#target());
-      for (const { label, result } of results) if (!result.ok) ui.notifications.warn(say(`kits.refused.${result.reason}`, { label }));
-      this.#status = say("kits.result.takenOff", { n: results.filter((r) => r.result.ok).length });
+      for (const { label, result, skippedGroup } of results) if (!result.ok && !skippedGroup) ui.notifications.warn(say(`kits.refused.${result.reason}`, { label }));
+      this.#status = `${say("kits.result.takenOff", { n: results.filter((r) => r.result.ok).length })}${nestedClauses(results)}`;
     } else {
       const bundle = kits.find((k) => k.uuid === pick);
       if (!bundle) return;

@@ -380,7 +380,6 @@ Not built, kits:
 - Tags and Side on a kit's suits (no vocabulary exists).
 - "drop a creature or family here to add a variant" on the bundle sheet.
 - "In this world" and "Reset to the import".
-- Nested groups (Q15, waits on the owner): whether a kit dropped on a group reaches its nested groups.
 
 Found and not fixed: T-0982, T-0983 and T-0984. Also found:
 - A generated rank-and-file creature carries only the "By weapon" marker, so a walk of

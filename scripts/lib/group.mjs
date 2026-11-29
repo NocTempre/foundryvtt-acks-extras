@@ -491,8 +491,22 @@ export async function setParentGroup(group, parentUuid) {
 export async function setStackPrototype(group, stackKey, source) {
   if (!isGroup(group) || !source) return false;
   const stacks = group.system.toObject().stacks;
+  const extra = applyStackPrototype(stacks, stackKey, source);
+  if (!extra) return false;
+  await group.update({ "system.stacks": stacks, ...extra });
+  return true;
+}
+
+/**
+ * Re-point one stack of a draft `stacks` array (a group's `toObject().stacks`,
+ * edited in place) at `source`, as `setStackPrototype` does, without writing, so a
+ * caller can fold several stacks' changes into one group update.
+ * @returns {object|null} the other fields the write carries (the representative
+ *   mirror, when the stack is the first), or null where the key is not in `stacks`
+ */
+export function applyStackPrototype(stacks, stackKey, source) {
   const idx = stacks.findIndex((s) => s.key === stackKey);
-  if (idx < 0) return false;
+  if (idx < 0 || !source) return null;
   stacks[idx].template = {
     uuid: source.uuid ?? null,
     type: source.type ?? "monster",
@@ -501,10 +515,7 @@ export async function setStackPrototype(group, stackKey, source) {
     snapshotTime: Math.floor(game?.time?.worldTime ?? 0),
   };
   if (!stacks[idx].size.formula) stacks[idx].size.formula = sizeFromEcology(source) ?? "";
-  const update = { "system.stacks": stacks };
-  if (idx === 0) Object.assign(update, representativeMirror(source));
-  await group.update(update);
-  return true;
+  return idx === 0 ? representativeMirror(source) : {};
 }
 
 /** Remove a stack entirely (its bodies and records go with it). */
@@ -587,14 +598,27 @@ export async function setPrototype(group, source, { count = 0 } = {}) {
 export async function ensureBaseActor(group, stackKey) {
   const stack = group.system.stackOf(stackKey);
   if (!stack) return null;
-  const tmpl = stack.template ?? {};
+  const { actor, minted } = await resolveBaseActor(group, stack.template);
+  if (minted) await patchStack(group, stackKey, (s) => (s.template.uuid = actor.uuid));
+  return actor;
+}
+
+/**
+ * The world actor a stack template stands on, minted from its snapshot when it has
+ * none, and not written to the group: a caller folding writes into one update records
+ * the uuid itself.
+ * @param {Actor} group
+ * @param {object} tmpl the stack's `template`
+ * @returns {Promise<{actor: Actor|null, minted: boolean}>}
+ */
+export async function resolveBaseActor(group, tmpl = {}) {
   if (tmpl.uuid) {
     const existing = await fromUuid(tmpl.uuid);
     // A world Actor is a valid base; a token/compendium doc is not.
-    if (existing?.documentName === "Actor" && !existing.pack) return existing;
+    if (existing?.documentName === "Actor" && !existing.pack) return { actor: existing, minted: false };
   }
   const snap = foundry.utils.deepClone(tmpl.snapshot ?? {});
-  if (!snap.type) return null; // nothing to mint from
+  if (!snap.type) return { actor: null, minted: false }; // nothing to mint from
   delete snap._id;
   snap.name = tmpl.label || snap.name || "Group template";
   foundry.utils.setProperty(snap, "prototypeToken.actorLink", false);
@@ -602,8 +626,7 @@ export async function ensureBaseActor(group, stackKey) {
   snap.ownership = { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE };
   foundry.utils.setProperty(snap, `flags.${MODULE_ID}.templateFor`, group.uuid);
   const base = await Actor.implementation.create(snap);
-  if (base) await patchStack(group, stackKey, (s) => (s.template.uuid = base.uuid));
-  return base ?? null;
+  return { actor: base ?? null, minted: !!base };
 }
 
 /* -------------------------------------------- */
