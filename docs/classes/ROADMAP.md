@@ -54,9 +54,7 @@ side effect of whatever comes next.
   level-cap ladder; their spend/refresh rules arrive with their books'
   recipes (HFH ceremonial; By This Axe's invocation throw is magic's `gnosis`
   procedure).
-- **Builder cookbook, the rest of it** — the JJ import now covers the core
-  builder tables, four races (dwarf, elf, people1, people2) and the
-  Ready-for-Play build of every RR class. Still importer-side work: the
+- **Builder cookbook, the rest of it** — still importer-side work: the
   halfling race (JJ p302); the people races' attribute floors and their
   max-level power (read as a power name, not applied to a cap); the
   custom-power index with costs (JJ p308–331) and drawbacks; magic types

@@ -295,25 +295,6 @@ docs/BINDING-FOUNDRY.md    how the Foundry module consumes the cookbook
 - **Resolver agent (per merge):** adjudicates promotions — link vs promote vs
   revise vs alias-merge; rulings recorded on rows.
 
-## Implementation status (2026-07-17)
-
-- **Built and pilot-proven** (mm p170–178, 9 monsters): `register/` layout +
-  seeds; `tools/compile-cookbook.mjs` (anchor/column resolution on the MM's
-  mirrored spreads, paragraph segmentation, per-stat boxes with baseline-skew
-  shift, executor-parity space/hyphen fixes, glyph→color pick matching by
-  position, margin/running-head skips); `scripts/executor.mjs` (frozen
-  instruction set v1); `tools/verify-cookbook.mjs` (expects, values, FK +
-  stub warnings, promotion candidates, residue/DUP ledger);
-  `tools/lint-register.mjs` in `npm run validate`; fleet runbook + worker
-  prompt. Registers grow by the promotion loop (verify candidates → upserts).
-- **Not yet:** the swarm run itself; note/table kinds (residue currently
-  flags the per-monster "Primary Characteristics" tables — by design);
-  compound-type tokens (e.g. "Enchanted Monstrosity" — needs a typeList
-  pattern); the Foundry binding rewire from the PoC recipes to the cookbook
-  (docs/BINDING-FOUNDRY.md); ACKS I books in `scripts/books.mjs` for edition
-  chains; per-entry `assists` consumption for authored overrides (schema
-  reserved; compiler flags cases via warnings today).
-
 ## Authoring an alias
 
 An `aliases` entry records a SECOND PRINTED NAME for a definition this module

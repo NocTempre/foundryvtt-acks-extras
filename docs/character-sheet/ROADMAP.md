@@ -47,10 +47,8 @@ the code, not missing from it; the rulings behind the built half are
   (`previewAttack`, `attack-tips.mjs`) has no namer for, and the weapon's own
   bonus split by its sources (`itemBonusParts`).
 
-- **A summons model.** The party cell reads a summon off one flag on the
-  summoned actor, bound by hand from the party menu. A spell that summons
-  could write that flag when its creature is placed, and a duration could
-  release it; the initiative card's summoner groups could read it too.
+- **A summons model.** The initiative card's summoner groups do not read the
+  summoner flag (`summonerOf`, `lib/summons-logic.mjs`) a placed summon carries.
 
 - **Set down on the system sheet.** The system sheet's own container header
   has no Set down control; only this sheet's Equipment tab does. It needs its

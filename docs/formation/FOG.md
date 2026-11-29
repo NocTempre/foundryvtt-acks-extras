@@ -40,7 +40,7 @@ Sources: `client/canvas/perception/fog.mjs` (FogManager, 1017 lines), `client/do
 | Requirement | Status |
 |---|---|
 | Not recorded without a mapper | **Done** (this release): `scene-sync.mjs` sets `fog.mode = DISABLED` when the party is not mapping; `commit()` then records nothing. Restores the original mode when mapping resumes; leaves scenes alone whose fog the GM already disabled. |
-| Party-wide shared map | **Free on v14**: while a mapper is active we restore the scene's mode; a GM can set SHARED so every member sees the same accumulated map. (Phase 1 below forces SHARED while a formation maps.) |
+| Party-wide shared map | **Free on v14**: while a mapper is active we restore the scene's mode; a GM can set SHARED so every member sees the same accumulated map. |
 | Blank map after falling through a hole | **Not yet**: DISABLED stops recording, but old FogExploration documents persist in the DB, so prior memory resurfaces when the mode is re-enabled. This is the gap the map-object system closes. |
 
 ---
@@ -83,7 +83,7 @@ A custom `CONFIG.Canvas.fogManager` subclass that loads/saves directly against M
 - Per-user FogExploration + SHARED union already solves multi-client consistency, throttling, texture formats, and resume-after-tab-sleep. Our approach keeps all of it: we only (a) reset documents at session boundaries, (b) copy union → item flag as archive, (c) copy item flag → documents on anchor.
 - Everything we touch is stable public API: FogExploration CRUD (GMs may update any user's), `canvas.fog.load({preserve})`, `canvas.fog.reset()`, scene `fog.mode`, module sockets, PIXI compositing.
 
-The one subclass worth shipping: overriding `_unionizeSharedExploration` to also union **anchored map items** at load time would make anchors self-healing after fog resets — noted as Phase 3 polish, not required.
+The one subclass worth shipping: overriding `_unionizeSharedExploration` to also union **anchored map items** at load time would make anchors self-healing after fog resets — noted as polish, not required.
 
 ### Failure modes & mitigations
 
@@ -106,20 +106,5 @@ The VTT renders explored geometry pixel-perfectly, which silently hands every pa
    Rules: applies to **non-GM users only**, on scenes where the active formation's mapper lacks Mapping proficiency (no mapper at all → labels could read "?" outright). The error must be **deterministic** so players can't re-measure and average it out: a per-scene multiplier seeded from a hidden salt (e.g. hash(sceneId + salt) → ×0.75–1.3), applied to all displayed distances and rounded to the grid increment, optionally displayed as "~90'". GM always sees true numbers.
    *Honest caveat:* players can still count grid squares against the map art — label fuzzing is a deterrent and a mood-setter, not information security. Pairing it with hiding grid highlighting on drag (same subclass) tightens it further, but the canvas geometry itself cannot lie.
 
-2. **Distorted map records (the RAW-faithful version; belongs to Phase 3).**
+2. **Distorted map records (the RAW-faithful version).**
    While exploring, the party is *looking at the dungeon* — their live view is rightly exact. What an unproficient mapper corrupts is the **record**. In the Map-item system this falls out naturally: when a session's exploration is archived into a Map item by an unproficient mapper, warp the stored bitmap (small random scale/shear/offset per archive, seeded per item). The map looks right in hand, but **re-anchoring it later misaligns** — corridors are shorter or longer than the map claims, forcing re-exploration at the edges, exactly the tabletop failure mode. Proficient mappers archive clean bitmaps; the Judge's secret error-detection throw (RR p. 264) maps to a chance of archiving clean anyway.
-
-### Implementation phases
-
-| Phase | Scope | Size |
-|---|---|---|
-| 1 | Session lifecycle: force SHARED while mapping, "New map" button (fog reset + item create), archive union → item on turn tick & session close | the core loop; formation window UI + compositing helper + module socket |
-| 2 | Anchoring: "Anchor/Unanchor" on held Map items (composite into FogExplorations + client reload), loot/trade just works | medium |
-| 3 | Authoring tools: "Save my fog as map", bake-Regions-to-map (partial reveals), auto-suggest anchor when standing in a held map's explored pixels | nice-to-have |
-
----
-
-## 4. Shipped in this release (housekeeping)
-
-- **Member ownership → party vision**: every player owning a member actor is granted OWNER on the party actor (recomputed on membership and ownership changes), so they see through — and can move — the party token while their character is inside. The old grant-everyone setting remains as a coarse override, now default-off.
-- **v14 fog compatibility**: fog gating now writes `fog.mode` (v14) vs `fog.exploration` (v13); previously the v14 write failed schema validation. "No mapper" is now correctly *not recorded*, not merely hidden, and scenes whose fog the GM already disabled are left untouched.

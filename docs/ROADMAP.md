@@ -194,12 +194,6 @@ Judge's.
 **Candidate generation.** Rolled results are RECORDED today; generating the
 people is a future module. The record is the interface between the two.
 
-**The full class distribution.** Candidate class rolls currently fall back to the
-core-six percentages when the full JJ double-d100 distribution has not been
-imported — fighter, crusader, thief, mage, explorer, venturer. The expansion and
-demihuman classes are GM endpoints anyway and simply do not appear until the
-distribution is imported.
-
 ---
 
 ## Monsters

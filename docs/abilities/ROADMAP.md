@@ -8,7 +8,6 @@ Work that is designed but absent, deliberately. Why it is shaped that way is [DE
 
 ## Typed modifiers: what is left
 
-Built: standing and gated rows apply.
 Not built:
 
 - **The scan backlog.** 34 entries still carry a scan-read modifier on a field
@@ -39,14 +38,6 @@ Not built:
 - **Outcomes the Judge applies.** What some proficiency throws yield (Alchemy,
   Arcane Dabbling, Trapping) is left to the Judge; the roll card does not
   name it.
-
-## Turning undead: the borrowers
-
-The crusader's Rebuking Undead ladders import and the rebuke's throws are
-built. The entries that read the same table at a fraction of their own level
-are the importer's remaining work, tracked in
-[../importer/ROADMAP.md](../importer/ROADMAP.md), "Rebuking undead: the
-borrowers' own recipes".
 
 ## Shared level tables: what is left
 

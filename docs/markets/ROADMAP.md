@@ -4,16 +4,11 @@ Re-issued 2026-11-14.
 
 ## Not built
 
-The trade layer runs from trade routes through venturer powers. Built: merchandise Items,
-the demand layers and Generator, market reports, the character Trade tab, AX3
-market profiles, the gate (RR tariff, and the city's own toll), and a party's
-vehicles setting its market impact. What is not built:
+The trade layer runs from trade routes through venturer powers. What is not built:
 
 - **Trade routes and demand equalisation (P3)**: route Items (network and
   steady), the suggest-from-map helper, JJ Ch6 Step 7E over the base layer,
-  timed class events, and the steady route's impact and price step (a
-  mercantile network itself is built; so is the Range of Trade table's import
-  and reader).
+  timed class events, and the steady route's impact and price step.
   `goods.demandDerived` is reserved for it and unread until then. The shape
   drawn for it:
   - An `acks-extras.tradeRoute` Item sub-type: `role: network|steady`, the two
@@ -48,8 +43,7 @@ vehicles setting its market impact. What is not built:
   profit ledger. Also not built
   from the same plan: loot as merchandise, mercantile XP and venturer powers,
   JJ Ch7 venues, and the setting books' market-local business rules,
-  contracts tables and venues. (Built: the tariff at the gate, smuggled goods, sneaking
-  in, and moorage and stabling.)
+  contracts tables and venues.
 - **The smuggling throw**: the gate records what is smuggled in and tells
   the Judge; the Smuggling hijink itself (RR §VIII.5) and confiscation are
   the domains feature's hijinks, not built.

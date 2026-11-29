@@ -12,11 +12,7 @@ missing from it.
 The importer builds documents while it reads pages. The owner's hypothesis is
 that this one-shot shape drives its order and repair defects ("phase 1 unload
 from book, phase 2 organize in foundry. I suspect a lot of wonkiness is getting
-driven by attempts to one-shot it", 2026-11-13). Built: the rules tables read
-first and applied after the classes, so a first Import Everything is complete
-for leader throws, kits, class experience and race tongues (DECISIONS
-2026-11-13, "The rules tables are read first and applied after the classes").
-Not built:
+driven by attempts to one-shot it", 2026-11-13). Not built:
 
 - **The adventure books** (places, maps, organisations, the pregens' feed,
   adventures) as a read, then a plan, then an apply, so that one confirm is
@@ -39,10 +35,8 @@ Not built:
 
 ## Rebuking undead: the borrowers' own recipes
 
-The crusader's table imports as ladders, and Rebuke Undead gets one throw per
-ladder plus the effect roll ([DECISIONS.md](DECISIONS.md)).
-
-What is left is the OTHER entries that read the same table at a fraction of
+What is left is the OTHER entries that read the crusader's Rebuke Undead table
+([DECISIONS.md](DECISIONS.md)) at a fraction of
 their own level — a craftpriest at its class level, and the powers and
 proficiency that control undead at a stated fraction of theirs. Each is a
 `fromLadders` spec on its own entry naming the same class and table. The
@@ -185,12 +179,7 @@ alias.
 
 ## Variations: what the documents cannot yet say
 
-`kind.variation` mints `acks-extras.variation` documents through
-`importVariations()`: the five masterwork differences the schema can express
-exactly, silver (a material multiplier on the listed price, deliberately
-`cost.baseMul` so it never multiplies a masterwork surcharge), and cosmetic
-ornament, each with its surcharge and deltas read from the seat's own page by
-located specs. Not built:
+Not built:
 
 - **The masterwork families the schema cannot yet hold.** Instrument,
   structure and ship are printed in the same passage (RR p.161), but their
@@ -271,9 +260,8 @@ so re-measure (`npm run verify:compendium`) before authoring against them.
 **Owner request.** Loading a book should put it in a **journal in the world**,
 not only into places a Judge cannot open and read.
 
-**Built for the shelf:** a book the server holds is a journal with a PDF page
-— the book itself, readable from the sidebar and shareable like any journal
-(DECISIONS 2026-09-03). What is still not readable:
+What is still not readable (a book the server holds is already a journal with
+a PDF page, DECISIONS 2026-09-03):
 
 - A book connected on a seat's own disk. Its **connection** is a
   `FileSystemHandle` in that seat's IndexedDB (`module.mjs`) — per-browser,
@@ -322,14 +310,9 @@ A full import re-runs each recipe over its pages on every run. The caches that
 exist cover folders, packs, the presence of an imported document
 (`importedCache` in `scripts/importer/cookbook/target.mjs`) and, per call, a book's
 extracted pages in the rules-tables step and the abilities update (DECISIONS,
-2026-11-13, "A bulk import reads each page once"). A timed Import Everything took
-2728 s, 2377 s of it in the abilities step: 729 item writes and 4169
-`getDocuments` calls, which the empty-id-list patch in lib and the ladder
-cache's quiet window remove (DECISIONS, 2026-11-13, "An update pass costs a
-write, not a library read"). The rules-tables step took 149 s with 132
-`getDocuments` before, and 41 s with 13 after on twice the library writes;
-the abilities step's count under a burst of writes is not yet measured (that
-DECISIONS entry). Not built: a skip for an entry whose source and recipe are unchanged
+2026-11-13, "A bulk import reads each page once" and "An update pass costs a
+write, not a library read", which hold the timings; the abilities step's count
+under a burst of writes is not yet measured). Not built: a skip for an entry whose source and recipe are unchanged
 since its last import, judged by a stamp on the imported document; one write of
 the imported-tables setting per run instead of one per document, which the
 tables step makes about fifty times; and book Adventures that are assembled
@@ -360,28 +343,10 @@ retired id resolves to its replacement, and a dangling-actor sweep beside
 `cookbookPruneAbilities`. The 2026-09-09 decision records what was measured and
 why the first release shipped a written remedy instead.
 
-## `cookbookImportIds` declines an entry without saying so
+## `cookbookImportIds` does not count what was already present
 
-Which kinds it builds is stated at the entry point; what is unbuilt is the
-refusal. `importMany` counts the actors that came back and has no branch for a
-null, so a declined id produces no notification, no count and no reason — two
-sessions have now spent time probing a change through this entry point
-before finding the guard in `importOne`.
-
-Making the refusal audible is a placement question, and `importOne` is the
-wrong place for it. Its contract is document-or-null and `importMany` counts
-`if (actor)`, so a reason object returned in place of null is truthy and lands
-in the success total — the change would have to reach a loop every caller
-shares, and that loop is not where the bad input arrives. It arrives in exactly
-one place: the dialog and import-all both enumerate through
-`actorEntriesAcrossBooks`, which filters on `actorKindOf`, so neither can hand
-`importMany` a kind it will decline, and `cookbookImportIds` is the only entry
-point given an unvalidated list. It already pre-filters that list once, on
-`importedIdSet()`. A kind filter sits beside the presence filter, in the one
-place a wrong kind can enter, and the counting loop never learns the check
-exists. What the Judge then gets is the declined kinds named beside the count
-of what was already present — the two silences that currently look identical,
-told apart.
+A declined id is named in one warning (`cookbookIdsDeclined`). An id left out
+for already being imported is dropped with no notice and no count.
 
 ## NPC proficiency tokens the index cannot resolve
 
@@ -404,20 +369,11 @@ closes it must leave the 2026-09-23 recompile's other entries byte-identical.
 ## The Judges Journal charts not yet read
 
 Each chart takes the route the 2026-09-23 ruling gives it (rules data with a
-RollTable projection, a cookbook RollTable, or a setting table). Wave 1, the
-wilderness encounter charts the `encounters` doc already held, shipped as their
-projection. Wave 2 read the sub-tables a terrain result names and the treasure
-and ruin lookups, and the throw now rolls them (DECISIONS, 2026-09-30). In order:
+RollTable projection, a cookbook RollTable, or a setting table). In order:
 
-2. **The rest of the wilderness chain**, into `encounters`. ~~Lairs per hex~~
-   and ~~the terrain results that hand off to another draw~~ are read
-   (DECISIONS 2026-10-09, "Lairs per hex is read from the procedure's own
-   page"): the lairs row, the substitution bands and the settled shares from
-   the procedure's page, the either-or share from the placement page, and the
-   chain recurses into a double, a monster draw, an either-or and a
-   despoiling. **Climate by terrain** stays: read it once something consumes
-   it (the monster sub-tables remain a terrain pick, formation DECISIONS
-   2026-10-09).
+2. **The rest of the wilderness chain**, into `encounters`: **climate by
+   terrain**, read once something consumes it (the monster sub-tables remain a
+   terrain pick, formation DECISIONS 2026-10-09).
 3. **Dungeon**: wandering monsters by level as cookbook RollTables carrying the
    monster-level flag the delve draw reads, the level matrix as a setting
    table, and the dungeon chapter's stocking and treasure charts.
@@ -431,23 +387,9 @@ and ruin lookups, and the throw now rolls them (DECISIONS, 2026-09-30). In order
 7. **Treasure and magic items**: every table read from the Judges Journal,
    with the Treasure Tome layered over it and nothing read from core's
    treasure pack (DECISIONS 2026-11-11, "Treasure is read from the Judges
-   Journal"). Gems are this wave (see "Variations" above). The Treasure Tome
-   is registered (`tt`) against these consumers and nothing reads it yet,
-   which is the one standing exception to the rule that a book id must unlock
-   something. The Journal's treasure types, gem and jewelry values and
-   special treasures are read (DECISIONS 2026-11-16, "The treasure wave runs
-   ahead of the wave order"), with the gem and jewelry dice legend, the coin
-   columns' unit and each special list's lot unit; the Journal's magic-item
-   generation tables and its arms-and-armour tables are read too (DECISIONS
-   2026-11-16, "The magic-item tables join the treasure wave"). The Tome's
-   item-generation chain is read from `books/tt/` (DECISIONS 2026-11-17, "The
-   Tome's chain replaces the Journal's lists by list id") and is built whole, in
-   three batches: Random Type, the eight category lists, the five rarity lists
-   and every subtable of folios 30 to 50, and the scroll sub-tables of folios 94
-   to 98. Every list places on the author's copy and none waits. The Tome's
-   and the Journal's magic-item entries are imported.
-   Not yet: a gem or jewelry RollTable that throws each kind on its own die
-   (one still rolls one die, its description carrying the legend).
+   Journal"). Gems are this wave (see "Variations" above). Not yet: a gem or
+   jewelry RollTable that throws each kind on its own die (one still rolls one
+   die, its description carrying the legend).
 8. **The custom-class, custom-spell and magic-type remainders**, gated on the
    magic work.
 
@@ -540,10 +482,7 @@ The family import reads its leaders, casters and dependants into role cells. Lef
 The owner ruled the whole set in (2026-11-04): AXIOMS offered beside the MM as
 a source the Judge picks per template or per generation, the MM the default and
 the pick shown as provenance, and AXIOMS the only source where the MM prints no
-leader. Built: the compendium as one book (`axc`), its leader ladder and steps
-as imported tables, and the derived champion, sub-chieftain and chieftain
-cells for every family variant and for a beastman-type entry outside a family,
-with the Leader figures axis, and the Kit axis with its three tables. Left:
+leader. Left:
 
 - **The compendium's other content.** No anchors, register or cookbook entries
   exist for anything past the beastman tables; the AXIOMS move, encumbrance
@@ -664,19 +603,8 @@ organisation has a row. What has none, by shape:
 
 ## The next books, in order
 
-AX3's above-ground city is finished, as one Adventure with its features,
-and its region map imports on its hexes with the gazetteer's sites. The four
-adventures the region holds are registered for what the region needs of
-them — AX1's tables, AX4's tables and forest zone, AX5's new monsters, tables
-and two zones, AX6's tables and zone (the user's ruling of 2026-10-09: ACKS II
-supersedes only where identical, else the more specific printing is correct).
-The underground city stays out of scope.
-
-**AX1 whole** is built under the rulings of 2026-10-17 (DECISIONS): one Adventure per book; key spaces of neutral
-rows; four maps and the fort's floor plans joined as scenes, with walls traced
-at import on the plans a tracer mode reads; characters from the page; later
-books superseding a shared place. What is left is listed under "What AX1 and
-AX3 still leave" below.
+AX3's underground city stays out of scope. What AX1 and AX3 still leave is
+listed under "What AX1 and AX3 still leave" below.
 
 - **AX1's narrower encounter rules.** Two areas and a room of the first
   level print their own interval and chance inside the level's (pp. 37, 43,
@@ -784,15 +712,7 @@ skips by a row on another page (`axAssistSkips` honours a skip's own
 - **The block plates' section drawings** (AX1 pp.11, 14). Each plate prints
   one section of its block below the plan, at another scale and with no
   grid, and the scene stops above it. It would be a scene of its own.
-- **The rest of AX1's ways between maps.** The first link rows join the
-  region to the fort and to the first level, the two levels by two stairs,
-  the fort's four towers to the tower plan, and the tower's storeys
-  (DECISIONS 2026-10-25), then the fort's three gates to the gatehouse plans,
-  the wall walks between the towers' and the gatehouses' upper storeys, the
-  shaft from the first level's key 42 to the second level's key 20 (down
-  only), and the way between the first level's key 75 and the second's key 1.
-  The plans do not draw which tower a gatehouse's walk meets, so a tower's
-  end offers every gatehouse's and the token is asked. Left:
+- **The rest of AX1's ways between maps.** Left:
   - the fort's blocks and buildings to their plans, which mark no single
     entrance;
   - the later book's site that is the first level (`ax3.site27`), on that
@@ -801,13 +721,7 @@ skips by a row on another page (`axAssistSkips` honours a skip's own
 
 ## The OSR Catgirl: what is not built
 
-The `cat` cookbook ships the race's five tiers, the catfolk beastman, the
-three classes, the tavern's two floor plans as gridless scenes in the
-book's Adventure (DECISIONS 2026-10-18, both entries), the ten items the
-book introduces, as core items read whole (DECISIONS 2026-10-19), its six
-passages as journal pages and its keeper as a character (DECISIONS
-2026-10-23, both entries). Left, each waiting on a kind or a reader rather
-than on authoring:
+Left, each waiting on a kind or a reader rather than on authoring:
 
 - **The tavern's keyed rooms (p27, 1–11)** and the links between its two
   floors. The tavern's text is a journal page with its room numbers inline
@@ -858,8 +772,7 @@ than on authoring:
 
 ## The Judges Journal's prepared parties: what is not built
 
-The 27 members import as characters in Party 1 to Party 5 folders, with a
-Parties journal of their introductions. Left:
+Left:
 
 - **A formation party built from a prepared party.** A party's members live
   in a world-level record keyed by world actor ids, which cannot travel in a
@@ -902,9 +815,7 @@ Parties journal of their introductions. Left:
 
 ## The Judges Journal's scenarios: what is not built
 
-The nine scenarios (PDF pp. 417–425) import as places, plans, creatures and
-roster links, their text read from each page's picture (DECISIONS 2026-11-13
-and 2026-11-14, the entries on the JJ's scenarios). Left:
+The scenarios' rulings are DECISIONS 2026-11-13 and 2026-11-14. Left:
 
 - **A key printed on several rooms of one plan is pinned once** (pp. 420,
   421, 422), on the first in reading order; the other rooms carry no pin. A
@@ -994,7 +905,6 @@ declarations that carry a book's print facts without one are listed here:
 
 ## A book's pictures as world art: what is not built
 
-The step and lib's read are built.
 Not built:
 
 - **Pairing the pictures of each later S6 batch.** v1 rows the Tome's faces

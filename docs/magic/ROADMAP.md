@@ -2,17 +2,13 @@
 
 Re-issued 2026-11-14.
 
-What is designed and not built. The spell primitive, the vocabulary, the
-importer's spells and the first casting parts are built.
-Each part below carries the design of what remains.
+What is designed and not built. Each part below carries the design of what remains.
 
 Each part below ships the Judge tools for what it adds. The order is the
 owner's ruling of 2026-09-25 (DECISIONS, "The order, and the scoping's eleven
 questions, ruled"): 2 and 4a before 1b.
 
-- **2 — Casting and tracking.** The cast of a spell, its card, targets and
-  saves, records, concentration, declarations, summons and recurring prompts are
-  built for the level 1 spells. Not built: area templates, line of sight, and what a creature that enters
+- **2 — Casting and tracking.** Not built: area templates, line of sight, and what a creature that enters
   an area later gains (nothing today); an expiry card for a non-summoning
   spell's record; combat rounds that age a cast record by the clock (combat does
   not move it); preparing and unpreparing a repertoire, signature spells and a
@@ -30,10 +26,9 @@ questions, ruled"): 2 and 4a before 1b.
   damage per level with `max`, dispel and counterspell throws, detection
   results, beholding and earshot warnings, the perpetual cap, triggered starts,
   and transform and teleport executors. Rituals come with research (part 5).
-- **4a — Magic items.** Built: the generation tables and their roll, and magic items imported as
-  documents (importer DECISIONS 2026-11-17, "A magic item is
-  `kind.magicItem`; …"), which write no item flag; where both books print an
-  item, the Treasure Tome wins. Not built: the
+- **4a — Magic items.** Magic items import as documents (importer DECISIONS
+  2026-11-17, "A magic item is `kind.magicItem`; …") that write no item flag.
+  Not built: the
   `flags["acks-extras"].magicItem` DataModel on core `item`, `weapon` and
   `armor` (the item's kind, absorbing markets' `MAGIC_KINDS`; powers, each a
   spell pointer, effect rows, a bonus, a proficiency, a class power or a
@@ -89,16 +84,7 @@ questions, ruled"): 2 and 4a before 1b.
 - **3c — Gnosis and ceremonial.** The shared ceremony procedure (performance
   ladder, mishap tiers, stigma, purification); BTA invocations and
   implements; HFH codices, trinkets and talismans — items on the flag 4a
-  ships. Built: the level cap, the ceremony record and the invocation throw
-  as pure functions; the gnosis prose figures (`readGnosisProse`, the three
-  prose tables of the `gnosis` group); the spell's corruption kind
-  (`SpellExtras.corruption`, authored on the invocation register rows) with
-  its Overview select (D7); the `gnosis` procedure on the cast seam, with its
-  band (D1), card (D2) and findings (D8); the
-  strip's stigma and corruption with the portrait's steps, Purify, the sets
-  carried listed on the Magic tab, and the implement set on the item sheet (D3
-  to D6).
-  Deferred (owner, 2026-11-19), reopened for the By This Axe batch (owner,
+  ships. Deferred (owner, 2026-11-19), reopened for the By This Axe batch (owner,
   2026-11-27); the rulings these build to are [DECISIONS.md](DECISIONS.md),
   "Gnosis and ceremony", "An invocation casts through the gnosis procedure"
   and "Stigma, corruption, Purify and the implement set follow the owner of
@@ -154,9 +140,7 @@ questions, ruled"): 2 and 4a before 1b.
   granting, perpetual, periodic, random lifespan, rechargeable, set,
   triggered, user restrictions); and the appendices (item generation, traits,
   corruption, weapon development, potion miscibility, monsters).
-- **5 — Research.** Projects at a location, research days, Finish, rituals and
-  blood sacrifice are built.
-  What remains: a visible link on the researcher's sheet; every RR ch. 8 project
+- **5 — Research.** What remains: a visible link on the researcher's sheet; every RR ch. 8 project
   kind beyond the four built; experimentation; components and compounds;
   rituals learned (casting one is built); XP; material paid is recorded and
   charges no coin; the spellcasting-services bridge. A sacrificed character's value reads the XP

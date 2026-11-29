@@ -121,8 +121,7 @@ An unlinked token is found as a rider, a passenger or a draft animal. Not built:
 
 ## What damage against defenses does not do yet
 
-The procedure is built. Not
-built:
+Not built:
 
 - **A weapon Apply a target's owner can press.** Chat → a weapon attack's card → Apply and Undo are the
   Judge's. The system's own damage button applies to the tokens a seat controls, on any seat, so there the

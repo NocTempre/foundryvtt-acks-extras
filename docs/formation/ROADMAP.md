@@ -121,23 +121,8 @@ leave the module; the rest are inventoried" (2026-09-02).
 
 ## Other open rows
 
-- **What close-out batch 2 left for next week.** The owner, relayed:
-  "anything left on batch 2 is moved to next week with batch 3... Close out
-  what's in flight." Batch 2 landed and walked. What is left:
-  - **A Judge's Lock past a hard trap refusal (T-0686).** `lockForJudge`
-    treats every `trap:<reason>` as soft, since `HARD_REASONS` lists none, so
-    a Judge can lock a Trapbreaking row on a trap already disarmed, spent,
-    unfound or missing; the entry is written and resolves refused. The trap
-    reasons outside `SOFT_REFUSALS` join the hard set.
-  - **A trap thing's plan label (T-0687).** `turn-plan.mjs` `optionLabel`
-    names every kind but a wall as a trap area; a thing takes its place's
-    name, as the Trapbreaking dialog's `traps.targetThing` gives it.
-  - **The guide's Trapbreaking shot (T-0688).** It shows the dialog before
-    the rework; reshot from a user-produced party at the next release.
-
-- **The night, and what a night restores.** The night's fatigue and
-  armoured-sleep clocks are built (`lib/fatigue.mjs`, `formation/rest.mjs`).
-  Missing, cut into slices (T-0051, re-cut 2026-11-28):
+- **The night, and what a night restores.** Missing, cut into slices (T-0051,
+  re-cut 2026-11-28):
   - *Camp rows left open*: a city camp's night restores nothing (only the
     casting strip's bed does); slumbering's `lost` list lacks "attacked", so
     noise ends it only by Wake all; the surprise roll does not skip a sleeper.
