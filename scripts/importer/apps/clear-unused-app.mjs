@@ -1,4 +1,4 @@
-/* global foundry, game, ui, fromUuid */
+/* global foundry, game, ui, fromUuid, Hooks */
 /**
  * The Clear Unused window: what `clearUnused` lists as removable and as kept,
  * grouped by type, with each kept row's reasons, and the one write that removes
@@ -76,6 +76,8 @@ export class ClearUnusedApp extends HandlebarsApplicationMixin(ApplicationV2) {
   /** The text of a run that threw, or "". */
   #error = "";
 
+  /** The `userConnected` hook's id while the window is open, or null. */
+  #userHook = null;
   /** Called with the removed uuids after a Remove that took something out, or null. */
   #onRemoved;
 
@@ -132,12 +134,18 @@ export class ClearUnusedApp extends HandlebarsApplicationMixin(ApplicationV2) {
   /** @override */
   async _onFirstRender(context, options) {
     await super._onFirstRender(context, options);
+    // A seat joining or leaving moves the active Judge, which the footer's notice and Remove follow without a new scan.
+    this.#userHook = Hooks.on("userConnected", () => {
+      if (this.state >= ApplicationV2.RENDER_STATES.RENDERING) this.render({ parts: ["footer"] });
+    });
     this.#scan({ redraw: false });
   }
 
   /** @override */
   _onClose(options) {
     super._onClose(options);
+    if (this.#userHook !== null) Hooks.off("userConnected", this.#userHook);
+    this.#userHook = null;
     if (instance === this) instance = null;
   }
 
