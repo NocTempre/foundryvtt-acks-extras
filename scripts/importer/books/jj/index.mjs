@@ -3,13 +3,15 @@
  * (`books/index.mjs`) collects. `axBands` is the page-band row the compiler
  * reads the Journal's pages by (`bandsOf`); `bookArt` is the art recipe
  * the book-art step imports; `itemLabelsAtEnd` is a print fact
- * the census seed reads. A file here never imports another book's folder or
+ * the census seed reads; `tableRecipes` is merged after the shared table
+ * recipes. A file here never imports another book's folder or
  * `table-recipes.mjs`.
  */
 import { axBands } from "./page-bands.mjs";
 import { BOOK_ART } from "./book-art.mjs";
+import { tableRecipes } from "./table-recipes.mjs";
 
-export { axBands };
+export { axBands, tableRecipes };
 
 /** The art recipe (`book-art.mjs`): the pictures and page regions the book-art step imports. */
 export const bookArt = BOOK_ART;
