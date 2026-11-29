@@ -30,6 +30,7 @@ import { entriesFromAnswer, entryFromDrop, nextFit, BUCKET_ACTIONS, BUCKET_TEMPL
 import { dialogContext, initialState, answerOf, bucketsOf, resolveDrop, resolveActor, addTarget, untarget } from "./cast-dialog-model.mjs";
 import { SUMMON_SOURCE_TYPES, sourceReadable } from "../../lib/summons-logic.mjs";
 import { TEMPLATE_TYPE } from "../../lib/constants.mjs";
+import { endBusy } from "../../lib/busy-mark.mjs";
 
 /** The `data-bucket` key of an open Summon band, which the tradition's buckets never use. */
 const SUMMON_BUCKET = "summon";
@@ -148,6 +149,8 @@ export class CastDialog extends HandlebarsApplicationMixin(ApplicationV2) {
   /** @override */
   async _onFirstRender(context, options) {
     await super._onFirstRender?.(context, options);
+    // The window is the wait's end for the sheet control that asked for it (`lib/busy-mark.mjs`).
+    endBusy(this.#ctx.spell?.uuid);
     // A target of this user, changed anywhere (the canvas's T, a drop, the bucket's X), re-reads the bucket.
     this.#hook = Hooks.on("targetToken", (user) => {
       if (user === game.user) this.#scheduleRefresh();

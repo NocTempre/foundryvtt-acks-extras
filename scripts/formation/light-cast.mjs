@@ -8,6 +8,7 @@
  */
 import { lightOffersFor } from "../magic/light-offers.mjs";
 import { skipDialogFor } from "../lib/roll-dialog.mjs";
+import { useWithBusy } from "../lib/busy-mark.mjs";
 import { getMemberActor, realMembers } from "./formation-model.mjs";
 
 /** The select's `data-pick` key and the row's root attribute, as the template writes them. */
@@ -131,7 +132,8 @@ export async function pressLightCast(app, event, target, read) {
     return;
   }
   try {
-    const used = item.use?.({ skipDialog: skipDialogFor(event), ...(offer.tradition ? { tradition: offer.tradition } : {}) });
+    // The button shows a busy mark while the window is not yet open, and a second press then is ignored (`lib/busy-mark.mjs`).
+    const used = typeof item.use === "function" ? useWithBusy(item, target, { skipDialog: skipDialogFor(event), ...(offer.tradition ? { tradition: offer.tradition } : {}) }) : null;
     used?.catch?.((err) => console.error("acks-extras | light cast: the cast failed", err));
   } catch (err) {
     console.error("acks-extras | light cast: the cast failed", err);

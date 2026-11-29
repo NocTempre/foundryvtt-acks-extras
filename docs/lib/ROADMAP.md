@@ -549,10 +549,6 @@ Not built: one lib-owned advance per round for every fight. It has to take over 
   Judge's. No player owns a group in ordinary play. Open: whether the page gives that roll to the Judge by
   name, which keeps it the Judge's press as printed procedure. 1 surface, 1 role read.
 
-## Library reads off the index: the busy mark
-
-Whether a loading state is built for the first cast on a fresh page is put to the owner (lib DECISIONS, 2026-11-28).
-
 ## A feedback window and its intake
 
 Nothing is built. The owner, 2026-11-15, quoted whole:

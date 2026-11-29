@@ -30,6 +30,7 @@
  * See docs/lib/DECISIONS.md, "One owner of the cast seam: lib".
  */
 import { MODULE_ID } from "../constants.mjs";
+import { endBusy } from "../busy-mark.mjs";
 
 /** The wrapped method's path, as libWrapper takes it. */
 const TARGET = "CONFIG.Item.documentClass.prototype._useSpell";
@@ -108,6 +109,16 @@ function claimantFor(item, options) {
  * `spend`; with no claimant the system's method runs as it stands.
  */
 async function onUseSpell(wrapped, options = {}) {
+  // Whatever way the cast ends, a sheet control that is showing its busy mark gets its icon back (`lib/busy-mark.mjs`).
+  try {
+    return await castSpell.call(this, wrapped, options);
+  } finally {
+    endBusy(this.uuid);
+  }
+}
+
+/** The cast itself, as `onUseSpell` runs it. */
+async function castSpell(wrapped, options) {
   await claimantsReady(this, options);
   const claimant = claimantFor(this, options);
   if (!claimant) return wrapped(options);

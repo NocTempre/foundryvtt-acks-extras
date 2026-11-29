@@ -58,6 +58,7 @@ import { isEquippable, isGoods, isCurrency, isLocked, joinInTurn } from "../lib/
 import { promptDivide } from "../lib/stack-prompt.mjs";
 import { unpackBundle, landCoin } from "../lib/bundles.mjs";
 import { skipDialogFor } from "../lib/roll-dialog.mjs";
+import { useWithBusy } from "../lib/busy-mark.mjs";
 import { openClassPicker } from "../classes/assign-app.mjs";
 import { openLevelUp, rerollHitPoints, rerollRefusal } from "../classes/levelup.mjs";
 import { hitPointAuditText } from "../classes/hitpoints.mjs";
@@ -1544,10 +1545,10 @@ export class AcksCharacterSheet extends FrameMixin(PicksMixin(HandlebarsApplicat
 
   static #onSpellCast(event, target) {
     const item = this.#itemOf(target);
-    if (!item) return;
-    // The system's `use` on a spell counts the casting and shows its card. A row under a list's heading names that list, so a spell on two lists spends the slot of the one it was pressed under.
+    if (typeof item?.use !== "function") return;
+    // The system's `use` on a spell counts the casting and shows its card. A row under a list's heading names that list, so a spell on two lists spends the slot of the one it was pressed under. The control shows a busy mark while the cast window is not yet open, and a second press then is ignored.
     const tradition = target.closest("[data-item-id]")?.dataset?.tradition;
-    item.use?.({ skipDialog: skipDialogFor(event), ...(tradition ? { tradition } : {}) });
+    useWithBusy(item, target, { skipDialog: skipDialogFor(event), ...(tradition ? { tradition } : {}) });
   }
 
   /** A summoning spell's Dismiss: every creature its casts left standing on the scene the party cell counts on, riding in a party token included. */

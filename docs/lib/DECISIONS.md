@@ -3922,7 +3922,7 @@ only, since a row is stored source the system has not migrated: `place.mjs`
 sub-type's own; core holds none and `scripts/location` has no `migrateData`, so the
 stored value is the value. It is the one standing exception.
 
-## 2026-11-28 — No warm at `ready`, and no read loads a shelf
+## 2026-11-28 — No warm at `ready`, and no read loads a shelf — SUPERSEDED IN PART 2026-11-29
 
 Supersedes in part "2026-11-26 — The class registry, the warm and `documentOf`
 read through the index" (under seven days old), which kept the warm until the
@@ -3953,3 +3953,11 @@ after this slice, the first cast window opened in 2,061 ms (Judge) and 1,647 ms
 (Player) on a fresh page, so the bar is met as worded; about 100 ms of it is the
 library read (one run). After 310 s idle it opened in 928 and 615 ms. Whether the
 mark is built is put to the owner.
+
+## 2026-11-29 — The busy mark is built
+
+Supersedes the last paragraph of "2026-11-28 — No warm at `ready`, and no read loads a shelf" ("The busy mark (S10) is not built"), under seven days old. New evidence: the owner, 2026-11-29, on the first cast window measured at 2,061 ms (Judge) and 1,647 ms (Player) with the bar met as worded: "Actually do all the 'not required' steps". The measurements stand; the owner's answer to the question that entry put is what changed.
+
+**Ruled.** A sheet control that starts a cast shows `fa-solid fa-spinner fa-spin` in place of its icon once 200 ms pass with the cast window not open, with `aria-busy` and `aria-disabled`, and a second press of the same spell is ignored while the wait stands. It is put back when the window first renders or the cast ends by any road (`lib/busy-mark.mjs`; the ends are `patches/spell-use.mjs`, the one place that knows a cast is over because the system's `use()` does not await it, and the cast dialog's first render). The controls are the character sheet's spell row Cast and the Kit tab's Cast a light spell; a text-only control grows the spinner ahead of its label while it stands. A cast pressed with no control (hotbar, macro, a menu entry) shows nothing. Reduced motion draws the spinner as it is; Font Awesome stills the spin.
+
+*Cost:* the wait is keyed by the spell item, so a hotbar cast of a spell whose sheet press is waiting ends that mark early; a wait that never reports is ended after 30 s.
