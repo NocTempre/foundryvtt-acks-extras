@@ -122,6 +122,9 @@ export const troopKitKey = ({ type, veteran = false }) => (veteran ? `veteran.${
 /** The class a save cell's letter names; the Human Troops grids print one letter, and a letter not named here has no class. */
 const SAVE_CLASS = Object.freeze({ F: "fighter" });
 
+/** The hit points a troop row prints for each body of it (RR 438-440), the rider's of a mounted one; null where none is read. */
+export const printedHp = (row) => (Number.isInteger(row?.hp?.rider) && row.hp.rider >= 1 ? row.hp.rider : null);
+
 /** The class name a body of this row stands as, from its save cell, or null where the cell is blank or opens with a letter this table does not name. */
 export const troopClassName = (row) => SAVE_CLASS[row?.saveClass] ?? null;
 

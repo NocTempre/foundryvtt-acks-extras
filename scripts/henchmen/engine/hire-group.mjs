@@ -29,7 +29,7 @@ import { commandRungs, monthlyWage, signingBonusBonuses, signingBonusCost, wageT
 import { leadsUnit } from "../rules/troop-capability.mjs";
 import { troopCapability } from "./troop-capability.mjs";
 import { hiredClassName } from "../rules/candidates.mjs";
-import { CONSCRIPT_TYPE, TROOP_KINDS, serviceFigures, serviceOfKind, troopClassName, troopKitRef, troopRow, veteranFits } from "../rules/troops.mjs";
+import { CONSCRIPT_TYPE, TROOP_KINDS, printedHp, serviceFigures, serviceOfKind, troopClassName, troopKitRef, troopRow, veteranFits } from "../rules/troops.mjs";
 import { byCookbookIdAsync } from "../../lib/library.mjs";
 import { now, secondsPerMonth } from "../time.mjs";
 
@@ -72,6 +72,9 @@ function troopHd(candidate) {
   return m ? m[1] : "1d8";
 }
 
+/** A troop type's name in the world's language, for its stack and the bodies drawn from it; "" for none. */
+const troopName = (type) => (type ? locOr(`ACKS-HENCHMEN.troop.${type}`, type) : "");
+
 function getCandidate(location, id) {
   return (location.system.candidates ?? []).find((c) => c.id === id) ?? null;
 }
@@ -79,7 +82,7 @@ function getCandidate(location, id) {
 /** A bare stat-block prototype actor for a troop type (`row`, its loadout A row, gives the level and class from its save cell), snapshotted by the group on addStack. Created through the base `Actor.create`, never `Actor.implementation.create`: the system's create override flags a new character `isNew` and seeds it the equipment pack's coin rows, and a stack's snapshot copies both into every body it stands for. */
 async function createTroopPrototype(candidate, employer, row) {
   const data = {
-    name: candidate.troopType || candidate.occupation || candidate.name || game.i18n.localize("ACKS-HENCHMEN.candidate.unnamed"),
+    name: troopName(candidate.troopType) || candidate.occupation || candidate.name || game.i18n.localize("ACKS-HENCHMEN.candidate.unnamed"),
     type: "character",
     ownership: employerOwnership(employer),
     prototypeToken: { actorLink: false },
@@ -534,13 +537,14 @@ async function writeGroupHire(location, employer, picks, settled, requesterId) {
     // (an elite troop or an elite marine adds to the wage and nothing else). It gives the
     // prototype its level and class and the stack its loadout A.
     const row = serviceType ? troopRow({ type: serviceType, veteran: kind === "veteran" }) : null;
+    const fixedHp = printedHp(row);
     let taken = 0;
     for (const [count, withElan] of [[accepted, false], [elan, true]]) {
       if (!count) continue;
       const proto = await createTroopPrototype(candidate, employer, row);
       if (!proto) continue;
       taken += count;
-      const key = await groups.addStack(group, proto, { count });
+      const key = await groups.addStack(group, proto, { count, fixedHp });
       if (!key) continue;
       stacks.push(key);
       // Mounted weight (command capacity) and the kind's RR 166 / RR 440 base morale.
@@ -551,7 +555,7 @@ async function writeGroupHire(location, employer, picks, settled, requesterId) {
       const baseMorale = serviceFigures(service)?.morale ?? null;
       await groups.patchStack(group, key, (s) => {
         if (candidate.troopType) {
-          s.template.label = candidate.troopType;
+          s.template.label = troopName(candidate.troopType);
           s.service = { ...s.service, ...service };
         }
         s.mounted = mounted;

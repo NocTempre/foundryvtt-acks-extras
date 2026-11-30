@@ -24,7 +24,7 @@ import { billedGroups, rosterOf } from "./service-tree.mjs";
 import { MOUNTED_TYPES, billedRootOf, dressStack } from "./hire-group.mjs";
 import { troopCapability } from "./troop-capability.mjs";
 import { roleOfType } from "../rules/troop-capability.mjs";
-import { CONSCRIPT_TYPE, serviceFigures, serviceOfKind, troopClassName, troopRow } from "../rules/troops.mjs";
+import { CONSCRIPT_TYPE, printedHp, serviceFigures, serviceOfKind, troopClassName, troopRow } from "../rules/troops.mjs";
 import { inspectionFigures, qualifying, trainingFigures, trainingProblems, unitSeconds } from "../rules/training.mjs";
 import { dateLabel, now, secondsPerMonth } from "../time.mjs";
 import * as adapter from "../acks-adapter.mjs";
@@ -162,7 +162,7 @@ export async function beginTraining(group, stackKey, { trainerUuid, type, count 
 /** A fresh stat block for a trained body, made as the hire's prototype is but never saved: the group mints its base when the bodies first take the field. */
 function trainedSnapshot(type, row, hd) {
   const proto = new Actor.implementation({
-    name: type,
+    name: typeText(type),
     type: "character",
     system: { details: { level: row?.level ?? 0, class: troopClassName(row) ?? "" }, hp: { hd } },
   });
@@ -205,14 +205,13 @@ export async function finishTraining(group, stackKey) {
   const row = troopRow({ type });
   const service = { type, ...serviceOfKind("regular") };
   const baseMorale = serviceFigures(service)?.morale ?? null;
-  const printedHp = Number.isInteger(row?.hp?.rider) && row.hp.rider >= 1 ? row.hp.rider : null;
   const key = await acksGroups().splitStack(group, stackKey, n, (made, from) => {
     const hd = "1d8";
-    made.template = { uuid: null, type: "character", label: type, snapshot: trainedSnapshot(type, row, hd), snapshotTime: now() };
+    made.template = { uuid: null, type: "character", label: typeText(type), snapshot: trainedSnapshot(type, row, hd), snapshotTime: now() };
     made.service = service;
     made.baseMorale = baseMorale;
     made.mounted = MOUNTED_TYPES.has(type);
-    made.fixedHp = printedHp;
+    made.fixedHp = printedHp(row);
     made.kit = {};
     made.inspected = { until: null, bonus: null };
     const { training, ...rest } = from.service ?? {};
