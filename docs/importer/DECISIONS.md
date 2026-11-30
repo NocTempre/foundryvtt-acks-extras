@@ -3680,3 +3680,15 @@ Supersedes in part "AX1's domain record and art are not imported" (2026-10-17, 4
 **Rejected.** Joining AX1's domain to AX3's record of the same fort (the two places stand apart until the importer ROADMAP rules joining). `landDomain` from the sheet PDF (one rate per line, world-only create). Turning the market records into domains (their ids are place claims).
 
 **Cost.** A Judge importing both books gets two domains for the one fort. Every AX1 and AX3 Adventure rebuilds once (its contents gain a domain count).
+
+## 2026-11-30 — A grid trace may read a partition drawn between two floor squares
+
+Adds to the `grid` mode of "Walls are traced at import from the Judge's own page" (2026-10-17) and its wall rulings of 2026-10-18; none of them is reversed.
+
+**Ruled.** A `grid` recipe's `walls` may carry `partitions`, `true` or an object. With it, a lattice edge between two floor squares is a wall where dark ink lies on it: a stroke thicker than the drawn thin grid line (a share of the cell, `thickness`), inside a `band` either side of the edge's line, along at least `coverage` of its length. A blob or rock that fills the band is no stroke. An edge short of that, with partition ink at both ends and a drawn door's box between, is read as a throat is (the same `throatKind`, on a lattice shifted half a cell across the edge) and is a door when the partition runs on from both ends. `within` is a page rect outside which no edge is read, for a legend or margin that is floor to the trace. The figures are the drawing's geometry, with measured defaults in `PARTITION_DEFAULTS`; none is book data.
+
+**Does not change.** A recipe without `partitions` traces byte for byte as before: the 15 walled AX1 scenes were replayed on one render through the earlier tracer and this one, identical. Walls between floor and rock, throats in a one-cell band and the edge of the crop are read as before; an edge on a throat's mouth keeps the opening it was read as; a `line` correction stays for what lies off the lattice; a door is one edge wide, as an edge correction's is.
+
+**Basis.** AX6's plan (p. 56) draws most partitions this way. Its recipe states `partitions` with `within` below its legend, and takes 59 corrections, 2% of its 2880 cells, against the 10% ceiling.
+
+**Cost.** A box drawn off the lattice, a stair's hatching or a label's disc on an edge can read as ink, and the recipe corrects it. A door box not centred between two lengths of its wall is missed and asserted by an edge correction. The trace takes about 11 s on that plan without the option and 13 s with it.

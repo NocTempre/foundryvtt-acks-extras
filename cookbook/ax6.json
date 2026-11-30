@@ -22757,6 +22757,453 @@
           "units": "ft",
           "pixels": 70
         },
+        "walls": {
+          "mode": "grid",
+          "threshold": 95,
+          "partitions": {
+            "within": [
+              75,
+              132,
+              570,
+              759.6
+            ]
+          },
+          "corrections": [
+            {
+              "cell": [
+                0,
+                12
+              ],
+              "is": "solid"
+            },
+            {
+              "cell": [
+                0,
+                18
+              ],
+              "is": "solid"
+            },
+            {
+              "cell": [
+                0,
+                39
+              ],
+              "is": "solid"
+            },
+            {
+              "cell": [
+                0,
+                55
+              ],
+              "is": "solid"
+            },
+            {
+              "cell": [
+                0,
+                56
+              ],
+              "is": "solid"
+            },
+            {
+              "cell": [
+                17,
+                10
+              ],
+              "is": "open"
+            },
+            {
+              "cell": [
+                30,
+                10
+              ],
+              "is": "open"
+            },
+            {
+              "cell": [
+                14,
+                14
+              ],
+              "is": "open"
+            },
+            {
+              "cell": [
+                14,
+                15
+              ],
+              "is": "open"
+            },
+            {
+              "edge": [
+                20,
+                12,
+                "n"
+              ],
+              "is": "secret"
+            },
+            {
+              "edge": [
+                20,
+                14,
+                "n"
+              ],
+              "is": "secret"
+            },
+            {
+              "cell": [
+                20,
+                12
+              ],
+              "is": "open"
+            },
+            {
+              "cell": [
+                20,
+                13
+              ],
+              "is": "open"
+            },
+            {
+              "edge": [
+                27,
+                12,
+                "n"
+              ],
+              "is": "secret"
+            },
+            {
+              "edge": [
+                27,
+                14,
+                "n"
+              ],
+              "is": "secret"
+            },
+            {
+              "cell": [
+                27,
+                12
+              ],
+              "is": "open"
+            },
+            {
+              "cell": [
+                27,
+                13
+              ],
+              "is": "open"
+            },
+            {
+              "cell": [
+                21,
+                10
+              ],
+              "is": "secret"
+            },
+            {
+              "cell": [
+                26,
+                10
+              ],
+              "is": "secret"
+            },
+            {
+              "cell": [
+                15,
+                25
+              ],
+              "is": "secret"
+            },
+            {
+              "cell": [
+                32,
+                25
+              ],
+              "is": "secret"
+            },
+            {
+              "cell": [
+                16,
+                39
+              ],
+              "is": "secret"
+            },
+            {
+              "cell": [
+                16,
+                25
+              ],
+              "is": "open"
+            },
+            {
+              "cell": [
+                31,
+                25
+              ],
+              "is": "open"
+            },
+            {
+              "cell": [
+                16,
+                38
+              ],
+              "is": "open"
+            },
+            {
+              "edge": [
+                15,
+                10,
+                "w"
+              ],
+              "is": "secret"
+            },
+            {
+              "cell": [
+                15,
+                10
+              ],
+              "is": "open"
+            },
+            {
+              "edge": [
+                34,
+                10,
+                "w"
+              ],
+              "is": "secret"
+            },
+            {
+              "cell": [
+                33,
+                10
+              ],
+              "is": "open"
+            },
+            {
+              "edge": [
+                17,
+                28,
+                "n"
+              ],
+              "is": "secret"
+            },
+            {
+              "cell": [
+                17,
+                28
+              ],
+              "is": "open"
+            },
+            {
+              "edge": [
+                30,
+                28,
+                "n"
+              ],
+              "is": "secret"
+            },
+            {
+              "cell": [
+                30,
+                28
+              ],
+              "is": "open"
+            },
+            {
+              "edge": [
+                10,
+                32,
+                "n"
+              ],
+              "is": "secret"
+            },
+            {
+              "cell": [
+                10,
+                32
+              ],
+              "is": "open"
+            },
+            {
+              "edge": [
+                33,
+                32,
+                "n"
+              ],
+              "is": "secret"
+            },
+            {
+              "cell": [
+                33,
+                32
+              ],
+              "is": "open"
+            },
+            {
+              "edge": [
+                3,
+                35,
+                "n"
+              ],
+              "is": "secret"
+            },
+            {
+              "cell": [
+                3,
+                35
+              ],
+              "is": "open"
+            },
+            {
+              "edge": [
+                10,
+                36,
+                "n"
+              ],
+              "is": "secret"
+            },
+            {
+              "cell": [
+                10,
+                35
+              ],
+              "is": "open"
+            },
+            {
+              "edge": [
+                41,
+                35,
+                "w"
+              ],
+              "is": "secret"
+            },
+            {
+              "cell": [
+                40,
+                35
+              ],
+              "is": "open"
+            },
+            {
+              "edge": [
+                30,
+                37,
+                "n"
+              ],
+              "is": "secret"
+            },
+            {
+              "cell": [
+                30,
+                37
+              ],
+              "is": "open"
+            },
+            {
+              "edge": [
+                10,
+                42,
+                "n"
+              ],
+              "is": "secret"
+            },
+            {
+              "cell": [
+                10,
+                42
+              ],
+              "is": "open"
+            },
+            {
+              "edge": [
+                4,
+                45,
+                "n"
+              ],
+              "is": "secret"
+            },
+            {
+              "cell": [
+                4,
+                44
+              ],
+              "is": "open"
+            },
+            {
+              "edge": [
+                17,
+                23,
+                "n"
+              ],
+              "is": "secret"
+            },
+            {
+              "cell": [
+                17,
+                22
+              ],
+              "is": "open"
+            },
+            {
+              "edge": [
+                30,
+                23,
+                "n"
+              ],
+              "is": "secret"
+            },
+            {
+              "cell": [
+                30,
+                22
+              ],
+              "is": "open"
+            },
+            {
+              "edge": [
+                12,
+                31,
+                "w"
+              ],
+              "is": "secret"
+            },
+            {
+              "edge": [
+                43,
+                39,
+                "w"
+              ],
+              "is": "secret"
+            },
+            {
+              "cell": [
+                17,
+                30
+              ],
+              "is": "open"
+            },
+            {
+              "cell": [
+                18,
+                31
+              ],
+              "is": "open"
+            },
+            {
+              "cell": [
+                17,
+                20
+              ],
+              "is": "open"
+            },
+            {
+              "cell": [
+                36,
+                46
+              ],
+              "is": "open"
+            }
+          ]
+        },
         "places": [
           {
             "id": "ax6.areaA1",
