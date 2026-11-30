@@ -32,6 +32,7 @@ import { lairChanceOf } from "../lib/group-encounter-logic.mjs";
 import { makeEncounter } from "../lib/group-encounter.mjs";
 import { ANIMAL_TRAINING } from "../lib/data/animal-data.mjs";
 import { FRAME_CLASS, FRAME_LANG_PREFIX, FRAME_VIEW_ACTIONS, FrameMixin } from "../lib/frame.mjs";
+import { SecretsMixin, seesSecrets } from "../lib/secrets.mjs";
 import { SAVE_KEYS, saveCells, hpCell, num, sheetFlag } from "../lib/frame-model.mjs";
 import { statblockColumns, rollRows, attackReading, attackRowOf, hdRating, bodyFormIcon, moveReading, sensesReading, feet, derivationTips } from "./statblock.mjs";
 import { bodyFormView } from "./body-forms.mjs";
@@ -184,7 +185,7 @@ const linkUuid = (link) => String(link ?? "").match(/@UUID\[([^\]]+)\]/)?.[1] ??
  * @param {typeof foundry.applications.api.ApplicationV2} Base  The system's monster sheet class.
  */
 export function createFullMonsterSheet(Base) {
-  return class FullMonsterSheet extends FrameMixin(Base) {
+  return class FullMonsterSheet extends SecretsMixin(FrameMixin(Base)) {
     static DEFAULT_OPTIONS = {
       // no-scroll: this sheet scrolls at its PART root, not at `.window-content`.
       // The shared contract would move the scroller onto `.window-content`, which
@@ -292,15 +293,15 @@ export function createFullMonsterSheet(Base) {
       context.reachStrip = reachStripFor(actor);
       // Enrich the entry-prose fields the same way core enriches biography.
       // The raw value still drives editing; the enriched HTML is the display.
-      // `relativeTo` resolves relative @UUID links; secrets stay hidden from
-      // a non-owner.
+      // `relativeTo` resolves relative @UUID links; secrets are read by the
+      // Judge only, as the system's own sheets read them.
       const TE = foundry.applications.ux.TextEditor.implementation;
       const desc = extras.description ?? {};
       context.enrichedDesc = Object.fromEntries(
         await Promise.all(
           ["appearance", "combat", "ecology", "encounterText", "lore", "notes"].map(async (k) => [
             k,
-            await TE.enrichHTML(desc[k] ?? "", { relativeTo: actor, secrets: actor.isOwner }),
+            await TE.enrichHTML(desc[k] ?? "", { relativeTo: actor, secrets: seesSecrets() }),
           ]),
         ),
       );

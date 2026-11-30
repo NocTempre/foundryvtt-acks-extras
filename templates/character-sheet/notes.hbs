@@ -8,7 +8,7 @@
   {{#if nt.editing}}
   <prose-mirror class="acks-extras-frame__editor" name="system.details.notes" value="{{nt.notesSource}}" toggled data-document-uuid="{{actor.uuid}}">{{{nt.notesHTML}}}</prose-mirror>
   {{else}}
-  <div class="acks-extras-frame__description acks-prose">{{{nt.notesHTML}}}</div>
+  <div class="acks-extras-frame__description acks-prose" data-secret-field="system.details.notes">{{{nt.notesHTML}}}</div>
   {{#unless nt.notesSource}}<div class="acks-extras-frame__hint">{{localize "ACKS-CHARACTER.notes.empty"}}</div>{{/unless}}
   {{/if}}
 

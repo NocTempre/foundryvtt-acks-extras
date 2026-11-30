@@ -24,7 +24,7 @@ import { unset } from "../lib/util.mjs";
 import { weaponBaseDamage } from "../lib/damage-type.mjs";
 import { isMissingRow } from "../lib/tables.mjs";
 import { skipDialogFor } from "../lib/roll-dialog.mjs";
-import { trueIdentityOf, disguisePatch, revealPatch } from "./disguise-logic.mjs";
+import { trueIdentityOf, disguisePatch, revealPatch, maskDescription } from "./disguise-logic.mjs";
 
 function notify(key, data) {
   const full = `ACKS-EQUIPMENT.action.${key}`;
@@ -676,6 +676,11 @@ export async function scavengeItem(item, { roll } = {}) {
  * Disguising an already disguised item first puts back every field the old
  * apparent identity masked, so a field the new one leaves blank shows its true
  * value again instead of the previous mask's.
+ *
+ * The description is the one field that is not copied into the flag: the
+ * apparent text is written in front of the true text, which sits inside a core
+ * Secret block (`disguise-logic.mjs` `maskDescription`). `apparent.description`
+ * left out keeps the description as it stands.
  * @param {Item} item
  * @param {{name?,cost?,damage?,ac?,description?,img?}} apparent
  */
@@ -684,8 +689,12 @@ export async function disguiseItem(item, apparent = {}) {
   const existing = item.getFlag?.(MODULE_ID, ITEM_FLAGS.DISGUISE);
   const truth = existing?.true ?? trueIdentityOf(item);
   const restore = existing?.true ? revealPatch(item.type, existing) : {};
-  await item.update?.({ ...restore, ...disguisePatch(item.type, apparent, truth) });
-  await item.setFlag?.(MODULE_ID, ITEM_FLAGS.DISGUISE, { true: truth, apparent });
+  const { description: text, ...stored } = apparent;
+  const { description, secret } = maskDescription(item.system?.description ?? "", text, existing);
+  const update = { ...restore, ...disguisePatch(item.type, stored, truth) };
+  if (description !== undefined) update["system.description"] = description;
+  await item.update?.(update);
+  await item.setFlag?.(MODULE_ID, ITEM_FLAGS.DISGUISE, { true: truth, apparent: stored, secret });
 }
 
 /**
@@ -693,7 +702,7 @@ export async function disguiseItem(item, apparent = {}) {
  * dropped item's art and description survive a typed touch-up). A blank value
  * is stored as `null`, which every mask guard reads as "this field is not
  * masked" and which survives the flag merge that an omitted key would not. An
- * item not yet disguised takes a blank description: a typed disguise has no
+ * item not yet disguised takes a blank apparent text: a typed disguise has no
  * dropped text, and the true text must not show under a false name.
  * @param {Item} item
  * @param {{name?,cost?,damage?,ac?,description?,img?}} change only the fields being edited
@@ -711,12 +720,14 @@ export async function setApparent(item, change = {}) {
  *
  * Restores only the fields the disguise actually masked, so a field it never
  * wrote keeps the owner's later edits; the guards live beside the masking
- * ones in `disguise-logic.mjs` (`revealPatch`).
+ * ones in `disguise-logic.mjs` (`revealPatch`). The description comes back as
+ * the Secret block's inner HTML, and stays as it is where the Judge deleted
+ * the block.
  */
 export async function revealItem(item) {
   const d = item?.getFlag?.(MODULE_ID, ITEM_FLAGS.DISGUISE);
   if (!d?.true) return;
-  await item.update?.(revealPatch(item.type, d));
+  await item.update?.(revealPatch(item.type, d, item.system?.description ?? ""));
   await item.unsetFlag?.(MODULE_ID, ITEM_FLAGS.DISGUISE);
 }
 

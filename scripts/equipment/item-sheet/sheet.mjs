@@ -45,6 +45,7 @@ import { bindScene, unbindScene, updateFromExploration, chartScene } from "./cha
 import { splitOne, restack, canSplit, splitFromOf } from "./stack.mjs";
 import { ACCEPT_KINDS } from "./accept-kinds.mjs";
 import { PicksMixin, spendPicks } from "../../lib/picks.mjs";
+import { SecretsMixin, seesSecrets, stripSecrets } from "../../lib/secrets.mjs";
 import { mayWriteCeremony, readItemState, resetItemDamage, setItemImplementLevel } from "../../magic/ceremony-state.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -59,11 +60,11 @@ export const ITEM_SHEET_TEMPLATES = Object.freeze([
 ].map((n) => `${T}/${n}.hbs`));
 
 const loc = makeLoc(LANG);
-const enrich = (html, item) =>
-  foundry.applications.ux.TextEditor.implementation.enrichHTML(html ?? "", { relativeTo: item, secrets: item.isOwner });
+const enrich = (html, item, secrets) =>
+  foundry.applications.ux.TextEditor.implementation.enrichHTML(html ?? "", { relativeTo: item, secrets });
 
 /** The item sheet shared by every kind of gear. */
-export default class AcksItemSheet extends PicksMixin(HandlebarsApplicationMixin(ItemSheetV2)) {
+export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApplicationMixin(ItemSheetV2))) {
   static DEFAULT_OPTIONS = {
     // no-scroll: this sheet scrolls at its PART root, not at `.window-content`.
     // The shared contract would move the scroller onto `.window-content`, which
@@ -206,12 +207,15 @@ export default class AcksItemSheet extends PicksMixin(HandlebarsApplicationMixin
     const context = await super._prepareContext(options);
     const item = this.item;
     const gm = game.user.isGM;
-    const disguise = item.getFlag(MODULE_ID, ITEM_FLAGS.DISGUISE);
-    const [descriptionHTML, trueDescriptionHTML] = await Promise.all([
-      enrich(item.system?.description, item),
-      gm && disguise?.true ? enrich(disguise.true.description, item) : Promise.resolve(""),
+    const disguised = !!item.getFlag(MODULE_ID, ITEM_FLAGS.DISGUISE);
+    // A Judge reads the Secret blocks (with core's Reveal); a seat looking as a player does, and the
+    // disguise's mask box, read the description with every unrevealed block removed.
+    const showSecrets = seesSecrets() && !this.#ui.previewAsPlayer;
+    const [descriptionHTML, apparentDescriptionHTML] = await Promise.all([
+      enrich(item.system?.description, item, showSecrets),
+      gm && disguised ? enrich(item.system?.description, item, false) : Promise.resolve(""),
     ]);
-    const snap = snapshotItem(item, { gm, descriptionHTML, trueDescriptionHTML, redraw: this });
+    const snap = snapshotItem(item, { gm, descriptionHTML, apparentDescriptionHTML, redraw: this });
     const model = buildItemSheetModel(snap, {
       isGM: gm,
       editable: this.isEditable,
@@ -230,7 +234,6 @@ export default class AcksItemSheet extends PicksMixin(HandlebarsApplicationMixin
       // Form paths the band binds to: the true name when a Judge looks at a
       // disguised item, the document's otherwise.
       namePath: model.band.nameMasked ? `flags.${MODULE_ID}.${ITEM_FLAGS.DISGUISE}.true.name` : "name",
-      descriptionPath: model.band.nameMasked ? `flags.${MODULE_ID}.${ITEM_FLAGS.DISGUISE}.true.description` : "system.description",
       containerPath: `flags.${MODULE_ID}.${ITEM_FLAGS.CONTAINER}`,
       capacityPath: `flags.${MODULE_ID}.gear.capacity`,
       provisionPath: `flags.${MODULE_ID}.provision`,
@@ -494,7 +497,7 @@ export default class AcksItemSheet extends PicksMixin(HandlebarsApplicationMixin
           name: dropped.name,
           img: dropped.img,
           cost: dropped.system?.cost,
-          description: dropped.system?.description ?? "",
+          description: stripSecrets(dropped.system?.description),
           damage: dropped.system?.damage?.base?.formula,
           ac: dropped.system?.ac?.value,
         });

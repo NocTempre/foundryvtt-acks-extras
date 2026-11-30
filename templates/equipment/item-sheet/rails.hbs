@@ -66,10 +66,11 @@
 <div class="acks-extras-item-sheet__prose">
   <div class="acks-extras-item-sheet__prose-body">
     {{#if editing}}
-    <prose-mirror class="acks-extras-item-sheet__editor" name="{{descriptionPath}}" value="{{descriptionSource}}" toggled
+    <prose-mirror class="acks-extras-item-sheet__editor" name="system.description" value="{{descriptionSource}}" toggled
                   data-document-uuid="{{item.uuid}}">{{{description}}}</prose-mirror>
     {{else}}
-    <div class="acks-extras-item-sheet__description acks-prose">{{{description}}}</div>
+    {{!-- The Judge's Reveal on a Secret block writes this field (lib/secrets.mjs SecretsMixin). --}}
+    <div class="acks-extras-item-sheet__description acks-prose" data-secret-field="system.description">{{{description}}}</div>
     {{/if}}
     {{#if tags.length}}
     <div class="acks-tag-group">

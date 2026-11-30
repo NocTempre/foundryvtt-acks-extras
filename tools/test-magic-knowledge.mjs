@@ -30,6 +30,7 @@ const { buildItemSheetModel } = await import("../scripts/equipment/item-sheet/vi
 const { magicSnapshotOf } = await import("../scripts/equipment/item-sheet/snapshot.mjs");
 const { disguiseData, disguisePatch, revealPatch } = await import("../scripts/equipment/disguise-logic.mjs");
 const { disguiseItem, revealItem, isDisguised } = await import("../scripts/equipment/actions.mjs");
+const { stripSecrets, secretInner } = await import("../scripts/lib/secrets.mjs");
 const { revealOnIdentify } = await import("../scripts/markets/engine/identify-reveal.mjs");
 const { METHODS } = await import("../scripts/markets/engine/identify.mjs");
 
@@ -445,22 +446,25 @@ await test("it masks the fields and stores the truth under the disguise flag", (
   assert.equal(out.img, "icons/svg/dagger.svg");
   assert.equal(out.system.cost, 7);
   assert.equal(out.system.damage.base.formula, "1d6");
-  assert.equal(out.system.description, "<p>Plain.</p>");
-  assert.deepEqual(out.flags["acks-extras"].disguise.true, {
-    name: "Test Blade", img: "icons/svg/sword.svg", cost: 500, damage: "1d8+1", ac: 0, description: "<p>True.</p>",
-  });
-  assert.deepEqual(out.flags["acks-extras"].disguise.apparent, apparent);
+  const flag = out.flags["acks-extras"].disguise;
+  assert.equal(stripSecrets(out.system.description), "<p>Plain.</p>");
+  assert.equal(secretInner(out.system.description, flag.secret), "<p>True.</p>");
+  assert.deepEqual(flag.true, { name: "Test Blade", img: "icons/svg/sword.svg", cost: 500, damage: "1d8+1", ac: 0 });
+  const { description: _text, ...stored } = apparent;
+  assert.deepEqual(flag.apparent, stored);
 });
 
 await test("it writes the same flag shape and fields disguiseItem writes", async () => {
   const doc = mockItem({ name: "Test Blade", system: { cost: 500, description: "<p>True.</p>", damage: { base: { formula: "1d8+1" } } } });
   await disguiseItem(doc, apparent);
-  const out = disguiseData({ ...weaponSource(), flags: {} }, apparent);
-  assert.deepEqual(doc.flags["acks-extras"].disguise, out.flags["acks-extras"].disguise);
+  const out = disguiseData({ ...weaponSource(), flags: {} }, apparent, () => "secret-FIXED");
+  const written = doc.flags["acks-extras"].disguise;
+  assert.deepEqual({ ...written, secret: null }, { ...out.flags["acks-extras"].disguise, secret: null });
+  assert.match(written.secret, /^secret-[A-Za-z0-9]{16}$/);
   assert.equal(doc.name, out.name);
   assert.equal(doc.system.cost, out.system.cost);
   assert.equal(doc.system.damage.base.formula, out.system.damage.base.formula);
-  assert.equal(doc.system.description, out.system.description);
+  assert.equal(doc.system.description.replace(written.secret, "secret-FIXED"), out.system.description);
 });
 
 await test("armour masks AC and a weapon's damage is left alone by an armour disguise", () => {

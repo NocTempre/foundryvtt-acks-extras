@@ -604,10 +604,12 @@ export function effectsConcealed(item, { gm }) {
 /**
  * Read the item.
  * @param {Item} item
- * @param {{gm:boolean, descriptionHTML?:string, trueDescriptionHTML?:string, redraw?: object}} opts
+ * @param {{gm:boolean, descriptionHTML?:string, apparentDescriptionHTML?:string, redraw?: object}} opts
+ *   `descriptionHTML` is what this seat reads of the description (a Judge's with its Secret blocks);
+ *   `apparentDescriptionHTML` is what a player reads of it, the disguise's mask box
  *   `redraw` is the window re-rendered when a variation the layers read loads
  */
-export function snapshotItem(item, { gm = false, descriptionHTML = "", trueDescriptionHTML = "", redraw = null } = {}) {
+export function snapshotItem(item, { gm = false, descriptionHTML = "", apparentDescriptionHTML = "", redraw = null } = {}) {
   const library = layerLibrary(item, redraw);
   const actor = item.parent ?? null;
   const baseType = itemBaseType(item);
@@ -672,11 +674,9 @@ export function snapshotItem(item, { gm = false, descriptionHTML = "", trueDescr
       enabled: !!item.getFlag(MODULE_ID, SHEET_FLAGS.DISGUISABLE),
       active: isDisguised(item),
       trueName: disguise?.true?.name ?? item.name,
-      trueDescription: trueDescriptionHTML,
-      trueDescriptionSource: disguise?.true?.description ?? "",
       trueCost: disguise?.true?.cost ?? null,
       apparentName: item.name,
-      apparentDescription: descriptionHTML,
+      apparentDescription: apparentDescriptionHTML,
       apparentImg: item.img,
       // The typed fields' stored values (blank where the mask leaves a field
       // alone) and the true figures a blank one shows.

@@ -30,6 +30,7 @@ import { ITEM_TYPE } from "./vocab.mjs";
 import { ANIMAL_TRAINING } from "./data/animal-data.mjs";
 import { signed } from "./frame-model.mjs";
 import { blankLoyaltyCite } from "./score-bounds.mjs";
+import { seesSecrets, stripSecrets } from "./secrets.mjs";
 import { STAR_FLAG, shownDamageBonus, stones, hdText, withMod, throwFigure, rankLine, saveTargets, savesLine, appearingSides, oneLine, starredRows, casterSlots } from "./follower-card-model.mjs";
 
 export { STAR_FLAG };
@@ -214,8 +215,8 @@ export async function followerCardContext(actor, { editable = false, interactive
       id: i.id,
       name: i.name,
       rollable: !!i.system?.roll,
-      hasText: !!i.system?.description,
-      line: oneLine(i.system?.description),
+      hasText: !!stripSecrets(i.system?.description),
+      line: oneLine(stripSecrets(i.system?.description)),
       starred: starred.includes(i.id),
     }));
   // Coin is gear like the rest: a purse that holds anything is listed, always
@@ -235,7 +236,7 @@ export async function followerCardContext(actor, { editable = false, interactive
   for (const s of items.filter((i) => i.type === ITEM_TYPE.spell)) {
     const lvl = String(num(s.system?.lvl, 1));
     if (!byLevel.has(lvl)) byLevel.set(lvl, []);
-    byLevel.get(lvl).push({ id: s.id, name: s.name, hasText: !!s.system?.description });
+    byLevel.get(lvl).push({ id: s.id, name: s.name, hasText: !!stripSecrets(s.system?.description) });
   }
   const spellRows = [...byLevel.entries()]
     .sort((a, b) => Number(a[0]) - Number(b[0]))
@@ -325,7 +326,7 @@ export async function followerCardContext(actor, { editable = false, interactive
   // `value`). Both branches render HTML that core stored as HTML.
   ctx.notesHTML = await foundry.applications.ux.TextEditor.implementation.enrichHTML(notes, {
     relativeTo: actor,
-    secrets: !!actor?.isOwner,
+    secrets: seesSecrets(),
   });
 
   // LEVEL / HD — class level where declared, else Hit Dice. `levelPath` null

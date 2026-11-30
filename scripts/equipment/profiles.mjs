@@ -25,6 +25,7 @@ import { ownDamageType } from "../lib/damage-type.mjs";
 import { SLOT, slug, nameKeys, ITEM_TYPE, retrievalAccess } from "../lib/vocab.mjs";
 import { weaponRow, weaponKeys, keyForName, weaponFocusGroup, weaponThrowsAsAnyone } from "../lib/weapons.mjs";
 import { splitDamage, joinDamage, damageFormulaOf } from "./properties.mjs";
+import { stripSecrets } from "../lib/secrets.mjs";
 
 /* -------------------------------------------- */
 /*  Armour classification                        */
@@ -144,10 +145,11 @@ function stoneNumber(text) {
  * The weight of equipment a harness relieves its wearer of, as the item's own
  * name or description states it — the sentence that says what may be ignored,
  * in stone — or null when the item does not say, which leaves it to the Judge
- * on the item's sheet.
+ * on the item's sheet. The description is read without its unrevealed Secret
+ * blocks, here and in the two readers below: a hidden text drives no figure.
  */
 function reliefStated(item) {
-  const text = `${item?.name ?? ""} ${item?.system?.description ?? ""}`;
+  const text = `${item?.name ?? ""} ${stripSecrets(item?.system?.description)}`;
   const m = /\bignores?\s+(\d+(?:\.\d+)?(?:\s*\/\s*\d+)?)\s*stones?\b/i.exec(text);
   return m ? stoneNumber(m[1]) : null;
 }
@@ -160,7 +162,7 @@ function reliefStated(item) {
  * one counts as its own weight and needs no figure.
  */
 function loadedStated(item) {
-  const text = String(item?.system?.description ?? "").replace(/<[^>]*>/g, " ");
+  const text = stripSecrets(item?.system?.description).replace(/<[^>]*>/g, " ");
   const m = /\bwith\b[^.]*?\bcounts?\s+as\s+(\d+)\s+items?\b/i.exec(text);
   return m ? Number(m[1]) : null;
 }
@@ -172,7 +174,7 @@ function loadedStated(item) {
  * system's rate until a Judge types one on its sheet.
  */
 export function perStoneStated(item) {
-  const text = `${item?.name ?? ""} ${item?.system?.description ?? ""}`;
+  const text = `${item?.name ?? ""} ${stripSecrets(item?.system?.description)}`;
   // The stone may stand bare ("per stone"), under an article, or under a number.
   const m = /(\d[\d,]*)\s+(?:\w+\s+)?(?:coins?|pieces?)\s+(?:equals?|weighs?|makes?|to|per)\s+(?:(?:(\d+(?:\.\d+)?(?:\s*\/\s*\d+)?)|an?|one|the)\s*)?stones?\b/i.exec(text);
   if (!m) return null;

@@ -30,6 +30,7 @@ import { buildFrameModel, nextAcMode, partyMenuModel, castMenuModel, castTracker
 import { rollInventory, rollById } from "./rolls.mjs";
 import { buildEquipmentTab, takeFromPile, movesForPiles, pileReachKey } from "./tabs/equipment.mjs";
 import { PicksMixin } from "../lib/picks.mjs";
+import { SecretsMixin, seesSecrets } from "../lib/secrets.mjs";
 import { companionSlots, openCompanionPicker, releaseCompanion } from "../abilities/companions.mjs";
 import { buildStatsTab } from "./tabs/stats.mjs";
 import { buildClassTab } from "./tabs/class.mjs";
@@ -126,7 +127,7 @@ const PARTY_TOKEN_KEYS = Object.freeze(["actorId", "actorLink", "name", "texture
 /** A movement figure in its mode's unit: feet for the round and turn scales, miles for the day. */
 const moveFigure = (modeKey, value) => (MOVE_MODES.find((m) => m.key === modeKey)?.unit === "perDay" ? `${value} mi` : `${value}′`);
 const enrich = (html, actor) =>
-  foundry.applications.ux.TextEditor.implementation.enrichHTML(html ?? "", { relativeTo: actor, secrets: actor.isOwner });
+  foundry.applications.ux.TextEditor.implementation.enrichHTML(html ?? "", { relativeTo: actor, secrets: seesSecrets() });
 /** `data-*` attributes for a cell or the band's glyph, rendered raw by the partial. */
 /** A cast tracker cell's tooltip, which is also its accessible name. */
 const trackerTip = (t) =>
@@ -135,7 +136,7 @@ const trackerTip = (t) =>
 const attr = (o) =>Object.entries(o).map(([k, v]) => `data-${k}="${foundry.utils.escapeHTML(String(v))}"`).join(" ");
 
 /** The ACKS character sheet: the window the file header describes, registered as the default for `character`. */
-export class AcksCharacterSheet extends FrameMixin(PicksMixin(HandlebarsApplicationMixin(ActorSheetV2))) {
+export class AcksCharacterSheet extends SecretsMixin(FrameMixin(PicksMixin(HandlebarsApplicationMixin(ActorSheetV2)))) {
   static DEFAULT_OPTIONS = {
     // no-scroll: this sheet scrolls at its PART root, not at `.window-content`.
     // The shared contract would move the scroller onto `.window-content`, which

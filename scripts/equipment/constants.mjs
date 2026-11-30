@@ -156,7 +156,7 @@ export const ITEM_FLAGS = Object.freeze({
   WORN_HAND: "hand", // set by paper-doll normalization: "main" | "off" | "mainOff"
   GRIP: "grip", // player's chosen grip for a versatile weapon: "auto" | "1h" | "2h"
   SPELLBOOK: "spellbook", // {spells:[{name,lvl}]} — a book recording spell formulae
-  DISGUISE: "disguise", // {true:{name,img,cost,damage,ac,description}, apparent} — GM apparent-identity mask
+  DISGUISE: "disguise", // {true:{name,img,cost,damage,ac}, apparent:{name,img,cost,damage,ac}, secret} — GM apparent-identity mask; `secret` is the id of the description's Secret block
 });
 
 /** Actor-level flags this module owns. */

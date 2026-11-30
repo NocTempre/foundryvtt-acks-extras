@@ -14,7 +14,7 @@
  *   currency   {perStone, declared, system} | null — how many make a stone
  *   wear       wearable, worn, wornSlot, slotGuess, favorite (bool|null), split
  *   magic      {is, aura, identified, known?, detected?, cursed?, curseKnown?, curseShown?}  disguise {enabled, active, trueName,
- *              trueDescription, trueCost, apparentName}
+ *              trueCost, apparentName, apparentDescription}
  *   named      {given, trueName, revealed, unlocked, total, cats[], by} | null
  *   container  {holds, capacityStone, capacityStated, capacityTip, load6, cap6, locked, lockMod, quality,
  *              keys[], fragile, jammed, accepts[], refusal, contents[], canSee} | null
@@ -424,8 +424,8 @@ export function buildItemSheetModel(snap, viewer = {}) {
       rightPads: Array.from({ length: rightPads }),
       editor: editorCells,
     },
-    description: maskedForJudge ? dis.trueDescription : snap.description,
-    descriptionSource: maskedForJudge ? dis.trueDescriptionSource : snap.descriptionSource,
+    description: snap.description,
+    descriptionSource: snap.descriptionSource,
     tags: snap.tags ?? [],
     rolls: {
       groups: groups.map((g) => ({

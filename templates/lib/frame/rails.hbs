@@ -34,7 +34,7 @@
     <prose-mirror class="acks-extras-frame__editor" name="{{art.proseField}}" value="{{art.proseSource}}" toggled
                   data-document-uuid="{{actor.uuid}}">{{{art.prose}}}</prose-mirror>
     {{else}}
-    <div class="acks-extras-frame__description acks-prose">{{{art.prose}}}</div>
+    <div class="acks-extras-frame__description acks-prose" data-secret-field="{{art.proseField}}">{{{art.prose}}}</div>
     {{/if}}
     {{#if art.tags.length}}
     <div class="acks-tag-group">
