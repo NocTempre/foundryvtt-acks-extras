@@ -376,7 +376,9 @@ export const errataIdsOf = (markdown) =>
  * monster and is read off an npc row only, with the one value "character".
  * `meta.gateToll` switches the market a record binds to the toll of its
  * city's own gate, and is read off a market record only, with the one value
- * "city".
+ * "city". `meta.edition` marks a class row as printed in an earlier edition
+ * (the one value "acks1") and `meta.convertedBy` names the cookbook id of its
+ * ACKS II conversion, which may have no row; both belong on a class row only.
  */
 export function rowMetaProblems(e) {
   const out = [];
@@ -393,6 +395,15 @@ export function rowMetaProblems(e) {
   if (meta.gateToll !== undefined) {
     if (e.kind !== "kind.marketRecord") out.push(`${id}: meta.gateToll belongs on a market record only`);
     else if (meta.gateToll !== "city") out.push(`${id}: meta.gateToll ${JSON.stringify(meta.gateToll)} is not a gate toll a record switches to (city)`);
+  }
+  if (meta.edition !== undefined) {
+    if (e.kind !== "kind.class") out.push(`${id}: meta.edition belongs on a class row only`);
+    else if (meta.edition !== "acks1") out.push(`${id}: meta.edition ${JSON.stringify(meta.edition)} is not an edition a class is printed in (acks1)`);
+  }
+  if (meta.convertedBy !== undefined) {
+    // The conversion's row need not exist: a Judge's own guide supplies it at import.
+    if (meta.edition !== "acks1") out.push(`${id}: meta.convertedBy belongs on a class row whose meta.edition is acks1`);
+    else if (typeof meta.convertedBy !== "string" || !/^def\.class\.[A-Za-z0-9]+$/.test(meta.convertedBy)) out.push(`${id}: meta.convertedBy is the cookbook id of the ACKS II conversion (def.class.<name>)`);
   }
   return out;
 }

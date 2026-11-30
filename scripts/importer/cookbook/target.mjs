@@ -1149,6 +1149,9 @@ const GROUP_SHELF = {
   vehicle: "Vehicles",
 };
 
+/** Sub-shelf of the classes shelf for a class printed in an earlier edition (`meta.edition`). */
+const EDITION_SHELF = { acks1: "ACKS I" };
+
 /**
  * Alphabet bands for a shelf whose source is a flat alphabetical list (the JJ
  * class powers declare no taxonomy).
@@ -1178,6 +1181,8 @@ function itemShelfPath(id) {
   }
   // Class powers have no authored grouping: file by letter.
   if (shelf === "Class Powers") return [shelf, letterBand(entry?.name ?? "")];
+  // A class printed in an earlier edition sits in a sub-shelf of its own.
+  if (shelf === "Classes") return [shelf, EDITION_SHELF[entry?.meta?.edition] ?? null];
   return [shelf, GROUP_SHELF[entry?.meta?.group] ?? null];
 }
 

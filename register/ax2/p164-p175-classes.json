@@ -1,0 +1,242 @@
+[
+  {
+    "id": "def.class.elvenCultist",
+    "icon": "icons/sundries/flags/banner-flag-skull-red.webp",
+    "kind": "kind.class",
+    "book": "ax2",
+    "name": "Elven Cultist",
+    "pages": [164, 165, 166, 167, 168],
+    "anchor": { "label": "Prime Requisites:" },
+    "meta": { "category": "class", "edition": "acks1", "convertedBy": "def.class.elvenCultist2" },
+    "class": {
+      "key": "elvenCultist",
+      "race": "elf",
+      "factored": true,
+      "chassis": { "saves": "", "attack": "" },
+      "abilitiesLadder": "abilities",
+      "tables": {
+        "progression": {
+          "title": "Cultist Level Progression",
+          "page": 165,
+          "left": 50,
+          "cellGap": 4,
+          "wrapped": true,
+          "labelHeader": "Level",
+          "cols": [
+            { "key": "xp", "header": "Experience" },
+            { "key": "title", "header": "Title" },
+            { "key": "hd", "header": "Hit Dice" },
+            { "key": "abilities", "header": "Abilities" },
+            { "key": "s1", "header": "1", "pattern": "intDash" },
+            { "key": "s2", "header": "2", "pattern": "intDash" },
+            { "key": "s3", "header": "3", "pattern": "intDash" },
+            { "key": "s4", "header": "4", "pattern": "intDash" },
+            { "key": "s5", "header": "5", "pattern": "intDash" }
+          ]
+        },
+        "savesTable": {
+          "title": "Elven Cultist (Cleric) Saving Throws",
+          "page": 167,
+          "left": 50,
+          "cellGap": 4,
+          "band": true,
+          "labelHeader": "Level",
+          "cols": [
+            { "key": "paralysis", "header": "Petrification", "pattern": "intDash" },
+            { "key": "death", "header": "Poison", "pattern": "intDash" },
+            { "key": "blast", "header": "Blast", "pattern": "intDash" },
+            { "key": "implements", "header": "Staffs", "pattern": "intDash" },
+            { "key": "spells", "header": "Spells", "pattern": "intDash" }
+          ]
+        },
+        "attackTable": {
+          "title": "Elven Cultist Attack Throws",
+          "page": 168,
+          "left": 80,
+          "band": true,
+          "labelHeader": "Level",
+          "cols": [{ "key": "attackThrow", "header": "Attack Throw", "pattern": "intDash" }]
+        }
+      },
+      "profList": { "label": "Elven Cultist Proficiency List:", "page": 168 },
+      "casting": [{ "key": "divine", "label": "Divine", "kind": "vancian", "repertoire": "order" }]
+    }
+  },
+  {
+    "id": "def.class.elvenHierophant",
+    "icon": "icons/sundries/flags/banner-flag-white-mountain.webp",
+    "kind": "kind.class",
+    "book": "ax2",
+    "name": "Elven Hierophant",
+    "pages": [168, 169, 170, 171],
+    "anchor": { "label": "Prime Requisites:" },
+    "meta": { "category": "class", "edition": "acks1", "convertedBy": "def.class.elvenHierophant2" },
+    "class": {
+      "key": "elvenHierophant",
+      "race": "elf",
+      "factored": true,
+      "chassis": { "saves": "", "attack": "" },
+      "abilitiesLadder": "abilities",
+      "tables": {
+        "progression": {
+          "title": "Elven Hierophant Level Progression",
+          "page": 169,
+          "left": 50,
+          "cellGap": 4,
+          "labelHeader": "Level",
+          "cols": [
+            { "key": "xp", "header": "Experience" },
+            { "key": "title", "header": "Title" },
+            { "key": "hd", "header": "Hit Dice" },
+            { "key": "abilities", "header": "Abilities" }
+          ]
+        },
+        "slots": {
+          "title": "Arcane Spell Progression",
+          "page": 169,
+          "left": 50,
+          "cellGap": 4,
+          "fullWidth": true,
+          "labelHeader": "Level",
+          "cols": [
+            { "key": "a1", "header": "1", "pattern": "intDash", "occurrence": 1 },
+            { "key": "a2", "header": "2", "pattern": "intDash", "occurrence": 1 },
+            { "key": "a3", "header": "3", "pattern": "intDash", "occurrence": 1 },
+            { "key": "a4", "header": "4", "pattern": "intDash", "occurrence": 1 },
+            { "key": "a5", "header": "5", "pattern": "intDash", "occurrence": 1 },
+            { "key": "a6", "header": "6", "pattern": "intDash", "occurrence": 1 },
+            { "key": "d1", "header": "1", "pattern": "intDash", "occurrence": 2 },
+            { "key": "d2", "header": "2", "pattern": "intDash", "occurrence": 2 },
+            { "key": "d3", "header": "3", "pattern": "intDash", "occurrence": 2 },
+            { "key": "d4", "header": "4", "pattern": "intDash", "occurrence": 2 },
+            { "key": "d5", "header": "5", "pattern": "intDash", "occurrence": 2 }
+          ]
+        },
+        "attackSaves": {
+          "title": "Elven Hierophant (Mage) Attack and Saving Throws",
+          "page": 170,
+          "left": 36,
+          "band": true,
+          "labelHeader": "Level",
+          "cols": [
+            { "key": "paralysis", "header": "Petrification", "pattern": "intDash" },
+            { "key": "death", "header": "Poison", "pattern": "intDash" },
+            { "key": "blast", "header": "Blast", "pattern": "intDash" },
+            { "key": "implements", "header": "Staffs", "pattern": "intDash" },
+            { "key": "spells", "header": "Spells", "pattern": "intDash" },
+            { "key": "attackThrow", "header": "Attack Throws", "pattern": "intDash" }
+          ]
+        }
+      },
+      "profList": { "label": "Elven Hierophant Proficiency List:", "page": 170, "continues": { "page": 171, "col": 0 } },
+      "casting": [
+        { "key": "arcane", "label": "Arcane", "kind": "vancian", "repertoire": "arcaneInt" },
+        { "key": "divine", "label": "Divine", "kind": "vancian", "repertoire": "order" }
+      ]
+    }
+  },
+  {
+    "id": "def.class.elvenWarlord",
+    "icon": "icons/sundries/flags/banner-blue.webp",
+    "kind": "kind.class",
+    "book": "ax2",
+    "name": "Elven Warlord",
+    "pages": [171, 172],
+    "anchor": { "label": "Prime Requisites:" },
+    "meta": { "category": "class", "edition": "acks1", "convertedBy": "def.class.elvenWarlord2" },
+    "class": {
+      "key": "elvenWarlord",
+      "race": "elf",
+      "factored": true,
+      "chassis": { "saves": "", "attack": "" },
+      "abilitiesLadder": "abilities",
+      "tables": {
+        "progression": {
+          "title": "Elven Warlord Level Progression",
+          "page": 171,
+          "left": 50,
+          "cellGap": 4,
+          "labelHeader": "Level",
+          "cols": [
+            { "key": "xp", "header": "Experience" },
+            { "key": "title", "header": "Title" },
+            { "key": "hd", "header": "Hit Dice" },
+            { "key": "damageBonus", "header": "Damage Bonus" },
+            { "key": "abilities", "header": "Abilities" }
+          ]
+        },
+        "attackSaves": {
+          "title": "Elven Hierophant (Mage) Attack and Saving Throws",
+          "page": 172,
+          "left": 36,
+          "band": true,
+          "labelHeader": "Level",
+          "cols": [
+            { "key": "paralysis", "header": "Petrification", "pattern": "intDash" },
+            { "key": "death", "header": "Poison", "pattern": "intDash" },
+            { "key": "blast", "header": "Blast", "pattern": "intDash" },
+            { "key": "implements", "header": "Staffs", "pattern": "intDash" },
+            { "key": "spells", "header": "Spells", "pattern": "intDash" },
+            { "key": "attackThrow", "header": "Attack Throws", "pattern": "intDash" }
+          ]
+        }
+      },
+      "profList": { "label": "Elven Warlord Proficiency List:", "page": 172 }
+    }
+  },
+  {
+    "id": "def.class.elvenWizard",
+    "icon": "icons/sundries/flags/banner-green.webp",
+    "kind": "kind.class",
+    "book": "ax2",
+    "name": "Elven Wizard",
+    "pages": [172, 173, 174, 175],
+    "anchor": { "label": "Prime Requisite:" },
+    "meta": { "category": "class", "edition": "acks1", "convertedBy": "def.class.elvenWizard2" },
+    "class": {
+      "key": "elvenWizard",
+      "race": "elf",
+      "factored": true,
+      "chassis": { "saves": "", "attack": "" },
+      "abilitiesLadder": "abilities",
+      "tables": {
+        "progression": {
+          "title": "Elven Wizard Level Progression",
+          "page": 173,
+          "left": 50,
+          "cellGap": 4,
+          "labelHeader": "Level",
+          "cols": [
+            { "key": "xp", "header": "Experience" },
+            { "key": "title", "header": "Title" },
+            { "key": "hd", "header": "Hit Dice" },
+            { "key": "abilities", "header": "Abilities" },
+            { "key": "s1", "header": "1", "pattern": "intDash" },
+            { "key": "s2", "header": "2", "pattern": "intDash" },
+            { "key": "s3", "header": "3", "pattern": "intDash" },
+            { "key": "s4", "header": "4", "pattern": "intDash" },
+            { "key": "s5", "header": "5", "pattern": "intDash" },
+            { "key": "s6", "header": "6", "pattern": "intDash" }
+          ]
+        },
+        "attackSaves": {
+          "title": "Elven Wizard Attack and Saving Throws",
+          "page": 175,
+          "left": 36,
+          "band": true,
+          "labelHeader": "Level",
+          "cols": [
+            { "key": "paralysis", "header": "Petrification", "pattern": "intDash" },
+            { "key": "death", "header": "Poison", "pattern": "intDash" },
+            { "key": "blast", "header": "Blast", "pattern": "intDash" },
+            { "key": "implements", "header": "Staffs", "pattern": "intDash" },
+            { "key": "spells", "header": "Spells", "pattern": "intDash" },
+            { "key": "attackThrow", "header": "Attack Throws", "pattern": "intDash" }
+          ]
+        }
+      },
+      "profList": { "label": "Elven Wizard Proficiency List:", "page": 175 },
+      "casting": [{ "key": "arcane", "label": "Arcane", "kind": "vancian", "repertoire": "arcaneInt" }]
+    }
+  }
+]

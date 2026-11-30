@@ -144,6 +144,8 @@
   "ACKS-CLASSES.sheet.unresolvedHint": "Names the import could not match to any ability. Drop the right ability onto the list above and remove the name here.",
   "ACKS-CLASSES.sheet.keyHint": "The id other documents use to find this class and its ladders. Leave it blank and the ladders are published to nothing.",
   "ACKS-CLASSES.sheet.keyMissing": "This class has ladders but no Key, so no ability or tradition can read them. Set a Key in the header.",
+  "ACKS-CLASSES.sheet.siblingAcks1": "ACKS I version",
+  "ACKS-CLASSES.sheet.siblingAcks2": "ACKS II version",
   "ACKS-CLASSES.sheet.ladderKeyHint": "A ladder is read by its key. The keys damageBonus, meleeDamageBonus, missileDamageBonus and electedDamageBonus are applied as the damage bonus; any other key is read by abilities, skills and casting traditions that name it.",
   "ACKS-CLASSES.sheet.ctl.add": "Add {what}",
   "ACKS-CLASSES.sheet.ctl.remove": "Remove {what}",
@@ -1072,11 +1074,11 @@
   "ACKS-LIB.group.purse": "Purse",
   "ACKS-LIB.group.purseEmpty": "No coin. Pay lands here, and coin dropped on the sheet joins it.",
   "ACKS-LIB.group.categoryLabel": "Category",
-  "ACKS-LIB.group.troopType": "Troop type",
-  "ACKS-LIB.group.morale": "Morale",
   "ACKS-LIB.group.employer": "Employer",
   "ACKS-LIB.group.employerNone": "None",
   "ACKS-LIB.group.employerTip": "The character who pays this unit's wages. A unit with no employer is billed to no one.",
+  "ACKS-LIB.group.troopType": "Troop type",
+  "ACKS-LIB.group.morale": "Morale",
   "ACKS-LIB.group.loyalty": "Loyalty",
   "ACKS-LIB.group.fellInBattle": "fell in battle",
   "ACKS-LIB.group.warn.invariant": "This group has more living records than its headcount — a hand-edit left it inconsistent. Raise the living count or remove records.",
@@ -7103,8 +7105,6 @@
     "context": {
       "openFull": "Open Full Monster Sheet"
     },
-    "kits": {
-      "how": { "hand": "given by hand", "roll": "drawn at random" },
     "wage": {
       "row": { "line": "Wage: {gp} gp a month each", "blank": "Wage: —" },
       "tip": {
@@ -7114,6 +7114,8 @@
       },
       "noCite": "no page reference"
     },
+    "kits": {
+      "how": { "hand": "given by hand", "roll": "drawn at random" },
       "row": {
         "none": "No kit",
         "given": "Kit: {name}",
@@ -7163,9 +7165,9 @@
         "scopeGroup": "The whole group",
         "scopeStack": "One stack",
         "scopeBody": "One body",
+        "scopeOfficer": "The officer",
         "whichStack": "Which stack",
         "whichBody": "Which body",
-        "scopeOfficer": "The officer",
         "newBody": "A new individual from the stack",
         "tools": "Tool",
         "toolRandom": "Pick at random",
@@ -7201,9 +7203,9 @@
         "items": "{n} items",
         "open": "Open",
         "suitsOpen": "What it suits…",
+        "notUnits": "not when the unit's kind is {units}",
         "takeOff": "Take off the given kit",
         "takeOffLine": "{name} comes off: what it gave goes, and nothing else does.",
-        "notUnits": "not when the unit's kind is {units}",
         "empty": "No kit in the library to show. Kits come from the Items sidebar and the kit compendia.",
         "itemsTip": "{n} items: {kinds}. Read from the kit's own contents."
       },
@@ -7215,9 +7217,9 @@
         "off": "{stack} loses {kit}",
         "stats": "Armour class, attacks, damage and movement follow the kit's stat changes",
         "keeps": "Bodies with a kit of their own keep it",
+        "officer": "{name}: things only, no figures change",
         "bodiesTip": "Counted from the stack's own headcount."
       },
-        "officer": "{name}: things only, no figures change",
       "foot": {
         "random": "Nothing is given until Draw kits is pressed.",
         "choose": "Nothing is rolled.",
@@ -10394,6 +10396,7 @@
   "ACKS-IMPORTER.ui.cookbookAllConfirm": "Import {n} monsters from {book} into the \"{pack}\" compendium? Each one reads your connected PDF, so this takes a few minutes.",
   "ACKS-IMPORTER.ui.cookbookAllConfirmSkip": "{skipped} already in this world will be skipped.",
   "ACKS-IMPORTER.ui.classTraining": "{class} Combat Training",
+  "ACKS-IMPORTER.ui.classEditionName.acks1": "{name} (ACKS I)",
   "ACKS-IMPORTER.ui.cookbookAllPresent": "All {n} monsters from this book are already imported — nothing to do.",
   "ACKS-IMPORTER.ui.cookbookDone": "{done}/{picked} imported into the \"{pack}\" compendium (details in console).",
   "ACKS-IMPORTER.ui.cookbookSkipped": "{skipped} skipped as already imported.",
@@ -13508,9 +13511,6 @@
   "ACKS-LIB.org.undo.pressTip": "Bring back the rows, their groups, the minted actors and the linked actors this Delete took, with the same ids. Gone when the page is reloaded.",
   "ACKS-LIB.org.undo.dismiss": "Dismiss the undo strip",
   "ACKS-LIB.org.undo.dismissTip": "Hide this strip. The delete stays.",
-  "ACKS-LIB.org.refused.undoFailed": "Undo stopped before the chart was written: a document could not be re-created, so the chart was left as it is.",
-  "ACKS-LIB.org.remove.title": "Remove {name} from this chart?",
-  "ACKS-LIB.org.remove.askTop": "<strong>{name}</strong> leaves this chart. The {n} rows under it stay on the chart and move up to the top: {names}. No actor is deleted.",
   "ACKS-LIB.org.undo.started": "Chart started",
   "ACKS-LIB.org.undo.startedPressLabel": "Undo the chart start",
   "ACKS-LIB.org.undo.startedPressTip": "Move the stacks back into this group and remove the groups and cards the start made. A group that is not empty, or that you may not delete, stays with its card. Gone when the page is reloaded.",
@@ -13519,6 +13519,9 @@
   "ACKS-LIB.org.start.label": "Start chart",
   "ACKS-LIB.org.start.tip": "List this group on a chart. Each stack becomes a card with a group of its own; a single stack stays here.",
   "ACKS-LIB.org.refused.noStart": "Nothing was started: this group already has a chart, is listed on one, or holds no stack.",
+  "ACKS-LIB.org.refused.undoFailed": "Undo stopped before the chart was written: a document could not be re-created, so the chart was left as it is.",
+  "ACKS-LIB.org.remove.title": "Remove {name} from this chart?",
+  "ACKS-LIB.org.remove.askTop": "<strong>{name}</strong> leaves this chart. The {n} rows under it stay on the chart and move up to the top: {names}. No actor is deleted.",
   "ACKS-LIB.org.remove.askUnder": "<strong>{name}</strong> leaves this chart. The {n} rows under it stay on the chart and move up under {under}: {names}. No actor is deleted.",
   "ACKS-LIB.org.remove.countTip": "Rows directly beneath this one, counted from the chart now.",
   "ACKS-LIB.org.remove.press": "Remove from chart",

@@ -72,8 +72,8 @@ const isAwardableByName = (entry) => !NON_ABILITY_KINDS.has(entry?.kind) && entr
  * carries it as a row with `hash` and an empty surface, which `tokenizeProfs`
  * tests against the words a cell opens with.
  *
- * @returns {{byKey: Map<string, {ref: string, name: string, ambiguous: boolean}>,
- *           byPrintKey: Map<string, {ref: string, name: string, ambiguous: boolean}>,
+ * @returns {{byKey: Map<string, {ref: string, name: string, ambiguous: boolean, ids: string[]}>,
+ *           byPrintKey: Map<string, {ref: string, name: string, ambiguous: boolean, ids: string[]}>,
  *           menu: Array<{surface: string, name: string, ref: string, alias: boolean, hash?: string}>}}
  *   `byKey` is keyed by folded surface; `menu` is ordered longest SURFACE first
  *   (never longest name — a three-letter alias must not sort as if it were the
@@ -110,14 +110,14 @@ export function abilitySurfaceIndex(entries = null) {
   for (const [key, held] of candidates) {
     const ids = [...held.ids];
     const ref = ids.length === 1 ? ids[0] : byCategory(ids);
-    byKey.set(key, { ref, name: held.name, ambiguous: ids.length > 1 });
+    byKey.set(key, { ref, name: held.name, ambiguous: ids.length > 1, ids });
     menu.push({ surface: held.surface, name: held.name, ref, alias: held.alias });
   }
   const byPrintKey = new Map();
   for (const [hash, held] of keyedCandidates) {
     const ids = [...held.ids];
     const ref = ids.length === 1 ? ids[0] : byCategory(ids);
-    byPrintKey.set(hash, { ref, name: held.name, ambiguous: ids.length > 1 });
+    byPrintKey.set(hash, { ref, name: held.name, ambiguous: ids.length > 1, ids });
     menu.push({ surface: "", hash, name: held.name, ref, alias: false });
   }
   menu.sort((a, b) => b.surface.length - a.surface.length);
@@ -913,6 +913,50 @@ export function awardCopies(award, body) {
 }
 
 /**
+ * A class name carrying the edition it is printed in ("Name (ACKS I)"), so a
+ * class printed in two editions holds two documents a name can tell apart. A
+ * class with no edition keeps its name.
+ */
+export function editionName(name, edition) {
+  if (!edition) return name;
+  const i18n = globalThis.game?.i18n;
+  return i18n?.format ? i18n.format(`${LANG_PREFIX}.ui.classEditionName.${edition}`, { name }) : `${name} (${edition})`;
+}
+
+/** A class key carrying its edition (`-acks1`), the id its tables and a sibling document are told apart by. */
+export const editionKey = (key, edition) => (edition ? `${key}-${edition}` : key);
+
+/**
+ * The awards a progression's abilities column names. Each comma-separated
+ * name is one award at its rung's level: a fixed grant of the library power it
+ * names whole (parenthetical included), else a name-only award, which a sheet
+ * lists and a grant skips. A power wins over a same-named proficiency; a name
+ * two powers carry is never guessed at: it stays name-only and the note says
+ * so.
+ * @param {{values: Array<{atLevel: number, text: string}>}|undefined} ladder the abilities column
+ * @param {{byKey: Map<string, {ids: string[]}>, byPrintKey: Map<string, {ids: string[]}>}} surfaces `abilitySurfaceIndex`
+ */
+export function abilityAwards(ladder, surfaces) {
+  const out = [];
+  for (const rung of ladder?.values ?? []) {
+    for (const printed of splitList(rung.text)) {
+      if (/^[-–—]$/.test(printed)) continue;
+      const hit = surfaces.byKey.get(slug(printed)) ?? surfaces.byPrintKey.get(printKey(printed));
+      const powers = (hit?.ids ?? []).filter((x) => x.startsWith("def.power."));
+      const ref = powers.length === 1 ? powers[0] : "";
+      out.push({
+        atLevel: rung.atLevel,
+        kind: "fixed",
+        ref,
+        name: ref ? "" : capFirst(printed),
+        note: powers.length > 1 ? "several powers carry this name" : "",
+      });
+    }
+  }
+  return out;
+}
+
+/**
  * Bind one executed class entry to `acks-extras.class` item data. Everything
  * numeric or listed comes from `node`, the reader's own book; an import never
  * calls this with a null node (`readForImport` passes the entry over).
@@ -930,6 +974,7 @@ export function bindClass(
 ) {
   const cite = entry.cite ?? "";
   const f = node?.fields ?? {};
+  const edition = entry.meta?.edition ?? "";
   // Body fields arrive one per page (`body61`) or one per page-column
   // (`body61c0`, `body61c1`) — emission order is reading order either way.
   const bodyParts = Object.entries(f)
@@ -944,38 +989,49 @@ export function bindClass(
   const levels = [];
   const ladderMap = new Map(); // colKey → rungs
   const slotRowsBy = {}; // s: single tradition; a/d: a two-tradition class's pair
+  // Slot columns: s1..s6 (single tradition) or a1..a6 / d1..d6 (a
+  // two-tradition class's arcane and divine groups); any other non-fixed
+  // column of a progression row is a named ladder.
+  const pushSlots = (level, cells) => {
+    const perPrefix = { s: {}, a: {}, d: {} };
+    const any = { s: false, a: false, d: false };
+    for (const [key, cell] of Object.entries(cells)) {
+      const slotMatch = /^([sad])([1-6])$/.exec(key);
+      const n = slotMatch ? intFrom(cell) : null;
+      if (n == null) continue;
+      perPrefix[slotMatch[1]][`s${slotMatch[2]}`] = n;
+      any[slotMatch[1]] = true;
+    }
+    for (const p of ["s", "a", "d"]) {
+      if (any[p]) (slotRowsBy[p] ??= []).push({ atLevel: level, ...perPrefix[p] });
+    }
+  };
   for (const row of f.progression?.rows ?? []) {
     const level = intFrom(row.label);
     if (level == null) continue;
+    // A level past the page's printed maximum whose experience the page does
+    // not print is open only to a state outside the class; it is no rung.
+    if (typeof f.maximumLevel === "number" && level > f.maximumLevel && intFrom(row.cells.xp) == null) continue;
     levels.push({
       level,
       xp: intFrom(row.cells.xp),
       title: capFirst(row.cells.title),
       hd: String(row.cells.hd ?? "").replace(/\*/g, "").trim(),
     });
-    // Slot columns: s1..s6 (single tradition) or a1..a6 / d1..d6 (a
-    // two-tradition class's arcane and divine groups); any other non-fixed
-    // column is a named ladder.
-    const perPrefix = { s: {}, a: {}, d: {} };
-    const any = { s: false, a: false, d: false };
     for (const [key, cell] of Object.entries(row.cells)) {
-      const slotMatch = /^([sad])([1-6])$/.exec(key);
-      if (slotMatch) {
-        const n = intFrom(cell);
-        if (n != null) {
-          perPrefix[slotMatch[1]][`s${slotMatch[2]}`] = n;
-          any[slotMatch[1]] = true;
-        }
-        continue;
-      }
-      if (FIXED_COLS.has(key)) continue;
+      if (/^[sad][1-6]$/.test(key) || FIXED_COLS.has(key)) continue;
       const rungs = ladderMap.get(key) ?? [];
       rungs.push({ atLevel: level, value: intFrom(cell), text: String(cell).trim() });
       ladderMap.set(key, rungs);
     }
-    for (const p of ["s", "a", "d"]) {
-      if (any[p]) (slotRowsBy[p] ??= []).push({ atLevel: level, ...perPrefix[p] });
-    }
+    pushSlots(level, row.cells);
+  }
+  // A class whose spell slots are printed in a table of their own reads them
+  // from its rows, read as the progression's slot columns are, at the levels
+  // the class has.
+  for (const row of f.slots?.rows ?? []) {
+    const level = intFrom(row.label);
+    if (level != null && levels.some((r) => r.level === level)) pushSlots(level, row.cells);
   }
   // A standalone skill-progression table contributes its columns as ladders
   // keyed by column.
@@ -1093,7 +1149,7 @@ export function bindClass(
   const unresolvedProfs = [];
   // A capture can fuse the label ("ProficiencyList:"), so the strip tolerates
   // missing inter-word space.
-  const listText = String(f.profList ?? "").replace(/^.*?Proficiency\s*List:\s*/i, "");
+  const listText = [String(f.profList ?? "").replace(/^.*?Proficiency\s*List:\s*/i, ""), String(f.profListMore ?? "")].join(" ");
   for (const name of splitList(listText)) {
     const bare = name.replace(/\([^)]*\)/g, "");
     const hit = surfaces.byKey.get(slug(bare)) ?? surfaces.byPrintKey.get(printKey(bare));
@@ -1141,6 +1197,11 @@ export function bindClass(
       note,
     }));
   });
+
+  // What each level grants, where the page prints it as a column of the
+  // progression: the same names the ladder holds, each one an award too.
+  const abilities = entry.abilitiesLadder ? abilityAwards(ladders.find((l) => l.key === entry.abilitiesLadder), surfaces) : [];
+  if (abilities.length) awards.push(...abilities);
 
   // Grid row when the RR grid knows the class; otherwise the schedule parsed
   // from the spread's own Proficiency Progression prose.
@@ -1237,11 +1298,13 @@ export function bindClass(
   });
 
   return {
-    name: printedNameOf(node, entry.name), // the class heading's read name, else the entry's label
+    // The class heading's read name, else the entry's label; a class printed in
+    // an earlier edition carries that edition in its name.
+    name: editionName(printedNameOf(node, entry.name), edition),
     type: CLASS_ITEM_TYPE,
     ...(entry.icon ? { img: entry.icon } : {}),
     system: {
-      key: entry.meta?.key ?? slug(entry.name),
+      key: editionKey(entry.meta?.key ?? slug(entry.name), edition),
       source: { book: entry.book ?? "rr", cite, ref: id },
       description: entryText(node, id, cite),
       requirements,
@@ -1279,7 +1342,12 @@ export function bindClass(
     ...(training ? { effects: [trainingEffect(entry, training)] } : {}),
     flags: {
       [MODULE_ID]: {
-        cookbook: { id, cite, ...bookStamp(entry.book) },
+        cookbook: {
+          id, cite, ...bookStamp(entry.book),
+          // The edition a class is printed in and the cookbook id of its
+          // sibling in the other edition, which the class sheet links to.
+          ...(edition ? { edition, ...(entry.meta?.convertedBy ? { sibling: entry.meta.convertedBy } : {}) } : {}),
+        },
         // Which race these tongues belong to — declared, or the runin's own
         // subject. Kept so a sibling can lend its list to a class whose page
         // does not parse, and so the race document is brought in step.

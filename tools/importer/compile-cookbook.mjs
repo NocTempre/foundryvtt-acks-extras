@@ -4667,8 +4667,10 @@ async function compileClass(doc, entry, kindRow) {
   };
   const joinRow = (row) => row.map((i) => i.str).join("");
   // The gap, in points, under which two runs glue into one cell: the book's
-  // declared `typography.cellGap`, else the family's.
-  const cellGap = REGISTRY[entry.book]?.typography?.cellGap ?? 6;
+  // declared `typography.cellGap`, else the family's; a table that sets its
+  // own `cellGap` (right-aligned figures set close to the cell beside them)
+  // overrides it for that table.
+  const bookCellGap = REGISTRY[entry.book]?.typography?.cellGap ?? 6;
   const rebuildCells = (row, gap = 3) => {
     const cells = [];
     for (const it of row) {
@@ -4734,6 +4736,7 @@ async function compileClass(doc, entry, kindRow) {
   }
 
   for (const { tname, t, tpd, tablePage, titleX0, titleY } of located) {
+    const cellGap = t.cellGap ?? bookCellGap;
     // Everything left of the table (the class prose column, interleaved
     // headings) shares the same y-bands — clip to the table's own x-region,
     // anchored on where its title starts. A sibling table printed to the
@@ -4746,7 +4749,7 @@ async function compileClass(doc, entry, kindRow) {
       .reduce((min, o) => Math.min(min, o.titleX0), Infinity);
     const clipX1 = Math.min(tpd.width - 45, rightSibling - 10);
     const rowsAt = (xMax) =>
-      lineRows(tpd.items.filter((i) => i.h >= 7 && i.str.trim() && i.x >= titleX0 - 12 && i.x <= xMax));
+      lineRows(tpd.items.filter((i) => i.h >= 7 && i.str.trim() && i.x >= (t.left ?? titleX0 - 12) && i.x <= xMax));
     let rows = rowsAt(clipX1);
     let titleIdx = rows.findIndex((r) => fold(joinRow(r)).includes(fold(t.title)));
 
@@ -4936,6 +4939,10 @@ async function compileClass(doc, entry, kindRow) {
         // mistaken for data; skipping it keeps the row it marks (the Rebuking
         // grid's last row is the one that is asterisked).
         if (dataRows.length && rebuildCells(r, cellGap).length <= 1 && /^[*†‡]$/.test(firstRaw)) continue;
+        // A table that wraps a cell over two printed lines (`wrapped`) has a line
+        // under a row that opens no row of its own: it belongs to the row above
+        // while it sits within a wrap of it.
+        if (t.wrapped && dataRows.length && !isDataFirst(firstRaw, r) && r[0].y - dataRows[dataRows.length - 1][0].y <= 8) continue;
         if (!isDataFirst(firstRaw, r) || !dataShaped(r)) break;
         if (dataRows.length && r[0].y - dataRows[dataRows.length - 1][0].y > 20) break;
         dataRows.push(r);
@@ -4946,7 +4953,9 @@ async function compileClass(doc, entry, kindRow) {
     // A narrow table beside a prose column collects the prose into its rows,
     // so the walk breaks on the first interleaved line. The declared headers
     // say how wide the table really is — re-clip to their extent and re-walk.
-    if (!t.colsFromHeader) {
+    // A table that spans its page (`fullWidth`), whose repeated headers a
+    // match by name cannot place, is never re-clipped.
+    if (!t.colsFromHeader && !t.fullWidth) {
       const matchedXs = (t.cols ?? [])
         .map(
           (c) =>
@@ -5078,8 +5087,20 @@ async function compileClass(doc, entry, kindRow) {
     });
     const labelIdx = wanted.findIndex((w) => w.key === "__label");
     const labelSpan = spanOf(labelIdx);
-    const y0 = dataRows[0][0].y - 4;
-    const y1 = dataRows[dataRows.length - 1][0].y + 5;
+    // A wrapped cell's lines sit above and below its row's label, so the box
+    // reaches a wrap's distance past the first and last label.
+    const wrapPad = t.wrapped ? 6 : 0;
+    const y0 = dataRows[0][0].y - 4 - wrapPad;
+    const y1 = dataRows[dataRows.length - 1][0].y + 5 + wrapPad;
+    // One y-band per label row, cut midway between neighbouring labels, so a
+    // wrapped cell's lines read with the row they wrap around.
+    const labelYs = dataRows.map((r) => r[0].y);
+    const rowBands = t.wrapped
+      ? labelYs.map((y, i) => ({
+          y0: i === 0 ? y0 : (labelYs[i - 1] + y) / 2,
+          y1: i === labelYs.length - 1 ? y1 : (y + labelYs[i + 1]) / 2 - 0.01,
+        }))
+      : null;
     const gridCols = wanted
       .map((w, i) => ({ w, i }))
       .filter(({ w }) => w.key !== "__label")
@@ -5091,6 +5112,7 @@ async function compileClass(doc, entry, kindRow) {
       label: labelSpan,
       cols: gridCols,
       gapMin: 2,
+      ...(rowBands ? { rowBands } : {}),
       // Where the column HEADERS sit, for a table whose columns are the scale
       // it is read at. The runtime reads what they say out of the seat's own
       // book, so no printed level, and no count of them, is authored or shipped
@@ -5236,22 +5258,25 @@ async function compileClass(doc, entry, kindRow) {
       // page) ends in that column's opening block: from the body top to the
       // first break in the list's pitch.
       const cont = spec.profList.continues;
-      if (cont && cont.page !== pPage) {
-        warn(`${entry.id}: proficiency-list continuation must sit on the label's page p.${pPage}`);
-      } else if (cont) {
-        const ccols = assists.pageColumns?.[cont.page] ?? pcols;
+      if (cont) {
+        // On the label's own page the opening block joins the list's boxes; on
+        // the page the list turns over to, it is a field of its own
+        // (`profListMore`) the binder reads after the first.
+        const cpd = cont.page === pPage ? ppd : await pageItems(doc, cont.page);
+        const ccols = assists.pageColumns?.[cont.page] ?? (cont.page === pPage ? pcols : defColumns(cpd).filter((x, i, a) => i === 0 || x - a[i - 1] >= 150));
         const tx0 = ccols[cont.col] - 6;
-        const tx1 = ccols[cont.col + 1] ? ccols[cont.col + 1] - 6 : ppd.width;
-        const top = ppd.typography?.bodyTop ?? MM_BODY_TOP;
+        const tx1 = ccols[cont.col + 1] ? ccols[cont.col + 1] - 6 : cpd.width;
+        const top = cpd.typography?.bodyTop ?? MM_BODY_TOP;
         let end = null;
-        for (const i of ppd.items
+        for (const i of cpd.items
           .filter((i) => i.x >= tx0 && i.x <= tx1 && i.y > top && i.h < HEADING_MIN_H && i.str.trim())
           .sort((a, b) => a.y - b.y)) {
           if (end != null && i.y - end > listPitch) break;
           end = i.y;
         }
         if (end == null) warn(`${entry.id}: proficiency-list continuation p.${cont.page} column ${cont.col} holds no line`);
-        else boxes.push({ x0: tx0, x1: tx1, y0: top, y1: end + 8 });
+        else if (cont.page === pPage) boxes.push({ x0: tx0, x1: tx1, y0: top, y1: end + 8 });
+        else fields.profListMore = withFixes({ op: "value", page: cont.page, box: { x0: tx0, x1: tx1, y0: top, y1: end + 8 }, pattern: "raw" }, cpd, null, null);
       }
       // Through `withFixes`: a list whose lines carry no trailing space welds
       // a name broken over a line turn ("Fighting" + "Style Specialization")
@@ -5468,6 +5493,9 @@ async function compileClass(doc, entry, kindRow) {
     // than a text table: patterns the binder reads the reader's body with.
     ...(spec.proseLevels ? { proseLevels: spec.proseLevels } : {}),
     ...(spec.damageBonus ? { damageBonus: spec.damageBonus } : {}),
+    // The progression column whose cells name what a level grants: the binder
+    // reads each as awards (`abilityAwards`).
+    ...(spec.abilitiesLadder ? { abilitiesLadder: spec.abilitiesLadder } : {}),
     // The class's allocation under the JJ class-creation procedure, where the
     // book prints a build's results but not its experience in text: the
     // binder prices it against the world's builder tables.

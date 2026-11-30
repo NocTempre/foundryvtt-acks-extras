@@ -615,8 +615,9 @@ What each book still owes, in the order it is worth doing:
 - **AX2 whole.** Its keyed places, chapter notes (pp. 7-24), two characters
   and plan pins are read. Unread: the timeline (the lower half of p. 8 and pp.
   9-10, a table whose date labels and event lines sit in separate columns),
-  33 items on p. 8 and 6 on p. 18 that no note's flow reaches,
-  and the class appendix on pp. 163-175.
+  33 items on p. 8 and 6 on p. 18 that no note's flow reaches; in the class
+  appendix (pp. 164-175), the cult and college powers, each class's weapon and
+  armour training, and the ACKS II conversions.
 - **AX2's five items that ACKS II holds under another name** are rows nobody
   builds (the 2026-10-17 pair rule), and no register holds an item pair yet.
   The page's hash and the ACKS II row it reads as: `1mzkfo` to `tt.item952`,
@@ -640,8 +641,7 @@ What each book still owes, in the order it is worth doing:
   the likely reader; until one reads it the table would ship unused. The last
   pair is the one to reopen if its tradition and level are judged too far from
   the page's.
-  the items on pp. 132-142, the spells on pp. 155-162 and the class
-  appendix on pp. 163-175.
+  the items on pp. 132-142 and the spells on pp. 155-162.
 - **Dungeon maps,** what is left of them. AX4's four plates are scenes with pins
   and links; walls on its p. 27 hall are not built, because the page is a
   freehand sketch the stroke tracer reads as its drawn vines and not its outline.

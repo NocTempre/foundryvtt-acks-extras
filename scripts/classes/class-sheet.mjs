@@ -19,7 +19,7 @@ import { MODULE_ID, LANG_PREFIX, CHASSIS_KEYS, CASTING_KINDS, REPERTOIRE_KINDS }
 import { pathGroups } from "./paths.mjs";
 import { AWARD_KINDS } from "./class-data.mjs";
 import ClassData from "./class-data.mjs";
-import { classByKey, refName } from "./registry.mjs";
+import { classByKey, redrawClassReaders, refName, refRow } from "./registry.mjs";
 import { setClassTraining } from "./training.mjs";
 import { classTrainingEffect, trainingOf } from "./training-logic.mjs";
 import { armourOptionsFor, bindDropHighlight, confirmRowDelete, openRef, rejectDrop } from "./sheet-helpers.mjs";
@@ -113,6 +113,19 @@ export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) 
     context.xpUnread = !sys.isStub && (sys.levels ?? []).some((r) => r.level > 1 && r.xp == null);
     context.titlesUnread = !sys.isStub && (sys.levels ?? []).length > 0 && sys.levels.every((r) => !r.title);
     context.cite = sys.source?.cite ?? "";
+    // The same class in the other edition, where the library holds it: an
+    // import stamps `cookbook.sibling` with its cookbook id, on the ACKS I
+    // document and on the conversion alike, and the link shows only once that
+    // document is there to open.
+    const cookbook = this.document.getFlag(MODULE_ID, "cookbook");
+    const siblingRow = cookbook?.sibling ? refRow(cookbook.sibling, redrawClassReaders) : null;
+    context.sibling = siblingRow
+      ? {
+          ref: cookbook.sibling,
+          name: siblingRow.name,
+          label: game.i18n.localize(cookbook.edition === "acks1" ? `${LANG_PREFIX}.sheet.siblingAcks2` : `${LANG_PREFIX}.sheet.siblingAcks1`),
+        }
+      : null;
     // The cap field says where its figure came from; a class with no cap
     // leaves the field blank and its tooltip is the class's page reference
     // alone. A builder class's figure is Derive's unless a hand typed over it,
