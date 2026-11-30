@@ -38,6 +38,16 @@ export function roleOfType(specialistType) {
 const whole = (v) => (Number.isInteger(v) ? v : null);
 
 /**
+ * Whether a capability's `command` is one a unit can be given as its officer:
+ * there is one, and it is not a marshal's, who commands no troops of his own
+ * (`leads: false`). The one test the Officer select and the hire's own check
+ * both ask, so neither reads a specialist type.
+ * @param {{leads?: boolean}|null|undefined} command a capability's `command`
+ * @returns {boolean}
+ */
+export const leadsUnit = (command) => !!command && command.leads !== false;
+
+/**
  * A mercenary officer's command: the imported row's level and morale
  * modifier, with his Charisma modifier added where his scores were rolled.
  * His proficiencies are not added: the row already embodies them (RR 171). The
@@ -96,12 +106,12 @@ function characterCommand({ level, chaMod, modifiers, unvalued }, say) {
  * @param {string[]} [facts.unvalued] the powers that name the modifier and carry no figure
  * @param {{rank: number}} [facts.train] his Manual of Arms rank, where one is read
  * @param {(key: string) => string} [say] the label of a module-made part, by its key (`officerRow`, `charisma`, `manualOfArms`)
- * @returns {{command: {level: number|null, moraleBonus: number|null, parts: object[]}|null, train: {types: string[], max: number|null, parts: object[]}}}
+ * @returns {{command: {level: number|null, moraleBonus: number|null, parts: object[], leads?: false}|null, train: {types: string[], max: number|null, parts: object[]}}} a marshal's `command` carries `leads: false` (`leadsUnit`)
  */
 export function capabilityOf(facts = {}, say = (key) => key) {
   let command = null;
   if (facts.kind === "officer") command = officerCommand({ row: facts.row ?? null, chaMod: facts.chaMod ?? null }, say);
-  else if (facts.kind === "marshal") command = { level: null, moraleBonus: null, parts: [] };
+  else if (facts.kind === "marshal") command = { level: null, moraleBonus: null, parts: [], leads: false };
   else if (facts.kind === "character") command = characterCommand({ level: facts.level ?? null, chaMod: facts.chaMod ?? null, modifiers: facts.modifiers, unvalued: facts.unvalued }, say);
   const rank = whole(facts.train?.rank);
   const parts = rank ? [{ label: say("manualOfArms"), value: rank, cite: TRAIN_CITE, counted: true }] : [];

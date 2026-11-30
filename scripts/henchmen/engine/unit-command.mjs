@@ -55,7 +55,7 @@ export function unitCommandLines(group) {
   const employerLevel = employer ? adapter.getLevel(employer) : null;
   const rungs = commandRungs();
   const cite = optCite("wages", "commandCapacity") ?? loc("cite");
-  return commandByLeader(billedGroups(group), { employerLevel }).map((leader) => {
+  return commandByLeader(billedGroups(group), { employerLevel, employerUuid: group.system.unit.employerUuid }).map((leader) => {
     const who = leader.leader ? docOf(leader.leader) : employer;
     return lineOf(leader, { name: who?.name ?? loc(leader.leader ? "officer" : "employer"), rungs, cite });
   });

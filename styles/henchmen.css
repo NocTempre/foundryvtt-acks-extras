@@ -698,7 +698,8 @@
   color: var(--acks-spot);
   text-decoration: underline;
 }
-.acks-henchmen-hire-group .hg-officer {
+.acks-henchmen-hire-group .hg-officer,
+.acks-henchmen-hire-group .hg-company {
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
@@ -706,4 +707,32 @@
 }
 .acks-henchmen-hire-group .hg-officer select {
   width: 100%;
+}
+/* The Company select and the new company's Name share a line, wrapping where the window is narrow; each takes the room it is given. */
+.acks-henchmen-hire-group .hg-company {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.8rem;
+}
+.acks-henchmen-hire-group .hg-company-row {
+  display: flex;
+  flex: 1 1 14rem;
+  align-items: center;
+  gap: 0.4rem;
+}
+.acks-henchmen-hire-group .hg-company-row[hidden] {
+  display: none;
+}
+.acks-henchmen-hire-group .hg-company-row select,
+.acks-henchmen-hire-group .hg-company-row input[type="text"] {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.acks-henchmen-hire-group .hg-note {
+  margin: 0;
+  font-size: var(--acks-fs-fine);
+}
+.acks-henchmen-hire-group .hg-note[hidden] {
+  display: none;
 }

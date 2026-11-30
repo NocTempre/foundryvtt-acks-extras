@@ -1,18 +1,21 @@
-/* global game, foundry, ui */
+/* global game, foundry, ui, fromUuidSync */
 /**
  * "Hire as Group" — assemble a unit from the location's available market and
- * hire it as ONE lib group: pick troop rows (with quantities) and an
+ * hire it onto ONE lib group card: pick the card (a new company, an existing
+ * company, or a platoon card inside one, listed as the faction Join dialog's
+ * Under select lists a chart's rows), troop rows with quantities, and an
  * optional officer, and the engine turns troops into counted merc stacks and
- * links the officer as commander (see engine/hire-group.mjs). Troops = the
- * mercenary rows; officers = the mercOfficer/marshal leader specialists.
+ * makes the officer the card's commander (see engine/hire-group.mjs). Troops =
+ * the mercenary rows; officers = what `troopCapability` says can lead, which
+ * is the employer in person, the employer's hired characters and the market's
+ * officers (a marshal commands no troops of his own and is not offered).
  */
-import { hireAsGroup } from "../engine/hire-group.mjs";
-import { troopCapability } from "../engine/troop-capability.mjs";
+import { companyRows, hireAsGroup, newCompanyName, officerChoices } from "../engine/hire-group.mjs";
 import { pickEmployer } from "./recruit-dialog.mjs";
+import { underOptions } from "../../lib/org-tree-logic.mjs";
 import { elementOf, escape as esc, locOr } from "../../lib/util.mjs";
 
-/** A market row the Officer select offers: one `troopCapability` says can lead a unit, whether or not its figures are imported. */
-const isOfficer = (c) => troopCapability(c).command !== null;
+const loc = (key, data) => (data ? game.i18n.format(`ACKS-HENCHMEN.group.${key}`, data) : game.i18n.localize(`ACKS-HENCHMEN.group.${key}`));
 const isTroop = (c) => c.kind === "mercenary" || !!c.troopType;
 
 /** Localised troop-type name, falling back to the raw key. */
@@ -67,6 +70,46 @@ function wireSteppers(element) {
   });
 }
 
+/**
+ * Wire the Company select to the Name field and to the "Replaces" line: the
+ * name is asked only of a new company, and the line names the officer the
+ * chosen card holds whenever an officer is chosen to take his place. Controls
+ * are told by `name`, never by `instanceof`.
+ * @param {Map<string, string>} officerNames each card's uuid to the name of the officer it holds
+ */
+function wireCompany(element, officerNames) {
+  const root = elementOf(element);
+  if (!root) return;
+  const company = root.querySelector('select[name="company"]');
+  const nameField = root.querySelector(".hg-company-name");
+  const officer = root.querySelector('select[name="officer"]');
+  const note = root.querySelector(".hg-note");
+  const sync = () => {
+    const key = company?.value ?? "";
+    if (nameField) nameField.hidden = !!key;
+    const replaced = key && officer?.value ? officerNames.get(key) : "";
+    if (note) {
+      note.hidden = !replaced;
+      note.textContent = replaced ? loc("officerReplaces", { name: replaced }) : "";
+    }
+  };
+  company?.addEventListener("change", sync);
+  officer?.addEventListener("change", sync);
+  sync();
+}
+
+/** The reason a refused hire is shown under, in the lang file's words where it has them. */
+const reasonText = (code) => locOr(`ACKS-HENCHMEN.group.error.${code}`, code);
+
+/** The officer a select value names, `actor:<uuid>` for a character already hired or `market:<id>` for a market row to hire, else null. */
+function officerOf(value) {
+  const at = String(value ?? "").indexOf(":");
+  if (at < 0) return null;
+  const rest = value.slice(at + 1);
+  if (!rest) return null;
+  return value.slice(0, at) === "actor" ? { actorUuid: rest } : value.slice(0, at) === "market" ? { candidateId: rest } : null;
+}
+
 /** Opens the "Hire as Group" dialog over the troops and officers available at `location`, for an employer the user picks. */
 export async function openHireGroupDialog(location) {
   const employer = await pickEmployer(game.user.character);
@@ -77,8 +120,30 @@ export async function openHireGroupDialog(location) {
     .map((c) => c.toObject?.() ?? c)
     .filter((c) => c.status === "available" && (!c.networkFor || c.networkFor === employer.uuid));
   const troops = available.filter(isTroop);
-  const officers = available.filter(isOfficer);
-  if (!troops.length && !officers.length) return ui.notifications.warn(game.i18n.localize("ACKS-HENCHMEN.group.noneAvailable"));
+  // Only what this seat can use: its own characters, and no one who already leads a card.
+  const choices = officerChoices(employer, available);
+  const hired = choices.hired.filter((a) => a.isOwner);
+  const self = choices.self?.isOwner ? choices.self : null;
+  const officers = choices.market;
+  const rows = companyRows(employer).filter((r) => r.owned);
+  if (!troops.length && !officers.length && !hired.length && !self) return ui.notifications.warn(game.i18n.localize("ACKS-HENCHMEN.group.noneAvailable"));
+
+  // The Company select: a new company first, then every card of the employer's companies as the Under select of a chart's Join dialog lists its rows, the first company chosen where there is one.
+  const companyOptions = underOptions(rows, loc("newCompany"));
+  const firstKey = rows[0]?.key ?? "";
+  const officerNames = new Map(rows.map((r) => [r.key, (r.officerUuid && fromUuidSync(r.officerUuid)?.name) || ""]));
+  const companyBlock = `<div class="hg-company">
+      <div class="hg-company-row">
+        <label for="hg-company-select">${loc("company")}</label>
+        <select id="hg-company-select" name="company" data-tooltip-text="${esc(loc("companyTip"))}">
+          ${companyOptions.map((o) => `<option value="${esc(o.key)}"${o.key === firstKey ? " selected" : ""}>${esc(o.text)}</option>`).join("")}
+        </select>
+      </div>
+      <div class="hg-company-row hg-company-name">
+        <label for="hg-company-name">${loc("companyNameLabel")}</label>
+        <input type="text" id="hg-company-name" name="companyName" value="${esc(newCompanyName(employer))}" maxlength="80" />
+      </div>
+    </div>`;
 
   // Each troop type is a stepper capped at what the market has (0 = not taken).
   const cap = (c) => Math.max(0, Number(c.quantity ?? 1));
@@ -95,18 +160,23 @@ export async function openHireGroupDialog(location) {
       </div>`
     )
     .join("");
-  const officerBlock = officers.length
+  const optionOf = (value, text) => `<option value="${esc(value)}">${esc(text)}</option>`;
+  const officerBlock = self || hired.length || officers.length
     ? `<div class="hg-officer">
-        <label for="hg-officer-select">${game.i18n.localize("ACKS-HENCHMEN.group.officer")}</label>
-        <select id="hg-officer-select" name="officer">
-          <option value="">${game.i18n.localize("ACKS-HENCHMEN.group.noOfficer")}</option>
-          ${officers.map((c) => `<option value="${c.id}">${esc(officerLabel(c))}</option>`).join("")}
+        <label for="hg-officer-select">${loc("officer")}</label>
+        <select id="hg-officer-select" name="officer" data-tooltip-text="${esc(loc("officerTip"))}">
+          <option value="">${loc("noOfficer")}</option>
+          ${self ? optionOf(`actor:${self.uuid}`, loc("officerInPerson", { name: self.name })) : ""}
+          ${hired.length ? `<optgroup label="${esc(loc("officerHired", { name: employer.name }))}">${hired.map((a) => optionOf(`actor:${a.uuid}`, a.name)).join("")}</optgroup>` : ""}
+          ${officers.length ? `<optgroup label="${esc(loc("officerMarket"))}">${officers.map((c) => optionOf(`market:${c.id}`, officerLabel(c))).join("")}</optgroup>` : ""}
         </select>
+        <p class="hg-note" role="status" hidden></p>
       </div>`
     : "";
 
   const content = `<div class="acks-henchmen-hire-group">
       <p>${game.i18n.format("ACKS-HENCHMEN.group.forEmployer", { name: esc(employer.name) })}</p>
+      ${companyBlock}
       ${troops.length ? `<fieldset><legend>${game.i18n.localize("ACKS-HENCHMEN.group.troops")}</legend><div class="hg-grid">${troopCells}</div></fieldset>` : ""}
       ${officerBlock}
     </div>`;
@@ -118,11 +188,20 @@ export async function openHireGroupDialog(location) {
     window: { title: game.i18n.localize("ACKS-HENCHMEN.group.hireTitle"), resizable: true },
     position: { width: 560 },
     content,
-    render: (_event, dialog) => wireSteppers(dialog?.element),
+    render: (_event, dialog) => {
+      wireSteppers(dialog?.element);
+      wireCompany(dialog?.element, officerNames);
+    },
     ok: {
       label: game.i18n.localize("ACKS-HENCHMEN.group.hireButton"),
       callback: (_event, button) => {
         const f = button.form.elements;
+        // A company deleted while the window was open is refused here, before anything is written.
+        const company = f.company?.value ?? "";
+        if (company && !fromUuidSync(company)) {
+          ui.notifications.warn(reasonText("no-target"));
+          return false;
+        }
         const chosen = troops
           .map((c) => ({
             candidateId: c.id,
@@ -130,17 +209,22 @@ export async function openHireGroupDialog(location) {
             quantity: Math.max(0, Math.min(cap(c), Math.floor(Number(f[`q_${c.id}`]?.value) || 0))),
           }))
           .filter((x) => x.quantity > 0);
-        return { troops: chosen, officerCandidateId: f.officer?.value || null };
+        return {
+          target: { groupUuid: company || null, name: f.companyName?.value ?? "" },
+          troops: chosen,
+          officer: officerOf(f.officer?.value),
+        };
       },
     },
   }).catch(() => null);
-  if (!picks || (!picks.troops.length && !picks.officerCandidateId)) return;
+  if (!picks || (!picks.troops.length && !picks.officer)) return;
 
   const result = await hireAsGroup(location, employer, picks);
   if (result.error === "no-writer") return ui.notifications.warn(game.i18n.localize("ACKS-HENCHMEN.group.noWriter"));
   if (result.error) {
-    return ui.notifications.warn(game.i18n.format("ACKS-HENCHMEN.group.hireFailed", { reason: result.error }));
+    return ui.notifications.warn(game.i18n.format("ACKS-HENCHMEN.group.hireFailed", { reason: reasonText(result.error) }));
   }
+  if (result.officerError) ui.notifications.warn(game.i18n.format("ACKS-HENCHMEN.group.officerFailed", { reason: reasonText(result.officerError) }));
   ui.notifications.info(
     game.i18n.format("ACKS-HENCHMEN.group.hiredInfo", { group: result.group?.name ?? "", stacks: result.stacks.length })
   );

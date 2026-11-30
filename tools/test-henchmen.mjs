@@ -1391,9 +1391,14 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     const { hireAsGroup } = await import(new URL("../scripts/henchmen/engine/hire-group.mjs", import.meta.url));
     const { COMPOSITE_TROOP: combined } = await import(new URL("../scripts/henchmen/rules/wages.mjs", import.meta.url));
     const stack = { template: {} };
-    const group = { id: "g1", uuid: "Actor.g1", system: { unit: {}, commandStatus: () => null, troopCounts: {} }, update: async () => {}, setFlag: async () => {} };
+    const { GROUP_ACTOR_TYPE } = await import(new URL("../scripts/lib/group-logic.mjs", import.meta.url));
+    const group = { id: "g1", uuid: "Actor.g1", type: GROUP_ACTOR_TYPE, system: { unit: { employerUuid: employer.uuid, category: "mercenary" }, commandStatus: () => null, troopCounts: {} }, update: async () => {}, setFlag: async () => {} };
     const savedGroups = ns.lib.groups;
     const savedFind = game.actors.find;
+    const savedFilter = game.actors.filter;
+    const hadFromUuid = globalThis.fromUuid;
+    game.actors.filter = () => [];
+    globalThis.fromUuid = async (uuid) => (uuid === group.uuid ? group : null);
     ns.lib.groups = { addStack: async () => "stack1", patchStack: async (_g, _k, fn) => fn(stack) };
     game.actors.find = () => group;
     wagesTables = { mercenaryWages: { rows: [{ type: "longbowman", morale: 7, wages: {} }, { type: "compositeBowman", morale: -6, wages: {} }, { type: "troopA", morale: 5, wages: {} }] } };
@@ -1419,14 +1424,15 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
           wagesTables = { ...mercWages, officerMorale: { modifier: 3 }, mercenaryOfficers: { rows: [{ title: "captain", moraleModifier: read }] } };
           location.system.candidates.push({ ...candidate, id: `g-officer-${read}`, status: "available", kind: "specialist", specialistType: "mercOfficerCaptain" });
           officerWrites.length = 0;
-          await quiet(() => hireAsGroup(location, employer, { officerCandidateId: `g-officer-${read}` }));
+          await quiet(() => hireAsGroup(location, employer, { officer: { candidateId: `g-officer-${read}` } }));
           assert.strictEqual(officerWrites.at(-1)?.["system.unit.officerMoraleBonus"], stored, `an officer figure of ${read} is stored as ${stored}`);
         }
         wagesTables = { ...mercWages, officerMorale: { modifier: 3 } };
         location.system.candidates.push({ ...candidate, id: "g-marshal", status: "available", kind: "specialist", specialistType: "marshalLightInfantry" });
         officerWrites.length = 0;
-        await quiet(() => hireAsGroup(location, employer, { officerCandidateId: "g-marshal" }));
-        assert.strictEqual(officerWrites.at(-1)?.["system.unit.officerMoraleBonus"], null, "a marshal's own morale figure is stored for no unit");
+        const refusedMarshal = await quiet(() => hireAsGroup(location, employer, { officer: { candidateId: "g-marshal" } }));
+        assert.strictEqual(refusedMarshal.error, "not-an-officer", "a marshal commands no troops of his own and is refused as an officer");
+        assert.deepStrictEqual(officerWrites, [], "and nothing is written for him");
       } finally {
         group.update = async () => {};
         wagesTables = mercWages;
@@ -1451,7 +1457,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
         ]) {
           wagesTables = { ...mercWages, ...(rows ? { mercenaryOfficers: { rows } } : {}) };
           officerWrites.length = 0;
-          await quiet(() => hireAsGroup(location, employer, { officerCandidateId: "g-captain" }));
+          await quiet(() => hireAsGroup(location, employer, { officer: { candidateId: "g-captain" } }));
           assert.strictEqual(officerWrites.at(-1)?.["system.unit.officerMoraleBonus"], bonus, `${label}: the officer's morale modifier`);
           assert.strictEqual(officerWrites.at(-1)?.["system.unit.officerLevel"], level, `${label}: the officer's command level`);
         }
@@ -1504,6 +1510,9 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     } finally {
       ns.lib.groups = savedGroups;
       game.actors.find = savedFind;
+      game.actors.filter = savedFilter;
+      if (hadFromUuid) globalThis.fromUuid = hadFromUuid;
+      else delete globalThis.fromUuid;
     }
   } finally {
     for (const k of keys) globalThis[k] = saved[k];

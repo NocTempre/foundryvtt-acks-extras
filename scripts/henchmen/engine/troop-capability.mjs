@@ -86,8 +86,8 @@ function actorFacts(actor) {
  * What a character can do for a hired unit: the morale figure and command
  * level he brings as its officer, and what he can train.
  * @param {Actor|object|null} subject an actor, or a market candidate row
- * @returns {{command: {level: number|null, moraleBonus: number|null, parts: {label: string, value: number|null, cite: string, counted: boolean}[]}|null, train: {types: string[], max: number|null, parts: {label: string, value: number|null, cite: string, counted: boolean}[]}}}
- *   `command` is null for a subject that cannot lead a unit (a monster, a market row that is neither officer nor marshal); a null `level` or `moraleBonus` is a figure not read, never zero. `train.types` and `train.max` are filled from the imported Manual of Arms table by the training surface.
+ * @returns {{command: {level: number|null, moraleBonus: number|null, parts: {label: string, value: number|null, cite: string, counted: boolean}[], leads?: false}|null, train: {types: string[], max: number|null, parts: {label: string, value: number|null, cite: string, counted: boolean}[]}}}
+ *   `command` is null for a subject that cannot lead a unit (a monster, a market row that is neither officer nor marshal), and a marshal's carries `leads: false` (`leadsUnit` tests both); a null `level` or `moraleBonus` is a figure not read, never zero. `train.types` and `train.max` are filled from the imported Manual of Arms table by the training surface.
  */
 export function troopCapability(subject) {
   if (!subject) return capabilityOf({ kind: "none" }, say);

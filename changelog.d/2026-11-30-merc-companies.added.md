@@ -1,0 +1,1 @@
+- A mercenary hire can go to a company of its own, to an existing company or to a platoon card inside one, and an officer can be chosen to lead it: the employer in person, one of the employer's hired characters or a market officer (a marshal is not offered). A place's sheet → Mercenaries tab → Hire as Group → the Company and Officer selects.

@@ -454,7 +454,8 @@ export function commandStatus(counts, level, rungs) {
  * Who leads each body of a unit's cards, and how many of them each leader has:
  * a body counts to the officer of its own card, else to the officer of the
  * nearest card above it in `cards`, else to whoever leads the unit with no
- * officer (its employer, `leader: ""`). A leader's level is the cached
+ * officer (its employer, `leader: ""`, who is the same leader where a card
+ * names him its officer: `employerUuid`). A leader's level is the cached
  * `unit.officerLevel` of the card that holds his officer, and the employer's is
  * `employerLevel`, else the first card's cached level. One officer holding two
  * cards is one leader whose counts add. Arms are kept apart as `troopCounts`
@@ -463,10 +464,10 @@ export function commandStatus(counts, level, rungs) {
  * the walk. Leaders come in the order their first body is met, the first card's
  * own first.
  * @param {object[]} cards the unit's card first, then the cards inside it (`billedGroups`)
- * @param {{employerLevel?: number|null}} [options]
+ * @param {{employerLevel?: number|null, employerUuid?: string}} [options]
  * @returns {{leader: string, level: number, infantry: number, cavalry: number}[]}
  */
-export function commandByLeader(cards, { employerLevel = null } = {}) {
+export function commandByLeader(cards, { employerLevel = null, employerUuid = "" } = {}) {
   const list = (cards ?? []).filter(Boolean);
   const byUuid = new Map(list.map((c) => [c.uuid, c]));
   const unitOf = (card) => card?.system?.unit ?? {};
@@ -480,8 +481,8 @@ export function commandByLeader(cards, { employerLevel = null } = {}) {
       holder = byUuid.get(unitOf(holder).parentGroupUuid) ?? null;
     }
     const held = holder && unitOf(holder).officerUuid ? holder : null;
-    const leader = held ? unitOf(held).officerUuid : "";
-    if (!leaders.has(leader)) leaders.set(leader, { leader, level: held ? Math.max(0, Number(unitOf(held).officerLevel) || 0) : fallback, infantry: 0, cavalry: 0 });
+    const leader = held && unitOf(held).officerUuid !== employerUuid ? unitOf(held).officerUuid : "";
+    if (!leaders.has(leader)) leaders.set(leader, { leader, level: leader ? Math.max(0, Number(unitOf(held).officerLevel) || 0) : fallback, infantry: 0, cavalry: 0 });
     const own = leaders.get(leader);
     for (const stack of card.system?.stacks ?? []) own[stack.mounted ? "cavalry" : "infantry"] += Math.max(0, Number(stack.size?.current) || 0);
   }
