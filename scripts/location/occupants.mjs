@@ -215,10 +215,13 @@ function squaresOf(scene, read) {
   const { grid, region, level, elevation } = read;
   const walls = wallTests(scene.walls, level);
   const centre = (c) => grid.centre(c);
+  // The fill stays on the playable map: a square off the scene's rectangle is never a seat.
+  const rect = scene.dimensions?.sceneRect;
+  const onMap = (c) => !rect || (centre(c).x >= rect.x && centre(c).x <= rect.x + rect.width && centre(c).y >= rect.y && centre(c).y <= rect.y + rect.height);
   return floodSquares(read.start, {
     grid,
     open: (a, b) => walls.open(centre(a), centre(b)),
-    held: region ? (c) => region.testPoint({ ...centre(c), elevation }) : () => true,
+    held: (c) => onMap(c) && (!region || region.testPoint({ ...centre(c), elevation })),
     taken: underfoot(scene, grid),
     last: read.last,
   });
