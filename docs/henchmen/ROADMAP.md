@@ -49,13 +49,6 @@ What is not built. Rulings are [DECISIONS.md](DECISIONS.md).
 - **Hire as Group makes no hiring roll.** The unit dialog takes troops and an
   officer straight onto the employer's books, where an offer through the Hire
   button rolls each head's reaction (RR 162). The unit's heads would answer the same way before the stack is made.
-- **The hiring results show no text (T-0512).** The throw card's
-  `outcomeHint` strings for the hiring results (RR 162), and the influence
-  page's hiring labels, carry the result's name and its page reference only.
-  Not built: an importer recipe that captures each hiring result's printed text
-  from the Judge's own copy, shown beside the name when imported, as the
-  Irrefusable Offer and Hireling Loyalty results are
-  ([../influence/DECISIONS.md](../influence/DECISIONS.md), 2026-11-29).
 - **Apparent level from an adventurer's spending.** Not built: an optional
   world rule, off by default, under which a hireling's loyalty checks read the
   level an employer's monthly spending implies (RR 173) beside the level the

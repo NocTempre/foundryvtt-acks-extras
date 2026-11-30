@@ -2,21 +2,25 @@
  * The Revised Rulebook's table recipes for the `influence` and `morale`
  * documents that the shared recipes do not hold: the attempt ladder's time
  * column (RR p. 286), the Cost of Bribes grid (RR p. 287) and the words the
- * Hireling Loyalty and Hireling Obedience results are printed with (RR p. 166,
- * 167). Anchors and columns only: a recipe holds the grid's heading, its column
- * positions and a label pattern per row, never a figure. `scripts/influence/`
- * (`constants.mjs`, `printed.mjs`) reads the stored rows. A file here never
- * imports another book's folder or `table-recipes.mjs`.
+ * Hiring Offer, Hireling Loyalty and Hireling Obedience results are printed
+ * with (RR p. 162, 166, 167). Anchors and columns only: a recipe holds the
+ * grid's heading, its column positions and a label pattern per row, never a
+ * figure. `scripts/influence/` (`constants.mjs`, `printed.mjs`) and the
+ * henchmen throw card (`scripts/henchmen/rules/tables.mjs`) read the stored
+ * rows. A file here never imports another book's folder or
+ * `table-recipes.mjs`.
  */
 
 /**
  * The Revised Rulebook's contribution for `influence` and `morale`, `{docId: {pages?, tables}}`.
- * `hirelingLoyaltyText` and `hirelingObedienceText` store `{<result key>: text}`,
- * each result's paragraph under its table, the keys the influence modes'
- * `bandKeys` name. The results open their paragraphs on their own terms and
- * run one into the next, so a passage ends where the next opens and the last
- * ends after its sentences; the loyalty page sets its table between the two
- * halves of a paragraph, which `exclude` keeps out of the flow.
+ * `hiringOfferText`, `hirelingLoyaltyText` and `hirelingObedienceText` store
+ * `{<result key>: text}`, each result's paragraph under its table, the keys
+ * the influence modes' `bandKeys` name. The results open their paragraphs on
+ * their own terms and run one into the next, so a passage ends where the next
+ * opens and the last ends after its sentences; the loyalty page sets its table
+ * between the two halves of a paragraph, which `exclude` keeps out of the flow,
+ * and the hiring page sets its table above its paragraphs, in the column they
+ * read from, where no anchor reaches it.
  * `attemptTime` stores `{rows: [{time}]}`, one row per printed attempt in the
  * book's order; the time is the cell's own words. `bribeCost` stores one
  * `{<tier>: period}` map per side, `proficient` and `nonProficient`, each tier
@@ -59,6 +63,19 @@ export const influenceRecipes = {
         rows: [
           { key: "proficient", labelRe: "^proficient" },
           { key: "nonProficient", labelRe: "^non" },
+        ],
+      },
+      hiringOfferText: {
+        shape: "proseValues",
+        printedPage: 162,
+        locate: "Reaction to Hiring Offer",
+        column: { xMin: 300, xMax: 590 },
+        values: [
+          { key: "refuseSlander", find: "refuse and slander means", take: "passage", untilKey: "refuse" },
+          { key: "refuse", find: "refuse simply means", take: "passage", untilKey: "tryAgain" },
+          { key: "tryAgain", find: "if a try again result", take: "passage", untilKey: "accept" },
+          { key: "accept", find: "accept means", take: "passage", untilKey: "acceptElan" },
+          { key: "acceptElan", find: "accept with élan means", take: "passage", sentences: 1 },
         ],
       },
       hirelingLoyaltyText: {

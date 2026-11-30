@@ -18,6 +18,15 @@ function outcomeText(outcome) {
   return locOr(`ACKS-HENCHMEN.outcome.${outcome}`, outcome);
 }
 
+/** The page each throw that shares a result key prints its results on, which the hint's `{cite}` names. */
+const THROW_CITE = Object.freeze({ reactionToHiring: "RR 162", irrefusableOffer: "MM 351" });
+
+/** The hint under a result's name, with the page of the throw that rolled it, or null where the result has none. */
+function outcomeHint({ throwId, outcome }) {
+  const key = `ACKS-HENCHMEN.outcomeHint.${outcome}`;
+  return game.i18n.has(key) ? game.i18n.format(key, { cite: THROW_CITE[throwId] ?? "" }) : null;
+}
+
 /**
  * Post a throw card: the secret ones whisper to the Judges, the rest go to chat.
  * @param {object} o - { def, throwId, title, roll, natural, parts, total, outcome,
@@ -33,7 +42,7 @@ export async function postThrowCard(o) {
     parts: (o.parts ?? []).map((p) => ({ ...p, display: p.value >= 0 ? `+${p.value}` : `${p.value}` })),
     outcome: o.outcome,
     outcomeText: outcomeText(o.outcome),
-    outcomeHint: locOr(`ACKS-HENCHMEN.outcomeHint.${o.outcome}`, null),
+    outcomeHint: outcomeHint(o),
     // The book's words under the name, on the card whose audience the throw chose.
     resultText: optResultText(o.throwId, o.outcome),
     secret: !!o.secret,

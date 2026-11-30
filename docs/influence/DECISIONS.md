@@ -79,7 +79,7 @@ imported and read from the hiring rules.
 
 The owner on T-0512: "Name now, import text later". The names shipped first; a
 roll's result card showed its name and its page reference and nothing else.
-Seven recipes now read the words each result is printed with, from the Judge's
+Eight recipes now read the words each result is printed with, from the Judge's
 own copy, and the cards that name a result show them under the name. Example:
 a Hireling Loyalty roll that lands on the lowest rung posts that rung's name
 and page as before, and under it the paragraph RR 166 prints for it, when the
@@ -90,8 +90,8 @@ Revised Rulebook is imported.
   `gridRows`), the modes `{<bandKey>: text}` (the page's paragraph for the
   result, read by the prose reader's new `passage` take). Tables are separate
   from the band tables (`diplomacyResultText`, `intimidationResultText`,
-  `seductionResultText`, `intimidationNotes`, `hirelingLoyaltyText`,
-  `hirelingObedienceText`, `irrefusableOfferText`), so a Judge's text override
+  `seductionResultText`, `intimidationNotes`, `hiringOfferText`,
+  `hirelingLoyaltyText`, `hirelingObedienceText`, `irrefusableOfferText`), so a Judge's text override
   never carries the result edges with it, and each is declared with
   `expectTables` and edited in Settings tab → Game Settings → ACKS II — Extras
   → Imported Rules Tables like every imported table. `lib/tables.mjs`
@@ -119,5 +119,12 @@ own those ids and a text override would carry the edges with it. Storing the
 Intimidated and Overawed words in the reaction table's rows: the page prints
 them as prose, apart from the table.
 
-**Not built.** The hiring offer's results (RR 162); the henchmen roadmap keeps
-that row.
+**The hiring offer's results (RR 162)** are the eighth. Their text shows on
+the influence page's hiring card and the henchmen throw card, and under the
+line a Try again answer posts to chat. Where a result key is shared by two
+throws (Accept with élan), the throw card's hint cites the page of the throw
+that rolled it, not one fixed page.
+
+**Not built.** The head-count card a bulk offer posts names several results in
+one line, and no placement for their words under it has been designed; it
+stays name-only.

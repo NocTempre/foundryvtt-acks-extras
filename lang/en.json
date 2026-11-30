@@ -5786,7 +5786,7 @@
   "ACKS-HENCHMEN.outcome.compliant": "Compliant",
   "ACKS-HENCHMEN.outcomeHint.refuseSlander": "Hiring result: Refuse and slander (RR 162).",
   "ACKS-HENCHMEN.outcomeHint.tryAgain": "Hiring result: Try again (RR 162).",
-  "ACKS-HENCHMEN.outcomeHint.acceptElan": "Result: Accept with élan (RR 166).",
+  "ACKS-HENCHMEN.outcomeHint.acceptElan": "Result: Accept with élan ({cite}).",
   "ACKS-HENCHMEN.outcomeHint.betrayal": "Irrefusable Offer result: Betrayal (MM 351).",
   "ACKS-HENCHMEN.outcomeHint.escape": "Irrefusable Offer result: Escape (MM 351).",
   "ACKS-HENCHMEN.outcomeHint.hesitate": "Irrefusable Offer result: Hesitate (MM 351).",

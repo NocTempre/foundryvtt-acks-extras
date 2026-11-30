@@ -22,7 +22,7 @@ import { escape as esc } from "../../lib/util.mjs";
 import { hostsModes, openHiringViaInfluence } from "../integrations/influence.mjs";
 import { now, secondsPerMonth } from "../time.mjs";
 import { ITEM_TYPE, ACTOR_TYPE } from "../../lib/vocab.mjs";
-import { getThrowDef } from "../rules/tables.mjs";
+import { getThrowDef, optResultText } from "../rules/tables.mjs";
 import { hiringOffer, hiringOfferComplete } from "../rules/hiring-offer.mjs";
 import { HIRING_OUTCOMES, headAnswers, headsOffered, splitBulkRow, tallyOutcomes } from "../rules/bulk-offer.mjs";
 import { appendMarketLog } from "../../location/data/market-log.mjs";
@@ -215,6 +215,17 @@ async function rollFurtherHeads({ employer, heads, name, result }) {
     rolls,
   });
   return answers;
+}
+
+/**
+ * The chat line a Try again answer posts, with the words the book prints for
+ * that result under it where the Judge imported them (the name and page alone
+ * where not).
+ */
+function tryAgainContent(employer) {
+  const line = game.i18n.format("ACKS-HENCHMEN.recruit.tryAgainChat", { employer: employer.name });
+  const words = optResultText("reactionToHiring", "tryAgain");
+  return words ? `<p>${line}</p><p>${esc(words)}</p>` : line;
 }
 
 /** Recruit a rolled market candidate. */
@@ -500,7 +511,7 @@ async function handleBulkOutcome({ location, candidateId, employer, result, sign
   if (split.slandered) Hooks.callAll(HOOKS.SLANDER_CHANGED, { location, subject: { scope: "party", uuid: employer.uuid } });
   if (tally.tryAgain) {
     ChatMessage.create({
-      content: game.i18n.format("ACKS-HENCHMEN.recruit.tryAgainChat", { employer: employer.name }),
+      content: tryAgainContent(employer),
       speaker: ChatMessage.getSpeaker({ actor: employer }),
     });
   }
@@ -542,7 +553,7 @@ async function handleOutcome({ location, candidateId, specialHireId, employer, r
     case "tryAgain": {
       await pushRefusal("tryAgain");
       ChatMessage.create({
-        content: game.i18n.format("ACKS-HENCHMEN.recruit.tryAgainChat", { employer: employer.name }),
+        content: tryAgainContent(employer),
         speaker: ChatMessage.getSpeaker({ actor: employer }),
       });
       break;

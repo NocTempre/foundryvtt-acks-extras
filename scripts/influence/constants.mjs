@@ -597,6 +597,8 @@ export const EXTERNAL_MODES = Object.freeze({
     // result to apply.
     printed: "hiringOffer",
     printedDoc: INFLUENCE_DOC,
+    // The words printed for each result, a key of `bandKeys`.
+    text: "hiringOfferText",
     cite: "RR 162",
     bandKeys: ["refuseSlander", "refuse", "tryAgain", "accept", "acceptElan"],
     bandLabels: {

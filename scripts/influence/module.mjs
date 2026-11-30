@@ -162,7 +162,7 @@ Hooks.once("init", () => {
     "diplomacyModifiers", "intimidationModifiers", "seductionModifiers",
     "diplomacyReaction", "intimidationReaction", "seductionReaction",
     "diplomacyAttitude", "intimidationAttitude", "seductionAttitude",
-    "diplomacyResultText", "intimidationResultText", "seductionResultText", "intimidationNotes", "hirelingLoyaltyText", "irrefusableOfferText",
+    "diplomacyResultText", "intimidationResultText", "seductionResultText", "intimidationNotes", "hiringOfferText", "hirelingLoyaltyText", "irrefusableOfferText",
   ]);
 
   // Every sheet's Morale button (lib's `morale-roll` contract): the creature

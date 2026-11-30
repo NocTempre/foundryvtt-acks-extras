@@ -30,7 +30,7 @@ else in the repo.**
 
 ```
 acksExtras.lib = {
-  apiVersion: 104,
+  apiVersion: 106,
   // --- primitives ---
   vocab,               // lib/vocab.mjs — enums + resolvers (Foundry-free)
   fields,              // lib/fields.mjs — DataModel field-builders (Foundry-only); 17 adds `occupantField`, the roster row a place and a faction share
@@ -88,7 +88,7 @@ acksExtras.lib = {
   // 103: groups.addLabelledStack takes and stores `fixedHp`; the org plan's `addLabelledStack` op carries it
   // 104: conditions.{castFailOf, matchCondition} (the failure throw a condition puts on a cast; the printed-word fold, moved from the organisation); auraReach.logic.slotFigure, a flag slot that is a reference or a stated value
   // 105: hp.open and hp.adjust take the rows the seat owns and no longer refuse a seat that is no GM; the party-roster contract's v7 `changeStashedHp` (below, "`hp`" and "Contract `party-roster` v7")
-  // 106: the `org-roll` service contract is gone (the Group generator window reads the monsters feature directly); the organisation chart's tools carry one `generate` (below, "Contract `group-generator` v2")
+  // 106: the `org-roll` service contract is gone (the Group generator window reads the monsters feature directly); the organisation chart's tools carry one `generate` (below, "Contract `group-generator` v2"); tables.resultText(table, key), the words a table prints for one result (below, "A result's words")
 }
 ```
 
