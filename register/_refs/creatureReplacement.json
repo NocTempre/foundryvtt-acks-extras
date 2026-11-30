@@ -54,6 +54,7 @@
     "154ljue": {
       "ref": "mm.ghoulGrave",
       "books": [
+        "ax6",
         "le"
       ]
     },
@@ -140,7 +141,8 @@
     "1c7dqwc": {
       "ref": "mm.lizardGiantHornedChameleon",
       "books": [
-        "ax4"
+        "ax4",
+        "ax6"
       ]
     },
     "1c7ldpg": {
@@ -170,6 +172,7 @@
     "1e53vil": {
       "ref": "mm.acanthaspisGiant",
       "books": [
+        "ax6",
         "le"
       ]
     },
@@ -318,6 +321,12 @@
         "ax4"
       ]
     },
+    "1tbajng": {
+      "ref": "mm.statueAnimatedStone",
+      "books": [
+        "ax6"
+      ]
+    },
     "1towure": {
       "ref": "mm.strix",
       "books": [
@@ -444,6 +453,12 @@
         "ax5"
       ]
     },
+    "ag9ndb": {
+      "ref": "mm.lizardman",
+      "books": [
+        "ax6"
+      ]
+    },
     "aq9gei": {
       "ref": "mm.beetleGiantBombardier",
       "books": [
@@ -527,6 +542,12 @@
       "ref": "mm.treeherder",
       "books": [
         "le"
+      ]
+    },
+    "k6fxro": {
+      "ref": "mm.lizardman",
+      "books": [
+        "ax6"
       ]
     },
     "l0q130": {
