@@ -35,7 +35,7 @@ import { ROW_LISTS, alignRowsById, hexCountOf, keepCandidates, keepPaintedRow, r
 import { DOMAIN_FLAG, territoryOf } from "../domain-map.mjs";
 import { buildDomainFrame, shownFigure } from "../domain-frame.mjs";
 import {
-  allDomains, familiesOf, foundSettlement, hold, isDomain, ledgerFor, promoteVassal, setLiege, vassalsOf, wouldCycle,
+  allDomains, familiesOf, foundSettlement, hold, isDomain, ledgerFor, promoteVassal, seenVassalsOf, setLiege, wouldCycle,
 } from "../domains.mjs";
 import { keepUnrenderedFields, rowListUpdate } from "../../lib/sheet-rows.mjs";
 import { isLocation, isMarkerActor } from "../../lib/place.mjs";
@@ -291,7 +291,7 @@ export class DomainSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     };
 
     // --- the realm -----------------------------------------------------------
-    context.vassalDomains = vassalsOf(actor).map((d) => {
+    context.vassalDomains = seenVassalsOf(actor).map((d) => {
       const f = familiesOf(d);
       return {
         uuid: d.uuid,
@@ -533,24 +533,25 @@ export class DomainSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const { scene: sceneUuid, key, label = "" } = target.dataset;
     if (!sceneUuid || !key) return;
     await this.submit();
-    const candidates = keepCandidates(this.actor.system.territory);
-    let index = null;
+    const territory = rowsOf(this.actor.system.territory);
+    const candidates = keepCandidates(territory);
+    let rowId = null;
     if (candidates.length) {
-      const tractName = (row, i) => row.label || (row.hexLabels ?? []).join(", ") || loc("sheet.tractN", { n: i + 1 });
+      const tractName = (row) => row.label || (row.hexLabels ?? []).join(", ") || loc("sheet.tractN", { n: territory.findIndex((r) => r.id === row.id) + 1 });
       const picked = await pickOne({
         title: loc("sheet.keepTitle", { hex: label }),
         label: loc("sheet.keepAs"),
         options: [
           { value: "new", label: loc("sheet.keepNew") },
-          ...candidates.map(({ row, index: i }) => ({ value: String(i), label: tractName(row, i) })),
+          ...candidates.map(({ row }) => ({ value: row.id, label: tractName(row) })),
         ],
       });
       if (!picked) return;
-      index = picked === "new" ? null : Number(picked);
+      rowId = picked === "new" ? null : picked;
     }
     const hex = { sceneUuid, key, label };
     const update = rowListUpdate(this.actor.system.toObject(), "territory", (list) => {
-      list.splice(0, list.length, ...keepPaintedRow(list, hex, index, () => foundry.utils.randomID()));
+      list.splice(0, list.length, ...keepPaintedRow(list, hex, rowId, () => foundry.utils.randomID()));
     });
     if (update) await this.actor.update(update);
   }

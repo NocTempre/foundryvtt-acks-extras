@@ -57,12 +57,19 @@ async function withPdf(bytes, use) {
 /** A share of the form's fields, as a percentage for a message. */
 const percent = (share) => Math.round((Number(share) || 0) * 100);
 
+/** The preview line for each refusal `domainWritable` gives. */
+const PREVIEW_REFUSAL = Object.freeze({
+  notOwner: "pdf.preview.domainNotOwner",
+  noCreate: "pdf.preview.domainNoCreate",
+  noType: "pdf.preview.domainNoType",
+});
+
 /** Where an import would write the domain page, and whether the reader may choose. */
 function domainTarget(plan, actor) {
-  const writable = domainWritable();
-  if (writable !== "ok") return { text: loc(writable === "judgeOnly" ? "pdf.preview.domainJudgeOnly" : "pdf.preview.domainNoType"), choice: false };
   const name = clean(plan.domain["domain.name"]);
   const found = sheetDomain(actor, { name });
+  const writable = domainWritable(found);
+  if (writable !== "ok") return { text: loc(PREVIEW_REFUSAL[writable]), choice: false };
   return {
     text: found ? loc("pdf.preview.domainUpdates", { name: found.name }) : loc("pdf.preview.domainCreates", { name: name || game.i18n.localize("ACKS-DOMAINS.sheet.unnamed") }),
     choice: true,

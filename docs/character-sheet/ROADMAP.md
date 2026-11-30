@@ -76,15 +76,8 @@ the code, not missing from it; the rulings behind the built half are
 - **The domain page's lines whose families match no count.** They import
   as notes and the Judge sets them on the domain. A families figure that is
   part of one side has no shape in the record's lines yet.
-- **The domain page for a player.** Import and export read and write the
-  domain only for the Judge; a player's export carries the page the last
-  import read. Opening it to the ruler's player waits on the domain's own
-  player write gate (`docs/domains/ROADMAP.md`, wave 3).
 - **A weapon's initiative bonus** has no field on the character; it rides
   the record and the notes.
-- **Writing a domain page from the domain's owner's seat.** A character's sheet → the window menu (⋮) →
-  Official sheet (PDF): its write into a domain is the Judge's. It follows the domain's ownership once the
-  domain sheet does ([../domains/ROADMAP.md](../domains/ROADMAP.md)). 1 role read.
 
 ## Held for a rulings round
 

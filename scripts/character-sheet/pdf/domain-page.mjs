@@ -20,7 +20,7 @@ import { slug } from "../../lib/vocab.mjs";
 import {
   hexCountOf, labelsOf, lineAmount, normalizeBond, normalizeDomain, normalizeHolding, normalizeLine,
   normalizeOtherLine, normalizeStructure, normalizeTerritoryRow, normalizeVassalRow, peasantFamiliesOf,
-  strongholdValueOf, urbanFamiliesOf,
+  restoreSecrets, shownRecord, strongholdValueOf, urbanFamiliesOf,
 } from "../../domains/domain-logic.mjs";
 import { clean, countAndName, finite, lastNumber, listEntries, numText, signedText } from "./parse.mjs";
 
@@ -144,12 +144,15 @@ function hexKey(number) {
  * @param {(uuid: string) => number|null} [opts.placeFamilies] a placed settlement's urban families
  * @param {() => string} [opts.makeId] the id a new row is given
  * @param {(key: string, data?: object) => string} [opts.label]
+ * @param {boolean} [opts.seesSecrets] false for a seat that is not shown the domain's hidden holdings
+ *   and unrevealed land values (`shownRecord`): the page is laid over what that seat sees, so no
+ *   figure it writes or is told depends on a secret, and the secrets come back as stored
  * @returns {{system: object, notes: Array<{label: string, text: string}>, unplaced: string[]}}
  *   `unplaced` names the line rows (`income.2`, `expense.0`) that were not written
  */
-export function domainUpdate(page, current, { rulerUuid = "", rulerName = "", vassalNames = [], placeFamilies = () => null, makeId, label = defaultLabel } = {}) {
+export function domainUpdate(page, current, { rulerUuid = "", rulerName = "", vassalNames = [], placeFamilies = () => null, makeId, label = defaultLabel, seesSecrets = true } = {}) {
   const ids = makeId ? { makeId } : {};
-  const rec = normalizeDomain(current, ids);
+  const rec = normalizeDomain(seesSecrets ? current : shownRecord(current), ids);
   const notes = [];
   const unplaced = [];
   const note = (key, text) => {
@@ -288,7 +291,8 @@ export function domainUpdate(page, current, { rulerUuid = "", rulerName = "", va
 
   for (const [key, text] of Object.entries(page.unmodelled)) note(key, text);
   note("hexRevenue", page.hexes.filter((h) => h.revenue).map((h) => (h.number ? `${h.number}: ${h.revenue}` : h.revenue)).join(", "));
-  return { system: normalizeDomain(rec, ids), notes, unplaced };
+  const system = normalizeDomain(rec, ids);
+  return { system: seesSecrets ? system : restoreSecrets(system, current), notes, unplaced };
 }
 
 /* -------------------------------------------- */
@@ -418,10 +422,13 @@ function cut(rows, max, table, overflow, nameOf) {
  * @param {object} ctx.ledger `ledgerFor`
  * @param {Array<{name: string, rulerName: string, tributeGp: number|null}>} [ctx.vassalDomains] the vassal domain actors
  * @param {Record<string, string|boolean>} [ctx.recorded] the last import's boxes, flat
+ * @param {boolean} [ctx.seesSecrets] false for a seat that is not shown hidden holdings or unrevealed
+ *   land values: none is read, so no box is written from one (the caller's `families` and `ledger`
+ *   are that seat's too)
  * @returns {{values: Record<string, string|boolean>, overflow: Array<{table: string, dropped: string[]}>}}
  */
-export function domainPageValues(record, { name = "", rulerName = "", families, ledger, vassalDomains = [], recorded = {} } = {}) {
-  const rec = normalizeDomain(record, { makeId: () => "" });
+export function domainPageValues(record, { name = "", rulerName = "", families, ledger, vassalDomains = [], recorded = {}, seesSecrets = true } = {}) {
+  const rec = normalizeDomain(seesSecrets ? record : shownRecord(record), { makeId: () => "" });
   const values = {};
   const overflow = [];
   const set = (key, value) => {

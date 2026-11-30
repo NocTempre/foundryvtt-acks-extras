@@ -41,4 +41,15 @@ no other row; a row written before holdings had ids is matched by index until a 
 owner's and the Judge's totals differ while a holding is hidden.
 
 **Supersedes** "The wave-1 sheet is the Judge's" (2026-10-17, archived), whose reason (rows written by index) is
-gone. The character sheet's domain page (PDF) still refuses a player's seat; it follows.
+gone.
+
+**The character sheet's domain page (PDF) follows the same rights.** An import writes a domain its seat owns, or
+makes one where the seat may create actors (as its OWNER); a seat that owns neither is refused in a line that names
+no domain, and the export reads only a domain the seat owns. For a seat that is not the Judge's the page is laid
+over what the seat is shown: the hidden holdings are left out of every figure the page writes, matches or checks,
+a land value not revealed is neither read, printed, matched on nor overwritten, and each comes back as stored.
+Rejected: matching a page row on a land value the seat is not shown, which would tell it by whether a row was added.
+**Also:** a place this domain holds only by a hidden row is refused to a seat that is not the Judge's in the words
+for a place held elsewhere, and is not released by it; a vassal list names only domains the seat can see (limited or
+better); a painted hex is kept into a territory row by its id, not its place in the list. Left as is: the tribute
+a domain draws in sums every vassal domain, seen or not.

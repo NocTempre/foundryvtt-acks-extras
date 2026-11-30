@@ -27,7 +27,7 @@ const SETTLEMENT_IMG = "icons/svg/village.svg";
  * Judge, who owns everything, and the creator as its OWNER for any other seat,
  * stated outright so it does not rest on core's default for a creator.
  */
-const creatorOwns = () => (game.user.isGM ? {} : { ownership: { [game.user.id]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER } });
+export const creatorOwns = () => (game.user.isGM ? {} : { ownership: { [game.user.id]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER } });
 
 /** Is this document a domain actor? */
 export const isDomain = (doc) => doc?.documentName === "Actor" && doc?.type === DOMAIN_TYPE;
@@ -81,6 +81,14 @@ export function vassalsOf(domainOrUuid) {
   return uuid ? allDomains().filter((d) => d.system.parentUuid === uuid) : [];
 }
 
+/**
+ * The vassal domains of this one that the seat may see (limited or better;
+ * every one for the Judge), for a list that names them.
+ */
+export function seenVassalsOf(domainOrUuid) {
+  return vassalsOf(domainOrUuid).filter((d) => d.testUserPermission(game.user, "LIMITED"));
+}
+
 /** The liege domain of this one, or null where it has none or the liege is gone. */
 export function liegeOf(domain) {
   const doc = docOf(domain?.system?.parentUuid);
@@ -108,19 +116,26 @@ export async function setLiege(domain, liege) {
   return { ok: true };
 }
 
+/** Is a row holding this place one the seat is shown? Every row is the Judge's; a hidden one is no one else's. */
+const shownHolding = (domain, placeUuid) => game.user.isGM || rowsOf(domain.system.holdings).some((r) => r?.uuid === placeUuid && !r?.hidden);
+
 /**
  * Hold a place, on a domain the seat owns. A place this domain already holds
  * is a no-op; one another domain holds is refused, because a settlement counted
  * in two domains is two sets of the same families. The Judge's seat is told
  * which domain holds it (`other`); any other seat is not, since the row that
- * holds it may be one that seat is not shown.
+ * holds it may be one that seat is not shown, and a place this domain holds
+ * only by such a row is refused the same way.
  * @param {object} [row] the holding row's other fields: `{role, investmentGp, note, hidden}`
  * @returns {Promise<{ok: boolean, reason?: "notOwner"|"held"|"heldElsewhere"|"notDomain", other?: Actor}>}
  */
 export async function hold(domain, place, row = {}) {
   if (!isDomain(domain) || !place?.uuid) return { ok: false, reason: "notDomain" };
   if (!domain.isOwner) return { ok: false, reason: "notOwner" };
-  if (domain.system.holdsPlace(place.uuid)) return { ok: false, reason: "held" };
+  if (domain.system.holdsPlace(place.uuid)) {
+    // A row this seat is not shown is not admitted to, in the words for a place held elsewhere.
+    return shownHolding(domain, place.uuid) ? { ok: false, reason: "held" } : { ok: false, reason: "heldElsewhere" };
+  }
   const conflict = holdConflict(allDomains().map(domainRecord), domain.uuid, place.uuid);
   if (conflict) return { ok: false, reason: "heldElsewhere", ...(game.user.isGM ? { other: docOf(conflict.uuid) } : {}) };
   const role = row.role ?? (place.system?.market ? "settlement" : "other");
@@ -135,7 +150,8 @@ export async function hold(domain, place, row = {}) {
 export async function release(domain, placeUuid) {
   if (!isDomain(domain) || !placeUuid || !domain.isOwner) return false;
   const rows = rowsOf(domain.system.holdings).map((r) => r?.toObject?.() ?? r);
-  const kept = rows.filter((r) => r.uuid !== placeUuid);
+  // A row this seat is not shown is neither released nor admitted to.
+  const kept = rows.filter((r) => r.uuid !== placeUuid || (!game.user.isGM && r.hidden));
   if (kept.length === rows.length) return false;
   await domain.update({ "system.holdings": kept });
   return true;

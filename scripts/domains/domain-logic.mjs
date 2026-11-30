@@ -52,6 +52,43 @@ const SECRETS = Object.freeze({
 });
 
 /**
+ * A domain record as a seat that is not shown its secrets sees it: the hidden
+ * holdings dropped and each unrevealed territory row's land value blank. The
+ * record is not mutated.
+ * @param {object} record the stored record
+ * @returns {object}
+ */
+export function shownRecord(record) {
+  return {
+    ...record,
+    holdings: rowsOf(record?.holdings).filter((row) => !SECRETS.holdings.whole(row ?? {})),
+    territory: rowsOf(record?.territory).map((row) => (SECRETS.territory.fields(row ?? {}).includes("landValue") ? { ...row, landValue: null } : row)),
+  };
+}
+
+/**
+ * A record written from `shownRecord(stored)`, put back with what that view
+ * left out: each hidden holding at its stored place, as stored, and each
+ * unrevealed territory row's stored land value. The written record is changed
+ * in place and returned. Rows only ever follow the stored ones, so the
+ * written lists carry the stored rows first, in order, and any added after.
+ * @param {object} written the record to write
+ * @param {object} stored the stored record the view was cut from
+ */
+export function restoreSecrets(written, stored) {
+  const seen = [...rowsOf(written.holdings)];
+  const holdings = [];
+  for (const row of rowsOf(stored?.holdings)) holdings.push(SECRETS.holdings.whole(row ?? {}) ? structuredClone(row) : seen.shift());
+  written.holdings = [...holdings.filter((row) => row !== undefined), ...seen];
+  const land = rowsOf(stored?.territory);
+  written.territory = rowsOf(written.territory).map((row, at) => {
+    const was = land[at];
+    return was && SECRETS.territory.fields(was).includes("landValue") ? { ...row, landValue: was.landValue ?? null } : row;
+  });
+  return written;
+}
+
+/**
  * A submitted list laid out against the stored one: each submitted row is
  * matched to a stored row by its `id`, or by its index when it carries none,
  * and the result is keyed by STORED index with every stored row present. A row
@@ -681,32 +718,36 @@ export function territoryRows(stored, painted = []) {
  * The stored rows a painted hex may be kept as instead of a new row: those
  * naming no hex on a map and covering one hex at most, so a record's row for
  * a hex is tied to the hex painted for it rather than counted beside it.
- * @returns {Array<{row: object, index: number}>}
+ * A row is named by its id, so a row added or removed while a picker is open
+ * moves no other; a row with no id (written before rows had them) is not offered.
+ * @returns {Array<{row: object}>}
  */
 export function keepCandidates(stored) {
   return rowsOf(stored)
-    .map((raw, index) => ({ row: raw?.toObject?.() ?? raw, index }))
+    .map((raw) => ({ row: raw?.toObject?.() ?? raw }))
     .filter(({ row }) => {
-      if (isMapped(row)) return false;
+      if (!row?.id || isMapped(row)) return false;
       const n = hexCountOf([row]);
       return n.unknown === 0 && n.total <= 1;
     });
 }
 
 /**
- * The territory rows with a painted hex kept: tied to the stored row at
- * `index` where that row is one of `keepCandidates`, else added as a row of
- * its own naming the hex. Every other row is unchanged.
+ * The territory rows with a painted hex kept: tied to the row with this id
+ * where that row is one of `keepCandidates`, else added as a row of its own
+ * naming the hex (also where the row has since gone or been tied). Every other
+ * row is unchanged.
  * @param {object[]} stored
  * @param {{sceneUuid: string, key: string, label: string}} hex
- * @param {number|null} [index]
+ * @param {string|null} [rowId]
  * @returns {object[]}
  */
-export function keepPaintedRow(stored, hex, index = null, makeId = defaultId) {
+export function keepPaintedRow(stored, hex, rowId = null, makeId = defaultId) {
   const rows = rowsOf(stored).map((raw) => ({ ...(raw?.toObject?.() ?? raw) }));
   const map = { sceneUuid: text(hex?.sceneUuid), key: text(hex?.key) };
-  if (index !== null && keepCandidates(rows).some((c) => c.index === index)) {
-    rows[index] = { ...rows[index], map };
+  const at = rowId ? rows.findIndex((r) => r.id === rowId) : -1;
+  if (at >= 0 && keepCandidates(rows).some((c) => c.row.id === rowId)) {
+    rows[at] = { ...rows[at], map };
   } else {
     rows.push(normalizeTerritoryRow({ id: makeId(), hexLabels: hex?.label ? [hex.label] : [], count: 1, map }, makeId));
   }

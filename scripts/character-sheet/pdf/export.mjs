@@ -8,14 +8,14 @@
  * birthplace, a weapon's initiative bonus) comes back from the last import's
  * record, so a sheet that went in comes out holding what it held; so do the
  * names it listed that the world could not answer. The domain page is the
- * character's domain where the Judge exports and one answers
- * (`sheetDomain`), and the record's otherwise. A table with more rows than
+ * character's domain where the seat owns one that answers (`sheetDomain`),
+ * and the record's otherwise. A table with more rows than
  * the form prints is cut, and the export names what was left off.
  */
 import { MODULE_ID } from "../../lib/constants.mjs";
 import { ITEM_TYPE, slug } from "../../lib/vocab.mjs";
 import { figure, normalizeDomain } from "../../domains/domain-logic.mjs";
-import { allDomains, domainsRuledBy, familiesOf, isDomain, ledgerFor, vassalsOf } from "../../domains/domains.mjs";
+import { allDomains, domainsRuledBy, familiesOf, isDomain, ledgerFor, seenVassalsOf } from "../../domains/domains.mjs";
 import { cookbookId } from "../../lib/library.mjs";
 import { stackCountOf } from "../../lib/item-model.mjs";
 import { isAdventuring } from "../../classes/grants.mjs";
@@ -150,19 +150,27 @@ export function recordedFields(actor) {
  * The domain a character's domain page answers to: the one the last import
  * wrote, else the one the character rules under the page's name, else a
  * domain of that name nobody rules, else — for a page naming none — the only
- * domain the character rules. Null where none answers.
+ * domain the character rules. Null where none answers. A domain the seat
+ * cannot see (limited or better) does not answer, and the same-name fallback
+ * answers only with a domain the seat owns.
  * @param {Actor|null} actor
  * @param {{name?: string}} [page] the page's domain name
  */
 export function sheetDomain(actor, { name = "" } = {}) {
+  const seen = (d) => isDomain(d) && d.testUserPermission(game.user, "LIMITED");
   const written = docOf(actor?.getFlag?.(MODULE_ID, RECORD_FLAG)?.domain?.uuid);
-  if (isDomain(written)) return written;
-  const ruled = actor ? domainsRuledBy(actor) : [];
-  if (name) return ruled.find((d) => slug(d.name) === slug(name)) ?? allDomains().find((d) => !d.system.rulerUuid && slug(d.name) === slug(name)) ?? null;
+  if (seen(written)) return written;
+  const ruled = (actor ? domainsRuledBy(actor) : []).filter(seen);
+  if (name) return ruled.find((d) => slug(d.name) === slug(name)) ?? allDomains().find((d) => d.isOwner && !d.system.rulerUuid && slug(d.name) === slug(name)) ?? null;
   return ruled.length === 1 ? ruled[0] : null;
 }
 
-/** The domain page's boxes for `domain`, read off its record and the world's sums over it. */
+/**
+ * The domain page's boxes for `domain`, read off its record and the world's sums over it.
+ * A seat that is not the Judge's reads no hidden holding and no unrevealed land
+ * value (`familiesOf` and `ledgerFor` already leave the first out), and names
+ * only the vassals it can see.
+ */
 function domainValues(actor, domain, record) {
   const rulerOf = (d) => d.system.rulerName || docOf(d.system.rulerUuid)?.name || "";
   return domainPageValues(normalizeDomain(domain.toObject().system), {
@@ -170,7 +178,8 @@ function domainValues(actor, domain, record) {
     rulerName: domain.system.rulerUuid === actor.uuid ? actor.name : rulerOf(domain),
     families: familiesOf(domain),
     ledger: ledgerFor(domain),
-    vassalDomains: vassalsOf(domain).map((d) => ({ name: d.name, rulerName: rulerOf(d), tributeGp: figure(d.system.tributeGp) })),
+    seesSecrets: !!game.user?.isGM,
+    vassalDomains: seenVassalsOf(domain).map((d) => ({ name: d.name, rulerName: rulerOf(d), tributeGp: figure(d.system.tributeGp) })),
     recorded: record,
   });
 }
@@ -222,9 +231,10 @@ export function sheetValues(actor) {
     if (value === undefined || value === null || value === "") return;
     if (FORM_KEYS[key]) values[key] = value;
   };
-  // The domain is the Judge's record; a player's export keeps the page the
-  // last import read.
-  const domain = game.user?.isGM ? sheetDomain(actor, { name: record["domain.name"] }) : null;
+  // A seat reads the domain it owns; any other seat's export keeps the page
+  // the last import read.
+  const found = sheetDomain(actor, { name: record["domain.name"] });
+  const domain = found?.isOwner ? found : null;
   // What only the record holds: the boxes the character keeps no field for.
   for (const [key, value] of Object.entries(record)) {
     if (domain && key.startsWith("domain.")) continue;

@@ -47,7 +47,7 @@ import { sheetDomain, weaponThrow } from "./export.mjs";
 import { domainChecks, domainPagePlan, domainUpdate } from "./domain-page.mjs";
 import { DOMAIN_TYPE } from "../../domains/constants.mjs";
 import { normalizeDomain } from "../../domains/domain-logic.mjs";
-import { familiesOf, ledgerFor, placeFamilies, vassalsOf } from "../../domains/domains.mjs";
+import { creatorOwns, familiesOf, ledgerFor, placeFamilies, seenVassalsOf } from "../../domains/domains.mjs";
 import { ADVENTURING_KEYS, COIN_KEYS, MOVE_KEYS, SAVE_BOOK_KEYS, SCORE_KEYS, buildPlan } from "./plan.mjs";
 import { COIN_METALS, answerGear, classUnbound, coinsHeld, isCoinOf, matchAbility, matchClass, matchHenchman, matchLanguage, matchReady, matchSpell, ownedCopies, ownedNamed } from "./match.mjs";
 import { notesBlock, replaceNotesBlock } from "./notes.mjs";
@@ -640,19 +640,24 @@ function domainLabel(key, data = {}) {
 }
 
 /**
- * Can this seat write the domain page into a domain? The domain is the
- * Judge's record, and the sub-type must be registered, which takes a world
- * relaunch after the module first adds it.
- * @returns {"ok"|"judgeOnly"|"noType"}
+ * Can this seat write the domain page into this domain, or into a new one
+ * where none answers? An existing domain is written by a seat that owns it; a
+ * new one by a seat allowed to create actors, and the sub-type must be
+ * registered, which takes a world relaunch after the module first adds it.
+ * @param {Actor|null} domain the domain that answers (`sheetDomain`), or null for none
+ * @returns {"ok"|"notOwner"|"noCreate"|"noType"}
  */
-export function domainWritable() {
-  if (!game.user?.isGM) return "judgeOnly";
-  return game.documentTypes?.Actor?.includes(DOMAIN_TYPE) ? "ok" : "noType";
+export function domainWritable(domain = null) {
+  if (domain) return domain.isOwner ? "ok" : "notOwner";
+  if (!game.documentTypes?.Actor?.includes(DOMAIN_TYPE)) return "noType";
+  return game.user?.can("ACTOR_CREATE") ? "ok" : "noCreate";
 }
 
 /**
  * Write the domain page into the domain the character rules (`sheetDomain`),
- * making one where none answers. What the page says that the domain keeps no
+ * making one where none answers. A seat that is not the Judge's lays the page
+ * over what it is shown of the domain (`domainUpdate`'s `seesSecrets`), and
+ * a refusal names no domain. What the page says that the domain keeps no
  * field for goes to a notes block on the domain, replaced on the next import;
  * what the domain works out for itself is checked. Where the page is not
  * written, it stays in the character's notes and this returns null.
@@ -665,15 +670,15 @@ async function landDomain(character, plan, report, { writeDomain, previous }) {
   const outcome = (key, doc = null) => {
     report.domain = { outcome: key, name: doc?.name ?? page.name, uuid: doc?.uuid ?? "" };
   };
-  const writable = domainWritable();
+  let domain = sheetDomain(character, { name: page.name });
+  const writable = domainWritable(domain);
   if (!writeDomain || writable !== "ok") {
     outcome(writeDomain ? writable : "notes");
     return null;
   }
-  let domain = sheetDomain(character, { name: page.name });
   let created = false;
   if (!domain) {
-    domain = await Actor.create({ name: page.name || game.i18n.localize("ACKS-DOMAINS.sheet.unnamed"), type: DOMAIN_TYPE }, { renderSheet: false });
+    domain = await Actor.create({ name: page.name || game.i18n.localize("ACKS-DOMAINS.sheet.unnamed"), type: DOMAIN_TYPE, ...creatorOwns() }, { renderSheet: false });
     if (!domain) {
       outcome("createFailed");
       return null;
@@ -684,8 +689,9 @@ async function landDomain(character, plan, report, { writeDomain, previous }) {
   const { system, notes, unplaced } = domainUpdate(page, current, {
     rulerUuid: character.uuid,
     rulerName: character.name,
-    vassalNames: vassalsOf(domain).map((d) => d.name),
+    vassalNames: seenVassalsOf(domain).map((d) => d.name),
     placeFamilies,
+    seesSecrets: !!game.user?.isGM,
     makeId: () => foundry.utils.randomID(),
     label: domainLabel,
   });
