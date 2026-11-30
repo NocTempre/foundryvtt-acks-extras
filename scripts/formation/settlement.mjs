@@ -466,29 +466,29 @@ function stated(value) {
  * @param {boolean} [opts.night]     picks the district's day or night pair
  * @param {string} [opts.intent]     what the party is doing about being noticed
  * @param {boolean} [opts.entryOnly] the zone's cadence is `entry` and no zone at or inside it
- *   states an interval, so the street's and the outer zones' interval throws stop: the answer
- *   has no interval, `entryOnly: true` and the target the entering throw is made on. A
- *   district's own interval still stands. Null when no layer states a target.
+ *   states an interval, so the street's, the district's and the outer zones' interval throws
+ *   stop: the answer has no interval, `entryOnly: true` and the target the entering throw is
+ *   made on. That target is the zone's own where it states one, else the district's, else the
+ *   street's, the reverse of the ordinary turn's order. Null when no layer states a target.
  */
 export function resolveCityCadence(street, { zone = null, district = null, night = false, intent = "ordinary", entryOnly = false } = {}) {
   const layers = [];
   if (street) {
     layers.push({ everyTurns: street.everyTurns, bareTarget: street.bareTarget, source: "street" });
   }
-  if (zone) {
-    layers.push({
-      everyTurns: stated(zone.encounterEvery),
-      bareTarget: stated(zone.encounterTarget),
-      source: "zone",
-    });
-  }
-  if (district) {
-    layers.push({
-      everyTurns: stated(night ? district.encounterEveryNight : district.encounterEveryDay),
-      bareTarget: stated(night ? district.encounterTargetNight : district.encounterTargetDay),
-      source: "district",
-    });
-  }
+  const zoneLayer = zone && {
+    everyTurns: stated(zone.encounterEvery),
+    bareTarget: stated(zone.encounterTarget),
+    source: "zone",
+  };
+  const districtLayer = district && {
+    everyTurns: stated(night ? district.encounterEveryNight : district.encounterEveryDay),
+    bareTarget: stated(night ? district.encounterTargetNight : district.encounterTargetDay),
+    source: "district",
+  };
+  // The throw on entering reads the entered zone's own figure last, so it outranks the quarter's.
+  const stacked = entryOnly ? [districtLayer, zoneLayer] : [zoneLayer, districtLayer];
+  for (const layer of stacked) if (layer) layers.push(layer);
 
   let everyTurns = null;
   let bareTarget = null;
@@ -502,7 +502,7 @@ export function resolveCityCadence(street, { zone = null, district = null, night
   if (bareTarget == null || (everyTurns == null && !entryOnly)) return null;
 
   const intended = intentBonus(intent);
-  if (entryOnly && everyTurnsSource !== "district") {
+  if (entryOnly) {
     return {
       entryOnly: true,
       everyTurns: null,
