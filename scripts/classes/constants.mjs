@@ -38,6 +38,14 @@ export const FLAG_CLASSES = "classes";
 export const FLAG_TEMPLATE_PART = "templatePart";
 
 /**
+ * Bundle flag key under `flags["acks-extras"]`: `[{uuid, role}]`, the bold-cell
+ * `role` each granted ability's printed entry carried. Core's bundle row has no
+ * such field and drops unknown keys, so the roles ride the bundle's flags for
+ * Detach to put back. Written by template-packages.mjs at build time only.
+ */
+export const FLAG_TEMPLATE_ROLES = "templateRoles";
+
+/**
  * Ruledata document id of the shared chassis progressions (the four printed
  * attack/save progressions every human class borrows). Published at WORLD
  * priority by registry.mjs from the world's class documents — the resolution

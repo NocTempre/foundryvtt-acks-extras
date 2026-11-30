@@ -28,13 +28,16 @@
  * Identity of a bundle and a table lives on the document
  * (`flags["acks-extras"].templatePart`: `{classUuid, classKey, kind, band?}`),
  * not on the row: an importer Update pass replaces the whole `system` object,
- * so the row's `bundle` uuid is a cache re-derived from that flag. A shared
+ * so the row's `bundle` uuid is a cache re-derived from that flag. A bundle
+ * also carries `flags["acks-extras"].templateRoles` (`[{uuid, role}]`), the
+ * bold-cell role of each ability entry it took off the row, which Detach puts
+ * back; core's bundle row would drop the key. A shared
  * skin or copy carries `{kind, key}` instead, where the key (`sharedPartKey`)
  * names what it is and no class. Documents this file creates carry an
  * `asImported` snapshot; a pass that would replace one compares the live
  * document against it first, and an edited document is skipped and reported.
  */
-import { MODULE_ID, LANG_PREFIX, FLAG_TEMPLATE_PART } from "./constants.mjs";
+import { MODULE_ID, LANG_PREFIX, FLAG_TEMPLATE_PART, FLAG_TEMPLATE_ROLES } from "./constants.mjs";
 import { findByRef, refName, refsReady, templatePartOf as partOf } from "./registry.mjs";
 import { refOf } from "./grants.mjs";
 import { ITEM_TYPE, selectionVocabFor, nameWithSelections, nameVariants, singularsOf } from "../lib/vocab.mjs";
@@ -704,8 +707,9 @@ export function stripRepresented(row, bundle) {
  * descriptor and skinned name (a plain linked base by its own ref and name);
  * a spell by uuid and name. A linked document that no longer resolves returns
  * by the name and quantity the bundle listed. Entries the row still holds are
- * disjoint from the bundle's and follow the restored ones. What a bundle row
- * never recorded — an ability's bold-cell role — is not restored. A link that
+ * disjoint from the bundle's and follow the restored ones. An ability's
+ * bold-cell role returns from the bundle's `templateRoles` flag, matched by the
+ * linked uuid; a bundle built without the flag restores no role. A link that
  * names no bundle is simply cleared. Mutates `row`.
  */
 export async function unbindTemplateRow(row) {
@@ -715,6 +719,7 @@ export async function unbindTemplateRow(row) {
   const abilities = [];
   const items = [];
   const spells = [];
+  const roles = bundle?.flags?.[MODULE_ID]?.[FLAG_TEMPLATE_ROLES];
   for (const entry of bundle?.system?.itemList ?? []) {
     const doc = await fromUuid(entry.uuid).catch(() => null);
     const quantity = Math.max(1, entry.quantity || 1);
@@ -725,7 +730,8 @@ export async function unbindTemplateRow(row) {
       const ref = doc ? flags.grantedFrom || refOf(doc) : "";
       // A specialized copy is named from its source; the row prints the source.
       const printed = selection && ref ? (refName(ref) ?? name) : name;
-      abilities.push({ ref, name: printed, rank: quantity, ...(selection ? { selection } : {}) });
+      const role = Array.isArray(roles) ? String(roles.find((r) => r?.uuid === entry.uuid)?.role ?? "") : "";
+      abilities.push({ ref, name: printed, rank: quantity, ...(selection ? { selection } : {}), ...(role ? { role } : {}) });
     } else if (entry.type === ITEM_TYPE.spell) {
       spells.push({ uuid: doc ? entry.uuid : "", name });
     } else {
@@ -1231,13 +1237,17 @@ export async function materializeTemplates(
         template: row.name + (row.annotation ? ` (${row.annotation})` : ""),
       }) ?? `${classItem.name} — ${row.name}`;
     const noteBits = [row.caste, row.enc, row.alt].filter(Boolean);
+    // The role of each ability entry that moves into the bundle, for Detach.
+    const roles = plans
+      .filter((p) => p.doc && p.kept === keptAbilities && p.entry.role)
+      .map((p) => ({ uuid: p.doc.uuid, role: String(p.entry.role) }));
     const data = stampPart(
       {
         name: bundleName,
         type: ITEM_TYPE.bundle,
         img: classItem.img,
         system: { itemList: list, ...(noteBits.length ? { description: `<p>${noteBits.join("</p><p>")}</p>` } : {}) },
-        flags: {},
+        flags: roles.length ? { [MODULE_ID]: { [FLAG_TEMPLATE_ROLES]: roles } } : {},
       },
       { ...identity, kind: "bundle", band: row.rollMin },
       stamp,

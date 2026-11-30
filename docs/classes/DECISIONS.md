@@ -267,3 +267,13 @@ The owner, 2026-11-25 (selected): tools follow Foundry's permissions ([../DECISI
 **Ruled.** `canBuildTemplates` answers for a class in the world: `ITEM_CREATE` and ownership of the class (its update is written last). A class on a library shelf, or a caller naming a `pack`, stays the Judge's. The Folder and the roll table are written only by a seat that holds the role, so a seat that builds on the permission alone gets its bundles filed at the sidebar's root and the class's table left as it stood, and the Templates tab draws Build packages only where the build may run. A bundle the seat does not own keeps its spells as they are (`relinkSpells`).
 
 **Cost.** A seat that builds without the role leaves the table unrebuilt until a Judge builds again; the build's notice counts what was made and says nothing of the table.
+
+## 2026-11-30 — Detach restores an ability entry's bold-cell role from a flag on the bundle
+
+The owner, on a roadmap row (the orchestrator's pick, taken by the owner's not naming it otherwise): "Bold-cell role lost on Detach: record it in the bundle (schema change)". Building the package takes an ability entry off the template row and links its document in the bundle, so the entry's `role` went with it and Detach rebuilt the entry without one. The build now records each such entry's non-empty `role` on the bundle, and Detach (`unbindTemplateRow`, both the sheet's Detach and the per-row unbind) writes it back onto the restored entry.
+
+Example: a row whose entry for a granted ability carries a role builds into a bundle; Detach returns that entry with the same role. A bundle built before this holds no roles, so its Detach restores none, as it did; nothing migrates it.
+
+**Where it is kept.** Core's bundle `itemList` row is a fixed schema and drops a key it does not declare, so the roles are `flags["acks-extras"].templateRoles` on the bundle, `[{uuid, role}]` (an array, since a uuid holds dots and Foundry expands a dotted object key), matched by the linked uuid so a document that no longer resolves still restores its role. The flag sits outside the `asImported` snapshot, so recording it never reads as a Judge's edit.
+
+**Cost.** No build path writes a role today, so nothing is visible until one does; the rule is that a recorded role is never lost, not that a surface shows it. The "only while still the one the build wrote" guard has no case: the build writes no role onto an ability document, and the entry that holds one does not exist while the package stands.
