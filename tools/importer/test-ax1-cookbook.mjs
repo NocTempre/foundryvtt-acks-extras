@@ -256,10 +256,10 @@ t("each dungeon level is one zone over its plan, reading its chance, interval an
   }
 });
 
-t("the forest is a zone over part of the region map, reading its chance off the page with the forest's list", () => {
+t("the forest is a zone over part of the region map, reading its chance and its travel factor off the page with the forest's list", () => {
   const [[id, { zone }]] = Object.entries(cb.scenes).filter(([, row]) => row.zone?.scene === "ax1.regionMap");
   const patterns = Object.fromEntries(Object.entries(zone.fields).map(([field, f]) => [field, f.pattern]));
-  assert.deepEqual(patterns, { target: "rollTarget" }, id);
+  assert.deepEqual(patterns, { target: "rollTarget", travel: "factor" }, id);
   const { crop } = cb.scenes[zone.scene].scene;
   const xs = zone.outline.filter((_, i) => i % 2 === 0);
   const ys = zone.outline.filter((_, i) => i % 2 === 1);
