@@ -727,9 +727,10 @@ skips by a row on another page (`axAssistSkips` honours a skip's own
   `assists.joinTurns` joins a turn on the row that asks for it, and turned on
   for these two it glues the table's cells to the prose above them. They wait
   for a guard that tells a table from a sentence.
-- **The block plates' section drawings** (AX1 pp.11, 14). Each plate prints
-  one section of its block below the plan, at another scale and with no
-  grid, and the scene stops above it. It would be a scene of its own.
+- **The drawings' sister blocks** (AX1 pp.11, 14). The drawing under each of
+  two block plans is a scene of its block (`ax1.fort9Map1`, `ax1.fort14Map1`).
+  The blocks built to the same plans (`ax1.fort10`, `ax1.fort15-17`) have a
+  plan scene of their own and no drawing.
 - **The rest of AX1's ways between maps.** Left:
   - the fort's blocks and buildings to their plans, which mark no single
     entrance;

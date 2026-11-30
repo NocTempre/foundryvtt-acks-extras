@@ -38926,6 +38926,71 @@
         }
       }
     },
+    "ax1.fort9Map1": {
+      "kind": "kind.scene",
+      "name": "Fort 9 Map 1",
+      "cite": "AX1 p.10",
+      "pages": [
+        11
+      ],
+      "scene": {
+        "page": 11,
+        "placement": {
+          "x": 36,
+          "y": 36,
+          "w": 266,
+          "h": 462.61
+        },
+        "crop": {
+          "x": 56,
+          "y": 156,
+          "w": 228,
+          "h": 335
+        },
+        "place": "ax1.fort9",
+        "part": 1,
+        "travel": "settlement",
+        "feetPerPoint": 0.04975,
+        "cell": {
+          "distance": 5,
+          "units": "ft"
+        }
+      }
+    },
+    "ax1.link19": {
+      "kind": "kind.sceneLink",
+      "name": "Link 19",
+      "cite": "AX1 p.10",
+      "pages": [
+        11
+      ],
+      "link": {
+        "mode": "teleport",
+        "confirm": true,
+        "ends": [
+          {
+            "scene": "ax1.fort9Map",
+            "box": {
+              "x0": 151.5,
+              "x1": 168.5,
+              "y0": 74,
+              "y1": 127
+            },
+            "place": "ax1.fort9"
+          },
+          {
+            "scene": "ax1.fort9Map1",
+            "box": {
+              "x0": 120,
+              "x1": 212,
+              "y0": 447,
+              "y1": 460
+            },
+            "place": "ax1.fort9"
+          }
+        ]
+      }
+    },
     "ax1.fort11Map": {
       "kind": "kind.scene",
       "name": "Fort 11 Map",
@@ -39274,6 +39339,71 @@
           "threshold": 80,
           "opening": 0.02
         }
+      }
+    },
+    "ax1.fort14Map1": {
+      "kind": "kind.scene",
+      "name": "Fort 14 Map 1",
+      "cite": "AX1 p.13",
+      "pages": [
+        14
+      ],
+      "scene": {
+        "page": 14,
+        "placement": {
+          "x": 340,
+          "y": 34.9,
+          "w": 204,
+          "h": 504
+        },
+        "crop": {
+          "x": 354,
+          "y": 156,
+          "w": 176,
+          "h": 364
+        },
+        "place": "ax1.fort14",
+        "part": 1,
+        "travel": "settlement",
+        "feetPerPoint": 0.06689,
+        "cell": {
+          "distance": 5,
+          "units": "ft"
+        }
+      }
+    },
+    "ax1.link20": {
+      "kind": "kind.sceneLink",
+      "name": "Link 20",
+      "cite": "AX1 p.13",
+      "pages": [
+        14
+      ],
+      "link": {
+        "mode": "teleport",
+        "confirm": true,
+        "ends": [
+          {
+            "scene": "ax1.fort14Map",
+            "box": {
+              "x0": 431,
+              "x1": 441.5,
+              "y0": 78,
+              "y1": 112
+            },
+            "place": "ax1.fort14"
+          },
+          {
+            "scene": "ax1.fort14Map1",
+            "box": {
+              "x0": 387,
+              "x1": 426,
+              "y0": 503,
+              "y1": 515
+            },
+            "place": "ax1.fort14"
+          }
+        ]
       }
     },
     "ax1.fort18Map": {

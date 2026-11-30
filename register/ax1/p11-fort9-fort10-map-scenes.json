@@ -53,5 +53,21 @@
       },
       "walls": { "mode": "stroke", "threshold": 128 }
     }
+  },
+  {
+    "id": "ax1.fort9Map1",
+    "kind": "kind.scene",
+    "book": "ax1",
+    "name": "Fort 9 Map 1",
+    "pages": [11],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the drawing under the plan's scale brace, one more scene of its place (part), gridless; it prints no key, so it holds no pin. feetPerPoint reads the brace's own ten feet across its span, whose ends stand at the drawing's walls, so the scale is the drawn width and is read, not printed along its length; the cell is five feet to a hundred pixels, as the plans' rooms are measured.",
+      "crop": { "x": 56, "y": 156, "w": 228, "h": 335 },
+      "place": "ax1.fort9",
+      "part": 1,
+      "travel": "settlement",
+      "feetPerPoint": 0.04975,
+      "cell": { "distance": 5, "units": "ft" }
+    }
   }
 ]

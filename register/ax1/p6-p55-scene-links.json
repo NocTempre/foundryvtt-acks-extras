@@ -266,5 +266,37 @@
       ],
       "note": "A third way between the two levels, both ways."
     }
+  },
+  {
+    "id": "ax1.link19",
+    "kind": "kind.sceneLink",
+    "book": "ax1",
+    "name": "Link 19",
+    "pages": [11],
+    "link": {
+      "mode": "teleport",
+      "confirm": true,
+      "ends": [
+        { "scene": "ax1.fort9Map", "box": { "x0": 151.5, "x1": 168.5, "y0": 74, "y1": 127 }, "place": "ax1.fort9", "note": "The bay beside the plan's middle, which the scale brace's tip points at." },
+        { "scene": "ax1.fort9Map1", "box": { "x0": 120, "x1": 212, "y0": 447, "y1": 460 }, "place": "ax1.fort9", "note": "The drawing's doorway, its double doors across the south wall." }
+      ],
+      "note": "The plan and the drawing under it, both ways; each end asks first, so a party walking the plan is not diverted."
+    }
+  },
+  {
+    "id": "ax1.link20",
+    "kind": "kind.sceneLink",
+    "book": "ax1",
+    "name": "Link 20",
+    "pages": [14],
+    "link": {
+      "mode": "teleport",
+      "confirm": true,
+      "ends": [
+        { "scene": "ax1.fort14Map", "box": { "x0": 431, "x1": 441.5, "y0": 78, "y1": 112 }, "place": "ax1.fort14", "note": "The bay the plan's scale brace's tip points at." },
+        { "scene": "ax1.fort14Map1", "box": { "x0": 387, "x1": 426, "y0": 503, "y1": 515 }, "place": "ax1.fort14", "note": "The drawing's doorway, the door in its south wall." }
+      ],
+      "note": "The plan and the drawing under it, both ways; each end asks first, so a party walking the plan is not diverted."
+    }
   }
 ]
