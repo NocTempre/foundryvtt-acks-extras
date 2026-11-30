@@ -772,6 +772,8 @@ The dialog is one window per party and character (`trapbreakWindowId`): reopenin
 
 ## 2026-11-25 — A party-sheet press follows ownership of what it writes (T-0792) — SUPERSEDED IN PART 2026-11-29 (a seat adjusts the hit points of what it owns: the clause "Hit points … stay readings on a player seat")
 
+## 2026-11-25 — A party-sheet press follows ownership of what it writes (T-0792) — SUPERSEDED IN PART 2026-11-29 (a seat that owns a member calls the journey's hour of searching: the clause "The Judge's alone: the encounter throw and the journey's hour of searching")
+
 **Evidence.** The owner, 2026-11-25: "Tool permissions are hardcoded (e.g. summons) by server role instead of object ownership, only judge secrets are supposed to be an exception to this rule". The owner's principle the same day (T-0793): "Spell owner can setup the spell as needed. Trusted players own their sheet and instances of items within. I guess regular Player only gets ownership of the sheet itself and not subitems they don't own? In either case the approach is follow foundry permissions, don't invent new ones." The owner selected card 4, "Summons plus the party sheet", and the reading of secrets that keeps a hidden thing hidden while the control that reaches it follows ownership. Asked "Build the party sheet's Player and Trusted seats as drawn on the board?", the owner pressed "Build as drawn" (the hub's button, on board version 1795630967-fd3d).
 
 **Ruled.** A seat's press follows what it owns of what the press writes, read through Foundry's own tests; a Judge's secret stays the Judge's. `PartySheet._prepareContext` computes one seat (`isGM`, `ownsMember`, `ownsEveryMember`, `ownsParty`, `canBrowse`) and the frame draws a cell only where its seat field holds, never as a dead glyph.
@@ -1192,3 +1194,11 @@ The owner, asked of `DECISIONS-through-v11.14.5.md` "replace with page reference
 **Strongest counter (low).** Hit points were the Judge's tool, and a table may prefer them so; Foundry already lets an owner edit the actor, so the window grants nothing the sheet does not.
 
 **Cost.** Roster contract v7 (`changeStashedHp`, additive). A seat writing a stashed member needs a Judge connected. The player-seat guides and shots of the party sheet's figures rail are stale until retaken.
+
+## 2026-11-29 — A player calls the hour of searching and sees what the party found
+
+The owner, 2026-11-29: "Build the entire ready to build queue", whose row reads "A player sees the points their party found in its hex, with travel-to and Search; an unfound name never enters a player's page".
+
+**Ruled.** A seat that owns a member sees the points its party has found in the hex it believes it is in (name, kind, the day) and presses Search or Survey through `PARTY_PRESSES` (`searchHour`, `survey`). The throw stays the Judge's, whispered to the Judge; the relayed search takes the Judge's stored answers and asks no "which point", and a seat is told the same whether the hour found anything. The sheet renders only found rows; the scene flag still syncs every point to a client that holds the scene. A press is disabled with its reason while no Judge is connected.
+
+**Supersedes in part** the clause of 2026-11-25 "A party-sheet press follows ownership of what it writes (T-0792)" that kept the journey's hour of searching the Judge's alone (entry under 7 days old). New evidence: the 2026-11-29 queue row above, which the 2026-11-25 ruling did not know. **Not built:** "Walk there" on a journey has no price in the record (`poiTravelTurns` refuses off a district map); the owner is asked whether the Judge enters one.

@@ -128,7 +128,7 @@ import { flightMultiplier, FLIGHT_LOADS } from "./flight.mjs";
 import { FORAGE_KINDS, forageSpec, huntSpec, standingWaterOf } from "./foraging.mjs";
 import { searchSpec, searchesAvailable } from "./searching.mjs";
 import { weatherEffects, throwPenalty, foragePenalty } from "./weather-effects.mjs";
-import { hexStockView, readStock } from "./hex-stock-run.mjs";
+import { foundPointsView, hexStockView, readStock } from "./hex-stock-run.mjs";
 
 /**
  * The trap figures the role hints interpolate, each as feet or the localized
@@ -1721,10 +1721,11 @@ function buildCampView(formation, t, milesPerDay = 0, stock = null) {
  * seat, so a blank never submits over it; on a player's seat the label the
  * party believes, which is blank while the party is shown unknown country.
  *
- * `asPlayer` builds what a player's seat gets: no stock, no Judge's marks on
- * the cards, none of the Judge tab's context. A Judge's view carries that
- * context as `judge` (`buildJudgeTravel`), whose preview of a player's
- * rendering is this function's own `asPlayer` branch.
+ * `asPlayer` builds what a player's seat gets: no stock (the points the party
+ * found are its `found`), no Judge's marks on the cards, none of the Judge
+ * tab's context. A Judge's view carries that context as `judge`
+ * (`buildJudgeTravel`), whose preview of a player's rendering is this
+ * function's own `asPlayer` branch.
  *
  * @param {object} formation
  * @param {{asPlayer?: boolean}} [options]  `asPlayer` defaults to the seat's own
@@ -1748,8 +1749,10 @@ export function buildTravelView(formation, { asPlayer = !game.user?.isGM } = {})
   if (isSettlement) return { ...view, settlement: buildSettlementView(formation, t) };
   if (!isJourney) return view;
   view.plate = believedPlate(formation, t, { judge: !asPlayer, blank, hexLabel: standing });
-  // The Judge's "This hex" block; a player's view carries none of the stock.
+  // The Judge's "This hex" block; a player's view carries none of the stock,
+  // only the points the party has found (`found`).
   view.hexStock = asPlayer ? null : hexStockView(formation);
+  view.found = asPlayer ? foundPointsView(formation) : null;
   view.camp = buildCampView(formation, t, expeditionMiles(formation), view.hexStock);
 
   const opt = (value, label, selected) => ({ value, label, selected });

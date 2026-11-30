@@ -325,9 +325,16 @@ export const SHARED_ACTIONS = {
    * Spend an hour looking. `present` is the Judge's answer to "is there
    * anything here" (the hex's stock, or yes, or no) and `target` what the
    * party is looking for; both are read from the selects at the foot of the
-   * Wilderness tab's Points of interest.
+   * Wilderness tab's Points of interest. A seat that owns a member calls the
+   * hour from its own Points section instead: the Judge's client makes it on
+   * the Judge's stored answers.
    */
   async searchHour(event, target) {
+    if (!game.user.isGM) {
+      const asked = this.formation;
+      if (asked && seatOwnsMember(asked)) await requestPartyPress(asked, "searchHour");
+      return;
+    }
     const formation = gmFormation(this);
     if (!formation) return;
     const field = (name) => this.element?.querySelector?.(`[name="${name}"]`)?.value;
@@ -347,8 +354,13 @@ export const SHARED_ACTIONS = {
     this.render();
   },
 
-  /** One Land Surveying attempt on the party's hex. */
+  /** One Land Surveying attempt on the party's hex; a seat that owns a member asks the Judge's client for it. */
   async hexSurvey() {
+    if (!game.user.isGM) {
+      const asked = this.formation;
+      if (asked && seatOwnsMember(asked)) await requestPartyPress(asked, "survey");
+      return;
+    }
     const formation = gmFormation(this);
     if (!formation) return;
     await surveyHex(formation, { auto: false });

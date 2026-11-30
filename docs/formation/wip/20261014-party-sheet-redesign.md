@@ -54,17 +54,8 @@ and the part list with the day boxes (section 8), so the two are serial.
 
 ## 4. Found points, for players (4b)
 
-The Judge's half of points of interest is the section under the Country. The
-player's half is open: a player's sheet does not show the points their
-formation has found in its hex.
-
-- Players see the points their formation has found (`found[formationId]`):
-  name, kind, when and how.
-- **Open** (the place actor, where one exists) and **Walk there**
-  (`travelToPlace`, the turns the walk costs).
-- Under them, **Search an hour** (`runSearchHour`, the quick tool's action) and
-  **Survey** (`surveyHex`, when the order holds Land Surveying).
-- The search gesture asks which point only when several unfound points exist.
+Open: **Walk there** (`travelToPlace`, the turns the walk costs), which no
+journey prices (ROADMAP).
 
 ## 5. A player's own group (4f, the owner's needs of 2026-10-31)
 
@@ -168,7 +159,6 @@ its walk.
 1. **The night's rows** (section 2).
 2. **The Camp tab** (section 3). Shares `formation-tab-camp.hbs` and the part list
    with 6; serial with 1 and 6.
-3. **Found points for players** (section 4).
 4. **A player's own group** (section 5).
 5. **The Sightings feed, with the measure override** (section 7).
 6. **Day boxes and Confirm** (section 8). Shares files with 2; serial with it.

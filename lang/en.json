@@ -13676,4 +13676,13 @@
   "ACKS-MONSTERS.generator.refused.other": "Nothing was made.",
   "ACKS-MONSTERS.generator.open": "Generate group…",
   "ACKS-MONSTERS.generator.openTip": "Start a group from a family template: a warband, a gang or a village."
+  "ACKS-FORMATION.request.searchHour": "calls for a search of the hex.",
+  "ACKS-FORMATION.request.survey": "calls for a land survey of the hex.",
+  "ACKS-FORMATION.request.notMade": "That could not be made just now.",
+  "ACKS-FORMATION.hexStock.player.title": "Points found in this hex",
+  "ACKS-FORMATION.hexStock.player.meta": "{kind}, found day {day}",
+  "ACKS-FORMATION.hexStock.player.none": "No point found in this hex.",
+  "ACKS-FORMATION.hexStock.player.open": "Open",
+  "ACKS-FORMATION.hexStock.player.search": "Search this hex (1 hour)",
+  "ACKS-FORMATION.hexStock.player.survey": "Survey"
 }

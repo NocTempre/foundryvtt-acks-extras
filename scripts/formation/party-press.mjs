@@ -6,6 +6,8 @@ import { nextHex, spendActivityHours } from "./journey.mjs";
 import { closeDay } from "./day-close.mjs";
 import { breakCamp, campRefusal, makeCamp } from "./camp.mjs";
 import { runForageDay } from "./forage-run.mjs";
+import { runSearchHour, storedSearchAnswer } from "./search-run.mjs";
+import { surveyHex, surveyorOf } from "./hex-stock-run.mjs";
 import { rollWeatherNow, travelOf, TRAVEL_MODES } from "./travel.mjs";
 import { arrangeFastest, setGroupMovement, undoArrangement } from "./conveyance.mjs";
 import { isMode as isMovementMode } from "../lib/movement-modes.mjs";
@@ -247,6 +249,31 @@ export const PARTY_PRESSES = Object.freeze({
     },
   }),
 
+  // The Wilderness tab's Points section: a seat's hour of searching and its Land
+  // Survey. Each runs the Judge's own procedure on the Judge's client, throws and
+  // results staying with the Judge (a whispered card), and answers the same
+  // whether the hour found anything or the hex holds nothing: the party is never
+  // told which. A search takes the Judge's stored answers (`storedSearchAnswer`).
+  // A survey refuses only with no surveyor, which the party already knows.
+  searchHour: Object.freeze({
+    parse: () => ({}),
+    modes: Object.freeze(["journey"]),
+    async run(formation) {
+      const out = await runSearchHour(formation, storedSearchAnswer(formation));
+      return out?.ok ? { ok: true, said: loc("request.searchHour") } : { ok: false, refused: "notMade" };
+    },
+  }),
+
+  survey: Object.freeze({
+    parse: () => ({}),
+    modes: Object.freeze(["journey"]),
+    async run(formation) {
+      if (!surveyorOf(formation)) return { ok: false, refused: "noSurveyor" };
+      await surveyHex(formation, { auto: false });
+      return { ok: true, said: loc("request.survey") };
+    },
+  }),
+
   // The Dungeon tab's Search here. The run is the Judge's own press: it calls the
   // scene search's api, whose own Judge check is the executor, so this client is
   // the Judge's by the time it runs. The api answers `{ ok: false, reason }` for a
@@ -316,6 +343,8 @@ export const PRESS_REFUSALS = Object.freeze({
   noHours: Object.freeze({ key: "ACKS-FORMATION.forageRun.noHours", level: "info" }),
   worked: Object.freeze({ key: "ACKS-FORMATION.forageRun.worked", level: "info" }),
   searchClosed: Object.freeze({ key: "ACKS-FORMATION.request.searchClosed", level: "warn" }),
+  notMade: Object.freeze({ key: "ACKS-FORMATION.request.notMade", level: "warn" }),
+  noSurveyor: Object.freeze({ key: "ACKS-FORMATION.hexStock.noSurveyor", level: "warn" }),
   noTarget: Object.freeze({ key: "ACKS-FORMATION.settlement.poi.refused.noTarget", level: "warn" }),
   far: Object.freeze({ key: "ACKS-FORMATION.settlement.poi.refused.far", level: "warn" }),
   outside: Object.freeze({ key: "ACKS-FORMATION.settlement.poi.refused.outside", level: "warn" }),

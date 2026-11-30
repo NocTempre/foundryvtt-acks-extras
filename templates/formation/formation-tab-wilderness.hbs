@@ -62,8 +62,9 @@
 
   {{#if isGM}}
   {{! The Judge's stock of the hex the party stands in. Point names are the map's
-      secrets, so the section is the Judge's alone and the view is null for a
-      player. The search's two selects sit at its foot: a search hour reads them. }}
+      secrets, so this section is the Judge's alone and the view is null for a
+      player, whose own section follows. The search's two selects sit at its
+      foot: a search hour reads them. }}
   <section class="acks-extras-party-sheet__section" data-section="poi">
     <h2 class="acks-extras-party-sheet__section-title">{{localize "ACKS-FORMATION.frame.section.poi"}}</h2>
     {{#with travel.hexStock as |hs|}}
@@ -155,6 +156,47 @@
       </label>
     </div>
   </section>
+  {{else}}
+  {{! A player's half: the points this party has found in the hex it believes it
+      is in, and nothing of the rest. Search and Survey are the seat's presses,
+      relayed to the Judge's client, so they are disabled with the reason beneath
+      while no Judge is connected. }}
+  {{#with travel.found as |fp|}}
+  <section class="acks-extras-party-sheet__section" data-section="found">
+    <h2 class="acks-extras-party-sheet__section-title">{{localize "ACKS-FORMATION.hexStock.player.title"}}</h2>
+    <div class="acks-extras-hex-stock">
+      {{#if fp.points.length}}
+      <ul class="acks-extras-hex-stock-points">
+        {{#each fp.points}}
+        <li class="acks-extras-hex-stock-point">
+          <span class="acks-extras-hex-stock-name">{{name}} <span class="hint">{{meta}}</span></span>
+          {{#if openUuid}}
+          <button type="button" data-action="openPlace" data-uuid="{{openUuid}}">
+            <i class="fa-solid fa-house" inert></i> {{localize "ACKS-FORMATION.hexStock.player.open"}}
+          </button>
+          {{/if}}
+        </li>
+        {{/each}}
+      </ul>
+      {{else}}
+      <p class="hint">{{localize "ACKS-FORMATION.hexStock.player.none"}}</p>
+      {{/if}}
+      {{#if @root.seat.ownsMember}}
+      <div class="acks-extras-hex-stock-actions">
+        <button type="button" data-action="searchHour" {{#unless fp.gmConnected}}disabled{{/unless}}>
+          <i class="fa-solid fa-magnifying-glass" inert></i> {{localize "ACKS-FORMATION.hexStock.player.search"}}
+        </button>
+        {{#if fp.canSurvey}}
+        <button type="button" data-action="hexSurvey" {{#unless fp.gmConnected}}disabled{{/unless}}>
+          <i class="fa-solid fa-mountain-sun" inert></i> {{localize "ACKS-FORMATION.hexStock.player.survey"}}
+        </button>
+        {{/if}}
+      </div>
+      {{#unless fp.gmConnected}}<p class="hint">{{localize "ACKS-FORMATION.request.noGM"}}</p>{{/unless}}
+      {{/if}}
+    </div>
+  </section>
+  {{/with}}
   {{/if}}
 
   {{! How the party moves: every seat reads the pace and the tiles; only the

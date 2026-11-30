@@ -12,15 +12,17 @@
  * restocked hex's old finds and search credit standing.
  *
  * The hex is the TRUE hex: the position comes from the party's true-position
- * token when a lost episode keeps one, else from its own token.
+ * token when a lost episode keeps one, else from its own token. The one reader
+ * that takes the BELIEVED hex (the party token's) is `foundPointsView`, since a
+ * player is shown only what the party believes.
  */
 import { MODULE_ID } from "./constants.mjs";
 import { makeLoc, gmIds, elementOf, escape as esc, unset } from "../lib/util.mjs";
 import { tokenCentre } from "../lib/token-centre.mjs";
-import { calendarDayOf, clockReading } from "../lib/world-time.mjs";
+import { calendarDayOf, clockReading, dayOfWorldTime } from "../lib/world-time.mjs";
 import { hexLabelFromOffset, isHexScene, paintedTerrainAt } from "../battlemap/terrain-paint.mjs";
 import { readTable } from "../vehicles/vehicle-speed.mjs";
-import { getFormation, getMemberActor, getPartyScene, hasAbility, realMembers } from "./formation-model.mjs";
+import { getFormation, getMemberActor, getPartyScene, getPartyToken, hasAbility, realMembers } from "./formation-model.mjs";
 import { hasCapability } from "./ability-bridge.mjs";
 import { TERRITORY_KEYS, travelOf } from "./travel.mjs";
 import { lostOf } from "./lost.mjs";
@@ -329,7 +331,7 @@ export async function placeFromPoint(formation, pointId) {
 /* -------------------------------------------- */
 
 /** The first member of the order whose actor holds Land Surveying, or null. */
-function surveyorOf(formation) {
+export function surveyorOf(formation) {
   for (const member of realMembers(formation)) {
     const actor = getMemberActor(member);
     if (actor && (hasCapability(actor, "kw:landsurveying") || hasAbility(actor, /land\s*surveying/i))) return actor;
@@ -512,4 +514,43 @@ export function hexStockView(formation) {
     canSurvey: !!surveyorOf(formation),
     assessed: record?.assessments?.[formation.id] ?? null,
   };
+}
+
+/**
+ * What a player's seat is shown of the hex the party BELIEVES it is in: the
+ * points this formation has found there, the Survey press where the order holds
+ * Land Surveying, and whether a Judge's client is connected to take a press.
+ * Every other field of the record (a point nobody found, a count, a note, the
+ * stock itself) stays out of the result, so the sheet cannot draw it. The
+ * believed hex is the party token's cell, never the shadow's, and a party shown
+ * unknown country is shown no points.
+ *
+ * Each row carries `name` (its own, else its kind's), `meta` (the kind and,
+ * where the clock dates the stamp, the day it was found; how it was found is not
+ * stored) and `openUuid`, the place actor's uuid only where Foundry lets this
+ * seat view that place. The scene's flag still reaches every client that holds
+ * the scene; what is withheld here is what the sheet renders.
+ */
+export function foundPointsView(formation) {
+  const t = travelOf(formation);
+  const token = getPartyToken(formation);
+  const scene = token?.parent ?? getPartyScene(formation);
+  let key = null;
+  if (scene && token && isHexScene(scene)) key = hexStockKey({ offset: scene.grid.getOffset(tokenCentre(token, scene)) });
+  key ??= scene ? hexStockKey({ label: t.hex.label }) : null;
+  const record = key && t.shown !== "unknown" ? readStock(scene, key) : null;
+  const points = (record?.points ?? [])
+    .filter((p) => hasOwn(p.found, formation.id))
+    .map((p) => {
+      const kind = loc(`hexStock.kinds.${p.kind}`);
+      const day = dayOfWorldTime(p.found[formation.id]);
+      const place = p.placeUuid ? fromUuidSync(p.placeUuid) : null;
+      return {
+        id: p.id,
+        name: p.name || kind,
+        meta: day == null ? kind : loc("hexStock.player.meta", { kind, day }),
+        openUuid: place?.testUserPermission?.(game.user, "LIMITED") ? p.placeUuid : null,
+      };
+    });
+  return { points, canSurvey: !!surveyorOf(formation), gmConnected: !!game.users?.activeGM };
 }

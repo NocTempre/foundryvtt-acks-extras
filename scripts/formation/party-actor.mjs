@@ -7,6 +7,7 @@ import { cellBodies, getFormations, getMemberActor, isStackMember, memberHp, par
 import { seatChanged } from "./conveyance.mjs";
 import { bindLightCast, lightCastContext } from "./light-cast.mjs";
 import { FLAG_CLASSES } from "../classes/constants.mjs";
+import { STOCK_FLAG } from "./hex-stock-run.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { buildFormationView, buildGMExtras, buildPlayerPanel, buildSpellTracker, hostileReadingMoved } from "./formation-view.mjs";
 import { userOwnsMember } from "./player-requests.mjs";
@@ -393,6 +394,10 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
     const onSceneLight = (scene, changes) => {
       if (onPartyScene(scene?.id) && (foundry.utils.hasProperty(changes, "environment") || foundry.utils.hasProperty(changes, "darkness"))) this.#renderSoon();
     };
+    // The Wilderness tab's found points read the party scene's hex stock, and its Search and Survey presses read whether a Judge's client is connected.
+    const onStock = (scene, changes) => {
+      if (onPartyScene(scene?.id) && foundry.utils.hasProperty(changes, `flags.${MODULE_ID}.${STOCK_FLAG}`)) this.#renderSoon();
+    };
     const onPlacedLight = (light) => {
       if (onPartyScene(light?.parent?.id)) this.#renderSoon();
     };
@@ -410,6 +415,8 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
       ["createToken", Hooks.on("createToken", onTokenPresence)],
       ["deleteToken", Hooks.on("deleteToken", onTokenPresence)],
       ["updateScene", Hooks.on("updateScene", onSceneLight)],
+      ["updateScene", Hooks.on("updateScene", onStock)],
+      ["userConnected", Hooks.on("userConnected", () => this.#renderSoon())],
       ["createAmbientLight", Hooks.on("createAmbientLight", onPlacedLight)],
       ["updateAmbientLight", Hooks.on("updateAmbientLight", onPlacedLight)],
       ["deleteAmbientLight", Hooks.on("deleteAmbientLight", onPlacedLight)],

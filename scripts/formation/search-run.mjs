@@ -40,6 +40,24 @@ function presentMode(present) {
   return PRESENT_MODES.includes(present) ? present : "no";
 }
 
+/**
+ * The two answers a search hour reads, as the Judge's tab keeps them, for an
+ * hour a seat calls and so has no say in them: `present` is the stored answer
+ * (the hex's stock where one exists and none is stored, else no) and `target`
+ * the stored one where it still names something the party can look for here,
+ * else anything. A seat is never asked which point, and nothing of the hex's
+ * stock reaches it.
+ */
+export function storedSearchAnswer(formation) {
+  const said = travelOf(formation).camp;
+  const here = trueHexOf(formation);
+  const record = here ? readStock(here.scene, here.key) : null;
+  const stocked = record?.stocked === true;
+  const present = said.present && (said.present !== "stock" || stocked) ? said.present : (stocked ? "stock" : "no");
+  const wanted = ["anything", "elsewhere", ...(stocked ? unfoundPoints(record, formation.id).map((p) => p.id) : [])];
+  return { present, target: wanted.includes(said.target) ? said.target : "anything" };
+}
+
 /** Whether any real member of the order holds Tracking. */
 function trackerIn(formation) {
   return realMembers(formation).some((member) => {
