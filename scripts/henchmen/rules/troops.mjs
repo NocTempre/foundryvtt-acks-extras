@@ -29,20 +29,17 @@ function rowsOf(tableId) {
   return Array.isArray(rows) ? rows.filter((r) => r && typeof r === "object" && !r.__missing) : [];
 }
 
-/**
- * A cell that prints a rider's figure and its mount's ("4/2", rider first), as
- * `{rider, mount}`: a figure alone is the rider's with no mount, a blank cell is
- * null. `parse` reads each part (a number, or the text as printed).
- */
-function pairOf(cell, parse) {
-  if (cell === null || cell === undefined || cell === "") return null;
-  if (typeof cell === "number") return { rider: parse(String(cell)), mount: null };
-  const [rider, mount] = String(cell).split("/").map((s) => s.trim());
-  return { rider: parse(rider), mount: mount ? parse(mount) : null };
-}
+/** A stored text cell as it stands, or null for a blank or a cell that is not text. */
+const text = (v) => (typeof v === "string" && v !== "" ? v : null);
 
-const asNumber = (s) => figure(String(s ?? "").replace(/[−–—]/g, "-").match(/-?\d+(?:\.\d+)?/)?.[0]);
-const asText = (s) => (String(s ?? "").trim() || null);
+/**
+ * A rider's stored cell and its mount's as `{rider, mount}`, null where both are
+ * blank. `read` types each cell (`figure` or `text`).
+ */
+function pairOf(rider, mount, read) {
+  const pair = { rider: read(rider), mount: read(mount) };
+  return pair.rider === null && pair.mount === null ? null : pair;
+}
 
 /**
  * One Human Troops row as the troop row of a type, veteran flag and loadout, or
@@ -51,14 +48,13 @@ const asText = (s) => (String(s ?? "").trim() || null);
  * Judge's discretion); a type that prints one loadout answers to any letter.
  * There is no veteran conscript.
  *
- * A mounted row (the row's own `mounted` flag) prints its rider's figure and its
- * mount's together, rider first: `ac`, `hd` and `hp` are each `{rider, mount}`,
- * `mount` null for a foot row, whose cell is one figure whatever it holds (the
- * conscripts' half hit die). `hd` is the printed hit dice as text (it may carry
- * a modifier, "1-1" or "1+1"), `ac` and `hp` are numbers. `save` is the printed
- * saving throw code ("F1"): `saveClass` its letter and `level` its number, the
- * class level the body stands at. `note` is the loadout's gear as printed. Every
- * figure that is blank is null.
+ * A mounted row prints its rider's figure and its mount's, stored as cells apart:
+ * `ac`, `hd` and `hp` are each `{rider, mount}`, `mount` null for a foot row, whose
+ * cell is one figure whatever it holds (the conscripts' half hit die). `hd` is the
+ * printed hit dice as text (it may carry a modifier, "1-1" or "1+1"), `ac` and
+ * `hp` are numbers. `saveClass` is the saving throw code's class letter and `level`
+ * its number, the class level the body stands at. `note` is the loadout's gear as
+ * printed. Every figure that is blank is null.
  *
  * A crewed row (`crewed`: a mount carrying several riders, a war elephant) keeps
  * the same pair, the rider figure standing for each crew member and the mount
@@ -71,7 +67,7 @@ const asText = (s) => (String(s ?? "").trim() || null);
  * @returns {{key: string, type: string, veteran: boolean, loadout: string|null, mounted: boolean, crewed: boolean,
  *   ac: {rider: number|null, mount: number|null}|null, move: number|null,
  *   hd: {rider: string|null, mount: string|null}|null, hp: {rider: number|null, mount: number|null}|null,
- *   save: string|null, saveClass: string|null, level: number|null, morale: number|null, wage: number|null,
+ *   saveClass: string|null, level: number|null, morale: number|null, wage: number|null,
  *   note: string|null}|null}
  */
 export function troopRow({ type, veteran = false, loadout = "A" } = {}) {
@@ -80,30 +76,22 @@ export function troopRow({ type, veteran = false, loadout = "A" } = {}) {
   const letter = loadout === null || loadout === undefined ? "A" : String(loadout).toUpperCase();
   const row = rows.find((r) => (r.loadout ?? null) === letter) ?? (rows.length === 1 && (rows[0].loadout ?? null) === null ? rows[0] : null);
   if (!row) return null;
-  const mounted = row.mounted === true;
-  const cell = (v, parse) => (mounted ? pairOf(v, parse) : v === null || v === undefined || v === "" ? null : { rider: parse(String(v)), mount: null });
-  const ac = cell(row.ac, asNumber);
-  const hd = cell(row.hd, asText);
-  const hp = cell(row.hp, asNumber);
-  const save = asText(row.save);
-  const code = save?.match(/^([A-Za-z]+)\s*(\d+)$/);
   return {
     key: String(row.key ?? ""),
     type,
     veteran: !!veteran,
     loadout: row.loadout ?? null,
-    mounted,
+    mounted: row.mounted === true,
     crewed: row.crewed === true,
-    ac,
+    ac: pairOf(row.ac, row.acMount, figure),
     move: figure(row.move),
-    hd,
-    hp,
-    save,
-    saveClass: code ? code[1].toUpperCase() : null,
-    level: code ? Number(code[2]) : null,
+    hd: pairOf(row.hd, row.hdMount, text),
+    hp: pairOf(row.hp, row.hpMount, figure),
+    saveClass: text(row.saveClass),
+    level: figure(row.saveLevel),
     morale: figure(row.morale),
     wage: figure(row.wage),
-    note: asText(row.note),
+    note: text(row.note),
   };
 }
 
@@ -240,7 +228,7 @@ export function manualOfArms() {
       per: figure(t.inspectPer),
       bonus: figure(t.inspectBonus),
       lasts: figure(t.inspectLasts),
-      unit: asText(t.inspectUnit),
+      unit: text(t.inspectUnit),
     },
   };
 }
@@ -307,10 +295,10 @@ export function conscriptShare(type) {
 export function troopTraining(type) {
   const row = rowsOf("troopTraining").find((r) => r.type === type);
   if (!row) return null;
-  const span = String(row.time ?? "").match(/(\d+(?:\.\d+)?)\s*([a-z]+)/i);
-  const unit = span?.[2].toLowerCase().replace(/s$/, "");
+  const value = figure(row.timeValue);
+  const unit = text(row.timeUnit);
   return {
-    time: span && figure(span[1]) !== null ? { value: Number(span[1]), unit } : null,
+    time: value !== null && unit ? { value, unit } : null,
     training: figure(row.training),
     equipment: figure(row.equipment),
   };

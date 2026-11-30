@@ -332,6 +332,26 @@ export function applyCellPattern(text, pattern = "raw") {
 }
 
 /**
+ * A windowed grid cell that holds several figures, cut into named cells:
+ * `[key, value]` pairs, one per part of `split.parts` (`{key, pattern}`, each
+ * part read by its own cell pattern). `split.at` is the cut as a pattern (a
+ * separator, or a zero-width boundary such as the one between a letter and a
+ * digit); a part the cell does not hold is null. With `split.when` (the name of
+ * a flag in the row spec's `set`) the cut is made only on a row whose flag is
+ * true; any other row's cell is read whole into the first part, so a cell that
+ * prints the separator as part of one figure is not cut.
+ * @param {string} text the joined cell
+ * @param {{at: string, parts: {key: string, pattern?: string}[], when?: string}} split
+ * @param {Record<string, unknown>} [set] the row spec's `set`
+ * @returns {[string, unknown][]}
+ */
+export function splitCell(text, split, set = {}) {
+  const cut = !split.when || set[split.when] === true;
+  const bits = (cut ? String(text).split(new RegExp(split.at)) : [text]).map((s) => String(s ?? "").trim());
+  return split.parts.map(({ key, pattern = "raw" }, i) => [key, bits[i] ? applyCellPattern(bits[i], pattern) : null]);
+}
+
+/**
  * The PDF page an extraction's search starts on: its `pdfPage`, else its
  * `printedPage` moved past its book's front matter (`printedOffset`). An extraction
  * cites the folio a reader turns to; the search needs the PDF page.
@@ -488,7 +508,9 @@ export function capitalInitials(runs, gap) {
  * cells (`capitalInitials`), and `labelGap` joins the label gap-aware
  * (`joinRuns`'s `gapMin`): a gap wider than that many points is a word space.
  * `markKey` names a boolean each row carries, true where a lone footnote mark
- * sits in its cell band (the runs the cells themselves never keep).
+ * sits in its cell band (the runs the cells themselves never keep). A windowed
+ * column's `split` stores a cell that holds several figures as one typed cell
+ * for each (`splitCell`).
  * `headerColumns` takes the column keys from the page's header rows instead
  * of `cellColumns` (`extractHeaderColumns`).
  */
@@ -672,9 +694,14 @@ export function extractGridRows(items, extraction) {
           byLine.get(line).push(run);
         }
         const joined = [...byLine.keys()].sort((a, b) => a - b).map((line) => joinLine(byLine.get(line))).join(" ").trim();
-        const v = applyCellPattern(joined, spec.cellPattern ?? col.pattern ?? "raw");
-        if (col.row) row[col.key] = v;
-        else obj[col.key] = v;
+        // A column with `split` stores each of its figures as a cell of its own (`splitCell`).
+        const read = col.split
+          ? splitCell(joined, col.split, spec.set)
+          : [[col.key, applyCellPattern(joined, spec.cellPattern ?? col.pattern ?? "raw")]];
+        for (const [key, v] of read) {
+          if (col.row) row[key] = v;
+          else obj[key] = v;
+        }
       }
       if (extraction.cellsKey) row[extraction.cellsKey] = obj;
     } else if (extraction.cellKeys) {

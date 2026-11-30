@@ -14,9 +14,29 @@
 /**
  * A column read as one windowed cell: every run that starts in `[lo, hi)` is
  * joined whole, so a rider's figure and its mount's, set apart by a slash,
- * arrive as one cell.
+ * arrive as one cell (`cut` then stores each apart).
  */
 const win = (key, lo, hi, pattern = "raw") => ({ key, x: lo + 2, w: hi - lo - 2, row: true, pattern });
+
+/**
+ * A windowed column whose cell holds `at`-separated figures, stored as one typed
+ * cell for each of `parts` (`[key, pattern]`, in print order). With `when` the
+ * cut is made only on a row whose spec sets that flag; any other row's cell is
+ * one figure, read whole into the first part (`splitCell`).
+ */
+const cut = (key, lo, hi, at, parts, when = null) => ({
+  ...win(key, lo, hi),
+  split: { at, parts: parts.map(([k, pattern]) => ({ key: k, pattern })), ...(when ? { when } : {}) },
+});
+
+/** A mounted row's cell prints its rider's figure and its mount's, rider first, a slash between: the rider's under `key`, the mount's under `mountKey`. */
+const riderMount = (key, mountKey, lo, hi, pattern) => cut(key, lo, hi, "\\s*/\\s*", [[key, pattern], [mountKey, pattern]], "mounted");
+
+/** The cut of a saving throw cell, a class letter and a level run together: between the letters and the digits. */
+const SAVE_AT = "(?<=[A-Za-z])(?=\\d)";
+
+/** The cut of a time cell, a figure and its unit: between the digits and the letters, a space dropped. */
+const TIME_AT = "(?<=\\d)\\s*(?=[A-Za-z])";
 
 /**
  * The troop types the Human Troops, conscript and training grids print, in page
@@ -97,11 +117,15 @@ const typeRows = (extra = []) => [...TROOP_TYPES.map(([type, label]) => ({ key: 
  * or `conscript`), the `loadout` letter, the `veteran`, `mounted` and `crewed`
  * flags, the `note` (the bracket of the printed label, which holds the loadout's
  * gear; a label the print wraps is read over the `labelLines` its row's spec
- * states) and the cells `ac`, `move`, `hd`, `hp`, `attacks`, `damage`, `save`,
- * `morale`, `battleRating` and `wage`. A mounted row prints its rider's figure
- * and its mount's in one cell, rider first, so `ac`, `hd`, `hp`, `attacks` and
- * `damage` stay as printed and the reader splits `ac`, `hd` and `hp` where
- * `mounted`. A row's
+ * states) and the cells `ac`, `move`, `hd`, `hp`, `attacks`, `damage`, `saveClass`,
+ * `saveLevel`, `morale`, `battleRating` and `wage`. A mounted row prints its
+ * rider's figure and its mount's in one cell, rider first: `ac`, `hd` and `hp`
+ * are cut at the slash into the rider's cell and the mount's (`acMount`,
+ * `hdMount`, `hpMount`; the armour class and hit points numbers, the hit dice
+ * text as printed), and a foot row's cell is the one figure whatever it holds
+ * (the mount's is null). The saving throw cell (a class letter and its level
+ * run together) is cut into `saveClass` and `saveLevel`, a number. `attacks` and
+ * `damage` stay as printed. A row's
  * cells sit on a line of their own where its label wraps, which `wrapRows` joins
  * by the nearest label, and on the lines its label continues onto. Of the cells
  * `attacks`, `damage` and `battleRating` have no reader.
@@ -112,9 +136,10 @@ const typeRows = (extra = []) => [...TROOP_TYPES.map(([type, label]) => ({ key: 
  * `conscriptShares` holds one row per printed troop type and a cell for each race
  * column the page prints (the human column is read), over the pool the heading
  * prints (`conscriptPool`); `troopTraining` holds one row per printed type, the
- * four beast riders each their own, with the `time` and the `marshal` cost as
- * printed and the `training`, `equipment`, `totalTroop` and `totalUnit` costs in
- * gold (the time and the training and equipment costs are read).
+ * four beast riders each their own, with the time cut into `timeValue` (a number)
+ * and `timeUnit` (the period word), the `marshal` cost as printed and the
+ * `training`, `equipment`, `totalTroop` and `totalUnit` costs in gold (the time
+ * and the training and equipment costs are read).
  */
 export const henchmenExtractions = {
   wages: {
@@ -152,13 +177,13 @@ export const henchmenExtractions = {
         labelMaxX: 295,
         wrapRows: { tol: 12 },
         cellColumns: [
-          win("ac", 297, 315),
+          riderMount("ac", "acMount", 297, 315, "num"),
           win("move", 315, 343, "int"),
-          win("hd", 343, 382),
-          win("hp", 382, 406),
+          riderMount("hd", "hdMount", 343, 382, "raw"),
+          riderMount("hp", "hpMount", 382, 406, "num"),
           win("attacks", 406, 436),
           win("damage", 436, 468),
-          win("save", 468, 487),
+          cut("save", 468, 487, SAVE_AT, [["saveClass", "raw"], ["saveLevel", "int"]]),
           win("morale", 487, 512, "intDash"),
           win("battleRating", 512, 538, "num"),
           win("wage", 538, 576, "int"),
@@ -175,13 +200,13 @@ export const henchmenExtractions = {
         labelMaxX: 288,
         wrapRows: { tol: 12 },
         cellColumns: [
-          win("ac", 290, 314),
+          riderMount("ac", "acMount", 290, 314, "num"),
           win("move", 314, 343, "int"),
-          win("hd", 343, 372),
-          win("hp", 372, 400),
+          riderMount("hd", "hdMount", 343, 372, "raw"),
+          riderMount("hp", "hpMount", 372, 400, "num"),
           win("attacks", 400, 428),
           win("damage", 428, 460),
-          win("save", 460, 482),
+          cut("save", 460, 482, SAVE_AT, [["saveClass", "raw"], ["saveLevel", "int"]]),
           win("morale", 484, 506, "intDash"),
           win("battleRating", 506, 533, "num"),
           win("wage", 533, 572, "int"),
@@ -310,7 +335,7 @@ export const henchmenExtractions = {
         column: { xMin: 60, xMax: 580, yMin: 495, yMax: 730 },
         labelMaxX: 165,
         cellColumns: [
-          win("time", 170, 240),
+          cut("time", 170, 240, TIME_AT, [["timeValue", "num"], ["timeUnit", "wagePeriod"]]),
           win("marshal", 240, 300),
           win("training", 300, 365, "num"),
           win("equipment", 365, 430, "num"),
