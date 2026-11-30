@@ -14,7 +14,7 @@
       "meta": {
         "category": "classPower"
       },
-      "icon": "icons/magic/nature/beam-hand-leaves-green.webp",
+      "icon": "icons/magic/nature/leaf-glow-maple-green.webp",
       "fields": {
         "name": {
           "op": "expect",
@@ -96,7 +96,7 @@
       "meta": {
         "category": "classPower"
       },
-      "icon": "icons/magic/death/skull-horned-white-purple.webp",
+      "icon": "icons/magic/death/skull-energy-light-purple.webp",
       "fields": {
         "name": {
           "op": "expect",
@@ -196,7 +196,7 @@
       "meta": {
         "category": "classPower"
       },
-      "icon": "icons/magic/control/control-influence-puppet.webp",
+      "icon": "icons/magic/control/energy-stream-link-spiral-white.webp",
       "fields": {
         "name": {
           "op": "expect",
@@ -3941,7 +3941,7 @@
       "meta": {
         "category": "classPower"
       },
-      "icon": "icons/magic/sonic/scream-wail-shout-teal.webp",
+      "icon": "icons/skills/melee/hand-grip-sword-strike-orange.webp",
       "fields": {
         "name": {
           "op": "expect",
@@ -3998,7 +3998,7 @@
       "meta": {
         "category": "classPower"
       },
-      "icon": "icons/creatures/abilities/lion-roar-yellow.webp",
+      "icon": "icons/creatures/abilities/paw-glowing-yellow.webp",
       "fields": {
         "name": {
           "op": "expect",
@@ -4054,7 +4054,7 @@
         "category": "classPower",
         "repeatable": true
       },
-      "icon": "icons/magic/air/fog-gas-smoke-dense-green.webp",
+      "icon": "icons/skills/melee/blade-tip-smoke-green.webp",
       "fields": {
         "name": {
           "op": "expect",

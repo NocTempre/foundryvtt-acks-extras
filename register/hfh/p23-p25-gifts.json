@@ -17,7 +17,7 @@
   },
   {
     "id": "def.power.inspiring",
-    "icon": "icons/magic/sonic/scream-wail-shout-teal.webp",
+    "icon": "icons/skills/melee/hand-grip-sword-strike-orange.webp",
     "kind": "kind.power",
     "book": "hfh",
     "name": "Inspiring",
@@ -36,7 +36,7 @@
   },
   {
     "id": "def.power.lionHearted",
-    "icon": "icons/creatures/abilities/lion-roar-yellow.webp",
+    "icon": "icons/creatures/abilities/paw-glowing-yellow.webp",
     "kind": "kind.power",
     "book": "hfh",
     "name": "Lion-Hearted",
@@ -52,7 +52,7 @@
   },
   {
     "id": "def.power.thieveryTraining",
-    "icon": "icons/magic/air/fog-gas-smoke-dense-green.webp",
+    "icon": "icons/skills/melee/blade-tip-smoke-green.webp",
     "kind": "kind.power",
     "book": "hfh",
     "name": "Thievery Training",
