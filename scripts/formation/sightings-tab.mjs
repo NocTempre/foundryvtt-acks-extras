@@ -52,7 +52,8 @@ export function buildFeedView(formation, { kind = ALL_KINDS, gm = !!game.user?.i
       meta: row.meta,
       lines: row.lines,
       secret: row.secret,
-      revealed: row.revealed,
+      // Passed unseen closes an entry with nothing said, so it is not "told".
+      told: row.revealed && row.data?.resolved !== "unseen",
       card: !!row.messageId && !!game.messages?.get(row.messageId)?.visible,
       ...judgeControls(row),
     }));
@@ -62,7 +63,7 @@ export function buildFeedView(formation, { kind = ALL_KINDS, gm = !!game.user?.i
     count: feed.count,
     // Clear all is drawn disabled, saying why, where Foundry lets this seat not write the party or there is nothing to clear.
     clear: {
-      disabled: !feed.canClear || !feed.count,
+      disabled: !feed.canClear || !rows.length,
       tip: loc(feed.canClear ? "sightingsTab.clearAllTip" : "sightingsTab.clearNeedsOwner"),
     },
     canClear: feed.canClear,

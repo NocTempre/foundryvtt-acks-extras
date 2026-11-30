@@ -79,7 +79,7 @@ the same cells in every mode:
 The tabs are named by the mode. The first is **Dungeon**, **Wilderness** or
 **City**, with that mode's own actions at its head; then the marching order
 (**Order** in a dungeon, **Train** on a journey, **Company** in a city),
-**Kit**, **Sightings** (the journey's log) and, on your seat alone, the dashed
+**Kit**, **Sightings** (what the road and the city turned up, kept until cleared, and a journey's log of days) and, on your seat alone, the dashed
 **Judge** tab. The chevron at the end of the tab row folds the tabs away and
 leaves the frame, and the sheet remembers that for you, party by party. Each
 tab scrolls on its own and keeps its place, and the whole window follows the

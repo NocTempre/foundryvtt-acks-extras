@@ -4551,4 +4551,6 @@
 .acks-extras.acks-extras-party-sheet .acks-extras-party-sheet__pill-count {
   margin-inline-start: var(--acks-sp-1);
   opacity: 0.8;
+  /* The tab press reads the clicked element's own `data-tab`. */
+  pointer-events: none;
 }

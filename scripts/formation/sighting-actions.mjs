@@ -7,6 +7,7 @@
  * write redraws the sheet through the actor update, never by the handler.
  */
 import { makeLoc } from "../lib/util.mjs";
+import { buildFeedView } from "./sightings-tab.mjs";
 import { clearSightings, revealSighting, settleSighting, sightingsOf } from "./sightings.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
@@ -38,7 +39,7 @@ async function askReveal(prefill) {
     </div>`,
     buttons: [
       { action: "post", label: loc("sightingsTab.revealPost"), icon: "fa-solid fa-bullhorn", default: true, callback: (_event, button) => ({ text: button.form.elements.text?.value ?? "" }) },
-      { action: "close", label: loc("sightingsTab.revealClose"), icon: "fa-solid fa-xmark", callback: () => false },
+      { action: "dismiss", label: loc("sightingsTab.revealClose"), icon: "fa-solid fa-xmark", callback: () => false },
     ],
     rejectClose: false,
   }).catch(() => null);
@@ -58,9 +59,11 @@ export const SIGHTING_ACTIONS = {
     if (this.formation && id) await clearSightings(this.formation, { ids: [id] });
   },
 
-  /** Clear every entry this seat is drawn (a player's press leaves the Judge-only ones standing). */
+  /** Clear the entries listed under the chip chosen, which are the ones this seat is drawn (a player's press leaves the Judge-only ones standing). */
   async sightingsClearAll() {
-    if (this.formation) await clearSightings(this.formation, { all: true });
+    if (!this.formation) return;
+    const ids = buildFeedView(this.formation, { kind: this.sightingsKind }).rows.map((row) => row.id);
+    if (ids.length) await clearSightings(this.formation, { ids });
   },
 
   /** Open the chat log at the entry's card, and say so where the card is gone. */

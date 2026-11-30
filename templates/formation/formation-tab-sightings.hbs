@@ -36,7 +36,7 @@
             <b>{{title}}</b>
             <span class="acks-extras-sightings__meta">{{meta}}</span>
             {{#if secret}}<span class="acks-extras-party-sheet__chip is-judge"><i class="fa-solid fa-user-secret" inert></i> {{localize "ACKS-FORMATION.sightingsTab.judgeOnly"}}</span>{{/if}}
-            {{#if revealed}}<span class="acks-extras-party-sheet__chip"><i class="fa-solid fa-check" inert></i> {{localize "ACKS-FORMATION.sightingsTab.told"}}</span>{{/if}}
+            {{#if told}}<span class="acks-extras-party-sheet__chip"><i class="fa-solid fa-check" inert></i> {{localize "ACKS-FORMATION.sightingsTab.told"}}</span>{{/if}}
           </div>
           {{#each lines}}<p class="acks-extras-sightings__line">{{this}}</p>{{/each}}
         </div>
