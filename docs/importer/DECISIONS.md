@@ -3659,3 +3659,14 @@ Qualifies "The Books tab shows a staged book's saved text, and a GM can read it 
 **Rejected.** Opening the stage-a-PDF press to a seat with Upload Files and Create Journal Entries, which the design guessed enough: the press also browses the shelf directory (Browse Files), creates the directory when it is absent (core's server takes that from an Assistant or a Judge only), and files the journal in a folder it makes when none stands (a Folder's create is a role, not a grantable permission). Staging stays a Judge's, drawn by `isGM`.
 
 **Cost.** On a default world no Player owns a shelf journal (a form's creator owns the form's), so Remove appears to a Player only for a book a Judge granted. A Player owning a monster must also hold a PDF open on their own seat for the refill to find a book.
+
+## 2026-11-29 — AX1's narrower areas are zones inside the level's that read their chance and nothing else
+
+The owner, 2026-11-29: "Build the entire ready to build queue. Build the deferred held by measurement and adventure effort". Its AX1 inner zones row is this entry. Example: the first level's zone states a list, an interval and a chance; area 1 of that level (p.37) is a zone over its rooms that states only a chance, so a party in it throws on its own chance, on the level's interval, drawing the level's list.
+
+**Ruled.**
+- **Three rows, `ax1.zone4` to `ax1.zone6`**: two areas of the first level (pp. 37, 45) and one room (p.43, room 19), each a `kind.sceneZone` over `ax1.level1Map` carrying `chanceAt` and an outline, and no `table`, `everyAt` or `levelAt`. `composeZones` (formation DECISIONS 2026-11-29) gives each the level zone's list, interval and dungeon level.
+- **An area's outline is its rooms'**: the plan's rooms the register parents to the area's section (`meta.parent` in `p37-p53-l1-areas.json`), traced on the p.38 render against its squares, and checked offline that every member room's pin lies inside it and every other pin outside. A room's outline is its interior.
+- **The interval stays the level's.** All three pages print the interval as a phrase naming no count, which `countWord` cannot read: a box on it reads 0 and logs a miss at every import, and a box that takes in the chance's digit reads that digit as the interval. Adding the phrase's word to `register/_refs/countWord.json` would turn the level rows' counts into 1, since that reader takes the first word it knows. No figure stands in for it (ip-doctrine), so a party in an area throws on the chance the page prints and the level's interval, which is not what the page prints. The importer ROADMAP keeps the row.
+
+**Cost.** Until a pattern reads an uncounted per-unit phrase as one, the three zones throw less often than their pages say.

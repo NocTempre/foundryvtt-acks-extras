@@ -243,7 +243,8 @@ t("every area inside a plan's place that holds no other is pinned on it, once", 
 /* ---------------- zones ---------------- */
 
 t("each dungeon level is one zone over its plan, reading its chance, interval and dungeon level off the page with its level's list", () => {
-  const all = Object.entries(cb.scenes).filter(([, row]) => row.zone);
+  // The narrower zones inside a level's (a chance and no list) are not the level's own.
+  const all = Object.entries(cb.scenes).filter(([, row]) => row.zone?.table);
   const want = { "ax1.regionMap": "ax1.forestEncounters", "ax1.level1Map": "ax1.wanderingLevel1", "ax1.level2Map": "ax1.wanderingLevel2" };
   assert.deepEqual(Object.fromEntries(all.map(([, row]) => [row.zone.scene, row.zone.table])), want);
   const zones = all.filter(([, row]) => row.zone.scene !== "ax1.regionMap");

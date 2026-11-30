@@ -606,10 +606,11 @@ AX3's underground city stays out of scope. What AX1 and AX3 still leave is
 listed under "What AX1 and AX3 still leave" below.
 
 - **AX1's narrower encounter rules.** Two areas and a room of the first
-  level print their own interval and chance inside the level's (pp. 37, 43,
-  45). The delve composes the zones under the party smallest first, so
-  they wait only for their rows. The fort's rooms
-  that throw on entering, by day and by night (pp. 12, 13, 17), are a
+  level (pp. 37, 43, 45) are zones inside the level's that read their chance;
+  each prints its interval as a phrase naming no count, which `countWord`
+  cannot read, so they throw on the level's interval until a pattern reads an
+  uncounted per-unit phrase as one (importer DECISIONS 2026-11-29). The
+  fort's rooms that throw on entering, by day and by night (pp. 12, 13, 17), are a
   settlement's shape and wait for the fort's plans. The forest's zone carries
   its list and its chance but not its hourly interval, and one hex's crossing
   throw (p. 35) is a throw on entering, a trigger no zone has.
