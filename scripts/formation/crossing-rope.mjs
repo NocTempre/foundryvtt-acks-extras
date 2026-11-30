@@ -2,7 +2,7 @@
 /**
  * Rope work on the crossing: the grappling hook that secures a rope to a sheer
  * climb (RR p. 268), the rig of a rappel's rope and of a crawling traverse (RR
- * p. 269), and the Judge's ruling that a member fell. The rules are
+ * p. 269), a climber's belayer (RR p. 270), and the Judge's ruling that a member fell. The rules are
  * `rope-logic.mjs`'s and the printed figures `rope-figures.mjs`'s; this file
  * holds the throws, the presses, the flags and the strip the party sheet draws.
  *
@@ -276,8 +276,10 @@ export async function setHookState(formation, key, { crossingId = null } = {}) {
  * Mark a member fell, for a ruling the throws did not make (a rope that let go,
  * a hold lost): the record becomes `fell`, what the crossing held on the member
  * comes off and the card to the Judges reports the fall from the member's
- * stretches covered, hit points untouched. A GM client's work; a member whose
- * crossing is over is refused.
+ * stretches covered, hit points untouched. A member with a belayer named is
+ * caught or not by that throw (`belayFall`): held, the record becomes stalled and the
+ * conditions stay; failed, the fall is the rope's length. A GM client's work; a
+ * member whose crossing is over is refused.
  *
  * @param {object} formation
  * @param {string} actorId the member's actor id

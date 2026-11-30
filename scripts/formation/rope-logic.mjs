@@ -1,10 +1,12 @@
 /**
- * Rope work as arithmetic: no dice, no documents, no Foundry (RR pp. 268-269, the
- * grappling hook and rigging). `crossing-rope.mjs` supplies the roll, the flag and
+ * Rope work as arithmetic: no dice, no documents, no Foundry (RR pp. 268-270, the
+ * grappling hook, rigging and belaying). `crossing-rope.mjs` supplies the roll, the flag and
  * the card; this file answers what a hook's throw is penalised by, whether a seat
  * may throw it, what the throw read leaves the hook as, when a hook that only
  * seems secure lets go, which step of a rig is next, what it spends and what a
- * traverse's ropes bear.
+ * traverse's ropes bear, and for belaying what the belayer's target is, what his
+ * throw leaves the fall as, whether a seat may name him and how a fall passes
+ * down a chain of belayers.
  *
  * The crossing's `hook` is `{by, tries, state, loose?}`: `state` is `missed`
  * (the last throw did not hook) or `fast`, `loose` marking a fast hook that is

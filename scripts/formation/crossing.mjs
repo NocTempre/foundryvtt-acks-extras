@@ -25,6 +25,9 @@
  * failed throw made on it (`rollStretch`). A rappel and a crawling traverse are rigged before anyone
  * crosses: the crossing's `rig` and the setup key `ropes`, whose time is the rig's and is added to the
  * slowest member's (`crossingElapsed`), and a rope nobody rigged refuses the row as a permission.
+ * A climber's belayer is the member's own record key `belay`, `{by, rope}`; a fall the belayer failed to
+ * slow keeps the rope's length as `belayFall`, and a held fall stalls the climber with `last.belayed`
+ * true (`belayFall` in `crossing-rope.mjs`: the throws of the belayer and of the chain behind him).
  *
  * A jump row carries the verdict first, and an attempt (`jumpFor`) rolls the
  * distance's die against the gap: the record keeps the die's face, the
@@ -1679,8 +1682,11 @@ export async function throwFor(formation, actorId, { player = false, crossingId 
  * One stretch thrown for one member, the roll and everything after it: the
  * natural die read against the row's plan, where the throw leaves the member
  * (`stepMember`), the record written while the crossing still stands, the
- * conditions held or released, and the card to the Judges. The caller has made
- * every check and holds the member's in-flight key.
+ * conditions held or released, and the card to the Judges. A throw that falls
+ * with a belayer named, after a Cat Burglary catch has missed, calls the belay: a
+ * held fall leaves the member stalled with no fall, a failed one falls the rope's
+ * length, and the records of belayers it dropped are written in the same update.
+ * The caller has made every check and holds the member's in-flight key.
  *
  * @param {object} formation
  * @param {object} crossing the open crossing as read before the roll
@@ -2561,7 +2567,9 @@ function balanceCard({ seen, row, roll, natural, success, fall }) {
  * total is read against the figure: a made save puts the save off; a failed one
  * marks the member fallen, releases what the crossing held on them, and the card
  * to the Judges reports the fall from the crossing's depth with the hit points
- * unchanged. No second throw catches it. The record is written while the
+ * unchanged. No second throw catches it, but a belayer named for the member is
+ * called: held, the member is stalled and keeps the ledge; failed, the fall is the
+ * rope's length. The record is written while the
  * crossing still stands, and the member's waiting card is settled. The save
  * rolls where the Judge would be warned only for a Judge's seat; a relayed
  * press (`judge` false) is refused there.
