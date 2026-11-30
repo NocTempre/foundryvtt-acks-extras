@@ -11,6 +11,7 @@ import { LANG_PREFIX, LOCATION_TYPE, MODULE_ID } from "../constants.mjs";
 import { placeRefusal } from "../occupants-logic.mjs";
 import { SIDE_OWN, anchorsOf, freeSquares, hpFigures, occupantsState, pinScenes, placeOccupants, recallOccupants, stackWords } from "../occupants.mjs";
 import { countKey } from "../../lib/util.mjs";
+import { writeOnChange } from "../../lib/press-safe-change.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
@@ -56,12 +57,13 @@ export class OccupantsWindow extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /**
    * @param {object} options
-   * @param {Actor} options.place a world place
+   * @param {Actor} options.place a place; an unlinked token's actor stands for the world place it is a copy of
    * @param {Scene|null} [options.scene] the scene it opens on; the scene in view where none
    */
   constructor({ place, scene = null, ...options } = {}) {
-    super({ ...options, id: idOf(place) });
-    this.#place = place;
+    const world = place?.isToken ? place.baseActor : place;
+    super({ ...options, id: idOf(world) });
+    this.#place = world;
     this.#scene = scene;
   }
 
@@ -83,9 +85,9 @@ export class OccupantsWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     this.#rows.clear();
   }
 
-  /** Redraw from the documents, as a press does. */
+  /** Redraw from the documents, as a press does; a press in progress redraws when it settles. */
   refresh() {
-    return this.rendered ? this.render() : Promise.resolve(this);
+    return this.rendered && !this.#busy ? this.render() : Promise.resolve(this);
   }
 
   /** The scene in use: the one set, while it stands, else the one in view. */
@@ -228,12 +230,12 @@ export class OccupantsWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   /** @override */
   async _onFirstRender(context, options) {
     await super._onFirstRender(context, options);
-    this.element.addEventListener("change", (event) => this.#onChange(event));
+    // A change made under a pressed button is written after the press, so a count typed and then Place clicked still presses Place.
+    writeOnChange(this.element, (field) => this.#onChange(field));
   }
 
   /** A control changed: the model takes it, and the footer reads it again. */
-  #onChange(event) {
-    const control = event.target;
+  #onChange(control) {
     const field = control?.dataset?.field;
     if (!field) return;
     if (field === "anchor") {
@@ -353,6 +355,7 @@ export class OccupantsWindow extends HandlebarsApplicationMixin(ApplicationV2) {
  */
 export function openOccupants(place, scene = null) {
   if (!place) return null;
+  place = place.isToken ? place.baseActor : place;
   const open = foundry.applications.instances.get(idOf(place));
   if (open?.rendered && typeof open.setScene === "function") {
     open.setScene(scene ?? game.scenes.viewed ?? null);

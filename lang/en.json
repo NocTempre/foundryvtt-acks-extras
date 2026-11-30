@@ -1292,7 +1292,7 @@
   "ACKS-LIB.group.roll.refused.unlinked": "This token's actor is its own copy, so a Roll would reach the token alone. Roll the group from the Actors sidebar.",
   "ACKS-LIB.group.roll.refused.held": "A new count would erase bodies already out, on record or fallen: {name}. Recall or clear them first.",
   "ACKS-LIB.group.roll.refused.occupants": "{name} is one of a place's occupants, and its count comes from the place's roster. Change it by hand.",
-  "ACKS-LIB.group.roll.refused.side":"{name}: {why}",
+  "ACKS-LIB.group.roll.refused.side": "{name}: {why}",
   "ACKS-LIB.group.roll.refused.generated": "{name} was made by the generator, so a Roll here would make it again. Change its count by hand.",
   "ACKS-LIB.group.roll.refused.notStack": "That stack has no creature to roll.",
   "ACKS-LIB.group.roll.refused.notGroup": "Only a group can be rolled.",
