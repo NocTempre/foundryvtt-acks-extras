@@ -35,20 +35,18 @@ topic branch. Rows that share files are serial.
 | Row | What | Where |
 |---|---|---|
 | Henchmen's settlement alignment | Retiring `RARITY_AUTOMATION`'s `settlementAlignment`, and players refused the tampering lift, **board** | `docs/henchmen/ROADMAP.md` |
-| Found points for players, **board** | A player sees the points their party found in its hex, with travel-to and Search; an unfound name never enters a player's page | party sheet redesign plan |
-| Night rows, then the Camp tab, **board** | One row a head for fire, wet, armour, stealing and hours in the open; the tab while camp stands. Serial with day boxes | same plan |
+| The Camp tab, **board** | The tab while camp stands. Serial with day boxes | party sheet redesign plan |
 | Player's own group, **board** | A standing list a player brings in with one press and leaves one actor out of, with no Judge action | same plan |
 | Sightings feed and the measure override, **board** | Entries from the cards already posted, with Reveal, outcome tiles, chips and count | same plan |
 | Day boxes and Confirm, **board** | After the Camp tab | same plan |
 | Train groups, **board** | After the player's own group | same plan |
 | "This box is one hex", **board** | Map setup admits a box the hex-shape test leaves out (T-0594's open part) | `calibrate-logic.mjs`, the setup panel |
 | Speakers and mounts shown, variant by drop, Monstrous Manual kits | Serial, one topic | `docs/monsters/ROADMAP.md` |
-| Domains: a granted owner | `architect` brief first; holdings written by row id first | `domain-sheet.mjs`, `domains.mjs`, the PDF domain page |
-| Importer seats, **board** | Diagnostics, then applyStats | `scripts/importer/module.mjs` |
-| Group stack's Roll, hand-made switches, trader's markets, weapon Apply, **board** | Read first whether the page names the Judge; Apply is bounded to the card's own figure | `docs/ROADMAP.md` ownership rows |
-| Rope work S21, S22, S23, **board** | Grapple, rigging, belaying, with their imports | dungeon close-out plan |
-| Scene search and treasure staging by ownership, **board** | `architect` first | their ROADMAPs |
-| Item grants, slices 2 to 7 | Serial, one topic; one community book's ten items, so late | `docs/importer/wip/20261029-item-grants-as-effects-design.md` |
+| Importer seats, **board** | applyStats and the shelf Remove | `scripts/importer/module.mjs` |
+| Trader's markets and the place presses, **board** | Read first whether the page names the Judge | `docs/ROADMAP.md` ownership rows |
+| Rope work S22, S23, **board** | Rigging, belaying, with their imports | dungeon close-out plan |
+| Fight card Search and Reopen by a member's owner | Serial with the party sheet | scene-search ROADMAP |
+| Item grants, slice 7 | Serial, one topic; one community book's ten items, so late | `docs/importer/wip/20261029-item-grants-as-effects-design.md` |
 | Low | Mount paired at deploy, elite wage, group gear picture, the `game.user.can` sweep | ROADMAPs |
 
 ## Ordered 2026-11-29, beside the rows above
