@@ -2044,10 +2044,24 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
   color: var(--acks-ink-soft);
 }
 
-/* The line under the attack dialog's Direction row: the side read from the map. The dotted underline marks the hover. */
-body .attack-throw-dialog p.hint.acks-extras-attack-side {
+/* Under the attack dialog's Direction row: how the side is achieved, then the box that lets the module pick it. Label size, plain ink; the row takes the form group's full width. */
+body .attack-throw-dialog .acks-extras-attack-side {
+  flex: 1 0 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--acks-sp-1, 0.2em);
+}
+
+body .attack-throw-dialog p.acks-extras-attack-side__line {
   margin: 0;
-  font-size: var(--acks-fs-fine, 0.85em);
-  color: var(--acks-ink-soft, inherit);
-  text-decoration: underline dotted;
+  font-size: var(--acks-fs-label, inherit);
+  color: var(--acks-ink, inherit);
+}
+
+body .attack-throw-dialog label.acks-extras-attack-side__pick {
+  display: flex;
+  align-items: center;
+  gap: var(--acks-sp-1, 0.2em);
+  font-size: var(--acks-fs-label, inherit);
+  color: var(--acks-ink, inherit);
 }

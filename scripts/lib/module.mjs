@@ -111,7 +111,7 @@ import { installSurpriseCardPatch, SETTING_SURPRISE_CARD } from "./patches/surpr
 import { installAnimationBridge } from "./animations.mjs";
 import { installAttackApply } from "./attack-apply.mjs";
 import { installAttackCardTargetAc } from "./attack-card-target-ac.mjs";
-import { installAttackSide, SETTING_ATTACK_SIDE } from "./attack-side.mjs";
+import { installAttackSide, SETTING_ATTACK_SIDE, SETTING_ATTACK_SIDE_PICK } from "./attack-side.mjs";
 import { installAttackRetarget } from "./attack-retarget.mjs";
 import { installDelayedDamage } from "./delayed-damage.mjs";
 import { declareDefenseTables } from "./defenses.mjs";
@@ -825,12 +825,23 @@ Hooks.once("init", () => {
     default: true,
   });
 
-  // The attack dialog's Direction row preselected from the two tokens on the
-  // map (attack-side.mjs). Read per attack, so the toggle takes effect on the next one.
+  // The attack dialog's Direction row read from the two tokens on the map and
+  // picked where the facing is held (attack-side.mjs). Read per attack, so the
+  // toggle takes effect on the next one.
   game.settings.register(MODULE_ID, SETTING_ATTACK_SIDE, {
     name: `${LANG_PREFIX}.settings.attackSide.name`,
     hint: `${LANG_PREFIX}.settings.attackSide.hint`,
     scope: "world",
+    config: true,
+    type: Boolean,
+    default: true,
+  });
+
+  // A user's own opt-out of that pick; the dialog's "Pick it for me" box writes it too.
+  game.settings.register(MODULE_ID, SETTING_ATTACK_SIDE_PICK, {
+    name: `${LANG_PREFIX}.settings.attackSidePick.name`,
+    hint: `${LANG_PREFIX}.settings.attackSidePick.hint`,
+    scope: "client",
     config: true,
     type: Boolean,
     default: true,

@@ -38,8 +38,8 @@ const CARRIED = ["attackType", "damageMode", "range", "situational", "messageMod
 /** How long a change of target settles before it is followed: a click on another token releases the first and sets the second in turn. */
 const SETTLE_MS = 80;
 
-/** The key on an attack's context that holds the choices to give the next dialog: `{fields, position}`. */
-const CARRY_KEY = "retargetCarry";
+/** The key on an attack's context that holds the choices to give the next dialog: `{fields, position}`. `attack-side.mjs` reads the carried attack kind from it. */
+export const CARRY_KEY = "retargetCarry";
 
 /** The open dialogs being followed, by the attack's context. */
 const following = new Map();

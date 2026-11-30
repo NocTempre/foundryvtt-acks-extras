@@ -55,7 +55,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-09-11 — [A deletion is the operator, spelled once](DECISIONS-through-v11.14.5.md#2026-09-11--a-deletion-is-the-operator-spelled-once)
 - 2026-09-16 — [The setting is the same word as the prompt](DECISIONS-through-v11.14.5.md#2026-09-16--the-setting-is-the-same-word-as-the-prompt) — superseded in part by "2026-11-13 — Only what the module and the current system write is served" (docs/DECISIONS.md); "2026-10-22 — A hireling opens on its type's sheet; the card is picked"; "2026-10-28 — The merge residue check removes what it lists"; "2026-10-21 — The non-proficient package's figures are imported" (docs/equipment/DECISIONS.md)
 - 2026-10-20 — [The attack seam rides the system's labelled modifiers](DECISIONS-through-v11.14.5.md#the-attack-seam-rides-the-systems-labelled-modifiers-2026-10-20) — qualified by "2026-11-24 — A multiple of a weapon's dice rides the formula seam" (below): a multiple of the dice is applied, not told
-- 2026-10-21 — [The flank and the subjacent target are the system dialog's choices](DECISIONS-through-v11.14.5.md#2026-10-21--the-flank-and-the-subjacent-target-are-the-system-dialogs-choices) — superseded in part by "2026-11-13 — Only what the module and the current system write is served" (docs/DECISIONS.md); "2026-11-24 — The system migrates a stamped record, so the module reads none" (its nested "A stamped record's old combat fields are read at load (2026-10-28)"), qualified 2026-11-28: [the attack dialog reads the side from the map](#2026-11-28--the-attack-dialog-reads-the-side-from-the-map-t-0288)
+- 2026-10-21 — [The flank and the subjacent target are the system dialog's choices](DECISIONS-through-v11.14.5.md#2026-10-21--the-flank-and-the-subjacent-target-are-the-system-dialogs-choices) — superseded in part by "2026-11-13 — Only what the module and the current system write is served" (docs/DECISIONS.md); "2026-11-24 — The system migrates a stamped record, so the module reads none" (its nested "A stamped record's old combat fields are read at load (2026-10-28)"), qualified 2026-11-28: [the attack dialog reads the side from the map](#2026-11-28--the-attack-dialog-reads-the-side-from-the-map-t-0288--superseded-2026-11-30-in-part), and 2026-11-30: [a flank or rear is picked only where the target's facing is held](#2026-11-30--a-flank-or-rear-is-picked-only-where-the-targets-facing-is-held-and-a-user-may-opt-out-t-1060)
 - 2026-10-30 — [Automated Animations is told what a card cannot say](DECISIONS-through-v11.14.5.md#2026-10-30--automated-animations-is-told-what-a-card-cannot-say)
 - 2026-11-01 — [The drag corner is asked for once](DECISIONS-through-v11.14.5.md#2026-11-01--the-drag-corner-is-asked-for-once)
 - 2026-11-01 — [A monster's Roll writes at once, and the token says what the Judge lets it](DECISIONS-through-v11.14.5.md#2026-11-01--a-monsters-roll-writes-at-once-and-the-token-says-what-the-judge-lets-it)
@@ -3601,7 +3601,7 @@ purpose is that coin has a place.
 party's members once for each of the two actors, and scans each scene's tokens
 when a party holds one of them. Walked live (TESTING, Coin, step 22).
 
-## 2026-11-28 — The attack dialog reads the side from the map (T-0288)
+## 2026-11-28 — The attack dialog reads the side from the map (T-0288) — SUPERSEDED 2026-11-30 IN PART
 
 Qualifies "2026-10-21 — The flank and the subjacent target are the system
 dialog's choices" (In force) in its clause that the side an attacker stands on
@@ -4013,3 +4013,24 @@ Both write a world or core setting, so the test is Foundry's, not the role ([../
 ## 2026-11-29 — A group stack's Roll stays the Judge's press
 
 The page puts the number encountered with the Judge: the Dungeon Encounter category's example leaves it to the Judge (MM ch. 1), and the wilderness encounter procedures have the Judge roll it (JJ ch. 2, the worked example). Per the 2026-11-26 rule ([../DECISIONS.md](../DECISIONS.md)) a step the page gives the Judge by name stays the Judge's press, as printed procedure. The roadmap's row is closed unbuilt.
+
+## 2026-11-30 — A flank or rear is picked only where the target's facing is held, and a user may opt out (T-1060)
+
+Supersedes "2026-11-28 — The attack dialog reads the side from the map (T-0288)" in its preselection of every read flank or rear and in its rejected "already engaged" reader. The entry is 2 days old; the new evidence: a table reported attacks opening on Flank / Rear (a token nobody turned stands at rotation 0, so a lone attacker north of it read as Rear); RR p. 291's engagement procedure says when a target may turn, which the old entry left to the Judge; and the owner's words below.
+
+Owner: "Still build the opt-out option." "Also for flanking automation, can't flank just by attacking from a side hex, so if it is automated, should show how it is being achieved (follow RAW)."
+
+**Ruled.**
+- A melee attack is picked at Flank / Rear only where something holds the facing (`attack-side.mjs` `holdOf`): another opponent of the target already engages it (adjacent, the target in its own front arc, `engagementHolds`, not down); the attacker is hidden (RR p. 291, App. B) or sneaking at a rear (App. B); the target is blinded, or deafened at a rear (App. B). Otherwise the attack is Front.
+- Missile and thrown are never picked; the line names the side read by rotation.
+- The line under Direction says how the side is achieved, naming the engagers through `shownTokenName`. A token the viewer may not see (`hidden`, non-GM) neither holds a facing nor is named; a body whose side `areEnemies` cannot settle is left out.
+- The pick is opt-out per user: client setting `attackSidePick` and a "Pick it for me" box under the line. Off leaves the read and the line and picks nothing; unticking returns a Direction the module itself checked to Front. The world setting `attackSide` still switches read, line, box and pick for every seat.
+
+**Rejected.**
+- Deciding whether the target may turn: only the printed engagement test is read, and a table that rotates the token still moves the read (RR p. 291's wards, flight and size table stay the Judge's).
+- Naming or counting a token the viewer cannot see, to make the held facing agree between seats.
+- Dropping the line where nothing holds: it is how Front is reached.
+
+**Strongest counter** (medium): the held-facing reader omits wards, flight and the size table, so it can answer Front where the Judge would hold the flank. Medium because the box and a hand pick are one click, and the line shows what was read.
+
+**Cost.** A GM sees hidden tokens that a player does not, so the pick can differ between seats.

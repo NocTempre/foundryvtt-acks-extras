@@ -302,8 +302,8 @@ rest of each entry is not automated:
 - **Cover is one grade or the other, by hand.** Nothing reads it from the
   scene, and a proficiency that discounts it is not applied.
 - **A dialog skipped with the skip key gets no side read.** The attack dialog
-  preselects Flank / Rear from the tokens on the map
-  (`scripts/lib/attack-side.mjs`); an attack made with the dialog skipped is
+  reads the side from the tokens on the map and picks Flank / Rear where the
+  facing is held (`scripts/lib/attack-side.mjs`); an attack made with the dialog skipped is
   built by the system as a front attack, and a module term for it would need a
   printed figure. The Flanked status (`scripts/lib/conditions.mjs`) still marks
   a token and adds no bonus of its own.

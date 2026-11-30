@@ -384,13 +384,20 @@ ok("readSide answers null where nothing can be said", () => {
   assert.equal(readSide({ attacker: token(5, 6, { parent: { grid: {} } }), target: { ...target, parent: { grid: {} } } }), null, "no grid");
 });
 
-ok("preselects: a flank or a rear, unless the target stands down", () => {
-  assert.equal(preselects({ side: "flank" }, false), true);
-  assert.equal(preselects({ side: "rear" }, false), true);
-  assert.equal(preselects({ side: "front" }, false), false);
-  assert.equal(preselects({ side: null }, false), false);
-  assert.equal(preselects({ side: "rear" }, true), false);
-  assert.equal(preselects(null, false), false);
+ok("preselects: a held flank or rear in melee, unless the target stands down or the pick is off", () => {
+  const held = { by: "engaged" };
+  assert.equal(preselects({ read: { side: "flank" }, kind: "melee", hold: held }), true);
+  assert.equal(preselects({ read: { side: "rear" }, kind: "melee", hold: held }), true);
+  assert.equal(preselects({ read: { side: "rear" }, hold: held }), true, "no kind reads as melee");
+  assert.equal(preselects({ read: { side: "rear" }, kind: "melee", hold: null }), false, "nothing holds the facing");
+  assert.equal(preselects({ read: { side: "rear" }, kind: "missile", hold: held }), false);
+  assert.equal(preselects({ read: { side: "rear" }, kind: "thrown", hold: held }), false);
+  assert.equal(preselects({ read: { side: "front" }, kind: "melee", hold: held }), false);
+  assert.equal(preselects({ read: { side: null }, kind: "melee", hold: held }), false);
+  assert.equal(preselects({ read: { side: "rear" }, kind: "melee", hold: held, down: true }), false);
+  assert.equal(preselects({ read: { side: "rear" }, kind: "melee", hold: held, pick: false }), false);
+  assert.equal(preselects({ read: null, kind: "melee", hold: held }), false);
+  assert.equal(preselects(), false);
 });
 
 const PRICED = { vulnerable: { against: 9 } };
@@ -416,23 +423,32 @@ ok("standsDown reads an unknown kind as melee and survives a missing actor", () 
 
 const loc = (key, data) => (data ? `${key} ${JSON.stringify(data)}` : key);
 
-ok("lineFor words the read, the stand-down and the hex line, with no name in any", () => {
+ok("lineFor words how the side is achieved, the stand-down and the hex line, naming only through nameOf", () => {
   const rear = { kind: "square", side: "rear", rotation: 180, facing: "north" };
-  assert.deepEqual(lineFor(rear, false, loc), {
-    line: 'line.read {"side":"side.rear"}',
-    tip: 'tip.read {"side":"side.rear","facing":"facing.north","rotation":180}',
+  const tip = 'tip.read {"side":"side.rear","facing":"facing.north","rotation":180} tip.setting';
+  const engaged = { by: "engaged", tokens: [{ n: "A" }] };
+  const by = (hold, nameOf = (t) => t.n) => lineFor(rear, false, loc, { kind: "melee", hold, nameOf }).line;
+  assert.deepEqual(lineFor(rear, false, loc, { kind: "melee", hold: engaged, nameOf: (t) => t.n }), {
+    line: 'line.held {"side":"side.rear","facing":"facing.north","how":"line.by.engaged {\\"names\\":\\"A\\"}"}',
+    tip,
   });
-  const down = lineFor(rear, true, loc);
-  assert.equal(down.line, 'line.readDown {"side":"side.rear"}');
+  assert.ok(by({ by: "engaged", tokens: [{ n: "A" }, { n: "B" }] }).includes("names.two"));
+  assert.ok(by({ by: "engaged", tokens: [{ n: "A" }, { n: "B" }, { n: "C" }, { n: "D" }] }).includes("names.more"));
+  assert.ok(by(engaged, () => null).includes("names.other"), "a name the viewer may not see reads as another combatant");
+  assert.ok(by({ by: "attackerHidden" }).includes("line.by.attackerHidden"));
+  assert.deepEqual(lineFor(rear, false, loc, { kind: "melee" }), { line: 'line.open {"where":"where.rear"}', tip });
+  assert.equal(lineFor(rear, false, loc, { kind: "missile", hold: engaged }).line, 'line.ranged {"where":"where.rear"}');
+  const down = lineFor(rear, true, loc, { kind: "melee", hold: engaged, nameOf: (t) => t.n });
+  assert.ok(down.line.endsWith("line.downSuffix"));
   assert.ok(down.tip.endsWith(" tip.stoodDown"));
-  assert.equal(lineFor({ ...rear, side: "front" }, true, loc).line, 'line.read {"side":"side.front"}', "a front has nothing to stand down from");
+  assert.equal(lineFor({ ...rear, side: "front" }, true, loc, { kind: "melee" }).line, 'line.front {"facing":"facing.north"}', "a front has nothing to stand down from");
   assert.deepEqual(lineFor({ kind: "hex", side: null }, false, loc), { line: "line.hex", tip: "tip.hex" });
   assert.equal(lineFor(null, false, loc), null);
 });
 
 ok("lineFor rounds a gridless rotation to a tenth of a degree", () => {
   const read = { kind: "gridless", side: "flank", rotation: 67.43, facing: "west" };
-  assert.ok(lineFor(read, false, loc).tip.includes('"rotation":67.4'));
+  assert.ok(lineFor(read, false, loc, { kind: "melee" }).tip.includes('"rotation":67.4'));
 });
 
 console.log(`\n${passed} passed`);

@@ -126,11 +126,17 @@ A wielded weapon's d20 button opens the Attack Throw dialog on the token you
 have targeted. Hover the button, or the damage line under the weapon's name,
 for the modifiers the roll would carry, each listed by what it comes from;
 a bonus that applies only in some case is listed apart and not counted. The
-dialog's *Direction* row opens on Flank / Rear when the map puts the attacker
-at the target's flank or rear, and a line under it says what was read (a hex
-grid is not read; your own pick stays yours, and a target already vulnerable is
-not preselected). Turn the reading off under **Settings tab → Game Settings →
-ACKS II — Extras → Read the attack's side from the map**. Targeting another
+dialog's *Direction* row opens on Flank / Rear for a melee attack when the map
+puts the attacker at the target's flank or rear and something holds the
+target's facing (another opponent already engaging it, a hidden or sneaking
+attacker, a blinded or deafened target). A line under it says how the side is
+achieved, or that the attack is Front and why; a missile or thrown attack is
+never picked, and a hex grid is not read. Your own pick stays yours, and a
+target already vulnerable is not picked. The *Pick it for me* box under the
+line switches the pick off and on for you, and is also **Settings tab → Game
+Settings → ACKS II — Extras → Pick Flank / Rear for me in the attack dialog**.
+The Judge turns the whole reading off for every seat under **Settings tab →
+Game Settings → ACKS II — Extras → Read the attack's side from the map**. Targeting another
 token reopens the dialog on it with what you had set; clearing the target
 leaves it where it is. A direction picked by hand against a vulnerable target
 takes the larger of the two figures, not both. The Influence dialog follows the
