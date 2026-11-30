@@ -17,6 +17,7 @@ import { engagedStateOf } from "./aura-reach.mjs";
 import { readReach } from "./aura-reach-logic.mjs";
 import { itemCite, itemRunOf, itemRunRowsOf, itemRunUsedUp, litCountOf, litStateOf } from "./item-run-logic.mjs";
 import { stackCountOf } from "./item-model.mjs";
+import { gearConcealed } from "./gear-concealment.mjs";
 import { roundSeconds } from "./time-unit.mjs";
 import { hasRunRow, itemRunRowModel, parseRunLeft } from "./item-run-row.mjs";
 import { cardOfActivation, hasActivationRunner } from "./item-run.mjs";
@@ -73,13 +74,15 @@ function litOf(item) {
  * (always on). Each press carries the item's uuid. A fuse item reads its lit
  * state off its actor's effects and offers Light while lit only where the stack
  * holds more than it has lit; a `consume` item carries its swigs left and where
- * that count came from.
+ * that count came from. An item hidden from this user (a disguise, magic not
+ * yet identified for a player) has no row, its owner included: a Raise or Use
+ * button would name the item's hidden working. A Judge still has it.
  *
  * @param {Item} item
  * @returns {object|null} an `itemRunRowModel`
  */
 export function itemRunRowFor(item) {
-  if (!item) return null;
+  if (!item || gearConcealed(item)) return null;
   const run = itemRunOf(item);
   const rows = reachRowsOf(item);
   if (!hasRunRow({ run, reaches: rows })) return null;

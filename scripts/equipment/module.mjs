@@ -29,7 +29,7 @@ import { registerItemSheet, ITEM_SHEET_TEMPLATES } from "./item-sheet/sheet.mjs"
 import { advanceWieldedOnLevelUp, levelsGained } from "./overlays/named.mjs";
 import { registerMountedOverlay } from "./overlays/mounted.mjs";
 import { isWearable, registerWearInference } from "../lib/item-model.mjs";
-import { registerGearConcealment } from "../lib/gear-effect-sheet.mjs";
+import { registerGearConcealment } from "../lib/gear-concealment.mjs";
 import { effectsConcealed } from "./item-sheet/snapshot.mjs";
 import { inferGear } from "./profiles.mjs";
 import { wearItem } from "./actions.mjs";

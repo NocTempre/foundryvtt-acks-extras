@@ -714,3 +714,13 @@ Judge can state the die by hand. The API carries `rollNatural`, `naturalAttackRo
 **Cost.** Nothing writes a `naturalAttack` row yet: the class register's spec and an executor locator for the die are
 unbuilt (importer ROADMAP, "The items' grants"), so a power carries one only by a Judge's hand. The Rolls row is the one
 button; a monster's powers get none, since a monster's natural weapons are embedded weapons already.
+
+## 2026-11-30 — The mask button returns to the item sheet's header, the disguise is typed or dropped, and a hidden item has no Raise or Use row
+
+The owner: "The disguised/hidden/secret for items did exist at one point. Did the UI get buried/defunct and needs rebuilt or how does it work now?" The one item sheet (v4.18.0) kept disguise only as a drop target on the Appearance tab, behind the Details tick "Can be disguised"; the strip with a mask button and typed fields went with the old sheet and nothing replaced the way in.
+
+**Ruled.** "mask button back on the sheet header, opening Appearance, with typed fields beside the drop." The title band, which is the window header, carries a Judge-only mask button on every item type this sheet serves. Pressing it turns "Can be disguised" on where it is off, arms the pencil and opens the Appearance tab; it reads as lit while the item is disguised. The tab carries typed fields beside the drop: name, value, damage on a weapon, AC on armour, and the picture. Each saves on change into the same `apparent` the drop writes (`setApparent`), so a Judge can disguise with no second item, or drop and then touch up. Also: "Raise / Use row on a hidden item: hide it until identified" (the Raise / Use row of `itemRunRowFor`, read through the same concealment as the effect rows, `lib/gear-concealment.mjs`; a Judge still has it).
+
+**A blank field is not masked.** It stores `null`, which every guard in `disguise-logic.mjs` reads as "leave this field alone", exactly as a dropped item that lacks the field behaves; the true figure shows, and the grey placeholder says which. A typed disguise has no dropped text, so one made from typing alone blanks the description rather than showing the true text under a false name. A field cleared later gives back the true figure in the same update: `disguiseItem` puts back everything the old apparent identity masked before applying the new one.
+
+**Cost.** A typed disguise leaves the true picture showing until one is picked. An item that has earned the Appearance tab (a Judge's seat) is no longer drawn in simple mode, which has no tab strip, so the tab was unreachable on a plain item before.

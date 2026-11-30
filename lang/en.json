@@ -2529,7 +2529,6 @@
       "variant": "Shield variant",
       "helm": "Helmet",
       "spellbook": "Spell book",
-      "disguise": "Apparent identity (GM)",
       "net": "Net effect",
       "slot": "Worn at",
       "slotHint": "Every place this may sit. Lit dashed while inferred from the name and type; a click declares it. None lit is carried — worn nowhere.",
@@ -2659,21 +2658,6 @@
           "scribing": "RR p.391"
         }
       }
-    },
-    "disguise": {
-      "hint": "GM: give this item an apparent (mundane) identity — players see the disguise, not the truth.",
-      "activeHint": "Disguised (true: {name}). Click to edit or reveal.",
-      "title": "Apparent identity — {name}",
-      "prompt": "What players should see. The true stats stay hidden until you Reveal; the real weight is unchanged so it can still be carried. Sheet-level only — not encrypted.",
-      "apply": "Disguise",
-      "update": "Update disguise",
-      "off": "Not disguised — players see this item as it really is.",
-      "reveal": "Reveal true item",
-      "shown": "Disguised (true: {name})",
-      "cost": "Apparent value (gp)",
-      "damage": "Apparent damage",
-      "ac": "Apparent AC",
-      "nameHint": "Apparent name…"
     },
     "tab": {
       "construction": "Construction"
@@ -2806,6 +2790,8 @@
         "conditionHint": "Visible to everyone — damage cannot be disguised.",
         "masked": "Masked",
         "maskedHint": "Players see the disguise. You see the true item.",
+        "disguise": "Give this item an apparent identity: players see the disguise, not the truth. Opens the Appearance tab, turning Can be disguised on.",
+        "disguiseOn": "Disguised. Opens the Appearance tab, where the disguise is edited or removed.",
         "cursed": "Cursed",
         "judgeView": "Judge view"
       },
@@ -3097,11 +3083,20 @@
       "disguise": {
         "title": "Disguise",
         "judgeOnly": "Judge only",
-        "explain": "Drop an item here and players see its name, art, description, stats and price in its place — the real effects keep working underneath. The aura is not masked.",
+        "explain": "Drop an item here, or type below what players should see, and they see its name, art, description, stats and price in its place — the real effects keep working underneath. The aura is not masked.",
         "preview": "Preview As Player",
         "remove": "Remove Disguise",
         "none": "No Disguise",
-        "noneHint": "Drag an item from a compendium or a sheet onto this panel."
+        "noneHint": "Drag an item from a compendium or a sheet onto this panel.",
+        "field": {
+          "name": "Apparent name",
+          "cost": "Apparent value (gp)",
+          "damage": "Apparent damage",
+          "ac": "Apparent AC"
+        },
+        "fieldHint": "What players see in place of the true figure. Left blank, the true figure shows, and the grey text is that figure. A typed disguise has no description: players see none.",
+        "art": "Apparent picture",
+        "artHint": "Pick the picture players see. Until one is picked, players see the item's own."
       },
       "options": {
         "title": "Options",

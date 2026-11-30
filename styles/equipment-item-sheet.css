@@ -200,7 +200,8 @@
   cursor: pointer;
 }
 
-.acks-extras-item-sheet__chip--link:hover {
+.acks-extras-item-sheet__chip--link:hover,
+.acks-extras-item-sheet__chip.is-on {
   background: var(--acks-tint-2);
 }
 
@@ -923,6 +924,25 @@
 .acks-extras-item-sheet__tile.is-lg {
   width: calc(52px * var(--acks-extras-k));
   height: calc(52px * var(--acks-extras-k));
+}
+
+/* The typed disguise fields: the art tile is a button, the fields wrap under it. */
+.acks-extras-item-sheet__typed {
+  align-items: flex-end;
+  gap: var(--acks-sp-3) var(--acks-sp-5);
+  padding-block-start: var(--acks-sp-3);
+}
+
+.acks-extras-item-sheet__tile-btn {
+  flex: none;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.acks-extras-item-sheet__tile-btn:disabled {
+  cursor: default;
 }
 
 .acks-extras-item-sheet__drop {

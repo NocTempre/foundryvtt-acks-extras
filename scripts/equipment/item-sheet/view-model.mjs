@@ -33,6 +33,7 @@
  *   pins       string[] (roll ids the item pins to its art)
  */
 import { DASH, gpLabel, stoneLabel, countLabel, initialOf, pctLabel } from "./format.mjs";
+import { ITEM_TYPE } from "../../lib/vocab.mjs";
 
 /** How many rolls the art can carry. */
 export const MAX_PINS = 2;
@@ -234,15 +235,18 @@ export function buildItemSheetModel(snap, viewer = {}) {
   if (dur || impl) tabDefs.push({ key: "durability", count: null });
   tabDefs.push({ key: "effects", count: effectCount || null });
   if (holds) tabDefs.push({ key: "contents", count: (container?.contents?.length ?? spellbook?.count ?? 0) || null });
-  if (gm && (dis.enabled || dis.active || magic.is)) tabDefs.push({ key: "appearance", count: null });
+  const appearanceTab = gm && (dis.enabled || dis.active || magic.is);
+  if (appearanceTab) tabDefs.push({ key: "appearance", count: null });
   tabDefs.push({ key: "details", count: null });
   const available = tabDefs.map((t) => t.key);
   const activeTab = resolveTab(viewer.activeTab, available);
 
   // The state rail's equip cell is earned by anything with somewhere to be
   // worn, inferred slots included, and by a torch stack (it readies one torch
-  // into the hand), so neither is simple even with nothing else to show.
-  const simple = !flat.length && !effectCount && !holds && !named && !dur && !impl && !chart && !snap.readiable && !snap.wearable;
+  // into the hand), so neither is simple even with nothing else to show. The
+  // Judge's Appearance tab is a tab too: simple mode draws no tab strip, so
+  // an item that has earned the tab is not simple.
+  const simple = !flat.length && !effectCount && !holds && !named && !dur && !impl && !chart && !snap.readiable && !snap.wearable && !appearanceTab;
 
   /* ---- title band ----------------------------------------------------- */
   const qty = snap.stackable && Number.isFinite(snap.qty) ? snap.qty : null;
@@ -400,6 +404,9 @@ export function buildItemSheetModel(snap, viewer = {}) {
         : null,
       masked: maskedForJudge,
       striped: maskedForJudge,
+      // The mask button: a Judge who may edit the item, lit while it is disguised.
+      maskOffered: gm && editable,
+      maskOn: !!dis.active,
     },
     art: {
       img: snap.img,
@@ -476,6 +483,16 @@ export function buildItemSheetModel(snap, viewer = {}) {
           disguisable: !!dis.enabled,
           disguised: !!dis.active,
           mask: dis.active ? { name: dis.apparentName, initial: initialOf(dis.apparentName), description: dis.apparentDescription, img: dis.apparentImg } : null,
+          // The typed fields: the fields a disguise masks that this type has.
+          // A blank one leaves the true figure showing, which is its placeholder.
+          fields: [
+            { key: "name", type: "text", step: null },
+            { key: "cost", type: "number", step: "any" },
+            ...(snap.type === ITEM_TYPE.weapon ? [{ key: "damage", type: "text", step: null }] : []),
+            ...(snap.type === ITEM_TYPE.armor ? [{ key: "ac", type: "number", step: "1" }] : []),
+          ].map((f) => ({ ...f, value: dis.typed?.[f.key] ?? "", placeholder: String(dis.truth?.[f.key] ?? "") })),
+          // The picture a player sees: the dropped item's, the one picked, or the item's own.
+          art: dis.apparentImg ?? snap.img,
         }
       : null,
     details: {

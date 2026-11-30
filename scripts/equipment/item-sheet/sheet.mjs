@@ -22,7 +22,8 @@ import { buildConstructionPanel } from "./construction.mjs";
 import { buildMagicPanel } from "../../markets/apps/magic-panel.mjs";
 import { ITEM_FLAG as MARKETS_FLAG } from "../../markets/constants.mjs";
 import { applyVariation, isVariationItem, removeVariation, revealVariation, concealVariation } from "../variation-items.mjs";
-import { containerFieldsOnlyWhenFired, disguiseItem, revealItem, setGearHolds, prepareTorch, readiedWeaponData, wearItem, removeItem, setDestroyed } from "../actions.mjs";
+import { containerFieldsOnlyWhenFired, disguiseItem, revealItem, setApparent, setGearHolds, prepareTorch, readiedWeaponData, wearItem, removeItem, setDestroyed } from "../actions.mjs";
+import { typedApparent } from "../disguise-logic.mjs";
 import { restoreItemLoss } from "../item-loss-flow.mjs";
 import { PRISTINE, recomputeItemFields, layerDeltas, layerLibrary, baseForTyped } from "../properties.mjs";
 import { containerOf, setLocked, storeIn, takeOut, setContainerRecord, sameKey, keySourceOf } from "../containers.mjs";
@@ -122,6 +123,8 @@ export default class AcksItemSheet extends PicksMixin(HandlebarsApplicationMixin
       toggleDetected: AcksItemSheet.#onToggleDetected,
       toggleCursed: AcksItemSheet.#onToggleCursed,
       toggleCurseKnown: AcksItemSheet.#onToggleCurseKnown,
+      disguise: AcksItemSheet.#onDisguise,
+      disguiseArt: AcksItemSheet.#onDisguiseArt,
       removeDisguise: AcksItemSheet.#onRemoveDisguise,
       previewAsPlayer: AcksItemSheet.#onPreviewAsPlayer,
       judgeView: AcksItemSheet.#onJudgeView,
@@ -354,6 +357,7 @@ export default class AcksItemSheet extends PicksMixin(HandlebarsApplicationMixin
       ["construction", () => this.#mountConstruction()],
       ["magic", () => this.#mountMagic()],
       ["spellbook", () => this.#wireSpellbook()],
+      ["disguise fields", () => this.#wireDisguiseFields()],
       ["implement set", () => this.#wireImplementLevel()],
       ["drops", () => this.#markDropZones()],
       ["lock hint", () => this.#hintLockedFields()],
@@ -408,6 +412,24 @@ export default class AcksItemSheet extends PicksMixin(HandlebarsApplicationMixin
         })
         .catch((e) => console.error(`${MODULE_ID} | implement level`, e));
     });
+  }
+
+  /**
+   * Each typed disguise field saves into the item's apparent identity on its
+   * own change, the way a drop writes it: the document is the mask, so a flag
+   * alone would show players nothing. A blank box clears that field alone.
+   */
+  #wireDisguiseFields() {
+    for (const input of this.element.querySelectorAll("[data-disguise-field]")) {
+      if (input.dataset.wired) continue;
+      input.dataset.wired = "1";
+      input.addEventListener("change", (ev) => {
+        ev.stopPropagation(); // an apparent-identity write, not a form submit
+        if (!game.user.isGM) return;
+        const key = input.dataset.disguiseField;
+        setApparent(this.item, { [key]: typedApparent(key, input.value) }).catch((e) => console.error(`${MODULE_ID} | disguise field`, e));
+      });
+    }
   }
 
   #wireSpellbook() {
@@ -570,6 +592,31 @@ export default class AcksItemSheet extends PicksMixin(HandlebarsApplicationMixin
       type: "image",
       current: this.item.img,
       callback: (path) => this.item.update({ img: path }),
+    }).browse();
+  }
+
+  /**
+   * The header's mask button: the Judge's way to the Appearance tab. It turns
+   * "Can be disguised" on where it is off, arms the pencil (what the tab holds
+   * is an edit), and opens the tab. The state is set before the flag write so
+   * the render that write causes already lands there.
+   */
+  static async #onDisguise() {
+    if (!game.user.isGM) return;
+    this.#ui.editing = true;
+    this.tabGroups.primary = "appearance";
+    if (!this.item.getFlag(MODULE_ID, SHEET_FLAGS.DISGUISABLE)) await this.item.setFlag(MODULE_ID, SHEET_FLAGS.DISGUISABLE, true);
+    this.render();
+  }
+
+  /** The Appearance tab's art tile: the picture players see, picked in the file picker like the rail's art. */
+  static #onDisguiseArt() {
+    if (!game.user.isGM) return;
+    const FilePicker = foundry.applications.apps.FilePicker.implementation;
+    new FilePicker({
+      type: "image",
+      current: this.item.img,
+      callback: (path) => setApparent(this.item, { img: path || null }),
     }).browse();
   }
 

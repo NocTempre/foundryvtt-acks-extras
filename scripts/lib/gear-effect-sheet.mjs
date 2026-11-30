@@ -1,4 +1,4 @@
-/* global foundry, game, Hooks */
+/* global foundry, Hooks */
 /**
  * A carried item's effect rows on its item sheet: one group at the end of the
  * Details tab listing `itemRun.rows`, with Add row, and Edit and Delete on a
@@ -27,6 +27,7 @@ import { LANG_PREFIX, MODULE_ID } from "./constants.mjs";
 import { ITEM_TYPE } from "./vocab.mjs";
 import { effectRowActions } from "./apps/effect-row-editor.mjs";
 import { gearEffectStore, gearRowsModel } from "./gear-effect-rows.mjs";
+import { gearConcealed } from "./gear-concealment.mjs";
 import { findItemSheetHost, scrollerOf } from "./item-sheet-host.mjs";
 import { elementOf, makeLoc } from "./util.mjs";
 
@@ -71,7 +72,7 @@ function wire(group, item) {
 async function place(app, root) {
   const item = gearItem(app);
   if (!item) return;
-  const hidden = concealsFrom?.(item, { gm: game.user.isGM }) === true;
+  const hidden = gearConcealed(item);
   const model = gearRowsModel(item, { say: loc });
   const stamp = (renders.get(app) ?? 0) + 1;
   renders.set(app, stamp);
@@ -90,18 +91,6 @@ async function place(app, root) {
   pendingScroll.delete(app);
   const scroller = scrollerOf(group, root);
   if (scroller && saved > scroller.scrollTop) scroller.scrollTop = saved;
-}
-
-/** Answers whether an item's effects are hidden from this user; null until a feature registers one. */
-let concealsFrom = null;
-
-/**
- * Lets the feature that keeps an item's disguise and identification say when
- * its effect rows are hidden from the reading user. Lib cannot read either.
- * @param {((item: Item, viewer: {gm: boolean}) => boolean)|null} fn
- */
-export function registerGearConcealment(fn) {
-  concealsFrom = fn ?? null;
 }
 
 let installed = false;

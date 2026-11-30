@@ -81,6 +81,19 @@
       <span class="acks-empty-hint">{{localize 'ACKS-EQUIPMENT.itemSheet.disguise.noneHint'}}</span>
     </div>
     {{/if}}
+    <div class="acks-row acks-row--wrap acks-extras-item-sheet__typed">
+      <button type="button" class="acks-extras-item-sheet__tile-btn" data-action="disguiseArt" aria-label="{{localize 'ACKS-EQUIPMENT.itemSheet.disguise.art'}}"
+              data-tooltip="{{localize 'ACKS-EQUIPMENT.itemSheet.disguise.artHint'}}" {{disabled (not editing)}}>
+        <img class="acks-extras-item-sheet__tile is-lg" src="{{appearance.art}}" alt="" inert>
+      </button>
+      {{#each appearance.fields}}
+      <label class="acks-extras-item-sheet__field {{#if (eq type 'text')}}is-grow{{else}}is-sm{{/if}}" data-tooltip="{{localize 'ACKS-EQUIPMENT.itemSheet.disguise.fieldHint'}}">
+        <span class="acks-extras-item-sheet__field-label">{{localize (concat 'ACKS-EQUIPMENT.itemSheet.disguise.field.' key)}}</span>
+        <input class="acks-input acks-input--line{{#if (eq type 'number')}} acks-nums{{/if}}" type="{{type}}"{{#if step}} step="{{step}}"{{/if}} data-disguise-field="{{key}}"
+               value="{{value}}" placeholder="{{placeholder}}" {{disabled (not @root.editing)}}>
+      </label>
+      {{/each}}
+    </div>
     {{/if}}
   </div>
 </div>

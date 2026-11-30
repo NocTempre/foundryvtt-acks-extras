@@ -672,6 +672,10 @@ export async function scavengeItem(item, { roll } = {}) {
  * locked chests). It hides the truth from the SHEET, with no player-visible
  * indicator; for genuinely secret loot, keep the real item on a GM actor until
  * it is handed over. GM-only in the UI.
+ *
+ * Disguising an already disguised item first puts back every field the old
+ * apparent identity masked, so a field the new one leaves blank shows its true
+ * value again instead of the previous mask's.
  * @param {Item} item
  * @param {{name?,cost?,damage?,ac?,description?,img?}} apparent
  */
@@ -679,8 +683,27 @@ export async function disguiseItem(item, apparent = {}) {
   if (!item) return;
   const existing = item.getFlag?.(MODULE_ID, ITEM_FLAGS.DISGUISE);
   const truth = existing?.true ?? trueIdentityOf(item);
-  await item.update?.(disguisePatch(item.type, apparent, truth));
+  const restore = existing?.true ? revealPatch(item.type, existing) : {};
+  await item.update?.({ ...restore, ...disguisePatch(item.type, apparent, truth) });
   await item.setFlag?.(MODULE_ID, ITEM_FLAGS.DISGUISE, { true: truth, apparent });
+}
+
+/**
+ * Change some fields of an item's apparent identity and keep the rest (a
+ * dropped item's art and description survive a typed touch-up). A blank value
+ * is stored as `null`, which every mask guard reads as "this field is not
+ * masked" and which survives the flag merge that an omitted key would not. An
+ * item not yet disguised takes a blank description: a typed disguise has no
+ * dropped text, and the true text must not show under a false name.
+ * @param {Item} item
+ * @param {{name?,cost?,damage?,ac?,description?,img?}} change only the fields being edited
+ */
+export async function setApparent(item, change = {}) {
+  if (!item) return;
+  const existing = item.getFlag?.(MODULE_ID, ITEM_FLAGS.DISGUISE);
+  const apparent = { ...(existing?.apparent ?? {}), ...change };
+  if (!existing && apparent.description == null) apparent.description = "";
+  await disguiseItem(item, apparent);
 }
 
 /**

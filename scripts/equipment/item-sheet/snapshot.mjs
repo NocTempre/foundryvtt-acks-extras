@@ -13,6 +13,7 @@ import { FLAG_GEAR } from "../../lib/constants.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 import { finesseTakes, finesseSizesImported } from "../attack-mods.mjs";
 import { isDisguised, readiedWeaponData } from "../actions.mjs";
+import { trueIdentityOf } from "../disguise-logic.mjs";
 import { masterworkTierOf, scavengedOf, itemLossAcOf, silveredFlagOf, pristineOf, layerDeltas, unstatedLayers, layerLibrary } from "../properties.mjs";
 import { silverFigure, masterworkFigure, provenanceTip, capacityTip } from "../printed-layers.mjs";
 import { variationItemsOf, itemBaseType } from "../variation-items.mjs";
@@ -677,6 +678,15 @@ export function snapshotItem(item, { gm = false, descriptionHTML = "", trueDescr
       apparentName: item.name,
       apparentDescription: descriptionHTML,
       apparentImg: item.img,
+      // The typed fields' stored values (blank where the mask leaves a field
+      // alone) and the true figures a blank one shows.
+      typed: {
+        name: disguise?.apparent?.name ?? "",
+        cost: disguise?.apparent?.cost ?? "",
+        damage: disguise?.apparent?.damage ?? "",
+        ac: disguise?.apparent?.ac ?? "",
+      },
+      truth: disguise?.true ?? trueIdentityOf(item),
     },
     named: namedSnapshot(item, gm),
     namedOffered: named.trackerVisible({ isNamed: false, disguised: isDisguised(item), isGM: gm, overlayOn: named.overlayEnabled() })

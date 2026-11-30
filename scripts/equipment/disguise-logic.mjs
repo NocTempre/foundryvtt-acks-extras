@@ -18,6 +18,26 @@ import { ITEM_TYPE } from "../lib/vocab.mjs";
 const given = (v) => v != null && v !== "";
 
 /**
+ * What a typed apparent field stores. A blank box, or a number box holding no
+ * number, is `null`: the field is not masked and the true figure shows. A value
+ * is a gold amount (never below zero) for `cost`, a number for `ac`, and the
+ * trimmed text for the name and the damage formula.
+ * @param {"name"|"cost"|"damage"|"ac"} key
+ * @param {string} raw the box's text
+ * @returns {string|number|null}
+ */
+export function typedApparent(key, raw) {
+  const text = String(raw ?? "").trim();
+  if (text === "") return null;
+  if (key === "cost" || key === "ac") {
+    const n = Number(text);
+    if (!Number.isFinite(n)) return null;
+    return key === "cost" ? Math.max(0, n) : n;
+  }
+  return text;
+}
+
+/**
  * What an item-shaped value (a document or its source data) truly is, in the
  * six fields a disguise can mask.
  * @param {object} item
