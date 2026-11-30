@@ -380,10 +380,9 @@ march, or a day in camp), the **ancillary hours** you give to travel,
 foraging, hunting, searching or rest (how many a day kind leaves you is an
 imported figure), and
 the hour's own word, the world clock's or yours. An hour given to travel adds
-an hour to the day's march. The Day section also takes a declaration of your own:
-how many **traps** the order managed today (on the Camp tab while a camp
-stands). The night's answers are the Camp tab's rows,
-below.
+an hour to the day's march. With no camp standing the Day section also takes the party's
+declarations: how many **traps** the order managed today, **Water at hand**, and
+the night's rows, described below. While a camp stands they are on the Camp tab.
 
 The sky's season is read from the world calendar where it can be: the
 **Calendar seasons** setting, in Game Settings, lists the generator's
@@ -511,7 +510,7 @@ and Constitution lost show at the end of each member's row. (Actors sidebar tab
 without**.)
 
 **The night** is one row a head, on the **Camp** tab, which stands from Make camp
-until Break camp. A marching day
+until Break camp, and in the Wilderness tab's Day section while no camp stands. A marching day
 is not automatically a day spent unprotected, so the module does not assume
 one: for each head, say the **Hours in the open**, tick **At the fire**,
 **Wet**, **Sleeps in armour**, **Without sleep** and **Steals while foraging**
@@ -521,7 +520,8 @@ the rows it owns; the Judge changes all. **Water at hand** stays above the
 rows, the party's word that water needs no throw; following a river says so by
 itself. **Sleeps in armour** has each such sleeper throw, and the night's rest
 card says who slept badly and how many rounds each needs to don their kit.
-(Actors sidebar tab → a party actor → its sheet → **Camp** tab → **The night**.)
+(Actors sidebar tab → a party actor → its sheet → **Camp** tab → **The night**,
+or **Wilderness** tab → **Day** with no camp.)
 
 **Work the country**, at the head of the Wilderness tab, rolls whatever the
 day's hours were spent on: foraging for

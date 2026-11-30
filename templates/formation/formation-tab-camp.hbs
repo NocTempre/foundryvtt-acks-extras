@@ -1,12 +1,11 @@
 {{!-- The Camp tab, on every seat, while a camp stands (a journey's or a city
       stay's; `campTabStands`): the supplies, the party's two declarations, and
-      the night's rows. Without a camp the part is not rendered at all, so these
-      inputs are in the form only while a camp stands; Water at hand and the
-      day's traps are drawn here and nowhere else then (the Day section takes the
-      traps back when no camp stands), each with the hidden `declared` marker
-      that makes an unticked box a written answer. A control a seat does not own
-      reads as text. The night's rows are the `formation-camp-heads.hbs`
-      partial. --}}
+      the night's rows. Without a camp the part is not rendered at all; the
+      Wilderness tab's Day section then draws Water at hand, the day's traps and
+      the rows, so each input is in the form once at any time. Each declaration
+      carries the hidden `declared` marker that makes an unticked box a written
+      answer. A control a seat does not own reads as text. The night's rows are
+      the `formation-camp-heads.hbs` partial. --}}
 <div class="tab acks-extras-party-sheet__panel{{#if tabs.camp.active}} active{{/if}}" data-group="primary" data-tab="camp">
   {{#if formation}}
   <header class="acks-extras-party-sheet__head">

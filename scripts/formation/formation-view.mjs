@@ -478,9 +478,10 @@ export function buildFormationView(formation) {
   // sits beside so the camp forecast and the city board are derived once.
   view.strip = buildStripView(formation, speed, view.travel);
   view.campNight = campNightView(formation, { isGM: !!game.user?.isGM });
-  // The night rows are the Camp tab's, which stands while a camp does, on a
-  // journey and in a city alike; the sheet reads them at the root.
-  view.campHeads = campTabStands(formation)
+  // The night rows are drawn in one place at a time: on the Camp tab while a camp
+  // stands (a journey's or a city stay's), on the Wilderness tab's Day section
+  // while a journey has none. The sheet reads them at the root.
+  view.campHeads = view.travel.isJourney || campTabStands(formation)
     ? campHeadsView(formation, travelOf(formation), { isGM: !!game.user?.isGM, gmConnected: !!game.users?.activeGM })
     : null;
 

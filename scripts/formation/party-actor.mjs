@@ -232,7 +232,7 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
     mode: {
       template: `${T}/${MODE_TEMPLATES.journey}`,
       templates: [
-        `${T}/formation-strip.hbs`, `${T}/formation-camp-night.hbs`, `${T}/formation-player-actions.hbs`, `${T}/formation-crossing.hbs`, `${T}/formation-country.hbs`, `${T}/formation-country-card.hbs`,
+        `${T}/formation-strip.hbs`, `${T}/formation-camp-night.hbs`, `${T}/formation-camp-heads.hbs`, `${T}/formation-player-actions.hbs`, `${T}/formation-crossing.hbs`, `${T}/formation-country.hbs`, `${T}/formation-country-card.hbs`,
       ],
       scrollable: [""],
     },
