@@ -1,0 +1,214 @@
+[
+  {
+    "id": "ax5.plate1",
+    "kind": "kind.scene",
+    "book": "ax5",
+    "name": "Plate 1",
+    "pages": [52],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the crop is the plate's drawn extent, title and bar included. An oblique drawing with no lattice and no walls to trace, so it is gridless, a pin stands on each key's circle, and the scale is nominal: feetPerPoint only sets the picture's pixel size and nothing on the plate is measured by it.",
+      "crop": { "x": 36, "y": 40, "w": 540, "h": 712 },
+      "place": "ax5.map1",
+      "travel": "delve",
+      "feetPerPoint": 4,
+      "places": [
+        { "id": "ax5.map1-A1", "at": [124.0, 516.7] },
+        { "id": "ax5.map1-A2", "at": [128.0, 336.7] },
+        { "id": "ax5.map1-A3", "at": [53.3, 645.3] },
+        { "id": "ax5.map1-A4", "at": [246.7, 176.7] },
+        { "id": "ax5.map1-A5", "at": [338.0, 448.0] },
+        { "id": "ax5.map1-A6", "at": [106.7, 81.3] },
+        { "id": "ax5.map1-A7", "at": [201.3, 700.0] },
+        { "id": "ax5.map1-A7A", "at": [301.3, 695.3] },
+        { "id": "ax5.map1-A8", "at": [356.7, 739.3] },
+        { "id": "ax5.map1-A8A", "at": [432.7, 625.3] },
+        { "id": "ax5.map1-A8B", "at": [273.3, 574.7] },
+        { "id": "ax5.map1-A8C", "at": [285.3, 497.3] }
+      ]
+    }
+  },
+  {
+    "id": "ax5.plate2",
+    "kind": "kind.scene",
+    "book": "ax5",
+    "name": "Plate 2",
+    "pages": [53],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the crop is the plate's drawn extent, title and bar included. An oblique drawing with no lattice and no walls to trace, so it is gridless, a pin stands on each key's circle, and the scale is nominal: feetPerPoint only sets the picture's pixel size and nothing on the plate is measured by it.",
+      "crop": { "x": 29, "y": 64, "w": 525, "h": 654 },
+      "place": "ax5.map2",
+      "travel": "delve",
+      "feetPerPoint": 4,
+      "places": [
+        { "id": "ax5.map2-B1", "at": [215.3, 485.3] },
+        { "id": "ax5.map2-B2", "at": [184.7, 641.3] },
+        { "id": "ax5.map2-B3", "at": [370.0, 642.0] },
+        { "id": "ax5.map2-B4", "at": [450.7, 622.0] },
+        { "id": "ax5.map2-B5", "at": [122.7, 342.0] },
+        { "id": "ax5.map2-B6", "at": [470.7, 472.7] },
+        { "id": "ax5.map2-B7", "at": [278.0, 224.0] }
+      ]
+    }
+  },
+  {
+    "id": "ax5.plate3",
+    "kind": "kind.scene",
+    "book": "ax5",
+    "name": "Plate 3",
+    "pages": [54],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the crop is the plate's drawn extent, title included. An oblique drawing with no lattice drawn and no walls to trace, so it is gridless, a pin stands on each key's circle, and the scale is nominal: feetPerPoint only sets the picture's pixel size and nothing on the plate is measured by it.",
+      "crop": { "x": 46, "y": 58, "w": 526, "h": 630 },
+      "place": "ax5.map3",
+      "travel": "delve",
+      "feetPerPoint": 4,
+      "places": [
+        { "id": "ax5.map3-C1", "at": [416.0, 124.7] },
+        { "id": "ax5.map3-C2", "at": [305.3, 110.7] },
+        { "id": "ax5.map3-C3", "at": [241.3, 200.0] },
+        { "id": "ax5.map3-C4", "at": [404.0, 269.3] },
+        { "id": "ax5.map3-C5", "at": [354.0, 406.7] },
+        { "id": "ax5.map3-C6", "at": [291.3, 320.7] },
+        { "id": "ax5.map3-C7", "at": [338.0, 592.7] },
+        { "id": "ax5.map3-C8", "at": [434.0, 419.3] }
+      ]
+    }
+  },
+  {
+    "id": "ax5.plate4",
+    "kind": "kind.scene",
+    "book": "ax5",
+    "name": "Plate 4",
+    "pages": [55],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the crop is the page's drawing, gridless, floors at unequal sizes beside the elevation; each floor is an inset of it, one more scene of its place (part), linked from its circle by a confirmed teleport. The scale is nominal: feetPerPoint only sets the picture's pixel size. A pin stands on each floor's circle.",
+      "crop": { "x": 30, "y": 69, "w": 549.5, "h": 689 },
+      "place": "ax5.map3-C5",
+      "travel": "delve",
+      "feetPerPoint": 4,
+      "places": [
+        { "id": "ax5.map3-C5A", "at": [344.7, 702.0] },
+        { "id": "ax5.map3-C5B", "at": [54.7, 400.0] },
+        { "id": "ax5.map3-C5C", "at": [346.7, 233.3] },
+        { "id": "ax5.map3-C5D", "at": [53.3, 256.7] },
+        { "id": "ax5.map3-C5E", "at": [358.7, 100.0] },
+        { "id": "ax5.map3-C5F", "at": [54.7, 138.0] }
+      ]
+    }
+  },
+  {
+    "id": "ax5.plate5",
+    "kind": "kind.scene",
+    "book": "ax5",
+    "name": "Plate 5",
+    "pages": [55],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: an inset of the plate, cut inside its frame with its circle; the grid block is one drawn square near the middle of the floor, fitted by eye against one square lattice laid over the drawn dashes, whose squares are not quite regular; the distance is the 5 ft the plate prints for its squares.",
+      "crop": { "x": 30, "y": 563, "w": 332, "h": 194 },
+      "place": "ax5.map3-C5",
+      "part": 1,
+      "travel": "delve",
+      "grid": {
+        "family": "square",
+        "box": { "w": 16.0, "h": 16.0 },
+        "centre": [187.0, 660.7],
+        "distance": 5,
+        "units": "ft",
+        "pixels": 70
+      },
+      "places": [{ "id": "ax5.map3-C5A", "at": [344.7, 702.0] }]
+    }
+  },
+  {
+    "id": "ax5.plate6",
+    "kind": "kind.scene",
+    "book": "ax5",
+    "name": "Plate 6",
+    "pages": [55],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: an inset of the plate, cut inside its frame with its circle; the grid block is one drawn square near the middle of the floor, fitted by eye against one square lattice laid over the drawn dashes, whose squares are not quite regular; the distance is the 5 ft the plate prints for its squares.",
+      "crop": { "x": 36, "y": 385, "w": 268, "h": 165 },
+      "place": "ax5.map3-C5",
+      "part": 2,
+      "travel": "delve",
+      "grid": {
+        "family": "square",
+        "box": { "w": 13.75, "h": 13.75 },
+        "centre": [179.83, 465.2],
+        "distance": 5,
+        "units": "ft",
+        "pixels": 70
+      },
+      "places": [{ "id": "ax5.map3-C5B", "at": [54.7, 400.0] }]
+    }
+  },
+  {
+    "id": "ax5.plate7",
+    "kind": "kind.scene",
+    "book": "ax5",
+    "name": "Plate 7",
+    "pages": [55],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: an inset of the plate, cut inside its frame with its circle; the grid block is one drawn square near the middle of the floor, fitted by eye against one square lattice laid over the drawn dashes, which are sparse here and whose squares are not quite regular; the distance is the 5 ft the plate prints for its squares.",
+      "crop": { "x": 217, "y": 216, "w": 147, "h": 148 },
+      "place": "ax5.map3-C5",
+      "part": 3,
+      "travel": "delve",
+      "grid": {
+        "family": "square",
+        "box": { "w": 12.95, "h": 12.95 },
+        "centre": [287.2, 309.8],
+        "distance": 5,
+        "units": "ft",
+        "pixels": 70
+      },
+      "places": [{ "id": "ax5.map3-C5C", "at": [346.7, 233.3] }]
+    }
+  },
+  {
+    "id": "ax5.plate8",
+    "kind": "kind.scene",
+    "book": "ax5",
+    "name": "Plate 8",
+    "pages": [55],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: an inset of the plate, cut inside its frame with its circle; the grid block is one drawn square near the middle of the floor, fitted by eye against one square lattice laid over the drawn dashes, which are sparse here and whose squares are not quite regular; the distance is the 5 ft the plate prints for its squares.",
+      "crop": { "x": 36, "y": 204, "w": 170, "h": 118 },
+      "place": "ax5.map3-C5",
+      "part": 4,
+      "travel": "delve",
+      "grid": {
+        "family": "square",
+        "box": { "w": 13.9, "h": 13.9 },
+        "centre": [145.95, 268.15],
+        "distance": 5,
+        "units": "ft",
+        "pixels": 70
+      },
+      "places": [{ "id": "ax5.map3-C5D", "at": [53.3, 256.7] }]
+    }
+  },
+  {
+    "id": "ax5.plate9",
+    "kind": "kind.scene",
+    "book": "ax5",
+    "name": "Plate 9",
+    "pages": [55],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: an inset of the plate, cut inside its frame with its circle; the grid block is one drawn square near the middle of the floor, fitted by eye against one square lattice laid over the drawn dashes; the distance is the 5 ft the plate prints for its squares.",
+      "crop": { "x": 40, "y": 76, "w": 212, "h": 124 },
+      "place": "ax5.map3-C5",
+      "part": 5,
+      "travel": "delve",
+      "grid": {
+        "family": "square",
+        "box": { "w": 13.1, "h": 13.1 },
+        "centre": [149.7, 145.1],
+        "distance": 5,
+        "units": "ft",
+        "pixels": 70
+      },
+      "places": [{ "id": "ax5.map3-C5F", "at": [54.7, 138.0] }]
+    }
+  }
+]

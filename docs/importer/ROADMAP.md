@@ -617,8 +617,7 @@ What each book still owes, in the order it is worth doing:
   (its tables, monsters and entrance caves). Imported whole, as AX1 is — keyed
   places, plans, characters, one Adventure — it is not read; the owner left it
   to the next roadmap (2026-11-12).
-- **Dungeon maps** (AX5) as scenes with their keyed areas
-  placed, the way AX1's are planned. AX4's four plates are scenes with pins
+- **Dungeon maps,** what is left of them. AX4's four plates are scenes with pins
   and links; walls on its p. 27 hall are not built, because the page is a
   freehand sketch the stroke tracer reads as its drawn vines and not its outline.
   AX6's plan (p. 56) is a scene with its pins and no walls: its corrections
@@ -635,6 +634,10 @@ What each book still owes, in the order it is worth doing:
   authoring them. Walls wait on a `grid` read that takes a partition's ink on
   a lattice edge as a wall, which leaves the doors and the margin, about sixty
   corrections.
+  AX5's pp. 52 to 55 are scenes with pins:
+  the three oblique plates (pp. 52 to 54) are gridless at a nominal scale with
+  no walls, and the tower's floors on p. 55 are insets with lattices fitted by
+  eye, five of the six, since the sixth floor's lattice is too faint to fit.
 - **AX2's section plates:** `part` scenes of the sections B, F, K, L, Q, R, S
   and T first (the text-free ones), walls by a stroke probe under 10%. A
   DECISIONS entry says first why a plate is not a second scene of the same

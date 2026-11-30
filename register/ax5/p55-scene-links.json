@@ -1,0 +1,137 @@
+[
+  {
+    "id": "ax5.link1",
+    "kind": "kind.sceneLink",
+    "book": "ax5",
+    "name": "Link 1",
+    "pages": [
+      55
+    ],
+    "link": {
+      "mode": "teleport",
+      "confirm": true,
+      "ends": [
+        {
+          "scene": "ax5.plate4",
+          "box": { "x0": 334.7, "x1": 354.7, "y0": 692, "y1": 712 },
+          "place": "ax5.map3-C5A",
+          "note": "The floor's circle on the plate."
+        },
+        {
+          "scene": "ax5.plate5",
+          "box": { "x0": 147, "x1": 179, "y0": 652.7, "y1": 684.7 },
+          "note": "Two squares by two of the floor's open ground, cell-aligned."
+        }
+      ],
+      "note": "The plate and the floor's inset, both ways; each end asks first."
+    }
+  },
+  {
+    "id": "ax5.link2",
+    "kind": "kind.sceneLink",
+    "book": "ax5",
+    "name": "Link 2",
+    "pages": [
+      55
+    ],
+    "link": {
+      "mode": "teleport",
+      "confirm": true,
+      "ends": [
+        {
+          "scene": "ax5.plate4",
+          "box": { "x0": 44.7, "x1": 64.7, "y0": 390, "y1": 410 },
+          "place": "ax5.map3-C5B",
+          "note": "The floor's circle on the plate."
+        },
+        {
+          "scene": "ax5.plate6",
+          "box": { "x0": 145.45, "x1": 172.95, "y0": 458.3, "y1": 485.8 },
+          "note": "Two squares by two of the floor's open ground, cell-aligned."
+        }
+      ],
+      "note": "The plate and the floor's inset, both ways; each end asks first."
+    }
+  },
+  {
+    "id": "ax5.link3",
+    "kind": "kind.sceneLink",
+    "book": "ax5",
+    "name": "Link 3",
+    "pages": [
+      55
+    ],
+    "link": {
+      "mode": "teleport",
+      "confirm": true,
+      "ends": [
+        {
+          "scene": "ax5.plate4",
+          "box": { "x0": 336.7, "x1": 356.7, "y0": 223.3, "y1": 243.3 },
+          "place": "ax5.map3-C5C",
+          "note": "The floor's circle on the plate."
+        },
+        {
+          "scene": "ax5.plate7",
+          "box": { "x0": 306.65, "x1": 332.55, "y0": 303.35, "y1": 329.25 },
+          "note": "Two squares by two of the floor's open ground, cell-aligned."
+        }
+      ],
+      "note": "The plate and the floor's inset, both ways; each end asks first."
+    }
+  },
+  {
+    "id": "ax5.link4",
+    "kind": "kind.sceneLink",
+    "book": "ax5",
+    "name": "Link 4",
+    "pages": [
+      55
+    ],
+    "link": {
+      "mode": "teleport",
+      "confirm": true,
+      "ends": [
+        {
+          "scene": "ax5.plate4",
+          "box": { "x0": 43.3, "x1": 63.3, "y0": 246.7, "y1": 266.7 },
+          "place": "ax5.map3-C5D",
+          "note": "The floor's circle on the plate."
+        },
+        {
+          "scene": "ax5.plate8",
+          "box": { "x0": 139, "x1": 166.8, "y0": 261.2, "y1": 289 },
+          "note": "Two squares by two of the floor's open ground, cell-aligned."
+        }
+      ],
+      "note": "The plate and the floor's inset, both ways; each end asks first."
+    }
+  },
+  {
+    "id": "ax5.link5",
+    "kind": "kind.sceneLink",
+    "book": "ax5",
+    "name": "Link 5",
+    "pages": [
+      55
+    ],
+    "link": {
+      "mode": "teleport",
+      "confirm": true,
+      "ends": [
+        {
+          "scene": "ax5.plate4",
+          "box": { "x0": 44.7, "x1": 64.7, "y0": 128, "y1": 148 },
+          "place": "ax5.map3-C5F",
+          "note": "The floor's circle on the plate."
+        },
+        {
+          "scene": "ax5.plate9",
+          "box": { "x0": 143.15, "x1": 169.35, "y0": 138.55, "y1": 164.75 },
+          "note": "Two squares by two of the floor's open ground, cell-aligned."
+        }
+      ],
+      "note": "The plate and the floor's inset, both ways; each end asks first."
+    }
+  }
+]

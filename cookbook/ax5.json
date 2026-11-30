@@ -17754,6 +17754,759 @@
           }
         }
       }
+    },
+    "ax5.plate1": {
+      "kind": "kind.scene",
+      "name": "Plate 1",
+      "cite": "AX5 p.50",
+      "pages": [
+        52
+      ],
+      "scene": {
+        "page": 52,
+        "placement": {
+          "x": 36,
+          "y": 39.6,
+          "w": 550.8,
+          "h": 712.8
+        },
+        "crop": {
+          "x": 36,
+          "y": 40,
+          "w": 540,
+          "h": 712
+        },
+        "place": "ax5.map1",
+        "travel": "delve",
+        "feetPerPoint": 4,
+        "places": [
+          {
+            "id": "ax5.map1-A1",
+            "at": [
+              124,
+              516.7
+            ]
+          },
+          {
+            "id": "ax5.map1-A2",
+            "at": [
+              128,
+              336.7
+            ]
+          },
+          {
+            "id": "ax5.map1-A3",
+            "at": [
+              53.3,
+              645.3
+            ]
+          },
+          {
+            "id": "ax5.map1-A4",
+            "at": [
+              246.7,
+              176.7
+            ]
+          },
+          {
+            "id": "ax5.map1-A5",
+            "at": [
+              338,
+              448
+            ]
+          },
+          {
+            "id": "ax5.map1-A6",
+            "at": [
+              106.7,
+              81.3
+            ]
+          },
+          {
+            "id": "ax5.map1-A7",
+            "at": [
+              201.3,
+              700
+            ]
+          },
+          {
+            "id": "ax5.map1-A7A",
+            "at": [
+              301.3,
+              695.3
+            ]
+          },
+          {
+            "id": "ax5.map1-A8",
+            "at": [
+              356.7,
+              739.3
+            ]
+          },
+          {
+            "id": "ax5.map1-A8A",
+            "at": [
+              432.7,
+              625.3
+            ]
+          },
+          {
+            "id": "ax5.map1-A8B",
+            "at": [
+              273.3,
+              574.7
+            ]
+          },
+          {
+            "id": "ax5.map1-A8C",
+            "at": [
+              285.3,
+              497.3
+            ]
+          }
+        ]
+      }
+    },
+    "ax5.plate2": {
+      "kind": "kind.scene",
+      "name": "Plate 2",
+      "cite": "AX5 p.51",
+      "pages": [
+        53
+      ],
+      "scene": {
+        "page": 53,
+        "placement": {
+          "x": 28.8,
+          "y": 39.6,
+          "w": 550.8,
+          "h": 712.8
+        },
+        "crop": {
+          "x": 29,
+          "y": 64,
+          "w": 525,
+          "h": 654
+        },
+        "place": "ax5.map2",
+        "travel": "delve",
+        "feetPerPoint": 4,
+        "places": [
+          {
+            "id": "ax5.map2-B1",
+            "at": [
+              215.3,
+              485.3
+            ]
+          },
+          {
+            "id": "ax5.map2-B2",
+            "at": [
+              184.7,
+              641.3
+            ]
+          },
+          {
+            "id": "ax5.map2-B3",
+            "at": [
+              370,
+              642
+            ]
+          },
+          {
+            "id": "ax5.map2-B4",
+            "at": [
+              450.7,
+              622
+            ]
+          },
+          {
+            "id": "ax5.map2-B5",
+            "at": [
+              122.7,
+              342
+            ]
+          },
+          {
+            "id": "ax5.map2-B6",
+            "at": [
+              470.7,
+              472.7
+            ]
+          },
+          {
+            "id": "ax5.map2-B7",
+            "at": [
+              278,
+              224
+            ]
+          }
+        ]
+      }
+    },
+    "ax5.plate3": {
+      "kind": "kind.scene",
+      "name": "Plate 3",
+      "cite": "AX5 p.52",
+      "pages": [
+        54
+      ],
+      "scene": {
+        "page": 54,
+        "placement": {
+          "x": 36,
+          "y": 47.2,
+          "w": 550.8,
+          "h": 712.8
+        },
+        "crop": {
+          "x": 46,
+          "y": 58,
+          "w": 526,
+          "h": 630
+        },
+        "place": "ax5.map3",
+        "travel": "delve",
+        "feetPerPoint": 4,
+        "places": [
+          {
+            "id": "ax5.map3-C1",
+            "at": [
+              416,
+              124.7
+            ]
+          },
+          {
+            "id": "ax5.map3-C2",
+            "at": [
+              305.3,
+              110.7
+            ]
+          },
+          {
+            "id": "ax5.map3-C3",
+            "at": [
+              241.3,
+              200
+            ]
+          },
+          {
+            "id": "ax5.map3-C4",
+            "at": [
+              404,
+              269.3
+            ]
+          },
+          {
+            "id": "ax5.map3-C5",
+            "at": [
+              354,
+              406.7
+            ]
+          },
+          {
+            "id": "ax5.map3-C6",
+            "at": [
+              291.3,
+              320.7
+            ]
+          },
+          {
+            "id": "ax5.map3-C7",
+            "at": [
+              338,
+              592.7
+            ]
+          },
+          {
+            "id": "ax5.map3-C8",
+            "at": [
+              434,
+              419.3
+            ]
+          }
+        ]
+      }
+    },
+    "ax5.plate4": {
+      "kind": "kind.scene",
+      "name": "Plate 4",
+      "cite": "AX5 p.53",
+      "pages": [
+        55
+      ],
+      "scene": {
+        "page": 55,
+        "placement": {
+          "x": 28.8,
+          "y": 47.2,
+          "w": 550.8,
+          "h": 712.8
+        },
+        "crop": {
+          "x": 30,
+          "y": 69,
+          "w": 549.5,
+          "h": 689
+        },
+        "place": "ax5.map3-C5",
+        "travel": "delve",
+        "feetPerPoint": 4,
+        "places": [
+          {
+            "id": "ax5.map3-C5A",
+            "at": [
+              344.7,
+              702
+            ]
+          },
+          {
+            "id": "ax5.map3-C5B",
+            "at": [
+              54.7,
+              400
+            ]
+          },
+          {
+            "id": "ax5.map3-C5C",
+            "at": [
+              346.7,
+              233.3
+            ]
+          },
+          {
+            "id": "ax5.map3-C5D",
+            "at": [
+              53.3,
+              256.7
+            ]
+          },
+          {
+            "id": "ax5.map3-C5E",
+            "at": [
+              358.7,
+              100
+            ]
+          },
+          {
+            "id": "ax5.map3-C5F",
+            "at": [
+              54.7,
+              138
+            ]
+          }
+        ]
+      }
+    },
+    "ax5.plate5": {
+      "kind": "kind.scene",
+      "name": "Plate 5",
+      "cite": "AX5 p.53",
+      "pages": [
+        55
+      ],
+      "scene": {
+        "page": 55,
+        "placement": {
+          "x": 28.8,
+          "y": 47.2,
+          "w": 550.8,
+          "h": 712.8
+        },
+        "crop": {
+          "x": 30,
+          "y": 563,
+          "w": 332,
+          "h": 194
+        },
+        "place": "ax5.map3-C5",
+        "part": 1,
+        "travel": "delve",
+        "grid": {
+          "family": "square",
+          "box": {
+            "w": 16,
+            "h": 16
+          },
+          "centre": [
+            187,
+            660.7
+          ],
+          "distance": 5,
+          "units": "ft",
+          "pixels": 70
+        },
+        "places": [
+          {
+            "id": "ax5.map3-C5A",
+            "at": [
+              344.7,
+              702
+            ]
+          }
+        ]
+      }
+    },
+    "ax5.plate6": {
+      "kind": "kind.scene",
+      "name": "Plate 6",
+      "cite": "AX5 p.53",
+      "pages": [
+        55
+      ],
+      "scene": {
+        "page": 55,
+        "placement": {
+          "x": 28.8,
+          "y": 47.2,
+          "w": 550.8,
+          "h": 712.8
+        },
+        "crop": {
+          "x": 36,
+          "y": 385,
+          "w": 268,
+          "h": 165
+        },
+        "place": "ax5.map3-C5",
+        "part": 2,
+        "travel": "delve",
+        "grid": {
+          "family": "square",
+          "box": {
+            "w": 13.75,
+            "h": 13.75
+          },
+          "centre": [
+            179.83,
+            465.2
+          ],
+          "distance": 5,
+          "units": "ft",
+          "pixels": 70
+        },
+        "places": [
+          {
+            "id": "ax5.map3-C5B",
+            "at": [
+              54.7,
+              400
+            ]
+          }
+        ]
+      }
+    },
+    "ax5.plate7": {
+      "kind": "kind.scene",
+      "name": "Plate 7",
+      "cite": "AX5 p.53",
+      "pages": [
+        55
+      ],
+      "scene": {
+        "page": 55,
+        "placement": {
+          "x": 28.8,
+          "y": 47.2,
+          "w": 550.8,
+          "h": 712.8
+        },
+        "crop": {
+          "x": 217,
+          "y": 216,
+          "w": 147,
+          "h": 148
+        },
+        "place": "ax5.map3-C5",
+        "part": 3,
+        "travel": "delve",
+        "grid": {
+          "family": "square",
+          "box": {
+            "w": 12.95,
+            "h": 12.95
+          },
+          "centre": [
+            287.2,
+            309.8
+          ],
+          "distance": 5,
+          "units": "ft",
+          "pixels": 70
+        },
+        "places": [
+          {
+            "id": "ax5.map3-C5C",
+            "at": [
+              346.7,
+              233.3
+            ]
+          }
+        ]
+      }
+    },
+    "ax5.plate8": {
+      "kind": "kind.scene",
+      "name": "Plate 8",
+      "cite": "AX5 p.53",
+      "pages": [
+        55
+      ],
+      "scene": {
+        "page": 55,
+        "placement": {
+          "x": 28.8,
+          "y": 47.2,
+          "w": 550.8,
+          "h": 712.8
+        },
+        "crop": {
+          "x": 36,
+          "y": 204,
+          "w": 170,
+          "h": 118
+        },
+        "place": "ax5.map3-C5",
+        "part": 4,
+        "travel": "delve",
+        "grid": {
+          "family": "square",
+          "box": {
+            "w": 13.9,
+            "h": 13.9
+          },
+          "centre": [
+            145.95,
+            268.15
+          ],
+          "distance": 5,
+          "units": "ft",
+          "pixels": 70
+        },
+        "places": [
+          {
+            "id": "ax5.map3-C5D",
+            "at": [
+              53.3,
+              256.7
+            ]
+          }
+        ]
+      }
+    },
+    "ax5.plate9": {
+      "kind": "kind.scene",
+      "name": "Plate 9",
+      "cite": "AX5 p.53",
+      "pages": [
+        55
+      ],
+      "scene": {
+        "page": 55,
+        "placement": {
+          "x": 28.8,
+          "y": 47.2,
+          "w": 550.8,
+          "h": 712.8
+        },
+        "crop": {
+          "x": 40,
+          "y": 76,
+          "w": 212,
+          "h": 124
+        },
+        "place": "ax5.map3-C5",
+        "part": 5,
+        "travel": "delve",
+        "grid": {
+          "family": "square",
+          "box": {
+            "w": 13.1,
+            "h": 13.1
+          },
+          "centre": [
+            149.7,
+            145.1
+          ],
+          "distance": 5,
+          "units": "ft",
+          "pixels": 70
+        },
+        "places": [
+          {
+            "id": "ax5.map3-C5F",
+            "at": [
+              54.7,
+              138
+            ]
+          }
+        ]
+      }
+    },
+    "ax5.link1": {
+      "kind": "kind.sceneLink",
+      "name": "Link 1",
+      "cite": "AX5 p.53",
+      "pages": [
+        55
+      ],
+      "link": {
+        "mode": "teleport",
+        "confirm": true,
+        "ends": [
+          {
+            "scene": "ax5.plate4",
+            "box": {
+              "x0": 334.7,
+              "x1": 354.7,
+              "y0": 692,
+              "y1": 712
+            },
+            "place": "ax5.map3-C5A"
+          },
+          {
+            "scene": "ax5.plate5",
+            "box": {
+              "x0": 147,
+              "x1": 179,
+              "y0": 652.7,
+              "y1": 684.7
+            }
+          }
+        ]
+      }
+    },
+    "ax5.link2": {
+      "kind": "kind.sceneLink",
+      "name": "Link 2",
+      "cite": "AX5 p.53",
+      "pages": [
+        55
+      ],
+      "link": {
+        "mode": "teleport",
+        "confirm": true,
+        "ends": [
+          {
+            "scene": "ax5.plate4",
+            "box": {
+              "x0": 44.7,
+              "x1": 64.7,
+              "y0": 390,
+              "y1": 410
+            },
+            "place": "ax5.map3-C5B"
+          },
+          {
+            "scene": "ax5.plate6",
+            "box": {
+              "x0": 145.45,
+              "x1": 172.95,
+              "y0": 458.3,
+              "y1": 485.8
+            }
+          }
+        ]
+      }
+    },
+    "ax5.link3": {
+      "kind": "kind.sceneLink",
+      "name": "Link 3",
+      "cite": "AX5 p.53",
+      "pages": [
+        55
+      ],
+      "link": {
+        "mode": "teleport",
+        "confirm": true,
+        "ends": [
+          {
+            "scene": "ax5.plate4",
+            "box": {
+              "x0": 336.7,
+              "x1": 356.7,
+              "y0": 223.3,
+              "y1": 243.3
+            },
+            "place": "ax5.map3-C5C"
+          },
+          {
+            "scene": "ax5.plate7",
+            "box": {
+              "x0": 306.65,
+              "x1": 332.55,
+              "y0": 303.35,
+              "y1": 329.25
+            }
+          }
+        ]
+      }
+    },
+    "ax5.link4": {
+      "kind": "kind.sceneLink",
+      "name": "Link 4",
+      "cite": "AX5 p.53",
+      "pages": [
+        55
+      ],
+      "link": {
+        "mode": "teleport",
+        "confirm": true,
+        "ends": [
+          {
+            "scene": "ax5.plate4",
+            "box": {
+              "x0": 43.3,
+              "x1": 63.3,
+              "y0": 246.7,
+              "y1": 266.7
+            },
+            "place": "ax5.map3-C5D"
+          },
+          {
+            "scene": "ax5.plate8",
+            "box": {
+              "x0": 139,
+              "x1": 166.8,
+              "y0": 261.2,
+              "y1": 289
+            }
+          }
+        ]
+      }
+    },
+    "ax5.link5": {
+      "kind": "kind.sceneLink",
+      "name": "Link 5",
+      "cite": "AX5 p.53",
+      "pages": [
+        55
+      ],
+      "link": {
+        "mode": "teleport",
+        "confirm": true,
+        "ends": [
+          {
+            "scene": "ax5.plate4",
+            "box": {
+              "x0": 44.7,
+              "x1": 64.7,
+              "y0": 128,
+              "y1": 148
+            },
+            "place": "ax5.map3-C5F"
+          },
+          {
+            "scene": "ax5.plate9",
+            "box": {
+              "x0": 143.15,
+              "x1": 169.35,
+              "y0": 138.55,
+              "y1": 164.75
+            }
+          }
+        ]
+      }
     }
   }
 }
