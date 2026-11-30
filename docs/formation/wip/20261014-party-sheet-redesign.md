@@ -24,11 +24,10 @@ GM seat only; a player's parts list never carries it.
 
 ## 2. The night: what is left of the rows (4e)
 
-The rows are built on the Wilderness tab's camp section (DECISIONS 2026-11-29,
-"The night is answered one head at a time"). Open: **Work the country** as rows
-(forage, hunt, search) with the throw state and the result; the traps stepper
-beside Water at hand, which stays in the Day section until the Camp tab moves
-the rows; and gold on a cell saying the kit answered it.
+Open: **Work the country** as rows (forage, hunt, search) with the throw state
+and the result; the traps stepper beside Water at hand, which stays in the Day
+section until the Camp tab moves the rows; and gold on a cell saying the kit
+answered it.
 
 ## 3. The Camp tab (4e)
 

@@ -512,20 +512,12 @@ without**.)
 
 **The night** is one row a head, under the Going without table. A marching day
 is not automatically a day spent unprotected, so the module does not assume
-one: for each head, say the **Hours in the open**, tick **At the fire** if they
-had one, **Wet** if they got wet, **Sleeps in armour** if they kept it on,
-**Without sleep** if the night went unslept, and **Steals while foraging**
-for foraging settled country. The module reads each member's kit for shelter.
-The same hours count under a burning sun and for armour worn in the heat; in
-mild weather the hours field is greyed, because there is nothing to count. The
-**Dawn** cell reads what End day will ask of that head, and a Judge's seat
-sees what a throw owed is against. A seat changes the rows it owns and reads
-the others as text; the Judge changes all. **Everyone at the fire**,
-**Everyone dry** and **Armour off** write the rows the seat owns in one press.
-A stack is one row. **Without sleep** clears at **End day** and the rest stay
-until changed; **Work the country** prices each forager on that head's own
-Steals and the forager's own Survival. **Water at hand** stays above the rows,
-the party's word that water needs no throw; following a river says so by
+one: for each head, say the **Hours in the open**, tick **At the fire**,
+**Wet**, **Sleeps in armour**, **Without sleep** and **Steals while foraging**
+as they apply. The module reads each member's kit for shelter. In mild weather
+the hours field is greyed, because there is nothing to count. A seat changes
+the rows it owns; the Judge changes all. **Water at hand** stays above the
+rows, the party's word that water needs no throw; following a river says so by
 itself. **Sleeps in armour** has each such sleeper throw, and the night's rest
 card says who slept badly and how many rounds each needs to don their kit.
 (Actors sidebar tab → a party actor → its sheet → **Wilderness** tab →

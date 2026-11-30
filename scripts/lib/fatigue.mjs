@@ -87,10 +87,10 @@ export function donRounds(stone) {
  * less), `armour` (it slept in its kit and the throw did not clear its weight).
  *
  * @param {object} opts
- * @param {boolean} [opts.noSleep]  the Judge declared the night unslept
+ * @param {boolean} [opts.noSleep]  the body went without sleep
  * @param {{fire?: boolean, clothing?: boolean, both?: boolean}|null} [opts.rest]
  *   what the day's weather asks of a night (`weatherEffects(...).rest`)
- * @param {boolean} [opts.atHeatSource]  the camp had a fire
+ * @param {boolean} [opts.atHeatSource]  the body was at a fire
  * @param {boolean} [opts.sheltered]  the body carries clothing for the cold
  * @param {{stone: number, roll: number}|null} [opts.armour]  the throw of a
  *   sleeper who kept their kit on
