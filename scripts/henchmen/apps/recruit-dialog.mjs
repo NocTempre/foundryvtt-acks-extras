@@ -13,7 +13,7 @@
 import { MODULE_ID, HOOKS, SECONDS_PER_DAY } from "../constants.mjs";
 import { openThrowDialog } from "./throw-dialog.mjs";
 import { collectEffectModifiers, toDialogModifiers, unvaluedDialogModifiers } from "../effects.mjs";
-import { signingBonusCost } from "../rules/wages.mjs";
+import { signingBonusCost, signingBonusBonuses } from "../rules/wages.mjs";
 import { henchmanWage, monthlyWage } from "../rules/wages.mjs";
 import { hireHere, updateCandidate, hireExistingActorHere, updateSpecialHire, marketRows } from "../engine/hire.mjs";
 import * as adapter from "../acks-adapter.mjs";
@@ -70,26 +70,35 @@ function offerWage(stated, henchman, wageLevel) {
   return Number(stated) || (henchman ? henchmanWage(wageLevel()) : 0);
 }
 
-/** Signing-bonus tiers priced from the wage and Bribery (RR 162 + screen);
- *  with no wage to price on there are none, only "no bonus". */
+/**
+ * Signing-bonus tiers priced from the wage and Bribery (RR 162 + screen). Each
+ * option's value is the reaction bonus its tier buys (`signingBonusBonuses`),
+ * and `tiers` maps that bonus to the gp it costs, so a roll's chosen value
+ * finds its price. With no wage to price on, or the bonuses not imported,
+ * there are none, only "no bonus". `list` is each priced tier's ordinal,
+ * bonus and cost.
+ */
 function signingSetup(employer, wage) {
   const bribery = hasBribery(employer);
   const options = [{ label: game.i18n.localize("ACKS-HENCHMEN.mod.signingBonusNone"), value: 0 }];
   const tiers = {};
-  if (!(wage > 0)) return { bribery, options, tiers };
+  const list = [];
+  const bonuses = signingBonusBonuses();
+  if (!(wage > 0) || !bonuses) return { bribery, options, tiers, list };
   for (const tier of [1, 2, 3]) {
     const cost = signingBonusCost(tier, wage, bribery);
     if (!cost) continue;
-    tiers[tier] = cost.gp;
+    tiers[bonuses[tier]] = cost.gp;
+    list.push({ tier, bonus: bonuses[tier], gp: cost.gp, wages: cost.wages });
     options.push({
       label: game.i18n.format("ACKS-HENCHMEN.mod.signingBonusTierLabel", {
         gp: cost.gp,
         wages: game.i18n.localize(`ACKS-HENCHMEN.wages.${cost.wages}`),
       }),
-      value: tier,
+      value: bonuses[tier],
     });
   }
-  return { bribery, options, tiers };
+  return { bribery, options, tiers, list };
 }
 
 /** Shared launcher for candidates and special hires. */
@@ -122,12 +131,12 @@ async function launchOffer({ location, employer, offer }) {
   const printed = hiringOffer();
   if (!hiringOfferComplete(printed)) return;
   const optionLabels = { signingBonus: {} };
-  for (const [tier, gp] of Object.entries(signing.tiers)) {
+  const optionValues = { signingBonus: {} };
+  for (const { tier, bonus, gp, wages } of signing.list) {
+    optionValues.signingBonus[`tier${tier}`] = bonus;
     optionLabels.signingBonus[`tier${tier}`] = game.i18n.format("ACKS-HENCHMEN.mod.signingBonusTierLabel", {
       gp,
-      wages: game.i18n.localize(
-        `ACKS-HENCHMEN.wages.${signingBonusCost(Number(tier), offer.wage, signing.bribery)?.wages ?? "week"}`
-      ),
+      wages: game.i18n.localize(`ACKS-HENCHMEN.wages.${wages}`),
     });
   }
   openThrowDialog("reactionToHiring", {
@@ -142,6 +151,7 @@ async function launchOffer({ location, employer, offer }) {
     outcomes: printed.outcomes,
     stepValues: { previousRefusals: printed.refusalPenalty, slander: printed.slanderPenalty },
     optionLabels,
+    optionValues,
     infoText: game.i18n.format(offer.wage > 0 ? "ACKS-HENCHMEN.recruit.info" : "ACKS-HENCHMEN.recruit.infoNoWage", {
       name: offer.name,
       wage: offer.wage,

@@ -37,13 +37,15 @@ export class ThrowDialog extends HandlebarsApplicationMixin(ApplicationV2) {
    *   { title?, derived?: {deriveKey: value}, dynamicModifiers?: [],
    *     speaker?, actor?, secretOverride?: boolean, infoText?,
    *     disabledOptions?: {modId: [optionId]}, optionLabels?: {modId: {optionId: text}},
-   *     outcomes?: object, stepValues?: {modId: number}, figureTips?: {modId: string},
+   *     optionValues?: {modId: {optionId: number}}, outcomes?: object, stepValues?: {modId: number}, figureTips?: {modId: string},
    *     onResolve?: (result) => void }
    *   `outcomes` is an outcome table (`outcomeFromTable`'s shape) the caller
    *   read from an import, used in place of the definition's `outcomeTable`;
    *   `stepValues` gives a stepper's per-step figure, or a checkbox's figure,
    *   where the definition carries none. A control with no figure from
-   *   either adds nothing. `figureTips` gives a control's figure its
+   *   either adds nothing. `optionValues` gives a select option's figure where
+   *   the definition carries none; such an option the caller gave none stays
+   *   disabled and shows no figure. `figureTips` gives a control's figure its
    *   provenance tooltip.
    */
   constructor({ throwId, context = {}, ...options } = {}) {
@@ -108,14 +110,20 @@ export class ThrowDialog extends HandlebarsApplicationMixin(ApplicationV2) {
         isCheckbox: m.control === "checkbox",
         isStepper: m.control === "stepper",
         isSelect: m.control === "select",
-        options: (m.options ?? []).map((o) => ({
-          ...o,
-          labelText:
-            this.context.optionLabels?.[m.id]?.[o.id] ??
-            (o.label?.startsWith?.("ACKS-HENCHMEN.") ? game.i18n.localize(o.label) : o.label),
-          selected: o.value === initial,
-          disabled: (this.context.disabledOptions?.[m.id] ?? []).includes(o.id),
-        })),
+        options: (m.options ?? []).map((o) => {
+          const figure = this.context.optionValues?.[m.id]?.[o.id] ?? o.value;
+          const hasFigure = typeof figure === "number" && Number.isFinite(figure);
+          return {
+            ...o,
+            value: hasFigure ? figure : "",
+            hasFigure,
+            labelText:
+              this.context.optionLabels?.[m.id]?.[o.id] ??
+              (o.label?.startsWith?.("ACKS-HENCHMEN.") ? game.i18n.localize(o.label) : o.label),
+            selected: hasFigure && figure === initial,
+            disabled: !hasFigure || (this.context.disabledOptions?.[m.id] ?? []).includes(o.id),
+          };
+        }),
       };
     });
     context.infoText = this.context.infoText ?? "";
@@ -139,7 +147,7 @@ export class ThrowDialog extends HandlebarsApplicationMixin(ApplicationV2) {
 
   #defaultValue(m) {
     if (m.control === "checkbox") return false;
-    if (m.control === "select") return m.options?.[0]?.value ?? 0;
+    if (m.control === "select") return m.options?.find((o) => typeof o.value === "number")?.value ?? 0;
     return 0;
   }
 

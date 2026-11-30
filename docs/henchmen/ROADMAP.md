@@ -33,10 +33,8 @@ What is not built. Rulings are [DECISIONS.md](DECISIONS.md).
   (`setPermanentCompensated`) is the override and serves both reasons, for
   whoever owns the hireling; a Judge-only gate on a "tampering" entry and its
   own label are controls not yet drawn.
-- **Figures still in source beside the imported ones.** The signing-bonus
-  option values in `data/throws-data.mjs` are the same kind as the bribe tiers
-  the influence roller now imports. The `judgeAdj` stepper's bounds want a
-  ruling on whether they are printed before they move.
+- **The `judgeAdj` stepper's bounds want a ruling** on whether they are
+  printed before they move (`data/throws-data.mjs`).
 - **Utter Domination's morale base has no located value.** `moraleBase` is
   read only from an Active Effect; the importer register carries no locator
   for it, and the page's figure is a floor rather than a bonus, so the shape a

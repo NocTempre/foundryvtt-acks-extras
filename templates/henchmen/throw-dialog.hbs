@@ -19,7 +19,7 @@
     {{#if isSelect}}
       <select name="mod.{{id}}" {{#if locked}}disabled data-locked{{/if}}>
         {{#each options}}
-        <option value="{{value}}" {{#if selected}}selected{{/if}} {{#if disabled}}disabled{{/if}}>{{labelText}} ({{#if (gte value 0)}}+{{/if}}{{value}})</option>
+        <option value="{{value}}" {{#if selected}}selected{{/if}} {{#if disabled}}disabled{{/if}}>{{labelText}}{{#if hasFigure}} ({{#if (gte value 0)}}+{{/if}}{{value}}){{/if}}</option>
         {{/each}}
       </select>
     {{/if}}

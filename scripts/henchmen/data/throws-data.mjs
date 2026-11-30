@@ -39,9 +39,12 @@ export const THROWS_DATA = {
           label: "ACKS-HENCHMEN.mod.signingBonus", hint: "ACKS-HENCHMEN.mod.signingBonusHint",
           options: [
             { id: "none", label: "ACKS-HENCHMEN.mod.signingBonusNone", value: 0 },
-            { id: "tier1", label: "ACKS-HENCHMEN.mod.signingBonusTier1", value: 1 },
-            { id: "tier2", label: "ACKS-HENCHMEN.mod.signingBonusTier2", value: 2 },
-            { id: "tier3", label: "ACKS-HENCHMEN.mod.signingBonusTier3", value: 3 },
+            // Each tier's figure is the Judge's imported bribe ladder
+            // (`signingBonusBonuses`), passed in as `optionValues`; a tier
+            // with none stays disabled.
+            { id: "tier1", label: "ACKS-HENCHMEN.mod.signingBonusTier1" },
+            { id: "tier2", label: "ACKS-HENCHMEN.mod.signingBonusTier2" },
+            { id: "tier3", label: "ACKS-HENCHMEN.mod.signingBonusTier3" },
           ],
         },
         {

@@ -290,6 +290,22 @@ export function resolveShare(own, imported) {
   return { value: null, from: null };
 }
 
+/**
+ * The reaction bonus each signing-bonus tier buys, `{1: n, 2: n, 3: n}`, read
+ * from the three bonuses of the Judge's imported bribe ladder
+ * (`influence.bribeTiers`, RR 287), the same three tiers a signing bonus is
+ * offered at. Null unless all three are read as distinct positive whole
+ * numbers: the roll's consumers find a tier by its bonus, so a tier left out
+ * or two sharing a figure would price the wrong one.
+ * @returns {{1: number, 2: number, 3: number}|null}
+ */
+export function signingBonusBonuses() {
+  const table = optTable("influence", "bribeTiers");
+  const bonuses = [1, 2, 3].map((tier) => table?.[`tier${tier}`]);
+  if (!bonuses.every((n) => Number.isInteger(n) && n > 0) || new Set(bonuses).size !== 3) return null;
+  return { 1: bonuses[0], 2: bonuses[1], 3: bonuses[2] };
+}
+
 /** The page the signing bonus ladder was read from, or null where none is recorded. */
 export function signingBonusCite() {
   return optCite("wages", "signingBonus");
