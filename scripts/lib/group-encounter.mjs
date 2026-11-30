@@ -288,9 +288,10 @@ export async function makeEncounter(source) {
  * @param {object} options
  * @param {string} options.name the group's name
  * @param {string} [options.img] its image; none leaves core's default
+ * @param {object} [options.flags] flags it is created with, `{[module id]: {...}}`, so a finder can read them at once
  * @returns {Promise<Actor|null>} the new group, with no stack
  */
-export async function createEncounterGroup({ name, img = "" }) {
+export async function createEncounterGroup({ name, img = "", flags = null }) {
   const folder = await actorFolder(loc("folder"));
   const noun = game.i18n.localize("ACKS-LIB.group.noun.monster");
   const face = encounterFace({ reveal: REVEAL.noun, noun, stacks: [], img, mask: mask() }, tokenWords);
@@ -298,6 +299,7 @@ export async function createEncounterGroup({ name, img = "" }) {
     name,
     type: GROUP_TYPE,
     ...(img ? { img } : {}),
+    ...(flags ? { flags } : {}),
     folder: folder?.id ?? null,
     ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE },
     prototypeToken: { ...tokenDefaults(), name: face.name, texture: { src: face.src } },
