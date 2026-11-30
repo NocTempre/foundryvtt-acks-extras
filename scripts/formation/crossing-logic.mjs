@@ -470,7 +470,9 @@ export function fallFromClimb({ kind, covered = 0, feet = null, depth = null } =
     const stretch = stretchFeet();
     if (stretch === null) unknown.push("stretchFeet");
     else {
-      const done = Math.max(0, Number(covered) || 0) * stretch;
+      // A belayer standing across has made the last stretch, which may be a part of one.
+      const made = Math.max(0, Number(covered) || 0) * stretch;
+      const done = Number(feet) > 0 ? Math.min(made, Number(feet)) : made;
       const length = Number(feet) > 0 ? Number(feet) : stretch;
       const attempted = Math.min(stretch, Math.max(0, length - done));
       parts.push({ key: "covered", value: done }, { key: "midpoint", value: attempted / 2 });
