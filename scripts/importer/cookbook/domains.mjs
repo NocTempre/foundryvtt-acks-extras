@@ -20,7 +20,8 @@ import { progressBar } from "../progress.mjs";
 import {
   isDomainRow, domainPlan, liegesFirst, readDomain, domainRecordData, promotedFrom, vassalRowOf, linkVerdict, seededRowId,
 } from "../domain-record-binding.mjs";
-import { holdsIn } from "../../domains/domain-logic.mjs";
+import { holdsIn, ROW_LISTS } from "../../domains/domain-logic.mjs";
+import { sameValue } from "../held-edits.mjs";
 import { lineOf, data, ctx, bookLabel } from "./state.mjs";
 import {
   isRewriting, keepsJudgeFigure, keepsJudgeProse, claimActorImport, importedActor, createDoc, ensureFolderPath,
@@ -30,11 +31,45 @@ import { marketPlaceId } from "./adventure-places.mjs";
 /** The domains feature's own labels, the words a row's note names a column by. */
 const domainLabel = (key) => game.i18n.localize(`ACKS-DOMAINS.${key}`);
 
+const isRecord = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+
+/**
+ * A built row with what a Judge typed beside it: each key the stored row holds
+ * that the build has no value for, and that is not the model's own starting
+ * value, is a listed edit (`keepsJudgeFigure`, the build's side being unset) and
+ * is kept where the decision keeps it. A list is written whole, so a key left
+ * out of the row would otherwise be blanked. A nested record is read the same way.
+ * @param {object} built the build's row, or its nested record
+ * @param {object} stored the stored row with the same seeded id
+ * @param {object} base the model's blank row, the starting value of an unset key
+ * @param {string} path the edit's path so far
+ * @param {Actor} held
+ * @param {string} cite
+ */
+function restoreUnset(built, stored, base, path, held, cite) {
+  const out = { ...built };
+  for (const [key, was] of Object.entries(stored ?? {})) {
+    if (key === "id") continue;
+    const at = `${path}.${key}`;
+    if (isRecord(was)) {
+      const sub = restoreUnset(isRecord(built[key]) ? built[key] : {}, was, base?.[key], at, held, cite);
+      if (key in built || Object.keys(sub).length) out[key] = sub;
+      continue;
+    }
+    if (key in built && built[key] !== null) continue;
+    if (sameValue(was, key in built ? built[key] : base?.[key])) continue;
+    if (keepsJudgeFigure(held, at, was, null, cite)) out[key] = was;
+  }
+  return out;
+}
+
 /**
  * Under a repair that carries a decision, the build with each figure a Judge
  * changed since the import left out of it, so the write that follows puts back
  * only what the page still says (`keepsJudgeFigure`, `keepsJudgeProse` list
- * what is kept). Outside one, or on a forced repair, the build is returned as it was.
+ * what is kept). A list that stays is written whole, so each of its rows takes
+ * from the stored row with its seeded id what the page left unset
+ * (`restoreUnset`). Outside a decision, or on a forced repair, the build is returned as it was.
  * @param {Actor} held the domain the repair writes over
  * @param {object} built `domainRecordData`'s answer
  * @param {string} cite the row's page reference, which a listed edit names
@@ -47,6 +82,14 @@ function keptEdits(held, built, cite) {
       ? keepsJudgeProse(held, "system.gmNotes", stored.gmNotes ?? "", system.gmNotes, cite)
       : keepsJudgeFigure(held, `system.${key}`, stored[key], system[key], cite);
     if (kept) delete system[key];
+  }
+  for (const [list, normalize] of Object.entries(ROW_LISTS)) {
+    if (!Array.isArray(system[list])) continue;
+    const base = normalize({}, () => "");
+    system[list] = system[list].map((row, i) => {
+      const was = (stored[list] ?? []).find((r) => r.id === row.id);
+      return was ? restoreUnset(row, was, base, `system.${list}.${i}`, held, cite) : row;
+    });
   }
   return { ...built, system };
 }
