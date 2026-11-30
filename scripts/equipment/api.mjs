@@ -33,7 +33,7 @@ import { consumeForAttack, recoverThrown, isThrownAway, consumeItem, nockAmmo } 
 import * as variationRules from "./variations.mjs";
 import * as variationItems from "./variation-items.mjs";
 import { BASE_TYPE, BASE_TYPE_FLAG, CLOTHING_SUBTYPE, baseTypesFor, clothingDeclarationPatch } from "./base-types.mjs";
-import { prepareTorch, rollUnarmed, unarmedStrikeData, setMasterwork, masterworkTiersFor, drawItem, sheatheItem, scavengeItem, clearScavenged, setShieldVariant, SHIELD_VARIANT_KEYS, disguiseItem, revealItem, isDisguised, setWeaponProfile, setWeaponSize, setWeaponGrips, setWeaponCategory, setGearSlotList } from "./actions.mjs";
+import { prepareTorch, rollUnarmed, unarmedStrikeData, rollNatural, naturalAttackRows, naturalStrikeData, setMasterwork, masterworkTiersFor, drawItem, sheatheItem, scavengeItem, clearScavenged, setShieldVariant, SHIELD_VARIANT_KEYS, disguiseItem, revealItem, isDisguised, setWeaponProfile, setWeaponSize, setWeaponGrips, setWeaponCategory, setGearSlotList } from "./actions.mjs";
 import { cycleStrap, strapOf, canStrap } from "./overlays/shield-variants.mjs";
 import { helmetType, isEnclosingHelm, enclosingHelmActive, helmFigures } from "./overlays/enclosing-helm.mjs";
 import { isSpellbook, spellbookValue, pagesUsed, pagesCapacity, spellbookSpells, setSpellbookSpells } from "./spellbook.mjs";
@@ -308,6 +308,9 @@ export function buildApi() {
     prepareTorch,
     rollUnarmed,
     unarmedStrikeData,
+    rollNatural,
+    naturalAttackRows,
+    naturalStrikeData,
     drawItem,
     sheatheItem,
     setMasterwork,

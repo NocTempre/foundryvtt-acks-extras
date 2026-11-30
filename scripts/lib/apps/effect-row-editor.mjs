@@ -337,7 +337,7 @@ const TYPE_FIELDS = {
   susceptibility: ["appliesTo", "damage", "effects", "conditions"],
   sense: ["appliesTo", "sense", "vision", "range"],
   movement: ["appliesTo", "movementMode", "value"],
-  naturalAttack: ["naturalWeapon", "routine"],
+  naturalAttack: ["naturalWeapon", "roll", "damage", "routine"],
   spellLike: ["spell", "frequency", "castingTime"],
   spellcastingMod: ["target", "value", "school", "casterLevelDelta", "schools", "elements", "bySelection", "saveCategories", "perDie", "stacksWith", "notStacksWith", "ifHas"],
   resource: ["resource", "action", "amount"],

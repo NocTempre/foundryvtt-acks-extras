@@ -2374,6 +2374,7 @@
     "action": {
       "unarmed": "Unarmed Strike",
       "unarmedHint": "Make an unarmed strike (RR p.299).",
+      "naturalNoDie": "{name} has a natural attack row with no die. Set its Roll on the power's Mechanics tab.",
       "draw": "Draw (equip)",
       "drawOne": "Draw one (equip). The stack keeps {rest}.",
       "equipOne": "Equip one. The stack keeps {rest}.",
@@ -10737,6 +10738,7 @@
   "ACKS-CHARACTER.rolls.state.carried": "carried",
   "ACKS-CHARACTER.rolls.state.stowed": "stowed in {name}",
   "ACKS-CHARACTER.rolls.state.unarmed": "nothing in hand",
+  "ACKS-CHARACTER.rolls.state.natural": "natural attack",
   "ACKS-CHARACTER.rolls.adv.fromSkill": "{target}+ from {skill}{cite}, the better of the two. The figure stored on the sheet is {other}+.",
   "ACKS-CHARACTER.rolls.adv.fromSkillOnly": "{target}+ from {skill}{cite}. Nothing is stored on the sheet.",
   "ACKS-CHARACTER.rolls.adv.fromStored": "{target}+, the figure stored on the sheet. Edit it on the Stats tab.",

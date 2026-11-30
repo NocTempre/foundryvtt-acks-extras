@@ -29,7 +29,7 @@ import { makeLoc, numOrNull, plainRoll } from "../lib/util.mjs";
 import { FRAME_LANG_PREFIX } from "../lib/frame.mjs";
 import { carriesMorale, signed } from "./view-model.mjs";
 import { rollGroups as itemRollGroups, rollById as itemRollById } from "../equipment/item-sheet/rolls.mjs";
-import { rollUnarmed } from "../equipment/actions.mjs";
+import { rollUnarmed, rollNatural, naturalAttackRows, naturalAttackType } from "../equipment/actions.mjs";
 import { unarmedDieOf, unarmedDieSource, unarmedDieCite } from "../equipment/attack-mods.mjs";
 import { bestAttackBonus, getLoadout } from "../equipment/loadout.mjs";
 import { containedIn } from "../equipment/containers.mjs";
@@ -177,6 +177,12 @@ export function rollInventory(actor, { loadout: held } = {}) {
   if (!loadout.weapons.length) {
     attackRows.push(row("unarmed", game.i18n.localize("ACKS-EQUIPMENT.action.unarmed"), `${lead}${signed(melee.total)}`, unarmedRowParts(actor)));
   }
+  // A natural attack a power's row grants: its own row, never a weapon of the character's, so it stands whatever is in hand.
+  for (const entry of naturalAttackRows(actor)) {
+    const typeKey = naturalAttackType(entry.row);
+    const line = [String(entry.row.roll ?? "").trim(), typeKey ? damageTypeLabel(typeKey) : "", loc("rolls.state.natural")].filter(Boolean).join(" · ");
+    attackRows.push(row(`nat:${entry.item.id}:${entry.key}`, entry.item.name, `${lead}${signed(melee.total)}`, { line, item: entry.item.id }));
+  }
   groups.push({ key: "attack", name: loc("rolls.group.attack"), note: loc("rolls.note.throwBonus"), rows: attackRows });
 
   groups.push({
@@ -278,7 +284,7 @@ export async function rollById(actor, id, { event } = {}) {
   const sys = actor.system ?? {};
   // Core builds an attack's target from the actor's own throw, so an attack
   // with none to build it from is refused rather than rolled against nothing.
-  if ((kind === "atk" || kind === "unarmed" || (kind === "wpn" && rest.startsWith("atk:"))) && numOrNull(sys.attack?.throw) == null) {
+  if ((kind === "atk" || kind === "unarmed" || kind === "nat" || (kind === "wpn" && rest.startsWith("atk:"))) && numOrNull(sys.attack?.throw) == null) {
     ui.notifications?.warn(loc("rolls.noAttackThrow"));
     return false;
   }
@@ -323,6 +329,13 @@ export async function rollById(actor, id, { event } = {}) {
     case "unarmed":
       await rollUnarmed(actor, { event });
       return true;
+    case "nat": {
+      // The id names the power and the row; a row since rewritten names nothing.
+      const entry = naturalAttackRows(actor).find((e) => e.item.id === a && e.key === rest);
+      if (!entry) return false;
+      await rollNatural(actor, entry, { event });
+      return true;
+    }
     case "atk":
       // Core's own attack boxes: the character's throw with no weapon named.
       await actor.makeAttackThrow({ attackType: a, skipDialog: skipDialogFor(event) });

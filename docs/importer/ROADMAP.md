@@ -739,8 +739,10 @@ Left, each waiting on a kind or a reader rather than on authoring:
   per weapon),
   and a player character's natural attack built from a power's row. That
   last one is ruled (DECISIONS 2026-10-29, "A player character's natural
-  attack is a power's row") and not built: the class powers carry claws as
-  prose. Daily powers and the hidden-weapons searching penalty stay prose in
+  attack is a power's row") and its roll is built (equipment DECISIONS
+  2026-11-29, "A power's natural attack rolls as a weapon built at the roll"),
+  but the class powers still carry claws as prose: no register row writes the
+  typed `naturalAttack` row and the executor has no locator for its die. Daily powers and the hidden-weapons searching penalty stay prose in
   any design.
 - **The classes' picture tables.** All three spreads print their level table
   as a picture (p13, p17, p20), and one its spell-slot table too; the rows,

@@ -688,3 +688,29 @@ Terms also cannot carry an extraordinary mark, and a term lands whatever kind of
 **Strongest counter (moderate).** Nothing enforces a bonus that is "one natural attack a turn". Accepted: which
 attack takes it is the player's choice, and counting belongs to the table. The window also asks on every natural
 attack of a wearer who holds such an effect, which a skipped dialog avoids.
+
+## 2026-11-29 — A power's natural attack rolls as a weapon built at the roll
+
+Carries out the importer ruling of 2026-10-29 ("A player character's natural attack is a power's row"); that entry
+holds the ruling and its rejected alternatives.
+
+**Ruled.** `rollNatural` (`actions.mjs`, beside `rollUnarmed`) builds an unsaved weapon from one typed
+`naturalAttack` row among the `extras.effects` of the items an actor holds (`naturalAttackRows`) and rolls it through
+`actor.makeAttackThrow`. The weapon is melee only and carries the row's `roll` as its die, the first of the row's
+`damage` types (else the imported type of its `naturalWeapon`, else none) and the `naturalWeapon` flag, so
+`isNaturalAttack` is true and the natural domains, the election and the extraordinary mark apply to it unchanged.
+A row whose `naturalWeapon` is blank or the wielded mark takes the generic mark `strike`: the row's kind is what makes
+it natural. It is not in `rollUnarmed`'s set of strikes, so the fist's die and prompt never reach it. A row names
+itself for a pinned roll by `row.key` or else `specKey` (content, not position), so a rewrite of the rows keeps the
+pin and an edited row loses it.
+
+**Ruled.** A row with no `roll` rolls nothing and says where to set one. The die is a printed value, so none stands in
+for it, and the generic damage prompt is not used because an unsaved weapon could not keep the answer.
+
+**Surfaces.** The character sheet's Rolls tab lists one row per natural attack in the Attack group (`nat:<item id>:<row
+key>`), shown whatever is in hand, and the effect-row editor's Natural Attack row gains Roll and Damage types so a
+Judge can state the die by hand. The API carries `rollNatural`, `naturalAttackRows` and `naturalStrikeData`.
+
+**Cost.** Nothing writes a `naturalAttack` row yet: the class register's spec and an executor locator for the die are
+unbuilt (importer ROADMAP, "The items' grants"), so a power carries one only by a Judge's hand. The Rolls row is the one
+button; a monster's powers get none, since a monster's natural weapons are embedded weapons already.

@@ -39,23 +39,6 @@ The grant shapes are described by structure only:
 
 Open: a magic slot over its capacity (`slotOverfilled`) does not suppress.
 
-## (e) A player character's claws: question for the user
-
-The community book's class powers carry claws as prose; `register/cat` holds only icons. Until this is ruled, the natural domains and marks reach NPC natural weapons and thrown attacks, but no player's natural attack.
-
-**Question E: what is a player character's natural attack?** Answer "E1", "E2" or "E3", plus yes or no on E-sub.
-
-- **E1: an embedded `weapon` the power grants, flagged `naturalWeapon`.**
-  - For: core's sheets list it, and it matches monsters.
-  - Against: it is `isPhysical`, so it shows in inventory, markets, storage and handover. It costs a hand (`loadout.mjs` counts equipped weapons). It must be exempted in each of those places, and re-made when the class is re-applied.
-- **E2 (recommended): a roll-time weapon built from the power's typed `naturalAttack` row**, the way `rollUnarmed` builds the unarmed strike, and flagged so the natural domains and marks apply.
-  - The lib `effectField` already has `naturalWeapon`, `routine`, `roll` and `damage`.
-  - For: the power is the one store, and nothing becomes goods.
-  - Against: it appears only where this module draws a button, and a Judge tweaks it by editing the row.
-  - Cost: the die is a page value, and `executor.mjs` `LOCATABLE_FIELDS` has no dice kind; `materializeRolls`' `formula` locator is the nearest thing. The class register rows gain a spec.
-- **E3: the unarmed strike counts as the natural attack** for an actor holding such a power. Cheapest, but it takes the unarmed die and lethality.
-- **E-sub:** does an ordinary unarmed strike count as a natural attack for these items at all?
-
 ## (f) What stays prose, and why
 
 Each item below needs a use flow, a charge store or a reader that does not exist. A partial automation would read as complete and not be, which is why `materializeEffects` is all-or-nothing.
@@ -99,25 +82,16 @@ Judge tools: the item sheet's Add effect, plus a `docs/guides/equipment.md` sect
 | `ATTACK_SCOPES`, `effectField` keys | lib, `vocab.mjs`, `fields.mjs` | lib MODEL |
 | Domains, contributor rows, `grantChanges`, the natural exemption | equipment, `constants.mjs`, `roll-wrap.mjs`, `attack-mods.mjs`, `silver.mjs`, `grant-changes.mjs` | equipment MODEL §3 (fix the drift), DECISIONS, TESTING |
 | The binding and the register specs | importer, `adventure-item-binding.mjs`, `cookbook.mjs`, `register/cat` | importer DECISIONS, TESTING; close the ROADMAP row |
-| Player natural attacks (after E) | equipment `actions.mjs` beside `rollUnarmed`; abilities owns the row | equipment and abilities MODEL |
 | The `natural` predicate on the attack row (`isNaturalAttack`; `tools/test-monster-sheet.mjs` fixtures name no item type) | monsters, `statblock.mjs` `attackRowOf` | — |
 
 No core method gains a second owner.
 
 ## Order of work (each slice lands and is walked on its own)
 
-6. **Ruling E, then player natural attacks.**
 7. **Importer binding.**
    - Tests: the new `tools/importer/test-adventure-item-binding.mjs` covers authored-only reading and the scan guard.
    - Walk: extend `tools/live/importer-typography.mjs` step 2.
    - Observables: each item carries one transferred effect whose numbers match its page, read by the walker; prose-only items carry none.
-
-## Questions
-
-Both ruled 2026-10-29 — DECISIONS, "A player character's natural attack is a
-power's row": E2, the unarmed strike is not a natural attack, and a thrown
-bonus follows the attack's kind. Section (e) is settled; the design is still
-not in effect until its slices land.
 
 ## Unverified
 

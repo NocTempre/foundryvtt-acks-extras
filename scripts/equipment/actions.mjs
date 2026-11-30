@@ -8,7 +8,9 @@ import { MODULE_ID, ITEM_FLAGS } from "./constants.mjs";
 import { FLAG_GEAR } from "../lib/constants.mjs";
 import { setWorn, declaresSlots, slotsOf, isEquippable, gearOf, bundleSizeOf } from "../lib/item-model.mjs";
 import { LIGHT_SOURCES } from "../lib/light.mjs";
-import { ITEM_TYPE, isWearSlot } from "../lib/vocab.mjs";
+import { ITEM_TYPE, isWearSlot, isNaturalMark, slug } from "../lib/vocab.mjs";
+import { specKey } from "../lib/typed-modifiers.mjs";
+import { naturalWeaponDamageMap } from "../monsters/natural-weapons.mjs";
 import { SHIELD_VARIANTS } from "./config.mjs";
 import { equipmentClass, classifyWeapon, GRIPS, WEAPON_CATEGORY_VALUES, inferredGearFlag } from "./profiles.mjs";
 import { consumeItem, roundsOf } from "./ammo.mjs";
@@ -160,6 +162,86 @@ export function rollUnarmed(actor, options = {}) {
   const data = unarmedStrikeData(actor);
   const weapon = new cls(data, { parent: actor });
   strikes.add(weapon);
+  return actor.makeAttackThrow({ item: weapon, attackType: "melee", skipDialog: options.skipDialog ?? skipDialogFor(options.event) });
+}
+
+/* -------------------------------------------------------------------------- */
+/*  #3a A natural attack a power grants                                       */
+/* -------------------------------------------------------------------------- */
+
+/** The mark a natural attack carries when its row names no natural weapon of the vocabulary. */
+const NATURAL_MARK = "strike";
+
+/**
+ * The natural attacks an actor's powers grant: one entry per `naturalAttack`
+ * row among the typed rows (`flags["acks-extras"].extras.effects`) of the items
+ * it holds. `key` names the row by what it states, so a pinned roll survives
+ * the rows being rewritten (`specKey`), unless the row carries a key of its own.
+ * @param {Actor|null} actor
+ * @returns {{item: Item, row: object, key: string}[]}
+ */
+export function naturalAttackRows(actor) {
+  const out = [];
+  for (const item of actor?.items ?? []) {
+    const rows = item.flags?.[MODULE_ID]?.extras?.effects;
+    if (!Array.isArray(rows)) continue;
+    for (const row of rows) {
+      if (row?.type === "naturalAttack") out.push({ item, row, key: row.key || specKey(row) });
+    }
+  }
+  return out;
+}
+
+/**
+ * The damage type a natural attack row deals: the first the row states, else the
+ * imported type of its natural weapon (`naturalWeaponDamageMap`), else none.
+ */
+export function naturalAttackType(row) {
+  const stated = Array.from(row?.damage ?? []).find(Boolean);
+  if (stated) return stated;
+  return naturalWeaponDamageMap()?.[slug(row?.naturalWeapon)] ?? null;
+}
+
+/**
+ * The synthetic weapon a power's natural attack rolls through: melee only, the
+ * row's die and damage type, and the `naturalWeapon` flag that brings it under
+ * the natural-attack domains and the election (`isNaturalAttack`) and out of
+ * the proficiency package. A row naming no natural weapon of the vocabulary
+ * takes a generic mark, since the row's kind is what makes it natural. Null
+ * where the row has no die: no figure stands in for one.
+ * @param {{item: Item, row: object}} entry  one of `naturalAttackRows`
+ * @returns {object|null}
+ */
+export function naturalStrikeData({ item, row }) {
+  const die = String(row?.roll ?? "").trim();
+  if (!die) return null;
+  return {
+    name: item.name,
+    type: "weapon",
+    img: item.img,
+    system: { damage: weaponBaseDamage(die, naturalAttackType(row)), melee: true, missile: false, bonus: { attack: 0, damage: 0 }, equipped: false },
+    flags: { [MODULE_ID]: { naturalWeapon: isNaturalMark(row.naturalWeapon) ? row.naturalWeapon : NATURAL_MARK } },
+  };
+}
+
+/**
+ * Make a power's natural attack: build an UNSAVED weapon from its row and run
+ * it through the system's own attack throw, as `rollUnarmed` does. Nothing is
+ * persisted, nothing is a good, and no hand is spent. A row with no die rolls
+ * nothing and says why.
+ * @param {Actor} actor
+ * @param {{item: Item, row: object}} entry  one of `naturalAttackRows`
+ * @param {{event?: Event, skipDialog?: boolean}} [options]
+ */
+export function rollNatural(actor, entry, options = {}) {
+  const cls = CONFIG?.Item?.documentClass;
+  if (!actor || !entry || !cls) return null;
+  const data = naturalStrikeData(entry);
+  if (!data) {
+    ui.notifications?.warn?.(game.i18n.format("ACKS-EQUIPMENT.action.naturalNoDie", { name: entry.item.name }));
+    return null;
+  }
+  const weapon = new cls(data, { parent: actor });
   return actor.makeAttackThrow({ item: weapon, attackType: "melee", skipDialog: options.skipDialog ?? skipDialogFor(options.event) });
 }
 
