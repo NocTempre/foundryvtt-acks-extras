@@ -87,6 +87,8 @@ export class DomainData extends foundry.abstract.TypeDataModel {
 
       // --- what it holds -------------------------------------------------
       holdings: new fields.ArrayField(new fields.SchemaField({
+        // A row written before rows had ids is blank until a sheet next writes it.
+        id: str(),
         // The place; blank for a record's place not yet on any map.
         uuid: str(),
         name: str(),

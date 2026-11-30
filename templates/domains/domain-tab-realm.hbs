@@ -41,6 +41,7 @@
     {{#each vassalRows}}
     <fieldset class="acks-extras-domain-vassal" data-row-id="{{id}}">
       <legend>{{#if name}}{{name}}{{else}}{{localize "ACKS-DOMAINS.sheet.unnamed"}}{{/if}}</legend>
+      <input type="hidden" name="system.vassalRows.{{index}}.id" value="{{id}}" />
       <div class="acks-extras-domain-fields">
         <label class="acks-extras-domain-field"><span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.field.vassal"}}</span>
           <input type="text" name="system.vassalRows.{{index}}.name" value="{{name}}" {{@root.lock}} /></label>
@@ -95,7 +96,7 @@
                 data-tooltip="{{localize 'ACKS-DOMAINS.hint.promote'}}">
           <i class="fa-solid fa-chess-rook" inert></i> {{localize "ACKS-DOMAINS.frame.promote"}}
         </button>
-        <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="rowDelete" data-array="vassalRows" data-index="{{index}}">
+        <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="rowDelete" data-array="vassalRows" data-index="{{index}}" data-id="{{id}}">
           <i class="fa-solid fa-xmark" inert></i> {{localize "ACKS-DOMAINS.sheet.removeRowTitle"}}
         </button>
       </div>

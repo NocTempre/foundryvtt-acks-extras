@@ -28,7 +28,7 @@
 import {
   MODULE_ID, LANG_PREFIX, DOMAIN_TYPE, CLASSIFICATIONS, EXPENSE_LINES, HOLDING_ROLES, REVENUE_LINES,
 } from "../constants.mjs";
-import { ROW_LISTS, hexCountOf, keepCandidates, keepHiddenRows, keepPaintedRow, rowsOf } from "../domain-logic.mjs";
+import { ROW_LISTS, alignRowsById, hexCountOf, keepCandidates, keepPaintedRow, rowsOf } from "../domain-logic.mjs";
 import { DOMAIN_FLAG, territoryOf } from "../domain-map.mjs";
 import { buildDomainFrame, shownFigure } from "../domain-frame.mjs";
 import {
@@ -68,7 +68,7 @@ const opt = (value, label, selected) => ({ value, label, selected });
 /** Fresh-row templates; the schema's initials fill the rest. */
 const ROW_DEFAULTS = {
   territory: () => ({ id: foundry.utils.randomID() }),
-  holdings: () => ({ role: "settlement" }),
+  holdings: () => ({ id: foundry.utils.randomID(), role: "settlement" }),
   structures: () => ({ id: foundry.utils.randomID() }),
   vassalRows: () => ({ id: foundry.utils.randomID() }),
   favors: () => ({ id: foundry.utils.randomID() }),
@@ -336,15 +336,24 @@ export class DomainSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   /* -------------------------------------------- */
 
   /**
-   * @override — every list is written whole: a row's unrendered fields keep
-   * their stored values, and each submitted list is turned back into rows and
-   * normalised before the model cleans it. A seat that is not the Judge's is
-   * never shown a hidden holding, so the stored hidden rows are put back first.
+   * @override — every list is written whole. Each submitted list is first
+   * matched to the stored one by row id (`alignRowsById`), which also puts a
+   * hidden holding and an unrevealed land value back for a seat that is not the
+   * Judge's, so a row added or removed since the render moves no other; then a
+   * row's unrendered fields keep their stored values, and each list is turned
+   * back into rows and normalised before the model cleans it.
    */
   _processFormData(event, form, formData) {
-    const data = keepUnrenderedFields(super._processFormData(event, form, formData), this.actor._source);
+    const data = super._processFormData(event, form, formData);
+    const source = this.actor._source;
+    const seesSecrets = game.user.isGM;
     if (data.system) {
-      if ("holdings" in data.system && !game.user.isGM) data.system.holdings = keepHiddenRows(data.system.holdings, this.actor._source.system?.holdings);
+      for (const key of Object.keys(ROW_LISTS)) {
+        if (key in data.system) data.system[key] = alignRowsById(data.system[key], source.system?.[key], { list: key, seesSecrets });
+      }
+    }
+    keepUnrenderedFields(data, source);
+    if (data.system) {
       for (const [key, normalize] of Object.entries(ROW_LISTS)) {
         if (key in data.system) data.system[key] = rowsOf(data.system[key]).map((row) => normalize(row));
       }
@@ -480,10 +489,17 @@ export class DomainSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static async #onRowDelete(_event, target) {
     const path = target.dataset.array;
     const index = Number(target.dataset.index);
+    const id = target.dataset.id;
     if (!path || !(path in ROW_LISTS) || !Number.isInteger(index)) return;
     if (!(await confirm(loc("sheet.removeRowTitle"), loc("sheet.removeRow")))) return;
     await this.submit();
-    const update = rowListUpdate(this.actor.system.toObject(), path, (list) => list.splice(index, 1));
+    // The row is found by its id, so a row removed or added while the dialog
+    // was open cannot make this remove another; a row with no id (written
+    // before rows had them) is found by its index.
+    const update = rowListUpdate(this.actor.system.toObject(), path, (list) => {
+      const at = id ? list.findIndex((row) => row.id === id) : index;
+      if (at >= 0) list.splice(at, 1);
+    });
     if (update) await this.actor.update(update);
   }
 

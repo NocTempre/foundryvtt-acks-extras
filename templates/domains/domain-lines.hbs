@@ -38,6 +38,7 @@
       {{#each others}}
       <tr>
         <td colspan="5">
+          <input type="hidden" name="system.{{../othersArray}}.{{index}}.id" value="{{id}}" />
           <input type="text" name="system.{{../othersArray}}.{{index}}.label" value="{{label}}" {{@root.lock}}
                  aria-label="{{localize 'ACKS-DOMAINS.field.line'}}" placeholder="{{localize 'ACKS-DOMAINS.sheet.otherLine'}}" />
         </td>
@@ -46,7 +47,7 @@
                  aria-label="{{localize 'ACKS-DOMAINS.field.gp'}}" />
         </td>
         <td class="row-actions">
-          {{#if @root.canEdit}}<button type="button" class="acks-btn acks-btn--quiet acks-btn--icon" data-action="rowDelete" data-array="{{../othersArray}}" data-index="{{index}}" aria-label="{{localize 'ACKS-DOMAINS.sheet.removeRowTitle'}}"><i class="fa-solid fa-xmark" inert></i></button>{{/if}}
+          {{#if @root.canEdit}}<button type="button" class="acks-btn acks-btn--quiet acks-btn--icon" data-action="rowDelete" data-array="{{../othersArray}}" data-index="{{index}}" data-id="{{id}}" aria-label="{{localize 'ACKS-DOMAINS.sheet.removeRowTitle'}}"><i class="fa-solid fa-xmark" inert></i></button>{{/if}}
         </td>
       </tr>
       {{/each}}

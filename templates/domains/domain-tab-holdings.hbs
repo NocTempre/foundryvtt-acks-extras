@@ -24,6 +24,7 @@
         {{#each holdings}}
         <tr class="{{#if missing}}is-missing{{/if}}{{#if hidden}} is-hidden{{/if}}"{{#if placed}} data-uuid="{{uuid}}"{{/if}}>
           <td>
+            <input type="hidden" name="system.holdings.{{index}}.id" value="{{id}}" />
             {{#if placed}}
             <button type="button" class="acks-extras-domain-sheet__link" data-action="openDoc" data-uuid="{{uuid}}">{{shownName}}</button>
             {{#if missing}}<i class="fa-solid fa-triangle-exclamation" data-tooltip="{{localize 'ACKS-DOMAINS.hint.missing'}}"></i>{{/if}}
@@ -59,7 +60,7 @@
                      aria-label="{{localize 'ACKS-DOMAINS.field.hidden'}}" data-tooltip="{{localize 'ACKS-DOMAINS.hint.hidden'}}" /></td>
           {{/if}}
           <td class="row-actions">
-            {{#if @root.canEdit}}<button type="button" class="acks-btn acks-btn--quiet acks-btn--icon" data-action="rowDelete" data-array="holdings" data-index="{{index}}" aria-label="{{localize 'ACKS-DOMAINS.sheet.removeRowTitle'}}"><i class="fa-solid fa-xmark" inert></i></button>{{/if}}
+            {{#if @root.canEdit}}<button type="button" class="acks-btn acks-btn--quiet acks-btn--icon" data-action="rowDelete" data-array="holdings" data-index="{{index}}" data-id="{{id}}" aria-label="{{localize 'ACKS-DOMAINS.sheet.removeRowTitle'}}"><i class="fa-solid fa-xmark" inert></i></button>{{/if}}
           </td>
         </tr>
         {{/each}}
@@ -100,7 +101,8 @@
       <tbody>
         {{#each structures}}
         <tr>
-          <td><input type="text" name="system.structures.{{index}}.name" value="{{name}}" {{@root.lock}}
+          <td><input type="hidden" name="system.structures.{{index}}.id" value="{{id}}" />
+              <input type="text" name="system.structures.{{index}}.name" value="{{name}}" {{@root.lock}}
                      aria-label="{{localize 'ACKS-DOMAINS.field.structure'}}" /></td>
           <td><input type="number" min="0" step="1" name="system.structures.{{index}}.count" value="{{count}}" {{@root.lock}}
                      aria-label="{{localize 'ACKS-DOMAINS.field.unitCount'}}" /></td>
@@ -115,7 +117,7 @@
           <td><input type="text" name="system.structures.{{index}}.note" value="{{note}}" {{@root.lock}}
                      aria-label="{{localize 'ACKS-DOMAINS.field.note'}}" /></td>
           <td class="row-actions">
-            {{#if @root.canEdit}}<button type="button" class="acks-btn acks-btn--quiet acks-btn--icon" data-action="rowDelete" data-array="structures" data-index="{{index}}" aria-label="{{localize 'ACKS-DOMAINS.sheet.removeRowTitle'}}"><i class="fa-solid fa-xmark" inert></i></button>{{/if}}
+            {{#if @root.canEdit}}<button type="button" class="acks-btn acks-btn--quiet acks-btn--icon" data-action="rowDelete" data-array="structures" data-index="{{index}}" data-id="{{id}}" aria-label="{{localize 'ACKS-DOMAINS.sheet.removeRowTitle'}}"><i class="fa-solid fa-xmark" inert></i></button>{{/if}}
           </td>
         </tr>
         {{/each}}

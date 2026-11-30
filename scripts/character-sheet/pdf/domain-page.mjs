@@ -218,7 +218,7 @@ export function domainUpdate(page, current, { rulerUuid = "", rulerName = "", va
     const settlements = rec.holdings.filter((h) => h.role === "settlement");
     const loose = settlements.filter((h) => !h.uuid && !h.name);
     if (loose.length === 1) loose[0].families = whole(page.families.urban);
-    else if (!settlements.length) rec.holdings.push(normalizeHolding({ role: "settlement", families: whole(page.families.urban) }));
+    else if (!settlements.length) rec.holdings.push(normalizeHolding({ role: "settlement", families: whole(page.families.urban) }, makeId));
   }
 
   const peasant = page.families.peasant ?? peasantFamiliesOf(rec.territory);

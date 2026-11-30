@@ -42,22 +42,50 @@ export function rowsOf(value) {
 }
 
 /**
- * A submitted holdings list with every stored hidden row put back at its stored
- * index. A seat that is not shown a hidden row cannot send it, and a list
- * written whole from what it sent would drop that row and shift the rows after
- * it; a value sent at a hidden row's index is replaced by the stored row. The
- * submitted object is not mutated.
+ * What a seat that is not shown a field cannot be allowed to write: a hidden
+ * holding is kept whole, and a territory row's reveal mark and, while it is
+ * unrevealed, its land value are kept as stored.
+ */
+const SECRETS = Object.freeze({
+  holdings: { whole: (row) => !!row.hidden, fields: () => ["hidden"] },
+  territory: { whole: () => false, fields: (row) => (row.revealed ? ["revealed"] : ["revealed", "landValue"]) },
+});
+
+/**
+ * A submitted list laid out against the stored one: each submitted row is
+ * matched to a stored row by its `id`, or by its index when it carries none,
+ * and the result is keyed by STORED index with every stored row present. A row
+ * a Judge added or removed between the sheet's render and its submit therefore
+ * moves no other row, a stored row the form did not send stays as stored, and
+ * a submitted row naming no stored row is dropped. A seat that does not
+ * `seesSecrets` is held to what it was shown: a hidden holding is restored
+ * whole whatever was sent at it or at its id, and the fields `SECRETS` names
+ * are restored on every row. The submitted object is not mutated.
  *
  * @param {object|Array} sent  the submitted rows, index-keyed as a form sends them
  * @param {Array} stored  the stored rows, in stored order (model instances are read through `toObject`)
- * @returns {object} the index-keyed rows to write
+ * @param {{list?: string, seesSecrets?: boolean}} [opts]  the list's name (a key of `ROW_LISTS`) and whether the seat is shown what that list hides
+ * @returns {object} the stored-index-keyed rows to write
  */
-export function keepHiddenRows(sent, stored) {
+export function alignRowsById(sent, stored, { list = "", seesSecrets = true } = {}) {
+  const rows = rowsOf(stored).map((raw) => structuredClone(raw?.toObject?.() ?? raw));
+  const secret = seesSecrets ? null : SECRETS[list];
+  const matched = new Map();
+  for (const [key, row] of Object.entries(sent ?? {})) {
+    if (!isIndex(key) || !isRecord(row)) continue;
+    const id = text(row.id);
+    const at = id ? rows.findIndex((r) => text(r?.id) === id) : Number(key);
+    if (at >= 0 && at < rows.length && !matched.has(at)) matched.set(at, row);
+  }
   const out = {};
-  for (const [key, row] of Object.entries(sent ?? {})) out[key] = row;
-  rowsOf(stored).forEach((raw, index) => {
-    const row = raw?.toObject?.() ?? raw;
-    if (isRecord(row) && row.hidden) out[index] = { ...row };
+  rows.forEach((stock, at) => {
+    const row = matched.get(at);
+    if (!row || (secret?.whole(stock) ?? false)) {
+      out[at] = stock;
+      return;
+    }
+    out[at] = { ...row };
+    for (const field of secret?.fields(stock) ?? []) out[at][field] = stock[field];
   });
   return out;
 }
@@ -110,12 +138,14 @@ export function normalizeTerritoryRow(raw, makeId = defaultId) {
 /**
  * One held place, by reference. `families` and `marketClass` are a record's
  * figures for a place not yet on the map — a placed row reads both off its
- * place, and its own are ignored.
+ * place, and its own are ignored. `id` is how a sheet's form names the row,
+ * so a Judge's edit between its render and its submit moves no other row.
  */
-export function normalizeHolding(raw) {
+export function normalizeHolding(raw, makeId = defaultId) {
   const r = isRecord(raw) ? raw : {};
   const marketClass = countOrNull(r.marketClass);
   return {
+    id: text(r.id) || makeId(),
     uuid: text(r.uuid),
     name: text(r.name),
     role: pick(r.role, HOLDING_ROLES) || "other",

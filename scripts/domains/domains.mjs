@@ -114,7 +114,7 @@ export async function hold(domain, place, row = {}) {
   const role = row.role ?? (place.system?.market ? "settlement" : "other");
   const rows = rowsOf(domain.system.holdings).map((r) => r?.toObject?.() ?? r);
   await domain.update({
-    "system.holdings": [...rows, normalizeHolding({ ...row, role, uuid: place.uuid, name: place.name ?? "" })],
+    "system.holdings": [...rows, normalizeHolding({ ...row, role, uuid: place.uuid, name: place.name ?? "" }, () => foundry.utils.randomID())],
   });
   return { ok: true };
 }

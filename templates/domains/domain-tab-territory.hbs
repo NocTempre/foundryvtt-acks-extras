@@ -27,7 +27,8 @@
         {{#each territory}}
         {{#if stored}}
         <tr>
-          <td><input type="text" name="system.territory.{{index}}.label" value="{{label}}" {{@root.lock}}
+          <td><input type="hidden" name="system.territory.{{index}}.id" value="{{id}}" />
+              <input type="text" name="system.territory.{{index}}.label" value="{{label}}" {{@root.lock}}
                      aria-label="{{localize 'ACKS-DOMAINS.field.label'}}" /></td>
           <td><input type="text" name="system.territory.{{index}}.hexLabels" value="{{hexLabelsText}}" {{@root.lock}}
                      aria-label="{{localize 'ACKS-DOMAINS.field.hexLabels'}}" data-tooltip="{{localize 'ACKS-DOMAINS.hint.hexLabels'}}" /></td>
@@ -52,7 +53,7 @@
           <td class="row-actions">
             {{#if painted}}<i class="fa-solid fa-paintbrush" data-tooltip="{{localize 'ACKS-DOMAINS.hint.painted'}}"></i>{{/if}}
             {{#if stale}}<i class="fa-solid fa-link-slash" data-tooltip="{{localize 'ACKS-DOMAINS.hint.stale'}}"></i>{{/if}}
-            {{#if @root.canEdit}}<button type="button" class="acks-btn acks-btn--quiet acks-btn--icon" data-action="rowDelete" data-array="territory" data-index="{{index}}" aria-label="{{localize 'ACKS-DOMAINS.sheet.removeRowTitle'}}"><i class="fa-solid fa-xmark" inert></i></button>{{/if}}
+            {{#if @root.canEdit}}<button type="button" class="acks-btn acks-btn--quiet acks-btn--icon" data-action="rowDelete" data-array="territory" data-index="{{index}}" data-id="{{id}}" aria-label="{{localize 'ACKS-DOMAINS.sheet.removeRowTitle'}}"><i class="fa-solid fa-xmark" inert></i></button>{{/if}}
           </td>
         </tr>
         {{else}}

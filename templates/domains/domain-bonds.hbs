@@ -7,12 +7,13 @@
     <tbody>
       {{#each rows}}
       <tr>
-        <td><input type="text" name="system.{{../array}}.{{index}}.label" value="{{label}}" {{@root.lock}}
+        <td><input type="hidden" name="system.{{../array}}.{{index}}.id" value="{{id}}" />
+            <input type="text" name="system.{{../array}}.{{index}}.label" value="{{label}}" {{@root.lock}}
                    aria-label="{{localize 'ACKS-DOMAINS.field.label'}}" /></td>
         <td><input type="text" name="system.{{../array}}.{{index}}.note" value="{{note}}" {{@root.lock}}
                    aria-label="{{localize 'ACKS-DOMAINS.field.note'}}" placeholder="{{localize 'ACKS-DOMAINS.field.note'}}" /></td>
         <td class="row-actions">
-          {{#if @root.canEdit}}<button type="button" class="acks-btn acks-btn--quiet acks-btn--icon" data-action="rowDelete" data-array="{{../array}}" data-index="{{index}}" aria-label="{{localize 'ACKS-DOMAINS.sheet.removeRowTitle'}}"><i class="fa-solid fa-xmark" inert></i></button>{{/if}}
+          {{#if @root.canEdit}}<button type="button" class="acks-btn acks-btn--quiet acks-btn--icon" data-action="rowDelete" data-array="{{../array}}" data-index="{{index}}" data-id="{{id}}" aria-label="{{localize 'ACKS-DOMAINS.sheet.removeRowTitle'}}"><i class="fa-solid fa-xmark" inert></i></button>{{/if}}
         </td>
       </tr>
       {{/each}}
