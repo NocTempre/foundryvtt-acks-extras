@@ -1231,3 +1231,7 @@ The owner, 2026-11-29, asked "unclear about night answers", answered "the night'
 Qualifies "A member-owner arranges, reads and fills the party's form (T-0792)" (2026-11-25, 4 days old), whose audit window drew the ruling toggle and Reset to every member-owner. **New evidence:** the rulings are one world setting (`abilityOverrides`), which core refuses to any seat without Configure Settings (`BaseSetting#canModify`), so on a default world both controls were dead buttons on a player's seat that returned silently.
 
 **Ruled.** `toggleAbility` and Reset ask `game.user.can("SETTINGS_MODIFY")` and are drawn only to such a seat; any other member-owner reads each ruling as text. Roll for the party is drawn to a Judge alone: it posts one card to the Judges, which is a Judge's secret.
+
+## 2026-11-29 — The trap tools on the Walls scene control keep the role test
+
+Core draws the Walls group on `game.user.isGM` alone (`client/canvas/layers/walls.mjs`), so the tools' own `visible: isGM` is unobservable on any seat and removing it would change nothing a seat sees. Closed with the battlemap's row ([../battlemap/DECISIONS.md](../battlemap/DECISIONS.md), 2026-11-29). `canWorkTraps` stays: it lists regions, which a Player can reach, so it is a secret test and not a permission one.

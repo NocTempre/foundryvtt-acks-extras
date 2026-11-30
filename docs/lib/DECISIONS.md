@@ -4009,3 +4009,7 @@ Qualifies 2026-11-16 "Damage against defenses is one lib stage, and a weapon hit
 ## 2026-11-29 — The status palette and the ladder pins follow Configure Settings
 
 Both write a world or core setting, so the test is Foundry's, not the role ([../DECISIONS.md](../DECISIONS.md), 2026-11-26). `openStatusPalette` asks `game.user.can("SETTINGS_MODIFY")` (core refuses a world setting's write to any seat without it; the settings menu is `restricted`, which core draws to the same seats). `dropLadderPins` asks `isGM || can("SETTINGS_MODIFY")`: `core.sheetClasses` is on core's `_ALLOWED_ASSISTANT_KEYS`, which an Assistant writes whatever its permissions (the same exception as `core.time`), so a bare `can` would refuse a seat core accepts. The colliding-pin sweep on a preset change stays the primary Judge's client (an executor); the compendium-folders and library-target tools stay core's own role tests.
+
+## 2026-11-29 — A group stack's Roll stays the Judge's press
+
+The page puts the number encountered with the Judge: the Dungeon Encounter category's example leaves it to the Judge (MM ch. 1), and the wilderness encounter procedures have the Judge roll it (JJ ch. 2, the worked example). Per the 2026-11-26 rule ([../DECISIONS.md](../DECISIONS.md)) a step the page gives the Judge by name stays the Judge's press, as printed procedure. The roadmap's row is closed unbuilt.

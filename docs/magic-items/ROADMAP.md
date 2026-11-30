@@ -14,6 +14,7 @@ What is not built.
   category. A per-list override layer would keep them.
 - **A linked item.** `item.uuid` is reserved and always null; a slice that links an
   imported item fills it.
+- **Who rolls a magic item.** `rollAndPost` and `openRoller` are the Judge's (`chat-card.mjs`, `roll-dialog.mjs`). Which seat the page has roll an item is unread, so no `can()` applies; read the page before deciding whether an owner's seat may.
 - **No sheet or control calls the roll yet.** The Judge reaches it through the
   macro "Roll a Magic Item" and the API. `acksExtras.magicItems.rollAndPost` takes
   the style, category and rarity without the window, for a sheet or a control that

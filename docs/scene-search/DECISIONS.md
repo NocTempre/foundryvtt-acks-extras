@@ -396,3 +396,7 @@ Supersedes in part "The ways in: Search the scene replaces Stage a pot, Search h
 Supersedes in part "Harvest waits on the monster-import audit; a fallen body opens its own sheet" (2026-11-19, 10 days old): its clause that the cutoff control is Judge-only. **New evidence:** the owner's 2026-11-25 selection and the 2026-11-26 standing rule ([../DECISIONS.md](../DECISIONS.md), "Tools follow Foundry's permissions"), which that entry did not know; the control writes nothing, and Foundry itself opens an actor's sheet at Limited.
 
 **Ruled.** The Sheet button on a body card (the Scene search window) and on the Search the fallen chat card is drawn to any seat for which `actor.testUserPermission(user, "LIMITED")` holds, and opens the sheet. A seat without it is drawn no button, not a disabled one; a Judge's button is disabled only where the body's actor is gone. The keying rail, the reads and the log projections stay the Judge's (secret).
+
+## 2026-11-29 — The API's `end` has no control to move
+
+The scene window draws no End control, so a seat's permission has nothing to follow there; `end` stays the API's and the Judge's client's, the executor of "Writes come from the pressing Judge's client" (2026-11-18). The roadmap's mention of it is dropped.

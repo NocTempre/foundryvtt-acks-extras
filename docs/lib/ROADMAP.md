@@ -530,12 +530,6 @@ Not built: one lib-owned advance per round for every fight. It has to take over 
 - **A creature bound by hand.** A creature with a summoner flag and no cast record can join a party through an actor drop and is not read as temporary, so a hostile reading of it is warned of as of a person and its control never ends.
 - **A temporary ally with no spell behind it.** A creature that is on loan and not conjured (the owner: "not just conjures, could even be nonmagical") has no record the module can read, so it never leaves the party when it turns hostile. A mark a Judge sets on a member is the open design, and `isTemporaryAlly` is where it would be read.
 
-## What the group sheet does not do
-
-- **A stack's Roll from the group's owner's seat.** Actors sidebar → a group's sheet → a stack's Roll is the
-  Judge's. No player owns a group in ordinary play. Open: whether the page gives that roll to the Judge by
-  name, which keeps it the Judge's press as printed procedure. 1 surface, 1 role read.
-
 ## A feedback window and its intake
 
 Nothing is built. The owner, 2026-11-15, quoted whole:

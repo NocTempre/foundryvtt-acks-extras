@@ -83,8 +83,6 @@ The trade layer runs from trade routes through venturer powers. What is not buil
   today names a market's demand, a different act). Open: what the Trader chip governs once the tab follows
   ownership. 2 surfaces, 8 role reads. Built, it qualifies three archived entries' In force rows (2026-09-29,
   2026-09-30, 2026-10-15).
-- **A hand-made market's switches, from the place's owner's seat.** Actors sidebar → a place's sheet → Trade
-  tab → Masterwork contact, and Ventures tab → Gate toll, are the Judge's while the same sheet's Settings tab is
-  the owner's. A hand-made place is every player's to own, so ownership would open both to every player there.
-  Open: whether the page gives the contact to the Judge by name, which keeps it the Judge's press as printed
-  procedure. 2 surfaces, 4 role reads.
+- **A hand-made market's gate toll, from the place's owner's seat.** Actors sidebar → a place's sheet →
+  Ventures tab → Gate toll is the Judge's while the same sheet's Settings tab is the owner's. A hand-made place
+  is every player's to own, so ownership would open it to every player there.

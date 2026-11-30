@@ -818,3 +818,7 @@ each time with the line that the box may be a block. The guard row "pointy
 rows, odd/even, flat: the block alone" reads one box by shape with that line
 instead of failing.
 
+
+## 2026-11-29 — The battlemap tools keep core's own role test
+
+The owner's standing rule is to follow Foundry's permissions and invent none ([../DECISIONS.md](../DECISIONS.md), 2026-11-26). Core draws the Walls, Lighting, Sounds and Tiles scene-control groups on `game.user.isGM` alone (`client/canvas/layers/walls.mjs`, `lighting.mjs`, `sounds.mjs`, `tiles.mjs`, a `visible` test) and gives a document's creation the Assistant role by default (`common/abstract/document.mjs`, `metadata.permissions`), so a test on the scene's ownership or on Create Regions in these tools would be one Foundry does not make: it would invent a permission. The roadmap's row 10 is closed unbuilt and the tools stay the Judge's, as core's own role test. *Strongest counter (weak to medium):* a Scene has ownership and Create Regions defaults to Player, but the tools also write walls and behaviors, which no grant reaches.

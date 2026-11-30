@@ -352,3 +352,7 @@ coin, out of reach) appear on the writer's screen on a relayed write; the player
 reads the refusal the dialog shows. The hire and recruitment writers in
 `henchmen/` still write the market log outside the chain (MODEL, "One writer,
 writing in order").
+
+## 2026-11-29 — The Masterwork contact stays the Judge's press
+
+The page sends the buyer to the Judge (RR ch. 4, Masterwork Equipment, Availability of Masterwork Items). Per the 2026-11-26 rule ([../DECISIONS.md](../DECISIONS.md)) a step the page gives the Judge by name stays the Judge's press, as printed procedure. The place sheet's Trade tab → Masterwork contact is closed unbuilt; its sibling, the Gate toll, is still a roadmap row.

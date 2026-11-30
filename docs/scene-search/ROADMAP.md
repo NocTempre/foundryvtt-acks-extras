@@ -10,7 +10,7 @@ What is not built.
 - **A per-rank step in `materializeRolls` (R-I1b).** Magical Engineering's and Naturalism's throws improve by a printed step per rank, and Loremastery's by a printed step per level. Today their specs, or for Loremastery the scan's unlabelled lift, give the rank-1 target flat, so an identifier at rank 2 or above reads the rank-1 target. Loremastery keeps the lift's positional key until the step is supported.
 - **The search from a member-owner's seat, past Search here.** A member-owner's Search here already opens the
   session on the Judge's client (DECISIONS 2026-11-25, "A member-owner's Search here opens the session"). The
-  scene window's open, reopen, Round and Spend, and the API's `end` and `writeSession`, stay the Judge's:
+  scene window's open, reopen, Round and Spend, and the API's `writeSession`, stay the Judge's:
   owner words "rolled by judge before interaction, visible as found", "Yes, for a Judge" (reopen), "Notify the
   Judge" (Round) (DECISIONS 2026-11-19, "The screen: what S4 built to the boards…"). The owner selected
   reversing them on 2026-11-25 ([../DECISIONS.md](../DECISIONS.md), 2026-11-26). What the search hides before
