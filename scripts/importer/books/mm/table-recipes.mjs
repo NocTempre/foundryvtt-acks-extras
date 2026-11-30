@@ -198,13 +198,32 @@ const BEASTMAN_TRAIT_RULES = {
   ],
 };
 
+// The equipment each beastman breed's entry prints under Combat (MM pp. 48-53), one
+// sentence per loadout (`rowsFrom.sentences`): the words before the anchor clause
+// name whose it is and the words after it, to the sentence's end, are what it
+// holds, read as the page prints them. Each breed's entry opens on one page and
+// carries its Combat paragraph in one column, the right on the first page of the
+// span and the left on the next, so the windows alternate. The anchor is the
+// clause that introduces a loadout, never a name or a figure.
+// `monsters/kits.mjs` reads them.
+const BEASTMAN_LOADOUTS = {
+  shape: "proseValues",
+  book: "mm",
+  printedPage: 48,
+  pageSpan: 6,
+  locate: "equipped with",
+  rowsFrom: { sentences: { anchor: "equipped\\s+with", set: { book: "mm" } } },
+  values: [],
+  windows: Array.from({ length: 6 }, (_, i) => ({ page: i, column: i % 2 ? { xMin: 40, xMax: 300 } : { xMin: 300, xMax: 590 } })),
+};
+
 /**
  * The Monstrous Manual's contribution, `{docId: {pages, tables}}`: the
  * beastman organisation tables and the paragraph recipes bound to their rows.
  */
 export const tableRecipes = {
   monsters: {
-    pages: "MM 47, 54, 55, 56, 57",
+    pages: "MM 47-57",
     tables: {
       // The beastman organisation tables (MM pp. 54-55, 57). Each is a grid of
       // option rows by breed columns, and nothing in it is named here: the row
@@ -261,6 +280,7 @@ export const tableRecipes = {
       // prints, keyed as the tables above are. `monsters/organisation.mjs` reads them.
       beastmanTroopRules: BEASTMAN_TROOP_RULES,
       beastmanEquipment: BEASTMAN_EQUIPMENT_RULES,
+      beastmanLoadouts: BEASTMAN_LOADOUTS,
       beastmanTraitRules: BEASTMAN_TRAIT_RULES,
       // The shares and rounding of the optional three-way split and the chieftain's
       // morale bonus (MM p. 54), the chance of speaking Common (MM p. 47), and the

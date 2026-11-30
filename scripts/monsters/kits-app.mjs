@@ -18,7 +18,8 @@ import { MODULE_ID } from "./constants.mjs";
 import { countKey, makeLoc } from "../lib/util.mjs";
 import { GROUP_STATE } from "../lib/data/group-data.mjs";
 import { memberName } from "../lib/group-logic.mjs";
-import { heldKit, kitGroups, kitOf, reach } from "./kit-logic.mjs";
+import { BOOKS } from "../importer/books.mjs";
+import { heldKit, kitBook, kitGroups, kitOf, reach } from "./kit-logic.mjs";
 import { drawKits, giveKit, holdsOf, kitBundles, suitingOf, takeKitOff } from "./kit-give.mjs";
 import { nestedClauses, tellResults } from "./kit-service.mjs";
 
@@ -209,15 +210,21 @@ export class KitsWindow extends HandlebarsApplicationMixin(ApplicationV2) {
 
     // The choose tool: the library's kits, the ones that suit the scope first.
     const suitsAny = (k) => named.some((s) => suitingOf(k, s).suits);
-    const shown = kits.filter((k) => !this.#onlySuits || suitsAny(k));
+    // Grouped by the book each was read from, a kit made by hand last; a heading is drawn only where more than one group shows.
+    const bookName = (k) => (kitBook(k) ? (BOOKS[kitBook(k)]?.label ?? kitBook(k)) : say("kits.list.byHand"));
+    const shown = kits
+      .filter((k) => !this.#onlySuits || suitsAny(k))
+      .sort((a, b) => (kitBook(a) ? 0 : 1) - (kitBook(b) ? 0 : 1) || bookName(a).localeCompare(bookName(b)) || a.name.localeCompare(b.name));
+    const grouped = new Set(shown.map(kitBook)).size > 1;
     const givenHere = this.#scope === "body" ? (member?.kit?.ref ? [member.kit] : []) : named.map((s) => heldKit(s)).filter(Boolean);
     const pick = this.#pick === "off" && givenHere.length ? "off" : (kits.find((k) => k.uuid === this.#pick)?.uuid ?? "");
     context.kitCount = say("kits.list.inLibrary", { n: kits.length });
-    context.kits = shown.map((k) => {
+    context.kits = shown.map((k, i) => {
       const holds = holdsOf(k);
       const data = kitOf(k);
       const fits = suitsAny(k);
       return {
+        heading: grouped && (!i || kitBook(shown[i - 1]) !== kitBook(k)) ? bookName(k) : "",
         uuid: k.uuid,
         name: k.name,
         checked: k.uuid === pick,

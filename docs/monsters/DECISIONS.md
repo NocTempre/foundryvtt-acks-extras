@@ -1229,3 +1229,36 @@ deploy's own behaviour for a stack the generator made.
 - *Example:* a stack rolled with a mount the library holds is deployed as 3 bodies: 3 rider tokens and 3 mount
   tokens, each one space to its rider's right. Recall deletes all six and stores each mount's hit points on its
   rider; one mount that came back at 0 is left on the map, and the next deploy places two mounts.
+
+## 2026-11-29 — A printed loadout is a kit; a dropped creature adds its variant to a kit
+
+The owner's line for the queue: "Build the entire ready to build queue." and "The monster templates is a major
+regression, again they should be the tools to create an individual. The beastman/warband/village tool is separate."
+The board (MonstersShown, approved by the orchestrator; not an owner ruling) draws both. Nothing here touches a
+template's axes or cells: a loadout is a bundle, given by the Kits window as any kit is.
+
+- **A creature dropped on the Variants box of a kit's bundle sheet adds its variant.** Only an Actor drop is taken
+  (any other is the sheet's own); the variant is the one the creature's generation stamped
+  (`flags["acks-extras"].generated.choices.variant`), a variant already listed adds no second one, and a creature with
+  no stamp is refused in one line. A select beside the box lists the family templates' variants the kit does not list,
+  for a keyboard. Foundry's ownership of the bundle is the gate. The list stays tick boxes, so unticking is the removal
+  (the board's Remove button is that).
+- **A loadout the Monstrous Manual prints is read as one sentence, one kit.** The recipe `beastmanLoadouts` reads each
+  sentence of the six breed entries' Combat paragraphs (MM pp. 48-53) that holds the clause introducing a loadout;
+  the words before it name whose it is and the words after, to the sentence's end, are what it holds. The op is
+  generic (`rowsFrom.sentences`, `importer/prose-rows.mjs`), the book id arrives on the row from the recipe's own
+  `set`, and the recipe holds the clause as its anchor and no word of the page.
+- **Rows are neutral until import.** A row is `row<n>` in print order, its kit id `def.kit.<variant>.row<n>`, its
+  name the page's own words and its cite the printed page. A loadout belongs to the variant option its words name,
+  a plural tolerated, and is minted by the family import that has that option; a loadout naming none is minted by
+  none.
+- **Every item and count is the page's, or absent.** The list is split at commas, "and" and semicolons; an article
+  and a leading count are read off an entry. A clause that offers a choice ("or") is one entry, whole, and stays text:
+  the page does not say which a body carries, and none is picked. A word no library item answers stays text, as a
+  troop kit's does, and the bundle lists it as unresolved so a later import links it.
+- **No stat side and no rank.** `stat` is null and `suits` lists the variant alone: no rank or troop type is named,
+  since the page names none for a loadout. A kit that suits a variant is drawn by Random like a troop kit.
+- **The Kits window groups its list by the book a kit was read from**, a kit made by hand last, a heading drawn only
+  where more than one group shows.
+- *Example:* dropping a creature that was generated as a given variant on a kit that lists none adds that variant;
+  dropping it again says it is already listed, and dropping a creature no generation made says it carries no variant.

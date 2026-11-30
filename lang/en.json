@@ -7134,6 +7134,7 @@
       "list": {
         "heading": "Kits",
         "inLibrary": "{n} in the library",
+        "byHand": "Made by hand",
         "onlySuits": "Only those that suit",
         "suits": "Suits {what}",
         "says": "Says nothing of what it suits.",

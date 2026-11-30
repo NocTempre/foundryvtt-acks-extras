@@ -82,6 +82,7 @@
     </div>
     {{/if}}
     {{#each kits}}
+    {{#if heading}}<h4 class="acks-extras-kits-book">{{heading}}</h4>{{/if}}
     <div class="acks-extras-kits-kit {{#if checked}}is-picked{{/if}} {{#if notSuit}}is-latent{{/if}}">
       <label class="acks-extras-kits-check"><input type="radio" name="kit" value="{{uuid}}" {{#if checked}}checked{{/if}}> {{name}}</label>
       <span class="acks-extras-kits-line">

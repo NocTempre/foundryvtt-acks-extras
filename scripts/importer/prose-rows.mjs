@@ -25,6 +25,14 @@
  * Output is `{[rowKey]: {label, ...figures}}`, a figure the paragraph does not
  * print absent. The headings and the paragraphs are the reader's page and are
  * never a string of this repo.
+ *
+ * `rowsFrom.sentences` reads sentence by sentence instead: each sentence of the
+ * windows that holds `anchor` (a pattern, case-insensitive, naming a clause and
+ * never a figure) is one row, keyed `row1`, `row2`... in print order, holding
+ * `label` (the words before the anchor), `items` (the words after it up to the
+ * sentence's end) and `page` (the printed page the anchor stands on, from the
+ * recipe's `printedPage` and the window's `page`), with `set` merged in. A sentence
+ * never runs across two windows. The words are the page's and are never a string of this repo.
  */
 import { roleKeyOf } from "./leader-roles.mjs";
 import { glyphTypes } from "./stats-map.mjs";
@@ -72,7 +80,7 @@ function readWindows(recipe, span) {
       const side = r.x < split ? 0 : 1;
       const str = String(r.str).replace(/\s+/g, " ").trim();
       if (!line || line.side !== side || Math.abs(r.y - line.y) > 2) {
-        line = { side, y: r.y, start: text.length + (text ? 1 : 0), edge: r.x <= edge[side] + 4, runs: [] };
+        line = { side, y: r.y, start: text.length + (text ? 1 : 0), edge: r.x <= edge[side] + 4, page: w.page ?? 0, runs: [] };
         lines.push(line);
       }
       text += `${text ? " " : ""}${str}`;
@@ -276,6 +284,33 @@ export function rowTake(window, take, spec, recipe) {
 }
 
 /**
+ * The sentences of a `rowsFrom.sentences` recipe that hold its anchor, as rows. See the file header.
+ * @returns {Object<string, {label: string, items: string, page: number}>}
+ */
+function sentenceRows(recipe, read) {
+  const { anchor, set = {} } = recipe.rowsFrom.sentences;
+  const re = new RegExp(anchor, "i");
+  const bounds = [0, ...read.breaks];
+  const out = {};
+  let n = 0;
+  bounds.forEach((from, i) => {
+    const to = i + 1 < bounds.length ? bounds[i + 1] - 1 : read.text.length;
+    let at = from;
+    for (const sentence of read.text.slice(from, to).split(/(?<=[.?!])\s+/)) {
+      const start = read.text.indexOf(sentence, at);
+      at = start + sentence.length;
+      const m = re.exec(sentence);
+      if (!m) continue;
+      const items = sentence.slice(m.index + m[0].length).replace(/[.\s]+$/, "").trim();
+      if (!items) continue;
+      const line = read.lines.findLast((l) => l.start <= start + m.index);
+      out[`row${++n}`] = { label: sentence.slice(0, m.index).trim(), items, page: Number(recipe.printedPage) + (line?.page ?? 0), ...set };
+    }
+  });
+  return out;
+}
+
+/**
  * The paragraphs of a `rowsFrom` recipe. See the file header.
  * @param {object[][]} span the pages of the span, the located page first
  * @param {object} recipe the recipe
@@ -284,6 +319,7 @@ export function rowTake(window, take, spec, recipe) {
  */
 export function extractProseRows(span, recipe, deps) {
   const { extractGridRows, extractProseValues, slugLabel, tidyRowName } = deps;
+  if (recipe.rowsFrom?.sentences) return sentenceRows(recipe, readWindows(recipe, span));
   const grid = recipe.rowsFrom?.grid ? extractGridRows(span[0], recipe.rowsFrom.grid) : null;
   const gridRows = grid ? Object.entries(grid).filter(([, r]) => r && !r.__missing && r.label).map(([key, r]) => ({ key, label: r.label })) : null;
   const vocabGrid = recipe.vocab ? extractGridRows(span[0], recipe.vocab) : null;

@@ -1113,6 +1113,11 @@
   margin: 0 0 var(--acks-sp-2);
   font-size: var(--acks-fs-body);
 }
+.acks-extras-kits .acks-extras-kits-book {
+  margin: var(--acks-sp-3) 0 var(--acks-sp-1);
+  font-size: var(--acks-fs-label);
+  color: var(--acks-ink-soft);
+}
 .acks-extras-kits .acks-extras-kits-h small {
   font-weight: normal;
   color: var(--acks-ink-soft);

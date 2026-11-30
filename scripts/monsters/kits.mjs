@@ -18,7 +18,7 @@ import { MODULE_ID, FLAG_EXTRAS } from "./constants.mjs";
 export const KIT_DOC = "monsters";
 
 /** The tables of `KIT_DOC` the kits are read from, by role. */
-export const KIT_TABLES = Object.freeze({ troops: "beastmanTroops", byType: "beastmenByType", dice: "damageDieConversion" });
+export const KIT_TABLES = Object.freeze({ troops: "beastmanTroops", byType: "beastmenByType", dice: "damageDieConversion", loadouts: "beastmanLoadouts" });
 
 /** The Kit axis's key. */
 export const KIT_AXIS = "kit";
@@ -60,6 +60,10 @@ const rowsOf = (table) =>
  * whole (`{kind, troop, ac, move, hd, damage, morale, note}`, `damage` the
  * modifier), `byType` each kind's `{naturalAc}`, `dice` the conversion
  * table's rows. A table not imported is empty, and its citation null.
+ * `loadouts` is every loadout a book prints in prose that reads whole
+ * (`{key, label, items, page, book}`: the words before and after its
+ * anchor clause as printed, its printed page and the book's id), none where
+ * the table is not imported.
  */
 export function importedKits() {
   const tables = hasDoc(KIT_DOC) ? getDoc(KIT_DOC)?.tables ?? {} : {};
@@ -84,11 +88,15 @@ export function importedKits() {
     byType[String(r.kind ?? key)] = { naturalAc: Number(r.naturalAc) };
   }
   const dice = Object.fromEntries(rowsOf(tables[KIT_TABLES.dice]));
+  const loadouts = rowsOf(tables[KIT_TABLES.loadouts])
+    .filter(([, r]) => String(r.label ?? "").trim() && String(r.items ?? "").trim())
+    .map(([key, r]) => ({ key, label: String(r.label).trim(), items: String(r.items).trim(), page: finite(r.page) ? Number(r.page) : null, book: r.book ? String(r.book) : "" }));
   const cite = (t) => (hasDoc(KIT_DOC) ? citeOf(KIT_DOC, t) : null);
   return {
     troops,
     byType,
     dice,
+    loadouts,
     troopsCite: troops.length ? cite(KIT_TABLES.troops) : null,
     byTypeCite: Object.keys(byType).length ? cite(KIT_TABLES.byType) : null,
     diceCite: Object.keys(dice).length ? cite(KIT_TABLES.dice) : null,

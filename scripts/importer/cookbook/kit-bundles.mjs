@@ -5,6 +5,9 @@
  * `bundle` Item on the library's Item shelf, linking the library items its
  * note lists, with the module's kit flag (`{stat, suits, cite, unresolved}`) on it.
  *
+ * A spec's `name` (a loadout a book prints) is the bundle's name, the page's own words, and its `book` files
+ * the bundle on that book's shelf.
+ *
  * A bundle is found again by its cookbook id (`spec.id`), so a second import
  * adds none. A word that matches no library item is warned about and left out;
  * the bundle keeps its stat side and its note, and its flag lists the word so a
@@ -63,7 +66,7 @@ export async function mintKitBundles(specs, { rewrite = false } = {}) {
   for (const spec of specs) {
     try {
       const { rows, unresolved } = resolveKitWords(spec.words, find);
-      const name = game.i18n.format(`${LANG_PREFIX}.kits.name`, { variant: spec.variant, kit: spec.label });
+      const name = spec.name || game.i18n.format(`${LANG_PREFIX}.kits.name`, { variant: spec.variant, kit: spec.label });
       const data = kitBundleData(spec, rows, { name, img: DEFAULT_IMG.ITEM, escape: escapeText, unresolved });
       const held = await importedItem(spec.id);
       if (held && rewrite) {
@@ -94,7 +97,7 @@ export async function mintKitBundles(specs, { rewrite = false } = {}) {
         continue;
       }
       for (const word of unresolved) report.unresolved.push(`${name}: ${word}`);
-      const line = lineOfClaim(spec.id, KIT_BOOK);
+      const line = lineOfClaim(spec.id, spec.book ?? KIT_BOOK);
       if (!folders.has(line)) folders.set(line, ensureFolderPath("Item", [game.i18n.localize(`${LANG_PREFIX}.kits.folder`)], line));
       const folder = (await folders.get(line))?.id ?? null;
       const made = await claimImport(spec.id, () => createDoc(Item, { ...data, folder }));

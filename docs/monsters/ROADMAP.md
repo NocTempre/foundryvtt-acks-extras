@@ -34,9 +34,9 @@ Work that is designed but absent, deliberately. Why it is shaped that way is [DE
   `.claude/rules/ui-layout.md`).
 - **A leader's mount and whether it speaks Common sit on its actor's flag and are shown nowhere.**
 - **The elite wage figures the import keeps have no reader.**
-- **Monstrous Manual loadouts are not minted as kits.** The kit list holds one
-  book only.
-- **A creature dropped on a kit's bundle sheet does not add its variant.**
+- **Only the beastman breeds' Monstrous Manual loadouts are minted as kits.** Other entries print the same
+  clause (37 other pages of the book hold it, rule text among them, and which are loadouts is unread); each needs a
+  window of its own on a recipe like `beastmanLoadouts`, and a family whose variant option its words name.
 - **A plain group with no rows draws no chart and no Generate….** The chart's door is drawn where a chart is; a group
   that holds stacks and no rows has none, so the window cannot be opened onto it. Starting a chart in such a group needs a
   ruling on what its stacks become.

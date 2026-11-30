@@ -62,6 +62,9 @@ const isNum = (n) => n !== null && n !== undefined && n !== "" && Number.isFinit
  */
 export const isKitRow = (row) => row?.type === "bundle" && !!row.flags?.[MODULE_ID]?.[KIT_FLAG];
 
+/** The id of the book a kit bundle was read from (the importer's stamp), "" for a kit made by hand. */
+export const kitBook = (item) => String(item?.flags?.[MODULE_ID]?.cookbook?.book ?? "");
+
 /** A bundle's kit data, or null where the bundle is no kit. */
 export function kitOf(item) {
   if (item?.type !== "bundle") return null;
