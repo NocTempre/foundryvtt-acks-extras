@@ -1,7 +1,7 @@
 /**
- * The Judges Journal's table extraction map for the `formation`, `weather` and
- * `chargen` documents that the shared extractions do not hold. Anchors only: every
- * figure is read from the Judge's own copy at import (docs/importer/PIPELINE.md),
+ * The Judges Journal's table extraction map for the `formation`, `weather`,
+ * `chargen` and `acks.classBuilder` documents that the shared extractions do
+ * not hold. Anchors only: every figure is read from the Judge's own copy at import (docs/importer/PIPELINE.md),
  * and `formation-binding.mjs`, `weather-binding.mjs` and the classes feature's
  * `chargen-values.mjs` assemble them. A file here never imports another book's
  * folder or `table-extractions.mjs`.
@@ -65,5 +65,25 @@ export const tableExtractions = {
   chargen: {
     pages: "JJ 387",
     tables: { variants: VARIANT_POOLS },
+  },
+  // The class builder's racial ladder the shared extractions leave out, read as
+  // the elf's and the dwarf's are (JJ 302).
+  "acks.classBuilder": {
+    tables: {
+      halflingRaw: {
+        shape: "gridRows",
+        printedPage: 302,
+        locate: "Halfling Value",
+        column: { xMin: 40, xMax: 295 },
+        labelMaxX: 100,
+        rowTol: 4,
+        minCells: 2,
+        cellColumns: [
+          { key: "label", x: 130, w: 100, row: true, pattern: "raw" },
+          { key: "cost", x: 235, w: 45, row: true, pattern: "int" },
+        ],
+        rows: ["4", "3", "2", "1", "0"].map((n) => ({ key: n, labelRe: `^${n}$` })),
+      },
+    },
   },
 };

@@ -27,7 +27,8 @@ if (!referenceComplete()) {
 
 const { doc } = await openBook(fs.readFileSync(FILES.jj));
 const readPage = (p) => pageItems(doc, p);
-const extractions = TABLE_EXTRACTIONS["acks.classBuilder"].tables;
+// The Journal's own tables; the other books' are read from their own PDFs.
+const extractions = Object.fromEntries(Object.entries(TABLE_EXTRACTIONS["acks.classBuilder"].tables).filter(([, e]) => e.book === "jj"));
 
 const raw = {};
 for (const [tableId, extraction] of Object.entries(extractions)) {

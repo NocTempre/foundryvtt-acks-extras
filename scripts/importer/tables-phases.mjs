@@ -22,6 +22,7 @@
 
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
 import { BUILDER_DOC_ID, assembleBuilderImport, applyBuilderImport } from "./builder-binding.mjs";
+import { assembleExtraBuilderImport, applyExtraRaces } from "./importing/builder-values.mjs";
 import { applyThiefLimitImport } from "./thief-limit-binding.mjs";
 import { applyTravelImport, TRAVEL_DOC_ID } from "./travel-binding.mjs";
 import { applyWeatherImport, WEATHER_DOC_ID } from "./weather-binding.mjs";
@@ -107,6 +108,8 @@ export async function assembleReadTables(docIds) {
     try {
       const assembled = await assembleBuilderImport();
       console.log(`${MODULE_ID} | class-builder tables assembled`, assembled);
+      // The magic values and races the JJ does not print, assembled over its own.
+      console.log(`${MODULE_ID} | class-builder extra values assembled`, await assembleExtraBuilderImport());
     } catch (err) {
       console.error(`${MODULE_ID} | class-builder assembly failed`, err);
       ui.notifications.warn(`${MODULE_ID} | class builder: ${err.message}`);
@@ -165,6 +168,13 @@ export async function applyReadTables(docIds, { repair = null } = {}) {
     } catch (err) {
       console.error(`${MODULE_ID} | class-builder binding failed`, err);
       ui.notifications.warn(`${MODULE_ID} | class builder: ${err.message}`);
+    }
+    // The races the JJ does not print, from the same document's raw tables.
+    try {
+      console.log(`${MODULE_ID} | class-builder extra races`, await applyExtraRaces({ repair }));
+    } catch (err) {
+      console.error(`${MODULE_ID} | class-builder extra races failed`, err);
+      ui.notifications.warn(`${MODULE_ID} | class builder races: ${err.message}`);
     }
     // The same document's armour limits on abilities, stamped after the builder
     // write so a failure in either leaves the other standing.
