@@ -1893,7 +1893,7 @@ const AX_BOOK_BANDS = Object.freeze({
     columns: Object.freeze({ even: Object.freeze([54, 324]), odd: Object.freeze([36, 306]) }),
   }),
   cat: Object.freeze({ footY: 760 }),
-  le:Object.freeze({
+  le: Object.freeze({
     topBand: 40, footY: 765, headX0: 20, rightEdge: 22,
     columns: Object.freeze({ even: Object.freeze([40, 320]), odd: Object.freeze([30, 310]) }),
   }),
@@ -2653,7 +2653,7 @@ export function axKeyLines(pd, cols) {
       const own = AX_RUNIN_KEY.exec(first.str);
       if (!own || own[0].trim() !== first.str.trim() || !second || second.alias === bodyFace) continue;
       const title = headOf(line.items.slice(1), second.alias);
-      out.push({ line, col, key: own[1].replace(/s+/g, ""), stop: own[2], head: [first, ...title], colon: closes(title), wrap: null });
+      out.push({ line, col, key: own[1].replace(/\s+/g, ""), stop: own[2], head: [first, ...title], colon: closes(title), wrap: null });
       continue;
     }
     if (!m || face === bodyFace) continue;
