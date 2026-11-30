@@ -121,11 +121,13 @@ import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { EPSILON, isFoundWater, provisionForecast, provisionOf, tidy } from "./provisions.mjs";
 import { survivalStateOf, foodDaysOf, waterDaysOf } from "./provision-day.mjs";
 import {
-  NOURISHMENT, HYDRATION, EXPOSURE, heatBurden, exposureBites,
+  NOURISHMENT, HYDRATION, EXPOSURE, heatBurden,
 } from "../lib/survival.mjs";
 import { MOVEMENT_MODES, composeMovement } from "../lib/movement-modes.mjs";
 import { flightMultiplier, FLIGHT_LOADS } from "./flight.mjs";
-import { FORAGE_KINDS, forageSpec, huntSpec, standingWaterOf } from "./foraging.mjs";
+import { FORAGE_KINDS, forageSpecsOf, huntSpec, standingWaterOf } from "./foraging.mjs";
+import { headOf } from "./camp-head.mjs";
+import { campHeadsView } from "./camp-heads-view.mjs";
 import { searchSpec, searchesAvailable } from "./searching.mjs";
 import { weatherEffects, throwPenalty, foragePenalty } from "./weather-effects.mjs";
 import { foundPointsView, hexStockView, readStock } from "./hex-stock-run.mjs";
@@ -476,6 +478,11 @@ export function buildFormationView(formation) {
   // sits beside so the camp forecast and the city board are derived once.
   view.strip = buildStripView(formation, speed, view.travel);
   view.campNight = campNightView(formation, { isGM: !!game.user?.isGM });
+  // The night rows stand beside the camp's count, at the root, so the camp's
+  // surface wherever it is drawn includes them from one place.
+  view.campHeads = view.travel.isJourney
+    ? campHeadsView(formation, travelOf(formation), { isGM: !!game.user?.isGM, gmConnected: !!game.users?.activeGM })
+    : null;
 
   const burnCite = lightCite() ?? game.i18n.localize("ACKS-FORMATION.app.lightJudgeTable");
   view.lights = formation.lights.map((light) => {
@@ -1614,21 +1621,31 @@ function buildCampView(formation, t, milesPerDay = 0, stock = null) {
   // no writer ever sets leaves this list permanently empty, which reads as a
   // party that chose no ancillary work rather than as a broken lookup.
   const slots = Array.isArray(t.day?.activities) ? t.day.activities : [];
-  const survival = actors.some((a) => hasAbility(a, /survival/i));
+  // Each forager's throw is priced on its own Survival and its head's
+  // willingness to steal (`forageSpecsOf`). The line shows the lowest modifier
+  // the order's throws carry and, where they differ, the highest (`bonusTop`);
+  // the party's one throw (`perParty`) shows its own.
+  const traits = mouths.rows.filter((r) => r.actor).map(({ member, actor }) => ({
+    survival: hasAbility(actor, /survival/i),
+    willingToSteal: headOf(t.camp.heads[member.actorId]).steal,
+  }));
   const kinds = ["food", "water", "firewood"].filter((k) => slots.includes("forage") || k === "food");
   const fx = weatherEffects(conditionsOf(t.weather), { terrain: t.ground });
   const forage = slots.includes("forage")
     ? kinds.map((kind) => {
-        const spec = forageSpec({
-          kind, terrain: t.ground, territory: t.territory, survival,
+        const { own, party } = forageSpecsOf({
+          kind, terrain: t.ground, territory: t.territory,
           standingWater: standingWaterOf(t),
           weather: foragePenalty(fx, kind),
-          willingToSteal: t.camp.steal,
-        });
+        }, traits);
+        const priced = party.ok && !party.automatic;
+        const bonuses = party.perParty || !own.length ? [party.bonus] : own.map((s) => s.bonus);
+        const spec = priced ? { ...party, bonus: Math.min(...bonuses), bonusTop: Math.max(...bonuses) } : party;
         return {
           kind,
           label: game.i18n.localize(FORAGE_KINDS[kind].label),
           ...spec,
+          varies: priced && spec.bonus !== spec.bonusTop,
           unpriced: !spec.ok,
         };
       })
@@ -1686,21 +1703,8 @@ function buildCampView(formation, t, milesPerDay = 0, stock = null) {
     // The camp's declarations. `waterAuto` is the standing-water answer the
     // rest of the record already gives (a followed river, a river pick), so the
     // Camp section can say the water is at hand without the box being ticked.
-    steal: t.camp.steal,
     water: t.camp.water,
     waterAuto: standingWaterOf({ ...t, camp: { ...t.camp, water: false } }),
-    sleepInArmour: t.camp.sleepInArmour,
-    // The weather's inputs, so the Judge can declare them and see them applied.
-    // `bites` says whether the hours cost anything today: the band runs a cold
-    // clock, the heat asks an armour save by the hour, or the sky burns. A mild
-    // day shows the control greyed rather than inviting hours that do nothing.
-    exposure: {
-      ...t.exposure,
-      band: t.weather?.temperature ?? "",
-      bites: exposureBites(t.weather?.temperature ?? "")
-        || burden.armourAt != null
-        || !!weatherEffects(conditionsOf(t.weather ?? {}), { terrain: t.ground }).sunburn,
-    },
   };
 }
 
@@ -1799,9 +1803,8 @@ export function buildTravelView(formation, { asPlayer = !game.user?.isGM } = {})
     empty: value == null,
     done: !!t.day.done?.[index],
   }));
-  // The day's own declarations: traps managed, and a night without sleep.
+  // The day's own declaration: traps managed.
   view.traps = t.day.traps;
-  view.noSleep = t.day.noSleep;
   view.hourOptions = Object.entries(HOUR_MODES).map(([value, cfg]) =>
     opt(value, game.i18n.localize(cfg.label), value === t.hour));
   // ONE lost view: the fields the episode needs and the fields the panel

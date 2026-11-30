@@ -1,6 +1,6 @@
 /* global ui */
 import { escape as esc, makeLoc } from "../lib/util.mjs";
-import { addBlank, autoArrange, getFrontage, removeBlank, setHurried, swapCells } from "./formation-model.mjs";
+import { addBlank, autoArrange, getFrontage, getMemberActor, removeBlank, setHurried, swapCells } from "./formation-model.mjs";
 import { hopRefusal, travelToPlace, whisperHop } from "./poi.mjs";
 import { nextHex, spendActivityHours } from "./journey.mjs";
 import { closeDay } from "./day-close.mjs";
@@ -8,7 +8,8 @@ import { breakCamp, campRefusal, makeCamp } from "./camp.mjs";
 import { runForageDay } from "./forage-run.mjs";
 import { runSearchHour, storedSearchAnswer } from "./search-run.mjs";
 import { surveyHex, surveyorOf } from "./hex-stock-run.mjs";
-import { rollWeatherNow, travelOf, TRAVEL_MODES } from "./travel.mjs";
+import { rollWeatherNow, setCampHeads, travelOf, TRAVEL_MODES } from "./travel.mjs";
+import { headPatchOf } from "./camp-head.mjs";
 import { arrangeFastest, setGroupMovement, undoArrangement } from "./conveyance.mjs";
 import { isMode as isMovementMode } from "../lib/movement-modes.mjs";
 import { partyPoint } from "./zones.mjs";
@@ -44,6 +45,21 @@ const loc = makeLoc("ACKS-FORMATION");
 const HEX_LABEL_MAX = 64;
 /** Longest place-token id a relayed hop carries, in characters. */
 const TOKEN_ID_MAX = 32;
+/** Longest actor id, and most heads, a relayed night answer names. */
+const ACTOR_ID_MAX = 32;
+const HEADS_MAX = 64;
+
+/**
+ * A night answer's own arguments: the heads it is for and a patch of the
+ * fields `camp-head.mjs` knows, or null for anything else.
+ * @returns {{heads: string[], patch: object}|null}
+ */
+function parseCampHead(args) {
+  if (!Array.isArray(args?.heads) || !args.heads.length || args.heads.length > HEADS_MAX) return null;
+  if (!args.heads.every((id) => typeof id === "string" && id && id.length <= ACTOR_ID_MAX)) return null;
+  const patch = headPatchOf(args.patch);
+  return patch ? { heads: [...new Set(args.heads)], patch } : null;
+}
 
 /**
  * Work the country: roll whatever hours the day board set aside for foraging
@@ -151,6 +167,25 @@ export const PARTY_PRESSES = Object.freeze({
     modes: Object.freeze([...TRAVEL_MODES]),
     async run(formation) {
       return (await breakCamp(formation.id, { dawn: true })) ? { ok: true } : { ok: false, refused: "stale" };
+    },
+  }),
+
+  // The night's answers, a head at a time (`camp-head.mjs`): the Camp section's
+  // rows and their group buttons. A head is the actor a row stands for, and the
+  // sender's ownership of it is tested here, per head, on the Judge's client:
+  // a head the sender does not own is left as it was, and a press naming none
+  // the sender owns is refused. It sets a word, so nothing is announced. A run
+  // re-reads its arguments because the Judge's seat reaches it without `parse`.
+  campHead: Object.freeze({
+    parse: (args) => parseCampHead(args),
+    modes: Object.freeze(["journey", "settlement"]),
+    async run(formation, args, { user }) {
+      const read = parseCampHead(args);
+      if (!read) return { ok: false, refused: "badPress" };
+      const owns = (id) => formation.members.some((m) => m.actorId === id && getMemberActor(m)?.testUserPermission?.(user, "OWNER"));
+      const heads = read.heads.filter((id) => user.isGM || owns(id));
+      if (!heads.length) return { ok: false, refused: "notOwner" };
+      return (await setCampHeads(formation.id, heads, read.patch)) ? { ok: true } : { ok: false, refused: "stale" };
     },
   }),
 

@@ -8,8 +8,8 @@
  * writes the body's fatigue state and the Fatigued condition, restores a
  * restful body's castings, heals the bodies of a day of rest (`rest-healing.mjs`),
  * and tells the Judge on one whispered card. It runs after the day closes, on the day's own
- * sky: `closeDay` captures the weather, camp and exposure BEFORE the end of the
- * day advances them, and passes them in. A body's fatigue is a flag on the
+ * sky: `closeDay` captures the weather, the ground and each head's answers BEFORE
+ * the end of the day advances them, and passes them in. A body's fatigue is a flag on the
  * actor, like its hunger.
  */
 import { MODULE_ID } from "./constants.mjs";
@@ -17,6 +17,7 @@ import { getMemberActor, hasAbility, memberOwnToken, realMembers } from "./forma
 import { holdsCastings, restCastings } from "../classes/casting.mjs";
 import { healRestDay, restDieCite, stashReader } from "./rest-healing.mjs";
 import { sheltered } from "./provision-day.mjs";
+import { headOf } from "./camp-head.mjs";
 import { conditionsOf } from "./weather.mjs";
 import { weatherEffects } from "./weather-effects.mjs";
 import {
@@ -114,12 +115,12 @@ async function nightCastings(member, actor, restful, seen) {
  * @param {object} today
  * @param {object} today.weather   the day's weather (`travelOf(...).weather`)
  * @param {string} today.ground    the terrain the camp stood on
- * @param {{atHeatSource?: boolean}} today.exposure
- * @param {{kind?: string, noSleep?: boolean}} today.day  the day's kind and whether the night went unslept
- * @param {{sleepInArmour?: boolean}} today.camp
+ * @param {{kind?: string}} today.day  the day's kind
+ * @param {Record<string, object>} today.heads  the night's answers by `member.actorId`
+ *   (`camp-head.mjs`): each body reads its own fire, armour and going without sleep
  * @returns {Promise<Array<object>|null>} one result per body, or null when nothing ran
  */
-export async function runRestNight(formation, { weather = {}, ground = "", exposure = {}, day = {}, camp = {} } = {}) {
+export async function runRestNight(formation, { weather = {}, ground = "", day = {}, heads = {} } = {}) {
   if (!game.user?.isGM) return null;
   const bodies = realMembers(formation ?? {}).map((member) => ({ member, actor: getMemberActor(member) })).filter((b) => b.actor);
   if (!bodies.length) return null;
@@ -132,13 +133,14 @@ export async function runRestNight(formation, { weather = {}, ground = "", expos
   const stash = stashReader(formation?.id);
   for (const { member, actor } of bodies) {
     const warm = sheltered(actor);
+    const head = headOf(heads?.[member.actorId]);
     let armour = null;
-    if (camp?.sleepInArmour) {
+    if (head.armour) {
       const roll = (await new Roll("1d20").evaluate()).total;
       armour = { stone: borneWeight6(actor) / STONE, roll };
     }
     const night = restfulNight({
-      noSleep: !!day?.noSleep, rest: fx.rest, atHeatSource: !!exposure?.atHeatSource, sheltered: warm, armour,
+      noSleep: head.noSleep, rest: fx.rest, atHeatSource: head.fire, sheltered: warm, armour,
     });
 
     const labor = hasCapability(actor, "kw:labor") || hasAbility(actor, LABOR);

@@ -117,6 +117,7 @@ import { settlementOf, reenterSettlement, carryStay, sceneStamp, HOUR_MODES } fr
 import { withHunt } from "./hunt.mjs";
 import { skyFor, skyFrom, readSkyCache, writeSkyCache, priorSky } from "./sky.mjs";
 import { runProvisionDay } from "./provision-day.mjs";
+import { headsOf, headPatchOf, withHeadPatch, withNoSleepCleared } from "./camp-head.mjs";
 import { forcedMarchBar, warnForcedMarchBarred, announceBarOverridden } from "./march-bar.mjs";
 import { isMode } from "../lib/movement-modes.mjs";
 import { FLIGHT_LOADS } from "./flight.mjs";
@@ -160,10 +161,9 @@ export function freshDay(kind = "march") {
     done: Array.from({ length: slots }, () => false),
     /** Whether the party has been asked to call this day done; a kind change resets it. */
     offered: false,
-    // The day's own declarations: how many traps the order managed, and
-    // whether the order goes without sleep tonight. Both end with the day.
+    // The day's own declaration: how many traps the order managed. It ends
+    // with the day. Going without sleep is a head's (`camp-head.mjs`).
     traps: 0,
-    noSleep: false,
   };
 }
 
@@ -190,7 +190,6 @@ export function withDayKind(day, kind) {
     next.secondsAdvanced = day.secondsAdvanced ?? 0;
     next.done = next.activities.map((_, n) => !!day.done?.[n]);
     next.traps = trapCount(day.traps);
-    next.noSleep = !!day.noSleep;
   }
   return next;
 }
@@ -464,13 +463,12 @@ function travelBase(formation) {
       ...(t.day ?? {}),
       done: (Array.isArray(t.day?.activities) ? t.day.activities : freshDay().activities).map((_, n) => !!t.day?.done?.[n]),
       traps: trapCount(t.day?.traps),
-      noSleep: !!t.day?.noSleep,
     },
-    // The camp's declarations: three yes-or-noes (the party takes what is not
-    // its own, water is at hand, the order sleeps armoured) and the search's two
-    // answers, kept so the selects re-draw what the Judge chose.
+    // The camp's declarations: water is at hand (the hex's, one throw reads
+    // it), the night's answers one head at a time (`camp-head.mjs`), and the
+    // search's two answers, kept so the selects re-draw what the Judge chose.
     camp: {
-      steal: !!t.camp?.steal, water: !!t.camp?.water, sleepInArmour: !!t.camp?.sleepInArmour,
+      water: !!t.camp?.water, heads: headsOf(t.camp?.heads),
       present: campPresent(t.camp?.present), target: campTarget(t.camp?.target),
     },
     // Traps declared on a day that did not make a whole batch, carried to the
@@ -494,13 +492,6 @@ function travelBase(formation) {
       // whole travelling day was spent flying.
       dayHours: Math.max(0, Number(t.movement?.dayHours) || 0),
       load: FLIGHT_LOADS[t.movement?.load] ? t.movement.load : "normal",
-    },
-    // How long the order stood in the weather, and whether anything was done
-    // about it; the hours are the Judge's count, never guessed.
-    exposure: {
-      hours: Math.max(0, Number(t.exposure?.hours) || 0),
-      atHeatSource: !!t.exposure?.atHeatSource,
-      wet: !!t.exposure?.wet,
     },
     settlement: settlementOf(t),
     // The arrangement as the last group press found it, for its Undo.
@@ -572,7 +563,6 @@ export function composeLogEntry(travel, { miles = null, hours = null, hexes = nu
     // The day's declarations ride the row, since End day resets the board
     // before the night's costs are resolved.
     traps: trapCount(travel.day?.traps),
-    noSleep: !!travel.day?.noSleep,
     hexesEntered: travel.day?.hexesEntered ?? 0,
     // The display half of the weather only, not the generator's working state.
     weather: {
@@ -869,6 +859,30 @@ export async function setDayKind(formationId, kind, { override = false } = {}) {
   }
   if (barred.length && result) await announceBarOverridden(result, barred);
   return result;
+}
+
+/**
+ * Lay a patch of night answers over the named heads (`camp-head.mjs`) in one
+ * write. Only a head still in the party is kept, so a head whose member left
+ * is pruned by the next press. Writes nothing when the patch names no known
+ * field or no head is in the party.
+ * @param {string} formationId
+ * @param {string[]} ids  the heads (`member.actorId`) the patch is for
+ * @param {object} patch  `{hours?, fire?, wet?, armour?, steal?, noSleep?}`
+ * @returns {Promise<boolean>} whether a write was made
+ */
+export async function setCampHeads(formationId, ids, patch) {
+  const named = headPatchOf(patch);
+  if (!named || !Array.isArray(ids)) return false;
+  let wrote = false;
+  await patchFormation(formationId, (record) => {
+    const keep = realMembers(record).map((m) => m.actorId);
+    if (!ids.some((id) => keep.includes(id))) return false;
+    const t = storedTravelOf(record);
+    record.travel = { ...t, camp: { ...t.camp, heads: withHeadPatch(t.camp.heads, ids, named, keep) } };
+    wrote = true;
+  });
+  return wrote;
 }
 
 /**
@@ -1441,15 +1455,6 @@ export async function applyTravelForm(formationId, tv = {}, { override = false, 
         load: FLIGHT_LOADS[tv.movement.load] ? tv.movement.load : "normal",
       };
     }
-    // The cold's declared inputs. Unticked checkboxes are absent from the
-    // submit, so the group is read whole or not at all.
-    if (tv.exposure) {
-      next.exposure = {
-        hours: Math.min(24, Math.max(0, Math.floor(Number(tv.exposure.hours) || 0))),
-        atHeatSource: !!tv.exposure.atHeatSource,
-        wet: !!tv.exposure.wet,
-      };
-    }
     if (typeof tv.hexLabel === "string") next.hex = { ...t.hex, label: tv.hexLabel.trim() };
     if (typeof tv.lostNote === "string") next.lost = { ...next.lost, judgeNote: tv.lostNote };
     if (SHOWN_KINDS.includes(tv.shown)) next.shown = tv.shown;
@@ -1474,17 +1479,18 @@ export async function applyTravelForm(formationId, tv = {}, { override = false, 
       // The day's declarations: written explicitly once the group is present
       // (its hidden `declared` marker makes it so), since an unticked checkbox
       // is absent from the submit; left alone otherwise.
-      if (tv.day.declared !== undefined || tv.day.traps !== undefined || tv.day.noSleep !== undefined) {
-        day = { ...day, traps: trapCount(tv.day.traps), noSleep: !!tv.day.noSleep };
+      if (tv.day.declared !== undefined || tv.day.traps !== undefined) {
+        day = { ...day, traps: trapCount(tv.day.traps) };
       }
       next.day = day;
     }
-    // The camp's declarations, read as a group. The search's two selects are
-    // the Judge's and absent from a player's submit, so each keeps its word
-    // when the group arrives without it.
+    // The camp's declarations, read as a group. The heads are never in the
+    // form (a head's controls are presses), so the stored map is carried. The
+    // search's two selects are the Judge's and absent from a player's submit,
+    // so each keeps its word when the group arrives without it.
     if (tv.camp) {
       next.camp = {
-        steal: !!tv.camp.steal, water: !!tv.camp.water, sleepInArmour: !!tv.camp.sleepInArmour,
+        water: !!tv.camp.water, heads: t.camp.heads,
         present: tv.camp.present === undefined ? campPresent(t.camp?.present) : campPresent(tv.camp.present),
         target: tv.camp.target === undefined ? campTarget(t.camp?.target) : campTarget(tv.camp.target),
       };
@@ -1771,6 +1777,9 @@ export async function endDay(formationId, { miles = null, hours = null, hexes = 
       ...t,
       dayCount: entry.day,
       day: withDayKind(null, t.day?.kind ?? "march"),
+      // The night is over: going without sleep ends with it, and every other
+      // answer stands until a head changes it.
+      camp: { ...t.camp, heads: withNoSleepCleared(t.camp.heads) },
       log: pushLog(t.log, entry, logCap()),
     };
   });

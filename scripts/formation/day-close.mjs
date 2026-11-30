@@ -25,8 +25,9 @@ const loc = makeLoc("ACKS-FORMATION");
  * offer both go through it.
  */
 export async function closeDay(formation) {
-  // The night is the closing day's: its sky, camp and kind are captured before
-  // the end of the day advances them.
+  // The night is the closing day's: its sky, kind and each head's answers are
+  // captured before the end of the day advances them (and ends the night's
+  // going without sleep).
   const t0 = travelOf(formation);
   const day = t0.day;
   const entry = await endDay(formation.id, {
@@ -39,9 +40,8 @@ export async function closeDay(formation) {
       await runRestNight(getFormation(formation.id), {
         weather: t0.weather,
         ground: t0.ground,
-        exposure: t0.exposure,
-        day: { kind: day.kind, noSleep: !!day?.noSleep },
-        camp: { sleepInArmour: !!t0.camp?.sleepInArmour },
+        day: { kind: day.kind },
+        heads: t0.camp.heads,
       });
     } catch (err) {
       console.error(`${MODULE_ID} | the night's rest failed; the day still ends`, err);

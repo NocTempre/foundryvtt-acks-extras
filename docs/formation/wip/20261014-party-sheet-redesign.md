@@ -22,26 +22,13 @@ The journey's tabs are Wilderness, Train (the Order tab in journey mode), the
 Sightings feed, the Camp tab, and the Judge tab. The Judge tab is rendered on a
 GM seat only; a player's parts list never carries it.
 
-## 2. The night: one row a head (4e)
+## 2. The night: what is left of the rows (4e)
 
-Camp time is built (DECISIONS 2026-11-28, "The camp night"): a member is
-`camped`, Make camp sleeps the party, End day is the night, Break camp closes
-nothing. Open here: the night's answers per head, shown as rows.
-
-- **The row.** After the Order tab's role chips (`formation-tab-order.hbs`,
-  `toggleRole`): at the fire, wet, in armour, and willing to steal as toggle
-  cells; hours in the open as a stepper; and what the head owes at dawn as the
-  row's last cell (red a shortfall, gold a throw owed, green rests). Gold on a
-  cell says the kit answered it.
-- **Party-wide answers.** Water at hand and the fire are the hex's and the
-  kit's answers, shown once above the grid with the traps stepper and two group
-  actions (everyone at the fire, nobody in armour).
-- **Work the country** as rows (forage, hunt, search), with the throw state and
-  the result.
-- **Store.** The toggles and hours move from the party-wide camp record to
-  `travel.camp.heads[memberId]`; water, fire and traps stay on `travel.camp`.
-  The toll reads the member's row. Which answers stay party-wide is this
-  design's split, to be confirmed against the toll's code when the slice starts.
+The rows are built on the Wilderness tab's camp section (DECISIONS 2026-11-29,
+"The night is answered one head at a time"). Open: **Work the country** as rows
+(forage, hunt, search) with the throw state and the result; the traps stepper
+beside Water at hand, which stays in the Day section until the Camp tab moves
+the rows; and gold on a cell saying the kit answered it.
 
 ## 3. The Camp tab (4e)
 
@@ -139,8 +126,8 @@ wears a burgundy chip with a clear. This lands with the feed.
   a resolve action that replaces the Work the country and Search an hour buttons
   for that box.
 - **Who selects.** Any member-owner, through the `partyForm` relay
-  (`party-form.mjs`; the day board's slots, kind, hour, declared, traps and
-  no-sleep are in its allow-list), and the Judge.
+  (`party-form.mjs`; the day board's slots, kind, hour, declared and
+  traps are in its allow-list), and the Judge.
 - **Who confirms.** Any one member-owner, or the Judge. **Confirm the day** sets
   `day.declared`, posts the plan to chat naming who pressed it, and locks the
   boxes. A later change by anyone clears the declaration and the next confirm
@@ -156,7 +143,6 @@ The open pieces, in this order. Each carries its Judge tools and its walk on
 `main` (`.claude/rules/shared-tree.md`); a feature is reported built only after
 its walk.
 
-1. **The night's rows** (section 2).
 2. **The Camp tab** (section 3). Shares `formation-tab-camp.hbs` and the part list
    with 6; serial with 1 and 6.
 4. **A player's own group** (section 5).
@@ -164,7 +150,7 @@ its walk.
 6. **Day boxes and Confirm** (section 8). Shares files with 2; serial with it.
 7. **Train groups and standing tags** (section 6).
 
-Pieces 1, 2 and 6 share files and run one after another. Piece 7 is the
+Pieces 2 and 6 share files and run one after another. Piece 7 is the
 journey's Order tab; the delve's Order tab gets the same groups with piece 4. Files by piece: `formation-view.mjs`, `formation-tab-order.hbs`,
 `formation-tab-camp.hbs`, `party-actor.mjs` (parts), `formation-actions.mjs`,
 `player-requests.mjs` (`partyForm`), `styles/formation.css`, `lang/en.json`.
@@ -187,7 +173,6 @@ Recorded when each lands; none is in effect yet.
   every result should be public to the party, the reveal step goes and the cards'
   whisper changes with it. One ruling, taken before the feed (section 7).
 - **The feed's retention**: per journey or per party, and how many entries.
-- **Which night answers stay party-wide** (section 2).
 - **Whether a group stands from delve to delve**, or is made for one, and how a
   player leaves someone out for this delve without undoing it. Ruled before
   section 5.

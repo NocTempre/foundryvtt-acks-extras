@@ -11,6 +11,7 @@ import {
   getMemberActor,
   getPartyToken,
   isHurried,
+  mouthsOf,
   realMembers,
   removeMember,
   swapCells,
@@ -617,6 +618,19 @@ export const SHARED_ACTIONS = {
   async campWakeAll() {
     const formation = gmFormation(this);
     if (formation) await wakeAll(formation.id);
+    this.render();
+  },
+
+  /**
+   * A group button of the camp's night rows: one answer written to every head
+   * this seat owns, in one press. The relay tests the ownership again per head.
+   */
+  async campHeads(_event, target) {
+    const formation = this.formation;
+    const patch = CAMP_HEAD_SETS[target?.dataset?.set];
+    if (!formation || !patch || !seatOwnsMember(formation)) return;
+    const heads = mouthsOf(formation).rows.filter((r) => r.actor?.isOwner && r.bodies > 0).map((r) => r.member.actorId);
+    if (heads.length) await requestPartyPress(formation, "campHead", { heads, patch });
     this.render();
   },
 
@@ -1635,6 +1649,44 @@ export function bindCampRungs(app) {
       const actor = realMembers(formation).map(getMemberActor).find((a) => a?.id === actorId);
       if (actor?.isOwner) await setBodyRung(actor, select.dataset.ladder, select.value);
       else if (actor) ui.notifications.warn(loc("camp.without.notOwner", { name: actor.name }));
+      app.render?.();
+    });
+  }
+}
+
+/** What each group button of the camp's night rows writes to every head the seat owns. */
+const CAMP_HEAD_SETS = Object.freeze({
+  fire: Object.freeze({ fire: true }),
+  dry: Object.freeze({ wet: false }),
+  armourOff: Object.freeze({ armour: false }),
+});
+
+/** The night rows' controls already carrying a listener, so a re-render of a part that kept its element does not stack a second. */
+const headBound = new WeakSet();
+
+/**
+ * Bind each control of the camp's night rows: a change writes that head's one
+ * answer through the `campHead` press (the Judge's seat runs it directly, any
+ * other relays it and the Judge's client tests the seat's ownership of the
+ * head). The control is a staging pick, so its change is no form submit, and
+ * it is spent before the write so the redraw shows what was stored; a refusal
+ * is said as a warning and the redraw puts the stored answer back.
+ */
+export function bindCampHeads(app) {
+  for (const input of app.element?.querySelectorAll?.("[data-head-for]") ?? []) {
+    if (headBound.has(input)) continue;
+    headBound.add(input);
+    input.addEventListener("change", async () => {
+      const formation = app.formation;
+      const { headFor: head, headField: field } = input.dataset;
+      if (!formation || !head || !field) return;
+      spendPicks(app.element, [input.dataset.pick]);
+      const value = input.type === "checkbox" ? input.checked : Number(input.value);
+      if (typeof value === "number" && Number.isNaN(value)) {
+        app.render?.();
+        return;
+      }
+      await requestPartyPress(formation, "campHead", { heads: [head], patch: { [field]: value } });
       app.render?.();
     });
   }

@@ -1,6 +1,6 @@
 /* global game, foundry, document, CSS, Hooks */
 import { MODULE_ID, PANEL_FLAG, PARTY_TYPE } from "./constants.mjs";
-import { SHARED_ACTIONS, bindCampRungs, bindCrossingLead, bindCrossingPace, bindCrossingRescuer, bindMemberDrop, onChangeForm } from "./formation-actions.mjs";
+import { SHARED_ACTIONS, bindCampHeads, bindCampRungs, bindCrossingLead, bindCrossingPace, bindCrossingRescuer, bindMemberDrop, onChangeForm } from "./formation-actions.mjs";
 import { treeTotals } from "../lib/group-logic.mjs";
 import { stackTip } from "./order-tips.mjs";
 import { cellBodies, getFormations, getMemberActor, isStackMember, memberHp, partyHeadcount, realMembers } from "./formation-model.mjs";
@@ -230,7 +230,7 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
     mode: {
       template: `${T}/${MODE_TEMPLATES.journey}`,
       templates: [
-        `${T}/formation-strip.hbs`, `${T}/formation-camp-night.hbs`, `${T}/formation-player-actions.hbs`, `${T}/formation-crossing.hbs`, `${T}/formation-country.hbs`, `${T}/formation-country-card.hbs`,
+        `${T}/formation-strip.hbs`, `${T}/formation-camp-night.hbs`, `${T}/formation-camp-heads.hbs`, `${T}/formation-player-actions.hbs`, `${T}/formation-crossing.hbs`, `${T}/formation-country.hbs`, `${T}/formation-country-card.hbs`,
       ],
       scrollable: [""],
     },
@@ -583,6 +583,7 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
       ["pace", () => bindCrossingPace(this)],
       ["lead", () => bindCrossingLead(this)],
       ["rungs", () => bindCampRungs(this)],
+      ["heads", () => bindCampHeads(this)],
       ["lightcast", () => bindLightCast(this)],
       ["stacks", () => this.#markStacks(context)],
       ["plates", () => this.#paintPlates(context)],

@@ -371,10 +371,6 @@
       <label data-tooltip="{{localize 'ACKS-FORMATION.travel.day.trapsHint'}}">{{localize "ACKS-FORMATION.travel.day.trapsLabel"}}
         <input type="number" min="0" step="1" name="travel.day.traps" value="{{travel.traps}}">
       </label>
-      <label class="checkbox" data-tooltip="{{localize 'ACKS-FORMATION.travel.day.noSleepHint'}}">
-        <input type="checkbox" name="travel.day.noSleep" {{checked travel.noSleep}}>
-        {{localize "ACKS-FORMATION.travel.day.noSleep"}}
-      </label>
     </div>
     {{#if travel.winding}}
     <p class="hint acks-extras-formation-travel-winding"
@@ -476,44 +472,7 @@
       </div>
       {{/if}}
 
-      {{#if seat.ownsMember}}
-      <p class="acks-extras-formation-camp-exposure">
-        <label>
-          {{localize "ACKS-FORMATION.camp.exposureHours"}}
-          <input type="number" min="0" max="24" step="1"
-                 name="travel.exposure.hours" value="{{travel.camp.exposure.hours}}"
-                 {{#unless travel.camp.exposure.bites}}disabled{{/unless}}
-                 data-tooltip="{{localize 'ACKS-FORMATION.camp.exposureHoursHint'}}">
-        </label>
-        <label>
-          <input type="checkbox" name="travel.exposure.atHeatSource"
-                 {{#if travel.camp.exposure.atHeatSource}}checked{{/if}}>
-          {{localize "ACKS-FORMATION.camp.atHeatSource"}}
-        </label>
-        <label>
-          <input type="checkbox" name="travel.exposure.wet"
-                 {{#if travel.camp.exposure.wet}}checked{{/if}}>
-          {{localize "ACKS-FORMATION.camp.wet"}}
-        </label>
-      </p>
-
-      <p class="acks-extras-formation-camp-declarations">
-        <input type="hidden" name="travel.camp.declared" value="1">
-        <label class="checkbox" data-tooltip="{{localize 'ACKS-FORMATION.travel.camp.stealHint'}}">
-          <input type="checkbox" name="travel.camp.steal" {{checked travel.camp.steal}}>
-          {{localize "ACKS-FORMATION.travel.camp.steal"}}
-        </label>
-        <label class="checkbox" data-tooltip="{{localize 'ACKS-FORMATION.travel.camp.waterHint'}}">
-          <input type="checkbox" name="travel.camp.water" {{checked travel.camp.water}}>
-          {{localize "ACKS-FORMATION.travel.camp.water"}}
-        </label>
-        {{#if travel.camp.waterAuto}}<span class="hint">{{localize "ACKS-FORMATION.travel.camp.waterAuto"}}</span>{{/if}}
-        <label class="checkbox" data-tooltip="{{localize 'ACKS-FORMATION.travel.camp.sleepInArmourHint'}}">
-          <input type="checkbox" name="travel.camp.sleepInArmour" {{checked travel.camp.sleepInArmour}}>
-          {{localize "ACKS-FORMATION.travel.camp.sleepInArmour"}}
-        </label>
-      </p>
-      {{/if}}
+      {{> "modules/acks-extras/templates/formation/formation-camp-heads.hbs"}}
 
       {{#if isGM}}
       {{#each travel.camp.forage}}
@@ -521,7 +480,7 @@
         {{label}}:
         {{#if unpriced}}<span class="hint"></span>
         {{else if automatic}}<span>{{localize "ACKS-FORMATION.camp.automatic"}}</span>
-        {{else}}<span>{{localize "ACKS-FORMATION.camp.throw" target=target modifier=bonus}}</span>{{/if}}
+        {{else}}<span>{{localize "ACKS-FORMATION.camp.throw" target=target modifier=bonus}}</span>{{#if varies}} <span class="hint">{{localize "ACKS-FORMATION.camp.throwVaries" modifier=bonusTop}}</span>{{/if}}{{/if}}
       </p>
       {{/each}}
       {{#if travel.camp.hunt}}

@@ -4309,18 +4309,12 @@
         "forced": "Forced march",
         "camp": "Camp",
         "trapsLabel": "Traps managed",
-        "trapsHint": "Traps set or checked today; the day owes an encounter throw per batch.",
-        "noSleep": "No sleep tonight",
-        "noSleepHint": "The order does not take its rest; End day counts it."
+        "trapsHint": "Traps set or checked today; the day owes an encounter throw per batch."
       },
       "camp": {
-        "steal": "Willing to steal",
-        "stealHint": "Lifts the settled-country foraging penalty.",
         "water": "Water at hand",
         "waterHint": "A river or lake beside the camp: water is taken without a throw.",
-        "waterAuto": "Water is already at hand here.",
-        "sleepInArmour": "Sleeping in armour",
-        "sleepInArmourHint": "Each sleeper throws against their encumbrance for a restful night."
+        "waterAuto": "Water is already at hand here."
       },
       "activity": {
         "travel": "Travel (an hour)",
@@ -5029,10 +5023,6 @@
       "automatic": "Found without a throw here.",
       "thirsty": "the heat is drinking it faster",
       "thirstyHint": "Today's weather raises the water need per person, so the days of water shown are fewer (RR 277–279).",
-      "exposureHours": "Hours in the weather",
-      "exposureHoursHint": "Hours the order stood unprotected today. A member carrying weather clothing counts as sheltered (RR 277–279).",
-      "atHeatSource": "At a fire",
-      "wet": "Got wet",
       "tip": {
         "head": "{kind}: {figure} days, from {pooled} person-days across {mouths} in the order",
         "sized": "{member}: {item} ×{units} · {perUnit} days each, {source}",
@@ -13684,5 +13674,31 @@
   "ACKS-FORMATION.hexStock.player.none": "No point found in this hex.",
   "ACKS-FORMATION.hexStock.player.open": "Open",
   "ACKS-FORMATION.hexStock.player.search": "Search this hex (1 hour)",
-  "ACKS-FORMATION.hexStock.player.survey": "Survey"
+  "ACKS-FORMATION.hexStock.player.survey": "Survey",
+  "ACKS-FORMATION.camp.heads.title": "The night",
+  "ACKS-FORMATION.camp.heads.yours": "Yours:",
+  "ACKS-FORMATION.camp.heads.everyoneFire": "Everyone at the fire",
+  "ACKS-FORMATION.camp.heads.everyoneDry": "Everyone dry",
+  "ACKS-FORMATION.camp.heads.armourOff": "Armour off",
+  "ACKS-FORMATION.camp.heads.col.name": "Name",
+  "ACKS-FORMATION.camp.heads.col.hours": "Hours in the open",
+  "ACKS-FORMATION.camp.heads.col.fire": "At the fire",
+  "ACKS-FORMATION.camp.heads.col.wet": "Wet",
+  "ACKS-FORMATION.camp.heads.col.armour": "Sleeps in armour",
+  "ACKS-FORMATION.camp.heads.col.noSleep": "Without sleep",
+  "ACKS-FORMATION.camp.heads.col.steal": "Steals while foraging",
+  "ACKS-FORMATION.camp.heads.col.dawn": "Dawn",
+  "ACKS-FORMATION.camp.heads.of.hours": "Hours in the open, {name}",
+  "ACKS-FORMATION.camp.heads.of.fire": "At the fire, {name}",
+  "ACKS-FORMATION.camp.heads.of.wet": "Wet, {name}",
+  "ACKS-FORMATION.camp.heads.of.armour": "Sleeps in armour, {name}",
+  "ACKS-FORMATION.camp.heads.of.noSleep": "Without sleep, {name}",
+  "ACKS-FORMATION.camp.heads.of.steal": "Steals while foraging, {name}",
+  "ACKS-FORMATION.camp.heads.yes": "yes",
+  "ACKS-FORMATION.camp.heads.no": "no",
+  "ACKS-FORMATION.camp.heads.hoursTip": "Hours this body stood unprotected today (RR 277-279).",
+  "ACKS-FORMATION.camp.heads.dawn.owed": "throw owed",
+  "ACKS-FORMATION.camp.heads.dawn.carrying": "{stone} stone carried",
+  "ACKS-FORMATION.camp.heads.hint": "A seat changes the rows it owns; the Judge changes all. Without sleep clears at End day and the rest stay until changed. Work the country reads Steals per head.",
+  "ACKS-FORMATION.camp.throwVaries": "up to {modifier} by head"
 }

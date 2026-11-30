@@ -29,6 +29,7 @@ import {
 } from "../lib/survival.mjs";
 import { shelterOf } from "./shelter.mjs";
 import { travelOf } from "./travel.mjs";
+import { headOf } from "./camp-head.mjs";
 import { conditionsOf } from "./weather.mjs";
 import { weatherEffects } from "./weather-effects.mjs";
 import { hasCapability } from "../lib/capabilities.mjs";
@@ -318,7 +319,7 @@ async function walkExposure(state, { hours, band, protectedFrom, atHeatSource, w
  * it, and what it cost. Nothing is written when there is nobody to feed.
  *
  * @returns {Promise<object|null>} `{report, weatherRuns, short, food, water,
- *   pooled, spent: {food, water}, exposure}`; `spent` is the days drawn, and
+ *   pooled, spent: {food, water}, exposure: {band}}`; `spent` is the days drawn, and
  *   each report row's `spent` is `{food: {days, from}, water: {days, from}}`,
  *   `from` listing `{name, owner, days}`. A row's `held` is `{food?, water?}`,
  *   the unsized items named, where a ladder was held.
@@ -376,10 +377,9 @@ export async function runProvisionDay(formation) {
   const die = thirstDie();
   const cold = coldDie();
 
-  // The exposure hours are declared, not inferred from the march.
+  // The exposure hours are declared, not inferred from the march: each row's
+  // own, with its fire and its wet (`camp-head.mjs`), read per body below.
   const band = travel.weather?.temperature ?? "";
-  const exposure = travel.exposure ?? { hours: 0, atHeatSource: false, wet: false };
-  const hours = Math.min(24, Math.max(0, Math.floor(Number(exposure.hours) || 0)));
 
   // Disease runs are the party's weather, advanced once for the day; a run
   // that comes due is thrown per member.
@@ -396,6 +396,8 @@ export async function runProvisionDay(formation) {
   for (const [i, actor] of actors.entries()) {
     // A row of no bodies eats nothing, so no ladder or toll is walked for it.
     if (!bodies[i]) continue;
+    const head = headOf(travel.camp.heads[rows[i].member.actorId]);
+    const hours = head.hours;
     const meal = meals[i];
     const before = survivalOf(actor.getFlag(MODULE_ID, SURVIVAL_FLAG) ?? freshSurvival());
     const thirstRoll = die ? (await new Roll(die).evaluate()).total : null;
@@ -425,8 +427,8 @@ export async function runProvisionDay(formation) {
         hours,
         band,
         protectedFrom: warm,
-        atHeatSource: !!exposure.atHeatSource,
-        wet: !!exposure.wet,
+        atHeatSource: head.fire,
+        wet: head.wet,
         die: cold,
       });
       state = chill.state;
@@ -481,7 +483,7 @@ export async function runProvisionDay(formation) {
     water: day.water,
     pooled: { food, water },
     spent: { food: sum(foodDrawn), water: sum(waterDrawn) },
-    exposure: { hours, band, atHeatSource: !!exposure.atHeatSource, wet: !!exposure.wet },
+    exposure: { band },
   };
 }
 

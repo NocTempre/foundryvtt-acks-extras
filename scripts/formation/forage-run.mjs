@@ -11,7 +11,8 @@ import { inGoodsTurn } from "../lib/goods-turn.mjs";
 import { figureOf, tidy } from "./provisions.mjs";
 import { getMemberActor, realMembers, hasAbility, mouthsOf } from "./formation-model.mjs";
 import { travelOf } from "./travel.mjs";
-import { forageSpec, huntSpec, forageYield, partyThrows, standingWaterOf, FORAGE_KINDS } from "./foraging.mjs";
+import { forageSpecsOf, huntSpec, forageYield, partyThrows, standingWaterOf, FORAGE_KINDS } from "./foraging.mjs";
+import { headOf } from "./camp-head.mjs";
 import { conditionsOf } from "./weather.mjs";
 import { weatherEffects, foragePenalty } from "./weather-effects.mjs";
 
@@ -75,15 +76,21 @@ async function depositNow(actor, kind, days) {
 
 /**
  * Work the country for one day. Water is thrown for the party once; food
- * and firewood are each forager's own attempt; hunting is its own throw
- * again.
+ * and firewood are each forager's own attempt, priced on that forager's own
+ * Survival and willingness to steal; hunting is its own throw again.
  */
 export async function runForageDay(formation, { kinds = ["food"], hunting = false } = {}) {
   if (!game.user?.isGM) return null;
   const t = travelOf(formation);
-  const actors = realMembers(formation).map(getMemberActor).filter(Boolean);
+  const foragers = realMembers(formation).map((member) => ({ member, actor: getMemberActor(member) })).filter((f) => f.actor);
+  const actors = foragers.map((f) => f.actor);
   if (!actors.length) return null;
-  const survival = actors.some((a) => hasAbility(a, /survival/i));
+  // Each throw is priced on its own thrower: that actor's Survival and that
+  // head's willingness to steal (`camp-head.mjs`).
+  const traits = foragers.map(({ member, actor }) => ({
+    survival: hasAbility(actor, /survival/i),
+    willingToSteal: headOf(t.camp.heads[member.actorId]).steal,
+  }));
   const fx = weatherEffects(conditionsOf(t.weather), { terrain: t.ground });
   const standingWater = standingWaterOf(t);
 
@@ -91,11 +98,9 @@ export async function runForageDay(formation, { kinds = ["food"], hunting = fals
 
   for (const kind of kinds) {
     if (!FORAGE_KINDS[kind]) continue;
-    const spec = forageSpec({
-      kind, terrain: t.ground, territory: t.territory, survival, standingWater,
-      weather: foragePenalty(fx, kind),
-      willingToSteal: t.camp.steal,
-    });
+    const { own, party: spec } = forageSpecsOf({
+      kind, terrain: t.ground, territory: t.territory, standingWater, weather: foragePenalty(fx, kind),
+    }, traits);
     if (!spec.ok) { results.push({ kind, unpriced: spec.missing ?? true }); continue; }
 
     const yielded = forageYield(kind);
@@ -122,8 +127,8 @@ export async function runForageDay(formation, { kinds = ["food"], hunting = fals
       results.push({ kind, throws, found, unit, perParty: true });
     } else {
       let found = 0;
-      for (const actor of actors) {
-        const r = await throwAgainst(spec.target, spec.bonus);
+      for (const [n, actor] of actors.entries()) {
+        const r = await throwAgainst(own[n].target, own[n].bonus);
         if (!r.beat || !yielded) continue;
         found += perThrow;
         await deposit(actor, kind, perThrow);

@@ -380,8 +380,9 @@ march, or a day in camp), the **ancillary hours** you give to travel,
 foraging, hunting, searching or rest (how many a day kind leaves you is an
 imported figure), and
 the hour's own word, the world clock's or yours. An hour given to travel adds
-an hour to the day's march. The Day section also takes two declarations of your
-own: how many **traps** the order managed today, and **No sleep tonight**.
+an hour to the day's march. The Day section also takes a declaration of your own:
+how many **traps** the order managed today. The night's answers are the Camp
+section's rows, below.
 
 The sky's season is read from the world calendar where it can be: the
 **Calendar seasons** setting, in Game Settings, lists the generator's
@@ -504,23 +505,31 @@ seat that owns a member gets a menu for each rung and can set it by hand; any
 other seat reads the word. A rung set by hand wears a small *set by hand* mark,
 and the next **End day** that steps that ladder goes on from the rung set and
 takes the mark off. Hunger does not step down on short commons, only when the
-body is fed, so a hunger rung set high stays until then. Hours in the weather
+body is fed, so a hunger rung set high stays until then. Exposure
 and Constitution lost show at the end of each member's row. (Actors sidebar tab
 → a party actor → its sheet → **Wilderness** tab → **Camp** section → **Going
 without**.)
 
-**Hours in the weather** is yours to set. A marching day is not automatically a
-day spent unprotected, so the module does not assume one: say how long the
-order actually stood in it, tick **At a fire** if they had one, and tick **Got
-wet** if they did. The module reads each member's kit for shelter. The same
-hours count under a burning sun and for armour worn in the heat. In mild
-weather the field is greyed, because there is nothing to count.
-
-Three more declarations sit in the section. **Willing to steal** is your word
-for foraging settled country. **Water at hand** is your word that water needs
-no throw; following a river says so by itself. **Sleeping in armour** has each
-sleeper throw, and the night's rest card says who slept badly and how many
-rounds each needs to don their kit.
+**The night** is one row a head, under the Going without table. A marching day
+is not automatically a day spent unprotected, so the module does not assume
+one: for each head, say the **Hours in the open**, tick **At the fire** if they
+had one, **Wet** if they got wet, **Sleeps in armour** if they kept it on,
+**Without sleep** if the night went unslept, and **Steals while foraging**
+for foraging settled country. The module reads each member's kit for shelter.
+The same hours count under a burning sun and for armour worn in the heat; in
+mild weather the hours field is greyed, because there is nothing to count. The
+**Dawn** cell reads what End day will ask of that head, and a Judge's seat
+sees what a throw owed is against. A seat changes the rows it owns and reads
+the others as text; the Judge changes all. **Everyone at the fire**,
+**Everyone dry** and **Armour off** write the rows the seat owns in one press.
+A stack is one row. **Without sleep** clears at **End day** and the rest stay
+until changed; **Work the country** prices each forager on that head's own
+Steals and the forager's own Survival. **Water at hand** stays above the rows,
+the party's word that water needs no throw; following a river says so by
+itself. **Sleeps in armour** has each such sleeper throw, and the night's rest
+card says who slept badly and how many rounds each needs to don their kit.
+(Actors sidebar tab → a party actor → its sheet → **Wilderness** tab →
+**Camp** section → **The night**.)
 
 **Work the country**, at the head of the Wilderness tab, rolls whatever the
 day's hours were spent on: foraging for

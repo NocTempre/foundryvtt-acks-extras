@@ -3966,6 +3966,55 @@
   color: var(--acks-danger-ink);
 }
 
+/* The night's rows: one row a head. The table scrolls sideways inside its own
+   wrapper, so a narrow window keeps every column reachable. */
+.acks-extras-formation-camp-heads {
+  margin: 0 0 var(--acks-sp-3);
+  font-size: var(--acks-fs-label);
+}
+
+.acks-extras-formation-camp-heads-party,
+.acks-extras-formation-camp-heads-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--acks-sp-2);
+  margin: var(--acks-sp-1) 0;
+}
+
+.acks-extras-formation-camp-heads-scroll {
+  overflow-x: auto;
+}
+
+.acks-extras-formation-camp-heads-table {
+  width: 100%;
+  margin: var(--acks-sp-1) 0;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.acks-extras-formation-camp-heads-table th,
+.acks-extras-formation-camp-heads-table td {
+  padding: var(--acks-sp-1) var(--acks-sp-2) var(--acks-sp-1) 0;
+  vertical-align: middle;
+}
+
+.acks-extras-formation-camp-heads-hours {
+  width: 4em;
+}
+
+.acks-extras-formation-camp-heads-dawn.is-restless {
+  color: var(--acks-danger-ink);
+}
+
+.acks-extras-formation-camp-heads-dawn.is-owed {
+  color: var(--acks-warning-ink);
+}
+
+.acks-extras-formation-camp-heads-dawn.is-rested {
+  color: var(--acks-success-ink);
+}
+
 .acks-extras-formation-camp-without-table {
   width: 100%;
   margin: var(--acks-sp-1) 0;

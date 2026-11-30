@@ -82,6 +82,24 @@ export function forageSpec({
 }
 
 /**
+ * The specs of one kind for an order of foragers, each throw priced on what
+ * its own thrower holds: that forager's Survival and that head's willingness
+ * to steal. The party's one throw (`party`, read where `perParty` is set) has
+ * no single thrower, so it takes the order's best: Survival if any forager
+ * holds it, willing if any head is.
+ * @param {object} common  `forageSpec`'s inputs other than the two per-forager ones
+ * @param {{survival?: boolean, willingToSteal?: boolean}[]} foragers
+ * @returns {{own: object[], party: object}} `own` is in `foragers`' order
+ */
+export function forageSpecsOf(common, foragers = []) {
+  const price = (survival, willingToSteal) => forageSpec({ ...common, survival, willingToSteal });
+  return {
+    own: foragers.map((f) => price(!!f.survival, !!f.willingToSteal)),
+    party: price(foragers.some((f) => f.survival), foragers.some((f) => f.willingToSteal)),
+  };
+}
+
+/**
  * How many throws the order gets for a party-wide forage.
  *
  * Water is one throw per group, and an order larger than a group throws again

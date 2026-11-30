@@ -226,17 +226,20 @@ function makeFormation(members, travel = {}) {
     name: "The Company",
     members: members.map((a) => ({ actorId: a.id, roles: [] })),
     travel: {
-      mode: "journey", ground: "grassland", exposure: { hours: 0, atHeatSource: false, wet: false }, ...travel,
+      mode: "journey", ground: "grassland", ...travel,
     },
   };
   return id;
 }
 
-const setSky = (id, weather, exposure = {}) => {
-  const t = settings.formations[id].travel;
-  t.weather = weather;
-  t.exposure = { hours: 0, atHeatSource: false, wet: false, ...exposure };
+// The sky, and one answer (`hours`, `fire`, `wet`) written to every head the party holds.
+const setSky = (id, weather, answers = {}) => {
+  const record = settings.formations[id];
+  record.travel.weather = weather;
+  record.travel.camp = { heads: Object.fromEntries(record.members.map((m) => [m.actorId, { hours: 0, fire: false, wet: false, ...answers }])) };
 };
+// Every head the party holds, going without sleep.
+const unslept = (id) => Object.fromEntries(settings.formations[id].members.map((m) => [m.actorId, { noSleep: true }]));
 const tollCards = () => chat.filter((m) => m.content?.includes("ACKS-FORMATION.toll.title"));
 const restCards = () => chat.filter((m) => m.content?.includes("ACKS-FORMATION.rest.title"));
 const memberOf = (day, actor) => day.report.find((r) => r.actorId === actor.id);
@@ -414,7 +417,7 @@ await ok("the cold marks a hypothermic body that fails its save, and a run of da
 await ok("a body that is not hypothermic does not roll for frostbite", async () => {
   const a = makeActor("Warm", { items: [CLOAK()] });
   const id = makeFormation([a]);
-  setSky(id, { temperature: "cold", precipitation: "overcast" }, { hours: 4, atHeatSource: true });
+  setSky(id, { temperature: "cold", precipitation: "overcast" }, { hours: 4, fire: true });
   const day = await runProvisionDay(getFormation(id));
   assert.equal(memberOf(day, a).frostbite, undefined);
   assert.equal(a.has("frostbitten"), false);
@@ -445,7 +448,7 @@ await ok("a restful night under a quiet sky writes the ladder and posts one card
   const a = makeActor("Sleeper");
   const id = makeFormation([a]);
   const cards = chat.length;
-  const rows = await runRestNight(getFormation(id), { weather: CLEAR, ground: "grassland", day: { kind: "march" }, camp: {} });
+  const rows = await runRestNight(getFormation(id), { weather: CLEAR, ground: "grassland", day: { kind: "march" } });
   assert.equal(rows.length, 1);
   assert.equal(rows[0].restful, true);
   assert.deepEqual(fatigueOfActor(a), { activityDays: 1, sleeplessDays: 0, forcedDays: 0 });
@@ -459,7 +462,7 @@ await ok("a cold sky is answered by a fire or by clothing, and a night unanswere
   const cloaked = makeActor("Cloaked", { items: [CLOAK()] });
   const id = makeFormation([bare, cloaked]);
   const night = await runRestNight(getFormation(id), {
-    weather: COLD, ground: "grassland", exposure: { atHeatSource: false }, day: { kind: "march" }, camp: {},
+    weather: COLD, ground: "grassland", day: { kind: "march" }, heads: {},
   });
   const byName = Object.fromEntries(night.map((r) => [r.name, r]));
   assert.deepEqual([byName.Bare.restful, byName.Bare.nightReasons], [false, ["cold"]]);
@@ -468,15 +471,15 @@ await ok("a cold sky is answered by a fire or by clothing, and a night unanswere
   assert.equal(fatigueOfActor(cloaked).sleeplessDays, 0);
 
   const fire = await runRestNight(getFormation(id), {
-    weather: COLD, ground: "grassland", exposure: { atHeatSource: true }, day: { kind: "march" }, camp: {},
+    weather: COLD, ground: "grassland", day: { kind: "march" }, heads: { [bare.id]: { fire: true } },
   });
   assert.equal(fire.every((r) => r.restful), true, "a fire answers it for the bare body too");
 });
 
-await ok("a Judge's unslept night is not restful for anyone", async () => {
+await ok("a head's unslept night is not restful for that body", async () => {
   const a = makeActor("Awake", { items: [CLOAK()] });
   const id = makeFormation([a]);
-  const [row] = await runRestNight(getFormation(id), { weather: CLEAR, day: { kind: "march", noSleep: true }, camp: {} });
+  const [row] = await runRestNight(getFormation(id), { weather: CLEAR, day: { kind: "march" }, heads: { [a.id]: { noSleep: true } } });
   assert.deepEqual([row.restful, row.nightReasons], [false, ["noSleep"]]);
 });
 
@@ -486,7 +489,8 @@ await ok("sleeping in armour throws a d20 against the kit's weight, and the card
   const id = makeFormation([heavy, light]);
   rig("1d20", 4, 18);
   const rows = await runRestNight(getFormation(id), {
-    weather: CLEAR, ground: "grassland", day: { kind: "march" }, camp: { sleepInArmour: true },
+    weather: CLEAR, ground: "grassland", day: { kind: "march" },
+    heads: { [heavy.id]: { armour: true }, [light.id]: { armour: true } },
   });
   const [h, l] = rows;
   assert.deepEqual([h.restful, h.nightReasons, h.armour.stone, h.armour.roll, h.armour.donRounds], [false, ["armour"], 10, 4, 30]);
@@ -500,7 +504,7 @@ await ok("without sleeping in armour no die is thrown", async () => {
   const a = makeActor("Unarmoured", { items: [PACK(10)] });
   const id = makeFormation([a]);
   const before = rollLog.length;
-  const [row] = await runRestNight(getFormation(id), { weather: CLEAR, day: { kind: "march" }, camp: { sleepInArmour: false } });
+  const [row] = await runRestNight(getFormation(id), { weather: CLEAR, day: { kind: "march" }, heads: { [a.id]: { armour: false } } });
   assert.equal(rollLog.length, before);
   assert.equal(row.armour, null);
 });
@@ -509,7 +513,7 @@ await ok("sleepless nights tire a body on the imported count and Endurance buys 
   const plain = makeActor("Plain");
   const hardy = makeActor("Hardy", { items: [ability("Endurance")] });
   const id = makeFormation([plain, hardy]);
-  const sleepless = { weather: CLEAR, ground: "grassland", day: { kind: "camp", noSleep: true }, camp: {} };
+  const sleepless = { weather: CLEAR, ground: "grassland", day: { kind: "camp" }, heads: unslept(id) };
 
   await runRestNight(getFormation(id), sleepless);
   assert.equal(conditionStacksOf(plain, "fatigued"), 0, "one night is under the count");
@@ -527,7 +531,7 @@ await ok("an Endurance body gains a night per point of Constitution bonus, and a
   const strong = makeActor("Strong", { items: [ability("Endurance")], con: 2 });
   const labourer = makeActor("Labourer", { items: [ability("Endurance"), ability("Labor")], con: 2 });
   const id = makeFormation([strong, labourer]);
-  const night = { weather: CLEAR, ground: "grassland", day: { kind: "camp", noSleep: true }, camp: {} };
+  const night = { weather: CLEAR, ground: "grassland", day: { kind: "camp" }, heads: unslept(id) };
   // The count is 2 nights; Endurance with a bonus of 2 adds 3, a labourer's extra makes it 4.
   for (let i = 0; i < 4; i++) await runRestNight(getFormation(id), night);
   assert.equal(conditionStacksOf(strong, "fatigued"), 0, "four nights are inside the count of five");
@@ -545,7 +549,7 @@ await ok("a monster's Endurance counts the Constitution a Judge entered, by the 
     const scored = makeActor("Scored", { type: "monster", items: [ability("Endurance")], entered: { con: 14 } });
     const blank = makeActor("Blank", { type: "monster", items: [ability("Endurance")], con: 2 });
     const id = makeFormation([scored, blank]);
-    const night = { weather: CLEAR, ground: "grassland", day: { kind: "camp", noSleep: true }, camp: {} };
+    const night = { weather: CLEAR, ground: "grassland", day: { kind: "camp" }, heads: unslept(id) };
     // As a character with a bonus of 2: the count is 2 nights and Endurance adds 3.
     for (let i = 0; i < 4; i++) await runRestNight(getFormation(id), night);
     assert.equal(conditionStacksOf(scored, "fatigued"), 0, "four nights are inside the count of five");
@@ -560,14 +564,14 @@ await ok("a monster's Endurance counts the Constitution a Judge entered, by the 
 await ok("a forced march tires everyone, a labourer included, and a rest day with a restful night cures it", async () => {
   const worker = makeActor("Worker", { items: [ability("Labor")] });
   const id = makeFormation([worker]);
-  await runRestNight(getFormation(id), { weather: CLEAR, day: { kind: "forced" }, camp: {} });
+  await runRestNight(getFormation(id), { weather: CLEAR, day: { kind: "forced" } });
   assert.equal(conditionStacksOf(worker, "fatigued"), 1);
 
-  const march = await runRestNight(getFormation(id), { weather: CLEAR, day: { kind: "march" }, camp: {} });
+  const march = await runRestNight(getFormation(id), { weather: CLEAR, day: { kind: "march" } });
   assert.equal(conditionStacksOf(worker, "fatigued"), 2);
   assert.deepEqual(march[0].reasons, ["lingers"]);
 
-  const camp = await runRestNight(getFormation(id), { weather: CLEAR, day: { kind: "camp" }, camp: {} });
+  const camp = await runRestNight(getFormation(id), { weather: CLEAR, day: { kind: "camp" } });
   assert.equal(conditionStacksOf(worker, "fatigued"), 0, "ended");
   assert.deepEqual(camp[0].reasons, ["rested"]);
   assert.equal(worker.has("fatigued"), false, "and the condition is lifted from the token");
@@ -578,7 +582,7 @@ await ok("an unimported fatigue table tires nobody and the card says nothing of 
   unregisterTable(SURVIVAL_DOC);
   const a = makeActor("Untimed");
   const id = makeFormation([a]);
-  await runRestNight(getFormation(id), { weather: CLEAR, day: { kind: "forced", noSleep: true }, camp: {} });
+  await runRestNight(getFormation(id), { weather: CLEAR, day: { kind: "forced" }, heads: unslept(id) });
   assert.equal(conditionStacksOf(a, "fatigued"), 0);
   assert.doesNotMatch(restCards().at(-1).content, /rest\.unpriced/);
   registerTable(SURVIVAL, { priority: PRIORITY.WORLD, source: "test" });
@@ -589,9 +593,9 @@ await ok("only a Judge runs the night, and an empty order has none", async () =>
   const id = makeFormation([a]);
   const cards = chat.length;
   game.user.isGM = false;
-  assert.equal(await runRestNight(getFormation(id), { weather: CLEAR, day: { kind: "march" }, camp: {} }), null);
+  assert.equal(await runRestNight(getFormation(id), { weather: CLEAR, day: { kind: "march" } }), null);
   game.user.isGM = true;
-  assert.equal(await runRestNight(getFormation(makeFormation([])), { weather: CLEAR, day: { kind: "march" }, camp: {} }), null);
+  assert.equal(await runRestNight(getFormation(makeFormation([])), { weather: CLEAR, day: { kind: "march" } }), null);
   assert.equal(chat.length, cards);
   assert.equal(fatigueOfActor(a), undefined);
 });

@@ -1,0 +1,90 @@
+{{!-- The camp's night rows: one row a head, the party's own line above, the group
+      buttons for the rows this seat owns, and what each head owes at dawn. A head's
+      controls carry no `name` (they are presses, `campHead`), and read `@root.campHeads`
+      so any tab that draws the camp includes this partial unchanged. A row this seat
+      does not own reads as text. --}}
+{{#with @root.campHeads as |heads|}}
+<div class="acks-extras-formation-camp-heads" data-section="camp-heads">
+  <div class="acks-extras-formation-camp-caption">
+    <h3 class="acks-extras-formation-camp-subtitle">{{localize "ACKS-FORMATION.camp.heads.title"}}</h3>
+  </div>
+  {{#if @root.seat.ownsMember}}
+  <p class="acks-extras-formation-camp-heads-party">
+    <input type="hidden" name="travel.camp.declared" value="1">
+    <label class="checkbox" data-tooltip="{{localize 'ACKS-FORMATION.travel.camp.waterHint'}}">
+      <input type="checkbox" name="travel.camp.water" {{checked @root.travel.camp.water}}>
+      {{localize "ACKS-FORMATION.travel.camp.water"}}
+    </label>
+    {{#if @root.travel.camp.waterAuto}}<span class="hint">{{localize "ACKS-FORMATION.travel.camp.waterAuto"}}</span>{{/if}}
+  </p>
+  {{/if}}
+  {{#if heads.rows.length}}
+  {{#if heads.anyEditable}}
+  <div class="acks-extras-formation-camp-heads-bar">
+    <span class="hint">{{localize "ACKS-FORMATION.camp.heads.yours"}}</span>
+    <button type="button" data-action="campHeads" data-set="fire" {{#if heads.disabled}}disabled{{/if}}>
+      <i class="fa-solid fa-fire" inert></i> {{localize "ACKS-FORMATION.camp.heads.everyoneFire"}}
+    </button>
+    <button type="button" data-action="campHeads" data-set="dry" {{#if heads.disabled}}disabled{{/if}}>
+      <i class="fa-solid fa-droplet-slash" inert></i> {{localize "ACKS-FORMATION.camp.heads.everyoneDry"}}
+    </button>
+    <button type="button" data-action="campHeads" data-set="armourOff" {{#if heads.disabled}}disabled{{/if}}>
+      <i class="fa-solid fa-shield-halved" inert></i> {{localize "ACKS-FORMATION.camp.heads.armourOff"}}
+    </button>
+  </div>
+  {{#if heads.disabled}}<p class="hint">{{localize "ACKS-FORMATION.request.noGM"}}</p>{{/if}}
+  {{/if}}
+  <div class="acks-extras-formation-camp-heads-scroll">
+    <table class="acks-extras-formation-camp-heads-table">
+      <thead>
+        <tr>
+          <th scope="col">{{localize "ACKS-FORMATION.camp.heads.col.name"}}</th>
+          <th scope="col" data-tooltip="{{localize 'ACKS-FORMATION.camp.heads.hoursTip'}}">{{localize "ACKS-FORMATION.camp.heads.col.hours"}}</th>
+          <th scope="col">{{localize "ACKS-FORMATION.camp.heads.col.fire"}}</th>
+          <th scope="col">{{localize "ACKS-FORMATION.camp.heads.col.wet"}}</th>
+          <th scope="col">{{localize "ACKS-FORMATION.camp.heads.col.armour"}}</th>
+          <th scope="col">{{localize "ACKS-FORMATION.camp.heads.col.noSleep"}}</th>
+          <th scope="col">{{localize "ACKS-FORMATION.camp.heads.col.steal"}}</th>
+          <th scope="col">{{localize "ACKS-FORMATION.camp.heads.col.dawn"}}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each heads.rows}}
+        <tr data-actor-id="{{actorId}}">
+          <th scope="row">{{name}}</th>
+          {{#if editable}}
+          <td><input type="number" class="acks-extras-formation-camp-heads-hours" min="0" max="24" step="1" value="{{hours}}"
+                     data-pick="head-{{actorId}}-hours" data-head-for="{{actorId}}" data-head-field="hours"
+                     {{#if heads.hoursOff}}disabled{{/if}}
+                     aria-label="{{localize 'ACKS-FORMATION.camp.heads.of.hours' name=name}}"></td>
+          <td><input type="checkbox" {{checked fire}} data-pick="head-{{actorId}}-fire" data-head-for="{{actorId}}" data-head-field="fire"
+                     {{#if heads.disabled}}disabled{{/if}} aria-label="{{localize 'ACKS-FORMATION.camp.heads.of.fire' name=name}}"></td>
+          <td><input type="checkbox" {{checked wet}} data-pick="head-{{actorId}}-wet" data-head-for="{{actorId}}" data-head-field="wet"
+                     {{#if heads.disabled}}disabled{{/if}} aria-label="{{localize 'ACKS-FORMATION.camp.heads.of.wet' name=name}}"></td>
+          <td><input type="checkbox" {{checked armour}} data-pick="head-{{actorId}}-armour" data-head-for="{{actorId}}" data-head-field="armour"
+                     {{#if heads.disabled}}disabled{{/if}} aria-label="{{localize 'ACKS-FORMATION.camp.heads.of.armour' name=name}}"></td>
+          <td><input type="checkbox" {{checked noSleep}} data-pick="head-{{actorId}}-noSleep" data-head-for="{{actorId}}" data-head-field="noSleep"
+                     {{#if heads.disabled}}disabled{{/if}} aria-label="{{localize 'ACKS-FORMATION.camp.heads.of.noSleep' name=name}}"></td>
+          <td><input type="checkbox" {{checked steal}} data-pick="head-{{actorId}}-steal" data-head-for="{{actorId}}" data-head-field="steal"
+                     {{#if heads.disabled}}disabled{{/if}} aria-label="{{localize 'ACKS-FORMATION.camp.heads.of.steal' name=name}}"></td>
+          {{else}}
+          <td>{{hours}}</td>
+          <td>{{#if fire}}{{localize "ACKS-FORMATION.camp.heads.yes"}}{{else}}{{localize "ACKS-FORMATION.camp.heads.no"}}{{/if}}</td>
+          <td>{{#if wet}}{{localize "ACKS-FORMATION.camp.heads.yes"}}{{else}}{{localize "ACKS-FORMATION.camp.heads.no"}}{{/if}}</td>
+          <td>{{#if armour}}{{localize "ACKS-FORMATION.camp.heads.yes"}}{{else}}{{localize "ACKS-FORMATION.camp.heads.no"}}{{/if}}</td>
+          <td>{{#if noSleep}}{{localize "ACKS-FORMATION.camp.heads.yes"}}{{else}}{{localize "ACKS-FORMATION.camp.heads.no"}}{{/if}}</td>
+          <td>{{#if steal}}{{localize "ACKS-FORMATION.camp.heads.yes"}}{{else}}{{localize "ACKS-FORMATION.camp.heads.no"}}{{/if}}</td>
+          {{/if}}
+          <td class="acks-extras-formation-camp-heads-dawn is-{{dawn.state}}">
+            <span{{#if dawn.tip}} data-tooltip-text="{{dawn.tip}}"{{/if}}>{{dawn.label}}</span>
+            {{#if dawn.note}}<span class="hint">{{dawn.note}}</span>{{/if}}
+          </td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </div>
+  <p class="hint">{{localize "ACKS-FORMATION.camp.heads.hint"}}</p>
+  {{/if}}
+</div>
+{{/with}}
