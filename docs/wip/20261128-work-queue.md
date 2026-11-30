@@ -35,12 +35,10 @@ topic branch. Rows that share files are serial.
 | Row | What | Where |
 |---|---|---|
 | Henchmen's settlement alignment | Retiring `RARITY_AUTOMATION`'s `settlementAlignment`, and players refused the tampering lift, **board** | `docs/henchmen/ROADMAP.md` |
-| Sightings feed and the measure override, **board** | Entries from the cards already posted, with Reveal, outcome tiles, chips and count | same plan |
-| Day boxes and Confirm, **board** | After the Sightings feed | same plan |
+| Day boxes and Confirm, **board** | Next | same plan |
 | Train groups, **board** | After the day boxes; replaces the groups strip on the Train tab | same plan |
-| Speakers and mounts shown, variant by drop, Monstrous Manual kits | Serial, one topic | `docs/monsters/ROADMAP.md` |
-| Fight card Search and Reopen by a member's owner | Serial with the party sheet | scene-search ROADMAP |
-| Low | Mount paired at deploy, elite wage, group gear picture, the `game.user.can` sweep | ROADMAPs |
+| Variant by drop, Monstrous Manual kits | Serial, one topic | `docs/monsters/ROADMAP.md` |
+| Low | Mount paired at deploy, elite wage, the `game.user.can` sweep | ROADMAPs |
 
 ## Ordered 2026-11-29, beside the rows above
 
