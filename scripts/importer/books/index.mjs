@@ -21,6 +21,7 @@
  * cleanup (docs/importer/DECISIONS.md, "An ACKS book's importer code lives in
  * its own folder, and the silo gate counts what is left").
  */
+import * as ax2 from "./ax2/index.mjs";
 import * as bta from "./bta/index.mjs";
 import * as jj from "./jj/index.mjs";
 import * as mm from "./mm/index.mjs";
@@ -31,4 +32,4 @@ import * as tt from "./tt/index.mjs";
  * Each book's contribution by book id, in merge order:
  * `{<id>: {tableRecipes?, magicItemLists?, axBands?, bookArt?}}`.
  */
-export const BOOK_CODE = Object.freeze({ jj, mm, rr, tt, bta });
+export const BOOK_CODE = Object.freeze({ jj, mm, rr, tt, bta, ax2 });
