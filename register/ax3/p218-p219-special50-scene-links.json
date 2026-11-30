@@ -1,0 +1,78 @@
+[
+  {
+    "id": "ax3.link3",
+    "kind": "kind.sceneLink",
+    "book": "ax3",
+    "name": "Link 3",
+    "pages": [
+      218,
+      219
+    ],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        {
+          "scene": "ax3.special50f2Plan",
+          "box": {
+            "x0": 466,
+            "x1": 488,
+            "y0": 470,
+            "y1": 492
+          },
+          "place": "ax3.special50f2",
+          "note": "The stair's circle."
+        },
+        {
+          "scene": "ax3.special50f3Plan",
+          "box": {
+            "x0": 269,
+            "x1": 291,
+            "y0": 72,
+            "y1": 94
+          },
+          "place": "ax3.special50f3",
+          "note": "The stair's circle."
+        }
+      ],
+      "note": "A stair between two storeys, both ways."
+    }
+  },
+  {
+    "id": "ax3.link4",
+    "kind": "kind.sceneLink",
+    "book": "ax3",
+    "name": "Link 4",
+    "pages": [
+      218,
+      219
+    ],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        {
+          "scene": "ax3.special50f3Plan",
+          "box": {
+            "x0": 149,
+            "x1": 171,
+            "y0": 69,
+            "y1": 91
+          },
+          "place": "ax3.special50f3",
+          "note": "The stair's circle."
+        },
+        {
+          "scene": "ax3.special50f4Plan",
+          "box": {
+            "x0": 149,
+            "x1": 171,
+            "y0": 308,
+            "y1": 330
+          },
+          "place": "ax3.special50f4",
+          "note": "The stair's circle."
+        }
+      ],
+      "note": "A stair between two storeys, both ways."
+    }
+  }
+]
