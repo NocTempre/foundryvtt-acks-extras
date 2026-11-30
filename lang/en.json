@@ -5147,7 +5147,8 @@
       "company": "Company",
       "kit": "Kit",
       "sightings": "Sightings",
-      "judge": "Judge"
+      "judge": "Judge",
+      "camp": "Camp"
     },
     "frame": {
       "tabsLabel": "Party sheet tabs",
@@ -5272,6 +5273,8 @@
         "sightingsSub": "The road so far, day by day.",
         "judge": "Judge",
         "judgeSub": "Only the Judge's seat renders this tab.",
+        "camp": "Camp",
+        "campSub": "The night, one head at a time.",
         "orderTip": "{frontage} abreast: the frontage set for the marching order",
         "delveTip": "Turn {turns}: the turns this party's clock has spent; {elapsed} of game time is those turns at {length} minutes each ({cite})",
         "cityTip": "Turn {turns}: the turns this party's clock has spent in the city (RR p.263)",

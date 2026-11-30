@@ -177,7 +177,6 @@ one lands.
 
 | Not built | What it is | What it needs first |
 |---|---|---|
-| The Camp tab | the Camp tab, gold, while camp time is on; needs the camp-time state | the camp-time state, which is built (DECISIONS 2026-11-28, "The camp night"); the tab is open in the redesign plan. Until then camp is a section of the Wilderness tab and End day stays at that tab's head. |
 | The city's stay bar | The City band's bar reads the turns since the last rest, as the Dungeon's does; the redesign's city bar fills with the days credited to a stay. | a figure for the bar to fill against: the board credits days (`creditHoledUpDays`) but keeps no stay's length. |
 | The light cell's press | The light figure opens the Kit tab in every mode; the design canvas names the clock as that cell's press. | a ruling between the two, and a clock control for the press to reach. |
 | Tweaks' other contents | Tweaks holds the encounter table alone. | what else a party's tweak could hold. |
@@ -189,7 +188,7 @@ one lands.
 | A carrying rule on another seat | A seat that does not own a member reads their borne weight, so a member a harness, a bundle or a shield variant lightens can read a tier slower there than on the Judge's seat. | the equipment feature's correction reachable from a seat core gave no figure, without formation importing a sheet's module. |
 | A free carrier across parties | A carrier nobody rides goes to whichever of its player's parties meets a dawn first (DECISIONS 2026-10-31, "What carries a member is arranged"). | a test on party membership, or the owner's word that ruling 2a stands as read. |
 | An "Eats as" override on a mouth | A mount, a mule or a creature neither humanoid nor animal counts one mouth a body, and a Judge cannot say otherwise: an actor flag `eats` (people's rations a day per body, unset = counted) set from an input in Camp's Going without table, animals defaulting to none (RR p.276). | the owner's reading for creatures that are neither humanoid nor animal: one per living body with the override (recommended), or none until a hand sets it (DECISIONS 2026-11-28, "A stack eats by its living bodies"). |
-| The redesign's open pieces | The Camp tab (it takes the night's rows from the Wilderness tab's camp section); a player's own group; the Sightings feed's reveal, outcome tiles, chips and count, with the measure override on the Judge's tab; day boxes and Confirm; train groups and standing tags. The Dungeon tab's own lights and spells sections are unscheduled. | each piece's own build, in the order `wip/20261014-party-sheet-redesign.md` §9 gives. |
+| The redesign's open pieces | A player's own group; the Sightings feed's reveal, outcome tiles, chips and count, with the measure override on the Judge's tab; day boxes and Confirm; train groups and standing tags. The Dungeon tab's own lights and spells sections are unscheduled. | each piece's own build, in the order `wip/20261014-party-sheet-redesign.md` §9 gives. |
 
 - **Walk there, for a journey's found point.** No price exists for it in the record (`poiTravelTurns` refuses off a district map). Needs the owner's answer: leave it out, or the Judge enters the cost.
 

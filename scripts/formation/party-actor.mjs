@@ -4,6 +4,7 @@ import { SHARED_ACTIONS, bindCampHeads, bindCampRungs, bindCrossingHook, bindCro
 import { treeTotals } from "../lib/group-logic.mjs";
 import { stackTip } from "./order-tips.mjs";
 import { cellBodies, getFormations, getMemberActor, isStackMember, memberHp, partyHeadcount, realMembers } from "./formation-model.mjs";
+import { campTabStands } from "./camp.mjs";
 import { seatChanged } from "./conveyance.mjs";
 import { bindLightCast, lightCastContext } from "./light-cast.mjs";
 import { FLAG_CLASSES } from "../classes/constants.mjs";
@@ -221,7 +222,8 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
   /**
    * The band, the frame (the art row, the Key, the warnings), the tab row, and
    * one part per tab. `_configureRenderParts` drops what a seat or a formation
-   * does not have and picks the mode tab's template.
+   * does not have (the Judge's tab on a player's seat, the Camp tab with no camp
+   * standing) and picks the mode tab's template.
    */
   static PARTS = {
     band: { template: `${T}/formation-band.hbs` },
@@ -230,13 +232,14 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
     mode: {
       template: `${T}/${MODE_TEMPLATES.journey}`,
       templates: [
-        `${T}/formation-strip.hbs`, `${T}/formation-camp-night.hbs`, `${T}/formation-camp-heads.hbs`, `${T}/formation-player-actions.hbs`, `${T}/formation-crossing.hbs`, `${T}/formation-country.hbs`, `${T}/formation-country-card.hbs`,
+        `${T}/formation-strip.hbs`, `${T}/formation-camp-night.hbs`, `${T}/formation-player-actions.hbs`, `${T}/formation-crossing.hbs`, `${T}/formation-country.hbs`, `${T}/formation-country-card.hbs`,
       ],
       scrollable: [""],
     },
     order: { template: `${T}/formation-tab-order.hbs`, scrollable: ["", ".members"] },
     kit: { template: `${T}/formation-tab-kit.hbs`, scrollable: [""] },
     sightings: { template: `${T}/formation-tab-sightings.hbs`, scrollable: [""] },
+    camp: { template: `${T}/formation-tab-camp.hbs`, templates: [`${T}/formation-camp-heads.hbs`], scrollable: [""] },
     judge: {
       template: `${T}/formation-tab-judge.hbs`,
       templates: [`${T}/formation-plate.hbs`, `${T}/formation-country.hbs`, `${T}/formation-country-card.hbs`],
@@ -444,7 +447,7 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
   _configureRenderParts(options) {
     const parts = super._configureRenderParts(options);
     const formation = this.formation;
-    const keep = new Set(framePartIds({ isGM: game.user.isGM, hasFormation: !!formation }));
+    const keep = new Set(this.#partIds(formation));
     for (const id of Object.keys(parts)) if (!keep.has(id)) delete parts[id];
     if (parts.mode) parts.mode.template = `${T}/${MODE_TEMPLATES[travelOf(formation).mode] ?? MODE_TEMPLATES.delve}`;
     // An open description editor lives in the frame part, and replacing the part
@@ -453,6 +456,11 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
     if (parts.frame && !this.#forceFrame && this.#editorOpen) delete parts.frame;
     this.#forceFrame = false;
     return parts;
+  }
+
+  /** The part ids this seat renders for a formation: the one list the render, the tab row and the stale-part sweep share. */
+  #partIds(formation) {
+    return framePartIds({ isGM: game.user.isGM, hasFormation: !!formation, camp: campTabStands(formation) });
   }
 
   /** Whether the description editor is open with an edit that a redraw of the frame would lose. */
@@ -468,7 +476,7 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
   _prepareTabs(group) {
     if (group !== "primary") return super._prepareTabs(group);
     const formation = this.formation;
-    const tabs = frameTabs({ mode: formation ? travelOf(formation).mode : "delve", isGM: game.user.isGM });
+    const tabs = frameTabs({ mode: formation ? travelOf(formation).mode : "delve", isGM: game.user.isGM, camp: campTabStands(formation) });
     if (!tabs.some((t) => t.id === this.tabGroups.primary)) this.tabGroups.primary = tabs[0].id;
     return Object.fromEntries(
       tabs.map((tab) => {
@@ -674,7 +682,7 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
    * a sheet whose formation went away would otherwise keep its tab row.
    */
   #dropStaleParts() {
-    const keep = new Set(framePartIds({ isGM: game.user.isGM, hasFormation: !!this.formation }));
+    const keep = new Set(this.#partIds(this.formation));
     for (const part of this.element.querySelectorAll(".window-content > [data-application-part]")) {
       if (!keep.has(part.dataset.applicationPart)) part.remove();
     }

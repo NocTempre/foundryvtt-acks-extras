@@ -5,8 +5,7 @@
  * the reading column's overline and chips, the Key legend, and each tab's head.
  * Pure over the formation view (`buildFormationView`) and the few readings the
  * sheet passes in (the members' hit points, the clock, the sheet's own state),
- * so tools/test-party-frame.mjs pins it without a running Foundry;
- * party-actor.mjs binds it to the window.
+ * so it runs without a window; party-actor.mjs binds it to the window.
  *
  * On the Judge's seat the rails are the same in every mode: the same cells, in
  * the same order, pressing the same way. A mode changes what a figure reads,
@@ -40,8 +39,11 @@ export const MODE_TEMPLATES = Object.freeze({
   settlement: "formation-tab-city.hbs",
 });
 
-/** Every tab the frame can show, in row order; `judge` is a GM seat's only. */
-export const TAB_IDS = Object.freeze(["mode", "order", "kit", "sightings", "judge"]);
+/**
+ * Every tab the frame can show, in row order; `judge` is a GM seat's only and
+ * `camp` is there only while a camp stands (`campTabStands`).
+ */
+export const TAB_IDS = Object.freeze(["mode", "order", "kit", "sightings", "camp", "judge"]);
 
 /** The mode tab's label and its head glyph, by travel mode. */
 const MODE_TAB = Object.freeze({
@@ -69,22 +71,24 @@ const percent = (n, of) => (of > 0 ? Math.max(0, Math.min(100, Math.round((n / o
  * The parts a seat renders, in order. With no formation the sheet is the band
  * and the empty-state frame; a player's list never names `judge`, so nothing
  * Judge-only is ever rendered into a player's DOM.
- * @param {{isGM: boolean, hasFormation: boolean}} seat
+ * The Camp tab's part is in the list only while `camp` says a camp stands.
+ * @param {{isGM: boolean, hasFormation: boolean, camp?: boolean}} seat
  * @returns {string[]}
  */
-export function framePartIds({ isGM, hasFormation }) {
+export function framePartIds({ isGM, hasFormation, camp = false }) {
   if (!hasFormation) return ["band", "frame"];
-  return ["band", "frame", "tabs", ...TAB_IDS.filter((id) => id !== "judge" || isGM)];
+  return ["band", "frame", "tabs", ...TAB_IDS.filter((id) => (id !== "judge" || isGM) && (id !== "camp" || camp))];
 }
 
 /**
  * The tab row for a mode and a seat: `{id, label, icon?, cssClass?}` in order.
  * The mode tab reads Dungeon, Wilderness or City and the order tab Order, Train
- * or Company; the Judge tab is dashed (`is-judge`) and a GM seat's only.
- * @param {{mode: string, isGM: boolean}} seat
+ * or Company; the Camp tab stands while `camp` is true; the Judge tab is
+ * dashed (`is-judge`) and a GM seat's only.
+ * @param {{mode: string, isGM: boolean, camp?: boolean}} seat
  * @returns {Array<{id: string, label: string, icon?: string, cssClass?: string}>}
  */
-export function frameTabs({ mode, isGM }) {
+export function frameTabs({ mode, isGM, camp = false }) {
   const m = modeOf(mode);
   const tabs = [
     { id: "mode", label: game.i18n.localize(MODE_TAB[m].label) },
@@ -92,6 +96,7 @@ export function frameTabs({ mode, isGM }) {
     { id: "kit", label: game.i18n.localize("ACKS-FORMATION.tab.kit") },
     { id: "sightings", label: game.i18n.localize("ACKS-FORMATION.tab.sightings") },
   ];
+  if (camp) tabs.push({ id: "camp", label: game.i18n.localize("ACKS-FORMATION.tab.camp") });
   if (isGM) {
     tabs.push({ id: "judge", label: game.i18n.localize("ACKS-FORMATION.tab.judge"), icon: "fa-solid fa-user-secret", cssClass: "is-judge" });
   }
@@ -457,6 +462,7 @@ function headsOf(view, { headcount, seat = {} }) {
     mode: { icon: MODE_TAB[mode].icon, ...modeHead },
     order: { icon: "fa-solid fa-people-line", title: loc("head.order", { heads: headcount, frontage: view.frontage ?? 1 }), sub: loc("head.orderSub"), tip: `${headsParts(view, headcount)} · ${loc("head.orderTip", { frontage: view.frontage ?? 1 })}` },
     sightings: { icon: "fa-solid fa-binoculars", title: loc("head.sightings"), sub: loc("head.sightingsSub") },
+    camp: { icon: "fa-solid fa-campground", title: loc("head.camp"), sub: loc("head.campSub") },
     judge: { icon: "fa-solid fa-user-secret", title: loc("head.judge"), sub: loc("head.judgeSub"), ...judgeState(view.travel) },
   };
 }

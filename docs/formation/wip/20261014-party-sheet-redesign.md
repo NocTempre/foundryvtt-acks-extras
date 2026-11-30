@@ -25,18 +25,7 @@ GM seat only; a player's parts list never carries it.
 ## 2. The night: what is left of the rows (4e)
 
 Open: **Work the country** as rows (forage, hunt, search) with the throw state
-and the result; the traps stepper beside Water at hand, which stays in the Day
-section until the Camp tab moves the rows; and gold on a cell saying the kit
-answered it.
-
-## 3. The Camp tab (4e)
-
-The Camp tab is the surface of a state (encamped), not a calculator. It appears
-in the tab row while camp time is on, through `_configureRenderParts`, the
-dynamic-tab shape the character sheet uses for Magic and Trade. It holds the
-night's rows (section 2), the mouths and supplies as two bars (rations against
-mouths and days; water at hand or a throw). It shares `formation-tab-camp.hbs`
-and the part list with the day boxes (section 8), so the two are serial.
+and the result; and gold on a cell saying the kit answered it.
 
 ## 4. Found points, for players (4b)
 
@@ -142,16 +131,14 @@ The open pieces, in this order. Each carries its Judge tools and its walk on
 `main` (`.claude/rules/shared-tree.md`); a feature is reported built only after
 its walk.
 
-2. **The Camp tab** (section 3). Shares `formation-tab-camp.hbs` and the part list
-   with 6; serial with 1 and 6.
 4. **A player's own group** (section 5).
 5. **The Sightings feed, with the measure override** (section 7).
-6. **Day boxes and Confirm** (section 8). Shares files with 2; serial with it.
+6. **Day boxes and Confirm** (section 8).
 7. **Train groups and standing tags** (section 6).
 
-Pieces 2 and 6 share files and run one after another. Piece 7 is the
+Piece 7 is the
 journey's Order tab; the delve's Order tab gets the same groups with piece 4. Files by piece: `formation-view.mjs`, `formation-tab-order.hbs`,
-`formation-tab-camp.hbs`, `party-actor.mjs` (parts), `formation-actions.mjs`,
+`party-actor.mjs` (parts), `formation-actions.mjs`,
 `player-requests.mjs` (`partyForm`), `styles/formation.css`, `lang/en.json`.
 
 ## 10. Rulings the open pieces supersede
@@ -161,8 +148,6 @@ Recorded when each lands; none is in effect yet.
 - 2026-10-09, "A drag on a journey spends miles…": its clause collapsing the
   declarations under the strip, and "never a picker, the day board" for players,
   are superseded in part by the day boxes (section 8).
-- 2026-10-09, "The insert pages' rules ship with the major": it rejected a
-  separate wilderness tab. The Camp tab is the surface of a state (section 3).
 - 2026-10-09, "A search reads the stock…": the two standing selects move into the
   search gesture (section 4).
 

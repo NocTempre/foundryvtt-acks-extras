@@ -1487,10 +1487,14 @@ export async function applyTravelForm(formationId, tv = {}, { override = false, 
     // The camp's declarations, read as a group. The heads are never in the
     // form (a head's controls are presses), so the stored map is carried. The
     // search's two selects are the Judge's and absent from a player's submit,
-    // so each keeps its word when the group arrives without it.
+    // so each keeps its word when the group arrives without it. Water at hand
+    // is drawn on the Camp tab alone, which stands with a camp: its hidden
+    // `declared` marker makes the written value explicit (an unticked box is
+    // absent), and a submit without the marker leaves the stored word be.
     if (tv.camp) {
       next.camp = {
-        water: !!tv.camp.water, heads: t.camp.heads,
+        water: tv.camp.declared === undefined && tv.camp.water === undefined ? !!t.camp?.water : !!tv.camp.water,
+        heads: t.camp.heads,
         present: tv.camp.present === undefined ? campPresent(t.camp?.present) : campPresent(tv.camp.present),
         target: tv.camp.target === undefined ? campTarget(t.camp?.target) : campTarget(tv.camp.target),
       };

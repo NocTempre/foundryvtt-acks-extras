@@ -747,6 +747,7 @@ Hooks.once("init", () => {
         "formation-tab-order",
         "formation-tab-kit",
         "formation-tab-sightings",
+        "formation-tab-camp",
         "formation-tab-judge",
         "skill-audit",
       ].map((name) => `modules/${MODULE_ID}/templates/formation/${name}.hbs`),

@@ -47,7 +47,7 @@ import {
   partySpeed,
 } from "./formation-model.mjs";
 import { detachRefusal, isMemberDeployed } from "./deployment.mjs";
-import { campNightView } from "./camp.mjs";
+import { campNightView, campTabStands } from "./camp.mjs";
 import { isTemporaryAlly, summonOfData, summonRecordOf } from "../lib/summons-logic.mjs";
 import { trapFigures } from "./trap-rules.mjs";
 import { LIT_BY, MAP_BLOCK } from "./mapper-logic.mjs";
@@ -478,9 +478,9 @@ export function buildFormationView(formation) {
   // sits beside so the camp forecast and the city board are derived once.
   view.strip = buildStripView(formation, speed, view.travel);
   view.campNight = campNightView(formation, { isGM: !!game.user?.isGM });
-  // The night rows stand beside the camp's count, at the root, so the camp's
-  // surface wherever it is drawn includes them from one place.
-  view.campHeads = view.travel.isJourney
+  // The night rows are the Camp tab's, which stands while a camp does, on a
+  // journey and in a city alike; the sheet reads them at the root.
+  view.campHeads = campTabStands(formation)
     ? campHeadsView(formation, travelOf(formation), { isGM: !!game.user?.isGM, gmConnected: !!game.users?.activeGM })
     : null;
 
@@ -1079,6 +1079,9 @@ export function buildStripView(formation, speed, travelView = null) {
       mouths,
       // The packs' parts, one line per item carried, for the rail cell's tooltip.
       tip: [tips.foodTip, tips.waterTip].filter(Boolean).join("\n"),
+      // The same parts a figure each, for the Camp tab's Food and Water chips.
+      foodTip: tips.foodTip ?? "",
+      waterTip: tips.waterTip ?? "",
     },
   };
 

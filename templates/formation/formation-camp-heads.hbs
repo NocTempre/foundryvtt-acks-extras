@@ -1,23 +1,12 @@
-{{!-- The camp's night rows: one row a head, the party's own line above, the group
-      buttons for the rows this seat owns, and what each head owes at dawn. A head's
-      controls carry no `name` (they are presses, `campHead`), and read `@root.campHeads`
-      so any tab that draws the camp includes this partial unchanged. A row this seat
-      does not own reads as text. --}}
+{{!-- The camp's night rows, the Camp tab's: one row a head, the group buttons for
+      the rows this seat owns, and what each head owes at dawn. A head's controls
+      carry no `name` (they are presses, `campHead`), and read `@root.campHeads`.
+      A row this seat does not own reads as text. --}}
 {{#with @root.campHeads as |heads|}}
 <div class="acks-extras-formation-camp-heads" data-section="camp-heads">
   <div class="acks-extras-formation-camp-caption">
     <h3 class="acks-extras-formation-camp-subtitle">{{localize "ACKS-FORMATION.camp.heads.title"}}</h3>
   </div>
-  {{#if @root.seat.ownsMember}}
-  <p class="acks-extras-formation-camp-heads-party">
-    <input type="hidden" name="travel.camp.declared" value="1">
-    <label class="checkbox" data-tooltip="{{localize 'ACKS-FORMATION.travel.camp.waterHint'}}">
-      <input type="checkbox" name="travel.camp.water" {{checked @root.travel.camp.water}}>
-      {{localize "ACKS-FORMATION.travel.camp.water"}}
-    </label>
-    {{#if @root.travel.camp.waterAuto}}<span class="hint">{{localize "ACKS-FORMATION.travel.camp.waterAuto"}}</span>{{/if}}
-  </p>
-  {{/if}}
   {{#if heads.rows.length}}
   {{#if heads.anyEditable}}
   <div class="acks-extras-formation-camp-heads-bar">

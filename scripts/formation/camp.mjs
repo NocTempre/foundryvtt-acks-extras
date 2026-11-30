@@ -28,6 +28,21 @@ const loc = makeLoc("ACKS-FORMATION");
 export const campStands = (formation) => (formation?.members ?? []).some((m) => m?.camped);
 
 /**
+ * Whether the party sheet draws its Camp tab: a camp stands and the party is
+ * travelling or in a city, the two modes that make one. A `camped` field left on
+ * a member by a switch to the delve draws no tab, as `campNightView` draws no
+ * block there. The sheet's parts, its tab row and its stale-part sweep all ask
+ * this one test.
+ * @param {object|null} formation
+ * @returns {boolean}
+ */
+export function campTabStands(formation) {
+  if (!formation) return false;
+  const mode = travelOf(formation).mode;
+  return (mode === "journey" || mode === "settlement") && campStands(formation);
+}
+
+/**
  * Why a camp cannot be made now, or null. A camp is a journey's, or a city
  * stay's while the party is holed up; a dungeon has none. A party token is the
  * place to stand the camp around. A seat that is not the Judge's is stopped

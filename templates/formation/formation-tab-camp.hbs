@@ -1,0 +1,76 @@
+{{!-- The Camp tab, on every seat, while a camp stands (a journey's or a city
+      stay's; `campTabStands`): the supplies, the party's two declarations, and
+      the night's rows. Without a camp the part is not rendered at all, so these
+      inputs are in the form only while a camp stands; Water at hand and the
+      day's traps are drawn here and nowhere else then (the Day section takes the
+      traps back when no camp stands), each with the hidden `declared` marker
+      that makes an unticked box a written answer. A control a seat does not own
+      reads as text. The night's rows are the `formation-camp-heads.hbs`
+      partial. --}}
+<div class="tab acks-extras-party-sheet__panel{{#if tabs.camp.active}} active{{/if}}" data-group="primary" data-tab="camp">
+  {{#if formation}}
+  <header class="acks-extras-party-sheet__head">
+    <div class="acks-extras-party-sheet__head-lead">
+      <i class="{{frame.heads.camp.icon}} acks-extras-party-sheet__head-glyph" inert></i>
+      <div>
+        <h2 class="acks-extras-party-sheet__head-title">{{frame.heads.camp.title}}</h2>
+        <p class="acks-extras-party-sheet__head-sub">{{frame.heads.camp.sub}}</p>
+      </div>
+    </div>
+    {{#if seat.ownsMember}}
+    <div class="acks-extras-party-sheet__head-actions">
+      {{#if travel.isJourney}}
+      <button type="button" class="acks-extras-party-sheet__head-pill" data-action="travelEndDay"
+              data-tooltip-text="{{campNight.endDayTip}}">
+        <i class="fa-solid fa-moon" inert></i> {{localize "ACKS-FORMATION.travel.endDay"}}
+      </button>
+      {{/if}}
+      <button type="button" class="acks-extras-party-sheet__head-pill" data-action="breakCamp"
+              data-tooltip="{{localize 'ACKS-FORMATION.campNight.breakTip'}}">
+        <i class="fa-solid fa-campground" inert></i> {{localize "ACKS-FORMATION.campNight.break"}}
+      </button>
+    </div>
+    {{/if}}
+  </header>
+
+  <section class="acks-extras-party-sheet__section" data-section="camp-supplies">
+    <h2 class="acks-extras-party-sheet__section-title">{{localize "ACKS-FORMATION.strip.supplies"}}</h2>
+    <p class="acks-extras-formation-camp-supply">
+      {{localize "ACKS-FORMATION.camp.food"}}:
+      <strong class="{{#if strip.supplies.short}}acks-extras-formation-camp-short{{/if}}"
+              data-tooltip-text="{{strip.supplies.foodTip}}" data-tooltip-class="acks-extras-camp-tip">{{#if strip.supplies.known}}{{strip.supplies.foodDays}}{{else}}—{{/if}}</strong>
+      &middot; {{localize "ACKS-FORMATION.camp.water"}}:
+      <strong class="{{#if strip.supplies.short}}acks-extras-formation-camp-short{{/if}}"
+              data-tooltip-text="{{strip.supplies.waterTip}}" data-tooltip-class="acks-extras-camp-tip">{{#if strip.supplies.known}}{{strip.supplies.waterDays}}{{else}}—{{/if}}</strong>
+      <span class="hint">{{localize "ACKS-FORMATION.camp.days" mouths=strip.supplies.mouths.total}}</span>
+      {{#if travel.camp.thirstyWeather}}
+      <span class="acks-extras-formation-camp-short"
+            data-tooltip="{{localize 'ACKS-FORMATION.camp.thirstyHint'}}">{{localize "ACKS-FORMATION.camp.thirsty"}}</span>
+      {{/if}}
+    </p>
+    {{#if travel.isJourney}}
+    <div class="acks-extras-formation-camp-heads-party">
+      {{#if seat.ownsMember}}
+      <input type="hidden" name="travel.camp.declared" value="1">
+      <label class="checkbox" data-tooltip="{{localize 'ACKS-FORMATION.travel.camp.waterHint'}}">
+        <input type="checkbox" name="travel.camp.water" {{checked travel.camp.water}}>
+        {{localize "ACKS-FORMATION.travel.camp.water"}}
+      </label>
+      <input type="hidden" name="travel.day.declared" value="1">
+      <label data-tooltip="{{localize 'ACKS-FORMATION.travel.day.trapsHint'}}">{{localize "ACKS-FORMATION.travel.day.trapsLabel"}}
+        <input type="number" min="0" step="1" name="travel.day.traps" value="{{travel.traps}}">
+      </label>
+      {{else}}
+      <span data-tooltip="{{localize 'ACKS-FORMATION.travel.camp.waterHint'}}">{{localize "ACKS-FORMATION.travel.camp.water"}}: {{#if travel.camp.water}}{{localize "ACKS-FORMATION.camp.heads.yes"}}{{else}}{{localize "ACKS-FORMATION.camp.heads.no"}}{{/if}}</span>
+      <span data-tooltip="{{localize 'ACKS-FORMATION.travel.day.trapsHint'}}">{{localize "ACKS-FORMATION.travel.day.trapsLabel"}}: {{travel.traps}}</span>
+      {{/if}}
+      {{#if travel.camp.waterAuto}}<span class="hint">{{localize "ACKS-FORMATION.travel.camp.waterAuto"}}</span>{{/if}}
+    </div>
+    {{/if}}
+  </section>
+
+  <section class="acks-extras-party-sheet__section" data-section="camp-night-rows">
+    {{> "modules/acks-extras/templates/formation/formation-camp-heads.hbs"}}
+  </section>
+  {{/if}}
+</div>
