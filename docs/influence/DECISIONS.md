@@ -51,3 +51,26 @@ the system's: the owner declined a module workaround for it on 2026-11-03.
 **Cost.** The hook fires on every change of target while the dialog is open,
 so a listener doing heavy work runs more often than once per open; and a named
 target's dialog is moved only by a drop on its party panel or by Reset.
+
+## 2026-11-29 — The attempt ladder and the bribe's cost column have recipes
+
+The `attemptTime` table had a reader and no producer (a `validate-producers`
+waiver stood for it), and the bribe priced from the signing bonus ladders
+alone. Both are now read from the Revised Rulebook's own pages by recipes in
+`scripts/importer/books/rr/table-recipes-influence.mjs`.
+
+- **Rung 0 is the initial reaction and costs no time.** The printed rows are
+  the attempts, so rung n takes the nth row and the tracker's cap is the row
+  count. `attemptTime` stores `{rows: [{time}]}` in the book's order; the time is
+  the cell's own words, shown beside the rung and never interpreted.
+- **A bribe tier reads `bribeCost` first, and the signing bonus ladder second.**
+  This qualifies the 2026-11-05 entry in the archive, which priced off the
+  signing bonus ladders because no recipe read the bribe's own grid. The book
+  prints one ladder in three places, so a world imported before the new recipe
+  existed prices as it did and moves to the bribe's page on its next import;
+  the fee's tooltip cites whichever page answered. With neither read, the fee
+  stays blank for the Judge to name, as before.
+
+**Rejected.** Dropping the signing bonus fallback: it would have blanked every
+bribe fee in a world until its next import, for a ladder that is already
+imported and read from the hiring rules.

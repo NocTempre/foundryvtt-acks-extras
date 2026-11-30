@@ -9,8 +9,8 @@
  */
 
 import { MODULE_ID } from "../lib/constants.mjs";
-import { getDoc as getTableDoc, hasDoc as hasTableDoc } from "../lib/tables.mjs";
-import { henchmanWage, henchmanWageImported } from "../henchmen/rules/wages.mjs";
+import { citeOf, getDoc as getTableDoc, hasDoc as hasTableDoc } from "../lib/tables.mjs";
+import { henchmanWage, henchmanWageImported, payPeriodCost, signingBonusCite, signingBonusCost } from "../henchmen/rules/wages.mjs";
 export { MODULE_ID };
 
 /** Lang root for this feature's own keys. */
@@ -200,6 +200,12 @@ export const INFLUENCE_BAND_LABELS = Object.freeze({
   },
 });
 
+/** The attempt ladder's table of the `influence` document, and the page it is read from. */
+export const ATTEMPT_PAGE = Object.freeze({ table: "attemptTime", cite: "RR 286" });
+
+/** The Cost of Bribes grid's table of the `influence` document, and the page it is read from. */
+export const BRIBE_COST_PAGE = Object.freeze({ table: "bribeCost", cite: "RR 287" });
+
 /**
  * The attempt ladder: which attempt this is, and what it costs in time. The
  * rung count and its costs are imported, never shipped (`lib/tables.mjs`,
@@ -212,18 +218,41 @@ export const INFLUENCE_BAND_LABELS = Object.freeze({
  * @returns {{steps: Array<{value: number, label: string, time: string}>, maxAttempt: number|null}}
  */
 export function influenceTimeLadder(attempt = 0) {
-  const rows = hasTableDoc(INFLUENCE_DOC) ? getTableDoc(INFLUENCE_DOC)?.tables?.attemptTime : null;
-  const times = Array.isArray(rows) ? rows : null;
-  // One rung per printed row when they are known. Otherwise the rungs this
-  // tracker can actually be on — the initial reaction, every attempt already
-  // made, and the next one — which is read off its own state, never off a page.
-  const count = times?.length ?? Math.max(0, Number(attempt) || 0) + 2;
+  const rows = hasTableDoc(INFLUENCE_DOC) ? getTableDoc(INFLUENCE_DOC)?.tables?.[ATTEMPT_PAGE.table]?.rows : null;
+  const times = Array.isArray(rows) && rows.length ? rows : null;
+  // Rung 0 is the initial reaction, which costs nothing here; rung n is the
+  // nth printed attempt, `times[n - 1]`. Otherwise the rungs this tracker can
+  // actually be on — the initial reaction, every attempt already made, and the
+  // next one — which is read off its own state, never off a page.
+  const count = times ? times.length + 1 : Math.max(0, Number(attempt) || 0) + 2;
   const steps = Array.from({ length: count }, (_, value) => ({
     value,
     label: value === 0 ? `${LANG_PREFIX}.time.initial` : `${LANG_PREFIX}.time.attempt`,
-    time: String(times?.[value]?.time ?? times?.[value] ?? ""),
+    time: value > 0 && times ? String(times[value - 1]?.time ?? "") : "",
   }));
   return { steps, maxAttempt: times ? count - 1 : null };
+}
+
+/**
+ * The cost of each bribe tier in pay: the pay period the Cost of Bribes grid
+ * (`bribeCost` of the `influence` document, RR 287) names under the tier's
+ * bonus for the briber's side, priced off `monthlyWage`. Where that grid is
+ * unread the tier's period is the signing bonus ladder's (the hiring rules and
+ * Bribery's entry print the same ladder), and with neither imported the tier
+ * has no price.
+ *
+ * @param {number} tier 1 to 3, the Nth bonus the page prints
+ * @param {number} monthlyWage the pay the target answers to, in gp a month
+ * @param {boolean} briberyProficient which side of the grid the briber is on
+ * @returns {{gp: number, wages: string, cite: string|null}|null} `wages` the period, `cite` the page it was read from; null where unpriced
+ */
+export function bribeTierCost(tier, monthlyWage, briberyProficient) {
+  const table = hasTableDoc(INFLUENCE_DOC) ? getTableDoc(INFLUENCE_DOC)?.tables?.[BRIBE_COST_PAGE.table] : null;
+  const period = table?.[briberyProficient ? "proficient" : "nonProficient"]?.[String(tier)];
+  const own = period ? payPeriodCost(period, monthlyWage) : null;
+  if (own) return { ...own, cite: citeOf(INFLUENCE_DOC, BRIBE_COST_PAGE.table) ?? BRIBE_COST_PAGE.cite };
+  const shared = signingBonusCost(tier, monthlyWage, briberyProficient);
+  return shared ? { ...shared, cite: signingBonusCite() } : null;
 }
 
 /**

@@ -36,7 +36,6 @@ const rel = (f) => path.relative(ROOT, f).split(path.sep).join("/");
  * cannot outlive the line that explains it.
  */
 const WAIVERS = {
-  "influence.attemptTime": { roadmap: "docs/influence/ROADMAP.md", find: "The attempt-time ladder has no producer" },
   economy: { roadmap: "docs/markets/ROADMAP.md", find: "Economy ruledata has no producer" },
 };
 

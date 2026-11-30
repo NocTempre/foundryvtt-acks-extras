@@ -249,11 +249,21 @@ export function signingBonusCost(tier, monthlyWage, briberyProficient) {
   // Each side is a tier→period map ({"1":"day"…}).
   const period = side?.[String(tier)];
   if (!period) return null;
-  // Pay-period conversion (RAW names the periods, not the math): a week's
-  // pay = monthly / 4, a day's = monthly / 30. The influence feature prices
-  // bribes through this same function (docs/influence/DECISIONS.md).
+  return payPeriodCost(period, monthlyWage);
+}
+
+/**
+ * What a named span of pay comes to, rounded up to a whole gp. RAW names the
+ * periods, not the math: a week's pay = monthly / 4, a day's = monthly / 30.
+ * The influence feature prices a bribe's tiers through this too
+ * (docs/influence/DECISIONS.md).
+ * @param {string} period `day`, `week`, `month` or `year`
+ * @param {number} monthlyWage the candidate's monthly wage in gp
+ * @returns {{gp: number, wages: string}|null} null for a period it does not know
+ */
+export function payPeriodCost(period, monthlyWage) {
   const gp = { day: monthlyWage / 30, week: monthlyWage / 4, month: monthlyWage, year: monthlyWage * 12 }[period];
-  return { gp: Math.ceil(gp), wages: period };
+  return Number.isFinite(gp) ? { gp: Math.ceil(gp), wages: period } : null;
 }
 
 /** A share as a fraction of a full one: a finite number from zero up. Anything else is no figure, never zero. */

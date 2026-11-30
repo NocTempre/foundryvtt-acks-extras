@@ -11,24 +11,6 @@ shipped surface. Either the classifications get audited and the badge retires,
 or the badge becomes the documented steady state and says so deliberately.
 It is currently neither.
 
-## 2. The attempt-time ladder has no producer
-
-The `influence` document's `attemptTime` (the attempt-time ladder) is read in
-`influence/constants.mjs`, and no recipe writes it, so it is absent in every
-world. `tools/validate-producers.mjs` waives it against this section.
-
-The bribe's own Cost of Bribes table (RR ch. 6, "Offering Bribes") has no
-capture of its cost column. Its tier bonuses are read (`bribeTiers`), but a
-bribe prices off the signing bonus ladders the hiring and Bribery pages print,
-which hold the same pay periods (`DECISIONS.md`, "A bribe is priced off the
-imported wage and pay-period ladders"); a capture of the cost column itself
-would let its cite name the bribe's own page.
-
-The `morale` document and the `influence` document's `hiringOffer` are the
-pattern: each has a recipe, and the `morale`, `obedience` and `hiring` pages
-read them, and so do the three reaction tones'
-modifier tables, proficiency boxes included.
-
 ## 3. What the morale pages left behind
 
 - **An unread obedience page raises no insist card.** The henchmen feature

@@ -10,6 +10,8 @@ import {
   INFLUENCE_NEUTRAL_INDEX,
   INFLUENCE_RESULTS,
   TONE_PAGES,
+  ATTEMPT_PAGE,
+  bribeTierCost,
   influenceTimeLadder,
   INFLUENCE_TONE,
   INFLUENCE_TONE_CHOICES,
@@ -41,7 +43,7 @@ import {
 import { collectModifiers } from "./modifier-hook.mjs";
 import { getAbilityReactionMods, itemsWithReactionEffects } from "./ability-effects.mjs";
 import { getRecordReactionMods, keptRecordRows, liveRecordIds, moraleWorkingLine } from "./record-effects.mjs";
-import { henchmanWageCite, signingBonusCite, signingBonusCost } from "../henchmen/rules/wages.mjs";
+import { henchmanWageCite } from "../henchmen/rules/wages.mjs";
 import { hatredNotes, kindOf, optionalRuleEnabled, parseKindList, relationFor } from "./racial.mjs";
 import { attitudeFigure, figureOrigin, modeRows, printedBands, toneBands, toneRows } from "./printed.mjs";
 import { hasScope, scopeApplies } from "../lib/vocab.mjs";
@@ -528,14 +530,13 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
 
   /**
    * The gp cost of each bribe tier for the current actor/target pair: the
-   * imported pay period for the tier (Bribery's or the plain ladder) of the
-   * imported monthly wage, priced through the henchmen feature's
-   * `signingBonusCost`. The wage is the target's hit dice's — or
-   * `ctx.bribeBasisHd`'s when the opener names the pay the target answers to
-   * (a market has no hit dice; its merchants have a wage).
+   * imported pay period for the tier (Bribery's or the plain column) of the
+   * imported monthly wage, priced through `bribeTierCost`. The wage is the
+   * target's hit dice's — or `ctx.bribeBasisHd`'s when the opener names the pay
+   * the target answers to (a market has no hit dice; its merchants have a wage).
    *
-   * @returns {{gp: Record<number, number>, period: Record<number, string>, level: number, monthly: number}|null}
-   *   null where the wage or any tier's period is not imported
+   * @returns {{gp: Record<number, number>, period: Record<number, string>, cite: Record<number, string|null>, level: number, monthly: number}|null}
+   *   null where the wage or any tier's period is not imported; `cite` the page each period was read from
    */
   #bribeTiers() {
     const basis = Number(this.#ctx.bribeBasisHd);
@@ -545,13 +546,15 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
     const hasBribery = Boolean(getProficiencies(this.#actor).bribery);
     const gp = {};
     const period = {};
+    const cite = {};
     for (const tier of [1, 2, 3]) {
-      const cost = signingBonusCost(tier, monthly, hasBribery);
+      const cost = bribeTierCost(tier, monthly, hasBribery);
       if (!cost) return null;
       gp[tier] = cost.gp;
       period[tier] = cost.wages;
+      cite[tier] = cost.cite;
     }
-    return { gp, period, level, monthly };
+    return { gp, period, cite, level, monthly };
   }
 
   /**
@@ -597,7 +600,7 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
       level: tiers.level,
       wage: tiers.monthly,
       wageCite: henchmanWageCite() ?? noPage,
-      periodCite: signingBonusCite() ?? noPage,
+      periodCite: tiers.cite[level] ?? noPage,
     });
   }
 
@@ -1051,6 +1054,9 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
       if (!step.time) return { value: step.value, label };
       return { value: step.value, label: game.i18n.format("ACKS-INFLUENCE.time.withCost", { label, time: step.time }) };
     });
+
+    // Where the times beside the rungs came from; the page alone where none are imported.
+    context.attemptTip = this.#figureTip({ docId: INFLUENCE_DOC, tableId: ATTEMPT_PAGE.table, cite: ATTEMPT_PAGE.cite }, this.#system.tone);
 
     context.parties = resolveParties(this.#actor, this.#targetActor);
     context.hasTarget = Boolean(this.#targetActor);

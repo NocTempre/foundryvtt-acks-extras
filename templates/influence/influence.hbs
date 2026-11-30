@@ -62,7 +62,7 @@
       <div class="form-group flex-1">
         <label class="flex-1" for="{{@root.partId}}-attempt">{{localize 'ACKS-INFLUENCE.field.attempt'}}</label>
         <div class="form-fields flex-1">
-          <select name="attempt" id="{{@root.partId}}-attempt" data-dtype="Number">
+          <select name="attempt" id="{{@root.partId}}-attempt" data-dtype="Number" data-tooltip="{{attemptTip}}">
             {{selectOptions timeChoices valueAttr="value" labelAttr="label" selected=system.attempt}}
           </select>
         </div>
