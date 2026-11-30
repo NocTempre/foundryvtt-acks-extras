@@ -290,7 +290,8 @@ export async function cookbookImportAdventureItems({ books = null, only = null, 
 /**
  * The creation data of one book item, from its executed page: a core item
  * carrying the printed name and the prose under it, declaring the place its
- * paragraph says it is worn (`flags.acks-extras.gear.slots`, which makes it
+ * paragraph says it is worn, or the one its register row states
+ * (`meta.slot`; `flags.acks-extras.gear.slots`, which makes it
  * wearable on every sheet), priced from its cost line, and marked magic where
  * the paragraph states a crafting time (`adventure-item-binding.mjs`). The
  * effects its grants make are the creation's alone (`adventureItemEffects`);
@@ -298,7 +299,7 @@ export async function cookbookImportAdventureItems({ books = null, only = null, 
  * repair writes none. Exported for the offline suite; Foundry-free.
  */
 export function adventureItemData(bookId, id, entry, node, folder = null) {
-  const shape = adventureItemShape((node.fields?.description ?? []).map((p) => p.text ?? "").join(" "));
+  const shape = adventureItemShape((node.fields?.description ?? []).map((p) => p.text ?? "").join(" "), { slot: entry.meta?.slot });
   const flags = { cookbook: { id, book: bookId, kind: entry.kind, cite: entry.cite } };
   if (shape.slot) flags.gear = { slots: [shape.slot] };
   if (shape.magic) flags.markets = { magic: true };

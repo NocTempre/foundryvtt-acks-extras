@@ -48066,6 +48066,9 @@
       "pages": [
         133
       ],
+      "meta": {
+        "slot": "worn"
+      },
       "fields": {
         "name": {
           "op": "heading",
@@ -48818,6 +48821,9 @@
       "pages": [
         139
       ],
+      "meta": {
+        "slot": "none"
+      },
       "fields": {
         "name": {
           "op": "heading",
@@ -48973,6 +48979,9 @@
       "pages": [
         139
       ],
+      "meta": {
+        "slot": "none"
+      },
       "fields": {
         "name": {
           "op": "heading",
@@ -49070,6 +49079,9 @@
       "pages": [
         139
       ],
+      "meta": {
+        "slot": "none"
+      },
       "fields": {
         "name": {
           "op": "heading",
@@ -49166,6 +49178,9 @@
       "pages": [
         139
       ],
+      "meta": {
+        "slot": "none"
+      },
       "fields": {
         "name": {
           "op": "heading",
@@ -49435,6 +49450,9 @@
       "pages": [
         139
       ],
+      "meta": {
+        "slot": "none"
+      },
       "fields": {
         "name": {
           "op": "heading",
@@ -49534,6 +49552,9 @@
         139,
         140
       ],
+      "meta": {
+        "slot": "none"
+      },
       "fields": {
         "name": {
           "op": "heading",
@@ -49637,6 +49658,9 @@
       "pages": [
         140
       ],
+      "meta": {
+        "slot": "none"
+      },
       "fields": {
         "name": {
           "op": "heading",
@@ -49788,6 +49812,9 @@
       "pages": [
         140
       ],
+      "meta": {
+        "slot": "none"
+      },
       "fields": {
         "name": {
           "op": "heading",
@@ -49939,6 +49966,9 @@
       "pages": [
         140
       ],
+      "meta": {
+        "slot": "none"
+      },
       "fields": {
         "name": {
           "op": "heading",
@@ -50046,6 +50076,9 @@
       "pages": [
         140
       ],
+      "meta": {
+        "slot": "none"
+      },
       "fields": {
         "name": {
           "op": "heading",
@@ -50806,6 +50839,9 @@
       "pages": [
         142
       ],
+      "meta": {
+        "slot": "body"
+      },
       "fields": {
         "name": {
           "op": "heading",

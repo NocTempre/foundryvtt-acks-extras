@@ -7,9 +7,11 @@
  * the row's authored `effects` specs located as the item's transferred
  * effects (`adventureItemEffects`); a grant with no spec (a daily power, a
  * search penalty) stays in its prose. The words looked for are the body's
- * places, a wearing verb and a price's units — the module's own vocabulary;
- * the figures beside them arrive from the Judge's copy at import and are never
- * written here.
+ * places, a wearing verb and a price's label and units — the module's own
+ * vocabulary; the figures beside them arrive from the Judge's copy at import
+ * and are never written here. A register row's `meta.slot` states the place
+ * itself and stands over the words, for an item whose prose names a body place
+ * without being worn there.
  */
 import { MODULE_ID } from "./constants.mjs";
 import { WEAR_SLOTS } from "../lib/vocab.mjs";
@@ -49,6 +51,39 @@ export function priceStatedIn(text) {
 }
 
 /**
+ * A price the paragraph states under the capitalized `Value` label, or as the
+ * "is worth ... and weighs" clause that closes an item's paragraph, in gp.
+ * `null` where none is, where a figure is a range, and where the paragraph
+ * states more than one different figure (one for each variety), since no one
+ * of them is the item's.
+ */
+export function valueStatedIn(text) {
+  const s = String(text ?? "");
+  const found = new Set();
+  const per = { gp: 1, sp: 10, cp: 100 };
+  for (const re of [
+    /\bValue:?\s{0,8}([\d,]+(?:\.\d+)?)\s*(gp|sp|cp)\b(?!\s*(?:[-–—]|to\s+\d))/g,
+    /\bis worth\s+([\d,]+(?:\.\d+)?)\s*(gp|sp|cp)\s+and\s+weighs\b/gi,
+  ]) {
+    for (const m of s.matchAll(re)) {
+      const n = parseFloat(m[1].replace(/,/g, ""));
+      if (Number.isFinite(n)) found.add(n / per[m[2].toLowerCase()]);
+    }
+  }
+  return found.size === 1 ? [...found][0] : null;
+}
+
+/**
+ * The slot a register row states for itself (`meta.slot`): a `WEAR_SLOTS` key,
+ * or `none` for an item nobody wears. `undefined` where the row states none
+ * and the paragraph's own words decide (`wornPlaceIn`).
+ */
+export function statedSlot(stated) {
+  if (stated === "none") return null;
+  return typeof stated === "string" && Object.hasOwn(WEAR_SLOTS, stated) ? stated : undefined;
+}
+
+/**
  * Where the paragraph says the item is worn: a `WEAR_SLOTS` key, or `null`
  * for a thing nobody wears (a dose, a tool). A wearing clause with no named
  * place is the uncapped `worn`.
@@ -72,11 +107,19 @@ export function isCraftedIn(text) {
 
 /**
  * The item's shape beside its prose.
+ * @param {string} text  the item's paragraphs
+ * @param {{slot?: string}} [stated]  what the register row states: `slot`, a
+ *   `WEAR_SLOTS` key or `none`, which stands over the words' reading
  * @returns {{slot: string|null, cost: number|null, magic: boolean}} the slot
  *   it may occupy, its stated price in gp, and whether it is magic.
  */
-export function adventureItemShape(text) {
-  return { slot: wornPlaceIn(text), cost: priceStatedIn(text), magic: isCraftedIn(text) };
+export function adventureItemShape(text, { slot } = {}) {
+  const own = statedSlot(slot);
+  return {
+    slot: own === undefined ? wornPlaceIn(text) : own,
+    cost: priceStatedIn(text) ?? valueStatedIn(text),
+    magic: isCraftedIn(text),
+  };
 }
 
 /**

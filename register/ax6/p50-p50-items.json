@@ -23,7 +23,10 @@
     },
     "pages": [
       50
-    ]
+    ],
+    "meta": {
+      "slot": "none"
+    }
   },
   {
     "id": "ax6.item3",
@@ -36,7 +39,10 @@
     },
     "pages": [
       50
-    ]
+    ],
+    "meta": {
+      "slot": "none"
+    }
   },
   {
     "id": "ax6.item4",
@@ -62,7 +68,10 @@
     },
     "pages": [
       50
-    ]
+    ],
+    "meta": {
+      "slot": "none"
+    }
   },
   {
     "id": "ax6.item6",

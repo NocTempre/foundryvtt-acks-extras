@@ -16,7 +16,7 @@ import {
 } from "../../scripts/importer/scene-binding.mjs";
 import { regionGroupOf } from "../../scripts/importer/poi-binding.mjs";
 import { wallsProblems, wallsWarnings } from "../../scripts/importer/wall-trace.mjs";
-import { ABILITY_CATEGORIES, ROLL_SECRECY, TRAVEL_MODES, capabilityForId } from "../../scripts/lib/vocab.mjs";
+import { ABILITY_CATEGORIES, ROLL_SECRECY, TRAVEL_MODES, WEAR_SLOTS, capabilityForId, isWearSlot } from "../../scripts/lib/vocab.mjs";
 import { scenarioProblems, rosterProblems } from "./scenario-rules.mjs";
 import { spellRecipeProblems, spellcastingModProblems } from "./spell-recipe-rules.mjs";
 import { LABELLED_FIELDS, fieldProblem, noteProblem } from "../../scripts/importer/condition-labels.mjs";
@@ -572,6 +572,12 @@ for (const dirent of fs.existsSync(REGISTER) ? fs.readdirSync(REGISTER, { withFi
         else if (!PLACE_ROLES.includes(e.meta.role)) err(`${id}: meta.role ${JSON.stringify(e.meta.role)} is not a place role (${PLACE_ROLES.join("|")})`);
       }
       for (const problem of rowMetaProblems(e)) err(problem);
+      // `meta.slot` is the place an item row says it is worn, read off an
+      // adventure item row only: a wear-slot key, or `none` for a thing nobody wears.
+      if (e.meta?.slot !== undefined) {
+        if (e.kind !== "kind.adventureItem") err(`${id}: meta.slot belongs on an adventure item row only`);
+        else if (e.meta.slot !== "none" && !isWearSlot(e.meta.slot)) err(`${id}: meta.slot ${JSON.stringify(e.meta.slot)} is not a wear slot (none|${Object.keys(WEAR_SLOTS).join("|")})`);
+      }
       // An ability-bound kind hands `meta.category` to a CONSTRAINED choice
       // field on the ability model. The runtime clamps a value it does not know
       // to the default and warns on every import and update, so the register is
