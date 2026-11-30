@@ -24,7 +24,7 @@ import assert from "node:assert";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { cookbookSource } from "./cookbook-source.mjs";
+import { importingSource } from "./importing-source.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const COOKBOOK = path.join(ROOT, "cookbook");
@@ -39,19 +39,19 @@ const check = (label, cond) => {
 /*  What the module says                                               */
 /* ------------------------------------------------------------------ */
 
-/** `ITEM_SHELF` as `cookbook/target.mjs` declares it, read from the source. */
+/** `ITEM_SHELF` as `importing/target.mjs` declares it, read from the source. */
 function shelfKeysFromSource() {
-  const src = cookbookSource();
+  const src = importingSource();
   const block = src.match(/const ITEM_SHELF = \{([\s\S]*?)\n\};/);
-  assert.ok(block, "ITEM_SHELF is declared under scripts/importer/cookbook/");
+  assert.ok(block, "ITEM_SHELF is declared under scripts/importer/importing/");
   return new Set([...block[1].matchAll(/"(def\.[a-zA-Z]+)":/g)].map((m) => m[1]));
 }
 
-/** `NON_ABILITY_KINDS` as `cookbook/state.mjs` declares it. */
+/** `NON_ABILITY_KINDS` as `importing/state.mjs` declares it. */
 function nonAbilityKindsFromSource() {
-  const src = cookbookSource();
+  const src = importingSource();
   const block = src.match(/const NON_ABILITY_KINDS = new Set\(\[([\s\S]*?)\]\);/);
-  assert.ok(block, "NON_ABILITY_KINDS is declared under scripts/importer/cookbook/");
+  assert.ok(block, "NON_ABILITY_KINDS is declared under scripts/importer/importing/");
   return new Set([...block[1].matchAll(/"(kind\.[a-zA-Z]+)"/g)].map((m) => m[1]));
 }
 

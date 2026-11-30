@@ -1,12 +1,12 @@
 /**
- * A magic item's creation data (`magicItemData`, `cookbook/magic-items.mjs`):
+ * A magic item's creation data (`magicItemData`, `importing/magic-items.mjs`):
  * the whitelist it reads from an executed page, the markets flag it writes
  * and the stamp it keeps beside it. The node is invented: no PDF, no Foundry.
  *
  * Usage: node tools/importer/test-magic-item-data.mjs
  */
 import assert from "node:assert/strict";
-import { CATEGORY_CORE_TYPE, MAGIC_CATEGORIES, coreTypeOf, keysByBook, magicItemData } from "../../scripts/importer/cookbook/magic-items.mjs";
+import { CATEGORY_CORE_TYPE, MAGIC_CATEGORIES, coreTypeOf, keysByBook, magicItemData } from "../../scripts/importer/importing/magic-items.mjs";
 
 let n = 0;
 const t = (name, fn) => {

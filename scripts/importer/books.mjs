@@ -16,7 +16,7 @@
  * gazetteer, a supplement that prints a keyed place: every document its ids
  * name (its places, people, organisations, lists, maps, monsters and its
  * Adventure) is shelved where no player seat is shown them (`lineOf` in
- * `cookbook.mjs`). What such a book contributes to the library's own lists —
+ * `importing.mjs`). What such a book contributes to the library's own lists —
  * a class, a power, a proficiency — carries a `def.` id and files on its
  * line's OPEN shelf (`lineOfClaim`): the series' own for a book with a
  * `line`, the ACKS library's for one without; a mixed book is marked by its
@@ -394,7 +394,7 @@ export function identifyBook(numPages, title) {
  * The series a book's imports are shelved under, or null for the ACKS library.
  *
  * A pure lookup over the shipped registry; a Judge-registered source carries its
- * line on its own world record, and `cookbook.mjs` asks both.
+ * line on its own world record, and `importing.mjs` asks both.
  */
 export const bookLine = (bookId) => REGISTRY[bookId]?.line ?? null;
 

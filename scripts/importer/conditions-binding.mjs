@@ -3,7 +3,7 @@
  * combat chapter's Defend, countercharge and cover (RR 294-303) → the
  * `conditions` ruledata table `lib/conditions.mjs` reads.
  *
- * The recipes take one short window per figure, anchored on the few words that
+ * The extractions take one short window per figure, anchored on the few words that
  * lead into it. This step reads the number out of each window and decides its
  * sign; the sentence patterns live here, in one place.
  *
@@ -56,7 +56,7 @@ export const DIE_SLOTS = Object.freeze(new Set(["failDie"]));
 /** Slots that hold the highest result of a band of low results: a whole number, never signed. */
 export const EDGE_SLOTS = Object.freeze(new Set(["failEdge"]));
 
-/** The key a recipe stores one figure's window under: `("blinded", "speedFactor")` → `blindedSpeedFactor`. */
+/** The key an extraction stores one figure's window under: `("blinded", "speedFactor")` → `blindedSpeedFactor`. */
 export const rawKey = (condition, slot) => `${condition}${slot.charAt(0).toUpperCase()}${slot.slice(1)}`;
 
 /* ------------------------------------------------------------------ */
@@ -148,7 +148,7 @@ export function parseEdge(window) {
  * the committed tests feed it invented prose. A condition none of whose
  * windows read is left out; the others assemble regardless.
  *
- * @param {Record<string, Record<string, string>>} raw  the layer's raw tables, by recipe key
+ * @param {Record<string, Record<string, string>>} raw  the layer's raw tables, by extraction key
  * @returns {{modifiers?: Record<string, Record<string, number>>}}
  */
 export function assembleConditionTables(raw = {}) {

@@ -495,7 +495,7 @@ export function assembleEncounterTables(raw = {}) {
 
   const lairs = lookup(raw.lairsPerHexRaw, "lairs", parseLairDice);
   if (lairs) out.lairsPerHex = lairs;
-  // The executor keys the prose recipe's results by block id.
+  // The executor keys the prose extraction's results by block id.
   const bands = parseSubstitutionBands(raw.lairsProse?.substitution?.bands);
   if (bands) out.lairSubstitution = bands;
   const shares = parseSettledShares(raw.lairsProse?.settled?.shares);

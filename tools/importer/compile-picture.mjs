@@ -2,7 +2,7 @@
  * The compile half of the `ocr` op: `kind.picture` rows and the entry rows that
  * read through them.
  *
- * A `kind.picture` row IS the recipe for the picture on one page (`picture`:
+ * A `kind.picture` row IS the extraction for the picture on one page (`picture`:
  * the picture's sample size, the boxes to read with a page segmentation mode each, the
  * corrections applied to a box's text), and passes into the book cookbook's
  * `pictures` block unchanged less its notes. An entry row on that page carries
@@ -24,10 +24,10 @@ import { citeFor } from "../../scripts/importer/books.mjs";
 import { pictureRuns, seedPictureRead } from "../../scripts/importer/picture-text.mjs";
 import { loadRead } from "./ocr-author-read.mjs";
 
-/** The register kind whose rows are page recipes. */
+/** The register kind whose rows are page extractions. */
 export const PICTURE_KIND = "kind.picture";
 
-/** A picture row's recipe as the cookbook ships it: the register's block less every authoring note. */
+/** A picture row's extraction as the cookbook ships it: the register's block less every authoring note. */
 export function pictureBlock(row) {
   const { size, read = [], corrections = [] } = row.picture ?? {};
   const bare = ({ note: _note, ...rest }) => rest;
@@ -35,7 +35,7 @@ export function pictureBlock(row) {
 }
 
 /**
- * Holds the recipe's size against the page's painted pictures: exactly one has
+ * Holds the extraction's size against the page's painted pictures: exactly one has
  * that width and height, or it throws. The same count `pictureBySize` takes at
  * import, read here from the compile's own document.
  */
@@ -104,7 +104,7 @@ function kindProblems(entry, res) {
 }
 
 /**
- * Check a page's recipe and the entries reading it against the author's read,
+ * Check a page's extraction and the entries reading it against the author's read,
  * which `load` hands over. Every finding goes to `warn`.
  */
 async function checkAgainstRead({ row, entries, registers, warn, load }) {
@@ -112,7 +112,7 @@ async function checkAgainstRead({ row, entries, registers, warn, load }) {
   const block = pictureBlock(row);
   const { reads, file, stale, samples } = load(row.book, page, block);
   if (!reads) {
-    warn(`${row.id}: ${stale ? `the author's read at ${file} is ${stale}` : `no author's read at ${file}`} — recipe unchecked; run tools/importer/ocr-author-read.mjs ${row.book} ${page}`);
+    warn(`${row.id}: ${stale ? `the author's read at ${file} is ${stale}` : `no author's read at ${file}`} — extraction unchecked; run tools/importer/ocr-author-read.mjs ${row.book} ${page}`);
     return;
   }
   block.read.forEach(({ box }, i) => {
@@ -124,7 +124,7 @@ async function checkAgainstRead({ row, entries, registers, warn, load }) {
   block.corrections.forEach((c, j) => {
     if (hits[j] !== c.hits) warn(`${row.id}: correction ${j} matches ${hits[j]} time(s) on the author's read, expects ${c.hits}`);
     if (spans[j]) warn(`${row.id}: correction ${j} has ${spans[j]} match(es) crossing a line break`);
-    if (c.box >= block.read.length) warn(`${row.id}: correction ${j} names box ${c.box}, which the recipe does not read`);
+    if (c.box >= block.read.length) warn(`${row.id}: correction ${j} names box ${c.box}, which the extraction does not read`);
   });
   const claimed = new Set();
   for (const e of entries) {

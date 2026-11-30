@@ -53,7 +53,7 @@ questions, ruled"): 2 and 4a before 1b.
   (JJ ch. 14's design axes), whose rows carry a key, a label and a cost or
   factor from the page, beside a register-authored kind and parameters that
   expand a picked row into an executable effect row. JJ ch. 14 is the primary
-  producer; AXIOMS 18 is a second recipe for the same document id, for a Judge
+  producer; AXIOMS 18 is a second extraction for the same document id, for a Judge
   who holds only it and as a cross-check while authoring; HFH ch. 8 fills the
   eldritch source column; a magic type's source factors multiply in the same
   way. The printed worked builds import as build records on their spells, a
@@ -157,13 +157,13 @@ questions, ruled"): 2 and 4a before 1b.
   damage against structures (RR ch. 12, through the vehicles feature's
   `spellAreaFactor`), magic in construction, and mortal-wounds inputs from
   tracked effects.
-- **Recipes, books and walks the parts above need.** Table documents
+- **Extractions, books and walks the parts above need.** Table documents
   `acks.magicTypeBuilder`, `acks.eldritch`, `acks.spellsinging`,
   `acks.overcasting` and `acks.placesOfPower` (the magic-item tables are
   `magicItemTables`; `magicItems` stays markets'). Books: HFH, the Almanac of
   Unusual Magic, the two Annals of the North posts and AXIOMS, under ids that
   cannot collide with the adventure ids (such as `axc1`, `axi17`,
-  `axse2020`), each added only once a recipe reads it. A repair keep-policy
+  `axse2020`), each added only once an extraction reads it. A repair keep-policy
   for magic types. Each part is walked on content imported from the seat's own
   PDF (a caster for each engine, an item for each activation kind, a project
   for each research kind), never on a fixture built by the API.

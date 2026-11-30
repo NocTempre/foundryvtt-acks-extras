@@ -1,12 +1,12 @@
 /**
  * Build the chef's neighborhood database — a QUERYABLE, READ-ONLY view of the
- * ability corpus, so a chef recipe-ing one entry can see every relationship
+ * ability corpus, so a chef extraction-ing one entry can see every relationship
  * that touches it (aliases, refs, capability providers, merge-group siblings,
  * similarity scores) without reading 460 JSON entries.
  *
  * DIRECTION OF DATA FLOW IS THE DESIGN. The register in git is canon; this
  * database is a MATERIALIZED VIEW of it, regenerated per sweep and never
- * hand-edited. Chefs query it; they still propose recipes as JSON and the
+ * hand-edited. Chefs query it; they still propose extractions as JSON and the
  * merge gate still re-verifies. If the DB and the register disagree, the DB
  * is stale — `meta` carries the build time and git head so a chef can check.
  *
@@ -109,7 +109,7 @@ db.exec(`
   CREATE INDEX idx_edges_src ON edges(src);
   CREATE INDEX idx_edges_dst ON edges(dst);
 
-  -- Chef-authored effect/roll specs (what the recipe states; values are
+  -- Chef-authored effect/roll specs (what the extraction states; values are
   -- locators, never numbers — same invariant as everywhere else).
   CREATE TABLE authored_effects (
     entry_id TEXT, idx INTEGER, type TEXT, target TEXT, applies_to TEXT,

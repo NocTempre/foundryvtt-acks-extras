@@ -1,5 +1,5 @@
 /**
- * The neutral labels a register recipe may ship in a row's prose fields, and
+ * The neutral labels a register extraction may ship in a row's prose fields, and
  * the gate on what those fields may hold.
  *
  * A row's `condition`, a limitation's `restriction` and an outcome's

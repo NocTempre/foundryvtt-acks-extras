@@ -332,7 +332,7 @@ const definitionKey = (item) => cookbookId(item) || `name:${abilitySlug(item)}`;
 
 /**
  * Whether an ability's mechanics came from the prose scan rather than a
- * recipe: its import's `effectsFrom` stamp says "scan".
+ * extraction: its import's `effectsFrom` stamp says "scan".
  */
 export function isUnverified(item) {
   return (extrasOf(item) ?? {}).effectsFrom === "scan";

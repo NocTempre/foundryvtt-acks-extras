@@ -19,7 +19,7 @@ import assert from "node:assert";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { bindClass, buildXp, proseHitDiceLevels, proseDamageLadder, proseGainSchedule } from "../../scripts/importer/cookbook.mjs";
+import { bindClass, buildXp, proseHitDiceLevels, proseDamageLadder, proseGainSchedule } from "../../scripts/importer/importing.mjs";
 import { REPAIR, refreshPlan } from "../../scripts/importer/refresh.mjs";
 
 let pass = 0;

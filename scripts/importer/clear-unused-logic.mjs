@@ -1,5 +1,5 @@
 /**
- * The pure half of Clear Unused (`cookbook/clear-unused.mjs` reads the world and
+ * The pure half of Clear Unused (`importing/clear-unused.mjs` reads the world and
  * deletes): which documents an importer-made set of rows may remove, and which
  * stay and why. Nothing here touches Foundry, so every rule is a function of
  * plain rows.

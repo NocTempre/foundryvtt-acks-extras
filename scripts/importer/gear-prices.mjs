@@ -34,7 +34,7 @@ const SIDE = (nameX0, nameX1, costX, encX) => ({ nameX0, nameX1, costX, encX });
 const NAME_GAP = 1;
 
 /**
- * The price grids by recipe name: the printed page each is read from, the
+ * The price grids by extraction name: the printed page each is read from, the
  * anchors that identify the page, the row tolerance, and the column bands of
  * each side (`SIDE`).
  */
@@ -279,14 +279,14 @@ function openEndedWeight6(cell) {
  * (`count`), and its cost and weight are the whole row's.
  * @returns {{name:string, cost:number|null, weight6:number|null, section:string}[]}
  */
-export function extractPrices(items, recipe) {
-  const rows = rowsByY(dropMarks(items), recipe.rowTol ?? 3);
+export function extractPrices(items, extraction) {
+  const rows = rowsByY(dropMarks(items), extraction.rowTol ?? 3);
   const out = [];
   let section = "";
   for (const r of rows) {
     const names = [];
     let priced = 0;
-    for (const side of recipe.sides) {
+    for (const side of extraction.sides) {
       names.push("");
       const bandRuns = r.items.filter((it) => it.x >= side.nameX0 && it.x < side.nameX1);
       // A price printed as a range or a long figure starts left of the name
@@ -294,7 +294,7 @@ export function extractPrices(items, recipe) {
       // belongs to the cost cell, whole, however far left it begins.
       const priceRuns = bandRuns.filter((it) => PRICE_LEAD.test(it.str.trim()));
       const nameRuns = bandRuns.filter((it) => !priceRuns.includes(it));
-      const raw = joinRuns(dropCapitals(nameRuns), recipe.nameGap ?? NAME_GAP).replace(/\s+/g, " ").trim();
+      const raw = joinRuns(dropCapitals(nameRuns), extraction.nameGap ?? NAME_GAP).replace(/\s+/g, " ").trim();
       if (!raw || raw.length < 2) continue;
       // A price can still share one run with the name's tail (a comma-bearing
       // clothing row with a four-digit price, RR p. 130). It is taken off
@@ -327,9 +327,9 @@ export function extractPrices(items, recipe) {
 }
 
 /** True when a page is the given price grid (all anchors present). */
-export function isPricePage(items, recipe) {
+export function isPricePage(items, extraction) {
   const joined = items.map((i) => i.str).join(" ");
-  return (recipe.anchors ?? []).every((a) => joined.includes(a));
+  return (extraction.anchors ?? []).every((a) => joined.includes(a));
 }
 
 /**
@@ -359,14 +359,14 @@ export async function extractPriceMapFromDoc(doc, readPage) {
 /**
  * Every printed price row, in page order, keeping the name each was printed
  * under and the section it was printed in. The map above folds these to one
- * entry per key. `table` is the recipe that read the row; `section` is the
- * heading the page printed it under, and one recipe can read several.
+ * entry per key. `table` is the extraction that read the row; `section` is the
+ * heading the page printed it under, and one extraction can read several.
  * @returns {Promise<{name:string, cost:number|null, weight6:number|null, section:string, table:string}[]>}
  */
 export async function extractPriceRowsFromDoc(doc, readPage) {
   const out = [];
-  for (const [table, recipe] of Object.entries(PRICE_TABLES)) {
-    const guess = recipe.page ?? 1;
+  for (const [table, extraction] of Object.entries(PRICE_TABLES)) {
+    const guess = extraction.page ?? 1;
     const order = [];
     for (let d = 0; d <= 14; d++) {
       if (guess + d <= doc.numPages) order.push(guess + d);
@@ -376,9 +376,9 @@ export async function extractPriceRowsFromDoc(doc, readPage) {
     for (let p = 1; p <= doc.numPages; p++) if (!seen.has(p)) order.push(p);
     for (const p of order) {
       const { items } = await readPage(doc, p);
-      if (!isPricePage(items, recipe)) continue;
-      for (const row of extractPrices(items, recipe)) out.push({ ...row, table });
-      break; // found this recipe's page
+      if (!isPricePage(items, extraction)) continue;
+      for (const row of extractPrices(items, extraction)) out.push({ ...row, table });
+      break; // found this extraction's page
     }
   }
   return out;

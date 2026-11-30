@@ -1,6 +1,6 @@
 /**
  * Module vocabulary for the markets feature: enum keys and their i18n labels.
- * Keys mirror the importer's recipe row keys so a table row and its label
+ * Keys mirror the importer's extraction row keys so a table row and its label
  * always agree; the values behind them arrive per world via table import.
  * Pure module — importable from Node tooling and tests.
  */

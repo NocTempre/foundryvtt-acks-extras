@@ -17,7 +17,7 @@ import assert from "node:assert";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { bindClass, awardCopies } from "../../scripts/importer/cookbook/classes.mjs";
+import { bindClass, awardCopies } from "../../scripts/importer/importing/classes.mjs";
 import { REPAIR, refreshPlan } from "../../scripts/importer/refresh.mjs";
 import { FILES } from "./reference-lib.mjs";
 

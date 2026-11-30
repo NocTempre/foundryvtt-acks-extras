@@ -1,12 +1,12 @@
 /**
- * Book art, the pure half: a book's picture recipe (`books/<id>/book-art.mjs`,
+ * Book art, the pure half: a book's picture extraction (`books/<id>/book-art.mjs`,
  * exported as `bookArt`) linted, planned into one fetch per picture, and the
  * pictures that came back turned into rows of the `bookArt` registry document
  * lib reads (`scripts/lib/book-art.mjs`). Node-importable, no Foundry; it names
  * no book id, and the treasure feature's pools and band count reach it as
- * arguments. The runtime step is `cookbook/book-art.mjs`.
+ * arguments. The runtime step is `importing/book-art.mjs`.
  *
- * A recipe row has one of two shapes. A picture, `{n, page, box: {x, y, w, h},
+ * An extraction row has one of two shapes. A picture, `{n, page, box: {x, y, w, h},
  * size: {w, h}, uses}`: `n` the census ordinal, `page` the PDF page, `box` the
  * placement in page points (it selects the picture), `size` the decoded
  * samples (they verify it). A crop, `{n, page, crop: {x0, y0, x1, y1}, uses}`:
@@ -22,7 +22,7 @@ import { REGISTRY, citeFor } from "./books.mjs";
 import { joinCites } from "./produces.mjs";
 import { BOOK_CODE } from "./books/index.mjs";
 
-/** The books whose manifest entry declares a `bookArt` recipe, in manifest order. */
+/** The books whose manifest entry declares a `bookArt` extraction, in manifest order. */
 export const booksWithArt = (manifest = BOOK_CODE) =>
   Object.keys(manifest ?? {}).filter((id) => Array.isArray(manifest[id]?.bookArt));
 
@@ -35,7 +35,7 @@ export const bookOfArtClaim = (claim, manifest = BOOK_CODE) =>
 
 /**
  * The producer map: the `bookArt` document holds one table per manifest book
- * that declares art, written from that book's recipe file.
+ * that declares art, written from that book's extraction file.
  */
 export const PRODUCES = Object.freeze({
   [BOOK_ART_DOC]: Object.freeze(Object.fromEntries(booksWithArt().map((id) => [id, `books/${id}/book-art.mjs`]))),
@@ -79,7 +79,7 @@ export const lookupKey = (use) =>
   JSON.stringify([use.side, use.side === "texture" ? null : use.pool ?? null, use.band ?? null, kindOfUse(use)]);
 
 /**
- * What is wrong with a book's art recipe, as short messages naming ordinals
+ * What is wrong with a book's art extraction, as short messages naming ordinals
  * only; empty when it is sound. A back takes no entry, a face's entry must be a
  * `kind.magicItem` of `cookbook`, a texture takes a kind and neither a pool nor
  * an entry, a pool must be one of `pools`, a band an integer in
@@ -88,12 +88,12 @@ export const lookupKey = (use) =>
  * neither; a crop's uses are textures only, and it lies inside the page and
  * above the stamp line (`cropProblems`, with `limits`).
  *
- * @param {object[]} rows the recipe
+ * @param {object[]} rows the extraction
  * @param {{cookbook?: {entries?: object}, pools?: string[], bandCount?: number, limits?: object}} [opts]
  * @returns {string[]}
  */
 export function bookArtProblems(rows, { cookbook = null, pools = [], bandCount = 0, limits = CROP_LIMITS } = {}) {
-  if (!Array.isArray(rows)) return ["the recipe is not an array"];
+  if (!Array.isArray(rows)) return ["the extraction is not an array"];
   const out = [];
   const ordinals = new Set();
   const keys = new Map();
@@ -152,15 +152,15 @@ export function bookArtProblems(rows, { cookbook = null, pools = [], bandCount =
 const stemNum = (v) => String(v).replace(".", "p").replace("-", "m");
 
 /**
- * The pictures to fetch for one book, one per recipe row however many uses it
+ * The pictures to fetch for one book, one per extraction row however many uses it
  * has: `{n, id, stem, page, box, size, uses}` for a picture, `{n, id, stem,
  * page, crop, uses}` for a crop. A picture's stem `<book>-art<n>-<w>x<h>` and
  * a crop's `<book>-art<n>-p<page>-<x0>-<y0>-<x1>-<y1>` name the world file, so
- * a recipe that points an ordinal at another picture or region makes a new
+ * an extraction that points an ordinal at another picture or region makes a new
  * file.
  *
  * @param {string} bookId
- * @param {object[]} rows the book's recipe
+ * @param {object[]} rows the book's extraction
  * @returns {object[]}
  */
 export function planBookArt(bookId, rows) {

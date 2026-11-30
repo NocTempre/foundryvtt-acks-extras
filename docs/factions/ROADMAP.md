@@ -28,7 +28,7 @@ Work that is designed but absent, deliberately. Why it is shaped that way is [DE
 - **A holding the players should not see, authored in a register.** The model
   and the sheet already conceal a holdings row, and a Judge sets one by hand.
   What has no spelling is the REGISTER's: an organisation block takes its
-  holdings as bare ids, so a recipe cannot say that the safehouse among a
+  holdings as bare ids, so an extraction cannot say that the safehouse among a
   body's three roofs is the one a player is not shown. Giving holdings the
   `{id, hidden}` shape the roster already takes is the whole of the work.
 
@@ -43,7 +43,7 @@ Work that is designed but absent, deliberately. Why it is shaped that way is [DE
   district's overview — has no grid to read and ships with an empty table. Five
   AX3 bodies are in that position. Closing it is either a Judge typing the
   rows (the sheet supports it now) or a prose-value op that reads a number
-  after a phrase the recipe locates by geometry, not by the phrase's words.
+  after a phrase the extraction locates by geometry, not by the phrase's words.
 
 - **Heat and laying low.** A `crime` row is recorded and shown as a prior
   record; nothing yet cools it with time spent out of sight, and nothing

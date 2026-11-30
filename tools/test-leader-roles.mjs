@@ -44,8 +44,8 @@ import { chooseAxes, optionAvailable, resolveActor, rollDice, seededRng } from "
 import { PRIORITY, registerTable, resetTables } from "../scripts/lib/tables.mjs";
 import { REFILL_STAT_PATHS, REPAIR, refreshPlan } from "../scripts/importer/refresh.mjs";
 import { derivationTips } from "../scripts/monsters/statblock.mjs";
-import { bindLegacyMonster, bindMonster, bindNpc, templateOption } from "../scripts/importer/cookbook.mjs";
-import { weaponsFromRoutine } from "../scripts/importer/cookbook/monster.mjs";
+import { bindLegacyMonster, bindMonster, bindNpc, templateOption } from "../scripts/importer/importing.mjs";
+import { weaponsFromRoutine } from "../scripts/importer/importing/monster.mjs";
 
 const MID = "acks-extras";
 

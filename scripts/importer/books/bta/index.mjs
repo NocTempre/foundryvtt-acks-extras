@@ -1,10 +1,10 @@
 /**
  * By This Axe's contribution to the importer: what the seam
- * (`books/index.mjs`) collects. `tableRecipes` is merged after the shared table
- * recipes. A file here never imports another book's folder or
- * `table-recipes.mjs`.
+ * (`books/index.mjs`) collects. `tableExtractions` is merged after the shared table
+ * extractions. A file here never imports another book's folder or
+ * `table-extractions.mjs`.
  */
-import { gnosisRecipes } from "./table-recipes.mjs";
+import { gnosisExtractions } from "./table-extractions.mjs";
 
-/** The gnosis document's recipes, under its own document id. */
-export const tableRecipes = { ...gnosisRecipes };
+/** The gnosis document's extractions, under its own document id. */
+export const tableExtractions = { ...gnosisExtractions };

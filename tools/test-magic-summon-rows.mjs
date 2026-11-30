@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { materializeEffects } from "../scripts/importer/executor.mjs";
 import { summonOptionsOf } from "../scripts/magic/summon-spell.mjs";
-import { spellRecipeProblems } from "./importer/spell-recipe-rules.mjs";
+import { spellExtractionProblems } from "./importer/spell-extraction-rules.mjs";
 
 const read = (path) => JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), "utf8"));
 const register = read("register/rr/p196-p262-spells.json");
@@ -81,20 +81,20 @@ t("every summon entry carries one keyed summon row", () => {
   }
 });
 
-t("every summon row passes the spell recipe rules, in the register and as compiled", () => {
+t("every summon row passes the spell extraction rules, in the register and as compiled", () => {
   for (const id of ALL) {
-    assert.deepEqual(spellRecipeProblems({ effects: rowsOf(id) }), [], `${id} register`);
-    assert.deepEqual(spellRecipeProblems({ effects: cookbook[id].fields.effects.specs }), [], `${id} cookbook`);
+    assert.deepEqual(spellExtractionProblems({ effects: rowsOf(id) }), [], `${id} register`);
+    assert.deepEqual(spellExtractionProblems({ effects: cookbook[id].fields.effects.specs }), [], `${id} cookbook`);
     assert.deepEqual(cookbook[id].fields.effects.specs, rowsOf(id), `${id}: the compiled specs are the register's`);
   }
 });
 
 t("the rules take a summon format and a control kind, and refuse any other word", () => {
   const row = { key: "creature", type: "summon" };
-  assert.deepEqual(spellRecipeProblems({ effects: [{ ...row, summonFormat: "calling", control: "cooperative" }] }), []);
-  assert.deepEqual(spellRecipeProblems({ effects: [row] }), [], "both are optional");
-  assert.match(spellRecipeProblems({ effects: [{ ...row, summonFormat: "rite" }] }).join("\n"), /summonFormat "rite" is not a summon format/);
-  assert.match(spellRecipeProblems({ effects: [{ ...row, control: "loyal" }] }).join("\n"), /control "loyal" is not a control kind/);
+  assert.deepEqual(spellExtractionProblems({ effects: [{ ...row, summonFormat: "calling", control: "cooperative" }] }), []);
+  assert.deepEqual(spellExtractionProblems({ effects: [row] }), [], "both are optional");
+  assert.match(spellExtractionProblems({ effects: [{ ...row, summonFormat: "rite" }] }).join("\n"), /summonFormat "rite" is not a summon format/);
+  assert.match(spellExtractionProblems({ effects: [{ ...row, control: "loyal" }] }).join("\n"), /control "loyal" is not a control kind/);
 });
 
 t("the formats and controls are the structure each entry's kind of spell states", () => {
@@ -186,9 +186,9 @@ t("each summon entry states what becomes of its creatures when control ends, as 
     assert.equal(cookbook[id].fields.effects.specs[0].controlEnd, end, `${id}: compiled`);
   }
   const row = { key: "creature", type: "summon" };
-  assert.deepEqual(spellRecipeProblems({ effects: [{ ...row, controlEnd: "stays" }, { ...row, key: "other", controlEnd: "hostile" }] }), []);
-  assert.deepEqual(spellRecipeProblems({ effects: [row] }), [], "optional: a blank reads as stays");
-  assert.match(spellRecipeProblems({ effects: [{ ...row, controlEnd: "vanish" }] }).join("\n"), /controlEnd "vanish" is not a control end/);
+  assert.deepEqual(spellExtractionProblems({ effects: [{ ...row, controlEnd: "stays" }, { ...row, key: "other", controlEnd: "hostile" }] }), []);
+  assert.deepEqual(spellExtractionProblems({ effects: [row] }), [], "optional: a blank reads as stays");
+  assert.match(spellExtractionProblems({ effects: [{ ...row, controlEnd: "vanish" }] }).join("\n"), /controlEnd "vanish" is not a control end/);
 });
 
 t("every conjure entry in the register carries the conjuration row, the ten the book prints", () => {

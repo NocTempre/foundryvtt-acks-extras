@@ -2,7 +2,7 @@
  * The `ocr` op: text a book prints inside a picture, read at import from the
  * Judge's own copy and handed to the executor's own ops as text runs.
  * The crop padding, the scale (`picture-reads.mjs`) and the line derivation are
- * fixed because the recipe's corrections are fitted on them. A page is read once
+ * fixed because the extraction's corrections are fitted on them. A page is read once
  * per document; its engine closes when idle and on `closePictureReads`. A page
  * the world already holds the raw reads of (`savedPictureReads` on the book's
  * handle) is seeded from them before any PDF is opened, so a seat with no PDF
@@ -20,7 +20,7 @@ export { SCALE, BOX_PAD };
 /** How long a read engine may sit unused before it and the pinned copy are closed, in milliseconds. */
 export const IDLE_MS = 30000;
 
-/** The box `{x0, x1, y0, y1}` of a recipe as the `[x, y, w, h]` the reader cuts, padded. */
+/** The box `{x0, x1, y0, y1}` of an extraction as the `[x, y, w, h]` the reader cuts, padded. */
 export const sampleBox = ({ x0, x1, y0, y1 }) => [x0 - BOX_PAD, y0 - BOX_PAD, x1 - x0 + 2 * BOX_PAD, y1 - y0 + 2 * BOX_PAD];
 
 /* ------------------------------------------------------------------ the read */
@@ -60,12 +60,12 @@ export async function pictureScaled(pinned, page, size) {
 }
 
 /**
- * Every box of a recipe read in order from one scaled picture, one
+ * Every box of an extraction read in order from one scaled picture, one
  * `{ box, psm, origin, k, lines }` per `picture.read` entry; `onBox` is called after each.
  *
  * @param {{readBox: Function}} reader a reader from `createReader`
  * @param {object} scaled `scaledPicture`'s result
- * @param {{read: {box: object, psm: number}[]}} picture a page's recipe
+ * @param {{read: {box: object, psm: number}[]}} picture a page's extraction
  * @param {(done: number) => void} [onBox]
  */
 export async function readBoxReads(reader, scaled, picture, onBox) {
@@ -91,7 +91,7 @@ function matchesOf(text, find, flags) {
  * and `spans[j]` how many of them cross a line break, which a correction may not.
  *
  * @param {object[]} boxReads `readBoxReads`'s result, or an author's read
- * @param {{corrections?: object[]}} picture a page's recipe
+ * @param {{corrections?: object[]}} picture a page's extraction
  */
 export function pictureRuns(boxReads, picture) {
   const corrections = picture.corrections ?? [];
@@ -184,7 +184,7 @@ function withEngine(doc, st, task) {
  *
  * @param {object} doc the document the read is for
  * @param {number} page
- * @param {object} picture the page's recipe, which the corrected lines are computed from
+ * @param {object} picture the page's extraction, which the corrected lines are computed from
  * @param {object[]} boxReads `readBoxReads`'s shape
  */
 export function seedPictureRead(doc, page, picture, boxReads) {
@@ -194,8 +194,8 @@ export function seedPictureRead(doc, page, picture, boxReads) {
 /**
  * Seed a page from the world's saved raw reads before any PDF is opened: a
  * document that answers `savedPictureReads` (the book's handle) is asked for the
- * page's reads made with this recipe's inputs, and a page already held for this
- * recipe is left. Seeding is an optimisation, so an ask that fails or answers
+ * page's reads made with this extraction's inputs, and a page already held for this
+ * extraction is left. Seeding is an optimisation, so an ask that fails or answers
  * nothing leaves the page to be read from the PDF.
  */
 async function seedSavedRead(doc, page, picture) {
@@ -226,7 +226,7 @@ function readBar(page, boxes) {
  *
  * @param {object} doc the session's document, which hands back its own bytes through `getData()`
  * @param {number} page
- * @param {object} picture the page's recipe
+ * @param {object} picture the page's extraction
  * @param {object} [o]
  * @param {boolean} [o.fresh] read the PDF again although the page is held, and hold the new read
  * @param {number} [o.pages] the page count the PDF must have; another count rejects with kind `printing`
@@ -261,7 +261,7 @@ export function pictureReadFor(doc, page, picture, { fresh = false, pages = null
  *
  * @param {object|null} doc the session's document; null for a book not open on this seat
  * @param {number} page
- * @param {object} picture the page's recipe
+ * @param {object} picture the page's extraction
  * @param {object} [o] `pictureReadFor`'s options
  * @returns {Promise<object[]>}
  */
@@ -292,18 +292,18 @@ function deletePath(obj, path) {
  * Execute an `ocr` instruction `{ op: "ocr", page, then, unread? }`: `then` runs over
  * the page's corrected lines as its text runs. `unread`, on a `value` only, lists
  * parse paths deleted after the run, each recorded as a miss and echoed as
- * `result.unread`. Throws when the page has no recipe. A page is first seeded
+ * `result.unread`. Throws when the page has no extraction. A page is first seeded
  * from the world's saved reads where the document has them, so with a saved read
  * and no PDF on the seat it still reads; with neither it rejects with the
  * document's `nopdf`.
  *
  * @param {object} instr the instruction
  * @param {object} ctx the executor's context for the field
- * @param {object} picture the page's recipe (`bookCookbook.pictures[page]`)
+ * @param {object} picture the page's extraction (`bookCookbook.pictures[page]`)
  * @param {Function} run the executor's `execInstruction`
  */
 export async function readPictureText(instr, ctx, picture, run) {
-  if (!picture) throw new Error(`no picture recipe for p.${instr.page}`);
+  if (!picture) throw new Error(`no picture extraction for p.${instr.page}`);
   if (!instr.then?.op) throw new Error("an ocr instruction needs a then");
   await seedSavedRead(ctx.doc, instr.page, picture);
   const { runs } = await pictureReadFor(ctx.doc, instr.page, picture);

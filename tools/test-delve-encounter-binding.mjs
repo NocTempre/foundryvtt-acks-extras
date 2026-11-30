@@ -11,7 +11,7 @@ import {
   DELVE_ENCOUNTER_DOC_ID, PRODUCES, applyDelveEncounterImport, assembleDelveEncounterTables, parseDice, parseEvery, parseTarget,
 } from "../scripts/importer/delve-encounter-binding.mjs";
 import { DELVE_ENCOUNTER_DOC, importedEncounterCadence } from "../scripts/formation/constants.mjs";
-import { TABLE_RECIPES } from "../scripts/importer/table-recipes.mjs";
+import { TABLE_EXTRACTIONS } from "../scripts/importer/table-extractions.mjs";
 import { PRIORITY, registerTable, unregisterTable } from "../scripts/lib/tables.mjs";
 
 let pass = 0;
@@ -50,8 +50,8 @@ eq("nothing read, nothing assembled", assembleDelveEncounterTables({}), {});
 /* ------------------------------ wiring ------------------------------ */
 
 eq("the binding answers for the delve's document", DELVE_ENCOUNTER_DOC_ID, DELVE_ENCOUNTER_DOC);
-check("both tables are produced from the recipe's raw table", Object.values(PRODUCES[DELVE_ENCOUNTER_DOC]).every((raw) => !!TABLE_RECIPES.delveEncounters.tables[raw]));
-check("the recipe reads the windows the binding parses", ["cadence", "distance"].every((key) => TABLE_RECIPES.delveEncounters.tables.cadenceProse.values.some((v) => v.key === key)));
+check("both tables are produced from the extraction's raw table", Object.values(PRODUCES[DELVE_ENCOUNTER_DOC]).every((raw) => !!TABLE_EXTRACTIONS.delveEncounters.tables[raw]));
+check("the extraction reads the windows the binding parses", ["cadence", "distance"].every((key) => TABLE_EXTRACTIONS.delveEncounters.tables.cadenceProse.values.some((v) => v.key === key)));
 check("no import service, nothing assembled", (await applyDelveEncounterImport()).assembled.length === 0);
 
 /* ------------------------------ the reader ------------------------------ */

@@ -12,15 +12,15 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { REGISTRY } from "../../scripts/importer/books.mjs";
 import {
-  SCENE_LINK_KIND, SCENE_ZONE_KIND, ZONE_FIGURES, bandOfSection, gridProblems, isLinkRow, recipeContext, recipeProblems, zoneProblems,
+  SCENE_LINK_KIND, SCENE_ZONE_KIND, ZONE_FIGURES, bandOfSection, gridProblems, isLinkRow, extractionContext, extractionProblems, zoneProblems,
 } from "../../scripts/importer/scene-binding.mjs";
 import { regionGroupOf } from "../../scripts/importer/poi-binding.mjs";
 import { wallsProblems, wallsWarnings } from "../../scripts/importer/wall-trace.mjs";
 import { ABILITY_CATEGORIES, ROLL_SECRECY, TRAVEL_MODES, WEAR_SLOTS, capabilityForId, isWearSlot } from "../../scripts/lib/vocab.mjs";
 import { scenarioProblems, rosterProblems } from "./scenario-rules.mjs";
-import { spellRecipeProblems, spellcastingModProblems } from "./spell-recipe-rules.mjs";
+import { spellExtractionProblems, spellcastingModProblems } from "./spell-extraction-rules.mjs";
 import { LABELLED_FIELDS, fieldProblem, noteProblem } from "../../scripts/importer/condition-labels.mjs";
-import { MAGIC_CATEGORIES, coreTypeOf } from "../../scripts/importer/cookbook/magic-items.mjs";
+import { MAGIC_CATEGORIES, coreTypeOf } from "../../scripts/importer/importing/magic-items.mjs";
 import { FACTION_KINDS, RELATION_STANCES } from "../../scripts/factions/constants.mjs";
 import {
   KEY_NUMBER, ORDINAL_KINDS, awardCopiesProblems, bareKey, domainProblems, erratumProblems, errataIdsOf, lairOfProblems, magicItemKeyProblems, magicItemPairProblems, magicItemProblems, marketColumnProblems, ordinalProblems, pairProblems, partyProblems, regionMapProblems, replacementProblems, rowMetaProblems,
@@ -45,7 +45,7 @@ const OPS = new Set(["expect", "heading", "text", "value", "attacks", "art", "ef
 // The ops an `ocr` instruction may run over the corrected lines: the ones that read runs
 // by a box. Never `expect` (a printed label would ship), never `ocr` itself.
 const OCR_THEN_OPS = new Set(["heading", "text", "value", "grid"]);
-// What a picture recipe's `read` boxes, `corrections` and `unread` paths may carry.
+// What a picture extraction's `read` boxes, `corrections` and `unread` paths may carry.
 const PICTURE_KEYS = new Set(["size", "read", "corrections", "note"]);
 const CORRECTION_KEYS = new Set(["box", "find", "flags", "to", "hits", "pile", "glyph", "note"]);
 const CORRECTION_PILES = ["a", "r", "b", "c"];
@@ -57,7 +57,7 @@ const PRINT_KEY = /^[0-9a-z]{1,7}$/;
 // sub-heading alone on its line (the definition compiler).
 const ANCHOR_SORTS = ["display", "runin", "label", "subheading"];
 const PATTERNS = new Set(["raw", "statValue", "int", "dice", "countWord", "throw", "rollTarget", "refList", "parenSplit", "spoilList", "statline", "writeup", "countParen", "perUnit", "factor"]);
-// The keys a scene recipe's `grid` block and a zone row's `zone` block may carry.
+// The keys a scene extraction's `grid` block and a zone row's `zone` block may carry.
 const GRID_KEYS = new Set(["family", "even", "box", "centre", "distance", "units", "pixels", "note"]);
 const ZONE_KEYS = new Set(["scene", "table", "place", "outline", "cadence", ...ZONE_FIGURES.map((f) => f.at), "note"]);
 // The strings a `walls` block may hold: the tracer's own vocabulary, its shape
@@ -88,7 +88,7 @@ const DAMAGE_GLYPH_KEYS = new Set(
 const isBox = (b) => !!b && typeof b === "object" && ["x0", "x1", "y0", "y1"].every((k) => typeof b[k] === "number") && b.x0 < b.x1 && b.y0 < b.y1;
 
 /**
- * A picture recipe's shape problems (`kind.picture`, and `pictures[<page>]` in a
+ * A picture extraction's shape problems (`kind.picture`, and `pictures[<page>]` in a
  * cookbook, where `shipped` forbids the authoring notes): the picture's size,
  * the boxes read with a page segmentation mode each, and the corrections. A
  * correction is an offline fix to one misread: `find` compiles, `to` carries
@@ -102,7 +102,7 @@ const isBox = (b) => !!b && typeof b === "object" && ["x0", "x1", "y0", "y1"].ev
 function pictureProblems(p, shipped) {
   const out = [];
   if (!p || typeof p !== "object") return ["is not an object"];
-  for (const k of Object.keys(p)) if (!PICTURE_KEYS.has(k)) out.push(`carries "${k}", which a picture recipe does not`);
+  for (const k of Object.keys(p)) if (!PICTURE_KEYS.has(k)) out.push(`carries "${k}", which a picture extraction does not`);
   if (shipped && p.note !== undefined) out.push("ships its authoring note");
   const size = p.size;
   if (!size || typeof size !== "object" || !Number.isInteger(size.w) || !Number.isInteger(size.h) || size.w < 1 || size.h < 1) out.push("needs the picture's size {w, h} in samples, positive integers");
@@ -194,7 +194,7 @@ function instrProblems(instr) {
 }
 
 /**
- * An `ocr` instruction's problems: it names a page that has a picture recipe
+ * An `ocr` instruction's problems: it names a page that has a picture extraction
  * (`pictures[page]`), and its `then` is one of the ops that read runs by a box,
  * with no page of its own (the read's page is the instruction's) and never an
  * `expect`. `unread` lists dotted paths into a parse and belongs on a `value`.
@@ -204,7 +204,7 @@ function ocrProblems(instr, pictures) {
   const out = [];
   for (const k of Object.keys(instr)) if (!["op", "page", "then", "unread"].includes(k)) out.push(`carries "${k}"`);
   if (!Number.isInteger(instr.page) || instr.page < 1) out.push("needs a page");
-  else if (!pictures?.has?.(instr.page)) out.push(`reads p.${instr.page}, which has no picture recipe`);
+  else if (!pictures?.has?.(instr.page)) out.push(`reads p.${instr.page}, which has no picture extraction`);
   const then = instr.then;
   if (!then || typeof then !== "object") return [...out, "needs a then"];
   if (then.op === "expect") out.push("then is an expect, which would ship the page's words as a label");
@@ -272,7 +272,7 @@ function clauseLocatorProblems(name, loc) {
 }
 
 /**
- * A recipe row's shipped `condition`, `restriction` and `consequence` are each
+ * An extraction row's shipped `condition`, `restriction` and `consequence` are each
  * a scope's own name (two words at most) or one of the field's neutral labels;
  * the page's words arrive through the field's `<field>From` locator, which
  * stands beside a label to show where it misses. A row's `note` carries no
@@ -357,7 +357,7 @@ const orgRows = []; // checked against every row once all are read
 const rowShapes = new Map(); // id -> {kind, group}
 const allRows = new Map(); // id -> row, for the rules that hold between rows
 const linkRows = []; // scene links, checked against every row once all are read
-const pictureRows = []; // picture recipes, one a page
+const pictureRows = []; // picture extractions, one a page
 const ocrRows = []; // rows that read through a picture, checked against the picture rows
 function checkOrganisation(e, id, bookId) {
   orgRows.push({ id, o: e.organisation ?? {} });
@@ -593,7 +593,7 @@ for (const dirent of fs.existsSync(REGISTER) ? fs.readdirSync(REGISTER, { withFi
       // an authored box carrying an `expect` instead. Its assists are checked
       // below in place of the anchor.
       if (e.kind === "kind.picture") {
-        // The recipe for the picture on one page: no text anchor (the compiler
+        // The extraction for the picture on one page: no text anchor (the compiler
         // proves the XObject is painted there), identified by its page.
         if (e.anchor !== undefined) err(`${id}: a picture row has no text anchor — the compiler checks the XObject is painted on the page`);
         if (e.pages?.length !== 1) err(`${id}: a picture row reads the picture of one page`);
@@ -629,7 +629,7 @@ for (const dirent of fs.existsSync(REGISTER) ? fs.readdirSync(REGISTER, { withFi
           err(`${id}: expect text carries a standalone number — anchor on a header word without the value`);
         }
       } else if (e.kind === "kind.scene") {
-        // A scene recipe is geometry over a page: it has no text anchor (the
+        // A scene extraction is geometry over a page: it has no text anchor (the
         // compiler bakes the map image's placement as one) and it may name
         // things ONLY by id. Any other word in it would be a printed name
         // shipping inside a row that exists to avoid exactly that.
@@ -805,13 +805,13 @@ for (const dirent of fs.existsSync(REGISTER) ? fs.readdirSync(REGISTER, { withFi
       for (const problem of awardCopiesProblems(e)) err(problem);
       if (e.kind === "kind.rolltable") checkRollTable(e, id);
       for (const problem of specConditionProblems([...(e.effects ?? []), ...(e.rolls ?? [])])) err(`${id}: ${problem}`);
-      if (e.kind === "kind.spell") for (const problem of spellRecipeProblems({ effects: e.effects, values: e.values })) err(`${id}: ${problem}`);
+      if (e.kind === "kind.spell") for (const problem of spellExtractionProblems({ effects: e.effects, values: e.values })) err(`${id}: ${problem}`);
       capStrings(e, id);
     }
   }
 }
 
-/* --- pictures: one recipe a page, and every row that reads a picture has its page's --- */
+/* --- pictures: one extraction a page, and every row that reads a picture has its page's --- */
 {
   const seen = new Map(); // `${book}:${page}` -> id
   for (const e of pictureRows) {
@@ -889,7 +889,7 @@ for (const { id, orgs } of strengthRows) {
   }
 }
 
-/* --- zones: the scene is a recipe row (any book's), the table a list row --- */
+/* --- zones: the scene is an extraction row (any book's), the table a list row --- */
 for (const { id, scene, table, place } of zoneRows) {
   const target = rowShapes.get(scene);
   if (typeof scene === "string" && target?.kind !== "kind.scene") err(`${id}: zone.scene names "${scene}", which is no scene row`);
@@ -983,12 +983,12 @@ if (fs.existsSync(COOKBOOK)) {
     if (!["acks-cookbook/1", "acks-cookbook/2", "acks-cookbook/3"].includes(cb.schema)) err(`${label}: bad schema "${cb.schema}"`);
     capStrings(cb, label);
     // A compiled scene is checked against the entries it was compiled beside:
-    // a recipe whose place was since dropped, or whose band is no longer a
+    // an extraction whose place was since dropped, or whose band is no longer a
     // row of its list, fails here and not at a Judge's table.
-    const known = recipeContext(cb.entries);
+    const known = extractionContext(cb.entries);
     for (const [id, sc] of Object.entries(cb.scenes ?? {})) {
       if (cb.entries?.[id]) err(`${label}: scenes.${id} shares its id with an entry`);
-      // A zone row shares the map with the recipes; its figures are value
+      // A zone row shares the map with the extractions; its figures are value
       // instructions, checked like an entry's.
       if (sc.kind === SCENE_ZONE_KIND) {
         for (const problem of zoneProblems(sc.zone, known)) err(`${label}: scenes.${id} ${problem}`);
@@ -998,7 +998,7 @@ if (fs.existsSync(COOKBOOK)) {
         continue;
       }
       // A link is ids and boxes; its ends are checked against every book's
-      // recipes by the coherence suite.
+      // extractions by the coherence suite.
       if (sc.kind === SCENE_LINK_KIND) {
         if (!isLinkRow(sc)) err(`${label}: scenes.${id} is a link with no mode or fewer than two ends`);
         if (sc.link?.note !== undefined || (sc.link?.ends ?? []).some((end) => end?.note !== undefined)) err(`${label}: scenes.${id} ships its authoring note`);
@@ -1009,22 +1009,22 @@ if (fs.existsSync(COOKBOOK)) {
       if (!Number.isInteger(r.page) || r.page < 1) err(`${label}: scenes.${id} needs a page`);
       if (!r.placement || ["x", "y", "w", "h"].some((k) => typeof r.placement[k] !== "number")) err(`${label}: scenes.${id} carries no baked image placement`);
       if (r.note !== undefined) err(`${label}: scenes.${id} ships its authoring note`);
-      for (const problem of recipeProblems(r, known)) err(`${label}: scenes.${id} ${problem}`);
+      for (const problem of extractionProblems(r, known)) err(`${label}: scenes.${id} ${problem}`);
     }
-    // A picture recipe is read by the `ocr` instructions of its page; a page
+    // A picture extraction is read by the `ocr` instructions of its page; a page
     // may have one, and an instruction names a page that does.
-    const pictureRecipes = new Set(Object.keys(cb.pictures ?? {}).map(Number));
+    const pictureExtractions = new Set(Object.keys(cb.pictures ?? {}).map(Number));
     for (const [page, p] of Object.entries(cb.pictures ?? {})) {
       if (!Number.isInteger(Number(page)) || Number(page) < 1) err(`${label}: pictures.${page} is not a page`);
       for (const problem of pictureProblems(p, true)) err(`${label}: pictures.${page} ${problem}`);
     }
     for (const [id, e] of Object.entries(cb.entries ?? {})) {
       for (const problem of specConditionProblems([...(e.fields?.effects?.specs ?? []), ...(e.fields?.rolls?.specs ?? [])])) err(`${label}: ${id} ${problem}`);
-      if (e.kind === "kind.spell") for (const problem of spellRecipeProblems({ effects: e.fields?.effects?.specs, values: e.fields?.values?.specs })) err(`${label}: ${id} ${problem}`);
+      if (e.kind === "kind.spell") for (const problem of spellExtractionProblems({ effects: e.fields?.effects?.specs, values: e.fields?.values?.specs })) err(`${label}: ${id} ${problem}`);
       for (const problem of spellcastingModProblems(e.fields?.effects?.specs, { selfId: id })) err(`${label}: ${id} ${problem}`);
       for (const [field, instr] of Object.entries(e.fields ?? {})) {
         for (const problem of instrProblems(instr)) err(`${label}: ${id}.${field} ${problem}`);
-        if (instr.op === "ocr") for (const problem of ocrProblems(instr, pictureRecipes)) err(`${label}: ${id}.${field} ${problem}`);
+        if (instr.op === "ocr") for (const problem of ocrProblems(instr, pictureExtractions)) err(`${label}: ${id}.${field} ${problem}`);
       }
     }
   }

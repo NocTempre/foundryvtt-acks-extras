@@ -2,27 +2,27 @@
  * Scenes in a settlement book — the Foundry-free half of standing a printed
  * map up as a play surface.
  *
- * A scene recipe is GEOMETRY over one page, in page points with a top-left
+ * A scene extraction is GEOMETRY over one page, in page points with a top-left
  * origin: the crop that becomes the picture, the quarter turns that stand it
  * upright, how many feet one point is worth, each quarter's outline, and where
  * each keyed place stands. It names every place, quarter and table by cookbook
  * id and carries no printed word, so what it draws pays out only over the
  * Judge's own copy of the page.
  *
- * A recipe may also carry a `grid`: one drawn cell's lattice, box and centre,
+ * An extraction may also carry a `grid`: one drawn cell's lattice, box and centre,
  * measured off the page like the rest, and what one cell spans. Such a map is
  * built on a Foundry grid whose cells are the drawn ones. A square grid's
- * recipe may carry `walls`, which name how to trace the plan's walls off the
+ * extraction may carry `walls`, which name how to trace the plan's walls off the
  * Judge's page at import (`wall-trace.mjs`); the walls themselves never ship.
  * A zone row
- * (`kind.sceneZone`) lays one book's rule over another book's recipe as an
+ * (`kind.sceneZone`) lays one book's rule over another book's extraction as an
  * outline on the target page, and a link row (`kind.sceneLink`) joins boxes on
- * two or more recipes, any book's, as Regions that move a token between them.
+ * two or more extractions, any book's, as Regions that move a token between them.
  *
  * Everything here is arithmetic and data shapes. The importer supplies the
  * documents (the world's places, the imported tables, the uploaded picture)
  * and does the writing; the compiler and the tests read the same frame and the
- * same checks, so a recipe that drifted from its page fails before a Judge
+ * same checks, so an extraction that drifted from its page fails before a Judge
  * meets it.
  */
 import { LANG_PREFIX, MODULE_ID } from "./constants.mjs";
@@ -37,26 +37,26 @@ import { polygonArea } from "../formation/zone-layers.mjs";
 
 export { storeyCrops } from "./wall-trace.mjs";
 
-/** The register kind a scene recipe is filed under. */
+/** The register kind a scene extraction is filed under. */
 export const SCENE_KIND = "kind.scene";
 
-/** The register kind a zone laid over a scene recipe is filed under. */
+/** The register kind a zone laid over a scene extraction is filed under. */
 export const SCENE_ZONE_KIND = "kind.sceneZone";
 
-/** The register kind a way between two scene recipes is filed under. */
+/** The register kind a way between two scene extractions is filed under. */
 export const SCENE_LINK_KIND = "kind.sceneLink";
 
 /**
- * The Foundry cell size of a gridless scene, in pixels, and of a grid recipe's
+ * The Foundry cell size of a gridless scene, in pixels, and of a grid extraction's
  * cell by default. A gridless scene is one cell to a hundred feet unless its
- * recipe declares a `cell`.
+ * extraction declares a `cell`.
  */
 const GRID_PIXELS = 100;
 
-/** The lattices a recipe's `grid` may name, as the map stands upright. */
-export const RECIPE_GRID_FAMILIES = Object.freeze(["hexCols", "hexRows", "square"]);
+/** The lattices an extraction's `grid` may name, as the map stands upright. */
+export const EXTRACTION_GRID_FAMILIES = Object.freeze(["hexCols", "hexRows", "square"]);
 
-/** The smallest Foundry cell, in pixels, a recipe's `grid.pixels` may ask for. */
+/** The smallest Foundry cell, in pixels, an extraction's `grid.pixels` may ask for. */
 const MIN_GRID_PIXELS = 50;
 
 /** How far apart a probe's two axes may put the scale, as a fraction of the larger, before the fit is refused. */
@@ -73,7 +73,7 @@ const REGION_VISIBILITY_LAYER = 0;
 /** The Region behaviour type formation registers as its encounter zone (`encounter-zone.mjs`). */
 const ZONE_BEHAVIOR_TYPE = `${MODULE_ID}.encounterZone`;
 
-/** How far a seat's image placement may sit from the recipe's, in points, and still be the same page. */
+/** How far a seat's image placement may sit from the extraction's, in points, and still be the same page. */
 export const PLACEMENT_TOLERANCE = 1.5;
 
 /** How wide a place's token is drawn, in grid cells. Half a cell reads as a pin, not a building. */
@@ -103,17 +103,17 @@ const WALLED_SIGHT = Object.freeze({
 /** Core's Region behaviour that draws no weather inside its Region. */
 const SUPPRESS_WEATHER_TYPE = "suppressWeather";
 
-/** Whether a cookbook scene row carries a recipe a seat can build. */
-export const isSceneRecipe = (row) => row?.kind === SCENE_KIND && !!row?.scene?.crop;
+/** Whether a cookbook scene row carries an extraction a seat can build. */
+export const isSceneExtraction = (row) => row?.kind === SCENE_KIND && !!row?.scene?.crop;
 
-/** Whether a cookbook scene row is a zone laid over a recipe rather than a recipe. */
+/** Whether a cookbook scene row is a zone laid over an extraction rather than an extraction. */
 export const isZoneRow = (row) => row?.kind === SCENE_ZONE_KIND && typeof row?.zone?.scene === "string" && !!row.zone.scene;
 
-/** Whether a cookbook scene row is a link between recipes: a mode and two or more ends. */
+/** Whether a cookbook scene row is a link between extractions: a mode and two or more ends. */
 export const isLinkRow = (row) => row?.kind === SCENE_LINK_KIND && typeof row?.link?.mode === "string" && Array.isArray(row?.link?.ends) && row.link.ends.length >= 2;
 
-/** The Foundry cell size a recipe is built on, in pixels: its grid's `pixels`, else the gridless default. */
-const cellPixels = (recipe) => (Number.isInteger(recipe?.grid?.pixels) && recipe.grid.pixels > 0 ? recipe.grid.pixels : GRID_PIXELS);
+/** The Foundry cell size an extraction is built on, in pixels: its grid's `pixels`, else the gridless default. */
+const cellPixels = (extraction) => (Number.isInteger(extraction?.grid?.pixels) && extraction.grid.pixels > 0 ? extraction.grid.pixels : GRID_PIXELS);
 
 /**
  * One drawn cell's size across its flats, in points — the extent Foundry's
@@ -123,34 +123,34 @@ const cellPixels = (recipe) => (Number.isInteger(recipe?.grid?.pixels) && recipe
 const acrossFlats = (grid) => Number(grid?.family === "hexCols" ? grid?.box?.h : grid?.box?.w);
 
 /**
- * How many feet one page point is worth: the recipe's `feetPerPoint` when it
+ * How many feet one page point is worth: the extraction's `feetPerPoint` when it
  * states one, else what its grid implies (the cell's distance in feet over
  * its across-flats size in points). NaN when neither says.
  */
-export function recipeFeetPerPoint(recipe) {
-  if (recipe?.feetPerPoint !== undefined || !recipe?.grid) return Number(recipe?.feetPerPoint);
-  const feet = Number(recipe.grid.distance) * (DISTANCE_UNITS[recipe.grid.units]?.feet ?? NaN);
-  const flats = acrossFlats(recipe.grid);
+export function extractionFeetPerPoint(extraction) {
+  if (extraction?.feetPerPoint !== undefined || !extraction?.grid) return Number(extraction?.feetPerPoint);
+  const feet = Number(extraction.grid.distance) * (DISTANCE_UNITS[extraction.grid.units]?.feet ?? NaN);
+  const flats = acrossFlats(extraction.grid);
   return feet > 0 && flats > 0 ? feet / flats : NaN;
 }
 
 /**
- * Pixels per page point of a gridless recipe that declares its `cell`
+ * Pixels per page point of a gridless extraction that declares its `cell`
  * (`{distance, units}`: what one hundred-pixel cell of the scene is worth), or
- * null when the recipe has none, has a grid, or cannot say how far a page point
+ * null when the extraction has none, has a grid, or cannot say how far a page point
  * reaches. The picture is rendered at `GRID_PIXELS` pixels per cell, so a point
  * is `feetPerPoint` over the cell's feet of them.
  */
-export function cellScale(recipe) {
-  const { cell } = recipe ?? {};
+export function cellScale(extraction) {
+  const { cell } = extraction ?? {};
   const cellFeet = Number(cell?.distance) * (DISTANCE_UNITS[cell?.units]?.feet ?? NaN);
-  const feetPerPoint = recipe?.grid ? NaN : recipeFeetPerPoint(recipe);
+  const feetPerPoint = extraction?.grid ? NaN : extractionFeetPerPoint(extraction);
   return cellFeet > 0 && feetPerPoint > 0 ? (GRID_PIXELS * feetPerPoint) / cellFeet : null;
 }
 
 /**
  * Pixels per page point that make one drawn cell one Foundry cell of the
- * recipe's `grid.pixels`, or null when the recipe has no usable grid.
+ * extraction's `grid.pixels`, or null when the extraction has no usable grid.
  *
  * Both answers are one ratio, Foundry's cell extent over the drawn cell's:
  * - with a live `probe` (`hexProbe`'s `{refW, refH, refSize}`) the extents are
@@ -161,16 +161,16 @@ export function cellScale(recipe) {
  *   the across-flats extent, so the ratio is `pixels` over the drawn cell's
  *   across-flats size — the probe's across-flats axis exactly.
  *
- * @param {object} recipe a compiled scene recipe
+ * @param {object} extraction a compiled scene extraction
  * @param {{refW: number, refH: number, refSize: number}|null} [probe]
  * @returns {number|null}
  */
-export function gridScale(recipe, probe = null) {
-  const grid = recipe?.grid;
+export function gridScale(extraction, probe = null) {
+  const grid = extraction?.grid;
   const w = Number(grid?.box?.w);
   const h = Number(grid?.box?.h);
-  if (!grid || !RECIPE_GRID_FAMILIES.includes(grid.family) || !(w > 0) || !(h > 0)) return null;
-  const pixels = cellPixels(recipe);
+  if (!grid || !EXTRACTION_GRID_FAMILIES.includes(grid.family) || !(w > 0) || !(h > 0)) return null;
+  const pixels = cellPixels(extraction);
   if (probe && grid.family !== "square") {
     const x = (pixels * (probe.refW / probe.refSize)) / w;
     const y = (pixels * (probe.refH / probe.refSize)) / h;
@@ -181,27 +181,27 @@ export function gridScale(recipe, probe = null) {
 }
 
 /**
- * The frame a recipe is drawn in: the picture's size in pixels and the map
+ * The frame an extraction is drawn in: the picture's size in pixels and the map
  * from a page point to a scene pixel.
  *
- * `pixelsPerPoint`, when given, IS the scale (`gridScale` for a grid recipe).
- * Otherwise a gridless recipe that declares its `cell` is drawn at `cellScale`.
- * Otherwise one point is `recipeFeetPerPoint` feet and one pixel is
+ * `pixelsPerPoint`, when given, IS the scale (`gridScale` for a grid extraction).
+ * Otherwise a gridless extraction that declares its `cell` is drawn at `cellScale`.
+ * Otherwise one point is `extractionFeetPerPoint` feet and one pixel is
  * `1 / pixelsPerFoot` feet, so the picture is rendered at their product in
  * pixels to the point. The crop is cut first and turned second; the rounded
  * pixel sizes are the ones the renderer cuts to, so a point lands on the same
  * pixel here as in the picture. `gridPixels` is the Foundry cell size the
- * recipe is built on.
+ * extraction is built on.
  *
- * @param {object} recipe a compiled scene recipe
+ * @param {object} extraction a compiled scene extraction
  * @returns {{scale: number, cut: {w: number, h: number}, width: number,
  *   height: number, turn: number, gridPixels: number,
  *   toScene: (x: number, y: number) => [number, number]}}
  */
-export function sceneFrame(recipe, { pixelsPerFoot = 1, pixelsPerPoint } = {}) {
-  const { crop } = recipe;
-  const scale = pixelsPerPoint > 0 ? Number(pixelsPerPoint) : (cellScale(recipe) ?? recipeFeetPerPoint(recipe) * pixelsPerFoot);
-  const turn = (((Number(recipe.turn) || 0) % 4) + 4) % 4;
+export function sceneFrame(extraction, { pixelsPerFoot = 1, pixelsPerPoint } = {}) {
+  const { crop } = extraction;
+  const scale = pixelsPerPoint > 0 ? Number(pixelsPerPoint) : (cellScale(extraction) ?? extractionFeetPerPoint(extraction) * pixelsPerFoot);
+  const turn = (((Number(extraction.turn) || 0) % 4) + 4) % 4;
   const w = Math.round(crop.w * scale);
   const h = Math.round(crop.h * scale);
   const sideways = turn % 2 === 1;
@@ -214,7 +214,7 @@ export function sceneFrame(recipe, { pixelsPerFoot = 1, pixelsPerPoint } = {}) {
     if (turn === 3) return [h - v, u];
     return [u, v];
   };
-  return { scale, cut: { w, h }, width: sideways ? h : w, height: sideways ? w : h, turn, gridPixels: cellPixels(recipe), toScene };
+  return { scale, cut: { w, h }, width: sideways ? h : w, height: sideways ? w : h, turn, gridPixels: cellPixels(extraction), toScene };
 }
 
 /**
@@ -232,18 +232,18 @@ export function turnMatrix(frame) {
 }
 
 /**
- * A short key for the PICTURE a recipe draws — its page, crop, turn and scale,
- * and for a grid recipe every grid field the scale and lattice are read from,
- * and nothing else. It names the uploaded file, so a recipe whose picture
- * changed is rendered again. A recipe with neither a grid nor a `cell` keys on
+ * A short key for the PICTURE an extraction draws — its page, crop, turn and scale,
+ * and for a grid extraction every grid field the scale and lattice are read from,
+ * and nothing else. It names the uploaded file, so an extraction whose picture
+ * changed is rendered again. An extraction with neither a grid nor a `cell` keys on
  * its page, crop, turn and scale alone.
  */
-export function pictureKey(recipe) {
-  const c = recipe?.crop ?? {};
-  const parts = [recipe?.page, c.x, c.y, c.w, c.h, (((Number(recipe?.turn) || 0) % 4) + 4) % 4, recipe?.feetPerPoint];
-  const g = recipe?.grid;
+export function pictureKey(extraction) {
+  const c = extraction?.crop ?? {};
+  const parts = [extraction?.page, c.x, c.y, c.w, c.h, (((Number(extraction?.turn) || 0) % 4) + 4) % 4, extraction?.feetPerPoint];
+  const g = extraction?.grid;
   if (g) parts.push(g.family, !!g.even, g.box?.w, g.box?.h, g.centre?.[0], g.centre?.[1], g.pixels);
-  if (recipe?.cell) parts.push(recipe.cell.distance, recipe.cell.units);
+  if (extraction?.cell) parts.push(extraction.cell.distance, extraction.cell.units);
   return hash36(JSON.stringify(parts));
 }
 
@@ -330,7 +330,7 @@ export function afterDarkShift(ranges, formula) {
   return Math.max(0, highest - top);
 }
 
-/** Whether one of a page's image placements is the recipe's own, within tolerance. */
+/** Whether one of a page's image placements is the extraction's own, within tolerance. */
 export function placementMatches(placements, anchor, tolerance = PLACEMENT_TOLERANCE) {
   if (!anchor) return false;
   return (placements ?? []).some((p) => ["x", "y", "w", "h"].every((k) => Math.abs(Number(p?.[k]) - Number(anchor[k])) <= tolerance));
@@ -352,12 +352,12 @@ export function placementHolding(placements, crop, slack = 0.5) {
 }
 
 /**
- * What the recipe checks read of a book's compiled entries: each one's kind and
+ * What the extraction checks read of a book's compiled entries: each one's kind and
  * group, and for a list the row sections it carries. The compiler, the lint and
  * the verifier all build the view here, so they cannot disagree about it.
  * @param {Record<string, object>} entries a cookbook's `entries`
  */
-export function recipeContext(entries) {
+export function extractionContext(entries) {
   return Object.fromEntries(
     Object.entries(entries ?? {}).map(([id, e]) => [
       id,
@@ -379,16 +379,16 @@ export const inCropOf = (crop) => {
 };
 
 /**
- * Everything wrong with a recipe's `grid` block, as sentences; empty when it
+ * Everything wrong with an extraction's `grid` block, as sentences; empty when it
  * holds together. The centre is checked against the crop only when a crop is
  * given, so the lint can ask before the crop itself is known to be sound.
- * @param {object} grid the recipe's `grid`
+ * @param {object} grid the extraction's `grid`
  * @param {{x: number, y: number, w: number, h: number}|null} [crop]
  */
 export function gridProblems(grid, crop = null) {
   if (!grid || typeof grid !== "object" || Array.isArray(grid)) return ["grid must be an object"];
   const out = [];
-  if (!RECIPE_GRID_FAMILIES.includes(grid.family)) out.push(`grid.family must be ${RECIPE_GRID_FAMILIES.join(", ")}`);
+  if (!EXTRACTION_GRID_FAMILIES.includes(grid.family)) out.push(`grid.family must be ${EXTRACTION_GRID_FAMILIES.join(", ")}`);
   if (grid.even !== undefined && typeof grid.even !== "boolean") out.push("grid.even must be true or false when given");
   if (!isNum(grid.box?.w) || !isNum(grid.box?.h) || !(grid.box.w > 0) || !(grid.box.h > 0)) out.push("grid.box needs positive w and h");
   const c = grid.centre;
@@ -401,16 +401,16 @@ export function gridProblems(grid, crop = null) {
 }
 
 /**
- * Everything wrong with a recipe's `cell`, as sentences. A cell says what one
- * hundred-pixel cell of a GRIDLESS scene is worth, so a recipe with a `grid`
+ * Everything wrong with an extraction's `cell`, as sentences. A cell says what one
+ * hundred-pixel cell of a GRIDLESS scene is worth, so an extraction with a `grid`
  * has none, and `feetPerPoint` is what ties it to the page.
- * @param {object} cell the recipe's `cell`
- * @param {object} recipe the recipe it is part of
+ * @param {object} cell the extraction's `cell`
+ * @param {object} extraction the extraction it is part of
  */
-export function cellProblems(cell, recipe) {
+export function cellProblems(cell, extraction) {
   if (!cell || typeof cell !== "object" || Array.isArray(cell)) return ["cell must be an object"];
   const out = [];
-  if (recipe?.grid !== undefined) out.push("cell belongs to a gridless recipe; a grid says its own distance");
+  if (extraction?.grid !== undefined) out.push("cell belongs to a gridless extraction; a grid says its own distance");
   for (const k of Object.keys(cell)) if (k !== "distance" && k !== "units") out.push(`cell has an unknown key "${k}"`);
   if (!isNum(cell.distance) || !(cell.distance > 0)) out.push("cell.distance must be a positive number");
   if (!Object.hasOwn(DISTANCE_UNITS, String(cell.units))) out.push(`cell.units must be one of ${Object.keys(DISTANCE_UNITS).join(", ")}`);
@@ -424,19 +424,19 @@ const STOREY_SLACK = 0.02;
 export const storeyLevelId = (n) => `storey${String(n).padStart(10, "0")}`;
 
 /**
- * Everything wrong with a recipe's `levels`, as sentences. Each corner lies a
+ * Everything wrong with an extraction's `levels`, as sentences. Each corner lies a
  * whole number of cells from the crop's, so the one grid lies on every
  * storey's drawing.
  */
-function levelsProblems(recipe) {
-  if (!Array.isArray(recipe.levels) || !recipe.levels.length) return ["levels must list at least one storey above the first"];
-  if (recipe.grid?.family !== "square") return ["levels stand only on a square grid"];
+function levelsProblems(extraction) {
+  if (!Array.isArray(extraction.levels) || !extraction.levels.length) return ["levels must list at least one storey above the first"];
+  if (extraction.grid?.family !== "square") return ["levels stand only on a square grid"];
   const out = [];
-  const { w, h } = recipe.grid.box;
-  recipe.levels.forEach((l, i) => {
+  const { w, h } = extraction.grid.box;
+  extraction.levels.forEach((l, i) => {
     if (!isNum(l?.x) || !isNum(l?.y)) return void out.push(`levels[${i}] needs numeric x and y`);
-    const dx = (l.x - recipe.crop.x) / w;
-    const dy = (l.y - recipe.crop.y) / h;
+    const dx = (l.x - extraction.crop.x) / w;
+    const dy = (l.y - extraction.crop.y) / h;
     if (!dx && !dy) return void out.push(`levels[${i}] is the first storey's crop`);
     if (Math.abs(dx - Math.round(dx)) > STOREY_SLACK || Math.abs(dy - Math.round(dy)) > STOREY_SLACK) {
       out.push(`levels[${i}] is not a whole number of cells from the crop, so the grid would not lie on its drawing`);
@@ -446,63 +446,63 @@ function levelsProblems(recipe) {
 }
 
 /**
- * Whether a recipe is a region's map: built on a grid of drawn cells, with no
+ * Whether an extraction is a region's map: built on a grid of drawn cells, with no
  * quarters, and naming no place of its own. A plan names the place it draws,
  * and a dungeon's plan is drawn on a grid too, so a book holds one region map
  * at most (the register lint's `regionMapProblems`).
  */
-export const isRegionRecipe = (recipe) => !!recipe?.grid && !recipe.districts?.length && !recipe.place;
+export const isRegionExtraction = (extraction) => !!extraction?.grid && !extraction.districts?.length && !extraction.place;
 
 /**
- * Everything wrong with a recipe, as sentences; empty when it holds together.
+ * Everything wrong with an extraction, as sentences; empty when it holds together.
  *
- * Asked by the compiler, the lint and the verifier over `recipeContext` of a
+ * Asked by the compiler, the lint and the verifier over `extractionContext` of a
  * book's compiled entries — `{id: {kind, meta, sections?}}` is all the checks
  * read. On a map with quarters a place must stand inside the quarter its own
  * group names; a map with no quarters has none to check. A place is a keyed
  * point of interest, a region site, or a key space's keyed area; a map that
  * names the place it is (`place`) holds only areas inside that place. A key
  * space itself stands only on a map that names no place. `feetPerPoint` is
- * required only of a recipe with no `grid`. A `walls` block is held to
+ * required only of an extraction with no `grid`. A `walls` block is held to
  * `wallsProblems`, the corrections cap included, and `levels` to whole cells
  * on a square grid.
  *
- * @param {object} recipe the row's `scene` block
+ * @param {object} extraction the row's `scene` block
  * @param {Record<string, {kind?: string, meta?: object, sections?: string[]}>} entries
  */
-export function recipeProblems(recipe, entries = {}) {
+export function extractionProblems(extraction, entries = {}) {
   const out = [];
   const num = isNum;
-  const crop = recipe?.crop ?? {};
+  const crop = extraction?.crop ?? {};
   const cropOk = ["x", "y", "w", "h"].every((k) => num(crop[k])) && crop.w > 0 && crop.h > 0;
   if (!cropOk) out.push("crop needs numeric x, y and positive w, h");
-  if ((recipe?.grid === undefined || recipe?.feetPerPoint !== undefined) && !(recipe?.feetPerPoint > 0)) out.push("feetPerPoint must be a positive number");
-  if (recipe?.grid !== undefined) out.push(...gridProblems(recipe.grid, cropOk ? crop : null));
-  if (recipe?.cell !== undefined) out.push(...cellProblems(recipe.cell, recipe));
-  if (recipe?.part !== undefined) {
-    if (!(Number.isInteger(recipe.part) && recipe.part >= 1)) out.push("part must be a whole number from 1");
-    if (typeof recipe.place !== "string" || !recipe.place) out.push("part needs a place: it is one of several maps of that place");
+  if ((extraction?.grid === undefined || extraction?.feetPerPoint !== undefined) && !(extraction?.feetPerPoint > 0)) out.push("feetPerPoint must be a positive number");
+  if (extraction?.grid !== undefined) out.push(...gridProblems(extraction.grid, cropOk ? crop : null));
+  if (extraction?.cell !== undefined) out.push(...cellProblems(extraction.cell, extraction));
+  if (extraction?.part !== undefined) {
+    if (!(Number.isInteger(extraction.part) && extraction.part >= 1)) out.push("part must be a whole number from 1");
+    if (typeof extraction.place !== "string" || !extraction.place) out.push("part needs a place: it is one of several maps of that place");
   }
-  if (recipe?.turn !== undefined && ![0, 1, 2, 3].includes(recipe.turn)) out.push("turn must be 0, 1, 2 or 3 quarter turns");
-  if (recipe?.blockFeet !== undefined && !(recipe.blockFeet > 0)) out.push("blockFeet must be a positive number when given");
+  if (extraction?.turn !== undefined && ![0, 1, 2, 3].includes(extraction.turn)) out.push("turn must be 0, 1, 2 or 3 quarter turns");
+  if (extraction?.blockFeet !== undefined && !(extraction.blockFeet > 0)) out.push("blockFeet must be a positive number when given");
   if (out.length) return out;
-  if (recipe.walls !== undefined) out.push(...wallsProblems(recipe.walls, recipe));
-  if (recipe.levels !== undefined) out.push(...levelsProblems(recipe));
+  if (extraction.walls !== undefined) out.push(...wallsProblems(extraction.walls, extraction));
+  if (extraction.levels !== undefined) out.push(...levelsProblems(extraction));
 
   const inCrop = inCropOf(crop);
   const quarterOf = (id) => poiGroupOf(entries[id]?.meta?.group)?.district ?? null;
 
-  const table = recipe.incidents?.table;
+  const table = extraction.incidents?.table;
   if (table !== undefined) {
     if (entries[table]?.kind !== "kind.rolltable") out.push(`incidents.table "${table}" is not a roll table of this book`);
-    const band = recipe.incidents?.band;
+    const band = extraction.incidents?.band;
     if (band !== undefined) {
       if (!bandOfSection(band)) out.push(`incidents.band "${band}" names no range`);
       else if (entries[table]?.sections && !entries[table].sections.includes(band)) out.push(`incidents.band "${band}" is not a row of ${table}`);
     }
   }
 
-  const districts = Array.isArray(recipe.districts) ? recipe.districts : [];
+  const districts = Array.isArray(extraction.districts) ? extraction.districts : [];
   const seenQuarters = new Set();
   districts.forEach((d, i) => {
     const where = `districts[${i}]`;
@@ -525,8 +525,8 @@ export function recipeProblems(recipe, entries = {}) {
   });
 
   const spaces = keySpacesOf(entries);
-  const place = entries[recipe.place]?.kind === "kind.location" ? recipe.place : undefined;
-  if (recipe.place !== undefined && !place) out.push(`place "${recipe.place}" is not a place of this book`);
+  const place = entries[extraction.place]?.kind === "kind.location" ? extraction.place : undefined;
+  if (extraction.place !== undefined && !place) out.push(`place "${extraction.place}" is not a place of this book`);
   // A keyed area's chain of parents, nearest first; a cycle stops it.
   const above = (id) => {
     const chain = [];
@@ -538,7 +538,7 @@ export function recipeProblems(recipe, entries = {}) {
   };
 
   const seenPlaces = new Set();
-  (Array.isArray(recipe.places) ? recipe.places : []).forEach((p, i) => {
+  (Array.isArray(extraction.places) ? extraction.places : []).forEach((p, i) => {
     const where = `places[${i}]`;
     const entry = entries[p?.id];
     const area = isKeyedPlace(entry, p?.id, spaces) && (!spaces.has(p?.id) || place === undefined);
@@ -568,10 +568,10 @@ export function recipeProblems(recipe, entries = {}) {
 export const GRID_SCENE_PADDING = 0.05;
 
 /**
- * Scene data for a recipe — the WHOLE map, as one create. Without a `grid` the
+ * Scene data for an extraction — the WHOLE map, as one create. Without a `grid` the
  * scene is gridless at one cell to a hundred feet, so a pixel is a foot and
  * every measure on the map reads in the book's own unit, and it is set up for
- * settlement travel; a gridless recipe that declares a `cell` is one
+ * settlement travel; a gridless extraction that declares a `cell` is one
  * hundred-pixel cell to that distance instead (`cellScale` sets the picture's
  * size to match). With one, the scene carries Foundry's lattice of that
  * family at the grid's cell size, distance and units, the shift that lays it
@@ -583,7 +583,7 @@ export const GRID_SCENE_PADDING = 0.05;
  * (`indoorRegionData`). A map without walls is outdoors and states nothing of
  * its sky. The scene is kept out of the navigation bar.
  *
- * A recipe that is a `part` of its place carries `SCENE_PART_FLAG` beside the
+ * An extraction that is a `part` of its place carries `SCENE_PART_FLAG` beside the
  * place's link, so the place's own map stays the one it opens.
  *
  * A plate of storeys is one scene with a level per storey, each its own picture
@@ -598,37 +598,37 @@ export const GRID_SCENE_PADDING = 0.05;
  * is no second write for a draw to race.
  *
  * @param {object} p
- * @param {string} p.id cookbook id of the recipe
+ * @param {string} p.id cookbook id of the extraction
  * @param {string} p.book
  * @param {string} p.name what the scene is called in this world
- * @param {object} p.recipe the compiled recipe
+ * @param {object} p.extraction the compiled extraction
  * @param {string} p.src path of the uploaded picture
  * @param {{tableUuid: string, afterDark: number, band: {from: number, to: number}|null}|null} [p.incidents]
  * @param {string} [p.locationUuid] the world place this map IS
  * @param {{id: string, name: string}} [p.level] core's id and name for a scene's first level
  * @param {object[]} [p.regions] `districtRegionData` rows
  * @param {object[]} [p.tokens] token sources, already placed
- * @param {object|null} [p.grid] the recipe's `grid`, unless the caller passes another
- * @param {number|null} [p.pixelsPerPoint] a grid recipe's scale, measured live
- * @param {number} [p.shiftX] the lattice shift, a grid recipe only
+ * @param {object|null} [p.grid] the extraction's `grid`, unless the caller passes another
+ * @param {number|null} [p.pixelsPerPoint] a grid extraction's scale, measured live
+ * @param {number} [p.shiftX] the lattice shift, a grid extraction only
  * @param {number} [p.shiftY]
  * @param {string|null} [p.mapSystem] the travel system the map declares;
- *   `journey` for a grid recipe and `settlement` otherwise when not given
+ *   `journey` for a grid extraction and `settlement` otherwise when not given
  * @param {object[]} [p.walls] `wallSources` rows, already in scene pixels
  * @param {{src: string, name: string}[]} [p.storeys] the storeys above the
  *   first, bottom up, each a level over the last at core's own default height
  *   of four cells' distance
  * @param {string} [p.indoorName] what a walled map's indoor Region is called
  * @param {{width: number, height: number}|null} [p.canvas] the padded canvas a
- *   grid recipe is laid on (`gridScenePlan`); the picture's own size otherwise
+ *   grid extraction is laid on (`gridScenePlan`); the picture's own size otherwise
  */
 export function sceneData({
-  id, book, name, recipe, src, incidents = null, folderId = null, locationUuid = "", level = { id: "defaultLevel0000", name: "Level" },
-  regions = [], tokens = [], grid = recipe?.grid ?? null, pixelsPerPoint = null, shiftX = 0, shiftY = 0, mapSystem = null, walls = [],
+  id, book, name, extraction, src, incidents = null, folderId = null, locationUuid = "", level = { id: "defaultLevel0000", name: "Level" },
+  regions = [], tokens = [], grid = extraction?.grid ?? null, pixelsPerPoint = null, shiftX = 0, shiftY = 0, mapSystem = null, walls = [],
   storeys = [], indoorName = "", canvas = null,
 }) {
-  const frame = grid ? sceneFrame({ ...recipe, grid }, { pixelsPerPoint: pixelsPerPoint ?? gridScale({ grid }) }) : sceneFrame(recipe);
-  const cell = !grid && cellScale(recipe) ? recipe.cell : null;
+  const frame = grid ? sceneFrame({ ...extraction, grid }, { pixelsPerPoint: pixelsPerPoint ?? gridScale({ grid }) }) : sceneFrame(extraction);
+  const cell = !grid && cellScale(extraction) ? extraction.cell : null;
   const storey = Number(grid?.distance) * 4;
   const above = grid ? storeys : [];
   const levels = [
@@ -683,13 +683,13 @@ export function sceneData({
       [MODULE_ID]: {
         cookbook: { id, book, kind: SCENE_KIND },
         ...(locationUuid ? { [SCENE_LINK_FLAG]: locationUuid } : {}),
-        ...(recipe.part ? { [SCENE_PART_FLAG]: recipe.part } : {}),
+        ...(extraction.part ? { [SCENE_PART_FLAG]: extraction.part } : {}),
         battlemap: {
           calibrated: true,
           distance: grid ? Number(grid.distance) : cell ? Number(cell.distance) : GRID_PIXELS,
           autoScale: false,
           mapSystem: mapSystem ?? (grid ? "journey" : "settlement"),
-          blockFeet: recipe.blockFeet > 0 ? recipe.blockFeet : null,
+          blockFeet: extraction.blockFeet > 0 ? extraction.blockFeet : null,
           ...(incidents?.tableUuid
             ? {
               incidents: {
@@ -712,8 +712,8 @@ export function sceneData({
  * District behaviour with the quarter's own list when the world holds it, and
  * linked to the quarter's place when the world holds that.
  *
- * @param {object} district one row of the recipe's `districts`
- * @param {object} frame `sceneFrame(recipe)`
+ * @param {object} district one row of the extraction's `districts`
+ * @param {object} frame `sceneFrame(extraction)`
  * @param {object} p
  * @param {string} p.name the quarter's name in this world
  * @param {string} p.districtType the District behaviour's sub-type id
@@ -815,8 +815,8 @@ export function wallSources(walls, frame, levelIds = null) {
 
 /**
  * Where a place's token goes: its top-left corner, so that the token's middle
- * is the recipe's point. `size` is in cells of `gridPixels`, the frame's own
- * cell size unless given, so a pin is half a cell on any recipe's grid.
+ * is the extraction's point. `size` is in cells of `gridPixels`, the frame's own
+ * cell size unless given, so a pin is half a cell on any extraction's grid.
  * @returns {{x: number, y: number, width: number, height: number}}
  */
 export function placeTokenAt(at, frame, { size = PLACE_TOKEN_SIZE, gridPixels = frame.gridPixels ?? GRID_PIXELS } = {}) {
@@ -847,7 +847,7 @@ export const ZONE_FIGURES = Object.freeze([
 
 /**
  * Everything wrong with a zone row's `zone` block, as sentences; empty when it
- * holds together. `entries` is `recipeContext` of the ZONE'S OWN book: its
+ * holds together. `entries` is `extractionContext` of the ZONE'S OWN book: its
  * table must be one of that book's lists and its place one of that book's
  * places, while the scene it lies over may be any book's and is resolved where every cookbook is in view.
  * @param {object} zone the row's `zone` block
@@ -855,7 +855,7 @@ export const ZONE_FIGURES = Object.freeze([
  */
 export function zoneProblems(zone, entries = {}) {
   const out = [];
-  if (typeof zone?.scene !== "string" || !zone.scene) out.push("scene must name a scene recipe by id");
+  if (typeof zone?.scene !== "string" || !zone.scene) out.push("scene must name a scene extraction by id");
   if (zone?.table !== undefined && entries[zone.table]?.kind !== "kind.rolltable") out.push(`table "${zone?.table}" is not a roll table of this book`);
   if (zone?.place !== undefined && entries[zone.place]?.kind !== "kind.location") out.push(`place "${zone?.place}" is not a place of this book`);
   const ring = zone?.outline;
@@ -873,7 +873,7 @@ export function zoneProblems(zone, entries = {}) {
 }
 
 /**
- * Whether a zone's outline covers its recipe's whole crop. An outline lies
+ * Whether a zone's outline covers its extraction's whole crop. An outline lies
  * inside the crop (`test-cookbook-coherence`), so it covers the crop when its
  * area is the crop's.
  */
@@ -899,7 +899,7 @@ const gridOffsets = (hexes) => (hexes ?? [])
  * outline carried through the frame.
  *
  * @param {object} zone the compiled row's `zone` block
- * @param {object} frame `sceneFrame` of the recipe it lies over
+ * @param {object} frame `sceneFrame` of the extraction it lies over
  * @param {object} p
  * @param {string} p.name the zone's name in this world
  * @param {string} [p.tableUuid] the imported list, when the world holds it
@@ -914,7 +914,7 @@ const gridOffsets = (hexes) => (hexes ?? [])
  * @param {number} [p.travel] the multiplier on the day's miles read off the page; 0 states none
  * @param {string} [p.cite] the page the zone's row cites, kept on the Region for the tooltips that name its figures
  * @param {{i: number, j: number}[]} [p.hexes] the live grid's offsets the zone covers
- * @param {boolean} [p.whole] the zone is drawn on the Regions layer alone: its outline covers the recipe's crop (`coversCrop`), or the map is a delve
+ * @param {boolean} [p.whole] the zone is drawn on the Regions layer alone: its outline covers the extraction's crop (`coversCrop`), or the map is a delve
  * @param {string} p.book the zone's book
  * @param {string} p.id the zone's cookbook id
  */
@@ -988,18 +988,18 @@ export function zoneMovedBy(zone, by, { offsetOf = null, centreOf = null } = {})
   return { ...zone, shapes };
 }
 
-/** The page corner of storey `level` of a recipe: its crop's for 0, else that corner of `levels`. */
-const storeyCorner = (recipe, level) => (level > 0 ? recipe?.levels?.[level - 1] : recipe?.crop) ?? null;
+/** The page corner of storey `level` of an extraction: its crop's for 0, else that corner of `levels`. */
+const storeyCorner = (extraction, level) => (level > 0 ? extraction?.levels?.[level - 1] : extraction?.crop) ?? null;
 
 /**
- * A link end's box carried to the storey its recipe's frame is drawn from:
- * the box less its own storey's corner, plus the crop's. Null when the recipe
+ * A link end's box carried to the storey its extraction's frame is drawn from:
+ * the box less its own storey's corner, plus the crop's. Null when the extraction
  * has no such storey.
  * @returns {{x0: number, x1: number, y0: number, y1: number}|null}
  */
-export function linkBoxOnFirstStorey(box, recipe, level = 0) {
-  const from = storeyCorner(recipe, Number(level) || 0);
-  const to = recipe?.crop;
+export function linkBoxOnFirstStorey(box, extraction, level = 0) {
+  const from = storeyCorner(extraction, Number(level) || 0);
+  const to = extraction?.crop;
   if (!from || !to || !isNum(from.x) || !isNum(from.y)) return null;
   const dx = to.x - from.x;
   const dy = to.y - from.y;

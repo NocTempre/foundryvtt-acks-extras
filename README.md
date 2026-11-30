@@ -110,9 +110,9 @@ so a tag is enough to get that release running, with or without its zip.
 ### Importing from your books
 
 Book content arrives from **your own PDFs**. The module ships extraction
-*recipes* — for a given entry on a given page, where its fields are and how to
+*extractions* — for a given entry on a given page, where its fields are and how to
 recognise them — and never the book text. The GM connects a PDF once; the
-recipes run against that file, in the browser, and write real world documents.
+extractions run against that file, in the browser, and write real world documents.
 
 - **Everything you import persists.** Stat blocks, tables, prices and each
   entry's own descriptive text become world data, so once the GM has imported

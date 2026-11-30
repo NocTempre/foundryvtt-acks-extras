@@ -42,23 +42,23 @@ import { bookText, CITE_CLASS, CITE_LINK_CLASS, sumsUpdate } from "./prose.mjs";
 import { BOOKS, REGISTRY, bookIsForm, bookIsJudges, fingerprintProblems, identifyBook, parseCite, shelfBooksToOpen } from "./books.mjs";
 import { matchFilesToBooks } from "./book-match.mjs";
 import { readForm } from "../character-sheet/pdf/form.mjs";
-import { RECIPES } from "./recipes.mjs";
+import { EXTRACTIONS } from "./extractions.mjs";
 import { BookHandle } from "./book-handle.mjs";
 import { releaseDoc } from "./release-doc.mjs";
 import { ParsedBooks } from "./parsed-book.mjs";
 import { createTextSaver, putRecord } from "./book-save.mjs";
-import { ocrPictureRecipes } from "./picture-reads.mjs";
+import { ocrPictureExtractions } from "./picture-reads.mjs";
 import { stableDocId } from "./adventure-binding.mjs";
 import { pressRead, refusalKind, rowActions, tally, textState } from "./book-text.mjs";
 import { foldSummaryHtml, shelfRowHtml, shelfRowView } from "./book-rows.mjs";
-import { openBook, useTypography, pageItems, extractRecipe, extractDisplay, extractRunin, extractSpoils, extractPageArt, extractPageArtRegion, extractPageMap, listHeadings, sceneWallTrace, wirePdfjs } from "./extract.mjs";
+import { openBook, useTypography, pageItems, runExtraction, extractDisplay, extractRunin, extractSpoils, extractPageArt, extractPageArtRegion, extractPageMap, listHeadings, sceneWallTrace, wirePdfjs } from "./extract.mjs";
 import { placedPicture, pictureBlob, cropBox } from "./extract.mjs";
 import { sceneFrame, turnMatrix, pictureKey } from "./scene-binding.mjs";
 import { extractStatPairs } from "./stats.mjs";
 import { mapPairs } from "./stats-map.mjs";
 import { naturalWeaponDamageMap, extraordinaryEdges } from "../monsters/natural-weapons.mjs";
 import { createDocFor } from "./poc.mjs";
-import { importTables, tableRecipeBooks, tableRecipeCount } from "./tables-binding.mjs";
+import { importTables, tableExtractionBooks, tableExtractionCount } from "./tables-binding.mjs";
 import { progressBar } from "./progress.mjs";
 import { assembleReadTables, applyReadTables } from "./tables-phases.mjs";
 import { rawTablesOf } from "./raw-tables.mjs";
@@ -72,7 +72,7 @@ import {
   cookbookImportJournals, cookbookImportPoiPlaces, cookbookImportMarketProfiles, cookbookImportFactions, cookbookImportDomains, cookbookImportRollTables, cookbookImportScenes, cookbookAudit, lastAudit, cookbookReimportShelf, reimportableShelves, cookbookReimportBook, reimportableBooks, cookbookReimportEntries,
   cookbookImportAdventures, bookCensus, adventureShelf, placeMap, takeOutMaps, restoreMissing, clearUnused, cookbookReimportAdventure, adventureBooks, rebuildOptions, runRebuildPick,
   cookbookImportAdventureItems, cookbookImportBookArt, cookbookImportMagicItems, cookbookItemsProvider, cookbookImportLinks, cookbookReimportEverything,
-} from "./cookbook.mjs";
+} from "./importing.mjs";
 import { registerGettingStartedSettings, runImportEverything, runImportStep, GM_STEPS, gettingStartedDismissed, SETTING_DISMISSED } from "./getting-started.mjs";
 import { ImportManagerMenu, installImportManager, openImportManager } from "./apps/import-manager.mjs";
 import { tokenArtSources, applyTokenArt, restoreTokenArt, hasTokenArtFlag, declareTokenArtIndexField } from "./token-art.mjs";
@@ -704,8 +704,8 @@ const parsedBooks = new ParsedBooks({
     const journal = shelfJournal(bookId);
     return recordReadable(journal) ? (journal.getFlag(MODULE_ID, PARSED_FLAG) ?? null) : null;
   },
-  // The pages a book's picture recipes name, read when a save starts, like the scenes' above.
-  pictureRecipesOf: (bookId) => ocrPictureRecipes(cookbookBookFile(bookId)),
+  // The pages a book's picture extractions name, read when a save starts, like the scenes' above.
+  pictureExtractionsOf: (bookId) => ocrPictureExtractions(cookbookBookFile(bookId)),
   // Imported on use, so the OCR engine's loading is as it was.
   readPicture: async (bookId, ...rest) => (await import("./picture-text.mjs")).pictureBoxReads(sessionDocs.get(bookId)?.doc, ...rest),
   writePointer: (bookId, pointer) => recordPut(bookId, pointer),
@@ -1255,11 +1255,11 @@ function startCacheHeartbeat() {
 }
 
 /* -------------------------------------------- */
-/*  Recipe resolution (static + dynamic)        */
+/*  Extraction resolution (static + dynamic)        */
 /* -------------------------------------------- */
 
-const dynamicRecipes = () => game.settings.get(MODULE_ID, SETTING_DYNAMIC) ?? {};
-const allRecipes = () => [...RECIPES, ...Object.values(dynamicRecipes())];
+const dynamicExtractions = () => game.settings.get(MODULE_ID, SETTING_DYNAMIC) ?? {};
+const allExtractions = () => [...EXTRACTIONS, ...Object.values(dynamicExtractions())];
 
 /* -------------------------------------------- */
 /*  Connect / restore books                     */
@@ -1383,7 +1383,7 @@ async function ingestBook(bookId, buffer, { silent = false, cache = null, src = 
     await cacheBytes(bookId, cache);
     // A book nothing in this build reads yet says so, rather than counting 0.
     const book = BOOKS[bookId]?.label ?? bookId;
-    const read = entries || allRecipes().some((r) => r.book === bookId) || tableRecipeBooks().has(bookId);
+    const read = entries || allExtractions().some((r) => r.book === bookId) || tableExtractionBooks().has(bookId);
     const message = bookIsForm(bookId)
       ? noticeText("bookOpenForm", { book })
       : !read
@@ -1436,7 +1436,7 @@ async function cookbookImportTables(only = null, { repair = null, phase = "both"
     return null;
   }
   let report;
-  const bar = progressBar(game.i18n.localize(`${LANG_PREFIX}.ui.progressTables`), tableRecipeCount(only));
+  const bar = progressBar(game.i18n.localize(`${LANG_PREFIX}.ui.progressTables`), tableExtractionCount(only));
   try {
     report = await importTables(sessionDocs, { onProgress: (name) => bar.step(name), only });
   } catch (err) {
@@ -1836,8 +1836,8 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
   // What a connection unlocks: the scope figures of a book, on its row.
   const scopeOf = (id) => {
     const entries = cookbookCount(id);
-    const recipes = allRecipes().filter((r) => r.book === id).length;
-    return [entries ? `${entries} cookbook entr${entries === 1 ? "y" : "ies"}` : "", recipes ? `${recipes} recipe(s)` : ""]
+    const extractions = allExtractions().filter((r) => r.book === id).length;
+    return [entries ? `${entries} cookbook entr${entries === 1 ? "y" : "ies"}` : "", extractions ? `${extractions} extraction(s)` : ""]
       .filter(Boolean)
       .join(" + ");
   };
@@ -2694,7 +2694,7 @@ async function pickHeadings(bookId, page) {
 }
 
 async function loadHeadings(bookId, page, pageData, picked, kindChoice) {
-  const dyn = foundry.utils.deepClone(dynamicRecipes());
+  const dyn = foundry.utils.deepClone(dynamicExtractions());
   let created = 0;
   for (const head of picked) {
     const prose = head.mode === "runin" ? extractRunin(pageData, head.text) : extractDisplay(pageData, head.text);
@@ -2703,7 +2703,7 @@ async function loadHeadings(bookId, page, pageData, picked, kindChoice) {
       continue;
     }
     const name = head.text.replace(/:$/, "");
-    const recipe = {
+    const extraction = {
       id: `dyn.${bookId}.${page}.${slug(name)}`,
       book: bookId,
       page,
@@ -2714,9 +2714,9 @@ async function loadHeadings(bookId, page, pageData, picked, kindChoice) {
       name,
       dynamic: true,
     };
-    dyn[recipe.id] = recipe;
-    const created0 = await createDocFor(recipe, prose);
-    if (recipe.kind === "monster") await applyStatsToActor(created0, sessionDocs.get(bookId).doc, pageData, recipe);
+    dyn[extraction.id] = extraction;
+    const created0 = await createDocFor(extraction, prose);
+    if (extraction.kind === "monster") await applyStatsToActor(created0, sessionDocs.get(bookId).doc, pageData, extraction);
     created++;
   }
   if (!created) return;
@@ -2773,7 +2773,7 @@ function ensureDirectory(FP, dir) {
 }
 
 /**
- * The usable art file already on disk for a recipe id, or null. Shared with the
+ * The usable art file already on disk for an extraction id, or null. Shared with the
  * importers so a re-import can skip the `art` OP entirely, not merely the
  * upload. A tiny file (a corrupt or aborted upload) or one deleted since the
  * listing was taken counts as absent.
@@ -2799,18 +2799,18 @@ async function cachedFile(filename) {
  * placed image itself is extracted first; the placement-box page-render crop is
  * the fallback for a seat whose decoders fail.
  */
-async function uploadPageArt(doc, recipe) {
+async function uploadPageArt(doc, extraction) {
   const FP = foundry.applications?.apps?.FilePicker?.implementation ?? globalThis.FilePicker;
   const dir = ART_DIR;
-  const filename = `${recipe.id.replaceAll(".", "-")}.png`;
-  const existing = await cachedArt(recipe.id);
+  const filename = `${extraction.id.replaceAll(".", "-")}.png`;
+  const existing = await cachedArt(extraction.id);
   if (existing) return { path: existing, width: 0, height: 0, cached: true };
   // A file already on the server is reused by any seat; making one is the permission to upload files.
   if (!game.user.can("FILES_UPLOAD")) return null;
   const index = await artIndex(FP);
   const art =
-    (await extractPageArt(doc, recipe.page, recipe.name ?? null)) ??
-    (recipe.box ? await extractPageArtRegion(doc, recipe.page, recipe.box) : null);
+    (await extractPageArt(doc, extraction.page, extraction.name ?? null)) ??
+    (extraction.box ? await extractPageArtRegion(doc, extraction.page, extraction.box) : null);
   if (!art) return null;
   await ensureDirectory(FP, dir);
   const file = new File([art.blob], filename, { type: "image/png" });
@@ -2821,23 +2821,23 @@ async function uploadPageArt(doc, recipe) {
 }
 
 /**
- * Renders and uploads a scene recipe's picture, returning `{path, width,
- * height}` or null. The file is named by the recipe's id AND its picture key,
- * so a held picture is reused only while the recipe draws the same one.
+ * Renders and uploads a scene extraction's picture, returning `{path, width,
+ * height}` or null. The file is named by the extraction's id AND its picture key,
+ * so a held picture is reused only while the extraction draws the same one.
  *
- * `pixelsPerPoint` is a grid recipe's scale as the map step measured it
- * (`gridScenePlan`); without one the picture is cut at the recipe's
+ * `pixelsPerPoint` is a grid extraction's scale as the map step measured it
+ * (`gridScenePlan`); without one the picture is cut at the extraction's
  * feet-per-point scale.
  */
-async function uploadSceneMap(doc, id, recipe, { pixelsPerPoint } = {}) {
+async function uploadSceneMap(doc, id, extraction, { pixelsPerPoint } = {}) {
   const FP = foundry.applications?.apps?.FilePicker?.implementation ?? globalThis.FilePicker;
-  const frame = sceneFrame(recipe, { pixelsPerPoint });
-  const stem = `${String(id).replaceAll(".", "-")}-${pictureKey(recipe)}`;
+  const frame = sceneFrame(extraction, { pixelsPerPoint });
+  const stem = `${String(id).replaceAll(".", "-")}-${pictureKey(extraction)}`;
   for (const ext of ["webp", "png"]) {
     const existing = await cachedFile(`${stem}.${ext}`);
     if (existing) return { path: existing, width: frame.width, height: frame.height, cached: true };
   }
-  const art = await extractPageMap(doc, recipe.page, recipe.crop, frame, turnMatrix(frame));
+  const art = await extractPageMap(doc, extraction.page, extraction.crop, frame, turnMatrix(frame));
   if (!art) return null;
   await ensureDirectory(FP, ART_DIR);
   const filename = `${stem}.${art.ext}`;
@@ -2848,7 +2848,7 @@ async function uploadSceneMap(doc, id, recipe, { pixelsPerPoint } = {}) {
 }
 
 /**
- * Cuts and uploads one picture of a book's art recipe, a sibling of
+ * Cuts and uploads one picture of a book's art extraction, a sibling of
  * `uploadSceneMap`: `{path, cached}`, or `{reason}` when it cannot be made.
  * The file is `<stem>.webp` or `<stem>.png` in the art directory, and one
  * already there (`cachedFile`) answers with no PDF read. A picture
@@ -2889,16 +2889,16 @@ async function uploadBookPicture(doc, { stem, page, box, size, crop } = {}) {
 }
 
 /**
- * A scene recipe's walls, traced off the Judge's own page or read from the
+ * A scene extraction's walls, traced off the Judge's own page or read from the
  * walls saved with the book's text (`sceneWallTrace`). Returns `{walls,
  * digest}` with the walls in page points, or null when a render failed, the
- * trace threw or it found no wall at all (a recipe that asks for walls is on a
+ * trace threw or it found no wall at all (an extraction that asks for walls is on a
  * plan that has them, so an empty trace is a failed one); the map is then made
  * without walls. Rendered apart from the picture, whose scale and cache differ.
  */
-async function traceSceneWalls(doc, id, recipe) {
+async function traceSceneWalls(doc, id, extraction) {
   try {
-    const { traced, saved } = await sceneWallTrace(doc, id, recipe);
+    const { traced, saved } = await sceneWallTrace(doc, id, extraction);
     if (!traced) {
       console.warn(`${MODULE_ID} | map ${id}: its walls could not be rendered; the map is made without them.`);
       return null;
@@ -2915,11 +2915,11 @@ async function traceSceneWalls(doc, id, recipe) {
   }
 }
 
-async function importArt(actor, doc, recipe) {
+async function importArt(actor, doc, extraction) {
   try {
-    const up = await uploadPageArt(doc, recipe);
+    const up = await uploadPageArt(doc, extraction);
     if (!up) {
-      console.log(`${MODULE_ID} | ${actor.name}: no suitable illustration found on PDF p. ${recipe.page}.`);
+      console.log(`${MODULE_ID} | ${actor.name}: no suitable illustration found on PDF p. ${extraction.page}.`);
       return false;
     }
     await actor.update({ img: up.path, "prototypeToken.texture.src": up.path });
@@ -2931,9 +2931,9 @@ async function importArt(actor, doc, recipe) {
   }
 }
 
-async function applyStatsToActor(actor, doc, pageData, recipe) {
+async function applyStatsToActor(actor, doc, pageData, extraction) {
   const pairs = extractStatPairs(pageData);
-  if (!pairs.length) return ui.notifications.warn(noticeText("applyStatsNoRows", { name: recipe.name, page: recipe.page }));
+  if (!pairs.length) return ui.notifications.warn(noticeText("applyStatsNoRows", { name: extraction.name, page: extraction.page }));
   // A named proficiency resolves against the library's definitions before it is minted bare.
   const { system, extras, items, applied, unmapped } = mapPairs(pairs, {
     proficiency: await proficiencyResolver(),
@@ -2945,10 +2945,10 @@ async function applyStatsToActor(actor, doc, pageData, recipe) {
   // Each target is written as one object or path, never a parent plus a dotted
   // leaf of it in the same update().
   const update = { [`flags.${MODULE_ID}.statPairs`]: pairs };
-  const prose = await extractRecipe(doc, recipe).catch(() => null);
+  const prose = await runExtraction(doc, extraction).catch(() => null);
   extras.description = {
     ...(extras.description ?? {}),
-    appearance: bookText(prose ? [prose] : [], recipe.cite, { id: recipe.id, book: recipe.book, page: recipe.page }),
+    appearance: bookText(prose ? [prose] : [], extraction.cite, { id: extraction.id, book: extraction.book, page: extraction.page }),
   };
   update[`flags.${MODULE_ID}.extras`] = extras;
   // The appearance written is the one whose digest the stamp records (a repair reads an edit against it).
@@ -2980,7 +2980,7 @@ async function applyStatsToActor(actor, doc, pageData, recipe) {
     );
   }
 
-  const gotArt = await importArt(actor, doc, recipe);
+  const gotArt = await importArt(actor, doc, extraction);
   if (!gotArt && !game.user.can("FILES_UPLOAD")) ui.notifications.warn(noticeText("applyStatsNoUpload", { name: actor.name }));
 
   console.log(
@@ -2997,10 +2997,10 @@ async function applyStatsToActor(actor, doc, pageData, recipe) {
   );
 }
 
-/** The monster recipe whose name matches an actor's, or `<name> (PoC)`. */
-function monsterRecipeForActor(actor) {
+/** The monster extraction whose name matches an actor's, or `<name> (PoC)`. */
+function monsterExtractionForActor(actor) {
   return (
-    allRecipes().find(
+    allExtractions().find(
       (r) =>
         r.kind === "monster" &&
         (actor.name === r.name || actor.name === `${r.name} (PoC)`),
@@ -3008,15 +3008,15 @@ function monsterRecipeForActor(actor) {
   );
 }
 
-/** Fill one monster actor from its recipe's book (must be open this session). */
-async function fillMonster(actor, recipe) {
-  const session = sessionDocs.get(recipe.book);
+/** Fill one monster actor from its extraction's book (must be open this session). */
+async function fillMonster(actor, extraction) {
+  const session = sessionDocs.get(extraction.book);
   if (!session) {
-    ui.notifications.warn(noticeText("applyStatsBookClosed", { book: REGISTRY[recipe.book]?.label ?? recipe.book, name: actor.name }));
+    ui.notifications.warn(noticeText("applyStatsBookClosed", { book: REGISTRY[extraction.book]?.label ?? extraction.book, name: actor.name }));
     return false;
   }
-  const pageData = await pageItems(session.doc, recipe.page);
-  await applyStatsToActor(actor, session.doc, pageData, recipe);
+  const pageData = await pageItems(session.doc, extraction.page);
+  await applyStatsToActor(actor, session.doc, pageData, extraction);
   return true;
 }
 
@@ -3050,7 +3050,7 @@ async function applyStats() {
   const noMatch = [];
   for (const actor of selected) {
     // A cookbook-imported monster knows which entry it came from; ask it before
-    // resolving by name against `allRecipes()`.
+    // resolving by name against `allExtractions()`.
     const refilled = await refillMonster(actor).catch((err) => {
       console.error(`${MODULE_ID} | refill ${actor.name}`, err);
       return { ok: false, reason: "error" };
@@ -3074,12 +3074,12 @@ async function applyStats() {
       continue;
     }
     if (refilled) continue; // ours; a throw was logged where it happened
-    const recipe = monsterRecipeForActor(actor);
-    if (!recipe) {
+    const extraction = monsterExtractionForActor(actor);
+    if (!extraction) {
       unknown.push(actor.name);
       continue;
     }
-    if (await fillMonster(actor, recipe)) touched++;
+    if (await fillMonster(actor, extraction)) touched++;
   }
   if (closed.size) ui.notifications.warn(noticeText("applyStatsClosed", { books: [...closed].join(", ") }));
   if (noStats.length) ui.notifications.warn(noticeText("applyStatsNoStats", { names: nameList(noStats) }));
@@ -3182,7 +3182,7 @@ Hooks.once("ready", async () => {
     gettingStarted: () => openBooksDialog({ firstRun: true }),
     /** The importer's page reads of one imported document, `{rawTable: [engineTable, …]}`: what the Ruledata Browser sets apart and will not edit. */
     rawTablesOf,
-    RECIPES, BOOKS,
+    RECIPES: EXTRACTIONS, BOOKS,
   };
   acksExtras.importer = api;
   installImportManager({

@@ -16,7 +16,7 @@ import assert from "node:assert";
 import { MODULE_ID } from "../../scripts/importer/constants.mjs";
 import { libraryPackLabel } from "../../scripts/lib/library.mjs";
 import { CLASS_TYPE, RACE_TYPE } from "../../scripts/classes/constants.mjs";
-import { initCookbook, loadCookbook, importClasses, syncHeldRaceTongues, forgetImportedIndex } from "../../scripts/importer/cookbook.mjs";
+import { initCookbook, loadCookbook, importClasses, syncHeldRaceTongues, forgetImportedIndex } from "../../scripts/importer/importing.mjs";
 
 let pass = 0;
 const ok = (label, cond, detail = "") => {

@@ -1,7 +1,7 @@
 /**
  * DEV-ONLY: print the x/y of every run on a page, optionally filtered.
  *
- * Column boxes in a recipe are measurements, and guessing them costs a cycle
+ * Column boxes in an extraction are measurements, and guessing them costs a cycle
  * each time. This is the ruler: it shows where the runs actually sit so a
  * `cellColumns` x/w can be read off rather than estimated.
  *

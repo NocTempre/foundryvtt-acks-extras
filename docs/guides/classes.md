@@ -462,7 +462,7 @@ race's share of the flat hit points a class gains once its Hit Dice stop. The
 class-side rate, the level the dice stop at and the race's share are all read
 from your own books; the race's share is on the race document (Items sidebar →
 the race → its sheet), where you can also type it for a race the importer has
-no recipe for. Importing the race again overwrites what you typed.
+no extraction for. Importing the race again overwrites what you typed.
 
 ![](../releases/v5.4.0/race-post-ninth.png)
 

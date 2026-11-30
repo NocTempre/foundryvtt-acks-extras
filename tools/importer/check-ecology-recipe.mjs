@@ -19,10 +19,10 @@ import { fileURLToPath } from "node:url";
 import { openBook } from "../../scripts/importer/extract.mjs";
 import { executeEntry } from "../../scripts/importer/executor.mjs";
 import { slugLabel } from "../../scripts/importer/table-extract.mjs";
-import { monsterProseChannels } from "../../scripts/importer/cookbook/monster.mjs";
+import { monsterProseChannels } from "../../scripts/importer/importing/monster.mjs";
 import { partKind } from "../../scripts/importer/ecology-recipe.mjs";
 import { overviewIsLore } from "../../scripts/importer/leader-roles.mjs";
-import { data } from "../../scripts/importer/cookbook/state.mjs";
+import { data } from "../../scripts/importer/importing/state.mjs";
 import { FILES, referenceComplete } from "./reference-lib.mjs";
 
 if (!referenceComplete()) {

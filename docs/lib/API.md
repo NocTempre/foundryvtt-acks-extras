@@ -150,7 +150,7 @@ sample down into the write.
 
 **Where a table was read** (apiVersion 20). A document may carry
 `cites: { tableId: "RR p.505" }` beside `tables`, one citation per table in the
-cookbook's form. The importer writes it: a raw table cites its recipe's printed
+cookbook's form. The importer writes it: a raw table cites its extraction's printed
 page (every block's page for a table gathered from several, only the blocks a
 run actually read), and an assembled table cites the raw tables its binding's
 `PRODUCES` map names. The classes registry cites each class table with its
@@ -171,7 +171,7 @@ rate is counted in ("per banner"), or null. `quantity(x)` reads that shape, or
 a bare number, and returns null for anything holding no figure;
 `meetsQuantity(q, amount)` tests an amount against it, and
 `scaleQuantity(q, count)` multiplies a rate by its count and returns a flat
-figure as it stands. A `proseValues` recipe writes the shape with
+figure as it stands. A `proseValues` extraction writes the shape with
 `take: "quantity"` (`scripts/importer/table-extract.mjs`).
 
 `expectTables(docId, tableIds)` at `setup` declares what a consumer reads;
@@ -516,7 +516,7 @@ without one.
 
 ### Contract `cookbook-items` v1
 
-Provider: the importer subsystem (`scripts/importer/cookbook/magic-items.mjs`,
+Provider: the importer subsystem (`scripts/importer/importing/magic-items.mjs`,
 `cookbookItemsProvider`, registered at `ready`). Consumer: the magic-items roll
 (`scripts/magic-items/roll-service.mjs`), which asks it only for a rolled row that
 carries a `ref`. Shape:
@@ -923,7 +923,7 @@ ability is resolved in this order (`modifierDisposition`):
 condition, round: {from, to}, ratio, side, band}`; the
 importer reads its figures off the page (`loadMax` through a `gate.loadMax`
 locator, the `armourMax` rung through a `gate.armourMax` locator whose captured
-clause the armour-limit word table maps to a ladder key) and the recipe ships
+clause the armour-limit word table maps to a ladder key) and the extraction ships
 only the kind. A gate with no rung answers null. Evaluators
 answer true, false, or null when they cannot decide, which lists the row as
 situational: lib registers `status`, equipment `lightlyEquipped` (armour rung
@@ -1071,7 +1071,7 @@ read from, null where it is the Judge's own. The importer reads both.
 
 The dungeon turn and the round are the module's own units of game time (RR
 p. 263), stated in `time-unit.mjs`: `constants` carries no time constant, and
-no recipe produces a ruledata table for either count. A world's `formation`
+no extraction produces a ruledata table for either count. A world's `formation`
 document may hold a `roundsPerTurn` or `turnsPerHour` table (an import made
 while the figure was imported, and a Judge's override of it in the Ruledata
 Browser, read through `getDoc` so the override layer wins), and a table holding a positive whole

@@ -13,7 +13,7 @@
  * "not imported". `bindAbility` appends the same row as a skill is built, so
  * import order does not matter.
  */
-import { importedDocs } from "./cookbook.mjs";
+import { importedDocs } from "./importing.mjs";
 import { MODULE_ID } from "./constants.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { armourLimitsOf, isSkillId, limitsSkill, withImportedLimit } from "../equipment/armour-limits.mjs";

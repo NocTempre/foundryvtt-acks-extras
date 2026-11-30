@@ -6,7 +6,7 @@
  * Module configuration, not book content: the keys are this module's own
  * identifiers and the patterns are English spellings of them. Every figure
  * arrives from the Judge's own copy through the importer. The importer's
- * binding and the table recipe both read this one module, so a label
+ * binding and the table extraction both read this one module, so a label
  * maps to the same key on every path. Pure — importable from Node tooling and
  * tests.
  */
@@ -53,7 +53,7 @@ export const MERCHANDISE_KEYS = Object.freeze([
 
 /**
  * Other names a good goes by in prose. Kept apart from `MERCHANDISE_KEYS`
- * because the table recipe reads the keys' patterns as row anchors and must
+ * because the table extraction reads the keys' patterns as row anchors and must
  * not learn a name only prose uses.
  */
 export const MERCHANDISE_ALIASES = Object.freeze([{ key: "preciousMetals", labelRe: "^rare metals?" }]);

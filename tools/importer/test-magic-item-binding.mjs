@@ -1,18 +1,18 @@
 /**
- * The magic-item tables' recipes and assembler on invented pages: no book is
+ * The magic-item tables' extractions and assembler on invented pages: no book is
  * read, and every caption, name and figure here is made up. The list builder
  * runs on runs laid out the way the printed lists are set (a small-capital
  * initial as a lone lower-case run, an outer face beside the middle of a tail's
  * inner bands, alone on a row between them, or repeated beside every one); the
  * binding joins segments, nests the tails, tiles the bands, matches a row's
- * words to a caption and refuses a lost row; and the shipped recipes are held
+ * words to a caption and refuses a lost row; and the shipped extractions are held
  * to the anchor rule (no printed figure in one). `check-magic-item-tables.mjs`
  * reads the real pages.
  */
 import assert from "node:assert";
 import { extractTable } from "../../scripts/importer/table-extract.mjs";
-import { TABLE_RECIPES } from "../../scripts/importer/table-recipes.mjs";
-import { MAGIC_ITEM_RECIPES, list, settingGrid } from "../../scripts/importer/table-recipes-magic-items.mjs";
+import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
+import { MAGIC_ITEM_EXTRACTIONS, list, settingGrid } from "../../scripts/importer/table-extractions-magic-items.mjs";
 import {
   ARMS_KIND_ID,
   ARMS_RAW_KEYS,
@@ -47,24 +47,24 @@ const eq = (label, got, want) => { assert.deepStrictEqual(got, want, label); pas
 
 const run = (str, x, y, w = str.length * 5) => ({ str, x, y, w, h: 9 });
 
-/* --- the shipped recipes ----------------------------------------------------- */
-const merged = TABLE_RECIPES[MAGIC_ITEM_DOC_ID];
-eq("the shared recipes are joined into the doc under its id, ahead of any book's", Object.keys(merged.tables).slice(0, Object.keys(MAGIC_ITEM_RECIPES.tables).length), Object.keys(MAGIC_ITEM_RECIPES.tables));
-check("every shared table is the shared recipe", Object.entries(MAGIC_ITEM_RECIPES.tables).every(([id, t]) => merged.tables[id] === t));
-const tables = MAGIC_ITEM_RECIPES.tables;
-for (const [id, recipe] of Object.entries(tables)) {
-  const anchors = [recipe.locate, recipe.startAfter, recipe.stopAt, recipe.locateKey, recipe.locateHeadingKey].filter((a) => a != null);
-  check(`${id}: names a page by a phrase`, !!recipe.locate);
+/* --- the shipped extractions ----------------------------------------------------- */
+const merged = TABLE_EXTRACTIONS[MAGIC_ITEM_DOC_ID];
+eq("the shared extractions are joined into the doc under its id, ahead of any book's", Object.keys(merged.tables).slice(0, Object.keys(MAGIC_ITEM_EXTRACTIONS.tables).length), Object.keys(MAGIC_ITEM_EXTRACTIONS.tables));
+check("every shared table is the shared extraction", Object.entries(MAGIC_ITEM_EXTRACTIONS.tables).every(([id, t]) => merged.tables[id] === t));
+const tables = MAGIC_ITEM_EXTRACTIONS.tables;
+for (const [id, extraction] of Object.entries(tables)) {
+  const anchors = [extraction.locate, extraction.startAfter, extraction.stopAt, extraction.locateKey, extraction.locateHeadingKey].filter((a) => a != null);
+  check(`${id}: names a page by a phrase`, !!extraction.locate);
   check(`${id}: no anchor holds a figure`, anchors.every((a) => !/\d/.test(a)));
-  check(`${id}: reads the Judges Journal`, recipe.book === "jj");
-  if (recipe.over) {
-    const over = recipe.over;
+  check(`${id}: reads the Judges Journal`, extraction.book === "jj");
+  if (extraction.over) {
+    const over = extraction.over;
     check(`${id}: its overlay reads the Treasure Tome`, over.book === "tt");
     check(`${id}: its overlay names a page by a phrase with no figure in it`, !!over.locate && !/\d/.test(over.locate));
-    check(`${id}: its overlay is a whole recipe`, over.shape === "gridRows" && !!over.rows && !!over.cellColumns && Number.isFinite(over.printedPage));
+    check(`${id}: its overlay is a whole extraction`, over.shape === "gridRows" && !!over.rows && !!over.cellColumns && Number.isFinite(over.printedPage));
   }
 }
-check("every raw key the binding names has a recipe", [...Object.values(LISTS).flatMap((c) => Object.values(c).flat()), ...Object.values(ARMS_RAW_KEYS)].every((k) => k in tables));
+check("every raw key the binding names has an extraction", [...Object.values(LISTS).flatMap((c) => Object.values(c).flat()), ...Object.values(ARMS_RAW_KEYS)].every((k) => k in tables));
 check("a table's raw keys are all produced", Object.keys(PRODUCES[MAGIC_ITEM_DOC_ID]).includes("classicType"));
 
 /* --- a list laid out as printed ---------------------------------------------- */
@@ -174,7 +174,7 @@ eq("the unit under each coin column is kept as printed", assembleTypeUnits({ typ
 eq("a legend row is its dice, its average and its kind", assembleLegend({ d0: { label: "9d9", avg: "avg. 5", type: "Qq" }, d1: { __missing: true } }), [{ dice: "9d9", avg: "avg. 5", kind: "Qq" }]);
 
 /* --- a book's list map: placement, key sets, hops by id --------------------------- */
-// Every caption, name and figure below is made up. The shared recipes stand for
+// Every caption, name and figure below is made up. The shared extractions stand for
 // one book's printing; the invented book `zz` prints its own chain.
 const seg = (label, ...rows) => ({ ...(label ? { caption: { label } } : {}), ...Object.fromEntries(rows.map((r, i) => [`b${i}`, r])) });
 const one = (item, min = 1, max = 100) => ({ min, max, item });

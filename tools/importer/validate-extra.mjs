@@ -31,8 +31,8 @@
  *   check-treasure-tables  Do the treasure tables read whole off the Judges
  *                       Journal — every type row found, every band list tiling
  *                       its die? Needs the PDF and skips without it.
- *   check-book-art      Does each book's art recipe still select its picture
- *                       (one placement by box, the recipe's decoded size),
+ *   check-book-art      Does each book's art extraction still select its picture
+ *                       (one placement by box, the extraction's decoded size),
  *                       keep its crops inside the page and above the stamp,
  *                       and name faces the cookbook holds? Needs the PDFs and
  *                       skips without them.

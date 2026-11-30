@@ -1,7 +1,7 @@
 /**
  * Offline tests for the research, ritual and sacrifice readers
- * (`scripts/magic/research-tables.mjs`) and for the recipes the importer reads
- * them with (`scripts/importer/books/rr/table-recipes-research.mjs`). Foundry-free.
+ * (`scripts/magic/research-tables.mjs`) and for the extractions the importer reads
+ * them with (`scripts/importer/books/rr/table-extractions-research.mjs`). Foundry-free.
  * Every table, figure, label and page below is invented, in the shapes the
  * importer stores them, so this file carries no book content.
  *
@@ -11,10 +11,10 @@ import assert from "node:assert/strict";
 
 const { PRIORITY, registerTable, resetTables } = await import("../scripts/lib/tables.mjs");
 const R = await import("../scripts/magic/research-tables.mjs");
-const { TABLE_RECIPES } = await import("../scripts/importer/table-recipes.mjs");
-const { researchRecipes } = await import("../scripts/importer/books/rr/table-recipes-research.mjs");
+const { TABLE_EXTRACTIONS } = await import("../scripts/importer/table-extractions.mjs");
+const { researchExtractions } = await import("../scripts/importer/books/rr/table-extractions-research.mjs");
 const { extractTable } = await import("../scripts/importer/table-extract.mjs");
-const RESEARCH = TABLE_RECIPES[R.RESEARCH_DOC_ID];
+const RESEARCH = TABLE_EXTRACTIONS[R.RESEARCH_DOC_ID];
 
 let n = 0;
 const t = (name, fn) => {
@@ -438,39 +438,39 @@ t("a lookup passed in stands in for the registry", () => {
   assert.equal(R.readResearchProse(lookup).present, false);
 });
 
-/* --------------------------------- recipes --------------------------------- */
+/* --------------------------------- extractions --------------------------------- */
 
-t("every table of the document is a recipe, and the Rulebook folder's document is merged into TABLE_RECIPES under its own id", () => {
+t("every table of the document is an extraction, and the Rulebook folder's document is merged into TABLE_EXTRACTIONS under its own id", () => {
   assert.ok(RESEARCH, "the document is merged");
-  assert.deepEqual(Object.keys(RESEARCH.tables), Object.keys(researchRecipes.magicResearch.tables));
-  assert.equal(RESEARCH.source.pages, researchRecipes.magicResearch.pages);
-  for (const id of Object.values(R.RESEARCH_TABLE_IDS)) assert.ok(RESEARCH.tables[id], `recipe ${id}`);
-  for (const [id, recipe] of Object.entries(RESEARCH.tables)) {
-    assert.equal(recipe.book, "rr", id);
-    assert.ok(Number.isInteger(recipe.printedPage), id);
-    assert.ok(recipe.locate, id);
-    assert.ok(["gridRows", "proseValues"].includes(recipe.shape), id);
+  assert.deepEqual(Object.keys(RESEARCH.tables), Object.keys(researchExtractions.magicResearch.tables));
+  assert.equal(RESEARCH.source.pages, researchExtractions.magicResearch.pages);
+  for (const id of Object.values(R.RESEARCH_TABLE_IDS)) assert.ok(RESEARCH.tables[id], `extraction ${id}`);
+  for (const [id, extraction] of Object.entries(RESEARCH.tables)) {
+    assert.equal(extraction.book, "rr", id);
+    assert.ok(Number.isInteger(extraction.printedPage), id);
+    assert.ok(extraction.locate, id);
+    assert.ok(["gridRows", "proseValues"].includes(extraction.shape), id);
   }
 });
 
-t("the recipes hold no figure of their own: no anchor or locate carries a digit, and no row key carries one but its position", () => {
-  for (const [id, recipe] of Object.entries(RESEARCH.tables)) {
-    assert.doesNotMatch(recipe.locate, /\d/, `${id} locate`);
-    for (const v of recipe.values ?? []) assert.doesNotMatch(v.find, /\d/, `${id}.${v.key} find`);
-    for (const row of recipe.rows ?? []) assert.match(row.key, /^r\d+$/, `${id} row key`);
+t("the extractions hold no figure of their own: no anchor or locate carries a digit, and no row key carries one but its position", () => {
+  for (const [id, extraction] of Object.entries(RESEARCH.tables)) {
+    assert.doesNotMatch(extraction.locate, /\d/, `${id} locate`);
+    for (const v of extraction.values ?? []) assert.doesNotMatch(v.find, /\d/, `${id}.${v.key} find`);
+    for (const row of extraction.rows ?? []) assert.match(row.key, /^r\d+$/, `${id} row key`);
   }
 });
 
-t("the ladder recipe records each rung's footnote mark, and the note's list is read as a raw span before the anchor the rate uses", () => {
+t("the ladder extraction records each rung's footnote mark, and the note's list is read as a raw span before the anchor the rate uses", () => {
   assert.equal(RESEARCH.tables.researchLadder.markKey, "marked");
   const [rate, list] = RESEARCH.tables.researchLadderNote.values;
   assert.deepEqual([rate.key, list.key], ["otherProjectsRate", "markedProjects"]);
-  assert.equal(list.find, rate.find, "one anchor; no word of the list is in the recipe");
+  assert.equal(list.find, rate.find, "one anchor; no word of the list is in the extraction");
   assert.deepEqual([list.before, list.take], [true, "window"]);
   assert.ok(list.span > rate.span, "the span reaches back over the footnote's sentence");
 });
 
-t("on invented page runs the note recipe reads the rate and the list, and the ladder recipe the marks, through to the readers", () => {
+t("on invented page runs the note extraction reads the rate and the list, and the ladder extraction the marks, through to the readers", () => {
   const run = (str, x, y, h = 9) => ({ str, x, y, w: str.length * 4, h });
   const items = [
     run("6", 326, 405), run("620gp", 390, 405), run("6+", 490, 405),
@@ -479,10 +479,10 @@ t("on invented page runs the note recipe reads the rate and the list, and the la
     run("*", 302, 450, 8), run("For glassblowing, spellmongering, & tallow rites.", 311, 450, 8),
     run("u", 493, 450, 8), run("se 620gp for", 498, 450, 8), run("other projects.", 302, 458, 8),
   ];
-  const ladderRecipe = RESEARCH.tables.researchLadder;
-  const noteRecipe = RESEARCH.tables.researchLadderNote;
+  const ladderExtraction = RESEARCH.tables.researchLadder;
+  const noteExtraction = RESEARCH.tables.researchLadderNote;
   const read = R.readLadder({
-    table: (_doc, id) => (id === "researchLadder" ? extractTable(items, ladderRecipe) : id === "researchLadderNote" ? extractTable(items, noteRecipe) : null),
+    table: (_doc, id) => (id === "researchLadder" ? extractTable(items, ladderExtraction) : id === "researchLadderNote" ? extractTable(items, noteExtraction) : null),
     citeOf: () => null,
     isOverridden: () => false,
   });
@@ -493,10 +493,10 @@ t("on invented page runs the note recipe reads the rate and the list, and the la
   assert.equal(R.researchRateAt(read, 7, { named: R.footnoteNames(read, "ritual") }).rate, 620);
 });
 
-t("every folio the recipes read is named in the document's source pages", () => {
+t("every folio the extractions read is named in the document's source pages", () => {
   const named = new Set();
   for (const [, a, b] of RESEARCH.source.pages.matchAll(/(\d+)(?:-(\d+))?/g)) for (let p = Number(a); p <= Number(b ?? a); p++) named.add(p);
-  for (const [id, recipe] of Object.entries(RESEARCH.tables)) assert.ok(named.has(recipe.printedPage), `${id} p${recipe.printedPage}`);
+  for (const [id, extraction] of Object.entries(RESEARCH.tables)) assert.ok(named.has(extraction.printedPage), `${id} p${extraction.printedPage}`);
 });
 
 resetTables();

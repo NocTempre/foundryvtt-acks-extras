@@ -21,7 +21,7 @@ Per-feature, a `DECISIONS.md` and where work is open a `ROADMAP.md`: `abilities`
 `location`, `magic`, `magic-items`, `markets`, `monsters`, `scene-search`, `treasure`, `vehicles`.
 The `lib` feature additionally splits by topic (API, GROUPS, ORGANISATION, PLACES)
 because it is the shared surface every other feature reads. The `importer`
-feature additionally splits by topic (COOKBOOK, RECIPES, BINDING-FOUNDRY, EXTRACTION)
+feature additionally splits by topic (COOKBOOK, PIPELINE, BINDING-FOUNDRY, EXTRACTION)
 because it is the extraction pipeline with multiple independently-versioned surfaces.
 
 ## `site/`

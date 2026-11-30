@@ -2,7 +2,7 @@
 /**
  * The language taxonomy, materialized into a world from the seat's own book.
  *
- * Read and register, not transcribe: the recipe in `table-recipes.mjs` carries
+ * Read and register, not transcribe: the extraction in `table-extractions.mjs` carries
  * a heading, two x-bands and an indent step and no names, so the taxonomy is
  * extracted from the reader's own Revised Rulebook at import time and turned
  * into language items here. Ids are derived from the extracted names at
@@ -18,7 +18,7 @@
  * See docs/importer/DECISIONS.md, "an imported language is a `language`".
  */
 
-import { ensureItemFolder, importedDocs, itemIds, packOptsFor } from "./cookbook/target.mjs";
+import { ensureItemFolder, importedDocs, itemIds, packOptsFor } from "./importing/target.mjs";
 import { MODULE_ID } from "./constants.mjs";
 import { countRepair, repairWrite, REPAIR, unrepaired } from "./refresh.mjs";
 
@@ -29,8 +29,8 @@ const LANGUAGE_TYPE = "language";
 const SYSTEM_PACK = "acks.acks-languages";
 
 /**
- * The ruledata doc the languages recipe imports into — the recipe's own key in
- * `TABLE_RECIPES`, because `importTables` reports and registers each doc under
+ * The ruledata doc the languages extraction imports into — the extraction's own key in
+ * `TABLE_EXTRACTIONS`, because `importTables` reports and registers each doc under
  * that key and the binding gate matches against what it reports.
  */
 export const LANGUAGES_DOC_ID = "languages";

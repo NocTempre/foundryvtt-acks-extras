@@ -1,14 +1,14 @@
 /**
- * Where an imported table was read: the citation a recipe yields, the one an
+ * Where an imported table was read: the citation an extraction yields, the one an
  * assembled table inherits from the raw tables under it, and every binding's
- * `PRODUCES` map naming raw tables a recipe really reads.
+ * `PRODUCES` map naming raw tables an extraction really reads.
  *
  * Book codes and page numbers below are INVENTED ("ZZ", "QQ") except where the
- * test reads the shipped recipes themselves, which carry citations by design.
+ * test reads the shipped extractions themselves, which carry citations by design.
  */
 import assert from "node:assert";
-import { joinCites, recipeCite, assembledDoc } from "../../scripts/importer/produces.mjs";
-import { TABLE_RECIPES } from "../../scripts/importer/table-recipes.mjs";
+import { joinCites, extractionCite, assembledDoc } from "../../scripts/importer/produces.mjs";
+import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
 import { PRODUCES as FLIGHT } from "../../scripts/importer/flight-binding.mjs";
 import { PRODUCES as FORMATION } from "../../scripts/importer/formation-binding.mjs";
 import { PRODUCES as SURVIVAL } from "../../scripts/importer/survival-binding.mjs";
@@ -44,13 +44,13 @@ eq("nothing cites null", joinCites([null, undefined, ""]), null);
 eq("a part in another form is kept once", joinCites(["see the appendix", "ZZ p.3", "see the appendix"]), "ZZ p.3; see the appendix");
 eq("a reversed or runaway range is dropped, not expanded", joinCites(["ZZ p.9-3", "ZZ p.1-900", "ZZ p.4"]), "ZZ p.4");
 
-/* ------------------------------ recipeCite ------------------------------ */
+/* ------------------------------ extractionCite ------------------------------ */
 
-eq("a plain recipe cites its page", recipeCite({ book: "rr", printedPage: 40 }), "RR p.40");
-eq("a spanning recipe cites the span", recipeCite({ book: "jj", printedPage: 40, pageSpan: 3 }), "JJ p.40-42");
-eq("an unknown book is cited by its code", recipeCite({ book: "zz", printedPage: 7 }), "ZZ p.7");
-eq("a recipe with no page cites nothing", recipeCite({ book: "rr" }), null);
-eq("a null or zero page is no page", [recipeCite({ book: "rr", printedPage: null }), recipeCite({ book: "rr", printedPage: 0 })], [null, null]);
+eq("a plain extraction cites its page", extractionCite({ book: "rr", printedPage: 40 }), "RR p.40");
+eq("a spanning extraction cites the span", extractionCite({ book: "jj", printedPage: 40, pageSpan: 3 }), "JJ p.40-42");
+eq("an unknown book is cited by its code", extractionCite({ book: "zz", printedPage: 7 }), "ZZ p.7");
+eq("an extraction with no page cites nothing", extractionCite({ book: "rr" }), null);
+eq("a null or zero page is no page", [extractionCite({ book: "rr", printedPage: null }), extractionCite({ book: "rr", printedPage: 0 })], [null, null]);
 
 const blocks = {
   book: "jj",
@@ -60,16 +60,16 @@ const blocks = {
     { cultureId: "c", book: "zz", printedPage: 3, optional: true },
   ],
 };
-eq("a gathered table cites every block's page", recipeCite(blocks), "JJ p.10-11; ZZ p.3");
-eq("a block never read cites nothing", recipeCite(blocks, new Set(["a", "b"])), "JJ p.10-11");
+eq("a gathered table cites every block's page", extractionCite(blocks), "JJ p.10-11; ZZ p.3");
+eq("a block never read cites nothing", extractionCite(blocks, new Set(["a", "b"])), "JJ p.10-11");
 eq(
   "sub-tables cite their own pages",
-  recipeCite({ book: "rr", subTables: [{ id: "x", printedPage: 8 }, { id: "y", printedPage: 6 }] }, new Set(["x"])),
+  extractionCite({ book: "rr", subTables: [{ id: "x", printedPage: 8 }, { id: "y", printedPage: 6 }] }, new Set(["x"])),
   "RR p.8",
 );
 eq(
   "value blocks cite their own pages",
-  recipeCite({ book: "rr", valueBlocks: [{ id: "x", printedPage: 8 }, { id: "y", printedPage: 9 }] }),
+  extractionCite({ book: "rr", valueBlocks: [{ id: "x", printedPage: 8 }, { id: "y", printedPage: 9 }] }),
   "RR p.8-9",
 );
 
@@ -99,24 +99,24 @@ eq("a layer with no cites yields an empty map, not a throw", assembledDoc({ id: 
 
 /* ------------------------- the bindings' maps ------------------------- */
 
-// Every raw table a binding names is one some recipe of that document reads,
-// so a renamed recipe cannot leave an engine table citing nothing in silence.
+// Every raw table a binding names is one some extraction of that document reads,
+// so a renamed extraction cannot leave an engine table citing nothing in silence.
 const maps = { ...FLIGHT, ...FORMATION, ...SURVIVAL, ...SEARCHING, ...CITY, ...FORAGING, ...TRAVEL, ...ENCOUNTERS, ...WEATHER, ...VOYAGES, ...BUILDER, ...EXPERIENCE, ...CONDITIONS };
 check("thirteen documents declare what they assemble", Object.keys(maps).length === 13);
 for (const [docId, map] of Object.entries(maps)) {
-  const recipes = TABLE_RECIPES[docId]?.tables;
-  check(`${docId}: a recipe document exists`, !!recipes);
-  const unknown = Object.values(map).flat().filter((raw) => !(raw in recipes));
-  eq(`${docId}: every raw table named is a recipe`, unknown, []);
-  const shadowed = Object.keys(map).filter((key) => key in recipes);
+  const extractions = TABLE_EXTRACTIONS[docId]?.tables;
+  check(`${docId}: an extraction document exists`, !!extractions);
+  const unknown = Object.values(map).flat().filter((raw) => !(raw in extractions));
+  eq(`${docId}: every raw table named is an extraction`, unknown, []);
+  const shadowed = Object.keys(map).filter((key) => key in extractions);
   eq(`${docId}: no engine table shares a raw table's key`, shadowed, []);
 }
 
-// Every shipped recipe yields a citation: a table the browser lists with no
+// Every shipped extraction yields a citation: a table the browser lists with no
 // page would be one the Judge cannot check against the book.
-const uncited = Object.entries(TABLE_RECIPES).flatMap(([docId, doc]) =>
-  Object.entries(doc.tables).filter(([, recipe]) => !recipeCite(recipe)).map(([tableId]) => `${docId}.${tableId}`),
+const uncited = Object.entries(TABLE_EXTRACTIONS).flatMap(([docId, doc]) =>
+  Object.entries(doc.tables).filter(([, extraction]) => !extractionCite(extraction)).map(([tableId]) => `${docId}.${tableId}`),
 );
-eq("every recipe cites a page", uncited, []);
+eq("every extraction cites a page", uncited, []);
 
 console.log(`test-produces: ${pass} checks passed.`);

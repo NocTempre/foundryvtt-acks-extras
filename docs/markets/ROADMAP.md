@@ -19,7 +19,7 @@ The trade layer runs from trade routes through venturer powers. What is not buil
     never stored.
   - A Trade Network window: routes, suggest-from-map (battlemap roads and hex
     routes between location tokens), the derived matrix with a trace, and
-    class events, read by a `campaign.commerceEvents` table recipe (JJ 111).
+    class events, read by a `campaign.commerceEvents` table extraction (JJ 111).
   - The recompute writes `goods.demandDerived` on the primary GM only,
     debounced and per component. It runs on a route's create, update or
     delete, and on a location update to class, families, events, base,
@@ -60,7 +60,7 @@ The trade layer runs from trade routes through venturer powers. What is not buil
 - **Source-market ledgers for import hubs** — hubs are abstract markets
   with fresh availability per order.
 - **Economy ruledata has no producer.** `familyIncomeGp` (`engine/till.mjs`)
-  reads `economy.familyIncome`, which no recipe writes, so the till always
+  reads `economy.familyIncome`, which no extraction writes, so the till always
   takes the Judge's setting — ruled in DECISIONS, "Family income stays a Judge
   setting". `tools/validate-producers.mjs` waives the document against this
   entry.

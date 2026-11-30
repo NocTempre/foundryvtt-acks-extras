@@ -6,9 +6,9 @@
  * competence bonus.
  *
  * Every sentence and every figure below is INVENTED; no page is reproduced.
- * The only words shared with a book are the anchor phrases the shipped recipes
+ * The only words shared with a book are the anchor phrases the shipped extractions
  * already carry, because the end-to-end checks run invented pages through
- * those recipes. What this pins is the reading: conditions paired with their
+ * those extractions. What this pins is the reading: conditions paired with their
  * penalties in the order the sentence names them, a figure past the full stop
  * left alone, a share never read out of a fraction that is part of a weight,
  * a partial read assembling only what it read, and a reader with nothing
@@ -16,8 +16,8 @@
  */
 import assert from "node:assert/strict";
 import { extractTable } from "../scripts/importer/table-extract.mjs";
-import { TABLE_RECIPES } from "../scripts/importer/table-recipes.mjs";
-import { recipeCite } from "../scripts/importer/produces.mjs";
+import { TABLE_EXTRACTIONS } from "../scripts/importer/table-extractions.mjs";
+import { extractionCite } from "../scripts/importer/produces.mjs";
 import * as services from "../scripts/lib/services.mjs";
 import { registerTable, unregisterTable, getLayer, PRIORITY } from "../scripts/lib/tables.mjs";
 import {
@@ -54,8 +54,8 @@ eq("the water conditions are three keys, and calm is none of them",
   Object.keys(WATER).sort(), ["cold", "fast", "rough"]);
 check("the penalty sizes are produced from the swimming window",
   PRODUCES[FORMATION_DOC_ID].swimWaterPenaltySteps === "swimmingProse" && !("swimWaterModifiers" in PRODUCES[FORMATION_DOC_ID]));
-eq("every engine key is read from a recipe of this document",
-  [...new Set(Object.values(PRODUCES[FORMATION_DOC_ID]).flat())].filter((raw) => !(raw in TABLE_RECIPES.formation.tables)), []);
+eq("every engine key is read from an extraction of this document",
+  [...new Set(Object.values(PRODUCES[FORMATION_DOC_ID]).flat())].filter((raw) => !(raw in TABLE_EXTRACTIONS.formation.tables)), []);
 
 /* --- the small readers ----------------------------------------------------- */
 eq("a window is cut at its first full stop", firstSentence(" Ducks paddle -3. Geese -9 "), "ducks paddle -3");
@@ -181,7 +181,7 @@ eq("a cell that says neither is left out of the helplessness row",
 eq("a botched row with no bracketed note leaves the band off",
   "botchBand" in assembleSpelunking({ ...GRID, botchFirst: { first: "a", second: "b", third: "c" } }), false);
 
-// End to end: an invented grid through the shipped recipe, label runs left of
+// End to end: an invented grid through the shipped extraction, label runs left of
 // the cell columns, the botch figure in the label's bracket.
 {
   const run = (x, y, str) => ({ x, y, str, w: str.length * 5 });
@@ -203,8 +203,8 @@ eq("a botched row with no bracketed note leaves the band off",
     ...line(616, "Botched Throw(4)", ["w", "w", "w"]),
     ...line(628, "Vulnerable in Combat", ["No", "Yes", "Yes"]),
   ];
-  const read = assembleSpelunking(extractTable(items, TABLE_RECIPES.formation.tables.spelunkingGrid));
-  eq("the shipped recipe reads the rows in page order and the binding assembles them",
+  const read = assembleSpelunking(extractTable(items, TABLE_EXTRACTIONS.formation.tables.spelunkingGrid));
+  eq("the shipped extraction reads the rows in page order and the binding assembles them",
     [read.vulnerable, read.botchBand.easyClimb, read.botchBand.crawl],
     [{ easyClimb: true, sheerClimb: false, rappel: false, crawl: false, narrowLedge: true, precariousLedge: true },
       { min: 2, max: 3 }, { min: 4, max: 4 }]);
@@ -360,8 +360,8 @@ check("the threshold the clock compares against wins over the cadence",
   parseRestInterval(" nap every 3 turns, or past more than 7 turns the lot of you wheeze.") === 7);
 check("a rest with no count of turns is no interval", parseRestInterval(" rest when you like.") === null);
 
-/* --- end to end: invented pages through the shipped recipes ---------------- */
-// One run per line, stacked down the right-hand column the recipes read.
+/* --- end to end: invented pages through the shipped extractions ---------------- */
+// One run per line, stacked down the right-hand column the extractions read.
 const page = (lines) => lines.map((str, i) => ({ x: 320, y: 100 + i * 12, str }));
 const SWIM_PAGE = [
   "Otters scoff at all of this.",
@@ -376,10 +376,10 @@ const REST_PAGE = [
   "Rest and Recuperation",
   "The ogre union demands a 2 turn lunch. A troupe that marches more than 4 turns unrested starts to wheeze.",
 ];
-const recipes = TABLE_RECIPES.formation.tables;
+const extractions = TABLE_EXTRACTIONS.formation.tables;
 const raw = {
-  swimmingProse: extractTable(page(SWIM_PAGE), recipes.swimmingProse),
-  restProse: extractTable(page(REST_PAGE), recipes.restProse),
+  swimmingProse: extractTable(page(SWIM_PAGE), extractions.swimmingProse),
+  restProse: extractTable(page(REST_PAGE), extractions.restProse),
 };
 const engine = assembleFormationTables(raw);
 // The jumping, fall and Spelunking tables are fed their own windows above; the
@@ -392,7 +392,7 @@ const PACE_KEYS = ["climbPacePenalties", "crawlPacePenalties", "balancePacePenal
 const RATE_KEYS = ["climbPaceRates", "crawlPaceRates", "balancePaceRates"];
 const DOOR_PROSE = ["doorGrid", "bashProse", "grappleProse", "rappelRigProse", "crawlRigProse", "belayProse"];
 const DOOR_KEYS = Object.keys(PRODUCES[FORMATION_DOC_ID]).filter((k) => DOOR_PROSE.includes(PRODUCES[FORMATION_DOC_ID][k]));
-eq("all seven figures assemble from the recipes' windows", Object.keys(engine).sort(),
+eq("all seven figures assemble from the extractions' windows", Object.keys(engine).sort(),
   Object.keys(PRODUCES[FORMATION_DOC_ID])
     .filter((k) => !["jumping", "fall", "spelunking", "spelunkingOutcomes", ...FRONTAGE_KEYS, ...TRAP_KEYS, ...SQUEEZE_PROSE_KEYS, ...PACE_KEYS, ...RATE_KEYS, ...DOOR_KEYS].includes(k)).sort());
 eq("the water penalty sizes, three conditions named and two sizes printed", engine.swimWaterPenaltySteps, [6, 11]);
@@ -403,7 +403,7 @@ check("the body's weight", engine.carriedBodyStone === 9.25);
 check("the kit's share", near(engine.carriedGearShare, 2 / 3));
 check("the rest interval", engine.restInterval === 4);
 
-/* --- the column's frontage and interval: invented prose through the recipe -- */
+/* --- the column's frontage and interval: invented prose through the extraction -- */
 // The passage sits in the page's left column. The wide and the march figure
 // share one sentence, wide first, so a reader that takes the sentence's first
 // figure for both fails; the interval sentence follows a figure of its own.
@@ -413,10 +413,10 @@ const FRONTAGE_PAGE = [
   "A hammer gnome requires a full 4’ square frontage, but a gnome with a pin only requires a 2’ frontage.",
   "Gnomes can actually organize into ranks at 1.5’ intervals. Then 8’ more.",
 ];
-const frontageRaw = { frontageProse: extractTable(leftPage(FRONTAGE_PAGE), recipes.frontageProse) };
+const frontageRaw = { frontageProse: extractTable(leftPage(FRONTAGE_PAGE), extractions.frontageProse) };
 eq("the three keys are produced from the frontage prose",
   FRONTAGE_KEYS.map((k) => PRODUCES[FORMATION_DOC_ID][k]), ["frontageProse", "frontageProse", "frontageProse"]);
-eq("each figure reads from its own window of the recipe",
+eq("each figure reads from its own window of the extraction",
   assembleFormationTables(frontageRaw),
   { marchFrontageFeet: 2, wideFrontageFeet: 4, rankIntervalFeet: 1.5 });
 eq("a figure with no feet mark is not read",
@@ -426,7 +426,7 @@ eq("a drifted window costs its own figure and nothing beside it",
   ["marchFrontageFeet", "rankIntervalFeet"]);
 eq("nothing is assembled from an absent passage", FRONTAGE_KEYS.filter((k) => k in assembleFormationTables({ restProse: raw.restProse })), []);
 
-/* --- the trap passages: invented prose through the recipes ------------------ */
+/* --- the trap passages: invented prose through the extractions ------------------ */
 // One window per figure, each opened by the words right before it, so a figure
 // that sits beside another one in a sentence (the search reach bare and with a
 // stick) or in a paragraph (the two botch bands, the bonus) is read from its own.
@@ -444,11 +444,11 @@ const ACTION_PAGE = ["Hastily Trapbreak: A gnome works at a trap within 4’ of 
 const PIT_PAGE = ["Creatures that fall are impaled on 1d3 spikes dealing 1d5 damage each."];
 const CRUDE_PAGE = ["Crude Traps", "Sprites and characters gain a +5 bonus to find and remove. If it attacks, it attacks with a -3 penalty. If a target saves with a +6 bonus, it lives."];
 const trapRaw = {
-  searchProse: extractTable(leftPage(SEARCH_PAGE), recipes.searchProse),
-  trapProse: extractTable(leftPage(TRAP_PAGE), recipes.trapProse),
-  actionProse: extractTable(leftPage(ACTION_PAGE), recipes.actionProse),
-  pitSpikeProse: extractTable(leftPage(PIT_PAGE), recipes.pitSpikeProse),
-  crudeTrapProse: extractTable(leftPage(CRUDE_PAGE), recipes.crudeTrapProse),
+  searchProse: extractTable(leftPage(SEARCH_PAGE), extractions.searchProse),
+  trapProse: extractTable(leftPage(TRAP_PAGE), extractions.trapProse),
+  actionProse: extractTable(leftPage(ACTION_PAGE), extractions.actionProse),
+  pitSpikeProse: extractTable(leftPage(PIT_PAGE), extractions.pitSpikeProse),
+  crudeTrapProse: extractTable(leftPage(CRUDE_PAGE), extractions.crudeTrapProse),
 };
 eq("every trap figure is produced from one of the five passages",
   TRAP_KEYS.sort(), ["crudeAttackPenalty", "crudeFindRemoveBonus", "crudeSaveBonus", "pitSpikeCount", "pitSpikeDie", "poleLeadFeet", "poleSearchReachFeet", "searchReachFeet",
@@ -471,9 +471,9 @@ eq("a drifted window costs its own figure and nothing beside it",
 eq("a bonus of nothing is not a bonus", "trapbreakMethodicalBonus" in assembleTrapFigures({ trapProse: { methodical: " one turn and a throw." } }), false);
 eq("nothing assembles from an absent passage", Object.keys(assembleTrapFigures({})), []);
 
-/* --- the squeezing passage: invented prose through the recipe ---------------- */
+/* --- the squeezing passage: invented prose through the extraction ---------------- */
 // The passage runs down the left column and on into the right, and a phrase
-// breaks across the two: the recipe flows them in reading order. Each figure is
+// breaks across the two: the extraction flows them in reading order. Each figure is
 // read from its own window, so the retreat and the push (both a distance in
 // feet) and the two bonuses (a throw bonus, a cumulative penalty) never read
 // each other's number.
@@ -492,8 +492,8 @@ const SQUEEZE_RIGHT = [
   "Fail again and expect a cumulative −3 penalty to every later try.",
   "A mole whose throw fails on an unmodified 1-5, the digger sticks fast.",
 ];
-const squeezeRaw = extractTable(twoColumns(SQUEEZE_LEFT, SQUEEZE_RIGHT), recipes.squeezingProse);
-eq("every window of the recipe reads from the invented page", Object.keys(squeezeRaw).sort(),
+const squeezeRaw = extractTable(twoColumns(SQUEEZE_LEFT, SQUEEZE_RIGHT), extractions.squeezingProse);
+eq("every window of the extraction reads from the invented page", Object.keys(squeezeRaw).sort(),
   ["advance", "botch", "chokepoint", "contortion", "penalty", "retreat"]);
 const SQUEEZE_KEYS = ["contortionismBonus", "chokepointFeet", "escapeFeet", "escapePenaltyStep", "squeezeBotchBand"];
 eq("every squeezing figure is produced from the one passage",
@@ -531,7 +531,7 @@ registerTable({ id: FORMATION_DOC_ID, tables: { restProse: raw.restProse } }, { 
 eq("a registered document that lacks a figure still answers null", SQUEEZE_KEYS.map((k) => formationValue(k)), [null, null, null, null, null]);
 unregisterTable(FORMATION_DOC_ID);
 
-/* --- the faster paces: invented prose through the three recipes ------------- */
+/* --- the faster paces: invented prose through the three extractions ------------- */
 // Each way of crossing prices its two paces in a paragraph of its own: the
 // climb and the balance name the sizes before the paces, the crawl names the
 // pace first. The pace words here are invented. Every pair here is invented and differs from the others, so a
@@ -550,17 +550,17 @@ const PACE_BALANCE = column(60, [
   "to move at a trot or -12 penalty to move at a gallop. Rain changes things.",
 ]);
 const paceRaw = {
-  climbPaceProse: extractTable(PACE_CLIMB, recipes.climbPaceProse),
-  crawlPaceProse: extractTable(PACE_CRAWL, recipes.crawlPaceProse),
-  balancePaceProse: extractTable(PACE_BALANCE, recipes.balancePaceProse),
+  climbPaceProse: extractTable(PACE_CLIMB, extractions.climbPaceProse),
+  crawlPaceProse: extractTable(PACE_CRAWL, extractions.crawlPaceProse),
+  balancePaceProse: extractTable(PACE_BALANCE, extractions.balancePaceProse),
 };
-eq("each paragraph reads through its own recipe", Object.values(paceRaw).map((t) => Object.keys(t)), [["pace"], ["pace"], ["pace"]]);
+eq("each paragraph reads through its own extraction", Object.values(paceRaw).map((t) => Object.keys(t)), [["pace"], ["pace"], ["pace"]]);
 eq("each way of crossing is read from its own paragraph, in printed order", assemblePacePenalties(paceRaw),
   { climbPacePenalties: [3, 8], crawlPacePenalties: [4, 9], balancePacePenalties: [6, 12] });
 eq("assemblePacePenalties is what the binding calls", assembleFormationTables(paceRaw), assemblePacePenalties(paceRaw));
-eq("each pair is produced from its own recipe", PACE_KEYS.map((k) => PRODUCES[FORMATION_DOC_ID][k]), ["climbPaceProse", "crawlPaceProse", "balancePaceProse"]);
-eq("the three recipes cite the pages their paragraphs print on",
-  PACE_KEYS.map((k) => recipes[PRODUCES[FORMATION_DOC_ID][k]].printedPage), [269, 269, 270]);
+eq("each pair is produced from its own extraction", PACE_KEYS.map((k) => PRODUCES[FORMATION_DOC_ID][k]), ["climbPaceProse", "crawlPaceProse", "balancePaceProse"]);
+eq("the three extractions cite the pages their paragraphs print on",
+  PACE_KEYS.map((k) => extractions[PRODUCES[FORMATION_DOC_ID][k]].printedPage), [269, 269, 270]);
 eq("a pair needs both sizes, and no more", [parsePacePenalties(" -3 penalty at a trot, then a gallop"), parsePacePenalties(" -3 at a trot, -8 at a gallop, -9 at a bolt")], [null, null]);
 eq("a size of nothing is no size", parsePacePenalties(" -0 at a trot or -8 at a gallop."), null);
 eq("sizes with no sign are not read", parsePacePenalties(" 3 at a trot or 8 at a gallop."), null);
@@ -578,11 +578,11 @@ registerTable({ id: FORMATION_DOC_ID, tables: { crawlPacePenalties: [7, 13] } },
 eq("a Judge's override wins its own pair and leaves the others", PACE_KEYS.map((k) => formationValue(k)), [[3, 8], [7, 13], [6, 12]]);
 unregisterTable(FORMATION_DOC_ID);
 
-/* --- the speed each pace moves at: invented prose through the same recipes ---- */
+/* --- the speed each pace moves at: invented prose through the same extractions ---- */
 // The `pace` window also names a share of a speed for each pace, and a `base`
 // window just before it names the exploration-speed branch. Every table here
 // differs from the others in its shares and speeds, so one read as another's
-// cannot pass. The recipes' anchors are structure; the figures, the words
+// cannot pass. The extractions' anchors are structure; the figures, the words
 // around them and the speeds each pace is a share of are invented.
 const RATE_CLIMB = column(60, [
   "Mole tunnels run steep. Whether inside or out, an adventurer can climb at their exploration speed, or in a dream at two-thirds their run speed.",
@@ -600,11 +600,11 @@ const RATE_BALANCE = column(60, [
   "or a -12 penalty for 75% run speed. Rain changes things.",
 ]);
 const rateRaw = {
-  climbPaceProse: extractTable(RATE_CLIMB, recipes.climbPaceProse),
-  crawlPaceProse: extractTable(RATE_CRAWL, recipes.crawlPaceProse),
-  balancePaceProse: extractTable(RATE_BALANCE, recipes.balancePaceProse),
+  climbPaceProse: extractTable(RATE_CLIMB, extractions.climbPaceProse),
+  crawlPaceProse: extractTable(RATE_CRAWL, extractions.crawlPaceProse),
+  balancePaceProse: extractTable(RATE_BALANCE, extractions.balancePaceProse),
 };
-eq("each paragraph reads its pace window and its base window through its own recipe",
+eq("each paragraph reads its pace window and its base window through its own extraction",
   Object.values(rateRaw).map((t) => Object.keys(t).sort()), [["base", "pace"], ["base", "pace"], ["base", "pace"]]);
 eq("each base window begins where the branch's own words do, past its anchor",
   Object.values(rateRaw).map((t) => t.base.trim().startsWith("their exploration speed")), [true, true, true]);
@@ -615,7 +615,7 @@ eq("each way of crossing is read from its own paragraph, the base beside the two
 });
 eq("assemblePaceRates is what the binding calls, beside the penalties", assembleFormationTables(rateRaw),
   { ...assemblePacePenalties(rateRaw), ...assemblePaceRates(rateRaw) });
-eq("each key is produced from its own recipe", RATE_KEYS.map((k) => PRODUCES[FORMATION_DOC_ID][k]), ["climbPaceProse", "crawlPaceProse", "balancePaceProse"]);
+eq("each key is produced from its own extraction", RATE_KEYS.map((k) => PRODUCES[FORMATION_DOC_ID][k]), ["climbPaceProse", "crawlPaceProse", "balancePaceProse"]);
 eq("the speeds a pace phrase can name are three, and the progress cell's two are not widened",
   [Object.keys(PACE_SPEED_WORDS), [...PACE_SPEEDS], Object.keys(PROGRESS_SPEED_WORDS)], [["exploration", "combat", "run"], ["exploration", "combat", "run"], ["combat", "run"]]);
 eq("a paragraph that drifted costs its own key and nothing beside it",
@@ -696,8 +696,8 @@ unregisterTable(FORMATION_DOC_ID);
 check("nothing registered reads as no rest owed", restInterval() === null);
 eq("nor any carried-body figure", carriedBody(), { stone: null, gearShare: null });
 
-const cites = { swimmingProse: recipeCite(recipes.swimmingProse), restProse: recipeCite(recipes.restProse) };
-registerTable({ id: FORMATION_DOC_ID, source: TABLE_RECIPES.formation.source, cites, tables: raw }, { priority: PRIORITY.WORLD });
+const cites = { swimmingProse: extractionCite(extractions.swimmingProse), restProse: extractionCite(extractions.restProse) };
+registerTable({ id: FORMATION_DOC_ID, source: TABLE_EXTRACTIONS.formation.source, cites, tables: raw }, { priority: PRIORITY.WORLD });
 const applied = await applyFormationImport();
 check("the import assembles all seven figures", applied.assembled.length === 7);
 const written = writes.at(-1);
@@ -739,8 +739,8 @@ check("no figure, no row", parseNavigationBonus(" a vague sense of north") === n
 const NAV_PAGE = [
   "Only a pathfinding class power or a decent map helps here: holding one is worth +2, holding both +5, and the moon frowns on the rest.",
 ];
-const travel = assembleTravelTables({ navigationProse: extractTable(page(NAV_PAGE), TABLE_RECIPES.travel.tables.navigationProse) });
-eq("the travel recipe's window carries both figures to the row", travel.navigationBonus, { either: 2, both: 5 });
+const travel = assembleTravelTables({ navigationProse: extractTable(page(NAV_PAGE), TABLE_EXTRACTIONS.travel.tables.navigationProse) });
+eq("the travel extraction's window carries both figures to the row", travel.navigationBonus, { either: 2, both: 5 });
 eq("and assembles nothing else from that window alone", Object.keys(travel), ["navigationBonus"]);
 
 /* --- harness: just enough Foundry for the readers and the turn engine ------ */
@@ -793,7 +793,7 @@ function actor(id, abilities = []) {
   return a;
 }
 
-/* --- the doors: invented pages through the door grid and the bash recipes ----- */
+/* --- the doors: invented pages through the door grid and the bash extractions ----- */
 // The bash paragraph runs down the left column. Every figure here differs from
 // every other (the size bonus from the size penalty, the pair's bonus from the
 // crowbar's), so a window that read its neighbour's figure cannot pass; the
@@ -805,18 +805,18 @@ const BASH_PAGE = [
   "A gnome rolls a Dungeonbashing throw, at a -7 per extra peg. A gate can hold a maximum of 5 pegs.",
   "A bad toss fails on an unmodified 1-2, and the gnome limps off with a painful grunt, suffering 3 bruises.",
 ];
-const bashRaw = extractTable(leftPage(BASH_PAGE), recipes.bashProse);
+const bashRaw = extractTable(leftPage(BASH_PAGE), extractions.bashProse);
 const BASH_KEYS = ["bashStrengthFactor", "bashPairBonus", "bashCrowbarBonus", "bashSizeBonus", "bashSizePenalty", "bashSpikePenalty", "doorSpikeMax", "bashBotchBand", "bashReboundDamage"];
-eq("every window of the bash recipe reads from the invented page", Object.keys(bashRaw).sort(),
+eq("every window of the bash extraction reads from the invented page", Object.keys(bashRaw).sort(),
   ["botch", "crowbar", "pair", "rebound", "sizeDown", "sizeUp", "spike", "spikeMax", "strength"]);
 eq("each bash figure reads from its own window", assembleBash(bashRaw), {
   bashStrengthFactor: 6, bashPairBonus: 3, bashCrowbarBonus: 5, bashSizeBonus: 9, bashSizePenalty: 11,
   bashSpikePenalty: 7, doorSpikeMax: 5, bashBotchBand: 2, bashReboundDamage: 3,
 });
 eq("every bash figure is produced from the one passage", BASH_KEYS.map((k) => PRODUCES[FORMATION_DOC_ID][k]), BASH_KEYS.map(() => "bashProse"));
-eq("the bash recipe cites the page its paragraph prints on", recipes.bashProse.printedPage, 267);
-eq("the bash recipe reads the left column only: a right-hand paragraph's figure is never taken",
-  assembleBash(extractTable([...leftPage(BASH_PAGE.slice(0, 1)), { x: 340, y: 90, str: "A gate can hold a maximum of 2 pegs." }], recipes.bashProse)), {
+eq("the bash extraction cites the page its paragraph prints on", extractions.bashProse.printedPage, 267);
+eq("the bash extraction reads the left column only: a right-hand paragraph's figure is never taken",
+  assembleBash(extractTable([...leftPage(BASH_PAGE.slice(0, 1)), { x: 340, y: 90, str: "A gate can hold a maximum of 2 pegs." }], extractions.bashProse)), {
     bashStrengthFactor: 6,
   });
 eq("a window that drifted costs its own figure and nothing beside it",
@@ -855,7 +855,7 @@ const DOOR_PAGE = [
   { x: 60, y: 195, str: "Use Latch" }, { x: 140, y: 195, str: "1 action" },
   { x: 60, y: 206, str: "Time Needed" }, { x: 140, y: 206, str: "1 round" },
 ];
-const doorRaw = { doorGrid: extractTable(DOOR_PAGE, recipes.doorGrid) };
+const doorRaw = { doorGrid: extractTable(DOOR_PAGE, extractions.doorGrid) };
 eq("the grid claims the rows between the header and the next table, keyed by ordinal",
   Object.keys(doorRaw.doorGrid), ["door1", "door2", "door3", "door4", "door5"]);
 eq("each row keeps its printed label and its notes cell whole, and nothing from the figure columns",
@@ -871,9 +871,9 @@ eq("a name two rows share keeps both rows", assembleDoors(doorRaw.doorGrid).filt
 eq("assembleDoors is what the binding calls, beside the bash figures",
   assembleFormationTables({ ...doorRaw, bashProse: bashRaw }), { ...assembleBash(bashRaw), doors: assembleDoors(doorRaw.doorGrid) });
 eq("the doors table is produced from the grid, which cites its own page",
-  [PRODUCES[FORMATION_DOC_ID].doors, recipes.doorGrid.printedPage], ["doorGrid", 266]);
+  [PRODUCES[FORMATION_DOC_ID].doors, extractions.doorGrid.printedPage], ["doorGrid", 266]);
 eq("the formation document cites the grid's page beside the others",
-  /(?:^|[,;]\s*)RR 266(?:$|[,;])/.test(TABLE_RECIPES.formation.source.pages), true);
+  /(?:^|[,;]\s*)RR 266(?:$|[,;])/.test(TABLE_EXTRACTIONS.formation.source.pages), true);
 eq("a batter is a count of turns or rounds with a tool, and nothing else is one",
   [" broken in five turns with an adze", " in 3 rounds with the ram", " in 2 turns with any cart", " in 3 turns", " in 0 turns with an adze", " in 2 hours with an adze",
     " nothing doing", "", undefined].map(parseDoorBatter),

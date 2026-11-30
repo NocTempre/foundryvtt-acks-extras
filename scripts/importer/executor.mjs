@@ -514,12 +514,12 @@ function ladderFrom(match, { pairs = false, steps = null, accumulate = false, ar
  * Effect fields a locator may fill, and the shape each one needs. A figure and
  * the few words a page prints beside one (a dice expression, a damage type, a
  * save category, a target filter, a mark) are locatable; every other effect
- * field is shape, which the recipe states. `value` is a LevelValue SchemaField
+ * field is shape, which the extraction states. `value` is a LevelValue SchemaField
  * and needs the object form; `amount` and `belowFraction` may be fractional;
  * `armourRung` is read through `ceilingOf`, and `sizeKey` maps a size word onto
  * a `SIZES` key. The `dice`, `damageType`, `flag`, `sizeKey`,
- * `saveCategory` and `filters` shapes serve a spell recipe (`materializeEffects`,
- * "Spell recipes"), and the paths under `save` and `target` name SpellExtras
+ * `saveCategory` and `filters` shapes serve a spell extraction (`materializeEffects`,
+ * "Spell extractions"), and the paths under `save` and `target` name SpellExtras
  * fields a spell's `values` spec fills.
  */
 export const LOCATABLE_FIELDS = Object.freeze({
@@ -586,7 +586,7 @@ export const LOCATABLE_FIELDS = Object.freeze({
 /**
  * Write a located value at `into`, a dotted path of any depth ("gate.loadMax",
  * "target.area.size"): every object along the path is copied on the way down,
- * so a shared recipe object is never written through.
+ * so a shared extraction object is never written through.
  */
 function setLocated(node, into, value) {
   const [head, ...rest] = into.split(".");
@@ -602,7 +602,7 @@ function setLocated(node, into, value) {
 const CONDITION_MAX = 200;
 
 /**
- * The effect fields a recipe may read off the page as a clause, each through
+ * The effect fields an extraction may read off the page as a clause, each through
  * the locator named `<field>From`: the row's condition, a limitation's
  * restriction, an outcome's consequence, and the remark a capability or
  * companion row shows as its face.
@@ -823,7 +823,7 @@ function locateField(loc, kind, m) {
  *          group instead, signed by `perSign` (-1 where the verb lowers it).
  *   { "into": "gate.loadMax", "pattern": "carrying (\\d+) stone" }
  *        -> one level of nesting: a gate's figure, beside the gate's kind the
- *          recipe ships.
+ *          extraction ships.
  *   { "into": "gate.armourMax", "pattern": "wearing\\s*(.*?)\\s*and carrying" }
  *        -> a gate's armour rung: the capture is the clause naming what may be
  *          worn, and the heaviest ladder word in it is the rung (`ceilingOf`).
@@ -838,7 +838,7 @@ function locateField(loc, kind, m) {
  * that field off the page in place of the shipped neutral label or remark
  * (`locateCondition`, `CLAUSE_FIELDS`); none of them decides completeness.
  *
- * Spell recipes. A spell register row's `effects` become rows of the spell's
+ * Spell extractions. A spell register row's `effects` become rows of the spell's
  * `effects` list, and its `values` become fragments of its SpellExtras, which
  * `bindSpell` deep-merges. Five shapes locate what a page prints beside a
  * figure: `roll` reads a dice expression (spaces removed, held to a dice
@@ -961,10 +961,10 @@ function materializeRow(base, locators, clauses, blank, text, perOption) {
 const INVOCATION_BOUNDS = Object.freeze(["invocationFrom", "invocationTo"]);
 
 /**
- * Materialize an ability's ROLLS from authored specs — the per-entry recipe
+ * Materialize an ability's ROLLS from authored specs — the per-entry extraction
  * that displaces `rollScan`.
  *
- * What the RECIPE ships: how many rolls the entry offers, each one's stable
+ * What the EXTRACTION ships: how many rolls the entry offers, each one's stable
  * key, its roll type and formula, and WHERE to find its parts. What comes from
  * the seat's own book: the label, the target number, and every step of a rank
  * or level ladder. A spec whose locator does not match drops that roll.
@@ -1027,7 +1027,7 @@ export function materializeRolls(specs, paras, ctx = {}) {
     }
 
     const lm = run(label);
-    if (label && !lm) continue; // the recipe expects a name it cannot find here
+    if (label && !lm) continue; // the extraction expects a name it cannot find here
     if (lm) {
       const text0 = String(lm[label.group ?? 1] ?? "").replace(/\s+/g, " ").trim();
       if (text0) roll.label = text0;
@@ -1046,7 +1046,7 @@ export function materializeRolls(specs, paras, ctx = {}) {
     }
 
     // A borrowed throw: a skill taken as another class at a fraction of class level, with a rounding clause (RR pp. 116, 121).
-    // The recipe ships the class's skill and where the sentence is; the
+    // The extraction ships the class's skill and where the sentence is; the
     // proportion and the rounding are read off the seat's own prose. A named
     // proportion the page does not yield drops the roll; a rounding it does not
     // state is left off, for the caller's default.
@@ -1136,7 +1136,7 @@ export function rollScan(paras) {
     out.push({ key, label, formula: "1d20", rollType: "above", target: { kind: "flat", flat: parseInt(m[2], 10) } });
   }
   // No labels from a scan: a scanned phrase is a parser artifact, and naming a
-  // roll is per-entry recipe work.
+  // roll is per-entry extraction work.
   for (const r of out) delete r.label;
   return out;
 }
@@ -1195,7 +1195,7 @@ export function frequencyFieldsOf(s) {
  * Derive an ability's structured EFFECTS from its OWN prose, classified against
  * a SHIPPED vocabulary (the `modifierTarget` register) plus a fixed library of
  * shape patterns. Effect type, target and value all materialize from the
- * seat's book; the cookbook pre-declares none of them. A per-entry recipe
+ * seat's book; the cookbook pre-declares none of them. A per-entry extraction
  * replaces this scan outright (`materializeEffects`).
  */
 export function effectScan(paras, registers) {
@@ -1276,7 +1276,7 @@ export function effectScan(paras, registers) {
    *   replace  the number stands but supersedes a default ("instead of")
    *   skip     the context inverts or voids it, or the number is not a
    *            modifier at all (a die face, an opponent's penalty)
-   * Anything the scan cannot model is dropped and left to a recipe. --- */
+   * Anything the scan cannot model is dropped and left to an extraction. --- */
   const bounds = [];
   {
     let at = 0;
@@ -1297,7 +1297,7 @@ export function effectScan(paras, registers) {
     // pp. 108, 119) voids the penalty.
     if (/\b(?:does not|doesn't|no longer|never)\s+suffers?\b|\bnor is\b|\bwithout (?:any )?penalt/i.test(sentence)) return "skip";
     // An instead-of lead-in (RR p. 108) replaces a default; checked before the
-    // opponent rule. A conditional replacement is skipped for a recipe, since
+    // opponent rule. A conditional replacement is skipped for an extraction, since
     // the scan cannot read the condition.
     if (/\binstead of\b|\brather than\b|\bin lieu of\b/i.test(sentence)) {
       return /\b(?:if|when|while|unless|against)\b/i.test(sentence) ? "skip" : "replace";
@@ -1536,7 +1536,7 @@ function hasSilverFlaw(text) {
  * A susceptibility's own figures from the creature's text: `factor`, the
  * multiple of damage it takes, and `save`, the signed modifier to its saving
  * throw. They are read from the sentence that names the susceptibility and the
- * one after it, each by the take a recipe would use (`times`, `signed`) and
+ * one after it, each by the take an extraction would use (`times`, `signed`) and
  * each only beside its cue: a sentence about damage the creature takes for
  * `factor`, one about its saves for `save`. A figure not read is not returned.
  *
@@ -2235,7 +2235,7 @@ async function execInstruction(instr, ctx) {
       return applyPattern(pieces.join(" "), instr, registers, misses);
     }
     /**
-     * One COLUMN of a level-progression table, read as a LevelValue. The recipe
+     * One COLUMN of a level-progression table, read as a LevelValue. The extraction
      * ships the grid's coordinates (which column, which rows) and nothing else.
      * Rows are paired by vertical proximity, not by index, so a blank cell
      * shifts nothing.
@@ -2313,7 +2313,7 @@ async function execInstruction(instr, ctx) {
       };
     }
     /**
-     * `grid`: a printed table read by authored geometry. The recipe ships the
+     * `grid`: a printed table read by authored geometry. The extraction ships the
      * data-row band, the row-label span and the column spans with cell
      * patterns; the values are read from the reader's own page. Rows whose
      * cells nearly all fail to parse (column headers inside the band) are
@@ -2549,7 +2549,7 @@ export async function executeEntry(doc, bookCookbook, registers, entryId, opts =
   // Defenses = the per-entry prose scan (this seat's own description + shipped
   // vocabulary) unioned with the creature's type-inherent defenses (authored
   // once on the type node); nothing about a specific creature's defenses is
-  // baked on the entry. `effectsText` is page text the effects recipe's
+  // baked on the entry. `effectsText` is page text the effects extraction's
   // locators read beside the description; it is not the entry's prose, so it
   // leaves the result here, read or not.
   const effectsText = Array.isArray(fields.effectsText) ? fields.effectsText : [];
@@ -2565,7 +2565,7 @@ export async function executeEntry(doc, bookCookbook, registers, entryId, opts =
     if (scanned) fields.defenses = scanned;
     // Structured effects: classified from this seat's prose against the shipped
     // vocabulary, unless authored specs exist for the entry, in which case the
-    // recipe replaces the scan outright (as for rolls) and the two never
+    // extraction replaces the scan outright (as for rolls) and the two never
     // concatenate.
     const authoredEffects = entry.fields?.effects?.specs;
     const effects = authoredEffects?.length
@@ -2590,7 +2590,7 @@ export async function executeEntry(doc, bookCookbook, registers, entryId, opts =
       if (located.length) fields.values = located;
     }
     // Every roll the ability offers, each with its own target and progression.
-    // An authored recipe replaces the scan outright for this entry; it never merges.
+    // An authored extraction replaces the scan outright for this entry; it never merges.
     const authored = materializeRolls(entry.fields?.rolls?.specs, mechanics, {
       progression: fields.progression,
     });

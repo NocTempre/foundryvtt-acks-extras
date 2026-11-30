@@ -1,5 +1,5 @@
 /**
- * Regression suite for the RECIPE ENGINE — `materializeEffects` and
+ * Regression suite for the EXTRACTION ENGINE — `materializeEffects` and
  * `materializeRolls` — and for a roll table's rows end to end: the compiler's
  * grid bands and detail blocks (`gridBandParas`, `rollTableDetails`) on
  * invented page runs, read back through `executeEntry`.
@@ -24,7 +24,7 @@ import {
 } from "../../scripts/importer/condition-labels.mjs";
 import { axAsideBoxes, compileRollTable, displayHeadByHash, gridBandParas, rollTableDetails } from "./compile-cookbook.mjs";
 import { pageItems } from "../../scripts/importer/extract.mjs";
-import { openRange } from "../../scripts/importer/cookbook/adventure-maps.mjs";
+import { openRange } from "../../scripts/importer/importing/adventure-maps.mjs";
 import { printKey } from "../../scripts/importer/printed-name.mjs";
 
 let n = 0;
@@ -451,7 +451,7 @@ t("a roll whose target locator misses is dropped, never guessed", () => {
   assert.deepEqual(materializeRolls([{ key: "x", target: { pattern: "throw of (\\d+)\\+" } }], paras("No throw here.")), []);
 });
 
-t("a roll whose recipe expects a label it cannot find is dropped", () => {
+t("a roll whose extraction expects a label it cannot find is dropped", () => {
   const out = materializeRolls(
     [{ key: "x", label: { pattern: "(Diagnosis)" }, target: { pattern: "of\\s*(\\d+)\\+" } }],
     paras("A throw of 11+ is needed."),
@@ -516,7 +516,7 @@ t("a borrowed throw reads its proportion and rounding from the prose", () => {
   assert.deepEqual(r.target, { kind: "progression", as: "gondolier", table: "wading", atLevelNum: 1, atLevelDen: 3, round: "down" });
 });
 
-t("a borrowed throw with no proportion in the recipe reads the whole level, and states no rounding the page does not", () => {
+t("a borrowed throw with no proportion in the extraction reads the whole level, and states no rounding the page does not", () => {
   const spec = { key: "x", target: { pattern: "wade as a gondolier of his level", progression: { as: "gondolier", table: "wading" } } };
   const [r] = materializeRolls([spec], paras("He can wade as a gondolier of his level."));
   assert.deepEqual(r.target, { kind: "progression", as: "gondolier", table: "wading" });
@@ -1003,7 +1003,7 @@ await ta("a sideways grid keys its cells by the authored band key, and reads its
 /*  typed modifiers: gate arguments, rates, conjunctions, no numbers   */
 /* ------------------------------------------------------------------ */
 
-t("a gate's load and armour rung are read off the page into the gate, beside the kind the recipe ships", () => {
+t("a gate's load and armour rung are read off the page into the gate, beside the kind the extraction ships", () => {
   const spec = {
     type: "modifier",
     target: "initiative",
@@ -1078,7 +1078,7 @@ t("a gate locator that misses drops the whole effect, never a gate without its l
   );
   assert.deepEqual(out, []);
 });
-t("a shared recipe object is never written through by a nested locator", () => {
+t("a shared extraction object is never written through by a nested locator", () => {
   const gate = { kind: "lightlyEquipped" };
   const spec = { type: "modifier", target: "ac", gate, from: [{ pattern: "\\+(\\d+)" }, { into: "gate.loadMax", pattern: "(\\d+)\\s*stones" }] };
   materializeEffects([spec], paras("+1 up to 4 stones"));
@@ -1091,7 +1091,7 @@ t("a per-level rate printed apart from its base is read from its own group, sign
   );
   assert.deepEqual(e.value, { kind: "perLevel", base: 16, per: -3 });
 });
-t("no register recipe ships a number outside its locators", () => {
+t("no register extraction ships a number outside its locators", () => {
   const root = fileURLToPath(new URL("../../register/", import.meta.url));
   const offenders = [];
   const walk = (dir) => {
@@ -1238,7 +1238,7 @@ t("a spec's secrecy passes to the roll as written, and a spec that states none l
 t("a time phrase refused in a field points at durationFrom", () => {
   assert.match(fieldProblem("condition", "takes three hours"), /durationFrom/);
 });
-await ta("an effects frame is read by the recipe's locators and is not the entry's prose", async () => {
+await ta("an effects frame is read by the extraction's locators and is not the entry's prose", async () => {
   const pd = page(run("The stance grants the listed bonus.", 40, 50), run("Stance of the Heron +3 to initiative", 40, 120));
   const cookbook = {
     schema: "acks-cookbook/3",
@@ -1390,11 +1390,11 @@ await ta("a monster's encounter, lair and notes sections are never scanned for i
 });
 
 /* ------------------------------------------------------------------ */
-/*  a monster's register recipe: the gated light modifier              */
+/*  a monster's register extraction: the gated light modifier              */
 /* ------------------------------------------------------------------ */
 
 const LIGHT_PROSE = "Quuxlings flinch from open sun. Their blows land poorly while it shines: -3 on attack throws.";
-/** The recipe row a light-sensitive creature's register entry ships: structure and a locator, no figure. */
+/** The extraction row a light-sensitive creature's register entry ships: structure and a locator, no figure. */
 const LIGHT_SPEC = {
   type: "modifier", target: "attackThrow", mode: "add",
   gate: { kind: "light", light: "daylight" },
@@ -1402,7 +1402,7 @@ const LIGHT_SPEC = {
   onMiss: "blank",
   from: { pattern: "flinch\\s*from\\s*open\\s*sun[\\s\\S]{0,120}?(-\\s*\\d+)\\s*on\\s*attack\\s*throws" },
 };
-/** One invented monster entry read through the executor, with the given effects recipe (none when omitted). */
+/** One invented monster entry read through the executor, with the given effects extraction (none when omitted). */
 const readMonster = async (prose, specs, registers = {}) => {
   const pd = page(run(prose, 40, 100, 400));
   const description = { op: "text", page: 1, paras: [{ box: { x0: 35, x1: 500, y0: 94, y1: 110 }, section: "combat" }] };
@@ -1411,7 +1411,7 @@ const readMonster = async (prose, specs, registers = {}) => {
   return executeEntry(null, cookbook, registers, "qq.quuxling", { pageCache: new Map([[1, pd]]) });
 };
 
-await ta("a monster's recipe reads the printed figure into a light-gated modifier row", async () => {
+await ta("a monster's extraction reads the printed figure into a light-gated modifier row", async () => {
   const node = await readMonster(LIGHT_PROSE, [LIGHT_SPEC]);
   assert.equal(node.effectsFrom, "recipe");
   assert.equal(node.fields.effects.length, 1);
@@ -1433,15 +1433,15 @@ await ta("a locator that misses leaves the row's value blank and keeps its gate"
   assert.deepEqual(row.gate, { kind: "light", light: "daylight" });
 });
 
-const { bindMonster } = await import("../../scripts/importer/cookbook.mjs");
+const { bindMonster } = await import("../../scripts/importer/importing.mjs");
 globalThis.game = { i18n: { localize: (key) => key } };
 
-await ta("bindMonster carries a recipe's rows on one ability item that holds the page reference", async () => {
+await ta("bindMonster carries an extraction's rows on one ability item that holds the page reference", async () => {
   const node = await readMonster(LIGHT_PROSE, [LIGHT_SPEC]);
   const abilities = bindMonster(node).items.filter((i) => i.type === "ability");
   assert.equal(abilities.length, 1, "one embedded ability, however many rows");
   const [item] = abilities;
-  assert.equal(item.name, "ACKS-IMPORTER.monster.recipeAbility", "named from a lang key");
+  assert.equal(item.name, "ACKS-IMPORTER.monster.extractionAbility", "named from a lang key");
   assert.equal(item.flags["acks-extras"].cookbook.cite, "QQ p.1");
   assert.equal(item.flags["acks-extras"].extras.effectsFrom, "recipe");
   assert.deepEqual(item.flags["acks-extras"].extras.effects, node.fields.effects);

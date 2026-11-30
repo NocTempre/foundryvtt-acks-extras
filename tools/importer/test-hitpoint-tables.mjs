@@ -1,9 +1,9 @@
-/** LOCAL-ONLY: the hit-point recipe vs the real RR PDF. Skips without the ref lib. */
+/** LOCAL-ONLY: the hit-point extraction vs the real RR PDF. Skips without the ref lib. */
 import assert from "node:assert";
 import fs from "node:fs";
 import { openBook, pageItems } from "../../scripts/importer/extract.mjs";
 import { extractTable, findPage } from "../../scripts/importer/table-extract.mjs";
-import { TABLE_RECIPES } from "../../scripts/importer/table-recipes.mjs";
+import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
 import { FILES, referenceComplete } from "./reference-lib.mjs";
 
 if (!referenceComplete()) {
@@ -13,9 +13,9 @@ if (!referenceComplete()) {
 
 const { doc } = await openBook(fs.readFileSync(FILES.rr));
 const readPage = (p) => pageItems(doc, p);
-const recipe = TABLE_RECIPES.hitPoints.tables.firstLevel;
+const extraction = TABLE_EXTRACTIONS.hitPoints.tables.firstLevel;
 
-const found = await findPage({ ...recipe, searchRadius: 4 }, doc.numPages, readPage);
+const found = await findPage({ ...extraction, searchRadius: 4 }, doc.numPages, readPage);
 
 let pass = 0;
 const check = (label, cond) => {
@@ -27,7 +27,7 @@ const check = (label, cond) => {
 // mode that otherwise presents as "the floor quietly stopped applying".
 check("the hit-points section is located", !!found);
 
-const raw = extractTable(found.items, recipe);
+const raw = extractTable(found.items, extraction);
 
 // The VALUE is the reader's book's business and is never asserted here: what
 // this proves is that the anchor still lands on a number, which is the half

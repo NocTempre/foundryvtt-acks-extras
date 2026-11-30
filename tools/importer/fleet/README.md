@@ -2,7 +2,7 @@
 
 How the Opus orchestrator drives Sonnet workers + the resolver agent to turn
 the ACKS PDF library into the shipped cookbook. Governing specs:
-`docs/importer/RECIPES.md` (pipeline/register), `docs/importer/COOKBOOK.md`
+`docs/importer/PIPELINE.md` (pipeline/register), `docs/importer/COOKBOOK.md`
 (shipped schema + frozen instruction set), `docs/importer/BINDING-FOUNDRY.md`
 (consumer). Everything runs from `C:\Proj\foundryvtt-acks-extras` and needs
 the LOCAL-ONLY reference PDFs at `C:\Proj\acks-reference` (never CI).

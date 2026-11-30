@@ -30,7 +30,7 @@ import {
   adventureDropRows,
 } from "../../scripts/importer/adventure-binding.mjs";
 import { linkRegionData, linkQuestion, LINK_ASK } from "../../scripts/importer/scene-binding.mjs";
-import { cookbookSource } from "./cookbook-source.mjs";
+import { importingSource } from "./importing-source.mjs";
 
 let failed = 0;
 const check = (name, got, want) => {
@@ -637,7 +637,7 @@ const sourceWorld = (drop = []) => ({
     // and sends the import into its overwrite.
     ok(`${decl} never awaits`, !/\basync\b|\bawait\b|\.then\(/.test(text), decl);
   }
-  const cookbook = cookbookSource();
+  const cookbook = importingSource();
   const scene = body(cookbook, "async function importScene(");
   ok("the map step writes no Adventure", scene.length > 0 && !/Adventure/.test(scene));
 

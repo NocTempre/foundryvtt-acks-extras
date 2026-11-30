@@ -11,10 +11,10 @@
 import assert from "node:assert";
 import { BookHandle, IDLE_MS, holdingLive, liveDoc, verifiedDoc, verifyDoc } from "../../scripts/importer/book-handle.mjs";
 import { rebuildVerdict } from "../../scripts/importer/rebuild-guard.mjs";
-import { initCookbook, loadCookbook } from "../../scripts/importer/cookbook.mjs";
+import { initCookbook, loadCookbook } from "../../scripts/importer/importing.mjs";
 import { executeEntry } from "../../scripts/importer/executor.mjs";
-import { readForImport, repairFromEntry, holdingReads } from "../../scripts/importer/cookbook/read.mjs";
-import { bookVerified, verifyBooks, verifiedBook } from "../../scripts/importer/cookbook/state.mjs";
+import { readForImport, repairFromEntry, holdingReads } from "../../scripts/importer/importing/read.mjs";
+import { bookVerified, verifyBooks, verifiedBook } from "../../scripts/importer/importing/state.mjs";
 
 let pass = 0;
 const ok = (label, cond, detail = "") => {

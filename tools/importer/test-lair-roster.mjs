@@ -12,9 +12,9 @@ import { creatureKeys } from "../../scripts/lib/vocab.mjs";
 import { hash36 } from "../../scripts/importer/printed-name.mjs";
 import { replacementOf, poiLocationData } from "../../scripts/importer/poi-binding.mjs";
 import { LAIR_KEY } from "../../scripts/lib/lair-logic.mjs";
-import { keyedOccupantRows } from "../../scripts/importer/cookbook/adventure-places.mjs";
-import { data } from "../../scripts/importer/cookbook/state.mjs";
-import { cookbookSource } from "./cookbook-source.mjs";
+import { keyedOccupantRows } from "../../scripts/importer/importing/adventure-places.mjs";
+import { data } from "../../scripts/importer/importing/state.mjs";
+import { importingSource } from "./importing-source.mjs";
 
 let pass = 0;
 const check = (label, cond) => { assert.ok(cond, label); pass++; };
@@ -101,7 +101,7 @@ libraryOf(wisp, moth, host);
 
 /* --- wiring the mocks do not reach --- */
 
-const source = cookbookSource();
+const source = importingSource();
 const body = source.slice(source.indexOf("export async function keyedOccupantRows"), source.indexOf("async function statLineCreature"));
 check("a registered label never falls back to a same-name creature",
   /const library = replaced \?\? named \?\? \(replacement \? null :/.test(body) && /library \|\| replacement \? null :/.test(body));

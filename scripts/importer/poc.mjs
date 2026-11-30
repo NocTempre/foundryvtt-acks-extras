@@ -1,5 +1,5 @@
 /**
- * World-document creation for browse-loaded recipes.
+ * World-document creation for browse-loaded extractions.
  *
  * The text the browse pass just extracted is written into the document it
  * creates, page reference last; nothing is resolved again at render time.
@@ -27,34 +27,34 @@ export async function ensureFolder(type) {
 }
 
 /**
- * The document already loaded for a browse recipe, or null.
+ * The document already loaded for a browse extraction, or null.
  *
- * A browse recipe id is derived from book, page and heading, so loading the
+ * A browse extraction id is derived from book, page and heading, so loading the
  * same page again asks for the same id and finds the document by it.
  */
-const loadedFor = (recipe) => {
-  const collection = recipe.kind === "monster" ? game.actors : game.items;
-  return collection.find((d) => d.getFlag(MODULE_ID, "browsed")?.id === recipe.id) ?? null;
+const loadedFor = (extraction) => {
+  const collection = extraction.kind === "monster" ? game.actors : game.items;
+  return collection.find((d) => d.getFlag(MODULE_ID, "browsed")?.id === extraction.id) ?? null;
 };
 
 /**
- * Create — or REUSE — the world document for one recipe (dynamic browse-loads).
- * The recipe id rides on the document so a re-load finds it.
+ * Create — or REUSE — the world document for one extraction (dynamic browse-loads).
+ * The extraction id rides on the document so a re-load finds it.
  *
  * @param prose the passage the browse pass read for this heading
  */
-export async function createDocFor(recipe, prose = "") {
-  const existing = loadedFor(recipe);
+export async function createDocFor(extraction, prose = "") {
+  const existing = loadedFor(extraction);
   if (existing) return existing;
-  const html = bookText(prose ? [prose] : [], recipe.cite, { id: recipe.id, book: recipe.book, page: recipe.page });
-  const flags = { [MODULE_ID]: { browsed: { id: recipe.id, cite: recipe.cite } } };
-  if (recipe.kind === "monster") {
+  const html = bookText(prose ? [prose] : [], extraction.cite, { id: extraction.id, book: extraction.book, page: extraction.page });
+  const flags = { [MODULE_ID]: { browsed: { id: extraction.id, cite: extraction.cite } } };
+  if (extraction.kind === "monster") {
     const folder = await ensureFolder("Actor");
     // Merged at the flag-scope level: the `extras` and `browsed` keys share one
     // scope, and spreading one flags object over the other drops the second.
     const desc = monsterDescData(html);
     return Actor.create({
-      name: recipe.name,
+      name: extraction.name,
       type: "monster",
       folder: folder.id,
       ...desc,
@@ -63,8 +63,8 @@ export async function createDocFor(recipe, prose = "") {
   }
   const folder = await ensureFolder("Item");
   return Item.create({
-    name: recipe.name,
-    type: recipe.kind === "ability" ? "ability" : "item",
+    name: extraction.name,
+    type: extraction.kind === "ability" ? "ability" : "item",
     folder: folder.id,
     flags,
     system: { description: html },

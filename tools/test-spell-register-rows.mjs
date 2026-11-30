@@ -1,6 +1,6 @@
 /**
  * Offline tests for the spell register rows the cast reads: each entry's compiled
- * recipe (`cookbook/spells.json`, from `register/rr/p196-p262-spells.json`) holds
+ * extraction (`cookbook/spells.json`, from `register/rr/p196-p262-spells.json`) holds
  * the shape the cast reads, the importer's materializer fills its located fields,
  * and the cast's own code opens, gates, lines and turns each row into the part
  * lib's readers take (`cast-kinds.mjs`, `cast-gates.mjs`, `cast-life.mjs`,
@@ -12,7 +12,7 @@
  *   buffs and grants: ten entries
  *
  * Foundry-free. What a page prints is not here: every figure, creature, weapon,
- * actor and clause below is invented, and a recipe's located fields are filled by
+ * actor and clause below is invented, and an extraction's located fields are filled by
  * hand where the cast needs them. Whether the locators match the printed page is a
  * rules test (`tools/rules-tests/`, machine-local).
  *
@@ -49,7 +49,7 @@ globalThis.CONFIG = { Item: { documentClass: FakeItem } };
 const { MONSTER_TYPES, SIZES } = await import("../scripts/monsters/config.mjs");
 globalThis.acksExtras = { monsters: { config: { MONSTER_TYPES, SIZES } } };
 
-const { spellRecipeProblems } = await import("./importer/spell-recipe-rules.mjs");
+const { spellExtractionProblems } = await import("./importer/spell-extraction-rules.mjs");
 const { materializeEffects } = await import("../scripts/importer/executor.mjs");
 const { CONDITIONS, ATTACK_KINDS } = await import("../scripts/lib/conditions.mjs");
 const { CONDITION_KEYS, EFFECT_KEYS, resolveLevelValue, capabilityForId } = await import("../scripts/lib/vocab.mjs");
@@ -85,7 +85,7 @@ const ta = async (name, fn) => {
 const specsOf = (id) => cb.entries[id].fields.effects.specs;
 const valuesOf = (id) => cb.entries[id].fields.values?.specs ?? [];
 const rowOf = (id, key) => specsOf(id).find((s) => s.key === key);
-/** A spec as the row a materialized import leaves: no recipe keys, plus the located fields a test names. */
+/** A spec as the row a materialized import leaves: no extraction keys, plus the located fields a test names. */
 const asRow = (spec, located = {}) => {
   const { from, each, onMiss, noteFrom, ...row } = spec;
   return { ...row, origin: "register", ...located };
@@ -107,13 +107,13 @@ const keyed = (id, located) => keyedRows(rowsFor(id, located));
   };
 
   /* ------------------------------------------------------------------ */
-  /*  The compiled recipes                                               */
+  /*  The compiled extractions                                               */
   /* ------------------------------------------------------------------ */
 
-  t("the four tracked entries carry recipes in the compiled cookbook, and the recipe lint finds nothing in them", () => {
+  t("the four tracked entries carry extractions in the compiled cookbook, and the extraction lint finds nothing in them", () => {
     for (const id of Object.values(ID)) {
       assert.ok(specsOf(id)?.length, `${id} effects`);
-      assert.deepEqual(spellRecipeProblems({ effects: specsOf(id), values: valuesOf(id) }), [], id);
+      assert.deepEqual(spellExtractionProblems({ effects: specsOf(id), values: valuesOf(id) }), [], id);
       for (const s of specsOf(id)) assert.match(s.key, /^[a-z][A-Za-z0-9]*$/);
     }
     assert.deepEqual(Object.values(ID).map((id) => specsOf(id).map((s) => [s.key, s.type])), [
@@ -211,7 +211,7 @@ const keyed = (id, located) => keyedRows(rowsFor(id, located));
   const locatedBy = (id) => valuesOf(id).flatMap((v) => (v.from ?? []).map((l) => l.into));
 
   /* ------------------------------------------------------------------ */
-  /*  The compiled recipes                                               */
+  /*  The compiled extractions                                               */
   /* ------------------------------------------------------------------ */
 
   const ID = {
@@ -227,15 +227,15 @@ const keyed = (id, located) => keyedRows(rowsFor(id, located));
     rest: "def.spell.salvingRest",
   };
 
-  t("the ten save and condition entries carry recipes in the compiled cookbook, and the recipe lint finds nothing in them", () => {
+  t("the ten save and condition entries carry extractions in the compiled cookbook, and the extraction lint finds nothing in them", () => {
     for (const id of Object.values(ID)) {
       assert.ok(specsOf(id)?.length, `${id} effects`);
-      assert.deepEqual(spellRecipeProblems({ effects: specsOf(id), values: valuesOf(id) }), [], id);
+      assert.deepEqual(spellExtractionProblems({ effects: specsOf(id), values: valuesOf(id) }), [], id);
       for (const s of specsOf(id)) assert.match(s.key, /^[a-z][A-Za-z0-9]*$/);
     }
   });
 
-  t("every condition the recipes name is in lib's catalogue, and the row keys are the authored ones", () => {
+  t("every condition the extractions name is in lib's catalogue, and the row keys are the authored ones", () => {
     const named = Object.values(ID).flatMap((id) => specsOf(id).flatMap((s) => [...(s.conditions ?? []), ...(s.untimed ?? [])]));
     assert.deepEqual([...new Set(named)].sort(), ["bewitched", "frightened", "infuriated", "prone", "slumbering"]);
     for (const key of named) assert.ok(Object.hasOwn(CONDITIONS, key) && Object.hasOwn(CONDITION_KEYS, key), key);
@@ -318,7 +318,7 @@ const keyed = (id, located) => keyedRows(rowsFor(id, located));
 
   t("a row's `endsOn` and `untimed` are checked by the lint against lib's causes and the condition catalogue", () => {
     const row = (over) => ({ key: "r", type: "conditionGrant", conditions: ["prone"], ...over });
-    const problems = (over) => spellRecipeProblems({ effects: [row(over)] });
+    const problems = (over) => spellExtractionProblems({ effects: [row(over)] });
     assert.deepEqual(problems({ endsOn: ["damage", "attack"], untimed: ["prone"] }), []);
     assert.match(problems({ endsOn: ["sunrise"] }).join(), /endsOn/);
     assert.match(problems({ endsOn: [] }).join(), /endsOn/);
@@ -330,7 +330,7 @@ const keyed = (id, located) => keyedRows(rowsFor(id, located));
   /*  Word of command: the option list                                   */
   /* ------------------------------------------------------------------ */
 
-  // An invented list in the shape the recipe expects: a word, a colon, a sentence that says what the target becomes.
+  // An invented list in the shape the extraction expects: a word, a colon, a sentence that says what the target becomes.
   const LIST = [
     { text: "Intro that names “alpha,” “beta” and “gamma” in quotes, which are no options." },
     { text: " Alpha: The target immediately becomes frightened. On its initiative, it does a thing.  Beta: The target immediately falls prone and becomes mesmerized. On its initiative, it waits.  Gamma: The target immediately becomes unknown. On its initiative, it rests.  Delta: The target immediately starts faltering. On its initiative, it stops." },
@@ -391,7 +391,7 @@ const keyed = (id, located) => keyedRows(rowsFor(id, located));
   });
   const person = (level, name = "Folk") => ({ name, type: "character", system: { details: { level }, saves: { spell: { value: 14 } } }, effects: [], getFlag: () => undefined });
 
-  t("a strict Hit Dice bound with the living and kind filters gates a target as the recipes ask (figures invented)", () => {
+  t("a strict Hit Dice bound with the living and kind filters gates a target as the extractions ask (figures invented)", () => {
     // The shape beguile, infuriate and destroy dead locate: filters, a strict bound.
     const extras = { target: { filters: ["living", "humanoid"], hdBelow: flat(4) } };
     const gate = (actor) => targetGate({ actor, extras, level: 1 });
@@ -639,13 +639,13 @@ const keyed = (id, located) => keyedRows(rowsFor(id, located));
   };
 
   /* ------------------------------------------------------------------ */
-  /*  The compiled recipes                                               */
+  /*  The compiled extractions                                               */
   /* ------------------------------------------------------------------ */
 
-  t("the ten buff entries carry recipes in the compiled cookbook, and the recipe lint finds nothing in them", () => {
+  t("the ten buff entries carry extractions in the compiled cookbook, and the extraction lint finds nothing in them", () => {
     for (const id of Object.values(ID)) {
       assert.ok(specsOf(id)?.length, `${id} effects`);
-      assert.deepEqual(spellRecipeProblems({ effects: specsOf(id), values: valuesOf(id) }), [], id);
+      assert.deepEqual(spellExtractionProblems({ effects: specsOf(id), values: valuesOf(id) }), [], id);
       for (const s of specsOf(id)) assert.match(s.key, /^[a-z][A-Za-z0-9]*$/);
     }
     assert.deepEqual(Object.values(ID).map((id) => specsOf(id).map((s) => s.key)), [

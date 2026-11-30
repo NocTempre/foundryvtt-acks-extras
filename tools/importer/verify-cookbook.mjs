@@ -10,9 +10,9 @@
  *   - unknown-token report (lookup misses = promotion candidates);
  *   - per-page line-coverage residue: body items claimed by no instruction
  *     (goal: zero) and cross-entry double-claims.
- *   - scene recipes: the baked image placement is still on the page, and the
- *     recipe still holds over the entries compiled beside it.
- *   - picture recipes: every correction's `hits` recounted on a LIVE read of
+ *   - scene extractions: the baked image placement is still on the page, and the
+ *     extraction still holds over the entries compiled beside it.
+ *   - picture extractions: every correction's `hits` recounted on a LIVE read of
  *     the page's picture (the OCR engine; about three minutes for a book's
  *     nine pages). `VERIFY_NO_OCR=1` leaves every entry that reads a picture,
  *     and the recount, out.
@@ -26,7 +26,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { openBook, pageArtPlacements, pageItems } from "../../scripts/importer/extract.mjs";
-import { placementMatches, recipeContext, recipeProblems } from "../../scripts/importer/scene-binding.mjs";
+import { placementMatches, extractionContext, extractionProblems } from "../../scripts/importer/scene-binding.mjs";
 import { executeEntry } from "../../scripts/importer/executor.mjs";
 import { closePictureReads, pictureReadFor } from "../../scripts/importer/picture-text.mjs";
 import { fingerprintWarning } from "../../scripts/importer/books.mjs";
@@ -324,14 +324,14 @@ for (const file of bookFiles) {
     );
   }
 
-  // A scene recipe reads no text, so its anchor is the map image's placement:
+  // A scene extraction reads no text, so its anchor is the map image's placement:
   // the same check a seat runs before it builds anything.
   for (const [id, sc] of Object.entries(cb.scenes ?? {})) {
     const page = sc.scene?.page;
     if (!(page >= start && page <= end)) continue;
     const placements = await pageArtPlacements(doc, page);
-    const problems = recipeProblems(sc.scene, recipeContext(cb.entries));
-    if (!placementMatches(placements, sc.scene?.placement)) problems.unshift(`no image on p${page} sits where the recipe's anchor does`);
+    const problems = extractionProblems(sc.scene, extractionContext(cb.entries));
+    if (!placementMatches(placements, sc.scene?.placement)) problems.unshift(`no image on p${page} sits where the extraction's anchor does`);
     if (problems.length) {
       console.log(`FAIL ${id}: ${problems.join("; ")}`);
       failures++;
@@ -340,7 +340,7 @@ for (const file of bookFiles) {
     }
   }
 
-  // A picture recipe's corrections are fitted on a read; a different engine or
+  // A picture extraction's corrections are fitted on a read; a different engine or
   // picture shows here as a count that moved. Each `hits` is recounted on a
   // live read, and no match may cross a line.
   for (const [page, picture] of Object.entries(process.env.VERIFY_NO_OCR ? {} : (cb.pictures ?? {}))) {

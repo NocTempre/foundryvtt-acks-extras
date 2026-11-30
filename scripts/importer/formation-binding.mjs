@@ -839,7 +839,7 @@ export function assemblePacePenalties(raw = {}) {
  * `climbPaceRates`, `crawlPaceRates` and `balancePaceRates`, each
  * `{normal, faster, fastest}` of `{share, speed}`, with a member present only
  * where it read. `normal` is the exploration-speed branch (`parsePaceBase`, the
- * recipe's `base` window); `faster` and `fastest` are the two faster paces'
+ * extraction's `base` window); `faster` and `fastest` are the two faster paces'
  * shares of the speed the paragraph names (`parsePaceRates`, the same `pace`
  * window as the penalties). A paragraph that read none leaves its key out.
  */

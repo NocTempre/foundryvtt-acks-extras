@@ -9,7 +9,7 @@
  * file is a repo file and ships no book text.
  */
 import assert from "node:assert/strict";
-import { parseCombatTraining, bindClass } from "../../scripts/importer/cookbook.mjs";
+import { parseCombatTraining, bindClass } from "../../scripts/importer/importing.mjs";
 import { trainingOf } from "../../scripts/classes/training-logic.mjs";
 import { refreshPlan, REPAIR } from "../../scripts/importer/refresh.mjs";
 

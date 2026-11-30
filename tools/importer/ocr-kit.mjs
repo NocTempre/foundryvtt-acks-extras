@@ -1,6 +1,6 @@
 /**
  * The authoring kit for the Judges Journal's scenario pictures (pp. 417-425):
- * what a recipe author uses to fit boxes, reading order, corrections, keyed
+ * what an extraction author uses to fit boxes, reading order, corrections, keyed
  * rows, a plan's crop and its key points. Never shipped.
  *
  * Every read goes through `scripts/importer/ocr.mjs` and `picture-text.mjs`, so
@@ -12,20 +12,20 @@
  * Usage:
  *   ocr-kit.mjs hashes [<first> [<last>]]   reproduce J0's hashes (27 of 27 equal)
  *   ocr-kit.mjs whole <page> [--tall f] [--fresh]             whole-picture PSM 3 read; structure summary
- *   ocr-kit.mjs propose <page> [--tall f]              box proposals, recipe shape, reading order
- *   ocr-kit.mjs score <page> [--recipe <file>] [--fresh] [--all]
- *   ocr-kit.mjs show <page> <box> [<line>] [--recipe <file>]
+ *   ocr-kit.mjs propose <page> [--tall f]              box proposals, extraction shape, reading order
+ *   ocr-kit.mjs score <page> [--extraction <file>] [--fresh] [--all]
+ *   ocr-kit.mjs show <page> <box> [<line>] [--extraction <file>]
  *   ocr-kit.mjs crop <page> <x0> <y0> <x1> <y1> [--scale n]
- *   ocr-kit.mjs crop <page> --box <i> | --line <box> <line> | --word <box> <line> <tok> [--scale n] [--recipe <file>]
- *   ocr-kit.mjs stat <page> [--recipe <file>]
+ *   ocr-kit.mjs crop <page> --box <i> | --line <box> <line> | --word <box> <line> <tok> [--scale n] [--extraction <file>]
+ *   ocr-kit.mjs stat <page> [--extraction <file>]
  *   ocr-kit.mjs pins <page> [<px> <py>]... | --pt <x> <y> | --rect <x0> <y0> <x1> <y1>
  *
- * Box and line numbers are 0-based, the indices `pictureRuns` uses. A recipe
- * is the page's `kind.picture` row in the register unless `--recipe` names a
+ * Box and line numbers are 0-based, the indices `pictureRuns` uses. An extraction
+ * is the page's `kind.picture` row in the register unless `--extraction` names a
  * register file, a cookbook, or a file holding one row or one `picture` block.
- * A picture is found by its sample size, the way a recipe's `size` finds it:
+ * A picture is found by its sample size, the way an extraction's `size` finds it:
  * pdf.js's XObject names shift with the pages a document evaluated before, so
- * no name is kept. A page with no recipe is read at the size of its one picture
+ * no name is kept. A page with no extraction is read at the size of its one picture
  * in the scenario band (`scenarioSizeOf`).
  *
  * A box read is kept in `<OCR_READS>\jj\kit\p<page>-reads.json` by box and mode,
@@ -42,7 +42,7 @@ import { SCALE, BOX_PAD, sampleBox, readBoxReads, pictureRuns } from "../../scri
 import { pageArtPlacements } from "../../scripts/importer/extract.mjs";
 import { sceneFrame } from "../../scripts/importer/scene-binding.mjs";
 import { FILES, OCR_READS } from "./reference-lib.mjs";
-import { recipeOf, boxKey } from "./ocr-author-read.mjs";
+import { extractionOf, boxKey } from "./ocr-author-read.mjs";
 import {
   tokensOf, readTokens, findGutters, columnEdges, oracleSections, bagCosine, scoreRead, median, histogram, proposeBoxes, statKeysOf, statBlocks,
   mulMatrix, pixelToPoint, pointToPixel, turnOf, pixelRectToPage, encodePng, cropRgb,
@@ -75,24 +75,24 @@ function j0Rows() {
   return JSON.parse(fs.readFileSync(J0_HASHES, "utf8")).pages;
 }
 
-/** The recipe of a page as `{size, read, corrections}`, or null when there is none. */
-function loadRecipe(page, file) {
+/** The extraction of a page as `{size, read, corrections}`, or null when there is none. */
+function loadExtraction(page, file) {
   let block = null;
   if (file) {
     const doc = JSON.parse(fs.readFileSync(file, "utf8"));
     if (Array.isArray(doc)) block = doc.find((r) => r.kind === "kind.picture" && r.pages?.[0] === page)?.picture ?? null;
     else block = doc.pictures?.[page] ?? doc.picture ?? (doc.read ? doc : null);
-  } else block = recipeOf(BOOK, page);
+  } else block = extractionOf(BOOK, page);
   if (!block) return null;
   const bare = ({ note: _note, ...rest }) => rest;
   return { size: block.size, read: (block.read ?? []).map(bare), corrections: (block.corrections ?? []).map(bare) };
 }
 
-/** The recipe of a page, or a thrown error naming where it looked. */
-function needRecipe(page, file) {
-  const recipe = loadRecipe(page, file);
-  if (!recipe) throw new Error(`no picture recipe for p.${page}${file ? ` in ${file}` : " in the register"}`);
-  return recipe;
+/** The extraction of a page, or a thrown error naming where it looked. */
+function needExtraction(page, file) {
+  const extraction = loadExtraction(page, file);
+  if (!extraction) throw new Error(`no picture extraction for p.${page}${file ? ` in ${file}` : " in the register"}`);
+  return extraction;
 }
 
 /**
@@ -105,9 +105,9 @@ async function scenarioSizeOf(pdfPage) {
   return found ? { w: found.width, h: found.height } : null;
 }
 
-/** The size a page's picture is found by: the recipe's, else the page's scenario picture. */
-async function pictureSizeOf(page, recipe) {
-  if (recipe?.size) return recipe.size;
+/** The size a page's picture is found by: the extraction's, else the page's scenario picture. */
+async function pictureSizeOf(page, extraction) {
+  if (extraction?.size) return extraction.size;
   const found = await withPinned(async (pinned) => scenarioSizeOf(await pinned.getPage(page)));
   if (!found) throw new Error(`p.${page} paints no picture of the scenario's size`);
   return found;
@@ -137,21 +137,21 @@ const sameSize = (a, b) => a?.w === b?.w && a?.h === b?.h;
 const readsFile = (page) => path.join(OUT, "kit", `p${page}-reads.json`);
 
 /**
- * A recipe's boxes read through `readBoxReads`, each box kept on disk by box
+ * An extraction's boxes read through `readBoxReads`, each box kept on disk by box
  * and mode: `{ boxReads, fulls }`, `boxReads` exactly what `pictureRuns` takes
  * and `fulls[i]` the engine's whole answer for the box (lines and words with
  * their confidences and boxes, in the crop's pixels). The engine starts only
  * when a box is missing from the keep.
  */
-async function boxReadsFor(page, recipe, { fresh = false } = {}) {
+async function boxReadsFor(page, extraction, { fresh = false } = {}) {
   const file = readsFile(page);
-  const size = await pictureSizeOf(page, recipe);
+  const size = await pictureSizeOf(page, extraction);
   let kept = { size, scale: SCALE, pad: BOX_PAD, boxes: {} };
   if (!fresh && fs.existsSync(file)) {
     const stored = JSON.parse(fs.readFileSync(file, "utf8"));
     if (sameSize(stored.size, size) && stored.scale === SCALE && stored.pad === BOX_PAD) kept = stored;
   }
-  const missing = recipe.read.filter((spec) => !kept.boxes[boxKey(spec)]);
+  const missing = extraction.read.filter((spec) => !kept.boxes[boxKey(spec)]);
   if (missing.length) {
     const t0 = Date.now();
     await withPinned(async (pinned) => {
@@ -175,7 +175,7 @@ async function boxReadsFor(page, recipe, { fresh = false } = {}) {
     fs.writeFileSync(file, JSON.stringify(kept) + "\n");
     console.log(`read ${missing.length} box(es) of p.${page} in ${secs(t0)} s`);
   }
-  const held = recipe.read.map((spec) => kept.boxes[boxKey(spec)]);
+  const held = extraction.read.map((spec) => kept.boxes[boxKey(spec)]);
   return { boxReads: held.map((h) => h.boxRead), fulls: held.map((h) => h.full), samples: kept.samples };
 }
 
@@ -295,9 +295,9 @@ async function cmdPropose([pageArg], flags) {
 
 async function cmdScore([pageArg], flags) {
   const page = Number(pageArg);
-  const recipe = needRecipe(page, flags.recipe);
-  const { boxReads } = await boxReadsFor(page, recipe, { fresh: flags.fresh });
-  const { boxText, hits, spans } = pictureRuns(boxReads, recipe);
+  const extraction = needExtraction(page, flags.extraction);
+  const { boxReads } = await boxReadsFor(page, extraction, { fresh: flags.fresh });
+  const { boxText, hits, spans } = pictureRuns(boxReads, extraction);
   const sections = oracleSections(fs.readFileSync(ORACLE, "utf8"));
   const index = page - FIRST_PAGE;
   if (!sections[index]) throw new Error(`the oracle has ${sections.length} sections and none for p.${page}`);
@@ -327,22 +327,22 @@ async function cmdScore([pageArg], flags) {
   const shown = flags.all ? s.gaps : s.gaps.slice(0, 60);
   shown.forEach((g, k) => console.log(`  gap ${k}: ${g.at} box ${g.box} line ${g.line}: lack ${g.want[1] - g.want[0]} (${g.wantDigits} digit), extra ${g.got[1] - g.got[0]} (${g.gotDigits} digit)`));
   if (shown.length < s.gaps.length) console.log(`  ... ${s.gaps.length - shown.length} more (--all)`);
-  recipe.corrections.forEach((c, j) => {
-    const note = [hits[j] ? `fired ${hits[j]}` : "idle", c.hits === undefined ? "no hits expected" : hits[j] === c.hits ? "hits ok" : `HITS MISMATCH want ${c.hits}`, spans[j] ? `${spans[j]} CROSS A LINE` : null, c.box >= recipe.read.length ? "BOX NOT READ" : null];
+  extraction.corrections.forEach((c, j) => {
+    const note = [hits[j] ? `fired ${hits[j]}` : "idle", c.hits === undefined ? "no hits expected" : hits[j] === c.hits ? "hits ok" : `HITS MISMATCH want ${c.hits}`, spans[j] ? `${spans[j]} CROSS A LINE` : null, c.box >= extraction.read.length ? "BOX NOT READ" : null];
     console.log(`  correction ${j} box ${c.box}: ${note.filter(Boolean).join(", ")}`);
   });
-  console.log(`corrections: ${recipe.corrections.length}, fired ${hits.filter(Boolean).length}, idle ${hits.filter((h) => !h).length}, hits mismatched ${recipe.corrections.filter((c, j) => c.hits !== undefined && hits[j] !== c.hits).length}`);
+  console.log(`corrections: ${extraction.corrections.length}, fired ${hits.filter(Boolean).length}, idle ${hits.filter((h) => !h).length}, hits mismatched ${extraction.corrections.filter((c, j) => c.hits !== undefined && hits[j] !== c.hits).length}`);
 }
 
 /* -------------------------------------------------------------------- show */
 
 async function cmdShow([pageArg, boxArg, lineArg], flags) {
   const page = Number(pageArg);
-  const recipe = needRecipe(page, flags.recipe);
-  const { boxReads } = await boxReadsFor(page, recipe, { fresh: flags.fresh });
-  const { boxText } = pictureRuns(boxReads, recipe);
+  const extraction = needExtraction(page, flags.extraction);
+  const { boxReads } = await boxReadsFor(page, extraction, { fresh: flags.fresh });
+  const { boxText } = pictureRuns(boxReads, extraction);
   const text = boxText[Number(boxArg)];
-  if (text === undefined) throw new Error(`the recipe reads boxes 0-${recipe.read.length - 1}`);
+  if (text === undefined) throw new Error(`the extraction reads boxes 0-${extraction.read.length - 1}`);
   const lines = text.split("\n");
   const from = lineArg === undefined ? 0 : Number(lineArg);
   const to = lineArg === undefined ? lines.length - 1 : Number(lineArg);
@@ -364,15 +364,15 @@ async function cmdCrop([pageArg, ...rest], flags) {
   const page = Number(pageArg);
   const margin = 6;
   if (flags.box !== undefined || flags.line || flags.word) {
-    const recipe = needRecipe(page, flags.recipe);
+    const extraction = needExtraction(page, flags.extraction);
     const [b, l, w] = flags.word ?? flags.line ?? [flags.box];
-    const spec = recipe.read[b];
-    if (!spec) throw new Error(`the recipe reads boxes 0-${recipe.read.length - 1}`);
+    const spec = extraction.read[b];
+    if (!spec) throw new Error(`the extraction reads boxes 0-${extraction.read.length - 1}`);
     if (flags.line === undefined && flags.word === undefined) {
       const [x, y, ww, hh] = sampleBox(spec.box);
-      return writeCrop(page, await pictureSizeOf(page, recipe), [x, y, x + ww, y + hh], flags.scale ?? 2, `box${b}`);
+      return writeCrop(page, await pictureSizeOf(page, extraction), [x, y, x + ww, y + hh], flags.scale ?? 2, `box${b}`);
     }
-    const { boxReads, fulls } = await boxReadsFor(page, recipe, { fresh: flags.fresh });
+    const { boxReads, fulls } = await boxReadsFor(page, extraction, { fresh: flags.fresh });
     const read = boxReads[b];
     const raw = rawLineOf(read, l);
     if (raw < 0) throw new Error(`box ${b} read no line`);
@@ -384,20 +384,20 @@ async function cmdCrop([pageArg, ...rest], flags) {
       tag += `-word${w}`;
     }
     const [x0, y0, x1, y1] = toSource(read, bbox);
-    return writeCrop(page, await pictureSizeOf(page, recipe), [x0 - margin, y0 - margin, x1 + margin, y1 + margin], flags.scale ?? 4, tag);
+    return writeCrop(page, await pictureSizeOf(page, extraction), [x0 - margin, y0 - margin, x1 + margin, y1 + margin], flags.scale ?? 4, tag);
   }
   const rect = rest.map(Number);
   if (rect.length !== 4 || rect.some((n) => !Number.isFinite(n))) throw new Error("crop <page> <x0> <y0> <x1> <y1> | --box i | --line box line | --word box line tok");
-  return writeCrop(page, await pictureSizeOf(page, loadRecipe(page, flags.recipe)), rect, flags.scale ?? 2, rect.map(Math.round).join("-"));
+  return writeCrop(page, await pictureSizeOf(page, loadExtraction(page, flags.extraction)), rect, flags.scale ?? 2, rect.map(Math.round).join("-"));
 }
 
 /* -------------------------------------------------------------------- stat */
 
 async function cmdStat([pageArg], flags) {
   const page = Number(pageArg);
-  const recipe = needRecipe(page, flags.recipe);
-  const { boxReads, fulls } = await boxReadsFor(page, recipe, { fresh: flags.fresh });
-  const { boxText } = pictureRuns(boxReads, recipe);
+  const extraction = needExtraction(page, flags.extraction);
+  const { boxReads, fulls } = await boxReadsFor(page, extraction, { fresh: flags.fresh });
+  const { boxText } = pictureRuns(boxReads, extraction);
   const out = [`# p.${page} stat blocks of the corrected read: box line tok figure bbox(source samples)`];
   let blocks = 0, figures = 0;
   boxText.forEach((text, b) => {
@@ -464,7 +464,7 @@ async function placementOf(pdfPage, name) {
 
 async function cmdPins([pageArg, ...rest], flags) {
   const page = Number(pageArg);
-  const size = await pictureSizeOf(page, loadRecipe(page, flags.recipe));
+  const size = await pictureSizeOf(page, loadExtraction(page, flags.extraction));
   await withPinned(async (pinned) => {
     const { pdfPage, samples } = await samplesOf(pinned, page, size);
     const name = (await pagePictures(pdfPage)).find((p) => p.width === size.w && p.height === size.h).name;
@@ -478,7 +478,7 @@ async function cmdPins([pageArg, ...rest], flags) {
     const turn = turnOf(top, W, H);
     console.log(`p.${page} ${W}x${H} samples; page view [${view.join(" ")}], rotate ${rotate}, painted ${paints}x`);
     console.log(`placement (page points, top-left origin): x ${rect.x.toFixed(2)} y ${rect.y.toFixed(2)} w ${rect.w.toFixed(2)} h ${rect.h.toFixed(2)}; matrix [${top.map((v) => +v.toFixed(5)).join(" ")}]`);
-    console.log(`turn to stand the picture upright (kind.scene recipe "turn", counter-clockwise quarter turns): ${turn ?? "none (mirrored or skewed)"}`);
+    console.log(`turn to stand the picture upright (kind.scene extraction "turn", counter-clockwise quarter turns): ${turn ?? "none (mirrored or skewed)"}`);
     // The placement against the module's own: a walk that disagrees names the page.
     const art = (await pageArtPlacements(pinned, page)).find((p) => p.name === name);
     const agree = art && [art.x - rect.x, art.y - rect.y, art.w - rect.w, art.h - rect.h].every((d) => Math.abs(d) < 0.01);
@@ -516,7 +516,7 @@ async function cmdPins([pageArg, ...rest], flags) {
 /* -------------------------------------------------------------------- main */
 
 /** Flags that take values, by the number of words they take. */
-const FLAG_ARITY = { recipe: 1, scale: 1, box: 1, line: 2, word: 3, pt: 2, rect: 4, fresh: 0, all: 0, tall: 1 };
+const FLAG_ARITY = { extraction: 1, scale: 1, box: 1, line: 2, word: 3, pt: 2, rect: 4, fresh: 0, all: 0, tall: 1 };
 
 /** Split an argument list into positionals and flags (`--box 2`, `--line 2 5`, …). */
 export function parseArgs(argv) {
@@ -532,7 +532,7 @@ export function parseArgs(argv) {
     const vals = argv.slice(i + 1, i + 1 + n);
     if (vals.length < n) throw new Error(`--${key} takes ${n} value(s)`);
     i += n;
-    flags[key] = n === 0 ? true : key === "recipe" ? vals[0] : n === 1 ? Number(vals[0]) : vals.map(Number);
+    flags[key] = n === 0 ? true : key === "extraction" ? vals[0] : n === 1 ? Number(vals[0]) : vals.map(Number);
   }
   return { positional, flags };
 }

@@ -79,7 +79,7 @@ No narrower fix for the languages alone is built: the owner ruled against it.
   - *Printed content in tracked, unshipped files:* a masterwork bonus and price in
     the pristine-snapshot ruling of `docs/equipment/DECISIONS.md`; printed
     item strings quoted in `docs/importer/DECISIONS.md`.
-  - *Code:* `bindVariation` in `scripts/importer/cookbook/variations.mjs` spreads `data`
+  - *Code:* `bindVariation` in `scripts/importer/importing/variations.mjs` spreads `data`
     and `dataFields` twice (harmless).
 - **A namespace key reached twice.** The API publisher settles two keys by last
   write with no manifest involved: `henchmen.rules.arrivalSplit` and
@@ -186,7 +186,7 @@ bequeathing named items to the heir is by hand (docs/classes/DECISIONS.md,
 share onto its own flag and the Service panel shows the total.
 Not built: showing that the creature has enough
 experience to advance, and advancing it. Both need the book's monster
-advancement thresholds, which no importer recipe reads yet, so the panel shows
+advancement thresholds, which no importer extraction reads yet, so the panel shows
 the credited figure alone. The importer reads the threshold first, then the
 panel shows readiness as a figure with its page; applying an advance stays the
 Judge's.
@@ -293,7 +293,7 @@ calls it itself.
 ## Printed option lists are imported
 
 The lists of options a page prints still ship as lang labels, as named row sets
-in `scripts/importer/table-recipes.mjs` and as frozen tables under `scripts/`.
+in `scripts/importer/table-extractions.mjs` and as frozen tables under `scripts/`.
 Each is to be imported: an ordinal id, a label read from the Judge's own copy, a
 blank select where nothing is imported, and the page reference as its tooltip.
 Not built in the Beta. Six batches, one row each; OL-1 goes first and alone, the
@@ -303,7 +303,7 @@ rest follow it, and OL-5 follows OL-4.
   `scripts/lib/option-lists.mjs` (the locator and the id minting, once), then
   `SPECIAL_ABILITIES`, `AGE_CATEGORIES`, `TRAINED_ROLES` and `INTELLIGENCE` in
   `scripts/monsters/config.mjs`, with `ACKS-MONSTERS.*` and the monster
-  recipes' stored keys.
+  extractions' stored keys.
 - **OL-2, henchmen.** The troop and specialist types (`MERC_ROWS`,
   `SPECIALIST_ROWS`, `ACKS-HENCHMEN.troop.*`, `.specialist.*`), class rarity
   (`RARITY_TIER_ROWS`, `.rarity.*`), occupations, slave types
@@ -317,7 +317,7 @@ rest follow it, and OL-5 follows OL-4.
   them.
 - **OL-5, terrain and encounters (after OL-4).** `ENC_TERRAIN_ROWS`,
   `ACKS-FORMATION.travel.enc.terrain.*`, the vehicle `TERRAIN` list and the
-  travel terrain multipliers, with the encounter and travel recipe blocks.
+  travel terrain multipliers, with the encounter and travel extraction blocks.
 - **OL-6, classes and equipment.** The shield variants (`SHIELD_VARIANTS` in
   `scripts/equipment/config.mjs`, a second
   copy of a list the importer already reads from JJ pp. 409–410); the

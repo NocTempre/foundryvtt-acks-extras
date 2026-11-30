@@ -22,7 +22,7 @@ import assert from "node:assert";
 import {
   itemIds, createDoc, createDocs, cookbookReimportShelf, cookbookReimportBook, initCookbook, loadCookbook, importedActorFor, REPAIR_RUNS,
   cookbookUpdateClasses,
-} from "../../scripts/importer/cookbook.mjs";
+} from "../../scripts/importer/importing.mjs";
 import { mergedTally } from "../../scripts/importer/refresh.mjs";
 import { blockDigest, bookText, sumKey } from "../../scripts/importer/prose.mjs";
 import { CLASS_TYPE } from "../../scripts/classes/constants.mjs";
@@ -333,7 +333,7 @@ check("the class run is handed the shelf's loaded entries of offered books, unde
   check("an entry that names no book is owned, with no book", JSON.stringify(ownerOfClaim("def.nobook.one", resolvers)) === JSON.stringify({ owned: true, book: null }));
   check("a generator owns its claim through its book", ownerOfClaim("zz.group.one", resolvers).owned);
   check("a table row is owned through the table's book", ownerOfClaim("def.row.sword", resolvers).book === OPEN_BOOK);
-  check("a claim no entry, generator or table recipe names has no owner", !ownerOfClaim("def.class.ghost", resolvers).owned);
+  check("a claim no entry, generator or table extraction names has no owner", !ownerOfClaim("def.class.ghost", resolvers).owned);
   check("a claim of one segment is no entry's descendant", !ownerOfClaim("def", resolvers).owned);
 }
 

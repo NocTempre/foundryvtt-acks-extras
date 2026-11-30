@@ -1,6 +1,6 @@
 /**
  * The Treasure Tome's list map for the `magicItemTables` document: which of its
- * raw tables (`table-recipes.mjs`) join into which list id of the engine's
+ * raw tables (`table-extractions.mjs`) join into which list id of the engine's
  * tables, which of those lists have rows that name other lists, and the hashed
  * spellings a list is also named by. `magic-item-binding.mjs` places each list
  * the Tome prints in the stead of the Judges Journal's list under the same id,

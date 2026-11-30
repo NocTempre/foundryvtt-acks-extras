@@ -64,18 +64,18 @@ export function joinCites(cites) {
 }
 
 /**
- * The printed page one table recipe reads, in the cookbook's citation form
- * (`"RR p.505"`): the recipe's own page, every page a span covers, or each
- * block's page for a table gathered from several. Null for a recipe that
+ * The printed page one table extraction reads, in the cookbook's citation form
+ * (`"RR p.505"`): the extraction's own page, every page a span covers, or each
+ * block's page for a table gathered from several. Null for an extraction that
  * names no printed page.
  *
- * @param {object} recipe one `TABLE_RECIPES` table spec
+ * @param {object} extraction one `TABLE_EXTRACTIONS` table spec
  * @param {Set<string>} [read] the block ids a run actually read; omitted,
  *        every block cites. A supplement's block that was never opened cites
  *        nothing.
  * @returns {string|null}
  */
-export function recipeCite(recipe, read = null) {
+export function extractionCite(extraction, read = null) {
   const cites = [];
   const took = (id) => !read || read.has(id);
   const add = (book, page, span = 1) => {
@@ -84,14 +84,14 @@ export function recipeCite(recipe, read = null) {
     const short = BOOKS[book]?.short ?? String(book).toUpperCase();
     cites.push(`${short} p.${span > 1 ? `${from}-${from + span - 1}` : from}`);
   };
-  if (recipe?.blocks) {
-    for (const b of recipe.blocks) if (took(b.cultureId)) add(b.book ?? recipe.book, b.printedPage);
-  } else if (recipe?.subTables) {
-    for (const st of recipe.subTables) if (took(st.id)) add(recipe.book, st.printedPage);
-  } else if (recipe?.valueBlocks) {
-    for (const b of recipe.valueBlocks) if (took(b.id)) add(recipe.book, b.printedPage);
+  if (extraction?.blocks) {
+    for (const b of extraction.blocks) if (took(b.cultureId)) add(b.book ?? extraction.book, b.printedPage);
+  } else if (extraction?.subTables) {
+    for (const st of extraction.subTables) if (took(st.id)) add(extraction.book, st.printedPage);
+  } else if (extraction?.valueBlocks) {
+    for (const b of extraction.valueBlocks) if (took(b.id)) add(extraction.book, b.printedPage);
   } else {
-    add(recipe?.book, recipe?.printedPage, recipe?.pageSpan ?? 1);
+    add(extraction?.book, extraction?.printedPage, extraction?.pageSpan ?? 1);
   }
   return joinCites(cites);
 }

@@ -6,7 +6,7 @@
  * an Adventure carrying one of `ADVENTURE_KINDS`: a book's. Every other
  * Adventure imports as core imports it. The arithmetic is
  * `adventure-binding.mjs`; the step that writes the Adventure is
- * `cookbook/adventure-maps.mjs` (`ensureBookAdventure`).
+ * `importing/adventure-maps.mjs` (`ensureBookAdventure`).
  */
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
 import { mirrorCreatedLinks } from "../location/scene-link.mjs";
@@ -209,7 +209,7 @@ function afterImport(adventure, options, created) {
     // The import makes maps without the link pass, and a map the world held
     // still leads to the Regions its ends named before; the pass joins both.
     if (scenes.length) {
-      const { cookbookImportLinks } = await import("./cookbook.mjs");
+      const { cookbookImportLinks } = await import("./importing.mjs");
       await cookbookImportLinks({ quiet: true });
     }
     if (!run) {

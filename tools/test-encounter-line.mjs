@@ -15,7 +15,7 @@ import {
 } from "../scripts/lib/encounter-line.mjs";
 import { sizeFromEcology } from "../scripts/lib/group-logic.mjs";
 import { mapPairs } from "../scripts/importer/stats-map.mjs";
-import { buildExtras } from "../scripts/importer/cookbook.mjs";
+import { buildExtras } from "../scripts/importer/importing.mjs";
 
 let passed = 0;
 const ok = (name, fn) => { fn(); passed++; console.log("ok   " + name); };

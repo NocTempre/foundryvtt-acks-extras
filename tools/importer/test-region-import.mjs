@@ -28,7 +28,7 @@ import {
 import {
   initCookbook, loadCookbook, cookbookImportPoiPlaces, cookbookImportScenes, cookbookImportJournals, cookbookImportMarketProfiles, gridScenePlan,
   mapCreateData, regionSiteClaim, siteBindPatch, forgetImportedIndex, repairHeldMap, holdingLibrary, importedDocs,
-} from "../../scripts/importer/cookbook.mjs";
+} from "../../scripts/importer/importing.mjs";
 import { withErratumNote } from "../../scripts/importer/market-profile-binding.mjs";
 import { printKey } from "../../scripts/importer/printed-name.mjs";
 import { mergedTally } from "../../scripts/importer/refresh.mjs";
@@ -387,7 +387,7 @@ const REGION_MAP = {
     places: [{ id: "zz.site1", at: [200, 180] }, { id: "zz.site2", at: [260, 240] }, { id: "zz.site3", at: [320, 300] }],
   },
 };
-const CITY_RECIPE = {
+const CITY_EXTRACTION = {
   page: 1, placement: { x: 0, y: 0, w: 100, h: 100 }, crop: { x: 0, y: 0, w: 100, h: 100 }, turn: 0, feetPerPoint: 10,
   incidents: { table: "xx.t1", band: "r5-6" },
   districts: [{ place: "xx.q1", color: "#336699", special: "xx.t2", outline: [5, 5, 60, 5, 60, 60, 5, 60] }],
@@ -421,7 +421,7 @@ const BOOK_FILES = {
       "yy.zone2": zoneRow({ scene: "zz.nowhere", outline: YY_OUTLINE }),
     },
   },
-  xx: { schema: SCHEMA, book: { id: "xx" }, entries: {}, scenes: { "xx.city": { kind: "kind.scene", name: "City", cite: "XX 1", pages: [1], scene: CITY_RECIPE } } },
+  xx: { schema: SCHEMA, book: { id: "xx" }, entries: {}, scenes: { "xx.city": { kind: "kind.scene", name: "City", cite: "XX 1", pages: [1], scene: CITY_EXTRACTION } } },
   // A key space, a section in it and two rooms in the section, on a plan of the space.
   ww: {
     schema: SCHEMA, book: { id: "ww" },
@@ -651,7 +651,7 @@ ok("the invented cookbooks load", await loadCookbook());
  * maps step builds none, so a case that needs one builds it from `mapCreateData`
  * over a world copy of each place the map names (made here when the world has none).
  */
-async function seedMap({ bookId, id, recipe, ids, fallbackName = "Map" }) {
+async function seedMap({ bookId, id, extraction, ids, fallbackName = "Map" }) {
   const actors = new Map();
   for (const cbId of new Set([ids.mapPlaceId, ...ids.districtIds, ...ids.placeIds])) {
     let actor = game.actors.find((a) => a.getFlag(MODULE_ID, "cookbook")?.id === cbId);
@@ -661,9 +661,9 @@ async function seedMap({ bookId, id, recipe, ids, fallbackName = "Map" }) {
     });
     actors.set(cbId, actor);
   }
-  const grid = recipe.grid ? gridScenePlan(recipe, new MockScene({ name: fallbackName })) : null;
+  const grid = extraction.grid ? gridScenePlan(extraction, new MockScene({ name: fallbackName })) : null;
   return Scene.create(await mapCreateData({
-    bookId, id, recipe, ids, actors, tableOf: async () => null, src: `maps/${id}.webp`, folderId: null, fallbackName, grid,
+    bookId, id, extraction, ids, actors, tableOf: async () => null, src: `maps/${id}.webp`, folderId: null, fallbackName, grid,
   }));
 }
 
@@ -689,10 +689,10 @@ async function seedMap({ bookId, id, recipe, ids, fallbackName = "Map" }) {
 }
 
 // --- the grid plan, on an unsaved scene ------------------------------------------------------
-const recipe = REGION_MAP.scene;
+const extraction = REGION_MAP.scene;
 {
-  const plan = gridScenePlan(recipe, new MockScene({ name: "probe", padding: 0.2 }));
-  ok("a hex recipe is planned", !!plan);
+  const plan = gridScenePlan(extraction, new MockScene({ name: "probe", padding: 0.2 }));
+  ok("a hex extraction is planned", !!plan);
   const scale = (GRID.pixels / GRID.box.h);
   ok("the scale is the probed cell over the drawn one", near(plan.pixelsPerPoint, scale, 1e-9), `${plan.pixelsPerPoint} vs ${scale}`);
   check("the frame is cut at that scale", [plan.frame.width, plan.frame.height], [Math.round(300 * scale), Math.round(240 * scale)]);
@@ -705,15 +705,15 @@ const recipe = REGION_MAP.scene;
   const made = new MockScene({ width: plan.frame.width, height: plan.frame.height, padding: GRID_SCENE_PADDING, grid: { type: plan.type, size: plan.frame.gridPixels } });
   check("the origin is the grid map's padded corner, shifted", [plan.origin.x, plan.origin.y],
     [made.getDimensions().sceneX - plan.shiftX, made.getDimensions().sceneY - plan.shiftY]);
-  check("whatever padding the asking scene carries", gridScenePlan(recipe, new MockScene({ padding: 0 })), plan);
+  check("whatever padding the asking scene carries", gridScenePlan(extraction, new MockScene({ padding: 0 })), plan);
   ok("a grid map's padding is one core keeps", GRID_SCENE_PADDING > 0.025 && Number.isInteger(Math.round(GRID_SCENE_PADDING * 1e6) / 50000),
     String(GRID_SCENE_PADDING));
 
-  const skew = { ...recipe, grid: { ...GRID, box: { w: 20, h: 20 } } };
+  const skew = { ...extraction, grid: { ...GRID, box: { w: 20, h: 20 } } };
   check("a probe whose axes disagree refuses the fit", gridScenePlan(skew, new MockScene({ padding: 0 })), null);
   const deaf = new MockScene({ padding: 0 });
   deaf.clone = () => ({ grid: { sizeX: 100, sizeY: 100 } });
-  check("a hex probe that cannot answer refuses", gridScenePlan(recipe, deaf), null);
+  check("a hex probe that cannot answer refuses", gridScenePlan(extraction, deaf), null);
 }
 
 // --- a grid map's picture lies whole on its canvas, wherever the drawn centre falls -----------
@@ -746,7 +746,7 @@ const recipe = REGION_MAP.scene;
           }
           const edges = [[crop.x, crop.y, crop.x + w, crop.y], [crop.x + w, crop.y, crop.x + w, crop.y + h], [crop.x + w, crop.y + h, crop.x, crop.y + h], [crop.x, crop.y + h, crop.x, crop.y]];
           const built = await mapCreateData({
-            bookId: "xx", id: "xx.sweep", recipe: sweep, ids: { mapPlaceId: "", districtIds: [], placeIds: [] }, actors: new Map(),
+            bookId: "xx", id: "xx.sweep", extraction: sweep, ids: { mapPlaceId: "", districtIds: [], placeIds: [] }, actors: new Map(),
             tableOf: async () => null, src: "maps/s.webp", folderId: null, fallbackName: "Sweep", grid: plan, walls: edges.map((c) => ({ c, door: 0 })),
           });
           const dims = new MockScene(built).getDimensions();
@@ -809,24 +809,24 @@ const recipe = REGION_MAP.scene;
   const tableOf = async (id) => lists[id] ?? null;
   const ids = { mapPlaceId: "xx.adventure", districtIds: ["xx.district.q"], placeIds: ["xx.p1"] };
   const level = { id: MockScene.metadata.defaultLevelId, name: "Level" };
-  const built = await mapCreateData({ bookId: "xx", id: "xx.city", recipe: CITY_RECIPE, ids, actors, tableOf, src: "maps/x.webp", folderId: "F", fallbackName: "City" });
+  const built = await mapCreateData({ bookId: "xx", id: "xx.city", extraction: CITY_EXTRACTION, ids, actors, tableOf, src: "maps/x.webp", folderId: "F", fallbackName: "City" });
 
   // The settlement map exactly as it was built before a grid could be handed in.
-  const frame = sceneFrame(CITY_RECIPE);
+  const frame = sceneFrame(CITY_EXTRACTION);
   const list = lists["xx.t1"];
   const before = sceneData({
-    id: "xx.city", book: "xx", name: "City", recipe: CITY_RECIPE, src: "maps/x.webp", folderId: "F",
+    id: "xx.city", book: "xx", name: "City", extraction: CITY_EXTRACTION, src: "maps/x.webp", folderId: "F",
     incidents: { tableUuid: list.uuid, afterDark: afterDarkShift(list.results.map((r) => r.range), list.formula), band: bandOfSection("r5-6") },
     locationUuid: actors.get("xx.adventure").uuid, level,
-    regions: [districtRegionData(CITY_RECIPE.districts[0], frame, {
+    regions: [districtRegionData(CITY_EXTRACTION.districts[0], frame, {
       name: "Quarter", districtType: DISTRICT_TYPE, specialTableUuid: lists["xx.t2"].uuid, specialAfterDark: 0, locationUuid: actors.get("xx.district.q").uuid,
     })],
     tokens: [{ ...placeTokenAt([20, 20], frame), hidden: true, actorId: actors.get("xx.p1").id }],
   });
-  check("a recipe without a grid builds byte-identical creation data", JSON.stringify(built), JSON.stringify(before));
+  check("an extraction without a grid builds byte-identical creation data", JSON.stringify(built), JSON.stringify(before));
   ok("and carries no lattice, shift or scale", !("shiftX" in built) && built.grid.type === 0 && !("pixelsPerPoint" in built.flags[MODULE_ID].cookbook));
-  const delve = await mapCreateData({ bookId: "xx", id: "xx.city", recipe: { ...CITY_RECIPE, travel: "delve" }, ids, actors, tableOf, src: "maps/x.webp", folderId: "F", fallbackName: "City" });
-  check("a recipe's travel is the travel system its map declares", delve.flags[MODULE_ID].battlemap.mapSystem, "delve");
+  const delve = await mapCreateData({ bookId: "xx", id: "xx.city", extraction: { ...CITY_EXTRACTION, travel: "delve" }, ids, actors, tableOf, src: "maps/x.webp", folderId: "F", fallbackName: "City" });
+  check("an extraction's travel is the travel system its map declares", delve.flags[MODULE_ID].battlemap.mapSystem, "delve");
 }
 
 // --- a plate of storeys: a level per storey, named by its number ------------------------------
@@ -837,7 +837,7 @@ const recipe = REGION_MAP.scene;
   };
   const plan = gridScenePlan(tower, new MockScene({ padding: 0 }));
   const built = await mapCreateData({
-    bookId: "xx", id: "xx.tower", recipe: tower, ids: { mapPlaceId: "xx.adventure", districtIds: [], placeIds: [] }, actors: new Map(),
+    bookId: "xx", id: "xx.tower", extraction: tower, ids: { mapPlaceId: "xx.adventure", districtIds: [], placeIds: [] }, actors: new Map(),
     tableOf: async () => null, src: "maps/a.webp", folderId: null, fallbackName: "Tower", grid: plan, storeys: ["maps/b.webp"],
   });
   check("a plate of storeys is a level per storey, each named by its number", built.levels.map((l) => [l.name, l.background.src]), [
@@ -846,14 +846,14 @@ const recipe = REGION_MAP.scene;
   ]);
 }
 
-// --- a gridless recipe's cell, and a scene that is a part of its place ------------------------
+// --- a gridless extraction's cell, and a scene that is a part of its place ------------------------
 {
   const actor = new MockActor({ _id: id16("pt"), name: "Home", type: LOCATION_TYPE, flags: { [MODULE_ID]: { cookbook: { id: "xx.home" } } } }, null);
   const ids = { mapPlaceId: "xx.home", districtIds: [], placeIds: [] };
-  const make = (recipe, actors) => mapCreateData({ bookId: "xx", id: "xx.homeMap", recipe, ids, actors, tableOf: async () => null, src: "maps/h.webp", folderId: null, fallbackName: "Home Map" });
+  const make = (extraction, actors) => mapCreateData({ bookId: "xx", id: "xx.homeMap", extraction, ids, actors, tableOf: async () => null, src: "maps/h.webp", folderId: null, fallbackName: "Home Map" });
   const whole = { page: 4, crop: { x: 0, y: 0, w: 100, h: 50 }, feetPerPoint: 528, cell: { distance: 1, units: "mi" }, place: "xx.home", travel: "delve" };
   const map = await make(whole, new Map([["xx.home", actor]]));
-  check("a cell recipe is a gridless scene at its distance, the picture at its scale", [map.grid, map.width, map.height], [{ type: 0, size: 100, distance: 1, units: "mi" }, 1000, 500]);
+  check("a cell extraction is a gridless scene at its distance, the picture at its scale", [map.grid, map.width, map.height], [{ type: 0, size: 100, distance: 1, units: "mi" }, 1000, 500]);
   check("the place's own map takes the place's name and flag, and is no part", [map.name, map.flags[MODULE_ID].location, "scenePart" in map.flags[MODULE_ID]], ["Home", actor.uuid, false]);
   const part = await make({ ...whole, cell: undefined, part: 2 }, new Map([["xx.home", actor]]));
   check("a part is named for its place and its number, and keeps the link", [part.name, part.flags[MODULE_ID].location], ['ACKS-IMPORTER.ui.scenePart|{"place":"Home","n":2}', actor.uuid]);
@@ -906,14 +906,14 @@ game.scenes.set(city.id, city);
 forgetImportedIndex();
 
 const map = await seedMap({
-  bookId: "zz", id: "zz.map", recipe,
+  bookId: "zz", id: "zz.map", extraction,
   ids: { mapPlaceId: "zz.region", districtIds: [], placeIds: ["zz.mkt3", "zz.adventure", "zz.site3"] },
 });
 const first = await cookbookImportScenes();
 {
   check("the held map is kept, none is on the shelf, none refused", [first.held, first.shelved, first.refused], [1, 0, 0]);
   ok("the map is the one held", game.scenes.find((s) => s.getFlag(MODULE_ID, "cookbook")?.id === "zz.map") === map);
-  const plan = gridScenePlan(recipe, new MockScene({ name: "Map" }));
+  const plan = gridScenePlan(extraction, new MockScene({ name: "Map" }));
   check("the scene is the grid's", [map.grid.type, map.source.grid.size, map.source.grid.distance, map.source.grid.units], [4, GRID.pixels, 6, "mi"]);
   check("the shift is the solved one", [map.shiftX, map.shiftY], [plan.shiftX, plan.shiftY]);
   check("set up for journey travel", map.flags[MODULE_ID].battlemap.mapSystem, "journey");
@@ -965,7 +965,7 @@ const first = await cookbookImportScenes();
 
   const flat = zoneOf(city, "zz.zone2");
   check("on a gridless map no cell is snapped", flat?.shapes.map((s) => s.type), ["polygon"]);
-  check("the outline is carried through the frame", flat?.shapes, [{ type: "polygon", points: ringToScene(XX_OUTLINE, sceneFrame(CITY_RECIPE)), hole: false }]);
+  check("the outline is carried through the frame", flat?.shapes, [{ type: "polygon", points: ringToScene(XX_OUTLINE, sceneFrame(CITY_EXTRACTION)), hole: false }]);
   check("a zone with no figures inherits", flat?.behaviors.find(() => true)?.system, { tableUuid: null, placeUuid: null, encounterTarget: 0, encounterTargetNight: 0, encounterEvery: 0, dungeonLevel: 0, journeyCadence: "", dayThrows: 0, nightThrows: 0, travelFactor: 0 });
   ok("the run names every region it made", first.created.regions.length === 3);
 }
@@ -988,19 +988,19 @@ const first = await cookbookImportScenes();
   // pass when the map's own book is not open.
   const dead = "RollTable.gone000000000000";
   crossed.system.tableUuid = dead;
-  check("a held map's repair relinks its zones", [await repairHeldMap(recipe, map), crossed.system.tableUuid], [1, late.uuid]);
-  // The travel system the step minted before recipes declared one: a gridded
+  check("a held map's repair relinks its zones", [await repairHeldMap(extraction, map), crossed.system.tableUuid], [1, late.uuid]);
+  // The travel system the step minted before extractions declared one: a gridded
   // plan read `journey`, and a party arriving on it kept the journey's clock.
   const declared = (held) => held.getFlag(MODULE_ID, "battlemap")?.mapSystem;
   const heldPlan = (mapSystem) => new MockScene({ name: "held", grid: { type: 1, size: 70 }, flags: { [MODULE_ID]: { battlemap: { calibrated: true, distance: 10, autoScale: false, mapSystem } } } });
   const level = { grid: { family: "square", size: 70, distance: 10, units: "ft" }, travel: "delve" };
   const minted = heldPlan("journey");
-  check("a held plan carrying the minted journey is brought to the recipe's delve", [await repairHeldMap(level, minted), declared(minted)], [1, "delve"]);
+  check("a held plan carrying the minted journey is brought to the extraction's delve", [await repairHeldMap(level, minted), declared(minted)], [1, "delve"]);
   check("and is not written twice", [await repairHeldMap(level, minted), declared(minted)], [0, "delve"]);
   const judges = heldPlan("settlement");
   check("a declaration that is not the minted one is the Judge's and stays", [await repairHeldMap(level, judges), declared(judges)], [0, "settlement"]);
   const silent = heldPlan("journey");
-  check("a recipe declaring no travel leaves the held value", [await repairHeldMap({ grid: level.grid }, silent), declared(silent)], [0, "journey"]);
+  check("an extraction declaring no travel leaves the held value", [await repairHeldMap({ grid: level.grid }, silent), declared(silent)], [0, "journey"]);
   const ungridded = new MockScene({ name: "held", flags: { [MODULE_ID]: { battlemap: { calibrated: true, distance: 100, autoScale: false, mapSystem: "settlement" } } } });
   check("an ungridded map's minted settlement is brought to a declared journey", [await repairHeldMap({ travel: "journey" }, ungridded), declared(ungridded)], [1, "journey"]);
   crossed.system.tableUuid = dead;
@@ -1014,7 +1014,7 @@ const first = await cookbookImportScenes();
 // --- a plan of a key space held in the world: the step lays its zone over the plan ----------
 {
   const plan = await seedMap({
-    bookId: "ww", id: "ww.plan", recipe: BOOK_FILES.ww.scenes["ww.plan"].scene,
+    bookId: "ww", id: "ww.plan", extraction: BOOK_FILES.ww.scenes["ww.plan"].scene,
     ids: { mapPlaceId: "ww.l1", districtIds: [], placeIds: ["ww.l1-1", "ww.l1-2"] },
   });
   const world = (cbId) => game.actors.find((a) => a.getFlag(MODULE_ID, "cookbook")?.id === cbId);
@@ -1531,7 +1531,7 @@ const first = await cookbookImportScenes();
 {
   const read = (rel) => readFileSync(new URL(`../../${rel}`, import.meta.url), "utf8");
   const frameOf = (f) => JSON.stringify({ ...f, toScene: f.toScene(123, 45) });
-  check("a recipe without a grid frames the same picture", frameOf(sceneFrame(CITY_RECIPE, { pixelsPerPoint: undefined })), frameOf(sceneFrame(CITY_RECIPE)));
+  check("an extraction without a grid frames the same picture", frameOf(sceneFrame(CITY_EXTRACTION, { pixelsPerPoint: undefined })), frameOf(sceneFrame(CITY_EXTRACTION)));
   const lang = JSON.parse(read("lang/en.json"));
   for (const key of ["sceneZone", "scenesSummary", "scenesZonesMade", "scenesZonesHeld", "scenesZonesRefused", "poiRegionsDescribed", "poiSitesBound"]) {
     ok(`lang has ACKS-IMPORTER.ui.${key}`, typeof lang[`ACKS-IMPORTER.ui.${key}`] === "string");

@@ -59,5 +59,5 @@ export const turnSeconds = () => SECONDS_PER_HOUR / turnsPerHour();
 /** Seconds of world time in one round for time-keeping. */
 export const roundSeconds = () => turnSeconds() / roundsPerTurn();
 
-/** The page that prints the two counts, in the cookbook's citation form (`recipeCite`). */
+/** The page that prints the two counts, in the cookbook's citation form (`extractionCite`). */
 export const timeUnitCite = () => "RR p.263";

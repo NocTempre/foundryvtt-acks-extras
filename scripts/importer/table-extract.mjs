@@ -1,8 +1,8 @@
 /**
  * Table extraction — materialize a ruledata TABLE from the seat's own PDF.
  *
- * Doctrine (docs/importer/COOKBOOK.md, docs/importer/RECIPES.md): the recipe ships **geometry
- * and patterns, never values**. A recipe says which book, which page, where
+ * Doctrine (docs/importer/COOKBOOK.md, docs/importer/PIPELINE.md): the extraction ships **geometry
+ * and patterns, never values**. An extraction says which book, which page, where
  * the row labels stop and the cells begin, and how to parse each cell — all
  * derived structural metadata that reproduces nothing without the source.
  * The dice, numbers and wages are read live from the reader's book and only
@@ -38,12 +38,12 @@ export function rowsByY(items, tol = 3) {
  * Runs concatenate BLIND by default, because a small-cap opening letter is one
  * word split across two runs and a space there would be wrong.
  *
- * `gapMin` opts a recipe into a GAP-AWARE join: where the next run starts more
+ * `gapMin` opts an extraction into a GAP-AWARE join: where the next run starts more
  * than that many points past the end of the previous one, the page is showing a
  * word space the text layer does not carry, so one is inserted. The JJ sets its
  * class lists in small caps, which arrive as one run per word part. The
- * threshold is a recipe's own number rather than a constant here: it is page
- * geometry, like every other bound in a recipe.
+ * threshold is an extraction's own number rather than a constant here: it is page
+ * geometry, like every other bound in an extraction.
  */
 export const joinRuns = (runs, gapMin = null) => {
   if (gapMin == null) return runs.map((r) => r.str).join("").replace(/\s+/g, " ").trim();
@@ -332,25 +332,25 @@ export function applyCellPattern(text, pattern = "raw") {
 }
 
 /**
- * The PDF page a recipe's search starts on: its `pdfPage`, else its
- * `printedPage` moved past its book's front matter (`printedOffset`). A recipe
+ * The PDF page an extraction's search starts on: its `pdfPage`, else its
+ * `printedPage` moved past its book's front matter (`printedOffset`). An extraction
  * cites the folio a reader turns to; the search needs the PDF page.
  */
-export function pdfGuess(recipe) {
-  if (recipe.pdfPage != null) return recipe.pdfPage;
-  if (recipe.printedPage == null) return 1;
-  return recipe.printedPage + (BOOKS[recipe.book]?.printedOffset ?? 0);
+export function pdfGuess(extraction) {
+  if (extraction.pdfPage != null) return extraction.pdfPage;
+  if (extraction.printedPage == null) return 1;
+  return extraction.printedPage + (BOOKS[extraction.book]?.printedOffset ?? 0);
 }
 
 /**
- * Find the PDF page for a recipe by locating its header text. `readPage(n)`
+ * Find the PDF page for an extraction by locating its header text. `readPage(n)`
  * returns that page's `{items}` (the caller wires it to pageItems + the book).
  * Searches a window around the cited page first, then the whole book.
  */
-export async function findPage(recipe, numPages, readPage) {
-  const guess = pdfGuess(recipe);
+export async function findPage(extraction, numPages, readPage) {
+  const guess = pdfGuess(extraction);
   const order = [];
-  for (let d = 0; d <= (recipe.searchRadius ?? 8); d++) {
+  for (let d = 0; d <= (extraction.searchRadius ?? 8); d++) {
     if (guess + d <= numPages) order.push(guess + d);
     if (d && guess - d >= 1) order.push(guess - d);
   }
@@ -359,7 +359,7 @@ export async function findPage(recipe, numPages, readPage) {
   for (const p of order) {
     const { items } = await readPage(p);
     const text = items.map((i) => i.str).join(" ");
-    if (text.includes(recipe.locate)) return { page: p, items };
+    if (text.includes(extraction.locate)) return { page: p, items };
   }
   return null;
 }
@@ -374,12 +374,12 @@ export async function findPage(recipe, numPages, readPage) {
  * the rest go to the row below. Lines above the first row and below the last
  * join it only within `tol`. Fills `blocks` (claimed row index → its lines).
  */
-function centreWrapLines(rows, claimed, blocks, start, end, recipe, tol) {
+function centreWrapLines(rows, claimed, blocks, start, end, extraction, tol) {
   const free = [];
   for (let i = start; i < end; i++) {
     if (blocks.has(i)) continue;
     const r = rows[i];
-    if (r.items.length && !r.items.some((it) => it.x < recipe.labelMaxX)) free.push(i);
+    if (r.items.length && !r.items.some((it) => it.x < extraction.labelMaxX)) free.push(i);
   }
   const first = claimed[0];
   const last = claimed[claimed.length - 1];
@@ -408,30 +408,30 @@ function centreWrapLines(rows, claimed, blocks, start, end, recipe, tol) {
  * is never a continuation. `wrapRows.floorKey` names the row spec that opens
  * the body, so a line above its claim joins only within `tol`. `wrapRows.centered`
  * joins by row heights instead (`centreWrapLines`). Returns claimed row index → its lines, top to
- * bottom; empty unless the recipe asks. Windowed `cellColumns` read the lines.
+ * bottom; empty unless the extraction asks. Windowed `cellColumns` read the lines.
  */
-function wrapLines(rows, claims, recipe, start, end) {
+function wrapLines(rows, claims, extraction, start, end) {
   const blocks = new Map();
-  if (!recipe.wrapRows) return blocks;
+  if (!extraction.wrapRows) return blocks;
   const claimed = claims.filter((c) => c.idx >= 0).map((c) => c.idx);
   if (!claimed.length) return blocks;
-  const tol = recipe.wrapRows.tol ?? 12;
+  const tol = extraction.wrapRows.tol ?? 12;
   const first = Math.min(...claimed);
   const last = Math.max(...claimed);
   for (const idx of claimed) blocks.set(idx, [rows[idx]]);
   // `floorKey`: the row spec whose claim opens the body. A line above it
   // further than `tol` from it is a header, never a wrapped line, so a
   // caption's header does not join row one.
-  const floor = claims.find((c) => c.spec.key === recipe.wrapRows.floorKey && c.idx >= 0);
+  const floor = claims.find((c) => c.spec.key === extraction.wrapRows.floorKey && c.idx >= 0);
   if (floor) for (let i = start; i < floor.idx; i++) if (!blocks.has(i) && Math.abs(rows[floor.idx].y - rows[i].y) > tol) blocks.set(i, []);
-  if (recipe.wrapRows.centered) {
-    centreWrapLines(rows, claimed, blocks, start, end, recipe, tol);
+  if (extraction.wrapRows.centered) {
+    centreWrapLines(rows, claimed, blocks, start, end, extraction, tol);
     return blocks;
   }
   for (let i = start; i < end; i++) {
     if (blocks.has(i)) continue;
     const r = rows[i];
-    if (!r.items.length || r.items.some((it) => it.x < recipe.labelMaxX)) continue;
+    if (!r.items.length || r.items.some((it) => it.x < extraction.labelMaxX)) continue;
     let best = null;
     for (const idx of claimed) {
       const d = Math.abs(rows[idx].y - r.y);
@@ -473,7 +473,7 @@ export function capitalInitials(runs, gap) {
  * above the first row holding its marker, and `column.yMin`/`yMax` bound it
  * on the page like `xMin`/`xMax`. `wrapRows` reads cells printed over several
  * lines (see `wrapLines`). A row spec's own `cellPattern` reads every cell of
- * that row, over its columns' and the recipe's: a header row prints its
+ * that row, over its columns' and the extraction's: a header row prints its
  * column scales in another notation than the body under it. `keyByLabel`
  * mints each row's key from the label it claimed (`slugLabel`, the rule the
  * executor's grids use) and sets the row's `label` to that label's tidied
@@ -488,42 +488,42 @@ export function capitalInitials(runs, gap) {
  * `headerColumns` takes the column keys from the page's header rows instead
  * of `cellColumns` (`extractHeaderColumns`).
  */
-export function extractGridRows(items, recipe) {
-  if (recipe.headerColumns) return extractHeaderColumns(items, recipe);
-  const { xMin = 0, xMax = Infinity, yMin = -Infinity, yMax = Infinity } = recipe.column ?? {};
+export function extractGridRows(items, extraction) {
+  if (extraction.headerColumns) return extractHeaderColumns(items, extraction);
+  const { xMin = 0, xMax = Infinity, yMin = -Infinity, yMax = Infinity } = extraction.column ?? {};
   items = items.filter((it) => it.x >= xMin && it.x <= xMax && it.y >= yMin && it.y <= yMax);
-  const rows = rowsByY(items, recipe.rowTol ?? 3);
+  const rows = rowsByY(items, extraction.rowTol ?? 3);
   const out = {};
   let cursor = 0;
   // startAfter: a page may STACK two grids in the same print column with the
   // same row labels (RR p160); skipping to the marker row stops the upper grid
   // from answering for the lower one. The pairs/bandGrid shapes use the same convention.
-  if (recipe.startAfter) {
-    const idx = rows.findIndex((r) => r.items.some((it) => it.str.includes(recipe.startAfter)));
+  if (extraction.startAfter) {
+    const idx = rows.findIndex((r) => r.items.some((it) => it.str.includes(extraction.startAfter)));
     if (idx >= 0) cursor = idx + 1;
   }
   // stopAt: the same stacking seen from the upper grid — the lower grid's band
   // labels would otherwise answer for rows the upper one does not have.
   const start = cursor;
   let end = rows.length;
-  if (recipe.stopAt) {
-    const idx = rows.findIndex((r, i) => i >= start && r.items.some((it) => it.str.includes(recipe.stopAt)));
+  if (extraction.stopAt) {
+    const idx = rows.findIndex((r, i) => i >= start && r.items.some((it) => it.str.includes(extraction.stopAt)));
     if (idx >= 0) end = idx;
   }
-  const claims = recipe.rows.map((spec) => {
+  const claims = extraction.rows.map((spec) => {
     // `unlabelled`: a row printed with nothing in the label column — a header
     // of column scales over the body — claims the next row whose label zone
     // is empty and which carries a cell.
     const re = spec.unlabelled ? null : new RegExp(spec.labelRe, "i");
     for (let i = cursor; i < end; i++) {
-      const label = joinRuns(capitalInitials(rows[i].items.filter((it) => it.x < recipe.labelMaxX), recipe.smallCaps), recipe.labelGap ?? null);
-      const hit = re ? !!label && re.test(label) : !label && rows[i].items.some((it) => it.x >= recipe.labelMaxX);
+      const label = joinRuns(capitalInitials(rows[i].items.filter((it) => it.x < extraction.labelMaxX), extraction.smallCaps), extraction.labelGap ?? null);
+      const hit = re ? !!label && re.test(label) : !label && rows[i].items.some((it) => it.x >= extraction.labelMaxX);
       if (hit) {
         // minCells: a prose line can echo a row label (JJ repeats tier names
         // in running text) — a real grid row must actually carry its cells.
-        if (recipe.minCells) {
-          const n = rows[i].items.filter((it) => it.x >= recipe.labelMaxX && !/^[*†‡]+$/.test(it.str.trim())).length;
-          if (n < recipe.minCells) continue;
+        if (extraction.minCells) {
+          const n = rows[i].items.filter((it) => it.x >= extraction.labelMaxX && !/^[*†‡]+$/.test(it.str.trim())).length;
+          if (n < extraction.minCells) continue;
         }
         cursor = i + 1;
         return { spec, idx: i, label };
@@ -531,7 +531,7 @@ export function extractGridRows(items, recipe) {
     }
     return { spec, idx: -1, label: "" };
   });
-  const blocks = wrapLines(rows, claims, recipe, start, end);
+  const blocks = wrapLines(rows, claims, extraction, start, end);
   for (const { spec, idx, label: matchedLabel } of claims) {
     if (idx < 0) {
       // An `optional` spec is one of a generic run that outnumbers the rows a
@@ -539,33 +539,33 @@ export function extractGridRows(items, recipe) {
       if (!spec.optional) out[spec.key] = { __missing: true };
       continue;
     }
-    const key = recipe.keyByLabel ? slugLabel(matchedLabel) : spec.key;
-    if (recipe.keyByLabel && (!key || Object.hasOwn(out, key))) continue;
+    const key = extraction.keyByLabel ? slugLabel(matchedLabel) : spec.key;
+    if (extraction.keyByLabel && (!key || Object.hasOwn(out, key))) continue;
     // A wrapped row's lines carry their order, so a windowed cell reads them
     // top to bottom rather than interleaved by x.
     const lines = blocks.get(idx) ?? [rows[idx]];
     const lineItems = lines.flatMap((r, line) => (line ? r.items.map((it) => ({ ...it, _line: line })) : r.items));
     // Where a run IS, for the label bound and the windows: its start, or its
-    // centre when the recipe says `anchor: "center"`, for a grid whose cells
+    // centre when the extraction says `anchor: "center"`, for a grid whose cells
     // are set centred and so have starts that wander with each name's width.
-    const anchorX = (it) => (recipe.anchor === "center" ? it.x + (it.w ?? 0) / 2 : it.x);
+    const anchorX = (it) => (extraction.anchor === "center" ? it.x + (it.w ?? 0) / 2 : it.x);
     // Footnote markers (*, †, ‡) sit between rows and can y-merge into one;
     // they are never a cell value, so drop lone-marker runs from the band.
-    let cellRuns = lineItems.filter((it) => anchorX(it) >= recipe.labelMaxX && !/^[*†‡]+$/.test(it.str.trim()));
+    let cellRuns = lineItems.filter((it) => anchorX(it) >= extraction.labelMaxX && !/^[*†‡]+$/.test(it.str.trim()));
     // `markKey`: whether the row carries a footnote mark in its cell band, as a
     // boolean beside its cells. A row that prints none is `false`, so a table
     // read without the option has no such key and reads as unknown, never as
     // unmarked.
-    const marked = lineItems.some((it) => anchorX(it) >= recipe.labelMaxX && /^[*†‡]+$/.test(it.str.trim()));
+    const marked = lineItems.some((it) => anchorX(it) >= extraction.labelMaxX && /^[*†‡]+$/.test(it.str.trim()));
     // joinCellGap: the book's small-caps face splits a cell's initial glyph
     // into its own run. A gap smaller than joinCellGap is a glyph boundary,
     // not a column gutter — merge those runs into one cell.
-    if (recipe.joinCellGap != null) {
+    if (extraction.joinCellGap != null) {
       const sorted = [...cellRuns].sort((a, b) => (a._line ?? 0) - (b._line ?? 0) || a.x - b.x);
       cellRuns = [];
       for (const r of sorted) {
         const prev = cellRuns[cellRuns.length - 1];
-        if (prev && (prev._line ?? 0) === (r._line ?? 0) && r.x - (prev.x + (prev.w ?? 0)) < recipe.joinCellGap) {
+        if (prev && (prev._line ?? 0) === (r._line ?? 0) && r.x - (prev.x + (prev.w ?? 0)) < extraction.joinCellGap) {
           prev.str += r.str;
           prev.w = r.x + (r.w ?? 0) - prev.x;
         } else cellRuns.push({ ...r });
@@ -573,13 +573,13 @@ export function extractGridRows(items, recipe) {
     }
     const cells = cellRuns.map((r) => r.str.trim());
     let row;
-    if (recipe.cellColumns) {
+    if (extraction.cellColumns) {
       // X-anchored columns: sparse rows may omit their dash cells entirely, so
       // positions lie — bind each run to the nearest declared column x
       // instead. `row: true` entries land on the row.
       const obj = {};
-      row = recipe.cellsKey ? { [recipe.cellsKey]: obj } : (row = {});
-      const tol = recipe.columnTol ?? 14;
+      row = extraction.cellsKey ? { [extraction.cellsKey]: obj } : (row = {});
+      const tol = extraction.columnTol ?? 14;
       const windowed = {};
       const pointCands = {};
       // The windowed column the previous run on this line went to: a run of
@@ -595,7 +595,7 @@ export function extractGridRows(items, recipe) {
         }
         let best = null;
         if (prevCol && /^[)\]},.;:'’"”]+$/.test(run.str.trim())) best = { col: prevCol, d: 0 };
-        for (const col of best ? [] : recipe.cellColumns) {
+        for (const col of best ? [] : extraction.cellColumns) {
           // Windowed columns (`w`) JOIN every run in [x, x+w] — for cells
           // whose text spans several drop-cap runs; point columns bind the
           // nearest single run.
@@ -619,8 +619,8 @@ export function extractGridRows(items, recipe) {
         if (!prev || best.d < prev.d) pointCands[best.col.key] = { col: best.col, d: best.d, run };
       }
       for (const { col, run } of Object.values(pointCands)) {
-        const v = applyCellPattern(run.str, spec.cellPattern ?? col.pattern ?? recipe.cellPattern ?? "intDash");
-        if (v == null && recipe.omitNullCells && !col.row) continue;
+        const v = applyCellPattern(run.str, spec.cellPattern ?? col.pattern ?? extraction.cellPattern ?? "intDash");
+        if (v == null && extraction.omitNullCells && !col.row) continue;
         if (col.row) row[col.key] = v;
         else obj[col.key] = v;
       }
@@ -629,12 +629,12 @@ export function extractGridRows(items, recipe) {
         // word-space past its neighbour keeps the space, a small-caps weld
         // (near-zero gap) glues. Without one every run glues. A wrapped
         // cell's lines join with a space: a line break is a word break.
-        const gap = col.joinGap ?? recipe.joinGap;
+        const gap = col.joinGap ?? extraction.joinGap;
         const joinLine = (sorted) => (gap != null
           ? joinRuns(sorted, gap)
           : sorted.map((r) => r.str).join("").replace(/\s+/g, " ").trim());
         const byLine = new Map();
-        for (const run of capitalInitials(runs.sort((a, b) => (a._line ?? 0) - (b._line ?? 0) || a.x - b.x), recipe.smallCaps)) {
+        for (const run of capitalInitials(runs.sort((a, b) => (a._line ?? 0) - (b._line ?? 0) || a.x - b.x), extraction.smallCaps)) {
           const line = run._line ?? 0;
           if (!byLine.has(line)) byLine.set(line, []);
           byLine.get(line).push(run);
@@ -644,34 +644,34 @@ export function extractGridRows(items, recipe) {
         if (col.row) row[col.key] = v;
         else obj[col.key] = v;
       }
-      if (recipe.cellsKey) row[recipe.cellsKey] = obj;
-    } else if (recipe.cellKeys) {
+      if (extraction.cellsKey) row[extraction.cellsKey] = obj;
+    } else if (extraction.cellKeys) {
       // Named cells → an object under cellsKey (classPercentages weights,
       // mercenary per-race wages). omitNullCells drops dash cells so sparse
       // race columns emit only the races the book prices.
       const obj = {};
-      recipe.cellKeys.forEach((k, i) => {
-        const v = applyCellPattern(cells[i] ?? "", spec.cellPattern ?? recipe.cellPattern ?? "int");
-        if (v == null && recipe.omitNullCells) return;
+      extraction.cellKeys.forEach((k, i) => {
+        const v = applyCellPattern(cells[i] ?? "", spec.cellPattern ?? extraction.cellPattern ?? "int");
+        if (v == null && extraction.omitNullCells) return;
         obj[k] = v;
       });
-      row = recipe.cellsKey ? { [recipe.cellsKey]: obj } : obj;
-      (recipe.trailing ?? []).forEach((tspec, i) => {
-        const raw = cells[recipe.cellKeys.length + i];
+      row = extraction.cellsKey ? { [extraction.cellsKey]: obj } : obj;
+      (extraction.trailing ?? []).forEach((tspec, i) => {
+        const raw = cells[extraction.cellKeys.length + i];
         row[tspec.key] = raw == null ? null : applyCellPattern(raw, tspec.pattern ?? "raw");
       });
     } else {
       // Positional cells → an array (market-class grids), with optional
       // leading columns (container, price…) before it and trailing after.
-      const lead = recipe.leading ?? [];
-      const marketN = recipe.marketCells ?? cells.length - lead.length - (recipe.trailing?.length ?? 0);
-      const market = cells.slice(lead.length, lead.length + marketN).map((c) => applyCellPattern(c, spec.cellPattern ?? recipe.cellPattern ?? "dashNull"));
-      row = { [recipe.cellsKey ?? "byMarketClass"]: market };
+      const lead = extraction.leading ?? [];
+      const marketN = extraction.marketCells ?? cells.length - lead.length - (extraction.trailing?.length ?? 0);
+      const market = cells.slice(lead.length, lead.length + marketN).map((c) => applyCellPattern(c, spec.cellPattern ?? extraction.cellPattern ?? "dashNull"));
+      row = { [extraction.cellsKey ?? "byMarketClass"]: market };
       lead.forEach((lspec, i) => {
         const raw = cells[i];
         row[lspec.key] = raw == null ? null : applyCellPattern(raw, lspec.pattern ?? "raw");
       });
-      (recipe.trailing ?? []).forEach((tspec, i) => {
+      (extraction.trailing ?? []).forEach((tspec, i) => {
         const raw = cells[lead.length + marketN + i];
         const v = raw == null ? null : applyCellPattern(raw, tspec.pattern ?? "raw");
         if (tspec.expand && v && typeof v === "object") Object.assign(row, v);
@@ -682,8 +682,8 @@ export function extractGridRows(items, recipe) {
     // fields merge onto the row beside the cells.
     if (spec.labelPattern) Object.assign(row, applyCellPattern(matchedLabel, spec.labelPattern) ?? {});
     if (spec.set) Object.assign(row, spec.set);
-    if (recipe.markKey) row[recipe.markKey] = marked;
-    if (recipe.keyByLabel) row.label = recipe.rawLabel ? matchedLabel : tidyRowName(matchedLabel.replace(/\W+$/, ""));
+    if (extraction.markKey) row[extraction.markKey] = marked;
+    if (extraction.keyByLabel) row.label = extraction.rawLabel ? matchedLabel : tidyRowName(matchedLabel.replace(/\W+$/, ""));
     out[key] = row;
   }
   return out;
@@ -691,7 +691,7 @@ export function extractGridRows(items, recipe) {
 
 /**
  * `gridRows` with `headerColumns`: a grid whose column keys are the page's own
- * header words, so no column is named in the recipe. `headerColumns.labelRe`
+ * header words, so no column is named in the extraction. `headerColumns.labelRe`
  * claims a header row by the label printed at its left (the corner cell). The
  * runs right of `labelMaxX` on it are joined into words (a run starting under
  * `headerColumns.gap` points past the previous run's end continues its word, so
@@ -711,21 +711,21 @@ export function extractGridRows(items, recipe) {
  * `gridRows` option (`keyByLabel`, `wrapRows`, `smallCaps`, `rowTol`, `column`)
  * applies to each block.
  */
-function extractHeaderColumns(items, recipe) {
-  const { labelRe, gap = 10, cellPattern = "raw" } = recipe.headerColumns;
-  const { xMin = 0, xMax = Infinity, yMin = -Infinity, yMax = Infinity } = recipe.column ?? {};
-  const rows = rowsByY(items.filter((it) => it.x >= xMin && it.x <= xMax && it.y >= yMin && it.y <= yMax), recipe.rowTol ?? 3);
+function extractHeaderColumns(items, extraction) {
+  const { labelRe, gap = 10, cellPattern = "raw" } = extraction.headerColumns;
+  const { xMin = 0, xMax = Infinity, yMin = -Infinity, yMax = Infinity } = extraction.column ?? {};
+  const rows = rowsByY(items.filter((it) => it.x >= xMin && it.x <= xMax && it.y >= yMin && it.y <= yMax), extraction.rowTol ?? 3);
   const corner = new RegExp(labelRe, "i");
-  const labelOf = (row) => joinRuns(capitalInitials(row.items.filter((it) => it.x < recipe.labelMaxX), recipe.smallCaps), recipe.labelGap ?? null);
+  const labelOf = (row) => joinRuns(capitalInitials(row.items.filter((it) => it.x < extraction.labelMaxX), extraction.smallCaps), extraction.labelGap ?? null);
   const heads = [];
   rows.forEach((row, i) => {
-    if (corner.test(labelOf(row)) && row.items.some((it) => it.x >= recipe.labelMaxX)) heads.push(i);
+    if (corner.test(labelOf(row)) && row.items.some((it) => it.x >= extraction.labelMaxX)) heads.push(i);
   });
   const out = {};
   const columnKeys = [];
   heads.forEach((at, n) => {
     const words = [];
-    for (const it of rows[at].items.filter((r) => r.x >= recipe.labelMaxX && !/^[*†‡]+$/.test(r.str.trim()))) {
+    for (const it of rows[at].items.filter((r) => r.x >= extraction.labelMaxX && !/^[*†‡]+$/.test(r.str.trim()))) {
       const last = words[words.length - 1];
       if (last && it.x - last.end < gap) {
         last.str += it.str;
@@ -740,11 +740,11 @@ function extractHeaderColumns(items, recipe) {
     if (!cols.length) return;
     const edge = (i) => (cols[i].centre + cols[i + 1].centre) / 2;
     const cellColumns = cols.map((col, i) => {
-      const x = i === 0 ? recipe.labelMaxX : edge(i - 1);
+      const x = i === 0 ? extraction.labelMaxX : edge(i - 1);
       return { key: col.key, x, w: (i === cols.length - 1 ? 1e9 : edge(i)) - x, row: true, pattern: cellPattern };
     });
     const block = rows.slice(at + 1, heads[n + 1] ?? rows.length).flatMap((row) => row.items);
-    const part = extractGridRows(block, { ...recipe, headerColumns: undefined, startAfter: undefined, stopAt: undefined, anchor: "center", cellColumns });
+    const part = extractGridRows(block, { ...extraction, headerColumns: undefined, startAfter: undefined, stopAt: undefined, anchor: "center", cellColumns });
     for (const col of cols) if (!columnKeys.includes(col.key)) columnKeys.push(col.key);
     for (const [key, row] of Object.entries(part)) {
       if (row.__missing && out[key]) continue;
@@ -763,36 +763,36 @@ function extractHeaderColumns(items, recipe) {
  * `pairs`: a two-column key→value table (e.g. a ladder of level → gp). Label
  * band left of `labelMaxX`, the single value run to its right.
  */
-export function extractPairs(items, recipe) {
+export function extractPairs(items, extraction) {
   // `parts`: independent column bands (side-by-side ladder halves) merged
   // into one keyed object; each part carries its own column + rows.
-  if (recipe.parts) {
+  if (extraction.parts) {
     const out = {};
-    for (const part of recipe.parts) Object.assign(out, extractPairs(items, { ...recipe, ...part, parts: null }));
+    for (const part of extraction.parts) Object.assign(out, extractPairs(items, { ...extraction, ...part, parts: null }));
     return out;
   }
-  const { xMin = 0, xMax = Infinity } = recipe.column ?? {};
+  const { xMin = 0, xMax = Infinity } = extraction.column ?? {};
   const inCol = items.filter((it) => it.x >= xMin && it.x <= xMax);
-  const rows = rowsByY(inCol, recipe.rowTol ?? 3);
+  const rows = rowsByY(inCol, extraction.rowTol ?? 3);
   const out = {};
   // startAfter: skip everything above the marker row (a page may stack an
   // identically-labeled table above this one).
   let cursor = 0;
-  if (recipe.startAfter) {
-    const idx = rows.findIndex((r) => r.items.some((it) => it.str.includes(recipe.startAfter)));
+  if (extraction.startAfter) {
+    const idx = rows.findIndex((r) => r.items.some((it) => it.str.includes(extraction.startAfter)));
     if (idx >= 0) cursor = idx + 1;
   }
-  for (const spec of recipe.rows) {
+  for (const spec of extraction.rows) {
     const re = new RegExp(spec.labelRe, "i");
     for (let i = cursor; i < rows.length; i++) {
-      const label = joinRuns(rows[i].items.filter((it) => it.x < recipe.labelMaxX));
+      const label = joinRuns(rows[i].items.filter((it) => it.x < extraction.labelMaxX));
       if (label && re.test(label)) {
-        const valRuns = rows[i].items.filter((it) => it.x >= recipe.labelMaxX);
-        const value = applyCellPattern(joinRuns(valRuns, recipe.joinGap), recipe.cellPattern ?? "int");
+        const valRuns = rows[i].items.filter((it) => it.x >= extraction.labelMaxX);
+        const value = applyCellPattern(joinRuns(valRuns, extraction.joinGap), extraction.cellPattern ?? "int");
         // labelPattern: the label itself carries data (a roll band); the
         // value lands under valueKey beside it.
         out[spec.key] = spec.labelPattern
-          ? { ...applyCellPattern(label, spec.labelPattern), [recipe.valueKey ?? "value"]: value }
+          ? { ...applyCellPattern(label, spec.labelPattern), [extraction.valueKey ?? "value"]: value }
           : value;
         cursor = i + 1;
         break;
@@ -815,20 +815,20 @@ const NAME_RE = /^[\p{L}][\p{L}'’-]*$/u;
  * holding the name whose `printKey` it is, for a list located without its
  * first name written down.
  */
-export function extractNameList(items, recipe) {
-  const { xMin = 0, xMax = Infinity } = recipe.column ?? {};
+export function extractNameList(items, extraction) {
+  const { xMin = 0, xMax = Infinity } = extraction.column ?? {};
   const inCol = items.filter((it) => it.x >= xMin && it.x <= xMax);
-  const rows = rowsByY(inCol, recipe.rowTol ?? 3);
+  const rows = rowsByY(inCol, extraction.rowTol ?? 3);
   // Labels match on the ROW's joined text (a drop-cap splits a label across
   // runs; joining repairs it), searching below an optional anchor so stacked
   // culture blocks in one column pick the right one.
   const rowText = (r) => r.items.map((it) => it.str).join("").replace(/\s+/g, " ").trim();
   let from = 0;
-  if (recipe.startAfterKey || recipe.startAfter) {
-    const idx = rows.findIndex((r) => (recipe.startAfterKey ? holdsKey(rowText(r), recipe.startAfterKey) : rowText(r).includes(recipe.startAfter)));
+  if (extraction.startAfterKey || extraction.startAfter) {
+    const idx = rows.findIndex((r) => (extraction.startAfterKey ? holdsKey(rowText(r), extraction.startAfterKey) : rowText(r).includes(extraction.startAfter)));
     if (idx >= 0) from = idx;
   }
-  const fields = recipe.fields.map((f) => {
+  const fields = extraction.fields.map((f) => {
     const labelBare = f.label.replace(/\s+/g, "");
     const rowIdx = rows.findIndex((r, i) => i >= from && rowText(r).replace(/\s+/g, "").startsWith(labelBare));
     return { ...f, rowIdx };
@@ -884,21 +884,21 @@ export function extractNameList(items, recipe) {
  * a token→key assist table (short print names → registry class keys).
  * Emits the reference `classDistribution` shape: buckets[{id,min,max,rows}].
  */
-export function extractBandGrid(items, recipe) {
-  const { xMin = 0, xMax = Infinity } = recipe.column ?? {};
+export function extractBandGrid(items, extraction) {
+  const { xMin = 0, xMax = Infinity } = extraction.column ?? {};
   const inCol = items.filter((it) => it.x >= xMin && it.x <= xMax);
-  const rows = rowsByY(inCol, recipe.rowTol ?? 4);
-  const tol = recipe.columnTol ?? 20;
+  const rows = rowsByY(inCol, extraction.rowTol ?? 4);
+  const tol = extraction.columnTol ?? 20;
   const colOfRun = (run) => {
     let best = null;
-    for (const col of recipe.cellColumns) {
+    for (const col of extraction.cellColumns) {
       const d = Math.abs(run.x - col.x);
       if (d <= tol && (!best || d < best.d)) best = { col, d };
     }
     return best?.col ?? null;
   };
   // header row: the bucket bands, one per column
-  const headIdx = rows.findIndex((r) => r.items.some((it) => it.str.includes(recipe.headerMark)));
+  const headIdx = rows.findIndex((r) => r.items.some((it) => it.str.includes(extraction.headerMark)));
   const bands = {};
   if (headIdx >= 0) {
     const byCol = {};
@@ -911,12 +911,12 @@ export function extractBandGrid(items, recipe) {
     }
   }
   // body rows: band label + one class token per column
-  const buckets = recipe.cellColumns.map((c) => ({ id: c.key, ...(bands[c.key] ?? {}), rows: [] }));
+  const buckets = extraction.cellColumns.map((c) => ({ id: c.key, ...(bands[c.key] ?? {}), rows: [] }));
   let cursor = headIdx + 1;
-  for (const spec of recipe.rows) {
+  for (const spec of extraction.rows) {
     const re = new RegExp(spec.labelRe, "i");
     for (let i = cursor; i < rows.length; i++) {
-      const label = joinRuns(rows[i].items.filter((it) => it.x < recipe.labelMaxX));
+      const label = joinRuns(rows[i].items.filter((it) => it.x < extraction.labelMaxX));
       if (label && re.test(label)) {
         const range = applyCellPattern(label, "rollBand") ?? {};
         const byCol = {};
@@ -925,18 +925,18 @@ export function extractBandGrid(items, recipe) {
         // it in the row (see joinRuns: the JJ's small-cap class names arrive as
         // several runs with no space between them).
         const prevRun = {};
-        for (const run of rows[i].items.filter((it) => it.x >= recipe.labelMaxX)) {
+        for (const run of rows[i].items.filter((it) => it.x >= extraction.labelMaxX)) {
           const col = colOfRun(run);
           if (!col) continue;
           const prev = prevRun[col.key];
-          const spaced = prev && recipe.joinGap != null && run.x - (prev.x + (prev.w ?? 0)) > recipe.joinGap;
+          const spaced = prev && extraction.joinGap != null && run.x - (prev.x + (prev.w ?? 0)) > extraction.joinGap;
           byCol[col.key] = (byCol[col.key] ?? "") + (spaced ? " " : "") + run.str;
           prevRun[col.key] = run;
         }
         for (const bucket of buckets) {
           const token = (byCol[bucket.id] ?? "").trim();
           if (!token) continue;
-          const key = recipe.classMap?.[token] ?? token.toLowerCase();
+          const key = extraction.classMap?.[token] ?? token.toLowerCase();
           bucket.rows.push({ ...range, class: key });
         }
         cursor = i + 1;
@@ -955,10 +955,10 @@ export function extractBandGrid(items, recipe) {
  * label-only row (section heading) closes the entry. Values split on commas
  * into tokens, keeping parentheticals.
  */
-export function extractHarvestPairs(items, recipe) {
-  const { xMin = 0, xMax = Infinity } = recipe.column ?? {};
+export function extractHarvestPairs(items, extraction) {
+  const { xMin = 0, xMax = Infinity } = extraction.column ?? {};
   const inCol = items.filter((it) => it.x >= xMin && it.x <= xMax);
-  const rows = rowsByY(inCol, recipe.rowTol ?? 3);
+  const rows = rowsByY(inCol, extraction.rowTol ?? 3);
   const out = {};
   let openKey = null;
   const push = (key, text) => {
@@ -966,8 +966,8 @@ export function extractHarvestPairs(items, recipe) {
     out[key] = ((out[key] ?? "") + " " + text).trim();
   };
   for (const row of rows) {
-    const labelRuns = row.items.filter((it) => it.x < recipe.labelMaxX);
-    const valueRuns = row.items.filter((it) => it.x >= recipe.labelMaxX);
+    const labelRuns = row.items.filter((it) => it.x < extraction.labelMaxX);
+    const valueRuns = row.items.filter((it) => it.x >= extraction.labelMaxX);
     const label = joinRuns(labelRuns);
     const value = valueRuns.map((r) => r.str).join("").replace(/\s+/g, " ").trim();
     if (label && value) {
@@ -992,7 +992,7 @@ export function extractHarvestPairs(items, recipe) {
     // raw label; the label entries themselves are not rows.
     if (key.startsWith("__label:")) continue;
     const rawLabel = out[`__label:${key}`] ?? key;
-    if (rawLabel.split(/\s+/).length > (recipe.maxKeyWords ?? 3)) continue;
+    if (rawLabel.split(/\s+/).length > (extraction.maxKeyWords ?? 3)) continue;
     if (/[.:;!?]/.test(rawLabel)) continue;
     // Split on commas OUTSIDE parentheses, so a parenthetical list stays in one token.
     const tokens = [];
@@ -1006,7 +1006,7 @@ export function extractHarvestPairs(items, recipe) {
     if (buf.trim()) tokens.push(buf.trim());
     const clean = tokens.filter(Boolean);
     if (clean.some((t) => t.split(/\s+/).length > 7 || /\./.test(t))) continue; // prose, not a token list
-    if (clean.length >= (recipe.minTokens ?? 1)) {
+    if (clean.length >= (extraction.minTokens ?? 1)) {
       packs[key] = clean;
       labels[key] = out[`__label:${key}`] ?? key;
     }
@@ -1024,12 +1024,12 @@ export function extractHarvestPairs(items, recipe) {
  * first row that neither parses a band nor continues an open name — so the
  * next sub-table's header or prose ends it.
  */
-export function extractBandList(items, recipe) {
-  const rows = rowsByY(items, recipe.rowTol ?? 3);
+export function extractBandList(items, extraction) {
+  const rows = rowsByY(items, extraction.rowTol ?? 3);
   const rowStr = (r) => r.items.map((it) => it.str).join("").replace(/\s+/g, " ").trim();
   let from = 0;
-  if (recipe.startAfter) {
-    const bare = recipe.startAfter.replace(/\s+/g, "").toLowerCase();
+  if (extraction.startAfter) {
+    const bare = extraction.startAfter.replace(/\s+/g, "").toLowerCase();
     // Prefer the real table header (it shares its row with "1d100") — the
     // type table repeats sub-table names in its routing column on the same
     // page and must not anchor us. Compares are case-blind: drop-caps print
@@ -1039,9 +1039,9 @@ export function extractBandList(items, recipe) {
     if (idx < 0) idx = rows.findIndex((r) => bareRow(r).includes(bare));
     if (idx >= 0) from = idx + 1;
   }
-  const bandW = recipe.bandWindow ?? [60, 115];
-  const occW = recipe.occWindow ?? [115, 232];
-  const spW = recipe.specialWindow ?? [232, 320];
+  const bandW = extraction.bandWindow ?? [60, 115];
+  const occW = extraction.occWindow ?? [115, 232];
+  const spW = extraction.specialWindow ?? [232, 320];
   const out = [];
   let started = false;
   for (let ri = from; ri < rows.length; ri++) {
@@ -1060,7 +1060,7 @@ export function extractBandList(items, recipe) {
         continue;
       }
       const bareTxt = txt.replace(/\s+/g, "").toLowerCase();
-      const bareAnchor = (recipe.startAfter ?? "").replace(/\s+/g, "").toLowerCase();
+      const bareAnchor = (extraction.startAfter ?? "").replace(/\s+/g, "").toLowerCase();
       if (bareTxt.includes("1d100") || (bareAnchor && bareTxt.includes(bareAnchor))) continue;
       if (started) break;
       continue;
@@ -1279,10 +1279,10 @@ function takeActionCost(window, spec) {
 
 /**
  * One `take` micro-pattern applied to a lowercased text window: the figure the
- * named take reads from it, or undefined. A `proseValues` recipe and a seat-side
+ * named take reads from it, or undefined. A `proseValues` extraction and a seat-side
  * scan that reads the same kind of figure (the executor's `defenseScan`) share it.
  */
-export function takeProse(window, take, spec = {}, recipe = null) {
+export function takeProse(window, take, spec = {}, extraction = null) {
   const num = (s) => Number(s.replace(/,/g, ""));
   switch (take) {
     case "levelLadder":
@@ -1359,7 +1359,7 @@ export function takeProse(window, take, spec = {}, recipe = null) {
       return sizes.length ? sizes : undefined;
     }
     case "nounList": {
-      // The nouns of one comma-separated list, cut at the recipe's `until`; a window lacking the cut reads nothing.
+      // The nouns of one comma-separated list, cut at the extraction's `until`; a window lacking the cut reads nothing.
       const cut = spec.until ? new RegExp(spec.until).exec(window) : null;
       if (spec.until && !cut) return undefined;
       const head = cut ? window.slice(0, cut.index) : window;
@@ -1494,7 +1494,7 @@ export function takeProse(window, take, spec = {}, recipe = null) {
       return m ? m[1] : undefined;
     }
     default:
-      return rowTake(window, take, spec, recipe);
+      return rowTake(window, take, spec, extraction);
   }
 }
 
@@ -1563,8 +1563,8 @@ function sectionRunsOn(its, section) {
 
 /**
  * Where `find` (a phrase), `findRe` (a pattern, for a phrase that carries a
- * word the page sets and the recipe does not name) or `findKey` (the `printKey`
- * of one word, so the recipe holds the word's key and never the word) first
+ * word the page sets and the extraction does not name) or `findKey` (the `printKey`
+ * of one word, so the extraction holds the word's key and never the word) first
  * stands in `text` at or after its `occurrence`th place: `{idx, len}`, or null.
  */
 function findIn(text, v) {
@@ -1590,7 +1590,7 @@ const PASSAGE_MAX = 1500;
 /**
  * `take: "passage"`: the text from a value's anchor to its bound, in the page's
  * own case and with its whitespace collapsed. The anchor opens the passage. The
- * bound is the anchor of another value of the recipe (`untilKey`), for a run of
+ * bound is the anchor of another value of the extraction (`untilKey`), for a run of
  * paragraphs each opening on its own term, or a count of sentences
  * (`sentences`), for the last of a run or a lone one; a sentence ends at a stop
  * before a capital, a quote or the end of the text. Nothing is read when the
@@ -1633,11 +1633,11 @@ function takePassage(v, at, cased, stop) {
  *
  * A value with `findKey` in place of `find` is anchored on a word named by its
  * `printKey`; with `take: "anchor"` it reads that word as printed, so the
- * recipe holds a key and the page supplies the word.
+ * extraction holds a key and the page supplies the word.
  *
  * A value with `take: "patronym"` names no phrase: it reads the whole
  * section's text (`takePatronym`). With `runOn: true` on the value and the
- * following page's items in `recipe.runOn`, a section that is still open at the
+ * following page's items in `extraction.runOn`, a section that is still open at the
  * foot of its page (`sectionRunsOn`) also reads that page's runs up to its
  * first heading, so a paragraph the print breaks across the page is read whole.
  *
@@ -1646,32 +1646,32 @@ function takePassage(v, at, cased, stop) {
  * phrase around the figure anchors it and the figure is the capture.
  *
  * A value with `take: "passage"` reads the page's words from its anchor to its
- * bound (`takePassage`), and the recipe's `exclude` boxes keep a table set
+ * bound (`takePassage`), and the extraction's `exclude` boxes keep a table set
  * between two halves of a paragraph out of the flow.
  *
- * A recipe with `rowsFrom` reads one paragraph per row instead of one flat
+ * An extraction with `rowsFrom` reads one paragraph per row instead of one flat
  * object, and takes `span`, the pages of its span (`prose-rows.mjs`).
  */
-export function extractProseValues(items, recipe) {
-  if (recipe.rowsFrom) return extractProseRows(recipe.span ?? [items], recipe, { extractGridRows, extractProseValues, slugLabel, tidyRowName });
-  const split = recipe.colSplit ?? 300;
-  const { xMin = 20, xMax = 600 } = recipe.column ?? {};
+export function extractProseValues(items, extraction) {
+  if (extraction.rowsFrom) return extractProseRows(extraction.span ?? [items], extraction, { extractGridRows, extractProseValues, slugLabel, tidyRowName });
+  const split = extraction.colSplit ?? 300;
+  const { xMin = 20, xMax = 600 } = extraction.column ?? {};
   // `exclude`: boxes `{xMin, xMax, yMin, yMax}` whose runs are left out of the
   // flow, so a table set between two halves of a paragraph does not read as part of it.
   const inside = (i, b) => i.x >= (b.xMin ?? -Infinity) && i.x <= (b.xMax ?? Infinity) && i.y >= (b.yMin ?? -Infinity) && i.y <= (b.yMax ?? Infinity);
   const readingOrder = (pageItems) => pageItems
-    .filter((i) => i.x >= xMin && i.x < xMax && i.y >= (recipe.yMin ?? 55) && i.y <= (recipe.yMax ?? 765) && !(recipe.exclude ?? []).some((b) => inside(i, b)))
+    .filter((i) => i.x >= xMin && i.x < xMax && i.y >= (extraction.yMin ?? 55) && i.y <= (extraction.yMax ?? 765) && !(extraction.exclude ?? []).some((b) => inside(i, b)))
     .sort((a, b) => ((a.x < split ? 0 : 1) - (b.x < split ? 0 : 1)) || (a.y - b.y) || (a.x - b.x));
   const flat = (runs) => runs.map((i) => i.str).join(" ").replace(/\s+/g, " ");
   let its = readingOrder(items);
   let tail = [];
-  if (recipe.section) {
-    if (recipe.runOn && sectionRunsOn(its, recipe.section)) {
-      const later = readingOrder(recipe.runOn);
-      const stop = later.findIndex((it) => it.h >= recipe.section.headH);
+  if (extraction.section) {
+    if (extraction.runOn && sectionRunsOn(its, extraction.section)) {
+      const later = readingOrder(extraction.runOn);
+      const stop = later.findIndex((it) => it.h >= extraction.section.headH);
       tail = later.slice(0, stop < 0 ? undefined : stop);
     }
-    its = sectionRuns(its, recipe.section);
+    its = sectionRuns(its, extraction.section);
   }
   const printed = flat(its);
   const text = printed.toLowerCase();
@@ -1682,7 +1682,7 @@ export function extractProseValues(items, recipe) {
   const runOnPrinted = flat([...its, ...tail]);
   const runOnCased = runOnPrinted.length === runOnPrinted.toLowerCase().length ? runOnPrinted : runOnPrinted.toLowerCase();
   const out = {};
-  for (const v of recipe.values) {
+  for (const v of extraction.values) {
     if (v.take === "patronym") {
       const got = takePatronym(v.runOn ? runOnCased : cased);
       if (got) out[v.key] = got;
@@ -1693,7 +1693,7 @@ export function extractProseValues(items, recipe) {
     const { idx, len } = found;
     // `take: "anchor"`: the matched word itself, as the page prints it, with the
     // punctuation either side of it dropped. A word named by `findKey` is read
-    // this way, so a label arrives from the Judge's page and never from a recipe.
+    // this way, so a label arrives from the Judge's page and never from an extraction.
     if (v.take === "anchor") {
       const word = cased.slice(idx, idx + len).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
       if (word) out[v.key] = word;
@@ -1702,13 +1702,13 @@ export function extractProseValues(items, recipe) {
     // `take: "passage"`: the page's own words from the anchor to where the
     // value's bound falls (`takePassage`).
     if (v.take === "passage") {
-      const stopSpec = v.untilKey ? recipe.values.find((o) => o.key === v.untilKey) : null;
+      const stopSpec = v.untilKey ? extraction.values.find((o) => o.key === v.untilKey) : null;
       const got = takePassage(v, found, cased.length === text.length ? cased : text, stopSpec ? findIn(text, stopSpec) : null);
       if (got) out[v.key] = got;
       continue;
     }
     // `take: "printed"` with `group`: that capture as the page spells it, for a
-    // name the recipe must not hold. Read from the page's own case at the
+    // name the extraction must not hold. Read from the page's own case at the
     // match, when the lowercased text indexes alike.
     if (v.take === "printed") {
       const at = new RegExp(v.findRe, "iy");
@@ -1723,7 +1723,7 @@ export function extractProseValues(items, recipe) {
     // `runins` is read from the page's own case; every other take reads the
     // lowercased window.
     const casedWindow = captured ?? (v.before ? cased.slice(Math.max(0, idx - span), idx) : cased.slice(idx + len, idx + len + span));
-    let val = v.take === "runins" ? takeRunins(casedWindow.trim()) : takeProse(window, v.take ?? "int", v, recipe);
+    let val = v.take === "runins" ? takeRunins(casedWindow.trim()) : takeProse(window, v.take ?? "int", v, extraction);
     if (v.before && captured === null && val !== undefined) {
       // before-windows want the LAST match, not the first
       let last;
@@ -1750,7 +1750,7 @@ export function extractProseValues(items, recipe) {
  * `indentTree`: every row of a printed taxonomy, with its depth taken from
  * how far the cell is indented.
  *
- * This shape names nothing: the recipe carries only geometry — where the
+ * This shape names nothing: the extraction carries only geometry — where the
  * region starts, which x-bands hold which column, and the indent step that
  * turns a cell's x into its place in the tree. What the rows SAY is read from
  * the reader's own book.
@@ -1763,17 +1763,17 @@ export function extractProseValues(items, recipe) {
  *
  * @returns {{rows: {depth: number, parent: number|null, …columns}[]}}
  */
-export function extractIndentTree(items, recipe) {
-  const { baseX = 0, step = 36, bodyMaxH = 10, yMin = 0, yMax = Infinity } = recipe;
+export function extractIndentTree(items, extraction) {
+  const { baseX = 0, step = 36, bodyMaxH = 10, yMin = 0, yMax = Infinity } = extraction;
   const body = items.filter((it) => it.h < bodyMaxH && it.y >= yMin && it.y <= yMax);
-  const rows = rowsByY(body, recipe.rowTol ?? 3);
+  const rows = rowsByY(body, extraction.rowTol ?? 3);
   const out = [];
   // One open ancestor per depth, so a row's parent is whatever last stood one
   // step to its left — which is what an indent MEANS on a printed tree.
   const openAt = [];
   for (const r of rows) {
     const cells = {};
-    for (const col of recipe.columns ?? []) {
+    for (const col of extraction.columns ?? []) {
       const text = r.items
         .filter((it) => it.x >= col.xMin && it.x <= col.xMax)
         .map((it) => it.str)
@@ -1797,32 +1797,32 @@ const SHAPES = { indentTree: extractIndentTree, gridRows: extractGridRows, pairs
 
 /**
  * Shape the raw keyed extraction into the ruledata table's JSON, per
- * `recipe.emit`: `{container:"rows", keyField}` → `{rows:[{<keyField>, …}]}`
+ * `extraction.emit`: `{container:"rows", keyField}` → `{rows:[{<keyField>, …}]}`
  * (each spec key becomes a row); `{wrap:"byMarketClass"}` → `{byMarketClass:
  * <keyed>}`; absent → the keyed object as-is.
  */
-export function extractTable(items, recipe) {
-  const fn = SHAPES[recipe.shape];
-  if (!fn) throw new Error(`table-extract: unknown shape "${recipe.shape}"`);
-  const raw = fn(items, recipe);
-  if (recipe.emit?.container) {
-    const kf = recipe.emit.keyField;
-    return { [recipe.emit.container]: recipe.rows.map((s) => (kf ? { [kf]: s.key, ...raw[s.key] } : raw[s.key])) };
+export function extractTable(items, extraction) {
+  const fn = SHAPES[extraction.shape];
+  if (!fn) throw new Error(`table-extract: unknown shape "${extraction.shape}"`);
+  const raw = fn(items, extraction);
+  if (extraction.emit?.container) {
+    const kf = extraction.emit.keyField;
+    return { [extraction.emit.container]: extraction.rows.map((s) => (kf ? { [kf]: s.key, ...raw[s.key] } : raw[s.key])) };
   }
-  if (recipe.emit?.wrap) return { [recipe.emit.wrap]: raw };
-  if (recipe.emit?.path) {
+  if (extraction.emit?.wrap) return { [extraction.emit.wrap]: raw };
+  if (extraction.emit?.path) {
     // Nest the keyed result at a path, deep-merging any static structure
     // (module labels etc. — structure, never book values).
     let out = raw;
-    for (const key of [...recipe.emit.path].reverse()) out = { [key]: out };
+    for (const key of [...extraction.emit.path].reverse()) out = { [key]: out };
     const merge = (a, b) => {
       for (const [k, v] of Object.entries(b)) a[k] = v && typeof v === "object" && !Array.isArray(v) ? merge(a[k] ?? {}, v) : v;
       return a;
     };
-    return recipe.emit.merge ? merge(out, recipe.emit.merge) : out;
+    return extraction.emit.merge ? merge(out, extraction.emit.merge) : out;
   }
-  if (recipe.emit?.wrapCulture) {
-    const { cultureId, ...meta } = recipe.emit.wrapCulture;
+  if (extraction.emit?.wrapCulture) {
+    const { cultureId, ...meta } = extraction.emit.wrapCulture;
     return { list: { [cultureId]: { ...meta, ...raw } } };
   }
   return raw;

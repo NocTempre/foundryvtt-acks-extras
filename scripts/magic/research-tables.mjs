@@ -1,7 +1,7 @@
 /**
  * The research, ritual and sacrifice tables, read: one reader per imported
  * table, each turning the raw cells the importer stored (the `magicResearch`
- * document, RR ch. 8 and ch. 2; `importer/books/rr/table-recipes-research.mjs`) into
+ * document, RR ch. 8 and ch. 2; `importer/books/rr/table-extractions-research.mjs`) into
  * plain values. Pure: it imports the tables registry and nothing of Foundry,
  * and every reader takes its lookups as an argument, so a test or a consumer
  * supplies its own.

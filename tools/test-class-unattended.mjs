@@ -196,7 +196,7 @@ await test("electDamageBonus refuses a second election, a fixed-scope class, an 
 });
 
 await test("the import passes unattended to importSheet and the hand import never does", () => {
-  const importer = readFileSync(new URL("../scripts/importer/cookbook/actor-import.mjs", import.meta.url), "utf8");
+  const importer = readFileSync(new URL("../scripts/importer/importing/actor-import.mjs", import.meta.url), "utf8");
   const call = /await importSheet\(\{([^}]*)\}\)/.exec(importer);
   assert.ok(call, "importCharacter calls importSheet");
   assert.match(call[1], /\bunattended: true\b/);

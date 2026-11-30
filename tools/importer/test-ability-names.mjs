@@ -8,7 +8,7 @@
  * test-cookbook-coherence.
  */
 import assert from "node:assert";
-import { abilitySurfaceIndex, bindAbility, languageGrantPatch, loadCookbook, preferredId, rebracket, refForPrintedName, tokenizeProfs } from "../../scripts/importer/cookbook.mjs";
+import { abilitySurfaceIndex, bindAbility, languageGrantPatch, loadCookbook, preferredId, rebracket, refForPrintedName, tokenizeProfs } from "../../scripts/importer/importing.mjs";
 import { printKey } from "../../scripts/importer/printed-name.mjs";
 
 let pass = 0;

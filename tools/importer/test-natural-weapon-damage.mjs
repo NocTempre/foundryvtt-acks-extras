@@ -15,7 +15,7 @@
  */
 import assert from "node:assert/strict";
 import { extractTable } from "../../scripts/importer/table-extract.mjs";
-import { TABLE_RECIPES } from "../../scripts/importer/table-recipes.mjs";
+import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
 import { mapPairs } from "../../scripts/importer/stats-map.mjs";
 import { extraordinaryEdges, naturalWeaponDamageMap, NATURAL_DOC } from "../../scripts/monsters/natural-weapons.mjs";
 import { NATURAL_WEAPONS } from "../../scripts/lib/vocab.mjs";
@@ -29,32 +29,32 @@ const check = (label, cond) => {
 
 const FIRE_ICON = String.fromCodePoint(0xe906);
 const run = (str, x, y, w = str.length * 5) => ({ str, x, y, w, h: 9 });
-const RECIPES = TABLE_RECIPES.monsters.tables;
+const EXTRACTIONS = TABLE_EXTRACTIONS.monsters.tables;
 
 /* --- the read, on invented runs ---------------------------------------------- */
 {
   // A label split by a drop-cap, a cell split likewise, and a legend below the
   // grid that repeats a type word and must not be read.
-  const recipe = RECIPES.naturalWeaponDamage;
+  const extraction = EXTRACTIONS.naturalWeaponDamage;
   const runs = [
     run("damage type", 50, 368), run("natural weapon", 124, 368),
     run("c", 49, 381, 5), run("old", 55, 381), run("z", 124, 381, 5), run("ork, blip", 129, 381),
     run("Fire", 49, 392), run("Qux", 124, 392),
     run("Cold", 49, 440), run("legend cell", 124, 440),
   ];
-  const out = extractTable(runs, recipe);
+  const out = extractTable(runs, extraction);
   check("a row is read for each type the page prints and no other", Object.keys(out).join() === "cold,fire");
   check("a cell is the list of words, a split initial rejoined", JSON.stringify(out.cold) === '{"weapons":["zork","blip"]}' && JSON.stringify(out.fire) === '{"weapons":["qux"]}');
   check("the legend below the grid is not read", !JSON.stringify(out).includes("legend"));
 }
 {
-  const recipe = { ...RECIPES.extraordinaryRule, column: { xMin: 20, xMax: 600 } };
+  const extraction = { ...EXTRACTIONS.extraordinaryRule, column: { xMin: 20, xMax: 600 } };
   const lines = [
     "Rules for the sorting of damage by origin:",
     "If a beast is an animal with more than 7+2 HD and of gigantic size or larger,",
     "its attacks are marked. If a beast is a golem, ghoul, or vermin with more than 6 HD, they are too.",
   ];
-  const out = extractTable(lines.map((str, i) => run(str, 100, 100 + i * 12)), recipe);
+  const out = extractTable(lines.map((str, i) => run(str, 100, 100 + i * 12)), extraction);
   check("a hit-dice edge reads its count and its bonus", JSON.stringify(out.animalHd) === '{"count":7,"bonus":2}');
   check("a hit-dice edge with no bonus reads a bonus of none", JSON.stringify(out.otherHd) === '{"count":6,"bonus":0}');
   check("the size edge reads the category word the anchor leads to", out.animalSize === "gigantic");

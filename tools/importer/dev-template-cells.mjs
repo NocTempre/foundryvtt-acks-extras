@@ -23,7 +23,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { openBook, pageItems } from "../../scripts/importer/extract.mjs";
 import { executeEntry } from "../../scripts/importer/executor.mjs";
-import { parseEquipment, nameForms, liftBookSpells, liftCompanions } from "../../scripts/importer/cookbook.mjs";
+import { parseEquipment, nameForms, liftBookSpells, liftCompanions } from "../../scripts/importer/importing.mjs";
 import { extractWeaponsFromDoc } from "../../scripts/importer/weapon-tables.mjs";
 import { extractArmorFromDoc } from "../../scripts/importer/armor-tables.mjs";
 import { extractPriceRowsFromDoc, priceKey } from "../../scripts/importer/gear-prices.mjs";

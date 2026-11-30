@@ -74,9 +74,9 @@ What is not built. Rulings are [DECISIONS.md](DECISIONS.md).
   silver to the defence stage. It needs the ammunition chosen before the card
   is stamped. Architect first.
 - **The scavenged damage floor.** The passage that prints the scavenged grids
-  (RR p. 160) also prints a floor on a weapon's damage. No recipe reads it and
+  (RR p. 160) also prints a floor on a weapon's damage. No extraction reads it and
   no code applies it: a stacked damage penalty is written as rolled. It wants a
-  value in the `scavengedCaps` recipe and a clamp in `toItemUpdates`.
+  value in the `scavengedCaps` extraction and a clamp in `toItemUpdates`.
 - **The `SLAYER` effect domain is declared but not read.** `EFFECT_DOMAINS.SLAYER`
   (`scripts/equipment/constants.mjs`) is a seam for a future situational
   roll-time consumer (e.g. Goblin-/Vermin-Slaying); nothing in
@@ -107,7 +107,7 @@ What is not built. Rulings are [DECISIONS.md](DECISIONS.md).
   set itself ships on the building session's call that it is procedure
   ([DECISIONS.md](DECISIONS.md), "2026-11-14 — A named item's bonus categories
   are procedure, and their labels name fields"); the owner has not ruled. If
-  it is a table of options, it wants an importer recipe and a registered
+  it is a table of options, it wants an importer extraction and a registered
   table, with `toItemUpdates` reading which field each category writes.
 - **A core `system.encumbrance.mod` would let a wrapper go.**
   `roll-wrap.mjs` `onComputeEncumbrance` corrects the stored encumbrance after

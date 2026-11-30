@@ -1,18 +1,18 @@
 /**
  * The followers import: the raw class grid, troop pages and companion sentence
- * the recipes read, and the four engine tables `followers-binding.mjs`
+ * the extractions read, and the four engine tables `followers-binding.mjs`
  * assembles from them for the follower roll.
  *
  * Every class, heading, stronghold and figure here is INVENTED, shaped like a
- * page without being any page's; no value is read off a book. The recipes run
- * through the real extractor on invented runs set at the recipes' own column
+ * page without being any page's; no value is read off a book. The extractions run
+ * through the real extractor on invented runs set at the extractions' own column
  * positions, so the geometry under test is the shipped one.
  */
 import assert from "node:assert";
 import { extractTable } from "../../scripts/importer/table-extract.mjs";
 import * as services from "../../scripts/lib/services.mjs";
 import { PRIORITY, getDoc, registerTable, resetTables } from "../../scripts/lib/tables.mjs";
-import { TABLE_RECIPES } from "../../scripts/importer/table-recipes.mjs";
+import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
 import { SIMPLE_BINDINGS } from "../../scripts/importer/tables-phases.mjs";
 import {
   FOLLOWERS_DOC_ID, PRODUCES, TROOP_PAGES, applyFollowersImport, assembleCompanionLevel, assembleFollowerLoyalty,
@@ -165,13 +165,13 @@ eq("the troop pages alone assemble the groups", Object.keys(assembleFollowersTab
 eq("the sentence alone assembles the bands", Object.keys(assembleFollowersTables({ companionProse: raw.companionProse }).engine), ["companionLevel"]);
 eq("nothing read, nothing assembled", assembleFollowersTables({}), { engine: {}, unread: [] });
 
-/* ------------------------------ the recipes on invented runs ------------------------------ */
+/* ------------------------------ the extractions on invented runs ------------------------------ */
 
-const recipes = TABLE_RECIPES.followers;
-check("the recipes are the Revised Rulebook's, stamped by the merge", Object.values(recipes.tables).every((t) => t.book === "rr"));
-check("the document's pages name the arrival and platoon page and the troop pages", /334-335; RR 336-337/.test(recipes.source.pages));
-eq("every raw table the binding reads is a recipe", [...new Set(Object.values(PRODUCES[FOLLOWERS_DOC_ID]).flat())].filter((key) => !recipes.tables[key]), []);
-eq("the troop pages are the recipes' own", TROOP_PAGES.every((key) => recipes.tables[key]?.shape === "gridRows"), true);
+const extractions = TABLE_EXTRACTIONS.followers;
+check("the extractions are the Revised Rulebook's, stamped by the merge", Object.values(extractions.tables).every((t) => t.book === "rr"));
+check("the document's pages name the arrival and platoon page and the troop pages", /334-335; RR 336-337/.test(extractions.source.pages));
+eq("every raw table the binding reads is an extraction", [...new Set(Object.values(PRODUCES[FOLLOWERS_DOC_ID]).flat())].filter((key) => !extractions.tables[key]), []);
+eq("the troop pages are the extractions' own", TROOP_PAGES.every((key) => extractions.tables[key]?.shape === "gridRows"), true);
 
 const run = (x, y, str, w = str.length * 4) => ({ x, y, str, w, h: 9 });
 const gridRead = extractTable(
@@ -181,9 +181,9 @@ const gridRead = extractTable(
     run(248, 264, "th"), run(49, 270, "Rumbler"), run(145, 270, "Round Hut", 40), run(190, 270, "3,000gp", 28), run(212, 270, "5d6 × 10 0", 34), run(254, 270, "level troops", 50), run(341, 270, "None"),
     run(231, 276, "st"), run(247, 276, "rd"), run(212, 282, "1d6 1", 22), run(236, 282, "– 3", 14), run(253, 282, "level rumblers", 56),
   ],
-  recipes.tables.classGrid,
+  extractions.tables.classGrid,
 );
-eq("the grid recipe keys each row by its label and reads three cells", Object.keys(gridRead), ["quillard", "rumbler"]);
+eq("the grid extraction keys each row by its label and reads three cells", Object.keys(gridRead), ["quillard", "rumbler"]);
 eq("the stronghold cell holds the name and the value from its lines", parseStronghold(gridRead.quillard.stronghold), { stronghold: "Mossy Keep", value: 9000 });
 eq("the Gained cell reads through the parser", parseGained(gridRead.rumbler.gained, "Rumbler").grants, [{ kind: "troops", formula: "(5d6)*10", level: 0 }, { kind: "companions", formula: "1d6", levelDie: true }]);
 
@@ -195,13 +195,13 @@ const troopRead = extractTable(
     run(66, 141, "26-100"), run(114, 141, "Pikemen (pike)"),
     run(10, 150, "n"),
   ],
-  recipes.tables.troopTypesA,
+  extractions.tables.troopTypesA,
 );
 eq("a troop page reads a heading as a row with no cell and a band as a label and a type",
   assembleTroopTypeTables({ troopTypesA: troopRead }).tables, { troops1: [{ min: 1, max: 25, type: "Tossers (sling)" }, { min: 26, max: 100, type: "Pikemen (pike)" }] });
 const secondRead = extractTable(
   [run(88, 84, "header"), run(76, 108, "Rumblers"), run(95, 120, "01-100"), run(141, 120, "Clubmen"), run(72, 327, "prose below the table")],
-  recipes.tables.troopTypesB,
+  extractions.tables.troopTypesB,
 );
 eq("the second page's origin is its own and the prose under the table is fenced off", assembleTroopTypeTables({ troopTypesA: {}, troopTypesB: secondRead }).tables, { troops1: [{ min: 1, max: 100, type: "Clubmen" }] });
 

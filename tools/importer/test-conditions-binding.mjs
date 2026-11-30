@@ -17,7 +17,7 @@ import {
   SHARED_HEADING, FACTOR_SLOTS, DIE_SLOTS, EDGE_SLOTS,
 } from "../../scripts/importer/conditions-binding.mjs";
 import { CONDITION_SLOTS, CONDITIONS_DOC, CONDITIONS_TABLE } from "../../scripts/lib/conditions.mjs";
-import { TABLE_RECIPES } from "../../scripts/importer/table-recipes.mjs";
+import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
 
 let pass = 0;
 const check = (label, cond) => {
@@ -177,23 +177,23 @@ eq("a per-cause penalty is negative", signs.restrained.perCause, -3);
 eq("a bonus to AC against one kind of attack is positive", signs.defending.melee, 6);
 eq("a marked figure with no wording of its own keeps its mark", [signs["cover-waist-high"].blast, signs["cover-chest-high"].against], [7, -9]);
 
-/* ----------------------- the recipes and the map ----------------------- */
+/* ----------------------- the extractions and the map ----------------------- */
 
 check("the document id is the lib's", CONDITIONS_DOC_ID === CONDITIONS_DOC);
-const recipe = TABLE_RECIPES[CONDITIONS_DOC_ID];
-check("a recipe document exists", !!recipe);
+const extraction = TABLE_EXTRACTIONS[CONDITIONS_DOC_ID];
+check("an extraction document exists", !!extraction);
 const produced = PRODUCES[CONDITIONS_DOC_ID][CONDITIONS_TABLE];
 eq("the producer map names the one engine table", Object.keys(PRODUCES[CONDITIONS_DOC_ID]), [CONDITIONS_TABLE]);
-eq("every raw table named is a recipe", produced.filter((id) => !(id in recipe.tables)), []);
-eq("every recipe table is named by the map", Object.keys(recipe.tables).filter((id) => !produced.includes(id)), []);
+eq("every raw table named is an extraction", produced.filter((id) => !(id in extraction.tables)), []);
+eq("every extraction table is named by the map", Object.keys(extraction.tables).filter((id) => !produced.includes(id)), []);
 
-const windowKeys = new Set(Object.values(recipe.tables).flatMap((t) => t.values.map((v) => v.key)));
+const windowKeys = new Set(Object.values(extraction.tables).flatMap((t) => t.values.map((v) => v.key)));
 const wanted = Object.entries(CONDITION_SLOTS).flatMap(([c, slots]) => slots.map((s) => rawKey(SHARED_HEADING[c] ?? c, s)));
-eq("every slot the assembler reads has a window in a recipe", [...new Set(wanted)].filter((k) => !windowKeys.has(k)), []);
-eq("every window a recipe takes is read by the assembler", [...windowKeys].filter((k) => !wanted.includes(k)), []);
+eq("every slot the assembler reads has a window in an extraction", [...new Set(wanted)].filter((k) => !windowKeys.has(k)), []);
+eq("every window an extraction takes is read by the assembler", [...windowKeys].filter((k) => !wanted.includes(k)), []);
 eq(
-  "the Defend recipe reads one window for each slot of the one Defend row",
-  recipe.tables.defendProse.values.map((v) => v.key).sort(),
+  "the Defend extraction reads one window for each slot of the one Defend row",
+  extraction.tables.defendProse.values.map((v) => v.key).sort(),
   CONDITION_SLOTS.defending.map((slot) => rawKey("defending", slot)).sort(),
 );
 eq(
@@ -207,7 +207,7 @@ eq(
   { melee: 61, thrown: 23, missile: 37, blast: 41 },
 );
 
-for (const [id, table] of Object.entries(recipe.tables)) {
+for (const [id, table] of Object.entries(extraction.tables)) {
   check(`${id}: a prose-values table on a cited page`, table.shape === "proseValues" && table.printedPage > 0 && !!table.locate);
   for (const v of table.values) {
     check(`${id}.${v.key}: takes a window`, v.take === "window");

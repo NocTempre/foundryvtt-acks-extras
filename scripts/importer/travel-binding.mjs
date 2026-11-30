@@ -4,7 +4,7 @@
  * keep the page's own grouping; this step fans the terrain groups out to the
  * terrain keys, splits the road cell into its two rates, strips the throw
  * markers, and reads the two navigation bonuses out of one sentence —
- * judgments the recipes must not make and the reader must not repeat. No
+ * judgments the extractions must not make and the reader must not repeat. No
  * value ships: everything is read from the seat's own book.
  */
 import { MODULE_ID } from "./constants.mjs";
@@ -201,7 +201,7 @@ export function assembleExpedition(raw = {}) {
  * invented cells.
  *
  * `roads`: one printed rate fans to the three kinds, and the earth row alone
- * carries `ineffectiveIf: ["raining"]` (ch. 6 prose). A recipe that sets
+ * carries `ineffectiveIf: ["raining"]` (ch. 6 prose). An extraction that sets
  * `roads` replaces this whole table, as the registry merges per table.
  */
 export function assembleTravelTables(raw = {}) {

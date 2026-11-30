@@ -20,7 +20,7 @@ import { hasSelectionProvider, matchSelectionKey, nameWithSelections, selectionO
 import { registerTable, unregisterTable, resetTables, expectedTables, PRIORITY } from "../scripts/lib/tables.mjs";
 import * as services from "../scripts/lib/services.mjs";
 import { WEAPON_CATEGORY } from "../scripts/equipment/config.mjs";
-import { TABLE_RECIPES } from "../scripts/importer/table-recipes.mjs";
+import { TABLE_EXTRACTIONS } from "../scripts/importer/table-extractions.mjs";
 
 let pass = 0;
 const check = (label, cond) => {
@@ -190,13 +190,13 @@ eq("nothing read, nothing assembled", assembleWeaponLists({}, TOKENS), {});
 /* ------------------------------ wiring ------------------------------ */
 
 eq("the binding answers for lib's lists document", WEAPON_LISTS_DOC_ID, WEAPON_LISTS_DOC);
-eq("every list table lib declares is produced, from a raw table the recipes read", Object.keys(PRODUCES[WEAPON_LISTS_DOC]).sort(), [...WEAPON_LIST_TABLES].sort());
+eq("every list table lib declares is produced, from a raw table the extractions read", Object.keys(PRODUCES[WEAPON_LISTS_DOC]).sort(), [...WEAPON_LIST_TABLES].sort());
 check(
-  "each raw table a list is read from is a recipe of the prose document",
-  Object.values(PRODUCES[WEAPON_LISTS_DOC]).flat().every((id) => !!TABLE_RECIPES[WEAPON_PROSE_DOC_ID].tables[id]),
+  "each raw table a list is read from is an extraction of the prose document",
+  Object.values(PRODUCES[WEAPON_LISTS_DOC]).flat().every((id) => !!TABLE_EXTRACTIONS[WEAPON_PROSE_DOC_ID].tables[id]),
 );
-const windowKeys = (id) => TABLE_RECIPES[WEAPON_PROSE_DOC_ID].tables[id].values.map((v) => v.key);
-eq("the recipes read the windows the binding parses", {
+const windowKeys = (id) => TABLE_EXTRACTIONS[WEAPON_PROSE_DOC_ID].tables[id].values.map((v) => v.key);
+eq("the extractions read the windows the binding parses", {
   options: [windowKeys("martialProse"), windowKeys("narrowProse")],
   levels: windowKeys("selectionProse"),
   list: windowKeys("focusProse"),
@@ -205,7 +205,7 @@ eq("the recipes read the windows the binding parses", {
   throwables: windowKeys("throwableProse"),
 }, { options: [["options"], ["options"]], levels: ["levels"], list: ["list"], first: ["entries"], second: ["entries"], throwables: ["oil", "holyWater", "torch"] });
 eq("the options are read from the martial and the selection windows", PRODUCES[WEAPON_LISTS_DOC].options, ["martialProse", "selectionProse"]);
-check("every window is a window take", Object.values(TABLE_RECIPES[WEAPON_PROSE_DOC_ID].tables).every((t) => t.values.every((v) => v.take === "window")));
+check("every window is a window take", Object.values(TABLE_EXTRACTIONS[WEAPON_PROSE_DOC_ID].tables).every((t) => t.values.every((v) => v.take === "window")));
 check("lib declares the tables it reads", expectedTables().some((e) => e.docId === WEAPON_LISTS_DOC && e.tableIds.join() === WEAPON_LIST_TABLES.join()));
 check("no import service, nothing assembled", (await applyWeaponListsImport()).assembled.length === 0);
 

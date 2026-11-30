@@ -1,5 +1,5 @@
 /**
- * Cookbook compiler — the OFFLINE smart side (see docs/importer/RECIPES.md stage 4,
+ * Cookbook compiler — the OFFLINE smart side (see docs/importer/PIPELINE.md stage 4,
  * docs/importer/COOKBOOK.md for the output schema). Resolves every register entry
  * against the LOCAL reference PDFs into explicit, geometry-addressed
  * instructions the dumb executor replays: claim boxes, paragraph breaks,
@@ -27,7 +27,7 @@ import { runsIn, joinRuns, attackModel, readPerUnit } from "../../scripts/import
 import { rowsByY, slugLabel } from "../../scripts/importer/table-extract.mjs";
 import { REGISTRY, citeFor, fingerprintWarning } from "../../scripts/importer/books.mjs";
 import { BOOK_CODE } from "../../scripts/importer/books/index.mjs";
-import { SCENE_LINK_KIND, SCENE_ZONE_KIND, ZONE_FIGURES, placementHolding, recipeContext, recipeProblems, zoneProblems } from "../../scripts/importer/scene-binding.mjs";
+import { SCENE_LINK_KIND, SCENE_ZONE_KIND, ZONE_FIGURES, placementHolding, extractionContext, extractionProblems, zoneProblems } from "../../scripts/importer/scene-binding.mjs";
 import { wallsWarnings } from "../../scripts/importer/wall-trace.mjs";
 import { caseCarriesNothing, itemKey, opensWithNumber, printKey } from "../../scripts/importer/printed-name.mjs";
 import { LABELLED_FIELDS, citeLabel } from "../../scripts/importer/condition-labels.mjs";
@@ -695,7 +695,7 @@ function withFixes(instr, pd, dropSet, stripMap) {
   }
   // How many leading characters of a run belong to the heading rather than the
   // prose. Ships as a COUNT, not the text — the characters live in the reader's
-  // book, and the recipe only says how many of them to skip.
+  // book, and the extraction only says how many of them to skip.
   if (stripMap?.size) {
     const strip = {};
     runs.forEach((r, i) => {
@@ -853,7 +853,7 @@ const camel = (s) =>
     .map((w, i) => (i ? cap(w.toLowerCase()) : w.toLowerCase())).join("");
 
 /**
- * Recipe specs with each neutral label (a condition, a restriction, a
+ * Extraction specs with each neutral label (a condition, a restriction, a
  * consequence) carrying the entry's page reference, so the reader of the
  * Mechanics tab can open the page it stands for. Any other value is left as is.
  */
@@ -871,7 +871,7 @@ function citeSpecs(specs, cite) {
 /* -------------------------------------------- */
 
 async function compileMonster(doc, entry, kindRow, glyphChars) {
-  // Per-entry ASSISTS (docs/importer/RECIPES.md): chef-authored one-off directions the
+  // Per-entry ASSISTS (docs/importer/PIPELINE.md): chef-authored one-off directions the
   // compiler honors before its own heuristics. Supported: anchor (exact
   // display text), statPage, spoilsPage, noSpoils, noArt, artSelect, platePage, descStopHeading,
   // columns, proseColumn, labelAliases, pageColumns, continuation.
@@ -4489,35 +4489,35 @@ const AX_COMPILERS = {
 
 /**
  * kind.scene — a printed map stood up as a play surface. The row IS the
- * recipe: every figure in it is geometry over one page, authored offline, and
+ * extraction: every figure in it is geometry over one page, authored offline, and
  * passes through unchanged, less its authoring note. What the compiler adds is
  * the ANCHOR — the placement of the image the crop is cut from, read off this
  * printing — which a seat's copy is checked against before anything is built,
  * the way a heading's `expect` guards a text entry.
  *
- * It runs after the book's other entries, because a recipe names places,
+ * It runs after the book's other entries, because an extraction names places,
  * quarters and lists by id and is only sound over the ones that compiled: a
  * place that was dropped, a place drawn over the wrong quarter, or a band that
  * is no row of its list fails here rather than at a Judge's table.
  */
 async function compileScene(doc, entry, compiled) {
   const page = entry.pages[0];
-  const { note: _note, ...recipe } = entry.scene ?? {};
-  if (recipe.walls && typeof recipe.walls === "object") {
-    const { note: _wallsNote, ...walls } = recipe.walls;
-    recipe.walls = walls;
+  const { note: _note, ...extraction } = entry.scene ?? {};
+  if (extraction.walls && typeof extraction.walls === "object") {
+    const { note: _wallsNote, ...walls } = extraction.walls;
+    extraction.walls = walls;
   }
-  const problems = recipeProblems(recipe, recipeContext(compiled));
-  if (problems.length) throw new Error(`scene recipe: ${problems.join("; ")}`);
-  for (const advice of wallsWarnings(recipe.walls, recipe)) warn(`${entry.id}: scene recipe ${advice}`);
-  const placement = placementHolding(await pageArtPlacements(doc, page), recipe.crop);
+  const problems = extractionProblems(extraction, extractionContext(compiled));
+  if (problems.length) throw new Error(`scene extraction: ${problems.join("; ")}`);
+  for (const advice of wallsWarnings(extraction.walls, extraction)) warn(`${entry.id}: scene extraction ${advice}`);
+  const placement = placementHolding(await pageArtPlacements(doc, page), extraction.crop);
   if (!placement) throw new Error(`no image on p.${page} holds the crop`);
-  // `grid`, when the recipe has one, rides through `recipe` unchanged.
-  return { kind: entry.kind, name: entry.name, cite: citeFor(entry.book, page), pages: entry.pages, scene: { page, placement, ...recipe } };
+  // `grid`, when the extraction has one, rides through `extraction` unchanged.
+  return { kind: entry.kind, name: entry.name, cite: citeFor(entry.book, page), pages: entry.pages, scene: { page, placement, ...extraction } };
 }
 
 /**
- * kind.sceneZone — one book's encounter rule laid over a scene recipe, which
+ * kind.sceneZone — one book's encounter rule laid over a scene extraction, which
  * may be another book's. The outline, the scene, table and place ids and the cadence
  * pass through, less the authoring note; each box over a printed figure
  * becomes a value instruction (`ZONE_FIGURES` says which field and pattern,
@@ -4530,7 +4530,7 @@ async function compileScene(doc, entry, compiled) {
  */
 async function compileSceneZone(doc, entry, compiled) {
   const { note: _note, ...zone } = entry.zone ?? {};
-  const problems = zoneProblems(zone, recipeContext(compiled));
+  const problems = zoneProblems(zone, extractionContext(compiled));
   if (problems.length) throw new Error(`scene zone: ${problems.join("; ")}`);
   const fields = {};
   for (const { at, field, pattern } of ZONE_FIGURES) {
@@ -4551,10 +4551,10 @@ async function compileSceneZone(doc, entry, compiled) {
 }
 
 /**
- * kind.sceneLink — a way between boxes on two or more scene recipes, which may
+ * kind.sceneLink — a way between boxes on two or more scene extractions, which may
  * be other books'. Geometry and ids only, so it passes through less its
  * authoring notes; the lint checks it against every scene row, and the
- * coherence test against every compiled recipe.
+ * coherence test against every compiled extraction.
  */
 function compileSceneLink(entry) {
   const { note: _note, ends = [], ...link } = entry.link ?? {};
@@ -4851,7 +4851,7 @@ async function compileClass(doc, entry, kindRow) {
       // the title and the first band, and on a table whose rows print four
       // points apart those lines fold together — the Barbarian's "Weapon
       // Proficiencies" heading arrives welded to the first weapon list under
-      // it. Where the page defeats the search, the recipe gives the geometry
+      // it. Where the page defeats the search, the extraction gives the geometry
       // instead of a better guess.
       const colDefs = (t.cols ?? DEFAULT_COLS[t.kind]).map((c) => ({
         ...c,
@@ -5979,7 +5979,7 @@ async function compileDefinition(doc, entry, kindRow, siblings = []) {
   // whose lower half is a table has more vertical gutters than it has prose
   // columns, and the detector cannot tell which is which — so a run-in entry
   // whose text spans the full width gets shredded along a table's gutter. The
-  // recipe knows the page; this lets it say so, without changing detection for
+  // extraction knows the page; this lets it say so, without changing detection for
   // every other entry printed on the same page.
   const cols = assists.columns ?? defColumns(pd);
   // The run-ins of the OTHER entries printed on this page: where each of them
@@ -6808,7 +6808,7 @@ async function compileDefinition(doc, entry, kindRow, siblings = []) {
   // its own (a companion pointing at a monster entry, a reroll's keep rule).
   // These ship STRUCTURE only — type, refs, mode, stacking. Any NUMBER they
   // carry is a `from.pattern` locator resolved against the seat's own prose, so
-  // the recipe can be as convoluted as it likes without holding a value.
+  // the extraction can be as convoluted as it likes without holding a value.
   // A neutral label (a condition, a restriction, a consequence) carries the
   // entry's page reference, so the reader of the Mechanics tab can open the
   // page it stands for; the page's own words arrive through the field's
@@ -6817,7 +6817,7 @@ async function compileDefinition(doc, entry, kindRow, siblings = []) {
   const cited = (specs) => citeSpecs(specs, cite);
   if (entry.effects?.length) fields.effects = { op: "effects", specs: cited(entry.effects) };
   // `assists.effectsFrames`: boxes on the anchor's page whose text the effects
-  // recipe's locators read beside the description — a bonus table set under
+  // extraction's locators read beside the description — a bonus table set under
   // the block, which is not the entry's prose and stays out of it. The
   // executor reads them with the `text` op and drops them from the result.
   if (entry.effects?.length && assists.effectsFrames?.length) {
@@ -6825,7 +6825,7 @@ async function compileDefinition(doc, entry, kindRow, siblings = []) {
   }
 
   // A VARIATION's numbers, by the same route and the same frozen op: what a
-  // masterwork blade costs and what it moves are page values, so the recipe
+  // masterwork blade costs and what it moves are page values, so the extraction
   // ships the locator and the field it fills and never the number. Reusing
   // `effects` rather than minting an op is deliberate — the instruction set is
   // frozen per schema version, and the materializer already does exactly this
@@ -6839,10 +6839,10 @@ async function compileDefinition(doc, entry, kindRow, siblings = []) {
   // difference MOVES, these are what the thing IS. Both ship locators only.
   if (entry.values?.length) fields.values = { op: "effects", specs: entry.values };
 
-  // Chef-authored ROLL recipes. The recipe ships how MANY rolls the entry has
+  // Chef-authored ROLL extractions. The extraction ships how MANY rolls the entry has
   // and where each one's parts live; the label, the target and every ladder
   // step materialize from the reader's own book. Present means the chef read
-  // this entry, so the recipe replaces the generic scan entirely.
+  // this entry, so the extraction replaces the generic scan entirely.
   if (entry.rolls?.length) fields.rolls = { op: "rolls", specs: cited(entry.rolls) };
 
   metaCandidates(entry.id, entry, bodyText);
@@ -6861,7 +6861,7 @@ async function compileDefinition(doc, entry, kindRow, siblings = []) {
     pages: entry.pages,
     // Classification facts are AUTHORED, never inferred from the page here.
     // A pattern over body text is a scan, and scans locate rather than
-    // conclude (docs/importer/RECIPES.md, "The audit gate"): `metaCandidates` reports
+    // conclude (docs/importer/PIPELINE.md, "The audit gate"): `metaCandidates` reports
     // what the text suggests so a chef can read the entry and author the
     // flag, and reports the inverse too. Only the register's own meta ships.
     meta: { ...(entry.meta ?? {}) },
@@ -6913,7 +6913,7 @@ function parseCount(tok) {
  *
  * These patterns never write into the compiled meta: a book-wide regex
  * standing in for a per-entry read is the anti-pattern this pipeline exists to
- * prevent (docs/importer/RECIPES.md, "Never generalize a fix across
+ * prevent (docs/importer/PIPELINE.md, "Never generalize a fix across
  * entries"). A matched sentence can state a per-rank PROGRESSION, and
  * flattening it to `repeatable: true` would make that mechanic invisible
  * (RR p113). A conclusion the chef never drew must not look like one they did.
@@ -7528,7 +7528,7 @@ async function main() {
 
   // Pass 2: an alias is its OWN ability, not a redirect. The books list a name
   // whose rules text is printed under another entry — so it gets a real entry
-  // and the recipe carries a pre-baked pointer to WHERE that text lives. The
+  // and the extraction carries a pre-baked pointer to WHERE that text lives. The
   // pointer is page coordinates, not the passage: safe to ship, useless without
   // the book. Because the effect scan reads whatever prose the pointer yields,
   // the alias materializes the same mechanics without restating any of them.

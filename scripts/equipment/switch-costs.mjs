@@ -3,7 +3,7 @@
  * What each step of changing the weapons in hand costs in actions (RR p. 294).
  *
  * The steps are procedure; what each costs is printed, so it is the Judge's
- * import (the `equipment` ruledata table `weaponSwitch`, read by the recipe of
+ * import (the `equipment` ruledata table `weaponSwitch`, read by the extraction of
  * that name). A figure is one of the two `ACCESS_COSTS` ids, `action` or
  * `free`, and is null for a step nothing read: no import, a read that decided
  * nothing, or a step the page prints no cost for. Nothing answers in a missing

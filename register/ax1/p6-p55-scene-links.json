@@ -8,7 +8,7 @@
     "link": {
       "mode": "teleport",
       "ends": [
-        { "scene": "ax1.regionMap", "box": { "x0": 280, "x1": 298.9, "y0": 385.7, "y1": 413.7 }, "place": "ax1.fort", "note": "Inside the fort's hex, around the centre the recipe places the fort at." },
+        { "scene": "ax1.regionMap", "box": { "x0": 280, "x1": 298.9, "y0": 385.7, "y1": 413.7 }, "place": "ax1.fort", "note": "Inside the fort's hex, around the centre the extraction places the fort at." },
         { "scene": "ax1.fortMap", "box": { "x0": 230, "x1": 254, "y0": 441, "y1": 463 }, "place": "ax1.fort", "note": "Where the road leaves the plan's south edge." }
       ],
       "note": "The region and the fort's plan, both ways. The region's end asks first, as every end on a region map does."
@@ -23,7 +23,7 @@
     "link": {
       "mode": "teleport",
       "ends": [
-        { "scene": "ax1.regionMap", "box": { "x0": 329.2, "x1": 348.1, "y0": 300.4, "y1": 328.4 }, "place": "ax1.l1", "note": "Inside the hex the recipe places the first level at." },
+        { "scene": "ax1.regionMap", "box": { "x0": 329.2, "x1": 348.1, "y0": 300.4, "y1": 328.4 }, "place": "ax1.l1", "note": "Inside the hex the extraction places the first level at." },
         { "scene": "ax1.level1Map", "box": { "x0": 305.49, "x1": 332.46, "y0": 742.28, "y1": 755.78 }, "place": "ax1.l1", "note": "The two cells of the plan's bottom row below key 1, the open ground outside." }
       ],
       "note": "The region and the first level's plan, both ways."

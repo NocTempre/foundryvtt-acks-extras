@@ -10,7 +10,7 @@
  * merchandise key, first through the Judge's own merchandise `aliases`, then
  * through the default map below. A column neither resolves is reported, never
  * dropped and never priced. The runtime half (claiming and writing actors)
- * lives in `cookbook.mjs` (`cookbookImportMarketProfiles`).
+ * lives in `importing.mjs` (`cookbookImportMarketProfiles`).
  */
 import { MODULE_ID } from "./constants.mjs";
 import { LOCATION_TYPE } from "../location/constants.mjs";

@@ -1,8 +1,8 @@
 /**
- * LOCAL-ONLY: class-builder recipes read from the real JJ PDF. Skips without
+ * LOCAL-ONLY: class-builder extractions read from the real JJ PDF. Skips without
  * the ref lib.
  *
- * Asserts the SHAPE of what the recipes read and that independent reads of the
+ * Asserts the SHAPE of what the extractions read and that independent reads of the
  * same book agree with each other: ladders are whole and ordered, grids are
  * the same length, the assembler carries each raw read through unchanged, and
  * a build paragraph's stated cost equals the sum of its parts priced off the
@@ -14,7 +14,7 @@ import assert from "node:assert";
 import fs from "node:fs";
 import { openBook, pageItems } from "../../scripts/importer/extract.mjs";
 import { extractTable, findPage } from "../../scripts/importer/table-extract.mjs";
-import { TABLE_RECIPES } from "../../scripts/importer/table-recipes.mjs";
+import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
 import { assembleBuilderTables, buildRaceWords, matchBuildClass, parseBuild, parseSavesMap, parseSavesPrecedence } from "../../scripts/importer/builder-binding.mjs";
 import { FILES, referenceComplete } from "./reference-lib.mjs";
 
@@ -27,27 +27,27 @@ if (!referenceComplete()) {
 
 const { doc } = await openBook(fs.readFileSync(FILES.jj));
 const readPage = (p) => pageItems(doc, p);
-const recipes = TABLE_RECIPES["acks.classBuilder"].tables;
+const extractions = TABLE_EXTRACTIONS["acks.classBuilder"].tables;
 
 const raw = {};
-for (const [tableId, recipe] of Object.entries(recipes)) {
-  if (recipe.valueBlocks) {
+for (const [tableId, extraction] of Object.entries(extractions)) {
+  if (extraction.valueBlocks) {
     const out = {};
-    for (const block of recipe.valueBlocks) {
-      const found = await findPage({ ...block, book: recipe.book, searchRadius: 4 }, doc.numPages, readPage);
+    for (const block of extraction.valueBlocks) {
+      const found = await findPage({ ...block, book: extraction.book, searchRadius: 4 }, doc.numPages, readPage);
       if (!found) continue;
-      const got = extractTable(found.items, { ...recipe, valueBlocks: null, emit: null, values: block.values, column: block.column ?? recipe.column, yMax: block.yMax ?? recipe.yMax });
+      const got = extractTable(found.items, { ...extraction, valueBlocks: null, emit: null, values: block.values, column: block.column ?? extraction.column, yMax: block.yMax ?? extraction.yMax });
       if (Object.keys(got).length) out[block.id] = got;
     }
     raw[tableId] = out;
     continue;
   }
-  const found = await findPage({ ...recipe, searchRadius: 4 }, doc.numPages, readPage);
+  const found = await findPage({ ...extraction, searchRadius: 4 }, doc.numPages, readPage);
   if (!found) {
     raw[tableId] = null;
     continue;
   }
-  raw[tableId] = extractTable(found.items, recipe);
+  raw[tableId] = extractTable(found.items, extraction);
 }
 
 let pass = 0;
@@ -64,7 +64,7 @@ const increasing = (xs) => xs.every((x, i) => i === 0 || x > xs[i - 1]);
 /** The rung values run 0, 1, 2 … with no gap. */
 const contiguousFromZero = (vals) => vals.every((v, i) => v === i);
 
-check("every recipe table was found on a page", Object.keys(recipes).every((id) => raw[id] != null));
+check("every extraction table was found on a page", Object.keys(extractions).every((id) => raw[id] != null));
 
 /* --------------- raw reads: shape and agreement --------------- */
 
@@ -198,7 +198,7 @@ const rrClasses = Object.entries(CLASSES)
   .map(([id, e]) => ({ id, name: e.name, hash: e.fields?.name?.hash ?? null, race: e.meta?.race ?? null }));
 const runins = Object.values(raw.builds).flatMap((b) => b.runins ?? []);
 const matched = runins.map((r) => ({ ...r, cls: matchBuildClass(r.label, rrClasses) }));
-check("both build pages are read, as run-in paragraphs with text", keys(raw.builds).length === recipes.builds.valueBlocks.length && runins.every((r) => r.label && r.text.length > 0));
+check("both build pages are read, as run-in paragraphs with text", keys(raw.builds).length === extractions.builds.valueBlocks.length && runins.every((r) => r.label && r.text.length > 0));
 check("one build paragraph is read per class the rulebook ships, each matching a different class", runins.length === rrClasses.length && matched.every((r) => r.cls) && new Set(matched.map((r) => r.cls.id)).size === rrClasses.length);
 const raceWords = buildRaceWords(asm.races, matched.map((r) => ({ label: r.label, race: r.cls?.race })));
 check("every race is named by at least one word a build paragraph can use", RACE_KEYS.every((k) => Object.values(raceWords).includes(k)));

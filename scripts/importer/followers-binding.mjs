@@ -2,7 +2,7 @@
  * Followers assembly: the raw RR pp. 334-337 reads → the four engine tables
  * the follower roll reads (`henchmen/rules/followers.mjs`).
  *
- * The recipes (`books/rr/table-recipes-followers.mjs`, document `followers`)
+ * The extractions (`books/rr/table-extractions-followers.mjs`, document `followers`)
  * read the class grid's cells, each troop page's label and type columns, and
  * the companion level sentence as printed. This binding turns them into
  * tables, reading structure and never naming a row:
@@ -29,7 +29,7 @@ import * as services from "../lib/services.mjs";
 import { getLayer, PRIORITY } from "../lib/tables.mjs";
 import { assembledDoc } from "./produces.mjs";
 
-/** The raw document the recipes read into; the engine tables join it. */
+/** The raw document the extractions read into; the engine tables join it. */
 export const FOLLOWERS_DOC_ID = "followers";
 
 /** The engine tables this binding assembles, each with the raw tables it is read from. */

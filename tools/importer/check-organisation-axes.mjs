@@ -1,7 +1,7 @@
 /**
  * LOCAL-ONLY: the beastman organisation axes built from this machine's own
  * Monstrous Manual through the importer's path. The six organisation tables
- * (`TABLE_RECIPES.monsters`) are read from the book and registered as the world
+ * (`TABLE_EXTRACTIONS.monsters`) are read from the book and registered as the world
  * would hold them, the family's variants are the cookbook's, `organisationAxes`
  * mints the axes onto them, and for every breed and every troop row, and every
  * breed and every trait row, the engine resolves a generation (`chooseAxes`
@@ -22,8 +22,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { openBook, pageItems } from "../../scripts/importer/extract.mjs";
 import { extractTable, slugLabel } from "../../scripts/importer/table-extract.mjs";
-import { extractPlain, locatePageNumber, recipeLocates, recipePages } from "../../scripts/importer/tables-binding.mjs";
-import { TABLE_RECIPES } from "../../scripts/importer/table-recipes.mjs";
+import { extractPlain, locatePageNumber, extractionLocates, extractionPages } from "../../scripts/importer/tables-binding.mjs";
+import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
 import { overviewIsLore } from "../../scripts/importer/leader-roles.mjs";
 import { organisationAxes } from "../../scripts/importer/organisation-axes.mjs";
 import { applyGeneratedOrganisation, importedOrganisation, GEAR_AXIS, TRAIT_AXIS, TROOP_AXIS } from "../../scripts/monsters/organisation.mjs";
@@ -43,32 +43,32 @@ const { doc } = await openBook(fs.readFileSync(FILES.mm), { book: "mm" });
 const NAMES = ["beastmanVillage", "beastmanLeaders", "beastmanSpecialTroops", "beastmanTraits", "beastmanTroopRules", "beastmanTraitRules", "beastmanEquipment", "beastmanOrganisation"];
 
 /** One table read from the book the way the import reads it. */
-async function read(recipe) {
-  if (recipe.valueBlocks) {
+async function read(extraction) {
+  if (extraction.valueBlocks) {
     const out = {};
-    for (const { id, args } of recipeLocates(recipe)) {
+    for (const { id, args } of extractionLocates(extraction)) {
       const page = await locatePageNumber(doc, args);
       if (page == null) continue;
-      const block = recipe.valueBlocks.find((b) => b.id === id);
+      const block = extraction.valueBlocks.find((b) => b.id === id);
       const { items } = await pageItems(doc, page);
       const runOn = block.values.some((v) => v.runOn) && page < doc.numPages ? (await pageItems(doc, page + 1)).items : undefined;
-      out[id] = extractTable(items, { ...recipe, valueBlocks: null, emit: null, values: block.values, column: block.column ?? recipe.column, yMin: block.yMin ?? recipe.yMin, yMax: block.yMax ?? recipe.yMax, section: block.section, runOn });
+      out[id] = extractTable(items, { ...extraction, valueBlocks: null, emit: null, values: block.values, column: block.column ?? extraction.column, yMin: block.yMin ?? extraction.yMin, yMax: block.yMax ?? extraction.yMax, section: block.section, runOn });
     }
     return out;
   }
-  const page = await locatePageNumber(doc, recipe);
+  const page = await locatePageNumber(doc, extraction);
   if (page == null) return null;
   const span = [(await pageItems(doc, page)).items];
-  for (let k = 1; k < recipePages(recipe) && page + k <= doc.numPages; k++) span.push((await pageItems(doc, page + k)).items);
-  return extractPlain(recipePages(recipe) > 1 ? span : span[0], recipe);
+  for (let k = 1; k < extractionPages(extraction) && page + k <= doc.numPages; k++) span.push((await pageItems(doc, page + k)).items);
+  return extractPlain(extractionPages(extraction) > 1 ? span : span[0], extraction);
 }
 
 const tables = {};
 let failed = false;
 for (const name of NAMES) {
-  const recipe = TABLE_RECIPES.monsters?.tables?.[name];
+  const extraction = TABLE_EXTRACTIONS.monsters?.tables?.[name];
   try {
-    tables[name] = recipe ? await read(recipe) : null;
+    tables[name] = extraction ? await read(extraction) : null;
   } catch {
     tables[name] = null;
   }

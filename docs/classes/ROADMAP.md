@@ -23,7 +23,7 @@ value ladders it reads (`builder-binding.mjs`), so the human-bodied race has no
 document to carry a power at all.
 
 Two carriers: (1) a `maximumLevel` modifier target, read from the power's own
-imported text through the ability effect scan or a register recipe, summed by
+imported text through the ability effect scan or a register extraction, summed by
 the builder from the rung powers (and from `builder.powers`, which would give the
 custom power the same effect for free); (2) a Judge-editable adjustment field on
 the race rung, filled by a `proseValues` read of the power text. Either needs a
@@ -52,7 +52,7 @@ side effect of whatever comes next.
 - **Points/ritual/ceremonial gnosis consumers** — the pool schedules and the
   strip already carry non-vancian kinds, and the gnostic classes name a
   level-cap ladder; their spend/refresh rules arrive with their books'
-  recipes (HFH ceremonial; By This Axe's invocation throw is magic's `gnosis`
+  extractions (HFH ceremonial; By This Axe's invocation throw is magic's `gnosis`
   procedure).
 - **Builder cookbook, the rest of it** — still importer-side work: the
   halfling race (JJ p302); the people races' attribute floors and their
@@ -156,7 +156,7 @@ materializer awaits the bundle but not the documents it links).
 
 ## Printed dice and floors still held in source
 
-Found by the T-0512 lang sweep; each needs a recipe or a ruling, none is
+Found by the T-0512 lang sweep; each needs an extraction or a ruling, none is
 built.
 
 - **The class-level-cap walk's literal points.** `tools/live/classes-level-cap.mjs`

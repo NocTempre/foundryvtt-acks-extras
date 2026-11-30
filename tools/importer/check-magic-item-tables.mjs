@@ -13,7 +13,7 @@
  * reads plausibly short. The committed tests feed the assembler invented cells,
  * so nothing offline reads the real page.
  *
- * Reads every `magicItemTables` recipe, assembles them as the importer does
+ * Reads every `magicItemTables` extraction, assembles them as the importer does
  * and fails on:
  *   - a list the assembler refuses (its bands do not tile from 1 with no gap or
  *     overlap, or a tail group's inner bands do not), or one that ends on no
@@ -33,7 +33,7 @@
  * written here.
  *
  * The Treasure Tome side assembles the document as an import with that book
- * open does: each recipe's `over` page from the Tome, the Tome's own tables
+ * open does: each extraction's `over` page from the Tome, the Tome's own tables
  * (`books/tt`) from the Tome, every other table from the Journal, then places
  * the Tome's lists by the binding's own rule. It fails on the same faults and
  * also where the Tome's arms grids name other settings than the Journal's, end
@@ -52,17 +52,17 @@
  *
  * Requires the LOCAL Judges Journal, so it SKIPS (exit 0) where it is absent,
  * CI included; the Treasure Tome side is skipped where that book is absent.
- * Output names recipe keys, bands and columns, never a cell's text.
+ * Output names extraction keys, bands and columns, never a cell's text.
  *
  * Usage: node tools/importer/check-magic-item-tables.mjs   (also via `npm run validate`)
  */
 import fs from "node:fs";
 import { openBook, pageItems } from "../../scripts/importer/extract.mjs";
 import { extractTable } from "../../scripts/importer/table-extract.mjs";
-import { TABLE_RECIPES } from "../../scripts/importer/table-recipes.mjs";
+import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
 import { locatePageNumber } from "../../scripts/importer/tables-binding.mjs";
 import { printKey } from "../../scripts/importer/printed-name.mjs";
-import { MAGIC_ITEM_RECIPES } from "../../scripts/importer/table-recipes-magic-items.mjs";
+import { MAGIC_ITEM_EXTRACTIONS } from "../../scripts/importer/table-extractions-magic-items.mjs";
 import { BOOK_CODE } from "../../scripts/importer/books/index.mjs";
 import { ARMS_RAW_KEYS, SETTING_COLUMNS, assembleNested, declarationsOf, magicItemPlacement } from "../../scripts/importer/magic-item-binding.mjs";
 import { FILES } from "./reference-lib.mjs";
@@ -80,8 +80,8 @@ const PROSE = new Set(["text", "content", "cues"]);
 const faults = [];
 const fail = (where, why) => faults.push(`${where}: ${why}`);
 
-const sharedRecipes = MAGIC_ITEM_RECIPES.tables;
-const allRecipes = TABLE_RECIPES.magicItemTables.tables;
+const sharedExtractions = MAGIC_ITEM_EXTRACTIONS.tables;
+const allExtractions = TABLE_EXTRACTIONS.magicItemTables.tables;
 const books = { jj: (await openBook(fs.readFileSync(FILES.jj), { book: "jj" })).doc };
 const sides = ["jj"];
 if (fs.existsSync(FILES.tt)) {
@@ -126,21 +126,21 @@ const flat = (s) => String(s ?? "").replace(/\s+/g, " ").trim();
 
 /**
  * Reads and checks the document on one side. The Journal side reads every
- * shared recipe from the Journal; the Tome side reads a recipe's `over` page
+ * shared extraction from the Journal; the Tome side reads an extraction's `over` page
  * and the Tome's own tables from the Tome and the rest from the Journal, as an
  * import with both books open does, then places the Tome's lists.
  */
 async function checkSide(side) {
   const tome = side === "tt";
   const at = (where) => `${tome ? "[tt] " : ""}${where}`;
-  const recipes = tome ? allRecipes : sharedRecipes;
+  const extractions = tome ? allExtractions : sharedExtractions;
   const bookMap = tome ? BOOK_CODE : {};
   const raw = {};
-  for (const [key, recipe] of Object.entries(recipes)) {
-    const use = tome && recipe.over ? recipe.over : recipe;
+  for (const [key, extraction] of Object.entries(extractions)) {
+    const use = tome && extraction.over ? extraction.over : extraction;
     const page = await locatePageNumber(books[use.book], use);
     if (page == null) {
-      fail(at(key), "no page answers the recipe's locate");
+      fail(at(key), "no page answers the extraction's locate");
       continue;
     }
     raw[key] = extractTable(await itemsOf(use.book, page), use);

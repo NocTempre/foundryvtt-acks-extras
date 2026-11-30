@@ -1,6 +1,6 @@
 ---
 name: acks-printed-value
-description: Move a printed value out of acks-extras source and onto the importer — a figure off the page (a modifier, rate, price, band edge, ladder rung, day length) that code reads as a literal, a constant or a frozen table. Use when a session finds one, when a ROADMAP "printed values in code" row is picked up, when a comment claims a table is "not book data" and that needs checking, or when a feature needs a number only the book prints. Not for importing names, prose or whole entries (docs/importer/RECIPES.md), and not for looking a rule up (rules-lookup.md, shelf-extract).
+description: Move a printed value out of acks-extras source and onto the importer — a figure off the page (a modifier, rate, price, band edge, ladder rung, day length) that code reads as a literal, a constant or a frozen table. Use when a session finds one, when a ROADMAP "printed values in code" row is picked up, when a comment claims a table is "not book data" and that needs checking, or when a feature needs a number only the book prints. Not for importing names, prose or whole entries (docs/importer/PIPELINE.md), and not for looking a rule up (rules-lookup.md, shelf-extract).
 ---
 
 The rule is `.claude/rules/ip-doctrine.md`, "A printed value found in source is
@@ -31,14 +31,14 @@ it reaches that repo, where no route exists yet, is the owner's call.
 
 ## 2. Route by how the page prints it
 
-Every read is a recipe in `TABLE_RECIPES` (`scripts/importer/table-recipes.mjs`
+Every read is an extraction in `TABLE_EXTRACTIONS` (`scripts/importer/table-extractions.mjs`
 header) or a register `values` spec. Reuse the shape a sibling already reads
 the same kind of thing with; `table-extract.mjs` holds the cell patterns and
 the `take` kinds.
 
 | The page prints it as | Read it with | Model and test |
 | --- | --- | --- |
-| a 2d6 result column: bands of a roll, each naming an outcome | `proseValues`, `take: "bandEdges"` | the `monsterMorale`, `hirelingObedience` and `hiringOffer` recipes, read through `printedBands` (`scripts/influence/printed.mjs`); its cases in `tools/test-influence.mjs` |
+| a 2d6 result column: bands of a roll, each naming an outcome | `proseValues`, `take: "bandEdges"` | the `monsterMorale`, `hirelingObedience` and `hiringOffer` extractions, read through `printedBands` (`scripts/influence/printed.mjs`); its cases in `tools/test-influence.mjs` |
 | one figure inside a sentence | `proseValues` with the `take` for its shape (`signed`, `signedInt`, `wagePeriod`, `quantity`, …), read straight into the raw table | `baseLoyalty`, `apparentLevel`, `signingBonus`; `test-prose-values.mjs` |
 | several figures in sentences that only make sense assembled | `proseValues` windows (`take: "window"`) plus a binding that assembles the engine table and exports `PRODUCES` | `light-binding.mjs`, `voyages-binding.mjs`, `produces.mjs`; `tools/test-light-binding.mjs` |
 | cells in labelled rows and columns | `gridRows` | `tools/importer/test-grid-rows.mjs` |
@@ -49,7 +49,7 @@ the `take` kinds.
   none.
 - An engine table cites every page of the raw tables it reads
   (`produces.mjs` `assembledDoc`), so a figure on one page of a many-page raw
-  table gets a recipe of its own if its tooltip is to name that page.
+  table gets an extraction of its own if its tooltip is to name that page.
 - The read lands as a ruledata document in the layered registry
   (`scripts/lib/tables.mjs` header, `docs/lib/API.md` "`tables`"). The
   consumer declares every table it reads with `expectTables`, which
@@ -83,7 +83,7 @@ the `take` kinds.
      failure is correct. Such a case is deleted, or keeps its place with an
      INVENTED figure it registers; no case is added (`CLAUDE.md`, "Sizing the
      task").
-   - `test-recipe-pages.mjs` checks every recipe's folio on its own. It skips
+   - `test-extraction-pages.mjs` checks every extraction's folio on its own. It skips
      without the books and never asserts a value.
    - Where the WIKI-SNAPSHOT covers the book, the read is checked against it
      and the result quoted as counts.

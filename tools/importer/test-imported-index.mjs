@@ -19,7 +19,7 @@
  * pack a census left behind in a live world.
  */
 import assert from "node:assert";
-import { forgetImportedIndex, importedItemFor, importedActorFor, lineOf, bookOfCookbookId } from "../../scripts/importer/cookbook.mjs";
+import { forgetImportedIndex, importedItemFor, importedActorFor, lineOf, bookOfCookbookId } from "../../scripts/importer/importing.mjs";
 import { libraryPackLabel } from "../../scripts/lib/library.mjs";
 
 let pass = 0;
@@ -249,8 +249,8 @@ check("the shelves stayed as they were", minted === 0 && packs.length === 2);
 /* --- the uuid a linked row needs comes off the index, with no document loaded --- */
 
 {
-  const { importedItemUuid } = await import("../../scripts/importer/cookbook/target.mjs");
-  const { cookbookItemsProvider } = await import("../../scripts/importer/cookbook/magic-items.mjs");
+  const { importedItemUuid } = await import("../../scripts/importer/importing/target.mjs");
+  const { cookbookItemsProvider } = await import("../../scripts/importer/importing/magic-items.mjs");
   const { declareLibraryIndexFields } = await import("../../scripts/lib/library.mjs");
   const { shelfMock, sourceDoc } = await import("../lib-shelf-mock.mjs");
   globalThis.CONFIG = { Item: { compendiumIndexFields: [] } };

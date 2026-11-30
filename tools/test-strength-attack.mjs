@@ -1,6 +1,6 @@
 /**
  * The Strength modifier table a monster's natural attacks take (`strengthAttack`
- * of the `monsters` registry document): the recipe's read of a grid whose header
+ * of the `monsters` registry document): the extraction's read of a grid whose header
  * row is a row of its own, the bands parsed from that header, the band an
  * average falls in (an average between two bands is in the lower), and the
  * modifier a score and an average give.
@@ -13,7 +13,7 @@
  */
 import assert from "node:assert/strict";
 import { extractTable } from "../scripts/importer/table-extract.mjs";
-import { TABLE_RECIPES } from "../scripts/importer/table-recipes.mjs";
+import { TABLE_EXTRACTIONS } from "../scripts/importer/table-extractions.mjs";
 import { strengthAttackBonus, strengthBandFor, strengthBands, STRENGTH_DOC } from "../scripts/monsters/strength-attack.mjs";
 import { PRIORITY, registerTable, resetTables } from "../scripts/lib/tables.mjs";
 
@@ -26,9 +26,9 @@ const same = (label, a, b) => check(label, JSON.stringify(a) === JSON.stringify(
 
 const register = (tables, priority = PRIORITY.WORLD, pages = "XX 7") => registerTable({ id: STRENGTH_DOC, source: { pages }, tables }, { priority });
 
-/* --- the recipe, on invented runs --------------------------------------------- */
+/* --- the extraction, on invented runs --------------------------------------------- */
 {
-  const recipe = TABLE_RECIPES.monsters.tables.strengthAttack;
+  const extraction = TABLE_EXTRACTIONS.monsters.tables.strengthAttack;
   const run = (str, x, y, w = str.length * 5) => ({ str, x, y, w, h: 9 });
   // Two-line header cells centred on the header's own line, a score label
   // narrower than the header's, and prose below the grid's window.
@@ -40,7 +40,7 @@ const register = (tables, priority = PRIORITY.WORLD, pages = "XX 7") => register
     run("3", 95, 504), run("-1", 137, 504), run("−2", 175, 504), run("+3", 212, 504), run("-", 250, 504), run("6", 288, 504),
     run("Prose below the grid", 77, 700),
   ];
-  const out = extractTable(runs, recipe);
+  const out = extractTable(runs, extraction);
   same("the header row is a row of its own, its two-line cells joined", { col1: out.attribute.col1, col2: out.attribute.col2, col5: out.attribute.col5 }, { col1: "4 or less", col2: "5 – 9", col5: "31 or more" });
   check("the header row is marked, no score row is", out.attribute.header === true && !("header" in out["2"]));
   same("a score row is keyed by its own label", Object.keys(out).filter((k) => k !== "attribute"), ["2", "3"]);

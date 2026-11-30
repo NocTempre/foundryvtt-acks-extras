@@ -18,7 +18,7 @@ import {
 } from "../../scripts/importer/travel-binding.mjs";
 import { parseTargetPlus, parseThrowTarget } from "../../scripts/importer/binding-parse.mjs";
 import { EXPEDITION_KEYS, EXPEDITION_TABLE, TRAVEL_DOC } from "../../scripts/lib/movement-scales.mjs";
-import { TABLE_RECIPES } from "../../scripts/importer/table-recipes.mjs";
+import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
 
 let pass = 0;
 const check = (label, cond) => { assert.ok(cond, label); pass++; };
@@ -133,12 +133,12 @@ check("a wilderness scale that is not a positive number is dropped",
   && !("wildernessFactor" in assembleExpedition({ expeditionProse: { wildernessScale: "x" } })));
 check("nothing read assembles no expedition table", !(EXPEDITION_TABLE in assembleTravelTables({})));
 
-/* --- the recipes ---------------------------------------------------------- */
-const rows = TABLE_RECIPES.travel.tables.expeditionRows;
-const prose = TABLE_RECIPES.travel.tables.expeditionProse;
+/* --- the extractions ---------------------------------------------------------- */
+const rows = TABLE_EXTRACTIONS.travel.tables.expeditionRows;
+const prose = TABLE_EXTRACTIONS.travel.tables.expeditionProse;
 check("the grid's rows are claimed by position, so no printed speed sits in source",
   rows.rows.length === 12 && rows.rows.every((r) => r.unlabelled === true && !("labelRe" in r)));
-check("the grid names its page and the prose its own", rows.printedPage === prose.printedPage && TABLE_RECIPES.travel.source.pages.includes("272"));
+check("the grid names its page and the prose its own", rows.printedPage === prose.printedPage && TABLE_EXTRACTIONS.travel.source.pages.includes("272"));
 check("every prose window is an anchor with no figure in it", prose.values.every((v) => !/\d/.test(v.find)));
 
 console.log(`test-travel-tables: all ${pass} checks passed`);

@@ -7,9 +7,9 @@
  * is priced as the neighbour's; two quarters whose shared border stops sharing
  * its corners stop being adjacent. None of it shows in a green compile.
  *
- * The recipe checks are walked over an invented book, so a defect is named by
+ * The extraction checks are walked over an invented book, so a defect is named by
  * its own sentence and no printed page is needed. The foot of the file reads
- * the shipped AX3 recipe: it must hold over the entries compiled beside it,
+ * the shipped AX3 extraction: it must hold over the entries compiled beside it,
  * every place must stand in its own quarter once carried into scene pixels,
  * and every quarter must still touch a neighbour corner to corner.
  */
@@ -17,17 +17,17 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import {
-  SCENE_KIND, PLACE_TOKEN_SIZE, isSceneRecipe, sceneFrame, ringToScene, pointInRing, bandOfSection, formulaMax,
-  afterDarkShift, OPEN_REACH, placementMatches, placementHolding, recipeContext, recipeProblems, sceneData, districtRegionData,
+  SCENE_KIND, PLACE_TOKEN_SIZE, isSceneExtraction, sceneFrame, ringToScene, pointInRing, bandOfSection, formulaMax,
+  afterDarkShift, OPEN_REACH, placementMatches, placementHolding, extractionContext, extractionProblems, sceneData, districtRegionData,
   placeTokenAt, worldCopySource, turnMatrix, pictureKey, storeyCrops, storeyLevelId, cellScale,
-  SCENE_ZONE_KIND, isZoneRow, gridScale, recipeFeetPerPoint, offsetsInside, zoneProblems, zoneRegionData, coversCrop, inCropOf,
+  SCENE_ZONE_KIND, isZoneRow, gridScale, extractionFeetPerPoint, offsetsInside, zoneProblems, zoneRegionData, coversCrop, inCropOf,
   GRID_SCENE_PADDING, SCENE_LINK_KIND, isLinkRow, linkBoxOnFirstStorey, linkEndKey, linkRect, compassOf, spanOf, COMPASS, linkRegionData, LINK_ASK, linkQuestion,
 } from "../../scripts/importer/scene-binding.mjs";
 import { isWorldCopy } from "../../scripts/lib/library.mjs";
 import { readCountWord } from "../../scripts/importer/executor.mjs";
 import { MODULE_ID } from "../../scripts/importer/constants.mjs";
 import { SCENE_PART_FLAG } from "../../scripts/location/constants.mjs";
-import { cookbookSource } from "./cookbook-source.mjs";
+import { importingSource } from "./importing-source.mjs";
 
 let failed = 0;
 const check = (name, got, want) => {
@@ -123,7 +123,7 @@ ok("a printing that lays the map out elsewhere does not", !placementMatches(onPa
 ok("no anchor matches nothing", !placementMatches(onPage, null));
 ok("a page with no images matches nothing", !placementMatches([], { x: 0, y: 0, w: 1, h: 1 }));
 
-/* ---------------- the recipe checks, over an invented book ---------------- */
+/* ---------------- the extraction checks, over an invented book ---------------- */
 
 const book = {
   "zz.northOverview": { kind: "kind.location", meta: { group: "North Quarter — Overview" } },
@@ -134,7 +134,7 @@ const book = {
   "zz.streets": { kind: "kind.rolltable", meta: {}, fields: { rows: { paras: [{ section: "r01-50" }, { section: "r51-100" }] } } },
   "zz.northList": { kind: "kind.rolltable", meta: {}, fields: { rows: { paras: [{ section: "r1" }] } } },
 };
-const known = recipeContext(book);
+const known = extractionContext(book);
 check("a list's sections are read off its rows", known["zz.streets"].sections, ["r01-50", "r51-100"]);
 check("a place carries no sections", known["zz.well"].sections, undefined);
 
@@ -150,12 +150,12 @@ const sound = () => ({
   ],
   places: [{ id: "zz.well", at: [20, 20] }, { id: "zz.mill", at: [20, 80] }],
 });
-check("a sound recipe has nothing wrong with it", recipeProblems(sound(), known), []);
+check("a sound extraction has nothing wrong with it", extractionProblems(sound(), known), []);
 
 const broken = (change) => {
   const r = sound();
   change(r);
-  return recipeProblems(r, known);
+  return extractionProblems(r, known);
 };
 const says = (name, problems, fragment) => ok(name, problems.length === 1 && problems[0].includes(fragment), JSON.stringify(problems));
 
@@ -180,16 +180,16 @@ says("a place with half a position", broken((r) => { r.places[0].at = [20]; }), 
 says("a place off the picture", broken((r) => { r.places[0].at = [20, 140]; }), "outside the crop");
 says("a place drawn over its neighbour", broken((r) => { r.places[0].at = [20, 70]; }), "belongs to North Quarter and stands in South Quarter");
 ok("a place in the gap between quarters", broken((r) => { r.districts[1].outline = [0, 60, 100, 60, 100, 100, 0, 100]; r.places[0].at = [20, 55]; }).some((p) => p.includes("no quarter")));
-check("a recipe with no list and no places is still a map", recipeProblems({ crop: { x: 0, y: 0, w: 10, h: 10 }, feetPerPoint: 1 }, known), []);
+check("an extraction with no list and no places is still a map", extractionProblems({ crop: { x: 0, y: 0, w: 10, h: 10 }, feetPerPoint: 1 }, known), []);
 
-ok("a compiled row with a crop is a recipe", isSceneRecipe({ kind: SCENE_KIND, scene: sound() }));
-ok("a row of another kind is not", !isSceneRecipe({ kind: "kind.location", scene: sound() }));
-ok("a scene row with no crop is not", !isSceneRecipe({ kind: SCENE_KIND, scene: {} }));
+ok("a compiled row with a crop is an extraction", isSceneExtraction({ kind: SCENE_KIND, scene: sound() }));
+ok("a row of another kind is not", !isSceneExtraction({ kind: "kind.location", scene: sound() }));
+ok("a scene row with no crop is not", !isSceneExtraction({ kind: SCENE_KIND, scene: {} }));
 
 /* ---------------- what is written ---------------- */
 
 const data = sceneData({
-  id: "zz.map", book: "zz", name: "Map", recipe: sound(), src: "art/zz-map.webp",
+  id: "zz.map", book: "zz", name: "Map", extraction: sound(), src: "art/zz-map.webp",
   incidents: { tableUuid: "RollTable.abc", afterDark: 30, band: { from: 51, to: 100 } }, folderId: "f1",
   locationUuid: "Actor.city", level: { id: "lvl0", name: "Ground" },
   regions: [{ name: "North" }], tokens: [{ name: "Well", x: 1, y: 2 }, { name: "Mill", x: 3, y: 4, level: "stale" }],
@@ -204,17 +204,17 @@ check("the map says it is not the active scene, so core does not make it one", d
 check("the quarters ride in the same create", data.regions, [{ name: "North" }]);
 check("and so do the places, each put on the level the picture is on", data.tokens, [{ name: "Well", x: 1, y: 2, level: "lvl0" }, { name: "Mill", x: 3, y: 4, level: "lvl0" }]);
 check("the map is linked to its place from its first write", data.flags[MODULE_ID].location, "Actor.city");
-check("the scene answers to its recipe", data.flags[MODULE_ID].cookbook, { id: "zz.map", book: "zz", kind: SCENE_KIND });
+check("the scene answers to its extraction", data.flags[MODULE_ID].cookbook, { id: "zz.map", book: "zz", kind: SCENE_KIND });
 check("the settlement figures ride the battlemap flag", data.flags[MODULE_ID].battlemap, {
   calibrated: true, distance: 100, autoScale: false, mapSystem: "settlement", blockFeet: 120,
   incidents: { tableUuid: "RollTable.abc", afterDark: 30, bandFrom: 51, bandTo: 100 },
 });
-const bare = sceneData({ id: "zz.map", book: "zz", name: "Map", recipe: { ...sound(), blockFeet: undefined }, src: "a.webp" });
+const bare = sceneData({ id: "zz.map", book: "zz", name: "Map", extraction: { ...sound(), blockFeet: undefined }, src: "a.webp" });
 ok("a map with no place of its own carries no link", !("location" in bare.flags[MODULE_ID]));
 check("and core's own first level when it is told no other", [bare.levels[0]._id, bare.initialLevel, bare.regions, bare.tokens], ["defaultLevel0000", "defaultLevel0000", [], []]);
 check("a world without the list gets a map with no list on it", Object.keys(bare.flags[MODULE_ID].battlemap), ["calibrated", "distance", "autoScale", "mapSystem", "blockFeet"]);
 check("and no block it was not given", bare.flags[MODULE_ID].battlemap.blockFeet, null);
-const unshifted = sceneData({ id: "zz.map", book: "zz", name: "Map", recipe: sound(), src: "a.webp", incidents: { tableUuid: "RollTable.abc", afterDark: 0, band: null } });
+const unshifted = sceneData({ id: "zz.map", book: "zz", name: "Map", extraction: sound(), src: "a.webp", incidents: { tableUuid: "RollTable.abc", afterDark: 0, band: null } });
 check("a list with no addition and no band says so with nulls", unshifted.flags[MODULE_ID].battlemap.incidents, { tableUuid: "RollTable.abc", afterDark: null, bandFrom: null, bandTo: null });
 
 const frame = sceneFrame(sound());
@@ -303,7 +303,7 @@ ok("an import built from the system's own compendium is not", !isWorldCopy({ ...
 // looked up in. A copy found by the second takes the family's rebuild in place
 // of the library's document, which the first then never puts back.
 {
-  const src = cookbookSource();
+  const src = importingSource();
   const body = (name) => src.slice(src.indexOf(`async function ${name}(`), src.indexOf("\n}\n", src.indexOf(`async function ${name}(`)));
   ok("the held-id set leaves a library copy out", /!isWorldCopy\(d\)/.test(body("importedIdsOfType")));
   ok("the template lookup leaves a library copy out", /game\.actors\.filter\(\(a\) => a\.type === type && !isWorldCopy\(a\)\)/.test(body("importedActorsOfType")));
@@ -354,24 +354,24 @@ check("a changed page, crop, turn or scale is another picture", changed, []);
 
 // An invented region: a flat-topped hex 20 pt wide and 16 pt across its flats,
 // three miles to the cell, built on an 80 px Foundry cell.
-const hexRecipe = () => ({
+const hexExtraction = () => ({
   page: 4,
   crop: { x: 0, y: 0, w: 200, h: 100 },
   grid: { family: "hexCols", box: { w: 20, h: 16 }, centre: [50, 40], distance: 3, units: "mi", pixels: 80 },
   places: [{ id: "zz.siteOne", at: [60, 50] }],
 });
-const withGrid = (patch) => ({ ...hexRecipe(), grid: { ...hexRecipe().grid, ...patch } });
+const withGrid = (patch) => ({ ...hexExtraction(), grid: { ...hexExtraction().grid, ...patch } });
 
-const given = sceneFrame(hexRecipe(), { pixelsPerPoint: 5 });
+const given = sceneFrame(hexExtraction(), { pixelsPerPoint: 5 });
 check("a scale handed to the frame IS the scale", [given.scale, given.width, given.height, given.toScene(60, 50)], [5, 1000, 500, [300, 250]]);
-check("and the frame carries the recipe's cell size", given.gridPixels, 80);
-check("a recipe with no grid is built on the gridless cell", sceneFrame(sound()).gridPixels, 100);
+check("and the frame carries the extraction's cell size", given.gridPixels, 80);
+check("an extraction with no grid is built on the gridless cell", sceneFrame(sound()).gridPixels, 100);
 check("a grid with no cell size is too", sceneFrame(withGrid({ pixels: undefined }), { pixelsPerPoint: 1 }).gridPixels, 100);
-check("a grid recipe with no feetPerPoint takes it from its cell", recipeFeetPerPoint(hexRecipe()), (3 * 5280) / 16);
-check("a stated feetPerPoint wins over the grid's", recipeFeetPerPoint({ ...hexRecipe(), feetPerPoint: 7 }), 7);
-check("a recipe with neither has none", Number.isNaN(recipeFeetPerPoint({ crop: base.crop })), true);
+check("a grid extraction with no feetPerPoint takes it from its cell", extractionFeetPerPoint(hexExtraction()), (3 * 5280) / 16);
+check("a stated feetPerPoint wins over the grid's", extractionFeetPerPoint({ ...hexExtraction(), feetPerPoint: 7 }), 7);
+check("an extraction with neither has none", Number.isNaN(extractionFeetPerPoint({ crop: base.crop })), true);
 
-check("offline, a flat-topped cell is scaled across its height", gridScale(hexRecipe()), 80 / 16);
+check("offline, a flat-topped cell is scaled across its height", gridScale(hexExtraction()), 80 / 16);
 check("a pointy-topped cell across its width", gridScale(withGrid({ family: "hexRows" })), 80 / 20);
 check("a square across its width", gridScale(withGrid({ family: "square" })), 80 / 20);
 check("a grid with no cell size scales to the gridless cell", gridScale(withGrid({ pixels: undefined })), 100 / 16);
@@ -383,11 +383,11 @@ const colsProbe = { refW: 200 / Math.sqrt(3), refH: 100, refSize: 100 };
 const rowsProbe = { refW: 100, refH: 200 / Math.sqrt(3), refSize: 100 };
 check("a probe whose axes agree gives the across-flats axis — the offline answer", gridScale(withGrid({ box: { w: 18.5, h: 16 } }), colsProbe), 80 / 16);
 check("on a pointy-topped grid that is the width", gridScale(withGrid({ family: "hexRows", box: { w: 16, h: 18.5 } }), rowsProbe), 80 / 16);
-check("a probe whose axes disagree refuses the fit", gridScale(hexRecipe(), colsProbe), null);
+check("a probe whose axes disagree refuses the fit", gridScale(hexExtraction(), colsProbe), null);
 check("a square lattice ignores a probe", gridScale(withGrid({ family: "square" }), colsProbe), 80 / 20);
 
-const hexKey = pictureKey(hexRecipe());
-check("a grid's key is not the same recipe's key without one", hexKey === pictureKey({ ...hexRecipe(), grid: undefined }), false);
+const hexKey = pictureKey(hexExtraction());
+check("a grid's key is not the same extraction's key without one", hexKey === pictureKey({ ...hexExtraction(), grid: undefined }), false);
 const regridded = [
   withGrid({ family: "hexRows" }),
   withGrid({ even: true }),
@@ -400,13 +400,13 @@ const regridded = [
 check("a changed family, parity, box, centre or cell size is another picture", regridded, []);
 check("what a cell spans draws no other picture", pictureKey(withGrid({ distance: 6, units: "km" })), hexKey);
 
-const regionBook = recipeContext({
+const regionBook = extractionContext({
   "zz.siteOne": { kind: "kind.location", meta: { group: "Region — Sites" } },
   "zz.regionOverview": { kind: "kind.location", meta: { group: "Region — Overview" } },
 });
-check("a region site on a map with no quarters is placed, and needs no feetPerPoint", recipeProblems(hexRecipe(), regionBook), []);
-check("a map with no quarters checks no place against one", recipeProblems({ crop: { x: 0, y: 0, w: 100, h: 100 }, feetPerPoint: 1, places: [{ id: "zz.well", at: [5, 5] }] }, known), []);
-const gridBroken = (patch) => recipeProblems(withGrid(patch), regionBook);
+check("a region site on a map with no quarters is placed, and needs no feetPerPoint", extractionProblems(hexExtraction(), regionBook), []);
+check("a map with no quarters checks no place against one", extractionProblems({ crop: { x: 0, y: 0, w: 100, h: 100 }, feetPerPoint: 1, places: [{ id: "zz.well", at: [5, 5] }] }, known), []);
+const gridBroken = (patch) => extractionProblems(withGrid(patch), regionBook);
 says("a lattice the module does not know", gridBroken({ family: "hexagon" }), "grid.family");
 says("a parity that is a word", gridBroken({ even: "yes" }), "grid.even");
 says("a cell of no width", gridBroken({ box: { w: 0, h: 16 } }), "grid.box");
@@ -417,13 +417,13 @@ says("a cell that spans nothing", gridBroken({ distance: 0 }), "grid.distance");
 says("a unit the module cannot convert", gridBroken({ units: "leagues" }), "grid.units");
 says("a cell too small to draw", gridBroken({ pixels: 40 }), "grid.pixels");
 says("a cell of part of a pixel", gridBroken({ pixels: 80.5 }), "grid.pixels");
-says("a grid that is a word", recipeProblems({ ...hexRecipe(), grid: "hex" }, regionBook), "grid must be an object");
-says("a stated feetPerPoint must still be one", recipeProblems({ ...hexRecipe(), feetPerPoint: 0 }, regionBook), "feetPerPoint");
-says("a region's overview is no site", recipeProblems({ ...hexRecipe(), places: [{ id: "zz.regionOverview", at: [60, 50] }] }, regionBook), "is not a keyed place");
+says("a grid that is a word", extractionProblems({ ...hexExtraction(), grid: "hex" }, regionBook), "grid must be an object");
+says("a stated feetPerPoint must still be one", extractionProblems({ ...hexExtraction(), feetPerPoint: 0 }, regionBook), "feetPerPoint");
+says("a region's overview is no site", extractionProblems({ ...hexExtraction(), places: [{ id: "zz.regionOverview", at: [60, 50] }] }, regionBook), "is not a keyed place");
 
 // An invented book of key spaces: a level, a section inside it, rooms inside
 // that, and a second level.
-const spaceBook = recipeContext({
+const spaceBook = extractionContext({
   "zz.up": { kind: "kind.location", meta: {} },
   "zz.down": { kind: "kind.location", meta: {} },
   "zz.up-area1": { kind: "kind.location", meta: { space: "zz.up", parent: "zz.up" } },
@@ -437,17 +437,17 @@ const level = (patch = {}) => ({
   crop: { x: 0, y: 0, w: 100, h: 100 }, feetPerPoint: 1, place: "zz.up",
   places: [{ id: "zz.up-1", at: [10, 10] }, { id: "zz.up-1a", at: [20, 10] }], ...patch,
 });
-check("a key space's rooms stand on the plan of the place they are in, however deep", recipeProblems(level(), spaceBook), []);
-check("a plan that names no place takes any keyed area", recipeProblems(level({ place: undefined, places: [{ id: "zz.down-1", at: [5, 5] }] }), spaceBook), []);
-says("a room of another level", recipeProblems(level({ places: [{ id: "zz.down-1", at: [5, 5] }] }), spaceBook), "is not inside zz.up");
-says("a room whose parent is itself", recipeProblems(level({ places: [{ id: "zz.loop", at: [5, 5] }] }), spaceBook), "is not inside zz.up");
-says("a space is no pin on a plan", recipeProblems(level({ places: [{ id: "zz.down", at: [5, 5] }] }), spaceBook), "is not a keyed place");
-says("nor on its own plan", recipeProblems(level({ places: [{ id: "zz.up", at: [5, 5] }] }), spaceBook), "is not a keyed place");
-check("a space stands on a map that names no place, as a region's map draws it", recipeProblems(level({ place: undefined, places: [{ id: "zz.up", at: [5, 5] }, { id: "zz.down", at: [6, 6] }] }), spaceBook), []);
-says("a plan of a list", recipeProblems(level({ place: "zz.list" }), spaceBook), 'place "zz.list" is not a place');
-says("a plan of a place the book does not hold", recipeProblems(level({ place: "zz.gone", places: [] }), spaceBook), 'place "zz.gone" is not a place');
+check("a key space's rooms stand on the plan of the place they are in, however deep", extractionProblems(level(), spaceBook), []);
+check("a plan that names no place takes any keyed area", extractionProblems(level({ place: undefined, places: [{ id: "zz.down-1", at: [5, 5] }] }), spaceBook), []);
+says("a room of another level", extractionProblems(level({ places: [{ id: "zz.down-1", at: [5, 5] }] }), spaceBook), "is not inside zz.up");
+says("a room whose parent is itself", extractionProblems(level({ places: [{ id: "zz.loop", at: [5, 5] }] }), spaceBook), "is not inside zz.up");
+says("a space is no pin on a plan", extractionProblems(level({ places: [{ id: "zz.down", at: [5, 5] }] }), spaceBook), "is not a keyed place");
+says("nor on its own plan", extractionProblems(level({ places: [{ id: "zz.up", at: [5, 5] }] }), spaceBook), "is not a keyed place");
+check("a space stands on a map that names no place, as a region's map draws it", extractionProblems(level({ place: undefined, places: [{ id: "zz.up", at: [5, 5] }, { id: "zz.down", at: [6, 6] }] }), spaceBook), []);
+says("a plan of a list", extractionProblems(level({ place: "zz.list" }), spaceBook), 'place "zz.list" is not a place');
+says("a plan of a place the book does not hold", extractionProblems(level({ place: "zz.gone", places: [] }), spaceBook), 'place "zz.gone" is not a place');
 
-const hexData = sceneData({ id: "zz.region", book: "zz", name: "Region", recipe: hexRecipe(), src: "r.webp", shiftX: 12, shiftY: -7 });
+const hexData = sceneData({ id: "zz.region", book: "zz", name: "Region", extraction: hexExtraction(), src: "r.webp", shiftX: 12, shiftY: -7 });
 check("a grid map is the crop at its grid's scale", [hexData.width, hexData.height], [1000, 500]);
 check("on Foundry's lattice of that family, cell size, distance and units", hexData.grid, { type: 4, size: 80, distance: 3, units: "mi" });
 check("shifted as it was told", [hexData.shiftX, hexData.shiftY], [12, -7]);
@@ -456,15 +456,15 @@ check("and set up for journey travel at its cell's distance", hexData.flags[MODU
 });
 check("a grid map is still a plan, out of the bar, never active", [hexData.tokenVision, hexData.fog, hexData.navigation, hexData.active], [false, { mode: 0 }, false, false]);
 check("a grid map carries a margin of canvas round its picture", hexData.padding, GRID_SCENE_PADDING);
-check("the even variant is the other Foundry type", sceneData({ id: "zz.region", book: "zz", name: "R", recipe: withGrid({ even: true }), src: "r.webp" }).grid.type, 5);
-check("a pointy-topped grid is a row type", sceneData({ id: "zz.region", book: "zz", name: "R", recipe: withGrid({ family: "hexRows" }), src: "r.webp" }).grid.type, 2);
-const unshiftedHex = sceneData({ id: "zz.region", book: "zz", name: "R", recipe: hexRecipe(), src: "r.webp" });
+check("the even variant is the other Foundry type", sceneData({ id: "zz.region", book: "zz", name: "R", extraction: withGrid({ even: true }), src: "r.webp" }).grid.type, 5);
+check("a pointy-topped grid is a row type", sceneData({ id: "zz.region", book: "zz", name: "R", extraction: withGrid({ family: "hexRows" }), src: "r.webp" }).grid.type, 2);
+const unshiftedHex = sceneData({ id: "zz.region", book: "zz", name: "R", extraction: hexExtraction(), src: "r.webp" });
 check("no shift given is no shift", [unshiftedHex.shiftX, unshiftedHex.shiftY], [0, 0]);
-check("a scale measured live overrides the offline one", sceneData({ id: "zz.region", book: "zz", name: "R", recipe: hexRecipe(), src: "r.webp", pixelsPerPoint: 4 }).width, 800);
-check("a declared travel system is kept", sceneData({ id: "zz.region", book: "zz", name: "R", recipe: hexRecipe(), src: "r.webp", mapSystem: "delve" }).flags[MODULE_ID].battlemap.mapSystem, "delve");
+check("a scale measured live overrides the offline one", sceneData({ id: "zz.region", book: "zz", name: "R", extraction: hexExtraction(), src: "r.webp", pixelsPerPoint: 4 }).width, 800);
+check("a declared travel system is kept", sceneData({ id: "zz.region", book: "zz", name: "R", extraction: hexExtraction(), src: "r.webp", mapSystem: "delve" }).flags[MODULE_ID].battlemap.mapSystem, "delve");
 ok("a city map writes no shift at all", !("shiftX" in data) && !("shiftY" in data));
 
-/* ---------------- a gridless recipe's own cell, and a scene that is a part of its place ---------------- */
+/* ---------------- a gridless extraction's own cell, and a scene that is a part of its place ---------------- */
 
 // An invented overland plate: a point is 528 ft, and a hundred-pixel cell is a mile.
 const celled = (patch = {}) => ({ crop: { x: 10, y: 20, w: 100, h: 50 }, feetPerPoint: 528, cell: { distance: 1, units: "mi" }, place: "zz.well", ...patch });
@@ -473,35 +473,35 @@ check("whatever its unit", cellScale(celled({ cell: { distance: 5280, units: "ft
 check("the frame takes it, so every caller agrees", [sceneFrame(celled()).scale, sceneFrame(celled()).width, sceneFrame(celled()).height], [10, 1000, 500]);
 check("and the turn swaps the sides as for any frame", [sceneFrame(celled({ turn: 1 })).width, sceneFrame(celled({ turn: 1 })).height], [500, 1000]);
 check("a measured scale still wins", sceneFrame(celled(), { pixelsPerPoint: 2 }).scale, 2);
-check("a recipe with no cell has none", cellScale({ ...celled(), cell: undefined }), null);
-check("nor has a recipe with a grid", cellScale({ ...celled(), grid: { family: "square", box: { w: 10, h: 10 }, centre: [15, 25], distance: 5, units: "ft" } }), null);
+check("an extraction with no cell has none", cellScale({ ...celled(), cell: undefined }), null);
+check("nor has an extraction with a grid", cellScale({ ...celled(), grid: { family: "square", box: { w: 10, h: 10 }, centre: [15, 25], distance: 5, units: "ft" } }), null);
 check("no cell leaves the foot-to-the-pixel frame as it was", sceneFrame({ ...celled(), cell: undefined }).scale, 528);
 check("the picture's key follows the cell", pictureKey(celled()) === pictureKey(celled({ cell: { distance: 2, units: "mi" } })), false);
 check("and the unit", pictureKey(celled()) === pictureKey(celled({ cell: { distance: 1, units: "km" } })), false);
-check("a recipe with no cell keys exactly as before", pictureKey({ ...celled(), cell: undefined, place: undefined }), pictureKey({ page: undefined, crop: celled().crop, turn: 0, feetPerPoint: 528 }));
+check("an extraction with no cell keys exactly as before", pictureKey({ ...celled(), cell: undefined, place: undefined }), pictureKey({ page: undefined, crop: celled().crop, turn: 0, feetPerPoint: 528 }));
 check("a part and a place do not change the picture", pictureKey(celled({ part: 1 })), pictureKey(celled()));
 
-const celledData = sceneData({ id: "zz.up", book: "zz", name: "Up", recipe: celled(), src: "u.webp", locationUuid: "Actor.up" });
+const celledData = sceneData({ id: "zz.up", book: "zz", name: "Up", extraction: celled(), src: "u.webp", locationUuid: "Actor.up" });
 check("a cell's scene is gridless at that distance and unit", celledData.grid, { type: 0, size: 100, distance: 1, units: "mi" });
 check("the picture is the crop at the cell's scale", [celledData.width, celledData.height, celledData.padding], [1000, 500, 0]);
 check("the battlemap record carries the cell's distance", celledData.flags[MODULE_ID].battlemap.distance, 1);
-ok("a recipe with no part carries no part flag", !(SCENE_PART_FLAG in celledData.flags[MODULE_ID]));
-check("a recipe with no cell is the hundred-foot gridless scene it was", sceneData({ id: "zz.map", book: "zz", name: "Map", recipe: sound(), src: "a.webp" }).grid, { type: 0, size: 100, distance: 100, units: "ft" });
-check("a unit is written as the scene's abbreviation", sceneData({ id: "zz.up", book: "zz", name: "Up", recipe: celled({ cell: { distance: 3, units: "km" } }), src: "u.webp" }).grid, { type: 0, size: 100, distance: 3, units: "km" });
+ok("an extraction with no part carries no part flag", !(SCENE_PART_FLAG in celledData.flags[MODULE_ID]));
+check("an extraction with no cell is the hundred-foot gridless scene it was", sceneData({ id: "zz.map", book: "zz", name: "Map", extraction: sound(), src: "a.webp" }).grid, { type: 0, size: 100, distance: 100, units: "ft" });
+check("a unit is written as the scene's abbreviation", sceneData({ id: "zz.up", book: "zz", name: "Up", extraction: celled({ cell: { distance: 3, units: "km" } }), src: "u.webp" }).grid, { type: 0, size: 100, distance: 3, units: "km" });
 
-const partData = sceneData({ id: "zz.up1", book: "zz", name: "Up (1)", recipe: { ...withGrid({ family: "square", box: { w: 10, h: 10 }, distance: 5, units: "ft", pixels: 70 }), place: "zz.up", part: 1 }, src: "p.webp", locationUuid: "Actor.up" });
+const partData = sceneData({ id: "zz.up1", book: "zz", name: "Up (1)", extraction: { ...withGrid({ family: "square", box: { w: 10, h: 10 }, distance: 5, units: "ft", pixels: 70 }), place: "zz.up", part: 1 }, src: "p.webp", locationUuid: "Actor.up" });
 check("a part keeps the link to its place", partData.flags[MODULE_ID].location, "Actor.up");
 check("and says it is a part, by its number", partData.flags[MODULE_ID][SCENE_PART_FLAG], 1);
 check("it is still the gridded scene it is", partData.grid, { type: 1, size: 70, distance: 5, units: "ft" });
 
-const celledBroken = (patch) => recipeProblems(celled(patch), known);
+const celledBroken = (patch) => extractionProblems(celled(patch), known);
 check("a sound cell has nothing wrong with it", celledBroken({}), []);
-says("a cell beside a grid", celledBroken({ grid: { family: "square", box: { w: 10, h: 10 }, centre: [15, 25], distance: 5, units: "ft" } }), "cell belongs to a gridless recipe");
+says("a cell beside a grid", celledBroken({ grid: { family: "square", box: { w: 10, h: 10 }, centre: [15, 25], distance: 5, units: "ft" } }), "cell belongs to a gridless extraction");
 says("a cell that is a word", celledBroken({ cell: "mile" }), "cell must be an object");
 says("a cell of nothing", celledBroken({ cell: { distance: 0, units: "mi" } }), "cell.distance");
 says("a cell in no unit", celledBroken({ cell: { distance: 1, units: "furlongs" } }), "cell.units");
 says("a cell key it does not know", celledBroken({ cell: { distance: 1, units: "mi", pixels: 50 } }), 'unknown key "pixels"');
-says("a cell with no scale to tie it to the page", recipeProblems({ ...celled(), feetPerPoint: undefined }, known), "feetPerPoint");
+says("a cell with no scale to tie it to the page", extractionProblems({ ...celled(), feetPerPoint: undefined }, known), "feetPerPoint");
 check("a part with a place has nothing wrong with it", celledBroken({ part: 2 }), []);
 says("a part with no place", celledBroken({ part: 1, place: undefined }), "part needs a place");
 says("a part that is not a whole number", celledBroken({ part: 1.5 }), "part must be a whole number");
@@ -515,21 +515,21 @@ const storeyed = (patch = {}) => ({
   ...patch,
 });
 check("each storey above the first is the crop moved to its corner", storeyCrops(storeyed()), [{ x: 10, y: 120, w: 100, h: 60 }, { x: 10, y: 40, w: 100, h: 60 }]);
-check("a recipe without levels has none", storeyCrops(hexRecipe()), []);
+check("an extraction without levels has none", storeyCrops(hexExtraction()), []);
 check("each storey is another picture", new Set([storeyed(), ...storeyCrops(storeyed()).map((crop) => ({ ...storeyed(), crop }))].map(pictureKey)).size, 3);
 check("a storey's level id is core's sixteen characters", [storeyLevelId(1).length, storeyLevelId(12)], [16, "storey0000000012"]);
-check("storeys a whole number of cells apart stand", recipeProblems(storeyed(), spaceBook), []);
-says("a storey off the lattice", recipeProblems(storeyed({ levels: [{ x: 10, y: 125 }] }), spaceBook), "not a whole number of cells");
-says("the first storey listed again", recipeProblems(storeyed({ levels: [{ x: 10, y: 200 }] }), spaceBook), "is the first storey's crop");
-says("a storey with half a corner", recipeProblems(storeyed({ levels: [{ x: 10 }] }), spaceBook), "levels[0] needs numeric x and y");
-says("no storey above the first", recipeProblems(storeyed({ levels: [] }), spaceBook), "at least one storey");
-says("storeys on a hex lattice", recipeProblems({ ...hexRecipe(), levels: [{ x: 0, y: 0 }] }, regionBook), "only on a square grid");
-check("walls on a plan of storeys stand", recipeProblems(storeyed({ walls: { mode: "hatch", threshold: 170 } }), spaceBook), []);
-ok("a plan of storeys is corrected by page points", recipeProblems(storeyed({ walls: { mode: "hatch", threshold: 170, corrections: [{ cell: [1, 1], is: "floor" }] } }), spaceBook)
+check("storeys a whole number of cells apart stand", extractionProblems(storeyed(), spaceBook), []);
+says("a storey off the lattice", extractionProblems(storeyed({ levels: [{ x: 10, y: 125 }] }), spaceBook), "not a whole number of cells");
+says("the first storey listed again", extractionProblems(storeyed({ levels: [{ x: 10, y: 200 }] }), spaceBook), "is the first storey's crop");
+says("a storey with half a corner", extractionProblems(storeyed({ levels: [{ x: 10 }] }), spaceBook), "levels[0] needs numeric x and y");
+says("no storey above the first", extractionProblems(storeyed({ levels: [] }), spaceBook), "at least one storey");
+says("storeys on a hex lattice", extractionProblems({ ...hexExtraction(), levels: [{ x: 0, y: 0 }] }, regionBook), "only on a square grid");
+check("walls on a plan of storeys stand", extractionProblems(storeyed({ walls: { mode: "hatch", threshold: 170 } }), spaceBook), []);
+ok("a plan of storeys is corrected by page points", extractionProblems(storeyed({ walls: { mode: "hatch", threshold: 170, corrections: [{ cell: [1, 1], is: "floor" }] } }), spaceBook)
   .some((p) => p.includes("names no storey")));
 
 const tower = sceneData({
-  id: "zz.tower", book: "zz", name: "Tower", recipe: storeyed(), src: "a.webp",
+  id: "zz.tower", book: "zz", name: "Tower", extraction: storeyed(), src: "a.webp",
   level: { id: "defaultLevel0000", name: "Storey 1" }, storeys: [{ src: "b.webp", name: "Storey 2" }, { src: "c.webp", name: "Storey 3" }],
 });
 check("a level per storey, bottom up, each four cells' distance over the last", tower.levels.map((l) => [l._id, l.name, l.background.src, l.elevation]), [
@@ -539,9 +539,9 @@ check("a level per storey, bottom up, each four cells' distance over the last", 
 ]);
 check("the scene opens on the first storey", tower.initialLevel, "defaultLevel0000");
 ok("a map of one storey states no elevation", !("elevation" in hexData.levels[0]) && hexData.levels.length === 1);
-check("storeys are a grid plan's alone", sceneData({ id: "zz.map", book: "zz", name: "Map", recipe: sound(), src: "a.webp", storeys: [{ src: "b.webp", name: "B" }] }).levels.length, 1);
+check("storeys are a grid plan's alone", sceneData({ id: "zz.map", book: "zz", name: "Map", extraction: sound(), src: "a.webp", storeys: [{ src: "b.webp", name: "B" }] }).levels.length, 1);
 
-check("a pin is half of the recipe's own cell", placeTokenAt([60, 50], given), { x: 300 - 20, y: 250 - 20, width: PLACE_TOKEN_SIZE, height: PLACE_TOKEN_SIZE });
+check("a pin is half of the extraction's own cell", placeTokenAt([60, 50], given), { x: 300 - 20, y: 250 - 20, width: PLACE_TOKEN_SIZE, height: PLACE_TOKEN_SIZE });
 check("or of the cell it is told", placeTokenAt([60, 50], given, { gridPixels: 200 }), { x: 300 - 50, y: 250 - 50, width: PLACE_TOKEN_SIZE, height: PLACE_TOKEN_SIZE });
 
 const box = [0, 0, 100, 0, 100, 100, 0, 100];
@@ -551,7 +551,7 @@ check("no cells, no offsets", offsetsInside(box, undefined), []);
 
 /* ---------------- a zone laid over another book's map ---------------- */
 
-const zoneBook = recipeContext({
+const zoneBook = extractionContext({
   "zy.someTable": { kind: "kind.rolltable", fields: { rows: { paras: [] } } },
   "zy.place": { kind: "kind.location", meta: {} },
 });
@@ -583,8 +583,8 @@ check("a target read in words, an interval and a dungeon level are sound", zoneP
 
 const zoneRow = { kind: SCENE_ZONE_KIND, name: "Zone 1", zone: { ...soundZone(), fields: {} } };
 ok("a compiled zone row is a zone", isZoneRow(zoneRow));
-ok("and not a recipe", !isSceneRecipe(zoneRow));
-ok("a recipe is not a zone", !isZoneRow({ kind: SCENE_KIND, scene: sound() }));
+ok("and not an extraction", !isSceneExtraction(zoneRow));
+ok("an extraction is not a zone", !isZoneRow({ kind: SCENE_KIND, scene: sound() }));
 ok("a zone row over no scene is not a zone", !isZoneRow({ kind: SCENE_ZONE_KIND, zone: { outline: [] } }));
 
 const zoneArgs = { name: "Zone", tableUuid: "RollTable.z", target: 4, dayThrows: 2, nightThrows: 1, book: "zy", id: "zy.zone1" };
@@ -622,7 +622,7 @@ check("a cadence the behaviour does not take is written blank", zoneRegionData(s
 
 const linkRow = { kind: SCENE_LINK_KIND, name: "Link 1", link: { mode: "teleport", ends: [{ scene: "zz.a", box: {} }, { scene: "zy.b", box: {} }] } };
 ok("a compiled link row is a link", isLinkRow(linkRow));
-ok("and neither a recipe nor a zone", !isSceneRecipe(linkRow) && !isZoneRow(linkRow));
+ok("and neither an extraction nor a zone", !isSceneExtraction(linkRow) && !isZoneRow(linkRow));
 ok("a link with one end is not", !isLinkRow({ ...linkRow, link: { ...linkRow.link, ends: linkRow.link.ends.slice(1) } }));
 ok("nor is one with no mode", !isLinkRow({ ...linkRow, link: { ends: linkRow.link.ends } }));
 
@@ -631,14 +631,14 @@ const onFirst = { x0: 12, x1: 14, y0: 110, y1: 112 };
 check("a box on a storey above is carried to the first storey's", linkBoxOnFirstStorey({ x0: 12, x1: 14, y0: 70, y1: 72 }, threeStoreys, 1), onFirst);
 check("as is one two storeys up", linkBoxOnFirstStorey({ x0: 12, x1: 14, y0: 30, y1: 32 }, threeStoreys, 2), onFirst);
 check("a box on the first storey stays where it is", linkBoxOnFirstStorey(onFirst, threeStoreys, 0), onFirst);
-check("a storey the recipe does not have carries nowhere", linkBoxOnFirstStorey(onFirst, threeStoreys, 3), null);
+check("a storey the extraction does not have carries nowhere", linkBoxOnFirstStorey(onFirst, threeStoreys, 3), null);
 check("a level link's one region is keyed by its scene and first-storey box", linkEndKey("zz.tower", onFirst), "zz.tower|levels|12,110,14,112");
 check("a teleport end's key names its storey too", linkEndKey("zz.tower", onFirst, 2), "zz.tower|2|12,110,14,112");
 ok("so one spot on two storeys is two teleport ends", linkEndKey("zz.tower", onFirst, 0) !== linkEndKey("zz.tower", onFirst, 1));
 
 check("a box is carried through the frame", linkRect({ x0: 10, x1: 40, y0: 10, y1: 30 }, given), { x: 50, y: 50, width: 150, height: 100 });
 check("one smaller than a cell grows to a cell about its middle", linkRect({ x0: 10, x1: 12, y0: 10, y1: 12 }, given), { x: 15, y: 15, width: 80, height: 80 });
-check("and a turned map turns the box with it", linkRect({ x0: 10, x1: 40, y0: 10, y1: 30 }, sceneFrame({ ...hexRecipe(), turn: 1 }, { pixelsPerPoint: 5 })), { x: 50, y: 800, width: 100, height: 150 });
+check("and a turned map turns the box with it", linkRect({ x0: 10, x1: 40, y0: 10, y1: 30 }, sceneFrame({ ...hexExtraction(), turn: 1 }, { pixelsPerPoint: 5 })), { x: 50, y: 800, width: 100, height: 150 });
 
 const picture = { x: 0, y: 0, width: 300, height: 300 };
 check("a corner reads as a corner", compassOf({ x: 0, y: 0, width: 10, height: 10 }, picture), "nw");
@@ -692,27 +692,27 @@ check("and says it missed", missed, [{ table: "countWord", token: "see text" }])
 check("with no vocabulary a digit still reads", readCountWord("5", null), 5);
 check("and a word does not", readCountWord("five", null), 0);
 
-/* ---------------- the shipped recipe ---------------- */
+/* ---------------- the shipped extraction ---------------- */
 
 const cb = JSON.parse(readFileSync(join(HERE, "..", "..", "cookbook", "ax3.json"), "utf8"));
-// A settlement's recipe carries its quarters; a region map (no districts) is
+// A settlement's extraction carries its quarters; a region map (no districts) is
 // `test-region-import.mjs`'s and does not stand in a quarter.
 const scenes = Object.entries(cb.scenes ?? {}).filter(([, row]) => !isZoneRow(row) && Array.isArray(row.scene?.districts));
 ok("AX3 ships a city map", scenes.length >= 1);
 for (const [id, row] of scenes) {
-  const recipe = row.scene;
-  ok(`${id} is a recipe a seat can build`, isSceneRecipe(row));
-  check(`${id} holds over the entries compiled beside it`, recipeProblems(recipe, recipeContext(cb.entries)), []);
-  ok(`${id} carries its anchor and no authoring note`, !!recipe.placement && recipe.note === undefined);
-  check(`${id}'s crop is cut from its own anchor`, placementHolding([recipe.placement], recipe.crop), recipe.placement);
+  const extraction = row.scene;
+  ok(`${id} is an extraction a seat can build`, isSceneExtraction(row));
+  check(`${id} holds over the entries compiled beside it`, extractionProblems(extraction, extractionContext(cb.entries)), []);
+  ok(`${id} carries its anchor and no authoring note`, !!extraction.placement && extraction.note === undefined);
+  check(`${id}'s crop is cut from its own anchor`, placementHolding([extraction.placement], extraction.crop), extraction.placement);
   ok(`${id} names no entry id of its own`, !cb.entries[id]);
 
   // Carried into scene pixels and rounded, the geometry must still say what
   // it said in points: rounding is where a place slips across a border.
-  const f = sceneFrame(recipe);
-  const rings = recipe.districts.map((d) => ({ place: d.place, ring: ringToScene(d.outline, f) }));
+  const f = sceneFrame(extraction);
+  const rings = extraction.districts.map((d) => ({ place: d.place, ring: ringToScene(d.outline, f) }));
   const stray = [];
-  for (const p of recipe.places) {
+  for (const p of extraction.places) {
     const [x, y] = f.toScene(p.at[0], p.at[1]);
     if (x < 0 || y < 0 || x > f.width || y > f.height) stray.push(`${p.id} off the picture`);
     const quarterOf = (eid) => cb.entries[eid]?.meta?.group?.split(" — ")[0];

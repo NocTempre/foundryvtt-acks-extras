@@ -44,7 +44,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { foldLabel, printKey } from "../../scripts/importer/printed-name.mjs";
 import { BOOK_CODE } from "../../scripts/importer/books/index.mjs";
-import { MAGIC_CATEGORIES } from "../../scripts/importer/cookbook/magic-items.mjs";
+import { MAGIC_CATEGORIES } from "../../scripts/importer/importing/magic-items.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.join(HERE, "..", "..");

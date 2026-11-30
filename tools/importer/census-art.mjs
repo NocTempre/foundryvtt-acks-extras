@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * DEV-ONLY: the picture census of a LOCAL book, the ordinals a book's art
- * recipe (`scripts/importer/books/<id>/book-art.mjs`) names its pictures by.
+ * extraction (`scripts/importer/books/<id>/book-art.mjs`) names its pictures by.
  *
  *   node tools/importer/census-art.mjs <book> --out <dir> [--verdict <json>]
  *

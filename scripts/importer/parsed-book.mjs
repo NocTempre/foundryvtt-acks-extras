@@ -6,12 +6,12 @@
  * shelf directory, holds what `pageItems` consumes from pdf.js: per page its
  * size and its text runs, after `textRuns` (empty runs and coincident
  * duplicates gone, the word-space boundary kept as `sp`), at full precision,
- * for the pages a scene recipe names the boxes of their placed images, and for
- * each walled scene recipe its traced walls. Furniture, typography and
+ * for the pages a scene extraction names the boxes of their placed images, and for
+ * each walled scene extraction its traced walls. Furniture, typography and
  * `fuseRuns` still run when the page is read, so a change to `extract.mjs`
  * never invalidates the text; only a change to `textRuns`, to this shape
  * (`PARSE_SCHEMA`) or to the pdf.js build (its version rides the stamp) does.
- * A saved trace is a tracer's output, so it is read only for the recipe inputs
+ * A saved trace is a tracer's output, so it is read only for the extraction inputs
  * and the tracer version it was made from (`wallTraceInputs`); any other is
  * traced live, and the text is read from the file as before.
  *
@@ -27,7 +27,7 @@
  *           saved with no image on it.
  *   walls   {"<scene id>": {inputs, walls, digest}}   `traceWalls` or
  *           `traceStoreys` output in page points, with `inputs` the
- *           `wallTraceInputs` string of the recipe it was traced from. A scene
+ *           `wallTraceInputs` string of the extraction it was traced from. A scene
  *           absent from the map was not traced (its render or trace failed, or
  *           it was not walled then) and is traced live.
  *
@@ -59,7 +59,7 @@
  * and no PDF engine beyond the version stamp.
  */
 import { version } from "../../vendor/pdfjs/pdf.mjs";
-import { placementsOfPage, textRuns, traceRecipeWalls } from "./extract.mjs";
+import { placementsOfPage, textRuns, traceExtractionWalls } from "./extract.mjs";
 import { wallTraceInputs } from "./wall-trace.mjs";
 import { releaseDoc } from "./release-doc.mjs";
 import { SavedPictures, picturesOf, pictureKey } from "./picture-reads.mjs";
@@ -99,13 +99,13 @@ export const fontId = (name) => (typeof name === "string" ? name.replace(/^(g_)?
  * @param {number} o.bytes the file's size in bytes
  * @param {string} o.title the document's own title
  * @param {number[]} [o.placementPages] the 1-based pages whose image placements are saved; a page the document lacks is skipped
- * @param {{id: string, recipe: object}[]} [o.wallScenes] the walled scene recipes whose walls are traced and saved, in the same open and after the pages' text
- * @param {typeof traceRecipeWalls} [o.trace] the tracer, given the open document and a recipe
+ * @param {{id: string, extraction: object}[]} [o.wallScenes] the walled scene extractions whose walls are traced and saved, in the same open and after the pages' text
+ * @param {typeof traceExtractionWalls} [o.trace] the tracer, given the open document and an extraction
  * @param {string} [o.stamp]
  * @param {(page: number, total: number) => void} [o.onPage] called after each page is read
  * @returns {Promise<object>} the saved book, ready for `JSON.stringify`
  */
-export async function parseDocument(doc, { book, src, bytes, title, placementPages = [], wallScenes = [], trace = traceRecipeWalls, stamp = PARSE_STAMP, onPage = null }) {
+export async function parseDocument(doc, { book, src, bytes, title, placementPages = [], wallScenes = [], trace = traceExtractionWalls, stamp = PARSE_STAMP, onPage = null }) {
   const fonts = [];
   const fontIx = new Map();
   const indexOf = (name) => {
@@ -140,10 +140,10 @@ export async function parseDocument(doc, { book, src, bytes, title, placementPag
   }
   // Last: a render loads fonts, and the text pass's font names depend on what loaded before them.
   const walls = {};
-  for (const { id, recipe } of [...wallScenes].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))) {
+  for (const { id, extraction } of [...wallScenes].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))) {
     try {
-      const traced = await trace(doc, recipe);
-      if (traced?.walls?.length) walls[id] = { inputs: wallTraceInputs(recipe), walls: traced.walls, digest: traced.digest };
+      const traced = await trace(doc, extraction);
+      if (traced?.walls?.length) walls[id] = { inputs: wallTraceInputs(extraction), walls: traced.walls, digest: traced.digest };
       else console.warn(`acks-extras | ${book}: the walls of ${id} could not be ${traced ? "found" : "rendered"}, so they are not saved`);
     } catch (err) {
       // A scene whose trace throws is left out, and a rebuild of it traces live and says why.
@@ -219,7 +219,7 @@ export class SavedBook {
 
   /**
    * The saved placements of a page, or null when this file does not hold the
-   * page's (an older recipe set, a page that could not be read). A copy, so a
+   * page's (an older extraction set, a page that could not be read). A copy, so a
    * caller's edit never reaches the next reader.
    * @param {number} n 1-based
    * @returns {{x: number, y: number, w: number, h: number}[]|null}
@@ -234,7 +234,7 @@ export class SavedBook {
    * holds one made from other inputs. A copy, so a caller's edit never reaches
    * the next reader.
    * @param {string} id the scene's cookbook id
-   * @param {string} inputs the `wallTraceInputs` of the recipe asking
+   * @param {string} inputs the `wallTraceInputs` of the extraction asking
    * @returns {{walls: object[], digest: object}|null}
    */
   walls(id, inputs) {
@@ -265,7 +265,7 @@ export class ParsedBooks {
   #placementPagesOf;
   #wallScenesOf;
   #traceWalls;
-  #pictureRecipesOf;
+  #pictureExtractionsOf;
   #readPicture;
   #pointerOf;
   #writePointer;
@@ -282,10 +282,10 @@ export class ParsedBooks {
    * @param {() => boolean} o.isGM whether this seat is a GM's
    * @param {(bookId: string) => boolean} [o.formOf] whether the book is a form, which is read by field and never saved
    * @param {(bookId: string) => string|null} o.srcOf the path of the journal's PDF page now; null when the book has no PDF page this seat may read
-   * @param {(bookId: string) => number[]} [o.placementPagesOf] the pages whose image placements a parse saves, read when a parse starts (the recipes load after this is built)
-   * @param {(bookId: string) => {id: string, recipe: object}[]} [o.wallScenesOf] the walled scene recipes whose traced walls a parse saves, read when a parse starts
-   * @param {typeof traceRecipeWalls} [o.traceWalls] the tracer a parse runs on each, over the open document
-   * @param {(bookId: string) => {page: number, picture: object, inputs: string}[]} [o.pictureRecipesOf] the pages the book's cookbook reads through OCR (`ocrPictureRecipes`), read when a save starts; none means the book has no picture reads to save
+   * @param {(bookId: string) => number[]} [o.placementPagesOf] the pages whose image placements a parse saves, read when a parse starts (the extractions load after this is built)
+   * @param {(bookId: string) => {id: string, extraction: object}[]} [o.wallScenesOf] the walled scene extractions whose traced walls a parse saves, read when a parse starts
+   * @param {typeof traceExtractionWalls} [o.traceWalls] the tracer a parse runs on each, over the open document
+   * @param {(bookId: string) => {page: number, picture: object, inputs: string}[]} [o.pictureExtractionsOf] the pages the book's cookbook reads through OCR (`ocrPictureExtractions`), read when a save starts; none means the book has no picture reads to save
    * @param {(bookId: string, page: number, picture: object, o: {fresh: true, pages: number}) => Promise<object[]>} [o.readPicture] the raw box reads of a page from the PDF this seat holds (`pictureBoxReads`, over the book's session document), read afresh whatever the session already holds for the page, since a held read may be of another file; rejects with kind `nopdf` where it holds none, and `printing` where the PDF's page count is not `pages`
    * @param {(bookId: string) => object|null} o.pointerOf the pointer stored on the book's journal; null where this seat may not read the record
    * @param {(bookId: string, pointer: object) => Promise<void>} o.writePointer store a pointer on the book's journal
@@ -296,7 +296,7 @@ export class ParsedBooks {
    * @param {string} [o.stamp]
    * @param {(bookId: string, kind: "state"|"progress") => void} [o.onChange] told when a run starts or ends ("state") and after each page it reads ("progress")
    */
-  constructor({ isGM, formOf = () => false, srcOf, placementPagesOf = () => [], wallScenesOf = () => [], traceWalls = traceRecipeWalls, pictureRecipesOf = () => [], readPicture = null, pointerOf, writePointer, upload, open, attempt, fetchImpl = (...args) => globalThis.fetch(...args), stamp = PARSE_STAMP, onChange = null }) {
+  constructor({ isGM, formOf = () => false, srcOf, placementPagesOf = () => [], wallScenesOf = () => [], traceWalls = traceExtractionWalls, pictureExtractionsOf = () => [], readPicture = null, pointerOf, writePointer, upload, open, attempt, fetchImpl = (...args) => globalThis.fetch(...args), stamp = PARSE_STAMP, onChange = null }) {
     this.#onChange = onChange;
     this.#isGM = isGM;
     this.#formOf = formOf;
@@ -304,7 +304,7 @@ export class ParsedBooks {
     this.#placementPagesOf = placementPagesOf;
     this.#wallScenesOf = wallScenesOf;
     this.#traceWalls = traceWalls;
-    this.#pictureRecipesOf = pictureRecipesOf;
+    this.#pictureExtractionsOf = pictureExtractionsOf;
     this.#readPicture = readPicture;
     this.#pointerOf = pointerOf;
     this.#writePointer = writePointer;
@@ -438,23 +438,23 @@ export class ParsedBooks {
     return new SavedBook(await resp.json(), { ...pointer, book: bookId });
   }
 
-  /** Whether the pointer's saved pictures cover every page of `recipes`, as made with the inputs the recipes carry now. */
-  #picturesCover(pointer, recipes) {
+  /** Whether the pointer's saved pictures cover every page of `extractions`, as made with the inputs the extractions carry now. */
+  #picturesCover(pointer, extractions) {
     const keys = picturesOf(pointer)?.keys ?? [];
-    return recipes.every(({ page, inputs }) => keys.includes(pictureKey(page, inputs)));
+    return extractions.every(({ page, inputs }) => keys.includes(pictureKey(page, inputs)));
   }
 
   /**
    * Whether the book's saved pictures are complete: its cookbook reads no
    * picture through OCR, or the current text's pointer carries reads of every
-   * page it needs made with the recipes' inputs now. False where no text is
+   * page it needs made with the extractions' inputs now. False where no text is
    * current. Nothing is fetched.
    */
   picturesCurrent(bookId) {
-    const recipes = this.#pictureRecipesOf(bookId) ?? [];
-    if (!recipes.length) return true;
+    const extractions = this.#pictureExtractionsOf(bookId) ?? [];
+    if (!extractions.length) return true;
     const pointer = this.pointer(bookId);
-    return !!pointer && this.#picturesCover(pointer, recipes);
+    return !!pointer && this.#picturesCover(pointer, extractions);
   }
 
   /** Whether a run of this seat is saving this book's picture reads now. */
@@ -488,8 +488,8 @@ export class ParsedBooks {
    *
    * One run per book at a time; a second caller takes the first's result. Unforced,
    * a book whose saved pictures are current is not read again, and a page already
-   * saved with the recipe's inputs is carried, so only a page that is new or
-   * whose recipe changed is read. `force` reads every page from the PDF again
+   * saved with the extraction's inputs is carried, so only a page that is new or
+   * whose extraction changed is read. `force` reads every page from the PDF again
    * (a Read again), carrying a saved page only where its fresh read fails. A
    * forced call that finds an unforced run in flight starts after it. A pointer
    * that moved while the run read (another text file, or no longer current)
@@ -525,19 +525,19 @@ export class ParsedBooks {
   async #savePictures(bookId, force) {
     const skip = (pointer, skipped) => ({ pointer: pointer ?? null, fresh: false, skipped });
     if (!this.canParse(bookId)) return skip(null, "not-gm");
-    const recipes = this.#pictureRecipesOf(bookId) ?? [];
-    if (!recipes.length || !this.#readPicture) return skip(this.pointer(bookId), "no-ocr");
+    const extractions = this.#pictureExtractionsOf(bookId) ?? [];
+    if (!extractions.length || !this.#readPicture) return skip(this.pointer(bookId), "no-ocr");
     await this.settled(bookId);
     // A copy: a journal update may merge into the object it handed out, and a moved pointer is told by comparing with this.
     const current = this.pointer(bookId);
     if (!current) return skip(null, "no-text");
     const pointer = structuredClone(current);
-    if (!force && this.#picturesCover(pointer, recipes)) return skip(pointer, "current");
+    if (!force && this.#picturesCover(pointer, extractions)) return skip(pointer, "current");
     const held = await this.readPictures(bookId, pointer).catch(() => null);
     const pages = {};
     let read = 0;
     let stopped = false;
-    for (const { page, picture, inputs } of recipes) {
+    for (const { page, picture, inputs } of extractions) {
       const carried = held?.reads(page, inputs) ?? null;
       if (carried && !force) {
         pages[page] = { inputs, boxReads: carried };
@@ -559,7 +559,7 @@ export class ParsedBooks {
     // Another text file, or none current, means the reads were made against a file the pointer no longer names.
     const before = this.pointer(bookId);
     if (before?.file !== pointer.file) return skip(before, "moved");
-    if (!force && this.#picturesCover(before, recipes)) return skip(before, "current");
+    if (!force && this.#picturesCover(before, extractions)) return skip(before, "current");
     const file = await this.#upload(
       `${bookId}-${this.#stamp}-pictures-${this.#attempt()}.json`,
       JSON.stringify({ book: bookId, stamp: this.#stamp, text: pointer.file, bytes: pointer.bytes, pages }),
@@ -567,7 +567,7 @@ export class ParsedBooks {
     // The upload took time: the pointer is read again, so a follow's new `src` is kept and a moved pointer adopts nothing.
     const now = this.pointer(bookId);
     if (now?.file !== pointer.file) return skip(now, "moved");
-    if (!force && this.#picturesCover(now, recipes)) return skip(now, "current");
+    if (!force && this.#picturesCover(now, extractions)) return skip(now, "current");
     const keys = Object.entries(pages).map(([page, { inputs }]) => pictureKey(page, inputs));
     const written = { ...now, pictures: { file, text: now.file, keys } };
     await this.#writePointer(bookId, written);

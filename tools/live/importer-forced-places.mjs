@@ -58,7 +58,7 @@ const RECORDER = `(() => {
 const P = {
   install: async () => {
     const H = (globalThis.__fp = globalThis.__fp ?? {});
-    H.CB = await import("/modules/acks-extras/scripts/importer/cookbook.mjs");
+    H.CB = await import("/modules/acks-extras/scripts/importer/importing.mjs");
     H.PP = await import("/modules/acks-extras/scripts/importer/place-pair.mjs");
     H.PR = await import("/modules/acks-extras/scripts/importer/prose.mjs");
     if (!H.observer) {

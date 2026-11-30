@@ -1,12 +1,12 @@
 /**
  * `proseValues` read paragraph by paragraph (`rowsFrom`): a page that prints a
  * run of run-in titled paragraphs, each rule stated under a heading the page
- * sets at the head of its first line. The recipe names no heading. A heading is
+ * sets at the head of its first line. The extraction names no heading. A heading is
  * found on the page's own runs (a line that opens at its column's left edge
  * with a Title-Case phrase and a colon or a period, text following on the same
  * line), and is bound to a row two ways:
  *
- * - `rowsFrom.grid`: a `gridRows` recipe for a table on the same page. Each of
+ * - `rowsFrom.grid`: a `gridRows` extraction for a table on the same page. Each of
  *   its rows is minted by the grid's own `keyByLabel`, and a paragraph belongs
  *   to the row whose label its heading folds to (letters only, a plural
  *   tolerated), so the key is the table's key and no label is written here.
@@ -14,13 +14,13 @@
  *   of the heading.
  *
  * A paragraph runs from its heading to the next heading found, or the end of
- * its window. The figures read inside it are the recipe's `values`, read by the
- * one reader every `proseValues` recipe uses, so an anchor phrase and a `take`
+ * its window. The figures read inside it are the extraction's `values`, read by the
+ * one reader every `proseValues` extraction uses, so an anchor phrase and a `take`
  * mean here what they mean there; the paragraph is the whole text window.
- * `windows` bounds the text read from each page of a span (`recipe.span`).
- * `vocab` is a `gridRows` recipe on the span's first page whose row labels (the
+ * `windows` bounds the text read from each page of a span (`extraction.span`).
+ * `vocab` is a `gridRows` extraction on the span's first page whose row labels (the
  * roles) and column keys (the breeds) a take may name a figure by; `itemsFrom`
- * is a recipe of this shape whose headings are the items a take may name.
+ * is an extraction of this shape whose headings are the items a take may name.
  *
  * Output is `{[rowKey]: {label, ...figures}}`, a figure the paragraph does not
  * print absent. The headings and the paragraphs are the reader's page and are
@@ -31,7 +31,7 @@
  * never a figure) is one row, keyed `row1`, `row2`... in print order, holding
  * `label` (the words before the anchor), `items` (the words after it up to the
  * sentence's end) and `page` (the printed page the anchor stands on, from the
- * recipe's `printedPage` and the window's `page`), with `set` merged in. A sentence
+ * extraction's `printedPage` and the window's `page`), with `set` merged in. A sentence
  * never runs across two windows, and a sentence holding the anchor more than once is no row: its
  * second loadout would read as the first's items. The words are the page's and are never a string of this repo.
  */
@@ -55,21 +55,21 @@ const HEADING = new RegExp(
 );
 
 /**
- * The text a recipe's windows read from the pages of its span, with the lines
+ * The text an extraction's windows read from the pages of its span, with the lines
  * that open at a column's left edge. A window is `{page, column, yMin, yMax}`
- * (the page an index of the span); the recipe's own geometry fills any gap.
+ * (the page an index of the span); the extraction's own geometry fills any gap.
  * @returns {{text: string, lines: {start: number, edge: boolean, str: string}[], breaks: number[]}}
  */
-function readWindows(recipe, span) {
-  const split = recipe.colSplit ?? 300;
-  const windows = recipe.windows ?? [{ page: 0 }];
+function readWindows(extraction, span) {
+  const split = extraction.colSplit ?? 300;
+  const windows = extraction.windows ?? [{ page: 0 }];
   let text = "";
   const lines = [];
   const breaks = [];
   for (const w of windows) {
-    const { xMin = recipe.column?.xMin ?? 20, xMax = recipe.column?.xMax ?? 600 } = w.column ?? {};
-    const yMin = w.yMin ?? recipe.yMin ?? 55;
-    const yMax = w.yMax ?? recipe.yMax ?? 765;
+    const { xMin = extraction.column?.xMin ?? 20, xMax = extraction.column?.xMax ?? 600 } = w.column ?? {};
+    const yMin = w.yMin ?? extraction.yMin ?? 55;
+    const yMax = w.yMax ?? extraction.yMax ?? 765;
     const runs = (span[w.page ?? 0] ?? [])
       .filter((i) => i.x >= xMin && i.x < xMax && i.y >= yMin && i.y <= yMax && String(i.str).trim())
       .sort(byColumn(split));
@@ -107,11 +107,11 @@ function headingsOf(read) {
 }
 
 /**
- * The headings of a recipe's own windows over `span`, as `{key, label}` rows in
+ * The headings of an extraction's own windows over `span`, as `{key, label}` rows in
  * print order, keyed by `slugLabel`.
  */
-export function headingRows(recipe, span, slugLabel) {
-  const read = readWindows(recipe, span);
+export function headingRows(extraction, span, slugLabel) {
+  const read = readWindows(extraction, span);
   const seen = new Set();
   const rows = [];
   for (const h of headingsOf(read)) {
@@ -156,12 +156,12 @@ const ORDINALS = { first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6,
 
 /**
  * The takes a paragraph needs beyond `takeProse`'s: figures that name the
- * rows, breeds or items of the recipe's `vocab`, and clauses read whole. A
+ * rows, breeds or items of the extraction's `vocab`, and clauses read whole. A
  * `window` is the lowercased text after (or before) the anchor.
  * @returns {*|undefined}
  */
-export function rowTake(window, take, spec, recipe) {
-  const vocab = recipe?.vocabulary ?? {};
+export function rowTake(window, take, spec, extraction) {
+  const vocab = extraction?.vocabulary ?? {};
   switch (take) {
     case "text":
       return window.replace(/\s+/g, " ").trim() || undefined;
@@ -285,11 +285,11 @@ export function rowTake(window, take, spec, recipe) {
 }
 
 /**
- * The sentences of a `rowsFrom.sentences` recipe that hold its anchor, as rows. See the file header.
+ * The sentences of a `rowsFrom.sentences` extraction that hold its anchor, as rows. See the file header.
  * @returns {Object<string, {label: string, items: string, page: number}>}
  */
-function sentenceRows(recipe, read) {
-  const { anchor, set = {} } = recipe.rowsFrom.sentences;
+function sentenceRows(extraction, read) {
+  const { anchor, set = {} } = extraction.rowsFrom.sentences;
   const re = new RegExp(anchor, "i");
   const bounds = [0, ...read.breaks];
   const out = {};
@@ -305,31 +305,31 @@ function sentenceRows(recipe, read) {
       const items = sentence.slice(m.index + m[0].length).replace(/[.\s]+$/, "").trim();
       if (!items) continue;
       const line = read.lines.findLast((l) => l.start <= start + m.index);
-      out[`row${++n}`] = { label: sentence.slice(0, m.index).trim(), items, page: Number(recipe.printedPage) + (line?.page ?? 0), ...set };
+      out[`row${++n}`] = { label: sentence.slice(0, m.index).trim(), items, page: Number(extraction.printedPage) + (line?.page ?? 0), ...set };
     }
   });
   return out;
 }
 
 /**
- * The paragraphs of a `rowsFrom` recipe. See the file header.
+ * The paragraphs of a `rowsFrom` extraction. See the file header.
  * @param {object[][]} span the pages of the span, the located page first
- * @param {object} recipe the recipe
+ * @param {object} extraction the extraction
  * @param {object} deps `{extractGridRows, extractProseValues, slugLabel, tidyRowName}`, handed in
  *   by `table-extract.mjs` so this file holds no import of it
  */
-export function extractProseRows(span, recipe, deps) {
+export function extractProseRows(span, extraction, deps) {
   const { extractGridRows, extractProseValues, slugLabel, tidyRowName } = deps;
-  if (recipe.rowsFrom?.sentences) return sentenceRows(recipe, readWindows(recipe, span));
-  const grid = recipe.rowsFrom?.grid ? extractGridRows(span[0], recipe.rowsFrom.grid) : null;
+  if (extraction.rowsFrom?.sentences) return sentenceRows(extraction, readWindows(extraction, span));
+  const grid = extraction.rowsFrom?.grid ? extractGridRows(span[0], extraction.rowsFrom.grid) : null;
   const gridRows = grid ? Object.entries(grid).filter(([, r]) => r && !r.__missing && r.label).map(([key, r]) => ({ key, label: r.label })) : null;
-  const vocabGrid = recipe.vocab ? extractGridRows(span[0], recipe.vocab) : null;
+  const vocabGrid = extraction.vocab ? extractGridRows(span[0], extraction.vocab) : null;
   const vocabulary = {
     rows: vocabGrid ? Object.entries(vocabGrid).filter(([, r]) => r && !r.__missing && r.label).map(([key, r]) => ({ key, label: r.label })) : [],
     breeds: vocabGrid ? [...new Set(Object.values(vocabGrid).flatMap((r) => Object.keys(r).filter((k) => k !== "label" && k !== "__missing")))] : [],
-    items: recipe.itemsFrom ? headingRows(recipe.itemsFrom, span, slugLabel) : [],
+    items: extraction.itemsFrom ? headingRows(extraction.itemsFrom, span, slugLabel) : [],
   };
-  const read = readWindows(recipe, span);
+  const read = readWindows(extraction, span);
   const heads = headingsOf(read);
   const out = {};
   heads.forEach((h, i) => {
@@ -347,16 +347,16 @@ export function extractProseRows(span, recipe, deps) {
     const stop = Math.min(heads[i + 1]?.at ?? read.text.length, read.breaks.find((b) => b > h.end) ?? Infinity);
     const paragraph = read.text.slice(h.end, stop).trim();
     const row = { label };
-    const deferred = (recipe.defer ?? []).find((d) => fold(d.locate) === fold(h.label));
+    const deferred = (extraction.defer ?? []).find((d) => fold(d.locate) === fold(h.label));
     if (deferred) row.figuresFrom = deferred.table;
     const figures = extractProseValues([{ str: paragraph, x: 0, y: 0, h: 9 }], {
-      values: recipe.values,
+      values: extraction.values,
       column: { xMin: -Infinity, xMax: Infinity },
       yMin: -Infinity,
       yMax: Infinity,
       vocabulary,
     });
-    // A paragraph another recipe reads figures from keeps only the kinds `defer.keep` names.
+    // A paragraph another extraction reads figures from keeps only the kinds `defer.keep` names.
     const kept = deferred?.keep ? Object.fromEntries(Object.entries(figures).filter(([k]) => deferred.keep.includes(k))) : figures;
     out[key] = { ...row, ...kept };
   });

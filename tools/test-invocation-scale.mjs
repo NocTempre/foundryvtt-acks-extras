@@ -3,7 +3,7 @@
  * on, the `invocationFrom` / `invocationTo` range a spell row carries, the
  * reader `rowInInvocationRange`, the picker filter `valueScalesFor` and the
  * effect-row editor's two fields. Foundry-free; the editor loads under a mock.
- * The register lint's half is in `tools/importer/test-spell-recipes.mjs`.
+ * The register lint's half is in `tools/importer/test-spell-extractions.mjs`.
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

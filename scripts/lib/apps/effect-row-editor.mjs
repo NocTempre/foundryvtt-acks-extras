@@ -22,7 +22,7 @@
  * A modifier or ward row edits its scope: the kinds it applies against, an
  * alignment (a fixed one or the source's) with its mode, and the enemy test. A
  * nested `anyOf` is shown as text and kept exactly as stored on every edit; it
- * is authored by the importer's recipe, not here. A modifier row also edits a
+ * is authored by the importer's extraction, not here. A modifier row also edits a
  * light level, which becomes its `light` gate; a row that already carries a
  * gate of another kind shows the select disabled and keeps that gate.
  *

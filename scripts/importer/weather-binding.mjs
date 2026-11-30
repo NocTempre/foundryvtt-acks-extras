@@ -5,7 +5,7 @@
  * modifier rows, compound climate/season cells, captured prose windows; this
  * step groups the rows into bracket bands, splits each compound cell into its
  * four modifiers, and turns the printed words into factors and day counts —
- * judgments the recipes must not make and the reader must not repeat. No value
+ * judgments the extractions must not make and the reader must not repeat. No value
  * ships: everything is read from the seat's own book.
  */
 import { MODULE_ID } from "./constants.mjs";
@@ -322,7 +322,7 @@ export function parseFronts(window) {
 
 /**
  * Every captured entry → the `conditionEffects` table, keyed by the
- * recipe's condition keys. The executor keys valueBlocks by block id; the
+ * extraction's condition keys. The executor keys valueBlocks by block id; the
  * blocks are flattened back to their windows first.
  */
 export function assembleConditionEffects(prose) {

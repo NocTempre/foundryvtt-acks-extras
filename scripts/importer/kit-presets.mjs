@@ -14,7 +14,7 @@
  * monsters feature works it out at generation (`kitArmourClass`).
  *
  * Each troop row is also a kit spec: the same stat side plus the things its
- * note lists, which `cookbook/kit-bundles.mjs` mints as a bundle of library
+ * note lists, which `importing/kit-bundles.mjs` mints as a bundle of library
  * items. The cells carry only the bundle's id (`extras.kit.ref`).
  *
  * A loadout a book prints in prose (`loadoutSpecs`) is a kit spec of its own, a
@@ -137,7 +137,7 @@ export function loadoutClauses(label) {
  * family's. A row with a `member` is for the option whose cookbook id is that member's and for no other, whatever
  * its words say, a member a later book reprints being the option that carries the reprint's id (`replacedBy`,
  * which answers the id that replaces a member, null for none); a family that holds no such option mints none. A spec has the shape of a troop row's
- * (`cookbook/kit-bundles.mjs` mints it the same way), with the page's own words for its name (`name`) and its
+ * (`importing/kit-bundles.mjs` mints it the same way), with the page's own words for its name (`name`) and its
  * items (`note`, `words`), the book it was read from (`book`), the variant as what it suits, and no stat side.
  * A row with a `rank` (one of `KIT_RANKS`) suits that rank, and has no `name` of its own, so the bundle is named
  * by the variant and the page's words (`label`); a row's label that sets a clause apart with "while" names the
@@ -242,7 +242,7 @@ function rolesOf(cells, key) {
  *
  * Every troop row's cells carry `extras.kit.ref`, the id of the bundle that row
  * is minted as (`kitRef`), and the row is returned as a spec for
- * `cookbook/kit-bundles.mjs`: `{id, variantKey, variant, troop, label, note,
+ * `importing/kit-bundles.mjs`: `{id, variantKey, variant, troop, label, note,
  * words, stat, suits, cite}`, `stat` the rank-and-file `extras.kit` payload and
  * `suits` the variant and the ranks it dresses. Its `troops` stay empty: the kit
  * makes a body that troop type, so no troop type is a condition on who may wear

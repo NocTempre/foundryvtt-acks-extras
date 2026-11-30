@@ -58,7 +58,7 @@ async function compile(rows, load, doc = docOf([400, 400])) {
   return { out, warnings };
 }
 
-await t("a picture row ships its recipe less every note, and an entry row one ocr instruction a field", async () => {
+await t("a picture row ships its extraction less every note, and an entry row one ocr instruction a field", async () => {
   const { out, warnings } = await compile([pictureRow(), placeRow()], held());
   assert.deepEqual(warnings, []);
   assert.deepEqual(out.pictures, { 7: { size: { w: 400, h: 400 }, read: [{ box: col(0, 400, 0, 400), psm: 3 }], corrections: [{ box: 0, find: "teh", to: "the", hits: 1, pile: "a" }] } });
@@ -73,7 +73,7 @@ await t("a value's unread list rides on the op, not in its then", () => {
   assert.deepEqual(ocrInstruction(7, { op: "value", pattern: "statline", unread: ["ac"] }), { op: "ocr", page: 7, then: { op: "value", pattern: "statline" }, unread: ["ac"] });
 });
 
-await t("the recipe's size names exactly one painted picture, or the row is refused", async () => {
+await t("the extraction's size names exactly one painted picture, or the row is refused", async () => {
   const none = await compile([pictureRow()], held(), docOf([300, 300]));
   assert.match(none.warnings[0], /^zz\.picture7: p\.7 paints 0 pictures of 400x400 samples, not one/);
   assert.equal(none.out.pictures, undefined);
@@ -87,10 +87,10 @@ await t("an entry on a page with no picture row is refused", async () => {
   assert.deepEqual(out.entries, {});
 });
 
-await t("with no author's read the recipe ships unchecked and says so once, naming the path", async () => {
+await t("with no author's read the extraction ships unchecked and says so once, naming the path", async () => {
   const { out, warnings } = await compile([pictureRow(), placeRow()], () => ({ reads: null, file: "shelf/p7.json" }));
   assert.equal(warnings.length, 1);
-  assert.match(warnings[0], /^zz\.picture7: no author's read at shelf\/p7\.json — recipe unchecked; run tools\/importer\/ocr-author-read\.mjs zz 7$/);
+  assert.match(warnings[0], /^zz\.picture7: no author's read at shelf\/p7\.json — extraction unchecked; run tools\/importer\/ocr-author-read\.mjs zz 7$/);
   assert.ok(out.pictures[7] && out.entries["zz.place1"]);
   const stale = await compile([pictureRow()], () => ({ reads: null, file: "shelf/p7.json", stale: "made at another picture size, scale or padding" }));
   assert.match(stale.warnings[0], /the author's read at shelf\/p7\.json is made at another picture size/);
@@ -107,7 +107,7 @@ await t("a correction whose hits moved, crosses a line or names an unread box is
   const across = await compile([pictureRow({ corrections: [{ box: 0, find: "Hall\\nA", to: "Hall\nA", hits: 1, pile: "a" }] }), placeRow()], held());
   assert.ok(across.warnings.includes("zz.picture7: correction 0 has 1 match(es) crossing a line break"), across.warnings.join("\n"));
   const stray = await compile([pictureRow({ corrections: [{ box: 3, find: "teh", to: "the", hits: 0, pile: "a" }] }), placeRow()], held());
-  assert.ok(stray.warnings.includes("zz.picture7: correction 0 names box 3, which the recipe does not read"), stray.warnings.join("\n"));
+  assert.ok(stray.warnings.includes("zz.picture7: correction 0 names box 3, which the extraction does not read"), stray.warnings.join("\n"));
 });
 
 await t("an entry replayed on the read owes its kind a name and a body, reported without a read word", async () => {

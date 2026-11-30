@@ -7,7 +7,7 @@
  * list of problems, every one opening with the row's id, and never throws.
  */
 import { laterBook } from "../../scripts/importer/books.mjs";
-import { isRegionRecipe } from "../../scripts/importer/scene-binding.mjs";
+import { isRegionExtraction } from "../../scripts/importer/scene-binding.mjs";
 
 /** A row id of some book: `ax1.fort9a`. */
 const ROW_ID = /^[a-z][a-z0-9]{1,3}\.[A-Za-z0-9-]+$/;
@@ -649,13 +649,13 @@ const END_KEYS = new Set(["scene", "box", "level", "place", "note"]);
 /** How far apart, in page points, the boxes of a level link's ends may sit once each is carried to the first storey. */
 const LEVEL_BOX_SLACK = 0.5;
 
-/** The page corner of storey `level` of a scene recipe: its crop's for 0, else that `levels` corner. */
+/** The page corner of storey `level` of a scene extraction: its crop's for 0, else that `levels` corner. */
 const storeyCorner = (scene, level) => (level ? scene?.levels?.[level - 1] : scene?.crop);
 /** How a link moves a token: to another scene, or to another level of one. */
 export const LINK_MODES = Object.freeze(["teleport", "level"]);
 
 /**
- * A book's region maps (`isRegionRecipe`) among every row (`rows`: id -> row):
+ * A book's region maps (`isRegionExtraction`) among every row (`rows`: id -> row):
  * one at most. A grid plan that names no place reads as the region's map and
  * would stand on the region's place, so a second is a plan missing its
  * `place`.
@@ -664,7 +664,7 @@ export function regionMapProblems(rows) {
   const out = [];
   const first = new Map(); // book -> the first region map's id
   for (const r of rows.values()) {
-    if (r?.kind !== "kind.scene" || !isRegionRecipe(r.scene)) continue;
+    if (r?.kind !== "kind.scene" || !isRegionExtraction(r.scene)) continue;
     const book = r.book ?? bookOf(r.id);
     if (!first.has(book)) first.set(book, r.id);
     else out.push(`${r.id}: a grid map that names no place is ${book}'s region map, and ${first.get(book)} already is one; a plan names the place it draws (scene.place)`);

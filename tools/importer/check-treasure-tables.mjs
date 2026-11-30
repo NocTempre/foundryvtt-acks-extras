@@ -11,8 +11,8 @@
  * plausibly short. The committed tests feed the assembler invented cells, so
  * nothing offline reads the real page.
  *
- * Reads every `treasure` recipe, from the Journal and, where the Treasure Tome
- * is local, from the Tome's own page (`recipe.over`, and the Tome-only
+ * Reads every `treasure` extraction, from the Journal and, where the Treasure Tome
+ * is local, from the Tome's own page (`extraction.over`, and the Tome-only
  * Gritty grid), and fails on:
  *   - a declared treasure-type letter the page did not yield, or an empty cell;
  *   - a type row whose cells are not shaped as the page sets them (a chance and
@@ -37,17 +37,17 @@
  *
  * Requires the LOCAL Judges Journal, so it SKIPS (exit 0) where it is absent,
  * CI included; the Treasure Tome side is skipped where that book is absent.
- * Output names recipe keys, bands and columns, never a cell's text.
+ * Output names extraction keys, bands and columns, never a cell's text.
  *
  * Usage: node tools/importer/check-treasure-tables.mjs   (also via `npm run validate`)
  */
 import fs from "node:fs";
 import { openBook, pageItems } from "../../scripts/importer/extract.mjs";
 import { extractTable } from "../../scripts/importer/table-extract.mjs";
-import { TABLE_RECIPES } from "../../scripts/importer/table-recipes.mjs";
+import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
 import { locatePageNumber } from "../../scripts/importer/tables-binding.mjs";
 import { DICE_RAW_KEYS, LEGEND_LISTS, SPECIAL_RAW_KEYS, TYPE_RAW_KEYS, UNIT_RAW_KEYS, VALUE_RAW_KEYS, assembleBands, assembleLegend, assembleSpecialPer, assembleTreasureTables, assembleTypeUnits, captionKinds, keepCandidates, kindFormsOf, legendListOf } from "../../scripts/importer/treasure-binding.mjs";
-import { TYPE_LETTERS } from "../../scripts/importer/table-recipes-treasure.mjs";
+import { TYPE_LETTERS } from "../../scripts/importer/table-extractions-treasure.mjs";
 import { FILES } from "./reference-lib.mjs";
 
 if (!fs.existsSync(FILES.jj)) {
@@ -61,7 +61,7 @@ const DICE = new Set([4, 6, 8, 10, 12, 20, 100]);
 const faults = [];
 const fail = (where, why) => faults.push(`${where}: ${why}`);
 
-const recipes = TABLE_RECIPES.treasure.tables;
+const extractions = TABLE_EXTRACTIONS.treasure.tables;
 const books = { jj: (await openBook(fs.readFileSync(FILES.jj), { book: "jj" })).doc };
 const sides = ["jj"];
 if (fs.existsSync(FILES.tt)) {
@@ -69,11 +69,11 @@ if (fs.existsSync(FILES.tt)) {
   sides.push("tt");
 } else console.log("treasure tables: the local Treasure Tome is not on this machine; its side is skipped.");
 
-/** The recipe a key is read with on one side: the Journal's own, the Tome's `over`, or the Tome-only table; null where the side has none. */
-function recipeOn(key, side) {
-  const recipe = recipes[key];
-  if (side === "jj") return recipe.book === "jj" ? recipe : null;
-  return recipe.over ?? (recipe.book === "tt" ? recipe : null);
+/** The extraction a key is read with on one side: the Journal's own, the Tome's `over`, or the Tome-only table; null where the side has none. */
+function extractionOn(key, side) {
+  const extraction = extractions[key];
+  if (side === "jj") return extraction.book === "jj" ? extraction : null;
+  return extraction.over ?? (extraction.book === "tt" ? extraction : null);
 }
 
 /** A band list against its die: null when it tiles from 1 to `top`, else what is wrong. */
@@ -109,19 +109,19 @@ async function checkSide(side) {
   const pages = new Map();
   const at = (key) => `${side === "jj" ? "" : "[tt] "}${key}`;
 
-  /** Read one recipe off the book: its rows and the text of the page it found; null for an emptied segment. */
+  /** Read one extraction off the book: its rows and the text of the page it found; null for an emptied segment. */
   async function readGrid(key) {
-    const recipe = recipeOn(key, side);
-    if (!recipe) return null;
-    if (recipe.empty) return { rows: {}, text: "", empty: true };
-    const page = await locatePageNumber(pdf, recipe);
+    const extraction = extractionOn(key, side);
+    if (!extraction) return null;
+    if (extraction.empty) return { rows: {}, text: "", empty: true };
+    const page = await locatePageNumber(pdf, extraction);
     if (page == null) {
-      fail(at(key), "no page answers the recipe's locate");
+      fail(at(key), "no page answers the extraction's locate");
       return null;
     }
     if (!pages.has(page)) pages.set(page, await pageItems(pdf, page));
     const { items } = pages.get(page);
-    return { rows: extractTable(items, recipe), text: items.map((i) => i.str).join(" ") };
+    return { rows: extractTable(items, extraction), text: items.map((i) => i.str).join(" ") };
   }
 
   const rowsRead = {};
@@ -228,7 +228,7 @@ async function checkSide(side) {
   for (const kind of Object.keys(SPECIAL_RAW_KEYS)) if (!per?.[kind]) fail(at(`specialPer.${kind}`), "no lot unit read off the list's caption");
   const units = assembleTypeUnits(rawAll);
   for (const [rawKey, grid] of Object.entries(UNIT_RAW_KEYS)) {
-    if (!recipeOn(rawKey, side)) continue;
+    if (!extractionOn(rawKey, side)) continue;
     for (const coin of ["cp", "sp", "ep", "gp", "pp"]) if (!units?.[grid]?.[coin]) fail(at(`typeUnits.${grid}.${coin}`), "no unit read under the coin column");
   }
   let legends = 0;

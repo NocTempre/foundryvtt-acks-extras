@@ -549,7 +549,7 @@ applyGeneratedOrganisation(resolved, { choices: { trait: "tc", role: "champion" 
 check("an ungated trait's damage adds to the actor's modifier and nets, with the take-back, to the die plus the trait's figure", resolved.system.damage.mod.melee === 2 && resolved.items[0].system.damage.base.formula === "1d8" && resolved.system.damage.mod.melee + resolved.items[0].system.bonus.damage === 1);
 
 /* --- the gated figures, written as ability items ------------------------------------ */
-// Every word, figure and key below is invented; a spec is built from a recipe VALUE key only.
+// Every word, figure and key below is invented; a spec is built from an extraction VALUE key only.
 const orgWith = (troopRows, traitRows) => ({ ...org, troopRules: { cite: "XX p. 2", rows: troopRows }, traitRules: { cite: "XX p. 3", rows: traitRows } });
 const run = (choices, o, extra = {}) => {
   const warns = [];

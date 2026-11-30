@@ -1,15 +1,15 @@
 /**
  * DEV-ONLY harvest harness: given a book id and page range, emit a STRUCTURAL
  * report per page using the SHIPPING extraction engine (scripts/extract.mjs).
- * This is the read-side of the Opus/Sonnet recipe-authoring pipeline: a fleet
- * worker runs this over its assigned pages, then authors recipe pointers +
+ * This is the read-side of the Opus/Sonnet extraction-authoring pipeline: a fleet
+ * worker runs this over its assigned pages, then authors extraction pointers +
  * overrides from the report (never re-implementing pdf.js).
  *
  * IP posture (identical to tools/dev-extract-check.mjs): the report is a
  * DIAGNOSTIC for the authoring agent, never shipped. It contains headings
  * (labels), coordinates, fonts, resolve booleans, word counts, <=40-char
  * opening snippets, short stat label/value pairs, art dimensions and spoils
- * presence. It NEVER dumps passages. Recipes authored from it store pointers
+ * presence. It NEVER dumps passages. Extractions authored from it store pointers
  * and overrides only — no prose.
  *
  * Requires the LOCAL-ONLY reference PDFs at C:\Proj\acks-reference — never CI.

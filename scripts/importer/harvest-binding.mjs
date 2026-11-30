@@ -1,6 +1,6 @@
 /**
  * Harvest assembly: the raw Monstrous Manual reads of the special-component rules
- * (`books/mm/table-recipes-harvest.mjs`) → the six engine tables
+ * (`books/mm/table-extractions-harvest.mjs`) → the six engine tables
  * `lib/harvest.mjs` declares, one from each raw table.
  *
  * Two raw tables are grids: each row keeps the label the page prints beside the

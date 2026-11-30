@@ -3,7 +3,7 @@
  * `acks.selectionVocab` document `lib/vocab.mjs` reads for the four open
  * proficiency families (Art/Craft, Labor, Performance, Profession).
  *
- * The recipes (`books/rr/table-recipes-abilities.mjs`, document
+ * The extractions (`books/rr/table-extractions-abilities.mjs`, document
  * `abilityVocab`) cut each passage's list into an array of items, splitting
  * on the page's own commas, "and" and "or". This binding turns an item into a
  * pick: the label is the item with its case set to title case and nothing
@@ -18,7 +18,7 @@ import { getLayer, PRIORITY } from "../lib/tables.mjs";
 import { SELECTION_VOCAB_DOC, slug } from "../lib/vocab.mjs";
 import { assembledDoc } from "./produces.mjs";
 
-/** The raw document the recipes read the lists into. */
+/** The raw document the extractions read the lists into. */
 export const ABILITY_VOCAB_DOC_ID = "abilityVocab";
 
 /**

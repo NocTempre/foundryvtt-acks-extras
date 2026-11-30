@@ -1,6 +1,6 @@
 /**
  * The author's read of a page's picture: what the compiler checks a `pictures`
- * recipe against. Never shipped, and never printed whole.
+ * extraction against. Never shipped, and never printed whole.
  *
  * Reads each box of the page's `kind.picture` row through the same code the
  * import runs (`picture-text.mjs`: the same scale, crop padding and reader), and
@@ -32,8 +32,8 @@ export const readPath = (book, page) => path.join(OCR_READS, book, `p${page}.jso
 /** The key a box read is stored under: its edges and its mode. */
 export const boxKey = ({ box, psm }) => `${box.x0},${box.x1},${box.y0},${box.y1}@${psm}`;
 
-/** The page's `kind.picture` row's recipe from the register, or null. */
-export function recipeOf(book, page) {
+/** The page's `kind.picture` row's extraction from the register, or null. */
+export function extractionOf(book, page) {
   const dir = path.join(REGISTER, book);
   for (const f of fs.readdirSync(dir).filter((n) => n.endsWith(".json"))) {
     for (const row of JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"))) {
@@ -45,7 +45,7 @@ export function recipeOf(book, page) {
 
 /**
  * An author's read from disk as the box reads `pictureRuns` takes, in the
- * recipe's order, or null when it is absent or was made over another recipe's
+ * extraction's order, or null when it is absent or was made over another extraction's
  * boxes. `stale` names why a read that exists does not match.
  */
 export function loadRead(book, page, picture) {
@@ -54,7 +54,7 @@ export function loadRead(book, page, picture) {
   const stored = JSON.parse(fs.readFileSync(file, "utf8"));
   if (stored.samples?.width !== picture.size.w || stored.samples?.height !== picture.size.h || stored.scale !== SCALE || stored.pad !== BOX_PAD) return { reads: null, file, stale: "made at another picture size, scale or padding" };
   const reads = picture.read.map((spec) => stored.boxes?.[boxKey(spec)]);
-  if (reads.some((r) => !r)) return { reads: null, file, stale: "holds no read for one of the recipe's boxes" };
+  if (reads.some((r) => !r)) return { reads: null, file, stale: "holds no read for one of the extraction's boxes" };
   return { reads, file, samples: stored.samples };
 }
 
@@ -72,7 +72,7 @@ async function main() {
       for (const p of await pagePictures(await pinned.getPage(page))) console.log(`${p.width}x${p.height} kind ${p.kind}`);
       return;
     }
-    const picture = recipeOf(book, page);
+    const picture = extractionOf(book, page);
     if (!picture) throw new Error(`no kind.picture row on p.${page} of ${book}`);
     const { samples, scaled } = await pictureScaled(pinned, page, picture.size);
     reader = await createReader();

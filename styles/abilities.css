@@ -32,7 +32,7 @@
   min-width: 7.5rem;
 }
 .acks-abilities-effect-text { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
-/* What the sheet does with a modifier row, and whether a recipe checked it. */
+/* What the sheet does with a modifier row, and whether an extraction checked it. */
 .acks-abilities-effect-chip {
   flex: 0 0 auto;
   font-family: var(--acks-font-ui);

@@ -9,7 +9,7 @@ concerns:
 - [ROADMAP.md](ROADMAP.md) — what is not built yet.
 - [COOKBOOK.md](COOKBOOK.md) — the shipped, engine-agnostic database and its
   frozen instruction set.
-- [RECIPES.md](RECIPES.md) — the offline authoring pipeline that produces it.
+- [PIPELINE.md](PIPELINE.md) — the offline authoring pipeline that produces it.
   [`tools/importer/fleet/`](../../tools/importer/fleet/README.md) is the
   runbook for authoring a book's register with an orchestrator and parallel
   page-batch workers.

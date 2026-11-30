@@ -1,5 +1,5 @@
 /**
- * Book art gate: does each book's art recipe (`scripts/importer/books/<id>/book-art.mjs`,
+ * Book art gate: does each book's art extraction (`scripts/importer/books/<id>/book-art.mjs`,
  * exported as `bookArt`) still name the picture it was boxed from, on the
  * Judge's own printing?
  *
@@ -34,7 +34,7 @@ import { FILES } from "./reference-lib.mjs";
 
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
-/** How far a placement's edge may sit from the recipe's box, in points. */
+/** How far a placement's edge may sit from the extraction's box, in points. */
 export const BOX_SLACK = 2;
 
 /** The placements of `placements` within `slack` of `box` on every edge. Pure. */
@@ -104,7 +104,7 @@ export async function checkBookArt(rowsByBook, docs) {
       }
       const img = await pageObject(page, held[0].name, 10000);
       if (!img) faults.push(`${at}: the selected picture never arrived`);
-      else if (img.width !== row.size?.w || img.height !== row.size?.h) faults.push(`${at}: the picture decodes at another size than the recipe's`);
+      else if (img.width !== row.size?.w || img.height !== row.size?.h) faults.push(`${at}: the picture decodes at another size than the extraction's`);
     }
   }
   return { faults, counts };

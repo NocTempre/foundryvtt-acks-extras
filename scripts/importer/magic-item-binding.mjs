@@ -1,6 +1,6 @@
 /**
  * Magic-item table assembly: the raw Judges Journal reads of the
- * `magicItemTables` document (`table-recipes-magic-items.mjs`) become the
+ * `magicItemTables` document (`table-extractions-magic-items.mjs`) become the
  * tables the Ruledata Browser projects as RollTables. The raw tables keep the
  * page's shape, a list set across two columns or pages in segments and a tail of
  * the d100 printed as inner bands under an outer face; this step joins the
@@ -54,7 +54,7 @@ export const MAGIC_ITEM_DOC_ID = "magicItemTables";
  * Each table of the document as `{table: {column: raw segments in page order}}`.
  * A table of one column is `bands`; a set of lists rolled on dice of their own
  * is one column per list. The column key is the list's id, and the id a hop
- * names is `<table>.<column>`. These are the shared recipes' lists; a book's
+ * names is `<table>.<column>`. These are the shared extractions' lists; a book's
  * own lists are declared in its list map.
  */
 export const LISTS = Object.freeze({

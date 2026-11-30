@@ -1,5 +1,5 @@
 /**
- * A recipe's page coordinates only mean something in the book they were
+ * An extraction's page coordinates only mean something in the book they were
  * measured against. Nothing at runtime can notice when they disagree: an entry
  * is read from `entry.book` alone, the instruction set has no cross-document
  * read, and the only correctness gate is the `expect` probe on the name — which
@@ -15,7 +15,7 @@ import { citeFor } from "../../scripts/importer/books.mjs";
 import { materializeEffects } from "../../scripts/importer/executor.mjs";
 import { kindOf } from "../../scripts/influence/racial.mjs";
 import { MONSTER_TYPES } from "../../scripts/monsters/config.mjs";
-import { inCropOf, isLinkRow, isSceneRecipe, isZoneRow, linkBoxOnFirstStorey } from "../../scripts/importer/scene-binding.mjs";
+import { inCropOf, isLinkRow, isSceneExtraction, isZoneRow, linkBoxOnFirstStorey } from "../../scripts/importer/scene-binding.mjs";
 
 const COOKBOOK = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "cookbook");
 
@@ -27,7 +27,7 @@ const check = (label, cond) => {
 
 /** Every entry in every cookbook, tagged with the book it will be read from. */
 const entries = new Map();
-/** Every compiled scene row — recipes, zones and links — tagged with the book whose cookbook holds it. */
+/** Every compiled scene row — extractions, zones and links — tagged with the book whose cookbook holds it. */
 const sceneRows = new Map();
 /** Each cookbook file's own entry ids, by file name. */
 const idsByFile = new Map();
@@ -43,7 +43,7 @@ for (const f of fs.readdirSync(COOKBOOK).filter((n) => n.endsWith(".json") && n 
 check("the shipped cookbook has entries to check", entries.size > 1000);
 
 /* An alias is its own ability whose rules text prints under another entry, so
- * its recipe carries a pointer to the target's passage. That pointer is
+ * its extraction carries a pointer to the target's passage. That pointer is
  * geometry: the alias must therefore be read from the book the passage prints
  * in, not from the book that merely lists the name. When these disagreed, 31
  * Judges Journal powers carried Revised Rulebook rectangles and every one of
@@ -136,7 +136,7 @@ for (const printed of ["Hardy", "Dwarf Tongues", "Elf Tongues", "Sensitivity to 
 // class's own list cannot resolve one collision to a POWER and a PROFICIENCY.
 // This asserts the shipped data yields one answer per printed surface, and
 // that every authored alias points somewhere.
-const { abilitySurfaceIndex } = await import("../../scripts/importer/cookbook.mjs");
+const { abilitySurfaceIndex } = await import("../../scripts/importer/importing.mjs");
 const { byKey, menu } = abilitySurfaceIndex([...entries].map(([id, e]) => [id, e]));
 
 let disagreements = 0;
@@ -167,14 +167,14 @@ for (const [key, hit] of byKey) {
 
 /* --- a zone lies over a real map, from its own book --- */
 
-// A zone is compiled in its own book's cookbook but names a recipe that may be
+// A zone is compiled in its own book's cookbook but names an extraction that may be
 // any book's, so no single compile can see both halves. Its list must be its
 // own book's, and its outline is page points of the target's page, so every
 // point must fall inside the target's crop or the region is drawn off the map.
 const zones = [...sceneRows.values()].filter(isZoneRow);
 for (const z of zones) {
   const target = sceneRows.get(z.zone.scene);
-  check(`${z.id}: zone lies over ${z.zone.scene}, a compiled scene recipe`, isSceneRecipe(target));
+  check(`${z.id}: zone lies over ${z.zone.scene}, a compiled scene extraction`, isSceneExtraction(target));
   if (z.zone.table !== undefined) {
     const t = entries.get(z.zone.table);
     check(`${z.id}: its list ${z.zone.table} is a roll table of its own book (${z.book})`, t?.kind === "kind.rolltable" && t.book === z.book);
@@ -192,20 +192,20 @@ for (const z of zones) {
 
 /* --- a link's every end stands on a real map's storey --- */
 
-// A link is compiled in its own book but its ends name any book's recipes, so
-// only the shipped cookbooks together can say each end is a recipe, its level
-// one of that recipe's storeys and its box on that storey's picture.
+// A link is compiled in its own book but its ends name any book's extractions, so
+// only the shipped cookbooks together can say each end is an extraction, its level
+// one of that extraction's storeys and its box on that storey's picture.
 const links = [...sceneRows.values()].filter(isLinkRow);
 for (const l of links) {
   for (const [i, end] of l.link.ends.entries()) {
     const target = sceneRows.get(end.scene);
-    check(`${l.id}: end ${i} stands on ${end.scene}, a compiled scene recipe`, isSceneRecipe(target));
-    const recipe = target?.scene;
+    check(`${l.id}: end ${i} stands on ${end.scene}, a compiled scene extraction`, isSceneExtraction(target));
+    const extraction = target?.scene;
     const level = end.level ?? 0;
-    const storeys = 1 + (recipe?.levels?.length ?? 0);
+    const storeys = 1 + (extraction?.levels?.length ?? 0);
     check(`${l.id}: end ${i}'s level ${level} is one of ${end.scene}'s ${storeys} storey(s)`, Number.isInteger(level) && level >= 0 && level < storeys);
-    const onFirst = recipe ? linkBoxOnFirstStorey(end.box, recipe, level) : null;
-    const inCrop = recipe?.crop ? inCropOf(recipe.crop) : null;
+    const onFirst = extraction ? linkBoxOnFirstStorey(end.box, extraction, level) : null;
+    const inCrop = extraction?.crop ? inCropOf(extraction.crop) : null;
     check(`${l.id}: end ${i}'s box lies on ${end.scene}'s storey ${level}`, !!onFirst && inCrop(onFirst.x0, onFirst.y0) && inCrop(onFirst.x1, onFirst.y1));
   }
 }
@@ -291,7 +291,7 @@ for (const e of pairs) {
   for (const id of ["def.prof.goblinSlaying", "def.prof.kinSlaying", "def.prof.verminSlaying"]) {
     const specs = entries.get(id)?.fields?.effects?.specs ?? [];
     const scoped = specs.filter((s) => s.type === "modifier" && s.vsKinds?.length);
-    check(`${id}: carries a scoped modifier recipe`, scoped.length > 0);
+    check(`${id}: carries a scoped modifier extraction`, scoped.length > 0);
     for (const s of scoped) {
       check(`${id}: the ${s.target} modifier reads its size off the page`, !!s.from?.pattern && !("value" in s));
       check(
@@ -304,7 +304,7 @@ for (const e of pairs) {
   const prose = ["The character gets +4 on attack throws against wombats and the like. At level 5, this bonus rises to +6, and at level 9 it rises to +8."];
   const [ladder] = materializeEffects([goblin], prose);
   check(
-    "a ladder recipe reads every step off the prose",
+    "a ladder extraction reads every step off the prose",
     JSON.stringify(ladder?.value?.breakpoints) === JSON.stringify([{ atLevel: 1, value: 4 }, { atLevel: 5, value: 6 }, { atLevel: 9, value: 8 }]),
   );
   check("and keeps its scope", ladder.vsKinds.length === goblin.vsKinds.length && ladder.target === "attackThrow");

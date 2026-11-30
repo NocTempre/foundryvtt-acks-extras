@@ -29,8 +29,8 @@ Rulings are [DECISIONS.md](DECISIONS.md).
   howdah-backed colossus — does so through the same attachment layer as any
   monster; no vehicle work is needed for it.
 - **The land vehicle table's crew/cargo pairs.** The sea tables import (the
-  `voyages` document's recipes), the land vehicle table's pairs have no
-  recipe, which is what would let a palanquin arrive with its non-linear
+  `voyages` document's extractions), the land vehicle table's pairs have no
+  extraction, which is what would let a palanquin arrive with its non-linear
   berths already stated.
 
 ## Flight design space (nothing precludes it; nothing implements it)

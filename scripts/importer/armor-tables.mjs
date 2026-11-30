@@ -1,6 +1,6 @@
 /**
  * Armour/shield/helmet/barding TABLE extraction → core `armor` items
- * (RR PDF p. 130). The recipe ships column GEOMETRY and canonical row NAMES
+ * (RR PDF p. 130). The extraction ships column GEOMETRY and canonical row NAMES
  * (locators); AC, encumbrance and cost materialize per-seat from the reader's
  * own book. Reuses the row primitives of weapon-tables.mjs (stripNoise,
  * bindRowCells).
@@ -10,7 +10,7 @@ import { stripNoise, bindRowCells, encToWeight6 } from "./weapon-tables.mjs";
 import { MODULE_ID, DEFAULT_IMG } from "./constants.mjs";
 import { bookText } from "./prose.mjs";
 
-/** The armour table's recipe: its page, the anchors that identify it, and its column geometry. */
+/** The armour table's extraction: its page, the anchors that identify it, and its column geometry. */
 export const ARMOR_TABLE = Object.freeze({
   book: "rr",
   page: 130,
@@ -96,14 +96,14 @@ function costGp(cost) {
 }
 
 /** Read every armour data row (drops the section title, sub-headers, side-tab). */
-export function extractArmorRows(items, recipe = ARMOR_TABLE) {
-  const rows = rowsByY(stripNoise(items), recipe.rowTol ?? 3);
+export function extractArmorRows(items, extraction = ARMOR_TABLE) {
+  const rows = rowsByY(stripNoise(items), extraction.rowTol ?? 3);
   const out = [];
   for (const r of rows) {
-    const label = joinRuns(r.items.filter((it) => it.x < recipe.labelMaxX)).replace(/\s+/g, " ").trim();
+    const label = joinRuns(r.items.filter((it) => it.x < extraction.labelMaxX)).replace(/\s+/g, " ").trim();
     if (!label) continue;
-    const category = joinRuns(r.items.filter((it) => it.x >= recipe.typeBand.x0 && it.x < recipe.typeBand.x1)).trim();
-    const cells = bindRowCells(r.items.filter((it) => it.x >= recipe.typeBand.x1), recipe.columns);
+    const category = joinRuns(r.items.filter((it) => it.x >= extraction.typeBand.x0 && it.x < extraction.typeBand.x1)).trim();
+    const cells = bindRowCells(r.items.filter((it) => it.x >= extraction.typeBand.x1), extraction.columns);
     // A real armour row has a category AND an AC or cost; the "Armor" header,
     // the "Barding" sub-header and the "*" note have no category.
     if (!category) continue;
@@ -114,8 +114,8 @@ export function extractArmorRows(items, recipe = ARMOR_TABLE) {
 }
 
 /** Attach canonical names to the extracted rows by label match. */
-export function extractArmor(items, recipe = ARMOR_TABLE, names = ARMOR_NAMES) {
-  const rows = extractArmorRows(items, recipe);
+export function extractArmor(items, extraction = ARMOR_TABLE, names = ARMOR_NAMES) {
+  const rows = extractArmorRows(items, extraction);
   const used = new Set();
   const out = [];
   for (const spec of names) {
@@ -128,14 +128,14 @@ export function extractArmor(items, recipe = ARMOR_TABLE, names = ARMOR_NAMES) {
 }
 
 /** True when a page is the armour-table page (both anchors present). */
-export function isArmorPage(items, recipe = ARMOR_TABLE) {
+export function isArmorPage(items, extraction = ARMOR_TABLE) {
   const joined = items.map((i) => i.str).join(" ");
-  return (recipe.anchors ?? []).every((a) => joined.includes(a));
+  return (extraction.anchors ?? []).every((a) => joined.includes(a));
 }
 
 /** Locate the armour page by anchor (edition-independent) and extract. */
-export async function extractArmorFromDoc(doc, readPage, recipe = ARMOR_TABLE) {
-  const guess = recipe.page ?? 1;
+export async function extractArmorFromDoc(doc, readPage, extraction = ARMOR_TABLE) {
+  const guess = extraction.page ?? 1;
   const order = [];
   for (let d = 0; d <= 14; d++) {
     if (guess + d <= doc.numPages) order.push(guess + d);
@@ -145,7 +145,7 @@ export async function extractArmorFromDoc(doc, readPage, recipe = ARMOR_TABLE) {
   for (let p = 1; p <= doc.numPages; p++) if (!seen.has(p)) order.push(p);
   for (const p of order) {
     const { items } = await readPage(doc, p);
-    if (isArmorPage(items, recipe)) return extractArmor(items, recipe);
+    if (isArmorPage(items, extraction)) return extractArmor(items, extraction);
   }
   return [];
 }

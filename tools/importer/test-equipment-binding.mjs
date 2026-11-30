@@ -9,7 +9,7 @@
  * RAW value is baked here; the root supplies them.
  */
 import assert from "node:assert";
-import { bindEquipment, pricedDoc, withCapacity, withDays, withVessel, vesselFigures } from "../../scripts/importer/cookbook.mjs";
+import { bindEquipment, pricedDoc, withCapacity, withDays, withVessel, vesselFigures } from "../../scripts/importer/importing.mjs";
 import { useWeaponFixture, FIXTURE_ROWS } from "../weapon-fixture.mjs";
 
 // The equipment root reads the weapon rows through the seam; these are invented.

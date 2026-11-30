@@ -153,7 +153,7 @@ t("a forced rebuild of the earlier book leaves the merged document alone; an unp
 });
 
 t("the rebuild module deletes no item", () => {
-  const rebuild = fs.readFileSync(new URL("../../scripts/importer/cookbook/rebuild.mjs", import.meta.url), "utf8");
+  const rebuild = fs.readFileSync(new URL("../../scripts/importer/importing/rebuild.mjs", import.meta.url), "utf8");
   // The only deletes and rewrites there are of actors, places and factions; an item is written in place by its run.
   assert.ok(!/deleteImported\("Item"/.test(rebuild), "no item delete in rebuild.mjs");
 });

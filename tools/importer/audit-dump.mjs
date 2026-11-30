@@ -1,5 +1,5 @@
 /**
- * Audit-package builder for the tiered audit workflow (docs/importer/RECIPES.md, "The
+ * Audit-package builder for the tiered audit workflow (docs/importer/PIPELINE.md, "The
  * audit gate"). For each requested ability entry it executes the compiled
  * cookbook through the SHIPPING executor against the local reference PDFs and
  * writes one package per entry: the full materialized output next to the

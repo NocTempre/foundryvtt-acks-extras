@@ -300,7 +300,7 @@ check("a forced tally's counts carry handMade, an ordinary one's do not", repair
 
 /* --- a variation: a repair puts the page's figures and the stamp back ------- */
 {
-  const { bindVariation } = await import("../../scripts/importer/cookbook.mjs");
+  const { bindVariation } = await import("../../scripts/importer/importing.mjs");
   const { sourceOf } = await import("../../scripts/equipment/printed-layers.mjs");
   const ID = "def.variation.testLayer";
   const entry = { name: "Test Layer 1", book: "xx", cite: "XX p.7", meta: { key: "test.layer", variationKind: "quality", appliesTo: ["weapon"], supersedes: [] } };

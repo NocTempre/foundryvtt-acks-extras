@@ -13,7 +13,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { materializeEffects } from "../scripts/importer/executor.mjs";
-import { spellRecipeProblems } from "./importer/spell-recipe-rules.mjs";
+import { spellExtractionProblems } from "./importer/spell-extraction-rules.mjs";
 
 const read = (path) => JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), "utf8"));
 const register = read("register/rr/p196-p262-spells.json");
@@ -42,24 +42,24 @@ t("both light spells carry a light row of their own form and a reversed twin", (
   }
 });
 
-t("each light row locates its bands and ships none: no figure rides in the recipe, in the register or as compiled", () => {
+t("each light row locates its bands and ships none: no figure rides in the extraction, in the register or as compiled", () => {
   assert.deepEqual(intoOf(lightOf(TIMED)), ["lightBands.bright", "lightBands.dim"], "the timed form prints no daylight band, so none is located");
   assert.deepEqual(intoOf(lightOf(PERPETUAL)), ["lightBands.daylight", "lightBands.bright", "lightBands.dim"]);
   for (const id of [TIMED, PERPETUAL]) {
     assert.ok(!rowsOf(id).some((r) => "lightBands" in r), `${id}: no row states its bands`);
-    assert.deepEqual(spellRecipeProblems({ effects: rowsOf(id) }), [], `${id} register`);
-    assert.deepEqual(spellRecipeProblems({ effects: cookbook[id].fields.effects.specs }), [], `${id} cookbook`);
+    assert.deepEqual(spellExtractionProblems({ effects: rowsOf(id) }), [], `${id} register`);
+    assert.deepEqual(spellExtractionProblems({ effects: cookbook[id].fields.effects.specs }), [], `${id} cookbook`);
     assert.deepEqual(cookbook[id].fields.effects.specs, rowsOf(id), `${id}: the compiled specs are the register's`);
   }
 });
 
 t("the rules refuse a light row that states a band, and a sum switch on a field that is no figure", () => {
   const row = { key: "light", type: "light", appliesTo: "area", lasts: "duration" };
-  assert.match(spellRecipeProblems({ effects: [{ ...row, lightBands: { bright: 15 } }] }).join("\n"), /lightBands/);
-  assert.match(spellRecipeProblems({ effects: [{ ...row, from: [{ into: "lightBands.bright", pattern: "(\\d+)", per: 5 }] }] }).join("\n"), /per is a literal figure/);
-  assert.deepEqual(spellRecipeProblems({ effects: [{ ...row, from: [{ into: "lightBands.bright", sumGroups: true, pattern: "(\\d+)\\D+(\\d+)" }] }] }), []);
-  assert.match(spellRecipeProblems({ effects: [{ ...row, from: [{ into: "lightBands.bright", sumGroups: 2, pattern: "(\\d+)" }] }] }).join("\n"), /sumGroups is true or absent/);
-  assert.match(spellRecipeProblems({ effects: [{ ...row, from: [{ into: "roll", sumGroups: true, pattern: "(\\d+)" }] }] }).join("\n"), /sumGroups adds figures/);
+  assert.match(spellExtractionProblems({ effects: [{ ...row, lightBands: { bright: 15 } }] }).join("\n"), /lightBands/);
+  assert.match(spellExtractionProblems({ effects: [{ ...row, from: [{ into: "lightBands.bright", pattern: "(\\d+)", per: 5 }] }] }).join("\n"), /per is a literal figure/);
+  assert.deepEqual(spellExtractionProblems({ effects: [{ ...row, from: [{ into: "lightBands.bright", sumGroups: true, pattern: "(\\d+)\\D+(\\d+)" }] }] }), []);
+  assert.match(spellExtractionProblems({ effects: [{ ...row, from: [{ into: "lightBands.bright", sumGroups: 2, pattern: "(\\d+)" }] }] }).join("\n"), /sumGroups is true or absent/);
+  assert.match(spellExtractionProblems({ effects: [{ ...row, from: [{ into: "roll", sumGroups: true, pattern: "(\\d+)" }] }] }).join("\n"), /sumGroups adds figures/);
 });
 
 /** The words the two timed locators read, each after a filler word, with the curly apostrophe extraction leaves. */

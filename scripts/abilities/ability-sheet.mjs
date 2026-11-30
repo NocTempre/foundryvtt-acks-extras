@@ -470,7 +470,7 @@ export function createAbilitySheet(Base) {
       // A modifier row says what the sheet does with it (applied, applied
       // behind a gate, left to the roll, situational, read by another
       // feature, not applied) and, when the vocabulary scan wrote it, that no
-      // recipe has checked it against the page.
+      // extraction has checked it against the page.
       const unverified = isUnverified(this.item);
       const actorType = this.item.actor?.type ?? "character";
       // On a character's own copy, a row with a field offers a quick effect:

@@ -4,7 +4,7 @@
  * `check-prose-boxes` asks whether a description STARTS in the right column.
  * Nothing asked the other half, and the other half is where the silent losses
  * are: a box whose last line is mid-sentence has thrown away the rest of the
- * passage, and the recipe still looks well-formed — the executor found text,
+ * passage, and the extraction still looks well-formed — the executor found text,
  * the text was prose, and a reader who does not own the book cannot tell the
  * ability was cut in half.
  *

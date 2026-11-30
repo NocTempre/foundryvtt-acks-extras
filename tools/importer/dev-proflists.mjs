@@ -17,7 +17,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { openBook } from "../../scripts/importer/extract.mjs";
 import { executeEntry } from "../../scripts/importer/executor.mjs";
-import { abilitySurfaceIndex } from "../../scripts/importer/cookbook.mjs";
+import { abilitySurfaceIndex } from "../../scripts/importer/importing.mjs";
 import { FILES, referenceComplete } from "./reference-lib.mjs";
 
 if (!referenceComplete()) {

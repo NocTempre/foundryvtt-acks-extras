@@ -11,7 +11,7 @@
  *   file      {book, stamp, text, bytes, pages}
  *   pages     {"<page>": {inputs, boxReads}}   `boxReads` as `readBoxReads` makes
  *             them, before any correction; `inputs` is `pictureReadInputs` of the
- *             recipe the read was made with
+ *             extraction the read was made with
  *   pointer   pictures: {file, text, keys}   `keys` lists `pictureKey` of each
  *             saved page, a list so a rewrite of the pointer replaces it whole
  *
@@ -36,12 +36,12 @@ export const BOX_PAD = 4;
 export const PICTURE_READ_VERSION = 1;
 
 /**
- * Everything of a page's recipe that decides its raw read, as one string: the
+ * Everything of a page's extraction that decides its raw read, as one string: the
  * read version, the scale and padding, the picture's size and each box with its
  * mode. The corrections are not in it: they are applied after the read, so a
- * recipe edited only there is still served the saved read.
+ * extraction edited only there is still served the saved read.
  *
- * @param {{size: {w: number, h: number}, read: {box: object, psm: number}[]}} picture a page's recipe
+ * @param {{size: {w: number, h: number}, read: {box: object, psm: number}[]}} picture a page's extraction
  */
 export const pictureReadInputs = (picture) =>
   JSON.stringify([
@@ -58,14 +58,14 @@ export const pictureKey = (page, inputs) => `${page}:${hash36(inputs)}`;
 
 /**
  * The pages a book's cookbook reads through OCR: every page an `ocr`
- * instruction of its entries names and the file has a picture recipe for,
- * ascending, with the recipe and its `pictureReadInputs`. Empty for a book
+ * instruction of its entries names and the file has a picture extraction for,
+ * ascending, with the extraction and its `pictureReadInputs`. Empty for a book
  * with no such instruction, and for a cookbook not yet loaded.
  *
  * @param {object|null} cookbook a book's loaded cookbook file
  * @returns {{page: number, picture: object, inputs: string}[]}
  */
-export function ocrPictureRecipes(cookbook) {
+export function ocrPictureExtractions(cookbook) {
   const pages = new Set();
   for (const entry of Object.values(cookbook?.entries ?? {})) {
     for (const instr of Object.values(entry?.fields ?? {})) {
@@ -89,7 +89,7 @@ export function picturesOf(pointer) {
   return pictures.text === pointer.file ? pictures : null;
 }
 
-/** A book's saved picture reads, read back: the raw reads of a page for the recipe inputs that made them. */
+/** A book's saved picture reads, read back: the raw reads of a page for the extraction inputs that made them. */
 export class SavedPictures {
   #json;
 
@@ -111,7 +111,7 @@ export class SavedPictures {
    * the next reader.
    *
    * @param {number} page
-   * @param {string} inputs `pictureReadInputs` of the recipe asking
+   * @param {string} inputs `pictureReadInputs` of the extraction asking
    * @returns {object[]|null}
    */
   reads(page, inputs) {

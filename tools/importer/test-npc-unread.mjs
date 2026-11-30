@@ -8,7 +8,7 @@
  */
 import assert from "node:assert/strict";
 import { parseStatline } from "../../scripts/importer/executor.mjs";
-import { bindNpc } from "../../scripts/importer/cookbook/monster.mjs";
+import { bindNpc } from "../../scripts/importer/importing/monster.mjs";
 import { UNREAD_FIGURES, unreadActorPaths, unreadRecord, unreadOfStatline } from "../../scripts/importer/unread-figures.mjs";
 import { statblockColumns } from "../../scripts/monsters/statblock.mjs";
 import { blankedFigures, blankUnreadRows } from "../../scripts/monsters/unread-figures.mjs";

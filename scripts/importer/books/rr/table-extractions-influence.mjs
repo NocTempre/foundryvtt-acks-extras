@@ -1,0 +1,115 @@
+/**
+ * The Revised Rulebook's table extraction map for the `influence` and `morale`
+ * documents that the shared extractions do not hold: the attempt ladder's time
+ * column (RR p. 286), the Cost of Bribes grid (RR p. 287) and the words the
+ * Hiring Offer, Hireling Loyalty and Hireling Obedience results are printed
+ * with (RR p. 162, 166, 167). Anchors and columns only: an extraction holds the
+ * grid's heading, its column positions and a label pattern per row, never a
+ * figure. `scripts/influence/` (`constants.mjs`, `printed.mjs`) and the
+ * henchmen throw card (`scripts/henchmen/rules/tables.mjs`) read the stored
+ * rows. A file here never imports another book's folder or
+ * `table-extractions.mjs`.
+ */
+
+/**
+ * The Revised Rulebook's contribution for `influence` and `morale`, `{docId: {pages?, tables}}`.
+ * `hiringOfferText`, `hirelingLoyaltyText` and `hirelingObedienceText` store
+ * `{<result key>: text}`, each result's paragraph under its table, the keys
+ * the influence modes' `bandKeys` name. The results open their paragraphs on
+ * their own terms and run one into the next, so a passage ends where the next
+ * opens and the last ends after its sentences; the loyalty page sets its table
+ * between the two halves of a paragraph, which `exclude` keeps out of the flow,
+ * and the hiring page sets its table above its paragraphs, in the column they
+ * read from, where no anchor reaches it.
+ * `attemptTime` stores `{rows: [{time}]}`, one row per printed attempt in the
+ * book's order; the time is the cell's own words. `bribeCost` stores one
+ * `{<tier>: period}` map per side, `proficient` and `nonProficient`, each tier
+ * the pay period the page names under that bonus column, the same shape as
+ * `wages.signingBonus`.
+ */
+export const influenceExtractions = {
+  influence: {
+    pages: "RR 286",
+    tables: {
+      attemptTime: {
+        shape: "gridRows",
+        printedPage: 286,
+        locate: "Attempt to Influence",
+        column: { xMin: 330, xMax: 575, yMin: 462, yMax: 525 },
+        labelMaxX: 425,
+        cellColumns: [{ key: "time", x: 429, w: 150, row: true, pattern: "raw" }],
+        rows: [
+          { key: "attempt1", labelRe: "^1" },
+          { key: "attempt2", labelRe: "^2" },
+          { key: "attempt3", labelRe: "^3" },
+          { key: "attempt4", labelRe: "^4" },
+          { key: "attempt5", labelRe: "^5" },
+        ],
+        emit: { container: "rows" },
+      },
+      // Offering Bribes (RR 287): the pay period each bonus column names, one
+      // row for a briber with the proficiency and one without.
+      bribeCost: {
+        shape: "gridRows",
+        printedPage: 287,
+        locate: "Cost of Bribes",
+        column: { xMin: 70, xMax: 330, yMin: 425, yMax: 450 },
+        labelMaxX: 130,
+        cellColumns: [
+          { key: "1", x: 140, w: 55, row: true, pattern: "wagePeriod" },
+          { key: "2", x: 198, w: 55, row: true, pattern: "wagePeriod" },
+          { key: "3", x: 256, w: 55, row: true, pattern: "wagePeriod" },
+        ],
+        rows: [
+          { key: "proficient", labelRe: "^proficient" },
+          { key: "nonProficient", labelRe: "^non" },
+        ],
+      },
+      hiringOfferText: {
+        shape: "proseValues",
+        printedPage: 162,
+        locate: "Reaction to Hiring Offer",
+        column: { xMin: 300, xMax: 590 },
+        values: [
+          { key: "refuseSlander", find: "refuse and slander means", take: "passage", untilKey: "refuse" },
+          { key: "refuse", find: "refuse simply means", take: "passage", untilKey: "tryAgain" },
+          { key: "tryAgain", find: "if a try again result", take: "passage", untilKey: "accept" },
+          { key: "accept", find: "accept means", take: "passage", untilKey: "acceptElan" },
+          { key: "acceptElan", find: "accept with élan means", take: "passage", sentences: 1 },
+        ],
+      },
+      hirelingLoyaltyText: {
+        shape: "proseValues",
+        printedPage: 166,
+        locate: "Hireling Loyalty",
+        column: { xMin: 20, xMax: 590 },
+        yMax: 740,
+        exclude: [{ xMin: 300, xMax: 600, yMin: 80, yMax: 175 }],
+        values: [
+          { key: "hostility", find: "hostility means", take: "passage", untilKey: "resignation" },
+          { key: "resignation", find: "a result of resignation means", take: "passage", untilKey: "grudging" },
+          { key: "grudging", find: "grudging loyalty means", take: "passage", untilKey: "loyal" },
+          // The plain result's term is the end of its two neighbours' terms.
+          { key: "loyal", findRe: "(?<!grudging )(?<!fanatic )loyalty means", take: "passage", untilKey: "fanatic" },
+          { key: "fanatic", find: "fanatic loyalty means", take: "passage", sentences: 2 },
+        ],
+      },
+    },
+  },
+  morale: {
+    tables: {
+      hirelingObedienceText: {
+        shape: "proseValues",
+        printedPage: 167,
+        locate: "Hireling o bedience",
+        column: { xMin: 20, xMax: 590 },
+        yMax: 740,
+        values: [
+          { key: "refuses", find: "refuses means", take: "passage", untilKey: "begrudging" },
+          { key: "begrudging", find: "begrudging means", take: "passage", untilKey: "compliant" },
+          { key: "compliant", find: "compliant means", take: "passage", sentences: 2 },
+        ],
+      },
+    },
+  },
+};

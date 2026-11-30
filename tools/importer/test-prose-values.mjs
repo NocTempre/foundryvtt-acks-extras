@@ -180,7 +180,7 @@ check("a cut the window does not hold reads nothing, never the whole window", !(
 
 /* --- a word named by its key: `findKey` finds it and `take: "anchor"` reads it as printed --- */
 
-// The words are invented; the recipe holds only their keys, computed here.
+// The words are invented; the extraction holds only their keys, computed here.
 const guild = read(
   [
     "In the marches the Quillwright guild, making up about 12% of folk, keeps the ledgers.",
@@ -282,7 +282,7 @@ check("the word keeps the page's case", read(["the LONGHOUSE stands"], [{ key: "
   check("a paragraph with no figure of a kind has no such key", !("morale" in got.wrangler) && !("mounts" in got.drifter));
   check("a capitalised line inside a paragraph is no heading", Object.keys(got).length === 3 && got.wrangler.rounds === "2d5");
   check("a figure never reads past its paragraph into the next", !("initiative" in got.sleeper));
-  check("a share keys the items named in its sentence by the item recipe's own keys, plural tolerated",
+  check("a share keys the items named in its sentence by the item extraction's own keys, plural tolerated",
     JSON.stringify(got.wrangler.carry) === '{"tinBell":17,"ropeLantern":17}');
   check("a take naming breeds reads the page's header words", JSON.stringify(got.wrangler.mounts) === '{"kell":"marsh herons","dorn":"river pike"}');
   check("a clause names its breeds and prints one figure per attack, as printed",
@@ -303,9 +303,9 @@ check("the word keeps the page's case", read(["the LONGHOUSE stands"], [{ key: "
   const own = extractTable(page1, { ...items, windows: [{ page: 0, column: { xMin: 0, xMax: 400 }, yMin: 95 }], span });
   check("without a grid every heading on the page is a row", ["wranglers", "miscNote", "drifters", "sleepers"].every((k) => k in own));
 
-  // A paragraph another recipe reads figures from keeps only the kinds named, and points there.
+  // A paragraph another extraction reads figures from keeps only the kinds named, and points there.
   const deferred = extractTable(page1, { ...items, span, defer: [{ table: "elsewhere", locate: "Rope Lantern.", keep: ["ranks"] }] });
-  check("a deferred paragraph points at the recipe that reads it and keeps only what it is told to", deferred.ropeLantern.figuresFrom === "elsewhere" && deferred.tinBell.figuresFrom === undefined);
+  check("a deferred paragraph points at the extraction that reads it and keeps only what it is told to", deferred.ropeLantern.figuresFrom === "elsewhere" && deferred.tinBell.figuresFrom === undefined);
 
   // `group`: a phrase around a figure anchors it and the capture is the window.
   const cap = extractTable(page(["The ward is held for 12 turns by the guard."]), { shape: "proseValues", column: { xMin: 20, xMax: 600 }, values: [

@@ -3809,3 +3809,11 @@ Rejected: a register row that lists each class's `{token, group, grant}` terms. 
 **Supersedes in part:** 2026-11-30 "A class a book prints in ACKS I imports beside its ACKS II conversion", its "Training in sentences" bullet; it also qualifies 2026-09-22 "A class's training paragraph is read by three grammars, one per domain", which no longer reads these eight. **New evidence.** The live walk read the eight wrong (the Chosen with no armour and no styles, the Courtier with no armour and two over-wide weapon groups, the Warlord with no armour), which the sentence reader's widening had not caught.
 
 **Cost.** A class stated in sentences takes hand-found positions in its register row, and a printing whose words stand elsewhere reads nothing until its entry is compiled again.
+
+## 2026-11-30 — The importer's read instructions are called extractions
+
+**Ruled.** The owner: "A. The standard set (my pick): in the glossary, new work and the backlog file. Existing files keep their names until they migrate.", then "But migrate all terminology needed to resolve that ambiguous dual meaning issue now". "Recipe" named both what reads a page and what builds from what was read. Example: `sceneRecipe` is `sceneExtraction`, and `table-recipes.mjs` is `table-extractions.mjs`; a monster's recipe, which a Judge edits, keeps its word.
+
+- *Renamed.* The extraction sense of "recipe" in code, comments, guides and the one window string that used it; `docs/importer/RECIPES.md` is `PIPELINE.md`; the code folder `scripts/importer/cookbook/` is `importing/`, so "cookbook" is left to the compiled data.
+- *Kept.* Anything a world stores or the public api names (`flags` cookbook keys, the adventure stamp's `recipe` key, the `dynamicRecipes` setting, `effectsFrom: "recipe"`, `acksExtras.importer.RECIPES`), the monsters' recipe, the live-test recipe, and the wording of dated entries, archives and the changelog.
+- *Counter (moderate):* 279 files change at once, and a topic in flight meets it at its next sync. *Answer:* the word is ambiguous wherever it stands, and the rename is mechanical.

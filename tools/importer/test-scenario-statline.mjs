@@ -8,7 +8,7 @@
 import assert from "node:assert/strict";
 import { parseStatline } from "../../scripts/importer/executor.mjs";
 import { scenarioRoutines } from "../../scripts/importer/statline-attacks.mjs";
-import { bindNpc } from "../../scripts/importer/cookbook/monster.mjs";
+import { bindNpc } from "../../scripts/importer/importing/monster.mjs";
 import { MODULE_ID } from "../../scripts/importer/constants.mjs";
 
 let n = 0;

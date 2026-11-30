@@ -7,7 +7,7 @@
  * a repo file and ships no book values.
  */
 import assert from "node:assert/strict";
-import { parseTongues, parseBonusLanguages } from "../../scripts/importer/cookbook.mjs";
+import { parseTongues, parseBonusLanguages } from "../../scripts/importer/importing.mjs";
 
 /* --- the two-clause shape: a list, an aside, and a second list ----------- */
 let t = parseTongues(

@@ -10,7 +10,7 @@
  * PDFs); only the appliers at the bottom touch Foundry. Every number here is
  * already world data, read from the seat's own book by the table import.
  */
-import { cookbookContentFile, createDoc, ensureItemFolder, importedDocs, importedItemFor, importedItemsByName, refForPrintedName } from "./cookbook.mjs";
+import { cookbookContentFile, createDoc, ensureItemFolder, importedDocs, importedItemFor, importedItemsByName, refForPrintedName } from "./importing.mjs";
 import { MODULE_ID } from "./constants.mjs";
 import { foldLabel, printKey, titleCaseHeading } from "./printed-name.mjs";
 import { countRepair, unrepaired } from "./refresh.mjs";

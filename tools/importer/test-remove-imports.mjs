@@ -53,7 +53,7 @@ check("a document that is no part does not leave by this rule", partLeavesWithCl
 check("a part with no class never asks classGone", partLeavesWithClass(stamp({ kind: "gear", key: "x" }), () => assert.fail("asked")), false);
 
 /* --- the removal routes every part through the predicate ---------------- */
-const source = readFileSync(new URL("../../scripts/importer/cookbook/rebuild.mjs", import.meta.url), "utf8");
+const source = readFileSync(new URL("../../scripts/importer/importing/rebuild.mjs", import.meta.url), "utf8");
 const start = source.indexOf("export async function cookbookRemoveImports()");
 const body = source.slice(start, source.indexOf("\nexport ", start + 1) > 0 ? source.indexOf("\nexport ", start + 1) : undefined);
 check("the removal found", start > 0, true);

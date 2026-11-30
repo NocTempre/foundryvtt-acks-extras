@@ -17,7 +17,7 @@ What is not built. Rulings are [DECISIONS.md](DECISIONS.md).
   dialog (`apps/followers-dialog.mjs`) picks the fanatic or the default
   line from the `followerLoyalty` table's class list and prints each as a
   field name with its page; the starting loyalty, morale and calamity rule
-  they point at have no recipe yet.
+  they point at have no extraction yet.
 
 - **The `judgeAdj` stepper's bounds want a ruling** on whether they are
   printed before they move (`data/throws-data.mjs`).

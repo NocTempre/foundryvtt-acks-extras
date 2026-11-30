@@ -18,7 +18,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { lairOfProblems, replacementProblems, scenePartProblems } from "./register-rules.mjs";
-import { isLinkRow, isRegionRecipe, isSceneRecipe, placementHolding, recipeContext, recipeProblems, sceneFrame } from "../../scripts/importer/scene-binding.mjs";
+import { isLinkRow, isRegionExtraction, isSceneExtraction, placementHolding, extractionContext, extractionProblems, sceneFrame } from "../../scripts/importer/scene-binding.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(here, "..", "..");
@@ -229,7 +229,7 @@ t("a plate is one scene on its lair's page, named by id and by place; a plate wi
 t("a lair scene is a square grid of 5 ft that no region map reads as, bar the plate drawn in miles and the inset drawn smaller", () => {
   for (const r of sceneRows) {
     const { scene } = r;
-    assert.equal(isRegionRecipe(scene), false, r.id);
+    assert.equal(isRegionExtraction(scene), false, r.id);
     assert.equal(scene.travel, "delve", r.id);
     assert.equal(scene.walls, undefined, r.id);
     assert.equal(scene.places, undefined, r.id);
@@ -301,8 +301,8 @@ t("each inset is reached from its lair's dot on the plate by a confirmed telepor
   }
 });
 
-t("each scene is compiled over its plate: the placement holds the crop, and the recipe passes the checks", () => {
-  const compiled = Object.entries(scenes).filter(([, row]) => isSceneRecipe(row)).map(([id]) => id);
+t("each scene is compiled over its plate: the placement holds the crop, and the extraction passes the checks", () => {
+  const compiled = Object.entries(scenes).filter(([, row]) => isSceneExtraction(row)).map(([id]) => id);
   assert.deepEqual(compiled.sort(), sceneRows.map((r) => r.id).sort());
   const links = Object.entries(scenes).filter(([, row]) => isLinkRow(row)).map(([id]) => id);
   assert.deepEqual(links.sort(), ["le.link1", "le.link2", "le.link3"]);
@@ -313,18 +313,18 @@ t("each scene is compiled over its plate: the placement holds the crop, and the 
     assert.equal(row.kind, "kind.scene", r.id);
     assert.equal(row.cite, `LE p.${r.pages[0]}`, r.id);
     assert.deepEqual(row.pages, r.pages, r.id);
-    const { page, placement, ...recipe } = row.scene;
+    const { page, placement, ...extraction } = row.scene;
     assert.equal(page, r.pages[0], r.id);
-    assert.deepEqual(recipe, (({ note, ...rest }) => rest)(r.scene), r.id);
-    assert.deepEqual(placementHolding([placement], recipe.crop), placement, r.id);
-    assert.deepEqual(recipeProblems(recipe, recipeContext(entries)), [], r.id);
-    assert.equal(isRegionRecipe(recipe), false, r.id);
+    assert.deepEqual(extraction, (({ note, ...rest }) => rest)(r.scene), r.id);
+    assert.deepEqual(placementHolding([placement], extraction.crop), placement, r.id);
+    assert.deepEqual(extractionProblems(extraction, extractionContext(entries)), [], r.id);
+    assert.equal(isRegionExtraction(extraction), false, r.id);
     // The picture is cut at the grid's scale; one past the browser's canvas ceiling is never rendered.
-    const frame = recipe.grid ? sceneFrame(recipe, { pixelsPerPoint: recipe.grid.pixels / recipe.grid.box.w }) : sceneFrame(recipe);
+    const frame = extraction.grid ? sceneFrame(extraction, { pixelsPerPoint: extraction.grid.pixels / extraction.grid.box.w }) : sceneFrame(extraction);
     assert.ok(Math.max(frame.width, frame.height) <= 12000, `${r.id}: picture ${frame.width}x${frame.height}`);
-    if (recipe.grid) {
-      const [cx, cy] = recipe.grid.centre;
-      assert.ok(cx > recipe.crop.x && cx < recipe.crop.x + recipe.crop.w && cy > recipe.crop.y && cy < recipe.crop.y + recipe.crop.h, r.id);
+    if (extraction.grid) {
+      const [cx, cy] = extraction.grid.centre;
+      assert.ok(cx > extraction.crop.x && cx < extraction.crop.x + extraction.crop.w && cy > extraction.crop.y && cy < extraction.crop.y + extraction.crop.h, r.id);
     }
     placed.set(page, [...(placed.get(page) ?? []), placement]);
   }

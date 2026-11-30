@@ -28,7 +28,7 @@ import {
   cookbookReimportEntries,
   importedItemFor,
   forgetImportedIndex,
-} from "../../scripts/importer/cookbook.mjs";
+} from "../../scripts/importer/importing.mjs";
 import { BOOKS } from "../../scripts/importer/books.mjs";
 
 let pass = 0;

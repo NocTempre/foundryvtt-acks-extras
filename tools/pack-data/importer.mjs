@@ -117,7 +117,7 @@ await api.importEverything();`,
       FOLDERS.import,
     ),
     apiMacro("ackscMacReimport", "Reimport One Shelf (GM)", "icons/svg/regen.svg", "cookbookReimportShelf", 210, FOLDERS.import),
-    // A per-entry rebuild, for checking one recipe without emptying its
+    // A per-entry rebuild, for checking one extraction without emptying its
     // shelf. See docs/importer/DECISIONS.md, "The entry picker runs each
     // importer over the ticked entries only (2026-09-22)".
     apiMacro(

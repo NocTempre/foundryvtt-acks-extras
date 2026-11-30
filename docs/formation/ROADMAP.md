@@ -38,7 +38,7 @@ Still unbuilt, in likely order:
 
 7. **Wilderness mode: per-kind road refinement.** The road table is read from
    the Rulebook; the Judges Journal's per-kind road refinement does not
-   replace it yet. An importer recipe and a binding read are owed.
+   replace it yet. An importer extraction and a binding read are owed.
 11. **An unlinked member inside the party token is read from the world actor
    in everything but hit points and death.** Their items, effects, rolls,
    lights, rations and experience all go through `getMemberActor`, which
@@ -51,7 +51,7 @@ Still unbuilt, in likely order:
    Not built: the experience a party earns for the treasure it recovers (RR
    ch. 6, "Experience from Treasure"), which would add a From treasure field to the
    Experience section beside the typed total. The chapter prints a rate and a
-   minimum worth for it; no recipe imports either, so both would be imported and
+   minimum worth for it; no extraction imports either, so both would be imported and
    Judge-editable first, and the field blank until then.
 
 13. **A member identity of its own for every unlinked member.** Only a
@@ -83,7 +83,7 @@ Still unbuilt, in likely order:
 | The day's claim across two GM clients | not built | `claimNavigationDay` locks on its own client, so two GM clients each stepping the party in one day can each throw once; one active GM is the premise. A claim written to the setting and compared on read-back is the shape. |
 | The plate's crop off a background that does not fill the scene | not built | `paintPlate` crops the scene's background as if it filled `sceneRect`; a background placed, scaled or tiled off it draws the wrong ground under the cell. The level's background placement is the input the crop lacks. |
 | The faked reveal when the active GM is viewing another scene | not built | A drag walks the truth from the active GM's client and paints the reveal only where that client has the scene's fog texture drawn (`canFake`); a drag made while it views another scene records the faked hexes and paints none until the next walk made with the scene viewed. A paint routed to a client viewing the scene, or deferred to its next view, is the fix. |
-| Sea encounters | not built | The sea voyage encounter tables (Judges Journal ch. 2, the sea civilized and sea monster grids and their nautical follow-ups) have no recipe, no binding and no pick: `ENCOUNTER_TERRAINS` holds no sea entry, so the chain cannot be stood at sea, and the treasure-by-terrain lookup's ocean row is read by nothing. Voyages themselves are out of scope above; the tables are the import half, which ships first (TOOLCHAIN §10e). |
+| Sea encounters | not built | The sea voyage encounter tables (Judges Journal ch. 2, the sea civilized and sea monster grids and their nautical follow-ups) have no extraction, no binding and no pick: `ENCOUNTER_TERRAINS` holds no sea entry, so the chain cannot be stood at sea, and the treasure-by-terrain lookup's ocean row is read by nothing. Voyages themselves are out of scope above; the tables are the import half, which ships first (TOOLCHAIN §10e). |
 | Encounters while asleep | not built | `slumbering` (`lib/conditions.mjs`) applied to a party met asleep and lifted by the insert's three endings (*Wilderness Expeditions I*). |
 | Who saw whom after dark | not built | The encounter card's sight lines read the daylight figure at every hour (`postEncounterCard`), because the three night lights need a moon that nothing in the world declares. A party met at night is told it saw, or was seen, by daylight. A lunar source, or a Judge's per-encounter light pick, is the missing input. |
 | A hazard's trap equivalent | printed, not placed | The card prints the row's `trap` beside the hazard; placing the equivalent trap on a battlemap is the Judge's (DECISIONS 2026-10-09, *The insert pages' rules ship with the major*). |
@@ -123,7 +123,7 @@ leave the module; the rest are inventoried" (2026-09-02).
   procedure (standing watch is an activity, not a throw, and the Surprise
   Matrix takes no watch input), so a watch roster would be invention and is not
   planned. Every hour count and healing die is a printed value: the importer
-  recipes ship first and this degrades by refusing to adjudicate, never by
+  extractions ship first and this degrades by refusing to adjudicate, never by
   defaulting. A day of rest heals on the journey's camp day only
   (`formation/rest-healing.mjs`): a party holed up in a city runs no night and
   marks no day as rest, so its days heal nothing.
@@ -157,7 +157,7 @@ leave the module; the rest are inventoried" (2026-09-02).
   the portal picture on RR p. 261 (PDF page index 262, a tall strip right of the
   portal and below the ivy, x 526-566, y 330-470 in PDF points, well above the
   page foot). The importer cuts art for an actor (a cookbook entry's `art` box) and
-  for a scene (a recipe's `crop`) only, and has no register a window of another
+  for a scene (an extraction's `crop`) only, and has no register a window of another
   kind reads, so the row waits on a free-standing picture register: a row naming
   page and box, the importer cutting and uploading it, the frame reading its path.
 

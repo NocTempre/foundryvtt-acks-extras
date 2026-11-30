@@ -42,7 +42,7 @@ async function run(bytes) {
     const pics = await pagePictures(page);
     const row = { page: p, rotate: page.rotate, images: pics.map((img) => `${img.name} ${img.width}x${img.height} kind ${img.kind}`) };
     state.pages.push(row);
-    // The scenario is the one picture about 1340 × 1034 (a recipe names its
+    // The scenario is the one picture about 1340 × 1034 (an extraction names its
     // XObject); the larger ones are the page's frame art.
     const chosen = pics.find((img) => img.width >= 1300 && img.width <= 1400 && img.height >= 1000 && img.height <= 1060);
     row.picture = chosen?.name ?? null;

@@ -9,14 +9,14 @@
  * quarters and Regions on mocked world collections, then pins the source
  * shape that keeps the claim in one place.
  */
-import { cookbookSource } from "./cookbook-source.mjs";
+import { importingSource } from "./importing-source.mjs";
 import { districtPlaceId } from "../../scripts/importer/poi-binding.mjs";
 import { FACTION_TYPE } from "../../scripts/factions/constants.mjs";
 import { MODULE_ID } from "../../scripts/importer/constants.mjs";
-import { data } from "../../scripts/importer/cookbook/state.mjs";
+import { data } from "../../scripts/importer/importing/state.mjs";
 import {
   claimControlledQuarters, claimHeldMaps, quarterPlaceIds,
-} from "../../scripts/importer/cookbook/adventure-places.mjs";
+} from "../../scripts/importer/importing/adventure-places.mjs";
 
 let failed = 0;
 let passed = 0;
@@ -41,24 +41,24 @@ const BOOK = "zz";
 const OTHER = "yy";
 const reed = districtPlaceId(BOOK, "Reed Quarter");
 const stone = districtPlaceId(BOOK, "Stone Quarter");
-const recipe = {
+const extraction = {
   crop: [0, 0, 10, 10],
   districts: [{ place: "zz.reedPlace" }, { place: "zz.stonePlace" }],
 };
-const regionRecipe = { crop: [0, 0, 10, 10], grid: { family: "hex" } };
+const regionExtraction = { crop: [0, 0, 10, 10], grid: { family: "hex" } };
 data.books.set(BOOK, {
   entries: {
     "zz.reedPlace": { kind: "kind.location", meta: { group: "Reed Quarter — Points of Interest" } },
     "zz.stonePlace": { kind: "kind.location", meta: { group: "Stone Quarter — Points of Interest" } },
   },
   scenes: {
-    "zz.scene.town": { kind: "kind.scene", scene: recipe },
-    "zz.scene.coast": { kind: "kind.scene", scene: regionRecipe },
-    "zz.scene.unmade": { kind: "kind.scene", scene: recipe },
+    "zz.scene.town": { kind: "kind.scene", scene: extraction },
+    "zz.scene.coast": { kind: "kind.scene", scene: regionExtraction },
+    "zz.scene.unmade": { kind: "kind.scene", scene: extraction },
   },
 });
 
-check("the quarter ids follow the recipe's districts in order", quarterPlaceIds(BOOK, recipe), [reed, stone]);
+check("the quarter ids follow the extraction's districts in order", quarterPlaceIds(BOOK, extraction), [reed, stone]);
 
 /* ---------------- mocked world ---------------- */
 
@@ -135,8 +135,8 @@ reset();
   const scene = townScene();
   world.scenes.push(scene);
   // What the map step runs for a map it has just made.
-  check("the map step hands the quarters out", await claimControlledQuarters(BOOK, scene, recipe, quarterPlaceIds(BOOK, recipe)), 2);
-  check("the map step run twice writes once", await claimControlledQuarters(BOOK, scene, recipe, quarterPlaceIds(BOOK, recipe)), 0);
+  check("the map step hands the quarters out", await claimControlledQuarters(BOOK, scene, extraction, quarterPlaceIds(BOOK, extraction)), 2);
+  check("the map step run twice writes once", await claimControlledQuarters(BOOK, scene, extraction, quarterPlaceIds(BOOK, extraction)), 0);
   check("the organisations step after the map writes nothing", await claimHeldMaps(BOOK), 0);
 }
 check("either order ends in the same claims", world.actors.map(controlsOf), afterMapsThenOrgs);
@@ -147,7 +147,7 @@ reset();
 {
   world.scenes.push(makeScene("zz.scene.coast", [makeRegion("Scene.coast.Region.a", "zz.reedPlace")]));
   world.actors.push(...orgs());
-  check("a region's map and a recipe with no map in the world claim nothing", await claimHeldMaps(BOOK), 0);
+  check("a region's map and an extraction with no map in the world claim nothing", await claimHeldMaps(BOOK), 0);
 }
 
 reset();
@@ -174,11 +174,11 @@ reset();
 /* ---------------- the claim stays in one place ---------------- */
 
 {
-  const src = cookbookSource();
+  const src = importingSource();
   const count = (re) => (src.match(re) ?? []).length;
   check("one declaration of the claim", count(/function claimControlledQuarters\(/g), 1);
   check("the held-map claim is its one caller", count(/await claimControlledQuarters\(/g), 1);
-  check("the map's quarter ids are the ones the organisations step reads", count(/districtIds = quarterPlaceIds\(bookId, recipe\)/g), 1);
+  check("the map's quarter ids are the ones the organisations step reads", count(/districtIds = quarterPlaceIds\(bookId, extraction\)/g), 1);
   const start = src.indexOf("async function cookbookImportFactions(");
   const body = src.slice(start, src.indexOf("\n}\n", start));
   ok("the organisations step claims from the held maps", /claimHeldMaps\(bookId\)/.test(body));

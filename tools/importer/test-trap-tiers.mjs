@@ -12,7 +12,7 @@
  * invented effects.
  */
 import assert from "node:assert";
-import { splitTrapTiers } from "../../scripts/importer/cookbook.mjs";
+import { splitTrapTiers } from "../../scripts/importer/importing.mjs";
 
 let pass = 0;
 const check = (label, cond) => { assert.ok(cond, label); pass++; };

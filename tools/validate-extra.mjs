@@ -223,7 +223,7 @@ for (const [dir, allow] of [["scripts", "free-variables-browser.json"], ["tools"
 /* --- 8. Every ruledata read has a producer --------------------------------
    §1–3 prove a read is declared; a declaration nothing keeps is the same
    always-null reader arriving one step later. `validate-producers.mjs` proves
-   something writes each read table: a recipe, a binding's assembled table, a
+   something writes each read table: an extraction, a binding's assembled table, a
    registry, or a sample. */
 apart.push([path.join(ROOT, "tools", "validate-producers.mjs")]);
 

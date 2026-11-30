@@ -81,8 +81,8 @@ const { layerOptions, layerRefusal, outcomeOf, sceneEntries } = await import("..
 
 /* --- fixtures ---------------------------------------------------------------- */
 const flat = (n) => ({ kind: "flat", flat: n });
-/** A throw as `materializeRolls` stores one from a recipe: a flat figure and no scale. */
-const recipeThrow = (key, n) => ({ key, label: key, formula: "1d20", rollType: "above", target: flat(n) });
+/** A throw as `materializeRolls` stores one from an extraction: a flat figure and no scale. */
+const extractionThrow = (key, n) => ({ key, label: key, formula: "1d20", rollType: "above", target: flat(n) });
 /** A throw as the effect scan lifts one: a positional key and a figure that moves with level. */
 const liftedThrow = (base, per) => ({ key: "throw1", label: "", formula: "1d20", rollType: "above", target: { kind: "perLevel", base, per }, scale: "level", condition: "" });
 
@@ -138,19 +138,19 @@ eq(AUTOMATIC_SKILLS, [TOKEN.sensing], "only the proficiency that prints no throw
 
 /* --- who holds one ---------------------------------------------------------------- */
 {
-  const holder = member("holder", [ability(DEF.theology, [recipeThrow("recognize", 13)])]);
+  const holder = member("holder", [ability(DEF.theology, [extractionThrow("recognize", 13)])]);
   ok(hasCapability(holder, TOKEN.theology), "an item stamped with the register id holds the proficiency");
-  const typed = member("typed", [handmade("Theology", [recipeThrow("recognize", 13)])]);
+  const typed = member("typed", [handmade("Theology", [extractionThrow("recognize", 13)])]);
   ok(!hasCapability(typed, TOKEN.theology), "a hand-typed item of the same name holds nothing the register knows");
   eq(resolveCheck(typed, skillConfig(TOKEN.theology)), null, "and gives no throw to the keyed check, whatever its name");
-  const provider = member("provider", [handmade("Lorekeeper", [recipeThrow("recognize", 15)])]);
+  const provider = member("provider", [handmade("Lorekeeper", [extractionThrow("recognize", 15)])]);
   provider.items[0].flags["acks-extras"].extras.provides = [TOKEN.theology];
   ok(hasCapability(provider, TOKEN.theology), "an ability that provides the capability holds it");
 }
 
 /* --- the throw a keyed check rolls ------------------------------------------------ */
 {
-  const one = member("one", [ability(DEF.theology, [recipeThrow("recognize", 13)])]);
+  const one = member("one", [ability(DEF.theology, [extractionThrow("recognize", 13)])]);
   eq(resolveCheck(one, skillConfig(TOKEN.theology)).target, 13, "a holder's target is the figure their own ability stores");
 
   const lore = member("lore", [ability(DEF.loremastery, [liftedThrow(17, -1)])], 6);
@@ -158,13 +158,13 @@ eq(AUTOMATIC_SKILLS, [TOKEN.sensing], "only the proficiency that prints no throw
   const lowLore = member("lowLore", [ability(DEF.loremastery, [liftedThrow(17, -1)])], 1);
   eq(resolveCheck(lowLore, skillConfig(TOKEN.loremastery)).target, 17, "and at another level reads that level's");
 
-  const two = member("two", [ability(DEF.naturalism, [recipeThrow("first", 13), recipeThrow("second", 16)])]);
+  const two = member("two", [ability(DEF.naturalism, [extractionThrow("first", 13), extractionThrow("second", 16)])]);
   eq(resolveCheck(two, skillConfig(TOKEN.naturalism)).target, 13, "a proficiency with two throws keys its first, and the layer cannot name the other");
-  const swapped = member("swapped", [ability(DEF.naturalism, [recipeThrow("second", 16), recipeThrow("first", 13)])]);
+  const swapped = member("swapped", [ability(DEF.naturalism, [extractionThrow("second", 16), extractionThrow("first", 13)])]);
   eq(resolveCheck(swapped, skillConfig(TOKEN.naturalism)).target, 16, "first means first in the stored order, not the lowest figure");
 
-  const rank1 = member("rank1", [ability(DEF.engineering, [recipeThrow("items", 15)])]);
-  const rank2 = member("rank2", [ability(DEF.engineering, [recipeThrow("items", 15)]), ability(DEF.engineering, [recipeThrow("items", 15)])]);
+  const rank1 = member("rank1", [ability(DEF.engineering, [extractionThrow("items", 15)])]);
+  const rank2 = member("rank2", [ability(DEF.engineering, [extractionThrow("items", 15)]), ability(DEF.engineering, [extractionThrow("items", 15)])]);
   eq([resolveCheck(rank1, skillConfig(TOKEN.engineering)).target, resolveCheck(rank2, skillConfig(TOKEN.engineering)).target], [15, 15], "a second rank reads the first rank's figure until R-I1b steps it");
 
   const blank = member("blank", [ability(DEF.theology, [])]);
@@ -173,7 +173,7 @@ eq(AUTOMATIC_SKILLS, [TOKEN.sensing], "only the proficiency that prints no throw
 
 /* --- the throw itself --------------------------------------------------------------- */
 {
-  const actor = member("roller", [ability(DEF.theology, [recipeThrow("recognize", 13)])]);
+  const actor = member("roller", [ability(DEF.theology, [extractionThrow("recognize", 13)])]);
   dice.push(13);
   const hit = await rollCheckFor(actor, skillConfig(TOKEN.theology));
   eq([hit.row.target, hit.row.total, hit.row.success], [13, 13, true], "a total at the target passes");
@@ -199,7 +199,7 @@ eq(AUTOMATIC_SKILLS, [TOKEN.sensing], "only the proficiency that prints no throw
 /* --- what each member is offered and answered ----------------------------------------- */
 {
   const tokens = Object.values(TOKEN);
-  const holder = member("holder", [ability(DEF.theology, [recipeThrow("recognize", 13)], { cite: "XX p.7" })]);
+  const holder = member("holder", [ability(DEF.theology, [extractionThrow("recognize", 13)], { cite: "XX p.7" })]);
   const outsider = member("outsider", []);
 
   const entries = sceneOf(TOKEN.theology);
@@ -252,7 +252,7 @@ eq(AUTOMATIC_SKILLS, [TOKEN.sensing], "only the proficiency that prints no throw
   eq([both.automatic, both.target], [false, 16], "a stated figure is thrown even where the listing names the skill automatic");
 
   // An import that gives it a throw makes it an ordinary thrown check.
-  const thrown = member("thrown", [ability(DEF.sensing, [recipeThrow("sense", 16)])]);
+  const thrown = member("thrown", [ability(DEF.sensing, [extractionThrow("sense", 16)])]);
   const thrownPlan = layerOptions(sensing[0], asMember(thrown, tokens), ctxOf(sensing, thrown, tokens))[0];
   eq([thrownPlan.mode, thrownPlan.automatic, thrownPlan.target], ["skill", false, 16], "a throw the member's own ability stores is rolled, not waived");
   eq(outcomeOf(sensing[0], "hasty", asMember(thrown, tokens), ctxOf(sensing, thrown, tokens)).code, CODE.NEEDS_ROLL, "and waits on it");

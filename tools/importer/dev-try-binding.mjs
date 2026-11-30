@@ -1,21 +1,21 @@
 /**
- * DEV-ONLY: run a recipe against the real book AND pass it through its binder.
+ * DEV-ONLY: run an extraction against the real book AND pass it through its binder.
  *
- * `dev-try-recipe` answers "did my window land where I meant it to".  This
+ * `dev-try-extraction` answers "did my window land where I meant it to".  This
  * answers the next question — "does the binder read what the window caught" —
  * which is where the sentence patterns either match the page's actual wording
  * or quietly return null.
  *
  * IP posture, same as its siblings: a diagnostic for the authoring agent,
  * never shipped. It prints assembled FIGURES, which are printed values: they
- * must not be pasted into a repo, a commit message, a test or a recipe.
+ * must not be pasted into a repo, a commit message, a test or an extraction.
  *
  * Usage: node tools/dev-try-binding.mjs <docId>
  */
 import fs from "node:fs";
 import { openBook, pageItems } from "../../scripts/importer/extract.mjs";
 import { findPage, extractTable } from "../../scripts/importer/table-extract.mjs";
-import { TABLE_RECIPES } from "../../scripts/importer/table-recipes.mjs";
+import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
 import { FILES } from "./reference-lib.mjs";
 
 /** Which assembler belongs to which document. */
@@ -34,9 +34,9 @@ const BINDERS = {
 };
 
 const [docId] = process.argv.slice(2);
-const doc = TABLE_RECIPES[docId];
+const doc = TABLE_EXTRACTIONS[docId];
 if (!doc) {
-  process.stdout.write(`no recipe "${docId}". Known: ${Object.keys(TABLE_RECIPES).join(", ")}\n`);
+  process.stdout.write(`no extraction "${docId}". Known: ${Object.keys(TABLE_EXTRACTIONS).join(", ")}\n`);
   process.exit(1);
 }
 if (!BINDERS[docId]) {
@@ -51,14 +51,14 @@ async function bookFor(id) {
 }
 
 const raw = {};
-for (const [key, recipe] of Object.entries(doc.tables ?? {})) {
-  const { doc: pdf } = await bookFor(recipe.book);
-  // A valueBlocks recipe locates one page per block and keys the result by
+for (const [key, extraction] of Object.entries(doc.tables ?? {})) {
+  const { doc: pdf } = await bookFor(extraction.book);
+  // A valueBlocks extraction locates one page per block and keys the result by
   // block id, the way the import's `runValueBlocks` does.
-  if (recipe.valueBlocks) {
+  if (extraction.valueBlocks) {
     const out = {};
-    for (const block of recipe.valueBlocks) {
-      const sub = { ...recipe, valueBlocks: null, emit: null, printedPage: block.printedPage, locate: block.locate, values: block.values, column: block.column ?? recipe.column };
+    for (const block of extraction.valueBlocks) {
+      const sub = { ...extraction, valueBlocks: null, emit: null, printedPage: block.printedPage, locate: block.locate, values: block.values, column: block.column ?? extraction.column };
       const found = await findPage(sub, pdf.numPages, (p) => pageItems(pdf, p));
       if (!found) { process.stdout.write(`MISS  ${key}/${block.id}: page not found\n`); continue; }
       try {
@@ -68,13 +68,13 @@ for (const [key, recipe] of Object.entries(doc.tables ?? {})) {
         process.stdout.write(`ERR   ${key}/${block.id}: ${err.message}\n`);
       }
     }
-    if (Object.keys(out).length) raw[key] = recipe.emit?.path?.length ? { [recipe.emit.path[0]]: out } : out;
+    if (Object.keys(out).length) raw[key] = extraction.emit?.path?.length ? { [extraction.emit.path[0]]: out } : out;
     continue;
   }
-  const found = await findPage(recipe, pdf.numPages, (p) => pageItems(pdf, p));
+  const found = await findPage(extraction, pdf.numPages, (p) => pageItems(pdf, p));
   if (!found) { process.stdout.write(`MISS  ${key}: page not found\n`); continue; }
   try {
-    raw[key] = extractTable(found.items, recipe);
+    raw[key] = extractTable(found.items, extraction);
   } catch (err) {
     process.stdout.write(`ERR   ${key}: ${err.message}\n`);
   }

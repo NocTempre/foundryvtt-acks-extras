@@ -12,7 +12,7 @@
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { bindMonster, bindProficiency, loadCookbook, proficiencyPools, proficiencyResolver } from "../../scripts/importer/cookbook.mjs";
+import { bindMonster, bindProficiency, loadCookbook, proficiencyPools, proficiencyResolver } from "../../scripts/importer/importing.mjs";
 import { mapPairs, namesakeAbility } from "../../scripts/importer/stats-map.mjs";
 
 let pass = 0;

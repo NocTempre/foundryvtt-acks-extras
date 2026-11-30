@@ -9,7 +9,7 @@
  * knows about and the register does not is a gap worth explaining, and a
  * general/class flag the two disagree on is a fact one of them has wrong.
  *
- * ADVISORY ONLY — exit 0 whatever it finds (see docs: scans locate, recipes
+ * ADVISORY ONLY — exit 0 whatever it finds (see docs: scans locate, extractions
  * interpret; a difference is a question for a chef, not a build failure). It
  * reports NAMES AND FLAGS, never book text, so it carries no licensed content.
  *

@@ -273,7 +273,7 @@ export const EFFECT_RECUR_TARGETS = Object.freeze({
 });
 
 /**
- * The `origin` of an effect row the importer wrote from a register recipe. A
+ * The `origin` of an effect row the importer wrote from a register extraction. A
  * repair replaces rows that carry it and keeps every other row; the row editor
  * clears it on any edit, which hands the row to the Judge.
  */

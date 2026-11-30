@@ -1,18 +1,18 @@
 /**
- * DEV-ONLY harness: run every recipe through the SHIPPING extraction engine
+ * DEV-ONLY harness: run every extraction through the SHIPPING extraction engine
  * (scripts/extract.mjs) against the local reference library. Requires the
  * LOCAL-ONLY PDFs at C:\Proj\acks-reference — never usable in CI, which is
  * why this is not wired to `npm test`.
  *
  * Usage:  node tools/dev-extract-check.mjs
- * Output: per-recipe OK/MISS with word counts and a <=40-char opening snippet
+ * Output: per-extraction OK/MISS with word counts and a <=40-char opening snippet
  * (diagnostics only — never dumps passages).
  */
 import fs from "node:fs";
-import { openBook, extractRecipe, pageItems, extractSpoils, pageArtInfo, pickArt } from "../../scripts/importer/extract.mjs";
+import { openBook, runExtraction, pageItems, extractSpoils, pageArtInfo, pickArt } from "../../scripts/importer/extract.mjs";
 import { extractStatPairs } from "../../scripts/importer/stats.mjs";
 import { mapPairs } from "../../scripts/importer/stats-map.mjs";
-import { RECIPES } from "../../scripts/importer/recipes.mjs";
+import { EXTRACTIONS } from "../../scripts/importer/extractions.mjs";
 import { BOOKS, fingerprintWarning } from "../../scripts/importer/books.mjs";
 
 const LIB = "C:\\Proj\\acks-reference\\ACKSII";
@@ -35,40 +35,40 @@ for (const [id, file] of Object.entries(FILES)) {
   docs[id] = doc;
 }
 
-for (const recipe of RECIPES) {
-  const fake = BOOKS[recipe.book]?.fake;
-  const doc = docs[recipe.book];
+for (const extraction of EXTRACTIONS) {
+  const fake = BOOKS[extraction.book]?.fake;
+  const doc = docs[extraction.book];
   if (!doc) {
-    console.log(`${fake ? "FAKE" : "SKIP"} ${recipe.id} (book ${recipe.book} ${fake ? "does not exist — stub path by design" : "not loaded"})`);
+    console.log(`${fake ? "FAKE" : "SKIP"} ${extraction.id} (book ${extraction.book} ${fake ? "does not exist — stub path by design" : "not loaded"})`);
     if (!fake) failed = true;
     continue;
   }
-  const prose = await extractRecipe(doc, recipe).catch((err) => {
-    console.log(`ERR  ${recipe.id}: ${err.message}`);
+  const prose = await runExtraction(doc, extraction).catch((err) => {
+    console.log(`ERR  ${extraction.id}: ${err.message}`);
     return null;
   });
   if (!prose) {
-    console.log(`MISS ${recipe.id} (${recipe.mode} "${recipe.heading}" @ ${recipe.book} p.${recipe.page})`);
+    console.log(`MISS ${extraction.id} (${extraction.mode} "${extraction.heading}" @ ${extraction.book} p.${extraction.page})`);
     failed = true;
     continue;
   }
-  console.log(`OK   ${recipe.id}: ${prose.split(" ").length}w | ${JSON.stringify(prose.slice(0, 40))}`);
+  console.log(`OK   ${extraction.id}: ${prose.split(" ").length}w | ${JSON.stringify(prose.slice(0, 40))}`);
 }
 
 // Stat setup: parse monster stat blocks through the shipping mapper (numbers
-// only — safe to print). Lammasu is a dev-only recipe exercising HD bonus,
+// only — safe to print). Lammasu is a dev-only extraction exercising HD bonus,
 // multi-speed, vision gluing, incarnation type, and proficiency "none".
-const STAT_RECIPES = [
-  ...RECIPES.filter((r) => r.kind === "monster" && !BOOKS[r.book]?.fake),
+const STAT_EXTRACTIONS = [
+  ...EXTRACTIONS.filter((r) => r.kind === "monster" && !BOOKS[r.book]?.fake),
   { id: "dev.lammasu", book: "mm", page: 200, mode: "display", heading: "LAMMASU", kind: "monster", name: "Lammasu" },
 ];
-for (const recipe of STAT_RECIPES) {
-  const doc = docs[recipe.book];
+for (const extraction of STAT_EXTRACTIONS) {
+  const doc = docs[extraction.book];
   if (!doc) continue;
-  const pairs = extractStatPairs(await pageItems(doc, recipe.page));
+  const pairs = extractStatPairs(await pageItems(doc, extraction.page));
   const res = mapPairs(pairs);
   const { system, extras, applied, unmapped } = res;
-  console.log(`STATS ${recipe.id}: ${pairs.length} rows -> ${applied.length} mapped, ${res.items.length} items [${applied.join(", ")}]`);
+  console.log(`STATS ${extraction.id}: ${pairs.length} rows -> ${applied.length} mapped, ${res.items.length} items [${applied.join(", ")}]`);
   console.log(
     `      ac=${system.ac?.value} hd=${system.hp?.hd} hp=${system.hp?.max} save.death=${system.saves?.death?.value} morale=${system.details?.morale} xp=${system.details?.xp} align=${system.details?.alignment} treasure=${JSON.stringify(system.details?.treasure)} move=${system.movement?.base} appearing.w=${system.details?.appearing?.w} attacks=${JSON.stringify(system.attacks)}`,
   );
@@ -85,8 +85,8 @@ for (const recipe of STAT_RECIPES) {
   };
   console.log(`      throw=${system.attack?.throw} items=${res.items.map(wf).join(" ")}`);
   if (unmapped.length) console.log(`      unmapped (stored raw): ${unmapped.join(", ")}`);
-  const spoils = extractSpoils(await pageItems(doc, recipe.page));
-  const art = pickArt(await pageArtInfo(doc, recipe.page));
+  const spoils = extractSpoils(await pageItems(doc, extraction.page));
+  const art = pickArt(await pageArtInfo(doc, extraction.page));
   console.log(`      art: ${art ? `${art.name} ${art.width}x${art.height} kind=${art.kind}` : "none found"}`);
   const wt = (w) => `${Math.floor(w / 6)}${w % 6 ? ` ${w % 6}/6` : ""} st`;
   console.log(`      spoils(${spoils.length}): ${spoils.map((s) => `${s.name} ${wt(s.weight6)} ${s.cost}gp fx=${s.effects.length}`).join(" | ")}`);

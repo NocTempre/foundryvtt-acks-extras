@@ -5,11 +5,11 @@
  * printed tables set them (a label column, result text beside it, some
  * results over two lines with the label on either). Also the band, rate and
  * list cell patterns, on invented cells, and the shipped Range of Trade
- * recipe on a page of invented figures laid out as the book sets it.
+ * extraction on a page of invented figures laid out as the book sets it.
  */
 import assert from "node:assert";
 import { applyCellPattern, extractTable } from "../../scripts/importer/table-extract.mjs";
-import { TABLE_RECIPES } from "../../scripts/importer/table-recipes.mjs";
+import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
 import { parseMiles } from "../../scripts/markets/rules/routes.mjs";
 import { assembleBuilderTables } from "../../scripts/importer/builder-binding.mjs";
 
@@ -21,7 +21,7 @@ const BAND = "^\\d+(\\s*[-–]\\s*\\d+)?$";
 const bands = (n, optional = true) => Array.from({ length: n }, (_, i) => ({
   key: `b${i}`, labelRe: BAND, labelPattern: "rollBand", ...(optional ? { optional } : {}),
 }));
-const recipe = (over) => ({
+const extraction = (over) => ({
   shape: "gridRows",
   column: { xMin: 0, xMax: 300 },
   labelMaxX: 40,
@@ -34,9 +34,9 @@ const recipe = (over) => ({
 
 /* --- optional specs ---------------------------------------------------------- */
 const three = [run("1", 20, 100), run("qq one", 50, 100), run("2", 20, 112), run("qq two", 50, 112), run("3", 20, 124), run("qq three", 50, 124)];
-let out = extractTable(three, recipe({}));
+let out = extractTable(three, extraction({}));
 check("optional specs past the table's end leave no placeholder", Object.keys(out).length === 3 && out.b2.name === "qq three");
-out = extractTable(three, recipe({ rows: bands(4, false) }));
+out = extractTable(three, extraction({ rows: bands(4, false) }));
 check("a required spec with no row still reads missing", out.b3.__missing === true);
 
 /* --- stopAt ------------------------------------------------------------------ */
@@ -44,23 +44,23 @@ const stacked = [
   run("(1d4)", 10, 80), run("1-2", 20, 100), run("qq low", 50, 100), run("3-4", 20, 112), run("qq high", 50, 112),
   run("(1d6)", 10, 140), run("1-5", 20, 152), run("qq under", 50, 152), run("6", 20, 164), run("qq over", 50, 164),
 ];
-out = extractTable(stacked, recipe({ startAfter: "(1d4)", stopAt: "(1d6)" }));
+out = extractTable(stacked, extraction({ startAfter: "(1d4)", stopAt: "(1d6)" }));
 check("stopAt ends the upper table above the lower one's header",
   Object.keys(out).length === 2 && out.b1.name === "qq high" && out.b1.max === 4);
-out = extractTable(stacked, recipe({ startAfter: "(1d6)" }));
+out = extractTable(stacked, extraction({ startAfter: "(1d6)" }));
 check("the lower table starts after its own header", Object.keys(out).length === 2 && out.b0.max === 5);
 
 /* --- a y-bounded column ------------------------------------------------------ */
-out = extractTable(stacked, recipe({ column: { xMin: 0, xMax: 300, yMax: 130 } }));
+out = extractTable(stacked, extraction({ column: { xMin: 0, xMax: 300, yMax: 130 } }));
 check("yMax bounds the column like xMax", Object.keys(out).length === 2 && out.b0.name === "qq low");
-out = extractTable(stacked, recipe({ column: { xMin: 0, xMax: 300, yMin: 130 } }));
+out = extractTable(stacked, extraction({ column: { xMin: 0, xMax: 300, yMin: 130 } }));
 check("yMin bounds it from above", out.b0.name === "qq under");
 
 /* --- markKey: a lone footnote mark is read onto its own row ------------------- */
 {
   // A small mark set just above the row it belongs to joins that row by `rowTol`,
-  // and a row with none reads false. The shipped research ladder recipe, on invented runs.
-  const ladder = TABLE_RECIPES.magicResearch.tables.researchLadder;
+  // and a row with none reads false. The shipped research ladder extraction, on invented runs.
+  const ladder = TABLE_EXTRACTIONS.magicResearch.tables.researchLadder;
   const tiny = (str, x, y) => ({ str, x, y, w: 4, h: 5.2 });
   const page = [
     run("5", 328, 337), run("55gp", 395, 337), run("17+", 488, 337),
@@ -74,7 +74,7 @@ check("yMin bounds it from above", out.b0.name === "qq under");
   check("a row with none reads unmarked, not unknown", got.r0.marked === false && got.r1.marked === false && got.r4.marked === false);
   check("the mark is no part of a cell", got.r2.rate === "77gp" && got.r3.throw === "3+" && got.r3.label === 8);
   const bare = extractTable(page, { ...ladder, markKey: undefined });
-  check("a recipe that names no markKey writes none", Object.values(bare).every((r) => !("marked" in r)));
+  check("an extraction that names no markKey writes none", Object.values(bare).every((r) => !("marked" in r)));
 }
 
 /* --- wrapped rows ------------------------------------------------------------ */
@@ -88,12 +88,12 @@ const wrapped = [
   run("4", 20, 154), run("qq last.", 50, 154),
   run("qq prose that follows", 5, 166), run("a stray indented line", 50, 200),
 ];
-out = extractTable(wrapped, recipe({ startAfter: "(1d4)", wrapRows: { tol: 12 } }));
+out = extractTable(wrapped, extraction({ startAfter: "(1d4)", wrapRows: { tol: 12 } }));
 check("a one-line row reads as before", out.b0.name === "qq single line.");
 check("a continuation below its label joins in reading order", out.b1.name === "qq first half and its end.");
 check("a label set between its lines takes both, top to bottom", out.b2.name === "qq opens here and closes.");
 check("a line past the last row's tolerance is not taken", out.b3.name === "qq last.");
-out = extractTable(wrapped, recipe({ startAfter: "(1d4)" }));
+out = extractTable(wrapped, extraction({ startAfter: "(1d4)" }));
 check("without wrapRows a continuation is dropped", out.b1.name === "qq first half");
 
 /* --- an unlabelled header row, and a row's own cell pattern ------------------ */
@@ -110,10 +110,10 @@ const scales = {
   cellColumns: [{ key: "c1", x: 50, row: true }, { key: "c2", x: 100, row: true }],
   rows: [{ key: "span", unlabelled: true, cellPattern: "num" }, { key: "north", labelRe: "^qq north" }, { key: "south", labelRe: "^qq south" }],
 };
-out = extractTable(scaled, recipe(scales));
+out = extractTable(scaled, extraction(scales));
 check("an unlabelled spec claims the header row with its own pattern", out.span.c1 === 2.5 && out.span.c2 === 9);
-check("the body under it reads the recipe's pattern", out.north.c1 === 7100 && out.south.c2 === 51000);
-out = extractTable(scaled.slice(3), recipe({ ...scales, startAfter: undefined }));
+check("the body under it reads the extraction's pattern", out.north.c1 === 7100 && out.south.c2 === 51000);
+out = extractTable(scaled.slice(3), extraction({ ...scales, startAfter: undefined }));
 check("an unlabelled spec never claims a labelled row", out.span.__missing === true && out.north.c1 === 7100);
 
 /* --- the band, rate and list cell patterns ----------------------------------- */
@@ -141,24 +141,24 @@ check("a word list drops its closing and, its quotes, its bracket of examples an
   JSON.stringify(applyCellPattern("aa, bb (e.g. cc), and “dd” items", "wordList")) === '["aa","bb","dd"]');
 check("a word list cell reading none is an empty list, not an absent one", JSON.stringify(applyCellPattern("None", "wordList")) === "[]");
 {
-  // The item-loss materials recipe on invented runs: the margin tab sits left
+  // The item-loss materials extraction on invented runs: the margin tab sits left
   // of the column, a label splits across runs, and the electrical row's label
   // is the printed short adjective.
-  const recipeOf = TABLE_RECIPES.equipment.tables.itemLossMaterials;
-  const rowKeys = recipeOf.rows.map((r) => r.key);
+  const extractionOf = TABLE_EXTRACTIONS.equipment.tables.itemLossMaterials;
+  const rowKeys = extractionOf.rows.map((r) => r.key);
   const runs = [run("Materials Destroyed by Damage Type", 45, 576), run("Material", 156, 591), run("c", 10, 592), run("M", 10, 610)];
   rowKeys.forEach((key, i) => {
     const y = 605 + i * 11;
     const printed = key.replace(/al$/, "");
     runs.push(run(printed[0], 49, y, 5), run(printed.slice(1), 55, y), run(i === 3 ? "None" : `zz${i}, yy${i}, and “xx${i}” items (e.g. ww)`, 156, y));
   });
-  const grid = extractTable(runs, recipeOf);
+  const grid = extractTable(runs, extractionOf);
   check("the materials grid reads one row per vocabulary key under that key", Object.keys(grid).join() === rowKeys.join() && !rowKeys.includes("varies") && rowKeys.includes("electrical"));
   check("each row's cell is the word list, an empty one where the page printed none",
     JSON.stringify(grid[rowKeys[0]]) === '{"materials":["zz0","yy0","xx0"]}' && JSON.stringify(grid[rowKeys[3]]) === '{"materials":[]}');
 }
 
-/* --- the shipped Range of Trade recipe on invented runs ---------------------- */
+/* --- the shipped Range of Trade extraction on invented runs ---------------------- */
 // The page's layout with invented figures: a two-line header, then one row per
 // class from the smallest market up, each label split by the small-caps face
 // ("c" + "lass" + a mixed-case numeral) and two cells of miles and hexes. A
@@ -183,7 +183,7 @@ const rangePage = [
   }),
   at("19 miles across the other column", 330, 210.8, 200),
 ];
-const rangeOfTrade = TABLE_RECIPES.demand.tables.rangeOfTrade;
+const rangeOfTrade = TABLE_EXTRACTIONS.demand.tables.rangeOfTrade;
 const ranges = extractTable(rangePage, rangeOfTrade).rows;
 check("every class row is read, smallest market first", JSON.stringify(ranges.map((r) => r.marketClass)) === "[6,5,4,3,2,1]");
 check("no class row reads missing", ranges.every((r) => !r.__missing));
@@ -193,7 +193,7 @@ check("each cell reads as its own row's miles", JSON.stringify(ranges.map((r) =>
   JSON.stringify([[23, 71], [5, 140], [88, 12], [301, 47], [9, 1020], [64, 333]]));
 check("the other print column never joins a cell", !ranges.some((r) => /across/.test(r.road + r.water)));
 
-// The monster size row: the frontage recipe claims the row by any figure in
+// The monster size row: the frontage extraction claims the row by any figure in
 // its bracket, and the row's unit is not read (the square is stated in source).
 {
   const page = (n) => [
@@ -201,15 +201,15 @@ check("the other print column never joins a cell", !ranges.some((r) => /across/.
     run("Frontage (ft.):", 99, 692), run("Another cell", 148, 692),
     run(`Frontage (${n}’-squares)`, 76, 703), run("A squares cell", 148, 703),
   ];
-  const frontage = extractTable(page(7), TABLE_RECIPES.monsters.tables.sizeFrontage);
-  check("the frontage recipe claims the row whatever figure the bracket holds", frontage.squares?.small === "A squares cell");
-  check("the frontage recipe reads no unit from the label", !("feet" in frontage.squares));
-  check("the monsters recipes hold no table for the square", !("sizeSquare" in TABLE_RECIPES.monsters.tables));
+  const frontage = extractTable(page(7), TABLE_EXTRACTIONS.monsters.tables.sizeFrontage);
+  check("the frontage extraction claims the row whatever figure the bracket holds", frontage.squares?.small === "A squares cell");
+  check("the frontage extraction reads no unit from the label", !("feet" in frontage.squares));
+  check("the monsters extractions hold no table for the square", !("sizeSquare" in TABLE_EXTRACTIONS.monsters.tables));
 }
 
 /* --- the class builder's racial caps: the rung is the label the page prints --- */
 {
-  const caps = TABLE_RECIPES["acks.classBuilder"].tables.racialCaps;
+  const caps = TABLE_EXTRACTIONS["acks.classBuilder"].tables.racialCaps;
   const rung = (label, cell, y) => [run(label, 200, y), run(cell, 273, y, 10)];
   const page = [...rung("31", "17", 300), ...rung("30", "15", 312), ...rung("29", "12", 324), ...rung("28", "11", 336), ...rung("27", "10", 348)];
   const got = extractTable(page, caps);
@@ -227,11 +227,11 @@ check("the other print column never joins a cell", !ranges.some((r) => /across/.
 
 /* --- keyByLabel: rows keyed by what the page prints --------------------------- */
 {
-  // The body-form recipe on invented runs: the name column splits a small-caps
+  // The body-form extraction on invented runs: the name column splits a small-caps
   // opening letter into a run of its own, a name repeats, a lone marker sits
   // beside a label, and a header above the grid and a footnote below it hold
   // label-shaped text.
-  const forms = TABLE_RECIPES.monsters.tables.bodyForms;
+  const forms = TABLE_EXTRACTIONS.monsters.tables.bodyForms;
   const page = [
     run("Kind", 76, 290), run("Samples", 136, 290),
     run("z", 76, 303, 5), run("orvine", 81, 303, 30), run("q", 136, 303, 5), run("uill (any)", 141, 303, 40),
@@ -255,7 +255,7 @@ check("the other print column never joins a cell", !ranges.some((r) => /across/.
 
 /* --- the gnosis group: five grids on invented runs laid out as the book sets them --- */
 {
-  const g = TABLE_RECIPES.gnosis;
+  const g = TABLE_EXTRACTIONS.gnosis;
   // A cell's characters arrive as runs set flush against each other.
   const cell = (str, x, y) => [...str].map((ch, i) => run(ch, x + i * 5, y, 5));
   check("the group is optional, tied to the supplement and cites its pages",
@@ -332,7 +332,7 @@ check("the other print column never joins a cell", !ranges.some((r) => /across/.
   check("a header far above and a note below the last box are no lines of any row",
     !JSON.stringify(mishap).includes("heading") && !JSON.stringify(mishap).includes("note"));
   const nearest = extractTable(mishapRuns, { ...four, wrapRows: { tol: 30 } });
-  check("nearest-label joining hands the same page's first-row line to the row below, which is why the recipe asks for centred rows",
+  check("nearest-label joining hands the same page's first-row line to the row below, which is why the extraction asks for centred rows",
     nearest.r2.c1.includes("r1c1l5"));
 
   // A figure the page sets after a line's words, though the sentence's sense puts it earlier, is
@@ -400,16 +400,16 @@ check("the other print column never joins a cell", !ranges.some((r) => /across/.
   check("a half rating reads, and a cell with no damage reads no die", lead("Ac15 (y) 1/2 Hd, 42 hp").hd === "1/2" && lead("Ac15 (y) 1/2 Hd, 42 hp").die === null);
   check("a dash and an unreadable cell are null", lead("-") === null && lead("nothing here") === null);
 
-  // The four shipped recipes: generic specs, the page's own words for every key,
+  // The four shipped extractions: generic specs, the page's own words for every key,
   // and the pages they cite.
-  const T = TABLE_RECIPES.monsters.tables;
+  const T = TABLE_EXTRACTIONS.monsters.tables;
   const names = ["beastmanVillage", "beastmanLeaders", "beastmanSpecialTroops", "beastmanTraits"];
   check("each organisation table reads the Monstrous Manual by header columns, keys minted from the print",
     names.every((n) => T[n].book === "mm" && T[n].keyByLabel === true && T[n].headerColumns && !T[n].cellColumns && T[n].rows.every((r) => /^row\d+$/.test(r.key) && r.optional)));
   check("the table pages are the cited ones, and the block's source lists them",
-    names.map((n) => T[n].printedPage).join() === "54,54,55,57" && [54, 55, 57].every((n) => new RegExp(`MM [\\d, ]*\\b${n}\\b`).test(TABLE_RECIPES.monsters.source.pages)));
+    names.map((n) => T[n].printedPage).join() === "54,54,55,57" && [54, 55, 57].every((n) => new RegExp(`MM [\\d, ]*\\b${n}\\b`).test(TABLE_EXTRACTIONS.monsters.source.pages)));
 
-  // The special-troop recipe on invented runs laid out as the book sets it:
+  // The special-troop extraction on invented runs laid out as the book sets it:
   // labels right-aligned, cells centred under the header words.
   const sp = [
     run("Caption", 72, 78, 70), run("r", 120, 96, 5), run("ole", 126, 96, 15), run("Alba", 163, 96, 28), run("Brex", 235, 96, 30),
@@ -418,10 +418,10 @@ check("the other print column never joins a cell", !ranges.some((r) => /across/.
     run("Prose below the grid", 72, 195, 200),
   ];
   const troops = extractTable(sp, T.beastmanSpecialTroops);
-  check("the special-troop recipe reads its rows and bands from the page's words",
+  check("the special-troop extraction reads its rows and bands from the page's words",
     Object.keys(troops).join() === "wrangler,drifter" && troops.wrangler.alba === null && troops.wrangler.brex.max === 17 && troops.drifter.brex.min === 60 && troops.drifter.alba.min === 44);
 
-  // The leader recipe: three-line cells with the rank on the middle line, two
+  // The leader extraction: three-line cells with the rank on the middle line, two
   // stacked blocks, the second under its own header.
   const cell = (x, y, ac, hd, hp, dmg) => [
     run("A", x, y - 9, 6), run("c", x + 6, y - 9, 5), run(`${ac} (felt & hide)`, x + 13, y - 9, 70),
@@ -436,7 +436,7 @@ check("the other print column never joins a cell", !ranges.some((r) => /across/.
     run("h", 49, 669, 5), run("ostler", 54, 669, 40), ...cell(145, 669, 17, "13", 70, "1d3 or by weapon +8"),
   ];
   const leaders = extractTable(ld, T.beastmanLeaders);
-  check("the leader recipe reads a rank per row from the print and a cell per header word", Object.keys(leaders).join() === "hostler,warden" && Object.keys(leaders.hostler).length === 4);
+  check("the leader extraction reads a rank per row from the print and a cell per header word", Object.keys(leaders).join() === "hostler,warden" && Object.keys(leaders.hostler).length === 4);
   check("a three-line cell reads whole under its column", JSON.stringify(leaders.hostler.alba) === '{"ac":13,"armour":"felt & hide","hd":"9","hp":41,"die":"1d3","dmg":null}'
     && leaders.warden.brex.hp === 61 && leaders.warden.brex.dmg === 7 && leaders.hostler.brex.hd === "10+1");
   check("the second block's column reads on the rank it shares, and is null where the rank is absent", leaders.hostler.delt.hp === 70 && leaders.warden.delt === null);

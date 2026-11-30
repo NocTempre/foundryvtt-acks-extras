@@ -6,7 +6,7 @@
  * classes feature's `hitpoints.mjs` and `builder-logic.mjs`.
  *
  * Owned here, like `weapon-tables.mjs` and `armor-tables.mjs` own theirs:
- * a recipe belongs with the subject it reads. table-recipes.mjs splices both
+ * an extraction belongs with the subject it reads. table-extractions.mjs splices both
  * documents into the ones that publish them.
  */
 

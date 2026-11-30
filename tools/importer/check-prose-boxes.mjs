@@ -6,7 +6,7 @@
  * entry is reading whatever else prints at those coordinates: BTA p95 sets Coat,
  * Tunic and Pants and Turban beside a price list, column detection voted for the
  * list's edges, and all three shipped a column of price digits as their
- * description. Nothing said a word — the recipe was well-formed, the executor
+ * description. Nothing said a word — the extraction was well-formed, the executor
  * found text, and the text was wrong.
  *
  * The test is one comparison per entry and needs no PDF, so it runs everywhere

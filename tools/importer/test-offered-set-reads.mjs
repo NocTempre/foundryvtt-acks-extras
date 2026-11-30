@@ -9,7 +9,7 @@
  */
 import assert from "node:assert";
 import { BOOKS, REGISTRY } from "../../scripts/importer/books.mjs";
-import { cookbookBookFile, initCookbook, loadCookbook, offeredHere } from "../../scripts/importer/cookbook.mjs";
+import { cookbookBookFile, initCookbook, loadCookbook, offeredHere } from "../../scripts/importer/importing.mjs";
 
 let pass = 0;
 const ok = (label, cond, detail = "") => {

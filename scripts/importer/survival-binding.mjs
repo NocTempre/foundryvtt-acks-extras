@@ -2,9 +2,9 @@
  * Survival-table assembly: the raw RR ch. 6 reads → the engine-shaped
  * `survival` ruledata tables acks-extras declares.
  *
- * The recipes take four paragraphs WHOLE rather than one window per figure,
+ * The extractions take four paragraphs WHOLE rather than one window per figure,
  * because every threshold on these pages is stated before the condition it
- * produces and a window opens after its anchor. The recipe locates the
+ * produces and a window opens after its anchor. The extraction locates the
  * paragraph and this step reads the rungs out of it, so the sentence patterns
  * live in one place.
  *

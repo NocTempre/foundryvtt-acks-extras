@@ -15,8 +15,8 @@ import { REPO, constantIndex, matchBrace, stripComments } from "./parse.mjs";
 
 const LIBRARY = "scripts/lib/library.mjs";
 const FOLDERS = "scripts/lib/compendium-folders.mjs";
-const COOKBOOK_STATE = "scripts/importer/cookbook/state.mjs";
-const COOKBOOK_TARGET = "scripts/importer/cookbook/target.mjs";
+const COOKBOOK_STATE = "scripts/importer/importing/state.mjs";
+const COOKBOOK_TARGET = "scripts/importer/importing/target.mjs";
 const BOOKS = "scripts/importer/books.mjs";
 const ADVENTURE = "scripts/importer/adventure-binding.mjs";
 

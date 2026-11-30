@@ -1,5 +1,5 @@
 /**
- * The Treasure Tome's art recipe, exported as `bookArt` by this folder's
+ * The Treasure Tome's art extraction, exported as `bookArt` by this folder's
  * `index.mjs` and read by `book-art-binding.mjs`: the pictures an import cuts
  * from the Judge's own copy for treasure cards, and the page regions it renders
  * as their textures. Shapes in `book-art-binding.mjs`.

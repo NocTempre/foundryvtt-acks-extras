@@ -7,7 +7,7 @@
  * ammunition `item`, in the shape core's `acks-all-equipment` ships (a target
  * shape only; every value comes from the reader's book, never from core).
  *
- * The recipe ships only GEOMETRY — column x-anchors and cell patterns — never a
+ * The extraction ships only GEOMETRY — column x-anchors and cell patterns — never a
  * damage die, an encumbrance or a price. A bookless seat gets nothing from this
  * path. Built on the table primitives `rowsByY` and `joinRuns`.
  */
@@ -17,7 +17,7 @@ import { MODULE_ID, DEFAULT_IMG } from "./constants.mjs";
 import { bookText } from "./prose.mjs";
 
 /* -------------------------------------------------------------------- */
-/*  Recipes — GEOMETRY ONLY (no book values)                            */
+/*  Extractions — GEOMETRY ONLY (no book values)                            */
 /* -------------------------------------------------------------------- */
 
 /**
@@ -54,7 +54,7 @@ export const WEAPON_TABLE = Object.freeze({
 });
 
 /**
- * Canonical weapon names — the ROW LIST the recipe ships (names are locators;
+ * Canonical weapon names — the ROW LIST the extraction ships (names are locators;
  * the VALUES stay in the book). Order is the printed table order. `re` matches
  * the extracted label band even through the small-caps first-letter drop the
  * PDF text layer produces, so a clean name attaches to the right row.
@@ -164,19 +164,19 @@ export function bindRowCells(runs, columns) {
  * the title row is page furniture and names no block.
  * @returns {{label:string, melee:boolean, missile:boolean, ammunition:boolean, size:string|null, types:string[], cells:object, block:string|null}[]}
  */
-export function extractValueRows(items, recipe = WEAPON_TABLE) {
+export function extractValueRows(items, extraction = WEAPON_TABLE) {
   const clean = stripNoise(items);
-  const rows = rowsByY(clean, recipe.rowTol ?? 3);
+  const rows = rowsByY(clean, extraction.rowTol ?? 3);
   const out = [];
-  const title = String(recipe.anchors?.[0] ?? "").toLowerCase();
-  const enc = recipe.columns.find((col) => col.key === "enc");
+  const title = String(extraction.anchors?.[0] ?? "").toLowerCase();
+  const enc = extraction.columns.find((col) => col.key === "enc");
   let seenTitle = !title;
   let block = null;
   for (const r of rows) {
-    const label = joinRuns(r.items.filter((it) => it.x < recipe.labelMaxX)).replace(/\s+/g, " ").trim();
+    const label = joinRuns(r.items.filter((it) => it.x < extraction.labelMaxX)).replace(/\s+/g, " ").trim();
     if (!label) continue;
-    const typeText = joinRuns(r.items.filter((it) => it.x >= recipe.typeBand.x0 && it.x < recipe.typeBand.x1));
-    const cells = bindRowCells(r.items.filter((it) => it.x >= recipe.typeBand.x1), recipe.columns);
+    const typeText = joinRuns(r.items.filter((it) => it.x >= extraction.typeBand.x0 && it.x < extraction.typeBand.x1));
+    const cells = bindRowCells(r.items.filter((it) => it.x >= extraction.typeBand.x1), extraction.columns);
     // The Size/Type column is centered, so a short-named weapon's type text
     // straddles into the name band: read the signal from the label AND the type
     // band together.
@@ -186,7 +186,7 @@ export function extractValueRows(items, recipe = WEAPON_TABLE) {
     const ammunition = /ammunition/i.test(typeSignal);
     const size = sizeOf(typeSignal);
     const types = glyphTypes(
-      r.items.filter((it) => it.x >= recipe.typeBand.x1 && it.x < enc.x - enc.tol).sort((a, b) => a.x - b.x).map((it) => it.str).join("")
+      r.items.filter((it) => it.x >= extraction.typeBand.x1 && it.x < enc.x - enc.tol).sort((a, b) => a.x - b.x).map((it) => it.str).join("")
     );
     // A real row carries a die, a PRICE, or a melee/missile type. The column
     // HEADER row would otherwise pass on a non-empty cost cell, so the cost must
@@ -228,8 +228,8 @@ export function sizeOf(typeSignal) {
  * out of it.
  * @returns {{name:string, label:string, melee:boolean, missile:boolean, ammunition:boolean, size:string|null, types:string[], cells:object, block:string|null}[]}
  */
-export function extractWeapons(items, recipe = WEAPON_TABLE, names = WEAPON_NAMES) {
-  const valueRows = extractValueRows(items, recipe);
+export function extractWeapons(items, extraction = WEAPON_TABLE, names = WEAPON_NAMES) {
+  const valueRows = extractValueRows(items, extraction);
   const used = new Set();
   const out = [];
   for (const spec of names) {
@@ -244,9 +244,9 @@ export function extractWeapons(items, recipe = WEAPON_TABLE, names = WEAPON_NAME
 }
 
 /** True when a page's items are the weapons-table page (both anchors present). */
-export function isWeaponPage(items, recipe = WEAPON_TABLE) {
+export function isWeaponPage(items, extraction = WEAPON_TABLE) {
   const joined = items.map((i) => i.str).join(" ");
-  return (recipe.anchors ?? []).every((a) => joined.includes(a));
+  return (extraction.anchors ?? []).every((a) => joined.includes(a));
 }
 
 /**
@@ -255,8 +255,8 @@ export function isWeaponPage(items, recipe = WEAPON_TABLE) {
  * pageItems; a test's PDF reader) so this module carries no PDF dependency.
  * @returns {Promise<{name,label,melee,missile,ammunition,cells}[]>}
  */
-export async function extractWeaponsFromDoc(doc, readPage, recipe = WEAPON_TABLE) {
-  const guess = recipe.page ?? 1;
+export async function extractWeaponsFromDoc(doc, readPage, extraction = WEAPON_TABLE) {
+  const guess = extraction.page ?? 1;
   const order = [];
   for (let d = 0; d <= 14; d++) {
     if (guess + d <= doc.numPages) order.push(guess + d);
@@ -266,7 +266,7 @@ export async function extractWeaponsFromDoc(doc, readPage, recipe = WEAPON_TABLE
   for (let p = 1; p <= doc.numPages; p++) if (!seen.has(p)) order.push(p);
   for (const p of order) {
     const { items } = await readPage(doc, p);
-    if (isWeaponPage(items, recipe)) return extractWeapons(items, recipe);
+    if (isWeaponPage(items, extraction)) return extractWeapons(items, extraction);
   }
   return [];
 }

@@ -67,7 +67,7 @@ check("a name outside a parenthesis states no duration", labelDays("One Week Loa
   check("a price bled into the text after the duration does not make the row another's", daysFor({ name: "Loaf, Dry (two weeks) 9cp –", days: 14 }, "Loaf, Dry") === 14);
 }
 
-// Unit: a grid that stacks SECTIONS. One recipe reads the second price page,
+// Unit: a grid that stacks SECTIONS. One extraction reads the second price page,
 // which prints clothing, then livestock, then provisions — so a row's name is
 // not what says which kind of thing it is, and a row that does not carry its
 // section imports as ordinary inventory whatever the page called it.
@@ -139,18 +139,18 @@ check("Belt/Sash, Leather reads a positive cost", priceFor(map, "Belt/Sash, Leat
 // A general multi-variant category returns null, not a guessed variant.
 check("'Army Emblem' (Silver + Gold variants) stays unpriced", priceFor(map, "Army Emblem") === null);
 
-// The real grid, sectioned. A belt and a cow are printed under one recipe and
+// The real grid, sectioned. A belt and a cow are printed under one extraction and
 // must not come back as the same kind of thing: core files clothing on its own
 // part of the sheet and leaves it out of encumbrance.
 const priced = await extractPriceRowsFromDoc(doc, pageItems);
 const sectionOf = (name) => priced.find((r) => r.name === name)?.section ?? "";
 const sections = new Set(priced.filter((r) => r.table === "clothing").map((r) => r.section));
-check(`the clothing recipe reads three sections (${sections.size})`, sections.size === 3);
+check(`the clothing extraction reads three sections (${sections.size})`, sections.size === 3);
 check("every row carries a section", priced.every((r) => r.section));
 check("a belt is clothing", sectionOf("Belt/Sash, Leather") === sectionOf("Loincloth"));
 check("a cow is not", sectionOf("Cow (550 lbs)") !== sectionOf("Belt/Sash, Leather"));
 check("nor is a foodstuff", sectionOf("Salt (1 lb)") !== sectionOf("Cow (550 lbs)"));
-// The gear page is one section, and the recipes disagree about which page they
+// The gear page is one section, and the extractions disagree about which page they
 // read — so `table` cannot stand in for `section` and both are carried.
 check("the gear page is a single section", new Set(priced.filter((r) => r.table === "gear").map((r) => r.section)).size === 1);
 const backpackRow = priced.find((r) => /^backpack/i.test(r.name))?.name ?? "";

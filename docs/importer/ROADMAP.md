@@ -33,7 +33,7 @@ driven by attempts to one-shot it", 2026-11-13). Not built:
   rebuilt document keeps its id" (2026-10-28) stand. The step order has no
   dated entry and needs one.
 
-## Rebuking undead: the borrowers' own recipes
+## Rebuking undead: the borrowers' own extractions
 
 What is left is the OTHER entries that read the crusader's Rebuke Undead table
 ([DECISIONS.md](DECISIONS.md)) at a fraction of
@@ -268,7 +268,7 @@ a PDF page, DECISIONS 2026-09-03):
   the server is the route to its journal, and the guide says so; whether a
   seat-only book should leave any trace in the world is open.
 - The **extracted prose**, as a book. It is materialized into the document each
-  recipe creates (`prose.mjs`): a proficiency's paragraphs live in that Item's
+  extraction creates (`prose.mjs`): a proficiency's paragraphs live in that Item's
   description with the page reference as the closing line. Readable, but only
   one entry at a time, and only by finding the Item first. **Location
   journals** are the one existing exception (`cookbookImportJournals` — one
@@ -284,7 +284,7 @@ pages beyond the per-document citations.
 **What has to be decided before the extract journal is built**, because each
 answer changes the shape:
 
-- **What a journal is per: the book, the shelf, or the recipe run?** A journal
+- **What a journal is per: the book, the shelf, or the extraction run?** A journal
   per book reads like the book and grows enormous. A journal per shelf matches
   how imports are already grouped and shelved. A journal per run is an import
   log, which is a different artifact answering a different question — possibly
@@ -305,13 +305,13 @@ the location journals and the shelf.
 
 ## Import speed
 
-A full import re-runs each recipe over its pages on every run. The caches that
+A full import re-runs each extraction over its pages on every run. The caches that
 exist cover folders, packs, the presence of an imported document
-(`importedCache` in `scripts/importer/cookbook/target.mjs`) and, per call, a book's
+(`importedCache` in `scripts/importer/importing/target.mjs`) and, per call, a book's
 extracted pages in the rules-tables step and the abilities update (DECISIONS,
 2026-11-13, "A bulk import reads each page once" and "An update pass costs a
 write, not a library read", which hold the timings; the abilities step's count
-under a burst of writes is not yet measured). Not built: a skip for an entry whose source and recipe are unchanged
+under a burst of writes is not yet measured). Not built: a skip for an entry whose source and extraction are unchanged
 since its last import, judged by a stamp on the imported document; one write of
 the imported-tables setting per run instead of one per document, which the
 tables step makes about fifty times; and book Adventures that are assembled
@@ -328,7 +328,7 @@ means answering what a picker with two thousand options should look like; a
 second grouped select, keyed by content type, is the shape that fits the
 dialog it already has.
 
-## An actor keeps whatever the recipe said the day it was imported
+## An actor keeps whatever the extraction said the day it was imported
 
 Every actor import path asks whether the id is already present and stops there,
 so a release that corrects an entry's geometry reaches an existing world only
@@ -378,7 +378,7 @@ RollTable projection, a cookbook RollTable, or a setting table). In order:
    table, and the dungeon chapter's stocking and treasure charts.
 4. **Settlement and NPC completions** for the henchmen consumers that already
    exist. The appearance-by-people tables are not yet read; every title is a
-   people's name, so a recipe locates it by key (`locateHeadingKey`,
+   people's name, so an extraction locates it by key (`locateHeadingKey`,
    DECISIONS 2026-11-13).
 5. **The sea chain**, which wants a voyage encounter consumer that no feature
    owns yet.
@@ -398,13 +398,13 @@ plain-string `locate` would put in source.
 
 ## Printed values in the importer's own source
 
-- **Anchors that carry a figure.** `table-recipes.mjs` locates tables by
+- **Anchors that carry a figure.** `table-extractions.mjs` locates tables by
   strings that include a printed figure (about twenty `locate`/`find` values
   and thirty-eight `labelRe` patterns). A lint gate for the shape, and the
   sweep of the existing ones, are not built.
-- **A recipe's own directions for the stat mapper.** `stats-map.mjs`
+- **An extraction's own directions for the stat mapper.** `stats-map.mjs`
   `mapPairs` acknowledges "Other Senses" and maps none of it; structured
-  senses per recipe are not built. One-off recipe directions for a label the
+  senses per extraction are not built. One-off extraction directions for a label the
   mapper does not understand are not built either.
 - **Candidates not yet judged.** The importer and registry candidates the
   comment cut raised and no reviewer has read for printed values.
@@ -649,7 +649,7 @@ What each book still owes, in the order it is worth doing:
   the three oblique plates (pp. 52 to 54) are gridless with no walls, scaled
   from their drawn bars (pp. 52, 53) or their printed ratio (p. 54) along the
   drawing's one axis; the page of the tower (p. 55) keeps a nominal scale the
-  recipe needs and nothing measures, so its ruler reads no true distance; and
+  extraction needs and nothing measures, so its ruler reads no true distance; and
   the tower's floors on p. 55 are insets with lattices fitted by eye, five of
   the six, since the sixth floor's lattice is too faint to fit.
   AX6's plan (p. 56) has walls on its rock and rooms and on the partitions
@@ -888,7 +888,7 @@ The scenarios' rulings are DECISIONS 2026-11-13 and 2026-11-14. Left:
   cased, each to be checked on its crop.
 - **An unread figure blanks on the Statblock tab alone.** The monster sheet's
   rail, band and edit-tab inputs still show core's value for a figure the
-  recipe left unread, and an unread armour class, movement or experience is
+  extraction left unread, and an unread armour class, movement or experience is
   recorded and drawn nowhere. A blank row still rolls against core's value,
   and a figure a Judge types that equals the held value stays blank. No
   shipped row leaves a figure unread.
@@ -915,17 +915,17 @@ not before. `tools/importer/silo-baseline.json` is the machine list of the
 `book:` rows and `.book` tests (each count is to shrink to nothing); the
 declarations that carry a book's print facts without one are listed here:
 
-- **The Treasure Tome's `over` layering** (`recipe.over`, read by
-  `readPlainTable` and listed by `recipeLocates` in `tables-binding.mjs`): a
+- **The Treasure Tome's `over` layering** (`extraction.over`, read by
+  `readPlainTable` and listed by `extractionLocates` in `tables-binding.mjs`): a
   table's Tome read laid over its Journal one. It is engine in shape and keyed
-  to a book pair by its recipes; a per-book merge has no `over` form, so it
-  moves with the Tome's recipes.
-- **`table-recipes-treasure.mjs` and `table-recipes-magic-items.mjs`:** the
-  Journal's and the Tome's treasure and magic-item recipes, their `tt` and `jj`
+  to a book pair by its extractions; a per-book merge has no `over` form, so it
+  moves with the Tome's extractions.
+- **`table-extractions-treasure.mjs` and `table-extractions-magic-items.mjs`:** the
+  Journal's and the Tome's treasure and magic-item extractions, their `tt` and `jj`
   rows interleaved. Each table moves to the `books/<id>/` of the book that
   prints it; the geometry builders `bandGrid` and `segment` stay engine.
 - **`resistanceProse` and `squeezingProse`** (6cac2c8a, 78434f38) are
-  Revised Rulebook recipes in shared files. They moved the `rr` silo
+  Revised Rulebook extractions in shared files. They moved the `rr` silo
   baseline from 161 to 163 and belong under `scripts/importer/books/rr/`.
 
 ## The Tome's magic items (after the compile half)
@@ -940,7 +940,7 @@ declarations that carry a book's print facts without one are listed here:
   result): waits on `/design`.
 - The report of table rows with no entry (a reviewer adds an `alsoKey` or records
   that the row prints none), per list.
-- The walk of the import on `main` (the "Magic item entries" recipe).
+- The walk of the import on `main` (the "Magic item entries" extraction).
 - A magic item's rarity waits on the markets ruling; the cursed mark and the card
   link wait on their designs. The owner's question is open: with the Tome
   open, do markets price and stock magic items from its rarity- and

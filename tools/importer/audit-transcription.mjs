@@ -12,7 +12,7 @@
  * MECHANIC to it. An entry whose every field is that same name is not a
  * locator for content, it IS the content, and content is read from the
  * reader's own book (see `scripts/language-binding.mjs` for the shape that
- * replaces it — a recipe of geometry, extracted at import time).
+ * replaces it — an extraction of geometry, extracted at import time).
  *
  * So a kind may ship a handful of name-only entries; it may not ship a
  * catalogue of them.
@@ -70,7 +70,7 @@ function isNameOnly(entry) {
       if (anchored && anchored !== name) return false;
       continue;
     }
-    // Any other populated key is real content: a recipe, fields, a template.
+    // Any other populated key is real content: an extraction, fields, a template.
     if (value && (typeof value !== "object" || Object.keys(value).length)) return false;
   }
   return true;

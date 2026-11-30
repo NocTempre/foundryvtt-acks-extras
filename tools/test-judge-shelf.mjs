@@ -215,7 +215,7 @@ ok("a Judge's book keeps its series", Object.keys(BOOKS).filter(bookIsJudges).ev
 
 /* ---------------- the flag reaches the book's own ids and no others ---------------- */
 
-const { lineOf, lineOfClaim, bookOfCookbookId, isContentId } = await import("../scripts/importer/cookbook.mjs");
+const { lineOf, lineOfClaim, bookOfCookbookId, isContentId } = await import("../scripts/importer/importing.mjs");
 const index = JSON.parse(fs.readFileSync(path.join(ROOT, "cookbook", "index.json"), "utf8"));
 const strayedContent = [];
 const closedContent = [];

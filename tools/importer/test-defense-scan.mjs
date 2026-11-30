@@ -6,14 +6,14 @@
  * fixture differs from the one a page prints: what this pins is the reading
  * (a flaw read from a sentence of its own, a susceptibility's multiple and
  * save modifier read only beside their cue, an unread figure left absent) and
- * that the resistance recipe's anchors find a clause by its words and take the
- * figure after it. The recipe against the real page is `test-recipe-content`.
+ * that the resistance extraction's anchors find a clause by its words and take the
+ * figure after it. The extraction against the real page is `test-extraction-content`.
  */
 import assert from "node:assert/strict";
 import { defenseScan, mergeDefenses } from "../../scripts/importer/executor.mjs";
-import { packDefenseBand, buildExtras } from "../../scripts/importer/cookbook/monster.mjs";
+import { packDefenseBand, buildExtras } from "../../scripts/importer/importing/monster.mjs";
 import { extractTable } from "../../scripts/importer/table-extract.mjs";
-import { TABLE_RECIPES } from "../../scripts/importer/table-recipes.mjs";
+import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
 
 let passed = 0;
 const t = (name, fn) => {
@@ -151,13 +151,13 @@ t("the monster binding writes each band through it", () => {
   assert.ok(!("resistances" in extras.defenses));
 });
 
-/* --- resistance's recipe, against invented prose ---------------------------- */
+/* --- resistance's extraction, against invented prose ---------------------------- */
 
-const recipe = TABLE_RECIPES.defenses.tables.resistanceProse;
+const extraction = TABLE_EXTRACTIONS.defenses.tables.resistanceProse;
 const page = (lines) => lines.map((str, i) => ({ x: 100, y: 100 + i * 12, str }));
-const read = (lines) => extractTable(page(lines), { ...recipe, column: { xMin: 20, xMax: 600 } });
+const read = (lines) => extractTable(page(lines), { ...extraction, column: { xMin: 20, xMax: 600 } });
 
-t("the recipe locates each figure by the words before it and takes the figure after them", () => {
+t("the extraction locates each figure by the words before it and takes the figure after them", () => {
   const out = read([
     "Some folk are proof against a kind of blow. When a warden is resistant to a damage",
     "type, it suffers only one third damage from that type. It also gains a +4 bonus on",
@@ -180,8 +180,8 @@ t("a page whose clauses differ reads neither figure, and a missing one is absent
   assert.ok(!("saveBonus" in fifth), "no sentence after the first, no modifier");
 });
 
-t("the recipe's anchors name no figure", () => {
-  for (const v of recipe.values) assert.ok(!/\d|half|third|quarter|twice|double/i.test(v.findRe ?? v.find), `${v.key}: the anchor holds a figure`);
+t("the extraction's anchors name no figure", () => {
+  for (const v of extraction.values) assert.ok(!/\d|half|third|quarter|twice|double/i.test(v.findRe ?? v.find), `${v.key}: the anchor holds a figure`);
 });
 
 console.log(`test-defense-scan: ${passed} checks passed.`);

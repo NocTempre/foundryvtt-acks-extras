@@ -8,7 +8,7 @@
  */
 import assert from "node:assert/strict";
 import { invocationReads } from "./compile-cookbook.mjs";
-import { bindClass, classInvocationsFor, classRepertoireFor, keyedTitleIndex } from "../../scripts/importer/cookbook.mjs";
+import { bindClass, classInvocationsFor, classRepertoireFor, keyedTitleIndex } from "../../scripts/importer/importing.mjs";
 import { printKey } from "../../scripts/importer/printed-name.mjs";
 
 let n = 0;

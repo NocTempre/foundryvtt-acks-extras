@@ -6,7 +6,7 @@
  * with their scores; nothing is written to the register. An icon is
  * presentation, so a wrong one is cosmetic rather than a wrong ruling — but it
  * is still a per-entry judgment, and a keyword score is a reading prompt, not
- * a conclusion (docs/importer/RECIPES.md, "The audit gate", principle 4).
+ * a conclusion (docs/importer/PIPELINE.md, "The audit gate", principle 4).
  *
  * Foundry's own library is used on purpose: it is already installed for every
  * seat, needs no extra module, and carries no attribution obligation the way

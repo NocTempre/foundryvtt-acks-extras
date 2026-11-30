@@ -1,7 +1,7 @@
 /**
  * The `ocr` op (`scripts/importer/picture-text.mjs`): the corrected lines and
  * the runs made of them, each `then` op run over them through the executor,
- * `unread`, and the per-document read cache. The recipe, the reads and every
+ * `unread`, and the per-document read cache. The extraction, the reads and every
  * word are invented: no PDF, no engine, no Foundry.
  */
 import assert from "node:assert/strict";
@@ -46,7 +46,7 @@ await t("every run of a box takes the box's median line height, so a short icon-
   assert.deepEqual(runs.map((r) => r.y), [6, 18, 30]);
 });
 
-await t("boxes follow one another in the recipe's order, and a box that read nothing gives no run", () => {
+await t("boxes follow one another in the extraction's order, and a box that read nothing gives no run", () => {
   const reads = [boxRead([line("one", 0, 0, 20, 10)]), boxRead([]), boxRead([line("two", 0, 100, 20, 110)])];
   const { runs, boxText } = pictureRuns(reads, P());
   assert.deepEqual(runs.map((r) => r.str), ["one ", "two "]);
@@ -58,7 +58,7 @@ await t("a line's text is its words joined by single spaces, whatever the engine
   assert.deepEqual(boxText, ["a b c"]);
 });
 
-await t("the sample box is the recipe's box padded on every side", () => {
+await t("the sample box is the extraction's box padded on every side", () => {
   assert.deepEqual(sampleBox({ x0: 10, x1: 50, y0: 20, y1: 30 }), [10 - BOX_PAD, 20 - BOX_PAD, 40 + 2 * BOX_PAD, 10 + 2 * BOX_PAD]);
   assert.equal(SCALE, 2);
 });
@@ -170,11 +170,11 @@ await t("grid reads columns of a table's corrected lines", async () => {
   assert.deepEqual(res.fields.grids.rows.map((r) => r.label), ["row1 12", "row2 34"]);
 });
 
-await t("a recipe-less page is a miss of the field, and skipOps leaves an ocr field alone", async () => {
+await t("an extraction-less page is a miss of the field, and skipOps leaves an ocr field alone", async () => {
   const doc = {};
   const fields = { description: { op: "ocr", page: 7, then: { op: "text", paras: [{ box: col(0, 9, 0, 9) }] } } };
   const res = await executeEntry(doc, bookOf({}, { e: entryOf(fields) }), REGISTERS, "e");
-  assert.match(res.misses[0].error, /no picture recipe for p\.7/);
+  assert.match(res.misses[0].error, /no picture extraction for p\.7/);
   const skipped = await executeEntry(doc, bookOf({}, { e: entryOf(fields) }), REGISTERS, "e", { skipOps: ["ocr"] });
   assert.deepEqual(skipped.misses, []);
   assert.equal(skipped.fields.description, undefined);
@@ -197,7 +197,7 @@ await t("a label and its body read as two boxes keep their own text when the box
   const res = await run(P([], reads.map((r) => ({ box: r.box, psm: r.psm }))), reads, paired);
   assert.deepEqual(res.fields.labels.map((p) => [p.section, p.text]), [["r1", "Lab1"], ["r2", "Lab2"]]);
   assert.deepEqual(res.fields.rows.map((p) => [p.section, p.text]), [["r1", "body of the first"], ["r2", "body of the second"]]);
-  // The control: one box over label and body reads the body first (it is higher), so no recipe uses one.
+  // The control: one box over label and body reads the body first (it is higher), so no extraction uses one.
   const one = await run(P([], reads.map((r) => ({ box: r.box, psm: r.psm }))), reads, { description: { op: "ocr", page: 7, then: { op: "text", paras: [{ box: col(0, 400, 40, 70) }] } } });
   assert.equal(one.fields.description[0].text, "body of the first Lab1");
 });
@@ -225,7 +225,7 @@ await t("a read that fails is not cached, so the next ask reads again", async ()
   await closePictureReads();
 });
 
-await t("the boxes are cut padded, at the recipe's mode, from one scaled picture", async () => {
+await t("the boxes are cut padded, at the extraction's mode, from one scaled picture", async () => {
   const calls = [];
   const reader = { readBox: async (scaled, box, { psm }) => (calls.push([scaled.k, box, psm]), { origin: [0, 0], lines: [{ bbox: { x0: 0, y0: 0, x1: 1, y1: 1 }, words: [{ text: "w" }] }] }) };
   const p = P([], [{ box: col(10, 50, 20, 30), psm: 6 }, { box: col(0, 9, 0, 9), psm: 7 }]);

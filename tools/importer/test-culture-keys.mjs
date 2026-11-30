@@ -2,16 +2,16 @@
  * A culture is read by the keys of what its page prints, and named by ordinal.
  *
  * The People chapter's cultures, their name lists and their appearance
- * sentences are found without the recipe writing a heading or a name: each
+ * sentences are found without the extraction writing a heading or a name: each
  * block carries `printKey`s (a hash of the folded letters), the page is the one
  * whose runs hold them, and the culture's label is read off its heading at
  * import. The helpers that do the finding are held here against invented pages:
  * `holdsKey`, `headingGroups` and `findHeading` (printed-name), `startAfterKey`
  * and `section` (table-extract), the hash locates of `locatePageNumber`, and a
- * whole `importTables` run over a two-page invented book. The shipped recipe is
+ * whole `importTables` run over a two-page invented book. The shipped extraction is
  * held to its shape: ordinal ids, neutral labels, keys and no printed words. A
  * culture's name template (`takePatronym`) is read from an invented example,
- * across a page break where the paragraph runs on. The caste recipe is held to
+ * across a page break where the paragraph runs on. The caste extraction is held to
  * the same rule: ordinal ids, each label read by its key, no word written.
  *
  * Every name below is invented; the keys are computed from them in the test.
@@ -20,8 +20,8 @@ import assert from "node:assert";
 import { findHeading, headingGroups, holdsKey, printKey } from "../../scripts/importer/printed-name.mjs";
 import { extractTable } from "../../scripts/importer/table-extract.mjs";
 import { pageItems } from "../../scripts/importer/extract.mjs";
-import { importTables, locatePageNumber, recipeLocates } from "../../scripts/importer/tables-binding.mjs";
-import { TABLE_RECIPES } from "../../scripts/importer/table-recipes.mjs";
+import { importTables, locatePageNumber, extractionLocates } from "../../scripts/importer/tables-binding.mjs";
+import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
 import * as services from "../../scripts/lib/services.mjs";
 
 let pass = 0;
@@ -81,10 +81,10 @@ const run = (str, x, y, h = BODY) => ({ str, x, y, h });
     run("Surnames: Ashfield, Brook", 45, y + 30),
   ];
   const items = [...list(["Zorvane", "Quilla", "Mett"], 100), ...list(["Dray", "Orlen", "Pike"], 200)];
-  const recipe = { shape: "nameList", fields: [{ key: "male", label: "Male Names:" }, { key: "female", label: "Female Names:" }, { key: "surnames", label: "Surnames:" }], column: { xMin: 25, xMax: 320 } };
-  eq("the list under the first key", extractTable(items, { ...recipe, startAfterKey: printKey("Zorvane") }).male, ["Zorvane", "Quilla", "Mett"]);
-  eq("the list under the second key", extractTable(items, { ...recipe, startAfterKey: printKey("Dray") }).male, ["Dray", "Orlen", "Pike"]);
-  eq("a key the page does not hold starts at the top", extractTable(items, { ...recipe, startAfterKey: printKey("Absent") }).male, ["Zorvane", "Quilla", "Mett"]);
+  const extraction = { shape: "nameList", fields: [{ key: "male", label: "Male Names:" }, { key: "female", label: "Female Names:" }, { key: "surnames", label: "Surnames:" }], column: { xMin: 25, xMax: 320 } };
+  eq("the list under the first key", extractTable(items, { ...extraction, startAfterKey: printKey("Zorvane") }).male, ["Zorvane", "Quilla", "Mett"]);
+  eq("the list under the second key", extractTable(items, { ...extraction, startAfterKey: printKey("Dray") }).male, ["Dray", "Orlen", "Pike"]);
+  eq("a key the page does not hold starts at the top", extractTable(items, { ...extraction, startAfterKey: printKey("Absent") }).male, ["Zorvane", "Quilla", "Mett"]);
 }
 
 /* --- section: a phrase every heading's paragraph shares ---------------------------------- */
@@ -99,13 +99,13 @@ const run = (str, x, y, h = BODY) => ({ str, x, y, h });
     run("Haver", 302, 100, HEAD),
     run("The hair of the Haver is long and colored black.", 302, 120),
   ];
-  const recipe = (key, values) => ({ shape: "proseValues", values, column: { xMin: 25, xMax: 590 }, section: { key: printKey(key), headH: 11 } });
+  const extraction = (key, values) => ({ shape: "proseValues", values, column: { xMin: 25, xMax: 590 }, section: { key: printKey(key), headH: 11 } });
   const both = [{ key: "hair", find: "hair is", take: "colorList", span: 240 }, { key: "eyes", find: "eyes are", take: "colorList", span: 240 }];
-  eq("the first heading's paragraph", extractTable(page, recipe("Tarnic", both)), { hair: ["red", "grey", "black"], eyes: ["green", "blue"] });
-  eq("the second heading's paragraph, not the first's", extractTable(page, recipe("Wend", both)), { hair: ["white", "blond"], eyes: ["dark brown"] });
-  eq("a section ends at the next display run", extractTable(page, recipe("Tarnic", [{ key: "x", find: "thick", take: "phrase" }])), {});
-  eq("a heading the page does not print reads nothing", extractTable(page, recipe("Absent", both)), {});
-  eq("a pattern finds a phrase that holds a word the page sets", extractTable(page, recipe("Haver", [{ key: "hair", findRe: "hair of the \\S+ is", take: "colorList", span: 240 }])), { hair: ["black"] });
+  eq("the first heading's paragraph", extractTable(page, extraction("Tarnic", both)), { hair: ["red", "grey", "black"], eyes: ["green", "blue"] });
+  eq("the second heading's paragraph, not the first's", extractTable(page, extraction("Wend", both)), { hair: ["white", "blond"], eyes: ["dark brown"] });
+  eq("a section ends at the next display run", extractTable(page, extraction("Tarnic", [{ key: "x", find: "thick", take: "phrase" }])), {});
+  eq("a heading the page does not print reads nothing", extractTable(page, extraction("Absent", both)), {});
+  eq("a pattern finds a phrase that holds a word the page sets", extractTable(page, extraction("Haver", [{ key: "hair", findRe: "hair of the \\S+ is", take: "colorList", span: 240 }])), { hair: ["black"] });
   eq("without a section the first phrase on the page is read", extractTable(page, { shape: "proseValues", values: [both[0]], column: { xMin: 25, xMax: 590 } }), { hair: ["red", "grey", "black"] });
 }
 
@@ -187,11 +187,11 @@ const PAGES = [
     ...extra,
   });
   const fields = [{ key: "male", label: "Male Names:" }, { key: "female", label: "Female Names:" }, { key: "surnames", label: "Surnames:" }];
-  const saved = TABLE_RECIPES.people;
+  const saved = TABLE_EXTRACTIONS.people;
   let imported = null;
   services.register("ruledata-import", { async importDoc(doc) { imported = doc; } });
   try {
-    TABLE_RECIPES.people = {
+    TABLE_EXTRACTIONS.people = {
       source: saved.source,
       tables: {
         cultures: {
@@ -231,10 +231,10 @@ const PAGES = [
       culture1: { hair: ["red", "grey", "black"], eyes: ["green", "blue"] },
       culture2: { hair: ["white", "blond"] },
     });
-    const located = recipeLocates(TABLE_RECIPES.people.tables.cultures).map((l) => l.id);
+    const located = extractionLocates(TABLE_EXTRACTIONS.people.tables.cultures).map((l) => l.id);
     ok("each block's heading is a search of its own", located.includes("culture1.heading") && located.includes("culture1"), located.join());
   } finally {
-    TABLE_RECIPES.people = saved;
+    TABLE_EXTRACTIONS.people = saved;
   }
 }
 
@@ -260,13 +260,13 @@ const PAGES = [
     run("The Fell append the father's name (e.g. Jo, son of Rin, would be “Jo Rin”). Nobles add a clan (e.g. Jo, of Clan Vale, would be “Jo Zu Vale”).", 45, 620),
   ];
   const PATRONYM = { key: "patronym", take: "patronym", runOn: true };
-  const recipe = (key, extra = {}, value = PATRONYM) => ({ shape: "proseValues", values: [value], column: { xMin: 25, xMax: 590 }, section: { key: printKey(key), headH: 11 }, ...extra });
-  const read = (key, items = pageB) => extractTable(items, recipe(key));
-  eq("a son and a daughter example each give their template", extractTable(pageA, recipe("Tarnic", { runOn: pageB })), { patronym: { male: "{parent}vik", female: "{parent}vika" } });
-  eq("a paragraph cut at the foot of the page is not read without the next page", extractTable(pageA, recipe("Tarnic")), {});
-  eq("a value that does not ask to run on does not read the next page", extractTable(pageA, recipe("Tarnic", { runOn: pageB }, { key: "patronym", take: "patronym" })), {});
-  eq("a section a heading closes on its own page does not run on", extractTable([...pageA, run("Wend", 45, 200, HEAD)], recipe("Tarnic", { runOn: pageB })), {});
-  eq("the next page is read only up to its first heading", extractTable(pageA, recipe("Tarnic", { runOn: pageB })).patronym.male, "{parent}vik");
+  const extraction = (key, extra = {}, value = PATRONYM) => ({ shape: "proseValues", values: [value], column: { xMin: 25, xMax: 590 }, section: { key: printKey(key), headH: 11 }, ...extra });
+  const read = (key, items = pageB) => extractTable(items, extraction(key));
+  eq("a son and a daughter example each give their template", extractTable(pageA, extraction("Tarnic", { runOn: pageB })), { patronym: { male: "{parent}vik", female: "{parent}vika" } });
+  eq("a paragraph cut at the foot of the page is not read without the next page", extractTable(pageA, extraction("Tarnic")), {});
+  eq("a value that does not ask to run on does not read the next page", extractTable(pageA, extraction("Tarnic", { runOn: pageB }, { key: "patronym", take: "patronym" })), {});
+  eq("a section a heading closes on its own page does not run on", extractTable([...pageA, run("Wend", 45, 200, HEAD)], extraction("Tarnic", { runOn: pageB })), {});
+  eq("the next page is read only up to its first heading", extractTable(pageA, extraction("Tarnic", { runOn: pageB })).patronym.male, "{parent}vik");
   eq("a word glossed son of and one glossed daughter of give the two templates", read("Wend"), { patronym: { male: "Vek {parent}", female: "Vel {parent}" } });
   eq("a relation that is neither sex gives the one template to both", read("Haver"), { patronym: { male: "Lom-{parent}", female: "Lom-{parent}" } });
   eq("a pair whose quoted name does not hold the parent is no example", read("Quill"), {});
@@ -274,11 +274,11 @@ const PAGES = [
   eq("a house example does not displace a son example, and the male template stands for both", read("Fell"), { patronym: { male: "{parent}", female: "{parent}" } });
   eq("a heading the page does not print reads nothing", read("Absent"), {});
   // The import hands a block that reads on its next page.
-  const saved = TABLE_RECIPES.people;
+  const saved = TABLE_EXTRACTIONS.people;
   let imported = null;
   services.register("ruledata-import", { async importDoc(doc) { imported = doc; } });
   try {
-    TABLE_RECIPES.people = {
+    TABLE_EXTRACTIONS.people = {
       source: saved.source,
       tables: {
         cultureAppearance: {
@@ -301,14 +301,14 @@ const PAGES = [
       culture3: { patronym: { male: "{parent}", female: "{parent}" } },
     });
   } finally {
-    TABLE_RECIPES.people = saved;
+    TABLE_EXTRACTIONS.people = saved;
   }
 }
 
-/* --- the shipped recipe: ordinal ids, neutral labels, keys, no words ---------------------- */
+/* --- the shipped extraction: ordinal ids, neutral labels, keys, no words ---------------------- */
 {
-  const cultures = TABLE_RECIPES.people.tables.cultures;
-  const appearance = TABLE_RECIPES.people.tables.cultureAppearance;
+  const cultures = TABLE_EXTRACTIONS.people.tables.cultures;
+  const appearance = TABLE_EXTRACTIONS.people.tables.cultureAppearance;
   const ids = cultures.blocks.map((b) => b.cultureId);
   ok("culture ids are unique", new Set(ids).size === ids.length);
   const ordinals = ids.filter((id) => /^culture\d+$/.test(id)).map((id) => Number(id.slice("culture".length)));
@@ -324,7 +324,7 @@ const PAGES = [
     ok(`${at}: a heading key and a page`, /^[0-9a-z]{1,8}$/.test(b.heading?.key ?? "") && b.heading.printedPage > 0);
     const neutral = /^culture\d+$/.test(b.cultureId) ? `Culture ${b.cultureId.slice("culture".length)}` : null;
     ok(`${at}: a neutral label`, neutral ? b.meta.label === neutral : /^(Dwarven|Elven|Lizardman|People \d+)$/.test(b.meta.label), b.meta.label);
-    ok(`${at}: no name template in the recipe`, !("patronym" in b.meta));
+    ok(`${at}: no name template in the extraction`, !("patronym" in b.meta));
   }
   // A phrase is generic when its only words are the copulas and the nouns of the colours' own sentences.
   const GENERIC = new Set(["hair", "eyes", "is", "are", "of", "the"]);
@@ -345,9 +345,9 @@ const PAGES = [
   eq("the people-1 race draws from exactly one culture", cultures.blocks.filter((b) => b.meta.alsoRaces?.includes("people1")).length, 1);
 }
 
-/* --- the shipped caste recipe: ordinal ids, labels read by key, no words ----------------- */
+/* --- the shipped caste extraction: ordinal ids, labels read by key, no words ----------------- */
 {
-  const castes = TABLE_RECIPES.people.tables.dwarvenCastes;
+  const castes = TABLE_EXTRACTIONS.people.tables.dwarvenCastes;
   const ids = castes.emit.merge.order;
   eq("the castes are ordinals, one to four, in order", ids, ["caste1", "caste2", "caste3", "caste4"]);
   ok("the merge adds no label of its own", !("labels" in castes.emit.merge) && Object.keys(castes.emit.merge).every((k) => k === "order" || /^caste\d+Pct$/.test(k)), Object.keys(castes.emit.merge).join());

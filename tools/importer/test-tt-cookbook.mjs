@@ -9,7 +9,7 @@
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { MAGIC_CATEGORIES } from "../../scripts/importer/cookbook/magic-items.mjs";
+import { MAGIC_CATEGORIES } from "../../scripts/importer/importing/magic-items.mjs";
 
 const FILE = new URL("../../cookbook/tt.json", import.meta.url);
 const book = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, "utf8")) : { entries: {} };

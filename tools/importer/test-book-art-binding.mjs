@@ -1,10 +1,10 @@
 /**
- * The book-art binding (scripts/importer/book-art-binding.mjs): the recipe lint,
+ * The book-art binding (scripts/importer/book-art-binding.mjs): the extraction lint,
  * one fetch per picture, the registry rows and their cites, the WORLD document
- * with one book's table replaced, and the producer map. Every recipe, path,
+ * with one book's table replaced, and the producer map. Every extraction, path,
  * pool, kind and entry here is invented; the cites use a registered book id
  * only so that a folio can differ from its PDF page. The last cases lint the
- * real manifest's recipes against the committed cookbooks and the treasure
+ * real manifest's extractions against the committed cookbooks and the treasure
  * feature's pools and band count (shapes and ids only, no PDF).
  * `placementAt` and `cropBox` are the finder's and are tested with it, as is
  * its encoder `pictureBlob` (and `extractPageArt` over it) on a stub canvas.
@@ -52,9 +52,9 @@ const refuses = (rows, word) => {
 /** A registered book whose printed folio differs from its PDF page, so a cite built from the raw page fails. */
 const CITED = Object.keys(BOOKS).find((id) => citeFor(id, 50) !== `${BOOKS[id].short} p.50` && /^[A-Z0-9]+$/.test(BOOKS[id].short ?? ""));
 
-/* --- the lint, on invented recipes --- */
+/* --- the lint, on invented extractions --- */
 
-ok("a sound recipe has no problems: backs, faces with and without an entry, textures, band 0", () => {
+ok("a sound extraction has no problems: backs, faces with and without an entry, textures, band 0", () => {
   assert.deepEqual(problems([
     pic(1, [{ side: "back", pool: "zp" }, { side: "back", pool: "zq", band: 0 }]),
     pic(2, [{ side: "face", pool: "zp", entry: "zz.e1" }, { side: "face", pool: "zp", band: 3 }]),
@@ -106,7 +106,7 @@ ok("refuses a malformed row: ordinal, page, box, size, uses", () => {
   refuses([pic(1, [{ side: "back", pool: "zp" }], { box: { x: 1, y: 2, w: 3 } })], "box");
   refuses([pic(1, [{ side: "back", pool: "zp" }], { size: { w: 2.5, h: 3 } })], "size");
   refuses([pic(1, [])], "uses must be");
-  assert.deepEqual(bookArtProblems("zz"), ["the recipe is not an array"]);
+  assert.deepEqual(bookArtProblems("zz"), ["the extraction is not an array"]);
 });
 ok("the lint's messages name ordinals, never a field value", () => {
   const got = problems([pic(7, [{ side: "face", pool: "zsecret", entry: "zz.hidden" }])]);
@@ -270,7 +270,7 @@ ok("bookArtDoc: the first table makes the document", () => {
 /* --- which books have art, and the producer map --- */
 
 ok("booksWithArt reads the manifest: a book declares art with a bookArt array, empty or not", () => {
-  const manifest = { za: { bookArt: [] }, zb: { tableRecipes: {} }, zc: { bookArt: [pic(1, [])] }, zd: { bookArt: "no" } };
+  const manifest = { za: { bookArt: [] }, zb: { tableExtractions: {} }, zc: { bookArt: [pic(1, [])] }, zd: { bookArt: "no" } };
   assert.deepEqual(booksWithArt(manifest), ["za", "zc"]);
   assert.equal(bookArtClaim("za"), "za.bookArt");
   assert.equal(bookOfArtClaim("zc.bookArt", manifest), "zc");
@@ -280,7 +280,7 @@ ok("booksWithArt reads the manifest: a book declares art with a bookArt array, e
   assert.deepEqual(booksWithArt(undefined), booksWithArt(BOOK_CODE), "no manifest given reads the real one");
 });
 
-ok("PRODUCES lists bookArt, one key per manifest book that declares art, naming its recipe file", () => {
+ok("PRODUCES lists bookArt, one key per manifest book that declares art, naming its extraction file", () => {
   assert.ok(Object.hasOwn(PRODUCES, BOOK_ART_DOC));
   const map = PRODUCES[BOOK_ART_DOC];
   assert.deepEqual(Object.keys(map), booksWithArt(BOOK_CODE));
@@ -292,7 +292,7 @@ ok("PRODUCES lists bookArt, one key per manifest book that declares art, naming 
 
 /* --- the real manifest, against the committed cookbooks and the treasure feature --- */
 
-ok("the real manifest's recipes pass the lint against the committed cookbook and the treasure pools and bands", () => {
+ok("the real manifest's extractions pass the lint against the committed cookbook and the treasure pools and bands", () => {
   const pools = Object.values(POOL);
   let linted = 0;
   for (const id of booksWithArt(BOOK_CODE)) {

@@ -30,20 +30,20 @@ import {
   cookbookImportMonsters, cookbookImportIds, cookbookReimportAdventure, cookbookReimportEntries, reimportableShelves, initCookbook, loadCookbook, isRewriting, placeBlockRows,
   withRewrite, createDoc, keepsJudgeProse, keepsJudgeFigure, marketTakes, recreateUnderId, rewriteTable, repairPregens, writeRowBlock,
   writeJournalPage, cookbookCount,
-} from "../../scripts/importer/cookbook.mjs";
+} from "../../scripts/importer/importing.mjs";
 import { mergedTally } from "../../scripts/importer/refresh.mjs";
 import { playStamp, pregenDefault } from "../../scripts/importer/held-edits.mjs";
 import { blockDigest, bookTable, bookText, readableText, sumKey, sumsUpdate } from "../../scripts/importer/prose.mjs";
-import { TABLE_RECIPES } from "../../scripts/importer/table-recipes.mjs";
+import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
 import { BOOKS, bookIsJudges } from "../../scripts/importer/books.mjs";
 import { GM_STEPS } from "../../scripts/importer/getting-started.mjs";
 import { libraryPackLabel } from "../../scripts/lib/library.mjs";
-import { cookbookSource } from "./cookbook-source.mjs";
-import { data as cookbookData } from "../../scripts/importer/cookbook/state.mjs";
+import { importingSource } from "./importing-source.mjs";
+import { data as cookbookData } from "../../scripts/importer/importing/state.mjs";
 
 /**
  * Empties the loaded cookbook data. A `?shipped` copy of the facade shares
- * `cookbook/state.mjs` with the first, so its data outlives the copy.
+ * `importing/state.mjs` with the first, so its data outlives the copy.
  */
 const resetCookbookData = () => {
   cookbookData.registers = null;
@@ -413,7 +413,7 @@ const OWNED = [
   ["ax1.zone1", "Scenes"],
   ["ax1.link1", "Scenes"],
   ["ax1.book", "Adventures"],
-  ...Object.keys(TABLE_RECIPES).map((docId) => [docId, "Tables"]),
+  ...Object.keys(TABLE_EXTRACTIONS).map((docId) => [docId, "Tables"]),
 ];
 const UNOWNED = [
   "def.classmeta.profGains",
@@ -430,7 +430,7 @@ const UNOWNED = [
   "zz.adventure",
   "zz.journal-abc123",
   "zz.book",
-  // A book with no art recipe in the manifest has no art claim.
+  // A book with no art extraction in the manifest has no art claim.
   "zz.bookArt",
   "",
 ];
@@ -453,7 +453,7 @@ for (const kind of ENTRY_SOURCES) {
   check(`${kind.key}'s run is its refill, else its idsRefill, else the picker's own import`, kind.make.run === (kind.refill ?? kind.idsRefill ?? "importMany"));
 }
 {
-  // The art kind's claims come from the manifest; no book declares art until its recipe lands.
+  // The art kind's claims come from the manifest; no book declares art until its extraction lands.
   const art = ENTRY_SOURCES.find((k) => k.key === "BookArt");
   check("the book art kind is an entry source", !!art && IMPORT_KINDS.includes(art));
   check("the book art kind writes no document and takes the books", art.type === null && art.make.takes.join() === "books" && art.chain === "stepBookArt");
@@ -495,7 +495,7 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
   );
 
   // An adventure book's steps: the ones the run reports, each one kind's.
-  const source = cookbookSource();
+  const source = importingSource();
   const start = source.indexOf("async function runAdventureBookSteps");
   const body = source.slice(start, source.indexOf("/** A document type's name in the user's language", start));
   const steps = [...body.matchAll(/run\("(step\w+)"/g)].map((m) => m[1]);
@@ -926,7 +926,7 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
   same("a decision taking it writes it", await after({ decision: "take" }, judged), { keeps: false, edits: [] });
   same("a scope with no decision writes it", await after({}, judged), { keeps: false, edits: [] });
   check("outside a rewrite nothing is kept", keepsJudgeProse(heldDoc(), "system.details.biography", judged, page) === false);
-  const source = cookbookSource();
+  const source = importingSource();
   const character = source.slice(source.indexOf("async function importCharacter"), source.indexOf("/** The kinds that bind to a journal page"));
   check("a character's biography write asks keepsJudgeProse under its rewrite",
     /isRewriting\(id\) && keepsJudgeProse\(actor, "system\.details\.biography",/.test(character) && /keepBiography \? \{\} :/.test(character));
@@ -966,7 +966,7 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
     upd, { [`flags.${MODULE_ID}.cookbook.sums.${bioKey}`]: blockDigest(page) });
   check("and its key nests nothing in an update path", Object.keys(upd).every((k) => k.slice(`flags.${MODULE_ID}.cookbook.sums.`.length).indexOf(".") === -1));
 
-  const source = cookbookSource();
+  const source = importingSource();
   const character = source.slice(source.indexOf("async function importCharacter"), source.indexOf("/** The kinds that bind to a journal page"));
   check("a character's biography write records its digest when it writes the biography",
     /"system\.details\.biography": biography, \.\.\.sumsUpdate\(biography, "system\.details\.biography"\)/.test(character));
@@ -1228,7 +1228,7 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
   same("an empty market is filled unforced and lists nothing", [marketTakes(marketPlace(null), profile, source, { repair: fillRepair }), fillRepair.edits.length], [{}, 0]);
 
   // The wiring that keeps a decided pass from writing what only force wrote.
-  const source2 = cookbookSource();
+  const source2 = importingSource();
 
   // Every writer converted to the merged repair hands its scope's tally to repairWrite as it came.
   const language = fs.readFileSync(new URL("../../scripts/importer/language-binding.mjs", import.meta.url), "utf8");
@@ -1590,7 +1590,7 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
     ["Variations", "def.variation.one"],
     ["Vehicles", "def.vehicle.cart"],
     ["Merchandise", "def.merchandise.goods"],
-    ["Tables", Object.keys(TABLE_RECIPES)[0]],
+    ["Tables", Object.keys(TABLE_EXTRACTIONS)[0]],
   ];
   emptyShelves();
   ticked = pick;
@@ -1628,7 +1628,7 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
 
 {
   const COOKBOOK = fileURLToPath(new URL("../../cookbook/", import.meta.url));
-  const real = await import("../../scripts/importer/cookbook.mjs?shipped");
+  const real = await import("../../scripts/importer/importing.mjs?shipped");
   resetCookbookData();
   const fetchWas = globalThis.foundry.utils.fetchJsonWithTimeout;
   globalThis.foundry.utils.fetchJsonWithTimeout = async (url) => JSON.parse(fs.readFileSync(COOKBOOK + String(url).split("/").pop(), "utf8"));

@@ -10,12 +10,12 @@
  * answers 404 or another size refuses the book without opening it, a player
  * seat never parses, racing seats and concurrent callers make one file each,
  * and a failed upload never fails a read. The placements of the pages a scene
- * recipe names ride in the same file: a rebuild reads them with no PDF fetch
+ * extraction names ride in the same file: a rebuild reads them with no PDF fetch
  * and no open, a page the file lacks is read live, and a re-pointed `src` or
  * another stamp leaves nothing of the old file to answer. So do the traced
- * walls of each walled scene recipe: a rebuild reads them with no PDF fetch,
- * no open and no trace, a scene the file lacks or a recipe edited since the
- * parse is traced live, and the file is read for one recipe's inputs only. The
+ * walls of each walled scene extraction: a rebuild reads them with no PDF fetch,
+ * no open and no trace, a scene the file lacks or an extraction edited since the
+ * parse is traced live, and the file is read for one extraction's inputs only. The
  * tracer is a stub that counts its calls. Every text in it is invented.
  */
 import assert from "node:assert";
@@ -100,12 +100,12 @@ function fakeDoc(numPages, docNo, edition = "A") {
   return doc;
 }
 
-/** Two invented walled scene recipes: a single plan on page 3 and a plan of two storeys on page 5. */
+/** Two invented walled scene extractions: a single plan on page 3 and a plan of two storeys on page 5. */
 function walledScenes() {
   const grid = { family: "square", box: { w: 10, h: 10 }, distance: 5 };
   return [
-    { id: "rr.mapB", recipe: { page: 5, crop: { x: 30, y: 40, w: 120, h: 80 }, levels: [{ x: 30, y: 300 }], grid, walls: { mode: "stroke", threshold: 150 } } },
-    { id: "rr.mapA", recipe: { page: 3, crop: { x: 20, y: 40, w: 100, h: 60 }, grid, walls: { mode: "grid", threshold: 160, corrections: [{ cell: [1, 1], is: "open" }] } } },
+    { id: "rr.mapB", extraction: { page: 5, crop: { x: 30, y: 40, w: 120, h: 80 }, levels: [{ x: 30, y: 300 }], grid, walls: { mode: "stroke", threshold: 150 } } },
+    { id: "rr.mapA", extraction: { page: 3, crop: { x: 20, y: 40, w: 100, h: 60 }, grid, walls: { mode: "grid", threshold: 160, corrections: [{ cell: [1, 1], is: "open" }] } } },
   ];
 }
 
@@ -132,20 +132,20 @@ function world({ pages = 7 } = {}) {
     traced: 0,
     liveTraces: 0,
   };
-  // What a tracer makes of a recipe on an open document: a function of the recipe and of the file's edition, so a stale answer shows.
-  w.traceOf = (doc, recipe) => ({
-    walls: [{ c: [recipe.page + 0.1, -0, recipe.crop.x / 3, 7], door: 0 }, { c: [1, 2, 3, 4], door: 1, terrain: true }],
-    digest: { mode: recipe.walls.mode, walls: 1, doors: 1, edition: doc.edition },
+  // What a tracer makes of an extraction on an open document: a function of the extraction and of the file's edition, so a stale answer shows.
+  w.traceOf = (doc, extraction) => ({
+    walls: [{ c: [extraction.page + 0.1, -0, extraction.crop.x / 3, 7], door: 0 }, { c: [1, 2, 3, 4], door: 1, terrain: true }],
+    digest: { mode: extraction.walls.mode, walls: 1, doors: 1, edition: doc.edition },
   });
   /** The tracer a parse runs over its open document. */
-  w.trace = async (doc, recipe) => {
+  w.trace = async (doc, extraction) => {
     w.traced++;
-    return w.traceOf(doc, recipe);
+    return w.traceOf(doc, extraction);
   };
   /** The live tracer a rebuild falls back to: it takes the live document, so a handle opens the PDF for it. */
-  w.liveTrace = async (doc, recipe) => {
+  w.liveTrace = async (doc, extraction) => {
     w.liveTraces++;
-    return w.traceOf(await liveDoc(doc), recipe);
+    return w.traceOf(await liveDoc(doc), extraction);
   };
   w.fetchImpl = async (path, init = {}) => {
     const method = init.method ?? "GET";
@@ -496,7 +496,7 @@ const ANCHOR_3 = { x: 20, y: H - 350, w: 100, h: 50 };
   same("a requested page with no image is saved empty", book.placements(6), []);
   ok("a page never requested is absent, which is not empty", book.placements(4) === null && book.placements(1) === null);
   ok("no image name is saved, since pdf.js names a shared image by the open", !JSON.stringify(saved.placements).includes("img"));
-  ok("the recipe's matcher takes a saved answer", placementMatches(book.placements(3), ANCHOR_3) && !placementMatches(book.placements(5), ANCHOR_3));
+  ok("the extraction's matcher takes a saved answer", placementMatches(book.placements(3), ANCHOR_3) && !placementMatches(book.placements(5), ANCHOR_3));
   book.placements(5)[0].x = 0;
   same("a caller's edit never reaches the next read", book.placements(5)[0].x, 240);
   same("the file is the same whichever open wrote it, and in whatever order the pages were asked", JSON.stringify(saved), JSON.stringify(await parseDocument(fakeDoc(7, 12), { book: "rr", src: PDF, bytes: PDF_BYTES, title: "T", placementPages: [3, 5, 6] })));
@@ -528,7 +528,7 @@ const ANCHOR_3 = { x: 20, y: H - 350, w: 100, h: 50 };
   const first = w.seat().handle();
   same("the first read of a page's placements is the live page's boxes", boxes(await pageArtPlacements(first, 3)), await liveBoxes(3));
   ok("it made the saved text, with the PDF fetched once", w.gets(".pdf") === 1 && w.uploads.length === 1);
-  same("the file holds the pages the recipes name", Object.keys(JSON.parse(w.uploads[0].text).placements), ["3", "5"]);
+  same("the file holds the pages the extractions name", Object.keys(JSON.parse(w.uploads[0].text).placements), ["3", "5"]);
   await first.destroy();
 
   // A reload, and an Adventure rebuild: every scene's page is asked, its pictures already cached.
@@ -536,7 +536,7 @@ const ANCHOR_3 = { x: 20, y: H - 350, w: 100, h: 50 };
   w.opens = 0;
   const next = w.seat().handle();
   const asked = await Promise.all([3, 5].map((n) => pageArtPlacements(next, n).catch(() => [])));
-  ok("the recipe's matcher passes on the saved placements", placementMatches(asked[0], ANCHOR_3));
+  ok("the extraction's matcher passes on the saved placements", placementMatches(asked[0], ANCHOR_3));
   same("and they are the live boxes", asked, [await liveBoxes(3), await liveBoxes(5)]);
   ok("no PDF was fetched and none was opened", w.gets(".pdf") === 0 && w.opens === 0 && !next.isLive, w.log.join(" | "));
   ok("the book was asked one HEAD and its saved file read once", w.heads() === 1 && w.log.filter((l) => l.startsWith("GET books/parsed/")).length === 1, w.log.join(" | "));
@@ -560,7 +560,7 @@ const ANCHOR_3 = { x: 20, y: H - 350, w: 100, h: 50 };
 /* --- placements missing: the PDF answers, with its names -------------------------------------- */
 
 {
-  // The page is not one the recipes named when the text was parsed.
+  // The page is not one the extractions named when the text was parsed.
   const w = world();
   w.scenePages = [3];
   await w.seat().handle().verify();
@@ -701,25 +701,25 @@ const said = async (handle, n) => JSON.stringify(await pageItems(handle, n));
 
 const viaJson = (value) => JSON.parse(JSON.stringify(value));
 const [MAP_A, MAP_B] = [walledScenes()[1], walledScenes()[0]];
-const makeTrace = (doc, recipe) => world().traceOf(doc, recipe);
-const parseOf = (o = {}) => parseDocument(fakeDoc(7, 5), { book: "rr", src: PDF, bytes: PDF_BYTES, title: "T", wallScenes: walledScenes(), trace: async (doc, recipe) => makeTrace(doc, recipe), ...o });
+const makeTrace = (doc, extraction) => world().traceOf(doc, extraction);
+const parseOf = (o = {}) => parseDocument(fakeDoc(7, 5), { book: "rr", src: PDF, bytes: PDF_BYTES, title: "T", wallScenes: walledScenes(), trace: async (doc, extraction) => makeTrace(doc, extraction), ...o });
 
 {
   const traced = [];
-  const saved = await parseOf({ trace: async (doc, recipe) => (traced.push(doc), makeTrace(doc, recipe)) });
+  const saved = await parseOf({ trace: async (doc, extraction) => (traced.push(doc), makeTrace(doc, extraction)) });
   same("walls are keyed by scene id, in order", Object.keys(saved.walls), ["rr.mapA", "rr.mapB"]);
   ok("each scene's trace was made on the document being parsed", traced.length === 2 && traced.every((d) => d.numPages === 7 && d.edition === "A"));
   same("an entry holds the inputs, the walls and the digest", Object.keys(saved.walls["rr.mapA"]), ["inputs", "walls", "digest"]);
-  ok("its inputs are the recipe's", saved.walls["rr.mapA"].inputs === wallTraceInputs(MAP_A.recipe));
+  ok("its inputs are the extraction's", saved.walls["rr.mapA"].inputs === wallTraceInputs(MAP_A.extraction));
   const book = new SavedBook(viaJson(saved), { book: "rr", stamp: PARSE_STAMP, src: PDF, bytes: PDF_BYTES, numPages: 7 });
-  const live = makeTrace(fakeDoc(7, 77), MAP_A.recipe);
-  same("a saved trace is the live trace's value after the file's round trip", book.walls("rr.mapA", wallTraceInputs(MAP_A.recipe)), viaJson(live));
-  ok("a terrain wall keeps its mark and a door its type", book.walls("rr.mapA", wallTraceInputs(MAP_A.recipe)).walls[1].terrain === true && book.walls("rr.mapA", wallTraceInputs(MAP_A.recipe)).walls[1].door === 1);
-  ok("a trace made from other inputs answers nothing", book.walls("rr.mapA", wallTraceInputs({ ...MAP_A.recipe, walls: { ...MAP_A.recipe.walls, threshold: 161 } })) === null);
-  ok("a scene the file does not hold answers nothing", book.walls("rr.mapC", wallTraceInputs(MAP_A.recipe)) === null && book.walls("__proto__", wallTraceInputs(MAP_A.recipe)) === null);
-  ok("one scene's trace never answers for another's inputs", book.walls("rr.mapA", wallTraceInputs(MAP_B.recipe)) === null);
-  book.walls("rr.mapA", wallTraceInputs(MAP_A.recipe)).walls[0].c[0] = 0;
-  ok("a caller's edit never reaches the next read", book.walls("rr.mapA", wallTraceInputs(MAP_A.recipe)).walls[0].c[0] === 3.1);
+  const live = makeTrace(fakeDoc(7, 77), MAP_A.extraction);
+  same("a saved trace is the live trace's value after the file's round trip", book.walls("rr.mapA", wallTraceInputs(MAP_A.extraction)), viaJson(live));
+  ok("a terrain wall keeps its mark and a door its type", book.walls("rr.mapA", wallTraceInputs(MAP_A.extraction)).walls[1].terrain === true && book.walls("rr.mapA", wallTraceInputs(MAP_A.extraction)).walls[1].door === 1);
+  ok("a trace made from other inputs answers nothing", book.walls("rr.mapA", wallTraceInputs({ ...MAP_A.extraction, walls: { ...MAP_A.extraction.walls, threshold: 161 } })) === null);
+  ok("a scene the file does not hold answers nothing", book.walls("rr.mapC", wallTraceInputs(MAP_A.extraction)) === null && book.walls("__proto__", wallTraceInputs(MAP_A.extraction)) === null);
+  ok("one scene's trace never answers for another's inputs", book.walls("rr.mapA", wallTraceInputs(MAP_B.extraction)) === null);
+  book.walls("rr.mapA", wallTraceInputs(MAP_A.extraction)).walls[0].c[0] = 0;
+  ok("a caller's edit never reaches the next read", book.walls("rr.mapA", wallTraceInputs(MAP_A.extraction)).walls[0].c[0] === 3.1);
   same("the file is the same whichever open wrote it, in whatever order the scenes were listed", JSON.stringify(saved), JSON.stringify(await parseOf({ wallScenes: walledScenes().reverse() })));
   const bare = await parseDocument(fakeDoc(7, 5), { book: "rr", src: PDF, bytes: PDF_BYTES, title: "T" });
   same("the text and placements are the same with or without walls", { ...saved, walls: undefined }, { ...bare, walls: undefined });
@@ -731,8 +731,8 @@ const parseOf = (o = {}) => parseDocument(fakeDoc(7, 5), { book: "rr", src: PDF,
   let none;
   let one;
   try {
-    none = await parseOf({ trace: async (doc, recipe) => (recipe.page === 3 ? null : Promise.reject(new Error("trace"))) });
-    one = await parseOf({ trace: async (doc, recipe) => (recipe.page === 5 ? Promise.reject(new Error("trace")) : makeTrace(doc, recipe)) });
+    none = await parseOf({ trace: async (doc, extraction) => (extraction.page === 3 ? null : Promise.reject(new Error("trace"))) });
+    one = await parseOf({ trace: async (doc, extraction) => (extraction.page === 5 ? Promise.reject(new Error("trace")) : makeTrace(doc, extraction)) });
   } finally {
     console.warn = warn;
   }
@@ -747,8 +747,8 @@ const parseOf = (o = {}) => parseDocument(fakeDoc(7, 5), { book: "rr", src: PDF,
   const first = w.seat().handle();
   await first.verify();
   ok("the first read made the saved text, tracing both scenes in the parse's one open", w.traced === 2 && w.opens === 1 && w.uploads.length === 1 && w.gets(".pdf") === 1);
-  const got = await sceneWallTrace(first, MAP_A.id, MAP_A.recipe, w.liveTrace);
-  same("its answer is the saved trace, which is the live trace after the round trip", got, { traced: viaJson(w.traceOf(fakeDoc(7, 77), MAP_A.recipe)), saved: true });
+  const got = await sceneWallTrace(first, MAP_A.id, MAP_A.extraction, w.liveTrace);
+  same("its answer is the saved trace, which is the live trace after the round trip", got, { traced: viaJson(w.traceOf(fakeDoc(7, 77), MAP_A.extraction)), saved: true });
   ok("it made no second trace", w.liveTraces === 0 && w.traced === 2);
   same("the file holds both scenes' walls", Object.keys(JSON.parse(w.uploads[0].text).walls), ["rr.mapA", "rr.mapB"]);
   await first.destroy();
@@ -758,9 +758,9 @@ const parseOf = (o = {}) => parseDocument(fakeDoc(7, 5), { book: "rr", src: PDF,
   w.opens = 0;
   w.traced = 0;
   const next = w.seat().handle();
-  const asked = await Promise.all(walledScenes().map(({ id, recipe }) => sceneWallTrace(next, id, recipe, w.liveTrace)));
+  const asked = await Promise.all(walledScenes().map(({ id, extraction }) => sceneWallTrace(next, id, extraction, w.liveTrace)));
   ok("every answer is a saved trace", asked.every((a) => a.saved && a.traced.walls.length === 2));
-  same("and equals the live trace", asked.map((a) => a.traced), walledScenes().map(({ recipe }) => viaJson(w.traceOf(fakeDoc(7, 77), recipe))));
+  same("and equals the live trace", asked.map((a) => a.traced), walledScenes().map(({ extraction }) => viaJson(w.traceOf(fakeDoc(7, 77), extraction))));
   ok("the walls of the plan of storeys keep their digest", asked[0].traced.digest.mode === "stroke");
   ok("no PDF was fetched, none opened, and nothing traced", w.gets(".pdf") === 0 && w.opens === 0 && w.liveTraces === 0 && w.traced === 0 && !next.isLive, w.log.join(" | "));
   ok("the book was asked one HEAD and its saved file read once", w.heads() === 1 && w.log.filter((l) => l.startsWith("GET books/parsed/")).length === 1, w.log.join(" | "));
@@ -770,13 +770,13 @@ const parseOf = (o = {}) => parseDocument(fakeDoc(7, 5), { book: "rr", src: PDF,
   ok("placements and text are read from the same file with no PDF", boxes(await pageArtPlacements(next, 3)).length === 2 && JSON.stringify(await pageItems(next, 2)).includes("ed A") && w.gets(".pdf") === 0);
 
   // Inputs that differ from the saved ones: the PDF is opened and the page traced live.
-  const edited = { ...MAP_A.recipe, walls: { ...MAP_A.recipe.walls, corrections: [{ cell: [2, 2], is: "open" }] } };
+  const edited = { ...MAP_A.extraction, walls: { ...MAP_A.extraction.walls, corrections: [{ cell: [2, 2], is: "open" }] } };
   const live = await sceneWallTrace(next, MAP_A.id, edited, w.liveTrace);
-  ok("a recipe edited since the parse is traced live", live.saved === false && w.liveTraces === 1 && w.opens === 1 && w.gets(".pdf") === 1 && next.isLive);
+  ok("an extraction edited since the parse is traced live", live.saved === false && w.liveTraces === 1 && w.opens === 1 && w.gets(".pdf") === 1 && next.isLive);
   ok("and its answer is a live trace's", live.traced.digest.edition === "A" && live.traced.walls[0].c[0] === 3.1);
-  const grown = await sceneWallTrace(next, MAP_A.id, { ...MAP_A.recipe, crop: { ...MAP_A.recipe.crop, w: 101 } }, w.liveTrace);
-  ok("so is a recipe whose crop moved", grown.saved === false && w.liveTraces === 2);
-  const unsaved = await sceneWallTrace(next, "rr.mapZ", MAP_A.recipe, w.liveTrace);
+  const grown = await sceneWallTrace(next, MAP_A.id, { ...MAP_A.extraction, crop: { ...MAP_A.extraction.crop, w: 101 } }, w.liveTrace);
+  ok("so is an extraction whose crop moved", grown.saved === false && w.liveTraces === 2);
+  const unsaved = await sceneWallTrace(next, "rr.mapZ", MAP_A.extraction, w.liveTrace);
   ok("so is a scene the file never traced", unsaved.saved === false && w.liveTraces === 3);
   await next.destroy();
 
@@ -784,12 +784,12 @@ const parseOf = (o = {}) => parseDocument(fakeDoc(7, 5), { book: "rr", src: PDF,
   w.log.length = 0;
   w.opens = 0;
   const player = w.seat({ isGM: false }).handle();
-  const read = await sceneWallTrace(player, MAP_B.id, MAP_B.recipe, w.liveTrace);
+  const read = await sceneWallTrace(player, MAP_B.id, MAP_B.extraction, w.liveTrace);
   ok("a player seat reads the GM's saved walls without the PDF", read.saved && w.gets(".pdf") === 0 && w.opens === 0 && w.liveTraces === 3);
   await player.destroy();
 
   // A document that is no handle is traced live.
-  const direct = await sceneWallTrace(fakeDoc(7, 90), MAP_A.id, MAP_A.recipe, w.liveTrace);
+  const direct = await sceneWallTrace(fakeDoc(7, 90), MAP_A.id, MAP_A.extraction, w.liveTrace);
   ok("a pdf.js document is traced live", direct.saved === false && w.liveTraces === 4);
 }
 
@@ -803,8 +803,8 @@ const parseOf = (o = {}) => parseDocument(fakeDoc(7, 5), { book: "rr", src: PDF,
   w.log.length = 0;
   w.opens = 0;
   const handle = w.seat().handle();
-  const a = await sceneWallTrace(handle, MAP_A.id, MAP_A.recipe, w.liveTrace);
-  const b = await sceneWallTrace(handle, MAP_B.id, MAP_B.recipe, w.liveTrace);
+  const a = await sceneWallTrace(handle, MAP_A.id, MAP_A.extraction, w.liveTrace);
+  const b = await sceneWallTrace(handle, MAP_B.id, MAP_B.extraction, w.liveTrace);
   ok("the scene the parse traced is read, the one it did not is traced live", a.saved && !b.saved && w.liveTraces === 1);
   ok("the PDF was fetched once and the text not parsed again", w.gets(".pdf") === 1 && w.uploads.length === 1);
   await handle.destroy();
@@ -816,7 +816,7 @@ const parseOf = (o = {}) => parseDocument(fakeDoc(7, 5), { book: "rr", src: PDF,
   delete body.walls;
   v.files.set(v.journals.rr.pointer.file, { text: JSON.stringify(body) });
   const older = v.seat().handle();
-  ok("a file with no walls answers from the live page", (await sceneWallTrace(older, MAP_A.id, MAP_A.recipe, v.liveTrace)).saved === false && v.liveTraces === 1);
+  ok("a file with no walls answers from the live page", (await sceneWallTrace(older, MAP_A.id, MAP_A.extraction, v.liveTrace)).saved === false && v.liveTraces === 1);
   ok("its text is still read from the file", JSON.stringify(await pageItems(older, 2)).includes("ed A") && v.uploads.length === 1);
   await older.destroy();
 
@@ -827,7 +827,7 @@ const parseOf = (o = {}) => parseDocument(fakeDoc(7, 5), { book: "rr", src: PDF,
   g.log.length = 0;
   g.opens = 0;
   const gone = g.seat().handle();
-  ok("a gone PDF's walls are the saved ones", (await sceneWallTrace(gone, MAP_A.id, MAP_A.recipe, g.liveTrace)).saved === true);
+  ok("a gone PDF's walls are the saved ones", (await sceneWallTrace(gone, MAP_A.id, MAP_A.extraction, g.liveTrace)).saved === true);
   ok("and nothing was opened or traced live", g.opens === 0 && g.liveTraces === 0);
 }
 
@@ -836,11 +836,11 @@ const parseOf = (o = {}) => parseDocument(fakeDoc(7, 5), { book: "rr", src: PDF,
 {
   const w = world();
   const handle = w.seat().handle();
-  ok("before the re-point the walls are the old edition's", (await sceneWallTrace(handle, MAP_A.id, MAP_A.recipe, w.liveTrace)).traced.digest.edition === "A");
+  ok("before the re-point the walls are the old edition's", (await sceneWallTrace(handle, MAP_A.id, MAP_A.extraction, w.liveTrace)).traced.digest.edition === "A");
   const oldPointer = w.journals.rr.pointer;
   repoint(w);
   w.log.length = 0;
-  const after = await sceneWallTrace(handle, MAP_A.id, MAP_A.recipe, w.liveTrace);
+  const after = await sceneWallTrace(handle, MAP_A.id, MAP_A.extraction, w.liveTrace);
   ok("after it they are the new file's, from its own parse", after.saved && after.traced.digest.edition === "B" && w.journals.rr.pointer.file !== oldPointer.file);
   ok("the old saved file was not read again", !w.log.includes(`GET ${oldPointer.file}`), w.log.join(" | "));
   await handle.destroy();
@@ -849,7 +849,7 @@ const parseOf = (o = {}) => parseDocument(fakeDoc(7, 5), { book: "rr", src: PDF,
 /* --- the inputs of a trace --------------------------------------------------------------------- */
 
 {
-  const base = MAP_B.recipe;
+  const base = MAP_B.extraction;
   const key = wallTraceInputs(base);
   ok("the inputs are a string that names the tracer's version", typeof key === "string" && key.includes(`"tracer":${WALL_TRACE_VERSION}`));
   const changed = {
@@ -861,9 +861,9 @@ const parseOf = (o = {}) => parseDocument(fakeDoc(7, 5), { book: "rr", src: PDF,
     walls: { ...base, walls: { ...base.walls, threshold: 151 } },
     "correction": { ...base, walls: { ...base.walls, corrections: [{ cell: [0, 0], is: "open" }] } },
   };
-  for (const [name, recipe] of Object.entries(changed)) ok(`a changed ${name} changes the inputs`, wallTraceInputs(recipe) !== key);
+  for (const [name, extraction] of Object.entries(changed)) ok(`a changed ${name} changes the inputs`, wallTraceInputs(extraction) !== key);
   const respelt = { walls: { threshold: 150, mode: "stroke" }, grid: { distance: 5, box: { h: 10, w: 10 }, family: "square" }, levels: base.levels, crop: { h: 80, w: 120, y: 40, x: 30 }, page: 5 };
-  ok("the order a recipe's keys are written in changes nothing", wallTraceInputs(respelt) === key);
+  ok("the order an extraction's keys are written in changes nothing", wallTraceInputs(respelt) === key);
   ok("what the trace does not read changes nothing", wallTraceInputs({ ...base, cite: "x", placement: { x: 1, y: 2, w: 3, h: 4 }, name: "other" }) === key);
 }
 

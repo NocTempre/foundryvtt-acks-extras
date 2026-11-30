@@ -39,7 +39,7 @@ import {
 } from "../scripts/formation/encounters.mjs";
 import { registerTable, resetTables, PRIORITY } from "../scripts/lib/tables.mjs";
 import { PRODUCES, TERRAIN_SUB_RAW_KEYS } from "../scripts/importer/encounters-binding.mjs";
-import { TABLE_RECIPES } from "../scripts/importer/table-recipes.mjs";
+import { TABLE_EXTRACTIONS } from "../scripts/importer/table-extractions.mjs";
 
 /** A deterministic rng: yields each queued face roll for the die it is asked. */
 const rig = (...values) => {
@@ -325,7 +325,7 @@ registerSample();
 
 /* --- what a terrain result leads to ----------------------------------------- */
 // The halves agree: every table a result rolls is one the binding assembles,
-// every lookup one it produces, every pick's group a row its recipe reads.
+// every lookup one it produces, every pick's group a row its extraction reads.
 const subKeys = new Set(Object.values(TERRAIN_SUB_RAW_KEYS).map((s) => s.key));
 for (const [name, spec] of Object.entries(TERRAIN_FOLLOW_UPS)) {
   for (const table of [...(spec.rolls ?? []), ...Object.values(spec.chain ?? {})]) {
@@ -335,11 +335,11 @@ for (const [name, spec] of Object.entries(TERRAIN_FOLLOW_UPS)) {
 for (const tableId of Object.values(TERRAIN_LOOKUPS)) {
   assert.ok(tableId in PRODUCES[ENCOUNTERS_DOC] && ENCOUNTER_TABLE_IDS.includes(tableId), `${tableId} is produced and expected`);
 }
-const recipeGroups = (raw) => new Set(TABLE_RECIPES.encounters.tables[raw].rows.map((row) => row.key));
-const treasureGroups = recipeGroups("treasureByTerrainRaw");
-const ruinGroups = recipeGroups("ruinModifierRaw");
+const extractionGroups = (raw) => new Set(TABLE_EXTRACTIONS.encounters.tables[raw].rows.map((row) => row.key));
+const treasureGroups = extractionGroups("treasureByTerrainRaw");
+const ruinGroups = extractionGroups("ruinModifierRaw");
 assert.ok(Object.values(ENCOUNTER_TERRAINS).every((p) => treasureGroups.has(p.treasure) && ruinGroups.has(p.ruin)),
-  "every pick names a treasure group and a ruin group its recipe reads");
+  "every pick names a treasure group and a ruin group its extraction reads");
 
 const d4 = (...names) => names.map((name, i) => ({ min: i + 1, max: i + 1, name }));
 registerTable({

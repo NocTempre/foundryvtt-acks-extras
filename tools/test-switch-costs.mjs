@@ -1,8 +1,8 @@
 /**
  * What each step of changing the weapons in hand costs: the consumer that reads
- * the imported `weaponSwitch` table, and the shape of the recipe that fills it.
+ * the imported `weaponSwitch` table, and the shape of the extraction that fills it.
  * Every table below is INVENTED, and the read of the real page is
- * `test-recipe-content`, shape only. What this pins: a step answers an
+ * `test-extraction-content`, shape only. What this pins: a step answers an
  * `ACCESS_COSTS` id or null, never a default; nothing imported answers null
  * everywhere; a Judge's override replaces the table whole and may carry the
  * `sheathe` step no import fills; anything that is not an id is no cost; the
@@ -34,7 +34,7 @@ const { CONSUMED_TARGETS } = await import(new URL("lib/typed-modifiers.mjs", S))
 const { LOCATABLE_FIELDS, materializeEffects } = await import(new URL("importer/executor.mjs", S));
 const { RULEDATA_DOC } = await import(new URL("equipment/overlays/scavenged.mjs", S));
 const { registerTable, unregisterTable, PRIORITY } = await import(new URL("lib/tables.mjs", S));
-const { TABLE_RECIPES } = await import(new URL("importer/table-recipes.mjs", S));
+const { TABLE_EXTRACTIONS } = await import(new URL("importer/table-extractions.mjs", S));
 
 let pass = 0;
 const check = (label, cond) => {
@@ -85,13 +85,13 @@ put(PRIORITY.OVERRIDE, { tables: { [SWITCH_TABLE]: { sheatheDraw: "none", drop: 
 check("a value that is not an access-cost id answers null", Object.values(costs()).every((v) => v === null));
 clear();
 
-// The recipe: four reads on the page's own folio, each an action cost, none for the sheathe step.
-const recipe = TABLE_RECIPES.equipment.tables[SWITCH_TABLE];
-check("the recipe is a prose read on book rr at the movement-actions folio", recipe?.shape === "proseValues" && recipe.book === "rr" && recipe.printedPage === 294 && !!recipe.locate);
-check("it reads the step keys the consumer asks for, none for sheathe", recipe.values.map((v) => v.key).join() === "sheatheDraw,pickUp,readyShield,drop");
-check("every value takes an action cost", recipe.values.every((v) => v.take === "actionCost"));
-check("the list entries are read from their list head and the parenthetical from its own clause", recipe.values.filter((v) => v.listHead).map((v) => v.key).join() === "sheatheDraw,pickUp,readyShield" && !recipe.values.find((v) => v.key === "drop").listHead);
-check("the equipment document cites the folio", /\bRR [^;]*\b294\b/.test(TABLE_RECIPES.equipment.source.pages));
+// The extraction: four reads on the page's own folio, each an action cost, none for the sheathe step.
+const extraction = TABLE_EXTRACTIONS.equipment.tables[SWITCH_TABLE];
+check("the extraction is a prose read on book rr at the movement-actions folio", extraction?.shape === "proseValues" && extraction.book === "rr" && extraction.printedPage === 294 && !!extraction.locate);
+check("it reads the step keys the consumer asks for, none for sheathe", extraction.values.map((v) => v.key).join() === "sheatheDraw,pickUp,readyShield,drop");
+check("every value takes an action cost", extraction.values.every((v) => v.take === "actionCost"));
+check("the list entries are read from their list head and the parenthetical from its own clause", extraction.values.filter((v) => v.listHead).map((v) => v.key).join() === "sheatheDraw,pickUp,readyShield" && !extraction.values.find((v) => v.key === "drop").listHead);
+check("the equipment document cites the folio", /\bRR [^;]*\b294\b/.test(TABLE_EXTRACTIONS.equipment.source.pages));
 
 // The waiver of a step's action: an ability's own `swapWaiver` rows, read as the import wrote them.
 // Invented abilities, invented sentences, an invented pattern.

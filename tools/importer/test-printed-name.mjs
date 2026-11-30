@@ -72,8 +72,8 @@ await t("a token is found by its key, where it stands, in the order it occurs", 
 await t("the hash is FNV-1a, the one the picture key already used", () => {
   assert.equal(hash36(""), (0x811c9dc5).toString(36));
   assert.equal(hash36("a"), (0xe40c292c).toString(36));
-  const recipe = { page: 3, crop: { x: 1, y: 2, w: 3, h: 4 }, turn: 5, feetPerPoint: 2.5 };
-  assert.equal(pictureKey(recipe), hash36(JSON.stringify([3, 1, 2, 3, 4, 1, 2.5])), "so a picture cached under the old key is still found");
+  const extraction = { page: 3, crop: { x: 1, y: 2, w: 3, h: 4 }, turn: 5, feetPerPoint: 2.5 };
+  assert.equal(pictureKey(extraction), hash36(JSON.stringify([3, 1, 2, 3, 4, 1, 2.5])), "so a picture cached under the old key is still found");
 });
 
 await t("a key number compares whole", () => {

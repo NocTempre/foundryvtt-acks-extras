@@ -1,5 +1,5 @@
 /**
- * The selection-vocabulary import: the raw example lists a recipe cuts out of
+ * The selection-vocabulary import: the raw example lists an extraction cuts out of
  * a proficiency's passage, and the `acks.selectionVocab` document
  * `ability-vocab-binding.mjs` registers from them for `lib/vocab.mjs`.
  *
@@ -13,7 +13,7 @@ import { extractTable } from "../../scripts/importer/table-extract.mjs";
 import * as services from "../../scripts/lib/services.mjs";
 import { PRIORITY, getDoc, registerTable, resetTables } from "../../scripts/lib/tables.mjs";
 import { SELECTION_VOCAB_DOC, selectionVocabFor, selectionOptions } from "../../scripts/lib/vocab.mjs";
-import { TABLE_RECIPES } from "../../scripts/importer/table-recipes.mjs";
+import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
 import { SIMPLE_BINDINGS } from "../../scripts/importer/tables-phases.mjs";
 import {
   ABILITY_VOCAB_DOC_ID, FAMILY_LISTS, MAX_LABEL_WORDS, PRODUCES, applyAbilityVocabImport,
@@ -109,14 +109,14 @@ eq("no raw tables, nothing assembled", assembleSelectionVocab(), { tables: {}, d
 
 /* ------------------------------ wiring ------------------------------ */
 
-const recipe = TABLE_RECIPES[ABILITY_VOCAB_DOC_ID];
-check("the recipes read the raw document the binding answers for", !!recipe?.tables);
-eq("the document carries one raw table per family", Object.keys(recipe.tables), Object.keys(FAMILY_LISTS));
+const extraction = TABLE_EXTRACTIONS[ABILITY_VOCAB_DOC_ID];
+check("the extractions read the raw document the binding answers for", !!extraction?.tables);
+eq("the document carries one raw table per family", Object.keys(extraction.tables), Object.keys(FAMILY_LISTS));
 for (const [family, keys] of Object.entries(FAMILY_LISTS)) {
-  const table = recipe.tables[family];
-  eq(`${family}: the recipe's values are the lists the binding reads`, table.values.map((v) => v.key), [...keys]);
+  const table = extraction.tables[family];
+  eq(`${family}: the extraction's values are the lists the binding reads`, table.values.map((v) => v.key), [...keys]);
   check(`${family}: every list is a nounList read`, table.values.every((v) => v.take === "nounList" && !!v.until));
-  check(`${family}: the recipe names its book and page`, table.book === "rr" && Number.isInteger(table.printedPage));
+  check(`${family}: the extraction names its book and page`, table.book === "rr" && Number.isInteger(table.printedPage));
 }
 eq("the produced document is the one lib/vocab.mjs reads", Object.keys(PRODUCES), [SELECTION_VOCAB_DOC]);
 eq("each family is produced from the raw table of its own name", PRODUCES[SELECTION_VOCAB_DOC], { artcraft: "artcraft", labor: "labor", performance: "performance", profession: "profession" });

@@ -766,7 +766,7 @@ export async function pageArtPlacements(doc, pageNo) {
 
 /**
  * The one placement of `placements` within `slack` points of `box` on every
- * edge, or null when none is or more than one is. Pure. A book-art recipe's
+ * edge, or null when none is or more than one is. Pure. A book-art extraction's
  * box selects its picture this way, so two pictures of one size on a page are
  * told apart by where they print.
  *
@@ -878,12 +878,12 @@ export async function extractPageArtRegion(doc, pageNo, box) {
 
 /**
  * Render a crop of a page as a map picture, turned upright (browser only).
- * `frame` is `sceneFrame(recipe)` and the only authority on size and turn: the
+ * `frame` is `sceneFrame(extraction)` and the only authority on size and turn: the
  * crop is rendered into a canvas of the frame's cut size through an offset
  * viewport, so nothing outside the crop is painted, then drawn through the
  * frame's transform. WebP where the browser encodes it, PNG otherwise.
  *
- * @param {{x: number, y: number}} crop the recipe's crop, in page points
+ * @param {{x: number, y: number}} crop the extraction's crop, in page points
  * @param {{scale: number, cut: {w: number, h: number}, width: number, height: number}} frame
  * @param {number[]} matrix `turnMatrix(frame)`
  * @returns {Promise<{blob: Blob, width: number, height: number, ext: string}|null>}
@@ -931,7 +931,7 @@ export async function extractPageMap(doc, pageNo, crop, frame, matrix) {
  * turned. Rendered with the print intent and raced against a timeout, as in
  * `extractPageMap`.
  *
- * @param {{x: number, y: number, w: number, h: number}} crop the recipe's crop, in page points
+ * @param {{x: number, y: number, w: number, h: number}} crop the extraction's crop, in page points
  * @returns {Promise<{gray: Uint8Array, width: number, height: number}|null>}
  */
 export async function extractPageGray(doc, pageNo, crop, scale) {
@@ -965,26 +965,26 @@ export async function extractPageGray(doc, pageNo, crop, scale) {
 }
 
 /**
- * Trace a scene recipe's walls off the page itself (browser only): the crop,
+ * Trace a scene extraction's walls off the page itself (browser only): the crop,
  * or on a plan of storeys every storey's crop, rendered to gray at
  * `TRACE_PITCH` pixels to the drawn cell (`extractPageGray`) and read by
  * `traceWalls` or `traceStoreys`. Returns `{walls, digest}`, or null when a
  * render failed; throws where the trace does. Takes the live document, so a
  * shelved book's handle opens the PDF for it.
  *
- * @param {object} recipe a compiled scene recipe carrying `walls` and a square `grid`
+ * @param {object} extraction a compiled scene extraction carrying `walls` and a square `grid`
  */
-export async function traceRecipeWalls(doc, recipe) {
-  const scale = TRACE_PITCH / Number(recipe.grid?.box?.w);
-  const crops = [recipe.crop, ...storeyCrops(recipe)];
+export async function traceExtractionWalls(doc, extraction) {
+  const scale = TRACE_PITCH / Number(extraction.grid?.box?.w);
+  const crops = [extraction.crop, ...storeyCrops(extraction)];
   const images = [];
-  for (const crop of crops) images.push(await extractPageGray(doc, recipe.page, crop, scale));
+  for (const crop of crops) images.push(await extractPageGray(doc, extraction.page, crop, scale));
   if (images.some((image) => !image)) return null;
-  return crops.length > 1 ? traceStoreys(images, recipe, scale) : traceWalls(images[0], recipe, scale);
+  return crops.length > 1 ? traceStoreys(images, extraction, scale) : traceWalls(images[0], extraction, scale);
 }
 
 /**
- * A scene recipe's traced walls: the ones saved with the book's text when its
+ * A scene extraction's traced walls: the ones saved with the book's text when its
  * handle holds a trace for this scene made from the same inputs
  * (`wallTraceInputs`), and otherwise a live trace of the page. A saved answer
  * is the live trace's exact value, so the map is the same either way; it needs
@@ -992,14 +992,14 @@ export async function traceRecipeWalls(doc, recipe) {
  *
  * @param {object} doc a session document: a handle, or a pdf.js document
  * @param {string} id the scene's cookbook id
- * @param {object} recipe a compiled scene recipe carrying `walls`
- * @param {typeof traceRecipeWalls} [trace] the live tracer
+ * @param {object} extraction a compiled scene extraction carrying `walls`
+ * @param {typeof traceExtractionWalls} [trace] the live tracer
  * @returns {Promise<{traced: {walls: object[], digest: object}|null, saved: boolean}>} `traced` is null when a render failed
  */
-export async function sceneWallTrace(doc, id, recipe, trace = traceRecipeWalls) {
-  const saved = await doc?.savedWalls?.(id, wallTraceInputs(recipe));
+export async function sceneWallTrace(doc, id, extraction, trace = traceExtractionWalls) {
+  const saved = await doc?.savedWalls?.(id, wallTraceInputs(extraction));
   if (saved?.walls?.length) return { traced: saved, saved: true };
-  return { traced: await trace(doc, recipe), saved: false };
+  return { traced: await trace(doc, extraction), saved: false };
 }
 
 /**
@@ -1033,7 +1033,7 @@ export async function pictureBlob(img, { type = "image/webp" } = {}) {
         rgba[j + 3] = 255;
       }
     } else {
-      return null; // exotic formats: recipe-direction territory
+      return null; // exotic formats: extraction-direction territory
     }
     ctx.putImageData(new ImageData(rgba, width, height), 0, 0);
   } else {
@@ -1058,9 +1058,9 @@ export async function extractPageArt(doc, pageNo, name = null) {
   return art ? { blob: art.blob, width: art.width, height: art.height } : null;
 }
 
-/** Run one recipe against an open document. Returns prose string or null. */
-export async function extractRecipe(doc, recipe) {
-  if (recipe.page < 1 || recipe.page > doc.numPages) return null;
-  const page = await pageItems(doc, recipe.page);
-  return recipe.mode === "runin" ? extractRunin(page, recipe.heading) : extractDisplay(page, recipe.heading);
+/** Run one extraction against an open document. Returns prose string or null. */
+export async function runExtraction(doc, extraction) {
+  if (extraction.page < 1 || extraction.page > doc.numPages) return null;
+  const page = await pageItems(doc, extraction.page);
+  return extraction.mode === "runin" ? extractRunin(page, extraction.heading) : extractDisplay(page, extraction.heading);
 }

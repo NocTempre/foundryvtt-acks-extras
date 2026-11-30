@@ -14,16 +14,16 @@
  *     powers, spells and the rest), every entry that names the book;
  *   - the saved image placements, live against saved (the boxes
  *     `pageArtPlacements` answers, without the image's name): every page a
- *     scene recipe of the book names, which is what a parse saves, and, so a
- *     book with no scene recipe still checks something, twelve pages spread
+ *     scene extraction of the book names, which is what a parse saves, and, so a
+ *     book with no scene extraction still checks something, twelve pages spread
  *     across it. The count of pages compared is printed;
- *   - the saved wall traces, live against saved: for each walled scene recipe of
+ *   - the saved wall traces, live against saved: for each walled scene extraction of
  *     the book (the ones `cookbookWalledScenes` names), the saved walls read
- *     back through JSON against a trace of the same recipe from another open;
+ *     back through JSON against a trace of the same extraction from another open;
  *     `sceneWallTrace` over a handle-shaped document, which must answer from
- *     the saved file with the live document never asked for; and a recipe
+ *     the saved file with the live document never asked for; and an extraction
  *     edited in its `walls` block, which must not be answered from the file
- *     and so reaches the live document. The counts of recipes and walls are
+ *     and so reaches the live document. The counts of extractions and walls are
  *     printed, never a wall. The page renders through `@napi-rs/canvas`, set
  *     up only around each trace, so this proves the saved walls are the
  *     tracer's output on a Node render; a browser's render is not compared;
@@ -57,9 +57,9 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
-import { openBook, pageArtPlacements, pageItems, placementsOfPage, sceneWallTrace, traceRecipeWalls, useTypography } from "../../scripts/importer/extract.mjs";
+import { openBook, pageArtPlacements, pageItems, placementsOfPage, sceneWallTrace, traceExtractionWalls, useTypography } from "../../scripts/importer/extract.mjs";
 import { executeEntry } from "../../scripts/importer/executor.mjs";
-import { isSceneRecipe } from "../../scripts/importer/scene-binding.mjs";
+import { isSceneExtraction } from "../../scripts/importer/scene-binding.mjs";
 import { PARSE_STAMP, SavedBook, fontId, parseDocument } from "../../scripts/importer/parsed-book.mjs";
 import { wallTraceInputs } from "../../scripts/importer/wall-trace.mjs";
 import { releaseDoc } from "../../scripts/importer/release-doc.mjs";
@@ -145,7 +145,7 @@ async function withCanvas(run) {
 }
 
 /** The tracer a parse and the live side share, over the open document. */
-const traceOnNode = (doc, recipe) => withCanvas(() => traceRecipeWalls(doc, recipe));
+const traceOnNode = (doc, extraction) => withCanvas(() => traceExtractionWalls(doc, extraction));
 
 /** A document shaped as a `BookHandle` is: text from the saved book, everything else from the live document; `calls.live` counts the asks for the live one. */
 function handleOver(saved, live, bookId, calls = { live: 0 }) {
@@ -183,22 +183,22 @@ for (const bookId of books) {
     .map((f) => JSON.parse(fs.readFileSync(path.join(COOKBOOK, f), "utf8")))
     .map((cb) => ({ cb, ids: Object.keys(cb.entries ?? {}).filter((id) => (cb.book ? cb.book.id === bookId : cb.entries[id].book === bookId)) }))
     .filter(({ ids }) => ids.length);
-  // The pages a scene recipe names: the shipping rule (`isSceneRecipe`), over this book's own cookbook.
+  // The pages a scene extraction names: the shipping rule (`isSceneExtraction`), over this book's own cookbook.
   const scenePages = [
     ...new Set(
       cookbooks
         .filter(({ cb }) => cb.book?.id === bookId)
         .flatMap(({ cb }) => Object.values(cb.scenes ?? {}))
-        .filter((row) => isSceneRecipe(row))
+        .filter((row) => isSceneExtraction(row))
         .map((row) => Number(row.scene.page)),
     ),
   ].sort((a, b) => a - b);
-  // The scene recipes of this book's own cookbook that carry a walls block: the shipping rule, `cookbookWalledScenes`'s.
+  // The scene extractions of this book's own cookbook that carry a walls block: the shipping rule, `cookbookWalledScenes`'s.
   const wallScenes = cookbooks
     .filter(({ cb }) => cb.book?.id === bookId)
     .flatMap(({ cb }) => Object.entries(cb.scenes ?? {}))
-    .filter(([, row]) => isSceneRecipe(row) && row.scene.walls)
-    .map(([id, row]) => ({ id, recipe: row.scene }))
+    .filter(([, row]) => isSceneExtraction(row) && row.scene.walls)
+    .map(([id, row]) => ({ id, extraction: row.scene }))
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const bytes = fs.readFileSync(file);
   const t0 = Date.now();
@@ -267,16 +267,16 @@ for (const bookId of books) {
   const badWalls = [];
   const walkCalls = { live: 0 };
   const walkHandle = handleOver(saved, live, bookId, walkCalls);
-  const walkLive = (doc, recipe) => withCanvas(() => traceRecipeWalls(doc, recipe));
-  for (const { id, recipe } of wallScenes) {
-    const inputs = wallTraceInputs(recipe);
-    const fresh = await traceOnNode(live, recipe);
+  const walkLive = (doc, extraction) => withCanvas(() => traceExtractionWalls(doc, extraction));
+  for (const { id, extraction } of wallScenes) {
+    const inputs = wallTraceInputs(extraction);
+    const fresh = await traceOnNode(live, extraction);
     const mine = saved.walls(id, inputs);
     walkCalls.live = 0;
-    const asked = await sceneWallTrace(walkHandle, id, recipe, walkLive);
+    const asked = await sceneWallTrace(walkHandle, id, extraction, walkLive);
     const askedLive = walkCalls.live;
-    const threshold = recipe.walls.threshold < 254 ? recipe.walls.threshold + 1 : recipe.walls.threshold - 1;
-    const edited = { ...recipe, walls: { ...recipe.walls, threshold } };
+    const threshold = extraction.walls.threshold < 254 ? extraction.walls.threshold + 1 : extraction.walls.threshold - 1;
+    const edited = { ...extraction, walls: { ...extraction.walls, threshold } };
     const reached = await sceneWallTrace(walkHandle, id, edited, walkLive);
     const d =
       (!fresh ? "no live trace" : null) ??
@@ -284,14 +284,14 @@ for (const bookId of books) {
       (asked.saved ? null : "not answered from the saved file") ??
       firstDiff(canon(fresh), canon(asked.traced)) ??
       (askedLive === 0 ? null : "the live document was asked for") ??
-      (!reached.saved && walkCalls.live > 0 ? null : "an edited recipe was answered from the saved file");
+      (!reached.saved && walkCalls.live > 0 ? null : "an edited extraction was answered from the saved file");
     wallCount += fresh?.walls.length ?? 0;
     if (d) {
       wallBad++;
       if (badWalls.length < 10) badWalls.push(`${id}${d}`);
     }
   }
-  console.log(`  walls: ${wallScenes.length - wallBad}/${wallScenes.length} walled recipes equal, live trace vs saved vs handle (${wallCount} wall segment(s) in all, ${Object.keys(walled).length} saved, the live document never asked for on a saved scene, an edited recipe traced live)${wallBad ? ` — DIFFER: ${badWalls.join(", ")}` : ""}`);
+  console.log(`  walls: ${wallScenes.length - wallBad}/${wallScenes.length} walled extractions equal, live trace vs saved vs handle (${wallCount} wall segment(s) in all, ${Object.keys(walled).length} saved, the live document never asked for on a saved scene, an edited extraction traced live)${wallBad ? ` — DIFFER: ${badWalls.join(", ")}` : ""}`);
   failures += wallBad + (Object.keys(walled).length === wallScenes.length ? 0 : 1);
 
   // Every entry's node, through the shipping executor.

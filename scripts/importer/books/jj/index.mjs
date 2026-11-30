@@ -1,23 +1,23 @@
 /**
  * The Judges Journal's contribution to the importer: what the seam
  * (`books/index.mjs`) collects. `axBands` is the page-band row the compiler
- * reads the Journal's pages by (`bandsOf`); `bookArt` is the art recipe
+ * reads the Journal's pages by (`bandsOf`); `bookArt` is the art extraction
  * the book-art step imports; `itemLabelsAtEnd` is a print fact
- * the census seed reads; `tableRecipes` is merged after the shared table
- * recipes. A file here never imports another book's folder or
- * `table-recipes.mjs`.
+ * the census seed reads; `tableExtractions` is merged after the shared table
+ * extractions. A file here never imports another book's folder or
+ * `table-extractions.mjs`.
  */
 import { axBands } from "./page-bands.mjs";
 import { BOOK_ART } from "./book-art.mjs";
-import { tableRecipes as journalRecipes } from "./table-recipes.mjs";
-import { influenceRecipes } from "./table-recipes-influence.mjs";
+import { tableExtractions as journalExtractions } from "./table-extractions.mjs";
+import { influenceExtractions } from "./table-extractions-influence.mjs";
 
 export { axBands };
 
-/** The formation, weather, chargen and influence documents' recipes, each under its own document id. */
-export const tableRecipes = { ...journalRecipes, ...influenceRecipes };
+/** The formation, weather, chargen and influence documents' extractions, each under its own document id. */
+export const tableExtractions = { ...journalExtractions, ...influenceExtractions };
 
-/** The art recipe (`book-art.mjs`): the pictures and page regions the book-art step imports. */
+/** The art extraction (`book-art.mjs`): the pictures and page regions the book-art step imports. */
 export const bookArt = BOOK_ART;
 
 /**

@@ -1,7 +1,7 @@
 # Importing from your books
 
 Book content arrives from **your own PDFs**. The module ships extraction
-recipes — page geometry, patterns and anchors — and never the book text. The GM
+extractions — page geometry, patterns and anchors — and never the book text. The GM
 connects a book once, imports what the cookbook ships, and what comes out is
 ordinary world documents that everyone at the table can read, players who own
 no books included.
@@ -503,7 +503,7 @@ the Books tab. Its five tabs:
 - **Adventures** — each adventure book open on this seat, with what its
   Adventure carries: see *Repair an adventure book* below.
 - **Tools** — **(Re)import individual entries** (the entry picker), **Audit the
-  recipes**, **Repair checks**, **Build merchandise items from imported
+  extractions**, **Repair checks**, **Build merchandise items from imported
   tables**, overhead tokens (below), **Clear unused…**, **Remove ALL imports** and **Refresh**.
 
 **Overhead tokens.** When another module you have installed and active ships
@@ -529,7 +529,7 @@ tab → Class Templates). The **Delete Everything Imported (GM)** macro does the
 
 ![](../releases/v2026.11.29/importer-tools-tab.png)
 
-*The Tools tab: the entry picker, Audit the recipes, Repair checks, Build
+*The Tools tab: the entry picker, Audit the extractions, Repair checks, Build
 merchandise items from imported tables, Clear unused, Remove ALL imports and
 Refresh.*
 

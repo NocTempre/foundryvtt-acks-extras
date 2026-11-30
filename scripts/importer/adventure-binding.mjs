@@ -3,11 +3,11 @@
  * sources.
  *
  * The adventures step writes one Adventure per book to its line's Adventure
- * shelf (`cookbook/adventure-maps.mjs` `ensureBookAdventure`), and core's import of it is
+ * shelf (`importing/adventure-maps.mjs` `ensureBookAdventure`), and core's import of it is
  * steered (`book-adventure.mjs`). What both need without Foundry is here: ids
  * derived from a seed, the reference slots a carried document has, those
  * references rewritten, the world scene's ids laid over a map rebuilt from its
- * recipe, the link fields a map implies, the folders the documents are filed
+ * extraction, the link fields a map implies, the folders the documents are filed
  * in, whether a stored Adventure is current, and which of an Adventure's
  * documents an import creates. See docs/importer/DECISIONS.md, "A book is in
  * the library as one Adventure".
@@ -33,7 +33,7 @@ export const ADVENTURE_KINDS = Object.freeze([BOOK_ADVENTURE_KIND]);
  * The seed a map's parts take their ids from where the world lacks them. The
  * map's own id stays the first segment, so the book stays first.
  */
-export const adventureCookbookId = (recipeId) => `${recipeId}.adventure`;
+export const adventureCookbookId = (extractionId) => `${extractionId}.adventure`;
 
 /**
  * A document id derived from a seed: the same seed gives the same id in every
@@ -215,7 +215,7 @@ const placeOfRegion = (region) => {
 };
 
 /**
- * A map rebuilt from its recipe, given the ids the world's own copy of it
+ * A map rebuilt from its extraction, given the ids the world's own copy of it
  * carries: the scene's, each region's (matched by the quarter it is drawn
  * for, or as the roof), each behaviour's (by type, inside its region), each token's (by the
  * actor it stands for) and each wall's (by its coordinates and door type).
@@ -286,7 +286,7 @@ export function seedColor(seed) {
 }
 
 /**
- * The Regions of a rebuilt map, each given a stored colour: a Region the recipe
+ * The Regions of a rebuilt map, each given a stored colour: a Region the extraction
  * or its row states none for takes the colour of the same-id Region in `from`
  * (the world's copy, then the stored Adventure's), else `seedColor` of the
  * map's seed and the Region's id. Core draws a random colour for a Region whose
@@ -325,7 +325,7 @@ export function priorScenes(stamp, sceneOf) {
  * The maps a stored Adventure lists, for the Adventures tab: null where its
  * stamp has no `maps` key (written before the list existed), else one row per
  * map with its state in this world. A row's name is the world map's, else the
- * one the stamp holds, else the recipe row's (`nameOf`), else its citation.
+ * one the stamp holds, else the extraction row's (`nameOf`), else its citation.
  * @param {{maps?: {recipe: string, scene: string, place?: string, page?: number, name?: string}[]}|null} stamp
  * @param {{citeOf: (page: number) => string, nameOf?: (recipe: string) => string, worldMap: (row: object) => {id: string, name: string}|null}} read
  *   `worldMap` answers the world's Scene for a row, or null
@@ -353,7 +353,7 @@ export function mapRows(stamp, { citeOf, nameOf = () => "", worldMap }) {
 /**
  * The listed map that is a place's own: the one row whose `place` is an id the
  * place answers for (`claimIds`) and which is no part of a place (the row's
- * `part`, else `partOf` of its recipe). Several own maps, or none, answer
+ * `part`, else `partOf` of its extraction). Several own maps, or none, answer
  * null, so no map is guessed.
  * @param {{maps?: {recipe: string, place?: string, part?: number}[]}|null} stamp
  * @param {object} flag the place's cookbook flag

@@ -60,7 +60,7 @@ kind of condition and its page, and outcome rows each naming the throw they
 belong to.*
 
 A row marked **unverified** was read by the generic scan rather than by a
-recipe checked against the page. It still applies; check it against your
+extraction checked against the page. It still applies; check it against your
 book. On the character's Stats tab, hover a modifier's figure to see every
 ability that went into it, which ones are unverified, and which were left out
 and why.

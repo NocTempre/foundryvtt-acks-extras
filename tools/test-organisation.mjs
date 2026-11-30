@@ -18,7 +18,7 @@
 import assert from "node:assert/strict";
 import { ORGANISATION_DOC, ORGANISATION_TABLES, bandCell, importedOrganisation, gradeCell, matchProficiency } from "../scripts/monsters/organisation.mjs";
 import { PRIORITY, registerTable, resetTables } from "../scripts/lib/tables.mjs";
-import { TABLE_RECIPES } from "../scripts/importer/table-recipes.mjs";
+import { TABLE_EXTRACTIONS } from "../scripts/importer/table-extractions.mjs";
 
 let pass = 0;
 const check = (label, cond) => {
@@ -124,8 +124,8 @@ check("an overridden equipment table replaces the import's and carries no page; 
   got.equipment.rows.map((r) => r.key).join() === "alpha" && got.equipment.cite === null && got.troopRules.rows.length === 2 && got.troopRules.cite === "XX p. 4");
 
 /* --- the ids ------------------------------------------------------------------- */
-check("every table read is one the importer has a recipe for, in the same document",
-  Object.values(ORGANISATION_TABLES).every((id) => TABLE_RECIPES[ORGANISATION_DOC]?.tables?.[id]));
+check("every table read is one the importer has an extraction for, in the same document",
+  Object.values(ORGANISATION_TABLES).every((id) => TABLE_EXTRACTIONS[ORGANISATION_DOC]?.tables?.[id]));
 
 /* --- the proficiency a printed word names ------------------------------------------ */
 const abilities = (...names) => names.map((name) => ({ name }));

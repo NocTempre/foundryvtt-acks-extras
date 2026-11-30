@@ -1,9 +1,9 @@
 /**
  * Walls read off a plan's own picture at import: the Foundry-free half.
  *
- * A recipe's `walls` block names a tracer `mode`, the gray `threshold` it cuts
- * at, and a short list of `corrections`. The lattice is the recipe's own
- * square `grid`, measured off the page like the rest of the recipe. The
+ * An extraction's `walls` block names a tracer `mode`, the gray `threshold` it cuts
+ * at, and a short list of `corrections`. The lattice is the extraction's own
+ * square `grid`, measured off the page like the rest of the extraction. The
  * importer renders the crop of the Judge's page to gray at `TRACE_PITCH`
  * pixels to the drawn cell and hands it here. What comes back is wall
  * segments in page points, which the scene carries through the same frame as
@@ -34,7 +34,7 @@
  * plan the same way at any render scale.
  */
 
-/** The tracer modes a recipe's `walls.mode` may name. */
+/** The tracer modes an extraction's `walls.mode` may name. */
 export const WALL_MODES = Object.freeze(["grid", "contour", "stroke", "hatch"]);
 
 /** How many pixels one drawn cell spans in the gray render a trace reads. */
@@ -42,7 +42,7 @@ export const TRACE_PITCH = 50;
 
 /**
  * Which tracer made a saved trace: bumped with any change to what the tracer
- * returns for the same render and recipe, or to the gray render it reads
+ * returns for the same render and extraction, or to the gray render it reads
  * (`extractPageGray`). It rides in `wallTraceInputs`, so a trace saved by
  * another tracer is not read and its map is traced live.
  */
@@ -58,14 +58,14 @@ function canonical(value) {
 }
 
 /**
- * Everything that decides a recipe's trace besides the page's own pixels, as
+ * Everything that decides an extraction's trace besides the page's own pixels, as
  * one string: the tracer's version and render pitch, the page and crop that are
  * rendered, the storeys' corners, the lattice and the `walls` block. A trace
- * saved with one string is read back only for a recipe that yields the same
- * string, and a recipe edited in any of these is traced again.
+ * saved with one string is read back only for an extraction that yields the same
+ * string, and an extraction edited in any of these is traced again.
  */
-export function wallTraceInputs(recipe) {
-  return canonical({ tracer: WALL_TRACE_VERSION, pitch: TRACE_PITCH, page: recipe?.page, crop: recipe?.crop, levels: recipe?.levels, grid: recipe?.grid, walls: recipe?.walls });
+export function wallTraceInputs(extraction) {
+  return canonical({ tracer: WALL_TRACE_VERSION, pitch: TRACE_PITCH, page: extraction?.page, crop: extraction?.crop, levels: extraction?.levels, grid: extraction?.grid, walls: extraction?.walls });
 }
 
 /**
@@ -96,16 +96,16 @@ const HATCH_SPECK = 0.05;
 
 /**
  * The radius of stroke mode's opening, as a share of the cell, unless the
- * recipe states its own (`walls.opening`): a stroke thinner than about twice
+ * extraction states its own (`walls.opening`): a stroke thinner than about twice
  * this is no wall.
  */
 const STROKE_OPENING = 0.03;
 
-/** The widest opening a recipe may state, as a share of the cell. */
+/** The widest opening an extraction may state, as a share of the cell. */
 const MAX_OPENING = 0.1;
 
 /**
- * What a `grid` recipe's `partitions` option reads when it states no figure,
+ * What a `grid` extraction's `partitions` option reads when it states no figure,
  * each a share of the cell or of an edge:
  * - `thickness`: the least width of dark ink across a lattice edge, below which
  *   a stroke is the drawn thin grid line;
@@ -115,7 +115,7 @@ const MAX_OPENING = 0.1;
  * - `stub`: the least share of the first and of the last tenth of a cell's
  *   length that ink must lie along, on an edge short of `coverage`, for a drawn
  *   door's box to be looked for in it.
- * A figure is a drawing's geometry, not a printed value. A recipe may also give
+ * A figure is a drawing's geometry, not a printed value. An extraction may also give
  * `within`, a rect of page points outside which no edge is read.
  */
 export const PARTITION_DEFAULTS = Object.freeze({ thickness: 0.08, coverage: 0.4, band: 0.2, stub: 0.2 });
@@ -184,16 +184,16 @@ const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const isInt = (v) => Number.isInteger(v);
 
 /**
- * The lattice a recipe's walls are traced and corrected on, in page points:
+ * The lattice an extraction's walls are traced and corrected on, in page points:
  * the first grid line at or inside the crop's top-left corner (`x0`, `y0`),
  * the drawn cell's width and height (`px`, `py`), and how many WHOLE cells the
  * crop spans each way. Cell `[0, 0]` is the whole cell at that corner; a
  * partial cell along the crop's edge is no cell. Null without a square grid.
  * @returns {{x0: number, y0: number, px: number, py: number, cols: number, rows: number}|null}
  */
-export function wallLattice(recipe) {
-  const grid = recipe?.grid;
-  const crop = recipe?.crop;
+export function wallLattice(extraction) {
+  const grid = extraction?.grid;
+  const crop = extraction?.crop;
   const px = Number(grid?.box?.w);
   const py = Number(grid?.box?.h);
   const c = grid?.centre;
@@ -235,9 +235,9 @@ function rectCorners([x0, y0, x1, y1, turn = 0]) {
 const correctionKey = (k) => (k.cell ? `cell:${k.cell.join(",")}` : k.edge ? `edge:${k.edge.join(",")}` : k.box ? `box:${k.box.join(",")}`
   : k.rect ? `rect:${k.rect.join(",")}` : k.line ? `line:${k.line.join(",")}` : `at:${(k.at ?? []).join(",")}`);
 
-/** The crop of each storey above a recipe's first, bottom up: `crop` moved to each corner `levels` lists. */
-export function storeyCrops(recipe) {
-  return (Array.isArray(recipe?.levels) ? recipe.levels : []).map((l) => ({ ...recipe.crop, x: l?.x, y: l?.y }));
+/** The crop of each storey above an extraction's first, bottom up: `crop` moved to each corner `levels` lists. */
+export function storeyCrops(extraction) {
+  return (Array.isArray(extraction?.levels) ? extraction.levels : []).map((l) => ({ ...extraction.crop, x: l?.x, y: l?.y }));
 }
 
 /** Whether a page point lies in a crop, its edge included. */
@@ -250,11 +250,11 @@ const latticeText = (lattice, storeys) => `${storeys > 1 ? `${storeys} storeys o
 const correctionPoints = (k) => (k.at ? [k.at] : k.line ? [k.line.slice(0, 2), k.line.slice(2, 4)] : k.rect ? rectCorners(k.rect) : []);
 
 /**
- * Everything wrong with a recipe's `walls` block, as sentences prefixed
- * `walls`; empty when it holds together. The recipe must carry a square grid,
+ * Everything wrong with an extraction's `walls` block, as sentences prefixed
+ * `walls`; empty when it holds together. The extraction must carry a square grid,
  * because the corrections are read on its lattice. Corrections are checked
  * against that lattice and the cap, so a row whose corrections weigh more
- * than `CORRECTION_CEILING` of its cells is refused wherever `recipeProblems`
+ * than `CORRECTION_CEILING` of its cells is refused wherever `extractionProblems`
  * runs; each correction weighs one, a box `BOX_WEIGHT`. A row past the
  * budget but within the cap holds here and is named by `wallsWarnings`.
  *
@@ -263,7 +263,7 @@ const correctionPoints = (k) => (k.at ? [k.at] : k.line ? [k.line.slice(0, 2), k
  * an edge or a box names a lattice square every storey shares, so it is
  * refused there, as are storeys whose crops overlap.
  */
-export function wallsProblems(walls, recipe) {
+export function wallsProblems(walls, extraction) {
   if (!walls || typeof walls !== "object" || Array.isArray(walls)) return ["walls must be an object"];
   const out = [];
   for (const k of Object.keys(walls)) if (!["mode", "threshold", "opening", "partitions", "corrections", "note"].includes(k)) out.push(`walls has an unknown key "${k}"`);
@@ -286,12 +286,12 @@ export function wallsProblems(walls, recipe) {
       }
     }
   }
-  const lattice = wallLattice(recipe);
+  const lattice = wallLattice(extraction);
   if (!lattice) return [...out, "walls need a square grid to trace on"];
   if (!lattice.cols || !lattice.rows) return [...out, "walls: the crop spans no whole cell of the grid"];
   const list = walls.corrections ?? [];
   if (!Array.isArray(list)) return [...out, "walls.corrections must be a list"];
-  const crops = [recipe.crop, ...storeyCrops(recipe)];
+  const crops = [extraction.crop, ...storeyCrops(extraction)];
   const storeyed = crops.length > 1;
   if (storeyed && crops.every((c) => isNum(c.x) && isNum(c.y))) {
     const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -364,15 +364,15 @@ export function wallsProblems(walls, recipe) {
 }
 
 /**
- * A recipe's corrections past the budget and within the cap, as one sentence
+ * An extraction's corrections past the budget and within the cap, as one sentence
  * prefixed `walls` for the lint and the compiler to warn with; empty within
  * the budget, and past the cap, which `wallsProblems` refuses.
  */
-export function wallsWarnings(walls, recipe) {
-  const lattice = wallLattice(recipe);
+export function wallsWarnings(walls, extraction) {
+  const lattice = wallLattice(extraction);
   const list = walls?.corrections;
   if (!lattice || !Array.isArray(list)) return [];
-  const storeys = 1 + storeyCrops(recipe).length;
+  const storeys = 1 + storeyCrops(extraction).length;
   const budget = correctionBudget(lattice, storeys);
   const weight = correctionWeight(list);
   if (weight <= budget || weight > correctionCap(lattice, storeys)) return [];
@@ -528,7 +528,7 @@ function simplify(pts, eps) {
  * The lattice in render pixels, and the corrections read onto it.
  * ------------------------------------------------------------------------- */
 
-/** The recipe's lattice carried into the render: line positions in pixels and the mean pitch. */
+/** The extraction's lattice carried into the render: line positions in pixels and the mean pitch. */
 function renderLattice(lattice, crop, scale) {
   const ox = (lattice.x0 - crop.x) * scale;
   const oy = (lattice.y0 - crop.y) * scale;
@@ -2156,33 +2156,33 @@ function traceStroke(gray, w, h, threshold, L, corr, { opening = STROKE_OPENING 
  * ------------------------------------------------------------------------- */
 
 /**
- * Trace a recipe's walls off a gray render of its crop.
+ * Trace an extraction's walls off a gray render of its crop.
  *
  * `image` is the crop rendered at `scale` pixels to the page point, one byte
- * of gray per pixel, top-left first. The recipe's `walls` block says the mode,
+ * of gray per pixel, top-left first. The extraction's `walls` block says the mode,
  * the threshold and the corrections; its `grid` gives the lattice. Walls come
  * back in page points, unrounded, with Foundry's door type (0 none, 1 door,
  * 2 secret), a wall that only stops movement marked `terrain` or `invisible`
  * as its correction asserted; the digest counts what the trace found, for
- * the import's report and the live gate. Throws on a recipe `wallsProblems`
+ * the import's report and the live gate. Throws on an extraction `wallsProblems`
  * refuses, a plan of storeys (`traceStoreys` traces one) or a render too
  * large to sum.
  *
  * @param {{gray: Uint8Array|Uint8ClampedArray, width: number, height: number}} image
- * @param {object} recipe a compiled scene recipe carrying `walls`
+ * @param {object} extraction a compiled scene extraction carrying `walls`
  * @param {number} scale render pixels per page point
  * @returns {{walls: {c: number[], door: number, terrain?: true, invisible?: true}[], digest: object}}
  */
-export function traceWalls(image, recipe, scale) {
-  const problems = wallsProblems(recipe?.walls, recipe);
+export function traceWalls(image, extraction, scale) {
+  const problems = wallsProblems(extraction?.walls, extraction);
   if (problems.length) throw new Error(problems.join("; "));
-  if (storeyCrops(recipe).length) throw new Error("walls: a plan of storeys is traced storey by storey (traceStoreys)");
-  return traceCrop(image, recipe, scale);
+  if (storeyCrops(extraction).length) throw new Error("walls: a plan of storeys is traced storey by storey (traceStoreys)");
+  return traceCrop(image, extraction, scale);
 }
 
 /**
  * Trace a plan of storeys. `images[k]` is storey `k`'s crop rendered as
- * `traceWalls` takes one: the recipe's own crop first, then each of `levels`
+ * `traceWalls` takes one: the extraction's own crop first, then each of `levels`
  * bottom up. Every storey is traced with the one mode and threshold and the
  * corrections inside its own crop, and its walls are carried into the first
  * storey's page points, because one frame serves every storey; each wall is
@@ -2191,42 +2191,42 @@ export function traceWalls(image, recipe, scale) {
  * when the renders are not one per storey.
  *
  * @param {{gray: Uint8Array|Uint8ClampedArray, width: number, height: number}[]} images
- * @param {object} recipe a compiled scene recipe carrying `walls` and `levels`
+ * @param {object} extraction a compiled scene extraction carrying `walls` and `levels`
  * @param {number} scale render pixels per page point
  * @returns {{walls: {c: number[], door: number, storey: number, terrain?: true, invisible?: true}[], digest: object}}
  */
-export function traceStoreys(images, recipe, scale) {
-  const problems = wallsProblems(recipe?.walls, recipe);
+export function traceStoreys(images, extraction, scale) {
+  const problems = wallsProblems(extraction?.walls, extraction);
   if (problems.length) throw new Error(problems.join("; "));
-  const crops = [recipe.crop, ...storeyCrops(recipe)];
+  const crops = [extraction.crop, ...storeyCrops(extraction)];
   if (!Array.isArray(images) || images.length !== crops.length) throw new Error(`walls: a plan of ${crops.length} storeys is traced off one render of each`);
   const walls = [];
   const digest = {};
   crops.forEach((crop, storey) => {
-    const corrections = (recipe.walls.corrections ?? []).filter((k) => correctionPoints(k).every((p) => inCrop(p, crop)));
-    const one = traceCrop(images[storey], { ...recipe, crop, levels: undefined, walls: { ...recipe.walls, corrections } }, scale);
-    const dx = crop.x - recipe.crop.x, dy = crop.y - recipe.crop.y;
+    const corrections = (extraction.walls.corrections ?? []).filter((k) => correctionPoints(k).every((p) => inCrop(p, crop)));
+    const one = traceCrop(images[storey], { ...extraction, crop, levels: undefined, walls: { ...extraction.walls, corrections } }, scale);
+    const dx = crop.x - extraction.crop.x, dy = crop.y - extraction.crop.y;
     for (const s of one.walls) walls.push({ ...s, c: [s.c[0] - dx, s.c[1] - dy, s.c[2] - dx, s.c[3] - dy], storey });
     for (const [key, v] of Object.entries(one.digest)) if (typeof v === "number") digest[key] = (digest[key] ?? 0) + v;
   });
-  return { walls, digest: { mode: recipe.walls.mode, ...digest, storeys: crops.length } };
+  return { walls, digest: { mode: extraction.walls.mode, ...digest, storeys: crops.length } };
 }
 
-/** One crop's trace, its recipe already checked. */
-function traceCrop(image, recipe, scale) {
+/** One crop's trace, its extraction already checked. */
+function traceCrop(image, extraction, scale) {
   const { gray, width: w, height: h } = image ?? {};
   if (!gray || !(w > 0) || !(h > 0) || gray.length !== w * h) throw new Error("walls: the render is not a gray image of its stated size");
   if (w * h > MAX_TRACE_PIXELS) throw new Error(`walls: a ${w}x${h} render is past the trace's ${MAX_TRACE_PIXELS} pixels`);
-  const { mode, threshold, corrections } = recipe.walls;
-  const L = renderLattice(wallLattice(recipe), recipe.crop, scale);
-  const corr = readCorrections(corrections, recipe.crop, scale);
+  const { mode, threshold, corrections } = extraction.walls;
+  const L = renderLattice(wallLattice(extraction), extraction.crop, scale);
+  const corr = readCorrections(corrections, extraction.crop, scale);
   const run = { grid: traceGrid, contour: traceContour, hatch: traceHatch, stroke: traceStroke }[mode];
-  const { walls: traced, outline, digest } = run(gray, w, h, threshold, L, corr, recipe.walls);
+  const { walls: traced, outline, digest } = run(gray, w, h, threshold, L, corr, extraction.walls);
   const { walls, replaced } = applyLines(traced, L, corr.lines, outline);
   const toPage = (v, origin) => origin + v / scale;
   const out = [];
   for (const { c, door, terrain, invisible } of walls) {
-    const seg = [toPage(c[0], recipe.crop.x), toPage(c[1], recipe.crop.y), toPage(c[2], recipe.crop.x), toPage(c[3], recipe.crop.y)];
+    const seg = [toPage(c[0], extraction.crop.x), toPage(c[1], extraction.crop.y), toPage(c[2], extraction.crop.x), toPage(c[3], extraction.crop.y)];
     if (!(Math.hypot(seg[2] - seg[0], seg[3] - seg[1]) > 0)) continue;
     out.push(terrain ? { c: seg, door, terrain: true } : invisible ? { c: seg, door, invisible: true } : { c: seg, door });
   }

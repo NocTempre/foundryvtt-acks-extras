@@ -246,24 +246,24 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     });
   }
 
-  // The recipe's key is the reader's, and the figure it reads is the one after
+  // The extraction's key is the reader's, and the figure it reads is the one after
   // its anchor. Every word but the anchor is invented.
   const { extractTable } = await import(new URL("../scripts/importer/table-extract.mjs", import.meta.url));
-  const { TABLE_RECIPES } = await import(new URL("../scripts/importer/table-recipes.mjs", import.meta.url));
-  const recipe = TABLE_RECIPES.wages.tables.henchmanLimit;
+  const { TABLE_EXTRACTIONS } = await import(new URL("../scripts/importer/table-extractions.mjs", import.meta.url));
+  const extraction = TABLE_EXTRACTIONS.wages.tables.henchmanLimit;
   const page = (lines) => lines.map((str, i) => ({ x: 320, y: 100 + i * 12, str }));
-  const read = extractTable(page(["A badger with 3 setts and 2 cousins", `${recipe.locate} 11 henchmen, give or take a badger.`]), recipe);
+  const read = extractTable(page(["A badger with 3 setts and 2 cousins", `${extraction.locate} 11 henchmen, give or take a badger.`]), extraction);
   withBase(read, () => {
-    assert.strictEqual(getRetainBase(employer({ mod: 0 })), 11, "the reader takes what the recipe extracts");
+    assert.strictEqual(getRetainBase(employer({ mod: 0 })), 11, "the reader takes what the extraction extracts");
   });
 }
 
 // ---- the employer-level cap: the imported ladder, the ruler's bound, an unread rung ----
-// The ladder and every word but the recipe's anchor are invented.
+// The ladder and every word but the extraction's anchor are invented.
 {
   const { maxHenchmanLevel } = await import(new URL("../scripts/henchmen/rules/wages.mjs", import.meta.url));
   const { extractTable } = await import(new URL("../scripts/importer/table-extract.mjs", import.meta.url));
-  const { TABLE_RECIPES } = await import(new URL("../scripts/importer/table-recipes.mjs", import.meta.url));
+  const { TABLE_EXTRACTIONS } = await import(new URL("../scripts/importer/table-extractions.mjs", import.meta.url));
   const withCap = (table, fn) => {
     const saved = globalThis.acksExtras;
     try {
@@ -273,8 +273,8 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
       globalThis.acksExtras = saved;
     }
   };
-  const recipe = TABLE_RECIPES.wages.tables.employerLevelCap;
-  const anchor = recipe.values[0].find;
+  const extraction = TABLE_EXTRACTIONS.wages.tables.employerLevelCap;
+  const anchor = extraction.values[0].find;
   const page = (lines) => lines.map((str, i) => ({ x: 320, y: 100 + i * 12, str }));
   // Superscript suffixes sort as words of their own, a rung-shaped sentence
   // before the ladder breaks its run, and a parenthesis after it holds a figure.
@@ -286,17 +286,17 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     "A 6 level or higher badger can hire cousins of up to 5 level, plus two cousin levels per badger level above 6.",
     "(Cousins above 5 level are rarely for hire, but 2 setts hold them.)",
     `${anchor[0].toUpperCase()}${anchor.slice(1)}, a warden badger can hire any cousin below.`,
-  ]), recipe);
+  ]), extraction);
   assert.deepStrictEqual(read, { rungs: [
     { min: 2, max: 2, cap: 1 },
     { min: 3, max: 4, cap: 2 },
     { min: 5, max: 5, cap: 3 },
     { min: 6, max: null, cap: 5, perLevel: 2 },
-  ] }, "the recipe reads the last unbroken ladder up to its open rung");
+  ] }, "the extraction reads the last unbroken ladder up to its open rung");
   const inline = extractTable(page([
     "A 2nd level badger can only hire 1st level cousins. A 3rd level or higher badger can hire cousins of up to 2nd level, plus one cousin level per badger level above 3rd.",
     `${anchor}.`,
-  ]), recipe);
+  ]), extraction);
   assert.deepStrictEqual(inline.rungs, [{ min: 2, max: 2, cap: 1 }, { min: 3, max: null, cap: 2, perLevel: 1 }], "an ordinal printed inline is read the same");
 
   withCap(read, () => {
@@ -321,12 +321,12 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 }
 
 // ---- the level-gain morale bonuses and the apparent-level figure: imported, never shipped ----
-// Every figure and every word but the recipes' anchors are invented.
+// Every figure and every word but the extractions' anchors are invented.
 {
   const { levelMoraleRungs, levelMoraleBumps } = await import(new URL("../scripts/henchmen/rules/wages.mjs", import.meta.url));
   const { apparentLevelPenalty } = await import(new URL("../scripts/henchmen/rules/loyalty.mjs", import.meta.url));
   const { extractTable } = await import(new URL("../scripts/importer/table-extract.mjs", import.meta.url));
-  const { TABLE_RECIPES } = await import(new URL("../scripts/importer/table-recipes.mjs", import.meta.url));
+  const { TABLE_EXTRACTIONS } = await import(new URL("../scripts/importer/table-extractions.mjs", import.meta.url));
   const withTables = (docs, fn) => {
     const saved = globalThis.acksExtras;
     try {
@@ -340,7 +340,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 
   // The first item names the level left, the second the level reached, and a
   // superscript suffix sorts in as a word of its own.
-  const levelMorale = TABLE_RECIPES.wages.tables.levelMorale;
+  const levelMorale = TABLE_EXTRACTIONS.wages.tables.levelMorale;
   const [leaves, , reaches] = levelMorale.values.map((v) => v.find);
   const read = extractTable(page([
     "Badger census: setts +3, cousins 2, and the burrow notes follow.",
@@ -348,7 +348,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     `Burrow note two: +3 once rd the 9 ${reaches} is dug.`,
     "Burrow note three: -1 after 4 floods.",
   ]), levelMorale);
-  assert.deepStrictEqual(read, { fromLevel: 6, fromBonus: 2, reachLevel: 9, reachBonus: 3 }, "the recipe reads each item's level and bonus");
+  assert.deepStrictEqual(read, { fromLevel: 6, fromBonus: 2, reachLevel: 9, reachBonus: 3 }, "the extraction reads each item's level and bonus");
   withTables({ wages: { levelMorale: read } }, () => {
     assert.deepStrictEqual(levelMoraleRungs(), [{ level: 7, bonus: 2 }, { level: 9, bonus: 3 }], "the level left keys the rung one above it");
     assert.deepStrictEqual(levelMoraleBumps(6, 7), [{ level: 7, bonus: 2 }], "a gain onto a rung earns it");
@@ -372,13 +372,13 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
   }
 
   // The command ladder: three units, each a minimum level and an infantry and a
-  // cavalry count. Each figure is found by a fragment of the recipe's own
-  // anchors set in invented filler, so the recipe's anchors are what is under
+  // cavalry count. Each figure is found by a fragment of the extraction's own
+  // anchors set in invented filler, so the extraction's anchors are what is under
   // test and no sentence of the page is reproduced; the figures are invented.
   // An ordinal suffix sorts in as a word of its own.
   const { commandRungs } = await import(new URL("../scripts/henchmen/rules/wages.mjs", import.meta.url));
   const { commandStatus } = await import(new URL("../scripts/lib/group-logic.mjs", import.meta.url));
-  const commandCapacity = TABLE_RECIPES.wages.tables.commandCapacity;
+  const commandCapacity = TABLE_EXTRACTIONS.wages.tables.commandCapacity;
   const ladder = extractTable(page([
     "Mole note one: squad (11 or 6) by a 4 owls.",
     "Mole note two: half-platoon (19 or 13) can be lead by a 6 owls.",
@@ -389,7 +389,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     platoonInfantry: 44, platoonCavalry: 21, platoonLevel: 8,
     halfInfantry: 19, halfCavalry: 13, halfLevel: 6,
     squadInfantry: 11, squadCavalry: 6, squadLevel: 4,
-  }, "the recipe reads nine figures, each from its own clause");
+  }, "the extraction reads nine figures, each from its own clause");
   const rungs = [{ level: 4, infantry: 11, cavalry: 6 }, { level: 6, infantry: 19, cavalry: 13 }, { level: 8, infantry: 44, cavalry: 21 }];
   withTables({ wages: { commandCapacity: ladder } }, () => {
     assert.deepStrictEqual(commandRungs(), rungs, "the reader answers the rungs in ascending order of level");
@@ -409,11 +409,11 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     });
   }
 
-  const apparentLevel = TABLE_RECIPES.influence.tables.apparentLevel;
+  const apparentLevel = TABLE_EXTRACTIONS.influence.tables.apparentLevel;
   const figure = extractTable(page([`A badger with 4 setts rolls at -3 ${apparentLevel.values[0].find}, and 2 cousins watch.`]), apparentLevel);
-  assert.deepStrictEqual(figure, { perLevel: -3 }, "the recipe reads the signed figure before its clause");
+  assert.deepStrictEqual(figure, { perLevel: -3 }, "the extraction reads the signed figure before its clause");
   withTables({ influence: { apparentLevel: figure } }, () => {
-    assert.strictEqual(apparentLevelPenalty(), -3, "the reader takes what the recipe extracts");
+    assert.strictEqual(apparentLevelPenalty(), -3, "the reader takes what the extraction extracts");
   });
   withTables({ influence: { apparentLevel: { perLevel: 0 } } }, () => {
     assert.strictEqual(apparentLevelPenalty(), 0, "zero is a figure");
@@ -422,13 +422,13 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     withTables(docs, () => assert.strictEqual(apparentLevelPenalty(), null, `${label}: no figure`));
   }
 
-  // The insistence penalty: the count after the recipe's clause, in the
+  // The insistence penalty: the count after the extraction's clause, in the
   // obedience table. The sentence and the figure are invented.
   const { insistPenalty } = await import(new URL("../scripts/henchmen/rules/loyalty.mjs", import.meta.url));
-  const insist = TABLE_RECIPES.morale.tables.hirelingObedience.values.find((v) => v.key === "insistPenalty");
-  const insisted = extractTable(page([`An employer who badgers the burrow ${insist.find} loyalty by 4 and rolls again.`]), { ...TABLE_RECIPES.morale.tables.hirelingObedience, values: [insist] });
-  assert.deepStrictEqual(insisted, { insistPenalty: 4 }, "the recipe reads the count after its clause");
-  withTables({ morale: { hirelingObedience: insisted } }, () => assert.strictEqual(insistPenalty(), 4, "the reader takes what the recipe extracts"));
+  const insist = TABLE_EXTRACTIONS.morale.tables.hirelingObedience.values.find((v) => v.key === "insistPenalty");
+  const insisted = extractTable(page([`An employer who badgers the burrow ${insist.find} loyalty by 4 and rolls again.`]), { ...TABLE_EXTRACTIONS.morale.tables.hirelingObedience, values: [insist] });
+  assert.deepStrictEqual(insisted, { insistPenalty: 4 }, "the extraction reads the count after its clause");
+  withTables({ morale: { hirelingObedience: insisted } }, () => assert.strictEqual(insistPenalty(), 4, "the reader takes what the extraction extracts"));
   withTables({ morale: { hirelingObedience: { insistPenalty: 0 } } }, () => assert.strictEqual(insistPenalty(), 0, "zero is a figure"));
   for (const [docs, label] of [[{}, "nothing imported"], [{ morale: { hirelingObedience: { bands: [] } } }, "a table with no figure"], [{ morale: { hirelingObedience: { insistPenalty: "1" } } }, "a figure read as text"], [{ morale: { hirelingObedience: { insistPenalty: -1 } } }, "a negative count"]]) {
     withTables(docs, () => assert.strictEqual(insistPenalty(), null, `${label}: no figure`));
@@ -449,34 +449,34 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
   assert.strictEqual(judged({ tables: { hirelingObedience: { insistPenalty: 0 } } }), true, "a Judge's zero is the Judge's figure");
   assert.strictEqual(insistPenaltyIsJudges(), false, "no registry attached: not the Judge's");
 
-  // The two henchman shares: a fraction written in words after each recipe's
+  // The two henchman shares: a fraction written in words after each extraction's
   // clause. The fractions and the sentences around them are invented; the
-  // recipes hold only the anchors.
+  // extractions hold only the anchors.
   for (const [id, word, fraction] of [["treasureShare", "quarter", 0.25], ["xpShare", "fifth", 0.2]]) {
-    const recipe = TABLE_RECIPES.wages.tables[id];
-    const got = extractTable(page([`The badgers divide the hoard, and the cousins ${recipe.values[0].find} ${word}-share each. Another clause names a third.`]), recipe);
-    assert.deepStrictEqual(got, { share: fraction }, `${id}: the recipe reads the fraction its clause is followed by`);
-    assert.deepStrictEqual(extractTable(page(["The badgers divide the hoard among themselves."]), recipe), {}, `${id}: a page without the clause reads nothing`);
+    const extraction = TABLE_EXTRACTIONS.wages.tables[id];
+    const got = extractTable(page([`The badgers divide the hoard, and the cousins ${extraction.values[0].find} ${word}-share each. Another clause names a third.`]), extraction);
+    assert.deepStrictEqual(got, { share: fraction }, `${id}: the extraction reads the fraction its clause is followed by`);
+    assert.deepStrictEqual(extractTable(page(["The badgers divide the hoard among themselves."]), extraction), {}, `${id}: a page without the clause reads nothing`);
   }
   const { importedShare } = await import(new URL("../scripts/henchmen/rules/wages.mjs", import.meta.url));
   withTables({ wages: { treasureShare: { share: 0.25 }, xpShare: { share: 0.2 } } }, () => {
-    assert.strictEqual(importedShare("treasure"), 0.25, "the reader takes what the recipe extracts");
+    assert.strictEqual(importedShare("treasure"), 0.25, "the reader takes what the extraction extracts");
     assert.strictEqual(importedShare("xp"), 0.2, "each share its own table");
   });
   for (const [docs, label] of [[{}, "nothing imported"], [{ wages: { xpShare: {} } }, "an empty table"], [{ wages: { xpShare: { share: "0.2" } } }, "a figure read as text"], [{ wages: { xpShare: { share: Number.NaN } } }, "a non-number"]]) {
     withTables(docs, () => assert.strictEqual(importedShare("xp"), null, `${label}: no figure`));
   }
 
-  // The officer-role morale modifier: one signed figure after the recipe's
+  // The officer-role morale modifier: one signed figure after the extraction's
   // clause, handed to a marshal or master mariner by the reader. The figure and
   // the sentence around it are invented.
   const { officerMoraleModifier } = await import(new URL("../scripts/henchmen/rules/wages.mjs", import.meta.url));
-  const officerRecipe = TABLE_RECIPES.wages.tables.officerMorale;
-  const officerRead = extractTable(page([`The badger moot: the elders, the scouts and the ${officerRecipe.values[0].find} +3 beside 5 sett-keepers.`]), officerRecipe);
-  assert.deepStrictEqual(officerRead, { modifier: 3 }, "the recipe reads the signed figure after its clause");
-  assert.deepStrictEqual(extractTable(page(["The badger moot: the elders gather by the sett."]), officerRecipe), {}, "a page without the clause reads nothing");
+  const officerExtraction = TABLE_EXTRACTIONS.wages.tables.officerMorale;
+  const officerRead = extractTable(page([`The badger moot: the elders, the scouts and the ${officerExtraction.values[0].find} +3 beside 5 sett-keepers.`]), officerExtraction);
+  assert.deepStrictEqual(officerRead, { modifier: 3 }, "the extraction reads the signed figure after its clause");
+  assert.deepStrictEqual(extractTable(page(["The badger moot: the elders gather by the sett."]), officerExtraction), {}, "a page without the clause reads nothing");
   withTables({ wages: { officerMorale: officerRead } }, () => {
-    assert.strictEqual(officerMoraleModifier("marshalLightInfantry"), 3, "a marshal takes what the recipe extracts");
+    assert.strictEqual(officerMoraleModifier("marshalLightInfantry"), 3, "a marshal takes what the extraction extracts");
     assert.strictEqual(officerMoraleModifier("marinerMaster"), 3, "so does a master mariner");
     assert.strictEqual(officerMoraleModifier("marinerSailor"), 0, "a role the figure is not read for adds none");
     assert.strictEqual(officerMoraleModifier("mercOfficerCaptain"), null, "a mercenary officer reads its own row, not this figure");
@@ -560,19 +560,19 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
   assert.strictEqual(keyWageStacks(undefined, "longbow"), 0, "no stacks, nothing to key");
 
   // The specialists' base morale: three figures, each after the clause that
-  // names its group, read by the recipe from invented filler; the officer-role
-  // group takes the officer figure already read. Each clause is the recipe's
+  // names its group, read by the extraction from invented filler; the officer-role
+  // group takes the officer figure already read. Each clause is the extraction's
   // own anchor with its seams made spaces, so no sentence of the page is
   // reproduced here. The figures are invented.
   const { specialistMorale } = await import(new URL("../scripts/henchmen/rules/wages.mjs", import.meta.url));
-  const specialistRecipe = TABLE_RECIPES.wages.tables.specialistMorale;
-  const clause = (key) => specialistRecipe.values.find((v) => v.key === key).findRe.replace(/\\s\*/g, " ");
+  const specialistExtraction = TABLE_EXTRACTIONS.wages.tables.specialistMorale;
+  const clause = (key) => specialistExtraction.values.find((v) => v.key === key).findRe.replace(/\\s\*/g, " ");
   const specialistRead = extractTable(page([
     `Badger note: the diggers ${clause("standard")} -6, the burrowers aside. The sett crew ${clause("crew")} +7; the wardens ${clause("navigators")} 5; and the rest.`,
-  ]), specialistRecipe);
-  assert.deepStrictEqual(specialistRead, { standard: -6, crew: 7, navigators: 5 }, "the recipe reads each group's figure from its own clause, signed or bare");
-  assert.deepStrictEqual(extractTable(page(["Badger note: the diggers gather by the sett."]), specialistRecipe), {}, "a page without the clauses reads nothing");
-  assert.deepStrictEqual(extractTable(page([`The wardens ${clause("navigators")} 5 and nothing else.`]), specialistRecipe), { navigators: 5 }, "a clause that does not read costs only its own figure");
+  ]), specialistExtraction);
+  assert.deepStrictEqual(specialistRead, { standard: -6, crew: 7, navigators: 5 }, "the extraction reads each group's figure from its own clause, signed or bare");
+  assert.deepStrictEqual(extractTable(page(["Badger note: the diggers gather by the sett."]), specialistExtraction), {}, "a page without the clauses reads nothing");
+  assert.deepStrictEqual(extractTable(page([`The wardens ${clause("navigators")} 5 and nothing else.`]), specialistExtraction), { navigators: 5 }, "a clause that does not read costs only its own figure");
   withTables({ wages: { specialistMorale: specialistRead, officerMorale: { modifier: 8 } } }, () => {
     assert.strictEqual(specialistMorale("alchemist"), -6, "a specialist with no group of its own takes the standard figure");
     assert.strictEqual(specialistMorale("laborerSkilled"), -6, "so does any other that is not named");
@@ -975,7 +975,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     assert.deepStrictEqual([loyaltyChange("start"), loyaltyChange("levelGain"), loyaltyChange("calamity")], [8, 9, -10], "the start, the level-gain and the calamity figures are read");
     assert.deepStrictEqual(hireStart(), { figure: 8, ...LOYALTY_CHANGES }, "a hire begins at the start figure and names where it is read");
     assert.deepStrictEqual(hireStart({ officer: true }), { figure: -7, ...OFFICER_START }, "an officer begins at the officers' own figure");
-    assert.strictEqual(OFFICER_START.tableId, "baseLoyalty", "which is the table the wages recipe fills");
+    assert.strictEqual(OFFICER_START.tableId, "baseLoyalty", "which is the table the wages extraction fills");
     assert.strictEqual(loyaltyDeltaForOutcome("fanatic"), 3, "a Fanatic result applies the imported figure");
     assert.strictEqual(loyaltyDeltaForOutcome("grudging"), -5, "and so does a Grudging one");
     assert.strictEqual(loyaltyDeltaForOutcome("loyal"), 0, "a result that changes no loyalty applies none");
@@ -1702,23 +1702,23 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 }
 
 // ---- the followers roll's arrival level and platoon size: imported, never shipped ----
-// Every figure and every word but the recipe's anchor is invented.
+// Every figure and every word but the extraction's anchor is invented.
 {
   const { extractTable } = await import(new URL("../scripts/importer/table-extract.mjs", import.meta.url));
-  const { TABLE_RECIPES } = await import(new URL("../scripts/importer/table-recipes.mjs", import.meta.url));
+  const { TABLE_EXTRACTIONS } = await import(new URL("../scripts/importer/table-extractions.mjs", import.meta.url));
   const { arrivalLevel, arrivalLevelCite, followerTablesImported, knownLevel, platoonSize, platoonSizeCite, platoonCount, troopTableChoice, troopTableOptions, troopTablesCite, troopTablesOpen } = await import(new URL("../scripts/henchmen/rules/followers.mjs", import.meta.url));
   const { openFollowersDialog } = await import(new URL("../scripts/henchmen/apps/followers-dialog.mjs", import.meta.url));
   const { bracketRow, bandDie } = await import(new URL("../scripts/lib/tables.mjs", import.meta.url));
   const page = (lines) => lines.map((str, i) => ({ x: 320, y: 100 + i * 12, str }));
 
-  const recipe = TABLE_RECIPES.followers.tables.arrivalLevel;
-  const anchor = recipe.values[0].findRe.replace(/\\s\*/g, " ");
-  assert.deepStrictEqual(extractTable(page([`Badger text: ${anchor} 4 th level, a heron can begin.`]), recipe), { level: 4 }, "the recipe reads the figure after its clause, past a suffix word");
-  assert.deepStrictEqual(extractTable(page(["Badger text: a heron can begin."]), recipe), {}, "a page without the clause reads nothing");
-  const platoonRecipe = TABLE_RECIPES.followers.tables.platoonSize;
-  const platoonAnchor = platoonRecipe.values[0].findRe.replace(/\\s\*/g, " ").replace(/\\\(/g, "(");
-  assert.deepStrictEqual(extractTable(page([`Badger text: ${platoonAnchor}20 mice) or a part of one, a heron rolls.`]), platoonRecipe), { troops: 20 }, "the platoon recipe reads the figure inside the bracket after its unit's name");
-  assert.deepStrictEqual(extractTable(page(["Badger text: a heron rolls once for every flock of mice."]), platoonRecipe), {}, "a page without the clause reads nothing");
+  const extraction = TABLE_EXTRACTIONS.followers.tables.arrivalLevel;
+  const anchor = extraction.values[0].findRe.replace(/\\s\*/g, " ");
+  assert.deepStrictEqual(extractTable(page([`Badger text: ${anchor} 4 th level, a heron can begin.`]), extraction), { level: 4 }, "the extraction reads the figure after its clause, past a suffix word");
+  assert.deepStrictEqual(extractTable(page(["Badger text: a heron can begin."]), extraction), {}, "a page without the clause reads nothing");
+  const platoonExtraction = TABLE_EXTRACTIONS.followers.tables.platoonSize;
+  const platoonAnchor = platoonExtraction.values[0].findRe.replace(/\\s\*/g, " ").replace(/\\\(/g, "(");
+  assert.deepStrictEqual(extractTable(page([`Badger text: ${platoonAnchor}20 mice) or a part of one, a heron rolls.`]), platoonExtraction), { troops: 20 }, "the platoon extraction reads the figure inside the bracket after its unit's name");
+  assert.deepStrictEqual(extractTable(page(["Badger text: a heron rolls once for every flock of mice."]), platoonExtraction), {}, "a page without the clause reads nothing");
 
   const savedAcks = globalThis.acksExtras;
   const savedGlobals = Object.fromEntries(["game", "ui", "foundry", "Roll", "ChatMessage"].map((k) => [k, globalThis[k]]));

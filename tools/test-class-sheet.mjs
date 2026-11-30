@@ -74,7 +74,7 @@ globalThis.foundry = {
 
 const { default: ClassSheet } = await import("../scripts/classes/class-sheet.mjs");
 const { default: ClassData } = await import("../scripts/classes/class-data.mjs");
-const { bindClass } = await import("../scripts/importer/cookbook.mjs");
+const { bindClass } = await import("../scripts/importer/importing.mjs");
 
 /* --- the template lines under test ------------------------------------------------------------ */
 

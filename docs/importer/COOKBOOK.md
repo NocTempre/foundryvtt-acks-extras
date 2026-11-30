@@ -6,7 +6,7 @@ Original design content (in-repo). The cookbook is the pipeline's **output
 artifact**: a versioned database (plain JSON) that any engine binding can
 consume. It contains **no engine vocabulary** (no Foundry types, no `system.*`
 paths, no UI concepts), **no prose**, and **no values read from a page** — only
-structure, pointers, and extraction assists. See `RECIPES.md` for the
+structure, pointers, and extraction assists. See `PIPELINE.md` for the
 pipeline that produces it and `BINDING-FOUNDRY.md` for the first consumer.
 
 Schema id: `"acks-cookbook/2"`. A binding declares which schema versions it
@@ -92,7 +92,7 @@ mechanically; every judgment already happened at compile time.
 | `grid` *(v2)* | `box`, `label: {x0,x1}`, `cols: [{key,x0,x1,pattern?,table?}]`, `transpose?`, `rowTol?`, `minCells?` | `{rows: [{key,label,cells}]}` | a printed TABLE read by authored geometry — the MM's "characteristics by rank/age/tier" pages. Rows cluster by y; the label span names each row (key = `slugLabel`, shared with the binding); each column span parses through the cell-pattern library (`raw`/`int`/`num`/`dice`/`dashNull`/`intDash`/`rollBand`, plus `glyphs` mapping PUA damage-marks through a shipped table). `transpose` reads a sideways table (properties as rows, options as columns): one output row per COLUMN, cells keyed by slugged property labels. Header rows caught in the band parse almost no cells and are dropped but stay claimed. Values materialize from the seat's page, like every stat. |
 
 | `heading` *(additive, 2026-09-17)* | `box` or `parts: [{box, page?, fixes?, glue?}]`, and one of `number`, `hash` | ok/mismatch, `found`, `title` | `expect` for a name the cookbook does not carry. The runs are joined WITH their fixes; a name the line broke is read in `parts`, a part marked `glue` continuing the word the part before it broke. The check is `number` (the heading's first token folds to exactly this key number, so `36.` never passes on `36U.`) or `hash` (`printKey` of the joined text, `scripts/importer/printed-name.mjs`). On a pass `title` carries the words as printed for the binding to name the document with; on a mismatch it is null and the entry stubs exactly as under `expect`. Nothing v1–v2 changed: an entry that ships its label still uses `expect`. |
-| `ocr` *(additive, 2026-11-13)* | `page`, `then`, `unread?` | what `then` returns | text printed inside a picture, which has no text layer: the page's corrected OCR lines (`pictures`, below) become text runs in the picture's source samples, and `then` — a `heading`, `text`, `value` or `grid` with no `page` of its own, never `expect` — runs over them through the executor's own ops, boxes read in those samples. `unread`, on a `value` only, lists dotted paths into the parse that are deleted after it runs; each is a miss `{field, unread}` with no `error`, echoed as `result.unread`, for a surface to say "not imported". A page with no recipe is a miss of the field. |
+| `ocr` *(additive, 2026-11-13)* | `page`, `then`, `unread?` | what `then` returns | text printed inside a picture, which has no text layer: the page's corrected OCR lines (`pictures`, below) become text runs in the picture's source samples, and `then` — a `heading`, `text`, `value` or `grid` with no `page` of its own, never `expect` — runs over them through the executor's own ops, boxes read in those samples. `unread`, on a `value` only, lists dotted paths into the parse that are deleted after it runs; each is a miss `{field, unread}` with no `error`, echoed as `result.unread`, for a surface to say "not imported". A page with no extraction is a miss of the field. |
 
 **A printed proper name is read, never shipped.** An adventure's own names are
 its expression, so an entry compiled from such a row carries a neutral `name`
@@ -161,10 +161,10 @@ Indexes are run-ordinals *within the instruction's box* (geometry-stable).
 
 ### `pictures`
 
-A book cookbook's top-level `pictures: { "<page>": {...} }` is the read recipe
+A book cookbook's top-level `pictures: { "<page>": {...} }` is the read extraction
 for the one picture on a page, compiled from a `kind.picture` row
 (`register/<book>/`, id `<book>.picture<page>`, named `Picture <page>`, the
-recipe in the row's `picture` block) and used by every `ocr` instruction on
+extraction in the row's `picture` block) and used by every `ocr` instruction on
 that page. An entry row that reads through it carries `ocr: {<field>: <then>}`
 in place of an anchor; `<then>` is the instruction's `then`, with `unread`
 beside it.
@@ -179,7 +179,7 @@ beside it.
 
 - **Reading.** `scripts/importer/picture-text.mjs` opens its own pinned copy of the
   PDF from the session document's bytes (`doc.getData()`), takes the raw samples
-  of the page's one painted picture of the recipe's `size` (an error when none or
+  of the page's one painted picture of the extraction's `size` (an error when none or
   several match; the size, not pdf.js's XObject name, because those names shift
   with the pages a document has evaluated before), scales them 2×, cuts each box padded by 4 source samples and reads it
   at its `psm` through `ocr.mjs`. A page is read once per document and its
@@ -203,8 +203,8 @@ beside it.
   misread stands, so `to` less its references equals it. A `find` holds the
   engine's misread of an ordinary word, at most two ordinary anchor words and
   shape classes, never a proper name or a figure.
-- **Checks.** `tools/importer/lint-register.mjs` holds the recipe's shape and
-  every `ocr`'s page; `tools/importer/compile-picture.mjs` checks the recipe
+- **Checks.** `tools/importer/lint-register.mjs` holds the extraction's shape and
+  every `ocr`'s page; `tools/importer/compile-picture.mjs` checks the extraction
   against the author's read, a LOCAL-ONLY file written by
   `tools/importer/ocr-author-read.mjs` under the path `OCR_READS` in
   `reference-lib.mjs` (boxes inside the samples, every `hits`, no match across a
@@ -213,7 +213,7 @@ beside it.
   `hits` on a live read and replays the entries (`VERIFY_NO_OCR=1` leaves both
   out).
 - **Authoring.** `tools/importer/ocr-kit.mjs` (never shipped; its header is the
-  usage) fits a recipe: box proposals from a whole read, an in-order score
+  usage) fits an extraction: box proposals from a whole read, an in-order score
   against the wiki oracle in both directions, per-correction fired/idle and
   `hits`, the stat lines' figures with their boxes, crops of the picture to
   check a figure by eye, and the pixel to page-point map of the placed picture
@@ -271,4 +271,4 @@ printed short form binds to the definition that owns it.
 The bound: an alias may only give another printed surface to an entry this
 module already ships. It never introduces a name for something the module does
 not ship, and never collides with another entry's name or alias —
-`lint-register` refuses both. Authoring rules are in [RECIPES.md](RECIPES.md).
+`lint-register` refuses both. Authoring rules are in [PIPELINE.md](PIPELINE.md).

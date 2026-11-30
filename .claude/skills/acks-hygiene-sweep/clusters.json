@@ -401,9 +401,9 @@
   {
    "id": "I1",
    "repo": "foundryvtt-acks-extras",
-   "label": "cookbook.mjs part 1 of 2",
+   "label": "importing.mjs part 1 of 2",
    "partial": {
-    "file": "scripts/importer/cookbook.mjs",
+    "file": "scripts/importer/importing.mjs",
     "startLine": 1,
     "endLine": 2600,
     "totalLines": 4932
@@ -412,9 +412,9 @@
   {
    "id": "I2",
    "repo": "foundryvtt-acks-extras",
-   "label": "cookbook.mjs part 2 of 2",
+   "label": "importing.mjs part 2 of 2",
    "partial": {
-    "file": "scripts/importer/cookbook.mjs",
+    "file": "scripts/importer/importing.mjs",
     "startLine": 2450,
     "endLine": 4932,
     "totalLines": 4932
@@ -432,10 +432,10 @@
   {
    "id": "I4",
    "repo": "foundryvtt-acks-extras",
-   "label": "table extraction + table recipes",
+   "label": "table reader + table extractions",
    "files": [
     "scripts/importer/table-extract.mjs",
-    "scripts/importer/table-recipes.mjs"
+    "scripts/importer/table-extractions.mjs"
    ]
   },
   {
@@ -457,7 +457,7 @@
    "files": [
     "scripts/importer/module.mjs",
     "scripts/importer/books.mjs",
-    "scripts/importer/recipes.mjs",
+    "scripts/importer/extractions.mjs",
     "scripts/importer/poc.mjs",
     "scripts/importer/getting-started.mjs",
     "scripts/importer/progress.mjs",
@@ -524,7 +524,7 @@
     "tools/importer/harvest-page.mjs",
     "tools/importer/harvest-index.mjs",
     "tools/importer/harvest-conversions.mjs",
-    "tools/importer/merge-recipes.mjs",
+    "tools/importer/merge-extractions.mjs",
     "tools/importer/promote-candidates.mjs",
     "tools/importer/seed-entries.mjs",
     "tools/importer/build-chefdb.mjs",

@@ -25,7 +25,7 @@
  * that holds no PDF, and a PDF page that is gone or unreachable refuses
  * nothing. A PDF page that answers at another size than the text was read from
  * refuses the book, whatever document this seat holds. The saved text also
- * holds the image placements of the pages a scene recipe names
+ * holds the image placements of the pages a scene extraction names
  * (`savedPlacements`) and each walled scene's traced walls (`savedWalls`), so a
  * rebuild whose pictures are cached opens no PDF. The raw OCR reads of the
  * pictures whose text the cookbook reads (`savedPictureReads`) are a second
@@ -650,7 +650,7 @@ export class BookHandle {
    * inputs, and the caller then traces from the PDF. Verifies the book first,
    * as a page read does, and rejects when it cannot be verified.
    * @param {string} id the scene's cookbook id
-   * @param {string} inputs `wallTraceInputs` of the recipe asking
+   * @param {string} inputs `wallTraceInputs` of the extraction asking
    * @returns {Promise<{walls: object[], digest: object}|null>}
    */
   async savedWalls(id, inputs) {
@@ -667,7 +667,7 @@ export class BookHandle {
    * tied to this seat's file: whichever seat made them, a seat with no PDF is
    * served.
    * @param {number} page
-   * @param {string} inputs `pictureReadInputs` of the recipe asking
+   * @param {string} inputs `pictureReadInputs` of the extraction asking
    * @returns {Promise<object[]|null>}
    */
   async savedPictureReads(page, inputs) {

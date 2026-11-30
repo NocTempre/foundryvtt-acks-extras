@@ -13,7 +13,7 @@ subsystem's cookbook pipeline, pages **{START}–{END}** of book `{BOOK}`. Work
 only in `C:\Proj\foundryvtt-acks-extras`.
 
 ## Read first (in this order)
-- `docs/importer/RECIPES.md` — the register/node model you are producing.
+- `docs/importer/PIPELINE.md` — the register/node model you are producing.
 - `docs/importer/COOKBOOK.md` — what the compiler emits from your rows (context only).
 - `register/_kinds/` — existing kind rows; `register/_refs/` — existing
   registers (reuse before you propose).

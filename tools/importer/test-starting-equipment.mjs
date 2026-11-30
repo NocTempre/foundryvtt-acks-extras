@@ -11,7 +11,7 @@
  * same punctuation, invented gear.
  */
 import assert from "node:assert";
-import { parseEquipment, nameForms, liftBookSpells, liftCompanions, buildPaths, readTrainingCells, classRepertoireFor, templateOption } from "../../scripts/importer/cookbook.mjs";
+import { parseEquipment, nameForms, liftBookSpells, liftCompanions, buildPaths, readTrainingCells, classRepertoireFor, templateOption } from "../../scripts/importer/importing.mjs";
 
 let pass = 0;
 const check = (label, cond) => { assert.ok(cond, label); pass++; };

@@ -2,11 +2,11 @@
  * DEV-ONLY (chef-side): harvest the ACKS II System Compatibility Guide's
  * conversion tables into `register/_refs/conversion.json`.
  *
- * The guide needs NO recipe and no lazy prose — it is understood once, offline,
+ * The guide needs NO extraction and no lazy prose — it is understood once, offline,
  * and only the CONCLUSION ships: a name -> name lookup with a status. That map
  * is what lets the pipeline understand an OGL/OSR term (or an older ACKS name)
  * well enough to redirect it at its ACKS II equivalent, even when a newer
- * monster/NPC recipe supersedes the original entry.
+ * monster/NPC extraction supersedes the original entry.
  *
  * Page shape: pairs of columns headed "OGL <category>" / "ACKS II <category>";
  * a page may carry two pairs side by side, and one pair may stack several

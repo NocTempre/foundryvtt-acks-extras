@@ -5,27 +5,27 @@
  * `cookbookUpdateAbilities` re-executes each ability definition against its
  * book. Reading a page is the expensive step (`getTextContent`), so both keep a
  * page cache for exactly as long as one call: a page is extracted once however
- * many recipes or definitions print on it, and is read afresh by the next call.
+ * many extractions or definitions print on it, and is read afresh by the next call.
  *
  * A read hold (`holdingReads`) goes further: inside one, an entry is executed once
  * however often it is read, by an import or a repair.
  *
  * The books here are invented: a page is one text run, counted when it is
- * extracted, and a table recipe is any shipped recipe whose anchor the invented
+ * extracted, and a table extraction is any shipped extraction whose anchor the invented
  * pages never print, so a locate scans the whole book. The world is the
  * bookless-import suite's shape.
  */
 import assert from "node:assert";
 import { libraryPackLabel } from "../../scripts/lib/library.mjs";
 import { pageItems } from "../../scripts/importer/extract.mjs";
-import { importTables, tableRecipeBooks } from "../../scripts/importer/tables-binding.mjs";
-import { TABLE_RECIPES } from "../../scripts/importer/table-recipes.mjs";
+import { importTables, tableExtractionBooks } from "../../scripts/importer/tables-binding.mjs";
+import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
 import { pdfGuess } from "../../scripts/importer/table-extract.mjs";
 import * as services from "../../scripts/lib/services.mjs";
-import { initCookbook, loadCookbook, cookbookEntry, cookbookCite, cookbookImportAbilities, cookbookUpdateAbilities } from "../../scripts/importer/cookbook.mjs";
-import { holdingReads, readForImport, repairFromEntry } from "../../scripts/importer/cookbook/read.mjs";
-import { abilityData } from "../../scripts/importer/cookbook/actor-import.mjs";
-import { laddersForEntry } from "../../scripts/importer/cookbook/classes.mjs";
+import { initCookbook, loadCookbook, cookbookEntry, cookbookCite, cookbookImportAbilities, cookbookUpdateAbilities } from "../../scripts/importer/importing.mjs";
+import { holdingReads, readForImport, repairFromEntry } from "../../scripts/importer/importing/read.mjs";
+import { abilityData } from "../../scripts/importer/importing/actor-import.mjs";
+import { laddersForEntry } from "../../scripts/importer/importing/classes.mjs";
 
 let pass = 0;
 const ok = (label, cond, detail = "") => {
@@ -76,23 +76,23 @@ const most = (doc) => Math.max(0, ...doc.reads.values());
   const imported = [];
   services.register("ruledata-import", { async importDoc(doc) { imported.push(doc.id); } });
 
-  // A ruledata document of several plain recipes in one book: each recipe's
+  // A ruledata document of several plain extractions in one book: each extraction's
   // locate scans every page of that book, and the invented pages print nothing
   // it looks for.
   const plain = (r) => !r.valueBlocks && !r.blocks && !r.subTables;
-  const docId = Object.keys(TABLE_RECIPES).find((id) => {
-    const recipes = Object.values(TABLE_RECIPES[id].tables);
-    return recipes.length >= 3 && recipes.every(plain) && new Set(recipes.map((r) => r.book)).size === 1;
+  const docId = Object.keys(TABLE_EXTRACTIONS).find((id) => {
+    const extractions = Object.values(TABLE_EXTRACTIONS[id].tables);
+    return extractions.length >= 3 && extractions.every(plain) && new Set(extractions.map((r) => r.book)).size === 1;
   });
-  ok("a ruledata document of several plain recipes in one book exists to drive", !!docId);
-  const book = Object.values(TABLE_RECIPES[docId].tables)[0].book;
-  // Long enough that every page a recipe's search radius reaches exists.
-  const PAGES = Math.max(...Object.values(TABLE_RECIPES[docId].tables).map((r) => pdfGuess(r) + (r.searchRadius ?? 12))) + 1;
+  ok("a ruledata document of several plain extractions in one book exists to drive", !!docId);
+  const book = Object.values(TABLE_EXTRACTIONS[docId].tables)[0].book;
+  // Long enough that every page an extraction's search radius reaches exists.
+  const PAGES = Math.max(...Object.values(TABLE_EXTRACTIONS[docId].tables).map((r) => pdfGuess(r) + (r.searchRadius ?? 12))) + 1;
 
   const bookDocs = new Map();
   const open = async () => {
     const sessions = new Map();
-    for (const b of tableRecipeBooks()) {
+    for (const b of tableExtractionBooks()) {
       const doc = countingBook(PAGES);
       await doc.settle();
       bookDocs.set(b, doc);
@@ -104,9 +104,9 @@ const most = (doc) => Math.max(0, ...doc.reads.values());
   const sessions = await open();
   const doc = bookDocs.get(book);
   const first = await importTables(sessions, { only: [docId] });
-  ok("a locate that finds nothing reports each recipe as not found", first.missingTables.length >= 3, `${first.missingTables.length}`);
+  ok("a locate that finds nothing reports each extraction as not found", first.missingTables.length >= 3, `${first.missingTables.length}`);
   ok("every page of the book was extracted", doc.reads.size === PAGES, `${doc.reads.size}`);
-  ok("each page was extracted once for the whole call, not once per recipe", most(doc) === 1 && total(doc) === PAGES, `max ${most(doc)}, total ${total(doc)}`);
+  ok("each page was extracted once for the whole call, not once per extraction", most(doc) === 1 && total(doc) === PAGES, `max ${most(doc)}, total ${total(doc)}`);
 
   doc.reads.clear();
   await importTables(sessions, { only: [docId] });
@@ -117,7 +117,7 @@ const most = (doc) => Math.max(0, ...doc.reads.values());
   doc.failOnce = 1;
   const failed = await importTables(sessions, { only: [docId] });
   ok("a failed read lands in the report", failed.missingTables.some((m) => /read failed/.test(m)), failed.missingTables.join("|"));
-  ok("and is retried by the next recipe, then cached", doc.reads.get(1) === 2 && doc.reads.get(2) === 1, `page 1 ${doc.reads.get(1)}, page 2 ${doc.reads.get(2)}`);
+  ok("and is retried by the next extraction, then cached", doc.reads.get(1) === 2 && doc.reads.get(2) === 1, `page 1 ${doc.reads.get(1)}, page 2 ${doc.reads.get(2)}`);
   ok("a document nothing was found for is never handed to the store", !imported.length, imported.join());
 }
 

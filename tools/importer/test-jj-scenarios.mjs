@@ -18,10 +18,10 @@ import { printKey } from "../../scripts/importer/printed-name.mjs";
 import { keySpacesOf, isKeyedPlace, keyedParentId, adventurePlaceId } from "../../scripts/importer/poi-binding.mjs";
 import { libraryPackLabel } from "../../scripts/lib/library.mjs";
 import { seedPictureRead, pictureReadFor, readBoxReads } from "../../scripts/importer/picture-text.mjs";
-import { data, lineOf, initCookbook } from "../../scripts/importer/cookbook/state.mjs";
-import { journalBound, cookbookImportPoiPlaces } from "../../scripts/importer/cookbook/adventure-places.mjs";
-import { rosterLinkRows } from "../../scripts/importer/cookbook/roster-links.mjs";
-import { cookbookSource } from "./cookbook-source.mjs";
+import { data, lineOf, initCookbook } from "../../scripts/importer/importing/state.mjs";
+import { journalBound, cookbookImportPoiPlaces } from "../../scripts/importer/importing/adventure-places.mjs";
+import { rosterLinkRows } from "../../scripts/importer/importing/roster-links.mjs";
+import { importingSource } from "./importing-source.mjs";
 import { scenarioProblems, rosterProblems } from "./scenario-rules.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -198,7 +198,7 @@ await t("every scenario row reads its heading and its text through its page's pi
     for (const f of Object.values(fields)) {
       assert.equal(f.op, "ocr", id);
       assert.equal(f.page, pages[0], id);
-      assert.ok(JJ.pictures[f.page], `${id}: p.${f.page} has a picture recipe`);
+      assert.ok(JJ.pictures[f.page], `${id}: p.${f.page} has a picture extraction`);
     }
     assert.equal(fields.name.then.op, "heading", id);
     assert.equal(fields.description.then.op, "text", id);
@@ -489,7 +489,7 @@ await t("a world copy answers no roster link: the row names the library's own cr
 });
 
 await t("the keyed roster takes its links after its stat lines, and the place files by its row's group", () => {
-  const src = cookbookSource();
+  const src = importingSource();
   const at = src.indexOf("async function keyedOccupantRows");
   const body = src.slice(at, src.indexOf("async function statLineCreature", at));
   assert.ok(at > 0 && body.indexOf("occupantsOf(node.fields)") < body.indexOf("rosterLinkRows(") && body.indexOf("rosterLinkRows(") < body.lastIndexOf("return rows;"));

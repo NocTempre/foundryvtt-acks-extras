@@ -1,6 +1,6 @@
 /**
  * Treasure-table assembly: the raw Judges Journal reads of the `treasure`
- * document (`table-recipes-treasure.mjs`) become the tables the Ruledata
+ * document (`table-extractions-treasure.mjs`) become the tables the Ruledata
  * Browser projects as RollTables. The raw tables keep the page's shape, two of
  * the special-treasure lists in two segments; this step joins the segments,
  * reads each row's band, and splits the treasure types' first cell into its
@@ -20,7 +20,7 @@ import { MODULE_ID } from "./constants.mjs";
 import * as services from "../lib/services.mjs";
 import { getLayer, PRIORITY } from "../lib/tables.mjs";
 import { assembledDoc } from "./produces.mjs";
-import { TYPE_LETTERS } from "./table-recipes-treasure.mjs";
+import { TYPE_LETTERS } from "./table-extractions-treasure.mjs";
 import { foldLabel, holdsKey, printKey } from "./printed-name.mjs";
 
 /** The registry document the treasure tables are read into. */

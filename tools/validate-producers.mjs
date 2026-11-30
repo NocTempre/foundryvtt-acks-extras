@@ -8,7 +8,7 @@
  * as "not yet imported", a state no import can change.
  *
  * Producers are read by importing the module that owns them:
- *  - `TABLE_RECIPES`: the raw tables an import reads off the page;
+ *  - `TABLE_EXTRACTIONS`: the raw tables an import reads off the page;
  *  - every module exporting `PRODUCES = { docId: { tableKey: source } }`: a
  *    binding's assembled tables, a registry's published ones, a sample's.
  *
@@ -244,8 +244,8 @@ const produce = (docId, keys) => {
 const errors = [];
 const notes = [];
 
-const { TABLE_RECIPES } = await import(pathToFileURL(path.join(SCRIPTS, "importer", "table-recipes.mjs")).href);
-for (const [docId, doc] of Object.entries(TABLE_RECIPES)) produce(docId, Object.keys(doc.tables ?? {}));
+const { TABLE_EXTRACTIONS } = await import(pathToFileURL(path.join(SCRIPTS, "importer", "table-extractions.mjs")).href);
+for (const [docId, doc] of Object.entries(TABLE_EXTRACTIONS)) produce(docId, Object.keys(doc.tables ?? {}));
 
 let producerModules = 0;
 for (const f of files) {
@@ -342,7 +342,7 @@ for (const [docId, keys] of [...reads].sort(([a], [b]) => a.localeCompare(b))) {
   const have = produced.get(docId);
   if (!have) {
     if (!waiverFor(docId)) {
-      errors.push(`${keys.get("") ?? [...keys.values()][0]} reads ruledata "${docId}", and nothing produces it — no recipe, no PRODUCES map`);
+      errors.push(`${keys.get("") ?? [...keys.values()][0]} reads ruledata "${docId}", and nothing produces it — no extraction, no PRODUCES map`);
     }
     continue;
   }
@@ -374,6 +374,6 @@ if (errors.length) {
 const nReads = [...reads.values()].reduce((n, keys) => n + keys.size, 0);
 console.log(
   `  ok: every ruledata read has a producer (${reads.size} document(s) read, ${nReads} read(s); `
-    + `${produced.size} document(s) produced by the recipes and ${producerModules} PRODUCES module(s); `
+    + `${produced.size} document(s) produced by the extractions and ${producerModules} PRODUCES module(s); `
     + `${waived.size} waived; ${computed} computed read(s) not checkable)`,
 );

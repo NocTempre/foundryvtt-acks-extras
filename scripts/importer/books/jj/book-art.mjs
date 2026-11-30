@@ -1,5 +1,5 @@
 /**
- * The Judges Journal's art recipe: the page regions an import renders as
+ * The Judges Journal's art extraction: the page regions an import renders as
  * treasure-card textures, exported as `bookArt` by this folder's `index.mjs`
  * and read by `book-art-binding.mjs`. A crop row names the PDF page and the
  * region in top-origin page points, never the image; its ordinal lies outside

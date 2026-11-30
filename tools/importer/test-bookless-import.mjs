@@ -26,7 +26,7 @@ import {
   cookbookImportAbilities,
   importedItemFor,
   forgetImportedIndex,
-} from "../../scripts/importer/cookbook.mjs";
+} from "../../scripts/importer/importing.mjs";
 
 let pass = 0;
 const ok = (label, cond, detail = "") => {
@@ -239,7 +239,7 @@ const CLOSED = /passed over — this world holds no text of their book and its P
 
 /* --- a character's spells: imported from an open book when the library holds none ------------- */
 {
-  const { importSpellsNamed } = await import("../../scripts/importer/cookbook/actor-import.mjs");
+  const { importSpellsNamed } = await import("../../scripts/importer/importing/actor-import.mjs");
   const { slug } = await import("../../scripts/lib/vocab.mjs");
   CONTENT.charspells = {
     schema: SCHEMA,
@@ -293,7 +293,7 @@ const CLOSED = /passed over — this world holds no text of their book and its P
 
   ok("nothing was announced to the user", notices.length === noticed, notices.slice(noticed).map((n) => n[1]).join(" | "));
 
-  const source = readFileSync(new URL("../../scripts/importer/cookbook/actor-import.mjs", import.meta.url), "utf8");
+  const source = readFileSync(new URL("../../scripts/importer/importing/actor-import.mjs", import.meta.url), "utf8");
   const character = source.slice(source.indexOf("async function importCharacter"), source.indexOf("export async function importAbility"));
   ok("a character's import reads its spells in before the sheet import places them",
     /importSpellsNamed\(spellNamesOf\(derived\), matchers\.matchSpell\)/.test(character) &&

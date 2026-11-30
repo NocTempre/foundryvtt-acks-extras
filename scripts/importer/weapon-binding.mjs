@@ -26,7 +26,7 @@ import { assembledDoc } from "./produces.mjs";
 import { firstSentence } from "./formation-binding.mjs";
 import { glyphTypes } from "./stats-map.mjs";
 
-/** The raw document the folios' windows are read into (`TABLE_RECIPES`). */
+/** The raw document the folios' windows are read into (`TABLE_EXTRACTIONS`). */
 export const WEAPON_PROSE_DOC_ID = "weaponProse";
 
 /** The engine document both halves agree on (`lib/weapons.mjs` `expectTables`). */

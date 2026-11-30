@@ -91,5 +91,5 @@ node id; it receives extract JSON and builds documents from it. The binding
 must treat executor stubs/misses as renderable states (citation alone), never
 errors. No binding code may re-derive content the executor didn't produce.
 
-*(To be expanded when the module runtime is rewired from the PoC recipes to the
+*(To be expanded when the module runtime is rewired from the PoC extractions to the
 cookbook. The PoC's enricher/audit/import flows are the prototypes.)*

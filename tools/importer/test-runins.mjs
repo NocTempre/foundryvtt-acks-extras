@@ -1,5 +1,5 @@
 /**
- * `take: "runins"` of a `proseValues` recipe: a window of running prose split
+ * `take: "runins"` of a `proseValues` extraction: a window of running prose split
  * into its run-in titled paragraphs, `[{label, text}]`, by the shape of a
  * title (Title Case, closed by a colon, at the start of a sentence).
  *

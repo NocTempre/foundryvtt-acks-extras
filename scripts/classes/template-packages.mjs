@@ -94,7 +94,7 @@ function wholeWordIn(candidateName, descriptor) {
  * tried (`nameVariants`), including its paren-stripped form.
  *
  * The importer applies the same rules when it resolves a printed descriptor
- * against the equipment menu (`parseEquipment` in `importer/cookbook/classes.mjs`);
+ * against the equipment menu (`parseEquipment` in `importer/importing/classes.mjs`);
  * the two must agree.
  */
 export function bestBaseMatch(name, candidates) {

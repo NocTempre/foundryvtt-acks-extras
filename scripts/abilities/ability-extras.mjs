@@ -61,7 +61,7 @@ export default class AbilityExtras extends foundry.abstract.DataModel {
       // generic scan, not yet read against the page. The sheet flags them and
       // the printed text governs until the cookbook entry is audited.
       unaudited: bool(),
-      // Which reader produced `effects`: "recipe" (a register recipe, read
+      // Which reader produced `effects`: "recipe" (a register extraction, read
       // against the page) or "scan" (the vocabulary scan), stamped by the
       // importer; blank on an item the importer did not write. Applied
       // modifiers from a scan are marked unverified on every surface that

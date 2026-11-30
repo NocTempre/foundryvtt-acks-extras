@@ -4,7 +4,7 @@
  * animals a book prices is the reader's, never ours.
  */
 import assert from "node:assert";
-import { trainingFromName, animalSpecies, mountableSpecies, loadsFromText, speedFromText } from "../../scripts/importer/cookbook.mjs";
+import { trainingFromName, animalSpecies, mountableSpecies, loadsFromText, speedFromText } from "../../scripts/importer/importing.mjs";
 
 let pass = 0;
 const check = (label, cond) => { assert.ok(cond, label); pass++; };

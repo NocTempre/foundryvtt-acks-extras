@@ -10,7 +10,7 @@
  *
  * The spec models the OFFER only. Resolving what is actually offered (walking
  * world documents) and recording what was picked belong to the consumer — the
- * spec is pure data so recipes can materialize it and Node tests can build it.
+ * spec is pure data so extractions can materialize it and Node tests can build it.
  */
 import { str, int, refList, choice } from "./fields.mjs";
 

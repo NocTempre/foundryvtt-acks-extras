@@ -12,7 +12,7 @@ Not built:
 
 - **The scan backlog.** 34 entries still carry a scan-read modifier on a field
   the sheet writes (43 rows: 13 save, 9 surprise, 8 initiative, 8 AC, 4 attack
-  throw, 1 damage). Each wants a register recipe that
+  throw, 1 damage). Each wants a register extraction that
   says whether the row is standing, gated or situational; until then it
   applies and reads "unverified". Deferred by the orchestrator's ruling of
   2026-11-04, since those rows apply and are marked. Recount with the shipping

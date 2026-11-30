@@ -10,7 +10,7 @@
  * offline reads the real page (docs/importer/DECISIONS.md, 2026-10-09, "A
  * monster grid binds its cells by their centres").
  *
- * Reads every `encounters` grid recipe — the territory and rarity throws,
+ * Reads every `encounters` grid extraction — the territory and rarity throws,
  * the two civilized grids, the eighteen monster sub-tables — and fails on:
  *   - a declared row the page did not yield, or an empty cell;
  *   - a name cell carrying a stranded single letter at either end (a
@@ -20,7 +20,7 @@
  *     with no gap and no overlap.
  *
  * Requires the LOCAL reference PDFs, so it SKIPS (exit 0) where they are
- * absent — CI included. Output names recipe keys, bands and columns, never
+ * absent — CI included. Output names extraction keys, bands and columns, never
  * a cell's text.
  *
  * Usage: node tools/importer/check-encounter-grids.mjs   (also via `npm run validate`)
@@ -28,7 +28,7 @@
 import fs from "node:fs";
 import { openBook, pageItems } from "../../scripts/importer/extract.mjs";
 import { findPage, extractTable } from "../../scripts/importer/table-extract.mjs";
-import { TABLE_RECIPES } from "../../scripts/importer/table-recipes.mjs";
+import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
 import { MONSTER_RAW_KEYS, assembleEncounterTables, repairName } from "../../scripts/importer/encounters-binding.mjs";
 import { FILES, referenceComplete } from "./reference-lib.mjs";
 
@@ -53,20 +53,20 @@ async function bookFor(id) {
   return books.get(id);
 }
 
-/** Read one recipe off the book; null (and a fault) when no page answers. */
+/** Read one extraction off the book; null (and a fault) when no page answers. */
 async function readGrid(key) {
-  const recipe = TABLE_RECIPES.encounters.tables[key];
-  if (!recipe) {
-    fail(key, "no such recipe");
+  const extraction = TABLE_EXTRACTIONS.encounters.tables[key];
+  if (!extraction) {
+    fail(key, "no such extraction");
     return null;
   }
-  const { doc: pdf } = await bookFor(recipe.book);
-  const found = await findPage(recipe, pdf.numPages, (p) => pageItems(pdf, p));
+  const { doc: pdf } = await bookFor(extraction.book);
+  const found = await findPage(extraction, pdf.numPages, (p) => pageItems(pdf, p));
   if (!found) {
-    fail(key, "no page answers the recipe's locate");
+    fail(key, "no page answers the extraction's locate");
     return null;
   }
-  return extractTable(found.items, recipe);
+  return extractTable(found.items, extraction);
 }
 
 /** A band list against its die: null when it tiles, else what is wrong. */

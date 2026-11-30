@@ -5,7 +5,7 @@
  * factor cells and band spreads, prose windows around each printed figure;
  * this step turns them into the wind rows `seaSpeeds` brackets on, the
  * navigation and hazard targets and bonuses, each hazard's dice and rates, and
- * the hull damage shares — judgments the recipes must not make and the reader
+ * the hull damage shares — judgments the extractions must not make and the reader
  * must not repeat. No value ships.
  */
 import { MODULE_ID } from "./constants.mjs";

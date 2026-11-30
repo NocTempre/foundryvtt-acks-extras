@@ -92,7 +92,7 @@ export function parseTerrainList(text) {
 /**
  * The ladder's rows, bracketed.
  *
- * The recipe reads each row's label as a `milesBand` — `{min, max}` with a null
+ * The extraction reads each row's label as a `milesBand` — `{min, max}` with a null
  * max on the open top row — so the bounds ride the row and this only has to
  * pair them with their target and put them in order.
  */
