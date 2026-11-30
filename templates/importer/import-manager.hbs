@@ -107,16 +107,21 @@
     <p class="notes">{{localize "ACKS-IMPORTER.manager.adventureNone"}}</p>
     {{/if}}
   </section>
+  {{/if}}
 
   <section class="tab {{tabs.tools.cssClass}}" data-group="primary" data-tab="tools">
     <p class="notes">{{localize "ACKS-IMPORTER.manager.toolsIntro"}}</p>
     <div class="acks-extras-importer-manager-tools">
+      {{#if isGM}}
       <button type="button" data-action="entries" {{disabled busy}}>{{localize "ACKS-IMPORTER.manager.toolEntries"}}</button>
+      {{/if}}
       <button type="button" data-action="audit" {{disabled busy}}>{{localize "ACKS-IMPORTER.manager.toolAudit"}}</button>
+      {{#if isGM}}
       <button type="button" data-action="repair" {{disabled busy}}>{{localize "ACKS-IMPORTER.manager.toolRepair"}}</button>
       <button type="button" data-action="merchandise" {{disabled busy}}>{{localize "ACKS-IMPORTER.gs.merchGo"}}</button>
       <button type="button" data-action="clearUnused" {{disabled busy}} data-tooltip="ACKS-IMPORTER.manager.toolClearUnusedTip">{{localize "ACKS-IMPORTER.manager.toolClearUnused"}}</button>
       <button type="button" class="acks-extras-importer-manager-danger" data-action="removeAll" {{disabled busy}}>{{localize "ACKS-IMPORTER.manager.toolRemove"}}</button>
+      {{/if}}
     </div>
     {{#if tokenArt.length}}
     <p class="notes">{{localize "ACKS-IMPORTER.manager.tokenArt.intro"}}</p>
@@ -137,5 +142,4 @@
       <button type="button" data-action="refresh" {{disabled busy}}><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> {{localize "ACKS-IMPORTER.manager.refresh"}}</button>
     </div>
   </section>
-  {{/if}}
 </div>

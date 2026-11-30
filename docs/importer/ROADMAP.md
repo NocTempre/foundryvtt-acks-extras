@@ -960,9 +960,6 @@ The owner deferred this on 2026-11-19: "Defer, the MM imports already partially 
   Remove is the Judge's (DECISIONS 2026-11-19, "The Books tab shows a staged book's saved text…"). The owner
   selected reversing it on 2026-11-25 ([../DECISIONS.md](../DECISIONS.md), 2026-11-26). No player owns a
   shelf journal, so ownership changes nothing on a default world. 7 role reads.
-- **Read-only diagnostics.** Manage imports → Tools tab → Audit, and `cookbookDebug`, refuse every seat that
-  is not a Judge's though they write nothing. The writing tabs keep Foundry's own tests (Create Actors, the
-  pack's ownership). 9 role reads.
 
 ## Adventure maps taken out on demand: what is not built
 

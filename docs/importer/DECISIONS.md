@@ -3598,3 +3598,9 @@ character is made again under its id).
 
 **Cost.** A class the library does not hold (several of AX3's) leaves the
 character classless with the printed name in its "as printed" block.
+
+## 2026-11-29 — The audit and the debug popout are any seat's reads
+
+Qualifies "The Books window is a tab of the import manager" (2026-11-04, 25 days old): its clause that a seat that is not a GM sees the Books tab alone. **Basis:** the owner's 2026-11-25 selection and the 2026-11-26 standing rule ([../DECISIONS.md](../DECISIONS.md), "Tools follow Foundry's permissions"), which that entry did not know.
+
+**Ruled.** `cookbookAudit` and `cookbookDebug` carry no role test: each executes recipes against `ctx.sessionDocs`, the seat's own open books, and writes nothing. The manager draws every seat the Tools tab with Audit and Refresh; every other tool, and every other tab, stays a Judge's (they create documents, whose roles core tests itself). Reached at Settings tab → Game Settings → ACKS II — Extras → Manage imports → Tools tab → Audit.

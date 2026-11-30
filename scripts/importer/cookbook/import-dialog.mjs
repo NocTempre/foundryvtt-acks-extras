@@ -35,7 +35,7 @@ export const lastAudit = () => {
 
 /**
  * PARSE every recipe against the connected books and report which ones fail,
- * writing nothing; GM only. Each entry is executed independently: one failure
+ * writing nothing, for any seat (it reads the seat's own open books). Each entry is executed independently: one failure
  * never stops the pass. `ok: false` is the recipe's own name-anchor check
  * failing; `misses` names the fields that threw underneath. The pass shares one
  * page cache per book. See docs/importer/DECISIONS.md, "The audit: a recipe
@@ -49,7 +49,6 @@ export const lastAudit = () => {
  * @returns {Promise<{rows: object[], summary: object}>} every row, and the tally
  */
 export async function cookbookAudit({ ids = null, books = null, kinds = null, art = false } = {}) {
-  if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only.`);
   const wanted = ids ? new Set(ids) : null;
   const entries = [];
   for (const source of [data.books, data.content]) {
@@ -149,12 +148,11 @@ export async function cookbookAudit({ ids = null, books = null, kinds = null, ar
 /* -------------------------------------------- */
 
 /**
- * GM inspection popout: execute one cookbook entry against the connected book
- * and show the raw extract JSON the binder receives. Session memory only.
+ * Inspection popout, for any seat: execute one cookbook entry against the
+ * seat's connected book and show the raw extract JSON the binder receives.
+ * Writes nothing; session memory only.
  */
 export async function cookbookDebug(entryId) {
-  if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only.`);
-
   if (!entryId) {
     const openBooks = [...data.books.keys()].filter((b) => ctx.sessionDocs.has(b));
     if (!openBooks.length) return ui.notifications.warn(`${MODULE_ID} | connect a cookbook book first (PoC 2 / unlock).`);

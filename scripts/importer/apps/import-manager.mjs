@@ -16,8 +16,9 @@
  * every press hands off to a run that already exists and asks its own
  * questions. One window per seat, however it was opened.
  *
- * Books is the only tab a seat that is not a GM sees: connecting a book is a
- * per-seat act, and the other four write the world.
+ * Books is the tab a seat that is not a GM sees, and Tools with the audit and
+ * Refresh alone: connecting a book is a per-seat act and the audit only reads
+ * the seat's own open books, while every other control writes the world.
  */
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { openClearUnused } from "./clear-unused-app.mjs";
@@ -136,8 +137,8 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
       options: (g.options ?? []).map((o) => ({ ...o, selected: o.value === pick })),
     }));
     const adventures = ready && isGM ? (await api.adventureShelf()).map((row) => this.#adventureRow(row)) : [];
-    // A seat that is not a GM sees the Books tab alone.
-    const tabs = Object.fromEntries(Object.entries(this._prepareTabs("primary")).filter(([id]) => isGM || id === "books"));
+    // A seat that is not a GM sees the Books tab and the Tools tab's read-only controls.
+    const tabs = Object.fromEntries(Object.entries(this._prepareTabs("primary")).filter(([id]) => isGM || id === "books" || id === "tools"));
     this.#panel = ready && host.booksPanel ? await host.booksPanel(this.#booksOpts) : null;
     this.#booksOpts = { firstRun: false, notice: "" };
     // Overhead token art: one Apply per installed package offering it, Restore while any monster carries the mark.
@@ -223,10 +224,10 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
     if (instance === this) instance = null;
   }
 
-  /** Run `fn` as the window's one job at a time, saying what runs, then redraw. */
-  async #run(label, fn) {
+  /** Run `fn` as the window's one job at a time, saying what runs, then redraw. A seat that is not a GM runs it only with `anySeat` (a read). */
+  async #run(label, fn, { anySeat = false } = {}) {
     if (this.#busy) return;
-    if (!game.user?.isGM) return ui.notifications.warn(notice("manager.gmOnly"));
+    if (!anySeat && !game.user?.isGM) return ui.notifications.warn(notice("manager.gmOnly"));
     if (!host?.api) return ui.notifications.warn(notice("manager.notReady"));
     // The running line adds its own ellipsis, so one a step label carries is dropped.
     this.#busy = loc("manager.running", { what: String(label).replace(/\s*(…|\.{3})\s*$/u, "") });
@@ -312,6 +313,8 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
     const api = host.api;
     const tool = target.dataset.action;
     const label = target.textContent.trim();
+    // The audit parses the seat's own open books and writes nothing; every other tool writes the world.
+    if (tool === "audit") return this.#run(label, () => api.cookbookAudit(), { anySeat: true });
     if (!game.user?.isGM) return ui.notifications.warn(notice("manager.gmOnly"));
     if (tool === "repair") {
       // The repair window's importer checks, every check where it has none.
@@ -322,7 +325,7 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
       return lib.repair.open({ only: ids.length ? ids : null, scan: true });
     }
     if (tool === "merchandise") return this.#run(label, () => host.merchandise?.());
-    const run = { entries: api.cookbookReimportEntries, audit: api.cookbookAudit, removeAll: api.cookbookRemoveImports }[tool];
+    const run = { entries: api.cookbookReimportEntries, removeAll: api.cookbookRemoveImports }[tool];
     if (run) await this.#run(label, () => run());
   }
 }
@@ -345,8 +348,9 @@ export class ImportManagerMenu extends ImportManagerApp {
 }
 
 /**
- * Open the import manager, on `tab` when given. Any seat may open it, and a
- * seat that is not a GM is always on the Books tab, the only one it has. A
+ * Open the import manager, on `tab` when given. Any seat may open it; a seat
+ * that is not a GM is on the Books tab unless it asks for Tools, the only two
+ * it has. A
  * second call raises the open window instead of making another. `firstRun`
  * and `notice` are the Books tab's (`booksPanel`).
  * @param {{tab?: string|null, firstRun?: boolean, notice?: string}} [opts]
@@ -357,7 +361,7 @@ export function openImportManager({ tab = null, firstRun = false, notice = "" } 
   if (!instance) instance = new ImportManagerApp();
   const app = instance;
   app.queueBooks({ firstRun, notice });
-  const on = game.user?.isGM ? tab : "books";
+  const on = game.user?.isGM || tab === "tools" ? tab : "books";
   Promise.resolve(app.render(true)).then(() => {
     app.bringToFront();
     if (on) app.changeTab(on, "primary");
