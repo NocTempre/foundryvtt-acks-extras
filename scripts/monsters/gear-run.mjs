@@ -21,12 +21,7 @@
 import { MODULE_ID } from "./constants.mjs";
 import { matchKinds } from "../lib/actor-read.mjs";
 import { MONSTER_TYPES } from "./config.mjs";
-
-/**
- * The picture a minted gear item wears: a core banner icon, by path. The generic minted-item
- * picture reads as no picture to the token HUD, which then draws core's plain aura glyph for the run.
- */
-export const GEAR_RUN_IMG = "icons/sundries/flags/banner-standard-blue.webp";
+import { DEFAULT_IMG } from "../importer/constants.mjs";
 
 /** The registry figure keys each shape is built from; a row holding them is that shape. */
 const FIGURE = Object.freeze({
@@ -68,7 +63,7 @@ function itemData(row, kind, rowData, activation = { kind, state: { active: fals
   return {
     name: row.label,
     type: "item",
-    img: GEAR_RUN_IMG,
+    img: DEFAULT_IMG.ITEM,
     system: { description: "", subtype: "item", quantity: 1, cost: 0, weight: 0, weight6: 0 },
     flags: {
       [MODULE_ID]: {
