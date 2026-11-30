@@ -315,7 +315,8 @@
   gap: 0.25rem;
 }
 /* A chip that opens a creature: a button drawn as the tag beside it, at the tag's own size. */
-.acks-extras-gen-chip {
+.acks-lib-group-sheet button.acks-extras-gen-chip,
+.acks-extras-org-card button.acks-extras-gen-chip {
   width: auto;
   height: auto;
   margin: 0;

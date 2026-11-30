@@ -1017,8 +1017,9 @@ let stackRowControlFn = null;
 /**
  * Register the one function that tells the group sheet what a stack's row carries
  * beside its own actions. `fn(group, stack)` answers an array of controls, or null
- * for none; a control is `{key, line, lineTip, label, tip, icon, variant, disabled,
- * gate, press}`: `line` is the words the row reads (with `lineTip` as its tooltip),
+ * for none; a control is `{key, line, lineTip, img, label, tip, icon, variant, disabled,
+ * gate, press}`: `line` is the words the row reads (with `lineTip` as its tooltip, and `img`, where given, a
+ * picture drawn before it),
  * `label`, `tip` and `icon` (a Font Awesome class) the button (a blank `label`
  * draws the line alone), `disabled` a button held off, `gate` `"owner"` for a
  * control that sends no body out, and `press` the async

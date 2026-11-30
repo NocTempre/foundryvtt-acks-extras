@@ -1180,12 +1180,11 @@ an individual. The beastman/warband/village tool is separate." Nothing here touc
   figure was thrown beside and may not be the page of the speech or mount row itself; `gen` records no other.
 - **Any seat that sees the row sees the chips**; no role is read.
 - **The picture of a carried gear row.** A group row's carry line (the one that reads "{n} carry {item}") now draws
-  its item's picture, and core's item bag (`icons/svg/item-bag.svg`, by path) where the item has none or wears
-  the one the importer mints with. The minted item's `img` and the Token HUD's aura fallback
+  the item's picture, which is core's item bag (`icons/svg/item-bag.svg`, by path) wherever the item has none or
+  wears the one the importer mints with: every gear item the importer mints today. The minted item's `img` and the Token HUD's aura fallback
   (lib 2026-11-25) are untouched.
-- **Not built: pairing a mount at deploy.** A recall gathers by the roster's token, so a mount token placed
-  beside its rider would stay on the scene when the rider is recalled; where it stands under the callers' own
-  layouts is a design question too. Options: (1) the mount token is removed with its rider at recall, named by a
-  flag on it; (2) the mount becomes a roster record of the stack; (3) it is left on the scene. The row stays in the ROADMAP.
+- **Not built: pairing a mount at deploy**, for the open question in the ROADMAP row. Options put: (1) the mount
+  token is removed with its rider at recall, named by a flag on it; (2) the mount becomes a roster record of the
+  stack; (3) it is left on the scene.
 - *Example:* a stack rolled with 5 speakers and a mount the library holds draws "Speakers 5" and "Mount: <creature>"
   beside its count, and the second opens the creature's sheet.
