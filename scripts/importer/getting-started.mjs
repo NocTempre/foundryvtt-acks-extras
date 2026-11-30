@@ -11,6 +11,7 @@ import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
 import { acksExtras } from "../namespace.mjs";
 import { progressBar } from "./progress.mjs";
 import { holdingLive } from "./book-handle.mjs";
+import { importCommunityClasses } from "./importing/post-classes-run.mjs";
 
 /** The client setting key holding whether this seat dismissed the first-run band. */
 export const SETTING_DISMISSED = "gettingStartedDismissed";
@@ -112,6 +113,8 @@ export const GM_STEPS = [
   // against the classes, so they follow both; they also reach classes a world
   // already holds, which importClasses skips.
   ["stepTemplatePackages", (api) => api.importTemplatePackages()],
+  // The community posts' classes stand on the races the tables apply wrote and on the stored ACKS I classes they sit beside.
+  ["stepCommunityClasses", (_api, o) => importCommunityClasses({ quiet: !!o?.quiet })],
   // Inside the chain the Judge's click on Import Everything is the consent; run alone, the step asks.
   ["stepMonsters", (api, o) => api.cookbookImportMonsters({ confirmed: !!o?.run })],
   ["stepCompanions", (api) => api.cookbookFillCompanions()],

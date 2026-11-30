@@ -546,7 +546,7 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
   check("the book art follows the magic items and precedes the maps",
     chain.indexOf("stepBookArt") === chain.indexOf("stepMagicItems") + 1 && chain.indexOf("stepScenes") === chain.indexOf("stepBookArt") + 1);
   check("the book art step calls the book art run alone", recorded.stepBookArt.join() === "cookbookImportBookArt");
-  check("the chain has twenty-four steps", chain.length === 24);
+  check("the chain has twenty-five steps", chain.length === 25);
   check("run alone, the apply step reads and applies in one call", recorded.stepTablesApply.join() === "cookbookImportTables");
 }
 
@@ -1254,7 +1254,7 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
     return out;
   };
   const handed = [...lastArgs(source2), ...lastArgs(language)];
-  same("nine writers call repairWrite", handed.length, 9);
+  same("ten writers call repairWrite", handed.length, 10);
   same("each hands on the tally it was given (a creature's refill names force only where no decision is carried)",
     handed.filter((a) => !["repair", "tally"].includes(a)), []);
   check("a creature's refill and its leader template are written under one tally, force only where no decision is carried",

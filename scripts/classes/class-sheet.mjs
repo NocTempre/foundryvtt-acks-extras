@@ -127,6 +127,8 @@ export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) 
           label: game.i18n.localize(cookbook.edition === "acks1" ? `${LANG_PREFIX}.sheet.siblingAcks2` : `${LANG_PREFIX}.sheet.siblingAcks1`),
         }
       : null;
+    // A class imported from a web post names its author and links the post.
+    context.credit = cookbook?.url ? { name: cookbook.cite || cookbook.credit || cookbook.url, url: cookbook.url } : null;
     // The cap field says where its figure came from; a class with no cap
     // leaves the field blank and its tooltip is the class's page reference
     // alone. A builder class's figure is Derive's unless a hand typed over it,

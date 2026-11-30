@@ -60,32 +60,35 @@ const escapeAttr = (value) => escapeText(value).replace(/"/g, "&quot;");
  * @param {string} [options.id] entry id stamped on the wrapper
  * @param {string} [options.book] register book id the text was read from
  * @param {number} [options.page] PDF page it was read from — with `book`, the reference becomes a link
+ * @param {string} [options.url] the address of text read from the web and not from a shelved book: the reference becomes an ordinary external link that no book-cite handler takes
  * @returns {string} HTML for a description field, or "" when there is neither
  */
-export function bookText(paragraphs, cite, { id = "", book = "", page = null } = {}) {
+export function bookText(paragraphs, cite, { id = "", book = "", page = null, url = "" } = {}) {
   const body = (paragraphs ?? [])
     .map((text) => String(text ?? "").trim())
     .filter(Boolean)
     .map((text) => `<p>${escapeText(text)}</p>`)
     .join("");
-  const tail = citeLine(cite, book, page);
+  const tail = citeLine(cite, book, page, url);
   if (!body && !tail) return "";
   return `<div class="${BOOK_TEXT_CLASS}" data-acks-entry="${escapeAttr(id)}">${body}${tail}</div>`;
 }
 
 /**
  * The closing line. With a book and a PDF page it is a link that opens the
- * shelved book there; without them it is the plain reference, which reads the
- * same words either way.
+ * shelved book there; with a web address it is an external link to it; without
+ * either it is the plain reference, which reads the same words each way.
  */
-function citeLine(cite, book, page) {
+function citeLine(cite, book, page, url = "") {
   const reference = String(cite ?? "").trim();
   if (!reference) return "";
   const n = Number(page);
   const inner =
     book && Number.isInteger(n) && n > 0
       ? `<a class="${CITE_LINK_CLASS}" href="#" data-book="${escapeAttr(book)}" data-page="${n}">${escapeText(reference)}</a>`
-      : escapeText(reference);
+      : url
+        ? `<a href="${escapeAttr(url)}" target="_blank" rel="noopener noreferrer">${escapeText(reference)}</a>`
+        : escapeText(reference);
   return `<p class="${CITE_CLASS}">${inner}</p>`;
 }
 

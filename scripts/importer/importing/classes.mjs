@@ -1333,7 +1333,7 @@ function readsTraining(training, text, id) {
  * weapon, armour and style proficiency together; `training-logic.mjs` builds
  * the changes, so what the importer writes is what the class sheet edits.
  */
-function trainingEffect(entry, training) {
+export function trainingEffect(entry, training) {
   return {
     name: game.i18n?.format
       ? game.i18n.format(`${LANG_PREFIX}.ui.classTraining`, { class: entry.name })

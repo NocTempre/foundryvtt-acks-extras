@@ -3865,3 +3865,13 @@ The owner: "Just for fun, add the other acks-ii Arbrethil classes. ... Use the s
 - *How they arrive.* The owner: "User popup intercepted with a script to save the raw html?", and, once it was shown to work, "disregard instructions to investigate further if it looks like my idea will work". The blog sends no CORS header and a page cannot read another site's popup, so Fetch opens the blog and a bookmark the Judge dragged once hands its posts' own data back; with no opener (the desktop app) it saves one file, which Load saved file reads, as it reads a post's raw data page saved from the browser. `POST_SOURCE` (`scripts/importer/arb/fetch.mjs`) stays empty, the hook for a relay.
 
 **Supersedes in part:** "The class-conversion guide is a link, not a book". **New evidence:** the owner's sentences above, which came after it.
+
+## 2026-11-30 — A community class is built by the class builder from its post's records, and a table row the world lacks holds it back
+
+The owner: "Both are materialized, just setting on which is used for ax modules etc"; "Credited, linked, and imported with the same IP protections". The conversions' classes land in the Arbrethil folder of the Classes shelf (`importing/post-classes.mjs`, written by `post-classes-run.mjs`).
+
+- *Stated figures stand.* The allocation goes through `derivePlan`. The post's experience stands through `builder.xpAdjustment` and its level cap through the cap table; each stated figure is compared with the derived one and the difference is counted.
+- *Letters.* A magic letter names a magic type by a fixed row (`build-terms.mjs`). A race letter names the one race whose key is the letters or whose name or first-rung label opens with them; none or two is no answer.
+- *Held back, not guessed.* A class whose allocation needs a row the world's tables lack (a magic type, a race rung, a cost) is not written and is named. The row imported, it builds without more code.
+- *A reference that omits `racialPowers` is no race.* Racial value -1, no race link, no racial traits; it keeps the source's stated experience and cap and takes its sibling's name.
+- *Open reads.* An open read in a key-attribute or requirement line leaves that field blank and is kept in `builder.notes` as printed.
