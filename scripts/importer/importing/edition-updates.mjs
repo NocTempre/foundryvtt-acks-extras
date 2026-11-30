@@ -16,6 +16,14 @@
  * class that already holds a level-1 award with that note is stepped over, so a
  * second run adds none. A class repair rewrites a class's awards whole, so this
  * runs after it; an award a Judge removed is added again by the next run. Documents of the community edition are never touched.
+ *
+ * The Custom Power Index's records (`books/jj/power-index.mjs`) name, for each
+ * power, the classes that hold it. A class they name that holds no award for
+ * the power gets one appended, in the Index's order, at level 0 with the note
+ * "level unresolved" (visible on the sheet, never granted); the power an entry
+ * says is removed carries a note saying so on the class's award for it, the
+ * one just appended included. A class that holds an award for the power, fixed
+ * by the same ability or the same printed name, is stepped over.
  */
 import { MODULE_ID } from "../constants.mjs";
 import { CLASS_TYPE } from "../../classes/constants.mjs";
@@ -89,6 +97,71 @@ export function planEditionUpdates({ records, classes, resolve }) {
   return { patches: [...changed].map((id) => ({ id, awards: awards.get(id) })), present };
 }
 
+/** The note an award carries while its level is not read, the form the class build uses. */
+const LEVEL_UNRESOLVED = "level unresolved";
+
+/** What an award's note says of a power the Index calls removed; its presence is the mark that the note is written. */
+const REMOVED_NOTE = "removed in ACKS II";
+
+/**
+ * The Index entries of a list of staging records, each `{id, note, power, keys, removed}`:
+ * `keys` the `printKey` of each class named, `removed` whether the entry carries
+ * a removal statement. Entries that name no power or no class are left out.
+ */
+function indexEntriesOf(records) {
+  const byId = new Map();
+  for (const r of Array.isArray(records) ? records : []) {
+    if (r?.field !== "power" && r?.field !== "class" && r?.field !== "removed") continue;
+    const id = `${r.source}.${r.entry}`;
+    if (!byId.has(id)) byId.set(id, { id, note: String(r.in ?? ""), power: "", keys: [], removed: false });
+    const e = byId.get(id);
+    if (r.field === "power" && typeof r.value === "string") e.power = r.value;
+    else if (r.field === "class" && Array.isArray(r.value)) e.keys = r.value.map(printKey).filter(Boolean);
+    else if (r.field === "removed" && r.value) e.removed = true;
+  }
+  return [...byId.values()].filter((e) => e.power && e.keys.length);
+}
+
+/**
+ * The awards each class document is to hold once the Custom Power Index's
+ * entries are applied, as plain data: no document is read or written here.
+ *
+ * @param {object} o
+ * @param {object[]} o.records the staging records
+ * @param {{id: string, key: string, awards: object[]}[]} o.classes the stored ACKS I classes, as `planEditionUpdates` takes them
+ * @param {(name: string) => string} o.resolve an ability name to its ref, blank where the world names none
+ * @returns {{patches: {id: string, awards: object[]}[], added: number, noted: number, held: number}} the classes to rewrite with their whole awards, the awards appended, the removal notes written, and the awards a class already held with nothing to write
+ */
+export function planPowerIndex({ records, classes, resolve }) {
+  const awards = new Map(classes.map((c) => [c.id, c.awards.map((a) => ({ ...a }))]));
+  const changed = new Set();
+  let added = 0;
+  let noted = 0;
+  let held = 0;
+  for (const entry of indexEntriesOf(records)) {
+    const ref = resolve(entry.power);
+    const key = printKey(entry.power);
+    for (const c of classes.filter((x) => entry.keys.includes(x.key))) {
+      const list = awards.get(c.id);
+      let award = list.find((a) => a.kind === "fixed" && ((ref && a.ref === ref) || (a.name && printKey(a.name) === key)));
+      const made = !award;
+      if (made) {
+        // Appended: an award is known by its place in the list, and a held character has answered by it.
+        award = { atLevel: 0, kind: "fixed", ref, name: ref ? "" : entry.power, note: LEVEL_UNRESOLVED };
+        list.push(award);
+        added++;
+        changed.add(c.id);
+      }
+      if (entry.removed && !String(award.note ?? "").includes(REMOVED_NOTE)) {
+        award.note = [award.note, `${REMOVED_NOTE} (${entry.note})`].filter(Boolean).join("; ");
+        noted++;
+        changed.add(c.id);
+      } else if (!made) held++;
+    }
+  }
+  return { patches: [...changed].map((id) => ({ id, awards: awards.get(id) })), added, noted, held };
+}
+
 /** A class document's printed name: its name less the edition's tail. */
 function printedName(item) {
   const tail = editionName("", UPDATED_EDITION).trimEnd();
@@ -101,14 +174,19 @@ function printedName(item) {
  * `printKey` of its printed name.
  *
  * @param {object[]} records the staging records
- * @returns {Promise<{updated: number, present: number, matched: number}>} the documents written, the awards already held, and the stored ACKS I classes there were to match
+ * @returns {Promise<{updated: number, present: number, matched: number, added: number, noted: number}>} the documents written, the awards already held, the stored ACKS I classes there were to match, and the Index's awards appended and removal notes written
  */
 export async function applyEditionUpdates(records) {
   const index = abilitySurfaceIndex();
   const resolve = (name) => (index.byKey.get(slug(name)) ?? index.byPrintKey.get(printKey(name)))?.ref ?? "";
   const items = (await importedDocs("Item")).filter((i) => i.type === CLASS_TYPE && i.flags?.[MODULE_ID]?.cookbook?.edition === UPDATED_EDITION);
   const classes = items.map((i) => ({ id: i.uuid, key: printKey(printedName(i)), awards: foundry.utils.deepClone(i.toObject().system.awards ?? []) }));
-  const { patches, present } = planEditionUpdates({ records, classes, resolve });
-  for (const patch of patches) await items.find((i) => i.uuid === patch.id).update({ "system.awards": patch.awards });
-  return { updated: patches.length, present, matched: classes.length };
+  const first = planEditionUpdates({ records, classes, resolve });
+  // The Index's entries are applied to the awards the list's step left.
+  const staged = classes.map((c) => ({ ...c, awards: first.patches.find((p) => p.id === c.id)?.awards ?? c.awards }));
+  const second = planPowerIndex({ records, classes: staged, resolve });
+  const final = new Map(first.patches.map((p) => [p.id, p.awards]));
+  for (const p of second.patches) final.set(p.id, p.awards);
+  for (const [id, awards] of final) await items.find((i) => i.uuid === id).update({ "system.awards": awards });
+  return { updated: final.size, present: first.present, matched: classes.length, added: second.added, noted: second.noted };
 }

@@ -14,7 +14,8 @@
  * step's pictures and crops from, and `classUpdates`, the reader of a book's list
  * of an additional proficiency per ACKS I class (`{id, problems, fingerprint,
  * read}`), which the compiler proves and `importing/edition-updates-run.mjs`
- * presses. A book is added by a static import below and a line
+ * presses, and `powerIndex`, the same shape for a book's index of the powers each
+ * class is given (the Judges Journal's Custom Power Index). A book is added by a static import below and a line
  * in `BOOK_CODE`; the gate (`tools/importer/check-silos.mjs`, `book-manifest`)
  * requires the imports and the folders to agree and each id to be in the
  * registry. A book's files never import another book's, nor `table-extractions.mjs`
@@ -36,6 +37,6 @@ import * as tt from "./tt/index.mjs";
 
 /**
  * Each book's contribution by book id, in merge order:
- * `{<id>: {tableExtractions?, magicItemLists?, axBands?, bookArt?, classUpdates?}}`.
+ * `{<id>: {tableExtractions?, magicItemLists?, axBands?, bookArt?, classUpdates?, powerIndex?}}`.
  */
 export const BOOK_CODE = Object.freeze({ jj, mm, rr, tt, bta, ax2, ax5, hfh, pc });

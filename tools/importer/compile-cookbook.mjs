@@ -5784,6 +5784,49 @@ async function compileClassUpdates(doc, entry) {
 }
 
 /**
+ * kind.classMeta with `index` — an index of powers whose entries close with a
+ * bracketed note of the classes that hold them, set in page columns. The row
+ * names the column boxes of each page (`parts`, read in order and joined with
+ * a space) and, per bracketed note, its token positions. The book's reader
+ * (`BOOK_CODE[book].powerIndex`) proves the positions against the text the
+ * executor reads, and the compile fails where a bracket is not accounted for.
+ * The row ships the positions, the boxes and the text's fingerprint; the one
+ * field the executor reads is `list`.
+ */
+async function compilePowerIndex(doc, entry) {
+  const reader = BOOK_CODE[entry.book]?.powerIndex;
+  if (!reader || reader.id !== entry.id) throw new Error(`no power-index reader for ${entry.book} owns ${entry.id}`);
+  const { parts: boxed, lines } = entry.index;
+  const parts = [];
+  const pieces = [];
+  for (const part of boxed) {
+    const pd = await pageItems(doc, part.page);
+    const read = withFixes({ page: part.page, boxes: part.boxes }, pd);
+    if (read.fixes) {
+      delete read.fixes.mergeHyphen;
+      if (!Object.keys(read.fixes).length) delete read.fixes;
+    }
+    parts.push(read);
+    const piece = joinRuns(runsIn(pd, read), read.fixes).trim();
+    if (piece) pieces.push(piece);
+  }
+  // The executor's own clean-up of a value: private-use glyphs out, whitespace collapsed.
+  const text = pieces.join(" ").replace(/[-]/g, "").replace(/\s+/g, " ").trim();
+  const bad = reader.problems({ lines }, text);
+  if (bad.length) throw new Error(`power index: ${bad.join("; ")}`);
+  return {
+    kind: entry.kind,
+    name: entry.name,
+    book: entry.book,
+    cite: citeFor(entry.book, entry.pages[0]),
+    pages: entry.pages,
+    meta: { ...(entry.meta ?? {}) },
+    index: { lines, fingerprint: reader.fingerprint(text) },
+    fields: { list: { op: "value", page: boxed[0].page, parts, pattern: "raw" } },
+  };
+}
+
+/**
  * kind.classMeta — the Profs chapter's Proficiencies Gained per Level grid:
  * class-name rows × level columns 1..N, cells "C" / "G" / "C + G" (blank past
  * a class's maximum level). Rows are keyed by class name, so the walk accepts
@@ -5799,6 +5842,7 @@ async function compileClassMeta(doc, entry) {
   if (entry.repertoires) return compileRepertoires(doc, entry);
   if (entry.invocations) return compileInvocationLists(doc, entry);
   if (entry.updates) return compileClassUpdates(doc, entry);
+  if (entry.index) return compilePowerIndex(doc, entry);
   if (entry.window) {
     const fields = {};
     for (const p of entry.pages) {

@@ -1002,3 +1002,9 @@ The owner deferred this on 2026-11-19: "Defer, the MM imports already partially 
   map only when that book's Adventure is written again with both books open.
 - **A teleport hook.** Whether one can act before core's teleport runs is
   unverified; a teleport into a shelved map goes nowhere until it is taken out.
+
+## The official ACKS I conversion: what the Custom Power Index does not yet give
+
+- **Levels for the Chosen's and the Elven Courtier's appended powers.** Both classes' own pages (HFH, PC) print each power's level in a run-in heading; a position read of those headings would replace "level unresolved" on the awards the Index appended. Every appended award is level 0 until then.
+- **Brackets that name a group.** A bracket naming a people ("Elves", three entries) or a cult-specific Elven Cultist (fourteen entries) matches no stored class by name; whether the group reaches the elven classes is the owner's, and no group-to-class table is built before the ruling.
+- **The Custom Drawbacks (JJ p. 331 on)** close with the same bracket form and are not read; none of their brackets names a class a world holds.

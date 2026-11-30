@@ -1,8 +1,9 @@
 /* global game, ui */
 /**
  * Importing runtime: the official ACKS I class updates as one GM step. It
- * presses stage 1 (each book's list reader, `books/<id>/class-updates.mjs`,
- * over the executed row of the seat's own copy) and hands the staging records
+ * presses stage 1 (each book's list reader, `books/<id>/class-updates.mjs`, and
+ * its power-index reader, `books/<id>/power-index.mjs`, over the executed row
+ * of the seat's own copy) and hands the staging records
  * to stage 2 (`edition-updates.mjs`). It holds neither half's work: it names
  * what to read, passes the records on and says what became of them.
  */
@@ -30,7 +31,7 @@ export async function importEditionUpdates({ quiet = false } = {}) {
   }
   const records = [];
   let passed = 0;
-  for (const reader of Object.values(BOOK_CODE).map((book) => book.classUpdates).filter(Boolean)) {
+  for (const reader of Object.values(BOOK_CODE).flatMap((book) => [book.classUpdates, book.powerIndex]).filter(Boolean)) {
     const found = cookbookEntry(reader.id);
     if (!found) continue;
     const { node } = await readForImport(reader.id);
@@ -43,7 +44,7 @@ export async function importEditionUpdates({ quiet = false } = {}) {
     say(passed ? "official class updates: the list could not be read from the connected book, nothing was added." : "official class updates: no connected book prints them.", !quiet);
     return 0;
   }
-  const { updated, present, matched } = await applyEditionUpdates(records);
-  say(`official class updates: ${updated} of ${matched} ACKS I class(es) updated, ${present} already held theirs.`, updated > 0 || !quiet);
+  const { updated, present, matched, added, noted } = await applyEditionUpdates(records);
+  say(`official class updates: ${updated} of ${matched} ACKS I class(es) updated, ${present} already held theirs; the power index added ${added} power(s) and noted ${noted} removed.`, updated > 0 || !quiet);
   return updated;
 }
