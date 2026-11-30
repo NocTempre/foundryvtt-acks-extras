@@ -19,7 +19,7 @@
  * rounds of a step and the load of a rope are printed, so the importer reads them
  * (`rope-figures.mjs`) and nothing here knows one.
  */
-import { REFUSAL, seatRefusals, settle } from "./crossing-logic.mjs";
+import { REFUSAL, SETTLED, seatRefusals, settle } from "./crossing-logic.mjs";
 import { STONE } from "../lib/item-model.mjs";
 
 /** The obstacle whose hook secures the climb's rope, and may slip. */
@@ -322,4 +322,176 @@ export function traverseLoad({ members = [], thrower = null, ropes = null, perRo
   if (limit === null) unknown.push("traverseLoadPerRope");
   const load = sixths === null ? null : sixths / STONE;
   return { load, limit, over: load !== null && limit !== null && load > limit, unknown };
+}
+
+/* -------------------------------------------- */
+/*  Belaying (RR p. 270)                        */
+/* -------------------------------------------- */
+
+/**
+ * Where a member stands along an obstacle, in feet from the start: the stretches
+ * covered times the stretch, never past the length, and the whole length for a
+ * member who is across. Null while the stretch is not imported.
+ *
+ * @param {{state?: string, covered?: number}|null} record the member's crossing record
+ * @param {{length?: number|string|null, stretch?: number|null}} o `length` blank is one stretch
+ * @returns {number|null}
+ */
+export function belayPosition(record, { length = null, stretch = null } = {}) {
+  if (!Number.isFinite(stretch) || stretch <= 0) return null;
+  const total = positive(length) ?? stretch;
+  if (record?.state === "across") return total;
+  return Math.min(total, Math.max(0, Number(record?.covered) || 0) * stretch);
+}
+
+/**
+ * The rope between a belayer and the climber he secures, in feet, or null while
+ * it cannot be known. A belayer who is across is further along than any climber
+ * still on the obstacle; otherwise he must have covered more stretches (`ahead`).
+ *
+ * @returns {{feet: number|null, ahead: boolean}}
+ */
+export function belayDistance({ belayer = null, climber = null, length = null, stretch = null } = {}) {
+  const ahead = belayer?.state === "across" ? climber?.state !== "across" : (Number(belayer?.covered) || 0) > (Number(climber?.covered) || 0);
+  const from = belayPosition(climber, { length, stretch });
+  const to = belayPosition(belayer, { length, stretch });
+  return { feet: from === null || to === null ? null : to - from, ahead };
+}
+
+/**
+ * The belayer's target: his own Dungeonbashing figure (`resolveCheck`, Strength
+ * included, so it is the figure as stored) with the climber's encumbrance in
+ * stone added as a penalty unless he holds both Climbing and Mountaineering.
+ * The stone is applied as it is, fractions included, as a swimmer's is
+ * (`swimmingThrow`). Null while the figure or a stone it rests on is unknown.
+ *
+ * @param {object} o
+ * @param {number|null} o.figure the belayer's target
+ * @param {number|null} o.stone the stone the climber carries
+ * @param {boolean} [o.exempt] the belayer holds both proficiencies, the Mountaineering kit counting
+ * @returns {{target: number|null, penalty: number, parts: Array<{key: string, value: number}>, unknown: string[]}}
+ */
+export function belayTarget({ figure = null, stone = null, exempt = false } = {}) {
+  const unknown = [];
+  if (!Number.isFinite(figure)) unknown.push("figure");
+  const owes = exempt !== true;
+  if (owes && !Number.isFinite(stone)) unknown.push("stone");
+  if (unknown.length) return { target: null, penalty: 0, parts: [], unknown };
+  const penalty = owes ? Math.max(0, stone) : 0;
+  return { target: figure + penalty, penalty, parts: [{ key: "figure", value: figure }, ...(owes ? [{ key: "stone", value: penalty }] : [])], unknown };
+}
+
+/**
+ * What a belayer's throw leaves the fall as: `held` (the total meets the target
+ * and the natural result is outside the danger band) and `danger` (it did not
+ * hold and the natural result is in the band, or the total is short of the
+ * target by the margin, so the belayer risks the fall himself).
+ *
+ * @param {object} o
+ * @param {number} o.natural the unmodified die
+ * @param {number} o.total
+ * @param {number} o.target
+ * @param {number|null} o.band `belayBand()`: the top of the natural results that fail whatever the total
+ * @param {number|null} o.margin `belayMargin()`: how far short of the target puts the belayer at risk
+ * @returns {{held: boolean, danger: boolean}}
+ */
+export function belayRead({ natural, total, target, band = null, margin = null } = {}) {
+  const botch = Number.isFinite(band) && Number.isFinite(natural) && natural <= band;
+  const held = !botch && total >= target;
+  const short = Number.isFinite(margin) && target - total >= margin;
+  return { held, danger: !held && (botch || short) };
+}
+
+/**
+ * What a seat may do about naming a belayer for a climber, and whether a belay
+ * already named can be thrown: the refusals of who the seat is and where the
+ * belayer stands (`seatRefusals`), then of the belay itself. A belayer who is the
+ * climber, who fell, or whose rope length is blank refuses as `seat`, with words;
+ * a belayer not further along, or a rope shorter than the distance between the
+ * two, as `permission` (blocked for a player, warned for a Judge); a figure
+ * nobody imported refuses every seat as an absence and says nothing.
+ *
+ * @param {object} o
+ * @param {string} o.climberId
+ * @param {string} o.belayerId
+ * @param {{state?: string, covered?: number}|null} [o.belayer] the belayer's record
+ * @param {{state?: string, covered?: number}|null} [o.climber] the climber's record
+ * @param {number|string|null} [o.length] the obstacle's length
+ * @param {number|null} [o.stretch] the stretch
+ * @param {number|string|null} [o.rope] the rope's length
+ * @param {string|null} [o.standing] the belayer's standing in the party
+ * @param {{target: number|null, unknown: string[]}} [o.belay] `belayTarget`'s answer
+ * @param {number|null} [o.band]
+ * @param {number|null} [o.margin]
+ * @param {{judge?: boolean, owns?: boolean}} [o.seat] `owns` is the seat's ownership of the belayer
+ * @returns {{refusal: {cls: string, reason: string}|null, can: boolean, warn: boolean, feet: number|null, rope: number|null, unknown: string[]}}
+ */
+export function belayRefusal({ climberId, belayerId, belayer = null, climber = null, length = null, stretch = null, rope = null, standing = null, belay = null, band = null, margin = null, seat = {} } = {}) {
+  const refusals = seatRefusals({ seat, standing, state: null });
+  const unknown = [];
+  const reach = positive(rope);
+  if (climberId === belayerId) refusals.push({ cls: REFUSAL.seat, reason: "belaySelf" });
+  if (belayer?.state === "fell") refusals.push({ cls: REFUSAL.seat, reason: "belayFell" });
+  if (SETTLED.includes(climber?.state)) refusals.push({ cls: REFUSAL.seat, reason: climber.state });
+  if (!Number.isFinite(stretch)) {
+    refusals.push({ cls: REFUSAL.absence, reason: "stretch" });
+    unknown.push("stretchFeet");
+  }
+  if (belay?.unknown?.includes("figure")) {
+    refusals.push({ cls: REFUSAL.absence, reason: "belayFigure" });
+    unknown.push("figure");
+  }
+  if (belay?.unknown?.includes("stone")) {
+    refusals.push({ cls: REFUSAL.absence, reason: "belayStone" });
+    unknown.push("stone");
+  }
+  for (const [key, value] of [["belayDangerBand", band], ["belayDangerMargin", margin]]) {
+    if (Number.isFinite(value)) continue;
+    refusals.push({ cls: REFUSAL.absence, reason: "belayFigures" });
+    unknown.push(key);
+  }
+  if (reach === null) refusals.push({ cls: REFUSAL.seat, reason: "belayRope" });
+  const { feet, ahead } = belayDistance({ belayer, climber, length, stretch });
+  if (!ahead) refusals.push({ cls: REFUSAL.permission, reason: "belayBehind" });
+  else if (reach !== null && feet !== null && reach < feet) refusals.push({ cls: REFUSAL.permission, reason: "belayShort" });
+  const { refusal, can, warn } = settle(refusals, seat?.judge);
+  return { refusal, can, warn, feet, rope: reach, unknown };
+}
+
+/**
+ * Walk a fall down the chain of belayers. The faller's belayer throws (`read`);
+ * where the throw leaves the faller falling and puts the belayer at risk, and his
+ * own Climbing throw drops him, he is the next faller and his own belayer throws
+ * in turn. A member who has been the faller once is never one again, so a ring of
+ * belayers ends where it began. The walk draws no dice: `read` answers each throw.
+ *
+ * @param {object} o
+ * @param {string} o.fallen the actor id of the climber who fell
+ * @param {Record<string, {by?: string, rope?: number|null}>} o.belays each climber's belay, by actor id
+ * @param {(o: {climber: string, belayer: string, rope: number|null}) => Promise<{held: boolean, danger?: boolean, drops?: boolean}>|{held: boolean, danger?: boolean, drops?: boolean}} o.read
+ *   the belayer's throw for a climber; `drops` is whether his own Climbing throw failed, read only when `danger`
+ * @returns {Promise<Array<{id: string, by: string|null, rope: number|null, held: boolean, danger: boolean, drops: boolean}>>}
+ *   one step per faller: `by` is null where nobody belayed him, `held` that the belay stopped the fall, `drops` that the belayer is the next faller
+ */
+export async function belayCascade({ fallen, belays = {}, read } = {}) {
+  const steps = [];
+  const seen = new Set();
+  let current = fallen;
+  while (current && !seen.has(current)) {
+    seen.add(current);
+    const link = belays[current];
+    const by = typeof link?.by === "string" && link.by && !seen.has(link.by) ? link.by : null;
+    if (!by) {
+      steps.push({ id: current, by: null, rope: null, held: false, danger: false, drops: false });
+      break;
+    }
+    const rope = positive(link.rope);
+    const got = await read({ climber: current, belayer: by, rope });
+    const held = got?.held === true;
+    const danger = !held && got?.danger === true;
+    const drops = danger && got?.drops === true;
+    steps.push({ id: current, by, rope, held, danger, drops });
+    current = drops ? by : null;
+  }
+  return steps;
 }

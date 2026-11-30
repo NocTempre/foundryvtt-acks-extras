@@ -488,6 +488,21 @@ export function fallFromClimb({ kind, covered = 0, feet = null, depth = null } =
 }
 
 /**
+ * What a climber's fall deals when a belayer failed to slow it: the fall is the
+ * length of the rope, through the same dice as any other fall. A blank rope has
+ * no length to fall, so `feet` and `damage` are null with `rope` named unknown.
+ *
+ * @param {number|string|null} rope the rope's length in feet
+ * @returns {{feet: number|null, damage: string|null, unknown: string[], parts: Array<{key: string, value: number}>}}
+ */
+export function fallFromRope(rope = null) {
+  const drop = Number(rope) > 0 ? Number(rope) : null;
+  if (drop === null) return { feet: null, damage: null, unknown: ["rope"], parts: [] };
+  const dealt = pitDamage(drop, false, { fall: fallFigures(), spike: null });
+  return { feet: drop, damage: dealt.formula, unknown: dealt.unknown, parts: [{ key: "rope", value: drop }] };
+}
+
+/**
  * What a fall over empty space deals when its distance is the depth the Judge
  * gave: the fall `landingOutcome` reports for the empty footing, without the
  * shortfall die, which only a landing that slipped rolls. A blank depth reads

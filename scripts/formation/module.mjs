@@ -417,6 +417,8 @@ Hooks.once("init", () => {
     "grappleRangePenalties", "grappleCounterweightAc", "grappleSlipBand",
     // Rigging: the rounds to secure a rappel's rope and a traverse's, to tighten it, and the load one rope bears (`assembleRigging`, `rope-figures.mjs`).
     "rappelSecureRounds", "traverseSecureRounds", "traverseTightenRounds", "traverseLoadPerRope",
+    // Belaying: the unmodified results at which the belayer's throw puts him at risk, and the margin of a miss that does (`assembleBelay`, `rope-figures.mjs`).
+    "belayDangerBand", "belayDangerMargin",
     // The speed each of those paces, and the base one, moves at (`assemblePaceRates`, `climb-pace.mjs` `paceRates`).
     "climbPaceRates", "crawlPaceRates", "balancePaceRates",
     // The doors: the grid's rows with each one's batter time and tool, and the bash paragraph's

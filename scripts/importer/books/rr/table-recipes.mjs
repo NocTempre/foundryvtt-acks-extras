@@ -163,6 +163,22 @@ export const tableRecipes = {
           { key: "load", find: "support a load of up to", take: "window", span: 30 },
         ],
       },
+      // Belaying (RR p. 270, right column): the unmodified result at or below
+      // which the belayer's throw fails and puts him at risk, and the margin of
+      // a miss that does the same. Each window opens on the words just before
+      // its figure; formation-binding parses them (`assembleBelay`).
+      belayProse: {
+        shape: "proseValues",
+        book: "rr",
+        printedPage: 270,
+        locate: "unable to slow the fall",
+        locateBare: true,
+        column: { xMin: 296, xMax: 592 },
+        values: [
+          { key: "band", find: "throw fails on an unmodified", take: "window", span: 12 },
+          { key: "margin", find: "or by", take: "window", span: 14 },
+        ],
+      },
     },
   },
 };

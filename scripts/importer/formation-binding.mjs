@@ -126,6 +126,8 @@ export const PRODUCES = Object.freeze({
     traverseSecureRounds: "crawlRigProse",
     traverseTightenRounds: "crawlRigProse",
     traverseLoadPerRope: "crawlRigProse",
+    belayDangerBand: "belayProse",
+    belayDangerMargin: "belayProse",
   },
 });
 
@@ -992,6 +994,22 @@ export function assembleRigging(rappel = {}, crawl = {}) {
 }
 
 /**
+ * Belaying's two figures, each on its own so a window that drifted costs that
+ * figure and nothing beside it: `belayDangerBand` (the top of the unmodified
+ * results at which the belayer's throw fails and puts him at risk, read as a
+ * trap's band is) and `belayDangerMargin` (how far short of the target a miss
+ * does the same, a whole number above zero).
+ */
+export function assembleBelay(raw = {}) {
+  const out = {};
+  const band = parseBandTop(raw.band);
+  if (band != null) out.belayDangerBand = band;
+  const margin = firstCount(firstSentence(raw.margin));
+  if (Number.isInteger(margin) && margin > 0) out.belayDangerMargin = margin;
+  return out;
+}
+
+/**
  * What a door's notes cell says about battering it down: `{count, unit, tool}`,
  * the count of turns or rounds it takes, that unit's name (`"turn"` or
  * `"round"`) and the tool word the cell names, lowercased and as printed. Null
@@ -1090,6 +1108,7 @@ export function assembleFormationTables(raw = {}) {
   Object.assign(out, assembleBash(raw.bashProse));
   Object.assign(out, assembleGrapple(raw.grappleProse));
   Object.assign(out, assembleRigging(raw.rappelRigProse, raw.crawlRigProse));
+  Object.assign(out, assembleBelay(raw.belayProse));
   const doors = assembleDoors(raw.doorGrid);
   if (doors.length) out.doors = doors;
 

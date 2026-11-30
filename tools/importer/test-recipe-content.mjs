@@ -38,7 +38,7 @@ import { SIZES } from "../../scripts/monsters/config.mjs";
 import { SIZE_ORDER } from "../../scripts/monsters/natural-weapons.mjs";
 import { DAMAGE_TYPES } from "../../scripts/lib/vocab.mjs";
 import { parseArmourLimits } from "../../scripts/equipment/armour-limits.mjs";
-import { SPELUNKING_COLUMNS, assembleFall, assembleJumping, assembleSpelunking, assembleSpelunkingOutcomes, assembleSqueezing, assemblePacePenalties, assemblePaceRates, assembleBash, assembleGrapple, assembleRigging, assembleDoors, parseDie } from "../../scripts/importer/formation-binding.mjs";
+import { SPELUNKING_COLUMNS, assembleFall, assembleJumping, assembleSpelunking, assembleSpelunkingOutcomes, assembleSqueezing, assemblePacePenalties, assemblePaceRates, assembleBash, assembleGrapple, assembleRigging, assembleBelay, assembleDoors, parseDie } from "../../scripts/importer/formation-binding.mjs";
 import * as RT from "../../scripts/magic/research-tables.mjs";
 import { resolveSaveWhen } from "../../scripts/monsters/gear-run.mjs";
 import { matchCondition as condition } from "../../scripts/monsters/organisation.mjs";
@@ -138,7 +138,7 @@ const TABLES = {
   // The jumping, fall and squeezing figures, the Spelunking grids' stretch and targets
   // and their missed-throw outcomes, and the street's two dice.
   // The door grid and the bash paragraph likewise.
-  formation: ["jumpingProse", "jumpingLandingProse", "squeezingProse", "climbPaceProse", "crawlPaceProse", "balancePaceProse", "spelunkingGrid", "spelunkingOutcomeGrid", "doorGrid", "bashProse", "grappleProse", "rappelRigProse", "crawlRigProse"],
+  formation: ["jumpingProse", "jumpingLandingProse", "squeezingProse", "climbPaceProse", "crawlPaceProse", "balancePaceProse", "spelunkingGrid", "spelunkingOutcomeGrid", "doorGrid", "bashProse", "grappleProse", "rappelRigProse", "crawlRigProse", "belayProse"],
   cityTravel: ["streetDieProse", "afterDarkProse"],
   // The cultures' name lists and appearance palettes, each read by the keys of
   // its page; a culture's name list may be in a supplement. The supplement's
@@ -1145,6 +1145,14 @@ VERIFY["formation.crawlRigProse"] = (out, recipe, fail) => {
   const figures = assembleRigging({}, out);
   missingFigures(figures, ["traverseSecureRounds", "traverseTightenRounds", "traverseLoadPerRope"], fail);
   for (const key of ["traverseSecureRounds", "traverseTightenRounds"]) if (figures[key] !== undefined && !Number.isInteger(figures[key])) fail(`${key}: not a whole number`);
+};
+// Belaying: both windows must read through the binding's own parser, the band a
+// natural result and the margin a whole number. Shape only; no figure is named.
+VERIFY["formation.belayProse"] = (out, recipe, fail) => {
+  proseKeys(out, recipe, fail);
+  const figures = assembleBelay(out);
+  missingFigures(figures, ["belayDangerBand", "belayDangerMargin"], fail);
+  if (figures.belayDangerBand !== undefined && !(figures.belayDangerBand >= 1)) fail("belayDangerBand: not a natural result");
 };
 // The street's two dice: each window must name a die the binding rebuilds.
 VERIFY["cityTravel.streetDieProse"] = (out, recipe, fail) => {

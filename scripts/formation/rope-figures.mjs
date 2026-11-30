@@ -3,7 +3,8 @@
  * assembles and nowhere else: the grappling hook's (RR p. 268:
  * `grappleRangePenalties`, `grappleCounterweightAc`, `grappleSlipBand`) and
  * rigging's (RR p. 269: `rappelSecureRounds`, `traverseSecureRounds`,
- * `traverseTightenRounds`, `traverseLoadPerRope`). A Judge's override is free text,
+ * `traverseTightenRounds`, `traverseLoadPerRope`) and belaying's (RR p. 270:
+ * `belayDangerBand`, `belayDangerMargin`). A Judge's override is free text,
  * so each reader accepts only the shape its consumer uses and answers null for the
  * rest. Nothing here knows a distance, a penalty, a count of rounds or a load; a
  * figure nobody imported answers null and the press that rests on it is refused as
@@ -64,3 +65,12 @@ export function traverseLoadPerRope() {
   const n = raw === null || raw === undefined || raw === "" ? NaN : Number(raw);
   return Number.isFinite(n) && n > 0 ? n : null;
 }
+
+/** The top of the natural results at which a belayer's throw fails whatever its total (RR p. 270), a whole number from one, or null where none is imported. */
+export function belayBand() {
+  const n = whole(formationValue("belayDangerBand"));
+  return n !== null && n >= 1 ? n : null;
+}
+
+/** How far short of its target a belayer's failed throw puts him at risk of the fall himself (RR p. 270), a positive whole number, or null. */
+export const belayMargin = () => rounds("belayDangerMargin");
