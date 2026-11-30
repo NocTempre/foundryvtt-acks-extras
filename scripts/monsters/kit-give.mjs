@@ -17,14 +17,19 @@
  * hides the stack kit's with tombstones (laid again whenever the stack's kit
  * changes) and carries the stat changes, and no stack is split. A stack with bodies on the map takes no kit until recalled, and a stack whose
  * creature this seat may not write (`baseHeld`) is held and written nowhere.
+ *
+ * A group's officer wears a kit of its own, things only: its items are created on the officer's actor and
+ * recorded there (`OFFICER_FLAG`), and no stat changes. It is dressed as the officer is (`officerFacts`),
+ * not as a stack is.
  */
 import { MODULE_ID } from "./constants.mjs";
 import { applyStackPrototype, materializeMember, patchMember, resolveBaseActor } from "../lib/group.mjs";
 import { goodsOfBundle } from "../lib/bundles.mjs";
 import { bundleRows } from "../lib/bundles-logic.mjs";
 import { libraryDocsWhere } from "../lib/library.mjs";
-import { unset } from "../lib/util.mjs";
-import { GIVEN_FLAG, KIT_BASE_FLAG, factsOf, heldKit, hideStackKit, isKitRow, kindCounts, kitGroups, kitOf, pickAt, reach, stackLabel, statPlan, suitReading } from "./kit-logic.mjs";
+import { orgHostOf } from "../lib/org.mjs";
+import { docOf, unset } from "../lib/util.mjs";
+import { GIVEN_FLAG, KIT_BASE_FLAG, OFFICER_FLAG, factsOf, heldKit, heldOfficerKit, hideStackKit, isKitRow, kindCounts, kitGroups, kitOf, officerCandidates, officerFactsOf, pickAt, reach, stackLabel, statPlan, suitReading } from "./kit-logic.mjs";
 
 /** Every kit the world and the library hold: bundles with the kit flag, one per cookbook id, the world's copy first. */
 export async function kitBundles() {
@@ -172,6 +177,21 @@ async function baseHeld(ctx, stack) {
   return !game.user.can("ACTOR_CREATE");
 }
 
+/** The actor a group names as its officer, or null where it names none or the actor is gone. */
+export function officerOf(group) {
+  const actor = docOf(group?.system?.unit?.officerUuid);
+  return actor?.documentName === "Actor" ? actor : null;
+}
+
+/** What a group's officer is, as the kits' suits list it (`officerFactsOf`): its own stamp, the variant its stacks share, the kind of its chart row. */
+export function officerFacts(group) {
+  return officerFactsOf({
+    generated: officerOf(group)?.flags?.[MODULE_ID]?.generated ?? null,
+    stackVariants: (group?.system?.stacks ?? []).map((s) => stackFacts(s).variant),
+    unit: orgHostOf(group?.token?.baseActor?.uuid ?? group?.uuid)?.row?.kind ?? "",
+  });
+}
+
 /** A refusal for a seat that may not write the group. */
 const refused = (reason, extra = {}) => ({ ok: false, reason, ...extra });
 
@@ -262,6 +282,44 @@ async function giveIn(ctx, stackKey, bundle, { by = "hand" } = {}) {
   // A body with a kit of its own hides the stack kit's items, the new ones included.
   for (const m of stack.roster ?? []) hideStackKit(m, itemIds);
   ctx.touched.add(stackKey);
+  return { ok: true, name: bundle.name, missing, off };
+}
+
+/**
+ * Take the officer's kit off: its items deleted by the ids recorded and the record cleared.
+ * @returns {Promise<{ok: boolean, reason?: string, name?: string}>}
+ */
+export async function takeOffOfficer(group) {
+  const officer = officerOf(group);
+  const given = heldOfficerKit(officer);
+  if (!given) return refused("none");
+  if (!officer.isOwner) return refused("base");
+  const held = (given.itemIds ?? []).filter((id) => officer.items.has(id));
+  if (held.length) await officer.deleteEmbeddedDocuments("Item", held);
+  await officer.update({ [`flags.${MODULE_ID}.${OFFICER_FLAG}`]: unset() });
+  return { ok: true, name: given.name };
+}
+
+/**
+ * Give a kit to the group's officer: the kit's items are made on the officer's actor, stamped with the kit,
+ * and nothing else changes. A kit the officer already wears is taken off first. A kit that does not suit is
+ * given and the record marks it (`off`).
+ * @param {Actor} group
+ * @param {Item} bundle the kit
+ * @param {{by?: "hand"|"roll"}} [opts] who chose it
+ * @returns {Promise<{ok: boolean, reason?: string, name?: string, missing?: string[], off?: boolean}>}
+ */
+export async function giveToOfficer(group, bundle, { by = "hand" } = {}) {
+  const kit = kitOf(bundle);
+  const officer = officerOf(group);
+  if (!kit || !officer) return refused("gone");
+  if (!officer.isOwner) return refused("base");
+  if (heldOfficerKit(officer)) await takeOffOfficer(group);
+  const { goods, missing } = await stampedGoods(bundle, "officer");
+  const created = goods.length ? await officer.createEmbeddedDocuments("Item", goods) : [];
+  const off = !suitReading(kit.suits, officerFacts(group)).suits;
+  const record = { ref: bundle.uuid, name: bundle.name, by, off, cite: kit.cite ?? "", itemIds: created.map((i) => i.id) };
+  await officer.update({ [`flags.${MODULE_ID}.${OFFICER_FLAG}`]: foundry.data.operators.ForcedReplacement.create(record) });
   return { ok: true, name: bundle.name, missing, off };
 }
 
@@ -366,11 +424,15 @@ async function eachGroup(group, scope, out, counts, work) {
 
 /**
  * Give one kit at a scope: every stack of the group and of each group nested in it that the kit
- * suits (a stack that does not suit is left out, and a held one is refused), one stack, or a body.
+ * suits (a stack that does not suit is left out, and a held one is refused), one stack, a body, or the officer.
  * @returns {Promise<{stack: string, group?: string, nested?: boolean, label: string, result: object}[]>}
  */
 export async function giveKit(group, bundle, { scope, stackKey, memberKey = null, by = "hand" }) {
   const out = [];
+  if (scope === "officer") {
+    out.push({ stack: "", label: officerOf(group)?.name ?? "", result: await giveToOfficer(group, bundle, { by }) });
+    return out;
+  }
   if (scope === "body") {
     const stack = group.system.stackOf(stackKey);
     out.push({ stack: stackKey, label: stack?.template?.label ?? "", result: await giveToBody(group, stackKey, memberKey, bundle, { by }) });
@@ -388,11 +450,12 @@ export async function giveKit(group, bundle, { scope, stackKey, memberKey = null
 
 /**
  * Take the kit off at a scope: every stack that holds one in the group and in each group nested in
- * it, one stack, or a body.
+ * it, one stack, a body, or the officer.
  * @returns {Promise<{stack: string, group?: string, nested?: boolean, label: string, result: object}[]>}
  */
 export async function takeKitOff(group, { scope, stackKey, memberKey = null }) {
   if (scope === "body") return [{ stack: stackKey, label: "", result: await takeOffBody(group, stackKey, memberKey) }];
+  if (scope === "officer") return [{ stack: "", label: officerOf(group)?.name ?? "", result: await takeOffOfficer(group) }];
   const out = [];
   await eachGroup(group, scope, out, (g) => g.system.stacks.some((s) => heldKit(s)), async (ctx, nested) => {
     for (const { stack, kind } of reach(ctx.stacks, { scope, stackKey })) {
@@ -408,7 +471,23 @@ async function dieOf(n) {
 }
 
 /**
- * Draw a kit at random for every stack (or the one body) the scope reaches, in the group and each
+ * Draw a kit at random for the officer from the kits that suit it (`officerCandidates`: those naming its
+ * rank, else those naming none), each as likely as the next. A kit a hand gave is left alone while `leaveHand` holds.
+ * @returns {Promise<{stack: string, label: string, state: "given"|"hand"|"none", result?: object}[]>}
+ */
+async function drawForOfficer(group, library, leaveHand) {
+  const officer = officerOf(group);
+  const row = (state, result) => ({ stack: "", label: officer?.name ?? "", state, ...(result ? { result } : {}) });
+  if (!officer) return [row("none", refused("gone"))];
+  if (leaveHand && heldOfficerKit(officer)?.by === "hand") return [row("hand")];
+  const suiting = officerCandidates(library, officerFacts(group));
+  const chosen = pickAt(suiting, await dieOf(suiting.length));
+  if (!chosen) return [row("none")];
+  return [row("given", await giveToOfficer(group, chosen, { by: "roll" }))];
+}
+
+/**
+ * Draw a kit at random for every stack (or the one body, or the officer) the scope reaches, in the group and each
  * group nested in it, each from the kits that suit it, each as likely as the next. A stack a hand
  * gave a kit to is left alone while `leaveHand` holds, nested groups included; a stack no kit suits
  * is left as it is.
@@ -416,6 +495,7 @@ async function dieOf(n) {
  */
 export async function drawKits(group, { scope, stackKey, memberKey = null, leaveHand = true, kits = null }) {
   const library = kits ?? (await kitBundles());
+  if (scope === "officer") return drawForOfficer(group, library, leaveHand);
   const out = [];
   await eachGroup(group, scope, out, () => true, async (ctx, nested) => {
     for (const { stack, kind, reason } of reach(ctx.stacks, { scope, stackKey })) {

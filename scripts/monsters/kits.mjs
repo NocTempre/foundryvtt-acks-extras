@@ -23,7 +23,7 @@ export const KIT_TABLES = Object.freeze({ troops: "beastmanTroops", byType: "bea
 /**
  * The ranks a kit may list that no stack is: the gear a book prints for a unit's leaders and for its
  * guards. A stack's own rank is never one of them, so a kit listing one suits no stack automatically
- * and is given by hand, or to the officer it dresses. `kit-logic.mjs` re-exports it.
+ * and is given to a stack by hand, or to the officer it dresses. `kit-logic.mjs` re-exports it.
  */
 export const KIT_RANKS = Object.freeze(["leader", "guard"]);
 

@@ -1,0 +1,1 @@
+- The Kits window's list names a kit's ranks by their labels (Rank and file, Leader (kits only), Guard (kits only), a leader's title) where it printed their raw keys, and says in a few words the kind of unit a kit is not for. Group sheet → Kits… → Choose a kit.

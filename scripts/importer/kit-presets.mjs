@@ -19,7 +19,7 @@
  *
  * A loadout a book prints in prose (`loadoutSpecs`) is a kit spec of its own, a
  * variant's name and its items read from the page and no stat side; the gear printed for a leader or a guard
- * suits that rank alone (`KIT_RANKS`), which no stack is, so it is given by hand.
+ * suits that rank alone (`KIT_RANKS`), which no stack is, so it dresses a group's officer and a stack only by a hand.
  *
  * Rulings: docs/importer/DECISIONS.md, 2026-11-04.
  */
@@ -135,7 +135,8 @@ export function loadoutClauses(label) {
  * words name one of `options`. A row with a `scope` (the cookbook id of the family or entry it was read under) is
  * read only for that `scope`, so a word of its label that is another family's variant dresses none of that
  * family's. A row with a `member` is for the option whose cookbook id is that member's and for no other, whatever
- * its words say; a family that holds no such option mints none. A spec has the shape of a troop row's
+ * its words say, a member a later book reprints being the option that carries the reprint's id (`replacedBy`,
+ * which answers the id that replaces a member, null for none); a family that holds no such option mints none. A spec has the shape of a troop row's
  * (`cookbook/kit-bundles.mjs` mints it the same way), with the page's own words for its name (`name`) and its
  * items (`note`, `words`), the book it was read from (`book`), the variant as what it suits, and no stat side.
  * A row with a `rank` (one of `KIT_RANKS`) suits that rank, and has no `name` of its own, so the bundle is named
@@ -145,11 +146,12 @@ export function loadoutClauses(label) {
  * the page names none.
  * @returns {object[]}
  */
-export function loadoutSpecs({ options, loadouts, scope = "" }) {
+export function loadoutSpecs({ options, loadouts, scope = "", replacedBy = null }) {
   const specs = [];
   for (const row of loadouts ?? []) {
     if (row.scope && row.scope !== scope) continue;
-    const option = row.member ? (options ?? []).find((o) => o.flags?.[MODULE_ID]?.cookbook?.id === row.member) : optionNamed(row.label, options);
+    const ids = row.member ? new Set([row.member, replacedBy?.(row.member)].filter(Boolean)) : null;
+    const option = ids ? (options ?? []).find((o) => ids.has(o.flags?.[MODULE_ID]?.cookbook?.id)) : optionNamed(row.label, options);
     if (!option) continue;
     const short = BOOKS[row.book]?.short ?? String(row.book ?? "").toUpperCase();
     const rank = KIT_RANKS.includes(row.rank) ? row.rank : "";
@@ -247,11 +249,11 @@ function rolesOf(cells, key) {
  * it (a list there is the organisation's special-troop keys). The unarmoured option has
  * no row and so no bundle or `ref`. The specs begin with those of the loadouts `kits.loadouts` holds
  * that name one of `options` (`loadoutSpecs`; `scope` is the cookbook id of the family or entry being built,
- * which a row naming one is bound to), which add no cell. Returns `[]` where nothing is built.
+ * which a row naming one is bound to; `replacedBy` is `loadoutSpecs`'), which add no cell. Returns `[]` where nothing is built.
  * @returns {object[]}
  */
-export function kitPresets({ options, axes, cells, kits, scope = "" }) {
-  const specs = loadoutSpecs({ options, loadouts: kits?.loadouts, scope });
+export function kitPresets({ options, axes, cells, kits, scope = "", replacedBy = null }) {
+  const specs = loadoutSpecs({ options, loadouts: kits?.loadouts, scope, replacedBy });
   if (!kits) return specs;
   const hasRole = axes.some((a) => a.key === "role");
   const found = new Set();

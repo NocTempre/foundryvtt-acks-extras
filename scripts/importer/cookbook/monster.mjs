@@ -880,7 +880,7 @@ export async function mintLeaderTemplate({ id, found, node, bound, extras, recip
     });
     if (!built) return null;
     // Kits its kind fields where the Judge's tables hold them; a kit alone mints no template.
-    await mintKitBundles(kitPresets({ options: [option], axes: built.axes, cells: built.cells, kits: importedKits(), scope: id }), { rewrite: !!repair });
+    await mintKitBundles(kitPresets({ options: [option], axes: built.axes, cells: built.cells, kits: importedKits(), scope: id, replacedBy: deferTarget }), { rewrite: !!repair });
     mintOrganisation({ options: [option], axes: built.axes, cells: built.cells, out: built.out });
     const templateId = leaderTemplateId(id);
     const label = game.i18n.format(`${LANG_PREFIX}.leaderTemplate.name`, { name });
@@ -1170,7 +1170,7 @@ export async function importFamily(bookId, famId, folderId) {
   }
   // Kits run after the roles so a leader's kit cells know which ranks the variant has.
   try {
-    await mintKitBundles(kitPresets({ options, axes, cells, kits: importedKits(), scope: famId }), { rewrite: isRewriting(famId) });
+    await mintKitBundles(kitPresets({ options, axes, cells, kits: importedKits(), scope: famId, replacedBy: deferTarget }), { rewrite: isRewriting(famId) });
   } catch (err) {
     console.warn(`${MODULE_ID} | ${famId}: kit pass failed — importing without kits.`, err);
   }

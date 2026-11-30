@@ -117,6 +117,18 @@ function build(doc, item, app) {
 }
 
 /**
+ * The Ranks vocabulary a kit's suits list from: the Role axis's ranks, then the two a kit alone lists
+ * (`KIT_RANKS`, never the Role axis's, so no stack matches them).
+ * @returns {{value: string, label: string}[]}
+ */
+export function rankChoices() {
+  return [
+    ...[STANDARD_ROLE, ...ROLE_ORDER].map((value) => ({ value, label: value === STANDARD_ROLE ? say("kits.suit.rankStandard") : (ROLE_LABELS[value] ?? value) })),
+    ...KIT_RANKS.map((value) => ({ value, label: say(value === "guard" ? "kits.suit.rankGuard" : "kits.suit.rankLeader") })),
+  ];
+}
+
+/**
  * The vocabulary of one suits group, as the world holds it. Ranks are the Role axis's, then the two a kit
  * alone lists (`KIT_RANKS`, never the Role axis's, so no stack matches them); troop types are
  * the organisation's troop axis (the importer's labels, the imported rows' keys); variants are the ones a
@@ -125,12 +137,7 @@ function build(doc, item, app) {
  * @returns {{value: string, label: string}[]}
  */
 function listed(key, app) {
-  if (key === "roles") {
-    return [
-      ...[STANDARD_ROLE, ...ROLE_ORDER].map((value) => ({ value, label: value === STANDARD_ROLE ? say("kits.suit.rankStandard") : (ROLE_LABELS[value] ?? value) })),
-      ...KIT_RANKS.map((value) => ({ value, label: say(value === "guard" ? "kits.suit.rankGuard" : "kits.suit.rankLeader") })),
-    ];
-  }
+  if (key === "roles") return rankChoices();
   if (key === "troops") {
     const rows = importedOrganisation().troops.rows;
     return rows.length ? [{ value: NO_TROOP, label: game.i18n.localize("ACKS-IMPORTER.organisation.noTroop") }, ...rows.map((r) => ({ value: r.key, label: r.label }))] : [];

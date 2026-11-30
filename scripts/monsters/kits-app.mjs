@@ -6,7 +6,8 @@
  * kit the Judge picked, suiting the scope or not (a kit that does not suit is
  * given and its row is marked). The scope is the whole group (its own stacks
  * and those of every group nested in it, each nested group's stacks listed under
- * its name), one stack, or one body of a stack. Nothing is given until the primary
+ * its name), one stack, one body of a stack, or the group's officer where this seat owns the actor
+ * (things only, dressed as the officer is). Nothing is given until the primary
  * press. What a kit holds and what it suits are read from the bundle
  * (`kit-logic.mjs`); the writes are `kit-give.mjs`'s.
  *
@@ -19,9 +20,10 @@ import { countKey, makeLoc } from "../lib/util.mjs";
 import { GROUP_STATE } from "../lib/data/group-data.mjs";
 import { memberName } from "../lib/group-logic.mjs";
 import { BOOKS } from "../importer/books.mjs";
-import { heldKit, kitBook, kitGroups, kitOf, reach } from "./kit-logic.mjs";
-import { drawKits, giveKit, holdsOf, kitBundles, suitingOf, takeKitOff } from "./kit-give.mjs";
+import { heldKit, heldOfficerKit, kitBook, kitGroups, kitOf, officerCandidates, reach, suitReading } from "./kit-logic.mjs";
+import { drawKits, giveKit, holdsOf, kitBundles, officerFacts, officerOf, suitingOf, takeKitOff } from "./kit-give.mjs";
 import { nestedClauses, tellResults } from "./kit-service.mjs";
+import { rankChoices } from "./kit-suits.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
@@ -34,11 +36,19 @@ const TOOLS = ["random", "choose"];
 /** Open windows by group uuid, so a second press brings the first to the front. */
 const OPEN = new Map();
 
-/** What a kit suits, as the list's line words it: each group that lists something, joined. */
+/**
+ * What a kit suits, as the list's line words it: each group that lists something, joined, the ranks by the
+ * labels of the Ranks vocabulary (a stored rank it lacks as written), then the kinds of unit it is not for.
+ */
 function suitsLine(kit) {
   const s = kit?.suits ?? {};
-  const parts = [s.variants, s.roles, s.troops].map((list) => (Array.isArray(list) ? list.filter(Boolean).join(", ") : "")).filter(Boolean);
-  return parts.length ? say("kits.list.suits", { what: parts.join(" · ") }) : say("kits.list.says");
+  const ranks = new Map(rankChoices().map(({ value, label }) => [value.toLowerCase(), label]));
+  const named = (list, labels) => (Array.isArray(list) ? list.filter(Boolean).map((v) => labels?.get(String(v).toLowerCase()) ?? v).join(", ") : "");
+  const parts = [named(s.variants), named(s.roles, ranks), named(s.troops)].filter(Boolean);
+  if (!parts.length) return say("kits.list.says");
+  const not = named(s.notUnits);
+  if (not) parts.push(say("kits.list.notUnits", { units: not }));
+  return say("kits.list.suits", { what: parts.join(" · ") });
 }
 
 /** The Kits window. */
@@ -99,7 +109,7 @@ export class KitsWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     this.element.addEventListener("change", (event) => this.#onChange(event));
     const id = this.#group.id;
     this.#hook = [
-      ["updateActor", Hooks.on("updateActor", (actor) => { if (kitGroups(this.#group, "group").some((n) => n.group.id === actor.id)) this.render(); })],
+      ["updateActor", Hooks.on("updateActor", (actor) => { if (actor.id === officerOf(this.#group)?.id || kitGroups(this.#group, "group").some((n) => n.group.id === actor.id)) this.render(); })],
       ["deleteActor", Hooks.on("deleteActor", (actor) => { if (actor.id === id) this.close(); })],
     ];
   }
@@ -132,7 +142,7 @@ export class KitsWindow extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** The stack the scope names (the first with a creature where none is chosen), or null for the group. */
   #stack() {
-    if (this.#scope === "group") return null;
+    if (this.#scope === "group" || this.#scope === "officer") return null;
     const stacks = this.#group.system.stacks;
     return stacks.find((s) => s.key === this.#stackKey) ?? stacks.find((s) => s.template?.uuid || s.template?.snapshot?.type) ?? stacks[0] ?? null;
   }
@@ -147,6 +157,11 @@ export class KitsWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     const context = await super._prepareContext(options);
     const group = this.#group;
     const stacks = group.system.stacks;
+    // The officer's scope is offered only where this seat owns the actor the group names.
+    const officer = officerOf(group)?.isOwner ? officerOf(group) : null;
+    if (this.#scope === "officer" && !officer) this.#scope = "group";
+    const isOfficer = this.#scope === "officer";
+    const officerKit = heldOfficerKit(officer);
     const stack = this.#stack();
     const kits = await kitBundles();
     const label = (s) => s.template?.label || say("kits.random.label");
@@ -161,8 +176,8 @@ export class KitsWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     }
 
     context.canWrite = group.isOwner && !group.compendium?.locked;
-    context.scopes = ["group", "stack", "body"].map((value) => ({ value, label: say(`kits.window.scope${value[0].toUpperCase()}${value.slice(1)}`), checked: value === this.#scope }));
-    context.stackOptions = this.#scope === "group" ? [] : stacks.map((s) => ({ value: s.key, label: label(s), selected: s.key === stack?.key }));
+    context.scopes = ["group", "stack", "body", ...(officer ? ["officer"] : [])].map((value) => ({ value, label: say(`kits.window.scope${value[0].toUpperCase()}${value.slice(1)}`), checked: value === this.#scope }));
+    context.stackOptions = this.#scope === "group" || isOfficer ? [] : stacks.map((s) => ({ value: s.key, label: label(s), selected: s.key === stack?.key }));
     context.bodyOptions = this.#scope === "body" && stack
       ? [
           ...(group.system.pristineCountOf(stack) > 0 ? [{ value: "", label: say("kits.window.newBody"), selected: !member }] : []),
@@ -177,7 +192,20 @@ export class KitsWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     // The random tool: each stack the scope reaches and what it would draw from.
     const held = (s) => (this.#scope === "body" ? member?.kit : heldKit(s));
     const rows = [];
-    for (const { group: g, nested, owned } of nodes) {
+    if (isOfficer) {
+      const suiting = officerCandidates(kits, officerFacts(group));
+      const hand = this.#leaveHand && officerKit?.by === "hand";
+      rows.push({
+        label: officer.name,
+        bodies: "",
+        bodiesTip: "",
+        text: hand ? say("kits.random.hand", { name: officerKit.name }) : suiting.length ? say("kits.random.suitCount", { n: suiting.length }) : say("kits.random.none"),
+        tip: suiting.length ? say("kits.random.rowTip", { n: suiting.length, stack: officer.name, names: suiting.map((k) => k.name).join(", ") }) : "",
+        hand,
+        draws: !hand && suiting.length > 0,
+      });
+    }
+    for (const { group: g, nested, owned } of isOfficer ? [] : nodes) {
       // A nested group's stacks stand under a heading of its name; one this seat does not own is named and left out.
       if (nested) rows.push({ heading: g.name, note: owned ? "" : say("kits.random.notOwner") });
       if (!owned) continue;
@@ -209,14 +237,14 @@ export class KitsWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     context.canDrawLine = say("kits.random.canDraw", { n: context.canDraw, m: rows.filter((r) => !r.heading).length });
 
     // The choose tool: the library's kits, the ones that suit the scope first.
-    const suitsAny = (k) => named.some((s) => suitingOf(k, s).suits);
+    const suitsAny = (k) => (isOfficer ? suitReading(kitOf(k)?.suits, officerFacts(group)).suits : named.some((s) => suitingOf(k, s).suits));
     // Grouped by the book each was read from, a kit made by hand last; a heading is drawn only where more than one group shows.
     const bookName = (k) => (kitBook(k) ? (BOOKS[kitBook(k)]?.label ?? kitBook(k)) : say("kits.list.byHand"));
     const shown = kits
       .filter((k) => !this.#onlySuits || suitsAny(k))
       .sort((a, b) => (kitBook(a) ? 0 : 1) - (kitBook(b) ? 0 : 1) || bookName(a).localeCompare(bookName(b)) || a.name.localeCompare(b.name));
     const grouped = new Set(shown.map(kitBook)).size > 1;
-    const givenHere = this.#scope === "body" ? (member?.kit?.ref ? [member.kit] : []) : named.map((s) => heldKit(s)).filter(Boolean);
+    const givenHere = isOfficer ? (officerKit ? [officerKit] : []) : this.#scope === "body" ? (member?.kit?.ref ? [member.kit] : []) : named.map((s) => heldKit(s)).filter(Boolean);
     const pick = this.#pick === "off" && givenHere.length ? "off" : (kits.find((k) => k.uuid === this.#pick)?.uuid ?? "");
     context.kitCount = say("kits.list.inLibrary", { n: kits.length });
     context.kits = shown.map((k, i) => {
@@ -246,11 +274,14 @@ export class KitsWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     // What a press will change, said before it is pressed.
     const chosen = kits.find((k) => k.uuid === pick) ?? null;
     const steps = [];
-    if (pick === "off") steps.push({ left: label(named[0] ?? {}), right: say("kits.change.off", { stack: label(named[0] ?? {}), kit: givenHere[0]?.name ?? "" }) });
+    if (isOfficer) {
+      if (pick === "off") steps.push({ left: officer.name, right: say("kits.change.off", { stack: officer.name, kit: givenHere[0]?.name ?? "" }) });
+      else if (chosen) steps.push({ left: say("kits.change.officer", { name: officer.name }), right: "" });
+    } else if (pick === "off") steps.push({ left: label(named[0] ?? {}), right: say("kits.change.off", { stack: label(named[0] ?? {}), kit: givenHere[0]?.name ?? "" }) });
     else if (chosen && this.#scope === "group") steps.push({ left: say("kits.random.stacks"), right: say("kits.change.giveGroup", { kit: chosen.name }) });
     else if (chosen && stack && this.#scope === "stack") steps.push({ left: label(stack), tip: say("kits.change.bodiesTip"), right: say("kits.change.give", { n: stack.size?.current ?? 0, stack: label(stack), kit: chosen.name }) });
     else if (chosen && stack) steps.push({ left: label(stack), right: say("kits.change.body", { name: member ? memberName(stack, member) : say("kits.window.newBody"), stack: label(stack), kit: chosen.name }) });
-    if (chosen) steps.push({ left: say("kits.change.stats"), right: "" }, { left: say("kits.change.keeps"), right: "" });
+    if (chosen && !isOfficer) steps.push({ left: say("kits.change.stats"), right: "" }, { left: say("kits.change.keeps"), right: "" });
     context.steps = steps;
 
     context.foot = {
@@ -296,7 +327,8 @@ export class KitsWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   /** The primary press of Pick at random. */
   static async #onDraw() {
     const results = await drawKits(this.#group, { ...this.#target(), leaveHand: this.#leaveHand });
-    this.#status = tellResults(results);
+    // The officer's one row is told as a kit given to it, as a hand's give is.
+    this.#status = this.#scope === "officer" ? tellResults(results, results[0]?.result?.ok ? { name: results[0].result.name } : null) : tellResults(results);
     this.render();
   }
 
@@ -310,7 +342,7 @@ export class KitsWindow extends HandlebarsApplicationMixin(ApplicationV2) {
  * Open the Kits window onto a group, aimed at a scope. A window already open on the group is brought
  * to the front and re-aimed.
  * @param {Actor} group
- * @param {{scope?: "group"|"stack"|"body", stackKey?: string, memberKey?: string}} [opts]
+ * @param {{scope?: "group"|"stack"|"body"|"officer", stackKey?: string, memberKey?: string}} [opts]
  * @returns {Promise<KitsWindow|null>}
  */
 export async function openKits(group, opts = {}) {

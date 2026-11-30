@@ -7153,6 +7153,7 @@
         "scopeBody": "One body",
         "whichStack": "Which stack",
         "whichBody": "Which body",
+        "scopeOfficer": "The officer",
         "newBody": "A new individual from the stack",
         "tools": "Tool",
         "toolRandom": "Pick at random",
@@ -7161,7 +7162,7 @@
       "random": {
         "hint": "Each stack draws one kit from the library kits that suit it, each as likely as the next.",
         "drawHeading": "Draw",
-        "drawHint": "Drawn at the scope chosen above. On the group, each stack a kit suits draws one, those of nested groups included. On a stack, that stack draws one. On one body, the kit is that body's own and stays recorded on its stack.",
+        "drawHint": "Drawn at the scope chosen above. On the group, each stack a kit suits draws one, those of nested groups included. On a stack, that stack draws one. On one body, the kit is that body's own and stays recorded on its stack. On the officer, the kit is drawn from those that name its rank, or from those that name none where no kit names it.",
         "leaveHand": "Leave kits given by hand alone",
         "stacks": "Stacks",
         "canDraw": "{n} of {m} can draw",
@@ -7184,12 +7185,13 @@
         "onlySuits": "Only those that suit",
         "suits": "Suits {what}",
         "says": "Says nothing of what it suits.",
-        "notSuit": "Does not suit this stack. A Judge may give it; the row is marked.",
+        "notSuit": "Does not suit. A Judge may give it; the row is marked.",
         "items": "{n} items",
         "open": "Open",
         "suitsOpen": "What it suits…",
         "takeOff": "Take off the given kit",
-        "takeOffLine": "{name} comes off: its items and its stat changes go, and nothing else does.",
+        "takeOffLine": "{name} comes off: what it gave goes, and nothing else does.",
+        "notUnits": "not when the unit's kind is {units}",
         "empty": "No kit in the library to show. Kits come from the Items sidebar and the kit compendia.",
         "itemsTip": "{n} items: {kinds}. Read from the kit's own contents."
       },
@@ -7203,6 +7205,7 @@
         "keeps": "Bodies with a kit of their own keep it",
         "bodiesTip": "Counted from the stack's own headcount."
       },
+        "officer": "{name}: things only, no figures change",
       "foot": {
         "random": "Nothing is given until Draw kits is pressed.",
         "choose": "Nothing is rolled.",

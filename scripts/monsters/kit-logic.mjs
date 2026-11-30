@@ -22,6 +22,15 @@ export const GIVEN_FLAG = "kitFrom";
 /** The flag that marks a base actor as one stack's own: `<group uuid>#<stack key>` of the stack it was made for. */
 export const KIT_BASE_FLAG = "kitBase";
 
+/** The flag a group's officer carries for the kit it wears: `{ref, name, by, off, cite, itemIds}`. */
+export const OFFICER_FLAG = "kitOfficer";
+
+/** The kit an officer wears, or null: the record on its actor, which holds only while it names a kit. */
+export const heldOfficerKit = (officer) => {
+  const record = officer?.flags?.[MODULE_ID]?.[OFFICER_FLAG];
+  return record?.ref ? record : null;
+};
+
 /**
  * The kit a stack wears, or null. The record names the base it was laid on (`base`), and holds
  * only while the stack still stands on it: a stack re-pointed at another creature, by the
@@ -51,7 +60,7 @@ export function hideStackKit(member, ids) {
 export { KIT_RANKS };
 
 /** The scopes a kit is given at. */
-export const SCOPES = Object.freeze(["group", "stack", "body"]);
+export const SCOPES = Object.freeze(["group", "stack", "body", "officer"]);
 
 const fold = (v) => String(v ?? "").trim().toLowerCase();
 const listOf = (v) => (Array.isArray(v) ? v.map(fold).filter(Boolean) : []);
@@ -86,6 +95,38 @@ export function factsOf(generated) {
 }
 
 /**
+ * What a group's officer is, as the kit's suits list it. `generated` is the officer's own generation
+ * stamp (null for a person the Judge linked), `stackVariants` the variant of each of the group's stacks and
+ * `unit` the kind its chart row names. The variant is the officer's own where it was generated, else the one
+ * variant every stack shares, blank where they differ. The ranks are the officer's own, where it was
+ * generated with one, and `leader`; the unit is blank for a group on no chart.
+ * @returns {{variant: string, role: string, roles: string[], troop: string, unit: string}}
+ */
+export function officerFactsOf({ generated = null, stackVariants = [], unit = "" } = {}) {
+  const own = factsOf(generated);
+  const shared = new Set(stackVariants.map(fold).filter(Boolean));
+  const role = generated?.choices?.role ? own.role : "";
+  return {
+    variant: own.variant || (shared.size === 1 ? [...shared][0] : ""),
+    role,
+    roles: [...new Set([role, "leader"].filter(Boolean))],
+    troop: own.troop,
+    unit: fold(unit),
+  };
+}
+
+/**
+ * The kits an officer may draw from `bundles`: those that suit its facts and name a rank, else, where none
+ * does, those that suit and name none (a unit's own gear, which dresses its leader as it dresses the rest).
+ * @returns {Item[]}
+ */
+export function officerCandidates(bundles, facts) {
+  const suiting = (bundles ?? []).filter((b) => suitReading(kitOf(b)?.suits, facts).suits);
+  const named = suiting.filter((b) => listOf(kitOf(b)?.suits?.roles).length);
+  return named.length ? named : suiting;
+}
+
+/**
  * What a creature dropped on a kit's variant list does, from the creature's generation stamp
  * (`flags.acks-extras.generated`) and the variants the kit already lists: `add` its variant, `have`
  * (the list names it, folded as `suitReading` folds), or `none` (no variant was stamped, so no row is
@@ -106,7 +147,8 @@ export function variantDrop(stored, generated) {
  * of what it suits and suits nothing; `misses` names the groups that left the
  * creature out. `suits.notUnits` is an exclusion beside those groups: a kit that names a kind of unit
  * there (a plural tolerated) misses `units` when `facts.unit` is that kind, and says nothing by it. A
- * blank `facts.unit` is never excluded.
+ * blank `facts.unit` is never excluded. The ranks a creature holds are `facts.role` and each of `facts.roles`,
+ * and a list of ranks is met by any of them.
  * @returns {{suits: boolean, says: boolean, misses: string[]}}
  */
 export function suitReading(suits, facts) {
@@ -115,7 +157,8 @@ export function suitReading(suits, facts) {
   if (!says) return { suits: false, says: false, misses: [] };
   const misses = [];
   if (lists.variants.length && !lists.variants.includes(facts?.variant)) misses.push("variants");
-  if (lists.roles.length && !lists.roles.includes(facts?.role)) misses.push("roles");
+  const held = [facts?.role, ...(Array.isArray(facts?.roles) ? facts.roles : [])].map(fold).filter(Boolean);
+  if (lists.roles.length && !held.some((r) => lists.roles.includes(r))) misses.push("roles");
   if (lists.troops.length && !lists.troops.includes(facts?.troop)) misses.push("troops");
   const unit = fold(facts?.unit).replace(/s$/, "");
   if (unit && listOf(suits?.notUnits).some((n) => n.replace(/s$/, "") === unit)) misses.push("units");

@@ -61,7 +61,7 @@
         {{else}}
         <tr class="{{#if hand}}is-hand{{/if}}">
           <th scope="row">{{label}}</th>
-          <td data-tooltip-text="{{bodiesTip}}">{{bodies}}</td>
+          <td {{#if bodiesTip}}data-tooltip-text="{{bodiesTip}}"{{/if}}>{{bodies}}</td>
           <td {{#if tip}}data-tooltip-text="{{tip}}"{{/if}}>{{text}}</td>
         </tr>
         {{/if}}

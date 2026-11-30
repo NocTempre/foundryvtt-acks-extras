@@ -1344,16 +1344,39 @@ carries the `member` it is for (a Man variant's cookbook id) and its `rank`, `le
 the recipe. `loadoutSpecs` binds a row with a member to the option with that id and to no other, whatever its words
 say; a family without that option mints none. The kit lists that rank in `suits.roles` and is named by its variant
 and the page's words (`ACKS-IMPORTER.kits.name`). The Role axis never gains the two ranks, so `factsOf` cannot answer
-them and no stack matches: a Random draw never gives the kit, and the Kits window's suit ticks name them
+them and no stack matches: a Random draw never gives the kit to a stack (the officer's does, below), and the Kits window's suit ticks name them
 "Leader (kits only)" and "Guard (kits only)". Where the label sets a clause apart with "while", the loadout is named by
 the words after it, and the unit the words before it hand their gear to ("as their <unit>") is `suits.notUnits`;
 `suitReading` misses `units` when the stack's `unit` fact is that kind, a plural tolerated, and a blank unit never
-misses. Nothing yet supplies `unit`: the officer's kits (4b-2) do. Example: the p. 219 sentence also says the leaders of
+misses. The officer's kits supply `unit` ("A group's officer wears a kit of its own", below). Example: the p. 219 sentence also says the leaders of
 one kind of unit take that unit's gear, so its kit lists `leader` and names that kind in `notUnits`.
 
 The guards' gear is printed as two shares, each a kit of its own. **The orchestrator ruled (2026-11-30) that guards
 are given by hand**: no kit is read to suit every stack of the variant, so none dresses its rank and file. P. 226
 prints no sentence naming gear for its leaders (they are dressed as their units are), so it mints none.
 
-**Cost.** A world where a later book replaces a Man member binds the option to the replacing entry's id, so the
-member's rows find no option and mint none there.
+**Cost.** A member a later book reprints (`meta.revisedBy`, read by `deferTarget`) is bound to the option that
+carries the reprint's id; `loadoutSpecs` takes the resolver as `replacedBy` and binds a row's member through it as well.
+No shipped cookbook gives a Man member such a reprint, so the case is built and unexercised.
+
+## 2026-11-30 — A group's officer wears a kit of its own, things only
+
+The owner: "4b, 5b, 7b, 8b follow RAW". The leader's gear a page prints is the gear of the officer, and an officer is
+one actor, never a stack, so the Kits window gains a scope for it. Example: the p. 231 kit lists `leader`, so a tribal
+group's officer draws it and the group's stacks, drawn as a whole, do not.
+
+**Ruled.** The Kits window's fourth scope, "The officer", is drawn only where `system.unit.officerUuid` resolves to an
+actor the seat owns. The kit's items are made on the officer's actor, stamped as any kit's are, and recorded on it at
+`flags.acks-extras.kitOfficer` (`{ref, name, by, off, cite, itemIds}`); a take-off deletes those ids. No stat side is
+written: the step says "{name}: things only, no figures change". A kit given to an officer that wears one takes the
+first off. The officer is dressed by its own facts (`officerFactsOf`): the variant it was generated as, else the one
+variant all the group's stacks share; its generated rank, when it has one, and `leader`, which `suitReading` meets as
+any of `facts.roles`; and the kind of its chart row as `unit`, blank for a group on no chart. A draw takes the kits
+that suit and name a rank, else those that suit and name none (`officerCandidates`), each as likely as the next. A
+guard's kit lists a rank no officer holds, so it is given by hand at stack scope with "Only those that suit" off.
+Example: where a leaders' kit names a kind of unit in `notUnits`, the officer of a group whose chart row is of that
+kind finds the kit missing and draws the unit's own gear, and the officer of any other kind draws the leaders' kit.
+
+Rejected: the officer's rank on the Role axis (`factsOf` would then answer it for stacks, and the guard's and leader's
+kits would dress rank and file). **Cost.** An officer's kit is not shown on the group sheet's rows; the window and the
+actor's own items are where it is seen.
