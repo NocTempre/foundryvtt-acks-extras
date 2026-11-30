@@ -109,8 +109,14 @@ export function leftovers(run, rootUuid) {
  * @returns {Promise<{ok: boolean, reason?: string, name?: string, open?: string, faction?: boolean, run?: object}>} `open` is the uuid of the document to show
  */
 export async function makeGroup({ family, picks, carried, host, roll, remove }) {
-  const made = await host(family, { name: picks.name ?? "", folder: picks.folder ?? "" });
-  if (!made?.handled || !made.actor) return { ok: false, reason: "noRecipe" };
+  let made;
+  try {
+    made = await host(family, { name: picks.name ?? "", folder: picks.folder ?? "" });
+  } catch (err) {
+    console.warn(`${MODULE_ID} | a group could not be made`, err);
+    return { ok: false, reason: "failed" };
+  }
+  if (!made?.handled || !made.actor) return { ok: false, reason: made?.handled === false ? "noRecipe" : "failed" };
   const root = made.actor;
   const rowKey = root.system?.units?.[0]?.key ?? "";
   let run;

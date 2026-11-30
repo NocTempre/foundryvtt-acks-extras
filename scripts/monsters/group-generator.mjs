@@ -86,6 +86,8 @@ export class GroupGenerator extends HandlebarsApplicationMixin(ApplicationV2) {
   #status = "";
   #busy = false;
   #hook = null;
+  #host = null;
+  #rowKey = "";
   /** The rules the family on the window has an axis for, read at the last draw. */
   #carried = { troops: false, traits: false, gear: false };
 
@@ -95,9 +97,13 @@ export class GroupGenerator extends HandlebarsApplicationMixin(ApplicationV2) {
    * @param {string} [options.variant] the variant it opens on
    * @param {"dungeon"|"wilderness"} [options.context] the line it opens on, else the viewed scene's
    * @param {"wandering"|"lair"|"chance"} [options.state]
+   * @param {Actor|null} [options.host] the chart's host, held for a window opened on a chart (not read yet)
+   * @param {string} [options.rowKey] the card the window is opened on (not read yet)
    */
-  constructor({ source = "", variant = "", context = "", state = "", ...options } = {}) {
+  constructor({ source = "", variant = "", context = "", state = "", host = null, rowKey = "", ...options } = {}) {
     super(options);
+    this.#host = host;
+    this.#rowKey = rowKey;
     this.#source = source;
     this.#variant = variant;
     if (GENERATOR_CONTEXTS.includes(context)) this.#context = context;
@@ -126,6 +132,7 @@ export class GroupGenerator extends HandlebarsApplicationMixin(ApplicationV2) {
   /** @override */
   _onRender(context, options) {
     super._onRender?.(context, options);
+    this.#applyFilter();
     const zone = this.element.querySelector("[data-gen-drop]");
     if (!zone) return;
     zone.addEventListener("dragover", (event) => event.preventDefault());
@@ -139,19 +146,12 @@ export class GroupGenerator extends HandlebarsApplicationMixin(ApplicationV2) {
     super._onClose?.(options);
   }
 
-  /** A change in the window's own fields: what it sets is kept, and the window draws again except for the two text fields, which only keep it (a draw would take the button out from under the click that blurred them). */
+  /** A change in the window's own fields: what it sets is kept, and the window draws again. The two text fields keep their value as it is typed (`#onInput`) and draw nothing, since a draw would take the button out from under the click that blurred them. */
   #onChange(event) {
     const t = event.target;
     const name = t?.name ?? "";
     if (!name) return;
-    if (name === "name") {
-      this.#name = t.value;
-      return;
-    }
-    if (name === "filter") {
-      this.#filter = t.value;
-      return;
-    }
+    if (name === "name" || name === "filter") return;
     if (name === "source") {
       this.#select(t.value);
       return;
@@ -175,9 +175,18 @@ export class GroupGenerator extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** The filter narrows the family list as it is typed, in place: the options that do not match are hidden, and nothing is drawn again. */
   #onInput(event) {
-    if (event.target?.name !== "filter") return;
-    const needle = event.target.value.trim().toLowerCase();
-    for (const option of this.element.querySelectorAll('select[name="source"] option')) {
+    const t = event.target;
+    if (t?.name === "name") this.#name = t.value;
+    else if (t?.name === "filter") {
+      this.#filter = t.value;
+      this.#applyFilter();
+    }
+  }
+
+  /** Hide the family options the filter text does not match. */
+  #applyFilter() {
+    const needle = this.#filter.trim().toLowerCase();
+    for (const option of this.element?.querySelectorAll('select[name="source"] option') ?? []) {
       option.hidden = !!needle && !!option.value && !option.textContent.toLowerCase().includes(needle);
     }
   }
@@ -292,9 +301,11 @@ export class GroupGenerator extends HandlebarsApplicationMixin(ApplicationV2) {
     let result;
     try {
       result = await makeGroup({ family: this.#family, picks: this.#picks(), carried: this.#carried, host: generateHost, roll: rollOrganisation, remove: removeAll });
-    } finally {
-      this.#busy = false;
+    } catch (err) {
+      console.warn(`${MODULE_ID} | the generator stopped`, err);
+      result = { ok: false, reason: "failed" };
     }
+    this.#busy = false;
     if (!result.ok) {
       this.#status = refusalText(result.reason, result.name);
       return this.render();
