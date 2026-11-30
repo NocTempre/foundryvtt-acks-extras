@@ -41351,7 +41351,10 @@
       ],
       "meta": {
         "space": "ax2.loc",
-        "parent": "ax2.loc"
+        "parent": "ax2.loc",
+        "roster": [
+          "ax2.npc1"
+        ]
       },
       "fields": {
         "name": {
@@ -41510,33 +41513,6 @@
                 ],
                 "mergeHyphen": [
                   4
-                ]
-              }
-            },
-            {
-              "box": {
-                "x0": 36,
-                "x1": 305,
-                "y0": 480.3099,
-                "y1": 598.3099
-              },
-              "page": 123,
-              "section": "monster",
-              "fixes": {
-                "joinSpace": [
-                  0,
-                  1,
-                  2,
-                  3,
-                  4,
-                  5,
-                  6,
-                  7,
-                  8,
-                  11
-                ],
-                "mergeHyphen": [
-                  10
                 ]
               }
             },
@@ -41753,77 +41729,6 @@
             ],
             "mergeHyphen": [
               4
-            ],
-            "drop": [
-              0
-            ]
-          }
-        },
-        "creatures.2": {
-          "op": "value",
-          "page": 123,
-          "pattern": "raw",
-          "table": "creature",
-          "stripColon": true,
-          "stripParen": true,
-          "box": {
-            "x0": 70,
-            "x1": 74,
-            "y0": 480.8099,
-            "y1": 485.8099
-          }
-        },
-        "occupants.2.name": {
-          "op": "value",
-          "page": 123,
-          "pattern": "raw",
-          "table": "creature",
-          "stripColon": true,
-          "stripParen": true,
-          "box": {
-            "x0": 70,
-            "x1": 74,
-            "y0": 480.8099,
-            "y1": 485.8099
-          }
-        },
-        "occupants.2.count": {
-          "op": "value",
-          "page": 123,
-          "pattern": "countParen",
-          "stripColon": true,
-          "box": {
-            "x0": 70,
-            "x1": 74,
-            "y0": 480.8099,
-            "y1": 485.8099
-          }
-        },
-        "occupants.2.stats": {
-          "op": "value",
-          "page": 123,
-          "pattern": "statline",
-          "box": {
-            "x0": 69,
-            "x1": 309.03000000000003,
-            "y0": 479.3099,
-            "y1": 599.3099
-          },
-          "fixes": {
-            "joinSpace": [
-              0,
-              1,
-              2,
-              3,
-              4,
-              5,
-              6,
-              7,
-              8,
-              11
-            ],
-            "mergeHyphen": [
-              10
             ],
             "drop": [
               0
@@ -42059,6 +41964,61 @@
         }
       }
     },
+    "ax2.npc1": {
+      "kind": "kind.npc",
+      "name": "NPC 1",
+      "cite": "AX2 p.121",
+      "pages": [
+        123
+      ],
+      "meta": {
+        "actor": "character"
+      },
+      "fields": {
+        "statline": {
+          "op": "value",
+          "page": 123,
+          "pattern": "statline",
+          "box": {
+            "x0": 69,
+            "x1": 309.03000000000003,
+            "y0": 479.3099,
+            "y1": 599.3099
+          },
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              11
+            ],
+            "mergeHyphen": [
+              10
+            ],
+            "drop": [
+              0
+            ]
+          }
+        },
+        "name": {
+          "op": "heading",
+          "page": 123,
+          "box": {
+            "x0": 70,
+            "x1": 74,
+            "y0": 480.8099,
+            "y1": 485.8099
+          },
+          "hash": "mo847n"
+        }
+      }
+    },
     "ax2.locQ3": {
       "kind": "kind.location",
       "name": "Location Q3",
@@ -42245,7 +42205,10 @@
       ],
       "meta": {
         "space": "ax2.loc",
-        "parent": "ax2.loc"
+        "parent": "ax2.loc",
+        "roster": [
+          "ax2.npc2"
+        ]
       },
       "fields": {
         "name": {
@@ -42403,32 +42366,6 @@
               "box": {
                 "x0": 286,
                 "x1": 590,
-                "y0": 486.7699,
-                "y1": 604.7699
-              },
-              "section": "monster",
-              "fixes": {
-                "joinSpace": [
-                  0,
-                  1,
-                  2,
-                  3,
-                  4,
-                  5,
-                  6,
-                  7,
-                  8,
-                  11
-                ],
-                "mergeHyphen": [
-                  10
-                ]
-              }
-            },
-            {
-              "box": {
-                "x0": 286,
-                "x1": 590,
                 "y0": 619.7699,
                 "y1": 709.7699
               },
@@ -42544,48 +42481,21 @@
               0
             ]
           }
-        },
-        "creatures.1": {
-          "op": "value",
-          "page": 124,
-          "pattern": "raw",
-          "table": "creature",
-          "stripColon": true,
-          "stripParen": true,
-          "box": {
-            "x0": 319.84,
-            "x1": 323.84,
-            "y0": 487.2699,
-            "y1": 492.2699
-          }
-        },
-        "occupants.1.name": {
-          "op": "value",
-          "page": 124,
-          "pattern": "raw",
-          "table": "creature",
-          "stripColon": true,
-          "stripParen": true,
-          "box": {
-            "x0": 319.84,
-            "x1": 323.84,
-            "y0": 487.2699,
-            "y1": 492.2699
-          }
-        },
-        "occupants.1.count": {
-          "op": "value",
-          "page": 124,
-          "pattern": "countParen",
-          "stripColon": true,
-          "box": {
-            "x0": 319.84,
-            "x1": 323.84,
-            "y0": 487.2699,
-            "y1": 492.2699
-          }
-        },
-        "occupants.1.stats": {
+        }
+      }
+    },
+    "ax2.npc2": {
+      "kind": "kind.npc",
+      "name": "NPC 2",
+      "cite": "AX2 p.122",
+      "pages": [
+        124
+      ],
+      "meta": {
+        "actor": "character"
+      },
+      "fields": {
+        "statline": {
           "op": "value",
           "page": 124,
           "pattern": "statline",
@@ -42615,6 +42525,17 @@
               0
             ]
           }
+        },
+        "name": {
+          "op": "heading",
+          "page": 124,
+          "box": {
+            "x0": 319.84,
+            "x1": 323.84,
+            "y0": 487.2699,
+            "y1": 492.2699
+          },
+          "hash": "mo847n"
         }
       }
     },

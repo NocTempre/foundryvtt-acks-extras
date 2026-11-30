@@ -437,7 +437,10 @@
     ],
     "meta": {
       "space": "ax2.loc",
-      "parent": "ax2.loc"
+      "parent": "ax2.loc",
+      "roster": [
+        "ax2.npc1"
+      ]
     },
     "assists": {
       "skips": [
@@ -450,6 +453,15 @@
             "y1": 88
           },
           "reason": "section-heading"
+        }
+      ],
+      "excludeBoxes": [
+        {
+          "page": 123,
+          "x0": 69,
+          "x1": 309,
+          "y0": 479,
+          "y1": 599
         }
       ]
     }
@@ -517,7 +529,21 @@
     ],
     "meta": {
       "space": "ax2.loc",
-      "parent": "ax2.loc"
+      "parent": "ax2.loc",
+      "roster": [
+        "ax2.npc2"
+      ]
+    },
+    "assists": {
+      "excludeBoxes": [
+        {
+          "page": 124,
+          "x0": 318,
+          "x1": 559,
+          "y0": 486,
+          "y1": 606
+        }
+      ]
     }
   },
   {

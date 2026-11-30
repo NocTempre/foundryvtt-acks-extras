@@ -1,0 +1,40 @@
+[
+  {
+    "id": "ax2.npc1",
+    "kind": "kind.npc",
+    "book": "ax2",
+    "name": "NPC 1",
+    "anchor": {
+      "hash": "mo847n",
+      "as": "label"
+    },
+    "pages": [
+      123
+    ],
+    "meta": {
+      "actor": "character"
+    },
+    "assists": {
+      "anchorAtStatline": true
+    }
+  },
+  {
+    "id": "ax2.npc2",
+    "kind": "kind.npc",
+    "book": "ax2",
+    "name": "NPC 2",
+    "anchor": {
+      "hash": "mo847n",
+      "as": "label"
+    },
+    "pages": [
+      124
+    ],
+    "meta": {
+      "actor": "character"
+    },
+    "assists": {
+      "anchorAtStatline": true
+    }
+  }
+]
