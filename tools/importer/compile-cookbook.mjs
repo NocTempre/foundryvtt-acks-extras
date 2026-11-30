@@ -4218,9 +4218,12 @@ async function compileMarketRecord(doc, entry) {
 
 /**
  * kind.adventureItem — a heading and the prose under it, to the next heading.
- * Nothing in the body is parsed: what an item prints beside its description
- * (a bonus, a cost, a crafting time) stays in the paragraphs until a binding
- * reads it, so the row ships its name and its description and nothing else.
+ * Nothing in the body is parsed here: what an item prints beside its
+ * description (a cost, a crafting time) is read from the paragraphs at import
+ * by the binding. A row's own `effects` specs are the one thing it ships
+ * besides its name and its description: structure and short locators, carried
+ * through the way a definition's are (`compileDefinition`), so the grants the
+ * row authors are read from the seat's own page and a row with none ships none.
  */
 async function compileAdventureItem(doc, entry, kindRow, bookCtx) {
   const { assists, page, pd, cols, a, name } = await axOpen(doc, entry);
@@ -4230,9 +4233,11 @@ async function compileAdventureItem(doc, entry, kindRow, bookCtx) {
   const segs = await axFlow(doc, entry, assists, { page, pd, cols, col: a.col, endY: a.endY }, new Set(), { stopKeys: assists.stopKeys ?? [], stops });
   const { paras } = axParas(segs, page, a.head ? { dropRuns: a.head } : {});
   if (!paras.length) throw new Error(`no body paragraphs under "${entry.name}" p.${page}`);
+  const fields = { name, description: { op: "text", page, paras } };
+  if (entry.effects?.length) fields.effects = { op: "effects", specs: citeSpecs(entry.effects, citeFor(entry.book, page)) };
   return {
     kind: entry.kind, name: entry.name, cite: citeFor(entry.book, page), pages: entry.pages,
-    ...(entry.meta ? { meta: entry.meta } : {}), fields: { name, description: { op: "text", page, paras } },
+    ...(entry.meta ? { meta: entry.meta } : {}), fields,
   };
 }
 

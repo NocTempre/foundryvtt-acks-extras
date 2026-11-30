@@ -33,7 +33,7 @@ import {
   withAdventureLinks, colourRegions, priorScenes, zonesFromRows, adventureRefs, linkFields, seatsLeft, adventureFolderSources, sourcesHashOf, bookAdventureState,
   standInsByClaim, mapRows, placeMapRow,
 } from "../adventure-binding.mjs";
-import { adventureItemShape } from "../adventure-item-binding.mjs";
+import { adventureItemShape, adventureItemEffects } from "../adventure-item-binding.mjs";
 import { importFill } from "../book-adventure.mjs";
 import { lineOf, bookOfCookbookId, isContentId, data, ctx, cookbookEntry, bookLabel } from "./state.mjs";
 import { repairFromEntry, noticingOwed, owePictures } from "./read.mjs";
@@ -290,9 +290,10 @@ export async function cookbookImportAdventureItems({ books = null, only = null, 
  * carrying the printed name and the prose under it, declaring the place its
  * paragraph says it is worn (`flags.acks-extras.gear.slots`, which makes it
  * wearable on every sheet), priced from its cost line, and marked magic where
- * the paragraph states a crafting time (`adventure-item-binding.mjs`). What it
- * grants stays prose. `folder` is the created item's; a repair writes none.
- * Exported for the offline suite; Foundry-free.
+ * the paragraph states a crafting time (`adventure-item-binding.mjs`). The
+ * effects its grants make are the creation's alone (`adventureItemEffects`);
+ * a repair rewrites no embedded document. `folder` is the created item's; a
+ * repair writes none. Exported for the offline suite; Foundry-free.
  */
 export function adventureItemData(bookId, id, entry, node, folder = null) {
   const shape = adventureItemShape((node.fields?.description ?? []).map((p) => p.text ?? "").join(" "));
@@ -320,7 +321,9 @@ async function importAdventureItem(bookId, id, entry) {
     return null;
   }
   const folder = (await targetFolder("Item", bookId, "Items"))?.id ?? null;
-  return createDoc(Item, adventureItemData(bookId, id, entry, node, folder));
+  const made = adventureItemData(bookId, id, entry, node, folder);
+  const effects = adventureItemEffects(node, { id, name: made.name, img: made.img });
+  return createDoc(Item, effects.length ? { ...made, effects } : made);
 }
 
 /**

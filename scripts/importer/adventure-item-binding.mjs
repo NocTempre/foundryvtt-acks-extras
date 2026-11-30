@@ -3,13 +3,17 @@
  * (`kind.adventureItem`): where on the body it is worn, what it costs, and
  * whether it is a made magic item. Foundry-free. The items step reads the
  * materialized paragraph through `adventureItemShape` and writes the answers
- * as the item's slot declaration, its cost and its magic mark; the grants a
- * paragraph states (a bonus, a daily power) stay in its prose. The words
- * looked for are the body's places, a wearing verb and a price's units — the
- * module's own vocabulary; the figures beside them arrive from the Judge's
- * copy at import and are never written here.
+ * as the item's slot declaration, its cost and its magic mark, and the rows
+ * the row's authored `effects` specs located as the item's transferred
+ * effects (`adventureItemEffects`); a grant with no spec (a daily power, a
+ * search penalty) stays in its prose. The words looked for are the body's
+ * places, a wearing verb and a price's units — the module's own vocabulary;
+ * the figures beside them arrive from the Judge's copy at import and are never
+ * written here.
  */
+import { MODULE_ID } from "./constants.mjs";
 import { WEAR_SLOTS } from "../lib/vocab.mjs";
+import { grantChanges } from "../equipment/grant-changes.mjs";
 
 /** A clause that says the item is worn, wrapped, tied or fastened on a body. */
 const WEARING = /\b(?:worn|wears?|wearer|wearing|wrapped|tied|strapped|fastened|attached|buckled|slipped|hung|draped)\b/i;
@@ -73,4 +77,44 @@ export function isCraftedIn(text) {
  */
 export function adventureItemShape(text) {
   return { slot: wornPlaceIn(text), cost: priceStatedIn(text), magic: isCraftedIn(text) };
+}
+
+/**
+ * The transferred effects an item carries for the grants its register row
+ * authors, as creation data. Only a row that ships `effects` specs has any
+ * (`node.effectsFrom` is "recipe"): without them the executor's description
+ * scan has guessed rows, and a guess is never bound. The located rows
+ * translate through `grantChanges`, one effect for each condition the rows
+ * carry (none for the unconditional ones), each named for the item and flagged
+ * with the cookbook id. The rows are written as the effect's changes and
+ * nowhere else: a copy in the item's `extras.effects` would be read with no
+ * test of whether the item is worn (`abilityModifiers`).
+ *
+ * @param {object} node  the executed entry
+ * @param {{id: string, name: string, img: string}} item  the cookbook id, and
+ *   the name and picture the item is made with
+ * @returns {object[]} effect creation data, none where nothing was located
+ */
+export function adventureItemEffects(node, { id, name, img }) {
+  if (node?.effectsFrom !== "recipe") return [];
+  const byCondition = new Map();
+  for (const row of node.fields?.effects ?? []) {
+    const condition = String(row?.condition ?? "").trim();
+    if (!byCondition.has(condition)) byCondition.set(condition, []);
+    byCondition.get(condition).push(row);
+  }
+  const out = [];
+  for (const [condition, rows] of byCondition) {
+    const changes = grantChanges(rows);
+    if (!changes.length) continue;
+    out.push({
+      name,
+      img,
+      transfer: true,
+      disabled: false,
+      changes,
+      flags: { [MODULE_ID]: { cookbook: { id }, ...(condition ? { condition } : {}) } },
+    });
+  }
+  return out;
 }

@@ -1,12 +1,330 @@
 [
-  {"id":"cat.item1","kind":"kind.adventureItem","book":"cat","name":"Item 1","anchor":{"hash":"ob672d","as":"runin"},"pages":[24]},
-  {"id":"cat.item2","kind":"kind.adventureItem","book":"cat","name":"Item 2","anchor":{"hash":"p0ys3f","as":"runin"},"pages":[24]},
-  {"id":"cat.item3","kind":"kind.adventureItem","book":"cat","name":"Item 3","anchor":{"hash":"u459j2","as":"runin"},"pages":[24]},
-  {"id":"cat.item4","kind":"kind.adventureItem","book":"cat","name":"Item 4","anchor":{"hash":"5u3w0k","as":"runin"},"pages":[24]},
-  {"id":"cat.item5","kind":"kind.adventureItem","book":"cat","name":"Item 5","anchor":{"hash":"1pnpa6g","as":"runin"},"pages":[25]},
-  {"id":"cat.item6","kind":"kind.adventureItem","book":"cat","name":"Item 6","anchor":{"hash":"16t3dq4","as":"runin"},"pages":[25]},
-  {"id":"cat.item7","kind":"kind.adventureItem","book":"cat","name":"Item 7","anchor":{"hash":"1ufyolb","as":"runin"},"pages":[25]},
-  {"id":"cat.item8","kind":"kind.adventureItem","book":"cat","name":"Item 8","anchor":{"hash":"1lyp77x","as":"runin"},"pages":[25]},
-  {"id":"cat.item9","kind":"kind.adventureItem","book":"cat","name":"Item 9","anchor":{"hash":"42aw5e","as":"runin"},"pages":[26]},
-  {"id":"cat.item10","kind":"kind.adventureItem","book":"cat","name":"Item 10","anchor":{"hash":"6lwxw9","as":"runin"},"pages":[26]}
+  {
+    "id": "cat.item1",
+    "kind": "kind.adventureItem",
+    "book": "cat",
+    "name": "Item 1",
+    "anchor": {
+      "hash": "ob672d",
+      "as": "runin"
+    },
+    "pages": [
+      24
+    ],
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "attackThrow",
+        "attackScope": "natural",
+        "mode": "add",
+        "condition": "situational",
+        "conditionFrom": {
+          "pattern": "(single\\s+natural\\s+attack[^.]{0,12})"
+        },
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s+to\\s+both\\s+the\\s+attack[^.]{0,50}natural"
+        }
+      },
+      {
+        "type": "modifier",
+        "target": "damage",
+        "attackScope": "natural",
+        "mode": "add",
+        "condition": "situational",
+        "conditionFrom": {
+          "pattern": "(single\\s+natural\\s+attack[^.]{0,12})"
+        },
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s+to\\s+both[^.]{0,40}damage[^.]{0,30}natural"
+        }
+      },
+      {
+        "type": "damageQuality",
+        "attackScope": "natural",
+        "condition": "situational",
+        "conditionFrom": {
+          "pattern": "(single\\s+natural\\s+attack[^.]{0,12})"
+        },
+        "from": {
+          "into": "extraordinary",
+          "pattern": "extraordinary\\s+damage"
+        }
+      }
+    ]
+  },
+  {
+    "id": "cat.item2",
+    "kind": "kind.adventureItem",
+    "book": "cat",
+    "name": "Item 2",
+    "anchor": {
+      "hash": "p0ys3f",
+      "as": "runin"
+    },
+    "pages": [
+      24
+    ],
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "attackThrow",
+        "attackScope": "natural",
+        "mode": "add",
+        "from": {
+          "pattern": "natural\\s+attacks[^.]{0,30}\\+\\s*(\\d+)\\s+to\\s+both\\s+attack"
+        }
+      },
+      {
+        "type": "modifier",
+        "target": "damage",
+        "attackScope": "natural",
+        "mode": "add",
+        "from": {
+          "pattern": "natural\\s+attacks[^.]{0,30}\\+\\s*(\\d+)[^.]{0,40}damage"
+        }
+      },
+      {
+        "type": "damageQuality",
+        "attackScope": "natural",
+        "from": {
+          "into": "extraordinary",
+          "pattern": "extraordinary\\s+damage"
+        }
+      }
+    ]
+  },
+  {
+    "id": "cat.item3",
+    "kind": "kind.adventureItem",
+    "book": "cat",
+    "name": "Item 3",
+    "anchor": {
+      "hash": "u459j2",
+      "as": "runin"
+    },
+    "pages": [
+      24
+    ],
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "attackThrow",
+        "attackScope": "natural",
+        "mode": "add",
+        "from": {
+          "pattern": "natural\\s+attacks[^.]{0,30}\\+\\s*(\\d+)\\s+to\\s+both\\s+attack"
+        }
+      },
+      {
+        "type": "modifier",
+        "target": "damage",
+        "attackScope": "natural",
+        "mode": "add",
+        "from": {
+          "pattern": "natural\\s+attacks[^.]{0,30}\\+\\s*(\\d+)[^.]{0,40}damage"
+        }
+      },
+      {
+        "type": "damageQuality",
+        "attackScope": "natural",
+        "from": {
+          "into": "extraordinary",
+          "pattern": "extraordinary\\s+damage"
+        }
+      }
+    ]
+  },
+  {
+    "id": "cat.item4",
+    "kind": "kind.adventureItem",
+    "book": "cat",
+    "name": "Item 4",
+    "anchor": {
+      "hash": "5u3w0k",
+      "as": "runin"
+    },
+    "pages": [
+      24
+    ],
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "attackThrow",
+        "attackScope": "natural",
+        "mode": "add",
+        "from": {
+          "pattern": "natural\\s+attacks[^.]{0,30}\\+\\s*(\\d+)\\s+to\\s+both\\s+attack"
+        }
+      },
+      {
+        "type": "modifier",
+        "target": "damage",
+        "attackScope": "natural",
+        "mode": "add",
+        "from": {
+          "pattern": "natural\\s+attacks[^.]{0,30}\\+\\s*(\\d+)[^.]{0,40}damage"
+        }
+      },
+      {
+        "type": "damageQuality",
+        "attackScope": "natural",
+        "from": {
+          "into": "extraordinary",
+          "pattern": "extraordinary\\s+damage"
+        }
+      }
+    ]
+  },
+  {
+    "id": "cat.item5",
+    "kind": "kind.adventureItem",
+    "book": "cat",
+    "name": "Item 5",
+    "anchor": {
+      "hash": "1pnpa6g",
+      "as": "runin"
+    },
+    "pages": [
+      25
+    ],
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "attackThrow",
+        "attackScope": "thrown",
+        "mode": "add",
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s+bonus\\s+to\\s+attack\\s+throws[^.]{0,40}thrown"
+        }
+      },
+      {
+        "type": "modifier",
+        "target": "damage",
+        "attackScope": "thrown",
+        "mode": "add",
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s+bonus[^.]{0,40}damage\\s+rolls[^.]{0,15}thrown"
+        }
+      },
+      {
+        "type": "damageQuality",
+        "attackScope": "thrown",
+        "from": {
+          "into": "extraordinary",
+          "pattern": "extraordinary\\s+damage"
+        }
+      }
+    ]
+  },
+  {
+    "id": "cat.item6",
+    "kind": "kind.adventureItem",
+    "book": "cat",
+    "name": "Item 6",
+    "anchor": {
+      "hash": "16t3dq4",
+      "as": "runin"
+    },
+    "pages": [
+      25
+    ],
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "attackThrow",
+        "attackScope": "thrown",
+        "mode": "add",
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s+bonus\\s+to\\s+attack\\s+throws[^.]{0,40}thrown"
+        }
+      },
+      {
+        "type": "modifier",
+        "target": "damage",
+        "attackScope": "thrown",
+        "mode": "add",
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s+bonus[^.]{0,40}damage\\s+rolls[^.]{0,15}thrown"
+        }
+      },
+      {
+        "type": "damageQuality",
+        "attackScope": "thrown",
+        "from": {
+          "into": "extraordinary",
+          "pattern": "extraordinary\\s+damage"
+        }
+      }
+    ]
+  },
+  {
+    "id": "cat.item7",
+    "kind": "kind.adventureItem",
+    "book": "cat",
+    "name": "Item 7",
+    "anchor": {
+      "hash": "1ufyolb",
+      "as": "runin"
+    },
+    "pages": [
+      25
+    ]
+  },
+  {
+    "id": "cat.item8",
+    "kind": "kind.adventureItem",
+    "book": "cat",
+    "name": "Item 8",
+    "anchor": {
+      "hash": "1lyp77x",
+      "as": "runin"
+    },
+    "pages": [
+      25
+    ],
+    "effects": [
+      {
+        "type": "modifier",
+        "target": "ac",
+        "mode": "add",
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s+bonus\\s+to\\s+AC"
+        }
+      },
+      {
+        "type": "modifier",
+        "target": "save",
+        "mode": "add",
+        "from": {
+          "pattern": "\\+\\s*(\\d+)\\s+bonus\\s+to\\s+AC\\s+and\\s+saving"
+        }
+      }
+    ]
+  },
+  {
+    "id": "cat.item9",
+    "kind": "kind.adventureItem",
+    "book": "cat",
+    "name": "Item 9",
+    "anchor": {
+      "hash": "42aw5e",
+      "as": "runin"
+    },
+    "pages": [
+      26
+    ]
+  },
+  {
+    "id": "cat.item10",
+    "kind": "kind.adventureItem",
+    "book": "cat",
+    "name": "Item 10",
+    "anchor": {
+      "hash": "6lwxw9",
+      "as": "runin"
+    },
+    "pages": [
+      26
+    ]
+  }
 ]

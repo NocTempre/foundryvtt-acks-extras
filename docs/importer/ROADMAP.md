@@ -732,20 +732,18 @@ Left, each waiting on a kind or a reader rather than on authoring:
   per book rather than as `def.equip` — the destination moves from the book's
   flag to the row's kind (the rejected design in DECISIONS 2026-10-18, "A
   mixed book"). Not before: it re-points every folder site in the importer.
-- **The items' grants (p24–26).** Each item is worn where its page says and
-  priced from its cost line (DECISIONS 2026-10-28); what it grants stays in
-  the description. Reading the grants into effects needs what no feature has
-  yet: an attack and damage bonus scoped to natural or thrown attacks (the
-  equipment contract's melee and missile domains are flat), a wearer-level
-  mark that the wearer's own attacks deal extraordinary damage (the mark is
-  per weapon),
-  and a player character's natural attack built from a power's row. That
-  last one is ruled (DECISIONS 2026-10-29, "A player character's natural
-  attack is a power's row") and its roll is built (equipment DECISIONS
-  2026-11-29, "A power's natural attack rolls as a weapon built at the roll"),
-  but the class powers still carry claws as prose: no register row writes the
-  typed `naturalAttack` row and the executor has no locator for its die. Daily powers and the hidden-weapons searching penalty stay prose in
-  any design.
+- **The items' grants (p24–26).** Built where a row authors specs (DECISIONS
+  2026-11-29, "A book item's grants are read into transferred effects by
+  authored specs"). Left: a repair rewrites no embedded document, so an item
+  already in a world takes its effect only when deleted and imported again, and
+  a repair that creates it from the entry is unbuilt; and a player character's
+  claws, ruled (DECISIONS 2026-10-29, "A player character's natural attack is a
+  power's row") and rolled (equipment DECISIONS 2026-11-29, "A power's natural
+  attack rolls as a weapon built at the roll"), but the class powers still
+  carry them as prose: no register row writes the typed `naturalAttack` row and
+  the executor has no locator for its die. The daily powers, the searching
+  concealment and the consumables stay prose until magic's use flow, charges and
+  timed effects exist.
 - **The classes' picture tables.** All three spreads print their level table
   as a picture (p13, p17, p20), and one its spell-slot table too; the rows,
   hit dice, damage ladder, cleave and gains come from the sentences and the
@@ -899,9 +897,10 @@ declarations that carry a book's print facts without one are listed here:
   per-entry located value over the base row a register `base` key names. A
   `magicBonusParts` source in `equipment/printed-layers.mjs`, registered
   beside `masterworkBonusParts` through lib's `registerItemBonusSource`,
-  would carry the typed part. Worn grants and "vs X" bonuses wait on the
-  grants proposal (`wip/20261029-item-grants-as-effects-design.md`, not in
-  effect).
+  would carry the typed part. Worn grants and "vs X" bonuses on
+  equipment have no binding; a book item's authored grants are the built case
+  (DECISIONS 2026-11-29, "A book item's grants are read into transferred
+  effects by authored specs").
 
 ## A book's pictures as world art: what is not built
 

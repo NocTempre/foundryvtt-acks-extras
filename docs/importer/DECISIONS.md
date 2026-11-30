@@ -229,7 +229,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-10-28 — [ERRATA.md is a repo document, not shipped](DECISIONS-through-v11.14.5.md#2026-10-28--erratamd-is-a-repo-document-not-shipped)
 - 2026-10-28 — [A walled map is indoors, and the fort's maps are a city](DECISIONS-through-v11.14.5.md#2026-10-28--a-walled-map-is-indoors-and-the-forts-maps-are-a-city)
 - 2026-10-29 — [A held map's travel system is a link when the importer minted it](DECISIONS-through-v11.14.5.md#2026-10-29--a-held-maps-travel-system-is-a-link-when-the-importer-minted-it)
-- 2026-10-28 — [An item a book introduces is worn where its page says](DECISIONS-through-v11.14.5.md#2026-10-28--an-item-a-book-introduces-is-worn-where-its-page-says) — superseded in part by "2026-10-29 — A book's own item is repaired in place"
+- 2026-10-28 — [An item a book introduces is worn where its page says](DECISIONS-through-v11.14.5.md#2026-10-28--an-item-a-book-introduces-is-worn-where-its-page-says) — superseded in part by "2026-10-29 — A book's own item is repaired in place"; "2026-11-29 — A book item's grants are read into transferred effects by authored specs" (the rejection of reading the grants into effects)
 - 2026-10-29 — [Nothing is imported without the book](DECISIONS-through-v11.14.5.md#2026-10-29--nothing-is-imported-without-the-book) — superseded in part by "2026-11-13 — Only what the module and the current system write is served"; qualified by "2026-11-29 — A book's text belongs to the world, whichever seat connected it" (the book may be its saved text)
 - 2026-10-29 — [A player character's natural attack is a power's row](DECISIONS-through-v11.14.5.md#2026-10-29--a-player-characters-natural-attack-is-a-powers-row)
 - 2026-10-29 — [A book's own item is repaired in place](DECISIONS-through-v11.14.5.md#2026-10-29--a-books-own-item-is-repaired-in-place) — superseded in part by "2026-11-11 — One repair, in place, and the Judge chooses what it writes over"
@@ -3604,3 +3604,48 @@ character classless with the printed name in its "as printed" block.
 Qualifies "The Books window is a tab of the import manager" (2026-11-04, 25 days old): its clause that a seat that is not a GM sees the Books tab alone. **Basis:** the owner's 2026-11-25 selection and the 2026-11-26 standing rule ([../DECISIONS.md](../DECISIONS.md), "Tools follow Foundry's permissions"), which that entry did not know.
 
 **Ruled.** `cookbookAudit` and `cookbookDebug` carry no role test: each executes recipes against `ctx.sessionDocs`, the seat's own open books, and writes nothing. The manager draws every seat the Tools tab with Audit and Refresh; every other tool, and every other tab, stays a Judge's (they create documents, whose roles core tests itself). Reached at Settings tab → Game Settings → ACKS II — Extras → Manage imports → Tools tab → Audit.
+
+## 2026-11-29 — A book item's grants are read into transferred effects by authored specs
+
+Supersedes in part 2026-10-28 "An item a book introduces is worn where its page says": its *Rejected:
+Reading the grants into effects now*; the rest of that entry stands, as does 2026-10-29 "A player character's
+natural attack is a power's row". **New evidence.** The four pieces that rejection named missing exist now:
+the wear gate on a transferred effect, the natural and thrown attack domains, the wearer's extraordinary mark
+and a power's natural attack (equipment DECISIONS 2026-11-29).
+
+**Ruled.**
+- **A grant is read only where its row authors it.** A `kind.adventureItem` register row may ship `effects`
+  specs (structure and short locators around the figure; the figure arrives from the Judge's copy). The
+  kind's own compiler carries them to the entry's `fields.effects` (`compileAdventureItem`; the compiler
+  stage that copies specs is each kind's own, never a generic one, and this kind's row carries no defaults),
+  and the executor materializes them in place of its description scan. The binding reads the located rows
+  only when the node says they came from a recipe (`effectsFrom`), because the scan's guesses are
+  vocabulary matches, not a reading of the item (it read a daily surge's bonus as the item's own).
+- **The item carries one transferred effect for each condition its rows carry**, named for the item and
+  flagged `cookbook: {id}`; a row's condition is the effect's, which is what makes it an election (equipment
+  DECISIONS 2026-11-29). The rows become changes through `grantChanges` and are stored nowhere else: a copy
+  in `extras.effects` would be read with no test of the item being worn (`abilityModifiers`).
+- **Bound** (by register ordinal): items 1 to 3 and 4 natural-attack bonuses and mark, item 1 for a single
+  attack a turn; items 5 and 6 the thrown pair and mark; item 8 AC and saves. **Prose only:** items 7, 9
+  and 10, item 4's surge and item 6's concealment.
+- **What stays prose**, since a partial automation reads as complete and `materializeEffects` is
+  all-or-nothing: a daily-limited surge and a daily spell (activation, frequency and charges are magic
+  ROADMAP 4a); concealment against searching (no seam lets a searcher's roll read the searched actor's gear,
+  and how much it hides is a page value); consumables (one-use consumption is 4a, timed effects release 2).
+- **Not `kind.magicItem`.** Magic 4a reserves that kind for its `magicItem` power model; when it lands its
+  binder reads these same rows into a power whose activation is a permanent bonus.
+
+**Deviation from the design as drafted.**
+- No lib vocabulary (`ATTACK_SCOPES`, an `EFFECT_TYPES` kind `damageQuality`, `effectField` keys): the rows
+  live between the executor and the binder and are never stored, so no schema reads them, and an entry in
+  `EFFECT_TYPES` would offer an unreachable kind in the ability picker. The scope-to-domain table sits in
+  `grant-changes.mjs` beside the domains it names.
+- The mark is the existing locatable `extraordinary` flag (true where the page prints it) on a
+  `damageQuality` row; there is one quality, so no `quality` key.
+- One effect for each condition, where the design said one effect: a conditional effect is one election
+  and carries one condition.
+
+**Rejected.** Reading the scan's rows for an item with no specs. A new kind. Rows in `extras.effects`.
+
+**Cost.** A repair rewrites no embedded document, so an item already in a world takes its effect only
+when deleted and imported again (importer ROADMAP). Judge tools stay the item sheet's Add effect.

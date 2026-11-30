@@ -129,3 +129,12 @@ What is not built. Rulings are [DECISIONS.md](DECISIONS.md).
   sheet; the item sheet's Durability tab read only the dropped quantity
   maximum and that row is removed. Once the system shows or uses charges, the
   item sheet may show them beside it; nothing is built for it before then.
+
+- **A magic slot over its capacity does not suppress a worn item's effects.**
+  `slotOverfilled` (`lib/item-model.mjs`) is not read by the wear gate
+  (`lib/patches/worn-effects.mjs`), so an item the slot cannot hold still
+  transfers its effects.
+- **The Judge's keys for a transferred effect.** The item sheet's Add effect is
+  the hand path for the domains an imported item's effect writes (the natural
+  and thrown attack and damage domains, the extraordinary marks). A guide
+  section listing the keys, and a row picker that writes them, are unbuilt.

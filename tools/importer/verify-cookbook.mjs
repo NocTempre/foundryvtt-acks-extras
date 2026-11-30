@@ -30,7 +30,7 @@ import { placementMatches, recipeContext, recipeProblems } from "../../scripts/i
 import { executeEntry } from "../../scripts/importer/executor.mjs";
 import { closePictureReads, pictureReadFor } from "../../scripts/importer/picture-text.mjs";
 import { fingerprintWarning } from "../../scripts/importer/books.mjs";
-import { FILES } from "./reference-lib.mjs";
+import { FILES, COMMUNITY_FILES } from "./reference-lib.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const COOKBOOK = path.join(HERE, "..", "..", "cookbook");
@@ -93,7 +93,7 @@ for (const file of bookFiles) {
   if (!cb.book) continue; // content-type cookbook — verified by its own tooling
   const bookId = cb.book.id;
   if (bookArg && bookId !== bookArg) continue;
-  const pdf = FILES[bookId];
+  const pdf = FILES[bookId] ?? COMMUNITY_FILES[bookId];
   if (!pdf || !fs.existsSync(pdf)) {
     console.log(`SKIP book ${bookId}: reference PDF not found`);
     continue;
