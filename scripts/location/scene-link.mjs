@@ -142,7 +142,7 @@ export async function unlinkScene(scene) {
  * document the place links to, and Foundry's own permission to create actors
  * is its to use.
  */
-const mayMakePlaceFor = (document) => !!document?.isOwner && Actor.canUserCreate(game.user);
+export const mayMakePlaceFor = (document) => !!document?.isOwner && Actor.canUserCreate(game.user);
 
 /**
  * Make a place for a scene and link the two. The new place takes the scene's

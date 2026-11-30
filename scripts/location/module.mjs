@@ -36,6 +36,7 @@ import {
   linkScene,
   locationOfRegion,
   locationOfScene,
+  mayMakePlaceFor,
   regionOfLocation,
   registerSceneConfigRow,
   registerSceneContextMenu,
@@ -186,6 +187,7 @@ Hooks.once("ready", () => {
     scenes: {
       locationOfScene, sceneOfLocation, linkScene, unlinkScene, createLocationForScene,
       locationOfRegion, regionOfLocation, linkRegion, unlinkRegion, createLocationForRegion,
+      mayMakePlaceFor,
     },
     /**
      * Who can leave something where (reach.mjs). The one definition of reach;

@@ -57,6 +57,8 @@ const report = (run, what) => Promise.resolve(run).catch((err) => console.error(
 export function placePickerOf({ region, scenes, say, cls, afterMake, afterLink }) {
   const linked = scenes.locationOfRegion(region);
   const isGM = !!game.user?.isGM;
+  // The "+" is drawn to the seat the location feature says may make a place for this Region.
+  const mayMake = !!scenes.mayMakePlaceFor?.(region);
   // A seat that is not a Judge's is offered only the places it can open, so no closed place is named.
   const places = game.actors
     .filter((a) => a.type === LOCATION_TYPE && (isGM || a.testUserPermission?.(game.user, "LIMITED")))
@@ -69,9 +71,9 @@ export function placePickerOf({ region, scenes, say, cls, afterMake, afterLink }
         <option value="">${esc(say("none"))}</option>
         ${places.map((a) => `<option value="${esc(a.uuid)}"${linked?.uuid === a.uuid ? " selected" : ""}>${esc(a.name)}</option>`).join("")}
       </select>
-      <button type="button" class="${cls}-new" data-tooltip-text="${esc(say("create"))}" aria-label="${esc(say("create"))}">
+      ${mayMake ? `<button type="button" class="${cls}-new" data-tooltip-text="${esc(say("create"))}" aria-label="${esc(say("create"))}">
         <i class="fas fa-plus" aria-hidden="true" inert></i>
-      </button>
+      </button>` : ""}
     </div>
     <p class="hint">${esc(say("hint"))}</p>`;
 
@@ -80,7 +82,7 @@ export function placePickerOf({ region, scenes, say, cls, afterMake, afterLink }
     const actor = uuid ? game.actors.get(uuid.split(".")[1]) : null;
     report(Promise.resolve(actor ? scenes.linkRegion(region, actor) : scenes.unlinkRegion(region)).then((done) => done !== false && afterLink?.()), "place link");
   });
-  group.querySelector(`.${cls}-new`).addEventListener("click", () => {
+  group.querySelector(`.${cls}-new`)?.addEventListener("click", () => {
     report(Promise.resolve(scenes.createLocationForRegion(region)).then((made) => made && afterMake?.()), "place create");
   });
   return group;
