@@ -859,14 +859,17 @@ export const importedItem = async (id) => {
  * The already-imported actor for this cookbook id, or null: the actor-side
  * counterpart of `importedItem`, not indexed. The world answers first, copies
  * included, so a scene's places link to one another; `copies: false` asks for
- * the library's own document (`isWorldCopy`).
+ * the library's own document (`isWorldCopy`). A group's base actor (`templateFor`)
+ * carries the stamp of the creature it was made from and answers in neither case.
  *
  * A read, never a write: the own shelf is found (`findLibraryPack`), never
  * opened through `packFor`, which mints the pack it is asked for.
  */
 export async function importedActor(id, { copies = true } = {}) {
   // A place another book took over answers for the id it was made under too (`merged`).
-  const world = game.actors.find((a) => answersFor(a.getFlag(MODULE_ID, "cookbook"), id) && (copies || !isWorldCopy(a)));
+  const world = game.actors.find(
+    (a) => answersFor(a.getFlag(MODULE_ID, "cookbook"), id) && !a.flags?.[MODULE_ID]?.templateFor && (copies || !isWorldCopy(a)),
+  );
   if (world) return world;
   // Its own shelf first (where `createDoc` put it), then the others.
   const own = findLibraryPack("Actor", lineOf(bookOfCookbookId(id)));

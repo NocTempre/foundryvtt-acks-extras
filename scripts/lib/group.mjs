@@ -633,27 +633,46 @@ export async function ensureBaseActor(group, stackKey) {
 }
 
 /**
+ * Whether a stack's snapshot is its prototype document's own, so a base minted from it
+ * is that document's and no group's: the prototype is still the document the snapshot
+ * was taken from (same modified time), the stack's label is still its name, and the
+ * snapshot is not one retaken from a base (which carries that base's marks). Any doubt
+ * answers false, and a base minted for a patched stack is its group's alone.
+ * @param {object} tmpl the stack's `template`
+ * @param {Actor|null} document the library document `tmpl.uuid` names, or null
+ */
+function ownSnapshot(tmpl, document) {
+  const modified = tmpl.snapshot?._stats?.modifiedTime;
+  if (!document || !Number.isFinite(modified) || document._stats?.modifiedTime !== modified) return false;
+  if (tmpl.snapshot.name !== document.name || (tmpl.label || document.name) !== document.name) return false;
+  return !tmpl.snapshot.flags?.[MODULE_ID]?.templateFor;
+}
+
+/**
  * The world actor a stack template stands on, minted from its snapshot when it has
  * none, and not written to the group: a caller folding writes into one update records
  * the uuid itself. A base minted from a document is stamped with that document and
  * its modified time (`templateOf`), and the next stack standing on the same document
  * at the same time finds that base again, so one creature has one base however many
- * groups it stands in. A base is filed in the group's folder.
+ * groups it stands in. Only a snapshot that is the document's own is shared
+ * (`ownSnapshot`); a patched one gets a base of its own, never stamped or found.
+ * A base is filed in the group's folder.
  * @param {Actor} group
  * @param {object} tmpl the stack's `template`
  * @returns {Promise<{actor: Actor|null, minted: boolean}>} `minted` is true where the
  *   template did not name the base (made now, or found by its stamp), so the caller records its uuid
  */
 export async function resolveBaseActor(group, tmpl = {}) {
+  let shelved = null;
   if (tmpl.uuid) {
     const existing = await fromUuid(tmpl.uuid);
     // A world Actor is a valid base; a token/compendium doc is not.
     if (existing?.documentName === "Actor" && !existing.pack) return { actor: existing, minted: false };
+    if (existing?.documentName === "Actor") shelved = existing;
   }
   const snap = foundry.utils.deepClone(tmpl.snapshot ?? {});
   if (!snap.type) return { actor: null, minted: false }; // nothing to mint from
-  const modified = snap._stats?.modifiedTime;
-  const source = tmpl.uuid && Number.isFinite(modified) ? { uuid: tmpl.uuid, modified } : null;
+  const source = ownSnapshot(tmpl, shelved) ? { uuid: tmpl.uuid, modified: snap._stats.modifiedTime } : null;
   if (source) {
     const shared = game.actors.find((a) => {
       const of = a.flags?.[MODULE_ID]?.templateOf;
