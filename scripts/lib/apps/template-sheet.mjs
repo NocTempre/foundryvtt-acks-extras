@@ -10,6 +10,7 @@ import { MODULE_ID, TEMPLATE_TYPE } from "../constants.mjs";
 import { generateFromTemplate } from "../template-generate.mjs";
 import { axisIsBanded, axisOffersChoice, axisOffersRoll, pinOptionRows, removeAxisOption, ROLL_PIN, setAxisDefault, templateCite } from "../template-logic.mjs";
 import { registryBands, registryCarry } from "../template-bands.mjs";
+import { seesSecrets } from "../secrets.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -137,7 +138,7 @@ export class TemplateSheet extends HandlebarsApplicationMixin(foundry.applicatio
 
     context.biographyHTML = await foundry.applications.ux.TextEditor.implementation.enrichHTML(
       sys.details?.biography ?? "",
-      { relativeTo: this.actor, secrets: this.actor.isOwner }
+      { relativeTo: this.actor, secrets: seesSecrets() }
     );
     return context;
   }

@@ -2,6 +2,7 @@
 import { MODULE_ID } from "./constants.mjs";
 import { HAZARD_GROUPS, hazardChoices } from "./hazard-keys.mjs";
 import { atTypeScale } from "../lib/util.mjs";
+import { seesSecrets } from "../lib/secrets.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
@@ -64,7 +65,7 @@ export default class HazardSheet extends HandlebarsApplicationMixin(ItemSheetV2)
     // Enriched for display only; the raw text is what the editor edits. The bare `TextEditor` global is deprecated in v14.
     context.descriptionHTML = await foundry.applications.ux.TextEditor.implementation.enrichHTML(
       system.description ?? "",
-      { relativeTo: this.item, secrets: this.item.isOwner },
+      { relativeTo: this.item, secrets: seesSecrets() },
     );
     return context;
   }

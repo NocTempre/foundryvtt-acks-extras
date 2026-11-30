@@ -5,6 +5,7 @@ import { refName } from "./registry.mjs";
 import { refOf } from "./grants.mjs";
 import { keepUnrenderedFields, rowListUpdate } from "../lib/sheet-rows.mjs";
 import { ATTRIBUTES, ITEM_TYPE } from "../lib/vocab.mjs";
+import { seesSecrets } from "../lib/secrets.mjs";
 import { bindDropHighlight, confirmRowDelete, openRef, rejectDrop } from "./sheet-helpers.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -46,7 +47,7 @@ export default class RaceSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       description: {
         html: await foundry.applications.ux.TextEditor.implementation.enrichHTML(sys.description ?? "", {
           relativeTo: this.item,
-          secrets: this.item.isOwner,
+          secrets: seesSecrets(),
         }),
         source: sys.description ?? "",
       },

@@ -1,5 +1,6 @@
 /* global foundry, game */
 import { INFLUENCE_ATTITUDE_LABELS, INFLUENCE_TONE, MODULE_ID } from "./constants.mjs";
+import { seesSecrets } from "../lib/secrets.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
@@ -30,7 +31,7 @@ export default class AttitudeSheet extends HandlebarsApplicationMixin(ItemSheetV
     // from foundry.applications.ux and the global is deprecated.
     context.notesHTML = await foundry.applications.ux.TextEditor.implementation.enrichHTML(
       this.item.system.notes ?? "",
-      { relativeTo: this.item, secrets: this.item.isOwner },
+      { relativeTo: this.item, secrets: seesSecrets() },
     );
     context.attitudeChoices = INFLUENCE_ATTITUDE_LABELS[INFLUENCE_TONE.DIPLOMACY].map((key, index) => ({
       value: index,

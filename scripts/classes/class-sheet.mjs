@@ -31,6 +31,7 @@ import { canBuildTemplates, materializeTemplates, detachTemplatePackages, unbind
 import { CHOICE_SOURCES, CHOICE_FILTERS } from "../lib/choice-spec.mjs";
 import { keepUnrenderedFields, rowListUpdate } from "../lib/sheet-rows.mjs";
 import { ATTRIBUTES, ITEM_TYPE } from "../lib/vocab.mjs";
+import { seesSecrets } from "../lib/secrets.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
@@ -158,7 +159,7 @@ export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) 
     const enrich = (html) =>
       foundry.applications.ux.TextEditor.implementation.enrichHTML(html ?? "", {
         relativeTo: this.item,
-        secrets: this.item.isOwner,
+        secrets: seesSecrets(),
       });
     context.prose = {};
     for (const field of ["description", "codeOfBehavior"]) {

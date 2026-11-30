@@ -58,6 +58,7 @@ import {
 import { installPolyglotBridge, publishWorldLanguages } from "./polyglot.mjs";
 import { registerManagedEffectGuard, lockManagedEffectRows } from "./managed-effects.mjs";
 import { associateLabels } from "./a11y.mjs";
+import { hideEditorSecrets, keepHiddenSecrets } from "./secrets.mjs";
 import { watchWindowTitle } from "./window-title.mjs";
 import { installWindowResize } from "./window-resize.mjs";
 import { installAmbientDaylightField } from "./ambient-daylight.mjs";
@@ -1128,6 +1129,10 @@ Hooks.on("renderApplicationV2", (app, element) => {
   root.classList.toggle("acks-palette", palette);
   watchWindowTitle(root);
 });
+
+// A Secret block stays out of a Player's editor, and in the text a Player writes.
+Hooks.on("renderApplicationV2", (app, element) => hideEditorSecrets(app, elementOf(element)));
+for (const type of ["Item", "Actor"]) Hooks.on(`preUpdate${type}`, keepHiddenSecrets);
 
 installWindowResize();
 

@@ -24,6 +24,7 @@ import { unset } from "../lib/util.mjs";
 import { weaponBaseDamage } from "../lib/damage-type.mjs";
 import { isMissingRow } from "../lib/tables.mjs";
 import { skipDialogFor } from "../lib/roll-dialog.mjs";
+import { OPENS_SECRETS } from "../lib/secrets.mjs";
 import { trueIdentityOf, disguisePatch, revealPatch, maskDescription } from "./disguise-logic.mjs";
 
 function notify(key, data) {
@@ -727,7 +728,7 @@ export async function setApparent(item, change = {}) {
 export async function revealItem(item) {
   const d = item?.getFlag?.(MODULE_ID, ITEM_FLAGS.DISGUISE);
   if (!d?.true) return;
-  await item.update?.(revealPatch(item.type, d, item.system?.description ?? ""));
+  await item.update?.(revealPatch(item.type, d, item.system?.description ?? ""), { ...OPENS_SECRETS });
   await item.unsetFlag?.(MODULE_ID, ITEM_FLAGS.DISGUISE);
 }
 

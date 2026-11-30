@@ -31,6 +31,7 @@ import { isPick, readPicks, restorePicks } from "../lib/picks.mjs";
 import { PressFocus } from "../lib/press-focus.mjs";
 import { atTypeScale } from "../lib/util.mjs";
 import { clockReading } from "../lib/world-time.mjs";
+import { seesSecrets } from "../lib/secrets.mjs";
 import { proficiencyTermsReady } from "../lib/typed-modifiers.mjs";
 
 /**
@@ -123,7 +124,7 @@ const T = `modules/${MODULE_ID}/templates/formation`;
 const VIEW_ACTIONS = new Set(["tab", "goTab", "togglePanel", "toggleKey", "openSheet", "stationChipOpen", "openMapItem", "sightingsKind", "sightingCard"]);
 
 const enrich = (html, actor) =>
-  foundry.applications.ux.TextEditor.implementation.enrichHTML(html, { relativeTo: actor, secrets: actor.isOwner });
+  foundry.applications.ux.TextEditor.implementation.enrichHTML(html, { relativeTo: actor, secrets: seesSecrets() });
 
 /** The world clock as HH:MM, or "" where the world keeps no calendar. */
 function clockTime() {

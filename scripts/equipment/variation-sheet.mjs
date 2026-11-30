@@ -2,6 +2,7 @@
 import { MODULE_ID } from "./constants.mjs";
 import { VARIATION_KIND } from "./variations.mjs";
 import { BASE_TYPE } from "./base-types.mjs";
+import { seesSecrets } from "../lib/secrets.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
@@ -39,7 +40,7 @@ export default class VariationSheet extends HandlebarsApplicationMixin(ItemSheet
     // Core 14 serves TextEditor from foundry.applications.ux; the bare global is deprecated.
     context.descriptionHTML = await foundry.applications.ux.TextEditor.implementation.enrichHTML(
       this.item.system.description ?? "",
-      { relativeTo: this.item, secrets: this.item.isOwner },
+      { relativeTo: this.item, secrets: seesSecrets() },
     );
 
     const label = (key) => game.i18n.localize(`ACKS-EQUIPMENT.variations.${key}`);

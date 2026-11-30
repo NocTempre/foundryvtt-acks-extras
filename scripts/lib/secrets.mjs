@@ -14,8 +14,10 @@
  * `<prose-mirror>`. Foundry-free except where the mixin calls up its base.
  *
  * Foundry replicates a document's source to every seat that owns it, so a
- * secret is hidden from the sheet and not from the data; a seat that opens
- * the editor reads the source, as in core.
+ * secret is hidden from the sheet and not from the data. An editor on an item's
+ * or actor's sheet is handed the stripped text on a seat that reads no secrets
+ * (`hideEditorSecrets`), and what that seat writes keeps the stored blocks
+ * (`keepHiddenSecrets`).
  */
 
 /** Every `<section …>` and `</section>` tag, in document order. */
@@ -117,6 +119,71 @@ export function stripSecrets(html) {
     at = s.end;
   }
   return out + text.slice(at);
+}
+
+/**
+ * `next` with every unrevealed block of `stored` it no longer holds put back:
+ * at the front where the block led the text, else at the end. A block is
+ * matched by its id, or by its whole markup where it carries none.
+ * @param {string} next the text as written by a seat that was shown none of the blocks
+ * @param {string} stored
+ * @returns {string}
+ */
+export function restoreSecretBlocks(next, stored) {
+  let out = String(next ?? "");
+  const text = String(stored ?? "");
+  if (out === stripSecrets(text)) return text;
+  const held = new Set(sections(out).map((s) => attrOf(s.tag, "id")).filter(Boolean));
+  let front = "";
+  let at = 0;
+  for (const s of sections(text)) {
+    if (s.start < at) continue;
+    const classes = classesOf(s.tag);
+    if (!classes.includes("secret") || classes.includes("revealed")) continue;
+    at = s.end;
+    const id = attrOf(s.tag, "id");
+    const block = text.slice(s.start, s.end);
+    if (id ? held.has(id) : out.includes(block)) continue;
+    if (blankHTML(stripSecrets(text.slice(0, s.start)))) front += block;
+    else out += block;
+  }
+  return front + out;
+}
+
+/** The update option under which a write takes a Secret block out of its text on purpose (a reveal). */
+export const OPENS_SECRETS = { acksExtrasOpensSecrets: true };
+
+/**
+ * On a seat that reads no secrets, hand each editor of a rendered item or actor
+ * sheet the stored text without its unrevealed blocks. The editors are toggled,
+ * so the text is replaced before one opens. `_setValue` and not `value`, whose
+ * change event would submit the form.
+ * @param {ApplicationV2} app
+ * @param {HTMLElement} element
+ */
+export function hideEditorSecrets(app, element) {
+  if (seesSecrets() || !["Item", "Actor"].includes(app?.document?.documentName)) return;
+  for (const editor of element?.querySelectorAll?.("prose-mirror") ?? []) {
+    const shown = stripSecrets(editor.value);
+    if (shown !== editor.value) editor._setValue(shown);
+  }
+}
+
+/**
+ * Put the unrevealed blocks of a document's stored texts back into an update
+ * made by a seat that reads no secrets. Mutates `changes`.
+ * @param {Document} document
+ * @param {object} changes
+ * @param {object} options the update's options
+ */
+export function keepHiddenSecrets(document, changes, options) {
+  if (seesSecrets() || options?.acksExtrasOpensSecrets) return;
+  for (const [path, value] of Object.entries(foundry.utils.flattenObject(changes))) {
+    if (typeof value !== "string") continue;
+    const stored = foundry.utils.getProperty(document._source, path);
+    if (typeof stored !== "string" || stripSecrets(stored) === stored) continue;
+    foundry.utils.setProperty(changes, path, restoreSecretBlocks(value, stored));
+  }
 }
 
 /**

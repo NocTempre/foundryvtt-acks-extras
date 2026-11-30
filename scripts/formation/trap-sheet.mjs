@@ -12,6 +12,7 @@ import {
 } from "./trap-rules.mjs";
 import { citeOf } from "../lib/tables.mjs";
 import { atTypeScale } from "../lib/util.mjs";
+import { seesSecrets } from "../lib/secrets.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
@@ -178,7 +179,7 @@ export default class TrapSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     // The bare `TextEditor` global is deprecated in v14.
     context.descriptionHTML = await foundry.applications.ux.TextEditor.implementation.enrichHTML(
       system.description ?? "",
-      { relativeTo: this.item, secrets: this.item.isOwner },
+      { relativeTo: this.item, secrets: seesSecrets() },
     );
 
     const label = (key) => game.i18n.localize(`ACKS-FORMATION.traps.${key}`);
