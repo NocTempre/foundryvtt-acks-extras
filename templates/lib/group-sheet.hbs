@@ -56,7 +56,7 @@
         <label>{{localize "ACKS-LIB.group.nounLabel"}}
           <input type="text" name="system.noun" value="{{system.noun}}" placeholder="{{noun}}" />
         </label>
-        <button type="button" data-action="recall">{{localize "ACKS-LIB.group.recall"}}</button>
+        {{#if canRecall}}<button type="button" data-action="recall">{{localize "ACKS-LIB.group.recall"}}</button>{{/if}}
       </div>
     {{/if}}
   </section>

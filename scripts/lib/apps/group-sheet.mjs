@@ -130,6 +130,7 @@ export class GroupSheet extends PicksMixin(HandlebarsApplicationMixin(foundry.ap
     const judge = game.user.isGM && this.isEditable;
 
     context.canDeploy = this.isEditable && groups.canDeploy(this.actor);
+    context.canRecall = this.isEditable && groups.canRecall(this.actor);
     // What the feature that gives kits says of the group and of a body's kit; lib names no kit. Drawn for the group's owner, who needs no token permission.
     const kits = this.isEditable && this.actor.isOwner ? services.get("group-kits") : null;
     context.kitStrip = kits?.strip?.(this.actor) ?? null;

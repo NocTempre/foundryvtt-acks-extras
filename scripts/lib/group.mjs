@@ -1044,6 +1044,9 @@ export const STACK_DRAG_TYPE = `${MODULE_ID}.groupStack`;
 /** Whether this seat can put a group's bodies on a map. */
 export const canDeploy = (group) => !!group?.isOwner && game.user.can("TOKEN_CREATE");
 
+/** Whether this seat can take a group's bodies off a map. */
+export const canRecall = (group) => !!group?.isOwner && game.user.can("TOKEN_DELETE");
+
 /** Whether this seat may see and press a row control: `gate: "owner"` asks the group's ownership only, any other control `canDeploy`. */
 export const canPressControl = (group, control) => (control?.gate === "owner" ? !!group?.isOwner : canDeploy(group));
 
@@ -1188,6 +1191,11 @@ export async function recall(group, { scene = null } = {}) {
     if (folds.length) out.push({ owner, folds });
   }
   if (!out.length) return { recalled: 0, casualties: 0 };
+  // A body folded back while its token stays standing is in two places, so a seat Foundry would refuse the delete writes nothing.
+  if (!canRecall(group)) {
+    ui.notifications?.warn(game.i18n.localize("ACKS-LIB.group.warn.noTokenDelete"));
+    return { recalled: 0, casualties: 0 };
+  }
 
   // Stash before destroy: one write folds each group's bodies back in, and only
   // then do the tokens come off the canvas.

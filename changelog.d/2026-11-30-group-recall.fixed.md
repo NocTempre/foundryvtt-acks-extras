@@ -1,0 +1,1 @@
+- A group's Recall (a group's sheet, Summary) is drawn only for a seat that Foundry lets delete tokens: pressed by one it does not, the bodies were folded back while their tokens stayed on the map.

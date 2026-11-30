@@ -1079,6 +1079,7 @@
   "ACKS-LIB.group.warn.invariant": "This group has more living records than its headcount — a hand-edit left it inconsistent. Raise the living count or remove records.",
   "ACKS-LIB.group.warn.noScene": "Open a scene to deploy onto.",
   "ACKS-LIB.group.warn.noTokens": "This seat cannot place tokens.",
+  "ACKS-LIB.group.warn.noTokenDelete": "This seat cannot take tokens off the map.",
   "ACKS-LIB.group.warn.noPristine": "Every living member is already individuated.",
   "ACKS-LIB.group.warn.noBodies": "No living bodies left to lose.",
   "ACKS-LIB.group.warn.badPrototype": "A group's prototype must be an ordinary actor, not another group.",
