@@ -1,0 +1,45 @@
+[
+  {
+    "id": "def.classmeta.classUpdates",
+    "kind": "kind.classMeta",
+    "book": "bta",
+    "name": "Class updates",
+    "anchor": {
+      "label": "GENERAL PROFICIENCIES"
+    },
+    "pages": [100],
+    "meta": {
+      "category": "classMeta"
+    },
+    "updates": {
+      "box": { "x0": 50, "x1": 320, "y0": 236, "y1": 668 },
+      "lines": [
+        {"classes": [[1, 3], [5, 1]], "options": [[7, 3], [11, 1]]},
+        {"classes": [[13, 1]], "options": [[15, 1]]},
+        {"classes": [[17, 1]], "options": [[19, 1]]},
+        {"classes": [[21, 1]], "options": [[23, 7]]},
+        {"classes": [[31, 1]], "options": [[33, 4]]},
+        {"classes": [[38, 1]], "options": [[40, 1]]},
+        {"classes": [[42, 2]], "options": [[45, 7]]},
+        {"classes": [[53, 2]], "options": [[56, 2]]},
+        {"classes": [[59, 2]], "options": [[62, 2], [65, 1]]},
+        {"classes": [[67, 2]], "options": [[70, 1]]},
+        {"classes": [[72, 2]], "options": [[75, 2], [78, 3]]},
+        {"classes": [[82, 1]], "options": [[84, 1]]},
+        {"classes": [[86, 1]], "options": [[88, 3]]},
+        {"classes": [[92, 1]], "options": [[94, 2]]},
+        {"classes": [[97, 1]], "options": [[99, 3], [103, 1]]},
+        {"classes": [[105, 1]], "options": [[107, 1]]},
+        {"classes": [[109, 1]], "options": [[111, 3]]},
+        {"classes": [[115, 1]], "options": [[117, 4]]},
+        {"classes": [[122, 1]], "options": [[124, 1]]},
+        {"classes": [[126, 2]], "options": [[129, 3]]},
+        {"classes": [[133, 1]], "options": [[135, 4]]},
+        {"classes": [[140, 1]], "options": [[142, 2], [145, 1]]},
+        {"classes": [[147, 1]], "options": [[149, 1]]},
+        {"classes": [[151, 1]], "options": [[153, 2], [156, 1]]}
+      ]
+    },
+    "note": "The list of what each ACKS I class gains as an additional proficiency when used with this book. Read by position: each line names its classes and its options by token ordinal in the bounded box's text, and every word of the box is accounted for or the compile fails. The words arrive at import from the reader's own copy."
+  }
+]

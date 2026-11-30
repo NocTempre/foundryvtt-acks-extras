@@ -48,6 +48,7 @@ import { refillMonster } from "./monster.mjs";
 import { importClasses, cookbookUpdateClasses } from "./classes.mjs";
 import { cookbookUpdateCommunityClasses } from "./post-classes-run.mjs";
 import { COMMUNITY_EDITION } from "./post-classes.mjs";
+import { importEditionUpdates } from "./edition-updates-run.mjs";
 import { importVehicles, importAllEquipment } from "./equipment.mjs";
 import { importMerchandise, importVariations, importTraps, importSpells } from "./variations.mjs";
 import { journalBound, regionSiteClaim } from "./adventure-places.mjs";
@@ -90,7 +91,10 @@ export const REPAIR_RUNS = {
   importClasses: async (only, tally) => {
     await cookbookUpdateClasses({ only, confirm: false, repair: tally });
     if (await namesCommunityClass(only)) await cookbookUpdateCommunityClasses({ confirm: false, repair: tally });
-    return importClasses({ only });
+    const made = await importClasses({ only });
+    // The class repair writes awards whole, the official updates' award among them.
+    await importEditionUpdates({ quiet: true });
+    return made;
   },
   importAllEquipment: (only, tally) => importAllEquipment({ only, repair: tally }),
   importTraps: (only, tally) => importTraps({ only, repair: tally }),

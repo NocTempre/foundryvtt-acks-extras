@@ -5750,6 +5750,40 @@ async function compileInvocationLists(doc, entry) {
 }
 
 /**
+ * kind.classMeta with `updates` — a list of one additional proficiency per
+ * ACKS I class, bounded by one box on the page. The book's reader
+ * (`BOOK_CODE[book].classUpdates`) proves the row's token positions against the
+ * box's text as the executor reads it, and the compile fails where a word of
+ * the box is in no span. The row ships the positions and the text's
+ * fingerprint; the box is the one field, `list`, that the executor reads.
+ */
+async function compileClassUpdates(doc, entry) {
+  const reader = BOOK_CODE[entry.book]?.classUpdates;
+  if (!reader || reader.id !== entry.id) throw new Error(`no class-updates reader for ${entry.book} owns ${entry.id}`);
+  const page = entry.pages[0];
+  const pd = await pageItems(doc, page);
+  const { box, lines } = entry.updates;
+  const list = withFixes({ op: "value", page, box: { x0: box.x0, x1: box.x1, y0: box.y0, y1: box.y1 }, pattern: "raw" }, pd);
+  if (list.fixes) {
+    delete list.fixes.mergeHyphen;
+    if (!Object.keys(list.fixes).length) delete list.fixes;
+  }
+  const text = joinRuns(runsIn(pd, list), list.fixes);
+  const bad = reader.problems({ lines }, text);
+  if (bad.length) throw new Error(`class updates: ${bad.join("; ")}`);
+  return {
+    kind: entry.kind,
+    name: entry.name,
+    book: entry.book,
+    cite: citeFor(entry.book, page),
+    pages: entry.pages,
+    meta: { ...(entry.meta ?? {}) },
+    updates: { lines, fingerprint: reader.fingerprint(text) },
+    fields: { list },
+  };
+}
+
+/**
  * kind.classMeta — the Profs chapter's Proficiencies Gained per Level grid:
  * class-name rows × level columns 1..N, cells "C" / "G" / "C + G" (blank past
  * a class's maximum level). Rows are keyed by class name, so the walk accepts
@@ -5764,6 +5798,7 @@ async function compileInvocationLists(doc, entry) {
 async function compileClassMeta(doc, entry) {
   if (entry.repertoires) return compileRepertoires(doc, entry);
   if (entry.invocations) return compileInvocationLists(doc, entry);
+  if (entry.updates) return compileClassUpdates(doc, entry);
   if (entry.window) {
     const fields = {};
     for (const p of entry.pages) {
