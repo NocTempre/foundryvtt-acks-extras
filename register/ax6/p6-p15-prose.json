@@ -1,0 +1,188 @@
+[
+  {
+    "id": "ax6.prose1",
+    "kind": "kind.prose",
+    "book": "ax6",
+    "name": "Prose 1",
+    "anchor": {
+      "hash": "1b3s7w9"
+    },
+    "pages": [
+      6
+    ],
+    "meta": {
+      "group": "Notes",
+      "title": "Note 1"
+    }
+  },
+  {
+    "id": "ax6.prose2",
+    "kind": "kind.prose",
+    "book": "ax6",
+    "name": "Prose 2",
+    "anchor": {
+      "hash": "kzuxlp"
+    },
+    "pages": [
+      6,
+      7
+    ],
+    "meta": {
+      "group": "Notes",
+      "title": "Note 2"
+    }
+  },
+  {
+    "id": "ax6.prose3",
+    "kind": "kind.prose",
+    "book": "ax6",
+    "name": "Prose 3",
+    "anchor": {
+      "hash": "idjzvg"
+    },
+    "pages": [
+      7
+    ],
+    "meta": {
+      "group": "Notes",
+      "title": "Note 3"
+    }
+  },
+  {
+    "id": "ax6.prose4",
+    "kind": "kind.prose",
+    "book": "ax6",
+    "name": "Prose 4",
+    "anchor": {
+      "hash": "1fr0v7t"
+    },
+    "pages": [
+      7
+    ],
+    "meta": {
+      "group": "Notes",
+      "title": "Note 4"
+    }
+  },
+  {
+    "id": "ax6.prose5",
+    "kind": "kind.prose",
+    "book": "ax6",
+    "name": "Prose 5",
+    "anchor": {
+      "hash": "1ey2ew8"
+    },
+    "pages": [
+      7,
+      8
+    ],
+    "meta": {
+      "group": "Notes",
+      "title": "Note 5"
+    }
+  },
+  {
+    "id": "ax6.prose6",
+    "kind": "kind.prose",
+    "book": "ax6",
+    "name": "Prose 6",
+    "anchor": {
+      "hash": "1c6enju"
+    },
+    "pages": [
+      8
+    ],
+    "meta": {
+      "group": "Notes",
+      "title": "Note 6"
+    }
+  },
+  {
+    "id": "ax6.prose7",
+    "kind": "kind.prose",
+    "book": "ax6",
+    "name": "Prose 7",
+    "anchor": {
+      "hash": "1kh1sk2"
+    },
+    "pages": [
+      10,
+      11
+    ],
+    "meta": {
+      "group": "Notes",
+      "title": "Note 7"
+    },
+    "assists": {
+      "rightEdge": 34
+    }
+  },
+  {
+    "id": "ax6.prose8",
+    "kind": "kind.prose",
+    "book": "ax6",
+    "name": "Prose 8",
+    "anchor": {
+      "hash": "ebaarg"
+    },
+    "pages": [
+      11,
+      12,
+      13
+    ],
+    "meta": {
+      "group": "Notes",
+      "title": "Note 8"
+    }
+  },
+  {
+    "id": "ax6.prose9",
+    "kind": "kind.prose",
+    "book": "ax6",
+    "name": "Prose 9",
+    "anchor": {
+      "hash": "1f1j2ob"
+    },
+    "pages": [
+      13,
+      14
+    ],
+    "meta": {
+      "group": "Notes",
+      "title": "Note 9"
+    }
+  },
+  {
+    "id": "ax6.prose10",
+    "kind": "kind.prose",
+    "book": "ax6",
+    "name": "Prose 10",
+    "anchor": {
+      "hash": "zbbtjk"
+    },
+    "pages": [
+      14
+    ],
+    "meta": {
+      "group": "Notes",
+      "title": "Note 10"
+    }
+  },
+  {
+    "id": "ax6.prose11",
+    "kind": "kind.prose",
+    "book": "ax6",
+    "name": "Prose 11",
+    "anchor": {
+      "hash": "19nh1nr"
+    },
+    "pages": [
+      14,
+      15
+    ],
+    "meta": {
+      "group": "Notes",
+      "title": "Note 11"
+    }
+  }
+]

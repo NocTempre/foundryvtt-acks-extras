@@ -1,0 +1,21 @@
+[
+  {
+    "id": "ax6.area",
+    "kind": "kind.location",
+    "book": "ax6",
+    "name": "Area",
+    "anchor": { "hash": "r2rge0" },
+    "pages": [15],
+    "assists": {
+      "skips": [
+        { "page": 6, "box": { "x0": 0, "x1": 612, "y0": 0, "y1": 60 }, "reason": "running-head" },
+        { "page": 7, "box": { "x0": 0, "x1": 612, "y0": 0, "y1": 60 }, "reason": "running-head" },
+        { "page": 10, "box": { "x0": 0, "x1": 612, "y0": 0, "y1": 60 }, "reason": "running-head" },
+        { "page": 10, "box": { "x0": 50, "x1": 200, "y0": 372, "y1": 408 }, "reason": "section-heading" },
+        { "page": 11, "box": { "x0": 0, "x1": 612, "y0": 0, "y1": 60 }, "reason": "running-head" },
+        { "page": 12, "box": { "x0": 0, "x1": 612, "y0": 0, "y1": 60 }, "reason": "running-head" },
+        { "page": 13, "box": { "x0": 0, "x1": 612, "y0": 0, "y1": 60 }, "reason": "running-head" }
+      ]
+    }
+  }
+]
