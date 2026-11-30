@@ -616,7 +616,7 @@ What each book still owes, in the order it is worth doing:
   and plan pins are read. Unread: the timeline (the lower half of p. 8 and pp.
   9-10, a table whose date labels and event lines sit in separate columns),
   33 items on p. 8 and 6 on p. 18 that no note's flow reaches,
-  the zones and the class appendix on pp. 163-175.
+  and the class appendix on pp. 163-175.
 - **AX2's five items that ACKS II holds under another name** are rows nobody
   builds (the 2026-10-17 pair rule), and no register holds an item pair yet.
   The page's hash and the ACKS II row it reads as: `1mzkfo` to `tt.item952`,
