@@ -125,7 +125,12 @@ for (const file of bookFiles) {
       // An organisation is a run-in inside running prose: the paragraph that
       // introduces two of them is rightly the text of both, and one named after
       // its seat reads the heading the seat's own entry reads.
-      const shared = cb.entries[id].kind === "kind.organisation" || cb.entries[claimedBy.get(item)]?.kind === "kind.organisation";
+      // A domain row reads the heading and the two figures its market record
+      // reads too: the one page is two rows' by design, and a domain row shares
+      // with nothing but its market record.
+      const kindOfClaim = [cb.entries[id].kind, cb.entries[claimedBy.get(item)]?.kind];
+      const shared = kindOfClaim.includes("kind.organisation")
+        || (kindOfClaim.includes("kind.domainRecord") && kindOfClaim.includes("kind.marketRecord"));
       if (prev && !prev.startsWith(`${id}.`) && !shared) {
         console.log(`DUP  item claimed by both ${prev} and ${id}.${field}`);
         warnings++;
@@ -272,6 +277,21 @@ for (const file of bookFiles) {
         continue;
       }
       console.log(`OK   ${id}: heading read, families and market class parsed`);
+      continue;
+    }
+    if (kind === "kind.domainRecord") {
+      // A domain record is its heading and its grids; the facts and counts
+      // blocks are the two every page prints, and a grid the row authors that
+      // read no row is a box that slid off its page.
+      const authored = Object.keys(cb.entries[id].fields ?? {}).filter((k) => k.startsWith("grids.")).map((k) => k.slice(6));
+      const empty = authored.filter((n) => !f.grids?.[n]?.rows?.length);
+      const facts = f.grids?.facts?.rows?.length ?? 0;
+      const counts = f.grids?.counts?.rows?.length ?? 0;
+      if (!nameOk || !f.name?.title || !facts || !counts || empty.length) {
+        fail(`facts=${facts} counts=${counts}${empty.length ? ` empty=[${empty.join(",")}]` : ""}`);
+        continue;
+      }
+      console.log(`OK   ${id}: heading read, ${authored.length} grid(s) read (facts ${facts}, counts ${counts})`);
       continue;
     }
     if (kind === "kind.strengthGrid") {

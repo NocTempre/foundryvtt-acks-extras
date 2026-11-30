@@ -4301,7 +4301,8 @@ async function compileMarketRecord(doc, entry) {
   const nameRuns = runsIn(pd, { box: a.nameBox });
   const fixes = a.nameJoinSpace?.length ? { joinSpace: a.nameJoinSpace } : undefined;
   if (printKey(joinRuns(nameRuns, fixes)) !== hash) throw new Error(`the record heading on p.${page} does not read back to the anchor hash`);
-  const fields = { name: { op: "heading", page, box: a.nameBox, hash, caps: true, ...(fixes ? { fixes } : {}) } };
+  const title = joinRuns(nameRuns, fixes).replace(/\s+/g, " ").trim();
+  const fields = { name: { op: "heading", page, box: a.nameBox, hash, ...(caseCarriesNothing(title) ? { caps: true } : {}), ...(fixes ? { fixes } : {}) } };
   for (const key of ["families", "marketClass"]) {
     const box = a[`${key}Box`];
     if (!box) continue;
@@ -4309,6 +4310,43 @@ async function compileMarketRecord(doc, entry) {
     fields[key] = { op: "value", page, box, pattern: "raw" };
   }
   return { id: entry.id, kind: entry.kind, name: entry.name, book: entry.book, cite: citeFor(entry.book, page), pages: entry.pages, ...(entry.meta ? { meta: entry.meta } : {}), fields };
+}
+
+/**
+ * kind.domainRecord — a gazetteer's domain record read whole: the heading
+ * (proved by its hash, words read at import), each authored grid
+ * (`emitGrids`, every cell raw) and one box a paragraph of notes. A blank or
+ * dash cell never fails here: what a cell holds is the binding's to read. The
+ * block names BY ID the ruler and each vassal's own record, so it runs after
+ * the people and the other domain rows, and fails where a name did not
+ * compile, where a vassal key is no band of the vassals grid, or where one
+ * vassal is listed by two rows (`seen`, shared by the book's rows).
+ */
+async function compileDomainRecord(doc, entry, compiled, domainIds, seen) {
+  const a = entry.assists ?? {};
+  const page = entry.pages[0];
+  const pd = await pageItems(doc, page);
+  const hash = String(entry.anchor?.hash ?? "");
+  const nameRuns = runsIn(pd, { box: a.nameBox });
+  const fixes = a.nameJoinSpace?.length ? { joinSpace: a.nameJoinSpace } : undefined;
+  const title = joinRuns(nameRuns, fixes).replace(/\s+/g, " ").trim();
+  if (printKey(title) !== hash) throw new Error(`the record heading on p.${page} does not read back to the anchor hash`);
+  const fields = { name: { op: "heading", page, box: a.nameBox, hash, ...(caseCarriesNothing(title) ? { caps: true } : {}), ...(fixes ? { fixes } : {}) } };
+  await emitGrids(doc, a.grids, fields, {});
+  if (a.notes?.length) fields.description = { op: "text", page, paras: a.notes.map((box) => ({ page, box })) };
+  const { note: _note, ...block } = entry.domain ?? {};
+  if (block.ruler !== undefined && compiled[block.ruler]?.kind !== "kind.npc") throw new Error(`domain names ${block.ruler} as its ruler, which is not a compiled person`);
+  const bands = new Set((a.grids?.vassals?.rowBands ?? []).map((b) => b.key));
+  for (const [key, id] of Object.entries(block.vassals ?? {})) {
+    if (!bands.has(key)) throw new Error(`domain names a vassal at "${key}", which the vassals grid does not author`);
+    if (!domainIds.has(id)) throw new Error(`domain names ${id} as a vassal, which is no domain row of the book`);
+    if (seen.has(id)) throw new Error(`domain names ${id} as a vassal, which ${seen.get(id)} already lists`);
+    seen.set(id, entry.id);
+  }
+  return {
+    id: entry.id, kind: entry.kind, name: entry.name, book: entry.book, cite: citeFor(entry.book, page), pages: entry.pages,
+    ...(entry.meta ? { meta: entry.meta } : {}), ...(entry.domain ? { domain: block } : {}), fields,
+  };
 }
 
 /**
@@ -7049,6 +7087,7 @@ async function main() {
     const pendingScenes = [];
     const pendingOrganisations = [];
     const pendingStrengthGrids = [];
+    const pendingDomains = [];
     // A picture row reads its page's painted pictures, and an image's XObject
     // name depends on which pages the document read before it. These rows wait
     // until every row that finds its art by that name has compiled.
@@ -7136,6 +7175,11 @@ async function main() {
       if (entry.kind === "kind.strengthGrid") {
         // After the organisations its columns belong to.
         pendingStrengthGrids.push(entry);
+        continue;
+      }
+      if (entry.kind === "kind.domainRecord") {
+        // After the people it names a ruler from, and every domain row it lists.
+        pendingDomains.push(entry);
         continue;
       }
       const axCompile = AX_COMPILERS[entry.kind];
@@ -7283,6 +7327,19 @@ async function main() {
         console.error(`OK   ${entry.id}: strength grid (${Object.keys(ship.strength.columns ?? {}).length} counted column(s) for ${owners.size} organisation(s))`);
       } catch (err) {
         warn(`${entry.id}: ${err.message}`);
+      }
+    }
+    {
+      const domainIds = new Set(pendingDomains.map((e) => e.id));
+      const seen = new Map();
+      for (const entry of pendingDomains) {
+        try {
+          const ship = await compileDomainRecord(doc, entry, out.entries, domainIds, seen);
+          out.entries[entry.id] = ship;
+          console.error(`OK   ${entry.id}: domain record (${Object.keys(ship.fields).length - 1} instruction(s), ${Object.keys(ship.domain?.vassals ?? {}).length} vassal(s))`);
+        } catch (err) {
+          warn(`${entry.id}: ${err.message}`);
+        }
       }
     }
     for (const entry of pendingScenes) {

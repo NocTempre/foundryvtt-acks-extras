@@ -23,7 +23,7 @@ import { LABELLED_FIELDS, fieldProblem, noteProblem } from "../../scripts/import
 import { MAGIC_CATEGORIES, coreTypeOf } from "../../scripts/importer/cookbook/magic-items.mjs";
 import { FACTION_KINDS, RELATION_STANCES } from "../../scripts/factions/constants.mjs";
 import {
-  KEY_NUMBER, ORDINAL_KINDS, awardCopiesProblems, bareKey, erratumProblems, errataIdsOf, lairOfProblems, magicItemKeyProblems, magicItemPairProblems, magicItemProblems, marketColumnProblems, ordinalProblems, pairProblems, partyProblems, regionMapProblems, replacementProblems, rowMetaProblems,
+  KEY_NUMBER, ORDINAL_KINDS, awardCopiesProblems, bareKey, domainProblems, erratumProblems, errataIdsOf, lairOfProblems, magicItemKeyProblems, magicItemPairProblems, magicItemProblems, marketColumnProblems, ordinalProblems, pairProblems, partyProblems, regionMapProblems, replacementProblems, rowMetaProblems,
   sceneLinkProblems, scenePartProblems, siteProblems, spaceProblems,
 } from "./register-rules.mjs";
 
@@ -409,6 +409,7 @@ function checkOrganisation(e, id, bookId) {
  */
 const STRENGTH_KEYS = new Set(["columns", "revenue", "note"]);
 const strengthRows = []; // checked against every row once all are read
+const domainRows = []; // domain records, checked against every row once all are read
 function checkStrengthGrid(e, id, bookId) {
   const n = /^Strength grid (\d+)$/.exec(e.name ?? "")?.[1];
   if (!n) err(`${id}: a strength grid is named "Strength grid <n>" — the body it counts is named at import`);
@@ -743,6 +744,10 @@ for (const dirent of fs.existsSync(REGISTER) ? fs.readdirSync(REGISTER, { withFi
         }
         if (e.kind === "kind.organisation") checkOrganisation(e, id, bookId);
         if (e.kind === "kind.strengthGrid") checkStrengthGrid(e, id, bookId);
+        if (e.kind === "kind.domainRecord") {
+          for (const problem of domainProblems(e, bookId)) err(problem);
+          domainRows.push(e);
+        }
       }
       // An alias is a SECOND PRINTED SURFACE for a name this register already
       // owns — never a new name for something the module does not ship. It
@@ -842,6 +847,31 @@ for (const { id, orgs } of strengthRows) {
     const shape = rowShapes.get(org);
     if (!shape) err(`${id}: strength names "${org}", which no row defines`);
     else if (shape.kind !== "kind.organisation") err(`${id}: strength names "${org}", which is not an organisation`);
+  }
+}
+
+/* --- domain records: the market, the ruler and each vassal are real rows of the right sort, and a vassal is one liege's --- */
+{
+  const liegeOf = new Map(); // vassal id -> the domain row that lists it
+  const marketOf = new Map(); // book + market -> the domain row standing on it
+  for (const e of domainRows) {
+    const { id } = e;
+    const market = `${e.book}.${e.meta?.market}`;
+    if (rowShapes.get(market)?.kind !== "kind.marketRecord") err(`${id}: meta.market names ${market}, which is no market record of the book`);
+    if (marketOf.has(market)) err(`${id}: ${market} is already the market of ${marketOf.get(market)}; one market is one domain row`);
+    else marketOf.set(market, id);
+    const ruler = e.domain?.ruler;
+    if (typeof ruler === "string") {
+      if (!rowShapes.has(ruler)) err(`${id}: domain.ruler names "${ruler}", which no row defines`);
+      else if (rowShapes.get(ruler).kind !== "kind.npc") err(`${id}: domain.ruler names "${ruler}", which is not a person`);
+    }
+    for (const [key, to] of Object.entries(e.domain?.vassals ?? {})) {
+      if (typeof to !== "string") continue;
+      if (!rowShapes.has(to)) err(`${id}: domain.vassals.${key} names "${to}", which no row defines`);
+      else if (rowShapes.get(to).kind !== "kind.domainRecord") err(`${id}: domain.vassals.${key} names "${to}", which is not a domain record`);
+      else if (liegeOf.has(to)) err(`${id}: domain.vassals.${key} names "${to}", which ${liegeOf.get(to)} already lists; a vassal has one liege`);
+      else liegeOf.set(to, id);
+    }
   }
 }
 

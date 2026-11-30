@@ -200,7 +200,7 @@ check("and gives a Judge folder its own", folders.filter((f) => f.name === "Judg
 
 /* ---------------- the registry, held to the data ---------------- */
 
-const JUDGE_KINDS = new Set(["kind.location", "kind.npc", "kind.organisation", "kind.pregen"]);
+const JUDGE_KINDS = new Set(["kind.location", "kind.npc", "kind.organisation", "kind.pregen", "kind.domainRecord"]);
 const owed = [];
 for (const file of fs.readdirSync(path.join(ROOT, "cookbook")).filter((n) => n.endsWith(".json"))) {
   const id = file.replace(/\.json$/, "");

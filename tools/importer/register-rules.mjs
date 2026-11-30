@@ -407,6 +407,7 @@ export const ORDINAL_KINDS = Object.freeze({
   "kind.prose": { label: "Prose", stem: "prose", anchor: "hash" },
   "kind.adventureItem": { label: "Item", stem: "item", anchor: "hash" },
   "kind.sceneLink": { label: "Link", stem: "link", anchor: "none" },
+  "kind.domainRecord": { label: "Domain", stem: "dom", anchor: "hash" },
 });
 
 /**
@@ -517,6 +518,79 @@ export function ordinalProblems(e, bookId) {
   else if (id !== `${bookId}.${rule.stem}${n}`) out.push(`${id}: a row named "${rule.label} ${n}" has the id "${bookId}.${rule.stem}${n}"`);
   if (rule.anchor === "hash" && e.anchor?.hash === undefined) out.push(`${id}: a ${e.kind.slice(5)} row anchors by hash, never by its printed words`);
   if (rule.anchor === "none" && e.anchor !== undefined) out.push(`${id}: a ${e.kind.slice(5)} row has no text anchor; its scenes locate it`);
+  return out;
+}
+
+/** The grids a domain record may author, each optional. */
+export const DOMAIN_GRIDS = Object.freeze(["facts", "counts", "structures", "totals", "revenue", "expenses", "morale", "vassals"]);
+/** The grids whose rows are keyed by authored bands, and the key stem of each. */
+const DOMAIN_BANDED = Object.freeze({ structures: "s", vassals: "v" });
+const BOX_KEYS = ["x0", "x1", "y0", "y1"];
+const isBox = (b) => !!b && typeof b === "object" && BOX_KEYS.every((k) => typeof b[k] === "number") && b.x0 < b.x1 && b.y0 < b.y1;
+
+/**
+ * A domain record (`kind.domainRecord`) against its own rules. The row names
+ * the market it stands on (`meta.market`, "mkt<n>"), its ruler and its
+ * vassals BY ID in a `domain` block, and ships geometry for the page's grids:
+ * a nameBox the heading is proved in, optional `notes` boxes (one a
+ * paragraph) and `grids`, each of the `DOMAIN_GRIDS` over this row's page
+ * with raw cells, the structure and vassal grids banded `s<n>` and `v<n>`.
+ * A vassal key must be a band of the vassals grid. What the ids name is held
+ * against every row by the lint, since only it sees them all.
+ */
+export function domainProblems(e, bookId) {
+  const out = [];
+  const id = e.id ?? "?";
+  if (!/^mkt\d+$/.test(String(e.meta?.market ?? ""))) out.push(`${id}: a domain record's meta.market is the "mkt<n>" it stands on`);
+  if (e.pages?.length !== 1) out.push(`${id}: a domain record reads one page`);
+  const a = e.assists ?? {};
+  if (!isBox(a.nameBox)) out.push(`${id}: a domain record needs assists.nameBox {x0, x1, y0, y1}`);
+  if (a.nameJoinSpace !== undefined && !(Array.isArray(a.nameJoinSpace) && a.nameJoinSpace.every(Number.isInteger))) out.push(`${id}: assists.nameJoinSpace is a list of run indexes`);
+  if (a.notes !== undefined && !(Array.isArray(a.notes) && a.notes.every(isBox))) out.push(`${id}: assists.notes is a list of boxes, one a paragraph`);
+  const keysOf = {};
+  const grids = a.grids;
+  if (grids !== undefined && (!grids || typeof grids !== "object" || Array.isArray(grids))) out.push(`${id}: assists.grids maps a grid name to its geometry`);
+  else {
+    for (const [name, g] of Object.entries(grids ?? {})) {
+      const at = `${id}: assists.grids.${name}`;
+      if (!DOMAIN_GRIDS.includes(name)) { out.push(`${at} is not a domain grid (${DOMAIN_GRIDS.join("|")})`); continue; }
+      if (g?.page !== e.pages?.[0]) out.push(`${at}.page is the row's own page`);
+      if (!isBox(g?.box)) out.push(`${at} needs a box`);
+      if (!g?.label || typeof g.label.x0 !== "number" || typeof g.label.x1 !== "number") out.push(`${at} needs a label span {x0, x1}`);
+      const cols = Array.isArray(g?.cols) ? g.cols : [];
+      if (!cols.length) out.push(`${at} needs cols`);
+      for (const c of cols) {
+        if (!/^[a-z][A-Za-z0-9]*$/.test(String(c?.key ?? "")) || typeof c.x0 !== "number" || typeof c.x1 !== "number" || c.pattern !== "raw") out.push(`${at}: a column is {key, x0, x1, pattern: "raw"}`);
+      }
+      const stem = DOMAIN_BANDED[name];
+      if (stem) {
+        const bands = Array.isArray(g?.rowBands) ? g.rowBands : [];
+        if (!bands.length) out.push(`${at} needs rowBands`);
+        const seen = new Set();
+        for (const b of bands) {
+          if (!new RegExp(`^${stem}\\d+$`).test(String(b?.key ?? "")) || typeof b.y0 !== "number" || typeof b.y1 !== "number" || b.y0 >= b.y1) out.push(`${at}: a band is {key "${stem}<n>", y0, y1}`);
+          else if (seen.has(b.key)) out.push(`${at}: band ${b.key} is written twice`);
+          seen.add(b?.key);
+        }
+        keysOf[name] = seen;
+      } else if (g?.rowBands !== undefined) out.push(`${at} has no bands`);
+    }
+  }
+  const d = e.domain;
+  if (d === undefined) return out;
+  if (!d || typeof d !== "object" || Array.isArray(d)) return [...out, `${id}: domain is a block {ruler, vassals}`];
+  for (const k of Object.keys(d)) if (!["ruler", "vassals", "note"].includes(k)) out.push(`${id}: domain has an unknown key "${k}"`);
+  const idOk = (v) => typeof v === "string" && ROW_ID.test(v) && bookOf(v) === bookId;
+  if (d.ruler !== undefined && !idOk(d.ruler)) out.push(`${id}: domain.ruler is an entry id of this book`);
+  if (d.vassals !== undefined) {
+    if (!d.vassals || typeof d.vassals !== "object" || Array.isArray(d.vassals)) out.push(`${id}: domain.vassals maps a vassal band to a domain row id`);
+    else {
+      for (const [key, to] of Object.entries(d.vassals)) {
+        if (!keysOf.vassals?.has(key)) out.push(`${id}: domain.vassals names band "${key}", which the vassals grid does not author`);
+        if (!idOk(to) || to === id) out.push(`${id}: domain.vassals.${key} is ANOTHER domain row of this book`);
+      }
+    }
+  }
   return out;
 }
 

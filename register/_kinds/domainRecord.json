@@ -1,0 +1,10 @@
+{
+  "id": "kind.domainRecord",
+  "role": "composite",
+  "note": "A gazetteer's domain record, read whole: the heading (a printKey hash; words read at import), the labelled facts and counts, the structure, revenue and expense lines, the morale line and the vassal rows. The row ships geometry for each grid and names BY ID its market, ruler and vassals; every word and figure is read off the Judge's page. Binds onto a domain actor.",
+  "fields": {
+    "name": {
+      "locate": "printKey"
+    }
+  }
+}

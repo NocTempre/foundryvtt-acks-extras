@@ -1,0 +1,130 @@
+[
+  {
+    "id": "ax1.mkt2",
+    "kind": "kind.marketRecord",
+    "book": "ax1",
+    "name": "Market 2",
+    "anchor": { "hash": "jjqxu8" },
+    "pages": [28],
+    "meta": { "market": "mkt2" },
+    "assists": {
+      "nameBox": { "x0": 168, "x1": 240, "y0": 76, "y1": 83 },
+      "familiesBox": { "x0": 466, "x1": 484, "y0": 110.7, "y1": 115.7 },
+      "marketClassBox": { "x0": 470, "x1": 480, "y0": 123.2, "y1": 128.2 }
+    }
+  },
+  {
+    "id": "ax1.dom1",
+    "kind": "kind.domainRecord",
+    "book": "ax1",
+    "name": "Domain 1",
+    "anchor": { "hash": "jjqxu8" },
+    "pages": [28],
+    "meta": { "market": "mkt2" },
+    "domain": { "ruler": "ax1.npc1" },
+    "assists": {
+      "nameBox": { "x0": 168, "x1": 240, "y0": 76, "y1": 83 },
+      "grids": {
+        "facts": {
+          "page": 28,
+          "box": { "x0": 60, "x1": 312, "y0": 98, "y1": 130 },
+          "label": { "x0": 60, "x1": 170 },
+          "cols": [
+            { "key": "value", "x0": 171, "x1": 312, "pattern": "raw" }
+          ]
+        },
+        "counts": {
+          "page": 28,
+          "box": { "x0": 313, "x1": 570, "y0": 98, "y1": 130 },
+          "label": { "x0": 313, "x1": 440 },
+          "cols": [
+            { "key": "value", "x0": 441, "x1": 570, "pattern": "raw" }
+          ]
+        },
+        "structures": {
+          "page": 28,
+          "box": { "x0": 60, "x1": 570, "y0": 176, "y1": 296 },
+          "label": { "x0": 60, "x1": 330 },
+          "cols": [
+            { "key": "count", "x0": 331, "x1": 365, "pattern": "raw" },
+            { "key": "ac", "x0": 366, "x1": 398, "pattern": "raw" },
+            { "key": "unitCapacity", "x0": 399, "x1": 445, "pattern": "raw" },
+            { "key": "shp", "x0": 446, "x1": 500, "pattern": "raw" },
+            { "key": "cost", "x0": 501, "x1": 570, "pattern": "raw" }
+          ],
+          "rowBands": [
+            { "key": "s1", "y0": 176, "y1": 184 },
+            { "key": "s2", "y0": 188, "y1": 196 },
+            { "key": "s3", "y0": 200, "y1": 208 },
+            { "key": "s4", "y0": 212, "y1": 220 },
+            { "key": "s5", "y0": 224, "y1": 232 },
+            { "key": "s6", "y0": 239, "y1": 247 },
+            { "key": "s7", "y0": 251, "y1": 259 },
+            { "key": "s8", "y0": 263, "y1": 271 },
+            { "key": "s9", "y0": 275, "y1": 283 },
+            { "key": "s10", "y0": 287, "y1": 295 }
+          ],
+          "gapMin": 1
+        },
+        "totals": {
+          "page": 28,
+          "box": { "x0": 60, "x1": 570, "y0": 299, "y1": 323 },
+          "label": { "x0": 60, "x1": 450 },
+          "cols": [
+            { "key": "value", "x0": 451, "x1": 570, "pattern": "raw" }
+          ]
+        },
+        "revenue": {
+          "page": 28,
+          "box": { "x0": 60, "x1": 312, "y0": 359, "y1": 431 },
+          "label": { "x0": 60, "x1": 170 },
+          "cols": [
+            { "key": "perFamily", "x0": 171, "x1": 240, "pattern": "raw" },
+            { "key": "total", "x0": 241, "x1": 312, "pattern": "raw" }
+          ]
+        },
+        "expenses": {
+          "page": 28,
+          "box": { "x0": 313, "x1": 570, "y0": 359, "y1": 419 },
+          "label": { "x0": 313, "x1": 390 },
+          "cols": [
+            { "key": "domain", "x0": 391, "x1": 435, "pattern": "raw" },
+            { "key": "settlement", "x0": 436, "x1": 500, "pattern": "raw" },
+            { "key": "total", "x0": 501, "x1": 570, "pattern": "raw" }
+          ]
+        },
+        "morale": {
+          "page": 28,
+          "box": { "x0": 80, "x1": 300, "y0": 512, "y1": 532 },
+          "label": { "x0": 80, "x1": 205 },
+          "cols": [
+            { "key": "value", "x0": 206, "x1": 300, "pattern": "raw" }
+          ]
+        },
+        "vassals": {
+          "page": 28,
+          "box": { "x0": 78, "x1": 570, "y0": 566, "y1": 613 },
+          "label": { "x0": 78, "x1": 170 },
+          "cols": [
+            { "key": "families", "x0": 171, "x1": 205, "pattern": "raw" },
+            { "key": "revenue", "x0": 206, "x1": 250, "pattern": "raw" },
+            { "key": "tax", "x0": 251, "x1": 298, "pattern": "raw" },
+            { "key": "addTax", "x0": 299, "x1": 345, "pattern": "raw" },
+            { "key": "totalTax", "x0": 346, "x1": 392, "pattern": "raw" },
+            { "key": "domainHexes", "x0": 393, "x1": 460, "pattern": "raw" },
+            { "key": "realmHexes", "x0": 461, "x1": 570, "pattern": "raw" }
+          ],
+          "rowBands": [
+            { "key": "v1", "y0": 566, "y1": 574 },
+            { "key": "v2", "y0": 578, "y1": 586 },
+            { "key": "v3", "y0": 593, "y1": 601 },
+            { "key": "v4", "y0": 605, "y1": 613 }
+          ]
+        }
+      },
+      "notes": [
+        { "x0": 300, "x1": 575, "y0": 512, "y1": 545 }
+      ]
+    }
+  }
+]
