@@ -34,9 +34,16 @@ Work that is designed but absent, deliberately. Why it is shaped that way is [DE
   `.claude/rules/ui-layout.md`).
 - **A leader's mount and whether it speaks Common sit on its actor's flag and are shown nowhere.**
 - **The elite wage figures the import keeps have no reader.**
-- **Only the beastman breeds' Monstrous Manual loadouts are minted as kits.** Other entries print the same
-  clause (31 other pages of the book hold it, three of them the organisation rules and the rest unread for which are loadouts); each needs a
-  window of its own on a recipe like `beastmanLoadouts`, and a family whose variant option its words name.
+- **Monstrous Manual loadouts still not kits.** Read: the beastman breeds (pp. 48-53), the Man variants
+  (pp. 217-231) and two single creatures (pp. 207, 244). Left, by page: a sentence holding two loadouts needs a reading
+  that splits it at each anchor (pp. 116, 218, 224, 238); a loadout whose subject is a pronoun or a role, not its
+  creature, has no name to be minted under (pp. 97, 116, 120, 159, 172, 220, 222, 227), and a share named only by its
+  percentage is read and minted by none (pp. 219, 230, 231, 244); a list that ends in a rule's effect, a parenthesis
+  or a clause the list does not carry is not a list of items (pp. 102, 250), and pp. 74 and 316 open it with another
+  verb. A leader's or guard's gear (pp. 219, 221, 225, 226, 231) is cut from the windows: a kit names no rank, so it
+  would dress the rank and file, and which rank each is for is the owner's call. A single creature gets its kits only
+  where it has a leader template, the one-variant template whose stamp is what its kit suits. The other pages that
+  hold the clause (pp. 55-57, 267, 279, 318, 367, 392) use it for something that is not a loadout.
 - **A plain group with no rows draws no chart and no Generate….** The chart's door is drawn where a chart is; a group
   that holds stacks and no rows has none, so the window cannot be opened onto it. Starting a chart in such a group needs a
   ruling on what its stacks become.

@@ -217,13 +217,46 @@ const BEASTMAN_LOADOUTS = {
   windows: Array.from({ length: 6 }, (_, i) => ({ page: i, column: i % 2 ? { xMin: 40, xMax: 300 } : { xMin: 300, xMax: 590 } })),
 };
 
+// The loadouts other entries print in the same words, read the same way: one recipe
+// for each entry or family whose Combat paragraph is its own column of its own page
+// (MM pp. 207, 217-231, 244). A window is the column, cut below the Combat heading and
+// above the Ecology heading, which opens the leaders' and guards' gear: a loadout without a rank would dress
+// the rank and file with it. `scope` is the cookbook id of the family or entry the
+// rows belong to, so only that import mints them; a row whose words name none of
+// the scope's variants is minted by none. Pages that print a loadout but are not
+// read here, and why, are in `docs/monsters/ROADMAP.md`.
+const LEFT = { xMin: 40, xMax: 300 };
+const RIGHT = { xMin: 300, xMax: 590 };
+const scopedLoadouts = (printedPage, scope, windows) => ({
+  shape: "proseValues",
+  book: "mm",
+  printedPage,
+  pageSpan: Math.max(...windows.map((w) => w.page)) + 1,
+  locate: "equipped with",
+  rowsFrom: { sentences: { anchor: "equipped\\s+with", set: { book: "mm", scope } } },
+  values: [],
+  windows,
+});
+const MAN_LOADOUTS = scopedLoadouts(217, "mm.familyMan", [
+  { page: 0, column: LEFT, yMax: 365 },
+  { page: 2, column: LEFT, yMax: 305 },
+  { page: 4, column: LEFT, yMax: 245 },
+  { page: 8, column: LEFT, yMin: 180, yMax: 275 },
+  { page: 9, column: RIGHT, yMax: 255 },
+  { page: 11, column: RIGHT, yMax: 505 },
+  { page: 13, column: RIGHT, yMin: 170, yMax: 265 },
+  { page: 14, column: LEFT, yMin: 210, yMax: 305 },
+]);
+const LIZARDMAN_LOADOUTS = scopedLoadouts(207, "mm.lizardman", [{ page: 0, column: LEFT, yMax: 365 }]);
+const NEANDERTHAL_LOADOUTS = scopedLoadouts(244, "mm.neanderthal", [{ page: 0, column: RIGHT, yMax: 345 }]);
+
 /**
  * The Monstrous Manual's contribution, `{docId: {pages, tables}}`: the
  * beastman organisation tables and the paragraph recipes bound to their rows.
  */
 export const tableRecipes = {
   monsters: {
-    pages: "MM 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57",
+    pages: "MM 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 207, 217, 219, 221, 225, 226, 228, 230, 231, 244",
     tables: {
       // The beastman organisation tables (MM pp. 54-55, 57). Each is a grid of
       // option rows by breed columns, and nothing in it is named here: the row
@@ -281,6 +314,9 @@ export const tableRecipes = {
       beastmanTroopRules: BEASTMAN_TROOP_RULES,
       beastmanEquipment: BEASTMAN_EQUIPMENT_RULES,
       beastmanLoadouts: BEASTMAN_LOADOUTS,
+      loadoutsPage207: LIZARDMAN_LOADOUTS,
+      loadoutsPages217To231: MAN_LOADOUTS,
+      loadoutsPage244: NEANDERTHAL_LOADOUTS,
       beastmanTraitRules: BEASTMAN_TRAIT_RULES,
       // The shares and rounding of the optional three-way split and the chieftain's
       // morale bonus (MM p. 54), the chance of speaking Common (MM p. 47), and the

@@ -85,11 +85,17 @@ export function loadoutWords(text) {
     .filter((entry) => entry.word);
 }
 
-/** A loadout's name: the page's words before its anchor clause, less a trailing "is" or "are" and the comma its clause ends on. */
-export const loadoutName = (label) => String(label ?? "").replace(/[\s,]+$/, "").replace(/\s+(?:is|are)$/i, "").trim();
+/** A loadout's name: the page's words before its anchor clause, less the verb words that lead into it ("is", "are", "be", "will", "also", "usually") and the comma its clause ends on. */
+export const loadoutName = (label) => String(label ?? "").replace(/[\s,]+$/, "").replace(/(?:\s+(?:is|are|be|will|also|usually))+$/i, "").trim();
 
 const foldWord = (s) => String(s ?? "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
-const sameWord = (a, b) => !!a && !!b && (a === b || a === `${b}s` || b === `${a}s`);
+
+/** One word as another's plural, "-man" and "-men" included. */
+const sameWord = (a, b) => {
+  if (!a || !b) return false;
+  const stem = (w) => w.replace(/men$/, "man");
+  return a === b || a === `${b}s` || b === `${a}s` || stem(a) === stem(b);
+};
 
 /**
  * The variant option a loadout's own words name: the first run of one to three of its words (in the order
@@ -110,16 +116,18 @@ function optionNamed(text, options) {
 
 /**
  * The kit specs of the loadouts a book prints in prose (`importedKits().loadouts`, each `{key, label, items,
- * page, book}`, read from the page by `rowsFrom.sentences`), one for each loadout whose words name one of
- * `options`. A spec has the shape of a troop row's (`cookbook/kit-bundles.mjs` mints it the same way), with
+ * page, book, scope}`, read from the page by `rowsFrom.sentences`), one for each loadout whose words name one of
+ * `options`. A row with a `scope` (the cookbook id of the family or entry it was read under) is read only
+ * for that `scope`, so a word of its label that is another family's variant dresses none of that family's. A spec has the shape of a troop row's (`cookbook/kit-bundles.mjs` mints it the same way), with
  * the page's own words for its name (`name`) and its items (`note`, `words`), the book it was read from
  * (`book`), the variant alone as what it suits, and no stat side: no rank or troop type is named, since the
  * page names none for a loadout.
  * @returns {object[]}
  */
-export function loadoutSpecs({ options, loadouts }) {
+export function loadoutSpecs({ options, loadouts, scope = "" }) {
   const specs = [];
   for (const row of loadouts ?? []) {
+    if (row.scope && row.scope !== scope) continue;
     const option = optionNamed(row.label, options);
     if (!option) continue;
     const short = BOOKS[row.book]?.short ?? String(row.book ?? "").toUpperCase();
@@ -215,11 +223,12 @@ function rolesOf(cells, key) {
  * makes a body that troop type, so no troop type is a condition on who may wear
  * it (a list there is the organisation's special-troop keys). The unarmoured option has
  * no row and so no bundle or `ref`. The specs begin with those of the loadouts `kits.loadouts` holds
- * that name one of `options` (`loadoutSpecs`), which add no cell. Returns `[]` where nothing is built.
+ * that name one of `options` (`loadoutSpecs`; `scope` is the cookbook id of the family or entry being built,
+ * which a row naming one is bound to), which add no cell. Returns `[]` where nothing is built.
  * @returns {object[]}
  */
-export function kitPresets({ options, axes, cells, kits }) {
-  const specs = loadoutSpecs({ options, loadouts: kits?.loadouts });
+export function kitPresets({ options, axes, cells, kits, scope = "" }) {
+  const specs = loadoutSpecs({ options, loadouts: kits?.loadouts, scope });
   if (!kits) return specs;
   const hasRole = axes.some((a) => a.key === "role");
   const found = new Set();

@@ -136,11 +136,11 @@ Hooks.once("init", () => {
   // the import names these tables as missing until the Judge's books supply
   // them. The ids are `importer/leader-roles.mjs` THROW_LADDER_TABLE,
   // `leader-derive.mjs` LEADER_TABLES and `kits.mjs` KIT_TABLES, written as
-  // literals because the producers gate reads this call from source. The eight before the last one
+  // literals because the producers gate reads this call from source. The eight before the loadouts
   // are `organisation.mjs` ORGANISATION_TABLES. Guarded: a throw in
   // `init` leaves the rest of the hook dead.
   try {
-    expectTables("monsters", ["attackThrowByHd", "leaderLadder", "leaderSteps", "beastmanTroops", "beastmenByType", "damageDieConversion", "beastmanVillage", "beastmanLeaders", "beastmanSpecialTroops", "beastmanTraits", "beastmanTroopRules", "beastmanEquipment", "beastmanTraitRules", "beastmanOrganisation", "beastmanLoadouts"]);
+    expectTables("monsters", ["attackThrowByHd", "leaderLadder", "leaderSteps", "beastmanTroops", "beastmenByType", "damageDieConversion", "beastmanVillage", "beastmanLeaders", "beastmanSpecialTroops", "beastmanTraits", "beastmanTroopRules", "beastmanEquipment", "beastmanTraitRules", "beastmanOrganisation", "beastmanLoadouts", "loadoutsPage207", "loadoutsPages217To231", "loadoutsPage244"]);
   } catch (err) {
     console.warn(`${MODULE_ID} | monster tables not declared`, err);
   }

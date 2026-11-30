@@ -32,7 +32,8 @@
  * `label` (the words before the anchor), `items` (the words after it up to the
  * sentence's end) and `page` (the printed page the anchor stands on, from the
  * recipe's `printedPage` and the window's `page`), with `set` merged in. A sentence
- * never runs across two windows. The words are the page's and are never a string of this repo.
+ * never runs across two windows, and a sentence holding the anchor more than once is no row: its
+ * second loadout would read as the first's items. The words are the page's and are never a string of this repo.
  */
 import { roleKeyOf } from "./leader-roles.mjs";
 import { glyphTypes } from "./stats-map.mjs";
@@ -300,7 +301,7 @@ function sentenceRows(recipe, read) {
       const start = read.text.indexOf(sentence, at);
       at = start + sentence.length;
       const m = re.exec(sentence);
-      if (!m) continue;
+      if (!m || re.test(sentence.slice(m.index + m[0].length))) continue;
       const items = sentence.slice(m.index + m[0].length).replace(/[.\s]+$/, "").trim();
       if (!items) continue;
       const line = read.lines.findLast((l) => l.start <= start + m.index);
