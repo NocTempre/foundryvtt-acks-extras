@@ -716,6 +716,17 @@ skips by a row on another page (`axAssistSkips` honours a skip's own
   fort's p19 plan 13 against 12.
 - **Walls on AX3's plans.** The building plans have no tracer run yet. The
   city map's streets and gates stay shelved.
+- **Walls on AX3's plans.** The building plans of special locations 25, 11 and
+  20 were traced and keep pins only (or none): a stroke trace reads their
+  furniture and hatching as walls, hundreds past the corrections budget.
+  The city map's streets and gates stay shelved.
+- **The tables inside AX3's keys** that the keyed areas leave unread, each a
+  candidate roll table: on p. 85 the two tables of `ax3.special11-1`, on
+  p. 86 the table of `ax3.special11-4`, on p. 118 the table of
+  `ax3.special25-1` and on p. 120 the table of `ax3.special25-2`.
+- **AX1's domain record (p.28)** waits for the domain sheet. When the sheet
+  exists, the record's market fields could ride the market-record path: the
+  fort is the second market of AX1's demand grid.
 - **Occupants deployed as tokens.** A room's roster carries count and
   per-instance hit points as notes. A structured hit-point field, or members
   as a group actor's deltas (`docs/lib/GROUPS.md`), waits for something that

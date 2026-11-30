@@ -39190,6 +39190,85 @@
         ]
       }
     },
+    "ax3.special20Plan": {
+      "kind": "kind.scene",
+      "name": "Special Location 20 Outline Plan",
+      "cite": "AX3 p.212",
+      "pages": [
+        214
+      ],
+      "scene": {
+        "page": 214,
+        "placement": {
+          "x": 13.31,
+          "y": 0,
+          "w": 579.81,
+          "h": 390.57
+        },
+        "crop": {
+          "x": 140,
+          "y": 100,
+          "w": 338,
+          "h": 278
+        },
+        "place": "ax3.poi20",
+        "travel": "delve",
+        "grid": {
+          "family": "square",
+          "box": {
+            "w": 11.4,
+            "h": 11.4
+          },
+          "centre": [
+            308.7,
+            238.05
+          ],
+          "distance": 10,
+          "units": "ft",
+          "pixels": 70
+        }
+      }
+    },
+    "ax3.special20Plan1": {
+      "kind": "kind.scene",
+      "name": "Special Location 20 Seat Plan",
+      "cite": "AX3 p.212",
+      "pages": [
+        214
+      ],
+      "scene": {
+        "page": 214,
+        "placement": {
+          "x": -1.1,
+          "y": 348.11,
+          "w": 454.49,
+          "h": 363.41
+        },
+        "crop": {
+          "x": 2,
+          "y": 378,
+          "w": 320,
+          "h": 268
+        },
+        "place": "ax3.poi20",
+        "part": 1,
+        "travel": "delve",
+        "grid": {
+          "family": "square",
+          "box": {
+            "w": 11.4,
+            "h": 11.4
+          },
+          "centre": [
+            169.15,
+            504.41
+          ],
+          "distance": 10,
+          "units": "ft",
+          "pixels": 70
+        }
+      }
+    },
     "ax3.link1": {
       "kind": "kind.sceneLink",
       "name": "Link 1",
