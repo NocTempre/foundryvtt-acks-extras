@@ -6976,7 +6976,13 @@ function resolveAlias(raw, entryId, ids) {
     if (ids.has(`${p}.${slug}`)) return `${p}.${slug}`;
   }
   const want = slug.toLowerCase();
-  for (const id of ids) if (id.split(".").slice(2).join(".").toLowerCase() === want) return id;
+  const tail = (id) => id.split(".").slice(2).join(".").toLowerCase();
+  // A case-folded match is taken from the registries an alias points into
+  // before any other kind, so a spell sharing the power's name is never the
+  // target, whichever book's rows reached `ids` first.
+  const kinds = new Set([own, "def.power", "def.prof", "def.drawback"]);
+  for (const id of ids) if (kinds.has(id.split(".").slice(0, 2).join(".")) && tail(id) === want) return id;
+  for (const id of ids) if (tail(id) === want) return id;
   return null;
 }
 

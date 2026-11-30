@@ -2,6 +2,858 @@
   "schema": "acks-cookbook/2",
   "content": "spells",
   "entries": {
+    "def.spell.ax2Spell15": {
+      "id": "def.spell.ax2Spell15",
+      "kind": "kind.spell",
+      "name": "Spell 15",
+      "book": "ax2",
+      "cite": "AX2 p.155",
+      "pages": [
+        157
+      ],
+      "meta": {
+        "category": "spell"
+      },
+      "icon": "icons/magic/control/debuff-chains-red.webp",
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 157,
+          "box": {
+            "x0": 52,
+            "x1": 118.43299999999996,
+            "y0": 477.1599,
+            "y1": 486.1599
+          },
+          "hash": "8ze9in"
+        },
+        "stat": {
+          "op": "value",
+          "page": 157,
+          "boxes": [
+            {
+              "x0": 45,
+              "x1": 196.9968,
+              "y0": 491.1599,
+              "y1": 497.1599
+            },
+            {
+              "x0": 196.9968,
+              "x1": 314,
+              "y0": 479.1599,
+              "y1": 497.1599
+            }
+          ],
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 157,
+          "paras": [
+            {
+              "box": {
+                "x0": 45,
+                "x1": 314,
+                "y0": 507.6599,
+                "y1": 597.6599
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 45,
+                "x1": 314,
+                "y0": 609.6599,
+                "y1": 723.6599
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 315,
+                "x1": 612,
+                "y0": 76.2699,
+                "y1": 94.2699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              },
+              "continues": true
+            }
+          ]
+        }
+      }
+    },
+    "def.spell.ax2Spell16": {
+      "id": "def.spell.ax2Spell16",
+      "kind": "kind.spell",
+      "name": "Spell 16",
+      "book": "ax2",
+      "cite": "AX2 p.155",
+      "pages": [
+        157
+      ],
+      "meta": {
+        "category": "spell"
+      },
+      "icon": "icons/magic/earth/projectile-boulder-yellow.webp",
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 157,
+          "box": {
+            "x0": 322,
+            "x1": 395.76710000000014,
+            "y0": 106.2699,
+            "y1": 115.2699
+          },
+          "hash": "1aq56yg"
+        },
+        "stat": {
+          "op": "value",
+          "page": 157,
+          "boxes": [
+            {
+              "x0": 315,
+              "x1": 467,
+              "y0": 120.2699,
+              "y1": 126.2699
+            },
+            {
+              "x0": 467,
+              "x1": 612,
+              "y0": 108.2699,
+              "y1": 126.2699
+            }
+          ],
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 157,
+          "paras": [
+            {
+              "box": {
+                "x0": 315,
+                "x1": 612,
+                "y0": 136.7699,
+                "y1": 262.7699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.spell.ax2Spell25": {
+      "id": "def.spell.ax2Spell25",
+      "kind": "kind.spell",
+      "name": "Spell 25",
+      "book": "ax2",
+      "cite": "AX2 p.157",
+      "pages": [
+        159
+      ],
+      "meta": {
+        "category": "spell"
+      },
+      "icon": "icons/magic/light/beam-strike-orange-gold.webp",
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 159,
+          "box": {
+            "x0": 52,
+            "x1": 127.84699999999994,
+            "y0": 184.2699,
+            "y1": 193.2699
+          },
+          "hash": "122yq4z"
+        },
+        "stat": {
+          "op": "value",
+          "page": 159,
+          "boxes": [
+            {
+              "x0": 45,
+              "x1": 197,
+              "y0": 198.2699,
+              "y1": 204.2699
+            },
+            {
+              "x0": 197,
+              "x1": 314,
+              "y0": 186.2699,
+              "y1": 204.2699
+            }
+          ],
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              3
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 159,
+          "paras": [
+            {
+              "box": {
+                "x0": 45,
+                "x1": 314,
+                "y0": 214.7699,
+                "y1": 316.7699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 45,
+                "x1": 314,
+                "y0": 328.7699,
+                "y1": 406.7699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.spell.ax2Spell32": {
+      "id": "def.spell.ax2Spell32",
+      "kind": "kind.spell",
+      "name": "Spell 32",
+      "book": "ax2",
+      "cite": "AX2 p.158",
+      "pages": [
+        160
+      ],
+      "meta": {
+        "category": "spell"
+      },
+      "icon": "icons/magic/nature/root-vine-barrier-wall-brown.webp",
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 160,
+          "box": {
+            "x0": 304,
+            "x1": 385.92200000000014,
+            "y0": 74.1599,
+            "y1": 83.1599
+          },
+          "hash": "18kcdnp"
+        },
+        "stat": {
+          "op": "value",
+          "page": 160,
+          "boxes": [
+            {
+              "x0": 305,
+              "x1": 448.99570000000006,
+              "y0": 88.1599,
+              "y1": 94.1599
+            },
+            {
+              "x0": 448.99570000000006,
+              "x1": 612,
+              "y0": 76.1599,
+              "y1": 94.1599
+            }
+          ],
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 160,
+          "paras": [
+            {
+              "box": {
+                "x0": 305,
+                "x1": 612,
+                "y0": 104.6599,
+                "y1": 218.6599
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.spell.ax2Spell42": {
+      "id": "def.spell.ax2Spell42",
+      "kind": "kind.spell",
+      "name": "Spell 42",
+      "book": "ax2",
+      "cite": "AX2 p.160",
+      "pages": [
+        162
+      ],
+      "meta": {
+        "category": "spell"
+      },
+      "icon": "icons/magic/death/skull-horned-white-purple.webp",
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 162,
+          "box": {
+            "x0": 302.53,
+            "x1": 354.97700000000003,
+            "y0": 74.1599,
+            "y1": 83.1599
+          },
+          "hash": "17e1v8i"
+        },
+        "stat": {
+          "op": "value",
+          "page": 162,
+          "boxes": [
+            {
+              "x0": 295,
+              "x1": 447.53,
+              "y0": 88.1599,
+              "y1": 94.1599
+            },
+            {
+              "x0": 447.53,
+              "x1": 612,
+              "y0": 76.1599,
+              "y1": 94.1599
+            }
+          ],
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 162,
+          "paras": [
+            {
+              "box": {
+                "x0": 295,
+                "x1": 612,
+                "y0": 104.6599,
+                "y1": 206.6599
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 295,
+                "x1": 612,
+                "y0": 218.6599,
+                "y1": 368.6599
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12,
+                  13,
+                  14,
+                  15,
+                  16,
+                  17,
+                  18
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 295,
+                "x1": 612,
+                "y0": 380.6599,
+                "y1": 458.6599
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12,
+                  13,
+                  14,
+                  15,
+                  16
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.spell.ax5Spell1": {
+      "id": "def.spell.ax5Spell1",
+      "kind": "kind.spell",
+      "name": "Spell 1",
+      "book": "ax5",
+      "cite": "AX5 p.48",
+      "pages": [
+        50
+      ],
+      "meta": {
+        "category": "spell"
+      },
+      "icon": "icons/magic/water/projectile-icecicles-salvo.webp",
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 50,
+          "box": {
+            "x0": 319.12,
+            "x1": 451.73479999999984,
+            "y0": 388.8398,
+            "y1": 397.8398
+          },
+          "hash": "sqhwkc"
+        },
+        "stat": {
+          "op": "value",
+          "page": 50,
+          "boxes": [
+            {
+              "x0": 315,
+              "x1": 464.12,
+              "y0": 402.8398,
+              "y1": 408.8398
+            },
+            {
+              "x0": 464.12,
+              "x1": 612,
+              "y0": 390.8398,
+              "y1": 408.8398
+            }
+          ],
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 50,
+          "paras": [
+            {
+              "box": {
+                "x0": 315,
+                "x1": 612,
+                "y0": 421.3398,
+                "y1": 567.3398
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  3,
+                  4,
+                  5,
+                  6,
+                  8,
+                  9,
+                  10,
+                  11,
+                  13,
+                  14
+                ],
+                "mergeHyphen": [
+                  2,
+                  7
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.spell.ax5Spell2": {
+      "id": "def.spell.ax5Spell2",
+      "kind": "kind.spell",
+      "name": "Spell 2",
+      "book": "ax5",
+      "cite": "AX5 p.49",
+      "pages": [
+        51
+      ],
+      "meta": {
+        "category": "spell"
+      },
+      "icon": "icons/magic/unholy/orb-collecting-energy-green.webp",
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 51,
+          "box": {
+            "x0": 34,
+            "x1": 117.34399999999997,
+            "y0": 373.6718,
+            "y1": 382.6718
+          },
+          "hash": "fhlozw"
+        },
+        "stat": {
+          "op": "value",
+          "page": 51,
+          "boxes": [
+            {
+              "x0": 35,
+              "x1": 123.9199999999999,
+              "y0": 387.6718,
+              "y1": 393.6718
+            },
+            {
+              "x0": 123.9199999999999,
+              "x1": 294,
+              "y0": 375.6718,
+              "y1": 393.6718
+            }
+          ],
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 51,
+          "paras": [
+            {
+              "box": {
+                "x0": 35,
+                "x1": 294,
+                "y0": 406.1718,
+                "y1": 510.1718
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "mergeHyphen": [
+                  2,
+                  9,
+                  15
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 35,
+                "x1": 294,
+                "y0": 527.1718000000001,
+                "y1": 561.1718
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 298,
+                "x1": 570,
+                "y0": 374,
+                "y1": 452
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  9,
+                  10,
+                  11
+                ],
+                "mergeHyphen": [
+                  8
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 298,
+                "x1": 570,
+                "y0": 466,
+                "y1": 560
+              },
+              "fixes": {
+                "joinSpace": [
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8
+                ],
+                "mergeHyphen": [
+                  1
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.spell.ax6Spell1": {
+      "id": "def.spell.ax6Spell1",
+      "kind": "kind.spell",
+      "name": "Spell 1",
+      "book": "ax6",
+      "cite": "AX6 p.48",
+      "pages": [
+        50
+      ],
+      "meta": {
+        "category": "spell"
+      },
+      "icon": "icons/magic/defensive/shield-barrier-glowing-triangle-teal.webp",
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 50,
+          "box": {
+            "x0": 322,
+            "x1": 439.8319999999998,
+            "y0": 137.46990000000005,
+            "y1": 146.46990000000005
+          },
+          "hash": "jq9i7v"
+        },
+        "stat": {
+          "op": "value",
+          "page": 50,
+          "boxes": [
+            {
+              "x0": 315,
+              "x1": 467,
+              "y0": 155.96990000000005,
+              "y1": 161.96990000000005
+            },
+            {
+              "x0": 467,
+              "x1": 612,
+              "y0": 139.46990000000005,
+              "y1": 161.96990000000005
+            }
+          ],
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 50,
+          "paras": [
+            {
+              "box": {
+                "x0": 315,
+                "x1": 612,
+                "y0": 172.46990000000005,
+                "y1": 274.46990000000005
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
     "def.spell.invocationOfTheMountainsBones": {
       "id": "def.spell.invocationOfTheMountainsBones",
       "kind": "kind.spell",

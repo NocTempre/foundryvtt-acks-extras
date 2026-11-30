@@ -1,0 +1,22 @@
+[
+  {
+    "id": "def.spell.ax6Spell1",
+    "icon": "icons/magic/defensive/shield-barrier-glowing-triangle-teal.webp",
+    "kind": "kind.spell",
+    "book": "ax6",
+    "name": "Spell 1",
+    "anchor": {
+      "hash": "jq9i7v",
+      "as": "subheading"
+    },
+    "pages": [
+      50
+    ],
+    "meta": {
+      "category": "spell"
+    },
+    "assists": {
+      "statBeside": "Range:"
+    }
+  }
+]

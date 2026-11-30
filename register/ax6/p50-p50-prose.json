@@ -15,22 +15,5 @@
       "group": "Notes",
       "title": "Note 12"
     }
-  },
-  {
-    "id": "ax6.prose13",
-    "kind": "kind.prose",
-    "book": "ax6",
-    "name": "Prose 13",
-    "anchor": {
-      "hash": "q59uu4",
-      "as": "display"
-    },
-    "pages": [
-      50
-    ],
-    "meta": {
-      "group": "Notes",
-      "title": "Note 13"
-    }
   }
 ]

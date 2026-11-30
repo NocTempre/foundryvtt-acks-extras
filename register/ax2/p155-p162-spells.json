@@ -1,0 +1,105 @@
+[
+  {
+    "id": "def.spell.ax2Spell15",
+    "icon": "icons/magic/control/debuff-chains-red.webp",
+    "kind": "kind.spell",
+    "book": "ax2",
+    "name": "Spell 15",
+    "anchor": {
+      "hash": "8ze9in",
+      "as": "subheading"
+    },
+    "pages": [
+      157
+    ],
+    "meta": {
+      "category": "spell"
+    },
+    "assists": {
+      "statBeside": "Range:",
+      "paraGap": 15
+    }
+  },
+  {
+    "id": "def.spell.ax2Spell16",
+    "icon": "icons/magic/earth/projectile-boulder-yellow.webp",
+    "kind": "kind.spell",
+    "book": "ax2",
+    "name": "Spell 16",
+    "anchor": {
+      "hash": "1aq56yg",
+      "as": "subheading"
+    },
+    "pages": [
+      157
+    ],
+    "meta": {
+      "category": "spell"
+    },
+    "assists": {
+      "statBeside": "Range:"
+    }
+  },
+  {
+    "id": "def.spell.ax2Spell25",
+    "icon": "icons/magic/light/beam-strike-orange-gold.webp",
+    "kind": "kind.spell",
+    "book": "ax2",
+    "name": "Spell 25",
+    "anchor": {
+      "hash": "122yq4z",
+      "as": "subheading"
+    },
+    "pages": [
+      159
+    ],
+    "meta": {
+      "category": "spell"
+    },
+    "assists": {
+      "statBeside": "Range:",
+      "paraGap": 15
+    }
+  },
+  {
+    "id": "def.spell.ax2Spell32",
+    "icon": "icons/magic/nature/root-vine-barrier-wall-brown.webp",
+    "kind": "kind.spell",
+    "book": "ax2",
+    "name": "Spell 32",
+    "anchor": {
+      "hash": "18kcdnp",
+      "as": "subheading"
+    },
+    "pages": [
+      160
+    ],
+    "meta": {
+      "category": "spell"
+    },
+    "assists": {
+      "statBeside": "Range:"
+    }
+  },
+  {
+    "id": "def.spell.ax2Spell42",
+    "icon": "icons/magic/death/skull-horned-white-purple.webp",
+    "kind": "kind.spell",
+    "book": "ax2",
+    "name": "Spell 42",
+    "anchor": {
+      "hash": "17e1v8i",
+      "as": "subheading"
+    },
+    "pages": [
+      162
+    ],
+    "meta": {
+      "category": "spell"
+    },
+    "assists": {
+      "statBeside": "Range:",
+      "paraGap": 15
+    }
+  }
+]

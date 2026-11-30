@@ -617,8 +617,18 @@ What each book still owes, in the order it is worth doing:
   and plan pins are read. Unread: the timeline (the lower half of p. 8 and pp.
   9-10, a table whose date labels and event lines sit in separate columns),
   33 items on p. 8 and 6 on p. 18 that no note's flow reaches,
-  the zones, the items on pp. 132-142, the spells on pp. 155-162 and the class
-  appendix on pp. 163-175.
+  the zones, the items on pp. 132-142 and the class appendix on pp. 163-175.
+- **AX2's five spells that ACKS II holds under another name** are rows nobody
+  builds (the 2026-10-17 pair rule). The table from the page's hash to the
+  ACKS II row waits for its first reader: `1cutnf7` to `def.spell.createChasm`,
+  `w8d20o` to `def.spell.fleshToAsh`, `1ujci23` to `def.spell.infuriateHumanoid`,
+  `1orliwj` to `def.spell.summonShadow`, `1tv0tbl` to `def.spell.allure`. It is
+  linted as the replacement table is, and read where `libraryNameFor` names a
+  spell and where `importSpellsNamed` looks one up (a hash-anchored row is
+  found by no printed name there today). The people of AX2's whole import are
+  the likely reader; until one reads it the table would ship unused. The last
+  pair is the one to reopen if its tradition and level are judged too far from
+  the page's.
 - **Dungeon maps,** what is left of them. AX4's four plates are scenes with pins
   and links; walls on its p. 27 hall are not built, because the page is a
   freehand sketch the stroke tracer reads as its drawn vines and not its outline.
@@ -666,8 +676,7 @@ What each book still owes, in the order it is worth doing:
   do at the page's resolution; the Judge paints it for now.
 - **Military forces** the adventures print, as the factions feature's
   strength grids.
-- **The d100 stocking tables** beyond the ruined-building one, and **AX5's
-  spells**.
+- **The d100 stocking tables** beyond the ruined-building one.
 - **Amended terrain multipliers** where an adventure overrides the core's
   figures.
 - **Zone results naming a creature inside a sentence:** a drawn row links a

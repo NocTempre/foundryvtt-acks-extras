@@ -1,0 +1,56 @@
+[
+  {
+    "id": "def.spell.ax5Spell1",
+    "icon": "icons/magic/water/projectile-icecicles-salvo.webp",
+    "kind": "kind.spell",
+    "book": "ax5",
+    "name": "Spell 1",
+    "anchor": {
+      "hash": "sqhwkc",
+      "as": "subheading"
+    },
+    "pages": [
+      50
+    ],
+    "meta": {
+      "category": "spell"
+    },
+    "assists": {
+      "statBeside": "Range:"
+    }
+  },
+  {
+    "id": "def.spell.ax5Spell2",
+    "icon": "icons/magic/unholy/orb-collecting-energy-green.webp",
+    "kind": "kind.spell",
+    "book": "ax5",
+    "name": "Spell 2",
+    "anchor": {
+      "hash": "fhlozw",
+      "as": "subheading"
+    },
+    "pages": [
+      51
+    ],
+    "meta": {
+      "category": "spell"
+    },
+    "assists": {
+      "statBeside": "Range:",
+      "descAppend": [
+        {
+          "x0": 298,
+          "x1": 570,
+          "y0": 374,
+          "y1": 452
+        },
+        {
+          "x0": 298,
+          "x1": 570,
+          "y0": 466,
+          "y1": 560
+        }
+      ]
+    }
+  }
+]
