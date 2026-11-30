@@ -34,7 +34,7 @@ topic branch. Rows that share files are serial.
 
 | Row | What | Where |
 |---|---|---|
-| Low | Elite wage (waits on the owner), the importer half of the `game.user.can` sweep | ROADMAPs |
+| Low | Elite wage (waits on the owner) | ROADMAPs |
 
 ## Ordered 2026-11-29, beside the rows above
 

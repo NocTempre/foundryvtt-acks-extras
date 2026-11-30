@@ -1400,14 +1400,16 @@ async function ingestBook(bookId, buffer, { silent = false, cache = null, src = 
 
 /**
  * Imports the rules TABLES from the connected books into the world, via the lib
- * subsystem's ruledata-import contract. GM-only (it writes world data); other
- * features read the result from the lib's tables registry.
+ * subsystem's ruledata-import contract; other features read the result from
+ * the lib's tables registry.
  *
  * The run has two phases. `read` reads the pages and assembles the engine
- * tables into the store; it writes no importer document. `apply` writes the
+ * tables into the store; it writes no importer document, so it asks the
+ * permission Foundry asks of a world-setting write. `apply` writes the
  * documents the read tables build (races, class builds, armour limits,
- * languages), and reads no page. The import chain runs the read first and the
- * apply after the classes (getting-started.mjs).
+ * languages) onto the library's shelves, which core tests by role, and reads no
+ * page, so it and `both` are a GM's. The import chain runs the read first and
+ * the apply after the classes (getting-started.mjs).
  *
  * @param {string[]} [only] ruledata document ids to read; omitted, every one.
  * @param {object} [opts]
@@ -1418,11 +1420,11 @@ async function ingestBook(bookId, buffer, { silent = false, cache = null, src = 
  * @param {object|null} [opts.read] the report a `read` call returned, which
  *        `apply` applies; with none, `apply` writes nothing.
  * @returns {Promise<object|null>} the read report; `apply` returns the one it
- *        was handed. Null when the GM or provider guard refused or the read threw.
+ *        was handed. Null when the permission or provider guard refused or the read threw.
  */
 async function cookbookImportTables(only = null, { repair = null, phase = "both", read = null } = {}) {
-  if (!game.user.isGM) {
-    ui.notifications.warn(prefixed(game.i18n.localize(`${LANG_PREFIX}.tables.gmOnly`)));
+  if (phase === "read" ? !game.user.can("SETTINGS_MODIFY") : !game.user.isGM) {
+    ui.notifications.warn(prefixed(game.i18n.localize(phase === "read" ? `${LANG_PREFIX}.tables.noSettings` : `${LANG_PREFIX}.tables.gmOnly`)));
     return null;
   }
   if (phase === "apply") {

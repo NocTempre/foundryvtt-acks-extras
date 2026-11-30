@@ -83,7 +83,7 @@ async function fetchPicture(doc, pic) {
  * it was, and the pictures are counted as owed (`noticingOwed`). Quiet when no
  * open book has art. One notification counts the pictures written, reused, and
  * not found on this copy; the console lists the ordinals missed with their
- * reasons. GM only.
+ * reasons. A seat needs the permissions to upload files and to modify settings.
  * @returns {Promise<{written: number, reused: number, missed: number, books: string[], untouched: string[]}>}
  */
 export function cookbookImportBookArt(options = {}) {
@@ -92,7 +92,12 @@ export function cookbookImportBookArt(options = {}) {
 
 /** The body of `cookbookImportBookArt`, inside its scope for what is owed. */
 async function importBookArt({ books = null } = {}) {
-  if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only.`);
+  // The run writes picture files and the rules-table store, a world setting: each is the permission Foundry asks, never the role.
+  const missing = ["FILES_UPLOAD", "SETTINGS_MODIFY"].filter((permission) => !game.user.can(permission));
+  if (missing.length) {
+    const permissions = missing.map((permission) => game.i18n.localize(CONST.USER_PERMISSIONS[permission].label)).join(", ");
+    return ui.notifications.warn(`${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.bookArt.noPermission`, { permissions })}`);
+  }
   const wanted = books ? new Set(books) : null;
   const jobs = booksWithArt()
     .filter((id) => ctx?.sessionDocs?.has(id) && (!wanted || wanted.has(id)))
