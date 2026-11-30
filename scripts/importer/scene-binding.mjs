@@ -908,7 +908,7 @@ const gridOffsets = (hexes) => (hexes ?? [])
  * @param {number} [p.travel] the multiplier on the day's miles read off the page; 0 states none
  * @param {string} [p.cite] the page the zone's row cites, kept on the Region for the tooltips that name its figures
  * @param {{i: number, j: number}[]} [p.hexes] the live grid's offsets the zone covers
- * @param {boolean} [p.whole] the outline covers the recipe's crop (`coversCrop`)
+ * @param {boolean} [p.whole] the zone is drawn on the Regions layer alone: its outline covers the recipe's crop (`coversCrop`), or the map is a delve
  * @param {string} p.book the zone's book
  * @param {string} p.id the zone's cookbook id
  */

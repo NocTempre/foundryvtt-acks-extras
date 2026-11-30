@@ -629,6 +629,8 @@ What each book still owes, in the order it is worth doing:
   the likely reader; until one reads it the table would ship unused. The last
   pair is the one to reopen if its tradition and level are judged too far from
   the page's.
+  the items on pp. 132-142, the spells on pp. 155-162 and the class
+  appendix on pp. 163-175.
 - **Dungeon maps,** what is left of them. AX4's four plates are scenes with pins
   and links; walls on its p. 27 hall are not built, because the page is a
   freehand sketch the stroke tracer reads as its drawn vines and not its outline.

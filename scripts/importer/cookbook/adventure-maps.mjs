@@ -801,7 +801,9 @@ async function zoneSource({ bookId, id, row }, recipe, scene, tableFor) {
   const n = Number(/(\d+)$/.exec(id)?.[1]) || 1;
   const name = game.i18n.format(`${LANG_PREFIX}.ui.sceneZone`, { n, book: BOOKS[bookId]?.short ?? bookId.toUpperCase() });
   return zoneRegionData(zone, placed, {
-    name, tableUuid: list?.uuid ?? "", ...figures, cite: row.cite ?? "", hexes, whole, book: bookId, id,
+    name, tableUuid: list?.uuid ?? "", ...figures, cite: row.cite ?? "", hexes, book: bookId, id,
+    // A delve's lists share one plane, so even a partial zone stays off the Judge's fill, which hides pins.
+    whole: whole || recipe.travel === "delve",
   });
 }
 

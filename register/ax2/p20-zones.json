@@ -1,0 +1,152 @@
+[
+  {
+    "id": "ax2.zone1",
+    "kind": "kind.sceneZone",
+    "book": "ax2",
+    "name": "Zone 1",
+    "pages": [20],
+    "zone": {
+      "scene": "ax2.plate1",
+      "table": "ax2.wanderingSewerCaves",
+      "everyAt": { "page": 20, "x0": 305, "x1": 562, "y0": 462, "y1": 474 },
+      "targetAt": { "page": 20, "x0": 305, "x1": 562, "y0": 486, "y1": 498 },
+      "outline": [318, 255, 362, 255, 364, 300, 368, 335, 386, 350, 400, 354.5, 412.7, 369, 418, 375.5, 441.8, 379.1, 454.5, 384.5, 460, 395.5, 480, 410, 485.5, 428.2, 496.4, 438.4, 499.6, 448.2, 499.6, 461.8, 410, 462, 397, 470, 392, 487, 375, 486, 345, 479, 300, 477, 272, 470, 266, 466, 265, 440, 262, 426, 245, 412, 234, 406, 235, 386, 240, 380, 248, 375, 254, 366, 257, 347, 287, 347, 287, 362, 293.5, 364, 293, 392, 337, 392, 336, 282, 318, 278],
+      "note": "Sections A and C: the strip along the stream from A1 to C2, the caves of C, and the stream's end at the wall of D7. Its edge runs along the walls of B and D, the rock beside G17-G18, and the river's bank."
+    }
+  },
+  {
+    "id": "ax2.zone2",
+    "kind": "kind.sceneZone",
+    "book": "ax2",
+    "name": "Zone 2",
+    "pages": [20],
+    "zone": {
+      "scene": "ax2.plate1",
+      "table": "ax2.wanderingSewerCaves",
+      "everyAt": { "page": 20, "x0": 305, "x1": 562, "y0": 462, "y1": 474 },
+      "targetAt": { "page": 20, "x0": 305, "x1": 562, "y0": 486, "y1": 498 },
+      "outline": [465.9, 332.7, 484.1, 332.7, 495.9, 340.9, 519.5, 343.6, 524.1, 357.3, 525.9, 373.6, 541.4, 376.4, 552.3, 373.6, 555, 366.4, 564.1, 364.5, 573.2, 369.1, 574.1, 380, 566.8, 387.3, 554.1, 390, 556.8, 408.2, 550.5, 428.2, 546.8, 440.9, 546.8, 453.6, 514.1, 456.4, 509.5, 451.8, 508.6, 419.1, 507.7, 404.5, 502.3, 395.5, 498.6, 386.4, 495, 375.5, 471.4, 365.5, 465.9, 362.7],
+      "note": "Sections L1 to L5: the dark caves and the stream below them to its pool by D7. Its edge follows the banks, leaving the cave of L6 (a pocket open to the north) to the next row."
+    }
+  },
+  {
+    "id": "ax2.zone3",
+    "kind": "kind.sceneZone",
+    "book": "ax2",
+    "name": "Zone 3",
+    "pages": [20],
+    "zone": {
+      "scene": "ax2.plate1",
+      "table": "ax2.wanderingVolcanicCaves",
+      "everyAt": { "page": 20, "x0": 305, "x1": 562, "y0": 462, "y1": 474 },
+      "targetAt": { "page": 20, "x0": 305, "x1": 562, "y0": 486, "y1": 498 },
+      "outline": [360.2, 281.4, 360.2, 250.5, 359.8, 202.9, 355, 190.5, 346, 185.5, 287.6, 185.5, 287.6, 162.4, 286.4, 138.6, 276.9, 131.4, 276.9, 76.7, 291.2, 71.9, 310.2, 71.9, 336.4, 69.5, 348.3, 61.9, 396, 61.9, 398.3, 83.8, 412.6, 95.7, 431.7, 98.1, 453.1, 111.2, 454.5, 103.2, 458, 130, 489.8, 133.9, 513.6, 134.3, 522.7, 128.2, 529.5, 119.5, 545.5, 114.1, 556.8, 118.6, 559.1, 124.8, 572.7, 124.8, 576.1, 128.2, 593.2, 131.6, 595.5, 135, 597, 136, 597, 160, 597, 290, 594, 330, 592, 340, 592, 472, 572, 472, 570, 479, 548, 479, 545, 455, 546.8, 440.9, 550.5, 428.2, 556.8, 408.2, 554.1, 390, 566.8, 387.3, 574.1, 380, 573.2, 369.1, 564.1, 364.5, 555, 366.4, 552.3, 373.6, 541.4, 376.4, 525.9, 373.6, 524.1, 357.3, 519.5, 343.6, 495.9, 340.9, 484.1, 332.7, 465.9, 332.7, 466, 247, 523, 247, 523, 163, 462, 163, 462, 232, 398.3, 232, 398.3, 281.4, 360.2, 281.4],
+      "note": "Sections L6-L20 and M north of the corridor of N13: the caves round the N block, whose rooms and corridors are notched out, with the L corridor down the east side to L10."
+    }
+  },
+  {
+    "id": "ax2.zone4",
+    "kind": "kind.sceneZone",
+    "book": "ax2",
+    "name": "Zone 4",
+    "pages": [20],
+    "zone": {
+      "scene": "ax2.plate1",
+      "table": "ax2.wanderingVolcanicCaves",
+      "everyAt": { "page": 20, "x0": 305, "x1": 562, "y0": 462, "y1": 474 },
+      "targetAt": { "page": 20, "x0": 305, "x1": 562, "y0": 486, "y1": 498 },
+      "outline": [271, 198.8, 344.8, 198.8, 359, 202.9, 359.8, 226.7, 343.6, 230.2, 319.8, 231.9, 318.6, 250.5, 307.9, 266, 294.8, 267.1, 287.6, 250.5, 288.8, 237.4, 279.3, 234.3, 271, 231.9],
+      "note": "Sections M7 and M10-M13, south of the corridor of N13, which the north row's ring would otherwise have to cross; the two rows meet at the corridor's rock."
+    }
+  },
+  {
+    "id": "ax2.zone5",
+    "kind": "kind.sceneZone",
+    "book": "ax2",
+    "name": "Zone 5",
+    "pages": [20],
+    "zone": {
+      "scene": "ax2.plate1",
+      "table": "ax2.wanderingVolcanicCaves",
+      "everyAt": { "page": 20, "x0": 305, "x1": 562, "y0": 462, "y1": 474 },
+      "targetAt": { "page": 20, "x0": 305, "x1": 562, "y0": 486, "y1": 498 },
+      "outline": [463.4, 570, 491.8, 566.8, 501.1, 559.5, 526.1, 559.5, 528.7, 606.8, 536.6, 617.9, 553.7, 633.2, 574.7, 633.7, 578.7, 637.1, 579.2, 667.4, 580, 684.5, 590.5, 687.4, 590.5, 723.9, 560.3, 725.3, 557.1, 716.1, 557.1, 692.4, 539.2, 695.8, 502.4, 696.8, 465.5, 695.8, 433.9, 688.4, 394.5, 685.3, 374.7, 685.8, 355, 685.8, 355, 643.7, 360.3, 643.7, 376.1, 639.7, 377.4, 623.9, 389.2, 608.2, 402.4, 598.9, 405, 596.3, 433.9, 595, 463.4, 593.7],
+      "note": "Section I, I1 to I14, in the caves south-east of the E and F rooms; its edge runs through the rock beside E4, K and J."
+    }
+  },
+  {
+    "id": "ax2.zone6",
+    "kind": "kind.sceneZone",
+    "book": "ax2",
+    "name": "Zone 6",
+    "pages": [20],
+    "zone": {
+      "scene": "ax2.plate1",
+      "table": "ax2.wanderingVolcanicCaves",
+      "everyAt": { "page": 20, "x0": 305, "x1": 562, "y0": 462, "y1": 474 },
+      "targetAt": { "page": 20, "x0": 305, "x1": 562, "y0": 486, "y1": 498 },
+      "outline": [300.8, 660, 325, 659.7, 352.5, 669.5, 356.3, 677.5, 356.7, 687, 347, 689.7, 344.5, 703.3, 343.8, 721.7, 344.7, 736.7, 351.3, 742.5, 351, 755, 342, 765.3, 335, 764, 325, 754.7, 325.3, 743.7, 329.7, 735.3, 326.7, 726.7, 320, 719.7, 318.3, 703.3, 318.3, 683.3, 301.7, 683.3, 301.7, 703.3, 301.7, 721.7, 297.5, 730.3, 288.3, 722, 280.8, 718.7, 281.7, 690.3, 274.2, 683, 280, 670, 291.7, 667.5],
+      "note": "F18 and F19: the big cave and its passage south; the island of T2 is notched out and the T1 passage left aside."
+    }
+  },
+  {
+    "id": "ax2.zone7",
+    "kind": "kind.sceneZone",
+    "book": "ax2",
+    "name": "Zone 7",
+    "pages": [20],
+    "zone": {
+      "scene": "ax2.plate1",
+      "table": "ax2.wanderingVolcanicCaves",
+      "everyAt": { "page": 20, "x0": 305, "x1": 562, "y0": 462, "y1": 474 },
+      "targetAt": { "page": 20, "x0": 305, "x1": 562, "y0": 486, "y1": 498 },
+      "outline": [218, 353.6, 241, 353.6, 250.4, 367, 250, 378.4, 234.4, 380.4, 231.6, 408, 232.6, 428, 257, 429, 257, 446.4, 224.4, 446.4, 224.4, 413.2, 210, 411.6, 210, 380, 215, 366],
+      "note": "G17 and G18: the dark caves round the chamber of C10, left of C9 and C11."
+    }
+  },
+  {
+    "id": "ax2.zone8",
+    "kind": "kind.sceneZone",
+    "book": "ax2",
+    "name": "Zone 8",
+    "pages": [20],
+    "zone": {
+      "scene": "ax2.plate1",
+      "table": "ax2.wanderingVolcanicCaves",
+      "everyAt": { "page": 20, "x0": 305, "x1": 562, "y0": 462, "y1": 474 },
+      "targetAt": { "page": 20, "x0": 305, "x1": 562, "y0": 486, "y1": 498 },
+      "outline": [130.7, 683.5, 156.7, 683.5, 182.8, 695.4, 203.5, 695.4, 206.7, 688.9, 250.2, 688.9, 256.7, 705.2, 258.9, 719.3, 240.4, 723.7, 245.9, 733.5, 263.3, 742.2, 266.5, 748.7, 250.2, 746.5, 239.3, 742.2, 228.5, 733.5, 203.5, 733.5, 198, 744.3, 189.3, 754.1, 178.5, 735.7, 163.3, 733.5, 141.5, 733.5, 133.9, 732.4, 128.5, 716.1],
+      "note": "R3 and R4: the two caves at the bottom, ending at the rubble and the river's floor of P11 and P13."
+    }
+  },
+  {
+    "id": "ax2.zone9",
+    "kind": "kind.sceneZone",
+    "book": "ax2",
+    "name": "Zone 9",
+    "pages": [20],
+    "zone": {
+      "scene": "ax2.plate1",
+      "table": "ax2.wanderingUndergroundRiver",
+      "everyAt": { "page": 20, "x0": 305, "x1": 562, "y0": 462, "y1": 474 },
+      "targetAt": { "page": 20, "x0": 305, "x1": 562, "y0": 486, "y1": 498 },
+      "outline": [141, 55, 232, 55, 232, 148, 205, 146, 180, 147, 156, 149, 135, 154, 111, 168, 91, 183, 88, 196, 91, 206, 120, 212, 122, 235, 118, 258, 100, 266, 80, 272, 78, 290, 80, 300, 88, 330, 90, 360, 91, 388, 91, 400, 85, 420, 85, 440, 95.5, 450, 109.4, 483.3, 111.4, 522, 108.6, 538.9, 94.7, 558.3, 92, 577.8, 89.2, 591.7, 84.4, 594.4, 84.4, 619.4, 90.6, 622.2, 92, 666.7, 96, 676, 110, 678, 113, 664, 120, 660, 140, 660, 146, 655, 186, 655, 190, 672, 187, 685, 140, 687, 128.5, 684, 131, 731, 140, 745, 150, 756, 47, 756, 47, 667, 51.7, 650, 51.7, 630.6, 55.8, 611, 68.3, 591.7, 71, 566.7, 62.8, 550, 54.4, 536, 55, 516.7, 65.6, 505.6, 73.9, 494.4, 68.3, 466.7, 61.4, 450, 61.4, 427.8, 66, 401, 74, 387, 80.5, 357, 71.4, 327, 62, 305, 47, 285, 47, 262, 48.6, 242, 51.7, 215, 65, 181, 75, 178, 100, 165, 120, 150, 138, 130, 141, 112],
+      "note": "Section P, the river down the west side with the caves at its foot (P1 to P14); its edge follows the banks and leaves the rooms of Q, H and G to the base."
+    }
+  },
+  {
+    "id": "ax2.zone10",
+    "kind": "kind.sceneZone",
+    "book": "ax2",
+    "name": "Zone 10",
+    "pages": [20],
+    "zone": {
+      "scene": "ax2.plate1",
+      "table": "ax2.wanderingTempleTomb",
+      "everyAt": { "page": 20, "x0": 305, "x1": 562, "y0": 462, "y1": 474 },
+      "targetAt": { "page": 20, "x0": 305, "x1": 562, "y0": 486, "y1": 498 },
+      "outline": [42, 54, 610, 54, 610, 780, 42, 780],
+      "note": "The base: the whole of the plate, so a party outside every other row's ring stands in the first list."
+    }
+  }
+]
