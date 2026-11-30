@@ -40,11 +40,10 @@ topic branch. Rows that share files are serial.
 | Sightings feed and the measure override, **board** | Entries from the cards already posted, with Reveal, outcome tiles, chips and count | same plan |
 | Day boxes and Confirm, **board** | After the Camp tab | same plan |
 | Train groups, **board** | After the player's own group | same plan |
-| "This box is one hex", **board** | Map setup admits a box the hex-shape test leaves out (T-0594's open part) | `calibrate-logic.mjs`, the setup panel |
 | Speakers and mounts shown, variant by drop, Monstrous Manual kits | Serial, one topic | `docs/monsters/ROADMAP.md` |
 | Importer seats, **board** | applyStats and the shelf Remove | `scripts/importer/module.mjs` |
 | Trader's markets and the place presses, **board** | Read first whether the page names the Judge | `docs/ROADMAP.md` ownership rows |
-| Rope work S22, S23, **board** | Rigging, belaying, with their imports | dungeon close-out plan |
+| Rope work S23, **board** | Belaying, with its imports | dungeon close-out plan |
 | Fight card Search and Reopen by a member's owner | Serial with the party sheet | scene-search ROADMAP |
 | Item grants, slice 7 | Serial, one topic; one community book's ten items, so late | `docs/importer/wip/20261029-item-grants-as-effects-design.md` |
 | Low | Mount paired at deploy, elite wage, group gear picture, the `game.user.can` sweep | ROADMAPs |
@@ -54,7 +53,6 @@ topic branch. Rows that share files are serial.
 | Added row | What is built |
 |:--|:--|
 | Group generator, **board** | The template makes one individual; the generator's own window and access point |
-| T-0593 | A probe of the untried ambiguity test; nothing lands that places fewer boxes right |
 | T-0729 | Re-read for a wearer now that worn effects apply |
 | Adventure effort | `architect` re-cut of the held tracks against the code, then its slices |
 | Solicitation at a month's end, the bold-cell role | Wait on the owner |
