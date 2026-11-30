@@ -31,7 +31,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-10-28 — [AX1's demand columns 3 to 6 pair with AX3's places by their names](DECISIONS-through-v11.14.5.md#2026-10-28--ax1s-demand-columns-3-to-6-pair-with-ax3s-places-by-their-names)
 - 2026-10-28 — [The Judge chooses the shop's sources, a row is bought as its own document, and ventures get a tab](DECISIONS-through-v11.14.5.md#2026-10-28--the-judge-chooses-the-shops-sources-a-row-is-bought-as-its-own-document-and-ventures-get-a-tab)
 - 2026-10-30 — [An older good's cloth is clothing, and its tea or coffee is botanicals](DECISIONS-through-v11.14.5.md#2026-10-30--an-older-goods-cloth-is-clothing-and-its-tea-or-coffee-is-botanicals)
-- 2026-11-11 — [AX3's market 20 families are corrected, and its demand rows 11 to 13 are suspected](DECISIONS-through-v11.14.5.md#2026-11-11--ax3s-market-20-families-are-corrected-and-its-demand-rows-11-to-13-are-suspected)
+- 2026-11-11 — [AX3's market 20 families are corrected, and its demand rows 11 to 13 are suspected](DECISIONS-through-v11.14.5.md#2026-11-11--ax3s-market-20-families-are-corrected-and-its-demand-rows-11-to-13-are-suspected) — superseded in part by "2026-11-30 — AX3 market 20 keeps the families its record prints, AX1 printing the same"
 - 2026-11-11 — [The market step owns a market place's name, and a region site fills only the neutral label](DECISIONS-through-v11.14.5.md#2026-11-11--the-market-step-owns-a-market-places-name-and-a-region-site-fills-only-the-neutral-label)
 
 ## 2026-11-13 — A hub's wait and an agreement's price steps are read, not coded (T-0512, batch B11)
@@ -367,3 +367,13 @@ Applies the 2026-11-26 rule ([../DECISIONS.md](../DECISIONS.md)): a press follow
 - **Stays the Judge's (secret or executor):** Players see demand, Set demand, the Demand Generator, true demand and outcomes, the party blocks, and the trade house's executor.
 
 *Cost.* A character sheet an owner opens now carries a Trade tab whether or not the character trades (the Judge's sheet already did). *Qualifies* the In force rows of 2026-09-29 (Market reports: build choices: the tab and the chip were the Judge's), 2026-09-30 and 2026-10-15 (the Judge's list on the trader and its switch are the owner's).
+
+## 2026-11-30 — AX3 market 20 keeps the families its record prints, AX1 printing the same
+
+Supersedes in part "AX3's market 20 families are corrected, and its demand rows 11 to 13 are suspected" (2026-11-11, 19 days old): its families half. The demand-rows half stands. **New evidence:** that ruling rested on AX1 printing neither the class nor the family count, so that no second printing attested the figure. Read on the real page, AX1 PDF 28 (AX1 p.27) prints the domain record of the same fort with both its class and its urban families, and both agree with AX3 p.32's record. On both pages the urban lines of the ledger are computed from that families figure, so it is no misprint.
+
+**Ruled.** `ax3-p32-families` is removed from `docs/importer/ERRATA.md` and `meta.familiesErratum` from `ax3.mkt20`. The record's family count is written onto the place as any record's is, and the place carries no erratum note for it.
+
+**Rejected.** Keeping the correction. *Strongest counter (moderate):* the class and the count do not fall in the families bands of RR ch. 8 together. Both figures are stored as printed and each is attested twice; which edition's bands the book was written to is inferred, not read.
+
+*Cost:* a world imported before holds no count from this record until a repair writes it, and the note it already carries stays (no tool rewrites an earlier version's data).

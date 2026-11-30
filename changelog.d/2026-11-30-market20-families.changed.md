@@ -1,0 +1,1 @@
+- **AX3's market 20 takes the urban families its domain record prints.** The figure was held back as a misprint; AX1 prints the same one, so the importer now writes it onto the place like any record's.
