@@ -878,7 +878,7 @@
   "ACKS-LIB.statusPalette.menuName": "Token status palette",
   "ACKS-LIB.statusPalette.menuLabel": "Arrange the palette",
   "ACKS-LIB.statusPalette.menuHint": "Choose which statuses a token's HUD offers and in what order. Put Foundry's own statuses or the system's tracker marks back, and add statuses of your own. Nothing changes until you press Save.",
-  "ACKS-LIB.statusPalette.gmOnly": "Only a GM can arrange the status palette.",
+  "ACKS-LIB.statusPalette.noSettings": "Only a seat that may change world settings can arrange the status palette.",
   "ACKS-LIB.statusPalette.intro": "Drag a tile to move it, onto the palette or off it. With a tile focused: the arrow keys move it, Home and End send it to either end, Delete takes it off and Enter puts it on. Drop an Active Effect here to make a status that carries its changes and duration.",
   "ACKS-LIB.statusPalette.filter": "Find",
   "ACKS-LIB.statusPalette.newStatus": "New status",

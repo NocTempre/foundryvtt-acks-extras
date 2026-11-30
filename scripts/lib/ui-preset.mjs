@@ -117,11 +117,13 @@ export function refreshSheetDefaults(preset = uiPreset()) {
 /**
  * Drop every `core.sheetClasses` pin naming a ladder sheet, so the ladder
  * governs those types again; a pin naming a third-party sheet stays. Writing
- * the core setting is a GM's act, so any other seat resolves false.
+ * the core setting is refused to a seat that may not change settings, except a
+ * Judge-role seat (`core.sheetClasses` is on core's list an Assistant may
+ * write whatever its permissions), so any other seat resolves false.
  * @returns {Promise<boolean>} whether a pin was dropped.
  */
 export async function dropLadderPins() {
-  if (!game.user?.isGM) return false;
+  if (!game.user?.isGM && !game.user?.can("SETTINGS_MODIFY")) return false;
   const { stored, unpinned } = withoutLadderPins(game.settings.get("core", "sheetClasses"), rungOf, LADDER_DOCUMENTS);
   if (unpinned) await game.settings.set("core", "sheetClasses", stored);
   return unpinned;

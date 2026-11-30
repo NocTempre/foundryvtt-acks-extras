@@ -4005,3 +4005,7 @@ Qualifies 2026-11-16 "Damage against defenses is one lib stage, and a weapon hit
 - **A forged stamp** moves only the hit points of an actor its sender owns, which that seat may already write.
 
 *Strongest counter (weak):* the system draws its weapon-card Apply to a Judge alone ("players don't own the monsters they attack"), and this reverses that for a seat's own character. The owner may already write that character's hit points on its sheet, and the system's damage-roll card applies to any token a seat controls, so the press adds no write the seat lacks.
+
+## 2026-11-29 — The status palette and the ladder pins follow Configure Settings
+
+Both write a world or core setting, so the test is Foundry's, not the role ([../DECISIONS.md](../DECISIONS.md), 2026-11-26). `openStatusPalette` asks `game.user.can("SETTINGS_MODIFY")` (core refuses a world setting's write to any seat without it; the settings menu is `restricted`, which core draws to the same seats). `dropLadderPins` asks `isGM || can("SETTINGS_MODIFY")`: `core.sheetClasses` is on core's `_ALLOWED_ASSISTANT_KEYS`, which an Assistant writes whatever its permissions (the same exception as `core.time`), so a bare `can` would refuse a seat core accepts. The colliding-pin sweep on a preset change stays the primary Judge's client (an executor); the compendium-folders and library-target tools stay core's own role tests.

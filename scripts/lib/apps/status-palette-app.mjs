@@ -543,13 +543,14 @@ export class StatusPaletteMenu extends StatusPaletteApp {
 }
 
 /**
- * Open the palette editor. GM only; a second call raises the open window
- * instead of making another.
+ * Open the palette editor. A seat that may change world settings only (Save
+ * writes a world setting, which core refuses any other); a second call raises
+ * the open window instead of making another.
  * @returns {StatusPaletteApp|null}
  */
 export function openStatusPalette() {
-  if (!game.user?.isGM) {
-    ui.notifications.warn(loc("gmOnly"));
+  if (!game.user?.can("SETTINGS_MODIFY")) {
+    ui.notifications.warn(loc("noSettings"));
     return null;
   }
   if (instance?.rendered) {

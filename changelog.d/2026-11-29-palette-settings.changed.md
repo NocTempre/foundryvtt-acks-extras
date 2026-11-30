@@ -1,0 +1,1 @@
+- **The token status palette opens for any seat that may change world settings** (Settings tab → Game Settings → ACKS II — Extras → Token status palette → Arrange the palette). A seat the Judge granted Configure Settings in Configure Permissions can arrange and save it; a seat without it is told why and writes nothing.
