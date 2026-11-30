@@ -1,0 +1,17 @@
+[
+  {
+    "id": "ax3.link2",
+    "kind": "kind.sceneLink",
+    "book": "ax3",
+    "name": "Link 2",
+    "pages": [212],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        { "scene": "ax3.special11Plan", "box": { "x0": 358, "x1": 395, "y0": 646, "y1": 672 }, "place": "ax3.special11-5", "note": "The stairwell's flights on the ground plan." },
+        { "scene": "ax3.special11Plan1", "box": { "x0": 76, "x1": 117, "y0": 561, "y1": 585.5 }, "place": "ax3.special11-6", "note": "The stairwell's flights on the upper plan." }
+      ],
+      "note": "The stair between the two floors, both ways."
+    }
+  }
+]

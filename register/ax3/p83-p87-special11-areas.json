@@ -1,0 +1,241 @@
+[
+  {
+    "id": "ax3.special11-1",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 11 1",
+    "anchor": {
+      "number": "1.",
+      "as": "runin"
+    },
+    "pages": [
+      84,
+      85
+    ],
+    "meta": {
+      "space": "ax3.special11",
+      "parent": "ax3.special11"
+    },
+    "assists": {
+      "columns": [
+        40,
+        310
+      ],
+      "flowColumns": {
+        "85": [
+          54,
+          324
+        ]
+      },
+      "excludeBoxes": [
+        {
+          "page": 85,
+          "x0": 50,
+          "x1": 300,
+          "y0": 80,
+          "y1": 415
+        },
+        {
+          "page": 85,
+          "x0": 322,
+          "x1": 580,
+          "y0": 166,
+          "y1": 730
+        }
+      ],
+      "rightEdge": 30
+    }
+  },
+  {
+    "id": "ax3.special11-2",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 11 2",
+    "anchor": {
+      "number": "2.",
+      "as": "runin"
+    },
+    "pages": [
+      86
+    ],
+    "meta": {
+      "space": "ax3.special11",
+      "parent": "ax3.special11"
+    },
+    "assists": {
+      "columns": [
+        36,
+        306
+      ]
+    }
+  },
+  {
+    "id": "ax3.special11-3",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 11 3",
+    "anchor": {
+      "number": "3.",
+      "as": "runin"
+    },
+    "pages": [
+      86
+    ],
+    "meta": {
+      "space": "ax3.special11",
+      "parent": "ax3.special11"
+    },
+    "assists": {
+      "columns": [
+        36,
+        306
+      ]
+    }
+  },
+  {
+    "id": "ax3.special11-4",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 11 4",
+    "anchor": {
+      "number": "4.",
+      "as": "runin"
+    },
+    "pages": [
+      86
+    ],
+    "meta": {
+      "space": "ax3.special11",
+      "parent": "ax3.special11",
+      "roster": [
+        "ax3.npc2"
+      ]
+    },
+    "assists": {
+      "columns": [
+        36,
+        306
+      ],
+      "excludeBoxes": [
+        {
+          "page": 86,
+          "x0": 310,
+          "x1": 580,
+          "y0": 170,
+          "y1": 332
+        }
+      ]
+    }
+  },
+  {
+    "id": "ax3.special11-5",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 11 5",
+    "anchor": {
+      "number": "5.",
+      "as": "runin"
+    },
+    "pages": [
+      86
+    ],
+    "meta": {
+      "space": "ax3.special11",
+      "parent": "ax3.special11"
+    },
+    "assists": {
+      "columns": [
+        36,
+        306
+      ]
+    }
+  },
+  {
+    "id": "ax3.special11-6",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 11 6",
+    "anchor": {
+      "number": "6.",
+      "as": "runin"
+    },
+    "pages": [
+      86
+    ],
+    "meta": {
+      "space": "ax3.special11",
+      "parent": "ax3.special11"
+    },
+    "assists": {
+      "columns": [
+        36,
+        306
+      ]
+    }
+  },
+  {
+    "id": "ax3.special11-7",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 11 7",
+    "anchor": {
+      "number": "7.",
+      "as": "runin"
+    },
+    "pages": [
+      86,
+      87
+    ],
+    "meta": {
+      "space": "ax3.special11",
+      "parent": "ax3.special11",
+      "roster": [
+        "ax3.npc1"
+      ]
+    },
+    "assists": {
+      "columns": [
+        36,
+        306
+      ],
+      "flowColumns": {
+        "87": [
+          55,
+          325
+        ]
+      },
+      "excludeBoxes": [
+        {
+          "page": 87,
+          "x0": 40,
+          "x1": 315,
+          "y0": 355,
+          "y1": 770
+        },
+        {
+          "page": 87,
+          "x0": 315,
+          "x1": 590,
+          "y0": 70,
+          "y1": 770
+        }
+      ]
+    }
+  },
+  {
+    "id": "ax3.special11",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 11",
+    "anchor": {
+      "hash": "g03tpn"
+    },
+    "pages": [
+      83,
+      84
+    ],
+    "meta": {
+      "parent": "ax3.poi11"
+    }
+  }
+]

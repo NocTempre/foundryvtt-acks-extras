@@ -1,0 +1,56 @@
+[
+  {
+    "id": "ax3.special11Plan",
+    "kind": "kind.scene",
+    "book": "ax3",
+    "name": "Special Location 11 Ground Floor",
+    "pages": [212],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the right-hand plan of the lower picture, the place's own map. The crop is the plan clear of the title; the grid block is one drawn square, centred near the middle, fitted from the drawn lines; the distance is the plan's drawn square. Each key stands on its circle. No walls: a trace needs far more than the corrections budget.",
+      "crop": { "x": 305, "y": 502, "w": 240.5, "h": 270 },
+      "place": "ax3.special11",
+      "travel": "delve",
+      "grid": {
+        "family": "square",
+        "box": { "w": 23.1, "h": 22.9 },
+        "centre": [425.45, 666.25],
+        "distance": 5,
+        "units": "ft",
+        "pixels": 70
+      },
+      "places": [
+        { "id": "ax3.special11-1", "at": [416.0, 624.0] },
+        { "id": "ax3.special11-2", "at": [520.5, 666.5] },
+        { "id": "ax3.special11-3", "at": [520.5, 727.0] },
+        { "id": "ax3.special11-4", "at": [520.5, 572.5] },
+        { "id": "ax3.special11-5", "at": [401.5, 661.5] }
+      ]
+    }
+  },
+  {
+    "id": "ax3.special11Plan1",
+    "kind": "kind.scene",
+    "book": "ax3",
+    "name": "Special Location 11 Upper Floor",
+    "pages": [212],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the left-hand plan of the lower picture, one more scene of its place (part). The grid block is one drawn square, fitted from the drawn lines; the distance is the plan's drawn square. A key drawn on several circles is pinned once, on the first in reading order. No walls, as the ground floor.",
+      "crop": { "x": 70, "y": 440, "w": 195, "h": 218 },
+      "place": "ax3.special11",
+      "part": 1,
+      "travel": "delve",
+      "grid": {
+        "family": "square",
+        "box": { "w": 22.9, "h": 22.9 },
+        "centre": [172.85, 551.0],
+        "distance": 5,
+        "units": "ft",
+        "pixels": 70
+      },
+      "places": [
+        { "id": "ax3.special11-6", "at": [209.0, 491.0] },
+        { "id": "ax3.special11-7", "at": [255.0, 573.5] }
+      ]
+    }
+  }
+]
