@@ -652,10 +652,12 @@ What each book still owes, in the order it is worth doing:
   its 2880 cells (the budget), for the stairs and secret-door glyphs its
   corridors read as plain doors, the door boxes its niches and double doors
   draw on a partition, the thick lines the trace misses and the stubs that
-  stair hatching, pillars and rubble throw. The rift reads as rock end to
-  end and is walled on both sides; a floor cell the margin's ragged edge
-  flips may still throw a stub. The corrections were read off the importer's
-  render in a Node reproduction and are not yet checked in a live import.
+  stair hatching, pillars and rubble throw. What it leaves: the rift's gray
+  band reads as rock (94 cells, every edge to the floor walled), so a ledge
+  the page draws open is walled too and the rift's key stands in a rock cell,
+  and a floor cell the margin's ragged edge flips may still throw a stub. The
+  corrections were read off the importer's render in a Node reproduction and
+  are not yet checked in a live import.
 - **Terrain from the render:** painting the region's terrain from the page's
   picture, which a density, orientation and component classifier could not
   do at the page's resolution; the Judge paints it for now.
