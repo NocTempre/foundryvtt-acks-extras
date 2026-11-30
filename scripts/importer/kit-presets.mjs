@@ -168,8 +168,8 @@ export function resolveKitWords(words, find) {
 /**
  * The bundle a kit spec is minted as: its resolved rows as the system's
  * `itemList`, the row's own note as the description, and the module's kit flag
- * (`{stat, suits, cite, unresolved}`) beside the importer's stamp, filed on the
- * troop rows' book. `unresolved` is the words no library item answered, kept
+ * (`{stat, suits, cite, unresolved}`) beside the importer's stamp, filed on the spec's
+ * `book` (the troop rows' book, `KIT_BOOK`, where it names none). `unresolved` is the words no library item answered, kept
  * so a later import links only those. `name` and `img` are the caller's.
  */
 export function kitBundleData(spec, rows, { name, img, escape = (s) => s, unresolved = [] }) {

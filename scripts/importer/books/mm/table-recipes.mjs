@@ -223,7 +223,7 @@ const BEASTMAN_LOADOUTS = {
  */
 export const tableRecipes = {
   monsters: {
-    pages: "MM 47-57",
+    pages: "MM 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57",
     tables: {
       // The beastman organisation tables (MM pp. 54-55, 57). Each is a grid of
       // option rows by breed columns, and nothing in it is named here: the row
