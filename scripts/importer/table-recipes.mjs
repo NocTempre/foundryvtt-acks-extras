@@ -4603,13 +4603,15 @@ const SHARED_TABLE_RECIPES = {
       // The permanent changes in the list RR 166 prints, each figure with its
       // sign before the clause naming what earns it, so each anchor is read
       // backwards from that clause: the two Hireling Loyalty results' changes,
-      // and what a level gained and a calamity suffered change. And three
+      // what a level gained and a calamity suffered change, and what each
+      // permanent wound and each tampering side effect costs (keyed by the
+      // kind `PENALTY_KINDS` names). And three
       // starting-loyalty figures from the paragraph above the list: what the best
       // acceptance adds, what a creature forced into servitude starts at, and
       // `start`, the one the clause naming the most kinds of hireling gives (the
       // sentences for officers, followers of a class and ruffians open on the
       // same words and are not read). `start` prints no sign, so it reads
-      // `signedInt`. The three read by `findRe` take a seam where the layer may
+      // `signedInt`. The ones read by `findRe` take a seam where the layer may
       // weld or split a word.
       loyaltyChanges: {
         shape: "proseValues",
@@ -4624,6 +4626,11 @@ const SHARED_TABLE_RECIPES = {
           { key: "start", findRe: "and\\s*followers\\s*begin\\s*with\\s*a\\s*loyalty\\s*of", take: "signedInt", span: 6 },
           { key: "levelGain", findRe: "permanent\\s*increase\\s*each\\s*time\\s*the\\s*hireling\\s*gains\\s*a\\s*level", before: true, take: "signed", span: 6 },
           { key: "calamity", findRe: "permanent\\s*decrease\\s*each\\s*time\\s*the\\s*hireling\\s*suffers\\s*a\\s*calamity", before: true, take: "signed", span: 6 },
+          { key: "critical", findRe: "decrease\\s*each\\s*time\\s*the\\s*hireling\\s*suffers\\s*a\\s*permanent\\s*wound\\s*from\\s*being\\s*critically", before: true, take: "signed", span: 6 },
+          { key: "grievous", findRe: "decrease\\s*each\\s*time\\s*the\\s*hireling\\s*suffers\\s*a\\s*permanent\\s*wound\\s*from\\s*being\\s*grievously", before: true, take: "signed", span: 6 },
+          { key: "mortal", findRe: "decrease\\s*each\\s*time\\s*the\\s*hireling\\s*suffers\\s*a\\s*permanent\\s*wound\\s*from\\s*being\\s*mortally", before: true, take: "signed", span: 6 },
+          { key: "tamperingModerate", findRe: "permanent\\s*decrease\\s*each\\s*time\\s*the\\s*hireling\\s*suffers\\s*a\\s*moderate\\s*side\\s*effect", before: true, take: "signed", span: 6 },
+          { key: "tamperingMajor", findRe: "permanent\\s*decrease\\s*each\\s*time\\s*the\\s*hireling\\s*suffers\\s*a\\s*major\\s*side\\s*effect", before: true, take: "signed", span: 6 },
         ],
       },
       // The irrefusable offer (MM 351): the result column, the figure for an

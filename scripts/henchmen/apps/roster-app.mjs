@@ -26,7 +26,7 @@ import {
   syncLoyalty,
   wageBill,
 } from "../engine/events.mjs";
-import { WOUND_PENALTIES, penaltyReason, blankLoyaltyCite } from "../rules/loyalty.mjs";
+import { PENALTY_KINDS, penaltyDelta, penaltyReason, blankLoyaltyCite } from "../rules/loyalty.mjs";
 import { ROSTER_FILTERS, bucketOf, keepsLoyalty, loyaltyParts, slotOf, filterRows, filterCounts } from "../rules/service.mjs";
 import { ledgerRows, eventRows, termsFor, clockFor, clockLine } from "../service-view.mjs";
 import * as adapter from "../acks-adapter.mjs";
@@ -333,25 +333,30 @@ export class RosterApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   /**
-   * Record a penalty that lasts only while uncompensated — a permanent wound
-   * or a tampering-with-mortality side effect. It lands in the loyalty ledger
-   * under its reason; the hireling's owner lifts it later with the
-   * compensate toggle rather than deleting anything.
+   * Record a wound or tampering penalty (RR 166). Each kind is sized by the
+   * Judge's imported figure (`penaltyDelta`); a kind with none is listed
+   * disabled with no figure, and a choice with none records nothing. The entry
+   * lands in the loyalty ledger under its reason.
    */
   static async #onPenalty(_event, target) {
     const actor = this.#actor(target);
     if (!actor) return;
-    const options = Object.entries(WOUND_PENALTIES)
-      .map(([key, delta]) => `<option value="${key}">${game.i18n.localize(`ACKS-HENCHMEN.penalty.${key}`)} (${delta})</option>`)
-      .join("");
+    const label = (k) => game.i18n.localize(`ACKS-HENCHMEN.penalty.${k}`);
+    const options = PENALTY_KINDS.map((k) => {
+      const delta = penaltyDelta(k);
+      return delta === null
+        ? `<option value="${k}" disabled>${label(k)}</option>`
+        : `<option value="${k}">${label(k)} (${delta > 0 ? "+" : ""}${delta})</option>`;
+    }).join("");
     const key = await foundry.applications.api.DialogV2.prompt({
       classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
       window: { title: loc("penaltyTitle", { name: actor.name }) },
-      content: `<p class="hint">${loc("penaltyHint")}</p><select name="key">${options}</select>`,
+      content: `<p class="hint">${loc("penaltyHint")}</p><select name="key" data-tooltip-text="${foundry.utils.escapeHTML(loc("penaltyFigureTip", { cite: blankLoyaltyCite() }))}">${options}</select>`,
       ok: { callback: (_e, button) => button.form.elements.key.value },
     }).catch(() => null);
-    if (!key || !(key in WOUND_PENALTIES)) return;
-    await addLoyaltyPermanent(actor, WOUND_PENALTIES[key], penaltyReason(key), game.i18n.localize(`ACKS-HENCHMEN.penalty.${key}`));
+    const delta = penaltyDelta(key);
+    if (delta === null) return;
+    await addLoyaltyPermanent(actor, delta, penaltyReason(key), label(key));
     this.render();
   }
 

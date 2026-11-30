@@ -60,7 +60,8 @@ export function insistPenaltyIsJudges() {
  * Where RR 166's loyalty changes and starting-loyalty figures arrive: the
  * Judge's imported `influence.loyaltyChanges` table. Its keys are `fanatic`
  * and `grudging` (each a signed permanent change), `levelGain` (per level
- * gained in service) and `calamity` (each a signed permanent change), `start`
+ * gained in service) and `calamity` (each a signed permanent change), the
+ * `PENALTY_KINDS` (each a signed change), `start`
  * (what a hire begins at), `elan` (what an Accept with élan adds to a hire's
  * start) and `forcedServitude` (the start of a creature held against its will).
  */
@@ -192,20 +193,19 @@ export function outcomeLeavesService(outcome) {
 }
 
 /**
- * The loyalty penalties that last only while uncompensated (RR 166), by
- * permanent-wound and tampering-side-effect severity. The Judge records one
- * from the roster (reason "wound"/"tampering") and lifts it by marking that
- * ledger entry compensated.
+ * The kinds of loyalty penalty the roster records (RR 166), in print order:
+ * the three permanent wounds and the two tampering side effects. Each is a key
+ * of the imported `influence.loyaltyChanges` table (`LOYALTY_CHANGES`), which
+ * holds its size; `penaltyDelta` reads it.
  */
-export const WOUND_PENALTIES = Object.freeze({
-  critical: -1,
-  grievous: -2,
-  mortal: -3,
-  tamperingModerate: -1,
-  tamperingMajor: -2,
-});
+export const PENALTY_KINDS = Object.freeze(["critical", "grievous", "mortal", "tamperingModerate", "tamperingMajor"]);
 
-/** Which ledger reason a WOUND_PENALTIES key is recorded under. */
+/** The signed permanent change a penalty kind records, or null where the kind is unknown or its size is not imported. */
+export function penaltyDelta(kind) {
+  return PENALTY_KINDS.includes(kind) ? loyaltyChange(kind) : null;
+}
+
+/** Which ledger reason a `PENALTY_KINDS` key is recorded under. */
 export function penaltyReason(key) {
   return String(key).startsWith("tampering") ? "tampering" : "wound";
 }

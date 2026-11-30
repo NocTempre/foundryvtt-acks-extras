@@ -115,18 +115,6 @@ export const THROWS_DATA = {
         },
       ],
     },
-    // Names no result of its own: an opener hands in a column as `outcomes`.
-    liberationLoyalty: {
-      label: "ACKS-HENCHMEN.throw.liberationLoyalty",
-      formula: "2d6",
-      secret: true,
-      modifiers: [
-        {
-          id: "liberatorCha", kind: "auto", control: "stepper", valuePerStep: 1,
-          min: -5, max: 5, derive: "chaMod", label: "ACKS-HENCHMEN.mod.liberatorCha",
-        },
-      ],
-    },
   },
 };
 

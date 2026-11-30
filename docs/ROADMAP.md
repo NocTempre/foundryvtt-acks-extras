@@ -57,9 +57,9 @@ Unbuilt, found by the sweep:
   DECISIONS entry a job stages is read against the comment text it removed
   before it merges, since staged entries have invented counts, causes and costs.
 - **Findings of the comment sweep, not yet fixed.**
-  - *Printed values in shipped code:* `WOUND_PENALTIES` in
-    `scripts/henchmen/rules/loyalty.mjs` and the henchmen figures left beside
-    it (see [henchmen/ROADMAP.md](henchmen/ROADMAP.md)); literals in vehicle
+  - *Printed values in shipped code:* the henchmen figures left in
+    `scripts/henchmen/data/throws-data.mjs` (see
+    [henchmen/ROADMAP.md](henchmen/ROADMAP.md)); literals in vehicle
     arithmetic (`seaSpeeds` in `vehicle-speed.mjs`, `repairPlan` and the
     `SHARE_SOURCES` entries for a personal and a light-siege share in
     `vessel-damage.mjs`, `#stationView` in `vehicle-sheet.mjs`). The candidates

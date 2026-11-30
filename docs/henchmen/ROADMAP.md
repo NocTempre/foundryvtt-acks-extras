@@ -26,23 +26,17 @@ What is not built. Rulings are [DECISIONS.md](DECISIONS.md).
   field name with its page; the starting loyalty, morale and calamity rule
   they point at have no recipe yet.
 
-- **Loyalty penalty magnitudes arrive through the importer.** `WOUND_PENALTIES`
-  in `rules/loyalty.mjs` ships the printed magnitudes (RR 166). The agreed
-  shape (2026-09-23): a `throws` value table filled by an importer recipe and
-  read through a throw-values reader; with the table absent, the roster's
-  penalty prompt names the missing table and disables the unpriced kinds;
-  tampering penalties stay permanent, with a Judge override that lifts an
-  entry and a reset. The first `throws` import would
-  freeze the sample automation into the world layer, so the same change makes
-  the import merge over the written layer only, makes picker presence read the
-  world layer, and lists only world and override tables in the journal.
+- **A tampering penalty is permanent, and the ledger lifts it like a wound.**
+  The owner ruled (2026-09-23) that a tampering side effect's loyalty penalty
+  follows the rules as written, permanent, with a Judge override that lifts
+  one entry and a reset. The ledger's compensate toggle
+  (`setPermanentCompensated`) is the override and serves both reasons, for
+  whoever owns the hireling; a Judge-only gate on a "tampering" entry and its
+  own label are controls not yet drawn.
 - **Figures still in source beside the imported ones.** The signing-bonus
   option values in `data/throws-data.mjs` are the same kind as the bribe tiers
   the influence roller now imports. The `judgeAdj` stepper's bounds want a
   ruling on whether they are printed before they move.
-- **The liberation loyalty throw opens from nowhere.** `throws-data.mjs`
-  still declares `liberationLoyalty`, no surface opens it, and no page for its
-  figures has been found; it is wired to a page or removed.
 - **Utter Domination's morale base has no located value.** `moraleBase` is
   read only from an Active Effect; the importer register carries no locator
   for it, and the page's figure is a floor rather than a bonus, so the shape a

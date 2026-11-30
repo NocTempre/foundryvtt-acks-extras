@@ -1032,7 +1032,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
   assert.deepStrictEqual([EXTERNAL_MODES.loyalty.printedDoc, EXTERNAL_MODES.loyalty.printed], ["influence", "hirelingLoyalty"], "the throw reads the column the hosted loyalty page reads");
   assert.deepStrictEqual([EXTERNAL_MODES.irrefusableOffer.printedDoc, EXTERNAL_MODES.irrefusableOffer.printed], [IRREFUSABLE.docId, IRREFUSABLE.tableId], "and the captured offer's");
   assert.deepStrictEqual(Object.keys(THROWS_DATA.tables), [], "the shipped config carries no outcome table");
-  for (const id of ["hirelingLoyalty", "irrefusableOffer", "liberationLoyalty"]) {
+  for (const id of ["hirelingLoyalty", "irrefusableOffer"]) {
     assert.strictEqual(THROWS_DATA.throws[id].outcomeTable, undefined, `${id}: names no shipped column`);
   }
   assert.strictEqual(THROWS_DATA.throws.irrefusableOffer.modifiers.find((m) => m.id === "oppositeAlignment").value, undefined, "no opposite-alignment figure ships");
