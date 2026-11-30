@@ -88,7 +88,7 @@ acksExtras.lib = {
   // 103: groups.addLabelledStack takes and stores `fixedHp`; the org plan's `addLabelledStack` op carries it
   // 104: conditions.{castFailOf, matchCondition} (the failure throw a condition puts on a cast; the printed-word fold, moved from the organisation); auraReach.logic.slotFigure, a flag slot that is a reference or a stated value
   // 105: hp.open and hp.adjust take the rows the seat owns and no longer refuse a seat that is no GM; the party-roster contract's v7 `changeStashedHp` (below, "`hp`" and "Contract `party-roster` v7")
-  // 106: the `org-roll` service contract is gone (the Group generator window reads the monsters feature directly); the organisation chart's tools carry one `generate` (below, "Contract `group-generator` v1")
+  // 106: the `org-roll` service contract is gone (the Group generator window reads the monsters feature directly); the organisation chart's tools carry one `generate` (below, "Contract `group-generator` v2")
 }
 ```
 
@@ -543,12 +543,12 @@ it sets nothing: lib writes the uuid as the row group's officer through `org.edi
 it is `gen.leader` (`{role, troop, moraleBonus?}`), which lib's `planRoll` writes beside `tier`. No provider means
 no badge, no troop select and no Make; the chart still draws and edits. `hostGen` (`org.hostGenOf(host)`, optional) is the host's own record: a row with no record of the chart's start reads it, and a **blank `key`** names the host's own leader (the faction's), whose role, troop and trait it holds.
 
-### Contract `group-generator` v1
+### Contract `group-generator` v2
 
 Provider: monsters (`scripts/monsters/group-generator.mjs`). Consumers: any feature that starts a group; the Actors
 directory's header button opens the window directly, and the organisation chart's Generate… and a card's Roll open it
-on a chart. `open({source?, variant?, context?, state?, host?, rowKey?, root?})` opens the Group generator
-window and answers it, `source` the uuid of a family template it opens on. Given a chart's `host` (an actor), the window
+on a chart. `open({source?, variant?, context?, state?})` (v1) opens the Group generator
+window and answers it, `source` the uuid of a family template it opens on. Given a chart's `host` (an actor), `host?`, `rowKey?` and `root?` being v2 (additive), the window
 opens on what the chart recorded (its family, shown fixed, and the variant, place, state, rules and choices of its first
 Roll), offers to fill the chart's empty cards or the one `rowKey` names, and fills the branch a group's cut chart is
 rooted at (`root`, the row key) and no more; a seat that does not own the host sees it read-only. The window makes nothing

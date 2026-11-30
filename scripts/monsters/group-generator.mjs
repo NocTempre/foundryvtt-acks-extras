@@ -127,6 +127,8 @@ export class GroupGenerator extends HandlebarsApplicationMixin(ApplicationV2) {
   /** The chart's family stands fixed while the press goes into the chart. */
   #fixed = false;
   #where = "new";
+  /** Whether the press at the last draw goes into the chart: the pick, and a chart with a card to fill. */
+  #into = false;
   #cards = "all";
   #place = "";
   /** The picks of each unit row, by row key, as the Units section holds them. */
@@ -333,8 +335,8 @@ export class GroupGenerator extends HandlebarsApplicationMixin(ApplicationV2) {
     const chart = this.#chartFacts(family);
     // A chart with cards but none this press can fill is not offered; the press then makes a new group.
     const intoOffered = !!chart && (!chart.started || chart.keys.length > 0);
-    if (!intoOffered && this.#where === "into") this.#where = "new";
-    const into = this.#where === "into";
+    const into = this.#where === "into" && intoOffered;
+    this.#into = into;
     const slots = into ? unitSlots(chart.keys, chart.rows, chart.view) : [];
     const described = family && variant?.hasLine
       ? orgRollService.describe({ family, variant: this.#variant, context: this.#context, state: this.#state, rules: this.#ticked, chosen: this.#choices, slots: slots.map(({ key, depth, topKind }) => ({ key, depth, topKind })) })
@@ -442,11 +444,17 @@ export class GroupGenerator extends HandlebarsApplicationMixin(ApplicationV2) {
     this.#busy = true;
     this.#status = "";
     await this.render();
-    const into = this.#where === "into" && !!this.#host;
+    const into = this.#into;
+    const keys = into ? this.#chartFill() : [];
+    if (into && !keys.length) {
+      this.#busy = false;
+      this.#status = say("generator.noEmpty");
+      return this.render();
+    }
     let result;
     try {
       result = into
-        ? await this.#fill(this.#chartFill())
+        ? await this.#fill(keys)
         : await makeGroup({ family: this.#family, picks: this.#picks(), carried: this.#carried, host: generateHost, roll: rollOrganisation, remove: removeAll });
     } catch (err) {
       console.warn(`${MODULE_ID} | the generator stopped`, err);
@@ -480,14 +488,27 @@ export class GroupGenerator extends HandlebarsApplicationMixin(ApplicationV2) {
   async #afterFill(result, { close }) {
     if (!result.ok) {
       this.#status = refusalText(result.reason, result.name);
-      if (result.filled) ui.notifications.info(say("generator.filled", { n: result.filled }));
+      if (result.filled) {
+        ui.notifications.info(say("generator.filled", { n: result.filled }));
+        this.#redrawCharts();
+      }
       return this.render();
     }
     ui.notifications.info(say("generator.filled", { n: result.filled }));
     for (const uuid of new Set(result.runs.map((r) => r.faction).filter(Boolean))) await showFaction(uuid);
+    this.#redrawCharts();
     if (close) return this.close();
     this.#status = "";
     return this.render();
+  }
+
+  /** Draw again every other window that shows this chart (a group's sheet reads its faction's rows, which no update of the group announces). */
+  #redrawCharts() {
+    const uuid = this.#host?.uuid;
+    if (!uuid) return;
+    for (const app of foundry.applications.instances.values()) {
+      if (app !== this && app.element?.querySelector?.(`[data-org-host="${uuid}"]`)) app.render();
+    }
   }
 
   /** A unit row's own die: write its picks and Roll that card alone, with everything beneath it; the window stays for the rest. */

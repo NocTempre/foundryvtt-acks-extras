@@ -1,9 +1,11 @@
 /**
- * The Group generator's decisions and its press, Foundry-free: which variants a family offers
+ * The Group generator's decisions and its presses, Foundry-free: which variants a family offers
  * and which carry a line, the picks a roll takes (a rule the family has no axis for is off), why
- * a press is refused, and the press itself for a new group. Every dependency (the host maker, the
- * Roll, the delete) is passed in, so the window supplies Foundry's and a check supplies stubs.
- * Nothing is rolled or made before `makeGroup`: opening the window and changing a pick write nothing.
+ * a press is refused, the cards a press into a chart fills, and the two presses themselves: `makeGroup`
+ * for a new group and `fillChart` for a chart that exists. Every dependency (the host maker, the
+ * Roll, the delete, the chart's writers) is passed in, so the window supplies Foundry's and a check
+ * supplies stubs. Nothing is rolled or made before one of the two presses: opening the window and
+ * changing a pick write nothing.
  */
 import { MODULE_ID } from "./constants.mjs";
 import { emptyKeys, isPartRow, slotPosition, templateOf } from "../lib/org-chart-ui-logic.mjs";
