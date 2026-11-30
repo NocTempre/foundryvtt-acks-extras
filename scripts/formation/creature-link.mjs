@@ -14,39 +14,29 @@ import { looseCreatureName, nameKeys } from "../lib/vocab.mjs";
 import { libraryRows } from "../lib/library.mjs";
 
 /**
- * The world's actors and the imported library as `{doc, keys}`, the name-form
- * keys of each folded once, so a reader that asks about many names folds the
- * names of the catalogue once. The library is read as index rows
- * (`libraryRows`), so a creature resolves with no shelf loaded.
- */
-function creaturePools() {
-  const keyed = (docs) => docs.map((doc) => ({ doc, keys: nameKeys(doc?.name ?? "") }));
-  let library = null;
-  return {
-    world: keyed(game.actors?.contents ?? []),
-    // Read only when no world actor answers, and once.
-    get library() {
-      return (library ??= keyed(libraryRows("Actor", () => true)));
-    },
-  };
-}
-
-/**
  * A printed creature name against the world's actors and the imported
  * library, matched through the name-form fold so "Horse, War" finds "War
  * Horse". A name no actor's keys meet falls to `looseCreatureName` (a family
  * head, a number, an abbreviation, a truncation) over the world's actors and
- * the library together, so an exact match anywhere outranks a loose one.
- * Returns the actor, or a row carrying its `name` and `uuid`, or null — a miss
- * is a book line, not an error. `pools` is `creaturePools`' answer, read afresh
- * when not handed in.
+ * the library together, so an exact match anywhere outranks a loose one. The
+ * library is read as index rows (`libraryRows`), so a creature resolves with no
+ * shelf loaded. Returns the actor, or a row carrying its `name` and `uuid`, or
+ * null — a miss is a book line, not an error.
  */
-export function resolveCreature(name, pools = creaturePools()) {
+export function resolveCreature(name) {
   const wanted = nameKeys(name);
-  const hit = (entries) => entries.find(({ keys }) => [...keys].some((k) => wanted.has(k)))?.doc;
-  const exact = hit(pools.world) ?? hit(pools.library);
-  if (exact) return exact;
-  const pool = [...pools.world, ...pools.library].map(({ doc }) => doc);
+  const hits = (candidates) =>
+    candidates.find((a) => {
+      for (const k of nameKeys(a?.name ?? "")) if (wanted.has(k)) return true;
+      return false;
+    });
+  const world = game.actors?.contents ?? [];
+  const worldHit = hits(world);
+  if (worldHit) return worldHit;
+  const library = libraryRows("Actor", () => true);
+  const libraryHit = hits(library);
+  if (libraryHit) return libraryHit;
+  const pool = [...world, ...library];
   const at = looseCreatureName(name, pool.map((a) => a?.name ?? ""));
   return at === null ? null : pool[at];
 }
@@ -194,14 +184,12 @@ function listNames(seg, resolve) {
  * name that runs into more words than a name has, link nothing.
  *
  * @param {string} text the result's name or description
- * @param {(name: string) => ({uuid: string}|null)} [answer] a printed name to the document or row it names; the world and library by default
+ * @param {(name: string) => ({uuid: string}|null)} [answer] a printed name to the document or row it names
  * @returns {string|null}
  */
-export function linkCreatureNames(text, answer = null) {
+export function linkCreatureNames(text, answer = resolveCreature) {
   const memo = new Map();
-  let pools = null;
-  const ask = answer ?? ((name) => resolveCreature(name, (pools ??= creaturePools())));
-  const resolve = (name) => (memo.has(name) ? memo.get(name) : memo.set(name, ask(name)).get(name));
+  const resolve = (name) => (memo.has(name) ? memo.get(name) : memo.set(name, answer(name)).get(name));
   const parts = String(text ?? "").split(/(<[^>]*>)/);
   let any = false;
   const out = parts.map((seg) => {

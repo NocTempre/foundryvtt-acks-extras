@@ -657,6 +657,11 @@ What each book still owes, in the order it is worth doing:
   spells**.
 - **Amended terrain multipliers** where an adventure overrides the core's
   figures.
+- **Zone results naming a creature inside a sentence:** a drawn row links a
+  creature only where the name is whole (the end, punctuation, a parenthesis,
+  "and", "or"), after a count or before a parenthesised one, or as a heading.
+  A name followed by more words ("2d6 Name lurking in the ruins") and a name
+  with no count in a prose row stay text.
 - **Adventure links from the sites:** a site that is an adventure's own
   location (25 to AX4, 44 and 46 to AX5, 52 to AX6) opens that adventure's
   document. AX1's (27 and 28) wait with the cross-book layer.
