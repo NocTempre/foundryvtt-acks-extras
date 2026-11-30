@@ -58,7 +58,7 @@
     "name": "Fort 14 Map 1",
     "pages": [14],
     "scene": {
-      "note": "Geometry in page points, top-left origin: the drawing under the plan's scale brace, one more scene of its place (part), gridless; it prints no key, so it holds no pin. feetPerPoint reads the brace's own ten feet across its span, whose ends stand at the drawing's walls, so the scale is the drawn width and is read, not printed along its length; the cell is five feet to a hundred pixels, as the plans' rooms are measured.",
+      "note": "Geometry in page points, top-left origin: the drawing under the plan's scale brace, one more scene of its place (part), gridless; it prints no key, so it holds no pin. feetPerPoint reads the brace's own ten feet across its span, whose ends stand at the drawing's walls, so the scale is the drawn width, not printed along its length; the cell is five feet to a hundred pixels.",
       "crop": { "x": 354, "y": 156, "w": 176, "h": 364 },
       "place": "ax1.fort14",
       "part": 1,
