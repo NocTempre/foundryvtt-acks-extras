@@ -1,0 +1,124 @@
+[
+  {
+    "id": "ax3.special25Plan",
+    "kind": "kind.scene",
+    "book": "ax3",
+    "name": "Special Location 25 Ground Floor",
+    "pages": [
+      215
+    ],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the lower plan, the place’s own map. The crop is the plan clear of the title and the legend; the grid block is one drawn square, centred near the middle, fitted from the drawn lines; the distance is the plan’s drawn square. Each key stands on its circle. No walls: they run off the lattice and a trace needs far more than the corrections budget.",
+      "crop": {
+        "x": 139,
+        "y": 420,
+        "w": 275,
+        "h": 322
+      },
+      "place": "ax3.special25",
+      "travel": "delve",
+      "grid": {
+        "family": "square",
+        "box": {
+          "w": 24.4,
+          "h": 24.55
+        },
+        "centre": [
+          286.07,
+          576.3
+        ],
+        "distance": 5,
+        "units": "ft",
+        "pixels": 70
+      },
+      "places": [
+        {
+          "id": "ax3.special25-1",
+          "at": [
+            272.75,
+            622.5
+          ]
+        },
+        {
+          "id": "ax3.special25-2",
+          "at": [
+            306,
+            685
+          ]
+        },
+        {
+          "id": "ax3.special25-3",
+          "at": [
+            224.75,
+            587.5
+          ]
+        },
+        {
+          "id": "ax3.special25-4",
+          "at": [
+            380,
+            577.25
+          ]
+        },
+        {
+          "id": "ax3.special25-5",
+          "at": [
+            306,
+            482
+          ]
+        },
+        {
+          "id": "ax3.special25-6",
+          "at": [
+            279.75,
+            699.75
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "ax3.special25Plan1",
+    "kind": "kind.scene",
+    "book": "ax3",
+    "name": "Special Location 25 Top Floor",
+    "pages": [
+      215
+    ],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the upper plan, one more scene of its place (part). The grid block is one drawn square, fitted from the drawn lines at the lower plan’s measure; the distance is the plan’s drawn square. The key stands on its circle. No walls, as the lower plan.",
+      "crop": {
+        "x": 139,
+        "y": 72,
+        "w": 275,
+        "h": 300
+      },
+      "place": "ax3.special25",
+      "part": 1,
+      "travel": "delve",
+      "grid": {
+        "family": "square",
+        "box": {
+          "w": 24.4,
+          "h": 24.5
+        },
+        "centre": [
+          286.3,
+          234.83
+        ],
+        "distance": 5,
+        "units": "ft",
+        "pixels": 70
+      },
+      "places": [
+        {
+          "id": "ax3.special25-7",
+          "at": [
+            238.5,
+            236
+          ]
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,39 @@
+[
+  {
+    "id": "ax3.link1",
+    "kind": "kind.sceneLink",
+    "book": "ax3",
+    "name": "Link 1",
+    "pages": [
+      215
+    ],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        {
+          "scene": "ax3.special25Plan",
+          "box": {
+            "x0": 178,
+            "x1": 200.5,
+            "y0": 565,
+            "y1": 588.5
+          },
+          "place": "ax3.special25-1",
+          "note": "The ascending stair's cell on the lower plan, on its lattice."
+        },
+        {
+          "scene": "ax3.special25Plan1",
+          "box": {
+            "x0": 177,
+            "x1": 200.5,
+            "y0": 174,
+            "y1": 198
+          },
+          "place": "ax3.special25-7",
+          "note": "The one stair the upper plan draws, its first cell on that plan's lattice."
+        }
+      ],
+      "note": "The stair between the two floors, both ways."
+    }
+  }
+]

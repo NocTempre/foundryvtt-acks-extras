@@ -13928,6 +13928,1467 @@
         }
       }
     },
+    "ax3.special25-1": {
+      "kind": "kind.location",
+      "name": "Special Location 25 1",
+      "cite": "AX3 p.116",
+      "pages": [
+        118,
+        119,
+        120
+      ],
+      "meta": {
+        "space": "ax3.special25",
+        "parent": "ax3.special25",
+        "roster": [
+          "ax3.npc9"
+        ]
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 118,
+          "box": {
+            "x0": 33,
+            "x1": 38,
+            "y0": 586.6699,
+            "y1": 595.6699
+          },
+          "number": "1."
+        },
+        "description": {
+          "op": "text",
+          "page": 118,
+          "paras": [
+            {
+              "box": {
+                "x0": 22,
+                "x1": 291,
+                "y0": 588.6699,
+                "y1": 750.6699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  11,
+                  12,
+                  13
+                ],
+                "mergeHyphen": [
+                  10,
+                  15
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 292,
+                "x1": 572,
+                "y0": 336.3596,
+                "y1": 450.3596
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12,
+                  13,
+                  14,
+                  15,
+                  16
+                ],
+                "mergeHyphen": [
+                  4
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 292,
+                "x1": 572,
+                "y0": 465.3596,
+                "y1": 531.3596
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12,
+                  15,
+                  16,
+                  17
+                ],
+                "mergeHyphen": [
+                  19
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 292,
+                "x1": 572,
+                "y0": 546.3596,
+                "y1": 600.3596
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  5
+                ],
+                "mergeHyphen": [
+                  4
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 292,
+                "x1": 572,
+                "y0": 615.3596,
+                "y1": 669.3596
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 292,
+                "x1": 572,
+                "y0": 684.3596,
+                "y1": 726.3596
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2
+                ],
+                "mergeHyphen": [
+                  4
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 22,
+                "x1": 291,
+                "y0": 76.2699,
+                "y1": 106.2699
+              },
+              "page": 120,
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1
+                ],
+                "mergeHyphen": [
+                  3
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 22,
+                "x1": 291,
+                "y0": 121.2699,
+                "y1": 151.2699
+              },
+              "page": 120,
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1
+                ]
+              }
+            }
+          ]
+        },
+        "creatures.0": {
+          "op": "value",
+          "page": 118,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 322.0001,
+            "x1": 326.0001,
+            "y0": 546.8596,
+            "y1": 551.8596
+          }
+        },
+        "occupants.0.name": {
+          "op": "value",
+          "page": 118,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 322.0001,
+            "x1": 326.0001,
+            "y0": 546.8596,
+            "y1": 551.8596
+          }
+        },
+        "occupants.0.count": {
+          "op": "value",
+          "page": 118,
+          "pattern": "countParen",
+          "stripColon": true,
+          "box": {
+            "x0": 322.0001,
+            "x1": 326.0001,
+            "y0": 546.8596,
+            "y1": 551.8596
+          }
+        },
+        "occupants.0.stats": {
+          "op": "value",
+          "page": 118,
+          "pattern": "statline",
+          "box": {
+            "x0": 321.0001,
+            "x1": 561.0002,
+            "y0": 545.3596,
+            "y1": 601.3596
+          },
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              5
+            ],
+            "mergeHyphen": [
+              4
+            ],
+            "drop": [
+              0
+            ]
+          }
+        },
+        "creatures.1": {
+          "op": "value",
+          "page": 118,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 322.0001,
+            "x1": 326.0001,
+            "y0": 615.8596,
+            "y1": 620.8596
+          }
+        },
+        "occupants.1.name": {
+          "op": "value",
+          "page": 118,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 322.0001,
+            "x1": 326.0001,
+            "y0": 615.8596,
+            "y1": 620.8596
+          }
+        },
+        "occupants.1.count": {
+          "op": "value",
+          "page": 118,
+          "pattern": "countParen",
+          "stripColon": true,
+          "box": {
+            "x0": 322.0001,
+            "x1": 326.0001,
+            "y0": 615.8596,
+            "y1": 620.8596
+          }
+        },
+        "occupants.1.stats": {
+          "op": "value",
+          "page": 118,
+          "pattern": "statline",
+          "box": {
+            "x0": 321.0001,
+            "x1": 561.0371000000001,
+            "y0": 614.3596,
+            "y1": 670.3596
+          },
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ],
+            "drop": [
+              0
+            ]
+          }
+        },
+        "creatures.2": {
+          "op": "value",
+          "page": 118,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 322.0001,
+            "x1": 326.0001,
+            "y0": 684.8596,
+            "y1": 689.8596
+          }
+        },
+        "occupants.2.name": {
+          "op": "value",
+          "page": 118,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 322.0001,
+            "x1": 326.0001,
+            "y0": 684.8596,
+            "y1": 689.8596
+          }
+        },
+        "occupants.2.count": {
+          "op": "value",
+          "page": 118,
+          "pattern": "countParen",
+          "stripColon": true,
+          "box": {
+            "x0": 322.0001,
+            "x1": 326.0001,
+            "y0": 684.8596,
+            "y1": 689.8596
+          }
+        },
+        "occupants.2.stats": {
+          "op": "value",
+          "page": 118,
+          "pattern": "statline",
+          "box": {
+            "x0": 321.0001,
+            "x1": 561.0290999999997,
+            "y0": 683.3596,
+            "y1": 727.3596
+          },
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2
+            ],
+            "mergeHyphen": [
+              4
+            ],
+            "drop": [
+              0
+            ]
+          }
+        },
+        "creatures.3": {
+          "op": "value",
+          "page": 120,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 52,
+            "x1": 56,
+            "y0": 76.7699,
+            "y1": 81.7699
+          }
+        },
+        "occupants.3.name": {
+          "op": "value",
+          "page": 120,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 52,
+            "x1": 56,
+            "y0": 76.7699,
+            "y1": 81.7699
+          }
+        },
+        "occupants.3.count": {
+          "op": "value",
+          "page": 120,
+          "pattern": "countParen",
+          "stripColon": true,
+          "box": {
+            "x0": 52,
+            "x1": 56,
+            "y0": 76.7699,
+            "y1": 81.7699
+          }
+        },
+        "occupants.3.stats": {
+          "op": "value",
+          "page": 120,
+          "pattern": "statline",
+          "box": {
+            "x0": 51,
+            "x1": 291.0001,
+            "y0": 75.2699,
+            "y1": 107.2699
+          },
+          "fixes": {
+            "joinSpace": [
+              0,
+              1
+            ],
+            "mergeHyphen": [
+              3
+            ],
+            "drop": [
+              0
+            ]
+          }
+        }
+      }
+    },
+    "ax3.special25": {
+      "kind": "kind.location",
+      "name": "Special Location 25",
+      "cite": "AX3 p.116",
+      "pages": [
+        118
+      ],
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 118,
+          "box": {
+            "x0": 33,
+            "x1": 295,
+            "y0": 251.46990000000005,
+            "y1": 284.46990000000005
+          },
+          "hash": "m7tw96",
+          "fixes": {
+            "joinSpace": [
+              0
+            ]
+          },
+          "caps": true
+        },
+        "description": {
+          "op": "text",
+          "page": 118,
+          "paras": [
+            {
+              "box": {
+                "x0": 26,
+                "x1": 295,
+                "y0": 288.4699,
+                "y1": 378.4699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  6,
+                  7,
+                  8,
+                  9
+                ],
+                "mergeHyphen": [
+                  3,
+                  5
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 26,
+                "x1": 295,
+                "y0": 402.6699,
+                "y1": 504.6699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  2,
+                  4,
+                  5,
+                  6,
+                  9,
+                  10,
+                  11,
+                  12,
+                  13,
+                  14,
+                  15,
+                  16,
+                  17
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 26,
+                "x1": 295,
+                "y0": 519.6699,
+                "y1": 573.6699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  3,
+                  6
+                ],
+                "mergeHyphen": [
+                  2,
+                  5
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax3.special25-2": {
+      "kind": "kind.location",
+      "name": "Special Location 25 2",
+      "cite": "AX3 p.118",
+      "pages": [
+        120
+      ],
+      "meta": {
+        "space": "ax3.special25",
+        "parent": "ax3.special25",
+        "roster": [
+          "ax3.npc8"
+        ]
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 120,
+          "box": {
+            "x0": 33,
+            "x1": 38,
+            "y0": 164.2699,
+            "y1": 173.2699
+          },
+          "number": "2."
+        },
+        "description": {
+          "op": "text",
+          "page": 120,
+          "paras": [
+            {
+              "box": {
+                "x0": 22,
+                "x1": 291,
+                "y0": 166.2699,
+                "y1": 268.2699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  8,
+                  11,
+                  12,
+                  13
+                ],
+                "mergeHyphen": [
+                  10
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 22,
+                "x1": 291,
+                "y0": 429.2795,
+                "y1": 471.2795
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  12
+                ],
+                "mergeHyphen": [
+                  11
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 22,
+                "x1": 291,
+                "y0": 486.2795,
+                "y1": 528.2795
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 22,
+                "x1": 291,
+                "y0": 543.2795,
+                "y1": 597.2795
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              }
+            }
+          ]
+        },
+        "creatures.0": {
+          "op": "value",
+          "page": 120,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 52,
+            "x1": 56,
+            "y0": 486.7795,
+            "y1": 491.7795
+          }
+        },
+        "occupants.0.name": {
+          "op": "value",
+          "page": 120,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 52,
+            "x1": 56,
+            "y0": 486.7795,
+            "y1": 491.7795
+          }
+        },
+        "occupants.0.count": {
+          "op": "value",
+          "page": 120,
+          "pattern": "countParen",
+          "stripColon": true,
+          "box": {
+            "x0": 52,
+            "x1": 56,
+            "y0": 486.7795,
+            "y1": 491.7795
+          }
+        },
+        "occupants.0.stats": {
+          "op": "value",
+          "page": 120,
+          "pattern": "statline",
+          "box": {
+            "x0": 51,
+            "x1": 291.0287,
+            "y0": 485.2795,
+            "y1": 529.2795
+          },
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "drop": [
+              0
+            ]
+          }
+        }
+      }
+    },
+    "ax3.special25-3": {
+      "kind": "kind.location",
+      "name": "Special Location 25 3",
+      "cite": "AX3 p.118",
+      "pages": [
+        120
+      ],
+      "meta": {
+        "space": "ax3.special25",
+        "parent": "ax3.special25"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 120,
+          "box": {
+            "x0": 33,
+            "x1": 38,
+            "y0": 610.2795,
+            "y1": 619.2795
+          },
+          "number": "3."
+        },
+        "description": {
+          "op": "text",
+          "page": 120,
+          "paras": [
+            {
+              "box": {
+                "x0": 22,
+                "x1": 291,
+                "y0": 612.2795,
+                "y1": 714.2795
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12
+                ],
+                "mergeHyphen": [
+                  4,
+                  6
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 292,
+                "x1": 572,
+                "y0": 76.2699,
+                "y1": 118.2699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  5
+                ],
+                "mergeHyphen": [
+                  2,
+                  4
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 292,
+                "x1": 572,
+                "y0": 133.2699,
+                "y1": 187.2699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  3,
+                  4
+                ],
+                "mergeHyphen": [
+                  2
+                ]
+              }
+            }
+          ]
+        },
+        "creatures.0": {
+          "op": "value",
+          "page": 120,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 322,
+            "x1": 326,
+            "y0": 76.7699,
+            "y1": 81.7699
+          }
+        },
+        "occupants.0.name": {
+          "op": "value",
+          "page": 120,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 322,
+            "x1": 326,
+            "y0": 76.7699,
+            "y1": 81.7699
+          }
+        },
+        "occupants.0.count": {
+          "op": "value",
+          "page": 120,
+          "pattern": "countParen",
+          "stripColon": true,
+          "box": {
+            "x0": 322,
+            "x1": 326,
+            "y0": 76.7699,
+            "y1": 81.7699
+          }
+        },
+        "occupants.0.stats": {
+          "op": "value",
+          "page": 120,
+          "pattern": "statline",
+          "box": {
+            "x0": 321,
+            "x1": 561.0001,
+            "y0": 75.2699,
+            "y1": 119.2699
+          },
+          "fixes": {
+            "joinSpace": [
+              0,
+              5
+            ],
+            "mergeHyphen": [
+              2,
+              4
+            ],
+            "drop": [
+              0
+            ]
+          }
+        }
+      }
+    },
+    "ax3.special25-4": {
+      "kind": "kind.location",
+      "name": "Special Location 25 4",
+      "cite": "AX3 p.118",
+      "pages": [
+        120
+      ],
+      "meta": {
+        "space": "ax3.special25",
+        "parent": "ax3.special25"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 120,
+          "box": {
+            "x0": 303,
+            "x1": 308,
+            "y0": 200.2699,
+            "y1": 209.2699
+          },
+          "number": "4."
+        },
+        "description": {
+          "op": "text",
+          "page": 120,
+          "paras": [
+            {
+              "box": {
+                "x0": 292,
+                "x1": 572,
+                "y0": 202.2699,
+                "y1": 340.2699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12,
+                  13,
+                  14,
+                  17
+                ],
+                "mergeHyphen": [
+                  5,
+                  16
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 292,
+                "x1": 572,
+                "y0": 355.2699,
+                "y1": 409.2699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  5
+                ],
+                "mergeHyphen": [
+                  4
+                ]
+              }
+            }
+          ]
+        },
+        "creatures.0": {
+          "op": "value",
+          "page": 120,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 322,
+            "x1": 326,
+            "y0": 355.7699,
+            "y1": 360.7699
+          }
+        },
+        "occupants.0.name": {
+          "op": "value",
+          "page": 120,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 322,
+            "x1": 326,
+            "y0": 355.7699,
+            "y1": 360.7699
+          }
+        },
+        "occupants.0.count": {
+          "op": "value",
+          "page": 120,
+          "pattern": "countParen",
+          "stripColon": true,
+          "box": {
+            "x0": 322,
+            "x1": 326,
+            "y0": 355.7699,
+            "y1": 360.7699
+          }
+        },
+        "occupants.0.stats": {
+          "op": "value",
+          "page": 120,
+          "pattern": "statline",
+          "box": {
+            "x0": 321,
+            "x1": 561.0332000000002,
+            "y0": 354.2699,
+            "y1": 410.2699
+          },
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              5
+            ],
+            "mergeHyphen": [
+              4
+            ],
+            "drop": [
+              0
+            ]
+          }
+        }
+      }
+    },
+    "ax3.special25-5": {
+      "kind": "kind.location",
+      "name": "Special Location 25 5",
+      "cite": "AX3 p.118",
+      "pages": [
+        120
+      ],
+      "meta": {
+        "space": "ax3.special25",
+        "parent": "ax3.special25"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 120,
+          "box": {
+            "x0": 303,
+            "x1": 308,
+            "y0": 422.2699,
+            "y1": 431.2699
+          },
+          "number": "5."
+        },
+        "description": {
+          "op": "text",
+          "page": 120,
+          "paras": [
+            {
+              "box": {
+                "x0": 292,
+                "x1": 572,
+                "y0": 424.2699,
+                "y1": 466.2699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 292,
+                "x1": 572,
+                "y0": 481.2699,
+                "y1": 499.2699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 292,
+                "x1": 572,
+                "y0": 514.2699,
+                "y1": 544.2699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1
+                ],
+                "mergeHyphen": [
+                  3
+                ]
+              }
+            }
+          ]
+        },
+        "creatures.0": {
+          "op": "value",
+          "page": 120,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 322,
+            "x1": 326,
+            "y0": 514.7699,
+            "y1": 519.7699
+          }
+        },
+        "occupants.0.name": {
+          "op": "value",
+          "page": 120,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 322,
+            "x1": 326,
+            "y0": 514.7699,
+            "y1": 519.7699
+          }
+        },
+        "occupants.0.count": {
+          "op": "value",
+          "page": 120,
+          "pattern": "countParen",
+          "stripColon": true,
+          "box": {
+            "x0": 322,
+            "x1": 326,
+            "y0": 514.7699,
+            "y1": 519.7699
+          }
+        },
+        "occupants.0.stats": {
+          "op": "value",
+          "page": 120,
+          "pattern": "statline",
+          "box": {
+            "x0": 321,
+            "x1": 561.0001,
+            "y0": 513.2699,
+            "y1": 545.2699
+          },
+          "fixes": {
+            "joinSpace": [
+              0,
+              1
+            ],
+            "mergeHyphen": [
+              3
+            ],
+            "drop": [
+              0
+            ]
+          }
+        }
+      }
+    },
+    "ax3.special25-6": {
+      "kind": "kind.location",
+      "name": "Special Location 25 6",
+      "cite": "AX3 p.118",
+      "pages": [
+        120,
+        121
+      ],
+      "meta": {
+        "space": "ax3.special25",
+        "parent": "ax3.special25",
+        "roster": [
+          "ax3.npc9",
+          "ax3.npc8"
+        ]
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 120,
+          "box": {
+            "x0": 303,
+            "x1": 308,
+            "y0": 557.2699,
+            "y1": 566.2699
+          },
+          "number": "6."
+        },
+        "description": {
+          "op": "text",
+          "page": 120,
+          "paras": [
+            {
+              "box": {
+                "x0": 292,
+                "x1": 572,
+                "y0": 559.2699,
+                "y1": 625.2699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  6
+                ],
+                "mergeHyphen": [
+                  5
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 292,
+                "x1": 572,
+                "y0": 640.2699,
+                "y1": 682.2699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 292,
+                "x1": 572,
+                "y0": 697.2699,
+                "y1": 751.2699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3
+                ],
+                "mergeHyphen": [
+                  5
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 41,
+                "x1": 310,
+                "y0": 442.0299,
+                "y1": 484.0299
+              },
+              "page": 121,
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1
+                ],
+                "mergeHyphen": [
+                  3
+                ]
+              }
+            }
+          ]
+        },
+        "creatures.0": {
+          "op": "value",
+          "page": 120,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 322,
+            "x1": 326,
+            "y0": 697.7699,
+            "y1": 702.7699
+          }
+        },
+        "occupants.0.name": {
+          "op": "value",
+          "page": 120,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 322,
+            "x1": 326,
+            "y0": 697.7699,
+            "y1": 702.7699
+          }
+        },
+        "occupants.0.count": {
+          "op": "value",
+          "page": 120,
+          "pattern": "countParen",
+          "stripColon": true,
+          "box": {
+            "x0": 322,
+            "x1": 326,
+            "y0": 697.7699,
+            "y1": 702.7699
+          }
+        },
+        "occupants.0.stats": {
+          "op": "value",
+          "page": 120,
+          "pattern": "statline",
+          "box": {
+            "x0": 321,
+            "x1": 561.0002,
+            "y0": 696.2699,
+            "y1": 752.2699
+          },
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "mergeHyphen": [
+              5
+            ],
+            "drop": [
+              0
+            ]
+          }
+        }
+      }
+    },
+    "ax3.special25-7": {
+      "kind": "kind.location",
+      "name": "Special Location 25 7",
+      "cite": "AX3 p.119",
+      "pages": [
+        121
+      ],
+      "meta": {
+        "space": "ax3.special25",
+        "parent": "ax3.special25"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 121,
+          "box": {
+            "x0": 51.72,
+            "x1": 56.72,
+            "y0": 497.0299,
+            "y1": 506.0299
+          },
+          "number": "7."
+        },
+        "description": {
+          "op": "text",
+          "page": 121,
+          "paras": [
+            {
+              "box": {
+                "x0": 41,
+                "x1": 310,
+                "y0": 499.0299,
+                "y1": 577.0299
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9
+                ],
+                "mergeHyphen": [
+                  4
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 41,
+                "x1": 310,
+                "y0": 592.0299,
+                "y1": 634.0299
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  3,
+                  4,
+                  6,
+                  7,
+                  8,
+                  9
+                ],
+                "mergeHyphen": [
+                  2
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
     "ax3.bridgeDistrict": {
       "kind": "kind.location",
       "name": "Bridge District",
@@ -33441,6 +34902,54 @@
         "reason": "margin-furniture"
       }
     ],
+    "118": [
+      {
+        "x0": 0,
+        "x1": 612,
+        "y0": 0,
+        "y1": 60,
+        "reason": "running-head"
+      },
+      {
+        "x0": 0,
+        "x1": 34,
+        "y0": 0,
+        "y1": 792,
+        "reason": "margin-furniture"
+      }
+    ],
+    "120": [
+      {
+        "x0": 0,
+        "x1": 612,
+        "y0": 0,
+        "y1": 60,
+        "reason": "running-head"
+      },
+      {
+        "x0": 0,
+        "x1": 34,
+        "y0": 0,
+        "y1": 792,
+        "reason": "margin-furniture"
+      }
+    ],
+    "121": [
+      {
+        "x0": 0,
+        "x1": 612,
+        "y0": 0,
+        "y1": 60,
+        "reason": "running-head"
+      },
+      {
+        "x0": 578,
+        "x1": 612,
+        "y0": 0,
+        "y1": 792,
+        "reason": "margin-furniture"
+      }
+    ],
     "128": [
       {
         "x0": 0,
@@ -36107,6 +37616,171 @@
             "at": [
               306,
               241.5
+            ]
+          }
+        ]
+      }
+    },
+    "ax3.link1": {
+      "kind": "kind.sceneLink",
+      "name": "Link 1",
+      "cite": "AX3 p.213",
+      "pages": [
+        215
+      ],
+      "link": {
+        "mode": "teleport",
+        "ends": [
+          {
+            "scene": "ax3.special25Plan",
+            "box": {
+              "x0": 178,
+              "x1": 200.5,
+              "y0": 565,
+              "y1": 588.5
+            },
+            "place": "ax3.special25-1"
+          },
+          {
+            "scene": "ax3.special25Plan1",
+            "box": {
+              "x0": 177,
+              "x1": 200.5,
+              "y0": 174,
+              "y1": 198
+            },
+            "place": "ax3.special25-7"
+          }
+        ]
+      }
+    },
+    "ax3.special25Plan": {
+      "kind": "kind.scene",
+      "name": "Special Location 25 Ground Floor",
+      "cite": "AX3 p.213",
+      "pages": [
+        215
+      ],
+      "scene": {
+        "page": 215,
+        "placement": {
+          "x": 46.22,
+          "y": 72,
+          "w": 519.56,
+          "h": 672.37
+        },
+        "crop": {
+          "x": 139,
+          "y": 420,
+          "w": 275,
+          "h": 322
+        },
+        "place": "ax3.special25",
+        "travel": "delve",
+        "grid": {
+          "family": "square",
+          "box": {
+            "w": 24.4,
+            "h": 24.55
+          },
+          "centre": [
+            286.07,
+            576.3
+          ],
+          "distance": 5,
+          "units": "ft",
+          "pixels": 70
+        },
+        "places": [
+          {
+            "id": "ax3.special25-1",
+            "at": [
+              272.75,
+              622.5
+            ]
+          },
+          {
+            "id": "ax3.special25-2",
+            "at": [
+              306,
+              685
+            ]
+          },
+          {
+            "id": "ax3.special25-3",
+            "at": [
+              224.75,
+              587.5
+            ]
+          },
+          {
+            "id": "ax3.special25-4",
+            "at": [
+              380,
+              577.25
+            ]
+          },
+          {
+            "id": "ax3.special25-5",
+            "at": [
+              306,
+              482
+            ]
+          },
+          {
+            "id": "ax3.special25-6",
+            "at": [
+              279.75,
+              699.75
+            ]
+          }
+        ]
+      }
+    },
+    "ax3.special25Plan1": {
+      "kind": "kind.scene",
+      "name": "Special Location 25 Top Floor",
+      "cite": "AX3 p.213",
+      "pages": [
+        215
+      ],
+      "scene": {
+        "page": 215,
+        "placement": {
+          "x": 46.22,
+          "y": 72,
+          "w": 519.56,
+          "h": 672.37
+        },
+        "crop": {
+          "x": 139,
+          "y": 72,
+          "w": 275,
+          "h": 300
+        },
+        "place": "ax3.special25",
+        "part": 1,
+        "travel": "delve",
+        "grid": {
+          "family": "square",
+          "box": {
+            "w": 24.4,
+            "h": 24.5
+          },
+          "centre": [
+            286.3,
+            234.83
+          ],
+          "distance": 5,
+          "units": "ft",
+          "pixels": 70
+        },
+        "places": [
+          {
+            "id": "ax3.special25-7",
+            "at": [
+              238.5,
+              236
             ]
           }
         ]

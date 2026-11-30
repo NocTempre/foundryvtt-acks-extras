@@ -1,0 +1,223 @@
+[
+  {
+    "id": "ax3.special25-1",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 25 1",
+    "anchor": {
+      "number": "1.",
+      "as": "runin"
+    },
+    "pages": [
+      118,
+      119,
+      120
+    ],
+    "meta": {
+      "space": "ax3.special25",
+      "parent": "ax3.special25",
+      "roster": [
+        "ax3.npc9"
+      ]
+    },
+    "assists": {
+      "excludeBoxes": [
+        {
+          "page": 118,
+          "x0": 300,
+          "x1": 575,
+          "y0": 78,
+          "y1": 312
+        }
+      ],
+      "columns": [
+        36,
+        306
+      ],
+      "flowColumns": {
+        "119": [
+          55,
+          325
+        ],
+        "120": [
+          36,
+          306
+        ]
+      }
+    }
+  },
+  {
+    "id": "ax3.special25-2",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 25 2",
+    "anchor": {
+      "number": "2.",
+      "as": "runin"
+    },
+    "pages": [
+      120
+    ],
+    "meta": {
+      "space": "ax3.special25",
+      "parent": "ax3.special25",
+      "roster": [
+        "ax3.npc8"
+      ]
+    },
+    "assists": {
+      "columns": [
+        36,
+        306
+      ],
+      "excludeBoxes": [
+        {
+          "page": 120,
+          "x0": 38,
+          "x1": 300,
+          "y0": 283,
+          "y1": 412
+        }
+      ]
+    }
+  },
+  {
+    "id": "ax3.special25-3",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 25 3",
+    "anchor": {
+      "number": "3.",
+      "as": "runin"
+    },
+    "pages": [
+      120
+    ],
+    "meta": {
+      "space": "ax3.special25",
+      "parent": "ax3.special25"
+    },
+    "assists": {
+      "columns": [
+        36,
+        306
+      ]
+    }
+  },
+  {
+    "id": "ax3.special25-4",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 25 4",
+    "anchor": {
+      "number": "4.",
+      "as": "runin"
+    },
+    "pages": [
+      120
+    ],
+    "meta": {
+      "space": "ax3.special25",
+      "parent": "ax3.special25"
+    },
+    "assists": {
+      "columns": [
+        36,
+        306
+      ]
+    }
+  },
+  {
+    "id": "ax3.special25-5",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 25 5",
+    "anchor": {
+      "number": "5.",
+      "as": "runin"
+    },
+    "pages": [
+      120
+    ],
+    "meta": {
+      "space": "ax3.special25",
+      "parent": "ax3.special25"
+    },
+    "assists": {
+      "columns": [
+        36,
+        306
+      ]
+    }
+  },
+  {
+    "id": "ax3.special25-6",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 25 6",
+    "anchor": {
+      "number": "6.",
+      "as": "runin"
+    },
+    "pages": [
+      120,
+      121
+    ],
+    "meta": {
+      "space": "ax3.special25",
+      "parent": "ax3.special25",
+      "roster": [
+        "ax3.npc9",
+        "ax3.npc8"
+      ]
+    },
+    "assists": {
+      "columns": [
+        36,
+        306
+      ],
+      "flowColumns": {
+        "121": [
+          55,
+          325
+        ]
+      }
+    }
+  },
+  {
+    "id": "ax3.special25-7",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 25 7",
+    "anchor": {
+      "number": "7.",
+      "as": "runin"
+    },
+    "pages": [
+      121
+    ],
+    "meta": {
+      "space": "ax3.special25",
+      "parent": "ax3.special25"
+    },
+    "assists": {
+      "columns": [
+        55,
+        325
+      ],
+      "descStopY": 650
+    }
+  },
+  {
+    "id": "ax3.special25",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 25",
+    "anchor": {
+      "hash": "m7tw96"
+    },
+    "pages": [
+      118
+    ]
+  }
+]
