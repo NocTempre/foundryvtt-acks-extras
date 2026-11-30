@@ -245,6 +245,13 @@ apart.push(["--expose-internals", path.join(ROOT, "tools", "validate-macro-names
    with the same bundled acorn as §7, so it re-execs behind `--expose-internals`. */
 apart.push(["--expose-internals", path.join(ROOT, "tools", "importer", "check-silos.mjs")]);
 
+/* --- 10b. The importer ratchet only shrinks --------------------------------
+   `tools/importer/ratchet.jsonl` lists the code that still reads a book outside
+   a source adapter; `check-ratchet.mjs` fails a read it does not list and a row
+   whose reads have gone (`read`, `stale`). Its diff rules run in the commit
+   tool, which has a base. It parses with the same bundled acorn as §7. */
+apart.push(["--expose-internals", path.join(ROOT, "tools", "importer", "check-ratchet.mjs")]);
+
 /* --- 11. Every named import exists in the module it names -----------------
    A wrong name throws at load in the browser and nowhere else; `node --check`
    (§1) parses an import it cannot resolve and is satisfied. A failure here

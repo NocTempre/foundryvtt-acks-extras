@@ -15,19 +15,39 @@ OFFLINE authoring (agents + resolver + ANY tooling, vs the reference library —
    ▼
 COOKBOOK  (ships public; engine-agnostic database; IP-free resultant map:
            explicit instructions + extraction assists — NO prose, NO values)
-   │  consumed by an engine binding (today: the acks-extras Foundry module,
-   │  a DUMB EXECUTOR — no decision trees)
-   ▼
-RUNTIME   values AND prose/art materialize from the seat's own PDF exactly as
-          instructed; stub + citation otherwise
+   │  read by the source adapter (Pipeline terms)
 ```
+
+## Pipeline terms
+
+A file's term is what it reads (`tools/importer/check-ratchet.mjs`), never what
+it is called. A name from before these terms (cookbook, binding) stays on code
+that has not moved.
+
+- **Extraction map**: a source's static index, per entry what to read and where.
+  No value read from a page, no prose. Each book's cookbook is one.
+- **Source adapter**: the only code that reads a source (a book's saved text or
+  hosted copy, a data pack) through its map; it puts staging records.
+- **Staging record**: one entry's read, keyed by source, entry and field, never
+  by consumer. It says its source and what it was made from (`in`).
+- **Transform**: reads records only, then puts derived records or materializes.
+  It changes as the product does; many may read one record.
+- **Transform pipeline**: transforms chained by derived records, each naming the
+  records it came `from`. No step count is fixed.
+- **Reference** (`sameAs`): a record, or named fields of one, stands for
+  another's. Both exist in an extraction map; the row ships refs only.
+- **Materialize**: write world documents from records. A missing record leaves
+  its field blank and is reported.
+- **Ratchet**: `tools/importer/ratchet.jsonl` and its check, the list of what
+  still reads a source outside an adapter. It only shrinks.
+
+Map and transform authors judge with the whole book in hand; nothing judges at import.
 
 ## Governing principles
 
-1. **Dumb runtime, smart cookbook.** If it takes a judgment about content, it
-   happens offline and ships as data. Runtime conditionals are mechanical only
-   (is the book connected? does this id exist?). No detection, inference,
-   normalization, or promotion in the app.
+1. **Judgment ships as data.** If it takes a judgment about content, it
+   happens offline and ships as data. What still reads a source outside an
+   adapter is the ratchet's list.
 2. **Values are assisted heavily, never prebaked.** A stat block is a
    *compilation* — its selection/arrangement of values is grey-zone IP — so the
    cookbook never ships a value read from a page (numbers, enum tokens, derived

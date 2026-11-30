@@ -90,6 +90,18 @@
             "statusMessage": "Checking the shared tree"
           }
         ]
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "node --expose-internals \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/ratchet-row.mjs\"",
+            "statusMessage": "Checking the importer ratchet",
+            "timeout": 20
+          }
+        ]
       }
     ],
     "PostToolUse": [

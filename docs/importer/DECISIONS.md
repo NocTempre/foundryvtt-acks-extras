@@ -3823,3 +3823,12 @@ Rejected: a register row that lists each class's `{token, group, grant}` terms. 
 **Ruled.** The owner: "Arbrethil's guide can be connected. - this is an online blog. Link to the website will suffice". The guide is no registry book: it is not listed, recognised, connected or read. The importer guide links the page (`docs/guides/importer.md`, "ACKS I classes"). Example: Manage imports → Books lists the Player's Companion and the Heroic Fantasy Handbook under "Not connected" and no conversion guide.
 
 **Cost.** The conversions planned for a later release read the guide as a book; they are designed again without it as a source.
+
+## 2026-11-30 — The importer ratchet
+
+**Ruled.** The owner: "C save the rework for later, but don't build/repair anything new without the migration. Rolling chamge with a backlog to address when capacity is available"; "Amd record the audit results so when something touches that code it triggers the migration without extra reminders"; "A. What was touched (my pick): the book or entries being changed move to the new path, and the row shrinks. A fix stays small, but a reader shared by many books can stay half migrated for a while."; "A. Yes (my pick): the row appears before the work starts."; "A. The standard set (my pick)". Everything else is the orchestrator's pick.
+
+- *The backlog.* `tools/importer/ratchet.jsonl` lists each symbol that reads a source outside a source adapter or parses stored strings, with the sources it serves. Example: the row for `parseTrainingProse` lists the six class books it serves, and the audit's other 320 rows stand beside it. It only shrinks; the vocabulary is PIPELINE.md, "Pipeline terms".
+- *The gate.* `check-ratchet.mjs` fails a read the list lacks and a row whose reads have gone (validate), and in the commit tool fails a pattern added beside a row, a row, read or source added, and a listed symbol changed with its row unshrunk (`asked` stands the diff rules down). Example: fixing training for one book takes that book off the row, and a transform in the same change names it and reads no source; the other books stay.
+- *The hook.* `.claude/hooks/ratchet-row.mjs` shows the row once per session and agent before the edit.
+- *Not built.* Which book a fix was for is not read from code, so a wrong book can be declared; the diff shows the row.

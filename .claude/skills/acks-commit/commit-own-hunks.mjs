@@ -132,7 +132,7 @@ const LOCK_WAIT_MS = 1500;
  * base is never carried over it. The test runner is absent because the carry
  * runs it again.
  */
-const GATE_TOOLING = /^(tools\/(validate[^/]*|ip-[^/]*|build-packs)\.mjs$|docs\/site\/tools\/|\.githooks\/|\.claude\/|\.gitattributes$|package(-lock)?\.json$)/;
+const GATE_TOOLING = /^(tools\/(validate[^/]*|ip-[^/]*|build-packs)\.mjs$|tools\/importer\/(check|ratchet)-[^/]*\.mjs$|docs\/site\/tools\/|\.githooks\/|\.claude\/|\.gitattributes$|package(-lock)?\.json$)/;
 /**
  * Where a repository keeps the leak scanner its pre-commit hook runs. The
  * first that holds one is asked: a module's is in tools/, and the template
@@ -335,6 +335,24 @@ function refuseUpkeep(from, to, asked) {
   }
   if (upkeep <= UPKEEP_FREE || upkeep <= product) return;
   refuse(`the change adds ${upkeep} line(s) of checks and documents (suites, walks, docs/) to ${product} of product. A check is written in scratch, run and deleted, and a document waits for the owner's ask (CLAUDE.md, "Sizing the task"). Take them out, or quote the owner's ask for them under "asked" in change.json`);
+}
+
+/** The importer ratchet's checker, which holds the diff rules. */
+const RATCHET_CHECK = "tools/importer/check-ratchet.mjs";
+
+/**
+ * Refuse a change that grows the importer ratchet (`tools/importer/ratchet.jsonl`):
+ * a row, a read or a source added, a listed symbol changed with its row left as
+ * it was, a pattern added where the ratchet lists code. The checker reads both
+ * sides from git objects, and passes a repository whose `from` has no ratchet.
+ * A repository without the checker has none of this. The owner's quoted ask under
+ * `asked` stands the rules down, as it does for `refuseUpkeep`.
+ */
+function refuseRatchet(from, to, asked) {
+  if (asked || !inTree(RATCHET_CHECK)) return;
+  const run = spawnSync(process.execPath, ["--expose-internals", path.join(REPO, RATCHET_CHECK), "--diff", from, to], { cwd: REPO, encoding: "utf8", maxBuffer: 1 << 26 });
+  if (run.status === 0) return;
+  refuse(`the importer ratchet only shrinks (${RATCHET_CHECK}, docs/importer/PIPELINE.md "Pipeline terms"):\n${(run.stderr || run.stdout || String(run.error ?? "no output")).trim()}\nFix the change, or quote the owner's ask under "asked" in change.json and in the commit message`);
 }
 
 /** The working tree's zero-context hunks against HEAD for one text file. */
@@ -760,6 +778,7 @@ function build({ shared = false } = {}) {
   const changed = changedPaths("HEAD", tree).sort();
   if (JSON.stringify(changed) !== JSON.stringify(change.all)) refuse(`the tree changes [${changed.join(", ")}] and change.json names [${change.all.join(", ")}]`);
   refuseUpkeep("HEAD", tree, change.asked);
+  refuseRatchet("HEAD", tree, change.asked);
   // The ask is quoted where git keeps it, so a later reader can find who asked for what.
   if (change.asked && !(fs.existsSync(at("commit-msg.txt")) && holdsAsk(fs.readFileSync(at("commit-msg.txt"), "utf8"), change.asked))) refuse(`change.json quotes an ask under "asked" and commit-msg.txt does not hold those words; quote the owner's ask in the commit message too`);
   return { tree, head: revParse("HEAD"), leftOut };
@@ -1091,6 +1110,7 @@ async function postgate() {
   // A topic's commits are made by hand in its worktree, so its landing is where they are counted.
   const base = git(["merge-base", "HEAD", sha]).trim();
   refuseUpkeep(base, sha, change.asked);
+  refuseRatchet(base, sha, change.asked);
   if (change.asked && !holdsAsk(git(["log", "--format=%B", `${base}..${sha}`]), change.asked)) refuse(`change.json quotes an ask under "asked" and no commit message from ${base.slice(0, 8)} to ${sha.slice(0, 8)} holds those words`);
   freshClone(change, sha, null);
   let run;

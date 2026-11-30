@@ -1,0 +1,491 @@
+/**
+ * The importer ratchet: the list of code that still reads a book's source
+ * outside a source adapter, and the gate that lets it only shrink.
+ * `tools/importer/ratchet.jsonl` holds one JSON row per line, sorted by path
+ * then symbol; the vocabulary is `docs/importer/PIPELINE.md`, "Pipeline terms".
+ * The rulings are `docs/importer/DECISIONS.md`, 2026-11-30, "The importer
+ * ratchet".
+ *
+ * A row: `{id, path, symbol, what, reads, sourceReads, kinds, sources, adapter,
+ * transform, note}`. `sourceReads` counts the uses of a read binding the symbol
+ * makes (`ratchet-symbols.mjs` says what reads). `sources` maps a source (book)
+ * id to `"*"` (every entry of `kinds` in it) or the entry ids the symbol still
+ * serves; `null` is not yet audited, and the first touch fills it in.
+ * `adapter` and `transform` name the files that take over, null while none has.
+ *
+ * Two state rules read the tree:
+ *
+ *   read   a use of a read binding outside an adapter, at a (path, symbol) no
+ *          row names or above the row's count. No excuse comment.
+ *   stale  a row whose reads fell, whose symbol is gone, or whose `sources`
+ *          and `sourceReads` are both empty (the row is finished: delete it).
+ *
+ * Three diff rules read a change (`--diff <from> <to>`, git revisions or tree
+ * ids, both read from git objects and never from the working tree). They are
+ * skipped where `from` holds no ratchet:
+ *
+ *   parse  a word-bearing RegExp or literal `.split` added, under
+ *          `scripts/importer/`, in a new file or one holding a row, outside a
+ *          listed symbol. `// ratchet-ok: <reason>` on its line or the line
+ *          above excuses it.
+ *   touch  a listed symbol's tokens changed, and its row did not shrink: its
+ *          read counts fall, or sources leave it, each with a transform that is
+ *          in the change, reads no source, and names the id as a literal.
+ *   grow   a row added, a read count raised, `sources` or `kinds` widened, or an
+ *          entry new in `cookbook/*.json` of a kind and book a row serves, with
+ *          no such transform in the change naming it.
+ *
+ *   node --expose-internals tools/importer/check-ratchet.mjs [--diff <from> <to>]
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import {
+  isAdapter, isWatched, mayRead, parseModule, symbolsOf, symbolAt, streamOf, readsOf, regexesOf, excusedLines, literalsOf, importSpecs, resolveSpec,
+} from "./ratchet-symbols.mjs";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+/** The repository root, two directories above this file. */
+export const ROOT = path.resolve(HERE, "..", "..");
+/** The backlog file, from the repository root. */
+export const RATCHET_PATH = "tools/importer/ratchet.jsonl";
+/** The longest note a row carries. */
+const NOTE_MAX = 120;
+/** The keys of a row, in the order a line writes them. */
+export const ROW_KEYS = ["id", "path", "symbol", "what", "reads", "sourceReads", "kinds", "sources", "adapter", "transform", "note"];
+
+const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+const rowKey = (r) => `${r.path}\u0000${r.symbol}`;
+
+/* ------------------------------------------------------------------ rows */
+
+/**
+ * Reads the backlog text into rows. A line that is not a whole row, a path and
+ * symbol out of order or repeated, a note over its limit and a repeated id are
+ * problems.
+ *
+ * @param {string} text
+ * @returns {{rows: object[], problems: string[]}}
+ */
+export function parseRows(text) {
+  const rows = [];
+  const problems = [];
+  const ids = new Set();
+  text.split("\n").forEach((line, i) => {
+    if (!line.trim()) return;
+    let r;
+    try {
+      r = JSON.parse(line);
+    } catch (err) {
+      problems.push(`${RATCHET_PATH}:${i + 1}: not JSON — ${err.message}`);
+      return;
+    }
+    const where = `${RATCHET_PATH}:${i + 1}`;
+    const keys = Object.keys(r);
+    if (JSON.stringify(keys) !== JSON.stringify(ROW_KEYS)) problems.push(`${where}: keys are ${keys.join(",")}, expected ${ROW_KEYS.join(",")}`);
+    if (typeof r.id !== "string" || typeof r.path !== "string" || typeof r.symbol !== "string") problems.push(`${where}: id, path and symbol are strings`);
+    if (!["function", "method", "table", "register", "class"].includes(r.what)) problems.push(`${where}: what ${JSON.stringify(r.what)}`);
+    if (!["source", "records", "both"].includes(r.reads)) problems.push(`${where}: reads ${JSON.stringify(r.reads)}`);
+    if (!r.sourceReads || typeof r.sourceReads !== "object" || Object.values(r.sourceReads).some((n) => !Number.isInteger(n) || n < 1)) problems.push(`${where}: sourceReads maps a binding to a count of one or more`);
+    if (!Array.isArray(r.kinds)) problems.push(`${where}: kinds is a list`);
+    if (r.sources !== null && (typeof r.sources !== "object" || Object.values(r.sources).some((v) => v !== "*" && !Array.isArray(v)))) problems.push(`${where}: sources is null or maps a source to "*" or a list of entry ids`);
+    if (typeof r.note !== "string" || r.note.length > NOTE_MAX) problems.push(`${where}: note is a string of at most ${NOTE_MAX} characters`);
+    if (ids.has(r.id)) problems.push(`${where}: id ${r.id} repeats`);
+    ids.add(r.id);
+    const last = rows[rows.length - 1];
+    if (last) {
+      const order = cmp(last.path, r.path) || cmp(last.symbol, r.symbol);
+      if (order === 0) problems.push(`${where}: ${r.path} ${r.symbol} repeats`);
+      else if (order > 0) problems.push(`${where}: ${r.path} ${r.symbol} is out of order (sorted by path, then symbol)`);
+    }
+    rows.push(r);
+  });
+  return { rows, problems };
+}
+
+/** The backlog text of rows already in order, one line each. */
+export const rowsText = (rows) => rows.map((r) => JSON.stringify(Object.fromEntries(ROW_KEYS.map((k) => [k, r[k]])))).join("\n") + (rows.length ? "\n" : "");
+
+/** The rows of a path, by symbol. */
+function byPath(rows) {
+  const m = new Map();
+  for (const r of rows) {
+    if (!m.has(r.path)) m.set(r.path, new Map());
+    m.get(r.path).set(r.symbol, r);
+  }
+  return m;
+}
+
+const sum = (o) => Object.values(o ?? {}).reduce((a, b) => a + b, 0);
+
+/* ----------------------------------------------------------------- state */
+
+/**
+ * One file's symbols and reads under a set of rows.
+ *
+ * @param {string} source
+ * @param {string} rel
+ * @param {(p: string) => boolean} has
+ * @param {Set<string>|null} listed symbol names a row names in this file
+ * @param {boolean} watched whether the file's reads count
+ */
+export function scanFile(source, rel, has, listed, watched) {
+  const parsed = parseModule(source);
+  const symbols = symbolsOf(parsed);
+  const reads = watched && mayRead(source) ? readsOf(parsed, rel, has, symbols, listed) : [];
+  return { parsed, symbols, reads };
+}
+
+/**
+ * The state rules over a tree: `read` and `stale`.
+ *
+ * @param {object[]} rows
+ * @param {{files: string[], read: (p: string) => string|null}} tree
+ * @returns {string[]} one line per problem
+ */
+export function stateProblems(rows, tree) {
+  const problems = [];
+  const present = new Set(tree.files);
+  const has = (p) => present.has(p);
+  const index = byPath(rows);
+  const actual = new Map();
+  const bump = (row, key, n) => {
+    const m = actual.get(row.id) ?? {};
+    m[key] = (m[key] ?? 0) + n;
+    actual.set(row.id, m);
+  };
+  const scans = new Map();
+  const candidates = new Set([...tree.files.filter((f) => isWatched(f)), ...index.keys()].filter((f) => f.endsWith(".mjs") && present.has(f)));
+  for (const rel of candidates) {
+    const source = tree.read(rel);
+    if (source === null) continue;
+    const held = index.get(rel);
+    if (!held && !(isWatched(rel) && mayRead(source))) continue;
+    let scan;
+    try {
+      scan = scanFile(source, rel, has, held ? new Set(held.keys()) : null, isWatched(rel));
+    } catch (err) {
+      problems.push(`${rel}: cannot parse — ${String(err?.message ?? err).split("\n")[0]}`);
+      continue;
+    }
+    scans.set(rel, scan);
+    for (const r of scan.reads) {
+      const row = held?.get(r.symbol) ?? held?.get("*");
+      if (!row) problems.push(`read: ${rel} ${r.symbol} reads a source (${r.key}${r.n > 1 ? ` x${r.n}` : ""}) and has no row in ${RATCHET_PATH}. Build it on a staging-record transform and an adapter instead (docs/importer/PIPELINE.md, "Pipeline terms")`);
+      else bump(row, r.key, r.n);
+    }
+  }
+  for (const row of rows) {
+    if (!present.has(row.path)) {
+      problems.push(`stale: ${row.id} ${row.path} is gone; delete the row`);
+      continue;
+    }
+    const scan = scans.get(row.path);
+    if (!scan) continue;
+    if (row.symbol !== "*" && !scan.symbols.some((s) => s.name === row.symbol)) {
+      problems.push(`stale: ${row.id} ${row.path} ${row.symbol} is gone; delete the row`);
+      continue;
+    }
+    const have = actual.get(row.id) ?? {};
+    for (const [key, n] of Object.entries(row.sourceReads)) {
+      const now = have[key] ?? 0;
+      if (now < n) problems.push(`stale: ${row.id} ${row.path} ${row.symbol} holds ${key} x${n} and reads it ${now} time(s); write the row down (the ratchet only shrinks)`);
+    }
+    for (const [key, n] of Object.entries(have)) {
+      const held = row.sourceReads[key] ?? 0;
+      if (n > held) problems.push(`read: ${row.id} ${row.path} ${row.symbol} reads ${key} x${n} where its row holds ${held}`);
+    }
+    const empty = row.sources !== null && Object.keys(row.sources).length === 0;
+    if (empty && sum(row.sourceReads) === 0) problems.push(`stale: ${row.id} ${row.path} ${row.symbol} serves no source and reads none; delete the row`);
+  }
+  return problems;
+}
+
+/* ------------------------------------------------------------------ diff */
+
+/** Sources of a row as a map of book to `"*"` or a set of ids; null is every book. */
+function normalise(sources) {
+  if (sources === null) return null;
+  return new Map(Object.entries(sources).map(([b, v]) => [b, v === "*" ? "*" : new Set(v)]));
+}
+
+/** Whether a literal names an id: the id, or the id as the head of a dotted or slashed name. */
+const names = (literal, id) => literal === id || literal.startsWith(`${id}.`) || literal.startsWith(`${id}/`) || literal.includes(`/${id}/`);
+
+/**
+ * The diff rules over a change.
+ *
+ * @param {object} c
+ * @param {{path: string, status: string, old: string|null}[]} c.changes git's name-status with renames
+ * @param {{rows: object[]|null, read: (p: string) => string|null, has: (p: string) => boolean}} c.from
+ * @param {{rows: object[]|null, read: (p: string) => string|null, has: (p: string) => boolean}} c.to
+ * @param {(side: "from"|"to") => Map<string, {kind: string, book: string}>} c.entries cookbook entries of a side
+ * @returns {string[]} one line per problem; empty where `from` holds no ratchet
+ */
+export function diffProblems({ changes, from, to, entries }) {
+  if (!from.rows) return [];
+  const problems = [];
+  const toRows = to.rows ?? [];
+  const changed = new Map(changes.filter((c) => c.status !== "D").map((c) => [c.path, c]));
+  const renamedTo = new Map(changes.filter((c) => c.old).map((c) => [c.old, c.path]));
+  const deleted = new Set(changes.filter((c) => c.status === "D").map((c) => c.path));
+  const baseOf = (p) => changed.get(p)?.old ?? p;
+  const tipOf = (p) => renamedTo.get(p) ?? p;
+  const fromIdx = byPath(from.rows);
+  const toIdx = byPath(toRows);
+  const cache = new Map();
+  const scan = (side, rel) => {
+    const k = `${side.name}:${rel}`;
+    if (!cache.has(k)) {
+      const text = side.read(rel);
+      let s = null;
+      if (text !== null) {
+        try {
+          const held = (side.name === "from" ? fromIdx : toIdx).get(rel);
+          s = scanFile(text, rel, side.has, held ? new Set(held.keys()) : null, isWatched(rel));
+        } catch {
+          s = null;
+        }
+      }
+      cache.set(k, s);
+    }
+    return cache.get(k);
+  };
+  const F = { ...from, name: "from" };
+  const T = { ...to, name: "to" };
+
+  /* A transform in the change: scripts, not an adapter, no read; the literals of it and of what it imports. */
+  const cleanTransform = (rel) => {
+    if (!rel || !rel.startsWith("scripts/") || !rel.endsWith(".mjs") || isAdapter(rel) || !T.has(rel) || !changed.has(rel)) return null;
+    const s = scan(T, rel);
+    if (!s || s.reads.length) return null;
+    const lits = literalsOf(s.parsed);
+    for (const spec of importSpecs(s.parsed)) {
+      const target = resolveSpec(rel, spec, T.has);
+      const text = target && T.has(target) ? T.read(target) : null;
+      if (text === null) continue;
+      if (target.endsWith(".json")) {
+        lits.push(...(text.match(/"(?:[^"\\]|\\.)*"/g) ?? []).map((q) => q.slice(1, -1)));
+        continue;
+      }
+      try {
+        lits.push(...literalsOf(parseModule(text)));
+      } catch {
+        /* a data file that does not parse names nothing */
+      }
+    }
+    return lits;
+  };
+  const evidenced = (transform, id) => cleanTransform(transform)?.some((l) => names(l, id)) ?? false;
+
+  /* grow: rows */
+  for (const row of toRows) {
+    const base = fromIdx.get(baseOf(row.path))?.get(row.symbol);
+    if (!base) {
+      problems.push(`grow: ${row.id} ${row.path} ${row.symbol} is a new row; the ratchet only shrinks. New work is built on a staging-record transform, with no row`);
+      continue;
+    }
+    for (const [key, n] of Object.entries(row.sourceReads)) if (n > (base.sourceReads[key] ?? 0)) problems.push(`grow: ${row.id} ${row.path} ${row.symbol} raises ${key} to ${n} from ${base.sourceReads[key] ?? 0}`);
+    const was = normalise(base.sources);
+    const now = normalise(row.sources);
+    const wide = (() => {
+      if (was === null) return false;
+      if (now === null) return true;
+      for (const [b, v] of now) {
+        const w = was.get(b);
+        if (w === undefined) return true;
+        if (w === "*") continue;
+        if (v === "*" || [...v].some((id) => !w.has(id))) return true;
+      }
+      return false;
+    })();
+    if (wide) problems.push(`grow: ${row.id} ${row.path} ${row.symbol} widens its sources`);
+    if (row.kinds.some((k) => !base.kinds.includes(k))) problems.push(`grow: ${row.id} ${row.path} ${row.symbol} widens its kinds`);
+  }
+
+  /* grow: new entries a row serves */
+  if (changes.some((c) => /^cookbook\/[^/]+\.json$/.test(c.path))) {
+    const before = entries("from");
+    for (const [id, e] of entries("to")) {
+      if (before.has(id)) continue;
+      const serving = toRows.filter((r) => r.kinds.includes(e.kind) && (r.sources === null || "*" in r.sources || e.book in r.sources));
+      if (!serving.length) continue;
+      if (![...changed.keys()].some((rel) => cleanTransform(rel)?.some((l) => l === id))) problems.push(`grow: new entry ${id} (${e.kind}, ${e.book}) is served by ${serving.map((r) => `${r.id} ${r.symbol}`).join(", ")}; build it on a transform in this change that names it`);
+    }
+  }
+
+  /* touch */
+  const universe = (book, kinds) => [...entries("from")].filter(([, e]) => e.book === book && (!kinds.length || kinds.includes(e.kind))).map(([id]) => id);
+  const allBooks = () => [...new Set([...entries("from").values()].map((e) => e.book))];
+  for (const base of from.rows) {
+    const tipPath = tipOf(base.path);
+    if (deleted.has(base.path) || !changed.has(tipPath)) continue;
+    const before = scan(F, base.path);
+    const after = scan(T, tipPath);
+    if (!before || !after) continue;
+    const pick = (s, name) => (name === "*" ? null : s.symbols.find((x) => x.name === name));
+    const b = pick(before, base.symbol);
+    const t = pick(after, base.symbol);
+    if (b === undefined || t === undefined) continue;
+    const skipOf = (s, rows, self) => (rows ?? []).filter((r) => r.symbol !== self && r.symbol !== "*").flatMap((r) => s.symbols.filter((x) => x.name === r.symbol).flatMap((x) => x.ranges));
+    const within = (ranges, inner) => (ranges === null ? true : inner.every(([x, y]) => ranges.some(([a, z]) => x >= a && y <= z)));
+    const baseSkip = skipOf(before, [...(fromIdx.get(base.path)?.values() ?? [])], base.symbol).filter((r) => within(b ? b.ranges : null, [r]));
+    const tipSkip = skipOf(after, [...(toIdx.get(tipPath)?.values() ?? [])], base.symbol).filter((r) => within(t ? t.ranges : null, [r]));
+    if (streamOf(before.parsed, b, baseSkip) === streamOf(after.parsed, t, tipSkip)) continue;
+    const row = toIdx.get(tipPath)?.get(base.symbol) ?? null;
+    const label = `${base.id} ${tipPath} ${base.symbol}`;
+    const held = `its row holds ${sum(base.sourceReads)} read(s) and serves ${base.sources === null ? "sources not yet audited" : Object.keys(base.sources).join(", ") || "none"} (${base.note})`;
+    const transform = row?.transform ?? base.transform ?? null;
+    const was = base.sources === null ? new Map(allBooks().map((bk) => [bk, "*"])) : normalise(base.sources);
+    const now = row === null ? new Map() : normalise(row.sources);
+    const removed = [];
+    if (now !== null) {
+      for (const [bk, v] of was) {
+        const n = now.get(bk);
+        if (n === undefined) removed.push(bk);
+        else if (v === "*" && n !== "*") for (const id of universe(bk, base.kinds)) if (!n.has(id)) removed.push(id);
+        else if (v !== "*" && n !== "*") for (const id of v) if (!n.has(id)) removed.push(id);
+      }
+    }
+    const readsDown = row !== null ? sum(row.sourceReads) < sum(base.sourceReads) : sum(base.sourceReads) > 0;
+    const loose = removed.filter((id) => !evidenced(transform, id));
+    if (loose.length) {
+      problems.push(`touch: ${label} changed and ${loose.length} source(s) left its row without a transform in this change that names them (${loose.slice(0, 5).join(", ")}${loose.length > 5 ? ", ..." : ""}); name \`transform\` in the row. ${held}`);
+    } else if (!readsDown && !removed.length) {
+      problems.push(`touch: ${label} changed and its row did not shrink. Move the book or entries you are changing to a staging-record transform and take them off the row, or leave the symbol alone. ${held}`);
+    }
+  }
+
+  /* parse */
+  const held = new Set([...fromIdx.keys(), ...toIdx.keys()].map((p) => tipOf(p)));
+  for (const [rel, ch] of changed) {
+    if (!rel.startsWith("scripts/importer/") || !rel.endsWith(".mjs")) continue;
+    if (ch.status !== "A" && !held.has(rel)) continue;
+    const after = scan(T, rel);
+    if (!after) continue;
+    const before = ch.status === "A" ? null : scan(F, ch.old ?? rel);
+    const count = (s) => {
+      const m = new Map();
+      for (const r of s ? regexesOf(s.parsed) : []) m.set(r.key, (m.get(r.key) ?? 0) + 1);
+      return m;
+    };
+    const was = count(before);
+    const tipRegexes = regexesOf(after.parsed);
+    const seen = new Map();
+    const ok = excusedLines(after.parsed.comments);
+    if (ok.bare) problems.push(`parse: ${rel} holds a \`ratchet-ok\` comment with no reason`);
+    const star = toIdx.get(rel)?.has("*");
+    const listed = new Set(toIdx.get(rel)?.keys() ?? []);
+    const now = count(after);
+    for (const r of tipRegexes) {
+      const extra = (now.get(r.key) ?? 0) - (was.get(r.key) ?? 0);
+      const nth = (seen.get(r.key) ?? 0) + 1;
+      seen.set(r.key, nth);
+      if (extra <= 0 || nth <= (now.get(r.key) ?? 0) - extra) continue;
+      if (star || listed.has(symbolAt(after.symbols, r.offset, listed)?.name)) continue;
+      if (ok.lines.has(r.line)) continue;
+      problems.push(`parse: ${rel}:${r.line} adds a pattern (${r.key.slice(0, 40)}) outside a listed symbol. A transform reads staged records and matches no words; if this one is mechanical, say why with \`// ratchet-ok: <reason>\``);
+    }
+  }
+  return problems;
+}
+
+/* ------------------------------------------------------------------- git */
+
+const git = (args, root = ROOT) => execFileSync("git", ["-C", root, ...args], { encoding: "utf8", maxBuffer: 256 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] });
+
+/** The text a revision holds at a path, or null where it holds none. */
+function show(rev, rel, root = ROOT) {
+  try {
+    return git(["show", `${rev}:${rel}`], root);
+  } catch {
+    return null;
+  }
+}
+
+/** One side of a diff: its rows, its files and a reader, all from git objects. */
+function sideOf(rev, root = ROOT) {
+  const files = new Set(git(["ls-tree", "-r", "--name-only", rev], root).split("\n").filter(Boolean));
+  const text = show(rev, RATCHET_PATH, root);
+  return { rows: text === null ? null : parseRows(text).rows, has: (p) => files.has(p), read: (p) => (files.has(p) ? show(rev, p, root) : null), files };
+}
+
+/**
+ * The diff rules between two revisions of a repository.
+ *
+ * @param {string} fromRev
+ * @param {string} toRev
+ * @param {string} [root]
+ * @param {{from?: object[], to?: object[]}} [rows] rows to use in place of the ones the revisions hold, for a range that predates the file
+ * @returns {string[]}
+ */
+export function diffBetween(fromRev, toRev, root = ROOT, rows = {}) {
+  const from = sideOf(fromRev, root);
+  if (rows.from) from.rows = rows.from;
+  if (!from.rows) return [];
+  const to = sideOf(toRev, root);
+  if (rows.to) to.rows = rows.to;
+  const out = git(["diff", "--name-status", "-M", "-z", fromRev, toRev, "--", "scripts", "cookbook", "register", RATCHET_PATH], root).split("\0").filter(Boolean);
+  const changes = [];
+  for (let i = 0; i < out.length; ) {
+    const status = out[i][0];
+    if (status === "R" || status === "C") {
+      changes.push({ status: "R", path: out[i + 2], old: out[i + 1] });
+      i += 3;
+    } else {
+      changes.push({ status, path: out[i + 1], old: null });
+      i += 2;
+    }
+  }
+  const entryCache = {};
+  const entries = (side) => {
+    if (!entryCache[side]) {
+      const s = side === "from" ? from : to;
+      const m = new Map();
+      for (const f of s.files) {
+        if (!/^cookbook\/[^/]+\.json$/.test(f) || f === "cookbook/index.json") continue;
+        const text = s.read(f);
+        if (text === null) continue;
+        const doc = JSON.parse(text);
+        for (const [id, e] of Object.entries(doc.entries ?? {})) m.set(id, { kind: e.kind, book: e.book ?? doc.book });
+      }
+      entryCache[side] = m;
+    }
+    return entryCache[side];
+  };
+  return diffProblems({ changes, from, to, entries });
+}
+
+/* ------------------------------------------------------------------- CLI */
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const argv = process.argv.slice(2);
+  const diff = argv.indexOf("--diff");
+  let problems;
+  if (diff >= 0) {
+    const [fromRev, toRev] = [argv[diff + 1], argv[diff + 2]];
+    if (!fromRev || !toRev) {
+      console.error("check-ratchet: --diff takes <from> <to>");
+      process.exit(2);
+    }
+    problems = diffBetween(fromRev, toRev);
+  } else {
+    const text = fs.existsSync(path.join(ROOT, RATCHET_PATH)) ? fs.readFileSync(path.join(ROOT, RATCHET_PATH), "utf8") : null;
+    if (text === null) {
+      console.error(`check-ratchet: cannot read ${RATCHET_PATH}`);
+      process.exit(1);
+    }
+    const { rows, problems: bad } = parseRows(text);
+    const { listFiles } = await import("./check-silos.mjs");
+    const files = listFiles(ROOT, true);
+    const tree = { files, read: (p) => (fs.existsSync(path.join(ROOT, p)) ? fs.readFileSync(path.join(ROOT, p), "utf8") : null) };
+    problems = [...bad, ...stateProblems(rows, tree)];
+    if (!problems.length) console.log(`  ok: the ratchet holds — ${rows.length} row(s), ${rows.reduce((n, r) => n + sum(r.sourceReads), 0)} read(s) listed`);
+  }
+  if (problems.length) {
+    for (const p of problems) console.error(`  FAIL: ${p}`);
+    console.error(`\ncheck-ratchet: ${problems.length} problem(s)`);
+    process.exit(1);
+  }
+  if (diff >= 0) console.log("  ok: the change leaves the ratchet shrinking");
+}
