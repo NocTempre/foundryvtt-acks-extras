@@ -27330,6 +27330,6662 @@
         }
       }
     },
+    "ax2.prose2": {
+      "kind": "kind.prose",
+      "name": "Prose 2",
+      "cite": "AX2 p.94",
+      "pages": [
+        96
+      ],
+      "meta": {
+        "group": "Notes",
+        "title": "Section L"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 96,
+          "box": {
+            "x0": 300.84,
+            "x1": 590,
+            "y0": 90.19979999999998,
+            "y1": 99.19979999999998
+          },
+          "hash": "9qyaui",
+          "fixes": {
+            "joinSpace": [
+              0
+            ]
+          },
+          "caps": true
+        },
+        "description": {
+          "op": "text",
+          "page": 96,
+          "paras": [
+            {
+              "box": {
+                "x0": 286,
+                "x1": 590,
+                "y0": 92.19979999999998,
+                "y1": 224.19979999999998
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax2.locL1": {
+      "kind": "kind.location",
+      "name": "Location L1",
+      "cite": "AX2 p.94",
+      "pages": [
+        96
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 96,
+          "box": {
+            "x0": 300.84,
+            "x1": 590,
+            "y0": 234.39980000000003,
+            "y1": 267.3998
+          },
+          "number": "L1.",
+          "fixes": {
+            "joinSpace": [
+              0
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 96,
+          "paras": [
+            {
+              "box": {
+                "x0": 286,
+                "x1": 590,
+                "y0": 286.8998,
+                "y1": 376.8998
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  5,
+                  6,
+                  8,
+                  9,
+                  11
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 286,
+                "x1": 590,
+                "y0": 396.3998,
+                "y1": 486.3998
+              },
+              "section": "trap",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  10,
+                  12,
+                  13,
+                  14,
+                  15,
+                  16
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax2.locL2": {
+      "kind": "kind.location",
+      "name": "Location L2",
+      "cite": "AX2 p.94",
+      "pages": [
+        96,
+        97
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 96,
+          "box": {
+            "x0": 300.84,
+            "x1": 590,
+            "y0": 496.5998,
+            "y1": 529.5998
+          },
+          "number": "L2.",
+          "fixes": {
+            "joinSpace": [
+              0
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 96,
+          "paras": [
+            {
+              "box": {
+                "x0": 286,
+                "x1": 590,
+                "y0": 549.0998,
+                "y1": 639.0998999999999
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  3,
+                  4,
+                  5,
+                  8,
+                  9
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 286,
+                "x1": 590,
+                "y0": 658.5998999999999,
+                "y1": 664.5998999999999
+              },
+              "section": "trap",
+              "fixes": {
+                "joinSpace": [
+                  0
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax2.locL3": {
+      "kind": "kind.location",
+      "name": "Location L3",
+      "cite": "AX2 p.95",
+      "pages": [
+        97
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 97,
+          "box": {
+            "x0": 322.24,
+            "x1": 590,
+            "y0": 67.59990000000005,
+            "y1": 100.59990000000005
+          },
+          "number": "L3.",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 97,
+          "paras": [
+            {
+              "box": {
+                "x0": 316,
+                "x1": 590,
+                "y0": 120.09990000000005,
+                "y1": 238.09990000000005
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 316,
+                "x1": 590,
+                "y0": 257.59990000000005,
+                "y1": 323.5999
+              },
+              "section": "monster",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  7,
+                  8,
+                  9
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 316,
+                "x1": 590,
+                "y0": 337.5999,
+                "y1": 371.5999
+              },
+              "section": "monster",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 316,
+                "x1": 590,
+                "y0": 386.5999,
+                "y1": 530.5998999999999
+              },
+              "section": "trap",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  10,
+                  11,
+                  12,
+                  13,
+                  14,
+                  15,
+                  17,
+                  18,
+                  19,
+                  20,
+                  21,
+                  22
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "creatures.0": {
+          "op": "value",
+          "page": 97,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 341.2399,
+            "x1": 345.2399,
+            "y0": 338.0999,
+            "y1": 343.0999
+          }
+        },
+        "occupants.0.name": {
+          "op": "value",
+          "page": 97,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 341.2399,
+            "x1": 345.2399,
+            "y0": 338.0999,
+            "y1": 343.0999
+          }
+        },
+        "occupants.0.count": {
+          "op": "value",
+          "page": 97,
+          "pattern": "countParen",
+          "stripColon": true,
+          "box": {
+            "x0": 341.2399,
+            "x1": 345.2399,
+            "y0": 338.0999,
+            "y1": 343.0999
+          }
+        },
+        "occupants.0.stats": {
+          "op": "value",
+          "page": 97,
+          "pattern": "statline",
+          "box": {
+            "x0": 340.2399,
+            "x1": 580.2806000000002,
+            "y0": 336.5999,
+            "y1": 372.5999
+          },
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2
+            ],
+            "drop": [
+              0
+            ]
+          }
+        }
+      }
+    },
+    "ax2.locL4": {
+      "kind": "kind.location",
+      "name": "Location L4",
+      "cite": "AX2 p.95",
+      "pages": [
+        97,
+        98,
+        99
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 97,
+          "box": {
+            "x0": 322.24,
+            "x1": 590,
+            "y0": 540.7999,
+            "y1": 573.7999
+          },
+          "number": "L4.",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 97,
+          "paras": [
+            {
+              "box": {
+                "x0": 316,
+                "x1": 590,
+                "y0": 593.2999,
+                "y1": 655.2999
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  3,
+                  4,
+                  5
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 316,
+                "x1": 590,
+                "y0": 674.7999,
+                "y1": 740.7999
+              },
+              "section": "trick",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 46,
+                "x1": 315,
+                "y0": 76.2699,
+                "y1": 250.2699
+              },
+              "page": 99,
+              "section": "trick",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  9,
+                  10,
+                  12,
+                  13,
+                  14,
+                  15,
+                  16,
+                  18,
+                  19,
+                  20,
+                  22,
+                  23,
+                  24,
+                  25,
+                  26,
+                  28,
+                  29
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax2.locL5": {
+      "kind": "kind.location",
+      "name": "Location L5",
+      "cite": "AX2 p.97",
+      "pages": [
+        99
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 99,
+          "box": {
+            "x0": 52.9096,
+            "x1": 315,
+            "y0": 260.46990000000005,
+            "y1": 293.4699
+          },
+          "number": "L5.",
+          "fixes": {
+            "joinSpace": [
+              0
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 99,
+          "paras": [
+            {
+              "box": {
+                "x0": 46,
+                "x1": 315,
+                "y0": 312.9699,
+                "y1": 402.9699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  2,
+                  3,
+                  8,
+                  11,
+                  12,
+                  14,
+                  15
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 46,
+                "x1": 315,
+                "y0": 422.4699,
+                "y1": 561.4699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  3,
+                  5,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12,
+                  13,
+                  15,
+                  16,
+                  17,
+                  18,
+                  19
+                ]
+              }
+            }
+          ]
+        },
+        "creatures.0": {
+          "op": "value",
+          "page": 99,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 71.9095,
+            "x1": 75.9095,
+            "y0": 454.9699,
+            "y1": 459.9699
+          }
+        },
+        "occupants.0.name": {
+          "op": "value",
+          "page": 99,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 71.9095,
+            "x1": 75.9095,
+            "y0": 454.9699,
+            "y1": 459.9699
+          }
+        },
+        "occupants.0.count": {
+          "op": "value",
+          "page": 99,
+          "pattern": "countParen",
+          "stripColon": true,
+          "box": {
+            "x0": 71.9095,
+            "x1": 75.9095,
+            "y0": 454.9699,
+            "y1": 459.9699
+          }
+        },
+        "occupants.0.stats": {
+          "op": "value",
+          "page": 99,
+          "pattern": "statline",
+          "box": {
+            "x0": 70.9095,
+            "x1": 310.95359999999994,
+            "y0": 453.4699,
+            "y1": 475.4699
+          },
+          "fixes": {
+            "joinSpace": [
+              0,
+              1
+            ],
+            "drop": [
+              0
+            ]
+          }
+        }
+      }
+    },
+    "ax2.locL6": {
+      "kind": "kind.location",
+      "name": "Location L6",
+      "cite": "AX2 p.97",
+      "pages": [
+        99
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 99,
+          "box": {
+            "x0": 52.9095,
+            "x1": 315,
+            "y0": 571.6699,
+            "y1": 590.6699
+          },
+          "number": "L6.",
+          "fixes": {
+            "joinSpace": [
+              0
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 99,
+          "paras": [
+            {
+              "box": {
+                "x0": 46,
+                "x1": 315,
+                "y0": 610.1699,
+                "y1": 658.1699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  3,
+                  4
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 46,
+                "x1": 315,
+                "y0": 677.6699,
+                "y1": 707.6699
+              },
+              "section": "graves",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax2.locL7": {
+      "kind": "kind.location",
+      "name": "Location L7",
+      "cite": "AX2 p.97",
+      "pages": [
+        99
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 99,
+          "box": {
+            "x0": 322.9095,
+            "x1": 590,
+            "y0": 67.59990000000005,
+            "y1": 100.59990000000005
+          },
+          "number": "L7.",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 99,
+          "paras": [
+            {
+              "box": {
+                "x0": 316,
+                "x1": 590,
+                "y0": 120.09990000000005,
+                "y1": 168.09990000000005
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  6
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 316,
+                "x1": 590,
+                "y0": 187.59990000000005,
+                "y1": 217.59990000000005
+              },
+              "section": "graves",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax2.locL8": {
+      "kind": "kind.location",
+      "name": "Location L8",
+      "cite": "AX2 p.97",
+      "pages": [
+        99
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 99,
+          "box": {
+            "x0": 322.9095,
+            "x1": 590,
+            "y0": 227.79989999999998,
+            "y1": 260.7999
+          },
+          "number": "L8.",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 99,
+          "paras": [
+            {
+              "box": {
+                "x0": 316,
+                "x1": 590,
+                "y0": 280.2999,
+                "y1": 328.2999
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  3,
+                  5,
+                  7,
+                  9
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax2.locL9": {
+      "kind": "kind.location",
+      "name": "Location L9",
+      "cite": "AX2 p.97",
+      "pages": [
+        99
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 99,
+          "box": {
+            "x0": 322.9096,
+            "x1": 590,
+            "y0": 345.9998,
+            "y1": 378.9998
+          },
+          "number": "L9.",
+          "fixes": {
+            "joinSpace": [
+              0
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 99,
+          "paras": [
+            {
+              "box": {
+                "x0": 316,
+                "x1": 590,
+                "y0": 398.4998,
+                "y1": 488.4998
+              },
+              "fixes": {
+                "joinSpace": [
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  8,
+                  9
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 316,
+                "x1": 590,
+                "y0": 507.9998,
+                "y1": 537.9998
+              },
+              "section": "graves",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax2.locL10": {
+      "kind": "kind.location",
+      "name": "Location L10",
+      "cite": "AX2 p.97",
+      "pages": [
+        99,
+        100
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 99,
+          "box": {
+            "x0": 322.9096,
+            "x1": 590,
+            "y0": 548.1999000000001,
+            "y1": 581.1999000000001
+          },
+          "number": "L10.",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 99,
+          "paras": [
+            {
+              "box": {
+                "x0": 316,
+                "x1": 590,
+                "y0": 600.6998,
+                "y1": 648.6998
+              },
+              "fixes": {
+                "joinSpace": [
+                  2,
+                  3,
+                  4
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 316,
+                "x1": 590,
+                "y0": 668.1998,
+                "y1": 698.1998
+              },
+              "section": "graves",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax2.locL11": {
+      "kind": "kind.location",
+      "name": "Location L11",
+      "cite": "AX2 p.98",
+      "pages": [
+        100
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 100,
+          "box": {
+            "x0": 29.4,
+            "x1": 285,
+            "y0": 67.59990000000005,
+            "y1": 86.59990000000005
+          },
+          "number": "L11.",
+          "fixes": {
+            "joinSpace": [
+              0
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 100,
+          "paras": [
+            {
+              "box": {
+                "x0": 16,
+                "x1": 285,
+                "y0": 106.09990000000005,
+                "y1": 196.09990000000005
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 16,
+                "x1": 285,
+                "y0": 215.59990000000005,
+                "y1": 269.59990000000005
+              },
+              "section": "graves",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax2.locL12": {
+      "kind": "kind.location",
+      "name": "Location L12",
+      "cite": "AX2 p.98",
+      "pages": [
+        100
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 100,
+          "box": {
+            "x0": 29.4,
+            "x1": 291,
+            "y0": 279.7999,
+            "y1": 312.7999
+          },
+          "number": "L12.",
+          "fixes": {
+            "joinSpace": [
+              0
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 100,
+          "paras": [
+            {
+              "box": {
+                "x0": 16,
+                "x1": 291,
+                "y0": 332.2999,
+                "y1": 394.2999
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 16,
+                "x1": 291,
+                "y0": 413.7999,
+                "y1": 477.7999
+              },
+              "section": "monster",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  3,
+                  4,
+                  5,
+                  7,
+                  8,
+                  9
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "creatures.0": {
+          "op": "value",
+          "page": 100,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 48.4,
+            "x1": 52.4,
+            "y0": 458.2999,
+            "y1": 463.2999
+          }
+        },
+        "occupants.0.name": {
+          "op": "value",
+          "page": 100,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 48.4,
+            "x1": 52.4,
+            "y0": 458.2999,
+            "y1": 463.2999
+          }
+        },
+        "occupants.0.count": {
+          "op": "value",
+          "page": 100,
+          "pattern": "countParen",
+          "stripColon": true,
+          "box": {
+            "x0": 48.4,
+            "x1": 52.4,
+            "y0": 458.2999,
+            "y1": 463.2999
+          }
+        },
+        "occupants.0.stats": {
+          "op": "value",
+          "page": 100,
+          "pattern": "statline",
+          "box": {
+            "x0": 47.4,
+            "x1": 293.1629999999999,
+            "y0": 456.7999,
+            "y1": 478.7999
+          },
+          "fixes": {
+            "joinSpace": [
+              0,
+              1
+            ],
+            "drop": [
+              0
+            ]
+          }
+        }
+      }
+    },
+    "ax2.locL13": {
+      "kind": "kind.location",
+      "name": "Location L13",
+      "cite": "AX2 p.98",
+      "pages": [
+        100
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 100,
+          "box": {
+            "x0": 29.4,
+            "x1": 285.9240000000002,
+            "y0": 490.9998,
+            "y1": 523.9998
+          },
+          "number": "L13.",
+          "fixes": {
+            "joinSpace": [
+              0
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 100,
+          "paras": [
+            {
+              "box": {
+                "x0": 16,
+                "x1": 285,
+                "y0": 543.4998,
+                "y1": 591.4999
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  4,
+                  5
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 16,
+                "x1": 285,
+                "y0": 610.9999,
+                "y1": 719.9999
+              },
+              "section": "monster",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 286,
+                "x1": 590,
+                "y0": 76.2699,
+                "y1": 136.2699
+              },
+              "section": "monster",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  5,
+                  6
+                ]
+              }
+            }
+          ]
+        },
+        "creatures.0": {
+          "op": "value",
+          "page": 100,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 48.4,
+            "x1": 52.4,
+            "y0": 655.4999,
+            "y1": 660.4999
+          }
+        },
+        "occupants.0.name": {
+          "op": "value",
+          "page": 100,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 48.4,
+            "x1": 52.4,
+            "y0": 655.4999,
+            "y1": 660.4999
+          }
+        },
+        "occupants.0.count": {
+          "op": "value",
+          "page": 100,
+          "pattern": "countParen",
+          "stripColon": true,
+          "box": {
+            "x0": 48.4,
+            "x1": 52.4,
+            "y0": 655.4999,
+            "y1": 660.4999
+          }
+        },
+        "occupants.0.stats": {
+          "op": "value",
+          "page": 100,
+          "pattern": "statline",
+          "box": {
+            "x0": 47.4,
+            "x1": 293.1442,
+            "y0": 653.9999,
+            "y1": 675.9999
+          },
+          "fixes": {
+            "joinSpace": [
+              0,
+              1
+            ],
+            "drop": [
+              0
+            ]
+          }
+        }
+      }
+    },
+    "ax2.locL14": {
+      "kind": "kind.location",
+      "name": "Location L14",
+      "cite": "AX2 p.98",
+      "pages": [
+        100
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 100,
+          "box": {
+            "x0": 299.4,
+            "x1": 590,
+            "y0": 146.46990000000005,
+            "y1": 179.46990000000005
+          },
+          "number": "L14.",
+          "fixes": {
+            "joinSpace": [
+              0
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 100,
+          "paras": [
+            {
+              "box": {
+                "x0": 292,
+                "x1": 590,
+                "y0": 198.96990000000005,
+                "y1": 288.9699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 292,
+                "x1": 590,
+                "y0": 308.4699,
+                "y1": 429.4699
+              },
+              "section": "monster",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "creatures.0": {
+          "op": "value",
+          "page": 100,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 318.4,
+            "x1": 322.4,
+            "y0": 340.9699,
+            "y1": 345.9699
+          }
+        },
+        "occupants.0.name": {
+          "op": "value",
+          "page": 100,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 318.4,
+            "x1": 322.4,
+            "y0": 340.9699,
+            "y1": 345.9699
+          }
+        },
+        "occupants.0.count": {
+          "op": "value",
+          "page": 100,
+          "pattern": "countParen",
+          "stripColon": true,
+          "box": {
+            "x0": 318.4,
+            "x1": 322.4,
+            "y0": 340.9699,
+            "y1": 345.9699
+          }
+        },
+        "occupants.0.stats": {
+          "op": "value",
+          "page": 100,
+          "pattern": "statline",
+          "box": {
+            "x0": 317.4,
+            "x1": 557.444,
+            "y0": 339.4699,
+            "y1": 361.4699
+          },
+          "fixes": {
+            "joinSpace": [
+              0,
+              1
+            ],
+            "drop": [
+              0
+            ]
+          }
+        }
+      }
+    },
+    "ax2.locL15": {
+      "kind": "kind.location",
+      "name": "Location L15",
+      "cite": "AX2 p.98",
+      "pages": [
+        100,
+        101
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 100,
+          "box": {
+            "x0": 299.4,
+            "x1": 590,
+            "y0": 439.6699,
+            "y1": 472.6699
+          },
+          "number": "L15.",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 100,
+          "paras": [
+            {
+              "box": {
+                "x0": 286,
+                "x1": 590,
+                "y0": 492.1699,
+                "y1": 568.1699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12,
+                  13,
+                  14,
+                  15
+                ],
+                "mergeHyphen": [
+                  6
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 286,
+                "x1": 590,
+                "y0": 587.6699,
+                "y1": 708.6699
+              },
+              "section": "monster",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "creatures.0": {
+          "op": "value",
+          "page": 100,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 318.4,
+            "x1": 322.4,
+            "y0": 620.1699,
+            "y1": 625.1699
+          }
+        },
+        "occupants.0.name": {
+          "op": "value",
+          "page": 100,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 318.4,
+            "x1": 322.4,
+            "y0": 620.1699,
+            "y1": 625.1699
+          }
+        },
+        "occupants.0.count": {
+          "op": "value",
+          "page": 100,
+          "pattern": "countParen",
+          "stripColon": true,
+          "box": {
+            "x0": 318.4,
+            "x1": 322.4,
+            "y0": 620.1699,
+            "y1": 625.1699
+          }
+        },
+        "occupants.0.stats": {
+          "op": "value",
+          "page": 100,
+          "pattern": "statline",
+          "box": {
+            "x0": 317.4,
+            "x1": 557.444,
+            "y0": 618.6699,
+            "y1": 640.6699
+          },
+          "fixes": {
+            "joinSpace": [
+              0,
+              1
+            ],
+            "drop": [
+              0
+            ]
+          }
+        }
+      }
+    },
+    "ax2.locL16": {
+      "kind": "kind.location",
+      "name": "Location L16",
+      "cite": "AX2 p.99",
+      "pages": [
+        101
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 101,
+          "box": {
+            "x0": 53.16,
+            "x1": 315,
+            "y0": 67.59990000000005,
+            "y1": 86.59990000000005
+          },
+          "number": "L16.",
+          "fixes": {
+            "joinSpace": [
+              0
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 101,
+          "paras": [
+            {
+              "box": {
+                "x0": 46,
+                "x1": 315,
+                "y0": 106.09990000000005,
+                "y1": 168.09990000000005
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  5
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 46,
+                "x1": 315,
+                "y0": 187.59990000000005,
+                "y1": 322.5999
+              },
+              "section": "monster",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "creatures.0": {
+          "op": "value",
+          "page": 101,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 72.16,
+            "x1": 76.16,
+            "y0": 220.09990000000005,
+            "y1": 225.09990000000005
+          }
+        },
+        "occupants.0.name": {
+          "op": "value",
+          "page": 101,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 72.16,
+            "x1": 76.16,
+            "y0": 220.09990000000005,
+            "y1": 225.09990000000005
+          }
+        },
+        "occupants.0.count": {
+          "op": "value",
+          "page": 101,
+          "pattern": "countParen",
+          "stripColon": true,
+          "box": {
+            "x0": 72.16,
+            "x1": 76.16,
+            "y0": 220.09990000000005,
+            "y1": 225.09990000000005
+          }
+        },
+        "occupants.0.stats": {
+          "op": "value",
+          "page": 101,
+          "pattern": "statline",
+          "box": {
+            "x0": 71.16,
+            "x1": 316.22220000000004,
+            "y0": 218.59990000000005,
+            "y1": 254.59990000000005
+          },
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2
+            ],
+            "drop": [
+              0
+            ]
+          }
+        }
+      }
+    },
+    "ax2.locL17": {
+      "kind": "kind.location",
+      "name": "Location L17",
+      "cite": "AX2 p.99",
+      "pages": [
+        101
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 101,
+          "box": {
+            "x0": 53.16,
+            "x1": 315,
+            "y0": 332.7999,
+            "y1": 351.7999
+          },
+          "number": "L17.",
+          "fixes": {
+            "joinSpace": [
+              0
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 101,
+          "paras": [
+            {
+              "box": {
+                "x0": 46,
+                "x1": 315,
+                "y0": 371.2999,
+                "y1": 461.2999
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 46,
+                "x1": 315,
+                "y0": 480.7999,
+                "y1": 558.7999
+              },
+              "section": "graves",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  6,
+                  7,
+                  8
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax2.locL18": {
+      "kind": "kind.location",
+      "name": "Location L18",
+      "cite": "AX2 p.99",
+      "pages": [
+        101
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 101,
+          "box": {
+            "x0": 53.16,
+            "x1": 315,
+            "y0": 568.9998,
+            "y1": 601.9999
+          },
+          "number": "L18.",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 101,
+          "paras": [
+            {
+              "box": {
+                "x0": 46,
+                "x1": 315,
+                "y0": 621.4999,
+                "y1": 725.4999
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 316,
+                "x1": 590,
+                "y0": 76.2699,
+                "y1": 226.2699
+              },
+              "section": "lore",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  10,
+                  11,
+                  12,
+                  13,
+                  14,
+                  15,
+                  17,
+                  18,
+                  20,
+                  21
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 316,
+                "x1": 590,
+                "y0": 240.2699,
+                "y1": 274.2699
+              },
+              "section": "lore",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2
+                ]
+              }
+            }
+          ]
+        },
+        "creatures.0": {
+          "op": "value",
+          "page": 101,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 342.16,
+            "x1": 346.16,
+            "y0": 240.7699,
+            "y1": 245.7699
+          }
+        },
+        "occupants.0.name": {
+          "op": "value",
+          "page": 101,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 342.16,
+            "x1": 346.16,
+            "y0": 240.7699,
+            "y1": 245.7699
+          }
+        },
+        "occupants.0.count": {
+          "op": "value",
+          "page": 101,
+          "pattern": "countParen",
+          "stripColon": true,
+          "box": {
+            "x0": 342.16,
+            "x1": 346.16,
+            "y0": 240.7699,
+            "y1": 245.7699
+          }
+        },
+        "occupants.0.stats": {
+          "op": "value",
+          "page": 101,
+          "pattern": "statline",
+          "box": {
+            "x0": 341.16,
+            "x1": 581.1722999999998,
+            "y0": 239.2699,
+            "y1": 275.2699
+          },
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2
+            ],
+            "drop": [
+              0
+            ]
+          }
+        }
+      }
+    },
+    "ax2.locL19": {
+      "kind": "kind.location",
+      "name": "Location L19",
+      "cite": "AX2 p.99",
+      "pages": [
+        101
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 101,
+          "box": {
+            "x0": 323.16,
+            "x1": 590,
+            "y0": 287.4699,
+            "y1": 306.4699
+          },
+          "number": "L19.",
+          "fixes": {
+            "joinSpace": [
+              0
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 101,
+          "paras": [
+            {
+              "box": {
+                "x0": 316,
+                "x1": 590,
+                "y0": 325.9699,
+                "y1": 415.9699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  2,
+                  3,
+                  4,
+                  5,
+                  7,
+                  8,
+                  9,
+                  11
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 316,
+                "x1": 590,
+                "y0": 435.4699,
+                "y1": 477.4699
+              },
+              "section": "noise",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  4,
+                  7
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax2.locL20": {
+      "kind": "kind.location",
+      "name": "Location L20",
+      "cite": "AX2 p.99",
+      "pages": [
+        101,
+        102
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 101,
+          "box": {
+            "x0": 323.16,
+            "x1": 590,
+            "y0": 487.6699,
+            "y1": 520.6699
+          },
+          "number": "L20.",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 101,
+          "paras": [
+            {
+              "box": {
+                "x0": 316,
+                "x1": 590,
+                "y0": 540.1699,
+                "y1": 616.1699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  6
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 316,
+                "x1": 590,
+                "y0": 635.6699,
+                "y1": 725.6699
+              },
+              "section": "monster",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 26,
+                "x1": 295,
+                "y0": 76.2699,
+                "y1": 244.2699
+              },
+              "page": 102,
+              "section": "trick",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  9,
+                  10,
+                  11,
+                  13,
+                  14,
+                  15,
+                  16,
+                  18,
+                  19,
+                  20,
+                  21,
+                  22,
+                  23,
+                  24,
+                  25,
+                  26,
+                  27,
+                  28,
+                  29,
+                  30,
+                  31,
+                  32,
+                  33,
+                  34,
+                  35
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "creatures.0": {
+          "op": "value",
+          "page": 101,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 342.16,
+            "x1": 346.16,
+            "y0": 692.1699,
+            "y1": 697.1699
+          }
+        },
+        "occupants.0.name": {
+          "op": "value",
+          "page": 101,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 342.16,
+            "x1": 346.16,
+            "y0": 692.1699,
+            "y1": 697.1699
+          }
+        },
+        "occupants.0.count": {
+          "op": "value",
+          "page": 101,
+          "pattern": "countParen",
+          "stripColon": true,
+          "box": {
+            "x0": 342.16,
+            "x1": 346.16,
+            "y0": 692.1699,
+            "y1": 697.1699
+          }
+        },
+        "occupants.0.stats": {
+          "op": "value",
+          "page": 101,
+          "pattern": "statline",
+          "box": {
+            "x0": 341.16,
+            "x1": 581.1855,
+            "y0": 690.6699,
+            "y1": 726.6699
+          },
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2
+            ],
+            "drop": [
+              0
+            ]
+          }
+        }
+      }
+    },
+    "ax2.locM1": {
+      "kind": "kind.location",
+      "name": "Location M1",
+      "cite": "AX2 p.100",
+      "pages": [
+        102,
+        103
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 102,
+          "box": {
+            "x0": 304.7452,
+            "x1": 590,
+            "y0": 90.39980000000003,
+            "y1": 123.39980000000003
+          },
+          "number": "M1.",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 102,
+          "paras": [
+            {
+              "box": {
+                "x0": 296,
+                "x1": 590,
+                "y0": 142.89980000000003,
+                "y1": 218.89980000000003
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  3,
+                  4,
+                  5,
+                  8
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 296,
+                "x1": 590,
+                "y0": 238.39980000000003,
+                "y1": 352.3998
+              },
+              "section": "monster",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  8,
+                  9,
+                  10,
+                  11,
+                  13,
+                  16,
+                  17,
+                  18,
+                  19
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax2.locM2": {
+      "kind": "kind.location",
+      "name": "Location M2",
+      "cite": "AX2 p.101",
+      "pages": [
+        103
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 103,
+          "box": {
+            "x0": 51.72,
+            "x1": 305,
+            "y0": 67.59990000000005,
+            "y1": 100.59990000000005
+          },
+          "number": "M2.",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 103,
+          "paras": [
+            {
+              "box": {
+                "x0": 36,
+                "x1": 305,
+                "y0": 120.09990000000005,
+                "y1": 210.09990000000005
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  3,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12,
+                  13
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 36,
+                "x1": 305,
+                "y0": 229.59990000000005,
+                "y1": 343.5999
+              },
+              "section": "monster",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12,
+                  13,
+                  14,
+                  15,
+                  17,
+                  18,
+                  19,
+                  20,
+                  21
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 36,
+                "x1": 305,
+                "y0": 357.5999,
+                "y1": 391.5999
+              },
+              "section": "monster",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 36,
+                "x1": 305,
+                "y0": 406.5999,
+                "y1": 460.5999
+              },
+              "section": "loot",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "creatures.0": {
+          "op": "value",
+          "page": 103,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 70.72,
+            "x1": 74.72,
+            "y0": 358.0999,
+            "y1": 363.0999
+          }
+        },
+        "occupants.0.name": {
+          "op": "value",
+          "page": 103,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 70.72,
+            "x1": 74.72,
+            "y0": 358.0999,
+            "y1": 363.0999
+          }
+        },
+        "occupants.0.count": {
+          "op": "value",
+          "page": 103,
+          "pattern": "countParen",
+          "stripColon": true,
+          "box": {
+            "x0": 70.72,
+            "x1": 74.72,
+            "y0": 358.0999,
+            "y1": 363.0999
+          }
+        },
+        "occupants.0.stats": {
+          "op": "value",
+          "page": 103,
+          "pattern": "statline",
+          "box": {
+            "x0": 69.72,
+            "x1": 309.69690000000014,
+            "y0": 356.5999,
+            "y1": 392.5999
+          },
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2
+            ],
+            "drop": [
+              0
+            ]
+          }
+        }
+      }
+    },
+    "ax2.locM3": {
+      "kind": "kind.location",
+      "name": "Location M3",
+      "cite": "AX2 p.101",
+      "pages": [
+        103
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 103,
+          "box": {
+            "x0": 51.72,
+            "x1": 305,
+            "y0": 470.7999,
+            "y1": 503.7999
+          },
+          "number": "M3.",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 103,
+          "paras": [
+            {
+              "box": {
+                "x0": 36,
+                "x1": 305,
+                "y0": 523.2999,
+                "y1": 571.2999
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  4
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 36,
+                "x1": 305,
+                "y0": 590.7999,
+                "y1": 632.7999
+              },
+              "section": "graves",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax2.locM4": {
+      "kind": "kind.location",
+      "name": "Location M4",
+      "cite": "AX2 p.101",
+      "pages": [
+        103
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 103,
+          "box": {
+            "x0": 321.72,
+            "x1": 590,
+            "y0": 67.59990000000005,
+            "y1": 100.59990000000005
+          },
+          "number": "M4.",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 103,
+          "paras": [
+            {
+              "box": {
+                "x0": 306,
+                "x1": 590,
+                "y0": 120.09990000000005,
+                "y1": 182.09990000000005
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  3,
+                  5,
+                  6
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 306,
+                "x1": 590,
+                "y0": 201.59990000000005,
+                "y1": 243.59990000000005
+              },
+              "section": "graves",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax2.locM5": {
+      "kind": "kind.location",
+      "name": "Location M5",
+      "cite": "AX2 p.101",
+      "pages": [
+        103
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 103,
+          "box": {
+            "x0": 321.72,
+            "x1": 590,
+            "y0": 253.79989999999998,
+            "y1": 286.7999
+          },
+          "number": "M5.",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 103,
+          "paras": [
+            {
+              "box": {
+                "x0": 306,
+                "x1": 590,
+                "y0": 306.2999,
+                "y1": 382.2999
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 306,
+                "x1": 590,
+                "y0": 401.7999,
+                "y1": 584.7999
+              },
+              "section": "monster",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  11,
+                  12,
+                  13,
+                  14,
+                  15,
+                  16,
+                  17,
+                  18,
+                  19,
+                  20,
+                  21,
+                  22,
+                  23,
+                  24,
+                  25,
+                  26
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "creatures.0": {
+          "op": "value",
+          "page": 103,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 340.72,
+            "x1": 344.72,
+            "y0": 482.2999,
+            "y1": 487.2999
+          }
+        },
+        "occupants.0.name": {
+          "op": "value",
+          "page": 103,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 340.72,
+            "x1": 344.72,
+            "y0": 482.2999,
+            "y1": 487.2999
+          }
+        },
+        "occupants.0.count": {
+          "op": "value",
+          "page": 103,
+          "pattern": "countParen",
+          "stripColon": true,
+          "box": {
+            "x0": 340.72,
+            "x1": 344.72,
+            "y0": 482.2999,
+            "y1": 487.2999
+          }
+        },
+        "occupants.0.stats": {
+          "op": "value",
+          "page": 103,
+          "pattern": "statline",
+          "box": {
+            "x0": 339.72,
+            "x1": 579.6970000000005,
+            "y0": 480.7999,
+            "y1": 516.7999
+          },
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2
+            ],
+            "drop": [
+              0
+            ]
+          }
+        }
+      }
+    },
+    "ax2.locM6": {
+      "kind": "kind.location",
+      "name": "Location M6",
+      "cite": "AX2 p.101",
+      "pages": [
+        103,
+        104
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 103,
+          "box": {
+            "x0": 321.72,
+            "x1": 590,
+            "y0": 594.9999,
+            "y1": 627.9999
+          },
+          "number": "M6.",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 103,
+          "paras": [
+            {
+              "box": {
+                "x0": 306,
+                "x1": 590,
+                "y0": 647.4999,
+                "y1": 737.4999
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  2,
+                  3,
+                  4,
+                  6,
+                  7,
+                  8,
+                  10,
+                  11
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 16,
+                "x1": 285,
+                "y0": 76.2699,
+                "y1": 118.2699
+              },
+              "page": 104,
+              "section": "graves",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax2.locM7": {
+      "kind": "kind.location",
+      "name": "Location M7",
+      "cite": "AX2 p.102",
+      "pages": [
+        104
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 104,
+          "box": {
+            "x0": 30.840000000000003,
+            "x1": 287.5896,
+            "y0": 128.46990000000005,
+            "y1": 161.46990000000005
+          },
+          "number": "M7.",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 104,
+          "paras": [
+            {
+              "box": {
+                "x0": 16,
+                "x1": 285,
+                "y0": 180.96990000000005,
+                "y1": 256.96990000000005
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  5,
+                  6
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 16,
+                "x1": 285,
+                "y0": 276.46990000000005,
+                "y1": 318.4699
+              },
+              "section": "graves",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax2.locM8": {
+      "kind": "kind.location",
+      "name": "Location M8",
+      "cite": "AX2 p.102",
+      "pages": [
+        104
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 104,
+          "box": {
+            "x0": 30.840000000000003,
+            "x1": 285,
+            "y0": 326.6699,
+            "y1": 361.6699
+          },
+          "number": "M8.",
+          "fixes": {
+            "joinSpace": [
+              0
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 104,
+          "paras": [
+            {
+              "box": {
+                "x0": 16,
+                "x1": 285,
+                "y0": 381.1699,
+                "y1": 513.1699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  2,
+                  4,
+                  5,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "mergeHyphen": [
+                  3
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 16,
+                "x1": 285,
+                "y0": 532.6699,
+                "y1": 745.6699
+              },
+              "section": "monster",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12,
+                  13,
+                  14,
+                  15,
+                  16,
+                  19,
+                  20,
+                  21,
+                  22,
+                  23,
+                  24
+                ],
+                "mergeHyphen": [
+                  18
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 286,
+                "x1": 590,
+                "y0": 76.2699,
+                "y1": 118.2699
+              },
+              "section": "lore",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "creatures.0": {
+          "op": "value",
+          "page": 104,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 49.84,
+            "x1": 53.84,
+            "y0": 625.1699,
+            "y1": 630.1699
+          }
+        },
+        "occupants.0.name": {
+          "op": "value",
+          "page": 104,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 49.84,
+            "x1": 53.84,
+            "y0": 625.1699,
+            "y1": 630.1699
+          }
+        },
+        "occupants.0.count": {
+          "op": "value",
+          "page": 104,
+          "pattern": "countParen",
+          "stripColon": true,
+          "box": {
+            "x0": 49.84,
+            "x1": 53.84,
+            "y0": 625.1699,
+            "y1": 630.1699
+          }
+        },
+        "occupants.0.stats": {
+          "op": "value",
+          "page": 104,
+          "pattern": "statline",
+          "box": {
+            "x0": 48.84,
+            "x1": 288.86,
+            "y0": 623.6699,
+            "y1": 701.6699
+          },
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ],
+            "mergeHyphen": [
+              6
+            ],
+            "drop": [
+              0
+            ]
+          }
+        }
+      }
+    },
+    "ax2.locM9": {
+      "kind": "kind.location",
+      "name": "Location M9",
+      "cite": "AX2 p.102",
+      "pages": [
+        104
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 104,
+          "box": {
+            "x0": 300.84,
+            "x1": 590,
+            "y0": 128.46990000000005,
+            "y1": 161.46990000000005
+          },
+          "number": "M9.",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 104,
+          "paras": [
+            {
+              "box": {
+                "x0": 286,
+                "x1": 590,
+                "y0": 180.96990000000005,
+                "y1": 228.96990000000005
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 286,
+                "x1": 590,
+                "y0": 248.46990000000005,
+                "y1": 302.4699
+              },
+              "section": "loot",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  9,
+                  10
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax2.locM10": {
+      "kind": "kind.location",
+      "name": "Location M10",
+      "cite": "AX2 p.102",
+      "pages": [
+        104,
+        105
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 104,
+          "box": {
+            "x0": 300.84,
+            "x1": 590,
+            "y0": 312.6699,
+            "y1": 345.6699
+          },
+          "number": "M10.",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 104,
+          "paras": [
+            {
+              "box": {
+                "x0": 286,
+                "x1": 590,
+                "y0": 365.1699,
+                "y1": 525.1699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  4,
+                  5,
+                  11,
+                  14,
+                  15,
+                  16,
+                  17,
+                  18
+                ],
+                "mergeHyphen": [
+                  8
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 286,
+                "x1": 590,
+                "y0": 544.6699,
+                "y1": 736.6699
+              },
+              "section": "lore",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  11,
+                  12,
+                  13,
+                  14,
+                  15,
+                  16,
+                  17,
+                  18
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 36,
+                "x1": 305,
+                "y0": 76.2699,
+                "y1": 514.2699
+              },
+              "page": 105,
+              "section": "lore",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12,
+                  13,
+                  14,
+                  15,
+                  16,
+                  17,
+                  18,
+                  19,
+                  20,
+                  21,
+                  22,
+                  23,
+                  24,
+                  25,
+                  26,
+                  27,
+                  28,
+                  29,
+                  30,
+                  31,
+                  32,
+                  33,
+                  34,
+                  35,
+                  36,
+                  37,
+                  38,
+                  39,
+                  40,
+                  41,
+                  42,
+                  43,
+                  44,
+                  45,
+                  46,
+                  47,
+                  48,
+                  49,
+                  50,
+                  51,
+                  53,
+                  54,
+                  55
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax2.locM11": {
+      "kind": "kind.location",
+      "name": "Location M11",
+      "cite": "AX2 p.103",
+      "pages": [
+        105
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 105,
+          "box": {
+            "x0": 51.72,
+            "x1": 305,
+            "y0": 524.4699,
+            "y1": 543.4699
+          },
+          "number": "M11.",
+          "fixes": {
+            "joinSpace": [
+              0
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 105,
+          "paras": [
+            {
+              "box": {
+                "x0": 36,
+                "x1": 305,
+                "y0": 562.9699,
+                "y1": 652.9699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 36,
+                "x1": 305,
+                "y0": 672.4699,
+                "y1": 726.4699
+              },
+              "section": "monster",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 306,
+                "x1": 590,
+                "y0": 76.2699,
+                "y1": 142.2699
+              },
+              "section": "monster",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 306,
+                "x1": 590,
+                "y0": 159.2699,
+                "y1": 292.2699
+              },
+              "section": "monster",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11
+                ]
+              }
+            }
+          ]
+        },
+        "creatures.0": {
+          "op": "value",
+          "page": 105,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 340.72,
+            "x1": 344.72,
+            "y0": 108.7699,
+            "y1": 113.7699
+          }
+        },
+        "occupants.0.name": {
+          "op": "value",
+          "page": 105,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 340.72,
+            "x1": 344.72,
+            "y0": 108.7699,
+            "y1": 113.7699
+          }
+        },
+        "occupants.0.count": {
+          "op": "value",
+          "page": 105,
+          "pattern": "countParen",
+          "stripColon": true,
+          "box": {
+            "x0": 340.72,
+            "x1": 344.72,
+            "y0": 108.7699,
+            "y1": 113.7699
+          }
+        },
+        "occupants.0.stats": {
+          "op": "value",
+          "page": 105,
+          "pattern": "statline",
+          "box": {
+            "x0": 339.72,
+            "x1": 579.7199999999998,
+            "y0": 107.2699,
+            "y1": 143.2699
+          },
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2
+            ],
+            "drop": [
+              0
+            ]
+          }
+        },
+        "creatures.1": {
+          "op": "value",
+          "page": 105,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 340.72,
+            "x1": 344.72,
+            "y0": 159.7699,
+            "y1": 164.7699
+          }
+        },
+        "occupants.1.name": {
+          "op": "value",
+          "page": 105,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 340.72,
+            "x1": 344.72,
+            "y0": 159.7699,
+            "y1": 164.7699
+          }
+        },
+        "occupants.1.count": {
+          "op": "value",
+          "page": 105,
+          "pattern": "countParen",
+          "stripColon": true,
+          "box": {
+            "x0": 340.72,
+            "x1": 344.72,
+            "y0": 159.7699,
+            "y1": 164.7699
+          }
+        },
+        "occupants.1.stats": {
+          "op": "value",
+          "page": 105,
+          "pattern": "statline",
+          "box": {
+            "x0": 339.72,
+            "x1": 579.7289999999998,
+            "y0": 158.2699,
+            "y1": 194.2699
+          },
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2
+            ],
+            "drop": [
+              0
+            ]
+          }
+        }
+      }
+    },
+    "ax2.locM12": {
+      "kind": "kind.location",
+      "name": "Location M12",
+      "cite": "AX2 p.103",
+      "pages": [
+        105
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 105,
+          "box": {
+            "x0": 321.72,
+            "x1": 590,
+            "y0": 302.4699,
+            "y1": 335.4699
+          },
+          "number": "M12.",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 105,
+          "paras": [
+            {
+              "box": {
+                "x0": 306,
+                "x1": 590,
+                "y0": 354.9699,
+                "y1": 430.9699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 306,
+                "x1": 590,
+                "y0": 450.4699,
+                "y1": 528.4699
+              },
+              "section": "lore",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12,
+                  13,
+                  14
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax2.locM13": {
+      "kind": "kind.location",
+      "name": "Location M13",
+      "cite": "AX2 p.103",
+      "pages": [
+        105,
+        106
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 105,
+          "box": {
+            "x0": 321.72,
+            "x1": 590,
+            "y0": 538.6699,
+            "y1": 571.6699
+          },
+          "number": "M13.",
+          "fixes": {
+            "joinSpace": [
+              0
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 105,
+          "paras": [
+            {
+              "box": {
+                "x0": 306,
+                "x1": 590,
+                "y0": 591.1699,
+                "y1": 639.1699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 306,
+                "x1": 590,
+                "y0": 658.6699,
+                "y1": 724.6699
+              },
+              "section": "monster",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  11
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 16,
+                "x1": 285,
+                "y0": 76.2699,
+                "y1": 167.2699
+              },
+              "page": 106,
+              "section": "monster",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ]
+              }
+            }
+          ]
+        },
+        "creatures.0": {
+          "op": "value",
+          "page": 106,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 47.68,
+            "x1": 51.68,
+            "y0": 76.7699,
+            "y1": 81.7699
+          }
+        },
+        "occupants.0.name": {
+          "op": "value",
+          "page": 106,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 47.68,
+            "x1": 51.68,
+            "y0": 76.7699,
+            "y1": 81.7699
+          }
+        },
+        "occupants.0.count": {
+          "op": "value",
+          "page": 106,
+          "pattern": "countParen",
+          "stripColon": true,
+          "box": {
+            "x0": 47.68,
+            "x1": 51.68,
+            "y0": 76.7699,
+            "y1": 81.7699
+          }
+        },
+        "occupants.0.stats": {
+          "op": "value",
+          "page": 106,
+          "pattern": "statline",
+          "box": {
+            "x0": 46.68,
+            "x1": 286.7132999999999,
+            "y0": 75.2699,
+            "y1": 111.2699
+          },
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2
+            ],
+            "drop": [
+              0
+            ]
+          }
+        }
+      }
+    },
+    "ax2.locM14": {
+      "kind": "kind.location",
+      "name": "Location M14",
+      "cite": "AX2 p.104",
+      "pages": [
+        106
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 106,
+          "box": {
+            "x0": 28.68,
+            "x1": 285,
+            "y0": 177.46990000000005,
+            "y1": 210.46990000000005
+          },
+          "number": "M14.",
+          "fixes": {
+            "joinSpace": [
+              0
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 106,
+          "paras": [
+            {
+              "box": {
+                "x0": 16,
+                "x1": 285,
+                "y0": 229.96990000000005,
+                "y1": 291.9699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  5
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 16,
+                "x1": 285,
+                "y0": 311.4699,
+                "y1": 389.4699
+              },
+              "section": "monster",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 16,
+                "x1": 285,
+                "y0": 403.4699,
+                "y1": 437.4699
+              },
+              "section": "monster",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 16,
+                "x1": 285,
+                "y0": 452.4699,
+                "y1": 584.4699
+              },
+              "section": "loot",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "creatures.0": {
+          "op": "value",
+          "page": 106,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 47.68,
+            "x1": 51.68,
+            "y0": 403.9699,
+            "y1": 408.9699
+          }
+        },
+        "occupants.0.name": {
+          "op": "value",
+          "page": 106,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 47.68,
+            "x1": 51.68,
+            "y0": 403.9699,
+            "y1": 408.9699
+          }
+        },
+        "occupants.0.count": {
+          "op": "value",
+          "page": 106,
+          "pattern": "countParen",
+          "stripColon": true,
+          "box": {
+            "x0": 47.68,
+            "x1": 51.68,
+            "y0": 403.9699,
+            "y1": 408.9699
+          }
+        },
+        "occupants.0.stats": {
+          "op": "value",
+          "page": 106,
+          "pattern": "statline",
+          "box": {
+            "x0": 46.68,
+            "x1": 286.71349999999995,
+            "y0": 402.4699,
+            "y1": 438.4699
+          },
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2
+            ],
+            "drop": [
+              0
+            ]
+          }
+        }
+      }
+    },
+    "ax2.locM15": {
+      "kind": "kind.location",
+      "name": "Location M15",
+      "cite": "AX2 p.104",
+      "pages": [
+        106
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 106,
+          "box": {
+            "x0": 28.68,
+            "x1": 285,
+            "y0": 594.6699,
+            "y1": 627.6699
+          },
+          "number": "M15.",
+          "fixes": {
+            "joinSpace": [
+              0
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 106,
+          "paras": [
+            {
+              "box": {
+                "x0": 16,
+                "x1": 285,
+                "y0": 647.1699,
+                "y1": 751.1699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  5,
+                  8,
+                  9,
+                  11
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 286,
+                "x1": 590,
+                "y0": 76.2699,
+                "y1": 118.2699
+              },
+              "section": "graves",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax2.locM16": {
+      "kind": "kind.location",
+      "name": "Location M16",
+      "cite": "AX2 p.104",
+      "pages": [
+        106
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 106,
+          "box": {
+            "x0": 298.68,
+            "x1": 590,
+            "y0": 128.46990000000005,
+            "y1": 161.46990000000005
+          },
+          "number": "M16.",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 106,
+          "paras": [
+            {
+              "box": {
+                "x0": 286,
+                "x1": 590,
+                "y0": 180.96990000000005,
+                "y1": 214.96990000000005
+              },
+              "fixes": {
+                "joinSpace": [
+                  0
+                ],
+                "mergeHyphen": [
+                  3
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax2.locM17": {
+      "kind": "kind.location",
+      "name": "Location M17",
+      "cite": "AX2 p.104",
+      "pages": [
+        106
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 106,
+          "box": {
+            "x0": 298.68,
+            "x1": 590,
+            "y0": 232.66989999999998,
+            "y1": 265.6699
+          },
+          "number": "M17.",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 106,
+          "paras": [
+            {
+              "box": {
+                "x0": 286,
+                "x1": 590,
+                "y0": 285.1699,
+                "y1": 361.1699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  4,
+                  5,
+                  7,
+                  8
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 286,
+                "x1": 590,
+                "y0": 380.6699,
+                "y1": 410.6699
+              },
+              "section": "graves",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax2.locM18": {
+      "kind": "kind.location",
+      "name": "Location M18",
+      "cite": "AX2 p.104",
+      "pages": [
+        106,
+        107
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 106,
+          "box": {
+            "x0": 298.68,
+            "x1": 590,
+            "y0": 420.8699,
+            "y1": 453.8699
+          },
+          "number": "M18.",
+          "fixes": {
+            "joinSpace": [
+              0
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 106,
+          "paras": [
+            {
+              "box": {
+                "x0": 286,
+                "x1": 590,
+                "y0": 473.3699,
+                "y1": 591.3699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  6,
+                  7,
+                  8,
+                  10,
+                  11
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 286,
+                "x1": 590,
+                "y0": 610.8699,
+                "y1": 652.8699
+              },
+              "section": "graves",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax2.locM19": {
+      "kind": "kind.location",
+      "name": "Location M19",
+      "cite": "AX2 p.105",
+      "pages": [
+        107
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 107,
+          "box": {
+            "x0": 54.96,
+            "x1": 315,
+            "y0": 67.59990000000005,
+            "y1": 100.59990000000005
+          },
+          "number": "M19.",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 107,
+          "paras": [
+            {
+              "box": {
+                "x0": 46,
+                "x1": 315,
+                "y0": 120.09990000000005,
+                "y1": 182.09990000000005
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  11,
+                  12,
+                  13
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 46,
+                "x1": 315,
+                "y0": 201.59990000000005,
+                "y1": 231.59990000000005
+              },
+              "section": "graves",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax2.locM20": {
+      "kind": "kind.location",
+      "name": "Location M20",
+      "cite": "AX2 p.105",
+      "pages": [
+        107
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 107,
+          "box": {
+            "x0": 54.96,
+            "x1": 315,
+            "y0": 241.79989999999998,
+            "y1": 274.7999
+          },
+          "number": "M20.",
+          "fixes": {
+            "joinSpace": [
+              0
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 107,
+          "paras": [
+            {
+              "box": {
+                "x0": 46,
+                "x1": 315,
+                "y0": 294.2999,
+                "y1": 426.2999
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  5,
+                  6,
+                  7,
+                  8
+                ],
+                "mergeHyphen": [
+                  4
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 46,
+                "x1": 315,
+                "y0": 445.7999,
+                "y1": 553.7999
+              },
+              "section": "graves",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax2.locM21": {
+      "kind": "kind.location",
+      "name": "Location M21",
+      "cite": "AX2 p.105",
+      "pages": [
+        107
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 107,
+          "box": {
+            "x0": 54.96,
+            "x1": 315,
+            "y0": 563.9998,
+            "y1": 596.9999
+          },
+          "number": "M21.",
+          "fixes": {
+            "joinSpace": [
+              0
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 107,
+          "paras": [
+            {
+              "box": {
+                "x0": 46,
+                "x1": 315,
+                "y0": 616.4999,
+                "y1": 678.4999
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  5
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 46,
+                "x1": 315,
+                "y0": 697.9999,
+                "y1": 715.9999
+              },
+              "section": "graves",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax2.locM22": {
+      "kind": "kind.location",
+      "name": "Location M22",
+      "cite": "AX2 p.105",
+      "pages": [
+        107
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 107,
+          "box": {
+            "x0": 324.96,
+            "x1": 590,
+            "y0": 67.59990000000005,
+            "y1": 100.59990000000005
+          },
+          "number": "M22.",
+          "fixes": {
+            "joinSpace": [
+              0
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 107,
+          "paras": [
+            {
+              "box": {
+                "x0": 316,
+                "x1": 590,
+                "y0": 120.09990000000005,
+                "y1": 182.09990000000005
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  6
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 316,
+                "x1": 590,
+                "y0": 201.59990000000005,
+                "y1": 231.59990000000005
+              },
+              "section": "graves",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax2.prose3": {
+      "kind": "kind.prose",
+      "name": "Prose 3",
+      "cite": "AX2 p.105",
+      "pages": [
+        107
+      ],
+      "meta": {
+        "group": "Notes",
+        "title": "Section N"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 107,
+          "box": {
+            "x0": 324.96,
+            "x1": 590,
+            "y0": 286.0999,
+            "y1": 295.0999
+          },
+          "hash": "1tb8gou",
+          "caps": true
+        },
+        "description": {
+          "op": "text",
+          "page": 107,
+          "paras": [
+            {
+              "box": {
+                "x0": 316,
+                "x1": 590,
+                "y0": 288.0999,
+                "y1": 414.0999
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  9,
+                  10,
+                  11,
+                  13,
+                  14,
+                  15,
+                  16,
+                  18,
+                  19,
+                  20,
+                  21,
+                  22,
+                  23,
+                  24
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax2.locN1": {
+      "kind": "kind.location",
+      "name": "Location N1",
+      "cite": "AX2 p.105",
+      "pages": [
+        107,
+        108
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 107,
+          "box": {
+            "x0": 324.9599,
+            "x1": 590,
+            "y0": 424.2999,
+            "y1": 457.2999
+          },
+          "number": "N1.",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 107,
+          "paras": [
+            {
+              "box": {
+                "x0": 316,
+                "x1": 590,
+                "y0": 476.7999,
+                "y1": 622.7999
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 316,
+                "x1": 590,
+                "y0": 642.2999,
+                "y1": 726.2999
+              },
+              "section": "lore",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  8,
+                  9
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax2.locN2": {
+      "kind": "kind.location",
+      "name": "Location N2",
+      "cite": "AX2 p.106",
+      "pages": [
+        108
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 108,
+          "box": {
+            "x0": 29.4,
+            "x1": 295,
+            "y0": 67.59990000000005,
+            "y1": 100.59990000000005
+          },
+          "number": "N2.",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 108,
+          "paras": [
+            {
+              "box": {
+                "x0": 16,
+                "x1": 295,
+                "y0": 120.09990000000005,
+                "y1": 168.09990000000005
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  2,
+                  3,
+                  4
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 16,
+                "x1": 295,
+                "y0": 187.59990000000005,
+                "y1": 217.59990000000005
+              },
+              "section": "loot",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax2.locN3": {
+      "kind": "kind.location",
+      "name": "Location N3",
+      "cite": "AX2 p.106",
+      "pages": [
+        108
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 108,
+          "box": {
+            "x0": 29.4,
+            "x1": 295,
+            "y0": 227.79989999999998,
+            "y1": 260.7999
+          },
+          "number": "N3.",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 108,
+          "paras": [
+            {
+              "box": {
+                "x0": 16,
+                "x1": 295,
+                "y0": 280.2999,
+                "y1": 384.2999
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 16,
+                "x1": 295,
+                "y0": 403.7999,
+                "y1": 601.7999
+              },
+              "section": "loot",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  11,
+                  12,
+                  13,
+                  14,
+                  15,
+                  16,
+                  17,
+                  19
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 296,
+                "x1": 590,
+                "y0": 76.2699,
+                "y1": 106.2699
+              },
+              "section": "loot",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax2.locN4": {
+      "kind": "kind.location",
+      "name": "Location N4",
+      "cite": "AX2 p.106",
+      "pages": [
+        108,
+        109,
+        110
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 108,
+          "box": {
+            "x0": 299.4,
+            "x1": 590,
+            "y0": 116.46990000000005,
+            "y1": 149.46990000000005
+          },
+          "number": "N4.",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 108,
+          "paras": [
+            {
+              "box": {
+                "x0": 296,
+                "x1": 590,
+                "y0": 168.96990000000005,
+                "y1": 328.9699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  6,
+                  7,
+                  8,
+                  10,
+                  13,
+                  14,
+                  15,
+                  16,
+                  17,
+                  18,
+                  19,
+                  20,
+                  21
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 296,
+                "x1": 590,
+                "y0": 348.4699,
+                "y1": 390.4699
+              },
+              "section": "trick",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  6,
+                  7,
+                  8,
+                  10,
+                  11,
+                  13
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 46,
+                "x1": 315,
+                "y0": 406.7499,
+                "y1": 700.7499
+              },
+              "page": 109,
+              "section": "trick",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12,
+                  13,
+                  14,
+                  15,
+                  16,
+                  17,
+                  18,
+                  19,
+                  20,
+                  21,
+                  24,
+                  25,
+                  26,
+                  28,
+                  29,
+                  30
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 316,
+                "x1": 590,
+                "y0": 406.7499,
+                "y1": 748.7499
+              },
+              "page": 109,
+              "section": "trick",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12,
+                  13,
+                  14,
+                  15,
+                  16,
+                  17,
+                  18,
+                  19,
+                  20,
+                  21,
+                  22,
+                  23,
+                  24,
+                  25,
+                  26,
+                  27,
+                  28,
+                  29,
+                  30,
+                  31,
+                  32,
+                  33,
+                  34,
+                  35
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 16,
+                "x1": 285,
+                "y0": 76.2699,
+                "y1": 130.2699
+              },
+              "page": 110,
+              "section": "trick",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax2.locN5": {
+      "kind": "kind.location",
+      "name": "Location N5",
+      "cite": "AX2 p.108",
+      "pages": [
+        110
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 110,
+          "box": {
+            "x0": 30.840000000000003,
+            "x1": 285,
+            "y0": 140.46990000000005,
+            "y1": 173.46990000000005
+          },
+          "number": "N5.",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 110,
+          "paras": [
+            {
+              "box": {
+                "x0": 16,
+                "x1": 285,
+                "y0": 192.96990000000005,
+                "y1": 268.96990000000005
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  10
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 16,
+                "x1": 285,
+                "y0": 288.4699,
+                "y1": 502.4699
+              },
+              "section": "monster",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  13,
+                  14,
+                  15,
+                  16,
+                  17,
+                  18,
+                  20,
+                  21,
+                  22,
+                  23,
+                  24,
+                  25,
+                  26,
+                  27,
+                  28
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "creatures.0": {
+          "op": "value",
+          "page": 110,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 49.84,
+            "x1": 53.84,
+            "y0": 440.9699,
+            "y1": 445.9699
+          }
+        },
+        "occupants.0.name": {
+          "op": "value",
+          "page": 110,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 49.84,
+            "x1": 53.84,
+            "y0": 440.9699,
+            "y1": 445.9699
+          }
+        },
+        "occupants.0.count": {
+          "op": "value",
+          "page": 110,
+          "pattern": "countParen",
+          "stripColon": true,
+          "box": {
+            "x0": 49.84,
+            "x1": 53.84,
+            "y0": 440.9699,
+            "y1": 445.9699
+          }
+        },
+        "occupants.0.stats": {
+          "op": "value",
+          "page": 110,
+          "pattern": "statline",
+          "box": {
+            "x0": 48.84,
+            "x1": 288.84000000000003,
+            "y0": 439.4699,
+            "y1": 503.4699
+          },
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ],
+            "drop": [
+              0
+            ]
+          }
+        }
+      }
+    },
+    "ax2.locN6": {
+      "kind": "kind.location",
+      "name": "Location N6",
+      "cite": "AX2 p.108",
+      "pages": [
+        110
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 110,
+          "box": {
+            "x0": 30.840000000000003,
+            "x1": 285,
+            "y0": 515.6699,
+            "y1": 548.6699
+          },
+          "number": "N6.",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 110,
+          "paras": [
+            {
+              "box": {
+                "x0": 16,
+                "x1": 285,
+                "y0": 568.1699,
+                "y1": 672.1699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  3,
+                  4,
+                  5,
+                  6,
+                  8,
+                  9,
+                  10,
+                  11,
+                  14
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 16,
+                "x1": 285,
+                "y0": 691.6699,
+                "y1": 733.6699
+              },
+              "section": "lore",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 286,
+                "x1": 590,
+                "y0": 76.2699,
+                "y1": 130.2699
+              },
+              "section": "loot",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax2.locN7": {
+      "kind": "kind.location",
+      "name": "Location N7",
+      "cite": "AX2 p.108",
+      "pages": [
+        110,
+        111
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 110,
+          "box": {
+            "x0": 300.84,
+            "x1": 590,
+            "y0": 140.46990000000005,
+            "y1": 173.46990000000005
+          },
+          "number": "N7.",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 110,
+          "paras": [
+            {
+              "box": {
+                "x0": 286,
+                "x1": 590,
+                "y0": 192.96990000000005,
+                "y1": 450.9699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  2,
+                  3,
+                  4,
+                  5,
+                  7,
+                  8,
+                  10,
+                  11,
+                  12,
+                  13,
+                  14,
+                  15,
+                  16,
+                  17,
+                  18,
+                  19,
+                  20,
+                  21,
+                  22,
+                  23
+                ],
+                "mergeHyphen": [
+                  6
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 286,
+                "x1": 590,
+                "y0": 472.9699,
+                "y1": 534.9699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  5,
+                  6
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 286,
+                "x1": 590,
+                "y0": 554.4699,
+                "y1": 704.4699
+              },
+              "section": "trick",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12,
+                  13,
+                  14,
+                  15,
+                  16
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 306,
+                "x1": 590,
+                "y0": 76.2699,
+                "y1": 502.2699
+              },
+              "page": 111,
+              "section": "trick",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12,
+                  13,
+                  14,
+                  15,
+                  16,
+                  17,
+                  18,
+                  19,
+                  20,
+                  21,
+                  22,
+                  23,
+                  24,
+                  27,
+                  28,
+                  31,
+                  32,
+                  34,
+                  36,
+                  37,
+                  40,
+                  41,
+                  44,
+                  45,
+                  48,
+                  49,
+                  52,
+                  53,
+                  54,
+                  56,
+                  58,
+                  59
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax2.locN8a": {
+      "kind": "kind.location",
+      "name": "Location N8a",
+      "cite": "AX2 p.109",
+      "pages": [
+        111,
+        112
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 111,
+          "box": {
+            "x0": 318.7303,
+            "x1": 590,
+            "y0": 549.4699,
+            "y1": 558.4699
+          },
+          "hash": "1frku0t",
+          "caps": true
+        },
+        "description": {
+          "op": "text",
+          "page": 111,
+          "paras": [
+            {
+              "box": {
+                "x0": 306,
+                "x1": 590,
+                "y0": 592.9699,
+                "y1": 668.9699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 306,
+                "x1": 590,
+                "y0": 688.4699,
+                "y1": 742.4699
+              },
+              "section": "trap",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax2.locN8b": {
+      "kind": "kind.location",
+      "name": "Location N8b",
+      "cite": "AX2 p.110",
+      "pages": [
+        112
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 112,
+          "box": {
+            "x0": 30.840000000000003,
+            "x1": 285,
+            "y0": 74.99990000000003,
+            "y1": 83.99990000000003
+          },
+          "hash": "1q9jc6u",
+          "fixes": {
+            "joinSpace": [
+              6
+            ]
+          },
+          "caps": true
+        },
+        "description": {
+          "op": "text",
+          "page": 112,
+          "paras": [
+            {
+              "box": {
+                "x0": 16,
+                "x1": 285,
+                "y0": 118.49990000000003,
+                "y1": 180.49990000000003
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax2.locN8c": {
+      "kind": "kind.location",
+      "name": "Location N8c",
+      "cite": "AX2 p.110",
+      "pages": [
+        112
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 112,
+          "box": {
+            "x0": 30.840000000000003,
+            "x1": 285,
+            "y0": 207.19989999999996,
+            "y1": 216.19989999999996
+          },
+          "hash": "1jxmof3",
+          "caps": true
+        },
+        "description": {
+          "op": "text",
+          "page": 112,
+          "paras": [
+            {
+              "box": {
+                "x0": 16,
+                "x1": 285,
+                "y0": 250.69989999999996,
+                "y1": 298.6999
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 16,
+                "x1": 285,
+                "y0": 318.1999,
+                "y1": 444.1999
+              },
+              "section": "lore",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax2.locN9": {
+      "kind": "kind.location",
+      "name": "Location N9",
+      "cite": "AX2 p.110",
+      "pages": [
+        112
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 112,
+          "box": {
+            "x0": 30.840000000000003,
+            "x1": 285,
+            "y0": 454.3999,
+            "y1": 487.3999
+          },
+          "number": "N9.",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 112,
+          "paras": [
+            {
+              "box": {
+                "x0": 16,
+                "x1": 285,
+                "y0": 506.8999,
+                "y1": 554.8999
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 16,
+                "x1": 285,
+                "y0": 574.3999,
+                "y1": 716.3999
+              },
+              "section": "monster",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  10,
+                  11,
+                  12,
+                  13,
+                  14,
+                  15,
+                  16,
+                  17,
+                  18,
+                  19,
+                  20,
+                  21
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "creatures.0": {
+          "op": "value",
+          "page": 112,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 49.84,
+            "x1": 53.84,
+            "y0": 654.8999,
+            "y1": 659.8999
+          }
+        },
+        "occupants.0.name": {
+          "op": "value",
+          "page": 112,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 49.84,
+            "x1": 53.84,
+            "y0": 654.8999,
+            "y1": 659.8999
+          }
+        },
+        "occupants.0.count": {
+          "op": "value",
+          "page": 112,
+          "pattern": "countParen",
+          "stripColon": true,
+          "box": {
+            "x0": 49.84,
+            "x1": 53.84,
+            "y0": 654.8999,
+            "y1": 659.8999
+          }
+        },
+        "occupants.0.stats": {
+          "op": "value",
+          "page": 112,
+          "pattern": "statline",
+          "box": {
+            "x0": 48.84,
+            "x1": 288.87940000000015,
+            "y0": 653.3999,
+            "y1": 717.3999
+          },
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ],
+            "drop": [
+              0
+            ]
+          }
+        }
+      }
+    },
+    "ax2.locN10": {
+      "kind": "kind.location",
+      "name": "Location N10",
+      "cite": "AX2 p.110",
+      "pages": [
+        112
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 112,
+          "box": {
+            "x0": 300.84,
+            "x1": 590,
+            "y0": 67.59990000000005,
+            "y1": 100.59990000000005
+          },
+          "number": "N10.",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 112,
+          "paras": [
+            {
+              "box": {
+                "x0": 286,
+                "x1": 590,
+                "y0": 120.09990000000005,
+                "y1": 194.09990000000005
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 286,
+                "x1": 590,
+                "y0": 213.59990000000005,
+                "y1": 341.5999
+              },
+              "section": "loot",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12,
+                  13,
+                  14,
+                  15,
+                  16,
+                  17,
+                  18,
+                  19,
+                  20,
+                  21,
+                  22,
+                  23,
+                  24,
+                  29
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax2.locN11": {
+      "kind": "kind.location",
+      "name": "Location N11",
+      "cite": "AX2 p.110",
+      "pages": [
+        112,
+        113
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 112,
+          "box": {
+            "x0": 300.84,
+            "x1": 590,
+            "y0": 351.7999,
+            "y1": 384.7999
+          },
+          "number": "N11.",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 112,
+          "paras": [
+            {
+              "box": {
+                "x0": 286,
+                "x1": 590,
+                "y0": 404.2999,
+                "y1": 522.2999
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  5,
+                  6,
+                  7
+                ],
+                "mergeHyphen": [
+                  4
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 286,
+                "x1": 590,
+                "y0": 541.7999,
+                "y1": 685.7999
+              },
+              "section": "trap",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12,
+                  13,
+                  14,
+                  15,
+                  16,
+                  17,
+                  18,
+                  19,
+                  20
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 36,
+                "x1": 305,
+                "y0": 76.2699,
+                "y1": 394.2699
+              },
+              "page": 113,
+              "section": "trap",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12,
+                  13,
+                  14,
+                  15,
+                  16,
+                  17,
+                  18,
+                  19,
+                  20,
+                  21,
+                  22,
+                  25,
+                  26,
+                  27,
+                  28,
+                  31,
+                  32,
+                  33,
+                  34,
+                  35,
+                  36,
+                  37,
+                  38,
+                  40,
+                  41,
+                  42,
+                  43,
+                  44
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax2.locN12": {
+      "kind": "kind.location",
+      "name": "Location N12",
+      "cite": "AX2 p.111",
+      "pages": [
+        113
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 113,
+          "box": {
+            "x0": 51.72,
+            "x1": 305,
+            "y0": 404.4699,
+            "y1": 437.4699
+          },
+          "number": "N12.",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 113,
+          "paras": [
+            {
+              "box": {
+                "x0": 36,
+                "x1": 305,
+                "y0": 456.9699,
+                "y1": 532.9699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 36,
+                "x1": 305,
+                "y0": 552.4699,
+                "y1": 750.4699
+              },
+              "section": "trap",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12,
+                  13,
+                  14,
+                  15,
+                  16,
+                  17,
+                  18
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 306,
+                "x1": 590,
+                "y0": 76.2699,
+                "y1": 292.2699
+              },
+              "section": "trap",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12,
+                  13,
+                  14,
+                  15,
+                  16,
+                  17,
+                  18
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax2.locN13": {
+      "kind": "kind.location",
+      "name": "Location N13",
+      "cite": "AX2 p.111",
+      "pages": [
+        113,
+        114
+      ],
+      "meta": {
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 113,
+          "box": {
+            "x0": 321.72,
+            "x1": 590,
+            "y0": 302.4699,
+            "y1": 335.4699
+          },
+          "number": "N13.",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 113,
+          "paras": [
+            {
+              "box": {
+                "x0": 306,
+                "x1": 590,
+                "y0": 354.9699,
+                "y1": 402.9699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 306,
+                "x1": 590,
+                "y0": 422.4699,
+                "y1": 626.4699
+              },
+              "section": "trap",
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12,
+                  13,
+                  14,
+                  15,
+                  16,
+                  17,
+                  18,
+                  19,
+                  20,
+                  21,
+                  24,
+                  25,
+                  26,
+                  28,
+                  29,
+                  30,
+                  31,
+                  32,
+                  33
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
     "ax2.animalCharacteristics": {
       "kind": "kind.rolltable",
       "name": "Animal Characteristics (Cloak)",
@@ -37024,6 +43680,255 @@
         "y0": 0,
         "y1": 792,
         "reason": "margin-furniture"
+      },
+      {
+        "x0": 302,
+        "x1": 483,
+        "y0": 79,
+        "y1": 88,
+        "reason": "section-heading"
+      }
+    ],
+    "97": [
+      {
+        "x0": 0,
+        "x1": 612,
+        "y0": 0,
+        "y1": 60,
+        "reason": "running-head"
+      }
+    ],
+    "99": [
+      {
+        "x0": 0,
+        "x1": 612,
+        "y0": 0,
+        "y1": 60,
+        "reason": "running-head"
+      }
+    ],
+    "100": [
+      {
+        "x0": 0,
+        "x1": 612,
+        "y0": 0,
+        "y1": 60,
+        "reason": "running-head"
+      },
+      {
+        "x0": 0,
+        "x1": 34,
+        "y0": 0,
+        "y1": 792,
+        "reason": "margin-furniture"
+      }
+    ],
+    "101": [
+      {
+        "x0": 0,
+        "x1": 612,
+        "y0": 0,
+        "y1": 60,
+        "reason": "running-head"
+      }
+    ],
+    "102": [
+      {
+        "x0": 0,
+        "x1": 612,
+        "y0": 0,
+        "y1": 60,
+        "reason": "running-head"
+      },
+      {
+        "x0": 306,
+        "x1": 466,
+        "y0": 79,
+        "y1": 88,
+        "reason": "section-heading"
+      }
+    ],
+    "103": [
+      {
+        "x0": 0,
+        "x1": 612,
+        "y0": 0,
+        "y1": 60,
+        "reason": "running-head"
+      }
+    ],
+    "104": [
+      {
+        "x0": 0,
+        "x1": 612,
+        "y0": 0,
+        "y1": 60,
+        "reason": "running-head"
+      },
+      {
+        "x0": 0,
+        "x1": 34,
+        "y0": 0,
+        "y1": 792,
+        "reason": "margin-furniture"
+      }
+    ],
+    "105": [
+      {
+        "x0": 0,
+        "x1": 612,
+        "y0": 0,
+        "y1": 60,
+        "reason": "running-head"
+      }
+    ],
+    "106": [
+      {
+        "x0": 0,
+        "x1": 612,
+        "y0": 0,
+        "y1": 60,
+        "reason": "running-head"
+      },
+      {
+        "x0": 0,
+        "x1": 34,
+        "y0": 0,
+        "y1": 792,
+        "reason": "margin-furniture"
+      }
+    ],
+    "107": [
+      {
+        "x0": 0,
+        "x1": 612,
+        "y0": 0,
+        "y1": 60,
+        "reason": "running-head"
+      },
+      {
+        "x0": 326,
+        "x1": 529,
+        "y0": 255,
+        "y1": 264,
+        "reason": "section-heading"
+      },
+      {
+        "x0": 326,
+        "x1": 430,
+        "y0": 275,
+        "y1": 284,
+        "reason": "section-heading"
+      }
+    ],
+    "108": [
+      {
+        "x0": 0,
+        "x1": 612,
+        "y0": 0,
+        "y1": 60,
+        "reason": "running-head"
+      },
+      {
+        "x0": 0,
+        "x1": 34,
+        "y0": 0,
+        "y1": 792,
+        "reason": "margin-furniture"
+      }
+    ],
+    "109": [
+      {
+        "x0": 0,
+        "x1": 612,
+        "y0": 0,
+        "y1": 60,
+        "reason": "running-head"
+      }
+    ],
+    "110": [
+      {
+        "x0": 0,
+        "x1": 612,
+        "y0": 0,
+        "y1": 60,
+        "reason": "running-head"
+      },
+      {
+        "x0": 0,
+        "x1": 34,
+        "y0": 0,
+        "y1": 792,
+        "reason": "margin-furniture"
+      }
+    ],
+    "111": [
+      {
+        "x0": 0,
+        "x1": 612,
+        "y0": 0,
+        "y1": 60,
+        "reason": "running-head"
+      },
+      {
+        "x0": 320,
+        "x1": 572,
+        "y0": 521,
+        "y1": 530,
+        "reason": "section-heading"
+      },
+      {
+        "x0": 320,
+        "x1": 375,
+        "y0": 535,
+        "y1": 544,
+        "reason": "section-heading"
+      },
+      {
+        "x0": 320,
+        "x1": 369,
+        "y0": 563,
+        "y1": 572,
+        "reason": "section-heading"
+      }
+    ],
+    "112": [
+      {
+        "x0": 0,
+        "x1": 612,
+        "y0": 0,
+        "y1": 60,
+        "reason": "running-head"
+      },
+      {
+        "x0": 0,
+        "x1": 34,
+        "y0": 0,
+        "y1": 792,
+        "reason": "margin-furniture"
+      },
+      {
+        "x0": 32,
+        "x1": 82,
+        "y0": 89,
+        "y1": 98,
+        "reason": "section-heading"
+      },
+      {
+        "x0": 32,
+        "x1": 82,
+        "y0": 221,
+        "y1": 230,
+        "reason": "section-heading"
+      }
+    ],
+    "113": [
+      {
+        "x0": 0,
+        "x1": 612,
+        "y0": 0,
+        "y1": 60,
+        "reason": "running-head"
       }
     ],
     "133": [
