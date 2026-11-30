@@ -142,6 +142,7 @@ export const PARTY_CHECKS = Object.freeze({
     advKey: null, // proficients only (Mapping, RR p.114)
     pattern: /mapping/i,
     note: "ACKS-FORMATION.rolls.mappingNote",
+    consumesTurn: true,
   },
 });
 
