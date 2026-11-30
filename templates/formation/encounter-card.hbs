@@ -104,6 +104,10 @@
   </p>
   {{/if}}
 
+  {{#if standUp}}
+  <p><button type="button" class="acks-extras-encounter-card-standup" data-creature="{{standUp}}" data-context="wilderness" data-tooltip="ACKS-FORMATION.travel.enc.standUpTip"><i class="fa-solid fa-people-group" aria-hidden="true"></i> {{localize "ACKS-FORMATION.travel.enc.standUp"}}</button></p>
+  {{/if}}
+
   <p class="hint">{{localize "ACKS-FORMATION.travel.enc.handoff"}}</p>
   {{/if}}
   {{/unless}}

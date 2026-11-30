@@ -546,9 +546,15 @@ no badge, no troop select and no Make; the chart still draws and edits. `hostGen
 ### Contract `group-generator` v2
 
 Provider: monsters (`scripts/monsters/group-generator.mjs`). Consumers: any feature that starts a group; the Actors
-directory's header button opens the window directly, and the organisation chart's Generate… and a card's Roll open it
-on a chart. `open({source?, variant?, context?, state?})` (v1) opens the Group generator
-window and answers it, `source` the uuid of a family template it opens on. Given a chart's `host` (an actor), `host?`, `rowKey?` and `root?` being v2 (additive), the window
+directory's header button opens the window directly, the organisation chart's Generate… and a card's Roll open it
+on a chart, and the encounter card's Stand up… (formation) opens it on the card's creature.
+`open({source?, variant?, context?, state?, host?, rowKey?, root?})` opens the Group generator window and answers it.
+`source` is the uuid of a family template, or of a creature (a monster or an animal), which the window resolves: a member
+of a family opens on that family and its variant, a one-creature leader template's creature on that template, and any
+other creature opens as a lone monster, made a group by `makeEncounter` and a Roll of its own encounter line; an actor
+that is neither a template nor a creature opens the window on none. `variant`, `context` (`wilderness`, `dungeon`) and
+`state` (`wandering`, `lair`, `chance`) are the picks it opens on, a `variant` named kept over the one a creature
+resolves to. Given a chart's `host` (an actor), the window
 opens on what the chart recorded (its family, shown fixed, and the variant, place, state, rules and choices of its first
 Roll), offers to fill the chart's empty cards or the one `rowKey` names, and fills the branch a group's cut chart is
 rooted at (`root`, the row key) and no more; a seat that does not own the host sees it read-only. The window makes nothing

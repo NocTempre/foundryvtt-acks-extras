@@ -1,10 +1,10 @@
 /**
  * The Group generator's decisions and its presses, Foundry-free: which variants a family offers
  * and which carry a line, the picks a roll takes (a rule the family has no axis for is off), why
- * a press is refused, the cards a press into a chart fills, and the two presses themselves: `makeGroup`
- * for a new group and `fillChart` for a chart that exists. Every dependency (the host maker, the
+ * a press is refused, the cards a press into a chart fills, and the three presses themselves: `makeGroup`
+ * for a new group, `makeLone` for a lone monster and `fillChart` for a chart that exists. Every dependency (the host maker, the
  * Roll, the delete, the chart's writers) is passed in, so the window supplies Foundry's and a check
- * supplies stubs. Nothing is rolled or made before one of the two presses: opening the window and
+ * supplies stubs. Nothing is rolled or made before one of the three presses: opening the window and
  * changing a pick write nothing.
  */
 import { MODULE_ID } from "./constants.mjs";
@@ -135,6 +135,45 @@ export async function makeGroup({ family, picks, carried, host, roll, remove }) 
     return { ok: false, reason: run?.reason ?? "failed", name: run?.name ?? "" };
   }
   return { ok: true, open: run.faction || root.uuid, faction: !!run.faction, run };
+}
+
+/**
+ * A press on a lone monster, one with no family and no leader template: make its encounter group,
+ * Roll the group's one stack on the monster's own line under the picked place and state, and
+ * open what came of it. A refusal, or a throw, deletes the group made, so a refused press leaves
+ * nothing. A name or folder the Judge picked is written after the Roll, over the group's own.
+ *
+ * @param {object} args
+ * @param {Actor} args.monster the creature, loaded whole
+ * @param {{name?: string, folder?: string, context: string, state: string}} args.picks
+ * @param {(monster: Actor) => Promise<Actor|null>} args.make `makeEncounter`
+ * @param {(group: Actor, stackKey: string, options: {context: string, state: string}) => Promise<object>} args.roll `rollEncounter`
+ * @param {(uuids: string[]) => Promise<void>} args.remove delete the documents by uuid, a missing one skipped
+ * @returns {Promise<{ok: boolean, reason?: string, name?: string, open?: string, faction?: boolean}>}
+ */
+export async function makeLone({ monster, picks, make, roll, remove }) {
+  let group = null;
+  try {
+    group = await make(monster);
+  } catch (err) {
+    console.warn(`${MODULE_ID} | a group could not be made`, err);
+  }
+  if (!group) return { ok: false, reason: "failed" };
+  const stackKey = group.system?.stacks?.[0]?.key ?? "";
+  let rolled;
+  try {
+    rolled = stackKey ? await roll(group, stackKey, { context: picks.context, state: picks.state }) : { ok: false, reason: "failed" };
+  } catch (err) {
+    console.warn(`${MODULE_ID} | a group could not be rolled`, err);
+    rolled = { ok: false, reason: "failed" };
+  }
+  if (!rolled?.ok) {
+    await remove([group.uuid]);
+    return { ok: false, reason: rolled?.reason ?? "failed", name: rolled?.name ?? "" };
+  }
+  const patch = { ...(picks.name?.trim() ? { name: picks.name.trim() } : {}), ...(picks.folder ? { folder: picks.folder } : {}) };
+  if (Object.keys(patch).length) await group.update(patch).catch((err) => console.warn(`${MODULE_ID} | the group's name and folder were not set`, err));
+  return { ok: true, open: group.uuid, faction: false };
 }
 
 /**

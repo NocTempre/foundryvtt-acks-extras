@@ -269,7 +269,9 @@ export async function chartContext(actor, app, { isGM }) {
     if (names.length) outAt[r.holderUuid] = names;
   }
   const monsters = generator();
-  const canRoll = (key) => !!monsters?.rollOrganisation && !isPartRow(rows, key) && !!templateOf(rows, key, hostGen).template;
+  // A row that names no family still Rolls where the window can open on it: the Roll opens the Group generator on that card.
+  const opensWindow = editable && !!game.user?.can?.("ACTOR_CREATE") && !!services.get("group-generator");
+  const canRoll = (key) => !!monsters?.rollOrganisation && !isPartRow(rows, key) && (!!templateOf(rows, key, hostGen).template || opensWindow);
   const cards = chartCards(view.roots, { collapsed: foldOf(app), outAt, canRoll, canEdit: editable, hostLeads: !!hostGen });
   const editing = editsOf(app);
   const decorate = async (list) => Promise.all(list.map(async (c) => {

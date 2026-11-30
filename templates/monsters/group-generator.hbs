@@ -65,6 +65,7 @@
       </label>
     </div>
     {{/if}}
+    {{#unless lone}}
     <div class="acks-extras-gen-row" data-gen-place-drop>
       <label class="acks-extras-gen-pick">
         <span class="acks-extras-gen-cap">{{localize "ACKS-MONSTERS.generator.standing"}}</span>
@@ -75,6 +76,7 @@
       </label>
       <span class="acks-extras-gen-hint">{{localize "ACKS-MONSTERS.generator.placeDrop"}}</span>
     </div>
+    {{/unless}}
   </section>
 
   <section class="acks-extras-gen-sec">
@@ -91,6 +93,7 @@
     </div>
   </section>
 
+  {{#unless lone}}
   <section class="acks-extras-gen-sec">
     <h3 class="acks-extras-gen-h">{{localize "ACKS-MONSTERS.generator.how"}}</h3>
     <div class="acks-extras-gen-row" role="radiogroup" aria-label="{{localize 'ACKS-MONSTERS.generator.how'}}">
@@ -98,6 +101,7 @@
     </div>
     <p class="acks-extras-gen-hint">{{localize "ACKS-MONSTERS.generator.scope.topNote"}}</p>
   </section>
+  {{/unless}}
 
   {{#if choicesShown}}
   <section class="acks-extras-gen-sec">
@@ -133,7 +137,9 @@
 
   <section class="acks-extras-gen-sec">
     <h3 class="acks-extras-gen-h">{{localize "ACKS-MONSTERS.generator.make"}}</h3>
-    {{#if make}}
+    {{#if lone}}
+      <p class="acks-extras-gen-hint">{{loneMake}}</p>
+    {{else if make}}
       {{#if make.line}}<p class="acks-extras-gen-line" data-tooltip-text="{{make.line.tip}}">{{make.line.text}}</p>{{/if}}
       {{#if make.rows.length}}
       <table class="acks-extras-gen-table">

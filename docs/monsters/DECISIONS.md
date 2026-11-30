@@ -1137,3 +1137,24 @@ button.
   chart opens the window read-only with the reason.
 - *Example:* a faction chart with three empty cards opens the window reading "Fill 3 cards"; with Top unit only
   it rolls three units, each leaving its own empty cards beneath, and a second opening lists them as Units.
+
+## 2026-11-29 — The generator stands a creature up; a lone monster is a group of one
+
+The owner: "The monster templates is a major regression, again they should be the tools to create an
+individual. The beastman/warband/village tool is separate." The approved door board
+(GeneratorDoors) draws one new door, the encounter card's **Stand up…**, and none on a template, a
+monster sheet or their right-click.
+
+- **The card opens the window on its creature** (`group-generator` `open({source})`, the creature's uuid, with
+  the wilderness line). The window resolves it (`stand-up.mjs`): a member of a family opens on the family and
+  its variant, a one-creature leader template's creature on that template, and any other creature is a lone
+  monster. A variant option's cookbook stamp is the whole link; the window never matches by name.
+- **A lone monster is a source too** (the design's answer A, the orchestrator's pick, not an owner ruling): the
+  press makes its encounter group (`makeEncounter`) and Rolls its one stack (`rollEncounter`) on the line the window
+  shows, and deletes the group on a refusal. It has no variant, units, choices or place; Make an
+  encounter group on the monster sheet stays as the shortcut. Its own recipe stays unread (monsters ROADMAP).
+- **The card names no state**, so the window opens on its own default, Wandering; the card gives the line only.
+- **The button is the viewer's**: kept on the card for a seat with Create Actors where the generator is registered,
+  taken off the card for any other, since a whispered card reaches every Judge seat.
+- *Example:* a throw whose creature is a family's member opens the window on that family and variant; one whose
+  creature is a lone monster opens it on that monster, and Generate makes its group.

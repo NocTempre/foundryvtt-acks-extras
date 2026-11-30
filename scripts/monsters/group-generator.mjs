@@ -11,17 +11,20 @@
  * The body is its own scroller (`scrollable: [""]`) and the footer a second part, so the primary
  * press stays pinned. The root is a form, so the radios of two open windows are two groups.
  * Opened from the Actors directory's header button (`installGroupGenerator`) and through
- * lib's `group-generator` service; a template carries no way in, and dropping one on the
- * window is the Family select's shortcut.
+ * lib's `group-generator` service (the encounter card's Stand up… among its callers); a template
+ * or a monster sheet carries no way in, and dropping a template or a monster on the window is the
+ * Family select's shortcut. A creature stands up as what `stand-up.mjs` finds: its family and
+ * variant, its leader template, or a lone monster, which has no variant, units or choices and is
+ * made a group of by `makeEncounter` and a Roll of its own line (`makeLone`).
  *
  * Opened on a chart (a host, and a card or the chart's root), the window fills what is already
  * there: the Into pick fills every empty card or the one it was opened on, the family the chart
  * began with is shown and fixed, a unit row's share and troop may be picked beforehand, and a seat
  * that does not own the chart sees it read-only with the reason. The chart's host is never deleted by a refusal.
  */
-import { MODULE_ID } from "./constants.mjs";
-import { TEMPLATE_TYPE } from "../lib/constants.mjs";
-import { defaultRollContext } from "../lib/group-encounter.mjs";
+import { MODULE_ID, MONSTER_TYPE } from "./constants.mjs";
+import { ANIMAL_TYPE, TEMPLATE_TYPE } from "../lib/constants.mjs";
+import { defaultRollContext, makeEncounter, rollEncounter } from "../lib/group-encounter.mjs";
 import { libraryRows } from "../lib/library.mjs";
 import * as org from "../lib/org.mjs";
 import { emptyKeys, familyOfRows, subtreeView } from "../lib/org-chart-ui-logic.mjs";
@@ -29,15 +32,18 @@ import { isLocation } from "../lib/place.mjs";
 import { templateCite } from "../lib/template-logic.mjs";
 import { elementOf, makeLoc } from "../lib/util.mjs";
 import { generateHost } from "./generate-host.mjs";
-import { GENERATOR_CONTEXTS, GENERATOR_RULES, GENERATOR_STATES, fillChart, fillKeys, makeGroup, openingVariant, unavailableReason, unitSlots, variantsOf } from "./group-generator-run.mjs";
+import { GENERATOR_CONTEXTS, GENERATOR_RULES, GENERATOR_STATES, fillChart, fillKeys, makeGroup, makeLone, openingVariant, unavailableReason, unitSlots, variantsOf } from "./group-generator-run.mjs";
 import { importedOrganisation } from "./organisation.mjs";
 import { orgRollService, rulesCarried } from "./org-roll-service.mjs";
 import { rollOrganisation } from "./organisation-run.mjs";
+import { resolveStandUp, standsUp } from "./stand-up.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
 const T = `modules/${MODULE_ID}/templates/monsters`;
 const say = makeLoc("ACKS-MONSTERS");
+/** The actor types the window stands up as a lone monster. */
+const CREATURE_TYPES = [MONSTER_TYPE, ANIMAL_TYPE];
 const has = (key) => game.i18n.has(`ACKS-MONSTERS.${key}`);
 
 /** The line a refusal is worded with: the generator's own, else the Roll's, else the plain one. */
@@ -107,6 +113,8 @@ export class GroupGenerator extends HandlebarsApplicationMixin(ApplicationV2) {
   #source = "";
   #dropped = [];
   #family = null;
+  /** The creature the window stands on where it has no family template: a lone monster. */
+  #lone = null;
   #variant = "";
   #filter = "";
   #name = "";
@@ -140,8 +148,8 @@ export class GroupGenerator extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /**
    * @param {object} [options]
-   * @param {string} [options.source] the uuid of the family template the window opens on
-   * @param {Actor|null} [options.family] that template, loaded whole, where the opener has it
+   * @param {string} [options.source] the uuid of the family template (or lone monster) the window opens on; a creature given to `openGroupGenerator` is resolved to one of them
+   * @param {Actor|null} [options.family] that template or monster, loaded whole, where the opener has it
    * @param {string} [options.variant] the variant it opens on
    * @param {"dungeon"|"wilderness"} [options.context] the line it opens on, else the viewed scene's
    * @param {"wandering"|"lair"|"chance"} [options.state]
@@ -160,7 +168,10 @@ export class GroupGenerator extends HandlebarsApplicationMixin(ApplicationV2) {
     this.#source = source;
     this.#variant = variant;
     this.#fixed = !!host && !!source && fixed;
-    if (family) this.#loaded.set(family.uuid, family);
+    if (family) {
+      this.#loaded.set(family.uuid, family);
+      if (family.type !== TEMPLATE_TYPE) this.#dropped.push({ uuid: family.uuid, name: family.name });
+    }
     if (host) {
       this.#where = "into";
       this.#cards = rowKey ? "card" : "all";
@@ -187,7 +198,6 @@ export class GroupGenerator extends HandlebarsApplicationMixin(ApplicationV2) {
       if (this.#host && actor.uuid === this.#host.uuid) return void this.render();
       if (actor.uuid !== this.#source) return;
       this.#loaded.set(actor.uuid, actor);
-      this.#family = actor;
       this.render();
     });
   }
@@ -261,29 +271,32 @@ export class GroupGenerator extends HandlebarsApplicationMixin(ApplicationV2) {
     }
   }
 
-  /** Take a family: load it whole and open on its first variant with a line. */
-  #select(uuid) {
+  /** Take a family: load it whole and open on the variant asked for, else its first variant with a line. */
+  #select(uuid, variant = "") {
     this.#source = uuid;
     this.#family = null;
-    this.#variant = "";
+    this.#lone = null;
+    this.#variant = variant;
     this.#choices = { branch: {} };
     this.#status = "";
     this.render();
   }
 
-  /** A template dropped on the What section. */
+  /** A template or a monster dropped on the What section: a template as it is, a monster as what it stands up as. */
   async #onDrop(event) {
     event.preventDefault();
     if (this.#fixed && this.#where === "into") return;
     const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
     const doc = data?.type === "Actor" && data.uuid ? await fromUuid(data.uuid).catch(() => null) : null;
-    if (doc?.type !== TEMPLATE_TYPE) {
+    const stood = standsUp(doc, CREATURE_TYPES) ? await resolveStandUp(doc) : null;
+    if (!stood) {
       this.#status = say("generator.dropRefused");
       return this.render();
     }
-    this.#loaded.set(doc.uuid, doc);
-    if (!this.#dropped.some((d) => d.uuid === doc.uuid)) this.#dropped.push({ uuid: doc.uuid, name: doc.name });
-    this.#select(doc.uuid);
+    const taken = stood.kind === "lone" ? stood.monster : stood.template;
+    this.#loaded.set(taken.uuid, taken);
+    if (!this.#dropped.some((d) => d.uuid === taken.uuid)) this.#dropped.push({ uuid: taken.uuid, name: taken.name });
+    this.#select(taken.uuid, stood.variant ?? "");
   }
 
   /** A place dropped on the Standing at row: taken where it is one this seat may put a group on, else refused and said. */
@@ -307,14 +320,12 @@ export class GroupGenerator extends HandlebarsApplicationMixin(ApplicationV2) {
     return { rows, view, keys, started: view.rows.length > 0 };
   }
 
-  /** The family the window stands on, loaded whole (an index row has no axes) and kept. */
+  /** The family template or lone monster the window stands on, loaded whole (an index row has no axes) and kept. */
   async #ensureFamily() {
-    if (!this.#source) {
-      this.#family = null;
-      return;
-    }
-    if (!this.#loaded.has(this.#source)) this.#loaded.set(this.#source, (await fromUuid(this.#source).catch(() => null)) ?? null);
-    this.#family = this.#loaded.get(this.#source);
+    const held = this.#source ? this.#loaded.get(this.#source) ?? (await fromUuid(this.#source).catch(() => null)) : null;
+    if (held) this.#loaded.set(this.#source, held);
+    this.#lone = held && held.type !== TEMPLATE_TYPE ? held : null;
+    this.#family = this.#lone ? null : held;
   }
 
   /** The families the Family select lists: every template of the world and the library, by name, with a dropped one that neither holds. */
@@ -329,12 +340,13 @@ export class GroupGenerator extends HandlebarsApplicationMixin(ApplicationV2) {
     const context = await super._prepareContext(options);
     await this.#ensureFamily();
     const family = this.#family;
+    const lone = this.#lone;
     const variants = variantsOf(family);
     if (!variants.some((v) => v.key === this.#variant)) this.#variant = openingVariant(variants);
     const variant = variants.find((v) => v.key === this.#variant) ?? null;
     const chart = this.#chartFacts(family);
     // A chart with cards but none this press can fill is not offered; the press then makes a new group.
-    const intoOffered = !!chart && (!chart.started || chart.keys.length > 0);
+    const intoOffered = !lone && !!chart && (!chart.started || chart.keys.length > 0);
     const into = this.#where === "into" && intoOffered;
     this.#into = into;
     const slots = into ? unitSlots(chart.keys, chart.rows, chart.view) : [];
@@ -342,7 +354,7 @@ export class GroupGenerator extends HandlebarsApplicationMixin(ApplicationV2) {
       ? orgRollService.describe({ family, variant: this.#variant, context: this.#context, state: this.#state, rules: this.#ticked, chosen: this.#choices, slots: slots.map(({ key, depth, topKind }) => ({ key, depth, topKind })) })
       : null;
     const carried = rulesCarried(family);
-    const reason = unavailableReason({ family, variants, variant: this.#variant, described });
+    const reason = lone ? null : unavailableReason({ family, variants, variant: this.#variant, described });
     const organisation = importedOrganisation();
     const families = this.#families();
     const readOnly = into && !this.#host.isOwner;
@@ -374,7 +386,10 @@ export class GroupGenerator extends HandlebarsApplicationMixin(ApplicationV2) {
     context.families = families;
     context.filter = this.#filter;
     context.variants = variants.map((v) => ({ key: v.key, label: v.hasLine ? v.label : say("generator.noLineMark", { label: v.label }), selected: v.key === this.#variant }));
-    context.head = { name: family?.name ?? say("generator.title"), plate: family?.flags?.[MODULE_ID]?.plate || family?.img || "", cite: templateCite(family?.flags?.[MODULE_ID]?.cookbook) };
+    const standing = lone ?? family;
+    context.head = { name: standing?.name ?? say("generator.title"), plate: lone ? lone.img || "" : family?.flags?.[MODULE_ID]?.plate || family?.img || "", cite: templateCite(standing?.flags?.[MODULE_ID]?.cookbook) };
+    context.lone = !!lone;
+    context.loneMake = lone ? say("generator.lone", { name: lone.name }) : "";
     context.name = this.#name;
     context.folder = this.#folder;
     context.folders = [...(game.folders ?? [])].filter((f) => f.type === "Actor").sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang)).map((f) => ({ id: f.id, name: f.name, selected: f.id === this.#folder }));
@@ -389,7 +404,7 @@ export class GroupGenerator extends HandlebarsApplicationMixin(ApplicationV2) {
     context.village = organisation.village?.rows?.length ? ["page", "table"].map((key) => ({ key, label: say(`generator.village.${key}`), selected: key === this.#villageSource })) : null;
     context.rules = GENERATOR_RULES.filter((k) => carried[k]).map((key) => ({ key, label: say(`generator.rules.${key}`), checked: this.#ticked[key] !== false }));
     context.silent = described?.choices ?? [];
-    context.choicesShown = !!(context.leaders || context.village || context.silent.length || context.rules.length);
+    context.choicesShown = !lone && !!(context.leaders || context.village || context.silent.length || context.rules.length);
     context.make = described?.make ?? null;
     context.documents = (described?.documents ?? []).map((d) => say(`generator.doc.${d.key}`)).join("; ");
     context.recipe = !!(family && variant?.hasLine);
@@ -440,11 +455,12 @@ export class GroupGenerator extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** Generate: make the group under the picks and open what came of it. A refusal leaves nothing and the window stays. */
   static async #onGenerate() {
-    if (this.#busy || !this.#family) return;
+    if (this.#busy || (!this.#family && !this.#lone)) return;
     this.#busy = true;
     this.#status = "";
     await this.render();
-    const into = this.#into;
+    const lone = this.#lone;
+    const into = this.#into && !lone;
     const keys = into ? this.#chartFill() : [];
     if (into && !keys.length) {
       this.#busy = false;
@@ -453,9 +469,9 @@ export class GroupGenerator extends HandlebarsApplicationMixin(ApplicationV2) {
     }
     let result;
     try {
-      result = into
-        ? await this.#fill(keys)
-        : await makeGroup({ family: this.#family, picks: this.#picks(), carried: this.#carried, host: generateHost, roll: rollOrganisation, remove: removeAll });
+      if (lone) result = await makeLone({ monster: lone, picks: this.#picks(), make: makeEncounter, roll: rollEncounter, remove: removeAll });
+      else if (into) result = await this.#fill(keys);
+      else result = await makeGroup({ family: this.#family, picks: this.#picks(), carried: this.#carried, host: generateHost, roll: rollOrganisation, remove: removeAll });
     } catch (err) {
       console.warn(`${MODULE_ID} | the generator stopped`, err);
       result = { ok: false, reason: "failed" };
@@ -539,12 +555,22 @@ export class GroupGenerator extends HandlebarsApplicationMixin(ApplicationV2) {
 /**
  * Open the Group generator, on a family where one is given. Given a chart's `host`, it opens on
  * what the chart recorded: the family its first card began with (fixed), the variant, place,
- * state, rules and choices of that first Roll; what the caller names is kept over them.
+ * state, rules and choices of that first Roll; what the caller names is kept over them. A `source`
+ * that is a creature opens on what it stands up as (`resolveStandUp`): its family and variant
+ * (the variant the caller names kept over it), or the lone monster itself; a source that is
+ * neither a template nor a creature opens on none.
  * @param {ConstructorParameters<typeof GroupGenerator>[0]} [options]
  * @returns {Promise<GroupGenerator>}
  */
 export async function openGroupGenerator(options = {}) {
   let given = options;
+  if (options.source && !options.host && !options.family) {
+    const doc = await fromUuid(options.source).catch(() => null);
+    const stood = doc && doc.type !== TEMPLATE_TYPE && standsUp(doc, CREATURE_TYPES) ? await resolveStandUp(doc) : null;
+    if (stood?.kind === "lone") given = { ...options, source: stood.monster.uuid, family: stood.monster };
+    else if (stood) given = { ...options, source: stood.template.uuid, family: stood.template, variant: options.variant || stood.variant };
+    else if (doc && doc.type !== TEMPLATE_TYPE) given = { ...options, source: "" };
+  }
   if (options.host) {
     const rows = org.unitsOf(options.host);
     let view = org.orgChart(options.host, { isGM: true });

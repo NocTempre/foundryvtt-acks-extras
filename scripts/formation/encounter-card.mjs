@@ -1,4 +1,4 @@
-﻿/* global game, ChatMessage, foundry, fromUuid */
+﻿/* global game, ChatMessage, foundry, fromUuid, Hooks */
 /**
  * The encounter throw on the table: runs the chain for a journeying
  * formation, resolves a drawn creature against the world and the imported
@@ -21,8 +21,9 @@
  * table is drawn onto the same card in place of the creature step, and a
  * zone's cadence decides which of the triggers above throw at all.
  */
-import { MODULE_ID } from "../lib/constants.mjs";
-import { makeLoc, gmIds, fractionLabel, numOrNull } from "../lib/util.mjs";
+import { ANIMAL_TYPE, MODULE_ID, TEMPLATE_TYPE } from "../lib/constants.mjs";
+import * as services from "../lib/services.mjs";
+import { makeLoc, gmIds, fractionLabel, numOrNull, elementOf } from "../lib/util.mjs";
 import { looseCreatureName, nameKeys } from "../lib/vocab.mjs";
 import { libraryRows } from "../lib/library.mjs";
 import { readTable, TRAVEL_DOC } from "../vehicles/vehicle-speed.mjs";
@@ -428,6 +429,8 @@ export async function postEncounterCard(formation, chain, {
     effects,
     when,
     marked,
+    // The creature's uuid, where it is one the Group generator stands up (a monster, an animal or a template).
+    standUp: actor && (actor.type === "monster" || actor.type === ANIMAL_TYPE || actor.type === TEMPLATE_TYPE) ? actor.uuid : "",
   };
 
   const content = await foundry.applications.handlebars.renderTemplate(
@@ -460,6 +463,30 @@ export async function postEncounterCard(formation, chain, {
         },
       },
     },
+  });
+}
+
+/**
+ * Bind the card's Stand up… on render, per viewer: the button is kept for a seat that may create actors,
+ * where the Group generator is registered, and taken off the card for any other. A throw is made on
+ * the wilderness line, so the window opens on it; the state is the window's own default, since the
+ * card records none. Called once.
+ */
+export function installEncounterCardActions() {
+  Hooks.on("renderChatMessageHTML", (_message, html) => {
+    const root = elementOf(html);
+    if (!root) return;
+    for (const button of root.querySelectorAll(".acks-extras-encounter-card-standup")) {
+      const open = services.get("group-generator")?.open;
+      if (!game.user?.can?.("ACTOR_CREATE") || !open) {
+        button.closest("p")?.remove();
+        continue;
+      }
+      button.addEventListener("click", (event) => {
+        event.preventDefault();
+        open({ source: button.dataset.creature, context: button.dataset.context }).catch((err) => console.error(`${MODULE_ID} | the Group generator did not open`, err));
+      });
+    }
   });
 }
 

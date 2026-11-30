@@ -144,7 +144,7 @@ import * as lostEpisode from "./lost-episode.mjs";
 import { SETTLEMENT_DOC } from "./settlement.mjs";
 import * as encounters from "./encounters.mjs";
 import { ENCOUNTERS_DOC, ENCOUNTER_TABLE_IDS } from "./encounters.mjs";
-import { SETTING_TRAVEL_ENCOUNTERS, maybeHexThrow, postEncounterThrow, resolveCreature, rollDayEncounters } from "./encounter-card.mjs";
+import { SETTING_TRAVEL_ENCOUNTERS, installEncounterCardActions, maybeHexThrow, postEncounterThrow, resolveCreature, rollDayEncounters } from "./encounter-card.mjs";
 import { SETTING_TRAVEL_LOG_CAP, settleAllOnDayChange } from "./travel.mjs";
 import { SETTING_SEASON_MAP } from "./weather.mjs";
 import { SETTING_STRAGGLING } from "./settlement.mjs";
@@ -225,6 +225,7 @@ Hooks.once("init", () => {
   installRegionPlaceRow();
   installMonsterLevelRow();
   installIncidentCardActions();
+  installEncounterCardActions();
   installHiddenPlaceReveal();
   installHexStockCardActions();
   installNavigationCardActions();

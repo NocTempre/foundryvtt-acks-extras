@@ -356,7 +356,9 @@ feature's `rollOrganisation`, and writes at once: there is nothing to save, no r
 
 - **Roll** on a card fills that card and every card beneath it, in one press where the chart recorded
   the variant its first Roll began with, and otherwise opens the Group generator on that card. It is
-  offered on an empty card whose row, or the nearest row above it, carries a family template in its `gen`.
+  offered on an empty card whose row, or the nearest row above it, carries a family template in its `gen`,
+  and on any other empty card (a hand-added one) to a seat that owns the host and may create actors, where
+  it always opens the window on that card.
   The chart's plate is read from a pack's index after `getIndex()`.
   **Generate…**, one tool beside Roll's cards and drawn on an empty chart too, opens the Group generator
   (contract `group-generator`, docs/lib/API.md) on the chart, for a seat that owns the host and may create

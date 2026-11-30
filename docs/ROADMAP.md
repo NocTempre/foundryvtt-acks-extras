@@ -210,12 +210,12 @@ creature's encounter recipe makes a group's units, leaders and other parts, and 
 combat deploys the group (`GROUPS.md`, "In a fight"). The rows below are what is not
 built between the encounter card and the aftermath.
 
-**Stand Up.** Neither the encounter card nor a stocked hex point stands a group up.
-The card's flag already carries the creature and the distance, so a button on it
-would find the monster (`resolveCreature`, `formation/encounter-card.mjs`) and put
-the token that distance from the party. A stocked point's lair would be a place
-holding the group as an occupant (`point.creature`, `placeUuid`); `rollLair`
-(`lib/lair.mjs`) already makes a group for a place.
+**Stand Up, the rest.** The encounter card's **Stand up…** opens the Group generator on
+the creature, and puts no token on the map: the card's flag already carries the
+distance, so the group could be placed that far from the party. A stocked hex point
+does not stand a group up: its lair would be a place holding the group as an
+occupant (`point.creature`, `placeUuid`); `rollLair` (`lib/lair.mjs`) already makes
+a group for a place.
 
 **The monsters' side of detection and evasion.** `formation/encounter-card.mjs`
 passes `detection()` and `evasionModifiers()` the party's side alone, so a band is
