@@ -479,7 +479,10 @@ export function capitalInitials(runs, gap) {
  * executor's grids use) and sets the row's `label` to that label's tidied
  * print; the specs are then a generic run, each one only claiming the next
  * row, and a row whose label folds to no key or to one already minted is
- * dropped. `rawLabel` keeps that label whole as printed, for a label that is a
+ * dropped. A row spec's `labelLines` states how many lines the print wraps
+ * its label onto: the claimed line and the next lines that carry a label-zone
+ * run are its label, and a row whose lines are not all found is not claimed.
+ * `rawLabel` keeps that label whole as printed, for a label that is a
  * clause with its own commas and brackets. `smallCaps` restores a small-capital initial in the label and the
  * cells (`capitalInitials`), and `labelGap` joins the label gap-aware
  * (`joinRuns`'s `gapMin`): a gap wider than that many points is a word space.
@@ -526,7 +529,26 @@ export function extractGridRows(items, extraction) {
           if (n < extraction.minCells) continue;
         }
         cursor = i + 1;
-        return { spec, idx: i, label };
+        // `labelLines`: the label the print wraps onto this many lines (the row's own
+        // count, stated in its spec) is read whole. The next lines that carry a
+        // label-zone run are its continuation, joined by a space, or flush where a
+        // line ends on a hyphen; a row whose lines are not all there is not claimed.
+        let whole = label;
+        let need = (spec.labelLines ?? 1) - 1;
+        let last = i;
+        for (let j = i + 1; need > 0 && j < end; j++) {
+          const tail = joinRuns(capitalInitials(rows[j].items.filter((it) => it.x < recipe.labelMaxX), recipe.smallCaps), recipe.labelGap ?? null);
+          if (!tail) continue;
+          whole = /-$/.test(whole) ? `${whole}${tail}` : `${whole} ${tail}`;
+          last = j;
+          need--;
+        }
+        if (need > 0) {
+          cursor = i;
+          continue;
+        }
+        cursor = last + 1;
+        return { spec, idx: i, label: whole };
       }
     }
     return { spec, idx: -1, label: "" };
@@ -1369,6 +1391,16 @@ export function takeProse(window, take, spec = {}, extraction = null) {
         .filter(Boolean);
       const list = [...new Set(nouns)];
       return list.length ? list : undefined;
+    }
+    case "commaList": {
+      // The clauses of one printed list, cut at the recipe's `until`, split on the
+      // commas alone (a clause keeps its own "and") with the closing "and" of the
+      // list dropped. The recipe states the `count` of clauses the page prints; a
+      // window that holds any other number reads nothing.
+      const cut = spec.until ? new RegExp(spec.until).exec(window) : null;
+      if (spec.until && !cut) return undefined;
+      const items = (cut ? window.slice(0, cut.index) : window).split(",").map((s) => s.trim().replace(/^and\s+/, "")).filter(Boolean);
+      return items.length && items.length === spec.count ? items : undefined;
     }
     case "actionCost":
       return takeActionCost(window, spec);

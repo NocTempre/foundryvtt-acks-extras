@@ -756,3 +756,17 @@ ruling of the owner's, and it is put to the owner with the board.
 **Rejected.** Granting the abilities a PC's command rests on as items on the hired officer: they would fail where abilities are not imported. Adding the officer's proficiencies on top of his row: the printed row already counts them.
 
 **Cost.** `train.types` and `train.max` are returned empty until the training surface reads the imported Manual of Arms table. Strongest counter, MEDIUM: one function answering for two kinds of subject hides which source spoke; each part names its page and a part not added says so.
+
+## 2026-11-30 — A hired body of troops is read from the Human Troops tables, row by row, and Manual of Arms from its page
+
+**Ruled.** The owner: "Will mercenary companies work under this same framework (including hiring officers, special units, etc)?", then "C. All of it before this release", and, of how recipes are written: "Recipes are dumb but with full book knowledge ... the cookbook method (dumb, deterministic, individual book ciphers with full destination knowledge)", and: "Only caveat is a move to two stage import path - cookbooks should be per book to cached data and recipes should be per import need from that output." The orchestrator's picks, built from them: Import Everything reads ten more `wages` tables (`humanTroops`, `humanTroopsVeteran`, `veteranShare`, `eliteTroops`, `eliteMarines`, `commonGear`, `manualOfArms`, `conscriptShares`, `conscriptPool`, `troopTraining`), and `henchmen/rules/troops.mjs` reads them, null where a table, a row or a cell is unread.
+
+**Where the line runs.** The recipes (`importer/books/rr/table-recipes-henchmen.mjs`) are stage 1: a page to stored cells as printed, a rider's and a mount's figure in one cell, the save code and the time as printed, the gear note as the bracket of the label, a gear list as its printed clauses. `troops.mjs` is stage 2 and reads the stored tables only: it splits a mounted cell where the row says `mounted`, reads the save code into class and level, turns a share into a fraction and works the elite addition.
+
+**Each row states its own position.** A row's spec holds its type, loadout letter, veteran and mounted flags and, where the print wraps its label, its own `labelLines` count; a gear list states how many clauses the page prints (`commaList`, `count`) and reads nothing if the page holds another number. No label is cut and no row is guessed from a shared pattern. A Human Troops row's key is the mercenary wage grid's type key, so a hire and its troop row meet on it; the untrained line is `conscript`, which is not the grid's peasant row.
+
+**Left unread, by design.** Battle rating, the marshal cost, the elephants and beast riders, the demi-human columns, and the training periods RR 114 prints in prose (the time and cost table is the figure where the two differ). The Manual of Arms recipe reads the ranks that open the light and heavy tiers, the troops one marshal trains and the inspection; which types a rank opens is `trainableTypes`'s structure, and it names only what RR 114 names.
+
+**Where the print and the fan wiki differ,** one regular Human Troops morale cell: the page is read, and it agrees with the veteran grid.
+
+- *Counter (weak):* a second table per book would let a later recipe reuse the cells. *Answer:* the stored tables are that cache.

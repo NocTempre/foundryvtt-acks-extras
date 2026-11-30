@@ -11,15 +11,14 @@
  * A stack is read as a troop line where it was generated in a variant the
  * troop table prints, or with a special troop picked. Its row is the variant
  * and the troop type of the kit it wears (`extras.kit.troop` on its creature,
- * which the Kit axis and a kit given to the stack both write). An addition is
- * worked in proportion to the regular wage, so a wage between two steps takes
- * a part of one, rounded as the book rounds every figure (RR p. 10, a half to
- * the even whole), and is held at the least addition.
+ * which the Kit axis and a kit given to the stack both write). The addition is
+ * worked by `eliteAddition` (`henchmen/rules/troops.mjs`), which a human
+ * troop's wage shares.
  */
 import { MODULE_ID } from "./constants.mjs";
 import { NO_TROOP } from "./organisation.mjs";
 import { STANDARD_ROLE } from "../importer/leader-roles.mjs";
-import { roundHalfEven } from "../lib/hp-logic.mjs";
+import { eliteAddition } from "../henchmen/rules/troops.mjs";
 
 const fold = (v) => String(v ?? "").trim().toLowerCase();
 const finite = (v) => v !== null && v !== "" && v !== undefined && Number.isFinite(Number(v));
@@ -55,9 +54,7 @@ export function troopWage(stack, { troops = [], figures = {} } = {}) {
   if (!finite(row?.wage)) return missing("noBase");
   const base = Number(row.wage);
   if (!elite) return { each: base, base, extra: null, reason: "" };
-  const { wageExtra, wageEvery, wageMin } = figures ?? {};
-  if (!finite(wageExtra) || !finite(wageEvery) || !finite(wageMin) || !(Number(wageEvery) > 0)) return { each: null, base, extra: null, reason: "noElite" };
-  // The product first: a whole gold figure over a whole step is exact in floating point, so a half is seen as one.
-  const extra = Math.max(Number(wageMin), roundHalfEven((base * Number(wageExtra)) / Number(wageEvery)));
+  const extra = eliteAddition(base, figures);
+  if (extra === null) return { each: null, base, extra: null, reason: "noElite" };
   return { each: base + extra, base, extra, reason: "" };
 }
