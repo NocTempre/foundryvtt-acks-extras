@@ -258,6 +258,7 @@ export function humanKitSpecs() {
         stat: null,
         suits: { variants: [HUMAN_VARIANT], roles: [], troops: [troopKitKey({ type: row.type, veteran })], tags: [] },
         cite: troopCite(veteran ? "humanTroopsVeteran" : "humanTroops") ?? "",
+        // silo-ok: the source the stored records carry, stamped on the bundle they make
         book: "rr",
         kitExtra: { row: row.key, ...(mount ? { mount } : {}) },
       });
