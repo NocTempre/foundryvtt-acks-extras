@@ -10,6 +10,32 @@
     "meta": { "category": "class" },
     "class": {
       "key": "catgirlOathkeeper",
+      "classTables": { "levels": "cat.classTable13", "slots": "cat.classTable14" },
+      "casting": [
+        { "key": "arcane", "label": "Arcane", "kind": "vancian", "repertoire": "arcaneInt", "casterLevel": "arcaneCasterLevel" },
+        { "key": "divine", "label": "Divine", "kind": "vancian", "repertoire": "studious", "casterLevel": "divineCasterLevel" }
+      ],
+      "reads": {
+        "attributes": [["keyAttribute", 0, 3], ["keyAttribute", 8, 11]],
+        "requirements": [
+          { "attr": ["requirements", 0, 3], "min": ["requirements", 4, 5] },
+          { "attr": ["requirements", 7, 10], "min": ["requirements", 11, 12] },
+          { "attr": ["requirements", 14, 17], "min": ["requirements", 18, 19] },
+          { "attr": ["requirements", 21, 24], "min": ["requirements", 25, 26] }
+        ],
+        "cleave": ["body", 1950, 1955],
+        "raceCost": ["race", 1733, 1736],
+        "gains": {
+          "start": [["body", 9357, 9364], ["body", 9385, 9390]],
+          "later": [
+            { "kind": ["body", 7717, 7722], "at": [["body", 7737, 7739]] },
+            { "kind": ["body", 7754, 7761], "at": [["body", 7776, 7778]] },
+            { "kind": ["body", 9415, 9422], "at": [["body", 9438, 9439], ["body", 9446, 9447]] },
+            { "kind": ["body", 9464, 9469], "at": [["body", 9484, 9485], ["body", 9489, 9490], ["body", 9498, 9499]] },
+            { "kind": ["body", 9562, 9567], "at": [["body", 9582, 9584]] }
+          ]
+        }
+      },
       "chassis": { "saves": "fighter", "attack": "fighter" },
       "profList": { "page": 16, "label": "Her proficiency list is:", "continues": { "page": 16, "col": 1 } },
       "cleaves": { "pattern": "cleave\\s*once\\s*per\\s*round\\s*per\\s*(level|class\\s*level|two\\s*class\\s*levels)" },
@@ -51,6 +77,23 @@
     "meta": { "category": "class" },
     "class": {
       "key": "catgirlRaider",
+      "classTables": { "levels": "cat.classTable17" },
+      "reads": {
+        "attributes": [["keyAttribute", 0, 3]],
+        "requirements": [
+          { "attr": ["requirements", 0, 3], "min": ["requirements", 4, 5] },
+          { "attr": ["requirements", 7, 10], "min": ["requirements", 11, 12] }
+        ],
+        "cleave": ["body", 1618, 1623],
+        "raceCost": ["race", 3929, 3934],
+        "gains": {
+          "start": [["body", 6050, 6057], ["body", 6078, 6083]],
+          "later": [
+            { "kind": ["body", 6120, 6127], "at": [["body", 6143, 6144], ["body", 6151, 6152]] },
+            { "kind": ["body", 6180, 6185], "at": [["body", 6201, 6202], ["body", 6206, 6207], ["body", 6215, 6216]] }
+          ]
+        }
+      },
       "chassis": { "saves": "fighter", "attack": "fighter" },
       "profList": { "page": 19, "label": "Her proficiency list is:" },
       "cleaves": { "pattern": "cleave\\s*once\\s*per\\s*round\\s*per\\s*(level|class\\s*level|two\\s*class\\s*levels)" },
@@ -90,6 +133,23 @@
     "meta": { "category": "class" },
     "class": {
       "key": "catgirlRevelmistress",
+      "classTables": { "levels": "cat.classTable20" },
+      "reads": {
+        "attributes": [["keyAttribute", 0, 3], ["keyAttribute", 8, 11]],
+        "requirements": [
+          { "attr": ["requirements", 0, 3], "min": ["requirements", 4, 5] },
+          { "attr": ["requirements", 7, 10], "min": ["requirements", 11, 12] }
+        ],
+        "cleave": ["body", 1553, 1558],
+        "raceCost": ["race", 1224, 1227],
+        "gains": {
+          "start": [["body", 8324, 8331], ["body", 8352, 8357]],
+          "later": [
+            { "kind": ["body", 8394, 8401], "at": [["body", 8417, 8418], ["body", 8425, 8426]] },
+            { "kind": ["body", 8455, 8460], "at": [["body", 8476, 8477], ["body", 8481, 8482], ["body", 8489, 8490]] }
+          ]
+        }
+      },
       "chassis": { "saves": "fighter", "attack": "fighter" },
       "profList": { "page": 23, "label": "Her proficiency list is:" },
       "cleaves": { "pattern": "cleave\\s*once\\s*per\\s*round\\s*per\\s*(level|class\\s*level|two\\s*class\\s*levels)" },

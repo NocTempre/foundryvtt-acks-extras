@@ -98,6 +98,12 @@ function kindProblems(entry, res) {
     case "kind.rolltable":
       if (!rows.length) out.push("no rows read");
       break;
+    case "kind.classTable": {
+      const bands = entry.fields.rows?.then?.rowBands?.length ?? 0;
+      const read = f.rows?.rows ?? [];
+      if (!bands || read.length !== bands) out.push(`${read.length} row(s) read for ${bands} band(s)`);
+      break;
+    }
     default:
   }
   return out;

@@ -305,6 +305,17 @@ for (const file of bookFiles) {
       console.log(`OK   ${id}: ${levels} level row(s) + total, ${Object.keys(g.header ?? {}).length} column(s)`);
       continue;
     }
+    if (kind === "kind.classTable") {
+      // A class table is its header proof and one grid row per authored band.
+      const bands = cb.entries[id].fields?.rows?.then?.rowBands?.length ?? 0;
+      const read = f.rows?.rows?.length ?? 0;
+      if (!nameOk || !bands || read !== bands) {
+        fail(`rows=${read} bands=${bands}`);
+        continue;
+      }
+      console.log(`OK   ${id}: header proved, ${read} row(s) read`);
+      continue;
+    }
     if (!nameOk || !words || !statCount) {
       fail(`descWords=${words} stats=${statCount}`);
       continue;

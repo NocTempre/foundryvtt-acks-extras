@@ -21,7 +21,10 @@ import { fileURLToPath } from "node:url";
 import { createReader, openPinned, pagePictures } from "../../scripts/importer/ocr.mjs";
 import { SCALE, BOX_PAD, pictureScaled, readBoxReads, pictureRuns } from "../../scripts/importer/picture-text.mjs";
 import { printKey } from "../../scripts/importer/printed-name.mjs";
-import { FILES, OCR_READS } from "./reference-lib.mjs";
+import { COMMUNITY_FILES, FILES, OCR_READS } from "./reference-lib.mjs";
+
+/** The book's PDF: an ACKS title, else a community one. */
+const fileOf = (book) => FILES[book] ?? COMMUNITY_FILES[book];
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REGISTER = path.join(HERE, "..", "..", "register");
@@ -61,11 +64,11 @@ export function loadRead(book, page, picture) {
 async function main() {
   const [book, pageArg, flag] = process.argv.slice(2);
   const page = parseInt(pageArg, 10);
-  if (!FILES[book] || !(page > 0)) {
+  if (!fileOf(book) || !(page > 0)) {
     console.error("usage: ocr-author-read.mjs <book> <page> [--probe]");
     process.exit(2);
   }
-  const pinned = await openPinned(fs.readFileSync(FILES[book]));
+  const pinned = await openPinned(fs.readFileSync(fileOf(book)));
   let reader = null;
   try {
     if (flag === "--probe") {

@@ -23,7 +23,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { openBook, pageItems as extractPageItems, listHeadings, detectColumns, colOf, glyphColorRuns, pageArtPlacements } from "../../scripts/importer/extract.mjs";
-import { runsIn, joinRuns, attackModel, readPerUnit } from "../../scripts/importer/executor.mjs";
+import { runsIn, joinRuns, attackModel, readPerUnit, executeEntry } from "../../scripts/importer/executor.mjs";
 import { rowsByY, slugLabel } from "../../scripts/importer/table-extract.mjs";
 import { REGISTRY, citeFor, fingerprintWarning } from "../../scripts/importer/books.mjs";
 import { BOOK_CODE } from "../../scripts/importer/books/index.mjs";
@@ -32,6 +32,7 @@ import { wallsWarnings } from "../../scripts/importer/wall-trace.mjs";
 import { caseCarriesNothing, itemKey, opensWithNumber, printKey } from "../../scripts/importer/printed-name.mjs";
 import { LABELLED_FIELDS, citeLabel } from "../../scripts/importer/condition-labels.mjs";
 import { readProblems, trainingFingerprint } from "../../scripts/importer/training-terms.mjs";
+import { classTexts, readsProblems, textHashes } from "../../scripts/importer/text-spans.mjs";
 import { FILES, COMMUNITY_FILES } from "./reference-lib.mjs";
 import { PICTURE_KIND, compilePictureRow } from "./compile-picture.mjs";
 import { useTypography } from "../../scripts/importer/extract.mjs";
@@ -5487,6 +5488,19 @@ async function compileClass(doc, entry, kindRow) {
     throw new Error("training reads need training.boxes: they point into the box's text");
   }
 
+  // A class that states facts by position (`reads`) points only at characters of
+  // the texts the shipped executor reads from the fields above. The texts are
+  // read by that executor and joined by `classTexts`, every span is proven
+  // against them, and each text's hash ships so another printing reads nothing.
+  let readsOut = null;
+  if (spec.reads) {
+    const probe = { schema: "acks-cookbook/2", entries: { [entry.id]: { kind: entry.kind, name: entry.name, pages: entry.pages, fields } } };
+    const texts = classTexts((await executeEntry(doc, probe, { tables: {} }, entry.id, {})).fields);
+    const problems = readsProblems(spec.reads, texts);
+    if (problems.length) throw new Error(`reads: ${problems.join("; ")}`);
+    readsOut = { hashes: textHashes(texts), ...spec.reads };
+  }
+
   return {
     kind: entry.kind,
     name: entry.name,
@@ -5541,6 +5555,10 @@ async function compileClass(doc, entry, kindRow) {
     ...(spec.casting?.length ? { casting: spec.casting } : {}),
     ...(spec.skills?.length ? { skills: spec.skills } : {}),
     ...(spec.equipAliases ? { equipAliases: spec.equipAliases } : {}),
+    // The entries of the class's printed progression tables (a picture the
+    // executor reads by OCR), named by id; the import executes them.
+    ...(spec.classTables ? { classTables: spec.classTables } : {}),
+    ...(readsOut ? { reads: readsOut } : {}),
     fields,
   };
 }

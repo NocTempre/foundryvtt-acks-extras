@@ -1,0 +1,10 @@
+{
+  "id": "kind.classTable",
+  "role": "composite",
+  "note": "A class's printed progression table set as a picture: level rows by neutral column keys, read cell by cell through the page's picture extraction (`kind.picture`). The row ships geometry, a header hash that names the picture and the column keys; every cell is read off the Judge's page at import. A class row names it by id (`class.classTables`) and reads the executed node.",
+  "fields": {
+    "name": {
+      "locate": "printKey"
+    }
+  }
+}
