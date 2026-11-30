@@ -81,7 +81,7 @@ export const refusalKind = (refusal) => (refusal ? (refusal.kind ?? (refusal.wro
 /**
  * The controls a shelved book's row carries for a seat.
  *
- * Reading is a GM's act; a player sees the state and no control. "Read now"
+ * Reading is a GM's act; a player sees the state and no Read control. "Read now"
  * answers a book with no saved text, "Read again" a book that has some,
  * current or stale. A refused book offers Remove and nothing else, since there
  * is no file to read. While a read runs both are disabled. Remove follows the

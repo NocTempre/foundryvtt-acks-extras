@@ -9,7 +9,7 @@
  * injected `L(key, data)`, so the suite drives them with no Foundry.
  *
  * A seat that is not a GM sees the state the journal holds and nothing a check
- * of the file would add: no Refused, no Reading, no control. A book the Judge
+ * of the file would add: no Refused, no Reading, no Read control, and Remove only where it owns the journal. A book the Judge
  * has not shared with it shows the withheld line and no state.
  *
  * A text-only row is a book whose journal holds saved text and no PDF page: its

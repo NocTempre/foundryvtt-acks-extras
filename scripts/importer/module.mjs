@@ -812,7 +812,7 @@ let shelfWatcher = null;
 function bookTextStatus(bookId) {
   const doc = sessionDocs.get(bookId)?.doc;
   const status = textState({ parsed: parsedBooks, bookId, refusal: doc?.isBookHandle ? doc.refusal : null });
-  return { ...status, ...rowActions({ state: status.state, reading: status.reading, isGM: !!game.user?.isGM }) };
+  return { ...status, ...rowActions({ state: status.state, reading: status.reading, isGM: !!game.user?.isGM, owns: !!shelfJournal(bookId)?.isOwner }) };
 }
 
 /**
