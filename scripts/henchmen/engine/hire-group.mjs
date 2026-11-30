@@ -9,12 +9,12 @@
  * snapshots on `addStack`. Army-scale command is not this file's.
  */
 import { MODULE_ID, HOOKS } from "../constants.mjs";
-import { GROUP_ACTOR_TYPE as GROUP_TYPE, clampOfficerMoraleBonus } from "../../lib/group-logic.mjs";
+import { GROUP_ACTOR_TYPE as GROUP_TYPE, officerUnitFields } from "../../lib/group-logic.mjs";
 import { hireHere, employerOwnership, writePlaceList, actorAt, senderOwns } from "./hire.mjs";
 import { registerHandler } from "../../lib/sockets.mjs";
 import { writerElsewhere, relayToWriter } from "../../markets/engine/market-writes.mjs";
-import { commandRungs, hiredMorale, officerMoraleModifier, officerTitle, wageTroopType } from "../rules/wages.mjs";
-import { optTable } from "../rules/tables.mjs";
+import { commandRungs, hiredMorale, wageTroopType } from "../rules/wages.mjs";
+import { troopCapability } from "./troop-capability.mjs";
 import { hiredClassName } from "../rules/candidates.mjs";
 import { now } from "../time.mjs";
 
@@ -34,16 +34,6 @@ const MOUNTED_TYPES = new Set([
   "lightCavalry", "mountedCrossbowman", "horseArcher", "mediumCavalry", "heavyCavalry",
   "cataphractCavalry", "camelArcher", "camelLancer", "warElephant", "beastRider",
 ]);
-
-/** The COMMAND level for RR 169 capacity: a hired mercOfficer's RR 171 rank if present, else the employer's level. A marshal never sets it. */
-function commandLevel(specialistType, employer) {
-  const title = officerTitle(specialistType);
-  if (title) {
-    const row = (optTable("wages", "mercenaryOfficers")?.rows ?? []).find((r) => r.title === title);
-    if (row?.level) return row.level;
-  }
-  return Number(employer?.system?.details?.level ?? 0) || 0;
-}
 
 /** acks scores block from a candidate's rolled attributes (acks stores WIS as `.wil`). */
 function scoresFromAttributes(a) {
@@ -196,22 +186,18 @@ async function hireAsGroupHere(location, employer, { troops = [], officerCandida
     await takeCandidateHeads(location, pick.candidateId, count);
   }
 
-  // Officer: a lone leveled actor, linked as commander, with the RR 171 morale
-  // modifier and level cached on the group.
+  // Officer: a lone leveled actor, linked as commander. The two figures cached on
+  // the group are read from the hired actor by the same `troopCapability` and
+  // written by the same `officerUnitFields` a chart's drop of any actor uses; an
+  // unread figure is null, never a 0 that claims the officer adds nothing, and a
+  // level the officer does not have is the employer's, who then leads in person.
   let officer = null;
   if (officerCandidateId) {
-    const offCand = getCandidate(location, officerCandidateId);
-    const specialistType = offCand?.specialistType ?? "";
     const result = await hireHere(location, officerCandidateId, employer, { category: "specialist" });
     officer = result?.actor ?? null;
     if (officer) {
-      // An unread modifier is stored as null (unknown), never as a 0 that
-      // claims the officer adds nothing; a read one is held to the field's range.
-      await group.update({
-        "system.unit.officerUuid": officer.uuid,
-        "system.unit.officerMoraleBonus": clampOfficerMoraleBonus(officerMoraleModifier(specialistType)),
-        "system.unit.officerLevel": commandLevel(specialistType, employer),
-      });
+      const employerLevel = Number(employer.system?.details?.level ?? 0) || 0;
+      await group.update({ "system.unit.officerUuid": officer.uuid, ...officerUnitFields(troopCapability(officer).command, employerLevel) });
     }
   }
 

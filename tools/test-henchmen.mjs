@@ -467,33 +467,13 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     withTables(docs, () => assert.strictEqual(importedShare("xp"), null, `${label}: no figure`));
   }
 
-  // The officer-role morale modifier: one signed figure after the extraction's
-  // clause, handed to a marshal or master mariner by the reader. The figure and
-  // the sentence around it are invented.
-  const { officerMoraleModifier } = await import(new URL("../scripts/henchmen/rules/wages.mjs", import.meta.url));
+  // The officer-role morale figure: one signed figure after the extraction's
+  // clause, which the specialist's own morale reads. The figure and the
+  // sentence around it are invented.
   const officerExtraction = TABLE_EXTRACTIONS.wages.tables.officerMorale;
   const officerRead = extractTable(page([`The badger moot: the elders, the scouts and the ${officerExtraction.values[0].find} +3 beside 5 sett-keepers.`]), officerExtraction);
   assert.deepStrictEqual(officerRead, { modifier: 3 }, "the extraction reads the signed figure after its clause");
   assert.deepStrictEqual(extractTable(page(["The badger moot: the elders gather by the sett."]), officerExtraction), {}, "a page without the clause reads nothing");
-  withTables({ wages: { officerMorale: officerRead } }, () => {
-    assert.strictEqual(officerMoraleModifier("marshalLightInfantry"), 3, "a marshal takes what the extraction extracts");
-    assert.strictEqual(officerMoraleModifier("marinerMaster"), 3, "so does a master mariner");
-    assert.strictEqual(officerMoraleModifier("marinerSailor"), 0, "a role the figure is not read for adds none");
-    assert.strictEqual(officerMoraleModifier("mercOfficerCaptain"), null, "a mercenary officer reads its own row, not this figure");
-  });
-  withTables({ wages: { officerMorale: officerRead, mercenaryOfficers: { rows: [{ title: "captain", moraleModifier: 2 }, { title: "colonel" }] } } }, () => {
-    assert.strictEqual(officerMoraleModifier("mercOfficerCaptain"), 2, "a mercenary officer's own row wins");
-    assert.strictEqual(officerMoraleModifier("mercOfficerColonel"), null, "a row with no figure is unread, not zero");
-  });
-  withTables({ wages: { officerMorale: { modifier: 0 } } }, () => {
-    assert.strictEqual(officerMoraleModifier("marshalCataphract"), 0, "zero is a figure");
-  });
-  for (const [docs, label] of [[{}, "nothing imported"], [{ wages: { officerMorale: {} } }, "an empty table"], [{ wages: { officerMorale: { modifier: "3" } } }, "a figure read as text"], [{ wages: { officerMorale: { modifier: 1.5 } } }, "a fractional figure"]]) {
-    withTables(docs, () => {
-      assert.strictEqual(officerMoraleModifier("marshalLightInfantry"), null, `${label}: a marshal has no figure`);
-      assert.strictEqual(officerMoraleModifier("marinerMaster"), null, `${label}: nor a master mariner`);
-    });
-  }
 
   // A troop type's base morale is its imported row's figure, and null where
   // nothing is imported for it: unknown, never zero. The rows are invented.
@@ -1443,26 +1423,39 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
       }
 
       // The officer's cached morale modifier keeps its sign and is held to the field's range;
-      // an unread one is stored null.
+      // an unread one is stored null. A marshal's own morale figure is no modifier to the troops.
       const officerWrites = [];
       const mercWages = wagesTables;
+      // The record carries the hire's data, as the capability reads the officer's rank from it.
+      Object.setPrototypeOf(HenchmanRecord, working);
+      Object.setPrototypeOf(HenchmanRecord.prototype, working.prototype);
       group.update = async (u) => { officerWrites.push(u); };
       try {
         for (const [read, stored] of [[-2, -2], [3, 3], [-9, -4], [9, 4], [undefined, null]]) {
-          wagesTables = { ...mercWages, officerMorale: read === undefined ? {} : { modifier: read } };
-          location.system.candidates.push({ ...candidate, id: `g-officer-${read}`, status: "available", kind: "specialist", specialistType: "marshalLightInfantry" });
+          wagesTables = { ...mercWages, officerMorale: { modifier: 3 }, mercenaryOfficers: { rows: [{ title: "captain", moraleModifier: read }] } };
+          location.system.candidates.push({ ...candidate, id: `g-officer-${read}`, status: "available", kind: "specialist", specialistType: "mercOfficerCaptain" });
           officerWrites.length = 0;
           await quiet(() => hireAsGroup(location, employer, { officerCandidateId: `g-officer-${read}` }));
           assert.strictEqual(officerWrites.at(-1)?.["system.unit.officerMoraleBonus"], stored, `an officer figure of ${read} is stored as ${stored}`);
         }
+        wagesTables = { ...mercWages, officerMorale: { modifier: 3 } };
+        location.system.candidates.push({ ...candidate, id: "g-marshal", status: "available", kind: "specialist", specialistType: "marshalLightInfantry" });
+        officerWrites.length = 0;
+        await quiet(() => hireAsGroup(location, employer, { officerCandidateId: "g-marshal" }));
+        assert.strictEqual(officerWrites.at(-1)?.["system.unit.officerMoraleBonus"], null, "a marshal's own morale figure is stored for no unit");
       } finally {
         group.update = async () => {};
         wagesTables = mercWages;
+        Object.setPrototypeOf(HenchmanRecord, bareClass);
+        Object.setPrototypeOf(HenchmanRecord.prototype, bareProto);
       }
 
       // A mercenary officer reads its own row for the morale modifier and the
       // command level; with no row the modifier is null and the level is the
       // employer's. The figures are invented.
+      // The record carries the hire's data, as the capability reads the officer's rank from it.
+      Object.setPrototypeOf(HenchmanRecord, working);
+      Object.setPrototypeOf(HenchmanRecord.prototype, working.prototype);
       group.update = async (u) => { officerWrites.push(u); };
       try {
         location.system.candidates.push({ ...candidate, id: "g-captain", status: "available", kind: "specialist", specialistType: "mercOfficerCaptain" });
@@ -1481,6 +1474,8 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
       } finally {
         group.update = async () => {};
         wagesTables = mercWages;
+        Object.setPrototypeOf(HenchmanRecord, bareClass);
+        Object.setPrototypeOf(HenchmanRecord.prototype, bareProto);
       }
 
       // An employer with no company yet: the unit block rides the create, and

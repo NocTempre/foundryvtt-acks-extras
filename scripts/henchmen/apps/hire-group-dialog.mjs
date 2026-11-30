@@ -7,10 +7,12 @@
  * mercenary rows; officers = the mercOfficer/marshal leader specialists.
  */
 import { hireAsGroup } from "../engine/hire-group.mjs";
+import { troopCapability } from "../engine/troop-capability.mjs";
 import { pickEmployer } from "./recruit-dialog.mjs";
 import { elementOf, escape as esc, locOr } from "../../lib/util.mjs";
 
-const isOfficer = (c) => /^(mercOfficer|marshal)/i.test(c.specialistType ?? "");
+/** A market row the Officer select offers: one `troopCapability` says can lead a unit, whether or not its figures are imported. */
+const isOfficer = (c) => troopCapability(c).command !== null;
 const isTroop = (c) => c.kind === "mercenary" || !!c.troopType;
 
 /** Localised troop-type name, falling back to the raw key. */

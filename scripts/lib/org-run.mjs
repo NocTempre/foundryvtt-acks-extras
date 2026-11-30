@@ -20,7 +20,7 @@
  * that fails stops the run; what landed stands.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { GROUP_ACTOR_TYPE } from "./group-logic.mjs";
+import { GROUP_ACTOR_TYPE, officerUnitFields } from "./group-logic.mjs";
 import { addLabelledStack, addStack, patchStack, setParentGroup, setStackPrototype } from "./group.mjs";
 import { addOccupant } from "./place.mjs";
 
@@ -141,7 +141,10 @@ export async function runPlan(plan, { mint = null, makeLeader = null } = {}) {
         made.leaders.push(actor.uuid);
       } else if (op.op === "setOfficer") {
         const group = await docOfRef(op.group);
-        await group.update({ "system.unit.officerUuid": uuidOf(op.officer), "system.unit.officerMoraleBonus": op.moraleBonus ?? null });
+        // The figures go through the one writer a hire uses; a level the op does not carry leaves the group's as it is.
+        const fields = officerUnitFields({ moraleBonus: op.moraleBonus, level: op.level });
+        if (!Number.isInteger(op.level)) delete fields["system.unit.officerLevel"];
+        await group.update({ "system.unit.officerUuid": uuidOf(op.officer), ...fields });
       } else if (op.op === "setStack") {
         const group = await docOfRef(op.group);
         if (!group) return result({ ok: false, reason: "missing" });

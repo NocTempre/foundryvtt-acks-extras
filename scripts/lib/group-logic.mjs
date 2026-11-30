@@ -45,6 +45,22 @@ export function clampOfficerMoraleBonus(value) {
   return Math.min(OFFICER_MORALE_RANGE.max, Math.max(OFFICER_MORALE_RANGE.min, Math.trunc(value)));
 }
 
+/**
+ * The `unit` fields a group stores for its officer's figures, as the update paths they are
+ * written to. The one writer for every route that sets an officer (a chart's drop, a hire),
+ * so a hired officer and a player's character write the same two fields. The morale figure
+ * is held to `OFFICER_MORALE_RANGE` or left null (unread is never zero); the level is the
+ * command's own where it has one, else `fallbackLevel` (the level of whoever leads the unit
+ * with no officer: its employer), else zero.
+ * @param {{level?: number|null, moraleBonus?: number|null}|null|undefined} command a capability's `command`
+ * @param {number} [fallbackLevel]
+ * @returns {{"system.unit.officerMoraleBonus": number|null, "system.unit.officerLevel": number}}
+ */
+export function officerUnitFields(command, fallbackLevel = 0) {
+  const level = Number.isInteger(command?.level) ? command.level : Math.floor(Number(fallbackLevel) || 0);
+  return { "system.unit.officerMoraleBonus": clampOfficerMoraleBonus(command?.moraleBonus), "system.unit.officerLevel": Math.max(0, level) };
+}
+
 /** Token/flag keys linking a deployed token back to its group, stack, and member. */
 export const GROUP_FLAG = "group"; // on the token: the group actor's uuid
 /** The token flag holding the stack's key within the group. */

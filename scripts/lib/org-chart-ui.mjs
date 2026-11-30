@@ -22,7 +22,7 @@ import { genChipsFor } from "./gen-chips.mjs";
 import * as services from "./services.mjs";
 import { bodyCount, groupNodes, isGroupActor, worldGroups } from "./group-logic.mjs";
 import * as org from "./org.mjs";
-import { CONFIRM_REMOVE_SETTING, asksBeforeRemoving, branchKeys, byHandOf, chartCards, countDieOf, dieChangeOf, dieFloorOf, formDraftsOf, familyOfRows, hostLeaderState, isPartRow, officerCreatureTypes, leaderRoleOf, liftedBy, mayDeleteActor, nextLevelKind, officerActorData, officerChangeOf, officerControls, officerDropVerdict, officerLineRole, officerLineShown, officerSourceOf, officerStateOf, placeNamesOf, rankOf, readAfterIndex, removalRows, restorableDrafts, roleOf, serviceFlags, serviceKindKey, serviceRowFlags, serviceRows, serviceSummary, serviceTotal, subtreeView, templateOf, thrownOf, unlistedView, withRecall, windowNames } from "./org-chart-ui-logic.mjs";
+import { CONFIRM_REMOVE_SETTING, asksBeforeRemoving, branchKeys, byHandOf, chartCards, countDieOf, dieChangeOf, dieFloorOf, formDraftsOf, familyOfRows, hostLeaderState, isPartRow, officerCreatureTypes, leaderRoleOf, liftedBy, mayDeleteActor, nextLevelKind, officerActorData, officerChangeOf, officerControls, officerDropVerdict, officerFiguresTip, officerLineRole, officerLineShown, officerSourceOf, officerStateOf, placeNamesOf, rankOf, readAfterIndex, removalRows, restorableDrafts, roleOf, serviceFlags, serviceKindKey, serviceRowFlags, serviceRows, serviceSummary, serviceTotal, subtreeView, templateOf, thrownOf, unlistedView, withRecall, windowNames } from "./org-chart-ui-logic.mjs";
 import { DELETE_LINKED_SETTING, WARN_DELETE_SETTING, deleteOffered, linkedToDelete, makeUndoMemory, undoOffered, undoView, warningModel } from "./org-delete-logic.mjs";
 import { startChartOffered } from "./org-write-logic.mjs";
 import { isLocation, packIdOf } from "./place.mjs";
@@ -175,6 +175,22 @@ function makeTypeOf(rows, key, hostGen) {
 }
 
 /**
+ * The tooltip of the figures a hired unit stores for its officer (morale modifier and command
+ * level): the stored figures, then what the `troop-capability` service reads off the officer now,
+ * with their pages. Empty for a group nobody employs (a monster band's chart) and where the
+ * service is absent.
+ * @param {Actor|null} group the card's group
+ * @param {Actor|null} officer the actor the group names as officer
+ * @returns {string}
+ */
+export function officerFiguresTipOf(group, officer) {
+  if (!isGroupActor(group) || !officer || !org.employerOf(group)) return "";
+  const read = services.get("troop-capability")?.of?.(officer)?.command ?? null;
+  const unit = group.system?.unit ?? {};
+  return officerFiguresTip({ bonus: unit.officerMoraleBonus ?? null, level: unit.officerLevel ?? null, command: read, cite: loc("officer.figuresCite") }, (key, data) => loc(`officer.${key}`, data));
+}
+
+/**
  * A card's officer line: where the link stands and the controls this seat is offered on it, each
  * by Foundry's own test. A write of the line reaches the host and the card's group, so both must
  * be the seat's to own for Make, Clear and Delete actor; Open needs the actor's own limited
@@ -218,7 +234,7 @@ async function officerLineOf(card, { holder, editable, rows, hostGen = null }) {
     drop: !!controls.drop,
     dropTypes: controls.drop ? officerCreatureTypes(Object.keys(game.system?.documentTypes?.Actor ?? {}), makeTypeOf(rows, card.key, hostGen)).join(" ") : "",
     text: state === "live" ? labelled : state === "deleted" ? loc("officer.deleted", { word: title }) : loc("officer.none", { word }),
-    nameTip: controls.drop && state === "live" ? loc("officer.nameTip") : "",
+    nameTip: [state === "live" ? officerFiguresTipOf(group, doc ?? found) : "", controls.drop && state === "live" ? loc("officer.nameTip") : ""].filter(Boolean).join(" "),
     deletedTip: loc("officer.deletedTip", { word }),
     openTip: loc("officer.openTip", { word }),
     makeLabel: loc("officer.make", { word }),
@@ -896,7 +912,9 @@ async function onLineDrop(event, line, app) {
   });
   if (verdict === "refuse") return refuse({ reason: "notOwner", name: (group ?? host).name });
   if (verdict !== "accept") return;
-  const result = await org.editRow(host, key, { officer: officerChangeOf(dropped.uuid) });
+  // The two figures come from the one read a hired officer and a player's character share.
+  const command = services.get("troop-capability")?.of?.(dropped)?.command ?? null;
+  const result = await org.editRow(host, key, { officer: officerChangeOf(dropped.uuid, command) });
   if (!result.ok) refuse(result);
   render(app);
 }

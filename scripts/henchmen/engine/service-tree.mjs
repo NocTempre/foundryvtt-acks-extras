@@ -12,7 +12,7 @@
  * monster never gains one.
  */
 import { MODULE_ID, FLAG_MONSTER_LIST } from "../constants.mjs";
-import { GROUP_ACTOR_TYPE } from "../../lib/group-logic.mjs";
+import { GROUP_ACTOR_TYPE, groupTree } from "../../lib/group-logic.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 
 /**
@@ -55,6 +55,23 @@ export const hiredUnitsOf = (employer) =>
   employer?.uuid ? game.actors.filter((a) => a.type === GROUP_ACTOR_TYPE && a.system?.unit?.employerUuid === employer.uuid) : [];
 
 /**
+ * The groups a hired unit's wage is read over: the unit and every group inside
+ * it, except a group that has an employer of its own and the groups inside
+ * that one, which its own employer pays. A chart started on a hired unit moves
+ * its stacks into groups with no employer, so the unit's bill still counts them.
+ */
+export function billedGroups(group) {
+  const tree = groupTree(group);
+  const cut = new Set();
+  const billed = [group];
+  for (const nested of tree.slice(1)) {
+    if (nested.system?.unit?.employerUuid || cut.has(nested.system?.unit?.parentGroupUuid)) cut.add(nested.uuid);
+    else billed.push(nested);
+  }
+  return billed;
+}
+
+/**
  * A memo of `hirelingBuckets` and `hiredUnitsOf`, one answer per employer, for the
  * surfaces that draw one render from the same reads (`serviceNodes`, the
  * Followers tab and the wage bill, `wageBill`). Core's `getHirelings` duplicates every henchman it lists, so a
@@ -78,8 +95,8 @@ export function serviceReads() {
  * actor stand its hired units, then its hirelings in the Followers tab's order,
  * each of them an employer in turn. A unit's officer has no node: the chart
  * draws the leader as the head of the unit's card, from the unit's own
- * `officerUuid`, and an officer the roster also lists is left out of the
- * hirelings. `key` is the holder's uuid, and a holder met a second
+ * `officerUuid` (that of every group `billedGroups` reaches), and an officer the
+ * roster also lists is left out of the hirelings. `key` is the holder's uuid, and a holder met a second
  * time is skipped, so a service chain that loops ends. `kind` is the category the
  * data carries (`retainer.category`, `unit.category`), blank for the root.
  * Reads only.
@@ -106,8 +123,9 @@ export function serviceNodes(employer, reads = serviceReads()) {
     const units = reads.units(boss);
     for (const unit of units) stand(unit, boss.uuid, unit.system?.unit?.category);
     // A unit's leader is its card's head (`officerUuid`), never a node, so the
-    // roster's copy of the same actor is left out too.
-    const leaders = new Set(units.map((unit) => unit.system?.unit?.officerUuid).filter(Boolean));
+    // roster's copy of the same actor is left out too. A group inside the unit
+    // (a platoon of a started chart) has a head of its own, read over the billed tree.
+    const leaders = new Set(units.flatMap((unit) => billedGroups(unit)).map((group) => group.system?.unit?.officerUuid).filter(Boolean));
     const { henchmen, mercenaries, specialists } = reads.buckets(boss);
     for (const hireling of [...henchmen, ...mercenaries, ...specialists]) {
       if (leaders.has(hireling.uuid)) continue;

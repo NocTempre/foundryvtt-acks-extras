@@ -446,7 +446,9 @@ feature's `rollOrganisation`, and writes at once: there is nothing to save, no r
   (`officerActorData`). It is set as the group's officer through `org.editRow` with no morale figure and
   never as the faction's leader (`officerChangeOf`). An actor dropped on **any** row's line (`controls.drop`:
   ownership of the host and the row's group) becomes that row's officer and the one there is only
-  unlinked, never deleted (`bindOfficerDrops`, `officerDropVerdict`). The handler is lib's one,
+  unlinked, never deleted (`bindOfficerDrops`, `officerDropVerdict`); the drop writes the officer's
+  morale figure and command level as the `troop-capability` service reads them off the dropped actor, and
+  a Clear writes the level of whoever then leads the group (`org.employerOf`), zero where none does. The handler is lib's one,
   called from the faction sheet's and the group sheet's `_onRender`; each line is read for its host
   and row from its markup, as the presses are. A drop on any officer line is stopped before the sheet's own
   drop, so the actor is neither filed as a member, a parent or a stack; a line the seat may not write takes

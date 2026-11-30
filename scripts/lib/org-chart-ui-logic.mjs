@@ -7,6 +7,7 @@
  * creature, unit or rank: every word on a card is the row's own.
  */
 import { MODULE_ID } from "./constants.mjs";
+import { clampOfficerMoraleBonus } from "./group-logic.mjs";
 import { nodesOf, rowAncestors } from "./org-tree-logic.mjs";
 import { ORG_PROTOTYPE_FLAG } from "./org-write-logic.mjs";
 
@@ -513,12 +514,45 @@ export function officerActorData({ source = null, label = "", type = "monster" }
 }
 
 /**
- * The officer change a press or a drop writes through `org.editRow`: the actor, with no morale
- * figure (the source carries none) and never the faction's leader.
+ * The officer change a press or a drop writes through `org.editRow`: the actor and the two figures
+ * it brings, never the faction's leader. The figures are the `command` of the `troop-capability`
+ * service's answer for that actor, the one read a hired officer and a player's character share;
+ * with no command (the service absent, a creature, a copy a press made) both are null, the level
+ * then written as the employer's (`planEdit`).
  * @param {string} uuid the actor
- * @returns {{officer: string, moraleBonus: null}}
+ * @param {{level?: number|null, moraleBonus?: number|null}|null} [command] a capability's `command`
+ * @returns {{officer: string, moraleBonus: number|null, level: number|null}}
  */
-export const officerChangeOf = (uuid) => ({ officer: uuid, moraleBonus: null });
+export const officerChangeOf = (uuid, command = null) => ({
+  officer: uuid,
+  moraleBonus: Number.isInteger(command?.moraleBonus) ? command.moraleBonus : null,
+  level: Number.isInteger(command?.level) ? command.level : null,
+});
+
+/** A figure signed for a modifier ("+2", "-1", "0"), or the dash for one not read. */
+const signedFigure = (n) => (Number.isFinite(n) ? (n > 0 ? `+${n}` : String(n)) : "—");
+
+/**
+ * The tooltip of an officer's two figures: what the group stores now, then what the officer's own
+ * parts add up to now, each with its page, and that the stored figure was set by hand where the
+ * parts no longer give it. A part offered and not added says so. With no reading (no service, no
+ * officer) it carries the stored figures and the page alone.
+ * @param {{bonus?: number|null, level?: number|null, command?: {level: number|null, moraleBonus: number|null, parts: {label: string, value: number|null, cite?: string, counted: boolean}[]}|null, cite?: string}} facts `bonus` and `level` are the group's stored figures
+ * @param {(key: string, data?: object) => string} say the lang reader, `ACKS-LIB.org.officer.<key>`
+ * @returns {string}
+ */
+export function officerFiguresTip({ bonus = null, level = null, command = null, cite = "" } = {}, say) {
+  const lines = [say("figuresStored", { bonus: signedFigure(bonus), level: Number.isFinite(level) ? level : "—" })];
+  const parts = command?.parts ?? [];
+  if (parts.length) {
+    const named = parts.map((p) => `${p.label} ${signedFigure(p.value)}${p.counted ? "" : ` (${say("figuresNotCounted")})`}`);
+    lines.push(say("figuresReads", { parts: named.join(" · ") }));
+  }
+  const reads = command ? clampOfficerMoraleBonus(command.moraleBonus) : null;
+  if (command && (reads !== (bonus ?? null) || (Number.isInteger(command.level) && command.level !== level))) lines.push(say("figuresByHand"));
+  if (cite) lines.push(cite);
+  return lines.join(" · ");
+}
 
 /**
  * The actor types a card's officer line takes: the system's own actor types (the creatures a group

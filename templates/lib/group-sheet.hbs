@@ -302,6 +302,14 @@
           <input type="number" name="system.unit.morale" value="{{system.unit.morale}}" min="-6" max="4" />
         </label>
         {{#unless isMonsterBand}}
+          <label>{{localize "ACKS-LIB.group.officerMorale"}}
+            <input type="number" name="system.unit.officerMoraleBonus" value="{{system.unit.officerMoraleBonus}}" min="-4" max="4" data-tooltip-text="{{officerFiguresTip}}" />
+          </label>
+          <label>{{localize "ACKS-LIB.group.officerLevel"}}
+            <input type="number" name="system.unit.officerLevel" value="{{system.unit.officerLevel}}" min="0" data-tooltip-text="{{officerFiguresTip}}" />
+          </label>
+        {{/unless}}
+        {{#unless isMonsterBand}}
           <label>{{localize "ACKS-LIB.group.loyalty"}}
             <input type="number" name="system.unit.loyalty" value="{{system.unit.loyalty}}" min="-4" max="4"{{#if unitLoyaltyTip}} data-tooltip-text="{{unitLoyaltyTip}}"{{/if}} />
           </label>

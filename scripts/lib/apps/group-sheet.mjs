@@ -47,12 +47,12 @@ import {
 } from "../group-encounter-logic.mjs";
 import { factionView, pressJoin, pressLeave, pressMakeOwn, pressOpen } from "../group-faction.mjs";
 import { genChipsFor } from "../gen-chips.mjs";
-import { ORG_ACTIONS, bindOfficerDrops, chartContext, nestedGroups, restoreHeldDrafts, startChartShown } from "../org-chart-ui.mjs";
+import { ORG_ACTIONS, bindOfficerDrops, chartContext, nestedGroups, officerFiguresTipOf, restoreHeldDrafts, startChartShown } from "../org-chart-ui.mjs";
 import { generateFromTemplate } from "../template-generate.mjs";
 import { pinOptionRows } from "../template-logic.mjs";
 import { bindPinLabels, pinContext } from "../template-pins.mjs";
 import * as services from "../services.mjs";
-import { makeLoc } from "../util.mjs";
+import { docOf, makeLoc } from "../util.mjs";
 import { ACTOR_TYPE } from "../vocab.mjs";
 import { coinCount, coinTotalGC } from "../money-logic.mjs";
 import { ownCoin } from "../money.mjs";
@@ -178,6 +178,8 @@ export class GroupSheet extends PicksMixin(HandlebarsApplicationMixin(foundry.ap
     context.isMonsterBand = sys.unit?.category === "monster";
     // A blank unit loyalty carries the page that prints the figures, nothing else.
     context.unitLoyaltyTip = sys.unit?.loyalty == null ? blankLoyaltyCite() : "";
+    // The officer's two figures say where they came from: the stored figures and what the officer reads as now, or the pages alone where the unit has no officer to read.
+    context.officerFiguresTip = officerFiguresTipOf(this.actor, docOf(sys.unit?.officerUuid)) || game.i18n.localize("ACKS-LIB.org.officer.figuresCite");
     context.purse = {
       shown: !context.isMonsterBand || coin.length > 0,
       rows: coin.map((row) => ({ id: row.id, name: row.name, img: row.img, count: coinCount(row), gp: gold([row]) })),

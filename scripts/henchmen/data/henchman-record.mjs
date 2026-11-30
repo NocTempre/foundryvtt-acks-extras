@@ -67,6 +67,9 @@ export default class HenchmanRecord extends foundry.abstract.DataModel {
         }),
         classKey: str(),
         classRarity: str(),
+        // The market row's specialist type (a mercenary officer's rank, a marshal's kind), which
+        // `troopCapability` reads to give a hired officer his row; blank for any other hire.
+        specialistType: str(),
         template: str(),
         level: num({ integer: true }),
         // The hit point maximum rolled at hire and each level's roll behind

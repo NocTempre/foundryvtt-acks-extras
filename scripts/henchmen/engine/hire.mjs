@@ -37,6 +37,7 @@ import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { seededId } from "../../lib/util.mjs";
 import { RARITY_TIERS } from "../config.mjs";
 import { hirelingBuckets } from "./service-tree.mjs";
+import { rankLevelOf } from "./troop-capability.mjs";
 import { appendMarketLog } from "../../location/data/market-log.mjs";
 import { serializeMarketWrite, writerElsewhere, relayToWriter } from "../../markets/engine/market-writes.mjs";
 import { registerHandler } from "../../lib/sockets.mjs";
@@ -516,6 +517,9 @@ export async function hireHere(location, candidateId, employer, opts = {}) {
     }
   }
 
+  // A mercenary officer with no level of his own begins at his rank's level (RR 171): the actor, the record's rolled level and the level gains are counted from it.
+  const level = candidate.level ?? rankLevelOf(candidate.specialistType);
+
   const category = opts.category ?? (candidate.kind === "mercenary" ? "mercenary" : candidate.kind === "specialist" ? "specialist" : "henchman");
 
   // Payroll bills a month at a time: a wage the row states per another unit is
@@ -551,7 +555,7 @@ export async function hireHere(location, candidateId, employer, opts = {}) {
         quantity: candidate.quantity ?? 1,
       },
       details: {
-        level: candidate.level ?? 0,
+        level: level ?? 0,
         age: candidate.age ?? undefined,
         class: hiredClassName(candidate),
       },
@@ -649,8 +653,9 @@ export async function hireHere(location, candidateId, employer, opts = {}) {
       attributes: candidate.attributes ?? {},
       classKey: candidate.classKey ?? "",
       classRarity: candidate.classRarity ?? "",
+      specialistType: candidate.specialistType ?? "",
       template: candidate.template ?? "",
-      level: candidate.level ?? null,
+      level: level ?? null,
       hpRoll: hp?.hpRoll ?? null,
       hpSteps: hp?.hpSteps ?? [],
       hpUnrolled: hp?.hpUnrolled ?? "",
@@ -665,7 +670,7 @@ export async function hireHere(location, candidateId, employer, opts = {}) {
     },
     loyalty: { start: loyaltyStart, permanents: [] },
     morale: { base: opts.baseMorale ?? hiredMorale(category, candidate.troopType, location.system?.market?.compositeVariant, candidate.specialistType), permanents: [] },
-    counters: { calamities: 0, levelsGainedInService: 0, startLevel: candidate.level ?? 0 },
+    counters: { calamities: 0, levelsGainedInService: 0, startLevel: level ?? 0 },
     special: {
       skipCalamityLoyalty: hasEffectFlag(employer, "skipCalamityLoyalty"),
       noSlot: !!opts.noSlot,

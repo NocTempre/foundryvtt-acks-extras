@@ -29,6 +29,7 @@ import { runPlan } from "./org-run.mjs";
 import { ORG_PROTOTYPE_FLAG, planDelete, planEdit, planStartChart, planUndoStart, planUnlist, startChildData } from "./org-write-logic.mjs";
 import { addOccupant, isLocation, removeOccupant } from "./place.mjs";
 import { docOf } from "./util.mjs";
+import { classLevel } from "./actor-read.mjs";
 
 export { chartRows, hostGenOf, moraleFromUnitsAbove, orgHostOf, orgHosts, registerOrgIndex, unitsOf } from "./org-host.mjs";
 export { runPlan };
@@ -344,6 +345,21 @@ export async function deleteRow(host, key) {
 }
 
 /**
+ * The actor that leads a group once it has no officer: the employer of the group, or of the nearest
+ * group it stands inside (the root a hired unit is billed from); null where none is found.
+ * @param {Actor|null} group
+ * @returns {Actor|null}
+ */
+export function employerOf(group) {
+  if (!isGroupActor(group)) return null;
+  const chain = [group, ...groupAncestors(group).map((uuid) => docOf(uuid))];
+  return docOf(chain.map((g) => g?.system?.unit?.employerUuid).find(Boolean)) ?? null;
+}
+
+/** The level of `employerOf(group)`, zero where there is none. */
+const employerLevelOf = (group) => Math.max(0, Math.floor(classLevel(employerOf(group))) || 0);
+
+/**
  * Edit a filled row by hand: its label, note, kind and visibility go to the host's
  * row, a stack's count or prototype and the officer to the row's group. Bodies of the
  * group standing on a map keep the figures they went out with until they are recalled;
@@ -352,7 +368,7 @@ export async function deleteRow(host, key) {
  *
  * @param {Actor} host a faction or a group hosting a chart
  * @param {string} key the row
- * @param {{fields?: object, stacks?: {stack: string, count?: number, prototype?: string}[], officer?: {officer: string, moraleBonus?: number|null, leaderIfBlank?: boolean}}} [change] `leaderIfBlank` is `planEdit`'s: a faction's leader taken from a top row's new officer while the field is blank
+ * @param {{fields?: object, stacks?: {stack: string, count?: number, prototype?: string}[], officer?: {officer: string, moraleBonus?: number|null, level?: number|null, leaderIfBlank?: boolean}}} [change] `leaderIfBlank` is `planEdit`'s: a faction's leader taken from a top row's new officer while the field is blank; `level` is the officer's command level, and a Clear (or a null level) writes the level of whoever leads the group with no officer (`employerLevelOf`)
  * @returns {Promise<{ok: boolean, reason?: string, warnings?: string[], done?: number}>}
  */
 export async function editRow(host, key, { fields = {}, stacks = [], officer = null } = {}) {
@@ -364,7 +380,7 @@ export async function editRow(host, key, { fields = {}, stacks = [], officer = n
   const isFaction = !isGroupActor(host);
   const plan = planEdit({
     host: { uuid: host.uuid, ...(isFaction ? { kind: "faction", leaderUuid: host.system?.leaderUuid ?? "" } : {}) }, rows: unitsOf(host), key, fields, stacks, officer,
-    onMap: !!group && isGroupActor(group) && onMap(group), currentOfficer: isGroupActor(group) ? group.system?.unit?.officerUuid ?? "" : "",
+    onMap: !!group && isGroupActor(group) && onMap(group), currentOfficer: isGroupActor(group) ? group.system?.unit?.officerUuid ?? "" : "", employerLevel: officer ? employerLevelOf(group) : 0,
   });
   if (!plan.ok) return refused(plan.reason);
   const run = await runPlan(plan);

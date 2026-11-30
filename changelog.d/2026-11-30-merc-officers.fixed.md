@@ -1,0 +1,1 @@
+- A marshal hired as a unit's officer no longer lends the unit his own morale score as its morale modifier, and a mercenary officer hired with no level of his own begins at his rank's level (Actors sidebar → a place → Mercenaries → Hire as Group). An officer of a platoon inside a hired unit is no longer also listed as a hireling of the employer.

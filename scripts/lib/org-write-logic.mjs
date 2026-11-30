@@ -24,8 +24,9 @@
  *   speakers?}`, or `{op: "addLabelledStack", group, label, count, gen, fixedHp?}`
  *   for a creature no entry answered. `prototype` is a ref, or a library uuid.
  * - `{op: "makeActor", ref, spec, role, ...}` and `{op: "setOfficer", group,
- *   officer, moraleBonus}`: a leader is an actor, never a stack; the first of a
- *   unit's leaders is its group's officer, and its morale part goes with it.
+ *   officer, moraleBonus, level?}`: a leader is an actor, never a stack; the first of a
+ *   unit's leaders is its group's officer, and its morale part goes with it. `level`,
+ *   where the op carries one, is written as the group's officer level.
  * - `{op: "update", uuid, update}`: the host's rows (`system.units`), and, for a
  *   faction host and its top row, its `system.leaderUuid`.
  * - `{op: "addOccupant", place, actor}`: the roll's top group onto a roster.
@@ -348,12 +349,13 @@ export function planUnlist({ rows, key } = {}) {
  * @param {string} args.key the row
  * @param {{label?: string, notes?: string, kind?: string, hidden?: boolean, gen?: object}} [args.fields] `gen` is a patch of the row's own record: a blank value removes the key
  * @param {{stack: string, count?: number, prototype?: string, thrown?: number[]}[]} [args.stacks] `thrown` is the dice a count was thrown from: the stack's count is then a rolled one, and `setStack` records `gen.rolled` and `gen.thrown` with it
- * @param {{officer: string, moraleBonus?: number|null, leaderIfBlank?: boolean}} [args.officer] `leaderIfBlank` also makes the officer a faction host's leader, on a top row and only while the host's leader is blank; a leader already set is never replaced
+ * @param {{officer: string, moraleBonus?: number|null, level?: number|null, leaderIfBlank?: boolean}} [args.officer] `level` is the officer's command level: a whole number is written as it is, a null (and any Clear) writes `employerLevel`, and an absent one leaves the group's level as it was; `leaderIfBlank` also makes the officer a faction host's leader, on a top row and only while the host's leader is blank; a leader already set is never replaced
  * @param {boolean} [args.onMap] a body of the row's group stands on a map
  * @param {string} [args.currentOfficer] the uuid of the row's group's officer now; a blank `officer.officer` clears it, and where it is the faction host's `leaderUuid` the same host write clears that too
+ * @param {number} [args.employerLevel] the level of whoever leads the row's group with no officer (its billed root's employer), zero where it has none
  * @returns {{ok: boolean, reason?: "noRow"|"empty", ops: object[], warnings?: string[]}}
  */
-export function planEdit({ host, rows, key, fields = {}, stacks = [], officer = null, onMap = false, currentOfficer = "" } = {}) {
+export function planEdit({ host, rows, key, fields = {}, stacks = [], officer = null, onMap = false, currentOfficer = "", employerLevel = 0 } = {}) {
   const list = copyRows(rows);
   const row = list.find((r) => r.key === key);
   if (!row) return REFUSED("noRow");
@@ -381,7 +383,12 @@ export function planEdit({ host, rows, key, fields = {}, stacks = [], officer = 
     if (Array.isArray(s.thrown)) change.thrown = s.thrown.filter((d) => Number.isInteger(d));
     ops.push(change);
   }
-  if (officer) ops.push({ op: "setOfficer", group: row.holderUuid, officer: officer.officer, moraleBonus: officer.moraleBonus ?? null });
+  if (officer) {
+    const change = { op: "setOfficer", group: row.holderUuid, officer: officer.officer, moraleBonus: officer.officer ? officer.moraleBonus ?? null : null };
+    const level = !officer.officer || officer.level === null ? Math.max(0, Math.floor(Number(employerLevel) || 0)) : officer.level;
+    if (Number.isInteger(level)) change.level = level;
+    ops.push(change);
+  }
   const warnings = onMap && (stacks.length || officer) ? ["onMap"] : [];
   return { ok: true, ops, warnings };
 }

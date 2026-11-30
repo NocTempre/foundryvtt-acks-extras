@@ -1,4 +1,4 @@
-# lib API (apiVersion 107)
+# lib API (apiVersion 108)
 
 `lib` is the module's shared-primitives subsystem, `scripts/lib/`. It is what
 every other feature is allowed to depend on, and the one place overrides of core
@@ -30,7 +30,7 @@ else in the repo.**
 
 ```
 acksExtras.lib = {
-  apiVersion: 106,
+  apiVersion: 108,
   // --- primitives ---
   vocab,               // lib/vocab.mjs — enums + resolvers (Foundry-free)
   fields,              // lib/fields.mjs — DataModel field-builders (Foundry-only); 17 adds `occupantField`, the roster row a place and a faction share
@@ -89,6 +89,7 @@ acksExtras.lib = {
   // 104: conditions.{castFailOf, matchCondition} (the failure throw a condition puts on a cast; the printed-word fold, moved from the organisation); auraReach.logic.slotFigure, a flag slot that is a reference or a stated value
   // 105: hp.open and hp.adjust take the rows the seat owns and no longer refuse a seat that is no GM; the party-roster contract's v7 `changeStashedHp` (below, "`hp`" and "Contract `party-roster` v7")
   // 106: the `org-roll` service contract is gone (the Group generator window reads the monsters feature directly); the organisation chart's tools carry one `generate` (below, "Contract `group-generator` v2"); tables.resultText(table, key), the words a table prints for one result (below, "A result's words"); groups.canRecall
+  // 108: the `troop-capability` service contract (below, "Contract `troop-capability` v1"); `org.employerOf(group)`; `groupLogic.officerUnitFields`; `org.editRow`'s officer change carries `level` (below, "apiVersion 108")
 }
 ```
 
@@ -577,6 +578,16 @@ on the sheet that is not coin, with the stack and body rows the drop landed on, 
 kit and has been dealt with (else the sheet refuses it as it refuses any goods). A stack's own kit control rides lib's one
 stack-row slot (`registerStackRowControl`). A stack's and a body's `kit` object is stored by lib and read by the provider
 alone. No provider means no strip, no kit line, no Kit press and no kit drop.
+
+### Contract `troop-capability` v1
+
+Provider: henchmen (`scripts/henchmen/engine/troop-capability.mjs`, registered when the file loads). Consumers: the organisation
+chart and the group sheet. `of(subject)` answers `{command, train}` for an actor or a market candidate row: `command` is
+`{level, moraleBonus, parts}` (null for a subject that cannot lead a unit, a monster included; a null `level` or
+`moraleBonus` is a figure not read, never zero) and `train` is `{types, max, parts}`, a part being `{label, value, cite,
+counted}`. Lib reads `command` only: a chart's drop of an actor writes its two figures through `officerChangeOf(uuid,
+command)`, and the same function serves a group hire. No provider means the drop writes null figures and the group's
+officer tooltip carries the page reference alone.
 
 ### Contract `encounter-generator` v1
 
@@ -2535,3 +2546,4 @@ Rows on the lib api from `apiVersion` 76.
 - apiVersion 97, the rows and the Judge's call (gear S9c): `itemRun.pressRoll` takes `declared` (a boolean): on an outcome card or a burst table that names no save, the Judge's own seat (`judgeDeclares`) settles a row with that verdict, nothing thrown; any other seat is refused `judgeOnly` and a card that names a save `figure`, and the entry holds `declared: true` and no total or target. `itemRun.logic.checkPressRequest` takes `req.declared` with the same rule. `itemRun.logic.readItemRun` answers a consume activation's `leftFrom` (`{by: "roll", formula, total}`, `{by: "hand"}` or null), which the hand-on roll writes beside `left`. `itemRun.logic.litCountOf(effects, itemUuid)` counts the fuses an item has lit on an actor. `regions.mjs` `attachedToken` (a Region's attached token from either shape of `attachment.token`) and the sheet row's `writeRunLeft` / `bindItemRunRows` are internal.
 - apiVersion 99, the second seats (gear S9d): `itemRun.logic.secondLight({lit, held, judge})` answers `"light"` where the stack holds more than it has lit (an item with no count holds one), else `"warn"` for the Judge's own seat and `"refuse"` for any other. `itemRun.runUse` on a fuse item whose every unit burns answers `{ok: false, reason: "noSpare"}` for a Player's seat before any die, and lights with a warning for the Judge's own; `itemRun.useItem` tells a Player's own window a refusal the GM's window answered. `itemRun.pressRoll` from a GM window that is not the primary one is relayed to the primary GM's and written there, the entry's `presser` the pressing Judge's id; its answer is unchanged.
 - apiVersion 107, Start chart: `org.startChart(host)` makes a plain group's stacks the rows of a chart it hosts and answers `{ok, reason?, step}`; `org.undoStart(host, step)` takes it back and answers `{ok, kept}`; `planStartChart`, `planUndoStart` and `startChartOffered` are the pure halves. `groups.moveStack(from, to, stackKey, {merge = true})`: `merge: false` stands the stack as a row of its own.
+- apiVersion 108, officers: `org.editRow`'s `officer` change carries `level` (a whole number is written as the group's `unit.officerLevel`; null, and every Clear, write the level of `org.employerOf(group)`, zero where none; absent leaves it) and `planEdit` takes `employerLevel`; `groupLogic.officerUnitFields(command, fallbackLevel)` is the one writer of a group's officer figures; `officerChangeOf(uuid, command)` and `officerFiguresTip` are `org-chart-ui-logic`'s; `org.employerOf(group)` names the actor that leads a group with no officer.
