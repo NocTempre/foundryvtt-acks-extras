@@ -13,7 +13,7 @@ const VALUE_ROWS_4_TO_0 = ["4", "3", "2", "1", "0"].map((n) => ({ key: n, labelR
 /** The HFH's contribution for `acks.classBuilder`, `{docId: {pages, tables}}`. */
 export const classBuilderExtractions = {
   "acks.classBuilder": {
-    pages: "HFH 47, 199, 201",
+    pages: "HFH 47, 199, 201, 203",
     tables: {
       // HFH 199: the Eldritch Value. `share` is the fraction of the class's
       // level the value runs the progression at, printed in glyphs left of the
@@ -48,6 +48,17 @@ export const classBuilderExtractions = {
         minCells: 2,
         cellColumns: [{ key: "cost", x: 245, w: 45, row: true, pattern: "int" }],
         rows: VALUE_ROWS_4_TO_0,
+      },
+      // HFH 203: the experience a halfling class sheds on each level after the
+      // 8th, a figure the page's sentence states once. The sentence's verb is the
+      // anchor, so the figure is read as a decrease.
+      halflingRules: {
+        shape: "proseValues",
+        optional: true,
+        printedPage: 203,
+        locate: "Halflings decrease the amount",
+        column: { xMin: 20, xMax: 300 },
+        values: [{ key: "post8Decrease", find: "after 8th by", take: "int", span: 40 }],
       },
       // HFH 47: the spell progression the Eldritch Value's page says every
       // eldritch caster uses: the wizard class's grid, class levels 1-14 by

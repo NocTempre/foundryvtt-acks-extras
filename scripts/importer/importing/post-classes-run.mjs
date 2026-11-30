@@ -7,7 +7,7 @@
  * the library's powers, the stored siblings), writes the documents it makes into
  * the Arbrethil folder of the Classes shelf, and repairs them in place.
  */
-import { MODULE_ID } from "../constants.mjs";
+import { ITEM_TYPE, MODULE_ID } from "../constants.mjs";
 import { ARB_CREDIT, ARB_POSTS, ARB_SOURCE } from "../arb/posts.mjs";
 import { printKey } from "../printed-name.mjs";
 import { worldStagingStore } from "../staging.mjs";
@@ -19,6 +19,7 @@ import { builderTables, chassisAttackMap, classRacesReady, fighterLadderMap, pro
 import { cookbookPostRows, lineOfClaim } from "./state.mjs";
 import { claimImport, createDoc, ensureFolderPath, importedItem } from "./target.mjs";
 import { abilitySurfaceIndex, editionName, trainingEffect } from "./classes.mjs";
+import { abilityIcon } from "./abilities.mjs";
 import { COMMUNITY_EDITION, communityClass } from "./post-classes.mjs";
 
 /** What the world holds that the transform reads, loaded once for a run. */
@@ -92,7 +93,9 @@ const figureLine = (m) => [m.figure, m.type ?? m.letters ?? "", m.value ?? ""].f
  * GM: build the classes of the community posts the world holds records of,
  * each once. A class already in the world is stepped over (its id is the one
  * flag it is found by), so a second run makes none; a class whose allocation
- * needs a table row this world lacks is not written and is named.
+ * needs a table row this world lacks is not written and is named. The new
+ * powers a section states are written first, as ability documents in the
+ * Arbrethil folder of the Class Powers shelf, so the class's awards find them.
  *
  * @param {object} [opts]
  * @param {boolean} [opts.quiet] say nothing when no post is held (inside the import chain)
@@ -111,6 +114,26 @@ export async function importCommunityClasses({ quiet = false } = {}) {
   const made = [];
   let present = 0;
   for (const plan of built) {
+    for (const power of plan.powers ?? []) {
+      if (await importedItem(power.ref)) continue;
+      await claimImport(power.ref, async () => {
+        const folder = (await ensureFolderPath("Item", ["Class Powers", ARB_CREDIT], lineOfClaim(power.ref)))?.id ?? null;
+        return createDoc(Item, {
+          name: power.name,
+          type: ITEM_TYPE.ABILITY,
+          img: abilityIcon({}),
+          folder,
+          system: { description: power.description, proficiencytype: "class" },
+          flags: {
+            [MODULE_ID]: {
+              cookbook: { id: power.ref, cite: power.cite, credit: ARB_CREDIT, url: power.url, source: ARB_SOURCE },
+              minted: true,
+              extras: { category: "classPower", general: false, repeatable: false, deprecated: false, unaudited: true, effectsFrom: "scan", effects: [], rolls: [] },
+            },
+          },
+        });
+      });
+    }
     const id = plan.report.id;
     if (await importedItem(id)) {
       present++;

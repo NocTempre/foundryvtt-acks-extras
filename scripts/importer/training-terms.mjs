@@ -71,23 +71,33 @@ const style = (key) => (key in SELECTION_VOCAB.fightingStyle ? key : "");
  * singular names the weapon; the plural names the weapon or the group.
  */
 const WEAPON_NOUNS = [
+  ["arbalest"],
+  ["battle axe"],
   ["bola"],
   ["club"],
   ["composite bow"],
+  ["crossbow"],
   ["dagger", "swordDagger"],
   ["dart"],
   ["flail", "flailHammerMace"],
+  ["great axe"],
+  ["hand axe"],
   ["javelin"],
   ["lance"],
   ["long bow"],
+  ["mace", "flailHammerMace"],
+  ["morning star"],
   ["net"],
   ["polearm", "spearPolearm"],
   ["sap"],
+  ["short bow"],
   ["short sword"],
   ["sling"],
   ["spear", "spearPolearm"],
   ["staff"],
   ["sword", "swordDagger"],
+  ["two handed sword"],
+  ["war hammer"],
   ["whip"],
 ];
 

@@ -29,13 +29,13 @@ import { foldSpan } from "./tokens.mjs";
 export const FIELDS = Object.freeze([
   "name", "hd", "keyAttributes", "requirements", "weapons", "armor", "damageBonus", "fightingStyles",
   "classPowers", "additionalClassPowers", "racialPowers",
-  "allocation", "tradeoff", "xp", "xpLevel", "powerCount", "delayedCount", "delayedGain", "delayedLevels", "delayedAfter", "maxLevel", "proficiencyClass",
+  "allocation", "tradeoff", "xp", "xpLevel", "powerCount", "powerExtra", "delayedCount", "delayedGain", "delayedLevels", "delayedAfter", "delayedNote", "maxLevel", "proficiencyClass",
   "afterLevel", "foundation", "foundationVerb", "foundationCost", "foundationReduction",
   "note", "newPowerName", "newPowerText",
 ]);
 
 /** The kinds of read that are the post's own words. */
-export const OPEN_KINDS = Object.freeze(["name", "power", "qualifier", "text", "prose"]);
+export const OPEN_KINDS = Object.freeze(["name", "power", "qualifier", "text", "prose", "tradition"]);
 
 /** Whether a kind is open: its words are the post's and its record says so. */
 export const isOpenKind = (kind) => OPEN_KINDS.includes(kind);
@@ -50,22 +50,24 @@ export const FIELD_KINDS = Object.freeze({
   hd: ["die"],
   keyAttributes: ["attribute", "text"],
   requirements: ["attribute", "allAttributes", "minimum", "number", "alignment", "text"],
-  weapons: ["weapon", "weaponGroup", "text"],
+  weapons: ["weapon", "weaponGroup", "allWeapons", "text"],
   armor: ["armor"],
-  damageBonus: ["damage"],
-  fightingStyles: ["style"],
-  classPowers: ["power", "qualifier", "number", "percent", "spellKind", "choice", "join", "anyCount", "profList"],
-  additionalClassPowers: ["level", "power", "qualifier", "choice", "join"],
+  damageBonus: ["damage", "damageQualifier", "choice", "text"],
+  fightingStyles: ["style", "text"],
+  classPowers: ["power", "qualifier", "number", "percent", "spellKind", "ceremony", "tradition", "choice", "join", "anyCount", "profList"],
+  additionalClassPowers: ["level", "power", "qualifier", "number", "percent", "spellKind", "ceremony", "tradition", "choice", "join"],
   racialPowers: ["power", "qualifier", "number", "join"],
   allocation: ["allocation"],
   tradeoff: ["tradeoff", "tradeVerb", "power", "number"],
   xp: ["number"],
   xpLevel: ["level"],
   powerCount: ["number"],
+  powerExtra: ["join", "number", "power"],
   delayedCount: ["number"],
   delayedGain: ["number"],
   delayedLevels: ["levels"],
   delayedAfter: ["level"],
+  delayedNote: ["prose"],
   maxLevel: ["level"],
   proficiencyClass: ["text"],
   afterLevel: ["level"],
@@ -116,7 +118,7 @@ export const LINES = Object.freeze({
   racialPowers: line(["racialpowers"], ["racialPowers"], { marks: [","] }),
   build: line(
     [],
-    ["allocation", "tradeoff", "xp", "xpLevel", "powerCount", "delayedCount", "delayedGain", "delayedLevels", "delayedAfter", "maxLevel", "proficiencyClass"],
+    ["allocation", "tradeoff", "xp", "xpLevel", "powerCount", "powerExtra", "delayedCount", "delayedGain", "delayedLevels", "delayedAfter", "delayedNote", "maxLevel", "proficiencyClass"],
     { marks: [",", ";"], deep: true },
     ["for"],
     ["/", "=", ">", ":"],
@@ -124,6 +126,7 @@ export const LINES = Object.freeze({
   note: line(["note"], ["note"], null),
   newPowers: line(["newpowers"], [], null),
   newPower: line([], ["newPowerName", "newPowerText"], { marks: [":"], once: true }),
+  newPowerInline: line(["newpower"], ["newPowerName", "newPowerText"], null),
 });
 
 /** The labels a line opens with, by line type. */
@@ -137,8 +140,8 @@ export const LABELS = Object.freeze(Object.fromEntries(Object.entries(LINES).map
 export const FIELD_ADJACENT = Object.freeze({
   xp: { after: "XP to" },
   xpLevel: { before: "XP to" },
-  powerCount: { after: "class powers" },
-  delayedCount: { after: "powers delayed" },
+  powerCount: { after: ["class powers", "class power"] },
+  delayedCount: { after: ["powers delayed", "power delayed"] },
   delayedGain: { after: "power at each level after" },
   delayedAfter: { before: "power at each level after" },
   maxLevel: { before: "max level" },
@@ -149,7 +152,7 @@ export const FIELD_ADJACENT = Object.freeze({
 /** The fixed phrases of a build line and an award line, folded to their labels: the template's own words, the same in every row. */
 export const STRUCTURE = new Map(
   [
-    "class powers", "plus free general", "powers delayed", "power delayed", "max level", "gain proficiencies as", "XP to", "to gain",
+    "class powers", "class power", "plus free general", "free general", "an additional rank of", "an additional daily use of", "in the", "tradition", "powers delayed", "power delayed", "max level", "gain proficiencies as", "XP to", "to gain",
     "the right to", "an additional", "cost reduction", "spell progression", "each level after", "power at each level after",
   ].map((p) => [foldLabel(p), p]),
 );
@@ -181,7 +184,9 @@ export const VOCAB = Object.freeze({
     light: RUNGS.light ?? "",
     verylight: RUNGS.verylight ?? "",
   }),
-  damage: Object.freeze({ none: "", melee: "", missile: "", onehandedmelee: "", thrownmissile: "" }),
+  damage: Object.freeze({ none: "", melee: "", missile: "" }),
+  damageQualifier: Object.freeze({ onehanded: "", thrown: "" }),
+  ceremony: Object.freeze({ ceremonyprogression: "" }),
   style: keyed(SELECTION_VOCAB.fightingStyle, { none: "", twohanded: "twohanded", shield: "weaponshield", shields: "weaponshield", dualwield: "dual", dualwielding: "dual" }),
   spellKind: Object.freeze({ arcane: "", divine: "", eldritch: "" }),
   choice: Object.freeze({ or: "", either: "" }),
@@ -195,6 +200,12 @@ export const VOCAB = Object.freeze({
     loserangeddamagebonus: "",
     losetwohandedweaponuse: "",
     losedualwielding: "",
+    tradeweaponsfrombroadtonarrow: "",
+    loseallarmor: "",
+    loseshields: "",
+    loseonefightingstyle: "",
+    loseonedamagebonus: "",
+    "1drawback": "",
   }),
   foundVerb: Object.freeze({ founda: "", foundan: "", constructa: "", constructan: "" }),
   anyCount: Object.freeze({ anyone: "", anytwo: "", anythree: "", anyfour: "" }),
@@ -244,6 +255,7 @@ export function matchKind(kind, text, tokens, at, end) {
   const first = tokens[at].text;
   if (kind === "die") return first.length > 1 && first[0] === "d" && digits(first.slice(1)) ? 1 : 0;
   if (kind === "number") return digits(first) ? 1 : 0;
+  if (kind === "allWeapons") return room === 1 && foldSpan(tokens, at, 1) === "all" ? 1 : 0;
   if (kind === "level") return isLevel(tokens[at]) ? 1 : 0;
   if (kind === "levels") {
     if (!isLevel(tokens[at])) return 0;

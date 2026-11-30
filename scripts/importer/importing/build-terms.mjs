@@ -15,7 +15,13 @@ import { foldLabel } from "../printed-name.mjs";
 export const CATEGORY_LETTERS = Object.freeze({ hd: "hd", f: "fighting", t: "thievery" });
 
 /** The magic types an allocation token's letter names: letter -> the key of the builder's `magicTypes` table. */
-export const MAGIC_LETTERS = Object.freeze({ a: "arcane", d: "divine", e: "eldritch" });
+export const MAGIC_LETTERS = Object.freeze({ a: "arcane", d: "divine" });
+
+/**
+ * The letters that name one of several magic types, the section deciding which:
+ * letter -> the keys of the builder's `magicTypes` it may stand for.
+ */
+export const EITHER_LETTERS = Object.freeze({ e: ["eldritch", "ceremonial"] });
 
 /** The count a list pick's word states, by its folded phrase. */
 export const COUNT_WORDS = Object.freeze({ anyone: 1, anytwo: 2, anythree: 3, anyfour: 4 });
@@ -31,6 +37,12 @@ export const TRADE_PHRASES = Object.freeze({
   tradeweaponstonarrow: { weapons: "narrow" },
   loseheavyandmediumarmor: { armor: ["heavy", "medium"] },
   loseheavyarmor: { armor: ["heavy"] },
+  loseallarmor: { armor: ["heavy", "medium", "light", "verylight"] },
+  loseshields: { key: "style.eliminateOne" },
+  loseonefightingstyle: { key: "style.eliminateOne" },
+  loseonedamagebonus: { key: "damage.eliminateOne" },
+  tradeweaponsfrombroadtonarrow: { weapons: "narrow" },
+  "1drawback": { unpriced: true },
   loserangeddamagebonus: { key: "damage.eliminateOne" },
   losetwohandedweaponuse: { key: "style.eliminateOne" },
   losedualwielding: { key: "style.eliminateOne" },
@@ -67,14 +79,24 @@ export function figureOf(text) {
   return digits ? Number(digits) : null;
 }
 
-/** The rows of a trade-off table under one prefix, each as `{key, from, to}`: its key is `<prefix>.<from><To>`. */
+/**
+ * The rows of a trade-off table under one prefix, each as `{key, from, to}`: its
+ * key is `<prefix>.<from><To>`, and a name of the ladder may itself be two
+ * words, so the key splits at the capital after which the table's own other
+ * rows continue: a name that is the `to` of one row and the `from` of the
+ * next.
+ */
 function edgesOf(tables, prefix) {
-  return (tables?.tradeoffs ?? [])
-    .filter((r) => r.key.startsWith(`${prefix}.`))
-    .map((r) => {
-      const name = r.key.slice(prefix.length + 1);
-      const cut = [...name].findIndex((c) => c >= "A" && c <= "Z");
-      return cut > 0 ? { key: r.key, from: name.slice(0, cut).toLowerCase(), to: name.slice(cut).toLowerCase() } : null;
+  const names = (tables?.tradeoffs ?? []).filter((r) => r.key.startsWith(`${prefix}.`)).map((r) => r.key.slice(prefix.length + 1));
+  const caps = (name) => [...name].map((c, i) => (c >= "A" && c <= "Z" ? i : -1)).filter((i) => i > 0);
+  const splits = (name) => caps(name).map((i) => [name.slice(0, i).toLowerCase(), name.slice(i).toLowerCase()]);
+  const heads = new Set(names.flatMap((n) => splits(n).map(([a]) => a)));
+  const tails = new Set(names.flatMap((n) => splits(n).map(([, b]) => b)));
+  return names
+    .map((name) => {
+      const options = splits(name);
+      const best = options.find(([a, b]) => (tails.has(a) || a === options[0][0]) && heads.has(b)) ?? options.find(([a, b]) => tails.has(a) && b) ?? options[0];
+      return best ? { key: `${prefix}.${name}`, from: best[0], to: best[1] } : null;
     })
     .filter(Boolean);
 }
@@ -90,6 +112,7 @@ function edgesOf(tables, prefix) {
 export function tradeoffKeys(phrase, tables, fightingRow) {
   const rule = TRADE_PHRASES[phrase];
   if (!rule) return { keys: [], problem: "unknownPhrase" };
+  if (rule.unpriced) return { keys: [], problem: "unpriced" };
   if (rule.key) return (tables?.tradeoffs ?? []).some((r) => r.key === rule.key) ? { keys: [rule.key], problem: "" } : { keys: [], problem: "noTableRow" };
   if (rule.armor) {
     const edges = edgesOf(tables, "armor");
@@ -108,10 +131,23 @@ export function tradeoffKeys(phrase, tables, fightingRow) {
   return at === rule.weapons ? { keys, problem: "" } : { keys: [], problem: "noTableRow" };
 }
 
+/** Whether `letters` are an in-order subsequence of `word` that starts with the word's first letter. */
+function abbreviates(letters, word) {
+  if (!letters || !word || letters[0] !== word[0]) return false;
+  let at = 0;
+  for (const ch of letters) {
+    at = word.indexOf(ch, at);
+    if (at < 0) return false;
+    at++;
+  }
+  return true;
+}
+
 /**
  * The one race an allocation token's letters name, among the world's race
- * documents: the letters are the race's key, or open its name or the label of
- * its first rung. Not exactly one such race is no answer.
+ * documents: the letters are the race's key, or abbreviate its name or the
+ * label of its first rung (the same first letter, the rest in order). Not
+ * exactly one such race is no answer.
  *
  * @param {string} letters
  * @param {{key?: string, name?: string, system?: {values?: {label?: string}[]}}[]} races
@@ -120,7 +156,7 @@ export function tradeoffKeys(phrase, tables, fightingRow) {
 export function raceForLetters(letters, races) {
   const hits = (races ?? []).filter((r) => {
     const names = [r.system?.key ?? r.key, r.name, r.system?.values?.[0]?.label].map((w) => foldLabel(w ?? ""));
-    return names[0] === letters || names.slice(1).some((w) => w && w.startsWith(letters));
+    return names[0] === letters || names.slice(1).some((w) => abbreviates(letters, w));
   });
   if (hits.length === 1) return { race: hits[0], problem: "" };
   return { race: null, problem: hits.length ? "ambiguous" : "none" };

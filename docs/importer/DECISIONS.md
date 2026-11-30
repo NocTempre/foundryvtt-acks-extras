@@ -3866,7 +3866,7 @@ The owner: "Just for fun, add the other acks-ii Arbrethil classes. ... Use the s
 
 **Supersedes in part:** "The class-conversion guide is a link, not a book". **New evidence:** the owner's sentences above, which came after it.
 
-## 2026-11-30 — A community class is built by the class builder from its post's records, and a table row the world lacks holds it back
+## 2026-11-30 — A community class is built by the class builder from its post's records, and a table row the world lacks holds it back — SUPERSEDED IN PART 2026-11-30 (the letters, and a rung with no fraction)
 
 The owner: "Both are materialized, just setting on which is used for ax modules etc"; "Credited, linked, and imported with the same IP protections". The conversions' classes land in the Arbrethil folder of the Classes shelf (`importing/post-classes.mjs`, written by `post-classes-run.mjs`).
 
@@ -3887,3 +3887,14 @@ The owner: "And for clarity, import the RAW with the official compatibility guid
 - *Not built.* An ACKS I document the list does not name (the Heroic Fantasy Handbook's, the AX2 and AXIOMS ones) takes no update, and the Index brackets are a later slice.
 
 **Cost.** The award is read from the Judge's own copy at each run, so with the book not connected the step does nothing and says so in one line.
+
+## 2026-11-30 — Every conversion of the post is built: a section decides its own magic letter, a race letter abbreviates, a stated die stands
+
+The owner: "Just for fun, add the other acks-ii Arbrethil classes. ... Use the same rules as pdf import where not baking values but importing, albeit a little loose for reading html that is less static."; "Credited, linked, and imported with the same IP protections". New evidence over the entry above, from the post's 21 remaining sections and the HFH and PC pages: the allocation letter E names the eldritch type in some sections and the ceremonial type in others, and the gnome and halfling letters are not the opening of any name.
+
+- *E is read from the section.* A progression group stated as a ceremony progression is the ceremonial type (a closed kind in the map, so the record says which); one stated as an eldritch spell progression is the eldritch type; a section that states neither takes the type under which the derived experience equals the stated one when exactly one does, and is otherwise held back naming why. On the post's nine E sections the two rules agree wherever both apply, and one section states nothing and is decided by the experience alone. No per-entry flag ships (`build-terms.mjs`, `EITHER_LETTERS`).
+- *A race letter abbreviates.* The letters are the race key, or start with the first letter of the race's name or first-rung label and follow it in order; none or two is no answer. It resolves the gnome, both halfling rows, the Nobiran, Zaharan and third peoples and the elf on the PC and JJ ladders.
+- *A rung with a cost and no fraction builds.* Its tradition is named with blank slots and the class reports it; nothing is scaled. The ceremonial slots and the eldritch rungs below the top run on grids the page prints per class or by a share of the level with a rounding the page words differently for each rung, so they wait on their own extraction.
+- *The stated hit die stands,* as the stated experience and cap do: the halflings' printed die is one lower than the allocation yields and the levels' dice are rewritten to it.
+- *New powers are ability documents* `def.power.arb<ordinal>p<index>` in the Arbrethil folder of the Class Powers shelf, credited and linked like the classes; a class power of the same name resolves to its own section's document before the library's.
+- *Left.* The third people's experience keeps doubling after the 8th level (PC p. 89), which the derivation cannot say, so Thrassian levels past the 8th carry flat increments; the Gladiator is the one affected (cap 11). The halfling's decrease past the 8th (HFH p. 203) is read and applied.

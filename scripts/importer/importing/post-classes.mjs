@@ -15,28 +15,61 @@
  * row the world lacks is not built: the report names the missing row, and it
  * builds without more code once the row is imported.
  *
+ * A magic letter that names one of several types (`EITHER_LETTERS`) is decided
+ * from the section's own records: a progression stated as a ceremony
+ * progression is the ceremonial type, one stated as a spell progression of the
+ * eldritch kind is the eldritch type; a section that states neither takes the
+ * type under which the allocation's derived experience equals the stated one
+ * when exactly one does, and is otherwise held back, naming why. A rung that
+ * carries a cost and no fraction still builds, its tradition named with blank
+ * slots. A section's new powers come out as ability documents the class's
+ * awards reference.
+ *
  * An open read in a key attribute or requirement line, and any such clause the
  * class data cannot hold, leaves that field blank and goes to `builder.notes`
  * as printed. A reference row's omitted `racialPowers` leaves the race out of
  * the class: its race token is not built from.
  */
 import { CLASS_TYPE } from "../../classes/constants.mjs";
-import { derivePlan, effectiveMagicValue, pointsSpent, racialStacking, valueRow } from "../../classes/builder-logic.mjs";
+import { derivePlan, deriveTradition, effectiveMagicValue, pointsSpent, racialStacking, valueRow } from "../../classes/builder-logic.mjs";
 import { trainingIsBlank } from "../../classes/training-logic.mjs";
 import { ARMOR_LADDER } from "../../equipment/config.mjs";
 import { MODULE_ID } from "../constants.mjs";
-import { foldLabel } from "../printed-name.mjs";
+import { foldLabel, printKey } from "../printed-name.mjs";
 import { bookText } from "../prose.mjs";
 import { VOCAB } from "../arb/terms.mjs";
 import { ARB_CREDIT, ARB_SOURCE, postOf } from "../arb/posts.mjs";
 import { readTrainingReads, trainingFingerprint, trainingWords } from "../training-terms.mjs";
-import { CATEGORY_LETTERS, COUNT_WORDS, MAGIC_LETTERS, figureOf, levelOf, raceForLetters, readToken, tradeoffKeys } from "./build-terms.mjs";
+import { CATEGORY_LETTERS, COUNT_WORDS, EITHER_LETTERS, MAGIC_LETTERS, figureOf, levelOf, raceForLetters, readToken, tradeoffKeys } from "./build-terms.mjs";
 
 /** The edition a community class is filed under: its name suffix, key suffix and folder. */
 export const COMMUNITY_EDITION = "arb";
 
 /** The class document id a map row builds: the id it states, else one made from its ordinal. */
 export const classIdOf = (row) => row.doc ?? `def.class.arb${String(row.id).slice(String(row.id).indexOf("-") + 1)}`;
+
+/**
+ * The new powers a section states, one per block that holds a new-power name,
+ * with the text read beside it (a name standing inside its own text is put back
+ * where it stood). The id is built from the section's ordinal and the power's
+ * place in it, so a refused section never renumbers another's.
+ *
+ * @param {object[]} records the section's records
+ * @param {string} entry the section row's id
+ * @returns {{ref: string, name: string, text: string, records: object[]}[]}
+ */
+function newPowersOf(records, entry) {
+  const ordinal = String(entry).slice(String(entry).indexOf("-") + 1);
+  const blocks = [...new Set(records.filter((r) => r.field === "newPowerName").map((r) => r.in.block))];
+  return blocks.map((block, i) => {
+    const own = records.filter((r) => r.in.block === block && (r.field === "newPowerName" || r.field === "newPowerText"));
+    const name = own.find((r) => r.field === "newPowerName");
+    const texts = own.filter((r) => r.field === "newPowerText");
+    const inline = texts.some((r) => r.in.at < name.in.at);
+    const pieces = (inline ? own : texts).sort((a, b) => a.in.at - b.in.at).map((r) => r.value);
+    return { ref: `def.power.arb${ordinal}p${i + 1}`, name: name.value, text: pieces.join(" "), records: own };
+  });
+}
 
 /** Whether a figure is a finite number. */
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
@@ -99,7 +132,7 @@ function trainingOf(mine) {
  * @param {object[]} o.records the post's staging records
  * @param {string} o.slug the post's slug
  * @param {object} o.world what the world holds: `tables` (the builder's), `races` (`{ref, key, name, system}`), `power(name)` (`{ref}` or null), `classNamed(name)` (a stored class's `system` or null), `sibling(id)` (a stored class's `{name, system, flags}` or null), `deriveInputs(builder)` (the derivation's chassis, ladder and progenitor inputs), `label(name)` (the edition's document name) and `trainingEffect(name, training)`
- * @returns {{data: object|null, report: object}} `data` is null where a table row the allocation needs is missing (`report.missing`)
+ * @returns {{data: object|null, report: object, powers: {ref: string, name: string, cite: string, url: string, description: string}[]}} `data` is null where a table row the allocation needs is missing (`report.missing`); `powers` are the new powers the section states, which its class's awards reference
  */
 export function communityClass({ row, rows, records, slug, world }) {
   const reference = row.sameAs !== undefined;
@@ -123,6 +156,7 @@ export function communityClass({ row, rows, records, slug, world }) {
   if (!printed) return { data: null, report: { ...report, missing: [{ figure: "name" }] } };
   const notes = [];
   const say = (label, list) => notes.push(`${label}: ${list.map((r) => r.value).join(" ")}`);
+  const newPowers = newPowersOf(mine, source.id);
 
   /* ---- the allocation: the builder's state, every row it needs from the world's tables ---- */
   const builder = {
@@ -130,6 +164,7 @@ export function communityClass({ row, rows, records, slug, world }) {
     magic: [], race: { value: -1 }, tradeoffs: [], powers: [], xpAdjustment: null, notes: "",
   };
   let race = null;
+  const eitherEntries = [];
   if (!tables) report.missing.push({ figure: "tables" });
   const needs = (cond, figure) => cond || report.missing.push(figure);
   for (const record of of("allocation")) {
@@ -147,11 +182,12 @@ export function communityClass({ row, rows, records, slug, world }) {
     } else if (category === "thievery") {
       builder.thievery.value = value;
       needs(isNum(valueRow(tables.thievery, value)?.cost), { figure: "thievery", value });
-    } else if (MAGIC_LETTERS[letters]) {
-      const type = MAGIC_LETTERS[letters];
-      builder.magic.push({ type, label: "", value, delayed: false });
-      const rung = valueRow(tables.magicTypes?.[type]?.values, value);
-      needs(isNum(rung?.cost) && (isNum(rung?.fraction)), { figure: "magic", type, value });
+    } else if (MAGIC_LETTERS[letters] || EITHER_LETTERS[letters]) {
+      const type = MAGIC_LETTERS[letters] ?? "";
+      const entry = { type, label: "", value, delayed: false };
+      builder.magic.push(entry);
+      if (type) needs(isNum(valueRow(tables.magicTypes?.[type]?.values, value)?.cost), { figure: "magic", type, value });
+      else eitherEntries.push({ entry, letters });
     } else if (omit.has("racialPowers")) {
       mark([record], "reported");
       report.dropped.push("race");
@@ -177,12 +213,21 @@ export function communityClass({ row, rows, records, slug, world }) {
     }
     const { keys, problem } = tradeoffKeys(foldLabel(phrase.value), tables, fightingRow);
     mark(group, problem ? "reported" : "bound");
-    if (problem) report.dropped.push(`tradeoff:${problem}`);
+    if (problem) {
+      say("trade", group);
+      report.dropped.push(`tradeoff:${problem}`);
+    }
     for (const key of keys) if (!builder.tradeoffs.includes(key)) builder.tradeoffs.push(key);
   }
   const sides = new Set(of("damageBonus").map((r) => foldLabel(r.value)).filter((f) => f === "melee" || f === "missile"));
-  if (sides.size === 1) builder.fighting.damageBonus = [...sides][0];
-  mark(of("damageBonus"), "bound");
+  const elected = of("damageBonus").some((r) => r.as === "choice");
+  if (sides.size === 1 && !elected) builder.fighting.damageBonus = [...sides][0];
+  const damageAside = of("damageBonus").some((r) => r.as === "damageQualifier" || r.as === "text");
+  mark(of("damageBonus"), damageAside ? "reported" : "bound");
+  if (damageAside) {
+    say("damage bonus", of("damageBonus"));
+    report.dropped.push("damageBonus");
+  }
 
   const keyAttributes = [];
   const keyRecords = of("keyAttributes");
@@ -215,10 +260,33 @@ export function communityClass({ row, rows, records, slug, world }) {
 
   /* ---- the stated figures, compared with the derivation; the stated ones stand ---- */
   const statedXp = figureOf(of("xp")[0]?.value);
+  const raceSystemEarly = race?.system ?? null;
+  const progressions = [...byGroup(of("classPowers")), ...byGroup(of("additionalClassPowers"))].filter((g) => g.some((r) => r.as === "spellKind"));
+  const statesCeremony = progressions.some((g) => g.some((r) => r.as === "ceremony"));
+  const statesEldritch = progressions.some((g) => !g.some((r) => r.as === "ceremony") && g.some((r) => foldLabel(r.value) === "eldritch"));
+  for (const { entry, letters } of eitherEntries) {
+    const options = EITHER_LETTERS[letters].filter((t) => isNum(valueRow(tables.magicTypes?.[t]?.values, entry.value)?.cost));
+    const byXp = options.filter((t) => {
+      entry.type = t;
+      return derivePlan({ builder, tables, race: raceSystemEarly, titles: [], ...world.deriveInputs(builder) }).summary.baseXp === statedXp;
+    });
+    const stated = statesCeremony && !statesEldritch ? "ceremonial" : statesEldritch && !statesCeremony ? "eldritch" : null;
+    entry.type = stated ?? (byXp.length === 1 ? byXp[0] : "");
+    report.eitherBy = stated ? "records" : byXp.length === 1 ? "xp" : "";
+    report.eitherXp = byXp;
+    if (!entry.type || !options.includes(entry.type)) {
+      report.missing.push({ figure: "magic", type: letters, value: entry.value, problem: options.length ? (byXp.length > 1 ? "ambiguous" : "unstated") : "noTableRow" });
+    }
+  }
+  if (report.missing.length) return { data: null, report };
   const statedMax = levelOf(of("maxLevel")[0]?.value);
   const statedDie = of("hd")[0]?.value ?? null;
   mark([...of("xp"), ...of("xpLevel"), ...of("maxLevel"), ...of("hd")], "stated");
   mark([...of("powerCount"), ...of("delayedCount"), ...of("delayedGain"), ...of("delayedLevels"), ...of("delayedAfter")], "annotation");
+  // What the build line states beside its counts has no field to bind to: it is kept in the notes as printed.
+  const beside = [...of("powerExtra"), ...of("delayedNote")];
+  mark(beside, "reported");
+  if (beside.length) say("build", beside.filter((r) => r.as !== "join"));
   const raceSystem = race?.system ?? null;
   const titles = sibling?.system?.levels ?? [];
   const derive = (b, t = tables) => derivePlan({ builder: b, tables: t, race: raceSystem, titles, ...world.deriveInputs(b) });
@@ -245,8 +313,10 @@ export function communityClass({ row, rows, records, slug, world }) {
 
   /* ---- the powers: what a class gains, by group ---- */
   const awards = [];
+  const ownPowers = new Map(newPowers.map((p) => [printKey(p.name), p.ref]));
+  const lookup = (name) => (ownPowers.has(printKey(name)) ? { ref: ownPowers.get(printKey(name)) } : world.power(name));
   const resolve = (name, note = "") => {
-    const hit = world.power(name);
+    const hit = lookup(name);
     if (!hit) report.unresolved++;
     return hit ? { atLevel: 0, kind: "fixed", ref: hit.ref, name: "", note } : { atLevel: 0, kind: "fixed", ref: "", name, note };
   };
@@ -255,19 +325,24 @@ export function communityClass({ row, rows, records, slug, world }) {
     const powers = group.filter((r) => r.as === "power");
     const choice = group.some((r) => r.as === "choice");
     const note = (i) => group.filter((r) => r.as === "qualifier" && group.indexOf(r) === group.indexOf(powers[i]) + 1).map((r) => r.value).join(" ");
+    const qualified = group.filter((r) => r.as === "qualifier").map((r) => r.value).join(" ");
+    if (group.some((r) => r.as === "spellKind" || r.as === "ceremony")) {
+      mark(group, "stated");
+      return;
+    }
     const count = group.find((r) => r.as === "number" && group.some((p) => p.as === "power"));
     const counted = group.find((r) => r.as === "anyCount");
     if (counted && group.some((r) => r.as === "profList")) {
       put(levels, { kind: "choice", ref: "", name: "", choice: { from: "generalList", filter: "any", count: COUNT_WORDS[foldLabel(counted.value)] ?? 1, refs: [], label: "" }, note: "" });
     } else if (count) {
-      put(levels, { kind: "fixed", ref: "", name: [count.value, ...powers.map((r) => r.value)].join(" "), note: "" });
+      put(levels, { kind: "fixed", ref: "", name: [count.value, ...powers.map((r) => r.value)].join(" "), note: qualified });
       report.nameOnly++;
     } else if (choice && powers.length > 1) {
-      const hits = powers.map((r) => world.power(r.value));
-      if (hits.every(Boolean)) put(levels, { kind: "choice", ref: "", name: "", choice: { from: "custom", filter: "", count: 1, refs: hits.map((h) => h.ref), label: "" }, note: "" });
+      const hits = powers.map((r) => lookup(r.value));
+      if (hits.every(Boolean)) put(levels, { kind: "choice", ref: "", name: "", choice: { from: "custom", filter: "", count: 1, refs: hits.map((h) => h.ref), label: "" }, note: qualified });
       else {
         report.nameOnly++;
-        put(levels, { kind: "fixed", ref: "", name: powers.map((r) => r.value).join(" / "), note: "" });
+        put(levels, { kind: "fixed", ref: "", name: powers.map((r) => r.value).join(" / "), note: qualified });
       }
     } else {
       powers.forEach((r, i) => put(levels, resolve(r.value, note(i))));
@@ -281,6 +356,7 @@ export function communityClass({ row, rows, records, slug, world }) {
     const levels = own.filter((r) => r.as === "level").map((r) => levelOf(r.value));
     const reach = group.find((r) => r.field === "afterLevel");
     const span = reach && last ? levelsAfter(levelOf(reach.value), last) : levels;
+    if (own.some((r) => r.as === "spellKind" || r.as === "ceremony")) say("progression", own);
     gainsOf(own.filter((r) => r.as !== "level"), span.length ? span : [0]);
     const place = group.find((r) => r.field === "foundation");
     if (place) {
@@ -308,7 +384,7 @@ export function communityClass({ row, rows, records, slug, world }) {
   const racialRecords = omit.has("racialPowers") ? [] : of("racialPowers");
   mark(of("racialPowers"), omit.has("racialPowers") ? "reported" : "bound");
   const racialTraits = racialRecords.filter((r) => r.as === "power").map((r) => {
-    const hit = world.power(r.value);
+    const hit = lookup(r.value);
     if (!hit) report.unresolved++;
     return hit ? { name: "", ref: hit.ref, html: "" } : { name: r.value, ref: "", html: "" };
   });
@@ -323,22 +399,27 @@ export function communityClass({ row, rows, records, slug, world }) {
   /* ---- the spell percent the post states beside a spell kind, against the table ---- */
   const stacking = racialStacking(builder, raceSystem);
   let slotsBlank = null;
-  for (const group of byGroup(of("classPowers"))) {
+  const traditions = new Map();
+  for (const group of [...byGroup(of("classPowers")), ...byGroup(of("additionalClassPowers"))]) {
     const percent = group.find((r) => r.as === "percent");
     const kind = group.find((r) => r.as === "spellKind");
-    if (!percent || !kind) continue;
-    const entry = builder.magic.find((m) => m.type === foldLabel(kind.value));
-    const fraction = entry ? valueRow(tables.magicTypes[entry.type].values, effectiveMagicValue(entry, stacking))?.fraction : null;
-    report.compare.spell = compare(figureOf(percent.value), isNum(fraction) ? Math.round(fraction * 100) : null);
+    const tradition = group.find((r) => r.as === "tradition");
+    if (!kind) continue;
+    const type = group.some((r) => r.as === "ceremony") ? "ceremonial" : foldLabel(kind.value);
+    if (tradition) traditions.set(type, tradition.value);
+    if (!percent) continue;
+    const entry = builder.magic.find((m) => m.type === type);
+    const row = entry ? valueRow(tables.magicTypes[entry.type].values, effectiveMagicValue(entry, stacking)) : null;
+    const share = isNum(row?.fraction) ? row.fraction : row?.share;
+    report.compare.spell = compare(figureOf(percent.value), isNum(share) ? Math.round(share * 100) : null);
     if (report.compare.spell === "differ") slotsBlank = entry.type;
   }
-  mark(of("classPowers").filter((r) => r.as === "percent" || r.as === "spellKind"), "stated");
+  mark([...of("classPowers"), ...of("additionalClassPowers")].filter((r) => ["percent", "spellKind", "ceremony", "tradition"].includes(r.as)), "stated");
 
   /* ---- the document ---- */
   const notePrints = of("note");
   mark(notePrints, "bound");
-  mark([...of("newPowerName"), ...of("newPowerText")], "reported");
-  if (of("newPowerName").length) report.dropped.push("newPowers");
+  mark([...of("newPowerName"), ...of("newPowerText")], "bound");
   /* A builder leaf is named only where the records or the tables supply it: the repair writes what the build names, so a leaf never named stays as a Judge set it. */
   const written = { ...builder, thievery: { value: builder.thievery.value } };
   if (!written.powers.length) delete written.powers;
@@ -352,7 +433,7 @@ export function communityClass({ row, rows, records, slug, world }) {
     source: { book: "", cite, ref: id },
     description: bookText(notePrints.map((r) => r.value), cite, { id, url: credit?.url ?? "" }),
     awards,
-    inventory: { classProfs: sibling?.system?.inventory?.classProfs ?? [], powers: [...new Set(awards.map((a) => a.ref).filter((r) => r.startsWith("def.power.")))] },
+    inventory: { classProfs: sibling?.system?.inventory?.classProfs ?? [], powers: [...new Set([...awards.map((a) => a.ref), ...newPowers.map((p) => p.ref)].filter((r) => r.startsWith("def.power.")))] },
     builder: written,
   };
   const stated = {
@@ -369,8 +450,19 @@ export function communityClass({ row, rows, records, slug, world }) {
       if (value.length) system.inventory.skills = value;
     } else system[path] = value;
   }
+  if (!system.casting && builder.magic.some((m) => effectiveMagicValue(m, stacking) > 0)) {
+    // The derivation leaves casting out when any tradition has no grid; each tradition the page's allocation names is kept, those with no answer blank.
+    system.casting = builder.magic.filter((m) => effectiveMagicValue(m, stacking) > 0).map((m) => {
+      const typeDef = tables.magicTypes?.[m.type];
+      const derived = deriveTradition(m, typeDef, world.deriveInputs(builder).progenitors.get(m.type) ?? null, last, [], effectiveMagicValue(m, stacking));
+      if (derived?.tradition.slots.length || derived?.tradition.pool.length) return derived.tradition;
+      return { key: m.type, label: typeDef?.label || m.type, kind: typeDef?.kind || "vancian", repertoire: typeDef?.repertoire || "", spellList: [], slots: [], pool: [], casterLevel: "" };
+    });
+    report.blank.push("casting");
+  }
   if (system.casting) {
     system.casting = system.casting.map((t) => {
+      if (traditions.has(t.key)) t = { ...t, label: `${t.label} (${traditions.get(t.key)})` };
       const kept = (sibling?.system?.casting ?? []).find((s) => s.key === t.key);
       return {
         ...t,
@@ -380,6 +472,10 @@ export function communityClass({ row, rows, records, slug, world }) {
     });
   }
   if (race) system.race = race.ref;
+  if (report.compare.hd === "differ" && statedDie) {
+    system.hitDie = `1${statedDie}`;
+    if (Array.isArray(system.levels)) system.levels = system.levels.map((l) => ({ ...l, hd: String(l.hd ?? "").replace(/^(\d+)d\d+/, `$1${statedDie}`) }));
+  }
   const data = {
     name: world.label(printed),
     type: CLASS_TYPE,
@@ -394,8 +490,17 @@ export function communityClass({ row, rows, records, slug, world }) {
     },
   };
   report.built = true;
+  report.newPowers = newPowers.length;
   const tally = {};
   for (const r of mine) tally[state.get(r) ?? "unaccounted"] = (tally[state.get(r) ?? "unaccounted"] ?? 0) + 1;
   report.counts = tally;
-  return { data, report };
+  report.unaccounted = mine.filter((r) => !state.has(r)).map((r) => `${r.field}/${r.as}`);
+  const powers = reference ? [] : newPowers.map((p) => ({
+    ref: p.ref,
+    name: p.name,
+    cite,
+    url: credit?.url ?? "",
+    description: bookText([p.text], cite, { id: p.ref, url: credit?.url ?? "" }),
+  }));
+  return { data, report, powers };
 }

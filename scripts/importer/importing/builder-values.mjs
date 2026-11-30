@@ -142,6 +142,7 @@ export function extraRaces(raw) {
       postEight: [
         ...(isNum(rules.post8Fighter) ? [{ chassis: "fighter", delta: rules.post8Fighter }] : []),
         ...(isNum(rules.post8CrusaderThief) ? [{ chassis: "crusaderThief", delta: rules.post8CrusaderThief }] : []),
+        ...(isNum(rules.post8Decrease) ? [{ chassis: "", delta: -rules.post8Decrease }] : []),
       ],
     };
   }

@@ -41,7 +41,7 @@ import { tokensOf, spanText, foldSpan } from "./tokens.mjs";
 import { FIELDS, FIELD_ADJACENT, FIELD_KINDS, KINDS, LINES, STRUCTURE, isConnector, isOpenKind, matchKind } from "./terms.mjs";
 
 /** The version of the reading: raised whenever a change to the reader or the record shape makes held records stale. */
-export const READER_VERSION = 2;
+export const READER_VERSION = 3;
 
 /**
  * The digest of a post's map rows and the reader's version, held beside what
@@ -157,7 +157,7 @@ function readLine(block, line) {
       }
       let n;
       if (isOpenKind(item.as)) {
-        const closed = standsAt(spec, item.as, block.text, tokens, pos, clause.to);
+        const closed = item.as === "qualifier" ? null : standsAt(spec, item.as, block.text, tokens, pos, clause.to);
         if (closed) problems.push(`${where} starts where a ${closed} of its line stands`);
         if (item.n != null) {
           n = item.n;
@@ -195,8 +195,8 @@ function bindingProblems(label, spans) {
     const bind = s.field ? FIELD_ADJACENT[s.field] : null;
     if (!bind) return;
     const near = bind.after ? spans[i + 1] : spans[i - 1];
-    const want = bind.after ?? bind.before;
-    if (!near || near.as !== "skip" || near.c !== s.c || near.phrase !== want) out.push(`a read of ${s.field} is not ${bind.after ? "followed" : "preceded"} by its structural phrase`);
+    const want = [].concat(bind.after ?? bind.before);
+    if (!near || near.as !== "skip" || near.c !== s.c || !want.includes(near.phrase)) out.push(`a read of ${s.field} is not ${bind.after ? "followed" : "preceded"} by its structural phrase`);
   });
   if (label === "additionalClassPowers") {
     const clauses = new Set(spans.map((s) => s.c));
@@ -204,7 +204,7 @@ function bindingProblems(label, spans) {
       const here = spans.filter((s) => s.c === c && s.as !== "skip");
       if (!here.length) continue;
       const level = here.some((s) => s.as === "level");
-      const gained = here.some((s) => s.field === "foundation" || (s.field === "additionalClassPowers" && (s.as === "power" || s.as === "choice")));
+      const gained = here.some((s) => s.field === "foundation" || (s.field === "additionalClassPowers" && (s.as === "power" || s.as === "choice" || s.as === "spellKind")));
       if (!level || !gained) out.push(`clause ${c} does not hold a level and a thing gained together`);
     }
   }
