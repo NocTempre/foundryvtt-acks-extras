@@ -177,7 +177,7 @@
         type over it to override — the difference is banked as a GM adjustment). --}}
   <footer class="form-footer influence-footer">
     {{#if isContinuing}}
-      <span class="influence-time-note">{{localize 'ACKS-INFLUENCE.field.timeCost'}}: <strong>{{timeLabel}}</strong></span>
+      <span class="influence-time-note" data-tooltip="{{attemptTip}}">{{localize 'ACKS-INFLUENCE.field.timeCost'}}: <strong>{{timeLabel}}</strong></span>
     {{/if}}
     <label class="influence-total-label" for="{{@root.partId}}-total">{{localize 'ACKS-INFLUENCE.field.finalModifier'}}</label>
     {{#if targetHidden}}

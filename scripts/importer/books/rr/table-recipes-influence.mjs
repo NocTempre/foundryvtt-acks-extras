@@ -3,9 +3,8 @@
  * shared recipes do not hold: the attempt ladder's time column (RR p. 286) and
  * the Cost of Bribes grid (RR p. 287). Anchors and columns only: a recipe holds
  * the grid's heading, its column positions and a label pattern per row, never a
- * figure. `scripts/influence/constants.mjs` and `scripts/influence/printed.mjs`
- * read the stored rows. A file here never imports another book's folder or
- * `table-recipes.mjs`.
+ * figure. `scripts/influence/constants.mjs` reads the stored rows. A file here
+ * never imports another book's folder or `table-recipes.mjs`.
  */
 
 /**
