@@ -4004,4 +4004,4 @@ Qualifies 2026-11-16 "Damage against defenses is one lib stage, and a weapon hit
 - **A judge-stage card** draws no Apply to the owner either; the owner reads the same line the Judge does.
 - **A forged stamp** moves only the hit points of an actor its sender owns, which that seat may already write.
 
-*Strongest counter (weak):* a player applies damage to their own character with no Judge looking. The system's own Apply already acts on any token a seat controls, so this adds no reach.
+*Strongest counter (weak):* the system draws its weapon-card Apply to a Judge alone ("players don't own the monsters they attack"), and this reverses that for a seat's own character. The owner may already write that character's hit points on its sheet, and the system's damage-roll card applies to any token a seat controls, so the press adds no write the seat lacks.
