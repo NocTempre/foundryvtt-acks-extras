@@ -40,6 +40,19 @@ export const HIT_POINTS_DOC = Object.freeze({
       locate: "no longer gain Hit Dice",
       values: [{ key: "minimum", find: "hit points at your prior level", take: "int", span: 50 }],
     },
+    // What a character leaving 0th level keeps over the 0th-level maximum when
+    // the new roll does not pass it (RR 16, Optional Rules for Hit Points; the
+    // same figure for NPCs in JJ ch. 9, Advancement to 1st Level). The anchor
+    // is the clause naming that carry. The ordinal's raised "th" is read out of
+    // line, so the anchor starts after it and the figure is the signed number
+    // straight after the clause's last words.
+    zeroLevel: {
+      shape: "proseValues",
+      book: "rr",
+      printedPage: 16,
+      locate: "From Ordinary to Extraordinary",
+      values: [{ key: "carry", findRe: "level hit points\\s?\\+\\s?(\\d+)", group: 1, take: "int" }],
+    },
   },
 });
 

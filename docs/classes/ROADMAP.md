@@ -159,10 +159,6 @@ materializer awaits the bundle but not the documents it links).
 Found by the T-0512 lang sweep; each needs a recipe or a ruling, none is
 built.
 
-- **The 0th-level floor.** `apply.mjs` holds a character leaving 0th level at
-  a fixed amount over the old maximum (RR ch. 1, Optional Rules for Hit Points;
-  RR ch. 6; JJ ch. 9). It is a separate printed figure from the level-up gain
-  `hitPoints.levelGain` now reads, and no recipe carries it.
 - **The class-level-cap walk's literal points.** `tools/live/classes-level-cap.mjs`
   asserts printed point figures as literals; it wants them read from the
   imported table.

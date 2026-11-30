@@ -19,7 +19,7 @@ export const HP_ROLLS_KEY = "hpRolls";
 
 /** Declare what is read, so import UX can name the gap. */
 export function registerHitPointExpectations() {
-  expectTables(HITPOINTS_DOC, ["firstLevel", "levelGain"]);
+  expectTables(HITPOINTS_DOC, ["firstLevel", "levelGain", "zeroLevel"]);
 }
 
 /**
@@ -53,13 +53,26 @@ export function importedLevelGain() {
 }
 
 /**
- * The maximum a level's roll leaves: its own total, held at the previous
- * maximum plus the imported gain. With no gain imported a short roll holds the
- * previous maximum and adds nothing, so a level never costs hit points and no
- * remembered figure stands in for the page's.
+ * The imported points a character leaving 0th level keeps over the 0th-level
+ * maximum when the new roll does not pass it (RR 16, Optional Rules for Hit
+ * Points; JJ ch. 9, Advancement to 1st Level), or null where the world holds
+ * none: no book read, or a table carrying no positive whole number.
  */
-export function maximumAfter(total, previousMax) {
-  return Math.max(total, previousMax + (importedLevelGain() ?? 0));
+export function importedZeroLevelCarry() {
+  if (!hasDoc(HITPOINTS_DOC)) return null;
+  const v = getDoc(HITPOINTS_DOC)?.tables?.zeroLevel?.carry;
+  return Number.isInteger(v) && v > 0 ? v : null;
+}
+
+/**
+ * The maximum a roll leaves: its own total, held at the previous maximum plus
+ * `gain`, which is the imported per-level gain unless the caller passes the
+ * figure of another hold (`importedZeroLevelCarry`). With no figure imported a
+ * short roll holds the previous maximum and adds nothing, so a level never
+ * costs hit points and no remembered figure stands in for the page's.
+ */
+export function maximumAfter(total, previousMax, gain = importedLevelGain()) {
+  return Math.max(total, previousMax + (gain ?? 0));
 }
 
 /** "5d7 + 2*" → "5d7+2": the printed cell as a rollable formula. */
@@ -232,8 +245,8 @@ export function hpRollStep({ level, kind = "roll", whole = false, formula = null
 
 /**
  * A rebuilt record closed on the maximum actually written. Where that differs
- * from the last step's own figure (a 0th-level character keeps one over the
- * maximum it held), the last step carries it, with the maximum held before as
+ * from the last step's own figure (a 0th-level character keeps the imported
+ * carry over the maximum it held), the last step carries it, with the maximum held before as
  * `prior`.
  */
 export function closeHpRolls(steps, written, prior) {

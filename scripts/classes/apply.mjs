@@ -19,7 +19,7 @@ import { managedDelete } from "../lib/managed-effects.mjs";
 import { pathGroups, pathTrainingChanges, unansweredGroups, actorPaths } from "./paths.mjs";
 import { planTrainingSync } from "./training-logic.mjs";
 import { saveBandAt, attackBandAt, resolveLevelValue, refName, refsReady } from "./registry.mjs";
-import { HP_ROLLS_KEY, closeHpRolls, normalizeHd, rebuildHitPoints, storedMaxHp, xpForLevel } from "./hitpoints.mjs";
+import { HP_ROLLS_KEY, closeHpRolls, importedZeroLevelCarry, maximumAfter, normalizeHd, rebuildHitPoints, storedMaxHp, xpForLevel } from "./hitpoints.mjs";
 import { clampLevel } from "./level-cap.mjs";
 import { grantLanguages } from "./languages.mjs";
 import { slotRowAt } from "./casting.mjs";
@@ -367,12 +367,13 @@ export async function applyClass(
   if (built) {
     hpSteps = built.steps;
     if (fromZero) {
-      // Leaving 0th level keeps the higher of the new total and one over the
-      // old maximum (RR ch. 6; JJ ch. 9), and wounds carried stay carried. The
-      // old maximum is the stored one: the prepared figure carries effects and
+      // Leaving 0th level keeps the higher of the new total and the old maximum
+      // plus the imported carry (RR 16; JJ ch. 9), and wounds carried stay
+      // carried. With no carry imported the old maximum alone is held. The old
+      // maximum is the stored one: the prepared figure carries effects and
       // modifiers that must not be written back as the base.
       const oldMax = storedMaxHp(actor);
-      const max = Math.max(built.max, oldMax + 1);
+      const max = maximumAfter(built.max, oldMax, importedZeroLevelCarry());
       update["system.hp.max"] = max;
       update["system.hp.value"] = Math.min(max, (Number(actor.system?.hp?.value) || 0) + max - oldMax);
       hpRolls = closeHpRolls(built.steps, max, oldMax);
