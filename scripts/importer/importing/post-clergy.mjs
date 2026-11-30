@@ -75,7 +75,8 @@ export function clergyClass({ row, records, slug, world }) {
   if (!base) return { data: null, report: { ...report, missing: [{ figure: "class", value: row.base }] }, powers: [] };
 
   const notes = [];
-  const lookup = (name) => world.power(name) ?? world.proficiency?.(name) ?? null;
+  const baseRefs = (base.system.awards ?? []).map((a) => a.ref).filter(Boolean);
+  const lookup = (name) => world.power(name, baseRefs) ?? world.proficiency?.(name) ?? null;
 
   /* ---- awards: the base's, with its level-1 class powers replaced by the section's ---- */
   const held = structuredClone(base.system.awards ?? []);
