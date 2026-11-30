@@ -158,7 +158,7 @@ installImportManager({
   });
 }
 
-/* --- a seat that is not a GM sees the Books tab alone ------------------------------------ */
+/* --- a seat that is not a GM sees the Books and Tools tabs--------------------------------- */
 {
   game.user.isGM = false;
   reads.rebuild = 0;
@@ -166,7 +166,7 @@ installImportManager({
   const app = new ImportManagerApp();
   await app.render();
   const ctx = app.context;
-  ok("a player has the Books tab and no other", Object.keys(ctx.tabs).join() === "books", Object.keys(ctx.tabs).join());
+  ok("a player has the Books and Tools tabs and no other", Object.keys(ctx.tabs).join() === "books,tools", Object.keys(ctx.tabs).join());
   ok("the template is told so", ctx.isGM === false);
   ok("the world-writing lists are not read for it", reads.rebuild === 0 && reads.adventures === 0 && ctx.steps.length === 0 && ctx.rebuild.length === 0 && ctx.adventures.length === 0);
   ok("the panel is still built and wired for it", ctx.booksHtml.includes("data-books-panel"));
@@ -176,10 +176,10 @@ installImportManager({
   await app.constructor.DEFAULT_OPTIONS.actions.importAll.call(app);
   ok("importing from a player's window warns and runs nothing", notices.length === before + 1 && notices.at(-1)[0] === "warn" && notices.at(-1)[1] === "acks-extras | ACKS-IMPORTER.manager.gmOnly", JSON.stringify(notices.at(-1)));
 
-  // Opening it is open to every seat, always on Books.
+  // Opening it is open to every seat, on a tab the seat has.
   const opened = openImportManager({ tab: "tools", firstRun: true });
   await new Promise((r) => setTimeout(r, 0));
-  ok("a player may open the manager and is put on Books whatever tab was asked", opened.tab?.[0] === "books" && opened.tab?.[1] === "primary", JSON.stringify(opened.tab));
+  ok("a player may open the manager on Tools", opened.tab?.[0] === "tools" && opened.tab?.[1] === "primary", JSON.stringify(opened.tab));
   ok("the walkthrough request reaches the panel", built.at(-1).firstRun === true, JSON.stringify(built.at(-1)));
   ok("and a second open raises the same window", openImportManager() === opened);
   game.user.isGM = true;

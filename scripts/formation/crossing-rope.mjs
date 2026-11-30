@@ -285,7 +285,7 @@ export async function markFell(formation, actorId, { crossingId = null } = {}) {
   if (!(await writeMemberPatches(formation, crossing.id, [{ id: actorId, set: { state: "fell" }, unset: record?.balance?.due === true ? ["balance.due"] : [] }]))) return { ok: false, refused: "stale" };
   await syncHeld(carriersOf(entry.member), crossing.id, []);
   const message = await postToJudges({
-    content: renderRollCard({ title: loc("crossing.fell.card"), subtitle: entry.actor.name, note: spelunkingRef(), bare: true, footnote: fallWords(fall, true) }),
+    content: renderRollCard({ title: loc("crossing.fellRule.card"), subtitle: entry.actor.name, note: spelunkingRef(), bare: true, footnote: fallWords(fall, true) }),
     speaker: { alias: formation.name },
   });
   return { ok: true, message };

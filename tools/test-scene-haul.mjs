@@ -64,7 +64,7 @@ const pileOf = (id) => {
 };
 let piles = [];
 globalThis.game = {
-  user: { isGM: true },
+  user: { isGM: true, can: () => true },
   users: { filter: (fn) => usersNow.filter(fn) },
   i18n: { lang: "en", localize: (key) => (key.startsWith("ACKS-TREASURE.hoard.coin.") ? "game.i18n coin" : key), format: (key) => key },
   items: { find: (fits) => { const c = { name: "game.i18n coin", type: "money", system: { coppervalue: 1, quantity: 1, unitweight: 1 } }; return fits(c) ? { toObject: () => structuredClone(c) } : undefined; } },

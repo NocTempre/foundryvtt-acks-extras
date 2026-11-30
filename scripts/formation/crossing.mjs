@@ -1146,7 +1146,7 @@ function obstacleRowView(crossing, entry, { entries = [], canSetup = false } = {
     throws: row.throws,
     can: row.can && !settled,
     canFell: game.user.isGM && !settled,
-    fellAria: loc("crossing.fell.for", { name: actor.name }),
+    fellAria: loc("crossing.fellRule.for", { name: actor.name }),
     warn: row.warn,
     blocked: !row.can && !!said,
     said,
