@@ -1,12 +1,32 @@
 /**
- * The Judges Journal's table recipes for the `formation` and `weather`
- * documents that the shared recipes do not hold. Anchors only: every figure is
- * read from the Judge's own copy at import (docs/importer/RECIPES.md), and
- * `formation-binding.mjs` and `weather-binding.mjs` assemble them. A file here
- * never imports another book's folder or `table-recipes.mjs`.
+ * The Judges Journal's table recipes for the `formation`, `weather` and
+ * `chargen` documents that the shared recipes do not hold. Anchors only: every
+ * figure is read from the Judge's own copy at import (docs/importer/RECIPES.md),
+ * and `formation-binding.mjs`, `weather-binding.mjs` and the classes feature's
+ * `chargen-values.mjs` assemble them. A file here never imports another book's
+ * folder or `table-recipes.mjs`.
  */
 
-/** The Judges Journal's contribution for both documents, `{docId: {pages?, tables}}`. */
+/**
+ * The Judges Journal's one-pool options (JJ 387), in the order the page lists
+ * them. Each is a row of two values, `nameN` (the heading's own word) and
+ * `poolN` (the pool it rolls for every attribute); the recipe names neither the
+ * options nor how many the page offers beyond the slots read here, and the
+ * consumer's keys are the ordinals (`chargen-values.mjs`).
+ */
+const VARIANT_ANCHOR = "generating ([a-z ]+?) characters the players roll";
+const variantRow = (n) => [
+  { key: `name${n}`, findRe: VARIANT_ANCHOR, group: 1, take: "printed", occurrence: n },
+  { key: `pool${n}`, findRe: `${VARIANT_ANCHOR} (\\d+d\\d+)`, group: 2, take: "dice", occurrence: n },
+];
+const VARIANT_POOLS = Object.freeze({
+  shape: "proseValues",
+  printedPage: 387,
+  locate: "attribute generation methods",
+  values: [1, 2, 3].flatMap(variantRow),
+});
+
+/** The Judges Journal's contribution for the documents, `{docId: {pages?, tables}}`. */
 export const tableRecipes = {
   formation: {
     pages: "JJ 238",
@@ -41,5 +61,9 @@ export const tableRecipes = {
         ],
       },
     },
+  },
+  chargen: {
+    pages: "JJ 387",
+    tables: { variants: VARIANT_POOLS },
   },
 };

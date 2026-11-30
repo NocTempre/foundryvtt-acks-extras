@@ -16,7 +16,6 @@
  */
 
 import { HIT_POINTS_DOC, HP_PAST_LAST_DIE_TABLE } from "./hitpoint-tables.mjs";
-import { CHARGEN_TABLES } from "./chargen-tables.mjs";
 import { MERCHANDISE_KEYS } from "../markets/merchandise-keys.mjs";
 import { DAMAGE_TYPES } from "../lib/vocab.mjs";
 import { TREASURE_RECIPES } from "./table-recipes-treasure.mjs";
@@ -3868,8 +3867,6 @@ const SHARED_TABLE_RECIPES = {
   },
   // The printed hit-point numbers, owned by hitpoint-tables.mjs.
   hitPoints: HIT_POINTS_DOC,
-  // The printed attribute methods and the template die, owned by chargen-tables.mjs.
-  chargen: CHARGEN_TABLES,
   // The JJ custom-class builder. Raw per-table extractions — scripts/
   // builder-binding.mjs assembles them into the shape the acks-extras
   // builder engine consumes and re-imports the assembled doc, then
