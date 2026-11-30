@@ -2731,9 +2731,10 @@ function axBodyFace(pd) {
 }
 
 /**
- * Every line of a page that opens with a run-in title closed by a colon: its
- * leading runs, each in a face other than the body face, through the first
- * that ends in a colon. A ligature the title is set with is a run of a face of
+ * Every line of a page that opens with a run-in title closed by a colon (or,
+ * where no run ends in a colon, by a full stop at the last run before the body
+ * face resumes): its leading runs, each in a face other than the body face,
+ * through the first that ends in a colon. A ligature the title is set with is a run of a face of
  * its own and is part of the title; a body-face run before the colon means the
  * line opens with prose.
  * @returns {{line: object, col: number, head: object[]}[]}
@@ -2743,8 +2744,14 @@ function axRuninHeads(pd, cols) {
   const out = [];
   for (const { line, col } of axRuninLines(pd, cols)) {
     const end = line.items.findIndex((it) => it.alias === bodyFace || /:\s*$/.test(it.str));
-    if (end < 0 || line.items[end].alias === bodyFace) continue;
-    out.push({ line, col, head: line.items.slice(0, end + 1) });
+    if (end >= 0 && line.items[end].alias !== bodyFace) {
+      out.push({ line, col, head: line.items.slice(0, end + 1) });
+      continue;
+    }
+    // No colon closes a title: a book that closes its titles with a full stop and
+    // runs the prose on in the body face has the title in the runs before that face.
+    const bodyAt = line.items.findIndex((it) => it.alias === bodyFace);
+    if (bodyAt > 0 && /\.\s*$/.test(line.items[bodyAt - 1].str)) out.push({ line, col, head: line.items.slice(0, bodyAt) });
   }
   return out;
 }

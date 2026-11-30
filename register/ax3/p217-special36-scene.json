@@ -1,0 +1,42 @@
+[
+  {
+    "id": "ax3.special36Plan",
+    "kind": "kind.scene",
+    "book": "ax3",
+    "name": "Special Location 36 Plan",
+    "pages": [217],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the headings are set sideways but the plan stands upright, so no turn; the crop is the plan above the catacombs half; the grid block is one drawn square near the middle, fitted from the drawn lines, worth ten feet by the scale bar. Keys 3, 4 and 17 are drawn on several circles and stand on one.",
+      "crop": { "x": 66, "y": 33, "w": 466, "h": 337 },
+      "place": "ax3.special36",
+      "travel": "delve",
+      "grid": {
+        "family": "square",
+        "box": { "w": 24.45, "h": 24.5 },
+        "centre": [301.59, 212.18],
+        "distance": 10,
+        "units": "ft",
+        "pixels": 70
+      },
+      "places": [
+        { "id": "ax3.special36-1", "at": [314.75, 229.25] },
+        { "id": "ax3.special36-2", "at": [269.25, 188.0] },
+        { "id": "ax3.special36-3", "at": [298.25, 260.25] },
+        { "id": "ax3.special36-4", "at": [212.25, 169.5] },
+        { "id": "ax3.special36-5", "at": [202.0, 145.75] },
+        { "id": "ax3.special36-6", "at": [239.25, 135.75] },
+        { "id": "ax3.special36-7", "at": [449.75, 151.0] },
+        { "id": "ax3.special36-8", "at": [485.5, 211.25] },
+        { "id": "ax3.special36-9", "at": [449.75, 272.75] },
+        { "id": "ax3.special36-10", "at": [148.25, 272.75] },
+        { "id": "ax3.special36-11", "at": [109.25, 211.5] },
+        { "id": "ax3.special36-12", "at": [148.25, 150.75] },
+        { "id": "ax3.special36-13", "at": [298.5, 73.5] },
+        { "id": "ax3.special36-14", "at": [429.0, 211.5] },
+        { "id": "ax3.special36-15", "at": [298.25, 343.75] },
+        { "id": "ax3.special36-16", "at": [170.0, 211.5] },
+        { "id": "ax3.special36-17", "at": [145.75, 198.25] }
+      ]
+    }
+  }
+]

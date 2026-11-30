@@ -1,0 +1,34 @@
+[
+  {
+    "id": "ax3.special36",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 36",
+    "anchor": {
+      "hash": "1yj7h0r"
+    },
+    "pages": [
+      133
+    ],
+    "meta": {
+      "parent": "ax3.poi36"
+    }
+  },
+  {"id":"ax3.special36-1","kind":"kind.location","book":"ax3","name":"Special Location 36 1","anchor":{"hash":"hj09ed","as":"runin"},"pages":[134],"meta":{"space":"ax3.special36","parent":"ax3.special36"}},
+  {"id":"ax3.special36-2","kind":"kind.location","book":"ax3","name":"Special Location 36 2","anchor":{"hash":"h40qxy","as":"runin"},"pages":[134],"meta":{"space":"ax3.special36","parent":"ax3.special36"}},
+  {"id":"ax3.special36-3","kind":"kind.location","book":"ax3","name":"Special Location 36 3","anchor":{"hash":"1r4zlr","as":"runin"},"pages":[134],"meta":{"space":"ax3.special36","parent":"ax3.special36"},"assists":{"excludeBoxes":[{"page":134,"x0":30,"x1":296,"y0":575,"y1":662}]}},
+  {"id":"ax3.special36-4","kind":"kind.location","book":"ax3","name":"Special Location 36 4","anchor":{"hash":"aekh8j","as":"runin"},"pages":[134],"meta":{"space":"ax3.special36","parent":"ax3.special36"}},
+  {"id":"ax3.special36-5","kind":"kind.location","book":"ax3","name":"Special Location 36 5","anchor":{"hash":"1wde4ln","as":"runin"},"pages":[134],"meta":{"space":"ax3.special36","parent":"ax3.special36"}},
+  {"id":"ax3.special36-6","kind":"kind.location","book":"ax3","name":"Special Location 36 6","anchor":{"hash":"zd1tqq","as":"runin"},"pages":[134],"meta":{"space":"ax3.special36","parent":"ax3.special36"}},
+  {"id":"ax3.special36-7","kind":"kind.location","book":"ax3","name":"Special Location 36 7","anchor":{"hash":"1yopq7y","as":"runin"},"pages":[134],"meta":{"space":"ax3.special36","parent":"ax3.special36"}},
+  {"id":"ax3.special36-8","kind":"kind.location","book":"ax3","name":"Special Location 36 8","anchor":{"hash":"1nbl5ax","as":"runin"},"pages":[134],"meta":{"space":"ax3.special36","parent":"ax3.special36"}},
+  {"id":"ax3.special36-9","kind":"kind.location","book":"ax3","name":"Special Location 36 9","anchor":{"hash":"1mstp0g","as":"runin"},"pages":[134],"meta":{"space":"ax3.special36","parent":"ax3.special36"}},
+  {"id":"ax3.special36-10","kind":"kind.location","book":"ax3","name":"Special Location 36 10","anchor":{"hash":"1r59idm","as":"runin"},"pages":[134],"meta":{"space":"ax3.special36","parent":"ax3.special36"}},
+  {"id":"ax3.special36-11","kind":"kind.location","book":"ax3","name":"Special Location 36 11","anchor":{"hash":"1r8du1i","as":"runin"},"pages":[134],"meta":{"space":"ax3.special36","parent":"ax3.special36"}},
+  {"id":"ax3.special36-12","kind":"kind.location","book":"ax3","name":"Special Location 36 12","anchor":{"hash":"9wmdnk","as":"runin"},"pages":[134],"meta":{"space":"ax3.special36","parent":"ax3.special36"}},
+  {"id":"ax3.special36-13","kind":"kind.location","book":"ax3","name":"Special Location 36 13","anchor":{"hash":"1hb5dn0","as":"runin"},"pages":[134,135],"meta":{"space":"ax3.special36","parent":"ax3.special36"}},
+  {"id":"ax3.special36-14","kind":"kind.location","book":"ax3","name":"Special Location 36 14","anchor":{"hash":"ux1srr","as":"runin"},"pages":[135],"meta":{"space":"ax3.special36","parent":"ax3.special36"}},
+  {"id":"ax3.special36-15","kind":"kind.location","book":"ax3","name":"Special Location 36 15","anchor":{"hash":"1h59dfk","as":"runin"},"pages":[135],"meta":{"space":"ax3.special36","parent":"ax3.special36"}},
+  {"id":"ax3.special36-16","kind":"kind.location","book":"ax3","name":"Special Location 36 16","anchor":{"hash":"1mlvxe4","as":"runin"},"pages":[135],"meta":{"space":"ax3.special36","parent":"ax3.special36"}},
+  {"id":"ax3.special36-17","kind":"kind.location","book":"ax3","name":"Special Location 36 17","anchor":{"hash":"1fe2t3n","as":"runin"},"pages":[136],"meta":{"space":"ax3.special36","parent":"ax3.special36"}}
+]
