@@ -34,10 +34,7 @@ topic branch. Rows that share files are serial.
 
 | Row | What | Where |
 |---|---|---|
-| A breed's surprise quality | Read at import from MM p. 50 (read the page first) and shown as a surprise row | `docs/monsters/ROADMAP.md` |
-| Henchmen's printed values | `WOUND_PENALTIES` and the signing bonus through the importer (RR p. 166); the dead `liberationLoyalty` goes; retiring `RARITY_AUTOMATION`'s `settlementAlignment` needs a **board** | `rules/loyalty.mjs`, `data/throws-data.mjs`, `docs/henchmen/ROADMAP.md` |
-| Generation's printed values | `METHODS`, the template die and its bands through the importer (RR ch. 1, JJ ch. 16); read the level-up floor's page first | `classes/stat-page.mjs` |
-| Mapping's secret throw | `rolls` on `def.prof.mapping`, book-scoped compile and splice; then a Judge-only party check; blank with no import | dungeon close-out plan, row 7 |
+| Henchmen's settlement alignment | Retiring `RARITY_AUTOMATION`'s `settlementAlignment`, and players refused the tampering lift, **board** | `docs/henchmen/ROADMAP.md` |
 | Found points for players, **board** | A player sees the points their party found in its hex, with travel-to and Search; an unfound name never enters a player's page | party sheet redesign plan |
 | Night rows, then the Camp tab, **board** | One row a head for fire, wet, armour, stealing and hours in the open; the tab while camp stands. Serial with day boxes | same plan |
 | Player's own group, **board** | A standing list a player brings in with one press and leaves one actor out of, with no Judge action | same plan |
@@ -46,9 +43,7 @@ topic branch. Rows that share files are serial.
 | Train groups, **board** | After the player's own group | same plan |
 | "This box is one hex", **board** | Map setup admits a box the hex-shape test leaves out (T-0594's open part) | `calibrate-logic.mjs`, the setup panel |
 | Speakers and mounts shown, variant by drop, Monstrous Manual kits | Serial, one topic | `docs/monsters/ROADMAP.md` |
-| Hit-point window follows ownership, **board** | Owners adjust their own rows, a party member's through the Judge's client; the "left the party" refusal is untrue | `hp.mjs`, `hp-app.mjs`; file overlap with the party sheet |
 | Domains: a granted owner | `architect` brief first; holdings written by row id first | `domain-sheet.mjs`, `domains.mjs`, the PDF domain page |
-| Factions: a granted owner curates | Hidden marks stay secret | `faction-sheet.mjs`, `standing.mjs` |
 | Importer seats, **board** | Diagnostics, then applyStats | `scripts/importer/module.mjs` |
 | Group stack's Roll, hand-made switches, trader's markets, weapon Apply, **board** | Read first whether the page names the Judge; Apply is bounded to the card's own figure | `docs/ROADMAP.md` ownership rows |
 | Rope work S21, S22, S23, **board** | Grapple, rigging, belaying, with their imports | dungeon close-out plan |
@@ -60,9 +55,7 @@ topic branch. Rows that share files are serial.
 
 | Added row | What is built |
 |:--|:--|
-| Rulings 1, 2, 3 and 6 | Searches at the market; container capacity 0; a weapon on a non-hand slot; requirement letter case |
 | Group generator, **board** | The template makes one individual; the generator's own window and access point |
-| T-0869, T-0871 | One index of item-run cards; one holder-to-places map a render; timed before and after |
 | T-0593 | A probe of the untried ambiguity test; nothing lands that places fewer boxes right |
 | T-0729 | Re-read for a wearer now that worn effects apply |
 | Adventure effort | `architect` re-cut of the held tracks against the code, then its slices |
