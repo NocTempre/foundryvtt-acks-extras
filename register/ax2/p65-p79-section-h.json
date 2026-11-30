@@ -1,0 +1,727 @@
+[
+  {
+    "id": "ax2.locH1",
+    "kind": "kind.location",
+    "book": "ax2",
+    "name": "Location H1",
+    "anchor": {
+      "number": "H1."
+    },
+    "pages": [
+      65
+    ],
+    "meta": {
+      "space": "ax2.loc",
+      "parent": "ax2.loc"
+    },
+    "assists": {
+      "skips": [
+        {
+          "page": 65,
+          "box": {
+            "x0": 321,
+            "x1": 572,
+            "y0": 79,
+            "y1": 88
+          },
+          "reason": "section-heading"
+        }
+      ]
+    }
+  },
+  {
+    "id": "ax2.locH2",
+    "kind": "kind.location",
+    "book": "ax2",
+    "name": "Location H2",
+    "anchor": {
+      "number": "H2."
+    },
+    "pages": [
+      65
+    ],
+    "meta": {
+      "space": "ax2.loc",
+      "parent": "ax2.loc"
+    }
+  },
+  {
+    "id": "ax2.locH3",
+    "kind": "kind.location",
+    "book": "ax2",
+    "name": "Location H3",
+    "anchor": {
+      "number": "H3."
+    },
+    "pages": [
+      65
+    ],
+    "meta": {
+      "space": "ax2.loc",
+      "parent": "ax2.loc"
+    }
+  },
+  {
+    "id": "ax2.locH3a",
+    "kind": "kind.location",
+    "book": "ax2",
+    "name": "Location H3a",
+    "anchor": {
+      "hash": "8vplih",
+      "as": "runin"
+    },
+    "pages": [
+      65,
+      66
+    ],
+    "meta": {
+      "space": "ax2.loc",
+      "parent": "ax2.locH3"
+    },
+    "assists": {
+      "excludeBoxes": [
+        {
+          "page": 65,
+          "x0": 321,
+          "x1": 428,
+          "y0": 604,
+          "y1": 613
+        }
+      ],
+      "skips": [
+        {
+          "page": 65,
+          "box": {
+            "x0": 321,
+            "x1": 428,
+            "y0": 604,
+            "y1": 613
+          },
+          "reason": "section-heading"
+        }
+      ]
+    }
+  },
+  {
+    "id": "ax2.locH3b",
+    "kind": "kind.location",
+    "book": "ax2",
+    "name": "Location H3b",
+    "anchor": {
+      "hash": "t0tiv2",
+      "as": "runin"
+    },
+    "pages": [
+      66
+    ],
+    "meta": {
+      "space": "ax2.loc",
+      "parent": "ax2.locH3"
+    },
+    "assists": {
+      "excludeBoxes": [
+        {
+          "page": 66,
+          "x0": 32,
+          "x1": 164,
+          "y0": 189,
+          "y1": 198
+        }
+      ],
+      "skips": [
+        {
+          "page": 66,
+          "box": {
+            "x0": 32,
+            "x1": 164,
+            "y0": 189,
+            "y1": 198
+          },
+          "reason": "section-heading"
+        }
+      ]
+    }
+  },
+  {
+    "id": "ax2.locH3c",
+    "kind": "kind.location",
+    "book": "ax2",
+    "name": "Location H3c",
+    "anchor": {
+      "hash": "152yj01",
+      "as": "runin"
+    },
+    "pages": [
+      66
+    ],
+    "meta": {
+      "space": "ax2.loc",
+      "parent": "ax2.locH3"
+    },
+    "assists": {
+      "excludeBoxes": [
+        {
+          "page": 66,
+          "x0": 32,
+          "x1": 187,
+          "y0": 448,
+          "y1": 457
+        }
+      ],
+      "skips": [
+        {
+          "page": 66,
+          "box": {
+            "x0": 32,
+            "x1": 187,
+            "y0": 448,
+            "y1": 457
+          },
+          "reason": "section-heading"
+        }
+      ]
+    }
+  },
+  {
+    "id": "ax2.locH3d",
+    "kind": "kind.location",
+    "book": "ax2",
+    "name": "Location H3d",
+    "anchor": {
+      "hash": "1bmffs2",
+      "as": "runin"
+    },
+    "pages": [
+      66,
+      67
+    ],
+    "meta": {
+      "space": "ax2.loc",
+      "parent": "ax2.locH3"
+    },
+    "assists": {
+      "excludeBoxes": [
+        {
+          "page": 66,
+          "x0": 317,
+          "x1": 425,
+          "y0": 513,
+          "y1": 522
+        }
+      ],
+      "skips": [
+        {
+          "page": 66,
+          "box": {
+            "x0": 317,
+            "x1": 425,
+            "y0": 513,
+            "y1": 522
+          },
+          "reason": "section-heading"
+        }
+      ]
+    }
+  },
+  {
+    "id": "ax2.locH3e",
+    "kind": "kind.location",
+    "book": "ax2",
+    "name": "Location H3e",
+    "anchor": {
+      "hash": "12yppt1",
+      "as": "runin"
+    },
+    "pages": [
+      67
+    ],
+    "meta": {
+      "space": "ax2.loc",
+      "parent": "ax2.locH3"
+    },
+    "assists": {
+      "excludeBoxes": [
+        {
+          "page": 67,
+          "x0": 51,
+          "x1": 149,
+          "y0": 253,
+          "y1": 262
+        }
+      ],
+      "skips": [
+        {
+          "page": 67,
+          "box": {
+            "x0": 51,
+            "x1": 149,
+            "y0": 253,
+            "y1": 262
+          },
+          "reason": "section-heading"
+        }
+      ]
+    }
+  },
+  {
+    "id": "ax2.locH4",
+    "kind": "kind.location",
+    "book": "ax2",
+    "name": "Location H4",
+    "anchor": {
+      "number": "H4."
+    },
+    "pages": [
+      67
+    ],
+    "meta": {
+      "space": "ax2.loc",
+      "parent": "ax2.loc"
+    }
+  },
+  {
+    "id": "ax2.locH5",
+    "kind": "kind.location",
+    "book": "ax2",
+    "name": "Location H5",
+    "anchor": {
+      "number": "H5."
+    },
+    "pages": [
+      67,
+      68
+    ],
+    "meta": {
+      "space": "ax2.loc",
+      "parent": "ax2.loc"
+    }
+  },
+  {
+    "id": "ax2.locH6",
+    "kind": "kind.location",
+    "book": "ax2",
+    "name": "Location H6",
+    "anchor": {
+      "number": "H6."
+    },
+    "pages": [
+      68
+    ],
+    "meta": {
+      "space": "ax2.loc",
+      "parent": "ax2.loc"
+    }
+  },
+  {
+    "id": "ax2.locH7",
+    "kind": "kind.location",
+    "book": "ax2",
+    "name": "Location H7",
+    "anchor": {
+      "number": "H7."
+    },
+    "pages": [
+      68
+    ],
+    "meta": {
+      "space": "ax2.loc",
+      "parent": "ax2.loc"
+    }
+  },
+  {
+    "id": "ax2.locH8",
+    "kind": "kind.location",
+    "book": "ax2",
+    "name": "Location H8",
+    "anchor": {
+      "number": "H8."
+    },
+    "pages": [
+      69
+    ],
+    "meta": {
+      "space": "ax2.loc",
+      "parent": "ax2.loc"
+    }
+  },
+  {
+    "id": "ax2.locH9",
+    "kind": "kind.location",
+    "book": "ax2",
+    "name": "Location H9",
+    "anchor": {
+      "number": "H9."
+    },
+    "pages": [
+      69,
+      70
+    ],
+    "meta": {
+      "space": "ax2.loc",
+      "parent": "ax2.loc"
+    }
+  },
+  {
+    "id": "ax2.locH10a",
+    "kind": "kind.location",
+    "book": "ax2",
+    "name": "Location H10a",
+    "anchor": {
+      "hash": "148twfy",
+      "as": "runin"
+    },
+    "pages": [
+      70
+    ],
+    "meta": {
+      "space": "ax2.loc",
+      "parent": "ax2.loc"
+    },
+    "assists": {
+      "excludeBoxes": [
+        {
+          "page": 70,
+          "x0": 30,
+          "x1": 49,
+          "y0": 144,
+          "y1": 153
+        }
+      ],
+      "skips": [
+        {
+          "page": 70,
+          "box": {
+            "x0": 30,
+            "x1": 277,
+            "y0": 102,
+            "y1": 111
+          },
+          "reason": "section-heading"
+        },
+        {
+          "page": 70,
+          "box": {
+            "x0": 30,
+            "x1": 183,
+            "y0": 116,
+            "y1": 125
+          },
+          "reason": "section-heading"
+        },
+        {
+          "page": 70,
+          "box": {
+            "x0": 30,
+            "x1": 49,
+            "y0": 144,
+            "y1": 153
+          },
+          "reason": "section-heading"
+        }
+      ]
+    }
+  },
+  {
+    "id": "ax2.locH10b",
+    "kind": "kind.location",
+    "book": "ax2",
+    "name": "Location H10b",
+    "anchor": {
+      "hash": "17tpfqt",
+      "as": "runin"
+    },
+    "pages": [
+      70
+    ],
+    "meta": {
+      "space": "ax2.loc",
+      "parent": "ax2.loc"
+    },
+    "assists": {
+      "excludeBoxes": [
+        {
+          "page": 70,
+          "x0": 30,
+          "x1": 79,
+          "y0": 373,
+          "y1": 382
+        }
+      ],
+      "skips": [
+        {
+          "page": 70,
+          "box": {
+            "x0": 30,
+            "x1": 79,
+            "y0": 373,
+            "y1": 382
+          },
+          "reason": "section-heading"
+        }
+      ]
+    }
+  },
+  {
+    "id": "ax2.locH11",
+    "kind": "kind.location",
+    "book": "ax2",
+    "name": "Location H11",
+    "anchor": {
+      "number": "H11."
+    },
+    "pages": [
+      70
+    ],
+    "meta": {
+      "space": "ax2.loc",
+      "parent": "ax2.loc"
+    }
+  },
+  {
+    "id": "ax2.locH12",
+    "kind": "kind.location",
+    "book": "ax2",
+    "name": "Location H12",
+    "anchor": {
+      "number": "H12."
+    },
+    "pages": [
+      70
+    ],
+    "meta": {
+      "space": "ax2.loc",
+      "parent": "ax2.loc"
+    }
+  },
+  {
+    "id": "ax2.locH13",
+    "kind": "kind.location",
+    "book": "ax2",
+    "name": "Location H13",
+    "anchor": {
+      "number": "H13."
+    },
+    "pages": [
+      70,
+      71
+    ],
+    "meta": {
+      "space": "ax2.loc",
+      "parent": "ax2.loc"
+    }
+  },
+  {
+    "id": "ax2.locH14",
+    "kind": "kind.location",
+    "book": "ax2",
+    "name": "Location H14",
+    "anchor": {
+      "number": "H14."
+    },
+    "pages": [
+      71,
+      72,
+      73,
+      74
+    ],
+    "meta": {
+      "space": "ax2.loc",
+      "parent": "ax2.loc"
+    }
+  },
+  {
+    "id": "ax2.locH15",
+    "kind": "kind.location",
+    "book": "ax2",
+    "name": "Location H15",
+    "anchor": {
+      "number": "H15."
+    },
+    "pages": [
+      74
+    ],
+    "meta": {
+      "space": "ax2.loc",
+      "parent": "ax2.loc"
+    }
+  },
+  {
+    "id": "ax2.locH16",
+    "kind": "kind.location",
+    "book": "ax2",
+    "name": "Location H16",
+    "anchor": {
+      "number": "H16."
+    },
+    "pages": [
+      74,
+      75,
+      76
+    ],
+    "meta": {
+      "space": "ax2.loc",
+      "parent": "ax2.loc"
+    }
+  },
+  {
+    "id": "ax2.locH17",
+    "kind": "kind.location",
+    "book": "ax2",
+    "name": "Location H17",
+    "anchor": {
+      "number": "H17."
+    },
+    "pages": [
+      76
+    ],
+    "meta": {
+      "space": "ax2.loc",
+      "parent": "ax2.loc"
+    }
+  },
+  {
+    "id": "ax2.locH18",
+    "kind": "kind.location",
+    "book": "ax2",
+    "name": "Location H18",
+    "anchor": {
+      "number": "H18."
+    },
+    "pages": [
+      77
+    ],
+    "meta": {
+      "space": "ax2.loc",
+      "parent": "ax2.loc"
+    }
+  },
+  {
+    "id": "ax2.locH19",
+    "kind": "kind.location",
+    "book": "ax2",
+    "name": "Location H19",
+    "anchor": {
+      "number": "H19."
+    },
+    "pages": [
+      77
+    ],
+    "meta": {
+      "space": "ax2.loc",
+      "parent": "ax2.loc"
+    }
+  },
+  {
+    "id": "ax2.locH20",
+    "kind": "kind.location",
+    "book": "ax2",
+    "name": "Location H20",
+    "anchor": {
+      "number": "H20."
+    },
+    "pages": [
+      77
+    ],
+    "meta": {
+      "space": "ax2.loc",
+      "parent": "ax2.loc"
+    }
+  },
+  {
+    "id": "ax2.locH21",
+    "kind": "kind.location",
+    "book": "ax2",
+    "name": "Location H21",
+    "anchor": {
+      "number": "H21."
+    },
+    "pages": [
+      77
+    ],
+    "meta": {
+      "space": "ax2.loc",
+      "parent": "ax2.loc"
+    }
+  },
+  {
+    "id": "ax2.locH22",
+    "kind": "kind.location",
+    "book": "ax2",
+    "name": "Location H22",
+    "anchor": {
+      "number": "H22."
+    },
+    "pages": [
+      78
+    ],
+    "meta": {
+      "space": "ax2.loc",
+      "parent": "ax2.loc"
+    }
+  },
+  {
+    "id": "ax2.locH23",
+    "kind": "kind.location",
+    "book": "ax2",
+    "name": "Location H23",
+    "anchor": {
+      "number": "H23."
+    },
+    "pages": [
+      78
+    ],
+    "meta": {
+      "space": "ax2.loc",
+      "parent": "ax2.loc"
+    }
+  },
+  {
+    "id": "ax2.locH24",
+    "kind": "kind.location",
+    "book": "ax2",
+    "name": "Location H24",
+    "anchor": {
+      "number": "H24."
+    },
+    "pages": [
+      78
+    ],
+    "meta": {
+      "space": "ax2.loc",
+      "parent": "ax2.loc"
+    }
+  },
+  {
+    "id": "ax2.locH25",
+    "kind": "kind.location",
+    "book": "ax2",
+    "name": "Location H25",
+    "anchor": {
+      "number": "H25."
+    },
+    "pages": [
+      78,
+      79
+    ],
+    "meta": {
+      "space": "ax2.loc",
+      "parent": "ax2.loc"
+    }
+  },
+  {
+    "id": "ax2.locH26",
+    "kind": "kind.location",
+    "book": "ax2",
+    "name": "Location H26",
+    "anchor": {
+      "number": "H26."
+    },
+    "pages": [
+      79
+    ],
+    "meta": {
+      "space": "ax2.loc",
+      "parent": "ax2.loc"
+    }
+  }
+]
