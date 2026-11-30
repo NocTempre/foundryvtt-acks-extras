@@ -213,8 +213,10 @@ export default class ClassData extends foundry.abstract.TypeDataModel {
     /** One printed starting template: a band of the template roll and what it grants (RR ch. 2). */
     const template = () =>
       new SchemaField({
-        rollMin: int(3, { min: 3, max: 18 }),
-        rollMax: int(4, { min: 3, max: 18 }),
+        // A band is a whole number of the template die; what that die spans is
+        // the imported `templateDie`'s, so the schema holds only that a roll is positive.
+        rollMin: int(1, { min: 1 }),
+        rollMax: int(1, { min: 1 }),
         name: str(),
         annotation: str(), // parenthetical variant (a region, a dark path, a tradition)
         caste: str(), // the dwarven templates' fifth column
@@ -341,7 +343,7 @@ export default class ClassData extends foundry.abstract.TypeDataModel {
       paths: new ArrayField(pathGroup()),
 
       templates: new ArrayField(template()),
-      /** Uuid of the generated 3d6 RollTable linking the template bundles —
+      /** Uuid of the generated RollTable linking the template bundles —
        *  a VIEW of the bands; nothing reads it, so it cannot drift into a
        *  second authority. Same cache semantics as a row's `bundle`. */
       templateTable: str(),

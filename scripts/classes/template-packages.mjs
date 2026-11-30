@@ -8,7 +8,7 @@
  * copies), its gear, and its spells. Gear that names its base plainly links the
  * base itself; gear that adds a printed descriptor or price links a skin (the
  * descriptor over the base's mechanics) that is minted once and shared by every
- * class printing it. A 3d6 RollTable per class links the bundles as a
+ * class printing it. A template RollTable per class links the bundles as a
  * generated view; nothing in code reads it.
  *
  * A package lands beside its class: a class held on one of the library's
@@ -42,6 +42,7 @@ import { libraryItems, libraryDocs, libraryPacks, loadLibrary, loadIds, cookbook
 import { ensureLibraryPack, ensureFolderIn } from "../lib/library-target.mjs";
 import { equipmentClass, isUnidentifiedWeapon } from "../equipment/profiles.mjs";
 import { isOffer } from "./pending-choices.mjs";
+import { templateDie } from "./chargen-values.mjs";
 
 const fold = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
@@ -890,7 +891,7 @@ function stampPart(data, part, stamp) {
 
 /**
  * Materialize a class's template rows into bundle documents, their contents
- * into items, and the class's 3d6 RollTable — idempotent, and driven by the
+ * into items, and the class's template RollTable — idempotent, and driven by the
  * class DOCUMENT alone, so it runs with no book connected.
  *
  * A row whose bundle already resolves is left alone; a row with none gets
@@ -1249,8 +1250,9 @@ export async function materializeTemplates(
 }
 
 /**
- * Rebuild the class's 3d6 template RollTable from its rows — the generated
- * view of the bands. Replaces results wholesale on a table this module
+ * Rebuild the class's template RollTable from its rows — the generated
+ * view of the bands, rolled with the imported template die (blank with none).
+ * A table this module created that holds no die takes one once it is imported. Replaces results wholesale on a table this module
  * created; a table it did not create (or a class with no bundles) is left
  * alone and the existing uuid kept.
  */
@@ -1285,12 +1287,14 @@ async function syncTemplateTable(classItem, templates, { stamp = null, tableFold
     const stale = table.results.map((r) => r.id);
     if (stale.length) await table.deleteEmbeddedDocuments("TableResult", stale);
     await table.createEmbeddedDocuments("TableResult", results);
-    if (table.name !== name) await table.update({ name });
+    const die = templateDie();
+    const update = { ...(table.name !== name ? { name } : {}), ...(die && !table.formula ? { formula: die } : {}) };
+    if (Object.keys(update).length) await table.update(update);
     return table.uuid;
   }
   const data = {
     name,
-    formula: "3d6",
+    formula: templateDie() ?? "",
     img: classItem.img,
     replacement: true,
     displayRoll: true,

@@ -25,6 +25,7 @@ import { classTrainingEffect, trainingOf } from "./training-logic.mjs";
 import { armourOptionsFor, bindDropHighlight, confirmRowDelete, openRef, rejectDrop } from "./sheet-helpers.mjs";
 import { refOf } from "./grants.mjs";
 import { levelCap } from "./level-cap.mjs";
+import { dieSpan, templateDie } from "./chargen-values.mjs";
 import { builderTables, raceItems, raceDocuments, raceForClass, planFor, applyBuilder, issueLabels } from "./builder.mjs";
 import { materializeTemplates, detachTemplatePackages, unbindTemplateRow, stripRepresented, warmTemplateBundles, warmBundleRows } from "./template-packages.mjs";
 import { CHOICE_SOURCES, CHOICE_FILTERS } from "../lib/choice-spec.mjs";
@@ -441,7 +442,7 @@ export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) 
     this.render();
   }
 
-  /** Open a linked document (a template's bundle, or the 3d6 table). */
+  /** Open a linked document (a template's bundle, or the template table). */
   static async #onTemplateOpen(event, target) {
     const uuid = target.dataset.uuid ?? "";
     // Loaded first: `fromUuidSync` of an idle compendium's document is an index row with no sheet.
@@ -473,8 +474,10 @@ export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) 
     casting: () => ({ key: "arcane", kind: "vancian" }),
     templates: (sys) => {
       const last = sys.templates?.at(-1);
-      const min = last ? (Number(last.rollMax) || 2) + 1 : 3;
-      return { rollMin: min, rollMax: min + 1 };
+      // The first band opens at the lowest total the imported template die can
+      // roll, or at 1 with none imported; each next one follows the last.
+      const min = last ? (Number(last.rollMax) || 0) + 1 : (dieSpan(templateDie())?.min ?? 1);
+      return { rollMin: min, rollMax: min };
     },
     paths: () => ({ key: "", label: "", source: "", options: [] }),
     "paths.N.options": () => ({ key: "", label: "", training: { weapons: [], armour: "", styles: [] } }),

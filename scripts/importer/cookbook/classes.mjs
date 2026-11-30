@@ -1221,8 +1221,8 @@ export function bindClass(
     const abilities = tokenizeProfs(row.cells.proficiencies, tplMenu);
     liftCompanions(eq.items, abilities, data.registers?.tables?.companionPhrase);
     return {
-      rollMin: band.min ?? 3,
-      rollMax: band.max ?? band.min ?? 3,
+      rollMin: band.min ?? 1,
+      rollMax: band.max ?? band.min ?? 1,
       name: ann ? ann[1] : rawName,
       annotation: ann ? ann[2] : "",
       caste: String(row.cells.caste ?? "").trim(),

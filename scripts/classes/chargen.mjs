@@ -3,7 +3,7 @@
  * Chargen: applying a starting template — the printed selection rule, the
  * Intellect accounting, and the named-item skinning layer.
  *
- * RAW (RR p.23): roll 3d6, then take the rolled template or any template
+ * RAW (RR p.23): roll the template die, then take the rolled template or any template
  * from a LOWER band, never a higher one; a Judge may allow a straight pick.
  * The rolling and the choosing happen on the character's own Scores Generator
  * ([stat-page.mjs](stat-page.mjs)); this file applies what was chosen —
@@ -338,7 +338,7 @@ export async function applyTemplate(actor, classItem, template, { generalRefs = 
   return report;
 }
 
-/** The templates a 3d6 roll legally offers: the rolled band and every lower one. */
+/** The templates a template roll legally offers: the rolled band and every lower one. */
 export const legalTemplates = (templates, roll) =>
   templates.filter((t) => t.rollMin <= roll).sort((a, b) => a.rollMin - b.rollMin);
 

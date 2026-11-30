@@ -154,7 +154,7 @@ export class ClassAssignApp extends HandlebarsApplicationMixin(ApplicationV2) {
     this.binding.level = level;
 
     const templates = cls?.system?.templates ?? [];
-    // Every package the class prints is on offer: the 3d6 band rule governs a
+    // Every package the class prints is on offer: the template die band rule governs a
     // character being GENERATED, and nobody is rolling a template die here.
     const legal = [...templates].sort((a, b) => a.rollMin - b.rollMin);
     if (this.binding.templateMin != null && !legal.some((t) => t.rollMin === this.binding.templateMin)) {

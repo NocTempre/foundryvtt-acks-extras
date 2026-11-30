@@ -193,7 +193,7 @@ Hooks.once("init", () => {
     resolveBase,
     /**
      * Template packages: a class's printed templates materialized as
-     * repairable bundle documents plus the generated 3d6 RollTable, on the
+     * repairable bundle documents plus the generated template RollTable, on the
      * class's own shelf. `materializeTemplates(classItem, {stamp, folder,
      * sharedFolder, tableFolder, pack, tablePack})` is the seam the importer calls after
      * creating or updating a class document.

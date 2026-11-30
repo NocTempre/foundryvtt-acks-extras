@@ -159,11 +159,6 @@ materializer awaits the bundle but not the documents it links).
 Found by the T-0512 lang sweep; each needs a recipe or a ruling, none is
 built.
 
-- **The generated template table's die.** `template-packages.mjs`
-  `syncTemplateTable` writes the table's formula as a literal, and
-  `class-data.mjs` bounds a template band by the range that die spans. Core's
-  roll button carries the die only on the Scores Generator, which is not open
-  when the table is built.
 - **The 0th-level floor.** `apply.mjs` holds a character leaving 0th level at
   a fixed amount over the old maximum (RR ch. 1, Optional Rules for Hit Points;
   RR ch. 6; JJ ch. 9). It is a separate printed figure from the level-up gain
