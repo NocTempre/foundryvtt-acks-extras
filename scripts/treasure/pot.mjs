@@ -23,7 +23,7 @@ import { capacity6, load6 } from "../lib/capacity.mjs";
 import * as services from "../lib/services.mjs";
 import { ARMS_LAST_FLAG, CARD_FLAG, LANG, MODULE_ID, PHASE, POOL, POT_FLAG, POT_HANDLER, POT_SHEET_KEY, REFUSAL } from "./constants.mjs";
 import {
-  buildCard, claimCoinCredits, claimItemData, flipUpdate, goodsWeights6, haulOf, normalizePot, normalizeTruth, planClose, planFound, planOpen, seatCards, addHand, addMonster, removeRow, setDealChoice, setMetInLair, setMonsters, stepRow, setToggle,
+  buildCard, claimCoinCredits, claimItemData, flipUpdate, goodsWeights6, haulOf, normalizePot, normalizeTruth, planClose, planFound, planOpen, seatCards, seatedOwnership, addHand, addMonster, removeRow, setDealChoice, setMetInLair, setMonsters, stepRow, setToggle,
   stage, turnedOf, unstage, cardView,
 } from "./pot-logic.mjs";
 import { findLots, holderIdOf } from "./divide-logic.mjs";
@@ -236,7 +236,7 @@ export async function setDealOption(pile, key, value) {
 
 /**
  * Open a staged pot to the table: the buckets fold into `order`, every seat
- * but the Judge's gets LIMITED sight, and the doorway card is posted unless
+ * but the Judge's gets LIMITED sight (a seat already holding more keeps it), and the doorway card is posted unless
  * `doorway` is false (a scene's pot is reached from its own tray, and a pot
  * whose lots are not yet found has nothing to announce). A pot offered to the
  * table already carries its doorway, which opening keeps rather than posting a
@@ -263,9 +263,7 @@ export async function openPot(pile, { doorway = true } = {}) {
   const prior = potOf(pile).messageId;
   const message = doorway ? await doorwayOf(pile) : null;
   plan.flag.messageId = message?.id ?? prior ?? null;
-  const ownership = { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE };
-  for (const id of audience) ownership[id] = CONST.DOCUMENT_OWNERSHIP_LEVELS.LIMITED;
-  await pile.update({ [potPath]: plan.flag, ownership });
+  await pile.update({ [potPath]: plan.flag, ownership: seatedOwnership(pile.ownership, audience, CONST.DOCUMENT_OWNERSHIP_LEVELS) });
   if (plan.audit.length) await postDealAudit(pile, plan.audit);
   if (plan.warning) ui.notifications?.warn(loc("audit.warnShort", { seeds: plan.warning.seeds.join(", "), worth: gpText(plan.warning.worthGp) }));
   return { ok: true };
@@ -287,8 +285,7 @@ export async function offerPot(pile, { lair = false } = {}) {
   if (!game.user.isGM) return { ok: false, reason: REFUSAL.notAllowed };
   if (potOf(pile).phase !== PHASE.staging) return { ok: false, reason: REFUSAL.phase };
   const message = await doorwayOf(pile);
-  const ownership = { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE };
-  for (const id of audienceIds()) ownership[id] = CONST.DOCUMENT_OWNERSHIP_LEVELS.LIMITED;
+  const ownership = seatedOwnership(pile.ownership, audienceIds(), CONST.DOCUMENT_OWNERSHIP_LEVELS);
   await pile.update({ [`${potPath}.offered`]: true, [`${potPath}.offeredLair`]: lair === true, [`${potPath}.messageId`]: message?.id ?? null, ownership });
   return { ok: true };
 }

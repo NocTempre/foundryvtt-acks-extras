@@ -904,6 +904,22 @@ export function planOpen(view, { audience, rng }) {
 }
 
 /**
+ * The ownership a pile is written with when its audience is seated: no default,
+ * and LIMITED for each audience id, except where the pile already holds a higher
+ * level for that id (or as its default), which stays. Seating never demotes a
+ * seat a Judge granted OWNER.
+ * @param {object} held  the pile's current `ownership`
+ * @param {string[]} audience  user ids to seat
+ * @param {{NONE: number, LIMITED: number}} levels  core's ownership levels
+ */
+export function seatedOwnership(held, audience, levels) {
+  const keep = (level) => Math.max(levels.NONE, Number.isFinite(level) ? level : levels.NONE);
+  const next = { default: keep(held?.default) };
+  for (const id of ids(audience)) next[id] = Math.max(levels.LIMITED, keep(held?.[id]));
+  return next;
+}
+
+/**
  * Close a pot: what is still unclaimed in `order` is the leftovers, and the
  * record lists every card the pot held and where it went. A lot never found
  * is neither left to file nor listed: the table never saw it.
