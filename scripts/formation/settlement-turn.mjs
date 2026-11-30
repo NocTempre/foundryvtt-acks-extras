@@ -24,6 +24,7 @@ import { findDistrict } from "./district-zone.mjs";
 import { streetUnder, partyPoint } from "./zones.mjs";
 import { sceneIncidents } from "../battlemap/scene-setup.mjs";
 import { dropIncidentNote } from "./poi.mjs";
+import { linkCreatureNames } from "./creature-link.mjs";
 import { hunterName, withHunt } from "./hunt.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
@@ -573,7 +574,8 @@ async function drawIncidentLines(pick, { night, board, rolls }) {
     }));
   }
   rolls.push(incident.dice);
-  const text = incident.entry ?? loc("settlement.card.incidentUnmatched");
+  // A creature the row names that the world or library holds is linked inside its printed sentence.
+  const text = (incident.entry && linkCreatureNames(incident.entry)) ?? incident.entry ?? loc("settlement.card.incidentUnmatched");
   // The after-dark shift belongs to a list read by band; a drawn table's line claims none.
   lines.push(incidentLine(incident, text));
   return { incident, lines };

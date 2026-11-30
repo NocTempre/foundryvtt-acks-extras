@@ -5,6 +5,7 @@ import { mayAdvanceWorldTime } from "../lib/world-time.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { saveThrow } from "../lib/saves.mjs";
 import { drawForJudges, postToJudges } from "../lib/roll-audience.mjs";
+import { linkCreatureNames } from "./creature-link.mjs";
 import { delveZones } from "./encounter-zone.mjs";
 import {
   DELVE_ENCOUNTER_DOC,
@@ -281,7 +282,12 @@ export async function encounterCheck(formation, { manual = false, params = null 
   if (encounter) {
     const table = await resolveEncounterTable(formation, zones);
     if (table) {
-      const drawn = await drawForJudges(table);
+      // A text row that names a creature the world or library holds is shown with the link in its sentence.
+      const linked = (results) => results.map((r) => {
+        const text = r.type === "text" && !r.documentUuid ? linkCreatureNames(r.description) : null;
+        return text ? r.clone({ description: text }) : r;
+      });
+      const drawn = await drawForJudges(table, {}, linked);
       // Scaling needs both levels: the zone's and the drawn table's.
       const dungeonLevel = zones?.fields?.dungeonLevel ?? 0;
       for (const source of shiftSources(table, drawn?.results)) {

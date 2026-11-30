@@ -657,8 +657,6 @@ What each book still owes, in the order it is worth doing:
   spells**.
 - **Amended terrain multipliers** where an adventure overrides the core's
   figures.
-- **Zone results as creature links:** a zone's drawn result naming a monster
-  the world holds becomes a link to it.
 - **Adventure links from the sites:** a site that is an adventure's own
   location (25 to AX4, 44 and 46 to AX5, 52 to AX6) opens that adventure's
   document. AX1's (27 and 28) wait with the cross-book layer.

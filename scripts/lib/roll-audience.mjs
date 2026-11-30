@@ -158,9 +158,10 @@ export async function drawQuietly(table, options = {}) {
  *
  * @param {RollTable} table
  * @param {object} [options] passed to `table.draw`
+ * @param {(results: TableResult[]) => TableResult[]} [shown] the results as the card shows them; the draw answers the table's own
  * @returns {Promise<{roll: Roll, results: TableResult[]}>}
  */
-export async function drawForJudges(table, options = {}) {
+export async function drawForJudges(table, options = {}, shown = (results) => results) {
   const drawn = await drawQuietly(table, options);
   if (!drawn?.results?.length) return drawn;
   const strip = (doc, _data, _options, userId) => {
@@ -169,7 +170,7 @@ export async function drawForJudges(table, options = {}) {
   };
   Hooks.on("preCreateChatMessage", strip);
   try {
-    await table.toMessage(drawn.results, { roll: drawn.roll, messageOptions: { messageMode: "gm" } });
+    await table.toMessage(shown(drawn.results), { roll: drawn.roll, messageOptions: { messageMode: "gm" } });
   } finally {
     Hooks.off("preCreateChatMessage", strip);
   }
