@@ -23,7 +23,7 @@ import { sceneIncidents, writeSceneIncidents, hexProbe, sceneTravelSystem, write
 import { hexAlignment } from "../../battlemap/hex-fit.mjs";
 import { gridTypeFor } from "../../battlemap/constants.mjs";
 import { BOOKS, bookIsJudges, citeFor } from "../books.mjs";
-import { executeEntry, isPixelMiss } from "../executor.mjs";
+import { executeEntry, isPixelMiss, joinContinuation } from "../executor.mjs";
 import { pageArtPlacements } from "../extract.mjs";
 import { progressBar } from "../progress.mjs";
 import { findLibraryPack, cookbookId, isWorldCopy, libraryPacks, shelfIndex, seatOpens } from "../../lib/library.mjs";
@@ -95,7 +95,7 @@ export async function cookbookImportRollTables({ books = null, repair = null } =
           const key = p.section ?? "";
           const prev = rowText.get(key);
           if (p.detail) rowText.set(key, `${prev ?? ""}<p>${p.text}</p>`);
-          else rowText.set(key, prev === undefined ? p.text : `${prev} ${p.text}`);
+          else rowText.set(key, prev === undefined ? p.text : joinContinuation(prev, p.text));
         }
         // The executor does not carry a row's `open` mark, so it is read off the
         // compiled paragraphs, by section.

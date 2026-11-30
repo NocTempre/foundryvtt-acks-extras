@@ -150,6 +150,20 @@ export function joinRuns(runs, fixes = {}, dropText) {
 }
 
 /**
+ * Join a continuation onto the text before it, across a box, column or page
+ * turn. A line that ends in a hyphen after a letter, continued by a lowercase
+ * word, is one word the line broke, so the hyphen goes and no space is put in:
+ * the rule the compiler applies inside a box, applied between boxes. Anything
+ * else joins with a space.
+ * @param {string} prev the text so far
+ * @param {string} next the continuation
+ * @returns {string}
+ */
+export function joinContinuation(prev, next) {
+  return /\p{L}-$/u.test(prev) && /^\p{Ll}/u.test(next) ? `${prev.slice(0, -1)}${next}` : `${prev} ${next}`;
+}
+
+/**
  * Matches a trailing "[Class, Class, …]" list — the classes a JJ custom power is
  * available to. It must be the LAST thing in the text and open with capitalised
  * names, so any other bracket survives. It may close with one semicolon clause
