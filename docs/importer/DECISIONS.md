@@ -3605,7 +3605,7 @@ Qualifies "The Books window is a tab of the import manager" (2026-11-04, 25 days
 
 **Ruled.** `cookbookAudit` and `cookbookDebug` carry no role test: each executes recipes against `ctx.sessionDocs`, the seat's own open books, and writes nothing. The manager draws every seat the Tools tab with Audit and Refresh; every other tool, and every other tab, stays a Judge's (they create documents, whose roles core tests itself). Reached at Settings tab → Game Settings → ACKS II — Extras → Manage imports → Tools tab → Audit.
 
-## 2026-11-29 — A book item's grants are read into transferred effects by authored specs
+## 2026-11-29 — A book item's grants are read into transferred effects by authored specs — SUPERSEDED IN PART 2026-11-30 (its Cost: a repair now creates the effect)
 
 Supersedes in part 2026-10-28 "An item a book introduces is worn where its page says": its *Rejected:
 Reading the grants into effects now*; the rest of that entry stands, as does 2026-10-29 "A player character's
@@ -3736,3 +3736,18 @@ The owner, 2026-11-29: "Build the entire ready to build queue. Build the deferre
 **Rejected.** A row for the occupancy chance the fort's other rooms print: it has no trigger and no re-throw, so it is not an entry throw, and each place's own text carries it. A zone for the hex throw of AX1's wilderness chapter: it applies only under a condition a zone cannot state (p. 35), so an always-on zone would be wrong.
 
 **Cost.** Each AX1 Adventure rebuilds once. A fort map already held in a world gains the three Regions at the next maps import; a zone a Judge already laid keeps its shape.
+
+## 2026-11-30 — A repair creates the effects an item lacks, and a stat line's attack field holds the first alternative
+
+Supersedes in part 2026-11-29 "A book item's grants are read into transferred effects by authored specs" (1 day old): its Cost, that a repair rewrites no embedded document so a held item takes its effect only when deleted and imported again. **New evidence.** The owner, answering whether Repair should create an imported effect on an item already held in the world: "yes". Example: an item imported before its row authored grants is repaired and gains its transferred effect, where it had to be deleted and imported again.
+
+**Ruled.**
+- **`REPAIR.adventureItem` carries `addMissing: ["effects"]`** (`refreshPlan`): each effect the build makes that the held item lacks is created, as built and unstamped. An effect is present when one carries the build's cookbook id and the same condition (one effect per condition, so the id alone is not unique), so a run never doubles an effect, one a Judge edited is left as it stands, and an effect with another id, or none, is the Judge's and is never touched. Nothing is replaced or removed.
+- **What a Judge deleted comes back.** Nothing on the item records that its effects were made (an effect created with the item carries no `minted` stamp), so a deleted effect cannot be told from one never made, and a repair creates it. No tombstone is kept.
+- **What a repair reaches:** an item on the module's own Item shelves or among the world's imports (`importedIndex`). A copy an actor holds is a document of its own that the index never answers for, and is not reached.
+
+**Ruled with it.** The owner, for a stat line printing alternative attacks, "Stat line with alternative attacks: the field holds the first": `parseStatline` reads the throw of a bracket's first alternative into `atk.throw` (the sheet's and the monster's attack throw), where it read the last. The weapon's text, its count and the damage are read as before; a throw printed once after the last alternative still reads.
+
+**Rejected.** `minted: ["effects"]` on the policy, which deletes and recreates every effect on every repair and matches by change key, so two effects of one item sharing a key would suppress each other. A tombstone store for deleted effects.
+
+**Cost.** A repair run over a library puts back an effect a Judge removed from a book item. A copy of the item an actor holds keeps the effects it was dropped with.

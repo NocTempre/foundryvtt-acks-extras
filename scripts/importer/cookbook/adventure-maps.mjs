@@ -240,8 +240,9 @@ async function importedTable(id, { copies = true } = {}) {
  * imported; `only` narrows it to a set of ids. An item the world holds is
  * passed as already present, and written over in place where a `repair`
  * tally is given (`REPAIR.adventureItem`: the slot, the mark and the cost are
- * rewritten, a description a Judge wrote and the quantity stay), which is
- * how a held item without that shape takes it. Quiet when no open book prints
+ * rewritten, a description a Judge wrote and the quantity stay, and an effect
+ * its grants make that the item lacks is created), which is how a held item
+ * without that shape takes it. A copy held by an actor is not reached. Quiet when no open book prints
  * any, since the step runs in every Import Everything.
  * @returns {Promise<{made: number, already: number, refused: number, created: {items: string[]}}>}
  */
@@ -294,23 +295,28 @@ export async function cookbookImportAdventureItems({ books = null, only = null, 
  * (`meta.slot`; `flags.acks-extras.gear.slots`, which makes it
  * wearable on every sheet), priced from its cost line, and marked magic where
  * the paragraph states a crafting time (`adventure-item-binding.mjs`). The
- * effects its grants make are the creation's alone (`adventureItemEffects`);
- * a repair rewrites no embedded document. `folder` is the created item's; a
- * repair writes none. Exported for the offline suite; Foundry-free.
+ * effects its grants make (`adventureItemEffects`) are created with the item,
+ * and a repair creates the ones a held item lacks (`REPAIR.adventureItem`,
+ * `addMissing`). `folder` is the created item's; a repair writes none.
+ * Exported for the offline suite; Foundry-free.
  */
 export function adventureItemData(bookId, id, entry, node, folder = null) {
   const shape = adventureItemShape((node.fields?.description ?? []).map((p) => p.text ?? "").join(" "), { slot: entry.meta?.slot });
   const flags = { cookbook: { id, book: bookId, kind: entry.kind, cite: entry.cite } };
   if (shape.slot) flags.gear = { slots: [shape.slot] };
   if (shape.magic) flags.markets = { magic: true };
+  // The row ships an ordinal label; the item is named from the page.
+  const name = printedNameOf(node, entry.name);
+  const img = DEFAULT_IMG.ITEM;
+  const effects = adventureItemEffects(node, { id, name, img });
   return {
-    // The row ships an ordinal label; the item is named from the page.
-    name: printedNameOf(node, entry.name),
+    name,
     type: "item",
-    img: DEFAULT_IMG.ITEM,
+    img,
     folder,
     system: { description: entryText(node, id, entry.cite), subtype: "item", quantity: 1, cost: shape.cost ?? 0, weight: 0, weight6: 0 },
     flags: { [MODULE_ID]: flags },
+    ...(effects.length ? { effects } : {}),
   };
 }
 
@@ -324,9 +330,7 @@ async function importAdventureItem(bookId, id, entry) {
     return null;
   }
   const folder = (await targetFolder("Item", bookId, "Items"))?.id ?? null;
-  const made = adventureItemData(bookId, id, entry, node, folder);
-  const effects = adventureItemEffects(node, { id, name: made.name, img: made.img });
-  return createDoc(Item, effects.length ? { ...made, effects } : made);
+  return createDoc(Item, adventureItemData(bookId, id, entry, node, folder));
 }
 
 /**

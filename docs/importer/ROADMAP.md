@@ -787,9 +787,7 @@ Left, each waiting on a kind or a reader rather than on authoring:
   mixed book"). Not before: it re-points every folder site in the importer.
 - **The items' grants (p24–26).** Built where a row authors specs (DECISIONS
   2026-11-29, "A book item's grants are read into transferred effects by
-  authored specs"). Left: a repair rewrites no embedded document, so an item
-  already in a world takes its effect only when deleted and imported again, and
-  a repair that creates it from the entry is unbuilt; and a player character's
+  authored specs"). Left: a player character's
   claws, ruled (DECISIONS 2026-10-29, "A player character's natural attack is a
   power's row") and rolled (equipment DECISIONS 2026-11-29, "A power's natural
   attack rolls as a weapon built at the roll"), but the class powers still

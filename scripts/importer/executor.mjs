@@ -1848,7 +1848,8 @@ export function parseStatline(text) {
         out.atk = { count: at[0].trim() };
         const weapon = at[1] ?? at[3];
         if (weapon) out.atk.text = weapon.trim();
-        if (at[2]) out.atk.throw = parseInt(at[2], 10);
+        // Alternatives printed in one bracket ("<a> n+ or <b> m+") each carry a throw; the field holds the first.
+        if (at[2]) out.atk.throw = parseInt(/(?<!\w)(-?\d+)\+(?!\d)/.exec(`${at[1] ?? ""} ${at[2]}+`)[1], 10);
       }
       // A parenthesis printing each routine's throw and damage (alternatives may
       // stand in parentheses of their own, joined by "or") reads routine by

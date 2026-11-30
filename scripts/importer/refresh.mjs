@@ -144,6 +144,11 @@ export function withBlockSums(data) {
  * - `flags` — keys under the module's flags the binder owns.
  * - `top` — document-level keys the binder owns besides `system`.
  * - `minted` — embedded collections whose minted documents are replaced.
+ * - `addMissing` — embedded collections (`effects`) where a build document the
+ *   held document lacks is created and none is replaced or removed: an effect
+ *   is present when one carries the build's cookbook id and condition, so a
+ *   Judge's edit of it is left, and one a Judge deleted comes back (nothing
+ *   records that it was made).
  * - `name` — write the build's name and image whenever it differs; every other
  *   kind keeps the document's own, except under a merged repair, where a library
  *   document's name and picture are edits like any other (`decidedPolicy`'s
@@ -179,7 +184,8 @@ export const REPAIR = Object.freeze({
   animal: { prose: ["details.biography"], flags: ["extras"] },
   // An item a book introduces: the place it is worn and its magic mark are
   // the binder's flags, its cost is the page's; how many a Judge holds is play's.
-  adventureItem: { keep: ["quantity"], prose: ["description"], flags: ["gear", "markets"] },
+  // The effects its grants make are created where the item lacks them.
+  adventureItem: { keep: ["quantity"], prose: ["description"], flags: ["gear", "markets"], addMissing: ["effects"] },
   // A magic item a book prints: its description and the two located figures of
   // the markets flag are the build's, and a figure a Judge changed since the
   // import is held (`read.markets`). How many a Judge holds and whether it is
@@ -452,6 +458,16 @@ export function refreshPlan(source, built, policy = {}) {
       remove: have.filter(isMinted).map((d) => d._id),
       add: (built?.[collection] ?? []).filter((d) => !standsIn(d)).map(asMinted),
     };
+  }
+  // A build effect is the held document's own once an effect carries its
+  // cookbook id and condition; the rest are created as built, unstamped, so
+  // a later repair never replaces them.
+  for (const collection of policy.addMissing ?? []) {
+    if (collection !== "effects") continue;
+    const identity = (d) => `${d?.flags?.[MODULE_ID]?.cookbook?.id ?? ""}|${d?.flags?.[MODULE_ID]?.condition ?? ""}`;
+    const present = new Set((source?.effects ?? []).map(identity));
+    const add = (built?.effects ?? []).filter((d) => !present.has(identity(d)));
+    if (add.length) replace[collection] = { remove: [], add: structuredClone(add) };
   }
   return { update, retract: retracted, replace, keptProse, keptRows, keptLeaves };
 }
