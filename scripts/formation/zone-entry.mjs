@@ -44,7 +44,8 @@ import { regionPathReach } from "../lib/regions.mjs";
  *
  * @param {TokenDocument} tokenDoc the party token
  * @param {object} [options] the update's options; `_movement` holds the path core recorded
- * @returns {{standing: string[], touched: string[], entering: string[], heldAt: Record<string, string[]>}|null}
+ * @returns {{scene: Scene, standing: string[], touched: string[], entering: string[], heldAt: Record<string, string[]>}|null}
+ *   `scene` is the token's own, read now: the record's link to the party token may lag behind a token just placed
  *   null where the read failed, which `runZoneEntry` takes as nothing to do
  */
 export function readZoneMove(tokenDoc, options = {}) {
@@ -73,7 +74,7 @@ function readMove(tokenDoc, options) {
     const held = zonesAt(scene, point, at?.elevation ?? tokenDoc?.elevation ?? 0, ENCOUNTER_ZONE_TYPE, typeof level === "string" ? level : undefined).map(({ region }) => region.id);
     heldAt[id] = [...new Set([id, ...held])];
   }
-  return { standing, touched: reach.touched, entering: reach.entered, heldAt };
+  return { scene, standing, touched: reach.touched, entering: reach.entered, heldAt };
 }
 
 /** Whether the party is after dark now, as the mode being played reads it: a city's board, a delve's clock. */
@@ -109,7 +110,7 @@ export async function runZoneEntry(formationId, move, check = null) {
   if (!entered.length) return 0;
 
   const fresh = getFormation(formationId) ?? formation;
-  const scene = getPartyToken(fresh)?.parent ?? null;
+  const scene = move.scene ?? getPartyToken(fresh)?.parent ?? null;
   if (!scene || fresh.clock?.paused || fresh.combat?.active || isExpeditionScale(scene)) return 0;
 
   const area = (id) => scene.regions?.get?.(id)?.area ?? Infinity;
