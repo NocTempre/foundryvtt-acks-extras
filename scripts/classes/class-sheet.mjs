@@ -112,7 +112,8 @@ export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) 
     // table as a picture): the sheet says so and points at the page, rather
     // than leaving blank cells that read as "no experience needed".
     context.xpUnread = !sys.isStub && (sys.levels ?? []).some((r) => r.level > 1 && r.xp == null);
-    context.titlesUnread = !sys.isStub && (sys.levels ?? []).length > 0 && sys.levels.every((r) => !r.title);
+    // A class from a web post has only what the post prints, so it has no unread titles.
+    context.titlesUnread = !sys.isStub && !this.document.getFlag(MODULE_ID, "cookbook")?.url && (sys.levels ?? []).length > 0 && sys.levels.every((r) => !r.title);
     context.cite = sys.source?.cite ?? "";
     // The same class in the other edition, where the library holds it: an
     // import stamps `cookbook.sibling` with its cookbook id, on the ACKS I

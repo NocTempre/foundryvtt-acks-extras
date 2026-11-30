@@ -147,7 +147,7 @@ function trainingOf(mine) {
  * @param {object[]} o.rows every row of the post
  * @param {object[]} o.records the post's staging records
  * @param {string} o.slug the post's slug
- * @param {object} o.world what the world holds: `tables` (the builder's), `races` (`{ref, key, name, system}`), `power(name)` (`{ref}` or null), `classNamed(name)` (a stored class's `system` or null), `sibling(id)` (a stored class's `{name, system, flags}` or null), `deriveInputs(builder)` (the derivation's chassis, ladder and progenitor inputs), `label(name)` (the edition's document name) and `trainingEffect(name, training)`
+ * @param {object} o.world what the world holds: `tables` (the builder's), `races` (`{ref, key, name, system}`), `power(name, awarded)` (`{ref}` or null; `awarded` the base class's award refs), `classNamed(name)` (a stored class's `system` or null), `base(name)` (the `system` of the current edition's class of that name, or null), `sibling(id)` (a stored class's `{name, system, flags}` or null), `deriveInputs(builder)` (the derivation's chassis, ladder and progenitor inputs), `label(name)` (the edition's document name) and `trainingEffect(name, training)`
  * @returns {{data: object|null, report: object, powers: {ref: string, name: string, cite: string, url: string, description: string}[]}} `data` is null where a table row the allocation needs is missing (`report.missing`); `powers` are the new powers the section states, which its class's awards reference
  */
 export function communityClass({ row, rows, records, slug, world }) {
@@ -317,7 +317,8 @@ export function communityClass({ row, rows, records, slug, world }) {
   mark(beside, "reported");
   if (beside.length) say("build", beside.filter((r) => r.as !== "join"));
   const raceSystem = race?.system ?? null;
-  const titles = sibling?.system?.levels ?? [];
+  const base = sibling?.system ?? world.base(printed);
+  const titles = base?.levels ?? [];
   const derive = (b, t = tables) => derivePlan({ builder: b, tables: t, race: raceSystem, titles, ...world.deriveInputs(b) });
   const first = derive(builder);
   const capped = (cap) => {
@@ -342,8 +343,9 @@ export function communityClass({ row, rows, records, slug, world }) {
 
   /* ---- the powers: what a class gains, by group ---- */
   const awards = [];
+  const baseRefs = (base?.awards ?? []).map((a) => a.ref).filter(Boolean);
   const ownPowers = new Map(newPowers.map((p) => [printKey(p.name), p.ref]));
-  const lookup = (name) => (ownPowers.has(printKey(name)) ? { ref: ownPowers.get(printKey(name)) } : world.power(name));
+  const lookup = (name) => (ownPowers.has(printKey(name)) ? { ref: ownPowers.get(printKey(name)) } : world.power(name, baseRefs));
   const resolve = (name, note = "") => {
     const hit = lookup(name);
     if (!hit) report.unresolved++;
@@ -393,8 +395,9 @@ export function communityClass({ row, rows, records, slug, world }) {
       const verb = group.find((r) => r.field === "foundationVerb");
       const cost = group.find((r) => r.field === "foundationCost");
       const cut = group.find((r) => r.field === "foundationReduction");
-      put(levels.length ? levels : [0], { kind: "fixed", ref: "", name: [verb?.value, place.value].filter(Boolean).join(" "), note: [cost?.value, cut && `${cut.value} cost reduction`].filter(Boolean).join(", ") });
-      report.nameOnly++;
+      const held = lookup(place.value);
+      put(levels.length ? levels : [0], { kind: "fixed", ref: held?.ref ?? "", name: held ? "" : [verb?.value, place.value].filter(Boolean).join(" "), note: [cost?.value, cut && `${cut.value} cost reduction`].filter(Boolean).join(", ") });
+      if (!held) report.nameOnly++;
     }
     mark(group, "bound");
   }
@@ -502,7 +505,7 @@ export function communityClass({ row, rows, records, slug, world }) {
     source: { book: "", cite, ref: id },
     description: bookText(notePrints.map((r) => r.value), cite, { id, url: credit?.url ?? "" }),
     awards,
-    inventory: { classProfs: of("proficiencyList").length ? profs.refs : (sibling?.system?.inventory?.classProfs ?? []), powers: [...new Set([...awards.map((a) => a.ref), ...newPowers.map((p) => p.ref)].filter((r) => r.startsWith("def.power.")))] },
+    inventory: { classProfs: of("proficiencyList").length ? profs.refs : (base?.inventory?.classProfs ?? []), powers: [...new Set([...awards.map((a) => a.ref), ...newPowers.map((p) => p.ref)].filter((r) => r.startsWith("def.power.")))] },
     builder: written,
   };
   const stated = {
@@ -512,9 +515,9 @@ export function communityClass({ row, rows, records, slug, world }) {
   };
   for (const [key, value] of Object.entries(stated)) if (value.length) system[key] = value;
   if (profs.unresolved.length) system.unresolvedProfs = profs.unresolved;
-  else if (sibling?.system?.unresolvedProfs?.length) system.unresolvedProfs = sibling.system.unresolvedProfs;
+  else if (base?.unresolvedProfs?.length) system.unresolvedProfs = base.unresolvedProfs;
   if (paths.options.length) system.paths = [{ key: "path", label: "Path", note: "", source: "", options: paths.options }];
-  if (sibling?.system?.languages) system.languages = sibling.system.languages;
+  if (base?.languages) system.languages = base.languages;
   for (const [path, value] of Object.entries(plan.update)) {
     if (path === "requirements" || path === "racialTraits") continue;
     if (path === "inventory.skills") {
@@ -534,7 +537,7 @@ export function communityClass({ row, rows, records, slug, world }) {
   if (system.casting) {
     system.casting = system.casting.map((t) => {
       if (traditions.has(t.key)) t = { ...t, label: `${t.label} (${traditions.get(t.key)})` };
-      const kept = (sibling?.system?.casting ?? []).find((s) => s.key === t.key);
+      const kept = (base?.casting ?? []).find((s) => s.key === t.key);
       return {
         ...t,
         ...(kept ? { repertoire: kept.repertoire || t.repertoire, spellList: kept.spellList ?? t.spellList } : {}),

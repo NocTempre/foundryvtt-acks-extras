@@ -43,16 +43,23 @@ async function loadWorld(rows) {
   return {
     tables: builderTables(),
     races,
-    power: (name) => {
+    // A class power is the power entry of its name; where several share it, the one the base class awards; where none does, the proficiency or skill of that name.
+    power: (name, awarded = []) => {
       const hit = index.byKey.get(slug(name)) ?? index.byPrintKey.get(printKey(name));
-      const powers = (hit?.ids ?? []).filter((x) => x.startsWith("def.power."));
-      return powers.length === 1 ? { ref: powers[0] } : null;
+      if (!hit) return null;
+      const powers = hit.ids.filter((x) => x.startsWith("def.power."));
+      const own = powers.filter((x) => awarded.includes(x));
+      return { ref: powers.length === 1 ? powers[0] : own.length === 1 ? own[0] : powers.length ? (powers.includes(hit.ref) ? hit.ref : powers[0]) : hit.ref };
     },
     proficiency: (name) => {
       const hit = index.byKey.get(slug(name)) ?? index.byPrintKey.get(printKey(name));
       return hit ? { ref: hit.ref } : null;
     },
     classNamed: (name) => classNamed(name)?.toObject().system ?? null,
+    base: (name) => {
+      const doc = classNamed(name);
+      return doc && !doc.flags?.[MODULE_ID]?.cookbook?.edition ? doc.toObject().system : null;
+    },
     sibling: (id) => siblings.get(id) ?? null,
     deriveInputs: (builder) => ({
       progenitors: progenitorGrids(builder, builderTables()),
