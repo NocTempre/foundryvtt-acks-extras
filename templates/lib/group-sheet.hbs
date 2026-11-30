@@ -315,6 +315,17 @@
           </label>
         {{/unless}}
       </div>
+      {{!-- A hired unit's leaders and the bodies each leads, from the feature that hires units. --}}
+      {{#if unitCommand}}
+        <div class="unit-command">
+          <span class="unit-command__label">{{localize "ACKS-LIB.group.command"}}</span>
+          <div class="unit-command__lines">
+            {{#each unitCommand}}
+              <span class="unit-command__line{{#if over}} is-over{{/if}}" data-tooltip-text="{{tip}}">{{text}}</span>
+            {{/each}}
+          </div>
+        </div>
+      {{/if}}
     </section>
   {{/if}}
 

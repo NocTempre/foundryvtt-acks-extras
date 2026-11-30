@@ -117,6 +117,9 @@ export default class GroupData extends foundry.abstract.TypeDataModel {
         // What a feature gave this stack's bodies as a kit: stored here and never read by lib.
         // Empty is a stack given nothing.
         kit: new ObjectField(),
+        // What a feature records of the bodies' service (a hired troop's type and the rest): stored here and never read by lib.
+        // Empty is a stack no feature hired.
+        service: new ObjectField(),
         mounted: new foundry.data.fields.BooleanField({ initial: false }),
         baseMorale: new NumberField({ required: false, nullable: true, integer: true, initial: null, min: -4, max: 4 }),
         /** The sparse roster: one entry per body that has diverged. See docs/lib/GROUPS.md, "The laziness invariant". */

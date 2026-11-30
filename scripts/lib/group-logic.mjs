@@ -451,6 +451,44 @@ export function commandStatus(counts, level, rungs) {
 }
 
 /**
+ * Who leads each body of a unit's cards, and how many of them each leader has:
+ * a body counts to the officer of its own card, else to the officer of the
+ * nearest card above it in `cards`, else to whoever leads the unit with no
+ * officer (its employer, `leader: ""`). A leader's level is the cached
+ * `unit.officerLevel` of the card that holds his officer, and the employer's is
+ * `employerLevel`, else the first card's cached level. One officer holding two
+ * cards is one leader whose counts add. Arms are kept apart as `troopCounts`
+ * keeps them: a mounted stack is cavalry. Reads plain stacks, so it answers for
+ * a data model and a source object alike; a loop in the parent pointers ends
+ * the walk. Leaders come in the order their first body is met, the first card's
+ * own first.
+ * @param {object[]} cards the unit's card first, then the cards inside it (`billedGroups`)
+ * @param {{employerLevel?: number|null}} [options]
+ * @returns {{leader: string, level: number, infantry: number, cavalry: number}[]}
+ */
+export function commandByLeader(cards, { employerLevel = null } = {}) {
+  const list = (cards ?? []).filter(Boolean);
+  const byUuid = new Map(list.map((c) => [c.uuid, c]));
+  const unitOf = (card) => card?.system?.unit ?? {};
+  const fallback = Number.isFinite(employerLevel) ? Math.max(0, Math.floor(employerLevel)) : Math.max(0, Number(unitOf(list[0]).officerLevel) || 0);
+  const leaders = new Map();
+  for (const card of list) {
+    let holder = card;
+    const seen = new Set();
+    while (holder && !unitOf(holder).officerUuid && !seen.has(holder.uuid)) {
+      seen.add(holder.uuid);
+      holder = byUuid.get(unitOf(holder).parentGroupUuid) ?? null;
+    }
+    const held = holder && unitOf(holder).officerUuid ? holder : null;
+    const leader = held ? unitOf(held).officerUuid : "";
+    if (!leaders.has(leader)) leaders.set(leader, { leader, level: held ? Math.max(0, Number(unitOf(held).officerLevel) || 0) : fallback, infantry: 0, cavalry: 0 });
+    const own = leaders.get(leader);
+    for (const stack of card.system?.stacks ?? []) own[stack.mounted ? "cavalry" : "infantry"] += Math.max(0, Number(stack.size?.current) || 0);
+  }
+  return [...leaders.values()];
+}
+
+/**
  * Is this effect DERIVED state that must not survive a recall (vs. an authored
  * effect, kept)? See docs/lib/GROUPS.md, "Derived effects do not survive
  * recall".

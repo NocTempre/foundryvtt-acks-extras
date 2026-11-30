@@ -180,6 +180,8 @@ export class GroupSheet extends PicksMixin(HandlebarsApplicationMixin(foundry.ap
     context.unitLoyaltyTip = sys.unit?.loyalty == null ? blankLoyaltyCite() : "";
     // The officer's two figures say where they came from: the stored figures and what the officer reads as now, or the pages alone where the unit has no officer to read.
     context.officerFiguresTip = officerFiguresTipOf(this.actor, docOf(sys.unit?.officerUuid)) || game.i18n.localize("ACKS-LIB.org.officer.figuresCite");
+    // What the feature that hires units says of who leads this one's bodies; blank where the unit is hired by nobody or no feature answers.
+    context.unitCommand = this.isEditable ? (services.get("unit-command")?.of(this.actor) ?? null) : null;
     context.purse = {
       shown: !context.isMonsterBand || coin.length > 0,
       rows: coin.map((row) => ({ id: row.id, name: row.name, img: row.img, count: coinCount(row), gp: gold([row]) })),

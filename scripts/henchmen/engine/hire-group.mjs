@@ -9,7 +9,8 @@
  * snapshots on `addStack`. Army-scale command is not this file's.
  */
 import { MODULE_ID, HOOKS } from "../constants.mjs";
-import { GROUP_ACTOR_TYPE as GROUP_TYPE, officerUnitFields } from "../../lib/group-logic.mjs";
+import { GROUP_ACTOR_TYPE as GROUP_TYPE, commandByLeader, commandStatus, officerUnitFields } from "../../lib/group-logic.mjs";
+import { billedGroups } from "./service-tree.mjs";
 import { hireHere, employerOwnership, writePlaceList, actorAt, senderOwns } from "./hire.mjs";
 import { registerHandler } from "../../lib/sockets.mjs";
 import { writerElsewhere, relayToWriter } from "../../markets/engine/market-writes.mjs";
@@ -175,9 +176,10 @@ async function hireAsGroupHere(location, employer, { troops = [], officerCandida
       await groups.patchStack(group, key, (s) => {
         if (candidate.troopType) {
           s.template.label = candidate.troopType;
-          // The wage row's key: the combined composite/longbow entry resolves
-          // to the settlement's variant, which the display label does not.
-          s.template.wageType = wageTroopType(candidate.troopType, location.system?.market?.compositeVariant);
+          // The service type keys the wage and troop rows: the combined
+          // composite/longbow entry resolves to the settlement's variant,
+          // which the display label does not.
+          s.service = { ...s.service, type: wageTroopType(candidate.troopType, location.system?.market?.compositeVariant) };
         }
         s.mounted = mounted;
         s.baseMorale = baseMorale;
@@ -192,25 +194,29 @@ async function hireAsGroupHere(location, employer, { troops = [], officerCandida
   // unread figure is null, never a 0 that claims the officer adds nothing, and a
   // level the officer does not have is the employer's, who then leads in person.
   let officer = null;
+  const employerLevel = Number(employer.system?.details?.level ?? 0) || 0;
   if (officerCandidateId) {
     const result = await hireHere(location, officerCandidateId, employer, { category: "specialist" });
     officer = result?.actor ?? null;
     if (officer) {
-      const employerLevel = Number(employer.system?.details?.level ?? 0) || 0;
       await group.update({ "system.unit.officerUuid": officer.uuid, ...officerUnitFields(troopCapability(officer).command, employerLevel) });
     }
   }
 
   // RR 169: warn when the unit is larger than its commander can lead; the hire
   // still stands. With no ladder imported the status is null and nothing shows.
+  // The bodies of every card of the unit count to their own leader, so a chart
+  // started on the unit does not empty the count.
   const settled = game.actors.get(group.id) ?? group;
-  const command = settled.system.commandStatus(commandRungs());
+  const rungs = commandRungs();
   let overCommand = null;
-  if (command?.over) {
-    const { infantry, cavalry } = settled.system.troopCounts;
+  for (const { level, infantry, cavalry } of commandByLeader(billedGroups(settled), { employerLevel })) {
+    const command = commandStatus({ infantry, cavalry }, level, rungs);
+    if (!command?.over) continue;
     overCommand = command.rung
       ? { key: "ACKS-HENCHMEN.group.overCommand", data: { infantry, cavalry, capInfantry: command.rung.infantry, capCavalry: command.rung.cavalry } }
       : { key: "ACKS-HENCHMEN.group.overCommandRank", data: { infantry, cavalry } };
+    break;
   }
 
   Hooks.callAll(HOOKS.ROSTER_CHANGED, { employer });

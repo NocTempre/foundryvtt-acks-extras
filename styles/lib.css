@@ -393,6 +393,25 @@
   gap: 0.3rem 0.6rem;
   margin-top: 0.35rem;
 }
+/* A hired unit's command: the label, then one line per leader; a line over its limit takes the danger ink. */
+.acks-lib-group-sheet .unit-command {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.6rem;
+  font-size: var(--acks-fs-label);
+}
+.acks-lib-group-sheet .unit-command__label {
+  color: var(--acks-ink-soft);
+}
+.acks-lib-group-sheet .unit-command__lines {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+.acks-lib-group-sheet .unit-command__line.is-over {
+  color: var(--acks-danger-ink);
+}
 .acks-lib-group-sheet label {
   display: flex;
   flex-direction: column;

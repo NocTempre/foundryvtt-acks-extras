@@ -67,25 +67,6 @@ export function monthlyWage(wage, unit, daysPerMonth) {
 export const COMPOSITE_TROOP = "compositeBowmanLongbowman";
 
 /**
- * Key a mercenary group's stacks to their wage rows, in place: a stack whose
- * label is the combined composite/longbow entry and that stores no `wageType`
- * takes the settlement's variant, as a hire stores it. Returns how many
- * stacks it keyed. Any other stack is keyed by its own label already.
- * @param {object[]} stacks plain stack sources
- * @param {string} compositeVariant the settlement's `market.compositeVariant`
- * @returns {number}
- */
-export function keyWageStacks(stacks, compositeVariant) {
-  let keyed = 0;
-  for (const stack of stacks ?? []) {
-    if (stack?.template?.label !== COMPOSITE_TROOP || stack.template.wageType) continue;
-    stack.template.wageType = wageTroopType(COMPOSITE_TROOP, compositeVariant);
-    keyed++;
-  }
-  return keyed;
-}
-
-/**
  * The troop type a market candidate's wage row is keyed by: the combined
  * composite/longbow entry resolves to the settlement's variant
  * (`market.compositeVariant`), any other type is its own.

@@ -22,6 +22,7 @@ import {
   loyaltyChange, LOYALTY_CHANGES, hirelingLoyaltyOutcomes, loyaltyStartOf, startFromSheet, isTamperingEntry,
 } from "../rules/loyalty.mjs";
 import { optCite, optOrigin, optResultText } from "../rules/tables.mjs";
+import { troopRow } from "../rules/troops.mjs";
 import { henchmanWage, mercenaryWage, levelMoraleBumps } from "../rules/wages.mjs";
 import { FLAG_GROUP_PAY } from "./hire-group.mjs";
 import { billedGroups, hiredUnitsOf, rosterOf } from "./service-tree.mjs";
@@ -500,20 +501,32 @@ function dueHirelings(employer, currentTime, reads) {
   return due;
 }
 
-/** A hired unit's monthly wage (RR 168): every living body's wage, over the unit's stacks and those of the groups it holds (`billedGroups`). A stack keyed to a mercenary troop type reads that grid's wage; a generated beastman stack its troop row's, with the elite addition for a special troop (`troopWage`, RR 441, MM 55); any other the grid row of its label. A stack whose figure is not read costs nothing. The officer is a lone retainer paid through the normal hireling cycle, not counted here. */
+/**
+ * The monthly wage of one living body of a hired unit's `stack`, or null where
+ * no figure is read, which bills nothing. The first figure read answers: the
+ * mercenary grid's row of the stack's service type (`service.type`, RR 166-168),
+ * the Human Troops row of that type (`troopRow`, RR 439), a generated beastman
+ * stack's troop row with the elite addition for a special troop (`troopWage`,
+ * RR 441, MM 55), then the grid row of the stack's label. `read` hands the
+ * beastman tables, read once for the whole bill.
+ */
+function bodyWage(stack, read) {
+  const type = stack.service?.type;
+  const grid = (key) => (key ? mercenaryWage(key) : null);
+  const gridWage = grid(type);
+  if (gridWage != null) return gridWage;
+  const rowWage = type ? troopRow({ type })?.wage ?? null : null;
+  if (rowWage != null) return rowWage;
+  const troop = troopWage(stack, read());
+  return troop ? troop.each : grid(stack.template?.label);
+}
+
+/** A hired unit's monthly wage (RR 168): every living body's wage (`bodyWage`), over the unit's stacks and those of the groups it holds (`billedGroups`). A stack whose figure is not read costs nothing. The officer is a lone retainer paid through the normal hireling cycle, not counted here. */
 function groupMonthlyWage(group) {
   let tables = null;
   const read = () => (tables ??= { troops: importedKits().troops, figures: importedOrganisation().organisation.figures });
-  const grid = (type) => (type ? mercenaryWage(type) : null);
   return billedGroups(group).reduce((total, g) => {
-    return (g.system?.stacks ?? []).reduce((sum, s) => {
-      let each = grid(s.template?.wageType);
-      if (each == null) {
-        const troop = troopWage(s, read());
-        each = troop ? troop.each : grid(s.template?.label);
-      }
-      return sum + (each ?? 0) * (s.size?.current ?? 0);
-    }, total);
+    return (g.system?.stacks ?? []).reduce((sum, s) => sum + (bodyWage(s, read) ?? 0) * (s.size?.current ?? 0), total);
   }, 0);
 }
 
@@ -574,10 +587,12 @@ export function wageBill(employer, currentTime = now(), reads = undefined) {
   return { due: due.reduce((s, d) => s + d.amount, 0), count: due.length, monthly, nextDue: nextDueOf(employer, currentTime, reads) };
 }
 
-/** Missed wages sour a unit (RR 166): drop its morale by one, clamped. */
+/** Missed wages sour a unit (RR 166): drop the morale of its card and of every card of its billed tree by one, each clamped to the unit morale range. A started chart's platoons hold a morale of their own, copied when the chart started, so each is written. */
 async function adjustGroupMorale(group, delta) {
-  const cur = Number(group.system?.unit?.morale ?? 0);
-  await group.update({ "system.unit.morale": Math.max(-6, Math.min(4, cur + delta)) });
+  for (const card of billedGroups(group)) {
+    const cur = Number(card.system?.unit?.morale ?? 0);
+    await card.update({ "system.unit.morale": Math.max(-6, Math.min(4, cur + delta)) });
+  }
 }
 
 /**
@@ -679,8 +694,8 @@ export async function forgiveWageDebts(employer) {
   return summary;
 }
 
-/** The documents a payday writes besides the employer: each managed hireling and each paid unit. */
-const payrollOf = (employer) => [...rosterOf(employer).filter((a) => adapter.isRetainer(a)), ...hiredUnitsOf(employer)];
+/** The documents a payday writes besides the employer: each managed hireling and each paid unit with the cards of its billed tree, whose morale a missed month lowers. */
+const payrollOf = (employer) => [...rosterOf(employer).filter((a) => adapter.isRetainer(a)), ...hiredUnitsOf(employer).flatMap(billedGroups)];
 
 /**
  * Tell this seat's user what a payday did. One handed to no GM has already
