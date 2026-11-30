@@ -625,6 +625,10 @@ What each book still owes, in the order it is worth doing:
   placed, the way AX1's are planned. AX4's four plates are scenes with pins
   and links; walls on its p. 27 hall are not built, because the page is a
   freehand sketch the stroke tracer reads as its drawn vines and not its outline.
+  AX6's plan (p. 56) is a scene with its pins and no walls: a `grid` trace at 50
+  pixels to the square reads its rock and rooms, but a drawn secret-door glyph
+  reads as a plain door and the ragged margin throws stray doors, so the
+  corrections (about forty cells, inside the 5% budget) are the work left.
 - **Terrain from the render:** painting the region's terrain from the page's
   picture, which a density, orientation and component classifier could not
   do at the page's resolution; the Judge paints it for now.
