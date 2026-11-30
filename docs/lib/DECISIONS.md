@@ -3994,3 +3994,14 @@ Builds the three parts the entry above names as unbuilt, plus the control for th
 **Why the repair check reports only.** A ring in a pack is ordinary play, and a "fix all" would put every such item on or mark every such effect; the Judge's two answers, wear it or mark the effect, are per effect and are made on the item.
 
 *Rejected:* widening `isEquipToggle` as well, which would fire the loadout event twice for one press. *Strongest counter (weak):* the list and the repair check read one rule from two places; both call `suppressedByWear`, so they cannot disagree.
+
+## 2026-11-29 — A weapon hit's Apply and Undo are pressed by the target's owner
+
+Qualifies 2026-11-16 "Damage against defenses is one lib stage, and a weapon hit is applied by lib": the press there was a Judge's, as the system's was. The owner, 2026-11-29: "Build the entire ready to build queue"; standing: "follow foundry permissions, don't invent new ones". The page names no Judge for who applies damage (RR ch. 6, Dealing Damage), so no secret or procedure holds the press back.
+
+- **Who.** A Judge, and a seat that owns the actor the stamp names and the document its hit points are written to (they differ for a stack's body, and a stashed party member is a Judge's). Any other seat reads the amount as text and has no button.
+- **How.** A seat that is not a Judge's presses through `libAttackApplyPress` on the Judge's client, as a cast's Apply does. The payload is the message and the action; who asked is the id the transport attests. The Judge's client re-reads the stamp and the stored result off the message, so the figure applied is the card's own recorded figure and nothing the sender supplies can raise it. One press is in flight per message, so two fast presses take one write.
+- **A judge-stage card** draws no Apply to the owner either; the owner reads the same line the Judge does.
+- **A forged stamp** moves only the hit points of an actor its sender owns, which that seat may already write.
+
+*Strongest counter (weak):* a player applies damage to their own character with no Judge looking. The system's own Apply already acts on any token a seat controls, so this adds no reach.

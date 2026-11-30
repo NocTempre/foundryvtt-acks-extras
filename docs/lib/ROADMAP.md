@@ -116,11 +116,6 @@ An unlinked token is found as a rider, a passenger or a draft animal. Not built:
 
 Not built:
 
-- **A weapon Apply a target's owner can press.** Chat → a weapon attack's card → Apply and Undo are the
-  Judge's. The system's own damage button applies to the tokens a seat controls, on any seat, so there the
-  target's owner applies. The card's record is its author's to write, so a target's owner who did not roll
-  would press through a relay the Judge's client re-checks, as a cast's does. Open: the bound on the figure
-  such a press applies. 1 surface, 4 role reads.
 - **Quality per type within one band.** A band holds one quality flag for all
   its types, so a defense that is mundane-only against one type and absolute
   against another is two bands or the Judge's.
