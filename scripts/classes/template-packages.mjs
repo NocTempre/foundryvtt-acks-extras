@@ -936,13 +936,13 @@ export function canBuildTemplates(classItem, { pack = null, tablePack = null } =
  *   False is the RELINK-ONLY pass an import runs: it restores the bundle
  *   uuids its `system` rewrite wiped and never turns a world that asked for
  *   no packages into one that has them.
- * @returns {Promise<{created: string[], relinked: string[], skippedEdited: string[], unresolved: string[], unidentified: string[]}>}
+ * @returns {Promise<{created: string[], relinked: string[], skippedEdited: string[], unresolved: string[], unidentified: string[], tableLeft: boolean}>} `tableLeft` where the seat may not create the RollTable, which stands as it was
  */
 export async function materializeTemplates(
   classItem,
   { stamp = null, folder = null, sharedFolder = null, tableFolder = null, pack = null, tablePack = null, create = true } = {},
 ) {
-  const report = { created: [], relinked: [], skippedEdited: [], unresolved: [], unidentified: [] };
+  const report = { created: [], relinked: [], skippedEdited: [], unresolved: [], unidentified: [], tableLeft: false };
   if (!canBuildTemplates(classItem, { pack, tablePack }) || !classItem?.system?.templates?.length) return report;
   await loadLibrary(PACKAGE_SHELVES);
   // A class row in a compendium builds its package on that same shelf. See
@@ -1255,6 +1255,7 @@ export async function materializeTemplates(
   }
 
   // The table is rebuilt only by a seat Foundry lets create one (the role); another seat's build leaves it as it stands.
+  report.tableLeft = !game.user?.isGM;
   const tableUuid = game.user?.isGM
     ? await syncTemplateTable(classItem, templates, {
       stamp,

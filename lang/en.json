@@ -79,6 +79,7 @@
   "ACKS-CLASSES.sheet.templates.package.build": "Build packages",
   "ACKS-CLASSES.sheet.templates.package.buildHint": "Materialize each template as a bundle of world documents — repair an item there once and every character generated from it gets the fix. Rows already bound are left alone.",
   "ACKS-CLASSES.sheet.templates.package.buildDone": "Template packages: {created} created, {relinked} relinked, {skipped} skipped (edited).",
+  "ACKS-CLASSES.sheet.templates.package.tableLeft": "The class's template table and folders stand as they were: Foundry lets only an Assistant or a Judge make those.",
   "ACKS-CLASSES.sheet.templates.package.unidentified": "Nothing names which weapon these are, so a character granted one reads as non-proficient with it: {items}. Open each and set its Weapon type under Construction.",
   "ACKS-CLASSES.sheet.templates.package.detach": "Detach all packages",
   "ACKS-CLASSES.sheet.templates.package.detachDone": "Packages detached — this class applies its printed entries again. The documents are left in the world.",

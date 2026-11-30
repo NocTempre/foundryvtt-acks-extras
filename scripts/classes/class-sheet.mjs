@@ -423,6 +423,7 @@ export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) 
         skipped: report.skippedEdited.length,
       }),
     );
+    if (report.tableLeft) ui.notifications?.warn(game.i18n.localize(`${LANG_PREFIX}.sheet.templates.package.tableLeft`));
     // A weapon nothing could identify is worth its own warning: the build
     // reports success, the item looks complete, and the only symptom is a
     // proficiency badge on a character sheet built from it weeks later.
