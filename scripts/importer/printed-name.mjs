@@ -162,18 +162,22 @@ const SMALL_WORDS = new Set(["a", "an", "and", "as", "at", "but", "by", "for", "
 /** Tower and gate numerals, which stay in capitals. Only I, V and X: no English word is spelled from them. */
 const ROMAN_RE = /^(?=[ivx]+$)x{0,3}(?:ix|iv|v?i{0,3})$/iu;
 
+/** A plain key number: an optional letter, its digits, an optional letter, an optional stop. */
+const KEY_TOKEN_RE = /^[A-Za-z]?\d+[A-Za-z]?[.:]?$/u;
+
 /**
  * A heading set in capitals, as a name: each word's first letter raised, small
  * words lowered unless they open the name or a gloss, numerals kept, and the
- * key number left exactly as printed. Presentation only — no letter is added
- * or taken away.
+ * key number left as printed, its letters raised where a plain key reads them
+ * lower case (a small capital extracts as one). Presentation only — no letter
+ * is added or taken away.
  */
 export function titleCaseHeading(text) {
   const tokens = String(text ?? "").normalize("NFC").trim().split(/\s+/u).filter(Boolean);
   let opening = true;
   return tokens
     .map((token, i) => {
-      if (i === 0 && /\d/u.test(token)) return token;
+      if (i === 0 && /\d/u.test(token)) return KEY_TOKEN_RE.test(token) ? token.toUpperCase() : token;
       const lead = /^[^\p{L}\p{N}]*/u.exec(token)[0];
       const tail = /[^\p{L}\p{N}]*$/u.exec(token.slice(lead.length))[0];
       const core = token.slice(lead.length, token.length - tail.length);

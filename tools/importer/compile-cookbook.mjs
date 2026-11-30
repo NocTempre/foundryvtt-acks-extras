@@ -1843,9 +1843,12 @@ const AX_FOOT_Y = 750;
  * body type ends a flow only in its entry's own heading face, see
  * `axStopLine`) and `keyFace` (`"body"`: a run-in key's number is a run of
  * its own in the body face, with its title set in a separate run of another
- * face after it, see `axKeyLines`) and `inlineHeads` (`true`: a run of
+ * face after it, see `axKeyLines`), `inlineHeads` (`true`: a run of
  * heading height with body-size text set against it on its baseline is a
- * face change inside a sentence, never a heading, see `axHeadingLines`).
+ * face change inside a sentence, never a heading, see `axHeadingLines`) and
+ * `hang` (how far left of its column's start a flow's box reaches, default
+ * `AX_HANG`: a book that hangs nothing there gives less, so the box stays
+ * clear of the hyphen the column before it breaks its lines at).
  *
  * This table holds the rows that landed before a book had a folder. A book's
  * own row is `axBands` in its `scripts/importer/books/<id>/` contribution,
@@ -2038,7 +2041,7 @@ function axInlineHeads(pd) {
  * row's `assists.headingLines`, for a book whose headings the defaults miss:
  * `minH` (the smallest run height that is a heading, default the book's
  * `headMinH`, else AX_HEAD_MIN_H), `caps` (a heading reads as capitals, for
- * body-size small-caps headings), `topY` (the band of running heads, default
+ * body-size small-caps headings; a quick-stat line is never one), `topY` (the band of running heads, default
  * the page's top band - 5) and `x0` (the left margin, default the book's
  * `headX0`, else 30). A book whose bands say `inlineHeads` drops a segment
  * with body-size text on its baseline within a word space of it, on either
@@ -2062,7 +2065,7 @@ function axHeadingLines(pd, geom = {}) {
   for (const ln of toLines(heads)) {
     for (const seg of axHeadSegments(ln, mid)) {
       const text = collapse(seg.map((i) => i.str).join(" "));
-      if (geom.caps && !readsAsCapitals(text)) continue;
+      if (geom.caps && (AX_STAT_FIGURE.test(text) || !readsAsCapitals(text))) continue;
       if (seg.some((i) => pd.axInline?.has(i))) continue;
       out.push({
         y: ln.y,
@@ -2076,6 +2079,12 @@ function axHeadingLines(pd, geom = {}) {
   return out.sort((a, b) => a.y - b.y || a.x0 - b.x0);
 }
 
+/** The opening figures of a stat clause (movement, armor class, hit dice, hit points). */
+const AX_STAT_CLAUSE = /\b(MV|AC|HD|hp)\s*-?\d/;
+
+/** Any labelled figure of a quick-stat line, so that its continuation lines (damage, morale, experience) are met as well as its first: a line that holds one is set in the abbreviations' capitals and is never a heading. */
+const AX_STAT_FIGURE = /(?:\b(?:MV|AC|HD|hp|Dmg|ML|XP)|#AT)\s*[-+]?\d/;
+
 /** Whether a line reads as a capitals heading: four letters or more, capitals
  * two fifths of them at least, and no lowercase run past four letters. Small
  * capitals extract as a scatter of case ("O cu L u S"), so a capitals heading
@@ -2085,6 +2094,13 @@ function readsAsCapitals(text) {
   if (letters.length < 4) return false;
   if (letters.replace(/[^\p{Lu}]/gu, "").length < letters.length * 0.4) return false;
   return !/\p{Ll}{5,}/u.test(text);
+}
+
+/** Whether a title's case carries nothing: `caseCarriesNothing`, or a title set in capitals with a few small capitals among them ("TOmb OF THE"), which that test takes for a natural case. A title of three fifths capitals qualifies, and a natural title never is. */
+function axSetInCapitals(text) {
+  if (caseCarriesNothing(text)) return true;
+  const letters = text.replace(/[^\p{L}]/gu, "");
+  return readsAsCapitals(text) && letters.replace(/[^\p{Lu}]/gu, "").length >= letters.length * 0.6;
 }
 
 // A line-break hyphen set as a run of its own. AX3 hangs them in the gutter, a
@@ -2266,10 +2282,11 @@ async function axFlow(doc, entry, assists, start, exclude = new Set(), opts = {}
     return placed.length || keyed.length ? Math.min(...placed, ...keyed) : null;
   };
   for (let guard = 0; guard < 24; guard++) {
-    const x0 = cols[col] - AX_HANG - 2;
+    const hang = pd.axBands?.hang ?? AX_HANG;
+    const x0 = cols[col] - hang - 2;
     // On a book's fixed grid a column reaches to where the next one starts, so
     // a line's last run set past the measure belongs to the line it ends.
-    const x1 = cols[col + 1] ? cols[col + 1] - AX_HANG - (pd.axBands?.columns ? 2.01 : 3) : assists.rightEdge != null ? pd.width - assists.rightEdge : axRight(pd);
+    const x1 = cols[col + 1] ? cols[col + 1] - hang - (pd.axBands?.columns ? 2.01 : 3) : assists.rightEdge != null ? pd.width - assists.rightEdge : axRight(pd);
     const stopHead = axStopLine(pd, { cols, col, fromY, geom: assists.headingLines, face: start.face });
     const sibY = siblingStop(x0, x1, fromY + 2);
     const foot = axFoot(pd);
@@ -2426,7 +2443,7 @@ function axParas(segs, anchorPage, opts = {}) {
           if (opts.dropRuns?.has(label)) continue;
           if (!/:$/.test(label.str.trim()) || label.str.trim().length > 40) continue;
           const tail = g.slice(li).map((l) => l.items.map((i) => i.str).join(" ")).join(" ");
-          if (/\b(MV|AC|HD|hp)\s*-?\d/.test(tail.slice(0, 160))) {
+          if (AX_STAT_CLAUSE.test(tail.slice(0, 160))) {
             statlines.push({ label, para, page: seg.page, pd: seg.pd });
           }
         }
@@ -2787,6 +2804,37 @@ export function axHeadingKeys(pd, assists = {}) {
   });
 }
 
+// A key's stop closing on the title's first letters in one run.
+const AX_FUSED_KEY = /^[A-Za-z]?\d+[A-Za-z]?[.:](?=\p{L})/u;
+
+/**
+ * A keyed heading whose key shares a run with the title's first letters (small
+ * capitals set the title's opening capital into the key's own run, "1.STAT")
+ * reads with no space after the key. Where a run opens that way, the heading
+ * ships as two parts over the one box: the key (the run cut after its stop,
+ * the runs before it kept) and the title (the rest of the run and the runs
+ * after it), which the executor joins with the space the print has. A heading
+ * with no such run is returned as it came.
+ * @param {{items: object[]}} pd the page
+ * @param {object} instr a compiled `heading` instruction
+ */
+function axSplitFusedKey(pd, instr) {
+  const runs = runsIn(pd, instr);
+  const i = runs.findIndex((r) => AX_FUSED_KEY.test(r.str));
+  if (i < 0) return instr;
+  const cut = AX_FUSED_KEY.exec(runs[i].str)[0].length;
+  const range = (from, to) => Array.from({ length: Math.max(0, to - from) }, (_, k) => from + k);
+  const { box, fixes = {}, ...rest } = instr;
+  const part = (extra, drop) => ({ box, fixes: { ...fixes, ...extra, drop: [...(fixes.drop ?? []), ...drop] } });
+  return {
+    ...rest,
+    parts: [
+      part({ keepPrefix: { [i]: cut } }, range(i + 1, runs.length)),
+      part({ stripPrefix: { [i]: cut } }, range(0, i)),
+    ],
+  };
+}
+
 /** Shared skeleton: anchor + name check + flowed prose paragraphs. Anchors
  * are display headings by default; a run-in anchor instead matches a BODY-size
  * standalone line — AX3 sets its notable-resident names in small-caps body
@@ -2831,7 +2879,7 @@ export async function axOpen(doc, entry) {
       a = c;
       // Small capitals extract as a scatter of case; whoever sets the name is
       // told here, where the line can be seen, that its case carries nothing.
-      name = caseCarriesNothing(read) ? { ...instr, caps: true } : instr;
+      name = axSetInCapitals(read) ? { ...instr, caps: true } : instr;
       break;
     }
     // A run-in title its prose runs on from is boxed by its head, as a numbered
@@ -2842,11 +2890,11 @@ export async function axOpen(doc, entry) {
       const read = readOf(instr);
       if (printKey(read) !== hash) continue;
       a = { line: h.line, col: h.col, endY: h.line.y - 6, x1: h.head[h.head.length - 1].x, head: new Set(h.head) };
-      name = caseCarriesNothing(read) ? { ...instr, caps: true } : instr;
+      name = axSetInCapitals(read) ? { ...instr, caps: true } : instr;
       break;
     }
     if (!a) throw new Error(`no ${runin ? "run-in line" : "heading"} on p.${page} answers to the anchor hash`);
-    return { assists, page, pd, cols, a, name };
+    return { assists, page, pd, cols, a, name: axSplitFusedKey(pd, name) };
   }
   if (runin) {
     const want = collapse(assists.anchor ?? entry.anchor.runin);
@@ -2882,6 +2930,9 @@ export async function axOpen(doc, entry) {
     // would compile clean and stub on every import.
     const read = readOf(name).replace(/[\uE000-\uF8FF]/g, "").replace(/\s+/g, " ").trim();
     if (!opensWithNumber(read, name.number)) throw new Error(`heading box for "${name.number}" on p.${page} opens with other text`);
+    // A numbered key set in small capitals extracts as a scatter of case; whoever
+    // sets the name is told here that its case carries nothing, as for a hashed one.
+    if (axSetInCapitals(read) && /\p{Ll}/u.test(read)) name = { ...name, caps: true };
   }
   return { assists, page, pd, cols, a, name };
 }
@@ -3372,20 +3423,24 @@ async function compileNpc(doc, entry, kindRow, bookCtx) {
  * cell printed "<n> or less" or "<n> or more" ships its row under `r<n>` with
  * `open: "below"` or `open: "above"`: the executor does not carry the mark, so
  * the import reads it off the compiled paragraph and widens that result's range
- * on the open side.
+ * on the open side. A band with `dieStop` reads a die the book closes with a
+ * full stop ("7."). A band with `continues` (rows found by die line) reads the
+ * lines above its first die as the rest of the row the band before it ended
+ * on, a row the print carried over a column or page turn.
  * @param {{items: object[]}} gpd the band's page data
  * @param {object} g the band's assist
- * @param {{entryId: string, gpage: number, page: number}} where the entry, the band's page, and the entry's page
+ * @param {{entryId: string, gpage: number, page: number, after?: string}} where the entry, the band's page, the entry's page, and the section of the row the band before this one ended on
  * @returns {object[]}
  */
-export function gridBandParas(gpd, g, { entryId, gpage, page }) {
+export function gridBandParas(gpd, g, { entryId, gpage, page, after }) {
   const rows = [];
+  const lead = [];
   // A run in the die column that is a die ("12", "3-4", "8, 18", "1 or less"),
   // or opens with one and a space before its cell's text: `{label, fusedLen}`
   // (and `open` for a die bounded on one side), or null.
   const dieOf = (it) => {
     if (it.x < g.dieX0 || it.x > g.dieX1) return null;
-    const s = it.str.trim();
+    const s = (g.dieStop === true ? it.str.replace(/\.\s*$/, "") : it.str).trim();
     if (AX_DIE_RE.test(s)) return { label: s, fusedLen: 0 };
     const open = AX_DIE_OPEN.exec(s);
     if (open) return { label: open[1], fusedLen: 0, open: open[2].toLowerCase() === "less" ? "below" : "above" };
@@ -3442,11 +3497,15 @@ export function gridBandParas(gpd, g, { entryId, gpage, page }) {
       else if (rows.length && cellRuns.length) {
         rows[rows.length - 1].lines.push(ln);
         rows[rows.length - 1].cellRuns.push(...cellRuns);
-      }
+      } else if (g.continues === true && cellRuns.length) lead.push(ln);
     }
   }
   if (!rows.length) throw new Error(`grid rows empty for ${entryId} p.${gpage}`);
   const paras = [];
+  if (lead.length) {
+    if (!after) throw new Error(`${entryId}: grid band on p.${gpage} continues a row, and no row comes before it`);
+    paras.push(withFixes({ box: { x0: g.cellX0, x1: g.cellX1, y0: lead[0].y - 4, y1: lead[lead.length - 1].y + 4 }, section: after, ...(gpage !== page ? { page: gpage } : {}) }, gpd));
+  }
   for (const r of rows) {
     // No x padding: neighbouring result columns abut, and a run starting on
     // the shared edge must fall in exactly one entry's cell band. A fused die
@@ -3726,7 +3785,7 @@ export async function compileRollTable(doc, entry, kindRow) {
     for (const g of gridList) {
       const gpage = g.page ?? page;
       const gpd = await pageItems(doc, gpage);
-      paras.push(...gridBandParas(gpd, g, { entryId: entry.id, gpage, page }));
+      paras.push(...gridBandParas(gpd, g, { entryId: entry.id, gpage, page, after: paras[paras.length - 1]?.section }));
       if (g.headerSkip) (skipsOut[gpage] ??= []).push({ x0: g.dieX0 - 2, x1: g.cellX1 + 2, y0: g.headerSkip[0], y1: g.headerSkip[1], reason: "table-header" });
     }
     fields.rows = { op: "text", page, paras };

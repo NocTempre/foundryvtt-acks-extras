@@ -1,0 +1,19 @@
+[
+  {
+    "id": "ax5.map3-C8Encounters",
+    "kind": "kind.rolltable",
+    "book": "ax5",
+    "name": "Map 3 C8 Encounters",
+    "anchor": { "hash": "efwnq4" },
+    "pages": [43, 44],
+    "meta": { "group": "Adventure Tables" },
+    "assists": {
+      "nameExpect": { "page": 43, "hash": "efwnq4", "box": { "x0": 300, "x1": 314, "y0": 181, "y1": 192 } },
+      "grids": [
+        { "page": 43, "y0": 178, "y1": 740, "dieX0": 300, "dieX1": 314, "cellX0": 318, "cellX1": 578, "dieStop": true, "claimDie": true },
+        { "page": 44, "y0": 60, "y1": 700, "dieX0": 50, "dieX1": 66, "cellX0": 70, "cellX1": 312, "dieStop": true, "claimDie": true, "continues": true },
+        { "page": 44, "y0": 60, "y1": 596, "dieX0": 318, "dieX1": 334, "cellX0": 336, "cellX1": 578, "dieStop": true, "claimDie": true }
+      ]
+    }
+  }
+]
