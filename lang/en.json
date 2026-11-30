@@ -7263,6 +7263,8 @@
         "roles": "Ranks",
         "troops": "Troop types",
         "rankStandard": "Rank and file",
+        "rankLeader": "Leader (kits only)",
+        "rankGuard": "Guard (kits only)",
         "dropHint": "Drop a creature here to add its variant.",
         "addVariant": "Add a variant",
         "addBlank": "Choose a variant",
