@@ -1,14 +1,22 @@
 /**
- * The Revised Rulebook's table recipes for the `influence` document that the
- * shared recipes do not hold: the attempt ladder's time column (RR p. 286) and
- * the Cost of Bribes grid (RR p. 287). Anchors and columns only: a recipe holds
- * the grid's heading, its column positions and a label pattern per row, never a
- * figure. `scripts/influence/constants.mjs` reads the stored rows. A file here
- * never imports another book's folder or `table-recipes.mjs`.
+ * The Revised Rulebook's table recipes for the `influence` and `morale`
+ * documents that the shared recipes do not hold: the attempt ladder's time
+ * column (RR p. 286), the Cost of Bribes grid (RR p. 287) and the words the
+ * Hireling Loyalty and Hireling Obedience results are printed with (RR p. 166,
+ * 167). Anchors and columns only: a recipe holds the grid's heading, its column
+ * positions and a label pattern per row, never a figure. `scripts/influence/`
+ * (`constants.mjs`, `printed.mjs`) reads the stored rows. A file here never
+ * imports another book's folder or `table-recipes.mjs`.
  */
 
 /**
- * The Revised Rulebook's contribution for `influence`, `{docId: {pages, tables}}`.
+ * The Revised Rulebook's contribution for `influence` and `morale`, `{docId: {pages?, tables}}`.
+ * `hirelingLoyaltyText` and `hirelingObedienceText` store `{<result key>: text}`,
+ * each result's paragraph under its table, the keys the influence modes'
+ * `bandKeys` name. The results open their paragraphs on their own terms and
+ * run one into the next, so a passage ends where the next opens and the last
+ * ends after its sentences; the loyalty page sets its table between the two
+ * halves of a paragraph, which `exclude` keeps out of the flow.
  * `attemptTime` stores `{rows: [{time}]}`, one row per printed attempt in the
  * book's order; the time is the cell's own words. `bribeCost` stores one
  * `{<tier>: period}` map per side, `proficient` and `nonProficient`, each tier
@@ -51,6 +59,38 @@ export const influenceRecipes = {
         rows: [
           { key: "proficient", labelRe: "^proficient" },
           { key: "nonProficient", labelRe: "^non" },
+        ],
+      },
+      hirelingLoyaltyText: {
+        shape: "proseValues",
+        printedPage: 166,
+        locate: "Hireling Loyalty",
+        column: { xMin: 20, xMax: 590 },
+        yMax: 740,
+        exclude: [{ xMin: 300, xMax: 600, yMin: 80, yMax: 175 }],
+        values: [
+          { key: "hostility", find: "hostility means", take: "passage", untilKey: "resignation" },
+          { key: "resignation", find: "a result of resignation means", take: "passage", untilKey: "grudging" },
+          { key: "grudging", find: "grudging loyalty means", take: "passage", untilKey: "loyal" },
+          // The plain result's term is the end of its two neighbours' terms.
+          { key: "loyal", findRe: "(?<!grudging )(?<!fanatic )loyalty means", take: "passage", untilKey: "fanatic" },
+          { key: "fanatic", find: "fanatic loyalty means", take: "passage", sentences: 2 },
+        ],
+      },
+    },
+  },
+  morale: {
+    tables: {
+      hirelingObedienceText: {
+        shape: "proseValues",
+        printedPage: 167,
+        locate: "Hireling o bedience",
+        column: { xMin: 20, xMax: 590 },
+        yMax: 740,
+        values: [
+          { key: "refuses", find: "refuses means", take: "passage", untilKey: "begrudging" },
+          { key: "begrudging", find: "begrudging means", take: "passage", untilKey: "compliant" },
+          { key: "compliant", find: "compliant means", take: "passage", sentences: 2 },
         ],
       },
     },

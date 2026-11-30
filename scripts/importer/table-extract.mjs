@@ -1584,6 +1584,39 @@ function findIn(text, v) {
   return { idx, len: find.length };
 }
 
+/** The longest passage `takePassage` reads; a longer one has lost its bound. */
+const PASSAGE_MAX = 1500;
+
+/**
+ * `take: "passage"`: the text from a value's anchor to its bound, in the page's
+ * own case and with its whitespace collapsed. The anchor opens the passage. The
+ * bound is the anchor of another value of the recipe (`untilKey`), for a run of
+ * paragraphs each opening on its own term, or a count of sentences
+ * (`sentences`), for the last of a run or a lone one; a sentence ends at a stop
+ * before a capital, a quote or the end of the text. Nothing is read when the
+ * bound is not found after the anchor, when the value names none, or when the
+ * passage is longer than `PASSAGE_MAX`: an unbounded read would run into the
+ * next paragraph or the page's furniture.
+ *
+ * @param {{untilKey?: string, sentences?: number}} v the value's spec
+ * @param {{idx: number, len: number}} at the anchor's place in `cased`
+ * @param {string} cased the flowed text, in the page's case
+ * @param {{idx: number}|null} stop the `untilKey` value's anchor, found in the same text
+ * @returns {string|undefined}
+ */
+function takePassage(v, at, cased, stop) {
+  let end = null;
+  if (v.untilKey) end = stop && stop.idx > at.idx ? stop.idx : null;
+  else if (v.sentences > 0) {
+    const ends = [...cased.slice(at.idx + at.len).matchAll(/[.!?]["”’)\]]*(?=\s+[\p{Lu}"“‘(]|\s*$)/gu)];
+    const last = ends[v.sentences - 1];
+    end = last ? at.idx + at.len + last.index + last[0].length : null;
+  }
+  if (end === null) return undefined;
+  const passage = cased.slice(at.idx, end).replace(/\s+/g, " ").trim();
+  return passage && passage.length <= PASSAGE_MAX ? passage : undefined;
+}
+
 /**
  * `proseValues`: values the book states in running prose rather than a grid.
  * Each capture is an ANCHOR PHRASE (never containing the value) plus a `take`
@@ -1612,6 +1645,10 @@ function findIn(text, v) {
  * of the match (0 the whole match) instead of from the text after it, so a
  * phrase around the figure anchors it and the figure is the capture.
  *
+ * A value with `take: "passage"` reads the page's words from its anchor to its
+ * bound (`takePassage`), and the recipe's `exclude` boxes keep a table set
+ * between two halves of a paragraph out of the flow.
+ *
  * A recipe with `rowsFrom` reads one paragraph per row instead of one flat
  * object, and takes `span`, the pages of its span (`prose-rows.mjs`).
  */
@@ -1619,8 +1656,11 @@ export function extractProseValues(items, recipe) {
   if (recipe.rowsFrom) return extractProseRows(recipe.span ?? [items], recipe, { extractGridRows, extractProseValues, slugLabel, tidyRowName });
   const split = recipe.colSplit ?? 300;
   const { xMin = 20, xMax = 600 } = recipe.column ?? {};
+  // `exclude`: boxes `{xMin, xMax, yMin, yMax}` whose runs are left out of the
+  // flow, so a table set between two halves of a paragraph does not read as part of it.
+  const inside = (i, b) => i.x >= (b.xMin ?? -Infinity) && i.x <= (b.xMax ?? Infinity) && i.y >= (b.yMin ?? -Infinity) && i.y <= (b.yMax ?? Infinity);
   const readingOrder = (pageItems) => pageItems
-    .filter((i) => i.x >= xMin && i.x < xMax && i.y >= (recipe.yMin ?? 55) && i.y <= (recipe.yMax ?? 765))
+    .filter((i) => i.x >= xMin && i.x < xMax && i.y >= (recipe.yMin ?? 55) && i.y <= (recipe.yMax ?? 765) && !(recipe.exclude ?? []).some((b) => inside(i, b)))
     .sort((a, b) => ((a.x < split ? 0 : 1) - (b.x < split ? 0 : 1)) || (a.y - b.y) || (a.x - b.x));
   const flat = (runs) => runs.map((i) => i.str).join(" ").replace(/\s+/g, " ");
   let its = readingOrder(items);
@@ -1657,6 +1697,14 @@ export function extractProseValues(items, recipe) {
     if (v.take === "anchor") {
       const word = cased.slice(idx, idx + len).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
       if (word) out[v.key] = word;
+      continue;
+    }
+    // `take: "passage"`: the page's own words from the anchor to where the
+    // value's bound falls (`takePassage`).
+    if (v.take === "passage") {
+      const stopSpec = v.untilKey ? recipe.values.find((o) => o.key === v.untilKey) : null;
+      const got = takePassage(v, found, cased.length === text.length ? cased : text, stopSpec ? findIn(text, stopSpec) : null);
+      if (got) out[v.key] = got;
       continue;
     }
     // `take: "printed"` with `group`: that capture as the page spells it, for a

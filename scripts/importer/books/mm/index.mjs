@@ -6,6 +6,7 @@
  */
 import { tableRecipes as monsterRecipes } from "./table-recipes.mjs";
 import { harvestRecipes } from "./table-recipes-harvest.mjs";
+import { influenceRecipes } from "./table-recipes-influence.mjs";
 
-/** The monsters and harvest documents' recipes, each under its own document id. */
-export const tableRecipes = { ...monsterRecipes, ...harvestRecipes };
+/** The monsters, harvest and influence documents' recipes, each under its own document id. */
+export const tableRecipes = { ...monsterRecipes, ...harvestRecipes, ...influenceRecipes };

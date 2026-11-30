@@ -9,9 +9,13 @@
  */
 import { axBands } from "./page-bands.mjs";
 import { BOOK_ART } from "./book-art.mjs";
-import { tableRecipes } from "./table-recipes.mjs";
+import { tableRecipes as journalRecipes } from "./table-recipes.mjs";
+import { influenceRecipes } from "./table-recipes-influence.mjs";
 
-export { axBands, tableRecipes };
+export { axBands };
+
+/** The formation, weather, chargen and influence documents' recipes, each under its own document id. */
+export const tableRecipes = { ...journalRecipes, ...influenceRecipes };
 
 /** The art recipe (`book-art.mjs`): the pictures and page regions the book-art step imports. */
 export const bookArt = BOOK_ART;

@@ -155,13 +155,14 @@ Hooks.once("init", () => {
   // The printed tables the morale, hiring, loyalty and tone pages read,
   // declared so the import names them while a Judge's books have not
   // supplied them.
-  expectTables(MORALE_DOC, ["monsterMorale", "hirelingObedience"]);
+  expectTables(MORALE_DOC, ["monsterMorale", "hirelingObedience", "hirelingObedienceText"]);
   expectTables(INFLUENCE_DOC, [
     "hiringOffer", "apparentLevel", "hirelingLoyalty", "irrefusableOffer", "bribeTiers", "mysticAura", "characterAging",
     "loyaltyChanges", "bribeCrime", "attemptTime", "bribeCost",
     "diplomacyModifiers", "intimidationModifiers", "seductionModifiers",
     "diplomacyReaction", "intimidationReaction", "seductionReaction",
     "diplomacyAttitude", "intimidationAttitude", "seductionAttitude",
+    "diplomacyResultText", "intimidationResultText", "seductionResultText", "intimidationNotes", "hirelingLoyaltyText", "irrefusableOfferText",
   ]);
 
   // Every sheet's Morale button (lib's `morale-roll` contract): the creature
