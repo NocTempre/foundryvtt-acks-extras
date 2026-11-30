@@ -1165,6 +1165,8 @@ The button beside Treasure Type opens a treasure pot, and creating the pot is Fo
 
 ## 2026-11-29 — A generation's speakers and mount are chips on the count line
 
+## 2026-11-29 — A generation's speakers and mount are chips on the count line — SUPERSEDED IN PART 2026-11-29 (the mount is paired at deploy, below)
+
 The board (MonstersShown, approved by the orchestrator; not an owner ruling) draws two chips on the line that
 already holds a count, on the chart card and on the group row, drawn only where the generation wrote the figure.
 The owner's standing line for the queue is "Build the entire ready to build queue." and the generator stays
@@ -1188,3 +1190,42 @@ an individual. The beastman/warband/village tool is separate." Nothing here touc
   stack; (3) it is left on the scene.
 - *Example:* a stack rolled with 5 speakers and a mount the library holds draws "Speakers 5" and "Mount: <creature>"
   beside its count, and the second opens the creature's sheet.
+
+## 2026-11-29 — A generation's mount is paired at deploy and gathered at recall
+
+The orchestrator ruled it (not an owner ruling), answering the open question of the entry above, which put three
+options for the mount's token: (1) removed with its rider at recall, named by a flag on it; (2) a roster record of
+the stack; (3) left on the scene. New evidence over the entry of the same day: the ruling itself, plus the reads
+of `deploy`, `recall` and the attach flag, which showed that a rider's link to the mount's token lands in the
+rider's own delta and would be stored by a recall. The owner's line for the queue stands: "Build the entire ready
+to build queue." and "The monster templates is a major regression, again they should be the tools to create an
+individual. The beastman/warband/village tool is separate." Nothing here touches a template; it is the group
+deploy's own behaviour for a stack the generator made.
+
+- **Option 1, with a record of what came back.** The mount token wears `flags["acks-extras"].mountOf`
+  (`{group, stack, member}`, the rider's roster record) and no group, stack or member flag, so it is no roster
+  body: `deployedBodies`, `deployedTree`, the deletion hook, the combat gangs and the hit-point reads never see
+  it and it is counted nowhere. `deploy` returns and announces the riders alone.
+- **Found as the chip finds it**: the recorded uuid, else a library creature of the same name, awaiting an
+  unindexed shelf. A world actor stands on itself. A library creature is brought in through the stack-base maker
+  (`resolveBaseActor`, the way a deployed stack's base is made from its snapshot) once, stamped `mountCopyOf`, and
+  a world actor carrying that stamp or the creature as its compendium source is reused first.
+- **Where it stands**: the rider's placement shifted right by the rider token's own width in grid spaces of the
+  scene's grid; other bodies may overlap. Paired with `attach(rider, mount, "rider")`. Hidden state, elevation and
+  level follow the rider.
+- **Its hit points**: a mount with no stored delta rolls its hit dice as a stack's bodies do, and the creation
+  keeps them over the system's roll; a returning mount takes its stored delta, hit points included.
+- **Recall gathers it with its rider**: the mount token is deleted with its rider's and its cleaned delta is
+  stored on the rider's record as `mount: {delta, dead}`. A mount at or below zero hit points (the test the roster
+  uses for a dead body) stays on the scene, recorded dead, and is not placed again. A rider that fell leaves its
+  mount standing, unpaired, and stores nothing (read from "a rider left dead on the scene": a recall deletes the
+  fallen rider's token). A rider deleted by hand folds its mount the same way.
+- **The attach link does not survive in the stored delta.** A link naming a scene token's actor is dropped when a
+  rider's delta is stored (a stored delta is read back at the next deploy, when that token is gone); a link to a
+  world actor, a hand-made attachment, stays.
+- **No rule figure is a literal and nothing gates the deploy on the mount.** A mount that cannot be found, or a
+  seat Foundry does not let make the actor, token or link, gives riders without it and one notice per deploy call,
+  naming the mount. No setting.
+- *Example:* a stack rolled with a mount the library holds is deployed as 3 bodies: 3 rider tokens and 3 mount
+  tokens, each one space to its rider's right. Recall deletes all six and stores each mount's hit points on its
+  rider; one mount that came back at 0 is left on the map, and the next deploy places two mounts.

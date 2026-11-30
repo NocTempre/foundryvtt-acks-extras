@@ -23,6 +23,27 @@ function findMount(mount, redraw) {
 }
 
 /**
+ * `findMount` for a caller that can wait: a shelf not yet indexed is read first,
+ * so the answer is the one the chip gives once it has redrawn.
+ *
+ * @param {{uuid?: string, label?: string}} mount a stack's recorded `gen.mount`
+ * @returns {Promise<{uuid: string, name: string}|null>}
+ */
+export async function findMountAwaited(mount) {
+  const doc = docOf(mount?.uuid);
+  if (doc) return { uuid: doc.uuid ?? mount.uuid, name: doc.name ?? "" };
+  const word = foldName(mount?.label);
+  if (!word) return null;
+  const match = (row) => foldName(row.name) === word;
+  let rows = libraryRows("Actor", match);
+  if (rows.pending) {
+    await rows.pending;
+    rows = libraryRows("Actor", match);
+  }
+  return rows[0] ? { uuid: rows[0].uuid, name: rows[0].name } : null;
+}
+
+/**
  * The chips for a set of stacks, drawn for any seat that sees the row.
  * @param {object[]} stacks
  * @param {object} [options]

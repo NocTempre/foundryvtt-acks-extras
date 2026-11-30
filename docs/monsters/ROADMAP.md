@@ -32,10 +32,7 @@ Work that is designed but absent, deliberately. Why it is shaped that way is [DE
   them on the sheet needs a seam question that answers with no attack, and a
   design board for the figure ("Design before build",
   `.claude/rules/ui-layout.md`).
-- **A rolled mount is not paired at deploy.** No second actor is made for it. Pairing needs a ruling
-  first on what a recall does with the mount's token (it is no roster member, so a recall leaves it on the
-  scene) and on where it stands when a caller packs bodies five abreast or into formation cells; a leader's
-  mount and whether it speaks Common sit on its actor's flag and are shown nowhere.
+- **A leader's mount and whether it speaks Common sit on its actor's flag and are shown nowhere.**
 - **The elite wage figures the import keeps have no reader.**
 - **Monstrous Manual loadouts are not minted as kits.** The kit list holds one
   book only.

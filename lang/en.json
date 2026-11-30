@@ -1098,6 +1098,7 @@
   "ACKS-LIB.group.info.detached": "{name} left the group as a standalone actor.",
   "ACKS-LIB.group.combat.nothing": "{name} holds no bodies to put on the map, so the fight has its token alone.",
   "ACKS-LIB.group.warn.noCreature": "{name} holds \"{label}\", which has no creature behind it, so none of it is placed. Drop a creature on its row to link one.",
+  "ACKS-LIB.group.warn.mountMissing": "The mount \"{name}\" could not be placed beside every rider, so those riders are on the map without it. It must be held as a creature in the library or the world, and this seat must be allowed to make it.",
   "ACKS-LIB.group.warn.noCreatureMaterialize": "\"{label}\" has no creature behind it, so nobody can be individuated. Drop a creature on its row to link one.",
   "ACKS-LIB.org.delete.onMap": "{name} had bodies on a map when its row was deleted. Those tokens keep the figures they went out with.",
   "ACKS-LIB.org.edit.onMap": "{name} had bodies on a map when its row was edited. Those tokens keep the figures they went out with until they are recalled.",

@@ -41,6 +41,8 @@ import {
   wornItems,
   wouldCycleGroup,
 } from "./group-logic.mjs";
+import { mountedBodies, standMounts, storableDelta, unpairMounts } from "./group-mount.mjs";
+import { mountOutcome, riderKey } from "./group-mount-logic.mjs";
 import { ORG_PROTOTYPE_FLAG } from "./org-write-logic.mjs";
 import { registerGroupCombat, whisperJudges } from "./group-combat.mjs";
 import { isPrimaryGM, makeLoc, replacementToken } from "./util.mjs";
@@ -175,8 +177,9 @@ function prototypeOf(token, group, stackKey) {
 
 /**
  * What a deployed body's token tells its record when it comes off the board:
- * the delta it carried, whether it fell, and the size a hand gave it. Recall
- * and a body deleted by hand fold through this one reading.
+ * the delta it carried (without the link to a mount's token, which is gone with
+ * it), whether it fell, and the size a hand gave it. Recall and a body deleted
+ * by hand fold through this one reading.
  */
 function foldOf(token, group, stackKey, memberKey) {
   const locked = !!token.getFlag?.(MODULE_ID, FLAG_FOOTPRINT_LOCK);
@@ -184,10 +187,30 @@ function foldOf(token, group, stackKey, memberKey) {
   return {
     stackKey,
     memberKey,
-    delta: cleanDelta(token.delta?.toObject?.() ?? {}),
+    delta: storableDelta(token.delta?.toObject?.() ?? {}),
     tokenSize: keptTokenSize(token._source, prototypeOf(token, group, stackKey), { locked, stamp }),
     fell: fell(token),
   };
+}
+
+/**
+ * What coming off the board does with a rider's mount: its fold goes on the
+ * rider's (`mount`), and its token is either taken off with the rider
+ * (`remove`) or left standing and unpaired (`unpair`). See `mountOutcome`.
+ *
+ * @param {TokenDocument[]|undefined} tokens the mount tokens naming the rider's record
+ * @param {object} fold the rider's fold; `fold.mount` is set where one is stored
+ * @returns {{remove: TokenDocument[], unpair: TokenDocument[]}}
+ */
+function gatherMount(tokens, fold) {
+  const out = { remove: [], unpair: [] };
+  const [mount, ...stale] = tokens ?? [];
+  out.unpair.push(...stale);
+  if (!mount) return out;
+  const outcome = mountOutcome({ riderFell: fold.fell, mountFell: fell(mount), delta: storableDelta(mount.delta?.toObject?.() ?? {}) });
+  if (outcome.store) fold.mount = outcome.store;
+  (outcome.remove ? out.remove : out.unpair).push(mount);
+  return out;
 }
 
 /** Delete tokens across however many scenes they are on, one call per scene. */
@@ -213,7 +236,8 @@ async function removeTokens(tokens) {
  * ≤0 hp to casualties, and shrink each stack by the number that fell. Callers
  * stash through here before deleting the tokens the folds were read from.
  *
- * @param {{stackKey: string, memberKey: string, delta: object, tokenSize: object, fell: boolean}[]} folds
+ * @param {{stackKey: string, memberKey: string, delta: object, tokenSize: object, fell: boolean, mount?: {delta: object, dead: boolean}}[]} folds
+ *   a fold's `mount` is what its rider's mount token came back as, stored on the rider's record
  * @returns {Promise<number>} how many of them fell
  */
 async function foldMembers(group, folds) {
@@ -227,6 +251,7 @@ async function foldMembers(group, folds) {
     // happened; folding it a second time would take it off twice.
     if (!member || member.state === GROUP_STATE.dead || member.state === GROUP_STATE.detached) continue;
     member.delta = fold.delta;
+    if (fold.mount) member.mount = fold.mount;
     member.tokenSize = fold.tokenSize ?? noTokenSize();
     member.tokenUuid = "";
     if (fold.fell) {
@@ -308,7 +333,11 @@ async function reconcileDeletedToken(tokenDoc, next) {
     await patchMember(group, stackKey, memberKey, (m) => (m.tokenUuid = next.uuid));
     return;
   }
-  const dead = await foldMembers(group, [foldOf(tokenDoc, group, stackKey, memberKey)]);
+  const fold = foldOf(tokenDoc, group, stackKey, memberKey);
+  const mount = gatherMount(mountedBodies(game.scenes).get(riderKey(group.uuid, stackKey, memberKey)), fold);
+  const dead = await foldMembers(group, [fold]);
+  await removeTokens(mount.remove);
+  await unpairMounts(mount.unpair);
   if (dead) Hooks.callAll(GROUP_HOOKS.CASUALTY, group, dead, stackKey);
 }
 
@@ -924,6 +953,10 @@ function giveDelta(delta, extra, items = []) {
  * a body from being given a row's item twice, and no more bodies are given a
  * row's item than its share). With no resolver registered the bodies go plain.
  *
+ * A stack whose generation recorded a mount (`gen.mount`) gets the mount's token
+ * beside each body made, paired to it as its rider (`standMounts`). Those tokens
+ * are not roster bodies: the answer and the `DEPLOYED` hook hold the riders alone.
+ *
  * @param {Actor} group
  * @param {Scene} scene
  * @param {object} [opts]
@@ -998,7 +1031,10 @@ export async function deploy(group, scene, { stackKey, count = 1, x = 0, y = 0, 
       record.tokenUuid = tokenDoc.uuid;
     }
   });
-  if (created.length) Hooks.callAll(GROUP_HOOKS.DEPLOYED, group, created, key);
+  if (created.length) {
+    await standMounts({ group, stackKey: key, scene, riders: created, resolveBase: resolveBaseActor }).catch((err) => console.warn(`${MODULE_ID} | mounts were not placed`, err));
+    Hooks.callAll(GROUP_HOOKS.DEPLOYED, group, created, key);
+  }
   return created;
 }
 
@@ -1121,6 +1157,12 @@ export function registerStackDrop() {
  * Every group inside this one is recalled with it, each body folding into the
  * group whose flag it carries.
  *
+ * A body's mount (`group-mount.mjs`) comes off with it: its token is deleted
+ * with its rider's and its delta, hit points included, is stored on the rider's
+ * record. A mount at or below zero hit points, and the mount of a rider that
+ * fell, stay on the scene unpaired; the first is recorded dead and not placed
+ * again.
+ *
  * @returns {Promise<{recalled:number, casualties:number}>} the totals over the
  *   group and every group inside it
  */
@@ -1129,13 +1171,19 @@ export async function recall(group, { scene = null } = {}) {
   const scenes = scene ? [scene] : [...(game.scenes ?? [])];
   const out = [];
   const collected = [];
+  const unpaired = [];
+  const mounted = mountedBodies(scenes);
 
   for (const owner of groupTree(group)) {
     const folds = [];
     for (const token of deployedBodies(owner, scenes)) {
       const stackKey = token.getFlag(MODULE_ID, STACK_FLAG) ?? owner.system.primaryStack?.key;
-      folds.push(foldOf(token, owner, stackKey, token.getFlag(MODULE_ID, MEMBER_FLAG)));
-      collected.push(token);
+      const memberKey = token.getFlag(MODULE_ID, MEMBER_FLAG);
+      const fold = foldOf(token, owner, stackKey, memberKey);
+      const mount = gatherMount(mounted.get(riderKey(owner.uuid, stackKey, memberKey)), fold);
+      folds.push(fold);
+      collected.push(token, ...mount.remove);
+      unpaired.push(...mount.unpair);
     }
     if (folds.length) out.push({ owner, folds });
   }
@@ -1146,6 +1194,7 @@ export async function recall(group, { scene = null } = {}) {
   const done = [];
   for (const { owner, folds } of out) done.push({ owner, recalled: folds.length, casualties: await foldMembers(owner, folds) });
   await removeTokens(collected);
+  await unpairMounts(unpaired);
   for (const { owner, recalled, casualties } of done) Hooks.callAll(GROUP_HOOKS.RECALLED, owner, { recalled, casualties });
   return {
     recalled: done.reduce((n, d) => n + d.recalled, 0),

@@ -143,6 +143,13 @@ export default class GroupData extends foundry.abstract.TypeDataModel {
             // The `gen.carry` row keys this body was given the item of. Each is one slot of that
             // row's share spent for good, whatever later becomes of the item or the body.
             carries: new ArrayField(str()),
+            // The mount this body rode out on (`gen.mount`), as a recall found it: its token's delta,
+            // hit points included, laid on its next token, and whether it died (a dead mount is not placed again).
+            // An empty delta is a mount no recall has stored.
+            mount: new SchemaField({
+              delta: new ObjectField(),
+              dead: new foundry.data.fields.BooleanField({ initial: false }),
+            }),
             // What a feature gave this one body as a kit of its own; stored and never read by lib.
             kit: new ObjectField(),
           })

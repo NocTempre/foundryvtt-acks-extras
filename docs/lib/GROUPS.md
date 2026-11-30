@@ -91,10 +91,10 @@ the formation feature all read it with no special-casing.
 | `ensureBaseActor(group)` | mint the world Actor the ActorDelta needs (once) |
 | `materializeMember(group)` | pristine body → record; rolls its HP |
 | `applyCasualties(group, n)` | pristine fall first (no record lost), then records → `dead` |
-| `deploy(group, scene, {count})` | spawn unlinked tokens, member delta pre-applied, its hit points kept over the system's roll, the size a hand gave it laid back |
+| `deploy(group, scene, {count})` | spawn unlinked tokens, member delta pre-applied, its hit points kept over the system's roll, the size a hand gave it laid back; a stack that recorded a mount (`gen.mount`) gets its token beside each body, paired as its rider (`group-mount.mjs`) |
 | `canDeploy(group)` | whether this seat can: it owns the group and may create tokens |
 | `deployAnchor(group, scene)` | `{x, y}` the sheet's own Deploy places a body at: the group's token on the scene, else the playable area's centre |
-| `recall(group)` | fold `token.delta` and the size a hand gave the token back in, drop ≤0-HP bodies, delete tokens; every group inside it is recalled with it |
+| `recall(group)` | fold `token.delta` and the size a hand gave the token back in, drop ≤0-HP bodies, delete tokens; every group inside it is recalled with it; each body's mount token goes with it, its delta stored on the record (`mount`), and a dead mount or a fallen rider's mount is left on the scene unpaired |
 | `detach(group, key)` | promote a member to a standalone actor; `size.current--` |
 | `moveStack(from, to, stackKey)` | the row and everything beneath it to another group ("A row moved between groups") |
 
