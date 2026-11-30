@@ -1,0 +1,24 @@
+[
+  {
+    "id": "ax6.plan",
+    "kind": "kind.scene",
+    "book": "ax6",
+    "name": "Plan",
+    "pages": [56],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the crop is the picture's drawn extent inside its placed box, legend included, and stays above the page foot; the grid block is one drawn square of its lattice near the middle, fitted from the drawn lines; the distance is ACKS's assumed dungeon square (JJ ch. 8), which the key of B3 (AX6 p. 28) bears out in its stair, two squares across.",
+      "crop": { "x": 58, "y": 35.2, "w": 512, "h": 724.4 },
+      "place": "ax6.area",
+      "travel": "delve",
+      "grid": {
+        "family": "square",
+        "box": { "w": 11.142, "h": 11.142 },
+        "centre": [314.33, 394.13],
+        "distance": 10,
+        "units": "ft",
+        "pixels": 70
+      },
+      "places": []
+    }
+  }
+]

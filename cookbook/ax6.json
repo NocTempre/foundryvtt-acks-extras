@@ -22422,6 +22422,46 @@
           }
         }
       }
+    },
+    "ax6.plan": {
+      "kind": "kind.scene",
+      "name": "Plan",
+      "cite": "AX6 p.54",
+      "pages": [
+        56
+      ],
+      "scene": {
+        "page": 56,
+        "placement": {
+          "x": 57.93,
+          "y": 35.12,
+          "w": 512.35,
+          "h": 724.69
+        },
+        "crop": {
+          "x": 58,
+          "y": 35.2,
+          "w": 512,
+          "h": 724.4
+        },
+        "place": "ax6.area",
+        "travel": "delve",
+        "grid": {
+          "family": "square",
+          "box": {
+            "w": 11.142,
+            "h": 11.142
+          },
+          "centre": [
+            314.33,
+            394.13
+          ],
+          "distance": 10,
+          "units": "ft",
+          "pixels": 70
+        },
+        "places": []
+      }
     }
   }
 }
