@@ -329,6 +329,16 @@ export function announceChange(hook, ...args) {
 }
 
 /**
+ * Fire one of Foundry's own cancellable hooks where its own handler is not
+ * reached, and answer whether a listener stopped it.
+ * @returns {boolean} false where a listener refused
+ */
+export function askCoreHook(hook, ...args) {
+  // hook-ok: fires the core name its caller passes
+  return Hooks.call(hook, ...args) !== false;
+}
+
+/**
  * Set a `performance.mark`, which a live timing script reads back
  * (tools/live/perf-leads.mjs). A seat with no timeline loses only the
  * measurement; nothing throws.

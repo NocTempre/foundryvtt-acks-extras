@@ -20,7 +20,7 @@
  * system's own sheet stays registered and Sheet Config switches back.
  */
 import { MODULE_ID, LANG, SHEET_CLASS, SHEET_FLAG, TRAINING_VIEW_FLAG, MOVE_MODES, TAB_ORDER } from "./constants.mjs";
-import { makeLoc, libStorage } from "../lib/util.mjs";
+import { askCoreHook, makeLoc, libStorage } from "../lib/util.mjs";
 import { FRAME_CLASS, FRAME_LANG_PREFIX, FRAME_VIEW_ACTIONS, FrameMixin } from "../lib/frame.mjs";
 import { SUMMON_FLAG, summonerOf, bareSummonAllowed } from "../lib/summons-logic.mjs";
 import { promptSummon, promptDismiss } from "../lib/summons.mjs";
@@ -824,6 +824,25 @@ export class AcksCharacterSheet extends FrameMixin(PicksMixin(HandlebarsApplicat
   /* -------------------------------------------- */
   /*  Drops                                        */
   /* -------------------------------------------- */
+
+  /**
+   * Core reads the drop through a reader another package may replace, and a
+   * replacement that answers nothing would fail the drop. The drop's own text
+   * is read here in that case, and the rest is core's order: the drop hook,
+   * then the document.
+   */
+  async _onDrop(event) {
+    if (foundry.applications.ux.TextEditor.implementation.getDragEventData(event)) return super._onDrop(event);
+    let data = null;
+    try {
+      data = JSON.parse(event.dataTransfer.getData("text/plain"));
+    } catch {
+      return;
+    }
+    if (!data || !askCoreHook("dropActorSheetData", this.actor, this, data)) return;
+    const document = await foundry.utils.getDocumentClass(data.type)?.fromDropData(data);
+    if (document) await this._onDropDocument(event, document);
+  }
 
   /**
    * An item of this actor's dropped on a zone moves it: onto a place it is

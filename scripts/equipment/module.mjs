@@ -29,6 +29,8 @@ import { registerItemSheet, ITEM_SHEET_TEMPLATES } from "./item-sheet/sheet.mjs"
 import { advanceWieldedOnLevelUp, levelsGained } from "./overlays/named.mjs";
 import { registerMountedOverlay } from "./overlays/mounted.mjs";
 import { isWearable, registerWearInference } from "../lib/item-model.mjs";
+import { registerGearConcealment } from "../lib/gear-effect-sheet.mjs";
+import { effectsConcealed } from "./item-sheet/snapshot.mjs";
 import { inferGear } from "./profiles.mjs";
 import { wearItem } from "./actions.mjs";
 import { ITEM_TYPE, ACTOR_TYPE } from "../lib/vocab.mjs";
@@ -58,6 +60,7 @@ Hooks.once("init", () => {
   // Lib's surfaces (the follower card) read an unannotated garment's place
   // from its name through this, and wear it as the equipment tab does.
   registerWearInference({ slots: (item) => inferGear(item).slots, wear: wearItem });
+  registerGearConcealment(effectsConcealed);
   // The non-proficient package's, the dual weapon style's and the heavy
   // helmet's figures are imported; the import names these tables as missing
   // until the Judge's books supply them, and so are the sizes Weapon Finesse

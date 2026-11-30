@@ -1,4 +1,4 @@
-/* global foundry, Hooks */
+/* global foundry, game, Hooks */
 /**
  * A carried item's effect rows on its item sheet: one group at the end of the
  * Details tab listing `itemRun.rows`, with Add row, and Edit and Delete on a
@@ -16,6 +16,9 @@
  * - Add, Edit and Delete are offered when the user may write the item
  *   (Foundry's ownership, `gearEffectStore().editable()`). Any other seat reads
  *   the list with no controls, and an item with no rows shows it nothing.
+ * - An item whose effects the registered concealment hides from this user (a
+ *   disguise, magic not yet identified) draws no group at all, its owner's
+ *   controls included: an edit of the rows would read the hidden ones back.
  * - The controls carry `data-gear-rows`, not `data-action`: neither host sheet
  *   has these actions, so the group wires its own clicks and calls the editor's
  *   `effectRowActions` handlers with the item as their document.
@@ -68,10 +71,11 @@ function wire(group, item) {
 async function place(app, root) {
   const item = gearItem(app);
   if (!item) return;
+  const hidden = concealsFrom?.(item, { gm: game.user.isGM }) === true;
   const model = gearRowsModel(item, { say: loc });
   const stamp = (renders.get(app) ?? 0) + 1;
   renders.set(app, stamp);
-  const html = model.editable || model.rows.length ? await foundry.applications.handlebars.renderTemplate(TEMPLATE, model) : "";
+  const html = !hidden && (model.editable || model.rows.length) ? await foundry.applications.handlebars.renderTemplate(TEMPLATE, model) : "";
   if (renders.get(app) !== stamp || !root.isConnected) return;
   root.querySelector(`.${GEAR_ROWS_CLASS}`)?.remove();
   const host = html ? findItemSheetHost(root, { detailsOnly: true }) : null;
@@ -86,6 +90,18 @@ async function place(app, root) {
   pendingScroll.delete(app);
   const scroller = scrollerOf(group, root);
   if (scroller && saved > scroller.scrollTop) scroller.scrollTop = saved;
+}
+
+/** Answers whether an item's effects are hidden from this user; null until a feature registers one. */
+let concealsFrom = null;
+
+/**
+ * Lets the feature that keeps an item's disguise and identification say when
+ * its effect rows are hidden from the reading user. Lib cannot read either.
+ * @param {((item: Item, viewer: {gm: boolean}) => boolean)|null} fn
+ */
+export function registerGearConcealment(fn) {
+  concealsFrom = fn ?? null;
 }
 
 let installed = false;

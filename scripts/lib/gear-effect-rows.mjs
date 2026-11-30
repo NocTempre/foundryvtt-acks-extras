@@ -151,7 +151,7 @@ export function gearRowSummary(row, { itemName = "", cite = "", say, read } = {}
  *
  * @param {Item} item
  * @param {{say: Function, read?: Function}} ctx as `gearRowSummary`
- * @returns {{editable: boolean, rows: object[], title: string, add: string, hint: string, none: string, saveWord: string}}
+ * @returns {{editable: boolean, rows: object[], title: string, addWord: string, hint: string, none: string, saveWord: string}}
  */
 export function gearRowsModel(item, { say, read } = {}) {
   const editable = gearEffectStore(item).editable();
@@ -163,5 +163,5 @@ export function gearRowsModel(item, { say, read } = {}) {
     del: say("gearRows.deleteRow", { n: index + 1 }),
     ...gearRowSummary(row, { itemName: item.name, cite, say, read }),
   }));
-  return { editable, rows, title: say("gearRows.title"), add: say("gearRows.add"), hint: say("gearRows.hint"), none: say("gearRows.none"), saveWord: say("gearRows.save") };
+  return { editable, rows, title: say("gearRows.title"), addWord: say("gearRows.add"), hint: say("gearRows.hint"), none: say("gearRows.none"), saveWord: say("gearRows.save") };
 }
