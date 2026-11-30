@@ -59,7 +59,7 @@ const isSlotColumn = (key) => key.length === 2 && "sad".includes(key[0]) && key[
  * @param {object|null} [c.builderTables] the world's assembled class-builder tables, or null
  * @param {string} [c.id] the class's cookbook id, for a warning
  * @returns {{levels: object[], ladders: object[], slotRows: object[], requirements: object[], keyAttributes: string[],
- *   cleaves: object, gains: object|null, skills: object[], priced: object|null}|null}
+ *   cleaves: object, gains: object|null, skills: object[], awards: object[], priced: object|null}|null}
  *   `slotRows` are `{label, cells}` rows at the levels the class has; null where this
  *   is not the book's class, a table the entry names is not read, or a text its `reads` point into does not hold
  */
@@ -147,5 +147,7 @@ export function catClassRecipe({ entry, node, tables, helpers, builderTables = n
     .map((row) => ({ label: row.label, cells: Object.fromEntries(Object.entries(row.cells ?? {}).filter(([key]) => isSlotColumn(key))) }));
 
   const skills = ladders.filter((l) => SKILL_REFS[l.key]).map((l) => ({ ref: SKILL_REFS[l.key], ladderKey: l.key }));
-  return { levels, ladders, slotRows, requirements, keyAttributes, cleaves, gains: Object.keys(cells).length ? cells : null, skills, priced };
+  // A skill is the class's from the level its column first prints.
+  const awards = ladders.filter((l) => SKILL_REFS[l.key]).map((l) => ({ atLevel: l.values[0].atLevel, kind: "fixed", ref: SKILL_REFS[l.key], name: "", note: "" }));
+  return { levels, ladders, slotRows, requirements, keyAttributes, cleaves, gains: Object.keys(cells).length ? cells : null, skills, awards, priced };
 }

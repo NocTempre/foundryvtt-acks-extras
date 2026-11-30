@@ -2047,6 +2047,7 @@ async function classBuilder() {
       printedRepertoire: [...classRepertoireFor(repertoires, entry.name), ...classInvocationsFor(invocations, entry.name)],
       recipe,
     });
+    if (recipe) built.system.awards = [...built.system.awards, ...recipe.awards];
     return { built };
   };
 }
