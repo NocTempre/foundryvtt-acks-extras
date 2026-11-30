@@ -5,7 +5,7 @@
  * rolls them and deposits what is found into the forager's own pack.
  */
 import { MODULE_ID, RATION_PATTERN } from "./constants.mjs";
-import { makeLoc, gmIds } from "./../lib/util.mjs";
+import { makeLoc } from "./../lib/util.mjs";
 import { quantityOf } from "../lib/storage-logic.mjs";
 import { inGoodsTurn } from "../lib/goods-turn.mjs";
 import { figureOf, tidy } from "./provisions.mjs";
@@ -15,6 +15,7 @@ import { forageSpecsOf, huntSpec, forageYield, partyThrows, standingWaterOf, FOR
 import { headOf } from "./camp-head.mjs";
 import { conditionsOf } from "./weather.mjs";
 import { weatherEffects, foragePenalty } from "./weather-effects.mjs";
+import { addSighting, sightingLines } from "./sightings.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
 
@@ -154,29 +155,35 @@ export async function runForageDay(formation, { kinds = ["food"], hunting = fals
     }
   }
 
-  await whisperForage(results);
+  await postForage(formation, results);
   return results;
 }
 
-/** What the day's work turned up, for the Judge. */
-async function whisperForage(results) {
-  // A kind with a figure nobody imported has no line.
-  const lines = results.filter((r) => !r.unpriced).map((r) => {
-    const label = game.i18n.localize(FORAGE_KINDS[r.kind]?.label ?? "ACKS-FORMATION.travel.activity.hunt");
-    if (r.automatic) return loc("forageRun.automatic", { kind: label });
-    if (!(r.found > 0)) return loc("forageRun.nothing", { kind: label, throws: r.throws });
-    const amount = Math.round(r.found * 10) / 10;
-    return r.unit === "days"
-      ? loc("forageRun.found", { kind: label, days: amount, throws: r.throws })
-      : loc("forageRun.foundStone", { kind: label, amount, throws: r.throws });
+/**
+ * What the day's work turned up, as lines of data (a lang key for the kind's
+ * label, and its figures) that the card and the feed both read. A kind with a
+ * figure nobody imported has no line.
+ */
+function forageLines(results) {
+  return results.filter((r) => !r.unpriced).map((r) => {
+    const label = FORAGE_KINDS[r.kind]?.label ?? "ACKS-FORMATION.travel.activity.hunt";
+    if (r.automatic) return { k: "automatic", label };
+    if (!(r.found > 0)) return { k: "nothing", label, throws: r.throws };
+    return { k: r.unit === "days" ? "found" : "foundStone", label, amount: Math.round(r.found * 10) / 10, throws: r.throws };
   });
+}
+
+/** What the day's work turned up, told to the table in one card and kept in the feed. */
+async function postForage(formation, results) {
+  const lines = forageLines(results);
   if (!lines.length) return;
-  await ChatMessage.create({
+  const data = { lines };
+  const message = await ChatMessage.create({
     speaker: { alias: loc("forageRun.speaker") },
-    whisper: gmIds(),
     content: `<div class="acks-extras-forage-card"><h3>${loc("forageRun.title")}</h3>`
-      + `<ul>${lines.map((l) => `<li>${l}</li>`).join("")}</ul></div>`,
+      + `<ul>${sightingLines({ summary: "forage", data }).map((l) => `<li>${l}</li>`).join("")}</ul></div>`,
   });
+  await addSighting(formation, { kind: "forage", summary: "forage", data, messageId: message?.id ?? null });
 }
 
 /** Rations pattern re-export, so callers need not reach into constants. */

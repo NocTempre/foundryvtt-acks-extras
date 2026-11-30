@@ -16,7 +16,7 @@
  */
 import { MODULE_ID } from "./constants.mjs";
 import { turnSeconds } from "../lib/time-unit.mjs";
-import { elementOf, escape as esc, makeLoc, gmIds, isPrimaryGM } from "../lib/util.mjs";
+import { elementOf, escape as esc, makeLoc, isPrimaryGM } from "../lib/util.mjs";
 import { getDoc, hasDoc } from "../lib/tables.mjs";
 import { tokenCentre, tokenCorner } from "../lib/token-centre.mjs";
 import { getFormation, patchFormation } from "./formation-model.mjs";
@@ -24,6 +24,7 @@ import { partyPoint, regionOutlines } from "./zones.mjs";
 import { districtAt, findDistrict } from "./district-find.mjs";
 import { SETTLEMENT_DOC, SETTLEMENT_PACES, settlementOf } from "./settlement.mjs";
 import { travelOf } from "./travel.mjs";
+import { addSighting } from "./sightings.mjs";
 import { ENCOUNTER_OUTCOMES } from "./encounters.mjs";
 import { joinTolerance } from "../battlemap/roads.mjs";
 import { LOCATION_TYPE } from "../location/constants.mjs";
@@ -344,7 +345,7 @@ export async function pickPoiTarget(formation, { shownOnly = false } = {}) {
 
 /**
  * The Judge picks a point of interest on the party's map; the hop is made and
- * reported — a whispered line for a walk that happened, a warning for one
+ * reported — a public line for a walk that happened, a warning for one
  * that was refused; one that could not be priced for want of an imported
  * figure reports nothing.
  */
@@ -355,7 +356,7 @@ export async function pickAndTravel(formationId) {
   const refused = hopRefusal(result);
   if (refused === "quiet") return result;
   if (refused) ui.notifications.warn(loc(`settlement.poi.refused.${refused}`));
-  else await whisperHop(result);
+  else await announceHop(result, getFormation(formationId));
   return result;
 }
 
@@ -375,14 +376,21 @@ export function hopRefusal(result) {
   return result?.relation === "far" || result?.relation === "outside" ? result.relation : "noTarget";
 }
 
-/** Whisper the Judges the line for a hop that was made; the place's name is escaped, since it is a world name. */
-export async function whisperHop(result) {
+/** Tell the table the line for a hop that was made, and keep it in the feed; the place's name is escaped, since it is a world name. */
+export async function announceHop(result, formation) {
   const line = loc(result.turns > 0 ? "settlement.poi.arrived" : "settlement.poi.arrivedFree", {
     place: esc(result.place), turns: result.turns, relation: loc(`settlement.poi.relation.${result.relation}`),
   });
-  await ChatMessage.create({
+  const message = await ChatMessage.create({
     speaker: { alias: loc("settlement.card.speaker") },
-    whisper: gmIds(),
     content: `<div class="acks-extras-settlement-card"><ul><li>${line}</li></ul></div>`,
   });
+  if (formation) {
+    await addSighting(formation, {
+      kind: "travel",
+      summary: "hop",
+      data: { place: result.place, turns: result.turns, relation: result.relation },
+      messageId: message?.id ?? null,
+    });
+  }
 }

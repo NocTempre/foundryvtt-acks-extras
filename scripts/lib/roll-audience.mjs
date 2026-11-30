@@ -78,6 +78,25 @@ export async function postToJudges({ rolls = [], alsoTo = [], ...data } = {}) {
 }
 
 /**
+ * Post a card for every seat: the table's own result, dice and all. The mirror
+ * of `postToJudges` with nobody left out, so the rolls are likewise taken off
+ * the message and the dice show through Dice So Nice to every seat. A card
+ * that states its own totals keeps its content.
+ *
+ * @param {object} data ChatMessage data; `rolls` is taken off it and `whisper` is set empty
+ * @returns {Promise<ChatMessage>}
+ */
+export async function postToTable({ rolls = [], ...data } = {}) {
+  const dice = [rolls].flat().filter(Boolean);
+  const message = { ...data, whisper: [], rolls: [] };
+  if (dice.length && !hasMarkup(data.content)) {
+    message.content = (await Promise.all(dice.map((r) => r.render()))).join("");
+  }
+  await showDice(dice);
+  return ChatMessage.create(message);
+}
+
+/**
  * The public line a secret throw leaves in the log: who tried what, and that
  * the result went to the Judges. Spoken by the actor, whispered to no one,
  * carrying no roll and no figure. It posts only where Foundry says the actor

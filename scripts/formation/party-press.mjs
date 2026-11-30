@@ -6,7 +6,7 @@ import {
   SUBGROUP_MEMBERS_MAX, SUBGROUPS_MAX, cleanSubgroupName, dropSubgroup, makeSubgroup, orderSubgroups, placeInSubgroup,
   renameSubgroup, subgroupOf, subgroupsOf, unplaceFromSubgroup,
 } from "./subgroups.mjs";
-import { hopRefusal, travelToPlace, whisperHop } from "./poi.mjs";
+import { hopRefusal, travelToPlace, announceHop } from "./poi.mjs";
 import { nextHex, spendActivityHours } from "./journey.mjs";
 import { closeDay } from "./day-close.mjs";
 import { breakCamp, campRefusal, makeCamp } from "./camp.mjs";
@@ -356,7 +356,7 @@ export const PARTY_PRESSES = Object.freeze({
       const result = await travelToPlace(formation.id, tokenId);
       const refused = hopRefusal(result);
       if (refused) return { ok: false, refused };
-      await whisperHop(result);
+      await announceHop(result, formation);
       return { ok: true, said: loc("request.hop", { place: esc(result.place) }) };
     },
   }),
@@ -529,11 +529,12 @@ export const PARTY_PRESSES = Object.freeze({
   }),
 
   // The Wilderness tab's Points section: a seat's hour of searching and its Land
-  // Survey. Each runs the Judge's own procedure on the Judge's client, throws and
-  // results staying with the Judge (a whispered card), and answers the same
-  // whether the hour found anything or the hex holds nothing: the party is never
-  // told which. A search takes the Judge's stored answers (`storedSearchAnswer`).
-  // A survey refuses only with no surveyor, which the party already knows.
+  // Survey. Each runs the Judge's own procedure on the Judge's client, the
+  // throws staying on the Judge's card. The seat's answer is the same whatever
+  // the hour found; the table is told found-or-nothing in chat, where a miss and
+  // empty ground read the same. A search takes the Judge's stored answers
+  // (`storedSearchAnswer`). A survey refuses only with no surveyor, which the
+  // party already knows.
   searchHour: Object.freeze({
     parse: () => ({}),
     modes: Object.freeze(["journey"]),

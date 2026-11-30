@@ -319,7 +319,7 @@ await ok("the sun burns an unsheltered body past the imported hours, and a resil
   assert.equal(burned.system.hp.value, 28);
   assert.equal(tollCards().length, 1, "and the toll was told once");
   const card = tollCards().at(-1);
-  assert.deepEqual(card.whisper, ["gm1"], "to the Judge alone");
+  assert.deepEqual(card.whisper, [], "to every seat");
   assert.match(card.content, /toll\.sunburn\.title/);
 });
 
@@ -454,7 +454,7 @@ await ok("a restful night under a quiet sky writes the ladder and posts one card
   assert.deepEqual(fatigueOfActor(a), { activityDays: 1, sleeplessDays: 0, forcedDays: 0 });
   assert.equal(chat.length, cards + 1);
   assert.equal(restCards().length, 1);
-  assert.deepEqual(chat.at(-1).whisper, ["gm1"]);
+  assert.deepEqual(chat.at(-1).whisper, [], "told to every seat");
 });
 
 await ok("a cold sky is answered by a fire or by clothing, and a night unanswered is not restful", async () => {

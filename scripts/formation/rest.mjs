@@ -7,7 +7,7 @@
  * the impure half that reads each member, throws the armoured sleeper's die,
  * writes the body's fatigue state and the Fatigued condition, restores a
  * restful body's castings, heals the bodies of a day of rest (`rest-healing.mjs`),
- * and tells the Judge on one whispered card. It runs after the day closes, on the day's own
+ * and tells the table on one card, a line of which the feed keeps (`sightings.mjs`). It runs after the day closes, on the day's own
  * sky: `closeDay` captures the weather, the ground and each head's answers BEFORE
  * the end of the day advances them, and passes them in. A body's fatigue is a flag on the
  * actor, like its hunger.
@@ -18,6 +18,7 @@ import { holdsCastings, restCastings } from "../classes/casting.mjs";
 import { healRestDay, restDieCite, stashReader } from "./rest-healing.mjs";
 import { sheltered } from "./provision-day.mjs";
 import { headOf } from "./camp-head.mjs";
+import { addSighting } from "./sightings.mjs";
 import { conditionsOf } from "./weather.mjs";
 import { weatherEffects } from "./weather-effects.mjs";
 import {
@@ -28,7 +29,7 @@ import { hasCapability } from "../lib/capabilities.mjs";
 import { STONE } from "../lib/item-model.mjs";
 import { conditionStacksOf, setConditionStacks } from "../lib/status-effects.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
-import { postToJudges } from "../lib/roll-audience.mjs";
+import { postToTable } from "../lib/roll-audience.mjs";
 import { abilityMod } from "../lib/actor-read.mjs";
 import { makeLoc } from "../lib/util.mjs";
 
@@ -116,11 +117,12 @@ async function nightCastings(member, actor, restful, seen) {
  * @param {object} today.weather   the day's weather (`travelOf(...).weather`)
  * @param {string} today.ground    the terrain the camp stood on
  * @param {{kind?: string}} today.day  the day's kind
+ * @param {number|null} [today.dayNo]  the closing day's number, which the feed files the night under (the record has already left it)
  * @param {Record<string, object>} today.heads  the night's answers by `member.actorId`
  *   (`camp-head.mjs`): each body reads its own fire, armour and going without sleep
  * @returns {Promise<Array<object>|null>} one result per body, or null when nothing ran
  */
-export async function runRestNight(formation, { weather = {}, ground = "", day = {}, heads = {} } = {}) {
+export async function runRestNight(formation, { weather = {}, ground = "", day = {}, heads = {}, dayNo = null } = {}) {
   if (!game.user?.isGM) return null;
   const bodies = realMembers(formation ?? {}).map((member) => ({ member, actor: getMemberActor(member) })).filter((b) => b.actor);
   if (!bodies.length) return null;
@@ -200,7 +202,7 @@ export async function runRestNight(formation, { weather = {}, ground = "", day =
     .filter((r) => r.armour.donRounds != null)
     .map((r) => loc("rest.donRounds", { name: r.name, rounds: r.armour.donRounds }))
     .join("; ");
-  await postToJudges({
+  const message = await postToTable({
     rolls,
     speaker: { alias: loc("rest.speaker") },
     content: renderRollCard({
@@ -210,6 +212,13 @@ export async function runRestNight(formation, { weather = {}, ground = "", day =
       footnote: footnote || undefined,
       labels: { total: loc("rest.colFatigue"), result: loc("rest.colNight") },
     }),
+  });
+  await addSighting(formation, {
+    kind: "weather",
+    summary: "rest",
+    data: { rows: results.map((r) => ({ name: r.name, restful: r.restful })) },
+    messageId: message?.id ?? null,
+    day: dayNo,
   });
   return results;
 }

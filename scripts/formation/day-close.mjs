@@ -42,6 +42,7 @@ export async function closeDay(formation) {
         ground: t0.ground,
         day: { kind: day.kind },
         heads: t0.camp.heads,
+        dayNo: entry.day,
       });
     } catch (err) {
       console.error(`${MODULE_ID} | the night's rest failed; the day still ends`, err);

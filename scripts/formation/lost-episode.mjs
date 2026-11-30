@@ -14,6 +14,7 @@ import { beginLost, walkBelieving, discoverLost, reanchorLost, endLost, lostOf, 
 import { placeShadow, clearShadows, shadowFor, TRUTH_MOVE_OPTION } from "./shadow.mjs";
 import { snapshotFog, restoreFog, paintFakeReveal, announceDiscovery, canFake } from "./lost-fog.mjs";
 import { storedPosition } from "./turn-engine.mjs";
+import { addSighting } from "./sightings.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
 
@@ -99,7 +100,8 @@ export async function walkAstrayPath(formation, steps = []) {
 /**
  * The throw succeeded: the party learns it is lost, and nothing else. The
  * faked ground closes on the episode's own scene, the observations go with
- * it, and the shadow stays exactly where it is — the episode turns aware.
+ * it, and the shadow stays exactly where it is — the episode turns aware. The
+ * party's feed gains a public line, dated at the believed hex.
  */
 export async function discoverEpisode(formation) {
   if (!game.user?.isGM) return null;
@@ -114,6 +116,7 @@ export async function discoverEpisode(formation) {
     record.travel = { ...cur, lost };
   });
   announceDiscovery({ days: summary?.days ?? null, fakedHexes: summary?.fakedHexes ?? 0 });
+  await addSighting(formation, { kind: "travel", summary: "lostRealised" });
   return { discovered: true, closed: revert?.faked?.length ?? 0 };
 }
 
@@ -148,7 +151,8 @@ async function moveToShadow(formation, scene) {
  * scene, since crediting paints its fog.
  *
  * With no episode open, a shadow an earlier ending left behind is still
- * retired, and the party still steps onto it when asked.
+ * retired, and the party still steps onto it when asked. A real re-anchor adds
+ * a public line to the party's feed, dated at the hex the party now stands in.
  */
 export async function reanchorEpisode(formation, { moveToTruth = true } = {}) {
   if (!game.user?.isGM) return null;
@@ -169,6 +173,7 @@ export async function reanchorEpisode(formation, { moveToTruth = true } = {}) {
       const cur = storedTravelOf(record);
       record.travel = { ...cur, lost };
     });
+    await addSighting(formation, { kind: "travel", summary: "lostFound" });
   }
   return { reanchored, committed: commit.length, moved, cleared };
 }

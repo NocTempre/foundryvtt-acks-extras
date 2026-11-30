@@ -12,7 +12,10 @@
  * beside a Begin button that opens the episode the same way, at the belief,
  * once the Judge is there (`beginFromCard`). A throw made while an episode is
  * open opens and closes nothing: a success offers "They realise they are
- * lost" (`discoverEpisode`), which stays the Judge's press.
+ * lost" (`discoverEpisode`), which stays the Judge's press. The feed keeps the
+ * throw as a Judge-only entry that links the card; the party's own entries for
+ * being lost are written where the episode turns aware or ends
+ * (`lost-episode.mjs`).
  */
 import { MODULE_ID } from "../lib/constants.mjs";
 import { makeLoc, gmIds, elementOf } from "../lib/util.mjs";
@@ -20,6 +23,7 @@ import { getFormation } from "./formation-model.mjs";
 import { recordNavigationThrow, rollLandNavigation, travelOf } from "./travel.mjs";
 import { beginEpisode } from "./lost-episode.mjs";
 import { confirmDiscovery } from "./lost-dialog.mjs";
+import { addSighting } from "./sightings.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
 
@@ -105,17 +109,18 @@ export async function postNavigationThrow(formation, { by = "step", begin = begi
   else if (result.failMax == null) rows.push(`<li>${loc("nav.noBand", { page: loc("nav.page") })}</li>`);
 
   let verdict;
+  let verdictKey;
   const notes = [];
   const buttons = [];
   if (phase === "aware") {
-    verdict = loc("nav.aware");
+    verdictKey = "aware";
   } else if (phase === "astray") {
-    verdict = loc(result.success ? "nav.astrayKept" : "nav.astrayLost");
+    verdictKey = result.success ? "astrayKept" : "astrayLost";
     if (result.success) buttons.push(cardButton("acks-extras-nav-realise", formation.id, "fa-solid fa-eye", loc("nav.realise")));
   } else if (result.success) {
-    verdict = loc("nav.kept");
+    verdictKey = "kept";
   } else {
-    verdict = loc("nav.lost");
+    verdictKey = "lost";
     if (opened) {
       notes.push(loc("nav.opened"));
     } else {
@@ -129,7 +134,8 @@ export async function postNavigationThrow(formation, { by = "step", begin = begi
 
   // No `type` and no `rolls`: `type` is a document SUBTYPE, and a numeric one
   // fails creation without throwing. The throw's total is already in the text.
-  await ChatMessage.create({
+  verdict = loc(`nav.${verdictKey}`);
+  const message = await ChatMessage.create({
     speaker: { alias: loc("nav.speaker") },
     whisper: gmIds(),
     content: `<div class="acks-extras-nav-card">`
@@ -139,6 +145,7 @@ export async function postNavigationThrow(formation, { by = "step", begin = begi
       + (buttons.length ? `<div class="acks-extras-nav-actions">${buttons.join("")}</div>` : "")
       + `</div>`,
   });
+  await addSighting(formation, { kind: "travel", summary: "nav", secret: true, messageId: message?.id ?? null, data: { verdict: verdictKey } });
 
   return { result, entry, opened, refused };
 }

@@ -4,7 +4,8 @@
  * formation, resolves a drawn creature against the world and the imported
  * library, and posts ONE Judge-whispered card showing every step's roll —
  * the door-helper idiom, a decomposed throw shown before anything is acted
- * on. Detection states are GUIDANCE for core's own Surprise Matrix, which
+ * on. The feed keeps two entries of it (`sightings.mjs`): one public line the same for a throw that met nothing and one whose creature was not seen, and a Judge-only
+ * entry that links this card. Detection states are GUIDANCE for core's own Surprise Matrix, which
  * opens at combat start and owns the matrix, the rolls and the evade
  * permission; reactions belong to the influence feature. This module only
  * asks the questions the chain answers.
@@ -55,6 +56,7 @@ import { getMemberActor, getPartyScene, patchFormation } from "./formation-model
 import { mountOf } from "../lib/mount.mjs";
 import { drawQuietly } from "../lib/roll-audience.mjs";
 import { journeyZones } from "./encounter-zone.mjs";
+import { addSighting } from "./sightings.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
 
@@ -198,10 +200,12 @@ function partyHeads(formation) {
  *
  * `nights` is the length, in nights, of the period a rest throw stands for
  * (the imported cadence cell's), so the card can say which night it falls on;
- * `rng` is a [0, 1) source for every die the throw rolls. Resolves the chain,
+ * `rng` is a [0, 1) source for every die the throw rolls; `day` is the day the
+ * feed files the throw under where that is not the open one (the day End day
+ * closed). Resolves the chain,
  * with the card's ChatMessage as `chain.message`.
  */
-export async function postEncounterThrow(formation, { activity = "travel", night = false, hex = null, nights = 0, rng = Math.random } = {}) {
+export async function postEncounterThrow(formation, { activity = "travel", night = false, hex = null, nights = 0, rng = Math.random, day = null } = {}) {
   const t = trueTravelOf(formation);
   const terrain = ENCOUNTER_TERRAINS[t.encounterTerrain] ? t.encounterTerrain : encounterTerrainFor(t.ground);
   const zones = journeyZones(formation);
@@ -215,7 +219,7 @@ export async function postEncounterThrow(formation, { activity = "travel", night
     rng,
   });
   const zoneDraw = chain.zoneDraw ? await drawZoneTable(zones) : null;
-  chain.message = await postEncounterCard(formation, chain, { terrain, activity, night, hex, travel: t, zones, zoneDraw, nights, rng });
+  chain.message = await postEncounterCard(formation, chain, { terrain, activity, night, hex, travel: t, zones, zoneDraw, nights, rng, day });
   return chain;
 }
 
@@ -323,10 +327,15 @@ async function drawZoneTable(zones) {
  * With a terrain and a thrown distance the card also says who saw whom
  * (`detection`, fed the very distance printed). The message carries the card's
  * facts in `flags[MODULE_ID].encounter`.
+ *
+ * A throw that answered (`missingThrow` false) writes the feed's public entry,
+ * identical whatever it met, and a throw with a result also writes the Judge-only
+ * entry that links the card (`sightings.mjs`). The entries carry no hex of this
+ * function's: the feed reads the believed one itself.
  * @returns the created ChatMessage
  */
 export async function postEncounterCard(formation, chain, {
-  terrain, activity, night, hex = null, travel, zones = null, zoneDraw = null, nights = 0, rng = Math.random,
+  terrain, activity, night, hex = null, travel, zones = null, zoneDraw = null, nights = 0, rng = Math.random, day = null,
 } = {}) {
   const outcomeKey = chain.outcome ?? chain.territory?.outcome ?? "none";
   const creature = chain.creature?.ok ? chain.creature : null;
@@ -439,7 +448,7 @@ export async function postEncounterCard(formation, chain, {
   );
   // What the card prints also rides the message as data, so anything reading
   // the chat log later does not parse the HTML to learn who saw whom.
-  return ChatMessage.create({
+  const message = await ChatMessage.create({
     speaker: { alias: loc("travel.enc.speaker") },
     whisper: gmIds(),
     content,
@@ -464,6 +473,30 @@ export async function postEncounterCard(formation, chain, {
       },
     },
   });
+  if (!missingThrow) {
+    const seen = await addSighting(formation, { kind: "encounter", summary: "encounter", data: { night: !!night }, day });
+    if (!isNone) {
+      await addSighting(formation, {
+        kind: "encounter",
+        summary: "encounterJudge",
+        secret: true,
+        messageId: message?.id ?? null,
+        day,
+        data: {
+          result: outcomeKey,
+          outcomeLabel: ENCOUNTER_OUTCOMES[outcomeKey]?.label ?? null,
+          creature: creature?.name ?? null,
+          distance: chain.distance?.ok ? chain.distance.feet : null,
+          start: view.start,
+          partySees: view.partySees,
+          night: !!night,
+          publicId: seen?.id ?? null,
+          resolved: null,
+        },
+      });
+    }
+  }
+  return message;
 }
 
 /**
@@ -531,12 +564,15 @@ export async function maybeHexThrow(formation, { night = false, hex = null, acti
  * earlier days, and the remainder is written back to `travel.trapsCarry`. A
  * stated "none" owes nothing and clears the carry. `rng` is the source the
  * throws' dice use. The cells are the territory's at the party's true
- * position (`trueTravelOf`).
+ * position (`trueTravelOf`). Each throw is filed in the feed under the day End
+ * day closed (`entry.day`).
  */
 export async function rollDayEncounters(formation, entry, { rng = Math.random } = {}) {
   if (!formation || !encountersOn()) return;
   const t = trueTravelOf(formation);
   if (t.mode !== "journey") return;
+  // These throws belong to the day that closed, which the record has already left.
+  const closedDay = Number.isFinite(Number(entry?.day)) ? Number(entry.day) : null;
   const zone = journeyZones(formation).fields;
   const periods = zone.journeyCadence === "periods";
   const dayThrows = periods ? zone.dayThrows : 0;
@@ -547,15 +583,15 @@ export async function rollDayEncounters(formation, entry, { rng = Math.random } 
   const cell = (activity) => freq?.[activity]?.[t.territory];
 
   if (dayThrows) {
-    for (let n = 0; n < dayThrows; n++) await postEncounterThrow(formation, { activity: travelled ? "travel" : "rest", rng });
+    for (let n = 0; n < dayThrows; n++) await postEncounterThrow(formation, { activity: travelled ? "travel" : "rest", rng, day: closedDay });
   } else if (freq) {
     for (const slot of entry?.activities ?? []) {
-      if (slot === "hunt" && cell("hunting")) await postEncounterThrow(formation, { activity: "hunt", rng });
-      if (slot === "search" && cell("searching")) await postEncounterThrow(formation, { activity: "search", rng });
+      if (slot === "hunt" && cell("hunting")) await postEncounterThrow(formation, { activity: "hunt", rng, day: closedDay });
+      if (slot === "search" && cell("searching")) await postEncounterThrow(formation, { activity: "search", rng, day: closedDay });
     }
     if (!travelled) {
       const day = cell("restingDay");
-      if (day?.kind === "perPeriod") await postEncounterThrow(formation, { activity: "rest", rng });
+      if (day?.kind === "perPeriod") await postEncounterThrow(formation, { activity: "rest", rng, day: closedDay });
     }
   }
 
@@ -566,7 +602,7 @@ export async function rollDayEncounters(formation, entry, { rng = Math.random } 
       const per = Math.max(1, Math.floor(Number(traps?.per) || 1));
       const owed = traps ? Math.floor((declared + t.trapsCarry) / per) : 0;
       const carry = traps ? declared + t.trapsCarry - owed * per : 0;
-      for (let n = 0; n < owed; n++) await postEncounterThrow(formation, { activity: "traps", rng });
+      for (let n = 0; n < owed; n++) await postEncounterThrow(formation, { activity: "traps", rng, day: closedDay });
       if (carry !== t.trapsCarry) {
         await patchFormation(formation.id, (record) => {
           record.travel = { ...storedTravelOf(record), trapsCarry: carry };
@@ -576,13 +612,13 @@ export async function rollDayEncounters(formation, entry, { rng = Math.random } 
   }
 
   if (nightThrows) {
-    for (let n = 0; n < nightThrows; n++) await postEncounterThrow(formation, { activity: "rest", night: true, rng });
+    for (let n = 0; n < nightThrows; n++) await postEncounterThrow(formation, { activity: "rest", night: true, rng, day: closedDay });
   } else if (freq) {
     const nightCell = cell("restingNight");
     if (nightCell?.kind === "perPeriod") {
       const nights = Number(nightCell.nights) || 0;
       const due = nights <= 1 || Math.floor(rng() * nights) === 0;
-      if (due) await postEncounterThrow(formation, { activity: "rest", night: true, nights, rng });
+      if (due) await postEncounterThrow(formation, { activity: "rest", night: true, nights, rng, day: closedDay });
     }
   }
 }

@@ -11,7 +11,9 @@
  * Whether there is anything to find is the hex's stock ([hex-stock-run.mjs](./hex-stock-run.mjs))
  * or the Judge's own word. A stock-fed hour credits the throws that beat the
  * target, marks a lone find, lists several for the Judge to pick from, and
- * tries a Land Surveying attempt when the order holds the proficiency.
+ * tries a Land Surveying attempt when the order holds the proficiency. The
+ * dice stay on the Judge's card; the table is told only that the hour found
+ * something or nothing.
  */
 import { makeLoc, gmIds, escape as esc } from "../lib/util.mjs";
 import { paintedTerrainAt } from "../battlemap/terrain-paint.mjs";
@@ -25,6 +27,8 @@ import { turnsPerHour } from "../lib/time-unit.mjs";
 import { conditionsOf } from "./weather.mjs";
 import { weatherEffects, throwPenalty } from "./weather-effects.mjs";
 import { postEncounterThrow } from "./encounter-card.mjs";
+import { announce } from "./announce.mjs";
+import { addSighting } from "./sightings.mjs";
 import { unfoundPoints } from "./hex-stock.mjs";
 import {
   creditSearchHere, hexStockView, markPointFound, readStock, surveyHex, trueHexOf,
@@ -180,6 +184,7 @@ export async function runSearchHour(formation, {
     choices: candidates.length > 1 ? candidates : [],
     sceneId: here?.scene?.id ?? "", hexKey: here?.key ?? "",
   });
+  await tellSearch(formation, found);
 
   // Land Surveying rides the hour when the order has the proficiency, the hex
   // is stocked and this order holds no reading of it yet.
@@ -200,6 +205,18 @@ export async function runSearchHour(formation, {
     present: thereIsOne,
   });
   return { ok: true, found, attempts, encounter, candidates, credited, survey };
+}
+
+/**
+ * What the table is told of the hour, in one line and one feed entry: that the
+ * party found something, or that it found nothing. A miss and empty ground read
+ * the same, and the line names no point (the Points section lists what was
+ * found). The throws, the target and the stock stay on the Judge's card.
+ */
+async function tellSearch(formation, found) {
+  const summary = found ? "searchFound" : "searchNone";
+  const message = await announce(formation, loc(`sighting.card.${summary}`));
+  await addSighting(formation, { kind: "search", summary, messageId: message?.id ?? null });
 }
 
 /**

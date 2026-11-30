@@ -33,6 +33,7 @@ import { surveyOutcome, surveySpec } from "./searching.mjs";
 import { conditionsOf } from "./weather.mjs";
 import { weatherEffects, throwPenalty } from "./weather-effects.mjs";
 import { announce } from "./announce.mjs";
+import { addSighting, closeSurveySighting } from "./sightings.mjs";
 import { placeTokenAt } from "./poi.mjs";
 import {
   creditSearch, falseCount, hexStockKey, markFound, recordAssessment, stockHex, stockSummary, unfoundPoints,
@@ -339,7 +340,7 @@ export function surveyorOf(formation) {
   return null;
 }
 
-/** A whispered Judge card: a heading, bullet lines, and trailing markup (already escaped). */
+/** A whispered Judge card: a heading, bullet lines, and trailing markup (already escaped). Resolves the message. */
 function whisperCard(lines, tail = "") {
   return ChatMessage.create({
     speaker: { alias: loc("hexStock.survey.speaker") },
@@ -415,19 +416,29 @@ export async function surveyHex(formation, { auto = false } = {}) {
     }
     await writeStock(here.scene, here.key, recordAssessment(record, formation.id, { told, trustworthy, at: worldNow() }));
   }
-  await whisperCard(lines, tail);
+  const message = await whisperCard(lines, tail);
+  await addSighting(formation, {
+    kind: "search",
+    summary: "survey",
+    secret: true,
+    messageId: message?.id ?? null,
+    data: { state: outcome.state, reveals: !!outcome.reveals, told },
+  });
   return { outcome: outcome.state, told, trustworthy };
 }
 
 /**
  * Tell the party what the surveyor reckons: one public line, the same shape
- * whether the count is true or false. Resolves true once posted, false when
- * the formation is gone.
+ * whether the count is true or false, and the feed's public entry for it. The
+ * Judge-only entry that held the count is marked told. Resolves true once
+ * posted, false when the formation is gone.
  */
 export async function tellParty(formationId, told) {
   const formation = getFormation(formationId);
   if (!formation) return false;
-  await announce(formation, loc("hexStock.survey.public", { count: Number(told) }));
+  const message = await announce(formation, loc("hexStock.survey.public", { count: Number(told) }));
+  await addSighting(formation, { kind: "search", summary: "surveyTold", data: { count: Number(told) }, messageId: message?.id ?? null });
+  await closeSurveySighting(formation, told);
   return true;
 }
 

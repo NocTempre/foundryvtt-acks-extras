@@ -10,7 +10,8 @@
  * The sky's toll is applied here too, after each body's meal and exposure walk:
  * the sun's burn, the heat's armour save, the cold's mark and the week's
  * disease (RR 277-279). The runs of consecutive days that disease counts live
- * on the formation record. Every outcome is told on one whispered card.
+ * on the formation record. Every outcome is told on one card to the whole table,
+ * and the feed keeps a line of it (`sightings.mjs`).
  *
  * Only the journey calls this; a dungeon delve keeps its own ration bookkeeping.
  */
@@ -30,6 +31,7 @@ import {
 import { shelterOf } from "./shelter.mjs";
 import { travelOf } from "./travel.mjs";
 import { headOf } from "./camp-head.mjs";
+import { addSighting } from "./sightings.mjs";
 import { conditionsOf } from "./weather.mjs";
 import { weatherEffects } from "./weather-effects.mjs";
 import { hasCapability } from "../lib/capabilities.mjs";
@@ -39,7 +41,7 @@ import { STONE, isWorn, sumWeight6, weight6Of } from "../lib/item-model.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { conditionStacksOf, setConditionStacks } from "../lib/status-effects.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
-import { postToJudges } from "../lib/roll-audience.mjs";
+import { postToTable } from "../lib/roll-audience.mjs";
 import { makeLoc, numOrNull } from "../lib/util.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
@@ -461,7 +463,7 @@ export async function runProvisionDay(formation) {
   const sections = tollSections(report);
   if (sections.length) {
     try {
-      await postToJudges({
+      const message = await postToTable({
         speaker: { alias: loc("toll.speaker") },
         content: renderRollCard({
           title: loc("toll.title"),
@@ -469,6 +471,12 @@ export async function runProvisionDay(formation) {
           sections,
           footnote: loc("toll.footnote"),
         }),
+      });
+      await addSighting(formation, {
+        kind: "weather",
+        summary: "toll",
+        data: { names: report.filter((r) => r.worsened).map((r) => r.name) },
+        messageId: message?.id ?? null,
       });
     } catch (err) {
       console.error(`${MODULE_ID} | the weather's toll could not be posted; the day still ends`, err);

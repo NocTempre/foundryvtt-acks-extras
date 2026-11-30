@@ -60,23 +60,13 @@ groups.
 
 ## 7. Sightings: the journey's results, kept (4g, with the measure override 4i)
 
-**What is an entry.** Every card the journey posts: an encounter throw (quiet or
-not), a search hour, a forage or hunt day, a rest, a hex survey, a hex entered,
-a navigation event (lost, found, re-anchored), the weather toll and the night.
-The tab keeps them so they are not lost in chat; the card stays the record and
-the entry points at it.
-
-**Store.** `travel.sightings`, capped like `travel.log`, newest first:
-`{ kind, when, hex, messageId, summary, visible }`. The encounter entry also
-carries `{ feet, partySees, monstersSee, creatureUuid, heads, outcome }`. Its
-flag is built: `flags["acks-extras"].encounter` on the card (`encounter-card.mjs`).
-
-**Who sees what.** An entry has the visibility its card had. A whispered card is
-a Judge-only entry with **Reveal to the party**, which posts the public version
-with "what was seen" as a line the Judge words (default: a neutral count).
-**Passed unseen** closes an encounter without a reveal. The Judge sets an
-encounter's outcome from tiles: evaded, parleyed, fought, passed unseen.
-Reactions stay with the influence tools.
+**The feed is stored** (`sightings.mjs`): `sightingsView` draws it per seat,
+`clearSightings`, `revealSighting` and `settleSighting` write it, and the tab
+below draws them. A Judge-only entry carries **Reveal to the party**, a dialog
+prefilled from its data only where the party sees the creature, with the
+Judge's own words. **Passed unseen** closes an encounter without a reveal. The
+Judge sets an encounter's outcome from tiles: evaded, parleyed, fought, passed
+unseen. Reactions stay with the influence tools.
 
 **The tab.** Filter chips by kind (all, encounters, hours spent, navigation,
 supplies). Each entry carries its glyph, day and hour, hex, the summary line,
@@ -134,10 +124,3 @@ Recorded when each lands; none is in effect yet.
   are superseded in part by the day boxes (section 8).
 - 2026-10-09, "A search reads the stock…": the two standing selects move into the
   search gesture (section 4).
-
-## 11. Open points the design does not settle
-
-- **Visibility of a feed entry.** It follows its card (public or whispered). If
-  every result should be public to the party, the reveal step goes and the cards'
-  whisper changes with it. One ruling, taken before the feed (section 7).
-- **The feed's retention**: per journey or per party, and how many entries.

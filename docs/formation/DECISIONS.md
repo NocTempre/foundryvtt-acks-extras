@@ -1117,7 +1117,7 @@ windows it joins, the owner answered with the option:
 
 The plan's reading of these words, "Read here as", is not a ruling.
 
-## 2026-11-29 — Rulings the party sheet plan held
+## 2026-11-29 — Rulings the party sheet plan held — SUPERSEDED IN PART 2026-11-29 (item 6, the feed's visibility)
 
 The owner's answers to the party sheet's first round, 2026-10-14, as given:
 
@@ -1195,7 +1195,7 @@ The owner, asked of `DECISIONS-through-v11.14.5.md` "replace with page reference
 
 **Cost.** Roster contract v7 (`changeStashedHp`, additive). A seat writing a stashed member needs a Judge connected. The player-seat guides and shots of the party sheet's figures rail are stale until retaken.
 
-## 2026-11-29 — A player calls the hour of searching and sees what the party found
+## 2026-11-29 — A player calls the hour of searching and sees what the party found — SUPERSEDED IN PART 2026-11-29 (a seat is told the same whether the hour found anything)
 
 The owner, 2026-11-29: "Build the entire ready to build queue", whose row reads "A player sees the points their party found in its hex, with travel-to and Search; an unfound name never enters a player's page".
 
@@ -1299,3 +1299,18 @@ The owner, 2026-11-29: "groups should be able to persist through different trave
 **Not built, and why.** The board's "front" word on a member row: the position words are the Train's (S7). The board's Add, More, Bring all and Leave all stand as drawn; an × on a left-out actor (take it out of its group) is added so a dead entry can be cleared.
 
 **Cost.** A member put in a group joins its end, and a move between groups the same: the press takes an index and the select sends none. A seat on a sheet it may not edit (party actor not its own, no member, no left-out actor) sees the controls disabled, as every neighbouring player control is.
+
+## 2026-11-29 — The Sightings feed is kept on the party actor, and what the book does not make secret is told to the table
+
+The owner, 2026-11-29: "Party sheet: Sightings yes, feed kept until cleared, unclear about night answers, groups should be able to persist through different travel modes cleanly." and "Build the entire ready to build queue." Example: Player A opens the Sightings tab three sessions later and still reads the forage day's result, until a seat clears it. The orchestrator chose, on open question E1, that an unseen encounter stays hidden from players until the Judge reveals it.
+
+**Ruled.**
+- **The store is a flag map on the party actor** (`flags["acks-extras"].sightings.<id>`, `sightings.mjs`), one key an entry, not a key of the formation record: `travelBase` fixes the travel keys and a whole write of `record.travel` would wipe a feed kept there, and the ledger is rewritten on every move. An entry stores a lang key and its data, so each seat draws it in its own language. It is not capped, since the owner said "kept until cleared"; a per-hex encounter throw grows it until somebody clears. Only the GM client that posts the card writes it, and a failed write never fails the card or the day.
+- **Told to the whole table, in the card each already used** (no longer whispered): the forage and hunt day, the night's rest, the weather toll, the city hop. The search hour's dice stay on the Judge's card and the table is told one line, that the party found something or nothing; a miss and empty ground read the same and no point is named (the Points section lists what was found).
+- **Kept for the Judge** (a `secret` entry, not drawn on a player's seat, though Foundry still sends the flag to every seat): the navigation throw, whose result a party that failed does not know (RR 275), and the Land Survey's throw, whose count the Judge tells the party (RR 275; `tellParty` writes the public entry and marks the Judge's told). The party's own lines for being lost are written where the episode turns aware and where it re-anchors.
+- **An encounter writes two entries.** Every throw that answered writes one public entry, "Encounter throw", with the night flag and nothing else, so a quiet throw and one whose creature was not seen read the same, and no chat card. A throw with a result also writes a Judge-only entry linking the Judge's card; Reveal posts the Judge's own words as one public line and updates the public entry (`revealSighting`), and Passed unseen closes it with nothing said. Two entries, so a Player's Clear all cannot leave a telltale remainder. The creature, the distance and who saw whom stay on the Judge's entry (RR 286-287 print what an unaware side knows).
+- **The hex is the believed one**, read from the record by the feed and never handed in: a throw reads the true position, and a public entry that did would tell a lost party it is lost. A seat shown unknown country is drawn no hex. A result of the day End day closes is filed under that day.
+
+**Supersedes in part** item 6 of "Rulings the party sheet plan held" (visibility follows the card; it was left open for this ruling) and the clause of "A player calls the hour of searching" that a seat is told the same whether the hour found anything (entry under 7 days old). New evidence: the owner's answer above, which neither knew. The whispered rest and toll cards of the archived insert-pages entry and the hop card are now public.
+
+**Not built.** The Sightings tab's rows, chips and count, Clear, the Reveal dialog and outcome tiles, and the measure override (the next slice). Whether a clear from a Player seat is a direct write on the party actor or goes by the party press relay is that slice's to settle.
