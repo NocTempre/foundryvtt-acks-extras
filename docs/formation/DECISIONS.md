@@ -1225,3 +1225,9 @@ The owner, 2026-11-29, asked "unclear about night answers", answered "the night'
 - **Unticking Rope fixed clears the hook**, so a hook never stands for a rope that is not fixed. Ticking it by hand leaves the hook as it was.
 
 **Strongest counter (low).** A chat line saying the hook holds would be simpler to read at the table. Low because the Judges' card and every seat's chip carry the same, and a line would tell a player nothing the chip does not, while a slip-band miss would have to be worded as holding in public and loose in private.
+
+## 2026-11-29 — The Skill audit's rulings follow Configure Settings; its Roll stays the Judge's
+
+Qualifies "A member-owner arranges, reads and fills the party's form (T-0792)" (2026-11-25, 4 days old), whose audit window drew the ruling toggle and Reset to every member-owner. **New evidence:** the rulings are one world setting (`abilityOverrides`), which core refuses to any seat without Configure Settings (`BaseSetting#canModify`), so on a default world both controls were dead buttons on a player's seat that returned silently.
+
+**Ruled.** `toggleAbility` and Reset ask `game.user.can("SETTINGS_MODIFY")` and are drawn only to such a seat; any other member-owner reads each ruling as text. Roll for the party is drawn to a Judge alone: it posts one card to the Judges, which is a Judge's secret.
