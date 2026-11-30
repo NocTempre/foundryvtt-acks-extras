@@ -23,7 +23,7 @@ const loc = (key, data) => (data ? game.i18n.format(`ACKS-HENCHMEN.group.${key}`
 const typeText = (type) => locOr(`ACKS-HENCHMEN.troop.${type}`, type);
 
 /** Whether the group, or a group it stands inside, is a mercenary company's card. */
-function inMercenaryCompany(group) {
+export function inMercenaryCompany(group) {
   const isOne = (g) => g?.system?.unit?.employerUuid && g.system.unit.category === "mercenary";
   return !!isOne(group) || groupAncestors(group).some((uuid) => isOne(fromUuidSync(uuid)));
 }

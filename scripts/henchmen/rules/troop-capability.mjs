@@ -12,6 +12,7 @@
  * not added carries `counted: false`.
  */
 import { officerTitle } from "./wages.mjs";
+import { manualOfArms, trainableTypes } from "./troops.mjs";
 
 /** The page that prints a mercenary officer's row. */
 export const OFFICER_CITE = "RR 171";
@@ -33,6 +34,33 @@ export function roleOfType(specialistType) {
   if (title) return { role: "officer", title };
   if (/^marshal/i.test(String(specialistType ?? ""))) return { role: "marshal" };
   return null;
+}
+
+/**
+ * The troop types a word of a marshal's row id stands for (RR 171): one shared
+ * vocabulary, asked of every marshal id alike. A bow marshal trains those who
+ * shoot or sling.
+ */
+const MARSHAL_WORDS = Object.freeze({
+  LightInfantry: ["lightInfantry"],
+  Bow: ["bowman", "longbowman", "crossbowman", "slinger"],
+  HeavyInf: ["heavyInfantry"],
+  LightCav: ["lightCavalry"],
+  HeavyCav: ["heavyCavalry"],
+  HorseArcher: ["horseArcher"],
+  Cataphract: ["cataphractCavalry"],
+});
+
+/**
+ * The troop types a hired marshal can train: what the words of the row id he
+ * was hired under stand for, no more.
+ * @param {string} specialistType
+ * @returns {string[]} empty for an id that names no marshal
+ */
+export function marshalKinds(specialistType) {
+  const id = String(specialistType ?? "");
+  if (!/^marshal/.test(id)) return [];
+  return Object.entries(MARSHAL_WORDS).flatMap(([word, types]) => (id.includes(word) ? types : []));
 }
 
 const whole = (v) => (Number.isInteger(v) ? v : null);
@@ -104,9 +132,10 @@ function characterCommand({ level, chaMod, modifiers, unvalued }, say) {
  * @param {object|null} [facts.row] the imported mercenary-officer row, for `officer`
  * @param {{label: string, value: number, situational?: boolean, condition?: string|null}[]} [facts.modifiers] the hirelings'-morale rows his powers carry, for `character`
  * @param {string[]} [facts.unvalued] the powers that name the modifier and carry no figure
- * @param {{rank: number}} [facts.train] his Manual of Arms rank, where one is read
+ * @param {{rank?: number, riding?: boolean, missile?: boolean, fixed?: string|null}} [facts.train] his Manual of Arms rank, whether he holds a mounted skill (Riding or Mounted Combat) and a missile fighting style or bow Weapon Focus, and, for a marshal, the type his first training fixed
+ * @param {string} [facts.specialistType] a marshal's market row, which names the types he can train
  * @param {(key: string) => string} [say] the label of a module-made part, by its key (`officerRow`, `charisma`, `manualOfArms`)
- * @returns {{command: {level: number|null, moraleBonus: number|null, parts: object[], leads?: false}|null, train: {types: string[], max: number|null, parts: object[]}}} a marshal's `command` carries `leads: false` (`leadsUnit`)
+ * @returns {{command: {level: number|null, moraleBonus: number|null, parts: object[], leads?: false}|null, train: {types: string[], open: string[], max: number|null, parts: object[]}}} a marshal's `command` carries `leads: false` (`leadsUnit`); `train.types` are the troop types he can train now, `open` the types a Judge may set him to train (a marshal's row names, whatever his first training fixed), `max` the troops one trainer holds in training at once (RR 114), null where unread
  */
 export function capabilityOf(facts = {}, say = (key) => key) {
   let command = null;
@@ -115,5 +144,15 @@ export function capabilityOf(facts = {}, say = (key) => key) {
   else if (facts.kind === "character") command = characterCommand({ level: facts.level ?? null, chaMod: facts.chaMod ?? null, modifiers: facts.modifiers, unvalued: facts.unvalued }, say);
   const rank = whole(facts.train?.rank);
   const parts = rank ? [{ label: say("manualOfArms"), value: rank, cite: TRAIN_CITE, counted: true }] : [];
-  return { command, train: { types: [], max: null, parts } };
+  let open = [];
+  let types = [];
+  if (facts.kind === "marshal") {
+    open = marshalKinds(facts.specialistType);
+    const fixed = facts.train?.fixed;
+    types = fixed && open.includes(fixed) ? [fixed] : open;
+  } else if (facts.kind === "officer" || facts.kind === "character") {
+    open = trainableTypes({ ranks: rank ?? 0, riding: facts.train?.riding === true, missile: facts.train?.missile === true }) ?? [];
+    types = open;
+  }
+  return { command, train: { types, open, max: types.length ? manualOfArms()?.capacity ?? null : null, parts } };
 }

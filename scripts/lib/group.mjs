@@ -38,6 +38,7 @@ import {
   noTokenSize,
   receiveStack,
   sizeFromEcology,
+  splitPlan,
   wornItems,
   wouldCycleGroup,
 } from "./group-logic.mjs";
@@ -458,6 +459,45 @@ export async function addStack(group, source, { count = 0, gen = null, fixedHp =
   if (stacks.length === 1) Object.assign(update, representativeMirror(source));
   await group.update(update);
   return stack.key;
+}
+
+/**
+ * Split `count` bodies off a stack into a new stack of the same group, written with
+ * the source's reduced count in one update, so no body is ever in both or in neither.
+ * Bodies with no record go first, then materialized records in ordinal order, each
+ * record moving whole with its delta and so its hit points and wounds (`splitPlan`);
+ * a deployed body and a fallen one stay. The new stack copies the source (template,
+ * gen, kit, service, morale, mount flag) with a fresh key, the moved records
+ * renumbered from 1 and its count and initial count set to `count`; `shape(made, from)`
+ * then edits the copy and the reduced source in place before the one write. A source left with no body and no
+ * record is dropped from the group.
+ *
+ * @param {Actor} group
+ * @param {string} stackKey the source stack
+ * @param {number} count how many bodies to move
+ * @param {(made: object, from: object) => void} [shape] edits the new stack's data and the source's before the write
+ * @returns {Promise<string|null>} the new stack's key, or null where the stack is gone or fewer than `count` of its bodies can move
+ */
+export async function splitStack(group, stackKey, count, shape = null) {
+  if (!isGroup(group)) return null;
+  const stacks = group.system.toObject().stacks;
+  const from = stacks.find((s) => s.key === stackKey);
+  const plan = from ? splitPlan(from, count) : null;
+  if (!plan) return null;
+  const made = foundry.utils.deepClone(from);
+  made.key = foundry.utils.randomID();
+  made.size = { ...from.size, current: count, initial: count, formula: "" };
+  made.roster = from.roster
+    .filter((m) => plan.records.includes(m.key))
+    .map((m, i) => ({ ...foundry.utils.deepClone(m), ordinal: i + 1 }));
+  from.roster = from.roster.filter((m) => !plan.records.includes(m.key));
+  from.size = { ...from.size, current: from.size.current - count, initial: Math.max(from.size.current - count, from.size.initial - count) };
+  if (typeof shape === "function") shape(made, from);
+  const at = stacks.indexOf(from);
+  stacks.splice(at + 1, 0, made);
+  if (from.size.current === 0 && !from.roster.length) stacks.splice(at, 1);
+  await group.update({ "system.stacks": stacks });
+  return made.key;
 }
 
 /**

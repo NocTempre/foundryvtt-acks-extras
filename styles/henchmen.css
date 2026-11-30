@@ -760,3 +760,26 @@
 .acks-henchmen-hire-group .hg-note[hidden] {
   display: none;
 }
+/* The training and inspection windows: a stepper beside the qualifying number, and the figures line under it. */
+.acks-henchmen-train .tr-stepper {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.acks-henchmen-train .tr-stepper input[type="number"] {
+  width: 3.5rem;
+  text-align: center;
+}
+.acks-henchmen-train .tr-step {
+  flex: 0 0 1.6rem;
+  width: 1.6rem;
+  padding: 0;
+  cursor: pointer;
+}
+.acks-henchmen-train .tr-of {
+  color: var(--acks-ink-soft);
+  font-size: var(--acks-fs-label);
+}
+.acks-henchmen-train .tr-note {
+  color: var(--acks-danger-ink);
+}

@@ -505,8 +505,7 @@ documented and read by nothing.
 - **Abstract-mode damage routing** (an attack on the undeployed stack →
   auto-casualty) → the data + `applyCasualties` primitive exist; hooking the
   system's damage application is a follow-up, live-tested.
-- **A split** of a stack into two, within a group or across → not built. A drag takes
-  the whole row, as the owner ruled, so nothing asks for one yet.
+- **A split** of a stack into two across groups → not built. `splitStack` splits one stack into two within its group; a drag still takes the whole row, as the owner ruled.
 - **The generator.** `encounter-generator` v1 (docs/lib/API.md) is the contract through
   which a provider will make a unit's stacks. Lib declares it, registers nothing and calls
   it nowhere yet; what it answers arrives as `addStack` (with `gen` and `fixedHp`) or

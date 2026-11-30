@@ -152,6 +152,8 @@ export default class HenchmanRecord extends foundry.abstract.DataModel {
         noSlot: new fields.BooleanField({ initial: false }),
         pendingCalamity: new fields.BooleanField({ initial: false }),
         irrefusableResult: str(),
+        // The troop type a hired marshal's first training fixed (`troopCapability` reads it); blank until one has.
+        trainsType: str(),
       }),
     };
   }

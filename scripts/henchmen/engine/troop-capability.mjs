@@ -30,7 +30,7 @@ import { collectEffectModifiers, unvaluedPowers } from "../effects.mjs";
 import * as adapter from "../acks-adapter.mjs";
 import { abilityRank } from "../../lib/capabilities.mjs";
 import { attributeModifier } from "../../lib/actor-read.mjs";
-import { ACTOR_TYPE } from "../../lib/vocab.mjs";
+import { ACTOR_TYPE, ITEM_TYPE } from "../../lib/vocab.mjs";
 import * as services from "../../lib/services.mjs";
 
 /** The Manual of Arms proficiency a trainer's rank is counted from (RR 114). */
@@ -61,8 +61,32 @@ function candidateFacts(candidate) {
   const role = roleOfType(candidate.specialistType);
   const cha = Number.isInteger(candidate.attributes?.cha) ? attributeModifier(candidate.attributes.cha) : null;
   if (role?.role === "officer") return { kind: "officer", row: officerRow(role.title), chaMod: cha };
-  if (role?.role === "marshal") return { kind: "marshal" };
+  if (role?.role === "marshal") return { kind: "marshal", specialistType: candidate.specialistType };
   return { kind: "none" };
+}
+
+/** The words that name a missile fighting style and a bow Weapon Focus, and the mounted skills (RR 114). */
+const MISSILE_STYLE = /missile/i;
+const BOW_FOCUS = /bow/i;
+const MOUNTED_SKILLS = ["Riding", "Mounted Combat"];
+
+/** An ability item's name with the picks recorded for it, as one string to read words from. */
+const abilityText = (item) => [item.name, ...(Array.isArray(item.flags?.[MODULE_ID]?.extras?.selections) ? item.flags[MODULE_ID].extras.selections : [])].join(" ");
+
+/**
+ * What an actor holds that opens troop types to train (RR 114): his Manual of Arms rank, a mounted
+ * skill, and a missile fighting style or a bow Weapon Focus.
+ */
+function trainFacts(actor) {
+  const abilities = [...(actor.items ?? [])].filter((i) => i.type === ITEM_TYPE.ability);
+  return {
+    rank: abilityRank(actor, MANUAL_OF_ARMS),
+    riding: MOUNTED_SKILLS.some((name) => abilityRank(actor, name) > 0),
+    missile: abilities.some((i) => {
+      const text = abilityText(i);
+      return MISSILE_STYLE.test(text) || (/weapon focus/i.test(text) && BOW_FOCUS.test(text));
+    }),
+  };
 }
 
 /** The facts `capabilityOf` reads, for an actor. */
@@ -71,13 +95,14 @@ function actorFacts(actor) {
   const record = actor.getFlag?.(MODULE_ID, FLAG_RECORD) ?? null;
   const role = roleOfType(record?.rolled?.specialistType);
   const level = adapter.getLevel(actor);
-  const train = { rank: abilityRank(actor, MANUAL_OF_ARMS) };
+  const train = trainFacts(actor);
   if (role?.role === "officer") {
     // His scores count only where a hire rolled them.
     const rolled = Number.isInteger(record?.rolled?.attributes?.cha);
     return { kind: "officer", row: officerRow(role.title), chaMod: rolled ? adapter.getChaMod(actor) : null, train };
   }
-  if (role?.role === "marshal") return { kind: "marshal", train };
+  // A marshal trains the type his first training fixed (`special.trainsType`), else any his row names.
+  if (role?.role === "marshal") return { kind: "marshal", specialistType: record.rolled.specialistType, train: { ...train, fixed: record?.special?.trainsType || null } };
   const modifiers = collectEffectModifiers(actor, "henchmanMorale").map(({ label, value, situational, condition }) => ({ label, value, situational: !!situational, condition }));
   return { kind: "character", level, chaMod: adapter.getChaMod(actor), modifiers, unvalued: unvaluedPowers(actor, "henchmanMorale"), train };
 }
@@ -86,8 +111,8 @@ function actorFacts(actor) {
  * What a character can do for a hired unit: the morale figure and command
  * level he brings as its officer, and what he can train.
  * @param {Actor|object|null} subject an actor, or a market candidate row
- * @returns {{command: {level: number|null, moraleBonus: number|null, parts: {label: string, value: number|null, cite: string, counted: boolean}[], leads?: false}|null, train: {types: string[], max: number|null, parts: {label: string, value: number|null, cite: string, counted: boolean}[]}}}
- *   `command` is null for a subject that cannot lead a unit (a monster, a market row that is neither officer nor marshal), and a marshal's carries `leads: false` (`leadsUnit` tests both); a null `level` or `moraleBonus` is a figure not read, never zero. `train.types` and `train.max` are filled from the imported Manual of Arms table by the training surface.
+ * @returns {{command: {level: number|null, moraleBonus: number|null, parts: {label: string, value: number|null, cite: string, counted: boolean}[], leads?: false}|null, train: {types: string[], open: string[], max: number|null, parts: {label: string, value: number|null, cite: string, counted: boolean}[]}}}
+ *   `command` is null for a subject that cannot lead a unit (a monster, a market row that is neither officer nor marshal), and a marshal's carries `leads: false` (`leadsUnit` tests both); a null `level` or `moraleBonus` is a figure not read, never zero. `train.types` are the troop types he can train now, `train.open` the types a Judge may set a marshal to, `train.max` the troops he can hold in training at once.
  */
 export function troopCapability(subject) {
   if (!subject) return capabilityOf({ kind: "none" }, say);

@@ -15,7 +15,7 @@ import { unitField } from "../fields.mjs";
 import { MODULE_ID } from "../constants.mjs";
 import { officerMoraleOf, moraleFromUnitsAbove } from "../org-host.mjs";
 import { attackThrowModifiersFor, damageModifiersFor } from "../patches/attack-throw.mjs";
-import { OFFICER_MORALE_RANGE, commandStatus, wouldCycleGroup } from "../group-logic.mjs";
+import { OFFICER_MORALE_RANGE, commandStatus, inspectionBonus, wouldCycleGroup } from "../group-logic.mjs";
 import { clampScore, moraleBounds } from "../score-bounds.mjs";
 import { ACTOR_TYPE } from "../vocab.mjs";
 
@@ -120,6 +120,13 @@ export default class GroupData extends foundry.abstract.TypeDataModel {
         // What a feature records of the bodies' service (a hired troop's `type`, its `veteran` flag and its `special` kind): stored here and never read by lib.
         // Empty is a stack no feature hired.
         service: new ObjectField(),
+        // A morale bonus this stack's bodies hold until world time `until` (an inspection by
+        // someone who can train them); `unitMoraleOf` adds it while it stands. Null figures are
+        // a stack never inspected.
+        inspected: new SchemaField({
+          until: new NumberField({ required: false, nullable: true, integer: true, initial: null }),
+          bonus: new NumberField({ required: false, nullable: true, integer: true, initial: null, min: -4, max: 4 }),
+        }),
         mounted: new foundry.data.fields.BooleanField({ initial: false }),
         baseMorale: new NumberField({ required: false, nullable: true, integer: true, initial: null, min: -4, max: 4 }),
         /** The sparse roster: one entry per body that has diverged. See docs/lib/GROUPS.md, "The laziness invariant". */
@@ -363,10 +370,13 @@ export default class GroupData extends foundry.abstract.TypeDataModel {
   }
 
   /** One stack's effective morale: its troop-type base + the shared leader
-   *  modifiers (employer + officer), held to the same range (RR 166). A base
-   *  not imported at hire is null and counts as nothing. */
+   *  modifiers (employer + officer) + the bonus of its inspection while it
+   *  stands (read against the world clock; no clock, no bonus), held to the
+   *  same range (RR 166). A base not imported at hire is null and counts as
+   *  nothing. */
   unitMoraleOf(stack) {
-    return clampScore((stack?.baseMorale ?? 0) + this.commandMorale, moraleBounds(ACTOR_TYPE.character));
+    const inspected = inspectionBonus(stack?.inspected, globalThis.game?.time?.worldTime);
+    return clampScore((stack?.baseMorale ?? 0) + this.commandMorale + inspected, moraleBounds(ACTOR_TYPE.character));
   }
 
   /* --- RR 169 command capacity (skirmish "personally led") --- */

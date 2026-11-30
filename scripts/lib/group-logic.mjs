@@ -310,6 +310,43 @@ export function nextOrdinal(stack) {
 export const byOrdinal = (a, b) => (a.ordinal ?? 0) - (b.ordinal ?? 0);
 
 /**
+ * Which bodies of a stack a split of `count` of them takes: the bodies with no
+ * record first (they carry nothing to move), then the materialized records in
+ * ordinal order. A deployed body has a token and a fallen one stays in the report,
+ * so neither moves. Null where `count` is not a whole number of at least one or
+ * the stack holds fewer bodies that can move.
+ * @param {object} stack a stack (`size.current`, `roster`)
+ * @param {number} count
+ * @returns {{pristine: number, records: string[]}|null} the count of recordless bodies and the keys of the records that go with them
+ */
+export function splitPlan(stack, count) {
+  const n = Number(count);
+  if (!Number.isInteger(n) || n < 1) return null;
+  const living = (stack?.roster ?? []).filter((m) => m.state === "materialized" || m.state === "deployed");
+  const pristine = Math.max(0, (stack?.size?.current ?? 0) - living.length);
+  const movable = living.filter((m) => m.state === "materialized").sort(byOrdinal);
+  if (n > pristine + movable.length) return null;
+  const records = movable.slice(0, Math.max(0, n - pristine)).map((m) => m.key);
+  return { pristine: n - records.length, records };
+}
+
+/**
+ * The morale a stack's inspection adds at world time `now`: its `inspected.bonus`
+ * while `now` is before `inspected.until`, else 0. A stack never inspected, a
+ * figure that is not a number and a clock that is not there add nothing.
+ * @param {{until?: number|null, bonus?: number|null}|null|undefined} inspected
+ * @param {number|null|undefined} now world time in seconds
+ * @returns {number}
+ */
+export function inspectionBonus(inspected, now) {
+  if (inspected?.until == null || inspected?.bonus == null || now == null) return 0;
+  const until = Number(inspected.until);
+  const bonus = Number(inspected.bonus);
+  const at = Number(now);
+  return Number.isFinite(until) && Number.isFinite(bonus) && Number.isFinite(at) && at < until ? bonus : 0;
+}
+
+/**
  * A member's display name: its own name, else the stack's template label +
  * ordinal ("Swordsman #7").
  * @param {object} stack - a stack with `.template.label`

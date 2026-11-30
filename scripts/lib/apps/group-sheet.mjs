@@ -98,6 +98,7 @@ export class GroupSheet extends PicksMixin(HandlebarsApplicationMixin(foundry.ap
       rollEncounter: GroupSheet.#onRollEncounter,
       kitsOpen: GroupSheet.#onKitsOpen,
       kitBody: GroupSheet.#onKitBody,
+      inspectUnit: GroupSheet.#onInspectUnit,
       ...ORG_ACTIONS,
       joinFaction: GroupSheet.#onJoinFaction,
       makeFaction: GroupSheet.#onMakeFaction,
@@ -182,6 +183,8 @@ export class GroupSheet extends PicksMixin(HandlebarsApplicationMixin(foundry.ap
     context.officerFiguresTip = officerFiguresTipOf(this.actor, docOf(sys.unit?.officerUuid)) || game.i18n.localize("ACKS-LIB.org.officer.figuresCite");
     // What the feature that hires units says of who leads this one's bodies; blank where the unit is hired by nobody or no feature answers.
     context.unitCommand = this.isEditable ? (services.get("unit-command")?.of(this.actor) ?? null) : null;
+    // The Inspect press of the feature that trains units: a label and a tooltip, or none where no feature answers or this unit has nothing to inspect.
+    context.unitInspect = this.isEditable ? (services.get("unit-inspect")?.of(this.actor) ?? null) : null;
     context.purse = {
       shown: !context.isMonsterBand || coin.length > 0,
       rows: coin.map((row) => ({ id: row.id, name: row.name, img: row.img, count: coinCount(row), gp: gold([row]) })),
@@ -508,6 +511,11 @@ export class GroupSheet extends PicksMixin(HandlebarsApplicationMixin(foundry.ap
   /** The strip's Kits…: the kit feature opens its window onto the whole group. */
   static async #onKitsOpen() {
     await services.get("group-kits")?.open?.(this.actor, { scope: "group" });
+  }
+
+  /** The Unit section's Inspect: the feature that trains units asks who inspects and writes what the inspection gives. */
+  static async #onInspectUnit() {
+    await services.get("unit-inspect")?.press?.(this.actor);
   }
 
   /** A body's Kit: the same window, onto that body of its stack. */

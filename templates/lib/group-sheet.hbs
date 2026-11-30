@@ -315,6 +315,12 @@
           </label>
         {{/unless}}
       </div>
+      {{!-- A hired unit's Inspect, from the feature that trains units: one press, answered by a label and a tooltip. --}}
+      {{#if unitInspect}}
+        <div class="unit-inspect">
+          <button type="button" data-action="inspectUnit" data-tooltip-text="{{unitInspect.tip}}"><i class="fa-solid fa-magnifying-glass"></i> {{unitInspect.label}}</button>
+        </div>
+      {{/if}}
       {{!-- A hired unit's leaders and the bodies each leads, from the feature that hires units. --}}
       {{#if unitCommand}}
         <div class="unit-command">

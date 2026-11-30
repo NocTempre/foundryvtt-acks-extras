@@ -48,7 +48,7 @@ const acksGroups = () => globalThis.acksExtras?.lib?.groups ?? null;
 const NAME_MAX = 80;
 
 /** Mounted troop types, which weigh more toward the RR 169 command capacity. */
-const MOUNTED_TYPES = new Set([
+export const MOUNTED_TYPES = new Set([
   "lightCavalry", "mountedCrossbowman", "horseArcher", "mediumCavalry", "heavyCavalry",
   "cataphractCavalry", "camelArcher", "camelLancer", "warElephant", "beastRider",
 ]);
@@ -97,8 +97,11 @@ async function createTroopPrototype(candidate, employer, row) {
  * Give a hired stack its row's loadout A (the bundle the rules-tables import minted for that stored row) as a
  * drawn kit. With no bundle, no import or an item missing the stack stays as bare as it was: nothing is thrown
  * and no stand-in is made.
+ * @param {Actor} group
+ * @param {string} stackKey
+ * @param {object|null} row the stack's troop row (`troopRow`); a stack with no row stays bare
  */
-async function dressStack(group, stackKey, row) {
+export async function dressStack(group, stackKey, row) {
   if (!row?.key) return;
   try {
     const bundle = await byCookbookIdAsync("Item", troopKitRef(row.key));
@@ -201,7 +204,7 @@ export function officerChoices(employer, candidates) {
 }
 
 /** The group a card's wage is billed under: the card or its nearest ancestor that has an employer of its own, null where none does. */
-function billedRootOf(card) {
+export function billedRootOf(card) {
   const byUuid = new Map(worldGroups().map((g) => [g.uuid, g]));
   const seen = new Set();
   for (let at = card; at && !seen.has(at.uuid); at = byUuid.get(at.system?.unit?.parentGroupUuid)) {

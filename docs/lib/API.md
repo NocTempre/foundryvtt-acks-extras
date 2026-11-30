@@ -1,4 +1,4 @@
-# lib API (apiVersion 109)
+# lib API (apiVersion 110)
 
 `lib` is the module's shared-primitives subsystem, `scripts/lib/`. It is what
 every other feature is allowed to depend on, and the one place overrides of core
@@ -30,7 +30,7 @@ else in the repo.**
 
 ```
 acksExtras.lib = {
-  apiVersion: 109,
+  apiVersion: 110,
   // --- primitives ---
   vocab,               // lib/vocab.mjs — enums + resolvers (Foundry-free)
   fields,              // lib/fields.mjs — DataModel field-builders (Foundry-only); 17 adds `occupantField`, the roster row a place and a faction share
@@ -91,6 +91,7 @@ acksExtras.lib = {
   // 106: the `org-roll` service contract is gone (the Group generator window reads the monsters feature directly); the organisation chart's tools carry one `generate` (below, "Contract `group-generator` v2"); tables.resultText(table, key), the words a table prints for one result (below, "A result's words"); groups.canRecall
   // 108: the `troop-capability` service contract (below, "Contract `troop-capability` v1"); `org.employerOf(group)`; `groupLogic.officerUnitFields`; `org.editRow`'s officer change carries `level` (below, "apiVersion 108")
   // 109: the `unit-command` service contract (below, "Contract `unit-command` v1"); a stack's `service` object; `groupLogic.commandByLeader`
+  // 110: `groups.splitStack`; a stack's `inspected {until, bonus}` read by `unitMoraleOf`; the `unit-inspect` service contract (below, "Contract `unit-inspect` v1"); `groupLogic.splitPlan`, `inspectionBonus`
 }
 ```
 
@@ -589,6 +590,10 @@ chart and the group sheet. `of(subject)` answers `{command, train}` for an actor
 counted}`. Lib reads `command` only: a chart's drop of an actor writes its two figures through `officerChangeOf(uuid,
 command)`, and the same function serves a group hire. No provider means the drop writes null figures and the group's
 officer tooltip carries the page reference alone.
+
+### Contract `unit-inspect` v1
+
+Provider: henchmen (`scripts/henchmen/engine/training.mjs`, registered when the file loads). Consumer: the group sheet's Unit section. `of(group)` answers `{label, tip}` for a hired unit the seat may inspect, else null; the sheet draws one button with them and calls `press(group)`. No provider means no Inspect button.
 
 ### Contract `unit-command` v1
 
@@ -2553,3 +2558,4 @@ Rows on the lib api from `apiVersion` 76.
 - apiVersion 107, Start chart: `org.startChart(host)` makes a plain group's stacks the rows of a chart it hosts and answers `{ok, reason?, step}`; `org.undoStart(host, step)` takes it back and answers `{ok, kept}`; `planStartChart`, `planUndoStart` and `startChartOffered` are the pure halves. `groups.moveStack(from, to, stackKey, {merge = true})`: `merge: false` stands the stack as a row of its own.
 - apiVersion 108, officers: `org.editRow`'s `officer` change carries `level` (a whole number is written as the group's `unit.officerLevel`; null, and every Clear, write the level of `org.employerOf(group)`, zero where none; absent leaves it) and `planEdit` takes `employerLevel`; `groupLogic.officerUnitFields(command, fallbackLevel)` is the one writer of a group's officer figures; `officerChangeOf(uuid, command)` and `officerFiguresTip` are `org-chart-ui-logic`'s; `org.employerOf(group)` names the actor that leads a group with no officer.
 - apiVersion 109, bodies and command across cards: a stack holds a `service` object (lib never reads it); `groupLogic.commandByLeader(cards, {employerLevel})` counts each card's bodies to its own officer, else the nearest card above's, else the employer, and answers `[{leader, level, infantry, cavalry}]`.
+- apiVersion 110, training: `groups.splitStack(group, stackKey, count, shape?)` moves `count` bodies (recordless first, then materialized records with their deltas; never a deployed or fallen one) to a new stack in one update, `shape(made, from)` editing the copy and the source before the one write, and drops a source left empty. A stack holds `inspected {until, bonus}`: `unitMoraleOf` adds the bonus while the world clock is before `until`.

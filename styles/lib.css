@@ -393,6 +393,10 @@
   gap: 0.3rem 0.6rem;
   margin-top: 0.35rem;
 }
+/* A hired unit's Inspect press sits above its Command lines. */
+.acks-lib-group-sheet .unit-inspect {
+  margin-bottom: 0.3rem;
+}
 /* A hired unit's command: the label, then one line per leader; a line over its limit takes the danger ink. */
 .acks-lib-group-sheet .unit-command {
   display: flex;
