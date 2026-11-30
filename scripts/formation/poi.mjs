@@ -16,7 +16,7 @@
  */
 import { MODULE_ID } from "./constants.mjs";
 import { turnSeconds } from "../lib/time-unit.mjs";
-import { elementOf, escape as esc, makeLoc, isPrimaryGM } from "../lib/util.mjs";
+import { elementOf, escape as esc, makeLoc, gmIds, isPrimaryGM } from "../lib/util.mjs";
 import { getDoc, hasDoc } from "../lib/tables.mjs";
 import { tokenCentre, tokenCorner } from "../lib/token-centre.mjs";
 import { getFormation, patchFormation } from "./formation-model.mjs";
@@ -356,7 +356,7 @@ export async function pickAndTravel(formationId) {
   const refused = hopRefusal(result);
   if (refused === "quiet") return result;
   if (refused) ui.notifications.warn(loc(`settlement.poi.refused.${refused}`));
-  else await announceHop(result, getFormation(formationId));
+  else await announceHop(result, getFormation(formationId), tokenId);
   return result;
 }
 
@@ -376,19 +376,27 @@ export function hopRefusal(result) {
   return result?.relation === "far" || result?.relation === "outside" ? result.relation : "noTarget";
 }
 
-/** Tell the table the line for a hop that was made, and keep it in the feed; the place's name is escaped, since it is a world name. */
-export async function announceHop(result, formation) {
+/**
+ * Tell the table the line for a hop that was made, and keep it in the feed; the
+ * place's name is escaped, since it is a world name. A hop to a place the Judge
+ * has hidden (`tokenId`'s token on the party's scene) is whispered to the
+ * Judges and kept as a Judge-only entry, so its name reaches no player.
+ */
+export async function announceHop(result, formation, tokenId = null) {
+  const hidden = !!(tokenId && formation && partyPoint(formation)?.scene.tokens.get(tokenId)?.hidden);
   const line = loc(result.turns > 0 ? "settlement.poi.arrived" : "settlement.poi.arrivedFree", {
     place: esc(result.place), turns: result.turns, relation: loc(`settlement.poi.relation.${result.relation}`),
   });
   const message = await ChatMessage.create({
     speaker: { alias: loc("settlement.card.speaker") },
+    whisper: hidden ? gmIds() : [],
     content: `<div class="acks-extras-settlement-card"><ul><li>${line}</li></ul></div>`,
   });
   if (formation) {
     await addSighting(formation, {
       kind: "travel",
       summary: "hop",
+      secret: hidden,
       data: { place: result.place, turns: result.turns, relation: result.relation },
       messageId: message?.id ?? null,
     });

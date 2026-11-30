@@ -412,7 +412,7 @@ hunger, thirst and exposure one step, writes the
 miles and hours
 actually walked into the log, and moves the calendar to the next dawn. It owes
 an encounter throw for each batch of traps managed and carries the odd traps to
-tomorrow. Two whispered cards follow on a day that has them. **The weather's
+tomorrow. Two cards, posted to everyone in chat, follow on a day that has them. **The weather's
 toll** carries the sun's burn, the heat's save for a body in heavy armour, the
 frostbite save for a hypothermic one and the sickness throw when a run of bad
 days comes due; a body that fails is marked Frostbitten or Diseased, and what

@@ -356,7 +356,7 @@ export const PARTY_PRESSES = Object.freeze({
       const result = await travelToPlace(formation.id, tokenId);
       const refused = hopRefusal(result);
       if (refused) return { ok: false, refused };
-      await announceHop(result, formation);
+      await announceHop(result, formation, tokenId);
       return { ok: true, said: loc("request.hop", { place: esc(result.place) }) };
     },
   }),
