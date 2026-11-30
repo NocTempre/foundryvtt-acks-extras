@@ -404,7 +404,8 @@
             {{/if}}
           {{else}}
             {{#if refName}}<a class="acks-extras-classes-refname" data-action="refOpen" data-ref="{{ref}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.refOpen"}}">{{refName}}</a>
-            {{else if ref}}<span class="acks-extras-classes-refname acks-extras-classes-refname--unresolved" data-tooltip="{{localize "ACKS-CLASSES.sheet.unresolvedRef"}}"><i class="fa-solid fa-triangle-exclamation" inert></i> {{#if name}}{{name}}{{else}}{{ref}}{{/if}}</span>{{/if}}
+            {{else if ref}}<span class="acks-extras-classes-refname acks-extras-classes-refname--unresolved" data-tooltip="{{localize "ACKS-CLASSES.sheet.unresolvedRef"}}"><i class="fa-solid fa-triangle-exclamation" inert></i> {{#if name}}{{name}}{{else}}{{ref}}{{/if}}</span>
+            {{else if name}}<span class="acks-extras-classes-refname" data-tooltip="{{localize "ACKS-CLASSES.sheet.nameOnlyAward"}}">{{name}}</span>{{/if}}
             <input class="acks-extras-classes-ref" name="system.awards.{{index}}.ref" type="text" value="{{ref}}" placeholder="{{localize "ACKS-CLASSES.sheet.dropHint"}}" aria-label="{{localize "ACKS-CLASSES.sheet.refField"}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.refField"}}" />
             <input name="system.awards.{{index}}.name" type="hidden" value="{{name}}" />
           {{/if}}

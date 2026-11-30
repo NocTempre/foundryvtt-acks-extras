@@ -144,6 +144,7 @@
   "ACKS-CLASSES.sheet.unresolvedHint": "Names the import could not match to any ability. Drop the right ability onto the list above and remove the name here.",
   "ACKS-CLASSES.sheet.keyHint": "The id other documents use to find this class and its ladders. Leave it blank and the ladders are published to nothing.",
   "ACKS-CLASSES.sheet.keyMissing": "This class has ladders but no Key, so no ability or tradition can read them. Set a Key in the header.",
+  "ACKS-CLASSES.sheet.nameOnlyAward": "Printed by the class and linked to no ability, so nothing is granted. Drop the ability here to grant it.",
   "ACKS-CLASSES.sheet.siblingAcks1": "ACKS I version",
   "ACKS-CLASSES.sheet.siblingAcks2": "ACKS II version",
   "ACKS-CLASSES.sheet.ladderKeyHint": "A ladder is read by its key. The keys damageBonus, meleeDamageBonus, missileDamageBonus and electedDamageBonus are applied as the damage bonus; any other key is read by abilities, skills and casting traditions that name it.",
