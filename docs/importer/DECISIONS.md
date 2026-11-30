@@ -3649,3 +3649,13 @@ wearer's extraordinary mark and a power's natural attack (equipment DECISIONS 20
 
 **Cost.** A repair rewrites no embedded document, so an item already in a world takes its effect only
 when deleted and imported again (importer ROADMAP). Judge tools stay the item sheet's Add effect.
+
+## 2026-11-29 — Apply stats and the shelf's Remove follow ownership
+
+Qualifies "The Books tab shows a staged book's saved text, and a GM can read it again" (2026-11-19, 10 days old): its clause that Remove is the Judge's. **Basis:** the owner's 2026-11-25 selection and the 2026-11-26 standing rule ([../DECISIONS.md](../DECISIONS.md), "Tools follow Foundry's permissions"), which that entry did not know. "A book's text belongs to the world" (2026-11-29) gives Remove no role, so the two do not conflict.
+
+**Ruled.** `applyStats()` refills the monsters in its targets that the seat owns (`actor.isOwner`; a Judge owns every one) and answers one notice naming the rest, `applyStatsNotOwned`; a refill writes the actor and its embedded items and nothing else. The shelf row draws Remove to the seat that owns the row's journal, and `shelfPut(bookId, null)` deletes the book's journals that the seat owns; Read stays a GM's. A seat that is not a Judge's, owning one of two selected monsters, refills one and is told the other was left. Art made for a monster is uploaded only by a seat with `FILES_UPLOAD` (a file already on the server is reused by any seat), and a seat without it is told once per actor.
+
+**Rejected.** Opening the stage-a-PDF press to a seat with Upload Files and Create Journal Entries, which the design guessed enough: the press also browses the shelf directory (Browse Files), creates the directory when it is absent (core's server takes that from an Assistant or a Judge only), and files the journal in a folder it makes when none stands (a Folder's create is a role, not a grantable permission). Staging stays a Judge's, drawn by `isGM`.
+
+**Cost.** On a default world no Player owns a shelf journal (a form's creator owns the form's), so Remove appears to a Player only for a book a Judge granted. A Player owning a monster must also hold a PDF open on their own seat for the refill to find a book.

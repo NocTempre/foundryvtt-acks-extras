@@ -158,7 +158,7 @@ installImportManager({
   });
 }
 
-/* --- a seat that is not a GM sees the Books and Tools tabs--------------------------------- */
+/* --- a seat that is not a GM sees the Books and Tools tabs -------------------------------- */
 {
   game.user.isGM = false;
   reads.rebuild = 0;
@@ -176,12 +176,14 @@ installImportManager({
   await app.constructor.DEFAULT_OPTIONS.actions.importAll.call(app);
   ok("importing from a player's window warns and runs nothing", notices.length === before + 1 && notices.at(-1)[0] === "warn" && notices.at(-1)[1] === "acks-extras | ACKS-IMPORTER.manager.gmOnly", JSON.stringify(notices.at(-1)));
 
-  // Opening it is open to every seat, on a tab the seat has.
-  const opened = openImportManager({ tab: "tools", firstRun: true });
+  // Opening it is open to every seat: on Books, or on Tools when asked, and never on a Judge's tab.
+  const opened = openImportManager({ tab: "rebuild", firstRun: true });
   await new Promise((r) => setTimeout(r, 0));
-  ok("a player may open the manager on Tools", opened.tab?.[0] === "tools" && opened.tab?.[1] === "primary", JSON.stringify(opened.tab));
+  ok("a player asking for a Judge's tab is put on Books", opened.tab?.[0] === "books" && opened.tab?.[1] === "primary", JSON.stringify(opened.tab));
   ok("the walkthrough request reaches the panel", built.at(-1).firstRun === true, JSON.stringify(built.at(-1)));
-  ok("and a second open raises the same window", openImportManager() === opened);
+  ok("and a second open raises the same window", openImportManager({ tab: "tools" }) === opened);
+  await new Promise((r) => setTimeout(r, 0));
+  ok("a player asking for Tools is on Tools", opened.tab?.[0] === "tools" && opened.tab?.[1] === "primary", JSON.stringify(opened.tab));
   game.user.isGM = true;
 }
 

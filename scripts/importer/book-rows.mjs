@@ -106,13 +106,14 @@ function drawing({ status, isGM, fileName, textOnly, L }) {
  * @param {string|null} o.journalId the shelf journal this seat can open, or null
  * @param {object} o.status a `textState` result
  * @param {boolean} o.isGM
+ * @param {boolean} [o.owns] this seat owns the row's journal, which is what draws it Remove
  * @param {boolean} [o.textOnly] the book's journal holds saved text and no PDF page
  * @param {function(string, object=): string} o.L
  */
-export function shelfRowView({ bookId, label, fileName, shared, journalId, status, isGM, textOnly = false, L }) {
+export function shelfRowView({ bookId, label, fileName, shared, journalId, status, isGM, owns = false, textOnly = false, L }) {
   const draw = shared ? drawing({ status, isGM, fileName, textOnly, L }) : null;
   const reading = isGM && !!status.reading;
-  const acts = rowActions({ state: isGM ? (textOnly ? status.base : status.state) : null, reading, isGM });
+  const acts = rowActions({ state: isGM ? (textOnly ? status.base : status.state) : null, reading: !!status.reading, isGM, owns });
   const refused = draw?.kind === "refused";
   const read = acts.read
     ? {

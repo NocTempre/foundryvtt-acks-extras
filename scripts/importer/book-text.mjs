@@ -84,16 +84,19 @@ export const refusalKind = (refusal) => (refusal ? (refusal.kind ?? (refusal.wro
  * Reading is a GM's act; a player sees the state and no control. "Read now"
  * answers a book with no saved text, "Read again" a book that has some,
  * current or stale. A refused book offers Remove and nothing else, since there
- * is no file to read. While a read runs both are disabled.
+ * is no file to read. While a read runs both are disabled. Remove follows the
+ * journal's ownership, which Foundry tests for the delete: a seat that owns the
+ * row's journal is offered it with no Read.
  *
  * @param {object} o
  * @param {string|null} o.state one of `TEXT_STATES`, or null for a book with no saved text to speak of
  * @param {boolean} o.reading a read is running for this book
  * @param {boolean} o.isGM
+ * @param {boolean} [o.owns] this seat owns the row's journal
  * @returns {{read: "now"|"again"|null, readDisabled: boolean, remove: boolean, removeDisabled: boolean}}
  */
-export function rowActions({ state, reading, isGM }) {
-  if (!isGM) return { read: null, readDisabled: false, remove: false, removeDisabled: false };
+export function rowActions({ state, reading, isGM, owns = false }) {
+  if (!isGM) return { read: null, readDisabled: false, remove: !!owns, removeDisabled: !!owns && !!reading };
   const read =
     state === TEXT_STATES.NONE ? "now" : state === TEXT_STATES.PREPARED || state === TEXT_STATES.STALE ? "again" : null;
   return { read, readDisabled: !!read && !!reading, remove: true, removeDisabled: !!reading };

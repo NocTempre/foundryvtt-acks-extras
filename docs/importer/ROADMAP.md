@@ -952,16 +952,6 @@ The owner deferred this on 2026-11-19: "Defer, the MM imports already partially 
 - **The identify target.** It is printed in the Revised Rulebook's proficiency entries (and RR ch. 4, Metamphora, is not read either), not on the MM pages, and is not imported.
 - **The procedure.** Who may harvest what, time, storage gates and identifying are scene-search's S7b and the formation turn plan. `lib/harvest.mjs` is not on the `lib` namespace, since nothing reads it yet.
 
-## Importer tools on a seat that is not the Judge's
-
-- **Refilling stats for a monster the seat owns.** `applyStats()` (API and macro, no window) refuses every
-  seat that is not a Judge's, the owner of the monster included (a summon's caster). Proposed: refill the
-  targets the seat owns and name the ones skipped, a notice that needs a design board. 1 role read.
-- **The Books tab's Remove.** Settings tab → Game Settings → ACKS II — Extras → Manage imports → Books tab →
-  Remove is the Judge's (DECISIONS 2026-11-19, "The Books tab shows a staged book's saved text…"). The owner
-  selected reversing it on 2026-11-25 ([../DECISIONS.md](../DECISIONS.md), 2026-11-26). No player owns a
-  shelf journal, so ownership changes nothing on a default world. 7 role reads.
-
 ## Adventure maps taken out on demand: what is not built
 
 - **Zones across closed books.** A zone on another book's map reaches a shelved

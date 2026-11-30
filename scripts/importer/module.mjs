@@ -32,7 +32,7 @@
  *   connectBook()    the same tab (kept: already-imported macros call it)
  *   reconnectBooks() retry the silent reopen, then the same tab
  *   browseAndLoad()  GM: pick a page, choose headings, load actors/items
- *   applyStats()     fill monster actors from the connected book
+ *   applyStats()     fill the monster actors this seat owns from the connected book
  *   forgetBooks()    drop this computer's remembered locations, bridged bytes and open
  *                    documents (the world's books stay readable)
  *   cookbookCite(id) the page reference a cookbook entry prints on, "" when unknown
@@ -438,14 +438,15 @@ const shelfPageData = (label, path) => ({ name: label, type: "pdf", src: path })
  * (the stamp, the title, and the PDF page's `src`, re-pointed so a second
  * staging never leaves two pages; a record that holds the book's text alone
  * takes the PDF page and keeps its pointer). Dropping deletes every record the
- * book has, the text-only one included, and only the journals. Reads
+ * book has that this seat owns (a Judge owns them all), the text-only one
+ * included, and only the journals. Reads
  * `game.journal` at the moment of writing, so two GM seats staging different
  * books never make a twin.
  */
 async function shelfPut(bookId, record) {
   const existing = shelfJournal(bookId);
   if (!record) {
-    const records = [...game.journal].filter((journal) => journal.getFlag(MODULE_ID, SHELF_FLAG)?.book === bookId);
+    const records = [...game.journal].filter((journal) => journal.isOwner && journal.getFlag(MODULE_ID, SHELF_FLAG)?.book === bookId);
     for (const journal of records) await journal.delete();
     return shelf();
   }
@@ -1863,7 +1864,8 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
   // A row is drawn from the saved-text status of its book, read from the
   // journal and the store and never from the server, so opening the tab fetches nothing.
   // A book whose journal holds saved text and no PDF page has no staged record; its row
-  // (`record` null) is listed only where this seat may observe the journal.
+  // (`record` null) is listed only where this seat may observe the journal. Remove is drawn
+  // to the seat that owns the row's journal, the test Foundry applies to deleting it.
   const shelfRowFor = (id, record) =>
     shelfRowHtml(
       shelfRowView({
@@ -1875,6 +1877,7 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
         textOnly: !record,
         status: bookTextStatus(id),
         isGM,
+        owns: !!(record ? game.journal.get(record.journalId) : shelfJournal(id))?.isOwner,
         L,
       }),
       { esc, L },
@@ -2800,6 +2803,8 @@ async function uploadPageArt(doc, recipe) {
   const filename = `${recipe.id.replaceAll(".", "-")}.png`;
   const existing = await cachedArt(recipe.id);
   if (existing) return { path: existing, width: 0, height: 0, cached: true };
+  // A file already on the server is reused by any seat; making one is the permission to upload files.
+  if (!game.user.can("FILES_UPLOAD")) return null;
   const index = await artIndex(FP);
   const art =
     (await extractPageArt(doc, recipe.page, recipe.name ?? null)) ??
@@ -2974,6 +2979,7 @@ async function applyStatsToActor(actor, doc, pageData, recipe) {
   }
 
   const gotArt = await importArt(actor, doc, recipe);
+  if (!gotArt && !game.user.can("FILES_UPLOAD")) ui.notifications.warn(noticeText("applyStatsNoUpload", { name: actor.name }));
 
   console.log(
     `${MODULE_ID} | ${actor.name}: stats [${applied.join(", ")}]; ${spoils.length} spoils${unmapped.length ? `; unmapped: ${unmapped.join(", ")}` : ""}`,
@@ -3025,12 +3031,16 @@ function applyStatsTargets() {
 
 /**
  * Re-reads stats from the connected book for the selected or open monsters.
- * Never every monster in the world: this rewrites system data.
+ * Never every monster in the world: this rewrites system data. A seat writes
+ * the actors it owns (a Judge owns every one) and one notice names the rest.
  */
 async function applyStats() {
-  if (!game.user.isGM) return ui.notifications.warn(noticeText("gmOnly"));
-  const selected = applyStatsTargets();
-  if (!selected.length) return ui.notifications.warn(noticeText("applyStatsNoTarget"));
+  const targets = applyStatsTargets();
+  if (!targets.length) return ui.notifications.warn(noticeText("applyStatsNoTarget"));
+  const selected = targets.filter((actor) => actor.isOwner);
+  const notOwned = targets.filter((actor) => !actor.isOwner).map((actor) => actor.name);
+  if (notOwned.length) ui.notifications.warn(noticeText("applyStatsNotOwned", { names: nameList(notOwned) }));
+  if (!selected.length) return;
   let touched = 0;
   const closed = new Set();
   const unknown = [];
