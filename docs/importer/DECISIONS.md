@@ -3689,6 +3689,6 @@ Adds to the `grid` mode of "Walls are traced at import from the Judge's own page
 
 **Does not change.** A recipe without `partitions` traces byte for byte as before: the 15 walled AX1 scenes were replayed on one render through the earlier tracer and this one, identical. Walls between floor and rock, throats in a one-cell band and the edge of the crop are read as before; an edge on a throat's mouth keeps the opening it was read as; a `line` correction stays for what lies off the lattice; a door is one edge wide, as an edge correction's is.
 
-**Basis.** AX6's plan (p. 56) draws most partitions this way. Its recipe states `partitions` with `within` below its legend, and takes 144 corrections, 5% of its 2880 cells (the budget), against the 10% ceiling.
+**Basis.** AX6's plan (p. 56) draws most partitions this way. Its recipe states `partitions` with `within` below its legend, and takes 230 corrections, 8% of its 2880 cells (past the 5% budget, which warns, under the 10% ceiling); 82 of them open the cells of its rift, a gray band that is no wall.
 
 **Cost.** A box drawn off the lattice, a stair's hatching or a label's disc on an edge can read as ink, and the recipe corrects it. A door box not centred between two lengths of its wall is missed and asserted by an edge correction. The trace takes about 11 s on that plan without the option and 13 s with it.

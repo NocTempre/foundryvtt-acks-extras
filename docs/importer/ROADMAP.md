@@ -648,14 +648,17 @@ What each book still owes, in the order it is worth doing:
   DECISIONS entry says first why a plate is not a second scene of the same
   raster, and the scene draws only the anchored image.
   AX6's plan (p. 56) has walls on its rock and rooms and on the partitions
-  between rooms (`partitions` on a `grid` trace), with 144 corrections, 5% of
-  its 2880 cells (the budget), for the stairs and secret-door glyphs its
-  corridors read as plain doors, the door boxes its niches and double doors
-  draw on a partition, the thick lines the trace misses and the stubs that
-  stair hatching, pillars and rubble throw. What it leaves: the rift's gray
-  band reads as rock (94 cells, every edge to the floor walled), so a ledge
-  the page draws open is walled too and the rift's key stands in a rock cell,
-  and a floor cell the margin's ragged edge flips may still throw a stub. The
+  between rooms (`partitions` on a `grid` trace), with 230 corrections, 8% of
+  its 2880 cells (over the 5% budget, under the 10% ceiling), for the stairs
+  and secret-door glyphs its corridors read as plain doors, the door boxes its
+  niches and double doors draw on a partition, the thick lines the trace
+  misses, the stubs that stair hatching, pillars and rubble throw and the
+  rift's gray band, a chasm that sight and movement cross, which 82 `floor`
+  cells open (the schema has no box or line form for floor), so the wall
+  stands only between the band and rock; the band meets the crop's right edge
+  walled, as the room beside it does. What it leaves: a floor cell the
+  margin's ragged edge flips may still throw a stub, and the band's dark
+  banks, drawn in the same black as rock, are read cell by cell and stay ragged. The
   corrections were read off the importer's render in a Node reproduction and
   are not yet checked in a live import.
 - **Terrain from the render:** painting the region's terrain from the page's
