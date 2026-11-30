@@ -38,19 +38,15 @@ journey prices (ROADMAP).
 that subgroup for this delve." A player brings their own actors in and out of
 the party (DECISIONS 2026-11-01). What is open:
 
-- **A group a player makes and fills.** An entourage is one player's: they name
-  it and choose its members from the actors they own, with no Judge in the
-  loop. The relays for a ride and for membership are the route; the test stays
-  ownership of the actor.
 - **It reaches the delve.** The delve's Order tab needs the same groups, or a
   surface shared by both modes.
-- **Who is in it for this delve.** A group's store may need to be scoped to one
-  expedition rather than standing. Ruled before this slice starts (section 11).
+- **Who is in it for this delve.** Leave out and Bring in, one actor or a
+  group's, on the same surface.
 
 ## 6. Train groups and standing tags (4f)
 
 The groups are the party's own. Players name them, add them, and order them
-front to rear. The store is `travel.train.groups[]` (`{id, name, members[]}`);
+front to rear. The store is the party's groups (`subgroups.mjs`);
 the engine reads position only, never a name: the first group is the front, the
 last the rear. The four groups on the canvas (vanguard, main body, wagon train,
 rear guard) are one party's example, offered as the defaults a new party may
@@ -157,6 +153,3 @@ Recorded when each lands; none is in effect yet.
   every result should be public to the party, the reveal step goes and the cards'
   whisper changes with it. One ruling, taken before the feed (section 7).
 - **The feed's retention**: per journey or per party, and how many entries.
-- **Whether a group stands from delve to delve**, or is made for one, and how a
-  player leaves someone out for this delve without undoing it. Ruled before
-  section 5.

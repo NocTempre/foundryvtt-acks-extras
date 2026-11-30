@@ -3,7 +3,8 @@
  * Who stands in a party, as a player decides it: which of their own actors
  * they may bring in or take out, and the list the Order tab offers. The writes
  * are `addMember` and `removeMember`, on the GM client, reached through
- * `player-requests.mjs`.
+ * `player-requests.mjs`. The party's groups (`subgroups.mjs`) are written by
+ * presses (`party-press.mjs`) that ask the refusals under "Groups" below.
  *
  * A refusal is read twice. The requesting client reads it to say why, because
  * the relay carries no answer back; the GM client reads it again, against the
@@ -57,6 +58,71 @@ export function takeOutRefusal(formation, actorId, user) {
   if (!formation.members.some((m) => m?.actorId === actorId)) return { key: "notMember" };
   if (!game.actors.get(actorId)?.testUserPermission(user, "OWNER")) return { key: "notYours" };
   return null;
+}
+
+/* -------------------------------------------- */
+/*  Groups                                       */
+/* -------------------------------------------- */
+
+/**
+ * May this user act on this actor: the Judge, or the actor's OWNER by Foundry's
+ * own test. An actor that no longer exists is the Judge's alone.
+ */
+export const mayActOn = (user, actorId) => !!user?.isGM || !!game.actors.get(actorId)?.testUserPermission?.(user, "OWNER");
+
+/** Does this user own any member of the party (the Judge always does)? */
+export const ownsAnyMember = (formation, user) =>
+  !!user?.isGM || (formation?.members ?? []).some((m) => m?.actorId && !m.blank && game.actors.get(m.baseActorId ?? m.actorId)?.testUserPermission?.(user, "OWNER"));
+
+/**
+ * Why this user may not start a group, or reorder the groups, or null: the
+ * party's groups are a member-owner's to make, and the Judge's.
+ * @returns {{key: string}|null}
+ */
+export const subgroupMakeRefusal = (formation, user) => (ownsAnyMember(formation, user) ? null : { key: "notYours" });
+
+/**
+ * Why this user may not rename or delete this group, or null: the owner of
+ * every actor in it, or any member-owner where it holds none that still
+ * exists, so a group naming deleted actors can still be cleared. The Judge may
+ * always.
+ * @param {object} formation
+ * @param {{members: {actorId: string}[]}} group
+ * @param {User} user
+ * @returns {{key: string}|null}
+ */
+export function subgroupEditRefusal(formation, group, user) {
+  if (user?.isGM) return null;
+  const live = group.members.filter((m) => game.actors.get(m.actorId));
+  if (!live.length) return ownsAnyMember(formation, user) ? null : { key: "notYours" };
+  return live.every((m) => mayActOn(user, m.actorId)) ? null : { key: "notYours" };
+}
+
+/**
+ * Why this user may not put this actor in a group (or move it, or call it in
+ * or out), or null: the actor must be one a party can hold, not a summon, the
+ * user's own, and in no other party. The Judge is refused only an actor that
+ * cannot march.
+ * @returns {{key: string, party?: string}|null}
+ */
+export function subgroupPlaceRefusal(formation, actorId, user) {
+  const actor = game.actors.get(actorId);
+  if (!canMarch(actor) || formation.members.some((m) => m?.actorId === actorId && isSummonMember(m))) return { key: "cannotMarch" };
+  if (!mayActOn(user, actorId)) return { key: "notYours" };
+  const holding = partyHolding(actorId);
+  if (holding && holding.id !== formation.id && !user?.isGM) return { key: "inParty", party: holding.name };
+  return null;
+}
+
+/**
+ * Why this user may not take this actor out of a group, or null: the actor's
+ * owner, or any member-owner where the actor no longer exists, so a dead entry
+ * can be cleared.
+ * @returns {{key: string}|null}
+ */
+export function subgroupRemoveRefusal(formation, actorId, user) {
+  if (!game.actors.get(actorId)) return ownsAnyMember(formation, user) ? null : { key: "notYours" };
+  return mayActOn(user, actorId) ? null : { key: "notYours" };
 }
 
 /** A refusal in words, for the player who pressed. */

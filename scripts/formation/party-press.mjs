@@ -1,6 +1,11 @@
 /* global ui */
 import { escape as esc, makeLoc } from "../lib/util.mjs";
-import { addBlank, autoArrange, getFrontage, getMemberActor, removeBlank, setHurried, swapCells } from "./formation-model.mjs";
+import { addBlank, addMember, autoArrange, getFormation, getFrontage, getMemberActor, getPartyScene, patchFormation, removeBlank, removeMembers, setHurried, swapCells } from "./formation-model.mjs";
+import { bringInRefusal, subgroupEditRefusal, subgroupMakeRefusal, subgroupPlaceRefusal, subgroupRemoveRefusal, takeOutRefusal } from "./membership.mjs";
+import {
+  SUBGROUP_MEMBERS_MAX, SUBGROUPS_MAX, cleanSubgroupName, dropSubgroup, makeSubgroup, orderSubgroups, placeInSubgroup,
+  renameSubgroup, subgroupOf, subgroupsOf, unplaceFromSubgroup,
+} from "./subgroups.mjs";
 import { hopRefusal, travelToPlace, whisperHop } from "./poi.mjs";
 import { nextHex, spendActivityHours } from "./journey.mjs";
 import { closeDay } from "./day-close.mjs";
@@ -92,8 +97,238 @@ const BLANK_DIRECTIONS = Object.freeze(["up", "down", "left", "right"]);
 /** A grid position a press names: a whole number, never a numeric string. */
 const isCell = (value) => Number.isInteger(value) && value >= 0;
 
+/* -------------------------------------------- */
+/*  The party's groups (`subgroups.mjs`)         */
+/* -------------------------------------------- */
+
+/** A group or actor id a relayed press names: a short string, never an object. */
+const idArg = (value) => (typeof value === "string" && value && value.length <= ACTOR_ID_MAX ? value : null);
+
+/** A place in a group's list a press names: absent, or a whole number. */
+const indexArg = (value) => (value === undefined || value === null ? null : isCell(value) ? value : undefined);
+
+/**
+ * A group press: `parse` reads the arguments it names, and `run` is wrapped so
+ * it reads them again, because the Judge's seat reaches `run` without `parse`.
+ * Every group press is open in every mode, and none can name a `judge` or an
+ * `override`.
+ */
+function groupPress(parse, run) {
+  return Object.freeze({
+    parse,
+    modes: Object.freeze([...TRAVEL_MODES]),
+    async run(formation, args, ctx) {
+      const read = parse(args);
+      return read ? run(formation, read, ctx) : { ok: false, refused: "badPress" };
+    },
+  });
+}
+
+/**
+ * Edit the record's groups inside the ledger's lock. `edit(draft)` reads the
+ * record as it stands now and answers a refusal key to refuse, `false` for
+ * "nothing to write", or nothing after it changed the draft. Ownership is
+ * tested in `edit`, against that fresh record, so a press made on a stale sheet
+ * cannot write what the sender no longer owns.
+ * @returns {Promise<{ok: boolean, refused?: string}>}
+ */
+async function editGroups(formation, edit) {
+  let refused = null;
+  const stored = await patchFormation(formation.id, (draft) => {
+    const out = edit(draft);
+    if (typeof out === "string") refused = out;
+    return out === false || typeof out === "string" ? false : undefined;
+  });
+  if (!stored) return { ok: false, refused: "stale" };
+  return refused ? { ok: false, refused } : { ok: true };
+}
+
+/** The group with this id in the draft, or null. */
+const groupIn = (draft, groupId) => subgroupsOf(draft).find((g) => g.id === groupId) ?? null;
+
+/** What a refusal object says as a press code, or null for none. */
+const codeOf = (refusal) => refusal?.key ?? null;
+
+/** Names of these actors, escaped and joined, for a declaration. */
+const namesOf = (actorIds) => esc(actorIds.map((id) => game.actors.get(id)?.name ?? "?").join(", "));
+
+/**
+ * Bring actors back into a party one at a time, each as `bringInRefusal` allows
+ * it for this user (the Judge moves one out of another party, as a drop does).
+ * An actor already a member, or in no group, is skipped. The first refusal is
+ * answered where none came back, and each is confirmed against the stored
+ * record, since `addMember` declines with a warning alone.
+ * @returns {Promise<{brought: string[], refused: string}>}
+ */
+async function bringBack(formationId, actorIds, user) {
+  const brought = [];
+  let refused = "stale";
+  for (const actorId of actorIds) {
+    const fresh = getFormation(formationId);
+    if (!fresh || fresh.members.some((m) => m?.actorId === actorId) || !subgroupOf(fresh, actorId)) continue;
+    const actor = game.actors.get(actorId);
+    const no = bringInRefusal(fresh, actor, user);
+    if (no && !(user.isGM && no.key === "inParty")) {
+      if (refused === "stale") refused = no.key;
+      continue;
+    }
+    await addMember(fresh, actor, null, { scene: getPartyScene(fresh), judge: !!user.isGM });
+    if (getFormation(formationId)?.members.some((m) => m?.actorId === actorId)) brought.push(actorId);
+  }
+  return { brought, refused };
+}
+
+/**
+ * The group presses, by name. A press follows the ownership of what it writes
+ * (`membership.mjs`, "Groups"): a group is a member-owner's to start and to
+ * order, the owner of every actor in it renames or deletes it, and an actor is
+ * put in, moved, taken out, left out or brought in by its own owner. The Judge
+ * may all. They carry no `actor`, since the actor a press names may stand
+ * outside the party, so the relay's own test is that the seat owns some member
+ * and each press tests its actors itself, per actor, on the Judge's client.
+ * Leaving out and bringing in change who stands in the party, as the player's
+ * take-out and bring-in do, and announce the same way; the rest set words and
+ * announce nothing.
+ */
+const GROUP_PRESSES = {
+  subgroupCreate: groupPress(
+    (args) => {
+      const name = cleanSubgroupName(args?.name);
+      const actorIds = Array.isArray(args?.actorIds) ? args.actorIds.map(idArg) : [];
+      if (!name || actorIds.length > SUBGROUP_MEMBERS_MAX || actorIds.some((id) => !id)) return null;
+      return { name, actorIds: [...new Set(actorIds)] };
+    },
+    (formation, { name, actorIds }, { user }) => editGroups(formation, (draft) => {
+      const no = subgroupMakeRefusal(draft, user) ?? actorIds.map((id) => subgroupPlaceRefusal(draft, id, user)).find(Boolean);
+      if (no) return codeOf(no);
+      return makeSubgroup(draft, { id: foundry.utils.randomID(), name, actorIds }) ? undefined : "groupFull";
+    }),
+  ),
+
+  subgroupRename: groupPress(
+    (args) => (idArg(args?.groupId) && cleanSubgroupName(args?.name) ? { groupId: args.groupId, name: cleanSubgroupName(args.name) } : null),
+    (formation, { groupId, name }, { user }) => editGroups(formation, (draft) => {
+      const group = groupIn(draft, groupId);
+      if (!group) return "stale";
+      const no = subgroupEditRefusal(draft, group, user);
+      if (no) return codeOf(no);
+      return renameSubgroup(draft, groupId, name) ? undefined : false;
+    }),
+  ),
+
+  subgroupDelete: groupPress(
+    (args) => (idArg(args?.groupId) ? { groupId: args.groupId } : null),
+    (formation, { groupId }, { user }) => editGroups(formation, (draft) => {
+      const group = groupIn(draft, groupId);
+      if (!group) return "stale";
+      const no = subgroupEditRefusal(draft, group, user);
+      if (no) return codeOf(no);
+      return dropSubgroup(draft, groupId) ? undefined : "stale";
+    }),
+  ),
+
+  subgroupReorder: groupPress(
+    (args) => {
+      const order = Array.isArray(args?.order) ? args.order.map(idArg) : [];
+      return order.length && order.length <= SUBGROUPS_MAX && order.every(Boolean) ? { order } : null;
+    },
+    (formation, { order }, { user }) => editGroups(formation, (draft) => {
+      const no = subgroupMakeRefusal(draft, user);
+      if (no) return codeOf(no);
+      return orderSubgroups(draft, order) ? undefined : false;
+    }),
+  ),
+
+  // Put an actor that is in no group into one; `index` places it among the group's.
+  subgroupAdd: groupPress(
+    (args) => (idArg(args?.groupId) && idArg(args?.actorId) && indexArg(args?.index) !== undefined ? { groupId: args.groupId, actorId: args.actorId, index: indexArg(args.index) } : null),
+    (formation, { groupId, actorId, index }, { user }) => editGroups(formation, (draft) => {
+      if (!groupIn(draft, groupId) || subgroupOf(draft, actorId)) return "stale";
+      const no = subgroupPlaceRefusal(draft, actorId, user);
+      if (no) return codeOf(no);
+      return placeInSubgroup(draft, groupId, actorId, { index }) ? undefined : "groupFull";
+    }),
+  ),
+
+  // Move an actor that is in a group to another group, or another place in its own; its saved roles go with it.
+  subgroupMove: groupPress(
+    (args) => (idArg(args?.groupId) && idArg(args?.actorId) && indexArg(args?.index) !== undefined ? { groupId: args.groupId, actorId: args.actorId, index: indexArg(args.index) } : null),
+    (formation, { groupId, actorId, index }, { user }) => editGroups(formation, (draft) => {
+      if (!groupIn(draft, groupId)) return "stale";
+      if (!subgroupOf(draft, actorId)) return "notGrouped";
+      const no = subgroupPlaceRefusal(draft, actorId, user);
+      if (no) return codeOf(no);
+      return placeInSubgroup(draft, groupId, actorId, { index }) ? undefined : "groupFull";
+    }),
+  ),
+
+  // Take an actor out of its group; the party keeps it. Any member-owner may clear an entry whose actor no longer exists.
+  subgroupRemove: groupPress(
+    (args) => (idArg(args?.actorId) ? { actorId: args.actorId } : null),
+    (formation, { actorId }, { user }) => editGroups(formation, (draft) => {
+      if (!subgroupOf(draft, actorId)) return "stale";
+      const no = subgroupRemoveRefusal(draft, actorId, user);
+      if (no) return codeOf(no);
+      return unplaceFromSubgroup(draft, actorId) ? undefined : "stale";
+    }),
+  ),
+
+  // Leave a grouped member out for now: the take-out, with the member's roles kept on its group entry.
+  subgroupLeaveOut: groupPress(
+    (args) => (idArg(args?.actorId) ? { actorId: args.actorId } : null),
+    async (formation, { actorId }, { user }) => {
+      const fresh = getFormation(formation.id);
+      if (!fresh) return { ok: false, refused: "stale" };
+      if (!subgroupOf(fresh, actorId)) return { ok: false, refused: "notGrouped" };
+      const no = takeOutRefusal(fresh, actorId, user);
+      if (no) return { ok: false, refused: no.key === "notMember" ? "stale" : no.key };
+      await removeMembers(fresh, [actorId]);
+      return { ok: true, said: loc("request.takeOut", { name: namesOf([actorId]) }) };
+    },
+  ),
+
+  // Bring a grouped actor that is out back in, with the roles its entry kept where its kit allows.
+  subgroupBringIn: groupPress(
+    (args) => (idArg(args?.actorId) ? { actorId: args.actorId } : null),
+    async (formation, { actorId }, { user }) => {
+      const out = await bringBack(formation.id, [actorId], user);
+      return out.brought.length ? { ok: true, said: loc("request.bringIn", { name: namesOf(out.brought) }) } : { ok: false, refused: out.refused };
+    },
+  ),
+
+  // Leave out every member of a group that this seat owns.
+  subgroupLeaveAll: groupPress(
+    (args) => (idArg(args?.groupId) ? { groupId: args.groupId } : null),
+    async (formation, { groupId }, { user }) => {
+      const fresh = getFormation(formation.id);
+      const group = fresh ? groupIn(fresh, groupId) : null;
+      if (!group) return { ok: false, refused: "stale" };
+      const held = group.members.map((m) => m.actorId).filter((id) => fresh.members.some((m) => m?.actorId === id));
+      const refusals = held.map((id) => takeOutRefusal(fresh, id, user));
+      const going = held.filter((_, i) => !refusals[i]);
+      if (!going.length) return { ok: false, refused: refusals.find(Boolean)?.key ?? "stale" };
+      await removeMembers(fresh, going);
+      return { ok: true, said: loc("request.takeOut", { name: namesOf(going) }) };
+    },
+  ),
+
+  // Bring back every actor of a group that is out and that this seat owns.
+  subgroupBringAll: groupPress(
+    (args) => (idArg(args?.groupId) ? { groupId: args.groupId } : null),
+    async (formation, { groupId }, { user }) => {
+      const fresh = getFormation(formation.id);
+      const group = fresh ? groupIn(fresh, groupId) : null;
+      if (!group) return { ok: false, refused: "stale" };
+      const out = await bringBack(formation.id, group.members.map((m) => m.actorId), user);
+      return out.brought.length ? { ok: true, said: loc("request.bringIn", { name: namesOf(out.brought) }) } : { ok: false, refused: out.refused };
+    },
+  ),
+};
+
 /** The presses a seat may name, by the name the request carries. */
 export const PARTY_PRESSES = Object.freeze({
+  ...GROUP_PRESSES,
+
   pace: Object.freeze({
     parse: (args) => (typeof args?.hurried === "boolean" ? { hurried: args.hurried } : null),
     modes: Object.freeze(["delve", "settlement"]),
@@ -387,5 +622,10 @@ export const PRESS_REFUSALS = Object.freeze({
   noToken: Object.freeze({ key: "ACKS-FORMATION.campNight.refused.noToken", level: "warn" }),
   notHoledUp: Object.freeze({ key: "ACKS-FORMATION.campNight.refused.notHoledUp", level: "warn" }),
   noCamp: Object.freeze({ key: "ACKS-FORMATION.campNight.refused.noCamp", level: "warn" }),
+  notYours: Object.freeze({ key: "ACKS-FORMATION.subgroup.refused.notYours", level: "warn" }),
+  cannotMarch: Object.freeze({ key: "ACKS-FORMATION.subgroup.refused.cannotMarch", level: "warn" }),
+  inParty: Object.freeze({ key: "ACKS-FORMATION.subgroup.refused.inParty", level: "warn" }),
+  notGrouped: Object.freeze({ key: "ACKS-FORMATION.subgroup.refused.notGrouped", level: "warn" }),
+  groupFull: Object.freeze({ key: "ACKS-FORMATION.subgroup.refused.groupFull", level: "warn" }),
   quiet: Object.freeze({ key: null, level: "none" }),
 });

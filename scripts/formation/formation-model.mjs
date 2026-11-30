@@ -37,6 +37,7 @@ import { clearShadows } from "./shadow.mjs";
 import { sceneFeetPerCell } from "../lib/distance-units.mjs";
 import { combatSpeedAtPace } from "../lib/capacity.mjs";
 import { roundsPerTurn } from "../lib/time-unit.mjs";
+import { saveSubgroupRoles, takeSubgroupRoles } from "./subgroups.mjs";
 
 /** World-setting key holding all formation records, keyed by formation id. */
 export const SETTING_FORMATIONS = "formations";
@@ -50,6 +51,7 @@ export const SETTING_FORMATIONS = "formations";
  *   sceneId: string|null,   // scene holding the party token
  *   tokenId: string|null,   // the party token on that scene
  *   members: [{ actorId, roles: string[], tokenData: object|null }],
+ *   subgroups: [{ id, name, members: [{ actorId, roles }] }],  // optional; subgroups.mjs
  *   lights:  [{ id, type, bearerId, remaining, lit }],
  *   clock: {
  *     turnsTotal: number,      // dungeon turns elapsed since formation created
@@ -1393,6 +1395,9 @@ export async function addMember(formation, actor, tokenDoc = null, { scene: sear
 
   // With no token in hand a mover brings the stash the old party held.
   const member = { actorId: actor.id, roles: [], tokenData: tokenDoc ? tokenDoc.toObject() : (leaving ? memberStash(leaving) : null) };
+  // A group that named this actor kept the roles it held when it left; they come
+  // back where its kit allows, and the entry is emptied.
+  member.roles = takeSubgroupRoles(formation, actor.id, (role) => missingRoleGear(actor, role).length === 0);
   const inFight = !!tokenDoc && !!formation.combat?.active && !!formation.combat.combatId;
   if (inFight) {
     member.deployedTokenId = tokenDoc.id;
@@ -1406,6 +1411,7 @@ export async function addMember(formation, actor, tokenDoc = null, { scene: sear
   else formation.members.push(member);
   // Stash before destroy: the member (and its token snapshot) hit storage now.
   await updateFormation(formation);
+  for (const role of member.roles) announceChange("acksExtras.roleChanged", actor, { actorId: actor.id, role, held: true });
 
   // The mover leaves the old party only now that the new record holds them and
   // their stash, so a failed write can leave a duplicate, never a lost
@@ -1797,6 +1803,8 @@ export async function removeMembers(formation, actorIds, { restore = true } = {}
   const returning = restore ? departing.filter((m) => !heldByFight(formation, m)) : [];
   await recallDeployed(formation, returning);
 
+  // A group that names a departing member keeps the roles it held, for a bring-in.
+  for (const m of departing) saveSubgroupRoles(formation, m.actorId, m.roles);
   formation.members = formation.members.filter((m) => !(m?.actorId && leaving.has(m.actorId)));
   // Drop lights borne by, and spells cast by, the departing members.
   formation.lights = formation.lights.filter((l) => !leaving.has(l.bearerId));

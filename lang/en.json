@@ -13802,4 +13802,10 @@
   "ACKS-FORMATION.crossing.belay.skip.rope": "the belay cannot be thrown",
   "ACKS-FORMATION.request.crossingBelay": "{name} belays {climber}.",
   "ACKS-FORMATION.request.crossingBelayClear": "{name} no longer belays {climber}."
+  "ACKS-FORMATION.request.crossingRigTighten": "{name} tightens the traverse.",
+  "ACKS-FORMATION.subgroup.refused.notYours": "A group changes only through characters you own.",
+  "ACKS-FORMATION.subgroup.refused.cannotMarch": "That cannot stand in a party.",
+  "ACKS-FORMATION.subgroup.refused.inParty": "That character is in another party. Take them out of it first.",
+  "ACKS-FORMATION.subgroup.refused.notGrouped": "That character is in no group.",
+  "ACKS-FORMATION.subgroup.refused.groupFull": "That group, or the party's groups, cannot hold more."
 }
