@@ -170,7 +170,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-10-17 — [A book is in the library as one Adventure](DECISIONS-through-v11.14.5.md#2026-10-17--a-book-is-in-the-library-as-one-adventure) — superseded in part by "2026-10-17 — How a book's Adventure is assembled and kept current"; "2026-11-13 — Only what the module and the current system write is served"; "2026-11-28 — A map comes into the world on a press, and an import makes none"
 - 2026-10-17 — [Later books supersede, by the year their printing carries](DECISIONS-through-v11.14.5.md#2026-10-17--later-books-supersede-by-the-year-their-printing-carries) — superseded in part by "2026-10-24 — An item two books print is the later printing's"; "2026-11-13 — Same-year adventures are ordered by their place in the series (K9)"
 - 2026-10-17 — [The earlier printing's unique paragraphs follow the later one's](DECISIONS-through-v11.14.5.md#2026-10-17--the-earlier-printings-unique-paragraphs-follow-the-later-ones)
-- 2026-10-17 — [A person the page prints in full becomes a character, and the derivation wins](DECISIONS-through-v11.14.5.md#2026-10-17--a-person-the-page-prints-in-full-becomes-a-character-and-the-derivation-wins)
+- 2026-10-17 — [A person the page prints in full becomes a character, and the derivation wins](DECISIONS-through-v11.14.5.md#2026-10-17--a-person-the-page-prints-in-full-becomes-a-character-and-the-derivation-wins) — qualified by "2026-11-29 — AX3's people with a class on their line are characters" (AX3's people no longer all stay monsters)
 - 2026-10-17 — [An adventure's keyed areas live in key spaces, under neutral labels](DECISIONS-through-v11.14.5.md#2026-10-17--an-adventures-keyed-areas-live-in-key-spaces-under-neutral-labels)
 - 2026-10-17 — [Maps are joined as scenes, and Levels only stack storeys](DECISIONS-through-v11.14.5.md#2026-10-17--maps-are-joined-as-scenes-and-levels-only-stack-storeys) — superseded in part by "2026-10-17 — Walls are traced at import from the Judge's own page"
 - 2026-10-17 — [A site its page prints by title anchors by hash](DECISIONS-through-v11.14.5.md#2026-10-17--a-site-its-page-prints-by-title-anchors-by-hash)
@@ -3564,3 +3564,37 @@ on plain http).
 **Cost.** The text of a book kept off the server, its purchaser's watermark
 included, is under the data folder. A new pdf.js build or schema needs a seat
 with the PDF. Re-reads leave files. A replacement of equal length is unnoticed.
+
+## 2026-11-29 — AX3's people with a class on their line are characters
+
+**Ruled.** The 2026-10-17 entry kept AX3's people monsters because converting
+them meant re-minting ids and re-pointing every organisation and roster. The
+id is now the cookbook id's stable one and a repair makes a held monster again
+as a character under it, so the cost is gone. The owner: "Build the deferred
+held by measurement and adventure effort". Every AX3 person whose stat line
+prints a class and a level carries `meta.actor: "character"`. Example: a
+priestess entry with scores and a class level is a character; a bystander entry
+with scores and no class is not.
+- *Stays a monster.* Five Normal Men rows print scores and hit points and no
+  class, and one row is a creature with no class word. The Judge may flip any
+  of them in its register row. The pick of leaving the five is the session's.
+- *The reader.* A class name is letters of any script, so a printed name with
+  a diacritic is a class segment. Scores that run into the stat clause on a
+  comma read in any letter case.
+- *The binding.* A class that neither the library nor the conversion table
+  answers is read as the words before its first " of " when those answer (the
+  conversion table included), else behind a qualifier as before.
+- *The proficiencies.* A specialty that lost its opening bracket in the text
+  layer is read as the token it stands for before the sheet import matches it,
+  as the proficiency resolver already did.
+
+**Supersedes in part:** 2026-10-17 "A person the page prints in full becomes a
+character, and the derivation wins" (the clause that AX3's people stay monster
+NPCs).
+
+**New evidence.** The owner's order above, and that the repair path to turn a
+held monster into a character now exists (a held creature whose entry is a
+character is made again under its id).
+
+**Cost.** A class the library does not hold (several of AX3's) leaves the
+character classless with the printed name in its "as printed" block.

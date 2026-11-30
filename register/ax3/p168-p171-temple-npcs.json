@@ -96,7 +96,8 @@
       170
     ],
     "meta": {
-      "group": "Temple District — Notable Residents"
+      "group": "Temple District — Notable Residents",
+      "actor": "character"
     },
     "assists": {
       "statLabelKey": "gpbh0f",

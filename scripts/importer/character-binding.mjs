@@ -71,6 +71,21 @@ export function classBehindQualifier(name, matchClass) {
 }
 
 /**
+ * The library class a printed "<class> of <name>" carries before the " of ", or
+ * null: the words ahead of the first " of " answered whole, else behind a
+ * qualifier (`classBehindQualifier`). A name with no " of ", or one whose
+ * prefix nothing answers, is null.
+ * @param {string} name the printed class name
+ * @param {(name: string) => ({name: string}|null)} matchClass
+ * @returns {string|null} the library class's own name
+ */
+export function classBeforeOf(name, matchClass) {
+  const m = /^(.+?)\s+of\s+\S/i.exec(String(name ?? "").trim());
+  if (!m) return null;
+  return matchClass(m[1])?.name ?? classBehindQualifier(m[1], matchClass);
+}
+
+/**
  * The names a conversion target "A or B C" resolves to, in printed order. The
  * words after the last "or" are shared by the alternatives before it, so an
  * alternative `held` does not answer as written is retried with the last

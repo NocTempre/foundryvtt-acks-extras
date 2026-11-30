@@ -20222,7 +20222,8 @@
         170
       ],
       "meta": {
-        "group": "Temple District — Notable Residents"
+        "group": "Temple District — Notable Residents",
+        "actor": "character"
       },
       "fields": {
         "name": {

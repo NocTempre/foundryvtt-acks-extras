@@ -13,7 +13,7 @@ import { executeEntry, convertName } from "../executor.mjs";
 import { progressBar } from "../progress.mjs";
 import { stableDocId } from "../adventure-binding.mjs";
 import { unreadRecord, unreadOfStatline } from "../unread-figures.mjs";
-import { sheetValuesFromStatline, asPrintedBlock, classBehindQualifier, alternativesHeld, ownedChoice } from "../character-binding.mjs";
+import { sheetValuesFromStatline, asPrintedBlock, classBehindQualifier, classBeforeOf, alternativesHeld, ownedChoice } from "../character-binding.mjs";
 import { slug, ITEM_TYPE } from "../../lib/vocab.mjs";
 import { lineOfData, data, ctx, cookbookEntry, bookOf, characterEntry, spellEntries } from "./state.mjs";
 import { importSpellEntry } from "./variations.mjs";
@@ -278,7 +278,9 @@ function libraryNameFor({ matchClass, matchSpell }, read = [], { oneOf = new Map
       if (matchClass(name)) return name;
       const to = renamed(name, "class");
       if (to !== name) return to;
-      const base = classBehindQualifier(name, matchClass);
+      // The words ahead of an " of " answer by the conversion table as well as by the library.
+      const heldAhead = (n) => matchClass(n) ?? ((to) => (to !== n ? { name: to } : null))(renamed(n, "class"));
+      const base = classBeforeOf(name, heldAhead) ?? classBehindQualifier(name, matchClass);
       if (base) read.push({ printed: name, as: base });
       return base ?? name;
     }
@@ -400,7 +402,16 @@ async function importCharacter(bookId, id, folderId, node, found) {
       .filter((s) => !s.offer)
       .map((s) => s.name);
   const spellLevel = (n) => matchers.matchSpell(n)?.system?.lvl ?? null;
-  const derive = () => sheetValuesFromStatline(sl, { rename, bookSpells, spellLevel });
+  // A specialty that lost its opening bracket in the text layer is read as the token it stands for.
+  const nameIndex = abilityNameIndex();
+  const known = (name) => nameIndex.has(slug(name));
+  const rebracketed = (tokens) => tokens?.map((token) => rebracket(String(token).trim(), known));
+  const printedLine = {
+    ...sl,
+    ...(sl.proficiencies ? { proficiencies: rebracketed(sl.proficiencies) } : {}),
+    ...(sl.classProficiencies ? { classProficiencies: rebracketed(sl.classProficiencies) } : {}),
+  };
+  const derive = () => sheetValuesFromStatline(printedLine, { rename, bookSpells, spellLevel });
   let derived = derive();
   // A spell the library lacks is imported from its book where one is open, and
   // the boxes are derived again so the name is read against the library as it

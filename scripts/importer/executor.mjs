@@ -1718,7 +1718,8 @@ function applyPattern(raw, instr, registers, misses) {
  * count?}` per routine (`scenarioRoutines`), with `atk.throw` the first
  * routine's; a line that keeps its damage under `Dmg` reads no `atks`. A
  * morale dash reads as "N/A", "Wil" scores as `wis`, and `MV` and `hp` may
- * carry a colon.
+ * carry a colon. Scores that run on into the stat clause with a comma read in
+ * any letter case, and a class name is letters of any script.
  */
 export function parseStatline(text) {
   const out = { text };
@@ -1767,9 +1768,11 @@ export function parseStatline(text) {
     const statTail = /^(?:SV|Save|ML|AL|XP)\s/.test(seg) && /\b(?:SV|Save|ML|AL)\s/.test(seg) && seg.split(/,\s*/).every((c) => /^(?:SV|Save|ML|AL|XP)\s+\S+$/.test(c));
     if (/\bhp\s*:?\s*\d|#AT|\bAC\s*-?\d/i.test(seg) || statTail) {
       const grab = (re) => re.exec(seg)?.slice(1);
-      // Capitalised scores that run on into the clause with no semicolon read as scores.
-      if (/^(STR|INT|WIL|DEX|CON|CHA)\s+\d/.test(seg)) {
-        for (const m of seg.matchAll(/\b(STR|INT|WIL|DEX|CON|CHA)\s+(\d+)/g)) (out.abilities ??= {})[m[1] === "WIL" ? "wis" : m[1].toLowerCase()] = parseInt(m[2], 10);
+      // Scores that run on into the clause with no semicolon, in any letter
+      // case, read as scores: the run of score pairs the clause opens with.
+      const scores = /^(?:(?:Str|Int|Wis|Wil|Dex|Con|Cha)\s+\d+\s*,?\s*)+/i.exec(seg);
+      if (scores) {
+        for (const m of scores[0].matchAll(/(Str|Int|Wis|Wil|Dex|Con|Cha)\s+(\d+)/gi)) (out.abilities ??= {})[m[1].toLowerCase() === "wil" ? "wis" : m[1].toLowerCase()] = parseInt(m[2], 10);
       }
       const mv = grab(/\bMV\s*:?\s*([^,;]+?)(?=,|$)/i);
       if (mv) out.mv = mv[0].trim();
@@ -1826,8 +1829,8 @@ export function parseStatline(text) {
       if (out.xp == null) out.xp = parseInt(xpSeg[1].replace(/,/g, ""), 10);
       continue;
     }
-    // Class segment: "<class>* <n> (<note>)" / "<class> <n>".
-    const cls = /^([A-Za-z][A-Za-z' -]*?)\*?\s+(\d+)\s*(?:\(([^)]*)\))?$/.exec(seg);
+    // Class segment: "<class>* <n> (<note>)" / "<class> <n>"; the name is letters of any script.
+    const cls = /^(\p{L}[\p{L}' -]*?)\*?\s+(\d+)\s*(?:\(([^)]*)\))?$/u.exec(seg);
     if (cls && !out.class && !/^(XP|ML|AC|HD|MV|Dmg|Save|SV|hp)$/i.test(cls[1].trim())) {
       out.class = { name: cls[1].trim(), level: parseInt(cls[2], 10), ...(cls[3] ? { note: cls[3].trim() } : {}) };
       continue;
