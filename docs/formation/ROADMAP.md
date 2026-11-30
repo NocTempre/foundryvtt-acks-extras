@@ -178,6 +178,7 @@ one lands.
 | Not built | What it is | What it needs first |
 |---|---|---|
 | The city's stay bar | The City band's bar reads the turns since the last rest, as the Dungeon's does; the redesign's city bar fills with the days credited to a stay. | a figure for the bar to fill against: the board credits days (`creditHoledUpDays`) but keeps no stay's length. |
+| The day-declared chip | The canvas draws a gold chip while the day is declared; the day boxes show the confirmation as a line of text, as the approved board does. | a ruling between the canvas's chip and the board's line. |
 | The light cell's press | The light figure opens the Kit tab in every mode; the design canvas names the clock as that cell's press. | a ruling between the two, and a clock control for the press to reach. |
 | Tweaks' other contents | Tweaks holds the encounter table alone. | what else a party's tweak could hold. |
 | A window height the user set | The sheet opens at its content's height (`height: "auto"`, the character sheet's opening), and core re-fits an auto-height window to its content on every render and tab change, so a window the Judge shortened springs back at the next field change. | a ruling: a numeric opening height at the type scale, re-fit only when the panel folds, or a height remembered per user beside the panel flag. |
