@@ -277,7 +277,7 @@ const worldPersonOf = (actor) => (actor?.pack ? ([...(game.actors ?? [])].find((
  * @param {boolean} [options.isGM]
  * @param {string[]} [options.ownedUuids] uuids of the seat's own actors, for a row it placed itself
  * @returns {Promise<{shelved: boolean, group: string, rows: object[], out: number, down: number}>}
- *   a row is `rowView`'s, plus `stacks` of `{group, key, label, living, out, here, elsewhere, down, fallen, available, ticked}` on a group row
+ *   a row is `rowView`'s, plus `stacks` of `{group, key, label, img, living, out, here, elsewhere, down, fallen, available, ticked}` on a group row
  */
 export async function occupantsState(place, { scene = null, isGM = game.user?.isGM, ownedUuids = [] } = {}) {
   const indexed = storedRoster(place).map((row, i) => ({ ...row, _i: i }));
@@ -294,7 +294,7 @@ export async function occupantsState(place, { scene = null, isGM = game.user?.is
             const figures = stackFigures(s, reads);
             out += figures.here;
             down += figures.down;
-            return { group: actor.uuid, key: s.key, label: s.template?.label ?? "", ...figures, ticked: figures.available > 0 };
+            return { group: actor.uuid, key: s.key, label: s.template?.label ?? "", img: s.template?.snapshot?.img ?? "", ...figures, ticked: figures.available > 0 };
           })
         : [];
     rows.push(rowView(row, row._i, { kind, onScene: kind === "person" ? sceneOfPerson(worldPersonOf(actor), scene) : "", stacks }));

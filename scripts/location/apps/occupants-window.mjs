@@ -61,7 +61,7 @@ export class OccupantsWindow extends HandlebarsApplicationMixin(ApplicationV2) {
    * @param {Scene|null} [options.scene] the scene it opens on; the scene in view where none
    */
   constructor({ place, scene = null, ...options } = {}) {
-    const world = place?.isToken ? place.baseActor : place;
+    const world = place?.isToken ? (place.token?.baseActor ?? place) : place;
     super({ ...options, id: idOf(world) });
     this.#place = world;
     this.#scene = scene;
@@ -142,7 +142,7 @@ export class OccupantsWindow extends HandlebarsApplicationMixin(ApplicationV2) {
             pick: { group: s.group, stack: s.key },
             kind: "stack",
             name: s.label,
-            img: row.img,
+            img: s.img || row.img,
             sub: say("ofGroup", { group: row.name }),
             tick: entry.tick && s.available > 0,
             disabled: s.available <= 0,
@@ -355,7 +355,7 @@ export class OccupantsWindow extends HandlebarsApplicationMixin(ApplicationV2) {
  */
 export function openOccupants(place, scene = null) {
   if (!place) return null;
-  place = place.isToken ? place.baseActor : place;
+  place = place.isToken ? (place.token?.baseActor ?? place) : place;
   const open = foundry.applications.instances.get(idOf(place));
   if (open?.rendered && typeof open.setScene === "function") {
     open.setScene(scene ?? game.scenes.viewed ?? null);
