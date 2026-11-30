@@ -183,6 +183,23 @@
         </button>
       </div>
       {{/if}}
+      {{#if occupantsActions}}
+      <div class="section-actions">
+        {{#if occupantsActions.place}}
+        <button type="button" class="inline-add" data-action="openOccupants"
+          data-tooltip="ACKS-LOCATION.out.openTip">
+          <i class="fa-solid fa-people-group" aria-hidden="true" inert></i> {{localize "ACKS-LOCATION.out.open"}}
+        </button>
+        {{/if}}
+        {{#if occupantsActions.recall}}
+        <button type="button" class="inline-add" data-action="recallOccupants"
+          data-tooltip="ACKS-LOCATION.out.recallTip">
+          <i class="fa-solid fa-rotate-left" aria-hidden="true" inert></i> {{localize "ACKS-LOCATION.out.recall"}}
+        </button>
+        {{/if}}
+        {{#if occupantsActions.shelved}}<span class="acks-extras-place-hint">{{localize "ACKS-LOCATION.out.shelved"}}</span>{{/if}}
+      </div>
+      {{/if}}
       {{#if occupants.length}}
       <table class="acks-table acks-extras-occupant-table">
         <tbody>
@@ -192,6 +209,9 @@
             <td>
               <a data-action="openPlace" data-place-uuid="{{this.uuid}}">{{this.name}}</a>
               {{#if this.missing}}<i class="fas fa-triangle-exclamation" data-tooltip="{{localize 'ACKS-LOCATION.place.occupantMissing'}}"></i>{{/if}}
+              {{#if this.tagOut}}<span class="acks-extras-occupants-chip">{{this.tagOut}}</span>{{/if}}
+              {{#if this.tagDown}}<span class="acks-extras-occupants-chip">{{this.tagDown}}</span>{{/if}}
+              {{#if this.tagPerson}}<span class="acks-extras-occupants-chip" data-tooltip="{{this.tagPersonTip}}">{{this.tagPerson}}</span>{{/if}}
             </td>
             <td>{{this.kindLabel}}</td>
             <td>{{#if (eq this.kind "group")}}<span data-tooltip="ACKS-LOCATION.occupant.headsTip">×{{this.quantity}}</span>{{else}}{{#if this.quantity}}{{#unless (eq this.quantity 1)}}×{{this.quantity}}{{/unless}}{{/if}}{{/if}}</td>
@@ -216,6 +236,13 @@
               {{/if}}
             </td>
           </tr>
+          {{#each this.stacks}}
+          <tr class="acks-extras-occupant-stack">
+            <td></td>
+            <td colspan="2">{{this.label}}</td>
+            <td colspan="2">{{this.words}}</td>
+          </tr>
+          {{/each}}
           {{/each}}
         </tbody>
       </table>

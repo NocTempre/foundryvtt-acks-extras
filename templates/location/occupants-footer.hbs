@@ -1,0 +1,20 @@
+{{!-- The occupants window's two presses, in a part of their own so they stay pinned below the
+      scrolling table, with the lines that say what a press will do. --}}
+<footer class="form-footer acks-extras-occupants-footer">
+  {{#unless shelved}}
+  <div class="acks-extras-occupants-lines" aria-live="polite">
+    {{#if freeLine}}<span data-tooltip="{{freeTip}}">{{freeLine}}</span>{{/if}}
+    {{#if shareLine}}<span>{{shareLine}}</span>{{/if}}
+    {{#if downLine}}<span class="acks-extras-occupants-warn">{{downLine}}</span>{{/if}}
+    {{#if reason}}<span class="acks-extras-occupants-reason">{{reason}}</span>{{/if}}
+  </div>
+  <div class="acks-extras-occupants-buttons">
+    <button type="button" class="acks-extras-occupants-primary" data-action="placeOut" {{disabled placeOff}}>
+      <i class="fa-solid fa-people-group" aria-hidden="true"></i> {{placeLabel}}
+    </button>
+    <button type="button" data-action="recallOut" {{disabled recallOff}}>
+      <i class="fa-solid fa-rotate-left" aria-hidden="true"></i> {{localize "ACKS-LOCATION.out.recall"}}
+    </button>
+  </div>
+  {{/unless}}
+</footer>

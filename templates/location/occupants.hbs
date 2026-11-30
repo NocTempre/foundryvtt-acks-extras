@@ -1,0 +1,85 @@
+{{!-- The occupants window's body: where the bodies go, whether they are hidden, which side, and the
+      table of what a place holds. The part root is the scroller; the footer is its own part. --}}
+<div class="acks-extras-occupants-body">
+  {{#if shelved}}
+  <p class="acks-extras-occupants-words">{{localize "ACKS-LOCATION.out.shelved"}}</p>
+  {{else}}
+  <div class="acks-extras-occupants-opts">
+    <label class="acks-extras-occupants-opt">
+      <span>{{localize "ACKS-LOCATION.out.where"}}</span>
+      <select data-field="anchor" {{disabled noScene}}>
+        {{#each anchors}}<option value="{{this.key}}" {{#if this.selected}}selected{{/if}}>{{this.label}}</option>{{/each}}
+      </select>
+    </label>
+    <label class="acks-extras-occupants-opt">
+      <input type="checkbox" data-field="hidden" {{checked hidden}}>
+      <span>{{localize "ACKS-LOCATION.out.hidden"}}</span>
+    </label>
+    <label class="acks-extras-occupants-opt">
+      <span>{{localize "ACKS-LOCATION.out.side"}}</span>
+      <select data-field="side">
+        <option value="own" {{#if sideOwn}}selected{{/if}}>{{localize "ACKS-LOCATION.out.sideOwn"}}</option>
+        {{#each dispositions}}<option value="{{this.value}}" {{#if this.selected}}selected{{/if}}>{{this.label}}</option>{{/each}}
+      </select>
+    </label>
+  </div>
+
+  {{#if noScene}}
+  <p class="acks-extras-occupants-words">{{localize "ACKS-LIB.group.warn.noScene"}}</p>
+  {{/if}}
+  {{#if noPin}}
+  <div class="acks-extras-occupants-pinrow">
+    <span class="acks-extras-occupants-words">{{localize "ACKS-LOCATION.out.noPin"}}</span>
+    {{#if pinScene}}
+    <button type="button" data-action="viewScene" data-scene-id="{{pinScene.id}}">{{pinScene.label}}</button>
+    {{/if}}
+  </div>
+  {{/if}}
+
+  {{#if empty}}
+  <p class="acks-extras-occupants-words">{{localize "ACKS-LOCATION.place.occupantsEmpty"}}</p>
+  {{else}}
+  <table class="acks-extras-occupants-table">
+    <thead>
+      <tr>
+        <th class="tick"></th>
+        <th class="portrait"></th>
+        <th class="who">{{localize "ACKS-LOCATION.out.colWho"}}</th>
+        <th class="count">{{localize "ACKS-LOCATION.out.count"}}</th>
+        <th class="hp" data-tooltip="{{hint}}">{{localize "ACKS-LOCATION.out.hp"}}</th>
+        <th class="status">{{localize "ACKS-LOCATION.out.colMap"}}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{#each lines}}
+      <tr class="acks-extras-occupants-row{{#if this.disabled}} is-off{{/if}}" data-key="{{this.key}}">
+        <td class="tick"><input type="checkbox" data-field="tick" aria-label="{{this.name}}" {{checked this.tick}} {{disabled this.disabled}}></td>
+        <td class="portrait">{{#if this.img}}<img src="{{this.img}}" alt="">{{/if}}</td>
+        <td class="who"><b>{{this.name}}</b>{{#if this.sub}}<span class="acks-extras-occupants-sub">{{this.sub}}</span>{{/if}}</td>
+        <td class="count">
+          {{#if this.showCount}}
+          <input type="number" min="0" max="{{this.max}}" value="{{this.count}}" data-field="count" aria-label="{{localize 'ACKS-LOCATION.out.count'}}" data-tooltip="{{this.countTip}}" {{disabled this.disabled}}>
+          {{#if this.dice}}
+          <button type="button" class="acks-extras-occupants-die" data-action="rollCount" data-formula="{{this.dice}}" aria-label="{{localize 'ACKS-LOCATION.out.roll'}}" data-tooltip="{{localize 'ACKS-LOCATION.out.roll'}}"><i class="fa-solid fa-dice-d6" aria-hidden="true" inert></i></button>
+          {{/if}}
+          {{/if}}
+        </td>
+        <td class="hp">
+          {{#if this.showHp}}
+          <input type="text" value="{{this.hp}}" data-field="hp" placeholder="{{localize 'ACKS-LOCATION.out.hpBlank'}}" aria-label="{{localize 'ACKS-LOCATION.out.hp'}}" data-tooltip="{{@root.hint}}">
+          {{/if}}
+        </td>
+        <td class="status">{{this.status}}</td>
+      </tr>
+      {{#if this.notes}}
+      <tr class="acks-extras-occupants-note">
+        <td></td>
+        <td colspan="5">{{this.notes}}</td>
+      </tr>
+      {{/if}}
+      {{/each}}
+    </tbody>
+  </table>
+  {{/if}}
+  {{/if}}
+</div>

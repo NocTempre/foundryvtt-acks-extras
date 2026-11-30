@@ -75,6 +75,13 @@ export const FLAG_SIZE_STAMP = "sizeStamp";
 export const FLAG_ENDS_ON = "endsOn";
 
 /**
+ * Flag key under `flags["acks-extras"]` on the group that holds a room's occupants: the
+ * uuid of the place it holds the bodies of. Named here because the location feature
+ * writes and finds it, and a group's Roll refuses a stack of such a group.
+ */
+export const FLAG_OCCUPANTS_OF = "occupantsOf";
+
+/**
  * The actor sub-types this library adds to the system. Named here, in the
  * one Foundry-free constants file, so a pure-logic module (and the Node test
  * harness that loads it) can import them without pulling in the sheets and

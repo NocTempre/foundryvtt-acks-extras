@@ -586,3 +586,156 @@ button.acks-extras-place-scene:disabled {
 .acks-location-manager-count {
   font-variant-numeric: tabular-nums;
 }
+
+/* ==========================================================================
+   The occupants window and the place sheet's tags: a scrolling body over a
+   pinned footer. The body part is the scroller; the footer never shrinks, so
+   Place and Recall stay in reach at any window height.
+   ========================================================================== */
+.acks-extras-occupants.application .window-content {
+  padding: 0;
+}
+.acks-extras-occupants .acks-extras-occupants-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: var(--acks-sp-3);
+  font-size: var(--acks-fs-body);
+}
+.acks-extras-occupants .acks-extras-occupants-opts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--acks-sp-2) var(--acks-sp-3);
+  align-items: center;
+  margin-bottom: var(--acks-sp-2);
+}
+.acks-extras-occupants .acks-extras-occupants-opt {
+  display: flex;
+  gap: var(--acks-sp-1);
+  align-items: center;
+  min-width: 0;
+}
+.acks-extras-occupants .acks-extras-occupants-opt select {
+  min-width: 0;
+  max-width: 100%;
+}
+.acks-extras-occupants .acks-extras-occupants-pinrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--acks-sp-2);
+  align-items: center;
+  margin-bottom: var(--acks-sp-2);
+}
+.acks-extras-occupants .acks-extras-occupants-words,
+.acks-extras-occupants .acks-extras-occupants-sub,
+.acks-extras-occupants .acks-extras-occupants-note td {
+  font-size: var(--acks-fs-label);
+  color: var(--acks-ink-soft);
+}
+.acks-extras-occupants .acks-extras-occupants-note td {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.acks-extras-occupants .acks-extras-occupants-sub {
+  display: block;
+}
+.acks-extras-occupants .acks-extras-occupants-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.acks-extras-occupants .acks-extras-occupants-table th {
+  font-size: var(--acks-fs-label);
+  text-align: left;
+}
+.acks-extras-occupants .acks-extras-occupants-table td,
+.acks-extras-occupants .acks-extras-occupants-table th {
+  padding: var(--acks-sp-1) var(--acks-sp-1);
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+.acks-extras-occupants .acks-extras-occupants-table .tick {
+  width: 1.8em;
+}
+.acks-extras-occupants .acks-extras-occupants-table .portrait {
+  width: 2.2em;
+}
+.acks-extras-occupants .acks-extras-occupants-table .portrait img {
+  width: 2em;
+  height: 2em;
+  object-fit: cover;
+  border: 0;
+}
+.acks-extras-occupants .acks-extras-occupants-table .count {
+  width: 7em;
+}
+.acks-extras-occupants .acks-extras-occupants-table .hp {
+  width: 7em;
+}
+.acks-extras-occupants .acks-extras-occupants-table .count input[type="number"] {
+  width: 4em;
+}
+.acks-extras-occupants .acks-extras-occupants-table .hp input {
+  width: 100%;
+  min-width: 0;
+}
+.acks-extras-occupants .acks-extras-occupants-row.is-off {
+  opacity: 0.65;
+}
+.acks-extras-occupants .acks-extras-occupants-die {
+  width: auto;
+  height: auto;
+  padding: 0 var(--acks-sp-1);
+  font-size: var(--acks-fs-label);
+}
+.acks-extras-occupants .acks-extras-occupants-footer {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--acks-sp-2) var(--acks-sp-3);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--acks-sp-2) var(--acks-sp-3);
+  border-top: var(--acks-border-soft);
+  font-size: var(--acks-fs-body);
+}
+.acks-extras-occupants .acks-extras-occupants-lines {
+  display: flex;
+  flex: 1 1 12em;
+  flex-direction: column;
+  gap: var(--acks-sp-1);
+  min-width: 0;
+  font-size: var(--acks-fs-label);
+  color: var(--acks-ink-soft);
+}
+.acks-extras-occupants .acks-extras-occupants-warn {
+  color: var(--acks-burgundy);
+}
+.acks-extras-occupants .acks-extras-occupants-buttons {
+  display: flex;
+  flex: 0 0 auto;
+  gap: var(--acks-sp-2);
+}
+/* Core pins a button's type size, so the window's own buttons re-take it. */
+.acks-extras-occupants .acks-extras-occupants-body button,
+.acks-extras-occupants .acks-extras-occupants-footer button {
+  font-size: var(--acks-fs-body);
+}
+.acks-extras-occupants .acks-extras-occupants-body .acks-extras-occupants-die {
+  font-size: var(--acks-fs-label);
+}
+.acks-extras-occupants-chip {
+  display: inline-block;
+  padding: 0 var(--acks-sp-1);
+  margin-left: var(--acks-sp-1);
+  font-size: var(--acks-fs-label);
+  white-space: nowrap;
+  border: var(--acks-border-soft);
+  border-radius: var(--acks-radius);
+}
+.acks-extras-occupant-table tr.acks-extras-occupant-stack td {
+  padding-left: 1.2em;
+  font-size: var(--acks-fs-label);
+  color: var(--acks-ink-soft);
+}

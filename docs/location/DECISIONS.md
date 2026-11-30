@@ -626,3 +626,20 @@ Applies the 2026-11-26 rule ([../DECISIONS.md](../DECISIONS.md)): creating a doc
 **Rejected.** A role test beside the permission test: nothing in these writes is a Judge's secret. A new module permission or per-feature seat option.
 
 *Cost.* A Judge whose world removed Configure Settings can no longer import or remove a rules table until it is restored. *Supersedes in part* the 2026-11-25 entry "A link needs every end it writes", its closing sentence on the new-place button.
+
+## 2026-11-30 — A room's occupants are put on the map as one group's stacks and as people's own tokens
+
+The owner: "Build the entire ready to build queue. Build the deferred held by measurement and adventure effort"; and on groups: "groups should be able to persist through different travel modes cleanly." The ROADMAP row "Occupants deployed as tokens" waited for something that deploys a roster onto a scene and reads it back.
+
+- **One `acks-extras.group` per place** (flag `occupantsOf` names the place), made when the first creature row is placed. The ticked rows leave the roster and the group's row takes their place in the same write, the way a lair rolls its one. A stack goes out through the group's own `deploy` and comes back through its `recall`, so a body is out once, keeps its hit points and wounds, and is counted fallen; and the group joins a formation like any other. Rows not ticked stay rows and can join later as another stack.
+- **A person is its own token**, of its world actor (a library person is imported through core's own import), flagged `occupantOf`. A person is one body: a second press, or a second row of the same actor, never makes a second token on the scene.
+- **Where:** the viewed scene only. The place's pin there, its Region, the middle of the map where the place is the scene, and the middle of the seat's view. Squares are filled outward from the anchor, held by walls and a Region and clear of tokens already standing; past the squares, bodies share one.
+- **Defaults:** hidden is ticked; side is each prototype token's own (so a fallen body can still be searched).
+- **Recall** runs each group's own recall on the scene and deletes the place's person tokens. It takes fallen bodies off too, so the window says to search them first while any is down.
+- **A group of a place's occupants is not rolled.** Its counts come from the roster, so `rollRefusal` refuses a stack of a group carrying `occupantsOf` (`ACKS-LIB.group.roll.refused.occupants`).
+- **Gates are Foundry's:** the place's ownership and the right to create tokens to place, the right to create actors where a group or a base is made, the group's ownership and the right to delete tokens to recall. A seat without them is blocked with its reason beside the button.
+- **Surfaces:** the window "Occupants of {place}", the place sheet's Contents tab → "Who is here" (Place on the map…, Recall from this map, tags and stack lines), and the place token's HUD.
+
+**Rejected.** Plain tokens (no remainder, no wounds kept, no count of the dead); creature rows kept beside a linked group (double headcount); a group per row (a room's fight split across actors); a group token at the pin by default (the Judge can already drag the group).
+
+*Cost.* Deleting a room's group actor by hand loses those rows from that world copy; the row then reads as missing, as a lair's does.

@@ -711,6 +711,9 @@ skips by a row on another page (`axAssistSkips` honours a skip's own
   per-instance hit points as notes. A structured hit-point field, or members
   as a group actor's deltas (`docs/lib/GROUPS.md`), waits for something that
   deploys them onto a scene and reads them back.
+- **AX1's domain record (p.28)** waits for the domain sheet. When the sheet
+  exists, the record's market fields could ride the market-record path: the
+  fort is the second market of AX1's demand grid.
 - **A character's choice awards.** A character from the page holds its
   class's fixed awards and Adventuring; a choice award needs an answer the
   page does not give, and stays open.

@@ -28,6 +28,8 @@ import { acksExtras } from "../../namespace.mjs";
 import { HOOKS, SECONDS_PER_DAY, SECONDS_PER_WEEK } from "../../henchmen/constants.mjs";
 import { RARITY_TIERS } from "../../henchmen/config.mjs";
 import { openStashDialog } from "./stash-dialog.mjs";
+import { openOccupants } from "./occupants-window.mjs";
+import { occupantsState, recallOccupants, stackWords } from "../occupants.mjs";
 import { coinParts } from "../pay-house-logic.mjs";
 import { getTable, optTable } from "../../henchmen/rules/tables.mjs";
 import { offerableClasses } from "../../henchmen/rules/availability.mjs";
@@ -157,6 +159,8 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
       takeOutMap: LocationSheet.#onTakeOutMap,
       unlinkScene: LocationSheet.#onUnlinkScene,
       rollLair: LocationSheet.#onRollLair,
+      openOccupants: LocationSheet.#onOpenOccupants,
+      recallOccupants: LocationSheet.#onRecallOccupants,
       // --- trade tab (handlers live in the markets feature) ---
       ...TRADE_TAB_ACTIONS,
       // --- research tab (handlers live in the magic feature) ---
@@ -361,10 +365,20 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     const ownedUuids = game.user.isGM
       ? []
       : game.actors.filter((a) => a.testUserPermission(game.user, "OWNER")).map((a) => a.uuid);
+    // What is out on the map in view, read apart from the linked scene above: a group's stacks, the
+    // bodies of each on the map and down, and the people whose tokens stand on a map.
+    const placed = await occupantsState(actor, { scene: game.scenes.viewed ?? null, isGM: game.user.isGM, ownedUuids });
+    const placedRows = new Map(placed.rows.map((r) => [r.uuid, r]));
+    context.occupantsActions = {
+      place: !!actor.isOwner && !placed.shelved && placed.rows.length > 0,
+      recall: !!actor.isOwner && !placed.shelved && placed.out > 0,
+      shelved: placed.shelved && placed.rows.length > 0,
+    };
     context.occupants = places
       .rosterFor(actor, { scene, isGM: game.user.isGM, ownedUuids })
       .map((row) => ({
         ...row,
+        ...LocationSheet.#placedView(placedRows.get(row.uuid)),
         kindLabel: game.i18n.localize(`${LANG_PREFIX}.occupant.kind.${row.kind}`),
         // A row whose actor is gone is shown struck through, not dropped.
         // `fromUuidSync` THROWS on a uuid into an unloaded compendium, so it
@@ -1379,6 +1393,35 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
       this.#takingOut = false;
       this.render();
     }
+  }
+
+  /**
+   * What a roster row reads of the map in view: its stacks as lines, how many of them are out and
+   * down (the tags on a group's own row), and the scene a person's token stands on.
+   */
+  static #placedView(view) {
+    if (!view) return { stacks: [], tagOut: "", tagDown: "", tagPerson: "" };
+    const here = view.stacks.reduce((n, s) => n + s.here, 0);
+    const down = view.stacks.reduce((n, s) => n + s.down, 0);
+    const say = (key, data) => game.i18n.format(`${LANG_PREFIX}.out.${key}`, data);
+    return {
+      stacks: view.stacks.map((s) => ({ label: s.label, words: stackWords(s, { short: true }) })),
+      tagOut: here ? say("tagOut", { n: here }) : "",
+      tagDown: down ? say("tagDown", { n: down }) : "",
+      tagPerson: view.onScene ? say("tagPerson") : "",
+      tagPersonTip: view.onScene ? say("onScene", { scene: view.onScene }) : "",
+    };
+  }
+
+  /** Open the occupants window for this place on the map in view. */
+  static #onOpenOccupants() {
+    openOccupants(this.actor, game.scenes.viewed ?? null);
+  }
+
+  /** Take this place's occupants off the map in view; what the window's Recall does. */
+  static async #onRecallOccupants() {
+    await recallOccupants(this.actor, { scene: game.scenes.viewed ?? null });
+    this.render();
   }
 
   /** Roll this lair's encounter on the wilderness line; a refusal that has words is said on the sheet and the group opens from its row. */

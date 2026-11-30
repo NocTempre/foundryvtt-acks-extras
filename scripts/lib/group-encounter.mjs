@@ -10,7 +10,7 @@
  * The Roll writes `size.current` and nothing of any one body: a rolled stack
  * stays pristine until `materializeMembers` rolls each body's own hit points.
  */
-import { GROUP_LANG_PREFIX, GROUP_TYPE, MODULE_ID } from "./constants.mjs";
+import { FLAG_OCCUPANTS_OF, GROUP_LANG_PREFIX, GROUP_TYPE, MODULE_ID } from "./constants.mjs";
 import { groupAncestors, groupTree, isGeneratedStack, isGroupActor, worldGroups } from "./group-logic.mjs";
 import { addStack } from "./group.mjs";
 import {
@@ -103,11 +103,14 @@ export function defaultRollContext() {
 
 /**
  * Why this stack cannot be rolled now, or null. A synthetic actor would write
- * its stacks to a token delta, and a new count would erase bodies a roll sized.
+ * its stacks to a token delta, and a new count would erase bodies a roll sized. A
+ * stack of the group that holds a place's occupants has a count the roster set, not
+ * a roll, whatever its bodies have been through.
  * @returns {{reason: string, name?: string}|null}
  */
 export function rollRefusal(group, stack) {
   if (group.isToken) return { reason: "unlinked" };
+  if (group.flags?.[MODULE_ID]?.[FLAG_OCCUPANTS_OF]) return { reason: "occupants", name: stack?.template?.label ?? "" };
   if (rollsOver(stack) && stackHeld(stack)) return { reason: "held", name: stack.template?.label ?? "" };
   return null;
 }

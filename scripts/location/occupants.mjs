@@ -303,6 +303,25 @@ export async function occupantsState(place, { scene = null, isGM = game.user?.is
   return { shelved: isShelved(place), group: occupantsGroup(place)?.uuid ?? "", rows, out, down };
 }
 
+/**
+ * A stack's figures as the line the window and the place sheet read, parts joined by a middle dot.
+ * @param {{living: number, here: number, down: number, elsewhere: number, fallen: number}} figures a `stacks` entry of `occupantsState`
+ * @param {object} [options]
+ * @param {boolean} [options.short] the living and the fallen only, for the sheet, which tags what is out on the group's own row
+ * @returns {string}
+ */
+export function stackWords(figures, { short = false } = {}) {
+  const { living, here, down, elsewhere, fallen } = figures;
+  const parts = [fallen && !short ? say("stateLivingOf", { n: living, total: living + fallen }) : say("stateLiving", { n: living })];
+  if (!short) {
+    if (here) parts.push(say("stateOut", { n: here }));
+    if (down) parts.push(say("stateDown", { n: down }));
+    if (elsewhere) parts.push(say("stateElsewhere", { n: elsewhere }));
+  }
+  if (fallen) parts.push(say("stateFallen", { n: fallen }));
+  return parts.join(" · ");
+}
+
 /* -------------------------------------------- */
 /*  Placing                                      */
 /* -------------------------------------------- */
@@ -324,7 +343,7 @@ function queued(place, work) {
 
 /** The words of a refusal, said as a notice; the reasons without words are answered and left unsaid. */
 function refuse(reason) {
-  const words = { shelved: say("shelved"), noScene: game.i18n.localize("ACKS-LIB.group.warn.noScene"), noTokenCreate: say("noTokenCreate"), noActorCreate: say("noActorCreate") }[reason];
+  const words = { shelved: say("shelved"), notOwner: say("noOwner"), noScene: game.i18n.localize("ACKS-LIB.group.warn.noScene"), noTokenCreate: say("noTokenCreate"), noActorCreate: say("noActorCreate") }[reason];
   if (words) ui.notifications.warn(words);
   return { ok: false, reason };
 }
@@ -387,7 +406,8 @@ function layOut(scene, read, sizes) {
  * @param {string|number} [options.side] `SIDE_OWN` keeps each prototype token's own; else a `CONST.TOKEN_DISPOSITIONS` value
  * @returns {Promise<{ok: boolean, reason?: string, placed?: number, shared?: number, group?: Actor|null, skipped?: {pick: object, reason: string}[]}>}
  *   `reason` is `shelved`, `noScene`, `notOwner`, `noTokenCreate`, `noActorCreate`, `stale`, `anchor` or `nothing`;
- *   `shared` counts bodies that found no free square and share one
+ *   `shared` counts bodies that found no free square and share one. A `skipped` reason is `missing`, `group`,
+ *   `notOwned`, `notOwner`, `noActorCreate`, `failed` or `onScene` (a person is one body, and has a token on the scene)
  */
 export function placeOccupants(place, options) {
   return queued(place, () => placeOnce(place, options));
@@ -406,6 +426,7 @@ async function placeOnce(place, { scene, picks, anchor, hidden = true, side = SI
   const canCreate = Actor.canUserCreate(game.user);
   const taken = new Set();
   const repoint = new Map();
+  const people = new Set(); // ids of the world actors put out in this press
   const bodies = []; // {group, key, n, size} stacks and {person, size}
   const replaced = [];
   let group = occupantsGroup(place);
@@ -421,9 +442,16 @@ async function placeOnce(place, { scene, picks, anchor, hidden = true, side = SI
       } else if (kind === "person") {
         if (!(actor.pack ? canCreate : actor.isOwner)) skipped.push({ pick, reason: "notOwned" });
         else {
+          // A person is one body: a token of it already on this scene, or put out earlier in this press, is not made again.
+          const held = worldPersonOf(actor);
+          if (held && (people.has(held.id) || [...scene.tokens].some((t) => t.actorId === held.id))) {
+            skipped.push({ pick, reason: "onScene" });
+            continue;
+          }
           const world = await importPerson(place, actor);
           if (!world) skipped.push({ pick, reason: "failed" });
           else {
+            people.add(world.id);
             repoint.set(pick.row, { uuid: world.uuid, name: world.name, img: world.img });
             bodies.push({ person: world, size: sizeOf(world) });
           }

@@ -10,10 +10,11 @@
  * over whatever a cell is: an offset on a square or hex grid, a point on a gridless
  * one. Nothing here knows which.
  */
+import { FLAG_OCCUPANTS_OF } from "../lib/constants.mjs";
 import { movementWalls, segmentTouchesRect, stepCrosses } from "../lib/wall-geometry.mjs";
 
 /** The flag on a place's occupants group naming the place it holds the bodies of. */
-export const OCCUPANTS_FLAG = "occupantsOf";
+export const OCCUPANTS_FLAG = FLAG_OCCUPANTS_OF;
 
 /** The flag on a person's token naming the place it was placed for. */
 export const PERSON_FLAG = "occupantOf";

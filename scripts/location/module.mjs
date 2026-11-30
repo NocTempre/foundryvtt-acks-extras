@@ -27,6 +27,8 @@ import { RuledataBrowser, openRuledataBrowser } from "./ruledata-browser.mjs";
 import { LocationData } from "./data/location-data.mjs";
 import { LocationSheet, registerLocationSheet } from "./apps/location-sheet.mjs";
 import { installStorageTab } from "./apps/storage-tab.mjs";
+import { installOccupantsRefresh, openOccupants } from "./apps/occupants-window.mjs";
+import { occupantsHudButton } from "./occupants.mjs";
 import { StorageManagerMenu, openStorageManager, installManagerRefresh } from "./apps/storage-manager.mjs";
 import { runVaultSweep, vaultFor, payIntoVault } from "./vault-sweep.mjs";
 import {
@@ -57,6 +59,8 @@ const TEMPLATES = [
   `modules/${MODULE_ID}/templates/location/location-sheet.hbs`,
   `modules/${MODULE_ID}/templates/location/storage-tab.hbs`,
   `modules/${MODULE_ID}/templates/location/storage-manager.hbs`,
+  `modules/${MODULE_ID}/templates/location/occupants.hbs`,
+  `modules/${MODULE_ID}/templates/location/occupants-footer.hbs`,
 ];
 
 Hooks.once("init", () => {
@@ -117,6 +121,10 @@ Hooks.once("init", () => {
 
   installStorageTab();
   installManagerRefresh();
+
+  // A place token's HUD opens the occupants window; the window redraws as bodies come and go.
+  Hooks.on("renderTokenHUD", (hud, html) => occupantsHudButton(hud, html, { open: openOccupants }));
+  installOccupantsRefresh();
 
   // Scene ↔ place linking: a scene-config row, two directory context entries,
   // and the sync that keeps the location's mirror true. Nothing is created
