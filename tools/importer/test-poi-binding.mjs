@@ -162,10 +162,11 @@ check("claimed under its id", regionPlace.flags[MODULE_ID].cookbook, { id: "zz.r
 const here = dirname(fileURLToPath(import.meta.url));
 const ax3 = JSON.parse(readFileSync(join(here, "..", "..", "cookbook", "ax3.json"), "utf8"));
 const entries = Object.values(ax3.entries ?? {});
-const locations = entries.filter((e) => e.kind === "kind.location");
+const ax3Spaces = keySpacesOf(ax3.entries);
+const locations = Object.entries(ax3.entries ?? {}).filter(([id, e]) => e.kind === "kind.location" && !isKeyedPlace(e, id, ax3Spaces)).map(([, e]) => e);
 ok("AX3 holds keyed places", locations.length > 0);
 const unbound = locations.filter((e) => !isPoiEntry(e) && !isRegionSite(e) && !isRegionOverview(e)).map((e) => e.name);
-check("every keyed place in AX3 belongs to some quarter or to the region", unbound, []);
+check("every place of AX3 outside a key space belongs to some quarter or to the region", unbound, []);
 const mistaken = entries.filter((e) => e.kind !== "kind.location" && isPoiEntry(e)).map((e) => e.name);
 check("nothing that is not a place is taken for one", mistaken, []);
 check("every role AX3 names is a registered place role", entries.filter((e) => e.meta?.role && !isPlaceRole(e.meta.role)).map((e) => e.name), []);

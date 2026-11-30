@@ -258,6 +258,8 @@ export async function cookbookImportPoiPlaces({ books = null, ids = null, quiet 
       else if (isKeyedPlace(e, id, spaces)) jobs.push({ bookId, id, e, keyed: true });
     }
   }
+  // A key space may sit in a point of interest, so those are made before it.
+  jobs.sort((a, b) => !!a.keyed - !!b.keyed);
   if (!jobs.length) {
     if (quiet || books) return null;
     return ui.notifications.warn(`${MODULE_ID} | no keyed places in any open book — connect a settlement or an adventure first.`);
@@ -430,7 +432,7 @@ async function importKeyedPlace(bookId, id, run) {
   const parentId = keyedParentId(e, bookId);
   const parent = isKeyedPlace(cb.entries[parentId], parentId, run.spacesOf(bookId))
     ? await run.placeFor(bookId, parentId)
-    : await run.bookPlaceFor(bookId);
+    : (isPoiEntry(cb.entries[parentId]) && (await importedActor(parentId, { copies: false }))) || (await run.bookPlaceFor(bookId));
   // A place a repair holds is built again and written over (`withRewrite`);
   // one it writes this row's block onto is read for the block alone.
   const block = blockTarget(id);

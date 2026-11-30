@@ -125,11 +125,10 @@ export function classOf(word) {
 /** The hexes a vassal row's cell names: four-digit labels, or "<n> (<class word>)". Null where it reads as neither. */
 export function hexesOf(raw) {
   const text = String(raw ?? "").trim();
-  if (/^\d{4}(?:\s*,\s*\d{4})*$/u.test(text)) return { count: null, labels: text.split(/\s*,\s*/u), classes: [] };
+  if (/^\d{4}(?:\s*,\s*\d{4})*$/u.test(text)) return { count: null, labels: text.split(/\s*,\s*/u) };
   const m = /^(\d+)(?:\s*\(([^()]*)\))?$/u.exec(text);
   if (!m) return null;
-  const klass = m[2] === undefined ? "" : classOf(m[2]);
-  return { count: Number(m[1]), labels: [], classes: klass ? [klass] : [] };
+  return { count: Number(m[1]), labels: [] };
 }
 
 /** The label and the parenthetical a vassal row's label splits into, a trailing parenthetical needing no space. */
