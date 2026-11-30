@@ -93,6 +93,8 @@
   <p class="acks-extras-hp-empty">{{localize "ACKS-LIB.hp.empty"}}</p>
   {{/if}}
 
+  {{#if ownedOnly}}<p class="acks-extras-hp-empty">{{localize "ACKS-LIB.hp.ownedNote"}}</p>{{/if}}
+
   {{#if results.length}}
   <section class="acks-extras-hp-results" aria-live="polite">
     <h3>{{localize "ACKS-LIB.hp.lastChange"}}</h3>

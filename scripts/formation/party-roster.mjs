@@ -21,8 +21,14 @@
  * Contract v6 adds `ejectSummons`: the write that takes a cast's creatures out
  * of the party when their control ends hostile. A reader takes it as optional;
  * with none, such a creature is amended and stays a member.
+ *
+ * Contract v7 adds `changeStashedHp`: a stashed member's hit points written
+ * from any seat, through the Judge's client for one that is not a Judge's. A
+ * reader takes it as optional.
  */
 import * as services from "../lib/services.mjs";
+import { executeAsGM, registerHandler } from "../lib/sockets.mjs";
+import { hpChangeOf, planHpChange } from "../lib/hp-logic.mjs";
 import { summonOfData } from "../lib/summons-logic.mjs";
 import { ATTACH_ROLES, attachmentOf, rootCarrierOf } from "../lib/attachment.mjs";
 import { capacityStone, explorationSpeedBearing } from "../lib/capacity.mjs";
@@ -73,16 +79,18 @@ function rosterMember(member) {
 }
 
 /**
- * Write a stashed unlinked member's hit points into their stashed token.
- * `next(hp)` is handed the value found inside the save lock and returns the
- * new value, or null to write nothing. A summon member left at zero or below
- * ends there, as a dismissal ends it (`release`): it is no person to be carried.
- * @returns {Promise<{before: number, after: number, max: number|null}|null>}
- *   null when the member is not stashed and unlinked, or `next` declined
+ * Write a stashed unlinked member's hit points into their stashed token, on a
+ * Judge's client. `next(hp)` is handed the value found inside the save lock and
+ * returns the new value, or null to write nothing. A summon member left at zero
+ * or below ends there, as a dismissal ends it (`release`): it is no person to
+ * be carried.
+ * @returns {Promise<{ok: true, before: number, after: number, max: number|null}|{ok: false, why: string}>}
+ *   `why` is `moved` for a member no longer stashed and unlinked in this party,
+ *   `noHp` for one with no value to change, `failed` when `next` declined
  */
-async function adjustStashedHp(partyId, actorId, next) {
-  if (!game.user?.isGM) return null;
+async function writeStashedHp(partyId, actorId, next) {
   let done = null;
+  let why = "moved";
   let summon = false;
   await patchFormation(partyId, (record) => {
     const member = record.members?.find((m) => m?.actorId === actorId);
@@ -91,17 +99,73 @@ async function adjustStashedHp(partyId, actorId, next) {
     const stashed = member.tokenData;
     if (!stashed || stashed.actorLink) return false;
     const hp = memberHp(member);
-    const after = hp ? next(hp) : null;
-    if (typeof after !== "number" || !Number.isFinite(after)) return false;
+    if (!hp) {
+      why = "noHp";
+      return false;
+    }
+    const after = next(hp);
+    if (typeof after !== "number" || !Number.isFinite(after)) {
+      why = "failed";
+      return false;
+    }
     // A token that matches its actor stashes its delta as null, which
     // `setProperty` will not build through.
     stashed.delta ??= {};
     foundry.utils.setProperty(stashed, "delta.system.hp.value", after);
-    done = { before: hp.value, after, max: hp.max };
+    done = { ok: true, before: hp.value, after, max: hp.max };
     summon = isSummonMember(member);
   });
   if (done && summon && done.after <= 0) await release(partyId, [actorId]);
-  return done;
+  return done ?? { ok: false, why };
+}
+
+/**
+ * `writeStashedHp` for a function `next`, for a Judge's own code. Null for a
+ * seat that is not a Judge, and when nothing was written.
+ * @returns {Promise<{before: number, after: number, max: number|null}|null>}
+ */
+async function adjustStashedHp(partyId, actorId, next) {
+  if (!game.user?.isGM) return null;
+  const out = await writeStashedHp(partyId, actorId, next);
+  return out.ok ? { before: out.before, after: out.after, max: out.max } : null;
+}
+
+/** The socket handler a seat's stashed-member hit-point change runs on. */
+const HP_HANDLER = "partyStashedHp";
+
+/**
+ * A seat's change to a stashed member's hit points, on the Judge's client: the
+ * sender Foundry attests (`requestUserId`, none for a Judge) must hold OWNER of
+ * the member's actor, and the change is rebuilt from `hpChangeOf`'s four
+ * checked fields, so the new value is always computed here.
+ * @returns {Promise<{ok: true, before: number, after: number, max: number|null}|{ok: false, why: string}>}
+ *   `why` is `notOwner` besides `writeStashedHp`'s
+ */
+async function handleStashedHp({ partyId, actorId, change, requestUserId } = {}) {
+  const user = requestUserId ? game.users.get(requestUserId) : game.user;
+  const plan = hpChangeOf(change);
+  if (!user || !plan) return { ok: false, why: "failed" };
+  const member = realMembers(getFormation(partyId)).find((m) => m.actorId === actorId);
+  if (!member) return { ok: false, why: "moved" };
+  if (!getMemberActor(member)?.testUserPermission?.(user, "OWNER")) return { ok: false, why: "notOwner" };
+  return writeStashedHp(partyId, actorId, (hp) => planHpChange(hp, plan)?.after ?? null);
+}
+
+/**
+ * Change a stashed unlinked member's hit points from any seat: a Judge's own
+ * client writes it, any other sends `{partyId, actorId, change}` to the Judge's
+ * client (`handleStashedHp`). `change` is `{mode, amount, multiplier,
+ * floorAtZero}`.
+ * @returns {Promise<{ok: true, before: number, after: number, max: number|null}|{ok: false, why: string}>}
+ *   `why` is `noJudge` when no Judge is connected to relay it to, else
+ *   `handleStashedHp`'s
+ */
+async function changeStashedHp(partyId, actorId, change) {
+  const plan = hpChangeOf(change);
+  if (!plan) return { ok: false, why: "failed" };
+  if (game.user?.isGM) return handleStashedHp({ partyId, actorId, change: plan });
+  if (!game.users?.activeGM) return { ok: false, why: "noJudge" };
+  return (await executeAsGM(HP_HANDLER, { partyId, actorId, change: plan })) ?? { ok: false, why: "failed" };
 }
 
 /**
@@ -272,11 +336,13 @@ function pace(partyId, actorId, { adding6 = 0 } = {}) {
 
 /** Provide the `party-roster` contract. Called once, at init. */
 export function registerPartyRoster() {
+  registerHandler(HP_HANDLER, handleStashedHp);
   services.register("party-roster", {
     list: () => Object.values(readFormations()).map((f) => ({ id: f.id, name: f.name })),
     partyOf: (tokenDoc) => formationForToken(tokenDoc)?.id ?? null,
     members: (id) => realMembers(getFormation(id)).map(rosterMember).filter(Boolean),
     adjustStashedHp,
+    changeStashedHp,
     memberOfToken,
     release,
     pace,

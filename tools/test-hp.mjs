@@ -355,12 +355,12 @@ t("a party token becomes its members, and a stashed unlinked member is written i
       { actorId: "a1", actor: hero, name: "Hero", document: hero, hp: { value: 10, max: 10 } },
       { actorId: "a3", actor: { type: "monster", system: { hp: { value: 6, max: 6 } } }, name: "Mule", document: null, hp: { ...stash } },
     ],
-    async adjustStashedHp(party, actorId, next) {
-      const after = next({ ...stash });
+    async changeStashedHp(party, actorId, change) {
+      const after = planHpChange({ ...stash }, change).after;
       writes.push(["stash", party, actorId, after]);
       const before = stash.value;
       stash.value = after;
-      return { before, after, max: stash.max };
+      return { ok: true, before, after, max: stash.max };
     },
   });
   const rows = resolveTargets({ tokens: [{ isParty: true }] });

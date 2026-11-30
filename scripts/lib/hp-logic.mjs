@@ -69,6 +69,23 @@ export function planHpChange(hp, { mode = HP_MODE.damage, amount = 0, multiplier
 }
 
 /**
+ * A change as it may cross a socket: only the four fields `planHpChange` reads,
+ * each checked. A Judge's client builds its write from this and never from what
+ * a seat sent, so an unknown mode (which `planHpChange` reads as damage) or a
+ * non-number is refused here.
+ * @param {object} raw
+ * @returns {{mode: string, amount: number, multiplier: number, floorAtZero: boolean}|null}
+ *   null when the mode is none of `HP_MODE` or the amount or multiplier is no number
+ */
+export function hpChangeOf(raw) {
+  if (!raw || typeof raw !== "object" || !Object.values(HP_MODE).includes(raw.mode)) return null;
+  const amount = parseInt(raw.amount, 10);
+  const multiplier = raw.multiplier === undefined ? 1 : Number(raw.multiplier);
+  if (!isNumber(amount) || !isNumber(multiplier)) return null;
+  return { mode: raw.mode, amount, multiplier, floorAtZero: raw.floorAtZero === true };
+}
+
+/**
  * A number rounded to the nearest whole, a half to the even whole (`2.5` is 2,
  * `3.5` is 4, `-2.5` is -2). `planHpChange` rounds up as core does; this is
  * the rounding an amount a spell applies takes.

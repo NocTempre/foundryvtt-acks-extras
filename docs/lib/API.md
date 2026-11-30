@@ -74,7 +74,7 @@ acksExtras.lib = {
   // 86: a stack's `gen` carries `formula` and `thrown`; org.editRow's and planEdit's stack change takes `thrown` (below, "`org` — the organisation chart")
   // 87: light.{MAGIC_LIGHT_CITE_FLAG, magicLightChanges, magicLightRecord, magicLightCite}; light.magicLights entries carry `cite`; fields.effectField carries `lightBands`
   // 88: a group roster record carries `tokenSize`, the size a hand gave its body token, kept across a gather; the token flags `FLAG_FOOTPRINT_LOCK` and `FLAG_SIZE_STAMP` live in lib/constants.mjs (docs/lib/GROUPS.md, "A size a hand gave a body")
-  // 89: summons.dismissSummons refuses a non-GM only a creature whose control ended hostile; a bare summon reads Foundry's Create Tokens grant; the party-roster contract's v5 `amendSummons` (below, "`summons`" and "Contract `party-roster` v6")
+  // 89: summons.dismissSummons refuses a non-GM only a creature whose control ended hostile; a bare summon reads Foundry's Create Tokens grant; the party-roster contract's v5 `amendSummons` (below, "`summons`" and "Contract `party-roster` v7")
   // 91: groups.registerCarryResolver; groups.deploy takes `extraDelta`; a group roster record carries `carries` (docs/lib/GROUPS.md, "A body sent out carrying its item"); itemRun.logic.{itemRunUsedUp, SPENDING_KINDS} (below, "`itemUse`, `itemRun` and `auraReach`")
   // 94: groups.{deployAnchor, registerStackRowControl, stackRowControls, pressStackRowControl}; groups.deploy takes `carrying` (docs/lib/GROUPS.md, "A body sent out carrying its item"); actorRead.kindKeys (below, "`itemUse`, `itemRun` and `auraReach`")
   // 95: itemRun.{postOutcomeCard, swigHeal, swigAskSave}; a `consume` activation is run (Swig); itemRun.logic.readItemRun answers a consume activation's `left` and `bearerUuid`; itemRun.logic.itemRunUsedUp counts a consume item with no swigs left (below, "apiVersion 95, the consume item")
@@ -241,7 +241,7 @@ else importing the definition from its own pipeline — and reports what it
 could not resolve; it never throws on content. The specialty suffix lands
 on the embedded copy's name only. No provider ⇒ consumers skip granting.
 
-### Contract `party-roster` v6
+### Contract `party-roster` v7
 
 Provider: formation (`scripts/formation/party-roster.mjs`). Consumers: the
 hit-point tool (`lib/hp.mjs`), which works on a whole party at once, the
@@ -267,7 +267,9 @@ the share-out tests ownership on each row's `actor`). Shape:
   // v5 (additive)
   amendSummons(partyId, actorIds, edit) → Promise<{amended: string[]}>,
   // v6 (additive)
-  ejectSummons(partyId, actorIds, edit) → Promise<{left: {actorId, name, tokenUuid, deployed}[], kept: {actorId, name}[], amended: string[]}>
+  ejectSummons(partyId, actorIds, edit) → Promise<{left: {actorId, name, tokenUuid, deployed}[], kept: {actorId, name}[], amended: string[]}>,
+  // v7 (additive)
+  changeStashedHp(partyId, actorId, {mode, amount, multiplier, floorAtZero}) → Promise<{ok: true, before, after, max} | {ok: false, why}>
 }
 ```
 
@@ -337,6 +339,13 @@ handed the value found inside formation's save lock and returns the new value,
 or null to write nothing. It returns null for a player, for a member who is
 linked or on the map, and when `next` declines. With no provider, a party token
 is an ordinary token to the tool, and there are no party rows.
+
+`changeStashedHp` is the same write from any seat, and the tool's own. A Judge's
+client writes it; another seat sends the change to the Judge's client, which
+checks the attested sender's OWNER of the member's actor, checks the change's
+four fields, and computes the new value itself. `why` is `noJudge` with no Judge
+connected, `notOwner`, `moved` for a member no longer stashed and unlinked in
+that party, `noHp` or `failed`.
 
 `memberOfToken(tokenDoc)` names the member a live scene token is, by the id
 that member's row carries as `actorId`, or null for a token that is no
@@ -1142,7 +1151,8 @@ carries `why` (`still`, `refused`, `threw` or `unverified`) and `error`. With
 ## `hp` — the group hit-point tool (apiVersion 19)
 
 `open` and
-`adjust` warn and return null for a seat that is not a GM.
+`adjust` take the rows the seat owns (a Judge owns every row): a seat that owns none of
+what `from` names is warned and gets null, and no window.
 
 ```
 acksExtras.lib.hp = {
@@ -1171,7 +1181,7 @@ visible}`:
 
 Rows that cannot be adjusted are left out. Each result is `{target, amount,
 multiplier, ok, before, after, max, crossedDown, crossedUp, why, error}`. When
-`ok` is false, `why` is `gone`, `moved`, `noHp` or `failed`.
+`ok` is false, `why` is `gone`, `moved`, `noHp`, `failed`, `noJudge` or `notOwner`.
 
 `plan(hp, {mode, amount, multiplier, floorAtZero})` returns `{before, after,
 max, delta, crossedDown, crossedUp, clamped}`, or null when the hit points or

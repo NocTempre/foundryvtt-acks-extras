@@ -770,7 +770,7 @@ The dialog is one window per party and character (`trapbreakWindowId`): reopenin
 
 **Supersedes in part** "2026-11-01 — A player brings their own actors in and out of the party" (archived), its bullet "A fight holds the line-up"; its pick-of-ride clause stands. That entry is 24 days old.
 
-## 2026-11-25 — A party-sheet press follows ownership of what it writes (T-0792)
+## 2026-11-25 — A party-sheet press follows ownership of what it writes (T-0792) — SUPERSEDED IN PART 2026-11-29 (a seat adjusts the hit points of what it owns: the clause "Hit points … stay readings on a player seat")
 
 **Evidence.** The owner, 2026-11-25: "Tool permissions are hardcoded (e.g. summons) by server role instead of object ownership, only judge secrets are supposed to be an exception to this rule". The owner's principle the same day (T-0793): "Spell owner can setup the spell as needed. Trusted players own their sheet and instances of items within. I guess regular Player only gets ownership of the sheet itself and not subitems they don't own? In either case the approach is follow foundry permissions, don't invent new ones." The owner selected card 4, "Summons plus the party sheet", and the reading of secrets that keeps a hidden thing hidden while the control that reaches it follows ownership. Asked "Build the party sheet's Player and Trusted seats as drawn on the board?", the owner pressed "Build as drawn" (the hub's button, on board version 1795630967-fd3d).
 
@@ -1178,3 +1178,17 @@ The owner, asked whether to remove the detach leash or keep it: "2) remove".
 ## 2026-11-29 — The archived entries' printed figures become page references (OQ6)
 
 The owner, asked of `DECISIONS-through-v11.14.5.md` "replace with page references (my pick), leave, or purge from history?", answered "1) replace". 58 passages were reworded; no heading moved and history stands. C9 is closed: `landingSave` and the `obstacles.mjs` header no longer hold the sentences it named.
+
+## 2026-11-29 — Hit points follow ownership, and a stashed member is written through the Judge's client
+
+**Evidence.** The owner ordered the queue row 2026-11-29: "Owners adjust their own rows, a party member's through the Judge's client; the \"left the party\" refusal is untrue", with "Build the entire ready to build queue". The 2026-11-25 press entry (4 days old) is qualified on that evidence: it left the hit-point tool a Judge's, "Hit points … stay readings on a player seat". The standing ruling is to follow Foundry's permissions and invent none, and Foundry lets an owner edit the actor.
+
+**Ruled.** The hit-point window, its Tokens-layer button, the party sheet's hit-point press, the monster sheet's heart and the macro `adjust` serve a seat for the rows it owns (OWNER on the actor behind the row), and a Judge for every row. A row the seat does not own is not listed. A seat that owns none of what it opened the window on is told so and gets no window. The report card is whispered to the Judges and to the seat that wrote.
+- A member riding in the party token has no document to write. A seat other than a Judge's sends `{party, actorId, mode, amount, multiplier, floorAtZero}` through the roster's `changeStashedHp`; the Judge's client re-checks the attested sender's OWNER of the member's actor, takes only those four checked fields and computes the new value itself (a function cannot cross a socket).
+- The refusal words are true: `noJudge` when none is connected, `notOwner`, and `moved` (the old "Left the party…") only when the Judge's client finds the member no longer stashed and unlinked in that party.
+
+**Rejected.** Sending the new value from the seat, which would let a crafted request write any number. Filtering every `resolveTargets` caller by ownership: only the window and the macro ask for it, since the other callers run on the Judge's client or read rows they name themselves.
+
+**Strongest counter (low).** Hit points were the Judge's tool, and a table may prefer them so; Foundry already lets an owner edit the actor, so the window grants nothing the sheet does not.
+
+**Cost.** Roster contract v7 (`changeStashedHp`, additive). A seat writing a stashed member needs a Judge connected. The player-seat guides and shots of the party sheet's figures rail are stale until retaken.

@@ -10,7 +10,8 @@
  * Either way the write is an actor update, so everything that reacts to one
  * reacts here too. A party member riding in the party token's stash has no
  * document to update: the `party-roster` service (docs/lib/API.md) writes
- * that member's stashed token for it.
+ * that member's stashed token for it, through the Judge's client for any seat
+ * that is not one. A seat writes only the rows it owns (`resolveForSeat`).
  */
 import { LANG_PREFIX } from "./constants.mjs";
 import { makeLoc } from "./util.mjs";
@@ -23,7 +24,14 @@ import { deployedTree, isGroupActor } from "./group-logic.mjs";
 const loc = makeLoc(LANG_PREFIX);
 
 /** Why a write did not land. Each key is also the last part of its label's lang key, hp.why.<key> under lib's root. */
-export const HP_WHY = Object.freeze({ gone: "gone", moved: "moved", noHp: "noHp", failed: "failed" });
+export const HP_WHY = Object.freeze({
+  gone: "gone",
+  moved: "moved",
+  noHp: "noHp",
+  failed: "failed",
+  noJudge: "noJudge",
+  notOwner: "notOwner",
+});
 
 const roster = () => services.get("party-roster");
 
@@ -48,7 +56,12 @@ function hpOf(actor) {
  * @property {{value: number, max: number}|null} hp
  * @property {string|null} reason  a key of `HP_REASON` when it cannot be adjusted
  * @property {string} partyName the party it was found through, or ""
+ * @property {boolean} owned    whether this seat may write it: a Judge always,
+ *                              else Foundry's OWNER test on the actor behind it
  */
+
+/** Does this seat own `actor`? A Judge owns every one; anyone else by Foundry's own OWNER test. */
+const seatOwns = (actor) => !!(game.user?.isGM || actor?.isOwner);
 
 /** A target updated through an actor document: a world actor, or a token's synthetic actor. */
 function documentTarget(actor, { name = null, partyName = "" } = {}) {
@@ -61,6 +74,7 @@ function documentTarget(actor, { name = null, partyName = "" } = {}) {
     hp: hpOf(actor),
     reason: hpEligibility(actor),
     partyName,
+    owned: seatOwns(actor),
   };
 }
 
@@ -100,6 +114,7 @@ function partyTargets(id) {
       hp: m.hp ?? null,
       reason: reason ?? (m.hp ? null : HP_REASON.noHp),
       partyName,
+      owned: seatOwns(m.actor),
     };
   });
 }
@@ -111,9 +126,10 @@ function partyTargets(id) {
  * an unlinked token is its own row. A stack becomes its bodies on the map.
  *
  * @param {{tokens?: Array<Token|TokenDocument>, actors?: Actor[], parties?: string[]}} [from]
+ * @param {{ownedOnly?: boolean}} [opts]  `ownedOnly` drops the rows this seat does not own
  * @returns {HpTarget[]}
  */
-export function resolveTargets({ tokens = [], actors = [], parties = [] } = {}) {
+export function resolveTargets({ tokens = [], actors = [], parties = [] } = {}, { ownedOnly = false } = {}) {
   const out = new Map();
   const seenParties = new Set();
   const add = (target) => {
@@ -137,7 +153,21 @@ export function resolveTargets({ tokens = [], actors = [], parties = [] } = {}) 
     else if (actor) add(documentTarget(actor));
   }
   for (const id of parties) addParty(id);
-  return [...out.values()];
+  const rows = [...out.values()];
+  return ownedOnly ? rows.filter((r) => r.owned) : rows;
+}
+
+/**
+ * What `from` names, for this seat: the rows it owns, and whether it was
+ * refused, which is when `from` names rows and the seat owns none of them. A
+ * Judge owns every row, so is never refused.
+ * @param {{tokens?: object[], actors?: object[], parties?: string[]}} from
+ * @returns {{targets: HpTarget[], refused: boolean}}
+ */
+export function resolveForSeat(from) {
+  const named = resolveTargets(from ?? {});
+  const targets = named.filter((r) => r.owned);
+  return { targets, refused: !!named.length && !targets.length };
 }
 
 /**
@@ -187,10 +217,11 @@ export async function rollAmounts(amount, count, { perTarget = false } = {}) {
 async function writeOne(target, { mode, amount, multiplier, floorAtZero }) {
   const fresh = refreshTarget(target);
   if (fresh.stash && !fresh.document) {
-    const change = { mode, amount, multiplier, floorAtZero };
-    const next = (hp) => planHpChange(hp, change)?.after ?? null;
-    const done = await roster()?.adjustStashedHp?.(fresh.stash.party, fresh.stash.actorId, next);
-    return done ? { ok: true, before: done.before, after: done.after, max: done.max ?? null } : { ok: false, why: HP_WHY.moved };
+    // The roster's write checks the sender's ownership on the Judge's client and builds the new value there.
+    const done = await roster()?.changeStashedHp?.(fresh.stash.party, fresh.stash.actorId, { mode, amount, multiplier, floorAtZero });
+    return done?.ok
+      ? { ok: true, before: done.before, after: done.after, max: done.max ?? null }
+      : { ok: false, why: Object.hasOwn(HP_WHY, done?.why) ? done.why : HP_WHY.failed };
   }
   const actor = fresh.document;
   if (!actor) return { ok: false, why: HP_WHY.gone };
@@ -270,12 +301,13 @@ function detailOf(result, mode) {
  * Post the report of a change, or of its undo: one row per target with its
  * hit points before and after, under the party's name when every row came
  * from one party. Whispered to the GMs, with the dice shown to them alone,
- * unless `visible`.
+ * unless `visible`. `alsoTo` adds users who read the whispered card: the seat
+ * that made the change.
  * @param {object[]} results `adjustHp`'s results
- * @param {{mode: string, formula?: string|null, rolls?: Roll[], visible?: boolean, undone?: boolean}} opts
+ * @param {{mode: string, formula?: string|null, rolls?: Roll[], visible?: boolean, undone?: boolean, alsoTo?: string[]}} opts
  * @returns {Promise<ChatMessage|null>}
  */
-export async function postHpReport(results, { mode, formula = null, rolls = [], visible = false, undone = false } = {}) {
+export async function postHpReport(results, { mode, formula = null, rolls = [], visible = false, undone = false, alsoTo = [] } = {}) {
   const parties = new Set(results.map((r) => r.target.partyName));
   const rows = results.map((r) => ({
     name: r.target.name,
@@ -292,33 +324,35 @@ export async function postHpReport(results, { mode, formula = null, rolls = [], 
     labels: { total: loc("hp.card.colHp") },
   });
   if (!content) return null;
-  if (!visible) return postToJudges({ content, rolls });
+  if (!visible) return postToJudges({ content, rolls, alsoTo });
   await showDice(rolls);
   return ChatMessage.create({ content, speaker: ChatMessage.getSpeaker({ user: game.user }) });
 }
 
 /**
  * Adjust the hit points of everyone `from` names, with no window: the API's
- * way, for a macro. Rows that cannot be adjusted are left out. GM only.
+ * way, for a macro. Rows that cannot be adjusted are left out, and so are the
+ * rows the seat does not own.
  * @param {{tokens?: object[], actors?: object[], parties?: string[]}} from
  * @param {{mode?: string, amount: number|string, multiplier?: number, perTarget?: boolean,
  *   floorAtZero?: boolean, report?: boolean, visible?: boolean}} opts
- * @returns {Promise<object[]|null>} `adjustHp`'s results, or null for a player
+ * @returns {Promise<object[]|null>} `adjustHp`'s results, or null when `from` names rows and the seat owns none
  */
 export async function adjustTargets(
   from,
   { mode = HP_MODE.damage, amount, multiplier = 1, perTarget = false, floorAtZero = false, report = true, visible = false } = {},
 ) {
-  if (!game.user?.isGM) {
-    ui.notifications?.warn(loc("hp.gmOnly"));
+  const { targets: owned, refused } = resolveForSeat(from);
+  if (refused) {
+    ui.notifications?.warn(loc("hp.noneOwned"));
     return null;
   }
-  const targets = resolveTargets(from ?? {}).filter((t) => !t.reason && t.hp);
+  const targets = owned.filter((t) => !t.reason && t.hp);
   if (!targets.length) return [];
   const { amounts, rolls, formula } = await rollAmounts(amount, targets.length, { perTarget });
   const entries = targets.map((target, i) => ({ target, amount: amounts[i], multiplier }));
   const results = await adjustHp(entries, { mode, floorAtZero });
-  if (report) await postHpReport(results, { mode, formula, rolls, visible });
+  if (report) await postHpReport(results, { mode, formula, rolls, visible, alsoTo: [game.user.id] });
   return results;
 }
 

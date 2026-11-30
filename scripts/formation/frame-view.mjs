@@ -196,7 +196,7 @@ function figureCells(view, { seat, headcount, hitPoints, clockTime }) {
     sub: hurt ? loc("figure.hurt", { n: hurt }) : DASH,
     cls: hurt ? "is-bad" : "",
     parts: loc("tip.hp", { hurt, n: (hitPoints ?? []).filter((h) => typeof h?.value === "number" && Number(h.max) > 0).length }),
-    ...pressIf(seat.isGM, "adjustHp", loc("presses.hp")),
+    ...pressIf(seat.ownsMember, "adjustHp", loc(seat.isGM ? "presses.hp" : "presses.hpOwned")),
   });
 
   const stock = strip.supplies ?? {};

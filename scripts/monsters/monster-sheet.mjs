@@ -585,7 +585,7 @@ export function createFullMonsterSheet(Base) {
         })),
       ];
       const hp = hpCell(snap.hp);
-      const gm = game.user?.isGM;
+      const owner = this.actor.isOwner;
       const move = moveReading(snap.speeds, this.#ui.moveRow);
       const senses = sensesReading({ vision: snap.vision.map((v) => v.key), lightlessRange: snap.lightlessRange, otherSenses: snap.otherSenses });
       const group = snap.group;
@@ -593,11 +593,11 @@ export function createFullMonsterSheet(Base) {
       const right = [
         {
           key: "hp",
-          action: gm ? "hpCell" : "goTab",
-          attrs: gm ? "" : attr({ tab: "classification" }),
+          action: owner ? "hpCell" : "goTab",
+          attrs: owner ? "" : attr({ tab: "classification" }),
           cls: hp.zero ? "is-bad" : hp.on ? "is-on" : "",
           fill: hp.pct,
-          title: hp.zero ? loc("frame.rail.hpZero") : loc(gm ? "frame.rail.hp" : "frame.rail.hpTab", { value: num(snap.hp.value), max: num(snap.hp.max) }),
+          title: hp.zero ? loc("frame.rail.hpZero") : loc(owner ? "frame.rail.hp" : "frame.rail.hpTab", { value: num(snap.hp.value), max: num(snap.hp.max) }),
           inside: { icon: "fa-solid fa-heart", n: hp.n },
         },
         { key: "ac", cls: "", title: derivationTips(snap, loc).acTip || loc("frame.rail.ac", { n: num(snap.ac) }), inside: { icon: "fa-solid fa-shield-halved", n: num(snap.ac) } },
@@ -794,7 +794,7 @@ export function createFullMonsterSheet(Base) {
       await this._togglePinId(target.dataset.roll);
     }
 
-    /** The heart: the Judge's hit-point window, seeded with this creature. */
+    /** The heart: the hit-point window, seeded with this creature, for a seat that owns it. */
     static #onHpCell() {
       openHpTool({ actors: [this.actor] });
     }

@@ -249,10 +249,10 @@ export const SHARED_ACTIONS = {
     openRewards(formation);
   },
 
-  /** Open the hit-point window on this party's members. */
+  /** Open the hit-point window on this party's members: a Judge's on every member, another seat's on those it owns. */
   adjustHp() {
-    const formation = gmFormation(this);
-    if (formation) openHpTool({ parties: [formation.id] });
+    const formation = this.formation;
+    if (formation && seatOwnsMember(formation)) openHpTool({ parties: [formation.id] });
   },
 
   /**

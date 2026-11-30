@@ -1,11 +1,11 @@
 /* global foundry, game, ui, canvas, Hooks */
 /**
- * The hit-point window (GM only): one change — damage, healing or a value
- * set outright — applied to every ticked row, each row with its own
- * multiplier and, where the Judge types one, its own amount. It writes
- * through `adjustHp` and keeps the values from before the last change, so
- * that change can be undone while the window is open. One window per world;
- * opening it again re-seeds its rows.
+ * The hit-point window: one change — damage, healing or a value set outright
+ * — applied to every ticked row, each row with its own multiplier and, where
+ * the user types one, its own amount. A seat lists and writes the rows it owns,
+ * a Judge's every row. It writes through `adjustHp` and keeps the values from
+ * before the last change, so that change can be undone while the window is
+ * open. One window per client; opening it again re-seeds its rows.
  */
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { makeLoc } from "../util.mjs";
@@ -18,7 +18,7 @@ import {
   multiplierLabel,
   postHpReport,
   refreshTarget,
-  resolveTargets,
+  resolveForSeat,
   restoreHp,
   rollAmounts,
 } from "../hp.mjs";
@@ -72,7 +72,7 @@ export class HpApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   constructor(options = {}) {
     super(options);
-    this.#seedRows(resolveTargets(options.from ?? {}));
+    this.#seedRows(resolveForSeat(options.from).targets);
   }
 
   /** Replace the rows with the targets `from` names, keeping the change being set up. */
@@ -80,7 +80,7 @@ export class HpApp extends HandlebarsApplicationMixin(ApplicationV2) {
     this.#last = null;
     this.#targets = [];
     this.#rows.clear();
-    this.#seedRows(resolveTargets(from ?? {}));
+    this.#seedRows(resolveForSeat(from).targets);
     return this.render(true);
   }
 
@@ -157,6 +157,7 @@ export class HpApp extends HandlebarsApplicationMixin(ApplicationV2) {
       rows,
       results,
       busy: this.#busy,
+      ownedOnly: !game.user.isGM,
       pickedLabel: loc("hp.picked", { count: picked, total: rows.length }),
       cannotApply: this.#busy || !picked || !this.#amount.trim(),
       cannotUndo: this.#busy || !this.#last?.results?.some((r) => r.ok && r.after !== r.before),
@@ -222,7 +223,7 @@ export class HpApp extends HandlebarsApplicationMixin(ApplicationV2) {
       }
       const results = await adjustHp(entries, { mode: this.#mode, floorAtZero: this.#floorAtZero });
       this.#last = { results, mode: this.#mode, visible: this.#visible };
-      await postHpReport(results, { mode: this.#mode, formula: rolled.formula, rolls: rolled.rolls, visible: this.#visible });
+      await postHpReport(results, { mode: this.#mode, formula: rolled.formula, rolls: rolled.rolls, visible: this.#visible, alsoTo: [game.user.id] });
     } catch (err) {
       ui.notifications.error(err.message);
     } finally {
@@ -238,7 +239,7 @@ export class HpApp extends HandlebarsApplicationMixin(ApplicationV2) {
     await this.render({ parts: ["footer"] });
     try {
       const restored = await restoreHp(this.#last.results);
-      await postHpReport(restored, { mode: HP_MODE.set, visible: this.#last.visible, undone: true });
+      await postHpReport(restored, { mode: HP_MODE.set, visible: this.#last.visible, undone: true, alsoTo: [game.user.id] });
       this.#last = null;
     } catch (err) {
       ui.notifications.error(err.message);
@@ -252,7 +253,9 @@ export class HpApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static async #onAddSelected() {
     const tokens = selectedTokens();
     if (!tokens.length) return ui.notifications.info(loc("hp.noneSelected"));
-    this.#seedRows(resolveTargets({ tokens }));
+    const { targets, refused } = resolveForSeat({ tokens });
+    if (refused) return ui.notifications.warn(loc("hp.noneOwned"));
+    this.#seedRows(targets);
     this.render();
   }
 
@@ -275,17 +278,18 @@ export class HpApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
 /**
  * Open the hit-point window on the targets `from` names — tokens, actors and
- * party ids — or on the canvas's selected tokens when it names none. GM only;
- * a second call re-seeds the open window.
+ * party ids — or on the canvas's selected tokens when it names none. The window
+ * lists the rows the seat owns, and a seat that owns none of what `from` names
+ * is told so and gets no window; a second call re-seeds the open window.
  * @param {{tokens?: object[], actors?: object[], parties?: string[]}} [from]
  * @returns {HpApp|null}
  */
 export function openHpTool(from = null) {
-  if (!game.user?.isGM) {
-    ui.notifications.warn(loc("hp.gmOnly"));
+  const seed = from ?? { tokens: selectedTokens() };
+  if (resolveForSeat(seed).refused) {
+    ui.notifications.warn(loc("hp.noneOwned"));
     return null;
   }
-  const seed = from ?? { tokens: selectedTokens() };
   if (instance?.rendered) {
     instance.seed(seed);
     instance.bringToFront();
@@ -297,8 +301,9 @@ export function openHpTool(from = null) {
 }
 
 /**
- * Adds the hit-point button to the Tokens scene controls, for the GM; it opens
- * the window seeded with the selection.
+ * Adds the hit-point button to the Tokens scene controls, for a GM and for a
+ * seat that owns a token on this scene; it opens the window seeded with the
+ * selection.
  */
 export function installHpControl() {
   Hooks.on("getSceneControlButtons", (controls) => {
@@ -309,7 +314,7 @@ export function installHpControl() {
       title: game.i18n.localize(`${LANG_PREFIX}.hp.tool`),
       icon: "fa-solid fa-heart-pulse",
       button: true,
-      visible: game.user.isGM,
+      visible: game.user.isGM || [...(canvas?.scene?.tokens ?? [])].some((token) => token.isOwner),
       // One handler only: v13+ calls BOTH `onChange` and `onClick` on a
       // `button: true` tool, so a second window opens over the first.
       onChange: () => openHpTool(),
