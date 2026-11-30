@@ -656,5 +656,35 @@ the system's answer.
 post-attack hook (an extra write and a race); a card mark alone (Apply would still read the weapon's own mark).
 
 **Cost.** The mark is written onto a prepared model for the length of an attack and rests on core reading the
-formula before the field in `buildAttackThrow`. Overlapping attacks with one weapon share one restore. The wearer's
-mark ignores an effect's `condition`.
+formula before the field in `buildAttackThrow`. Overlapping attacks with one weapon share one restore. A mark an
+effect writes under a `condition` counts only for an attack that elected it (2026-11-29, "A conditional effect is
+elected for one attack").
+
+## 2026-11-29 — A natural or thrown attack's bonus is a roll-time row, and a conditional effect is elected for one attack
+
+**Ruled.** `attackNatural`, `damageNatural`, `attackThrown` and `damageThrown` are numeric effect domains read at roll
+time by `scopedRows`, never folded into the loadout effect (core folds a thrown attack into its missile modifiers,
+has no natural split, and the loadout reaches characters only). The rows sit outside `weaponContext`, which is null
+for a non-character, so an NPC wearer takes them; a natural attack (`isNaturalAttack`) is also exempt from the
+proficiency package. Each row is labelled with the name of the effect that wrote it.
+
+**Ruled.** An effect that carries `flags["acks-extras"].condition` is an election. Its rows and its extraordinary
+marks join an attack only when the attack's context holds the effect's id (`ctx.elected`, a Set). The ids come from
+the caller (`acksLib.elected`, which also ends the asking) or from the equipment contributor's `prepare`
+(`attack-election.mjs`), which offers the conditional effects that could apply to the attack in one window and
+cancels the attack when it is closed. A skipped dialog elects nothing.
+
+**Deviation from the design as drafted.** The draft had each of the module's attack surfaces offer "apply to this
+attack" and pass rows in `acksLib.terms`. Core's `item.use()` forwards only `skipDialog`, and the monster sheet, the
+run rows and macros all reach the attack through it, so the one place every door passes is the seam's `prepare`.
+Terms also cannot carry an extraordinary mark, and a term lands whatever kind of attack the dialog then picks.
+
+**Rejected.**
+- Folding into `system.attack.mod.melee`: swords would take the bonus.
+- An effect on each natural weapon: Foundry Items apply no effects.
+- Writing `bonus.attack` onto the weapon: a stored write that goes stale when the item is taken off.
+- A checkbox injected into core's dialog (also wanted by `slayer`): a lib change of its own, still open.
+
+**Strongest counter (moderate).** Nothing enforces a bonus that is "one natural attack a turn". Accepted: which
+attack takes it is the player's choice, and counting belongs to the table. The window also asks on every natural
+attack of a wearer who holds such an effect, which a skipped dialog avoids.

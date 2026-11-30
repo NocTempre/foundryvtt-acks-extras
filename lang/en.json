@@ -2092,6 +2092,12 @@
       "finesse": "Weapon Finesse",
       "substitute": "{attribute} for Strength"
     },
+    "attackElection": {
+      "title": "Attack: {name}",
+      "legend": "Apply to this attack",
+      "hint": "What you tick adds its bonuses and marks to this attack alone. An attack that skips its dialog takes none.",
+      "go": "Attack"
+    },
     "damagePrompt": {
       "title": "Damage formula: {name}",
       "label": "Damage formula",

@@ -721,9 +721,12 @@ export function firstTargetDoc() {
  *
  * @param {Actor} actor
  * @param {object} options  `makeAttackThrow`'s own `{item, attackType, skipDialog}`,
- *   plus an optional `acksLib: {terms, damageTerms, damageMode, maneuver}` a
+ *   plus an optional `acksLib: {terms, damageTerms, damageMode, maneuver, elected}` a
  *   caller adds for this one attack: rows for the throw and the damage, the
- *   grip to open on, a manoeuvre declared with the attack.
+ *   grip to open on, a manoeuvre declared with the attack, and the ids of the
+ *   effects the attack takes (a caller that names them, even none, is not asked).
+ *   The context's `elected` is that list as a Set, which a contributor's
+ *   `prepare` may add to.
  */
 export function attackContext(actor, options = {}) {
   const target = firstTargetDoc();
@@ -743,6 +746,7 @@ export function attackContext(actor, options = {}) {
     damageTerms: rows(own.damageTerms),
     damageMode: own.damageMode ?? null,
     maneuver: own.maneuver ?? null,
+    elected: new Set(own.elected ?? []),
   };
 }
 

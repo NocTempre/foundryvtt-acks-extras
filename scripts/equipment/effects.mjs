@@ -29,7 +29,7 @@ const effectMeta = makeEffectMeta(MODULE_ID);
 
 /**
  * Collect every modifier an actor's effects contribute to one numeric domain.
- * @returns {{id,label,value,situational,condition,source}[]}
+ * @returns {{id,label,value,situational,condition,effectId,source}[]}
  */
 export function collectEffectModifiers(actor, domain) {
   const found = [];
@@ -41,6 +41,7 @@ export function collectEffectModifiers(actor, domain) {
       value,
       situational: !!meta.condition,
       condition: meta.condition,
+      effectId: effect.id ?? null,
       source: "effect",
     });
   }
@@ -66,15 +67,38 @@ export function sumEffectModifiers(actor, domain) {
 
 /** True when any active effect — or a bridged ability — contributes to the domain.
  * A raw key scan by design (any change, even zero-valued, counts) — unlike
- * henchmen's collector-backed variant. */
-export function hasEffectFlag(actor, domain) {
+ * henchmen's collector-backed variant. With `elected` (a Set of effect ids), an
+ * effect that carries a condition counts only when it is in the set: a mark
+ * that is an election no automation makes (`conditionalEffects`). */
+export function hasEffectFlag(actor, domain, { elected = null } = {}) {
   const key = `${EFFECT_PREFIX}${domain}`;
   for (const effect of appliedEffects(actor)) {
     if (effect.disabled) continue;
-    if ((effect.changes ?? []).some((c) => c.key === key)) return true;
+    if (!(effect.changes ?? []).some((c) => c.key === key)) continue;
+    if (elected && effectMeta(effect).condition && !elected.has(effect.id)) continue;
+    return true;
   }
   const bridged = bridgeContributions(actor);
   return bridged.booleans.has(domain) || bridged.numeric.has(domain) || bridged.strings.has(domain);
+}
+
+/**
+ * The active effects that carry a condition and write one of the domains: what
+ * a player elects for one attack. An effect with no condition is always on and
+ * is never offered.
+ * @param {Actor} actor
+ * @param {string[]} domains
+ * @returns {{id: string, label: string, condition: string}[]}
+ */
+export function conditionalEffects(actor, domains) {
+  const keys = new Set(domains.map((d) => `${EFFECT_PREFIX}${d}`));
+  const out = [];
+  for (const effect of appliedEffects(actor)) {
+    if (effect.disabled || !effect.id || !(effect.changes ?? []).some((c) => keys.has(c.key))) continue;
+    const meta = effectMeta(effect);
+    if (meta.condition) out.push({ id: effect.id, label: meta.label, condition: meta.condition });
+  }
+  return out;
 }
 
 /** Collect CSV string flags of a domain into a lowercased Set. */

@@ -31,7 +31,6 @@ The grant shapes are described by structure only:
    - `HOOKS.PRE_ROLL_ATTACK` (`equipment/constants.mjs`) is declared and never fired.
    - Core's attack dialog has only a free-text situational field.
    - The real per-attack seam is `makeAttackThrow({acksLib: {terms, damageTerms}})` (`lib/patches/attack-throw.mjs` `attackContext`).
-5. `lib/vocab.mjs` `isNaturalMark` is the predicate (b) calls `isNaturalAttack`.
 8. **No shipped document carries `"transfer": true` effects.** A grep found none in core's `src/packs/_source` or in extras' `packs/_source`. The only writers are the equipment item sheet's Add-effect action (`item-sheet/sheet.mjs` `#onAddEffect`, `transfer: true`) and the class training effect on class items.
 9. **Every entry's description is already scanned for effects.** `executeEntry` scans any entry with a description into `fields.effects` (`effectScan`) unless the entry carries authored `effects.specs` (`executor.mjs`). Authored specs replace the scan and go through `materializeEffects`, which is all-or-nothing. So the ten item nodes already hold guessed effects, and the binding ignores them.
 10. **`abilityModifiers` (`lib/effect-scan.mjs`) reads `flags.acks-extras.extras.effects` on every item an actor holds, of any type, with no worn test.**
@@ -40,43 +39,16 @@ The grant shapes are described by structure only:
 
 Open: a magic slot over its capacity (`slotOverfilled`) does not suppress.
 
-## (b) Natural- and thrown-scoped attack and damage
-
-**Recommendation.**
-
-Equipment's `EFFECT_DOMAINS` gains two numeric, roll-time domains, `attackNatural` and `damageNatural`. They are never folded into the loadout effect: core's `AttackTweaks` folds thrown into missile and has no natural split, and the loadout reaches characters only.
-
-They are read by `equipmentContributor.attack`/`.damage` (`roll-wrap.mjs`) through `collectEffectModifiers`, which keeps each row's label, the item's name, as its provenance (ui-tooltips: "set by an effect: which").
-
-Two rules for where the rows go and what counts:
-- **The rows sit outside `weaponContext`**, which returns null for any non-character. An NPC wearing the item must get them.
-- **Natural** is one lib predicate, `isNaturalAttack(item)`: a weapon whose `flags.acks-extras.naturalWeapon` is a `NATURAL_WEAPONS` key other than `weapon`. The importer already stamps that flag (`bindMonster`, `weaponPayload`), and the monsters sheet edits it. The predicate is built, `lib/item-model.mjs` `isNaturalAttack`; lib holds the vocabulary in `vocab.mjs` `NATURAL_WEAPONS`. Equipment MODEL §5 says monsters owns that enum, which is drift. `monster-sheet.mjs` switches to the predicate (finding 5).
-
-Natural weapons skip the proficiency package: `weaponContext` returns null for `isNaturalAttack`.
-
-**"One natural attack a turn"** is an election, not automation:
-- The effect carries `flags.acks-extras.condition` (a lang key saying what the toggle does), so `sumModifiers` keeps it out of always-on sums. That is today's behaviour.
-- The module's own attack surfaces (character sheet, monster sheet, Follower Card) offer "apply to this attack" and pass the row in `acksLib.terms`/`damageTerms`.
-- On core's sheet the player has the dialog's free-text situational field.
-- A checkbox injected into core's dialog (lib, also serving `slayer`) is ROADMAP, not this scope.
-
-**Strongest counter (moderate):** nothing enforces once a turn. That is accepted: which attack takes the bonus is the player's choice, and counting it belongs to the table.
-
-**Rejected:**
-- *Folding into `system.attack.mod.melee`.* Swords would take the bonus.
-- *An effect on each natural weapon.* Foundry Items apply no effects.
-- *Writing `bonus.attack` onto the weapon.* That is a stored write, and it goes stale when the item is taken off.
-
 ## (e) A player character's claws: question for the user
 
-The community book's class powers carry claws as prose; `register/cat` holds only icons. Until this is ruled, (b) and (c) reach NPC natural weapons and thrown attacks, but no player's natural attack.
+The community book's class powers carry claws as prose; `register/cat` holds only icons. Until this is ruled, the natural domains and marks reach NPC natural weapons and thrown attacks, but no player's natural attack.
 
 **Question E: what is a player character's natural attack?** Answer "E1", "E2" or "E3", plus yes or no on E-sub.
 
 - **E1: an embedded `weapon` the power grants, flagged `naturalWeapon`.**
   - For: core's sheets list it, and it matches monsters.
   - Against: it is `isPhysical`, so it shows in inventory, markets, storage and handover. It costs a hand (`loadout.mjs` counts equipped weapons). It must be exempted in each of those places, and re-made when the class is re-applied.
-- **E2 (recommended): a roll-time weapon built from the power's typed `naturalAttack` row**, the way `rollUnarmed` builds the unarmed strike, and flagged so (b) and (c) apply.
+- **E2 (recommended): a roll-time weapon built from the power's typed `naturalAttack` row**, the way `rollUnarmed` builds the unarmed strike, and flagged so the natural domains and marks apply.
   - The lib `effectField` already has `naturalWeapon`, `routine`, `roll` and `damage`.
   - For: the power is the one store, and nothing becomes goods.
   - Against: it appears only where this module draws a button, and a Judge tweaks it by editing the row.
@@ -109,7 +81,7 @@ The binding writes no rows for these. The item's effects tab shows what it autom
   - `vocab.mjs` gains `ATTACK_SCOPES` (natural, thrown) and an `EFFECT_TYPES` kind `damageQuality`;
   - `fields.mjs` `effectField` gains `attackScope` and `quality`.
 - Equipment translates rows into effect changes in a new `scripts/equipment/grant-changes.mjs` `grantChanges(rows)`, because equipment owns the effect contract. The importer already imports equipment modules (`cookbook.mjs`). The mapping:
-  - attack and damage rows → the (b) domains and the thrown pair `attackThrown`/`damageThrown` (the rows' `attackScope` selects the domain; not mapped yet);
+  - attack and damage rows → the natural pair `attackNatural`/`damageNatural` and the thrown pair `attackThrown`/`damageThrown` (the rows' `attackScope` selects the domain; not mapped yet);
   - `damageQuality` → the wearer marks `extraordinaryNatural` and `extraordinaryThrown`;
   - `condition` → the effect flag.
 - `importAdventureItem` writes one `transfer: true` effect, named for the item, with `flags.acks-extras.cookbook: {id}`.
@@ -128,15 +100,12 @@ Judge tools: the item sheet's Add effect, plus a `docs/guides/equipment.md` sect
 | Domains, contributor rows, `grantChanges`, the natural exemption | equipment, `constants.mjs`, `roll-wrap.mjs`, `attack-mods.mjs`, `silver.mjs`, `grant-changes.mjs` | equipment MODEL §3 (fix the drift), DECISIONS, TESTING |
 | The binding and the register specs | importer, `adventure-item-binding.mjs`, `cookbook.mjs`, `register/cat` | importer DECISIONS, TESTING; close the ROADMAP row |
 | Player natural attacks (after E) | equipment `actions.mjs` beside `rollUnarmed`; abilities owns the row | equipment and abilities MODEL |
-| The `natural` predicate on the monster sheet | monsters, `monster-sheet.mjs` | — |
+| The `natural` predicate on the attack row (`isNaturalAttack`; `tools/test-monster-sheet.mjs` fixtures name no item type) | monsters, `statblock.mjs` `attackRowOf` | — |
 
 No core method gains a second owner.
 
 ## Order of work (each slice lands and is walked on its own)
 
-5. **Natural domains plus the election.**
-   - Walk: an imported natural attack on an NPC, a `weapon`-key attack, and the elected row.
-   - Observables: rows on the natural attack only; the elected row appears only when chosen.
 6. **Ruling E, then player natural attacks.**
 7. **Importer binding.**
    - Tests: the new `tools/importer/test-adventure-item-binding.mjs` covers authored-only reading and the scan guard.

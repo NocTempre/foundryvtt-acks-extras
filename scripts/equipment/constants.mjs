@@ -37,9 +37,13 @@ export const EFFECT_DOMAINS = Object.freeze({
   STYLE_ATTACK_MELEE: "styleAttackMelee", // Dual spec, slayer flats
   STYLE_ATTACK_MISSILE: "styleAttackMissile", // Missile spec
   STYLE_DAMAGE_MELEE: "styleDamageMelee", // Two-handed spec
-  // Numeric, read at roll time on a thrown attack only (`attack-mods.mjs`
+  // Numeric, read at roll time on a natural attack (a weapon whose
+  // `naturalWeapon` flag names one) or on a thrown attack only (`attack-mods.mjs`
   // `scopedRows`) and never folded into the loadout effect: core folds a thrown
-  // attack into its missile modifiers, and the loadout reaches characters only.
+  // attack into its missile modifiers, has no natural split, and the loadout
+  // reaches characters only.
+  ATTACK_NATURAL: "attackNatural",
+  DAMAGE_NATURAL: "damageNatural",
   ATTACK_THROWN: "attackThrown",
   DAMAGE_THROWN: "damageThrown",
   // String / CSV domains.
@@ -77,7 +81,8 @@ export const EFFECT_DOMAINS = Object.freeze({
   BERSERKERGANG: "berserkergang",
   // The wearer's natural attacks, or thrown attacks, deal extraordinary damage
   // (`attack-mods.mjs` `dealsExtraordinaryDamage`). Read at roll time and never
-  // folded into the loadout effect; an effect's `condition` is not read.
+  // folded into the loadout effect; an effect that carries a `condition` marks
+  // only the attacks it was elected for (`attack-election.mjs`).
   EXTRAORDINARY_NATURAL: "extraordinaryNatural",
   EXTRAORDINARY_THROWN: "extraordinaryThrown",
   FREE_SWAP: "freeSwap", // a Judge's hand-made grant; no ability sets it (a waiver of a step is `switchWaivers`' `swapWaiver` rows)

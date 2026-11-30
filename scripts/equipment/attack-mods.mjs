@@ -21,11 +21,17 @@
  *   - a special manoeuvre declared with the attack: its attack penalty, on a
  *     character or a monster, and the dice a rider ability adds to the
  *     damage of a manoeuvre it names (`maneuverRider`);
- *   - a bonus an effect writes for thrown attacks alone (`attackThrown`,
- *     `damageThrown`): one labelled row per effect, on any actor that has the
- *     effect, a monster included (`scopedRows`);
+ *   - a bonus an effect writes for natural attacks or for thrown attacks alone
+ *     (`attackNatural`, `damageNatural`, `attackThrown`, `damageThrown`): one
+ *     labelled row per effect, on any actor that has the effect, a monster
+ *     included (`scopedRows`);
  *   - the extraordinary mark of a natural or a thrown attack, a question of
  *     the seam rather than a row (`dealsExtraordinaryDamage`).
+ *
+ * An effect that carries a condition is an election: its rows and marks join
+ * an attack only when the attack's context holds the effect's id
+ * (`ctx.elected`, asked by `attack-election.mjs`; `electableEffects` lists
+ * what an attack can be offered).
  *
  * The system adds STR to the damage of a melee and of a thrown attack itself,
  * so a hurled axe needs nothing from here. The two-handed die of a medium
@@ -43,7 +49,7 @@ import { getLoadout } from "./loadout.mjs";
 import { classifyWeapon, canOneHand } from "./profiles.mjs";
 import { damageFormulaOf } from "./properties.mjs";
 import { isWeaponProficient } from "./proficiency.mjs";
-import { hasEffectFlag, stringFlagValue, collectEffectModifiers } from "./effects.mjs";
+import { hasEffectFlag, stringFlagValue, collectEffectModifiers, conditionalEffects } from "./effects.mjs";
 import { maneuverMods, MANEUVERS, overlayEnabled as maneuverOverlayEnabled } from "./overlays/maneuvers.mjs";
 import { RULEDATA_DOC } from "./overlays/scavenged.mjs";
 import { ITEM_TYPE, ACTOR_TYPE } from "../lib/vocab.mjs";
@@ -186,15 +192,16 @@ export function damageAttributeDelta(actor) {
  * What this feature knows of one weapon in a character's hands: its profile,
  * its loadout entry, and whether the character fights non-proficiently —
  * because of this weapon or of anything else equipped. Null for a body that
- * is not a character or an item that is not a weapon: a monster's natural
- * attacks are not proficiency-gated.
+ * is not a character, an item that is not a weapon, and a natural attack (the
+ * weapon's `naturalWeapon` flag): a natural attack is not proficiency-gated,
+ * whoever makes it.
  *
  * The loadout's entry answers for carrying the weapon; a melee swing of
  * something only its throw makes everyone's (a torch) asks again for that
  * attack.
  */
 function weaponContext(actor, item, attackType = null) {
-  if (actor?.type !== ACTOR_TYPE.character || item?.type !== ITEM_TYPE.weapon) return null;
+  if (actor?.type !== ACTOR_TYPE.character || item?.type !== ITEM_TYPE.weapon || isNaturalAttack(item)) return null;
   const profile = classifyWeapon(item);
   const loadout = getLoadout(actor);
   const entry = item.id ? (loadout.weapons.find((w) => w.item.id === item.id) ?? null) : null;
@@ -208,23 +215,51 @@ function weaponContext(actor, item, attackType = null) {
 }
 
 /**
- * The rows a domain's effects add to one kind of attack, each labelled with the
- * name of the effect that wrote it. An effect that carries a condition is an
- * election no automation makes, so it adds nothing, as `sumEffectModifiers`
- * leaves it out. A thrown attack is the system's kind `thrown`, so a weapon
- * that can be thrown and is swung takes nothing. Not tied to a character or a
- * weapon: an NPC wearing the item gets the rows too.
+ * The rows the scoped domains' effects add to one attack, each labelled with
+ * the name of the effect that wrote it: the natural domains on a natural attack
+ * (`isNaturalAttack`, so a weapon marked as the wielded kind takes nothing) and
+ * the thrown domains on an attack of the system's kind `thrown` (a weapon that
+ * can be thrown and is swung takes nothing). An effect that carries a condition
+ * is an election no automation makes: its row joins only when `elected` holds
+ * the effect's id, as `sumEffectModifiers` leaves it out of an always-on sum.
+ * Not tied to a character: an NPC wearing the item gets the rows too.
  * @param {Actor} actor
+ * @param {Item|null} item  the weapon
  * @param {string} attackType  the system's kind of attack in flight
  * @param {"attack"|"damage"} side  the throw or the damage roll
+ * @param {Set<string>} [elected]  the ids of the effects elected for this attack
  * @returns {Array<{label: string, value: number}>}
  */
-export function scopedRows(actor, attackType, side) {
-  if (!actor || attackType !== ATTACK_TYPE.thrown) return [];
-  const domain = side === "damage" ? EFFECT_DOMAINS.DAMAGE_THROWN : EFFECT_DOMAINS.ATTACK_THROWN;
-  return collectEffectModifiers(actor, domain)
-    .filter((m) => !m.situational && m.value)
+export function scopedRows(actor, item, attackType, side, elected = new Set()) {
+  if (!actor) return [];
+  const damage = side === "damage";
+  const domains = [];
+  if (isNaturalAttack(item)) domains.push(damage ? EFFECT_DOMAINS.DAMAGE_NATURAL : EFFECT_DOMAINS.ATTACK_NATURAL);
+  if (attackType === ATTACK_TYPE.thrown) domains.push(damage ? EFFECT_DOMAINS.DAMAGE_THROWN : EFFECT_DOMAINS.ATTACK_THROWN);
+  return domains
+    .flatMap((domain) => collectEffectModifiers(actor, domain))
+    .filter((m) => m.value && (!m.situational || elected.has(m.effectId)))
     .map((m) => ({ label: m.label, value: m.value }));
+}
+
+/**
+ * The conditional effects an attack can be offered for election: those that
+ * write a natural domain or mark where the weapon is a natural attack, and
+ * those that write a thrown one where the attack is thrown, or where its kind is
+ * not yet chosen (the system's dialog chooses it) and the weapon offers a throw.
+ * @param {Actor} actor
+ * @param {Item|null} item  the weapon
+ * @param {string|null} attackType  the kind the attack was asked with, or null
+ * @returns {{id: string, label: string, condition: string}[]}
+ */
+export function electableEffects(actor, item, attackType) {
+  if (!actor || item?.type !== ITEM_TYPE.weapon) return [];
+  const D = EFFECT_DOMAINS;
+  const domains = [];
+  if (isNaturalAttack(item)) domains.push(D.ATTACK_NATURAL, D.DAMAGE_NATURAL, D.EXTRAORDINARY_NATURAL);
+  const thrown = attackType == null ? (item.system?.getAttackTypes?.() ?? []).includes(ATTACK_TYPE.thrown) : attackType === ATTACK_TYPE.thrown;
+  if (thrown) domains.push(D.ATTACK_THROWN, D.DAMAGE_THROWN, D.EXTRAORDINARY_THROWN);
+  return domains.length ? conditionalEffects(actor, domains) : [];
 }
 
 /**
@@ -234,35 +269,39 @@ export function scopedRows(actor, attackType, side) {
  * attack is thrown and the wearer has `extraordinaryThrown`. Silver is not an
  * answer: the defence stage counts it only against a band with a silver flaw.
  * The wearer's marks are read from the actor, a monster included, and the
- * answer reaches the card through the seam's `extraordinary` question.
+ * answer reaches the card through the seam's `extraordinary` question. A mark
+ * an effect carrying a condition writes counts only for an attack that elected it.
  * @param {Item} item  the weapon
  * @param {object} [attack]
  * @param {Actor|null} [attack.actor]  the wearer
  * @param {string|null} [attack.attackType]  the system's kind of attack
+ * @param {Set<string>} [attack.elected]  the ids of the effects elected for this attack
  * @param {boolean} [attack.own]  the weapon's own mark where it is already held:
  *   the seam writes its answer onto the prepared field while an attack runs, so
  *   it passes the mark the weapon had before
  * @returns {boolean}
  */
-export function dealsExtraordinaryDamage(item, { actor = null, attackType = null, own = extraordinaryOf(item) } = {}) {
+export function dealsExtraordinaryDamage(item, { actor = null, attackType = null, own = extraordinaryOf(item), elected = new Set() } = {}) {
   if (own) return true;
   if (!actor) return false;
-  if (isNaturalAttack(item) && hasEffectFlag(actor, EFFECT_DOMAINS.EXTRAORDINARY_NATURAL)) return true;
-  return attackType === ATTACK_TYPE.thrown && hasEffectFlag(actor, EFFECT_DOMAINS.EXTRAORDINARY_THROWN);
+  if (isNaturalAttack(item) && hasEffectFlag(actor, EFFECT_DOMAINS.EXTRAORDINARY_NATURAL, { elected })) return true;
+  return attackType === ATTACK_TYPE.thrown && hasEffectFlag(actor, EFFECT_DOMAINS.EXTRAORDINARY_THROWN, { elected });
 }
 
 /**
  * The rows this feature adds to the attack throw of one attack: the weapon's
- * (`weaponThrowRows`), then the thrown-attack bonus effects write (`scopedRows`).
+ * (`weaponThrowRows`), then the natural- and thrown-attack bonuses effects write
+ * (`scopedRows`).
  *
  * @param {Actor} actor
  * @param {Item} item  the weapon
  * @param {string} attackType  the system's kind: melee, missile or thrown
- * @param {{maneuver?: string|null}} [options] a manoeuvre declared with the attack
+ * @param {{maneuver?: string|null, elected?: Set<string>}} [options] a manoeuvre
+ *   declared with the attack, and the ids of the effects elected for it
  * @returns {Array<{label: string, value: number}>}
  */
 export function attackThrowRows(actor, item, attackType, options = {}) {
-  return [...weaponThrowRows(actor, item, attackType, options), ...scopedRows(actor, attackType, "attack")];
+  return [...weaponThrowRows(actor, item, attackType, options), ...scopedRows(actor, item, attackType, "attack", options.elected)];
 }
 
 /**
@@ -354,20 +393,21 @@ function riderRows(actor, maneuver) {
  * modifies — a melee attack, a thrown weapon at range — which the system has
  * already given STR.
  *
- * The thrown-attack bonus effects write (`scopedRows`) follows, and a manoeuvre
- * declared with the attack adds the rider rows of the actor's abilities that
- * name it (`riderRows`), after the rows above.
+ * The natural- and thrown-attack bonuses effects write (`scopedRows`) follow,
+ * and a manoeuvre declared with the attack adds the rider rows of the actor's
+ * abilities that name it (`riderRows`), after the rows above.
  *
  * @param {Actor} actor
  * @param {Item} item  the weapon
  * @param {string} attackType
  * @param {Array<{label: string, value: number|string}>} rows  the attacker's rows so far
- * @param {{maneuver?: string|null}} [options]  the manoeuvre declared with the attack
+ * @param {{maneuver?: string|null, elected?: Set<string>}} [options]  the manoeuvre
+ *   declared with the attack, and the ids of the effects elected for it
  * @returns {Array<{label: string, value: number|string}>}
  */
-export function damageRows(actor, item, attackType, rows, { maneuver = null } = {}) {
+export function damageRows(actor, item, attackType, rows, { maneuver = null, elected } = {}) {
   // The effect rows follow the weapon's own filtering: a torch's rule is about the body's bonuses, not an item's.
-  const own = [...ownDamageRows(actor, item, attackType, rows), ...scopedRows(actor, attackType, "damage")];
+  const own = [...ownDamageRows(actor, item, attackType, rows), ...scopedRows(actor, item, attackType, "damage", elected)];
   const rider = riderRows(actor, maneuver);
   return rider.length ? [...own, ...rider] : own;
 }

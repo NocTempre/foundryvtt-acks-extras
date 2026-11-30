@@ -19,6 +19,7 @@ import { settleManeuver } from "./maneuver-save.mjs";
 import { rowsSettled } from "./weapon-rows.mjs";
 import { libraryVariations } from "./printed-layers.mjs";
 import { attackThrowRows, damageRows, attackTypesFor, damageModesFor, damageFormulaFor, dealsExtraordinaryDamage, ATTACK_TYPE } from "./attack-mods.mjs";
+import { askElection } from "./attack-election.mjs";
 import { addAttackContributor, attackInFlight, POST_ATTACK_HOOK } from "../lib/patches/attack-throw.mjs";
 import { ITEM_TYPE, ACTOR_TYPE } from "../lib/vocab.mjs";
 
@@ -36,15 +37,16 @@ async function ready() {
 
 /**
  * The attack seam's contributor for this feature; each answer fails safe to the
- * list it was given. Its `ready` is `ready` above.
+ * list it was given. Its `ready` is `ready` above, and its `prepare` asks which
+ * conditional effects the attack takes (`attack-election.mjs`).
  */
 export const equipmentContributor = Object.freeze({
   ready,
   attack(ctx, attackType, modifiers) {
-    return [...modifiers, ...attackThrowRows(ctx.actor, ctx.weapon, attackType, { maneuver: ctx.maneuver })];
+    return [...modifiers, ...attackThrowRows(ctx.actor, ctx.weapon, attackType, { maneuver: ctx.maneuver, elected: ctx.elected })];
   },
   damage(ctx, attackType, modifiers) {
-    return damageRows(ctx.actor, ctx.weapon, attackType, modifiers, { maneuver: ctx.maneuver });
+    return damageRows(ctx.actor, ctx.weapon, attackType, modifiers, { maneuver: ctx.maneuver, elected: ctx.elected });
   },
   attackTypes(item, types) {
     return attackTypesFor(item, types);
@@ -57,8 +59,9 @@ export const equipmentContributor = Object.freeze({
     return damageFormulaFor(item, mode, formula);
   },
   extraordinary(ctx, attackType, current) {
-    return dealsExtraordinaryDamage(ctx.weapon, { actor: ctx.actor, attackType, own: current });
+    return dealsExtraordinaryDamage(ctx.weapon, { actor: ctx.actor, attackType, own: current, elected: ctx.elected });
   },
+  prepare: askElection,
 });
 
 /**
