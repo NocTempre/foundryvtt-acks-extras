@@ -69,7 +69,7 @@
           { "group": "weapons", "at": 20 },
           { "group": "armour", "at": 27 }
         ],
-        "skips": [{ "at": 31, "n": 2 }]
+        "skips": [{ "at": 31, "n": 2 }, { "at": 34, "n": 2 }]
       }
     }
   },
@@ -153,7 +153,7 @@
           { "group": "weapons", "at": 13 },
           { "group": "armour", "at": 20 }
         ],
-        "skips": [{ "at": 24, "n": 2 }]
+        "skips": [{ "at": 24, "n": 2 }, { "at": 27, "n": 2 }]
       }
     }
   },

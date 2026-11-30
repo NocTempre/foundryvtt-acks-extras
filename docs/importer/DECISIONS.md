@@ -3810,6 +3810,18 @@ Rejected: a register row that lists each class's `{token, group, grant}` terms. 
 
 **Cost.** A class stated in sentences takes hand-found positions in its register row, and a printing whose words stand elsewhere reads nothing until its entry is compiled again.
 
+## 2026-11-30 — Every book class states its training by positions; a subtraction grants nothing
+
+**Ruled.** The owner: "training bugs have been a sore sport for promoting the automation as it's super helpful when it works, super annoying when it doesn't"; "don't build/repair anything new without the migration". The Rules Reference's and By This Axe's classes (31) move to `training.boxes` with `reads` and `skips`, and `parseCombatTraining`, `parseTrainingProse` and `readTraining` are deleted; the path tables still go through `readTrainingCells`. The picks below are the orchestrator's.
+
+- *A weapon clause with an "except" grants nothing.* The Dwarven Vaultguard's and the Dwarven Delver's weapons stay blank with every word of the clause skipped, as the grant list cannot subtract (ROADMAP, "A training stated as a subtraction").
+- *A category word followed by an enumeration* ("all swords, including …") reads the enumerated weapons and skips the category word, as before. A plural of one weapon is that weapon.
+- *Armour.* The heaviest rung named is the one read; "leather" is the light rung; the armour noun is read only where the sentence refuses armour.
+- *A list's neighbours.* Two names of a list can join into one vocabulary word (the text has no punctuation), so the compile counts a vocabulary word covered when each of its words lies in a read or a skip.
+- *At import.* A weapon token the grant grammar calls unknown, while the weapon table holds rows, is dropped and named; two tokens naming one weapon stand once (`knownWeaponGrants`).
+
+**New evidence.** The old reader read a welded or plural word as a whole category and granted a refused style in the BTA classes.
+
 ## 2026-11-30 — The importer's read instructions are called extractions
 
 **Ruled.** The owner: "A. The standard set (my pick): in the glossary, new work and the backlog file. Existing files keep their names until they migrate.", then "But migrate all terminology needed to resolve that ambiguous dual meaning issue now". "Recipe" named both what reads a page and what builds from what was read. Example: `sceneRecipe` is `sceneExtraction`, and `table-recipes.mjs` is `table-extractions.mjs`; a monster's recipe, which a Judge edits, keeps its word.

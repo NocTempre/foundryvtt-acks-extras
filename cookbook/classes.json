@@ -55,6 +55,10 @@
           {
             "at": 31,
             "n": 2
+          },
+          {
+            "at": 34,
+            "n": 2
           }
         ],
         "fingerprint": "xwleic"
@@ -598,6 +602,10 @@
         "skips": [
           {
             "at": 24,
+            "n": 2
+          },
+          {
+            "at": 27,
             "n": 2
           }
         ],
@@ -2300,7 +2308,50 @@
         "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(?:every\\s*)?(class\\s*level|two\\s*class\\s*levels)"
       },
       "training": {
-        "runin": "Armor and Weapon Proficiencies:"
+        "reads": [
+          {
+            "group": "armour",
+            "at": 24
+          },
+          {
+            "group": "styles",
+            "at": 33,
+            "n": 2
+          },
+          {
+            "group": "styles",
+            "at": 40,
+            "n": 2
+          }
+        ],
+        "skips": [
+          {
+            "at": 0
+          },
+          {
+            "at": 9
+          },
+          {
+            "at": 10
+          },
+          {
+            "at": 11
+          },
+          {
+            "at": 13
+          },
+          {
+            "at": 17,
+            "n": 2
+          },
+          {
+            "at": 20
+          },
+          {
+            "at": 25
+          }
+        ],
+        "fingerprint": "8qvyn6"
       },
       "skills": [
         {
@@ -2727,6 +2778,26 @@
             "y1": 792
           },
           "pattern": "raw"
+        },
+        "trainingProse": {
+          "op": "value",
+          "page": 61,
+          "box": {
+            "x0": 31,
+            "x1": 292,
+            "y0": 383,
+            "y1": 433
+          },
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ]
+          }
         }
       }
     },
@@ -2855,7 +2926,51 @@
         "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(?:every\\s*)?(class\\s*level|two\\s*class\\s*levels)"
       },
       "training": {
-        "runin": "Armor and Weapon Proficiencies:"
+        "reads": [
+          {
+            "group": "weapons",
+            "at": 9
+          },
+          {
+            "group": "weapons",
+            "at": 10,
+            "as": "item"
+          },
+          {
+            "group": "weapons",
+            "at": 11
+          },
+          {
+            "group": "weapons",
+            "at": 13
+          },
+          {
+            "group": "armour",
+            "at": 18
+          },
+          {
+            "group": "styles",
+            "at": 27,
+            "n": 2
+          }
+        ],
+        "skips": [
+          {
+            "at": 0
+          },
+          {
+            "at": 19
+          },
+          {
+            "at": 33,
+            "n": 3
+          },
+          {
+            "at": 41,
+            "n": 2
+          }
+        ],
+        "fingerprint": "1kjy9gp"
       },
       "casting": [
         {
@@ -3290,6 +3405,25 @@
             "y1": 792
           },
           "pattern": "raw"
+        },
+        "trainingProse": {
+          "op": "value",
+          "page": 63,
+          "box": {
+            "x0": 31,
+            "x1": 292,
+            "y0": 395,
+            "y1": 445
+          },
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              4
+            ]
+          }
         }
       }
     },
@@ -3394,7 +3528,67 @@
         "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(?:every\\s*)?(class\\s*level|two\\s*class\\s*levels)"
       },
       "training": {
-        "runin": "Armor and Weapon Proficiencies:"
+        "reads": [
+          {
+            "group": "weapons",
+            "at": 29,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 31,
+            "as": "item"
+          },
+          {
+            "group": "weapons",
+            "at": 32,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 34,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 36,
+            "n": 2,
+            "as": "item"
+          },
+          {
+            "group": "weapons",
+            "at": 39,
+            "n": 2
+          },
+          {
+            "group": "armour",
+            "at": 57,
+            "n": 2
+          },
+          {
+            "group": "styles",
+            "at": 63,
+            "n": 3
+          },
+          {
+            "group": "styles",
+            "at": 70,
+            "n": 2
+          }
+        ],
+        "skips": [
+          {
+            "at": 0
+          },
+          {
+            "at": 48
+          },
+          {
+            "at": 74,
+            "n": 2
+          }
+        ],
+        "fingerprint": "d78wzr"
       },
       "skills": [
         {
@@ -3806,6 +4000,29 @@
             "y1": 792
           },
           "pattern": "raw"
+        },
+        "trainingProse": {
+          "op": "value",
+          "page": 67,
+          "box": {
+            "x0": 31,
+            "x1": 292,
+            "y0": 503,
+            "y1": 589
+          },
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ]
+          }
         }
       }
     },
@@ -3904,7 +4121,51 @@
         "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(?:every\\s*)?(class\\s*level|two\\s*class\\s*levels)"
       },
       "training": {
-        "runin": "Armor and Weapon Proficiencies:"
+        "reads": [
+          {
+            "group": "weapons",
+            "at": 9
+          },
+          {
+            "group": "weapons",
+            "at": 10,
+            "as": "item"
+          },
+          {
+            "group": "weapons",
+            "at": 11
+          },
+          {
+            "group": "weapons",
+            "at": 13
+          },
+          {
+            "group": "armour",
+            "at": 18
+          },
+          {
+            "group": "styles",
+            "at": 27,
+            "n": 2
+          }
+        ],
+        "skips": [
+          {
+            "at": 0
+          },
+          {
+            "at": 19
+          },
+          {
+            "at": 33,
+            "n": 3
+          },
+          {
+            "at": 41,
+            "n": 2
+          }
+        ],
+        "fingerprint": "9osvrj"
       },
       "casting": [
         {
@@ -4319,6 +4580,25 @@
             "y1": 792
           },
           "pattern": "raw"
+        },
+        "trainingProse": {
+          "op": "value",
+          "page": 70,
+          "box": {
+            "x0": 49,
+            "x1": 310,
+            "y0": 479,
+            "y1": 529
+          },
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              4
+            ]
+          }
         }
       }
     },
@@ -4384,7 +4664,91 @@
         "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(?:every\\s*)?(class\\s*level|two\\s*class\\s*levels)"
       },
       "training": {
-        "runin": "Armor and Weapon Proficiencies:"
+        "reads": [
+          {
+            "group": "weapons",
+            "at": 16,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 18,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 20
+          },
+          {
+            "group": "weapons",
+            "at": 21,
+            "as": "item"
+          },
+          {
+            "group": "weapons",
+            "at": 22
+          },
+          {
+            "group": "weapons",
+            "at": 23,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 25
+          },
+          {
+            "group": "weapons",
+            "at": 26,
+            "as": "item"
+          },
+          {
+            "group": "weapons",
+            "at": 27,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 29,
+            "n": 2,
+            "as": "item"
+          },
+          {
+            "group": "weapons",
+            "at": 31,
+            "as": "item"
+          },
+          {
+            "group": "weapons",
+            "at": 33,
+            "n": 2
+          },
+          {
+            "group": "armour",
+            "at": 40
+          },
+          {
+            "group": "styles",
+            "at": 59,
+            "n": 3
+          },
+          {
+            "group": "styles",
+            "at": 65,
+            "n": 2
+          },
+          {
+            "group": "styles",
+            "at": 72,
+            "n": 2
+          }
+        ],
+        "skips": [
+          {
+            "at": 0
+          }
+        ],
+        "fingerprint": "rnlym3"
       },
       "fields": {
         "name": {
@@ -4784,6 +5148,29 @@
             "y1": 792
           },
           "pattern": "raw"
+        },
+        "trainingProse": {
+          "op": "value",
+          "page": 73,
+          "box": {
+            "x0": 31,
+            "x1": 292,
+            "y0": 407,
+            "y1": 493
+          },
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ]
+          }
         }
       }
     },
@@ -4865,7 +5252,62 @@
         "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(?:every\\s*)?(class\\s*level|two\\s*class\\s*levels)"
       },
       "training": {
-        "runin": "Armor and Weapon Proficiencies:"
+        "reads": [
+          {
+            "group": "weapons",
+            "at": 8
+          },
+          {
+            "group": "weapons",
+            "at": 9,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 11
+          },
+          {
+            "group": "weapons",
+            "at": 12,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 14,
+            "as": "item"
+          },
+          {
+            "group": "weapons",
+            "at": 16,
+            "n": 2
+          },
+          {
+            "group": "armour",
+            "at": 22
+          },
+          {
+            "group": "styles",
+            "at": 30,
+            "n": 3
+          }
+        ],
+        "skips": [
+          {
+            "at": 0
+          },
+          {
+            "at": 23
+          },
+          {
+            "at": 35,
+            "n": 2
+          },
+          {
+            "at": 42,
+            "n": 2
+          }
+        ],
+        "fingerprint": "zfyqgz"
       },
       "skills": [
         {
@@ -5284,6 +5726,26 @@
             "y1": 792
           },
           "pattern": "raw"
+        },
+        "trainingProse": {
+          "op": "value",
+          "page": 76,
+          "box": {
+            "x0": 49,
+            "x1": 310,
+            "y0": 443,
+            "y1": 493
+          },
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ]
+          }
         }
       }
     },
@@ -5385,7 +5847,51 @@
         "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(?:every\\s*)?(class\\s*level|two\\s*class\\s*levels)"
       },
       "training": {
-        "runin": "Armor and Weapon Proficiencies:"
+        "reads": [
+          {
+            "group": "weapons",
+            "at": 8
+          },
+          {
+            "group": "weapons",
+            "at": 9,
+            "as": "item"
+          },
+          {
+            "group": "weapons",
+            "at": 10
+          },
+          {
+            "group": "weapons",
+            "at": 12
+          },
+          {
+            "group": "armour",
+            "at": 31
+          },
+          {
+            "group": "styles",
+            "at": 38,
+            "n": 2
+          }
+        ],
+        "skips": [
+          {
+            "at": 0
+          },
+          {
+            "at": 28
+          },
+          {
+            "at": 45,
+            "n": 2
+          },
+          {
+            "at": 50,
+            "n": 3
+          }
+        ],
+        "fingerprint": "1twg38f"
       },
       "fields": {
         "name": {
@@ -5797,6 +6303,27 @@
             "y1": 792
           },
           "pattern": "raw"
+        },
+        "trainingProse": {
+          "op": "value",
+          "page": 79,
+          "box": {
+            "x0": 31,
+            "x1": 292,
+            "y0": 455,
+            "y1": 517
+          },
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          }
         }
       }
     },
@@ -5904,7 +6431,61 @@
         "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(?:every\\s*)?(class\\s*level|two\\s*class\\s*levels)"
       },
       "training": {
-        "runin": "Armor and Weapon Proficiencies:"
+        "reads": [
+          {
+            "group": "weapons",
+            "at": 8
+          },
+          {
+            "group": "weapons",
+            "at": 9,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 11
+          },
+          {
+            "group": "weapons",
+            "at": 12,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 14,
+            "as": "item"
+          },
+          {
+            "group": "weapons",
+            "at": 16,
+            "n": 2
+          },
+          {
+            "group": "armour",
+            "at": 22,
+            "n": 4
+          },
+          {
+            "group": "styles",
+            "at": 30,
+            "n": 3
+          },
+          {
+            "group": "styles",
+            "at": 37,
+            "n": 2
+          }
+        ],
+        "skips": [
+          {
+            "at": 0
+          },
+          {
+            "at": 41,
+            "n": 2
+          }
+        ],
+        "fingerprint": "14uzndf"
       },
       "fields": {
         "name": {
@@ -6322,6 +6903,26 @@
             "y1": 792
           },
           "pattern": "raw"
+        },
+        "trainingProse": {
+          "op": "value",
+          "page": 82,
+          "box": {
+            "x0": 49,
+            "x1": 310,
+            "y0": 635,
+            "y1": 685
+          },
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ]
+          }
         }
       }
     },
@@ -6454,7 +7055,61 @@
         "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(?:every\\s*)?(class\\s*level|two\\s*class\\s*levels)"
       },
       "training": {
-        "runin": "Armor and Weapon Proficiencies:"
+        "reads": [
+          {
+            "group": "weapons",
+            "at": 31,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 33
+          },
+          {
+            "group": "weapons",
+            "at": 34
+          },
+          {
+            "group": "weapons",
+            "at": 35,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 37
+          },
+          {
+            "group": "weapons",
+            "at": 39
+          },
+          {
+            "group": "armour",
+            "at": 44
+          },
+          {
+            "group": "styles",
+            "at": 53,
+            "n": 2
+          },
+          {
+            "group": "styles",
+            "at": 56,
+            "n": 2
+          }
+        ],
+        "skips": [
+          {
+            "at": 0
+          },
+          {
+            "at": 45
+          },
+          {
+            "at": 63,
+            "n": 3
+          }
+        ],
+        "fingerprint": "m9tcet"
       },
       "fields": {
         "name": {
@@ -6909,6 +7564,28 @@
             "y1": 792
           },
           "pattern": "raw"
+        },
+        "trainingProse": {
+          "op": "value",
+          "page": 85,
+          "box": {
+            "x0": 31,
+            "x1": 292,
+            "y0": 599,
+            "y1": 673
+          },
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          }
         }
       }
     },
@@ -7004,7 +7681,88 @@
         "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(?:every\\s*)?(class\\s*level|two\\s*class\\s*levels)"
       },
       "training": {
-        "runin": "Armor and Weapon Proficiencies:"
+        "reads": [
+          {
+            "group": "weapons",
+            "at": 16
+          },
+          {
+            "group": "weapons",
+            "at": 17,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 19
+          },
+          {
+            "group": "weapons",
+            "at": 20
+          },
+          {
+            "group": "weapons",
+            "at": 21,
+            "as": "item"
+          },
+          {
+            "group": "weapons",
+            "at": 22,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 24
+          },
+          {
+            "group": "weapons",
+            "at": 25,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 27,
+            "as": "item"
+          },
+          {
+            "group": "weapons",
+            "at": 28
+          },
+          {
+            "group": "weapons",
+            "at": 29,
+            "as": "item"
+          },
+          {
+            "group": "weapons",
+            "at": 31,
+            "n": 2
+          },
+          {
+            "group": "armour",
+            "at": 37,
+            "n": 4
+          },
+          {
+            "group": "styles",
+            "at": 45,
+            "n": 3
+          },
+          {
+            "group": "styles",
+            "at": 52,
+            "n": 2
+          }
+        ],
+        "skips": [
+          {
+            "at": 0
+          },
+          {
+            "at": 60,
+            "n": 2
+          }
+        ],
+        "fingerprint": "aopbia"
       },
       "fields": {
         "name": {
@@ -7411,6 +8169,35 @@
             "y1": 792
           },
           "pattern": "raw"
+        },
+        "trainingProse": {
+          "op": "value",
+          "page": 90,
+          "box": {
+            "x0": 49,
+            "x1": 310,
+            "y0": 335,
+            "y1": 409
+          },
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13
+            ]
+          }
         }
       }
     },
@@ -20022,7 +20809,39 @@
         "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(class\\s*level|two\\s*class\\s*levels)"
       },
       "training": {
-        "runin": "Combat Proficiencies:"
+        "reads": [
+          {
+            "group": "weapons",
+            "at": 7,
+            "n": 2
+          },
+          {
+            "group": "armour",
+            "at": 12,
+            "n": 2
+          },
+          {
+            "group": "styles",
+            "at": 26,
+            "n": 2
+          },
+          {
+            "group": "styles",
+            "at": 28,
+            "n": 2
+          },
+          {
+            "group": "styles",
+            "at": 32,
+            "n": 3
+          }
+        ],
+        "skips": [
+          {
+            "at": 9
+          }
+        ],
+        "fingerprint": "11s860b"
       },
       "fields": {
         "name": {
@@ -20374,6 +21193,24 @@
             "y1": 792
           },
           "pattern": "raw"
+        },
+        "trainingProse": {
+          "op": "value",
+          "page": 26,
+          "box": {
+            "x0": 40,
+            "x1": 287,
+            "y0": 285,
+            "y1": 317
+          },
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2
+            ]
+          }
         }
       }
     },
@@ -20444,7 +21281,60 @@
         "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(class\\s*level|two\\s*class\\s*levels)"
       },
       "training": {
-        "runin": "Combat Proficiencies:"
+        "reads": [
+          {
+            "group": "weapons",
+            "at": 8,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 13
+          },
+          {
+            "group": "weapons",
+            "at": 14
+          },
+          {
+            "group": "weapons",
+            "at": 16
+          },
+          {
+            "group": "armour",
+            "at": 24
+          },
+          {
+            "group": "styles",
+            "at": 43,
+            "n": 2
+          },
+          {
+            "group": "styles",
+            "at": 45,
+            "n": 2
+          },
+          {
+            "group": "styles",
+            "at": 49,
+            "n": 3
+          }
+        ],
+        "skips": [
+          {
+            "at": 21
+          },
+          {
+            "at": 25
+          },
+          {
+            "at": 27,
+            "n": 2
+          },
+          {
+            "at": 29
+          }
+        ],
+        "fingerprint": "10spwa5"
       },
       "fields": {
         "name": {
@@ -20800,6 +21690,27 @@
             "y1": 792
           },
           "pattern": "raw"
+        },
+        "trainingProse": {
+          "op": "value",
+          "page": 28,
+          "box": {
+            "x0": 40,
+            "x1": 287,
+            "y0": 295,
+            "y1": 347
+          },
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          }
         }
       }
     },
@@ -20892,7 +21803,56 @@
         "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(class\\s*level|two\\s*class\\s*levels)"
       },
       "training": {
-        "runin": "Combat Proficiencies:"
+        "reads": [
+          {
+            "group": "weapons",
+            "at": 8,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 13
+          },
+          {
+            "group": "weapons",
+            "at": 14
+          },
+          {
+            "group": "weapons",
+            "at": 16
+          },
+          {
+            "group": "armour",
+            "at": 24
+          },
+          {
+            "group": "styles",
+            "at": 36,
+            "n": 2
+          },
+          {
+            "group": "styles",
+            "at": 39,
+            "n": 2
+          }
+        ],
+        "skips": [
+          {
+            "at": 21
+          },
+          {
+            "at": 26,
+            "n": 2
+          },
+          {
+            "at": 28
+          },
+          {
+            "at": 47,
+            "n": 3
+          }
+        ],
+        "fingerprint": "1dnwmqp"
       },
       "skills": [
         {
@@ -21315,6 +22275,35 @@
             "y1": 792
           },
           "pattern": "raw"
+        },
+        "trainingProse": {
+          "op": "value",
+          "page": 32,
+          "box": {
+            "x0": 40,
+            "x1": 287,
+            "y0": 335,
+            "y1": 387
+          },
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13
+            ]
+          }
         }
       }
     },
@@ -21377,7 +22366,48 @@
         "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(class\\s*level|two\\s*class\\s*levels)"
       },
       "training": {
-        "runin": "Combat Proficiencies:"
+        "reads": [
+          {
+            "group": "weapons",
+            "at": 7
+          },
+          {
+            "group": "weapons",
+            "at": 8,
+            "as": "item"
+          },
+          {
+            "group": "weapons",
+            "at": 9
+          },
+          {
+            "group": "weapons",
+            "at": 11
+          },
+          {
+            "group": "armour",
+            "at": 15
+          },
+          {
+            "group": "styles",
+            "at": 24,
+            "n": 2
+          }
+        ],
+        "skips": [
+          {
+            "at": 33
+          },
+          {
+            "at": 41,
+            "n": 2
+          },
+          {
+            "at": 44,
+            "n": 3
+          }
+        ],
+        "fingerprint": "1s9zice"
       },
       "casting": [
         {
@@ -21750,6 +22780,26 @@
             "y1": 792
           },
           "pattern": "raw"
+        },
+        "trainingProse": {
+          "op": "value",
+          "page": 36,
+          "box": {
+            "x0": 40,
+            "x1": 287,
+            "y0": 315,
+            "y1": 357
+          },
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ]
+          }
         }
       }
     },
@@ -21817,7 +22867,95 @@
         "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(class\\s*level|two\\s*class\\s*levels)"
       },
       "training": {
-        "runin": "Combat Proficiencies:"
+        "reads": [
+          {
+            "group": "weapons",
+            "at": 64
+          },
+          {
+            "group": "weapons",
+            "at": 65
+          },
+          {
+            "group": "weapons",
+            "at": 66
+          },
+          {
+            "group": "weapons",
+            "at": 67,
+            "as": "item"
+          },
+          {
+            "group": "weapons",
+            "at": 68
+          },
+          {
+            "group": "weapons",
+            "at": 69,
+            "as": "item"
+          },
+          {
+            "group": "weapons",
+            "at": 70,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 72
+          },
+          {
+            "group": "weapons",
+            "at": 73
+          },
+          {
+            "group": "weapons",
+            "at": 74
+          },
+          {
+            "group": "weapons",
+            "at": 75
+          },
+          {
+            "group": "weapons",
+            "at": 76,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 79
+          },
+          {
+            "group": "armour",
+            "at": 85,
+            "n": 2
+          },
+          {
+            "group": "styles",
+            "at": 94,
+            "n": 3
+          },
+          {
+            "group": "styles",
+            "at": 98,
+            "n": 2
+          }
+        ],
+        "skips": [
+          {
+            "at": 11
+          },
+          {
+            "at": 55
+          },
+          {
+            "at": 82
+          },
+          {
+            "at": 106,
+            "n": 2
+          }
+        ],
+        "fingerprint": "20ma6z"
       },
       "casting": [
         {
@@ -22334,6 +23472,34 @@
             "y1": 792
           },
           "pattern": "raw"
+        },
+        "trainingProse": {
+          "op": "value",
+          "page": 38,
+          "box": {
+            "x0": 40,
+            "x1": 287,
+            "y0": 335,
+            "y1": 467
+          },
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12
+            ]
+          }
         }
       }
     },
@@ -22428,7 +23594,78 @@
         "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(class\\s*level|two\\s*class\\s*levels)"
       },
       "training": {
-        "runin": "Combat Proficiencies:"
+        "reads": [
+          {
+            "group": "weapons",
+            "at": 7
+          },
+          {
+            "group": "weapons",
+            "at": 8,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 10
+          },
+          {
+            "group": "weapons",
+            "at": 11,
+            "as": "item"
+          },
+          {
+            "group": "weapons",
+            "at": 12
+          },
+          {
+            "group": "weapons",
+            "at": 13,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 15,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 18,
+            "n": 2
+          },
+          {
+            "group": "armour",
+            "at": 25
+          },
+          {
+            "group": "styles",
+            "at": 38,
+            "n": 3
+          }
+        ],
+        "skips": [
+          {
+            "at": 22
+          },
+          {
+            "at": 26
+          },
+          {
+            "at": 28,
+            "n": 2
+          },
+          {
+            "at": 30
+          },
+          {
+            "at": 46,
+            "n": 2
+          },
+          {
+            "at": 50,
+            "n": 2
+          }
+        ],
+        "fingerprint": "cyc2gc"
       },
       "fields": {
         "name": {
@@ -22799,6 +24036,26 @@
             "y1": 792
           },
           "pattern": "raw"
+        },
+        "trainingProse": {
+          "op": "value",
+          "page": 42,
+          "box": {
+            "x0": 40,
+            "x1": 287,
+            "y0": 305,
+            "y1": 357
+          },
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ]
+          }
         }
       }
     },
@@ -22853,7 +24110,48 @@
         "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(class\\s*level|two\\s*class\\s*levels)"
       },
       "training": {
-        "runin": "Combat Proficiencies:"
+        "reads": [
+          {
+            "group": "weapons",
+            "at": 7,
+            "n": 2
+          },
+          {
+            "group": "armour",
+            "at": 14
+          },
+          {
+            "group": "styles",
+            "at": 33,
+            "n": 2
+          },
+          {
+            "group": "styles",
+            "at": 35,
+            "n": 2
+          },
+          {
+            "group": "styles",
+            "at": 39,
+            "n": 3
+          }
+        ],
+        "skips": [
+          {
+            "at": 11
+          },
+          {
+            "at": 15
+          },
+          {
+            "at": 17,
+            "n": 2
+          },
+          {
+            "at": 19
+          }
+        ],
+        "fingerprint": "a54igf"
       },
       "skills": [
         {
@@ -23222,6 +24520,26 @@
             "y1": 792
           },
           "pattern": "raw"
+        },
+        "trainingProse": {
+          "op": "value",
+          "page": 46,
+          "box": {
+            "x0": 40,
+            "x1": 287,
+            "y0": 335,
+            "y1": 377
+          },
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ]
+          }
         }
       }
     },
@@ -23290,7 +24608,6 @@
         "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(class\\s*level|two\\s*class\\s*levels)"
       },
       "training": {
-        "runin": "Combat Proficiencies:",
         "labelHeader": "Region"
       },
       "fields": {
@@ -23832,7 +25149,60 @@
         "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(class\\s*level|two\\s*class\\s*levels)"
       },
       "training": {
-        "runin": "Combat Proficiencies:"
+        "reads": [
+          {
+            "group": "weapons",
+            "at": 8,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 13
+          },
+          {
+            "group": "weapons",
+            "at": 14
+          },
+          {
+            "group": "weapons",
+            "at": 16
+          },
+          {
+            "group": "armour",
+            "at": 24
+          },
+          {
+            "group": "styles",
+            "at": 43,
+            "n": 2
+          },
+          {
+            "group": "styles",
+            "at": 45,
+            "n": 2
+          },
+          {
+            "group": "styles",
+            "at": 49,
+            "n": 3
+          }
+        ],
+        "skips": [
+          {
+            "at": 21
+          },
+          {
+            "at": 25
+          },
+          {
+            "at": 27,
+            "n": 2
+          },
+          {
+            "at": 29
+          }
+        ],
+        "fingerprint": "pgvswx"
       },
       "fields": {
         "name": {
@@ -24214,6 +25584,27 @@
             "y1": 792
           },
           "pattern": "raw"
+        },
+        "trainingProse": {
+          "op": "value",
+          "page": 54,
+          "box": {
+            "x0": 40,
+            "x1": 287,
+            "y0": 255,
+            "y1": 307
+          },
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          }
         }
       }
     },
@@ -24287,7 +25678,86 @@
         "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(class\\s*level|two\\s*class\\s*levels)"
       },
       "training": {
-        "runin": "Armor and Weapons:"
+        "reads": [
+          {
+            "group": "weapons",
+            "at": 11,
+            "as": "item"
+          },
+          {
+            "group": "weapons",
+            "at": 12,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 14,
+            "as": "item"
+          },
+          {
+            "group": "weapons",
+            "at": 16,
+            "n": 3
+          },
+          {
+            "group": "weapons",
+            "at": 23
+          },
+          {
+            "group": "weapons",
+            "at": 24
+          },
+          {
+            "group": "weapons",
+            "at": 25,
+            "as": "item"
+          },
+          {
+            "group": "weapons",
+            "at": 27,
+            "as": "item"
+          },
+          {
+            "group": "armour",
+            "at": 33
+          },
+          {
+            "group": "styles",
+            "at": 45,
+            "n": 2
+          },
+          {
+            "group": "styles",
+            "at": 48,
+            "n": 2
+          }
+        ],
+        "skips": [
+          {
+            "at": 0
+          },
+          {
+            "at": 9
+          },
+          {
+            "at": 21
+          },
+          {
+            "at": 30
+          },
+          {
+            "at": 35,
+            "n": 2
+          },
+          {
+            "at": 37
+          },
+          {
+            "at": 56,
+            "n": 3
+          }
+        ],
+        "fingerprint": "1nr3vqc"
       },
       "casting": [
         {
@@ -24672,6 +26142,28 @@
             "y1": 792
           },
           "pattern": "raw"
+        },
+        "trainingProse": {
+          "op": "value",
+          "page": 58,
+          "box": {
+            "x0": 40,
+            "x1": 287,
+            "y0": 275,
+            "y1": 337
+          },
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          }
         }
       }
     },
@@ -24733,7 +26225,68 @@
         "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(class\\s*level|two\\s*class\\s*levels)"
       },
       "training": {
-        "runin": "Combat Proficiencies:"
+        "reads": [
+          {
+            "group": "weapons",
+            "at": 10,
+            "as": "item"
+          },
+          {
+            "group": "weapons",
+            "at": 11,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 13,
+            "as": "item"
+          },
+          {
+            "group": "weapons",
+            "at": 15,
+            "n": 3
+          },
+          {
+            "group": "weapons",
+            "at": 22
+          },
+          {
+            "group": "weapons",
+            "at": 23
+          },
+          {
+            "group": "weapons",
+            "at": 24,
+            "as": "item"
+          },
+          {
+            "group": "weapons",
+            "at": 26,
+            "as": "item"
+          },
+          {
+            "group": "armour",
+            "at": 32,
+            "n": 2
+          },
+          {
+            "group": "styles",
+            "at": 40,
+            "n": 3
+          }
+        ],
+        "skips": [
+          {
+            "at": 8
+          },
+          {
+            "at": 20
+          },
+          {
+            "at": 29
+          }
+        ],
+        "fingerprint": "hlo2dv"
       },
       "fields": {
         "name": {
@@ -25085,6 +26638,26 @@
             "y1": 792
           },
           "pattern": "raw"
+        },
+        "trainingProse": {
+          "op": "value",
+          "page": 62,
+          "box": {
+            "x0": 40,
+            "x1": 287,
+            "y0": 325,
+            "y1": 367
+          },
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ]
+          }
         }
       }
     },
@@ -25169,7 +26742,48 @@
         "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(class\\s*level|two\\s*class\\s*levels)"
       },
       "training": {
-        "runin": "Combat Proficiencies:"
+        "reads": [
+          {
+            "group": "weapons",
+            "at": 7
+          },
+          {
+            "group": "weapons",
+            "at": 8,
+            "as": "item"
+          },
+          {
+            "group": "weapons",
+            "at": 9
+          },
+          {
+            "group": "weapons",
+            "at": 11
+          },
+          {
+            "group": "armour",
+            "at": 17
+          },
+          {
+            "group": "styles",
+            "at": 25,
+            "n": 2
+          }
+        ],
+        "skips": [
+          {
+            "at": 34
+          },
+          {
+            "at": 42,
+            "n": 2
+          },
+          {
+            "at": 45,
+            "n": 3
+          }
+        ],
+        "fingerprint": "144qtrl"
       },
       "casting": [
         {
@@ -25582,6 +27196,26 @@
             "y1": 792
           },
           "pattern": "raw"
+        },
+        "trainingProse": {
+          "op": "value",
+          "page": 66,
+          "box": {
+            "x0": 40,
+            "x1": 287,
+            "y0": 365,
+            "y1": 407
+          },
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ]
+          }
         }
       }
     },
@@ -25669,7 +27303,68 @@
         "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(class\\s*level|two\\s*class\\s*levels)"
       },
       "training": {
-        "runin": "Combat Proficiencies:"
+        "reads": [
+          {
+            "group": "weapons",
+            "at": 7,
+            "as": "item"
+          },
+          {
+            "group": "weapons",
+            "at": 8,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 10,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 12,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 14
+          },
+          {
+            "group": "weapons",
+            "at": 16,
+            "as": "item"
+          },
+          {
+            "group": "armour",
+            "at": 22
+          },
+          {
+            "group": "styles",
+            "at": 34,
+            "n": 3
+          },
+          {
+            "group": "styles",
+            "at": 38,
+            "n": 2
+          }
+        ],
+        "skips": [
+          {
+            "at": 19
+          },
+          {
+            "at": 24,
+            "n": 2
+          },
+          {
+            "at": 26
+          },
+          {
+            "at": 46,
+            "n": 2
+          }
+        ],
+        "fingerprint": "1hl43yf"
       },
       "casting": [
         {
@@ -26103,6 +27798,25 @@
             "y1": 792
           },
           "pattern": "raw"
+        },
+        "trainingProse": {
+          "op": "value",
+          "page": 70,
+          "box": {
+            "x0": 40,
+            "x1": 287,
+            "y0": 415,
+            "y1": 457
+          },
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              3
+            ]
+          }
         }
       }
     },
@@ -26205,7 +27919,48 @@
         "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(class\\s*level|two\\s*class\\s*levels)"
       },
       "training": {
-        "runin": "Combat Proficiencies:"
+        "reads": [
+          {
+            "group": "weapons",
+            "at": 7,
+            "as": "item"
+          },
+          {
+            "group": "weapons",
+            "at": 8
+          },
+          {
+            "group": "weapons",
+            "at": 9
+          },
+          {
+            "group": "weapons",
+            "at": 11
+          },
+          {
+            "group": "armour",
+            "at": 15
+          },
+          {
+            "group": "styles",
+            "at": 24,
+            "n": 2
+          }
+        ],
+        "skips": [
+          {
+            "at": 33
+          },
+          {
+            "at": 41,
+            "n": 2
+          },
+          {
+            "at": 44,
+            "n": 3
+          }
+        ],
+        "fingerprint": "32xfw3"
       },
       "casting": [
         {
@@ -26661,6 +28416,26 @@
             "y1": 792
           },
           "pattern": "raw"
+        },
+        "trainingProse": {
+          "op": "value",
+          "page": 74,
+          "box": {
+            "x0": 40,
+            "x1": 287,
+            "y0": 395,
+            "y1": 437
+          },
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ]
+          }
         }
       }
     },
@@ -26756,7 +28531,48 @@
         "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(class\\s*level|two\\s*class\\s*levels)"
       },
       "training": {
-        "runin": "Combat Proficiencies:"
+        "reads": [
+          {
+            "group": "weapons",
+            "at": 7
+          },
+          {
+            "group": "weapons",
+            "at": 8,
+            "as": "item"
+          },
+          {
+            "group": "weapons",
+            "at": 9
+          },
+          {
+            "group": "weapons",
+            "at": 11
+          },
+          {
+            "group": "armour",
+            "at": 17
+          },
+          {
+            "group": "styles",
+            "at": 25,
+            "n": 2
+          }
+        ],
+        "skips": [
+          {
+            "at": 34
+          },
+          {
+            "at": 42,
+            "n": 2
+          },
+          {
+            "at": 45,
+            "n": 3
+          }
+        ],
+        "fingerprint": "1rr12py"
       },
       "casting": [
         {
@@ -27258,6 +29074,26 @@
             "y1": 792
           },
           "pattern": "raw"
+        },
+        "trainingProse": {
+          "op": "value",
+          "page": 78,
+          "box": {
+            "x0": 40,
+            "x1": 287,
+            "y0": 405,
+            "y1": 447
+          },
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ]
+          }
         }
       }
     },
@@ -27343,7 +29179,77 @@
         "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(class\\s*level|two\\s*class\\s*levels)"
       },
       "training": {
-        "runin": "Combat Proficiencies:"
+        "reads": [
+          {
+            "group": "weapons",
+            "at": 10,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 12,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 15,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 21
+          },
+          {
+            "group": "weapons",
+            "at": 22,
+            "as": "item"
+          },
+          {
+            "group": "weapons",
+            "at": 23,
+            "as": "item"
+          },
+          {
+            "group": "weapons",
+            "at": 24,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 27
+          },
+          {
+            "group": "armour",
+            "at": 33,
+            "n": 2
+          },
+          {
+            "group": "styles",
+            "at": 42,
+            "n": 3
+          },
+          {
+            "group": "styles",
+            "at": 46,
+            "n": 2
+          }
+        ],
+        "skips": [
+          {
+            "at": 8
+          },
+          {
+            "at": 19
+          },
+          {
+            "at": 30
+          },
+          {
+            "at": 54,
+            "n": 2
+          }
+        ],
+        "fingerprint": "1d4nric"
       },
       "casting": [
         {
@@ -27736,6 +29642,26 @@
             "y1": 792
           },
           "pattern": "raw"
+        },
+        "trainingProse": {
+          "op": "value",
+          "page": 82,
+          "box": {
+            "x0": 40,
+            "x1": 287,
+            "y0": 335,
+            "y1": 387
+          },
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ]
+          }
         }
       }
     },
@@ -27797,7 +29723,46 @@
         "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(class\\s*level|two\\s*class\\s*levels)"
       },
       "training": {
-        "runin": "Combat Proficiencies:"
+        "reads": [
+          {
+            "group": "armour",
+            "at": 26,
+            "n": 2
+          },
+          {
+            "group": "styles",
+            "at": 35,
+            "n": 3
+          },
+          {
+            "group": "styles",
+            "at": 38,
+            "n": 2
+          },
+          {
+            "group": "styles",
+            "at": 42,
+            "n": 2
+          }
+        ],
+        "skips": [
+          {
+            "at": 7,
+            "n": 2
+          },
+          {
+            "at": 10,
+            "n": 2
+          },
+          {
+            "at": 13,
+            "n": 3
+          },
+          {
+            "at": 23
+          }
+        ],
+        "fingerprint": "7haso1"
       },
       "fields": {
         "name": {
@@ -28132,6 +30097,25 @@
             "y1": 792
           },
           "pattern": "raw"
+        },
+        "trainingProse": {
+          "op": "value",
+          "page": 86,
+          "box": {
+            "x0": 40,
+            "x1": 287,
+            "y0": 275,
+            "y1": 317
+          },
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              3
+            ]
+          }
         }
       }
     },
@@ -28232,7 +30216,56 @@
         "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(class\\s*level|two\\s*class\\s*levels)"
       },
       "training": {
-        "runin": "Combat Proficiencies:"
+        "reads": [
+          {
+            "group": "weapons",
+            "at": 9,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 14
+          },
+          {
+            "group": "weapons",
+            "at": 15
+          },
+          {
+            "group": "weapons",
+            "at": 17
+          },
+          {
+            "group": "armour",
+            "at": 25
+          },
+          {
+            "group": "styles",
+            "at": 37,
+            "n": 2
+          },
+          {
+            "group": "styles",
+            "at": 40,
+            "n": 2
+          }
+        ],
+        "skips": [
+          {
+            "at": 22
+          },
+          {
+            "at": 27,
+            "n": 2
+          },
+          {
+            "at": 29
+          },
+          {
+            "at": 48,
+            "n": 3
+          }
+        ],
+        "fingerprint": "16ja9t6"
       },
       "casting": [
         {
@@ -28692,6 +30725,27 @@
             "y1": 792
           },
           "pattern": "raw"
+        },
+        "trainingProse": {
+          "op": "value",
+          "page": 88,
+          "box": {
+            "x0": 40,
+            "x1": 287,
+            "y0": 315,
+            "y1": 367
+          },
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          }
         }
       }
     },
@@ -28764,7 +30818,39 @@
         "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(class\\s*level|two\\s*class\\s*levels)"
       },
       "training": {
-        "runin": "Combat Proficiencies:"
+        "reads": [
+          {
+            "group": "weapons",
+            "at": 8,
+            "n": 2
+          },
+          {
+            "group": "armour",
+            "at": 13,
+            "n": 2
+          },
+          {
+            "group": "styles",
+            "at": 27,
+            "n": 2
+          },
+          {
+            "group": "styles",
+            "at": 29,
+            "n": 2
+          },
+          {
+            "group": "styles",
+            "at": 33,
+            "n": 3
+          }
+        ],
+        "skips": [
+          {
+            "at": 10
+          }
+        ],
+        "fingerprint": "1wl7dsr"
       },
       "casting": [
         {
@@ -29145,6 +31231,25 @@
             "y1": 792
           },
           "pattern": "raw"
+        },
+        "trainingProse": {
+          "op": "value",
+          "page": 92,
+          "box": {
+            "x0": 40,
+            "x1": 287,
+            "y0": 465,
+            "y1": 497
+          },
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              3
+            ]
+          }
         }
       }
     },
@@ -29231,7 +31336,48 @@
         "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(class\\s*level|two\\s*class\\s*levels)"
       },
       "training": {
-        "runin": "Combat Proficiencies:"
+        "reads": [
+          {
+            "group": "weapons",
+            "at": 7
+          },
+          {
+            "group": "weapons",
+            "at": 8,
+            "as": "item"
+          },
+          {
+            "group": "weapons",
+            "at": 9
+          },
+          {
+            "group": "weapons",
+            "at": 11
+          },
+          {
+            "group": "armour",
+            "at": 15
+          },
+          {
+            "group": "styles",
+            "at": 24,
+            "n": 2
+          }
+        ],
+        "skips": [
+          {
+            "at": 33
+          },
+          {
+            "at": 41,
+            "n": 2
+          },
+          {
+            "at": 44,
+            "n": 3
+          }
+        ],
+        "fingerprint": "s2ug6d"
       },
       "casting": [
         {
@@ -29657,6 +31803,26 @@
             "y1": 792
           },
           "pattern": "raw"
+        },
+        "trainingProse": {
+          "op": "value",
+          "page": 94,
+          "box": {
+            "x0": 40,
+            "x1": 287,
+            "y0": 315,
+            "y1": 357
+          },
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ]
+          }
         }
       }
     },
@@ -29775,7 +31941,62 @@
         "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(class\\s*level|two\\s*class\\s*levels)"
       },
       "training": {
-        "runin": "Combat Proficiencies:"
+        "reads": [
+          {
+            "group": "weapons",
+            "at": 7,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 9,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 11,
+            "as": "item"
+          },
+          {
+            "group": "weapons",
+            "at": 12,
+            "as": "item"
+          },
+          {
+            "group": "weapons",
+            "at": 13,
+            "n": 3
+          },
+          {
+            "group": "weapons",
+            "at": 17
+          },
+          {
+            "group": "armour",
+            "at": 23,
+            "n": 2
+          },
+          {
+            "group": "styles",
+            "at": 32,
+            "n": 3
+          },
+          {
+            "group": "styles",
+            "at": 36,
+            "n": 2
+          }
+        ],
+        "skips": [
+          {
+            "at": 20
+          },
+          {
+            "at": 44,
+            "n": 2
+          }
+        ],
+        "fingerprint": "5za1q7"
       },
       "casting": [
         {

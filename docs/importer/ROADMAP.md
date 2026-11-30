@@ -134,11 +134,12 @@ the JJ's shield variants or AX1's weapons.
 
 ## A training stated as a subtraction
 
-One spread grants "all weapons except" two of them. The grant vocabulary
+Two spreads grant a weapon group "except" some of it (the Dwarven Vaultguard,
+RR p. 86; the Dwarven Delver's missile clause, BTA p. 61). The grant vocabulary
 (acks-extras `equipment/proficiency.mjs`, JJ p. 290) has no way to say that:
 its tokens are additive, so the sentence's unrestricted half would grant
-precisely the two weapons the class is denied. `parseCombatTraining` refuses
-the clause and the class imports with its armour and fighting styles and no
+precisely the weapons the class is denied. The class's `training.reads` skip
+the clause's words and the class imports with its armour and fighting styles and no
 weapon grant — which reads on the sheet as a class that was never asked.
 
 The refusal is right; being SILENT about it is the part that costs. Two ways

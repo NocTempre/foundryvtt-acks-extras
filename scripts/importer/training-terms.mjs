@@ -23,6 +23,8 @@
  */
 import { ARMOR_LADDER } from "../equipment/config.mjs";
 import { librarySource } from "../equipment/weapon-source.mjs";
+import { classifyGrantToken, normalizeGrantToken } from "../equipment/proficiency.mjs";
+import { hasWeaponRows, keyForName } from "../lib/weapons.mjs";
 import { TRAINING_GROUPS } from "../classes/training-logic.mjs";
 import { SELECTION_VOCAB } from "../lib/vocab.mjs";
 import { foldLabel, hash36 } from "./printed-name.mjs";
@@ -74,6 +76,7 @@ const WEAPON_NOUNS = [
   ["arbalest"],
   ["battle axe"],
   ["bola"],
+  ["cestus"],
   ["club"],
   ["composite bow"],
   ["crossbow"],
@@ -83,6 +86,7 @@ const WEAPON_NOUNS = [
   ["great axe"],
   ["hand axe"],
   ["javelin"],
+  ["knife"],
   ["lance"],
   ["long bow"],
   ["mace", "flailHammerMace"],
@@ -95,6 +99,7 @@ const WEAPON_NOUNS = [
   ["sling"],
   ["spear", "spearPolearm"],
   ["staff"],
+  ["staff sling"],
   ["sword", "swordDagger"],
   ["two handed sword"],
   ["war hammer"],
@@ -102,7 +107,35 @@ const WEAPON_NOUNS = [
 ];
 
 /** Plural-only group words: the group's category token. */
-const GROUP_NOUNS = [["missile weapon", "missile:all"]];
+const GROUP_NOUNS = [
+  ["missile weapon", "missile:all"],
+  ["axe", "axe"],
+  ["bludgeon", "flailHammerMace"],
+];
+
+/** Plurals that are not the singular and an "s": a noun's own spelling per plural. */
+const PLURALS = { knife: "knives", cestus: "cestus" };
+
+/** Phrases that grant every weapon. */
+const ALL_WEAPONS = ["all weapons"];
+
+/** Size words, each a melee-size weapon group. */
+const SIZE_WORDS = ["tiny", "small", "medium", "large"];
+
+/** Armour rung words and the rung each is; "leather" is the light rung. */
+const RUNG_WORDS = [
+  ["very light", "veryLight"],
+  ["light", "light"],
+  ["leather", "light"],
+  ["medium", "medium"],
+  ["heavy", "heavy"],
+  ["all armor", "heavy"],
+  ["all armour", "heavy"],
+  ["any armor", "heavy"],
+  ["any armour", "heavy"],
+  ["any type of armor", "heavy"],
+  ["any type of armour", "heavy"],
+];
 
 /** Armour kinds and the rung each is. */
 const ARMOUR_WORDS = [
@@ -122,7 +155,10 @@ const ARMOUR_NOUNS = ["armor", "armour"];
 const STYLE_WORDS = [
   ["two handed", "twohanded"],
   ["each hand", "dual"],
+  ["dual wield", "dual"],
+  ["dual weapon", "dual"],
   ["weapon and shield", "weaponshield"],
+  ["all fighting styles", "dual,twohanded,weaponshield"],
 ];
 
 /**
@@ -139,25 +175,32 @@ const MAX_WORDS = 4;
  */
 const VOCABULARY = (() => {
   const map = new Map();
-  const weapon = (letters, name, group) => {
-    if (!map.has(letters)) map.set(letters, { weapons: { item: name } });
-    const plural = `${letters}s`;
-    if (!map.has(plural)) map.set(plural, { weapons: { item: name, ...(group ? { group } : {}) } });
+  /** One entry per word, its groups merged: a word can grant in more than one group. */
+  const put = (letters, patch) => {
+    const held = map.get(letters) ?? {};
+    for (const [group, value] of Object.entries(patch)) held[group] = group === "weapons" ? { ...held[group], ...value } : value;
+    map.set(letters, held);
+  };
+  const weapon = (letters, name, group, plural = `${letters}s`) => {
+    if (!map.has(letters)) put(letters, { weapons: { item: name } });
+    if (!map.has(plural)) put(plural, { weapons: { item: name, ...(group ? { group } : {}) } });
   };
   const byKey = new Map();
   for (const [name, group] of WEAPON_NOUNS) {
     const g = group ? category(group) : "";
     byKey.set(foldLabel(name), [name, g]);
-    weapon(foldLabel(name), name, g);
+    weapon(foldLabel(name), name, g, PLURALS[name] ? foldLabel(PLURALS[name]) : undefined);
   }
   for (const [spelling, target] of Object.entries(librarySource.aliases ?? {})) {
     const noun = byKey.get(target);
     if (noun) weapon(spelling, noun[0], noun[1]);
   }
-  for (const [name, group] of GROUP_NOUNS) if (category(group)) map.set(`${foldLabel(name)}s`, { weapons: { group } });
-  for (const [name, grant] of ARMOUR_WORDS) if (rung(grant)) map.set(foldLabel(name), { armour: grant });
-  for (const noun of ARMOUR_NOUNS) map.set(foldLabel(noun), { armour: rung(ARMOR_LADDER[0]) });
-  for (const [name, key] of STYLE_WORDS) if (style(key)) map.set(foldLabel(name), { styles: key });
+  for (const [name, group] of GROUP_NOUNS) if (category(group)) put(`${foldLabel(name)}s`, { weapons: { group } });
+  for (const name of ALL_WEAPONS) if (category("all")) put(foldLabel(name), { weapons: { group: "all" } });
+  for (const size of SIZE_WORDS) if (category(`melee:${size}`)) put(size, { weapons: { group: `melee:${size}` } });
+  for (const [name, grant] of [...ARMOUR_WORDS, ...RUNG_WORDS]) if (rung(grant)) put(foldLabel(name), { armour: grant });
+  for (const noun of ARMOUR_NOUNS) put(foldLabel(noun), { armour: rung(ARMOR_LADDER[0]) });
+  for (const [name, key] of STYLE_WORDS) if (key.split(",").every(style)) put(foldLabel(name), { styles: key });
   return map;
 })();
 
@@ -238,11 +281,45 @@ export function readProblems(reads, skips, text) {
     if (covered.has(`${span.at}:${span.n}`)) out.push(`skip ${i} at word ${span.at} is also a read`);
     covered.add(`${span.at}:${span.n}`);
   });
-  const standing = vocabularyIn(words);
-  const stands = new Set(standing.map(({ at, n }) => `${at}:${n}`));
-  for (const { at, n } of standing) if (!covered.has(`${at}:${n}`)) out.push(`the vocabulary word at word ${at} (${n} word${n > 1 ? "s" : ""}) is covered by no read and no skip`);
-  for (const key of covered) if (!stands.has(key)) out.push(`the position ${key.replace(":", " for ")} is not where the text's vocabulary word stands`);
+  // A standing word is covered when each of its words lies in some read or skip:
+  // a name and the next name of a list can join into a longer vocabulary word
+  // (the text has no punctuation), and two reads then cover them apart.
+  const held = new Set();
+  for (const key of covered) {
+    const [at, n] = key.split(":").map(Number);
+    for (let i = at; i < at + n; i++) held.add(i);
+  }
+  for (const { at, n } of vocabularyIn(words)) {
+    if (!Array.from({ length: n }, (_, i) => held.has(at + i)).every(Boolean)) out.push(`the vocabulary word at word ${at} (${n} word${n > 1 ? "s" : ""}) is covered by no read and no skip`);
+  }
   return out;
+}
+
+/**
+ * A list of weapon grant tokens as the world's weapon table can hold it: a token
+ * the grant grammar calls unknown is dropped and named, and two tokens that
+ * name the same weapon (or the same category) stand once. A world whose weapon
+ * table holds no rows cannot say what is unknown, so nothing is dropped there.
+ * @param {string[]} tokens
+ * @returns {{weapons: string[], dropped: string[]}}
+ */
+export function knownWeaponGrants(tokens) {
+  const rows = hasWeaponRows();
+  const weapons = [];
+  const dropped = [];
+  const held = new Set();
+  for (const token of tokens ?? []) {
+    const kind = classifyGrantToken(token);
+    if (rows && (kind === "unknown" || kind === "")) {
+      dropped.push(token);
+      continue;
+    }
+    const key = kind === "weapon" ? (keyForName(String(token).replace(/^weapon:/i, "")) ?? normalizeGrantToken(token)) : normalizeGrantToken(token);
+    if (held.has(key)) continue;
+    held.add(key);
+    weapons.push(token);
+  }
+  return { weapons, dropped };
 }
 
 /**
@@ -268,7 +345,7 @@ export function readTrainingReads({ reads, fingerprint }, text) {
   for (const { read, grant } of list) {
     if (!grant || blank.has(read.group)) continue;
     if (read.group === "armour") training.armour = grant;
-    else if (!training[read.group].includes(grant)) training[read.group].push(grant);
+    else for (const one of grant.split(",")) if (!training[read.group].includes(one)) training[read.group].push(one);
   }
   return { training, mismatch: false, missing };
 }

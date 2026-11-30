@@ -4,7 +4,7 @@
  */
 import { MODULE_ID, LANG_PREFIX, DEFAULT_IMG } from "../constants.mjs";
 import { trainingChanges, trainingIsBlank } from "../../classes/training-logic.mjs";
-import { readTrainingReads } from "../training-terms.mjs";
+import { knownWeaponGrants, readTrainingReads } from "../training-terms.mjs";
 import { bundledAmmoCount } from "../../equipment/config.mjs";
 import { BUILDER_DOC_ID, baseXpCost, xpSchedule } from "../../classes/builder-logic.mjs";
 import { entryText } from "../prose.mjs";
@@ -1200,18 +1200,10 @@ export function bindClass(
   }
 
   // What the class is trained to fight with, carried as an effect the actor
-  // reads through the class item it holds. The run-in label is declared per
-  // class because the spreads do not all print it under the same one. A
-  // page-bounded `trainingProse` box is read first; the body columns are the fallback.
-  // A class whose cookbook entry carries `reads` states its training by the
-  // positions of its words in the bounded box and is read through them alone
-  // (`readTrainingReads`).
-  const trainingParts = typeof f.trainingProse === "string" && f.trainingProse ? [f.trainingProse, ...bodyParts] : bodyParts;
-  const training = entry.training?.reads
-    ? readsTraining(entry.training, f.trainingProse, id)
-    : entry.training?.runin
-      ? readTraining(trainingParts, entry.training.runin)
-      : null;
+  // reads through the class item it holds. A cookbook entry states it by the
+  // positions of its words in the bounded training box and is read through them
+  // alone (`readTrainingReads`); an entry with no `reads` states none.
+  const training = entry.training?.reads ? readsTraining(entry.training, f.trainingProse, id) : null;
 
   // The printed starting templates: proficiency cells tokenized against every
   // known ability name, equipment cells split into skinned descriptors.
@@ -1326,7 +1318,22 @@ function readsTraining(training, text, id) {
       `${MODULE_ID} | ${id}: training word(s) not in the vocabulary, their groups left blank: ${missing.map((m) => `${m.group} word ${m.at} "${m.words}"`).join("; ")}`,
     );
   }
-  return trainingIsBlank(read) ? null : read;
+  const known = knownWeaponGrants(read.weapons);
+  if (known.dropped.length) console.warn(`${MODULE_ID} | ${id}: weapon grant(s) the weapon table does not hold, left out: ${known.dropped.join(", ")}`);
+  const kept = { ...read, weapons: known.weapons };
+  return trainingIsBlank(kept) ? null : kept;
+}
+
+/**
+ * One path option's training from its table row, its weapon grants as the
+ * world's weapon table can hold them (`knownWeaponGrants`); a grant it does not
+ * hold is left out and named in a console warning.
+ */
+function guardedCells(cells) {
+  const training = readTrainingCells(cells);
+  const known = knownWeaponGrants(training.weapons);
+  if (known.dropped.length) console.warn(`${MODULE_ID} | a path option's weapon grant(s) the weapon table does not hold, left out: ${known.dropped.join(", ")}`);
+  return { ...training, weapons: known.weapons };
 }
 
 /**
@@ -1547,230 +1554,11 @@ async function executeCommonTongue() {
 }
 
 /**
- * Read the training paragraph from the COLUMN it is printed in, not from the
- * page's reading order: each page-column field (`body61c0`, `body61c1`) is
- * tried on its own first, and the full joined page only afterwards.
- */
-export function readTraining(bodyParts, runin) {
-  for (const part of bodyParts ?? []) {
-    const t = part ? parseCombatTraining(part, runin) : null;
-    if (t) return t;
-  }
-  const joined = (bodyParts ?? []).join(" ");
-  return joined ? parseCombatTraining(joined, runin) : null;
-}
-
-/**
- * What a class is TRAINED to fight with, read off its own spread's run-in
- * paragraph (weapons, armour, fighting styles, in that fixed order; the run-in
- * label is declared per class in the register).
- *
- * Weapons: an unqualified "all" clause is unrestricted, a size clause is a set
- * of size grants, an "all" clause over the missile group is the missile grant
- * (RR p. 15; JJ p. 290), otherwise a named list, where a parenthesized
- * enumeration after a group name overrides the group. An "except" clause
- * returns no weapon grant. Armour: the heaviest rung named (a denial is the
- * bottom rung). Styles: the positive clause only; the two mandatory styles
- * are not emitted, since the consumer holds them.
- * See docs/importer/DECISIONS.md, "A class's training paragraph is read by three grammars, one per domain".
- *
- * @param {string} body the spread's raw body text, in reading order
- * @param {string} runin the run-in label this class prints the paragraph under
- * @returns {{weapons: string[], armour: string, styles: string[]}|null}
- */
-export function parseCombatTraining(body, runin) {
-  const text = String(body ?? "").replace(/\s+/g, " ");
-  const label = String(runin ?? "").trim();
-  if (!text || !label) return null;
-  // Extraction joins lines by concatenation, so a space the page shows is
-  // routinely absent from the text: every seam below is optional.
-  const loose = (s) => s.replace(/ /g, "\\s*");
-  const at = text.search(new RegExp(loose(label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), "i"));
-  if (at < 0) return null;
-  const after = text.slice(at).replace(new RegExp(`^${loose(label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))}`, "i"), "");
-  // To the next run-in label, a capitalised phrase closing on a colon, which
-  // the same joins can leave welded to the previous sentence.
-  const para = after.slice(0, /(?:^|[.)\s])[A-Z][a-z]+(?:\s*[A-Za-z]+){0,3}:/.exec(after)?.index ?? 900);
-
-  // None of these paragraphs prints a number, so a digit means a table's cells
-  // are folded through the sentence and none of it can be trusted.
-  if (/\d/.test(para)) return null;
-
-  // Segment by the three phrases themselves: a short spread states all three
-  // in one sentence, so sentence boundaries do not divide them.
-  const marks = [
-    ["weapons", /weapon\s*proficiency/i],
-    ["armour", /(?:armor|armour)\s*proficiency|proficiency\s*with\s*(?:armor|armour)/i],
-    ["styles", /fighting\s*style\s*proficiency/i],
-  ]
-    .map(([key, re]) => ({ key, at: re.exec(para)?.index ?? -1 }))
-    .filter((m) => m.at >= 0)
-    .sort((a, b) => a.at - b.at);
-  if (!marks.length) return parseTrainingProse(para);
-  const seg = {};
-  marks.forEach((m, i) => {
-    // A segment ends at whichever comes first, the next phrase (a short spread
-    // runs all three through one sentence) or its own sentence's end, so a
-    // following sentence never reads on into a weapon name.
-    const upto = i + 1 < marks.length ? marks[i + 1].at : para.length;
-    const slice = para.slice(m.at, upto);
-    // A sentence ends at a full stop that starts another one: the stop inside an
-    // "(i.e. …)" aside is not an end. The space after the stop is optional.
-    seg[m.key] = slice.slice(0, /\.\s*[A-Z]|\.$/.exec(slice)?.index ?? slice.length);
-  });
-
-  /* --- weapons ---------------------------------------------------------- */
-  const weapons = [];
-  const wSeg = seg.weapons ?? "";
-  if (/\bexcept\b/i.test(wSeg)) {
-    // Stated as a subtraction: nothing is granted.
-  } else if (/all\s*weapons/i.test(wSeg)) {
-    // No word boundary in front: a table footnote can land welded to the phrase.
-    weapons.push("all");
-  } else {
-    // The group phrasings are consumed as they are recognised, so whatever
-    // remains is a plain list of names and a size is never read a second time
-    // as a weapon.
-    let rest = wSeg;
-    const eat = (re, take) => {
-      const m = re.exec(rest);
-      if (!m) return;
-      take(m);
-      rest = rest.slice(0, m.index) + " " + rest.slice(m.index + m[0].length);
-    };
-    eat(/all\s*missile\s*weapons/i, () => weapons.push("missile:all"));
-    eat(/((?:tiny|small|medium|large)(?:\s*,?\s*(?:and|or)?\s*(?:tiny|small|medium|large))*)\s*melee\s*weapons/i, (m) => {
-      for (const s of m[1].match(/tiny|small|medium|large/gi) ?? []) weapons.push(`melee:${s.toLowerCase()}`);
-    });
-    // A named group is trusted only through its own parenthesis; where there
-    // is no parenthesis the sentence is already a plain list of weapons.
-    const parens = [...rest.matchAll(/\(\s*including([^)]*)\)/gi)].map((m) => m[1]);
-    const lists = parens.length ? parens : [rest.replace(/^[^]*?proficiency\s*with\s*/i, "")];
-    for (const list of lists) {
-      for (const raw of list.split(/,| and | or /i)) {
-        const name = singularWeapon(raw);
-        if (name) weapons.push(name);
-      }
-    }
-  }
-
-  /* --- armour ----------------------------------------------------------- */
-  let armour = "";
-  const aSeg = seg.armour ?? "";
-  // The sentence names every rung it includes, so the answer is the heaviest
-  // named (RR p. 26; JJ p. 290). "very light" is removed before looking for
-  // "light" so the qualifier is not read as the bare rung it contains.
-  const aBare = aSeg.replace(/very\s*light/gi, " ");
-  const RUNGS = [
-    [/heavy/i, aBare, "heavy"],
-    [/medium/i, aBare, "medium"],
-    [/light/i, aBare, "light"],
-    [/very\s*light/i, aSeg, "veryLight"],
-  ];
-  if (/\bno\s*(?:armor|armour)\s*proficiency|\bno\s*proficiency\s*with\s*(?:armor|armour)/i.test(para)) armour = "unarmored";
-  else if (/all\s*(?:armor|armour)/i.test(aSeg)) armour = "heavy";
-  else armour = RUNGS.find(([re, src]) => re.test(src))?.[2] ?? "";
-
-  /* --- styles ----------------------------------------------------------- */
-  const sSeg = (seg.styles ?? "").split(/\bbut\s*not/i)[0];
-  const styles = [];
-  if (/all\s*fighting\s*styles/i.test(sSeg)) styles.push("dual", "twohanded", "weaponshield");
-  else {
-    if (/dual\s*weapon/i.test(sSeg)) styles.push("dual");
-    if (/two\s*-?\s*handed\s*weapon/i.test(sSeg)) styles.push("twohanded");
-    if (/weapon\s*and\s*shield/i.test(sSeg)) styles.push("weaponshield");
-  }
-
-  if (!weapons.length && !armour && !styles.length) return null;
-  return { weapons: [...new Set(weapons)], armour, styles: [...new Set(styles)] };
-}
-
-/**
- * The second grammar: a spread that states its training in sentences (a
- * fight-with or wield lead-in verb; RR p. 15, JJ pp. 316, 329, MM p. 95)
- * rather than in the RR formula the segmenter above keys on.
- *
- * Both grammars converge on the grant vocabulary the consumer publishes
- * (`classifyGrantToken`): `all`, `missile:all`, `melee:<size>`, a
- * weapon-category, or a weapon name. Exclusions are dropped, never inverted:
- * a denied clause grants nothing.
- * See docs/importer/DECISIONS.md, "A class's training paragraph is read by three grammars, one per domain".
- */
-export function parseTrainingProse(para) {
-  const text = String(para ?? "");
-  if (!text || /\d/.test(text)) return null;
-
-  /** A clause's own sentence, cut before whatever it goes on to forbid. */
-  const positive = (clause) => String(clause ?? "").split(/\bbut\s+(?:they\s+)?(?:cannot|can\s*not|typically)\b/i)[0];
-
-  /* --- weapons: the fight-with lead-in ------------------------------------ */
-  const weapons = [];
-  // "can only fight with" is the same sentence; extraction welds, so the seams
-  // are `\s*` and no word boundary is required before a welded noun.
-  const wRaw = /can\s*(?:only\s*)?fight\s*with([^.]*)/i.exec(text)?.[1] ?? "";
-  const wSeg = positive(wRaw);
-  if (wSeg) {
-    // A group named and then enumerated ("including …"): the enumeration is
-    // what is read, as the formula reader does.
-    const list = /\bincluding\b([^.]*)/i.exec(wSeg)?.[1] ?? wSeg;
-    for (const raw of list.split(/,| and | or /i)) {
-      const part = raw.trim();
-      if (!part || /\bexcept\b/i.test(part)) continue;
-      // An "all <group>" part — an unqualified group (RR p. 15, JJ p. 290).
-      if (/all\s*missile\s*weapons/i.test(part)) { weapons.push("missile:all"); continue; }
-      const group = TRAINING_GROUPS.find(([re]) => re.test(part));
-      if (group) { weapons.push(group[1]); continue; }
-      const name = singularWeapon(part.replace(/^all\s+/i, ""));
-      if (name) weapons.push(name);
-    }
-  }
-
-  /* --- armour ----------------------------------------------------------- */
-  // Written as a ceiling ("or lighter" or "heavier than" a named rung; JJ
-  // p. 292) or as a grant of everything, or as a refusal of the whole idea.
-  let armour = "";
-  const aSeg = /((?:can|cannot|can\s*not)[^.]*(?:armor|armour)[^.]*)/i.exec(text)?.[1] ?? "";
-  const eschew = /eschew[^.]*(?:armor|armour)|(?:armor|armour)[^.]*\bentirely\b/i.test(text);
-  if (eschew) armour = "unarmored";
-  else if (/any\s*(?:type\s*of\s*)?(?:armor|armour)|all\s*(?:armor|armour)/i.test(aSeg)) armour = "heavy";
-  else if (aSeg) {
-    const bare = aSeg.replace(/very\s*light/gi, " ");
-    armour =
-      (/very\s*light/i.test(aSeg) && !/\b(leather|light|medium|heavy)\b/i.test(bare) ? "veryLight" : "") ||
-      (/\bheavy\b/i.test(bare) && !/heavier\s*than/i.test(bare) ? "heavy" : "") ||
-      (/\bmedium\b/i.test(bare) ? "medium" : "") ||
-      // "leather" IS the light rung, and the ceiling sentence names it rather
-      // than the rung (JJ p. 292).
-      (/\bleather\b|\blight\b/i.test(bare) ? "light" : "");
-  }
-
-  /* --- styles: "can wield …" -------------------------------------------- */
-  const sSeg = positive(/can\s*wield([^.]*)/i.exec(text)?.[1] ?? "");
-  const styles = [];
-  if (/two\s*-?\s*hand/i.test(sSeg)) styles.push("twohanded");
-  if (/in\s*each\s*hand|dual\s*wield|dual\s*weapon/i.test(sSeg)) styles.push("dual");
-  if (/(?:weapon\s*and\s*shield|and\s*shield|shield\s*and)/i.test(sSeg)) styles.push("weaponshield");
-
-  if (!weapons.length && !armour && !styles.length) return null;
-  return { weapons: [...new Set(weapons)], armour, styles: [...new Set(styles)] };
-}
-
-/** Plural group names a sentence uses, and the category token each names. The
- *  groups are the consumer's vocabulary (`classifyGrantToken`), not this book's. */
-const TRAINING_GROUPS = [
-  [/\baxes\b/i, "axe"],
-  [/\b(?:cross)?bows\b/i, "bowCrossbow"],
-  [/\b(?:hammers|maces|flails)\b/i, "flailHammerMace"],
-  [/\b(?:swords|daggers)\b/i, "swordDagger"],
-  [/\b(?:spears|pole\s*arms|polearms)\b/i, "spearPolearm"],
-];
-
-/**
  * One row of a class's combat-proficiencies TABLE, as a path option's
  * training. A spread whose training differs per option prints a grid rather
  * than a sentence, so each row becomes one option of a path group. The
  * armour column names every rung it permits; the answer is the heaviest, the
- * same rule the prose reader follows. Per-option data stays on the option
+ * same rule as the positioned reads. Per-option data stays on the option
  * even where every row agrees.
  * See docs/importer/DECISIONS.md, "A class's variants are PATHS, and the grid that prints them is read by geometry".
  */
@@ -1821,7 +1609,7 @@ export function buildPaths(trainingRows, labelHeader, hasTemplates) {
         key: r.key || slug(r.label),
         label: r.label,
         note: "",
-        training: readTrainingCells(r.cells),
+        training: guardedCells(r.cells),
       })),
     });
   }

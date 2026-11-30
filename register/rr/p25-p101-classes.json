@@ -117,7 +117,16 @@
       ],
       "core": true,
       "training": {
-        "runin": "Combat Proficiencies:"
+        "page": 26,
+        "boxes": [{ "x0": 40, "x1": 287, "y0": 285, "y1": 317 }],
+        "reads": [
+          { "group": "weapons", "at": 7, "n": 2 },
+          { "group": "armour", "at": 12, "n": 2 },
+          { "group": "styles", "at": 26, "n": 2 },
+          { "group": "styles", "at": 28, "n": 2 },
+          { "group": "styles", "at": 32, "n": 3 }
+        ],
+        "skips": [{ "at": 9 }]
       }
     }
   },
@@ -1067,7 +1076,19 @@
       ],
       "core": true,
       "training": {
-        "runin": "Combat Proficiencies:"
+        "page": 28,
+        "boxes": [{ "x0": 40, "x1": 287, "y0": 295, "y1": 347 }],
+        "reads": [
+          { "group": "weapons", "at": 8, "n": 2 },
+          { "group": "weapons", "at": 13 },
+          { "group": "weapons", "at": 14 },
+          { "group": "weapons", "at": 16 },
+          { "group": "armour", "at": 24 },
+          { "group": "styles", "at": 43, "n": 2 },
+          { "group": "styles", "at": 45, "n": 2 },
+          { "group": "styles", "at": 49, "n": 3 }
+        ],
+        "skips": [{ "at": 21 }, { "at": 25 }, { "at": 27, "n": 2 }, { "at": 29 }]
       }
     }
   },
@@ -1271,7 +1292,18 @@
       ],
       "core": true,
       "training": {
-        "runin": "Combat Proficiencies:"
+        "page": 32,
+        "boxes": [{ "x0": 40, "x1": 287, "y0": 335, "y1": 387 }],
+        "reads": [
+          { "group": "weapons", "at": 8, "n": 2 },
+          { "group": "weapons", "at": 13 },
+          { "group": "weapons", "at": 14 },
+          { "group": "weapons", "at": 16 },
+          { "group": "armour", "at": 24 },
+          { "group": "styles", "at": 36, "n": 2 },
+          { "group": "styles", "at": 39, "n": 2 }
+        ],
+        "skips": [{ "at": 21 }, { "at": 26, "n": 2 }, { "at": 28 }, { "at": 47, "n": 3 }]
       }
     }
   },
@@ -1438,7 +1470,21 @@
       ],
       "core": true,
       "training": {
-        "runin": "Combat Proficiencies:"
+        "page": 42,
+        "boxes": [{ "x0": 40, "x1": 287, "y0": 305, "y1": 357 }],
+        "reads": [
+          { "group": "weapons", "at": 7 },
+          { "group": "weapons", "at": 8, "n": 2 },
+          { "group": "weapons", "at": 10 },
+          { "group": "weapons", "at": 11, "as": "item" },
+          { "group": "weapons", "at": 12 },
+          { "group": "weapons", "at": 13, "n": 2 },
+          { "group": "weapons", "at": 15, "n": 2 },
+          { "group": "weapons", "at": 18, "n": 2 },
+          { "group": "armour", "at": 25 },
+          { "group": "styles", "at": 38, "n": 3 }
+        ],
+        "skips": [{ "at": 22 }, { "at": 26 }, { "at": 28, "n": 2 }, { "at": 30 }, { "at": 46, "n": 2 }, { "at": 50, "n": 2 }]
       }
     }
   },
@@ -1598,7 +1644,16 @@
         }
       ],
       "training": {
-        "runin": "Combat Proficiencies:"
+        "page": 46,
+        "boxes": [{ "x0": 40, "x1": 287, "y0": 335, "y1": 377 }],
+        "reads": [
+          { "group": "weapons", "at": 7, "n": 2 },
+          { "group": "armour", "at": 14 },
+          { "group": "styles", "at": 33, "n": 2 },
+          { "group": "styles", "at": 35, "n": 2 },
+          { "group": "styles", "at": 39, "n": 3 }
+        ],
+        "skips": [{ "at": 11 }, { "at": 15 }, { "at": 17, "n": 2 }, { "at": 19 }]
       }
     }
   },
@@ -1766,10 +1821,7 @@
           "starting": true,
           "note": "The pick selects the class's training row; the table is the record."
         }
-      ],
-      "training": {
-        "runin": "Combat Proficiencies:"
-      }
+      ]
     }
   },
   {
@@ -1973,7 +2025,19 @@
         }
       ],
       "training": {
-        "runin": "Combat Proficiencies:"
+        "page": 54,
+        "boxes": [{ "x0": 40, "x1": 287, "y0": 255, "y1": 307 }],
+        "reads": [
+          { "group": "weapons", "at": 8, "n": 2 },
+          { "group": "weapons", "at": 13 },
+          { "group": "weapons", "at": 14 },
+          { "group": "weapons", "at": 16 },
+          { "group": "armour", "at": 24 },
+          { "group": "styles", "at": 43, "n": 2 },
+          { "group": "styles", "at": 45, "n": 2 },
+          { "group": "styles", "at": 49, "n": 3 }
+        ],
+        "skips": [{ "at": 21 }, { "at": 25 }, { "at": 27, "n": 2 }, { "at": 29 }]
       }
     }
   },
@@ -2111,7 +2175,21 @@
         }
       ],
       "training": {
-        "runin": "Combat Proficiencies:"
+        "page": 62,
+        "boxes": [{ "x0": 40, "x1": 287, "y0": 325, "y1": 367 }],
+        "reads": [
+          { "group": "weapons", "at": 10, "as": "item" },
+          { "group": "weapons", "at": 11, "n": 2 },
+          { "group": "weapons", "at": 13, "as": "item" },
+          { "group": "weapons", "at": 15, "n": 3 },
+          { "group": "weapons", "at": 22 },
+          { "group": "weapons", "at": 23 },
+          { "group": "weapons", "at": 24, "as": "item" },
+          { "group": "weapons", "at": 26, "as": "item" },
+          { "group": "armour", "at": 32, "n": 2 },
+          { "group": "styles", "at": 40, "n": 3 }
+        ],
+        "skips": [{ "at": 8 }, { "at": 20 }, { "at": 29 }]
       }
     }
   },
@@ -2640,7 +2718,17 @@
       ],
       "core": true,
       "training": {
-        "runin": "Combat Proficiencies:"
+        "page": 36,
+        "boxes": [{ "x0": 40, "x1": 287, "y0": 315, "y1": 357 }],
+        "reads": [
+          { "group": "weapons", "at": 7 },
+          { "group": "weapons", "at": 8, "as": "item" },
+          { "group": "weapons", "at": 9 },
+          { "group": "weapons", "at": 11 },
+          { "group": "armour", "at": 15 },
+          { "group": "styles", "at": 24, "n": 2 }
+        ],
+        "skips": [{ "at": 33 }, { "at": 41, "n": 2 }, { "at": 44, "n": 3 }]
       }
     }
   },
@@ -2825,7 +2913,27 @@
       ],
       "core": true,
       "training": {
-        "runin": "Combat Proficiencies:"
+        "page": 38,
+        "boxes": [{ "x0": 40, "x1": 287, "y0": 335, "y1": 467 }],
+        "reads": [
+          { "group": "weapons", "at": 64 },
+          { "group": "weapons", "at": 65 },
+          { "group": "weapons", "at": 66 },
+          { "group": "weapons", "at": 67, "as": "item" },
+          { "group": "weapons", "at": 68 },
+          { "group": "weapons", "at": 69, "as": "item" },
+          { "group": "weapons", "at": 70, "n": 2 },
+          { "group": "weapons", "at": 72 },
+          { "group": "weapons", "at": 73 },
+          { "group": "weapons", "at": 74 },
+          { "group": "weapons", "at": 75 },
+          { "group": "weapons", "at": 76, "n": 2 },
+          { "group": "weapons", "at": 79 },
+          { "group": "armour", "at": 85, "n": 2 },
+          { "group": "styles", "at": 94, "n": 3 },
+          { "group": "styles", "at": 98, "n": 2 }
+        ],
+        "skips": [{ "at": 11 }, { "at": 55 }, { "at": 82 }, { "at": 106, "n": 2 }]
       }
     }
   },
@@ -3013,7 +3121,22 @@
         }
       ],
       "training": {
-        "runin": "Armor and Weapons:"
+        "page": 58,
+        "boxes": [{ "x0": 40, "x1": 287, "y0": 275, "y1": 337 }],
+        "reads": [
+          { "group": "weapons", "at": 11, "as": "item" },
+          { "group": "weapons", "at": 12, "n": 2 },
+          { "group": "weapons", "at": 14, "as": "item" },
+          { "group": "weapons", "at": 16, "n": 3 },
+          { "group": "weapons", "at": 23 },
+          { "group": "weapons", "at": 24 },
+          { "group": "weapons", "at": 25, "as": "item" },
+          { "group": "weapons", "at": 27, "as": "item" },
+          { "group": "armour", "at": 33 },
+          { "group": "styles", "at": 45, "n": 2 },
+          { "group": "styles", "at": 48, "n": 2 }
+        ],
+        "skips": [{ "at": 0 }, { "at": 9 }, { "at": 21 }, { "at": 30 }, { "at": 35, "n": 2 }, { "at": 37 }, { "at": 56, "n": 3 }]
       }
     }
   },
@@ -3217,7 +3340,17 @@
         }
       ],
       "training": {
-        "runin": "Combat Proficiencies:"
+        "page": 66,
+        "boxes": [{ "x0": 40, "x1": 287, "y0": 365, "y1": 407 }],
+        "reads": [
+          { "group": "weapons", "at": 7 },
+          { "group": "weapons", "at": 8, "as": "item" },
+          { "group": "weapons", "at": 9 },
+          { "group": "weapons", "at": 11 },
+          { "group": "armour", "at": 17 },
+          { "group": "styles", "at": 25, "n": 2 }
+        ],
+        "skips": [{ "at": 34 }, { "at": 42, "n": 2 }, { "at": 45, "n": 3 }]
       }
     }
   },
@@ -3415,7 +3548,20 @@
         }
       ],
       "training": {
-        "runin": "Combat Proficiencies:"
+        "page": 70,
+        "boxes": [{ "x0": 40, "x1": 287, "y0": 415, "y1": 457 }],
+        "reads": [
+          { "group": "weapons", "at": 7, "as": "item" },
+          { "group": "weapons", "at": 8, "n": 2 },
+          { "group": "weapons", "at": 10, "n": 2 },
+          { "group": "weapons", "at": 12, "n": 2 },
+          { "group": "weapons", "at": 14 },
+          { "group": "weapons", "at": 16, "as": "item" },
+          { "group": "armour", "at": 22 },
+          { "group": "styles", "at": 34, "n": 3 },
+          { "group": "styles", "at": 38, "n": 2 }
+        ],
+        "skips": [{ "at": 19 }, { "at": 24, "n": 2 }, { "at": 26 }, { "at": 46, "n": 2 }]
       }
     }
   },
@@ -3628,7 +3774,17 @@
         }
       ],
       "training": {
-        "runin": "Combat Proficiencies:"
+        "page": 74,
+        "boxes": [{ "x0": 40, "x1": 287, "y0": 395, "y1": 437 }],
+        "reads": [
+          { "group": "weapons", "at": 7, "as": "item" },
+          { "group": "weapons", "at": 8 },
+          { "group": "weapons", "at": 9 },
+          { "group": "weapons", "at": 11 },
+          { "group": "armour", "at": 15 },
+          { "group": "styles", "at": 24, "n": 2 }
+        ],
+        "skips": [{ "at": 33 }, { "at": 41, "n": 2 }, { "at": 44, "n": 3 }]
       }
     }
   },
@@ -3842,7 +3998,17 @@
         }
       ],
       "training": {
-        "runin": "Combat Proficiencies:"
+        "page": 78,
+        "boxes": [{ "x0": 40, "x1": 287, "y0": 405, "y1": 447 }],
+        "reads": [
+          { "group": "weapons", "at": 7 },
+          { "group": "weapons", "at": 8, "as": "item" },
+          { "group": "weapons", "at": 9 },
+          { "group": "weapons", "at": 11 },
+          { "group": "armour", "at": 17 },
+          { "group": "styles", "at": 25, "n": 2 }
+        ],
+        "skips": [{ "at": 34 }, { "at": 42, "n": 2 }, { "at": 45, "n": 3 }]
       }
     }
   },
@@ -4459,7 +4625,22 @@
         }
       ],
       "training": {
-        "runin": "Combat Proficiencies:"
+        "page": 82,
+        "boxes": [{ "x0": 40, "x1": 287, "y0": 335, "y1": 387 }],
+        "reads": [
+          { "group": "weapons", "at": 10, "n": 2 },
+          { "group": "weapons", "at": 12, "n": 2 },
+          { "group": "weapons", "at": 15, "n": 2 },
+          { "group": "weapons", "at": 21 },
+          { "group": "weapons", "at": 22, "as": "item" },
+          { "group": "weapons", "at": 23, "as": "item" },
+          { "group": "weapons", "at": 24, "n": 2 },
+          { "group": "weapons", "at": 27 },
+          { "group": "armour", "at": 33, "n": 2 },
+          { "group": "styles", "at": 42, "n": 3 },
+          { "group": "styles", "at": 46, "n": 2 }
+        ],
+        "skips": [{ "at": 8 }, { "at": 19 }, { "at": 30 }, { "at": 54, "n": 2 }]
       }
     }
   },
@@ -4615,7 +4796,15 @@
         }
       ],
       "training": {
-        "runin": "Combat Proficiencies:"
+        "page": 86,
+        "boxes": [{ "x0": 40, "x1": 287, "y0": 275, "y1": 317 }],
+        "reads": [
+          { "group": "armour", "at": 26, "n": 2 },
+          { "group": "styles", "at": 35, "n": 3 },
+          { "group": "styles", "at": 38, "n": 2 },
+          { "group": "styles", "at": 42, "n": 2 }
+        ],
+        "skips": [{ "at": 7, "n": 2 }, { "at": 10, "n": 2 }, { "at": 13, "n": 3 }, { "at": 23 }]
       }
     }
   },
@@ -4863,7 +5052,18 @@
         }
       ],
       "training": {
-        "runin": "Combat Proficiencies:"
+        "page": 88,
+        "boxes": [{ "x0": 40, "x1": 287, "y0": 315, "y1": 367 }],
+        "reads": [
+          { "group": "weapons", "at": 9, "n": 2 },
+          { "group": "weapons", "at": 14 },
+          { "group": "weapons", "at": 15 },
+          { "group": "weapons", "at": 17 },
+          { "group": "armour", "at": 25 },
+          { "group": "styles", "at": 37, "n": 2 },
+          { "group": "styles", "at": 40, "n": 2 }
+        ],
+        "skips": [{ "at": 22 }, { "at": 27, "n": 2 }, { "at": 29 }, { "at": 48, "n": 3 }]
       }
     }
   },
@@ -5045,7 +5245,16 @@
         }
       ],
       "training": {
-        "runin": "Combat Proficiencies:"
+        "page": 92,
+        "boxes": [{ "x0": 40, "x1": 287, "y0": 465, "y1": 497 }],
+        "reads": [
+          { "group": "weapons", "at": 8, "n": 2 },
+          { "group": "armour", "at": 13, "n": 2 },
+          { "group": "styles", "at": 27, "n": 2 },
+          { "group": "styles", "at": 29, "n": 2 },
+          { "group": "styles", "at": 33, "n": 3 }
+        ],
+        "skips": [{ "at": 10 }]
       }
     }
   },
@@ -5291,7 +5500,17 @@
         }
       ],
       "training": {
-        "runin": "Combat Proficiencies:"
+        "page": 94,
+        "boxes": [{ "x0": 40, "x1": 287, "y0": 315, "y1": 357 }],
+        "reads": [
+          { "group": "weapons", "at": 7 },
+          { "group": "weapons", "at": 8, "as": "item" },
+          { "group": "weapons", "at": 9 },
+          { "group": "weapons", "at": 11 },
+          { "group": "armour", "at": 15 },
+          { "group": "styles", "at": 24, "n": 2 }
+        ],
+        "skips": [{ "at": 33 }, { "at": 41, "n": 2 }, { "at": 44, "n": 3 }]
       }
     }
   },
@@ -5520,16 +5739,20 @@
         }
       ],
       "training": {
-        "runin": "Combat Proficiencies:",
         "page": 98,
-        "boxes": [
-          {
-            "x0": 40,
-            "x1": 190,
-            "y0": 570,
-            "y1": 666
-          }
-        ]
+        "boxes": [{ "x0": 40, "x1": 190, "y0": 570, "y1": 666 }],
+        "reads": [
+          { "group": "weapons", "at": 7, "n": 2 },
+          { "group": "weapons", "at": 9, "n": 2 },
+          { "group": "weapons", "at": 11, "as": "item" },
+          { "group": "weapons", "at": 12, "as": "item" },
+          { "group": "weapons", "at": 13, "n": 3 },
+          { "group": "weapons", "at": 17 },
+          { "group": "armour", "at": 23, "n": 2 },
+          { "group": "styles", "at": 32, "n": 3 },
+          { "group": "styles", "at": 36, "n": 2 }
+        ],
+        "skips": [{ "at": 20 }, { "at": 44, "n": 2 }]
       }
     }
   },

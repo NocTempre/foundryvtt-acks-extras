@@ -39,7 +39,7 @@ import { foldLabel, printKey } from "../printed-name.mjs";
 import { bookText } from "../prose.mjs";
 import { VOCAB } from "../arb/terms.mjs";
 import { ARB_CREDIT, ARB_SOURCE, postOf } from "../arb/posts.mjs";
-import { readTrainingReads, trainingFingerprint, trainingWords } from "../training-terms.mjs";
+import { knownWeaponGrants, readTrainingReads, trainingFingerprint, trainingWords } from "../training-terms.mjs";
 import { CATEGORY_LETTERS, COUNT_WORDS, EITHER_LETTERS, MAGIC_LETTERS, figureOf, levelOf, raceForLetters, readToken, tradeoffKeys } from "./build-terms.mjs";
 import { pathOptions, proficiencyAwards, proficiencyList } from "./post-class-parts.mjs";
 
@@ -108,7 +108,7 @@ function byGroup(list) {
  * training vocabulary: a group with a word the vocabulary does not hold is left
  * blank whole and its records are reported.
  *
- * @returns {{training: {weapons: string[], armour: string, styles: string[]}, blank: string[]}}
+ * @returns {{training: {weapons: string[], armour: string, styles: string[]}, blank: string[], dropped: string[]}}
  */
 export function trainingOf(mine) {
   const training = { weapons: [], armour: "", styles: [] };
@@ -130,6 +130,9 @@ export function trainingOf(mine) {
     else blank.add("weapons");
   }
   if (blank.has("weapons")) training.weapons = [];
+  // A token the weapon table does not hold is never written; the report names it.
+  const known = knownWeaponGrants(training.weapons);
+  training.weapons = known.weapons;
   let top = -1;
   for (const r of mine.filter((x) => x.field === "armor")) {
     const form = foldLabel(r.value);
@@ -143,7 +146,7 @@ export function trainingOf(mine) {
     if (key) training.styles.push(key);
     else if (key !== "") blank.add("styles");
   }
-  return { training, blank: [...blank] };
+  return { training, blank: [...blank], dropped: known.dropped };
 }
 
 /**
@@ -466,8 +469,9 @@ export function communityClass({ row, rows, records, slug, world }) {
     if (!hit) report.unresolved++;
     return hit ? { name: "", ref: hit.ref, html: "" } : { name: r.value, ref: "", html: "" };
   });
-  const { training, blank } = trainingOf(mine);
+  const { training, blank, dropped } = trainingOf(mine);
   report.blank = blank;
+  if (dropped.length) notes.push(`weapons the weapon table does not hold, left out: ${dropped.join(", ")}`);
   for (const [field, group] of [["weapons", "weapons"], ["armor", "armour"], ["fightingStyles", "styles"]]) {
     const list = of(field);
     mark(list, blank.includes(group) ? "reported" : "bound");

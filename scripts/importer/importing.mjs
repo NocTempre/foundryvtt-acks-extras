@@ -35,7 +35,7 @@ export {
 export {
   abilitySurfaceIndex, tokenizeProfs, nameForms, parseEquipment, liftBookSpells, liftCompanions, classGainsFor,
   proseGainSchedule, buildXp, gridLadders, laddersForEntry, laddersFromSpec,
-  bindClass, classRepertoireFor, classInvocationsFor, keyedTitleIndex, readTraining, parseCombatTraining, parseTrainingProse, readTrainingCells, buildPaths,
+  bindClass, classRepertoireFor, classInvocationsFor, keyedTitleIndex, readTrainingCells, buildPaths,
   parseTongues, parseBonusLanguages, syncHeldRaceTongues, importClasses, importTemplatePackages, cookbookUpdateClasses,
 } from "./importing/classes.mjs";
 export {
