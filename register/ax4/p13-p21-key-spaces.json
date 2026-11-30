@@ -1,0 +1,26 @@
+[
+  {
+    "id": "ax4.part1",
+    "kind": "kind.location",
+    "book": "ax4",
+    "name": "Part 1",
+    "anchor": { "hash": "19l4vzp" },
+    "pages": [13]
+  },
+  {
+    "id": "ax4.part2",
+    "kind": "kind.location",
+    "book": "ax4",
+    "name": "Part 2",
+    "anchor": { "hash": "hvxjqv" },
+    "pages": [19]
+  },
+  {
+    "id": "ax4.part3",
+    "kind": "kind.location",
+    "book": "ax4",
+    "name": "Part 3",
+    "anchor": { "hash": "19pye2x" },
+    "pages": [21]
+  }
+]

@@ -1,0 +1,105 @@
+[
+  {
+    "id": "ax4.part2-17",
+    "kind": "kind.location",
+    "book": "ax4",
+    "name": "Part 2 17",
+    "anchor": {
+      "number": "17.",
+      "as": "runin"
+    },
+    "pages": [
+      19
+    ],
+    "meta": {
+      "space": "ax4.part2",
+      "parent": "ax4.part2"
+    }
+  },
+  {
+    "id": "ax4.part2-18",
+    "kind": "kind.location",
+    "book": "ax4",
+    "name": "Part 2 18",
+    "anchor": {
+      "number": "18.",
+      "as": "runin"
+    },
+    "pages": [
+      19
+    ],
+    "meta": {
+      "space": "ax4.part2",
+      "parent": "ax4.part2"
+    }
+  },
+  {
+    "id": "ax4.part2-19",
+    "kind": "kind.location",
+    "book": "ax4",
+    "name": "Part 2 19",
+    "anchor": {
+      "number": "19.",
+      "as": "runin"
+    },
+    "pages": [
+      19,
+      20
+    ],
+    "meta": {
+      "space": "ax4.part2",
+      "parent": "ax4.part2"
+    }
+  },
+  {
+    "id": "ax4.part2-20",
+    "kind": "kind.location",
+    "book": "ax4",
+    "name": "Part 2 20",
+    "anchor": {
+      "number": "20.",
+      "as": "runin"
+    },
+    "pages": [
+      20
+    ],
+    "meta": {
+      "space": "ax4.part2",
+      "parent": "ax4.part2"
+    }
+  },
+  {
+    "id": "ax4.part2-21",
+    "kind": "kind.location",
+    "book": "ax4",
+    "name": "Part 2 21",
+    "anchor": {
+      "number": "21.",
+      "as": "runin"
+    },
+    "pages": [
+      20
+    ],
+    "meta": {
+      "space": "ax4.part2",
+      "parent": "ax4.part2"
+    }
+  },
+  {
+    "id": "ax4.part2-22",
+    "kind": "kind.location",
+    "book": "ax4",
+    "name": "Part 2 22",
+    "anchor": {
+      "number": "22.",
+      "as": "runin"
+    },
+    "pages": [
+      20
+    ],
+    "meta": {
+      "space": "ax4.part2",
+      "parent": "ax4.part2"
+    }
+  }
+]

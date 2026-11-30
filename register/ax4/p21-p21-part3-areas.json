@@ -1,0 +1,48 @@
+[
+  {
+    "id": "ax4.part3-23",
+    "kind": "kind.location",
+    "book": "ax4",
+    "name": "Part 3 23",
+    "anchor": {
+      "number": "23.",
+      "as": "runin"
+    },
+    "pages": [
+      21
+    ],
+    "meta": {
+      "space": "ax4.part3",
+      "parent": "ax4.part3"
+    },
+    "assists": {
+      "columns": [
+        40,
+        310
+      ]
+    }
+  },
+  {
+    "id": "ax4.part3-23a",
+    "kind": "kind.location",
+    "book": "ax4",
+    "name": "Part 3 23a",
+    "anchor": {
+      "number": "23a.",
+      "as": "runin"
+    },
+    "pages": [
+      21
+    ],
+    "meta": {
+      "space": "ax4.part3",
+      "parent": "ax4.part3-23"
+    },
+    "assists": {
+      "columns": [
+        40,
+        310
+      ]
+    }
+  }
+]
