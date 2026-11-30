@@ -64,8 +64,9 @@ const SECRET_REASONS = new Set(["fanatic", "grudging"]);
 /**
  * A ledger entry with its words: the track, the reason and the toggle's
  * tooltip. A tampering entry is lifted by the Judge alone: its toggle has its
- * own words and is `locked` for any other seat, its tooltip the reason. A seat that is not a Judge's reads no entry a secret loyalty result
- * left, whose reason is that result's name; its figure still counts.
+ * own words and is `locked` for any other seat, its tooltip the reason. A seat
+ * that is not a Judge's reads no entry a secret loyalty result left, whose
+ * reason is that result's name; its figure still counts.
  */
 export function ledgerRows(record) {
   const judge = !!game.user?.isGM;
@@ -82,6 +83,7 @@ export function ledgerRows(record) {
       reasonLabel: localizeIf(reasonKey(e.track, e.reason), e.reason),
       stateLabel: game.i18n.localize(tampering ? "ACKS-HENCHMEN.service.lifted" : "ACKS-HENCHMEN.service.compensated"),
       doneTitle: game.i18n.localize(tampering ? "ACKS-HENCHMEN.ledger.liftedTag" : "ACKS-HENCHMEN.ledger.compensatedTag"),
+      tampering,
       locked,
       toggleTitle: game.i18n.localize(locked ? "ACKS-HENCHMEN.ledger.tamperingLocked" : hint),
     };

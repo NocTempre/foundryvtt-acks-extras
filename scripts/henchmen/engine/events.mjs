@@ -161,16 +161,18 @@ export async function addLoyaltyPermanent(actor, delta, reason, note = "") {
  * @returns {Promise<boolean>} whether anything changed
  */
 export async function setPermanentCompensated(actor, { track = "loyalty", index, compensated = true } = {}) {
-  if (!actor?.isOwner) return false;
+  if (!actor) return false;
   if (track !== "loyalty" && track !== "morale") return false;
   const record = actor.getFlag(MODULE_ID, FLAG_RECORD) ?? {};
   const permanents = [...(record[track]?.permanents ?? [])];
   const entry = permanents[index];
   if (!entry) return false;
+  // Read before the ownership check, so a seat that owns nothing is told the reason too.
   if (isTamperingEntry(track, entry) && !game.user?.isGM) {
     ui.notifications.warn(game.i18n.localize("ACKS-HENCHMEN.ledger.tamperingLocked"));
     return false;
   }
+  if (!actor.isOwner) return false;
   if (!!entry.compensated === !!compensated) return false;
   permanents[index] = { ...entry, compensated: !!compensated };
   await actor.setFlag(MODULE_ID, FLAG_RECORD, {

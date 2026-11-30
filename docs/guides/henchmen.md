@@ -140,7 +140,8 @@ place whose roster marks the group hidden.
 hireling's side — loyalty and its parts, morale, the terms, the wage clock,
 the employer, the ledger and the events — with the Judge's throws beside it.
 Any ledger entry can be marked compensated there, or in the roster, by the
-hireling's owner, and restored the same way.
+hireling's owner, and restored the same way; a tampering entry is lifted or
+restored by a Judge alone.
 A signing bonus the employer could not pay stays owed on the Signing bonus row,
 where the hireling's owner can **Pay** it or **Forgive** it.
 A calamity still owing its loyalty throw marks the tab and the sheet's
