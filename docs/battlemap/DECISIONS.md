@@ -825,12 +825,12 @@ The owner's standing rule is to follow Foundry's permissions and invent none ([.
 
 ## 2026-11-29 — A shared outline bias is fitted out, and a far box is seated where the boxes read better (T-0593)
 
+**Ruled** (owner): "Build the deferred held by measurement".
+
 A hex map's boxes drawn a few px too big all round (one bias every outline
 shares) put a far box a hex short or long: the bias is in the sides, so it
 stretches the hex size the far nodes are read at, and the centres of the boxes
-already placed do not carry it. Decided under the owner's "Bugs: just fix them"
-ruling and its three principles; the builder worked from the owner's "Build the
-deferred held by measurement".
+already placed do not carry it.
 
 **Decision.**
 - **A shared outline bias is fitted out.** The fit's reading of a set of boxes
@@ -902,7 +902,8 @@ right family chosen, 150 px hexes): flat columns drawn stretched 1.25x wide
 fit no box in 394 to 398 draws for a single box, a pair, a row of four and a
 walk of five; with the first box ticked, the row of four and the walk of five
 are used whole and read clean in 400 of 400, the pair in 394 (6 read ambiguous
-by shape) and the single box is used with the ambiguous-family line. Pointy
+by shape) and the single box in 398 with the ambiguous-family line (the other
+2 read clean). Pointy
 rows stretched 1.25x tall fit no box in 374 to 394 draws; with the first box
 ticked they fit as the columns do (the pair in 393). No placement read wrong
 with the tick. The earlier suite's assertions with

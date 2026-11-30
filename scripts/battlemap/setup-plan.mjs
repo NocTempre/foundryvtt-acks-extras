@@ -170,7 +170,7 @@ function squareGaps({ fit, samples }) {
  * The sample gaps of a hex fit. A hex fit's own failure reason picks the gap;
  * the fit never rejects a box for the family (a set read as no hex in the
  * canvas's proportions is read again in the image's, and a family it does not
- * match is a warning on the fit), so a rejected set is always a box to redraw.
+ * match is a warning on the fit), so a rejected set is a box to redraw, or to tick One hex on.
  */
 function hexGaps({ fit, samples }) {
   if (fit?.ok) return [];
