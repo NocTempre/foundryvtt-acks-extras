@@ -35,7 +35,6 @@ topic branch. Rows that share files are serial.
 | Row | What | Where |
 |---|---|---|
 | Henchmen's settlement alignment | Retiring `RARITY_AUTOMATION`'s `settlementAlignment`, and players refused the tampering lift, **board** | `docs/henchmen/ROADMAP.md` |
-| Day boxes and Confirm, **board** | Next | same plan |
 | Train groups, **board** | After the day boxes; replaces the groups strip on the Train tab | same plan |
 | Variant by drop, Monstrous Manual kits | Serial, one topic | `docs/monsters/ROADMAP.md` |
 | Low | Mount paired at deploy, elite wage, the `game.user.can` sweep | ROADMAPs |

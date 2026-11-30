@@ -1344,3 +1344,19 @@ The owner, 2026-11-29: "Build the entire ready to build queue." Its Sightings ro
 Qualifies "A member-owner arranges, reads and fills the party's form (T-0792)" (2026-11-25, 4 days old), whose bullet "Saved marching orders follow Configure Settings" read "a Judge always may". **New evidence:** core 14.370 grants Configure Settings (`SETTINGS_MODIFY`) by default to an Assistant and lets a world revoke it, and refuses the world-setting write to a seat without it (`BaseSetting#canModify`); `isGM ||` drew Save order and Forget to such an Assistant and the write then failed. The basis for the swap is the owner's 2026-11-25 selection ([../DECISIONS.md](../DECISIONS.md), 2026-11-26).
 
 **Ruled.** `seatCanSaveOrders` and the load dialog's Forget (`pickMarchingOrder`) read `game.user.can("SETTINGS_MODIFY")` and nothing else, as the party sheet's seat view (`canSaveOrders`) and the token HUD's form-up already did. A Judge's seat holds the permission on every world, so only an Assistant whose grant was revoked is narrowed. Form up is unchanged: any member-owner, relayed. Walk a third seat, an Assistant with the permission revoked.
+
+## 2026-11-29 — The day is confirmed by a stored word, and the confirmation is no lock
+
+The owner, 2026-11-29: "Build the entire ready to build queue." Its Day boxes row, with the approved day-box board, is this entry. Example: Ana's seat owns a member and presses Confirm the day on the Wilderness tab; chat reads who confirmed and the plan, the section reads "Confirmed by Ana" with an Unconfirm, and when Ben sets one box to another activity the word goes back to "Not confirmed" with no message. The Judge drags the token before, during and after, and sets out unconfirmed.
+
+**Ruled.**
+- **`travel.day.confirmed` is `{by, at}`** (a user id and the world clock's seconds), written by the party press `dayConfirm` (`party-press.mjs`) through `setDayConfirmed`, and null on a fresh day. `day.declared` stays only the hidden marker that makes the day's traps a written answer; it is not a state.
+- **Who presses it is Foundry's test:** the relay's owner-of-a-member check on a seat, the Judge's own seat directly. No other permission exists. The run posts one public card naming the user, the kind and the filled boxes, and a press on a day already as asked is stale.
+- **Any change to the plan clears it silently.** `applyTravelForm` compares the kind, the boxes and the traps before and after (`dayPlanChanged`), and a kind change or End day builds a fresh day. What the day has walked or resolved is no part of the plan, so a search hour or a step leaves it standing, and the night's answers (the Camp tab's rows) are the night's, not the plan's.
+- **The tiles and the boxes write through the form's own path.** A tile is the kind select's write (`onChangeForm`, so the forced-march bar is asked of the Judge and refused to a seat as before); Take off writes the box's pick as empty; a resolved or forced-march box has no Take off. The kind select and the per-slot ticks are gone.
+- **No gate anywhere.** The redesign plan's lines that Confirm "locks the boxes" are not built: the approved board reads "Confirm is a word to the table, not a gate".
+- **Not built, on the ROADMAP:** a box's own resolve action, the hours bar under the boxes and a drag onto a box, which the approved board does not draw.
+
+**Supersedes in part** *A drag on a journey spends miles, and the world clock runs with it* (2026-10-09, archived, no In-force row): its clause collapsing the day's declarations under the strip, and its "never a picker, the day board" for players. **Evidence:** the approved day-box board gives every member-owner the tiles and the boxes.
+
+**Cost.** One more key on the day. A plan change made from a sheet that was drawn before the confirmation clears a confirmation its maker never saw.

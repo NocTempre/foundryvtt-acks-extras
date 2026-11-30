@@ -164,7 +164,30 @@ export function freshDay(kind = "march") {
     // The day's own declaration: how many traps the order managed. It ends
     // with the day. Going without sleep is a head's (`camp-head.mjs`).
     traps: 0,
+    // Who called the plan settled and when (`dayConfirmedOf`); null until
+    // someone does, and null again after any change to the kind, a box or the
+    // traps (`dayPlanChanged`).
+    confirmed: null,
   };
+}
+
+/**
+ * A stored confirmation as `{by, at}` (the confirming user's id and the world
+ * clock's seconds), or null for anything that is not one.
+ */
+export function dayConfirmedOf(raw) {
+  if (!raw || typeof raw !== "object" || typeof raw.by !== "string" || !raw.by) return null;
+  return { by: raw.by, at: Number.isFinite(Number(raw.at)) ? Number(raw.at) : 0 };
+}
+
+/**
+ * Whether the day's plan differs between two boards: the kind, any box, or the
+ * traps declared. What the day has walked or resolved is no part of the plan.
+ */
+export function dayPlanChanged(before, after) {
+  return before.kind !== after.kind
+    || trapCount(before.traps) !== trapCount(after.traps)
+    || JSON.stringify(before.activities ?? []) !== JSON.stringify(after.activities ?? []);
 }
 
 /**
@@ -463,6 +486,7 @@ function travelBase(formation) {
       ...(t.day ?? {}),
       done: (Array.isArray(t.day?.activities) ? t.day.activities : freshDay().activities).map((_, n) => !!t.day?.done?.[n]),
       traps: trapCount(t.day?.traps),
+      confirmed: dayConfirmedOf(t.day?.confirmed),
     },
     // The camp's declarations: water is at hand (the hex's, one throw reads
     // it), the night's answers one head at a time (`camp-head.mjs`), and the
@@ -880,6 +904,25 @@ export async function setCampHeads(formationId, ids, patch) {
     if (!ids.some((id) => keep.includes(id))) return false;
     const t = storedTravelOf(record);
     record.travel = { ...t, camp: { ...t.camp, heads: withHeadPatch(t.camp.heads, ids, named, keep) } };
+    wrote = true;
+  });
+  return wrote;
+}
+
+/**
+ * Call the day's plan settled (`{by, at}`) or unsettled (null). Writes nothing
+ * when the day already stands as asked, so a second press on a stale sheet
+ * changes nothing.
+ * @param {string} formationId
+ * @param {{by: string, at: number}|null} confirmed
+ * @returns {Promise<boolean>} whether a write was made
+ */
+export async function setDayConfirmed(formationId, confirmed) {
+  let wrote = false;
+  await patchFormation(formationId, (record) => {
+    const t = storedTravelOf(record);
+    if (!!t.day.confirmed === !!confirmed) return false;
+    record.travel = { ...t, day: { ...t.day, confirmed: dayConfirmedOf(confirmed) } };
     wrote = true;
   });
   return wrote;
@@ -1482,6 +1525,8 @@ export async function applyTravelForm(formationId, tv = {}, { override = false, 
       if (tv.day.declared !== undefined || tv.day.traps !== undefined) {
         day = { ...day, traps: trapCount(tv.day.traps) };
       }
+      // A change to the plan unsettles a confirmation, with no word said.
+      if (day.confirmed && dayPlanChanged(t.day, day)) day = { ...day, confirmed: null };
       next.day = day;
     }
     // The camp's declarations, read as a group. The heads are never in the

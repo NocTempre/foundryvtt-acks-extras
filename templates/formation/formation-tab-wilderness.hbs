@@ -342,28 +342,51 @@
   {{#if seat.ownsMember}}
   <section class="acks-extras-party-sheet__section" data-section="day">
     <h2 class="acks-extras-party-sheet__section-title">{{localize "ACKS-FORMATION.frame.section.day"}}</h2>
-    <div class="acks-extras-formation-travel-day">
-      <label>{{localize "ACKS-FORMATION.travel.dayBoard"}}
-        <select name="travel.day.kind">
-          {{#each travel.dayKinds}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
-        </select>
-      </label>
-      {{#each travel.slots}}
-      <span class="acks-extras-slot {{#if done}}acks-extras-slot-done{{/if}}">
-        <select name="travel.day.slot.{{index}}" {{#if @root.travel.forced}}disabled{{/if}}
-                aria-label="{{localize 'ACKS-FORMATION.travel.slotHint'}}"
-                data-tooltip-text="{{@root.travel.slotTip}}">
-          <option value="" {{#if empty}}selected{{/if}}>—</option>
-          {{#each options}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
-        </select>
-        {{#if done}}<i class="fa-solid fa-check" role="img" aria-label="{{localize 'ACKS-FORMATION.strip.slotDone'}}"
-                       data-tooltip="{{localize 'ACKS-FORMATION.strip.slotDone'}}"></i>{{/if}}
-      </span>
+    {{! The day board: the kind as three tiles, the boxes beside it (a filled box
+        names its activity and offers Take off, an empty one its picker), then the
+        day's other declarations, then Confirm — a word to the table, never a lock. }}
+    <h3 class="acks-extras-formation-camp-subtitle">{{localize "ACKS-FORMATION.travel.dayBoard"}}</h3>
+    <div class="acks-extras-movement-tiles" role="group" aria-label="{{localize 'ACKS-FORMATION.dayKind.group'}}">
+      {{#each travel.dayKinds}}
+      <button type="button" class="acks-extras-movement-tile{{#if pressed}} is-on{{/if}}" data-action="dayKind" data-kind="{{key}}"
+              aria-pressed="{{#if pressed}}true{{else}}false{{/if}}">
+        <i class="{{icon}}" inert></i> {{label}}
+      </button>
       {{/each}}
-      {{#if travel.slotsNotImported}}
-      <span class="hint acks-extras-formation-travel-slots-unimported"
-            data-tooltip-text="{{travel.slotTip}}"></span>
-      {{/if}}
+    </div>
+    {{#if travel.slots.length}}
+    <h3 class="acks-extras-formation-camp-subtitle">{{localize "ACKS-FORMATION.dayBox.title"}}</h3>
+    <div class="acks-extras-day-boxes">
+      {{#each travel.slots}}
+      <div class="acks-extras-day-box{{#if done}} is-done{{/if}}{{#if empty}} is-empty{{/if}}" role="group"
+           aria-label="{{localize 'ACKS-FORMATION.dayBox.label' n=number}}">
+        {{#if empty}}
+        <span class="acks-extras-day-box__what">{{localize "ACKS-FORMATION.dayBox.empty"}}</span>
+        <select name="travel.day.slot.{{index}}" aria-label="{{localize 'ACKS-FORMATION.dayBox.add'}}"
+                data-tooltip-text="{{@root.travel.slotTip}}">
+          <option value="" selected>{{localize "ACKS-FORMATION.dayBox.add"}}</option>
+          {{#each options}}<option value="{{value}}">{{label}}</option>{{/each}}
+        </select>
+        {{else}}
+        <strong class="acks-extras-day-box__what">{{activity}}</strong>
+        {{#if done}}
+        <span class="hint"><i class="fa-solid fa-check" inert></i> {{localize "ACKS-FORMATION.strip.slotDone"}}</span>
+        {{else if kept}}
+        <span class="hint">{{localize "ACKS-FORMATION.dayBox.byKind"}}</span>
+        {{else}}
+        <button type="button" class="acks-extras-party-sheet__head-pill" data-action="daySlotClear" data-index="{{index}}"
+                data-tooltip="{{localize 'ACKS-FORMATION.dayBox.takeOffHint'}}">{{localize "ACKS-FORMATION.dayBox.takeOff"}}</button>
+        {{/if}}
+        {{/if}}
+      </div>
+      {{/each}}
+    </div>
+    {{/if}}
+    {{#if travel.slotsNotImported}}
+    <span class="hint acks-extras-formation-travel-slots-unimported"
+          data-tooltip-text="{{travel.slotTip}}"></span>
+    {{/if}}
+    <div class="acks-extras-formation-travel-day">
       <label>{{localize "ACKS-FORMATION.settlement.hourLabel"}}
         <select name="travel.hour">
           {{#each travel.hourOptions}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
@@ -385,6 +408,16 @@
         <input type="number" min="0" step="1" name="travel.day.traps" value="{{travel.traps}}">
       </label>
       {{/unless}}
+    </div>
+    <div class="acks-extras-day-confirm">
+      {{#if travel.dayConfirm.confirmed}}
+      <button type="button" class="acks-extras-party-sheet__head-pill" data-action="dayConfirm" data-confirm="0"
+              data-tooltip="{{localize 'ACKS-FORMATION.dayConfirm.unconfirmHint'}}">{{localize "ACKS-FORMATION.dayConfirm.unconfirm"}}</button>
+      {{else}}
+      <button type="button" class="acks-extras-party-sheet__head-pill is-on" data-action="dayConfirm" data-confirm="1"
+              data-tooltip="{{localize 'ACKS-FORMATION.dayConfirm.confirmHint'}}">{{localize "ACKS-FORMATION.dayConfirm.confirm"}}</button>
+      {{/if}}
+      <span class="hint" role="status">{{travel.dayConfirm.text}}</span>
     </div>
     {{#unless campNight.standing}}
     {{> "modules/acks-extras/templates/formation/formation-camp-heads.hbs"}}

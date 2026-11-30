@@ -1484,6 +1484,13 @@ function campSupplies(formation, t) {
 /** A figure in days as the camp prints it: two places at most, no trailing zeros. */
 const daysLabel = (n) => String(Math.round(Number(n) * 100) / 100);
 
+/** The glyph each day-kind tile carries. */
+const DAY_KIND_ICONS = Object.freeze({
+  march: "fa-solid fa-person-walking",
+  forced: "fa-solid fa-person-running",
+  camp: "fa-solid fa-campground",
+});
+
 /** The kinds of provision each camp figure counts: the food figure takes hunted game too, as `foodDaysOf` does. */
 const CAMP_KINDS = Object.freeze({ food: ["food", "hunt"], water: ["water"] });
 
@@ -1799,13 +1806,19 @@ export function buildTravelView(formation, { asPlayer = !game.user?.isGM } = {})
   view.flightLoads = Object.entries(FLIGHT_LOADS).map(([value, cfg]) =>
     opt(value, game.i18n.localize(cfg.label), value === t.movement.load));
 
-  view.dayKinds = Object.entries(DAY_KINDS).map(([value, cfg]) =>
-    opt(value, game.i18n.localize(cfg.label), value === t.day.kind));
+  // The day's kind as a row of tiles, one pressed.
+  view.dayKinds = Object.entries(DAY_KINDS).map(([key, cfg]) => ({
+    key,
+    label: game.i18n.localize(cfg.label),
+    icon: DAY_KIND_ICONS[key] ?? "fa-solid fa-sun",
+    pressed: key === t.day.kind,
+  }));
   view.forced = !!DAY_KINDS[t.day.kind]?.consumesAncillary;
   const activityOptions = Object.entries(ANCILLARY_ACTIVITIES).filter(([, cfg]) => !cfg.declared).map(([value, cfg]) => ({
     value,
     label: game.i18n.localize(cfg.label),
   }));
+  const activityLabel = (value) => game.i18n.localize(ANCILLARY_ACTIVITIES[value]?.label ?? "");
   // With the slot count not imported the board draws no slot, whatever the
   // stored day carries, and the marker beside it stays blank; with it imported
   // the day's own slots are drawn, as many as it was made with.
@@ -1813,10 +1826,23 @@ export function buildTravelView(formation, { asPlayer = !game.user?.isGM } = {})
   view.slotTip = [game.i18n.localize("ACKS-FORMATION.travel.slotHint"), ancillarySlotsProvenance()].filter(Boolean).join(" · ");
   view.slots = (view.slotsNotImported ? [] : t.day.activities ?? []).map((value, index) => ({
     index,
+    number: index + 1,
     options: activityOptions.map((o) => ({ ...o, selected: o.value === value })),
     empty: value == null,
+    // What a filled box holds, shown as a word; `kept` is a box nothing may take
+    // the activity off of (a forced march spends it, a resolved one is done).
+    activity: value == null ? "" : activityLabel(value),
     done: !!t.day.done?.[index],
+    kept: view.forced || !!t.day.done?.[index],
   }));
+  // Confirm the day: who called the plan settled, as a word to the table.
+  const confirmed = t.day.confirmed;
+  view.dayConfirm = {
+    confirmed: !!confirmed,
+    text: confirmed
+      ? game.i18n.format("ACKS-FORMATION.dayConfirm.confirmedBy", { name: game.users?.get(confirmed.by)?.name ?? "?" })
+      : game.i18n.localize("ACKS-FORMATION.dayConfirm.not"),
+  };
   // The day's own declaration: traps managed.
   view.traps = t.day.traps;
   view.hourOptions = Object.entries(HOUR_MODES).map(([value, cfg]) =>

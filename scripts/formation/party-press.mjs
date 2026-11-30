@@ -1,4 +1,4 @@
-/* global ui */
+/* global game, ui */
 import { escape as esc, makeLoc } from "../lib/util.mjs";
 import { addBlank, addMember, autoArrange, getFormation, getFrontage, getMemberActor, getPartyScene, patchFormation, removeBlank, removeMembers, setHurried, swapCells } from "./formation-model.mjs";
 import { bringInRefusal, subgroupEditRefusal, subgroupMakeRefusal, subgroupPlaceRefusal, subgroupRemoveRefusal, takeOutRefusal } from "./membership.mjs";
@@ -9,11 +9,12 @@ import {
 import { hopRefusal, travelToPlace, announceHop } from "./poi.mjs";
 import { nextHex, spendActivityHours } from "./journey.mjs";
 import { closeDay } from "./day-close.mjs";
+import { announce } from "./announce.mjs";
 import { breakCamp, campRefusal, makeCamp } from "./camp.mjs";
 import { runForageDay } from "./forage-run.mjs";
 import { runSearchHour, storedSearchAnswer } from "./search-run.mjs";
 import { surveyHex, surveyorOf } from "./hex-stock-run.mjs";
-import { rollWeatherNow, setCampHeads, travelOf, TRAVEL_MODES } from "./travel.mjs";
+import { ANCILLARY_ACTIVITIES, DAY_KINDS, rollWeatherNow, setCampHeads, setDayConfirmed, travelOf, TRAVEL_MODES } from "./travel.mjs";
 import { headPatchOf } from "./camp-head.mjs";
 import { arrangeFastest, setGroupMovement, undoArrangement } from "./conveyance.mjs";
 import { isMode as isMovementMode } from "../lib/movement-modes.mjs";
@@ -388,6 +389,31 @@ export const PARTY_PRESSES = Object.freeze({
     modes: Object.freeze(["journey"]),
     async run(formation) {
       return (await closeDay(formation)) ? { ok: true, said: loc("request.endDay") } : { ok: false, refused: "quiet" };
+    },
+  }),
+
+  // Confirm the day, or take the confirmation back: a word to the table that
+  // the plan on the day board is what the party means, never a lock (the Judge
+  // drives the token whatever it says, and a seat may set out or end the day
+  // unconfirmed). A confirmation posts who pressed it and the plan, once; any
+  // later change to the plan clears it (`applyTravelForm`). A press on a day
+  // that already stands as asked is stale. A run re-reads its arguments because
+  // the Judge's seat reaches it without `parse`.
+  dayConfirm: Object.freeze({
+    parse: (args) => (typeof args?.confirmed === "boolean" ? { confirmed: args.confirmed } : null),
+    modes: Object.freeze(["journey"]),
+    async run(formation, args, { user }) {
+      if (typeof args?.confirmed !== "boolean") return { ok: false, refused: "badPress" };
+      if (!args.confirmed) return (await setDayConfirmed(formation.id, null)) ? { ok: true } : { ok: false, refused: "stale" };
+      if (!(await setDayConfirmed(formation.id, { by: user.id, at: game.time?.worldTime ?? 0 }))) return { ok: false, refused: "stale" };
+      const day = travelOf(getFormation(formation.id) ?? formation).day;
+      const boxes = day.activities.filter(Boolean).map((a) => game.i18n.localize(ANCILLARY_ACTIVITIES[a]?.label ?? a));
+      await announce(formation, loc("dayConfirm.said", {
+        user: user.name,
+        kind: game.i18n.localize(DAY_KINDS[day.kind]?.label ?? DAY_KINDS.march.label),
+        boxes: boxes.length ? boxes.join(", ") : loc("dayConfirm.noBoxes"),
+      }));
+      return { ok: true };
     },
   }),
 

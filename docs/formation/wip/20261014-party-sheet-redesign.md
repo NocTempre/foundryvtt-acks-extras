@@ -58,36 +58,12 @@ category}`: PC, henchman, mercenary, specialist (core's `hireling_categories`),
 and stock (dashed). Frontage is not a Train control: the Train's width is its
 groups.
 
-## 8. Day boxes and Confirm (4d)
-
-- **Layout.** A segmented choice of three tiles (March, Forced march, Camp day),
-  then the four slot boxes (`ANCILLARY_SLOTS`), the hours bar under them (dawn to
-  dusk, the clock's mark on it), and the confirm.
-- **Picking.** A box is selected, then an activity from the row of glyphs
-  (`ANCILLARY_ACTIVITIES`: travel, hunt, forage, search, rest, other). A done box
-  (`day.done`) is shaded and shows what it held. The kind never adds or removes a
-  box; it says what the day does around them. A hunt, forage or search box carries
-  a resolve action that replaces the Work the country and Search an hour buttons
-  for that box.
-- **Who selects.** Any member-owner, through the `partyForm` relay
-  (`party-form.mjs`; the day board's slots, kind, hour, declared and
-  traps are in its allow-list), and the Judge.
-- **Who confirms.** Any one member-owner, or the Judge. **Confirm the day** sets
-  `day.declared`, posts the plan to chat naming who pressed it, and locks the
-  boxes. A later change by anyone clears the declaration and the next confirm
-  re-posts it. No Ready marks.
-- **Never a drag gate.** The Judge drives the token whatever the plan says; the
-  plan is what the party meant, not a lock on the map.
-- **The dusk offer** (`offerDayEnd`) keeps its trigger; its answers are Make camp,
-  Push on (forced), and Not yet.
-
 ## 9. Build order
 
 The open pieces, in this order. Each carries its Judge tools and its walk on
 `main` (`.claude/rules/shared-tree.md`); a feature is reported built only after
 its walk.
 
-6. **Day boxes and Confirm** (section 8).
 7. **Train groups and standing tags** (section 6).
 
 Piece 7 is the
@@ -99,8 +75,5 @@ journey's Order tab. Files by piece: `formation-view.mjs`, `formation-tab-order.
 
 Recorded when each lands; none is in effect yet.
 
-- 2026-10-09, "A drag on a journey spends miles…": its clause collapsing the
-  declarations under the strip, and "never a picker, the day board" for players,
-  are superseded in part by the day boxes (section 8).
 - 2026-10-09, "A search reads the stock…": the two standing selects move into the
   search gesture (section 4).

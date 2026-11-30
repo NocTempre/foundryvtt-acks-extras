@@ -1707,17 +1707,6 @@
   margin: var(--acks-sp-2) 0;
 }
 
-/* A slot the day has already resolved wears a tick beside its picker. */
-.acks-extras:is(.party-sheet, .skill-audit) .acks-extras-slot {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--acks-sp-1);
-}
-
-.acks-extras:is(.party-sheet, .skill-audit) .acks-extras-slot-done i {
-  color: var(--acks-ink-soft);
-}
-
 /* Winded / hurried readouts are text, so they take the -ink variant: the plain
    state token is a fill and misses AA at this size. */
 .acks-extras:is(.party-sheet, .skill-audit) .clock .stat.bad .value {
@@ -2548,7 +2537,8 @@
   margin: 4px 0;
 }
 
-.acks-extras:is(.party-sheet, .skill-audit) .maps .buttons button {
+.acks-extras:is(.party-sheet, .skill-audit) .maps .buttons button,
+.acks-extras:is(.party-sheet, .skill-audit) .maps .mapping-state button {
   flex: 0 1 auto;
   width: auto;
   font-size: var(--acks-fs-label);
@@ -4553,4 +4543,42 @@
   opacity: 0.8;
   /* The tab press reads the clicked element's own `data-tab`. */
   pointer-events: none;
+}
+
+/* The day board's boxes: one bordered box each, a filled one named, an empty one
+   dashed with its picker, a resolved one shaded. */
+.acks-extras.acks-extras-party-sheet .acks-extras-day-boxes,
+.acks-extras.acks-extras-party-sheet .acks-extras-day-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--acks-sp-3);
+  margin-block: var(--acks-sp-2);
+}
+
+.acks-extras.acks-extras-party-sheet .acks-extras-day-box {
+  display: flex;
+  flex: 1 1 calc(130px * var(--acks-extras-k));
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--acks-sp-2);
+  min-width: 0;
+  padding: var(--acks-sp-3);
+  border: var(--acks-rule-hair) solid var(--acks-ink-faint);
+}
+
+.acks-extras.acks-extras-party-sheet .acks-extras-day-box.is-empty {
+  border-style: dashed;
+}
+
+.acks-extras.acks-extras-party-sheet .acks-extras-day-box.is-done {
+  background: var(--acks-tint);
+}
+
+.acks-extras.acks-extras-party-sheet .acks-extras-day-box__what {
+  overflow-wrap: anywhere;
+}
+
+.acks-extras.acks-extras-party-sheet .acks-extras-day-box select {
+  max-width: 100%;
 }

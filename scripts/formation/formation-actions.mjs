@@ -595,6 +595,35 @@ export const SHARED_ACTIONS = {
     this.render();
   },
 
+  /**
+   * A day-kind tile: the same write the kind select made, through the form's own
+   * path, so a forced march the ladder bars is asked of the Judge and refused to
+   * a seat as before.
+   */
+  async dayKind(_event, target) {
+    const kind = target?.dataset?.kind ?? "";
+    if (!kind || !this.formation) return;
+    await onChangeForm.call(this, null, null, { object: { "travel.day.kind": kind } });
+  },
+
+  /** Take the activity off one box of the day board; the box then offers its picker again. */
+  async daySlotClear(_event, target) {
+    const index = Number(target?.dataset?.index);
+    if (!Number.isInteger(index) || !this.formation) return;
+    await onChangeForm.call(this, null, null, { object: { [`travel.day.slot.${index}`]: "" } });
+  },
+
+  /**
+   * Confirm the day, or press Unconfirm (`data-confirm="0"`). Any seat that owns
+   * a member presses it; the Judge's client writes it and posts the plan.
+   */
+  async dayConfirm(_event, target) {
+    const formation = this.formation;
+    if (!formation || !seatOwnsMember(formation)) return;
+    await requestPartyPress(formation, "dayConfirm", { confirmed: target?.dataset?.confirm !== "0" });
+    this.render();
+  },
+
   /** Make camp, or break it. A seat that owns a member presses it too; the Judge's client does the work. */
   async makeCamp() {
     const formation = this.formation;

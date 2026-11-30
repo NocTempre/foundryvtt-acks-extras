@@ -13918,5 +13918,21 @@
   "ACKS-FORMATION.measureOverride.clear": "Clear",
   "ACKS-FORMATION.measureOverride.clearHint": "Hand the ruler back to the mapping verdict.",
   "ACKS-FORMATION.measureOverride.noScene": "A party with a scene and members can have its ruler set.",
-  "ACKS-FORMATION.measureOverride.settingOff": "The fuzzed ruler is off in the module's settings, so this changes nothing."
+  "ACKS-FORMATION.measureOverride.settingOff": "The fuzzed ruler is off in the module's settings, so this changes nothing.",
+  "ACKS-FORMATION.dayKind.group": "Day kind",
+  "ACKS-FORMATION.dayBox.title": "Beside it",
+  "ACKS-FORMATION.dayBox.label": "Box {n}",
+  "ACKS-FORMATION.dayBox.empty": "Empty box",
+  "ACKS-FORMATION.dayBox.add": "Add an activity",
+  "ACKS-FORMATION.dayBox.takeOff": "Take off",
+  "ACKS-FORMATION.dayBox.takeOffHint": "Empty this box.",
+  "ACKS-FORMATION.dayBox.byKind": "Taken by the day's kind.",
+  "ACKS-FORMATION.dayConfirm.confirm": "Confirm the day",
+  "ACKS-FORMATION.dayConfirm.confirmHint": "Tell the table this is the day's plan. A word to the table: it locks nothing.",
+  "ACKS-FORMATION.dayConfirm.unconfirm": "Unconfirm",
+  "ACKS-FORMATION.dayConfirm.unconfirmHint": "Take the confirmation back.",
+  "ACKS-FORMATION.dayConfirm.confirmedBy": "Confirmed by {name}",
+  "ACKS-FORMATION.dayConfirm.not": "Not confirmed",
+  "ACKS-FORMATION.dayConfirm.said": "{user} confirmed the day: {kind}. Boxes: {boxes}.",
+  "ACKS-FORMATION.dayConfirm.noBoxes": "none filled"
 }
