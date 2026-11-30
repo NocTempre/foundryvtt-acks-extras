@@ -15,7 +15,7 @@ import {
 import { DROWNING, FOOTINGS, paceStep } from "./crossing-logic.mjs";
 import { PACES } from "./climb-pace.mjs";
 import { OBSTACLES } from "./obstacles.mjs";
-import { hookPressRefusal, throwHook } from "./crossing-rope.mjs";
+import { hookPressRefusal, rigPress, rigPressRefusal, throwHook } from "./crossing-rope.mjs";
 import { addLight, addSpell, toggleLight, toggleShield } from "./turn-engine.mjs";
 import { activityLabel, declaredActivity, lockPlan, lockPlanMany, reasonText, resolvePlanTurn, unlockPlan } from "./turn-plan.mjs";
 import { turnActivity } from "../lib/turn-activities.mjs";
@@ -85,8 +85,11 @@ async function whisperCrossingRefusal(formation, user, reason, actor, words = re
   });
 }
 
-/** The presses a relayed crossing request may name: the jump itself, a hanging jumper's climb up, its landing save and footing, a swimmer's rescuer and haul, a squeezer's ways out, a climber's pace and a hurt ledge member's balance save. */
-const CROSSING_STEPS = Object.freeze(["attempt", "climbUp", "rescue", "wiggle", "push", "pace", "land", "footing", "haul", "balance", "hook"]);
+/** The presses a relayed crossing request may name: the jump itself, a hanging jumper's climb up, its landing save and footing, a swimmer's rescuer and haul, a squeezer's ways out, a climber's pace, a hurt ledge member's balance save, a sheer climb's or a crawl's hook and a rope's rig. */
+const CROSSING_STEPS = Object.freeze(["attempt", "climbUp", "rescue", "wiggle", "push", "pace", "land", "footing", "haul", "balance", "hook", "rig"]);
+
+/** The rig steps a seat may name, each with the words its declaration says. */
+const RIG_STEPS = Object.freeze({ secure: "request.crossingRigSecure", tighten: "request.crossingRigTighten" });
 
 /** The relayed steps that are a jump's; a squeezer's two escapes are thrown as the crossing's own throw. */
 const JUMP_STEPS = Object.freeze(["attempt", "climbUp"]);
@@ -190,6 +193,23 @@ async function hookRelay(formation, user, actor, crossingId) {
     await whisperCrossingRefusal(formation, user, out.refused, actor);
     return { ok: false, refused: out.refused };
   }
+  return { ok: true };
+}
+
+/**
+ * The next step of a rappel's or a crawl's rig, pressed for a member the seat owns. The step is one of
+ * `RIG_STEPS` and `rigPress` checks it is the next one; the declaration is made once it has been taken, so
+ * a refused request declares nothing.
+ */
+async function rigRelay(formation, user, actor, payload, crossingId) {
+  const step = typeof payload.rigStep === "string" && Object.hasOwn(RIG_STEPS, payload.rigStep) ? payload.rigStep : null;
+  if (!step) return { ok: false, refused: "rigOrder" };
+  const out = await rigPress(formation, actor.id, { step, player: !user.isGM, crossingId });
+  if (!out.ok) {
+    await whisperCrossingRefusal(formation, user, out.refused, actor);
+    return { ok: false, refused: out.refused };
+  }
+  await announceDeclaration(formation, user, loc(RIG_STEPS[step], { name: foundry.utils.escapeHTML(actor.name) }));
   return { ok: true };
 }
 
@@ -572,6 +592,8 @@ async function executeRequest(formation, user, type, payload) {
       if (step === "pace") return paceRelay(formation, user, actor, payload, crossingId);
       // A hook thrown for a member the seat owns: no declaration, since the table is not told whether it holds.
       if (step === "hook") return hookRelay(formation, user, actor, crossingId);
+      // A rope's rig step: declared to the table once taken, since a rig is built in the open.
+      if (step === "rig") return rigRelay(formation, user, actor, payload, crossingId);
       // A hurt ledge member's balance save: the Judge's own function, read for a player and rolled on the GM client.
       if (step === "balance") {
         const out = await balanceFor(formation, actorId, {
@@ -837,6 +859,23 @@ export async function requestCrossingHook(formation, actorId) {
     return { ok: false, refused };
   }
   const answer = await requestPartyAction(formation.id, "crossing", { crossingId: crossing.id, actorId, step: "hook" });
+  return answer?.ok === false ? { ok: false, refused: answer.refused } : { ok: true };
+}
+
+/**
+ * A seat's press of the next rig step for a member it owns. The press is checked for this seat first and a refusal said here; the GM client checks it again and is the one that writes.
+ * @returns {Promise<{ok: boolean, refused?: string}>}
+ */
+export async function requestCrossingRig(formation, actorId, rigStep) {
+  await proficiencyTermsReady();
+  const crossing = readCrossing(formation);
+  const refused = rigPressRefusal(formation, actorId, rigStep);
+  if (refused) {
+    const said = relayRefusalWords(refused, game.actors.get(actorId));
+    if (said) ui.notifications.warn(said);
+    return { ok: false, refused };
+  }
+  const answer = await requestPartyAction(formation.id, "crossing", { crossingId: crossing.id, actorId, step: "rig", rigStep });
   return answer?.ok === false ? { ok: false, refused: answer.refused } : { ok: true };
 }
 

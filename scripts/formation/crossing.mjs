@@ -22,7 +22,9 @@
  *
  * A sheer climb's grappling hook is the crossing's `hook` key and the setup keys `hookRange` and
  * `hookAc` (`crossing-rope.mjs`); a hook that holds fixes the rope, and a loose one lets go on the first
- * failed throw made on it (`rollStretch`).
+ * failed throw made on it (`rollStretch`). A rappel and a crawling traverse are rigged before anyone
+ * crosses: the crossing's `rig` and the setup key `ropes`, whose time is the rig's and is added to the
+ * slowest member's (`crossingElapsed`), and a rope nobody rigged refuses the row as a permission.
  *
  * A jump row carries the verdict first, and an attempt (`jumpFor`) rolls the
  * distance's die against the gap: the record keeps the die's face, the
@@ -79,12 +81,13 @@ import {
   swimThrowStep, TRAVERSES, withFooting, escapeStep, monsterStone, squeezeRow, squeezeThrowStep, paceStep, crossingElapsed, pressRate, pressRounds, roundsDue, timedStep,
 } from "./crossing-logic.mjs";
 import { setupKeysOf } from "./hazard-logic.mjs";
-import { hookSlips } from "./rope-logic.mjs";
-import { hookView, slipHook } from "./crossing-rope.mjs";
+import { RIG_KINDS, hookSlips, traverseLoad } from "./rope-logic.mjs";
+import { traverseLoadPerRope } from "./rope-figures.mjs";
+import { ropeView, slipHook } from "./crossing-rope.mjs";
 import { BOOK_TO_RELEASED_SAVES } from "../lib/actor-compat.mjs";
 import { abilityMod, enteredScore } from "../lib/actor-read.mjs";
 import { proficiencyTermsReady } from "../lib/typed-modifiers.mjs";
-import { capacityStone, loadStone, movementBearing } from "../lib/capacity.mjs";
+import { bodyWeight6, capacityStone, loadStone, movementBearing } from "../lib/capacity.mjs";
 import { ownSpeeds } from "../lib/movement-scales.mjs";
 import { conditionSet, forbiddenBy } from "../lib/conditions.mjs";
 import { skipDialogKey } from "../lib/roll-dialog.mjs";
@@ -275,6 +278,7 @@ export const SETUP_FIELDS = Object.freeze({
   gap: positive,
   judgeMod: (v) => (Number.isFinite(Number(v)) && String(v).trim() !== "" ? Number(v) : 0),
   ropeFixed: (v) => v === true,
+  ropes: (v) => (Number.isInteger(Number(v)) && String(v).trim() !== "" && Number(v) > 0 ? Number(v) : null),
   hookRange: positive,
   hookAc: (v) => (typeof v === "string" && v.trim() === "") || v === null || v === undefined || !Number.isInteger(Number(v)) ? null : Number(v),
   runUp: (v) => v === true,
@@ -313,8 +317,11 @@ export async function applyCrossingForm(formation, form) {
     update[setupPath(key)] = next === null ? unset() : next;
     if (key === "judgeMod") update[setupPath("judgeModBy")] = next ? game.user.id : unset();
     if (key === "hookAc") update[setupPath("hookAcBy")] = next === null ? unset() : game.user.id;
-    // A rope no longer fixed has no hook holding it.
-    if (key === "ropeFixed" && next === false && crossing.hook) update[setupPath("hook")] = unset();
+    // A rope no longer fixed has no hook holding it and no rig complete: the steps are done again, and the rounds they spent stand.
+    if (key === "ropeFixed" && next === false) {
+      if (crossing.hook) update[setupPath("hook")] = unset();
+      for (const step of ["near", "far", "tight"]) if (crossing.rig?.[step] === true) update[setupPath(`rig.${step}`)] = unset();
+    }
   }
   if (!Object.keys(update).length) return false;
   await actor.update(update);
@@ -498,13 +505,39 @@ function rowOf(formation, crossing, { member, actor }, { judge = game.user.isGM,
   }
   const figure = resolveCheck(actor, CLIMB_CHECK);
   const holds = holdsClimbing(actor);
-  const { inputs, lead } = leadInputs(formation, { member, actor });
+  const { inputs, lead } = leadInputs(formation, { member, actor }, crossing);
+  // A rappel and a crawl are crossed on a rope somebody rigged, and a crawl's ropes bear a load.
+  const rope = crossing.kind === CRAWL_KIND ? crawlLoadFor(formation, crossing, { member, actor }, load ?? carriedLoad(formation)) : null;
   const row = memberRow({
-    kind: crossing.kind, ropeFixed: !!crossing.ropeFixed, feet: positive(crossing.length), climbing: holds, figure,
+    kind: crossing.kind, ropeFixed: !!crossing.ropeFixed, rigged: !RIG_KINDS.includes(crossing.kind) || !!crossing.ropeFixed, overload: rope?.over === true,
+    feet: positive(crossing.length), climbing: holds, figure,
     ...inputs,
     judgeMod: crossing.judgeMod, seat, standing, member: record,
   });
-  return { actor, member, jump: false, standing, figure, holds, row, lead };
+  return { actor, member, jump: false, standing, figure, holds, row, lead, rope };
+}
+
+/** The obstacle a rig's far hook and load belong to: the crawling traverse. */
+const CRAWL_KIND = "crawl";
+
+/**
+ * The load on a crawling traverse (`traverseLoad`): each member whose throw is made
+ * and not settled, and the member about to throw, as body and gear in stone. A
+ * figure nobody imported leaves the load blank and refuses nothing.
+ *
+ * @param {object} formation
+ * @param {object} crossing
+ * @param {{member: object, actor: object}|null} thrower the member about to throw, or null for the load as it stands
+ * @param {object} [load] the party's carried load, as `carriedLoad` reads it
+ * @returns {{load: number|null, limit: number|null, over: boolean, unknown: string[]}}
+ */
+export function crawlLoadFor(formation, crossing, thrower = null, load = carriedLoad(formation)) {
+  const weigh = (entry) => ({ id: entry.member.actorId, body6: bodyWeight6(entry.actor), stone: stoneFor(entry.actor, load) });
+  const onRope = crossingMembers(formation).filter((entry) => {
+    const record = crossing.members?.[entry.member.actorId];
+    return record && Number(record.throws) > 0 && !SETTLED.includes(record.state);
+  });
+  return traverseLoad({ members: onRope.map(weigh), thrower: thrower ? weigh(thrower) : null, ropes: crossing.ropes, perRope: traverseLoadPerRope() });
 }
 
 /** The party actor's flag holding what a setup seat marks on each member, which outlasts one crossing. */
@@ -535,19 +568,34 @@ export function leadMarks(formation) {
  * A Cat Burglary holder's balancing-traverse term (`catBurglaryTerm`) rides with them as
  * `inputs.traverse`.
  *
+ * A crawling traverse's rigger (`crossing.rig.by`) who holds Mountaineering with the kit marked
+ * leads, at his own level, every assistable member whose marks name no leader of their own;
+ * the member's own kit and the cap read as they do for a marked leader (`proficiencyFor`).
+ *
+ * @param {object} formation
+ * @param {{member: object, actor: object}} entry
+ * @param {object|null} [crossing] the open crossing, for the crawl's rigger
  * @returns {{inputs: object, lead: {mountaineering: object|null, mark: {kit: boolean, assistedBy: string|null},
- *   leader: {id: string, name: string, level: number, cite: string|null, cap: number|null, rank: number}|null}}}
- *   `lead.mountaineering` is the member's own Mountaineering rows (`mountaineeringOf`), `lead.leader` the member who assists them
+ *   leader: {id: string, name: string, level: number, cite: string|null, cap: number|null, rank: number, rigged: boolean}|null}}}
+ *   `lead.mountaineering` is the member's own Mountaineering rows (`mountaineeringOf`), `lead.leader` the member who assists them,
+ *   `rigged` where that is the rigger and no mark of theirs
  */
-function leadInputs(formation, { member, actor }) {
+function leadInputs(formation, { member, actor }, crossing = null) {
   const levelOf = (body) => Number(body.system?.details?.level) || 1;
   const marks = leadMarks(formation);
   const mine = holdsMountaineering(actor);
   const kit = marks[member.actorId]?.kit === true;
-  const named = marks[member.actorId]?.assistedBy;
   // Only a member who holds neither Climbing nor Mountaineering is assisted, as the Assisted by select is drawn.
   const assistable = (body) => !holdsClimbing(body) && !holdsMountaineering(body);
-  const by = typeof named === "string" && named !== member.actorId && assistable(actor) ? named : null;
+  const markedLeader = (id, body) => {
+    const named = marks[id]?.assistedBy;
+    return typeof named === "string" && named !== id && assistable(body) ? named : null;
+  };
+  const rigBy = crossing?.kind === CRAWL_KIND && typeof crossing.rig?.by === "string" && marks[crossing.rig.by]?.kit === true ? crossing.rig.by : null;
+  // A mark of the member's own wins; the rigger leads the rest.
+  const leaderOf = (id, body) => markedLeader(id, body) ?? (rigBy && rigBy !== id && assistable(body) ? rigBy : null);
+  const by = leaderOf(member.actorId, actor);
+  const rigged = by !== null && by === rigBy && markedLeader(member.actorId, actor) === null;
   const catBurglary = holdsCatBurglary(actor);
   const traverse = catBurglary ? catBurglaryTerm(actor, "traverse") : null;
   const inputs = {
@@ -556,7 +604,7 @@ function leadInputs(formation, { member, actor }) {
     mountaineer: { holds: mine, kit }, assist: null, ladder: null, leaderFace: null,
   };
   const own = mine ? mountaineeringOf(actor) : null;
-  const out = { inputs, lead: { mountaineering: own, mark: { kit, assistedBy: by }, leader: null } };
+  const out = { inputs, lead: { mountaineering: own, mark: { kit, assistedBy: rigged ? null : by }, leader: null } };
   if (mine) {
     inputs.leaderFace = own?.face ?? null;
     if (kit) inputs.ladder = climbingFigure(actor, levelOf(actor));
@@ -565,7 +613,7 @@ function leadInputs(formation, { member, actor }) {
   const members = crossingMembers(formation);
   const lead = members.find((entry) => entry.member.actorId === by);
   if (!lead || !holdsMountaineering(lead.actor)) return out;
-  const led = members.filter((entry) => marks[entry.member.actorId]?.assistedBy === by && assistable(entry.actor));
+  const led = members.filter((entry) => leaderOf(entry.member.actorId, entry.actor) === by);
   const theirs = mountaineeringOf(lead.actor);
   const rank = led.findIndex((entry) => entry.member.actorId === member.actorId) + 1;
   inputs.assist = {
@@ -576,7 +624,7 @@ function leadInputs(formation, { member, actor }) {
     cap: theirs?.cap ?? null,
     rank,
   };
-  out.lead.leader = { id: by, name: lead.actor.name, level: levelOf(lead.actor), cite: theirs?.cite ?? null, cap: theirs?.cap ?? null, rank };
+  out.lead.leader = { id: by, name: lead.actor.name, level: levelOf(lead.actor), cite: theirs?.cite ?? null, cap: theirs?.cap ?? null, rank, rigged };
   return out;
 }
 
@@ -958,12 +1006,14 @@ function roundsLine(name, record) {
  */
 function roundsView(crossing, entries) {
   const timed = entries.filter((entry) => crossing.members?.[entry.member.actorId]?.timed?.length);
+  const rigged = Array.isArray(crossing.rig?.timed) && crossing.rig.timed.length;
   const rated = entries.some((entry) => pressRate({
     kind: entry.row.effective ?? crossing.kind, pace: entry.row.pace?.pick ?? null, advance: "success", speeds: memberSpeeds(entry.actor),
   }) !== null);
-  if (!timed.length && !rated) return { text: "", tip: spelunkingRef() };
+  if (!timed.length && !rated && !rigged) return { text: "", tip: spelunkingRef() };
   const cites = [...new Set([citeFor("spelunking"), citeFor(PACE_RATE_TABLE[crossing.kind])].filter(Boolean))];
   const lines = timed.map((entry) => roundsLine(entry.actor.name, crossing.members[entry.member.actorId]));
+  if (rigged) lines.unshift(loc("crossing.rounds.rig", { parts: crossing.rig.timed.map((part) => loc(part.ropes > 1 ? "crossing.rounds.rigRopes" : "crossing.rounds.rigStep", { step: loc(`crossing.rig.step.${part.step}`), rounds: roundsText(part.rounds), ropes: part.ropes })).join(" + "), rounds: roundsText(crossing.rig.elapsed) }));
   lines.push(loc("crossing.rounds.longest", { rounds: roundsText(crossingElapsed(crossing.members)) }));
   lines.push(loc("crossing.rounds.whole"));
   return { text: String(Math.max(0, Math.floor(Number(crossing.rounds) || 0))), tip: [...lines, ...(cites.length ? cites : [spelunkingRef()])].join(" · ") };
@@ -1031,13 +1081,17 @@ function leadView(entry, entries, canSetup) {
     }
     : null;
   const assistedBy = lead?.leader ? lead.leader.name : "";
+  // The rigger leads where no mark does: the chip says so, and the select keeps what the marks say.
+  const riggedBy = lead?.leader?.rigged ? lead.leader : null;
+  const markedBy = riggedBy ? "" : assistedBy;
+  const assistChip = assistedBy ? [{ label: loc(riggedBy ? "crossing.lead.riggedChip" : "crossing.lead.assistedChip", { name: assistedBy }), tip: cite }] : [];
   const kit = lead?.mark?.kit === true;
   if (!canSetup) {
     return {
       leads,
       chips: [
         ...(kit ? [{ label: loc("crossing.lead.kitChip"), tip: kitTip }] : []),
-        ...(assistedBy ? [{ label: loc("crossing.lead.assistedChip", { name: assistedBy }), tip: cite }] : []),
+        ...assistChip,
       ],
       kit: null,
       assist: null,
@@ -1045,14 +1099,14 @@ function leadView(entry, entries, canSetup) {
   }
   return {
     leads,
-    chips: [],
+    chips: riggedBy ? assistChip : [],
     kit: mountaineer || assistable ? { checked: kit, tip: kitTip } : null,
     assist: assistable
       ? {
         tip: cite,
         options: [
-          { value: "", label: loc("crossing.lead.assistedNone"), selected: !assistedBy },
-          ...leaders.map((e) => ({ value: e.member.actorId, label: e.actor.name, selected: lead?.leader?.id === e.member.actorId })),
+          { value: "", label: loc("crossing.lead.assistedNone"), selected: !markedBy },
+          ...leaders.map((e) => ({ value: e.member.actorId, label: e.actor.name, selected: !riggedBy && lead?.leader?.id === e.member.actorId })),
         ],
       }
       : null,
@@ -1465,7 +1519,7 @@ export function buildCrossingView(formation) {
   }
   view.rows = entries.map((entry) => (jump ? jumpRowView(crossing, entry) : obstacleRowView(crossing, entry, { entries, canSetup: ownsParty })));
   if (!jump) view.rounds = roundsView(crossing, entries);
-  if (!jump) view.hook = hookView(crossing, entries, { canSetup: ownsParty });
+  if (!jump) view.rope = ropeView(formation, crossing, entries, { canSetup: ownsParty });
   view.canThrowAll = ownsParty && !jump && entries.some((entry) => mayThrow(entry) && entry.row.can && !entry.row.warn && !SETTLED.includes(entry.row.state));
   return view;
 }
@@ -1677,7 +1731,7 @@ async function rollStretch(formation, crossing, seen, { record, fallOf, row = se
  * or a pause. A party in a fight is billed by its combat rounds, and a paused
  * clock is billed for nothing. A formation with no clock has none to bill.
  */
-function clockOpen(formationId, fallback) {
+export function clockOpen(formationId, fallback) {
   const live = getFormation(formationId) ?? fallback;
   return !!live?.clock && !live.combat?.active && !live.clock.paused;
 }
@@ -1737,7 +1791,7 @@ async function payCrossing(formationId, crossingId) {
   const actor = formation && getPartyActor(formation);
   const crossing = actor && readCrossing(formation);
   if (!crossing || crossing.id !== crossingId) return 0;
-  const { due, billed } = roundsDue(crossingElapsed(crossing.members), crossing.rounds);
+  const { due, billed } = roundsDue(crossingElapsed(crossing.members, crossing.rig?.elapsed), crossing.rounds);
   if (due <= 0) return 0;
   await actor.update({ [setupPath("rounds")]: billed });
   formation.clock.movedThisTurn = true;

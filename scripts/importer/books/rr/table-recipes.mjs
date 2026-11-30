@@ -134,6 +134,35 @@ export const tableRecipes = {
           { key: "slip", find: "fails on an unmodified", take: "window", span: 12 },
         ],
       },
+      // Rigging (RR p. 269): the rounds a rappel's rope takes to secure, in the
+      // left column; and, in the right, the rounds to secure and to tighten a
+      // crawling traverse and the load one of its ropes bears. Each window opens
+      // on the words just before its count; formation-binding parses them
+      // (`assembleRigging`).
+      rappelRigProse: {
+        shape: "proseValues",
+        book: "rr",
+        printedPage: 269,
+        locate: "To set up a rappel",
+        locateBare: true,
+        column: { xMin: 60, xMax: 320 },
+        values: [
+          { key: "secure", find: "edge of the descent.", take: "window", span: 50 },
+        ],
+      },
+      crawlRigProse: {
+        shape: "proseValues",
+        book: "rr",
+        printedPage: 269,
+        locate: "Once the traverse is rigged",
+        locateBare: true,
+        column: { xMin: 320, xMax: 592 },
+        values: [
+          { key: "secure", find: "on the near side of the obstacle.", take: "window", span: 40 },
+          { key: "tighten", find: "must then spend", take: "window", span: 40 },
+          { key: "load", find: "support a load of up to", take: "window", span: 30 },
+        ],
+      },
     },
   },
 };

@@ -271,6 +271,8 @@ export const TRAVERSES = Object.freeze(["narrowLedge", "precariousLedge"]);
  * @param {object} o
  * @param {string} o.kind a key of OBSTACLES
  * @param {boolean} [o.ropeFixed] a rope is fixed to the face
+ * @param {boolean} [o.rigged] the rope the obstacle is crossed on is rigged (a rappel's or a crawling traverse's); false refuses the row as a permission, and the default leaves every other obstacle unasked
+ * @param {boolean} [o.overload] the load on the traverse is more than its ropes bear; refuses the row as a permission
  * @param {number|string|null} [o.feet] the obstacle's length; blank is one stretch
  * @param {boolean} [o.climbing] the member holds Climbing
  * @param {boolean} [o.catBurglary] the member holds Cat Burglary
@@ -301,7 +303,7 @@ export const TRAVERSES = Object.freeze(["narrowLedge", "precariousLedge"]);
  *   `mountaineeringCap`, `catBurglaryTerm`.
  */
 export function memberRow({
-  kind, ropeFixed = false, feet = null, climbing = false, catBurglary = false, mountaineer = {}, assist = null, figure = null, ladder = null,
+  kind, ropeFixed = false, rigged = true, overload = false, feet = null, climbing = false, catBurglary = false, mountaineer = {}, assist = null, figure = null, ladder = null,
   leaderFace = null, traverse = null, judgeMod = 0, seat = {}, standing = null, member = null,
 } = {}) {
   const state = member?.state ?? "climbing";
@@ -317,6 +319,9 @@ export function memberRow({
   // A member whose balance save is due waits on it: a player's throw is blocked, a Judge's warned, and Throw all leaves them.
   const balanceDue = member?.balance?.due === true;
   if (balanceDue) refusals.push({ cls: REFUSAL.permission, reason: "balanceDue" });
+  // A rope nobody rigged, and a traverse loaded past what its ropes bear, are the Judge's to overrule: blocked for a player, a warning for a Judge.
+  if (!rigged) refusals.push({ cls: REFUSAL.permission, reason: "noRope" });
+  if (overload) refusals.push({ cls: REFUSAL.permission, reason: "overload" });
   if (stretches === null) {
     refusals.push({ cls: REFUSAL.absence, reason: "stretch" });
     unknown.push("stretchFeet");
@@ -698,15 +703,19 @@ export function timedStep(member, spent) {
 
 /**
  * The time the crossing as a whole has taken, in rounds: the slowest member's,
- * counted once. Members cross together, so their times overlap and are not
- * added. One place, so a ruling that sequences them differently changes one line.
+ * counted once, after the rig's time. Members cross together, so their times
+ * overlap and are not added; the rig is built before any of them crosses, so its
+ * time is added to theirs. One place, so a ruling that sequences them differently
+ * changes one line.
  *
  * @param {object|object[]|null} records the members' crossing records, by actor id or as a list
+ * @param {number} [rigElapsed] the rounds the rig spent (`crossing.rig.elapsed`)
  * @returns {number}
  */
-export function crossingElapsed(records) {
+export function crossingElapsed(records, rigElapsed = 0) {
   const list = Array.isArray(records) ? records : Object.values(records ?? {});
-  return list.reduce((most, record) => {
+  const rig = Number(rigElapsed);
+  return (Number.isFinite(rig) && rig > 0 ? rig : 0) + list.reduce((most, record) => {
     const n = Number(record?.elapsed);
     return Number.isFinite(n) && n > most ? n : most;
   }, 0);

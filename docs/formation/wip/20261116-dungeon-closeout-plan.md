@@ -18,28 +18,23 @@ DECISIONS and its unbuilt rows into ROADMAP.
 
 ## 1. The rope work
 
-Slices S22 and S23 build the rest of the rope half of the crossing. They share
-`crossing-logic.mjs` and `crossing.mjs` and run one after another.
+Slice S23 builds the rest of the rope half of the crossing, in
+`crossing-logic.mjs` and `crossing.mjs`.
 
 | Id | Scope | Closes | Blocked on |
 |---|---|---|---|
-| S22 | Rigging and the traverse's load; the crawl's rigger. | B5, A4, §6.8 | nothing |
 | S23 | Belaying and the rope-length fall. | B3, B12, §6.9 | nothing |
 
 The findings they close, as the audit wrote them (RR ch. 6 unless said):
 
 | Id | What | Needs first |
 |---|---|---|
-| A4 | The crawl's rigger: who secures the rope decides who may try the crawl, and a mountaineer with the kit assists the members who have none. | the rigger input of `leadInputs` |
 | B3, B12 | Belaying: the belayer's throw, the climber's weight against it, three outcomes, the cascade, the rope's length. | a recipe row |
-| B5 | Rigging: rounds to secure a rappel rope, to secure and tighten a traverse, the far-side hook, the load per rope. | a recipe row |
 
 Imports they need, in order. Names of figures only. Each lands with its
 Judge-editable override and its blank-with-citation degradation
 (`acks-printed-value`):
 
-8. `rappelSecureRounds`, `traverseSecureRounds`, `traverseTightenRounds`,
-   `traverseLoadPerRope` (RR p. 269).
 9. `belayTarget`, `belayDangerMargin` (Belaying, RR p. 270).
 
 ## 3. The crossing the rope slices build on

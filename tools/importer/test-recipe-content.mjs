@@ -38,7 +38,7 @@ import { SIZES } from "../../scripts/monsters/config.mjs";
 import { SIZE_ORDER } from "../../scripts/monsters/natural-weapons.mjs";
 import { DAMAGE_TYPES } from "../../scripts/lib/vocab.mjs";
 import { parseArmourLimits } from "../../scripts/equipment/armour-limits.mjs";
-import { SPELUNKING_COLUMNS, assembleFall, assembleJumping, assembleSpelunking, assembleSpelunkingOutcomes, assembleSqueezing, assemblePacePenalties, assemblePaceRates, assembleBash, assembleGrapple, assembleDoors, parseDie } from "../../scripts/importer/formation-binding.mjs";
+import { SPELUNKING_COLUMNS, assembleFall, assembleJumping, assembleSpelunking, assembleSpelunkingOutcomes, assembleSqueezing, assemblePacePenalties, assemblePaceRates, assembleBash, assembleGrapple, assembleRigging, assembleDoors, parseDie } from "../../scripts/importer/formation-binding.mjs";
 import * as RT from "../../scripts/magic/research-tables.mjs";
 import { resolveSaveWhen } from "../../scripts/monsters/gear-run.mjs";
 import { matchCondition as condition } from "../../scripts/monsters/organisation.mjs";
@@ -138,7 +138,7 @@ const TABLES = {
   // The jumping, fall and squeezing figures, the Spelunking grids' stretch and targets
   // and their missed-throw outcomes, and the street's two dice.
   // The door grid and the bash paragraph likewise.
-  formation: ["jumpingProse", "jumpingLandingProse", "squeezingProse", "climbPaceProse", "crawlPaceProse", "balancePaceProse", "spelunkingGrid", "spelunkingOutcomeGrid", "doorGrid", "bashProse", "grappleProse"],
+  formation: ["jumpingProse", "jumpingLandingProse", "squeezingProse", "climbPaceProse", "crawlPaceProse", "balancePaceProse", "spelunkingGrid", "spelunkingOutcomeGrid", "doorGrid", "bashProse", "grappleProse", "rappelRigProse", "crawlRigProse"],
   cityTravel: ["streetDieProse", "afterDarkProse"],
   // The cultures' name lists and appearance palettes, each read by the keys of
   // its page; a culture's name list may be in a supplement. The supplement's
@@ -1132,6 +1132,19 @@ VERIFY["formation.grappleProse"] = (out, recipe, fail) => {
   const bands = figures.grappleRangePenalties;
   if (bands !== undefined && !bands.every((b, i) => [b.min, b.max, b.penalty].every(Number.isInteger) && b.penalty > 0 && (i === 0 || b.min > bands[i - 1].max))) fail("grappleRangePenalties: not ascending whole-number rows");
   if (figures.grappleSlipBand !== undefined && !(figures.grappleSlipBand >= 1)) fail("grappleSlipBand: not a natural result");
+};
+// Rigging: each window must read through the binding's own parsers into its
+// figure, the rounds whole numbers and the load above zero. Shape only; no
+// figure is named.
+VERIFY["formation.rappelRigProse"] = (out, recipe, fail) => {
+  proseKeys(out, recipe, fail);
+  missingFigures(assembleRigging(out), ["rappelSecureRounds"], fail);
+};
+VERIFY["formation.crawlRigProse"] = (out, recipe, fail) => {
+  proseKeys(out, recipe, fail);
+  const figures = assembleRigging({}, out);
+  missingFigures(figures, ["traverseSecureRounds", "traverseTightenRounds", "traverseLoadPerRope"], fail);
+  for (const key of ["traverseSecureRounds", "traverseTightenRounds"]) if (figures[key] !== undefined && !Number.isInteger(figures[key])) fail(`${key}: not a whole number`);
 };
 // The street's two dice: each window must name a die the binding rebuilds.
 VERIFY["cityTravel.streetDieProse"] = (out, recipe, fail) => {

@@ -1,22 +1,35 @@
 /**
- * Rope work as arithmetic: no dice, no documents, no Foundry (RR p. 268, the
- * grappling hook). `crossing-rope.mjs` supplies the roll, the flag and the card;
- * this file answers what a hook's throw is penalised by, whether a seat may
- * throw it, what the throw read leaves the hook as, and when a hook that only
- * seems secure lets go.
+ * Rope work as arithmetic: no dice, no documents, no Foundry (RR pp. 268-269, the
+ * grappling hook and rigging). `crossing-rope.mjs` supplies the roll, the flag and
+ * the card; this file answers what a hook's throw is penalised by, whether a seat
+ * may throw it, what the throw read leaves the hook as, when a hook that only
+ * seems secure lets go, which step of a rig is next, what it spends and what a
+ * traverse's ropes bear.
  *
  * The crossing's `hook` is `{by, tries, state, loose?}`: `state` is `missed`
  * (the last throw did not hook) or `fast`, `loose` marking a fast hook that is
  * not (a failed throw in the slip band), and `slipped` for one that let go.
  * `loose` is the Judges' knowledge; every seat reads a loose hook as holding.
- * Every figure arrives as an argument: the distance bands and the slip band are
- * printed, so the importer reads them (`rope-figures.mjs`) and nothing here knows
- * one.
+ * The crossing's `rig` is `{by, near, far, tight, ropes, elapsed, timed}`: who
+ * secured the near end, the steps done (`far` is the crawl's hook holding), the
+ * ropes the rig used, and the rounds it spent with their working. A crawl's far
+ * hook has no loose state: the page prints none, so a natural in the slip band is
+ * a plain miss there.
+ * Every figure arrives as an argument: the distance bands, the slip band, the
+ * rounds of a step and the load of a rope are printed, so the importer reads them
+ * (`rope-figures.mjs`) and nothing here knows one.
  */
 import { REFUSAL, seatRefusals, settle } from "./crossing-logic.mjs";
+import { STONE } from "../lib/item-model.mjs";
 
-/** The obstacle a hook secures a rope on. */
+/** The obstacle whose hook secures the climb's rope, and may slip. */
 export const HOOK_KIND = "sheerClimb";
+
+/** The obstacles a grappling hook is thrown on: a sheer climb's, and the far side of a crawling traverse. */
+export const HOOK_KINDS = Object.freeze([HOOK_KIND, "crawl"]);
+
+/** The obstacles a rope is rigged for: a rappel's, and a crawling traverse's. */
+export const RIG_KINDS = Object.freeze(["rappel", "crawl"]);
 
 /** The states a Judge may set a hook to by hand; the empty one is a hook not thrown. */
 export const HOOK_KEYS = Object.freeze(["", "fast", "loose", "slipped"]);
@@ -53,7 +66,7 @@ export function grapplePenalty(feet, bands) {
  * obstacle's `length` while it is blank.
  *
  * @param {object} o
- * @param {string} o.kind the crossing's kind; only a sheer climb takes a hook
+ * @param {string} o.kind the crossing's kind; only a sheer climb and a crawling traverse take a hook
  * @param {number|string|null} [o.range] the Judge's distance to the counterweight
  * @param {number|string|null} [o.length] the obstacle's length
  * @param {number|string|null} [o.ac] the counterweight's Armor Class; 0 and below are Armor Classes
@@ -64,29 +77,33 @@ export function grapplePenalty(feet, bands) {
  * @param {string|null} [o.standing]
  * @param {{state?: string}|null} [o.member] the thrower's crossing record
  * @param {{state?: string}|null} [o.hook] the crossing's hook
+ * @param {{near?: boolean, far?: boolean}|null} [o.rig] the crossing's rig; a crawl's far hook waits on the near end and holds once `far`
  * @returns {{refusal: {cls: string, reason: string}|null, can: boolean, warn: boolean, feet: number|null, penalty: number|null,
  *   target: number|null, parts: Array<{key: string, value: number}>, unknown: string[]}}
  *   `target` is the attack throw plus the Armor Class; the penalty is a modifier on the roll, not on the target
  */
-export function hookRow({ kind, range = null, length = null, ac = null, bands = null, slipBand = null, attackThrow = null, seat = {}, standing = null, member = null, hook = null } = {}) {
+export function hookRow({ kind, range = null, length = null, ac = null, bands = null, slipBand = null, attackThrow = null, seat = {}, standing = null, member = null, hook = null, rig = null } = {}) {
   const refusals = seatRefusals({ seat, standing, state: member?.state ?? null });
   const unknown = [];
   const feet = positive(range) ?? positive(length);
   const armor = ac === null || ac === undefined || (typeof ac === "string" && ac.trim() === "") || !Number.isFinite(Number(ac)) ? null : Number(ac);
   const base = Number.isFinite(attackThrow) ? attackThrow : null;
-  if (kind !== HOOK_KIND) refusals.push({ cls: REFUSAL.seat, reason: "notHook" });
+  const crawl = kind === "crawl";
+  if (!HOOK_KINDS.includes(kind)) refusals.push({ cls: REFUSAL.seat, reason: "notHook" });
   if (!Array.isArray(bands) || !bands.length) {
     refusals.push({ cls: REFUSAL.absence, reason: "hookBands" });
     unknown.push("grappleRangePenalties");
   }
-  if (!Number.isFinite(slipBand)) {
+  // A crawl's hook has no loose state, so it asks nothing of the slip band.
+  if (!crawl && !Number.isFinite(slipBand)) {
     refusals.push({ cls: REFUSAL.absence, reason: "hookSlip" });
     unknown.push("grappleSlipBand");
   }
   if (feet === null) refusals.push({ cls: REFUSAL.seat, reason: "hookDistance" });
   if (armor === null) refusals.push({ cls: REFUSAL.seat, reason: "hookAc" });
   if (base === null) refusals.push({ cls: REFUSAL.seat, reason: "hookThrow" });
-  if (hook?.state === "fast") refusals.push({ cls: REFUSAL.seat, reason: "hookHolds" });
+  if (crawl && rig?.near !== true) refusals.push({ cls: REFUSAL.seat, reason: "rigOrder" });
+  if (crawl ? rig?.far === true : hook?.state === "fast") refusals.push({ cls: REFUSAL.seat, reason: "hookHolds" });
   const penalty = feet === null ? null : grapplePenalty(feet, bands);
   if (feet !== null && Array.isArray(bands) && bands.length && penalty === null) refusals.push({ cls: REFUSAL.seat, reason: "hookFar" });
   const { refusal, can, warn } = settle(refusals, seat?.judge);
@@ -125,13 +142,16 @@ export function hookRead({ natural, total, target, slipBand = null, exploding20s
  * @param {{tries?: number}|null} hook the hook before the throw
  * @param {string} by the thrower's actor id
  * @param {"missed"|"fast"|"loose"} read `hookRead`'s answer
+ * @param {{far?: boolean}} [o] `far`: the hook is a crawl's, which fixes no rope by itself: a hook that holds sets the rig's `far` step instead
+ * @returns {{hook: object, ropeFixed: boolean|null, far: boolean}}
  */
-export function hookStep(hook, by, read) {
+export function hookStep(hook, by, read, { far = false } = {}) {
   const tries = Math.max(0, Number(hook?.tries) || 0) + 1;
   const holds = read !== "missed";
   return {
     hook: { by, tries, state: holds ? "fast" : "missed", ...(read === "loose" ? { loose: true } : {}) },
-    ropeFixed: holds ? true : null,
+    ropeFixed: holds && !far ? true : null,
+    far: holds && far,
   };
 }
 
@@ -175,4 +195,131 @@ export function hookKey(hook) {
 export function hookPublic(hook) {
   if (hook?.state === "fast") return "holds";
   return hook?.state === "missed" || hook?.state === "slipped" ? hook.state : "none";
+}
+
+/** The ropes a rig is built with: the setup's count when it is a positive whole number, else one. */
+export function ropeCount(value) {
+  const n = typeof value === "string" && value.trim() === "" ? NaN : Number(value);
+  return Number.isInteger(n) && n > 0 ? n : 1;
+}
+
+/**
+ * The step of a rig a press does next: `secure` the near end, then (a crawl only)
+ * the far `hook` and `tighten`, then `done`. Null for an obstacle that is rigged
+ * with no steps (anything but a rappel or a crawl).
+ *
+ * @param {object} o
+ * @param {string} o.kind the crossing's kind
+ * @param {{near?: boolean, far?: boolean, tight?: boolean}|null} [o.rig]
+ * @returns {"secure"|"hook"|"tighten"|"done"|null}
+ */
+export function rigNext({ kind, rig = null } = {}) {
+  if (!RIG_KINDS.includes(kind)) return null;
+  if (rig?.near !== true) return "secure";
+  if (kind === "rappel") return "done";
+  if (rig.far !== true) return "hook";
+  return rig.tight === true ? "done" : "tighten";
+}
+
+/**
+ * What a seat may do about a rig's next step for one member: the refusals of who
+ * the seat is and where the member stands (`seatRefusals`), then of the step. A
+ * rig already done or ropes already fixed, and a step that is not the next one,
+ * refuse as `seat` with words; a step whose rounds are not imported refuses
+ * every seat as an absence and says nothing. The far hook is not a press of this
+ * row (`hookRow` answers it): `next` names it and the row refuses as out of order.
+ *
+ * @param {object} o
+ * @param {string} o.kind
+ * @param {object|null} [o.rig] the crossing's rig
+ * @param {boolean} [o.ropeFixed] the rope is fixed, by a rig or by hand
+ * @param {number|string|null} [o.ropes] the setup's rope count
+ * @param {{secure?: number|null, tighten?: number|null}} [o.figures] the rounds the steps take: a rappel's `secure` is per rope
+ * @param {string|null} [o.step] the step the press names; the next one when omitted
+ * @param {{judge?: boolean, owns?: boolean}} [o.seat]
+ * @param {string|null} [o.standing]
+ * @param {{state?: string}|null} [o.member] the member's crossing record
+ * @returns {{refusal: {cls: string, reason: string}|null, can: boolean, warn: boolean, next: string|null, step: string|null,
+ *   rounds: number|null, ropes: number, unknown: string[]}}
+ *   `rounds` is what the step spends, null for the hook and where its figure is missing
+ */
+export function rigRow({ kind, rig = null, ropeFixed = false, ropes = null, figures = {}, step = null, seat = {}, standing = null, member = null } = {}) {
+  const refusals = seatRefusals({ seat, standing, state: member?.state ?? null });
+  const unknown = [];
+  const next = rigNext({ kind, rig });
+  const count = ropeCount(ropes);
+  const asked = step ?? next;
+  if (next === null) refusals.push({ cls: REFUSAL.seat, reason: "notRig" });
+  else if (ropeFixed === true || next === "done") refusals.push({ cls: REFUSAL.seat, reason: "rigDone" });
+  else if (asked !== next || next === "hook") refusals.push({ cls: REFUSAL.seat, reason: "rigOrder" });
+  let rounds = null;
+  if (next === "secure" || next === "tighten") {
+    const figure = next === "secure" ? figures?.secure : figures?.tighten;
+    if (asked === next && (!Number.isInteger(figure) || figure < 1)) {
+      refusals.push({ cls: REFUSAL.absence, reason: "rigRounds" });
+      unknown.push(kind === "rappel" ? "rappelSecureRounds" : next === "secure" ? "traverseSecureRounds" : "traverseTightenRounds");
+    } else if (Number.isInteger(figure) && figure >= 1) rounds = kind === "rappel" ? figure * count : figure;
+  }
+  const { refusal, can, warn } = settle(refusals, seat?.judge);
+  return { refusal, can, warn, next, step: asked, rounds, ropes: count, unknown };
+}
+
+/**
+ * The rig after a step, and whether it is complete. `by` is the member who
+ * secured the near end and `ropes` the count the rig is built with; `rounds` is
+ * added to `elapsed`, with its working in `timed`, only where the clock takes the
+ * time (`billed`), so a rig built on a paused clock or in a fight spends none.
+ * A complete rig fixes the rope.
+ *
+ * @param {object} o
+ * @param {object|null} o.rig the rig before
+ * @param {string} o.kind
+ * @param {"secure"|"tighten"} o.step
+ * @param {string} o.by the member's actor id
+ * @param {number} [o.ropes] the ropes the rig is built with
+ * @param {number|null} [o.rounds] `rigRow`'s rounds for the step
+ * @param {boolean} [o.billed] whether the clock takes the time
+ * @returns {{rig: object, done: boolean}}
+ */
+export function rigStep({ rig = null, kind, step, by, ropes = 1, rounds = null, billed = false } = {}) {
+  const prior = rig && typeof rig === "object" ? rig : {};
+  const spend = billed && Number.isFinite(rounds) && rounds > 0;
+  const timed = Array.isArray(prior.timed) ? prior.timed : [];
+  const count = ropeCount(ropes);
+  const next = {
+    ...prior,
+    ...(step === "secure" ? { by, near: true } : { tight: true }),
+    ropes: count,
+    elapsed: (Number(prior.elapsed) || 0) + (spend ? rounds : 0),
+    timed: spend ? [...timed, { step, rounds, ...(kind === "rappel" ? { ropes: count } : {}) }] : timed,
+  };
+  return { rig: next, done: rigNext({ kind, rig: next }) === "done" };
+}
+
+/**
+ * The load on a crawling traverse against what its ropes bear, in stone: the
+ * members on it (a throw made, not settled) and the one about to throw, each a
+ * body and the stone carried, counted once by id. `load` is null while a figure
+ * it rests on is unknown and `limit` while the per-rope figure is (`unknown`
+ * names which); `over` only when both are known and the load is more.
+ *
+ * @param {object} o
+ * @param {Array<{id: string, body6: number|null, stone: number|null}>} [o.members] body in sixths of a stone, gear in stone
+ * @param {{id: string, body6: number|null, stone: number|null}|null} [o.thrower]
+ * @param {number|string|null} [o.ropes]
+ * @param {number|null} [o.perRope] the stone one rope bears
+ * @returns {{load: number|null, limit: number|null, over: boolean, unknown: string[]}}
+ */
+export function traverseLoad({ members = [], thrower = null, ropes = null, perRope = null } = {}) {
+  const unknown = [];
+  const seen = new Map();
+  for (const m of [...members, ...(thrower ? [thrower] : [])]) if (m && !seen.has(m.id)) seen.set(m.id, m);
+  const on = [...seen.values()];
+  if (on.some((m) => !Number.isFinite(m.body6))) unknown.push("bodyWeight");
+  if (on.some((m) => !Number.isFinite(m.stone))) unknown.push("stone");
+  const sixths = unknown.length ? null : on.reduce((sum, m) => sum + m.body6 + Math.round(m.stone * STONE), 0);
+  const limit = Number.isFinite(perRope) && perRope > 0 ? perRope * ropeCount(ropes) : null;
+  if (limit === null) unknown.push("traverseLoadPerRope");
+  const load = sixths === null ? null : sixths / STONE;
+  return { load, limit, over: load !== null && limit !== null && load > limit, unknown };
 }

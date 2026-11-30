@@ -1,6 +1,6 @@
 /* global game, foundry, document, CSS, Hooks */
 import { MODULE_ID, PANEL_FLAG, PARTY_TYPE } from "./constants.mjs";
-import { SHARED_ACTIONS, bindCampHeads, bindCampRungs, bindCrossingHook, bindCrossingLead, bindCrossingPace, bindCrossingRescuer, bindMemberDrop, onChangeForm } from "./formation-actions.mjs";
+import { SHARED_ACTIONS, bindCampHeads, bindCampRungs, bindCrossingHook, bindCrossingLead, bindCrossingRig, bindCrossingPace, bindCrossingRescuer, bindMemberDrop, onChangeForm } from "./formation-actions.mjs";
 import { treeTotals } from "../lib/group-logic.mjs";
 import { stackTip } from "./order-tips.mjs";
 import { cellBodies, getFormations, getMemberActor, isStackMember, memberHp, partyHeadcount, realMembers } from "./formation-model.mjs";
@@ -582,6 +582,7 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
       ["rescuer", () => bindCrossingRescuer(this)],
       ["pace", () => bindCrossingPace(this)],
       ["hook", () => bindCrossingHook(this)],
+      ["rig", () => bindCrossingRig(this)],
       ["lead", () => bindCrossingLead(this)],
       ["rungs", () => bindCampRungs(this)],
       ["heads", () => bindCampHeads(this)],

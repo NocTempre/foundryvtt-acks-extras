@@ -40,8 +40,8 @@ import {
 } from "./crossing.mjs";
 import { lockPlanAsJudge, parsePick, planNote, planRefusal, reasonText, resolvePlanRound, resolvePlanTurn, unlockPlan } from "./turn-plan.mjs";
 import { deploymentOf, deployVehicle, strikeVehicle } from "../vehicles/deploy.mjs";
-import { markFell, setHookState, throwHook } from "./crossing-rope.mjs";
-import { requestBringIn, requestCrossingBalance, requestCrossingHook, requestCrossingLanding, requestCrossingPace, requestCrossingRescue, requestCrossingRun, requestCrossingThrow, requestPartyAction, requestPartyForm, requestPartyPress, requestTakeOut, sayPartyFormAnswer, userOwnsMember } from "./player-requests.mjs";
+import { markFell, rigPress, setHookState, setRigger, throwHook } from "./crossing-rope.mjs";
+import { requestBringIn, requestCrossingBalance, requestCrossingHook, requestCrossingRig, requestCrossingLanding, requestCrossingPace, requestCrossingRescue, requestCrossingRun, requestCrossingThrow, requestPartyAction, requestPartyForm, requestPartyPress, requestTakeOut, sayPartyFormAnswer, userOwnsMember } from "./player-requests.mjs";
 import { spendPicks } from "../lib/picks.mjs";
 import { chooseConveyance } from "./conveyance.mjs";
 import { announce } from "./announce.mjs";
@@ -1354,6 +1354,27 @@ export const SHARED_ACTIONS = {
     this.render?.();
   },
 
+  /**
+   * The next step of the rope's rig for the member the strip's Rigged by select names: securing, a crawl's
+   * far hook (the hook's own throw) or tightening, as the button's step says. The Judge's seat does it; a
+   * player's seat hands the press to the relay. The step's rounds are billed by the press.
+   */
+  async crossingRig(_event, target) {
+    const formation = this.formation;
+    const actorId = target.closest(".acks-extras-crossing-rope")?.querySelector("[data-pick='crossing-rig-by']")?.value;
+    const step = target.dataset.step;
+    if (!formation || !actorId || !step) return;
+    if (!game.user.isGM) {
+      if (ownsActor(actorId)) await (step === "hook" ? requestCrossingHook(formation, actorId) : requestCrossingRig(formation, actorId, step));
+      this.render?.();
+      return;
+    }
+    const result = step === "hook" ? await throwHook(formation, actorId) : await rigPress(formation, actorId, { step });
+    const key = `ACKS-FORMATION.crossing.refusal.${result.refused}`;
+    if (!result.ok && game.i18n.has(key)) ui.notifications.warn(game.i18n.format(key, { name: game.actors?.get?.(actorId)?.name ?? "" }));
+    this.render?.();
+  },
+
   /** The Judge's row press that rules a member fell: the record, the held conditions and the fall reported to the Judges. */
   async crossingFell(_event, target) {
     const formation = this.formation;
@@ -1774,6 +1795,29 @@ export function bindCrossingHook(app) {
       if (!formation || !game.user.isGM) return;
       spendPicks(app.element, [select.dataset.pick]);
       await setHookState(formation, select.value, { crossingId: select.dataset.crossingId || null });
+      app.render?.();
+    });
+  }
+}
+
+/** The Rigged by select already carrying a listener, so a re-render of a part that kept its element does not stack a second. */
+const riggerBound = new WeakSet();
+
+/**
+ * Bind the Judge's Rigged by select: a change names who rigged (`setRigger`) once a rig is stored. Before
+ * that the select is the press's own staging pick and is left as it stands; once written it is spent, so
+ * the redraw shows what was stored.
+ */
+export function bindCrossingRig(app) {
+  for (const select of app.element?.querySelectorAll?.("select[data-rig-by]") ?? []) {
+    if (riggerBound.has(select)) continue;
+    riggerBound.add(select);
+    select.addEventListener("change", async () => {
+      const formation = app.formation;
+      if (!formation || !game.user.isGM) return;
+      const out = await setRigger(formation, select.value, { crossingId: select.dataset.crossingId || null });
+      if (!out.ok) return;
+      spendPicks(app.element, [select.dataset.pick]);
       app.render?.();
     });
   }

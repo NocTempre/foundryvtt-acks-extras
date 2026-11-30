@@ -122,6 +122,10 @@ export const PRODUCES = Object.freeze({
     grappleRangePenalties: "grappleProse",
     grappleCounterweightAc: "grappleProse",
     grappleSlipBand: "grappleProse",
+    rappelSecureRounds: "rappelRigProse",
+    traverseSecureRounds: "crawlRigProse",
+    traverseTightenRounds: "crawlRigProse",
+    traverseLoadPerRope: "crawlRigProse",
   },
 });
 
@@ -956,6 +960,37 @@ export function assembleGrapple(raw = {}) {
   return out;
 }
 
+/** The rounds a rigging step's words count: a positive whole number, a numeral or a number word, right before a round noun with "full" allowed between. Null when none. */
+export function parseRigRounds(window) {
+  const m = new RegExp(String.raw`(?<![\w./-])(${COUNT})\s+(?:full\s+)?rounds?(?![a-z])`).exec(firstSentence(window));
+  const n = m ? parseCount(m[1]) : null;
+  return Number.isInteger(n) && n > 0 ? n : null;
+}
+
+/** The load one rope bears, in stone: the first count of the window's first sentence, above zero; null when none. */
+export function parseRopeLoad(window) {
+  const n = firstCount(firstSentence(window));
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+/**
+ * Rigging's figures, each on its own so a window that drifted costs that figure
+ * and nothing beside it: `rappelSecureRounds` (per rope), `traverseSecureRounds`
+ * and `traverseTightenRounds` (each printed once for the traverse) and
+ * `traverseLoadPerRope` (stone).
+ */
+export function assembleRigging(rappel = {}, crawl = {}) {
+  const out = {};
+  const set = (key, value) => {
+    if (value != null) out[key] = value;
+  };
+  set("rappelSecureRounds", parseRigRounds(rappel?.secure));
+  set("traverseSecureRounds", parseRigRounds(crawl?.secure));
+  set("traverseTightenRounds", parseRigRounds(crawl?.tighten));
+  set("traverseLoadPerRope", parseRopeLoad(crawl?.load));
+  return out;
+}
+
 /**
  * What a door's notes cell says about battering it down: `{count, unit, tool}`,
  * the count of turns or rounds it takes, that unit's name (`"turn"` or
@@ -1054,6 +1089,7 @@ export function assembleFormationTables(raw = {}) {
   Object.assign(out, assemblePaceRates(raw));
   Object.assign(out, assembleBash(raw.bashProse));
   Object.assign(out, assembleGrapple(raw.grappleProse));
+  Object.assign(out, assembleRigging(raw.rappelRigProse, raw.crawlRigProse));
   const doors = assembleDoors(raw.doorGrid);
   if (doors.length) out.doors = doors;
 

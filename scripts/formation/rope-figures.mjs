@@ -1,10 +1,13 @@
 /**
- * The grappling hook's printed figures (RR p. 268), read from the `formation`
- * table the importer assembles (`grappleRangePenalties`, `grappleCounterweightAc`,
- * `grappleSlipBand`) and nowhere else: a Judge's override is free text, so each
- * reader accepts only the shape its consumer uses and answers null for the rest.
- * Nothing here knows a distance, a penalty or a natural result; a figure nobody
- * imported answers null and the throw that rests on it is refused as an absence.
+ * The rope work's printed figures, read from the `formation` table the importer
+ * assembles and nowhere else: the grappling hook's (RR p. 268:
+ * `grappleRangePenalties`, `grappleCounterweightAc`, `grappleSlipBand`) and
+ * rigging's (RR p. 269: `rappelSecureRounds`, `traverseSecureRounds`,
+ * `traverseTightenRounds`, `traverseLoadPerRope`). A Judge's override is free text,
+ * so each reader accepts only the shape its consumer uses and answers null for the
+ * rest. Nothing here knows a distance, a penalty, a count of rounds or a load; a
+ * figure nobody imported answers null and the press that rests on it is refused as
+ * an absence.
  */
 import { formationValue } from "./constants.mjs";
 
@@ -38,4 +41,26 @@ export function grappleAcHint() {
   const raw = formationValue("grappleCounterweightAc");
   const [min, max] = [whole(raw?.min), whole(raw?.max)];
   return min !== null && max !== null && max >= min ? { min, max } : null;
+}
+
+/** A positive whole number of rounds from a stored figure, or null. */
+const rounds = (key) => {
+  const n = whole(formationValue(key));
+  return n !== null && n >= 1 ? n : null;
+};
+
+/** The rounds one rope takes to secure for a rappel (RR p. 269), or null where none is imported. */
+export const rappelSecureRounds = () => rounds("rappelSecureRounds");
+
+/** The rounds the near end of a crawling traverse takes to secure, or null. */
+export const traverseSecureRounds = () => rounds("traverseSecureRounds");
+
+/** The rounds a crawling traverse takes to tighten, or null. */
+export const traverseTightenRounds = () => rounds("traverseTightenRounds");
+
+/** The stone one rope of a crawling traverse bears: a positive number, or null where none is imported. */
+export function traverseLoadPerRope() {
+  const raw = formationValue("traverseLoadPerRope");
+  const n = raw === null || raw === undefined || raw === "" ? NaN : Number(raw);
+  return Number.isFinite(n) && n > 0 ? n : null;
 }

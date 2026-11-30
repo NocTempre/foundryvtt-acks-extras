@@ -415,6 +415,8 @@ Hooks.once("init", () => {
     "climbPacePenalties", "crawlPacePenalties", "balancePacePenalties",
     // The grappling hook's distance bands, usual counterweight Armor Class and slip band (`assembleGrapple`, `rope-figures.mjs`).
     "grappleRangePenalties", "grappleCounterweightAc", "grappleSlipBand",
+    // Rigging: the rounds to secure a rappel's rope and a traverse's, to tighten it, and the load one rope bears (`assembleRigging`, `rope-figures.mjs`).
+    "rappelSecureRounds", "traverseSecureRounds", "traverseTightenRounds", "traverseLoadPerRope",
     // The speed each of those paces, and the base one, moves at (`assemblePaceRates`, `climb-pace.mjs` `paceRates`).
     "climbPaceRates", "crawlPaceRates", "balancePaceRates",
     // The doors: the grid's rows with each one's batter time and tool, and the bash paragraph's

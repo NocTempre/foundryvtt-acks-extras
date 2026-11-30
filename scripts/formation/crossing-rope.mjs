@@ -1,9 +1,10 @@
 /* global game, Roll, ui */
 /**
  * Rope work on the crossing: the grappling hook that secures a rope to a sheer
- * climb (RR p. 268), and the Judge's ruling that a member fell. The rules are
+ * climb (RR p. 268), the rig of a rappel's rope and of a crawling traverse (RR
+ * p. 269), and the Judge's ruling that a member fell. The rules are
  * `rope-logic.mjs`'s and the printed figures `rope-figures.mjs`'s; this file
- * holds the throw, the flag and the strip the party sheet draws.
+ * holds the throws, the presses, the flags and the strip the party sheet draws.
  *
  * The hook is the crossing's `hook` key, `{by, tries, state, loose?}`, written
  * only by a GM client, beside the two setup keys an owner writes, `hookRange`
@@ -15,16 +16,24 @@
  * goes to the Judges alone and nothing is said in the chat: every seat reads the
  * stored state as a chip, a loose hook as holding, and only the Judges' view
  * and card tell it loose.
+ *
+ * A rig is the crossing's `rig` key, `{by, near, far, tight, ropes, elapsed, timed}`,
+ * written only by a GM client beside the setup key `ropes` (blank is one rope). A
+ * press does the next step (`rigNext`): securing a rappel's rope (per rope) fixes the
+ * rope; a crawl secures the near end, throws the far hook (the same throw, which has
+ * no loose state there and sets `far` where it holds) and tightens, each once
+ * whatever the rope count. A step's rounds are added to the crossing's time only
+ * while the party's clock takes it, and the press bills them.
  */
 import { MODULE_ID } from "./constants.mjs";
 import { getPartyActor } from "./formation-model.mjs";
 import { carriersOf } from "./mapper-kit.mjs";
 import { OBSTACLES } from "./obstacles.mjs";
 import { SETTLED, fallFromClimb } from "./crossing-logic.mjs";
-import { HOOK_KEYS, HOOK_KIND, hookKey, hookOverride, hookPublic, hookRead, hookRow, hookStep } from "./rope-logic.mjs";
-import { grappleAcHint, grappleBands, grappleSlip } from "./rope-figures.mjs";
+import { HOOK_KEYS, HOOK_KIND, HOOK_KINDS, RIG_KINDS, hookKey, hookOverride, hookPublic, hookRead, hookRow, hookStep, rigNext, rigRow, rigStep } from "./rope-logic.mjs";
+import { grappleAcHint, grappleBands, grappleSlip, rappelSecureRounds, traverseSecureRounds, traverseTightenRounds } from "./rope-figures.mjs";
 import {
-  CROSSING_FLAG, citeFor, crossingMembers, fallWords, judgeModSetBy, readCrossing, refusalText, rowFor, spelunkingRef, standingOf, syncHeld, writeMemberPatches,
+  CROSSING_FLAG, billCrossing, citeFor, clockOpen, crawlLoadFor, crossingMembers, fallWords, judgeModSetBy, readCrossing, refusalText, rowFor, spelunkingRef, standingOf, syncHeld, writeMemberPatches,
 } from "./crossing.mjs";
 import { attackThrowRowsOf, modifiedFormula } from "../lib/patches/attack-throw.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
@@ -65,6 +74,7 @@ function rowOf(crossing, entry, seat) {
     standing: standingOf(entry.member, entry.actor),
     member: crossing.members?.[entry.member.actorId] ?? null,
     hook: crossing.hook ?? null,
+    rig: crossing.rig ?? null,
   });
 }
 
@@ -92,7 +102,7 @@ function targetTip(crossing, row) {
 export function hookPressRefusal(formation, actorId) {
   const crossing = readCrossing(formation);
   if (!crossing) return "closed";
-  if (crossing.kind !== HOOK_KIND) return "notHook";
+  if (!HOOK_KINDS.includes(crossing.kind)) return "notHook";
   const entry = crossingMembers(formation).find((e) => e.member.actorId === actorId);
   if (!entry) return "member";
   const judge = game.user.isGM;
@@ -102,14 +112,17 @@ export function hookPressRefusal(formation, actorId) {
 /**
  * Write the hook, and the rope it fixes, only while the crossing the caller
  * worked from still stands, in one update. A `null` hook unsets it; `ropeFixed`
- * null leaves the setup key as it is.
+ * null leaves the setup key as it is; `far` sets the rig's far step, which a
+ * crawl's hook that holds takes the place of `ropeFixed` by, and is written only
+ * while the near end is secured and the far end is not yet.
  * @returns {Promise<boolean>} whether the write was made
  */
-async function writeHook(formation, crossingId, { hook, ropeFixed = null }) {
+async function writeHook(formation, crossingId, { hook, ropeFixed = null, far = false }) {
   const actor = getPartyActor(formation);
   if (!actor || !game.user.isGM) return false;
   const current = readCrossing(formation);
   if (!current || current.id !== crossingId) return false;
+  if (far && (current.rig?.near !== true || current.rig?.far === true)) return false;
   const update = {};
   const stored = current.hook ?? null;
   if (hook === null) {
@@ -126,6 +139,7 @@ async function writeHook(formation, crossingId, { hook, ropeFixed = null }) {
     else if ("loose" in stored) update[crossingPath("hook.loose")] = unset();
   }
   if (ropeFixed !== null) update[crossingPath("ropeFixed")] = ropeFixed;
+  if (far) update[crossingPath("rig.far")] = true;
   await actor.update(update);
   return true;
 }
@@ -195,7 +209,8 @@ export async function throwHook(formation, actorId, { player = false, crossingId
   const crossing = readCrossing(formation);
   if (!crossing) return { ok: false, refused: "closed" };
   if (crossingId !== null && crossingId !== crossing.id) return { ok: false, refused: "stale" };
-  if (crossing.kind !== HOOK_KIND) return { ok: false, refused: "notHook" };
+  if (!HOOK_KINDS.includes(crossing.kind)) return { ok: false, refused: "notHook" };
+  const crawl = crossing.kind !== HOOK_KIND;
   const entry = crossingMembers(formation).find((e) => e.member.actorId === actorId);
   if (!entry) return { ok: false, refused: "member" };
   const row = rowOf(crossing, entry, player ? { judge: false, owns: true } : { judge: true, owns: true });
@@ -210,8 +225,9 @@ export async function throwHook(formation, actorId, { player = false, crossingId
     const made = formulaOf(rows, row.penalty);
     const roll = await new Roll(made.formula, entry.actor.getRollData?.() ?? {}).evaluate();
     const natural = roll.dice?.[0]?.results?.[0]?.result ?? roll.dice?.[0]?.total ?? roll.total;
-    const read = hookRead({ natural, total: roll.total, target: row.target, slipBand: grappleSlip(), exploding20s: explodes() });
-    if (!(await writeHook(formation, crossing.id, hookStep(crossing.hook, actorId, read)))) return { ok: false, refused: "stale" };
+    // A crawl's hook has no loose state: the page prints none, so no natural is read against a slip band there.
+    const read = hookRead({ natural, total: roll.total, target: row.target, slipBand: crawl ? null : grappleSlip(), exploding20s: explodes() });
+    if (!(await writeHook(formation, crossing.id, hookStep(crossing.hook, actorId, read, { far: crawl })))) return { ok: false, refused: "stale" };
     const message = await postToJudges({
       content: throwCard({ crossing, entry, row, roll, natural, read, made, warn: row.warn }),
       speaker: { alias: formation.name },
@@ -309,8 +325,25 @@ function chipOf(hook) {
  * @param {{canSetup: boolean}} o whether this seat owns the party actor
  */
 export function hookView(crossing, entries, { canSetup }) {
-  if (crossing.kind !== HOOK_KIND) return null;
+  if (!HOOK_KINDS.includes(crossing.kind)) return null;
   const judge = game.user.isGM;
+  // A crawl's far hook is pressed by the rig's one press, so only its fields and the chip every seat reads are drawn here.
+  if (crossing.kind !== HOOK_KIND) {
+    return {
+      canSetup,
+      range: crossing.hookRange ?? "",
+      ac: crossing.hookAc ?? "",
+      acHint: grappleAcHint() ? loc("crossing.hook.acHint", grappleAcHint()) : "",
+      rangeTip: hookCite(),
+      acTip: [loc("crossing.hook.acBy", { by: judgeModSetBy(crossing.hookAcBy) }), hookCite()].join(" · "),
+      by: null,
+      canThrow: false,
+      said: "",
+      chip: chipOf(crossing.hook ?? null),
+      loose: null,
+      state: null,
+    };
+  }
   const hook = crossing.hook ?? null;
   const seated = entries
     .map((entry) => ({ entry, seat: { judge, owns: judge || (entry.actor.testUserPermission?.(game.user, "OWNER") ?? false) } }))
@@ -349,4 +382,205 @@ export function hookView(crossing, entries, { canSetup }) {
       ? { tip: hookCite(), options: HOOK_KEYS.map((value) => ({ value, label: loc(`crossing.hook.key.${value || "none"}`), selected: hookKey(hook) === value })) }
       : null,
   };
+}
+
+/* -------------------------------------------- */
+/*  Rigging                                     */
+/* -------------------------------------------- */
+
+/** The rounds the rig's steps take, from what the importer read: a rappel's `secure` is per rope. */
+const rigFigures = (kind) => (kind === "rappel"
+  ? { secure: rappelSecureRounds(), tighten: null }
+  : { secure: traverseSecureRounds(), tighten: traverseTightenRounds() });
+
+/** One member's rig row for a seat, from the crossing as stored. */
+function rigRowOf(crossing, entry, seat, step = null) {
+  return rigRow({
+    kind: crossing.kind,
+    rig: crossing.rig ?? null,
+    ropeFixed: !!crossing.ropeFixed,
+    ropes: crossing.ropes,
+    figures: rigFigures(crossing.kind),
+    step,
+    seat,
+    standing: standingOf(entry.member, entry.actor),
+    member: crossing.members?.[entry.member.actorId] ?? null,
+  });
+}
+
+/** The page every rig figure names where none was imported. */
+const rigCite = () => citeFor("rappelSecureRounds") ?? citeFor("traverseSecureRounds") ?? spelunkingRef();
+
+/**
+ * Whether this client's seat may press a rig step for a member now, and why not:
+ * the refusal `rigPress` would give, read for the seat; the far hook is the hook's
+ * press (`hookPressRefusal`).
+ * @returns {string|null} a refusal reason, `absence` for a figure never imported, or null
+ */
+export function rigPressRefusal(formation, actorId, step) {
+  const crossing = readCrossing(formation);
+  if (!crossing) return "closed";
+  if (!RIG_KINDS.includes(crossing.kind)) return "notRig";
+  const entry = crossingMembers(formation).find((e) => e.member.actorId === actorId);
+  if (!entry) return "member";
+  const judge = game.user.isGM;
+  return refusedOf(rigRowOf(crossing, entry, { judge, owns: judge || (entry.actor.testUserPermission?.(game.user, "OWNER") ?? false) }, step));
+}
+
+/**
+ * Write one rig step only while the crossing the caller worked from still stands
+ * and the step is still the next one on a fresh read, in one update: the rig as
+ * `rigStep` made it, and the rope fixed where it is complete. A rig not yet
+ * stored is written whole, so nothing is set beneath a parent that is not there.
+ * @returns {Promise<boolean>} whether the write was made
+ */
+async function writeRig(formation, crossingId, { rig, step, ropeFixed }) {
+  const actor = getPartyActor(formation);
+  if (!actor || !game.user.isGM) return false;
+  const current = readCrossing(formation);
+  if (!current || current.id !== crossingId || rigNext({ kind: current.kind, rig: current.rig }) !== step) return false;
+  const update = {};
+  if (!current.rig) update[crossingPath("rig")] = rig;
+  else {
+    for (const key of ["by", "near", "tight", "ropes", "elapsed", "timed"]) if (rig[key] !== undefined) update[crossingPath(`rig.${key}`)] = rig[key];
+  }
+  if (ropeFixed) update[crossingPath("ropeFixed")] = true;
+  await actor.update(update);
+  return true;
+}
+
+/**
+ * Press the next step of a rappel's or a crawl's rig for one member, from a GM
+ * client: the Judge's own press or the executing client of a relayed one. The
+ * step's rounds are the printed count (a rappel's times the ropes), added to the
+ * crossing's time and billed only while the clock takes them; a complete rig fixes
+ * the rope. The crawl's far hook is `throwHook`'s, not this press's.
+ *
+ * @param {object} formation
+ * @param {string} actorId the member who rigs
+ * @param {object} [o]
+ * @param {"secure"|"tighten"|null} [o.step] the step asked for; the next when null
+ * @param {boolean} [o.player] read the row for a player's seat, which blocks where a Judge is warned
+ * @param {string|null} [o.crossingId] the crossing the requester saw; null skips the check
+ * @returns {Promise<{ok: boolean, refused?: string, step?: string}>}
+ *   `refused` is `notGM`, `closed`, `stale`, `notRig`, `member`, `busy`, `absence` or the row's reason
+ */
+export async function rigPress(formation, actorId, { step = null, player = false, crossingId = null } = {}) {
+  if (!game.user.isGM) return { ok: false, refused: "notGM" };
+  const crossing = readCrossing(formation);
+  if (!crossing) return { ok: false, refused: "closed" };
+  if (crossingId !== null && crossingId !== crossing.id) return { ok: false, refused: "stale" };
+  if (!RIG_KINDS.includes(crossing.kind)) return { ok: false, refused: "notRig" };
+  const entry = crossingMembers(formation).find((e) => e.member.actorId === actorId);
+  if (!entry) return { ok: false, refused: "member" };
+  const row = rigRowOf(crossing, entry, player ? { judge: false, owns: true } : { judge: true, owns: true }, step);
+  const refused = refusedOf(row);
+  if (refused) return { ok: false, refused };
+  const key = `${crossing.id}:rig`;
+  if (flying.has(key)) return { ok: false, refused: "busy" };
+  flying.add(key);
+  try {
+    if (row.warn) ui.notifications.warn(refusalText(row.refusal, entry.actor) || loc("crossing.card.overRefusalBare"));
+    const billed = clockOpen(formation.id, formation);
+    const made = rigStep({ rig: crossing.rig, kind: crossing.kind, step: row.next, by: actorId, ropes: row.ropes, rounds: row.rounds, billed });
+    if (!(await writeRig(formation, crossing.id, { rig: made.rig, step: row.next, ropeFixed: made.done }))) return { ok: false, refused: "stale" };
+    if (billed) await billCrossing(formation.id, crossing.id);
+    return { ok: true, step: row.next };
+  } finally {
+    flying.delete(key);
+  }
+}
+
+/**
+ * The Judge's override of who rigged: the rig's `by` becomes a member of the party,
+ * which the crawl's assistance reads. A GM client's work; nothing is written while
+ * no rig is stored, where the pick is still the press's own.
+ * @returns {Promise<{ok: boolean, refused?: string}>} `refused` is `notGM`, `closed`, `stale`, `notRig`, `member` or `none`
+ */
+export async function setRigger(formation, actorId, { crossingId = null } = {}) {
+  if (!game.user.isGM) return { ok: false, refused: "notGM" };
+  const crossing = readCrossing(formation);
+  if (!crossing) return { ok: false, refused: "closed" };
+  if (crossingId !== null && crossingId !== crossing.id) return { ok: false, refused: "stale" };
+  if (!RIG_KINDS.includes(crossing.kind)) return { ok: false, refused: "notRig" };
+  if (!crossing.rig) return { ok: false, refused: "none" };
+  if (!crossingMembers(formation).some((e) => e.member.actorId === actorId)) return { ok: false, refused: "member" };
+  await getPartyActor(formation).update({ [crossingPath("rig.by")]: actorId });
+  return { ok: true };
+}
+
+/** The load chip of a crawl: the load against what the ropes bear, a figure nobody imported or could read blank. */
+function loadChip(formation, crossing) {
+  const rope = crawlLoadFor(formation, crossing);
+  const figure = (n) => (n === null ? loc("crossing.rig.blank") : String(Math.round(n * 10) / 10));
+  return {
+    text: loc("crossing.rig.load", { load: figure(rope.load), limit: figure(rope.limit) }),
+    tip: [loc("crossing.rig.loadTip"), citeFor("traverseLoadPerRope") ?? spelunkingRef()].join(" · "),
+  };
+}
+
+/**
+ * The rig half of the Rope strip, or null off a rappel and a crawl: the Ropes
+ * field (an owner's to write, a read-only chip for any other seat), the Rigged by
+ * select of the members this seat may press for, the one press of the next step
+ * (Secure, then for a crawl Throw hook and Tighten), the Rigged chip once the rope
+ * is fixed and, for a crawl, the load against what the ropes bear. A press that
+ * cannot succeed is said where the seat reads it; a figure nobody imported leaves
+ * the press out and the page alone in the tooltip.
+ */
+function rigView(formation, crossing, entries, { canSetup }) {
+  if (!RIG_KINDS.includes(crossing.kind)) return null;
+  const judge = game.user.isGM;
+  const crawl = crossing.kind !== "rappel";
+  const next = rigNext({ kind: crossing.kind, rig: crossing.rig ?? null });
+  const rigged = !!crossing.ropeFixed || next === "done";
+  const seated = entries
+    .map((entry) => ({ entry, seat: { judge, owns: judge || (entry.actor.testUserPermission?.(game.user, "OWNER") ?? false) } }))
+    .filter(({ seat }) => seat.owns)
+    .map(({ entry, seat }) => ({
+      entry,
+      row: next === "hook" ? rowOf(crossing, entry, seat) : rigRowOf(crossing, entry, seat),
+    }));
+  const open = seated.filter(({ row }) => row.can);
+  const chosen = seated.find(({ entry }) => entry.member.actorId === crossing.rig?.by) ?? open[0] ?? seated[0] ?? null;
+  const press = rigged || !chosen ? null : chosen.row;
+  const blocked = !rigged && press && !press.can && press.refusal?.cls !== "absence" ? press : null;
+  return {
+    canSetup,
+    ropes: crossing.ropes ?? "",
+    ropesTip: rigCite(),
+    by: {
+      options: seated.map(({ entry, row }) => {
+        const reason = rigged || row.can ? "" : refusalText(row.refusal, entry.actor);
+        return {
+          value: entry.member.actorId,
+          label: reason ? loc("crossing.hook.byBlocked", { name: entry.actor.name, reason }) : entry.actor.name,
+          selected: entry.member.actorId === chosen?.entry.member.actorId,
+          disabled: !rigged && !row.can,
+        };
+      }),
+      tip: crossing.rig?.by ? loc("crossing.rig.rigger", { name: game.actors?.get?.(crossing.rig.by)?.name ?? "" }) : rigCite(),
+    },
+    rigged: rigged ? { label: loc("crossing.rig.rigged"), tip: rigCite() } : null,
+    button: !rigged && next && next !== "done" && press?.can
+      ? {
+        step: next,
+        label: loc(press.warn ? `crossing.rig.button.${next}Anyway` : `crossing.rig.button.${next}`),
+        tip: [loc("crossing.rig.stepTip"), rigCite()].join(" · "),
+      }
+      : null,
+    said: blocked ? refusalText(blocked.refusal, chosen.entry.actor) : "",
+    load: crawl ? loadChip(formation, crossing) : null,
+  };
+}
+
+/**
+ * The Rope strip the party sheet draws under the setup, or null off a sheer
+ * climb, a rappel and a crawl: `hook` (`hookView`) and `rig` (`rigView`), each null
+ * where its kind has none.
+ */
+export function ropeView(formation, crossing, entries, { canSetup }) {
+  const hook = hookView(crossing, entries, { canSetup });
+  const rig = rigView(formation, crossing, entries, { canSetup });
+  return hook || rig ? { hook, rig } : null;
 }
