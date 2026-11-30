@@ -53,8 +53,6 @@ export const FILES = {
  */
 export const COMMUNITY_FILES = {
   cat: `${LIB_COMMUNITY}\\The OSR Catgirl_ Nine Lives of Adventure\\The_OSR_Catgirl.pdf`,
-  // The class-conversion guide: a community document that sits with the ACKS II books.
-  aonc: `${LIB}\\Annals of the North - ACKS II Class Conversions.pdf`,
 };
 
 /**

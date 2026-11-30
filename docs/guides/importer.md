@@ -386,6 +386,8 @@ grants are read from the page, as are a class's weapons, armour and fighting
 styles where the page states them in a sentence; what the page does not print
 stays blank. The AXIOMS Wizard prints no save or attack table and advances as a
 mage does. A figure read from the AXIOMS Compendium is cited **AXC p. N**.
+To convert an ACKS I class to ACKS II, see Arbrethil's
+[ACKS II Class Conversions](https://arbrethil.substack.com/p/acks-ii-class-conversions).
 
 ![](../releases/v11.8.0/importer-open-shelf.png)
 

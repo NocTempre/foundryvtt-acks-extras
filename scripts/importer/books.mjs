@@ -259,18 +259,6 @@ export const REGISTRY = {
     titleRe: /Heroic\s*Fantasy\s*Handbook/i,
     printedOffset: 0,
   },
-  // A community document that converts published ACKS I classes to ACKS II: a
-  // browser print of a web page, so it carries no credits page, no copyright
-  // year and no metadata title. The count names it; the pattern matches the
-  // stock filename and takes no other "Annals of the North" guide. The
-  // converted classes are read from it by flow, so a PDF page is not a folio.
-  aonc: {
-    label: "Annals of the North: ACKS II Class Conversions",
-    short: "AONC",
-    pages: 26,
-    titleRe: /Class\s*Conversions/i,
-    printedOffset: 0,
-  },
 };
 
 /**

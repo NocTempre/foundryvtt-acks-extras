@@ -3817,3 +3817,9 @@ Rejected: a register row that lists each class's `{token, group, grant}` terms. 
 - *Renamed.* The extraction sense of "recipe" in code, comments, guides and the one window string that used it; `docs/importer/RECIPES.md` is `PIPELINE.md`; the code folder `scripts/importer/cookbook/` is `importing/`, so "cookbook" is left to the compiled data.
 - *Kept.* Anything a world stores or the public api names (`flags` cookbook keys, the adventure stamp's `recipe` key, the `dynamicRecipes` setting, `effectsFrom: "recipe"`, `acksExtras.importer.RECIPES`), the monsters' recipe, the live-test recipe, and the wording of dated entries, archives and the changelog.
 - *Counter (moderate):* 279 files change at once, and a topic in flight meets it at its next sync. *Answer:* the word is ambiguous wherever it stands, and the rename is mechanical.
+
+## 2026-11-30 — The class-conversion guide is a link, not a book
+
+**Ruled.** The owner: "Arbrethil's guide can be connected. - this is an online blog. Link to the website will suffice". The guide is no registry book: it is not listed, recognised, connected or read. The importer guide links the page (`docs/guides/importer.md`, "ACKS I classes"). Example: Manage imports → Books lists the Player's Companion and the Heroic Fantasy Handbook under "Not connected" and no conversion guide.
+
+**Cost.** The conversions planned for a later release read the guide as a book; they are designed again without it as a source.
