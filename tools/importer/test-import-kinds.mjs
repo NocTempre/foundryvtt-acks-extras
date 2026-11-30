@@ -275,6 +275,7 @@ const served = {
       "ax1.grid1": { kind: "kind.strengthGrid", name: "Grid", pages: [8], strength: { columns: { a: 1 } } },
       "ax1.mgrid": { kind: "kind.marketGrid", name: "Market grid", pages: [9] },
       "ax1.mrec": { kind: "kind.marketRecord", name: "Market record", pages: [10] },
+      "ax1.dom1": { kind: "kind.domainRecord", name: "Domain", pages: [13] },
       "ax1.rt1": { kind: "kind.rolltable", name: "Roll table", pages: [11] },
       "ax1.item1": { kind: "kind.adventureItem", name: "Item", pages: [12] },
     },
@@ -407,6 +408,7 @@ const OWNED = [
   ["ax1.grid1", "Organisations"],
   ["ax1.mgrid", "Markets"],
   ["ax1.mrec", "Markets"],
+  ["ax1.dom1", "Domains"],
   ["ax1.rt1", "RollTables"],
   ["ax1.item1", "BookItems"],
   ["ax1.map1", "Scenes"],
@@ -499,7 +501,7 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
   const start = source.indexOf("async function runAdventureBookSteps");
   const body = source.slice(start, source.indexOf("/** A document type's name in the user's language", start));
   const steps = [...body.matchAll(/run\("(step\w+)"/g)].map((m) => m[1]);
-  check("the adventure book run reports ten steps", steps.length === 10);
+  check("the adventure book run reports eleven steps", steps.length === 11);
   const declared = IMPORT_KINDS.flatMap((k) => k.bookSteps ?? []);
   same("every step the adventure book run reports is one kind's, and no kind names another", [...declared].sort(), [...steps].sort());
   const calledByRun = new Set([...body.matchAll(/\ba\.(\w+)\(/g)].map((m) => m[1]));
@@ -546,7 +548,7 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
   check("the book art follows the magic items and precedes the maps",
     chain.indexOf("stepBookArt") === chain.indexOf("stepMagicItems") + 1 && chain.indexOf("stepScenes") === chain.indexOf("stepBookArt") + 1);
   check("the book art step calls the book art run alone", recorded.stepBookArt.join() === "cookbookImportBookArt");
-  check("the chain has twenty-three steps", chain.length === 23);
+  check("the chain has twenty-four steps", chain.length === 24);
   check("run alone, the apply step reads and applies in one call", recorded.stepTablesApply.join() === "cookbookImportTables");
 }
 
@@ -797,7 +799,7 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
     "and it makes the run of every step kind its book has rows of",
     [...new Set(names(walked))].sort(),
     [
-      "cookbookImportAdventureItems", "cookbookImportAdventures", "cookbookImportFactions", "cookbookImportJournals", "cookbookImportLinks",
+      "cookbookImportAdventureItems", "cookbookImportAdventures", "cookbookImportDomains", "cookbookImportFactions", "cookbookImportJournals", "cookbookImportLinks",
       "cookbookImportMarketProfiles", "cookbookImportPoiPlaces", "cookbookImportRollTables", "cookbookImportScenes",
     ],
   );
@@ -1657,7 +1659,7 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
 
   // What no kind owns: a constant and a class's metadata own no document.
   const unownedKinds = () => [...new Set(owned().filter((c) => c.owners.length === 0).map((c) => c.kind))].sort();
-  same("the shipped rows nothing owns are the two document-less kinds, and the domain record until its step owns it", unownedKinds(), ["kind.classMeta", "kind.constant", "kind.domainRecord"]);
+  same("the shipped rows nothing owns are the two document-less kinds", unownedKinds(), ["kind.classMeta", "kind.constant"]);
 
   // Every row a kind names is owned by that kind alone, and the entry sources' rows are the picker's.
   const strays = [];

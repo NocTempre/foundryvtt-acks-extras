@@ -124,6 +124,8 @@ export const GM_STEPS = [
   // Market profiles land on the places above, and translate goods through
   // the merchandise catalogue the goods step built.
   ["stepMarkets", (api) => api.cookbookImportMarketProfiles()],
+  // A domain record stands on the place its market built, and on the person that rules it.
+  ["stepDomains", (api) => api.cookbookImportDomains()],
   ["stepRollTables", (api) => api.cookbookImportRollTables()],
   // An item a book introduces stands on nothing above it.
   ["stepAdventureItems", (api) => api.cookbookImportAdventureItems()],

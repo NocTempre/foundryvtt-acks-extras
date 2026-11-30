@@ -17,6 +17,7 @@ import {
   linkBoxOnFirstStorey, linkEndKey, linkRect, linkRegionData, compassOf, spanOf, linkQuestion,
 } from "../scene-binding.mjs";
 import { FACTION_TYPE } from "../../factions/constants.mjs";
+import { DOMAIN_TYPE } from "../../domains/constants.mjs";
 import { LOCATION_TYPE } from "../../location/constants.mjs";
 import { DISTRICT_TYPE } from "../../formation/district-find.mjs";
 import { sceneIncidents, writeSceneIncidents, hexProbe, sceneTravelSystem, writeSceneSetup } from "../../battlemap/scene-setup.mjs";
@@ -1674,8 +1675,9 @@ async function bookAdventureSource(bookId, prior = new Map(), refused = [], trac
 
   const places = actors.filter((a) => a.type === LOCATION_TYPE).length;
   const factions = actors.filter((a) => a.type === FACTION_TYPE).length;
+  const domains = actors.filter((a) => a.type === DOMAIN_TYPE).length;
   const contents = {
-    scenes: scenes.length, places, factions, actors: actors.length - places - factions,
+    scenes: scenes.length, places, factions, domains, actors: actors.length - places - factions - domains,
     tables: tables.length, journals: journal.length, items: items.length,
   };
   const say = (key, extra = {}) => game.i18n.format(`${LANG_PREFIX}.adventure.${key}`, { book: label, ...extra });

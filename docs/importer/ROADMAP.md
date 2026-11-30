@@ -688,9 +688,6 @@ skips by a row on another page (`axAssistSkips` honours a skip's own
   fort's p19 plan 13 against 12.
 - **Walls on AX3's plans.** The building plans have no tracer run yet. The
   city map's streets and gates stay shelved.
-- **AX1's domain record (p.28)** waits for the domain sheet. When the sheet
-  exists, the record's market fields could ride the market-record path: the
-  fort is the second market of AX1's demand grid.
 - **Occupants deployed as tokens.** A room's roster carries count and
   per-instance hit points as notes. A structured hit-point field, or members
   as a group actor's deltas (`docs/lib/GROUPS.md`), waits for something that

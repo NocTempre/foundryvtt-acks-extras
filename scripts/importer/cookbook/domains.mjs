@@ -1,0 +1,201 @@
+/**
+ * Cookbook runtime: a gazetteer's domain records, as domain actors.
+ *
+ * `cookbookImportDomains` reads every domain row of the open books once and
+ * makes one `acks-extras.domain` actor for each, a liege before its vassals,
+ * holding the place its market stands on (`marketPlaceId`) in `holdings[0]`.
+ * A held domain is topped up and never rewritten, except under a repair, which
+ * writes the build over it a figure at a time (`keptEdits`). The links between
+ * a liege and its vassals are reconciled in one pass once every domain exists
+ * (`reconcileLinks`). `domain-record-binding.mjs` holds the reading and the
+ * decisions; this file reads the world and writes it.
+ * See docs/importer/DECISIONS.md, "A domain record is a register row read into a domain actor".
+ */
+import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
+import { entryText } from "../prose.mjs";
+import { printedNameOf } from "../printed-name.mjs";
+import { placeName } from "../market-profile-binding.mjs";
+import { executeEntry } from "../executor.mjs";
+import { progressBar } from "../progress.mjs";
+import {
+  isDomainRow, domainPlan, liegesFirst, readDomain, domainRecordData, promotedFrom, vassalRowOf, linkVerdict, seededRowId,
+} from "../domain-record-binding.mjs";
+import { holdsIn } from "../../domains/domain-logic.mjs";
+import { lineOf, data, ctx, bookLabel } from "./state.mjs";
+import {
+  isRewriting, keepsJudgeFigure, keepsJudgeProse, claimActorImport, importedActor, createDoc, ensureFolderPath,
+} from "./target.mjs";
+import { marketPlaceId } from "./adventure-places.mjs";
+
+/** The domains feature's own labels, the words a row's note names a column by. */
+const domainLabel = (key) => game.i18n.localize(`ACKS-DOMAINS.${key}`);
+
+/**
+ * Under a repair that carries a decision, the build with each figure a Judge
+ * changed since the import left out of it, so the write that follows puts back
+ * only what the page still says (`keepsJudgeFigure`, `keepsJudgeProse` list
+ * what is kept). Outside one, or on a forced repair, the build is returned as it was.
+ * @param {Actor} held the domain the repair writes over
+ * @param {object} built `domainRecordData`'s answer
+ * @param {string} cite the row's page reference, which a listed edit names
+ */
+function keptEdits(held, built, cite) {
+  const stored = held.toObject().system ?? {};
+  const system = { ...built.system };
+  for (const key of Object.keys(system)) {
+    const kept = key === "gmNotes"
+      ? keepsJudgeProse(held, "system.gmNotes", stored.gmNotes ?? "", system.gmNotes, cite)
+      : keepsJudgeFigure(held, `system.${key}`, stored[key], system[key], cite);
+    if (kept) delete system[key];
+  }
+  return { ...built, system };
+}
+
+/**
+ * Domain records as DOMAIN actors. Presence is asked by cookbook id before the
+ * page is read for the actor, so a re-run tops up only what is absent: the
+ * ruler's person and the market's place where the row holds none. A row whose
+ * heading no longer matches its page is refused. A narrowed run over a book
+ * with no domain row returns its counts and says nothing.
+ * @param {{books?: string[]|null}} [opts] `books` scopes the run to those book ids
+ * @returns {Promise<{made: number, rewritten: number, already: number, parented: number, restored: number,
+ *   retired: number, kept: number, waiting: number, refused: number}|null>}
+ */
+export async function cookbookImportDomains({ books = null } = {}) {
+  if (!game.user.isGM) return null;
+  const counts = { made: 0, rewritten: 0, already: 0, parented: 0, restored: 0, retired: 0, kept: 0, waiting: 0, refused: 0 };
+  const todo = [];
+  for (const bookId of [...data.books.keys()].filter((b) => ctx.sessionDocs.has(b) && (!books || books.includes(b)))) {
+    const entries = data.books.get(bookId).entries;
+    const rows = Object.entries(entries).filter(([, e]) => isDomainRow(e)).map(([id, e]) => ({ id, e, plan: domainPlan(e) }));
+    if (rows.length) todo.push({ bookId, entries, rows });
+  }
+  if (!todo.length) return counts;
+  const bar = progressBar(game.i18n.localize(`${LANG_PREFIX}.ui.progressDomains`), todo.reduce((n, b) => n + b.rows.length, 0));
+  try {
+    for (const book of todo) await importBook(book, counts, bar);
+  } finally {
+    bar.finish();
+  }
+  return counts;
+}
+
+/** One book's domain rows: read, made liege first, then the links between them reconciled. */
+async function importBook({ bookId, entries, rows }, counts, bar) {
+  const cb = data.books.get(bookId);
+  const reads = new Map();
+  for (const { id, e } of rows) {
+    const node = await executeEntry(ctx.sessionDocs.get(bookId).doc, cb, data.registers, id).catch(() => null);
+    // The hash proves the box still holds the heading this row was cut for.
+    if (!node?.ok) {
+      counts.refused++;
+      continue;
+    }
+    const read = readDomain(node, { label: domainLabel });
+    for (const line of read.warnings) console.warn(`${MODULE_ID} | ${id}: ${line}`);
+    if (read.unknown.length) console.warn(`${MODULE_ID} | ${id}: lines no field takes: ${read.unknown.join(", ")}`);
+    reads.set(id, { node, read, e });
+  }
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  const { order, liegeOf } = liegesFirst(rows);
+  const docs = new Map();
+  let folder;
+  const folderId = async () => (folder ??= (await ensureFolderPath("Actor", [bookLabel(bookId), "Domains"], lineOf(bookId)))?.id ?? null);
+  const held = (id) => docs.get(id) ?? importedActor(id, { copies: false });
+
+  for (const id of order) {
+    const { plan, e } = byId.get(id);
+    bar.step(e.name);
+    const got = reads.get(id);
+    if (!got) continue;
+    const { node, read } = got;
+    const above = liegeOf.get(id);
+    const place = plan.market ? await importedActor(marketPlaceId(bookId, plan.market, entries), { copies: false }) : null;
+    const ruler = plan.ruler ? await importedActor(plan.ruler, { copies: false }) : null;
+    const rewriting = isRewriting(id);
+    const existing = await importedActor(id, { copies: false });
+    if (existing && !rewriting) {
+      counts.already++;
+      await topUp(existing, id, { place, ruler });
+      docs.set(id, existing);
+      continue;
+    }
+    // A vassal with a domain of its own is left off its liege's rows, and takes from that row what only it printed.
+    const linked = new Set(plan.vassals.filter((v) => reads.has(v.id)).map((v) => v.key));
+    const taken = above && reads.has(above.id) ? promotedFrom(above.id, above.key, reads.get(above.id).read, domainLabel) : null;
+    const liege = above ? await held(above.id) : null;
+    let built = domainRecordData({
+      entryId: id, book: bookId, bookLabel: bookLabel(bookId), name: placeName(printedNameOf(node, e.name)), placeLabel: placeName(printedNameOf(node, "")),
+      read, gmNotes: entryText(node, id, e.cite), place, rulerUuid: ruler?.uuid ?? "",
+      // A repair never writes the link: the reconcile owns it.
+      parentUuid: rewriting ? "" : liege?.uuid ?? "", folderId: existing ? null : await folderId(), linked, taken,
+    });
+    if (existing) built = keptEdits(existing, built, e.cite ?? "");
+    const doc = await claimActorImport(id, () => createDoc(Actor, built));
+    if (!doc) {
+      counts.refused++;
+      continue;
+    }
+    counts[rewriting ? "rewritten" : "made"]++;
+    if (!place && plan.market) counts.waiting++;
+    docs.set(id, doc);
+  }
+  await reconcileLinks({ rows, reads, docs, held, counts });
+}
+
+/** What a held domain is owed and lacks: the ruler's person, and the market's place on its unplaced settlement row. */
+async function topUp(doc, id, { place, ruler }) {
+  const stored = doc.toObject().system ?? {};
+  const patch = {};
+  if (ruler && !stored.rulerUuid) patch["system.rulerUuid"] = ruler.uuid;
+  if (place && !holdsIn(stored, place.uuid)) {
+    const seeded = seededRowId(id, "holdings", "settlement");
+    const holdings = (stored.holdings ?? []).map((h) => ({ ...h }));
+    const row = holdings.find((h) => h.id === seeded && h.role === "settlement" && !h.uuid);
+    if (row) {
+      row.uuid = place.uuid;
+      patch["system.holdings"] = holdings;
+    }
+  }
+  if (Object.keys(patch).length) await doc.update(patch);
+}
+
+/**
+ * The liege and vassal links of one book, in one pass once every domain
+ * exists. A vassal with an actor is parented to its liege where it holds no
+ * liege, and the liege's seeded row for it goes if it is still as the page
+ * builds it; a vassal with no actor has its row put back. A row a Judge
+ * changed is left beside the actor and reported (`linkVerdict`).
+ */
+async function reconcileLinks({ rows, reads, docs, held, counts }) {
+  for (const { id, plan } of rows) {
+    if (!plan.vassals.length) continue;
+    const liege = await held(id);
+    if (!liege) continue;
+    const have = (liege.toObject().system?.vassalRows ?? []).map((r) => ({ ...r }));
+    let list = have;
+    for (const { key, id: vassalId } of plan.vassals) {
+      const vassal = await held(vassalId);
+      if (vassal && !vassal.system?.parentUuid) {
+        await vassal.update({ "system.parentUuid": liege.uuid });
+        counts.parented++;
+      }
+      const seeded = seededRowId(id, "vassalRows", key);
+      const built = reads.has(id) ? vassalRowOf(id, key, reads.get(id).read) : null;
+      const verdict = linkVerdict({
+        stored: list.find((r) => r.id === seeded), built, vassalPresent: !!vassal, vassalLiege: vassal?.system?.parentUuid ?? "", liegeUuid: liege.uuid,
+      });
+      if (verdict === "restore") {
+        list = [...list, built];
+        counts.restored++;
+      } else if (verdict === "retire") {
+        list = list.filter((r) => r.id !== seeded);
+        counts.retired++;
+      } else if (verdict === "warn") {
+        console.warn(`${MODULE_ID} | ${id}: the row for ${vassalId} was changed since the import and stays beside its domain`);
+        counts.kept++;
+      }
+    }
+    if (list !== have) await liege.update({ "system.vassalRows": list });
+  }
+}

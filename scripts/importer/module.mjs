@@ -69,7 +69,7 @@ import {
   importEquipment, importAllEquipment, cookbookEquipmentIds,
   importWeapons, importArmor,
   importClasses, cookbookUpdateClasses, importTemplatePackages, importTraps, importSpells, importVariations, importVehicles, importMerchandise,
-  cookbookImportJournals, cookbookImportPoiPlaces, cookbookImportMarketProfiles, cookbookImportFactions, cookbookImportRollTables, cookbookImportScenes, cookbookAudit, lastAudit, cookbookReimportShelf, reimportableShelves, cookbookReimportBook, reimportableBooks, cookbookReimportEntries,
+  cookbookImportJournals, cookbookImportPoiPlaces, cookbookImportMarketProfiles, cookbookImportFactions, cookbookImportDomains, cookbookImportRollTables, cookbookImportScenes, cookbookAudit, lastAudit, cookbookReimportShelf, reimportableShelves, cookbookReimportBook, reimportableBooks, cookbookReimportEntries,
   cookbookImportAdventures, bookCensus, adventureShelf, placeMap, takeOutMaps, restoreMissing, clearUnused, cookbookReimportAdventure, adventureBooks, rebuildOptions, runRebuildPick,
   cookbookImportAdventureItems, cookbookImportBookArt, cookbookImportMagicItems, cookbookItemsProvider, cookbookImportLinks, cookbookReimportEverything,
 } from "./cookbook.mjs";
@@ -1972,7 +1972,7 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
   const adventureLine = (id) => {
     const held = census.get(id);
     if (!held) return "";
-    const said = held.adventure?.contents ? L("booksAdventure", held.adventure.contents) : L(held.adventure ? "booksAdventureHeld" : "booksAdventureNone");
+    const said = held.adventure?.contents ? L("booksAdventure", { domains: 0, ...held.adventure.contents }) : L(held.adventure ? "booksAdventureHeld" : "booksAdventureNone");
     return `<p class="notes" data-adventure="${esc(id)}">${said}</p>`;
   };
   const row = (id, book) => {
@@ -3147,7 +3147,7 @@ Hooks.once("ready", async () => {
     /** The page reference a cookbook entry prints on, "" where the id is unknown: lib reads it through the api, never by import. */
     cookbookCite,
     cookbookImportTables,
-    cookbookImportJournals, cookbookImportPoiPlaces, cookbookImportMarketProfiles, cookbookImportFactions, cookbookImportRollTables, cookbookImportScenes, cookbookAudit, lastAudit,
+    cookbookImportJournals, cookbookImportPoiPlaces, cookbookImportMarketProfiles, cookbookImportFactions, cookbookImportDomains, cookbookImportRollTables, cookbookImportScenes, cookbookAudit, lastAudit,
     cookbookReimportShelf, reimportableShelves, cookbookReimportBook, reimportableBooks, cookbookReimportEntries,
     /** What the rebuild control offers (shelves, books, tables), and the run of one of its values. */
     rebuildOptions, runRebuildPick,

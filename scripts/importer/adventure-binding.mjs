@@ -16,6 +16,7 @@ import { MODULE_ID } from "./constants.mjs";
 import { hash36 } from "./printed-name.mjs";
 import { SCENE_LINK_FLAG, SCENE_PART_FLAG, LOCATION_TYPE } from "../location/constants.mjs";
 import { FACTION_TYPE } from "../factions/constants.mjs";
+import { DOMAIN_TYPE } from "../domains/constants.mjs";
 import { controlledRegions } from "./faction-binding.mjs";
 import { claimIds } from "./place-pair.mjs";
 
@@ -58,7 +59,7 @@ export const bookAdventureId = (book) => stableDocId(bookAdventureCookbookId(boo
 export const journalCookbookId = (book, group) => `${book}.journal-${hash36(String(group))}`;
 
 /** Actor fields holding one uuid. */
-const ACTOR_UUIDS = ["parentUuid", "seatUuid", "leaderUuid", "sceneUuid", "regionUuid"];
+const ACTOR_UUIDS = ["parentUuid", "seatUuid", "leaderUuid", "rulerUuid", "sceneUuid", "regionUuid"];
 /** Actor row lists, and the uuid fields of each row. */
 const ACTOR_ROWS = [
   ["holdings", ["uuid"]],
@@ -555,11 +556,11 @@ export function standInsByClaim(actors, make) {
   return out;
 }
 
-/** How many seats and holdings of the carried organisations still name the library: those the map does not set down. */
+/** How many seats and holdings of the carried organisations and domains still name the library: those the map does not set down. */
 export function seatsLeft(actors) {
   let n = 0;
   for (const actor of actors ?? []) {
-    if (actor?.type !== FACTION_TYPE) continue;
+    if (actor?.type !== FACTION_TYPE && actor?.type !== DOMAIN_TYPE) continue;
     if (String(actor.system?.seatUuid ?? "").startsWith("Compendium.")) n++;
     for (const row of actor.system?.holdings ?? []) if (String(row?.uuid ?? "").startsWith("Compendium.")) n++;
   }
@@ -568,10 +569,10 @@ export function seatsLeft(actors) {
 
 /**
  * A document an import creates whenever this world lacks it: the map, the
- * book's organisations, anything of a type the importer does not carry, and
+ * book's organisations and domains, anything of a type the importer does not carry, and
  * anything the importer did not stamp (a Judge's own addition), all of which
  * core would have created too. Nothing else in the Adventure names an
- * organisation, so one a Judge deleted could not be put back any other way.
+ * organisation or a domain, so one a Judge deleted could not be put back any other way.
  * In a book's Adventure (`every`) every document but a folder is a root.
  */
 export function isRoot(type, data, every = false) {
@@ -579,18 +580,19 @@ export function isRoot(type, data, every = false) {
   if (every) return true;
   if (type !== "Actor" && type !== "RollTable") return true;
   if (!data?.flags?.[MODULE_ID]?.cookbook) return true;
-  return type === "Actor" && data.type === FACTION_TYPE;
+  return type === "Actor" && (data.type === FACTION_TYPE || data.type === DOMAIN_TYPE);
 }
 
 /**
  * A kind of document the world may keep in its library rather than hold:
- * a list, a journal, an item, or an actor that is neither a place nor an
- * organisation (a person, a creature). A place and an organisation must be
- * world documents, because a map's links and tokens need them to be.
+ * a list, a journal, an item, or an actor that is neither a place, an
+ * organisation nor a domain (a person, a creature). A place and an organisation
+ * must be world documents, because a map's links and tokens need them to be;
+ * a domain is one like them, since it holds a place by its world uuid.
  */
 export const isShelvedKind = (type, data) =>
   type === "RollTable" || type === "JournalEntry" || type === "Item" ||
-  (type === "Actor" && data?.type !== LOCATION_TYPE && data?.type !== FACTION_TYPE);
+  (type === "Actor" && data?.type !== LOCATION_TYPE && data?.type !== FACTION_TYPE && data?.type !== DOMAIN_TYPE);
 
 /** An Adventure's folders, each after its parent. */
 function parentFirst(folders) {

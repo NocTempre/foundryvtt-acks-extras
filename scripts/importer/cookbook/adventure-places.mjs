@@ -842,6 +842,25 @@ async function nameBoundMarket(place, claim, entry, name) {
   if (Object.keys(patch).length) await place.update(patch);
 }
 
+/**
+ * The cookbook id of the place a market stands on: the place a grid column
+ * names (`meta.markets`), else the one its record names (`meta.place`), where
+ * "adventure" is the book's own settlement (`adventurePlaceId`); a market
+ * that names none stands on a place of its own (`marketEntryId`). The market
+ * step and the domain step name the same place by it.
+ * @param {string} bookId
+ * @param {string} market the market's ordinal key (`mkt<n>`)
+ * @param {Record<string, object>} entries the book's cookbook entries
+ * @returns {string}
+ */
+export function marketPlaceId(bookId, market, entries) {
+  const all = Object.values(entries ?? {});
+  const column = all.find((e) => e.kind === "kind.marketGrid" && e.meta?.markets?.[market]?.place)?.meta.markets[market].place;
+  const record = all.find((e) => e.kind === "kind.marketRecord" && e.meta?.market === market && e.meta?.place)?.meta.place;
+  const at = column ?? record ?? null;
+  return at === "adventure" ? adventurePlaceId(bookId) : at ?? marketEntryId(bookId, market);
+}
+
 /** The neutral label a market carries until a page names it: the market step's fallback and the one a region site yields to. */
 const marketPlaceholder = (market) => game.i18n.format(`${LANG_PREFIX}.markets.label`, { n: marketOrdinal(market) });
 
@@ -959,7 +978,6 @@ export async function cookbookImportMarketProfiles({ books: only = null, repair 
         families: node.fields?.families,
         marketClass: node.fields?.marketClass,
         name: placeName(printedNameOf(node, "")),
-        place: e.meta.place ?? null,
         gridClassErratum: e.meta.gridClassErratum ?? null,
         familiesErratum: e.meta.familiesErratum ?? null,
         gateToll: e.meta.gateToll ?? null,
@@ -1002,18 +1020,17 @@ export async function cookbookImportMarketProfiles({ books: only = null, repair 
           const name = printedName || marketPlaceholder(profile.market);
           // A column may name the place it is (`meta.markets`): the book's own
           // settlement, a place another row builds, or another book's market.
-          const column = e.meta?.markets?.[profile.market] ?? {};
-          const at = column.place ?? record?.place ?? null;
+          const placeId = marketPlaceId(bookId, profile.market, cb.entries);
           let place = null;
           let fresh = false;
           let paired = false;
-          if (at === "adventure") {
-            place = await claimActorImport(adventurePlaceId(bookId), async () =>
+          if (placeId === adventurePlaceId(bookId)) {
+            place = await claimActorImport(placeId, async () =>
               createDoc(Actor, adventurePlaceData({ book: bookId, bookLabel: label, folderId: await folder() })));
-          } else if (at) {
+          } else if (placeId !== entryId) {
             // That row's own step builds it from its page; a stub here would
             // keep its text from ever landing.
-            place = await importedActor(at, { copies: false });
+            place = await importedActor(placeId, { copies: false });
             if (!place) {
               counts.waiting++;
               continue;
@@ -1053,8 +1070,7 @@ export async function cookbookImportMarketProfiles({ books: only = null, repair 
         for (const [market, erratum] of Object.entries(errata)) {
           if (banded.has(market)) continue;
           const entryId = marketEntryId(bookId, market);
-          const at = e.meta?.markets?.[market]?.place ?? recordOf[market]?.place ?? null;
-          const place = await importedActor(at === "adventure" ? adventurePlaceId(bookId) : at ?? entryId, { copies: false });
+          const place = await importedActor(marketPlaceId(bookId, market, cb.entries), { copies: false });
           if (!place) continue;
           const update = unprintedMarketUpdate(place.system?.market ?? null, source);
           if (Object.keys(update).length) {

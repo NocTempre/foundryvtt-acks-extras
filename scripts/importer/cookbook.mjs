@@ -54,6 +54,7 @@ export {
   cookbookImportRollTables, rewriteTable, cookbookImportAdventureItems, adventureItemData, cookbookImportScenes,
   gridScenePlan, mapCreateData, repairHeldMap, cookbookImportLinks, cookbookImportAdventures, bookCensus, adventureShelf, placeMap, takeOutMaps, restoreMissing,
 } from "./cookbook/adventure-maps.mjs";
+export { cookbookImportDomains } from "./cookbook/domains.mjs";
 export { clearUnused } from "./cookbook/clear-unused.mjs";
 export { cookbookImportMagicItems, magicItemData, magicItemEntries, keysByBook, cookbookItemsProvider } from "./cookbook/magic-items.mjs";
 export { cookbookImportBookArt, BOOK_ART_SOURCE } from "./cookbook/book-art.mjs";

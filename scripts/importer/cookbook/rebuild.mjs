@@ -17,6 +17,7 @@ import {
   adventurePlaceId,
 } from "../poi-binding.mjs";
 import { isOrganisationRow, isStrengthGridRow } from "../faction-binding.mjs";
+import { isDomainRow } from "../domain-record-binding.mjs";
 import { reimportEverything } from "../everything.mjs";
 import { isSceneRecipe, isZoneRow, isLinkRow } from "../scene-binding.mjs";
 import { BOOKS, bookIsJudges } from "../books.mjs";
@@ -1003,10 +1004,10 @@ function hasPlaceRows(bookId) {
 /**
  * The cookbook ids of the places and bodies a book's rows make, for a forced
  * repair to write over: a keyed place, a point of interest and a region site
- * that stands as its own place, and an organisation. A place two books print
+ * that stands as its own place, an organisation and a domain. A place two books print
  * (a pair's either side) is joined by its own step and left out, as are the
  * containers a place stands in (the book's own place, a quarter's, a region's).
- * @returns {{places: string[], factions: string[]}}
+ * @returns {{places: string[], factions: string[], domains: string[]}}
  */
 function bodyRowIds(bookId) {
   const entries = data.books.get(bookId)?.entries ?? {};
@@ -1014,8 +1015,10 @@ function bodyRowIds(bookId) {
   const pairs = placePairs(data.books);
   const places = [];
   const factions = [];
+  const domains = [];
   for (const [id, e] of Object.entries(entries)) {
     if (isOrganisationRow(e)) factions.push(id);
+    else if (isDomainRow(e)) domains.push(id);
     else if (pairs.has(id)) continue;
     else if (isPoiEntry(e)) {
       if (poiGroupOf(e.meta?.group).kind !== "overview") places.push(id);
@@ -1023,7 +1026,7 @@ function bodyRowIds(bookId) {
       if (regionSiteClaim(bookId, e, id, entries).onto === "site") places.push(id);
     } else if (isKeyedPlace(e, id, spaces)) places.push(id);
   }
-  return { places, factions };
+  return { places, factions, domains };
 }
 
 /**
@@ -1172,7 +1175,7 @@ async function runAdventureBookSteps(bookId, { force = false, tally = null, adve
   // them after the create.
   const decided = !!tally && "decision" in tally;
   const rewriting = !!tally?.force || decided;
-  const ids = rewriting ? bodyRowIds(bookId) : { places: [], factions: [] };
+  const ids = rewriting ? bodyRowIds(bookId) : { places: [], factions: [], domains: [] };
   const scoped = async (list, retract, fn) =>
     (rewriting ? withRewrite({ held: await heldById(list), tally, retract: decided ? [] : retract, ...decisionOf(tally) }, fn) : fn());
   const placesScoped = async (fn) =>
@@ -1182,6 +1185,7 @@ async function runAdventureBookSteps(bookId, { force = false, tally = null, adve
   if (hasPlaceRows(bookId)) await run("stepPoi", () => placesScoped(() => a.cookbookImportPoiPlaces(only)));
   await run("stepFactions", () => scoped(ids.factions, ["relations", "strength"], () => a.cookbookImportFactions(only)));
   await run("stepMarkets", () => a.cookbookImportMarketProfiles({ ...only, repair: tally }));
+  await run("stepDomains", () => scoped(ids.domains, [], () => a.cookbookImportDomains(only)));
   await run("stepRollTables", () => a.cookbookImportRollTables({ ...only, repair: tally }));
   if (items) await run("stepAdventureItems", () => a.cookbookImportAdventureItems({ ...only, repair: tally }));
   if (!second && Object.keys(data.books.get(bookId)?.scenes ?? {}).length) {
@@ -1220,9 +1224,11 @@ async function adventureForceCensus(bookId) {
   const blockRows = placeBlockRows(bookId, data.books.get(bookId)?.entries ?? {}, placePairs(data.books));
   const places = new Set([...bodies.places, ...blockRows.map((r) => r.place)]);
   const factions = new Set(bodies.factions);
+  const domains = new Set(bodies.domains);
   const byType = new Map();
   let nPlaces = 0;
   let nFactions = 0;
+  let nDomains = 0;
   let left = 0;
   const ownedDocs = new Set(owned.map((r) => r.doc));
   const shared = new Set();
@@ -1235,6 +1241,7 @@ async function adventureForceCensus(bookId) {
     const id = claimedId(doc);
     if (type === "Actor" && places.has(id)) nPlaces++;
     else if (type === "Actor" && factions.has(id)) nFactions++;
+    else if (type === "Actor" && domains.has(id)) nDomains++;
     else {
       const written =
         type === "Actor" ? !!monsterRepair(id) : type === "Item" ? bookOwnEntry(id) : type === "RollTable" || type === "JournalEntry";
@@ -1246,6 +1253,7 @@ async function adventureForceCensus(bookId) {
   const parts = [...byType].map(([type, n]) => typeCount(type, n));
   if (nPlaces) parts.push(t("forceCensusPlaces", nPlaces));
   if (nFactions) parts.push(t("forceCensusOrganisations", nFactions));
+  if (nDomains) parts.push(t("forceCensusDomains", nDomains));
   const grids = Object.values(data.books.get(bookId)?.entries ?? {}).some((e) => e.kind === "kind.marketGrid");
   return { written: parts.join(", "), left, markets: grids };
 }
@@ -1634,7 +1642,7 @@ const TABLE_SHELF_KINDS = [
 /**
  * The kinds an adventure book's run reads beyond its creatures and items (the
  * `Monsters` and `BookItems` sources above): its pages, its places, its
- * organisations, its market grids, its roll tables, its maps and its Adventure.
+ * organisations, its market grids, its domain records, its roll tables, its maps and its Adventure.
  * Each is a book's own rows (`own`), and `bookSteps` names the steps
  * `runAdventureBookSteps` reports it under.
  */
@@ -1683,6 +1691,18 @@ const BOOK_STEP_KINDS = [
     own: true,
     chain: "stepMarkets",
     bookSteps: ["stepMarkets"],
+  },
+  // A domain record is the domain actor made from it.
+  {
+    key: "Domains",
+    type: "Actor",
+    entries: () => bookRows(ofKinds("kind.domainRecord")),
+    owns: ownsEntry(true, ofKinds("kind.domainRecord")),
+    book: entryBookOf,
+    make: { run: "cookbookImportDomains", takes: ["books"] },
+    own: true,
+    chain: "stepDomains",
+    bookSteps: ["stepDomains"],
   },
   {
     key: "RollTables",
