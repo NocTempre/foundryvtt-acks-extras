@@ -84,15 +84,17 @@ const asLayers = (hits) => hits.map(({ region, behavior }) => ({ area: regionAre
  * @returns {{fields: object, sources: object, layers: object[], regions: RegionDocument[], name: string}}
  *   `fields` and `sources` are `composeZones`'s; each layer is `{area, fields,
  *   region, behavior}` for one zone the party stands in, in scene order;
- *   `regions` are the distinct regions that supplied a field, smallest first,
- *   and `name` their names joined, empty with none. A party with no token, or
- *   standing in no zone, gets every field at its default.
+ *   `regions` are the distinct regions that supplied the interval or the
+ *   target, smallest first, and `name` their names joined, empty with none: the
+ *   zones a rhythm is credited to. A party with no token, or standing in no
+ *   zone, gets every field at its default.
  */
 export function delveZones(formation) {
   const token = getPartyToken(formation);
   const layers = asLayers(token ? zonesUnder(token, ENCOUNTER_ZONE_TYPE) : []);
   const composed = composeZones(layers, DELVE_ZONE_DEFAULTS);
-  const regions = sourceLayers(composed)
+  const rhythm = { sources: { encounterEvery: composed.sources.encounterEvery, encounterTarget: composed.sources.encounterTarget } };
+  const regions = sourceLayers(rhythm)
     .sort((a, b) => a.area - b.area || layers.indexOf(a) - layers.indexOf(b))
     .map((layer) => layer.region);
   return { ...composed, layers, regions, name: regions.map((region) => region.name).join(", ") };

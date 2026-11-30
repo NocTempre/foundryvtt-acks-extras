@@ -356,7 +356,7 @@ append-only, keep them; they are marked superseded in part.
 
 **Cost.** The Dungeon tab gains a section. `formation-model.mjs` exports `encumbranceOf`, which a jump row reads for a member who carries nothing for the party. Nothing is published on `api.formation`. A world must hold the Rules tables import (the stretch, the Adventuring column, the outcomes) before a row reads a figure; until then the rows are blank with their page references and refuse every seat. A player cannot throw until the relay lands, and is told so.
 
-## 2026-11-16 — A zone holds the party by core's footprint
+## 2026-11-16 — A zone holds the party by core's footprint — SUPERSEDED IN PART 2026-11-29
 
 **Ruled.** The owner, 2026-11-16: "Both should be fixed to using the foundry native regions instead of polygons with unreachable ack-extra code"; "Design principles, composition (extend) better than bespoke"; and of party membership, "Core's footprint". `findZone` (so `findDistrict`, `findEncounterZone` and `findTrapZone`) and the journey's `journeyZones` answer from `zonesUnder(token, type)`, which is core's `token.regions` (lib `regions.mjs` `regionsUnder`), in the scene's region order. A token stands in a zone when core says it does: its stored position, size and Level, tested at every cell of a token wider than one cell, not at its centre. A one-cell token tests its centre alone, so the party in the `order` shape reads as it did.
 
@@ -1387,7 +1387,9 @@ The owner, 2026-11-29: "Build the entire ready to build queue. Build the deferre
 **Ruled.**
 - **`delveZones` (`encounter-zone.mjs`) composes every Encounter Zone the party token stands in** by `composeZones` over `DELVE_ZONE_DEFAULTS` (table, interval, target, dungeon level): the smallest zone that states a figure answers it, and a zero or a blank states nothing. The delve's `getEncounterParams` and `encounterCheck`, the city's turn and stay (`drawnOver`) and the city panel read it, in place of `findEncounterZone`, which is gone.
 - **The party token's footprint, as before** (2026-11-16), not the journey's true position: `delveZones` asks `getPartyToken`, `journeyZones` asks `truePartyPoint`. The journey's field set is unchanged and does not read the interval or the level.
-- **Each figure names its own zone.** The throw's tooltips read `sources[field].region` per figure; the card's "in zone" and the city line name the zones that supplied anything, smallest first, joined with commas. The city's rhythm line stays one source, `zone`, so two zones that split the interval and the target read as one place list and not as a split sentence.
-- **A zone that states nothing delve-side is not named**, where the first-zone read named any zone the party stood in; a journey-only zone under a delve party no longer appears on its card.
+- **Each figure names its own zone.** The throw's tooltips read `sources[field].region` per figure; the card's "in zone" and the city line name the zones that supplied the interval or the target, smallest first, joined with commas, and not a zone that supplied only the table or the level. The city's rhythm line stays one source, `zone`, so two zones that split the interval and the target read as one place list and not as a split sentence.
+- **A zone that states neither the interval nor the target is not named** on the card or the line, where the first-zone read named any zone the party stood in.
+
+**Supersedes in part** *A zone holds the party by core's footprint* (2026-11-16, 13 days old, no In-force row): its clause that `findEncounterZone` answers with the first zone in scene order. The footprint test it rules stays. **Evidence:** the AX1 rows for a narrower area inside a level's zone, which the first-zone read could never reach.
 
 **Cost.** A dungeon level of 0 states nothing, so an inner zone cannot switch scaling off under a level that sets one.
