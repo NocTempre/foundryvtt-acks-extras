@@ -166,7 +166,7 @@ t("the part reaches a single-stack gang's unit morale", () => {
 t("a gang's unlinked token reads its base actor's chart", () => {
   const { g } = village();
   const synthetic = Object.assign(Object.create(GroupData.prototype), { stacks: [], unit: { morale: 0, officerMoraleBonus: 2 } });
-  synthetic.parent = { uuid: "Scene.s.Token.t.Actor.g", isToken: true, baseActor: g };
+  synthetic.parent = { uuid: "Scene.s.Token.t.Actor.g", isToken: true, token: { baseActor: g } };
   assert.equal(synthetic.commandMorale, 2 + 1 + 3);
   world.get("Actor.champion").system.hp.value = 0;
   assert.equal(synthetic.commandMorale, 1 + 3, "and its own officer's part is the base actor's, down with that officer");
@@ -218,7 +218,7 @@ t("the officer part of one unit is the one read the own term and the ancestor re
   assert.deepEqual(org.officerPartOf(held({ officerUuid: "Actor.champion", officerMoraleBonus: -3 })), { bonus: -3, up: true });
   assert.equal(org.officerPartOf(held({ officerUuid: "", officerMoraleBonus: 2 })).up, false, "no officer is not up");
   assert.equal(org.officerPartOf(undefined).bonus, null, "no group, no figure");
-  const token = { isToken: true, baseActor: held({ officerUuid: "Actor.champion", officerMoraleBonus: 1 }), system: { unit: {} } };
+  const token = { isToken: true, token: { baseActor: held({ officerUuid: "Actor.champion", officerMoraleBonus: 1 }) }, system: { unit: {} } };
   assert.deepEqual(org.officerPartOf(token), { bonus: 1, up: true }, "an unlinked token's actor reads as its base actor");
   assert.equal(org.officerMoraleOf(held({ officerUuid: "Actor.champion", officerMoraleBonus: -3 })), -3);
 });
