@@ -61,7 +61,7 @@ export function trainRowControls(group, stack) {
         const sure = await foundry.applications.api.DialogV2.confirm({
           window: { title: loc("stopTitle") },
           content: `<p>${foundry.utils.escapeHTML(loc("stopAsk", { count: batch.count, type: typeText(batch.type) }))}</p>`,
-          classes: ["acks-ui", "acks-extras"],
+          classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
         }).catch(() => false);
         return sure ? stopTraining(group, stack.key) : false;
       },
