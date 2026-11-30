@@ -809,3 +809,14 @@ ruling of the owner's, and it is put to the owner with the board.
 - **One cap per market row.** Lines of a row share its heads, taken in the order sent; the stack of a veteran line takes its own row's loadout A and its level and class from that row.
 - **The Judge's Kind press** on the stack's row writes type and kind and rereads the base morale; it leaves the stack's gear to the Kits window.
 - Rejected: a veteran roll at hire (the veteran chances belong to building occupants and vagaries, not to a market hire). *Counter (weak):* a Judge who wants chance picks the count by hand.
+
+## 2026-11-30 — A group hire rolls each head's reaction
+
+**Ruled.** The owner: "Will mercenary companies work under this same framework (including hiring officers, special units, etc)?", then "C. All of it before this release". The roll per head is the orchestrator's pick (RR 162 per potential hireling; the 2026-10-15 ruling on bulk offers), overrulable.
+
+- **One page, every head.** A press for eight light infantry and one officer rolls nine answers: the first head's on one hosted page, the other eight thrown from its modifier (`headAnswers`), a head of another market row moved by what that row's own earlier refusals add (`pressOffsets`; refusals made in the same press add to no one, as in a bulk offer). Accepted heads form the stack, élan heads their own (`service.elan`, shown on the row's line), refusals leave their market row as a refused bulk row does (`answerRow`), and a market officer stands or falls on his own answer. A character already hired is no head.
+- **Settled before and after.** Every S4 and S6 refusal and `no-writer` are settled on the asking seat before the dice are thrown, and again where the writes happen. Unread hiring figures roll nothing and say so in one line (RR 162). The Judge's "No roll" checkbox hires every head as before; the writer refuses any other sender's unrolled press (`roll-required`).
+- **Once.** The `resolutionId` is claimed on the press's first market row, so a double delivery hires once and a closed page hires none. The company is made only when a head or an officer stands on it.
+- **Signing bonus** is paid per head hired, priced at the writer from that head's own wage. A stack has no hireling to credit or to hold the bonus owed, so the employer's coin is spent and a purse too short pays nothing.
+- Rejected: one roll per formation (RR 428). *Counter (moderate):* quicker, and a company is all-or-nothing. *Answer:* RR 162 and the bulk-offer ruling answer for each potential hireling.
+- As with a single hire, the dice are the asking seat's, so a modified client could send answers it did not roll.

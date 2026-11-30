@@ -9,12 +9,14 @@
  * makes the officer the card's commander (see engine/hire-group.mjs). Troops =
  * the mercenary rows; officers = what `troopCapability` says can lead, which
  * is the employer in person, the employer's hired characters and the market's
- * officers (a marshal commands no troops of his own and is not offered).
+ * officers (a marshal commands no troops of his own and is not offered). Every
+ * head the press reaches answers the Reaction to Hiring Offer before it is hired
+ * (`rollGroupHire`); the Judge's seat alone may tick No roll to skip it.
  */
-import { companyRows, hireAsGroup, hiredHumans, newCompanyName, officerChoices } from "../engine/hire-group.mjs";
+import { announceGroupHire, companyRows, hireAsGroup, hiredHumans, newCompanyName, officerChoices, reasonText } from "../engine/hire-group.mjs";
 import { kindOptions, lineLimit, serviceFigures, serviceOfKind, veteranCeiling, TROOP_KINDS } from "../rules/troops.mjs";
 import { wageTroopType } from "../rules/wages.mjs";
-import { pickEmployer } from "./recruit-dialog.mjs";
+import { pickEmployer, rollGroupHire } from "./recruit-dialog.mjs";
 import { underOptions } from "../../lib/org-tree-logic.mjs";
 import { elementOf, escape as esc, locOr } from "../../lib/util.mjs";
 
@@ -203,9 +205,6 @@ function wireCompany(element, officerNames) {
   sync();
 }
 
-/** The reason a refused hire is shown under, in the lang file's words where it has them. */
-const reasonText = (code) => locOr(`ACKS-HENCHMEN.group.error.${code}`, code);
-
 /** The officer a select value names, `actor:<uuid>` for a character already hired or `market:<id>` for a market row to hire, else null. */
 function officerOf(value) {
   const at = String(value ?? "").indexOf(":");
@@ -290,12 +289,17 @@ export async function openHireGroupDialog(location) {
         <p class="hg-note" role="status" hidden></p>
       </div>`
     : "";
+  // Only the Judge's seat may hire without the roll of every head's reaction.
+  const rollBlock = judge
+    ? `<div class="hg-roll"><label data-tooltip-text="${esc(loc("noRollTip"))}"><input type="checkbox" name="noRoll" /> ${loc("noRoll")}</label></div>`
+    : "";
 
   const content = `<div class="acks-henchmen-hire-group">
       <p>${game.i18n.format("ACKS-HENCHMEN.group.forEmployer", { name: esc(employer.name) })}</p>
       ${companyBlock}
       ${troops.length ? `<fieldset><legend>${game.i18n.localize("ACKS-HENCHMEN.group.troops")}</legend><div class="hg-lines">${troopCells}</div></fieldset>` : ""}
       ${officerBlock}
+      ${rollBlock}
     </div>`;
 
   const picks = await foundry.applications.api.DialogV2.prompt({
@@ -335,21 +339,16 @@ export async function openHireGroupDialog(location) {
           target: { groupUuid: company || null, name: f.companyName?.value ?? "" },
           troops: chosen,
           officer: officerOf(f.officer?.value),
+          noRoll: judge && !!f.noRoll?.checked,
         };
       },
     },
   }).catch(() => null);
   if (!picks || (!picks.troops.length && !picks.officer)) return;
 
-  const result = await hireAsGroup(location, employer, picks);
-  if (result.error === "no-writer") return ui.notifications.warn(game.i18n.localize("ACKS-HENCHMEN.group.noWriter"));
-  if (result.error) {
-    return ui.notifications.warn(game.i18n.format("ACKS-HENCHMEN.group.hireFailed", { reason: reasonText(result.error) }));
-  }
-  if (result.officerError) ui.notifications.warn(game.i18n.format("ACKS-HENCHMEN.group.officerFailed", { reason: reasonText(result.officerError) }));
-  ui.notifications.info(
-    game.i18n.format("ACKS-HENCHMEN.group.hiredInfo", { group: result.group?.name ?? "", stacks: result.stacks.length })
-  );
-  result.group?.sheet?.render(true);
-  location.sheet?.render(false);
+  // Every head answers the Reaction to Hiring Offer (RR 162) before it is hired, unless the Judge's seat asks for none; the
+  // answer of a rolled press is shown where its roll resolves.
+  const result = picks.noRoll ? await hireAsGroup(location, employer, picks) : await rollGroupHire(location, employer, picks);
+  if (result.rolling) return;
+  announceGroupHire(location, result);
 }

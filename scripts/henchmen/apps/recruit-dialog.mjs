@@ -8,31 +8,27 @@
  * the same imported table (rules/hiring-offer.mjs). Every attempt is tracked
  * PER NPC (each refusal counts toward the next offer's penalty;
  * refuse-and-slander blocks the party permanently). Mutations (actor
- * creation, location writes) execute on the GM client.
+ * creation, location writes) execute on the GM client. A Hire as Group press
+ * rolls the same offer for every head it reaches (`rollGroupHire`).
  */
 import { MODULE_ID, HOOKS, SECONDS_PER_DAY } from "../constants.mjs";
 import { openThrowDialog } from "./throw-dialog.mjs";
 import { collectEffectModifiers, toDialogModifiers, unvaluedDialogModifiers } from "../effects.mjs";
 import { signingBonusCost, signingBonusBonuses } from "../rules/wages.mjs";
 import { henchmanWage, monthlyWage } from "../rules/wages.mjs";
-import { hireHere, updateCandidate, hireExistingActorHere, updateSpecialHire, marketRows } from "../engine/hire.mjs";
+import { hireHere, updateCandidate, hireExistingActorHere, updateSpecialHire, marketRows, answerRow, claimResolution, hasBribery, slanderEntry, tryAgainContent } from "../engine/hire.mjs";
+import { announceGroupHire, hireAsGroup, settleForRoll } from "../engine/hire-group.mjs";
 import * as adapter from "../acks-adapter.mjs";
 import { executeAsGM, registerHandler, judgeDeclares } from "../../lib/sockets.mjs";
 import { escape as esc } from "../../lib/util.mjs";
 import { hostsModes, openHiringViaInfluence } from "../integrations/influence.mjs";
 import { now, secondsPerMonth } from "../time.mjs";
-import { ITEM_TYPE, ACTOR_TYPE } from "../../lib/vocab.mjs";
-import { getThrowDef, optResultText } from "../rules/tables.mjs";
+import { ACTOR_TYPE } from "../../lib/vocab.mjs";
+import { getThrowDef } from "../rules/tables.mjs";
 import { hiringOffer, hiringOfferComplete } from "../rules/hiring-offer.mjs";
-import { HIRING_OUTCOMES, headAnswers, headsOffered, splitBulkRow, tallyOutcomes } from "../rules/bulk-offer.mjs";
+import { HIRING_OUTCOMES, answersByLine, headAnswers, headsOffered, pressHeads, pressOffsets, tallyOutcomes } from "../rules/bulk-offer.mjs";
 import { appendMarketLog } from "../../location/data/market-log.mjs";
 import { serializeMarketWrite, writerElsewhere, relayToWriter } from "../../markets/engine/market-writes.mjs";
-
-function hasBribery(employer) {
-  return (employer?.items ?? []).some(
-    (i) => (i.type === ITEM_TYPE.ability || i.type === ITEM_TYPE.item) && /^bribery/i.test(i.name ?? "")
-  );
-}
 
 /** Resolve which character is attempting the recruitment. Players offer on
  *  behalf of characters they OWN; GMs may pick any PC. `title` names the
@@ -101,9 +97,33 @@ function signingSetup(employer, wage) {
   return { bribery, options, tiers, list };
 }
 
-/** Shared launcher for candidates and special hires. */
+/**
+ * The signing-bonus choices of a Hire as Group press, whose heads are paid at
+ * different wages: each tier names its pay period and the reaction bonus it
+ * buys, and the writer prices every head from its own wage (`list` holds no
+ * gp). Only "no bonus" where the tiers are not imported.
+ */
+function pressSigningSetup(employer) {
+  const bribery = hasBribery(employer);
+  const options = [{ label: game.i18n.localize("ACKS-HENCHMEN.mod.signingBonusNone"), value: 0 }];
+  const list = [];
+  const bonuses = signingBonusBonuses();
+  if (bonuses) {
+    for (const tier of [1, 2, 3]) {
+      // A wage of 1 is read only for the tier's pay period, never for a price.
+      const period = signingBonusCost(tier, 1, bribery)?.wages;
+      if (!period) continue;
+      const label = game.i18n.format("ACKS-HENCHMEN.group.signingTierLabel", { wages: game.i18n.localize(`ACKS-HENCHMEN.wages.${period}`) });
+      list.push({ tier, bonus: bonuses[tier], label });
+      options.push({ label, value: bonuses[tier] });
+    }
+  }
+  return { bribery, options, tiers: {}, list };
+}
+
+/** Shared launcher for candidates, special hires and a Hire as Group press (`offer.press`, with its `signing` choices). */
 async function launchOffer({ location, employer, offer }) {
-  const signing = signingSetup(employer, offer.wage);
+  const signing = offer.signing ?? signingSetup(employer, offer.wage);
   const slanderCount = location.system.slanderCountFor?.({ employerUuid: employer.uuid, characterUuid: employer.uuid }) ?? 0;
 
   if (hostsModes()) {
@@ -122,6 +142,7 @@ async function launchOffer({ location, employer, offer }) {
         employerUuid: employer.uuid,
         signingTiers: signing.tiers,
         heads: offer.heads ?? null,
+        press: offer.press ?? null,
       },
     });
     return;
@@ -132,12 +153,14 @@ async function launchOffer({ location, employer, offer }) {
   if (!hiringOfferComplete(printed)) return;
   const optionLabels = { signingBonus: {} };
   const optionValues = { signingBonus: {} };
-  for (const { tier, bonus, gp, wages } of signing.list) {
+  for (const { tier, bonus, gp, wages, label } of signing.list) {
     optionValues.signingBonus[`tier${tier}`] = bonus;
-    optionLabels.signingBonus[`tier${tier}`] = game.i18n.format("ACKS-HENCHMEN.mod.signingBonusTierLabel", {
-      gp,
-      wages: game.i18n.localize(`ACKS-HENCHMEN.wages.${wages}`),
-    });
+    optionLabels.signingBonus[`tier${tier}`] =
+      label ??
+      game.i18n.format("ACKS-HENCHMEN.mod.signingBonusTierLabel", {
+        gp,
+        wages: game.i18n.localize(`ACKS-HENCHMEN.wages.${wages}`),
+      });
   }
   openThrowDialog("reactionToHiring", {
     title: `${offer.name} — ${employer.name}`,
@@ -169,7 +192,9 @@ async function launchOffer({ location, employer, offer }) {
         employerUuid: employer.uuid,
         result: { outcome: result.outcome, natural: result.natural, total: result.total, parts: result.parts },
         signingGp,
+        signingBonus: signingTier,
         heads: offer.heads ?? null,
+        press: offer.press ?? null,
         resolutionId: foundry.utils.randomID(), // multi-GM-socket claim key
       });
     },
@@ -196,14 +221,16 @@ async function askHeads(candidate) {
 /**
  * The answers of every head an offer reached, rolled where the first head's
  * roll was made: each further head throws the hiring dice with the same
- * modifiers, and one card shows those dice and how the heads answered.
+ * modifiers, and one card shows those dice and how the heads answered. A press
+ * reaches several market rows, so a further head's modifier moves by what its
+ * own row's earlier refusals add (`offsets`, one per further head).
  */
-async function rollFurtherHeads({ employer, heads, name, result }) {
+async function rollFurtherHeads({ employer, heads, name, result, offsets = [] }) {
   const table = hiringOffer().outcomes;
   const formula = getThrowDef("throws", "reactionToHiring")?.formula ?? "2d6";
   const rolls = [];
   for (let i = 1; i < heads; i++) rolls.push(await new Roll(formula).evaluate());
-  const answers = headAnswers(result, rolls.map((r) => r.total), table);
+  const answers = headAnswers(result, rolls.map((r) => r.total), table, offsets);
   if (!rolls.length) return answers;
   const tally = tallyOutcomes(answers);
   const line = HIRING_OUTCOMES.filter((o) => tally[o])
@@ -215,17 +242,6 @@ async function rollFurtherHeads({ employer, heads, name, result }) {
     rolls,
   });
   return answers;
-}
-
-/**
- * The chat line a Try again answer posts, with the words the book prints for
- * that result under it where the Judge imported them (the name and page alone
- * where not).
- */
-function tryAgainContent(employer) {
-  const line = game.i18n.format("ACKS-HENCHMEN.recruit.tryAgainChat", { employer: employer.name });
-  const words = optResultText("reactionToHiring", "tryAgain");
-  return words ? `<p>${line}</p><p>${esc(words)}</p>` : line;
 }
 
 /** Recruit a rolled market candidate. */
@@ -306,33 +322,89 @@ export async function openRecruitSpecial(location, specialHireId, preferredEmplo
   });
 }
 
+/** The heads a settled press offers to, in the order they answer (`pressHeads` over its troop lines and its market officer). */
+const headsOfPress = (settled) => pressHeads(settled.plan.map((line) => ({ row: line.candidate.id, count: line.count })), settled.officerCandidateId);
+
+/**
+ * Hire as Group with the Reaction to Hiring Offer (RR 162) rolled for every
+ * head the press reaches, each troop line's heads and a market officer's one
+ * (`pressHeads`). Every refusal the hire can meet is settled here first, on this
+ * seat, and a seat that could not write the hire is refused before the dice are
+ * thrown; the roll then opens as one hosted page for the first head, the rest
+ * answering when it resolves (`deliverPress`). A press with nothing on the
+ * market to answer (a character already hired, alone) hires at once. A hire
+ * whose hiring figures are not imported rolls nothing (`hiring-unread`).
+ * @param {Actor} location
+ * @param {Actor} employer
+ * @param {object} picks as `hireAsGroup` takes them
+ * @returns {Promise<{rolling: true, stacks: []}|{error: string, stacks: []}|object>} `rolling` once the page is open; otherwise the answer of `hireAsGroup`
+ */
+export async function rollGroupHire(location, employer, picks) {
+  const settled = await settleForRoll(location, employer, picks);
+  if (settled.error) return { error: settled.error, stacks: [] };
+  const heads = headsOfPress(settled);
+  if (!heads.length) return settled.picks.officer ? hireAsGroup(location, employer, settled.picks) : { error: "empty", stacks: [] };
+  if (!hiringOfferComplete(hiringOffer())) return { error: "hiring-unread", stacks: [] };
+  const first = (location.system.candidates ?? []).find((c) => c.id === heads[0].row);
+  const name = game.i18n.localize("ACKS-HENCHMEN.group.pressName");
+  await launchOffer({
+    location,
+    employer,
+    offer: {
+      name: game.i18n.format("ACKS-HENCHMEN.recruit.headsName", { name, n: heads.length }),
+      wage: 0,
+      refusals: (first?.refusals ?? []).length,
+      signing: pressSigningSetup(employer),
+      press: { id: foundry.utils.randomID(), name, picks: settled.picks },
+    },
+  });
+  return { rolling: true, stacks: [] };
+}
+
+/**
+ * Apply a resolved press roll on the seat that rolled it: the heads are listed
+ * again from the market as it stands now, the first head's answer is the
+ * page's, each further head answers in turn (`rollFurtherHeads`, a head of
+ * another row moving by that row's own earlier refusals), and the answers go
+ * with the picks to `hireAsGroup`, which hires the heads that said yes
+ * and relays to the market's writer where a GM holds it. The answer of the hire is shown on this seat.
+ */
+async function deliverPress(payload) {
+  const [locationDoc, employerDoc] = await Promise.all([fromUuid(payload.locationUuid).catch(() => null), fromUuid(payload.employerUuid).catch(() => null)]);
+  const location = locationDoc?.actor ?? locationDoc;
+  const employer = employerDoc?.actor ?? employerDoc;
+  if (!location || !employer) return null;
+  const { press } = payload;
+  const settled = await settleForRoll(location, employer, press.picks);
+  const heads = settled.error ? [] : headsOfPress(settled);
+  if (!heads.length) return announceGroupHire(location, { error: settled.error ?? "empty", stacks: [] });
+  const earlier = Object.fromEntries((location.system.candidates ?? []).map((c) => [c.id, (c.refusals ?? []).length]));
+  const offsets = pressOffsets(heads, earlier, hiringOffer().refusalPenalty);
+  const answers = await rollFurtherHeads({ employer, heads: heads.length, name: press.name, result: payload.result, offsets: offsets.slice(1) });
+  const split = answersByLine(heads, answers, settled.plan.length);
+  const picks = {
+    ...settled.picks,
+    troops: settled.picks.troops.map((line, index) => {
+      const at = settled.plan.findIndex((planned) => planned.index === index);
+      return at < 0 ? { ...line, answers: [] } : { ...line, quantity: settled.plan[at].count, answers: split.lines[at] };
+    }),
+    officer: settled.officerCandidateId ? { candidateId: settled.officerCandidateId, answer: split.officer } : settled.picks.officer,
+    signingBonus: Number(payload.signingBonus) || 0,
+    resolutionId: payload.resolutionId ?? null,
+  };
+  const result = await hireAsGroup(location, employer, picks);
+  announceGroupHire(location, result);
+  return result;
+}
+
 /**
  * GM-side executor for a resolved hiring throw (socket action + hook).
  * Exactly-once under duplicate socket delivery: an in-flight key plus a
  * persisted resolutionId claim. See docs/henchmen/DECISIONS.md,
- * "Exactly-once hiring under duplicate socket delivery".
+ * "Exactly-once hiring under duplicate socket delivery"; the persisted claim is
+ * `claimResolution` (engine/hire.mjs).
  */
 const inFlightOutcomes = new Set();
-const CLAIM_SETTLE_MS = 300;
-
-async function claimResolution(location, payload) {
-  const resolutionId = payload.resolutionId;
-  if (!resolutionId) return false; // no claim key, nothing to guard the apply with
-  const read = () => {
-    const list = payload.candidateId ? location.system.candidates : location.system.specialHires;
-    const id = payload.candidateId ?? payload.specialHireId;
-    const entry = (list ?? []).find((e) => e.id === id);
-    return entry ? (entry.toObject?.() ?? entry) : null;
-  };
-  const entry = read();
-  if (!entry) return false;
-  if (entry.lastResolutionId === resolutionId) return false; // replay of an applied roll
-  const write = { lastResolutionId: resolutionId };
-  if (payload.candidateId) await updateCandidate(location, payload.candidateId, write);
-  else await updateSpecialHire(location, payload.specialHireId, write);
-  await new Promise((r) => setTimeout(r, CLAIM_SETTLE_MS));
-  return read()?.lastResolutionId === resolutionId; // last claim wins; losers abort
-}
 
 /**
  * Applies a resolved hiring roll once. Concurrent deliveries for one
@@ -376,6 +448,7 @@ export async function handleHiringOutcomePayload(payload) {
  * carries it.
  */
 export async function deliverHiringOutcome(payload) {
+  if (payload.press) return deliverPress(payload);
   const doc = await fromUuid(payload.locationUuid).catch(() => null);
   const location = doc?.actor ?? doc;
   // An offer to a bulk row: the further heads answer here, on the seat whose
@@ -466,17 +539,6 @@ async function hireOrQueue({ location, candidateId, specialHireId, employer, out
   }
 }
 
-/** Record one refuse-and-slander against the employer's party at this location. */
-function slanderEntry(employer, npcName) {
-  return {
-    id: foundry.utils.randomID(),
-    subject: { scope: "party", uuid: employer.uuid },
-    npcName,
-    time: now(),
-    note: game.i18n.localize("ACKS-HENCHMEN.recruit.slanderNote"),
-  };
-}
-
 /**
  * Apply an offer to a bulk row: the row splits by how its heads answered
  * (`splitBulkRow`), each head that refused and slandered speaks against the
@@ -484,31 +546,9 @@ function slanderEntry(employer, npcName) {
  * with élan apart from the rest. A signing bonus is paid per head hired.
  */
 async function handleBulkOutcome({ location, candidateId, employer, result, signingGp, answers, judge = false }) {
-  // The candidate and slander lists are replaced whole, so the row's read and both writes sit inside the market's write chain.
-  const applied = await serializeMarketWrite(location, async () => {
-    const row = (location.system.candidates ?? []).find((c) => c.id === candidateId);
-    const plain = row ? (row.toObject?.() ?? foundry.utils.deepClone(row)) : null;
-    if (!plain || plain.status !== "available") return null;
-    const reached = answers.slice(0, Math.max(1, Number(plain.quantity) || 1));
-    const tally = tallyOutcomes(reached);
-    const split = splitBulkRow(plain, tally, { employerUuid: employer.uuid, time: now(), newId: () => foundry.utils.randomID() });
-    const candidates = (location.system.candidates ?? []).flatMap((c) => {
-      const obj = c.toObject?.() ?? foundry.utils.deepClone(c);
-      return obj.id === candidateId ? split.rows : [obj];
-    });
-    const update = { "system.market.candidates": candidates };
-    if (split.slandered) {
-      update["system.market.slander"] = [
-        ...marketRows(location, "slander"),
-        ...Array.from({ length: split.slandered }, () => slanderEntry(employer, plain.name ?? "")),
-      ];
-    }
-    await location.update(update);
-    return { tally, split };
-  });
+  const applied = await answerRow(location, employer, candidateId, answers);
   if (!applied) return;
   const { tally, split } = applied;
-  if (split.slandered) Hooks.callAll(HOOKS.SLANDER_CHANGED, { location, subject: { scope: "party", uuid: employer.uuid } });
   if (tally.tryAgain) {
     ChatMessage.create({
       content: tryAgainContent(employer),

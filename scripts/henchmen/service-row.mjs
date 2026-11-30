@@ -43,7 +43,9 @@ export function serviceRowControls(group, stack) {
   const kind = kindOf(service);
   const each = stackBodyWage(stack);
   const wage = each === null || each === undefined ? loc("row.wageBlank") : loc("row.wage", { gp: each });
-  const line = kind && kind !== "regular" ? loc("row.kindLine", { kind: loc(`kind.${kind}`), wage }) : wage;
+  const base = kind && kind !== "regular" ? loc("row.kindLine", { kind: loc(`kind.${kind}`), wage }) : wage;
+  // A stack hired on an answer of élan (RR 162) says so on its line.
+  const line = service.elan === true ? loc("row.elanLine", { line: base }) : base;
   const read = serviceFigures(service);
   const type = service.type ? typeText(service.type) : "";
   let lineTip;
@@ -57,7 +59,7 @@ export function serviceRowControls(group, stack) {
     {
       key: "service",
       line,
-      lineTip,
+      lineTip: service.elan === true ? `${lineTip} ${loc("row.tip.elan")}` : lineTip,
       label: judge ? loc("row.press") : "",
       tip: loc("row.pressTip"),
       icon: "fa-solid fa-id-badge",

@@ -5,7 +5,7 @@
  */
 import { MODULE_ID, HOOKS, FLAG_RECORD, SECONDS_PER_DAY } from "../constants.mjs";
 import { henchmanWage, hiredMorale, monthlyWage, officerTitle } from "../rules/wages.mjs";
-import { optTable } from "../rules/tables.mjs";
+import { optTable, optResultText } from "../rules/tables.mjs";
 
 /** Normalized package key: lowercase alphanumerics (matches the harvest). */
 export const packageKey = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -33,8 +33,8 @@ import { sumEffectModifiers, hasEffectFlag, unvaluedPowers } from "../effects.mj
 import * as adapter from "../acks-adapter.mjs";
 import HenchmanRecord from "../data/henchman-record.mjs";
 import { now, secondsPerMonth, marketAnchored } from "../time.mjs";
-import { ACTOR_TYPE } from "../../lib/vocab.mjs";
-import { seededId } from "../../lib/util.mjs";
+import { ACTOR_TYPE, ITEM_TYPE } from "../../lib/vocab.mjs";
+import { seededId, escape as esc } from "../../lib/util.mjs";
 import { RARITY_TIERS } from "../config.mjs";
 import { hirelingBuckets } from "./service-tree.mjs";
 import { rankLevelOf } from "./troop-capability.mjs";
@@ -44,7 +44,7 @@ import { registerHandler } from "../../lib/sockets.mjs";
 import { gpText } from "../../lib/money-logic.mjs";
 import { hireHitPoints, judgePickHitPoints } from "../rules/service.mjs";
 import { elanFigure, recordCalamity } from "./events.mjs";
-import { takeFromRow } from "../rules/bulk-offer.mjs";
+import { splitBulkRow, takeFromRow, tallyOutcomes } from "../rules/bulk-offer.mjs";
 
 async function roll(formula) {
   return (await new Roll(formula).evaluate()).total;
@@ -725,6 +725,105 @@ export async function hireHere(location, candidateId, employer, opts = {}) {
     speaker: ChatMessage.getSpeaker({ actor: employer }),
   });
   return { actor };
+}
+
+/** Whether the actor holds the Bribery proficiency, which halves what a signing bonus costs. */
+export function hasBribery(employer) {
+  return (employer?.items ?? []).some((i) => (i.type === ITEM_TYPE.ability || i.type === ITEM_TYPE.item) && /^bribery/i.test(i.name ?? ""));
+}
+
+/** One refuse-and-slander recorded against the employer's party at this place. */
+export function slanderEntry(employer, npcName) {
+  return {
+    id: foundry.utils.randomID(),
+    subject: { scope: "party", uuid: employer.uuid },
+    npcName,
+    time: now(),
+    note: game.i18n.localize("ACKS-HENCHMEN.recruit.slanderNote"),
+  };
+}
+
+/**
+ * The chat line a Try again answer posts, with the words the book prints for
+ * that result under it where the Judge imported them (the name and page alone
+ * where not).
+ */
+export function tryAgainContent(employer) {
+  const line = game.i18n.format("ACKS-HENCHMEN.recruit.tryAgainChat", { employer: employer.name });
+  const words = optResultText("reactionToHiring", "tryAgain");
+  return words ? `<p>${line}</p><p>${esc(words)}</p>` : line;
+}
+
+/** How long a claim waits for a rival's write to land before it reads the row again. */
+const CLAIM_SETTLE_MS = 300;
+
+/**
+ * Claim a resolved roll for one application: `payload.resolutionId` is written
+ * on the market row the roll answered (`payload.candidateId`, or the special
+ * hire's), and the claim holds only when that id is still the one the row
+ * carries after the writes settle (last claim wins, losers abort). A payload
+ * with no id, or whose row is gone or already carries the id, claims nothing.
+ * @param {Actor} location
+ * @param {{resolutionId?: string, candidateId?: string|null, specialHireId?: string|null}} payload
+ * @returns {Promise<boolean>}
+ */
+export async function claimResolution(location, payload) {
+  const resolutionId = payload.resolutionId;
+  if (!resolutionId) return false; // no claim key, nothing to guard the apply with
+  const read = () => {
+    const list = payload.candidateId ? location.system.candidates : location.system.specialHires;
+    const id = payload.candidateId ?? payload.specialHireId;
+    const entry = (list ?? []).find((e) => e.id === id);
+    return entry ? (entry.toObject?.() ?? entry) : null;
+  };
+  const entry = read();
+  if (!entry) return false;
+  if (entry.lastResolutionId === resolutionId) return false; // replay of an applied roll
+  const write = { lastResolutionId: resolutionId };
+  if (payload.candidateId) await updateCandidate(location, payload.candidateId, write);
+  else await updateSpecialHire(location, payload.specialHireId, write);
+  await new Promise((r) => setTimeout(r, CLAIM_SETTLE_MS));
+  return read()?.lastResolutionId === resolutionId; // last claim wins; losers abort
+}
+
+/**
+ * Answer some heads of one market row: the row splits by the answers
+ * (`splitBulkRow`), the heads not answered stay on it under its own id, every
+ * group that answered alike becomes a row of its own, and each head that
+ * refused and slandered speaks against the party as one NPC does. The row's
+ * read and both writes sit inside the market's write chain. The heads that
+ * accepted come back as `split.hires` for the caller to hire; a press that
+ * hires its own heads passes the refusals alone.
+ * @param {Actor} location
+ * @param {Actor} employer
+ * @param {string} candidateId
+ * @param {(string|null)[]} answers - one outcome per head answered
+ * @returns {Promise<{tally: Record<string, number>, split: object}|null>} null where the row is gone or no longer on offer
+ */
+export async function answerRow(location, employer, candidateId, answers) {
+  const applied = await serializeMarketWrite(location, async () => {
+    const row = (location.system.candidates ?? []).find((c) => c.id === candidateId);
+    const plain = row ? (row.toObject?.() ?? foundry.utils.deepClone(row)) : null;
+    if (!plain || plain.status !== "available") return null;
+    const reached = answers.slice(0, Math.max(1, Number(plain.quantity) || 1));
+    const tally = tallyOutcomes(reached);
+    const split = splitBulkRow(plain, tally, { employerUuid: employer.uuid, time: now(), newId: () => foundry.utils.randomID() });
+    const candidates = (location.system.candidates ?? []).flatMap((c) => {
+      const obj = c.toObject?.() ?? foundry.utils.deepClone(c);
+      return obj.id === candidateId ? split.rows : [obj];
+    });
+    const update = { "system.market.candidates": candidates };
+    if (split.slandered) {
+      update["system.market.slander"] = [
+        ...marketRows(location, "slander"),
+        ...Array.from({ length: split.slandered }, () => slanderEntry(employer, plain.name ?? "")),
+      ];
+    }
+    await location.update(update);
+    return { tally, split };
+  });
+  if (applied?.split.slandered) Hooks.callAll(HOOKS.SLANDER_CHANGED, { location, subject: { scope: "party", uuid: employer.uuid } });
+  return applied;
 }
 
 /**

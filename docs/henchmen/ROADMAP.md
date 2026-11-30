@@ -32,9 +32,6 @@ What is not built. Rulings are [DECISIONS.md](DECISIONS.md).
   `retainBonus` flag only adds to a limit that exists
   ([DECISIONS.md](DECISIONS.md), 2026-10-23). A Judge-set Charisma modifier
   or limit, from a flag or an Active Effect, would close the gap.
-- **Hire as Group makes no hiring roll.** The unit dialog takes troops and an
-  officer straight onto the employer's books, where an offer through the Hire
-  button rolls each head's reaction (RR 162). The unit's heads would answer the same way before the stack is made.
 - **Apparent level from an adventurer's spending.** Not built: an optional
   world rule, off by default, under which a hireling's loyalty checks read the
   level an employer's monthly spending implies (RR 173) beside the level the
