@@ -160,9 +160,10 @@ null for a table no layer holds, and for one a Judge's override or a module's
 sample supplies, since neither was read off a page. A document with no `cites`
 shows the document's pages.
 
-**A result's words.** `resultText(table, key)` answers the words a table prints
-for one result, whether its cell holds the string or a row's `{text}`, and null
-for a blank, a missing row or any other kind, so a card names the result alone.
+**A result's words** (apiVersion 106). `resultText(table, key)` answers the
+words a table prints for one result, whether its cell holds the string or a
+row's `{text}`, and null for a blank, a missing row or any other kind, so a
+card names the result alone.
 
 **A printed quantity** (apiVersion 20) is `{value, atLeast, per}`: a figure,
 whether it is a floor ("4 or more") rather than an exact amount, and the unit a
