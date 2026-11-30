@@ -29,10 +29,11 @@ import { inspectionFigures, qualifying, trainingFigures, trainingProblems, unitS
 import { dateLabel, now, secondsPerMonth } from "../time.mjs";
 import * as adapter from "../acks-adapter.mjs";
 import { splitPlan } from "../../lib/group-logic.mjs";
-import { docOf, locOr } from "../../lib/util.mjs";
+import { countKey, docOf, locOr } from "../../lib/util.mjs";
 import * as services from "../../lib/services.mjs";
 
 const loc = (key, data) => (data ? game.i18n.format(`ACKS-HENCHMEN.train.${key}`, data) : game.i18n.localize(`ACKS-HENCHMEN.train.${key}`));
+const countText = (key, n) => loc(countKey(key, n), { n });
 const typeText = (type) => locOr(`ACKS-HENCHMEN.troop.${type}`, type);
 const acksGroups = () => globalThis.acksExtras?.lib?.groups ?? null;
 
@@ -298,7 +299,7 @@ export async function inspectUnit(group, inspectorUuid) {
   }
   const employer = employerOf(group);
   ChatMessage.create({
-    content: loc("inspectedChat", { name: inspector.name, bodies, group: group.name, turns: figures.turns, bonus: figures.bonus > 0 ? `+${figures.bonus}` : String(figures.bonus), until: dateLabel(until) }),
+    content: loc("inspectedChat", { name: inspector.name, bodies: countText("troops", bodies), group: group.name, turns: countText("turns", figures.turns), bonus: figures.bonus > 0 ? `+${figures.bonus}` : String(figures.bonus), until: dateLabel(until) }),
     speaker: ChatMessage.getSpeaker({ actor: employer ?? undefined }),
   });
   return { ok: true, bodies };

@@ -12,12 +12,13 @@ import { billedRootOf } from "../engine/hire-group.mjs";
 import { beginTraining, inspectUnit, inspectable, trainersOf, trainingPlan } from "../engine/training.mjs";
 import { inspectionFigures } from "../rules/training.mjs";
 import { troopCite } from "../rules/troops.mjs";
-import { elementOf, docOf, escape as esc, locOr } from "../../lib/util.mjs";
+import { countKey, elementOf, docOf, escape as esc, locOr } from "../../lib/util.mjs";
 
 const loc = (key, data) => (data ? game.i18n.format(`ACKS-HENCHMEN.train.${key}`, data) : game.i18n.localize(`ACKS-HENCHMEN.train.${key}`));
 const typeText = (type) => locOr(`ACKS-HENCHMEN.troop.${type}`, type);
 const option = (value, text, on) => `<option value="${esc(value)}"${on ? " selected" : ""}>${esc(text)}</option>`;
-const timeText = (time) => (time ? `${time.value} ${locOr(`ACKS-HENCHMEN.train.unit.${time.unit}`, time.unit)}` : loc("blank"));
+const countText = (key, n) => loc(countKey(key, n), { n });
+const timeText = (time) => (time ? `${time.value} ${locOr(countKey(`ACKS-HENCHMEN.train.unit.${time.unit}`, Number(time.value)), time.unit)}` : loc("blank"));
 const goldText = (gp) => (gp === null || gp === undefined ? loc("blank") : `${gp} ${loc("gp")}`);
 
 /** The employer who pays for a group's training, or null where the group's unit has none. */
@@ -168,7 +169,7 @@ export async function openInspectDialog(group) {
         const mine = inspectable(group, who).filter(({ card }) => card.isOwner);
         const bodies = mine.reduce((n, { stack }) => n + (stack.size?.current ?? 0), 0);
         const figures = mine.length ? inspectionFigures(bodies) : null;
-        sum.textContent = !mine.length ? loc("refused.nothing", { name: who.name }) : !figures ? loc("refused.unread") : loc("inspectFigures", { stacks: mine.length, bodies, turns: figures.turns, bonus: figures.bonus > 0 ? `+${figures.bonus}` : String(figures.bonus), lasts: timeText(figures.lasts) });
+        sum.textContent = !mine.length ? loc("refused.nothing", { name: who.name }) : !figures ? loc("refused.unread") : loc("inspectFigures", { stacks: countText("stacks", mine.length), bodies: countText("troops", bodies), turns: countText("turns", figures.turns), bonus: figures.bonus > 0 ? `+${figures.bonus}` : String(figures.bonus), lasts: timeText(figures.lasts) });
         if (ok) ok.disabled = !figures;
       };
       select.addEventListener("change", refresh);
