@@ -219,7 +219,7 @@ Consumers hold no version handshake: each addition is feature-detected
 (`svc.countMaterializedDocs?.()`), so an older provider simply contributes
 nothing to the newer flow.
 
-Persistence (world storage, re-registration on world load, GM permission
+Persistence (world storage, re-registration on world load, permission
 checks) is entirely the provider's job; consumers call `importDoc` and
 nothing else. No provider registered ⇒ `get("ruledata-import")` is `null`
 and import UIs say "no import target installed".

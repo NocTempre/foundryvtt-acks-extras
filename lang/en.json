@@ -6910,6 +6910,7 @@
   "ACKS-LOCATION.browser.reverted": "{key} reverted to the imported values",
   "ACKS-LOCATION.browser.editTitle": "Override {key}",
   "ACKS-LOCATION.browser.saveOverride": "Save override",
+  "ACKS-LOCATION.browser.needsSettings": "Replacing a table needs the permission to modify world settings.",
   "ACKS-LOCATION.tables.exportedFrom": "Exported from imported ruledata table {key} (Ruledata Browser). Tweak entries, then drop this table onto its browser row to apply.",
   "ACKS-LOCATION.tables.notRollable": "This table is a grid — replace it with a JSON journal page, not a RollTable.",
   "ACKS-LOCATION.tables.badDropType": "Cannot read a {type} — drop a RollTable or a journal page.",

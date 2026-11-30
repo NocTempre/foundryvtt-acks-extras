@@ -138,11 +138,19 @@ export async function unlinkScene(scene) {
 }
 
 /**
+ * Whether the seat may make a place for a scene or a Region: it owns the
+ * document the place links to, and Foundry's own permission to create actors
+ * is its to use. A new place opens to the table (`preCreateActor`), so its
+ * maker owns it.
+ */
+const mayMakePlaceFor = (document) => !!document?.isOwner && Actor.canUserCreate(game.user);
+
+/**
  * Make a place for a scene and link the two. The new place takes the scene's
  * name and thumbnail.
  */
 export async function createLocationForScene(scene) {
-  if (!scene || !game.user.isGM) return null;
+  if (!scene || !mayMakePlaceFor(scene)) return null;
   const existing = locationOfScene(scene);
   if (existing) {
     existing.sheet?.render(true);
@@ -214,7 +222,7 @@ export async function unlinkRegion(region) {
  * @param {boolean} [options.render=true] open the place's sheet
  */
 export async function createLocationForRegion(region, { render = true } = {}) {
-  if (!region || !game.user.isGM) return null;
+  if (!region || !mayMakePlaceFor(region)) return null;
   const existing = locationOfRegion(region);
   if (existing) {
     if (render) existing.sheet?.render(true);
@@ -341,7 +349,7 @@ export function registerSceneContextMenu() {
       {
         label: `${LANG_PREFIX}.place.createLocation`,
         icon: '<i class="fa-solid fa-house-circle-check"></i>',
-        visible: (li) => game.user.isGM && !locationOfScene(sceneFor(li)),
+        visible: (li) => mayMakePlaceFor(sceneFor(li)) && !locationOfScene(sceneFor(li)),
         onClick: (_event, li) => createLocationForScene(sceneFor(li)),
       }
     );
@@ -352,7 +360,7 @@ export function registerSceneContextMenu() {
  * A "Place" row in the scene configuration's Basics tab: pick an existing
  * location, make a new one, or clear the link. It is drawn for a seat that
  * owns the scene, lists the places the seat owns (and the one already linked),
- * and offers the new-place button to a Judge alone, since making a place is
+ * and offers the new-place button to a seat that may create actors, which is
  * `createLocationForScene`'s own gate. A pick the link refuses redraws the row
  * as it stands.
  *
@@ -380,7 +388,7 @@ export function registerSceneConfigRow() {
     const locations = game.actors
       .filter((a) => a.type === LOCATION_TYPE && (a.isOwner || a.uuid === linked?.uuid))
       .sort((a, b) => a.name.localeCompare(b.name));
-    const canCreate = game.user.isGM;
+    const canCreate = mayMakePlaceFor(scene);
 
     const group = document.createElement("div");
     group.className = "form-group acks-extras-scene-place";

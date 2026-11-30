@@ -1,6 +1,6 @@
 /* global game, ui, foundry, fromUuid */
 /**
- * Ruledata Browser — the GM's audit-and-tweak surface over every imported
+ * Ruledata Browser — the Judge's audit-and-tweak surface over every imported
  * table. Imported tables become Foundry documents, prefilled with the current
  * data; every table gets a drag-a-replacement slot and a delete/revert.
  *
@@ -20,7 +20,7 @@
  */
 import { MODULE_ID } from "./constants.mjs";
 import { listEntries, entryCite, entryData, editableData, reshapeJson, exportEntry, parseDrop, groupEntries, focusPlan, tableLabel } from "./table-docs.mjs";
-import { setOverride, clearOverride, hasOverride, overrideMeta } from "./table-store.mjs";
+import { setOverride, clearOverride, hasOverride, overrideMeta, mayWriteStore } from "./table-store.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
@@ -102,6 +102,9 @@ export class RuledataBrowser extends HandlebarsApplicationMixin(ApplicationV2) {
       overriddenTip: game.i18n.localize("ACKS-LOCATION.browser.overriddenCountTip"),
     }));
     context.empty = !context.docs.length;
+    // Override, edit and revert write the world store, which core asks the
+    // world-settings permission for; a seat without it views and exports.
+    context.canOverride = mayWriteStore();
     return context;
   }
 
@@ -148,7 +151,11 @@ export class RuledataBrowser extends HandlebarsApplicationMixin(ApplicationV2) {
 
   async #onDrop(event, key) {
     const entry = this.#entry(key);
-    if (!entry || entry.readOnly || !game.user.isGM) return;
+    if (!entry || entry.readOnly) return;
+    if (!mayWriteStore()) {
+      ui.notifications.warn(game.i18n.localize("ACKS-LOCATION.browser.needsSettings"));
+      return;
+    }
     const dropData = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
     try {
       const { data, sourceUuid, sourceName } = await parseDrop(entry, dropData);
@@ -175,7 +182,7 @@ export class RuledataBrowser extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static async #onRevert(_event, target) {
     const entry = this.#entry(target.closest("[data-entry-key]")?.dataset.entryKey);
-    if (!entry) return;
+    if (!entry || !mayWriteStore()) return;
     await clearOverride(entry.docId, entry.tableId);
     ui.notifications.info(game.i18n.format("ACKS-LOCATION.browser.reverted", { key: entry.key }));
     this.render();
@@ -197,7 +204,7 @@ export class RuledataBrowser extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static async #onEdit(_event, target) {
     const entry = this.#entry(target.closest("[data-entry-key]")?.dataset.entryKey);
-    if (!entry || entry.readOnly || !game.user.isGM) return;
+    if (!entry || entry.readOnly || !mayWriteStore()) return;
     const current = JSON.stringify(editableData(entry), null, 2);
     await foundry.applications.api.DialogV2.prompt({
       classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-location-ruledata-edit"],

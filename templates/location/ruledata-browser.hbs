@@ -22,7 +22,7 @@
       </thead>
       <tbody>
         {{#each entries}}
-        <tr data-entry-key="{{key}}" class="{{#if overridden}}overridden{{/if}} {{#if absent}}absent{{/if}}" data-tooltip="{{localize 'ACKS-LOCATION.browser.dropHint'}}">
+        <tr data-entry-key="{{key}}" class="{{#if overridden}}overridden{{/if}} {{#if absent}}absent{{/if}}"{{#if @root.canOverride}} data-tooltip="{{localize 'ACKS-LOCATION.browser.dropHint'}}"{{/if}}>
           <td>
             {{label}}
             {{#if cite}}
@@ -42,9 +42,11 @@
           <td class="row-actions">
             <a data-action="viewEntry" data-tooltip="{{localize 'ACKS-LOCATION.browser.view'}}"><i class="fas fa-magnifying-glass"></i></a>
             <a data-action="exportEntry" data-tooltip="{{localize 'ACKS-LOCATION.browser.export'}}"><i class="fas fa-file-export"></i></a>
+            {{#if @root.canOverride}}
             <a data-action="editEntry" data-tooltip="{{localize 'ACKS-LOCATION.browser.edit'}}"><i class="fas fa-pen"></i></a>
             {{#if overridden}}
             <a data-action="revertEntry" data-tooltip="{{localize 'ACKS-LOCATION.browser.revert'}}"><i class="fas fa-rotate-left"></i></a>
+            {{/if}}
             {{/if}}
           </td>
         </tr>
@@ -77,9 +79,9 @@
             <td class="row-actions">
               <a data-action="viewEntry" data-tooltip="{{localize 'ACKS-LOCATION.browser.view'}}"><i class="fas fa-magnifying-glass"></i></a>
               <a data-action="exportEntry" data-tooltip="{{localize 'ACKS-LOCATION.browser.export'}}"><i class="fas fa-file-export"></i></a>
-              {{#if overridden}}
+              {{#if @root.canOverride}}{{#if overridden}}
               <a data-action="revertEntry" data-tooltip="{{localize 'ACKS-LOCATION.browser.revert'}}"><i class="fas fa-rotate-left"></i></a>
-              {{/if}}
+              {{/if}}{{/if}}
             </td>
           </tr>
           {{/each}}

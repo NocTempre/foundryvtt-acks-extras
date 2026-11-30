@@ -341,9 +341,7 @@ one that crosses them.
   `game.user.isGM` where Foundry asks `game.user.can(...)`: Create Actors, Create Items, Create Tokens, Delete
   Tokens, Upload Files, Configure Settings. Each agrees with Foundry on a default world and refuses what a Judge
   grants in Configure Permissions. Most are the importer's and the party sheet's; scene search,
-  treasure, battlemap, classes, domains, lib and monsters hold a few. Of the same kind: a place sheet's
-  Contents → Add child place and the Scene config's Place row "+", whose siblings Split and the storage
-  manager's Create vault already read Create Actors, and a place sheet's Recruitment → Advance week, which
-  writes the world's time. A world that grants nothing sees no change; a builder enumerates at its own base.
+  treasure, battlemap, classes, domains, lib and monsters hold a few. A world that grants nothing sees no
+  change; a builder enumerates at its own base.
 
 ---

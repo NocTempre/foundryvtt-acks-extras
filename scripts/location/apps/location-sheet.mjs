@@ -39,7 +39,7 @@ import { openPostingDialog } from "../../henchmen/apps/posting-dialog.mjs";
 import { openRecruitDialog, openRecruitSpecial, pickEmployer } from "../../henchmen/apps/recruit-dialog.mjs";
 import { openInfluenceFor } from "../../henchmen/integrations/influence.mjs";
 import { openHireGroupDialog } from "../../henchmen/apps/hire-group-dialog.mjs";
-import { now, advanceDays, nextMarketRollTime, marketAnchored } from "../../henchmen/time.mjs";
+import { now, advanceDays, mayAdvanceTime, nextMarketRollTime, marketAnchored } from "../../henchmen/time.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { prepareTradeTab, bindTradeTab, TRADE_TAB_ACTIONS } from "../../markets/apps/trade-tab.mjs";
 import { prepareResearchTab, bindResearchTab, RESEARCH_TAB_ACTIONS } from "../../magic/research-tab.mjs";
@@ -240,6 +240,8 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     // Split and the demographics export each create a world document, which
     // core asks the seat's own create permission for.
     context.canSplit = this.isEditable && Actor.canUserCreate(game.user);
+    context.canAddChild = this.isEditable && Actor.canUserCreate(game.user);
+    context.canAdvanceTime = mayAdvanceTime();
     context.canExportTable = RollTable.canUserCreate(game.user);
     context.hasMarket = sys.hasMarket;
     // Owners may run due processing (idempotent) so arrivals reveal
@@ -926,6 +928,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
   }
 
   static async #onAdvanceWeek() {
+    if (!mayAdvanceTime()) return;
     await advanceDays(7);
   }
 
@@ -1241,6 +1244,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
 
   /** Make a new place inside this one — the ordinary way to build a hierarchy. */
   static async #onAddChildPlace() {
+    if (!this.isEditable || !Actor.canUserCreate(game.user)) return;
     const name = await foundry.applications.api.DialogV2.prompt({
       classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
       window: { title: loc("place.newChildTitle") },

@@ -40,6 +40,14 @@ function readStore() {
   return foundry.utils.deepClone(game.settings.get(MODULE_ID, SETTING) ?? {});
 }
 
+/** Whether this user may write the store: the permission Foundry asks of a world-setting write, never the role. */
+export const mayWriteStore = () => !!game.user?.can?.("SETTINGS_MODIFY");
+
+/** Refuse a store write from a seat Foundry would refuse it. */
+function assertMayWriteStore() {
+  if (!mayWriteStore()) throw new Error(`${MODULE_ID}: needs the permission to modify world settings`);
+}
+
 /** Register the world-scope store; onChange keeps every client mirrored. */
 export function registerStoreSetting() {
   game.settings.register(MODULE_ID, SETTING, {
@@ -56,11 +64,14 @@ export function registerPersisted() {
   return syncRegistry(readStore());
 }
 
-/** The contract implementation. Writes are GM-only; persistence triggers
- * the setting's onChange, which is what actually updates every registry. */
+/** The contract implementation. A write to the store asks the world-settings
+ * permission; materializing and removing documents stay a Judge's, because
+ * core tests the role for the tables and folders they create or delete.
+ * Persistence triggers the setting's onChange, which is what actually updates
+ * every registry. */
 export const ruledataImport = {
   async importDoc(doc, { priority, source } = {}) {
-    if (!game.user.isGM) throw new Error(`${MODULE_ID}: only a GM may import rules tables`);
+    assertMayWriteStore();
     if (!doc?.id) throw new Error(`${MODULE_ID}: imported document must carry an id`);
     const p = priority ?? lib().tables.PRIORITY.WORLD;
     const store = readStore();
@@ -109,7 +120,7 @@ export const ruledataImport = {
   },
 
   async removeDoc(docId, { priority } = {}) {
-    if (!game.user.isGM) throw new Error(`${MODULE_ID}: only a GM may remove rules tables`);
+    assertMayWriteStore();
     const p = priority ?? lib().tables.PRIORITY.WORLD;
     const store = readStore();
     delete store[`${docId}:${p}`];
@@ -164,12 +175,9 @@ export function hasOverride(docId, tableKey) {
   return !!(entry?.doc?.tables && tableKey in entry.doc.tables);
 }
 
-/** Whether this user may write the override layer: the permission Foundry asks of a world-setting write. */
-const mayWriteOverride = () => !!game.user?.can?.("SETTINGS_MODIFY");
-
 /** Set (or replace) one table's override. tableKey = tableId. */
 export async function setOverride(docId, tableId, data, meta = {}) {
-  if (!mayWriteOverride()) throw new Error(`${MODULE_ID}: needs the permission to modify world settings`);
+  assertMayWriteStore();
   const P = lib().tables.PRIORITY.OVERRIDE;
   const store = readStore();
   const entry = store[overrideKey(docId)] ?? { doc: { id: docId, tables: {}, _meta: {} }, priority: P, source: "override" };
@@ -181,7 +189,7 @@ export async function setOverride(docId, tableId, data, meta = {}) {
 
 /** Remove one table's override; drops the layer when nothing is left. */
 export async function clearOverride(docId, tableId) {
-  if (!mayWriteOverride()) throw new Error(`${MODULE_ID}: needs the permission to modify world settings`);
+  assertMayWriteStore();
   const store = readStore();
   const entry = store[overrideKey(docId)];
   if (!entry?.doc) return;

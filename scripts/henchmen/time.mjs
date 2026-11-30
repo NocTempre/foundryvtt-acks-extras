@@ -157,12 +157,19 @@ export function daysUntil(t1, t0 = now()) {
 }
 
 /**
- * GM convenience: advance the shared world clock, gated by lib's world-clock
- * policy; shows a notice rather than doing
- * nothing when the policy is off.
+ * Whether this seat may move the shared world clock: a Judge, or a seat Foundry
+ * grants the world-settings permission. Core keeps the clock apart from the
+ * other world settings, so it lets a Judge write it whatever that permission says.
+ */
+export const mayAdvanceTime = () => !!game.user?.isGM || !!game.user?.can?.("SETTINGS_MODIFY");
+
+/**
+ * Advance the shared world clock for a seat that may (`mayAdvanceTime`), gated
+ * by lib's world-clock policy; shows a notice rather than doing nothing when
+ * the policy is off.
  */
 export async function advanceDays(days) {
-  if (!game.user.isGM) return;
+  if (!mayAdvanceTime()) return;
   if (!mayAdvanceWorldTime()) {
     ui.notifications.info(game.i18n.localize("ACKS-HENCHMEN.time.advanceDisabled"));
     return;
