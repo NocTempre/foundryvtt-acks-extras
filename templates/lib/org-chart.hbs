@@ -5,9 +5,15 @@
   {{#if plate}}<img class="acks-extras-org__plate" src="{{plate}}" alt="" />{{/if}}
   {{#if undo}}
     <div class="acks-extras-org__undo" role="status">
-      <span>{{localize "ACKS-LIB.org.undo.deleted" name=undo.label}}{{#if undo.n}} <span data-tooltip="ACKS-LIB.org.undo.rowsTip">{{localize "ACKS-LIB.org.undo.beneath" n=undo.n}}</span>{{/if}}.</span>
-      {{#if undo.canUndo}}<button type="button" data-action="orgUndo" aria-label="{{localize 'ACKS-LIB.org.undo.pressLabel'}}" data-tooltip="ACKS-LIB.org.undo.pressTip"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> {{localize "ACKS-LIB.org.undo.press"}}</button>{{/if}}
-      <button type="button" data-action="orgDismissUndo" aria-label="{{localize 'ACKS-LIB.org.undo.dismiss'}}" data-tooltip="ACKS-LIB.org.undo.dismissTip"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+      {{#if (eq undo.kind "start")}}
+        <span>{{localize "ACKS-LIB.org.undo.started"}}.</span>
+        {{#if undo.canUndo}}<button type="button" data-action="orgUndo" aria-label="{{localize 'ACKS-LIB.org.undo.startedPressLabel'}}" data-tooltip="ACKS-LIB.org.undo.startedPressTip"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> {{localize "ACKS-LIB.org.undo.press"}}</button>{{/if}}
+        <button type="button" data-action="orgDismissUndo" aria-label="{{localize 'ACKS-LIB.org.undo.dismiss'}}" data-tooltip="ACKS-LIB.org.undo.startedDismissTip"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+      {{else}}
+        <span>{{localize "ACKS-LIB.org.undo.deleted" name=undo.label}}{{#if undo.n}} <span data-tooltip="ACKS-LIB.org.undo.rowsTip">{{localize "ACKS-LIB.org.undo.beneath" n=undo.n}}</span>{{/if}}.</span>
+        {{#if undo.canUndo}}<button type="button" data-action="orgUndo" aria-label="{{localize 'ACKS-LIB.org.undo.pressLabel'}}" data-tooltip="ACKS-LIB.org.undo.pressTip"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> {{localize "ACKS-LIB.org.undo.press"}}</button>{{/if}}
+        <button type="button" data-action="orgDismissUndo" aria-label="{{localize 'ACKS-LIB.org.undo.dismiss'}}" data-tooltip="ACKS-LIB.org.undo.dismissTip"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+      {{/if}}
     </div>
   {{/if}}
   <div class="acks-extras-org__tools" role="group" aria-label="{{localize 'ACKS-LIB.org.chart.tools'}}">

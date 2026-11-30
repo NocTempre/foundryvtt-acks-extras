@@ -47,7 +47,7 @@ import {
 } from "../group-encounter-logic.mjs";
 import { factionView, pressJoin, pressLeave, pressMakeOwn, pressOpen } from "../group-faction.mjs";
 import { genChipsFor } from "../gen-chips.mjs";
-import { ORG_ACTIONS, bindOfficerDrops, chartContext, nestedGroups, restoreHeldDrafts } from "../org-chart-ui.mjs";
+import { ORG_ACTIONS, bindOfficerDrops, chartContext, nestedGroups, restoreHeldDrafts, startChartShown } from "../org-chart-ui.mjs";
 import { generateFromTemplate } from "../template-generate.mjs";
 import { pinOptionRows } from "../template-logic.mjs";
 import { bindPinLabels, pinContext } from "../template-pins.mjs";
@@ -191,6 +191,7 @@ export class GroupSheet extends PicksMixin(HandlebarsApplicationMixin(foundry.ap
     context.reveal = judge && sys.reveal ? this.#revealView() : null;
     context.faction = factionView(this.actor, this.isEditable);
     context.orgChart = await chartContext(this.actor, this, { isGM: game.user.isGM });
+    context.startChart = startChartShown(this.actor);
     context.nestedGroups = nestedGroups(this.actor);
     return context;
   }

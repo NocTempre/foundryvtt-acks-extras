@@ -569,11 +569,12 @@ export async function removeStack(group, stackKey) {
  * @param {Actor} from the group it leaves
  * @param {Actor} to the group it joins
  * @param {string} stackKey the stack on `from`
+ * @param {{merge?: boolean}} [options] `merge: false` stands it as a row of its own (`receiveStack`)
  * @returns {Promise<{ok: boolean, reason?: string, name?: string, n?: number, into?: string, merged?: boolean}>}
  *   `into` is the stack's key on `to`; `reason`, `name` and `n` are `moveRefusal`'s,
  *   or `failed` where a write did
  */
-export async function moveStack(from, to, stackKey) {
+export async function moveStack(from, to, stackKey, { merge = true } = {}) {
   const leaving = isGroup(from) ? from.system.toObject().stacks : [];
   const stack = leaving.find((s) => s.key === stackKey) ?? null;
   if (stack) freeStranded(stack);
@@ -582,7 +583,7 @@ export async function moveStack(from, to, stackKey) {
 
   const held = to.system.toObject().stacks;
   const stacks = structuredClone(held);
-  const { stack: landed, merged } = receiveStack(stacks, stack, foundry.utils.randomID());
+  const { stack: landed, merged } = receiveStack(stacks, stack, foundry.utils.randomID(), { merge });
   const gained = { "system.stacks": stacks };
   if (!held.length) Object.assign(gained, representativeMirror(stack.template?.snapshot ?? {}));
   const left = stackTaken(leaving, stackKey);

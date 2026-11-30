@@ -59,8 +59,8 @@ t("Undo is offered only to a seat that creates actors and owns the host; otherwi
   assert.equal(undoOffered({ canCreate: false, owns: true }), false);
   assert.equal(undoOffered({ canCreate: true, owns: false }), false);
   const step = { label: "Warband", keys: ["w", "a", "b"] };
-  assert.deepEqual(undoView(step, { canCreate: true, owns: true }), { label: "Warband", n: 2, canUndo: true });
-  assert.deepEqual(undoView(step, { canCreate: false, owns: true }), { label: "Warband", n: 2, canUndo: false });
+  assert.deepEqual(undoView(step, { canCreate: true, owns: true }), { kind: "delete", label: "Warband", n: 2, canUndo: true });
+  assert.deepEqual(undoView(step, { canCreate: false, owns: true }), { kind: "delete", label: "Warband", n: 2, canUndo: false });
   assert.equal(undoView({ label: "Gang", keys: ["g"] }, {}).n, 0, "a row on its own has none beneath it");
   assert.equal(undoView(null, { canCreate: true, owns: true }), null);
 });

@@ -17,8 +17,8 @@
  */
 import { GROUP_LANG_PREFIX, LANG_PREFIX, MODULE_ID } from "./constants.mjs";
 import { whisperJudges } from "./group-combat.mjs";
-import { GROUP_ACTOR_TYPE, bodyCount, groupAncestors, groupDescendants, groupNodes, isGroupActor, worldGroups } from "./group-logic.mjs";
-import { setParentGroup } from "./group.mjs";
+import { GROUP_ACTOR_TYPE, bodyCount, groupAncestors, groupDescendants, groupNodes, isGroupActor, moveRefusal, worldGroups } from "./group-logic.mjs";
+import { moveStack, reconcileStrandedMembers, setParentGroup } from "./group.mjs";
 import { chartRows, liveUnitsOf, orgHostOf, orgHosts, unitsOf } from "./org-host.mjs";
 import {
   chartToJoin, factionLine, locationsView, nodesOf, orgChartView, planAdd, planJoin, planLeave, planRecall, planRecallFollower, planSendOut, readableChartRows,
@@ -26,14 +26,14 @@ import {
 } from "./org-tree-logic.mjs";
 import { planUndo } from "./org-delete-logic.mjs";
 import { runPlan } from "./org-run.mjs";
-import { ORG_PROTOTYPE_FLAG, planDelete, planEdit, planUnlist } from "./org-write-logic.mjs";
+import { ORG_PROTOTYPE_FLAG, planDelete, planEdit, planStartChart, planUndoStart, planUnlist, startChildData } from "./org-write-logic.mjs";
 import { addOccupant, isLocation, removeOccupant } from "./place.mjs";
 import { docOf } from "./util.mjs";
 
 export { chartRows, hostGenOf, moraleFromUnitsAbove, orgHostOf, orgHosts, registerOrgIndex, unitsOf } from "./org-host.mjs";
 export { runPlan };
 export { locationsView, orgChartView } from "./org-tree-logic.mjs";
-export { ORG_GEN_FLAG, ORG_PROTOTYPE_FLAG, keySource, planAddUnit, planDelete, planEdit, planRoll, planUnlist } from "./org-write-logic.mjs";
+export { ORG_GEN_FLAG, ORG_PROTOTYPE_FLAG, keySource, planAddUnit, planDelete, planEdit, planRoll, planStartChart, planUndoStart, planUnlist, startChartOffered } from "./org-write-logic.mjs";
 export {
   affiliationRows, isEmptyRow, nodesOf, rowAncestors, rowDescendants, rowRoots, subtreeKeys, twinKeys,
 } from "./org-tree-logic.mjs";
@@ -582,6 +582,124 @@ export async function unlistRow(host, key) {
   if (!plan.ok) return refused(plan.reason);
   await host.update({ "system.units": plan.kept });
   return { ok: true, removed: plan.removed, under: plan.under, lifted: plan.lifted };
+}
+
+/* -------------------------------------------- */
+/*  Start chart                                  */
+/* -------------------------------------------- */
+
+/** The group a stack moves to, read before it exists: a group the seat owns, as `moveRefusal` asks of the one a stack joins. */
+const NEW_GROUP = Object.freeze({ type: GROUP_ACTOR_TYPE, uuid: "", isOwner: true });
+
+/**
+ * Start a chart in a plain group: its stacks become the rows of a chart it hosts. A single stack
+ * stays where it is, the group's one row holding the group. With more, the group's row stands on
+ * top (its officer stays its leader) and each stack moves to a new group of its own, nested in
+ * the group and listed on a row beneath it. Every stack is read against `moveRefusal` before any
+ * write, whichever way it goes, and a refusal stops all. The groups are written one after
+ * another and the rows last, so a write that fails partway runs `undoStart` over what landed and
+ * leaves the group as it was.
+ *
+ * @param {Actor} host the group, as its sheet holds it
+ * @returns {Promise<{ok: boolean, reason?: string, name?: string, n?: number, step?: object}>} `step` is what `undoStart` takes: `{kind: "start", hostUuid, label, top, single, parts: {key, stackKey, groupUuid, into}[]}`
+ */
+export async function startChart(host) {
+  if (!isGroupActor(host)) return refused("notGroup");
+  if (!host.isOwner) return refused("notOwner");
+  await reconcileStrandedMembers(host);
+  const stacks = host.system.toObject().stacks;
+  for (const stack of stacks) {
+    const no = moveRefusal(host, NEW_GROUP, stack);
+    if (no) return { ok: false, ...no };
+  }
+  const labelOf = (s) => s.template?.label || game.i18n.localize(`${GROUP_LANG_PREFIX}.emptyStack`);
+  const plan = planStartChart({
+    hostUuid: host.uuid, hostName: host.name ?? "", rows: unitsOf(host), stacks: stacks.map((s) => ({ key: s.key, label: labelOf(s) })), onChart: !!orgHostOf(host.uuid),
+  });
+  if (!plan.ok) return refused(plan.reason);
+  const step = { kind: "start", hostUuid: host.uuid, label: host.name ?? "", top: plan.top, single: plan.single, parts: [] };
+  const fail = async (result) => {
+    await undoStart(host, step);
+    return { ok: false, ...result };
+  };
+  let rows = plan.rows;
+  for (const part of plan.parts) {
+    // The part is recorded before its group is made, so a stop at any write leaves it for the undo.
+    const entry = { key: part.key, stackKey: part.stackKey, groupUuid: "", into: "" };
+    step.parts.push(entry);
+    let child = null;
+    try {
+      child = await Actor.implementation.create({
+        ...startChildData({ name: part.label, ownership: host.ownership, folder: host.folder?.id ?? "", unit: host.system.unit }),
+        type: GROUP_ACTOR_TYPE,
+      });
+    } catch (err) {
+      console.warn(`${MODULE_ID} | a group for a started chart could not be made`, err);
+    }
+    if (!child) return fail({ reason: "failed" });
+    entry.groupUuid = child.uuid;
+    const nested = await setParentGroup(child, host.uuid);
+    if (!nested.ok) return fail({ reason: nested.reason });
+    const moved = await moveStack(host, child, part.stackKey);
+    if (!moved.ok) return fail(moved);
+    entry.into = moved.into;
+    rows = withHolder(rows, part.key, child.uuid);
+  }
+  try {
+    await host.update({ "system.units": rows });
+  } catch (err) {
+    console.warn(`${MODULE_ID} | a started chart's rows could not be written`, err);
+    return fail({ reason: "failed" });
+  }
+  return { ok: true, step };
+}
+
+/**
+ * Take back a Start chart from its step. Each stack the Start moved goes back to the group as a row of its own; a
+ * group the Start made is deleted only once it holds no stack, officer, nested group or roster
+ * place, and its row and then the top row leave the chart where nothing stands beneath them
+ * (`planUndoStart`). A group that stays (one in use, or one the seat may not delete) keeps its row and is named in `kept`.
+ * Stacks go back first and rows go before groups, so a stop partway leaves no row naming a
+ * missing group.
+ *
+ * @param {Actor} host the group the chart started in
+ * @param {{hostUuid: string, top: string, parts: {key: string, groupUuid: string, into: string}[]}} step `startChart`'s
+ * @returns {Promise<{ok: boolean, reason?: string, name?: string, kept?: string[]}>} `kept` names the groups that stay
+ */
+export async function undoStart(host, step) {
+  if (!isGroupActor(host)) return refused("notGroup");
+  if (!host.isOwner) return refused("notOwner");
+  for (const part of step.parts) {
+    const child = part.groupUuid ? docOf(part.groupUuid) : null;
+    if (child && part.into && (child.system?.stacks ?? []).some((s) => s.key === part.into)) await moveStack(child, host, part.into, { merge: false });
+  }
+  const nodes = groupNodes();
+  const read = step.parts.map((part) => {
+    const child = part.groupUuid ? docOf(part.groupUuid) : null;
+    const group = isGroupActor(child) ? child : null;
+    const idle = !!group && !(group.system.stacks ?? []).length && !group.system.unit?.officerUuid && !groupDescendants(group, nodes).length && !rostersHolding(group.uuid).length;
+    return { key: part.key, group, drop: !group || (idle && !!group.canUserModify?.(game.user, "delete")) };
+  });
+  const rows = unitsOf(host);
+  const plan = planUndoStart({ rows, top: step.top, parts: read.map(({ key, drop }) => ({ key, drop })) });
+  if (plan.dropped.length || plan.topDropped) await host.update({ "system.units": plan.rows });
+  const listed = new Set(rows.map((r) => r.key));
+  const kept = [];
+  for (const { key, group, drop } of read) {
+    if (!group) continue;
+    // A row that never reached the chart holds nothing back; one that stays names the group that stays.
+    if (drop && (plan.dropped.includes(key) || !listed.has(key))) {
+      try {
+        await group.delete();
+        continue;
+      } catch (err) {
+        console.warn(`${MODULE_ID} | a group of a started chart could not be deleted`, err);
+      }
+    }
+    kept.push(group.name ?? "");
+  }
+  if (!kept.length && listed.has(step.top) && !plan.topDropped) kept.push(host.name ?? "");
+  return { ok: true, kept };
 }
 
 /* -------------------------------------------- */

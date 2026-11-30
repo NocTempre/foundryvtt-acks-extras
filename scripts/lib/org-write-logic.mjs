@@ -1,9 +1,10 @@
 /**
  * The Foundry-free write plans of a generated organisation (docs/lib/ORGANISATION.md,
  * "The Roll, Add and Edit plans"): the Roll that fills an empty row from a rolled
- * tree of units, the Add of an empty row, and the Edit of a filled one. Pure, over
+ * tree of units, the Add of an empty row, the Edit of a filled one, and the Start chart of a
+ * plain group's stacks with the Undo of it. Pure, over
  * plain rows and a plain tree the generating feature hands in, so it imports
- * under Node and is unit-tested offline (tools/test-org-write.mjs). It names no
+ * under Node. It names no
  * creature, unit or rank: every word, count and figure arrives in the tree.
  *
  * A plan is `{ok, reason?, ops, ...}` in `org-tree-logic.mjs`'s format, and an
@@ -383,4 +384,78 @@ export function planEdit({ host, rows, key, fields = {}, stacks = [], officer = 
   if (officer) ops.push({ op: "setOfficer", group: row.holderUuid, officer: officer.officer, moraleBonus: officer.moraleBonus ?? null });
   const warnings = onMap && (stacks.length || officer) ? ["onMap"] : [];
   return { ok: true, ops, warnings };
+}
+
+/**
+ * Is Start chart offered on a plain group's sheet? The group hosts no rows, is listed on no chart
+ * and holds a stack, the seat owns it, and either the one stack stays where it is or the seat may
+ * create the groups the stacks move to.
+ * @param {{rows?: object[], onChart?: boolean, stacks?: number, owns?: boolean, canCreate?: boolean}} facts
+ * @returns {boolean}
+ */
+export const startChartOffered = ({ rows = [], onChart = false, stacks = 0, owns = false, canCreate = false } = {}) => !!owns && !rows.length && !onChart && stacks > 0 && (stacks === 1 || !!canCreate);
+
+/**
+ * The Start chart: a plain group's stacks become the rows of a chart it hosts. The group's own row
+ * stands on top and holds the group. A single stack stays where it is and makes no row of its own;
+ * with more, each stack gets a row beneath the top, blank in kind and holder, for the group the
+ * executor makes to take that stack (`withHolder` names it afterwards).
+ *
+ * @param {object} args
+ * @param {string} args.hostUuid the group that hosts the chart
+ * @param {string} [args.hostName] the label of the top row
+ * @param {object[]} [args.rows] the host's rows now: any refuses
+ * @param {{key: string, label: string}[]} args.stacks the host's stacks, in order
+ * @param {boolean} [args.onChart] a chart already lists the host: refuses
+ * @param {() => string} [args.newKey] row keys, one per call
+ * @returns {{ok: boolean, reason?: "noStart", single?: boolean, top?: string, parts?: {stackKey: string, key: string, label: string}[], rows?: object[]}}
+ */
+export function planStartChart({ hostUuid, hostName = "", rows = [], stacks = [], onChart = false, newKey = null } = {}) {
+  if (!hostUuid || rows.length || onChart || !stacks.length) return { ok: false, reason: "noStart" };
+  const fresh = newKey ?? keySource([]);
+  const top = blankRow(fresh(), { label: hostName, holderUuid: hostUuid });
+  const parts = stacks.length === 1 ? [] : stacks.map((s) => ({ stackKey: s.key, key: fresh(), label: s.label }));
+  const list = [top, ...parts.map((p) => blankRow(p.key, { parentKey: top.key, label: p.label }))];
+  return { ok: true, single: !parts.length, top: top.key, parts, rows: list };
+}
+
+/**
+ * The create data of the group that takes one stack of a started chart: it stands where the host
+ * does (its ownership and folder) and carries the host's unit figures, and none of what makes a
+ * group one unit with the host's own: no employer, officer or parent, since the executor nests it.
+ * @param {object} args
+ * @param {string} args.name
+ * @param {object} [args.ownership] the host's ownership map
+ * @param {string} [args.folder] the host's folder id
+ * @param {{category?: string, morale?: number, loyalty?: number|null, troopType?: string}} [args.unit] the host's `system.unit`
+ * @returns {object} an actor's create data less its `type`
+ */
+export function startChildData({ name, ownership = {}, folder = "", unit = {} } = {}) {
+  const fields = { category: unit.category, morale: unit.morale, troopType: unit.troopType };
+  if (unit.loyalty != null) fields.loyalty = unit.loyalty;
+  return {
+    name,
+    ...(Object.keys(ownership ?? {}).length ? { ownership: structuredClone(ownership) } : {}),
+    ...(folder ? { folder } : {}),
+    system: { unit: Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined)) },
+  };
+}
+
+/**
+ * What Undo of a Start chart does to the host's rows. A part's row is dropped where its group is
+ * gone or may be deleted (`drop`) and no row stands beneath it; a row a hand added beneath keeps
+ * the part, and its group with it. The top row is dropped once nothing stands beneath it.
+ * @param {object} args
+ * @param {object[]} args.rows the host's rows now
+ * @param {string} args.top the key of the top row
+ * @param {{key: string, drop: boolean}[]} args.parts the rows the Start made for stacks
+ * @returns {{rows: object[], dropped: string[], topDropped: boolean}} `dropped` are the part rows removed
+ */
+export function planUndoStart({ rows = [], top = "", parts = [] } = {}) {
+  const list = copyRows(rows);
+  const hasChildren = (key) => list.some((r) => r.parentKey === key);
+  const dropped = parts.filter((p) => p.drop && list.some((r) => r.key === p.key) && !hasChildren(p.key)).map((p) => p.key);
+  const after = list.filter((r) => !dropped.includes(r.key));
+  const topDropped = after.some((r) => r.key === top) && !after.some((r) => r.parentKey === top);
+  return { rows: topDropped ? after.filter((r) => r.key !== top) : after, dropped, topDropped };
 }

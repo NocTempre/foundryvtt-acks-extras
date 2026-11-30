@@ -4034,3 +4034,21 @@ Owner: "Still build the opt-out option." "Also for flanking automation, can't fl
 **Strongest counter** (medium): the held-facing reader omits wards, flight and the size table, so it can answer Front where the Judge would hold the flank. Medium because the box and a hand pick are one click, and the line shows what was read.
 
 **Cost.** A GM sees hidden tokens that a player does not, so the pick can differ between seats.
+
+## 2026-11-30 — A plain group's stacks become chart rows (Start chart)
+
+Owner: "4b, 5b, 7b, 8b follow RAW", 7b being the choice that a plain group's stacks become chart rows.
+
+**Ruled.**
+- A group sheet draws **Start chart** where the chart would, for a group that hosts no rows, is listed on no chart, holds a stack and is owned by the seat; with more than one stack the seat also needs the right to create actors. A group with three stacks becomes one top card with three cards beneath.
+- A row's holder must be an actor and a stack has no uuid, so the stacks move. One stack stays: one row, labelled with the group, holding the group. More: the group's row on top (its officer stays its leader), and per stack a row beneath it, labelled with the stack and blank in kind, held by a new group that takes the stack through `moveStack`, nested in the host, with the host's ownership, folder, category, morale, loyalty and troop type and no employer.
+- Every stack is read against `moveRefusal` before any write, a single stack included, and any refusal stops all in the move's own wording. A write that fails partway runs the Undo over what landed.
+- The strip above the chart offers one step of Undo ("Chart started"), memory only like a Delete's. It moves the recorded stacks back and deletes a made group only once it holds no stack, officer, nested group or roster place; a group that is not empty, or that the seat may not delete, stays with its row and is named in a notice.
+
+**Rejected.**
+- A row holding a stack by key: the chart's holders are actors throughout.
+- Copying a stack and leaving the original: the counts would double.
+
+**Strongest counter** (medium): one card per stack makes a group of its own for each, where a stack was only a line. Medium because the chart is opt-in per group and the Undo returns the stacks.
+
+**Cost.** A Start that stops partway puts the stacks that never left ahead of the ones that returned.

@@ -97,19 +97,23 @@ export function planUndo({ snapshot, rows = [], leaderUuid = "" } = {}) {
 }
 
 /**
- * What the strip above the chart says of the Delete it holds.
- * @param {{label: string, keys: string[]}|null} step the held step
+ * What the strip above the chart says of the step it holds, a Delete (no `kind`) or a Start chart
+ * (`kind: "start"`). A Start's Undo moves stacks back and deletes only groups the seat owns, so it
+ * asks no right to create actors; a Delete's re-creates them.
+ * @param {{kind?: string, label: string, keys?: string[]}|null} step the held step
  * @param {{canCreate?: boolean, owns?: boolean}} facts the seat's tests for Undo
- * @returns {{label: string, n: number, canUndo: boolean}|null} `n` is the rows beneath the one pressed
+ * @returns {{kind: "delete"|"start", label: string, n: number, canUndo: boolean}|null} `n` is the rows beneath the one pressed
  */
 export function undoView(step, facts) {
   if (!step) return null;
-  return { label: step.label ?? "", n: Math.max(0, (step.keys?.length ?? 0) - 1), canUndo: undoOffered(facts) };
+  if (step.kind === "start") return { kind: "start", label: step.label ?? "", n: 0, canUndo: !!facts?.owns };
+  return { kind: "delete", label: step.label ?? "", n: Math.max(0, (step.keys?.length ?? 0) - 1), canUndo: undoOffered(facts) };
 }
 
 /**
- * The one step of Undo an open chart holds, by the chart's window: a second Delete replaces it, an
- * Undo or a dismiss takes it, and nothing outlives the window or a reload. It is memory only.
+ * The one step of Undo an open chart holds, by the chart's window: a second step (a Delete, a
+ * Start chart) replaces it, an Undo or a dismiss takes it, and nothing outlives the window or a
+ * reload. It is memory only.
  * @returns {{hold: (owner: object, step: object) => void, peek: (owner: object) => object|null, drop: (owner: object) => void}}
  */
 export function makeUndoMemory() {

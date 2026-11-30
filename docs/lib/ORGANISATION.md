@@ -396,6 +396,9 @@ feature's `rollOrganisation`, and writes at once: there is nothing to save, no r
   ids, the rows merged back (`planUndo`; a row whose parent has gone returns at the top), the leader restored only
   while blank. One step, held in memory per open chart (`makeUndoMemory`); a second Delete replaces it and a reload
   loses it. Undo is offered to a seat that creates actors and owns the host; any other sees the strip without it.
+- **Start chart**, on a plain group's sheet where the chart would draw, makes the group's stacks the rows of its own
+  chart (`org.startChart`; `docs/lib/DECISIONS.md`, 2026-11-30). Its strip holds the step in the same memory as a
+  Delete's, and its Undo (`undoStart`, `planUndoStart`) needs only the host's ownership.
 - **A row whose group was deleted outside the chart** reads "Its group was deleted outside the chart" (the holder's
   read is `readAfterIndex`, never `fromUuidSync` alone) and offers Roll (the row is emptied first, since a Roll refuses
   a row that names a holder; a part row offers none) and Remove from chart.

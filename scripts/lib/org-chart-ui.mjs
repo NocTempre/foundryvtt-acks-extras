@@ -16,7 +16,7 @@
  * / `serviceLocationsContext`; its Send out and Recall are keyed by the follower's uuid
  * (`org.sendOutHolder`, `org.recallHolder`), the markup's `data-org-service` choosing them.
  */
-import { MODULE_ID, ORG_LANG_PREFIX } from "./constants.mjs";
+import { GROUP_LANG_PREFIX, MODULE_ID, ORG_LANG_PREFIX } from "./constants.mjs";
 import { renderFollowerCard } from "./follower-card.mjs";
 import { genChipsFor } from "./gen-chips.mjs";
 import * as services from "./services.mjs";
@@ -24,6 +24,7 @@ import { bodyCount, groupNodes, isGroupActor, worldGroups } from "./group-logic.
 import * as org from "./org.mjs";
 import { CONFIRM_REMOVE_SETTING, asksBeforeRemoving, branchKeys, byHandOf, chartCards, countDieOf, dieChangeOf, dieFloorOf, formDraftsOf, familyOfRows, hostLeaderState, isPartRow, officerCreatureTypes, leaderRoleOf, liftedBy, mayDeleteActor, nextLevelKind, officerActorData, officerChangeOf, officerControls, officerDropVerdict, officerLineRole, officerLineShown, officerSourceOf, officerStateOf, placeNamesOf, rankOf, readAfterIndex, removalRows, restorableDrafts, roleOf, serviceFlags, serviceKindKey, serviceRowFlags, serviceRows, serviceSummary, serviceTotal, subtreeView, templateOf, thrownOf, unlistedView, withRecall, windowNames } from "./org-chart-ui-logic.mjs";
 import { DELETE_LINKED_SETTING, WARN_DELETE_SETTING, deleteOffered, linkedToDelete, makeUndoMemory, undoOffered, undoView, warningModel } from "./org-delete-logic.mjs";
+import { startChartOffered } from "./org-write-logic.mjs";
 import { isLocation, packIdOf } from "./place.mjs";
 import { outputActorType } from "./template-generate.mjs";
 import { docOf, escape, makeLoc } from "./util.mjs";
@@ -52,7 +53,7 @@ const editsOf = (app) => {
 const unlisteds = new WeakMap();
 const unlistedOf = (app) => unlisteds.get(app) ?? null;
 
-/** The one step of Undo each open chart holds: what its last Delete took. Memory only, so a reload loses it. */
+/** The one step of Undo each open chart holds: what its last Delete took, or the Start chart it made. Memory only, so a reload loses it. */
 const undos = makeUndoMemory();
 
 /** The module api of the generating feature, where one is loaded. */
@@ -248,7 +249,7 @@ async function leaderHtml(card) {
 
 /**
  * What the Organisation partial draws for a sheet, or null where the sheet has no chart
- * to show (a group with no rows that no faction lists keeps its sheet as it was).
+ * to show (a group with no rows that no faction lists draws none, and its sheet offers Start chart instead).
  * @param {Actor} actor the faction or group whose sheet it is
  * @param {object} app the sheet, for its folds, the cards in edit and what a Remove left
  * @param {{isGM: boolean}} options
@@ -1238,13 +1239,53 @@ async function onDelete(_event, target) {
   await renderUnlessGone(this);
 }
 
-/** Undo the chart's last Delete from memory: the seat must create actors and own the host. */
+/**
+ * Is Start chart drawn on this group's sheet? It stands where the chart would draw, and is
+ * offered while the group hosts no rows, no chart lists it and it holds a stack
+ * (`startChartOffered`).
+ * @param {Actor} actor the group whose sheet it is
+ * @returns {boolean}
+ */
+export function startChartShown(actor) {
+  if (!isGroupActor(actor)) return false;
+  return startChartOffered({
+    rows: org.unitsOf(actor),
+    onChart: !!org.orgHostOf(actor.uuid),
+    stacks: actor.system?.stacks?.length ?? 0,
+    owns: !!actor.isOwner,
+    canCreate: !!game.user?.can?.("ACTOR_CREATE"),
+  });
+}
+
+/** The words of a refusal a stack's move gives (`group.mjs`'s `moveStack`), which the chart's own refusals do not have. */
+const MOVE_REFUSALS = new Set(["unlinked", "deployed", "gone", "failed"]);
+
+/** Start chart on a group's sheet: its stacks become the chart's rows, and Undo is held for it. */
+async function onStartChart() {
+  const result = await org.startChart(this.actor);
+  if (!result.ok) {
+    if (!MOVE_REFUSALS.has(result.reason)) return refuse(result);
+    ui.notifications.warn(game.i18n.format(`${GROUP_LANG_PREFIX}.move.refused.${result.reason}`, { name: result.name ?? "", n: result.n ?? 0 }));
+    return render(this);
+  }
+  undos.hold(this, result.step);
+  render(this);
+}
+
+/** Undo the chart's last step from memory: a Start chart's needs the host's ownership, a Delete's also the right to create actors. */
 async function onUndo() {
   const step = undos.peek(this);
   if (!step) return;
   const host = await fromUuid(step.hostUuid).catch(() => null);
   if (!host) {
     undos.drop(this);
+    return render(this);
+  }
+  if (step.kind === "start") {
+    const undone = await org.undoStart(host, step);
+    if (!undone.ok) return refuse({ ...undone, name: undone.name ?? host.name ?? "" });
+    undos.drop(this);
+    if (undone.kept.length) ui.notifications.info(loc("undo.startedKept", { names: undone.kept.join(", ") }));
     return render(this);
   }
   if (!game.user.can("ACTOR_CREATE")) return refuse({ reason: "noCreate" });
@@ -1318,6 +1359,7 @@ export const ORG_ACTIONS = Object.freeze({
   orgRollCount: onRollCount,
   orgRemove: onRemove,
   orgDelete: onDelete,
+  orgStartChart: onStartChart,
   orgUndo: onUndo,
   orgDismissUndo: onDismissUndo,
   orgDismissUnlisted: onDismissUnlisted,

@@ -352,10 +352,11 @@ export function mergeStack(into, stack) {
  * @param {object[]} stacks - the receiving group's stacks, plain sources
  * @param {object} stack - the stack crossing, a plain source
  * @param {string} key - the key it stands under where it matches nothing
+ * @param {{merge?: boolean}} [options] - `merge: false` keeps it a row of its own whatever is here
  * @returns {{stack: object, merged: boolean}} the stack that holds it now
  */
-export function receiveStack(stacks, stack, key) {
-  const match = matchingStack(stacks, stack);
+export function receiveStack(stacks, stack, key, { merge = true } = {}) {
+  const match = merge ? matchingStack(stacks, stack) : null;
   if (match) return { stack: mergeStack(match, stack), merged: true };
   const added = { ...stack, key };
   stacks.push(added);

@@ -43,9 +43,6 @@ Work that is designed but absent, deliberately. Why it is shaped that way is [DE
   verb. A single creature gets its kits only
   where it has a leader template, the one-variant template whose stamp is what its kit suits. The other pages that
   hold the clause (pp. 55-57, 267, 279, 318, 367, 392) use it for something that is not a loadout.
-- **A plain group with no rows draws no chart and no Generate….** The chart's door is drawn where a chart is; a group
-  that holds stacks and no rows has none, so the window cannot be opened onto it. Starting a chart in such a group needs a
-  ruling on what its stacks become.
 - **A lone monster's own recipe is not read at a Roll.** The Group generator stands a creature with no family and no
   leader template up as one group sized by its encounter line (`makeLone`); the recipe its sheet's Ecology tab edits
   (**Organisation…**) is a store no Roll reads, so the units, leaders and other parts it names are not made.

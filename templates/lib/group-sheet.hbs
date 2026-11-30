@@ -40,6 +40,14 @@
   {{/if}}
 
   {{#if orgChart}}{{> "modules/acks-extras/templates/lib/org-chart.hbs" orgChart}}{{/if}}
+  {{!-- Where the chart would draw, for a group with stacks and no rows: the stacks become its rows. --}}
+  {{#if startChart}}
+    <div class="stack-control acks-lib-group-strip">
+      <button type="button" class="stack-control-press" data-action="orgStartChart" data-tooltip="ACKS-LIB.org.start.tip" aria-label="{{localize 'ACKS-LIB.org.start.label'}}">
+        <i class="fa-solid fa-sitemap" inert></i> {{localize "ACKS-LIB.org.start.label"}}
+      </button>
+    </div>
+  {{/if}}
   {{#if nestedGroups.length}}{{> "modules/acks-extras/templates/lib/org-nested.hbs" nestedGroups}}{{/if}}
 
   {{!-- Group summary: totals across every stack and every group inside, and the collective noun. --}}
