@@ -82,7 +82,7 @@ export const findPot = (id) => {
  * @returns {Promise<Cards|null>}
  */
 export async function newPot({ name = "", render = true, deal = undefined } = {}) {
-  if (!game.user.isGM && !game.user.can?.("CARDS_CREATE")) {
+  if (!game.user.can("CARDS_CREATE")) {
     ui.notifications?.warn(loc("refuse.noCreate"));
     return null;
   }

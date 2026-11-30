@@ -22,7 +22,7 @@ const refuse = (reason) => ({ ok: false, reason });
 const ids = (list) => (Array.isArray(list) ? list.filter((x) => typeof x === "string" && x) : []);
 const num = (v, fallback = 0) => (Number.isFinite(Number(v)) ? Number(v) : fallback);
 
-/** The deal toggles a Judge sets on a staged pot; each gates something when the pot opens. */
+/** The deal toggles the pile's owner sets on a staged pot; each gates something when the pot opens. */
 export const DEAL_TOGGLE = Object.freeze({ noMagic: "noMagic", forceCursed: "forceCursed" });
 
 /**
@@ -662,7 +662,7 @@ export function setToggle(pot, key, on) {
 }
 
 /**
- * The pot with the Judge's "Met in their lair" state set, during staging only.
+ * The pot with the "Met in their lair" state set, during staging only.
  * Nothing infers it; the lair warning (`deal-logic.mjs`) reads this alone.
  * Returns the new pot, or null.
  */

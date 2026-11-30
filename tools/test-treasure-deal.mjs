@@ -39,7 +39,12 @@ const pile = {
 };
 let controlled = [];
 globalThis.game = {
-  user: { isGM: true },
+  user: {
+    isGM: true,
+    can() {
+      return this.isGM;
+    },
+  },
   i18n: { lang: "en", localize: (key) => key, format: (key) => key },
   actors: { get: (id) => ({ a1: { name: "Mossback" } })[id] },
   items: { find: () => undefined },
@@ -494,7 +499,7 @@ const plain = () => {
   ], "the line is authored by the seat that pressed and spoken as its character, or its own name");
   globalThis.game.user.isGM = false;
   reset({ phase: PHASE.staging, mode: "table" });
-  eq([await offerPot(pile), await setMode(pile, "judge"), await markDealt(pile, "Z")], [{ ok: false, reason: "notAllowed" }, null, null], "a player offers nothing, changes no mode and marks nothing");
+  eq([await offerPot(pile), await setMode(pile, "judge"), await markDealt(pile, "Z")], [{ ok: false, reason: "notAllowed" }, null, null], "a seat that does not own the pile offers nothing, changes no mode and marks nothing");
   globalThis.game.user.isGM = true;
   Object.assign(globalThis, { CONST: stash.CONST, ChatMessage: stash.ChatMessage });
   globalThis.game.users = stash.users;
@@ -503,7 +508,7 @@ const plain = () => {
   eq([await setDealMonsters(pile, []), await stepDealRow(pile, DEAL_LIST.monsters, "id:a1", 1), await addDealHand(pile, "K"), await addDealMonster(pile, { name: "x", letter: "Z" }), await removeDealRow(pile, DEAL_LIST.hand, "K"), await setDealOption(pile, "special", true)], [null, null, null, null, null, null], "an open pot takes none of them");
   globalThis.game.user.isGM = false;
   reset({ phase: PHASE.staging, deal: { monsters: [{ name: "x", letter: "Z" }] } });
-  eq([await setDealMonsters(pile, [{ name: "y", letter: "Z" }]), await stepDealRow(pile, DEAL_LIST.monsters, "name:x", 1), await addDealHand(pile, "K"), await addDealMonster(pile, { name: "y", letter: "Z" }), await removeDealRow(pile, DEAL_LIST.monsters, "name:x"), await setDealOption(pile, "special", true)], [null, null, null, null, null, null], "a player writes none of them");
+  eq([await setDealMonsters(pile, [{ name: "y", letter: "Z" }]), await stepDealRow(pile, DEAL_LIST.monsters, "name:x", 1), await addDealHand(pile, "K"), await addDealMonster(pile, { name: "y", letter: "Z" }), await removeDealRow(pile, DEAL_LIST.monsters, "name:x"), await setDealOption(pile, "special", true)], [null, null, null, null, null, null], "a seat that does not own the pile writes none of them");
   eq(flags[MODULE_ID][POT_FLAG].deal.monsters, [{ name: "x", letter: "Z" }], "and nothing is stored");
   globalThis.game.user.isGM = true;
 
@@ -532,7 +537,7 @@ const plain = () => {
   eq(made.at(-1).flags[MODULE_ID][POT_FLAG].deal.monsters.map((x) => [x.name, x.letter]), [["Mossback", null]], "a sheet with no letter opens its row disabled");
   globalThis.game.user.isGM = false;
   const before = made.length;
-  eq([await newDealPot([{ actorId: "a1", name: "x", count: 1, letter: "Z" }]), made.length], [null, before], "a player opens no pot");
+  eq([await newDealPot([{ actorId: "a1", name: "x", count: 1, letter: "Z" }]), made.length], [null, before], "a seat that may not create Cards opens no pot");
   globalThis.game.user.isGM = true;
   globalThis.canvas = undefined;
   eq(selectedMonsterGroups(), [], "no canvas, no rows");

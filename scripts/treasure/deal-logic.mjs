@@ -1,12 +1,12 @@
 /**
  * Dealing treasure letters into a pot, on plain data and injected seams,
  * Foundry-free. A monster's treasure letter is lair treasure, and nothing here
- * infers whether the creatures were met in their lair: the Judge sets the
+ * infers whether the creatures were met in their lair: the pile's owner sets the
  * "Met in their lair" toggle on the pot's staging state (`pot.deal.metInLair`),
  * and the warning keys off that toggle alone.
  *
- * A group is one KIND of monster, and a kind deals the hoards the Judge asks of
- * its row (one to begin with) however many tokens stand for it: a treasure type
+ * A group is one KIND of monster, and a kind deals the hoards its row
+ * asks for (one to begin with) however many tokens stand for it: a treasure type
  * is the lair's hoard, and a lair is not multiplied by the bodies in it. `deal.mjs` is the Foundry side.
  */
 import { MODE, PHASE, REFUSAL } from "./constants.mjs";
