@@ -618,8 +618,7 @@ What each book still owes, in the order it is worth doing:
   9-10, a table whose date labels and event lines sit in separate columns),
   33 items on p. 8 and 6 on p. 18 that no note's flow reaches,
   the zones, the items on pp. 132-142, the spells on pp. 155-162 and the class
-  appendix on pp. 163-175. Imported whole, as AX1 is, it also wants one
-  Adventure.
+  appendix on pp. 163-175.
 - **Dungeon maps,** what is left of them. AX4's four plates are scenes with pins
   and links; walls on its p. 27 hall are not built, because the page is a
   freehand sketch the stroke tracer reads as its drawn vines and not its outline.
