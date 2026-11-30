@@ -15,5 +15,4 @@ What is not built.
   Judge" (Round) (DECISIONS 2026-11-19, "The screen: what S4 built to the boards…"). The owner selected
   reversing them on 2026-11-25 ([../DECISIONS.md](../DECISIONS.md), 2026-11-26). What the search hides before
   it is found stays hidden. Proposed: Round and Spend from a Player go through the party-press relay as the
-  heads' Turn and Round do, and a body card's Sheet button follows the body's Limited test (it writes
-  nothing). Needs a design board for the window's bar. 3 surfaces, 21 role reads (8, 3, 10).
+  heads' Turn and Round do. Needs a design board for the window's bar.
