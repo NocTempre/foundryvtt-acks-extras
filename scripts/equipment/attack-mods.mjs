@@ -20,7 +20,10 @@
  *     left off its die, its penalties stay;
  *   - a special manoeuvre declared with the attack: its attack penalty, on a
  *     character or a monster, and the dice a rider ability adds to the
- *     damage of a manoeuvre it names (`maneuverRider`).
+ *     damage of a manoeuvre it names (`maneuverRider`);
+ *   - a bonus an effect writes for thrown attacks alone (`attackThrown`,
+ *     `damageThrown`): one labelled row per effect, on any actor that has the
+ *     effect, a monster included (`scopedRows`).
  *
  * The system adds STR to the damage of a melee and of a thrown attack itself,
  * so a hurled axe needs nothing from here. The two-handed die of a medium
@@ -37,7 +40,7 @@ import { getLoadout } from "./loadout.mjs";
 import { classifyWeapon, canOneHand } from "./profiles.mjs";
 import { damageFormulaOf } from "./properties.mjs";
 import { isWeaponProficient } from "./proficiency.mjs";
-import { hasEffectFlag, stringFlagValue } from "./effects.mjs";
+import { hasEffectFlag, stringFlagValue, collectEffectModifiers } from "./effects.mjs";
 import { maneuverMods, MANEUVERS, overlayEnabled as maneuverOverlayEnabled } from "./overlays/maneuvers.mjs";
 import { RULEDATA_DOC } from "./overlays/scavenged.mjs";
 import { ITEM_TYPE, ACTOR_TYPE } from "../lib/vocab.mjs";
@@ -200,7 +203,41 @@ function weaponContext(actor, item, attackType = null) {
 }
 
 /**
- * The rows this feature adds to the attack throw of one attack.
+ * The rows a domain's effects add to one kind of attack, each labelled with the
+ * name of the effect that wrote it. An effect that carries a condition is an
+ * election no automation makes, so it adds nothing, as `sumEffectModifiers`
+ * leaves it out. A thrown attack is the system's kind `thrown`, so a weapon
+ * that can be thrown and is swung takes nothing. Not tied to a character or a
+ * weapon: an NPC wearing the item gets the rows too.
+ * @param {Actor} actor
+ * @param {string} attackType  the system's kind of attack in flight
+ * @param {"attack"|"damage"} side  the throw or the damage roll
+ * @returns {Array<{label: string, value: number}>}
+ */
+export function scopedRows(actor, attackType, side) {
+  if (!actor || attackType !== ATTACK_TYPE.thrown) return [];
+  const domain = side === "damage" ? EFFECT_DOMAINS.DAMAGE_THROWN : EFFECT_DOMAINS.ATTACK_THROWN;
+  return collectEffectModifiers(actor, domain)
+    .filter((m) => !m.situational && m.value)
+    .map((m) => ({ label: m.label, value: m.value }));
+}
+
+/**
+ * The rows this feature adds to the attack throw of one attack: the weapon's
+ * (`weaponThrowRows`), then the thrown-attack bonus effects write (`scopedRows`).
+ *
+ * @param {Actor} actor
+ * @param {Item} item  the weapon
+ * @param {string} attackType  the system's kind: melee, missile or thrown
+ * @param {{maneuver?: string|null}} [options] a manoeuvre declared with the attack
+ * @returns {Array<{label: string, value: number}>}
+ */
+export function attackThrowRows(actor, item, attackType, options = {}) {
+  return [...weaponThrowRows(actor, item, attackType, options), ...scopedRows(actor, attackType, "attack")];
+}
+
+/**
+ * The weapon's own rows on the attack throw.
  *
  * Non-proficient use is one labelled row for the whole package (the untrained
  * throw and the cancelled attribute bonus). Weapon Finesse applies only when
@@ -212,7 +249,7 @@ function weaponContext(actor, item, attackType = null) {
  * @param {{maneuver?: string|null}} [options]  a manoeuvre declared with the attack
  * @returns {Array<{label: string, value: number}>}
  */
-export function attackThrowRows(actor, item, attackType, { maneuver = null } = {}) {
+function weaponThrowRows(actor, item, attackType, { maneuver = null } = {}) {
   const c = weaponContext(actor, item, attackType);
   // A monster has no loadout: its weapon is classified from the item alone, and
   // only the manoeuvre's row applies.
@@ -299,7 +336,7 @@ function riderRows(actor, maneuver) {
  * @returns {Array<{label: string, value: number|string}>}
  */
 export function damageRows(actor, item, attackType, rows, { maneuver = null } = {}) {
-  const own = ownDamageRows(actor, item, attackType, rows);
+  const own = ownDamageRows(actor, item, attackType, [...rows, ...scopedRows(actor, attackType, "damage")]);
   const rider = riderRows(actor, maneuver);
   return rider.length ? [...own, ...rider] : own;
 }

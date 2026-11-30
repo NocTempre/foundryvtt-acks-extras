@@ -37,6 +37,11 @@ export const EFFECT_DOMAINS = Object.freeze({
   STYLE_ATTACK_MELEE: "styleAttackMelee", // Dual spec, slayer flats
   STYLE_ATTACK_MISSILE: "styleAttackMissile", // Missile spec
   STYLE_DAMAGE_MELEE: "styleDamageMelee", // Two-handed spec
+  // Numeric, read at roll time on a thrown attack only (`attack-mods.mjs`
+  // `scopedRows`) and never folded into the loadout effect: core folds a thrown
+  // attack into its missile modifiers, and the loadout reaches characters only.
+  ATTACK_THROWN: "attackThrown",
+  DAMAGE_THROWN: "damageThrown",
   // String / CSV domains.
   WEAPON_FOCUS: "weaponFocus", // CSV of Weapon Focus categories
   // Declared as the seam for a creature-kind-scoped modifier through the

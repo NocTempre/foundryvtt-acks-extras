@@ -48,14 +48,13 @@ Open: a magic slot over its capacity (`slotOverfilled`) does not suppress.
 
 **Recommendation.**
 
-Equipment's `EFFECT_DOMAINS` gains four numeric, roll-time domains: `attackNatural`, `damageNatural`, `attackThrown`, `damageThrown`. They are never folded into the loadout effect: core's `AttackTweaks` folds thrown into missile and has no natural split, and the loadout reaches characters only.
+Equipment's `EFFECT_DOMAINS` gains two numeric, roll-time domains, `attackNatural` and `damageNatural`. They are never folded into the loadout effect: core's `AttackTweaks` folds thrown into missile and has no natural split, and the loadout reaches characters only.
 
 They are read by `equipmentContributor.attack`/`.damage` (`roll-wrap.mjs`) through `collectEffectModifiers`, which keeps each row's label, the item's name, as its provenance (ui-tooltips: "set by an effect: which").
 
-Three rules for where the rows go and what counts:
+Two rules for where the rows go and what counts:
 - **The rows sit outside `weaponContext`**, which returns null for any non-character. An NPC wearing the item must get them.
 - **Natural** is one lib predicate, `isNaturalAttack(item)`: a weapon whose `flags.acks-extras.naturalWeapon` is a `NATURAL_WEAPONS` key other than `weapon`. The importer already stamps that flag (`bindMonster`, `weaponPayload`), and the monsters sheet edits it. The predicate lives in `lib/item-model.mjs` or `lib/damage-type.mjs`; lib holds the vocabulary in `vocab.mjs` `NATURAL_WEAPONS`. Equipment MODEL §5 says monsters owns that enum, which is drift. `monster-sheet.mjs` switches to the predicate (finding 5).
-- **Thrown** is the attack in flight's `attackType === "thrown"`, so a dagger stabbed takes nothing. Whether a thrown weapon used in melee takes the bonus is the Judge's reading: swapping to a weapon-class test is a one-line change, and it is listed under Questions.
 
 Natural weapons skip the proficiency package: `weaponContext` returns null for `isNaturalAttack`.
 
@@ -168,10 +167,6 @@ No core method gains a second owner.
 
 ## Order of work (each slice lands and is walked on its own)
 
-3. **Thrown domains.**
-   - Tests: `test-equipment.mjs`.
-   - Walk: a thrown weapon, rolled thrown and then melee.
-   - Observables: the card's modifier list carries the item-labelled row on the thrown roll only, and on an NPC wearer too.
 4. **The extraordinary question.**
    - Tests: `test-attack-damage-formula.mjs` covers set and restore.
    - Walk: a silver dagger, and a natural weapon on an NPC wearing a mark.
