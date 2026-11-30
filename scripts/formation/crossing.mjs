@@ -592,8 +592,8 @@ function leadInputs(formation, { member, actor }, crossing = null) {
     return typeof named === "string" && named !== id && assistable(body) ? named : null;
   };
   const rigBy = crossing?.kind === CRAWL_KIND && typeof crossing.rig?.by === "string" && marks[crossing.rig.by]?.kit === true ? crossing.rig.by : null;
-  // A mark of the member's own wins; the rigger leads the rest.
-  const leaderOf = (id, body) => markedLeader(id, body) ?? (rigBy && rigBy !== id && assistable(body) ? rigBy : null);
+  // A mark of the member's own wins; the rigger leads the rest who carry the kit, since a member without it gains nothing from him and must not take a place under his cap.
+  const leaderOf = (id, body) => markedLeader(id, body) ?? (rigBy && rigBy !== id && assistable(body) && marks[id]?.kit === true ? rigBy : null);
   const by = leaderOf(member.actorId, actor);
   const rigged = by !== null && by === rigBy && markedLeader(member.actorId, actor) === null;
   const catBurglary = holdsCatBurglary(actor);

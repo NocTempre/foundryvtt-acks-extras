@@ -1804,7 +1804,7 @@ export function bindCrossingHook(app) {
 const riggerBound = new WeakSet();
 
 /**
- * Bind the Judge's Rigged by select: a change names who rigged (`setRigger`) once a rig is stored. Before
+ * Bind the Judge's Rigged by select: a change names who rigged (`setRigger`) once the rig is complete. Before
  * that the select is the press's own staging pick and is left as it stands; once written it is spent, so
  * the redraw shows what was stored.
  */

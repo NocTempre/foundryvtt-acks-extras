@@ -493,8 +493,9 @@ export async function rigPress(formation, actorId, { step = null, player = false
 
 /**
  * The Judge's override of who rigged: the rig's `by` becomes a member of the party,
- * which the crawl's assistance reads. A GM client's work; nothing is written while
- * no rig is stored, where the pick is still the press's own.
+ * which the crawl's assistance reads. A GM client's work; nothing is written until
+ * the rig is complete, since the select also picks who throws the far hook and
+ * tightens, and that pick is the press's own staging.
  * @returns {Promise<{ok: boolean, refused?: string}>} `refused` is `notGM`, `closed`, `stale`, `notRig`, `member` or `none`
  */
 export async function setRigger(formation, actorId, { crossingId = null } = {}) {
@@ -503,7 +504,7 @@ export async function setRigger(formation, actorId, { crossingId = null } = {}) 
   if (!crossing) return { ok: false, refused: "closed" };
   if (crossingId !== null && crossingId !== crossing.id) return { ok: false, refused: "stale" };
   if (!RIG_KINDS.includes(crossing.kind)) return { ok: false, refused: "notRig" };
-  if (!crossing.rig) return { ok: false, refused: "none" };
+  if (!crossing.rig || rigNext({ kind: crossing.kind, rig: crossing.rig }) !== "done") return { ok: false, refused: "none" };
   if (!crossingMembers(formation).some((e) => e.member.actorId === actorId)) return { ok: false, refused: "member" };
   await getPartyActor(formation).update({ [crossingPath("rig.by")]: actorId });
   return { ok: true };
