@@ -1,11 +1,13 @@
-/* global game, Actor */
+/* global game, Actor, CONST, foundry */
 /**
  * Domains, asked of the world: which domain holds a place, which ones a
- * character rules, which ones answer to a liege — and the Judge's writers for
- * what a domain's sheet cannot simply type in: the liege and the holdings,
- * because each must be checked against every other domain, and the two that
- * make a document (a vassal row promoted to a domain, a settlement founded).
- * The pure half is `domain-logic.mjs`.
+ * character rules, which ones answer to a liege — and the writers for what a
+ * domain's sheet cannot simply type in: the liege and the holdings, because
+ * each must be checked against every other domain, and the two that make a
+ * document (a vassal row promoted to a domain, a settlement founded). Each
+ * writer asks Foundry's own answer for the seat: ownership of the document it
+ * writes, and the right to create actors where it makes one. The pure half is
+ * `domain-logic.mjs`.
  */
 import { DOMAIN_TYPE, LANG_PREFIX } from "./constants.mjs";
 import {
@@ -19,6 +21,13 @@ import { LOCATION_TYPE } from "../location/constants.mjs";
 
 /** The picture a founded settlement is made with: core's village. */
 const SETTLEMENT_IMG = "icons/svg/village.svg";
+
+/**
+ * What a document the seat creates carries so the seat owns it: nothing for a
+ * Judge, who owns everything, and the creator as its OWNER for any other seat,
+ * stated outright so it does not rest on core's default for a creator.
+ */
+const creatorOwns = () => (game.user.isGM ? {} : { ownership: { [game.user.id]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER } });
 
 /** Is this document a domain actor? */
 export const isDomain = (doc) => doc?.documentName === "Actor" && doc?.type === DOMAIN_TYPE;
@@ -85,13 +94,14 @@ export function wouldCycle(domain, liege) {
 }
 
 /**
- * Set or clear a domain's liege. GM only. A liege that would make the domain
- * its own overlord is refused.
- * @returns {Promise<{ok: boolean, reason?: "judgeOnly"|"cycle"|"notDomain"}>}
+ * Set or clear a domain's liege. The write is on `domain`, the vassal, so the
+ * seat must own that one; the liege is only read. A liege that would make the
+ * domain its own overlord is refused.
+ * @returns {Promise<{ok: boolean, reason?: "notOwner"|"cycle"|"notDomain"}>}
  */
 export async function setLiege(domain, liege) {
   if (!isDomain(domain)) return { ok: false, reason: "notDomain" };
-  if (!game.user?.isGM) return { ok: false, reason: "judgeOnly" };
+  if (!domain.isOwner) return { ok: false, reason: "notOwner" };
   if (liege && !isDomain(liege)) return { ok: false, reason: "notDomain" };
   if (liege && wouldCycle(domain, liege)) return { ok: false, reason: "cycle" };
   await domain.update({ "system.parentUuid": liege?.uuid ?? "" });
@@ -99,18 +109,20 @@ export async function setLiege(domain, liege) {
 }
 
 /**
- * Hold a place. GM only. A place this domain already holds is a no-op; one
- * another domain holds is refused, naming that domain, because a settlement
- * counted in two domains is two sets of the same families.
+ * Hold a place, on a domain the seat owns. A place this domain already holds
+ * is a no-op; one another domain holds is refused, because a settlement counted
+ * in two domains is two sets of the same families. The Judge's seat is told
+ * which domain holds it (`other`); any other seat is not, since the row that
+ * holds it may be one that seat is not shown.
  * @param {object} [row] the holding row's other fields: `{role, investmentGp, note, hidden}`
- * @returns {Promise<{ok: boolean, reason?: "judgeOnly"|"held"|"heldElsewhere"|"notDomain", other?: Actor}>}
+ * @returns {Promise<{ok: boolean, reason?: "notOwner"|"held"|"heldElsewhere"|"notDomain", other?: Actor}>}
  */
 export async function hold(domain, place, row = {}) {
   if (!isDomain(domain) || !place?.uuid) return { ok: false, reason: "notDomain" };
-  if (!game.user?.isGM) return { ok: false, reason: "judgeOnly" };
+  if (!domain.isOwner) return { ok: false, reason: "notOwner" };
   if (domain.system.holdsPlace(place.uuid)) return { ok: false, reason: "held" };
   const conflict = holdConflict(allDomains().map(domainRecord), domain.uuid, place.uuid);
-  if (conflict) return { ok: false, reason: "heldElsewhere", other: docOf(conflict.uuid) };
+  if (conflict) return { ok: false, reason: "heldElsewhere", ...(game.user.isGM ? { other: docOf(conflict.uuid) } : {}) };
   const role = row.role ?? (place.system?.market ? "settlement" : "other");
   const rows = rowsOf(domain.system.holdings).map((r) => r?.toObject?.() ?? r);
   await domain.update({
@@ -119,9 +131,9 @@ export async function hold(domain, place, row = {}) {
   return { ok: true };
 }
 
-/** Let go of a place. GM only. */
+/** Let go of a place, on a domain the seat owns. False where nothing was released. */
 export async function release(domain, placeUuid) {
-  if (!isDomain(domain) || !placeUuid || !game.user?.isGM) return false;
+  if (!isDomain(domain) || !placeUuid || !domain.isOwner) return false;
   const rows = rowsOf(domain.system.holdings).map((r) => r?.toObject?.() ?? r);
   const kept = rows.filter((r) => r.uuid !== placeUuid);
   if (kept.length === rows.length) return false;
@@ -132,14 +144,16 @@ export async function release(domain, placeUuid) {
 /**
  * Promote one of a liege's vassal rows to a domain of its own: a domain actor
  * answering to the liege, carrying what the row said (`promoteVassalRow`), and
- * the row deleted, because a vassal is an actor or a row, never both. GM
- * only. The row goes only once the new domain exists.
+ * the row deleted, because a vassal is an actor or a row, never both. The
+ * seat must own the liege and be allowed to create actors. The row goes only
+ * once the new domain exists.
  * @param {(key: string) => string} [label] names a figure the record has no field for, in its notes
- * @returns {Promise<{ok: boolean, domain?: Actor, reason?: "judgeOnly"|"notDomain"|"noRow"|"notCreated"}>}
+ * @returns {Promise<{ok: boolean, domain?: Actor, reason?: "notOwner"|"noCreate"|"notDomain"|"noRow"|"notCreated"}>}
  */
 export async function promoteVassal(liege, rowId, { label } = {}) {
   if (!isDomain(liege)) return { ok: false, reason: "notDomain" };
-  if (!game.user?.isGM) return { ok: false, reason: "judgeOnly" };
+  if (!liege.isOwner) return { ok: false, reason: "notOwner" };
+  if (!game.user.can("ACTOR_CREATE")) return { ok: false, reason: "noCreate" };
   const rows = rowsOf(liege.system.vassalRows).map((r) => r?.toObject?.() ?? r);
   const row = rows.find((r) => r.id === rowId);
   if (!row) return { ok: false, reason: "noRow" };
@@ -149,6 +163,7 @@ export async function promoteVassal(liege, rowId, { label } = {}) {
     type: DOMAIN_TYPE,
     folder: liege.folder?.id ?? null,
     system,
+    ...creatorOwns(),
   });
   if (!domain) return { ok: false, reason: "notCreated" };
   await liege.update({ "system.vassalRows": rows.filter((r) => r.id !== rowId) });
@@ -157,19 +172,22 @@ export async function promoteVassal(liege, rowId, { label } = {}) {
 
 /**
  * Found a settlement for a domain: a world location with a market, held by
- * the domain at once as a settlement. GM only.
+ * the domain at once as a settlement. The seat must own the domain and be
+ * allowed to create actors.
  * @param {object} [market] the market to give it; the location model's empty one where omitted
  * @returns {Promise<{ok: boolean, place?: Actor, reason?: string, other?: Actor}>} `hold`'s refusal where the hold fails
  */
 export async function foundSettlement(domain, { name = "", market = null } = {}) {
   if (!isDomain(domain)) return { ok: false, reason: "notDomain" };
-  if (!game.user?.isGM) return { ok: false, reason: "judgeOnly" };
+  if (!domain.isOwner) return { ok: false, reason: "notOwner" };
+  if (!game.user.can("ACTOR_CREATE")) return { ok: false, reason: "noCreate" };
   const marketData = market ?? (await import("../location/data/location-data.mjs")).emptyMarket();
   const place = await Actor.create({
     name: name || game.i18n.localize(`${LANG_PREFIX}.sheet.newSettlement`),
     type: LOCATION_TYPE,
     img: SETTLEMENT_IMG,
     system: { market: marketData },
+    ...creatorOwns(),
   });
   if (!place) return { ok: false, reason: "notCreated" };
   const held = await hold(domain, place, { role: "settlement" });
@@ -184,15 +202,18 @@ export function placeFamilies(uuid) {
 
 /**
  * A domain's families: peasant from its territory, urban from the
- * settlements it holds, with how many settlements give no figure.
+ * settlements it holds, with how many settlements give no figure. A seat that
+ * is not the Judge's is not shown a hidden holding, so its sums leave that
+ * row out, and its figure and the Judge's differ by it.
  * @returns {{peasant: number, urban: number, urbanUnknown: number}}
  */
 export function familiesOf(domain) {
-  const urban = urbanFamiliesOf(domain?.system?.holdings, placeFamilies);
+  const held = rowsOf(domain?.system?.holdings).filter((row) => game.user?.isGM || !row?.hidden);
+  const urban = urbanFamiliesOf(held, placeFamilies);
   return { peasant: peasantFamiliesOf(domain?.system?.territory), urban: urban.total, urbanUnknown: urban.unknown };
 }
 
-/** The domain's month as its record states it (`domain-logic.mjs` `ledgerOf`), over the world's vassals. */
+/** The domain's month as its record states it (`domain-logic.mjs` `ledgerOf`), over the world's vassals and `familiesOf`'s families. */
 export function ledgerFor(domain) {
   const families = familiesOf(domain);
   return ledgerOf(domain?.system, {

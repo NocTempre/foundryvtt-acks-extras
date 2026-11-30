@@ -71,7 +71,7 @@ export function railsOf({ families, hexCount, strongholdValue, ledger, partialNo
  * The two chips: who rules the domain and whom it answers to. Each names the
  * actor where there is one (a press opens its sheet, struck through where it
  * is gone), else the record's own word for it, else that there is none. Each
- * takes a drop (`zone`) and, for the Judge, a picker and a clear.
+ * takes a drop (`zone`) and, for a seat that can edit, a picker and a clear.
  * @param {object} input
  * @param {{uuid: string, name: string, missing: boolean}|null} input.ruler
  * @param {string} input.rulerName the record's word for a ruler with no actor

@@ -10,10 +10,13 @@
  * Ledger, Realm and Notes — each a part of its own that scrolls at its root,
  * so each keeps its place across the re-render every edit makes.
  *
- * The record is the Judge's: a player who can open the sheet reads it and
- * edits nothing, and the writers that must check every other domain — the
- * liege and the holdings — or that make a document — a vassal row promoted to
- * a domain, a settlement founded — refuse a player's client.
+ * The sheet is as editable as Foundry says the seat may make it: an owner
+ * edits and anyone else reads. What the Judge keeps from a seat that is not the
+ * Judge's is what that seat is not shown: the Judge's notes, a hidden holding,
+ * the Hidden and Revealed columns, and a land value not revealed. The writers
+ * that must check every other domain — the liege and the holdings — or that
+ * make a document — a vassal row promoted to a domain, a settlement founded —
+ * ask Foundry's own rights for the seat (`domains.mjs`).
  *
  * Drops are read by what is dropped: a place is held, a domain dropped on the
  * liege chip becomes the liege and anywhere else becomes a vassal, and any
@@ -186,8 +189,10 @@ export class DomainSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     context.actor = actor;
     context.system = sys;
     context.isGM = isGM;
-    // The record is the Judge's: a reader with the sheet open edits nothing.
-    context.canEdit = this.isEditable && isGM;
+    // Core's answer: an owner edits and a reader with the sheet open does not.
+    context.canEdit = this.isEditable;
+    // Promote and Found make an actor.
+    context.canCreate = context.canEdit && game.user.can("ACTOR_CREATE");
     context.lock = context.canEdit ? "" : "disabled";
     context.tabs = this._prepareTabs("primary");
     for (const [id, tab] of Object.entries(context.tabs)) tab.label = loc(`sheet.tab.${id}`);
@@ -291,6 +296,8 @@ export class DomainSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       return {
         uuid: d.uuid,
         name: d.name,
+        // Releasing writes the vassal, so it is drawn where this seat owns that one.
+        canRelease: context.canEdit && d.isOwner,
         ruler: refOf(d.system.rulerUuid)?.name || d.system.rulerName || "",
         families: f.peasant + f.urban,
         tributeShown: shownFigure(d.system.tributeGp),
@@ -347,6 +354,8 @@ export class DomainSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const data = super._processFormData(event, form, formData);
     const source = this.actor._source;
     const seesSecrets = game.user.isGM;
+    // A seat that is not shown the Judge's notes cannot write them either.
+    if (!seesSecrets && data.system) delete data.system.gmNotes;
     if (data.system) {
       for (const key of Object.keys(ROW_LISTS)) {
         if (key in data.system) data.system[key] = alignRowsById(data.system[key], source.system?.[key], { list: key, seesSecrets });
@@ -374,10 +383,6 @@ export class DomainSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   /** @override */
   async _onDropActor(event, actor) {
     if (!actor || actor.uuid === this.actor.uuid || !this.isEditable) return;
-    if (!game.user.isGM) {
-      ui.notifications.warn(loc("sheet.judgeOnly"));
-      return;
-    }
     if (isLocation(actor)) return this.#hold(actor);
     if (isDomain(actor)) {
       if (event?.target?.closest?.('[data-drop-zone="liege"]')) return this.#setLiege(this.actor, actor);
@@ -398,8 +403,21 @@ export class DomainSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   async #hold(place) {
     const result = await hold(this.actor, place);
     if (result.ok) ui.notifications.info(loc("sheet.held", { name: place.name }));
+    else this.#refused(result, place.name);
+  }
+
+  /**
+   * Say in words why a writer refused. Only the Judge's seat is told which
+   * domain holds a place already held, since a seat that is not the Judge's
+   * may not be shown that domain's row.
+   */
+  #refused(result, name) {
+    if (result.reason === "notOwner") ui.notifications.warn(loc("sheet.notOwner", { name: this.actor.name }));
+    else if (result.reason === "noCreate") ui.notifications.warn(loc("sheet.noCreate"));
     else if (result.reason === "heldElsewhere") {
-      ui.notifications.warn(loc("sheet.heldElsewhere", { name: place.name, other: result.other?.name ?? "" }));
+      ui.notifications.warn(result.other
+        ? loc("sheet.heldElsewhere", { name, other: result.other.name })
+        : loc("sheet.heldElsewhereUnnamed", { name }));
     }
   }
 
@@ -408,6 +426,7 @@ export class DomainSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const result = await setLiege(vassal, liege);
     if (result.ok) ui.notifications.info(loc("sheet.liegeSet", { vassal: vassal.name, liege: liege.name }));
     else if (result.reason === "cycle") ui.notifications.warn(loc("sheet.cycle", { vassal: vassal.name, liege: liege.name }));
+    else if (result.reason === "notOwner") ui.notifications.warn(loc("sheet.notOwner", { name: vassal.name }));
   }
 
   /* -------------------------------------------- */
@@ -442,11 +461,11 @@ export class DomainSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     }).browse();
   }
 
-  /** Choose the ruler from the world's people, for one not to hand to drag. */
+  /** Choose the ruler from the world's people the seat can see, for one not to hand to drag. */
   static async #onPickRuler() {
-    if (!game.user.isGM) return;
+    if (!this.isEditable) return;
     const options = (game.actors?.contents ?? [])
-      .filter((a) => RULER_TYPES.has(a.type) && !isMarkerActor(a))
+      .filter((a) => RULER_TYPES.has(a.type) && !isMarkerActor(a) && a.testUserPermission(game.user, "LIMITED"))
       .sort((a, b) => a.name.localeCompare(b.name))
       .map((a) => ({ value: a.uuid, label: a.name }));
     const uuid = await pickOne({ title: loc("frame.pickRuler"), label: loc("field.ruler"), options });
@@ -458,12 +477,12 @@ export class DomainSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     await this.actor.update({ "system.rulerUuid": "" });
   }
 
-  /** Choose the liege from every other domain that would not close a loop. */
+  /** Choose the liege from every other domain the seat can see that would not close a loop. */
   static async #onPickLiege() {
-    if (!game.user.isGM) return;
+    if (!this.isEditable) return;
     const actor = this.actor;
     const options = allDomains()
-      .filter((d) => d.uuid !== actor.uuid && d.uuid !== actor.system.parentUuid && !wouldCycle(actor, d))
+      .filter((d) => d.uuid !== actor.uuid && d.uuid !== actor.system.parentUuid && d.testUserPermission(game.user, "LIMITED") && !wouldCycle(actor, d))
       .sort((a, b) => a.name.localeCompare(b.name))
       .map((d) => ({ value: d.uuid, label: d.name }));
     const uuid = await pickOne({ title: loc("frame.pickLiege"), label: loc("field.liege"), options });
@@ -510,7 +529,7 @@ export class DomainSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
    * own. Either way the row names the hex, and wins it from then on.
    */
   static async #onKeepTract(_event, target) {
-    if (!game.user.isGM) return;
+    if (!this.isEditable) return;
     const { scene: sceneUuid, key, label = "" } = target.dataset;
     if (!sceneUuid || !key) return;
     await this.submit();
@@ -540,12 +559,12 @@ export class DomainSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static async #onReleaseVassal(_event, target) {
     const uuid = target.closest("[data-uuid]")?.dataset.uuid;
     const vassal = uuid ? await fromUuid(uuid).catch(() => null) : null;
-    if (isDomain(vassal)) await setLiege(vassal, null);
+    if (isDomain(vassal)) await this.#setLiege(vassal, null);
   }
 
   /** Make a vassal row a domain of its own, answering to this one; the row goes. */
   static async #onPromoteVassal(_event, target) {
-    if (!game.user.isGM) return;
+    if (!this.isEditable || !game.user.can("ACTOR_CREATE")) return;
     const rowId = target.closest("[data-row-id]")?.dataset.rowId;
     const row = rowsOf(this.actor.system.vassalRows).find((r) => r.id === rowId);
     if (!row) return;
@@ -554,11 +573,12 @@ export class DomainSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     await this.submit();
     const result = await promoteVassal(this.actor, rowId, { label: (key) => loc(key) });
     if (result.ok) ui.notifications.info(loc("frame.promoted", { name: result.domain.name }));
+    else this.#refused(result, name);
   }
 
   /** Found a settlement: a world location with a market, held here at once, its sheet opened for its families. */
   static async #onFoundSettlement() {
-    if (!game.user.isGM) return;
+    if (!this.isEditable || !game.user.can("ACTOR_CREATE")) return;
     const name = await DialogV2.prompt({
       classes: DIALOG_CLASSES,
       window: { title: loc("frame.foundTitle") },
@@ -572,9 +592,7 @@ export class DomainSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (result.ok) {
       ui.notifications.info(loc("frame.founded", { name: result.place.name }));
       result.place.sheet?.render(true);
-    } else if (result.reason === "heldElsewhere") {
-      ui.notifications.warn(loc("sheet.heldElsewhere", { name: result.place?.name ?? name, other: result.other?.name ?? "" }));
-    }
+    } else this.#refused(result, result.place?.name ?? name);
   }
 }
 

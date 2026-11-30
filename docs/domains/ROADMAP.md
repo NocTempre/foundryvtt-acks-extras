@@ -29,9 +29,6 @@ Work that is designed but absent, deliberately. Why it is shaped that way is [DE
   marker item. The location's market class likewise reads its override, then
   its urban families, then the default, and `market.domainUuid` has no reader
   here.
-- **Player edits**: the decree lines and the month inputs open to the ruler's
-  player, with a write gate in the model, once the rows are no longer
-  submitted by index (DECISIONS 2026-10-17, "The wave-1 sheet is the Judge's").
 
 ## On the map
 
@@ -52,6 +49,3 @@ Work that is designed but absent, deliberately. Why it is shaped that way is [DE
 - The party sheet naming its domain.
 - A garrison troop roster (a record's troop table stays in the notes).
 - Prune survival for an organisation's seat.
-- **A granted owner on the domain sheet.** Actors sidebar → a domain's sheet, and `setLiege`, `hold` and
-  `release`, refuse a seat that is not a Judge's even where the Judge granted it ownership (archived
-  2026-10-17, "The wave-1 sheet is the Judge's"). 1 surface, 9 role reads.

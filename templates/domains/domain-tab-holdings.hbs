@@ -1,7 +1,7 @@
 {{!-- Holdings: the places the domain holds, by reference — a placed row reads
       its families and market class off its place — then the stronghold's
-      structures. The Judge founds a settlement here, or adds a place a record
-      names that is not yet on the map. --}}
+      structures. A seat that may create actors founds a settlement here; any
+      editing seat adds a place a record names that is not yet on the map. --}}
 <div class="tab acks-extras-domain-sheet__panel{{#if tabs.holdings.active}} active{{/if}}" data-group="primary" data-tab="holdings">
   <div class="acks-extras-domain-sheet__block">
     <h3 class="acks-extras-domain-sheet__block-title">{{localize "ACKS-DOMAINS.sheet.holdings"}} ({{holdings.length}})</h3>
@@ -71,10 +71,12 @@
     {{/if}}
     {{#if canEdit}}
     <div class="acks-extras-domain-sheet__actions">
+      {{#if canCreate}}
       <button type="button" class="acks-btn acks-btn--primary acks-btn--sm" data-action="foundSettlement"
               data-tooltip="{{localize 'ACKS-DOMAINS.hint.found'}}">
         <i class="fa-solid fa-flag" inert></i> {{localize "ACKS-DOMAINS.frame.found"}}
       </button>
+      {{/if}}
       <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="rowAdd" data-array="holdings">
         <i class="fa-solid fa-plus" inert></i> {{localize "ACKS-DOMAINS.sheet.addUnplaced"}}
       </button>

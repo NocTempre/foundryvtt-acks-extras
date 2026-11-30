@@ -1,6 +1,6 @@
 {{!-- Realm: the vassal domains (actors naming this one their liege), the
-      vassals kept as summary rows — a row the Judge can make a domain of its
-      own — and the favors and duties. --}}
+      vassals kept as summary rows — a row the seat can make a domain of its
+      own, where it may create actors — and the favors and duties. --}}
 <div class="tab acks-extras-domain-sheet__panel{{#if tabs.realm.active}} active{{/if}}" data-group="primary" data-tab="realm">
   <div class="acks-extras-domain-sheet__block">
     <h3 class="acks-extras-domain-sheet__block-title">{{localize "ACKS-DOMAINS.sheet.vassalDomains"}} ({{vassalDomains.length}})</h3>
@@ -24,7 +24,7 @@
           <td>{{families}}</td>
           <td>{{tributeShown}}</td>
           <td class="row-actions">
-            {{#if @root.canEdit}}<button type="button" class="acks-btn acks-btn--quiet acks-btn--icon" data-action="releaseVassal" data-tooltip="{{localize 'ACKS-DOMAINS.hint.releaseVassal'}}" aria-label="{{localize 'ACKS-DOMAINS.hint.releaseVassal'}}"><i class="fa-solid fa-link-slash" inert></i></button>{{/if}}
+            {{#if canRelease}}<button type="button" class="acks-btn acks-btn--quiet acks-btn--icon" data-action="releaseVassal" data-tooltip="{{localize 'ACKS-DOMAINS.hint.releaseVassal'}}" aria-label="{{localize 'ACKS-DOMAINS.hint.releaseVassal'}}"><i class="fa-solid fa-link-slash" inert></i></button>{{/if}}
           </td>
         </tr>
         {{/each}}
@@ -92,10 +92,12 @@
       </div>
       {{#if @root.canEdit}}
       <div class="acks-extras-domain-sheet__actions">
+        {{#if @root.canCreate}}
         <button type="button" class="acks-btn acks-btn--primary acks-btn--sm" data-action="promoteVassal"
                 data-tooltip="{{localize 'ACKS-DOMAINS.hint.promote'}}">
           <i class="fa-solid fa-chess-rook" inert></i> {{localize "ACKS-DOMAINS.frame.promote"}}
         </button>
+        {{/if}}
         <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="rowDelete" data-array="vassalRows" data-index="{{index}}" data-id="{{id}}">
           <i class="fa-solid fa-xmark" inert></i> {{localize "ACKS-DOMAINS.sheet.removeRowTitle"}}
         </button>

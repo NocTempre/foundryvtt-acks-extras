@@ -48,10 +48,9 @@ Hooks.once("init", () => {
     .catch((err) => console.warn(`${MODULE_ID} | template preload skipped`, err));
 
   /**
-   * A domain is the Judge's record: it opens with default ownership. Its
-   * token is a marker like a place's — named on hover, on no side, tracking
-   * no bars, seeing nothing. Field by field, and only where the creation data
-   * said nothing.
+   * A domain opens with default ownership. Its token is a marker like a
+   * place's — named on hover, on no side, tracking no bars, seeing nothing.
+   * Field by field, and only where the creation data said nothing.
    */
   Hooks.on("preCreateActor", (doc, data) => {
     if (doc.type !== DOMAIN_TYPE) return;
@@ -108,7 +107,7 @@ Hooks.once("init", () => {
     // hex painted into the domain that none names; and the hexes it covers.
     territoryOf,
     hexCountFor,
-    // The Judge's writers. GM only; each says why it refused.
+    // The writers a sheet cannot type in; each says why it refused.
     setLiege,
     hold,
     release,
