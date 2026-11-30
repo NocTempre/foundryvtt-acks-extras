@@ -13,7 +13,7 @@ const VALUE_ROWS_4_TO_0 = ["4", "3", "2", "1", "0"].map((n) => ({ key: n, labelR
 /** The PC's contribution for `acks.classBuilder`, `{docId: {pages, tables}}`. */
 export const classBuilderExtractions = {
   "acks.classBuilder": {
-    pages: "PC 86-88",
+    pages: "PC 86-89",
     tables: {
       // PC 86-87: the gnome race's ladder, and the two experience increases
       // past the 8th level, one for the fighter progression and one for the
@@ -61,6 +61,16 @@ export const classBuilderExtractions = {
           { key: "cost", x: 510, w: 45, row: true, pattern: "int" },
         ],
         rows: VALUE_ROWS_4_TO_0,
+      },
+      // PC 89: how the third people's experience goes on past the 8th level,
+      // the verb its one sentence states it with, as the page spells it.
+      people3Rules: {
+        shape: "proseValues",
+        optional: true,
+        printedPage: 89,
+        locate: "always continues to",
+        column: { xMin: 305, xMax: 590 },
+        values: [{ key: "post8Mode", findRe: "always continues to (\\w+)", group: 1, take: "printed" }],
       },
     },
   },

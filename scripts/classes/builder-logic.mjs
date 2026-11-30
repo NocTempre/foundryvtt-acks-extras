@@ -34,8 +34,11 @@ export const BUILDER_DOC_ID = "acks.classBuilder";
  * - `thievery` — [{ value, skills, cost }]
  * - `magicTypes` — { <typeKey>: { label, kind (CASTING_KINDS), repertoire,
  *   savesAs (chassis key), progenitor (class key), values: [{ value, cost,
- *   fraction, slots?: [slotRow…], delayedSlots?: […] }] } } where a slotRow
- *   is { atLevel, s1..s6, casterLevel }
+ *   fraction, slots?: [slotRow…], delayedSlots?: […], levelShare?: { of, num,
+ *   den, round ("down"|"nearest"|"up"), after? } }] } } where a slotRow is
+ *   { atLevel, s1..s6, casterLevel }. A `levelShare` row runs the grid printed
+ *   at value `of` at the class level's share `num/den` (`shareLevel`), where
+ *   `fraction` scales the slot counts instead
  * - `tradeoffs` — [{ key, label, powersGained, xpDelta, xpDeltaMinFighting }],
  *   where a figure the import did not read is null and charges nothing
  *
@@ -63,21 +66,22 @@ export const roundToStep = (value, step) => (step > 0 ? Math.round(value / step)
  * the flat increment of the class's saving-throw progression (plus any racial
  * increase). `flatAfter` is the imported level the rule changes at
  * (`budget.xpFlatAfter`); without it only the 2nd level's cost is known, so the
- * schedule stops there.
+ * schedule stops there. A race whose experience keeps doubling past that level
+ * (`doubling`) needs neither the level nor the increment.
  * @param {number} base - the XP its build values sum to for 2nd level
  * @param {number} maxLevel
  * @param {{smoothing?: {level: number, nearest: number}, flatIncrement?: number,
- *   flatAfter?: number}} [options]
+ *   flatAfter?: number, doubling?: boolean}} [options]
  */
-export function xpSchedule(base, maxLevel, { smoothing, flatIncrement, flatAfter } = {}) {
+export function xpSchedule(base, maxLevel, { smoothing, flatIncrement, flatAfter, doubling = false } = {}) {
   const out = [0];
   if (!isNum(base) || base < 0 || !isNum(maxLevel)) return out;
-  const last = isNum(flatAfter) ? maxLevel : Math.min(maxLevel, 2);
+  const last = doubling || isNum(flatAfter) ? maxLevel : Math.min(maxLevel, 2);
   let prev = 0;
   for (let level = 2; level <= last; level++) {
     let next;
     if (level === 2) next = base;
-    else if (level <= flatAfter) next = prev * 2;
+    else if (doubling || level <= flatAfter) next = prev * 2;
     else next = prev + (isNum(flatIncrement) ? flatIncrement : 0);
     if (smoothing && level === smoothing.level) next = roundToStep(next, smoothing.nearest ?? 0);
     out.push(next);
@@ -324,6 +328,47 @@ const slotRowsToTradition = (rows, cap) =>
     .filter((r) => r.atLevel >= 1 && r.atLevel <= cap)
     .map((r) => ({ atLevel: r.atLevel, s1: r.s1 ?? null, s2: r.s2 ?? null, s3: r.s3 ?? null, s4: r.s4 ?? null, s5: r.s5 ?? null, s6: r.s6 ?? null }));
 
+/**
+ * The grid level a share of a class level runs at: `level` times `num/den` in
+ * integers, rounded `down`, `up` or to the `nearest` (a half rounds up). A rule
+ * that says its rounding begins `after` a level rounds down at that level and
+ * below. A share that does not read, or a level below 1, answers 0.
+ * @param {number} level the class level
+ * @param {{num: number, den: number, round?: string, after?: number}} share
+ */
+export function shareLevel(level, { num, den, round, after } = {}) {
+  if (!(Number.isInteger(num) && Number.isInteger(den) && num > 0 && den > 0 && level >= 1)) return 0;
+  const exact = level * num;
+  const mode = isNum(after) && level <= after ? "down" : round;
+  if (mode === "up") return Math.ceil(exact / den);
+  if (mode === "nearest") return Math.floor((2 * exact + den) / (2 * den));
+  return Math.floor(exact / den);
+}
+
+/**
+ * The rows a `levelShare` rung runs on: for each class level up to `cap`, the
+ * printed grid row at the level `shareLevel` gives, restamped at the class
+ * level and carrying that grid level as its caster level. A level whose share
+ * is below the grid's first level has no row; the walk stops once the share
+ * passes the grid's last level, so a class with no cap takes no row the grid
+ * lacks.
+ * @param {Array} grid the slot rows printed at the base value
+ * @param {object} share the rung's `levelShare`
+ * @param {number} cap the class's maximum level, or Infinity
+ */
+export function sharedRows(grid, share, cap) {
+  const byLevel = new Map(grid.map((r) => [r.atLevel, r]));
+  const top = Math.max(...grid.map((r) => r.atLevel));
+  const rows = [];
+  for (let level = 1; level <= cap; level++) {
+    const at = shareLevel(level, share);
+    if (at > top) break;
+    const row = byLevel.get(at);
+    if (row) rows.push({ ...row, atLevel: level, casterLevel: at });
+  }
+  return rows;
+}
+
 /** The caster-level ladder a printed grid carries, when it lags class level. */
 const casterLadder = (rows, cap) => {
   const rungs = rows
@@ -336,7 +381,8 @@ const casterLadder = (rows, cap) => {
 /**
  * Derive one casting tradition from a magic value. Resolution order for the
  * grid: the value row's own printed slots (delayed variant when elected);
- * the type's 100% grid (or the progenitor class's), scaled by the value's
+ * the grid printed at another value, read at a share of the class level
+ * (`levelShare`); the type's 100% grid (or the progenitor class's), scaled by the value's
  * fraction, halves up.
  *
  * @returns {{tradition, ladder}|null} the tradition plus an optional
@@ -366,6 +412,22 @@ export function deriveTradition(magicEntry, typeDef, progenitorCasting, maxLevel
   if (Array.isArray(printed) && printed.length) {
     tradition.slots = slotRowsToTradition(printed, cap);
     const rungs = casterLadder(printed, cap);
+    if (rungs) {
+      tradition.casterLevel = `${magicEntry.type}CasterLevel`;
+      ladder = { key: tradition.casterLevel, label: `${tradition.label} Caster Level`, values: rungs };
+    }
+    return { tradition, ladder };
+  }
+
+  if (row?.levelShare) {
+    const grid = valueRow(typeDef?.values, row.levelShare.of)?.slots;
+    const rows = Array.isArray(grid) && grid.length ? sharedRows(grid, row.levelShare, cap) : [];
+    if (!rows.length) {
+      issues.push({ key: "missingShareGrid", type: magicEntry.type, value, of: row.levelShare.of });
+      return null;
+    }
+    tradition.slots = slotRowsToTradition(rows, cap);
+    const rungs = casterLadder(rows, cap);
     if (rungs) {
       tradition.casterLevel = `${magicEntry.type}CasterLevel`;
       ladder = { key: tradition.casterLevel, label: `${tradition.label} Caster Level`, values: rungs };
@@ -517,7 +579,10 @@ export function derivePlan({
   // no threshold past the 2nd is known, which is the same gap in the same
   // sentence of the book and is named by the same issue.
   const flatAfter = isNum(budget.xpFlatAfter) ? budget.xpFlatAfter : null;
-  if (increment == null || flatAfter == null) issues.push({ key: "missingPostEight", chassis });
+  // A race whose experience keeps doubling past the 8th level needs neither
+  // figure: its increase is a rule of the race (the Item's `postEightDoubles`).
+  const doubles = racial && race?.postEightDoubles === true;
+  if (!doubles && (increment == null || flatAfter == null)) issues.push({ key: "missingPostEight", chassis });
   // A race may increase the flat climb (by chassis or flat),
   // for every class of the race, one that spends no racial value included
   // (JJ pp. 299-302).
@@ -551,8 +616,8 @@ export function derivePlan({
   // Rows run to the cap, so a class with none gets none: no number of rows is
   // known, and a short table written as if it were whole would read as one.
   const thresholds =
-    maxLevel != null && flatAfter != null
-      ? xpSchedule(baseXp, maxLevel, { smoothing: budget.smoothing, flatIncrement: increment ?? 0, flatAfter })
+    maxLevel != null && (doubles || flatAfter != null)
+      ? xpSchedule(baseXp, maxLevel, { smoothing: budget.smoothing, flatIncrement: increment ?? 0, flatAfter, doubling: doubles })
       : null;
   if (thresholds) update.levels = thresholds.map((xp, i) => {
     const level = i + 1;

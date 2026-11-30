@@ -78,6 +78,9 @@ export default class RaceData extends foundry.abstract.TypeDataModel {
       /** Post-8th-level XP increases: `chassis` is a saves-chassis key,
        *  "crusaderThief" for the shared tier, or "" for every chassis. */
       postEight: new ArrayField(new SchemaField({ chassis: str(), delta: num({ integer: true }) })),
+      /** True where the race's experience keeps doubling past the level the flat
+       *  increases begin at (a printed rule of the race, in place of `postEight`). */
+      postEightDoubles: bool(),
     };
   }
 
