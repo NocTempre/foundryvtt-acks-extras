@@ -7216,6 +7216,13 @@
         "roles": "Ranks",
         "troops": "Troop types",
         "rankStandard": "Rank and file",
+        "dropHint": "Drop a creature here to add its variant.",
+        "addVariant": "Add a variant",
+        "addBlank": "Choose a variant",
+        "dropHeld": "This seat may not change this kit.",
+        "dropGone": "That creature could not be found.",
+        "dropNone": "{name} carries no variant, so there is none to add.",
+        "dropHave": "{variant} is already listed.",
         "contents": "{n} items, edited on the bundle's own sheet."
       }
     },

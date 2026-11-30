@@ -595,7 +595,8 @@
   gap: var(--acks-sp-1);
   min-width: 0;
 }
-.acks-monsters-kit__field > input {
+.acks-monsters-kit__field > input,
+.acks-monsters-kit__field > select {
   width: 100%;
 }
 .acks-monsters-kit__label {

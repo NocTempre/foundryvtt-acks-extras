@@ -1,4 +1,4 @@
-/* global game, Hooks */
+/* global game, Hooks, ui, foundry, fromUuid */
 /**
  * What a kit suits, as one group inside the system's bundle item sheet: whether
  * the bundle is offered as a kit, its page reference, and the variants, ranks
@@ -11,7 +11,9 @@
  *
  * Every control writes at once through `item.update`, and only where the seat
  * may write the item (Foundry's ownership, and a pack not locked); any other
- * seat reads the same group with its controls held. The controls carry
+ * seat reads the same group with its controls held. A creature dropped on the Variants box adds the variant its
+ * generation stamped (`variantDrop`), and a select beside the box adds one from the family templates' options, for a
+ * keyboard; both write the same list. The controls carry
  * `data-field`, not `data-action`, and stop their change from reaching the
  * host sheet's own form submit.
  */
@@ -22,7 +24,7 @@ import { bundleRows } from "../lib/bundles-logic.mjs";
 import { libraryHeld } from "../lib/library.mjs";
 import { TEMPLATE_TYPE } from "../lib/constants.mjs";
 import { ROLE_LABELS, ROLE_ORDER, STANDARD_ROLE } from "../importer/leader-roles.mjs";
-import { KIT_FLAG, isKitRow, kitOf, suitBoxes } from "./kit-logic.mjs";
+import { KIT_FLAG, isKitRow, kitOf, suitBoxes, variantDrop } from "./kit-logic.mjs";
 import { NO_TROOP, importedOrganisation } from "./organisation.mjs";
 
 const say = makeLoc("ACKS-MONSTERS");
@@ -104,6 +106,11 @@ function build(doc, item, app) {
       row.append(entry);
     }
     box.append(row);
+    if (key === "variants") {
+      box.append(variantPick(doc, kit.suits?.variants, editable));
+      box.append(make(doc, "p", `${CLASS}__hint`, say("kits.suit.dropHint")));
+      bindDrop(box, item);
+    }
     section.append(box);
   }
   return wire(section, item);
@@ -124,14 +131,71 @@ function listed(key, app) {
     const rows = importedOrganisation().troops.rows;
     return rows.length ? [{ value: NO_TROOP, label: game.i18n.localize("ACKS-IMPORTER.organisation.noTroop") }, ...rows.map((r) => ({ value: r.key, label: r.label }))] : [];
   }
+  const labels = variantLabels();
+  const keys = new Set();
+  for (const doc of libraryHeld("Item", isKitRow, { redraw: app })) for (const v of kitOf(doc)?.suits?.variants ?? []) keys.add(v);
+  return [...keys].sort().map((value) => ({ value, label: labels.get(value) ?? value }));
+}
+
+/** The variant options the world's family templates carry, `{key: label}`, the first label a key is given. */
+function variantLabels() {
   const labels = new Map();
   for (const actor of game.actors ?? []) {
     if (actor.type !== TEMPLATE_TYPE) continue;
     for (const option of (actor.system?.axes ?? []).find((a) => a.key === "variant")?.options ?? []) if (!labels.has(option.key)) labels.set(option.key, option.label);
   }
-  const keys = new Set();
-  for (const doc of libraryHeld("Item", isKitRow, { redraw: app })) for (const v of kitOf(doc)?.suits?.variants ?? []) keys.add(v);
-  return [...keys].sort().map((value) => ({ value, label: labels.get(value) ?? value }));
+  return labels;
+}
+
+/** The select beside the Variants box: the templates' variants the kit does not list, for a keyboard. */
+function variantPick(doc, stored, editable) {
+  const have = new Set((stored ?? []).map((v) => String(v).trim().toLowerCase()));
+  const select = make(doc, "select");
+  select.dataset.field = "variantAdd";
+  select.disabled = !editable;
+  const blank = make(doc, "option", "", say("kits.suit.addBlank"));
+  blank.value = "";
+  select.append(blank);
+  for (const [key, label] of [...variantLabels()].sort((a, b) => String(a[1]).localeCompare(String(b[1])))) {
+    if (have.has(String(key).trim().toLowerCase())) continue;
+    const option = make(doc, "option", "", label || key);
+    option.value = key;
+    select.append(option);
+  }
+  return labelled(doc, say("kits.suit.addVariant"), select);
+}
+
+/** Add `variant` to the kit's own variant list; the sheet redraws from the write. */
+async function addVariant(item, variant) {
+  const flag = `flags.${MODULE_ID}.${KIT_FLAG}`;
+  const stored = kitOf(item)?.suits?.variants ?? [];
+  await item.update({ [`${flag}.suits.variants`]: [...stored, variant] });
+}
+
+/**
+ * A creature dropped on the Variants box adds its stamped variant to the list. Only an Actor drop is taken,
+ * any other is left to the sheet's own handling; a seat that may not write the kit is told so, a creature
+ * stamped with no variant is refused in one line naming why, and a variant already listed adds no second row.
+ */
+function bindDrop(zone, item) {
+  zone.addEventListener("dragover", (event) => event.preventDefault());
+  zone.addEventListener("drop", async (event) => {
+    const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
+    if (data?.type !== "Actor" || !data.uuid) return;
+    event.preventDefault();
+    event.stopPropagation();
+    try {
+      if (!canWrite(item)) return void ui.notifications.warn(say("kits.suit.dropHeld"));
+      const actor = await fromUuid(data.uuid);
+      if (!actor) return void ui.notifications.warn(say("kits.suit.dropGone"));
+      const out = variantDrop(kitOf(item)?.suits?.variants, actor.flags?.[MODULE_ID]?.generated);
+      if (out.kind === "none") ui.notifications.warn(say("kits.suit.dropNone", { name: actor.name }));
+      else if (out.kind === "have") ui.notifications.info(say("kits.suit.dropHave", { variant: out.variant }));
+      else await addVariant(item, out.variant);
+    } catch (err) {
+      console.error(`${MODULE_ID} | kit variant drop failed`, err);
+    }
+  });
 }
 
 /** Write one control's value onto the kit flag. */
@@ -140,6 +204,8 @@ async function write(item, field, target) {
   if (field === "offer") {
     if (target.checked) await item.update({ [flag]: { stat: null, suits: { variants: [], roles: [], troops: [], tags: [] }, cite: "" } });
     else await item.update({ [flag]: unset() });
+  } else if (field === "variantAdd") {
+    if (target.value) await addVariant(item, target.value);
   } else if (field === "cite") await item.update({ [`${flag}.cite`]: target.value.trim() });
   else if (field.startsWith("suits.")) {
     const ticked = [...target.closest("fieldset").querySelectorAll(`input[data-field="${field}"]`)].filter((box) => box.checked).map((box) => box.value);

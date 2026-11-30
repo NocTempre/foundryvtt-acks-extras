@@ -81,6 +81,20 @@ export function factsOf(generated) {
 }
 
 /**
+ * What a creature dropped on a kit's variant list does, from the creature's generation stamp
+ * (`flags.acks-extras.generated`) and the variants the kit already lists: `add` its variant, `have`
+ * (the list names it, folded as `suitReading` folds), or `none` (no variant was stamped, so no row is
+ * made). `variant` is the stamped key as written, for the row that is added.
+ * @param {string[]} stored the kit's own `suits.variants`
+ * @returns {{kind: "add"|"have"|"none", variant: string}}
+ */
+export function variantDrop(stored, generated) {
+  const variant = String(generated?.choices?.variant ?? "").trim();
+  if (!variant) return { kind: "none", variant: "" };
+  return { kind: listOf(stored).includes(fold(variant)) ? "have" : "add", variant };
+}
+
+/**
  * Whether a kit suits a creature: every group of the kit that lists something
  * must list the creature's own. A list of troop types names the organisation's
  * special-troop keys and is met by the creature's own. A kit listing nothing in any group says nothing
