@@ -63,7 +63,7 @@
     <p class="acks-lib-template-menu-note hint">{{menuNote}}</p>
   {{/if}}
 
-  {{#if (or canGenerate editable)}}
+  {{#if showControls}}
     <section class="acks-lib-template-controls">
       {{#if canGenerate}}
         <button type="button" data-action="generate" {{#if isStub}}disabled{{/if}}>

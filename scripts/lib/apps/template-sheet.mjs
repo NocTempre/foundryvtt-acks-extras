@@ -59,6 +59,7 @@ export class TemplateSheet extends HandlebarsApplicationMixin(foundry.applicatio
     const sys = this.actor.system;
     context.editable = this.isEditable;
     context.canGenerate = this.#canCreate;
+    context.showControls = this.#canCreate || this.isEditable;
     context.system = sys;
     context.actor = this.actor;
     context.isStub = sys.isStub;
@@ -162,6 +163,12 @@ export class TemplateSheet extends HandlebarsApplicationMixin(foundry.applicatio
   /** @override — record pin changes; they are UI state, not document fields. */
   async _onRender(context, options) {
     await super._onRender(context, options);
+    // Core disables a read-only document's form controls. Picking, the base and Generate write nothing to the template, so a seat that may create an actor keeps them live.
+    if (this.#canCreate && !this.isEditable) {
+      for (const el of this.element.querySelectorAll("select.acks-lib-template-pin, input.acks-lib-template-multi, [data-action='clearBase']")) el.disabled = false;
+      const generate = this.element.querySelector("[data-action='generate']");
+      if (generate && !this.actor.system.isStub) generate.disabled = false;
+    }
     // The picture is an img, which has no key activation of its own.
     this.element.querySelector("img.picture-img")?.addEventListener("keydown", (ev) => {
       if (!this.isEditable || (ev.key !== "Enter" && ev.key !== " ")) return;
