@@ -694,9 +694,22 @@ function recipeById(sceneId) {
 
 /**
  * The place of a cookbook id the world holds, by the ids it answers for
- * (`answersFor`), or null. A copy of an import is passed over.
+ * (`answersFor`), or null. A link takes whichever answers, the import before
+ * a copy of it (`isWorldCopy`).
  */
-const worldPlace = (id) => game.actors.find((a) => answersFor(a.getFlag(MODULE_ID, "cookbook"), id) && !isWorldCopy(a)) ?? null;
+function worldPlace(id) {
+  const held = game.actors.filter((a) => answersFor(a.getFlag(MODULE_ID, "cookbook"), id));
+  return held.find((a) => !isWorldCopy(a)) ?? held[0] ?? null;
+}
+
+/**
+ * The cookbook id a zone's place is held under: the id the map's pin for that
+ * place is resolved by (`mapIds`), else the id the row names.
+ */
+function zonePlaceId(zone, recipe) {
+  const k = (recipe?.places ?? []).findIndex((p) => p.id === zone.place);
+  return (k < 0 ? null : mapIds(bookOfCookbookId(zone.scene), recipe).placeIds[k]) ?? zone.place;
+}
 
 /**
  * A zone Region's list and its place each named again where the Region names
@@ -718,7 +731,7 @@ async function repairZoneLink(region) {
     if (list) patch["system.tableUuid"] = list.uuid;
   }
   if (zone?.place && !reachable(behavior.system?.placeUuid)) {
-    const place = worldPlace(zone.place);
+    const place = worldPlace(zonePlaceId(zone, recipeById(zone.scene)));
     if (place) patch["system.placeUuid"] = place.uuid;
   }
   if (!Object.keys(patch).length) return false;
@@ -808,7 +821,7 @@ async function zoneSource({ bookId, id, row }, recipe, scene, tableFor, placeFor
   const figures = await zoneFigures(bookId, id, row);
   if (!figures) return null;
   const list = zone.table ? await tableFor(zone.table) : null;
-  const place = zone.place ? placeFor(zone.place) : null;
+  const place = zone.place ? placeFor(zonePlaceId(zone, recipe)) : null;
   const { placed, dims } = liveFrame(recipe, scene);
   const ring = ringToScene(zone.outline, placed);
   const cells = pictureCells(scene, dims);

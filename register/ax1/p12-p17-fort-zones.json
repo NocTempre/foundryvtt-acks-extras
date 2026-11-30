@@ -27,8 +27,8 @@
       "cadence": "entry",
       "targetAt": { "page": 17, "x0": 318, "x1": 590, "y0": 103, "y1": 113 },
       "targetNightAt": { "page": 17, "x0": 318, "x1": 590, "y0": 127, "y1": 137 },
-      "outline": [315.7, 166.1, 334.2, 184.6, 334.2, 276.9, 444.9, 276.9, 444.9, 184.6, 334.2, 184.6, 315.7, 166.1, 481.8, 166.1, 481.8, 295.4, 315.7, 295.4],
-      "note": "The area's ring on its plan, with a zero-width keyhole round the court inside it; the unkeyed halls beside it are not in. Day and night targets are the two lines beside its key; the place is the area itself."
+      "outline": [315.7, 184.6, 315.7, 166.1, 481.8, 166.1, 481.8, 295.4, 315.7, 295.4, 315.7, 184.6, 334.2, 184.6, 334.2, 276.9, 444.9, 276.9, 444.9, 184.6, 334.2, 184.6],
+      "note": "The area's ring on its plan, with a zero-width slit along a cell border to the court inside it; the unkeyed halls beside it are not in. Day and night targets are the two lines beside its key; the place is the area itself."
     }
   },
   {

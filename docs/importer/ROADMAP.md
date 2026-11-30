@@ -607,8 +607,8 @@ listed under "What AX1 and AX3 still leave" below.
 
 - **AX1's narrower encounter rules.** The forest's zone carries
   its list and its chance but not its hourly interval. One hex's crossing
-  throw (p. 35) applies only once a discovery is made, which a zone cannot
-  state, so it is left unbuilt.
+  throw (p. 35) applies only under a condition a zone cannot state, so it is
+  left unbuilt.
 
 What each book still owes, in the order it is worth doing:
 
