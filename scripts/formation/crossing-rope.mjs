@@ -111,12 +111,19 @@ async function writeHook(formation, crossingId, { hook, ropeFixed = null }) {
   const current = readCrossing(formation);
   if (!current || current.id !== crossingId) return false;
   const update = {};
-  if (hook === null) update[crossingPath("hook")] = unset();
-  else {
+  const stored = current.hook ?? null;
+  if (hook === null) {
+    if (stored) update[crossingPath("hook")] = unset();
+  } else if (!stored) {
+    // No hook stands yet, so the whole object is written and nothing is unset beneath a parent that is not there.
+    update[crossingPath("hook")] = { state: hook.state, tries: hook.tries, ...(hook.by ? { by: hook.by } : {}), ...(hook.loose === true ? { loose: true } : {}) };
+  } else {
     update[crossingPath("hook.state")] = hook.state;
     update[crossingPath("hook.tries")] = hook.tries;
-    update[crossingPath("hook.by")] = hook.by ?? unset();
-    update[crossingPath("hook.loose")] = hook.loose === true ? true : unset();
+    if (hook.by) update[crossingPath("hook.by")] = hook.by;
+    else if ("by" in stored) update[crossingPath("hook.by")] = unset();
+    if (hook.loose === true) update[crossingPath("hook.loose")] = true;
+    else if ("loose" in stored) update[crossingPath("hook.loose")] = unset();
   }
   if (ropeFixed !== null) update[crossingPath("ropeFixed")] = ropeFixed;
   await actor.update(update);
@@ -275,7 +282,7 @@ export async function markFell(formation, actorId, { crossingId = null } = {}) {
   const { row } = rowFor(formation, crossing, entry, { judge: true });
   const length = Number(crossing.length);
   const fall = fallFromClimb({ kind: row.effective ?? crossing.kind, covered: record?.covered ?? 0, feet: length > 0 ? length : null, depth: crossing.depth });
-  if (!(await writeMemberPatches(formation, crossing.id, [{ id: actorId, set: { state: "fell" }, unset: ["balance.due"] }]))) return { ok: false, refused: "stale" };
+  if (!(await writeMemberPatches(formation, crossing.id, [{ id: actorId, set: { state: "fell" }, unset: record?.balance?.due === true ? ["balance.due"] : [] }]))) return { ok: false, refused: "stale" };
   await syncHeld(carriersOf(entry.member), crossing.id, []);
   const message = await postToJudges({
     content: renderRollCard({ title: loc("crossing.fell.card"), subtitle: entry.actor.name, note: spelunkingRef(), bare: true, footnote: fallWords(fall, true) }),
