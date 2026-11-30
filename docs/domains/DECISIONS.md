@@ -51,5 +51,4 @@ a land value not revealed is neither read, printed, matched on nor overwritten, 
 Rejected: matching a page row on a land value the seat is not shown, which would tell it by whether a row was added.
 **Also:** a place this domain holds only by a hidden row is refused to a seat that is not the Judge's in the words
 for a place held elsewhere, and is not released by it; a vassal list names only domains the seat can see (limited or
-better); a painted hex is kept into a territory row by its id, not its place in the list. Left as is: the tribute
-a domain draws in sums every vassal domain, seen or not.
+better); a painted hex is kept into a territory row by its id, not its place in the list.
