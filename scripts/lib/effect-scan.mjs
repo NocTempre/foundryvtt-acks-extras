@@ -8,7 +8,7 @@
  * `type` — a key of `CONST.ACTIVE_EFFECT_CHANGE_TYPES`, whose value is that
  * type's default priority — and an optional `priority`. Every enabled change
  * on a key applies in priority order, ties in document order, onto the
- * field's base: `add` and `subtract` shift it, `multiply` scales it,
+ * field's base (an earlier phase's changes first): `add` and `subtract` shift it, `multiply` scales it,
  * `override` sets it, `upgrade` and `downgrade` bound it, and any other type
  * (`custom`, or one a package registered) is that package's to apply and
  * contributes nothing to a number. A CSV flag of this module's is a set of
@@ -87,8 +87,18 @@ export function changePriority(change) {
 }
 
 /**
+ * The place a change's phase has in Foundry's order (`initial`, then `final`):
+ * every change of an earlier phase applies before any of a later one, whatever
+ * their priorities. A phase nobody registered ranks with the first.
+ */
+function phaseRank(change) {
+  const order = globalThis.CONST?.ACTIVE_EFFECT_CHANGE_PHASES ?? ["initial", "final"];
+  return Math.max(0, order.indexOf(change?.phase ?? "initial"));
+}
+
+/**
  * Every enabled change on `key` with its effect, in the order Foundry
- * applies them: by priority, ties in document order. With `admit`, a change it
+ * applies them: by phase, then priority, ties in document order. With `admit`, a change it
  * refuses is left out, as a change Foundry's own `shouldApplyChange` refuses is
  * left out of the field.
  * @param {object} actor
@@ -105,7 +115,7 @@ export function orderedChanges(actor, key, { admit } = {}) {
     }
   }
   // The sort is stable, so equal priorities keep document order.
-  return out.sort((a, b) => changePriority(a.change) - changePriority(b.change));
+  return out.sort((a, b) => phaseRank(a.change) - phaseRank(b.change) || changePriority(a.change) - changePriority(b.change));
 }
 
 /**

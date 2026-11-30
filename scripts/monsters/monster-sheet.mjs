@@ -384,7 +384,8 @@ export function createFullMonsterSheet(Base) {
       const snap = this.#snapshot(extras, context, saveKeys);
       const statblock = statblockColumns(snap, loc);
       // A figure the import's picture read left unread draws blank while the actor still holds core's value.
-      blankUnreadRows(statblock.columns, blankedFigures(extras.derived?.unread, (p) => foundry.utils.getProperty(actor, p)), saveKeys);
+      // The stored value is the one asked: an effect that moves the prepared figure (a worn item's bonus to AC or a save) does not make it read.
+      blankUnreadRows(statblock.columns, blankedFigures(extras.derived?.unread, (p) => foundry.utils.getProperty(actor._source ?? actor, p)), saveKeys);
       this.#columns = statblock.columns;
       const tabs = this.#frameTabs(context);
 

@@ -317,7 +317,9 @@ export class FollowerCardSheet extends foundry.applications.api.HandlebarsApplic
         const base = num(sys.ac?.value) - num(sys.ac?.mod);
         upd["system.ac.mod"] = num(ov.ac) - base;
       } else {
-        upd["system.ac.value"] = num(ov.ac);
+        // An effect on the field (a worn item's bonus) lands on top of what is stored, so it is taken out of the figure written.
+        const moved = num(this.actor.system?.ac?.value) - num(this.actor._source?.system?.ac?.value, num(this.actor.system?.ac?.value));
+        upd["system.ac.value"] = num(ov.ac) - moved;
       }
     }
     // Speed bakes onto whichever rate the model declares. `enc` has no base

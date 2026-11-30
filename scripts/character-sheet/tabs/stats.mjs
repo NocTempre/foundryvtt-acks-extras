@@ -374,8 +374,8 @@ export function summedArmour(actor, held) {
  * The AC rows' tooltips: core's sum in its parts with the actor's numbers —
  * the armour it sums, each piece by name with its own figure and the total,
  * Dexterity, the shield and the stored bonus — then one line per effect that
- * changes `system.ac.mod` (`effectBreakdown`) and each part the loadout effect
- * wrote to it.
+ * changes `system.ac.mod` or `system.ac.value` (`effectBreakdown`) and each part
+ * the loadout effect wrote to the first.
  * @param {Actor} actor
  * @param {object} sys the prepared system data
  * @param {object} stored the stored system data
@@ -398,7 +398,16 @@ export function acTips(actor, sys, stored, typed, armour = summedArmour(actor)) 
     dex: signed(dex),
     stored: signed(storedMod),
   };
-  const lines = [...effectBreakdown(actor, "system.ac.mod", storedMod, num(sys.ac?.mod)), ...typedLines(actor, ["system.ac.mod"], "ac", typed)];
+  // A change on `ac.value` itself (a worn item's bonus, written after derived data) is part of core's total
+  // that its sum does not name; `effectBreakdown` takes the value before it as its stored figure.
+  let valueLines = [];
+  try {
+    const net = effectLines(actor, "system.ac.value", { base: total }).reduce((sum, line) => sum + line.value, 0);
+    valueLines = net ? effectBreakdown(actor, "system.ac.value", total - net, total) : [];
+  } catch {
+    valueLines = []; // a record whose effects cannot be read has no lines
+  }
+  const lines = [...effectBreakdown(actor, "system.ac.mod", storedMod, num(sys.ac?.mod)), ...valueLines, ...typedLines(actor, ["system.ac.mod"], "ac", typed)];
   return {
     shield: withLines(loc("stats.acTip", { ...parts, shield: signed(shield), value: total }), lines),
     armour: withLines(loc("stats.acTipNoShield", { ...parts, value: total - shield }), lines),

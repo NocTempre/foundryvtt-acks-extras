@@ -110,21 +110,8 @@ Scope, stated honestly: the card says it; nothing adjudicates it. The same route
 
 ## (d) AC and saves from a worn item
 
-Core's mod fields do take them today, but for characters only:
-- `system.ac.mod` is added in `computeAC` during derived data, after the initial phase;
-- `system.save.mod` is added in `rollSave`.
-
-A monster or NPC wearer gets nothing, and `save.mod`'s meaning is split (finding 6).
-
-**Recommendation: keys that work for any actor type**, since an item authored once travels between types:
-- `system.ac.value` `add` with change `phase: "final"`. Foundry 14 runs the final phase after derived data (`ACTIVE_EFFECT_CHANGE_PHASES`; `shouldApplyChange` matches on phase), so the change lands after `computeAC` on a character and on a monster's stored AC.
-- `system.saves.<paralysis|death|blast|implements|spell>.value` `subtract`. Both models store these targets (`SavingThrowsTemplate`), and every roller reads them, the party save included. `character-sheet/snapshot.mjs` `saveModifiers` already reports a lowered target as help.
-
-The stored-inputs patch (lib MODEL "A field an effect changes") already keeps the system's sheets, the module's character sheet and the Follower Card from writing these values back.
-
-**Strongest counter (moderate):** the sheet shows a moved target, not "+N", and five changes stand in for one. The `final` phase is new to the family, and effect-scan replays every change regardless of phase. Unverified: whether the character sheet's AC rail breakdown accounts for a final-phase change on `ac.value`.
-
-**Rejected:** `ac.mod`/`save.mod`. They reach characters only and collide with the party save.
+Built: `scripts/equipment/grant-changes.mjs`, whose header states the keys and
+why `ac.mod`/`save.mod` are not used.
 
 ## (e) A player character's claws: question for the user
 
@@ -170,7 +157,7 @@ The binding writes no rows for these. The item's effects tab shows what it autom
 - Equipment translates rows into effect changes in a new `scripts/equipment/grant-changes.mjs` `grantChanges(rows)`, because equipment owns the effect contract. The importer already imports equipment modules (`cookbook.mjs`). The mapping:
   - attack and damage rows → the (b) domains;
   - `damageQuality` → the (c) marks;
-  - `ac` and `save` → the (d) keys;
+  - `ac` and `save` → built (`grantChanges`);
   - `condition` → the effect flag.
 - `importAdventureItem` writes one `transfer: true` effect, named for the item, with `flags.acks-extras.cookbook: {id}`.
 - **Never store the rows in `extras.effects` on the item:** `abilityModifiers` would read them ungated (finding 10). The effect is the one store.
@@ -196,10 +183,7 @@ No core method gains a second owner.
 ## Order of work (each slice lands and is walked on its own)
 
 1. Built.
-2. **AC and saves (equipment `grantChanges`, the (d) keys).**
-   - Tests: `test-equipment.mjs` covers the change shapes.
-   - Walk: the same item worn by a character and by a monster.
-   - Observables: AC and save targets move on both; the stored-inputs underline shows the base; `rollSave` targets differ.
+2. Built.
 3. **Thrown domains.**
    - Tests: `test-equipment.mjs`.
    - Walk: a thrown weapon, rolled thrown and then melee.
@@ -226,6 +210,5 @@ not in effect until its slices land.
 
 ## Unverified
 
-- How the character sheet's AC breakdown treats a final-phase change.
 - Which compiler stage carries specs for a composite kind.
 - That the monsters checkbox writes only the flag (read from `item-annotations.mjs` markup, not run).
