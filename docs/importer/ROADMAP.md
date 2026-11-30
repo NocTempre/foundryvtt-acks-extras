@@ -622,8 +622,10 @@ What each book still owes, in the order it is worth doing:
   The page's hash and the ACKS II row it reads as: `1mzkfo` to `tt.item952`,
   `9vr7qu` to `tt.item969`, `vdaj7n` to `tt.item1006`, `dgs5ak` to
   `tt.item1118`, `16y2r52` to `tt.item717` (pp. 134 and 138). Each was read
-  against the Treasure Tome's row, whose figures differ from the page's in at
-  least two, so reopen a pair that is judged a different item. A table of them
+  against the Judge's Journal's row (`jj.item139`, `jj.item135`, `jj.item140`,
+  `jj.item153`, `jj.item115`, in that order) and the Tome id taken from its
+  `meta.revisedBy`; the page's figures differ from the Journal's in at least
+  one (`dgs5ak`'s), so reopen a pair that is judged a different item. A table of them
   waits for its first reader, as the spells' does. Fourteen more items on pp.
   132-138, and one on AX6 p. 50, print under the name the Tome prints and make
   no row either.
