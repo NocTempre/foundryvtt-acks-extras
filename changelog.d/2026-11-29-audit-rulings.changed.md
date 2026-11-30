@@ -1,1 +1,0 @@
-- **The Skill audit's rulings follow Configure Settings** (a party's sheet → Order tab → Skill audit). A seat that may change world settings is drawn the ruling toggle and Reset to automatic, and a seat that may not reads each ruling as text instead of a button that did nothing; Roll for the party is drawn to a Judge alone.

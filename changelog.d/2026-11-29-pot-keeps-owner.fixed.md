@@ -1,1 +1,0 @@
-- **Opening or offering a treasure pot no longer demotes a player the Judge made its Owner.** Sidebar → Cards tab → a treasure pot → Open to the table (or the offer in Table mode) set every non-Judge seat to Limited, which took an Owner grant back to Limited; a seat that already holds more than Limited now keeps it.

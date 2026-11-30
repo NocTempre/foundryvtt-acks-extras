@@ -1,1 +1,0 @@
-- **The shared sky is saved by a seat that holds Configure Settings.** Actors sidebar → a party's sheet → the Sky section: the day change and the Judge's weather roll keep the day's sky in one world setting, and a Judge-role seat whose Configure Settings grant was revoked no longer writes it, as core refuses that write for any other seat.

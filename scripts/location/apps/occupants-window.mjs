@@ -372,13 +372,16 @@ export function openOccupants(place, scene = null) {
 const openWindows = () => [...foundry.applications.instances.values()].filter((app) => app.rendered && typeof app.setScene === "function" && app.place?.type === LOCATION_TYPE);
 
 let timer = null;
+let sheetsDue = false;
 
-/** Redraw the open windows after a burst of changes settles, and the place sheets too where tokens came or went. */
+/** Redraw the open windows after a burst of changes settles, and the place sheets too where tokens came or went in it. */
 function schedule({ sheets = false } = {}) {
   clearTimeout(timer);
+  sheetsDue ||= sheets;
   timer = setTimeout(() => {
     for (const win of openWindows()) win.refresh();
-    if (!sheets) return;
+    if (!sheetsDue) return;
+    sheetsDue = false;
     for (const app of foundry.applications.instances.values()) if (app.rendered && app.actor?.type === LOCATION_TYPE && app.actor.system?.roster?.length) app.render();
   }, 150);
 }

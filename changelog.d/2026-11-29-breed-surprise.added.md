@@ -1,1 +1,0 @@
-- **An imported Monstrous Manual creature whose page prints a penalty to others' surprise rolls now carries it.** Actors sidebar → the creature's sheet → the stat block's Reactions group → Surprise others shows the figure read from your own copy at import, and the Surprise Matrix applies it. A creature whose page prints none keeps 0.

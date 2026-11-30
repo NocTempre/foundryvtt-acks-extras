@@ -1,1 +1,0 @@
-- **A hand-added empty card on an organisation chart has a Roll.** Actors sidebar tab → a faction or a group → Org chart tab → the empty card's **Roll** opens the Group generator on that card, where the family is picked, for a seat that owns the chart and may create actors.

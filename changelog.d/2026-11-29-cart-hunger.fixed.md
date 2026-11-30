@@ -1,1 +1,0 @@
-- **A hungry crew no longer slows a cart.** The page reads a crew's hunger under oar or sail (RR p. 321), so a land vehicle's sheet (Actors sidebar tab → the vehicle → Travel tab) no longer shows the hunger switches and its speed no longer reads them. A vessel's are unchanged.

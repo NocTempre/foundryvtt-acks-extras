@@ -1,1 +1,0 @@
-- **An item search needs the trader at the market**, as an order and a commission do (a place's sheet → Trade tab → the binoculars on an item's row). A player away from the market is refused; a Judge may still post it.

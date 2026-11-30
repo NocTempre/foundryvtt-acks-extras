@@ -1,1 +1,0 @@
-- **AX1's first level has three narrower encounter zones: two areas and one room.** Adventures tab → AX1 → take out the first-level map → Regions layer: three more Encounter Zone regions inside the level's, each stating a chance and an interval read from the adventure. A party inside one throws on that chance and interval, drawing the level's list.

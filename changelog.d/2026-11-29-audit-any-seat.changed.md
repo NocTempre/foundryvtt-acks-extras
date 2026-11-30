@@ -1,1 +1,0 @@
-- **Any seat can run the recipe audit.** A seat that is not a Judge's now has a Tools tab with Audit and Refresh (Settings tab → Game Settings → ACKS II — Extras → Manage imports → Tools tab). The audit reads the seat's own open books and writes nothing; every other tool stays the Judge's.

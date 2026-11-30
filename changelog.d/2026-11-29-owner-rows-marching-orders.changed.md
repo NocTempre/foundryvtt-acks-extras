@@ -1,1 +1,0 @@
-- **Saving and forgetting a marching order follows the Configure Settings permission alone.** Actors sidebar → a party's sheet → Order tab → Save order, and Saved marching orders → Delete, are drawn to a seat that holds that permission, and an Assistant whose grant was revoked no longer has them; every seat that owns a member still forms up into a saved order.

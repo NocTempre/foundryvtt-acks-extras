@@ -1,1 +1,0 @@
-- **A container whose capacity is 0 holds weightless things alone.** It read as a container with no stated size; a capacity left blank still sets no limit (item sheet → Details tab → Capacity).

@@ -1,1 +1,0 @@
-- **AX1's fort has three more Encounter Zone regions: two areas thrown on entering by day and by night, and a set of rooms thrown on an interval.** Adventures tab → AX1 → take out the fort maps → Regions layer: each zone states the targets and interval read from the adventure and names its place, so a hit in an entering zone names that area.

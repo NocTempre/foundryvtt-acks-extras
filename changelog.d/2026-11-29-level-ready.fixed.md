@@ -1,1 +1,0 @@
-- **A character's owner hears it is ready to level up when someone else awards the experience.** The notice that the next level's experience is reached (seen as the XP bar fills: Character sheet → Class tab) showed only on the seat that wrote the experience; it now shows on every seat that owns the character.
