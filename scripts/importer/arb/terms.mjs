@@ -32,10 +32,12 @@ export const FIELDS = Object.freeze([
   "allocation", "tradeoff", "xp", "xpLevel", "powerCount", "powerExtra", "delayedCount", "delayedGain", "delayedLevels", "delayedAfter", "delayedNote", "maxLevel", "proficiencyClass",
   "afterLevel", "foundation", "foundationVerb", "foundationCost", "foundationReduction",
   "note", "newPowerName", "newPowerText",
+  "subject", "lead", "progression", "buildNote", "tradeoffPhrase", "profLevels", "proficiencyList", "newPowerLevel",
+  "pathName", "pathKey", "pathPowers", "pathStyles", "pathNote", "section",
 ]);
 
 /** The kinds of read that are the post's own words. */
-export const OPEN_KINDS = Object.freeze(["name", "power", "qualifier", "text", "prose", "tradition"]);
+export const OPEN_KINDS = Object.freeze(["name", "power", "qualifier", "text", "prose", "tradition", "subject"]);
 
 /** Whether a kind is open: its words are the post's and its record says so. */
 export const isOpenKind = (kind) => OPEN_KINDS.includes(kind);
@@ -49,15 +51,15 @@ export const FIELD_KINDS = Object.freeze({
   name: ["name"],
   hd: ["die"],
   keyAttributes: ["attribute", "text"],
-  requirements: ["attribute", "allAttributes", "minimum", "number", "alignment", "text"],
+  requirements: ["attribute", "allAttributes", "minimum", "number", "alignment", "nothing", "text"],
   weapons: ["weapon", "weaponGroup", "allWeapons", "text"],
   armor: ["armor"],
   damageBonus: ["damage", "damageQualifier", "choice", "text"],
-  fightingStyles: ["style", "text"],
+  fightingStyles: ["style", "styleExcept", "text"],
   classPowers: ["power", "qualifier", "number", "percent", "spellKind", "ceremony", "tradition", "choice", "join", "anyCount", "profList"],
-  additionalClassPowers: ["level", "power", "qualifier", "number", "percent", "spellKind", "ceremony", "tradition", "choice", "join"],
+  additionalClassPowers: ["level", "power", "qualifier", "number", "percent", "spellKind", "ceremony", "tradition", "choice", "join", "rank"],
   racialPowers: ["power", "qualifier", "number", "join"],
-  allocation: ["allocation"],
+  allocation: ["allocation", "raceAllocation"],
   tradeoff: ["tradeoff", "tradeVerb", "power", "number"],
   xp: ["number"],
   xpLevel: ["level"],
@@ -68,7 +70,7 @@ export const FIELD_KINDS = Object.freeze({
   delayedLevels: ["levels"],
   delayedAfter: ["level"],
   delayedNote: ["prose"],
-  maxLevel: ["level"],
+  maxLevel: ["level", "number"],
   proficiencyClass: ["text"],
   afterLevel: ["level"],
   foundation: ["text"],
@@ -78,6 +80,20 @@ export const FIELD_KINDS = Object.freeze({
   note: ["prose"],
   newPowerName: ["power"],
   newPowerText: ["prose"],
+  subject: ["subject"],
+  lead: ["prose"],
+  progression: ["prose"],
+  buildNote: ["prose"],
+  tradeoffPhrase: ["tradeoff"],
+  profLevels: ["level", "pick"],
+  proficiencyList: ["power", "qualifier"],
+  newPowerLevel: ["level"],
+  pathName: ["name"],
+  pathKey: ["attribute"],
+  pathPowers: ["power", "qualifier"],
+  pathStyles: ["style", "styleExcept", "text"],
+  pathNote: ["prose"],
+  section: ["section"],
 });
 
 /** Every kind a read may be of, and `skip`, a read that yields no record. */
@@ -93,10 +109,17 @@ const BASE_MARKS = [",", "(", ")"];
  * end one, `deep` to count them inside brackets too, `once` to count only the
  * first), and its own connectors: the words and marks that may stand unread
  * between its reads. A word that carries meaning is never one here: it is a
- * read or inside one.
+ * read or inside one. A line whose label carries the class's own name opens
+ * with it and ends in a `tails` form instead of being one of `forms`. The
+ * `phrases` are structural phrases only this line type has: a read of the
+ * kind `skip` may be one of them, and no other line's open read is stopped by
+ * them.
  */
-const line = (forms, fields, split, words = [], marks = []) =>
-  Object.freeze({ forms, fields, split, words: new Set(words), marks: new Set([...BASE_MARKS, ...(split?.marks ?? []), ...marks]) });
+const line = (forms, fields, split, words = [], marks = [], tails = [], phrases = []) =>
+  Object.freeze({
+    forms, tails, fields, split, words: new Set(words), marks: new Set([...BASE_MARKS, ...(split?.marks ?? []), ...marks]),
+    phrases: new Set(phrases.map((p) => foldLabel(p))),
+  });
 
 /** The line types, by the label a line opens with. */
 export const LINES = Object.freeze({
@@ -127,6 +150,31 @@ export const LINES = Object.freeze({
   newPowers: line(["newpowers"], [], null),
   newPower: line([], ["newPowerName", "newPowerText"], { marks: [":"], once: true }),
   newPowerInline: line(["newpower"], ["newPowerName", "newPowerText"], null),
+  // The lines a post prints as sentences and headed paragraphs. The class's own name stands in the sentences
+  // as a `subject` read, so no line holds a class's word.
+  title: line([], ["name"], null, ["the"]),
+  maxLevel: line(["maxlevel"], ["maxLevel"], null),
+  xp: line(["xpto2ndlevel"], ["xp"], null),
+  blurb: line([], ["note"], null),
+  heading: line([], ["section"], null),
+  combat: line(["combatproficiencies"], ["subject", "weapons", "armor", "fightingStyles"], { marks: ["."] }, ["and", "with", "the", "style", "styles", "i", "e"], [], [],
+    ["have weapon proficiency with", "have armor proficiency with", "have fighting style proficiency with", "have", "all"]),
+  progression: line(["combatprogression"], ["progression", "damageBonus"], { marks: ["."] }, ["and"]),
+  startPowers: line([], ["lead", "classPowers", "progression"], { marks: [":", ",", "."] }, ["and"]),
+  advance: line([], ["lead", "subject", "additionalClassPowers", "foundation", "foundationVerb"], { marks: [":", ";"] }, ["at", "level", "they", "and", "the"], ["."], [],
+    ["gain", "gain access to", "can undertake", "unlock", "ability to"]),
+  racialLead: line([], ["lead", "racialPowers"], { marks: [":", ",", "."] }, ["and"]),
+  profProgression: line(["proficiencyprogression", "proficiencies"], ["subject", "lead", "profLevels"], { marks: ["."] }, ["at", "level", "they", "select", "start", "with", "gain", "and"], [], [],
+    ["from their class proficiency list", "from the general proficiency list"]),
+  proficiencyList: line([], ["proficiencyList"], { marks: [","] }, ["and"], [], ["proficiencylist"]),
+  powerBlock: line([], ["newPowerName", "newPowerLevel", "newPowerText"], { marks: [":"], once: true }, ["level"], [], [], ["new custom power"]),
+  powerMore: line([], ["newPowerText"], null),
+  secrets: line([], ["allocation", "tradeoffPhrase", "buildNote"], { marks: [".", ","] }, ["and"], ["/"]),
+  pathName: line([], ["pathName"], null, [], [], [], ["path of the"]),
+  pathKey: line(["keyattribute"], ["pathKey"], { marks: [","] }),
+  pathPowers: line(["classpowers"], ["pathPowers"], { marks: [","] }, ["and"]),
+  pathStyles: line(["fightingstyles"], ["subject", "pathStyles"], { marks: ["."] }, ["and", "the", "with", "style", "styles", "fighting", "are", "proficient"]),
+  pathNote: line([], ["pathNote"], null),
 });
 
 /** The labels a line opens with, by line type. */
@@ -176,7 +224,24 @@ export const VOCAB = Object.freeze({
   attribute: keyed(ATTRIBUTES, { str: "str", dex: "dex", con: "con", int: "int", wis: "wis", cha: "cha" }),
   allAttributes: Object.freeze({ allstats: "", allattributes: "", allabilityscores: "" }),
   alignment: keyed(ALIGNMENTS, { lawful: "lawful", neutral: "neutral", chaotic: "chaotic" }),
+  nothing: Object.freeze({ none: "" }),
+  section: Object.freeze({ startingclasspowers: "start", additionalclasspowers: "additional", classproficiencies: "proficiencies", secrets: "build", racialtraits: "racial" }),
+  pick: Object.freeze({
+    oneclassproficiency: "class",
+    anadditionalclassproficiency: "class",
+    anewclassproficiency: "class",
+    onegeneralproficiency: "general",
+    anadditionalgeneralproficiency: "general",
+    anewgeneralproficiency: "general",
+  }),
+  rank: Object.freeze({ asecondrankof: "", athirdrankof: "", afourthrankof: "" }),
   armor: Object.freeze({
+    noarmorproficiency: RUNGS.unarmored ?? "",
+    allarmor: "",
+    heavyarmor: RUNGS.heavy ?? "",
+    mediumarmor: RUNGS.medium ?? "",
+    lightarmor: RUNGS.light ?? "",
+    verylightarmor: RUNGS.verylight ?? "",
     all: "",
     none: RUNGS.unarmored ?? "",
     heavy: RUNGS.heavy ?? "",
@@ -187,7 +252,13 @@ export const VOCAB = Object.freeze({
   damage: Object.freeze({ none: "", melee: "", missile: "" }),
   damageQualifier: Object.freeze({ onehanded: "", thrown: "" }),
   ceremony: Object.freeze({ ceremonyprogression: "" }),
-  style: keyed(SELECTION_VOCAB.fightingStyle, { none: "", twohanded: "twohanded", shield: "weaponshield", shields: "weaponshield", dualwield: "dual", dualwielding: "dual" }),
+  style: keyed(SELECTION_VOCAB.fightingStyle, {
+    none: "", twohanded: "twohanded", shield: "weaponshield", shields: "weaponshield", dualwield: "dual", dualwielding: "dual",
+    twohandedweapon: "twohanded", dualweapon: "dual", weaponandshield: "weaponshield", nooptionalstyles: "", allthreeoptionalstyles: "",
+  }),
+  styleExcept: Object.freeze(Object.fromEntries(
+    ["butnot", "butnotwith", "butnotthe", "butnotwiththe"].flatMap((lead) => ["twohandedweapon", "dualweapon", "weaponandshield", "dualwield", "dualwielding", "shield"].map((form) => [lead + form, ""])),
+  )),
   spellKind: Object.freeze({ arcane: "", divine: "", eldritch: "" }),
   choice: Object.freeze({ or: "", either: "" }),
   join: Object.freeze({ and: "" }),
@@ -206,8 +277,20 @@ export const VOCAB = Object.freeze({
     loseonefightingstyle: "",
     loseonedamagebonus: "",
     "1drawback": "",
+    tradesweaponsdowntobroad: "",
+    weaponsaretradedfromnarrowtorestricted: "",
+    armoristradedfrombroadtorestricted: "",
+    armordowntonarrow: "",
+    armordowntobroad: "",
+    bothfightingstyleproficienciesaretradedaway: "",
+    tradesawaythedualweaponfightingstyle: "",
+    losesmissiledamagebonus: "",
+    losesonedamagebonus: "",
+    rangeddamagebonus: "",
+    dualwielding: "",
+    dropsshielduse: "",
   }),
-  foundVerb: Object.freeze({ founda: "", foundan: "", constructa: "", constructan: "" }),
+  foundVerb: Object.freeze({ founda: "", foundan: "", constructa: "", constructan: "", canfounda: "", canfoundan: "" }),
   anyCount: Object.freeze({ anyone: "", anytwo: "", anythree: "", anyfour: "" }),
   profList: Object.freeze({ generalproficiency: "", generalproficiencies: "" }),
 });
@@ -247,9 +330,10 @@ function isLevel(t) {
  * @param {{text: string, start: number, end: number}[]} tokens the block's tokens
  * @param {number} at first token of the span
  * @param {number} end first token past the room the span may take
+ * @param {string} [label] the line type, whose own structural phrases a `skip` may also be
  * @returns {number}
  */
-export function matchKind(kind, text, tokens, at, end) {
+export function matchKind(kind, text, tokens, at, end, label = "") {
   const room = Math.min(end, tokens.length) - at;
   if (room < 1 || isOpenKind(kind)) return 0;
   const first = tokens[at].text;
@@ -264,7 +348,7 @@ export function matchKind(kind, text, tokens, at, end) {
     return n;
   }
   if (kind === "percent" || kind === "minimum") return room > 1 && digits(first) && tokens[at + 1].text === (kind === "percent" ? "%" : "+") ? 2 : 0;
-  if (kind === "allocation") {
+  if (kind === "allocation" || kind === "raceAllocation") {
     const cut = [...first].findIndex((c) => c >= "0" && c <= "9");
     if (cut < 1) return 0;
     const rest = first.slice(cut);
@@ -275,7 +359,7 @@ export function matchKind(kind, text, tokens, at, end) {
     if (!isWord(tokens[at]) || !isWord(tokens[at + n - 1])) continue;
     const folded = foldSpan(tokens, at, n);
     if (kind === "skip") {
-      if (STRUCTURE.has(folded)) return n;
+      if (STRUCTURE.has(folded) || LINES[label]?.phrases.has(folded)) return n;
     } else if (kind === "weapon" || kind === "weaponGroup") {
       if (weaponHolds(text.slice(tokens[at].start, tokens[at + n - 1].end), kind === "weapon" ? "item" : "group")) return n;
     } else if (VOCAB[kind] && Object.hasOwn(VOCAB[kind], folded)) {

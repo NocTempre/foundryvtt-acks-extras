@@ -41,7 +41,7 @@ import { tokensOf, spanText, foldSpan } from "./tokens.mjs";
 import { FIELDS, FIELD_ADJACENT, FIELD_KINDS, KINDS, LINES, STRUCTURE, isConnector, isOpenKind, matchKind } from "./terms.mjs";
 
 /** The version of the reading: raised whenever a change to the reader or the record shape makes held records stale. */
-export const READER_VERSION = 3;
+export const READER_VERSION = 4;
 
 /**
  * The digest of a post's map rows and the reader's version, held beside what
@@ -60,8 +60,13 @@ export const isReferenceRow = (row) => row?.sameAs !== undefined;
  * A line's body as clauses: `{from, to}` token ranges (`to` exclusive) split at
  * the separators the line's type names, brackets nesting unless the type counts
  * separators inside them too.
+ *
+ * @param {string} label a key of `LINES`
+ * @param {{text: string}[]} tokens the block's tokens
+ * @param {number} start first token of the body (past the label)
+ * @returns {{from: number, to: number}[]}
  */
-function clausesOf(label, tokens, start) {
+export function clausesOf(label, tokens, start) {
   const { split } = LINES[label];
   const out = [];
   let from = start;
@@ -87,9 +92,14 @@ function clausesOf(label, tokens, start) {
  * would have read, so a read left out cannot be absorbed by the open one after
  * it.
  */
-function standsAt(spec, kind, text, tokens, pos, end) {
+function standsAt(spec, label, kind, text, tokens, pos, end) {
   const kinds = new Set(["skip", ...spec.fields.flatMap((f) => FIELD_KINDS[f])]);
-  for (const k of kinds) if (k !== kind && !isOpenKind(k) && matchKind(k, text, tokens, pos, end)) return k;
+  for (const k of kinds) {
+    if (k === kind || isOpenKind(k) || !matchKind(k, text, tokens, pos, end, label)) continue;
+    // A spell kind stands only before its structural phrase: the same word opens a power's name too.
+    if (k === "spellKind" && !matchKind("skip", text, tokens, pos + 1, end, label) && !matchKind("ceremony", text, tokens, pos + 1, end, label)) continue;
+    return k;
+  }
   return null;
 }
 
@@ -111,9 +121,10 @@ function readLine(block, line) {
   const tokens = tokensOf(block.text);
   if (!spec) return { problems: [`names the label ${JSON.stringify(line.label)}`], spans, tokens };
   let start = 0;
-  if (spec.forms.length) {
+  if (spec.forms.length || spec.tails.length) {
     const colon = tokens.findIndex((t) => t.text === ":");
-    if (colon < 1 || !spec.forms.includes(foldSpan(tokens, 0, colon))) return { problems: ["opens with no label of its type"], spans, tokens };
+    const opening = colon < 1 ? "" : foldSpan(tokens, 0, colon);
+    if (!opening || !(spec.forms.includes(opening) || spec.tails.some((t) => opening.length > t.length && opening.endsWith(t)))) return { problems: ["opens with no label of its type"], spans, tokens };
     start = colon + 1;
   }
   const clauses = clausesOf(line.label, tokens, start);
@@ -157,7 +168,7 @@ function readLine(block, line) {
       }
       let n;
       if (isOpenKind(item.as)) {
-        const closed = item.as === "qualifier" ? null : standsAt(spec, item.as, block.text, tokens, pos, clause.to);
+        const closed = item.as === "qualifier" ? null : standsAt(spec, line.label, item.as, block.text, tokens, pos, clause.to);
         if (closed) problems.push(`${where} starts where a ${closed} of its line stands`);
         if (item.n != null) {
           n = item.n;
@@ -171,7 +182,7 @@ function readLine(block, line) {
         }
       } else {
         if (item.n != null) problems.push(`${where} states a length for a closed kind`);
-        n = matchKind(item.as, block.text, tokens, pos, clause.to);
+        n = matchKind(item.as, block.text, tokens, pos, clause.to, line.label);
         if (!n) return problems.push(`${where} at token ${pos} is no ${item.as} of its vocabulary`);
       }
       spans.push({ field, as: item.as, pos, n, c, phrase: item.as === "skip" ? phraseOf(tokens, pos, n) : "" });
@@ -192,16 +203,17 @@ function bindingProblems(label, spans) {
   const out = [];
   spans.forEach((s, i) => {
     if (s.as === "qualifier" && !(spans[i - 1]?.c === s.c && spans[i - 1].as === "power")) out.push("a qualifier does not follow the power it qualifies");
-    const bind = s.field ? FIELD_ADJACENT[s.field] : null;
+    // A line labelled for the figure itself (`XP to 2nd Level:`) names what it counts in its label.
+    const bind = s.field && s.field !== label ? FIELD_ADJACENT[s.field] : null;
     if (!bind) return;
     const near = bind.after ? spans[i + 1] : spans[i - 1];
     const want = [].concat(bind.after ?? bind.before);
     if (!near || near.as !== "skip" || near.c !== s.c || !want.includes(near.phrase)) out.push(`a read of ${s.field} is not ${bind.after ? "followed" : "preceded"} by its structural phrase`);
   });
-  if (label === "additionalClassPowers") {
+  if (label === "additionalClassPowers" || label === "advance") {
     const clauses = new Set(spans.map((s) => s.c));
     for (const c of clauses) {
-      const here = spans.filter((s) => s.c === c && s.as !== "skip");
+      const here = spans.filter((s) => s.c === c && s.as !== "skip" && s.field !== "lead" && s.field !== "subject");
       if (!here.length) continue;
       const level = here.some((s) => s.as === "level");
       const gained = here.some((s) => s.field === "foundation" || (s.field === "additionalClassPowers" && (s.as === "power" || s.as === "choice" || s.as === "spellKind")));

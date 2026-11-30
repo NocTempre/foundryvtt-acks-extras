@@ -41,6 +41,7 @@ import { VOCAB } from "../arb/terms.mjs";
 import { ARB_CREDIT, ARB_SOURCE, postOf } from "../arb/posts.mjs";
 import { readTrainingReads, trainingFingerprint, trainingWords } from "../training-terms.mjs";
 import { CATEGORY_LETTERS, COUNT_WORDS, EITHER_LETTERS, MAGIC_LETTERS, figureOf, levelOf, raceForLetters, readToken, tradeoffKeys } from "./build-terms.mjs";
+import { pathOptions, proficiencyAwards, proficiencyList } from "./post-class-parts.mjs";
 
 /** The edition a community class is filed under: its name suffix, key suffix and folder. */
 export const COMMUNITY_EDITION = "arb";
@@ -51,24 +52,39 @@ export const classIdOf = (row) => row.doc ?? `def.class.arb${String(row.id).slic
 /**
  * The new powers a section states, one per block that holds a new-power name,
  * with the text read beside it (a name standing inside its own text is put back
- * where it stood). The id is built from the section's ordinal and the power's
- * place in it, so a refused section never renumbers another's.
+ * where it stood) and the blocks of text that follow it with no name of their
+ * own. The id is built from the section's ordinal and the power's place in it,
+ * so a refused section never renumbers another's. `level` is the level the
+ * block states beside the name, or null.
  *
  * @param {object[]} records the section's records
  * @param {string} entry the section row's id
- * @returns {{ref: string, name: string, text: string, records: object[]}[]}
+ * @returns {{ref: string, name: string, text: string, paragraphs: string[], level: number|null, records: object[]}[]}
  */
 function newPowersOf(records, entry) {
   const ordinal = String(entry).slice(String(entry).indexOf("-") + 1);
-  const blocks = [...new Set(records.filter((r) => r.field === "newPowerName").map((r) => r.in.block))];
-  return blocks.map((block, i) => {
-    const own = records.filter((r) => r.in.block === block && (r.field === "newPowerName" || r.field === "newPowerText"));
+  const fields = ["newPowerName", "newPowerText", "newPowerLevel"];
+  const blocks = [...new Set(records.filter((r) => fields.includes(r.field)).map((r) => r.in.block))].sort((a, b) => a - b);
+  const out = [];
+  for (const block of blocks) {
+    const own = records.filter((r) => r.in.block === block && fields.includes(r.field));
     const name = own.find((r) => r.field === "newPowerName");
     const texts = own.filter((r) => r.field === "newPowerText");
+    if (!name) {
+      const held = out.at(-1);
+      if (held && texts.length) {
+        held.paragraphs.push(...texts.map((r) => r.value));
+        held.text = held.paragraphs.join(" ");
+        held.records.push(...own);
+      }
+      continue;
+    }
     const inline = texts.some((r) => r.in.at < name.in.at);
-    const pieces = (inline ? own : texts).sort((a, b) => a.in.at - b.in.at).map((r) => r.value);
-    return { ref: `def.power.arb${ordinal}p${i + 1}`, name: name.value, text: pieces.join(" "), records: own };
-  });
+    const pieces = (inline ? own.filter((r) => r.field !== "newPowerLevel") : texts).sort((a, b) => a.in.at - b.in.at).map((r) => r.value);
+    const level = own.find((r) => r.field === "newPowerLevel");
+    out.push({ ref: `def.power.arb${ordinal}p${out.length + 1}`, name: name.value, text: pieces.join(" "), paragraphs: [pieces.join(" ")], level: level ? levelOf(level.value) : null, records: own });
+  }
+  return out;
 }
 
 /** Whether a figure is a finite number. */
@@ -110,12 +126,12 @@ function trainingOf(mine) {
   let top = -1;
   for (const r of mine.filter((x) => x.field === "armor")) {
     const form = foldLabel(r.value);
-    const rung = form === "all" ? ARMOR_LADDER.length - 1 : ARMOR_LADDER.indexOf(VOCAB.armor[form]);
+    const rung = form === "all" || form === "allarmor" ? ARMOR_LADDER.length - 1 : ARMOR_LADDER.indexOf(VOCAB.armor[form]);
     if (rung < 0) blank.add("armour");
     else top = Math.max(top, rung);
   }
   if (!blank.has("armour") && top >= 0) training.armour = ARMOR_LADDER[top];
-  for (const r of mine.filter((x) => x.field === "fightingStyles")) {
+  for (const r of mine.filter((x) => x.field === "fightingStyles" && x.as !== "styleExcept")) {
     const key = VOCAB.style[foldLabel(r.value)];
     if (key) training.styles.push(key);
     else if (key !== "") blank.add("styles");
@@ -182,7 +198,7 @@ export function communityClass({ row, rows, records, slug, world }) {
     } else if (category === "thievery") {
       builder.thievery.value = value;
       needs(isNum(valueRow(tables.thievery, value)?.cost), { figure: "thievery", value });
-    } else if (MAGIC_LETTERS[letters] || EITHER_LETTERS[letters]) {
+    } else if (record.as !== "raceAllocation" && (MAGIC_LETTERS[letters] || EITHER_LETTERS[letters])) {
       const type = MAGIC_LETTERS[letters] ?? "";
       const entry = { type, label: "", value, delayed: false };
       builder.magic.push(entry);
@@ -203,6 +219,18 @@ export function communityClass({ row, rows, records, slug, world }) {
   /* ---- trade-offs, the damage bonus election, key attributes, requirements ---- */
   const fightingRow = valueRow(tables.fighting, builder.fighting.value, builder.fighting.sub);
   const tradeoffs = of("tradeoff");
+  const addTrade = (keys) => {
+    for (const key of keys) if (!builder.tradeoffs.includes(key)) builder.tradeoffs.push(key);
+  };
+  for (const r of of("tradeoffPhrase")) {
+    const { keys, problem } = tradeoffKeys(foldLabel(r.value), tables, fightingRow);
+    mark([r], problem ? "reported" : "bound");
+    if (problem) {
+      say("trade", [r]);
+      report.dropped.push(`tradeoff:${problem}`);
+    }
+    addTrade(keys);
+  }
   for (const group of byGroup(tradeoffs)) {
     const phrase = group.find((r) => r.as === "tradeoff");
     if (!phrase) {
@@ -242,8 +270,9 @@ export function communityClass({ row, rows, records, slug, world }) {
   const requirements = [];
   const requirementRecords = of("requirements");
   const clauses = byGroup(requirementRecords).map((clause) => {
+    if (clause.length === 1 && clause[0].as === "nothing") return { clause, rows: [] };
     const attr = clause.find((r) => r.as === "attribute" || r.as === "allAttributes");
-    const min = clause.find((r) => r.as === "minimum");
+    const min = clause.find((r) => r.as === "minimum" || r.as === "number");
     const held = clause.length === 2 && attr && min && clause.every((r) => !r.open);
     if (!held) return { clause, rows: null };
     const keys = attr.as === "allAttributes" ? Object.values(VOCAB.attribute) : [VOCAB.attribute[foldLabel(attr.value)]];
@@ -345,7 +374,8 @@ export function communityClass({ row, rows, records, slug, world }) {
         put(levels, { kind: "fixed", ref: "", name: powers.map((r) => r.value).join(" / "), note: qualified });
       }
     } else {
-      powers.forEach((r, i) => put(levels, resolve(r.value, note(i))));
+      const rank = group.find((r) => r.as === "rank");
+      powers.forEach((r, i) => put(levels, resolve(r.value, [note(i), rank?.value].filter(Boolean).join(" "))));
     }
     mark(group, "bound");
   };
@@ -370,9 +400,47 @@ export function communityClass({ row, rows, records, slug, world }) {
   }
   if (after && !last) report.dropped.push("afterLevel");
 
+  /* ---- a section's own power is gained at the level it states, else at the start when its block stands under the start heading and no list gave it ---- */
+  const sections = of("section");
+  mark(sections, "annotation");
+  const sectionAt = (block) => VOCAB.section[foldLabel(sections.filter((r) => r.in.block < block).at(-1)?.value ?? "")] ?? "";
+  for (const p of newPowers) {
+    mark(p.records, "bound");
+    const block = Math.min(...p.records.map((r) => r.in.block));
+    if (p.level != null) awards.push({ atLevel: p.level, kind: "fixed", ref: p.ref, name: "", note: "" });
+    else if (sectionAt(block) === "start" && !awards.some((a) => a.ref === p.ref)) awards.push({ atLevel: 1, kind: "fixed", ref: p.ref, name: "", note: "" });
+  }
+
+  /* ---- proficiency picks the page states by level, the class list, and the path options ---- */
+  const picks = proficiencyAwards(of("profLevels"), last);
+  mark(of("profLevels"), "bound");
+  awards.push(...picks.awards);
+  report.profPicks = picks.awards.length;
+  report.profUnpaired = picks.unpaired;
+  const profs = proficiencyList(of("proficiencyList"), world.proficiency ?? (() => null));
+  mark(of("proficiencyList"), "bound");
+  if (profs.qualified.length) notes.push(`proficiency list: ${profs.qualified.join("; ")}`);
+  report.profs = { listed: profs.refs.length + profs.unresolved.length, unresolved: profs.unresolved.length };
+  const pathRecords = mine.filter((r) => r.field.startsWith("path"));
+  const paths = pathOptions(pathRecords, { power: (name) => lookup(name) ?? world.proficiency?.(name) ?? null });
+  mark(pathRecords, "bound");
+  for (const key of paths.keys) say(`path ${key.name} key attributes`, key.records);
+  if (paths.options.length) {
+    report.paths = { options: paths.options.length, offered: paths.refs.length, unresolved: paths.unresolved, styleBlank: paths.blank };
+    awards.push({ atLevel: 1, kind: "choice", ref: "", name: "", choice: { from: "custom", filter: "", count: paths.count, refs: paths.refs, label: "Path powers" }, note: "" });
+  }
+
   /* ---- gains: proficiency picks, copied from the stored class the line names ---- */
   const gainsClass = of("proficiencyClass")[0];
   mark(of("proficiencyClass"), "bound");
+  mark([...of("subject"), ...of("lead"), ...of("progression")], "annotation");
+  const build = of("buildNote");
+  mark(build, "reported");
+  if (build.length) {
+    // The account of the build is kept whole: its closed reads (the allocation, the trade-offs) stand in it where the page has them.
+    const lines = new Set(build.map((r) => r.in.block));
+    say("build", mine.filter((r) => lines.has(r.in.block)).sort((a, b) => a.in.block - b.in.block || a.in.at - b.in.at));
+  }
   const gains = gainsClass ? world.classNamed(gainsClass.value) : null;
   if (gainsClass && !gains) report.dropped.push("gains");
   for (const a of gains?.awards ?? []) {
@@ -433,7 +501,7 @@ export function communityClass({ row, rows, records, slug, world }) {
     source: { book: "", cite, ref: id },
     description: bookText(notePrints.map((r) => r.value), cite, { id, url: credit?.url ?? "" }),
     awards,
-    inventory: { classProfs: sibling?.system?.inventory?.classProfs ?? [], powers: [...new Set([...awards.map((a) => a.ref), ...newPowers.map((p) => p.ref)].filter((r) => r.startsWith("def.power.")))] },
+    inventory: { classProfs: of("proficiencyList").length ? profs.refs : (sibling?.system?.inventory?.classProfs ?? []), powers: [...new Set([...awards.map((a) => a.ref), ...newPowers.map((p) => p.ref)].filter((r) => r.startsWith("def.power.")))] },
     builder: written,
   };
   const stated = {
@@ -442,7 +510,9 @@ export function communityClass({ row, rows, records, slug, world }) {
     racialTraits: racialRecords.length ? racialTraits : (plan.update.racialTraits ?? []),
   };
   for (const [key, value] of Object.entries(stated)) if (value.length) system[key] = value;
-  if (sibling?.system?.unresolvedProfs?.length) system.unresolvedProfs = sibling.system.unresolvedProfs;
+  if (profs.unresolved.length) system.unresolvedProfs = profs.unresolved;
+  else if (sibling?.system?.unresolvedProfs?.length) system.unresolvedProfs = sibling.system.unresolvedProfs;
+  if (paths.options.length) system.paths = [{ key: "path", label: "Path", note: "", source: "", options: paths.options }];
   if (sibling?.system?.languages) system.languages = sibling.system.languages;
   for (const [path, value] of Object.entries(plan.update)) {
     if (path === "requirements" || path === "racialTraits") continue;
@@ -500,7 +570,7 @@ export function communityClass({ row, rows, records, slug, world }) {
     name: p.name,
     cite,
     url: credit?.url ?? "",
-    description: bookText([p.text], cite, { id: p.ref, url: credit?.url ?? "" }),
+    description: bookText(p.paragraphs, cite, { id: p.ref, url: credit?.url ?? "" }),
   }));
   return { data, report, powers };
 }

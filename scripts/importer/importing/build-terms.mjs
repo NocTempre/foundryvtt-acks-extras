@@ -46,6 +46,18 @@ export const TRADE_PHRASES = Object.freeze({
   loserangeddamagebonus: { key: "damage.eliminateOne" },
   losetwohandedweaponuse: { key: "style.eliminateOne" },
   losedualwielding: { key: "style.eliminateOne" },
+  tradesweaponsdowntobroad: { weapons: "broad" },
+  weaponsaretradedfromnarrowtorestricted: { weapons: "restricted" },
+  armoristradedfrombroadtorestricted: { armor: ["heavy", "medium", "light", "verylight"] },
+  armordowntonarrow: { armor: ["heavy", "medium"] },
+  armordowntobroad: { armor: ["heavy"] },
+  bothfightingstyleproficienciesaretradedaway: { key: "style.eliminateOne" },
+  tradesawaythedualweaponfightingstyle: { key: "style.eliminateOne" },
+  losesmissiledamagebonus: { key: "damage.eliminateOne" },
+  losesonedamagebonus: { key: "damage.eliminateOne" },
+  rangeddamagebonus: { key: "damage.eliminateOne" },
+  dualwielding: { key: "style.eliminateOne" },
+  dropsshielduse: { key: "style.eliminateOne" },
 });
 
 /**

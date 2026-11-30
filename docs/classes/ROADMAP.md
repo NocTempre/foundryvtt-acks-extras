@@ -168,3 +168,12 @@ built.
 Settling a will is the Judge's press (docs/classes/DECISIONS.md, 2026-11-25), so
 the deceased's owner has no control for it. A button on the Legacy window for
 that owner, asking the Judge to settle, is not built.
+
+## A power field on a path option
+
+`paths[].options` carries a label, a note and training, and no powers, so the
+Swashbuckler's path powers (the community post's path headings, each with a
+list) are offered as one level-1 choice award over all of them rather than as
+what each path grants. A `powers` field on an option, granted when the path is
+picked, would let the sheet give a path its own powers; the importer already
+reads each path's list.

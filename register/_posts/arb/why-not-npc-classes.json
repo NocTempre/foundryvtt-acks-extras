@@ -1,0 +1,36 @@
+{
+  "post": "why-not-npc-classes",
+  "rows": [
+    {
+      "id": "npc-401",
+      "head": {"key":"1m14dwt"},
+      "end": {"blocks":22},
+      "digest": "e7e6fd72bebe310b3e70c2974957faa77f95eaf42d4f00754002363af6f31edf",
+      "lines": [
+        {"block":0,"label":"title","reads":[{"c":0,"as":"name","f":"name"}]},
+        {"block":1,"label":"keyAttributes","reads":[{"c":0,"as":"attribute"}]},
+        {"block":2,"label":"requirements","reads":[{"c":0,"as":"nothing"}]},
+        {"block":3,"label":"hd","reads":[{"c":0,"as":"die"}]},
+        {"block":4,"label":"maxLevel","reads":[{"c":0,"as":"number"}]},
+        {"block":5,"label":"xp","reads":[{"c":0,"as":"number"}]},
+        {"block":6,"label":"blurb","reads":[{"c":0,"as":"prose","f":"note"}]},
+        {"block":7,"label":"combat","reads":[{"c":0,"as":"subject","f":"subject","n":1},{"c":0,"as":"skip"},{"c":0,"as":"weapon","f":"weapons"},{"c":0,"as":"weapon","f":"weapons"},{"c":0,"as":"weapon","f":"weapons"},{"c":0,"as":"weapon","f":"weapons"},{"c":1,"as":"subject","f":"subject","n":1},{"c":1,"as":"skip"},{"c":1,"as":"armor","f":"armor"},{"c":2,"as":"subject","f":"subject","n":1},{"c":2,"as":"skip"},{"c":2,"as":"style","f":"fightingStyles"}]},
+        {"block":8,"label":"progression","reads":[{"c":0,"as":"prose","f":"progression"},{"c":1,"as":"prose","f":"progression"},{"c":2,"as":"prose","f":"progression"}]},
+        {"block":9,"label":"heading","reads":[{"c":0,"as":"section","f":"section"}]},
+        {"block":10,"label":"startPowers","reads":[{"c":0,"as":"prose","f":"lead"},{"c":1,"as":"prose","f":"lead"},{"c":2,"as":"power","f":"classPowers"},{"c":3,"as":"power","f":"classPowers"},{"c":4,"as":"power","f":"classPowers"},{"c":5,"as":"power","f":"classPowers","n":1},{"c":5,"as":"qualifier","f":"classPowers"},{"c":6,"as":"power","f":"classPowers"},{"c":7,"as":"power","f":"classPowers"},{"c":8,"as":"prose","f":"progression"},{"c":9,"as":"prose","f":"progression"},{"c":10,"as":"prose","f":"progression"}]},
+        {"block":11,"label":"powerBlock","reads":[{"c":0,"as":"power","f":"newPowerName"},{"c":1,"as":"prose","f":"newPowerText"}]},
+        {"block":12,"label":"powerMore","reads":[{"c":0,"as":"prose","f":"newPowerText"}]},
+        {"block":13,"label":"powerMore","reads":[{"c":0,"as":"prose","f":"newPowerText"}]},
+        {"block":14,"label":"powerBlock","reads":[{"c":0,"as":"power","f":"newPowerName"},{"c":1,"as":"prose","f":"newPowerText"}]},
+        {"block":15,"label":"heading","reads":[{"c":0,"as":"section","f":"section"}]},
+        {"block":16,"label":"advance","reads":[{"c":0,"as":"prose","f":"lead"},{"c":1,"as":"level","f":"additionalClassPowers"},{"c":1,"as":"skip"},{"c":1,"as":"rank","f":"additionalClassPowers"},{"c":1,"as":"power","f":"additionalClassPowers"},{"c":2,"as":"level","f":"additionalClassPowers"},{"c":2,"as":"skip"},{"c":2,"as":"rank","f":"additionalClassPowers"},{"c":2,"as":"power","f":"additionalClassPowers"},{"c":3,"as":"level","f":"additionalClassPowers"},{"c":3,"as":"skip"},{"c":3,"as":"power","f":"additionalClassPowers"},{"c":4,"as":"level","f":"additionalClassPowers"},{"c":4,"as":"skip"},{"c":4,"as":"skip"},{"c":4,"as":"power","f":"additionalClassPowers","n":3},{"c":4,"as":"foundVerb","f":"foundationVerb"},{"c":4,"as":"text","f":"foundation"},{"c":5,"as":"level","f":"additionalClassPowers"},{"c":5,"as":"subject","f":"subject","n":1},{"c":5,"as":"skip"},{"c":5,"as":"power","f":"additionalClassPowers"},{"c":6,"as":"level","f":"additionalClassPowers"},{"c":6,"as":"subject","f":"subject","n":1},{"c":6,"as":"skip"},{"c":6,"as":"power","f":"additionalClassPowers","n":4},{"c":6,"as":"qualifier","f":"additionalClassPowers"},{"c":7,"as":"level","f":"additionalClassPowers"},{"c":7,"as":"subject","f":"subject","n":1},{"c":7,"as":"skip"},{"c":7,"as":"power","f":"additionalClassPowers"}]},
+        {"block":17,"label":"heading","reads":[{"c":0,"as":"section","f":"section"}]},
+        {"block":18,"label":"profProgression","reads":[{"c":0,"as":"level","f":"profLevels"},{"c":0,"as":"subject","f":"subject","n":1},{"c":0,"as":"pick","f":"profLevels"},{"c":0,"as":"skip"},{"c":0,"as":"pick","f":"profLevels"},{"c":0,"as":"skip"},{"c":1,"as":"pick","f":"profLevels"},{"c":1,"as":"level","f":"profLevels"},{"c":1,"as":"level","f":"profLevels"},{"c":2,"as":"pick","f":"profLevels"},{"c":2,"as":"level","f":"profLevels"},{"c":2,"as":"level","f":"profLevels"},{"c":2,"as":"level","f":"profLevels"}]},
+        {"block":19,"label":"proficiencyList","reads":[{"c":0,"as":"power","f":"proficiencyList"},{"c":1,"as":"power","f":"proficiencyList"},{"c":2,"as":"power","f":"proficiencyList"},{"c":3,"as":"power","f":"proficiencyList"},{"c":4,"as":"power","f":"proficiencyList"},{"c":5,"as":"power","f":"proficiencyList"},{"c":6,"as":"power","f":"proficiencyList"},{"c":7,"as":"power","f":"proficiencyList"},{"c":8,"as":"power","f":"proficiencyList"},{"c":9,"as":"power","f":"proficiencyList"},{"c":10,"as":"power","f":"proficiencyList"},{"c":11,"as":"power","f":"proficiencyList"},{"c":12,"as":"power","f":"proficiencyList"},{"c":13,"as":"power","f":"proficiencyList"},{"c":14,"as":"power","f":"proficiencyList"},{"c":15,"as":"power","f":"proficiencyList"},{"c":16,"as":"power","f":"proficiencyList"},{"c":17,"as":"power","f":"proficiencyList"},{"c":18,"as":"power","f":"proficiencyList"},{"c":19,"as":"power","f":"proficiencyList"},{"c":20,"as":"power","f":"proficiencyList"},{"c":21,"as":"power","f":"proficiencyList"},{"c":22,"as":"power","f":"proficiencyList"},{"c":23,"as":"power","f":"proficiencyList"},{"c":24,"as":"power","f":"proficiencyList"},{"c":25,"as":"power","f":"proficiencyList"},{"c":26,"as":"power","f":"proficiencyList"},{"c":27,"as":"power","f":"proficiencyList"}]},
+        {"block":20,"label":"heading","reads":[{"c":0,"as":"section","f":"section"}]},
+        {"block":21,"label":"secrets","reads":[{"c":0,"as":"prose","f":"buildNote","n":5},{"c":0,"as":"allocation","f":"allocation"},{"c":0,"as":"allocation","f":"allocation"},{"c":1,"as":"prose","f":"buildNote"},{"c":2,"as":"tradeoff","f":"tradeoffPhrase"},{"c":2,"as":"prose","f":"buildNote"},{"c":3,"as":"tradeoff","f":"tradeoffPhrase"},{"c":3,"as":"prose","f":"buildNote"},{"c":4,"as":"tradeoff","f":"tradeoffPhrase"},{"c":4,"as":"prose","f":"buildNote"},{"c":5,"as":"prose","f":"buildNote"}]},
+        {"block":22,"label":"secrets","reads":[{"c":0,"as":"prose","f":"buildNote"},{"c":1,"as":"prose","f":"buildNote"},{"c":2,"as":"prose","f":"buildNote"}]}
+      ]
+    }
+  ]
+}

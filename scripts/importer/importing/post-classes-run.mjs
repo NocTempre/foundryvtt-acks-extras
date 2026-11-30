@@ -48,6 +48,10 @@ async function loadWorld(rows) {
       const powers = (hit?.ids ?? []).filter((x) => x.startsWith("def.power."));
       return powers.length === 1 ? { ref: powers[0] } : null;
     },
+    proficiency: (name) => {
+      const hit = index.byKey.get(slug(name)) ?? index.byPrintKey.get(printKey(name));
+      return hit ? { ref: hit.ref } : null;
+    },
     classNamed: (name) => classNamed(name)?.toObject().system ?? null,
     sibling: (id) => siblings.get(id) ?? null,
     deriveInputs: (builder) => ({

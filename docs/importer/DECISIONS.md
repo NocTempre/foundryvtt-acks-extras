@@ -3920,3 +3920,14 @@ The owner: "Recipes are dumb but with full book knowledge", so a printed grid is
 - *`savesAs`.* Ceremonial is the crusader chassis: the three ceremonial classes' own printed saving throw tables repeat that chassis' figures cell for cell, and the page's added experience equals the crusader's. Eldritch stays blank: its page names a progression of its own that no human class of the book prints, and the one wizard table near it differs from every chassis.
 
 **Cost.** Ceremonial classes derive as the crusader chassis. The page's own tie sentences between categories (HFH pp. 199 and 201) are not in `savesPrecedence`.
+
+## 2026-11-30 — Arbrethil's other full classes are read from the posts' sentences with the same stages
+
+The owner: "Just for fun, add the other acks-ii Arbrethil classes. ... Use the same rules as pdf import where not baking values but importing, albeit a little loose for reading html that is less static." And: "Credited, linked, and imported with the same IP protections". Example: a weapon sentence with a word the vocabulary has no entry for is read to records, the unreadable group is left blank and reported, and nothing is dropped.
+
+- *Ids.* A class is `def.class.arb<n>` where `n` is the post's index in `ARB_POSTS` times 100 plus its position in the post, so the conversions keep 1 to 29 and no post renumbers another.
+- *Sentences.* These posts print prose sections, not a build line, so the map reads clauses with per-line `phrases` (skip and structure words that stop an open read on that line only). A shared structure word would collide with a printed power name.
+- *Race letters.* A single letter `e` or `d` after a race name is the `raceAllocation` kind; the builder's `raceForLetters` decides the race.
+- *A section's own power* is awarded at its stated level, and at level 1 when its block stands under the start heading.
+- *Skill and proficiency powers of a class* stay name-only: `world.power` accepts one `def.power.*` hit. The class proficiency list and the path powers take any ability.
+- *Paths.* The schema has no powers on an option; see `docs/classes/ROADMAP.md`.
