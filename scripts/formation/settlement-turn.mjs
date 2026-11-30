@@ -19,7 +19,7 @@ import {
 } from "./settlement.mjs";
 import { citeOf } from "../lib/tables.mjs";
 import { diceFormula } from "./constants.mjs";
-import { findEncounterZone } from "./encounter-zone.mjs";
+import { delveZones } from "./encounter-zone.mjs";
 import { findDistrict } from "./district-zone.mjs";
 import { streetUnder, partyPoint } from "./zones.mjs";
 import { sceneIncidents } from "../battlemap/scene-setup.mjs";
@@ -48,11 +48,13 @@ async function maybeRoll(owed, formula) {
  * two cannot disagree about which zone or district the party is in.
  */
 function drawnOver(formation) {
-  const zone = findEncounterZone(formation);
+  // The zones under the party composed smallest first, so an inner one that
+  // states only some figures takes the rest from the one around it.
+  const zones = delveZones(formation);
   const district = findDistrict(formation);
   return {
-    zone: zone?.behavior?.system ?? null,
-    zoneName: zone?.region?.name ?? null,
+    zone: zones.fields,
+    zoneName: zones.name || null,
     district: district?.behavior?.system ?? null,
     districtName: district?.region?.name ?? null,
     // The quarter's own document, for the marker an incident leaves.

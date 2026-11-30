@@ -91,7 +91,7 @@ import {
   pickIncidentSource, incidentRouting, isNight,
 } from "./settlement.mjs";
 import { streetUnder } from "./zones.mjs";
-import { findEncounterZone } from "./encounter-zone.mjs";
+import { delveZones } from "./encounter-zone.mjs";
 import { findDistrict } from "./district-zone.mjs";
 import { hunterName } from "./hunt.mjs";
 import { userOwnsMember } from "./player-requests.mjs";
@@ -1295,9 +1295,9 @@ function buildSettlementView(formation, t) {
   // two lookups the tick resolves the cadence with, so the panel can never show
   // a rhythm the tick does not also use. Reading both from one lookup avoids a
   // panel that asked only the street while the turn also asked the zone.
-  const zoneHit = findEncounterZone(formation);
+  const zoneHit = delveZones(formation);
   const districtHit = findDistrict(formation);
-  const zone = zoneHit?.behavior?.system ?? null;
+  const zone = zoneHit.fields;
   const district = districtHit?.behavior?.system ?? null;
   // The hour as the next turn will resolve it: the board's own word, or the
   // world clock's reading, which the panel also prints beside the picker so a
@@ -1313,7 +1313,7 @@ function buildSettlementView(formation, t) {
   // FIGURE: the interval and the target can have different owners.
   const said = cadenceAttribution(cadence, {
     street: loc("ACKS-FORMATION.settlement.cadenceStreet"),
-    zone: zoneHit?.region?.name ?? "",
+    zone: zoneHit.name,
     district: districtHit?.region?.name ?? "",
   });
   const cadenceLine = said ? game.i18n.format(said.key, said.data) : "";

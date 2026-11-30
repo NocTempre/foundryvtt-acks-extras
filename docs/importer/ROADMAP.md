@@ -607,9 +607,8 @@ listed under "What AX1 and AX3 still leave" below.
 
 - **AX1's narrower encounter rules.** Two areas and a room of the first
   level print their own interval and chance inside the level's (pp. 37, 43,
-  45). They wait for the delve to compose the zones under the party smallest
-  first, as a journey does. Today the delve reads the first zone, which
-  would be the level's (formation DECISIONS 2026-10-09). The fort's rooms
+  45). The delve composes the zones under the party smallest first, so
+  they wait only for their rows. The fort's rooms
   that throw on entering, by day and by night (pp. 12, 13, 17), are a
   settlement's shape and wait for the fort's plans. The forest's zone carries
   its list and its chance but not its hourly interval, and one hex's crossing

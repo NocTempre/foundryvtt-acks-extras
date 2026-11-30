@@ -1,7 +1,8 @@
 /* global foundry, CONFIG, game */
 import { MODULE_ID } from "./constants.mjs";
-import { findZone, regionArea, truePartyPoint, zonesUnder } from "./zones.mjs";
-import { composeZones, sourceLayers } from "./zone-layers.mjs";
+import { getPartyToken } from "./formation-model.mjs";
+import { regionArea, truePartyPoint, zonesUnder } from "./zones.mjs";
+import { DELVE_ZONE_DEFAULTS, composeZones, sourceLayers } from "./zone-layers.mjs";
 
 /**
  * "Encounter Zone" scene-region behavior: draw a Region over part of a map and
@@ -11,10 +12,11 @@ import { composeZones, sourceLayers } from "./zone-layers.mjs";
  * the region, the zone's configuration wins over the formation's default table
  * and the world settings.
  *
- * The delve reads the FIRST zone under the party token (`findEncounterZone`).
- * A journey reads EVERY zone under the party's true position and composes them
- * field by field (`journeyZones`, `zone-layers.mjs`), and has fields of its
- * own: the cadence a zone imposes and the throws End Day makes inside it.
+ * The delve and the city read EVERY zone under the party token and compose
+ * them field by field, smallest first (`delveZones`, `zone-layers.mjs`). A
+ * journey does the same under the party's true position (`journeyZones`) and
+ * has fields of its own: the cadence a zone imposes and the throws End Day
+ * makes inside it.
  *
  * The point-in-region geometry is shared with every other zone behavior and
  * lives in `zones.mjs`, which also states why these extend `RegionBehaviorType`.
@@ -70,12 +72,30 @@ export function registerEncounterZone() {
   if (CONFIG.RegionBehavior.typeIcons) CONFIG.RegionBehavior.typeIcons[ENCOUNTER_ZONE_TYPE] = "fa-solid fa-dice-d6";
 }
 
+/** Zones as composable layers: `{area, fields, region, behavior}` each, in the order given. */
+const asLayers = (hits) => hits.map(({ region, behavior }) => ({ area: regionArea(region), fields: behavior.system ?? {}, region, behavior }));
+
 /**
- * The encounter zone the party token currently stands in, if any.
- * @returns {{region: RegionDocument, behavior: RegionBehavior}|null}
+ * The encounter zones under the party token, composed field by field,
+ * smallest zone first (`composeZones` over `DELVE_ZONE_DEFAULTS`): what the
+ * delve's throw and the city's turn read. A zone that states only some
+ * figures takes the rest from the zone around it.
+ *
+ * @returns {{fields: object, sources: object, layers: object[], regions: RegionDocument[], name: string}}
+ *   `fields` and `sources` are `composeZones`'s; each layer is `{area, fields,
+ *   region, behavior}` for one zone the party stands in, in scene order;
+ *   `regions` are the distinct regions that supplied a field, smallest first,
+ *   and `name` their names joined, empty with none. A party with no token, or
+ *   standing in no zone, gets every field at its default.
  */
-export function findEncounterZone(formation) {
-  return findZone(formation, ENCOUNTER_ZONE_TYPE);
+export function delveZones(formation) {
+  const token = getPartyToken(formation);
+  const layers = asLayers(token ? zonesUnder(token, ENCOUNTER_ZONE_TYPE) : []);
+  const composed = composeZones(layers, DELVE_ZONE_DEFAULTS);
+  const regions = sourceLayers(composed)
+    .sort((a, b) => a.area - b.area || layers.indexOf(a) - layers.indexOf(b))
+    .map((layer) => layer.region);
+  return { ...composed, layers, regions, name: regions.map((region) => region.name).join(", ") };
 }
 
 /**
@@ -92,8 +112,7 @@ export function findEncounterZone(formation) {
  */
 export function journeyZones(formation) {
   const at = truePartyPoint(formation);
-  const hits = at ? zonesUnder(at.token, ENCOUNTER_ZONE_TYPE) : [];
-  const layers = hits.map(({ region, behavior }) => ({ area: regionArea(region), fields: behavior.system ?? {}, region, behavior }));
+  const layers = asLayers(at ? zonesUnder(at.token, ENCOUNTER_ZONE_TYPE) : []);
   const composed = composeZones(layers);
   return { ...composed, layers, regions: sourceLayers(composed).map((layer) => layer.region) };
 }

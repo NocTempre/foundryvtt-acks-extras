@@ -5,7 +5,7 @@ import { mayAdvanceWorldTime } from "../lib/world-time.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { saveThrow } from "../lib/saves.mjs";
 import { drawForJudges, postToJudges } from "../lib/roll-audience.mjs";
-import { findEncounterZone } from "./encounter-zone.mjs";
+import { delveZones } from "./encounter-zone.mjs";
 import {
   DELVE_ENCOUNTER_DOC,
   importedEncounterCadence,
@@ -144,19 +144,22 @@ async function setWindedMarkers(formation, winded) {
 
 /**
  * The effective wandering-monster cadence for a formation. Each figure comes
- * from the first layer that states it: an Encounter Zone region under the
- * party token (0 inherits), the world setting (blank inherits; an interval of
+ * from the first layer that states it: the Encounter Zones under the party
+ * token, composed smallest first (`delveZones`; 0 inherits from the zone
+ * around), the world setting (blank inherits; an interval of
  * 0 turns the automatic throw off), then the imported cadence. The throw's
  * die and the distance dice have only the imported layer, which a Judge's
  * override replaces. A figure no layer states is null: with no die, interval
  * or target the delve schedules no throw, and with no distance dice an
  * encounter rolls no distance.
  *
- * @returns {{zone: object|null, die: string|null, every: number|null, target: number|null,
+ * @returns {{zones: object, die: string|null, every: number|null, target: number|null,
  *   distance: string|null, from: Record<"die"|"every"|"target"|"distance", "zone"|"setting"|"import"|null>}}
+ *   `zones` is `delveZones`'s answer
  */
 export function getEncounterParams(formation) {
-  const zone = findEncounterZone(formation);
+  const zones = delveZones(formation);
+  const zone = zones.fields;
   const imported = importedEncounterCadence();
   const stated = (value) => (Number.isInteger(value) ? value : null);
   const pick = (zoneValue, settingValue, importedValue, settingFloor) => {
@@ -166,20 +169,23 @@ export function getEncounterParams(formation) {
     return [null, null];
   };
   const [every, everyFrom] = pick(
-    zone?.behavior?.system?.encounterEvery ?? 0, stated(game.settings.get(MODULE_ID, "encounterEvery")), imported.every, 0,
+    zone.encounterEvery, stated(game.settings.get(MODULE_ID, "encounterEvery")), imported.every, 0,
   );
   const [target, targetFrom] = pick(
-    zone?.behavior?.system?.encounterTarget ?? 0, stated(game.settings.get(MODULE_ID, "encounterTarget")), imported.target, 1,
+    zone.encounterTarget, stated(game.settings.get(MODULE_ID, "encounterTarget")), imported.target, 1,
   );
   const { die, distance } = imported;
   return {
-    zone, die, every, target, distance,
+    zones, die, every, target, distance,
     from: { die: die ? "import" : null, every: everyFrom, target: targetFrom, distance: distance ? "import" : null },
   };
 }
 
 /** Whether the cadence states every figure a scheduled throw needs. */
 export const cadenceStated = (params) => params?.die != null && params?.every != null && params?.target != null;
+
+/** The zone field each cadence figure is read from. */
+const ZONE_FIELD_OF = Object.freeze({ every: "encounterEvery", target: "encounterTarget" });
 
 /**
  * Where one cadence figure came from, for its tooltip: the zone that set it,
@@ -188,7 +194,7 @@ export const cadenceStated = (params) => params?.die != null && params?.every !=
  */
 export function cadenceProvenance(params, key) {
   const from = params?.from?.[key];
-  if (from === "zone") return loc("chat.cadenceFrom.zone", { name: params.zone?.region?.name ?? "" });
+  if (from === "zone") return loc("chat.cadenceFrom.zone", { name: params.zones?.sources?.[ZONE_FIELD_OF[key]]?.region?.name ?? "" });
   if (from === "setting") return loc("chat.cadenceFrom.setting");
   if (from === "import") {
     const cite = citeOf(DELVE_ENCOUNTER_DOC, key);
@@ -198,9 +204,9 @@ export function cadenceProvenance(params, key) {
 }
 
 /** The RollTable to draw wandering monsters from, if one is configured. */
-async function resolveEncounterTable(formation, zone) {
-  if (zone?.behavior?.system?.tableUuid) {
-    const table = await fromUuid(zone.behavior.system.tableUuid);
+async function resolveEncounterTable(formation, zones) {
+  if (zones?.fields?.tableUuid) {
+    const table = await fromUuid(zones.fields.tableUuid);
     if (table) return table;
   }
   if (formation.tableId) return game.tables.get(formation.tableId) ?? null;
@@ -217,7 +223,7 @@ async function resolveEncounterTable(formation, zone) {
  */
 export async function encounterCheck(formation, { manual = false, params = null } = {}) {
   const resolved = params ?? getEncounterParams(formation);
-  const { zone, target, die } = resolved;
+  const { zones, target, die } = resolved;
   if (target == null || die == null) return false;
 
   // The party's signature, reported on the card; the throw is the stated die regardless.
@@ -232,7 +238,7 @@ export async function encounterCheck(formation, { manual = false, params = null 
     "chat.encounterCheck",
     { target: tipped("target", target), die: tipped("die", die) },
   )}`;
-  if (zone) content += ` <em>${loc("chat.inZone", { name: foundry.utils.escapeHTML(zone.region.name) })}</em>`;
+  if (zones?.name) content += ` <em>${loc("chat.inZone", { name: foundry.utils.escapeHTML(zones.name) })}</em>`;
   if (manual) content += ` <em>(${loc("chat.manual")})</em>`;
   content += `<br><span class="src">${loc("chat.signature", {
     light: game.i18n.localize(lit ? "ACKS-FORMATION.chat.sigLit" : "ACKS-FORMATION.chat.sigDark"),
@@ -273,11 +279,11 @@ export async function encounterCheck(formation, { manual = false, params = null 
   for (const msg of messages) await postToJudges(msg);
 
   if (encounter) {
-    const table = await resolveEncounterTable(formation, zone);
+    const table = await resolveEncounterTable(formation, zones);
     if (table) {
       const drawn = await drawForJudges(table);
       // Scaling needs both levels: the zone's and the drawn table's.
-      const dungeonLevel = zone?.behavior?.system?.dungeonLevel ?? 0;
+      const dungeonLevel = zones?.fields?.dungeonLevel ?? 0;
       for (const source of shiftSources(table, drawn?.results)) {
         await announceShift(source.table, { dungeonLevel, monsterLevel: source.level });
       }

@@ -1379,3 +1379,15 @@ The owner, 2026-11-29: "Build the entire ready to build queue." and, of the part
 **Not built.** A group's kind (wagon, stock) on its column head: the tags on the cards say what each holds, and no word names the group. The Frontage field still draws in the Train's head, though the plan held that the Train's width is its groups. The plan's "Six tones" and its 2026-10-09 "standing selects" bullet left with its file and are recorded nowhere else (git history at the commit before this slice).
 
 **Cost.** The carriers section below the marching order stays (paces, pace-setter mark, Deploy and Strike), so a carrier's name can stand twice on the tab. A left-out card is dimmed and offers Bring in only to a seat that owns it.
+
+## 2026-11-29 — The delve and the city compose the zones under the party, smallest first
+
+The owner, 2026-11-29: "Build the entire ready to build queue. Build the deferred held by measurement and adventure effort". Its Delve-and-city-compose-zones row is this entry. Example: a level's zone states an interval, a target, a table and a dungeon level; a room drawn inside it states only an interval. A party in the room throws on the room's interval and the level's target, draws the level's table, scales by the level's dungeon level, and the card's interval tooltip names the room's zone.
+
+**Ruled.**
+- **`delveZones` (`encounter-zone.mjs`) composes every Encounter Zone the party token stands in** by `composeZones` over `DELVE_ZONE_DEFAULTS` (table, interval, target, dungeon level): the smallest zone that states a figure answers it, and a zero or a blank states nothing. The delve's `getEncounterParams` and `encounterCheck`, the city's turn and stay (`drawnOver`) and the city panel read it, in place of `findEncounterZone`, which is gone.
+- **The party token's footprint, as before** (2026-11-16), not the journey's true position: `delveZones` asks `getPartyToken`, `journeyZones` asks `truePartyPoint`. The journey's field set is unchanged and does not read the interval or the level.
+- **Each figure names its own zone.** The throw's tooltips read `sources[field].region` per figure; the card's "in zone" and the city line name the zones that supplied anything, smallest first, joined with commas. The city's rhythm line stays one source, `zone`, so two zones that split the interval and the target read as one place list and not as a split sentence.
+- **A zone that states nothing delve-side is not named**, where the first-zone read named any zone the party stood in; a journey-only zone under a delve party no longer appears on its card.
+
+**Cost.** A dungeon level of 0 states nothing, so an inner zone cannot switch scaling off under a level that sets one.

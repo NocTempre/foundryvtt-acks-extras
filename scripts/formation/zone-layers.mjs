@@ -25,9 +25,21 @@ export const ZONE_FIELD_DEFAULTS = Object.freeze({
   nightThrows: 0,
 });
 
+/**
+ * The fields a delve or a city composes: the throw's interval and target, the
+ * table it draws from and the floor's level. A journey reads its own five
+ * (`ZONE_FIELD_DEFAULTS`) and never the interval or the level.
+ */
+export const DELVE_ZONE_DEFAULTS = Object.freeze({
+  tableUuid: "",
+  encounterEvery: 0,
+  encounterTarget: 0,
+  dungeonLevel: 0,
+});
+
 /** Whether a field's value says anything: a non-zero number for a number field, a non-blank string otherwise. */
-const states = (key, value) =>
-  typeof ZONE_FIELD_DEFAULTS[key] === "number"
+const states = (defaults, key, value) =>
+  typeof defaults[key] === "number"
     ? Number.isFinite(Number(value)) && Number(value) !== 0
     : typeof value === "string" && value.trim() !== "";
 
@@ -55,22 +67,24 @@ export function polygonArea(ring) {
  * caller can name what answered.
  *
  * @param {Array<{area: number, fields: object}>} layers  in document order
+ * @param {Record<string, number|string>} [defaults]  the fields to compose and
+ *   the value of each that states nothing; a number default makes a number field
  * @returns {{fields: object, sources: object}} `fields` holds every key of
- *   `ZONE_FIELD_DEFAULTS`, each the smallest stating layer's value or the
- *   default; `sources` maps each key to the layer that supplied it, or null.
+ *   `defaults`, each the smallest stating layer's value or the default;
+ *   `sources` maps each key to the layer that supplied it, or null.
  *   A layer whose area is not a finite number sorts after every measured one.
  */
-export function composeZones(layers = []) {
+export function composeZones(layers = [], defaults = ZONE_FIELD_DEFAULTS) {
   const ordered = (Array.isArray(layers) ? layers : [])
     .map((layer, index) => ({ layer, index, area: Number.isFinite(Number(layer?.area)) ? Number(layer.area) : Infinity }))
     .sort((a, b) => a.area - b.area || a.index - b.index);
-  const fields = { ...ZONE_FIELD_DEFAULTS };
-  const sources = Object.fromEntries(Object.keys(ZONE_FIELD_DEFAULTS).map((key) => [key, null]));
-  for (const key of Object.keys(ZONE_FIELD_DEFAULTS)) {
-    const hit = ordered.find(({ layer }) => states(key, layer?.fields?.[key]));
+  const fields = { ...defaults };
+  const sources = Object.fromEntries(Object.keys(defaults).map((key) => [key, null]));
+  for (const key of Object.keys(defaults)) {
+    const hit = ordered.find(({ layer }) => states(defaults, key, layer?.fields?.[key]));
     if (!hit) continue;
     const value = hit.layer.fields[key];
-    fields[key] = typeof ZONE_FIELD_DEFAULTS[key] === "number" ? Number(value) : String(value).trim();
+    fields[key] = typeof defaults[key] === "number" ? Number(value) : String(value).trim();
     sources[key] = hit.layer;
   }
   return { fields, sources };
