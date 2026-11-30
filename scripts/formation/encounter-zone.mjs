@@ -2,7 +2,7 @@
 import { MODULE_ID } from "./constants.mjs";
 import { getPartyToken } from "./formation-model.mjs";
 import { regionArea, truePartyPoint, zonesUnder } from "./zones.mjs";
-import { DELVE_ZONE_DEFAULTS, TRAVEL_ZONE_DEFAULTS, composeZones, sourceLayers } from "./zone-layers.mjs";
+import { DELVE_ZONE_DEFAULTS, TRAVEL_ZONE_DEFAULTS, ZONE_LAYER_KEYS, atHour, composeZones, entryCadence, outwardFrom, sourceLayers } from "./zone-layers.mjs";
 
 /**
  * "Encounter Zone" scene-region behavior: draw a Region over part of a map and
@@ -15,8 +15,11 @@ import { DELVE_ZONE_DEFAULTS, TRAVEL_ZONE_DEFAULTS, composeZones, sourceLayers }
  * The delve and the city read EVERY zone under the party token and compose
  * them field by field, smallest first (`delveZones`, `zone-layers.mjs`). A
  * journey does the same under the party's true position (`journeyZones`) and
- * has fields of its own: the cadence a zone imposes, the throws End Day
- * makes inside it, and the multiplier on the day's miles (`journeyTravel`).
+ * has fields of its own: the throws End Day makes inside it and the multiplier
+ * on the day's miles (`journeyTravel`). The cadence is every mode's: a zone
+ * that states `entry` throws on the party's crossing into it
+ * (`zone-entry.mjs`), and a target after dark takes the place of the day's at
+ * night in each layer before the layers compose (`atHour`).
  *
  * The point-in-region geometry is shared with every other zone behavior and
  * lives in `zones.mjs`, which also states why these extend `RegionBehaviorType`.
@@ -26,13 +29,14 @@ import { DELVE_ZONE_DEFAULTS, TRAVEL_ZONE_DEFAULTS, composeZones, sourceLayers }
 export const ENCOUNTER_ZONE_TYPE =`${MODULE_ID}.encounterZone`;
 
 /**
- * How a zone paces a journey's throws, besides inheriting (blank): one throw
- * on entering, or End Day's own counts in place of the per-unit throws.
+ * How a zone paces its throws, besides inheriting (blank): one throw on
+ * entering, in every mode, or (on a journey) End Day's own counts in place of
+ * the per-unit throws.
  */
 export const JOURNEY_CADENCES = Object.freeze(["entry", "periods"]);
 
 /**
- * The journey cadence as a select. A function, so the labels are localized
+ * The cadence as a select. A function, so the labels are localized
  * when the field renders; it falls back to the key rather than throwing,
  * because core validates a stored value against it outside any try.
  */
@@ -41,7 +45,7 @@ function journeyCadenceChoices() {
   return Object.fromEntries(JOURNEY_CADENCES.map((c) => [c, say(`ACKS-FORMATION.ENCOUNTER_ZONE.CADENCE.${c}`)]));
 }
 
-/** The behavior's data model: the table, the delve's overrides, and the journey's. */
+/** The behavior's data model: the table or the place a hit names, the throw's figures, and the journey's. */
 export class EncounterZoneBehavior extends foundry.data.regionBehaviors.RegionBehaviorType {
   static LOCALIZATION_PREFIXES = ["ACKS-FORMATION.ENCOUNTER_ZONE"];
 
@@ -49,12 +53,16 @@ export class EncounterZoneBehavior extends foundry.data.regionBehaviors.RegionBe
     const fields = foundry.data.fields;
     return {
       tableUuid: new fields.DocumentUUIDField({ type: "RollTable" }),
+      // With no table, a hit names this place and draws nothing. A journey never reads it.
+      placeUuid: new fields.DocumentUUIDField({ type: "Actor" }),
       // In dungeon turns; a journey never reads it.
       encounterEvery: new fields.NumberField({ required: true, initial: 0, min: 0, integer: true }),
       // No ceiling on the target or the throw counts: the die it is thrown on
       // is imported and a schema cannot read it; a target the die cannot reach
       // never hits.
       encounterTarget: new fields.NumberField({ required: true, initial: 0, min: 0, integer: true }),
+      // The target after dark; 0 keeps the one above.
+      encounterTargetNight: new fields.NumberField({ required: true, initial: 0, min: 0, integer: true }),
       // Which floor this is. Compared against the monster level of the table
       // that named the monster (JJ p. 36); 0 means "do not scale".
       dungeonLevel: new fields.NumberField({ required: true, initial: 0, min: 0, max: 20, integer: true }),
@@ -74,39 +82,80 @@ export function registerEncounterZone() {
   if (CONFIG.RegionBehavior.typeIcons) CONFIG.RegionBehavior.typeIcons[ENCOUNTER_ZONE_TYPE] = "fa-solid fa-dice-d6";
 }
 
-/** Zones as composable layers: `{area, fields, region, behavior}` each, in the order given. */
-const asLayers = (hits) => hits.map(({ region, behavior }) => ({ area: regionArea(region), fields: behavior.system ?? {}, region, behavior }));
+/**
+ * Zones as composable layers: `{area, fields, region, behavior}` each, in the
+ * order given, `fields` a plain object of the keys a zone states and each
+ * layer's target read at the hour (`atHour`).
+ */
+const asLayers = (hits, { night = false } = {}) => atHour(hits.map(({ region, behavior }) => {
+  const system = behavior.system ?? {};
+  return { area: regionArea(region), fields: Object.fromEntries(ZONE_LAYER_KEYS.map((key) => [key, system[key]])), region, behavior };
+}), { night });
 
 /**
  * The encounter zones under the party token, composed field by field,
  * smallest zone first (`composeZones` over `DELVE_ZONE_DEFAULTS`): what the
  * delve's throw and the city's turn read. A zone that states only some
- * figures takes the rest from the zone around it.
+ * figures takes the rest from the zone around it. `night` reads each zone's
+ * target after dark where it states one (`atHour`).
  *
- * @returns {{fields: object, sources: object, layers: object[], regions: RegionDocument[], name: string}}
+ * @param {object} formation
+ * @param {{night?: boolean}} [o]
+ * @returns {{fields: object, sources: object, layers: object[], regions: RegionDocument[], name: string, cadence: {entry: object|null, only: boolean}}}
  *   `fields` and `sources` are `composeZones`'s; each layer is `{area, fields,
- *   region, behavior}` for one zone the party stands in, in scene order;
+ *   region, behavior}` for one zone the party stands in, in scene order, its
+ *   target read at the hour; `cadence` is `entryCadence`'s answer;
  *   `regions` are the distinct regions that supplied the interval or the
  *   target, smallest first, and `name` their names joined, empty with none: the
  *   zones a rhythm is credited to. A party with no token, or standing in no
  *   zone, gets every field at its default.
  */
-export function delveZones(formation) {
+export function delveZones(formation, { night = false } = {}) {
   const token = getPartyToken(formation);
-  const layers = asLayers(token ? zonesUnder(token, ENCOUNTER_ZONE_TYPE) : []);
+  const layers = asLayers(token ? zonesUnder(token, ENCOUNTER_ZONE_TYPE) : [], { night });
   const composed = composeZones(layers, DELVE_ZONE_DEFAULTS);
   const rhythm = { sources: { encounterEvery: composed.sources.encounterEvery, encounterTarget: composed.sources.encounterTarget } };
   const regions = sourceLayers(rhythm)
     .sort((a, b) => a.area - b.area || layers.indexOf(a) - layers.indexOf(b))
     .map((layer) => layer.region);
-  return { ...composed, layers, regions, name: regions.map((region) => region.name).join(", ") };
+  return { ...composed, layers, regions, name: regions.map((region) => region.name).join(", "), cadence: entryCadence(layers) };
+}
+
+/**
+ * The throw a party's crossing into one zone owes: the zones named by `ids`
+ * (the ones over the point it crossed at, `enteredId` among them) composed
+ * from the entered zone outward and never from one inside it, each zone's
+ * target read at the hour. Null where the zone is gone, is not an enabled
+ * encounter zone or does not state the `entry` cadence itself.
+ *
+ * @param {Scene} scene
+ * @param {string[]} ids  region ids on `scene`
+ * @param {string} enteredId  the region crossed into
+ * @param {{night?: boolean}} [o]
+ * @returns {{fields: object, sources: object, layers: object[], regions: RegionDocument[], name: string, cadence: {entry: object, only: false}}|null}
+ *   `composeZones`'s answer over the layers from the entered zone outward;
+ *   `name` is the entered zone's
+ */
+export function entryZones(scene, ids, enteredId, { night = false } = {}) {
+  const hits = [...new Set([enteredId, ...ids])]
+    .map((id) => scene?.regions?.get?.(id))
+    .filter((region) => region && !region.hidden)
+    .map((region) => ({ region, behavior: region.behaviors?.find?.((b) => b.type === ENCOUNTER_ZONE_TYPE && !b.disabled) }))
+    .filter((hit) => hit.behavior);
+  const layers = asLayers(hits, { night });
+  const entry = layers.find((layer) => layer.region.id === enteredId);
+  if (entry?.fields.journeyCadence !== "entry") return null;
+  const outward = outwardFrom(layers, entry);
+  return { ...composeZones(outward, DELVE_ZONE_DEFAULTS), layers: outward, regions: [entry.region], name: entry.region.name ?? "", cadence: { entry, only: false } };
 }
 
 /**
  * The encounter zones under a journeying party's TRUE position (the footprint
  * of the token `truePartyPoint` names), composed field by field, smallest zone
- * first (`composeZones`).
+ * first (`composeZones`), each zone's target read at the hour (`night`).
  *
+ * @param {object} formation
+ * @param {{night?: boolean}} [o]
  * @returns {{fields: object, sources: object, layers: object[], regions: RegionDocument[]}}
  *   `fields` and `sources` are `composeZones`'s; each layer is `{area, fields,
  *   region, behavior}` for one zone the party stands in, in scene order;
@@ -114,9 +163,9 @@ export function delveZones(formation) {
  *   token, or standing in no zone, gets every field at its default and empty
  *   lists.
  */
-export function journeyZones(formation) {
+export function journeyZones(formation, { night = false } = {}) {
   const at = truePartyPoint(formation);
-  const layers = asLayers(at ? zonesUnder(at.token, ENCOUNTER_ZONE_TYPE) : []);
+  const layers = asLayers(at ? zonesUnder(at.token, ENCOUNTER_ZONE_TYPE) : [], { night });
   const composed = composeZones(layers);
   return { ...composed, layers, regions: sourceLayers(composed).map((layer) => layer.region) };
 }

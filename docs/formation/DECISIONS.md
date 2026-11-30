@@ -1405,3 +1405,21 @@ The owner, 2026-11-29: "Build the entire ready to build queue. Build the deferre
 - **The tooltip names the zone and the page its row cites.** The page is stamped on the Region at import (`flags.acks-extras.cookbook.cite`), so a zone made by hand names itself alone.
 
 **Cost.** A land vehicle's own speed (`landSpeed`) still prices the ground the formation record names, and a party the vehicle paces reads the zone only through the readout's multiplier on the party's base. A zone already held in a world is not re-read: a world imported before gains the figure by deleting the Region and importing the map again.
+
+## 2026-11-30 — A zone thrown on entry throws once as the party crosses into it, in a delve and a city
+
+The owner, 2026-11-29: "Build the entire ready to build queue. Build the deferred held by measurement and adventure effort". Its entering-a-room row is this entry, the engine half. Example: the party token crosses into area `ax1.fort11b` after dark. The Judges get one whispered throw on that page's night figure, and a hit names that place. The party leaves and returns: one more throw.
+
+**Ruled.**
+- **`journeyCadence: "entry"` is honoured in every mode.** The stored key is unchanged and its label is "Cadence". A journey keeps its own entry throw (`spendJourneyMiles`), so `runZoneEntry` stands down for a journey and writes nothing.
+- **A zone is entered** when the party stands in it now or the path touched it and `clock.zoneIds` (the key a journey writes too) did not hold it, or the clock held it and the path left and came back (core's segments, `regionPathReach`). The hook reads the move synchronously (`readZoneMove`), since a queued move overwrites `token.regions`; the move's turn on the formation's queue compares and throws (`runZoneEntry`), after the trap check and the places' card. Moving within a zone throws nothing; leaving and returning throws again. A halted move writes nothing, so the party still enters when it gets there; a paused clock, a fight and an expedition-scale map record the ids and throw nothing.
+- **A hop to a pin is entered by the primary GM's `updateToken` hook** on the move's `TRAVEL_OPTION`, not in `travelToPlace`: the hop can be pressed from a seat that is no GM, and a call there would throw nothing for it. Arrival (`createToken`) counts, as for a lair. Neither reads a path.
+- **Two new fields:** `encounterTargetNight` (0 keeps the day's) and `placeUuid` (a place a hit names). Each layer's target is read at the hour before the layers compose (`atHour`), so an outer zone's night figure never beats an inner zone's day figure. The hour is the board's in a city, the world clock's in a delve, and the throw's own on a journey.
+- **The entry throw composes from the entered zone outward** (`outwardFrom`), never from a smaller zone inside it. Of entry zones entered at one crossing, only the smaller throws (`entryThrowers`).
+- **Interval throws stop inside an entry zone** unless a zone at or inside it states an interval (`entryCadence`): the delve's counter is held at 0, and the city's `resolveCityCadence` answers `entryOnly`, which owes no event and is not "unpriced". A district's own interval still stands, and a stay's day throws are unchanged.
+- **A hit is answered by the smallest zone stating a list or a place** (`zoneAnswers`). One zone stating both draws the list and names the place; with neither, the delve uses the party's list and the city the `pickIncidentSource` order, where a place takes the zone's slot and answers `source: "place"`. A place leaves no marker and no entry text.
+- **Judges only, nothing refused.** The die is the delve's imported die or the street's; with none imported nothing is thrown, and the city card says the street die is not imported.
+
+**Rejected.** A core `TOKEN_ENTER` behaviour event: it checkpoints every drag at every zone that declares it, which changes a journey's hex-step counts, and its handler fires on every client outside the move queue, where a trap halt and `TRAVEL_OPTION` are not visible.
+
+**Cost.** A delve or city zone a Judge had already set to `entry` was ignored and now throws and stops its interval. A zone drawn round a standing party throws at its first step, as on a journey. In a city a district's target still outranks the zone's, the order `resolveCityCadence` already holds.

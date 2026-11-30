@@ -92,6 +92,7 @@ import {
 } from "./settlement.mjs";
 import { streetUnder } from "./zones.mjs";
 import { delveZones, journeyTravel } from "./encounter-zone.mjs";
+import { zoneAnswers } from "./zone-layers.mjs";
 import { findDistrict } from "./district-zone.mjs";
 import { hunterName } from "./hunt.mjs";
 import { userOwnsMember } from "./player-requests.mjs";
@@ -1304,18 +1305,19 @@ function buildSettlementView(formation, t) {
   // two lookups the tick resolves the cadence with, so the panel can never show
   // a rhythm the tick does not also use. Reading both from one lookup avoids a
   // panel that asked only the street while the turn also asked the zone.
-  const zoneHit = delveZones(formation);
+  // The hour as the next turn will resolve it: the board's own word, or the
+  // world clock's reading, which the panel also prints beside the picker so a
+  // cadence that changed at dusk is explained where it is shown. It is read
+  // before the zones, which state a target after dark.
+  const clock = clockReading();
+  const night = isNight(s, { dark: clock?.dark ?? null });
+  const zoneHit = delveZones(formation, { night });
   const districtHit = findDistrict(formation);
   const zone = zoneHit.fields;
   const district = districtHit?.behavior?.system ?? null;
-  // The hour as the next turn will resolve it: the board's own word, or the
-  // world clock's reading, which the panel also prints beside the picker so a
-  // cadence that changed at dusk is explained where it is shown.
-  const clock = clockReading();
-  const night = isNight(s, { dark: clock?.dark ?? null });
   const cadence = resolveCityCadence(
     streetCadence({ where: here.where, night, intent: s.intent }),
-    { zone, district, night, intent: s.intent },
+    { zone, district, night, intent: s.intent, entryOnly: !!zoneHit.cadence?.only },
   );
   // WHERE the rhythm came from, so a zone or district override never reads as
   // the street's own number. The same reader the turn card uses, and per
@@ -1323,6 +1325,7 @@ function buildSettlementView(formation, t) {
   const said = cadenceAttribution(cadence, {
     street: loc("ACKS-FORMATION.settlement.cadenceStreet"),
     zone: zoneHit.name,
+    entry: zoneHit.cadence?.entry?.region?.name ?? "",
     district: districtHit?.region?.name ?? "",
   });
   const cadenceLine = said ? game.i18n.format(said.key, said.data) : "";
@@ -1366,7 +1369,7 @@ function buildSettlementView(formation, t) {
   // map's list is asked of the scene the party is on.
   const listLines = game.user?.isGM
     ? incidentRouting(
-      pickIncidentSource({ district, zone, wanted: s.wanted, city: sceneIncidents(scene) }),
+      pickIncidentSource({ district, zone: zoneAnswers(zoneHit.layers), wanted: s.wanted, city: sceneIncidents(scene) }),
       nameOfUuid,
     ).map((line) => ({
       warn: !!line.warn,

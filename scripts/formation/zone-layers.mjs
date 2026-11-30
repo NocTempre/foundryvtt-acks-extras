@@ -27,13 +27,16 @@ export const ZONE_FIELD_DEFAULTS = Object.freeze({
 
 /**
  * The fields a delve or a city composes: the throw's interval and target, the
- * table it draws from and the floor's level. A journey reads its own five
- * (`ZONE_FIELD_DEFAULTS`) and never the interval or the level.
+ * table it draws from or the place a hit names, the cadence (`entry` throws on
+ * crossing in) and the floor's level. A journey reads its own five
+ * (`ZONE_FIELD_DEFAULTS`) and never the interval, the place or the level.
  */
 export const DELVE_ZONE_DEFAULTS = Object.freeze({
   tableUuid: "",
+  placeUuid: "",
   encounterEvery: 0,
   encounterTarget: 0,
+  journeyCadence: "",
   dungeonLevel: 0,
 });
 
@@ -43,6 +46,15 @@ export const DELVE_ZONE_DEFAULTS = Object.freeze({
  * factor is not credited with a throw it never shaped.
  */
 export const TRAVEL_ZONE_DEFAULTS = Object.freeze({ travelFactor: 0 });
+
+/**
+ * Every key of a zone's behavior that a layer carries, so a layer holds a
+ * plain object of known keys and never a spread of the live data model.
+ * `encounterTargetNight` is read by `atHour` and is never composed.
+ */
+export const ZONE_LAYER_KEYS = Object.freeze([
+  ...new Set([...Object.keys(ZONE_FIELD_DEFAULTS), ...Object.keys(DELVE_ZONE_DEFAULTS), ...Object.keys(TRAVEL_ZONE_DEFAULTS), "encounterTargetNight"]),
+]);
 
 /** Whether a field's value says anything: a non-zero number for a number field, a non-blank string otherwise. */
 const states = (defaults, key, value) =>
@@ -68,6 +80,13 @@ export function polygonArea(ring) {
   return Number.isFinite(area) ? area : 0;
 }
 
+/** The layers smallest first, as `{layer, index, area}`: the order every composition reads them in. */
+function ranked(layers) {
+  return (Array.isArray(layers) ? layers : [])
+    .map((layer, index) => ({ layer, index, area: Number.isFinite(Number(layer?.area)) ? Number(layer.area) : Infinity }))
+    .sort((a, b) => a.area - b.area || a.index - b.index);
+}
+
 /**
  * Compose stacked zones. Each layer is `{area, fields, …}`; anything else a
  * layer carries (its region, its behaviour) rides along untouched so the
@@ -82,9 +101,7 @@ export function polygonArea(ring) {
  *   A layer whose area is not a finite number sorts after every measured one.
  */
 export function composeZones(layers = [], defaults = ZONE_FIELD_DEFAULTS) {
-  const ordered = (Array.isArray(layers) ? layers : [])
-    .map((layer, index) => ({ layer, index, area: Number.isFinite(Number(layer?.area)) ? Number(layer.area) : Infinity }))
-    .sort((a, b) => a.area - b.area || a.index - b.index);
+  const ordered = ranked(layers);
   const fields = { ...defaults };
   const sources = Object.fromEntries(Object.keys(defaults).map((key) => [key, null]));
   for (const key of Object.keys(defaults)) {
@@ -107,4 +124,105 @@ export function sourceLayers(composed) {
     if (layer && !out.includes(layer)) out.push(layer);
   }
   return out;
+}
+
+/**
+ * The layers with each one's target read at the hour: after dark a layer that
+ * states a night figure throws on it, and a layer that states none keeps its
+ * day figure. Each layer is collapsed BEFORE composing, so an outer zone's
+ * night figure never beats an inner zone's day figure. A layer whose target
+ * does not change is returned as it was.
+ *
+ * @param {Array<{fields: object}>} layers
+ * @param {{night?: boolean}} [o]
+ */
+export function atHour(layers, { night = false } = {}) {
+  return (Array.isArray(layers) ? layers : []).map((layer) => {
+    const own = Number(layer?.fields?.encounterTarget) || 0;
+    const after = Number(layer?.fields?.encounterTargetNight) || 0;
+    const target = night && after ? after : own;
+    return target === own ? layer : { ...layer, fields: { ...layer.fields, encounterTarget: target } };
+  });
+}
+
+/** `entry` and everything smaller than it (an equal zone first in the order counts as smaller), in composition order. */
+export function atOrInside(layers, entry) {
+  const order = ranked(layers);
+  const at = order.findIndex((r) => r.layer === entry);
+  return at < 0 ? [] : order.slice(0, at + 1).map((r) => r.layer);
+}
+
+/** `entry` and everything larger than it, smallest first: what an entry throw composes from, never a zone inside the one entered. */
+export function outwardFrom(layers, entry) {
+  const order = ranked(layers);
+  const at = order.findIndex((r) => r.layer === entry);
+  return at < 0 ? [] : order.slice(at).map((r) => r.layer);
+}
+
+/**
+ * Which zones a move entered, from region ids: those the clock did not hold
+ * that the party now stands in or a segment of the path touched, and those it
+ * held that the path left and came back into (`entering`: an ENTER segment).
+ *
+ * @param {object} o
+ * @param {string[]} [o.before]  the ids `clock.zoneIds` holds
+ * @param {string[]} [o.standing]  the ids the party stands in after the move
+ * @param {string[]} [o.touched]  the ids any segment of the path was inside
+ * @param {string[]} [o.entering]  the ids the path crossed into
+ * @returns {string[]} each id once
+ */
+export function enteredZones({ before = [], standing = [], touched = [], entering = [] } = {}) {
+  const held = new Set(before);
+  const out = [];
+  for (const id of [...standing, ...touched, ...entering]) {
+    if (out.includes(id)) continue;
+    const entered = held.has(id) ? entering.includes(id) : true;
+    if (entered) out.push(id);
+  }
+  return out;
+}
+
+/**
+ * Of the zones entered together, the ones that throw: a zone throws unless a
+ * smaller one entered with it already held the point it was crossed into, so
+ * nested rooms entered at once throw once, in the smaller.
+ *
+ * @param {string[]} entered  ids, smallest first
+ * @param {(id: string) => string[]} heldAt  the ids of the zones over the point `id` was crossed into
+ * @returns {string[]}
+ */
+export function entryThrowers(entered, heldAt) {
+  return entered.filter((id, i) => !entered.slice(0, i).some((smaller) => heldAt(id).includes(smaller)));
+}
+
+/**
+ * The zone that answers a hit: the smallest layer stating a table or a place.
+ * One zone that states both draws the list and names the place; a zone that
+ * states only a place draws nothing, and a larger zone's table is not drawn
+ * under it.
+ *
+ * @returns {{layer: object, tableUuid: string, placeUuid: string}|null}
+ */
+export function zoneAnswers(layers) {
+  for (const { layer } of ranked(layers)) {
+    const tableUuid = states(DELVE_ZONE_DEFAULTS, "tableUuid", layer?.fields?.tableUuid) ? String(layer.fields.tableUuid).trim() : "";
+    const placeUuid = states(DELVE_ZONE_DEFAULTS, "placeUuid", layer?.fields?.placeUuid) ? String(layer.fields.placeUuid).trim() : "";
+    if (tableUuid || placeUuid) return { layer, tableUuid, placeUuid };
+  }
+  return null;
+}
+
+/**
+ * The entry cadence the layers compose to. `entry` is the zone that states
+ * `entry` as the smallest to state a cadence; `only` is whether the throws on
+ * an interval stop there: they do unless a zone at or inside the entry zone
+ * states an interval of its own.
+ *
+ * @returns {{entry: object|null, only: boolean}}
+ */
+export function entryCadence(layers) {
+  const entry = composeZones(layers, DELVE_ZONE_DEFAULTS).sources.journeyCadence;
+  if (!entry || entry.fields.journeyCadence !== "entry") return { entry: null, only: false };
+  const inside = composeZones(atOrInside(layers, entry), DELVE_ZONE_DEFAULTS);
+  return { entry, only: !inside.sources.encounterEvery };
 }

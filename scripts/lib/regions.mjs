@@ -4,8 +4,8 @@
  * The core Region owns shape, levels, elevation, membership and area; this
  * file only asks it. A module behavior type (a district, an encounter zone, a
  * trap zone) is configuration on a Region, so every question a feature asks
- * about "the zone here" is one of the six below, and none of them computes
- * a Region's geometry that core keeps:
+ * about "the zone here" is one of the first six below, and none of them
+ * computes a Region's geometry that core keeps:
  *
  * - `regionsUnder` — the Regions a token stands in, as core keeps them
  *   (`TokenDocument#regions`, a footprint test that honours levels).
@@ -15,9 +15,12 @@
  * - `regionDistance` — how far a path lies from a Region, for the trap sweep.
  * - `regionArea` — the area a Region covers.
  *
- * A fifth, `gridCellsOf`, is for a Region whose shapes ARE cells: the grid
- * offsets its `grid` shapes claim, read as data, for a feature that keeps one
- * value per cell (the country brush) and enumerates them.
+ * Three more answer other questions. `gridCellsOf` is for a Region whose
+ * shapes ARE cells: the grid offsets its `grid` shapes claim, read as data, for
+ * a feature that keeps one value per cell (the country brush) and enumerates
+ * them. `attachedToken` names the token a Region is attached to.
+ * `regionPathReach` asks core's segments which Regions a token's path went
+ * into, for a move that crosses a Region and ends outside it.
  *
  * The finders answer `{region, behavior}` pairs in the scene's own region
  * order, so a caller that takes the first keeps the same "first zone" answer
@@ -235,6 +238,41 @@ export function gridCellsOf(region) {
       seen.add(key);
       out.push({ i, j });
     }
+  }
+  return out;
+}
+
+/**
+ * Which Regions of a type a token's path went into, read through core's own
+ * segments (`TokenDocument#segmentizeRegionMovementPath`), so a drag straight
+ * through a Region is met though the token ends outside it.
+ *
+ * `touched` holds every Region with a live behavior of `type` that any
+ * segment of the path lay in; `entered` those an ENTER segment crossed into;
+ * `at` maps each of `entered` to the token position that segment ended on (the
+ * token's own corner, as the waypoints are). A token with no such method, a
+ * path of fewer than two waypoints and a scene with no Regions answer empty,
+ * and so does a world that exposes no segment types.
+ *
+ * @param {TokenDocument} token a token placed on a scene
+ * @param {string} type the region behavior sub-type to look for
+ * @param {object[]} waypoints `[movement.origin, ...movement.passed.waypoints]`
+ * @returns {{touched: string[], entered: string[], at: Map<string, {x: number, y: number, elevation?: number}>}}
+ */
+export function regionPathReach(token, type, waypoints) {
+  const out = { touched: [], entered: [], at: new Map() };
+  const enter = globalThis.CONST?.REGION_MOVEMENT_SEGMENTS?.ENTER;
+  if (typeof token?.segmentizeRegionMovementPath !== "function" || enter == null) return out;
+  if (!Array.isArray(waypoints) || waypoints.length < 2) return out;
+  for (const region of token.parent?.regions ?? []) {
+    if (!behaviorOf(region, type)) continue;
+    const segments = token.segmentizeRegionMovementPath(region, waypoints);
+    if (!segments.length) continue;
+    out.touched.push(region.id);
+    const crossing = segments.find((segment) => segment.type === enter);
+    if (!crossing) continue;
+    out.entered.push(region.id);
+    out.at.set(region.id, { x: crossing.to.x, y: crossing.to.y, elevation: crossing.to.elevation });
   }
   return out;
 }

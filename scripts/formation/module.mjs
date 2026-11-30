@@ -186,6 +186,7 @@ import {
 import { installNavigationCardActions } from "./navigation-card.mjs";
 import { registerCrossingDriver } from "./crossing-driver.mjs";
 import { registerHazardEntry, runEntryStep } from "./hazard-entry.mjs";
+import { enterWhereStanding, readZoneMove, runZoneEntry } from "./zone-entry.mjs";
 
 /** Open the formation window. */
 function openPartySheet() {
@@ -916,6 +917,8 @@ Hooks.on("updateToken", (tokenDoc, changes, options, userId) => {
   // turn on the formation's queue, handed the baseline the move began from, so
   // a move queued behind another never re-crosses a wall the one before it did.
   const to = storedPosition(tokenDoc);
+  // The zones the move crossed into, read now: a move queued behind this one overwrites them.
+  const zoneMove = readZoneMove(tokenDoc, options);
 
   onPartyTokenMoved(tokenDoc, formationId, to, {
     afterMove: async ({ from }) => {
@@ -926,6 +929,8 @@ Hooks.on("updateToken", (tokenDoc, changes, options, userId) => {
       // card and only when no wall stopped the move. Its failure never costs the
       // move its trap answer.
       await runEntryStep(getFormation(formationId) ?? formation, check).catch((err) => console.error(`${MODULE_ID} | the entry step failed`, err));
+      // The zones thrown on entry, after the places' card.
+      await runZoneEntry(formationId, zoneMove, check).catch((err) => console.error(`${MODULE_ID} | the zone entry step failed`, err));
       return check;
     },
   })
@@ -934,6 +939,17 @@ Hooks.on("updateToken", (tokenDoc, changes, options, userId) => {
     // tracker, since ending a day spends provisions and the calendar.
     .then(() => offerDayEnd(formationId))
     .catch((err) => console.error(`${MODULE_ID} | movement processing failed`, err));
+});
+
+// A hop to a place's pin moves the token past the hook above (it was priced
+// before the move), so the zones it landed in are entered here, once, by the
+// primary GM whichever seat pressed it. No path is read: a hop is a jump.
+Hooks.on("updateToken", (tokenDoc, changes, options) => {
+  if (!options?.[TRAVEL_OPTION] || (!("x" in changes) && !("y" in changes))) return;
+  const formationId = tokenDoc.getFlag(MODULE_ID, FLAG_FORMATION_ID);
+  if (!formationId || !isPrimaryGM()) return;
+  if (!isLinkedPartyToken(getFormation(formationId), tokenDoc)) return;
+  enterWhereStanding(formationId, tokenDoc).catch((err) => console.error(`${MODULE_ID} | the zone entry step failed`, err));
 });
 
 /**
@@ -1427,15 +1443,17 @@ Hooks.on("createToken", (tokenDoc) => {
   // A lost party's true-position marker is a token of the party actor too,
   // and is never the party token.
   if (tokenDoc.getFlag(MODULE_ID, SHADOW_FLAG)) return;
-  const arrived = () => {
+  // Arriving counts as entering the zones the token stands in, as it does for a lair.
+  const arrived = (formationId) => {
     requestCountryRefresh(tokenDoc.parent?.id);
     enterLair(tokenDoc.parent);
+    enterWhereStanding(formationId, tokenDoc).catch((err) => console.error(`${MODULE_ID} | the zone entry step failed`, err));
   };
   // Module-created tokens carry the formation flag and `ensurePartyToken`
   // records their linkage itself; adopting them here too would write back a
   // stale copy read mid-`addMember`. Only a manual placement needs adoption.
   const owned = tokenDoc.getFlag(MODULE_ID, FLAG_FORMATION_ID);
-  if (owned) return void adoptSceneSystem(owned, tokenDoc.parent).then(arrived);
+  if (owned) return void adoptSceneSystem(owned, tokenDoc.parent).then(() => arrived(owned));
   const formation = Object.values(getFormations()).find((f) => f.actorId === tokenDoc.actor.id);
   if (!formation) return;
   const existing = getPartyToken(formation);
@@ -1445,7 +1463,7 @@ Hooks.on("createToken", (tokenDoc) => {
   }
   adoptPartyToken(formation.id, tokenDoc)
     .then(() => adoptSceneSystem(formation.id, tokenDoc.parent))
-    .then(arrived)
+    .then(() => arrived(formation.id))
     .catch((err) => console.error(`${MODULE_ID} | party token adoption failed`, err));
 });
 

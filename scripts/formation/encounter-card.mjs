@@ -165,7 +165,8 @@ function partyHeads(formation) {
 
 /**
  * Run one throw for a journeying formation and post its card. `night` keys
- * the settled-country column shift (a rest through the dark), the activity is
+ * the settled-country column shift (a rest through the dark) and reads each
+ * zone's target after dark where it states one, the activity is
  * the cadence line the card cites, and `hex` (`{label}`) names the hex the
  * throw was made in. The country is the party's true position's
  * (`trueTravelOf`), and so are the zones that supply the throw's target and
@@ -182,7 +183,7 @@ function partyHeads(formation) {
 export async function postEncounterThrow(formation, { activity = "travel", night = false, hex = null, nights = 0, rng = Math.random, day = null } = {}) {
   const t = trueTravelOf(formation);
   const terrain = ENCOUNTER_TERRAINS[t.encounterTerrain] ? t.encounterTerrain : encounterTerrainFor(t.ground);
-  const zones = journeyZones(formation);
+  const zones = journeyZones(formation, { night });
   const chain = runEncounter({
     territory: t.territory,
     road: t.road !== "none",

@@ -1,12 +1,13 @@
 /* global game, foundry, ui, ChatMessage, Roll, fromUuid, Hooks */
 import { announceChange, makeLoc, gmIds } from "../lib/util.mjs";
 import { announceShift, shiftSources } from "./encounter-scaling.mjs";
-import { mayAdvanceWorldTime } from "../lib/world-time.mjs";
+import { clockReading, mayAdvanceWorldTime } from "../lib/world-time.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { saveThrow } from "../lib/saves.mjs";
 import { drawForJudges, postToJudges } from "../lib/roll-audience.mjs";
 import { linkCreatureNames } from "./creature-link.mjs";
 import { delveZones } from "./encounter-zone.mjs";
+import { zoneAnswers } from "./zone-layers.mjs";
 import {
   DELVE_ENCOUNTER_DOC,
   importedEncounterCadence,
@@ -147,19 +148,25 @@ async function setWindedMarkers(formation, winded) {
  * The effective wandering-monster cadence for a formation. Each figure comes
  * from the first layer that states it: the Encounter Zones under the party
  * token, composed smallest first (`delveZones`; 0 inherits from the zone
- * around), the world setting (blank inherits; an interval of
+ * around; `night` reads a zone's target after dark where it states one), the world setting (blank inherits; an interval of
  * 0 turns the automatic throw off), then the imported cadence. The throw's
  * die and the distance dice have only the imported layer, which a Judge's
  * override replaces. A figure no layer states is null: with no die, interval
  * or target the delve schedules no throw, and with no distance dice an
- * encounter rolls no distance.
+ * encounter rolls no distance. Where the zones say the cadence is `entry` and
+ * none at or inside that zone states an interval, the interval throws stop:
+ * the interval is 0 and `entryOnly` is true.
  *
+ * @param {object} formation
+ * @param {object} [o]
+ * @param {object|null} [o.zones] the zones to read in place of those under the party token (`entryZones`'s answer, for a crossing)
+ * @param {boolean} [o.night] whether it is dark; the world clock's reading by default
  * @returns {{zones: object, die: string|null, every: number|null, target: number|null,
- *   distance: string|null, from: Record<"die"|"every"|"target"|"distance", "zone"|"setting"|"import"|null>}}
+ *   distance: string|null, entryOnly: boolean, from: Record<"die"|"every"|"target"|"distance", "zone"|"setting"|"import"|null>}}
  *   `zones` is `delveZones`'s answer
  */
-export function getEncounterParams(formation) {
-  const zones = delveZones(formation);
+export function getEncounterParams(formation, { zones: given = null, night = !!clockReading()?.dark } = {}) {
+  const zones = given ?? delveZones(formation, { night });
   const zone = zones.fields;
   const imported = importedEncounterCadence();
   const stated = (value) => (Number.isInteger(value) ? value : null);
@@ -169,15 +176,16 @@ export function getEncounterParams(formation) {
     if (importedValue != null) return [importedValue, "import"];
     return [null, null];
   };
-  const [every, everyFrom] = pick(
-    zone.encounterEvery, stated(game.settings.get(MODULE_ID, "encounterEvery")), imported.every, 0,
-  );
+  const entryOnly = !!zones.cadence?.only;
+  const [every, everyFrom] = entryOnly
+    ? [0, "zone"]
+    : pick(zone.encounterEvery, stated(game.settings.get(MODULE_ID, "encounterEvery")), imported.every, 0);
   const [target, targetFrom] = pick(
     zone.encounterTarget, stated(game.settings.get(MODULE_ID, "encounterTarget")), imported.target, 1,
   );
   const { die, distance } = imported;
   return {
-    zones, die, every, target, distance,
+    zones, die, every, target, distance, entryOnly,
     from: { die: die ? "import" : null, every: everyFrom, target: targetFrom, distance: distance ? "import" : null },
   };
 }
@@ -204,14 +212,35 @@ export function cadenceProvenance(params, key) {
   return "";
 }
 
-/** The RollTable to draw wandering monsters from, if one is configured. */
-async function resolveEncounterTable(formation, zones) {
-  if (zones?.fields?.tableUuid) {
-    const table = await fromUuid(zones.fields.tableUuid);
+/**
+ * The RollTable to draw wandering monsters from, if one is configured: the
+ * answering zone's (`zoneAnswers`), then the party's own. A zone that names
+ * only a place draws nothing, and a table it names that is gone leaves the
+ * party's.
+ */
+async function resolveEncounterTable(formation, answer) {
+  if (answer && !answer.tableUuid) return null;
+  if (answer?.tableUuid) {
+    const table = await fromUuid(answer.tableUuid);
     if (table) return table;
   }
   if (formation.tableId) return game.tables.get(formation.tableId) ?? null;
   return null;
+}
+
+/** The Judges' line naming the place a zone answers with: a link, or that the place is gone. */
+async function zonePlaceCard(uuid) {
+  let place = null;
+  try {
+    place = await fromUuid(uuid);
+  } catch (err) {
+    console.warn(`${MODULE_ID} | the zone's place ${uuid} could not be read`, err);
+  }
+  // The chat message enriches the link when it renders.
+  const text = place
+    ? loc("chat.zonePlace", { place: `@UUID[${uuid}]{${foundry.utils.escapeHTML(place.name ?? "")}}` })
+    : loc("chat.zonePlaceGone");
+  return `<div class="acks-formation-card">${text}</div>`;
 }
 
 /**
@@ -221,9 +250,16 @@ async function resolveEncounterTable(formation, zones) {
  * any) is drawn from privately. With no die or no target stated by any
  * layer it throws nothing and returns false; with no distance dice an
  * encounter rolls no distance and its card carries the minute alone.
+ *
+ * A throw made on the party's crossing into the zone `entering` names is met
+ * at once: its card says so in place of "manual", draws no minute and schedules
+ * no pending encounter. `zones` and `night` are `getEncounterParams`'s.
+ * A hit is answered by the smallest zone that states a table or a place; a
+ * place is named on a card of its own, and a zone that names only a place
+ * draws nothing.
  */
-export async function encounterCheck(formation, { manual = false, params = null } = {}) {
-  const resolved = params ?? getEncounterParams(formation);
+export async function encounterCheck(formation, { manual = false, params = null, zones: given = null, night, entering = "" } = {}) {
+  const resolved = params ?? getEncounterParams(formation, { zones: given, ...(night === undefined ? {} : { night }) });
   const { zones, target, die } = resolved;
   if (target == null || die == null) return false;
 
@@ -239,7 +275,8 @@ export async function encounterCheck(formation, { manual = false, params = null 
     "chat.encounterCheck",
     { target: tipped("target", target), die: tipped("die", die) },
   )}`;
-  if (zones?.name) content += ` <em>${loc("chat.inZone", { name: foundry.utils.escapeHTML(zones.name) })}</em>`;
+  if (entering) content += ` <em>(${loc("chat.entering", { name: foundry.utils.escapeHTML(entering) })})</em>`;
+  else if (zones?.name) content += ` <em>${loc("chat.inZone", { name: foundry.utils.escapeHTML(zones.name) })}</em>`;
   if (manual) content += ` <em>(${loc("chat.manual")})</em>`;
   content += `<br><span class="src">${loc("chat.signature", {
     light: game.i18n.localize(lit ? "ACKS-FORMATION.chat.sigLit" : "ACKS-FORMATION.chat.sigDark"),
@@ -257,19 +294,21 @@ export async function encounterCheck(formation, { manual = false, params = null 
 
   if (encounter) {
     const distance = resolved.distance ? await new Roll(resolved.distance).evaluate() : null;
-    // The minute of the turn is a die the size of the rounds to a turn.
-    const minute = await new Roll(`1d${roundsPerTurn()}`).evaluate();
-    const detail = distance
-      ? loc("chat.encounterDetail", { distance: tipped("distance", distance.total), minute: minute.total })
-      : loc("chat.encounterDetailNoDistance", { minute: minute.total });
+    // The minute of the turn is a die the size of the rounds to a turn; a throw on
+    // entering is met at once and has none.
+    const minute = entering ? null : await new Roll(`1d${roundsPerTurn()}`).evaluate();
+    let detail = "";
+    if (!minute) detail = distance ? loc("chat.encounterDetailAtOnce", { distance: tipped("distance", distance.total) }) : "";
+    else if (distance) detail = loc("chat.encounterDetail", { distance: tipped("distance", distance.total), minute: minute.total });
+    else detail = loc("chat.encounterDetailNoDistance", { minute: minute.total });
     messages.push({
-      rolls: distance ? [distance, minute] : [minute],
-      flavor: `<div class="acks-formation-card encounter"><strong>${loc("chat.encounterTriggered")}</strong><br>${detail}</div>`,
+      rolls: [distance, minute].filter(Boolean),
+      flavor: `<div class="acks-formation-card encounter"><strong>${loc("chat.encounterTriggered")}</strong>${detail ? `<br>${detail}` : ""}</div>`,
       speaker: { alias: formation.name },
     });
     // Turn-boundary throws fire when the clock reaches the rolled minute of
-    // the turn now beginning; manual checks are immediate.
-    if (!manual) {
+    // the turn now beginning; manual checks and entering throws are immediate.
+    if (!manual && !entering) {
       formation.clock.pendingEncounter = {
         atRounds: totalRounds(formation.clock) + (minute.total - 1),
         minute: minute.total,
@@ -280,7 +319,8 @@ export async function encounterCheck(formation, { manual = false, params = null 
   for (const msg of messages) await postToJudges(msg);
 
   if (encounter) {
-    const table = await resolveEncounterTable(formation, zones);
+    const answer = zoneAnswers(zones?.layers);
+    const table = await resolveEncounterTable(formation, answer);
     if (table) {
       // A text row that names a creature the world or library holds is shown with the link in its sentence.
       const linked = (results) => results.map((r) => {
@@ -294,6 +334,7 @@ export async function encounterCheck(formation, { manual = false, params = null 
         await announceShift(source.table, { dungeonLevel, monsterLevel: source.level });
       }
     }
+    if (answer?.placeUuid) await postToJudges({ content: await zonePlaceCard(answer.placeUuid), speaker: { alias: formation.name } });
   }
   return encounter;
 }

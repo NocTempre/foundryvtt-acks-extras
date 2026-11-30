@@ -3280,13 +3280,21 @@
           "label": "Target value (JJ ch. 2)",
           "hint": "Encounter occurs on this value or higher inside this zone. On a journey this throw replaces the territory throw. 0 = inherit the module setting."
         },
+        "encounterTargetNight": {
+          "label": "Target value after dark",
+          "hint": "The target in place of the one above after dark, in a delve, a city and a journey. 0 = the target above stands at night too."
+        },
+        "placeUuid": {
+          "label": "Place met",
+          "hint": "A hit names this place when the zone has no table, and draws nothing. Drag a place here or paste its UUID. A journey does not read this field."
+        },
         "dungeonLevel": {
           "label": "Dungeon level",
           "hint": "The dungeon level this zone counts as, compared with the monster level of the table a wandering monster is drawn from (JJ p.36). 0 = not set: nothing is compared."
         },
         "journeyCadence": {
-          "label": "Journey cadence",
-          "hint": "When a journey throws inside this zone. Blank inherits; Entry throws once as the party crosses into the zone and not per hex inside it; Periods throws only at End Day, the day and night counts below."
+          "label": "Cadence",
+          "hint": "How often this zone throws. Blank inherits. On entry throws once each time the party comes in, in a delve, a city and a journey, and the throws on an interval stop inside it unless this zone or a zone inside it states one. Periods is a journey's: it throws only at End Day, the day and night counts below."
         },
         "dayThrows": {
           "label": "Day throws (End Day)",
@@ -3302,7 +3310,7 @@
         }
       },
       "CADENCE": {
-        "entry": "Entry — once on crossing in",
+        "entry": "On entry",
         "periods": "Periods — at End Day"
       }
     },
@@ -3813,6 +3821,10 @@
       "dayPassed": "A full day of delve time has passed — consume rations and check spell recovery.",
       "encounterCheck": "wandering monster throw on {die} (encounter on {target}+)",
       "inZone": "in zone \"{name}\"",
+      "entering": "entering {name}",
+      "zonePlace": "Met: {place}",
+      "zonePlaceGone": "The place this zone names is no longer in the world.",
+      "encounterDetailAtOnce": "Maximum encounter distance {distance}'.",
       "encounterTriggered": "Wandering monsters!",
       "encounterDetail": "Maximum encounter distance {distance}'. Occurs at minute {minute} of the turn. Roll on the dungeon's encounter table and run the encounter (RR p.280).",
       "rationsTitle": "rations consumed",
@@ -4819,6 +4831,10 @@
         "owed": "The street stirs: {target}+ owed.",
         "met": "Threw {rolled} on {die} against {target}+ — something finds them.",
         "quiet": "Threw {rolled} on {die} against {target}+ — the street lets them pass.",
+        "entryTitle": "Entering {zone}",
+        "entryNoDie": "The throw is owed on {target}+, and {die} is not imported.",
+        "placeMet": "Met: {place}",
+        "placeGone": "The place this zone names is no longer in the world.",
         "stayTitle": "Out of sight",
         "holedUp": "Holed up. {days} day(s) so far.",
         "stillCatchingUp": "{credited} day(s) thrown for so far; {left} still to catch up as the calendar advances.",
@@ -4872,6 +4888,7 @@
         "measuredStraight": "Measured in a straight line — the move did not run along a drawn street."
       },
       "cadenceInside": "Inside {place}, the street answers every {turns} turn(s), on {target}+.",
+      "cadenceEntry": "Thrown on entering {place}, on {target}+.",
       "wantedLabel": "Hunted here",
       "wantedHint": "Somebody in this settlement is looking for this party: a district's hunted table answers instead of its ordinary one. A faction that wants the party sets this on its own in the quarters it controls; untick it and your word stands until the party enters another quarter.",
       "huntedBy": "— by {name}",
@@ -4906,6 +4923,8 @@
         "wanted": "Incidents here: {table}, the quarter's table while the party is hunted.",
         "district": "Incidents here: {table}, the quarter's own table. It replaces the city table, so the quarter's special table is never reached.",
         "zone": "Incidents here: {table}, the zone's table.",
+        "place": "A hit here names {place}, the zone's place.",
+        "placeToo": "A hit also names {place}.",
         "map": "Incidents here: {table}.",
         "mapDark": "Incidents here: {table}, {shift} after dark.",
         "band": "A total of {from} to {to} is handed to {table}.",
@@ -4918,6 +4937,7 @@
           "wanted": "The hunted table",
           "district": "The district table",
           "zone": "The zone's table",
+          "place": "The zone's place",
           "map": "The city table"
         }
       }

@@ -465,8 +465,12 @@ function stated(value) {
  * @param {object|null} [opts.district]  a District behaviour's `system`
  * @param {boolean} [opts.night]     picks the district's day or night pair
  * @param {string} [opts.intent]     what the party is doing about being noticed
+ * @param {boolean} [opts.entryOnly] the zone's cadence is `entry` and no zone at or inside it
+ *   states an interval, so the street's and the outer zones' interval throws stop: the answer
+ *   has no interval, `entryOnly: true` and the target the entering throw is made on. A
+ *   district's own interval still stands. Null when no layer states a target.
  */
-export function resolveCityCadence(street, { zone = null, district = null, night = false, intent = "ordinary" } = {}) {
+export function resolveCityCadence(street, { zone = null, district = null, night = false, intent = "ordinary", entryOnly = false } = {}) {
   const layers = [];
   if (street) {
     layers.push({ everyTurns: street.everyTurns, bareTarget: street.bareTarget, source: "street" });
@@ -495,9 +499,22 @@ export function resolveCityCadence(street, { zone = null, district = null, night
     if (layer.everyTurns != null) { everyTurns = layer.everyTurns; everyTurnsSource = layer.source; }
     if (layer.bareTarget != null) { bareTarget = layer.bareTarget; targetSource = layer.source; }
   }
-  if (everyTurns == null || bareTarget == null) return null;
+  if (bareTarget == null || (everyTurns == null && !entryOnly)) return null;
 
   const intended = intentBonus(intent);
+  if (entryOnly && everyTurnsSource !== "district") {
+    return {
+      entryOnly: true,
+      everyTurns: null,
+      target: bareTarget - intended.bonus,
+      bareTarget,
+      modifier: intended.bonus,
+      seeking: intended.seeking,
+      unpricedIntent: intended.unpriced,
+      everyTurnsSource: null,
+      targetSource,
+    };
+  }
   return {
     everyTurns,
     target: bareTarget - intended.bonus,
@@ -518,12 +535,16 @@ export function resolveCityCadence(street, { zone = null, district = null, night
  * @param {object|null} cadence `resolveCityCadence()`'s answer, or an
  *   `encounterOwed` event, which carries the same two source fields
  * @param {object} names display name per layer, `{street, zone, district}`,
- *   supplied by the caller that can read them
+ *   supplied by the caller that can read them; `entry` names the zone an
+ *   entry-only cadence is thrown on entering
  * @returns {{key: string, data: object}|null} a full lang key and its format
  *   data, or null when the street owns both figures and no line is owed
  */
 export function cadenceAttribution(cadence, names = {}) {
   if (!cadence) return null;
+  if (cadence.entryOnly) {
+    return { key: "ACKS-FORMATION.settlement.cadenceEntry", data: { place: names.entry || names.zone || "", target: cadence.target } };
+  }
   const byTurns = cadence.everyTurnsSource;
   const byTarget = cadence.targetSource;
   if (byTurns === "street" && byTarget === "street") return null;
@@ -561,6 +582,9 @@ export function cadenceAttribution(cadence, names = {}) {
  * quarter's special list and what THAT list adds after dark.
  *
  * @param {object} [opts]
+ * @param {{tableUuid?: string, placeUuid?: string}|null} [opts.zone] the answering zone's
+ *   list and place (`zoneAnswers`): a zone that states a place and no list is a
+ *   place in this order, and one that states both draws its list and names the place
  * @param {{tableUuid?: string, afterDark?: number, band?: {from: number, to: number}|null}|null} [opts.city]
  *   what the map says of its own list (`sceneIncidents`)
  * @returns {{tableUuid: string|null, source: string, candidates: Array<{tableUuid: string|null, source: string}>}}
@@ -571,7 +595,8 @@ export function pickIncidentSource({ district = null, zone = null, wanted = fals
   const candidates = [];
   if (wanted && district?.wantedTableUuid) candidates.push({ tableUuid: district.wantedTableUuid, source: "wanted" });
   if (district?.tableUuid) candidates.push({ tableUuid: district.tableUuid, source: "district" });
-  if (zone?.tableUuid) candidates.push({ tableUuid: zone.tableUuid, source: "zone" });
+  if (zone?.tableUuid) candidates.push({ tableUuid: zone.tableUuid, source: "zone", ...(zone.placeUuid ? { placeUuid: zone.placeUuid } : {}) });
+  else if (zone?.placeUuid) candidates.push({ tableUuid: null, placeUuid: zone.placeUuid, source: "place" });
   if (city?.tableUuid) {
     candidates.push({
       tableUuid: city.tableUuid,
@@ -607,6 +632,15 @@ const signed = (n) => (n > 0 ? `+${n}` : `${n}`);
 export function incidentRouting(pick, nameOf = () => null) {
   const lines = [];
   for (const c of pick?.candidates ?? []) {
+    if (!c.tableUuid && c.placeUuid) {
+      const place = nameOf(c.placeUuid);
+      if (place == null) {
+        lines.push({ key: "missing", data: { list: c.source }, warn: true });
+        continue;
+      }
+      lines.push({ key: "place", data: { place } });
+      break;
+    }
     if (!c.tableUuid) {
       lines.push({ key: "world", data: {} });
       break;
@@ -618,6 +652,8 @@ export function incidentRouting(pick, nameOf = () => null) {
     }
     if (!c.banded) {
       lines.push({ key: c.source, data: { table } });
+      const place = c.placeUuid ? nameOf(c.placeUuid) : null;
+      if (place != null) lines.push({ key: "placeToo", data: { place } });
       break;
     }
     lines.push({ key: c.afterDark ? "mapDark" : "map", data: { table, shift: signed(c.afterDark) } });
@@ -691,6 +727,7 @@ export function advanceSettlementDays(board, { days = 1, rolls = [], cadence: gi
     if (n) events.push({ kind: "unpriced", what: "encounters" });
     return { board: next, events };
   }
+  if (cadence.entryOnly) return { board: next, events };
   for (let d = 0; d < n; d++) {
     const owed = { kind: "encounterOwed", scale: "day", day: s.days + d + 1, target: cadence.target };
     const roll = rolls[d];
@@ -798,6 +835,8 @@ export function advanceSettlementTurn(board, {
     // Nothing owed: the day tick answers.
   } else if (!cadence) {
     events.push({ kind: "unpriced", what: "encounters" });
+  } else if (cadence.entryOnly) {
+    // Nothing owed: the street's throws stop inside a zone thrown on entering.
   } else if (next.turns % cadence.everyTurns === 0) {
     const owed = {
       kind: "encounterOwed", scale: "turn", target: cadence.target,

@@ -20,6 +20,7 @@ import {
 import { citeOf } from "../lib/tables.mjs";
 import { diceFormula } from "./constants.mjs";
 import { delveZones } from "./encounter-zone.mjs";
+import { zoneAnswers } from "./zone-layers.mjs";
 import { findDistrict } from "./district-zone.mjs";
 import { streetUnder, partyPoint } from "./zones.mjs";
 import { sceneIncidents } from "../battlemap/scene-setup.mjs";
@@ -46,15 +47,22 @@ async function maybeRoll(owed, formula) {
  * What a Judge has drawn over the street where the party is standing.
  *
  * One read of the canvas, shared by the cadence and the incident table so the
- * two cannot disagree about which zone or district the party is in.
+ * two cannot disagree about which zone or district the party is in. `night`
+ * reads each zone's target after dark where it states one; `zones` stands in
+ * for the zones under the party (`entryZones`'s answer, for a crossing).
+ * `answer` is the one zone that answers with a list or a place
+ * (`zoneAnswers`); `entryOnly` is `entryCadence`'s: the zone throws on entry
+ * and no interval stands inside it.
  */
-function drawnOver(formation) {
+function drawnOver(formation, { night = false, zones: given = null } = {}) {
   // The zones under the party composed smallest first, so an inner one that
   // states only some figures takes the rest from the one around it.
-  const zones = delveZones(formation);
+  const zones = given ?? delveZones(formation, { night });
   const district = findDistrict(formation);
   return {
     zone: zones.fields,
+    answer: zoneAnswers(zones.layers),
+    entryOnly: !!zones.cadence?.only,
     zoneName: zones.name || null,
     district: district?.behavior?.system ?? null,
     districtName: district?.region?.name ?? null,
@@ -91,16 +99,16 @@ export async function cityTurnCompleted(formation, notes = []) {
   const { road, here } = streetUnder(formation, board);
   const stationary = !!SETTLEMENT_LOCATIONS[here.where]?.stationary;
   const nav = stationary ? { throws: false } : citySpec({ pace: board.pace, route: board.route });
-  const { zone, zoneName, district, districtName, districtUuid, city } = drawnOver(formation);
   // The hour, resolved ONCE for the turn, so the cadence and the incident agree.
   const night = boardNight(board);
+  const { zone, answer, entryOnly, zoneName, district, districtName, districtUuid, city } = drawnOver(formation, { night });
   const cadence = stationary
     ? null
     : resolveCityCadence(
       streetCadence({ where: here.where, night, intent: board.intent }),
-      { zone, district, night, intent: board.intent },
+      { zone, district, night, intent: board.intent, entryOnly },
     );
-  const willOweEncounter = !!cadence && ((board.turns + 1) % cadence.everyTurns === 0);
+  const willOweEncounter = !!cadence && !cadence.entryOnly && ((board.turns + 1) % cadence.everyTurns === 0);
 
   const navThrow = await maybeRoll(nav.throws && nav.target != null, NAVIGATION_DIE);
   const encThrow = await maybeRoll(willOweEncounter, streetDie());
@@ -132,7 +140,7 @@ export async function cityTurnCompleted(formation, notes = []) {
   try {
     await whisperTurn(next, events, [navThrow.roll, encThrow.roll].filter(Boolean), {
       zoneName, districtName, here, formation, regionUuid: districtUuid, night,
-      incident: pickIncidentSource({ district, zone, wanted: board.wanted, city }),
+      incident: pickIncidentSource({ district, zone: answer, wanted: board.wanted, city }),
     });
   } catch (err) {
     console.error(`${MODULE_ID} | city turn card failed`, err);
@@ -141,7 +149,7 @@ export async function cityTurnCompleted(formation, notes = []) {
 }
 
 /** Whether this board stands after dark now: its own word, or the world clock's. */
-function boardNight(board) {
+export function boardNight(board) {
   return isNight(board, { dark: clockReading()?.dark ?? null });
 }
 
@@ -164,8 +172,8 @@ export async function runHoledUpDays(formation, days) {
   const n = Math.min(MAX_STAY_DAYS_PER_CREDIT, asked);
   if (!n) return null;
   const board = t.settlement;
-  const { zone, zoneName, district, districtName, city } = drawnOver(formation);
   const night = boardNight(board);
+  const { zone, answer, zoneName, district, districtName, city } = drawnOver(formation, { night });
   const cadence = resolveCityCadence(
     streetCadence({ where: board.where, night, intent: board.intent }),
     { zone, district, night, intent: board.intent },
@@ -198,7 +206,7 @@ export async function runHoledUpDays(formation, days) {
 
   await whisperStay(next, events, dice, {
     credited: n, asked, cadence, zoneName, districtName, night,
-    incident: pickIncidentSource({ district, zone, wanted: board.wanted, city }),
+    incident: pickIncidentSource({ district, zone: answer, wanted: board.wanted, city }),
   });
   // `credited` is the contract with the clock watcher: the stamp moves by days thrown for only.
   return { board: next, events, credited: n, asked };
@@ -401,7 +409,9 @@ async function readMapIncident(
  *
  * `candidates` is `pickIncidentSource`'s whole order, innermost first, walked
  * to the first table that EXISTS, ending at the world's own table. `source` is
- * taken from the candidate that answered. Null when nothing in the order
+ * taken from the candidate that answered. A candidate that names a place and
+ * no list answers `source: "place"` with the place's uuid as `place` and draws
+ * nothing; one that names both draws its list and carries `place` besides. Null when nothing in the order
  * supplied a row.
  *
  * @param {object} [opts]
@@ -419,13 +429,24 @@ export async function rollSettlementIncident({
 } = {}) {
   const order = candidates?.length ? candidates : [{ tableUuid, source }];
   for (const candidate of order) {
+    if (!candidate.tableUuid && candidate.placeUuid) {
+      // A zone that names a place and no list: the place answers, and nothing is drawn.
+      if (!(await incidentTableAt(candidate.placeUuid))) {
+        passed.push(candidate.source);
+        continue;
+      }
+      return { source: "place", place: candidate.placeUuid, roll: null, total: null, afterDark: 0, entry: null, matched: true, dice: null, table: null };
+    }
     if (!candidate.tableUuid) continue;
     const table = await incidentTableAt(candidate.tableUuid);
     if (!table) {
       passed.push(candidate.source);
       continue;
     }
-    if (!candidate.banded) return drawIncident(table, candidate.source);
+    if (!candidate.banded) {
+      const drawn = await drawIncident(table, candidate.source);
+      return candidate.placeUuid ? { ...drawn, place: candidate.placeUuid } : drawn;
+    }
     const found = await readMapIncident(table, candidate, night);
     if (found) {
       if (found.specialMissing) passed.push("special");
@@ -540,6 +561,15 @@ const markerLine = (note) =>
  *   `rollSettlementIncident` returns it, and the card's lines for it
  */
 async function drawIncidentLines(pick, { night, board, rolls }) {
+  const placeMet = async (uuid) => {
+    let place = null;
+    try {
+      place = await fromUuid(uuid);
+    } catch (err) {
+      console.warn(`${MODULE_ID} | the zone's place ${uuid} could not be read`, err);
+    }
+    return place ? loc("settlement.card.placeMet", { place: `@UUID[${uuid}]{${foundry.utils.escapeHTML(place.name ?? "")}}` }) : loc("settlement.card.placeGone");
+  };
   let incident = null;
   // Every named list the walk could not read, said on the card whatever then answered.
   const passed = [];
@@ -556,6 +586,10 @@ async function drawIncidentLines(pick, { night, board, rolls }) {
   }
   if (!incident) {
     lines.push(loc("settlement.card.noIncidentTable"));
+    return { incident, lines };
+  }
+  if (incident.source === "place") {
+    lines.push(await placeMet(incident.place));
     return { incident, lines };
   }
   if (incident.source === "wanted") {
@@ -578,7 +612,59 @@ async function drawIncidentLines(pick, { night, board, rolls }) {
   const text = (incident.entry && linkCreatureNames(incident.entry)) ?? incident.entry ?? loc("settlement.card.incidentUnmatched");
   // The after-dark shift belongs to a list read by band; a drawn table's line claims none.
   lines.push(incidentLine(incident, text));
+  if (incident.place) lines.push(await placeMet(incident.place));
   return { incident, lines };
+}
+
+/**
+ * The throw a party's crossing into a zone thrown on entry owes in a city: the
+ * street's die against the target the zone states (its night figure after
+ * dark), or the street's or the quarter's where it states none, with the
+ * intent's modifier. Whispered to the Judges as a card of its own; a hit names
+ * what answers (`pickIncidentSource`, the entered zone's list or place
+ * first). With no street die imported the card says so and nothing is thrown.
+ *
+ * @param {object} formation
+ * @param {object} zones `entryZones`'s answer for the zone entered
+ * @returns {Promise<{met: boolean|null}|null>} null where nothing is owed here
+ *   (not a Judge's seat, not a city, no target stated by any layer)
+ */
+export async function cityEntryThrow(formation, zones) {
+  if (!game.user?.isGM) return null;
+  const t = travelOf(formation);
+  if (t.mode !== "settlement") return null;
+  const board = withHunt(t.settlement, formation);
+  const night = boardNight(board);
+  const { here } = streetUnder(formation, board);
+  const { zone, answer, district, city } = drawnOver(formation, { night, zones });
+  const cadence = resolveCityCadence(
+    streetCadence({ where: here.where, night, intent: board.intent }),
+    { zone, district, night, intent: board.intent, entryOnly: true },
+  );
+  if (!cadence) return null;
+
+  const die = streetDie();
+  const thrown = await maybeRoll(true, die);
+  const rolls = [thrown.roll].filter(Boolean);
+  const lines = [];
+  let met = null;
+  if (thrown.total == null) {
+    lines.push(loc("settlement.card.entryNoDie", { target: cadence.target, die: loc("settlement.streetDie") }));
+  } else {
+    met = thrown.total >= cadence.target;
+    lines.push(loc(met ? "settlement.card.met" : "settlement.card.quiet", { rolled: thrown.total, target: cadence.target, die: streetDieTip(die) }));
+    if (met) {
+      const pick = pickIncidentSource({ district, zone: answer, wanted: board.wanted, city });
+      lines.push(...(await drawIncidentLines(pick, { night, board, rolls })).lines);
+    }
+  }
+  await postToJudges({
+    speaker: { alias: loc("settlement.card.speaker") },
+    content: `<div class="acks-extras-settlement-card"><h3>${loc("settlement.card.entryTitle", { zone: foundry.utils.escapeHTML(zones.name || "") })}</h3>`
+      + `<ul>${lines.map((l) => `<li>${l}</li>`).join("")}</ul></div>`,
+    rolls: rolls.filter(Boolean),
+  });
+  return { met };
 }
 
 /** The turn as one Judge-side card. Silent when nothing happened worth saying. */
