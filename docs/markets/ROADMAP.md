@@ -76,12 +76,3 @@ The trade layer runs from trade routes through venturer powers. What is not buil
   `flags["acks-extras"].markets.detected` today: only a treasure deal writes it
   (`false`), and an identification or the Judge's panel sets it true. Linking a
   detection result to the item it names is unbuilt.
-- **What the Trader chip governs.** Actors sidebar → a character's sheet → Trade tab → Trader sets a flag
-  that only the `isTrader` api answer reads; the tab itself shows to any owner of the character. Open: whether
-  the chip and its flag are removed, or the tab is shown only where `isTrader` holds with another way in to the
-  chip.
-- **A hand-made market's gate toll, from the place's owner's seat.** Actors sidebar → a place's sheet →
-  Ventures tab → Gate toll is the Judge's while the same sheet's Settings tab is the owner's. A hand-made place
-  is every player's to own, so ownership would open it to every player there. Open: whether the toll's switch
-  is the Judge's press as printed procedure, since the page leaves the setting's own toll to the Judge (RR ch. 8,
-  Entering the Market, step 3, the designer's note; the city's own toll is AX3 p. 56).

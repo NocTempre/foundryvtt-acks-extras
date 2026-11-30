@@ -211,8 +211,9 @@ An assessment (below) writes a **market report**: the market, when, who
 assessed, and the modifiers learned. Reports are Items kept in a trade
 house — a location actor the module makes on first use — and stamped to the
 assessor. A character with Bargaining, Mercantile Network, a merchant
-profession or a report of their own (or one the Judge marks as a trader on
-their sheet) has a **Trade** tab: Research lists the party's reports by
+profession or a report of their own (or one marked a trader from the sheet's
+header menu, Actors sidebar → the character's sheet → ⋮ → **Trader**) has a
+**Trade** tab: Research lists the party's reports by
 market, and Compare sets two markets side by side on believed demand only.
 A report can be opened and annotated, given to another character of the
 party, or discarded. A market's own Ventures tab lists the reports held
@@ -272,8 +273,9 @@ resolve as game time passes:
      its merchandise sheet pays nothing. The Enter dialog shows every
      charge, good by good, before you confirm. The trader pays it all, in
      one payment; who in the party chips in is yours to settle. A market
-     the Judge sets to charge its city's own toll and duty (Actors sidebar →
-     the market's sheet → Ventures tab → **Gate toll**) takes those instead
+     set to charge its city's own toll and duty (Actors sidebar →
+     the market's sheet → Ventures tab → **Gate toll**, the owner's switch on
+     a hand-made market and the Judge's on an imported one) takes those instead
      of the class's toll and tariff: a toll on the merchandise aboard and a
      duty on its value, each thrown once at the gate from the tables your
      import holds, shown in the dialog as the span the throw can come to,

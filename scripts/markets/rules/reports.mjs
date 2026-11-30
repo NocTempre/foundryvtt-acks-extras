@@ -212,7 +212,7 @@ const MERCHANT_PROFESSION = /^profession\b.*\bmerchant/i;
 /**
  * Is this character a trader for the sake of the Trade tab? Any of: a
  * Bargaining ability, a merchant Profession, the Mercantile Network effect, a
- * report of their own on the trade house, or the Judge's flag.
+ * report of their own on the trade house, or the Trader flag its owner sets.
  * @param {object} facts
  * @param {string[]} [facts.abilityNames]
  * @param {boolean} [facts.hasNetwork]

@@ -357,7 +357,7 @@ writing in order").
 
 The page sends the buyer to the Judge (RR ch. 4, Masterwork Equipment, Availability of Masterwork Items). Per the 2026-11-26 rule ([../DECISIONS.md](../DECISIONS.md)) a step the page gives the Judge by name stays the Judge's press, as printed procedure. The place sheet's Trade tab → Masterwork contact is closed unbuilt; its sibling, the Gate toll, is still a roadmap row.
 
-## 2026-11-29 — A trader's owner lists a market and owns the Trade tab
+## 2026-11-29 — A trader's owner lists a market and owns the Trade tab — SUPERSEDED IN PART 2026-11-30
 
 Applies the 2026-11-26 rule ([../DECISIONS.md](../DECISIONS.md)): a press follows ownership of the document it writes, and creating a document reads Foundry's own permission. Standing orders quoted there: "follow foundry permissions, don't invent new ones"; where the automation would refuse, a player is blocked and a Judge is warned.
 
@@ -377,3 +377,27 @@ Supersedes in part "AX3's market 20 families are corrected, and its demand rows 
 **Rejected.** Keeping the correction. *Strongest counter (moderate):* the class and the count do not fall in the families bands of RR ch. 8 together. Both figures are stored as printed and each is attested twice; which edition's bands the book was written to is inferred, not read.
 
 *Cost:* a world imported before holds no count from this record until a repair writes it, and the note it already carries stays (no tool rewrites an earlier version's data).
+
+## 2026-11-30 — The Trade tab shows to traders, and the Trader switch has a second way in
+
+Supersedes in part "2026-11-29 — A trader's owner lists a market and owns the Trade tab" (1 day old), its Trade tab bullet. **New evidence:** that bullet kept the tab for every owner because the Trader chip sat only on the tab, so a tab shown to traders alone gave a new trader's owner no way to the chip. The owner has now ruled on the open row: "Trader chip on the Trade tab: show the tab only to traders" (18b), as against removing the chip. The way in is the sheet's header menu.
+
+**Ruled.** A character's sheet shows the Trade tab to a seat that owns the character where `isTrader` holds (a Bargaining ability, a merchant Profession, the Mercantile Network, a report of their own, or the flag). A character that is not yet a trader is marked from Actors sidebar → the character's sheet → the sheet's header menu (the ⋮ button) → **Trader**; once on, the tab appears, and the chip inside the tab still turns the flag off. Where the flag was the only reason, turning it off drops the tab and the sheet falls to its first tab. For example: Bran owns a character with no trade ability; the sheet has no Trade tab until he presses Trader in the header menu.
+
+**Held state.** What the tab holds that a character owns is their reports, and `isTrader` already counts a report of their own, so the tab never hides one. A party's reports a non-trader member only reads, and the history rows, stay on the market's own Trade and Ventures tabs; every character that ever bought gear has history rows, so counting them would show the tab to all of them.
+
+*Cost.* A non-trader member of a party with a trader no longer reads the party's reports on their own sheet.
+
+## 2026-11-30 — A hand-made market's gate toll is the place owner's
+
+Owner: "16b" — "Hand-made market's gate toll: the place owner's". Qualifies "2026-11-29 — The Masterwork contact stays the Judge's press" for the Gate toll, its sibling.
+
+**Ruled.** Actors sidebar → a place's sheet → Ventures tab → **Gate toll** is pressed by whoever owns the place, where the place is hand-made. A market imported from a book (the place carries the importer's stamp, and so does a copy of one) keeps the page's toll and the Judge's switch. The write path asks the same question as the template (`gateTollSwitchOpenTo`), so a player's click on an imported market is refused where it is also hidden. For example: a Player who owns a market town the Judge made by hand switches it to the city's own toll; the same Player on an imported capital sees no switch.
+
+*Cost.* A hand-made place opens to the table at OWNER by default ([../location/DECISIONS.md](../location/DECISIONS.md), 2026-11-25), so every player can switch a hand-made market's toll. The owner ruled it knowing so.
+
+## 2026-11-30 — A solicitation crossing a month's end counts for the month worked
+
+Owner: "Solicitation crossing a month's end counts for the month worked" (17a).
+
+**Ruled.** A solicitation posted in one market month that falls due in the next is spent and logged as unresolved (`processVentureActions`); it is not resolved again against the new month, so it adds no stones to the new month's solicitations, rolls no price for it, and takes nothing from the new month. The code already does this: a due day looks for the party's entered venture of the month it resolves in, and a party that entered in the new month did so with a later-posted day that resolves later, so the old solicitation is always processed first and finds no venture. Nothing changed in the engine.

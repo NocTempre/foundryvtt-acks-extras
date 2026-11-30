@@ -46,7 +46,7 @@ import {
 } from "../engine/trade.mjs";
 import { processImports, performItemSearch, performSearchCancel } from "../engine/imports.mjs";
 import { performVentureAction, performVentureCancel, performVentureLeave, ventureFor, ventureVehicles } from "../engine/ventures.mjs";
-import { entryQuote, enteringMembers, gateTollOf, goodKey, saleCandidates, stabledAsOf } from "../engine/gate.mjs";
+import { entryQuote, enteringMembers, gateTollOf, gateTollSwitchOpenTo, goodKey, saleCandidates, stabledAsOf } from "../engine/gate.mjs";
 import { stayOwed, STAY_AT, STABLED_AS, STAY_ANIMALS } from "../rules/stay.mjs";
 import { manifestOf } from "../engine/manifest.mjs";
 import { VEHICLE_TYPE } from "../../vehicles/constants.mjs";
@@ -269,10 +269,12 @@ export async function prepareTradeTab(sheet, context) {
   });
   context.masterworkContact = !!goods.masterworkContact;
   context.playersSeeDemand = !!goods.playersSeeDemand;
-  // The Judge's gate-toll switch: the procedure in force by name, and the page it is read from.
+  // The gate-toll switch: the procedure in force by name, and the page it is read from.
+  // Drawn to the seat that may press it (`gateTollSwitchOpenTo`).
   const cityToll = gateTollOf(location) === "city";
   const tollLabel = loc(`ventures.gateToll.${cityToll ? "city" : "class"}`);
   context.gateToll = {
+    canSet: gateTollSwitchOpenTo(location),
     city: cityToll,
     label: tollLabel,
     aria: loc("ventures.gateToll.aria", { current: tollLabel }),
@@ -1148,9 +1150,9 @@ export const TRADE_TAB_ACTIONS = {
     this.render();
   },
 
-  /** GM gate: whether the market's gate charges its city's own toll and duty or its class's (`gateTollOf`); written as the name of the one now in force. */
+  /** Whether the market's gate charges its city's own toll and duty or its class's (`gateTollOf`); written as the name of the one now in force. Refused to a seat `gateTollSwitchOpenTo` does not open it to. */
   async toggleGateToll() {
-    if (!game.user.isGM) return;
+    if (!gateTollSwitchOpenTo(this.actor)) return;
     await this.actor.update({ "system.market.goods.gateToll": gateTollOf(this.actor) === "city" ? "class" : "city" });
     this.render();
   },

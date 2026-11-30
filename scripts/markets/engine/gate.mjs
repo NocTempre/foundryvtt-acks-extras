@@ -25,6 +25,7 @@ import { getSetting } from "../settings.mjs";
 import { optTable } from "../../henchmen/rules/tables.mjs";
 import { findRow } from "../../lib/tables.mjs";
 import { coinReach } from "../../lib/money.mjs";
+import { cookbookId } from "../../lib/library.mjs";
 import { isMagical, stackCountOf, weightStoneOf } from "../../lib/item-model.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
 import { holdOf } from "../../vehicles/hold.mjs";
@@ -202,6 +203,23 @@ function stayOf(vehicles, { at, animals, stabled }) {
 
 /** Which charge a market's gate takes: `"city"` where its goods say so, else the class's (`"class"`). */
 export const gateTollOf = (location) => (location?.system?.market?.goods?.gateToll === "city" ? "city" : "class");
+
+/**
+ * Whether the gate-toll switch is this seat's to press. The Judge's always. A
+ * market imported from a book (the place carries the importer's stamp, and so
+ * does a copy of one) keeps the page's toll, so only the Judge changes it. On a
+ * hand-made market the switch follows Foundry's own ownership of the place,
+ * as the sheet's Settings tab does; the click handler asks this too, so the
+ * write is refused here and not only hidden in the template.
+ * @param {Actor} location  The market's place.
+ * @param {User} [user]
+ * @returns {boolean}
+ */
+export function gateTollSwitchOpenTo(location, user = game.user) {
+  if (!location || !user) return false;
+  if (user.isGM) return true;
+  return cookbookId(location) === "" && !!location.testUserPermission?.(user, "OWNER");
+}
 
 /**
  * The city's charges on the goods assessed (`rules/gate-toll.mjs`): the toll

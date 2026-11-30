@@ -9,8 +9,10 @@
  * markets' believed demand side by side. Both read reports only: a belief, never
  * the market's true demand.
  *
- * A player sees the tab on a character they own; the Judge sees it on every
- * character, which is where the Judge marks one a trader.
+ * The tab shows to a seat that owns a character who is a trader (`isTrader`),
+ * the Judge's seat included. A character that is not yet one is marked from
+ * the sheet's header menu (`traderMenuControl`); the Trader chip inside the tab
+ * writes the same flag.
  */
 import { MODULE_ID, LANG, ITEM_FLAG, TRADER_FLAG } from "../constants.mjs";
 import { ITEM_TYPE, ACTOR_TYPE } from "../../lib/vocab.mjs";
@@ -69,18 +71,47 @@ export function isTrader(actor) {
     abilityNames: [...(actor.items ?? [])].filter((i) => i.type === ITEM_TYPE.ability).map((i) => i.name),
     hasNetwork: hasEffectFlag(actor, "marketClass"),
     ownsReport: objectsOf(actor.uuid).length > 0,
-    flagged: !!actor.getFlag?.(MODULE_ID, ITEM_FLAG)?.[TRADER_FLAG],
+    flagged: flaggedTrader(actor),
   });
 }
 
 /**
- * Does the viewer's sheet for this character carry the Trade tab? Any seat
- * that owns the character, the Judge's included: the tab holds the Trader
- * chip, which a character that is not yet a trader needs to reach.
+ * Does the viewer's sheet for this character carry the Trade tab? A seat that
+ * owns the character, where the character is a trader (`isTrader`). What the
+ * tab holds that a character owns, their reports, is already part of
+ * `isTrader`, so no held state is left without a way to the tab.
  * @param {Actor} actor
  * @returns {boolean}
  */
-export const traderTabShown = (actor) => !!actor?.isOwner;
+export const traderTabShown = (actor) => !!actor?.isOwner && isTrader(actor);
+
+/** Whether the Trader flag stands on the character (the chip's state, apart from what else makes a trader). */
+const flaggedTrader = (actor) => !!actor?.getFlag?.(MODULE_ID, ITEM_FLAG)?.[TRADER_FLAG];
+
+/** The owner marks the character a trader, or not: flips the flag `isTrader` reads. */
+async function toggleTraderFlag(actor) {
+  if (!actor?.isOwner) return;
+  await actor.update({ [`flags.${MODULE_ID}.${ITEM_FLAG}.${TRADER_FLAG}`]: !flaggedTrader(actor) });
+}
+
+/**
+ * The character sheet's header-menu entry that marks the character a trader,
+ * the way into the Trade tab for one that is not yet. The label names the
+ * state in force; the menu is built each time it opens, so it never lags the
+ * flag. Null for a seat that does not own the character.
+ * @param {Actor} actor
+ * @returns {object|null} A header control entry, or null.
+ */
+export function traderMenuControl(actor) {
+  if (!actor?.isOwner) return null;
+  const on = flaggedTrader(actor);
+  return {
+    action: "acksExtrasTraderFlag",
+    icon: on ? "fa-solid fa-square-check" : "fa-regular fa-square",
+    label: on ? `${LANG}.trader.menuOn` : `${LANG}.trader.menuOff`,
+    onClick: () => toggleTraderFlag(actor),
+  };
+}
 
 /** The characters a report can be handed to: the actor's party, the actor excepted. */
 function giveTargets(actor) {
@@ -144,7 +175,7 @@ export function buildTraderTab(actor, { compare = null } = {}) {
 
   return {
     isGM,
-    flagged: !!actor.getFlag(MODULE_ID, ITEM_FLAG)?.[TRADER_FLAG],
+    flagged: flaggedTrader(actor),
     hasResearch: groups.length > 0,
     groups,
     // This character's own rows only: what the markets' ledgers say they did.
@@ -239,10 +270,8 @@ export const TRADER_TAB_ACTIONS = {
     reportResult(await performRetire(item), loc("trader.discarded"));
   },
 
-  /** The character's owner marks it a trader (or not): the flag `isTrader` reads. */
+  /** The Trader chip: the character's owner marks it a trader (or not). */
   async traderFlag() {
-    if (!this.actor.isOwner) return;
-    const current = !!this.actor.getFlag(MODULE_ID, ITEM_FLAG)?.[TRADER_FLAG];
-    await this.actor.update({ [`flags.${MODULE_ID}.${ITEM_FLAG}.${TRADER_FLAG}`]: !current });
+    await toggleTraderFlag(this.actor);
   },
 };

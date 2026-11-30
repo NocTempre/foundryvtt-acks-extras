@@ -17,6 +17,7 @@ import { rollInventory, rollById } from "./rolls.mjs";
 import { snapshotFrame } from "./snapshot.mjs";
 import { buildFrameModel } from "./view-model.mjs";
 import { installSheetPdf, sheetPdfApi } from "./pdf/entry.mjs";
+import { traderMenuControl } from "../markets/apps/trader-tab.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
 
 Hooks.once("init", () => {
@@ -40,6 +41,13 @@ Hooks.once("init", () => {
     pdf: sheetPdfApi,
   };
   installSheetPdf();
+
+  // The header menu's Trader switch: the way to the Trade tab for a character that is not yet a trader.
+  Hooks.on("getHeaderControlsActorSheetV2", (app, controls) => {
+    if (!(app instanceof AcksCharacterSheet)) return;
+    const control = traderMenuControl(app.document);
+    if (control) controls.push(control);
+  });
 });
 
 Hooks.once("ready", () => {
