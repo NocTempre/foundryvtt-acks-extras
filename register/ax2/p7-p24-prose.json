@@ -1,0 +1,491 @@
+[
+  {
+    "id": "ax2.prose5",
+    "kind": "kind.prose",
+    "book": "ax2",
+    "name": "Prose 5",
+    "anchor": {
+      "hash": "1b3s7w9"
+    },
+    "pages": [
+      7
+    ],
+    "meta": {
+      "group": "Notes",
+      "title": "Note 1"
+    }
+  },
+  {
+    "id": "ax2.prose6",
+    "kind": "kind.prose",
+    "book": "ax2",
+    "name": "Prose 6",
+    "anchor": {
+      "hash": "an62ke",
+      "as": "runin"
+    },
+    "pages": [
+      7
+    ],
+    "meta": {
+      "group": "Notes",
+      "title": "Note 2"
+    }
+  },
+  {
+    "id": "ax2.prose7",
+    "kind": "kind.prose",
+    "book": "ax2",
+    "name": "Prose 7",
+    "anchor": {
+      "hash": "1n3v6ey",
+      "as": "runin"
+    },
+    "pages": [
+      7,
+      8
+    ],
+    "meta": {
+      "group": "Notes",
+      "title": "Note 3"
+    },
+    "assists": {
+      "flowColumns": {
+        "8": [
+          35,
+          305
+        ]
+      },
+      "excludeBoxes": [
+        {
+          "page": 8,
+          "x0": 0,
+          "x1": 612,
+          "y0": 540,
+          "y1": 792
+        }
+      ]
+    }
+  },
+  {
+    "id": "ax2.prose8",
+    "kind": "kind.prose",
+    "book": "ax2",
+    "name": "Prose 8",
+    "anchor": {
+      "hash": "1rkp67d",
+      "as": "runin"
+    },
+    "pages": [
+      8
+    ],
+    "meta": {
+      "group": "Notes",
+      "title": "Note 4"
+    },
+    "assists": {
+      "columns": [
+        35,
+        305
+      ],
+      "excludeBoxes": [
+        {
+          "page": 8,
+          "x0": 0,
+          "x1": 612,
+          "y0": 540,
+          "y1": 792
+        }
+      ]
+    }
+  },
+  {
+    "id": "ax2.prose9",
+    "kind": "kind.prose",
+    "book": "ax2",
+    "name": "Prose 9",
+    "anchor": {
+      "hash": "1rp7f3u",
+      "as": "runin"
+    },
+    "pages": [
+      12
+    ],
+    "meta": {
+      "group": "Notes",
+      "title": "Note 5"
+    }
+  },
+  {
+    "id": "ax2.prose10",
+    "kind": "kind.prose",
+    "book": "ax2",
+    "name": "Prose 10",
+    "anchor": {
+      "hash": "pt1xa8"
+    },
+    "pages": [
+      12,
+      13
+    ],
+    "meta": {
+      "group": "Notes",
+      "title": "Note 6"
+    }
+  },
+  {
+    "id": "ax2.prose11",
+    "kind": "kind.prose",
+    "book": "ax2",
+    "name": "Prose 11",
+    "anchor": {
+      "hash": "dg0gxj"
+    },
+    "pages": [
+      13
+    ],
+    "meta": {
+      "group": "Notes",
+      "title": "Note 7"
+    }
+  },
+  {
+    "id": "ax2.prose12",
+    "kind": "kind.prose",
+    "book": "ax2",
+    "name": "Prose 12",
+    "anchor": {
+      "hash": "1lhkbd8"
+    },
+    "pages": [
+      13
+    ],
+    "meta": {
+      "group": "Notes",
+      "title": "Note 8"
+    }
+  },
+  {
+    "id": "ax2.prose13",
+    "kind": "kind.prose",
+    "book": "ax2",
+    "name": "Prose 13",
+    "anchor": {
+      "hash": "1lnrlwu"
+    },
+    "pages": [
+      13,
+      14
+    ],
+    "meta": {
+      "group": "Notes",
+      "title": "Note 9"
+    }
+  },
+  {
+    "id": "ax2.prose14",
+    "kind": "kind.prose",
+    "book": "ax2",
+    "name": "Prose 14",
+    "anchor": {
+      "hash": "1a6rpte"
+    },
+    "pages": [
+      14
+    ],
+    "meta": {
+      "group": "Notes",
+      "title": "Note 10"
+    }
+  },
+  {
+    "id": "ax2.prose15",
+    "kind": "kind.prose",
+    "book": "ax2",
+    "name": "Prose 15",
+    "anchor": {
+      "hash": "z72g6"
+    },
+    "pages": [
+      14
+    ],
+    "meta": {
+      "group": "Notes",
+      "title": "Note 11"
+    }
+  },
+  {
+    "id": "ax2.prose16",
+    "kind": "kind.prose",
+    "book": "ax2",
+    "name": "Prose 16",
+    "anchor": {
+      "hash": "1ppaiuv"
+    },
+    "pages": [
+      14
+    ],
+    "meta": {
+      "group": "Notes",
+      "title": "Note 12"
+    }
+  },
+  {
+    "id": "ax2.prose17",
+    "kind": "kind.prose",
+    "book": "ax2",
+    "name": "Prose 17",
+    "anchor": {
+      "hash": "wtwz5m"
+    },
+    "pages": [
+      14,
+      15,
+      16
+    ],
+    "meta": {
+      "group": "Notes",
+      "title": "Note 13"
+    }
+  },
+  {
+    "id": "ax2.prose18",
+    "kind": "kind.prose",
+    "book": "ax2",
+    "name": "Prose 18",
+    "anchor": {
+      "hash": "fooc3z"
+    },
+    "pages": [
+      16
+    ],
+    "meta": {
+      "group": "Notes",
+      "title": "Note 14"
+    }
+  },
+  {
+    "id": "ax2.prose19",
+    "kind": "kind.prose",
+    "book": "ax2",
+    "name": "Prose 19",
+    "anchor": {
+      "hash": "1hdo3dx",
+      "as": "runin"
+    },
+    "pages": [
+      17
+    ],
+    "meta": {
+      "group": "Notes",
+      "title": "Note 15"
+    },
+    "assists": {
+      "columns": [
+        61,
+        322
+      ],
+      "excludeBoxes": [
+        {
+          "page": 17,
+          "x0": 0,
+          "x1": 612,
+          "y0": 0,
+          "y1": 372
+        }
+      ]
+    }
+  },
+  {
+    "id": "ax2.prose20",
+    "kind": "kind.prose",
+    "book": "ax2",
+    "name": "Prose 20",
+    "anchor": {
+      "hash": "p3aiox",
+      "as": "runin"
+    },
+    "pages": [
+      18,
+      19
+    ],
+    "meta": {
+      "group": "Notes",
+      "title": "Note 16"
+    },
+    "assists": {
+      "flowColumns": {
+        "19": [
+          56,
+          326
+        ]
+      }
+    }
+  },
+  {
+    "id": "ax2.prose21",
+    "kind": "kind.prose",
+    "book": "ax2",
+    "name": "Prose 21",
+    "anchor": {
+      "hash": "kn6ofg"
+    },
+    "pages": [
+      19
+    ],
+    "meta": {
+      "group": "Notes",
+      "title": "Note 17"
+    },
+    "assists": {
+      "columns": [
+        56,
+        326
+      ]
+    }
+  },
+  {
+    "id": "ax2.prose22",
+    "kind": "kind.prose",
+    "book": "ax2",
+    "name": "Prose 22",
+    "anchor": {
+      "hash": "1ip8mu1"
+    },
+    "pages": [
+      19,
+      20
+    ],
+    "meta": {
+      "group": "Notes",
+      "title": "Note 18"
+    },
+    "assists": {
+      "columns": [
+        56,
+        326
+      ]
+    }
+  },
+  {
+    "id": "ax2.prose23",
+    "kind": "kind.prose",
+    "book": "ax2",
+    "name": "Prose 23",
+    "anchor": {
+      "hash": "1a4q0ry"
+    },
+    "pages": [
+      20
+    ],
+    "meta": {
+      "group": "Notes",
+      "title": "Note 19"
+    }
+  },
+  {
+    "id": "ax2.prose24",
+    "kind": "kind.prose",
+    "book": "ax2",
+    "name": "Prose 24",
+    "anchor": {
+      "hash": "ytov4b",
+      "as": "runin"
+    },
+    "pages": [
+      20
+    ],
+    "meta": {
+      "group": "Notes",
+      "title": "Note 20"
+    }
+  },
+  {
+    "id": "ax2.prose25",
+    "kind": "kind.prose",
+    "book": "ax2",
+    "name": "Prose 25",
+    "anchor": {
+      "hash": "1q99okg"
+    },
+    "pages": [
+      20
+    ],
+    "meta": {
+      "group": "Notes",
+      "title": "Note 21"
+    }
+  },
+  {
+    "id": "ax2.prose26",
+    "kind": "kind.prose",
+    "book": "ax2",
+    "name": "Prose 26",
+    "anchor": {
+      "hash": "sqhwkc"
+    },
+    "pages": [
+      20
+    ],
+    "meta": {
+      "group": "Notes",
+      "title": "Note 22"
+    }
+  },
+  {
+    "id": "ax2.prose27",
+    "kind": "kind.prose",
+    "book": "ax2",
+    "name": "Prose 27",
+    "anchor": {
+      "hash": "j7zo4t",
+      "as": "runin"
+    },
+    "pages": [
+      21
+    ],
+    "meta": {
+      "group": "Notes",
+      "title": "Note 23"
+    },
+    "assists": {
+      "columns": [
+        66,
+        327
+      ],
+      "sameColumnOnly": true
+    }
+  },
+  {
+    "id": "ax2.prose28",
+    "kind": "kind.prose",
+    "book": "ax2",
+    "name": "Prose 28",
+    "anchor": {
+      "hash": "v38h5w"
+    },
+    "pages": [
+      24
+    ],
+    "meta": {
+      "group": "Notes",
+      "title": "Note 24"
+    }
+  },
+  {
+    "id": "ax2.prose29",
+    "kind": "kind.prose",
+    "book": "ax2",
+    "name": "Prose 29",
+    "anchor": {
+      "hash": "b3e7it"
+    },
+    "pages": [
+      24
+    ],
+    "meta": {
+      "group": "Notes",
+      "title": "Note 25"
+    }
+  }
+]
