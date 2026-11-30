@@ -57,6 +57,7 @@ import { namesDefense, stepLine } from "./attack-apply.mjs";
 import { tokenEdgeGapFeet } from "./distance-units.mjs";
 import { executeAsGM, judgeDeclares, registerHandler } from "./sockets.mjs";
 import { isMarkerActor } from "./place.mjs";
+import { itemRunCards } from "./item-run-card-index.mjs";
 import { isPrimaryGM, makeLoc, unset } from "./util.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
@@ -78,7 +79,7 @@ const waitingMoments = new Map();
 /** The card's message id for an activation: the one this window posted, else a stored card carrying its id. */
 function messageIdFor(activationId) {
   if (posted.has(activationId)) return posted.get(activationId);
-  const found = [...(game.messages ?? [])].find((m) => m?.flags?.[MODULE_ID]?.[FLAG_ITEM_RUN_CARD]?.activationId === activationId);
+  const found = [...itemRunCards()].find((m) => m?.flags?.[MODULE_ID]?.[FLAG_ITEM_RUN_CARD]?.activationId === activationId);
   return found?.id ?? null;
 }
 
@@ -165,7 +166,7 @@ async function onReach(result) {
 const engagedPosted = new Map();
 
 /** The chat messages that hold an engaged card. */
-const engagedMessages = () => [...(game.messages ?? [])].filter((m) => m?.flags?.[MODULE_ID]?.[FLAG_ITEM_RUN_CARD]?.kind === "engaged");
+const engagedMessages = () => [...itemRunCards()].filter((m) => m?.flags?.[MODULE_ID]?.[FLAG_ITEM_RUN_CARD]?.kind === "engaged");
 
 /** The message id of the engaged card for a subject's moment, found or posted. Posting is serialized per card key, so two kinds asked together land on one card. */
 function engagedCardFor({ cardKey, stamp, round, moment, subject, title }) {

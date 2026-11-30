@@ -68,6 +68,7 @@ import { roundSeconds, turnSeconds } from "./time-unit.mjs";
 import { isPrimaryGM, makeLoc, plainRoll, unset } from "./util.mjs";
 import { onWorldTimeAdvanced } from "./world-time.mjs";
 import { isMarkerActor } from "./place.mjs";
+import { itemRunCards } from "./item-run-card-index.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
 
@@ -369,7 +370,7 @@ export function cardOf(messageId) {
 
 /** The raised card posted for an activation, as `{message, card}` (nulls where none is stored): found by the activation id its flag carries. */
 export function cardOfActivation(activationId) {
-  const found = activationId ? Array.from(game.messages ?? []).find((m) => (m?.flags?.[MODULE_ID]?.[FLAG_ITEM_RUN_CARD] ?? m?.getFlag?.(MODULE_ID, FLAG_ITEM_RUN_CARD))?.activationId === activationId) : null;
+  const found = activationId ? Array.from(itemRunCards()).find((m) => (m?.flags?.[MODULE_ID]?.[FLAG_ITEM_RUN_CARD] ?? m?.getFlag?.(MODULE_ID, FLAG_ITEM_RUN_CARD))?.activationId === activationId) : null;
   return found ? cardOf(found.id) : { message: null, card: null };
 }
 

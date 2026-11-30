@@ -39,6 +39,7 @@ import { messageIdFor, refusal, saveFigureOf } from "./item-run-presenter.mjs";
 import { tokenEdgeGapFeet } from "./distance-units.mjs";
 import { citeOf } from "./tables.mjs";
 import { isMarkerActor } from "./place.mjs";
+import { itemRunCards } from "./item-run-card-index.mjs";
 import { roundSeconds, turnSeconds } from "./time-unit.mjs";
 import { makeLoc } from "./util.mjs";
 // reach-glyph.mjs imports this file back; the binding is read only inside hook callbacks, after both modules have loaded.
@@ -123,7 +124,7 @@ function readReachOn({ behavior, region }, token, actor) {
   const immune = immunityOf(actor, kindKey);
   if (immune) return { ...out, tag: "immune", ...windowFor(immune.dueAt, immune.turnLife) };
   if (engaged) {
-    const asked = openEngagedEntryFor(game.messages, { subjectUuid: token.uuid, kindKey });
+    const asked = openEngagedEntryFor(itemRunCards(), { subjectUuid: token.uuid, kindKey });
     if (asked) {
       // The entry names the item, row and activation it was asked of (the nearest bearer's may be another bearer's of the same kind), and the carrier's press accepts an engaged card only on the entry's own item.
       const { itemUuid, rowKey, activationId } = { itemUuid: item.uuid, rowKey: row.key, activationId: config.activationId, ...asked.entry };

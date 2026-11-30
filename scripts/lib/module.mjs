@@ -136,6 +136,7 @@ import * as auraReach from "./aura-reach.mjs";
 import * as auraReachLogic from "./aura-reach-logic.mjs";
 import * as itemRun from "./item-run.mjs";
 import { installItemRunPresenter } from "./item-run-presenter.mjs";
+import { installItemRunCardIndex } from "./item-run-card-index.mjs";
 import { installItemRunStrip, reachStripFor } from "./item-run-strip.mjs";
 import { installReachGlyph } from "./reach-glyph.mjs";
 import { installItemRunHud } from "./item-run-hud.mjs";
@@ -1208,6 +1209,7 @@ Hooks.once("ready", () => {
   auraReach.installAuraReach();
   itemRun.installItemRun();
   installItemRunPresenter();
+  installItemRunCardIndex();
   installItemRunStrip();
   installReachGlyph();
   installItemRunHud();
