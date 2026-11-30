@@ -5,12 +5,10 @@
   <div class="acks-extras-frame__rule">
     <span class="acks-extras-frame__rule-title">{{localize "ACKS-MARKETS.trader.research"}}</span>
     <span class="acks-extras-frame__rule-note">{{localize "ACKS-MARKETS.trader.researchNote"}}</span>
-    {{#if tr.isGM}}
     <button type="button" class="acks-extras-frame__chip{{#if tr.flagged}} is-gold{{/if}}" data-action="traderFlag"
             aria-pressed="{{#if tr.flagged}}true{{else}}false{{/if}}" data-tooltip="{{localize 'ACKS-MARKETS.trader.flagTip'}}">
       <i class="fa-solid fa-scale-balanced" inert></i>{{localize "ACKS-MARKETS.trader.flag"}}
     </button>
-    {{/if}}
   </div>
 
   {{#unless tr.hasResearch}}

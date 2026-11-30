@@ -2,12 +2,12 @@
 /**
  * Known markets: whether a trader has been in a market before the current
  * visit, read the way `rules/known.mjs` decides it — the market's ledger
- * stamps, its venture days and venture rows, and the Judge's list on the
- * trader, each dated by the calendar day (`lib/world-time.mjs`
+ * stamps, its venture days and venture rows, and the list its owner or the
+ * Judge keeps on the trader, each dated by the calendar day (`lib/world-time.mjs`
  * `dayOfWorldTime`). The henchmen feature's `effectiveMarketClass` asks
  * `marketKnownTo` through the api at call time, so a mercantile network's
  * shift applies only where the rule says it does; the Trade tab shows the
- * answer and lets the Judge state it.
+ * answer and lets the trader's owner state it.
  */
 import { MODULE_ID } from "../constants.mjs";
 import { knownSource as knownRule, visitStartDay as visitRule } from "../rules/known.mjs";
@@ -18,7 +18,7 @@ import { marketMonthStart } from "./trade.mjs";
 
 const FLAG = "markets";
 
-/** The Judge's list of markets known to this actor (location uuids). */
+/** The list of markets known to this actor that its owner or the Judge keeps (location uuids). */
 export function knownMarketsOf(actor) {
   const list = actor?.getFlag?.(MODULE_ID, FLAG)?.knownMarkets;
   return Array.isArray(list) ? list : [];
@@ -62,9 +62,9 @@ export function marketKnownTo(location, actor, options = {}) {
   return knownSource(location, actor, options) !== null;
 }
 
-/** The Judge lists or delists a market on the trader. Writes the actor's flag; a Judge seat only. */
+/** The trader's owner (the Judge included) lists or delists a market on the trader. It writes the actor's flag, so a seat that does not own the actor is refused. */
 export async function setMarketKnown(actor, location, known) {
-  if (!game.user?.isGM) return { error: "gmOnly" };
+  if (!actor?.isOwner) return { error: "notYours" };
   const list = knownMarketsOf(actor).filter((u) => u !== location.uuid);
   if (known) list.push(location.uuid);
   await actor.setFlag(MODULE_ID, FLAG, { ...(actor.getFlag(MODULE_ID, FLAG) ?? {}), knownMarkets: list });

@@ -391,7 +391,7 @@ const otherPack = { documentName: "Actor", collection: "world.actors", index: ne
 
 const created = [];
 globalThis.game = {
-  user: { isGM: true },
+  user: { isGM: true, mayCreateItems: true, can(permission) { return permission === "ITEM_CREATE" && this.mayCreateItems; } },
   i18n: { localize: (k) => k, format: (k, d) => `${k}:${JSON.stringify(d)}` },
   items: new FakeCollection(worldItems),
   packs: new FakeCollection([pack, otherPack]),
@@ -498,8 +498,8 @@ const second = await buildMerchandiseFromTables();
 check("a second run makes nothing", second.made.length === 0);
 check("the made goods are now world goods", merchandiseFor("beerAle").source === "world");
 
-globalThis.game.user.isGM = false;
+globalThis.game.user.mayCreateItems = false;
 const denied = await buildMerchandiseFromTables();
-check("a player cannot build them", denied.made.length === 0);
+check("a seat without Create Items cannot build them", denied.made.length === 0);
 
 console.log(`test-merchandise: OK (${pass} checks)`);

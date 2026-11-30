@@ -33,7 +33,7 @@ export const CATALOG_EXCLUDED_SETTING = "marketsCatalogExcluded";
 /** The world setting listing the Judge's library shelves the Judge has ticked into the shop (rules/sources.mjs). */
 export const CATALOG_JUDGE_INCLUDED_SETTING = "marketsCatalogJudgeIncluded";
 
-/** The actor flag a GM sets to give a character the Trade tab (`flags["acks-extras"].markets.trader`). */
+/** The actor flag the Trader chip sets to mark a character a trader (`flags["acks-extras"].markets.trader`). */
 export const TRADER_FLAG = "trader";
 
 /** The vehicle flag that remembers how its owner last stabled it at a gate (`flags["acks-extras"].markets.stabledAs`). */

@@ -237,8 +237,10 @@ export async function prepareTradeTab(sheet, context) {
       shifted: effective !== trueClass,
       network,
       known: network && marketKnownTo(location, trader),
-      // The Judge's switch states their own list only; the verdict beside it may also come from the record.
+      // The switch states the owner's own list only; the verdict beside it may also come from the record.
       judgeListed: network && knownMarketsOf(trader).includes(location.uuid),
+      // Drawn to the trader's owner, whose write it is.
+      canList: network && !!trader?.isOwner,
       traderName: trader?.name ?? "",
     };
   }
@@ -1130,9 +1132,8 @@ export const TRADE_TAB_ACTIONS = {
     this.render();
   },
 
-  /** The Judge states that the acting trader has (or has not) been in this market before. */
+  /** The acting trader's owner states that the trader has (or has not) been in this market before; `setMarketKnown` refuses a seat that does not own the trader. */
   async toggleKnownMarket() {
-    if (!game.user.isGM) return;
     const trader = requireTrader(this);
     if (!trader) return;
     const listed = knownMarketsOf(trader).includes(this.actor.uuid);

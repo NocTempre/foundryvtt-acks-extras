@@ -179,16 +179,17 @@ export function merchandiseCatalog() {
 export const merchandiseFor = (key) => merchandiseCatalog().find((row) => row.key === key) ?? null;
 
 /**
- * GM: make a world merchandise Item for every good the imported table
+ * Make a world merchandise Item for every good the imported table
  * holds that no Item stands for yet, so the Judge can edit them and the
- * catalogue reads them as world goods. Idempotent by key: a key that a world
- * or compendium Item already answers for is skipped. Reports what it made and
- * what it skipped in one notification.
+ * catalogue reads them as world goods. Needs the seat's Create Items
+ * permission, the one Foundry asks for the write. Idempotent by key: a key
+ * that a world or compendium Item already answers for is skipped. Reports
+ * what it made and what it skipped in one notification.
  * @returns {Promise<{made: string[], skipped: string[]}>}
  */
 export async function buildMerchandiseFromTables() {
-  if (!game.user?.isGM) {
-    ui.notifications?.warn(game.i18n.localize(`${LANG}.merchandise.migrate.gmOnly`));
+  if (!game.user?.can("ITEM_CREATE")) {
+    ui.notifications?.warn(game.i18n.localize(`${LANG}.merchandise.migrate.noCreate`));
     return { made: [], skipped: [] };
   }
   if (!CONFIG.Item?.dataModels?.[MERCHANDISE_TYPE]) {

@@ -59,7 +59,7 @@ const DIALOG_CLASSES = ["acks-ui", "acks-extras", "acks-extras-scroll"];
  * Is this character a trader? Any of: a Bargaining ability, a merchant
  * Profession, the Mercantile Network effect (read as the henchmen feature's
  * market-class shift reads it), a report of their own on the trade house, or
- * the Judge's flag on the actor.
+ * the Trader chip's flag on the actor.
  * @param {Actor} actor
  * @returns {boolean}
  */
@@ -74,12 +74,13 @@ export function isTrader(actor) {
 }
 
 /**
- * Does the viewer's sheet for this character carry the Trade tab? The Judge
- * always; anyone else only on a trader they own.
+ * Does the viewer's sheet for this character carry the Trade tab? Any seat
+ * that owns the character, the Judge's included: the tab holds the Trader
+ * chip, which a character that is not yet a trader needs to reach.
  * @param {Actor} actor
  * @returns {boolean}
  */
-export const traderTabShown = (actor) => game.user.isGM || (actor.isOwner && isTrader(actor));
+export const traderTabShown = (actor) => !!actor?.isOwner;
 
 /** The characters a report can be handed to: the actor's party, the actor excepted. */
 function giveTargets(actor) {
@@ -238,9 +239,9 @@ export const TRADER_TAB_ACTIONS = {
     reportResult(await performRetire(item), loc("trader.discarded"));
   },
 
-  /** GM: mark this character a trader (or not), so the tab is theirs. */
+  /** The character's owner marks it a trader (or not): the flag `isTrader` reads. */
   async traderFlag() {
-    if (!game.user.isGM) return;
+    if (!this.actor.isOwner) return;
     const current = !!this.actor.getFlag(MODULE_ID, ITEM_FLAG)?.[TRADER_FLAG];
     await this.actor.update({ [`flags.${MODULE_ID}.${ITEM_FLAG}.${TRADER_FLAG}`]: !current });
   },
