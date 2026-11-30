@@ -1408,6 +1408,9 @@ export const WEAR_SLOT_ORDER = Object.freeze(Object.keys(WEAR_SLOTS));
 /** The slot keys as named constants — `SLOT.mainHand` rather than "mainHand". */
 export const SLOT = Object.freeze(Object.fromEntries(WEAR_SLOT_ORDER.map((k) => [k, k])));
 
+/** The places a thing is HELD at: a weapon there is drawn, anywhere else on the body it hangs sheathed. */
+export const HAND_SLOTS = Object.freeze([SLOT.mainHand, SLOT.offHand, SLOT.bothHands]);
+
 /** Is this a slot key we know? */
 export const isWearSlot = (key) => !!WEAR_SLOTS[key];
 

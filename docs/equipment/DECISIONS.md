@@ -616,3 +616,16 @@ player's own armour would undo it. The 2026-11-11 entry stands for Restore lost 
 secrets (the true name, aura, curse and the Appearance tab) and keep their shape.
 
 **Cost.** A player who owns an item can mark it destroyed and restore it, as Foundry lets them edit the item.
+
+## 2026-11-29 — A weapon dropped on a place that is not a hand is sheathed there
+
+The owner, on whether such a drop should draw, wear, or be refused: "3) worn/sheath". A weapon put at a body
+place outside the hands (`HAND_SLOTS`) is not equipped and records the place in the gear flag's `wornAt`
+(`actions.mjs` `sheatheAt`); `wearLocation` buckets it in that place's row (`sheathedSlotOf`). `isWorn` stays
+`system.equipped`, so a sheathed weapon is not wielded, takes no hand, and its worn-gated effects stay off until it
+is drawn. Drawing keeps `wornAt` and buckets the weapon in its hand; Sheathe returns it; the loose drop clears it
+(`looseWeapon`). A weapon that declares slots without the place is refused (`equipment.notWearable`); one that
+declares none hangs anywhere, since no limit on what may be sheathed is invented. A sheathed weapon counts against
+the place's magic capacity and not against its one-equipped cap (`slotUse`).
+
+**Cost.** A weapon set down on the ground does not keep its place: the set-down record reads `isWorn`.

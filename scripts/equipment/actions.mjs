@@ -6,7 +6,7 @@
  */
 import { MODULE_ID, ITEM_FLAGS } from "./constants.mjs";
 import { FLAG_GEAR } from "../lib/constants.mjs";
-import { setWorn, declaresSlots, isEquippable, gearOf, bundleSizeOf } from "../lib/item-model.mjs";
+import { setWorn, declaresSlots, slotsOf, isEquippable, gearOf, bundleSizeOf } from "../lib/item-model.mjs";
 import { LIGHT_SOURCES } from "../lib/light.mjs";
 import { ITEM_TYPE, isWearSlot } from "../lib/vocab.mjs";
 import { SHIELD_VARIANTS } from "./config.mjs";
@@ -175,6 +175,37 @@ export function rollUnarmed(actor, options = {}) {
 export async function sheatheItem(item) {
   return item?.update?.({ "system.equipped": false, [`flags.${MODULE_ID}.${ITEM_FLAGS.WORN_HAND}`]: unset() });
 }
+/**
+ * Hang a weapon undrawn at a place outside the hands: not equipped, its
+ * `wornAt` the place, which a later draw keeps and a sheathe returns to. A
+ * weapon that declares its slots is refused a place it does not declare, and
+ * one that declares none hangs anywhere.
+ * @param {Item} item a weapon
+ * @param {string} slot a WEAR_SLOTS key that is not a hand
+ * @returns {Promise<boolean>} false when the weapon declares slots without this one; nothing is written
+ */
+export async function sheatheAt(item, slot) {
+  if (declaresSlots(item) && !slotsOf(item).includes(slot)) return false;
+  await item.update({
+    "system.equipped": false,
+    [`flags.${MODULE_ID}.${ITEM_FLAGS.WORN_HAND}`]: unset(),
+    [`flags.${MODULE_ID}.${FLAG_GEAR}.wornAt`]: slot,
+  });
+  return true;
+}
+
+/**
+ * Take a weapon off the body altogether: undrawn, and no longer hanging
+ * anywhere (`sheatheItem` keeps the place it was drawn from).
+ */
+export async function looseWeapon(item) {
+  const hanging = !!gearOf(item).wornAt;
+  if (!item?.system?.equipped && !hanging) return null;
+  const update = { "system.equipped": false, [`flags.${MODULE_ID}.${ITEM_FLAGS.WORN_HAND}`]: unset() };
+  if (hanging) update[`flags.${MODULE_ID}.${FLAG_GEAR}.wornAt`] = "";
+  return item.update(update);
+}
+
 /**
  * Draw a carried weapon (equip it); the wear resolver places it. The draw
  * waits for the weapon rows (`rowsSettled`): the equip limit and the hand it

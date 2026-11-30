@@ -31,7 +31,7 @@ import { abilityGrants } from "../../lib/proficiency-strip.mjs";
 import { isSilvered } from "../silver.mjs";
 import { ITEM_FLAG as MARKETS_FLAG } from "../../markets/constants.mjs";
 import {
-  isWearable, isWorn, wornSlotOf, capacityOf, contentsIn, contentsWeight6, siblingsOf, weight6Of, bundleSizeOf, isClothing, isAmmoItem, STONE,
+  isWearable, isWorn, wornSlotOf, sheathedSlotOf, capacityOf, contentsIn, contentsWeight6, siblingsOf, weight6Of, bundleSizeOf, isClothing, isAmmoItem, STONE,
   isCurrency, perStoneOf, systemCoinsPerStone, stackCountOf, gearOf, holdsGear, magicKnowledge, curseKnowledge,
 } from "../../lib/item-model.mjs";
 import { coinTotalGC } from "../../lib/money-logic.mjs";
@@ -614,7 +614,8 @@ export function snapshotItem(item, { gm = false, descriptionHTML = "", trueDescr
   const wornSlot = wornSlotOf(item);
   const declared = isWearable(item);
   const slotGuess = gear.slots[0] ?? null;
-  const slotKey = wornSlot ?? slotGuess;
+  const sheathedSlot = sheathedSlotOf(item);
+  const slotKey = wornSlot ?? sheathedSlot ?? slotGuess;
   const container = containerSnapshot(item);
   const markets = item.getFlag(MODULE_ID, MARKETS_FLAG) ?? {};
   const disguise = item.getFlag(MODULE_ID, ITEM_FLAGS.DISGUISE) ?? null;
@@ -655,7 +656,7 @@ export function snapshotItem(item, { gm = false, descriptionHTML = "", trueDescr
     wornSlot,
     slotGuess,
     slotShort: slotKey ? SLOT_SHORT[slotKey] ?? wearLabel(slotKey) : null,
-    slotTitle: slotKey ? loc(isWorn(item) ? "itemSheet.slot.wornAt" : "itemSheet.slot.wouldWear", { slot: wearLabel(slotKey) }) : loc("itemSheet.slot.carried"),
+    slotTitle: slotKey ? loc(isWorn(item) || sheathedSlot ? "itemSheet.slot.wornAt" : "itemSheet.slot.wouldWear", { slot: wearLabel(slotKey) }) : loc("itemSheet.slot.carried"),
     favorite: "favorite" in (item.system ?? {}) ? !!item.system.favorite : null,
     split: !!splitFromOf(item),
     // The checker the split press itself answers to, so the rail offers a split

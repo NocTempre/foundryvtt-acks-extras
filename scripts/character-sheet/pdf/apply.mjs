@@ -265,10 +265,10 @@ export async function landGear(actor, gear, report, deps = {}) {
   const sheetPlaced = [];
   const putOnBody = async () => {
     for (const { line, item: answered } of placed) {
-      const slot = line.place === "worn" ? (wearableSlots(answered)[0] ?? PLACE_SLOT.worn) : PLACE_SLOT[line.place];
+      // A weapon listed as worn hangs at the first place it may be worn that is not a hand.
+      const first = wearableSlots(answered).find((s) => answered.type !== ITEM_TYPE.weapon || !HAND_PLACES.includes(s));
+      const slot = line.place === "worn" ? (first ?? PLACE_SLOT.worn) : PLACE_SLOT[line.place];
       if (!slot) continue;
-      // A weapon is drawn only into a hand; one listed elsewhere stays carried.
-      if (answered.type === ITEM_TYPE.weapon && !HAND_PLACES.includes(slot)) continue;
       await settle(actor);
       const item = unitFor(actor, answered, used, (row) => wearAt(actor, row) === slot);
       if (!item) {

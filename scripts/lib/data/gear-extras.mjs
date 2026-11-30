@@ -13,7 +13,8 @@
  *  - `wornAt` is where it sits NOW, and only for items core cannot answer for
  *    (core's own `equipped` stays the truth for `weapon`/`armor`). Read
  *    through `item-model.mjs`'s `isWorn`/`wornSlotOf`, which hide which store
- *    applies.
+ *    applies. A weapon's `wornAt` outside the hands is where it hangs when
+ *    undrawn (`sheathedSlotOf`), kept while it is drawn.
  *  - `access` is RAW retrieval cost (RR pp. 293-294), per-container rather
  *    than per-slot.
  *  - `per` is how many units one stated weight covers, for goods the books

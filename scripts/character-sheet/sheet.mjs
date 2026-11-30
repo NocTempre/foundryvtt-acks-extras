@@ -40,7 +40,7 @@ import { FOLLOWERS_VIEWS, buildFollowersTab, wageLineKey } from "./tabs/follower
 import { buildNotesTab } from "./tabs/notes.mjs";
 import { buildEffectsTab, heroicFateOn } from "./tabs/effects.mjs";
 import { openCoreWindow } from "../lib/core-windows.mjs";
-import { drawItem, sheatheItem, wearItem, removeItem, prepareTorch } from "../equipment/actions.mjs";
+import { drawItem, sheatheItem, looseWeapon, wearItem, removeItem, prepareTorch } from "../equipment/actions.mjs";
 import { clearCharacterDie } from "../equipment/unarmed-keep.mjs";
 import { placeItem } from "../equipment/placement.mjs";
 import { wearLabel } from "../equipment/wear.mjs";
@@ -853,7 +853,7 @@ export class AcksCharacterSheet extends FrameMixin(PicksMixin(HandlebarsApplicat
           if (!(await placeItem(this.actor, own, key))) ui.notifications.warn(loc("equipment.notWearable", { name: own.name, slot: wearLabel(key) }));
         } else if (kind === "loose") {
           if (containedIn(own)) await takeOut(own);
-          else if (own.type === ITEM_TYPE.weapon && own.system?.equipped) await sheatheItem(own);
+          else if (own.type === ITEM_TYPE.weapon) await looseWeapon(own);
           else if (isEquippable(own) && own.system?.equipped) await own.update({ "system.equipped": false });
           else await removeItem(own);
         }

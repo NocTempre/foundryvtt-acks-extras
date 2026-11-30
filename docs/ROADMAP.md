@@ -14,7 +14,6 @@ Feature-scoped roadmaps live in `docs/<feature>/ROADMAP.md`.
 
 Rulings that wait for the owner (the sweep decided none of them):
 
-- **A weapon dropped on a non-hand slot.** `equipment/placement.mjs` `placeItem` draws it. Should it draw, be worn where the slot allows, or be refused with `equipment.notWearable`?
 - **A bold-cell role across Detach.** Detaching a template package cannot restore an ability's bold-cell `role`, since the bundle never recorded it (a schema change).
 - **A solicitation resolving in the next market month** is spent and logged, not re-resolved against the month it was posted in (`markets/engine/ventures.mjs`); re-resolving is a design change.
 

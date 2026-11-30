@@ -7,7 +7,7 @@
  */
 
 import { MODULE_ID, FLAG_GEAR, VARIATION_TYPE } from "./constants.mjs";
-import { WEAR_SLOTS, slotCapacity, ITEM_TYPE, PHYSICAL_ITEM_TYPES } from "./vocab.mjs";
+import { WEAR_SLOTS, HAND_SLOTS, slotCapacity, ITEM_TYPE, PHYSICAL_ITEM_TYPES } from "./vocab.mjs";
 import { containedInOf, quantityOf, isStackable, stackSignature } from "./storage-logic.mjs";
 import { setPath } from "./dotted-path.mjs";
 import { copyIdFor, createCopyBeside } from "./stack-copy.mjs";
@@ -676,11 +676,28 @@ export function isShield(item) {
 /**
  * Which slot it occupies now, or null. Only ever a slot the item declares: a
  * `wornAt` left behind by an edit that removed the slot reads as not worn there
- * rather than as worn somewhere impossible.
+ * rather than as worn somewhere impossible. A weapon is worn only in a hand: a
+ * place outside them is where it hangs undrawn (`sheathedSlotOf`).
  */
 export function wornSlotOf(item) {
   const at = gearOf(item).wornAt;
+  if (item?.type === ITEM_TYPE.weapon && !HAND_SLOTS.includes(at)) return null;
   return at && slotsOf(item).includes(at) ? at : null;
+}
+
+/**
+ * Where an undrawn weapon hangs, or null: a weapon's `wornAt` names a place
+ * outside the hands, and `system.equipped` is false. The place is remembered
+ * while the weapon is drawn (`wornAt` stays) and is not an occupied place then,
+ * so a drawn weapon answers null. A weapon that declares its slots hangs only
+ * where it declares; one that declares none hangs anywhere. `isWorn` stays the
+ * drawn answer (`system.equipped`) and a sheathed weapon is not worn by it.
+ */
+export function sheathedSlotOf(item) {
+  if (item?.type !== ITEM_TYPE.weapon || item.system?.equipped) return null;
+  const at = gearOf(item).wornAt;
+  if (!at || !(at in WEAR_SLOTS) || HAND_SLOTS.includes(at)) return null;
+  return declaresSlots(item) && !slotsOf(item).includes(at) ? null : at;
 }
 
 /**
@@ -705,9 +722,11 @@ export async function setWorn(item, slot = null) {
   if (isEquippable(item)) {
     if (!!item.system.equipped !== (slot !== null)) update["system.equipped"] = slot !== null;
   }
-  if (slotsOf(item).length) {
-    const current = gearOf(item).wornAt || "";
-    if (current !== (slot ?? "")) update[`flags.${MODULE_ID}.${FLAG_GEAR}.wornAt`] = slot ?? "";
+  // A core-equippable item with no declared slots has no place to record, but
+  // taking it off still forgets a place a sheathed weapon remembered.
+  const current = gearOf(item).wornAt || "";
+  if ((slotsOf(item).length || (slot === null && isEquippable(item))) && current !== (slot ?? "")) {
+    update[`flags.${MODULE_ID}.${FLAG_GEAR}.wornAt`] = slot ?? "";
   }
   if (!Object.keys(update).length) return false;
   await item.update(update);
@@ -836,7 +855,7 @@ export function contentsWeight6(actor, containerId, seen = new Set()) {
  * caller holding that answer passes its own list to `slotUse`.
  */
 export function itemsInSlot(actor, slot) {
-  return actor?.items?.filter((i) => wornSlotOf(i) === slot) ?? [];
+  return actor?.items?.filter((i) => wornSlotOf(i) === slot || sheathedSlotOf(i) === slot) ?? [];
 }
 
 /**
@@ -857,7 +876,9 @@ export function itemsInSlot(actor, slot) {
  */
 export function slotUse(slot, items, { viewer } = {}) {
   const cap = slotCapacity(slot);
-  const equip = items.filter(isEquippable).length;
+  // A sheathed weapon hangs at its place without being equipped: it is magic
+  // there if it is magic, and not one more thing the body wears.
+  const equip = items.filter((i) => isEquippable(i) && i.system.equipped).length;
   const magic = viewer ? items.filter((i) => magicKnowledge(i, viewer).known).length : items.filter(isMagical).length;
   const full = cap !== null && (magic > cap || (cap !== Infinity && equip > 1));
   return { equip, magic, cap, used: Math.max(equip, magic), full };

@@ -16,7 +16,7 @@ import { getLoadout } from "./loadout.mjs";
 import { containedIn } from "./containers.mjs";
 import { occupiesHand } from "./overlays/shield-variants.mjs";
 import { isHelmet, isShield } from "./profiles.mjs";
-import { isWorn, wornSlotOf } from "../lib/item-model.mjs";
+import { isWorn, wornSlotOf, sheathedSlotOf } from "../lib/item-model.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
 
 /**
@@ -37,6 +37,14 @@ export function wearLocation(actor, item, loadout = getLoadout(actor)) {
   const kitAt = loadout.mappingKit?.findIndex((k) => k.id === item.id) ?? -1;
   if (kitAt === 0) return WEAR.mainHand;
   if (kitAt === 1) return WEAR.offHand;
+
+  // An undrawn weapon hangs at the place it was put (`sheathedSlotOf`); a
+  // thrown-away one has left the body, and a drawn one is bucketed in its hand
+  // below whatever place it remembers.
+  if (!item.getFlag?.(MODULE_ID, ITEM_FLAGS.THROWN_STATE)) {
+    const sheathed = sheathedSlotOf(item);
+    if (sheathed) return sheathed;
+  }
 
   // Whether it is worn comes before where it goes: a declared slot cannot say
   // the item is on. See docs/equipment/DECISIONS.md, "Whether it is on comes

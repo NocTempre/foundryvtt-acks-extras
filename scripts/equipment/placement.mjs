@@ -4,21 +4,22 @@
  * means. One answer, so the two never disagree about where a torch or a
  * shield ends up.
  */
-import { ITEM_TYPE, SLOT } from "../lib/vocab.mjs";
+import { ITEM_TYPE, SLOT, HAND_SLOTS } from "../lib/vocab.mjs";
 import { isEquippable } from "../lib/item-model.mjs";
-import { drawInto, prepareTorch, readiedWeaponData, wearItem } from "./actions.mjs";
+import { drawInto, prepareTorch, readiedWeaponData, sheatheAt, wearItem } from "./actions.mjs";
 import { containedIn, takeOut } from "./containers.mjs";
 
 /** The places a thing is HELD at, where a torch stack readies one into hand. */
-export const HAND_PLACES = Object.freeze([SLOT.mainHand, SLOT.offHand, SLOT.bothHands]);
+export const HAND_PLACES = HAND_SLOTS;
 
 /**
- * Put `item` at `slot`, taking it out of any container first. A weapon is
- * drawn into the hand it is put in (by name; any other place is a plain draw),
- * anything core can equip is equipped, a torch stack put in a hand readies one
- * torch there, and anything else is worn at the slot. Core-equippable gear
- * leaves its container in the equip write itself (`unstowOnUse`), so a stack of
- * it keeps the rest where they were while one is taken out.
+ * Put `item` at `slot`, taking it out of any container first. A weapon put in a
+ * hand is drawn into it (by name; the spanning row is a plain draw), and put
+ * anywhere else is hung there undrawn (`sheatheAt`); other gear core can equip
+ * is equipped, a torch stack put in a hand readies one torch there, and
+ * anything else is worn at the slot. Core-equippable gear leaves its container
+ * in the equip write itself (`unstowOnUse`), so a stack of it keeps the rest
+ * where they were while one is taken out.
  * @param {Actor} actor the item's owner
  * @param {Item} item an item `actor` carries
  * @param {string} slot a WEAR_SLOTS key
@@ -28,6 +29,7 @@ export const HAND_PLACES = Object.freeze([SLOT.mainHand, SLOT.offHand, SLOT.both
 export async function placeItem(actor, item, slot) {
   if (containedIn(item) && !isEquippable(item)) await takeOut(item);
   if (item.type === ITEM_TYPE.weapon) {
+    if (!HAND_PLACES.includes(slot)) return sheatheAt(item, slot);
     await drawInto(item, slot === SLOT.offHand ? "off" : slot === SLOT.mainHand ? "main" : null);
     return true;
   }
