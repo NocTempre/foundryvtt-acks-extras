@@ -1,0 +1,783 @@
+[
+  {
+    "id": "ax5.map1-A1",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Map 1 A1",
+    "anchor": {
+      "number": "A1."
+    },
+    "pages": [
+      14
+    ],
+    "meta": {
+      "space": "ax5.map1",
+      "parent": "ax5.map1"
+    },
+    "assists": {
+      "headingLines": {
+        "minH": 10,
+        "caps": true
+      }
+    }
+  },
+  {
+    "id": "ax5.map1-A2",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Map 1 A2",
+    "anchor": {
+      "number": "A2."
+    },
+    "pages": [
+      14
+    ],
+    "meta": {
+      "space": "ax5.map1",
+      "parent": "ax5.map1"
+    },
+    "assists": {
+      "headingLines": {
+        "minH": 10,
+        "caps": true
+      }
+    }
+  },
+  {
+    "id": "ax5.map1-A3",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Map 1 A3",
+    "anchor": {
+      "number": "A3."
+    },
+    "pages": [
+      16
+    ],
+    "meta": {
+      "space": "ax5.map1",
+      "parent": "ax5.map1"
+    },
+    "assists": {
+      "headingLines": {
+        "minH": 10,
+        "caps": true
+      }
+    }
+  },
+  {
+    "id": "ax5.map1-A4",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Map 1 A4",
+    "anchor": {
+      "number": "A4."
+    },
+    "pages": [
+      16,
+      17
+    ],
+    "meta": {
+      "space": "ax5.map1",
+      "parent": "ax5.map1"
+    },
+    "assists": {
+      "headingLines": {
+        "minH": 10,
+        "caps": true
+      }
+    }
+  },
+  {
+    "id": "ax5.map1-A5",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Map 1 A5",
+    "anchor": {
+      "number": "A5."
+    },
+    "pages": [
+      17
+    ],
+    "meta": {
+      "space": "ax5.map1",
+      "parent": "ax5.map1"
+    },
+    "assists": {
+      "headingLines": {
+        "minH": 10,
+        "caps": true
+      }
+    }
+  },
+  {
+    "id": "ax5.map1-A6",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Map 1 A6",
+    "anchor": {
+      "number": "A6."
+    },
+    "pages": [
+      17,
+      18
+    ],
+    "meta": {
+      "space": "ax5.map1",
+      "parent": "ax5.map1"
+    },
+    "assists": {
+      "headingLines": {
+        "minH": 10,
+        "caps": true
+      }
+    }
+  },
+  {
+    "id": "ax5.map1-A7",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Map 1 A7",
+    "anchor": {
+      "number": "A7."
+    },
+    "pages": [
+      18
+    ],
+    "meta": {
+      "space": "ax5.map1",
+      "parent": "ax5.map1"
+    },
+    "assists": {
+      "headingLines": {
+        "minH": 10,
+        "caps": true
+      }
+    }
+  },
+  {
+    "id": "ax5.map1-A7A",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Map 1 A7A",
+    "anchor": {
+      "number": "A7A."
+    },
+    "pages": [
+      18,
+      19
+    ],
+    "meta": {
+      "space": "ax5.map1",
+      "parent": "ax5.map1-A7"
+    },
+    "assists": {
+      "headingLines": {
+        "minH": 10,
+        "caps": true
+      }
+    }
+  },
+  {
+    "id": "ax5.map1-A8",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Map 1 A8",
+    "anchor": {
+      "number": "A8."
+    },
+    "pages": [
+      19
+    ],
+    "meta": {
+      "space": "ax5.map1",
+      "parent": "ax5.map1"
+    },
+    "assists": {
+      "headingLines": {
+        "minH": 10,
+        "caps": true
+      }
+    }
+  },
+  {
+    "id": "ax5.map1-A8A",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Map 1 A8A",
+    "anchor": {
+      "number": "A8A."
+    },
+    "pages": [
+      19
+    ],
+    "meta": {
+      "space": "ax5.map1",
+      "parent": "ax5.map1-A8"
+    },
+    "assists": {
+      "headingLines": {
+        "minH": 10,
+        "caps": true
+      }
+    }
+  },
+  {
+    "id": "ax5.map1-A8B",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Map 1 A8B",
+    "anchor": {
+      "hash": "1mrdvkc"
+    },
+    "pages": [
+      20
+    ],
+    "meta": {
+      "space": "ax5.map1",
+      "parent": "ax5.map1-A8"
+    },
+    "assists": {
+      "headingLines": {
+        "minH": 10,
+        "caps": true
+      }
+    }
+  },
+  {
+    "id": "ax5.map1-A8C",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Map 1 A8C",
+    "anchor": {
+      "hash": "gzbbvt"
+    },
+    "pages": [
+      20,
+      21
+    ],
+    "meta": {
+      "space": "ax5.map1",
+      "parent": "ax5.map1-A8"
+    },
+    "assists": {
+      "headingLines": {
+        "minH": 10,
+        "caps": true
+      }
+    }
+  },
+  {
+    "id": "ax5.map2-B1",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Map 2 B1",
+    "anchor": {
+      "hash": "17fa41o"
+    },
+    "pages": [
+      21,
+      22
+    ],
+    "meta": {
+      "space": "ax5.map2",
+      "parent": "ax5.map2"
+    },
+    "assists": {
+      "headingLines": {
+        "minH": 10,
+        "caps": true
+      }
+    }
+  },
+  {
+    "id": "ax5.map2-B2",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Map 2 B2",
+    "anchor": {
+      "hash": "367l2k"
+    },
+    "pages": [
+      22
+    ],
+    "meta": {
+      "space": "ax5.map2",
+      "parent": "ax5.map2"
+    },
+    "assists": {
+      "headingLines": {
+        "minH": 10,
+        "caps": true
+      }
+    }
+  },
+  {
+    "id": "ax5.map2-B3",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Map 2 B3",
+    "anchor": {
+      "hash": "pdzi3t"
+    },
+    "pages": [
+      22
+    ],
+    "meta": {
+      "space": "ax5.map2",
+      "parent": "ax5.map2"
+    },
+    "assists": {
+      "headingLines": {
+        "minH": 10,
+        "caps": true
+      }
+    }
+  },
+  {
+    "id": "ax5.map2-B4",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Map 2 B4",
+    "anchor": {
+      "hash": "fenzux"
+    },
+    "pages": [
+      22,
+      23
+    ],
+    "meta": {
+      "space": "ax5.map2",
+      "parent": "ax5.map2"
+    },
+    "assists": {
+      "headingLines": {
+        "minH": 10,
+        "caps": true
+      }
+    }
+  },
+  {
+    "id": "ax5.map2-B5",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Map 2 B5",
+    "anchor": {
+      "hash": "5ii18f"
+    },
+    "pages": [
+      23
+    ],
+    "meta": {
+      "space": "ax5.map2",
+      "parent": "ax5.map2"
+    },
+    "assists": {
+      "headingLines": {
+        "minH": 10,
+        "caps": true
+      }
+    }
+  },
+  {
+    "id": "ax5.map2-B6",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Map 2 B6",
+    "anchor": {
+      "hash": "wjs2d9"
+    },
+    "pages": [
+      23
+    ],
+    "meta": {
+      "space": "ax5.map2",
+      "parent": "ax5.map2"
+    },
+    "assists": {
+      "headingLines": {
+        "minH": 10,
+        "caps": true
+      }
+    }
+  },
+  {
+    "id": "ax5.map2-B7",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Map 2 B7",
+    "anchor": {
+      "hash": "1pg1bdv"
+    },
+    "pages": [
+      23
+    ],
+    "meta": {
+      "space": "ax5.map2",
+      "parent": "ax5.map2"
+    },
+    "assists": {
+      "headingLines": {
+        "minH": 10,
+        "caps": true
+      }
+    }
+  },
+  {
+    "id": "ax5.map3-C1",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Map 3 C1",
+    "anchor": {
+      "hash": "5q6977"
+    },
+    "pages": [
+      37
+    ],
+    "meta": {
+      "space": "ax5.map3",
+      "parent": "ax5.map3"
+    },
+    "assists": {
+      "headingLines": {
+        "minH": 10,
+        "caps": true
+      }
+    }
+  },
+  {
+    "id": "ax5.map3-C2",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Map 3 C2",
+    "anchor": {
+      "hash": "1uy7ov1"
+    },
+    "pages": [
+      37,
+      38
+    ],
+    "meta": {
+      "space": "ax5.map3",
+      "parent": "ax5.map3"
+    },
+    "assists": {
+      "headingLines": {
+        "minH": 10,
+        "caps": true,
+        "x0": 300
+      }
+    }
+  },
+  {
+    "id": "ax5.map3-C2A",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Map 3 C2A",
+    "anchor": {
+      "hash": "h9xc43"
+    },
+    "pages": [
+      38,
+      39
+    ],
+    "meta": {
+      "space": "ax5.map3",
+      "parent": "ax5.map3-C2"
+    },
+    "assists": {
+      "headingLines": {
+        "minH": 10,
+        "caps": true,
+        "x0": 300
+      }
+    }
+  },
+  {
+    "id": "ax5.map3-C2B",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Map 3 C2B",
+    "anchor": {
+      "hash": "1047cf8"
+    },
+    "pages": [
+      39
+    ],
+    "meta": {
+      "space": "ax5.map3",
+      "parent": "ax5.map3-C2"
+    },
+    "assists": {
+      "headingLines": {
+        "minH": 10,
+        "caps": true
+      }
+    }
+  },
+  {
+    "id": "ax5.map3-C3",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Map 3 C3",
+    "anchor": {
+      "hash": "1rj40hh"
+    },
+    "pages": [
+      39
+    ],
+    "meta": {
+      "space": "ax5.map3",
+      "parent": "ax5.map3"
+    },
+    "assists": {
+      "headingLines": {
+        "minH": 10,
+        "caps": true
+      }
+    }
+  },
+  {
+    "id": "ax5.map3-C4",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Map 3 C4",
+    "anchor": {
+      "hash": "90sonx"
+    },
+    "pages": [
+      39
+    ],
+    "meta": {
+      "space": "ax5.map3",
+      "parent": "ax5.map3"
+    },
+    "assists": {
+      "headingLines": {
+        "minH": 10,
+        "caps": true
+      }
+    }
+  },
+  {
+    "id": "ax5.map3-C5",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Map 3 C5",
+    "anchor": {
+      "hash": "4srqa5"
+    },
+    "pages": [
+      41
+    ],
+    "meta": {
+      "space": "ax5.map3",
+      "parent": "ax5.map3"
+    },
+    "assists": {
+      "headingLines": {
+        "minH": 10,
+        "caps": true
+      }
+    }
+  },
+  {
+    "id": "ax5.map3-C5A",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Map 3 C5A",
+    "anchor": {
+      "hash": "q620cb"
+    },
+    "pages": [
+      41
+    ],
+    "meta": {
+      "space": "ax5.map3",
+      "parent": "ax5.map3-C5"
+    },
+    "assists": {
+      "headingLines": {
+        "minH": 10,
+        "caps": true
+      }
+    }
+  },
+  {
+    "id": "ax5.map3-C5B",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Map 3 C5B",
+    "anchor": {
+      "hash": "23u9it"
+    },
+    "pages": [
+      41
+    ],
+    "meta": {
+      "space": "ax5.map3",
+      "parent": "ax5.map3-C5"
+    },
+    "assists": {
+      "headingLines": {
+        "minH": 10,
+        "caps": true
+      }
+    }
+  },
+  {
+    "id": "ax5.map3-C5C",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Map 3 C5C",
+    "anchor": {
+      "hash": "mpeazz"
+    },
+    "pages": [
+      41
+    ],
+    "meta": {
+      "space": "ax5.map3",
+      "parent": "ax5.map3-C5"
+    },
+    "assists": {
+      "headingLines": {
+        "minH": 10,
+        "caps": true
+      }
+    }
+  },
+  {
+    "id": "ax5.map3-C5D",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Map 3 C5D",
+    "anchor": {
+      "hash": "1wldelb"
+    },
+    "pages": [
+      42
+    ],
+    "meta": {
+      "space": "ax5.map3",
+      "parent": "ax5.map3-C5"
+    },
+    "assists": {
+      "headingLines": {
+        "minH": 10,
+        "caps": true
+      }
+    }
+  },
+  {
+    "id": "ax5.map3-C5E",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Map 3 C5E",
+    "anchor": {
+      "hash": "nm40ht"
+    },
+    "pages": [
+      42
+    ],
+    "meta": {
+      "space": "ax5.map3",
+      "parent": "ax5.map3-C5"
+    },
+    "assists": {
+      "headingLines": {
+        "minH": 10,
+        "caps": true
+      }
+    }
+  },
+  {
+    "id": "ax5.map3-C5F",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Map 3 C5F",
+    "anchor": {
+      "hash": "1rvmbm7"
+    },
+    "pages": [
+      42
+    ],
+    "meta": {
+      "space": "ax5.map3",
+      "parent": "ax5.map3-C5"
+    },
+    "assists": {
+      "headingLines": {
+        "minH": 10,
+        "caps": true
+      }
+    }
+  },
+  {
+    "id": "ax5.map3-C6",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Map 3 C6",
+    "anchor": {
+      "hash": "khxrxh"
+    },
+    "pages": [
+      42
+    ],
+    "meta": {
+      "space": "ax5.map3",
+      "parent": "ax5.map3"
+    },
+    "assists": {
+      "headingLines": {
+        "minH": 10,
+        "caps": true
+      }
+    }
+  },
+  {
+    "id": "ax5.map3-C7",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Map 3 C7",
+    "anchor": {
+      "hash": "1dn0xkj"
+    },
+    "pages": [
+      43
+    ],
+    "meta": {
+      "space": "ax5.map3",
+      "parent": "ax5.map3"
+    },
+    "assists": {
+      "headingLines": {
+        "minH": 10,
+        "caps": true
+      }
+    }
+  },
+  {
+    "id": "ax5.map3-C8",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Map 3 C8",
+    "anchor": {
+      "hash": "cpygoy"
+    },
+    "pages": [
+      43,
+      44
+    ],
+    "meta": {
+      "space": "ax5.map3",
+      "parent": "ax5.map3"
+    },
+    "assists": {
+      "headingLines": {
+        "minH": 10,
+        "caps": true
+      }
+    }
+  }
+]

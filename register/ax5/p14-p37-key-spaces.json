@@ -1,0 +1,162 @@
+[
+  {
+    "id": "ax5.map1",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Map 1",
+    "anchor": {
+      "hash": "5y1pec"
+    },
+    "pages": [
+      14
+    ],
+    "assists": {
+      "skips": [
+        {
+          "page": 6,
+          "box": {
+            "x0": 0,
+            "x1": 612,
+            "y0": 0,
+            "y1": 60
+          },
+          "reason": "running-head"
+        },
+        {
+          "page": 6,
+          "box": {
+            "x0": 0,
+            "x1": 34,
+            "y0": 0,
+            "y1": 792
+          },
+          "reason": "margin-furniture"
+        },
+        {
+          "page": 7,
+          "box": {
+            "x0": 0,
+            "x1": 612,
+            "y0": 0,
+            "y1": 60
+          },
+          "reason": "running-head"
+        },
+        {
+          "page": 7,
+          "box": {
+            "x0": 578,
+            "x1": 612,
+            "y0": 0,
+            "y1": 792
+          },
+          "reason": "margin-furniture"
+        },
+        {
+          "page": 8,
+          "box": {
+            "x0": 0,
+            "x1": 612,
+            "y0": 0,
+            "y1": 60
+          },
+          "reason": "running-head"
+        },
+        {
+          "page": 8,
+          "box": {
+            "x0": 0,
+            "x1": 34,
+            "y0": 0,
+            "y1": 792
+          },
+          "reason": "margin-furniture"
+        },
+        {
+          "page": 9,
+          "box": {
+            "x0": 0,
+            "x1": 612,
+            "y0": 0,
+            "y1": 60
+          },
+          "reason": "running-head"
+        },
+        {
+          "page": 9,
+          "box": {
+            "x0": 578,
+            "x1": 612,
+            "y0": 0,
+            "y1": 792
+          },
+          "reason": "margin-furniture"
+        },
+        {
+          "page": 11,
+          "box": {
+            "x0": 0,
+            "x1": 612,
+            "y0": 0,
+            "y1": 60
+          },
+          "reason": "running-head"
+        },
+        {
+          "page": 11,
+          "box": {
+            "x0": 578,
+            "x1": 612,
+            "y0": 0,
+            "y1": 792
+          },
+          "reason": "margin-furniture"
+        },
+        {
+          "page": 25,
+          "box": {
+            "x0": 0,
+            "x1": 612,
+            "y0": 0,
+            "y1": 60
+          },
+          "reason": "running-head"
+        },
+        {
+          "page": 25,
+          "box": {
+            "x0": 578,
+            "x1": 612,
+            "y0": 0,
+            "y1": 792
+          },
+          "reason": "margin-furniture"
+        }
+      ]
+    }
+  },
+  {
+    "id": "ax5.map2",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Map 2",
+    "anchor": {
+      "hash": "1shlb0g"
+    },
+    "pages": [
+      21
+    ]
+  },
+  {
+    "id": "ax5.map3",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Map 3",
+    "anchor": {
+      "hash": "fzey7w"
+    },
+    "pages": [
+      37
+    ]
+  }
+]
