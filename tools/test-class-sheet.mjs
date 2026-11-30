@@ -3,14 +3,13 @@
  *
  * The sheet's context and the three template lines that act on it (the stub
  * notice, the unread-experience and unread-title notices, and the build tooltip
- * on each experience cell) are run on classes the binder builds from invented
- * class sentences: a class read from sentences with no builder tables, the same
+ * on each experience cell) are run on classes the binder builds from an invented
+ * stage 2 recipe: a class whose experience and titles are unread, the same
  * class priced from its build, a priced class a Judge has typed over, a stub,
  * and a class whose every level is filled in. The template lines are read off
  * `templates/classes/class-sheet.hbs` and compiled, so a renamed context key or
- * a moved notice fails here. Every paragraph, name and number is invented; the
- * patterns are the shipped register row's, as in the importer's prose-levels
- * suite.
+ * a moved notice fails here. Every name and number is invented; the build's
+ * allocation is the shipped register row's.
  */
 import assert from "node:assert";
 import fs from "node:fs";
@@ -74,7 +73,7 @@ globalThis.foundry = {
 
 const { default: ClassSheet } = await import("../scripts/classes/class-sheet.mjs");
 const { default: ClassData } = await import("../scripts/classes/class-data.mjs");
-const { bindClass } = await import("../scripts/importer/importing.mjs");
+const { bindClass, buildXp } = await import("../scripts/importer/importing.mjs");
 
 /* --- the template lines under test ------------------------------------------------------------ */
 
@@ -92,30 +91,19 @@ const decode = (s) => s.replace(/&#x27;/g, "'").replace(/&#x3D;/g, "=").replace(
 const tipsOf = (html) => [...html.matchAll(/data-tooltip-text="([^"]*)"/g)].map((m) => decode(m[1]));
 const cellCount = (html) => (html.match(/<input name="system\.levels\.\d+\.xp"/g) ?? []).length;
 
-/* --- the classes the binder builds from invented sentences ------------------------------------ */
+/* --- the classes the binder builds from an invented recipe ------------------------------------- */
 
 const rows = JSON.parse(fs.readFileSync(path.join(ROOT, "register", "cat", "p13-p23-classes.json"), "utf8"));
 const spec = rows[0].class;
-const BODY =
-  "Hit Dice:1d10 until 7th level, then +3 hp per levelafterMaximum Level:9Lore:invented. " +
-  "She may make a cleave once perround per level. She receives a+2 bonus to damage on her melee attacks at 2ndlevel, " +
-  "and an additional +2 at 5th, 8th, and 4thlevels. Proficiencies:She starts withthe Wayfaring proficiency, one general" +
-  "proficiency, and one class proficiency. She gains ageneral proficiency at 4th and 8th levels; and a classproficiency at 2nd and 7th levels.";
 const entry = {
   kind: "kind.class",
   name: "Sheet Warden",
   book: "cat",
   cite: "CAT p.1",
   meta: { key: "sheetWarden", chassis: { saves: "fighter", attack: "fighter" } },
-  cleaves: spec.cleaves,
-  proseLevels: spec.proseLevels,
-  damageBonus: spec.damageBonus,
-  // The build's allocation is the register row's; the race page it reads is invented, so the pattern is too.
-  build: { ...spec.build, race: { ...spec.build.race, pattern: "Race\\s*2:[\\s\\S]{0,300}?Cost:\\s*([\\d,]+)\\s*XP" } },
+  build: spec.build,
 };
-const cut = BODY.indexOf("round per level");
-const RACE_PAGE = "Race 1: invented.Cost: 99 XP. Race 2:invented features over two lines. Cost:1,111 XP.Race 3: invented. Cost: 7 XP.";
-const fields = { hitDie: "1d10", maximumLevel: 9, body1c0: BODY.slice(0, cut), body1c1: BODY.slice(cut) };
+const fields = { hitDie: "1d10", maximumLevel: 9 };
 // Invented: a weapon narrowing charges from this fighting value (the fixture's is higher).
 const MIN_FIGHTING = 1;
 const TABLES = {
@@ -126,8 +114,22 @@ const TABLES = {
   magicTypes: { arcane: { values: [{ value: 1, cost: 30 }] }, divine: { values: [{ value: 1, cost: 40 }] } },
   tradeoffs: ["weapons.unrestrictedBroad", "weapons.broadNarrow", "weapons.narrowRestricted"].map((key) => ({ key, xpDelta: 5, xpDeltaMinFighting: MIN_FIGHTING })),
 };
-const read = bindClass(entry, { fields }, "def.class.sheetWarden");
-const priced = bindClass(entry, { fields: { ...fields, race8c0: RACE_PAGE.slice(0, 40), race8c1: RACE_PAGE.slice(40) } }, "def.class.sheetWarden", { builderTables: TABLES });
+const RACE_COST = 1111;
+const priceOf = buildXp(spec.build, RACE_COST, TABLES, 9, "fighter");
+/** The facts a transform hands the binder for an invented class: nine levels, one ladder, five proficiency gains, none of its experience or titles read unless `price`. */
+const recipeFor = (price) => ({
+  levels: Array.from({ length: 9 }, (_, i) => ({ level: i + 1, xp: price ? price.xp[i] : null, title: "", hd: i < 7 ? `${i + 1}d10` : `7d10+${(i - 6) * 3}` })),
+  ladders: [{ key: "damageBonus", values: [[2, 2], [4, 4], [5, 6], [8, 8]].map(([atLevel, value]) => ({ atLevel, value, text: `+${value}` })) }],
+  slotRows: [],
+  requirements: [],
+  keyAttributes: [],
+  cleaves: { kind: "perLevel", base: 1, per: 1 },
+  gains: { l1: "C+G", l2: "C", l4: "G", l7: "C", l8: "G" },
+  skills: [],
+  priced: price,
+});
+const read = bindClass(entry, { fields }, "def.class.sheetWarden", { recipe: recipeFor(null) });
+const priced = bindClass(entry, { fields }, "def.class.sheetWarden", { recipe: recipeFor(priceOf) });
 const stub = bindClass(entry, null, "def.class.sheetWarden");
 
 /** A class document the sheet can open: the built system on the real data model's prototype, and the built flags. */
@@ -143,14 +145,14 @@ const open = async (doc) => {
 };
 const withLevels = (fn) => (system) => ({ ...system, levels: system.levels.map(fn) });
 
-await test("a class read from sentences opens with rows, a ladder and its gains, and says its experience is unread", async () => {
+await test("a class whose experience is unread opens with rows, a ladder and its gains, and says its experience is unread", async () => {
   const { context, notices, cells } = await open(document(read));
   assert.equal(context.isStub, false);
   assert.equal(context.levels.length, 9);
   assert.equal(context.levels[0].hd, "1d10");
   assert.equal(context.levels[8].hd, "7d10+6");
   assert.equal(context.ladders.length, 1);
-  assert.equal(context.ladders[0].key, spec.damageBonus.key);
+  assert.equal(context.ladders[0].key, "damageBonus");
   assert.deepEqual(context.ladders[0].values.map((r) => r.value), [2, 4, 6, 8]);
   assert.equal(context.awards.filter((a) => a.isChoice).length, 6);
   assert.equal(context.xpUnread, true);

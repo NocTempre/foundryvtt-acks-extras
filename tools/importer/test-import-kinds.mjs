@@ -1655,9 +1655,9 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
   check("no shipped row is owned by two kinds", owned().filter((c) => c.owners.length > 1).length === 0);
   check("no shipped row sits under a printed table's namespace", claims.every((c) => !/^def\.(weapon|armor|priced|language|race)\./.test(c.id)));
 
-  // What no kind owns: a constant and a class's metadata own no document.
+  // What no kind owns: a constant, a class's metadata and a class's table set own no document.
   const unownedKinds = () => [...new Set(owned().filter((c) => c.owners.length === 0).map((c) => c.kind))].sort();
-  same("the shipped rows nothing owns are the two document-less kinds", unownedKinds(), ["kind.classMeta", "kind.constant"]);
+  same("the shipped rows nothing owns are the three document-less kinds", unownedKinds(), ["kind.classMeta", "kind.classTable", "kind.constant"]);
 
   // Every row a kind names is owned by that kind alone, and the entry sources' rows are the picker's.
   const strays = [];

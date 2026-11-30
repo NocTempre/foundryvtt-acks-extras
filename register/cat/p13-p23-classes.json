@@ -38,19 +38,11 @@
       },
       "chassis": { "saves": "fighter", "attack": "fighter" },
       "profList": { "page": 16, "label": "Her proficiency list is:", "continues": { "page": 16, "col": 1 } },
-      "cleaves": { "pattern": "cleave\\s*once\\s*per\\s*round\\s*per\\s*(level|class\\s*level|two\\s*class\\s*levels)" },
-      "proseLevels": {
-        "hitDice": { "pattern": "Hit\\s*Dice:\\s*1\\s*d\\s*(\\d+)\\s*until\\s*(\\d+)\\s*[a-z]{2}\\s*level,?\\s*then\\s*\\+\\s*(\\d+)\\s*hp\\s*per\\s*level" }
-      },
-      "damageBonus": {
-        "key": "meleeDamageBonus",
-        "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*damage[^.]{0,40}?at\\s*(\\d+)\\s*[a-z]{2}\\s*level,?[^.]{0,20}?additional\\s*\\+\\s*(\\d+)\\s*at\\s*((?:\\d+\\s*[a-z]{2}[,\\s]*(?:and)?\\s*)+)levels"
-      },
       "build": {
         "hdValue": 0,
         "fighting": { "value": 2 },
         "magic": [{ "type": "arcane", "value": 1 }, { "type": "divine", "value": 1 }],
-        "race": { "value": 2, "pages": [8, 9], "pattern": "Catgirl\\s*2:[\\s\\S]{0,300}?Cost:\\s*([\\d,]+)\\s*XP" },
+        "race": { "value": 2, "pages": [8, 9] },
         "tradeoffs": ["weapons.unrestrictedBroad", "weapons.broadNarrow", "weapons.narrowRestricted", "armor.heavyMedium", "armor.mediumLight", "armor.lightVeryLight", "armor.veryLightNone"]
       }
     },
@@ -96,19 +88,11 @@
       },
       "chassis": { "saves": "fighter", "attack": "fighter" },
       "profList": { "page": 19, "label": "Her proficiency list is:" },
-      "cleaves": { "pattern": "cleave\\s*once\\s*per\\s*round\\s*per\\s*(level|class\\s*level|two\\s*class\\s*levels)" },
-      "proseLevels": {
-        "hitDice": { "pattern": "Hit\\s*Dice:\\s*1\\s*d\\s*(\\d+)\\s*until\\s*(\\d+)\\s*[a-z]{2}\\s*level,?\\s*then\\s*\\+\\s*(\\d+)\\s*hp\\s*per\\s*level" }
-      },
-      "damageBonus": {
-        "key": "damageBonus",
-        "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*damage[^.]{0,40}?at\\s*(\\d+)\\s*[a-z]{2}\\s*level,?[^.]{0,20}?additional\\s*\\+\\s*(\\d+)\\s*at\\s*((?:\\d+\\s*[a-z]{2}[,\\s]*(?:and)?\\s*)+)levels"
-      },
       "build": {
         "hdValue": 1,
         "fighting": { "value": 2 },
         "thievery": { "value": 1 },
-        "race": { "value": 4, "pages": [8, 9], "pattern": "Catgirl\\s*4:[\\s\\S]{0,300}?Cost:\\s*([\\d,]+)\\s*XP" },
+        "race": { "value": 4, "pages": [8, 9] },
         "tradeoffs": []
       }
     },
@@ -152,19 +136,11 @@
       },
       "chassis": { "saves": "fighter", "attack": "fighter" },
       "profList": { "page": 23, "label": "Her proficiency list is:" },
-      "cleaves": { "pattern": "cleave\\s*once\\s*per\\s*round\\s*per\\s*(level|class\\s*level|two\\s*class\\s*levels)" },
-      "proseLevels": {
-        "hitDice": { "pattern": "Hit\\s*Dice:\\s*1\\s*d\\s*(\\d+)\\s*until\\s*(\\d+)\\s*[a-z]{2}\\s*level,?\\s*then\\s*\\+\\s*(\\d+)\\s*hp\\s*per\\s*level" }
-      },
-      "damageBonus": {
-        "key": "damageBonus",
-        "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*damage[^.]{0,40}?at\\s*(\\d+)\\s*[a-z]{2}\\s*level,?[^.]{0,20}?additional\\s*\\+\\s*(\\d+)\\s*at\\s*((?:\\d+\\s*[a-z]{2}[,\\s]*(?:and)?\\s*)+)levels"
-      },
       "build": {
         "hdValue": 1,
         "fighting": { "value": 2 },
         "thievery": { "value": 1 },
-        "race": { "value": 3, "pages": [8, 9], "pattern": "Catgirl\\s*3:[\\s\\S]{0,300}?Cost:\\s*([\\d,]+)\\s*XP" },
+        "race": { "value": 3, "pages": [8, 9] },
         "tradeoffs": ["weapons.unrestrictedBroad", "weapons.broadNarrow", "weapons.narrowRestricted", "armor.heavyMedium", "armor.mediumLight"]
       }
     },

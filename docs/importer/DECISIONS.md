@@ -233,7 +233,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-10-29 — [Nothing is imported without the book](DECISIONS-through-v11.14.5.md#2026-10-29--nothing-is-imported-without-the-book) — superseded in part by "2026-11-13 — Only what the module and the current system write is served"; qualified by "2026-11-29 — A book's text belongs to the world, whichever seat connected it" (the book may be its saved text)
 - 2026-10-29 — [A player character's natural attack is a power's row](DECISIONS-through-v11.14.5.md#2026-10-29--a-player-characters-natural-attack-is-a-powers-row)
 - 2026-10-29 — [A book's own item is repaired in place](DECISIONS-through-v11.14.5.md#2026-10-29--a-books-own-item-is-repaired-in-place) — superseded in part by "2026-11-11 — One repair, in place, and the Judge chooses what it writes over"
-- 2026-10-30 — [A class stated in sentences](DECISIONS-through-v11.14.5.md#2026-10-30--a-class-stated-in-sentences) — superseded in part by "2026-10-30 — A community class's experience is priced from its build"
+- 2026-10-30 — [A class stated in sentences](DECISIONS-through-v11.14.5.md#2026-10-30--a-class-stated-in-sentences) — superseded in part by "2026-10-30 — A community class's experience is priced from its build" and by "2026-11-30 — The Catgirl classes' picture tables are read cell by cell" (its rows, ladders, cleave and gains)
 - 2026-10-30 — [A community class's experience is priced from its build](DECISIONS-through-v11.14.5.md#2026-10-30--a-community-classs-experience-is-priced-from-its-build)
 - 2026-11-04 — [The monster attack-throw ladder is imported, and a leader's figures name their parts](DECISIONS-through-v11.14.5.md#2026-11-04--the-monster-attack-throw-ladder-is-imported-and-a-leaders-figures-name-their-parts)
 - 2026-11-04 — [AXIOMS leaders are a second source, chosen per template](DECISIONS-through-v11.14.5.md#2026-11-04--axioms-leaders-are-a-second-source-chosen-per-template) — superseded in part by "2026-11-04 — The leader readings settled, and leaders outside a family"
@@ -3832,3 +3832,16 @@ Rejected: a register row that lists each class's `{token, group, grant}` terms. 
 - *The gate.* `check-ratchet.mjs` fails a read the list lacks and a row whose reads have gone (validate), and in the commit tool fails a pattern added beside a row, a row, read or source added, and a listed symbol changed with its row unshrunk (`asked` stands the diff rules down). Example: fixing training for one book takes that book off the row, and a transform in the same change names it and reads no source; the other books stay.
 - *The hook.* `.claude/hooks/ratchet-row.mjs` shows the row once per session and agent before the edit.
 - *Not built.* Which book a fix was for is not read from code, so a wrong book can be declared; the diff shows the row.
+
+## 2026-11-30 — The Catgirl classes' picture tables are read cell by cell
+
+**Ruled.** The owner: "And since this batch is including community classes, include the ocr fix to the cat girl classes for this release too." Example: the Oathkeeper's sheet carries all fourteen titles, a damage ladder, spell slots in both traditions and a caster-level ladder from the book's pictures, where it carried hit dice and a damage ladder from the sentences and blank titles.
+
+**Supersedes in part:** 2026-10-30 "A class stated in sentences" (its level rows, damage ladder and cleave read from sentences, and its Open item). **New evidence.** The owner's sentence above, and the measurement behind it: the four pictures (p13, p14, p17, p20) read cell by cell through the `ocr` op with no correction. What stands: attack and saves lent from the chassis, the unread notices, `fillUnread`, and the price from the build ("A community class's experience is priced from its build"), whose race cost is now a span.
+
+Orchestrator's pick, each:
+
+- *Where it is read.* Stage 1 reads the four pictures as `kind.classTable` entries and proves each class's sentence spans at compile (`register/cat/`). Stage 2, `scripts/importer/transforms/cat-classes.mjs`, builds the class's levels, ladders, slot rows, requirements, key attributes, cleave rule, gains and skills from those nodes and spans, and reads no word of the book.
+- *Who wins where the picture and the build differ.* The build's experience for level 1 to the maximum; the chassis for saves and attack; the picture for everything else. A row past the maximum is stored as its printed rung. Example: nine of thirty experience figures differ, and the build's stand (`docs/importer/ERRATA.md`, `cat-class-experience`). Counter (moderate): "printed only, no house rules"; weak here since the book itself names the procedure, and the record holds the printed figure, so reversing it is one line in the transform.
+- *A missing read.* An import passes the class over (the `needs-pdf` count) and a repair leaves it as it is, because a repair writes arrays whole. A seat with neither saved picture reads nor the PDF no longer imports these three classes from the sentences alone.
+- *The ratchet.* `bindClass`, `importClasses` and `cookbookUpdateClasses` lose the book `cat`; their rows name the transform.

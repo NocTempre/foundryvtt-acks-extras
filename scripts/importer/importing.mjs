@@ -34,7 +34,7 @@ export {
 } from "./importing/monster.mjs";
 export {
   abilitySurfaceIndex, tokenizeProfs, nameForms, parseEquipment, liftBookSpells, liftCompanions, classGainsFor,
-  proseGainSchedule, proseHitDiceLevels, buildXp, proseDamageLadder, gridLadders, laddersForEntry, laddersFromSpec,
+  proseGainSchedule, buildXp, gridLadders, laddersForEntry, laddersFromSpec,
   bindClass, classRepertoireFor, classInvocationsFor, keyedTitleIndex, readTraining, parseCombatTraining, parseTrainingProse, readTrainingCells, buildPaths,
   parseTongues, parseBonusLanguages, syncHeldRaceTongues, importClasses, importTemplatePackages, cookbookUpdateClasses,
 } from "./importing/classes.mjs";

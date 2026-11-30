@@ -10,6 +10,8 @@ import { BUILDER_DOC_ID, baseXpCost, xpSchedule } from "../../classes/builder-lo
 import { entryText } from "../prose.mjs";
 import { REPAIR, repairWrite, countRepair } from "../refresh.mjs";
 import { printedNameOf, printKey } from "../printed-name.mjs";
+import { ATTRIBUTE_TOKENS } from "../text-spans.mjs";
+import { catClassRecipe } from "../transforms/cat-classes.mjs";
 import { executeEntry } from "../executor.mjs";
 import { getDoc, hasDoc } from "../../lib/tables.mjs";
 import { slug } from "../../lib/vocab.mjs";
@@ -30,9 +32,6 @@ import { byCategory } from "./abilities.mjs";
 /* -------------------------------------------- */
 /*  Classes (kind.class → acks-extras.class)    */
 /* -------------------------------------------- */
-
-// The ACKS II print vocabulary spells the system's `wis` key WIL; other sources print WIS.
-const ATTR_KEY = { STR: "str", INT: "int", WIL: "wis", WIS: "wis", DEX: "dex", CON: "con", CHA: "cha" };
 
 /** "Key Attribute:.............STR" → "STR" (label and dot leaders off). */
 const stripBullet = (s) => String(s ?? "").replace(/^[^:]*:/, "").replace(/^[.\s]+/, "").trim();
@@ -707,36 +706,12 @@ export function proseGainSchedule(body) {
 }
 
 /**
- * Level rows for a class whose page states its hit dice in a sentence
- * instead of a text table: one die per level up to a cap, then a flat
- * number of hit points per level past it (RR ch. 3's shape). The register's
- * pattern captures, in order, the die size, the cap and the flat step; every
- * number is the reader's. Experience and title are left unread — `xp` null,
- * `title` empty — for the Judge to fill.
- * @returns {Array<{level:number, xp:null, title:string, hd:string}>} empty
- *   when the pattern is absent or does not match
- */
-export function proseHitDiceLevels(body, spec, maximumLevel) {
-  if (!spec?.pattern || !Number.isInteger(maximumLevel) || maximumLevel < 1) return [];
-  const m = new RegExp(spec.pattern, "i").exec(String(body ?? "")) ?? [];
-  const [die, cap, per] = [m[1], m[2], m[3]].map((n) => parseInt(n, 10));
-  if (![die, cap, per].every(Number.isInteger)) return [];
-  const rows = [];
-  for (let level = 1; level <= maximumLevel; level++) {
-    const hd = level <= cap ? `${level}d${die}` : `${cap}d${die}+${(level - cap) * per}`;
-    rows.push({ level, xp: null, title: "", hd });
-  }
-  return rows;
-}
-
-/**
  * The experience thresholds of a class built by the JJ class-creation
  * procedure, priced against the world's builder tables: the register's
- * allocation, the racial value's cost read from the race's own page by the
- * register's pattern, and the saves chassis's flat increment past the imported
- * level the doubling stops at.
+ * allocation, the racial value's cost, and the saves chassis's flat increment
+ * past the imported level the doubling stops at.
  * @param {object} build - the register's `build` block (allocation + race)
- * @param {string} raceText - the race page's raw text
+ * @param {number|null} raceCost - the racial value's cost the race's page prints, as the entry's span reads it
  * @param {object|null} tables - the assembled `acks.classBuilder` tables
  * @param {number} maximumLevel
  * @param {string} chassis - the class's saves chassis
@@ -744,15 +719,9 @@ export function proseHitDiceLevels(body, spec, maximumLevel) {
  *   tables, the race cost or a priced row is missing — a partial price is
  *   never written
  */
-export function buildXp(build, raceText, tables, maximumLevel, chassis) {
-  if (!build || !tables?.budget || !Number.isInteger(maximumLevel)) return null;
+export function buildXp(build, raceCost, tables, maximumLevel, chassis) {
+  if (!build || !tables?.budget || !Number.isInteger(maximumLevel) || !Number.isInteger(raceCost)) return null;
   const raceValue = build.race?.value ?? 0;
-  let raceCost = 0;
-  if (build.race?.pattern) {
-    const m = new RegExp(build.race.pattern, "i").exec(String(raceText ?? ""));
-    raceCost = m ? parseInt(m[1].replace(/,/g, ""), 10) : NaN;
-    if (!Number.isInteger(raceCost)) return null;
-  }
   const state = {
     hdValue: build.hdValue ?? 0,
     fighting: { value: build.fighting?.value ?? 0, sub: build.fighting?.sub ?? "" },
@@ -785,29 +754,6 @@ const buildProvenance = (build, priced) => ({
   raceCost: priced.raceCost,
   tradeoffs: (build.tradeoffs ?? []).length,
 });
-
-/**
- * A damage-bonus ladder stated as a sentence: a first bonus at a starting
- * level, then a step added at each level of a list. The register's pattern
- * captures, in order, the first bonus, its level, the step and the list of
- * levels; its key's prefix says who the bonus applies to (`apply.mjs`
- * `damageBonusLadder`).
- * @returns {{key:string, label:string, values:Array<{atLevel:number, value:number, text:string}>}|null}
- */
-export function proseDamageLadder(body, spec) {
-  if (!spec?.pattern || !spec.key) return null;
-  const m = new RegExp(spec.pattern, "i").exec(String(body ?? "")) ?? [];
-  const [first, start, step] = [m[1], m[2], m[3]].map((n) => parseInt(n, 10));
-  if (![first, start, step].every(Number.isInteger)) return null;
-  const at = [...String(m[4] ?? "").matchAll(/\d+/g)].map((m) => parseInt(m[0], 10)).filter((n) => n > start);
-  const values = [{ atLevel: start, value: first }];
-  for (const level of [...new Set(at)].sort((a, b) => a - b)) values.push({ atLevel: level, value: values.at(-1).value + step });
-  return {
-    key: spec.key,
-    label: spec.key.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase()),
-    values: values.map((r) => ({ ...r, text: `+${r.value}` })),
-  };
-}
 
 /**
  * Every dash a page may print in an empty cell. A dash says the character
@@ -966,12 +912,17 @@ export function abilityAwards(ladder, surfaces) {
  * `opts.gear` is the grid-materialized half of the equipment menu (see
  * `equipmentMenu`); omitted, a template's cell can name no weapon and no
  * armour, so the caller supplies it.
+ *
+ * `opts.recipe` is a stage 2 transform's facts for a class whose progression is
+ * a stored table set (`catClassRecipe`): its levels, ladders, slot rows,
+ * requirements, key attributes, cleave rule, proficiency gains and skills are
+ * taken as given, and the class's own sentences are read for none of them.
  */
 export function bindClass(
   entry,
   node,
   id,
-  { gains = null, commonName = null, gear = [], spellTitles = null, printedRepertoire = null, builderTables = null } = {},
+  { gains = null, commonName = null, gear = [], spellTitles = null, printedRepertoire = null, recipe = null } = {},
 ) {
   const cite = entry.cite ?? "";
   const f = node?.fields ?? {};
@@ -1007,6 +958,10 @@ export function bindClass(
       if (any[p]) (slotRowsBy[p] ??= []).push({ atLevel: level, ...perPrefix[p] });
     }
   };
+  if (recipe) {
+    levels.push(...recipe.levels);
+    for (const { key, values } of recipe.ladders) ladderMap.set(key, values);
+  }
   for (const row of f.progression?.rows ?? []) {
     const level = intFrom(row.label);
     if (level == null) continue;
@@ -1030,7 +985,7 @@ export function bindClass(
   // A class whose spell slots are printed in a table of their own reads them
   // from its rows, read as the progression's slot columns are, at the levels
   // the class has.
-  for (const row of f.slots?.rows ?? []) {
+  for (const row of recipe ? recipe.slotRows : (f.slots?.rows ?? [])) {
     const level = intFrom(row.label);
     if (level != null && levels.some((r) => r.level === level)) pushSlots(level, row.cells);
   }
@@ -1046,31 +1001,14 @@ export function bindClass(
       ladderMap.set(key, rungs);
     }
   }
-  // A class with no progression grid to read states its hit dice and damage
-  // bonus in sentences; the rows and the ladder come from those instead.
-  if (!levels.length && entry.proseLevels?.hitDice) {
-    levels.push(...proseHitDiceLevels(body, entry.proseLevels.hitDice, f.maximumLevel));
-  }
   levels.sort((a, b) => a.level - b.level);
-  // A class whose experience the book prints only in a picture is priced by
-  // the procedure it was built with; a level the grid did read keeps its own.
-  const raceText = Object.entries(f)
-    .filter(([k, v]) => /^race\d+c\d+$/.test(k) && typeof v === "string")
-    .map(([, v]) => v)
-    .join(" ");
-  const priced = levels.some((r) => r.xp == null)
-    ? buildXp(entry.build, raceText, builderTables, Math.max(...levels.map((r) => r.level)), entry.meta?.chassis?.saves ?? "")
-    : null;
-  if (priced) for (const row of levels) row.xp ??= priced.xp[row.level - 1] ?? null;
+  // What priced a recipe's experience column, for the provenance flag.
+  const priced = recipe?.priced ?? null;
   const ladders = [...ladderMap.entries()].map(([key, values]) => ({
     key,
     label: key.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase()),
     values,
   }));
-  if (!ladders.some((l) => /damagebonus$/i.test(l.key))) {
-    const damage = proseDamageLadder(body, entry.damageBonus);
-    if (damage) ladders.push(damage);
-  }
 
   // A grid keyed on a name rather than a level — see `gridLadders`.
   ladders.push(...gridLadders(f.rebuking, "rebuke"));
@@ -1127,15 +1065,17 @@ export function bindClass(
 
   // RR joins key attributes with "and"; other books list them with commas —
   // split on either. The conjunction can arrive welded to the code after it.
-  const keyAttributes = stripBullet(f.keyAttribute)
-    .split(/\s*,\s*(?:and\s*)?|\s+and\s*(?=[A-Za-z]{3}(?![A-Za-z]))/i)
-    .map((a) => ATTR_KEY[a.trim().toUpperCase()])
-    .filter(Boolean);
+  const keyAttributes = recipe
+    ? recipe.keyAttributes
+    : stripBullet(f.keyAttribute)
+        .split(/\s*,\s*(?:and\s*)?|\s+and\s*(?=[A-Za-z]{3}(?![A-Za-z]))/i)
+        .map((a) => ATTRIBUTE_TOKENS.get(printKey(a)))
+        .filter(Boolean);
   const reqText = stripBullet(f.requirements);
-  const requirements = [];
-  if (!/^none\b/i.test(reqText)) {
+  const requirements = recipe ? recipe.requirements : [];
+  if (!recipe && !/^none\b/i.test(reqText)) {
     for (const m of reqText.matchAll(/\b([A-Za-z]{3})\s*(\d+)/g)) {
-      const attr = ATTR_KEY[m[1].toUpperCase()];
+      const attr = ATTRIBUTE_TOKENS.get(printKey(m[1]));
       if (attr) requirements.push({ attr, min: parseInt(m[2], 10) });
     }
   }
@@ -1206,7 +1146,7 @@ export function bindClass(
 
   // Grid row when the RR grid knows the class; otherwise the schedule parsed
   // from the spread's own Proficiency Progression prose.
-  const gainCells = gains ?? proseGainSchedule(body);
+  const gainCells = recipe ? recipe.gains : (gains ?? proseGainSchedule(body));
   if (gainCells) {
     for (const [key, cell] of Object.entries(gainCells)) {
       const atLevel = parseInt(key.slice(1), 10);
@@ -1235,10 +1175,11 @@ export function bindClass(
   // class is human — one open homeland pick beside the common tongue.
   // Bookless (no body), both stay empty.
   // See docs/importer/DECISIONS.md, "2026-08-16 — who speaks which: read off the spread, defaulted off the chapter".
-  const tongues = body ? parseTongues(body) : null;
+  // A recipe's class is read for neither: it starts as the human default.
+  const tongues = body && !recipe ? parseTongues(body) : null;
   // Bonus-language picks the reader fills from their own campaign ride on top
   // of whichever list the class starts from.
-  const bonus = body ? parseBonusLanguages(body) : 0;
+  const bonus = body && !recipe ? parseBonusLanguages(body) : 0;
   const languages = tongues
     ? { granted: tongues.granted, count: bonus }
     : { granted: body && commonName ? [commonName] : [], count: (body ? 1 : 0) + bonus };
@@ -1248,8 +1189,8 @@ export function bindClass(
   // of the same race whose page reads cleanly (see `inheritRaceTongues`).
   const raceKey = entry.meta?.race ?? (tongues ? tongues.race.toLowerCase() : null);
 
-  let cleaves = {};
-  if (entry.cleaves?.pattern && body) {
+  let cleaves = recipe ? recipe.cleaves : {};
+  if (!recipe && entry.cleaves?.pattern && body) {
     const m = new RegExp(entry.cleaves.pattern, "i").exec(body);
     // Extraction joins can drop inter-run spaces, so the phrase folds first.
     const phrase = (m?.[1] ?? "").toLowerCase().replace(/\s+/g, "");
@@ -1337,7 +1278,7 @@ export function bindClass(
       inventory: {
         classProfs,
         powers: awards.filter((a) => a.ref.startsWith("def.power.")).map((a) => a.ref),
-        skills: (entry.skills ?? []).map((s) => ({ ref: s.ref, ladderKey: s.ladderKey ?? "" })),
+        skills: recipe ? recipe.skills : (entry.skills ?? []).map((s) => ({ ref: s.ref, ladderKey: s.ladderKey ?? "" })),
       },
       unresolvedProfs,
       awards,
@@ -2071,6 +2012,46 @@ export async function syncHeldRaceTongues() {
 }
 
 /**
+ * Load what every class build shares for one run and return the build step both
+ * the import and the repair take: `(id, entry, node)` resolves to `{built}`, or
+ * to `{reason}` where a class whose progression is a set of stored tables
+ * (`entry.classTables`) has a table that did not read (`readForImport`'s
+ * reasons). Nothing is built from a partial read: the caller passes the class
+ * over. A class with no tables is `bindClass` as it always was.
+ */
+async function classBuilder() {
+  const gainsNode = await executeProfGains();
+  const commonName = await executeCommonTongue();
+  const gear = await materializedGearMenu();
+  const repertoires = await executeRepertoires();
+  const invocations = await executeInvocationLists();
+  const spellTitles = spellTitleIndex();
+  const helpers = { buildXp, intFrom, capFirst };
+  return async (id, entry, node) => {
+    let recipe = null;
+    if (entry.classTables && node) {
+      const tables = {};
+      for (const [role, tableId] of Object.entries(entry.classTables)) {
+        const read = await readForImport(tableId);
+        if (!read.node) return { reason: read.reason };
+        tables[role] = read.node;
+      }
+      recipe = catClassRecipe({ entry, node, tables, helpers, builderTables: worldBuilderTables(), id });
+      if (!recipe) return { reason: "no-match" };
+    }
+    const built = bindClass(entry, node, id, {
+      gains: classGainsFor(gainsNode, entry.name),
+      commonName,
+      gear,
+      spellTitles,
+      printedRepertoire: [...classRepertoireFor(repertoires, entry.name), ...classInvocationsFor(invocations, entry.name)],
+      recipe,
+    });
+    return { built };
+  };
+}
+
+/**
  * GM: import every class the cookbook holds that this world does not.
  *
  * `only`, a Set of cookbook ids, narrows the pass to those entries: the entry
@@ -2088,12 +2069,7 @@ export async function importClasses({ only = null } = {}) {
   const made = [];
   let skipped = 0;
   const passed = passedOver();
-  const gainsNode = await executeProfGains();
-  const commonName = await executeCommonTongue();
-  const gear = await materializedGearMenu();
-  const repertoires = await executeRepertoires();
-  const invocations = await executeInvocationLists();
-  const spellTitles = spellTitleIndex();
+  const build = await classBuilder();
   for (const [id, entry] of classEntries()) {
     if (only && !only.has(id)) continue;
     if (await importedItem(id)) {
@@ -2103,15 +2079,9 @@ export async function importClasses({ only = null } = {}) {
     const doc = await claimImport(id, async () => {
       const { node, reason } = await readForImport(id);
       if (!node) return passed.count(reason);
+      const { built, reason: unread } = await build(id, entry, node);
+      if (!built) return passed.count(unread);
       const folder = (await ensureItemFolder(id))?.id ?? null;
-      const built = bindClass(entry, node, id, {
-        gains: classGainsFor(gainsNode, entry.name),
-        commonName,
-        gear,
-        spellTitles,
-        printedRepertoire: [...classRepertoireFor(repertoires, entry.name), ...classInvocationsFor(invocations, entry.name)],
-        builderTables: worldBuilderTables(),
-      });
       return createDoc(Item, { ...built, folder });
     });
     if (doc) made.push(doc);
@@ -2228,12 +2198,7 @@ export async function cookbookUpdateClasses({ only = null, confirm = true, repai
   // race's tongues gives back a slot each run, so a class passed over stays out.
   const written = [];
   let unread = closed;
-  const gainsNode = await executeProfGains();
-  const commonName = await executeCommonTongue();
-  const gear = await materializedGearMenu();
-  const repertoires = await executeRepertoires();
-  const invocations = await executeInvocationLists();
-  const spellTitles = spellTitleIndex();
+  const build = await classBuilder();
   for (const item of readable) {
     const id = item.flags[MODULE_ID].cookbook.id;
     const entry = byId.get(id);
@@ -2245,14 +2210,12 @@ export async function cookbookUpdateClasses({ only = null, confirm = true, repai
       countRepair(repair, "no-match");
       continue;
     }
-    const doc = bindClass(entry, node, id, {
-      gains: classGainsFor(gainsNode, entry.name),
-      commonName,
-      gear,
-      spellTitles,
-      printedRepertoire: [...classRepertoireFor(repertoires, entry.name), ...classInvocationsFor(invocations, entry.name)],
-      builderTables: worldBuilderTables(),
-    });
+    const { built: doc, reason } = await build(id, entry, node);
+    if (!doc) {
+      unread++;
+      countRepair(repair, reason);
+      continue;
+    }
     const plan = await repairWrite(item, doc, REPAIR.class, repair);
     countRepair(repair, plan);
     if (!plan.refused) written.push(plan.recreated ?? item);

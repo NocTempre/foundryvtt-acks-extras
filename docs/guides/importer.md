@@ -358,18 +358,17 @@ that shelf. The rest of the book (its monsters, people, items, journals and
 Adventure) stays on the Judge's shelves. Nothing from it merges into an
 ACKS II compendium.
 
-A community class whose book states its levels in sentences arrives with a
-row per level and its hit dice, its damage bonus, its cleaves and its
-proficiency picks, read from those sentences. Its attack throws and saving
-throws are those of the core class the book says it advances like, so import
-the core classes from your own rulebook first. Where the book says a class
-was built with the Judges Journal's class-creation procedure, its experience
-is priced that way from the class-builder tables your Judges Journal import
-holds; hover an experience cell to see the build. Where the importer cannot
-read a level's experience or title and nothing prices them, the class sheet
-says so above its tabs and names the page: type each level's
-experience and title on the **Progression** tab from your copy. You type
-them once; a repair keeps them.
+The OSR Catgirl's three classes print their level tables as pictures. They
+arrive with a row per level, and their titles, hit dice, damage-bonus, skill and
+caster-level ladders and spell slots are read cell by cell from those pictures
+in your own copy. Their attack throws and saving throws are those of the core
+class the book says they advance like, so import the core classes from your own
+rulebook first. Where the book says a class was built with the Judges Journal's
+class-creation procedure, its experience is priced that way from the
+class-builder tables your Judges Journal import holds; hover an experience cell
+to see the build. Where nothing prices a level, the class sheet says so above
+its tabs and names the page: type each level's experience on the
+**Progression** tab from your copy. You type it once; a repair keeps it.
 
 A community class whose sheet shows *no progression rows yet* is filled in by
 a repair of its book: **Manage Imports → Rebuild** tab → the book → **Go**.

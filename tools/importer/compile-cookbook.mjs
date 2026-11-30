@@ -5524,10 +5524,6 @@ async function compileClass(doc, entry, kindRow) {
     },
     ...(spec.awards?.length ? { awards: spec.awards } : {}),
     ...(spec.cleaves ? { cleaves: spec.cleaves } : {}),
-    // A class that states its hit dice and damage bonus in sentences rather
-    // than a text table: patterns the binder reads the reader's body with.
-    ...(spec.proseLevels ? { proseLevels: spec.proseLevels } : {}),
-    ...(spec.damageBonus ? { damageBonus: spec.damageBonus } : {}),
     // The progression column whose cells name what a level grants: the binder
     // reads each as awards (`abilityAwards`).
     ...(spec.abilitiesLadder ? { abilitiesLadder: spec.abilitiesLadder } : {}),

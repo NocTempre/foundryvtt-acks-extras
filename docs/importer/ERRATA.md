@@ -9,8 +9,9 @@ A place the importer corrects carries a note naming the entry, with a link that
 opens the printed page.
 
 Each heading is the id the importer's register declares (`meta.errata` on a
-grid, `meta.gridClassErratum` or `meta.familiesErratum` on a record). The
-register lint refuses an id this file does not define.
+grid, `meta.gridClassErratum` or `meta.familiesErratum` on a record), or the
+id a DECISIONS entry names where no row can declare it. The register lint
+refuses a declared id this file does not define.
 
 ## ax3-p223-offset
 
@@ -59,3 +60,21 @@ register lint refuses an id this file does not define.
   The place carries a note naming this entry.
 - **Ruling:** `docs/markets/DECISIONS.md`, 2026-10-28, "AX3's demand grid is
   corrected as printing errata".
+
+## cat-class-experience
+
+- **Where:** the OSR Catgirl, the three classes' level tables (`cat.classTable13`,
+  `cat.classTable17`, `cat.classTable20`, on PDF pages 13, 17 and 20) and the
+  Oathkeeper's table, row 12.
+- **The error:** the experience column disagrees with the class-creation
+  procedure the book's own design pages name. Of the 30 priced rows, 9 differ:
+  levels 8 to 11 of the first table, level 7 of the second and levels 7 to 10
+  of the third. In the first table one save cell of row 12 also departs from
+  the chassis' band.
+- **What the importer does:** prices levels 1 to the maximum from the class's
+  build (the builder tables of your own Judge's Journal), keeps the picture's
+  figure on each row past the maximum, and lends saves and attack from the
+  chassis class. A world with no builder tables shows the experience blank on
+  levels 1 to the maximum. Every other cell is the picture's.
+- **Ruling:** `docs/importer/DECISIONS.md`, 2026-11-30, "The Catgirl classes'
+  picture tables are read cell by cell".

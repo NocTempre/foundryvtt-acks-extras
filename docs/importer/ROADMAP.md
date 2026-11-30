@@ -799,19 +799,6 @@ Left, each waiting on a kind or a reader rather than on authoring:
   the executor has no locator for its die. The daily powers, the searching
   concealment and the consumables stay prose until magic's use flow, charges and
   timed effects exist.
-- **The classes' picture tables.** All three spreads print their level table
-  as a picture (p13, p17, p20), and one its spell-slot table too; the rows,
-  hit dice, damage ladder, cleave and gains come from the sentences and the
-  experience from each class's build (DECISIONS 2026-10-30), but titles, the
-  thief-skill and backstab columns and the slots are only in the pictures, so
-  the Judge types them. Reading them is half built: the executor's `art` op already reads a
-  page's placed pictures (`pageArtInfo`/`getArt`) and the scene binding cuts
-  a region of a page into a picture. The missing half is recognizing the
-  cells — a character-recognition library (its wasm and language data,
-  shipped or fetched, and its licence) — which is the owner's call. Against
-  it: a misread cell imports a wrong figure silently, where a typed one is
-  at least the Judge's; any build would need the rows checked against the
-  picture before they are written.
 - **The classes' powers.** Each spread's class abilities stay in its
   description; a `def.power` row per ability, awarded at its level, is a
   content row each.

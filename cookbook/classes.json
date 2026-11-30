@@ -7585,18 +7585,6 @@
           "attack": "fighter"
         }
       },
-      "cleaves": {
-        "pattern": "cleave\\s*once\\s*per\\s*round\\s*per\\s*(level|class\\s*level|two\\s*class\\s*levels)"
-      },
-      "proseLevels": {
-        "hitDice": {
-          "pattern": "Hit\\s*Dice:\\s*1\\s*d\\s*(\\d+)\\s*until\\s*(\\d+)\\s*[a-z]{2}\\s*level,?\\s*then\\s*\\+\\s*(\\d+)\\s*hp\\s*per\\s*level"
-        }
-      },
-      "damageBonus": {
-        "key": "meleeDamageBonus",
-        "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*damage[^.]{0,40}?at\\s*(\\d+)\\s*[a-z]{2}\\s*level,?[^.]{0,20}?additional\\s*\\+\\s*(\\d+)\\s*at\\s*((?:\\d+\\s*[a-z]{2}[,\\s]*(?:and)?\\s*)+)levels"
-      },
       "build": {
         "hdValue": 0,
         "fighting": {
@@ -7617,8 +7605,7 @@
           "pages": [
             8,
             9
-          ],
-          "pattern": "Catgirl\\s*2:[\\s\\S]{0,300}?Cost:\\s*([\\d,]+)\\s*XP"
+          ]
         },
         "tradeoffs": [
           "weapons.unrestrictedBroad",
@@ -8613,18 +8600,6 @@
           "attack": "fighter"
         }
       },
-      "cleaves": {
-        "pattern": "cleave\\s*once\\s*per\\s*round\\s*per\\s*(level|class\\s*level|two\\s*class\\s*levels)"
-      },
-      "proseLevels": {
-        "hitDice": {
-          "pattern": "Hit\\s*Dice:\\s*1\\s*d\\s*(\\d+)\\s*until\\s*(\\d+)\\s*[a-z]{2}\\s*level,?\\s*then\\s*\\+\\s*(\\d+)\\s*hp\\s*per\\s*level"
-        }
-      },
-      "damageBonus": {
-        "key": "damageBonus",
-        "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*damage[^.]{0,40}?at\\s*(\\d+)\\s*[a-z]{2}\\s*level,?[^.]{0,20}?additional\\s*\\+\\s*(\\d+)\\s*at\\s*((?:\\d+\\s*[a-z]{2}[,\\s]*(?:and)?\\s*)+)levels"
-      },
       "build": {
         "hdValue": 1,
         "fighting": {
@@ -8638,8 +8613,7 @@
           "pages": [
             8,
             9
-          ],
-          "pattern": "Catgirl\\s*4:[\\s\\S]{0,300}?Cost:\\s*([\\d,]+)\\s*XP"
+          ]
         },
         "tradeoffs": []
       },
@@ -9276,18 +9250,6 @@
           "attack": "fighter"
         }
       },
-      "cleaves": {
-        "pattern": "cleave\\s*once\\s*per\\s*round\\s*per\\s*(level|class\\s*level|two\\s*class\\s*levels)"
-      },
-      "proseLevels": {
-        "hitDice": {
-          "pattern": "Hit\\s*Dice:\\s*1\\s*d\\s*(\\d+)\\s*until\\s*(\\d+)\\s*[a-z]{2}\\s*level,?\\s*then\\s*\\+\\s*(\\d+)\\s*hp\\s*per\\s*level"
-        }
-      },
-      "damageBonus": {
-        "key": "damageBonus",
-        "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*damage[^.]{0,40}?at\\s*(\\d+)\\s*[a-z]{2}\\s*level,?[^.]{0,20}?additional\\s*\\+\\s*(\\d+)\\s*at\\s*((?:\\d+\\s*[a-z]{2}[,\\s]*(?:and)?\\s*)+)levels"
-      },
       "build": {
         "hdValue": 1,
         "fighting": {
@@ -9301,8 +9263,7 @@
           "pages": [
             8,
             9
-          ],
-          "pattern": "Catgirl\\s*3:[\\s\\S]{0,300}?Cost:\\s*([\\d,]+)\\s*XP"
+          ]
         },
         "tradeoffs": [
           "weapons.unrestrictedBroad",
