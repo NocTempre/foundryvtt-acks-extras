@@ -448,7 +448,7 @@
   "ACKS-CLASSES.builder.issues.missingMagicFraction": "Magic type \"{type}\" prints no spell fraction at this value.",
   "ACKS-CLASSES.builder.issues.missingProgenitorGrid": "No world class carries the progenitor casting grid for \"{type}\" ({progenitor}).",
   "ACKS-CLASSES.builder.issues.missingShareGrid": "Magic type \"{type}\" has no spell grid at value {of} to read value {value} from.",
-  "ACKS-CLASSES.builder.issues.pointsOff":"Build points spent ({spent}) differ from the budget ({base}).",
+  "ACKS-CLASSES.builder.issues.pointsOff": "Build points spent ({spent}) differ from the budget ({base}).",
   "ACKS-CLASSES.builder.issues.skillCountOff": "{chosen} thief skill(s) chosen; the thievery value allows {expected}.",
   "ACKS-CLASSES.race.sheetName": "ACKS Race",
   "ACKS-CLASSES.race.name": "Race name",
