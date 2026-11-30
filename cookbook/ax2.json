@@ -6285,7 +6285,8 @@
             "joinSpace": [
               1
             ]
-          }
+          },
+          "caps": true
         },
         "description": {
           "op": "text",
