@@ -35,7 +35,7 @@ import { ROW_LISTS, alignRowsById, hexCountOf, keepCandidates, keepPaintedRow, r
 import { DOMAIN_FLAG, territoryOf } from "../domain-map.mjs";
 import { buildDomainFrame, shownFigure } from "../domain-frame.mjs";
 import {
-  allDomains, familiesOf, foundSettlement, hold, isDomain, ledgerFor, promoteVassal, seenVassalsOf, setLiege, wouldCycle,
+  allDomains, familiesOf, foundSettlement, hold, isDomain, ledgerFor, promoteVassal, seenVassalsOf, setLiege, shelfRealmReady, wouldCycle,
 } from "../domains.mjs";
 import { keepUnrenderedFields, rowListUpdate } from "../../lib/sheet-rows.mjs";
 import { isLocation, isMarkerActor } from "../../lib/place.mjs";
@@ -184,6 +184,8 @@ export class DomainSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
     const actor = this.actor;
+    // A shelf domain reads its vassals and held places as documents, not index rows.
+    await shelfRealmReady(actor);
     const sys = actor.system;
     const isGM = game.user.isGM;
     context.actor = actor;

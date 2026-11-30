@@ -9,12 +9,13 @@
  * writes, and the right to create actors where it makes one. The pure half is
  * `domain-logic.mjs`.
  */
-import { DOMAIN_TYPE, LANG_PREFIX } from "./constants.mjs";
+import { DOMAIN_TYPE, LANG_PREFIX, MODULE_ID } from "./constants.mjs";
 import {
   domainHolding, domainRecord, figure, holdConflict, ledgerOf, normalizeHolding, peasantFamiliesOf, promoteVassalRow,
   rowsOf, urbanFamiliesOf, wouldCycleDomain,
 } from "./domain-logic.mjs";
 import { ancestorUuids, indexPlaces } from "../lib/place-logic.mjs";
+import { loadIds, packDocsWhere } from "../lib/library.mjs";
 import { allPlaces, placePackOf } from "../lib/place.mjs";
 import { docOf } from "../lib/util.mjs";
 import { LOCATION_TYPE } from "../location/constants.mjs";
@@ -75,10 +76,44 @@ export function domainsRuledBy(actorOrUuid) {
   return uuid ? allDomains().filter((d) => d.system.rulerUuid === uuid) : [];
 }
 
-/** The vassal domains that name this one as their liege. */
+/** The domains the compendium holds that this compendium domain's own pack has loaded; none for a world domain. */
+const shelfDomainsOf = (domain) => (domain?.pack ? (domain.collection?.contents ?? []).filter(isDomain) : []);
+
+/**
+ * The vassal domains that name this one as their liege: the world's, and for a
+ * domain that lives in a compendium the ones its own pack holds (`shelfRealmReady`
+ * loads them). A realm is the world's otherwise, and `allDomains` stays so.
+ */
 export function vassalsOf(domainOrUuid) {
   const uuid = uuidOf(domainOrUuid);
-  return uuid ? allDomains().filter((d) => d.system.parentUuid === uuid) : [];
+  if (!uuid) return [];
+  const domain = typeof domainOrUuid === "string" ? docOf(domainOrUuid) : domainOrUuid;
+  return [...allDomains(), ...shelfDomainsOf(domain)].filter((d) => d.system.parentUuid === uuid);
+}
+
+/**
+ * Loads what a compendium domain's sheet reads synchronously: the pack's other
+ * domains, for its vassals, and the places it and they hold, for their families.
+ * A pack document answers `fromUuidSync` whole only once loaded; until then it
+ * is an index row with no `system`. Resolves at once for a world domain, and
+ * never rejects: what cannot be loaded reads as it did before.
+ * @param {Actor} domain
+ */
+export async function shelfRealmReady(domain) {
+  if (!domain?.pack || !domain.collection) return;
+  try {
+    await packDocsWhere([domain.collection], (row) => row.type === DOMAIN_TYPE);
+    const byPack = new Map();
+    for (const d of [domain, ...vassalsOf(domain)]) {
+      for (const { uuid } of rowsOf(d.system.holdings)) {
+        const { collection, id } = (uuid && foundry.utils.parseUuid(uuid)) || {};
+        if (id && typeof collection?.getIndex === "function") byPack.set(collection, [...(byPack.get(collection) ?? []), id]);
+      }
+    }
+    await Promise.all([...byPack].map(([pack, ids]) => loadIds(pack, ids).catch(() => [])));
+  } catch (err) {
+    console.warn(`${MODULE_ID} | domain shelf: the realm could not be loaded`, err);
+  }
 }
 
 /**

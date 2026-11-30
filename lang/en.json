@@ -10105,6 +10105,7 @@
   "ACKS-IMPORTER.ui.progressPictureText": "Reading picture text, PDF page {page}…",
   "ACKS-IMPORTER.ui.progressMarkets": "Importing market profiles…",
   "ACKS-IMPORTER.ui.progressDomains": "Importing domain records…",
+  "ACKS-IMPORTER.ui.domainsDone": "Domain records: {made} domain(s) created, {rewritten} written over, {already} already held, {parented} given their liege, {waiting} waiting for their place to be imported, {refused} skipped (page did not match the cookbook).",
   "ACKS-IMPORTER.monster.recipeAbility": "Printed modifiers",
   "ACKS-IMPORTER.markets.label": "Market {n}",
   "ACKS-IMPORTER.markets.unmapped": "Market profiles: {n} printed good(s) match no merchandise and were left out. Add the name to a merchandise item's Aliases, then import again: {list}",
