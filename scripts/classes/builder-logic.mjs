@@ -153,11 +153,12 @@ export function powerSummary(builder, tables) {
 /**
  * The racial rung a builder state stands on, with the race's magic stacking:
  * `{ rung, stacksWith, stackValue }`. An elf's racial points add to the
- * arcane value (JJ p. 301).
+ * arcane value (JJ p. 301). A racial value of 0 is a rung of its own and has a
+ * row; -1 or an absent value is no race and has none.
  */
 export function racialStacking(builder, race) {
-  const value = builder?.race?.value ?? 0;
-  const rung = value > 0 ? valueRow(race?.values, value) : null;
+  const value = builder?.race?.value ?? -1;
+  const rung = value >= 0 ? valueRow(race?.values, value) : null;
   const stacksWith = race?.stacksWith || "";
   return { rung, stacksWith, stackValue: stacksWith && rung ? value : 0 };
 }
@@ -199,7 +200,7 @@ export function baseXpCost(builder, tables, race, issues = []) {
     if (stacking.stacksWith === m.type && isNum(race?.stackXpDiscount)) total -= race.stackXpDiscount;
   }
 
-  if ((builder?.race?.value ?? 0) > 0) {
+  if ((builder?.race?.value ?? -1) >= 0) {
     if (stacking.rung) add(stacking.rung.xpCost, "missingRaceRow");
     else issues.push({ key: "missingRaceRow", value: builder.race.value });
   }
@@ -517,9 +518,10 @@ export function derivePlan({
   // sentence of the book and is named by the same issue.
   const flatAfter = isNum(budget.xpFlatAfter) ? budget.xpFlatAfter : null;
   if (increment == null || flatAfter == null) issues.push({ key: "missingPostEight", chassis });
-  // A race may increase the flat climb (by chassis or flat) —
-  // only when the class actually spends a racial value.
-  if (racialValue > 0) {
+  // A race may increase the flat climb (by chassis or flat),
+  // for every class of the race, one that spends no racial value included
+  // (JJ pp. 299-302).
+  if (racial) {
     for (const extra of race?.postEight ?? []) {
       const applies =
         !extra.chassis ||
@@ -533,8 +535,8 @@ export function derivePlan({
   // rate keys on the SAVES chassis — paired differently from the post-8 XP
   // increment above (crusader+mage and fighter+thief, not crusader+thief /
   // fighter / mage), which is why the two read different keys of the budget.
-  // A race may add to it, on the same "only when the class spends a racial
-  // value" gate as its four siblings. A rate the world has not imported is an
+  // A race may add to it, on the same gate as its siblings: the class is of
+  // the race. A rate the world has not imported is an
   // issue code (no line is shown for it) and a flat-less cell, never an
   // invented number; a last die level it has not imported is an issue code and
   // no hit-dice cell at all, since without it no level's dice count is known.
@@ -544,7 +546,7 @@ export function derivePlan({
   let hpPerLevel = isNum(hpRates[HP_GROUP[chassis]]) ? hpRates[HP_GROUP[chassis]] : null;
   if (lastDie == null) issues.push({ key: "missingLastDieLevel" });
   if (maxLevel != null && hpPerLevel == null && (lastDie == null || maxLevel > lastDie)) issues.push({ key: "missingHpPastLastDie", chassis });
-  if (hpPerLevel != null && racialValue > 0 && isNum(race?.hpPastLastDie)) hpPerLevel += race.hpPastLastDie;
+  if (hpPerLevel != null && racial && isNum(race?.hpPastLastDie)) hpPerLevel += race.hpPastLastDie;
 
   // Rows run to the cap, so a class with none gets none: no number of rows is
   // known, and a short table written as if it were whole would read as one.
@@ -639,7 +641,7 @@ export function derivePlan({
   if (ladders.length) update.ladders = ladders;
 
   // --- racial traits: every power the ladder grants up to the chosen value ---
-  if (racialValue > 0 && race?.values) {
+  if (racial && race?.values) {
     const powers = [];
     for (const row of race.values) {
       if ((row.value ?? 0) > racialValue) continue;
@@ -649,7 +651,7 @@ export function derivePlan({
   }
 
   // --- attribute floors the race imposes ---
-  if (racialValue > 0 && race?.minimumAttributes?.length) {
+  if (racial && race?.minimumAttributes?.length) {
     update.requirements = race.minimumAttributes.map((r) => ({ attr: r.attr, min: r.min }));
   }
 
