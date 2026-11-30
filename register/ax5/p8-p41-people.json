@@ -169,5 +169,25 @@
     "assists": {
       "anchorAtStatline": true
     }
+   },
+  {
+    "id": "ax5.npc10",
+    "kind": "kind.npc",
+    "book": "ax5",
+    "name": "NPC 10",
+    "anchor": {
+      "hash": "10rgjfp",
+      "as": "label",
+      "y": 293.3
+    },
+    "pages": [
+      9
+    ],
+    "meta": {
+      "actor": "character"
+    },
+    "assists": {
+      "anchorAtStatline": true
+    }
   }
 ]

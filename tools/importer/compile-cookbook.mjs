@@ -3051,7 +3051,8 @@ async function compileLocation(doc, entry, kindRow, bookCtx) {
  * where the printer split the label, a stretch of one line's runs up to a
  * colon. A split label's runs are dropped by ordinal (`drop`), and the
  * colon's run loses its leading characters by count where the clause follows
- * in it (`strip`).
+ * in it (`strip`). Where more than one run answers, the first does, or with an
+ * `anchor.y` the one whose line is nearest that height.
  *
  * @returns {{labelRun: object, merged: boolean, labelLength: number, label: string|null,
  *   drop?: Set<object>, strip?: Map<object, number>}}
@@ -3064,32 +3065,44 @@ function axLabelRun(spd, entry, assists, statPage) {
     const body = spd.items.filter((it) => it.y > axTop(spd));
     // A label closes with its colon, which the key cannot see: without asking
     // for it, the same name set as a run of its own in the prose would answer.
-    const whole = body.find((it) => /:\s*$/.test(it.str) && printKey(it.str) === want);
-    if (whole) return { labelRun: whole, merged: false, labelLength: 0, label: null };
-    for (const it of body) {
-      for (let i = it.str.indexOf(":"); i >= 0; i = it.str.indexOf(":", i + 1)) {
-        if (printKey(it.str.slice(0, i)) === want) return { labelRun: it, merged: true, labelLength: i + 1, label: null };
+    // The runs that answer, in the order of the three shapes. A row with no
+    // `anchor.y` takes the first. A page that prints the same letters twice (an
+    // intro's run-in label above the block's own) gives the block's line
+    // height in `anchor.y`, and the answer nearest it wins.
+    const answers = function* () {
+      for (const it of body) {
+        if (/:\s*$/.test(it.str) && printKey(it.str) === want) yield { labelRun: it, merged: false, labelLength: 0, label: null };
       }
-    }
-    // A line spans both columns, so a split label may open anywhere in it: the
-    // runs from `s` up to the colon in run `r` are tried for every pair.
-    for (const ln of toLines(body)) {
-      const runs = [...ln.items].sort((p, q) => p.x - q.x);
-      for (let r = 1; r < runs.length; r++) {
-        const c = runs[r].str.indexOf(":");
-        if (c < 0) continue;
-        for (let s = r - 1; s >= 0; s--) {
-          const letters = runs.slice(s, r).map((it) => it.str).join("") + runs[r].str.slice(0, c);
-          if (printKey(letters) !== want) continue;
-          const tail = runs[r].str.slice(c + 1).trim() !== "";
-          return {
-            labelRun: runs[s], merged: false, labelLength: 0, label: null,
-            drop: new Set(runs.slice(s, tail ? r : r + 1)),
-            strip: tail ? new Map([[runs[r], c + 1]]) : null,
-          };
+      for (const it of body) {
+        for (let i = it.str.indexOf(":"); i >= 0; i = it.str.indexOf(":", i + 1)) {
+          if (printKey(it.str.slice(0, i)) === want) yield { labelRun: it, merged: true, labelLength: i + 1, label: null };
         }
       }
-    }
+      // A line spans both columns, so a split label may open anywhere in it: the
+      // runs from `s` up to the colon in run `r` are tried for every pair.
+      for (const ln of toLines(body)) {
+        const runs = [...ln.items].sort((p, q) => p.x - q.x);
+        for (let r = 1; r < runs.length; r++) {
+          const c = runs[r].str.indexOf(":");
+          if (c < 0) continue;
+          for (let s = r - 1; s >= 0; s--) {
+            const letters = runs.slice(s, r).map((it) => it.str).join("") + runs[r].str.slice(0, c);
+            if (printKey(letters) !== want) continue;
+            const tail = runs[r].str.slice(c + 1).trim() !== "";
+            yield {
+              labelRun: runs[s], merged: false, labelLength: 0, label: null,
+              drop: new Set(runs.slice(s, tail ? r : r + 1)),
+              strip: tail ? new Map([[runs[r], c + 1]]) : null,
+            };
+          }
+        }
+      }
+    };
+    const nearY = Number.isFinite(entry.anchor?.y) ? entry.anchor.y : null;
+    let found = null;
+    if (nearY === null) found = answers().next().value ?? null;
+    else for (const c of answers()) if (!found || Math.abs(c.labelRun.y - nearY) < Math.abs(found.labelRun.y - nearY)) found = c;
+    if (found) return found;
     throw new Error(`no run on p.${statPage} answers to the statline label's key`);
   }
   // Merged runs strip the label by CHARACTER COUNT (stripPrefix — a count, never

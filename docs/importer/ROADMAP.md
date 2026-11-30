@@ -645,9 +645,6 @@ What each book still owes, in the order it is worth doing:
   and T first (the text-free ones), walls by a stroke probe under 10%. A
   DECISIONS entry says first why a plate is not a second scene of the same
   raster, and the scene draws only the anchored image.
-- **AX5's one person the engine cannot read.** A stat block on p. 9 follows an
-  intro paragraph whose run-in label has the same letters, and the statline
-  reader takes the first run that answers, so the block stays prose.
 - **Terrain from the render:** painting the region's terrain from the page's
   picture, which a density, orientation and component classifier could not
   do at the page's resolution; the Judge paints it for now.

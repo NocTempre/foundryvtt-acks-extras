@@ -723,32 +723,6 @@
               "box": {
                 "x0": 292,
                 "x1": 578,
-                "y0": 290.2699,
-                "y1": 394.2699
-              },
-              "page": 9,
-              "fixes": {
-                "joinSpace": [
-                  0,
-                  1,
-                  2,
-                  3,
-                  4,
-                  7,
-                  9,
-                  10,
-                  12,
-                  13
-                ],
-                "mergeHyphen": [
-                  6
-                ]
-              }
-            },
-            {
-              "box": {
-                "x0": 292,
-                "x1": 578,
                 "y0": 411.2699,
                 "y1": 459.2699
               },
@@ -1089,6 +1063,61 @@
             "y1": 481.7699
           },
           "hash": "14cydec"
+        }
+      }
+    },
+    "ax5.npc10": {
+      "kind": "kind.npc",
+      "name": "NPC 10",
+      "cite": "AX5 p.7",
+      "pages": [
+        9
+      ],
+      "meta": {
+        "actor": "character"
+      },
+      "fields": {
+        "statline": {
+          "op": "value",
+          "page": 9,
+          "pattern": "statline",
+          "box": {
+            "x0": 318,
+            "x1": 561.0404000000001,
+            "y0": 289.2699,
+            "y1": 395.2699
+          },
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              7,
+              9,
+              10,
+              12,
+              13
+            ],
+            "mergeHyphen": [
+              6
+            ],
+            "drop": [
+              0
+            ]
+          }
+        },
+        "name": {
+          "op": "heading",
+          "page": 9,
+          "box": {
+            "x0": 319,
+            "x1": 323,
+            "y0": 290.7699,
+            "y1": 295.7699
+          },
+          "hash": "10rgjfp"
         }
       }
     },
@@ -18017,7 +18046,11 @@
         },
         "place": "ax5.map1",
         "travel": "delve",
-        "feetPerPoint": 4,
+        "feetPerPoint": 0.7713,
+        "cell": {
+          "distance": 20,
+          "units": "ft"
+        },
         "places": [
           {
             "id": "ax5.map1-A1",
@@ -18129,7 +18162,11 @@
         },
         "place": "ax5.map2",
         "travel": "delve",
-        "feetPerPoint": 4,
+        "feetPerPoint": 1.0798,
+        "cell": {
+          "distance": 25,
+          "units": "ft"
+        },
         "places": [
           {
             "id": "ax5.map2-B1",
@@ -18206,7 +18243,11 @@
         },
         "place": "ax5.map3",
         "travel": "delve",
-        "feetPerPoint": 4,
+        "feetPerPoint": 3.0864,
+        "cell": {
+          "distance": 75,
+          "units": "ft"
+        },
         "places": [
           {
             "id": "ax5.map3-C1",

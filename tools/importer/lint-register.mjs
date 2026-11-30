@@ -695,7 +695,12 @@ for (const dirent of fs.existsSync(REGISTER) ? fs.readdirSync(REGISTER, { withFi
         // labels by it and can answer to nothing else; a hash without `as` is
         // a display heading. Beside a key number `as` can only be "runin": a
         // key printed at a paragraph's start instead of as a heading.
-        const anchorKeys = Object.keys(e.anchor ?? {}).filter((k) => k !== "as");
+        // `y` is no locator either: a statline label's line height, which picks
+        // the block's own run where an intro's run-in label spells the same letters.
+        const anchorKeys = Object.keys(e.anchor ?? {}).filter((k) => k !== "as" && k !== "y");
+        if (e.anchor?.y !== undefined && !(Number.isFinite(e.anchor.y) && e.anchor.as === "label" && e.kind === "kind.npc")) {
+          err(`${id}: anchor.y is a number and belongs only to an npc's hash anchor read as a label`);
+        }
         if (anchorKeys.length !== 1 || !["display", "runin", "label", "subheading", "number", "hash"].includes(anchorKeys[0])) {
           err(`${id}: anchor must have exactly one of display|runin|label|subheading|number|hash`);
         }
