@@ -22,7 +22,7 @@
  * select rule leads with its module class to clear it; never weaken that selector.
  */
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
-import { CHARGEN_DOC, METHOD_KEYS, allowanceOf, attributeRule, poolOf } from "./chargen-values.mjs";
+import { CHARGEN_DOC, STANDARD_KEY, allowanceOf, attributeRule, methodKeys, poolOf, variantList } from "./chargen-values.mjs";
 import { classItems, classDocuments, byBookOrder, refsReady } from "./registry.mjs";
 import { legalTemplates, netBonusPicks, templateShortfall, applyChargen } from "./chargen.mjs";
 import { choiceLists, choosableGenerals, refOf } from "./grants.mjs";
@@ -59,15 +59,38 @@ export const METHOD_SETTING = "chargenAttributeMethod";
 const ROLLED = 'input[data-kind="score"], input[name="scores.template"], input[name="scores.gold"]';
 
 /**
- * How a campaign rolls attributes: the options `METHOD_KEYS` names, each read
- * from the imported `chargen` document (`attributeRule`). The printed method
+ * How a campaign rolls attributes: the printed method and the variants the
+ * imported `chargen` document holds (`methodKeys`), each read through
+ * `attributeRule`. The printed method
  * (RR ch. 1, Attributes) is an allowance of rolls per pool with a floor under
  * some; the Judges Journal's options (JJ ch. 16, Generating Attributes) are one
  * pool for every attribute. A pool is matched to core's own roll buttons by the
  * dice term their `data-formula` opens with; nothing here decides how dice are
  * thrown, only how many times. With no rule imported every button stays core's.
  */
-export { METHOD_KEYS };
+
+/**
+ * The options the attribute-rule list and the world setting offer, each
+ * `{key, label}`: the printed method under the module's own word, then every
+ * imported variant under the page's name.
+ */
+export function methodOptions() {
+  return [
+    { key: STANDARD_KEY, label: loc(`chargen.methods.${STANDARD_KEY}`) },
+    ...variantList().map((v) => ({ key: v.key, label: v.name })),
+  ];
+}
+
+/**
+ * Point the world setting's choices at the options now offered. The setting is
+ * registered before any table is read, so its choices are filled once the
+ * registry holds the document and again when a re-import changes it; a stored
+ * key no longer offered reads as the printed method (`currentMethod`).
+ */
+export function syncMethodChoices() {
+  const setting = game.settings?.settings?.get?.(`${MODULE_ID}.${METHOD_SETTING}`);
+  if (setting) setting.choices = Object.fromEntries(methodOptions().map((o) => [o.key, o.label]));
+}
 
 const loc = makeLoc(LANG_PREFIX);
 
@@ -105,7 +128,7 @@ export const formulaOf = (root, action) => root.querySelector(`button[data-actio
 /** The campaign's generation rule, falling back to the printed one. */
 const currentMethod = () => {
   const key = game.settings?.get?.(MODULE_ID, METHOD_SETTING);
-  return METHOD_KEYS.includes(key) ? key : "standard";
+  return methodKeys().includes(key) ? key : STANDARD_KEY;
 };
 
 /**
@@ -274,7 +297,7 @@ function refresh(root, state) {
     : "";
 
   // The page the read came from; with nothing imported the hint itself names the pages.
-  const cite = rule ? (citeOf(CHARGEN_DOC, method === "standard" ? "standard" : "variants") ?? "") : "";
+  const cite = rule ? (citeOf(CHARGEN_DOC, method === STANDARD_KEY ? "standard" : "variants") ?? "") : "";
 
   put(
     root,
@@ -283,11 +306,11 @@ function refresh(root, state) {
     `<div class="form-group">
        <label>${esc(loc("chargen.method"))}</label>
        <div class="form-fields">
-         <select name="acks-method"${isGM ? "" : " disabled"}>${METHOD_KEYS
-           .map((k) => `<option value="${k}"${k === method ? " selected" : ""}>${esc(loc(`chargen.methods.${k}`))}</option>`)
+         <select name="acks-method"${isGM ? "" : " disabled"}>${methodOptions()
+           .map((o) => `<option value="${esc(o.key)}"${o.key === method ? " selected" : ""}>${esc(o.label)}</option>`)
            .join("")}</select>
        </div>
-       <p class="hint"${cite ? ` data-tooltip="${esc(cite)}"` : ""}>${esc(loc(`chargen.methodHint.${rule ? method : "none"}`))}${
+       <p class="hint"${cite ? ` data-tooltip="${esc(cite)}"` : ""}>${esc(loc(`chargen.methodHint.${!rule ? "none" : method === STANDARD_KEY ? "standard" : "variant"}`))}${
          remaining && !judge ? ` — ${esc(loc("chargen.remaining", { parts: remaining }))}` : ""
        }</p>
      </div>`,

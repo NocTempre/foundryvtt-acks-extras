@@ -43,8 +43,9 @@ import {
   resolveBase,
   registerChargen,
 } from "./chargen.mjs";
-import { registerChargenPage, METHOD_KEYS, METHOD_SETTING } from "./stat-page.mjs";
-import { registerChargenExpectations } from "./chargen-values.mjs";
+import { registerChargenPage, METHOD_SETTING, methodOptions, syncMethodChoices } from "./stat-page.mjs";
+import { CHARGEN_DOC, registerChargenExpectations } from "./chargen-values.mjs";
+import { onTablesChanged } from "../lib/tables.mjs";
 import {
   materializeTemplates,
   detachTemplatePackages,
@@ -90,9 +91,13 @@ Hooks.once("init", () => {
     scope: "world",
     config: true,
     type: String,
-    choices: Object.fromEntries(METHOD_KEYS.map((k) => [k, `${LANG_PREFIX}.chargen.methods.${k}`])),
+    choices: Object.fromEntries(methodOptions().map((o) => [o.key, o.label])),
     default: "standard",
   });
+  // The variants are the imported table's rows, so the list is filled once the
+  // registry holds it and again whenever a re-import or an override changes it.
+  onTablesChanged((docId) => docId === CHARGEN_DOC && syncMethodChoices());
+  Hooks.once("ready", syncMethodChoices);
   try {
     foundry.documents.collections.Items.registerSheet(MODULE_ID, ClassSheet, {
       types: [CLASS_TYPE],

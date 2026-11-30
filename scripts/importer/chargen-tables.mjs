@@ -34,19 +34,23 @@ const STANDARD_METHOD = Object.freeze({
 });
 
 /**
- * The Judges Journal's one-pool options (JJ 387): the pool each rolls for every
- * attribute, keyed by the option's own key (`chargen-values.mjs`).
+ * The Judges Journal's one-pool options (JJ 387), in the order the page lists
+ * them. Each is a row of two values, `nameN` (the heading's own word) and
+ * `poolN` (the pool it rolls for every attribute); the recipe names neither the
+ * options nor how many the page offers beyond the slots read here, and the
+ * consumer's keys are the ordinals (`chargen-values.mjs`).
  */
+const VARIANT_ANCHOR = "generating ([a-z ]+?) characters the players roll";
+const variantRow = (n) => [
+  { key: `name${n}`, findRe: VARIANT_ANCHOR, group: 1, take: "printed", occurrence: n },
+  { key: `pool${n}`, findRe: `${VARIANT_ANCHOR} (\\d+d\\d+)`, group: 2, take: "dice", occurrence: n },
+];
 const VARIANT_POOLS = Object.freeze({
   shape: "proseValues",
   book: "jj",
   printedPage: 387,
   locate: "attribute generation methods",
-  values: [
-    { key: "gritty", findRe: "generating gritty characters the players roll (\\d+d\\d+)", group: 1, take: "dice" },
-    { key: "heroic", findRe: "generating heroic characters the players roll (\\d+d\\d+)", group: 1, take: "dice" },
-    { key: "legendary", findRe: "generating legendary characters the players roll (\\d+d\\d+)", group: 1, take: "dice" },
-  ],
+  values: [1, 2, 3].flatMap(variantRow),
 });
 
 /** The die a class's starting-template table is rolled with (RR 13). */

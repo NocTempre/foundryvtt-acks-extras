@@ -1595,6 +1595,9 @@ function findIn(text, v) {
  * shared by several headings' paragraphs is read from the paragraph under the
  * one asked for. Phrases are matched on the lowercased page.
  *
+ * A value with `take: "printed"` and `findRe` with `group: n` reads that
+ * capture in the page's own case, so a name arrives as the page spells it.
+ *
  * A value with `findKey` in place of `find` is anchored on a word named by its
  * `printKey`; with `take: "anchor"` it reads that word as printed, so the
  * recipe holds a key and the page supplies the word.
@@ -1653,6 +1656,16 @@ export function extractProseValues(items, recipe) {
     // this way, so a label arrives from the Judge's page and never from a recipe.
     if (v.take === "anchor") {
       const word = cased.slice(idx, idx + len).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+      if (word) out[v.key] = word;
+      continue;
+    }
+    // `take: "printed"` with `group`: that capture as the page spells it, for a
+    // name the recipe must not hold. Read from the page's own case at the
+    // match, when the lowercased text indexes alike.
+    if (v.take === "printed") {
+      const at = new RegExp(v.findRe, "iy");
+      at.lastIndex = idx;
+      const word = cased.length === text.length && v.group != null ? at.exec(cased)?.[v.group]?.replace(/\s+/g, " ").trim() : "";
       if (word) out[v.key] = word;
       continue;
     }
