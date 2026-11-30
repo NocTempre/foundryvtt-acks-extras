@@ -50,8 +50,8 @@ import {
 
 export { ANCHOR, SIDE_OWN, anchorKey, hpFigures, parseAnchor } from "./occupants-logic.mjs";
 
-const OUT = "ACKS-LOCATION.out";
-const say = (key, data = {}) => game.i18n.format(`${OUT}.${key}`, data);
+const OUT_PREFIX = "ACKS-LOCATION.out";
+const say = (key, data = {}) => game.i18n.format(`${OUT_PREFIX}.${key}`, data);
 
 /** The place's roster as plain rows. */
 const storedRoster = (place) => (place?.system?.roster ?? []).map((r) => r.toObject?.() ?? r);

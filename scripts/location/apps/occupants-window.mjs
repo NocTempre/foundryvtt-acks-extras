@@ -15,8 +15,8 @@ import { writeOnChange } from "../../lib/press-safe-change.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
-const OUT = `${LANG_PREFIX}.out`;
-const say = (key, data = {}) => game.i18n.format(`${OUT}.${key}`, data);
+const OUT_PREFIX = `${LANG_PREFIX}.out`;
+const say = (key, data = {}) => game.i18n.format(`${OUT_PREFIX}.${key}`, data);
 
 /** One window per place: its id. */
 const idOf = (place) => `acks-extras-occupants-${place.id}`;
@@ -215,7 +215,7 @@ export class OccupantsWindow extends HandlebarsApplicationMixin(ApplicationV2) {
       empty: !lines.length,
       busy: this.#busy,
       tokens,
-      placeLabel: game.i18n.format(countKey(`${OUT}.place`, tokens), { n: tokens }),
+      placeLabel: say(countKey("place", tokens), { n: tokens }),
       placeOff: !!refusalWords || !tokens || this.#busy,
       reason,
       freeLine: free ? say(free.bound ? "freeMore" : "free", { n: free.free }) : "",
