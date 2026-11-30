@@ -164,7 +164,9 @@ for (const file of bookFiles) {
       failures++;
     };
     if (kind === "kind.location") {
-      if (!nameOk || !words) {
+      // A key space may print no prose of its own: its heading is followed at once by its first key.
+      const isSpace = Object.values(cb.entries).some((e) => e.meta?.space === id);
+      if (!nameOk || (!words && !isSpace)) {
         fail(`descWords=${words}`);
         continue;
       }
@@ -173,7 +175,7 @@ for (const file of bookFiles) {
       const cStr = creatures.length
         ? ` creatures=[${creatures.map((c) => `${c?.text ?? "?"}${c?.ref ? `->${c.ref}` : ""}`).join(", ")}]`
         : "";
-      console.log(`OK   ${id}: ${f.description.length} paras/${words}w${cStr}`);
+      console.log(`OK   ${id}: ${f.description?.length ?? 0} paras/${words}w${cStr}`);
       continue;
     }
     if (kind === "kind.organisation") {

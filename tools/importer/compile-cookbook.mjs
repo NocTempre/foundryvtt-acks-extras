@@ -1839,9 +1839,11 @@ const AX_FOOT_Y = 750;
  * column's right margin from the page's edge), `columns` (the column starts
  * of the book's even and odd pages, where detection misreads a page a map is
  * set into), `paraGap` (the line gap, in points, that opens a paragraph
- * or ends a stat block) and `stopFace` (`"anchor"`: a line no larger than
+ * or ends a stat block), `stopFace` (`"anchor"`: a line no larger than
  * body type ends a flow only in its entry's own heading face, see
- * `axStopLine`).
+ * `axStopLine`) and `keyFace` (`"body"`: a run-in key's number is a run of
+ * its own in the body face, with its title set in a separate run of another
+ * face after it, see `axKeyLines`).
  *
  * This table holds the rows that landed before a book had a folder. A book's
  * own row is `axBands` in its `scripts/importer/books/<id>/` contribution,
@@ -1869,14 +1871,18 @@ const AX_FOOT_Y = 750;
  * pages and x40 and x320 on even ones; detection reads a page's table cells as
  * a third column, and a page with art in one column as one, so the grid is
  * declared.
+ *
+ * The adventure `ax4` sets its keys as a body-face number run followed by a
+ * bold title run, so its row says `keyFace`.
  */
 const AX_BOOK_BANDS = Object.freeze({
   ax1: Object.freeze({
     topBand: 35, footY: 765, headX0: 20, headMinH: 13, asideH: Object.freeze([8.5, 9.5]), rightEdge: 22, paraGap: 15,
     columns: Object.freeze({ even: Object.freeze([30, 310]), odd: Object.freeze([40, 320]) }),
   }),
+  ax4: Object.freeze({ keyFace: "body" }),
   cat: Object.freeze({ footY: 760 }),
-  le: Object.freeze({
+  le:Object.freeze({
     topBand: 40, footY: 765, headX0: 20, rightEdge: 22,
     columns: Object.freeze({ even: Object.freeze([40, 320]), odd: Object.freeze([30, 310]) }),
   }),
@@ -1898,11 +1904,14 @@ const axBody = (pd, it) => {
 /** The values `stopFace` takes. */
 const AX_STOP_FACES = new Set(["anchor"]);
 
+/** The values `keyFace` takes. */
+const AX_KEY_FACES = new Set(["body"]);
+
 /**
  * A book's AX page bands: its row in `AX_BOOK_BANDS`, else the `axBands` its
  * folder contributes through the manifest (`books`, default `BOOK_CODE`), else
  * undefined. A book with both throws, since a row has one owner, and so does a
- * row naming a `stopFace` no flow knows.
+ * row naming a `stopFace` or a `keyFace` no flow knows.
  */
 export function bandsOf(bookId, books = BOOK_CODE) {
   const landed = AX_BOOK_BANDS[bookId];
@@ -1911,6 +1920,9 @@ export function bandsOf(bookId, books = BOOK_CODE) {
   const bands = landed ?? declared;
   if (bands?.stopFace != null && !AX_STOP_FACES.has(bands.stopFace)) {
     throw new Error(`book ${bookId}: unknown stopFace ${JSON.stringify(bands.stopFace)}`);
+  }
+  if (bands?.keyFace != null && !AX_KEY_FACES.has(bands.keyFace)) {
+    throw new Error(`book ${bookId}: unknown keyFace ${JSON.stringify(bands.keyFace)}`);
   }
   return bands;
 }
@@ -2558,6 +2570,13 @@ const AX_RUNIN_KEY = /^\s*(\d+(?:[A-Za-z]\s*[-â€“]\s*[A-Za-z]|[A-Za-z]?(?:\s*[-â
  * line breaks continues at the head of the next line of its column, in the
  * same face, and `wrap` holds that line and its runs. `key` is the token with
  * any space in it taken out, and `stop` the character that closed it.
+ *
+ * A book whose bands say `keyFace: "body"` sets the key as a run of its own in
+ * the body face and the title as separate runs of another face after it. Its
+ * key lines are the lines whose first run is nothing but a key token and whose
+ * second run is not in the body face, so a line that merely opens with a decimal figure
+ * is no key; `head` is the key's run and the title's, and a title is
+ * never read as wrapping.
  * @returns {{line: object, col: number, key: string, stop: string, head: object[], colon: boolean, wrap: {line: object, head: object[]}|null}[]}
  */
 export function axKeyLines(pd, cols) {
@@ -2576,6 +2595,14 @@ export function axKeyLines(pd, cols) {
   for (const { line, col } of lines) {
     const m = AX_RUNIN_KEY.exec(line.items.map((i) => i.str).join(""));
     const face = line.items[0].alias;
+    if (m && face === bodyFace && pd.axBands?.keyFace === "body") {
+      const [first, second] = line.items;
+      const own = AX_RUNIN_KEY.exec(first.str);
+      if (!own || own[0].trim() !== first.str.trim() || !second || second.alias === bodyFace) continue;
+      const title = headOf(line.items.slice(1), second.alias);
+      out.push({ line, col, key: own[1].replace(/s+/g, ""), stop: own[2], head: [first, ...title], colon: closes(title), wrap: null });
+      continue;
+    }
     if (!m || face === bodyFace) continue;
     const head = headOf(line.items, face);
     let wrap = null;
@@ -2834,8 +2861,9 @@ async function compileLocation(doc, entry, kindRow, bookCtx) {
   const { paras, statlines } = axParas(segs, page, {
     iconTags: entry.book === "ax2", statlines: true, joinTurns: assists.joinTurns === true, ...(a.head ? { dropRuns: a.head } : {}),
   });
-  if (!paras.length) throw new Error(`no body paragraphs under "${entry.name}" p.${page}`);
-  fields.description = { op: "text", page, paras };
+  // A key space whose heading is followed at once by its first key has no prose of its own.
+  if (!paras.length && !(bookCtx?.spaces?.has(entry.id))) throw new Error(`no body paragraphs under "${entry.name}" p.${page}`);
+  if (paras.length) fields.description = { op: "text", page, paras };
   if (container !== undefined) {
     statlines.forEach((s, i) => {
       const labelBox = { x0: s.label.x - 2, x1: s.label.x + 2, y0: s.label.y - 2.5, y1: s.label.y + 2.5 };
