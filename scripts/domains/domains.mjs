@@ -229,11 +229,11 @@ export function familiesOf(domain) {
   return { peasant: peasantFamiliesOf(domain?.system?.territory), urban: urban.total, urbanUnknown: urban.unknown };
 }
 
-/** The domain's month as its record states it (`domain-logic.mjs` `ledgerOf`), over the world's vassals and `familiesOf`'s families. */
+/** The domain's month as its record states it (`domain-logic.mjs` `ledgerOf`), over the vassals the seat may see and `familiesOf`'s families. */
 export function ledgerFor(domain) {
   const families = familiesOf(domain);
   return ledgerOf(domain?.system, {
     families: { peasant: families.peasant, urban: families.urbanUnknown ? null : families.urban },
-    vassalDomains: vassalsOf(domain).map((d) => ({ tributeGp: figure(d.system.tributeGp) })),
+    vassalDomains: seenVassalsOf(domain).map((d) => ({ tributeGp: figure(d.system.tributeGp) })),
   });
 }
