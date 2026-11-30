@@ -42,12 +42,10 @@ Re-issued 2026-11-14.
    2026-11-27).
 9. **The hex fit's open rows.** Each a row on the bug-intake ledger, by id,
    measured offline and not fixed:
-   - T-0593: after several boxes sharing one outline bias, a far box lands a
-     hex short, on the row types as well as the column types. Re-measured
-     2026-11-27 at a +4% bias with the far box along j: right in 362 draws,
-     refused in 92, wrong in 66, 17 of those read "fair" with no warning, and
-     every wrong placement is anchored at the first box. A shared-bias term
-     in the reach placed fewer right (167) and left wrong ones.
+   - T-0593, after the seating of DECISIONS 2026-11-29, a far box still lands
+     wrong where the boxes cannot tell two nodes apart: a cluster in one line
+     with the far box off the line; the bias on x and on y opposite ways; 30 px
+     hexes with a shared bias; position noise of 3 px on top of the bias.
    - T-0594(c): flat columns stretched 1.25x on canvas, and in the image,
      fall outside the shape range `HEX_SHAPE_LEAN` allows, so no box is one
      hex and Apply is disabled. Widening the bound fits them (0.25: all boxes

@@ -590,6 +590,20 @@ export const HEX_SIZE_SPREAD = 0.25;
 export const REACH_Z = 3.5;
 
 /**
+ * How many standard deviations better a set of boxes must read on other nodes
+ * before they are moved there (`readsBetter`): the gain in the sum of squares
+ * is held to its square, in an edge's variance.
+ */
+export const SEAT_Z = 2;
+
+/**
+ * How many boxes must be placed before another node is weighed for one more:
+ * from fewer, the spacing of their centres and an outline bias every box shares
+ * cannot be told apart.
+ */
+const SEAT_MIN = 3;
+
+/**
  * How many standard deviations the mean aspect of the used boxes must sit from
  * the midway aspect of the two hex families before the shape alone names a
  * family. Inside that distance the family is ambiguous.
@@ -613,8 +627,9 @@ const HAND_VARIANCE = HAND_PX ** 2 / 3;
 const isLatticePoint = (p) => Number.isFinite(p?.x) && Number.isFinite(p?.y);
 
 /**
- * A probe's two lattice steps with their determinant, the length of the first
- * and the distance to the nearest other node (`near`), or null when unusable.
+ * A probe's two lattice steps with their determinant, the length of the first,
+ * the distance to the nearest other node (`near`) and the steps to the nodes at
+ * about that distance (`ring`), or null when unusable.
  */
 function probeLattice(probe) {
   if (!(probe?.refW > 0) || !(probe?.refH > 0)) return null;
@@ -624,7 +639,11 @@ function probeLattice(probe) {
   const det = cross(u, v);
   if (!(Math.abs(det) > 1e-9 * len(u) * len(v))) return null;
   const near = Math.min(len(u), len(v), Math.hypot(u.x + v.x, u.y + v.y), Math.hypot(u.x - v.x, u.y - v.y));
-  return { u, v, det, step: len(u), near };
+  // A hex lattice's second ring is √3 of the first's distance away.
+  const ring = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]
+    .map(([i, j]) => ({ i, j }))
+    .filter((s) => Math.hypot(s.i * u.x + s.j * v.x, s.i * u.y + s.j * v.y) < 1.2 * near);
+  return { u, v, det, step: len(u), near, ring };
 }
 
 /** The lattice node nearest a point in probe space: `{i, j}` in basis coordinates. */
@@ -719,6 +738,62 @@ function reachNode(n, fit, lattice) {
   return { reachable: REACH_Z * Math.sqrt(variance) <= lattice.near / 2, node };
 }
 
+/**
+ * The sum of squared edge misses (px²) of boxes held to the nodes they carry,
+ * with one outline bias taken out: a distance every box is drawn outside (or
+ * inside) its hex, the same on every edge of every box. The bias is fitted with
+ * the lattice and held toward zero by one observation of an edge's own
+ * variance, so boxes whose centres say nothing of it read as drawn true.
+ */
+function sharedBiasSse(placed, lattice, ref) {
+  let sse = 0;
+  let outward = 0;
+  let weight = 1;
+  for (const axis of ["x", "y"]) {
+    const { k, o, sqq } = fitHexAxis(placed, [], axis, lattice, ref);
+    for (const n of placed) {
+      const miss = n.c[axis] - (o + k * nodePos(n, axis, lattice));
+      const wide = (n.side[axis] - k * ref[axis]) / 2;
+      sse += 2 * (miss ** 2 + wide ** 2);
+      outward += 2 * wide;
+    }
+    weight += 2 * placed.length - (placed.length * ref[axis]) ** 2 / sqq;
+  }
+  return sse - outward ** 2 / weight;
+}
+
+/**
+ * Whether `count` boxes read better on one set of nodes than on another, both
+ * given as `sharedBiasSse`: better by `SEAT_Z`, and near enough that a hand
+ * explains every box (`TIGHT_PX`). A box off its hex for any other reason fits
+ * neither set and keeps the node it is nearest.
+ */
+function readsBetter(sse, than, count) {
+  // Two edges an axis per box, less the two slopes, the two offsets and the bias.
+  const free = 4 * count - 5;
+  return than - sse > SEAT_Z ** 2 * HAND_VARIANCE && Math.sqrt(sse / free) <= TIGHT_PX;
+}
+
+/**
+ * The node a reachable box is seated on: the one it is nearest (`node`), unless
+ * the boxes placed so far and this one read better with it on a neighbour
+ * (`readsBetter`). A bias every outline shares is in the sides, so it stretches
+ * the size the far nodes are read at and lands a far box a hex short or long;
+ * the centres of the boxes already placed do not carry it.
+ */
+function seatNode(n, node, settled, lattice, ref) {
+  if (settled.length < SEAT_MIN) return node;
+  const sseAt = (at) => sharedBiasSse([...settled, { ...n, i: at.i, j: at.j }], lattice, ref);
+  const own = sseAt(node);
+  let best = { node, sse: own };
+  for (const step of lattice.ring) {
+    const at = { i: node.i + step.i, j: node.j + step.j };
+    const sse = sseAt(at);
+    if (sse < best.sse) best = { node: at, sse };
+  }
+  return readsBetter(best.sse, own, settled.length + 1) ? best.node : node;
+}
+
 /** The log aspect (`refW` by `refH`) of a probe's hex. */
 const probeAspect = (probe) => Math.log(probe.refW / probe.refH);
 
@@ -738,9 +813,12 @@ const hasHexBox = (probe) => probe?.refW > 0 && probe?.refH > 0;
  * larger by more than it on none), since a box that spans several hexes is
  * larger than one hex along the axes it spans and no smaller on any. Placement
  * goes outward from an anchor, nearest first, one reachable box at a time with
- * the fit redone after each, so the span grows as the nodes are known. The
- * anchor is the box from which the most boxes can be placed, the earliest on a
- * tie.
+ * the fit redone after each, so the span grows as the nodes are known. Each is
+ * seated on the node it is nearest or on a neighbour the boxes read better with
+ * (`seatNode`). The anchor is the box from which the most boxes can be placed,
+ * the earliest on a tie. The whole set is then placed again as if every box
+ * were drawn up to `HAND_PX` outside or inside its hex, and the nodes of such a
+ * placement stand where the boxes read better on them (`readsBetter`).
  */
 function solveHexLattice({ boxes, probe, scale, otherProbe }) {
   const lattice = probeLattice(probe);
@@ -797,11 +875,12 @@ function solveHexLattice({ boxes, probe, scale, otherProbe }) {
     const b = boxes[index];
     return { index, aspect, i: 0, j: 0, c: { x: b.x + b.w / 2, y: b.y + b.h / 2 }, side: { x: b.w, y: b.h } };
   });
-  const placeFrom = (start) => {
-    const anchor = { ...start, i: 0, j: 0 };
+  const placeFrom = (start, outward = 0) => {
+    const drawn = (n) => ({ ...n, side: { x: n.side.x - 2 * outward, y: n.side.y - 2 * outward } });
+    const anchor = { ...drawn(start), i: 0, j: 0 };
     const pending = nodes
       .filter((n) => n.index !== anchor.index)
-      .map((n) => ({ ...n }))
+      .map(drawn)
       .sort((a, b) => Math.hypot(a.c.x - anchor.c.x, a.c.y - anchor.c.y) - Math.hypot(b.c.x - anchor.c.x, b.c.y - anchor.c.y));
     const settled = [anchor];
     while (pending.length) {
@@ -810,8 +889,9 @@ function solveHexLattice({ boxes, probe, scale, otherProbe }) {
       for (let t = 0; t < pending.length && took < 0; t++) {
         const reach = reachNode(pending[t], fit, lattice);
         if (!reach.reachable) continue;
-        pending[t].i = reach.node.i;
-        pending[t].j = reach.node.j;
+        const seat = seatNode(pending[t], reach.node, settled, lattice, ref);
+        pending[t].i = seat.i;
+        pending[t].j = seat.j;
         took = t;
       }
       if (took < 0) break;
@@ -819,27 +899,57 @@ function solveHexLattice({ boxes, probe, scale, otherProbe }) {
     }
     return { settled, pending };
   };
-  let best = placeFrom(nodes[0]);
-  for (const start of nodes.slice(1)) {
-    if (!best.pending.length) break;
-    const tried = placeFrom(start);
-    if (tried.settled.length > best.settled.length) best = tried;
-  }
-  const placed = best.settled;
-  for (const n of best.pending) info[n.index].unreachable = true;
-
   // With the whole span known, each node is read again until none moves.
-  let fit = fitHexAxes(placed, [], lattice, ref);
-  for (let pass = 0; pass < 8; pass++) {
-    let moved = false;
-    for (const n of placed.slice(1)) {
-      const node = nearestNode({ x: (n.c.x - fit.x.o) / fit.x.k, y: (n.c.y - fit.y.o) / fit.y.k }, lattice);
-      if (node.i !== n.i || node.j !== n.j) moved = true;
-      n.i = node.i;
-      n.j = node.j;
+  const readAgain = (settled) => {
+    let fit = fitHexAxes(settled, [], lattice, ref);
+    for (let pass = 0; pass < 8; pass++) {
+      let moved = false;
+      for (const n of settled.slice(1)) {
+        const node = nearestNode({ x: (n.c.x - fit.x.o) / fit.x.k, y: (n.c.y - fit.y.o) / fit.y.k }, lattice);
+        if (node.i !== n.i || node.j !== n.j) moved = true;
+        n.i = node.i;
+        n.j = node.j;
+      }
+      fit = fitHexAxes(settled, [], lattice, ref);
+      if (!moved) break;
     }
-    fit = fitHexAxes(placed, [], lattice, ref);
-    if (!moved) break;
+    return fit;
+  };
+  let start = nodes[0];
+  let best = placeFrom(start);
+  for (const other of nodes.slice(1)) {
+    if (!best.pending.length) break;
+    const tried = placeFrom(other);
+    if (tried.settled.length > best.settled.length) {
+      best = tried;
+      start = other;
+    }
+  }
+  for (const n of best.pending) info[n.index].unreachable = true;
+  let placed = best.settled;
+  let fit = readAgain(placed);
+
+  // The first hop has no placed centres to read a shared bias by. Only a
+  // placement of the same boxes is compared, and a line of them, spread on one
+  // axis, has too little to tell two placements by.
+  const bothSpread = (ns) => isSpread(ns, "x", lattice) && isSpread(ns, "y", lattice);
+  if (placed.length > SEAT_MIN && bothSpread(placed)) {
+    const own = sharedBiasSse(placed, lattice, ref);
+    let top = { placed, sse: own };
+    for (const outward of [-HAND_PX, -HAND_PX / 2, HAND_PX / 2, HAND_PX]) {
+      if (nodes.some((n) => Math.min(n.side.x, n.side.y) <= 2 * outward)) continue;
+      const tried = placeFrom(start, outward).settled;
+      if (tried.length !== placed.length || !tried.every((n) => placed.some((p) => p.index === n.index))) continue;
+      readAgain(tried);
+      const asDrawn = tried.map((n) => ({ ...n, side: nodes.find((m) => m.index === n.index).side }));
+      if (!bothSpread(asDrawn)) continue;
+      const sse = sharedBiasSse(asDrawn, lattice, ref);
+      if (sse < top.sse) top = { placed: asDrawn, sse };
+    }
+    if (top.placed !== placed && readsBetter(top.sse, own, placed.length)) {
+      placed = top.placed;
+      fit = fitHexAxes(placed, [], lattice, ref);
+    }
   }
 
   const k = { x: fit.x.k, y: fit.y.k };

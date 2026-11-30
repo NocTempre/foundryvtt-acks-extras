@@ -822,3 +822,51 @@ instead of failing.
 ## 2026-11-29 — The battlemap tools keep core's own role test
 
 The owner's standing rule is to follow Foundry's permissions and invent none ([../DECISIONS.md](../DECISIONS.md), 2026-11-26). Core draws the Walls, Lighting, Sounds and Tiles scene-control groups on `game.user.isGM` alone (`client/canvas/layers/walls.mjs`, `lighting.mjs`, `sounds.mjs`, `tiles.mjs`, a `visible` test) and gives a document's creation the Assistant role by default (`common/abstract/document.mjs`, `metadata.permissions`), so a test on the scene's ownership or on Create Regions in these tools would be one Foundry does not make: it would invent a permission. The roadmap's row 10 is closed unbuilt and the tools stay the Judge's, as core's own role test. *Strongest counter (weak to medium):* a Scene has ownership and Create Regions defaults to Player, but the tools also write walls and behaviors, which no grant reaches.
+
+## 2026-11-29 — A shared outline bias is fitted out, and a far box is seated where the boxes read better (T-0593)
+
+A hex map's boxes drawn a few px too big all round (one bias every outline
+shares) put a far box a hex short or long: the bias is in the sides, so it
+stretches the hex size the far nodes are read at, and the centres of the boxes
+already placed do not carry it. Decided under the owner's "Bugs: just fix them"
+ruling and its three principles; the builder worked from the owner's "Build the
+deferred held by measurement".
+
+**Decision.**
+- **A shared outline bias is fitted out.** The fit's reading of a set of boxes
+  carries one distance every box is drawn outside or inside its hex, held
+  toward zero by one observation of an edge's own variance, so boxes whose
+  centres say nothing of it read as drawn true.
+- **A box is seated at the node that reads better.** A reachable box takes the
+  node it is nearest, unless the boxes placed so far and this one read better
+  by `SEAT_Z` standard deviations on a neighbouring node, with a hand
+  explaining every box. After the placement, the same boxes are placed again as
+  if each were drawn up to the hand's noise outside or inside its hex, and that
+  placement stands where the boxes read better on it. No refusal and no new
+  warning: the fit answers a node, and the family, confidence and warning lines
+  are the ones already shown.
+
+**New evidence** (offline at the fit's interface, 520 draws per row, a
+cluster of 3 to 7 boxes each drawn 4% too big and one box 15 to 40 hexes
+away): the far box along j landed right in 362 draws, refused in 92 and wrong
+in 66 (17 of the wrong read "fair" with no warning); it is now right in 428,
+refused in 92 and wrong in 0. Along i it is right in 406, and boxes drawn 4%
+too small (far box along j, then i) are right in 394 and 363, with none
+wrong. The earlier suite's assertions run against the changed fit: 58,033
+pass, 0 fail.
+
+**Rejected.**
+- *A refusal bound*: it turns a wrong placement into no placement and leaves
+  the Judge the same map to set up by hand.
+- *The bias term in the reach* (measured 2026-11-27): it placed fewer boxes
+  right (167) and left wrong ones; the reach decides whether a box can be
+  placed, and the bias belongs to which node it is placed on.
+
+**Cost.**
+- Displacing one box changes the placement of others, and a box that read
+  right before reads wrong in about 3 of 16,800 draws measured.
+- The fit weighs the ring of neighbouring nodes for each placed box and
+  re-places the set four more times: worst case 157 ms at 24 boxes on a stretched scene.
+- Residuals, in ROADMAP row 9: a cluster in one line with the far box off the
+  line; the bias on x and on y opposite ways; 30 px hexes with a shared bias;
+  position noise of 3 px on top of the bias.
