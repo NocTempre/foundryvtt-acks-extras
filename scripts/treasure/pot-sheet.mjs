@@ -1,15 +1,19 @@
 /* global game, foundry, fromUuid, Hooks, ui */
 /**
  * The pot's window: the stash a table turns over, and the Judge's staging room
- * for the same pile. One sheet serves both seats and re-renders whenever a Card
+ * for the same pile. One sheet serves every seat and re-renders whenever a Card
  * or the pile changes, so its part root scrolls and core restores the position
  * (`scrollable: [""]`).
  *
  * A player's view is built by `cardView`, which carries nothing the seat may
  * not be told; this file only words it. Every act a seat makes (turn a card,
  * take one) is a request to the relay (`pot-relay.mjs`), never a write.
- * Judge-only acts (dropping cards, buckets, mode, opening, closing) are direct
- * writes and are refused to anyone else in `pot.mjs`.
+ * Staging splits in two. The pile's owner writes the deal list and its choices
+ * (mode, toggles, lair, style, arms, rows) directly, and presses Deal and Open
+ * through the relay when it is not a Judge, since the cards a deal makes are the
+ * Judge's to hold; its window draws no card, total, seed or struck mark. What
+ * the pot holds (dropping cards, buckets, removing a card, Add a value) is a
+ * Judge's direct write, refused to anyone else in `pot.mjs`.
  */
 import { makeLoc } from "../lib/util.mjs";
 import { listsGoods } from "../lib/bundles.mjs";
@@ -17,10 +21,10 @@ import { providers } from "../lib/storage.mjs";
 import { executeAsGM } from "../lib/sockets.mjs";
 import { writeOnChange } from "../lib/press-safe-change.mjs";
 import { BAND_COUNT, BUCKET, LANG, MODE, MODULE_ID, PHASE, POOL, POT_HANDLER, REFUSAL, TREASURE_TABLE_DOCS } from "./constants.mjs";
-import { DEAL_LIST, DEAL_STYLE, DEAL_TOGGLE, apparentName, bucketCards, cardInPot, cardView, dealOf, haulOf, normalizeTruth, potCards, seatCards, turnedOf, withBands } from "./pot-logic.mjs";
+import { DEAL_LIST, DEAL_STYLE, DEAL_TOGGLE, apparentName, bucketCards, cardInPot, cardView, dealOf, haulOf, normalizeTruth, potCards, rowKey, seatCards, turnedOf, withBands } from "./pot-logic.mjs";
 import { slowestSpeed, speedOfRank } from "./grab-pot.mjs";
 import { TEXTURE, backArt, backDress, faceArt, faceDress, textureArt } from "./card-art.mjs";
-import { canBrowseTables, dealLines, dealMessages, dealOptionsView, lairWarning, monsterRows, planTableOpen, tableWaiting } from "./deal-logic.mjs";
+import { canBrowseTables, dealLines, dealMessages, dealOptionsView, lairWarning, listDealt, monsterRows, planTableOpen, tableWaiting } from "./deal-logic.mjs";
 import { armsSource, dealLettersIntoPot } from "./deal.mjs";
 import { armsBandParts } from "./magic-deal-logic.mjs";
 import { hoardTypes, styleCite } from "./hoard.mjs";
@@ -150,11 +154,13 @@ export default class PotSheet extends HandlebarsApplicationMixin(DocumentSheetV2
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
     const isGM = game.user.isGM;
-    // Staging is the Judge's surface: a seat is drawn it from a view with no card in it, and a pot offered to the table is a waiting panel.
-    const waiting = tableWaiting(viewOf(this.document), { isGM, seated: !!this.document.testUserPermission(game.user, "LIMITED") });
+    const owner = this.document.isOwner;
+    // What a staging pot holds is the Judge's to see: a seat is drawn it from a view with no card in it, and a pot offered to the table is a waiting panel. The pile's owner is drawn its deal list and choices in place of the panel.
+    const waiting = tableWaiting(viewOf(this.document), { isGM, owner, seated: !!this.document.testUserPermission(game.user, "LIMITED") });
     const view = withBands(waiting.view);
     const { pot } = view;
     const staging = pot.phase === PHASE.staging && !waiting.stripped;
+    const ownerStage = pot.phase === PHASE.staging && waiting.stripped && owner;
     const open = pot.phase === PHASE.open;
     // A player is shown found lots only; the Judge's tiles carry them all, an unfound one marked (`found`). Display-level: every seat can read every Card's flag.
     const seat = seatCards(view, { isGM }).map((c) => cardView(c, { isGM }));
@@ -168,9 +174,13 @@ export default class PotSheet extends HandlebarsApplicationMixin(DocumentSheetV2
     const held = potCards(view).length;
 
     context.isGM = isGM;
-    // Staging is the Judge's surface, so an owner who is not a Judge closes an open pot only.
+    // What staging holds is the Judge's, so an owner who is not a Judge closes an open pot only.
     context.canClose = this.document.isOwner && (isGM || open);
     context.staging = staging;
+    context.ownerStage = ownerStage;
+    context.stage = staging || ownerStage;
+    context.noJudge = ownerStage && !game.users.activeGM;
+    context.ownerLine = ownerStage && listDealt(pot) ? loc(dealLines(pot.deal).length === 1 ? "owner.dealtOne" : "owner.dealt", { n: dealLines(pot.deal).length }) : "";
     context.open = open;
     context.totalText = loc("bar.gp", { gp: gpText(total.totalGp) });
     context.totalTip = total.parts.length
@@ -192,9 +202,9 @@ export default class PotSheet extends HandlebarsApplicationMixin(DocumentSheetV2
       hint: loc(`toggle.${key}Hint`),
       pressed: pot.deal.toggles[key],
     }));
-    context.deal = staging && isGM ? this.#dealContext(pot) : null;
+    context.deal = (staging && isGM) || ownerStage ? this.#dealContext(pot) : null;
     context.waiting = waiting.waiting ? this.#waitingContext(waiting.count) : null;
-    context.offer = staging && isGM ? this.#offerContext(pot) : null;
+    context.offer = (staging && isGM) || ownerStage ? this.#offerContext(pot) : null;
     context.party = open ? this.#partyContext(view) : null;
     context.modeJudge = pot.mode === MODE.judge;
     context.modeTable = pot.mode === MODE.table;
@@ -215,7 +225,7 @@ export default class PotSheet extends HandlebarsApplicationMixin(DocumentSheetV2
   }
 
   /**
-   * The Judge's deal controls as the template reads them: the list of hoards to
+   * The deal controls of the pile's owner as the template reads them: the list of hoards to
    * deal (the staged monster rows, then the by-hand rows), the picker of the
    * imported treasure types, the table style and the two toggles, each with the
    * provenance of its figure, and the lair warning while one stands. A monster
@@ -226,12 +236,12 @@ export default class PotSheet extends HandlebarsApplicationMixin(DocumentSheetV2
     const { deal } = pot;
     const cite = loc("cite.deal");
     const rows = [
-      ...deal.monsters.map((row, index) => {
+      ...deal.monsters.map((row) => {
         const title = row.letter ? loc("search.letter", { letter: row.letter }) : loc("deal.noLetter");
         const source = loc("deal.monster", { name: row.name, count: row.count });
         return {
           list: DEAL_LIST.monsters,
-          index,
+          key: rowKey(DEAL_LIST.monsters, row),
           monster: true,
           off: !row.letter,
           badge: row.letter ?? "–",
@@ -243,12 +253,12 @@ export default class PotSheet extends HandlebarsApplicationMixin(DocumentSheetV2
           ...this.#rowLabels(`${title}, ${source}`),
         };
       }),
-      ...deal.hand.map((row, index) => {
+      ...deal.hand.map((row) => {
         const title = loc("search.letter", { letter: row.letter });
         const source = loc("judge.byHand");
         return {
           list: DEAL_LIST.hand,
-          index,
+          key: rowKey(DEAL_LIST.hand, row),
           monster: false,
           off: false,
           badge: row.letter,
@@ -482,7 +492,7 @@ export default class PotSheet extends HandlebarsApplicationMixin(DocumentSheetV2
     if (root.dataset.choiceBound) return;
     root.dataset.choiceBound = "1";
     writeOnChange(root, (field) => {
-      if (!game.user.isGM) return;
+      if (!this.document.isOwner) return;
       if (field?.matches?.("[data-deal-arms]")) setDealOption(this.document, "armsSetting", field.value);
     });
   }
@@ -490,8 +500,8 @@ export default class PotSheet extends HandlebarsApplicationMixin(DocumentSheetV2
   /**
    * Bound once per window element, on the element itself so a re-render of the
    * part keeps it. A turned card is dragged as a Card; a member's zone takes
-   * one (any seat, once the pot is open); the Judge's zones in staging take
-   * items. Nodes are told by `closest`, never by `instanceof`.
+   * one (any seat, once the pot is open); the deal list takes a monster for the
+   * pile's owner, and the Judge's other zones in staging take items. Nodes are told by `closest`, never by `instanceof`.
    */
   #bindDrops() {
     const root = this.element;
@@ -526,7 +536,7 @@ export default class PotSheet extends HandlebarsApplicationMixin(DocumentSheetV2
       if (!zone) return;
       event.preventDefault();
       if (zone.dataset.memberDrop) this.#onMemberDrop(event, zone.dataset.actorUuid);
-      else if (game.user.isGM) this.#onDrop(event, zone.dataset.acceptDrop);
+      else if (zone.dataset.acceptDrop === "deal" ? this.document.isOwner : game.user.isGM) this.#onDrop(event, zone.dataset.acceptDrop);
     });
   }
 
@@ -615,48 +625,48 @@ export default class PotSheet extends HandlebarsApplicationMixin(DocumentSheetV2
     });
   }
 
-  /** Judge: who rolls. */
+  /** Owner of the pile: who rolls. */
   static async #onSetMode(_event, target) {
     await setMode(this.document, target.dataset.mode === MODE.table ? MODE.table : MODE.judge);
   }
 
-  /** Judge: set or clear one deal toggle on the staged pot. */
+  /** Owner of the pile: set or clear one deal toggle on the staged pot. */
   static async #onToggleDeal(_event, target) {
     await setDealToggle(this.document, target.dataset.toggle, target.getAttribute("aria-pressed") !== "true");
   }
 
-  /** Judge: raise or lower one deal-list row's hoards by the step its button carries; a step down from one removes the row. */
+  /** Owner of the pile: raise or lower one deal-list row's hoards by the step its button carries; a step down from one removes the row. */
   static #onDealStep(_event, target) {
-    return this.#queue(() => stepDealRow(this.document, target.dataset.list, Number(target.dataset.index), Number(target.dataset.step)));
+    return this.#queue(() => stepDealRow(this.document, target.dataset.list, target.dataset.key, Number(target.dataset.step)));
   }
 
-  /** Judge: remove one deal-list row. */
+  /** Owner of the pile: remove one deal-list row. */
   static #onDealRemove(_event, target) {
-    return this.#queue(() => removeDealRow(this.document, target.dataset.list, Number(target.dataset.index)));
+    return this.#queue(() => removeDealRow(this.document, target.dataset.list, target.dataset.key));
   }
 
-  /** Judge: open or close the treasure-type picker. */
+  /** Owner of the pile: open or close the treasure-type picker. */
   static #onDealPicker() {
     this.#picking = !this.#picking;
     this.render();
   }
 
-  /** Judge: add one by-hand hoard of the picked treasure type. */
+  /** Owner of the pile: add one by-hand hoard of the picked treasure type. */
   static #onDealPick(_event, target) {
     return this.#queue(() => addDealHand(this.document, target.dataset.letter));
   }
 
-  /** Judge: pick the table style a Deal rolls on. */
+  /** Owner of the pile: pick the table style a Deal rolls on. */
   static async #onDealStyle(_event, target) {
     await setDealOption(this.document, "style", target.dataset.style);
   }
 
-  /** Judge: set or clear the special treasure choice. */
+  /** Owner of the pile: set or clear the special treasure choice. */
   static async #onDealSpecial(_event, target) {
     await setDealOption(this.document, "special", target.getAttribute("aria-pressed") !== "true");
   }
 
-  /** Judge: set or clear "Met in their lair". Any warning shown is dropped, since the answer to it changed. */
+  /** Owner of the pile: set or clear "Met in their lair". Any warning shown is dropped, since the answer to it changed. */
   static async #onDealLair(_event, target) {
     this.#warned = false;
     this.#offerWarned = false;
@@ -664,13 +674,13 @@ export default class PotSheet extends HandlebarsApplicationMixin(DocumentSheetV2
     this.render();
   }
 
-  /** Judge with the permission to modify world settings: open the Ruledata Browser on the treasure tables the deal reads. */
+  /** A seat with the permission to modify world settings: open the Ruledata Browser on the treasure tables the deal reads. */
   static async #onDealTables() {
     if (!canBrowseTables(game.user)) return;
     await globalThis.acksExtras?.location?.openRuledataBrowser?.({ focus: [...TREASURE_TABLE_DOCS] });
   }
 
-  /** Judge: Deal. While the lair warning stands it is shown instead of dealing. */
+  /** Deal. A Judge is shown the lair warning, in place of the deal, while one stands; any other owner asks the relay. */
   static #onDealRun() {
     return this.#deal({ confirmed: false });
   }
@@ -698,6 +708,7 @@ export default class PotSheet extends HandlebarsApplicationMixin(DocumentSheetV2
     this.#dealing = true;
     try {
       await this.#writes.catch(() => {});
+      if (!game.user.isGM) return await this.#ownerDeal();
       const { deal } = potOf(this.document);
       const letters = dealLines(deal).map((line) => line.letter);
       const offered = potOf(this.document);
@@ -725,7 +736,20 @@ export default class PotSheet extends HandlebarsApplicationMixin(DocumentSheetV2
     }
   }
 
-  /** Judge: open the staged pot to the table, or offer it when Table mode leaves its list for a seat to deal. */
+  /**
+   * The pile's owner who is not a Judge: ask the Judge's client to deal the list
+   * (a pot the Judge offered to the table is dealt and opened as a seat's deal is).
+   * The relay refuses what the pot's lair choice does not allow, and answers
+   * counts only.
+   */
+  async #ownerDeal() {
+    const offered = potOf(this.document).offered;
+    const result = await executeAsGM(POT_HANDLER, { potId: this.document.id, op: offered ? "deal" : "dealStaged" });
+    report(result);
+    if (result?.ok && result.rows === 0) ui.notifications?.warn(loc("owner.nothing"));
+  }
+
+  /** Open the staged pot to the table, or offer it when Table mode leaves its list for a seat to deal. */
   static #onOpen() {
     return this.#open({ confirmed: false });
   }
@@ -748,6 +772,10 @@ export default class PotSheet extends HandlebarsApplicationMixin(DocumentSheetV2
    */
   async #open({ confirmed }) {
     await this.#writes.catch(() => {});
+    if (!game.user.isGM) {
+      report(await executeAsGM(POT_HANDLER, { potId: this.document.id, op: "openStaged" }));
+      return;
+    }
     const plan = planTableOpen(potOf(this.document), { confirmed });
     if (plan.action === "warn") {
       this.#offerWarned = true;

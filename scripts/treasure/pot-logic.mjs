@@ -723,15 +723,31 @@ export function addHand(pot, letter) {
 export const DEAL_LIST = Object.freeze({ monsters: "monsters", hand: "hand" });
 
 /**
- * The pot with one deal-list row's hoards moved by `delta`, during staging only.
- * A step down from one removes the row, and a row with no letter takes no step
- * up (it deals nothing and can only be removed). Returns the new pot, or null
- * for a pot that is not staging, a section that is not listed, a row that does
- * not exist, or a step a row cannot take.
+ * A deal-list row's identity, the key a press names it by: a by-hand row is its
+ * treasure letter, a monster row its base actor's id, or its name where it has
+ * none (the match `addMonster` makes). A press names the row, never its place in
+ * the list, so another seat's edit between two presses cannot move it onto a
+ * different row.
+ * @param {string} list `DEAL_LIST`'s `monsters` or `hand`
+ * @param {{letter?: string, actorId?: string|null, name?: string}} row
+ * @returns {string}
  */
-export function stepRow(pot, list, index, delta) {
-  if (pot.phase !== PHASE.staging || !Object.values(DEAL_LIST).includes(list) || !Number.isInteger(index) || !Number.isInteger(delta)) return null;
+export const rowKey = (list, row) => (list === DEAL_LIST.hand ? String(row?.letter ?? "") : row?.actorId ? `id:${row.actorId}` : `name:${row?.name ?? ""}`);
+
+/** The index of the row `key` names in the pot's section `list`, or -1. */
+const rowAt = (pot, list, key) => (typeof key === "string" && key ? pot.deal[list].findIndex((row) => rowKey(list, row) === key) : -1);
+
+/**
+ * The pot with one deal-list row's hoards moved by `delta`, during staging only.
+ * The row is named by its `rowKey`. A step down from one removes the row, and a
+ * row with no letter takes no step up (it deals nothing and can only be
+ * removed). Returns the new pot, or null for a pot that is not staging, a
+ * section that is not listed, a key that names no row, or a step a row cannot take.
+ */
+export function stepRow(pot, list, key, delta) {
+  if (pot.phase !== PHASE.staging || !Object.values(DEAL_LIST).includes(list) || !Number.isInteger(delta)) return null;
   const next = normalizePot(pot);
+  const index = rowAt(next, list, key);
   const row = next.deal[list][index];
   if (!row || (!row.letter && delta > 0)) return null;
   if (row.hoards + delta < 1) next.deal[list].splice(index, 1);
@@ -739,11 +755,12 @@ export function stepRow(pot, list, index, delta) {
   return next;
 }
 
-/** The pot with one deal-list row removed, during staging only. Null for a pot that is not staging, a section that is not listed or a row that does not exist. */
-export function removeRow(pot, list, index) {
-  if (pot.phase !== PHASE.staging || !Object.values(DEAL_LIST).includes(list) || !Number.isInteger(index)) return null;
+/** The pot with one deal-list row (named by its `rowKey`) removed, during staging only. Null for a pot that is not staging, a section that is not listed or a key that names no row. */
+export function removeRow(pot, list, key) {
+  if (pot.phase !== PHASE.staging || !Object.values(DEAL_LIST).includes(list)) return null;
   const next = normalizePot(pot);
-  if (!next.deal[list][index]) return null;
+  const index = rowAt(next, list, key);
+  if (index < 0) return null;
   next.deal[list].splice(index, 1);
   return next;
 }

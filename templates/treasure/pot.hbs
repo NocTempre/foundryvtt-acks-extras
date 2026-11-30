@@ -1,6 +1,7 @@
 <section class="acks-extras-treasure__root">
 
   <header class="acks-extras-treasure__bar">
+    {{#unless ownerStage}}
     <div class="acks-extras-treasure__total">
       <span class="acks-extras-caption">{{#if staging}}{{localize "ACKS-TREASURE.bar.potValue"}}{{else}}{{localize "ACKS-TREASURE.bar.haul"}}{{/if}}</span>
       <span class="acks-extras-treasure__figure" data-tooltip-text="{{totalTip}}">{{totalText}}</span>
@@ -11,14 +12,15 @@
         <li class="acks-extras-treasure__legend-item"><span class="acks-extras-treasure__swatch is-band-{{rank}}" aria-hidden="true"></span>{{name}}</li>
       {{/each}}
     </ul>
+    {{/unless}}
     {{#if canClose}}
       <button type="button" class="acks-btn acks-btn--sm acks-btn--secondary" data-action="closePot">{{localize "ACKS-TREASURE.judge.close"}}</button>
     {{/if}}
   </header>
 
-  <div class="acks-extras-treasure__layout{{#if staging}} is-staging{{/if}}{{#if open}} is-open{{/if}}">
+  <div class="acks-extras-treasure__layout{{#if stage}} is-staging{{/if}}{{#if open}} is-open{{/if}}">
 
-    {{#if staging}}
+    {{#if stage}}
       <aside class="acks-extras-treasure__side">
         {{#if deal}}
           <div class="acks-extras-treasure__field acks-extras-treasure__hoards" role="group" aria-labelledby="{{@root.partId}}-hoards">
@@ -36,11 +38,11 @@
                       <span class="acks-extras-treasure__hoard-source"{{#if sourceTip}} data-tooltip-text="{{sourceTip}}"{{/if}}>{{source}}</span>
                     </span>
                     <span class="acks-extras-treasure__stepper">
-                      <button type="button" class="acks-btn acks-btn--sm acks-btn--secondary" data-action="dealStep" data-list="{{list}}" data-index="{{index}}" data-step="-1" aria-label="{{lessLabel}}" data-tooltip=""{{#if off}} disabled{{/if}}>−</button>
+                      <button type="button" class="acks-btn acks-btn--sm acks-btn--secondary" data-action="dealStep" data-list="{{list}}" data-key="{{key}}" data-step="-1" aria-label="{{lessLabel}}" data-tooltip=""{{#if off}} disabled{{/if}}>−</button>
                       <span class="acks-extras-treasure__stepper-n">{{hoardsText}}</span>
-                      <button type="button" class="acks-btn acks-btn--sm acks-btn--secondary" data-action="dealStep" data-list="{{list}}" data-index="{{index}}" data-step="1" aria-label="{{moreLabel}}" data-tooltip=""{{#if off}} disabled{{/if}}>+</button>
+                      <button type="button" class="acks-btn acks-btn--sm acks-btn--secondary" data-action="dealStep" data-list="{{list}}" data-key="{{key}}" data-step="1" aria-label="{{moreLabel}}" data-tooltip=""{{#if off}} disabled{{/if}}>+</button>
                     </span>
-                    <button type="button" class="acks-btn acks-btn--sm acks-btn--quiet" data-action="dealRemove" data-list="{{list}}" data-index="{{index}}" aria-label="{{removeLabel}}" data-tooltip="">×</button>
+                    <button type="button" class="acks-btn acks-btn--sm acks-btn--quiet" data-action="dealRemove" data-list="{{list}}" data-key="{{key}}" aria-label="{{removeLabel}}" data-tooltip="">×</button>
                   </li>
                 {{/each}}
               </ul>
@@ -75,7 +77,7 @@
           <span class="acks-extras-treasure__hint">{{modeHint}}</span>
         </div>
         {{#if deal}}
-          <button type="button" class="acks-btn acks-btn--roll" data-action="dealRun" data-tooltip-text="{{deal.dealTip}}">{{deal.runText}}</button>
+          <button type="button" class="acks-btn acks-btn--roll" data-action="dealRun" data-tooltip-text="{{deal.dealTip}}"{{#if noJudge}} disabled aria-describedby="{{@root.partId}}-nogm"{{/if}}>{{deal.runText}}</button>
           {{#if deal.warning}}
             <div class="acks-callout acks-callout--warning acks-extras-treasure__warning" role="alert" data-deal-warning data-tooltip-text="{{deal.warning.tip}}">
               <span><span class="acks-callout-label">{{localize "ACKS-TREASURE.deal.warn.label"}}</span>{{deal.warning.body}}</span>
@@ -86,8 +88,9 @@
             </div>
           {{/if}}
         {{/if}}
-        <button type="button" class="acks-btn acks-btn--secondary" data-action="addValue">{{localize "ACKS-TREASURE.judge.addValue"}}</button>
-        <button type="button" class="acks-btn acks-btn--lg" data-action="openTable"{{#if offer.openTip}} data-tooltip-text="{{offer.openTip}}"{{/if}}>{{localize "ACKS-TREASURE.judge.open"}}</button>
+        {{#if staging}}<button type="button" class="acks-btn acks-btn--secondary" data-action="addValue">{{localize "ACKS-TREASURE.judge.addValue"}}</button>{{/if}}
+        <button type="button" class="acks-btn acks-btn--lg" data-action="openTable"{{#if offer.openTip}} data-tooltip-text="{{offer.openTip}}"{{/if}}{{#if noJudge}} disabled aria-describedby="{{@root.partId}}-nogm"{{/if}}>{{localize "ACKS-TREASURE.judge.open"}}</button>
+        {{#if noJudge}}<span class="acks-extras-treasure__hint" id="{{@root.partId}}-nogm" role="status">{{localize "ACKS-LIB.socket.noGm"}}</span>{{/if}}
         {{#if offer.offered}}<span class="acks-extras-treasure__hint" role="status">{{localize "ACKS-TREASURE.table.offered"}}</span>{{/if}}
         {{#if offer.warning}}
           <div class="acks-callout acks-callout--warning acks-extras-treasure__warning" role="alert" data-offer-warning data-tooltip-text="{{offer.warning.tip}}">
@@ -109,6 +112,8 @@
           <button type="button" class="acks-btn acks-btn--roll acks-btn--lg" data-action="tableDeal" data-tooltip-text="{{waiting.tip}}"{{#if waiting.noGm}} disabled aria-describedby="{{@root.partId}}-nogm"{{/if}}>{{waiting.runText}}</button>
           {{#if waiting.noGm}}<span class="acks-extras-treasure__hint" id="{{@root.partId}}-nogm" role="status">{{localize "ACKS-LIB.socket.noGm"}}</span>{{/if}}
         </section>
+      {{else if ownerStage}}
+        <p class="acks-extras-treasure__hint" role="status" aria-live="polite">{{#if ownerLine}}{{ownerLine}}{{else}}{{localize "ACKS-TREASURE.owner.hidden"}}{{/if}}</p>
       {{else}}
       <ol class="acks-extras-treasure__grid" {{#if staging}}data-accept-drop="pot"{{/if}}>
         {{#each cards}}
@@ -260,7 +265,7 @@
       </aside>
     {{/if}}
 
-    {{#if staging}}
+    {{#if stage}}
       <aside class="acks-extras-treasure__toggles" aria-labelledby="{{@root.partId}}-toggles">
         <span class="acks-extras-caption" id="{{@root.partId}}-toggles">{{localize "ACKS-TREASURE.toggle.title"}}</span>
         {{#each toggles}}

@@ -192,22 +192,26 @@ export function planTableOpen(pot, { confirmed = false } = {}) {
 }
 
 /**
- * What a seat's window draws for a pot. Staging is the Judge's surface, so a
- * seat that is not a Judge is drawn a view stripped of everything it may not
- * be told (no card, no bucket, no letter, no monster) whatever the pot's
- * state, and `stripped` says the window draws no staging surface. The waiting
- * panel is drawn only when the pot is also offered, in Table mode, to a seat
- * holding LIMITED or better; `count` is the hoards its press will deal. Any
- * other pot is returned as it stands.
+ * What a seat's window draws for a pot. Staging is the Judge's surface for what
+ * the pot holds, so a seat that is not a Judge is drawn a view stripped of
+ * everything it may not be told (no card, no bucket, no seed, no struck mark, no
+ * total) whatever the pot's state, and `stripped` says the window draws no card
+ * surface. The pile's owner keeps the deal list and the choices around it
+ * (monster rows and letters, mode, toggles, whether the pot is offered or dealt):
+ * those are what it stages. For any other seat the waiting panel is drawn only
+ * when the pot is also offered, in Table mode, to a seat holding LIMITED or
+ * better; `count` is the hoards its press will deal. Any other pot is returned
+ * as it stands.
  * @param {{pot: object, cards: object[]}} view
- * @param {{isGM: boolean, seated: boolean}} seat
+ * @param {{isGM: boolean, seated: boolean, owner?: boolean}} seat `owner` is OWNER on the pile
  * @returns {{waiting: boolean, stripped: boolean, view: object, count?: number}}
  */
-export function tableWaiting(view, { isGM, seated }) {
+export function tableWaiting(view, { isGM, seated, owner = false }) {
   const { pot } = view;
   if (isGM || pot.phase !== PHASE.staging) return { waiting: false, stripped: false, view };
-  const bare = normalizePot({ phase: pot.phase, mode: pot.mode, offered: pot.offered, messageId: pot.messageId });
+  const bare = normalizePot({ phase: pot.phase, mode: pot.mode, offered: pot.offered, messageId: pot.messageId, ...(owner ? { offeredLair: pot.offeredLair, dealt: pot.dealt, deal: pot.deal } : {}) });
   const stripped = { ...view, cards: [], pot: bare };
+  if (owner) return { waiting: false, stripped: true, view: stripped };
   if (!seated || pot.mode !== MODE.table || !pot.offered) return { waiting: false, stripped: true, view: stripped };
   return { waiting: true, stripped: true, count: dealLines(pot.deal).length, view: stripped };
 }

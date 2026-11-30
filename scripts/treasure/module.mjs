@@ -3,14 +3,14 @@
  * Treasure: a window a table turns treasure over in, built on one core `pile`
  * Cards document per pot. This file wires the feature: the pot's sheet (chosen
  * per pot, never the default for a pile), the one relay handler, a card dragged
- * onto an actor's sheet, the doorway card, a Judge-only scene control,
+ * onto an actor's sheet, the doorway card, the scene control that starts a pot for a seat that may create Cards,
  * `acksExtras.treasure`, and the `treasure-finds` contract the rewards window
  * divides a pot through.
  */
 import { acksExtras } from "../namespace.mjs";
 import { executeAsGM, registerHandler } from "../lib/sockets.mjs";
 import { DEAL_BLOCK_TEMPLATE, DEAL_OPTIONS_TEMPLATE, LANG, MODULE_ID, POT_HANDLER } from "./constants.mjs";
-import { dealOfferedPot, newDealPot } from "./deal.mjs";
+import { dealOfferedPot, dealStagedPot, newDealPot } from "./deal.mjs";
 import { declareTreasureTables } from "./expected.mjs";
 import { installDoorway } from "./doorway.mjs";
 import PotSheet, { report } from "./pot-sheet.mjs";
@@ -20,7 +20,7 @@ import { createCardDrop } from "./sheet-drop.mjs";
 import "./search.mjs";
 import "./search-deal.mjs";
 
-registerHandler(POT_HANDLER, createPotRelay({ dealOffered: dealOfferedPot }).handle);
+registerHandler(POT_HANDLER, createPotRelay({ dealOffered: dealOfferedPot, dealStaged: dealStagedPot }).handle);
 
 Hooks.on(
   "dropActorSheetData",
@@ -55,8 +55,8 @@ Hooks.once("init", () => {
 installDoorway();
 
 /**
- * The Judge's way in: a button on the token controls that starts a pot in
- * staging, with one monster row per kind among the selected tokens (By hand
+ * A way in: a button on the token controls, drawn for a seat that may create
+ * Cards, that starts a pot in staging, with one monster row per kind among the selected tokens (By hand
  * when none are selected). A `button: true` tool's `onChange` is not awaited by
  * core, so a failure is logged and said where the Judge is looking.
  */
@@ -69,7 +69,7 @@ Hooks.on("getSceneControlButtons", (controls) => {
     icon: "fa-solid fa-gem",
     order: 30,
     button: true,
-    visible: game.user.isGM,
+    visible: game.user.can("CARDS_CREATE"),
     onChange: () =>
       newDealPot().catch((err) => {
         console.error(`${MODULE_ID} | treasure pot failed`, err);

@@ -22,6 +22,9 @@ const pile = {
   documentName: "Cards",
   flags,
   cards: new Map(),
+  get isOwner() {
+    return globalThis.game.user.isGM;
+  },
   async createEmbeddedDocuments(_kind, data) {
     return data.map((_d, i) => ({ id: `card${this.cards.size + i}` })).map((c) => (this.cards.set(c.id, c), c));
   },
@@ -148,23 +151,23 @@ const lang = JSON.parse(readFileSync(new URL("../lang/en.json", import.meta.url)
   eq(setMetInLair(set, true).deal.monsters, set.deal.monsters, "the lair toggle keeps the rows");
 
   // The list's own edits: steps, removal and the two ways a row is added.
-  const up = stepRow(set, DEAL_LIST.monsters, 0, 1);
+  const up = stepRow(set, DEAL_LIST.monsters, "id:a1", 1);
   eq(up.deal.monsters[0].hoards, 2, "a step up raises a row's hoards");
-  eq(stepRow(up, DEAL_LIST.monsters, 0, -1).deal.monsters[0].hoards, 1, "and a step down lowers them");
-  eq(stepRow(set, DEAL_LIST.monsters, 0, -1).deal.monsters.map((r) => r.name), ["Wisp"], "a step down from one removes the row");
-  eq(stepRow(set, DEAL_LIST.monsters, 1, 1), null, "a row with no letter takes no step up");
-  eq(stepRow(set, DEAL_LIST.monsters, 1, -1).deal.monsters.map((r) => r.name), ["Mossback"], "but a step down removes it");
-  eq(stepRow(set, DEAL_LIST.monsters, 2, 1), null, "a row that does not exist is refused");
-  eq(stepRow(set, DEAL_LIST.monsters, -1, 1), null, "a negative index is refused");
-  eq(stepRow(set, DEAL_LIST.monsters, "0", 1), null, "an index that is not an integer is refused");
-  eq(stepRow(set, DEAL_LIST.monsters, 0, 0.5), null, "a step that is not a whole number is refused");
-  eq(stepRow(set, "letter", 0, 1), null, "a section that is not listed is refused");
-  eq(stepRow(normalizePot({ phase: PHASE.open, deal: { monsters: [{ name: "x", letter: "Q" }] } }), DEAL_LIST.monsters, 0, 1), null, "stepping is staging only");
+  eq(stepRow(up, DEAL_LIST.monsters, "id:a1", -1).deal.monsters[0].hoards, 1, "and a step down lowers them");
+  eq(stepRow(set, DEAL_LIST.monsters, "id:a1", -1).deal.monsters.map((r) => r.name), ["Wisp"], "a step down from one removes the row");
+  eq(stepRow(set, DEAL_LIST.monsters, "id:a2", 1), null, "a row with no letter takes no step up");
+  eq(stepRow(set, DEAL_LIST.monsters, "id:a2", -1).deal.monsters.map((r) => r.name), ["Mossback"], "but a step down removes it");
+  eq(stepRow(set, DEAL_LIST.monsters, "id:a9", 1), null, "a key that names no row is refused");
+  eq(stepRow(set, DEAL_LIST.monsters, "", 1), null, "a blank key is refused");
+  eq(stepRow(set, DEAL_LIST.monsters, 0, 1), null, "a place in the list is no key");
+  eq(stepRow(set, DEAL_LIST.monsters, "id:a1", 0.5), null, "a step that is not a whole number is refused");
+  eq(stepRow(set, "letter", "id:a1", 1), null, "a section that is not listed is refused");
+  eq(stepRow(normalizePot({ phase: PHASE.open, deal: { monsters: [{ name: "x", letter: "Q" }] } }), DEAL_LIST.monsters, "name:x", 1), null, "stepping is staging only");
   const capped =normalizePot({ phase: PHASE.staging, deal: { monsters: [{ name: "x", letter: "Q", hoards: 99 }] } });
-  eq(stepRow(capped, DEAL_LIST.monsters, 0, 1).deal.monsters[0].hoards, 99, "a step up stops at 99");
-  eq(removeRow(set, DEAL_LIST.monsters, 0).deal.monsters.map((r) => r.name), ["Wisp"], "a row is removed at any count");
-  eq(removeRow(up, DEAL_LIST.monsters, 0).deal.monsters.map((r) => r.name), ["Wisp"], "including one raised above one");
-  eq([removeRow(set, DEAL_LIST.monsters, 5), removeRow(set, "nope", 0), removeRow(normalizePot({ phase: PHASE.open }), DEAL_LIST.hand, 0)], [null, null, null], "a missing row, an unlisted section and an open pot are refused");
+  eq(stepRow(capped, DEAL_LIST.monsters, "name:x", 1).deal.monsters[0].hoards, 99, "a step up stops at 99");
+  eq(removeRow(set, DEAL_LIST.monsters, "id:a1").deal.monsters.map((r) => r.name), ["Wisp"], "a row is removed at any count");
+  eq(removeRow(up, DEAL_LIST.monsters, "id:a1").deal.monsters.map((r) => r.name), ["Wisp"], "including one raised above one");
+  eq([removeRow(set, DEAL_LIST.monsters, "id:a9"), removeRow(set, "nope", "id:a1"), removeRow(normalizePot({ phase: PHASE.open }), DEAL_LIST.hand, "K")], [null, null, null], "a missing row, an unlisted section and an open pot are refused");
 
   const dropped = addMonster(set, { actorId: "a1", name: "Mossback", count: 1, letter: "Q" });
   eq(dropped.deal.monsters.map((r) => [r.name, r.hoards]), [["Mossback", 2], ["Wisp", 1]], "a monster already in the list has its hoards raised, not a second row");
@@ -178,8 +181,8 @@ const lang = JSON.parse(readFileSync(new URL("../lang/en.json", import.meta.url)
   eq(hand.deal.hand, [{ letter: "K", hoards: 1 }], "a by-hand type is added at one hoard, trimmed");
   eq(addHand(hand, "K").deal.hand, [{ letter: "K", hoards: 2 }], "the same type again raises its hoards");
   eq(addHand(hand, "L").deal.hand, [{ letter: "K", hoards: 1 }, { letter: "L", hoards: 1 }], "another type is a row of its own");
-  eq(stepRow(addHand(hand, "K"), DEAL_LIST.hand, 0, -1).deal.hand, [{ letter: "K", hoards: 1 }], "a by-hand row steps down");
-  eq(stepRow(hand, DEAL_LIST.hand, 0, -1).deal.hand, [], "and a step down from one removes it");
+  eq(stepRow(addHand(hand, "K"), DEAL_LIST.hand, "K", -1).deal.hand, [{ letter: "K", hoards: 1 }], "a by-hand row steps down");
+  eq(stepRow(hand, DEAL_LIST.hand, "K", -1).deal.hand, [], "and a step down from one removes it");
   eq([addHand(staged, ""), addHand(staged, "none"), addHand(normalizePot({ phase: PHASE.open }), "K")], [null, null, null], "a blank type, 'none' and an open pot add nothing");
 
   eq(setDealChoice(staged, "style", "heroic").deal.style, "heroic", "a listed style is set");
@@ -418,18 +421,18 @@ const plain = () => {
   reset({ phase: PHASE.staging });
   await setDealMonsters(pile, [{ actorId: "a1", name: "Mossback", count: 2, letter: "Z" }, { actorId: "a2", name: "Wisp", count: 1, letter: null }]);
   eq(stored().monsters.map((r) => [r.name, r.hoards]), [["Mossback", 1], ["Wisp", 1]], "rows are written to the pot's flag, a letterless one kept");
-  await stepDealRow(pile, DEAL_LIST.monsters, 0, 1);
+  await stepDealRow(pile, DEAL_LIST.monsters, "id:a1", 1);
   eq(stored().monsters[0].hoards, 2, "a step is written");
-  eq(await stepDealRow(pile, DEAL_LIST.monsters, 1, 1), null, "a row with no letter writes nothing");
+  eq(await stepDealRow(pile, DEAL_LIST.monsters, "id:a2", 1), null, "a row with no letter writes nothing");
   await addDealMonster(pile, { actorId: "a1", name: "Mossback", count: 1, letter: "Z" });
   eq(stored().monsters.map((r) => [r.name, r.hoards]), [["Mossback", 3], ["Wisp", 1]], "a dropped monster already listed raises its hoards");
   await addDealHand(pile, "K");
   await addDealHand(pile, "K");
   eq(stored().hand, [{ letter: "K", hoards: 2 }], "a picked type is written, and picked again raises its hoards");
-  await removeDealRow(pile, DEAL_LIST.monsters, 1);
+  await removeDealRow(pile, DEAL_LIST.monsters, "id:a2");
   eq(stored().monsters.map((r) => r.name), ["Mossback"], "a removed row is gone from the flag");
-  await stepDealRow(pile, DEAL_LIST.hand, 0, -1);
-  await stepDealRow(pile, DEAL_LIST.hand, 0, -1);
+  await stepDealRow(pile, DEAL_LIST.hand, "K", -1);
+  await stepDealRow(pile, DEAL_LIST.hand, "K", -1);
   eq(stored().hand, [], "a step down from one removes a by-hand row from the flag");
   await setDealOption(pile, "style", "gritty");
   await setDealOption(pile, "special", true);
@@ -447,7 +450,7 @@ const plain = () => {
   r = await dealLettersIntoPot(pile, { letters: ["Z", "Z"] });
   eq([r.ok, flags[MODULE_ID][POT_FLAG].dealt], [true, "ZZ"], "a deal that staged cards records the letters it dealt");
   ok(dealLogic.listDealt(normalizePot(flags[MODULE_ID][POT_FLAG])), "the list is dealt while it reads as it did");
-  await stepDealRow(pile, DEAL_LIST.hand, 0, 1);
+  await stepDealRow(pile, DEAL_LIST.hand, "Z", 1);
   ok(!dealLogic.listDealt(normalizePot(flags[MODULE_ID][POT_FLAG])), "an edit to the list makes the marker stale");
   reset({ phase: PHASE.staging, deal: { metInLair: true, hand: [{ letter: "Z", hoards: 1 }] } });
   globalThis.game.user.isGM = false;
@@ -471,7 +474,7 @@ const plain = () => {
   eq(await offerPot(pile, { lair: true }), { ok: true }, "a Judge offers a staged pot");
   const offered = flags[MODULE_ID][POT_FLAG];
   eq([offered.phase, offered.offered, offered.offeredLair, offered.messageId, offered.order ?? []], [PHASE.staging, true, true, "msg1", []], "it stays in staging, unrolled, offered, with the Judge's lair confirmation recorded and its doorway named");
-  eq(pile.ownership, { default: 0, anna: 1, ben: 1 }, "every seat that is not a Judge gets LIMITED, never more");
+  eq(pile.ownership, { default: 0, anna: 1, ben: 1 }, "every seat that is not a Judge gets LIMITED");
   eq(posted.length, 1, "one doorway card was posted");
   globalThis.game.messages.set("msg1", { id: "msg1" });
   await offerPot(pile);
@@ -497,10 +500,10 @@ const plain = () => {
   globalThis.game.users = stash.users;
   globalThis.game.messages = stash.messages;
   reset({ phase: PHASE.open });
-  eq([await setDealMonsters(pile, []), await stepDealRow(pile, DEAL_LIST.monsters, 0, 1), await addDealHand(pile, "K"), await addDealMonster(pile, { name: "x", letter: "Z" }), await removeDealRow(pile, DEAL_LIST.hand, 0), await setDealOption(pile, "special", true)], [null, null, null, null, null, null], "an open pot takes none of them");
+  eq([await setDealMonsters(pile, []), await stepDealRow(pile, DEAL_LIST.monsters, "id:a1", 1), await addDealHand(pile, "K"), await addDealMonster(pile, { name: "x", letter: "Z" }), await removeDealRow(pile, DEAL_LIST.hand, "K"), await setDealOption(pile, "special", true)], [null, null, null, null, null, null], "an open pot takes none of them");
   globalThis.game.user.isGM = false;
   reset({ phase: PHASE.staging, deal: { monsters: [{ name: "x", letter: "Z" }] } });
-  eq([await setDealMonsters(pile, [{ name: "y", letter: "Z" }]), await stepDealRow(pile, DEAL_LIST.monsters, 0, 1), await addDealHand(pile, "K"), await addDealMonster(pile, { name: "y", letter: "Z" }), await removeDealRow(pile, DEAL_LIST.monsters, 0), await setDealOption(pile, "special", true)], [null, null, null, null, null, null], "a player writes none of them");
+  eq([await setDealMonsters(pile, [{ name: "y", letter: "Z" }]), await stepDealRow(pile, DEAL_LIST.monsters, "name:x", 1), await addDealHand(pile, "K"), await addDealMonster(pile, { name: "y", letter: "Z" }), await removeDealRow(pile, DEAL_LIST.monsters, "name:x"), await setDealOption(pile, "special", true)], [null, null, null, null, null, null], "a player writes none of them");
   eq(flags[MODULE_ID][POT_FLAG].deal.monsters, [{ name: "x", letter: "Z" }], "and nothing is stored");
   globalThis.game.user.isGM = true;
 

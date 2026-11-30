@@ -96,4 +96,5 @@ export const REFUSAL = Object.freeze({
   notYours: "notYours",
   notAuthorized: "notAuthorized",
   noGm: "noGm",
+  lairUnmet: "lairUnmet",
 });

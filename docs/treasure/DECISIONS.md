@@ -31,7 +31,7 @@ storage of its own.
 - *A ChatMessage pot* (the first design). A chat message cannot be the card type
   the owner named, and its storage was a single flag rewritten on every flip.
 
-## 2026-11-17 — A seat gets LIMITED, never OWNER
+## 2026-11-17 — A seat gets LIMITED, never OWNER — SUPERSEDED IN PART 2026-11-29
 
 At open the pot's audience is given LIMITED sight. An OWNER could pass or delete
 cards without going through the relay, so every act a player makes is a request
@@ -48,7 +48,7 @@ shows (`cardView`) and a Card's `suit` and faces carry only that. A flip writes
 `faces` and `face` in one update so no core sheet shows a face early. A player
 who reads the flag sees the truth, as with the equipment disguise.
 
-## 2026-11-17 — Who rolls is the Judge's choice, per pot — SUPERSEDED IN PART 2026-11-26
+## 2026-11-17 — Who rolls is the Judge's choice, per pot — SUPERSEDED IN PART 2026-11-26, 2026-11-29
 
 Owner question A, answered: "Judge chooses per pot". The choice is the pile's
 `mode` (`judge` or `table`), a toggle in staging. In R1 a pot is built by hand
@@ -207,7 +207,7 @@ the others, and a face turns magic or cursed only once a seat has been told.
   are the fallback. No theme token is a blue, so the magic face's hue is the one
   literal in the file, at a lightness that passes in both themes.
 
-## 2026-11-17 — Deal toggles are Judge controls; two are built — SUPERSEDED IN PART 2026-11-17
+## 2026-11-17 — Deal toggles are Judge controls; two are built — SUPERSEDED IN PART 2026-11-17, 2026-11-29
 
 The owner, 2026-11-17: "Replace the right for clicking toggles like no magic or
 force cursed etc." The right-hand panel of the staging window is a set of
@@ -480,7 +480,7 @@ a notification on the opening Judge's client; nothing is refused and no player
 sees it. **Counter (moderate):** striking every free lot (11a's option b) keeps
 the pot's total near the roll; the warning only tells the Judge it was not.
 
-## 2026-11-17 — "Met in their lair" is the Judge's toggle, and a kind of monster deals one hoard — SUPERSEDED IN PART 2026-11-20
+## 2026-11-17 — "Met in their lair" is the Judge's toggle, and a kind of monster deals one hoard — SUPERSEDED IN PART 2026-11-20, 2026-11-29
 
 The owner: "These are GM tools, there doesn't need to be a logic, just an input
 toggle". So the pot's staging state carries `deal.metInLair`, the Judge sets
@@ -564,7 +564,7 @@ masterwork quality at a glance unless disguised intentionally".
   looks like. That is the ruling's intent: a seed weighs what a seat would
   believe it is worth.
 
-## 2026-11-19 — The arms column is a select in the deal panel, and its label is the module's
+## 2026-11-19 — The arms column is a select in the deal panel, and its label is the module's — SUPERSEDED IN PART 2026-11-29
 
 - **Ruled by the owner (2026-11-18).** The column is per pot, in the deal panel,
   remembered ("Accept recommended"), and blank rolls no type. The board
@@ -673,7 +673,7 @@ entry carried, in the owner's words.
   Without motion, the opening carries that feeling only through the frames, the
   foils and the count.
 
-## 2026-11-20 — The deal rail is one list of hoards, and a row asks for as many as the Judge raises it to
+## 2026-11-20 — The deal rail is one list of hoards, and a row asks for as many as the Judge raises it to — SUPERSEDED IN PART 2026-11-29
 
 The owner, reporting the bug: "Treasure scene tool does not show options of
 what to roll, just text field. Should be inventory with bucket of options and
@@ -861,3 +861,40 @@ them leaves the settlements unpaid; the answer lists them for that seat to pay.
 The Judge's client must be connected for any card to move. A coin remainder is
 poured by the next division, not at once, and a member the roster lists but whose
 actor cannot be tested stops a player from dividing at all.
+
+## 2026-11-29 — The pile's owner stages the pot: the deal list and choices are written directly, Deal and Open run on the Judge's client
+
+The owner, 2026-11-25 (selected): reverse the treasure deal panel, deal toggles, roll mode per pot and arms select
+as the Judge's ([../DECISIONS.md](../DECISIONS.md), 2026-11-26). Standing: "follow foundry permissions, don't invent
+new ones"; where the automation would refuse, a player is blocked and a Judge is warned. 2026-11-29: "Build the
+entire ready to build queue."
+
+**Ruled.** A seat that owns the pile, by Foundry's own answer (`pile.isOwner`), stages a pot in staging. It writes
+the deal list (rows, hoards, monsters dropped on it, by-hand types), the choices (mode, toggles, Met in their lair,
+style, special treasure, arms column) as direct pile updates, and its window draws them. Its Deal and Open go
+through the relay as `dealStaged` and `openStaged` (the existing `deal` of an offered pot is unchanged): the
+Judge's client reads OWNER on the pile and the pot's own state when the press arrives, takes only the pile from the
+payload, shares one in-flight key between the two, and answers counts. A lair warning that stands blocks the
+seat with its reason (`lairUnmet`) and warns a Judge, whose own Deal is the confirmation; a payload never
+confirms it. A row is named by its key (a by-hand row its letter, a monster row its base actor, else its name,
+as `addMonster` matches), not by its place, so another seat's edit between a render and a press cannot move a
+press onto a different row. A seat that may create Cards (`CARDS_CREATE`) starts a pot and is written its OWNER;
+Opening and offering write LIMITED for the audience and keep any higher level a seat already holds.
+
+**Stays the Judge's** (what the pot holds, which no seat may be told): dropping cards and seeds, removing a card, Add
+a value, the staged close, the audit, and `markDealt`, which runs inside the deal executor. The owner's window
+draws no card grid, total, seed, struck mark or dealt name, and its outcome line is counts only. Hiding is
+display-level, as 2026-11-17 ("Hiding is display-level") says: Foundry gates no read.
+
+**Qualifies.** 2026-11-17 "A seat gets LIMITED, never OWNER": the audience is still LIMITED, and a granted owner
+keeps OWNER. "Deal toggles are Judge controls", "Who rolls is the Judge's choice", "Met in their lair is the
+Judge's toggle": each is the pile's owner's control. 2026-11-19 "The arms column is a select in the deal panel" and
+2026-11-20 "The deal rail is one list of hoards": the panel and the rail are drawn for the owner, with rows named
+by key. 2026-11-25 "Close is the pile's owner's": its last sentence, that staging stays the Judge's until a
+role-check batch rules on it, is ruled here for everything but the close. 2026-11-26 "Table mode is wired" is not
+contradicted: its refusal of OWNER was for the table's Deal press, which is still LIMITED.
+
+**Counter (medium):** the owner's window shows the monster rows and letters the Judge staged, so a letter names a
+treasure type before it is dealt. The list is what the owner stages, so it is shown; the cards it deals are not.
+**Rejected:** a Player's client dealing the pot (the truths would be rolled and staged from the seat that must
+not see them); a payload that carries the letters or the lair answer; rows named by index.

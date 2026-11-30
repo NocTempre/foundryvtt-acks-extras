@@ -25,6 +25,11 @@
  * Judge's client deals it as a Judge's Deal does, opens it and says so under the
  * sender's name.
  *
+ * A `dealStaged` and an `openStaged` are the pile's owner's Deal and Open on a pot
+ * in staging (`planStagedAct`): the sender must hold OWNER on the pile, read when
+ * the request arrives, and the pot's own deal list and lair choice decide the
+ * rest; the payload names the pot and nothing else. They share one in-flight key.
+ *
  * A `close` is the pile's owner's: the sender must hold OWNER on the pile, and
  * on the place when one is named, each read from Foundry when the request
  * arrives. The close itself (filing, the record, the delete) is the Judge's
@@ -41,7 +46,7 @@
  * are for the pressing seat to pay.
  */
 import { MODE, PHASE, REFUSAL } from "./constants.mjs";
-import { dealLines, listDealt } from "./deal-logic.mjs";
+import { dealLines, lairWarning, listDealt, planTableOpen } from "./deal-logic.mjs";
 import { landedLots, planDivision } from "./divide-logic.mjs";
 import { planGrab } from "./grab-logic.mjs";
 import { grabLots, ownsAnyMember, planGrabStart, speedOfRank, valueGpsOf } from "./grab-pot.mjs";
@@ -49,9 +54,38 @@ import { planShareOut } from "../lib/share-out.mjs";
 import { apparentName, cardInPot, planClaim, planClose, planFlip } from "./pot-logic.mjs";
 
 /** The request kinds a pot answers to. */
-export const OPS = Object.freeze(["flip", "claim", "grab", "close", "deal", "divide"]);
+export const OPS = Object.freeze(["flip", "claim", "grab", "close", "deal", "divide", "dealStaged", "openStaged"]);
 
 const failure = (reason, extra = {}) => ({ ok: false, reason, ...extra });
+
+/**
+ * Whether a sender may press Deal or Open on a pot still in staging: the sender
+ * holds OWNER on the pile (`owns`, which Foundry answers and the caller reads
+ * when the act arrives, a Judge always) and the pot is in staging. Both read the
+ * pot's own deal state and take nothing from the payload. A lair warning that
+ * stands blocks every sender but a Judge, whose own press is the confirmation:
+ * a seat's payload never confirms it, and the Judge who offered the pot with the
+ * lair confirmed has already answered it for a Deal.
+ * @param {object|null} view the pot's `PotView`, read fresh
+ * @param {{op: "dealStaged"|"openStaged", sender: object, owns: boolean}} ctx
+ * @returns {{ok: true, action: "deal"|"open"|"offer"|"offered", lair: boolean}|{ok: false, reason: string}}
+ */
+export function planStagedAct(view, { op, sender, owns }) {
+  if (!view) return failure(REFUSAL.noPot);
+  if (!owns) return failure(REFUSAL.notAllowed);
+  const { pot } = view;
+  if (pot.phase !== PHASE.staging) return failure(REFUSAL.phase);
+  if (op === "dealStaged") {
+    const lines = dealLines(pot.deal);
+    if (!lines.length) return failure(REFUSAL.empty);
+    const warning = lairWarning({ letters: lines, metInLair: pot.deal.metInLair });
+    if (warning && !(pot.offered && pot.offeredLair) && !sender?.isGM) return failure(REFUSAL.lairUnmet);
+    return { ok: true, action: "deal", lair: !!warning };
+  }
+  const plan = planTableOpen(pot, { confirmed: !!sender?.isGM });
+  if (plan.action === "warn") return failure(REFUSAL.lairUnmet);
+  return { ok: true, action: plan.action, lair: plan.lair === true };
+}
 
 /**
  * Whether a sender may deal a pot the Judge offered to the table: the sender
@@ -87,6 +121,10 @@ export function planTableDeal(view, { sender, seated, confirmed = false }) {
  * @param {(potId: string, placeUuid: string|null) => Promise<{ok: boolean, reason?: string, filed?: number}>} deps.closePot  closes the pot, filing what is unclaimed at the place when one is named
  * @param {(potId: string, sender: object, how: {lair: boolean, resume: boolean}) => Promise<{ok: boolean, reason?: string, hoards?: number}>} [deps.dealOffered]
  *   deals the offered pot (unless `resume`), opens it and says so under `sender`'s name; `lair` carries the Judge's confirmation of the lair warning
+ * @param {(potId: string, sender: object, how: {action: "deal", lair: boolean}) => Promise<{ok: boolean, reason?: string, rows?: number}>} [deps.dealStaged]
+ *   deals the staged pot's list as the Judge's own Deal does, and answers how many hoards staged cards
+ * @param {(potId: string, sender: object, how: {action: "open"|"offer", lair: boolean}) => Promise<{ok: boolean, reason?: string}>} [deps.openStaged]
+ *   opens the staged pot, or offers it to the table where its mode leaves the list for a seat to deal
  * @param {(user: object, actorUuid: string) => boolean} deps.owns  whether the user owns the actor
  * @param {(actorUuid: string) => boolean} deps.hasActor  whether the uuid names an actor
  * @param {(actorUuid: string) => boolean} deps.ownedByTable  whether any seat at the table owns the actor
@@ -324,7 +362,25 @@ export function createRelay(deps) {
     return failure(Object.values(REFUSAL).includes(done?.reason) ? done.reason : REFUSAL.failed);
   }
 
+  /**
+   * Deal or open a pot still in staging, for its owner. The plan reads the pot as
+   * the queue leaves it (`planStagedAct`); the deal and the open are the Judge's
+   * client's (`deps.dealStaged`, `deps.openStaged`). The answer carries counts and
+   * a reason only, never a letter, a card or an audit row.
+   */
+  async function staged(potId, op, sender) {
+    const plan = planStagedAct(deps.readPot(potId), { op, sender, owns: !!deps.ownsPot(potId, sender) });
+    if (!plan.ok) return failure(plan.reason);
+    if (plan.action === "offered") return { ok: true, offered: true };
+    const run = plan.action === "deal" ? deps.dealStaged : deps.openStaged;
+    if (typeof run !== "function") return failure(REFUSAL.failed);
+    const done = await run(potId, sender, { action: plan.action, lair: plan.lair });
+    if (done?.ok) return { ok: true, ...(done.rows != null ? { rows: done.rows } : {}) };
+    return failure(Object.values(REFUSAL).includes(done?.reason) ? done.reason : REFUSAL.failed);
+  }
+
   async function act(potId, op, sender, payload) {
+    if (op === "dealStaged" || op === "openStaged") return staged(potId, op, sender);
     if (op === "grab") return grab(potId, sender);
     if (op === "divide") return divide(potId, sender, payload);
     if (op === "deal") return dealOffered(potId, sender, payload);
@@ -349,7 +405,8 @@ export function createRelay(deps) {
     const sender = requestUserId ? deps.user(requestUserId) : deps.self();
     if (!sender) return Promise.resolve(failure(REFUSAL.noUser));
     if (typeof potId !== "string" || !OPS.includes(op)) return Promise.resolve(failure(REFUSAL.bad));
-    const key = `${potId}:${op}:${op === "divide" ? "" : (payload.cardId ?? "")}`;
+    const staging = op === "dealStaged" || op === "openStaged";
+    const key = `${potId}:${staging ? "staged" : op}:${op === "divide" || staging ? "" : (payload.cardId ?? "")}`;
     // Claimed before the first await: a second press of the same act is refused.
     if (busy.has(key)) return Promise.resolve(failure(REFUSAL.busy));
     busy.add(key);

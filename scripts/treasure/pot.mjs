@@ -5,11 +5,12 @@
  * `pot-logic.mjs`'s and the relay's guards are `pot-relay.mjs`'s; this file
  * reads and writes documents for them.
  *
- * A pot is one core `pile` Cards document, GM-only through staging; opening
- * gives its audience LIMITED sight and never OWNER, so no seat can pass or
- * delete a card except through the relay. Closing deletes the pile by its own
- * id, with no chat notification; a seat the Judge has made OWNER of the pile
- * closes it through the relay.
+ * A pot is one core `pile` Cards document. What it holds is a Judge's to write
+ * through staging; its deal list and choices are the owner's. Opening gives its
+ * audience LIMITED sight and takes no level a seat already holds, so a granted
+ * owner stays one, and no seat can pass or delete a card except through the
+ * relay. Closing deletes the pile by its own id, with no chat notification; a
+ * seat that owns the pile closes it through the relay.
  */
 import { ITEM_FLAGS } from "../equipment/constants.mjs";
 import { disguiseData } from "../equipment/disguise-logic.mjs";
@@ -69,23 +70,26 @@ export const findPot = (id) => {
 /* -------------------------------------------- */
 
 /**
- * A new pot in staging, GM-only, with its own sheet chosen. Judge-only.
+ * A new pot in staging, with its own sheet chosen, for a seat Foundry lets
+ * create Cards (`CARDS_CREATE`, which every Judge has). A creator who is not a
+ * Judge is written OWNER of the pile, since a document created with an
+ * ownership of its own carries no creator grant unless it names one.
  * `deal` is the staged deal state the pot is created with (the monster rows a
  * sheet or the selected tokens open it with), written in the create itself. A
- * pot whose `deal` names no arms column opens with the one this Judge last chose
+ * pot whose `deal` names no arms column opens with the one this user last chose
  * on any pot (`setDealOption`), blank where none was.
  * @param {{name?: string, render?: boolean, deal?: object}} [opts]
  * @returns {Promise<Cards|null>}
  */
 export async function newPot({ name = "", render = true, deal = undefined } = {}) {
-  if (!game.user.isGM) {
-    ui.notifications?.warn(loc("refuse.judgeOnly"));
+  if (!game.user.isGM && !game.user.can?.("CARDS_CREATE")) {
+    ui.notifications?.warn(loc("refuse.noCreate"));
     return null;
   }
   const pile = await foundry.documents.Cards.implementation.create({
     name: name || loc("pot.defaultName"),
     type: "pile",
-    ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE },
+    ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE, ...(game.user.isGM ? {} : { [game.user.id]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER }) },
     flags: { core: { sheetClass: POT_SHEET_KEY }, [MODULE_ID]: { [POT_FLAG]: normalizePot({ deal: { armsSetting: game.user.getFlag?.(MODULE_ID, ARMS_LAST_FLAG) ?? "", ...deal } }) } },
   });
   if (pile && render) pile.sheet?.render(true);
@@ -159,72 +163,72 @@ export async function removeStaged(pile, cardId) {
 }
 
 /**
- * Set who rolls. Judge-only. Opening reads it (`deal-logic.mjs` `planTableOpen`),
+ * Set who rolls. Owner of the pile only. Opening reads it (`deal-logic.mjs` `planTableOpen`),
  * and a change withdraws an offer the pot stands under, since the offer is
  * Table mode's.
  */
 export const setMode = (pile, mode) =>
-  game.user.isGM ? pile.update({ [`${potPath}.mode`]: mode, [`${potPath}.offered`]: false, [`${potPath}.offeredLair`]: false }) : null;
+  pile.isOwner ? pile.update({ [`${potPath}.mode`]: mode, [`${potPath}.offered`]: false, [`${potPath}.offeredLair`]: false }) : null;
 
 /** Record the key of the deal list a deal just rolled (`deal-logic.mjs` `dealKey`). Judge-only. */
 export const markDealt = (pile, key) => (game.user.isGM ? pile.update({ [`${potPath}.dealt`]: key }) : null);
 
-/** Set one deal toggle (`DEAL_TOGGLE`) on a staged pot. Stored only; opening applies it. Judge-only. */
+/** Set one deal toggle (`DEAL_TOGGLE`) on a staged pot. Stored only; opening applies it. Owner of the pile only. */
 export async function setDealToggle(pile, key, on) {
   const pot = setToggle(potOf(pile), key, on);
-  if (!game.user.isGM || !pot) return null;
+  if (!pile.isOwner || !pot) return null;
   return pile.update({ [`${potPath}.deal.toggles`]: pot.deal.toggles });
 }
 
-/** Set the Judge's "Met in their lair" state on a staged pot. Stored only; the lair warning reads it. Judge-only. */
+/** Set the "Met in their lair" state on a staged pot. Stored only; the lair warning reads it. Owner of the pile only. */
 export async function setDealMetInLair(pile, on) {
   const pot = setMetInLair(potOf(pile), on);
-  if (!game.user.isGM || !pot) return null;
+  if (!pile.isOwner || !pot) return null;
   return pile.update({ [`${potPath}.deal.metInLair`]: pot.deal.metInLair });
 }
 
-/** Replace the staged pot's monster rows. Stored only. Judge-only. */
+/** Replace the staged pot's monster rows. Stored only. Owner of the pile only. */
 export async function setDealMonsters(pile, rows) {
   const pot = setMonsters(potOf(pile), rows);
-  if (!game.user.isGM || !pot) return null;
+  if (!pile.isOwner || !pot) return null;
   return pile.update({ [`${potPath}.deal.monsters`]: pot.deal.monsters });
 }
 
-/** Add a monster to the staged pot's deal list, or raise the hoards of the row already standing for it. Stored only. Judge-only. */
+/** Add a monster to the staged pot's deal list, or raise the hoards of the row already standing for it. Stored only. Owner of the pile only. */
 export async function addDealMonster(pile, row) {
   const pot = addMonster(potOf(pile), row);
-  if (!game.user.isGM || !pot) return null;
+  if (!pile.isOwner || !pot) return null;
   return pile.update({ [`${potPath}.deal.monsters`]: pot.deal.monsters });
 }
 
-/** Add one hoard of a by-hand treasure type to the staged pot's deal list. Stored only. Judge-only. */
+/** Add one hoard of a by-hand treasure type to the staged pot's deal list. Stored only. Owner of the pile only. */
 export async function addDealHand(pile, letter) {
   const pot = addHand(potOf(pile), letter);
-  if (!game.user.isGM || !pot) return null;
+  if (!pile.isOwner || !pot) return null;
   return pile.update({ [`${potPath}.deal.hand`]: pot.deal.hand });
 }
 
-/** Move one deal-list row's hoards by `delta` (`list` is `DEAL_LIST`'s `monsters` or `hand`; a step down from one removes the row). Stored only. Judge-only. */
-export async function stepDealRow(pile, list, index, delta) {
-  const pot = stepRow(potOf(pile), list, index, delta);
-  if (!game.user.isGM || !pot) return null;
+/** Move one deal-list row's hoards by `delta` (the row is named by its `rowKey`; `list` is `DEAL_LIST`'s `monsters` or `hand`; a step down from one removes the row). Stored only. Owner of the pile only. */
+export async function stepDealRow(pile, list, key, delta) {
+  const pot = stepRow(potOf(pile), list, key, delta);
+  if (!pile.isOwner || !pot) return null;
   return pile.update({ [`${potPath}.deal.${list}`]: pot.deal[list] });
 }
 
-/** Remove one deal-list row (`list` as in `stepDealRow`). Stored only. Judge-only. */
-export async function removeDealRow(pile, list, index) {
-  const pot = removeRow(potOf(pile), list, index);
-  if (!game.user.isGM || !pot) return null;
+/** Remove one deal-list row (`list` as in `stepDealRow`). Stored only. Owner of the pile only. */
+export async function removeDealRow(pile, list, key) {
+  const pot = removeRow(potOf(pile), list, key);
+  if (!pile.isOwner || !pot) return null;
   return pile.update({ [`${potPath}.deal.${list}`]: pot.deal[list] });
 }
 
 /**
- * Set one deal choice (`style`, `special` or the `armsSetting` column) on a staged pot. Stored only. Judge-only. A column is
- * also kept on the Judge's user, as the default the next new pot opens with.
+ * Set one deal choice (`style`, `special` or the `armsSetting` column) on a staged pot. Stored only. Owner of the pile only. A column is
+ * also kept on the writing user, as the default the next new pot opens with.
  */
 export async function setDealOption(pile, key, value) {
   const pot = setDealChoice(potOf(pile), key, value);
-  if (!game.user.isGM || !pot) return null;
+  if (!pile.isOwner || !pot) return null;
   const written = await pile.update({ [`${potPath}.deal.${key}`]: pot.deal[key] });
   if (key === "armsSetting") await game.user.setFlag(MODULE_ID, ARMS_LAST_FLAG, pot.deal.armsSetting);
   return written;
@@ -582,11 +586,14 @@ export async function divideFinds(potId, input) {
 /**
  * The relay over the world's documents (`pot-relay.mjs` holds the rules).
  * `dealOffered(pile, sender, how)` is the Judge's client's deal of an offered
- * pot, supplied by the feature's module since dealing is `deal.mjs`'s.
+ * pot and `dealStaged(pile, sender, how)` its deal of a staged one, both supplied
+ * by the feature's module since dealing is `deal.mjs`'s.
  */
-export function createPotRelay({ dealOffered } = {}) {
+export function createPotRelay({ dealOffered, dealStaged } = {}) {
   return createRelay({
     dealOffered: dealOffered ? (id, sender, how) => dealOffered(findPot(id), sender, how) : undefined,
+    dealStaged: dealStaged ? (id, sender, how) => dealStaged(findPot(id), sender, how) : undefined,
+    openStaged: (id, _sender, { action, lair }) => (action === "offer" ? offerPot(findPot(id), { lair }) : openPot(findPot(id))),
     user: (id) => game.users.get(id) ?? null,
     self: () => game.user,
     readPot: (id) => {

@@ -51,7 +51,7 @@ export function selectedMonsterGroups() {
 /**
  * A new pot in staging with one monster row per kind in `groups`, one hoard each,
  * nothing rolled. Without a kind it is the By hand pot
- * `newPot()` makes. Judge-only.
+ * `newPot()` makes, for a seat that may create Cards.
  * @param {Array<{actorId: string|null, name: string, count: number, letter: string|null}>} [groups]
  *   `groupMonsters`' rows; the selected tokens' by default
  * @returns {Promise<Cards|null>}
@@ -115,6 +115,26 @@ export async function dealOfferedPot(pile, user, { lair, resume }) {
   if (!opened.ok) return opened;
   await postTableLine(pile, user, lines.length);
   return { ok: true, hoards: lines.length };
+}
+
+/**
+ * The Judge's client's half of the pot's owner pressing Deal on a staged pot
+ * (the relay's `dealStaged`): the list is dealt as the Judge's own Deal deals
+ * it, the cards staged face down and nothing opened. `lair` carries the answer
+ * to the lair warning the relay settled (`planStagedAct`). What a Deal tells a
+ * Judge is told here, on this client; the answer carries only how many hoards
+ * staged cards, never a letter or a card.
+ * @param {Cards} pile the staged pot
+ * @param {object} _sender the seat that pressed
+ * @param {{lair: boolean}} how
+ * @returns {Promise<{ok: boolean, reason?: string, rows?: number}>}
+ */
+export async function dealStagedPot(pile, _sender, { lair }) {
+  const pot = potOf(pile);
+  const outcome = await dealLettersIntoPot(pile, { letters: dealLines(pot.deal).map((l) => l.letter), style: pot.deal.style, special: pot.deal.special, confirmLair: lair ? () => true : undefined });
+  for (const m of dealMessages(outcome)) ui.notifications?.[m.level](loc(m.key, m.args));
+  if (!outcome.ok) return outcome;
+  return { ok: true, rows: outcome.dealt.filter((d) => d.cards > 0).length };
 }
 
 /**
