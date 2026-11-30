@@ -1,0 +1,393 @@
+[
+  {
+    "id": "ax2.item1",
+    "kind": "kind.adventureItem",
+    "book": "ax2",
+    "name": "Item 1",
+    "anchor": {
+      "hash": "1y2usa2",
+      "as": "runin"
+    },
+    "pages": [
+      132
+    ]
+  },
+  {
+    "id": "ax2.item2",
+    "kind": "kind.adventureItem",
+    "book": "ax2",
+    "name": "Item 2",
+    "anchor": {
+      "hash": "1os7uqw",
+      "as": "runin"
+    },
+    "pages": [
+      132
+    ],
+    "assists": {
+      "descStopY": 420
+    }
+  },
+  {
+    "id": "ax2.item3",
+    "kind": "kind.adventureItem",
+    "book": "ax2",
+    "name": "Item 3",
+    "anchor": {
+      "hash": "1yp6b7",
+      "as": "runin"
+    },
+    "pages": [
+      133
+    ],
+    "assists": {
+      "columns": [
+        54,
+        324
+      ]
+    }
+  },
+  {
+    "id": "ax2.item4",
+    "kind": "kind.adventureItem",
+    "book": "ax2",
+    "name": "Item 4",
+    "anchor": {
+      "hash": "iswmpd",
+      "as": "runin"
+    },
+    "pages": [
+      134
+    ],
+    "assists": {
+      "columns": [
+        36,
+        306
+      ]
+    }
+  },
+  {
+    "id": "ax2.item5",
+    "kind": "kind.adventureItem",
+    "book": "ax2",
+    "name": "Item 5",
+    "anchor": {
+      "hash": "10a45l7",
+      "as": "runin"
+    },
+    "pages": [
+      134
+    ],
+    "assists": {
+      "columns": [
+        36,
+        306
+      ],
+      "sameColumnOnly": true
+    }
+  },
+  {
+    "id": "ax2.item6",
+    "kind": "kind.adventureItem",
+    "book": "ax2",
+    "name": "Item 6",
+    "anchor": {
+      "hash": "j8xrzp",
+      "as": "runin"
+    },
+    "pages": [
+      137
+    ]
+  },
+  {
+    "id": "ax2.item7",
+    "kind": "kind.adventureItem",
+    "book": "ax2",
+    "name": "Item 7",
+    "anchor": {
+      "hash": "1nh3916",
+      "as": "runin"
+    },
+    "pages": [
+      138
+    ],
+    "assists": {
+      "descStopY": 335
+    }
+  },
+  {
+    "id": "ax2.item8",
+    "kind": "kind.adventureItem",
+    "book": "ax2",
+    "name": "Item 8",
+    "anchor": {
+      "hash": "1kg3a0l",
+      "as": "runin"
+    },
+    "pages": [
+      139
+    ]
+  },
+  {
+    "id": "ax2.item9",
+    "kind": "kind.adventureItem",
+    "book": "ax2",
+    "name": "Item 9",
+    "anchor": {
+      "hash": "1n5bih1",
+      "as": "runin"
+    },
+    "pages": [
+      139
+    ]
+  },
+  {
+    "id": "ax2.item10",
+    "kind": "kind.adventureItem",
+    "book": "ax2",
+    "name": "Item 10",
+    "anchor": {
+      "hash": "aq5707",
+      "as": "runin"
+    },
+    "pages": [
+      139
+    ]
+  },
+  {
+    "id": "ax2.item11",
+    "kind": "kind.adventureItem",
+    "book": "ax2",
+    "name": "Item 11",
+    "anchor": {
+      "hash": "165c3kc",
+      "as": "runin"
+    },
+    "pages": [
+      139
+    ]
+  },
+  {
+    "id": "ax2.item12",
+    "kind": "kind.adventureItem",
+    "book": "ax2",
+    "name": "Item 12",
+    "anchor": {
+      "hash": "1asycx",
+      "as": "runin"
+    },
+    "pages": [
+      139
+    ]
+  },
+  {
+    "id": "ax2.item13",
+    "kind": "kind.adventureItem",
+    "book": "ax2",
+    "name": "Item 13",
+    "anchor": {
+      "hash": "wiocol",
+      "as": "runin"
+    },
+    "pages": [
+      139
+    ]
+  },
+  {
+    "id": "ax2.item14",
+    "kind": "kind.adventureItem",
+    "book": "ax2",
+    "name": "Item 14",
+    "anchor": {
+      "hash": "1ueegzu",
+      "as": "runin"
+    },
+    "pages": [
+      139,
+      140
+    ]
+  },
+  {
+    "id": "ax2.item15",
+    "kind": "kind.adventureItem",
+    "book": "ax2",
+    "name": "Item 15",
+    "anchor": {
+      "hash": "w2i6vo",
+      "as": "runin"
+    },
+    "pages": [
+      140
+    ]
+  },
+  {
+    "id": "ax2.item16",
+    "kind": "kind.adventureItem",
+    "book": "ax2",
+    "name": "Item 16",
+    "anchor": {
+      "hash": "s3tom5",
+      "as": "runin"
+    },
+    "pages": [
+      140
+    ]
+  },
+  {
+    "id": "ax2.item17",
+    "kind": "kind.adventureItem",
+    "book": "ax2",
+    "name": "Item 17",
+    "anchor": {
+      "hash": "tzsxfr",
+      "as": "runin"
+    },
+    "pages": [
+      140
+    ]
+  },
+  {
+    "id": "ax2.item18",
+    "kind": "kind.adventureItem",
+    "book": "ax2",
+    "name": "Item 18",
+    "anchor": {
+      "hash": "1t5ne71",
+      "as": "runin"
+    },
+    "pages": [
+      140
+    ]
+  },
+  {
+    "id": "ax2.item19",
+    "kind": "kind.adventureItem",
+    "book": "ax2",
+    "name": "Item 19",
+    "anchor": {
+      "hash": "1a7xd0m",
+      "as": "runin"
+    },
+    "pages": [
+      140
+    ]
+  },
+  {
+    "id": "ax2.item20",
+    "kind": "kind.adventureItem",
+    "book": "ax2",
+    "name": "Item 20",
+    "anchor": {
+      "hash": "1b0tmto",
+      "as": "runin"
+    },
+    "pages": [
+      140
+    ]
+  },
+  {
+    "id": "ax2.item21",
+    "kind": "kind.adventureItem",
+    "book": "ax2",
+    "name": "Item 21",
+    "anchor": {
+      "hash": "75jh4x",
+      "as": "runin"
+    },
+    "pages": [
+      140,
+      141
+    ]
+  },
+  {
+    "id": "ax2.item22",
+    "kind": "kind.adventureItem",
+    "book": "ax2",
+    "name": "Item 22",
+    "anchor": {
+      "hash": "1j5pahm",
+      "as": "runin"
+    },
+    "pages": [
+      141
+    ]
+  },
+  {
+    "id": "ax2.item23",
+    "kind": "kind.adventureItem",
+    "book": "ax2",
+    "name": "Item 23",
+    "anchor": {
+      "hash": "1qkblbt",
+      "as": "runin"
+    },
+    "pages": [
+      141
+    ]
+  },
+  {
+    "id": "ax2.item24",
+    "kind": "kind.adventureItem",
+    "book": "ax2",
+    "name": "Item 24",
+    "anchor": {
+      "hash": "1ejavhk",
+      "as": "runin"
+    },
+    "pages": [
+      141
+    ]
+  },
+  {
+    "id": "ax2.item25",
+    "kind": "kind.adventureItem",
+    "book": "ax2",
+    "name": "Item 25",
+    "anchor": {
+      "hash": "f0oy6j",
+      "as": "runin"
+    },
+    "pages": [
+      141
+    ]
+  },
+  {
+    "id": "ax2.item26",
+    "kind": "kind.adventureItem",
+    "book": "ax2",
+    "name": "Item 26",
+    "anchor": {
+      "hash": "6wk94e",
+      "as": "runin"
+    },
+    "pages": [
+      141
+    ]
+  },
+  {
+    "id": "ax2.item27",
+    "kind": "kind.adventureItem",
+    "book": "ax2",
+    "name": "Item 27",
+    "anchor": {
+      "hash": "1xe83w0",
+      "as": "runin"
+    },
+    "pages": [
+      142
+    ]
+  },
+  {
+    "id": "ax2.item28",
+    "kind": "kind.adventureItem",
+    "book": "ax2",
+    "name": "Item 28",
+    "anchor": {
+      "hash": "tf6qbb",
+      "as": "runin"
+    },
+    "pages": [
+      142
+    ]
+  }
+]

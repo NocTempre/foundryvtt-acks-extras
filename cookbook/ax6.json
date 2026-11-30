@@ -19673,64 +19673,30 @@
         }
       }
     },
-    "ax6.prose12": {
-      "kind": "kind.prose",
-      "name": "Prose 12",
+    "ax6.item1": {
+      "kind": "kind.adventureItem",
+      "name": "Item 1",
       "cite": "AX6 p.48",
       "pages": [
         50
       ],
-      "meta": {
-        "group": "Notes",
-        "title": "Note 12"
-      },
       "fields": {
         "name": {
           "op": "heading",
           "page": 50,
           "box": {
             "x0": 51,
-            "x1": 309,
-            "y0": 69.19979999999998,
-            "y1": 109.39980000000003
+            "x1": 56,
+            "y0": 213.39980000000003,
+            "y1": 222.39980000000003
           },
-          "hash": "k2lvxp",
-          "fixes": {
-            "joinSpace": [
-              0
-            ]
-          },
+          "hash": "1woo4s9",
           "caps": true
         },
         "description": {
           "op": "text",
           "page": 50,
           "paras": [
-            {
-              "box": {
-                "x0": 40,
-                "x1": 309.99,
-                "y0": 113.39980000000003,
-                "y1": 203.39980000000003
-              },
-              "fixes": {
-                "joinSpace": [
-                  0,
-                  1,
-                  2,
-                  3,
-                  4,
-                  5,
-                  6,
-                  7,
-                  8,
-                  10,
-                  11,
-                  12,
-                  13
-                ]
-              }
-            },
             {
               "box": {
                 "x0": 40,
@@ -19744,9 +19710,39 @@
                   1,
                   2,
                   4
+                ],
+                "drop": [
+                  0
                 ]
               }
-            },
+            }
+          ]
+        }
+      }
+    },
+    "ax6.item2": {
+      "kind": "kind.adventureItem",
+      "name": "Item 2",
+      "cite": "AX6 p.48",
+      "pages": [
+        50
+      ],
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 50,
+          "box": {
+            "x0": 51,
+            "x1": 56,
+            "y0": 255.39980000000003,
+            "y1": 264.3998
+          },
+          "hash": "1o6hsv7"
+        },
+        "description": {
+          "op": "text",
+          "page": 50,
+          "paras": [
             {
               "box": {
                 "x0": 40,
@@ -19770,9 +19766,39 @@
                   12,
                   13,
                   14
+                ],
+                "drop": [
+                  0
                 ]
               }
-            },
+            }
+          ]
+        }
+      }
+    },
+    "ax6.item3": {
+      "kind": "kind.adventureItem",
+      "name": "Item 3",
+      "cite": "AX6 p.48",
+      "pages": [
+        50
+      ],
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 50,
+          "box": {
+            "x0": 51,
+            "x1": 56,
+            "y0": 345.3998,
+            "y1": 354.3998
+          },
+          "hash": "wg2272"
+        },
+        "description": {
+          "op": "text",
+          "page": 50,
+          "paras": [
             {
               "box": {
                 "x0": 40,
@@ -19796,9 +19822,39 @@
                   12,
                   13,
                   14
+                ],
+                "drop": [
+                  0
                 ]
               }
-            },
+            }
+          ]
+        }
+      }
+    },
+    "ax6.item4": {
+      "kind": "kind.adventureItem",
+      "name": "Item 4",
+      "cite": "AX6 p.48",
+      "pages": [
+        50
+      ],
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 50,
+          "box": {
+            "x0": 51,
+            "x1": 56,
+            "y0": 447.3998,
+            "y1": 456.3998
+          },
+          "hash": "obn61f"
+        },
+        "description": {
+          "op": "text",
+          "page": 50,
+          "paras": [
             {
               "box": {
                 "x0": 40,
@@ -19813,9 +19869,39 @@
                   2,
                   3,
                   4
+                ],
+                "drop": [
+                  0
                 ]
               }
-            },
+            }
+          ]
+        }
+      }
+    },
+    "ax6.item5": {
+      "kind": "kind.adventureItem",
+      "name": "Item 5",
+      "cite": "AX6 p.48",
+      "pages": [
+        50
+      ],
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 50,
+          "box": {
+            "x0": 51,
+            "x1": 56,
+            "y0": 513.3998,
+            "y1": 522.3998
+          },
+          "hash": "163cn7l"
+        },
+        "description": {
+          "op": "text",
+          "page": 50,
+          "paras": [
             {
               "box": {
                 "x0": 40,
@@ -19854,9 +19940,39 @@
                 ],
                 "mergeHyphen": [
                   4
+                ],
+                "drop": [
+                  0
                 ]
               }
-            },
+            }
+          ]
+        }
+      }
+    },
+    "ax6.item6": {
+      "kind": "kind.adventureItem",
+      "name": "Item 6",
+      "cite": "AX6 p.48",
+      "pages": [
+        50
+      ],
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 50,
+          "box": {
+            "x0": 321,
+            "x1": 326,
+            "y0": 74.2699,
+            "y1": 83.2699
+          },
+          "hash": "84y6q1"
+        },
+        "description": {
+          "op": "text",
+          "page": 50,
+          "paras": [
             {
               "box": {
                 "x0": 310,
@@ -19871,6 +19987,9 @@
                 ],
                 "mergeHyphen": [
                   1
+                ],
+                "drop": [
+                  0
                 ]
               }
             }
