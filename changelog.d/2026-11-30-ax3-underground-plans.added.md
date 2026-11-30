@@ -1,1 +1,1 @@
-- AX3's underground plans (p. 207 and 213 to 221) import as scenes: the twelve plans open as scenes of their places, and the underground city map as a scene of its own. Settings tab → Game Settings → ACKS II — Extras → Manage imports → Import tab, then the Scenes tab.
+- AX3's underground plans (AX3 pp. 205, 211-219) import as scenes: the twelve plans open as scenes of their places, and the underground city map as a scene of its own. Settings tab → Game Settings → ACKS II — Extras → Manage imports → Import tab, Import Everything, then the Adventures tab → AX3 → Take out.

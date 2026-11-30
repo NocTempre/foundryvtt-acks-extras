@@ -54,8 +54,8 @@ const attackName = (text) => String(text ?? "").replace(/\s*(?<![\w+-])-?\d+\+(?
 /**
  * The weapons a line names: the attack's own, then every one the damage
  * brackets name. A 0th-level person's attack is a weapon only where its damage
- * prints a die; one that prints words is no weapon, and rests in the stamped
- * line as printed.
+ * prints a die and is not nonlethal: words, or a blow of the body, are no
+ * weapon, and rest in the stamped line as printed.
  */
 function weaponNames(sl, { unclassed = false } = {}) {
   const out = [];
@@ -63,8 +63,9 @@ function weaponNames(sl, { unclassed = false } = {}) {
     const n = String(name ?? "").trim();
     if (/[a-z]/i.test(n) && !out.some((w) => w.toLowerCase() === n.toLowerCase())) out.push(n);
   };
-  if (!unclassed || /\d*d\d+/i.test(String(sl.dmg ?? ""))) add(attackName(sl.atk?.text));
-  for (const m of String(sl.dmg ?? "").matchAll(/\(([^)]*)\)/g)) for (const w of m[1].split(/\s+or\s+|,/)) add(w);
+  const dmg = String(sl.dmg ?? "");
+  if (!unclassed || (/\d*d\d+/i.test(dmg) && !/nonlethal/i.test(dmg))) add(attackName(sl.atk?.text));
+  for (const m of dmg.matchAll(/\(([^)]*)\)/g)) for (const w of m[1].split(/\s+or\s+|,/)) add(w);
   return out;
 }
 

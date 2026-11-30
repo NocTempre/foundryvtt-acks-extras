@@ -7184,7 +7184,7 @@
         "colStack": "Stack",
         "colBodies": "Bodies",
         "colKits": "Kits that suit",
-        "suitCount": "{n} kits",
+        "suitCount": "Suiting: {n}",
         "none": "none suits: left as it is",
         "hand": "{name}, given by hand: left alone",
         "out": "bodies on the map: recall them first",

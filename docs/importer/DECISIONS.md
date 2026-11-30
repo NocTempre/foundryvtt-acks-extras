@@ -3758,7 +3758,7 @@ Supersedes in part 2026-11-29 "A book item's grants are read into transferred ef
 - *Written from the line.* Scores, hit points, alignment, movement, attack throw (the first of alternatives), morale, equipment, proficiencies with their picks and ranks, and languages. The hit die is the printed HD as dice (`hdFormula`, the d8 the monster binding also reads HD in); the saves are the system's own normal-person row (`savesForLevel(0)`), blank where the system holds none.
 - *Not written.* The line's XP (a defeat award, as for a classed person), and the AC, which stays a printed figure the sheet checks against what the equipment derives. A figure a row does not print stays blank.
 - *Languages.* `parseStatline` reads a `Languages:` segment into `languages` for every line, classed ones included; the sheet import grants what the library holds.
-- *An attack that is no weapon.* A 0th-level person's attack is a weapon row only where its damage prints a die; an attack whose damage is words is read from the stamped line and makes no item.
+- *An attack that is no weapon.* A 0th-level person's attack is a weapon row only where its damage prints a die and is not nonlethal; an attack whose damage is words, or a blow of the body, is read from the stamped line and makes no item.
 - *Stays a monster.* `ax1.npc2` (no scores printed) and `ax3.npc12` (a creature that saves as a fighter). A no-class line that saves as a class is not a 0th-level person.
 - *A held monster.* A plain import skips it with a console warning; a repair makes it again as a character under the same id.
 
