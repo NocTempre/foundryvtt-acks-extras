@@ -1843,7 +1843,9 @@ const AX_FOOT_Y = 750;
  * body type ends a flow only in its entry's own heading face, see
  * `axStopLine`) and `keyFace` (`"body"`: a run-in key's number is a run of
  * its own in the body face, with its title set in a separate run of another
- * face after it, see `axKeyLines`).
+ * face after it, see `axKeyLines`) and `inlineHeads` (`true`: a run of
+ * heading height with body-size text set against it on its baseline is a
+ * face change inside a sentence, never a heading, see `axHeadingLines`).
  *
  * This table holds the rows that landed before a book had a folder. A book's
  * own row is `axBands` in its `scripts/importer/books/<id>/` contribution,
@@ -1874,6 +1876,11 @@ const AX_FOOT_Y = 750;
  *
  * The adventure `ax4` sets its keys as a body-face number run followed by a
  * bold title run, so its row says `keyFace`.
+ *
+ * The adventure `ax6` sets its pages in two columns that start at x54 and x324
+ * on even pages and x36 and x306 on odd ones, and sets a title or a
+ * cross-reference's small capitals at heading height inside a sentence, so its
+ * row declares the grid and `inlineHeads`.
  */
 const AX_BOOK_BANDS = Object.freeze({
   ax1: Object.freeze({
@@ -1881,6 +1888,10 @@ const AX_BOOK_BANDS = Object.freeze({
     columns: Object.freeze({ even: Object.freeze([30, 310]), odd: Object.freeze([40, 320]) }),
   }),
   ax4: Object.freeze({ keyFace: "body" }),
+  ax6: Object.freeze({
+    inlineHeads: true,
+    columns: Object.freeze({ even: Object.freeze([54, 324]), odd: Object.freeze([36, 306]) }),
+  }),
   cat: Object.freeze({ footY: 760 }),
   le:Object.freeze({
     topBand: 40, footY: 765, headX0: 20, rightEdge: 22,
@@ -1896,7 +1907,7 @@ const axFoot = (pd) => pd?.axBands?.footY ?? AX_FOOT_Y;
 const axRight = (pd) => pd.width - (pd.axBands?.rightEdge ?? 40);
 /** Whether a run is body type a room's prose can read: body-size, and not set in the book's aside band. */
 const axBody = (pd, it) => {
-  if (it.h > AX_BODY_MAX_H) return false;
+  if (it.h > AX_BODY_MAX_H) return pd?.axInline?.has(it) === true;
   const aside = pd?.axBands?.asideH;
   return !aside || it.h < aside[0] || it.h > aside[1];
 };
@@ -1911,7 +1922,8 @@ const AX_KEY_FACES = new Set(["body"]);
  * A book's AX page bands: its row in `AX_BOOK_BANDS`, else the `axBands` its
  * folder contributes through the manifest (`books`, default `BOOK_CODE`), else
  * undefined. A book with both throws, since a row has one owner, and so does a
- * row naming a `stopFace` or a `keyFace` no flow knows.
+ * row naming a `stopFace` or a `keyFace` no flow knows, or an `inlineHeads`
+ * that is not a boolean.
  */
 export function bandsOf(bookId, books = BOOK_CODE) {
   const landed = AX_BOOK_BANDS[bookId];
@@ -1923,6 +1935,9 @@ export function bandsOf(bookId, books = BOOK_CODE) {
   }
   if (bands?.keyFace != null && !AX_KEY_FACES.has(bands.keyFace)) {
     throw new Error(`book ${bookId}: unknown keyFace ${JSON.stringify(bands.keyFace)}`);
+  }
+  if (bands?.inlineHeads != null && typeof bands.inlineHeads !== "boolean") {
+    throw new Error(`book ${bookId}: inlineHeads is true or false, not ${JSON.stringify(bands.inlineHeads)}`);
   }
   return bands;
 }
@@ -1938,6 +1953,7 @@ export function useAxBands(doc, bookId) {
 async function pageItems(doc, page) {
   const pd = await extractPageItems(doc, page);
   if (doc?.axBands && pd && !pd.axBands) Object.assign(pd, { axBands: doc.axBands, axPage: page });
+  if (pd?.axBands?.inlineHeads && !pd.axInline) pd.axInline = axInlineHeads(pd);
   return pd;
 }
 export { pageItems as axPageItems };
@@ -1974,6 +1990,46 @@ const collapse = (s) => s.replace(/\s+/g, " ").trim();
 // FINDING must agree with runtime anchor CHECKING or a compiled entry stubs.
 const axFold = (s) => s.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
+/**
+ * A y-line of heading-height runs split into the segments that read as one
+ * heading each: a gap wider than 30 points, or one that crosses the page's
+ * midline, starts another, as two columns print headings at one y.
+ */
+function axHeadSegments(ln, mid) {
+  const items = [...ln.items].sort((a, b) => a.x - b.x);
+  const segs = [[items[0]]];
+  for (let i = 1; i < items.length; i++) {
+    const prevEnd = items[i - 1].x + (items[i - 1].w ?? 0);
+    const gap = items[i].x - prevEnd;
+    if (gap > 30 || (gap > 8 && prevEnd < mid && items[i].x >= mid - 6)) segs.push([]);
+    segs[segs.length - 1].push(items[i]);
+  }
+  return segs;
+}
+
+/**
+ * The runs of heading height on a page of a book whose bands say
+ * `inlineHeads` that have body-size text set against them on their baseline,
+ * within a word space either side: a title or a cross-reference's capitals
+ * inside a sentence. They are body text, and never a heading.
+ */
+function axInlineHeads(pd) {
+  const out = new Set();
+  const heads = pd.items.filter((it) => it.h > AX_BODY_MAX_H && it.str.trim() && it.y > axTop(pd) && it.y < axFoot(pd));
+  for (const ln of toLines(heads)) {
+    for (const seg of axHeadSegments(ln, pd.width / 2)) {
+      const x0 = Math.min(...seg.map((i) => i.x));
+      const x1 = Math.max(...seg.map((i) => i.x + (i.w ?? 0)));
+      const beside = pd.items.some(
+        (i) => i.h <= AX_BODY_MAX_H && i.str.trim() && Math.abs(i.y - ln.y) < 2 &&
+          ((i.x + (i.w ?? 0) <= x0 + 3 && i.x + (i.w ?? 0) >= x0 - 6) || (i.x >= x1 - 3 && i.x <= x1 + 6)),
+      );
+      if (beside) seg.forEach((i) => out.add(i));
+    }
+  }
+  return out;
+}
+
 /** Heading LINES (runs of heading height clustered by y), with joined text.
  * AX3 prints heading-size chapter banners down the outer margins; they are
  * furniture, not headings, so the margin bands are excluded here. `geom` is a
@@ -1982,7 +2038,9 @@ const axFold = (s) => s.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().r
  * `headMinH`, else AX_HEAD_MIN_H), `caps` (a heading reads as capitals, for
  * body-size small-caps headings), `topY` (the band of running heads, default
  * the page's top band - 5) and `x0` (the left margin, default the book's
- * `headX0`, else 30). */
+ * `headX0`, else 30). A book whose bands say `inlineHeads` drops a segment
+ * with body-size text on its baseline within a word space of it, on either
+ * side: a face change inside a sentence. */
 function axHeadingLines(pd, geom = {}) {
   const minH = geom.minH ?? pd.axBands?.headMinH ?? AX_HEAD_MIN_H;
   const topY = geom.topY ?? axTop(pd) - 5;
@@ -2000,17 +2058,10 @@ function axHeadingLines(pd, geom = {}) {
   const mid = pd.width / 2;
   const out = [];
   for (const ln of toLines(heads)) {
-    const items = [...ln.items].sort((a, b) => a.x - b.x);
-    const segs = [[items[0]]];
-    for (let i = 1; i < items.length; i++) {
-      const prevEnd = items[i - 1].x + (items[i - 1].w ?? 0);
-      const gap = items[i].x - prevEnd;
-      if (gap > 30 || (gap > 8 && prevEnd < mid && items[i].x >= mid - 6)) segs.push([]);
-      segs[segs.length - 1].push(items[i]);
-    }
-    for (const seg of segs) {
+    for (const seg of axHeadSegments(ln, mid)) {
       const text = collapse(seg.map((i) => i.str).join(" "));
       if (geom.caps && !readsAsCapitals(text)) continue;
+      if (seg.some((i) => pd.axInline?.has(i))) continue;
       out.push({
         y: ln.y,
         x0: Math.min(...seg.map((i) => i.x)),
@@ -2164,7 +2215,9 @@ export function axStopLine(pd, { cols, col, fromY, geom = {}, face } = {}) {
  * stops it. Pages are re-examined independently (AX2 mixes full-width and
  * columnar layouts page by page). `exclude` drops items (an NPC's statline
  * cluster, claimed by its own instruction). `start.face` is the anchor line's
- * font aliases (`axFaceOf`), which a flow under `stopFace` compares by.
+ * font aliases (`axFaceOf`), which a flow under `stopFace` compares by. A row's
+ * `assists.rightEdge` sets the last column's right margin from the page's
+ * edge, where a line breaks with a hyphen set past the book's.
  */
 async function axFlow(doc, entry, assists, start, exclude = new Set(), opts = {}) {
   const maxPage = Math.max(...entry.pages);
@@ -2214,7 +2267,7 @@ async function axFlow(doc, entry, assists, start, exclude = new Set(), opts = {}
     const x0 = cols[col] - AX_HANG - 2;
     // On a book's fixed grid a column reaches to where the next one starts, so
     // a line's last run set past the measure belongs to the line it ends.
-    const x1 = cols[col + 1] ? cols[col + 1] - AX_HANG - (pd.axBands?.columns ? 2.01 : 3) : axRight(pd);
+    const x1 = cols[col + 1] ? cols[col + 1] - AX_HANG - (pd.axBands?.columns ? 2.01 : 3) : assists.rightEdge != null ? pd.width - assists.rightEdge : axRight(pd);
     const stopHead = axStopLine(pd, { cols, col, fromY, geom: assists.headingLines, face: start.face });
     const sibY = siblingStop(x0, x1, fromY + 2);
     const foot = axFoot(pd);
@@ -4195,6 +4248,8 @@ async function compileAdventureItem(doc, entry, kindRow, bookCtx) {
  * (`bookCtx.proseStops`), and so does any other row's opening line on its
  * pages (`bookCtx.rowStops`).
  *
+ * A passage anchored on a display heading flows from under all of its lines.
+ *
  * A sidebar (`assists.aside`: `x0`, `x1`, and `y1` its foot) is read from
  * its own box instead: the aside-size runs under its head, which no flow
  * reads (`axBody`), anchored on the head as a display heading. A sidebar that
@@ -4208,7 +4263,7 @@ async function compileProse(doc, entry, kindRow, bookCtx) {
   // clear it by less than a line pitch: the line above stays out.
   const segs = assists.aside
     ? axAsideSegs(pd, page, entry.anchor.as === "runin" ? { ...a, endY: a.line.y - 3 } : a, assists.aside)
-    : await axFlow(doc, entry, assists, { page, pd, cols, col: a.col, endY: a.line.y - 3 }, new Set(), { stopKeys: assists.stopKeys ?? [], stops });
+    : await axFlow(doc, entry, assists, { page, pd, cols, col: a.col, endY: entry.anchor.as === "runin" ? a.line.y - 3 : a.endY }, new Set(), { stopKeys: assists.stopKeys ?? [], stops });
   const { paras } = axParas(segs, page);
   if (!paras.length) throw new Error(`no paragraphs from "${entry.name}" p.${page}`);
   return {
