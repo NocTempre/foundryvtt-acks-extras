@@ -8,7 +8,7 @@
  */
 import { MODULE_ID, TEMPLATE_TYPE } from "../constants.mjs";
 import { generateFromTemplate } from "../template-generate.mjs";
-import { axisIsBanded, axisOffersChoice, pinOptionRows, removeAxisOption, ROLL_PIN, setAxisDefault, templateCite } from "../template-logic.mjs";
+import { axisIsBanded, axisOffersChoice, axisOffersRoll, pinOptionRows, removeAxisOption, ROLL_PIN, setAxisDefault, templateCite } from "../template-logic.mjs";
 import { registryBands, registryCarry } from "../template-bands.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -105,8 +105,9 @@ export class TemplateSheet extends HandlebarsApplicationMixin(foundry.applicatio
             : game.i18n.localize("ACKS-LIB.template.rollUniform"),
         derived: !!axis.derive?.from && !!this.#baseUuid,
         pinned: this.#pins[axis.key] ?? "",
-        // A banded axis that names a default rolls only on request: the select offers the roll beside the default.
-        canRoll: !axis.multi && axisIsBanded(axis) && !!axis.default,
+        // An axis that names a default rolls only on request: the select offers the roll beside the default.
+        canRoll: axisOffersRoll(axis),
+        rollPinLabel: game.i18n.localize(axisIsBanded(axis) ? "ACKS-LIB.template.rollOnTable" : "ACKS-LIB.template.rollAny"),
         rollPin: ROLL_PIN,
         rollSelected: this.#pins[axis.key] === ROLL_PIN,
         options: pinOptionRows(sys, axis, others, {

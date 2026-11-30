@@ -1308,3 +1308,23 @@ abilities only.
 equipment reports as multiple armour; a Judge deletes or unequips one. Core
 computes armour class for characters only, so nothing is counted twice. The item
 states no armour type, so core's default type stands until a Judge sets one.
+
+## 2026-11-30 — The template sheet's Role select offers a Roll
+
+Qualifies "A Role axis always has a default, and a body never rolls its Role
+(T-0826)" (2026-11-26): an unpicked Role is still Standard and a generated body
+still never rolls it; the Judge may now ask for a roll on the sheet.
+
+**Ruled** (2026-11-30, taken as proposed on the numbered list put to the owner, item 19a: the Role list gains Roll, Standard stays the
+default): the family template sheet's Role select (template sheet → Role) lists
+*Roll (each role as likely as the next)* beside its default. The Role axis has no
+die and no bands, so the roll is an even pick among the roles that stand for the
+chosen variant, Standard included. Example: a template whose variant prints
+chieftain and shaman rolls Standard, chieftain or shaman a third of the time each.
+`axisOffersRoll` (`lib/template-logic.mjs`) names the axes that offer a Roll: a
+single-pick axis with a default that is banded, or is the Role axis. The pin is
+`ROLL_PIN`, as for a banded axis. `askVariantPins` and the Group generator are
+unchanged: only the sheet offers it.
+
+Rejected: a Role die or bands (no printed table exists, and nothing is invented).
+Cost: a template with no imported ranks has no Role axis, so it offers nothing.

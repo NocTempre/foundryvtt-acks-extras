@@ -1321,6 +1321,7 @@
   "ACKS-LIB.template.rollUniform": "— Roll —",
   "ACKS-LIB.template.defaultTo": "— {option} —",
   "ACKS-LIB.template.rollOnTable": "Roll on the table",
+  "ACKS-LIB.template.rollAny": "Roll (each role as likely as the next)",
   "ACKS-LIB.template.unavailable": "{option} (not printed for this choice)",
   "ACKS-LIB.template.generate": "Generate",
   "ACKS-LIB.template.folder": "Generated",

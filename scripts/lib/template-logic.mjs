@@ -121,6 +121,19 @@ export function axisIsBanded(axis) {
   return !!(from && (String(from.doc ?? "").trim() || String(from.table ?? "").trim() || String(from.by ?? "").trim()));
 }
 
+/** The key the importer gives the Role axis (`roleAxis` in importer/leader-roles.mjs). */
+const ROLE_AXIS_KEY = "role";
+
+/**
+ * Does the template sheet offer a Roll beside this axis's default? A single-pick
+ * axis that names a default offers it where a table banded the options, or where
+ * it is the Role axis, which has no table and rolls an even pick among the roles
+ * that stand for the chosen variant, the default included.
+ */
+export function axisOffersRoll(axis) {
+  return !axis?.multi && !!axis?.default && (axisIsBanded(axis) || axis?.key === ROLE_AXIS_KEY);
+}
+
 /** A band as a resolver may hand it back: whole numbers, `min <= max`. */
 const validBand = (band) => !!band && Number.isInteger(band.min) && Number.isInteger(band.max) && band.min <= band.max;
 
