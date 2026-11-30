@@ -12,7 +12,8 @@
       141
     ],
     "meta": {
-      "group": "Plaza District — Notable Residents"
+      "group": "Plaza District — Notable Residents",
+      "actor": "character"
     },
     "assists": {
       "statLabelKey": "jik225"
@@ -31,7 +32,8 @@
       141
     ],
     "meta": {
-      "group": "Plaza District — Notable Residents"
+      "group": "Plaza District — Notable Residents",
+      "actor": "character"
     },
     "assists": {
       "statLabelKey": "18hij0j"

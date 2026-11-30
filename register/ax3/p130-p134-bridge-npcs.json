@@ -12,7 +12,8 @@
       130
     ],
     "meta": {
-      "group": "Bridge District — Notable Residents"
+      "group": "Bridge District — Notable Residents",
+      "actor": "character"
     },
     "assists": {
       "statLabelKey": "1jjhctb"
@@ -31,7 +32,8 @@
       130
     ],
     "meta": {
-      "group": "Bridge District — Notable Residents"
+      "group": "Bridge District — Notable Residents",
+      "actor": "character"
     },
     "assists": {
       "statLabelKey": "qb8nod"
@@ -51,7 +53,8 @@
       131
     ],
     "meta": {
-      "group": "Bridge District — Notable Residents"
+      "group": "Bridge District — Notable Residents",
+      "actor": "character"
     },
     "assists": {
       "statLabelKey": "16d2l0b",
@@ -90,7 +93,8 @@
       134
     ],
     "meta": {
-      "group": "Bridge District — Special Locations"
+      "group": "Bridge District — Special Locations",
+      "actor": "character"
     },
     "assists": {
       "anchorAtStatline": true

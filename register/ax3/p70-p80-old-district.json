@@ -283,7 +283,8 @@
       78
     ],
     "meta": {
-      "group": "Old District — Notable Residents"
+      "group": "Old District — Notable Residents",
+      "actor": "character"
     },
     "assists": {
       "statLabelKey": "1j3rtvr"
@@ -302,7 +303,8 @@
       78
     ],
     "meta": {
-      "group": "Old District — Notable Residents"
+      "group": "Old District — Notable Residents",
+      "actor": "character"
     },
     "assists": {
       "statLabelKey": "16vzvvz",
@@ -338,7 +340,8 @@
       79
     ],
     "meta": {
-      "group": "Old District — Special Encounters"
+      "group": "Old District — Special Encounters",
+      "actor": "character"
     },
     "assists": {
       "anchorAtStatline": true

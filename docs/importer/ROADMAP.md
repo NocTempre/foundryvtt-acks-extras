@@ -349,7 +349,7 @@ for already being imported is dropped with no notice and no count.
 
 ## NPC proficiency tokens the index cannot resolve
 
-An AX3 NPC import logs its statline tokens that match no definition. Three of
+An AX3 person's import reports its statline tokens that match no definition. Three of
 274 remain, each a name no shipped cookbook defines: a class's name standing
 where a proficiency goes (`ax3.npc31`), a variant spelling of a class power
 (`ax3.npc30`), and a proficiency no book in the build defines, carrying a spell
@@ -676,9 +676,6 @@ skips by a row on another page (`axAssistSkips` honours a skip's own
 - **A character's choice awards.** A character from the page holds its
   class's fixed awards and Adventuring; a choice award needs an answer the
   page does not give, and stays open.
-- **AX3's people as characters.** They stay monster NPCs. Converting them
-  means re-minting stable ids and re-pointing every organisation and roster
-  slot that names them.
 - **The AXIOMS Compendium against the adventures.** `axc` and AX2–AX6 all
   carry 2018, and the owner's 2026-10-28 order places the adventures and the
   AXIOMS issues among themselves but not the compendium among the adventures,

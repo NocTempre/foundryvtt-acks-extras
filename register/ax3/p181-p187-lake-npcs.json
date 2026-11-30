@@ -12,7 +12,8 @@
       182
     ],
     "meta": {
-      "group": "Lake District — Notable Residents"
+      "group": "Lake District — Notable Residents",
+      "actor": "character"
     },
     "assists": {
       "statLabelKey": "1ygn7ck",
@@ -34,7 +35,8 @@
       182
     ],
     "meta": {
-      "group": "Lake District — Notable Residents"
+      "group": "Lake District — Notable Residents",
+      "actor": "character"
     },
     "assists": {
       "statLabelKey": "dpigsu"
@@ -53,7 +55,8 @@
       184
     ],
     "meta": {
-      "group": "Lake District — Notable Residents"
+      "group": "Lake District — Notable Residents",
+      "actor": "character"
     },
     "assists": {
       "anchorAtStatline": true
@@ -72,7 +75,8 @@
       187
     ],
     "meta": {
-      "group": "Lake District — Special Locations"
+      "group": "Lake District — Special Locations",
+      "actor": "character"
     },
     "assists": {
       "anchorAtStatline": true
@@ -91,7 +95,8 @@
       187
     ],
     "meta": {
-      "group": "Lake District — Special Locations"
+      "group": "Lake District — Special Locations",
+      "actor": "character"
     },
     "assists": {
       "anchorAtStatline": true
@@ -110,7 +115,8 @@
       184
     ],
     "meta": {
-      "group": "Lake District — Special Encounters"
+      "group": "Lake District — Special Encounters",
+      "actor": "character"
     },
     "assists": {
       "anchorAtStatline": true

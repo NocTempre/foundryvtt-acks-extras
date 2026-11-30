@@ -12,7 +12,8 @@
       191
     ],
     "meta": {
-      "group": "Palace District — Notable Residents"
+      "group": "Palace District — Notable Residents",
+      "actor": "character"
     },
     "assists": {
       "statLabelKey": "lluju1",
@@ -52,7 +53,8 @@
       192
     ],
     "meta": {
-      "group": "Palace District — Notable Residents"
+      "group": "Palace District — Notable Residents",
+      "actor": "character"
     },
     "assists": {
       "statLabelKey": "1g173eu",
@@ -72,7 +74,8 @@
       192
     ],
     "meta": {
-      "group": "Palace District — Notable Residents"
+      "group": "Palace District — Notable Residents",
+      "actor": "character"
     },
     "assists": {
       "statLabelKey": "1nxbc78"
@@ -91,7 +94,8 @@
       193
     ],
     "meta": {
-      "group": "Palace District — Special Encounters"
+      "group": "Palace District — Special Encounters",
+      "actor": "character"
     },
     "assists": {
       "anchorAtStatline": true
@@ -110,7 +114,8 @@
       193
     ],
     "meta": {
-      "group": "Palace District — Special Encounters"
+      "group": "Palace District — Special Encounters",
+      "actor": "character"
     },
     "assists": {
       "anchorAtStatline": true
@@ -129,7 +134,8 @@
       193
     ],
     "meta": {
-      "group": "Palace District — Special Encounters"
+      "group": "Palace District — Special Encounters",
+      "actor": "character"
     },
     "assists": {
       "anchorAtStatline": true
@@ -148,7 +154,8 @@
       193
     ],
     "meta": {
-      "group": "Palace District — Special Encounters"
+      "group": "Palace District — Special Encounters",
+      "actor": "character"
     },
     "assists": {
       "anchorAtStatline": true

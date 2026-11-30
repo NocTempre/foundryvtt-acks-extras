@@ -13,7 +13,8 @@
       148
     ],
     "meta": {
-      "group": "Tower District — Notable Residents"
+      "group": "Tower District — Notable Residents",
+      "actor": "character"
     },
     "assists": {
       "statLabelKey": "6ygl5a",
@@ -37,7 +38,8 @@
       148
     ],
     "meta": {
-      "group": "Tower District — Notable Residents"
+      "group": "Tower District — Notable Residents",
+      "actor": "character"
     },
     "assists": {
       "statLabelKey": "l1f1x6"
@@ -56,7 +58,8 @@
       148
     ],
     "meta": {
-      "group": "Tower District — Notable Residents"
+      "group": "Tower District — Notable Residents",
+      "actor": "character"
     },
     "assists": {
       "statLabelKey": "2185aj",
@@ -79,7 +82,8 @@
       149
     ],
     "meta": {
-      "group": "Tower District — Notable Residents"
+      "group": "Tower District — Notable Residents",
+      "actor": "character"
     },
     "assists": {
       "statLabelKey": "1hhhodw"
@@ -98,7 +102,8 @@
       151
     ],
     "meta": {
-      "group": "Tower District — Special Encounters"
+      "group": "Tower District — Special Encounters",
+      "actor": "character"
     },
     "assists": {
       "anchorAtStatline": true
@@ -117,7 +122,8 @@
       151
     ],
     "meta": {
-      "group": "Tower District — Special Encounters"
+      "group": "Tower District — Special Encounters",
+      "actor": "character"
     },
     "assists": {
       "anchorAtStatline": true
@@ -136,7 +142,8 @@
       152
     ],
     "meta": {
-      "group": "Tower District — Special Encounters"
+      "group": "Tower District — Special Encounters",
+      "actor": "character"
     },
     "assists": {
       "anchorAtStatline": true
@@ -155,7 +162,8 @@
       152
     ],
     "meta": {
-      "group": "Tower District — Special Encounters"
+      "group": "Tower District — Special Encounters",
+      "actor": "character"
     },
     "assists": {
       "anchorAtStatline": true,

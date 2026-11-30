@@ -13,7 +13,8 @@
       200
     ],
     "meta": {
-      "group": "NPC Party"
+      "group": "NPC Party",
+      "actor": "character"
     },
     "assists": {
       "statLabelKey": "1xpl5y8",
@@ -36,7 +37,8 @@
       201
     ],
     "meta": {
-      "group": "NPC Party"
+      "group": "NPC Party",
+      "actor": "character"
     },
     "assists": {
       "statLabelKey": "1y5m2dm",
@@ -58,7 +60,8 @@
       201
     ],
     "meta": {
-      "group": "NPC Party"
+      "group": "NPC Party",
+      "actor": "character"
     },
     "assists": {
       "statLabelKey": "hzuqmw"
@@ -78,7 +81,8 @@
       202
     ],
     "meta": {
-      "group": "NPC Party"
+      "group": "NPC Party",
+      "actor": "character"
     },
     "assists": {
       "statLabelKey": "16d22lp",
@@ -98,7 +102,8 @@
       202
     ],
     "meta": {
-      "group": "NPC Party"
+      "group": "NPC Party",
+      "actor": "character"
     },
     "assists": {
       "statLabelKey": "1g1kco6"
@@ -118,7 +123,8 @@
       203
     ],
     "meta": {
-      "group": "NPC Party"
+      "group": "NPC Party",
+      "actor": "character"
     },
     "assists": {
       "statLabelKey": "1fxox6j",

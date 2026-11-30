@@ -12,7 +12,8 @@
       76
     ],
     "meta": {
-      "group": "Old District — Notable Residents"
+      "group": "Old District — Notable Residents",
+      "actor": "character"
     },
     "assists": {
       "statLabelKey": "10spk5p"
@@ -32,7 +33,8 @@
       77
     ],
     "meta": {
-      "group": "Old District — Notable Residents"
+      "group": "Old District — Notable Residents",
+      "actor": "character"
     },
     "assists": {
       "statLabelKey": "n8zo1y",
@@ -58,7 +60,8 @@
       77
     ],
     "meta": {
-      "group": "Old District — Notable Residents"
+      "group": "Old District — Notable Residents",
+      "actor": "character"
     },
     "assists": {
       "statLabelKey": "1fqzo0f",
@@ -81,7 +84,8 @@
       77
     ],
     "meta": {
-      "group": "Old District — Notable Residents"
+      "group": "Old District — Notable Residents",
+      "actor": "character"
     },
     "assists": {
       "statLabelKey": "1djfx6a",
@@ -107,7 +111,8 @@
       78
     ],
     "meta": {
-      "group": "Old District — Notable Residents"
+      "group": "Old District — Notable Residents",
+      "actor": "character"
     },
     "assists": {
       "statLabelKey": "qqjhj6"
