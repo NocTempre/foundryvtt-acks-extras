@@ -1,0 +1,1 @@
+- **An encounter card names a creature, never a place that bears its name.** Chat sidebar → an encounter card: where a place in the Actors sidebar carried a drawn creature's name, the card linked the place and drew no Stand up; it now finds the creature in the world or the imported library.

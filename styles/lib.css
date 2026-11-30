@@ -319,7 +319,10 @@
 .acks-extras-org-card button.acks-extras-gen-chip {
   width: auto;
   height: auto;
+  min-height: 0;
   margin: 0;
+  font-size: 0.67em;
+  line-height: 1;
   cursor: pointer;
 }
 .acks-ui.acks-lib-group-sheet .stack-actions input {

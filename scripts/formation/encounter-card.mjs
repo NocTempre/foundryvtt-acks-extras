@@ -72,8 +72,11 @@ export const encountersOn = () => {
   }
 };
 
+/** The actor types a printed creature name may name; a place or a group that bears one is no creature. */
+const CREATURE_TYPES = new Set(["monster", "character", ANIMAL_TYPE, TEMPLATE_TYPE]);
+
 /**
- * A printed creature name against the world's actors and the imported
+ * A printed creature name against the creatures of the world and the imported
  * library, matched through the name-form fold so "Horse, War" finds "War
  * Horse". A name no actor's keys meet falls to `looseCreatureName` (a family
  * head, a number, an abbreviation, a truncation) over the world's actors and
@@ -89,10 +92,10 @@ export function resolveCreature(name) {
       for (const k of nameKeys(a?.name ?? "")) if (wanted.has(k)) return true;
       return false;
     });
-  const world = game.actors?.contents ?? [];
+  const world = (game.actors?.contents ?? []).filter((a) => CREATURE_TYPES.has(a.type));
   const worldHit = hits(world);
   if (worldHit) return worldHit;
-  const library = libraryRows("Actor", () => true);
+  const library = libraryRows("Actor", (row) => CREATURE_TYPES.has(row.type));
   const libraryHit = hits(library);
   if (libraryHit) return libraryHit;
   const pool = [...world, ...library];
