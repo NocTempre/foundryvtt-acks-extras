@@ -48,7 +48,3 @@ By the owner (2026-11-28): T-0393, T-0278, T-0432, T-0652, T-0286; the tool,
 test and document rows, T-0913 with them; the harvest procedure waits for the
 monster audit; T-0975 is `wontfix`. T-0594's part that one box
 cannot decide is a limit by construction.
-
-Never looked at live: the PDF import's preview counts, a scroll's or wand's
-spell row, the offer card, the seal, the sacrifice victim, grog breakage, and
-T-0973 read back on an Item.
