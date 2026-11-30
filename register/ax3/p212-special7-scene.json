@@ -1,0 +1,35 @@
+[
+  {
+    "id": "ax3.special7Plan",
+    "kind": "kind.scene",
+    "book": "ax3",
+    "name": "Special Location 7 Plan",
+    "pages": [212],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the crop is the plan inside its frame, below the heading and the scale bar; the grid block is one drawn square of its lattice, centred on a square near the middle, fitted from the drawn lines; the distance is the plan's drawn square, a quarter of the scale bar's first hundred feet. Each key stands on its circle.",
+      "crop": { "x": 68.26, "y": 65, "w": 475.47, "h": 332 },
+      "place": "ax3.special7",
+      "travel": "delve",
+      "grid": {
+        "family": "square",
+        "box": { "w": 11.95, "h": 11.95 },
+        "centre": [301.0, 226.67],
+        "distance": 25,
+        "units": "ft",
+        "pixels": 70
+      },
+      "places": [
+        { "id": "ax3.special7-1", "at": [251.25, 383.75] },
+        { "id": "ax3.special7-2", "at": [182.0, 383.75] },
+        { "id": "ax3.special7-3", "at": [182.25, 332.5] },
+        { "id": "ax3.special7-4", "at": [162.25, 302.25] },
+        { "id": "ax3.special7-5", "at": [141.75, 251.75] },
+        { "id": "ax3.special7-6", "at": [182.25, 211.0] },
+        { "id": "ax3.special7-7", "at": [474.0, 101.0] },
+        { "id": "ax3.special7-8", "at": [484.0, 167.25] },
+        { "id": "ax3.special7-9", "at": [447.5, 271.5] },
+        { "id": "ax3.special7-10", "at": [306.0, 241.5] }
+      ]
+    }
+  }
+]

@@ -1,0 +1,24 @@
+[
+  {
+    "id": "ax3.special7",
+    "kind": "kind.location",
+    "book": "ax3",
+    "name": "Special Location 7",
+    "anchor": {
+      "hash": "mbhnye"
+    },
+    "pages": [
+      80
+    ]
+  },
+  {"id":"ax3.special7-1","kind":"kind.location","book":"ax3","name":"Special Location 7 1","anchor":{"number":"1.","as":"runin"},"pages":[80],"meta":{"space":"ax3.special7","parent":"ax3.special7"}},
+  {"id":"ax3.special7-2","kind":"kind.location","book":"ax3","name":"Special Location 7 2","anchor":{"number":"2.","as":"runin"},"pages":[80],"meta":{"space":"ax3.special7","parent":"ax3.special7"}},
+  {"id":"ax3.special7-3","kind":"kind.location","book":"ax3","name":"Special Location 7 3","anchor":{"number":"3.","as":"runin"},"pages":[80,81],"meta":{"space":"ax3.special7","parent":"ax3.special7"}},
+  {"id":"ax3.special7-4","kind":"kind.location","book":"ax3","name":"Special Location 7 4","anchor":{"number":"4.","as":"runin"},"pages":[81],"meta":{"space":"ax3.special7","parent":"ax3.special7"}},
+  {"id":"ax3.special7-5","kind":"kind.location","book":"ax3","name":"Special Location 7 5","anchor":{"number":"5.","as":"runin"},"pages":[81],"meta":{"space":"ax3.special7","parent":"ax3.special7"}},
+  {"id":"ax3.special7-6","kind":"kind.location","book":"ax3","name":"Special Location 7 6","anchor":{"number":"6.","as":"runin"},"pages":[81,82],"meta":{"space":"ax3.special7","parent":"ax3.special7"}},
+  {"id":"ax3.special7-7","kind":"kind.location","book":"ax3","name":"Special Location 7 7","anchor":{"number":"7.","as":"runin"},"pages":[82],"meta":{"space":"ax3.special7","parent":"ax3.special7"},"assists":{"columns":[36,306]}},
+  {"id":"ax3.special7-8","kind":"kind.location","book":"ax3","name":"Special Location 7 8","anchor":{"number":"8.","as":"runin"},"pages":[82],"meta":{"space":"ax3.special7","parent":"ax3.special7"},"assists":{"columns":[36,306]}},
+  {"id":"ax3.special7-9","kind":"kind.location","book":"ax3","name":"Special Location 7 9","anchor":{"number":"9.","as":"runin"},"pages":[82],"meta":{"space":"ax3.special7","parent":"ax3.special7"},"assists":{"columns":[36,306]}},
+  {"id":"ax3.special7-10","kind":"kind.location","book":"ax3","name":"Special Location 7 10","anchor":{"number":"10.","as":"runin"},"pages":[82,83],"meta":{"space":"ax3.special7","parent":"ax3.special7"}}
+]
