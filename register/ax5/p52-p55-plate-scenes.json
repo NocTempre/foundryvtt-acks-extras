@@ -6,11 +6,12 @@
     "name": "Plate 1",
     "pages": [52],
     "scene": {
-      "note": "Geometry in page points, top-left origin: the crop is the plate's drawn extent, title and bar included. An oblique drawing with no lattice and no walls to trace, so it is gridless, a pin stands on each key's circle, and the scale is nominal: feetPerPoint only sets the picture's pixel size and nothing on the plate is measured by it.",
+      "note": "Geometry in page points, top-left origin: the crop is the plate's drawn extent, title and bar included. Gridless, no lattice or walls to trace; a pin stands on each key's circle. feetPerPoint is measured on a render, from the drawn bar's first ring centre to its last, so it holds along the bar's axis only (an oblique view foreshortens the rest). The cell sets the picture's pixel size.",
       "crop": { "x": 36, "y": 40, "w": 540, "h": 712 },
       "place": "ax5.map1",
       "travel": "delve",
-      "feetPerPoint": 4,
+      "feetPerPoint": 0.7713,
+      "cell": { "distance": 20, "units": "ft" },
       "places": [
         { "id": "ax5.map1-A1", "at": [124.0, 516.7] },
         { "id": "ax5.map1-A2", "at": [128.0, 336.7] },
@@ -34,11 +35,12 @@
     "name": "Plate 2",
     "pages": [53],
     "scene": {
-      "note": "Geometry in page points, top-left origin: the crop is the plate's drawn extent, title and bar included. An oblique drawing with no lattice and no walls to trace, so it is gridless, a pin stands on each key's circle, and the scale is nominal: feetPerPoint only sets the picture's pixel size and nothing on the plate is measured by it.",
+      "note": "Geometry in page points, top-left origin: the crop is the plate's drawn extent, title and bar included. Gridless, no lattice or walls to trace; a pin stands on each key's circle. feetPerPoint is measured on a render, from the drawn bar's first ring centre to its last, so it holds along the bar's axis only (an oblique view foreshortens the rest). The cell sets the picture's pixel size.",
       "crop": { "x": 29, "y": 64, "w": 525, "h": 654 },
       "place": "ax5.map2",
       "travel": "delve",
-      "feetPerPoint": 4,
+      "feetPerPoint": 1.0798,
+      "cell": { "distance": 25, "units": "ft" },
       "places": [
         { "id": "ax5.map2-B1", "at": [215.3, 485.3] },
         { "id": "ax5.map2-B2", "at": [184.7, 641.3] },
@@ -57,11 +59,12 @@
     "name": "Plate 3",
     "pages": [54],
     "scene": {
-      "note": "Geometry in page points, top-left origin: the crop is the plate's drawn extent, title included. An oblique drawing with no lattice drawn and no walls to trace, so it is gridless, a pin stands on each key's circle, and the scale is nominal: feetPerPoint only sets the picture's pixel size and nothing on the plate is measured by it.",
+      "note": "Geometry in page points, top-left origin: the crop is the plate's drawn extent, title included. Gridless, no lattice or walls to trace; a pin stands on each key's circle. No bar is drawn: feetPerPoint is the printed inch-to-distance ratio, the inch taken at the placement size the previous plate's bar shows; printed, not measured, and oblique. The cell sets the picture's pixel size.",
       "crop": { "x": 46, "y": 58, "w": 526, "h": 630 },
       "place": "ax5.map3",
       "travel": "delve",
-      "feetPerPoint": 4,
+      "feetPerPoint": 3.0864,
+      "cell": { "distance": 75, "units": "ft" },
       "places": [
         { "id": "ax5.map3-C1", "at": [416.0, 124.7] },
         { "id": "ax5.map3-C2", "at": [305.3, 110.7] },
@@ -81,7 +84,7 @@
     "name": "Plate 4",
     "pages": [55],
     "scene": {
-      "note": "Geometry in page points, top-left origin: the crop is the page's drawing, gridless, floors at unequal sizes beside the elevation; each floor is an inset of it, one more scene of its place (part), linked from its circle by a confirmed teleport. The scale is nominal: feetPerPoint only sets the picture's pixel size. A pin stands on each floor's circle.",
+      "note": "Geometry in page points, top-left origin: the crop is the page's drawing, gridless, floors at unequal sizes beside the elevation; each floor is an inset of it, linked from its circle by a confirmed teleport. The scale is nominal: no line gives the page one, so feetPerPoint only sets the pixel size and the ruler reads no true distance. A pin stands on each floor's circle.",
       "crop": { "x": 30, "y": 69, "w": 549.5, "h": 689 },
       "place": "ax5.map3-C5",
       "travel": "delve",

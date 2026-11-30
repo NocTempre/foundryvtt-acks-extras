@@ -635,9 +635,12 @@ What each book still owes, in the order it is worth doing:
   a lattice edge as a wall, which leaves the doors and the margin, about sixty
   corrections.
   AX5's pp. 52 to 55 are scenes with pins:
-  the three oblique plates (pp. 52 to 54) are gridless at a nominal scale with
-  no walls, and the tower's floors on p. 55 are insets with lattices fitted by
-  eye, five of the six, since the sixth floor's lattice is too faint to fit.
+  the three oblique plates (pp. 52 to 54) are gridless with no walls, scaled
+  from their drawn bars (pp. 52, 53) or their printed ratio (p. 54) along the
+  drawing's one axis; the page of the tower (p. 55) keeps a nominal scale the
+  recipe needs and nothing measures, so its ruler reads no true distance; and
+  the tower's floors on p. 55 are insets with lattices fitted by eye, five of
+  the six, since the sixth floor's lattice is too faint to fit.
 - **AX2's section plates:** `part` scenes of the sections B, F, K, L, Q, R, S
   and T first (the text-free ones), walls by a stroke probe under 10%. A
   DECISIONS entry says first why a plate is not a second scene of the same
