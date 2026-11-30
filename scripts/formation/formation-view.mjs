@@ -53,6 +53,8 @@ import { trapFigures } from "./trap-rules.mjs";
 import { LIT_BY, MAP_BLOCK } from "./mapper-logic.mjs";
 import { journeyIsNight, mappingNeedsLight, mappingOf } from "./mapping.mjs";
 import { bringableActors } from "./membership.mjs";
+import { buildGroupsView, memberGroupCell } from "./subgroups-view.mjs";
+import { subgroupOf } from "./subgroups.mjs";
 import { senseProfile } from "../lib/senses.mjs";
 import { mountOf } from "../lib/mount.mjs";
 import { carrierChain } from "../lib/attachment.mjs";
@@ -466,8 +468,16 @@ export function buildFormationView(formation) {
   // glance. Carriers are not members; this is where they show anyway.
   view.train = buildTrain(formation, speed);
 
+  // The party's groups: the strip, and the cell each member row carries. A seat sees every
+  // group; it is offered controls only where it owns what they write.
+  view.subgroups = buildGroupsView(formation, game.user);
+  for (const row of view.members) {
+    if (row.actorId) row.group = memberGroupCell(formation, view.subgroups, formation.members[row.cellIndex], row.canControl);
+  }
+
   // What a player could bring in. The Judge has the drop and the HUD, and every actor in the world.
-  view.bringIn = game.user.isGM ? [] : bringableActors(game.user).map((actor) => ({
+  // An actor a group has left out is brought back from its group, so the list does not offer it twice.
+  view.bringIn = game.user.isGM ? [] : bringableActors(game.user).filter((actor) => !subgroupOf(formation, actor.id)).map((actor) => ({
     ...actor,
     label: game.i18n.format("ACKS-FORMATION.membership.bring", { name: actor.name }),
   }));

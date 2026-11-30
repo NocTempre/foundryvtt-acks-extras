@@ -4407,3 +4407,63 @@
 .acks-extras-rest-prompt-window :is(button, input) {
   font-size: var(--acks-fs-body);
 }
+
+/* The party's groups, above the marching order. Each group is one block of bars
+   that wrap; the strip scrolls sideways inside its own wrapper, so a narrow
+   window keeps every control reachable. */
+.acks-extras-formation-groups h3 {
+  margin: 0.4rem 0 0.2rem;
+}
+
+.acks-extras-formation-groups-scroll {
+  overflow-x: auto;
+}
+
+.acks-extras-formation-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--acks-sp-2);
+  margin: 0 0 var(--acks-sp-2);
+  padding: var(--acks-sp-2) var(--acks-sp-3);
+  border: var(--acks-rule-hair) solid var(--acks-spot);
+  background: var(--acks-tint);
+}
+
+.acks-extras-formation-group-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--acks-sp-2);
+  font-size: var(--acks-fs-label);
+}
+
+.acks-extras-formation-group-gap {
+  flex: 1 1 0;
+}
+
+.acks-extras-formation-group-name {
+  overflow-wrap: anywhere;
+}
+
+.acks-extras-formation-group-out {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--acks-sp-2);
+}
+
+.acks-extras-formation-group-bar button,
+.acks-extras-formation-member-group :is(button, select) {
+  width: auto;
+  font-size: var(--acks-fs-fine);
+}
+
+/* A member row's group: the chip that names it and the one select that puts the
+   member in a group, moves them or takes them out. */
+.acks-extras-formation-member-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--acks-sp-2);
+  margin-top: 2px;
+}

@@ -1267,7 +1267,7 @@ The owner, 2026-11-29: "Build the entire ready to build queue." The tab is built
 
 **Cost.** The same rows draw in two places, one at a time, so the Day section carries a test and the partial two parents. The board drew the rows on the Camp tab alone and left no surface for Steals while foraging or Water at hand before a camp; the orchestrator ruled that a journey with no camp draws them in the Day section, as the traps already were.
 
-## 2026-11-29 — A party's groups are a list at the record's root, kept through every mode
+## 2026-11-29 — A party's groups are a list at the record's root, kept through every mode — SUPERSEDED IN PART 2026-11-29 (the Cost paragraph: a seat with no member can press the two bring-in presses)
 
 The owner, 2026-11-29: "Party sheet: ... groups should be able to persist through different travel modes cleanly. Build the entire ready to build queue." Example: Player A makes a group in the dungeon, leaves the torchbearer out, and the group still names him on the road and in the city; one press brings him back with the roles he held.
 
@@ -1285,3 +1285,17 @@ The owner, 2026-11-29: "groups should be able to persist through different trave
 **Ruled (orchestrator, 2026-11-29).** A `PARTY_PRESSES` entry may carry `anyOwner`, and `partyPressRelay` then skips its test that the seat owns some member; the entry's own `run` tests each actor it writes. `subgroupBringIn` and `subgroupBringAll` carry it, and no other press.
 
 **Supersedes in part** the **Cost** paragraph of "A party's groups are a list at the record's root" above (under 7 days old): its finding, that a seat with nothing left in the party had no press to bring it back, is what this answers. New evidence: the Order tab's Bring all, drawn for a seat that owns no member, has no press without it. The relay's member test stands for every other press.
+
+## 2026-11-29 — The Order tab draws the party's groups
+
+The owner, 2026-11-29: "groups should be able to persist through different travel modes cleanly. Build the entire ready to build queue." Example: Player A names a group "Ana's people" on the delve's Order tab, leaves the torchbearer out, and on the road and in the city the same strip still lists the torchbearer as left out, with one Bring in that restores the roles.
+
+**Ruled** (the approved Groups board, with the deviations below).
+- **One strip in every mode.** The Order tab is the Order, the Train or the Company tab by mode and is one template, so the strip stands above the marching order in all three. A seat sees every group. A control is drawn only where its press would pass for the seat (`subgroups-view.mjs` asks `membership.mjs`'s refusals); a group with none reads as text naming the actors whose owners change it.
+- **One select a row.** Putting a member in a group, moving it and taking it out are one Group select on each row of a member the seat owns; Leave out is a button beside it. The select is a staging pick (`data-pick`), so its change is a press and no form submit, and Enter in the New group field adds the group. The select is the keyboard path; no drag is built here.
+- **More is a dialog**, with Rename and Delete, the group's own name in it. The strip draws no reorder control: `subgroupReorder` has no surface until the Train columns.
+- **A left-out actor is brought back from its group.** The Order tab's list of a player's actors in no party leaves out an actor a group names, so none is offered twice. Bring in and Bring all are drawn for a seat that owns only left-out actors, and the sheet is live for it (`isEditable` also holds for the owner of an actor a group has left out, since Foundry disables every control on a sheet that is not).
+
+**Not built, and why.** The board's "front" word on a member row: the position words are the Train's (S7). The board's Add, More, Bring all and Leave all stand as drawn; an × on a left-out actor (take it out of its group) is added so a dead entry can be cleared.
+
+**Cost.** A member put in a group joins its end, and a move between groups the same: the press takes an index and the select sends none. A seat on a sheet it may not edit (party actor not its own, no member, no left-out actor) sees the controls disabled, as every neighbouring player control is.

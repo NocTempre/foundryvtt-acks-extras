@@ -1,6 +1,8 @@
 /* global game, foundry, document, CSS, Hooks */
 import { MODULE_ID, PANEL_FLAG, PARTY_TYPE } from "./constants.mjs";
 import { SHARED_ACTIONS, bindCampHeads, bindCampRungs, bindCrossingHook, bindCrossingLead, bindCrossingRig, bindCrossingPace, bindCrossingRescuer, bindMemberDrop, onChangeForm, bindCrossingBelay } from "./formation-actions.mjs";
+import { bindGroups } from "./subgroup-actions.mjs";
+import { leftOutOf } from "./subgroups.mjs";
 import { treeTotals } from "../lib/group-logic.mjs";
 import { stackTip } from "./order-tips.mjs";
 import { cellBodies, getFormations, getMemberActor, isStackMember, memberHp, partyHeadcount, realMembers } from "./formation-model.mjs";
@@ -333,18 +335,18 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
 
   /**
    * The form is live for the GM and for any player who owns a MEMBER of the
-   * formation, whatever the party actor grants them: Foundry disables every
-   * control on a non-editable sheet. Per-control gating (`canControl` in the
+   * formation or an actor one of its groups has left out, whatever the party
+   * actor grants them (a seat that left out all it owns must still reach Bring
+   * all): Foundry disables every control on a non-editable sheet. Per-control gating (`canControl` in the
    * view) still decides which controls each user may touch.
    */
   get isEditable() {
     if (super.isEditable) return true;
     const formation = this.formation;
     if (!formation) return false;
-    return formation.members.some((m) => {
-      const actor = m?.actorId ? getMemberActor(m) : null;
-      return actor?.testUserPermission(game.user, "OWNER") ?? false;
-    });
+    const owns = (actor) => actor?.testUserPermission(game.user, "OWNER") ?? false;
+    return formation.members.some((m) => owns(m?.actorId ? getMemberActor(m) : null))
+      || leftOutOf(formation).some((entry) => owns(game.actors.get(entry.actorId)));
   }
 
   /** Is the panel under the tab row hidden for the viewing user? */
@@ -595,6 +597,7 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
       ["lead", () => bindCrossingLead(this)],
       ["rungs", () => bindCampRungs(this)],
       ["heads", () => bindCampHeads(this)],
+      ["groups", () => bindGroups(this)],
       ["lightcast", () => bindLightCast(this)],
       ["stacks", () => this.#markStacks(context)],
       ["plates", () => this.#paintPlates(context)],

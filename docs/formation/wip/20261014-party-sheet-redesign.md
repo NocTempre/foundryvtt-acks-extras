@@ -32,17 +32,6 @@ and the result; and gold on a cell saying the kit answered it.
 Open: **Walk there** (`travelToPlace`, the turns the walk costs), which no
 journey prices (ROADMAP).
 
-## 5. A player's own group (4f, the owner's needs of 2026-10-31)
-
-"Players grouping their entourage and importantly letting them manage who is in
-that subgroup for this delve." A player brings their own actors in and out of
-the party (DECISIONS 2026-11-01). What is open:
-
-- **It reaches the delve.** The delve's Order tab needs the same groups, or a
-  surface shared by both modes.
-- **Who is in it for this delve.** Leave out and Bring in, one actor or a
-  group's, on the same surface.
-
 ## 6. Train groups and standing tags (4f)
 
 The groups are the party's own. Players name them, add them, and order them
@@ -127,13 +116,12 @@ The open pieces, in this order. Each carries its Judge tools and its walk on
 `main` (`.claude/rules/shared-tree.md`); a feature is reported built only after
 its walk.
 
-4. **A player's own group** (section 5).
 5. **The Sightings feed, with the measure override** (section 7).
 6. **Day boxes and Confirm** (section 8).
 7. **Train groups and standing tags** (section 6).
 
 Piece 7 is the
-journey's Order tab; the delve's Order tab gets the same groups with piece 4. Files by piece: `formation-view.mjs`, `formation-tab-order.hbs`,
+journey's Order tab. Files by piece: `formation-view.mjs`, `formation-tab-order.hbs`,
 `party-actor.mjs` (parts), `formation-actions.mjs`,
 `player-requests.mjs` (`partyForm`), `styles/formation.css`, `lang/en.json`.
 

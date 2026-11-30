@@ -45,6 +45,7 @@ import { requestBringIn, requestCrossingBalance, requestCrossingBelay, requestCr
 import { spendPicks } from "../lib/picks.mjs";
 import { chooseConveyance } from "./conveyance.mjs";
 import { announce } from "./announce.mjs";
+import { GROUP_ACTIONS } from "./subgroup-actions.mjs";
 import { sleepCamper, wakeAll, wakeCamper } from "./camp.mjs";
 import { refillVessels, setBodyRung } from "./provision-day.mjs";
 import { detachRefusal, toggleDetachMember, toggleMemberLeft } from "./deployment.mjs";
@@ -196,6 +197,8 @@ async function crossingJumpPress(sheet, event, target, step) {
 
 /** The Judge-facing action handlers shared by the formation windows, run with the window as `this`. */
 export const SHARED_ACTIONS = {
+  ...GROUP_ACTIONS,
+
   /** A group tile: the word for how the whole party moves. A seat that owns a member sets it too. */
   async movementTile(event, target) {
     const formation = this.formation;

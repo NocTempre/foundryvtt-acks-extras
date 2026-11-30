@@ -1,7 +1,9 @@
 {{!-- The Order tab (Order, Train or Company by mode): the marching order's own
       actions at its head, for a seat that owns a member (Save order for a seat
       that may change world settings, Disband for the Judge, last); then the
-      ranks and the train. --}}
+      groups, ranks and the train. The strip of groups reads `@root.subgroups` and
+      each member row's `group`; their controls are presses on the party's groups
+      and draw only where the seat owns what they write. --}}
 <div class="tab acks-extras-party-sheet__panel{{#if tabs.order.active}} active{{/if}}" data-group="primary" data-tab="order">
   {{#if formation}}
   <header class="acks-extras-party-sheet__head">
@@ -78,6 +80,66 @@
     {{/if}}
   </header>
 
+  {{#with subgroups as |strip|}}
+  {{#if strip.show}}
+  <section class="acks-extras-formation-groups" data-section="groups">
+    <h3>{{localize "ACKS-FORMATION.subgroup.heading"}}</h3>
+    {{#if strip.disabled}}<p class="hint">{{localize "ACKS-FORMATION.request.noGM"}}</p>{{/if}}
+    <div class="acks-extras-formation-groups-scroll">
+      {{#each strip.list}}
+      <div class="acks-extras-formation-group" data-group-id="{{id}}">
+        <div class="acks-extras-formation-group-bar">
+          <b class="acks-extras-formation-group-name">{{name}}</b>
+          <span class="acks-extras-party-sheet__chip">{{localize "ACKS-FORMATION.subgroup.here" n=here}}</span>
+          {{#if out.length}}<span class="acks-extras-party-sheet__chip is-gold">{{localize "ACKS-FORMATION.subgroup.outCount" n=out.length}}</span>{{/if}}
+          <span class="acks-extras-formation-group-gap"></span>
+          {{#if canBringAll}}
+          <button type="button" data-action="groupBringAll" {{#if strip.disabled}}disabled{{/if}}
+                  data-tooltip-text="{{localize 'ACKS-FORMATION.subgroup.bringAllHint'}}">{{localize "ACKS-FORMATION.subgroup.bringAll"}}</button>
+          {{/if}}
+          {{#if canLeaveAll}}
+          <button type="button" data-action="groupLeaveAll" {{#if strip.disabled}}disabled{{/if}}
+                  data-tooltip-text="{{localize 'ACKS-FORMATION.subgroup.leaveAllHint'}}">{{localize "ACKS-FORMATION.subgroup.leaveAll"}}</button>
+          {{/if}}
+          {{#if canEdit}}
+          <button type="button" data-action="groupMore" {{#if strip.disabled}}disabled{{/if}}
+                  aria-label="{{localize 'ACKS-FORMATION.subgroup.moreOf' name=name}}">{{localize "ACKS-FORMATION.subgroup.more"}}</button>
+          {{/if}}
+          {{#if readOnly}}<span class="hint">{{localize "ACKS-FORMATION.subgroup.notYours" names=names}}</span>{{/if}}
+        </div>
+        {{#if out.length}}
+        <div class="acks-extras-formation-group-bar">
+          <span class="hint">{{localize "ACKS-FORMATION.subgroup.leftOut"}}</span>
+          {{#each out}}
+          <span class="acks-extras-formation-group-out" data-actor-id="{{actorId}}">
+            <span>{{name}}</span>
+            {{#if withParty}}<span class="hint">{{localize "ACKS-FORMATION.subgroup.with" party=withParty}}</span>{{/if}}
+            {{#if canBring}}
+            <button type="button" data-action="groupBringIn" {{#if strip.disabled}}disabled{{/if}}
+                    aria-label="{{localize 'ACKS-FORMATION.subgroup.bringInOf' name=name}}">{{localize "ACKS-FORMATION.subgroup.bringIn"}}</button>
+            {{/if}}
+            {{#if canDrop}}
+            <button type="button" class="acks-extras-formation-group-drop" data-action="groupRemove" {{#if strip.disabled}}disabled{{/if}}
+                    aria-label="{{localize 'ACKS-FORMATION.subgroup.removeOf' name=name}}" data-tooltip-text="{{localize 'ACKS-FORMATION.subgroup.removeOf' name=name}}"><i class="fa-solid fa-xmark" inert></i></button>
+            {{/if}}
+          </span>
+          {{/each}}
+        </div>
+        {{/if}}
+      </div>
+      {{/each}}
+    </div>
+    {{#if strip.canMake}}
+    <div class="acks-extras-formation-group-bar" data-group-form>
+      <input type="text" data-pick="group-new" data-group-new maxlength="{{strip.nameMax}}" {{#if strip.disabled}}disabled{{/if}}
+             placeholder="{{localize 'ACKS-FORMATION.subgroup.newPlaceholder'}}" aria-label="{{localize 'ACKS-FORMATION.subgroup.newLabel'}}">
+      <button type="button" data-action="groupCreate" {{#if strip.disabled}}disabled{{/if}}>{{localize "ACKS-FORMATION.subgroup.add"}}</button>
+    </div>
+    {{/if}}
+  </section>
+  {{/if}}
+  {{/with}}
+
   <section class="members">
     <h3>{{localize "ACKS-FORMATION.app.marchingOrder"}}</h3>
     {{#if members.length}}
@@ -126,6 +188,24 @@
             </button>
             {{/each}}
           </span>
+          {{#with this.group as |cell|}}
+          <span class="acks-extras-formation-member-group" data-actor-id="{{cell.actorId}}">
+            {{#if cell.id}}<span class="acks-extras-party-sheet__chip">{{cell.name}}</span>{{/if}}
+            {{#if cell.canPlace}}
+            <select data-pick="group-{{cell.actorId}}" data-group-for="{{cell.actorId}}" {{#if @root.subgroups.disabled}}disabled{{/if}}
+                    aria-label="{{localize 'ACKS-FORMATION.subgroup.groupOf' name=cell.actorName}}">
+              <option value="" {{#unless cell.id}}selected{{/unless}}>{{#if cell.id}}{{localize "ACKS-FORMATION.subgroup.noGroup"}}{{else}}{{localize "ACKS-FORMATION.subgroup.putIn"}}{{/if}}</option>
+              {{#each cell.choices}}
+              <option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>
+              {{/each}}
+            </select>
+            {{#if cell.id}}
+            <button type="button" data-action="groupLeaveOut" {{#if @root.subgroups.disabled}}disabled{{/if}}
+                    aria-label="{{localize 'ACKS-FORMATION.subgroup.leaveOutOf' name=cell.actorName}}" data-tooltip-text="{{localize 'ACKS-FORMATION.subgroup.leaveOutHint'}}">{{localize "ACKS-FORMATION.subgroup.leaveOut"}}</button>
+            {{/if}}
+            {{/if}}
+          </span>
+          {{/with}}
           {{#if this.canControl}}{{#if this.detachReason}}<span class="hint acks-extras-refusal">{{this.detachReason}}</span>{{/if}}{{/if}}
           {{#with this.conveyance as |ride|}}
           <div class="acks-extras-formation-conveyance">
