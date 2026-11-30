@@ -14,9 +14,17 @@ import { cookbookId } from "./library.mjs";
 /**
  * Where a generated creature goes: a top-level folder of its own, never the
  * template's, since a template in a compendium has a folder id the sidebar
- * cannot resolve.
+ * cannot resolve. A seat that may create an actor and not a folder files at
+ * the top level instead of failing the generation.
  */
-const generatedFolder = () => actorFolder(game.i18n?.localize?.(`${LANG_PREFIX}.template.folder`) ?? "Generated");
+async function generatedFolder() {
+  try {
+    return await actorFolder(game.i18n?.localize?.(`${LANG_PREFIX}.template.folder`) ?? "Generated");
+  } catch (err) {
+    console.warn(`${MODULE_ID} | the generated folder could not be made; the creature is filed at the top level`, err);
+    return null;
+  }
+}
 
 const generateReadies = [];
 

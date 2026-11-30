@@ -1,14 +1,12 @@
 /* global Actor, foundry */
 /**
- * The host a Generate on a family template makes:
+ * The host a chart starts on:
  * a root group holding one empty top row that carries the
  * template's uuid in its `gen`, so the chart's Roll and Roll at random know which
- * family they roll. Nothing is rolled here and no window opens; the Judge rolls
- * from the group's Organisation section. Whether the roll then earns a faction card
- * is decided at the Roll (`needsFactionCard`). Registered with lib's service
- * registry as `template-generate`, so lib never learns what a recipe is: a template
- * whose variants carry no encounter line is answered "not mine" and lib generates a
- * creature as before.
+ * family they roll. Nothing is rolled here and no window opens. Whether the roll
+ * then earns a faction card is decided at the Roll (`needsFactionCard`). A template
+ * whose variants carry no encounter line is answered "not mine". The template's own
+ * sheet never calls this: it makes one individual.
  */
 import { MODULE_ID } from "./constants.mjs";
 import { blankRow } from "../lib/org-tree-logic.mjs";

@@ -13382,8 +13382,6 @@
   "ACKS-MONSTERS.recipe.titleOption": "Recipe · {name} · {option}",
   "ACKS-MONSTERS.recipe.door.ecology": "Organisation…",
   "ACKS-MONSTERS.recipe.door.ecologyAria": "Organisation… recipe for this monster",
-  "ACKS-MONSTERS.recipe.door.option": "Recipe…",
-  "ACKS-MONSTERS.recipe.door.optionAria": "Recipe… for {option}",
   "ACKS-MONSTERS.recipe.foundIn": "Found in",
   "ACKS-MONSTERS.recipe.states": "Encounter",
   "ACKS-MONSTERS.recipe.units": "Units",

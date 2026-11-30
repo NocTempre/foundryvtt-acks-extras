@@ -10,7 +10,6 @@ import { MODULE_ID, TEMPLATE_TYPE } from "../constants.mjs";
 import { generateFromTemplate } from "../template-generate.mjs";
 import { axisIsBanded, axisOffersChoice, pinOptionRows, removeAxisOption, ROLL_PIN, setAxisDefault, templateCite } from "../template-logic.mjs";
 import { registryBands, registryCarry } from "../template-bands.mjs";
-import * as services from "../services.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -45,11 +44,21 @@ export class TemplateSheet extends HandlebarsApplicationMixin(foundry.applicatio
   /** Edit mode: structure editing + capture-from-actor (GM extensibility). */
   #editing = false;
 
+  /**
+   * Generate and the base drop write no field of the template; they make an
+   * actor, so they follow Foundry's own permission to create one. Editing
+   * structure stays `isEditable`.
+   */
+  get #canCreate() {
+    return !!game.user.can("ACTOR_CREATE");
+  }
+
   /** @override */
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
     const sys = this.actor.system;
     context.editable = this.isEditable;
+    context.canGenerate = this.#canCreate;
     context.system = sys;
     context.actor = this.actor;
     context.isStub = sys.isStub;
@@ -185,9 +194,9 @@ export class TemplateSheet extends HandlebarsApplicationMixin(foundry.applicatio
         else delete this.#pins[key];
       });
     }
-    if (!this.isEditable) return;
+    if (!this.#canCreate && !this.isEditable) return;
     new foundry.applications.ux.DragDrop.implementation({
-      permissions: { drop: () => this.isEditable },
+      permissions: { drop: () => this.#canCreate || this.isEditable },
       callbacks: { drop: (event) => this.#onDropActor(event) },
     }).bind(this.element);
   }
@@ -207,7 +216,7 @@ export class TemplateSheet extends HandlebarsApplicationMixin(foundry.applicatio
     // In edit mode, dropping onto an OPTION row CAPTURES that actor as the
     // option's preset — the extensibility gesture: build/adjust an exemplar
     // actor however you like, then snapshot it as a variant.
-    const optionRow = this.#editing ? event.target?.closest?.("[data-axis-key][data-option-key]") : null;
+    const optionRow = this.#editing && this.isEditable ? event.target?.closest?.("[data-axis-key][data-option-key]") : null;
     if (optionRow) {
       await this.#captureOption(optionRow.dataset.axisKey, optionRow.dataset.optionKey, source);
       return;
@@ -323,17 +332,9 @@ export class TemplateSheet extends HandlebarsApplicationMixin(foundry.applicatio
     this.render();
   }
 
+  /** Make the one creature the picks name; every axis, tick and the base actor ride the same call. */
   static async #onGenerate() {
-    if (this.actor.system.isStub) return;
-    // A feature that makes a host of its own for this template (contract `template-generate`) answers first.
-    const hosted = await services.get("template-generate")?.generate?.(this.actor);
-    if (hosted?.handled) {
-      ui.notifications.info(game.i18n.format("ACKS-LIB.template.info.generated", { name: hosted.actor.name }));
-      const sheet = hosted.actor.sheet;
-      if (hosted.tab) sheet.tabGroups.primary = hosted.tab;
-      sheet.render(true);
-      return;
-    }
+    if (this.actor.system.isStub || !this.#canCreate) return;
     const base = this.#baseUuid ? await fromUuid(this.#baseUuid) : null;
     const created = await generateFromTemplate(this.actor, { pins: this.#pins, base });
     if (!created) {

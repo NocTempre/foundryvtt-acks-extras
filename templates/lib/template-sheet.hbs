@@ -18,7 +18,7 @@
     {{#if base}}
       <div class="base-row">
         <span class="base-name">{{base.name}}</span>
-        {{#if editable}}
+        {{#if canGenerate}}
           <button type="button" class="icon" data-action="clearBase"
                   title="{{localize 'ACKS-LIB.template.clearBase'}}">✕</button>
         {{/if}}
@@ -63,14 +63,18 @@
     <p class="acks-lib-template-menu-note hint">{{menuNote}}</p>
   {{/if}}
 
-  {{#if editable}}
+  {{#if (or canGenerate editable)}}
     <section class="acks-lib-template-controls">
-      <button type="button" data-action="generate" {{#if isStub}}disabled{{/if}}>
-        <i class="fas fa-dice-d20"></i> {{localize "ACKS-LIB.template.generate"}}
-      </button>
-      <button type="button" class="acks-lib-template-edit-toggle" data-action="editToggle">
-        <i class="fas fa-wrench"></i> {{#if editing}}{{localize "ACKS-LIB.template.editDone"}}{{else}}{{localize "ACKS-LIB.template.edit"}}{{/if}}
-      </button>
+      {{#if canGenerate}}
+        <button type="button" data-action="generate" {{#if isStub}}disabled{{/if}}>
+          <i class="fas fa-dice-d20"></i> {{localize "ACKS-LIB.template.generate"}}
+        </button>
+      {{/if}}
+      {{#if editable}}
+        <button type="button" class="acks-lib-template-edit-toggle" data-action="editToggle">
+          <i class="fas fa-wrench"></i> {{#if editing}}{{localize "ACKS-LIB.template.editDone"}}{{else}}{{localize "ACKS-LIB.template.edit"}}{{/if}}
+        </button>
+      {{/if}}
     </section>
   {{/if}}
 

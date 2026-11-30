@@ -411,7 +411,7 @@ provider") ruled what the plan left open.
 - **`officerLevel` is not written.** It drives the command-capacity rule of a personally led
   unit, and nothing here gives a beastman leader a command level.
 
-## 2026-11-25 — Generate makes a root group; a Roll that makes a village makes its faction card — SUPERSEDED IN PART 2026-11-25
+## 2026-11-25 — Generate makes a root group; a Roll that makes a village makes its faction card — SUPERSEDED IN PART 2026-11-25 and 2026-11-29
 
 The owner: "The specification is the faction card is optional for groups, but it's not a
 strict only, rather an only group needed", and, of a village, "Village always has one".
@@ -1090,3 +1090,26 @@ below, and no DECISIONS file held them. Each is verbatim under its own date.
 - 2026-11-24, answering the planning session's questions 3 and 4 on the
   template's picture: "3) no, see previous answer" and "4) yes, template should
   show a unique template image or none at all".
+
+## 2026-11-29 — The template's Generate makes one individual, always
+
+The owner: "The monster templates is a major regression, again they should be the
+tools to create an individual. The beastman/warband/village tool is separate." And,
+earlier the same day: "the template should be for an individual only, the group
+generator needs a UI rework and new access point".
+
+- **Supersedes in part** "Generate makes a root group", its Generate bullet. Evidence the
+  ruling did not have, inside its seven days: the press handed the template to the
+  `template-generate` service and returned before the sheet's axis picks, ticks and base
+  actor were read, so every family whose members carry an encounter line, and every
+  one-creature leader template, made an empty group whatever was picked.
+- **The sheet's Generate has one path**: `generateFromTemplate` with every pick. The
+  `template-generate` contract and its registration are gone, and so are the Recipe…
+  buttons the sheet's Edit structure listed; the recipe editor is reached from the chart.
+- **Generate and the base drop follow `ACTOR_CREATE`**, since they write nothing to the
+  template; Edit structure stays the template's own edit right. A seat that may not make a
+  folder files the creature at the top level.
+- **Kept:** `generateHost`, `isGenerateRoot`, `retireRoot` and `needsFactionCard`, so a
+  root group already in a world still Rolls, and the group generator's window uses the host.
+- *Example:* a beastman family with a kind and a leader role picked makes that one
+  creature, its `generated.choices` the picks, and no group.

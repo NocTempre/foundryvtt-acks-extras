@@ -13,14 +13,12 @@
 import { acksExtras, assertAcksSystem } from "../namespace.mjs";
 import { MODULE_ID, FLAG_EXTRAS, MONSTER_TYPE } from "./constants.mjs";
 import { rollOrganisation } from "./organisation-run.mjs";
-import { generateHost } from "./generate-host.mjs";
 import { orgChartService } from "./org-chart-service.mjs";
 import { orgRollService } from "./org-roll-service.mjs";
 import * as services from "../lib/services.mjs";
 import { createFullMonsterSheet, MONSTER_SHEET_TEMPLATES } from "./monster-sheet.mjs";
 import MonsterExtras from "./monster-extras.mjs";
 import { registerItemAnnotations } from "./item-annotations.mjs";
-import { registerRecipeDoors } from "./recipe-doors.mjs";
 import * as config from "./config.mjs";
 import { escape, findActor, makeLoc, primaryGMSettled } from "../lib/util.mjs";
 import { FOLLOWER_CARD_HOOK } from "../lib/follower-card.mjs";
@@ -92,7 +90,6 @@ function resolveMonsterSheetBase() {
 Hooks.once("init", () => {
   registerHelpers();
   registerItemAnnotations();
-  registerRecipeDoors();
 
   // Public API for consumer modules (which add behavior on this stored data).
   const api = {
@@ -111,8 +108,6 @@ Hooks.once("init", () => {
     openRecipeEditor: async (subject, options) => (await import("./recipe-editor.mjs")).openRecipeEditor(subject, options),
   };
   acksExtras.monsters = api;
-  // The host a Generate on a family template makes (contract `template-generate`, docs/lib/API.md).
-  services.register("template-generate", { generate: generateHost });
   // What the organisation chart asks of the generator: badges, troop options and a troop change's prototype (contract `org-chart`, docs/lib/API.md).
   services.register("org-chart", orgChartService);
   // What the Roll panel shows before a roll: the choices a variant can reach and what a Roll will make (contract `org-roll`, docs/lib/API.md).
