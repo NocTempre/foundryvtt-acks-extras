@@ -574,13 +574,19 @@
     ],
     "meta": {
       "space": "ax5.map3",
-      "parent": "ax5.map3"
+      "parent": "ax5.map3",
+      "roster": [
+        "ax5.npc9"
+      ]
     },
     "assists": {
       "headingLines": {
         "minH": 10,
         "caps": true
-      }
+      },
+      "excludeBoxes": [
+        { "page": 41, "x0": 51, "x1": 295, "y0": 448, "y1": 554 }
+      ]
     }
   },
   {

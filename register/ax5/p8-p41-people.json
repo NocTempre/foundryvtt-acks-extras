@@ -1,0 +1,173 @@
+[
+  {
+    "id": "ax5.npc1",
+    "kind": "kind.npc",
+    "book": "ax5",
+    "name": "NPC 1",
+    "anchor": {
+      "hash": "yi2n7m",
+      "as": "label"
+    },
+    "pages": [
+      8
+    ],
+    "meta": {
+      "actor": "character"
+    },
+    "assists": {
+      "anchorAtStatline": true
+    }
+  },
+  {
+    "id": "ax5.npc2",
+    "kind": "kind.npc",
+    "book": "ax5",
+    "name": "NPC 2",
+    "anchor": {
+      "hash": "oxyo0b",
+      "as": "label"
+    },
+    "pages": [
+      8
+    ],
+    "meta": {
+      "actor": "character"
+    },
+    "assists": {
+      "anchorAtStatline": true
+    }
+  },
+  {
+    "id": "ax5.npc3",
+    "kind": "kind.npc",
+    "book": "ax5",
+    "name": "NPC 3",
+    "anchor": {
+      "hash": "52b7xi",
+      "as": "label"
+    },
+    "pages": [
+      9
+    ],
+    "meta": {
+      "actor": "character"
+    },
+    "assists": {
+      "anchorAtStatline": true
+    }
+  },
+  {
+    "id": "ax5.npc4",
+    "kind": "kind.npc",
+    "book": "ax5",
+    "name": "NPC 4",
+    "anchor": {
+      "hash": "117vtjk",
+      "as": "label"
+    },
+    "pages": [
+      9
+    ],
+    "meta": {
+      "actor": "character"
+    },
+    "assists": {
+      "anchorAtStatline": true
+    }
+  },
+  {
+    "id": "ax5.npc5",
+    "kind": "kind.npc",
+    "book": "ax5",
+    "name": "NPC 5",
+    "anchor": {
+      "hash": "1qac076",
+      "as": "label"
+    },
+    "pages": [
+      9
+    ],
+    "meta": {
+      "actor": "character"
+    },
+    "assists": {
+      "anchorAtStatline": true
+    }
+  },
+  {
+    "id": "ax5.npc6",
+    "kind": "kind.npc",
+    "book": "ax5",
+    "name": "NPC 6",
+    "anchor": {
+      "hash": "14cydec",
+      "as": "label"
+    },
+    "pages": [
+      9
+    ],
+    "meta": {
+      "actor": "character"
+    },
+    "assists": {
+      "anchorAtStatline": true
+    }
+  },
+  {
+    "id": "ax5.npc7",
+    "kind": "kind.npc",
+    "book": "ax5",
+    "name": "NPC 7",
+    "anchor": {
+      "hash": "1ygpkc7",
+      "as": "label"
+    },
+    "pages": [
+      31
+    ],
+    "meta": {
+      "actor": "character"
+    },
+    "assists": {
+      "anchorAtStatline": true
+    }
+  },
+  {
+    "id": "ax5.npc8",
+    "kind": "kind.npc",
+    "book": "ax5",
+    "name": "NPC 8",
+    "anchor": {
+      "hash": "mndgtu",
+      "as": "label"
+    },
+    "pages": [
+      31
+    ],
+    "meta": {
+      "actor": "character"
+    },
+    "assists": {
+      "anchorAtStatline": true
+    }
+  },
+  {
+    "id": "ax5.npc9",
+    "kind": "kind.npc",
+    "book": "ax5",
+    "name": "NPC 9",
+    "anchor": {
+      "hash": "n1y3k0",
+      "as": "label"
+    },
+    "pages": [
+      41
+    ],
+    "meta": {
+      "actor": "character"
+    },
+    "assists": {
+      "anchorAtStatline": true
+    }
+  }
+]
