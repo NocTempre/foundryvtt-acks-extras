@@ -23,7 +23,8 @@
  */
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { openClearUnused } from "./clear-unused-app.mjs";
-import { postsContext, fetchPosts } from "./posts-panel.mjs";
+import { postsContext, fetchPosts, holdPosts, loadPostFiles, waitForPosts, cancelPostsWait, wireBookmark, showBookmarkHint } from "./posts-panel.mjs";
+import { POST_SOURCE } from "../arb/fetch.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
@@ -77,6 +78,9 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
       merchandise: ImportManagerApp.#onTool,
       refresh: ImportManagerApp.#onRefresh,
       fetchPosts: ImportManagerApp.#onFetchPosts,
+      cancelPostsWait: ImportManagerApp.#onCancelPostsWait,
+      loadPostFiles: ImportManagerApp.#onLoadPostFiles,
+      bookmarkHint: ImportManagerApp.#onBookmarkHint,
       tokenArtApply: ImportManagerApp.#onTokenArt,
       tokenArtRestore: ImportManagerApp.#onTokenArt,
     },
@@ -166,7 +170,7 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
   async _preparePartContext(partId, context, options) {
     const part = await super._preparePartContext(partId, context, options);
     // The posts band sits in the Books tab, after the books' own panel, and draws from the staging store.
-    if (partId === "body") part.posts = part.ready ? postsContext() : null;
+    if (partId === "body") part.posts = part.ready ? postsContext({ busy: !!this.#busy }) : null;
     return part;
   }
 
@@ -179,6 +183,13 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
         this.queueBooks({ notice });
         return this.render();
       },
+    });
+    wireBookmark(this.element?.querySelector?.("[data-posts-bookmark]"));
+    const postsFile = this.element?.querySelector?.("[data-posts-file]");
+    postsFile?.addEventListener("change", () => {
+      const files = [...postsFile.files];
+      postsFile.value = "";
+      if (files.length) this.#run(loc("posts.load"), () => loadPostFiles(files));
     });
     // `toggle` does not bubble, so each list is listened to on its own.
     for (const details of this.element?.querySelectorAll?.("details[data-maps-book]") ?? []) {
@@ -232,6 +243,7 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
   /** @override */
   _onClose(options) {
     super._onClose(options);
+    cancelPostsWait({ silent: true });
     if (instance === this) instance = null;
   }
 
@@ -258,9 +270,48 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
     await this.render();
   }
 
-  /** Fetch the web posts the class variants are read from (GM seats; `#run` refuses any other). */
+  /**
+   * Fetch the web posts the class variants are read from (GM seats only). With a
+   * source address it requests them; with none it opens the blog's window, which
+   * must happen inside this click, and holds what the bookmark pressed there
+   * hands back.
+   */
   static async #onFetchPosts() {
-    await this.#run(loc("posts.fetch"), () => fetchPosts());
+    if (!game.user?.isGM) return ui.notifications.warn(notice("manager.gmOnly"));
+    if (POST_SOURCE) return this.#run(loc("posts.fetch"), () => fetchPosts());
+    if (waitForPosts({ onPosts: (arrived) => this.#holdArrived(arrived), onEnd: () => this.render() })) this.render();
+  }
+
+  /** Stop awaiting the bookmark's hand-over. */
+  static #onCancelPostsWait() {
+    cancelPostsWait();
+  }
+
+  /** A press on the bookmark link: its hint, and no hyperlink handling. */
+  static #onBookmarkHint(event) {
+    showBookmarkHint(event);
+  }
+
+  /** Open the file picker of Load saved file (GM seats only); the chosen files are read by the input's change listener. */
+  static #onLoadPostFiles() {
+    if (!game.user?.isGM) return ui.notifications.warn(notice("manager.gmOnly"));
+    this.element?.querySelector?.("[data-posts-file]")?.click();
+  }
+
+  /** Hold the posts the bookmark handed over as the window's one job, after any job already running, reporting a failure the way `#run` does. */
+  async #holdArrived(arrived) {
+    while (this.#busy) await new Promise((resolve) => setTimeout(resolve, 200));
+    this.#busy = loc("manager.running", { what: loc("posts.fetch") });
+    await this.render();
+    try {
+      await holdPosts(arrived, { expectAll: true });
+    } catch (err) {
+      console.error(`${MODULE_ID} | import manager: posts`, err);
+      ui.notifications.error(`${MODULE_ID} | ${loc("posts.fetch")}: ${err?.message ?? err}`);
+    } finally {
+      this.#busy = "";
+      this.render();
+    }
   }
 
   static async #onImportAll() {

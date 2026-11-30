@@ -19,14 +19,29 @@
           <div class="acks-extras-importer-reconnect-head">
             <strong data-tooltip-text="{{posts.tip}}">{{posts.label}}</strong>
             {{#if posts.canFetch}}
-            <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="fetchPosts" data-tooltip="ACKS-IMPORTER.posts.fetchTip" aria-label="{{localize 'ACKS-IMPORTER.posts.fetchLabel' source=posts.label}}" {{disabled busy}}>{{localize "ACKS-IMPORTER.posts.fetch"}}</button>
+            <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="fetchPosts" data-tooltip="ACKS-IMPORTER.posts.fetchTip" aria-label="{{localize 'ACKS-IMPORTER.posts.fetchLabel' source=posts.label}}" {{disabled posts.fetchOff}}>{{localize "ACKS-IMPORTER.posts.fetch"}}</button>
             {{/if}}
           </div>
         </div>
+        {{#if posts.canFetch}}
+        {{!-- The bookmark is dragged to the bookmarks bar once; its address is set by the window after the render. Load saved file takes the bookmark's file or a post's raw JSON. --}}
+        <div class="acks-extras-importer-band-actions" data-posts-controls>
+          <a class="acks-tag acks-tag--solid acks-extras-importer-posts-bookmark" href="#" draggable="true" data-action="bookmarkHint" data-posts-bookmark data-tooltip-text="{{posts.bookmarkTip}}">{{posts.bookmark}}</a>
+          <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="loadPostFiles" data-tooltip="ACKS-IMPORTER.posts.loadTip" {{disabled busy}}>{{localize "ACKS-IMPORTER.posts.load"}}</button>
+          <input type="file" hidden accept=".json,application/json" multiple data-posts-file aria-label="{{localize 'ACKS-IMPORTER.posts.load'}}">
+        </div>
+        {{#if posts.waiting}}
+        <div class="acks-extras-importer-band-actions acks-extras-importer-posts-wait" role="status" data-posts-wait>
+          <span>{{localize "ACKS-IMPORTER.posts.waiting"}}</span>
+          <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="cancelPostsWait" data-tooltip="ACKS-IMPORTER.posts.cancelTip">{{localize "ACKS-IMPORTER.posts.cancel"}}</button>
+        </div>
+        {{/if}}
+        {{/if}}
         {{#each posts.rows as |p|}}
         <div class="acks-extras-importer-reconnect-row" data-post="{{p.slug}}">
           <div class="acks-extras-importer-reconnect-head">
             <strong><a href="{{p.url}}" target="_blank" rel="noopener noreferrer" data-tooltip-text="{{p.linkTip}}">{{p.title}}</a></strong>
+            {{#if p.dataUrl}}<a href="{{p.dataUrl}}" target="_blank" rel="noopener noreferrer" data-posts-data data-tooltip-text="{{p.dataTip}}">{{localize "ACKS-IMPORTER.posts.data"}}</a>{{/if}}
             <span class="acks-tag {{p.chip}}" data-tooltip-text="{{p.tip}}">{{p.state}}</span>
           </div>
         </div>

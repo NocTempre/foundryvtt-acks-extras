@@ -389,6 +389,18 @@
   min-width: 0;
 }
 
+/* The posts band's bookmark is a link to drag to the bookmarks bar, never to
+   follow; it keeps the chip look and takes the grab cursor. */
+.acks-extras-importer-posts-bookmark {
+  cursor: grab;
+  text-decoration: none;
+}
+
+/* The line shown while Fetch awaits the bookmark's hand-over. */
+.acks-extras-importer-posts-wait {
+  font-style: italic;
+}
+
 /* Book groups collapse behind their count. This is what a twenty-book shelf
    needed and a six-row `<select>` could never give: the books WAITING stay
    open, and the ones with nothing to ask for fold away. A summary is a list
