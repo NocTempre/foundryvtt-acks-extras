@@ -1845,10 +1845,13 @@ const AX_FOOT_Y = 750;
  * its own in the body face, with its title set in a separate run of another
  * face after it, see `axKeyLines`), `inlineHeads` (`true`: a run of
  * heading height with body-size text set against it on its baseline is a
- * face change inside a sentence, never a heading, see `axHeadingLines`) and
+ * face change inside a sentence, never a heading, see `axHeadingLines`),
  * `hang` (how far left of its column's start a flow's box reaches, default
  * `AX_HANG`: a book that hangs nothing there gives less, so the box stays
- * clear of the hyphen the column before it breaks its lines at).
+ * clear of the hyphen the column before it breaks its lines at) and
+ * `splitLabels` (`true`: a quick-stat label may be set across several runs, a
+ * name in quotes or a count apart, and run to 60 characters, see
+ * `axStatLabelRuns`).
  *
  * This table holds the rows that landed before a book had a folder. A book's
  * own row is `axBands` in its `scripts/importer/books/<id>/` contribution,
@@ -1878,7 +1881,10 @@ const AX_FOOT_Y = 750;
  * declared.
  *
  * The adventure `ax4` sets its keys as a body-face number run followed by a
- * bold title run, so its row says `keyFace`.
+ * bold title run, so its row says `keyFace`. Its body lines are 12 points
+ * apart and a paragraph opens at 18, which the default reads as 19, so its row
+ * sets `paraGap`; it sets some quick-stat labels across type, so it says
+ * `splitLabels`.
  *
  * The adventure `ax6` sets its pages in two columns that start at x54 and x324
  * on even pages and x36 and x306 on odd ones, and sets a title or a
@@ -1892,7 +1898,7 @@ const AX_BOOK_BANDS = Object.freeze({
     topBand: 35, footY: 765, headX0: 20, headMinH: 13, asideH: Object.freeze([8.5, 9.5]), rightEdge: 22, paraGap: 15,
     columns: Object.freeze({ even: Object.freeze([30, 310]), odd: Object.freeze([40, 320]) }),
   }),
-  ax4: Object.freeze({ keyFace: "body" }),
+  ax4: Object.freeze({ keyFace: "body", paraGap: 16, splitLabels: true }),
   ax6: Object.freeze({
     inlineHeads: true, paraGap: 16,
     columns: Object.freeze({ even: Object.freeze([54, 324]), odd: Object.freeze([36, 306]) }),
@@ -1943,6 +1949,9 @@ export function bandsOf(bookId, books = BOOK_CODE) {
   }
   if (bands?.inlineHeads != null && typeof bands.inlineHeads !== "boolean") {
     throw new Error(`book ${bookId}: inlineHeads is true or false, not ${JSON.stringify(bands.inlineHeads)}`);
+  }
+  if (bands?.splitLabels != null && typeof bands.splitLabels !== "boolean") {
+    throw new Error(`book ${bookId}: splitLabels is true or false, not ${JSON.stringify(bands.splitLabels)}`);
   }
   return bands;
 }
@@ -2378,6 +2387,26 @@ const axBoundsOf = (op) =>
   };
 
 /**
+ * The runs of a quick-stat label that opens a line, or null. A label closes
+ * with a colon in the line's first run and is at most 40 characters. A book
+ * whose bands say `splitLabels` also reads a label set across type (a title in
+ * quotes, a count in parentheses): the runs up to the first one to close with a
+ * colon, none of them before it holding a figure, at most 60 characters in all.
+ * @param {object[]} items a line's runs, left to right
+ * @param {boolean} split whether the book's bands say `splitLabels`
+ * @returns {object[]|null} the label's runs
+ */
+function axStatLabelRuns(items, split) {
+  const runs = [];
+  for (const it of items.slice(0, split ? 5 : 1)) {
+    runs.push(it);
+    if (/:\s*$/.test(it.str.trim())) return runs.map((r) => r.str.trim()).join(" ").length > (split ? 60 : 40) ? null : runs;
+    if (/\b(MV|AC|HD|hp)\s*-?\d/.test(it.str)) return null;
+  }
+  return null;
+}
+
+/**
  * Paragraphs from flow segments, with per-para pages, icon-tag sections, and
  * statline reporting. A paragraph breaks on an opened line gap OR a >50pt jump
  * of the line's left edge (AX2's inset note boxes share the y-rhythm of the
@@ -2441,10 +2470,11 @@ function axParas(segs, anchorPage, opts = {}) {
           // entries; only clean short labels emit creature lookups. A run-in
           // key's heading closes with a colon too, and is never a label.
           if (opts.dropRuns?.has(label)) continue;
-          if (!/:$/.test(label.str.trim()) || label.str.trim().length > 40) continue;
+          const runs = axStatLabelRuns(g[li].items, seg.pd?.axBands?.splitLabels === true);
+          if (!runs) continue;
           const tail = g.slice(li).map((l) => l.items.map((i) => i.str).join(" ")).join(" ");
           if (AX_STAT_CLAUSE.test(tail.slice(0, 160))) {
-            statlines.push({ label, para, page: seg.page, pd: seg.pd });
+            statlines.push({ label, runs, para, page: seg.page, pd: seg.pd });
           }
         }
       }
@@ -2972,14 +3002,18 @@ async function compileLocation(doc, entry, kindRow, bookCtx) {
   if (paras.length) fields.description = { op: "text", page, paras };
   if (container !== undefined) {
     statlines.forEach((s, i) => {
-      const labelBox = { x0: s.label.x - 2, x1: s.label.x + 2, y0: s.label.y - 2.5, y1: s.label.y + 2.5 };
-      const lookup = { op: "value", page: s.page, pattern: "raw", table: "creature", stripColon: true, stripParen: true, box: labelBox };
+      const boxOf = (run) => ({ x0: run.x - 2, x1: run.x + 2, y0: run.y - 2.5, y1: run.y + 2.5 });
+      const lookup = { op: "value", page: s.page, pattern: "raw", table: "creature", stripColon: true, stripParen: true, box: boxOf(s.label) };
       fields[`creatures.${i}`] = lookup;
       fields[`occupants.${i}.name`] = { ...lookup };
-      fields[`occupants.${i}.count`] = { op: "value", page: s.page, pattern: "countParen", stripColon: true, box: { ...labelBox } };
+      // A label set across type names its creature in its first run and prints
+      // its count in the first run holding a parenthetical that opens on a
+      // figure (one that opens on a word is no count).
+      const countRun = s.runs.find((r) => /\(\s*\d[^)]*\)/.test(r.str)) ?? s.label;
+      fields[`occupants.${i}.count`] = { op: "value", page: s.page, pattern: "countParen", stripColon: true, box: boxOf(countRun) };
       const { x0: px0, x1: px1 } = axBoundsOf(s.para);
       const block = axStatCluster(s.pd, s.label, px0, px1);
-      fields[`occupants.${i}.stats`] = withFixes({ op: "value", page: s.page, pattern: "statline", box: block.box }, s.pd, new Set([s.label]));
+      fields[`occupants.${i}.stats`] = withFixes({ op: "value", page: s.page, pattern: "statline", box: block.box }, s.pd, new Set(s.runs));
     });
   } else {
     statlines.forEach((s, i) => {

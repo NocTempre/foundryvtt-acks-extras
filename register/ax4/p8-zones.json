@@ -13,5 +13,33 @@
       "outline": [496.3, 550.6, 511.0, 601.4, 496.3, 626.8, 481.7, 652.2, 445.0, 665.0, 415.6, 690.4, 408.3, 703.1, 371.6, 715.8, 364.2, 728.5, 202.8, 728.5, 188.1, 703.1, 180.8, 665.0, 202.8, 626.8, 224.8, 614.1, 298.2, 614.1, 334.9, 601.4, 327.6, 563.3, 378.9, 550.6, 437.6, 550.6],
       "note": "The forest the adventure's wilderness rule covers, traced on the region map along its drawn edge and the river beside it, in that page's points; a cell belongs where its centre falls inside."
     }
+  },
+  {
+    "id": "ax4.zone2",
+    "kind": "kind.sceneZone",
+    "book": "ax4",
+    "name": "Zone 2",
+    "pages": [8],
+    "zone": {
+      "scene": "ax4.plate1",
+      "table": "ax4.cityRuinsEncounters",
+      "targetAt": { "page": 8, "x0": 54, "x1": 306, "y0": 101, "y1": 112 },
+      "outline": [129.96, 120.24, 517.68, 120.24, 517.68, 671.04, 129.96, 671.04],
+      "note": "The city ruins' encounter rule over the whole of the first plate (its crop on p.24), so a party anywhere on it stands in it. Its list is the second table and its target the wilderness paragraph's throw; the interval's run holds a count word ahead of its own figure, so it is left to the delve's."
+    }
+  },
+  {
+    "id": "ax4.zone3",
+    "kind": "kind.sceneZone",
+    "book": "ax4",
+    "name": "Zone 3",
+    "pages": [8],
+    "zone": {
+      "scene": "ax4.plate3",
+      "table": "ax4.lizardmenTerritoryEncounters",
+      "targetAt": { "page": 8, "x0": 54, "x1": 306, "y0": 101, "y1": 112 },
+      "outline": [61.92, 104.4, 536.76, 104.4, 536.76, 663.84, 61.92, 663.84],
+      "note": "The third table's encounter rule over the whole of the third plate (its crop on p.26); target and interval as the first plate's."
+    }
   }
 ]
