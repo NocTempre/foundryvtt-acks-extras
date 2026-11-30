@@ -59,8 +59,15 @@ const asText = (s) => (String(s ?? "").trim() || null);
  * class level the body stands at. `note` is the loadout's gear as printed. Every
  * figure that is blank is null.
  *
+ * A crewed row (`crewed`: a mount carrying several riders, a war elephant) keeps
+ * the same pair, the rider figure standing for each crew member and the mount
+ * figure for the mount. How many riders it carries is the printed label's and
+ * is not read, so no total over the crew is derived from the pair, and the
+ * row's single `wage` is returned as printed. The grids' attack, damage and
+ * battle rating columns are stored and have no reader here.
+ *
  * @param {{type: string, veteran?: boolean, loadout?: string|null}} spec
- * @returns {{key: string, type: string, veteran: boolean, loadout: string|null, mounted: boolean,
+ * @returns {{key: string, type: string, veteran: boolean, loadout: string|null, mounted: boolean, crewed: boolean,
  *   ac: {rider: number|null, mount: number|null}|null, move: number|null,
  *   hd: {rider: string|null, mount: string|null}|null, hp: {rider: number|null, mount: number|null}|null,
  *   save: string|null, saveClass: string|null, level: number|null, morale: number|null, wage: number|null,
@@ -85,6 +92,7 @@ export function troopRow({ type, veteran = false, loadout = "A" } = {}) {
     veteran: !!veteran,
     loadout: row.loadout ?? null,
     mounted,
+    crewed: row.crewed === true,
     ac,
     move: figure(row.move),
     hd,

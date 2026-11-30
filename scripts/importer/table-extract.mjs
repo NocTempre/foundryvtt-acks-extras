@@ -481,7 +481,8 @@ export function capitalInitials(runs, gap) {
  * row, and a row whose label folds to no key or to one already minted is
  * dropped. A row spec's `labelLines` states how many lines the print wraps
  * its label onto: the claimed line and the next lines that carry a label-zone
- * run are its label, and a row whose lines are not all found is not claimed.
+ * run are its label, and a row whose lines are not all found is not claimed;
+ * the cells those continuation lines carry belong to the row.
  * `rawLabel` keeps that label whole as printed, for a label that is a
  * clause with its own commas and brackets. `smallCaps` restores a small-capital initial in the label and the
  * cells (`capitalInitials`), and `labelGap` joins the label gap-aware
@@ -536,11 +537,13 @@ export function extractGridRows(items, extraction) {
         let whole = label;
         let need = (spec.labelLines ?? 1) - 1;
         let last = i;
+        const tails = [];
         for (let j = i + 1; need > 0 && j < end; j++) {
           const tail = joinRuns(capitalInitials(rows[j].items.filter((it) => it.x < recipe.labelMaxX), recipe.smallCaps), recipe.labelGap ?? null);
           if (!tail) continue;
           whole = /-$/.test(whole) ? `${whole}${tail}` : `${whole} ${tail}`;
           last = j;
+          tails.push(j);
           need--;
         }
         if (need > 0) {
@@ -548,12 +551,19 @@ export function extractGridRows(items, extraction) {
           continue;
         }
         cursor = last + 1;
-        return { spec, idx: i, label: whole };
+        return { spec, idx: i, label: whole, tails };
       }
     }
     return { spec, idx: -1, label: "" };
   });
   const blocks = wrapLines(rows, claims, extraction, start, end);
+  // The lines a wrapped label continues on carry cells of their own (the second
+  // half of a pair the print breaks), and `wrapLines` never takes a line holding
+  // a label-zone run: they join their row's block here.
+  for (const { idx, tails } of claims) {
+    if (idx < 0 || !tails?.length) continue;
+    blocks.set(idx, [...(blocks.get(idx) ?? [rows[idx]]), ...tails.map((j) => rows[j])].sort((a, b) => a.y - b.y));
+  }
   for (const { spec, idx, label: matchedLabel } of claims) {
     if (idx < 0) {
       // An `optional` spec is one of a generic run that outnumbers the rows a

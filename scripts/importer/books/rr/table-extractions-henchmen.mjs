@@ -23,8 +23,10 @@ const win = (key, lo, hi, pattern = "raw") => ({ key, x: lo + 2, w: hi - lo - 2,
  * order: the key a mercenary wage row and a stack's type share, the pattern the
  * printed label opens with, the loadout letters a type with more than one
  * loadout prints (`null` for a type with one), and whether the type is mounted,
- * which its rows print as a rider's figure and a mount's. War elephants and beast
- * riders are not listed: a row left out is never claimed.
+ * which its rows print as a rider's figure and a mount's, and whether it is crewed
+ * (a mount carrying several riders, its rider figures each crew member's).
+ * Beast riders are in the conscript and training grids only; the Human Troops
+ * grids print none.
  */
 const TROOP_TYPES = [
   ["lightInfantry", "light\\s*infantry", "ABCDEFGH", false],
@@ -41,6 +43,7 @@ const TROOP_TYPES = [
   ["cataphractCavalry", "cataphract", null, true],
   ["camelArcher", "camel\\s*archers", null, true],
   ["camelLancer", "camel\\s*lancers", null, true],
+  ["warElephant", "war\\s*elephants?", null, true, true],
 ];
 
 /**
@@ -52,7 +55,7 @@ const TROOP_TYPES = [
 function troopRows(veteran, prefix, wrapped) {
   const rows = [];
   if (!veteran) rows.push({ key: "conscript", labelRe: "^untrained", labelPattern: "parenthetical", set: { type: "conscript", loadout: null, veteran: false, mounted: false } });
-  for (const [type, label, letters, mounted] of TROOP_TYPES) {
+  for (const [type, label, letters, mounted, crewed] of TROOP_TYPES) {
     const cap = type.charAt(0).toUpperCase() + type.slice(1);
     for (const letter of letters ?? [null]) {
       const key = `${veteran ? "veteran" : "regular"}${cap}${letter ?? ""}`;
@@ -61,7 +64,7 @@ function troopRows(veteran, prefix, wrapped) {
         labelRe: `^${prefix}${label}${letter ? `\\s*${letter.toLowerCase()}(?![a-z])` : ""}`,
         labelLines: wrapped.includes(key) ? 2 : 1,
         labelPattern: "parenthetical",
-        set: { type, loadout: letter, veteran, mounted },
+        set: { type, loadout: letter, veteran, mounted, ...(crewed ? { crewed } : {}) },
       });
     }
   }
@@ -69,10 +72,10 @@ function troopRows(veteran, prefix, wrapped) {
 }
 
 /** The rows of the regular grid whose label the print wraps onto a second line. */
-const REGULAR_WRAPPED = ["regularMediumCavalry", "regularHeavyCavalry", "regularCataphractCavalry"];
+const REGULAR_WRAPPED = ["regularMediumCavalry", "regularHeavyCavalry", "regularCataphractCavalry", "regularWarElephant"];
 
 /** The rows of the veteran grid whose label the print wraps onto a second line. */
-const VETERAN_WRAPPED = ["veteranLightInfantryB", "veteranLightInfantryF", "veteranLightCavalry", "veteranMediumCavalry", "veteranHeavyCavalry", "veteranCataphractCavalry"];
+const VETERAN_WRAPPED = ["veteranLightInfantryB", "veteranLightInfantryF", "veteranLightCavalry", "veteranMediumCavalry", "veteranHeavyCavalry", "veteranCataphractCavalry", "veteranWarElephant"];
 
 /** The row specs of a grid keyed by troop type alone: the types of `TROOP_TYPES`, each claimed by its label and keyed by its type. */
 const typeRows = (extra = []) => [...TROOP_TYPES.map(([type, label]) => ({ key: type, labelRe: `^${label}` })), ...extra];
@@ -81,28 +84,37 @@ const typeRows = (extra = []) => [...TROOP_TYPES.map(([type, label]) => ({ key: 
  * The Revised Rulebook's contribution for `wages`, `{docId: {pages, tables}}`;
  * the shared `wages` document already cites the pages it holds.
  *
- * `mercenaryOfficers` holds one row per title, of which the level and the morale
- * modifier are read. The row keys are the four titles the specialist types name
- * (`officerTitle`), lowercased as the readers find them; the grid's other
- * columns have no reader. A level's ordinal suffix is a run of its own set above
- * the line, and the nearest-run rule leaves it out.
+ * `mercenaryOfficers` holds one row per title and every column the grid prints:
+ * the `level`, the monthly `wage`, `leadershipAbility`, `strategicAbility`, the
+ * `moraleModifier` and the `proficiencies` list as printed. The row keys are the
+ * four titles the specialist types name (`officerTitle`), lowercased as the
+ * readers find them; of the columns the level and the morale modifier are read.
+ * A level's ordinal suffix is a run of its own set above the line, and the
+ * nearest-run rule leaves it out.
  *
- * `humanTroops` and `humanTroopsVeteran` hold one row per printed line: its
- * `key`, the `type` (the mercenary wage grid's key, or `conscript`), the
- * `loadout` letter, the `veteran` and `mounted` flags, the `note` (the bracket of
- * the printed label, which holds the loadout's gear; a label the print wraps is
- * read over the `labelLines` its row's spec states) and the cells `ac`, `move`,
- * `hd`, `hp`, `save`, `morale` and `wage`. A mounted row prints its rider's
- * figure and its mount's in one cell, rider first, so `ac`, `hd` and `hp` stay as
- * printed and the reader splits them where `mounted`. A row's cells sit on a line
- * of their own where its label wraps, which `wrapRows` joins by the nearest label.
+ * `humanTroops` and `humanTroopsVeteran` hold one row per printed line and one
+ * cell per printed column: the `key`, the `type` (the mercenary wage grid's key,
+ * or `conscript`), the `loadout` letter, the `veteran`, `mounted` and `crewed`
+ * flags, the `note` (the bracket of the printed label, which holds the loadout's
+ * gear; a label the print wraps is read over the `labelLines` its row's spec
+ * states) and the cells `ac`, `move`, `hd`, `hp`, `attacks`, `damage`, `save`,
+ * `morale`, `battleRating` and `wage`. A mounted row prints its rider's figure
+ * and its mount's in one cell, rider first, so `ac`, `hd`, `hp`, `attacks` and
+ * `damage` stay as printed and the reader splits `ac`, `hd` and `hp` where
+ * `mounted`. A row's
+ * cells sit on a line of their own where its label wraps, which `wrapRows` joins
+ * by the nearest label, and on the lines its label continues onto. Of the cells
+ * `attacks`, `damage` and `battleRating` have no reader.
  *
  * `veteranShare`, `eliteTroops` (the same three keys as MM p. 55's copy, in
  * `monsters`' `beastmanOrganisation`), `eliteMarines` and `manualOfArms` are
  * sentences read by anchor; `commonGear` is three lists of gear names.
- * `conscriptShares` is the human column of the qualifying numbers, over the pool
- * the heading prints (`conscriptPool`); `troopTraining` holds the time as
- * printed and the training and equipment costs in gold.
+ * `conscriptShares` holds one row per printed troop type and a cell for each race
+ * column the page prints (the human column is read), over the pool the heading
+ * prints (`conscriptPool`); `troopTraining` holds one row per printed type, the
+ * four beast riders each their own, with the `time` and the `marshal` cost as
+ * printed and the `training`, `equipment`, `totalTroop` and `totalUnit` costs in
+ * gold (the time and the training and equipment costs are read).
  */
 export const henchmenExtractions = {
   wages: {
@@ -114,9 +126,14 @@ export const henchmenExtractions = {
         locate: "Mercenary Officer Characteristics",
         column: { yMin: 650 },
         labelMaxX: 150,
+        smallCaps: 3,
         cellColumns: [
           { key: "level", x: 175, row: true, pattern: "intDash" },
+          win("wage", 205, 262, "int"),
+          win("leadershipAbility", 265, 310, "intDash"),
+          win("strategicAbility", 310, 360, "intDash"),
           { key: "moraleModifier", x: 379, row: true, pattern: "intDash" },
+          win("proficiencies", 410, 600),
         ],
         rows: [
           { key: "lieutenant", labelRe: "^lieutenant" },
@@ -139,8 +156,11 @@ export const henchmenExtractions = {
           win("move", 315, 343, "int"),
           win("hd", 343, 382),
           win("hp", 382, 406),
+          win("attacks", 406, 436),
+          win("damage", 436, 468),
           win("save", 468, 487),
           win("morale", 487, 512, "intDash"),
+          win("battleRating", 512, 538, "num"),
           win("wage", 538, 576, "int"),
         ],
         rows: troopRows(false, "", REGULAR_WRAPPED),
@@ -159,8 +179,11 @@ export const henchmenExtractions = {
           win("move", 314, 343, "int"),
           win("hd", 343, 372),
           win("hp", 372, 400),
+          win("attacks", 400, 428),
+          win("damage", 428, 460),
           win("save", 460, 482),
           win("morale", 484, 506, "intDash"),
+          win("battleRating", 506, 533, "num"),
           win("wage", 533, 572, "int"),
         ],
         rows: troopRows(true, "vet\\.?\\s*", VETERAN_WRAPPED),
@@ -238,8 +261,9 @@ export const henchmenExtractions = {
           { key: "inspectUnit", findRe: "bonus\\s*to\\s*morale\\s*for\\s*([a-z]+\\s*[a-z]+)", group: 1, take: "wagePeriod" },
         ],
       },
-      // How many of a pool of conscripts qualify for each troop type, the human
-      // column (RR p. 431), and the size of the pool the heading prints.
+      // How many of a pool of conscripts qualify for each troop type, one cell for
+      // each race column the page prints (RR p. 431), and the size of the pool the
+      // heading prints. A race's key is its printed name, the abbreviated one spelled out.
       conscriptShares: {
         shape: "gridRows",
         printedPage: 431,
@@ -247,8 +271,23 @@ export const henchmenExtractions = {
         locateBare: true,
         column: { xMin: 60, xMax: 580, yMin: 108, yMax: 305 },
         labelMaxX: 165,
-        cellColumns: [win("human", 170, 205, "intDash")],
-        rows: typeRows(),
+        cellColumns: [
+          win("human", 165, 205, "intDash"),
+          win("dwarf", 205, 240, "intDash"),
+          win("elf", 240, 265, "intDash"),
+          win("kobold", 265, 300, "intDash"),
+          win("goblin", 300, 340, "intDash"),
+          win("orc", 340, 370, "intDash"),
+          win("hobgoblin", 370, 400, "intDash"),
+          win("gnoll", 400, 435, "intDash"),
+          win("lizardman", 435, 490, "intDash"),
+          win("bugbear", 490, 535, "intDash"),
+          win("ogre", 535, 580, "intDash"),
+        ],
+        rows: typeRows([
+          { key: "mountedCrossbowman", labelRe: "^mounted\\s*crossbowmen" },
+          { key: "beastRider", labelRe: "^beast\\s*riders" },
+        ]),
         emit: { container: "rows", keyField: "type" },
       },
       conscriptPool: {
@@ -260,9 +299,9 @@ export const henchmenExtractions = {
         yMax: 100,
         values: [{ key: "pool", find: "qualifying number (per", take: "int", span: 12 }],
       },
-      // The time to train each troop type as printed, and its training and equipment
-      // costs in gold (RR p. 431). The marshal cost column is not read: a marshal's
-      // wage is on the payroll.
+      // The time to train each troop type as printed, the marshal cost as printed
+      // (it carries its coin), and the training, equipment and total costs in gold
+      // (RR p. 431). The beast riders print one row per mount kind, keyed by it.
       troopTraining: {
         shape: "gridRows",
         printedPage: 431,
@@ -272,10 +311,19 @@ export const henchmenExtractions = {
         labelMaxX: 165,
         cellColumns: [
           win("time", 170, 240),
+          win("marshal", 240, 300),
           win("training", 300, 365, "num"),
           win("equipment", 365, 430, "num"),
+          win("totalTroop", 430, 505, "num"),
+          win("totalUnit", 505, 580, "num"),
         ],
-        rows: typeRows([{ key: "mountedCrossbowman", labelRe: "^mounted\\s*crossbowmen" }]),
+        rows: typeRows([
+          { key: "mountedCrossbowman", labelRe: "^mounted\\s*crossbowmen" },
+          { key: "weaselRider", labelRe: "^weasel\\s*riders" },
+          { key: "wolfRider", labelRe: "^wolf\\s*riders" },
+          { key: "boarRider", labelRe: "^boar\\s*riders" },
+          { key: "hyenaRider", labelRe: "^hyena\\s*riders" },
+        ]),
         emit: { container: "rows", keyField: "type" },
       },
     },
