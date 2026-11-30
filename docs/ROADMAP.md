@@ -337,11 +337,14 @@ rest follow it, and OL-5 follows OL-4.
 The rule is [DECISIONS.md](DECISIONS.md), 2026-11-26. Each feature's own rows are in its ROADMAP; this is the
 one that crosses them.
 
-- **A role test where Foundry has a permission a world can grant.** Reads across the module answer
-  `game.user.isGM` where Foundry asks `game.user.can(...)`: Create Actors, Create Items, Create Tokens, Delete
-  Tokens, Upload Files, Configure Settings. Each agrees with Foundry on a default world and refuses what a Judge
-  grants in Configure Permissions. Most are the importer's and the party sheet's; scene search,
-  treasure, battlemap, classes, domains, lib and monsters hold a few. A world that grants nothing sees no
-  change; a builder enumerates at its own base.
+- **The importer's role tests.** `scripts/importer` still answers `game.user.isGM` where Foundry asks
+  `game.user.can(...)` (Create Actors, Create Items, Upload Files, Configure Settings). Each agrees with Foundry on
+  a default world and refuses what a Judge grants in Configure Permissions. Every other feature asks `can` or
+  leaves the role where Foundry's own test is the role's (folders, roll tables, compendium shelves, scenes, walls,
+  regions, the world clock) or the action is a Judge's secret or a relay's executor.
+- **One role test left standing on purpose, to rule first.** `formation/map-items.mjs` `saveFogAsMapItem` (the
+  party sheet's Snapshot button) stamps the Map item `accurate` from the seat's own fog, which for a player holds
+  any distorted map the party anchored; it opens to a seat that may create Items once the stamp no longer vouches
+  for what the fog holds.
 
 ---

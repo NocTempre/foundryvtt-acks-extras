@@ -79,9 +79,14 @@ export function readSkyCache() {
   }
 }
 
-/** Persist the cache, pruned. GM-only: players read the sky, never write it. */
+/**
+ * Persist the cache, pruned. The cache is a world setting, so Foundry's own
+ * answer for writing one decides: a seat without Configure Settings writes
+ * nothing. The callers are the primary Judge's day-change hook and the Judge's
+ * own presses.
+ */
 export async function writeSkyCache(cache, today) {
-  if (!game.user?.isGM) return false;
+  if (!game.user?.can?.("SETTINGS_MODIFY")) return false;
   try {
     await game.settings.set(MODULE_ID, SETTING_SKY_CACHE, pruneSky(cache, today));
     return true;
