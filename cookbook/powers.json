@@ -2,6 +2,291 @@
   "schema": "acks-cookbook/2",
   "content": "powers",
   "entries": {
+    "def.power.ax2CollegeNature": {
+      "id": "def.power.ax2CollegeNature",
+      "kind": "kind.power",
+      "name": "College of Nature (Elven Wizard)",
+      "book": "ax2",
+      "cite": "AX2 p.172",
+      "pages": [
+        174
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/magic/nature/beam-hand-leaves-green.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 174,
+          "box": {
+            "x0": 35,
+            "x1": 158.72000000000003,
+            "y0": 180.46990000000005,
+            "y1": 202.46990000000005
+          },
+          "text": "Wizard of Nature"
+        },
+        "description": {
+          "op": "text",
+          "page": 174,
+          "paras": [
+            {
+              "box": {
+                "x0": 35,
+                "x1": 304,
+                "y0": 205.46990000000005,
+                "y1": 505.4699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12,
+                  13,
+                  14,
+                  15,
+                  16,
+                  17,
+                  18,
+                  19,
+                  20,
+                  21,
+                  22,
+                  23,
+                  24,
+                  25,
+                  26,
+                  28,
+                  29,
+                  30,
+                  31,
+                  32,
+                  33,
+                  34,
+                  35,
+                  36,
+                  37,
+                  38
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.ax2CollegeNecromancy": {
+      "id": "def.power.ax2CollegeNecromancy",
+      "kind": "kind.power",
+      "name": "College of Necromancy (Elven Wizard)",
+      "book": "ax2",
+      "cite": "AX2 p.172",
+      "pages": [
+        174
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/magic/death/skull-horned-white-purple.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 174,
+          "box": {
+            "x0": 35,
+            "x1": 197.75480000000002,
+            "y0": 513.6699,
+            "y1": 535.6699
+          },
+          "text": "Wizard of Necromancy"
+        },
+        "description": {
+          "op": "text",
+          "page": 174,
+          "paras": [
+            {
+              "box": {
+                "x0": 35,
+                "x1": 304,
+                "y0": 538.6699,
+                "y1": 730.6699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  12,
+                  13,
+                  14,
+                  15,
+                  16,
+                  17,
+                  18,
+                  19,
+                  20,
+                  21,
+                  22,
+                  23
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 305,
+                "x1": 612,
+                "y0": 76.2699,
+                "y1": 196.2699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12,
+                  13,
+                  14,
+                  15,
+                  16,
+                  17,
+                  18,
+                  19,
+                  20,
+                  22
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.ax2CollegeTransmogrification": {
+      "id": "def.power.ax2CollegeTransmogrification",
+      "kind": "kind.power",
+      "name": "College of Transmogrification (Elven Wizard)",
+      "book": "ax2",
+      "cite": "AX2 p.172",
+      "pages": [
+        174
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/magic/control/control-influence-puppet.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 174,
+          "box": {
+            "x0": 305,
+            "x1": 519.8468000000003,
+            "y0": 204.46990000000005,
+            "y1": 226.46990000000005
+          },
+          "text": "Wizard of Transmogrification"
+        },
+        "description": {
+          "op": "text",
+          "page": 174,
+          "paras": [
+            {
+              "box": {
+                "x0": 305,
+                "x1": 612,
+                "y0": 229.46990000000005,
+                "y1": 661.4699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  11,
+                  12,
+                  14,
+                  16,
+                  18,
+                  20,
+                  21,
+                  22,
+                  23,
+                  24,
+                  25,
+                  26,
+                  27,
+                  28,
+                  29,
+                  30,
+                  32,
+                  33,
+                  34,
+                  35,
+                  36,
+                  37,
+                  38,
+                  39,
+                  40,
+                  41,
+                  42,
+                  43,
+                  44,
+                  45,
+                  46,
+                  47,
+                  48,
+                  49,
+                  50,
+                  51,
+                  52,
+                  53,
+                  54,
+                  55,
+                  56,
+                  57,
+                  58,
+                  59,
+                  60,
+                  61,
+                  62,
+                  63
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
     "def.power.delverRenown": {
       "id": "def.power.delverRenown",
       "kind": "kind.power",
@@ -3579,6 +3864,228 @@
                   33,
                   34,
                   35
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.friendsOfBirdsAndBeasts": {
+      "id": "def.power.friendsOfBirdsAndBeasts",
+      "kind": "kind.power",
+      "name": "Friends of Birds and Beasts",
+      "book": "hfh",
+      "cite": "HFH p.24",
+      "pages": [
+        24
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/creatures/birds/birds-flock-fly-yellow.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 24,
+          "box": {
+            "x0": 61,
+            "x1": 173.23999999999992,
+            "y0": 395.2699,
+            "y1": 404.2699
+          },
+          "text": "Friends of Birds and Beasts:"
+        },
+        "description": {
+          "op": "text",
+          "page": 24,
+          "paras": [
+            {
+              "box": {
+                "x0": 55,
+                "x1": 314,
+                "y0": 397.2699,
+                "y1": 475.2699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.inspiring": {
+      "id": "def.power.inspiring",
+      "kind": "kind.power",
+      "name": "Inspiring",
+      "book": "hfh",
+      "cite": "HFH p.24",
+      "pages": [
+        24
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/magic/sonic/scream-wail-shout-teal.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 24,
+          "box": {
+            "x0": 61,
+            "x1": 97.65999999999998,
+            "y0": 635.2699,
+            "y1": 644.2699
+          },
+          "text": "Inspiring:"
+        },
+        "description": {
+          "op": "text",
+          "page": 24,
+          "paras": [
+            {
+              "box": {
+                "x0": 55,
+                "x1": 314,
+                "y0": 637.2699,
+                "y1": 739.2699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.lionHearted": {
+      "id": "def.power.lionHearted",
+      "kind": "kind.power",
+      "name": "Lion-Hearted",
+      "book": "hfh",
+      "cite": "HFH p.24",
+      "pages": [
+        24
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/creatures/abilities/lion-roar-yellow.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 24,
+          "box": {
+            "x0": 322,
+            "x1": 376.23000000000013,
+            "y0": 161.2699,
+            "y1": 170.2699
+          },
+          "text": "Lion-Hearted:"
+        },
+        "description": {
+          "op": "text",
+          "page": 24,
+          "paras": [
+            {
+              "box": {
+                "x0": 315,
+                "x1": 621,
+                "y0": 163.2699,
+                "y1": 229.2699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.thieveryTraining": {
+      "id": "def.power.thieveryTraining",
+      "kind": "kind.power",
+      "name": "Thievery Training",
+      "book": "hfh",
+      "cite": "HFH p.25",
+      "pages": [
+        25
+      ],
+      "meta": {
+        "category": "classPower",
+        "repeatable": true
+      },
+      "icon": "icons/magic/air/fog-gas-smoke-dense-green.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 25,
+          "box": {
+            "x0": 313,
+            "x1": 382.5990000000002,
+            "y0": 364.7899,
+            "y1": 373.7899
+          },
+          "text": "Thievery Training:"
+        },
+        "description": {
+          "op": "text",
+          "page": 25,
+          "paras": [
+            {
+              "box": {
+                "x0": 315,
+                "x1": 621,
+                "y0": 366.7899,
+                "y1": 432.7899
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
                 ],
                 "drop": [
                   0

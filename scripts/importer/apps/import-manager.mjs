@@ -3,7 +3,8 @@
  * The import manager: one window for the importer's controls, in five tabs.
  * Books — every book this build reads, whether it is open on this seat, the
  * server shelf, and the controls that connect them; the first-run walkthrough
- * heads it. Import — the chain, in its order, run whole or one step at a time,
+ * heads it, and the web posts the class variants are read from (`posts-panel.mjs`)
+ * close it. Import — the chain, in its order, run whole or one step at a time,
  * and every open book repaired in place at once. Rebuild — a shelf, a book or
  * the rules tables, repaired in place. Adventures — each adventure book open
  * on this seat, and every book whose Adventure is on a shelf this seat opens,
@@ -22,6 +23,7 @@
  */
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { openClearUnused } from "./clear-unused-app.mjs";
+import { postsContext, fetchPosts } from "./posts-panel.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
@@ -74,6 +76,7 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
       clearUnused: ImportManagerApp.#onClearUnused,
       merchandise: ImportManagerApp.#onTool,
       refresh: ImportManagerApp.#onRefresh,
+      fetchPosts: ImportManagerApp.#onFetchPosts,
       tokenArtApply: ImportManagerApp.#onTokenArt,
       tokenArtRestore: ImportManagerApp.#onTokenArt,
     },
@@ -157,6 +160,14 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
       rebuild,
       adventures,
     };
+  }
+
+  /** @override */
+  async _preparePartContext(partId, context, options) {
+    const part = await super._preparePartContext(partId, context, options);
+    // The posts band sits in the Books tab, after the books' own panel, and draws from the staging store.
+    if (partId === "body") part.posts = part.ready ? postsContext() : null;
+    return part;
   }
 
   /** @override */
@@ -245,6 +256,11 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
 
   static async #onRefresh() {
     await this.render();
+  }
+
+  /** Fetch the web posts the class variants are read from (GM seats; `#run` refuses any other). */
+  static async #onFetchPosts() {
+    await this.#run(loc("posts.fetch"), () => fetchPosts());
   }
 
   static async #onImportAll() {

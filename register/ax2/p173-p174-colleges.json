@@ -1,0 +1,53 @@
+[
+  {
+    "id": "def.power.ax2CollegeNature",
+    "icon": "icons/magic/nature/beam-hand-leaves-green.webp",
+    "kind": "kind.power",
+    "book": "ax2",
+    "name": "College of Nature (Elven Wizard)",
+    "anchor": {
+      "display": "Wizard of Nature"
+    },
+    "pages": [
+      174
+    ],
+    "meta": {
+      "category": "classPower"
+    }
+  },
+  {
+    "id": "def.power.ax2CollegeNecromancy",
+    "icon": "icons/magic/death/skull-horned-white-purple.webp",
+    "kind": "kind.power",
+    "book": "ax2",
+    "name": "College of Necromancy (Elven Wizard)",
+    "anchor": {
+      "display": "Wizard of Necromancy"
+    },
+    "pages": [
+      174
+    ],
+    "meta": {
+      "category": "classPower"
+    }
+  },
+  {
+    "id": "def.power.ax2CollegeTransmogrification",
+    "icon": "icons/magic/control/control-influence-puppet.webp",
+    "kind": "kind.power",
+    "book": "ax2",
+    "name": "College of Transmogrification (Elven Wizard)",
+    "anchor": {
+      "display": "Wizard of Transmogrification"
+    },
+    "pages": [
+      174
+    ],
+    "meta": {
+      "category": "classPower"
+    },
+    "assists": {
+      "descStopY": 670
+    }
+  }
+]

@@ -1,0 +1,371 @@
+/**
+ * A post's body as ordered text blocks, the sections a map row addresses in it,
+ * and the digest that says a section still reads as it did when the row was
+ * written. Dependency-free and never inserted into a DOM, so one code runs on a
+ * server-side check and in a browser seat alike.
+ *
+ * `normaliseBody` keeps the text of headings (h1-h6), paragraphs and list
+ * items, in reading order, as `{tag, text}` blocks: a paragraph inside a list
+ * item joins the item, a line break starts a new block of the same tag,
+ * entities are decoded and whitespace is folded. A figure, picture, button,
+ * form, svg, div, script or style is dropped with everything inside it, so
+ * image, widget and embed markup never reaches a digest. Every other element
+ * is read through: its text belongs to the block it sits in.
+ *
+ * A section runs from a heading, found by the `printKey` of its text, to the
+ * end the row states. Nothing here scans for a word: the file is characters
+ * and codes (`docs/importer/PIPELINE.md`, principle 2; the importer ratchet's
+ * parse rule).
+ */
+import { printKey } from "../printed-name.mjs";
+
+/** The blocks' tags, by heading level (0 for a block that is no heading). */
+const LEVEL = Object.freeze({ h1: 1, h2: 2, h3: 3, h4: 4, h5: 5, h6: 6 });
+
+/** Tags that open a block of text. */
+const BLOCK = new Set(["h1", "h2", "h3", "h4", "h5", "h6", "p", "li"]);
+
+/** Elements whose whole content is dropped. */
+const DROPPED = new Set(["figure", "picture", "button", "form", "svg", "div", "script", "style"]);
+
+/** The named entities a post's text uses, and the common typographic ones. */
+const NAMED = Object.freeze({
+  amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ",
+  mdash: "—", ndash: "–", hellip: "…", lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”",
+});
+
+/** Whether a character code is whitespace, the no-break space included. */
+const isSpace = (c) => c === 32 || (c >= 9 && c <= 13) || c === 160 || c === 0x2028 || c === 0x2029 || c === 0xfeff;
+
+/** Whether a character is one a tag name is made of. */
+const isNameChar = (c) => (c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c === 45 || c === 58;
+
+/** Text with every run of whitespace folded to one space and the ends trimmed. */
+function fold(text) {
+  let out = "";
+  let gap = false;
+  for (let i = 0; i < text.length; i++) {
+    if (isSpace(text.charCodeAt(i))) {
+      gap = out.length > 0;
+    } else {
+      if (gap) out += " ";
+      gap = false;
+      out += text[i];
+    }
+  }
+  return out;
+}
+
+/** The character an entity body (the text between `&` and `;`) stands for, or null when it names none. */
+function entityChar(body) {
+  if (body.length > 1 && body[0] === "#") {
+    const hex = body[1] === "x" || body[1] === "X";
+    const digits = body.slice(hex ? 2 : 1);
+    if (!digits.length) return null;
+    let n = 0;
+    for (let i = 0; i < digits.length; i++) {
+      const c = digits.charCodeAt(i);
+      const d = c >= 48 && c <= 57 ? c - 48 : hex && c >= 97 && c <= 102 ? c - 87 : hex && c >= 65 && c <= 70 ? c - 55 : -1;
+      if (d < 0) return null;
+      n = n * (hex ? 16 : 10) + d;
+    }
+    return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : null;
+  }
+  return Object.hasOwn(NAMED, body) ? NAMED[body] : null;
+}
+
+/** Text with its entities decoded; an `&` that names none stays as written. */
+function decode(text) {
+  let out = "";
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === "&") {
+      const end = text.indexOf(";", i + 1);
+      const ch = end > i && end - i <= 10 ? entityChar(text.slice(i + 1, end)) : null;
+      if (ch !== null) {
+        out += ch;
+        i = end;
+        continue;
+      }
+    }
+    out += text[i];
+  }
+  return out;
+}
+
+/**
+ * Read a tag that starts at `from` (`html[from] === "<"`): its name, whether it
+ * closes, whether it self-closes, and where it ends. Quoted attribute values
+ * may hold a `>`. A `<` that opens no tag answers null.
+ */
+function readTag(html, from) {
+  let i = from + 1;
+  const closing = html[i] === "/";
+  if (closing) i++;
+  const start = i;
+  while (i < html.length && isNameChar(html.charCodeAt(i))) i++;
+  if (i === start) return null;
+  const name = html.slice(start, i).toLowerCase();
+  let quote = "";
+  for (; i < html.length; i++) {
+    const ch = html[i];
+    if (quote) {
+      if (ch === quote) quote = "";
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else if (ch === ">") {
+      return { name, closing, selfClosing: html[i - 1] === "/", end: i + 1 };
+    }
+  }
+  return null;
+}
+
+/**
+ * Where the content of a dropped element ends: just past its matching closing
+ * tag, with nested elements of the same name counted. A script or style runs to
+ * its own closing tag whatever it holds. An unclosed element runs to the end.
+ */
+function skipElement(html, from, name) {
+  let depth = 1;
+  let i = from;
+  const raw = name === "script" || name === "style";
+  while (i < html.length) {
+    const lt = html.indexOf("<", i);
+    if (lt < 0) return html.length;
+    if (!raw && html.startsWith("<!--", lt)) {
+      const close = html.indexOf("-->", lt + 4);
+      i = close < 0 ? html.length : close + 3;
+      continue;
+    }
+    const tag = readTag(html, lt);
+    if (!tag) {
+      i = lt + 1;
+      continue;
+    }
+    i = tag.end;
+    if (tag.name !== name || tag.selfClosing) continue;
+    if (raw) {
+      if (tag.closing) return i;
+      continue;
+    }
+    depth += tag.closing ? -1 : 1;
+    if (depth === 0) return i;
+  }
+  return html.length;
+}
+
+/**
+ * Read a post's `body_html` into blocks.
+ *
+ * @param {string} html
+ * @returns {{tag: string, text: string}[]} the non-empty blocks in reading order
+ */
+export function normaliseBody(html) {
+  const source = String(html ?? "");
+  const blocks = [];
+  /** The block being read: a block tag opened it, or loose text outside every block did (`implicit`). */
+  let cur = null;
+  /** The open list items, so loose text after a nested list belongs to its item again. */
+  let items = 0;
+  /** The paragraphs open inside a list item, which join the item's block. */
+  let merged = 0;
+  const flush = () => {
+    if (cur) {
+      const text = fold(cur.text);
+      if (text) blocks.push({ tag: cur.tag, text });
+    }
+    cur = null;
+  };
+  const take = (text) => {
+    if (!text) return;
+    if (!cur) cur = { tag: items > 0 ? "li" : "p", text: "", implicit: true };
+    cur.text += text;
+  };
+
+  let i = 0;
+  while (i < source.length) {
+    const lt = source.indexOf("<", i);
+    if (lt < 0) {
+      take(decode(source.slice(i)));
+      break;
+    }
+    take(decode(source.slice(i, lt)));
+    if (source.startsWith("<!--", lt)) {
+      const close = source.indexOf("-->", lt + 4);
+      i = close < 0 ? source.length : close + 3;
+      continue;
+    }
+    const tag = readTag(source, lt);
+    if (!tag) {
+      take("<");
+      i = lt + 1;
+      continue;
+    }
+    i = tag.end;
+    const { name } = tag;
+    if (DROPPED.has(name)) {
+      if (tag.closing) continue;
+      if (cur?.implicit && name !== "svg" && name !== "button") flush();
+      if (!tag.selfClosing) i = skipElement(source, i, name);
+      continue;
+    }
+    if (name === "br") {
+      if (cur && !cur.implicit) {
+        const { tag: held } = cur;
+        flush();
+        cur = { tag: held, text: "", implicit: false };
+      } else {
+        flush();
+      }
+      continue;
+    }
+    if (!BLOCK.has(name)) continue;
+    if (!tag.closing) {
+      if (name === "p" && cur && cur.tag === "li" && !cur.implicit) {
+        merged++;
+        cur.text += " ";
+        continue;
+      }
+      flush();
+      if (name === "li") items++;
+      cur = { tag: name, text: "", implicit: false };
+    } else if (name === "p" && merged > 0) {
+      merged--;
+      cur.text += " ";
+    } else {
+      if (name === "li" && items > 0) items--;
+      merged = 0;
+      flush();
+    }
+  }
+  flush();
+  return blocks;
+}
+
+/**
+ * The first block of a heading whose text has the print key, and the ones after
+ * it, found where the row says. `nth` is 1-based among the headings of that key.
+ *
+ * @param {{tag: string, text: string}[]} blocks
+ * @param {object} head
+ * @param {string} head.key the heading's `printKey`
+ * @param {number} [head.nth] which of several headings of one key a row means; without it the heading must be the only one
+ * @returns {{index: number}|{error: "missing"|"ambiguous"}}
+ */
+function findHeading(blocks, { key, nth = 0 }) {
+  const found = [];
+  blocks.forEach((b, i) => {
+    if (LEVEL[b.tag] && key && printKey(b.text) === key) found.push(i);
+  });
+  if (!found.length || nth > found.length) return { error: "missing" };
+  if (nth > 0) return { index: found[nth - 1] };
+  return found.length === 1 ? { index: found[0] } : { error: "ambiguous" };
+}
+
+/**
+ * The section a row addresses: from its heading to its stated end, the heading
+ * included. The end is `end.blocks` (a count of blocks after the heading) when
+ * the row states one, else the block before the next heading of the same or a
+ * higher level, else the post's last block.
+ *
+ * @param {{tag: string, text: string}[]} blocks `normaliseBody`'s answer
+ * @param {{key: string, nth?: number}} head the heading, by `printKey`
+ * @param {{blocks?: number}} [end] a stated length, in blocks after the heading
+ * @returns {{from: number, to: number, blocks: {tag: string, text: string}[]}|{error: "missing"|"ambiguous"}}
+ *   `to` is exclusive; a heading not found, or found more than once where the row names none of them, is an error
+ */
+export function findSection(blocks, head, end = {}) {
+  const at = findHeading(blocks, head);
+  if (at.error) return at;
+  const level = LEVEL[blocks[at.index].tag];
+  let to = blocks.length;
+  if (Number.isInteger(end?.blocks) && end.blocks >= 0) {
+    to = Math.min(blocks.length, at.index + 1 + end.blocks);
+  } else {
+    for (let i = at.index + 1; i < blocks.length; i++) {
+      if (LEVEL[blocks[i].tag] && LEVEL[blocks[i].tag] <= level) {
+        to = i;
+        break;
+      }
+    }
+  }
+  return { from: at.index, to, blocks: blocks.slice(at.index, to) };
+}
+
+/** The SHA-256 round constants. */
+const K = Uint32Array.from([
+  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+  0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+  0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+  0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+  0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+  0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+  0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+  0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+]);
+
+/**
+ * The SHA-256 of a text's UTF-8 bytes, as 64 lowercase hex digits. Written out
+ * because `crypto.subtle` is absent on a seat served over plain http, and a
+ * digest that guards a source must not depend on where the seat is served.
+ *
+ * @param {string} text
+ * @returns {string}
+ */
+export function sha256Hex(text) {
+  const data = new TextEncoder().encode(String(text ?? ""));
+  const padded = new Uint8Array(((data.length + 9 + 63) >> 6) << 6);
+  padded.set(data);
+  padded[data.length] = 0x80;
+  const view = new DataView(padded.buffer);
+  view.setUint32(padded.length - 8, Math.floor((data.length * 8) / 0x100000000));
+  view.setUint32(padded.length - 4, (data.length * 8) >>> 0);
+  const h = Uint32Array.from([0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]);
+  const w = new Uint32Array(64);
+  const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+  for (let off = 0; off < padded.length; off += 64) {
+    for (let t = 0; t < 16; t++) w[t] = view.getUint32(off + t * 4);
+    for (let t = 16; t < 64; t++) {
+      const s0 = rotr(w[t - 15], 7) ^ rotr(w[t - 15], 18) ^ (w[t - 15] >>> 3);
+      const s1 = rotr(w[t - 2], 17) ^ rotr(w[t - 2], 19) ^ (w[t - 2] >>> 10);
+      w[t] = (w[t - 16] + s0 + w[t - 7] + s1) >>> 0;
+    }
+    let [a, b, c, d, e, f, g, hh] = h;
+    for (let t = 0; t < 64; t++) {
+      const t1 = (hh + (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) + ((e & f) ^ (~e & g)) + K[t] + w[t]) >>> 0;
+      const t2 = ((rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) >>> 0;
+      hh = g;
+      g = f;
+      f = e;
+      e = (d + t1) >>> 0;
+      d = c;
+      c = b;
+      b = a;
+      a = (t1 + t2) >>> 0;
+    }
+    h[0] += a;
+    h[1] += b;
+    h[2] += c;
+    h[3] += d;
+    h[4] += e;
+    h[5] += f;
+    h[6] += g;
+    h[7] += hh;
+  }
+  let out = "";
+  for (const word of h) out += word.toString(16).padStart(8, "0");
+  return out;
+}
+
+/**
+ * The digest of a section: the SHA-256 of its blocks, each as its tag, a space
+ * and its text on a line. A word changed inside the section changes it, and
+ * nothing outside the section's own blocks can.
+ *
+ * @param {{tag: string, text: string}[]} blocks a section's blocks (`findSection`)
+ * @returns {string} 64 hex digits
+ */
+export function sectionDigest(blocks) {
+  let canonical = "";
+  for (const b of blocks) canonical += `${b.tag} ${b.text}\n`;
+  return sha256Hex(canonical);
+}

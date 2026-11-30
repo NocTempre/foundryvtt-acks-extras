@@ -10,6 +10,30 @@
   <section class="tab {{tabs.books.cssClass}}" data-group="primary" data-tab="books">
     {{!-- The panel is built and wired by the importer (booksPanel): its markup is escaped where it is written. --}}
     {{{booksHtml}}}
+    {{#if posts}}
+    {{!-- The posts band: the source row, one Fetch for all seven posts, and a line per post. --}}
+    <div class="acks-extras-importer-books">
+      <section class="acks-extras-importer-band" data-posts-band>
+        <h4>{{localize "ACKS-IMPORTER.posts.head"}}</h4>
+        <div class="acks-extras-importer-reconnect-row">
+          <div class="acks-extras-importer-reconnect-head">
+            <strong data-tooltip-text="{{posts.tip}}">{{posts.label}}</strong>
+            {{#if posts.canFetch}}
+            <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="fetchPosts" data-tooltip="ACKS-IMPORTER.posts.fetchTip" aria-label="{{localize 'ACKS-IMPORTER.posts.fetchLabel' source=posts.label}}" {{disabled busy}}>{{localize "ACKS-IMPORTER.posts.fetch"}}</button>
+            {{/if}}
+          </div>
+        </div>
+        {{#each posts.rows as |p|}}
+        <div class="acks-extras-importer-reconnect-row" data-post="{{p.slug}}">
+          <div class="acks-extras-importer-reconnect-head">
+            <strong><a href="{{p.url}}" target="_blank" rel="noopener noreferrer" data-tooltip-text="{{p.linkTip}}">{{p.title}}</a></strong>
+            <span class="acks-tag {{p.chip}}" data-tooltip-text="{{p.tip}}">{{p.state}}</span>
+          </div>
+        </div>
+        {{/each}}
+      </section>
+    </div>
+    {{/if}}
   </section>
 
   {{#if isGM}}

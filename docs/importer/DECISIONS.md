@@ -3818,7 +3818,7 @@ Rejected: a register row that lists each class's `{token, group, grant}` terms. 
 - *Kept.* Anything a world stores or the public api names (`flags` cookbook keys, the adventure stamp's `recipe` key, the `dynamicRecipes` setting, `effectsFrom: "recipe"`, `acksExtras.importer.RECIPES`), the monsters' recipe, the live-test recipe, and the wording of dated entries, archives and the changelog.
 - *Counter (moderate):* 279 files change at once, and a topic in flight meets it at its next sync. *Answer:* the word is ambiguous wherever it stands, and the rename is mechanical.
 
-## 2026-11-30 — The class-conversion guide is a link, not a book
+## 2026-11-30 — The class-conversion guide is a link, not a book — SUPERSEDED IN PART 2026-11-30 (it is also fetched and read)
 
 **Ruled.** The owner: "Arbrethil's guide can be connected. - this is an online blog. Link to the website will suffice". The guide is no registry book: it is not listed, recognised, connected or read. The importer guide links the page (`docs/guides/importer.md`, "ACKS I classes"). Example: Manage imports → Books lists the Player's Companion and the Heroic Fantasy Handbook under "Not connected" and no conversion guide.
 
@@ -3845,3 +3845,23 @@ Orchestrator's pick, each:
 - *Who wins where the picture and the build differ.* The build's experience for level 1 to the maximum; the chassis for saves and attack; the picture for everything else. A row past the maximum is stored as its printed rung. Example: nine of thirty experience figures differ, and the build's stand (`docs/importer/ERRATA.md`, `cat-class-experience`). Counter (moderate): "printed only, no house rules"; weak here since the book itself names the procedure, and the record holds the printed figure, so reversing it is one line in the transform.
 - *A missing read.* An import passes the class over (the `needs-pdf` count) and a repair leaves it as it is, because a repair writes arrays whole. A seat with neither saved picture reads nor the PDF no longer imports these three classes from the sentences alone.
 - *The ratchet.* `bindClass`, `importClasses` and `cookbookUpdateClasses` lose the book `cat`; their rows name the transform.
+
+## 2026-11-30 — A power a class page prints under its own run-in or heading is a library power; the rest wait on a locator
+
+The owner: "27 - add those specific pieces from those books to the importer now, same upgrade alternate as 24" and "24b with separate acks ii conversion version (extra powers at lvl 1, follow arberith guide/examples)". The rest is the orchestrator's pick. Example: the HFH page that lists the Chosen's gifts imports four gifts as power documents of their own, each with the page's text and cite, where the library held no power of that name.
+
+- *Held stays the library's.* Of the 38 gift run-ins on HFH pp. 23-25, 34 name a power or proficiency the library already holds, so no second document is made; the four free ones are rows in `register/hfh/p23-p25-gifts.json`. After the compile no existing key gained an id or changed its ref.
+- *A college is one document.* AX2's Elven Wizard prints each college as a display heading over five levels' paragraphs; the unit is the college (`register/ax2/p173-p174-colleges.json`, three rows), named "College of <x> (Elven Wizard)". The fourth college's block turns from one page's left column to the next page's left column past the right, which the definition flow cannot follow, so it is not registered.
+- *No award changes.* Awards that name one printed power link by name already; the rest name a set or a paragraph with no run-in. Whether the Chosen's Gift awards and the Wizard's College awards become a pick among these documents is the owner's.
+- *Left.* Paragraph powers and the AXIOMS colleges need a `kind.power` locator that is no run-in or heading.
+
+**Cost.** Seven documents on the Class Powers shelf that no class links yet.
+
+## 2026-11-30 — Arbrethil's posts are fetched and read by the importer
+
+The owner: "Just for fun, add the other acks-ii Arbrethil classes. ... Use the same rules as pdf import where not baking values but importing, albeit a little loose for reading html that is less static."; "Credited, linked, and imported with the same IP protections"; "Need to ship a one click way for a user to do that, asking them to go to the page and export is going to lead to all sorts of mutations I don't want to accommodate". The seven posts are an online source and no registry book: one Fetch (Manage imports → Books, GM) stores what the importer reads from them in the world. Example: Fetch on a GM seat holds "Variant Demihumans", and a second GM seat sees it as held with a link to the post.
+
+- *Loose.* A map row covers one section, from its heading (by `printKey`) to its stated end, and ships the digest the section had; a section that no longer digests alike is refused alone and the rest of the post still reads. No post-wide digest.
+- *Source.* `POST_SOURCE` in `scripts/importer/arb/fetch.mjs` is the one constant and is empty until the owner picks; a press with none says so and writes nothing.
+
+**Supersedes in part:** "The class-conversion guide is a link, not a book". **New evidence:** the owner's sentences above, which came after it.

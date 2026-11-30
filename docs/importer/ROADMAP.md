@@ -616,7 +616,9 @@ What each book still owes, in the order it is worth doing:
   and plan pins are read. Unread: the timeline (the lower half of p. 8 and pp.
   9-10, a table whose date labels and event lines sit in separate columns),
   33 items on p. 8 and 6 on p. 18 that no note's flow reaches; in the class
-  appendix (pp. 164-175), the cult and college powers, each class's weapon and
+  appendix (pp. 164-175), the cult powers, the one college whose block turns
+  from a page's left column to the next page's left column past its right
+  (`ax2` pp. 173-174), each class's weapon and
   armour training, and the ACKS II conversions.
 - **AX2's five items that ACKS II holds under another name** are rows nobody
   builds (the 2026-10-17 pair rule), and no register holds an item pair yet.

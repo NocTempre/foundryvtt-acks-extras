@@ -1,0 +1,70 @@
+[
+  {
+    "id": "def.power.friendsOfBirdsAndBeasts",
+    "icon": "icons/creatures/birds/birds-flock-fly-yellow.webp",
+    "kind": "kind.power",
+    "book": "hfh",
+    "name": "Friends of Birds and Beasts",
+    "anchor": {
+      "runin": "Friends of Birds and Beasts:"
+    },
+    "pages": [
+      24
+    ],
+    "meta": {
+      "category": "classPower"
+    }
+  },
+  {
+    "id": "def.power.inspiring",
+    "icon": "icons/magic/sonic/scream-wail-shout-teal.webp",
+    "kind": "kind.power",
+    "book": "hfh",
+    "name": "Inspiring",
+    "anchor": {
+      "runin": "Inspiring:"
+    },
+    "pages": [
+      24
+    ],
+    "meta": {
+      "category": "classPower"
+    },
+    "assists": {
+      "descStopY": 900
+    }
+  },
+  {
+    "id": "def.power.lionHearted",
+    "icon": "icons/creatures/abilities/lion-roar-yellow.webp",
+    "kind": "kind.power",
+    "book": "hfh",
+    "name": "Lion-Hearted",
+    "anchor": {
+      "runin": "Lion-Hearted:"
+    },
+    "pages": [
+      24
+    ],
+    "meta": {
+      "category": "classPower"
+    }
+  },
+  {
+    "id": "def.power.thieveryTraining",
+    "icon": "icons/magic/air/fog-gas-smoke-dense-green.webp",
+    "kind": "kind.power",
+    "book": "hfh",
+    "name": "Thievery Training",
+    "anchor": {
+      "runin": "Thievery Training:"
+    },
+    "pages": [
+      25
+    ],
+    "meta": {
+      "category": "classPower",
+      "repeatable": true
+    }
+  }
+]
