@@ -329,14 +329,15 @@ function weaponThrowRows(actor, item, attackType, { maneuver = null } = {}) {
     let penalty = 0;
     // 1st level and up attacks with the throw of a character of no level; one
     // with no level already fights with it and takes the further penalty
-    // instead. Each figure applies once imported and never before, and the
-    // difference needs the actor's own throw to be a number.
+    // instead. A wearer a worn piece marks (`loadout.wearerMarked`) fights as a
+    // non-proficient character of no level, so a character of 1st level or
+    // more takes both terms. Each figure applies once imported and never
+    // before, and the difference needs the actor's own throw to be a number.
     if (level >= 1) {
       const own = numOrNull(actor.system?.attack?.throw);
       if (figures.attackThrow != null && own != null) penalty += own - figures.attackThrow;
-    } else if (figures.zeroLevelPenalty != null) {
-      penalty += figures.zeroLevelPenalty;
     }
+    if ((level < 1 || c.loadout.wearerMarked) && figures.zeroLevelPenalty != null) penalty += figures.zeroLevelPenalty;
     // No attribute BONUS on the throw, whatever the level: a penalty is not a
     // bonus and still applies, so only a positive modifier is cancelled. The
     // system adds STR to a melee throw and DEX to the others.

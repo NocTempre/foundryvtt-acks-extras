@@ -280,7 +280,7 @@ the marker, as before. The Follower Card's shown damage now includes a
 weapon's own bonus on every body, which changes a figure a character's card
 showed.
 
-## 2026-11-24 — A beastman's equipment rows write by figure key, as abilities, a stat bump and an item flag
+## 2026-11-24 — A beastman's equipment rows write by figure key, as abilities, a stat bump and an item flag — SUPERSEDED IN PART 2026-11-30
 
 **Ruled.** A chosen equipment row writes what its figures say, branching on the
 figure keys and `figuresFrom`, never on the row key (`gearPayloads`). A marking
@@ -1262,3 +1262,49 @@ template's axes or cells: a loadout is a bundle, given by the Kits window as any
   where more than one group shows.
 - *Example:* dropping a creature that was generated as a given variant on a kit that lists none adds that variant;
   dropping it again says it is already listed, and dropping a creature no generation made says it carries no variant.
+
+## 2026-11-30 — A row that states a wearer's level also mints the armour its penalty rides on (T-0729)
+
+Supersedes in part 2026-11-24 ("A beastman's equipment rows write by figure
+key"): the rejected "armour as an inventory item" and the cost line that the
+penalty a human or demi-human takes from wearing the armour is not built.
+
+**New evidence.** Kits (2026-11-28) put armour items on bodies, so an armour
+item on a monster is no longer unruled. A wearable item's transferred effect now
+applies only while the item is worn (`lib/patches/worn-effects.mjs`, lib
+2026-11-29), so a penalty can ride on the item and leave with it. The `wearerLevel`
+figure was imported (MM p. 55) and had no reader. A kit's suit cannot carry the
+mark: a stack's kit sits on the shared base while the row is a per-body share in
+the delta, and `copiesOf` re-ids items, so the inherited suit cannot be overridden.
+
+**Ruled.** `gearPayloads` finds the row by its figure, `wearerLevel` as an integer,
+never by its label, and mints one unequipped `armor` item in `wearerItems`: the
+row's label, page and cookbook id `organisation.gear.<key>.worn`, no armour class
+and no armour type of its own, and one transferring effect on the new CSV domain
+`nonProficientWearers` naming `human,demi-human`. A blank figure mints nothing.
+Generated leaders (`applyGeneratedOrganisation`) and deploy (`carriedGearItems`)
+both run through it. `wearerMarkedPieces` reads the domain from the worn effects
+and intersects it with `creatureKinds`; `loadout.mjs` adds that mark as one more
+disjunct of `nonProficientUse`, outside `enforcementActive()` since the suit and
+not the class's training causes it. The existing advisory names the piece, the
+"Non-proficient" attack row and the armour class part show it, and the Judge's
+control is the item's Effects tab. A wearer of no known race matches neither
+token and takes nothing; monsters have no loadout and take nothing.
+
+**Both RR p. 15 terms apply to a wearer above no level.** MM p. 55 states the
+wearer as a character of the row's level that is also unproficient, and RR p. 15
+gives a character of no level the further penalty and a character above it the
+no-level throw. The page states them together, so `weaponThrowRows` adds the
+penalty term for a marked wearer as well as the throw term; an unmarked
+non-proficient character keeps the one or the other. The figures stay the
+imported `nonProficientFigures`; a blank one leaves its term off.
+
+**Rejected.** Marking the kit's suit (above). Marking in the bundle: it links
+shared library items. `grantChanges`: it drops scoped rows by design. A variation
+document: a second document and an import. Moving the rider: `consumedRows` reads
+abilities only.
+
+**What it cost.** A kitted body that is given this item holds two suits, which
+equipment reports as multiple armour; a Judge deletes or unequips one. Core
+computes armour class for characters only, so nothing is counted twice. The item
+states no armour type, so core's default type stands until a Judge sets one.

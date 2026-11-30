@@ -57,6 +57,12 @@ export const EFFECT_DOMAINS = Object.freeze({
   ARMOR_PROF: "armourProficiency", // highest armour category granted by class training
   ARMOR_TRAINING: "armorTraining", // integer: armour categories added above class
   MANEUVER_TRICKERY: "maneuverTrickery", // CSV of Combat Trickery maneuvers
+  // CSV of the kind tokens (`creatureKinds`: `human`, `demi-human`) whose wearer
+  // fights non-proficiently while the item carrying this effect is worn. Read by
+  // `loadout.mjs` outside `enforcementActive()`: it is a property of the suit,
+  // not of the class's training. A wearer that answers to none of the kinds, a
+  // character of no known race included, takes nothing.
+  NON_PROFICIENT_WEARERS: "nonProficientWearers",
   // The ATTRIBUTE that replaces Strength on damage rolls Strength would have
   // modified — the bladedancer's Strength of Faith swaps in Wisdom. A string
   // domain rather than a number: the swap follows the attribute's own modifier

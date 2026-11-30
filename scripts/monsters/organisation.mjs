@@ -21,12 +21,13 @@ import { foldName, matchProficiency } from "../lib/name-match.mjs";
 import { RANGE_BANDS } from "../lib/roll-gate-kinds.mjs";
 import { namesakeAbility } from "../importer/stats-map.mjs";
 import { MANEUVER_TABLES } from "../equipment/overlays/maneuvers.mjs";
-import { ITEM_FLAGS } from "../equipment/constants.mjs";
+import { EFFECT_DOMAINS, EFFECT_PREFIX, ITEM_FLAGS } from "../equipment/constants.mjs";
 import { shotStack } from "../equipment/ammo.mjs";
 import { classifyWeapon } from "../equipment/profiles.mjs";
 import { DEFAULT_IMG } from "../importer/constants.mjs";
 import { gearRunItem, refTo } from "./gear-run.mjs";
-import { matchKinds } from "../lib/actor-read.mjs";
+import { RACE_CATEGORIES, matchKinds } from "../lib/actor-read.mjs";
+import { CHANGE } from "../lib/effect-scan.mjs";
 import { MONSTER_TYPES } from "./config.mjs";
 import { FLAG_ITEM_RUN } from "../lib/constants.mjs";
 
@@ -294,6 +295,38 @@ function drinkItem(row, drink) {
 }
 
 /**
+ * The unequipped armour a gear row marks as worn by a non-proficient human or
+ * demi-human (its `wearerLevel` figure is the mark, whatever the row is
+ * called), or null where the figure is blank. The item carries the row's label,
+ * its page and one transferring effect on the `nonProficientWearers` domain,
+ * which equipment's loadout reads while the piece is worn. It states no
+ * armour class and no armour type of its own: the row's bump, where the page
+ * prints one, is the troop row's, and a Judge sets either on the item.
+ */
+function wearerItem(row, f) {
+  if (!Number.isInteger(f.wearerLevel)) return null;
+  const id = globalThis.foundry?.utils?.randomID?.();
+  return {
+    name: row.label,
+    type: "armor",
+    img: DEFAULT_IMG.ARMOR,
+    system: { description: "", equipped: false },
+    effects: [
+      {
+        ...(id ? { _id: id } : {}),
+        name: row.label,
+        img: DEFAULT_IMG.ARMOR,
+        transfer: true,
+        disabled: false,
+        changes: [{ key: `${EFFECT_PREFIX}${EFFECT_DOMAINS.NON_PROFICIENT_WEARERS}`, type: CHANGE.ADD, value: RACE_CATEGORIES.join(",") }],
+        flags: { [MODULE_ID]: { cookbook: { id: `organisation.gear.${row.key}.worn`, cite: row.cite ?? "" } } },
+      },
+    ],
+    flags: { [MODULE_ID]: { cookbook: { id: `organisation.gear.${row.key}.worn`, cite: row.cite ?? "" } } },
+  };
+}
+
+/**
  * The `onHit` flag of an ammunition row, or null where the row prints no turn
  * count and damage dice. The figures (`saveKind`, `saveMod`, `formula` from the
  * row's `damage`, `delayTurns`) are references to the row's figures, read at
@@ -341,6 +374,8 @@ function flagLauncherStack(items, onHit) {
  *     `damageReduction` row `{perDie, value, gate: weaponMundane}`;
  *   - `riderDice` (armour): an ability item with a `maneuverRider` row naming
  *     `RIDER_MANEUVERS`, read at the damage roll by equipment's `damageRows`;
+ *   - `wearerLevel` (armour a human or demi-human wears non-proficiently): one
+ *     unequipped armour item in `wearerItems` (`wearerItem`); a blank figure mints none;
  *   - `ac`: a standing armour class bump, summed into `ac` and its rows listed;
  *   - `figuresFrom` the hooked-weapon table: the module's hooked flag on each
  *     melee weapon item of `resolved.items` (mutated; missile weapons stay).
@@ -365,15 +400,15 @@ function flagLauncherStack(items, onHit) {
  *     recorded on `extras.organisation.gear`.
  *
  * A figure the import left blank writes nothing. Returns `{abilities, ac,
- * armourRows, hooked, consumables, reachItems, onHit, unresolved}`: the ability items to
+ * armourRows, hooked, consumables, reachItems, wearerItems, onHit, unresolved}`: the ability items to
  * add, the summed bump (null where no row has one), the `{label, cite}` of each
  * row that gave it, the count of weapons flagged, the consumable items to add,
- * the reach items to add,
+ * the reach items to add, the wearer armour items to add,
  * the count of ammunition stacks flagged, and the `{kind, key, figure, word}` of
  * each figure that did not resolve.
  */
 export function gearPayloads(gear, resolved, { variant = "" } = {}) {
-  const out = { abilities: [], ac: null, armourRows: [], hooked: 0, consumables: [], reachItems: [], onHit: 0, unresolved: [] };
+  const out = { abilities: [], ac: null, armourRows: [], hooked: 0, consumables: [], reachItems: [], wearerItems: [], onHit: 0, unresolved: [] };
   for (const row of Array.isArray(gear) ? gear : []) {
     const f = row.figures ?? {};
     const specs = [];
@@ -383,6 +418,8 @@ export function gearPayloads(gear, resolved, { variant = "" } = {}) {
     if (dice && DICE_TEXT.test(dice)) specs.push({ type: "modifier", target: "maneuverRider", maneuvers: [...RIDER_MANEUVERS], dice });
     const item = organisationAbility("gear", row, specs);
     if (item) out.abilities.push(item);
+    const worn = wearerItem(row, f);
+    if (worn) out.wearerItems.push(worn);
     const bump = figure(f.ac);
     if (bump !== null && bump !== 0) {
       out.ac = (out.ac ?? 0) + bump;
@@ -412,7 +449,7 @@ export function gearPayloads(gear, resolved, { variant = "" } = {}) {
  * deploy puts on a body of a stack whose `gen.carry` names the row: the row run
  * through `gearPayloads` as a generated creature's choice is (the path a generated
  * leader's gear takes in `applyGeneratedOrganisation`), keeping the items it
- * mints, reach items first, then consumables, then abilities. Null where the
+ * mints, reach items first, then consumables, then the wearer armour, then abilities. Null where the
  * row is not in the imported table, or where it writes no item (a figure that
  * only changes a statistic, a flag on a weapon, a reach that does not resolve),
  * so the body goes without it. `org` is the imported table read, `importedOrganisation()` by default.
@@ -423,7 +460,7 @@ export function carriedGearItems(rowKey, org = importedOrganisation()) {
   const row = (org?.equipment?.rows ?? []).find((r) => r.key === rowKey);
   if (!row) return null;
   const built = gearPayloads([{ key: row.key, label: row.label, cite: org.equipment.cite ?? "", figures: row.figures ?? {} }], { items: [] });
-  const items = [...built.reachItems, ...built.consumables, ...built.abilities];
+  const items = [...built.reachItems, ...built.consumables, ...built.wearerItems, ...built.abilities];
   return items.length ? items : null;
 }
 
@@ -705,7 +742,7 @@ export function naturalAttackItems(dice, name) {
  * save also gives its ability the engaged reach row (`engagedReachRow`), for a
  * body of any role. A standing figure and a
  * gated spec never share a figure. The chosen equipment rows write what
- * `gearPayloads` returns, for a body of any role: ability items, an armour
+ * `gearPayloads` returns, for a body of any role: ability items, the wearer armour, an armour
  * class bump (the `gear` part) and the hooked flag on its melee weapons.
  * Everything else ranged, activated or generated (the rest of a row's figures)
  * is RECORDED on `extras.organisation` as the row's figures and not applied. A figure not
@@ -832,6 +869,7 @@ export function applyGeneratedOrganisation(resolved, { choices = {}, org = impor
   if (built.abilities.length) (resolved.items ??= []).push(...built.abilities);
   if (built.consumables.length) (resolved.items ??= []).push(...built.consumables);
   if (built.reachItems.length) (resolved.items ??= []).push(...built.reachItems);
+  if (built.wearerItems.length) (resolved.items ??= []).push(...built.wearerItems);
   unresolved.push(...built.unresolved);
   for (const u of unresolved) warn(`${u.kind}: no gated figure written, the printed ${u.figure} does not resolve`);
   if (unresolved.length) record.unresolved = unresolved;

@@ -8,7 +8,7 @@
 import { MODULE_ID, ITEM_FLAGS, ACTOR_FLAGS, SETTINGS } from "./constants.mjs";
 import { STYLE } from "./config.mjs";
 import { classifyWeapon, handCost, inferStyle, isHelmet, isShield } from "./profiles.mjs";
-import { collectStringFlags, sumEffectModifiers, hasEffectFlag } from "./effects.mjs";
+import { collectStringFlags, sumEffectModifiers, hasEffectFlag, wearerMarkedPieces } from "./effects.mjs";
 import { EFFECT_DOMAINS } from "./constants.mjs";
 import { weaponProficiency, isWeaponProficient, weaponProficiencyDecided, armorMax, isArmorProficient, enforcementActive } from "./proficiency.mjs";
 import { armourLimitedAbilities } from "./armour-limits.mjs";
@@ -391,13 +391,17 @@ export function getLoadout(actor, opts = {}) {
   // unusable weapon, unusable worn armour, or an untrained fighting style
   // (weapon and style proficiency are distinct; BOTH are required). Attack/AC
   // land in roll-wrap + the loadout effect; class powers and XP are
-  // Judge-side, surfaced via the violation.
+  // Judge-side, surfaced via the violation. A worn piece whose effect marks
+  // the wearer's kind (`wearerMarkedPieces`) also stands here: it is the suit's
+  // doing and not class training, so no kill switch of the training reaches it.
+  const wearerPieces = wearerMarkedPieces(actor);
+  const wearerMarked = wearerPieces.length > 0;
   const nonProficientUse =
-    !!(nonProfWeapons.length > 0 || (armor && !armorProficient) || (weapons.length > 0 && !styleProficient));
+    wearerMarked || !!(nonProfWeapons.length > 0 || (armor && !armorProficient) || (weapons.length > 0 && !styleProficient));
   if (nonProficientUse) {
     // Offending items; when the only failure is an untrained STYLE the weapons
     // being used in that style are the offenders.
-    const offenders = [...nonProfWeapons.map((w) => w.item), ...(armor && !armorProficient ? [armor] : [])];
+    const offenders = [...new Set([...nonProfWeapons.map((w) => w.item), ...(armor && !armorProficient ? [armor] : []), ...wearerPieces.filter(Boolean)])];
     violations.push({
       type: VIOLATION.NON_PROFICIENT_USE,
       items: offenders.length ? offenders : weapons.map((w) => w.item),
@@ -455,6 +459,7 @@ export function getLoadout(actor, opts = {}) {
     styleProficient,
     shieldStyled,
     nonProficientUse,
+    wearerMarked,
     armourLimits,
     violations,
     legal: violations.every((v) => v.advisory),
@@ -489,6 +494,8 @@ function canUseShieldStyle(actor, trained = trainedStyles(actor)) {
  * @property {Set<string>} specStyles
  * @property {boolean} styleProficient
  * @property {boolean} shieldStyled the in-hand shield is backed by the style, so its AC counts
+ * @property {boolean} nonProficientUse the full non-proficient package applies
+ * @property {boolean} wearerMarked a worn piece's effect marks the wearer's kind as non-proficient in it (`wearerMarkedPieces`); the attack throw takes both terms of the package
  * @property {{blocked: string[], undecided: string[]}} armourLimits the actor's abilities whose armour limit the loadout breaks, and those it cannot be judged for
  * @property {{type,items,named?,advisory?,detail?}[]} violations `named`, where present, is what the message lists in place of `items`
  * @property {boolean} legal

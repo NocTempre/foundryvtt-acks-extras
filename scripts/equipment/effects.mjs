@@ -19,7 +19,8 @@ import { HELM_TABLE, enclosingHelmActive, helmFigures } from "./overlays/enclosi
 import { RULEDATA_DOC } from "./overlays/scavenged.mjs";
 import { PRIORITY, citeOf, getDoc, getLayer, hasDoc } from "../lib/tables.mjs";
 import { bridgeContributions } from "./abilities-bridge.mjs";
-import { appliedEffects, makeEffectMeta, activeNumericChanges, csvFlagSet, csvFlagValue, sumModifiers } from "../lib/effect-scan.mjs";
+import { appliedEffects, makeEffectMeta, activeNumericChanges, csvFlagSet, csvFlagValue, csvTokens, orderedChanges, changeType, CHANGE, sumModifiers } from "../lib/effect-scan.mjs";
+import { creatureKinds } from "../lib/actor-read.mjs";
 import { standingModifiers, registerGate } from "../lib/typed-modifiers.mjs";
 import { lightlyEquipped, armourCeiling } from "./proficiency.mjs";
 import { resolveArmourGate } from "./armour-limits.mjs";
@@ -118,6 +119,26 @@ export function stringFlagValue(actor, domain) {
   if (own) return own;
   const [bridged] = bridgeContributions(actor).strings.get(domain) ?? [];
   return bridged ? String(bridged).toLowerCase() : null;
+}
+
+/**
+ * What marks the actor as a non-proficient wearer: one entry for each source
+ * whose `nonProficientWearers` effect grants a kind the actor answers to
+ * (`creatureKinds`), the item carrying the effect, or null for an effect on
+ * the actor itself. An unworn piece's effect is suppressed by the wear patch
+ * and never reaches `orderedChanges`, so it, a disabled effect and a wearer of
+ * no listed kind give an empty list.
+ * @returns {(Item|null)[]}
+ */
+export function wearerMarkedPieces(actor) {
+  const kinds = creatureKinds(actor);
+  const out = [];
+  for (const { effect, change } of orderedChanges(actor, `${EFFECT_PREFIX}${EFFECT_DOMAINS.NON_PROFICIENT_WEARERS}`)) {
+    if (changeType(change) === CHANGE.SUBTRACT || !csvTokens(change.value).some((t) => kinds.has(t))) continue;
+    const piece = effect.parent && effect.parent !== actor ? effect.parent : null;
+    if (!out.includes(piece)) out.push(piece);
+  }
+  return out;
 }
 
 // The gates the loadout can decide: how heavily the character is dressed and
