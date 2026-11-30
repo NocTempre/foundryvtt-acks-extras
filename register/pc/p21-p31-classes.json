@@ -1,0 +1,108 @@
+[
+  {
+    "id": "def.class.elvenCourtier",
+    "icon": "icons/sundries/flags/banner-standard-purple.webp",
+    "kind": "kind.class",
+    "book": "pc",
+    "name": "Elven Courtier",
+    "pages": [21, 22],
+    "anchor": { "label": "Prime Requisite:" },
+    "meta": { "category": "class", "edition": "acks1", "convertedBy": "def.class.elvenCourtier2" },
+    "class": {
+      "key": "elvenCourtier",
+      "race": "elf",
+      "factored": true,
+      "chassis": { "saves": "", "attack": "" },
+      "tables": {
+        "progression": {
+          "title": "Elven Courtier Level Progression",
+          "page": 22,
+          "left": 50,
+          "cellGap": 4,
+          "labelHeader": "Level",
+          "cols": [
+            { "key": "xp", "header": "Experience" },
+            { "key": "title", "header": "Title" },
+            { "key": "hd", "header": "Hit Dice" },
+            { "key": "s1", "header": "1", "pattern": "intDash" },
+            { "key": "s2", "header": "2", "pattern": "intDash" },
+            { "key": "s3", "header": "3", "pattern": "intDash" }
+          ]
+        },
+        "attackSaves": {
+          "title": "Elven Courtier Attack and Saving Throws",
+          "page": 22,
+          "left": 50,
+          "band": true,
+          "labelHeader": "Level",
+          "cols": [
+            { "key": "paralysis", "header": "Petrification", "pattern": "intDash" },
+            { "key": "death", "header": "Poison", "pattern": "intDash" },
+            { "key": "blast", "header": "Blast", "pattern": "intDash" },
+            { "key": "implements", "header": "Staffs", "pattern": "intDash" },
+            { "key": "spells", "header": "Spells", "pattern": "intDash" },
+            { "key": "attackThrow", "header": "Attack Throw", "pattern": "intDash" }
+          ]
+        }
+      },
+      "profList": { "label": "Elven Courtier Proficiency List:", "page": 22 },
+      "casting": [{ "key": "arcane", "label": "Arcane", "kind": "vancian", "repertoire": "arcaneInt" }],
+      "training": { "boxes": [{ "x0": 49, "x1": 301, "y0": 345, "y1": 387 }] }
+    }
+  },
+  {
+    "id": "def.class.mystic",
+    "icon": "icons/magic/earth/strike-fist-stone-gray.webp",
+    "kind": "kind.class",
+    "book": "pc",
+    "name": "Mystic",
+    "pages": [30, 31],
+    "anchor": { "label": "Prime Requisite:" },
+    "meta": { "category": "class", "edition": "acks1", "convertedBy": "def.class.mystic2" },
+    "class": {
+      "key": "mystic",
+      "chassis": { "saves": "", "attack": "" },
+      "abilitiesLadder": "abilities",
+      "tables": {
+        "progression": {
+          "title": "Mystic Level Progression",
+          "page": 31,
+          "left": 50,
+          "cellGap": 4,
+          "labelHeader": "Level",
+          "cols": [
+            { "key": "xp", "header": "Experience" },
+            { "key": "title", "header": "Title" },
+            { "key": "hd", "header": "Hit Dice" },
+            { "key": "abilities", "header": "Special Abilities" },
+            { "key": "damageBonus", "header": "Damage Bonus" }
+          ]
+        },
+        "attackSaves": {
+          "title": "Mystic Attack and Saving Throws",
+          "page": 31,
+          "left": 50,
+          "band": true,
+          "labelHeader": "Level",
+          "cols": [
+            { "key": "paralysis", "header": "Petrification", "pattern": "intDash" },
+            { "key": "death", "header": "Poison", "pattern": "intDash" },
+            { "key": "blast", "header": "Blast", "pattern": "intDash" },
+            { "key": "implements", "header": "Staffs", "pattern": "intDash" },
+            { "key": "spells", "header": "Spells", "pattern": "intDash" },
+            { "key": "attackThrow", "header": "Attack Throw", "pattern": "intDash" }
+          ]
+        }
+      },
+      "profList": { "label": "Mystic Proficiency List:", "page": 31 },
+      "training": {
+        "boxes": [
+          { "x0": 49, "x1": 301, "y0": 351, "y1": 381 },
+          { "x0": 365, "x1": 580, "y0": 77.8, "y1": 82 },
+          { "x0": 311, "x1": 580, "y0": 89, "y1": 94 },
+          { "x0": 49, "x1": 175, "y0": 435, "y1": 513 }
+        ]
+      }
+    }
+  }
+]

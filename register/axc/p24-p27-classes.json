@@ -1,0 +1,41 @@
+[
+  {
+    "id": "def.class.wizard",
+    "icon": "icons/sundries/flags/banner-symbol-eye-purple.webp",
+    "kind": "kind.class",
+    "book": "axc",
+    "name": "Wizard",
+    "pages": [25, 26, 27],
+    "anchor": { "label": "Prime Requisite:" },
+    "meta": { "category": "class", "edition": "acks1", "convertedBy": "def.class.wizard2" },
+    "class": {
+      "key": "wizard",
+      "chassis": { "saves": "mage", "attack": "mage" },
+      "abilitiesLadder": "abilities",
+      "tables": {
+        "progression": {
+          "title": "Wizard Level Progression",
+          "page": 25,
+          "left": 50,
+          "cellGap": 4,
+          "labelHeader": "Level",
+          "cols": [
+            { "key": "xp", "header": "Experience" },
+            { "key": "title", "header": "Title" },
+            { "key": "hd", "header": "Hit Dice" },
+            { "key": "abilities", "header": "Special Abilities" },
+            { "key": "s1", "header": "1", "pattern": "intDash" },
+            { "key": "s2", "header": "2", "pattern": "intDash" },
+            { "key": "s3", "header": "3", "pattern": "intDash" },
+            { "key": "s4", "header": "4", "pattern": "intDash" },
+            { "key": "s5", "header": "5", "pattern": "intDash" },
+            { "key": "s6", "header": "6", "pattern": "intDash" }
+          ]
+        }
+      },
+      "profList": { "label": "Wizard Proficiency List:", "page": 27 },
+      "casting": [{ "key": "arcane", "label": "Arcane", "kind": "vancian", "repertoire": "arcaneInt" }],
+      "training": { "boxes": [{ "x0": 49, "x1": 310, "y0": 360, "y1": 394 }] }
+    }
+  }
+]

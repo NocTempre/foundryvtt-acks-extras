@@ -59,7 +59,8 @@
         }
       },
       "profList": { "label": "Elven Cultist Proficiency List:", "page": 168 },
-      "casting": [{ "key": "divine", "label": "Divine", "kind": "vancian", "repertoire": "order" }]
+      "casting": [{ "key": "divine", "label": "Divine", "kind": "vancian", "repertoire": "order" }],
+      "training": { "boxes": [{ "x0": 301, "x1": 562, "y0": 474.8, "y1": 504.8 }] }
     }
   },
   {
@@ -132,7 +133,8 @@
       "casting": [
         { "key": "arcane", "label": "Arcane", "kind": "vancian", "repertoire": "arcaneInt" },
         { "key": "divine", "label": "Divine", "kind": "vancian", "repertoire": "order" }
-      ]
+      ],
+      "training": { "boxes": [{ "x0": 301, "x1": 562, "y0": 358.2, "y1": 388.2 }] }
     }
   },
   {
@@ -181,7 +183,8 @@
           ]
         }
       },
-      "profList": { "label": "Elven Warlord Proficiency List:", "page": 172 }
+      "profList": { "label": "Elven Warlord Proficiency List:", "page": 172 },
+      "training": { "boxes": [{ "x0": 319, "x1": 580, "y0": 214.3, "y1": 268.3 }] }
     }
   },
   {
@@ -236,7 +239,8 @@
         }
       },
       "profList": { "label": "Elven Wizard Proficiency List:", "page": 175 },
-      "casting": [{ "key": "arcane", "label": "Arcane", "kind": "vancian", "repertoire": "arcaneInt" }]
+      "casting": [{ "key": "arcane", "label": "Arcane", "kind": "vancian", "repertoire": "arcaneInt" }],
+      "training": { "boxes": [{ "x0": 301, "x1": 562, "y0": 502.5, "y1": 532.5 }] }
     }
   }
 ]

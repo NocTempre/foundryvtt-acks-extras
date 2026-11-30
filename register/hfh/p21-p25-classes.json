@@ -1,0 +1,49 @@
+[
+  {
+    "id": "def.class.chosen",
+    "icon": "icons/sundries/flags/banner-symbol-sun-gold-red.webp",
+    "kind": "kind.class",
+    "book": "hfh",
+    "name": "Chosen",
+    "pages": [21, 22, 23, 24, 25],
+    "anchor": { "label": "Prime Requisite:" },
+    "meta": { "category": "class", "edition": "acks1", "convertedBy": "def.class.chosen2" },
+    "class": {
+      "key": "chosen",
+      "chassis": { "saves": "", "attack": "" },
+      "tables": {
+        "progression": {
+          "title": "Chosen Level Progression",
+          "page": 23,
+          "left": 50,
+          "cellGap": 4,
+          "labelHeader": "Level",
+          "cols": [
+            { "key": "xp", "header": "Experience" },
+            { "key": "title", "header": "Title" },
+            { "key": "hd", "header": "Hit Dice" },
+            { "key": "damageBonus", "header": "Damage" },
+            { "key": "gifts", "header": "Gifts" }
+          ]
+        },
+        "attackSaves": {
+          "title": "Chosen Attack and Saving Throws",
+          "page": 25,
+          "left": 50,
+          "band": true,
+          "labelHeader": "Level",
+          "cols": [
+            { "key": "paralysis", "header": "Petrification", "pattern": "intDash" },
+            { "key": "death", "header": "Poison", "pattern": "intDash" },
+            { "key": "blast", "header": "Blast", "pattern": "intDash" },
+            { "key": "implements", "header": "Staffs", "pattern": "intDash" },
+            { "key": "spells", "header": "Spells", "pattern": "intDash" },
+            { "key": "attackThrow", "header": "Attack Throw", "pattern": "intDash" }
+          ]
+        }
+      },
+      "profList": { "label": "Chosen Proficiency List:", "page": 25, "continues": { "page": 26, "col": 0 } },
+      "training": { "boxes": [{ "x0": 310, "x1": 580, "y0": 654, "y1": 672 }] }
+    }
+  }
+]

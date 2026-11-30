@@ -81,11 +81,11 @@ const HEADING_MIN_H = 12; // mirrors extract.mjs
 // The ceiling is PER BOOK: RR/JJ table headers print at exactly 10 and must
 // stay out of RR/JJ bodies (at a global 10.5 the fighter's progression header
 // row leaked into Castle's continuation paragraph), while BTA, AX1, AX2, AX5,
-// AX6, PC and HFH set their body at 10 or a little over — at a global 10 no BTA item
+// AX6, AXC, PC and HFH set their body at 10 or a little over — at a global 10 no BTA item
 // survived the gate and no BTA or AX1 run-in anchored. The definition dispatcher sets the working
 // value from the entry's book; compilation is strictly sequential, so the
 // module-level slot never sees two entries at once.
-const DEF_BODY_MAX_H_BY_BOOK = { ax1: 10.5, ax2: 10.5, ax5: 10.5, ax6: 10.5, bta: 10.5, pc: 10.5, hfh: 10.5 };
+const DEF_BODY_MAX_H_BY_BOOK = { ax1: 10.5, ax2: 10.5, ax5: 10.5, ax6: 10.5, axc: 10.5, bta: 10.5, pc: 10.5, hfh: 10.5 };
 let DEF_BODY_MAX_H = 10;
 // Body text starts below the running head; definition blocks are COLUMN-FLOWED,
 // so one that reaches the bottom of its column continues at the top of the next.
@@ -5306,8 +5306,11 @@ async function compileClass(doc, entry, kindRow) {
     // Below the four header bullets (they end ~50px under the anchor, or lower
     // where a spread sets them at a wider pitch — the lowest one found says),
     // above the first section heading — heading runs are display-size, so the
-    // stop search must not pre-filter on body height.
-    const bulletsEnd = Math.max(anchor.y + 55, ...HEADER_FIELDS.map(([k]) => fields[k]?.box.y1 ?? 0));
+    // stop search must not pre-filter on body height. A label-anchored spread
+    // has no heading above its bullets: its anchor IS the first bullet, so the
+    // floor is the lowest bullet found and no fixed reach below the anchor
+    // (which would swallow the prose's first line).
+    const bulletsEnd = Math.max(anchorLabel ? anchor.y : anchor.y + 55, ...HEADER_FIELDS.map(([k]) => fields[k]?.box.y1 ?? 0));
     const colAll = pd.items
       .filter((i) => colOf(i.x, cols) === anchor.col && i.y > bulletsEnd && i.str.trim())
       .sort((a, b) => a.y - b.y || a.x - b.x);
@@ -5332,7 +5335,12 @@ async function compileClass(doc, entry, kindRow) {
     const byRun = colAll.find((i) => named(i.str));
     const byLine = lines.find((l) => named(l.str));
     const byHeight = colAll.find((i) => (i.h ?? 0) >= HEADING_MIN_H && i.x <= colX + 15);
-    const stopY = Math.min(byRun?.y ?? Infinity, byLine?.y ?? Infinity, byHeight?.y ?? Infinity);
+    // A label-anchored spread has no section heading either: a table titled in
+    // this column below the anchor, on the anchor's page, ends the prose.
+    const byTable = anchorLabel
+      ? Math.min(...located.filter((o) => o.tablePage === page && o.titleY > anchor.y && colOf(o.titleX0 + 2, cols) === anchor.col).map((o) => o.titleY))
+      : Infinity;
+    const stopY = Math.min(byRun?.y ?? Infinity, byLine?.y ?? Infinity, byHeight?.y ?? Infinity, byTable);
     // The intro is the column's prose: body-height lines opening on the prose
     // edge. The column band also holds the level grid's cells (RR p26, p32:
     // x303+ inside a column whose detected next edge is 340–360) and the

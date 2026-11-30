@@ -234,7 +234,7 @@ export const REGISTRY = {
   // year cannot order its issues against each other.
   axc: {
     label: "AXIOMS Compendium, Issues 1-8",
-    short: "AXIOMS",
+    short: "AXC",
     published: 2018,
     pages: 266,
     titleRe: /Axioms\s*Compendium/i,

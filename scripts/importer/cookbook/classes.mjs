@@ -1125,9 +1125,9 @@ export function bindClass(
   });
 
   // RR joins key attributes with "and"; other books list them with commas —
-  // split on either.
+  // split on either. The conjunction can arrive welded to the code after it.
   const keyAttributes = stripBullet(f.keyAttribute)
-    .split(/\s*,\s*|\s+and\s+/i)
+    .split(/\s*,\s*(?:and\s*)?|\s+and\s*(?=[A-Za-z]{3}(?![A-Za-z]))/i)
     .map((a) => ATTR_KEY[a.trim().toUpperCase()])
     .filter(Boolean);
   const reqText = stripBullet(f.requirements);
@@ -1260,8 +1260,14 @@ export function bindClass(
   // reads through the class item it holds. The run-in label is declared per
   // class because the spreads do not all print it under the same one. A
   // page-bounded `trainingProse` box is read first; the body columns are the fallback.
+  // A spread that declares a bounded box and no run-in states its training in
+  // sentences with no label, and the box is the whole of what is read.
   const trainingParts = typeof f.trainingProse === "string" && f.trainingProse ? [f.trainingProse, ...bodyParts] : bodyParts;
-  const training = entry.training?.runin ? readTraining(trainingParts, entry.training.runin) : null;
+  const training = entry.training?.runin
+    ? readTraining(trainingParts, entry.training.runin)
+    : entry.training && typeof f.trainingProse === "string" && f.trainingProse
+      ? parseTrainingProse(f.trainingProse, { exact: true })
+      : null;
 
   // The printed starting templates: proficiency cells tokenized against every
   // known ability name, equipment cells split into skinned descriptors.
@@ -1726,20 +1732,38 @@ export function parseCombatTraining(body, runin) {
  * weapon-category, or a weapon name. Exclusions are dropped, never inverted:
  * a denied clause grants nothing.
  * See docs/importer/DECISIONS.md, "A class's training paragraph is read by three grammars, one per domain".
+ *
+ * @param {string} para the paragraph's raw text
+ * @param {{exact?: boolean}} [opts] `exact` reads a list item as a group only
+ *   when the whole item is the group's plural ("swords"), so "daggers" and
+ *   "composite bows" are the weapons they name and not the group they sit in;
+ *   it is the reading of a bounded box that holds this paragraph alone.
  */
-export function parseTrainingProse(para) {
+export function parseTrainingProse(para, { exact = false } = {}) {
   const text = String(para ?? "");
   if (!text || /\d/.test(text)) return null;
 
   /** A clause's own sentence, cut before whatever it goes on to forbid. */
-  const positive = (clause) => String(clause ?? "").split(/\bbut\s+(?:they\s+)?(?:cannot|can\s*not|typically)\b/i)[0];
+  const positive = (clause) => String(clause ?? "").split(/\bbut\s+(?:they\s+)?(?:cannot|can\s*not|may\s*not|typically)\b/i)[0];
+  const groups = exact ? TRAINING_GROUPS.map(([re, token]) => (token === "swordDagger" ? [/\bswords\b/i, token] : [re, token])) : TRAINING_GROUPS;
+  /** Whether a list item is a group's plural: any item that holds the word, or in `exact` only an item that is the word and nothing but "any", "all" or "the" with it. */
+  const namesGroup = (part, re) =>
+    exact
+      ? new RegExp(`^(?:${re.source})$`, "i").test(
+          part.replace(/\b(?:any|all|the|and|or)\b/gi, " ").replace(/[^A-Za-z\s-]/g, " ").replace(/\s+/g, " ").trim(),
+        )
+      : re.test(part);
 
   /* --- weapons: the fight-with lead-in ------------------------------------ */
   const weapons = [];
-  // "can only fight with" is the same sentence; extraction welds, so the seams
-  // are `\s*` and no word boundary is required before a welded noun.
-  const wRaw = /can\s*(?:only\s*)?fight\s*with([^.]*)/i.exec(text)?.[1] ?? "";
-  const wSeg = positive(wRaw);
+  // "can only fight with", "may fight only with" and "trained to fight with"
+  // are the same sentence; extraction welds, so the seams are `\s*` and no word
+  // boundary is required before a welded noun. A class that "may wield any"
+  // list names its weapons the same way, and the "any" covers the list.
+  const fightWith = /(?:can|may|train(?:ed)?\s*to)\s*(?:only\s*)?fight\s*(?:only\s*)?with([^.]*)/i.exec(text)?.[1];
+  const wieldAny = fightWith == null ? /may\s*wield\s*any([^.]*)/i.exec(text)?.[1] : null;
+  // A sentence that goes on to a second clause ("and to wear …") ends the list.
+  const wSeg = positive(fightWith ?? wieldAny ?? "").split(/,?\s*and\s*to\s*wear/i)[0];
   if (wSeg) {
     // A group named and then enumerated ("including …"): the enumeration is
     // what is read, as the formula reader does.
@@ -1748,8 +1772,8 @@ export function parseTrainingProse(para) {
       const part = raw.trim();
       if (!part || /\bexcept\b/i.test(part)) continue;
       // An "all <group>" part — an unqualified group (RR p. 15, JJ p. 290).
-      if (/all\s*missile\s*weapons/i.test(part)) { weapons.push("missile:all"); continue; }
-      const group = TRAINING_GROUPS.find(([re]) => re.test(part));
+      if (/all\s*missile\s*weapons/i.test(part) || (wieldAny != null && /missile\s*weapons/i.test(part))) { weapons.push("missile:all"); continue; }
+      const group = groups.find(([re]) => namesGroup(part, re));
       if (group) { weapons.push(group[1]); continue; }
       const name = singularWeapon(part.replace(/^all\s+/i, ""));
       if (name) weapons.push(name);
@@ -1774,9 +1798,13 @@ export function parseTrainingProse(para) {
       // than the rung (JJ p. 292).
       (/\bleather\b|\blight\b/i.test(bare) ? "light" : "");
   }
+  // A flat refusal to wear any armour ("not trained to wear", "unable to … wear
+  // any kind of armor", "may not wear armor") where no rung was read; a refusal
+  // of a named rung is no such refusal.
+  if (!armour && /(?:unable|not\s*trained|may\s*not|cannot|can\s*not)[^.]*?wear\s*(?:any\s*(?:kind|type)\s*of\s*|any\s*)?(?:armor|armour)(?!\s*(?:heavier|beyond|other))/i.test(text)) armour = "unarmored";
 
-  /* --- styles: "can wield …" -------------------------------------------- */
-  const sSeg = positive(/can\s*wield([^.]*)/i.exec(text)?.[1] ?? "");
+  /* --- styles: "can wield …","may fight wielding …" ---------------------- */
+  const sSeg = [...text.matchAll(/(?:can|may)\s*(?:fight\s*)?wield(?:ing)?([^.]*)/gi)].map((m) => positive(m[1])).join(" ");
   const styles = [];
   if (/two\s*-?\s*hand/i.test(sSeg)) styles.push("twohanded");
   if (/in\s*each\s*hand|dual\s*wield|dual\s*weapon/i.test(sSeg)) styles.push("dual");
