@@ -54,7 +54,7 @@
       {{#unless chart}}<span class="acks-extras-gen-cap">{{localize "ACKS-MONSTERS.generator.newGroup"}}</span>{{/unless}}
       <label class="acks-extras-gen-pick">
         <span class="acks-extras-gen-cap">{{localize "ACKS-MONSTERS.generator.name"}}</span>
-        <input type="text" name="name" value="{{name}}" placeholder="{{head.name}}" autocomplete="off">
+        <input type="text" name="name" value="{{name}}" placeholder="{{#unless lone}}{{head.name}}{{/unless}}" autocomplete="off">
       </label>
       <label class="acks-extras-gen-pick">
         <span class="acks-extras-gen-cap">{{localize "ACKS-MONSTERS.generator.folder"}}</span>
