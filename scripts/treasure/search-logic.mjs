@@ -248,21 +248,20 @@ export function bodyActorOf(uuid, resolve) {
 
 /**
  * Settle the open-sheet buttons of a fight-over card for the seat drawing it:
- * a non-Judge's are removed (the card's stored content reaches every seat that
- * can read the message, and `hidden` does not survive it), a Judge's are
- * disabled where the body they name no longer resolves to an actor.
+ * a button is removed (the card's stored content reaches every seat that can
+ * read the message, and `hidden` does not survive it) unless the seat may view
+ * the body's actor; a Judge's are kept and disabled where the body they name no
+ * longer resolves to an actor.
  * @param {Array<{dataset?: {combatant?: string}, disabled?: boolean, remove: () => void}>} buttons
- * @param {{isGM: boolean, record: object|null, resolve: (uuid: string) => object|null}} seat
+ * @param {{isGM: boolean, record: object|null, resolve: (uuid: string) => object|null, sees?: (actor: object) => boolean}} seat `sees` is the seat's own view permission on an actor; none given, a non-Judge sees nothing
  */
-export function settleSheetButtons(buttons, { isGM, record, resolve }) {
+export function settleSheetButtons(buttons, { isGM, record, resolve, sees = () => false }) {
   const fallen = normalizeRecord(record).fallen;
   for (const button of buttons) {
-    if (!isGM) {
-      button.remove();
-      continue;
-    }
     const row = fallen.find((e) => text(e.combatantId) === button.dataset?.combatant);
-    button.disabled = !bodyActorOf(row?.actorUuid, resolve);
+    const actor = bodyActorOf(row?.actorUuid, resolve);
+    if (isGM) button.disabled = !actor;
+    else if (!actor || !sees(actor)) button.remove();
   }
 }
 

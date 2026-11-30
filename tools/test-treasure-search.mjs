@@ -289,7 +289,7 @@ const truthB = { source: { uuid: "Actor.a1.Item.i2", data: { name: "Bent ladle" 
     settleSheetButtons(buttons, { isGM, record, resolve });
     return buttons.map((b) => [b.removed, b.disabled]);
   };
-  eq(row(false), [[true, false], [true, false], [true, false], [true, false]], "a seat that is not the Judge's loses every button");
+  eq(row(false), [[true, false], [true, false], [true, false], [true, false]], "a seat that may view no body loses every button");
   eq(row(true), [[false, false], [false, true], [false, true], [false, true]], "the Judge keeps them, disabled where the body's actor is gone, has no uuid, or is not in the record");
   settleSheetButtons([button("c1")], { isGM: true, record: null, resolve });
   settleSheetButtons([{ remove() {} }], { isGM: true, record, resolve });

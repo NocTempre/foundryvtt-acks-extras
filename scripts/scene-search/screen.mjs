@@ -196,7 +196,7 @@ export default class SceneSearchScreen extends PicksMixin(HandlebarsApplicationM
       picker: this.#pickerFor(members, entries),
       refOf: (key) => ({ img: refImageOf(entries.find((e) => e.key === key) ?? {}) }),
       throwOf,
-      sheetOf: (key) => game.user.isGM && bodySheetExists(entries.find((e) => e.key === key)?.ref),
+      sheetOf: (key) => bodySheetExists(entries.find((e) => e.key === key)?.ref),
       t: say,
     });
     // The Judge's seat alone has the rail; an entry gone from the scene closes it.
@@ -350,15 +350,14 @@ export default class SceneSearchScreen extends PicksMixin(HandlebarsApplicationM
   }
 
   /**
-   * Open the sheet of the actor a body entry stands for, on the Judge's seat. The
-   * card is itself a `select` target, so the press stops here and selects nothing.
-   * A body whose actor is gone opens nothing.
+   * Open the sheet of the actor a body entry stands for, where the seat may view
+   * it. The card is itself a `select` target, so the press stops here and selects
+   * nothing. A body whose actor is gone, or one the seat may not view, opens nothing.
    */
   static #onOpenSheet(event, target) {
     event?.stopPropagation?.();
-    if (!game.user.isGM) return;
     const entry = readSceneSearch(this.#partyId)?.entries.find((e) => e.key === target.dataset.key);
-    if (entry?.kind === THING_KINDS.BODY) openBodySheet(entry.ref);
+    if (entry?.kind === THING_KINDS.BODY && bodySheetExists(entry.ref)) openBodySheet(entry.ref);
   }
 
   /** Open an entry's keying rail on the Judge's seat. */

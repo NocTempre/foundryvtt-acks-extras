@@ -1,0 +1,1 @@
+- **A body's Sheet button is drawn to any seat that may view that actor** (the Search the fallen chat card, and the Scene search window's body cards). A player with Limited or better on one body sees that body's button and it opens the sheet; a body the seat cannot view has no button. A Judge's are as before.

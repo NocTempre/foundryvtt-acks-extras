@@ -168,15 +168,17 @@ export function logLineOf(row, { names, memberName, throwOf, isGM, t }) {
 }
 
 /**
- * The open-sheet control of one card: a body's, on the Judge's seat only, and
- * never a container's or any other kind's. `gone` is a body whose actor and
- * token no longer resolve, drawn disabled.
+ * The open-sheet control of one card: a body's, never a container's or any
+ * other kind's. `resolves` is whether the seat may open that body's actor
+ * (Foundry's own view permission, which a Judge always holds). A body the
+ * Judge cannot reach is drawn disabled (`gone`); any other seat is drawn no
+ * control for a body it cannot open.
  * @param {object} entry
  * @param {{isGM: boolean, name: string, resolves: boolean, t: Function}} seat
  * @returns {{label: string, button: string, tip: string, gone: boolean}|null}
  */
 export function sheetControl(entry, { isGM, name, resolves, t }) {
-  if (!isGM || entry.kind !== THING_KINDS.BODY) return null;
+  if (entry.kind !== THING_KINDS.BODY || (!isGM && !resolves)) return null;
   return {
     label: t(`${ROOT}sheet.label`, { name }),
     button: t(`${ROOT}sheet.button`),

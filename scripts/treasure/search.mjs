@@ -48,12 +48,18 @@ function actorOfUuid(uuid) {
 }
 
 /**
- * Whether a fallen body's uuid still names an actor to open, for a control that
- * is drawn disabled where it does not.
+ * Whether a fallen body's uuid still names an actor this seat may open: Foundry's
+ * own view permission on it, which a Judge always holds. A Judge's control is
+ * drawn disabled where it is false, any other seat's is left out.
  * @param {string|null} uuid the fallen's actor uuid
  */
 export function bodySheetExists(uuid) {
-  return !!bodyActorOf(uuid, fromUuidSync);
+  return seatSeesBody(bodyActorOf(uuid, fromUuidSync));
+}
+
+/** Whether this seat may view an actor's sheet (the document's own LIMITED test). */
+function seatSeesBody(actor) {
+  return !!actor?.testUserPermission?.(game.user, "LIMITED");
 }
 
 /**
@@ -262,9 +268,16 @@ Hooks.on("deleteCombat", (combat) => {
 Hooks.on("renderChatMessageHTML", (message, html) => {
   const flag = message.flags?.[MODULE_ID]?.[SEARCH_FLAG];
   if (!flag) return;
-  // The open-sheet buttons are a Judge's: removed here for any other seat, never hidden by the template.
+  // An open-sheet button stays only for a seat that may view that body's actor: removed here for any other, never hidden by the template.
   const sheetButtons = [...html.querySelectorAll('[data-action="openSheet"]')];
-  settleSheetButtons(sheetButtons, { isGM: game.user.isGM, record: flag, resolve: fromUuidSync });
+  settleSheetButtons(sheetButtons, { isGM: game.user.isGM, record: flag, resolve: fromUuidSync, sees: seatSeesBody });
+  const record = normalizeRecord(flag);
+  for (const sheetButton of sheetButtons) {
+    sheetButton.addEventListener("click", () => {
+      const row = record.fallen.find((e) => e.combatantId === sheetButton.dataset.combatant);
+      openBodySheet(row?.actorUuid ?? null);
+    });
+  }
   // A linked table opens on Foundry's own permission for it, so the button is drawn to every seat that reads the card and disabled only where nothing resolves.
   const tableButtons = [...html.querySelectorAll('[data-action="openTable"]')];
   settleTableButtons(tableButtons, fromUuidSync);
@@ -276,13 +289,6 @@ Hooks.on("renderChatMessageHTML", (message, html) => {
     });
   }
   if (!game.user.isGM) return;
-  const record = normalizeRecord(flag);
-  for (const sheetButton of sheetButtons) {
-    sheetButton.addEventListener("click", () => {
-      const row = record.fallen.find((e) => e.combatantId === sheetButton.dataset.combatant);
-      openBodySheet(row?.actorUuid ?? null);
-    });
-  }
   const button = html.querySelector('[data-action="searchScene"]');
   if (record.opened && button) button.textContent = loc("search.open");
   // The block is hidden here, never by the template: a chat card's stored content loses its `hidden` attribute.

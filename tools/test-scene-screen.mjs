@@ -85,8 +85,10 @@ const card = (model, key) => model.cards.find((c) => c.key === key);
   eq(judge.cards.filter((c) => c.sheet).map((c) => c.key), ["thing:slain"], "only a body's card carries it: a container, a fixture, an exit and a floor get none");
   const player = build(false, { sheetOf: open }, { list });
   ok(card(player, "thing:slain"), "the player's board still shows the body");
-  eq(card(player, "thing:slain").sheet, null, "but never the control, even where the actor resolves");
-  ok(!JSON.stringify(player).includes("sheet.label"), "no word of the control is anywhere in a player's model");
+  eq(card(player, "thing:slain").sheet, { label: `sheet.label[name=${card(player, "thing:slain").name}]`, button: "sheet.button", tip: "sheet.tip", gone: false }, "a seat that may view the body's actor is drawn the control");
+  const blind = build(false, { sheetOf: () => false }, { list });
+  eq(card(blind, "thing:slain").sheet, null, "a seat that may not view it is drawn none, not a disabled one");
+  ok(!JSON.stringify(blind).includes("sheet.label"), "no word of the control is anywhere in that seat's model");
   eq(card(build(true, { sheetOf: () => false }, { list }), "thing:slain").sheet, { label: `sheet.label[name=${word}]`, button: "sheet.button", tip: "sheet.goneTip", gone: true }, "a body whose actor and token are gone is drawn disabled with its own tooltip");
   eq(card(build(true, {}, { list }), "thing:slain").sheet.gone, true, "with no resolver handed in, nothing is claimed to open");
 
