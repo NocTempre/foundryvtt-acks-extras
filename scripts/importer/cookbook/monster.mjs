@@ -425,6 +425,12 @@ export function bindMonster(node) {
   const s = f.stats ?? {};
   const { system, moraleNA } = bindStatsScalars(s);
 
+  // The figure a creature's description prints that its stat block has no line for: the penalty
+  // its presence puts on the surprise rolls of those it meets, the field the sheet's Surprise
+  // Others row shows and the Surprise Matrix reads. Written only where the locator found it.
+  const surpriseOthers = Number((f.values ?? []).find((v) => v?.field === "surpriseOthers")?.amount);
+  if (Number.isFinite(surpriseOthers)) system.surprise = { surpriseothers: surpriseOthers };
+
   const atk = f.attacks;
   if (atk) {
     if (atk.throw != null) system.attack = { throw: atk.throw };

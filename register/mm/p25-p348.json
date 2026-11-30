@@ -300,7 +300,16 @@
     "name": "Beastman, Bugbear",
     "anchor": {
       "display": "Beastman, Bugbear"
-    }
+    },
+    "values": [
+      {
+        "field": "surpriseOthers",
+        "from": {
+          "into": "amount",
+          "pattern": "suffer\\s*an?\\s*(-\\s*\\d+)\\s*penalty\\s*to\\s*surprise"
+        }
+      }
+    ]
   },
   {
     "id": "mm.beastmanGnoll",

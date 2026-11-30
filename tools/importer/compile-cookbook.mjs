@@ -1335,6 +1335,9 @@ async function compileMonster(doc, entry, kindRow, glyphChars) {
   // Chef-authored effect specs (`compileDefinition`'s passthrough): structure
   // and locators only, the figure read from the seat's own prose at import.
   if (entry.effects?.length) fields.effects = { op: "effects", specs: citeSpecs(entry.effects, citeFor(entry.book, page)) };
+  // A creature's own printed figures that its stat block has no line for, located
+  // from its description by the same route; the binding reads what was found.
+  if (entry.values?.length) fields.values = { op: "effects", specs: entry.values };
 
   /* --- residue triage: margin furniture -> shipped skips; rest reported.
          Anchor-page instructions only — stat-page residue is verify's job. --- */

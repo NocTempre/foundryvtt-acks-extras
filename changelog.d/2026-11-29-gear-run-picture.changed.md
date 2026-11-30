@@ -1,0 +1,1 @@
+- **A beastman optional-equipment item the carrier runs wears a banner picture.** Token HUD → its control shows the picture where it showed core's plain aura glyph; a picture you set on the item stays.

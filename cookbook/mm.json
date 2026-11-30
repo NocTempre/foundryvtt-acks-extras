@@ -17355,6 +17355,18 @@
             "maxW": 1500,
             "maxRatio": 3
           }
+        },
+        "values": {
+          "op": "effects",
+          "specs": [
+            {
+              "field": "surpriseOthers",
+              "from": {
+                "into": "amount",
+                "pattern": "suffer\\s*an?\\s*(-\\s*\\d+)\\s*penalty\\s*to\\s*surprise"
+              }
+            }
+          ]
         }
       }
     },
