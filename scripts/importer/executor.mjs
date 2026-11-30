@@ -1791,7 +1791,7 @@ export function parseStatline(text) {
         if (hp[1]) out.hpEach = true;
         if (hp[2]?.trim()) out.hpNote = hp[2].trim();
       }
-      const at = grab(/#AT\s*([^,;(]+?)\s*(?:\(([^)]*?)\s*(\d+)\+\s*\)|\(([^)]*)\))?(?=,|$)/i);
+      const at = grab(/#AT\s*([^,;(]+?)\s*(?:\(([^)]*?)\s*(-?\d+)\+\s*\)|\(([^)]*)\))?(?=,|$)/i);
       if (at) {
         out.atk = { count: at[0].trim() };
         const weapon = at[1] ?? at[3];
@@ -1945,7 +1945,7 @@ function readStatLine(line, out) {
   }
   if (atkAt < 0) return;
   const routine = line.slice(atkAt).replace(/^ATK\s+/, "").trim();
-  const th = /(\d+)\s*\+/.exec(routine);
+  const th = /(-?\d+)\s*\+/.exec(routine);
   out.atk = { routine, ...(th ? { throw: parseInt(th[1], 10) } : {}) };
 }
 
@@ -2033,7 +2033,7 @@ export function parseWriteup(text) {
     else if (key === "ability scores" || key === "attributes") readScores(body);
     else if (/^saves?$/.test(key) || key === "saving throws") out.saves = body;
     else if (/^attacks?$/.test(key)) {
-      const th = /(\d+)\s*\+/.exec(body);
+      const th = /(-?\d+)\s*\+/.exec(body);
       out.atk = { routine: body, ...(th ? { throw: parseInt(th[1], 10) } : {}) };
     } else if (key === "damage") out.dmg = body;
     else if (key === "class proficiencies") sortProfs(body, klass);
