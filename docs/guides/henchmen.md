@@ -57,8 +57,9 @@ Availability belongs to the town, not to you (RR 162): a market rolls a monthly
 pool and candidates arrive across weeks 1, 2 and 3.
 
 Advance the world clock, or press **Process time** in the location sheet's
-header — it is idempotent, so pressing it twice costs nothing. The Judge's
-**Advance 1 week** beside it moves the clock itself.
+header — it is idempotent, so pressing it twice costs nothing. **Advance 1
+week** beside it, shown to the Judge and to a seat granted Configure Settings,
+moves the clock itself.
 
 **Directed searches behave differently.** A directed result is available
 immediately, for the whole month, and is private to the recruiter. It appears in

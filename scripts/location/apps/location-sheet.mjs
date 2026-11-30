@@ -245,7 +245,8 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     context.canExportTable = RollTable.canUserCreate(game.user);
     context.hasMarket = sys.hasMarket;
     // Owners may run due processing (idempotent) so arrivals reveal
-    // without waiting on a GM click; the clock itself is the GM's.
+    // without waiting on a GM click; the clock itself is for a seat that
+    // `mayAdvanceTime`.
     context.canProcess = game.user.isGM || actor.testUserPermission(game.user, "OWNER");
 
     // The market is prepared only where there is one.

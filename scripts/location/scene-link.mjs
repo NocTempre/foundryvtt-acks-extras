@@ -140,8 +140,7 @@ export async function unlinkScene(scene) {
 /**
  * Whether the seat may make a place for a scene or a Region: it owns the
  * document the place links to, and Foundry's own permission to create actors
- * is its to use. A new place opens to the table (`preCreateActor`), so its
- * maker owns it.
+ * is its to use.
  */
 const mayMakePlaceFor = (document) => !!document?.isOwner && Actor.canUserCreate(game.user);
 
