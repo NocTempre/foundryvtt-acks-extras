@@ -6,6 +6,7 @@
  * Nothing is rolled or made before `makeGroup`: opening the window and changing a pick write nothing.
  */
 import { MODULE_ID } from "./constants.mjs";
+import { emptyKeys, isPartRow, slotPosition, templateOf } from "../lib/org-chart-ui-logic.mjs";
 
 /** The states a roll is made in, the window opens on the first. */
 export const GENERATOR_STATES = Object.freeze(["wandering", "lair", "chance"]);
@@ -57,7 +58,7 @@ export const rulesFor = (carried, ticked) => Object.fromEntries(GENERATOR_RULES.
 
 /**
  * The arguments of the Roll for a set of picks.
- * @param {object} picks the window's state: `variant`, `context`, `state`, `scope`, `leaderSource`, `villageSource`, `choices`, `ticked`
+ * @param {object} picks the window's state: `variant`, `context`, `state`, `scope`, `leaderSource`, `villageSource`, `choices`, `ticked`, `placeUuid`
  * @param {{troops: boolean, traits: boolean, gear: boolean}} carried the rules the family has an axis for
  * @returns {object}
  */
@@ -71,6 +72,7 @@ export function rollArgsOf(picks, carried) {
     leaderSource: picks.leaderSource || "",
     villageSource: picks.villageSource || "page",
     choices: picks.choices ?? { branch: {} },
+    placeUuid: picks.placeUuid || "",
   };
 }
 
@@ -131,4 +133,97 @@ export async function makeGroup({ family, picks, carried, host, roll, remove }) 
     return { ok: false, reason: run?.reason ?? "failed", name: run?.name ?? "" };
   }
   return { ok: true, open: run.faction || root.uuid, faction: !!run.faction, run };
+}
+
+/**
+ * The cards a press into a chart fills, in reading order, from the view the press was opened on (a
+ * group's cut chart already cut). A card named is the only one. A part row is no unit and is left;
+ * so is a card whose own record names another family than the one picked, and a card that
+ * names none takes the picked family. An empty chart with no card at all starts at its top, the
+ * one key `""`. Read once at the press and filled as listed: a roll of one unit leaves empty
+ * cards beneath it, and they are not this press's to fill.
+ * @param {object} args
+ * @param {object} args.view `org.orgChart`'s view of the host, cut to the window's root where it has one
+ * @param {object[]} args.rows the host's rows
+ * @param {object|null} [args.hostGen] the host's own record (`org.hostGenOf`)
+ * @param {string} [args.rowKey] the one card the window was opened on
+ * @param {string} [args.familyUuid] the family on the window
+ * @returns {string[]}
+ */
+export function fillKeys({ view, rows, hostGen = null, rowKey = "", familyUuid = "" }) {
+  const fits = (key) => {
+    if (isPartRow(rows, key)) return false;
+    const own = templateOf(rows, key, hostGen).template;
+    return !own || !familyUuid || own === familyUuid;
+  };
+  const empty = emptyKeys(view);
+  if (rowKey) return empty.includes(rowKey) && fits(rowKey) ? [rowKey] : [];
+  if (!(view?.rows ?? []).length) return [""];
+  return empty.filter(fits);
+}
+
+/**
+ * The unit rows a press may be told the share and troop of: the cards it will fill that sit beneath a
+ * top row, each with its label and where it stands in the chart.
+ * @param {string[]} keys `fillKeys`
+ * @param {object[]} rows the host's rows
+ * @param {object} view the same view
+ * @returns {{key: string, label: string, kind: string, depth: number, topKind: string}[]}
+ */
+export function unitSlots(keys, rows, view) {
+  return keys.filter((k) => k && rows.find((r) => r.key === k)?.parentKey).map((key) => ({
+    key,
+    label: view.rows.find((r) => r.key === key)?.label ?? key,
+    kind: rows.find((r) => r.key === key)?.kind ?? "",
+    ...slotPosition(rows, key),
+  }));
+}
+
+/**
+ * A press into a chart that exists: write the share and troop the Judge picked for each unit row, then
+ * Roll each listed card with the picks, one at a time. Nothing is deleted on a refusal: the chart's host
+ * is the Judge's, and a Roll that refuses has already cleaned up after itself. The first refusal stops
+ * the press and says what was filled before it.
+ *
+ * @param {object} args
+ * @param {Actor} args.host the chart's host
+ * @param {string[]} args.keys `fillKeys`
+ * @param {Actor} args.family the family template, loaded whole
+ * @param {object} args.picks as for `rollArgsOf`, with `slots`, a share and troop (and unit word) by row key
+ * @param {{troops: boolean, traits: boolean, gear: boolean}} args.carried
+ * @param {object} args.chart what the press reads and writes on the chart: `rows(host)`, `exists(uuid)`, `clear(host, key)`, `edit(host, key, fields)`, `after(host, run)` (the host the next Roll continues on) and `roll`, `rollOrganisation`
+ * @returns {Promise<{ok: boolean, filled: number, host: Actor, runs: object[], reason?: string, name?: string}>}
+ */
+export async function fillChart({ host, keys, family, picks, carried, chart }) {
+  let at = host;
+  const runs = [];
+  for (const key of keys) {
+    const pick = picks.slots?.[key];
+    if (!pick || !(pick.shareKind || pick.troop)) continue;
+    const row = chart.rows(at).find((r) => r.key === key);
+    if (!row || row.holderUuid) continue;
+    const blank = !row.kind;
+    const wrote = await chart.edit(at, key, { gen: { shareKind: pick.shareKind ?? "", troop: pick.troop ?? "" }, ...(blank && pick.kind ? { kind: pick.kind } : {}) });
+    if (!wrote?.ok) return { ok: false, filled: 0, host: at, runs, reason: wrote?.reason ?? "failed", name: wrote?.name ?? "" };
+  }
+  for (const key of keys) {
+    const row = key ? chart.rows(at).find((r) => r.key === key) : null;
+    if (key && !row) continue;
+    if (row?.holderUuid) {
+      if (await chart.exists(row.holderUuid)) continue;
+      const cleared = await chart.clear(at, key);
+      if (!cleared?.ok) return { ok: false, filled: runs.length, host: at, runs, reason: cleared?.reason ?? "failed", name: cleared?.name ?? "" };
+    }
+    let run;
+    try {
+      run = await chart.roll({ host: at, rowKey: key, template: family, ...rollArgsOf(picks, carried) });
+    } catch (err) {
+      console.warn(`${MODULE_ID} | a card could not be generated`, err);
+      run = { ok: false, reason: "failed" };
+    }
+    if (!run?.ok) return { ok: false, filled: runs.length, host: at, runs, reason: run?.reason ?? "failed", name: run?.name ?? "" };
+    runs.push(run);
+    at = await chart.after(at, run);
+  }
+  return { ok: true, filled: runs.length, host: at, runs };
 }

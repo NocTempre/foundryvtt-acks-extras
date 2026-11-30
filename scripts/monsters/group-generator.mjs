@@ -13,15 +13,23 @@
  * Opened from the Actors directory's header button (`installGroupGenerator`) and through
  * lib's `group-generator` service; a template carries no way in, and dropping one on the
  * window is the Family select's shortcut.
+ *
+ * Opened on a chart (a host, and a card or the chart's root), the window fills what is already
+ * there: the Into pick fills every empty card or the one it was opened on, the family the chart
+ * began with is shown and fixed, a unit row's share and troop may be picked beforehand, and a seat
+ * that does not own the chart sees it read-only with the reason. The chart's host is never deleted by a refusal.
  */
 import { MODULE_ID } from "./constants.mjs";
 import { TEMPLATE_TYPE } from "../lib/constants.mjs";
 import { defaultRollContext } from "../lib/group-encounter.mjs";
 import { libraryRows } from "../lib/library.mjs";
+import * as org from "../lib/org.mjs";
+import { emptyKeys, familyOfRows, subtreeView } from "../lib/org-chart-ui-logic.mjs";
+import { isLocation } from "../lib/place.mjs";
 import { templateCite } from "../lib/template-logic.mjs";
 import { elementOf, makeLoc } from "../lib/util.mjs";
 import { generateHost } from "./generate-host.mjs";
-import { GENERATOR_CONTEXTS, GENERATOR_RULES, GENERATOR_STATES, makeGroup, openingVariant, unavailableReason, variantsOf } from "./group-generator-run.mjs";
+import { GENERATOR_CONTEXTS, GENERATOR_RULES, GENERATOR_STATES, fillChart, fillKeys, makeGroup, openingVariant, unavailableReason, unitSlots, variantsOf } from "./group-generator-run.mjs";
 import { importedOrganisation } from "./organisation.mjs";
 import { orgRollService, rulesCarried } from "./org-roll-service.mjs";
 import { rollOrganisation } from "./organisation-run.mjs";
@@ -50,6 +58,33 @@ async function removeAll(uuids) {
   }
 }
 
+/** What a press into a chart reads and writes on it, through lib's writers. */
+const CHART = Object.freeze({
+  rows: (host) => org.unitsOf(host),
+  exists: async (uuid) => !!(await fromUuid(uuid).catch(() => null)),
+  clear: (host, key) => org.setHolder(host, key, ""),
+  edit: (host, key, fields) => org.editRow(host, key, { fields }),
+  // A Roll that deleted the host it began on (a root group a village took apart) hands the chart on to the faction it wrote onto.
+  after: async (host, run) => (run.deleted?.includes(host.uuid) && run.host ? (await fromUuid(run.host).catch(() => null)) ?? host : host),
+  roll: rollOrganisation,
+});
+
+/** Open a faction a Roll made or wrote onto, on its Org chart tab: the window the Judge was in held a group the Roll deleted. */
+async function showFaction(uuid) {
+  const sheet = (uuid ? await fromUuid(uuid).catch(() => null) : null)?.sheet;
+  if (!sheet) return;
+  if (sheet.tabGroups) sheet.tabGroups.primary = "orgChart";
+  sheet.render(true);
+}
+
+/** The places a group may be put on a roster of: the world's that this seat owns. */
+function placesOf() {
+  return [...(game.actors ?? [])]
+    .filter((a) => isLocation(a) && Array.isArray(a.system?.roster) && a.isOwner)
+    .map((a) => ({ uuid: a.uuid, name: a.name }))
+    .sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang));
+}
+
 /** The Group generator window. */
 export class GroupGenerator extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
@@ -59,7 +94,7 @@ export class GroupGenerator extends HandlebarsApplicationMixin(ApplicationV2) {
     position: { width: 720, height: 760 },
     window: { icon: "fa-solid fa-people-group", resizable: true },
     form: { handler: GroupGenerator.#onSubmit, submitOnChange: false, closeOnSubmit: false },
-    actions: { generate: GroupGenerator.#onGenerate, recipe: GroupGenerator.#onRecipe },
+    actions: { generate: GroupGenerator.#onGenerate, recipe: GroupGenerator.#onRecipe, slotRoll: GroupGenerator.#onSlotRoll },
   };
 
   static PARTS = {
@@ -88,26 +123,50 @@ export class GroupGenerator extends HandlebarsApplicationMixin(ApplicationV2) {
   #hook = null;
   #host = null;
   #rowKey = "";
+  #root = "";
+  /** The chart's family stands fixed while the press goes into the chart. */
+  #fixed = false;
+  #where = "new";
+  #cards = "all";
+  #place = "";
+  /** The picks of each unit row, by row key, as the Units section holds them. */
+  #units = {};
+  /** What a press tells each unit row, read at the last draw. */
+  #unitPicks = {};
   /** The rules the family on the window has an axis for, read at the last draw. */
   #carried = { troops: false, traits: false, gear: false };
 
   /**
    * @param {object} [options]
    * @param {string} [options.source] the uuid of the family template the window opens on
+   * @param {Actor|null} [options.family] that template, loaded whole, where the opener has it
    * @param {string} [options.variant] the variant it opens on
    * @param {"dungeon"|"wilderness"} [options.context] the line it opens on, else the viewed scene's
    * @param {"wandering"|"lair"|"chance"} [options.state]
-   * @param {Actor|null} [options.host] the chart's host, held for a window opened on a chart (not read yet)
-   * @param {string} [options.rowKey] the card the window is opened on (not read yet)
+   * @param {Object<string, boolean>} [options.rules] the optional rules ticked
+   * @param {object} [options.choices] the choices where the page is silent
+   * @param {Actor|null} [options.host] the chart's host: the window then offers to fill it
+   * @param {string} [options.rowKey] the card the window is opened on
+   * @param {string} [options.root] the key a group's cut chart is rooted at, so the window fills that branch and no more
+   * @param {boolean} [options.fixed] the family is the one the chart began with
    */
-  constructor({ source = "", variant = "", context = "", state = "", host = null, rowKey = "", ...options } = {}) {
+  constructor({ source = "", family = null, variant = "", context = "", state = "", rules = null, choices = null, host = null, rowKey = "", root = "", fixed = false, ...options } = {}) {
     super(options);
     this.#host = host;
     this.#rowKey = rowKey;
+    this.#root = root;
     this.#source = source;
     this.#variant = variant;
+    this.#fixed = !!host && !!source && fixed;
+    if (family) this.#loaded.set(family.uuid, family);
+    if (host) {
+      this.#where = "into";
+      this.#cards = rowKey ? "card" : "all";
+    }
     if (GENERATOR_CONTEXTS.includes(context)) this.#context = context;
     if (GENERATOR_STATES.includes(state)) this.#state = state;
+    for (const key of GENERATOR_RULES) if (typeof rules?.[key] === "boolean") this.#ticked[key] = rules[key];
+    if (choices && typeof choices === "object") this.#choices = { branch: {}, ...choices };
   }
 
   /** @override */
@@ -121,7 +180,9 @@ export class GroupGenerator extends HandlebarsApplicationMixin(ApplicationV2) {
     this.element.addEventListener("change", (event) => this.#onChange(event));
     this.element.addEventListener("input", (event) => this.#onInput(event));
     // A family the recipe editor changed is read again.
+    // A chart's host a unit row's own press changed is read again.
     this.#hook = Hooks.on("updateActor", (actor) => {
+      if (this.#host && actor.uuid === this.#host.uuid) return void this.render();
       if (actor.uuid !== this.#source) return;
       this.#loaded.set(actor.uuid, actor);
       this.#family = actor;
@@ -133,10 +194,12 @@ export class GroupGenerator extends HandlebarsApplicationMixin(ApplicationV2) {
   _onRender(context, options) {
     super._onRender?.(context, options);
     this.#applyFilter();
-    const zone = this.element.querySelector("[data-gen-drop]");
-    if (!zone) return;
-    zone.addEventListener("dragover", (event) => event.preventDefault());
-    zone.addEventListener("drop", (event) => this.#onDrop(event));
+    for (const [selector, handler] of [["[data-gen-drop]", (event) => this.#onDrop(event)], ["[data-gen-place-drop]", (event) => this.#onPlaceDrop(event)]]) {
+      const zone = this.element.querySelector(selector);
+      if (!zone) continue;
+      zone.addEventListener("dragover", (event) => event.preventDefault());
+      zone.addEventListener("drop", handler);
+    }
   }
 
   /** @override */
@@ -161,6 +224,11 @@ export class GroupGenerator extends HandlebarsApplicationMixin(ApplicationV2) {
     else if (name === "context") this.#context = t.value;
     else if (name === "state") this.#state = t.value;
     else if (name === "scope") this.#scope = t.value;
+    else if (name === "where") this.#where = t.value;
+    else if (name === "cards") this.#cards = t.value;
+    else if (name === "place") this.#place = t.value;
+    else if (name.startsWith("share-")) this.#units[name.slice("share-".length)] = { ...this.#units[name.slice("share-".length)], shareKind: t.value };
+    else if (name.startsWith("troop-")) this.#units[name.slice("troop-".length)] = { ...this.#units[name.slice("troop-".length)], troop: t.value };
     else if (name === "leaderSource") this.#leaderSource = t.value;
     else if (name === "villageSource") this.#villageSource = t.value;
     else if (name.startsWith("rules-")) this.#ticked[name.slice("rules-".length)] = t.checked;
@@ -204,6 +272,7 @@ export class GroupGenerator extends HandlebarsApplicationMixin(ApplicationV2) {
   /** A template dropped on the What section. */
   async #onDrop(event) {
     event.preventDefault();
+    if (this.#fixed && this.#where === "into") return;
     const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
     const doc = data?.type === "Actor" && data.uuid ? await fromUuid(data.uuid).catch(() => null) : null;
     if (doc?.type !== TEMPLATE_TYPE) {
@@ -213,6 +282,27 @@ export class GroupGenerator extends HandlebarsApplicationMixin(ApplicationV2) {
     this.#loaded.set(doc.uuid, doc);
     if (!this.#dropped.some((d) => d.uuid === doc.uuid)) this.#dropped.push({ uuid: doc.uuid, name: doc.name });
     this.#select(doc.uuid);
+  }
+
+  /** A place dropped on the Standing at row: taken where it is one this seat may put a group on, else refused and said. */
+  async #onPlaceDrop(event) {
+    event.preventDefault();
+    const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
+    const doc = data?.type === "Actor" && data.uuid ? await fromUuid(data.uuid).catch(() => null) : null;
+    if (doc && placesOf().some((p) => p.uuid === doc.uuid)) this.#place = doc.uuid;
+    else this.#status = say("generator.placeRefused");
+    return this.render();
+  }
+
+  /** The chart the press goes into, read from the host as it stands: its rows, the cards a press fills and the unit rows. Null where the window is on no chart. */
+  #chartFacts(family) {
+    if (!this.#host) return null;
+    const rows = org.unitsOf(this.#host);
+    const hostGen = org.hostGenOf(this.#host);
+    let view = org.orgChart(this.#host, { isGM: true });
+    if (this.#root) view = subtreeView(view, this.#root);
+    const keys = fillKeys({ view, rows, hostGen, rowKey: this.#cards === "card" ? this.#rowKey : "", familyUuid: family?.uuid ?? "" });
+    return { rows, view, keys, started: view.rows.length > 0 };
   }
 
   /** The family the window stands on, loaded whole (an index row has no axes) and kept. */
@@ -240,13 +330,42 @@ export class GroupGenerator extends HandlebarsApplicationMixin(ApplicationV2) {
     const variants = variantsOf(family);
     if (!variants.some((v) => v.key === this.#variant)) this.#variant = openingVariant(variants);
     const variant = variants.find((v) => v.key === this.#variant) ?? null;
+    const chart = this.#chartFacts(family);
+    // A chart with cards but none this press can fill is not offered; the press then makes a new group.
+    const intoOffered = !!chart && (!chart.started || chart.keys.length > 0);
+    if (!intoOffered && this.#where === "into") this.#where = "new";
+    const into = this.#where === "into";
+    const slots = into ? unitSlots(chart.keys, chart.rows, chart.view) : [];
     const described = family && variant?.hasLine
-      ? orgRollService.describe({ family, variant: this.#variant, context: this.#context, state: this.#state, rules: this.#ticked, chosen: this.#choices })
+      ? orgRollService.describe({ family, variant: this.#variant, context: this.#context, state: this.#state, rules: this.#ticked, chosen: this.#choices, slots: slots.map(({ key, depth, topKind }) => ({ key, depth, topKind })) })
       : null;
     const carried = rulesCarried(family);
     const reason = unavailableReason({ family, variants, variant: this.#variant, described });
     const organisation = importedOrganisation();
     const families = this.#families();
+    const readOnly = into && !this.#host.isOwner;
+    const units = slots.map((s) => {
+      const unit = described?.slotUnits?.[s.key];
+      const unsure = !unit?.sure && !s.kind;
+      const pick = this.#units[s.key] ?? {};
+      const shared = !unsure && (described?.shares ?? []).length > 0;
+      const troops = shared && !!described.special && pick.shareKind === described.special;
+      return {
+        key: s.key,
+        label: s.label,
+        unsure,
+        shared,
+        troops,
+        shares: (described?.shares ?? []).map((o) => ({ key: o.key, label: o.label, selected: o.key === pick.shareKind })),
+        troopOptions: (described?.troops ?? []).map((o) => ({ key: o.key, label: o.offBands ? `${o.label} · ${game.i18n.localize("ACKS-LIB.org.edit.offBands")}` : o.label, selected: o.key === pick.troop })),
+        word: unit?.word ?? "",
+        pick,
+        shareLabel: say("generator.unitShareOf", { name: s.label }),
+        troopLabel: say("generator.unitTroopOf", { name: s.label }),
+        dieLabel: say("generator.unitDie", { name: s.label }),
+      };
+    });
+    this.#unitPicks = Object.fromEntries(units.filter((u) => !u.unsure).map((u) => [u.key, { shareKind: u.shared ? u.pick.shareKind ?? "" : "", troop: u.troops ? u.pick.troop ?? "" : "", kind: u.word }]));
 
     context.noFamilies = !families.length;
     context.source = this.#source;
@@ -273,9 +392,28 @@ export class GroupGenerator extends HandlebarsApplicationMixin(ApplicationV2) {
     context.documents = (described?.documents ?? []).map((d) => say(`generator.doc.${d.key}`)).join("; ");
     context.recipe = !!(family && variant?.hasLine);
     context.unavailable = reason ? say(`generator.unavailable.${reason}`) : "";
+    const cardChoice = !!this.#host && !!this.#rowKey;
+    context.chart = !!this.#host;
+    context.intoName = this.#host?.name ?? "";
+    context.intoOffered = intoOffered;
+    context.noEmpty = !!chart && !intoOffered ? say("generator.noEmpty") : "";
+    context.whereNew = !into;
+    context.whereInto = into;
+    context.cardChoice = cardChoice && into;
+    context.cards = ["all", "card"].map((key) => ({ key, label: say(`generator.cards.${key}`), checked: key === this.#cards }));
+    context.fixed = this.#fixed && into;
+    context.readOnly = readOnly;
+    context.place = this.#place;
+    context.places = placesOf().map((p) => ({ ...p, selected: p.uuid === this.#place }));
+    context.units = units;
+    context.unitsShown = into && units.length > 0;
+    const fills = into ? chart.keys.length : 0;
+    const label = !into ? say("generator.generate") : !chart.started ? say("generator.generate") : say(fills === 1 ? "generator.fillOne" : "generator.fill", { n: fills });
+    const stopped = reason || (readOnly ? "readOnly" : "");
     context.foot = {
-      note: this.#busy ? say("generator.rolling") : this.#status || context.unavailable || say("generator.ready"),
-      disabled: this.#busy || !!reason,
+      note: this.#busy ? say("generator.rolling") : this.#status || (readOnly ? say("generator.readOnly") : context.unavailable) || say("generator.ready"),
+      disabled: this.#busy || !!stopped,
+      label,
     };
     this.#carried = carried;
     return context;
@@ -286,7 +424,13 @@ export class GroupGenerator extends HandlebarsApplicationMixin(ApplicationV2) {
     return {
       name: this.#name, folder: this.#folder, variant: this.#variant, context: this.#context, state: this.#state, scope: this.#scope,
       leaderSource: this.#leaderSource, villageSource: this.#villageSource, choices: this.#choices, ticked: this.#ticked,
+      placeUuid: this.#place, slots: this.#unitPicks,
     };
+  }
+
+  /** Fill the chart: the cards listed now (or the one row named), in the chart's own writers. */
+  async #fill(keys) {
+    return fillChart({ host: this.#host, keys, family: this.#family, picks: this.#picks(), carried: this.#carried, chart: CHART });
   }
 
   /** Enter in a field presses nothing. */
@@ -298,14 +442,18 @@ export class GroupGenerator extends HandlebarsApplicationMixin(ApplicationV2) {
     this.#busy = true;
     this.#status = "";
     await this.render();
+    const into = this.#where === "into" && !!this.#host;
     let result;
     try {
-      result = await makeGroup({ family: this.#family, picks: this.#picks(), carried: this.#carried, host: generateHost, roll: rollOrganisation, remove: removeAll });
+      result = into
+        ? await this.#fill(this.#chartFill())
+        : await makeGroup({ family: this.#family, picks: this.#picks(), carried: this.#carried, host: generateHost, roll: rollOrganisation, remove: removeAll });
     } catch (err) {
       console.warn(`${MODULE_ID} | the generator stopped`, err);
       result = { ok: false, reason: "failed" };
     }
     this.#busy = false;
+    if (into) return this.#afterFill(result, { close: true });
     if (!result.ok) {
       this.#status = refusalText(result.reason, result.name);
       return this.render();
@@ -319,6 +467,46 @@ export class GroupGenerator extends HandlebarsApplicationMixin(ApplicationV2) {
     await this.close();
   }
 
+  /** The cards a press into the chart fills: what the button is labelled with, read again at the press. */
+  #chartFill() {
+    return this.#chartFacts(this.#family)?.keys ?? [];
+  }
+
+  /**
+   * What a press into the chart came to: a refusal is said in the status line and the window stays
+   * (what was filled before it stays too); a success opens any faction a village was written
+   * onto, says how many cards were filled and, for the whole press, closes the window.
+   */
+  async #afterFill(result, { close }) {
+    if (!result.ok) {
+      this.#status = refusalText(result.reason, result.name);
+      if (result.filled) ui.notifications.info(say("generator.filled", { n: result.filled }));
+      return this.render();
+    }
+    ui.notifications.info(say("generator.filled", { n: result.filled }));
+    for (const uuid of new Set(result.runs.map((r) => r.faction).filter(Boolean))) await showFaction(uuid);
+    if (close) return this.close();
+    this.#status = "";
+    return this.render();
+  }
+
+  /** A unit row's own die: write its picks and Roll that card alone, with everything beneath it; the window stays for the rest. */
+  static async #onSlotRoll(_event, target) {
+    const key = target.dataset.key;
+    if (this.#busy || !this.#family || !this.#host || !key) return;
+    this.#busy = true;
+    await this.render();
+    let result;
+    try {
+      result = await this.#fill([key]);
+    } catch (err) {
+      console.warn(`${MODULE_ID} | the generator stopped`, err);
+      result = { ok: false, filled: 0, reason: "failed", runs: [] };
+    }
+    this.#busy = false;
+    return this.#afterFill(result, { close: false });
+  }
+
   /** Recipe…: the recipe editor on the variant, the copy a Roll reads. */
   static async #onRecipe() {
     if (!this.#family) return;
@@ -328,12 +516,31 @@ export class GroupGenerator extends HandlebarsApplicationMixin(ApplicationV2) {
 }
 
 /**
- * Open the Group generator, on a family where one is given.
+ * Open the Group generator, on a family where one is given. Given a chart's `host`, it opens on
+ * what the chart recorded: the family its first card began with (fixed), the variant, place,
+ * state, rules and choices of that first Roll; what the caller names is kept over them.
  * @param {ConstructorParameters<typeof GroupGenerator>[0]} [options]
  * @returns {Promise<GroupGenerator>}
  */
 export async function openGroupGenerator(options = {}) {
-  const app = new GroupGenerator(options);
+  let given = options;
+  if (options.host) {
+    const rows = org.unitsOf(options.host);
+    let view = org.orgChart(options.host, { isGM: true });
+    if (options.root) view = subtreeView(view, options.root);
+    const first = options.rowKey || emptyKeys(view)[0] || view.rows[0]?.key || "";
+    const { family, defaults } = await familyOfRows(rows, first, fromUuid, org.hostGenOf(options.host));
+    given = {
+      ...(family ? { family, source: family.uuid, fixed: true } : {}),
+      variant: defaults.variant ?? "",
+      context: defaults.context ?? "",
+      state: defaults.state ?? "",
+      rules: defaults.rules ?? null,
+      choices: defaults.choices ?? null,
+      ...options,
+    };
+  }
+  const app = new GroupGenerator(given);
   await app.render({ force: true });
   return app;
 }

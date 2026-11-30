@@ -134,7 +134,7 @@ export function lowerLoneUnit(top) {
  * The shares the optional three-way split divides a level by: with the troops rule on and every
  * share's figure imported, the imported three replace the recipe's own; with the rule off, or a
  * figure missing, there are none and the evaluator reads the recipe's split parts. The one reader
- * `planOrganisationRoll` and the Roll panel both ask.
+ * `planOrganisationRoll` and the Group generator window both ask.
  *
  * @param {object} args
  * @param {object} [args.org] `importedOrganisation()`

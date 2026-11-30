@@ -12,11 +12,8 @@
   {{/if}}
   <div class="acks-extras-org__tools" role="group" aria-label="{{localize 'ACKS-LIB.org.chart.tools'}}">
     {{#if editable}}
-      {{#if tools.roll}}
-        <button type="button" data-action="orgRollAll" data-tooltip="ACKS-LIB.org.chart.rollAllTip"><i class="fas fa-dice" aria-hidden="true"></i> {{localize "ACKS-LIB.org.chart.rollAll"}}</button>
-      {{/if}}
-      {{#if tools.design}}
-        <button type="button" data-action="orgDesign" data-tooltip="ACKS-LIB.org.chart.designTip"><i class="fas fa-sliders" aria-hidden="true"></i> {{localize "ACKS-LIB.org.chart.design"}}</button>
+      {{#if tools.generate}}
+        <button type="button" data-action="orgGenerate" data-tooltip="ACKS-LIB.org.chart.generateTip"><i class="fas fa-dice" aria-hidden="true"></i> {{localize "ACKS-LIB.org.chart.generate"}}</button>
       {{/if}}
       {{#if tools.warband}}
         <button type="button" data-action="orgAddWarband" data-tooltip="ACKS-LIB.org.chart.addWarbandTip"><i class="fas fa-plus" aria-hidden="true"></i> {{localize "ACKS-LIB.org.chart.addWarband"}}</button>

@@ -354,11 +354,15 @@ each press finds its host from the markup, drives `org.addRow`, `org.editRow`,
 `org.deleteRow`, `org.sendOut` and `org.recall`, and Roll through the generating
 feature's `rollOrganisation`, and writes at once: there is nothing to save, no re-roll and no pin.
 
-- **Roll** on a card fills that card and every card beneath it. It is offered on an empty
-  card whose row, or the nearest row above it, carries a family template in its `gen`. The press loads that template whole (`fromUuid`) for the panel's Variant list; the chart's plate is read from a pack's index after `getIndex()`.
-  **Roll at random** fills every empty card in reading order, each as a Roll of its own,
-  after one panel: where it was found, its state, the variant, the leaders' grade and which
-  optional rules are on. A part row (`gen.part`) is neither offered nor rolled; asked, it is refused
+- **Roll** on a card fills that card and every card beneath it, in one press where the chart recorded
+  the variant its first Roll began with, and otherwise opens the Group generator on that card. It is
+  offered on an empty card whose row, or the nearest row above it, carries a family template in its `gen`.
+  The chart's plate is read from a pack's index after `getIndex()`.
+  **Generate…**, one tool beside Roll's cards and drawn on an empty chart too, opens the Group generator
+  (contract `group-generator`, docs/lib/API.md) on the chart, for a seat that owns the host and may create
+  actors, and on a faction's tab or a group's sheet alone (a character's Followers tab draws none): the
+  window fills every empty card or the one it was opened on, each as a Roll of its own, and a chart with no card
+  starts at its top. A part row (`gen.part`) is neither offered nor rolled; asked, it is refused
   with `ACKS-LIB.org.roll.refused.part`. Where the Roll's top unit is the faction, the chart's Roll
   reads the family from the faction's record (`org.hostGenOf`), and a Roll that deletes the group
   that held the chart opens the faction on its Org chart tab.
@@ -465,7 +469,7 @@ feature's `rollOrganisation`, and writes at once: there is nothing to save, no r
 
 ## What is not here
 
-Design by selection (the per-slot panel of board 1b) and a card's troop-type pick. Who serves
+Who serves
 whom is not read here: a character's service tree is henchmen's `serviceNodes`, passed in to the service
 contexts above, and lib imports no feature's reader.
 

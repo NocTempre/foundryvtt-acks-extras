@@ -476,7 +476,7 @@ ships its page number and nothing else.
 - *Cost:* the second art op runs on every `executeEntry` of the overview, so a direct import
   of that row decodes the plate page too; a caller that skips the `art` op skips it.
 
-## 2026-11-25 — The Roll panel reads what a roll will make and where the page is silent; Design by selection maps what a Roll reads
+## 2026-11-25 — The Roll panel reads what a roll will make and where the page is silent; Design by selection maps what a Roll reads — SUPERSEDED IN PART 2026-11-29
 
 Hub rulings, whole: "BUILD in S12, through the service pattern. Both are held to the doctrine: the panel names what the Judge
 decides and what will be made, with page references, and carries no sentence of the page." And: "BUILD the mapped slots in S12
@@ -1113,3 +1113,27 @@ generator needs a UI rework and new access point".
   root group already in a world still Rolls, and the group generator's window uses the host.
 - *Example:* a beastman family with a kind and a leader role picked makes that one
   creature, its `generated.choices` the picks, and no group.
+
+## 2026-11-29 — The chart opens the group generator; the Roll panel and Design by selection go
+
+The owner: "the template should be for an individual only, the group generator needs a UI rework
+and new access point". The approved boards (Generator, GeneratorDoors) draw the chart's one
+button.
+
+- **Supersedes in part** "The Roll panel reads what a roll will make…": the panel and Design by
+  selection as dialogs of the chart, and the `org-roll` contract. Evidence the ruling did not have,
+  inside its seven days: on a fresh root Design by selection was Roll at random under another title (its
+  slots need a row beneath the top, and the press always rolled the whole chart, so none was left to
+  design), and a hand-added row had no way to name a family. What the panel read stays, now in
+  the window: the monsters feature reads its own recipe, and lib never learns what a part is.
+- **One door on a chart:** **Generate…** replaces Roll at random and Design by selection, is drawn on an
+  empty faction chart, and opens the window with the chart's family fixed. A press into the chart fills the
+  cards listed at the press, so a top-unit roll's empty cards are not filled at once; they are the window's
+  Units, whose share and troop are picked there before the fill. A card's Roll stays one press where the chart
+  recorded a variant, and otherwise opens the window on that card.
+- **A press into a chart deletes nothing**: the host is the Judge's, and a Roll that refuses has already cleaned up
+  after itself. Only a press that made a new group deletes what it made.
+- **Seats are Foundry's:** the button needs ownership of the host and Create Actors; a seat that does not own the
+  chart opens the window read-only with the reason.
+- *Example:* a faction chart with three empty cards opens the window reading "Fill 3 cards"; with Top unit only
+  it rolls three units, each leaving its own empty cards beneath, and a second opening lists them as Units.

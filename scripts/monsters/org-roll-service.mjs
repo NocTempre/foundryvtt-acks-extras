@@ -1,8 +1,7 @@
 /**
- * What the organisation chart's Roll panel asks of the generating feature, registered with
- * lib's service registry as `org-roll` so lib never learns what a recipe, a share or a troop
- * is: the choices the page leaves to the Judge that the picked variant can reach, what a Roll
- * of it will make, and the options of a unit's slots. Everything is read from the family
+ * What the Group generator window reads before anything is rolled: the choices the page leaves
+ * to the Judge that the picked variant can reach, what a Roll of it will make, and the options of
+ * a unit's slots. Everything is read from the family
  * template and the pure readers in `organisation-preview.mjs`; nothing is rolled and nothing
  * is written. Every string it returns is worded here, from imported labels and lang keys.
  */
@@ -56,11 +55,11 @@ function documentsOf({ recipe, encounter, context, state }) {
   return out;
 }
 
-/** The service lib's Roll panel draws through. */
+/** The readings the Group generator window draws. */
 export const orgRollService = {
   /**
-   * The panel's two sections and the unit slots for a variant at the picks made so far.
-   * `slots` are the empty unit rows a Design panel lists, each its key, its depth below the chart's top
+   * The window's two readings and the unit slots for a variant at the picks made so far.
+   * `slots` are the empty unit rows the window's Units section lists, each its key, its depth below the chart's top
    * and the word the top row holds; `slotUnits` answers each the unit word a Roll of that row rolls.
    * @param {{family: Actor, variant: string, context?: string, state?: string, rules?: object, chosen?: object, slots?: {key: string, depth: number, topKind?: string}[]}} args
    * @returns {{choices: object[], make: {line: object|null, rows: object[]}, shares: object[], troops: object[], special: string, slotUnits: Object<string, {word: string, sure: boolean}>, carried: {troops: boolean, traits: boolean, gear: boolean}, documents: {key: string}[]}|null} `shares` are the ones the evaluator splits by in this state and under these rules (a rule the family has no axis for is read as off), `special` the share a troop pick is read for (blank where none is), `carried` the rules the family has an axis for, `documents` what a roll makes; null where the variant carries no encounter line

@@ -2,7 +2,7 @@
 /**
  * The host a chart starts on:
  * a root group holding one empty top row that carries the
- * template's uuid in its `gen`, so the chart's Roll and Roll at random know which
+ * template's uuid in its `gen`, so the chart's Roll and the group generator know which
  * family they roll. Nothing is rolled here and no window opens. Whether the roll
  * then earns a faction card is decided at the Roll (`needsFactionCard`). A template
  * whose variants carry no encounter line is answered "not mine". The template's own

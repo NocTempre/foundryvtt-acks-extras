@@ -40,3 +40,8 @@ Work that is designed but absent, deliberately. Why it is shaped that way is [DE
 - **Monstrous Manual loadouts are not minted as kits.** The kit list holds one
   book only.
 - **A creature dropped on a kit's bundle sheet does not add its variant.**
+- **A plain group with no rows draws no chart and no Generate….** The chart's door is drawn where a chart is; a group
+  that holds stacks and no rows has none, so the window cannot be opened onto it. Starting a chart in such a group needs a
+  ruling on what its stacks become.
+- **A hand-added empty row has no Roll.** A card's Roll is drawn where the row, or one above it, names a family; the
+  window's Into fill reaches a hand row only through the chart's Generate…, with the family picked there.

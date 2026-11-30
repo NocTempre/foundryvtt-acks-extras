@@ -1,4 +1,4 @@
-# lib API (apiVersion 104)
+# lib API (apiVersion 106)
 
 `lib` is the module's shared-primitives subsystem, `scripts/lib/`. It is what
 every other feature is allowed to depend on, and the one place overrides of core
@@ -88,6 +88,7 @@ acksExtras.lib = {
   // 103: groups.addLabelledStack takes and stores `fixedHp`; the org plan's `addLabelledStack` op carries it
   // 104: conditions.{castFailOf, matchCondition} (the failure throw a condition puts on a cast; the printed-word fold, moved from the organisation); auraReach.logic.slotFigure, a flag slot that is a reference or a stated value
   // 105: hp.open and hp.adjust take the rows the seat owns and no longer refuse a seat that is no GM; the party-roster contract's v7 `changeStashedHp` (below, "`hp`" and "Contract `party-roster` v7")
+  // 106: the `org-roll` service contract is gone (the Group generator window reads the monsters feature directly); the organisation chart's tools carry one `generate` (below, "Contract `group-generator` v1")
 }
 ```
 
@@ -542,24 +543,17 @@ it sets nothing: lib writes the uuid as the row group's officer through `org.edi
 it is `gen.leader` (`{role, troop, moraleBonus?}`), which lib's `planRoll` writes beside `tier`. No provider means
 no badge, no troop select and no Make; the chart still draws and edits. `hostGen` (`org.hostGenOf(host)`, optional) is the host's own record: a row with no record of the chart's start reads it, and a **blank `key`** names the host's own leader (the faction's), whose role, troop and trait it holds.
 
-### Contract `org-roll` v1
-
-Provider: monsters (`scripts/monsters/org-roll-service.mjs`). Consumer: the organisation chart's Roll and Design panels.
-`describe({family, variant, context, state, rules, chosen})` answers `{choices, make, shares, troops, special, carried, documents}` or null where
-the variant carries no encounter line: `choices` are the choices where the page is silent that the variant can reach, each
-`{name, label, tip, options: [{key, label, selected}]}`; `make` is `{line, rows}`, what a Roll will make, read from the
-imported parts as expressions, chances and page references (`cite`) and never rolled; `carried` is which of the three optional rules
-(`troops`, `traits`, `gear`) the family has an axis for, and a rule it lacks is read as off; `documents` is `[{key}]` of what a roll makes (`groups`, `faction` where the line's chain holds units of units, `pot` where the state is or may be a lair); `shares` and `troops` are the options of a unit
-slot and `special` is the share a troop pick is read under. Pure reads: nothing is rolled or written. A chart with no provider
-draws neither section.
-
 ### Contract `group-generator` v1
 
 Provider: monsters (`scripts/monsters/group-generator.mjs`). Consumers: any feature that starts a group; the Actors
-directory's header button opens the window directly. `open({source?, variant?, context?, state?})` opens the Group
-generator window and answers it, `source` the uuid of a family template it opens on. The window makes nothing until
-its Generate is pressed: a new group is a host group the Roll fills, and a refused press deletes whatever it made.
-No provider means no window.
+directory's header button opens the window directly, and the organisation chart's Generate… and a card's Roll open it
+on a chart. `open({source?, variant?, context?, state?, host?, rowKey?, root?})` opens the Group generator
+window and answers it, `source` the uuid of a family template it opens on. Given a chart's `host` (an actor), the window
+opens on what the chart recorded (its family, shown fixed, and the variant, place, state, rules and choices of its first
+Roll), offers to fill the chart's empty cards or the one `rowKey` names, and fills the branch a group's cut chart is
+rooted at (`root`, the row key) and no more; a seat that does not own the host sees it read-only. The window makes nothing
+until its Generate is pressed: a new group is a host group the Roll fills and a refused press deletes whatever it made; a
+press into a chart deletes nothing. No provider means no window.
 
 ### Contract `group-kits` v1
 

@@ -14,7 +14,6 @@ import { acksExtras, assertAcksSystem } from "../namespace.mjs";
 import { MODULE_ID, FLAG_EXTRAS, MONSTER_TYPE } from "./constants.mjs";
 import { rollOrganisation } from "./organisation-run.mjs";
 import { orgChartService } from "./org-chart-service.mjs";
-import { orgRollService } from "./org-roll-service.mjs";
 import { installGroupGenerator, openGroupGenerator } from "./group-generator.mjs";
 import * as services from "../lib/services.mjs";
 import { createFullMonsterSheet, MONSTER_SHEET_TEMPLATES } from "./monster-sheet.mjs";
@@ -111,9 +110,7 @@ Hooks.once("init", () => {
   acksExtras.monsters = api;
   // What the organisation chart asks of the generator: badges, troop options and a troop change's prototype (contract `org-chart`, docs/lib/API.md).
   services.register("org-chart", orgChartService);
-  // What the Roll panel shows before a roll: the choices a variant can reach and what a Roll will make (contract `org-roll`, docs/lib/API.md).
-  services.register("org-roll", orgRollService);
-  // The Group generator window, opened by the Actors directory's header button and by any feature that starts a group (contract `group-generator`, docs/lib/API.md).
+  // The Group generator window, opened by the Actors directory's header button, by the organisation chart's Generate… and by any feature that starts a group (contract `group-generator`, docs/lib/API.md).
   services.register("group-generator", { open: openGroupGenerator });
   installGroupGenerator();
   // What a body of a generated stack carries when it is sent out (lib's deploy asks per `gen.carry` row).

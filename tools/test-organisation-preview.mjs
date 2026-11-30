@@ -1,5 +1,5 @@
 /**
- * Offline tests for what a Roll's panel shows before rolling (scripts/monsters/organisation-preview.mjs):
+ * Offline tests for what the Group generator window shows before rolling (scripts/monsters/organisation-preview.mjs):
  * the choices a recipe can reach, what a Roll will make, and the slots a unit's row carries.
  * Every part, unit word and figure here is invented; the suite pins that nothing is rolled.
  *

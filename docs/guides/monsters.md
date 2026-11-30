@@ -290,7 +290,7 @@ Two doors open it, and each edits a different copy:
    Ecology tab → Encounter → Organisation…`. This edits the monster's own
    recipe. A Roll on an organisation chart does not read it.
 2. **What a chart's Roll reads.** `Actors sidebar tab → a faction or a group →
-   Org chart tab → Recipe…`, beside **Roll at random**, where you can edit the
+   Org chart tab → Recipe…`, beside **Generate…**, where you can edit the
    chart and it has a unit. It opens the variant the
    chart's Roll recorded, so it edits the copy the next Roll will read. Groups
    already rolled keep the recipe they were rolled with.

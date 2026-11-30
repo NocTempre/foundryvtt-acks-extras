@@ -1286,3 +1286,17 @@
   font-size: var(--acks-fs-label);
   color: var(--acks-ink-soft);
 }
+/* A chart the seat cannot write greys its fields as one: the fieldset is the group, and lays out as the body does. */
+.acks-extras-gen .acks-extras-gen-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--acks-sp-4);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.acks-extras-gen .acks-extras-gen-unitname {
+  flex: 1 1 8em;
+  min-width: 0;
+}

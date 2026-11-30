@@ -1,7 +1,7 @@
 /**
  * The Foundry-free half of the organisation chart's surface (docs/lib/ORGANISATION.md,
  * "The chart's tab"): what a card shows and offers, which branches a fold hides, which
- * rows a Roll at random fills, and the family template a card's Roll reads. Pure, over
+ * rows the group generator fills, and the family template a card's Roll reads. Pure, over
  * the view `orgChartView` answers and plain facts the sheet passes in, so it imports
  * under Node and is unit-tested offline (tools/test-org-chart-ui.mjs). It names no
  * creature, unit or rank: every word on a card is the row's own.
@@ -84,7 +84,7 @@ export async function familyOfRows(rows, key, load, hostGen = null) {
   return { family, defaults: { variant: variant || began.variant, context: began.context, state: began.state, rules: began.rules, choices: began.choices } };
 }
 
-/** The keys of every empty row, in reading order: what Roll at random fills, each a Roll of its own with all below it. */
+/** The keys of every empty row, in reading order: the cards the group generator fills, each a Roll of its own. */
 export const emptyKeys = (view) => (view?.rows ?? []).filter((r) => r.empty).map((r) => r.key);
 
 /**

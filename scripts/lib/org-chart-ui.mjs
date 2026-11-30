@@ -21,7 +21,7 @@ import { renderFollowerCard } from "./follower-card.mjs";
 import * as services from "./services.mjs";
 import { bodyCount, groupNodes, isGroupActor, worldGroups } from "./group-logic.mjs";
 import * as org from "./org.mjs";
-import { CONFIRM_REMOVE_SETTING, asksBeforeRemoving, branchKeys, byHandOf, chartCards, countDieOf, dieChangeOf, dieFloorOf, emptyKeys, formDraftsOf, familyOfRows, hostLeaderState, isPartRow, officerCreatureTypes, leaderRoleOf, liftedBy, mayDeleteActor, nextLevelKind, officerActorData, officerChangeOf, officerControls, officerDropVerdict, officerLineRole, officerLineShown, officerSourceOf, officerStateOf, placeNamesOf, rankOf, readAfterIndex, removalRows, restorableDrafts, roleOf, serviceFlags, serviceKindKey, serviceRowFlags, serviceRows, serviceSummary, serviceTotal, slotPosition, subtreeView, templateOf, thrownOf, unlistedView, withRecall, windowNames } from "./org-chart-ui-logic.mjs";
+import { CONFIRM_REMOVE_SETTING, asksBeforeRemoving, branchKeys, byHandOf, chartCards, countDieOf, dieChangeOf, dieFloorOf, formDraftsOf, familyOfRows, hostLeaderState, isPartRow, officerCreatureTypes, leaderRoleOf, liftedBy, mayDeleteActor, nextLevelKind, officerActorData, officerChangeOf, officerControls, officerDropVerdict, officerLineRole, officerLineShown, officerSourceOf, officerStateOf, placeNamesOf, rankOf, readAfterIndex, removalRows, restorableDrafts, roleOf, serviceFlags, serviceKindKey, serviceRowFlags, serviceRows, serviceSummary, serviceTotal, subtreeView, templateOf, thrownOf, unlistedView, withRecall, windowNames } from "./org-chart-ui-logic.mjs";
 import { DELETE_LINKED_SETTING, WARN_DELETE_SETTING, deleteOffered, linkedToDelete, makeUndoMemory, undoOffered, undoView, warningModel } from "./org-delete-logic.mjs";
 import { isLocation, packIdOf } from "./place.mjs";
 import { outputActorType } from "./template-generate.mjs";
@@ -33,7 +33,7 @@ const loc = makeLoc(ORG_LANG_PREFIX);
 const DIALOG_CLASSES = ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-lib-group-dialog"];
 
 /** The partials the two sheets include; lib loads them at init. */
-export const ORG_PARTIALS = Object.freeze(["org-chart", "org-card", "org-officer-line", "org-delete-warning", "org-locations", "org-nested", "org-roll-panel", "org-roll-sections", "org-send-out"].map((n) => `modules/${MODULE_ID}/templates/lib/${n}.hbs`));
+export const ORG_PARTIALS = Object.freeze(["org-chart", "org-card", "org-officer-line", "org-delete-warning", "org-locations", "org-nested", "org-send-out"].map((n) => `modules/${MODULE_ID}/templates/lib/${n}.hbs`));
 
 /** The folded branches of each open window, by window: a press redraws the sheet and the fold stays. */
 const folds = new WeakMap();
@@ -312,8 +312,7 @@ export async function chartContext(actor, app, { isGM }) {
     unlisted: unlistedOf(app),
     undo: undoView(undos.peek(app), { canCreate: !!game.user?.can?.("ACTOR_CREATE"), owns: editable }),
     tools: {
-      roll: editable && !!monsters?.rollOrganisation && emptyKeys(view).some(canRoll),
-      design: editable && !!monsters?.rollOrganisation && emptyKeys(view).some(canRoll) && !!services.get("org-roll"),
+      generate: editable && !!monsters?.rollOrganisation && !!game.user?.can?.("ACTOR_CREATE") && !!services.get("group-generator"),
       warband: editable && !!view.roots.length,
       expand: view.rows.length > 0,
       recipe: editable && typeof monsters?.openRecipeEditor === "function" && !!top,
@@ -545,144 +544,6 @@ export function restoreHeldDrafts(app) {
   restoreFormDrafts(app, heldDrafts.get(app) ?? []);
 }
 
-/** The Roll panel's two readings and the slots' options for a set of picks, through the generator's service; null where it has none. */
-const describeRoll = (args) => services.get("org-roll")?.describe?.(args) ?? null;
-
-/** What the panel's controls hold now: the variant, place, state, rules and the choices where the page is silent. */
-function readPanel(form) {
-  const f = form.elements;
-  const choices = { branch: {} };
-  for (const el of form.querySelectorAll('[name^="choice-"]')) {
-    const name = el.name.slice("choice-".length);
-    if (name.startsWith("branch:")) choices.branch[name.slice("branch:".length)] = el.value;
-    else choices[name] = el.value;
-  }
-  return {
-    variant: f.namedItem("variant")?.value ?? "",
-    context: f.namedItem("context")?.value ?? "wilderness",
-    state: f.namedItem("state")?.value ?? "wandering",
-    leaderSource: f.namedItem("leaderSource")?.value ?? "",
-    rules: Object.fromEntries(["troops", "traits", "gear"].map((k) => [k, !!f.namedItem(`rules-${k}`)?.checked])),
-    choices,
-  };
-}
-
-/**
- * The slots' picks: a share and a troop for each unit row the panel offers, blank where the Judge left
- * it to the roll, and the unit word its Roll rolls. A slot the state does not name a unit for is not
- * offered and picks nothing.
- */
-function readSlots(form) {
-  const picks = {};
-  for (const el of form.querySelectorAll("[data-slot]")) {
-    if (el.dataset.unsure === "true") continue;
-    const key = el.dataset.slot;
-    const share = form.elements.namedItem(`share-${key}`);
-    const troop = form.elements.namedItem(`troop-${key}`);
-    picks[key] = { shareKind: share && !share.hidden ? share.value : "", troop: troop && !troop.hidden ? troop.value : "", kind: el.dataset.kind ?? "" };
-  }
-  return picks;
-}
-
-/**
- * Roll at random's panel, a card's first Roll and Design by selection: the choices a roll takes,
- * or null where the dialog closed. The two readings redraw when anything they depend on changes;
- * the choices where the page is silent start at what the evaluator takes, so a Roll never waits
- * on them. `slots` (Design) lists unit rows whose share and troop the Judge may pick, and `onSlot`
- * carries a slot's die out.
- */
-async function askRoll(family, defaults = {}, { slots = [], title = loc("roll.title"), onSlot = null } = {}) {
-  const axis = (family?.system?.toObject?.().axes ?? family?.system?.axes ?? []).find((a) => a.key === "variant");
-  const variants = (axis?.options ?? []).map((o) => ({ key: o.key, label: o.label ?? o.key, selected: o.key === defaults.variant }));
-  const first = defaults.variant || variants[0]?.key || "";
-  const rules = Object.fromEntries(["troops", "traits", "gear"].map((k) => [k, defaults.rules?.[k] !== false]));
-  const slotArgs = slots.map(({ key, depth, topKind }) => ({ key, depth, topKind }));
-  const described = describeRoll({ family, variant: first, context: defaults.context ?? "wilderness", state: defaults.state ?? "wandering", rules, chosen: defaults.choices ?? {}, slots: slotArgs });
-  const content = await foundry.applications.handlebars.renderTemplate(`modules/${MODULE_ID}/templates/lib/org-roll-panel.hbs`, {
-    family: family?.name ?? "",
-    variants,
-    context: ["dungeon", "wilderness"].map((k) => ({ key: k, label: loc(`roll.context.${k}`), selected: k === (defaults.context ?? "wilderness") })),
-    state: ["wandering", "lair", "chance"].map((k) => ({ key: k, label: loc(`roll.state.${k}`), selected: k === (defaults.state ?? "wandering") })),
-    rules: ["troops", "traits", "gear"].map((k) => ({ key: k, label: loc(`roll.rules.${k}`), checked: rules[k] })),
-    choices: described?.choices ?? [],
-    make: described?.make ?? null,
-    slots: slots.map((s) => ({ ...s, rowKind: s.kind, kind: described?.slotUnits?.[s.key]?.word ?? "", unsure: !described?.slotUnits?.[s.key]?.sure && !s.kind })),
-    shares: described?.shares ?? [],
-    troops: described?.troops ?? [],
-  });
-  const { DialogV2 } = foundry.applications.api;
-  const sectionsTemplate = `modules/${MODULE_ID}/templates/lib/org-roll-sections.hbs`;
-  return DialogV2.prompt({
-    classes: DIALOG_CLASSES,
-    window: { title },
-    content,
-    render: (_event, dialog) => {
-      const root = dialog.element;
-      const form = root.querySelector("form");
-      if (!form) return;
-      let current = described;
-      const options = (select, list) => {
-        const kept = select.value;
-        select.replaceChildren(...[{ key: "", label: loc("design.rolled") }, ...list].map((o) => {
-          const option = root.ownerDocument.createElement("option");
-          option.value = o.key;
-          option.textContent = o.label;
-          return option;
-        }));
-        select.value = list.some((o) => o.key === kept) ? kept : "";
-      };
-      const syncSlots = () => {
-        const special = current?.special ?? "";
-        const shares = current?.shares ?? [];
-        for (const el of form.querySelectorAll("[data-slot]")) {
-          const key = el.dataset.slot;
-          const unit = current?.slotUnits?.[key];
-          const unsure = !(unit?.sure) && !el.dataset.rowKind;
-          el.dataset.unsure = String(unsure);
-          el.dataset.kind = unit?.word ?? "";
-          for (const control of el.querySelectorAll("select, button")) control.hidden = unsure;
-          const note = el.querySelector("[data-org-slot-note]");
-          if (note) note.hidden = !unsure;
-          const share = form.elements.namedItem(`share-${key}`);
-          if (share) {
-            options(share, shares);
-            if (!unsure) share.hidden = shares.length === 0;
-          }
-          const troop = form.elements.namedItem(`troop-${key}`);
-          if (troop) troop.hidden = unsure || !(special && share?.value === special);
-        }
-      };
-      const redraw = async () => {
-        const now = readPanel(form);
-        const out = describeRoll({ family, variant: now.variant, context: now.context, state: now.state, rules: now.rules, chosen: now.choices, slots: slotArgs });
-        current = out;
-        const holder = root.ownerDocument.createElement("div");
-        holder.innerHTML = await foundry.applications.handlebars.renderTemplate(sectionsTemplate, { choices: out?.choices ?? [], make: out?.make ?? null });
-        const old = form.querySelector("[data-org-sections]");
-        if (old && holder.firstElementChild) old.replaceWith(holder.firstElementChild);
-        syncSlots();
-      };
-      form.addEventListener("change", (event) => {
-        const name = event.target?.name ?? "";
-        if (/^(variant|context|state|rules-|choice-)/.test(name)) redraw();
-        else syncSlots();
-      });
-      for (const die of form.querySelectorAll("[data-org-slot-roll]")) {
-        die.addEventListener("click", async () => {
-          die.disabled = true;
-          const key = die.dataset.orgSlotRoll;
-          const ok = await onSlot?.(key, { ...readPanel(form), picks: { [key]: readSlots(form)[key] } });
-          if (ok) die.closest("[data-slot]")?.remove();
-          else die.disabled = false;
-        });
-      }
-      syncSlots();
-    },
-    ok: { label: loc("roll.press"), callback: (_event, button) => ({ ...readPanel(button.form), picks: readSlots(button.form) }) },
-    rejectClose: false,
-  }).then((v) => v || null);
-}
-
 /**
  * Roll one empty row with everything beneath it; the answer is the provider's. A row whose group
  * was deleted outside the chart is emptied first, since the Roll refuses a row that names a holder.
@@ -704,17 +565,16 @@ async function rollRow(host, key, options) {
 const familyOf = (host, key) => familyOfRows(org.unitsOf(host), key, fromUuid, org.hostGenOf(host));
 
 /**
- * A card's Roll: fills that card and the cards beneath it. A chart that has no variant
- * yet asks first, in the panel Roll at random opens.
+ * A card's Roll: fills that card and the cards beneath it, in one press where the chart recorded
+ * the variant it began with. A chart that has none opens the Group generator on the card.
  */
 async function onRoll(_event, target) {
-  const { host, key } = await targetOf(target);
+  const { host, key, root } = await targetOf(target);
   if (!host || !generator()?.rollOrganisation) return;
   if (isPartRow(org.unitsOf(host), key)) return void refuse({ reason: "part" }, "roll.refused");
-  const { family, defaults } = await familyOf(host, key);
-  const options = defaults.variant ? {} : await askRoll(family, defaults);
-  if (!defaults.variant && !options) return;
-  const run = await rollRow(host, key, options ?? {});
+  const { defaults } = await familyOf(host, key);
+  if (!defaults.variant) return void (await services.get("group-generator")?.open?.({ host, rowKey: key, root }));
+  const run = await rollRow(host, key, {});
   if (run.ok) ui.notifications.info(loc("roll.done", { rows: run.rows?.length ?? 0 }));
   await showFaction(run);
   if (!run.deleted?.includes(host.uuid)) render(this);
@@ -733,95 +593,13 @@ async function showFaction(run) {
   sheet.render(true);
 }
 
-/** The host a loop of Rolls continues on: the faction a Roll wrote onto where it deleted the host the loop began with. */
-async function hostAfter(host, run) {
-  return run.deleted?.includes(host.uuid) && run.host ? (await fromUuid(run.host).catch(() => null)) ?? host : host;
-}
-
-/** Roll at random: every empty card, each with everything beneath it, after the panel's choices. */
-async function onRollAll(_event, target) {
-  const start = await targetOf(target);
-  let host = start.host;
-  const root = start.root;
-  if (!host || !generator()?.rollOrganisation) return;
-  const first = emptyKeys(org.orgChart(host, { isGM: true }))[0] ?? "";
-  const { family, defaults } = await familyOf(host, first);
-  const options = await askRoll(family, defaults);
-  if (!options) return;
-  let filled = 0;
-  for (let guard = 0; guard < 200; guard++) {
-    const view = org.orgChart(host, { isGM: true });
-    const view_ = root ? subtreeView(view, root) : view;
-    const key = emptyKeys(view_).find((k) => !isPartRow(org.unitsOf(host), k) && templateOf(org.unitsOf(host), k, org.hostGenOf(host)).template);
-    if (!key) break;
-    const run = await rollRow(host, key, options);
-    if (!run.ok) break;
-    filled++;
-    await showFaction(run);
-    host = await hostAfter(host, run);
-  }
-  if (filled) ui.notifications.info(loc("roll.doneAll", { n: filled }));
-  if (host.uuid === start.host.uuid) render(this);
-}
-
 /**
- * Write a slot's picks to its row's own record: the share and troop a Roll of that row reads as what
- * its ancestors fixed. Blank clears the key. Same writer as every hand edit, so a filled row refuses.
+ * The Group generator on this chart: the one press that starts or fills a chart. The window is the
+ * generating feature's; a chart with no such feature draws no button.
  */
-async function writeSlot(host, key, pick) {
-  const gen = { shareKind: pick?.shareKind ?? "", troop: pick?.troop ?? "" };
-  const blank = !org.unitsOf(host).find((r) => r.key === key)?.kind;
-  return org.editRow(host, key, { fields: { gen, ...(blank && pick?.kind ? { kind: pick.kind } : {}) } });
-}
-
-/**
- * Design by selection: the same panel as Roll at random with each empty unit row's share and troop as
- * slots, written to the row's record before a Roll reads it. A slot's die rolls that one row; the
- * button rolls every row still blank. Same Roll, no second path.
- */
-async function onDesign(_event, target) {
-  const start = await targetOf(target);
-  let host = start.host;
-  const root = start.root;
-  if (!host || !generator()?.rollOrganisation) return;
-  const view = org.orgChart(host, { isGM: true });
-  const scope = root ? subtreeView(view, root) : view;
-  const rows = org.unitsOf(host);
-  const slotKeys = emptyKeys(scope).filter((k) => !isPartRow(rows, k) && templateOf(rows, k, org.hostGenOf(host)).template && rows.find((r) => r.key === k)?.parentKey);
-  const { family, defaults } = await familyOf(host, emptyKeys(scope)[0] ?? slotKeys[0] ?? "");
-  const slots = slotKeys.map((k) => ({ key: k, label: scope.rows.find((r) => r.key === k)?.label ?? k, kind: rows.find((r) => r.key === k)?.kind ?? "", ...slotPosition(rows, k) }));
-  const onSlot = async (key, options) => {
-    const wrote = await writeSlot(host, key, options.picks[key]);
-    if (!wrote.ok) {
-      refuse(wrote);
-      return false;
-    }
-    const run = await rollRow(host, key, options);
-    return !!run.ok;
-  };
-  const options = await askRoll(family, defaults, { slots, title: loc("design.title"), onSlot });
-  if (!options) return render(this);
-  for (const key of slotKeys) {
-    if (org.unitsOf(host).find((r) => r.key === key)?.holderUuid) continue;
-    if (!options.picks?.[key]) continue;
-    const wrote = await writeSlot(host, key, options.picks[key]);
-    if (!wrote.ok) refuse(wrote);
-  }
-  // A slot the panel did not offer (no one unit named for its level) is left empty, as it was listed.
-  const left = new Set(slotKeys.filter((k) => !options.picks?.[k]));
-  let filled = 0;
-  for (let guard = 0; guard < 200; guard++) {
-    const now = org.orgChart(host, { isGM: true });
-    const key = emptyKeys(root ? subtreeView(now, root) : now).find((k) => !left.has(k) && !isPartRow(org.unitsOf(host), k) && templateOf(org.unitsOf(host), k, org.hostGenOf(host)).template);
-    if (!key) break;
-    const run = await rollRow(host, key, options);
-    if (!run.ok) break;
-    filled++;
-    await showFaction(run);
-    host = await hostAfter(host, run);
-  }
-  if (filled) ui.notifications.info(loc("roll.doneAll", { n: filled }));
-  if (host.uuid === start.host.uuid) render(this);
+async function onGenerate(_event, target) {
+  const { host, root } = await targetOf(target);
+  if (host) await services.get("group-generator")?.open?.({ host, root });
 }
 
 /** Add an empty row under the card pressed, or at the top where the chart has none. */
@@ -1528,8 +1306,7 @@ async function onCollapseAll(_event, target) {
 /** The presses of the chart and locations partials, for a sheet to spread into its `actions`. */
 export const ORG_ACTIONS = Object.freeze({
   orgRoll: onRoll,
-  orgRollAll: onRollAll,
-  orgDesign: onDesign,
+  orgGenerate: onGenerate,
   orgAdd: onAdd,
   orgAddWarband: onAddWarband,
   orgEdit: onEdit,
