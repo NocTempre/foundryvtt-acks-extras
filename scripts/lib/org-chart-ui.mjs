@@ -262,9 +262,10 @@ export async function chartContext(actor, app, { isGM }) {
   let view = org.orgChart(host, { isGM });
   if (rootKey) view = subtreeView(view, rootKey);
   const outAt = {};
+  const placesOfHolder = org.rostersByHolder({ isGM });
   for (const r of view.rows) {
     if (!r.holderUuid) continue;
-    const names = org.rostersHolding(r.holderUuid, { isGM }).map((u) => docOf(u)?.name).filter(Boolean);
+    const names = (placesOfHolder.get(r.holderUuid) ?? []).map((u) => docOf(u)?.name).filter(Boolean);
     if (names.length) outAt[r.holderUuid] = names;
   }
   const monsters = generator();
@@ -482,9 +483,12 @@ export function serviceLocationsContext(employer, nodes, { isGM }) {
 /** The groups standing directly inside this group: what "Groups in this group" lists. */
 export function nestedGroups(group) {
   if (!isGroupActor(group)) return [];
-  return worldGroups()
-    .filter((g) => g.system?.unit?.parentGroupUuid === group.uuid)
-    .map((g) => ({ uuid: g.uuid, name: g.name ?? "", count: bodyCount(g), countTip: loc("nested.countTip", { name: g.name ?? "", cites: citesOf(g) }) }));
+  const groups = worldGroups();
+  const inside = groups.filter((g) => g.system?.unit?.parentGroupUuid === group.uuid);
+  // The world's nodes are read once for every child's count, and not at all where there is no child.
+  const nodes = inside.length ? groupNodes(groups) : null;
+  return inside
+    .map((g) => ({ uuid: g.uuid, name: g.name ?? "", count: bodyCount(g, nodes), countTip: loc("nested.countTip", { name: g.name ?? "", cites: citesOf(g) }) }));
 }
 
 /* -------------------------------------------- */

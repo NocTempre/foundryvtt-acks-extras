@@ -19,7 +19,7 @@ import { GROUP_LANG_PREFIX, LANG_PREFIX, MODULE_ID } from "./constants.mjs";
 import { whisperJudges } from "./group-combat.mjs";
 import { GROUP_ACTOR_TYPE, bodyCount, groupAncestors, groupDescendants, groupNodes, isGroupActor, worldGroups } from "./group-logic.mjs";
 import { setParentGroup } from "./group.mjs";
-import { chartRows, orgHostOf, orgHosts, unitsOf } from "./org-host.mjs";
+import { chartRows, liveUnitsOf, orgHostOf, orgHosts, unitsOf } from "./org-host.mjs";
 import {
   chartToJoin, factionLine, locationsView, nodesOf, orgChartView, planAdd, planJoin, planLeave, planRecall, planRecallFollower, planSendOut, readableChartRows,
   rowAncestors, rowDescendants, twinKeys, withHolder,
@@ -394,6 +394,28 @@ export function rostersHolding(uuid, { isGM = true } = {}) {
 }
 
 /**
+ * `rostersHolding` for every holder at once, one pass over the world's actors: holder
+ * uuid to the uuids of the locations whose roster holds it, each location once and in
+ * the world's order. A view that asks for many holders reads this once and looks each
+ * up; a single ask stays `rostersHolding`, which stops at the first row that names it.
+ * @param {{isGM?: boolean}} [options] as `rostersHolding`
+ * @returns {Map<string, string[]>}
+ */
+export function rostersByHolder({ isGM = true } = {}) {
+  const held = new Map();
+  const actors = game.actors;
+  if (typeof actors?.[Symbol.iterator] !== "function") return held;
+  for (const place of actors) {
+    if (!isLocation(place)) continue;
+    for (const holder of new Set((place.system?.roster ?? []).filter((r) => r.uuid && (isGM || !r.hidden)).map((r) => r.uuid))) {
+      if (!held.has(holder)) held.set(holder, []);
+      held.get(holder).push(place.uuid);
+    }
+  }
+  return held;
+}
+
+/**
  * Send a row's group out to a place. The place's roster is written first, then the
  * group leaves the group it stood inside, and any other roster that held it lets it
  * go. The row's own place in the chart does not change. An empty row's press makes
@@ -698,7 +720,7 @@ export function readHolder(uuid, nodes) {
  */
 export function orgChart(host, { isGM = !!game.user?.isGM } = {}) {
   const nodes = groupNodes();
-  const twins = [...twinKeys(orgHosts().map((h) => ({ uuid: h.uuid, rows: unitsOf(h) })))]
+  const twins = [...twinKeys(orgHosts().map((h) => ({ uuid: h.uuid, rows: liveUnitsOf(h) })))]
     .filter(([, hosts]) => hosts.includes(host?.uuid))
     .map(([key]) => key);
   return orgChartView(unitsOf(host), (uuid) => readHolder(uuid, nodes), twins, { isGM });

@@ -19,6 +19,18 @@ export function unitsOf(host) {
 }
 
 /**
+ * The rows an actor hosts as they stand, uncopied: for a read that only looks (a count,
+ * a key). Nothing is written through them; a caller that keeps or changes a row takes
+ * `unitsOf`.
+ * @param {Actor|null|undefined} host
+ * @returns {object[]}
+ */
+export function liveUnitsOf(host) {
+  const list = host?.system?.units;
+  return Array.isArray(list) ? list : [];
+}
+
+/**
  * The record a Roll whose top unit is the host left on it (`ORG_GEN_FLAG`): the template, variant, rules,
  * trait, tier and leader role a top unit's row would have carried. A plain copy, or null where the host
  * holds none.
@@ -33,7 +45,7 @@ export function hostGenOf(host) {
 /** Every world actor holding at least one chart row, a faction or a group alike. */
 export function orgHosts() {
   const actors = globalThis.game?.actors;
-  return typeof actors?.[Symbol.iterator] === "function" ? [...actors].filter((a) => unitsOf(a).length > 0) : [];
+  return typeof actors?.[Symbol.iterator] === "function" ? [...actors].filter((a) => liveUnitsOf(a).length > 0) : [];
 }
 
 /**
