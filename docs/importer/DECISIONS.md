@@ -3610,8 +3610,8 @@ Qualifies "The Books window is a tab of the import manager" (2026-11-04, 25 days
 Supersedes in part 2026-10-28 "An item a book introduces is worn where its page says": its *Rejected:
 Reading the grants into effects now*; the rest of that entry stands, as does 2026-10-29 "A player character's
 natural attack is a power's row". **New evidence.** The four pieces that rejection named missing exist now:
-the wear gate on a transferred effect, the natural and thrown attack domains, the wearer's extraordinary mark
-and a power's natural attack (equipment DECISIONS 2026-11-29).
+the wear gate on a transferred effect (lib DECISIONS 2026-11-29), the natural and thrown attack domains, the
+wearer's extraordinary mark and a power's natural attack (equipment DECISIONS 2026-11-29).
 
 **Ruled.**
 - **A grant is read only where its row authors it.** A `kind.adventureItem` register row may ship `effects`
@@ -3625,8 +3625,8 @@ and a power's natural attack (equipment DECISIONS 2026-11-29).
   flagged `cookbook: {id}`; a row's condition is the effect's, which is what makes it an election (equipment
   DECISIONS 2026-11-29). The rows become changes through `grantChanges` and are stored nowhere else: a copy
   in `extras.effects` would be read with no test of the item being worn (`abilityModifiers`).
-- **Bound** (by register ordinal): items 1 to 3 and 4 natural-attack bonuses and mark, item 1 for a single
-  attack a turn; items 5 and 6 the thrown pair and mark; item 8 AC and saves. **Prose only:** items 7, 9
+- **Bound** (by register ordinal): items 1 to 3 and 4 natural-attack bonuses and mark, item 1 a conditional
+  one, elected for the attack; items 5 and 6 the thrown pair and mark; item 8 AC and saves. **Prose only:** items 7, 9
   and 10, item 4's surge and item 6's concealment.
 - **What stays prose**, since a partial automation reads as complete and `materializeEffects` is
   all-or-nothing: a daily-limited surge and a daily spell (activation, frequency and charges are magic
