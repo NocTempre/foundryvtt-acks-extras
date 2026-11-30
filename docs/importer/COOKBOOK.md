@@ -123,7 +123,10 @@ a chef can hand-author one wherever automatic attribution fails.
 **Patterns** (fixed library, part of the frozen set): `raw` (joined, trimmed),
 `int` (first integer), `throw` (the first `n+` target, as an integer — `int`
 on a line that opens with a die expression returns the die count), `countWord`
-(a count said in words, "once"/"twice"/"three times", as an integer), `dice`
+(a count said in words, "once"/"twice"/"three times", as an integer), `perUnit`
+(additive, 2026-11-29: an interval said as a unit with no count before it, one
+turn, as 1, else 0; the compiler picks it for a zone's `everyAt` box that holds
+one), `dice`
 (first `NdM±k`), `refList` (split on `,`,
 tokens trimmed), `spoilList` (component regex → `{name, weight6, cost,
 effects[]}`), `statValue` (short run up to the next label), `statline`

@@ -23,7 +23,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { openBook, pageItems as extractPageItems, listHeadings, detectColumns, colOf, glyphColorRuns, pageArtPlacements } from "../../scripts/importer/extract.mjs";
-import { runsIn, joinRuns, attackModel } from "../../scripts/importer/executor.mjs";
+import { runsIn, joinRuns, attackModel, readPerUnit } from "../../scripts/importer/executor.mjs";
 import { rowsByY, slugLabel } from "../../scripts/importer/table-extract.mjs";
 import { REGISTRY, citeFor, fingerprintWarning } from "../../scripts/importer/books.mjs";
 import { BOOK_CODE } from "../../scripts/importer/books/index.mjs";
@@ -4497,9 +4497,11 @@ async function compileScene(doc, entry, compiled) {
  * kind.sceneZone — one book's encounter rule laid over a scene recipe, which
  * may be another book's. The outline, the scene and table ids and the cadence
  * pass through, less the authoring note; each box over a printed figure
- * becomes a value instruction (`ZONE_FIGURES` says which field and pattern),
- * proved to hold a run on this printing. The table must be a list this book
- * compiled; the scene is resolved across cookbooks by the coherence test.
+ * becomes a value instruction (`ZONE_FIGURES` says which field and pattern,
+ * except that an `everyAt` box holding an uncounted per-unit phrase reads by
+ * `perUnit`), proved to hold a run on this printing. The table must be a
+ * list this book compiled; the scene is resolved across cookbooks by the
+ * coherence test.
  *
  * Runs beside `compileScene`, over what the rest of the book compiled to.
  */
@@ -4512,8 +4514,12 @@ async function compileSceneZone(doc, entry, compiled) {
     if (!zone[at]) continue;
     const { page, x0, x1, y0, y1 } = zone[at];
     const box = { x0, x1, y0, y1 };
-    if (!runsIn(await pageItems(doc, page), { box }).length) throw new Error(`${at} box on p.${page} holds no run`);
-    fields[field] = { op: "value", page, box, pattern };
+    const runs = runsIn(await pageItems(doc, page), { box });
+    if (!runs.length) throw new Error(`${at} box on p.${page} holds no run`);
+    // An interval box that holds a unit with no count before it is read by
+    // `perUnit`; every other box keeps the figure's own pattern.
+    const reads = at === "everyAt" && readPerUnit(joinRuns(runs)) ? "perUnit" : pattern;
+    fields[field] = { op: "value", page, box, pattern: reads };
   }
   return {
     kind: entry.kind, name: entry.name, cite: citeFor(entry.book, entry.pages[0]), pages: entry.pages,

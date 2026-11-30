@@ -1615,6 +1615,19 @@ export function readCountWord(text, registers, misses) {
   return 0;
 }
 
+/**
+ * `perUnit` pattern: an interval printed as a per-unit phrase with no count
+ * before the unit (a quantifier of each, every or per, then the unit), which
+ * says one of that unit; the unit is the turn, the one `every` counts in.
+ * Reads 1 when the box holds such a phrase and 0 (inherit) when it does not.
+ * A counted phrase has a count between the quantifier and the unit and is
+ * `countWord`'s. The phrase is found wherever it stands in the box, so a box
+ * that also holds a digit or a count word elsewhere reads the same.
+ */
+export function readPerUnit(text) {
+  return /\b(?:each|every|per)\s+turn\b/i.test(String(text ?? "")) ? 1 : 0;
+}
+
 /** Fixed pattern library (frozen with the schema). */
 function applyPattern(raw, instr, registers, misses) {
   let text = clean(raw);
@@ -1642,6 +1655,8 @@ function applyPattern(raw, instr, registers, misses) {
       return DICE_RE.exec(text)?.[0] ?? null;
     case "countWord":
       return readCountWord(text, registers, misses);
+    case "perUnit":
+      return readPerUnit(text);
     case "throw": {
       // A throw target is the first "<n>+". A die's faces ("<n>d<m>+<k>") and a
       // modifier are not targets: the number may not follow a digit or a "d",

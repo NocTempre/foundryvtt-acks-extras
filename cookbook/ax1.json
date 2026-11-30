@@ -40618,6 +40618,17 @@
               "y1": 327
             },
             "pattern": "rollTarget"
+          },
+          "every": {
+            "op": "value",
+            "page": 37,
+            "box": {
+              "x0": 318,
+              "x1": 580,
+              "y0": 316,
+              "y1": 327
+            },
+            "pattern": "perUnit"
           }
         }
       }
@@ -41727,6 +41738,17 @@
               "y1": 327
             },
             "pattern": "rollTarget"
+          },
+          "every": {
+            "op": "value",
+            "page": 43,
+            "box": {
+              "x0": 36,
+              "x1": 310,
+              "y0": 316,
+              "y1": 327
+            },
+            "pattern": "perUnit"
           }
         }
       }
@@ -41770,6 +41792,17 @@
               "y1": 759
             },
             "pattern": "rollTarget"
+          },
+          "every": {
+            "op": "value",
+            "page": 45,
+            "box": {
+              "x0": 36,
+              "x1": 310,
+              "y0": 748,
+              "y1": 759
+            },
+            "pattern": "perUnit"
           }
         }
       }

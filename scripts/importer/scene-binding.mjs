@@ -829,6 +829,8 @@ export function placeTokenAt(at, frame, { size = PLACE_TOKEN_SIZE, gridPixels = 
  * The boxes a zone row may lay over its printed figures, and the field and
  * pattern each compiles to. The target has two: `targetAt` over a throw
  * printed "<n>+", `chanceAt` over one printed in words; a row gives one.
+ * `everyAt` reads by `countWord`, or by `perUnit` where its box holds a unit
+ * with no count before it (the compiler chooses).
  */
 export const ZONE_FIGURES = Object.freeze([
   Object.freeze({ at: "targetAt", field: "target", pattern: "throw" }),
