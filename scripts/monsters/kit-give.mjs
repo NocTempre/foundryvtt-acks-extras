@@ -18,6 +18,10 @@
  * changes) and carries the stat changes, and no stack is split. A stack with bodies on the map takes no kit until recalled, and a stack whose
  * creature this seat may not write (`baseHeld`) is held and written nowhere.
  *
+ * A human troop kit (it names its stored row, `kit.row`) is given with its armour and one weapon equipped
+ * (`equipGoods`), records the row on the stack's kit, and sets `gen.mount` where it names a creature the library
+ * holds; take-off restores the stack's earlier mount.
+ *
  * A group's officer wears a kit of its own, things only: its items are created on the officer's actor and
  * recorded there (`OFFICER_FLAG`), and no stat changes. It is dressed as the officer is (`officerFacts`),
  * not as a stack is.
@@ -26,10 +30,10 @@ import { MODULE_ID } from "./constants.mjs";
 import { applyStackPrototype, materializeMember, patchMember, resolveBaseActor } from "../lib/group.mjs";
 import { goodsOfBundle } from "../lib/bundles.mjs";
 import { bundleRows } from "../lib/bundles-logic.mjs";
-import { libraryDocsWhere } from "../lib/library.mjs";
+import { byCookbookIdAsync, libraryDocsWhere } from "../lib/library.mjs";
 import { orgHostOf } from "../lib/org.mjs";
 import { docOf, unset } from "../lib/util.mjs";
-import { GIVEN_FLAG, KIT_BASE_FLAG, OFFICER_FLAG, factsOf, heldKit, heldOfficerKit, hideStackKit, isKitRow, kindCounts, kitGroups, kitOf, officerCandidates, officerFactsOf, pickAt, reach, stackLabel, statPlan, suitReading } from "./kit-logic.mjs";
+import { GIVEN_FLAG, KIT_BASE_FLAG, OFFICER_FLAG, equipGoods, factsOf, heldKit, heldOfficerKit, hideStackKit, isKitRow, kindCounts, kitGroups, kitOf, officerCandidates, officerFactsOf, pickAt, reach, stackLabel, statPlan, suitReading } from "./kit-logic.mjs";
 
 /** Every kit the world and the library hold: bundles with the kit flag, one per cookbook id, the world's copy first. */
 export async function kitBundles() {
@@ -45,7 +49,7 @@ export async function kitBundles() {
 const generatedOf = (stack) => stack?.template?.snapshot?.flags?.[MODULE_ID]?.generated ?? null;
 
 /** What a stack's creature is, as the kits' suits list it. */
-export const stackFacts = (stack) => factsOf(generatedOf(stack));
+export const stackFacts = (stack) => factsOf(generatedOf(stack), stack?.service);
 
 /**
  * The armour class and melee damage modifier a creature stands at as its own, for a leader's kit to be
@@ -79,6 +83,16 @@ async function stampedGoods(bundle, scope) {
   const { goods, missing } = await goodsOfBundle(bundle);
   const stamp = { ref: bundle.uuid, scope };
   return { missing, goods: goods.map((g) => ({ ...g, flags: { ...(g.flags ?? {}), [MODULE_ID]: { ...(g.flags?.[MODULE_ID] ?? {}), [GIVEN_FLAG]: stamp } } })) };
+}
+
+/**
+ * The mount a kit names by creature register id, as a stack records it (`gen.mount`): the library's creature
+ * of that id, one to each body, or null where the kit names none or the library holds none.
+ */
+async function mountOf(id) {
+  if (!id) return null;
+  const creature = await byCookbookIdAsync("Actor", id).catch(() => null);
+  return creature?.uuid ? { uuid: creature.uuid, label: creature.name ?? "", perBody: 1 } : null;
 }
 
 /** What a stack's own base is marked with: the group and the key the stack stands under now. */
@@ -223,6 +237,7 @@ async function takeOffIn(ctx, stackKey) {
     await base.update(update);
     Object.assign(ctx.extra, applyStackPrototype(ctx.stacks, stackKey, base));
   }
+  if (given.mount) stack.gen = { ...(stack.gen ?? {}), mount: given.priorMount ?? {} };
   stack.kit = {};
   for (const m of stack.roster ?? []) hideStackKit(m, []);
   ctx.touched.add(stackKey);
@@ -254,7 +269,9 @@ async function giveIn(ctx, stackKey, bundle, { by = "hand" } = {}) {
   const base = await privateBase(ctx, stack);
   if (!base) return refused("noBase");
   const facts = stackFacts(stack);
-  const { goods, missing } = await stampedGoods(bundle, "stack");
+  const { goods: given, missing } = await stampedGoods(bundle, "stack");
+  // A human troop kit (it names its row) is put on and taken in hand; core reads a character's armour class from what is equipped.
+  const goods = kit.row ? equipGoods(given) : given;
   const created = goods.length ? await base.createEmbeddedDocuments("Item", goods) : [];
 
   const plan = statPlan(kit.stat, {
@@ -278,7 +295,11 @@ async function giveIn(ctx, stackKey, bundle, { by = "hand" } = {}) {
   Object.assign(ctx.extra, applyStackPrototype(ctx.stacks, stackKey, base));
   const off = !suitReading(kit.suits, facts).suits;
   const itemIds = created.map((i) => i.id);
-  stack.kit = { ref: bundle.uuid, name: bundle.name, by, off, cite: kit.cite ?? "", base: base.uuid, itemIds, paths, prior };
+  // The creature a troop row names as its mount is the stack's mount where the library holds it; a stack's earlier mount is put back on take-off.
+  const mount = await mountOf(kit.mount);
+  const priorMount = stack.gen?.mount ?? {};
+  if (mount) stack.gen = { ...(stack.gen ?? {}), mount };
+  stack.kit = { ref: bundle.uuid, name: bundle.name, by, off, cite: kit.cite ?? "", base: base.uuid, itemIds, paths, prior, ...(kit.row ? { row: kit.row } : {}), ...(mount ? { mount: true, priorMount } : {}) };
   // A body with a kit of its own hides the stack kit's items, the new ones included.
   for (const m of stack.roster ?? []) hideStackKit(m, itemIds);
   ctx.touched.add(stackKey);

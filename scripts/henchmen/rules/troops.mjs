@@ -107,6 +107,36 @@ export function troopRow({ type, veteran = false, loadout = "A" } = {}) {
 }
 
 /**
+ * Every stored row of the regular or the veteran grid as `troopRow` reads it, in
+ * table order, the crewed rows included; empty where the table is not imported.
+ * @param {{veteran?: boolean}} [opts]
+ * @returns {NonNullable<ReturnType<typeof troopRow>>[]}
+ */
+export function troopRows({ veteran = false } = {}) {
+  return rowsOf(veteran ? "humanTroopsVeteran" : "humanTroops")
+    .map((r) => troopRow({ type: r.type, veteran, loadout: r.loadout ?? null }))
+    .filter(Boolean);
+}
+
+/** The cookbook id of the kit bundle minted for one stored troop row (`row.key`), so the import that mints it and the hire that gives it meet on the row. */
+export const troopKitRef = (rowKey) => `def.kit.human.${rowKey}`;
+
+/** The variant key a hired human troop's kit suits (`suits.variants`), and the variant a stack with no generation stamp reads as when it records a troop type. */
+export const HUMAN_VARIANT = "human";
+
+/**
+ * The troop key a kit suits and a hired stack reads as (`suits.troops`, the stack's service facts): the
+ * troop type, with a veteran's under a prefix of its own so a regular stack is never offered a veteran's gear.
+ */
+export const troopKitKey = ({ type, veteran = false }) => (veteran ? `veteran.${type}` : String(type ?? ""));
+
+/** The class a save cell's letter names; the Human Troops grids print one letter, and a letter not named here has no class. */
+const SAVE_CLASS = Object.freeze({ F: "fighter" });
+
+/** The class name a body of this row stands as, from its save cell, or null where the cell is blank or opens with a letter this table does not name. */
+export const troopClassName = (row) => SAVE_CLASS[row?.saveClass] ?? null;
+
+/**
  * The share of hired human mercenaries who may be veterans (RR 430), as a
  * fraction of one, or null where it is not imported or is not a share of the whole.
  */

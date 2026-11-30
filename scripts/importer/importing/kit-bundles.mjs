@@ -48,24 +48,30 @@ function sameBundle(held, data) {
  * edit) except that a word it was waiting on is linked once its item exists;
  * under a repair (`rewrite`) it is written to what the import makes.
  * @param {object[]} specs `kitPresets`' return
- * @param {{rewrite?: boolean}} [opts] whether a repair is writing the template
+ * @param {{rewrite?: boolean, resolve?: (words: object[]) => Promise<{rows: object[], unresolved: string[]}>}} [opts]
+ *   whether a repair is writing the template; `resolve` answers a spec's words by some other reading than
+ *   the library's names (`resolveKitWords`), a words list as `resolveKitWords` returns it
  * @returns {Promise<{created: string[], updated: string[], unresolved: string[]}>} bundle names, and
  *   `"<bundle>: <word>"` for each word no library item answered
  */
-export async function mintKitBundles(specs, { rewrite = false } = {}) {
+export async function mintKitBundles(specs, { rewrite = false, resolve = null } = {}) {
   const report = { created: [], updated: [], unresolved: [] };
   if (!specs?.length || !game.user?.isGM) return report;
-  let find;
-  try {
-    find = physicalNamed(await libraryNameIndex());
-  } catch (err) {
-    console.warn(`${MODULE_ID} | kits not minted: the library could not be read.`, err);
-    return report;
+  let resolveWords = resolve;
+  if (!resolveWords) {
+    let find;
+    try {
+      find = physicalNamed(await libraryNameIndex());
+    } catch (err) {
+      console.warn(`${MODULE_ID} | kits not minted: the library could not be read.`, err);
+      return report;
+    }
+    resolveWords = async (words) => resolveKitWords(words, find);
   }
   const folders = new Map();
   for (const spec of specs) {
     try {
-      const { rows, unresolved } = resolveKitWords(spec.words, find);
+      const { rows, unresolved } = await resolveWords(spec.words);
       const name = spec.name || game.i18n.format(`${LANG_PREFIX}.kits.name`, { variant: spec.variant, kit: spec.label });
       const data = kitBundleData(spec, rows, { name, img: DEFAULT_IMG.ITEM, escape: escapeText, unresolved });
       const held = await importedItem(spec.id);
@@ -87,7 +93,7 @@ export async function mintKitBundles(specs, { rewrite = false } = {}) {
         const waiting = new Set(held.flags?.[MODULE_ID]?.kit?.unresolved ?? []);
         if (!waiting.size) continue;
         const list = (held.system?.itemList ?? []).map((r) => foundry.utils.deepClone(r));
-        const looked = resolveKitWords(spec.words.filter((w) => waiting.has(w.word)), find);
+        const looked = await resolveWords(spec.words.filter((w) => waiting.has(w.word)));
         for (const word of looked.unresolved) report.unresolved.push(`${name}: ${word}`);
         const have = new Set(list.map((r) => r.uuid));
         const added = looked.rows.filter((r) => !have.has(r.uuid));

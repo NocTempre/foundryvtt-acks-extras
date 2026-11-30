@@ -23,6 +23,8 @@ import { commandRungs, hiredMorale, wageTroopType } from "../rules/wages.mjs";
 import { leadsUnit } from "../rules/troop-capability.mjs";
 import { troopCapability } from "./troop-capability.mjs";
 import { hiredClassName } from "../rules/candidates.mjs";
+import { troopClassName, troopKitRef, troopRow } from "../rules/troops.mjs";
+import { byCookbookIdAsync } from "../../lib/library.mjs";
 import { now } from "../time.mjs";
 
 /** Mark `count` heads of a market row hired; the rest of the row stays on the market (`takeFromRow`). The write runs on the client that holds the market's chain, and a refusal there stops the hire. */
@@ -68,21 +70,37 @@ function getCandidate(location, id) {
   return (location.system.candidates ?? []).find((c) => c.id === id) ?? null;
 }
 
-/** A bare stat-block prototype actor for a troop type, snapshotted by the group on addStack. Created through the base `Actor.create`, never `Actor.implementation.create`: the system's create override flags a new character `isNew` and seeds it the equipment pack's coin rows, and a stack's snapshot copies both into every body it stands for. */
-async function createTroopPrototype(candidate, employer) {
+/** A bare stat-block prototype actor for a troop type (`row`, its loadout A row, gives the level and class from its save cell), snapshotted by the group on addStack. Created through the base `Actor.create`, never `Actor.implementation.create`: the system's create override flags a new character `isNew` and seeds it the equipment pack's coin rows, and a stack's snapshot copies both into every body it stands for. */
+async function createTroopPrototype(candidate, employer, row) {
   const data = {
     name: candidate.troopType || candidate.occupation || candidate.name || game.i18n.localize("ACKS-HENCHMEN.candidate.unnamed"),
     type: "character",
     ownership: employerOwnership(employer),
     prototypeToken: { actorLink: false },
     system: {
-      details: { level: candidate.level ?? 0, class: hiredClassName(candidate) },
+      details: { level: row?.level ?? candidate.level ?? 0, class: troopClassName(row) ?? hiredClassName(candidate) },
       hp: { hd: troopHd(candidate) },
     },
   };
   const scores = scoresFromAttributes(candidate.attributes);
   if (scores) data.system.scores = scores;
   return Actor.create(data);
+}
+
+/**
+ * Give a hired stack its row's loadout A (the bundle the rules-tables import minted for that stored row) as a
+ * drawn kit. With no bundle, no import or an item missing the stack stays as bare as it was: nothing is thrown
+ * and no stand-in is made.
+ */
+async function dressStack(group, stackKey, row) {
+  if (!row?.key) return;
+  try {
+    const bundle = await byCookbookIdAsync("Item", troopKitRef(row.key));
+    // Read when a hire needs it: the kit writer stands on lib's group documents, which a hire without a kit never loads.
+    if (bundle) await (await import("../../monsters/kit-give.mjs")).giveToStack(group, stackKey, bundle, { by: "roll" });
+  } catch (err) {
+    console.warn(`${MODULE_ID} | a hired stack's kit was not given`, err);
+  }
 }
 
 /** Is this group one of the employer's mercenary companies (a hired group of another category, a beastman band the employer pays, is not one)? */
@@ -294,7 +312,11 @@ async function hireAsGroupHere(location, employer, picks, requesterId = null) {
     // Never more heads than the row holds, whoever sent the count.
     const held = Math.max(1, Math.floor(Number(candidate.quantity ?? 1)) || 1);
     const count = Math.max(1, Math.min(Math.floor(Number(pick.quantity ?? held)) || 1, held));
-    const proto = await createTroopPrototype(candidate, employer);
+    // The service type keys the wage and troop rows: the combined composite/longbow entry
+    // resolves to the settlement's variant, which the display label does not.
+    const serviceType = candidate.troopType ? wageTroopType(candidate.troopType, location.system?.market?.compositeVariant) : null;
+    const row = serviceType ? troopRow({ type: serviceType }) : null;
+    const proto = await createTroopPrototype(candidate, employer, row);
     if (!proto) continue;
     const key = await groups.addStack(group, proto, { count });
     if (key) {
@@ -308,14 +330,12 @@ async function hireAsGroupHere(location, employer, picks, requesterId = null) {
       await groups.patchStack(group, key, (s) => {
         if (candidate.troopType) {
           s.template.label = candidate.troopType;
-          // The service type keys the wage and troop rows: the combined
-          // composite/longbow entry resolves to the settlement's variant,
-          // which the display label does not.
-          s.service = { ...s.service, type: wageTroopType(candidate.troopType, location.system?.market?.compositeVariant) };
+          s.service = { ...s.service, type: serviceType };
         }
         s.mounted = mounted;
         s.baseMorale = baseMorale;
       });
+      await dressStack(group, key, row);
     }
     await takeCandidateHeads(location, pick.candidateId, count);
   }

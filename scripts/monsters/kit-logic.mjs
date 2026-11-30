@@ -12,6 +12,7 @@ import { STANDARD_ROLE } from "../importer/leader-roles.mjs";
 import { KIT_RANKS, kitArmourClass, kitDamage } from "./kits.mjs";
 import { NO_TROOP } from "./organisation.mjs";
 import { groupTree } from "../lib/group-logic.mjs";
+import { HUMAN_VARIANT, troopKitKey } from "../henchmen/rules/troops.mjs";
 
 /** The flag key a bundle carries its kit data under. */
 export const KIT_FLAG = "kit";
@@ -87,11 +88,17 @@ export function kitOf(item) {
  * What a stack's creature is, as the kit's suits list it: the variant, the rank,
  * and the special-troop key of the organisation's troop axis (`troop`), as its
  * generation chose them (`flags.acks-extras.generated.choices`). A creature
- * nothing generated gives blanks, which no list names.
+ * nothing generated gives blanks, which no list names, except that a stack with no
+ * generated variant that records the troop type it was hired as (`service.type`, with
+ * `service.veteran` where it is one) reads as the human variant and that troop's key
+ * (`troopKitKey`); the generation stamp is never written for it.
+ * @param {object|null} generated
+ * @param {{type?: string, veteran?: boolean}|null} [service] what a stack records of its hire
  */
-export function factsOf(generated) {
+export function factsOf(generated, service = null) {
   const choices = generated?.choices ?? {};
-  return { variant: fold(choices.variant), role: fold(choices.role) || STANDARD_ROLE, troop: fold(choices.troop) || NO_TROOP };
+  const hired = !choices.variant && service?.type ? { variant: HUMAN_VARIANT, troop: troopKitKey({ type: service.type, veteran: service.veteran === true }) } : null;
+  return { variant: fold(choices.variant) || fold(hired?.variant), role: fold(choices.role) || STANDARD_ROLE, troop: fold(choices.troop) || fold(hired?.troop) || NO_TROOP };
 }
 
 /**
@@ -197,6 +204,21 @@ export function skipReason(stack) {
   if (!(stack?.template?.uuid || stack?.template?.snapshot?.type)) return "label";
   if ((stack?.roster ?? []).some((m) => m.state === "deployed")) return "out";
   return null;
+}
+
+/**
+ * A human troop kit's goods with what the body puts on and takes in hand equipped, read from each item's own
+ * data: every piece of armour and every shield, and one weapon, the first melee weapon that is not thrown, else
+ * the first missile one. A stack of more than one is never equipped (an equipped stack is divided by the
+ * equipment feature, and what it splits off is no part of the kit's record).
+ * @param {object[]} goods plain item data as `stampedGoods` makes it
+ * @returns {object[]}
+ */
+export function equipGoods(goods) {
+  const single = (g) => Number(g.system?.quantity ?? 1) === 1;
+  const arm = (g) => g.type === "weapon" && single(g) && !g.system?.special?.thrown;
+  const wield = goods.find((g) => arm(g) && g.system?.melee === true) ?? goods.find((g) => arm(g) && g.system?.missile === true);
+  return goods.map((g) => (single(g) && (g.type === "armor" || g === wield) ? { ...g, system: { ...g.system, equipped: true } } : g));
 }
 
 /** The candidate a die of `1..n` picks. */

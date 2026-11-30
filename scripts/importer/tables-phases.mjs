@@ -44,8 +44,12 @@ import { applyWeaponListsImport, WEAPON_PROSE_DOC_ID } from "./weapon-binding.mj
 import { applyAbilityVocabImport, ABILITY_VOCAB_DOC_ID } from "./ability-vocab-binding.mjs";
 import { applyFollowersImport, FOLLOWERS_DOC_ID } from "./followers-binding.mjs";
 import { applyHarvestImport, HARVEST_DOC_ID } from "./harvest-binding.mjs";
-import { syncHeldRaceTongues, keysByBook } from "./importing.mjs";
+import { syncHeldRaceTongues, keysByBook } from "./cookbook.mjs";
+import { mintHumanKits } from "./cookbook/human-kit-bundles.mjs";
 import { getDoc } from "../lib/tables.mjs";
+
+/** The id of the document the Human Troops rows and the common gear are read into. */
+const WAGES_DOC_ID = "wages";
 
 /**
  * The single-document bindings, each with the assembler that turns its raw
@@ -133,9 +137,9 @@ export async function assembleReadTables(docIds) {
 /**
  * Write the world documents the tables in `docIds` build: the races and class
  * builds, the armour-limit rows on skills, the language items, and the race
- * tongues the new races take from the classes the world holds. Reads the store
- * only. A call whose ids name none of the builder or language documents
- * writes nothing.
+ * tongues the new races take from the classes the world holds, and the kit
+ * bundles of the hired human troops' stored gear. Reads the store only. A call
+ * whose ids name none of these documents writes nothing.
  *
  * @param {string[]} docIds the ids of the documents a read produced
  * @param {{repair?: object|null}} [opts] `repair`, a tally (`repairTally`), counts the
@@ -187,6 +191,21 @@ export async function applyReadTables(docIds, { repair = null } = {}) {
     } catch (err) {
       console.error(`${MODULE_ID} | language binding failed`, err);
       ui.notifications.warn(`${MODULE_ID} | languages: ${err.message}`);
+    }
+  }
+  // The troops' gear is stored with the wages; the bundles link items that the equipment step has already made.
+  if (named.has(WAGES_DOC_ID)) {
+    try {
+      const made = await mintHumanKits({ rewrite: !!repair });
+      const rows = Object.keys(made.unmatched);
+      if (rows.length) {
+        const clauses = rows.reduce((n, key) => n + made.unmatched[key], 0);
+        ui.notifications.warn(`${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.tables.humanKitsUnmatched`, { clauses, rows: rows.length, keys: rows.join(", ") })}`);
+      }
+      console.log(`${MODULE_ID} | human troop kits`, made);
+    } catch (err) {
+      console.error(`${MODULE_ID} | human troop kits failed`, err);
+      ui.notifications.warn(`${MODULE_ID} | troop kits: ${err.message}`);
     }
   }
   // A race Item this apply wrote takes its tongues from the classes already
