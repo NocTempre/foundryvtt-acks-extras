@@ -648,13 +648,14 @@ What each book still owes, in the order it is worth doing:
   DECISIONS entry says first why a plate is not a second scene of the same
   raster, and the scene draws only the anchored image.
   AX6's plan (p. 56) has walls on its rock and rooms and on the partitions
-  between rooms (`partitions` on a `grid` trace), with 59 corrections, 2% of
-  its 2880 cells, for the stairs and secret-door glyphs its corridors read as
-  plain doors and for stray doors in the ragged margin. What it leaves: the
-  rift is walled only where its dark rock meets floor, so its upper run
-  stands open, and the margin's ragged edge still throws a few wall stubs. The
-  corrections were read off the importer's render in a Node reproduction and
-  are not yet checked in a live import.
+  between rooms (`partitions` on a `grid` trace), with 144 corrections, 5% of
+  its 2880 cells (the budget), for the stairs and secret-door glyphs its
+  corridors read as plain doors, the door boxes its niches and double doors
+  draw on a partition, the thick lines the trace misses and the stubs that
+  stair hatching, pillars and rubble throw. The rift reads as rock end to
+  end and is walled on both sides; a floor cell the margin's ragged edge
+  flips may still throw a stub. The corrections were read off the importer's
+  render in a Node reproduction and are not yet checked in a live import.
 - **Terrain from the render:** painting the region's terrain from the page's
   picture, which a density, orientation and component classifier could not
   do at the page's resolution; the Judge paints it for now.
