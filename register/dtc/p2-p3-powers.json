@@ -1,0 +1,93 @@
+[
+  {
+    "id": "def.power.cynicism",
+    "icon": "icons/magic/control/fear-fright-mask-yellow.webp",
+    "kind": "kind.power",
+    "book": "dtc",
+    "name": "Cynicism",
+    "anchor": { "runin": "Cynicism:" },
+    "pages": [2],
+    "meta": { "category": "classPower" }
+  },
+  {
+    "id": "def.power.masterBargainer",
+    "icon": "icons/skills/trades/gaming-gambling-dice-gray.webp",
+    "kind": "kind.power",
+    "book": "dtc",
+    "name": "Master Bargainer",
+    "anchor": { "runin": "Master Bargainer:" },
+    "pages": [2],
+    "meta": { "category": "classPower" }
+  },
+  {
+    "id": "def.power.muleDriver",
+    "icon": "icons/environment/settlement/mine-cart-rocks-red.webp",
+    "kind": "kind.power",
+    "book": "dtc",
+    "name": "Mule Driver",
+    "anchor": { "runin": "Mule Driver:" },
+    "pages": [2],
+    "meta": { "category": "classPower" }
+  },
+  {
+    "id": "def.power.professionalism",
+    "icon": "icons/skills/trades/construction-carpentry-hammer-gray.webp",
+    "kind": "kind.power",
+    "book": "dtc",
+    "name": "Professionalism",
+    "anchor": { "runin": "Professionalism:" },
+    "pages": [2],
+    "meta": { "category": "classPower" }
+  },
+  {
+    "id": "def.power.wideExpertise",
+    "icon": "icons/skills/trades/construction-mason-stonecutter-sculpture.webp",
+    "kind": "kind.power",
+    "book": "dtc",
+    "name": "Wide Expertise",
+    "anchor": { "runin": "Wide Expertise:" },
+    "pages": [2],
+    "meta": { "category": "classPower" }
+  },
+  {
+    "id": "def.power.steadyVaultTradeRoute",
+    "icon": "icons/environment/wilderness/cave-entrance-dwarven-hill.webp",
+    "kind": "kind.power",
+    "book": "dtc",
+    "name": "Steady Vault Trade Route",
+    "anchor": { "runin": "Steady Vault Trade Route (" },
+    "pages": [2],
+    "meta": { "category": "classPower" }
+  },
+  {
+    "id": "def.power.subtleCommunication",
+    "icon": "icons/magic/sonic/explosion-impact-shock-wave.webp",
+    "kind": "kind.power",
+    "book": "dtc",
+    "name": "Subtle Communication",
+    "anchor": { "runin": "Subtle Communication (" },
+    "pages": [2],
+    "meta": { "category": "classPower" }
+  },
+  {
+    "id": "def.power.accessToMasterworks",
+    "icon": "icons/skills/trades/smithing-anvil-silver-red.webp",
+    "kind": "kind.power",
+    "book": "dtc",
+    "name": "Access to Masterworks",
+    "anchor": { "runin": "Access to Masterworks (" },
+    "pages": [3],
+    "assists": { "descStopY": 175 },
+    "meta": { "category": "classPower" }
+  },
+  {
+    "id": "def.power.lifeline",
+    "icon": "icons/environment/settlement/city-gate.webp",
+    "kind": "kind.power",
+    "book": "dtc",
+    "name": "Lifeline",
+    "anchor": { "runin": "Lifeline (" },
+    "pages": [3],
+    "meta": { "category": "classPower" }
+  }
+]

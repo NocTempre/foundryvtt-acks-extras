@@ -286,6 +286,25 @@ export async function pageItems(doc, pageNo) {
   };
 }
 
+/**
+ * One run, or two where it opens with a figure (digits and thousands commas),
+ * one space and then more text: the figure and the rest, each placed by its
+ * share of the run's width. A run that is only a figure, or opens with a word,
+ * is returned whole.
+ */
+function splitFigureRun(it) {
+  const s = it.str;
+  let n = 0;
+  while (n < s.length && ((s[n] >= "0" && s[n] <= "9") || (s[n] === "," && n > 0))) n++;
+  if (n === 0 || s[n] !== " " || !s.slice(n + 1).trim()) return [it];
+  const rest = s.slice(n + 1);
+  const share = (s.length - rest.length) / s.length;
+  return [
+    { ...it, str: s.slice(0, n), w: (it.w ?? 0) * (n / s.length) },
+    { ...it, str: rest, x: it.x + (it.w ?? 0) * share, w: (it.w ?? 0) * (rest.length / s.length), sp: true },
+  ];
+}
+
 /** The standard ligatures a text layer sets as a run of their own. */
 const LIGATURES = new Set(["fi", "fl", "ff", "ffi", "ffl"]);
 
@@ -297,9 +316,14 @@ const LIGATURES = new Set(["fi", "fl", "ff", "ffi", "ffl"]);
  * with the value, so no label ends in one; the colon moves onto the touching
  * run before it. Touching is a gap under 1.5pt on one baseline. Items keep
  * their order; a run absorbed into another, or left empty, goes.
+ * `figureRuns`: a table cell that sets a right-aligned figure and the word cell
+ * beside it in one text object arrives as one run opening with the figure; it
+ * splits at the space after the figure into two runs, the word run starting
+ * where its characters stand in the run's width.
  */
-function fuseRuns(items, { ligatureRuns = false, labelColon = false } = {}) {
+function fuseRuns(items, { ligatureRuns = false, labelColon = false, figureRuns = false } = {}) {
   const strip = ({ lig: _lig, ...it }) => it;
+  if (figureRuns) items = items.flatMap(splitFigureRun);
   if (!ligatureRuns && !labelColon) return items.map(strip);
   const TOUCH = 1.5;
   const gone = new Set();

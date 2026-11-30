@@ -107,6 +107,7 @@ const GROUP_NOUNS = [["missile weapon", "missile:all"]];
 /** Armour kinds and the rung each is. */
 const ARMOUR_WORDS = [
   ["chain mail", "medium"],
+  ["medium", "medium"],
   ["hide", "veryLight"],
 ];
 

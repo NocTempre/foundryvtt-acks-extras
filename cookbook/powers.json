@@ -3874,6 +3874,509 @@
         }
       }
     },
+    "def.power.cynicism": {
+      "id": "def.power.cynicism",
+      "kind": "kind.power",
+      "name": "Cynicism",
+      "book": "dtc",
+      "cite": "DTC p.2",
+      "pages": [
+        2
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/magic/control/fear-fright-mask-yellow.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 2,
+          "box": {
+            "x0": 28.1,
+            "x1": 72.30000000000001,
+            "y0": 105.89999999999998,
+            "y1": 114.89999999999998
+          },
+          "text": "Cynicism:"
+        },
+        "description": {
+          "op": "text",
+          "page": 2,
+          "paras": [
+            {
+              "box": {
+                "x0": 25,
+                "x1": 595,
+                "y0": 107.89999999999998,
+                "y1": 148.60000000000002
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.masterBargainer": {
+      "id": "def.power.masterBargainer",
+      "kind": "kind.power",
+      "name": "Master Bargainer",
+      "book": "dtc",
+      "cite": "DTC p.2",
+      "pages": [
+        2
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/skills/trades/gaming-gambling-dice-gray.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 2,
+          "box": {
+            "x0": 28.1,
+            "x1": 108.57000000000002,
+            "y0": 233,
+            "y1": 242
+          },
+          "text": "Master Bargainer:"
+        },
+        "description": {
+          "op": "text",
+          "page": 2,
+          "paras": [
+            {
+              "box": {
+                "x0": 25,
+                "x1": 595,
+                "y0": 235,
+                "y1": 321.79999999999995
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.muleDriver": {
+      "id": "def.power.muleDriver",
+      "kind": "kind.power",
+      "name": "Mule Driver",
+      "book": "dtc",
+      "cite": "DTC p.2",
+      "pages": [
+        2
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/environment/settlement/mine-cart-rocks-red.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 2,
+          "box": {
+            "x0": 28.1,
+            "x1": 85.39,
+            "y0": 336.9,
+            "y1": 345.9
+          },
+          "text": "Mule Driver:"
+        },
+        "description": {
+          "op": "text",
+          "page": 2,
+          "paras": [
+            {
+              "box": {
+                "x0": 25,
+                "x1": 595,
+                "y0": 338.9,
+                "y1": 356.5
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.professionalism": {
+      "id": "def.power.professionalism",
+      "kind": "kind.power",
+      "name": "Professionalism",
+      "book": "dtc",
+      "cite": "DTC p.2",
+      "pages": [
+        2
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/skills/trades/construction-carpentry-hammer-gray.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 2,
+          "box": {
+            "x0": 28.1,
+            "x1": 99.35000000000002,
+            "y0": 371.6,
+            "y1": 380.6
+          },
+          "text": "Professionalism:"
+        },
+        "description": {
+          "op": "text",
+          "page": 2,
+          "paras": [
+            {
+              "box": {
+                "x0": 25,
+                "x1": 595,
+                "y0": 373.6,
+                "y1": 401.7
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.wideExpertise": {
+      "id": "def.power.wideExpertise",
+      "kind": "kind.power",
+      "name": "Wide Expertise",
+      "book": "dtc",
+      "cite": "DTC p.2",
+      "pages": [
+        2
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/skills/trades/construction-mason-stonecutter-sculpture.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 2,
+          "box": {
+            "x0": 28.1,
+            "x1": 97.97,
+            "y0": 416.6,
+            "y1": 425.6
+          },
+          "text": "Wide Expertise:"
+        },
+        "description": {
+          "op": "text",
+          "page": 2,
+          "paras": [
+            {
+              "box": {
+                "x0": 25,
+                "x1": 595,
+                "y0": 418.6,
+                "y1": 482.3
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.steadyVaultTradeRoute": {
+      "id": "def.power.steadyVaultTradeRoute",
+      "kind": "kind.power",
+      "name": "Steady Vault Trade Route",
+      "book": "dtc",
+      "cite": "DTC p.2",
+      "pages": [
+        2
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/environment/wilderness/cave-entrance-dwarven-hill.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 2,
+          "box": {
+            "x0": 28.1,
+            "x1": 184.81000000000003,
+            "y0": 514.7,
+            "y1": 523.7
+          },
+          "text": "Steady Vault Trade Route ("
+        },
+        "description": {
+          "op": "text",
+          "page": 2,
+          "paras": [
+            {
+              "box": {
+                "x0": 25,
+                "x1": 595,
+                "y0": 516.7,
+                "y1": 592
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "drop": [
+                  0,
+                  1
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 25,
+                "x1": 595,
+                "y0": 609.1,
+                "y1": 615.1
+              },
+              "fixes": {
+                "joinSpace": [
+                  1
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.subtleCommunication": {
+      "id": "def.power.subtleCommunication",
+      "kind": "kind.power",
+      "name": "Subtle Communication",
+      "book": "dtc",
+      "cite": "DTC p.2",
+      "pages": [
+        2
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/magic/sonic/explosion-impact-shock-wave.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 2,
+          "box": {
+            "x0": 28.1,
+            "x1": 172.21,
+            "y0": 757.2,
+            "y1": 766.2
+          },
+          "text": "Subtle Communication ("
+        },
+        "description": {
+          "op": "text",
+          "page": 2,
+          "paras": [
+            {
+              "box": {
+                "x0": 25,
+                "x1": 595,
+                "y0": 759.2,
+                "y1": 776.8
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2
+                ],
+                "drop": [
+                  0,
+                  1
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.accessToMasterworks": {
+      "id": "def.power.accessToMasterworks",
+      "kind": "kind.power",
+      "name": "Access to Masterworks",
+      "book": "dtc",
+      "cite": "DTC p.3",
+      "pages": [
+        3
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/skills/trades/smithing-anvil-silver-red.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 3,
+          "box": {
+            "x0": 28.1,
+            "x1": 172.00000000000003,
+            "y0": 134.89999999999998,
+            "y1": 143.89999999999998
+          },
+          "text": "Access to Masterworks ("
+        },
+        "description": {
+          "op": "text",
+          "page": 3,
+          "paras": [
+            {
+              "box": {
+                "x0": 25,
+                "x1": 595,
+                "y0": 136.89999999999998,
+                "y1": 166
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3
+                ],
+                "drop": [
+                  0,
+                  1
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.lifeline": {
+      "id": "def.power.lifeline",
+      "kind": "kind.power",
+      "name": "Lifeline",
+      "book": "dtc",
+      "cite": "DTC p.3",
+      "pages": [
+        3
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/environment/settlement/city-gate.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 3,
+          "box": {
+            "x0": 28.1,
+            "x1": 111.41,
+            "y0": 377,
+            "y1": 386
+          },
+          "text": "Lifeline ("
+        },
+        "description": {
+          "op": "text",
+          "page": 3,
+          "paras": [
+            {
+              "box": {
+                "x0": 25,
+                "x1": 595,
+                "y0": 379,
+                "y1": 489
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11
+                ],
+                "drop": [
+                  0,
+                  1
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
     "def.power.friendsOfBirdsAndBeasts": {
       "id": "def.power.friendsOfBirdsAndBeasts",
       "kind": "kind.power",

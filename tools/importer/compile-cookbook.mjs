@@ -87,7 +87,7 @@ const HEADING_MIN_H = 12; // mirrors extract.mjs
 // survived the gate and no BTA or AX1 run-in anchored. The definition dispatcher sets the working
 // value from the entry's book; compilation is strictly sequential, so the
 // module-level slot never sees two entries at once.
-const DEF_BODY_MAX_H_BY_BOOK = { ax1: 10.5, ax2: 10.5, ax5: 10.5, ax6: 10.5, axc: 10.5, bta: 10.5, pc: 10.5, hfh: 10.5 };
+const DEF_BODY_MAX_H_BY_BOOK = { ax1: 10.5, ax2: 10.5, ax5: 10.5, ax6: 10.5, axc: 10.5, bta: 10.5, pc: 10.5, hfh: 10.5, dtc: 10.5 };
 let DEF_BODY_MAX_H = 10;
 // Body text starts below the running head; definition blocks are COLUMN-FLOWED,
 // so one that reaches the bottom of its column continues at the top of the next.
@@ -4819,10 +4819,17 @@ async function compileClass(doc, entry, kindRow) {
       // equipment cell starts above it), so bands split at label midpoints.
       const mid = (a, b) => (a + b) / 2 + 0.5;
       const firstGap = bandLabels[1].y - bandLabels[0].y;
-      const rowBands = bandLabels.map((b, i) => ({
-        y0: i === 0 ? b.y - firstGap / 2 : mid(bandLabels[i - 1].y, b.y),
-        y1: i === bandLabels.length - 1 ? yEnd : mid(b.y, bandLabels[i + 1].y),
-      }));
+      // A table whose rows hang from their band label (`align: "top"`) reads each
+      // row from just above its label to just above the next, not to the midpoint.
+      const hung = t.align === "top";
+      const rowBands = bandLabels.map((b, i) =>
+        hung
+          ? { y0: b.y - 5, y1: i === bandLabels.length - 1 ? yEnd : bandLabels[i + 1].y - 5 }
+          : {
+              y0: i === 0 ? b.y - firstGap / 2 : mid(bandLabels[i - 1].y, b.y),
+              y1: i === bandLabels.length - 1 ? yEnd : mid(b.y, bandLabels[i + 1].y),
+            },
+      );
       // Column spans from the header cells (left-aligned prose columns).
       const headerPool = [];
       for (const r of rows.slice(titleIdx + 1)) {
@@ -5083,10 +5090,17 @@ async function compileClass(doc, entry, kindRow) {
     }
     const tableX0 = groups[0].x0;
     const tableX1 = groups[groups.length - 1].x1;
-    const spanOf = (idx) => ({
-      x0: idx === 0 ? tableX0 - 6 : (groups[idx - 1].x1 + groups[idx].x0) / 2,
-      x1: idx === groups.length - 1 ? tableX1 + 10 : (groups[idx].x1 + groups[idx + 1].x0) / 2,
-    });
+    // A column may state its own span (`spans`, by column key, the label column
+    // as `label`): a cell the data's own spread cannot place, as a title that
+    // wraps past the last cell the voting rows hold, is given its edges.
+    const spanOf = (idx) => {
+      const own = t.spans?.[wanted[idx].key === "__label" ? "label" : wanted[idx].key];
+      if (Array.isArray(own)) return { x0: own[0], x1: own[1] };
+      return {
+        x0: idx === 0 ? tableX0 - 6 : (groups[idx - 1].x1 + groups[idx].x0) / 2,
+        x1: idx === groups.length - 1 ? tableX1 + 10 : (groups[idx].x1 + groups[idx + 1].x0) / 2,
+      };
+    };
     const labelIdx = wanted.findIndex((w) => w.key === "__label");
     const labelSpan = spanOf(labelIdx);
     // A wrapped cell's lines sit above and below its row's label, so the box

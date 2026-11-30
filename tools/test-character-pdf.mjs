@@ -427,12 +427,12 @@ test("a line with two different rates writes its total alone", () => {
 });
 
 section("official sheet: the blank form");
-test("the export's book is the importer's form entry, named by its count alone", () => {
+test("the export's book is the importer's form entry, and a count another book shares names neither", () => {
   assert.equal(BOOKS[SHEET_BOOK]?.form, true);
   assert.ok(bookIsForm(SHEET_BOOK));
   assert.deepEqual(Object.keys(BOOKS).filter(bookIsForm), [SHEET_BOOK]);
-  assert.equal(identifyBook(BOOKS[SHEET_BOOK].pages, null), SHEET_BOOK);
-  assert.equal(identifyBook(BOOKS[SHEET_BOOK].pages, ""), SHEET_BOOK);
+  const shared = Object.entries(BOOKS).filter(([, b]) => b.pages === BOOKS[SHEET_BOOK].pages).length > 1;
+  assert.equal(identifyBook(BOOKS[SHEET_BOOK].pages, ""), shared ? null : SHEET_BOOK);
 });
 test("the blank is a fresh copy of the open sheet, and nothing when it is not open", async () => {
   const asked = [];

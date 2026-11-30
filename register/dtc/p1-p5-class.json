@@ -1,0 +1,98 @@
+[
+  {
+    "id": "def.class.dwarvenTrader",
+    "icon": "icons/equipment/shield/kite-bronze-boss-brown.webp",
+    "kind": "kind.class",
+    "book": "dtc",
+    "name": "Dwarven Trader",
+    "anchor": { "display": "Dwarven Trader" },
+    "pages": [1, 2, 3, 4, 5],
+    "meta": { "category": "class" },
+    "class": {
+      "key": "dwarvenTrader",
+      "race": "dwarf",
+      "chassis": { "saves": "", "attack": "" },
+      "factored": true,
+      "abilitiesLadder": "powers",
+      "tables": {
+        "progression": {
+          "title": "Dwarven Trader Level Progression",
+          "page": 1,
+          "labelHeader": "Level",
+          "spans": { "title": [85.5, 178], "label": [178, 201] },
+          "cols": [
+            { "key": "xp", "header": "Experience" },
+            { "key": "title", "header": "Title" },
+            { "key": "hd", "header": "Hit Dice" },
+            { "key": "listening", "header": "Listening" },
+            { "key": "powers", "header": "Powers" }
+          ]
+        },
+        "attackSaves": {
+          "title": "Dwarven Trader Attack and Saving Throws",
+          "page": 1,
+          "labelHeader": "Level",
+          "band": true,
+          "cols": [
+            { "key": "paralysis", "header": "Paralysis", "pattern": "intDash" },
+            { "key": "death", "header": "Death", "pattern": "intDash" },
+            { "key": "blast", "header": "Blast", "pattern": "intDash" },
+            { "key": "implements", "header": "Implement", "pattern": "intDash" },
+            { "key": "spells", "header": "Spells", "pattern": "intDash" },
+            { "key": "attackThrow", "header": "Attack Throw", "pattern": "intDash" }
+          ]
+        },
+        "templates": {
+          "title": "Dwarven Trader Templates",
+          "page": 4,
+          "kind": "templates",
+          "align": "top",
+          "cols": [
+            { "key": "template", "header": "Template" },
+            { "key": "caste", "header": "Caste" },
+            { "key": "proficiencies", "header": "Proficiencies" },
+            { "key": "equipment", "header": "Starting Equipment" }
+          ]
+        }
+      },
+      "profList": { "label": "Trader Proficiency List:", "page": 3 },
+      "cleaves": {
+        "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(?:every\\s*)?(class\\s*level|two\\s*class\\s*levels)"
+      },
+      "awards": [
+        { "ref": "def.power.attentionToDetail", "starting": true },
+        { "ref": "def.skill.listening", "starting": true },
+        {
+          "ref": "def.power.giftOfTongues",
+          "starting": true,
+          "note": "Dwarf Tongues — Racial trait; save adjustments are already factored into the printed tables."
+        },
+        {
+          "ref": "def.power.hardyPeople",
+          "starting": true,
+          "note": "Racial trait; save adjustments are already factored into the printed tables."
+        },
+        {
+          "ref": "def.power.sensitivityToRockAndStone",
+          "starting": true,
+          "note": "Racial trait; save adjustments are already factored into the printed tables."
+        }
+      ],
+      "skills": [{ "ref": "def.skill.listening", "ladderKey": "listening" }],
+      "training": {
+        "boxes": [{ "x0": 28, "x1": 570, "y0": 252, "y1": 290 }],
+        "reads": [
+          { "group": "weapons", "at": 7 },
+          { "group": "weapons", "at": 8, "n": 2 },
+          { "group": "weapons", "at": 10 },
+          { "group": "weapons", "at": 11, "n": 2 },
+          { "group": "weapons", "at": 13, "as": "item" },
+          { "group": "weapons", "at": 15 },
+          { "group": "armour", "at": 21 },
+          { "group": "styles", "at": 34, "n": 3 }
+        ],
+        "skips": [{ "at": 18 }, { "at": 26 }, { "at": 42, "n": 2 }]
+      }
+    }
+  }
+]

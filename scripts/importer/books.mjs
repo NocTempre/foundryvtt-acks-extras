@@ -207,6 +207,21 @@ export const REGISTRY = {
       labelColon: true,
     },
   },
+  // An ACKS II community class, five pages in word-processor type with a text
+  // layer. The printing carries no metadata title and shares its page count with
+  // the character sheet, so neither is named by count alone (`identifyBook`); the
+  // pattern matches the stock filename, which names it. No `line` and not a
+  // Judge's book: its class and powers file on the ACKS shelves.
+  dtc: {
+    label: "Dwarven Trader",
+    short: "DTC",
+    pages: 5,
+    titleRe: /Dwarven\s*Trader/i,
+    printedOffset: 0,
+    // The level table sets each experience figure and its title in one text
+    // object (`figureRuns` splits it); a gap of two points glues nothing else.
+    typography: { figureRuns: true, cellGap: 2 },
+  },
   // The conversion instrument. The metadata title carries a misspelling of
   // "Compatibility", so the regex gates on the stem both spellings share.
   scg: {
@@ -367,9 +382,10 @@ export function fingerprintWarning(bookId, numPages, title) {
  * rather than whether it fits a given slot.
  *
  * A book is named only when the whole fingerprint fits it and nothing else.
- * Registry page counts are distinct, so an untitled printing is identified by
- * count alone; a title, where the printing carries one, must match too. A file
- * that fits no book names nobody, so edition drift stays a warning.
+ * An untitled printing whose page count no other book shares is identified by
+ * count alone; a count two books share names neither unless a title separates
+ * them. A title, where the printing carries one, must match too. A file that
+ * fits no book names nobody, so edition drift stays a warning.
  */
 export function identifyBook(numPages, title) {
   const hits = Object.entries(REGISTRY).filter(

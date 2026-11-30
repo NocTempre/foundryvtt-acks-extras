@@ -3944,3 +3944,11 @@ The owner: "Just for fun, add the other acks-ii Arbrethil classes. ... Use the s
 ## 2026-11-30 — A post is copied by hand, and the bookmark is gone
 
 **Ruled.** The owner, trying the bookmark: "the bookmark isn't working or unclear how to get importing", and "There is no *need* to link all the posts in one click, that's just a nice to have". This supersedes in part "How they arrive" of the same day's posts entry, on new evidence: a window opened with features has no bookmarks bar, and the Foundry application has none at all. Each post's **Get** opens its raw data; a paste, a saved file or a drop holds it (a select-all copy of all seven gives the served text unchanged, in Edge). The owner on the bookmark in a tab: "I don't think the bookmark works at all", and on a relay: "No relay". So the bookmark, Fetch and the source address are gone.
+
+## 2026-11-30 — The Dwarven Trader is a registered book that shares the character sheet's page count
+
+The owner: "Add the support for ACKS Custom Class: Dwarven Trader?" Example: the PDF has five pages and no metadata title, as the sheet's printings do, so `identifyBook(5, "")` names neither; the stock filename (`titleRe`) is what routes a picked file to its slot. `openChecked` refuses a file only when `identifyBook` names another book, so an untitled five-page PDF picked into any slot is no longer refused as the wrong book; it fails to read what that slot needs.
+
+- *Class by the existing readers.* The class's tables, template table, proficiency list, cleave sentence and power levels are the BTA row's shape (`tables`, `abilitiesLadder`, `cleaves`) and its combat training is stated by word positions (`training.reads`). The tables, the sentences and the awards are read by the same readers as the other books' classes and are on the ratchet's list for them; this book adds no reader and is not listed in a row's `sources`.
+- *Run splitting.* The level table sets each experience figure and its title in one text object. `typography.figureRuns` splits such a run at the space after its leading figure, so the compiler and the import read two cells.
+- *Compiler options.* A table may state a column's span (`spans`) and a templates table whose rows hang from their roll label reads each row from its label down (`align: "top"`).

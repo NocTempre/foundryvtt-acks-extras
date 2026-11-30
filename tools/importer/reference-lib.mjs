@@ -53,6 +53,7 @@ export const FILES = {
  */
 export const COMMUNITY_FILES = {
   cat: `${LIB_COMMUNITY}\\The OSR Catgirl_ Nine Lives of Adventure\\The_OSR_Catgirl.pdf`,
+  dtc: `${LIB_COMMUNITY}\\ACKS Custom Class_ Dwarven Trader\\Dwarven_Trader_Class.pdf`,
 };
 
 /**
