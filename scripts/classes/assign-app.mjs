@@ -6,7 +6,7 @@
  * wipes what a character already owns.
  */
 import { MODULE_ID, LANG_PREFIX, FLAG_CLASSES } from "./constants.mjs";
-import { classItems, classDocuments, classForActor, byBookOrder, refsReady } from "./registry.mjs";
+import { classItems, classDocuments, classForActor, byBookOrder, refsReady, withoutAlternates } from "./registry.mjs";
 import { applyClass, rebindsHeldClass } from "./apply.mjs";
 import { clampLevel, levelCap } from "./level-cap.mjs";
 import { applyTemplate, netBonusPicks, templateShortfall } from "./chargen.mjs";
@@ -23,13 +23,23 @@ const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 const loc = makeLoc(LANG_PREFIX);
 
 /** The pickers OFFER core classes (plus whatever the actor is already bound
- *  to); everything else waits behind the show-all toggle. Listed as the books
- *  print them, which is the order a reader looks a class up in. */
+ *  to); everything else waits behind the show-all toggle, and so does the
+ *  version of an ACKS I class the world's setting does not prefer (a class the
+ *  actor is bound to stays). Listed as the books print them, which is the order
+ *  a reader looks a class up in. */
 export function offeredClasses(actor, showAll = false) {
   const bound = classForActor(actor);
-  return classItems()
+  const all = classItems();
+  return (showAll ? all : withoutAlternates(all, [bound?.uuid]))
     .filter((i) => showAll || i.system.core || i.uuid === bound?.uuid)
     .sort(byBookOrder);
+}
+
+/** Draw every open class picker again: the world's ACKS I setting changes which versions it offers. */
+export function redrawClassPickers() {
+  for (const app of foundry.applications.instances?.values?.() ?? []) {
+    if (app instanceof ClassAssignApp) app.render();
+  }
 }
 
 /**

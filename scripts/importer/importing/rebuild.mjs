@@ -5,6 +5,7 @@
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { BUILDER_DOC_ID } from "../../classes/builder-logic.mjs";
 import { templatePartOf, partLeavesWithClass } from "../../classes/registry.mjs";
+import { CLASS_TYPE } from "../../classes/constants.mjs";
 import { LANGUAGES_DOC_ID } from "../language-binding.mjs";
 import { answersFor, placePairs } from "../place-pair.mjs";
 import { repairCounts, mergedTally, countRepair, unrepaired } from "../refresh.mjs";
@@ -45,6 +46,8 @@ import {
 import { holdingReads, readForImport } from "./read.mjs";
 import { refillMonster } from "./monster.mjs";
 import { importClasses, cookbookUpdateClasses } from "./classes.mjs";
+import { cookbookUpdateCommunityClasses } from "./post-classes-run.mjs";
+import { COMMUNITY_EDITION } from "./post-classes.mjs";
 import { importVehicles, importAllEquipment } from "./equipment.mjs";
 import { importMerchandise, importVariations, importTraps, importSpells } from "./variations.mjs";
 import { journalBound, regionSiteClaim } from "./adventure-places.mjs";
@@ -57,6 +60,20 @@ import { cookbookImportAbilities, cookbookUpdateAbilities } from "./abilities-im
 /* -------------------------------------------- */
 /*  Repair in place                             */
 /* -------------------------------------------- */
+
+/** Whether a document is a held community class: a class no cookbook entry makes, repaired from its post's records. */
+const isCommunityClass = (d) => d.type === CLASS_TYPE && d.flags?.[MODULE_ID]?.cookbook?.edition === COMMUNITY_EDITION;
+
+/**
+ * Whether a class repair is to rewrite the community classes: it names no
+ * narrowing, or `only` holds the id a held community class claims. That run
+ * takes no `only` of its own, so it is not started for ids that name none.
+ */
+async function namesCommunityClass(only) {
+  if (!only) return true;
+  const held = await importedDocs("Item");
+  return held.some((d) => isCommunityClass(d) && only.has(claimedId(d)));
+}
 
 /**
  * How each refill run repairs instead of rebuilding: given the cookbook ids it
@@ -72,6 +89,7 @@ export const REPAIR_RUNS = {
   },
   importClasses: async (only, tally) => {
     await cookbookUpdateClasses({ only, confirm: false, repair: tally });
+    if (await namesCommunityClass(only)) await cookbookUpdateCommunityClasses({ confirm: false, repair: tally });
     return importClasses({ only });
   },
   importAllEquipment: (only, tally) => importAllEquipment({ only, repair: tally }),
@@ -447,10 +465,11 @@ async function repairShelf(shelf, { tally, quiet = false, ask = null }) {
   const shelved = [...(await importedDocs("Item")), ...(await importedDocs("Actor"))].filter(
     (d) => !d.flags?.[MODULE_ID]?.templatePart && onShelf(claimedId(d)),
   );
+  for (const d of shelved) if (isCommunityClass(d)) ids.add(claimedId(d));
   const notOffered = shelved.filter((d) => !offeredHere(claimedId(d))).length;
   const held = shelved.filter((d) => ids.has(claimedId(d)) || isTableRow(shelf, claimedId(d)));
   await verifyClaims(held.map((d) => claimedId(d)));
-  const over = held.filter((d) => readableHere(claimedId(d)));
+  const over = held.filter((d) => isCommunityClass(d) || readableHere(claimedId(d)));
   const kept = held.length - over.length;
   const skipped = shelved.length - held.length - notOffered;
   const ok = quiet || await confirmRepair(

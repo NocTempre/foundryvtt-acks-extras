@@ -20,7 +20,7 @@
 import { MODULE_ID, FLAG_SPELL } from "./constants.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { libraryHeld, openPacks } from "../lib/library.mjs";
-import { classItems } from "../classes/registry.mjs";
+import { classByPrintedName } from "../classes/registry.mjs";
 import { choosableSpells } from "../classes/grants.mjs";
 import { slotRowAt } from "../classes/casting.mjs";
 import { foldKey } from "./spell-logic.mjs";
@@ -103,14 +103,14 @@ export function slotsOfSystem(spells) {
 
 /**
  * The imported class document a word names — by name or key, the plural of
- * either — or null. A class a shelf has let go reads as null until its load
- * lands (`classItems`).
+ * either — or null: the class the world's setting reads that name as
+ * (`classByPrintedName`). A class a shelf has let go reads as null until its
+ * load lands (`classItems`).
  */
 export function classNamed(name) {
   const k = foldKey(name);
   if (!k) return null;
-  const keys = new Set([k, k.replace(/s$/, "")]);
-  return classItems().find((i) => keys.has(foldKey(i.name)) || keys.has(foldKey(i.system?.key))) ?? null;
+  return classByPrintedName(k) ?? classByPrintedName(k.replace(/s$/, ""));
 }
 
 /** A class-shaped object for a bare tradition key, so the picker's rules serve it. */

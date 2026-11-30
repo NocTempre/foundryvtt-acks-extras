@@ -17,8 +17,9 @@ import {
   resolveLevelOutcome as libResolveLevelOutcome,
   outcomeOfRung,
   levelFactor,
+  slug,
 } from "../lib/vocab.mjs";
-import { CLASS_TYPE, RACE_TYPE, CHASSIS_KEYS, PROGRESSIONS_DOC_ID, CLASS_DOC_PREFIX, FLAG_CLASSES, FLAG_TEMPLATE_PART, MODULE_ID } from "./constants.mjs";
+import { CLASS_TYPE, RACE_TYPE, CHASSIS_KEYS, PROGRESSIONS_DOC_ID, CLASS_DOC_PREFIX, FLAG_CLASSES, FLAG_TEMPLATE_PART, MODULE_ID, ACKS1_SETTING, ACKS1_EDITIONS } from "./constants.mjs";
 import { libraryHeld, libraryPacks, libraryDocsWhere, libraryRows, loadIds, redrawOnRead, redrawOpen, cookbookId, cookbookRow, byCookbookIdAsync } from "../lib/library.mjs";
 import { createRepublisher } from "../lib/republish.mjs";
 import { perfMark } from "../lib/util.mjs";
@@ -72,26 +73,138 @@ export function classSortKey(item) {
 /** Sort classes as the books print them, ties broken by name. */
 export const byBookOrder = (a, b) => classSortKey(a) - classSortKey(b) || a.name.localeCompare(b.name);
 
+/* ------------------------------------------------------------------ */
+/*  ACKS I classes: the book class, the official conversion, the variant */
+/* ------------------------------------------------------------------ */
+
+/** The key a class document carries, lower-cased ("" for none). */
+const keyOf = (item) => String(item?.system?.key ?? "").toLowerCase();
+
+/** A key's edition suffix: what a version of an ACKS I class adds to the plain key. */
+const EDITION_TAIL = new RegExp(`-(?:${Object.values(ACKS1_EDITIONS).join("|")})$`);
+
 /**
- * The class Item whose slug is `key` (case-insensitive), or null. `redraw` is
+ * The key suffixes of the two ACKS I versions, the one the world's setting
+ * prefers first: the community variant unless the setting says official. A
+ * setting that cannot be read (not registered here, no `game`) means community.
+ * @returns {string[]}
+ */
+export function preferredEditions() {
+  let chosen = null;
+  try {
+    chosen = game.settings.get(MODULE_ID, ACKS1_SETTING);
+  } catch {
+    // Read outside a world: the default stands.
+  }
+  const { community, official } = ACKS1_EDITIONS;
+  return chosen === "official" ? [official, community] : [community, official];
+}
+
+/** The first class of `list` that is not a stub, or null. */
+const firstReal = (list) => list.find((i) => !i.system?.isStub) ?? null;
+
+/** The documents keyed `<base>-<suffix>` for each ACKS I version, the preferred version's first. */
+function variantsOf(items, base) {
+  return preferredEditions().flatMap((edition) => items.filter((i) => keyOf(i) === `${base}-${edition}`));
+}
+
+/**
+ * The class Item whose key is `key` (case-insensitive), or null. A key no class
+ * carries as written is read as the key of an ACKS I class, and answers the
+ * version the world's setting prefers (`classByPrintedName`). `redraw` is
  * `classItems`': a window that shows the answer hands itself, so it redraws
  * when a class it started loading lands.
  */
 export function classByKey(key, redraw = redrawClassReaders) {
   const k = String(key ?? "").toLowerCase();
   if (!k) return null;
-  return classItems(redraw).find((i) => (i.system.key || "").toLowerCase() === k) ?? null;
+  const items = classItems(redraw);
+  const exact = items.find((i) => keyOf(i) === k);
+  if (exact) return exact;
+  const versions = variantsOf(items, k);
+  return firstReal(versions) ?? versions[0] ?? null;
 }
 
 /**
- * The class Item a name or a class key names, name first, or null. For a caller
- * holding only a class's name (an actor's free-text class, a henchman roll's
- * class column).
+ * The one reader of a class a name PRINTS: what a sheet, an adventure or a
+ * free-text field says. In order: the class named exactly that is not a stub;
+ * the class keyed by the name, which is the book class and always wins; the
+ * first of the two ACKS I versions that is not a stub, the version the world's
+ * setting prefers first; then a stub. A name carrying its edition ("X (ACKS I)")
+ * is the exact-name case and ignores the setting. A class a character already
+ * holds never comes through here: it is read by its uuid.
+ * @param {string} name the printed name, or a class key
+ * @param {Function|object|null} [redraw] `classItems`'
+ */
+export function classByPrintedName(name, redraw = redrawClassReaders) {
+  const s = slug(name);
+  if (!s) return null;
+  const items = classItems(redraw);
+  const named = items.filter((i) => slug(i.name) === s);
+  const real = firstReal(named);
+  if (real) return real;
+  const plain = items.find((i) => slug(keyOf(i)) === s);
+  if (plain) return plain;
+  const versions = variantsOf(items, s);
+  return firstReal(versions) ?? named[0] ?? versions[0] ?? null;
+}
+
+/**
+ * The classes a picker offers: `items` without the version of an ACKS I class
+ * the world's setting does not prefer, wherever the library holds more than one
+ * of it. The book class is always the one kept, so a class the book prints
+ * itself has no version shown. A class in `keep` (by uuid) stays, so a
+ * character's own class is never hidden from them.
+ * @param {object[]} items class documents
+ * @param {string[]} [keep] uuids to keep
+ */
+export function withoutAlternates(items, keep = []) {
+  const groups = new Map();
+  for (const item of items) {
+    const key = keyOf(item);
+    if (!key) continue;
+    const base = key.replace(EDITION_TAIL, "");
+    if (!groups.has(base)) groups.set(base, []);
+    groups.get(base).push(item);
+  }
+  const order = preferredEditions();
+  const hidden = new Set();
+  for (const [base, members] of groups) {
+    const versions = order.flatMap((edition) => members.filter((m) => keyOf(m) === `${base}-${edition}`));
+    if (!versions.length || members.length < 2) continue;
+    const bookClass = members.some((m) => keyOf(m) === base);
+    const kept = bookClass ? null : (firstReal(versions) ?? versions[0]);
+    for (const m of versions) if (m !== kept) hidden.add(m);
+  }
+  const held = new Set(keep.filter(Boolean));
+  return items.filter((i) => !hidden.has(i) || held.has(i.uuid));
+}
+
+/**
+ * Who a class document credits and where, for a surface that links it: the
+ * importer stamps `cookbook.url` on a class built from a web post. Null for a
+ * class that names no web address.
+ * @param {object} item a class document
+ * @returns {{name: string, url: string}|null}
+ */
+export function classCredit(item) {
+  const cookbook = item?.flags?.[MODULE_ID]?.cookbook;
+  const url = String(cookbook?.url ?? "");
+  if (!/^https?:\/\//.test(url)) return null;
+  return { name: cookbook.cite || cookbook.credit || url, url };
+}
+
+/**
+ * The class Item a name or a class key names, name first, or null: the class as
+ * the world holds it under that name or key, never an ACKS I version the name
+ * only stands for (`classByPrintedName` reads that). For a caller that needs the
+ * book class itself.
  */
 export function classNamed(nameOrKey) {
   const k = String(nameOrKey ?? "").trim().toLowerCase();
   if (!k) return null;
-  return classItems().find((i) => i.name.toLowerCase() === k) ?? classByKey(k);
+  const items = classItems();
+  return items.find((i) => i.name.toLowerCase() === k) ?? items.find((i) => keyOf(i) === k) ?? null;
 }
 
 /**
@@ -156,10 +269,7 @@ export function classForActor(actor, redraw = null) {
   }
   const name = String(actor?.system?.details?.class ?? "").trim().toLowerCase();
   if (!name) return null;
-  return (
-    classItems(redraw ?? undefined).find((i) => i.name.toLowerCase() === name) ??
-    classByKey(name, redraw ?? undefined)
-  );
+  return classByPrintedName(name, redraw ?? undefined);
 }
 
 /**
@@ -178,14 +288,16 @@ export function classIsApplied(actor, classItem) {
 }
 
 /**
- * The uuids of the library's class rows called `name` (already lower-cased),
- * read off the packs' indexes so finding one loads no shelf.
+ * The uuids of the library's class rows called `name` (already lower-cased), or
+ * called that with an edition in brackets after it (the versions of an ACKS I
+ * class), read off the packs' indexes so finding one loads no shelf.
  */
 function classRowsNamed(name) {
   const out = [];
   for (const pack of libraryPacks("Item")) {
     for (const row of pack.index ?? []) {
-      if (row.type === CLASS_TYPE && String(row.name ?? "").toLowerCase() === name) {
+      const called = String(row.name ?? "").toLowerCase();
+      if (row.type === CLASS_TYPE && (called === name || called.replace(/\s*\([^)]*\)\s*$/, "") === name)) {
         out.push(row.uuid ?? `Compendium.${pack.collection}.Item.${row._id}`);
       }
     }

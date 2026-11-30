@@ -10,7 +10,7 @@
  */
 import { getDoc, hasDoc, expectTables } from "../lib/tables.mjs";
 import { BUILDER_DOC_ID, BUILDER_TABLE_IDS, derivePlan } from "./builder-logic.mjs";
-import { classByKey, classNamed, classDocuments, findByRef, ladderRungs, laddersOf, publishedBands, redrawClassReaders } from "./registry.mjs";
+import { classByKey, classByPrintedName, classDocuments, findByRef, ladderRungs, laddersOf, publishedBands, redrawClassReaders } from "./registry.mjs";
 import { LANG_PREFIX, MODULE_ID, CLASS_TYPE, RACE_TYPE, CHASSIS_KEYS } from "./constants.mjs";
 import { libraryHeld, libraryDocsWhere } from "../lib/library.mjs";
 import { escape as esc } from "../lib/util.mjs";
@@ -61,7 +61,7 @@ export function raceForClass(classItem) {
  * words.
  */
 export function raceKeyOfClass(nameOrKey) {
-  const cls = classNamed(nameOrKey);
+  const cls = classByPrintedName(nameOrKey);
   if (!cls) return null;
   const key = raceForClass(cls)?.system?.key || cls.flags?.[MODULE_ID]?.tongues?.race || "";
   return key ? String(key).toLowerCase() : null;
@@ -77,7 +77,7 @@ export function raceKeyOfClass(nameOrKey) {
  * @returns {string|null}
  */
 export function raceOfCharacterClass(name) {
-  if (!classNamed(name)) return null;
+  if (!classByPrintedName(name)) return null;
   return raceKeyOfClass(name) ?? "human";
 }
 

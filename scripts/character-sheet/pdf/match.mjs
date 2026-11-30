@@ -9,7 +9,7 @@
 import { MODULE_ID } from "../../lib/constants.mjs";
 import { ITEM_TYPE, slug, selectionVocabFor, matchSelectionKey } from "../../lib/vocab.mjs";
 import { libraryHeld, libraryDocsWhere } from "../../lib/library.mjs";
-import { classItems, classByKey, templatePartOf } from "../../classes/registry.mjs";
+import { classByPrintedName, templatePartOf } from "../../classes/registry.mjs";
 import { CLASS_TYPE } from "../../classes/constants.mjs";
 import { refOf } from "../../classes/grants.mjs";
 import { resolveLanguage } from "../../classes/languages.mjs";
@@ -83,11 +83,12 @@ export function answerGear(gear, carried) {
 /** A name with any trailing bracket dropped, folded: what two spellings of one thing share. */
 export const nameSlug = (name) => slug(String(name ?? "").replace(/\s*\([^)]*\)\s*$/, ""));
 
-/** The class a sheet names, by name and then by key, or null. */
+/**
+ * The class a sheet names, or null: by name, then by key, then the ACKS I
+ * version the world's setting prefers (`classByPrintedName`).
+ */
 export function matchClass(name) {
-  const s = slug(name);
-  if (!s) return null;
-  return classItems().find((c) => slug(c.name) === s && !c.system?.isStub) ?? classByKey(s);
+  return classByPrintedName(name);
 }
 
 /**

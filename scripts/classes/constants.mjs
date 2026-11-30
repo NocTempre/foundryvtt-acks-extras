@@ -56,6 +56,16 @@ export const PROGRESSIONS_DOC_ID = "acks.classProgressions";
 /** Per-class ruledata doc id prefix: `acks.class.<key>`. */
 export const CLASS_DOC_PREFIX = "acks.class.";
 
+/** World setting key: which version of an ACKS I class a name read from a sheet or an adventure is bound to. */
+export const ACKS1_SETTING = "acks1Classes";
+
+/**
+ * The key suffix each version of an ACKS I class carries (`wizard-arb`,
+ * `wizard-acks1`), by the value of `ACKS1_SETTING` that prefers it. A class with
+ * no suffix is the plain book class, which a name reads ahead of both.
+ */
+export const ACKS1_EDITIONS = Object.freeze({ community: "arb", official: "acks1" });
+
 /**
  * The four chassis whose printed attack/save progressions other classes
  * borrow. Keys mirror `PROGRESSION_CLASSES` in lib/vocab.mjs — the roll

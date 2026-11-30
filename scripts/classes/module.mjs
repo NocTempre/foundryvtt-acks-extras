@@ -12,7 +12,7 @@
  */
 import * as languages from "./languages.mjs";
 import { acksExtras } from "../namespace.mjs";
-import { MODULE_ID, LANG_PREFIX, CLASS_TYPE, RACE_TYPE, FLAG_CLASSES, PROGRESSIONS_DOC_ID, CLASS_DOC_PREFIX, CASTING_KINDS, REPERTOIRE_KINDS, FLAG_FROM_CLASS } from "./constants.mjs";
+import { MODULE_ID, LANG_PREFIX, CLASS_TYPE, RACE_TYPE, FLAG_CLASSES, PROGRESSIONS_DOC_ID, CLASS_DOC_PREFIX, CASTING_KINDS, REPERTOIRE_KINDS, FLAG_FROM_CLASS, ACKS1_SETTING } from "./constants.mjs";
 import ClassData, { AWARD_KINDS } from "./class-data.mjs";
 import ClassSheet from "./class-sheet.mjs";
 import RaceData from "./race-data.mjs";
@@ -43,7 +43,8 @@ import {
   resolveBase,
   registerChargen,
 } from "./chargen.mjs";
-import { registerChargenPage, METHOD_SETTING, methodOptions, syncMethodChoices } from "./stat-page.mjs";
+import { registerChargenPage, redrawChargenPages, METHOD_SETTING, methodOptions, syncMethodChoices } from "./stat-page.mjs";
+import { redrawClassPickers } from "./assign-app.mjs";
 import { CHARGEN_DOC, registerChargenExpectations } from "./chargen-values.mjs";
 import { onTablesChanged } from "../lib/tables.mjs";
 import {
@@ -93,6 +94,24 @@ Hooks.once("init", () => {
     type: String,
     choices: Object.fromEntries(methodOptions().map((o) => [o.key, o.label])),
     default: "standard",
+  });
+  // Which version of an ACKS I class a printed name binds to. Later binds only: a
+  // character holding a class keeps it, and the open pickers redraw.
+  game.settings.register(MODULE_ID, ACKS1_SETTING, {
+    name: `${LANG_PREFIX}.settings.acks1Classes.name`,
+    hint: `${LANG_PREFIX}.settings.acks1Classes.hint`,
+    scope: "world",
+    config: true,
+    type: String,
+    choices: {
+      community: `${LANG_PREFIX}.settings.acks1Classes.community`,
+      official: `${LANG_PREFIX}.settings.acks1Classes.official`,
+    },
+    default: "community",
+    onChange: () => {
+      redrawClassPickers();
+      redrawChargenPages();
+    },
   });
   // The variants are the imported table's rows, so the list is filled once the
   // registry holds it and again whenever a re-import or an override changes it.

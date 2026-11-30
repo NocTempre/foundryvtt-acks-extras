@@ -23,7 +23,7 @@
  */
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
 import { CHARGEN_DOC, STANDARD_KEY, allowanceOf, attributeRule, methodKeys, poolOf, variantList } from "./chargen-values.mjs";
-import { classItems, classDocuments, byBookOrder, refsReady } from "./registry.mjs";
+import { classItems, classDocuments, byBookOrder, refsReady, withoutAlternates } from "./registry.mjs";
 import { legalTemplates, netBonusPicks, templateShortfall, applyChargen } from "./chargen.mjs";
 import { choiceLists, choosableGenerals, refOf } from "./grants.mjs";
 import { classPanelHtml, picksPanelHtml, templatePanelHtml } from "./panels.mjs";
@@ -258,7 +258,8 @@ function refresh(root, state) {
   const method = currentMethod();
   state.templateFormula = formulaOf(root, "rollTemplate");
 
-  const all = classItems().sort(byBookOrder);
+  // The version of an ACKS I class the world's setting does not prefer is the Judge override's to offer.
+  const all = (judge ? classItems() : withoutAlternates(classItems())).sort(byBookOrder);
   const qualified = all.filter((c) => !unmetRequirements(c, scores).length);
   const offered = judge ? all : qualified;
 
@@ -602,6 +603,7 @@ function inject(app, root, state) {
   }
 
   wrapRolls(app, root, state);
+  state.redraw = () => refresh(root, state);
 
   if (!root.dataset.acksChargenBound) {
     root.dataset.acksChargenBound = "1";
@@ -676,6 +678,11 @@ const states = new WeakMap();
 
 /** The chargen state of an open Scores Generator, or undefined when none is tracked for `app`. */
 export const chargenStateOf = (app) => states.get(app);
+
+/** Draw every open Scores Generator's class box again: the world's ACKS I setting changes which versions it offers. */
+export function redrawChargenPages() {
+  for (const app of foundry.applications.instances?.values?.() ?? []) states.get(app)?.redraw?.();
+}
 
 /** Register the Scores Generator injection (once, from classes/module.mjs). */
 export function registerChargenPage() {

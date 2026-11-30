@@ -10,7 +10,7 @@
 import { LANG_PREFIX } from "./constants.mjs";
 import { coinLine, templateItemName } from "./chargen.mjs";
 import { templateContents } from "./template-packages.mjs";
-import { refName } from "./registry.mjs";
+import { refName, classCredit } from "./registry.mjs";
 import { bundledAmmoCount } from "../equipment/config.mjs";
 import { rungSelectHtml } from "./picks.mjs";
 import { escape as esc, makeLoc } from "../lib/util.mjs";
@@ -44,8 +44,12 @@ const brings = (key, list, label) =>
  * @param {string} [opts.controls]  markup placed above the selector (the
  *   generator's Judge override lives there; the picker has no such row)
  * @param {string} [opts.hint]      a note under the selector
+ *
+ * A selected class that credits a web post (`classCredit`) gets the credit as a
+ * link under the selector, in the same line as the sheet's own.
  */
 export function classPanelHtml({ offered = [], selectedUuid = "", unmet = [], controls = "", hint = "" }) {
+  const credit = classCredit(offered.find((c) => c.uuid === selectedUuid));
   return `${controls}
     <div class="form-group">
       <label>${esc(loc("pick.class"))}</label>
@@ -57,6 +61,11 @@ export function classPanelHtml({ offered = [], selectedUuid = "", unmet = [], co
       ${unmet.length ? `<p class="hint">${esc(loc("apply.unmet", { parts: unmet.map((r) => `${r.attr.toUpperCase()} ${r.min}`).join(", ") }))}</p>` : ""}
       ${!offered.length ? `<p class="hint">${esc(loc("chargen.noneQualify"))}</p>` : ""}
       ${hint ? `<p class="hint">${esc(hint)}</p>` : ""}
+      ${
+        credit
+          ? `<p class="hint">${esc(loc("sheet.credit"))}: <a href="${esc(credit.url)}" target="_blank" rel="noopener noreferrer" data-tooltip="${esc(loc("sheet.creditOpen"))}">${esc(credit.name)}</a></p>`
+          : ""
+      }
     </div>`;
 }
 
