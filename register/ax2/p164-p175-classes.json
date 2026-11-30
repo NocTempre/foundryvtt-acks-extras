@@ -1,7 +1,7 @@
 [
   {
     "id": "def.class.elvenCultist",
-    "icon": "icons/sundries/flags/banner-flag-skull-red.webp",
+    "icon": "icons/equipment/shield/targe-copper-eye.webp",
     "kind": "kind.class",
     "book": "ax2",
     "name": "Elven Cultist",
@@ -65,7 +65,7 @@
   },
   {
     "id": "def.class.elvenHierophant",
-    "icon": "icons/sundries/flags/banner-flag-white-mountain.webp",
+    "icon": "icons/equipment/shield/kite-wooden-oak-glow.webp",
     "kind": "kind.class",
     "book": "ax2",
     "name": "Elven Hierophant",
@@ -139,7 +139,7 @@
   },
   {
     "id": "def.class.elvenWarlord",
-    "icon": "icons/sundries/flags/banner-blue.webp",
+    "icon": "icons/equipment/shield/heater-wooden-sword-green.webp",
     "kind": "kind.class",
     "book": "ax2",
     "name": "Elven Warlord",
@@ -189,7 +189,7 @@
   },
   {
     "id": "def.class.elvenWizard",
-    "icon": "icons/sundries/flags/banner-green.webp",
+    "icon": "icons/equipment/shield/heater-crystal-blue.webp",
     "kind": "kind.class",
     "book": "ax2",
     "name": "Elven Wizard",

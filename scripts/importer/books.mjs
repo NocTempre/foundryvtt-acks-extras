@@ -248,7 +248,7 @@ export const REGISTRY = {
     short: "PC",
     published: 2012,
     pages: 159,
-    titleRe: /Player'?s\s*Companion/i,
+    titleRe: /Player.?s\s*Companion/i,
     printedOffset: 0,
   },
   hfh: {

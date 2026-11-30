@@ -14,7 +14,7 @@
         167,
         168
       ],
-      "icon": "icons/sundries/flags/banner-flag-skull-red.webp",
+      "icon": "icons/equipment/shield/targe-copper-eye.webp",
       "meta": {
         "category": "class",
         "edition": "acks1",
@@ -528,7 +528,7 @@
         170,
         171
       ],
-      "icon": "icons/sundries/flags/banner-flag-white-mountain.webp",
+      "icon": "icons/equipment/shield/kite-wooden-oak-glow.webp",
       "meta": {
         "category": "class",
         "edition": "acks1",
@@ -1027,7 +1027,7 @@
         171,
         172
       ],
-      "icon": "icons/sundries/flags/banner-blue.webp",
+      "icon": "icons/equipment/shield/heater-wooden-sword-green.webp",
       "meta": {
         "category": "class",
         "edition": "acks1",
@@ -1349,7 +1349,7 @@
         174,
         175
       ],
-      "icon": "icons/sundries/flags/banner-green.webp",
+      "icon": "icons/equipment/shield/heater-crystal-blue.webp",
       "meta": {
         "category": "class",
         "edition": "acks1",
@@ -1750,7 +1750,7 @@
         26,
         27
       ],
-      "icon": "icons/sundries/flags/banner-symbol-eye-purple.webp",
+      "icon": "icons/equipment/shield/buckler-wooden-boss-glowing-blue.webp",
       "meta": {
         "category": "class",
         "edition": "acks1",
@@ -9521,7 +9521,7 @@
         24,
         25
       ],
-      "icon": "icons/sundries/flags/banner-symbol-sun-gold-red.webp",
+      "icon": "icons/equipment/shield/heater-steel-gold.webp",
       "meta": {
         "category": "class",
         "edition": "acks1",
@@ -9948,7 +9948,7 @@
         21,
         22
       ],
-      "icon": "icons/sundries/flags/banner-standard-purple.webp",
+      "icon": "icons/equipment/shield/kite-wooden-thistle-pink.webp",
       "meta": {
         "category": "class",
         "edition": "acks1",
@@ -10344,7 +10344,7 @@
         30,
         31
       ],
-      "icon": "icons/magic/earth/strike-fist-stone-gray.webp",
+      "icon": "icons/equipment/shield/round-wooden-pointed-boss-steel-brown.webp",
       "meta": {
         "category": "class",
         "edition": "acks1",

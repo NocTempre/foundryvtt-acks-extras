@@ -1,7 +1,7 @@
 [
   {
     "id": "def.class.elvenCourtier",
-    "icon": "icons/sundries/flags/banner-standard-purple.webp",
+    "icon": "icons/equipment/shield/kite-wooden-thistle-pink.webp",
     "kind": "kind.class",
     "book": "pc",
     "name": "Elven Courtier",
@@ -52,7 +52,7 @@
   },
   {
     "id": "def.class.mystic",
-    "icon": "icons/magic/earth/strike-fist-stone-gray.webp",
+    "icon": "icons/equipment/shield/round-wooden-pointed-boss-steel-brown.webp",
     "kind": "kind.class",
     "book": "pc",
     "name": "Mystic",
