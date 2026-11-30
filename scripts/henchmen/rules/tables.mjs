@@ -72,6 +72,26 @@ export function optOrigin(docId, tableId) {
   return { state: "imported", cite: t?.citeOf?.(docId, tableId) ?? null };
 }
 
+/** The table, as `[document, table]`, holding the words printed for each result of a throw that names its results. */
+const RESULT_TEXT = Object.freeze({
+  irrefusableOffer: ["influence", "irrefusableOfferText"],
+  hirelingLoyalty: ["influence", "hirelingLoyaltyText"],
+});
+
+/**
+ * The words the Judge's imported book prints for one result of a throw, or null
+ * where the throw has no such table, the result is none, or the import did not
+ * read it (a card then names the result alone).
+ * @param {string} throwId a throw of the `throws` document
+ * @param {string|null} outcome the result's key
+ * @returns {string|null}
+ */
+export function optResultText(throwId, outcome) {
+  const where = RESULT_TEXT[throwId];
+  if (!where || !outcome) return null;
+  return globalThis.acksExtras?.lib?.tables?.resultText?.(optTable(...where), outcome) ?? null;
+}
+
 /** Register a document directly (rarely needed; imports use ruledata-import). */
 export function initTables(doc) {
   return reg().registerTable(doc);

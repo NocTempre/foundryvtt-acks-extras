@@ -2,6 +2,7 @@
   <header class="card-header"><h3>{{title}}</h3></header>
   <div class="card-content">
     {{#if body}}<p>{{body}}</p>{{/if}}
+    {{#if bodyText}}<p class="result-text">{{bodyText}}</p>{{/if}}
     {{#if buttons.length}}
     <div class="card-buttons">
       {{#each buttons}}

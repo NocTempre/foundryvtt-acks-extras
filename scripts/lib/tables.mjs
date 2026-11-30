@@ -313,6 +313,24 @@ export function citeOf(docId, tableId) {
   return doc.cites?.[tableId] ?? doc.source?.pages ?? null;
 }
 
+/* ------------------------- a printed result's words ------------------------- */
+
+/**
+ * The words a table prints for one result, in either form a table holds them
+ * in: the string itself, or a row's `{text}`. Null for a key the import did not
+ * read (a missing row, a blank, any other kind), so a card names the result
+ * alone and no empty block stands in its place.
+ *
+ * @param {object|null|undefined} table the table's JSON
+ * @param {string} key the result's key in it
+ * @returns {string|null}
+ */
+export function resultText(table, key) {
+  const cell = table?.[key];
+  const text = typeof cell === "string" ? cell : cell?.text;
+  return typeof text === "string" && text.trim() ? text.trim() : null;
+}
+
 /* ------------------------- a printed quantity ------------------------- */
 
 /**

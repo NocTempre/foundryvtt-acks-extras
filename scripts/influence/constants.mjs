@@ -336,12 +336,14 @@ const DIRECTION = { ahead: "1", behind: "-1" };
  * document's tables and the page they cite. `table` holds the page's
  * modifier rows, which the rows below name keys of; `reaction` its result
  * column and how far each result shifts the ladder; `attitude` the modifier
- * for a target already at a rung of the ladder.
+ * for a target already at a rung of the ladder; `text` the words printed for
+ * each result (keyed by `INFLUENCE_RESULTS`), and `notes` the words printed
+ * for the results a note names, on the page that has them.
  */
 export const TONE_PAGES = Object.freeze({
-  [INFLUENCE_TONE.DIPLOMACY]: { table: "diplomacyModifiers", reaction: "diplomacyReaction", attitude: "diplomacyAttitude", cite: "JJ 85" },
-  [INFLUENCE_TONE.INTIMIDATION]: { table: "intimidationModifiers", reaction: "intimidationReaction", attitude: "intimidationAttitude", cite: "JJ 86" },
-  [INFLUENCE_TONE.SEDUCTION]: { table: "seductionModifiers", reaction: "seductionReaction", attitude: "seductionAttitude", cite: "JJ 87" },
+  [INFLUENCE_TONE.DIPLOMACY]: { table: "diplomacyModifiers", reaction: "diplomacyReaction", attitude: "diplomacyAttitude", text: "diplomacyResultText", cite: "JJ 85" },
+  [INFLUENCE_TONE.INTIMIDATION]: { table: "intimidationModifiers", reaction: "intimidationReaction", attitude: "intimidationAttitude", text: "intimidationResultText", notes: "intimidationNotes", cite: "JJ 86" },
+  [INFLUENCE_TONE.SEDUCTION]: { table: "seductionModifiers", reaction: "seductionReaction", attitude: "seductionAttitude", text: "seductionResultText", cite: "JJ 87" },
 });
 
 /** The Character Aging table of the `influence` document, and the page it is read from. */
@@ -632,6 +634,8 @@ export const EXTERNAL_MODES = Object.freeze({
     // roll posts its total and names no result; the consumer then applies none.
     printed: "hirelingLoyalty",
     printedDoc: INFLUENCE_DOC,
+    // The words printed for each result, a key of `bandKeys`.
+    text: "hirelingLoyaltyText",
     cite: "RR 166",
     postsWithoutBands: true,
     bandKeys: ["hostility", "resignation", "grudging", "loyal", "fanatic"],
@@ -770,6 +774,8 @@ export const EXTERNAL_MODES = Object.freeze({
     family: ROLL_FAMILY.MORALE,
     subject: "target",
     printed: "hirelingObedience",
+    // The words printed for each result, a key of `bandKeys`.
+    text: "hirelingObedienceText",
     cite: "RR 167",
     postsWithoutBands: true,
     bandKeys: ["refuses", "begrudging", "compliant"],
@@ -827,6 +833,8 @@ export const EXTERNAL_MODES = Object.freeze({
     // the page's (MM 351). Unread, the roll posts its total and names no result.
     printed: "irrefusableOffer",
     printedDoc: INFLUENCE_DOC,
+    // The words printed for each result, a key of `bandKeys`.
+    text: "irrefusableOfferText",
     cite: "MM 351",
     postsWithoutBands: true,
     bandKeys: ["betrayal", "escape", "hesitate", "accept", "acceptElan"],

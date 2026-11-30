@@ -210,6 +210,7 @@ export class ThrowDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     const result = { throwId: this.throwId, natural, modifier: total, total: roll.total, parts, outcome };
     await postThrowCard({
       def: this.def,
+      throwId: this.throwId,
       title: this.title,
       roll,
       natural,

@@ -31,13 +31,3 @@ It is currently neither.
 - **Conditions are read when the page opens.** The modifier hook fires when the
   page opens, when it takes another target and on Reset defaults, so a
   condition gained while the page is up is not on it until one of those.
-
-## 5. Result text arrives through the importer (T-0512)
-
-A roll's result shows its name and a page reference and nothing else: the
-reaction tones' attitude names, the Hireling Loyalty results, the Irrefusable
-Offer results, and the intimidation notes. Not built: a recipe that captures
-each result's printed text from the Judge's own copy, and a card that shows it
-beside the name when it is imported. Owner ruling on T-0512 ("Name now, import
-text later"). The henchmen strings that name the same
-results are the matching row in [../henchmen/ROADMAP.md](../henchmen/ROADMAP.md).

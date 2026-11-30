@@ -12,7 +12,7 @@
  * types and a `null` result column into a roll that names no result, or into
  * a page that refuses to roll.
  */
-import { citeOf, getDoc, getLayer, hasDoc, PRIORITY, quantity } from "../lib/tables.mjs";
+import { citeOf, getDoc, getLayer, hasDoc, PRIORITY, quantity, resultText } from "../lib/tables.mjs";
 import { numOrNull } from "../lib/util.mjs";
 
 /** Ruledata document holding the morale pages' printed tables. */
@@ -114,6 +114,18 @@ export function modeRows(mode) {
     return mod;
   };
   return (mode?.groups ?? []).map(({ mods, ...group }) => ({ ...group, mods: (mods ?? []).map(row) }));
+}
+
+/**
+ * The words a page prints for one of its results, or null where the import did
+ * not read them (a card then names the result alone).
+ * @param {string} tableId the table holding the page's result words
+ * @param {string} key the result's key in it
+ * @param {string} [docId] the ruledata document holding it
+ * @returns {string|null}
+ */
+export function printedResultText(tableId, key, docId = MORALE_DOC) {
+  return resultText(tableOf(tableId, docId), key);
 }
 
 /**

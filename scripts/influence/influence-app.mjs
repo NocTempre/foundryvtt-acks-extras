@@ -45,7 +45,7 @@ import { getAbilityReactionMods, itemsWithReactionEffects } from "./ability-effe
 import { getRecordReactionMods, keptRecordRows, liveRecordIds, moraleWorkingLine } from "./record-effects.mjs";
 import { henchmanWageCite } from "../henchmen/rules/wages.mjs";
 import { hatredNotes, kindOf, optionalRuleEnabled, parseKindList, relationFor } from "./racial.mjs";
-import { attitudeFigure, figureOrigin, modeRows, printedBands, toneBands, toneRows } from "./printed.mjs";
+import { attitudeFigure, figureOrigin, modeRows, printedBands, printedResultText, toneBands, toneRows } from "./printed.mjs";
 import { hasScope, scopeApplies } from "../lib/vocab.mjs";
 import { abilityMod, racesReady } from "../lib/actor-read.mjs";
 import { MORALE_ROLL_KEY } from "../lib/constants.mjs";
@@ -1502,15 +1502,21 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
 
   /**
    * RAW consequence notes for the chat card (no attitude auto-shifts): the
-   * intimidation result and the bribery crime/failed-bribe
-   * rules. Purely informational.
+   * intimidation result, with the words its page prints for it where they are
+   * imported, and the bribery crime/failed-bribe rules. Purely informational.
    */
   #rawNotes(tone, newIndex, diceResult) {
     const notes = [];
     if (tone === INFLUENCE_TONE.INTIMIDATION) {
-      const cite = TONE_PAGES[tone].cite;
-      if (newIndex === 3) notes.push(game.i18n.format("ACKS-INFLUENCE.note.intimidated", { cite }));
-      else if (newIndex === 4) notes.push(game.i18n.format("ACKS-INFLUENCE.note.overawed", { cite }));
+      const { cite, notes: table } = TONE_PAGES[tone];
+      const result = newIndex === 3
+        ? { key: "intimidated", line: "ACKS-INFLUENCE.note.intimidated" }
+        : newIndex === 4 ? { key: "overawed", line: "ACKS-INFLUENCE.note.overawed" } : null;
+      if (result) {
+        const words = printedResultText(table, result.key, INFLUENCE_DOC);
+        const line = game.i18n.format(result.line, { cite });
+        notes.push(words ? `${line} ${words}` : line);
+      }
     }
     if (this.#system.bribeUnpaid) {
       notes.push(game.i18n.format("ACKS-INFLUENCE.note.bribeUnpaid", { name: this.#system.bribeUnpaid }));
@@ -1592,6 +1598,8 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
       blankModifiers: this.#blankModifiers(),
       outcome,
       outcomeLabel: outcome ? game.i18n.format(this.#mode.bandLabels[outcome] ?? outcome, { cite: this.#mode.cite }) : "",
+      // The page's words for the result, on the card whose audience the roll already chose.
+      outcomeText: outcome && this.#mode.text ? printedResultText(this.#mode.text, outcome, this.#mode.printedDoc) : null,
       secret: !!this.#mode.secret,
     };
 
@@ -1705,6 +1713,7 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
       activeModifiers,
       blankModifiers: this.#blankModifiers(),
       bandLabel: band ? game.i18n.format(INFLUENCE_BAND_LABELS[tone][band.key], { cite: TONE_PAGES[tone].cite }) : "",
+      bandText: band ? printedResultText(TONE_PAGES[tone].text, band.key, INFLUENCE_DOC) : null,
       startAttitude: game.i18n.localize(labels[startIndex]),
       resultAttitude: game.i18n.localize(labels[newIndex]),
       shiftDescription: band && isContinuing ? this.#shiftDescription(band, rung) : null,

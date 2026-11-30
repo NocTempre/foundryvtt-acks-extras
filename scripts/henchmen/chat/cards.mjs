@@ -8,6 +8,7 @@
 import { MODULE_ID } from "../constants.mjs";
 import { gmIds } from "../acks-adapter.mjs";
 import { postSecretThrow } from "../../lib/roll-audience.mjs";
+import { optResultText } from "../rules/tables.mjs";
 import { elementOf, locOr } from "../../lib/util.mjs";
 
 const T = `modules/${MODULE_ID}/templates/henchmen/chat`;
@@ -19,7 +20,7 @@ function outcomeText(outcome) {
 
 /**
  * Post a throw card: the secret ones whisper to the Judges, the rest go to chat.
- * @param {object} o - { def, title, roll, natural, parts, total, outcome,
+ * @param {object} o - { def, throwId, title, roll, natural, parts, total, outcome,
  *                       secret, speaker, actor }
  */
 export async function postThrowCard(o) {
@@ -33,6 +34,8 @@ export async function postThrowCard(o) {
     outcome: o.outcome,
     outcomeText: outcomeText(o.outcome),
     outcomeHint: locOr(`ACKS-HENCHMEN.outcomeHint.${o.outcome}`, null),
+    // The book's words under the name, on the card whose audience the throw chose.
+    resultText: optResultText(o.throwId, o.outcome),
     secret: !!o.secret,
   });
   const message = {
@@ -62,12 +65,14 @@ export async function postRevealCard({ title, outcome, actor }) {
  * GM event card with action buttons (calamity detected, level gained, wages
  * due…). Buttons carry data-action + data payload; a delegated click handler
  * in module.mjs routes them (engine/events.mjs registers the handlers).
- * @param {object} o - { titleKey, bodyKey, data, buttons: [{action,label,icon,payload}], actor }
+ * @param {object} o - { titleKey, bodyKey, bodyText, data, buttons: [{action,label,icon,payload}], actor };
+ *   `bodyText` the book's words for the result the body names, under it
  */
 export async function postEventCard(o) {
   const content = await foundry.applications.handlebars.renderTemplate(`${T}/event-card.hbs`, {
     title: game.i18n.format(o.titleKey, o.data ?? {}),
     body: o.bodyKey ? game.i18n.format(o.bodyKey, o.data ?? {}) : null,
+    bodyText: o.bodyText ?? null,
     buttons: (o.buttons ?? []).map((b) => ({
       ...b,
       label: locOr(b.label, b.label),

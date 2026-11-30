@@ -21,7 +21,7 @@ import {
   effectiveLoyalty, effectiveMorale, loyaltyDeltaForOutcome, outcomeLeavesService, clampScore, reasonKey, apparentLevelPenalty, insistPenalty, insistPenaltyIsJudges,
   loyaltyChange, LOYALTY_CHANGES, hirelingLoyaltyOutcomes, loyaltyStartOf, startFromSheet,
 } from "../rules/loyalty.mjs";
-import { optCite, optOrigin } from "../rules/tables.mjs";
+import { optCite, optOrigin, optResultText } from "../rules/tables.mjs";
 import { henchmanWage, mercenaryWage, levelMoraleBumps } from "../rules/wages.mjs";
 import { FLAG_GROUP_PAY } from "./hire-group.mjs";
 import { hiredUnitsOf, rosterOf } from "./service-tree.mjs";
@@ -207,6 +207,7 @@ export async function applyLoyaltyOutcome(actor, { outcome, total = null, note =
     await postEventCard({
       titleKey: "ACKS-HENCHMEN.card.leavesService",
       bodyKey: `ACKS-HENCHMEN.outcomeHint.${outcome}`,
+      bodyText: optResultText("hirelingLoyalty", outcome),
       data: { name: actor.name },
       buttons: [
         { action: "dismissHireling", label: "ACKS-HENCHMEN.card.dismiss", icon: "fas fa-door-open", payload: { actorUuid: actor.uuid, outcome } },

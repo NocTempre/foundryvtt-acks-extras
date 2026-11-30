@@ -164,6 +164,13 @@
   background: var(--acks-tint);
 }
 
+/* The words the book prints for a result sit under its name and wrap in the card. */
+.acks-henchmen-card .result-text {
+  margin: 0.15rem 0 0;
+  font-size: var(--acks-fs-label);
+  line-height: 1.35;
+}
+
 .acks-henchmen-card.secret {
   border-style: dashed;
 }

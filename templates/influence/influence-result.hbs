@@ -37,6 +37,7 @@
   {{else}}
   {{#if bandLabel}}
   <div class="influence-chat-band"><strong>{{localize 'ACKS-INFLUENCE.chat.reaction'}}:</strong> {{bandLabel}}</div>
+  {{#if bandText}}<p class="influence-chat-result-text">{{bandText}}</p>{{/if}}
 
   <div class="influence-chat-attitude">
     <strong>{{#if isContinuing}}{{localize 'ACKS-INFLUENCE.chat.attitude'}}{{else}}{{localize 'ACKS-INFLUENCE.chat.initialAttitude'}}{{/if}}:</strong>
