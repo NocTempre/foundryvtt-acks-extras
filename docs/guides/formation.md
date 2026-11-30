@@ -381,8 +381,8 @@ foraging, hunting, searching or rest (how many a day kind leaves you is an
 imported figure), and
 the hour's own word, the world clock's or yours. An hour given to travel adds
 an hour to the day's march. The Day section also takes a declaration of your own:
-how many **traps** the order managed today (while a camp stands, the Camp tab
-takes the traps; see The camp). The night's answers are the Camp tab's rows,
+how many **traps** the order managed today (on the Camp tab while a camp
+stands). The night's answers are the Camp tab's rows,
 below.
 
 The sky's season is read from the world calendar where it can be: the
@@ -510,21 +510,15 @@ and Constitution lost show at the end of each member's row. (Actors sidebar tab
 → a party actor → its sheet → **Wilderness** tab → **Camp** section → **Going
 without**.)
 
-**The night** is one row a head, on the **Camp** tab. The tab joins the tab row
-on every seat when the party makes camp, on a journey or in a city stay, and
-goes when the camp is broken; a sheet that was on it shows the first tab. It
-also holds the days of food and water, **Water at hand** and the day's **traps**
-(with no camp, the traps are in the Day section), **End day** on a journey and
-**Break camp**. With no camp standing the rows are not drawn: **Steals while
-foraging** and **Water at hand** are set while a camp stands, and **Work the
-country** reads what was last set. A marching day
+**The night** is one row a head, on the **Camp** tab, which stands from Make camp
+until Break camp. A marching day
 is not automatically a day spent unprotected, so the module does not assume
 one: for each head, say the **Hours in the open**, tick **At the fire**,
 **Wet**, **Sleeps in armour**, **Without sleep** and **Steals while foraging**
 as they apply. The module reads each member's kit for shelter. In mild weather
 the hours field is greyed, because there is nothing to count. A seat changes
 the rows it owns; the Judge changes all. **Water at hand** stays above the
-rows with the traps, the party's word that water needs no throw; following a river says so by
+rows, the party's word that water needs no throw; following a river says so by
 itself. **Sleeps in armour** has each such sleeper throw, and the night's rest
 card says who slept badly and how many rounds each needs to don their kit.
 (Actors sidebar tab → a party actor → its sheet → **Camp** tab → **The night**.)

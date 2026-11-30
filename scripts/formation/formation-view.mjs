@@ -1705,7 +1705,7 @@ function buildCampView(formation, t, milesPerDay = 0, stock = null) {
     searchesHeld: searchesAvailable({ slots, forced: t.day?.kind === "forced" }),
     // The camp's declarations. `waterAuto` is the standing-water answer the
     // rest of the record already gives (a followed river, a river pick), so the
-    // Camp section can say the water is at hand without the box being ticked.
+    // Camp tab can say the water is at hand without the box being ticked.
     water: t.camp.water,
     waterAuto: standingWaterOf({ ...t, camp: { ...t.camp, water: false } }),
   };
