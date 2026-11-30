@@ -285,6 +285,14 @@
             {{/each}}
           </select>
         </label>
+        <label data-tooltip-text="{{localize 'ACKS-LIB.group.employerTip'}}">{{localize "ACKS-LIB.group.employer"}}
+          <select name="system.unit.employerUuid">
+            <option value="">{{localize "ACKS-LIB.group.employerNone"}}</option>
+            {{#each employers}}
+              <option value="{{this.uuid}}" {{#if this.selected}}selected{{/if}}>{{this.name}}</option>
+            {{/each}}
+          </select>
+        </label>
         {{#unless isMonsterBand}}
           <label>{{localize "ACKS-LIB.group.troopType"}}
             <input type="text" name="system.unit.troopType" value="{{system.unit.troopType}}" />

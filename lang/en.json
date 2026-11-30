@@ -1074,6 +1074,9 @@
   "ACKS-LIB.group.categoryLabel": "Category",
   "ACKS-LIB.group.troopType": "Troop type",
   "ACKS-LIB.group.morale": "Morale",
+  "ACKS-LIB.group.employer": "Employer",
+  "ACKS-LIB.group.employerNone": "None",
+  "ACKS-LIB.group.employerTip": "The character who pays this unit's wages. A unit with no employer is billed to no one.",
   "ACKS-LIB.group.loyalty": "Loyalty",
   "ACKS-LIB.group.fellInBattle": "fell in battle",
   "ACKS-LIB.group.warn.invariant": "This group has more living records than its headcount — a hand-edit left it inconsistent. Raise the living count or remove records.",
@@ -7102,6 +7105,15 @@
     },
     "kits": {
       "how": { "hand": "given by hand", "roll": "drawn at random" },
+    "wage": {
+      "row": { "line": "Wage: {gp} gp a month each", "blank": "Wage: —" },
+      "tip": {
+        "regular": "Regular wage {base} gp ({cite})",
+        "elite": "Regular wage {base} gp ({cite}), elite {extra} gp ({eliteCite})",
+        "blank": "No wage is read: a troop kit and the tables of RR p. 441 and MM p. 55 are needed."
+      },
+      "noCite": "no page reference"
+    },
       "row": {
         "none": "No kit",
         "given": "Kit: {name}",

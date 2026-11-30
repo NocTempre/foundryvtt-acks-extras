@@ -5286,7 +5286,8 @@ const SHARED_TABLE_RECIPES = {
       },
       // Beastman Troops (RR ch. 9): one stat line per troop type per kind,
       // under a label-only heading per kind, the kit in brackets after the
-      // troop type. Rows are claimed downward in the page's order, so each
+      // troop type; the last column is the monthly wage a hired unit bills
+      // (`monsters/troop-wage.mjs`). Rows are claimed downward in the page's order, so each
       // kind's rows follow its heading; `monsters/kits.mjs` keys them back to
       // `{kind, troop}` and holds each to its kind's Hit Dice. Mounted rows
       // print the rider's and the mount's figures in pairs and are not read.
@@ -5306,6 +5307,7 @@ const SHARED_TABLE_RECIPES = {
           { key: "hd", x: 340, w: 32, row: true, pattern: "raw" },
           { key: "damage", x: 430, w: 35, row: true, pattern: "raw" },
           { key: "morale", x: 497, row: true, pattern: "intDash" },
+          { key: "wage", x: 547, w: 24, row: true, pattern: "int" },
         ],
         rows: [
           ["kobold", ["lightInfantry", "bowmen"]],

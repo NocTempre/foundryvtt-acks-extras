@@ -85,9 +85,9 @@ async function createTroopPrototype(candidate, employer) {
   return Actor.create(data);
 }
 
-/** Find the employer's existing merc group, else create one named for them, its unit block written with the create. */
+/** Find the employer's existing merc group (a hired group of another category, a beastman band the employer pays, is not one), else create one named for them, its unit block written with the create. */
 async function findOrCreateGroup(employer, location) {
-  const existing = game.actors.find((a) => a.type === GROUP_TYPE && a.system?.unit?.employerUuid === employer.uuid);
+  const existing = game.actors.find((a) => a.type === GROUP_TYPE && a.system?.unit?.employerUuid === employer.uuid && a.system?.unit?.category === "mercenary");
   if (existing) return existing;
   const group = await Actor.implementation.create({
     name: game.i18n.format("ACKS-HENCHMEN.group.companyName", { name: employer.name }),

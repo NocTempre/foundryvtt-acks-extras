@@ -1,7 +1,7 @@
 /**
  * Beastman kits: the arms and armour a troop type carries, as a template's
  * Kit axis applies them. Pure, and holds no figure of the page's: each troop
- * type's armour class, move, damage and morale is read from the Judge's own
+ * type's armour class, move, damage, morale and monthly wage is read from the Judge's own
  * rulebook (RR ch. 9, Beastman Troops), each kind's unarmoured armour class
  * and move from the Judge's AXIOMS (Beastmen by Type), and the die a damage
  * modifier converts to from the same issue's conversion table, all into the
@@ -64,8 +64,8 @@ const rowsOf = (table) =>
 /**
  * The kits as the Judge's world holds them: `{troops, byType, dice,
  * troopsCite, byTypeCite, diceCite}`. `troops` is every troop row that reads
- * whole (`{kind, troop, ac, move, hd, damage, morale, note}`, `damage` the
- * modifier), `byType` each kind's `{naturalAc}`, `dice` the conversion
+ * whole (`{kind, troop, ac, move, hd, damage, morale, wage, note}`, `damage` the
+ * modifier, `wage` null where the row prints none), `byType` each kind's `{naturalAc}`, `dice` the conversion
  * table's rows. A table not imported is empty, and its citation null.
  * `loadouts` is every loadout a book prints in prose that reads whole
  * (`{key, label, items, page, book, scope, member, rank}`: the words before and after its
@@ -89,6 +89,7 @@ export function importedKits() {
       hd: String(r.hd ?? ""),
       damage,
       morale: finite(r.morale) ? Number(r.morale) : null,
+      wage: finite(r.wage) ? Number(r.wage) : null,
       note: String(r.note ?? ""),
     });
   }

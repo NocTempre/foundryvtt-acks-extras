@@ -33,7 +33,6 @@ Work that is designed but absent, deliberately. Why it is shaped that way is [DE
   design board for the figure ("Design before build",
   `.claude/rules/ui-layout.md`).
 - **A leader's mount and whether it speaks Common sit on its actor's flag and are shown nowhere.**
-- **The elite wage figures the import keeps have no reader.**
 - **Monstrous Manual loadouts still not kits.** Read: the beastman breeds (pp. 48-53), the Man variants
   (pp. 217-231) and two single creatures (pp. 207, 244). Left, by page: a sentence holding two loadouts needs a reading
   that splits it at each anchor (pp. 116, 218, 224, 238); a loadout whose subject is a pronoun or a role, not its

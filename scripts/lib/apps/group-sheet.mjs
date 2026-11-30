@@ -1,4 +1,4 @@
-/* global game, foundry, ui, fromUuid, Hooks */
+/* global game, foundry, ui, fromUuid, fromUuidSync, Hooks */
 /**
  * The `acks-extras.group` sheet.
  *
@@ -53,6 +53,7 @@ import { pinOptionRows } from "../template-logic.mjs";
 import { bindPinLabels, pinContext } from "../template-pins.mjs";
 import * as services from "../services.mjs";
 import { makeLoc } from "../util.mjs";
+import { ACTOR_TYPE } from "../vocab.mjs";
 import { coinCount, coinTotalGC } from "../money-logic.mjs";
 import { ownCoin } from "../money.mjs";
 import { coinOrderView } from "../coin-order.mjs";
@@ -188,6 +189,7 @@ export class GroupSheet extends PicksMixin(HandlebarsApplicationMixin(foundry.ap
     context.categories = Object.fromEntries(
       Object.entries(GROUP_CATEGORY).map(([k, label]) => [k, game.i18n.has(label) ? game.i18n.localize(label) : k])
     );
+    context.employers = GroupSheet.#employerChoices(sys.unit?.employerUuid ?? "");
     context.reveal = judge && sys.reveal ? this.#revealView() : null;
     context.faction = factionView(this.actor, this.isEditable);
     context.orgChart = await chartContext(this.actor, this, { isGM: game.user.isGM });
@@ -204,6 +206,20 @@ export class GroupSheet extends PicksMixin(HandlebarsApplicationMixin(foundry.ap
       options: Object.values(REVEAL).map(option),
       reads: loc("reveal.reads", { name: this.actor.prototypeToken?.name ?? "" }),
     };
+  }
+
+  /**
+   * The Employer field's choices, each `{uuid, name, selected}`: the characters this seat owns, and the
+   * stored employer where this seat does not own it or the world no longer holds it, so a submit of any
+   * other field writes it back as it was.
+   */
+  static #employerChoices(stored) {
+    const rows = game.actors
+      .filter((a) => a.type === ACTOR_TYPE.character && a.isOwner)
+      .map((a) => ({ uuid: a.uuid, name: a.name }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    if (stored && !rows.some((r) => r.uuid === stored)) rows.push({ uuid: stored, name: fromUuidSync(stored)?.name ?? stored });
+    return rows.map((r) => ({ ...r, selected: r.uuid === stored }));
   }
 
   /** Where a stack's count came from, with the group's own numbers. */

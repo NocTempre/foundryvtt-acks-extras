@@ -41,3 +41,7 @@ What is not built. Rulings are [DECISIONS.md](DECISIONS.md).
   employer holds. It wants a setting that gates a read of the imported wage
   ladder in the loyalty roll, and a tooltip on the roll naming which level
   answered.
+- **A hired unit's nested groups count for its bill alone.** The missed-wage
+  morale drop (`adjustGroupMorale`), the command line (`commandStatus`,
+  `troopCounts`) and the wage-type repair (`unkeyedWageGroup`) read the unit's
+  own stacks, so a chart started on it takes its troops out of all three.

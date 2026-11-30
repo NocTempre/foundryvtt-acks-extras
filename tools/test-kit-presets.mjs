@@ -95,7 +95,7 @@ ok("the kits are read from the registry with their citations, and nothing withou
   const k = importedKits();
   assert.equal(k.troops.length, 5, "a row missing its armour class and a row marked missing are left out");
   const li = k.troops.find((t) => t.kind === "printer" && t.troop === "lightInfantry");
-  assert.deepEqual(li, { kind: "printer", troop: "lightInfantry", ac: 5, move: 70, hd: "2+1", damage: 2, morale: 3, note: "a pike, a buckler" });
+  assert.deepEqual(li, { kind: "printer", troop: "lightInfantry", ac: 5, move: 70, hd: "2+1", damage: 2, morale: 3, wage: null, note: "a pike, a buckler" });
   assert.deepEqual(k.byType.printer, { naturalAc: 2 });
   assert.equal(k.troopsCite, "QQ p.41");
   assert.equal(k.byTypeCite, "WW p.4");

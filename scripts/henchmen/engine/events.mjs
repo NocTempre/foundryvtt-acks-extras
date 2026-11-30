@@ -25,7 +25,10 @@ import { optCite, optOrigin, optResultText } from "../rules/tables.mjs";
 import { henchmanWage, mercenaryWage, levelMoraleBumps } from "../rules/wages.mjs";
 import { FLAG_GROUP_PAY } from "./hire-group.mjs";
 import { hiredUnitsOf, rosterOf } from "./service-tree.mjs";
-import { GROUP_ACTOR_TYPE as GROUP_TYPE } from "../../lib/group-logic.mjs";
+import { GROUP_ACTOR_TYPE as GROUP_TYPE, groupTree } from "../../lib/group-logic.mjs";
+import { troopWage } from "../../monsters/troop-wage.mjs";
+import { importedKits } from "../../monsters/kits.mjs";
+import { importedOrganisation } from "../../monsters/organisation.mjs";
 import { collectEffectModifiers, sumEffectModifiers, toDialogModifiers, hasEffectFlag, unvaluedDialogModifiers } from "../effects.mjs";
 import * as adapter from "../acks-adapter.mjs";
 import { transferCoin } from "../../lib/money.mjs";
@@ -497,13 +500,37 @@ function dueHirelings(employer, currentTime, reads) {
   return due;
 }
 
-/** A mercenary group's monthly wage (RR 168): every living body's troop wage,
- *  read from each stack's troop type. The officer is a lone retainer paid through
- *  the normal hireling cycle, not counted here. */
+/**
+ * The groups a hired unit's wage is read over: the unit and every group inside
+ * it, except a group that has an employer of its own and the groups inside
+ * that one, which its own employer pays. A chart started on a hired unit moves
+ * its stacks into groups with no employer, so the unit's bill still counts them.
+ */
+function billedGroups(group) {
+  const tree = groupTree(group);
+  const cut = new Set();
+  const billed = [group];
+  for (const nested of tree.slice(1)) {
+    if (nested.system?.unit?.employerUuid || cut.has(nested.system?.unit?.parentGroupUuid)) cut.add(nested.uuid);
+    else billed.push(nested);
+  }
+  return billed;
+}
+
+/** A hired unit's monthly wage (RR 168): every living body's wage, over the unit's stacks and those of the groups it holds (`billedGroups`). A stack keyed to a mercenary troop type reads that grid's wage; a generated beastman stack its troop row's, with the elite addition for a special troop (`troopWage`, RR 441, MM 55); any other the grid row of its label. A stack whose figure is not read costs nothing. The officer is a lone retainer paid through the normal hireling cycle, not counted here. */
 function groupMonthlyWage(group) {
-  return (group.system?.stacks ?? []).reduce((sum, s) => {
-    const each = mercenaryWage(s.template?.wageType ?? s.template?.label) ?? 0;
-    return sum + each * (s.size?.current ?? 0);
+  let tables = null;
+  const read = () => (tables ??= { troops: importedKits().troops, figures: importedOrganisation().organisation.figures });
+  const grid = (type) => (type ? mercenaryWage(type) : null);
+  return billedGroups(group).reduce((total, g) => {
+    return (g.system?.stacks ?? []).reduce((sum, s) => {
+      let each = grid(s.template?.wageType);
+      if (each == null) {
+        const troop = troopWage(s, read());
+        each = troop ? troop.each : grid(s.template?.label);
+      }
+      return sum + (each ?? 0) * (s.size?.current ?? 0);
+    }, total);
   }, 0);
 }
 

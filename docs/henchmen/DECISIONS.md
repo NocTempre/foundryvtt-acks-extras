@@ -729,3 +729,18 @@ ruling of the owner's, and it is put to the owner with the board.
 
 - Rejected: keeping the shift as a Judge-set number on the sheet (a figure the module made up, kept under a label); a ledger toggle open to every owner for a tampering entry (the ruling names the Judge).
 - *Counter (moderate):* a table's Judge may want a hostile place without a shift by alignment. *Answer:* the place's Class rarity here rows are that hand path, and nothing printed supports a shift by alignment. *Cost:* a Judge who set a settlement alignment loses the shift, and the field's stored value is dropped.
+
+## 2026-11-30 — A hired beastman stack is billed its troop row's wage, and a special troop its elite addition
+
+**Ruled:** the owner: "4b, 5b, 7b, 8b follow RAW"; 8b is to build the elite wage. A generated beastman stack in a hired unit bills each living body the monthly wage of its troop row in the Beastman Troops table (RR p. 441), and a stack generated with a special troop picked bills that wage plus the elite addition (MM p. 55, from AXIOMS 4; RR p. 434 repeats the page, and the rest of AXIOMS 4 stays optional). Example: a hired unit of ten ordinary and five special-troop bodies of one breed and troop type bills the imported wage for fifteen bodies and the addition for five.
+
+- The base is the table's own `wage` column (`beastmanTroops`, read by `monsters/kits.mjs` `importedKits().troops`), not the RR p. 169 grid: the two agree where both print, and p. 441 covers the breeds the grid lacks. The row is the stack's generated variant with the troop type of the kit it wears (`extras.kit.troop`, written by the Kit axis and by a kit given to the stack). The addition's three figures (a step of regular wage, the gold each step adds, the least addition) are `importedOrganisation().organisation.figures`; nothing shipped reads a figure of either.
+- Any missing piece (a leader's rank, no kit, no table row, no elite figure) gives no wage and bills nothing, shown as "Wage: —" on the stack's row; no figure stands in. Veteran-elite and battle-turn figures are not read.
+- `groupMonthlyWage` reads a stack's wage in this order: the mercenary grid by its `wageType`, `troopWage` (`monsters/troop-wage.mjs`), the grid by its label. It sums over `groupTree(group)` and prunes a nested group that has an employer of its own, with its tree: a chart started on a hired unit (docs/lib/ORGANISATION.md) moves its stacks into groups with no employer, and a bill over the unit's own stacks alone would read zero.
+- Reach: only a market hire wrote `unit.employerUuid`, so the group sheet's Unit section gains an Employer field, and `findOrCreateGroup` finds only a group of category `mercenary`, so a market hire never joins a hired beastman band.
+
+**Rounding is not the owner's words.** The sidebar is silent on a wage between two steps; the numbered list put to the owner (item 8) proposed A, and it was taken as proposed: proportional (`round(base ÷ step × addition)`, the product first), rounded as RR p. 10 rounds every figure, a half to the even whole, then held at the least addition. It may be overruled.
+
+- Rejected: B, whole steps only (a wage between steps takes the step below, which AXIOMS' own worked example, a product, does not do); C, keep the fraction (a unit's bill would carry fractions of a gold piece).
+- *Counter (moderate):* the sidebar could be read as a step function. *Answer:* the page counts the addition per gp of regular wage, so a product reads it whole; the choice is the one the list put.
+- *Cost:* ties decide real bills, and half-to-even sends some halves down.

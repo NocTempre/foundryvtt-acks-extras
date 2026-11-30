@@ -47,7 +47,8 @@
  *              into lib's turn-plan registry and drives the pot; nothing imports it.
  *   monsters   near-last — no hooks depend on it, but battlemap reads its pure
  *              size-frontage reader (`sizes.mjs`), so it registers first of
- *              the two.
+ *              the two; henchmen's wage bill reads its pure `troop-wage.mjs`
+ *              and the tables behind it at call time, which no order changes.
  *   battlemap  after monsters — sizes tokens from monsters' imported size
  *              frontage and formation's flags, both plain data imports.
  *   character-sheet after every feature it draws from — it reads equipment's
