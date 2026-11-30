@@ -35,7 +35,10 @@
       },
       "profList": { "label": "Wizard Proficiency List:", "page": 27 },
       "casting": [{ "key": "arcane", "label": "Arcane", "kind": "vancian", "repertoire": "arcaneInt" }],
-      "training": { "boxes": [{ "x0": 49, "x1": 310, "y0": 360, "y1": 394 }] }
+      "training": {
+        "boxes": [{ "x0": 49, "x1": 310, "y0": 360, "y1": 394 }],
+        "reads": [{ "group": "armour", "at": 29 }]
+      }
     }
   }
 ]

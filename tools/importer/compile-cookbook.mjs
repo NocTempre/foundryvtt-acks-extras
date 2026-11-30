@@ -31,6 +31,7 @@ import { SCENE_LINK_KIND, SCENE_ZONE_KIND, ZONE_FIGURES, placementHolding, recip
 import { wallsWarnings } from "../../scripts/importer/wall-trace.mjs";
 import { caseCarriesNothing, itemKey, opensWithNumber, printKey } from "../../scripts/importer/printed-name.mjs";
 import { LABELLED_FIELDS, citeLabel } from "../../scripts/importer/condition-labels.mjs";
+import { readProblems, trainingFingerprint } from "../../scripts/importer/training-terms.mjs";
 import { FILES, COMMUNITY_FILES } from "./reference-lib.mjs";
 import { PICTURE_KIND, compilePictureRow } from "./compile-picture.mjs";
 import { useTypography } from "../../scripts/importer/extract.mjs";
@@ -5459,6 +5460,7 @@ async function compileClass(doc, entry, kindRow) {
 
   // A training paragraph its level table folds through is bounded by the register's
   // `training.boxes`. The hyphen merge is dropped: a hyphenated weapon or style name keeps its hyphen.
+  let trainingFingerprintOf = "";
   if (spec.training?.boxes?.length) {
     const tPage = spec.training.page ?? page;
     const tpd = tPage === page ? pd : await pageItems(doc, tPage);
@@ -5472,6 +5474,17 @@ async function compileClass(doc, entry, kindRow) {
       if (!Object.keys(prose.fixes).length) delete prose.fixes;
     }
     fields.trainingProse = prose;
+    // A class that states its training by `reads` points only at words the
+    // vocabulary knows: what the executor reads from these boxes is checked
+    // here, and the text's fingerprint ships so another printing reads nothing.
+    if (spec.training.reads) {
+      const text = joinRuns(runsIn(tpd, prose), prose.fixes);
+      const problems = readProblems(spec.training.reads, spec.training.skips, text);
+      if (problems.length) throw new Error(`training reads: ${problems.join("; ")}`);
+      trainingFingerprintOf = trainingFingerprint(text);
+    }
+  } else if (spec.training?.reads) {
+    throw new Error("training reads need training.boxes: they point into the box's text");
   }
 
   return {
@@ -5514,6 +5527,13 @@ async function compileClass(doc, entry, kindRow) {
       ? {
           training: {
             runin: spec.training?.runin,
+            ...(spec.training?.reads
+              ? {
+                  reads: spec.training.reads,
+                  ...(spec.training.skips ? { skips: spec.training.skips } : {}),
+                  fingerprint: trainingFingerprintOf,
+                }
+              : {}),
             ...(spec.tables?.training?.labelHeader ? { labelHeader: spec.tables.training.labelHeader } : {}),
           },
         }

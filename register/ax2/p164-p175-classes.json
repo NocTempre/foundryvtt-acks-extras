@@ -60,7 +60,17 @@
       },
       "profList": { "label": "Elven Cultist Proficiency List:", "page": 168 },
       "casting": [{ "key": "divine", "label": "Divine", "kind": "vancian", "repertoire": "order" }],
-      "training": { "boxes": [{ "x0": 301, "x1": 562, "y0": 474.8, "y1": 504.8 }] }
+      "training": {
+        "boxes": [{ "x0": 301, "x1": 562, "y0": 474.8, "y1": 504.8 }],
+        "reads": [
+          { "group": "weapons", "at": 16 },
+          { "group": "weapons", "at": 17 },
+          { "group": "weapons", "at": 18 },
+          { "group": "weapons", "at": 20 },
+          { "group": "armour", "at": 27 }
+        ],
+        "skips": [{ "at": 31, "n": 2 }]
+      }
     }
   },
   {
@@ -134,7 +144,17 @@
         { "key": "arcane", "label": "Arcane", "kind": "vancian", "repertoire": "arcaneInt" },
         { "key": "divine", "label": "Divine", "kind": "vancian", "repertoire": "order" }
       ],
-      "training": { "boxes": [{ "x0": 301, "x1": 562, "y0": 358.2, "y1": 388.2 }] }
+      "training": {
+        "boxes": [{ "x0": 301, "x1": 562, "y0": 358.2, "y1": 388.2 }],
+        "reads": [
+          { "group": "weapons", "at": 9 },
+          { "group": "weapons", "at": 10 },
+          { "group": "weapons", "at": 11 },
+          { "group": "weapons", "at": 13 },
+          { "group": "armour", "at": 20 }
+        ],
+        "skips": [{ "at": 24, "n": 2 }]
+      }
     }
   },
   {
@@ -184,7 +204,21 @@
         }
       },
       "profList": { "label": "Elven Warlord Proficiency List:", "page": 172 },
-      "training": { "boxes": [{ "x0": 319, "x1": 580, "y0": 214.3, "y1": 268.3 }] }
+      "training": {
+        "boxes": [{ "x0": 319, "x1": 580, "y0": 214.3, "y1": 268.3 }],
+        "reads": [
+          { "group": "armour", "at": 3 },
+          { "group": "weapons", "at": 11, "as": "group" },
+          { "group": "weapons", "at": 12, "as": "group" },
+          { "group": "weapons", "at": 13, "as": "group" },
+          { "group": "weapons", "at": 14, "as": "group" },
+          { "group": "weapons", "at": 16, "n": 2 },
+          { "group": "styles", "at": 23, "n": 3 },
+          { "group": "styles", "at": 29, "n": 2 },
+          { "group": "styles", "at": 36, "n": 2 }
+        ],
+        "skips": [{ "at": 4 }]
+      }
     }
   },
   {
@@ -240,7 +274,16 @@
       },
       "profList": { "label": "Elven Wizard Proficiency List:", "page": 175 },
       "casting": [{ "key": "arcane", "label": "Arcane", "kind": "vancian", "repertoire": "arcaneInt" }],
-      "training": { "boxes": [{ "x0": 301, "x1": 562, "y0": 502.5, "y1": 532.5 }] }
+      "training": {
+        "boxes": [{ "x0": 301, "x1": 562, "y0": 502.5, "y1": 532.5 }],
+        "reads": [
+          { "group": "weapons", "at": 4 },
+          { "group": "weapons", "at": 5, "as": "item" },
+          { "group": "weapons", "at": 6 },
+          { "group": "weapons", "at": 8 },
+          { "group": "armour", "at": 24 }
+        ]
+      }
     }
   }
 ]

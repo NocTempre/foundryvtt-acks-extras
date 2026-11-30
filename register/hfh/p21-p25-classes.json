@@ -43,7 +43,28 @@
         }
       },
       "profList": { "label": "Chosen Proficiency List:", "page": 25, "continues": { "page": 26, "col": 0 } },
-      "training": { "boxes": [{ "x0": 310, "x1": 580, "y0": 654, "y1": 672 }] }
+      "training": {
+        "boxes": [
+          { "x0": 310, "x1": 580, "y0": 588, "y1": 618 },
+          { "x0": 310, "x1": 580, "y0": 654, "y1": 672 }
+        ],
+        "reads": [
+          { "group": "styles", "at": 13, "n": 2 },
+          { "group": "styles", "at": 19, "n": 2 },
+          { "group": "styles", "at": 23, "n": 3 },
+          { "group": "armour", "at": 31 },
+          { "group": "weapons", "at": 40 },
+          { "group": "weapons", "at": 41 },
+          { "group": "weapons", "at": 42, "as": "item" },
+          { "group": "weapons", "at": 43 },
+          { "group": "weapons", "at": 44 },
+          { "group": "weapons", "at": 45 },
+          { "group": "weapons", "at": 46 },
+          { "group": "weapons", "at": 47 },
+          { "group": "weapons", "at": 49 }
+        ],
+        "skips": [{ "at": 34 }]
+      }
     }
   }
 ]

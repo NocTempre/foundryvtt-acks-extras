@@ -47,7 +47,21 @@
       },
       "profList": { "label": "Elven Courtier Proficiency List:", "page": 22 },
       "casting": [{ "key": "arcane", "label": "Arcane", "kind": "vancian", "repertoire": "arcaneInt" }],
-      "training": { "boxes": [{ "x0": 49, "x1": 301, "y0": 345, "y1": 387 }] }
+      "training": {
+        "boxes": [{ "x0": 49, "x1": 301, "y0": 345, "y1": 387 }],
+        "reads": [
+          { "group": "weapons", "at": 7, "as": "item" },
+          { "group": "weapons", "at": 8 },
+          { "group": "weapons", "at": 9, "as": "item" },
+          { "group": "weapons", "at": 10, "n": 2 },
+          { "group": "weapons", "at": 12, "as": "item" },
+          { "group": "weapons", "at": 14 },
+          { "group": "armour", "at": 18, "n": 2 },
+          { "group": "styles", "at": 27, "n": 3 },
+          { "group": "styles", "at": 34, "n": 2 }
+        ],
+        "skips": [{ "at": 22 }, { "at": 42, "n": 2 }]
+      }
     }
   },
   {
@@ -101,6 +115,21 @@
           { "x0": 365, "x1": 580, "y0": 77.8, "y1": 82 },
           { "x0": 311, "x1": 580, "y0": 89, "y1": 94 },
           { "x0": 49, "x1": 175, "y0": 435, "y1": 513 }
+        ],
+        "reads": [
+          { "group": "weapons", "at": 12 },
+          { "group": "weapons", "at": 13 },
+          { "group": "weapons", "at": 14, "n": 2 },
+          { "group": "weapons", "at": 16 },
+          { "group": "weapons", "at": 17 },
+          { "group": "weapons", "at": 18 },
+          { "group": "weapons", "at": 19, "n": 2 },
+          { "group": "weapons", "at": 21 },
+          { "group": "weapons", "at": 22 },
+          { "group": "weapons", "at": 24 },
+          { "group": "armour", "at": 34 },
+          { "group": "styles", "at": 49, "n": 2 },
+          { "group": "styles", "at": 56, "n": 2 }
         ]
       }
     }

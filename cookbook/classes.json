@@ -28,7 +28,37 @@
         "factored": true
       },
       "abilitiesLadder": "abilities",
-      "training": {},
+      "training": {
+        "reads": [
+          {
+            "group": "weapons",
+            "at": 16
+          },
+          {
+            "group": "weapons",
+            "at": 17
+          },
+          {
+            "group": "weapons",
+            "at": 18
+          },
+          {
+            "group": "weapons",
+            "at": 20
+          },
+          {
+            "group": "armour",
+            "at": 27
+          }
+        ],
+        "skips": [
+          {
+            "at": 31,
+            "n": 2
+          }
+        ],
+        "fingerprint": "xwleic"
+      },
       "casting": [
         {
           "key": "divine",
@@ -542,7 +572,37 @@
         "factored": true
       },
       "abilitiesLadder": "abilities",
-      "training": {},
+      "training": {
+        "reads": [
+          {
+            "group": "weapons",
+            "at": 9
+          },
+          {
+            "group": "weapons",
+            "at": 10
+          },
+          {
+            "group": "weapons",
+            "at": 11
+          },
+          {
+            "group": "weapons",
+            "at": 13
+          },
+          {
+            "group": "armour",
+            "at": 20
+          }
+        ],
+        "skips": [
+          {
+            "at": 24,
+            "n": 2
+          }
+        ],
+        "fingerprint": "3a0v41"
+      },
       "casting": [
         {
           "key": "arcane",
@@ -1041,7 +1101,60 @@
         "factored": true
       },
       "abilitiesLadder": "abilities",
-      "training": {},
+      "training": {
+        "reads": [
+          {
+            "group": "armour",
+            "at": 3
+          },
+          {
+            "group": "weapons",
+            "at": 11,
+            "as": "group"
+          },
+          {
+            "group": "weapons",
+            "at": 12,
+            "as": "group"
+          },
+          {
+            "group": "weapons",
+            "at": 13,
+            "as": "group"
+          },
+          {
+            "group": "weapons",
+            "at": 14,
+            "as": "group"
+          },
+          {
+            "group": "weapons",
+            "at": 16,
+            "n": 2
+          },
+          {
+            "group": "styles",
+            "at": 23,
+            "n": 3
+          },
+          {
+            "group": "styles",
+            "at": 29,
+            "n": 2
+          },
+          {
+            "group": "styles",
+            "at": 36,
+            "n": 2
+          }
+        ],
+        "skips": [
+          {
+            "at": 4
+          }
+        ],
+        "fingerprint": "o8scer"
+      },
       "fields": {
         "name": {
           "op": "expect",
@@ -1363,7 +1476,32 @@
         "factored": true
       },
       "abilitiesLadder": "abilities",
-      "training": {},
+      "training": {
+        "reads": [
+          {
+            "group": "weapons",
+            "at": 4
+          },
+          {
+            "group": "weapons",
+            "at": 5,
+            "as": "item"
+          },
+          {
+            "group": "weapons",
+            "at": 6
+          },
+          {
+            "group": "weapons",
+            "at": 8
+          },
+          {
+            "group": "armour",
+            "at": 24
+          }
+        ],
+        "fingerprint": "n8719l"
+      },
       "casting": [
         {
           "key": "arcane",
@@ -1762,7 +1900,15 @@
         }
       },
       "abilitiesLadder": "abilities",
-      "training": {},
+      "training": {
+        "reads": [
+          {
+            "group": "armour",
+            "at": 29
+          }
+        ],
+        "fingerprint": "1w22bmc"
+      },
       "casting": [
         {
           "key": "arcane",
@@ -9532,7 +9678,72 @@
           "attack": ""
         }
       },
-      "training": {},
+      "training": {
+        "reads": [
+          {
+            "group": "styles",
+            "at": 13,
+            "n": 2
+          },
+          {
+            "group": "styles",
+            "at": 19,
+            "n": 2
+          },
+          {
+            "group": "styles",
+            "at": 23,
+            "n": 3
+          },
+          {
+            "group": "armour",
+            "at": 31
+          },
+          {
+            "group": "weapons",
+            "at": 40
+          },
+          {
+            "group": "weapons",
+            "at": 41
+          },
+          {
+            "group": "weapons",
+            "at": 42,
+            "as": "item"
+          },
+          {
+            "group": "weapons",
+            "at": 43
+          },
+          {
+            "group": "weapons",
+            "at": 44
+          },
+          {
+            "group": "weapons",
+            "at": 45
+          },
+          {
+            "group": "weapons",
+            "at": 46
+          },
+          {
+            "group": "weapons",
+            "at": 47
+          },
+          {
+            "group": "weapons",
+            "at": 49
+          }
+        ],
+        "skips": [
+          {
+            "at": 34
+          }
+        ],
+        "fingerprint": "qxl6k1"
+      },
       "fields": {
         "name": {
           "op": "expect",
@@ -9924,16 +10135,26 @@
         "trainingProse": {
           "op": "value",
           "page": 21,
-          "box": {
-            "x0": 310,
-            "x1": 580,
-            "y0": 654,
-            "y1": 672
-          },
+          "boxes": [
+            {
+              "x0": 310,
+              "x1": 580,
+              "y0": 588,
+              "y1": 618
+            },
+            {
+              "x0": 310,
+              "x1": 580,
+              "y0": 654,
+              "y1": 672
+            }
+          ],
           "pattern": "raw",
           "fixes": {
             "joinSpace": [
-              0
+              1,
+              2,
+              3
             ]
           }
         }
@@ -9961,7 +10182,63 @@
         },
         "factored": true
       },
-      "training": {},
+      "training": {
+        "reads": [
+          {
+            "group": "weapons",
+            "at": 7,
+            "as": "item"
+          },
+          {
+            "group": "weapons",
+            "at": 8
+          },
+          {
+            "group": "weapons",
+            "at": 9,
+            "as": "item"
+          },
+          {
+            "group": "weapons",
+            "at": 10,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 12,
+            "as": "item"
+          },
+          {
+            "group": "weapons",
+            "at": 14
+          },
+          {
+            "group": "armour",
+            "at": 18,
+            "n": 2
+          },
+          {
+            "group": "styles",
+            "at": 27,
+            "n": 3
+          },
+          {
+            "group": "styles",
+            "at": 34,
+            "n": 2
+          }
+        ],
+        "skips": [
+          {
+            "at": 22
+          },
+          {
+            "at": 42,
+            "n": 2
+          }
+        ],
+        "fingerprint": "1lckqa8"
+      },
       "casting": [
         {
           "key": "arcane",
@@ -10356,7 +10633,67 @@
         }
       },
       "abilitiesLadder": "abilities",
-      "training": {},
+      "training": {
+        "reads": [
+          {
+            "group": "weapons",
+            "at": 12
+          },
+          {
+            "group": "weapons",
+            "at": 13
+          },
+          {
+            "group": "weapons",
+            "at": 14,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 16
+          },
+          {
+            "group": "weapons",
+            "at": 17
+          },
+          {
+            "group": "weapons",
+            "at": 18
+          },
+          {
+            "group": "weapons",
+            "at": 19,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 21
+          },
+          {
+            "group": "weapons",
+            "at": 22
+          },
+          {
+            "group": "weapons",
+            "at": 24
+          },
+          {
+            "group": "armour",
+            "at": 34
+          },
+          {
+            "group": "styles",
+            "at": 49,
+            "n": 2
+          },
+          {
+            "group": "styles",
+            "at": 56,
+            "n": 2
+          }
+        ],
+        "fingerprint": "193colr"
+      },
       "fields": {
         "name": {
           "op": "expect",
