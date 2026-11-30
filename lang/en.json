@@ -13665,7 +13665,7 @@
   "ACKS-MONSTERS.generator.refused.noChance": "The variant states no lair chance, so nothing was made.",
   "ACKS-MONSTERS.generator.refused.other": "Nothing was made.",
   "ACKS-MONSTERS.generator.open": "Generate group…",
-  "ACKS-MONSTERS.generator.openTip": "Start a group from a family template: a warband, a gang or a village."
+  "ACKS-MONSTERS.generator.openTip": "Start a group from a family template: a warband, a gang or a village.",
   "ACKS-FORMATION.request.searchHour": "calls for a search of the hex.",
   "ACKS-FORMATION.request.survey": "calls for a land survey of the hex.",
   "ACKS-FORMATION.request.notMade": "That could not be made just now.",
@@ -13700,7 +13700,7 @@
   "ACKS-FORMATION.camp.heads.dawn.owed": "throw owed",
   "ACKS-FORMATION.camp.heads.dawn.carrying": "{stone} stone carried",
   "ACKS-FORMATION.camp.heads.hint": "A seat changes the rows it owns; the Judge changes all. Without sleep clears at End day and the rest stay until changed. Work the country reads Steals per head.",
-  "ACKS-FORMATION.camp.throwVaries": "up to {modifier} by head"
+  "ACKS-FORMATION.camp.throwVaries": "up to {modifier} by head",
   "ACKS-FORMATION.crossing.hook.distance": "Distance",
   "ACKS-FORMATION.crossing.hook.ac": "AC",
   "ACKS-FORMATION.crossing.hook.by": "By",
