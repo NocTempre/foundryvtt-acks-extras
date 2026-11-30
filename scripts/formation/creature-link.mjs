@@ -3,43 +3,57 @@
  * surface that shows a zone or delve table's result shares (the journey's
  * encounter card, the delve's whispered draw, the city's incident line).
  *
- * `resolveCreature` is a printed creature name against the world's actors and
- * the imported library. `linkCreatureNames` reads a row's text for the names
- * it can find whole and turns each into the `@UUID` link the card already
- * draws, the rest of the sentence kept as printed. A row that names nothing
- * the world or library holds is returned unchanged by answering `null`: a
- * miss is a book line, not an error, and nothing is imported by the draw.
+ * `creatureResolver` is printed creature names against the world's actors and
+ * the imported library (`resolveCreature` for one name). `linkCreatureNames`
+ * reads a row's text for the names it can find whole and turns each into the
+ * `@UUID` link the card already draws, the rest of the sentence kept as
+ * printed. A row that names nothing the world or library holds is returned
+ * unchanged by answering `null`: a miss is a book line, not an error, and
+ * nothing is imported by the draw.
  */
-import { looseCreatureName, nameKeys } from "../lib/vocab.mjs";
+import { foldCreatureNames, looseCreatureName, nameKeys } from "../lib/vocab.mjs";
 import { libraryRows } from "../lib/library.mjs";
+import { ANIMAL_TYPE, TEMPLATE_TYPE } from "../lib/constants.mjs";
+
+/** The actor types a printed creature name may name; a place or a group that bears one is no creature. */
+const CREATURE_TYPES = new Set(["monster", "character", ANIMAL_TYPE, TEMPLATE_TYPE]);
 
 /**
- * A printed creature name against the world's actors and the imported
- * library, matched through the name-form fold so "Horse, War" finds "War
- * Horse". A name no actor's keys meet falls to `looseCreatureName` (a family
- * head, a number, an abbreviation, a truncation) over the world's actors and
- * the library together, so an exact match anywhere outranks a loose one. The
- * library is read as index rows (`libraryRows`), so a creature resolves with no
- * shelf loaded. Returns the actor, or a row carrying its `name` and `uuid`, or
- * null — a miss is a book line, not an error.
+ * A resolver of printed creature names against the creatures of the world and
+ * the imported library, matched through the name-form fold so "Horse, War"
+ * finds "War Horse". The pool (the world's actors, then the library's index
+ * rows, `libraryRows`, so a creature resolves with no shelf loaded) is read and
+ * folded once, on the resolver's first call, and every call after it reads the
+ * same pool: a row of many names costs one fold of the library, not one a name.
+ * A name no pool entry's keys meet falls to `looseCreatureName` (a family head,
+ * a number, an abbreviation, a truncation) over the same pool, so an exact
+ * match anywhere outranks a loose one and the world outranks the library. A
+ * call answers the actor, or a row carrying its `name` and `uuid`, or null: a
+ * miss is a book line, not an error.
  */
-export function resolveCreature(name) {
-  const wanted = nameKeys(name);
-  const hits = (candidates) =>
-    candidates.find((a) => {
-      for (const k of nameKeys(a?.name ?? "")) if (wanted.has(k)) return true;
+export function creatureResolver() {
+  let pool = null;
+  const read = () => {
+    const rows = [
+      ...(game.actors?.contents ?? []).filter((a) => CREATURE_TYPES.has(a.type)),
+      ...libraryRows("Actor", (row) => CREATURE_TYPES.has(row.type)),
+    ];
+    return { rows, folded: foldCreatureNames(rows.map((a) => a?.name ?? "")) };
+  };
+  return (name) => {
+    pool ??= read();
+    const wanted = nameKeys(name);
+    let at = pool.rows.findIndex((_, i) => {
+      for (const k of pool.folded.keys(i)) if (wanted.has(k)) return true;
       return false;
     });
-  const world = game.actors?.contents ?? [];
-  const worldHit = hits(world);
-  if (worldHit) return worldHit;
-  const library = libraryRows("Actor", () => true);
-  const libraryHit = hits(library);
-  if (libraryHit) return libraryHit;
-  const pool = [...world, ...library];
-  const at = looseCreatureName(name, pool.map((a) => a?.name ?? ""));
-  return at === null ? null : pool[at];
+    if (at < 0) at = looseCreatureName(name, pool.folded) ?? -1;
+    return at < 0 ? null : pool.rows[at];
+  };
 }
+
+/** One printed creature name against the creatures of the world and the library (`creatureResolver`, made for the one call). */
+export const resolveCreature = (name) => creatureResolver()(name);
 
 /** A name is at most this many words; a longer run of words is a sentence. */
 const MAX_NAME_WORDS = 5;
@@ -187,7 +201,7 @@ function listNames(seg, resolve) {
  * @param {(name: string) => ({uuid: string}|null)} [answer] a printed name to the document or row it names
  * @returns {string|null}
  */
-export function linkCreatureNames(text, answer = resolveCreature) {
+export function linkCreatureNames(text, answer = creatureResolver()) {
   const memo = new Map();
   const resolve = (name) => (memo.has(name) ? memo.get(name) : memo.set(name, answer(name)).get(name));
   const parts = String(text ?? "").split(/(<[^>]*>)/);

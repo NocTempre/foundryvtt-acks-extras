@@ -52,7 +52,7 @@
   <p class="acks-extras-encounter-card-creature">{{localize "ACKS-FORMATION.travel.enc.zoneDrawLine" table=zoneDraw.table}}{{#if zoneDraw.total}} — <strong>{{zoneDraw.total}}</strong>{{/if}}</p>
   <ul class="acks-extras-enc-lines">
     {{#each zoneDraw.rows}}
-    <li class="acks-extras-enc-line">{{#if link}}{{link}}{{else}}<strong>{{text}}</strong>{{/if}}</li>
+    <li class="acks-extras-enc-line"><strong>{{#if link}}{{link}}{{else}}{{text}}{{/if}}</strong></li>
     {{/each}}
   </ul>
   {{/if}}

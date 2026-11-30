@@ -110,6 +110,21 @@ const wordsStandFor = (cell, row, abbreviations) =>
   cell.every((c, i) => c.w === row[i].w || (abbreviations && c.abbr && c.w.length > 1 && row[i].w.startsWith(c.w)));
 
 /**
+ * A catalogue's names folded for `looseCreatureName`, each fold read on first
+ * use and kept: pass one pool to many lookups against the same names so the
+ * names are folded once, not once a lookup. Holds no printed name beyond the
+ * list it was given, and the folds are read-only.
+ */
+export function foldCreatureNames(names) {
+  const list = [...names].map((n) => String(n ?? ""));
+  const kept = (fold) => {
+    const cache = new Array(list.length);
+    return (i) => (cache[i] ??= fold(list[i]));
+  };
+  return { list, keys: kept(nameKeys), singles: kept(creatureKeys), words: kept(creatureWords) };
+}
+
+/**
  * The closest catalogue name to a creature as a page labels it, when no name
  * holds the label's own keys: an index into `names`, or null. Tried in order,
  * each only after the one before finds nothing:
@@ -125,26 +140,28 @@ const wordsStandFor = (cell, row, abbreviations) =>
  *
  * The last two answer only when exactly one distinct name fits, since a cut-off
  * form that fits two names names neither. Never builds a map of printed names,
- * and never returns a name an exact match would have found.
+ * and never returns a name an exact match would have found. `names` is a list
+ * of names or a `foldCreatureNames` pool of one.
  */
 export function looseCreatureName(raw, names) {
-  const list = [...names].map((n) => String(n ?? ""));
+  const pool = names?.list ? names : foldCreatureNames(names);
+  const list = pool.list;
   const cell = creatureWords(raw);
   if (!cell.length) return null;
   const headOf = String(raw).replace(/\([^)]*\)/g, " ").split(",")[0];
   const head = nameKeys(headOf);
   const family = String(raw).includes(",") || /\(/.test(String(raw));
   if (family) {
-    const i = list.findIndex((n) => [...nameKeys(n)].some((k) => head.has(k)));
+    const i = list.findIndex((_, j) => [...pool.keys(j)].some((k) => head.has(k)));
     if (i >= 0) return i;
   }
   const mine = new Set([...nameKeys(String(raw).replace(/\([^)]*\)/g, " ")), ...creatureKeys(raw)]);
-  const number = list.findIndex((n) => [...creatureKeys(n)].some((k) => mine.has(k)));
+  const number = list.findIndex((_, j) => [...pool.singles(j)].some((k) => mine.has(k)));
   if (number >= 0) return number;
   for (const [whole, abbreviations] of [[true, true], [false, false], [false, true]]) {
     const fits = [];
-    list.forEach((n, i) => {
-      const row = creatureWords(n);
+    list.forEach((_, i) => {
+      const row = pool.words(i);
       if (!row.length || (whole ? cell.length !== row.length : cell.length < 2 || cell.length >= row.length)) return;
       if (wordsStandFor(cell, row, abbreviations)) fits.push(i);
     });
