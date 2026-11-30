@@ -168,11 +168,10 @@ built.
   `class-data.mjs` bounds a template band by the range that die spans. Core's
   roll button carries the die only on the Scores Generator, which is not open
   when the table is built.
-- **The level-up floor.** `hitpoints.mjs` `rebuildHitPoints` and `levelup.mjs`
-  `levelUpHitPoints` hold a level's maximum at a fixed amount over the previous
-  one. No recipe carries it and the sweep did not find it printed for levels
-  past the first; the `hpAudit.stepNone` text names the two maxima and no
-  amount.
+- **The 0th-level floor.** `apply.mjs` holds a character leaving 0th level at
+  a fixed amount over the old maximum (RR ch. 1, Optional Rules for Hit Points;
+  RR ch. 6; JJ ch. 9). It is a separate printed figure from the level-up gain
+  `hitPoints.levelGain` now reads, and no recipe carries it.
 - **The class-level-cap walk's literal points.** `tools/live/classes-level-cap.mjs`
   asserts printed point figures as literals; it wants them read from the
   imported table.

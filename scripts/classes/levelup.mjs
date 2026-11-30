@@ -4,10 +4,10 @@
  * gained level — never automatically.
  *
  * Hit points: reroll the full Hit Dice for the new level (Constitution applying
- * per die, never to the flat bonus past the class's last die level) and keep at
- * least one point over the old maximum. The roll is made once per level climbed
- * (`levelUpHitPoints`). See docs/classes/DECISIONS.md, "Level-up HP is RAW:
- * reroll the full HD, minimum +1".
+ * per die, never to the flat bonus past the class's last die level) and hold
+ * the maximum at the imported gain over the old one (`maximumAfter`). The roll
+ * is made once per level climbed (`levelUpHitPoints`). See
+ * docs/classes/DECISIONS.md, 2026-08-05, on the level-up reroll.
  *
  * Awards for the new level come off the class document's ladder: fixed
  * grants materialize as owned ability items (deduped by cookbook ref);
@@ -38,6 +38,7 @@ import {
   hitPointRolls,
   hitPointsFromFaces,
   hpRollStep,
+  maximumAfter,
   parseHd,
   rollFullHitPoints,
   rollHitDice,
@@ -120,8 +121,8 @@ const ROLL_KEY = "levelUpRoll";
  * on the character, so reopening the wizard cannot fish for a better one. A
  * kept roll counts only for the level and hit dice it was rolled under and a
  * `mode` of "full"; any other record is replaced by a fresh roll. Every level
- * rolls its whole pool and keeps the better of that total and one over the old
- * maximum. The record keeps the faces and Constitution is applied at every read
+ * rolls its whole pool and keeps the better of that total and the old maximum
+ * plus the imported gain. The record keeps the faces and Constitution is applied at every read
  * (`hitPointsFromFaces`), so a moved modifier changes the Constitution part and
  * never the dice; a record without faces counts only for the modifier it was
  * rolled under. It is cleared when the level is applied or moves (`runLevelUp`,
@@ -140,8 +141,8 @@ export async function levelUpHitPoints(actor, classItem, next) {
   const conMod = Number(actor.system?.scores?.con?.mod) || 0;
   const oldMax = storedMaxHp(actor);
   if (!hd) {
-    const step = hpRollStep({ level: next, kind: "none", con: conMod, total: 0, max: oldMax + 1, prior: oldMax });
-    return { oldMax, newMax: oldMax + 1, conMod, roll: null, missingHd: true, step };
+    const step = hpRollStep({ level: next, kind: "none", con: conMod, total: 0, max: maximumAfter(0, oldMax), prior: oldMax });
+    return { oldMax, newMax: maximumAfter(0, oldMax), conMod, roll: null, missingHd: true, step };
   }
 
   const stamp = { level: next, mode: "full", hd: `${hd.dice}d${hd.sides}` };
@@ -158,7 +159,7 @@ export async function levelUpHitPoints(actor, classItem, next) {
   // The total is the faces under the modifier held now; a record without faces
   // reads under the modifier it was rolled with.
   const total = Array.isArray(kept.faces) ? hitPointsFromFaces(kept.faces, conMod, { flat: hd.flat ?? 0 }) : kept.total;
-  const newMax = Math.max(total, oldMax + 1);
+  const newMax = maximumAfter(total, oldMax);
   const step = hpRollStep({
     level: next,
     formula: kept.formula,

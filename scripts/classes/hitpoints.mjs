@@ -19,7 +19,7 @@ export const HP_ROLLS_KEY = "hpRolls";
 
 /** Declare what is read, so import UX can name the gap. */
 export function registerHitPointExpectations() {
-  expectTables(HITPOINTS_DOC, ["firstLevel"]);
+  expectTables(HITPOINTS_DOC, ["firstLevel", "levelGain"]);
 }
 
 /**
@@ -39,6 +39,27 @@ export function importedDieMinimum() {
  */
 export function firstLevelDieMinimum() {
   return importedDieMinimum() ?? 1;
+}
+
+/**
+ * The imported points a level adds when its reroll does not pass the previous
+ * maximum (RR 16), or null where the world holds none: no book read, or a
+ * table carrying no positive whole number.
+ */
+export function importedLevelGain() {
+  if (!hasDoc(HITPOINTS_DOC)) return null;
+  const v = getDoc(HITPOINTS_DOC)?.tables?.levelGain?.minimum;
+  return Number.isInteger(v) && v > 0 ? v : null;
+}
+
+/**
+ * The maximum a level's roll leaves: its own total, held at the previous
+ * maximum plus the imported gain. With no gain imported a short roll holds the
+ * previous maximum and adds nothing, so a level never costs hit points and no
+ * remembered figure stands in for the page's.
+ */
+export function maximumAfter(total, previousMax) {
+  return Math.max(total, previousMax + (importedLevelGain() ?? 0));
 }
 
 /** "5d7 + 2*" → "5d7+2": the printed cell as a rollable formula. */
@@ -143,9 +164,9 @@ export function hdAt(classItem, level) {
 
 /**
  * Build a character's hit points from nothing: roll 1st level at the printed
- * floor, then take each level after it the way the level-up wizard does. See
- * docs/classes/DECISIONS.md, "2026-08-05 — Level-up HP is RAW: reroll the
- * full HD, minimum +1".
+ * floor, then take each level after it the way the level-up wizard does
+ * (`maximumAfter`). See docs/classes/DECISIONS.md, 2026-08-05, on the level-up
+ * reroll.
  *
  * @param {object} [options]
  * @param {number|null} [options.dieMinimum] the printed 1st-level floor;
@@ -166,7 +187,7 @@ export async function rebuildHitPoints(actor, classItem, level, { dieMinimum = i
     const hd = cells[n - 1];
     const { roll, total, faces } = await rollHitDice(hd, conMod, n === 1 ? { dieMinimum: dieMinimum ?? 1 } : {});
     const previous = max;
-    max = n === 1 ? Math.max(1, total) : Math.max(total, max + 1);
+    max = n === 1 ? Math.max(1, total) : maximumAfter(total, max);
     const prior = n > 1 && max > total ? previous : undefined;
     steps.push(hpRollStep({ level: n, formula: roll.formula, faces, con: conMod, flat: hd.flat, floor: n === 1 ? dieMinimum : undefined, total, max, prior }));
   }
@@ -178,7 +199,7 @@ export async function rebuildHitPoints(actor, classItem, level, { dieMinimum = i
  * level. `kind` is "roll" (the level's whole pool rolled: its dice, with the
  * printed flat as `flat`, every level past the last die level included) or
  * "none" (the class's hit dice for the level are not set; the maximum took
- * the previous, `prior`, plus one). `floor` is present only on a step rolled
+ * the previous, `prior`, plus the imported gain). `floor` is present only on a step rolled
  * under the 1st-level floor: the floor used, or null where none was
  * imported. `faces` is null where the
  * roll reported none. `total` is the level's own figure, `max` the maximum it
@@ -265,7 +286,7 @@ const signedMod = (n) => (n >= 0 ? `+${n}` : `${n}`);
 /** One step as the tooltip states it: its dice, faces, parts and figures. */
 function stepText(s) {
   const data = { level: s.level, total: s.total, max: s.max };
-  if (s.kind === "none") return fmt("stepNone", { ...data, prior: s.prior ?? s.max - 1 });
+  if (s.kind === "none") return fmt("stepNone", { ...data, prior: s.prior ?? s.max });
   const faces = Array.isArray(s.faces) ? s.faces.join(", ") : fmt("facesUnknown");
   const parts = [fmt("conPerDie", { con: signedMod(s.con) })];
   if (s.flat) parts.push(fmt("flat", { flat: signedMod(s.flat) }));

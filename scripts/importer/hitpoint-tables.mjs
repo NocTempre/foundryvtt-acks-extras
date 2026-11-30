@@ -29,6 +29,17 @@ export const HIT_POINTS_DOC = Object.freeze({
       locate: "no longer gain Hit Dice",
       values: [{ key: "dieMinimum", find: "treat the result", take: "int" }],
     },
+    // The points a level adds when its reroll does not pass the previous
+    // maximum (RR 16). The anchor stops short of the clause that carries the
+    // figure, and the short span ends before the next level number in the
+    // sentence after, so a miss reads nothing.
+    levelGain: {
+      shape: "proseValues",
+      book: "rr",
+      printedPage: 16,
+      locate: "no longer gain Hit Dice",
+      values: [{ key: "minimum", find: "hit points at your prior level", take: "int", span: 50 }],
+    },
   },
 });
 

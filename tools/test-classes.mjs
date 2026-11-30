@@ -963,7 +963,7 @@ await atest("the first-level die floor is read from the world, and absent means 
 });
 
 await atest("the floor raises the DIE, and Constitution lands after it", async () => {
-  registerTable({ id: HITPOINTS_DOC, tables: { firstLevel: { dieMinimum: 3 } } }, { priority: PRIORITY.WORLD });
+  registerTable({ id: HITPOINTS_DOC, tables: { firstLevel: { dieMinimum: 3 }, levelGain: { minimum: 2 } } }, { priority: PRIORITY.WORLD });
   try {
     // A face under the floor is read at the floor, THEN takes Constitution.
     assert.equal(await atLevelOne(2, [1]), 5);
@@ -974,8 +974,9 @@ await atest("the floor raises the DIE, and Constitution lands after it", async (
     assert.equal(await atLevelOne(-5, [1]), 1);
     assert.equal(await atLevelOne(-1, [1]), 2);
     // The floor reaches the FIRST die only: at 2nd level both faces would be
-    // floored to 3 (total 6) if it leaked past level one.
-    assert.equal(await atLevel(0, [1, 1], 2), 4);
+    // floored to 3 (total 6) if it leaked past level one. The total of 2 is held
+    // at the 3 of level one plus the gain.
+    assert.equal(await atLevel(0, [1, 1], 2), 5);
     // A 1st level that prints several dice floors the first of them: 3 + 1,
     // where flooring every die would give 6.
     globalThis.Roll = scriptDie([1, 1]);
@@ -990,14 +991,14 @@ await atest("the floor raises the DIE, and Constitution lands after it", async (
 });
 
 await atest("the sheet's full reroll: a class rebuilds level by level, any other formula takes Constitution and the floor once", async () => {
-  registerTable({ id: HITPOINTS_DOC, tables: { firstLevel: { dieMinimum: 3 } } }, { priority: PRIORITY.WORLD });
+  registerTable({ id: HITPOINTS_DOC, tables: { firstLevel: { dieMinimum: 3 }, levelGain: { minimum: 2 } } }, { priority: PRIORITY.WORLD });
   try {
     const cls = diceClass();
     const actor = (level, con, hd) => ({ system: { details: { level }, scores: { con: { mod: con } }, hp: { hd } } });
-    // 1st level: 1 floored to 3, +1 = 4. 2nd: two 1s +1 each = 4, kept at one over: 5.
+    // 1st level: 1 floored to 3, +1 = 4. 2nd: two 1s +1 each = 4, held at the gain over: 6.
     globalThis.Roll = scriptDie([1]);
     let built = await rollFullHitPoints(actor(2, 1, "2d7"), cls);
-    assert.deepEqual([built.max, built.steps.length], [5, 2], "the class's level chain, one step per level");
+    assert.deepEqual([built.max, built.steps.length], [6, 2], "the class's level chain, one step per level");
     // No class: the formula rolls once, the first die floored, Constitution on both.
     globalThis.Roll = scriptDie([1]);
     built = await rollFullHitPoints(actor(2, 1, "2d7"), null);
@@ -2984,25 +2985,40 @@ await atest("a kept roll recorded without its faces counts only for the modifier
   assert.equal(moved.newMax, 4 * 5);
 });
 
-await atest("past the last die level a climb rolls the whole pool, and keeps the better of it and one over the old maximum", async () => {
+// An invented level gain, held for one test: the figure a world imports, which
+// no assertion here takes from the page.
+const withGain = async (minimum, fn) => {
+  registerTable({ id: HITPOINTS_DOC, tables: { levelGain: { minimum } } }, { priority: PRIORITY.WORLD });
+  try {
+    await fn();
+  } finally {
+    unregisterTable(HITPOINTS_DOC, { priority: PRIORITY.WORLD });
+  }
+};
+
+await atest("past the last die level a climb rolls the whole pool, and keeps the better of it and the old maximum plus the gain", () => withGain(2, async () => {
   const cls = diceClass();
-  // 5th prints 4d7+1. Faces of 2 with Constitution 1: 4 × 3 + 1 = 13, over 10 + 1.
+  // 5th prints 4d7+1. Faces of 2 with Constitution 1: 4 × 3 + 1 = 13, over 10 + 2.
   globalThis.Roll = scriptDie([2]);
   const won = await levelUpHitPoints(climber(), cls, 5);
   assert.deepEqual([won.roll.formula, won.newMax, won.step.kind, won.step.faces.length, won.step.flat, won.step.total], ["4d7", 13, "roll", 4, 1, 13]);
   assert.equal("prior" in won.step, false, "the roll won");
-  // Faces of 1: 4 × 2 + 1 = 9, under 10 + 1, which the step names.
+  // Faces of 1: 4 × 2 + 1 = 9, under 10 + 2, which the step names.
   globalThis.Roll = scriptDie([1]);
   const held = await levelUpHitPoints(climber(), cls, 5);
-  assert.deepEqual([held.newMax, held.step.kind, held.step.total, held.step.prior], [11, "roll", 9, 10]);
-});
+  assert.deepEqual([held.newMax, held.step.kind, held.step.total, held.step.prior], [12, "roll", 9, 10]);
+}));
 
-await atest("a class with no hit dice set rolls no dice, adds one over the old maximum and says so", async () => {
+await atest("a class with no hit dice set rolls no dice, adds the gain over the old maximum and says so", async () => {
   const bare = { system: { maximumLevel: 6, levels: [], levelRow: () => null } };
-  const actor = climber();
-  const climb = await levelUpHitPoints(actor, bare, 4);
-  assert.deepEqual([climb.missingHd, climb.roll, climb.newMax], [true, null, 11]);
-  assert.equal(actor.updates.length, 0);
+  await withGain(2, async () => {
+    const actor = climber();
+    const climb = await levelUpHitPoints(actor, bare, 4);
+    assert.deepEqual([climb.missingHd, climb.roll, climb.newMax], [true, null, 12]);
+    assert.equal(actor.updates.length, 0);
+  });
+  const none = climber();
+  assert.equal((await levelUpHitPoints(none, bare, 4)).newMax, 10, "with no gain imported a level adds nothing");
 });
 
 test("the kept roll is cleared when the level moves, and by nothing else", () => {
@@ -3032,10 +3048,10 @@ await atest("a rebuild records every level it rolls: dice, faces, Constitution, 
   let built = await rebuildHitPoints(actor, diceClass(), 2);
   assert.equal(built.steps[0].floor, null, "the 1st-level step says no floor was imported");
   assert.equal("floor" in built.steps[1], false, "the floor is a 1st-level part only");
-  registerTable({ id: HITPOINTS_DOC, tables: { firstLevel: { dieMinimum: 3 } } }, { priority: PRIORITY.WORLD });
+  registerTable({ id: HITPOINTS_DOC, tables: { firstLevel: { dieMinimum: 3 }, levelGain: { minimum: 2 } } }, { priority: PRIORITY.WORLD });
   try {
     assert.equal(importedDieMinimum(), 3);
-    // 1st: a 1 floored to 3, +1 = 4. 2nd: 4 and 2, +1 each = 8, over 4 + 1.
+    // 1st: a 1 floored to 3, +1 = 4. 2nd: 4 and 2, +1 each = 8, over 4 + 2.
     globalThis.Roll = scriptDie([1, 4, 2]);
     built = await rebuildHitPoints(actor, diceClass(), 2);
     const [one, two] = built.steps;
@@ -3058,11 +3074,11 @@ await atest("a rebuild records every level it rolls: dice, faces, Constitution, 
     uncapped.system.maximumLevel = null;
     built = await rebuildHitPoints(actor, uncapped, 9);
     assert.equal(built.steps.length, 9, "with no maximum nothing stops the climb at a stand-in level");
-    // A level whose roll falls under one over the last keeps that, and names it:
-    // 1st a 6; 2nd two 1s = 2, under 6 + 1.
+    // A level whose roll falls under the last plus the gain keeps that, and names it:
+    // 1st a 6; 2nd two 1s = 2, under 6 + 2.
     globalThis.Roll = scriptDie([6, 1, 1]);
     built = await rebuildHitPoints({ system: { scores: { con: { mod: 0 } } } }, diceClass(), 2);
-    assert.deepEqual([built.steps[1].total, built.steps[1].max, built.steps[1].prior, "prior" in built.steps[0]], [2, 7, 6, false]);
+    assert.deepEqual([built.steps[1].total, built.steps[1].max, built.steps[1].prior, "prior" in built.steps[0]], [2, 8, 6, false]);
     // The sheet's reroll without a class records its one roll the same way.
     globalThis.Roll = scriptDie([1]);
     built = await rollFullHitPoints({ system: { details: { level: 1 }, scores: { con: { mod: 0 } }, hp: { hd: "1d5" } } }, null);
@@ -3191,11 +3207,13 @@ await atest("the level-up wizard's step is made from the figures it writes", asy
   );
   assert.equal("floor" in full.step, false, "a climb is never rolled under the 1st-level floor");
   assert.equal("prior" in full.step, false, "the roll is the maximum");
-  globalThis.Roll = scriptDie([1]);
-  const held = await levelUpHitPoints(climber(), cls, 4);
-  assert.deepEqual([held.step.total, held.step.max, held.step.prior], [8, 11, 10], "held over the stored maximum, which the step names");
-  const bare = await levelUpHitPoints(climber(), { system: { maximumLevel: 6, levels: [], levelRow: () => null } }, 4);
-  assert.deepEqual([bare.step.kind, bare.step.faces, bare.step.max, bare.step.prior], ["none", null, bare.newMax, 10]);
+  await withGain(2, async () => {
+    globalThis.Roll = scriptDie([1]);
+    const held = await levelUpHitPoints(climber(), cls, 4);
+    assert.deepEqual([held.step.total, held.step.max, held.step.prior], [8, 12, 10], "held over the stored maximum, which the step names");
+    const bare = await levelUpHitPoints(climber(), { system: { maximumLevel: 6, levels: [], levelRow: () => null } }, 4);
+    assert.deepEqual([bare.step.kind, bare.step.faces, bare.step.max, bare.step.prior], ["none", null, bare.newMax, 10]);
+  });
   assert.equal("mode" in full.step, false, "the wizard has one procedure, so a step names none");
 });
 
