@@ -40,6 +40,8 @@ export const FILES = {
   le: `${LIB_ACKSI}\\AUT_1013_Lairs_and_Encounters_-_Bookmarked.pdf`,
   scg: `${LIB}\\ACKSII_System_Compatibility_Guide_FINAL_r4_2nd_Printing.pdf`,
   axc: `${LIB_AXIOMS}\\AXIOMS_1-8_ACKS_AxiomsCompendium_Bookmarked.pdf`,
+  pc: `${LIB_ACKSI}\\AUT_1002_ACKS_Players_Companion.pdf`,
+  hfh: `${LIB_ACKSI}\\AUT_1014_Heroic_Fantasy_Handbook_-_Bookmarked.pdf`,
 };
 
 /**
@@ -51,6 +53,8 @@ export const FILES = {
  */
 export const COMMUNITY_FILES = {
   cat: `${LIB_COMMUNITY}\\The OSR Catgirl_ Nine Lives of Adventure\\The_OSR_Catgirl.pdf`,
+  // The class-conversion guide: a community document that sits with the ACKS II books.
+  aonc: `${LIB}\\Annals of the North - ACKS II Class Conversions.pdf`,
 };
 
 /**

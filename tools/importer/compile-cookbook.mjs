@@ -80,12 +80,12 @@ const HEADING_MIN_H = 12; // mirrors extract.mjs
 // the entry, so definition body collection caps below them.
 // The ceiling is PER BOOK: RR/JJ table headers print at exactly 10 and must
 // stay out of RR/JJ bodies (at a global 10.5 the fighter's progression header
-// row leaked into Castle's continuation paragraph), while BTA, AX1, AX2, AX5 and
-// AX6 set their body at 10 or a little over — at a global 10 no BTA item
+// row leaked into Castle's continuation paragraph), while BTA, AX1, AX2, AX5,
+// AX6, PC and HFH set their body at 10 or a little over — at a global 10 no BTA item
 // survived the gate and no BTA or AX1 run-in anchored. The definition dispatcher sets the working
 // value from the entry's book; compilation is strictly sequential, so the
 // module-level slot never sees two entries at once.
-const DEF_BODY_MAX_H_BY_BOOK = { ax1: 10.5, ax2: 10.5, ax5: 10.5, ax6: 10.5, bta: 10.5 };
+const DEF_BODY_MAX_H_BY_BOOK = { ax1: 10.5, ax2: 10.5, ax5: 10.5, ax6: 10.5, bta: 10.5, pc: 10.5, hfh: 10.5 };
 let DEF_BODY_MAX_H = 10;
 // Body text starts below the running head; definition blocks are COLUMN-FLOWED,
 // so one that reaches the bottom of its column continues at the top of the next.

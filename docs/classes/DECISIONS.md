@@ -270,7 +270,7 @@ The owner, 2026-11-25 (selected): tools follow Foundry's permissions ([../DECISI
 
 ## 2026-11-30 — Detach restores an ability entry's bold-cell role from a flag on the bundle
 
-The owner, on a roadmap row (the orchestrator's pick, taken by the owner's not naming it otherwise): "Bold-cell role lost on Detach: record it in the bundle (schema change)". Building the package takes an ability entry off the template row and links its document in the bundle, so the entry's `role` went with it and Detach rebuilt the entry without one. The build now records each such entry's non-empty `role` on the bundle, and Detach (`unbindTemplateRow`, both the sheet's Detach and the per-row unbind) writes it back onto the restored entry.
+Taken as proposed on the numbered list put to the owner (item 20a): the bold-cell role lost on Detach is recorded with the bundle. Building the package takes an ability entry off the template row and links its document in the bundle, so the entry's `role` went with it and Detach rebuilt the entry without one. The build now records each such entry's non-empty `role` on the bundle, and Detach (`unbindTemplateRow`, both the sheet's Detach and the per-row unbind) writes it back onto the restored entry.
 
 Example: a row whose entry for a granted ability carries a role builds into a bundle; Detach returns that entry with the same role. A bundle built before this holds no roles, so its Detach restores none, as it did; nothing migrates it.
 

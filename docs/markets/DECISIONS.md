@@ -398,6 +398,6 @@ Owner: "16b" — "Hand-made market's gate toll: the place owner's". Qualifies "2
 
 ## 2026-11-30 — A solicitation crossing a month's end counts for the month worked
 
-Owner: "Solicitation crossing a month's end counts for the month worked" (17a).
+Taken as proposed on the numbered list put to the owner (item 17a): a solicitation crossing a month's end counts for the month worked.
 
 **Ruled.** A solicitation posted in one market month that falls due in the next is spent and logged as unresolved (`processVentureActions`); it is not resolved again against the new month, so it adds no stones to the new month's solicitations, rolls no price for it, and takes nothing from the new month. The code already does this: a due day looks for the party's entered venture of the month it resolves in, and a party that entered in the new month did so with a later-posted day that resolves later, so the old solicitation is always processed first and finds no venture. Nothing changed in the engine.

@@ -240,6 +240,37 @@ export const REGISTRY = {
     titleRe: /Axioms\s*Compendium/i,
     printedOffset: 2,
   },
+  // Two ACKS I supplements read for the classes they print. Neither printing
+  // carries a metadata title, so the count alone names each; the patterns match
+  // the stock filenames. The PDF page is the printed folio.
+  pc: {
+    label: "ACKS Player's Companion",
+    short: "PC",
+    published: 2012,
+    pages: 159,
+    titleRe: /Player'?s\s*Companion/i,
+    printedOffset: 0,
+  },
+  hfh: {
+    label: "Heroic Fantasy Handbook",
+    short: "HFH",
+    published: 2017,
+    pages: 221,
+    titleRe: /Heroic\s*Fantasy\s*Handbook/i,
+    printedOffset: 0,
+  },
+  // A community document that converts published ACKS I classes to ACKS II: a
+  // browser print of a web page, so it carries no credits page, no copyright
+  // year and no metadata title. The count names it; the pattern matches the
+  // stock filename and takes no other "Annals of the North" guide. The
+  // converted classes are read from it by flow, so a PDF page is not a folio.
+  aonc: {
+    label: "Annals of the North: ACKS II Class Conversions",
+    short: "AONC",
+    pages: 26,
+    titleRe: /Class\s*Conversions/i,
+    printedOffset: 0,
+  },
 };
 
 /**
