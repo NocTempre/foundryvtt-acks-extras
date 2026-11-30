@@ -40,7 +40,6 @@ topic branch. Rows that share files are serial.
 
 | Added row | What is built |
 |:--|:--|
-| T-0729 | Re-read for a wearer now that worn effects apply |
 | Adventure effort | `architect` re-cut of the held tracks against the code, then its slices |
 | Solicitation at a month's end, the bold-cell role | Wait on the owner |
 

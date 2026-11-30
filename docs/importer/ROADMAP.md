@@ -632,20 +632,6 @@ What each book still owes, in the order it is worth doing:
 - **Dungeon maps,** what is left of them. AX4's four plates are scenes with pins
   and links; walls on its p. 27 hall are not built, because the page is a
   freehand sketch the stroke tracer reads as its drawn vines and not its outline.
-  AX6's plan (p. 56) is a scene with its pins and no walls: its corrections
-  come to roughly the 10% ceiling (288 of its 2880 cells) and not safely under
-  it. A `grid` trace at 50 pixels to the square, threshold 95, no corrections,
-  follows its rock and rooms (1957 floor cells, 11 regions, 83 doors), and no
-  threshold from 50 to 160 changes that structure. It walls floor against rock
-  only, and the plan draws most partitions as a thick line between two floor
-  cells: 385 lattice edges carry a line the trace reads no wall on, 183 of them
-  in runs of two or more. About forty of the 83 doors read wrong (a stair or a
-  secret-door glyph in a corridor reads as a plain door, the ragged margin
-  throws stray doors), and the margin and the rift need more. That is some 270
-  to 330 corrections, 9% to 11%, counted by eye and by an ink test and not by
-  authoring them. Walls wait on a `grid` read that takes a partition's ink on
-  a lattice edge as a wall, which leaves the doors and the margin, about sixty
-  corrections.
   AX5's pp. 52 to 55 are scenes with pins:
   the three oblique plates (pp. 52 to 54) are gridless with no walls, scaled
   from their drawn bars (pp. 52, 53) or their printed ratio (p. 54) along the
@@ -653,10 +639,6 @@ What each book still owes, in the order it is worth doing:
   recipe needs and nothing measures, so its ruler reads no true distance; and
   the tower's floors on p. 55 are insets with lattices fitted by eye, five of
   the six, since the sixth floor's lattice is too faint to fit.
-- **AX2's section plates:** `part` scenes of the sections B, F, K, L, Q, R, S
-  and T first (the text-free ones), walls by a stroke probe under 10%. A
-  DECISIONS entry says first why a plate is not a second scene of the same
-  raster, and the scene draws only the anchored image.
   AX6's plan (p. 56) has walls on its rock and rooms and on the partitions
   between rooms (`partitions` on a `grid` trace), with 230 corrections, 8% of
   its 2880 cells (over the 5% budget, under the 10% ceiling), for the stairs
@@ -671,6 +653,10 @@ What each book still owes, in the order it is worth doing:
   banks, drawn in the same black as rock, are read cell by cell and stay ragged. The
   corrections were read off the importer's render in a Node reproduction and
   are not yet checked in a live import.
+- **AX2's section plates:** `part` scenes of the sections B, F, K, L, Q, R, S
+  and T first (the text-free ones), walls by a stroke probe under 10%. A
+  DECISIONS entry says first why a plate is not a second scene of the same
+  raster, and the scene draws only the anchored image.
 - **Terrain from the render:** painting the region's terrain from the page's
   picture, which a density, orientation and component classifier could not
   do at the page's resolution; the Judge paints it for now.
@@ -714,8 +700,6 @@ skips by a row on another page (`axAssistSkips` honours a skip's own
   the east gate's upper leaf is not found; each stands as an asserted
   correction. p12 carries 14 corrections against its budget of 12, and the
   fort's p19 plan 13 against 12.
-- **Walls on AX3's plans.** The building plans have no tracer run yet. The
-  city map's streets and gates stay shelved.
 - **Walls on AX3's plans.** The building plans of special locations 25, 11 and
   20 were traced and keep pins only (or none): a stroke trace reads their
   furniture and hatching as walls, hundreds past the corrections budget.
@@ -724,16 +708,6 @@ skips by a row on another page (`axAssistSkips` honours a skip's own
   candidate roll table: on p. 85 the two tables of `ax3.special11-1`, on
   p. 86 the table of `ax3.special11-4`, on p. 118 the table of
   `ax3.special25-1` and on p. 120 the table of `ax3.special25-2`.
-- **AX1's domain record (p.28)** waits for the domain sheet. When the sheet
-  exists, the record's market fields could ride the market-record path: the
-  fort is the second market of AX1's demand grid.
-- **Occupants deployed as tokens.** A room's roster carries count and
-  per-instance hit points as notes. A structured hit-point field, or members
-  as a group actor's deltas (`docs/lib/GROUPS.md`), waits for something that
-  deploys them onto a scene and reads them back.
-- **AX1's domain record (p.28)** waits for the domain sheet. When the sheet
-  exists, the record's market fields could ride the market-record path: the
-  fort is the second market of AX1's demand grid.
 - **A character's choice awards.** A character from the page holds its
   class's fixed awards and Adventuring; a choice award needs an answer the
   page does not give, and stays open.
