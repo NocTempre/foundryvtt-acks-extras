@@ -126,7 +126,7 @@ export function buildTrainColumns(formation, user, strip) {
         current: group?.id ?? "",
         ride: member && actor ? rideOf(actor) : "",
         rideUuid: member && actor ? attachmentOf(actor)?.uuid ?? "" : "",
-        canRide: !placeNo && !!member && !formation.combat?.active,
+        canRide: !placeNo && !!member && (!formation.combat?.active || !!user.isGM),
         vehicleUuid: actor?.type === VEHICLE_TYPE ? actor.uuid : "",
       };
     });

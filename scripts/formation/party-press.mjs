@@ -215,7 +215,8 @@ async function bringBack(formationId, actorIds, user) {
  * for every press but the two that bring actors in (`anyOwner`).
  * Leaving out and bringing in change who stands in the party, as the player's
  * take-out and bring-in do, and announce the same way; the rest set words and
- * announce nothing.
+ * announce nothing, except that an add or a move the Train's drop made announces the
+ * role its place gave (`withPlaceRole`).
  */
 const GROUP_PRESSES = {
   subgroupCreate: groupPress(

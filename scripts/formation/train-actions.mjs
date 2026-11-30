@@ -37,7 +37,7 @@ const RIDING_ROLES = Object.freeze(["rider", "passenger"]);
 /** The controls already carrying a listener, so a re-render that kept an element does not stack a second. */
 const bound = new WeakSet();
 
-/** The actor id of the card being dragged: `dragover` cannot read a payload, so the drag says which. */
+/** The card being dragged, with the party whose sheet it left: `dragover` cannot read a payload, so the drag says which, and another party's sheet takes none of it. */
 let carried = null;
 
 /** Say a refusal as the press would, before anything is sent. */
@@ -67,6 +67,16 @@ async function placeCard(app, actorId, groupId) {
 }
 
 /**
+ * Whether a fight leaves the party's carriers alone: it does not hold the Judge, who is warned and goes on, and it holds every other seat.
+ * @returns {boolean} false where the press must stop, with the reason said
+ */
+function fightClear(formation) {
+  if (!formation?.combat?.active) return true;
+  ui.notifications.warn(loc(game.user.isGM ? "train.fightJudge" : "train.fightHolds"));
+  return !!game.user.isGM;
+}
+
+/**
  * Put a member aboard a vehicle: the vehicle's drop dialog asks what they are
  * to it, then the attachment is written. A rider is pinned to the vehicle.
  */
@@ -77,9 +87,10 @@ async function board(app, actorId, vehicleUuid) {
   const member = formation?.members.find((m) => m?.actorId === actorId);
   if (!actor || !member || vehicle?.documentName !== "Actor" || vehicle.id === actor.id) return;
   if (!game.user.isGM && !actor.testUserPermission(game.user, "OWNER")) return say({ key: "notYours" });
-  if (formation.combat?.active) return void ui.notifications.warn(loc("train.fightHolds"));
+  if (!fightClear(formation)) return;
   const pick = await routeActorDrop(vehicle, actor);
   if (!pick) return;
+  if (attachmentOf(actor)?.role === "rider") await dismount(actor);
   const res = await attach(actor, vehicle, pick.role, { station: pick.station, kind: pick.kind });
   if (!res.ok) {
     ui.notifications.warn(game.i18n.format(`ACKS-VEHICLES.${res.reason === "circular" ? "team.circular" : "team.cantHitch"}`, { name: actor.name }));
@@ -95,7 +106,7 @@ async function alight(app, actorId) {
   const at = attachmentOf(actor);
   if (!actor || !at) return;
   if (!game.user.isGM && !actor.testUserPermission(game.user, "OWNER")) return say({ key: "notYours" });
-  if (app.formation?.combat?.active) return void ui.notifications.warn(loc("train.fightHolds"));
+  if (!fightClear(app.formation)) return;
   if (!(at.role === "rider" ? await dismount(actor) : (await detach(actor)).ok)) return;
   if (RIDING_ROLES.includes(at.role)) await actor.setFlag(MODULE_ID, CONVEYANCE_FLAG, { pinned: ON_FOOT });
   app.render?.();
@@ -132,8 +143,8 @@ export function bindTrain(app) {
     if (bound.has(card)) continue;
     bound.add(card);
     card.addEventListener("dragstart", (event) => {
-      carried = card.dataset.actorId;
-      event.dataTransfer?.setData("text/plain", JSON.stringify({ type: DRAG_TYPE, actorId: carried }));
+      carried = { actorId: card.dataset.actorId, formationId: app.formation?.id ?? null };
+      event.dataTransfer?.setData("text/plain", JSON.stringify({ type: DRAG_TYPE, actorId: carried.actorId }));
       if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
     });
     card.addEventListener("dragend", () => {
@@ -145,7 +156,7 @@ export function bindTrain(app) {
     if (bound.has(zone)) continue;
     bound.add(zone);
     zone.addEventListener("dragover", (event) => {
-      if (!carried) return;
+      if (!carried || carried.formationId !== (app.formation?.id ?? null)) return;
       event.preventDefault();
       zone.classList.add("is-over");
       if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
@@ -154,11 +165,11 @@ export function bindTrain(app) {
       if (!zone.contains(event.relatedTarget)) zone.classList.remove("is-over");
     });
     zone.addEventListener("drop", async (event) => {
-      if (!carried) return;
+      if (!carried || carried.formationId !== (app.formation?.id ?? null)) return;
       zone.classList.remove("is-over");
       event.preventDefault();
       event.stopPropagation();
-      const actorId = carried;
+      const { actorId } = carried;
       carried = null;
       const vehicleUuid = event.target?.closest?.("[data-vehicle-uuid]")?.dataset.vehicleUuid ?? "";
       if (vehicleUuid) await board(app, actorId, vehicleUuid);
@@ -183,7 +194,7 @@ export function bindTrain(app) {
       spendPicks(root, [select.dataset.pick]);
       if (value === "off") await alight(app, actorId);
       else if (value) await board(app, actorId, value);
-      else app.render?.();
+      app.render?.();
     });
   }
 }

@@ -13943,6 +13943,7 @@
   "ACKS-FORMATION.train.tag.pc": "PC",
   "ACKS-FORMATION.train.drawnBy": "Drawn by {names}",
   "ACKS-FORMATION.train.fightHolds": "A fight holds the party. Nobody boards or leaves a carrier until it ends.",
+  "ACKS-FORMATION.train.fightJudge": "A fight holds the party. The carrier changes anyway, as the Judge's.",
   "ACKS-FORMATION.train.earlier": "Earlier",
   "ACKS-FORMATION.train.later": "Later",
   "ACKS-FORMATION.train.earlierOf": "Move the group {name} toward the front",
