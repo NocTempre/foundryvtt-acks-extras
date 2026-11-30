@@ -172,8 +172,7 @@ as a boolean.
 
 ## The party sheet: what the frame leaves
 
-The frame's open pieces are `wip/20261014-party-sheet-redesign.md` until each
-one lands.
+What the redesign's frame still leaves.
 
 | Not built | What it is | What it needs first |
 |---|---|---|
@@ -189,7 +188,7 @@ one lands.
 | A free carrier across parties | A carrier nobody rides goes to whichever of its player's parties meets a dawn first (DECISIONS 2026-10-31, "What carries a member is arranged"). | a test on party membership, or the owner's word that ruling 2a stands as read. |
 | An "Eats as" override on a mouth | A mount, a mule or a creature neither humanoid nor animal counts one mouth a body, and a Judge cannot say otherwise: an actor flag `eats` (people's rations a day per body, unset = counted) set from an input in Camp's Going without table, animals defaulting to none (RR p.276). | the owner's reading for creatures that are neither humanoid nor animal: one per living body with the override (recommended), or none until a hand sets it (DECISIONS 2026-11-28, "A stack eats by its living bodies"). |
 | A box's own resolve and the day's hours bar | A hunt, forage or search box carries a resolve action that replaces Work the country and Search an hour for that box; an hours bar from dawn to dusk with the clock's mark sits under the boxes; a drag onto a box is a shortcut for its picker. The approved day-box board draws none of the three. | a ruling that they are wanted beside the board as approved, and what a drag onto a box carries. |
-| The redesign's open pieces | Train groups and standing tags. The Dungeon tab's own lights and spells sections are unscheduled. | the piece's own build (`wip/20261014-party-sheet-redesign.md` §9). |
+| Work the country as rows | Forage, hunt and search as rows on the day's boxes, each with its throw state and result, and a gold mark on a cell the kit answered. The Dungeon tab's own lights and spells sections are unscheduled. | the owner's word that the rows are wanted beside the day boxes as approved. |
 
 - **Walk there, for a journey's found point.** No price exists for it in the record (`poiTravelTurns` refuses off a district map). Needs the owner's answer: leave it out, or the Judge enters the cost.
 

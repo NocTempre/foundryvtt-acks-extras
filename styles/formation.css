@@ -4458,6 +4458,85 @@
   margin-top: 2px;
 }
 
+/* The journey's Train: the groups as columns that wrap, one card a member. A long
+   column scrolls inside itself with its head pinned; a column a card is dragged
+   over takes the spot colour, and a left-out card is dimmed and says so in a chip
+   as well. */
+.acks-extras-formation-columns h3 {
+  margin: 0.4rem 0 0.2rem;
+}
+
+.acks-extras-formation-columns-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--acks-sp-3);
+  align-items: flex-start;
+}
+
+.acks-extras-formation-column {
+  flex: 1 1 16em;
+  min-width: 0;
+  max-height: 32em;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--acks-sp-2);
+  padding: var(--acks-sp-2) var(--acks-sp-3);
+  border: var(--acks-rule-hair) solid var(--acks-spot);
+  background: var(--acks-tint);
+}
+
+.acks-extras-formation-column.is-loose {
+  border-style: dashed;
+}
+
+.acks-extras-formation-column.is-over {
+  outline: var(--acks-rule-hair) solid var(--acks-spot);
+  outline-offset: -2px;
+}
+
+.acks-extras-formation-column > .acks-extras-formation-group-bar:first-child {
+  position: sticky;
+  top: calc(-1 * var(--acks-sp-2));
+  z-index: 1;
+  background: var(--acks-tint);
+}
+
+.acks-extras-formation-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--acks-sp-2);
+  padding: var(--acks-sp-2);
+  border-bottom: var(--acks-rule-hair) solid var(--acks-spot);
+}
+
+.acks-extras-formation-card[draggable="true"] {
+  cursor: grab;
+}
+
+.acks-extras-formation-card.is-out {
+  opacity: 0.7;
+}
+
+.acks-extras-formation-card.is-carrier {
+  border-style: dashed;
+}
+
+.acks-extras-formation-card-name {
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
+.acks-extras-formation-card :is(button, select) {
+  width: auto;
+  max-width: 100%;
+  font-size: var(--acks-fs-fine);
+}
+
+.acks-extras-party-sheet__chip.is-dashed {
+  border-style: dashed;
+}
+
 /* The Sightings tab's feed: the chip row and Clear all on one bar, then one row
    an entry. The controls are the head pills; a Judge-only row is dashed, and
    says so in a chip as well, so no colour carries it alone. */

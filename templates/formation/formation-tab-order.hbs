@@ -3,7 +3,8 @@
       that may change world settings, Disband for the Judge, last); then the
       groups, ranks and the train. The strip of groups reads `@root.subgroups` and
       each member row's `group`; their controls are presses on the party's groups
-      and draw only where the seat owns what they write. --}}
+      and draw only where the seat owns what they write. On a journey `columns`
+      (`train-view.mjs`) is set and draws in the strip's place. --}}
 <div class="tab acks-extras-party-sheet__panel{{#if tabs.order.active}} active{{/if}}" data-group="primary" data-tab="order">
   {{#if formation}}
   <header class="acks-extras-party-sheet__head">
@@ -80,6 +81,7 @@
     {{/if}}
   </header>
 
+  {{#unless columns}}
   {{#with subgroups as |strip|}}
   {{#if strip.show}}
   <section class="acks-extras-formation-groups" data-section="groups">
@@ -138,6 +140,115 @@
     {{/if}}
   </section>
   {{/if}}
+  {{/with}}
+  {{/unless}}
+
+  {{!-- The journey's Train: the groups as columns of cards, in the strip's place. A card
+        drags to a column or onto a vehicle (`bindTrain`), and the two selects on it do the
+        same from the keyboard. A control draws only where the seat owns what it writes. --}}
+  {{#with columns as |train|}}
+  <section class="acks-extras-formation-columns" data-section="train-columns">
+    <h3>{{localize "ACKS-FORMATION.subgroup.heading"}}</h3>
+    {{#if train.disabled}}<p class="hint">{{localize "ACKS-FORMATION.request.noGM"}}</p>{{/if}}
+    {{#if train.canMake}}
+    <div class="acks-extras-formation-group-bar" data-group-form>
+      <input type="text" data-pick="group-new" data-group-new maxlength="{{train.nameMax}}" {{#if train.disabled}}disabled{{/if}}
+             placeholder="{{localize 'ACKS-FORMATION.subgroup.newPlaceholder'}}" aria-label="{{localize 'ACKS-FORMATION.subgroup.newLabel'}}">
+      <button type="button" data-action="groupCreate" {{#if train.disabled}}disabled{{/if}}>{{localize "ACKS-FORMATION.subgroup.add"}}</button>
+    </div>
+    {{/if}}
+    {{#unless train.hasGroups}}<p class="hint">{{localize "ACKS-FORMATION.train.addAbove"}}</p>{{/unless}}
+    <div class="acks-extras-formation-columns-row">
+      {{#each train.list as |col|}}
+      <div class="acks-extras-formation-column{{#if col.loose}} is-loose{{/if}}" data-group-id="{{col.id}}" data-train-drop>
+        <div class="acks-extras-formation-group-bar">
+          <b class="acks-extras-formation-group-name">{{col.name}}</b>
+          {{#if col.position}}<span class="acks-extras-party-sheet__chip is-gold">{{col.position}}</span>{{/if}}
+          {{#unless col.loose}}<span class="acks-extras-party-sheet__chip">{{localize "ACKS-FORMATION.subgroup.here" n=col.here}}</span>{{/unless}}
+          {{#if col.outCount}}<span class="acks-extras-party-sheet__chip is-gold">{{localize "ACKS-FORMATION.subgroup.outCount" n=col.outCount}}</span>{{/if}}
+          <span class="acks-extras-formation-group-gap"></span>
+          {{#if col.canEarlier}}
+          <button type="button" data-action="trainShift" data-dir="earlier" {{#if train.disabled}}disabled{{/if}}
+                  aria-label="{{localize 'ACKS-FORMATION.train.earlierOf' name=col.name}}">{{localize "ACKS-FORMATION.train.earlier"}}</button>
+          {{/if}}
+          {{#if col.canLater}}
+          <button type="button" data-action="trainShift" data-dir="later" {{#if train.disabled}}disabled{{/if}}
+                  aria-label="{{localize 'ACKS-FORMATION.train.laterOf' name=col.name}}">{{localize "ACKS-FORMATION.train.later"}}</button>
+          {{/if}}
+          {{#if col.canBringAll}}
+          <button type="button" data-action="groupBringAll" {{#if train.disabled}}disabled{{/if}}
+                  data-tooltip-text="{{localize 'ACKS-FORMATION.subgroup.bringAllHint'}}">{{localize "ACKS-FORMATION.subgroup.bringAll"}}</button>
+          {{/if}}
+          {{#if col.canLeaveAll}}
+          <button type="button" data-action="groupLeaveAll" {{#if train.disabled}}disabled{{/if}}
+                  data-tooltip-text="{{localize 'ACKS-FORMATION.subgroup.leaveAllHint'}}">{{localize "ACKS-FORMATION.subgroup.leaveAll"}}</button>
+          {{/if}}
+          {{#if col.canEdit}}
+          <button type="button" data-action="groupMore" {{#if train.disabled}}disabled{{/if}}
+                  aria-label="{{localize 'ACKS-FORMATION.subgroup.moreOf' name=col.name}}">{{localize "ACKS-FORMATION.subgroup.more"}}</button>
+          {{/if}}
+          {{#if col.readOnly}}<span class="hint">{{localize "ACKS-FORMATION.subgroup.notYours" names=col.names}}</span>{{/if}}
+        </div>
+        {{#each col.cards as |card|}}
+        <div class="acks-extras-formation-card{{#if card.out}} is-out{{/if}}" data-actor-id="{{card.actorId}}" data-train-card
+             {{#if card.canPlace}}{{#unless train.disabled}}draggable="true"{{/unless}}{{/if}}
+             {{#if card.vehicleUuid}}data-vehicle-uuid="{{card.vehicleUuid}}"{{/if}}>
+          <div class="acks-extras-formation-group-bar">
+            <button type="button" class="acks-extras-linkbtn acks-extras-formation-card-name" data-action="openSheet">{{card.name}}</button>
+            {{#each card.tags}}<span class="acks-extras-party-sheet__chip{{#if dashed}} is-dashed{{/if}}">{{label}}</span>{{/each}}
+            {{#each card.roles}}<span class="acks-extras-party-sheet__chip is-gold">{{this}}</span>{{/each}}
+            {{#if card.out}}<span class="acks-extras-party-sheet__chip is-gold">{{localize "ACKS-FORMATION.train.out"}}</span>{{/if}}
+            <span class="acks-extras-formation-group-gap"></span>
+            {{#if card.canBring}}
+            <button type="button" data-action="groupBringIn" {{#if train.disabled}}disabled{{/if}}
+                    aria-label="{{localize 'ACKS-FORMATION.subgroup.bringInOf' name=card.name}}">{{localize "ACKS-FORMATION.subgroup.bringIn"}}</button>
+            {{/if}}
+            {{#if card.canDrop}}
+            <button type="button" data-action="groupRemove" {{#if train.disabled}}disabled{{/if}}
+                    aria-label="{{localize 'ACKS-FORMATION.subgroup.removeOf' name=card.name}}">{{localize "ACKS-FORMATION.train.remove"}}</button>
+            {{/if}}
+          </div>
+          {{#if card.withParty}}<span class="hint">{{localize "ACKS-FORMATION.subgroup.with" party=card.withParty}}</span>{{/if}}
+          {{#if card.ride}}<span class="hint">{{card.ride}}</span>{{/if}}
+          {{#if card.canPlace}}
+          <div class="acks-extras-formation-group-bar">
+            {{#if card.choices.length}}
+            <select data-pick="train-group-{{card.actorId}}" data-train-group="{{card.actorId}}" {{#if train.disabled}}disabled{{/if}}
+                    aria-label="{{localize 'ACKS-FORMATION.subgroup.groupOf' name=card.name}}">
+              <option value="" {{#unless card.current}}selected{{/unless}}>{{#if card.current}}{{localize "ACKS-FORMATION.subgroup.noGroup"}}{{else}}{{localize "ACKS-FORMATION.subgroup.putIn"}}{{/if}}</option>
+              {{#each card.choices}}
+              <option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>
+              {{/each}}
+            </select>
+            {{/if}}
+            {{#if card.rideSelect}}
+            <select data-pick="train-ride-{{card.actorId}}" data-train-ride="{{card.actorId}}" {{#if train.disabled}}disabled{{/if}}
+                    aria-label="{{localize 'ACKS-FORMATION.train.rideOf' name=card.name}}">
+              <option value="">{{localize "ACKS-FORMATION.train.aboard"}}</option>
+              {{#if card.ride}}<option value="off">{{localize "ACKS-FORMATION.train.alight"}}</option>{{/if}}
+              {{#each card.rides}}
+              <option value="{{uuid}}" {{#if selected}}selected{{/if}}>{{name}}</option>
+              {{/each}}
+            </select>
+            {{/if}}
+          </div>
+          {{/if}}
+        </div>
+        {{/each}}
+        {{#each col.rows as |row|}}
+        <div class="acks-extras-formation-card is-carrier" {{#if row.vehicleUuid}}data-vehicle-uuid="{{row.vehicleUuid}}"{{/if}}>
+          <div class="acks-extras-formation-group-bar">
+            <button type="button" class="acks-extras-linkbtn acks-extras-formation-card-name" data-action="stationChipOpen" data-uuid="{{row.uuid}}">{{row.name}}</button>
+            {{#each row.tags}}<span class="acks-extras-party-sheet__chip{{#if dashed}} is-dashed{{/if}}">{{label}}</span>{{/each}}
+          </div>
+          {{#if row.sub}}<span class="hint">{{row.sub}}</span>{{/if}}
+        </div>
+        {{/each}}
+        {{#unless col.cards.length}}{{#unless col.rows.length}}<p class="hint">{{localize "ACKS-FORMATION.train.empty"}}</p>{{/unless}}{{/unless}}
+      </div>
+      {{/each}}
+    </div>
+  </section>
   {{/with}}
 
   <section class="members">

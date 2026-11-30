@@ -1,10 +1,10 @@
 /* global game, ui */
 import { escape as esc, makeLoc } from "../lib/util.mjs";
-import { addBlank, addMember, autoArrange, getFormation, getFrontage, getMemberActor, getPartyScene, patchFormation, removeBlank, removeMembers, setHurried, swapCells } from "./formation-model.mjs";
+import { addBlank, addMember, autoArrange, getFormation, getFrontage, getMemberActor, getPartyScene, patchFormation, removeBlank, removeMembers, setHurried, swapCells, toggleRole } from "./formation-model.mjs";
 import { bringInRefusal, subgroupEditRefusal, subgroupMakeRefusal, subgroupPlaceRefusal, subgroupRemoveRefusal, takeOutRefusal } from "./membership.mjs";
 import {
   SUBGROUP_MEMBERS_MAX, SUBGROUPS_MAX, cleanSubgroupName, dropSubgroup, makeSubgroup, orderSubgroups, placeInSubgroup,
-  renameSubgroup, subgroupOf, subgroupsOf, unplaceFromSubgroup,
+  placeRole, renameSubgroup, subgroupOf, subgroupsOf, unplaceFromSubgroup,
 } from "./subgroups.mjs";
 import { hopRefusal, travelToPlace, announceHop } from "./poi.mjs";
 import { nextHex, spendActivityHours } from "./journey.mjs";
@@ -19,7 +19,7 @@ import { headPatchOf } from "./camp-head.mjs";
 import { arrangeFastest, setGroupMovement, undoArrangement } from "./conveyance.mjs";
 import { isMode as isMovementMode } from "../lib/movement-modes.mjs";
 import { partyPoint } from "./zones.mjs";
-import { LIGHT_SOURCES } from "./constants.mjs";
+import { LIGHT_SOURCES, ROLES, ROLE_LABELS } from "./constants.mjs";
 import { adjustSpell, removeLight, removeSpell } from "./turn-engine.mjs";
 /**
  * The presses a seat that owns a party member may make on the party's own clock
@@ -159,6 +159,26 @@ const codeOf = (refusal) => refusal?.key ?? null;
 const namesOf = (actorIds) => esc(actorIds.map((id) => game.actors.get(id)?.name ?? "?").join(", "));
 
 /**
+ * After a group write that took: where the Train's drop asked for it
+ * (`roleByPlace`), hand a member the role its place gives. `toggleRole` flips,
+ * so the role is written only when the member lacks it, and the answer says so
+ * only when it is held afterwards (a role whose kit the member lacks is
+ * refused there, with its own warning, and the move stands). An actor no longer
+ * a member, or already holding the role, is left as it is.
+ * @returns {Promise<{ok: boolean, refused?: string, said?: string}>} `out`, with `said` where a role was taken up
+ */
+async function withPlaceRole(out, roleByPlace, formationId, groupId, actorId, user) {
+  if (!out.ok || !roleByPlace) return out;
+  const fresh = getFormation(formationId);
+  const role = fresh ? placeRole(fresh, groupId) : null;
+  const member = fresh?.members.find((m) => m?.actorId === actorId);
+  if (!role || !member || member.roles?.includes(role)) return out;
+  const after = await toggleRole(fresh, actorId, role, { override: !!user.isGM });
+  if (!after.members.find((m) => m?.actorId === actorId)?.roles?.includes(role)) return out;
+  return { ok: true, said: loc("request.roleOn", { name: namesOf([actorId]), role: game.i18n.localize(ROLE_LABELS[role] ?? role) }) };
+}
+
+/**
  * Bring actors back into a party one at a time, each as `bringInRefusal` allows
  * it for this user (the Judge moves one out of another party, as a drop does).
  * An actor already a member, or in no group, is skipped. The first refusal is
@@ -246,27 +266,27 @@ const GROUP_PRESSES = {
     }),
   ),
 
-  // Put an actor that is in no group into one; `index` places it among the group's.
+  // Put an actor that is in no group into one; `index` places it among the group's. `roleByPlace` is the Train's drop (`withPlaceRole`).
   subgroupAdd: groupPress(
-    (args) => (idArg(args?.groupId) && idArg(args?.actorId) && indexArg(args?.index) !== undefined ? { groupId: args.groupId, actorId: args.actorId, index: indexArg(args.index) } : null),
-    (formation, { groupId, actorId, index }, { user }) => editGroups(formation, (draft) => {
+    (args) => (idArg(args?.groupId) && idArg(args?.actorId) && indexArg(args?.index) !== undefined ? { groupId: args.groupId, actorId: args.actorId, index: indexArg(args.index), roleByPlace: args.roleByPlace === true } : null),
+    async (formation, { groupId, actorId, index, roleByPlace }, { user }) => withPlaceRole(await editGroups(formation, (draft) => {
       if (!groupIn(draft, groupId) || subgroupOf(draft, actorId)) return "stale";
       const no = subgroupPlaceRefusal(draft, actorId, user);
       if (no) return codeOf(no);
       return placeInSubgroup(draft, groupId, actorId, { index }) ? undefined : "groupFull";
-    }),
+    }), roleByPlace, formation.id, groupId, actorId, user),
   ),
 
   // Move an actor that is in a group to another group, or another place in its own; its saved roles go with it.
   subgroupMove: groupPress(
-    (args) => (idArg(args?.groupId) && idArg(args?.actorId) && indexArg(args?.index) !== undefined ? { groupId: args.groupId, actorId: args.actorId, index: indexArg(args.index) } : null),
-    (formation, { groupId, actorId, index }, { user }) => editGroups(formation, (draft) => {
+    (args) => (idArg(args?.groupId) && idArg(args?.actorId) && indexArg(args?.index) !== undefined ? { groupId: args.groupId, actorId: args.actorId, index: indexArg(args.index), roleByPlace: args.roleByPlace === true } : null),
+    async (formation, { groupId, actorId, index, roleByPlace }, { user }) => withPlaceRole(await editGroups(formation, (draft) => {
       if (!groupIn(draft, groupId)) return "stale";
       if (!subgroupOf(draft, actorId)) return "notGrouped";
       const no = subgroupPlaceRefusal(draft, actorId, user);
       if (no) return codeOf(no);
       return placeInSubgroup(draft, groupId, actorId, { index }) ? undefined : "groupFull";
-    }),
+    }), roleByPlace, formation.id, groupId, actorId, user),
   ),
 
   // Take an actor out of its group; the party keeps it. Any member-owner may clear an entry whose actor no longer exists.

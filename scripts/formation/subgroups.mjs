@@ -71,6 +71,22 @@ export function subgroupOf(record, actorId) {
 }
 
 /**
+ * The role a place in the train gives: the first group's members scout, and the
+ * last group's guard the rear when there is more than one group. Read off the
+ * record's order, so a press decides it against the record as it stands.
+ * @param {object|null} record
+ * @param {string} groupId
+ * @returns {string|null} a role key, or null for a place that gives none
+ */
+export function placeRole(record, groupId) {
+  const groups = subgroupsOf(record);
+  const at = groups.findIndex((g) => g.id === groupId);
+  if (at < 0) return null;
+  if (at === 0) return ROLES.SCOUT;
+  return at === groups.length - 1 ? ROLES.REARGUARD : null;
+}
+
+/**
  * The actors some group names that the party does not hold: those left out. A
  * blank cell and a summon's minted row id are members' business and never
  * appear here, since they are never named.

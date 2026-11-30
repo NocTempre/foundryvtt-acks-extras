@@ -46,6 +46,7 @@ import { spendPicks } from "../lib/picks.mjs";
 import { chooseConveyance } from "./conveyance.mjs";
 import { announce } from "./announce.mjs";
 import { GROUP_ACTIONS } from "./subgroup-actions.mjs";
+import { TRAIN_ACTIONS } from "./train-actions.mjs";
 import { SIGHTING_ACTIONS } from "./sighting-actions.mjs";
 import { MEASURE_ACTIONS } from "./measure-override.mjs";
 import { sleepCamper, wakeAll, wakeCamper } from "./camp.mjs";
@@ -200,6 +201,7 @@ async function crossingJumpPress(sheet, event, target, step) {
 /** The Judge-facing action handlers shared by the formation windows, run with the window as `this`. */
 export const SHARED_ACTIONS = {
   ...GROUP_ACTIONS,
+  ...TRAIN_ACTIONS,
   ...SIGHTING_ACTIONS,
   ...MEASURE_ACTIONS,
 

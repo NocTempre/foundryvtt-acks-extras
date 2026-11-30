@@ -2,6 +2,7 @@
 import { MODULE_ID, PANEL_FLAG, PARTY_TYPE } from "./constants.mjs";
 import { SHARED_ACTIONS, bindCampHeads, bindCampRungs, bindCrossingHook, bindCrossingLead, bindCrossingRig, bindCrossingPace, bindCrossingRescuer, bindMemberDrop, onChangeForm, bindCrossingBelay } from "./formation-actions.mjs";
 import { bindGroups } from "./subgroup-actions.mjs";
+import { bindTrain } from "./train-actions.mjs";
 import { changesOnlyFeed, sightingsView } from "./sightings.mjs";
 import { MEASURE_OVERRIDE_FLAG } from "./measure-fuzz.mjs";
 import { bindMeasureOverride, buildMeasureView } from "./measure-override.mjs";
@@ -623,6 +624,7 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
       ["rungs", () => bindCampRungs(this)],
       ["heads", () => bindCampHeads(this)],
       ["groups", () => bindGroups(this)],
+      ["train", () => bindTrain(this)],
       ["measure", () => bindMeasureOverride(this)],
       ["lightcast", () => bindLightCast(this)],
       ["stacks", () => this.#markStacks(context)],

@@ -55,6 +55,7 @@ import { journeyIsNight, mappingNeedsLight, mappingOf } from "./mapping.mjs";
 import { bringableActors } from "./membership.mjs";
 import { buildGroupsView, memberGroupCell } from "./subgroups-view.mjs";
 import { subgroupOf } from "./subgroups.mjs";
+import { buildTrainColumns } from "./train-view.mjs";
 import { senseProfile } from "../lib/senses.mjs";
 import { mountOf } from "../lib/mount.mjs";
 import { carrierChain } from "../lib/attachment.mjs";
@@ -471,6 +472,8 @@ export function buildFormationView(formation) {
   // The party's groups: the strip, and the cell each member row carries. A seat sees every
   // group; it is offered controls only where it owns what they write.
   view.subgroups = buildGroupsView(formation, game.user);
+  // On a journey the Order tab is the Train, and its columns draw the groups in the strip's place.
+  view.columns = journeying ? buildTrainColumns(formation, game.user, view.subgroups) : null;
   for (const row of view.members) {
     if (row.actorId) row.group = memberGroupCell(formation, view.subgroups, formation.members[row.cellIndex], row.canControl);
   }
