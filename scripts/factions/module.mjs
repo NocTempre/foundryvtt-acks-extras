@@ -127,7 +127,7 @@ Hooks.once("ready", () => {
     strengthTotal,
     strengthColumnTotals,
     strengthRevenue,
-    // The Judge's writers. GM only.
+    // The writers: a seat that owns the faction writes; the hidden marks are a Judge's.
     addStanding,
     removeStanding,
     setRelation,

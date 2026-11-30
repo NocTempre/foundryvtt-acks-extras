@@ -5,8 +5,12 @@
  * whom where. The pure half is `standing-logic.mjs`; this file only finds the
  * documents and reads the subjects off a formation.
  *
- * Every writer here is a Judge's: a player's client is refused up front rather
- * than left to fail at the document layer.
+ * Every writer here asks Foundry's own ownership check (`mayCurate`), so a seat
+ * the Judge granted OWNER on the faction curates it and any other is refused up
+ * front rather than left to fail at the document layer. The hidden marks are the
+ * Judge's secret: a writer never sets, clears or touches a hidden row for a seat
+ * that is not a Judge's, and each writes against the STORED list, by row, so a
+ * row the seat cannot read is kept as it stands.
  */
 import { MODULE_ID, FACTION_TYPE, AUTHORITY_KINDS, HOOKS, RELATION_STANCES, SETTING_STANDING_STEP } from "./constants.mjs";
 import {
@@ -18,6 +22,15 @@ import { allPlaces, placePackOf } from "../lib/place.mjs";
 
 /** Is this document a faction actor? */
 export const isFaction = (doc) => doc?.documentName === "Actor" && doc?.type === FACTION_TYPE;
+
+/** May this seat write the faction's records? Foundry's ownership: a Judge always, a player where the Judge granted OWNER. */
+export const mayCurate = (faction) => isFaction(faction) && !!faction.isOwner;
+
+/** Is this seat a Judge's, who alone reads and writes a hidden row? */
+const isJudge = () => !!game.user?.isGM;
+
+/** A stored row this seat may not touch: hidden, and the seat is not a Judge's. */
+const concealed = (row) => !!row?.hidden && !isJudge();
 
 /** Every faction in the world. Compendium factions are not consulted. */
 export function allFactions() {
@@ -155,14 +168,14 @@ export function marketClassShift(location, employer) {
 }
 
 /**
- * Write one row onto a faction's ledger. GM only — the ledger is the Judge's
- * record. The time is the world clock's; the subject's name is read once so
+ * Write one row onto a faction's ledger. Its owner's — the ledger has no hidden
+ * rows. The time is the world clock's; the subject's name is read once so
  * the row still says whom it was about after the actor is gone.
  * @param {object} row `{subject: {scope, uuid}, value, reason, source}`
  * @returns {Promise<boolean>} whether a row was written
  */
 export async function addStanding(faction, row) {
-  if (!isFaction(faction) || !game.user?.isGM) return false;
+  if (!mayCurate(faction)) return false;
   const subject = {
     scope: row?.subject?.scope ?? "party",
     uuid: row?.subject?.uuid ?? "",
@@ -182,9 +195,9 @@ export async function addStanding(faction, row) {
   return true;
 }
 
-/** Take a row off a faction's ledger by index. GM only. */
+/** Take a row off a faction's ledger by index. Its owner's. */
 export async function removeStanding(faction, index) {
-  if (!isFaction(faction) || !game.user?.isGM) return false;
+  if (!mayCurate(faction)) return false;
   const rows = (faction.system.standing ?? []).map((r) => r.toObject?.() ?? r);
   if (!(index >= 0 && index < rows.length)) return false;
   const [removed] = rows.splice(index, 1);
@@ -210,23 +223,25 @@ export function regardedByFactions(faction) {
 }
 
 /**
- * Write or replace one faction's row about another. GM only — a relation is
- * the Judge's record like the ledger. An organisation cannot hold a row about
+ * Write or replace one faction's row about another. Its owner's. A hidden row
+ * and the hidden mark are a Judge's alone: another seat neither changes a hidden
+ * row nor sets the mark on a new one. An organisation cannot hold a row about
  * itself; a stance off the list falls back to `neutral`.
  * @param {object} opts `{stance, note, hidden}` — each kept from the existing row where omitted
  * @returns {Promise<boolean>} whether a row was written
  */
 export async function setRelation(faction, other, { stance, note, hidden } = {}) {
-  if (!isFaction(faction) || !isFaction(other) || !game.user?.isGM) return false;
+  if (!mayCurate(faction) || !isFaction(other)) return false;
   if (faction.uuid === other.uuid) return false;
   const rows = (faction.system.relations ?? []).map((r) => r.toObject?.() ?? r);
   const current = rows.find((r) => r.uuid === other.uuid) ?? null;
+  if (concealed(current)) return false;
   const next = {
     uuid: other.uuid,
     name: other.name ?? "",
     stance: RELATION_STANCES.includes(stance) ? stance : (current?.stance ?? "neutral"),
     note: note === undefined ? (current?.note ?? "") : String(note ?? ""),
-    hidden: hidden === undefined ? !!current?.hidden : !!hidden,
+    hidden: hidden === undefined || !isJudge() ? !!current?.hidden : !!hidden,
   };
   await faction.update({
     "system.relations": current ? rows.map((r) => (r.uuid === other.uuid ? next : r)) : [...rows, next],
@@ -235,10 +250,11 @@ export async function setRelation(faction, other, { stance, note, hidden } = {})
   return true;
 }
 
-/** Drop a faction's row about another. GM only. */
+/** Drop a faction's row about another. Its owner's; a hidden row is a Judge's to drop. */
 export async function removeRelation(faction, otherUuid) {
-  if (!isFaction(faction) || !otherUuid || !game.user?.isGM) return false;
+  if (!mayCurate(faction) || !otherUuid) return false;
   const rows = (faction.system.relations ?? []).map((r) => r.toObject?.() ?? r);
+  if (rows.some((r) => r.uuid === otherUuid && concealed(r))) return false;
   const kept = rows.filter((r) => r.uuid !== otherUuid);
   if (kept.length === rows.length) return false;
   await faction.update({ "system.relations": kept });
@@ -251,26 +267,28 @@ export async function removeRelation(faction, otherUuid) {
 /* -------------------------------------------- */
 
 /**
- * Add a place to a faction's holdings. GM only. A place already held — the
+ * Add a place to a faction's holdings. Its owner's; the hidden mark is set by a
+ * Judge's seat only. A place already held — the
  * seat included — is refused rather than listed twice, so the seat and a
  * holding are never the same roof counted as two.
  * @param {object} opts `{note, hidden}`
  * @returns {Promise<boolean>} whether a holding was added
  */
 export async function addHolding(faction, place, { note = "", hidden = false } = {}) {
-  if (!isFaction(faction) || !place?.uuid || !game.user?.isGM) return false;
+  if (!mayCurate(faction) || !place?.uuid) return false;
   if (faction.system.holdsPlace(place.uuid)) return false;
   const rows = (faction.system.holdings ?? []).map((r) => r.toObject?.() ?? r);
   await faction.update({
-    "system.holdings": [...rows, { uuid: place.uuid, name: place.name ?? "", note: String(note ?? ""), hidden: !!hidden }],
+    "system.holdings": [...rows, { uuid: place.uuid, name: place.name ?? "", note: String(note ?? ""), hidden: isJudge() && !!hidden }],
   });
   return true;
 }
 
-/** Drop a place from a faction's holdings. The seat is not one, and is not touched. GM only. */
+/** Drop a place from a faction's holdings. The seat is not one, and is not touched. Its owner's; a hidden holding is a Judge's to drop. */
 export async function removeHolding(faction, placeUuid) {
-  if (!isFaction(faction) || !placeUuid || !game.user?.isGM) return false;
+  if (!mayCurate(faction) || !placeUuid) return false;
   const rows = (faction.system.holdings ?? []).map((r) => r.toObject?.() ?? r);
+  if (rows.some((r) => r.uuid === placeUuid && concealed(r))) return false;
   const kept = rows.filter((r) => r.uuid !== placeUuid);
   if (kept.length === rows.length) return false;
   await faction.update({ "system.holdings": kept });

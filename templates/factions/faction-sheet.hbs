@@ -99,10 +99,12 @@
                 {{else}}{{this.note}}{{/if}}
               </td>
               <td class="row-actions">
-                {{#if @root.canCurate}}
+                {{#if @root.canHide}}
                 <a data-action="toggleHoldingHidden" data-tooltip="{{localize 'ACKS-FACTIONS.sheet.hideRowHint'}}">
                   <i class="fas {{#if this.hidden}}fa-eye-slash{{else}}fa-eye{{/if}}"></i>
                 </a>
+                {{/if}}
+                {{#if @root.canCurate}}
                 <a data-action="removeHolding" data-tooltip="{{localize 'ACKS-FACTIONS.sheet.removeHoldingHint'}}"><i class="fas fa-xmark"></i></a>
                 {{/if}}
               </td>
@@ -275,10 +277,12 @@
         <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="addStrengthRow" {{#unless strength.columns.length}}disabled{{/unless}}>
           <i class="fas fa-plus"></i> {{localize "ACKS-FACTIONS.sheet.strengthAddRow"}}
         </button>
+        {{#if canHide}}
         <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="toggleStrengthHidden">
           <i class="fas {{#if strength.hidden}}fa-eye-slash{{else}}fa-eye{{/if}}"></i>
           {{#if strength.hidden}}{{localize "ACKS-FACTIONS.sheet.strengthShow"}}{{else}}{{localize "ACKS-FACTIONS.sheet.strengthHide"}}{{/if}}
         </button>
+        {{/if}}
         <label class="strength-note">
           {{localize "ACKS-FACTIONS.sheet.strengthNote"}}
           <input type="text" data-strength="note" value="{{strength.note}}" placeholder="{{localize 'ACKS-FACTIONS.sheet.strengthNotePlaceholder'}}" />
@@ -315,10 +319,12 @@
               {{else}}{{this.note}}{{/if}}
             </td>
             <td class="row-actions">
-              {{#if @root.canCurate}}
+              {{#if @root.canHide}}
               <a data-action="toggleRelationHidden" data-tooltip="{{localize 'ACKS-FACTIONS.sheet.hideRowHint'}}">
                 <i class="fas {{#if this.hidden}}fa-eye-slash{{else}}fa-eye{{/if}}"></i>
               </a>
+              {{/if}}
+              {{#if @root.canCurate}}
               <a data-action="removeRelation" data-tooltip="{{localize 'ACKS-FACTIONS.sheet.removeRelationHint'}}"><i class="fas fa-xmark"></i></a>
               {{/if}}
             </td>
@@ -421,7 +427,7 @@
             <td>{{this.reason}}</td>
             <td>{{this.day}}</td>
             <td class="row-actions">
-              {{#if @root.isGM}}<a data-action="removeStanding" data-tooltip="{{localize 'ACKS-FACTIONS.sheet.removeStandingHint'}}"><i class="fas fa-xmark"></i></a>{{/if}}
+              {{#if @root.canCurate}}<a data-action="removeStanding" data-tooltip="{{localize 'ACKS-FACTIONS.sheet.removeStandingHint'}}"><i class="fas fa-xmark"></i></a>{{/if}}
             </td>
           </tr>
           {{/each}}
@@ -430,7 +436,7 @@
       {{else}}
       <p class="acks-empty">{{localize "ACKS-FACTIONS.sheet.ledgerEmpty"}}</p>
       {{/if}}
-      {{#if isGM}}
+      {{#if canCurate}}
       <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="addStanding">
         <i class="fas fa-plus"></i> {{localize "ACKS-FACTIONS.standing.add"}}
       </button>

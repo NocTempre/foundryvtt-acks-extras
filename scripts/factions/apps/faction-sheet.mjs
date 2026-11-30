@@ -27,7 +27,7 @@
  */
 import { MODULE_ID, LANG_PREFIX, FACTION_TYPE, FACTION_KINDS, RELATION_STANCES, STANDING_SOURCES, SUBJECT_SCOPES } from "../constants.mjs";
 import {
-  addHolding, addStanding, allFactions, isFaction, regardedByFactions, removeHolding, removeRelation, removeStanding,
+  addHolding, addStanding, allFactions, isFaction, mayCurate, regardedByFactions, removeHolding, removeRelation, removeStanding,
   setRelation,
 } from "../standing.mjs";
 import {
@@ -133,9 +133,11 @@ export class FactionSheet extends PicksMixin(HandlebarsApplicationMixin(ActorShe
     const opt = (value, label, selected) => ({ value, label, selected });
     context.kindOptions = FACTION_KINDS.map((k) => opt(k, loc(`kind.${k}`), k === sys.kind));
     context.kindLabel = loc(`kind.${sys.kind}`);
-    // Relations and holdings are the Judge's record like the ledger: a player
-    // who can open the sheet reads them and does not write them.
-    context.canCurate = isGM && this.isEditable;
+    // Relations, holdings, the strength table and the ledger are written by a
+    // seat Foundry lets edit the faction (a Judge, or a player granted OWNER);
+    // the hidden marks are a Judge's alone.
+    context.canCurate = this.isEditable;
+    context.canHide = isGM && this.isEditable;
 
     // The subject's own name while it exists; the name stamped on the row is
     // what is left to read once it does not.
@@ -341,7 +343,7 @@ export class FactionSheet extends PicksMixin(HandlebarsApplicationMixin(ActorShe
       ui.notifications.info(loc("sheet.holdingAdded", { name: place.name }));
       return;
     }
-    if (!game.user.isGM) ui.notifications.warn(loc("sheet.judgeOnly"));
+    if (!mayCurate(this.actor)) ui.notifications.warn(loc("sheet.judgeOnly"));
   }
 
   /** Open a relation with another organisation, at neutral. A second drop is a no-op. */
@@ -351,7 +353,7 @@ export class FactionSheet extends PicksMixin(HandlebarsApplicationMixin(ActorShe
       ui.notifications.info(loc("sheet.relationAdded", { name: faction.name }));
       return;
     }
-    if (!game.user.isGM) ui.notifications.warn(loc("sheet.judgeOnly"));
+    if (!mayCurate(this.actor)) ui.notifications.warn(loc("sheet.judgeOnly"));
   }
 
   async #setParent(faction) {
@@ -406,11 +408,21 @@ export class FactionSheet extends PicksMixin(HandlebarsApplicationMixin(ActorShe
 
   static async #onRemoveMember(_event, target) {
     const uuid = target.closest("[data-uuid]")?.dataset.uuid;
-    const rows = (this.actor.system.members ?? []).map((r) => r.toObject?.() ?? r).filter((r) => r.uuid !== uuid);
-    await this.actor.update({ "system.members": rows });
+    const stored = (this.actor.system.members ?? []).map((r) => r.toObject?.() ?? r);
+    // A concealed row is not drawn for a player and is not theirs to drop.
+    if (!game.user.isGM && stored.some((r) => r.uuid === uuid && r.hidden)) return;
+    await this.actor.update({ "system.members": stored.filter((r) => r.uuid !== uuid) });
+  }
+
+  /** The hidden mark is the Judge's secret: any other seat is refused with the sheet's own warning. */
+  #judgeOnly() {
+    if (game.user.isGM) return false;
+    ui.notifications.warn(loc("sheet.judgeOnly"));
+    return true;
   }
 
   static async #onToggleMemberHidden(_event, target) {
+    if (this.#judgeOnly()) return;
     const uuid = target.closest("[data-uuid]")?.dataset.uuid;
     const rows = (this.actor.system.members ?? []).map((r) => r.toObject?.() ?? r)
       .map((r) => (r.uuid === uuid ? { ...r, hidden: !r.hidden } : r));
@@ -427,9 +439,13 @@ export class FactionSheet extends PicksMixin(HandlebarsApplicationMixin(ActorShe
     return normalizeStrength(sys.strength?.toObject?.() ?? sys.strength);
   }
 
-  /** Write the whole strength block, normalised. GM only, like every curated row. */
+  /**
+   * Write the whole strength block, normalised, against the stored table. A table
+   * the Judge hid is not drawn for another seat and is not theirs to write.
+   */
   async #writeStrength(strength) {
-    if (!game.user.isGM) return;
+    if (!this.isEditable) return;
+    if (!game.user.isGM && this.#strength().hidden) return;
     await this.actor.update({ "system.strength": normalizeStrength(strength) });
   }
 
@@ -464,6 +480,7 @@ export class FactionSheet extends PicksMixin(HandlebarsApplicationMixin(ActorShe
   }
 
   static async #onToggleStrengthHidden() {
+    if (this.#judgeOnly()) return;
     const s = this.#strength();
     s.hidden = !s.hidden;
     await this.#writeStrength(s);
@@ -510,6 +527,7 @@ export class FactionSheet extends PicksMixin(HandlebarsApplicationMixin(ActorShe
   }
 
   static async #onToggleRelationHidden(_event, target) {
+    if (this.#judgeOnly()) return;
     const uuid = target.closest("[data-uuid]")?.dataset.uuid;
     await this.#writeRelation(uuid, { hidden: !this.actor.system.relationTo(uuid)?.hidden });
   }
@@ -520,6 +538,7 @@ export class FactionSheet extends PicksMixin(HandlebarsApplicationMixin(ActorShe
   }
 
   static async #onToggleHoldingHidden(_event, target) {
+    if (this.#judgeOnly()) return;
     const uuid = target.closest("[data-uuid]")?.dataset.uuid;
     const rows = (this.actor.system.holdings ?? []).map((r) => r.toObject?.() ?? r)
       .map((r) => (r.uuid === uuid ? { ...r, hidden: !r.hidden } : r));
@@ -548,9 +567,11 @@ export class FactionSheet extends PicksMixin(HandlebarsApplicationMixin(ActorShe
   }
 
   /**
-   * One field of one row of `system.relations` or `system.holdings`. The event
-   * is stopped so the form's submit-on-change does not race this write with a
-   * stale form snapshot.
+   * One field of one row of `system.relations` or `system.holdings`: the note,
+   * and a relation's stance, never the hidden mark. The event is stopped so the
+   * form's submit-on-change does not race this write with a stale form snapshot.
+   * The row is found in the stored list, so a row not drawn for this seat is
+   * left as it stands.
    */
   async #onRowField(event) {
     event.stopPropagation();
@@ -558,10 +579,14 @@ export class FactionSheet extends PicksMixin(HandlebarsApplicationMixin(ActorShe
     const uuid = target.closest("[data-uuid]")?.dataset.uuid;
     const [array, field] = String(target.dataset.rowField ?? "").split(".");
     if (!uuid || !field) return;
-    if (array === "relations") return this.#writeRelation(uuid, { [field]: target.value });
-    if (array !== "holdings") return;
-    const rows = (this.actor.system.holdings ?? []).map((r) => r.toObject?.() ?? r)
-      .map((r) => (r.uuid === uuid ? { ...r, [field]: target.value } : r));
+    if (array === "relations") {
+      if (field !== "stance" && field !== "note") return;
+      return this.#writeRelation(uuid, { [field]: target.value });
+    }
+    if (array !== "holdings" || field !== "note") return;
+    const stored = (this.actor.system.holdings ?? []).map((r) => r.toObject?.() ?? r);
+    if (!game.user.isGM && stored.some((r) => r.uuid === uuid && r.hidden)) return;
+    const rows = stored.map((r) => (r.uuid === uuid ? { ...r, note: target.value } : r));
     await this.actor.update({ "system.holdings": rows });
   }
 
@@ -591,7 +616,7 @@ export class FactionSheet extends PicksMixin(HandlebarsApplicationMixin(ActorShe
    * an actor dropped on the Standing tab, offered as the subject.
    */
   async #promptStanding(preset) {
-    if (!game.user.isGM) return;
+    if (!mayCurate(this.actor)) return;
     const parties = Object.values(readFormations())
       .filter((f) => f?.actorId)
       .map((f) => ({ uuid: `Actor.${f.actorId}`, name: f.name || docOf(`Actor.${f.actorId}`)?.name || f.actorId }));
