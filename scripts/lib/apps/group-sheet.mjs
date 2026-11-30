@@ -46,6 +46,7 @@ import {
   unitSides,
 } from "../group-encounter-logic.mjs";
 import { factionView, pressJoin, pressLeave, pressMakeOwn, pressOpen } from "../group-faction.mjs";
+import { genChipsFor } from "../gen-chips.mjs";
 import { ORG_ACTIONS, bindOfficerDrops, chartContext, nestedGroups, restoreHeldDrafts } from "../org-chart-ui.mjs";
 import { generateFromTemplate } from "../template-generate.mjs";
 import { pinOptionRows } from "../template-logic.mjs";
@@ -157,6 +158,7 @@ export class GroupSheet extends PicksMixin(HandlebarsApplicationMixin(foundry.ap
         hasTemplate: !!(tmpl.uuid || tmpl.label),
         size: { current: stack.size?.current ?? 0, initial: stack.size?.initial ?? 0, pristine: sys.pristineCountOf(stack) },
         countTip: GroupSheet.#countTip(stack, sources[i]),
+        chips: genChipsFor([stack], { redraw: this }),
         rollLabel: judge && offersRoll(stack, sources[i]) ? loc(stack.rolled?.total != null ? "roll.again" : "roll.press") : null,
         rollNotes: judge ? GroupSheet.#rollNotes(stack, sources[i]) : [],
         // What a feature puts on the row, without the press functions; each control is drawn where this seat may press it (`canPressControl`).

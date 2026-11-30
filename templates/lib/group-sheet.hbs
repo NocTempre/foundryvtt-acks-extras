@@ -121,6 +121,7 @@
               {{this.size.current}} / {{this.size.initial}}
             {{/if}}
             <span class="size-noun">{{@root.noun}}</span>
+            {{> "modules/acks-extras/templates/lib/gen-chips.hbs"}}
           </span>
           {{#if @root.editable}}
             <input type="number" class="deploy-count" data-pick="deployCount-{{this.key}}" value="1" min="1"
@@ -151,6 +152,7 @@
               where the seat may press it, its press. --}}
         {{#each this.controls}}
           <div class="stack-control">
+            {{#if this.img}}<img class="stack-control-img" src="{{this.img}}" alt="" />{{/if}}
             <span class="stack-control-line" data-tooltip-text="{{this.lineTip}}">{{this.line}}</span>
             {{#if this.label}}
               <button type="button" class="stack-control-press" data-action="stackControl" data-control-key="{{this.key}}"

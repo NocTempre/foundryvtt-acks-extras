@@ -34,7 +34,7 @@ function resolveRow(rowKey, org) {
   const row = (org?.equipment?.rows ?? []).find((r) => r.key === rowKey);
   const item = (carriedGearItems(rowKey, org) ?? []).find((i) => itemRunOf(i));
   if (!row || !item) return null;
-  return { label: row.label, cite: row.cite || org.equipment.cite || "", kind: itemRunOf(item).activation.kind, id: cookbookId(item) };
+  return { label: row.label, cite: row.cite || org.equipment.cite || "", kind: itemRunOf(item).activation.kind, id: cookbookId(item), img: item.img ?? "" };
 }
 
 /** Where a deployed record's token is for the seat viewing: on the viewed scene, on another, or gone. */

@@ -1,0 +1,2 @@
+{{!-- The chips a generation's recorded figures draw on a count line (gen-chips-logic.mjs): speakers of the common tongue and the mount. A mount opens through orgOpen where its creature was found, else it is text. Drawn in the context of a chart card or a group row's stack. --}}
+{{#each chips}}{{#if uuid}}<button type="button" class="acks-tag acks-extras-gen-chip" data-action="orgOpen" data-uuid="{{uuid}}" data-tooltip-text="{{tip}}" aria-label="{{openLabel}}">{{label}}</button>{{else}}<span class="acks-tag" data-tooltip-text="{{tip}}">{{label}}</span>{{/if}}{{/each}}

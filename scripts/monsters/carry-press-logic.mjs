@@ -12,6 +12,7 @@
  * body that carries nothing: with every slot spent and no stamped body resting or
  * out on the viewed scene, no press is offered.
  */
+import { ITEM_BAG_IMG, MINTED_ITEM_IMG } from "../lib/constants.mjs";
 import { byOrdinal } from "../lib/group-logic.mjs";
 import { press as itemRunPress } from "../lib/item-run-row.mjs";
 
@@ -34,6 +35,12 @@ const OUT = "deployed";
 /** The activation kinds whose press is Raise or Lower (`toggle`) and Light (`fuse`); every other kind's is Use. */
 const TOGGLE = "toggle";
 const FUSE = "fuse";
+
+/** The picture a row draws for its item: the item's own, else core's item bag where it has none or wears the one the importer mints with. */
+export const pictureOf = (img) => {
+  const own = typeof img === "string" ? img.trim() : "";
+  return own && own !== MINTED_ITEM_IMG ? own : ITEM_BAG_IMG;
+};
 
 /** A share as a count of bodies: a whole number, zero where it is no figure. */
 export const shareOf = (n) => (Number.isFinite(Number(n)) ? Math.max(0, Math.floor(Number(n))) : 0);
@@ -96,14 +103,14 @@ function pressFor(kind, live, say) {
  * @param {object} p
  * @param {{gen?: object, roster?: object[]}} p.stack
  * @param {number} [p.pristine] living bodies of the stack that hold no record
- * @param {(rowKey: string) => {label: string, cite?: string, kind: string|null}|null} p.resolve the row's item label, its page and the kind of its pressable item (null for none)
+ * @param {(rowKey: string) => {label: string, cite?: string, kind: string|null, img?: string}|null} p.resolve the row's item label, its page, the kind of its pressable item (null for none) and the item's picture
  * @param {(record: object) => "here"|"elsewhere"|"gone"} p.where
  * @param {(record: object, rowKey: string) => {active: boolean, usedUp: boolean}|null} [p.live] the item an out carrier holds
  * @param {(chosen: {mode: string, record: object|null}) => boolean} [p.owns] whether this seat would own the body that acts (Foundry's own test, never a role); a press is drawn only where it does, and the line stays where it does not
  * @param {(kind: string) => boolean} p.runnable whether a runner is registered for an activation kind
  * @param {(key: string, data?: object) => string} p.say the localizer under `ACKS-LIB.itemRun.`
  * @param {(key: string, data?: object) => string} p.tr the localizer under `ACKS-LIB.group.carry.`
- * @returns {{key: string, rowKey: string, mode: string, line: string, lineTip: string, label: string, tip: string, icon: string, variant: string, disabled: boolean}[]}
+ * @returns {{key: string, rowKey: string, img: string, mode: string, line: string, lineTip: string, label: string, tip: string, icon: string, variant: string, disabled: boolean}[]}
  */
 export function carryControls({ stack, pristine = 0, resolve, where, live = () => null, owns = () => true, runnable, say, tr }) {
   const out = [];
@@ -116,7 +123,7 @@ export function carryControls({ stack, pristine = 0, resolve, where, live = () =
     const chosen = chooseCarrier({ roster, rowKey, share, pristine, where });
     const cite = row.cite || stack.gen.cite || "";
     const lineTip = generated ? `${tr("generated", { item: row.label })}${cite ? ` (${cite})` : ""}` : tr("chosen");
-    const base = { key: rowKey, rowKey, mode: chosen.mode, line: tr("line", { n: share, item: row.label }), lineTip, label: "", tip: "", icon: "", variant: "", disabled: false };
+    const base = { key: rowKey, rowKey, img: pictureOf(row.img), mode: chosen.mode, line: tr("line", { n: share, item: row.label }), lineTip, label: "", tip: "", icon: "", variant: "", disabled: false };
     if (chosen.mode === "none" || !owns(chosen)) {
       out.push(base);
       continue;

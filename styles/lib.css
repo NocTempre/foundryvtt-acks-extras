@@ -309,9 +309,17 @@
 .acks-lib-group-sheet .stack-count {
   flex: 1 0 100%;
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   align-items: center;
   gap: 0.25rem;
+}
+/* A chip that opens a creature: a button drawn as the tag beside it, at the tag's own size. */
+.acks-extras-gen-chip {
+  width: auto;
+  height: auto;
+  margin: 0;
+  cursor: pointer;
 }
 .acks-ui.acks-lib-group-sheet .stack-actions input {
   flex: 0 0 auto;
@@ -407,6 +415,12 @@
   align-items: center;
   gap: var(--acks-sp-1, 0.25rem) var(--acks-sp-2, 0.5rem);
   font-size: var(--acks-fs-label);
+}
+.acks-lib-group-sheet .stack-control-img {
+  width: 1.5em;
+  height: 1.5em;
+  object-fit: contain;
+  border: 0;
 }
 .acks-lib-group-sheet .stack-control-line {
   flex: 1 1 auto;

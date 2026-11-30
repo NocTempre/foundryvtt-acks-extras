@@ -22,6 +22,7 @@
       {{#unless lone}}<div class="acks-extras-org-card__body">
         <span class="acks-extras-org-card__count{{#if byHand}} is-hand{{/if}}" data-tooltip-text="{{#if byHand}}{{handTip}}{{else}}{{countTip}}{{/if}}">{{localize "ACKS-LIB.org.card.bodies" n=count}}</span>
         {{#if byHand}}<span class="cite">{{localize "ACKS-LIB.org.card.byHand"}}</span>{{/if}}
+        {{> "modules/acks-extras/templates/lib/gen-chips.hbs"}}
         {{#if hidden}}<span class="acks-tag" data-tooltip="ACKS-LIB.org.card.hiddenTip">{{localize "ACKS-LIB.org.card.hidden"}}</span>{{/if}}
         {{#if twin}}<span class="acks-tag" data-tooltip="ACKS-LIB.org.card.twinTip">{{localize "ACKS-LIB.org.card.twin"}}</span>{{/if}}
       </div>{{/unless}}

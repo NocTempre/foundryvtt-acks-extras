@@ -1162,3 +1162,30 @@ monster sheet or their right-click.
 ## 2026-11-29 — The monster sheet's Deal button is drawn to a seat that may create Cards
 
 The button beside Treasure Type opens a treasure pot, and creating the pot is Foundry's Create Cards permission (`newPot` asks `game.user.can("CARDS_CREATE")`, 2026-11-29 treasure, "The pile's owner stages the pot"), so the sheet reads that permission and no longer the role. The owner, 2026-11-25 (selected): tools follow Foundry's permissions ([../DECISIONS.md](../DECISIONS.md), 2026-11-26). A Judge holds the permission on every world, so only a seat a world grants it to is added; the button stays idle while the sheet states no letter, and nothing is rolled until Deal is pressed in the pot.
+
+## 2026-11-29 — A generation's speakers and mount are chips on the count line
+
+The board (MonstersShown, approved by the orchestrator; not an owner ruling) draws two chips on the line that
+already holds a count, on the chart card and on the group row, drawn only where the generation wrote the figure.
+The owner's standing line for the queue is "Build the entire ready to build queue." and the generator stays
+apart from the template: "The monster templates is a major regression, again they should be the tools to create
+an individual. The beastman/warband/village tool is separate." Nothing here touches a template.
+
+- **Lib draws them, from `stack.gen`.** `gen.speakers` and `gen.mount` are lib's own schema, so the chips
+  are lib's (`gen-chips-logic.mjs`, `gen-chips.mjs`, the `gen-chips.hbs` partial) and no feature registers
+  them. A chart card sums its holder's stacks' speakers and lists each mount once; a group row shows its own stack.
+- **A mount opens where its creature can be found**: the recorded uuid, else a library creature of the same name
+  (`libraryRows`), through `orgOpen`. With neither it is text. A count of nought draws no chip.
+- **The tooltip carries the stack's page** (`gen.cite`, the recipe part's), which is the page of the count the
+  figure was thrown beside and may not be the page of the speech or mount row itself; `gen` records no other.
+- **Any seat that sees the row sees the chips**; no role is read.
+- **The picture of a carried gear row.** A group row's carry line (the one that reads "{n} carry {item}") now draws
+  its item's picture, and core's item bag (`icons/svg/item-bag.svg`, by path) where the item has none or wears
+  the one the importer mints with. The minted item's `img` and the Token HUD's aura fallback
+  (lib 2026-11-25) are untouched.
+- **Not built: pairing a mount at deploy.** A recall gathers by the roster's token, so a mount token placed
+  beside its rider would stay on the scene when the rider is recalled; where it stands under the callers' own
+  layouts is a design question too. Options: (1) the mount token is removed with its rider at recall, named by a
+  flag on it; (2) the mount becomes a roster record of the stack; (3) it is left on the scene. The row stays in the ROADMAP.
+- *Example:* a stack rolled with 5 speakers and a mount the library holds draws "Speakers 5" and "Mount: <creature>"
+  beside its count, and the second opens the creature's sheet.

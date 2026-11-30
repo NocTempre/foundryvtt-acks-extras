@@ -32,11 +32,11 @@ Work that is designed but absent, deliberately. Why it is shaped that way is [DE
   them on the sheet needs a seam question that answers with no attack, and a
   design board for the figure ("Design before build",
   `.claude/rules/ui-layout.md`).
-- **The speakers and the mount a generation rolls are not shown** on the chart
-  card or the group row.
-- **A rolled mount is not paired at deploy.** No second actor is made for it.
+- **A rolled mount is not paired at deploy.** No second actor is made for it. Pairing needs a ruling
+  first on what a recall does with the mount's token (it is no roster member, so a recall leaves it on the
+  scene) and on where it stands when a caller packs bodies five abreast or into formation cells; a leader's
+  mount and whether it speaks Common sit on its actor's flag and are shown nowhere.
 - **The elite wage figures the import keeps have no reader.**
-- **The group gear run has no default picture.**
 - **Monstrous Manual loadouts are not minted as kits.** The kit list holds one
   book only.
 - **A creature dropped on a kit's bundle sheet does not add its variant.**

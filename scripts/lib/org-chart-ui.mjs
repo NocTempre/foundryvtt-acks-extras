@@ -18,6 +18,7 @@
  */
 import { MODULE_ID, ORG_LANG_PREFIX } from "./constants.mjs";
 import { renderFollowerCard } from "./follower-card.mjs";
+import { genChipsFor } from "./gen-chips.mjs";
 import * as services from "./services.mjs";
 import { bodyCount, groupNodes, isGroupActor, worldGroups } from "./group-logic.mjs";
 import * as org from "./org.mjs";
@@ -33,7 +34,7 @@ const loc = makeLoc(ORG_LANG_PREFIX);
 const DIALOG_CLASSES = ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-lib-group-dialog"];
 
 /** The partials the two sheets include; lib loads them at init. */
-export const ORG_PARTIALS = Object.freeze(["org-chart", "org-card", "org-officer-line", "org-delete-warning", "org-locations", "org-nested", "org-send-out"].map((n) => `modules/${MODULE_ID}/templates/lib/${n}.hbs`));
+export const ORG_PARTIALS = Object.freeze(["org-chart", "org-card", "org-officer-line", "gen-chips", "org-delete-warning", "org-locations", "org-nested", "org-send-out"].map((n) => `modules/${MODULE_ID}/templates/lib/${n}.hbs`));
 
 /** The folded branches of each open window, by window: a press redraws the sheet and the fold stays. */
 const folds = new WeakMap();
@@ -292,6 +293,7 @@ export async function chartContext(actor, app, { isGM }) {
       countTip,
       byHand,
       handTip,
+      chips: genChipsFor(stacks, { redraw: app }),
       role,
       leader: await leaderHtml({ ...c, role }),
       editing: inEdit,
