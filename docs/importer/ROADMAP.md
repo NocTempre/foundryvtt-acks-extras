@@ -625,11 +625,20 @@ What each book still owes, in the order it is worth doing:
   placed, the way AX1's are planned. AX4's four plates are scenes with pins
   and links; walls on its p. 27 hall are not built, because the page is a
   freehand sketch the stroke tracer reads as its drawn vines and not its outline.
-  AX6's plan (p. 56) is a scene with its pins and no walls. A `grid` trace at 50
-  pixels to the square with no corrections follows its rock and rooms, but a
-  drawn secret-door glyph reads as a plain door and the ragged margin throws
-  stray doors. How many corrections it needs is not established, so whether it
-  fits the 5% budget is open.
+  AX6's plan (p. 56) is a scene with its pins and no walls: its corrections
+  come to roughly the 10% ceiling (288 of its 2880 cells) and not safely under
+  it. A `grid` trace at 50 pixels to the square, threshold 95, no corrections,
+  follows its rock and rooms (1957 floor cells, 11 regions, 83 doors), and no
+  threshold from 50 to 160 changes that structure. It walls floor against rock
+  only, and the plan draws most partitions as a thick line between two floor
+  cells: 385 lattice edges carry a line the trace reads no wall on, 183 of them
+  in runs of two or more. About forty of the 83 doors read wrong (a stair or a
+  secret-door glyph in a corridor reads as a plain door, the ragged margin
+  throws stray doors), and the margin and the rift need more. That is some 270
+  to 330 corrections, 9% to 11%, counted by eye and by an ink test and not by
+  authoring them. Walls wait on a `grid` read that takes a partition's ink on
+  a lattice edge as a wall, which leaves the doors and the margin, about sixty
+  corrections.
 - **Terrain from the render:** painting the region's terrain from the page's
   picture, which a density, orientation and component classifier could not
   do at the page's resolution; the Judge paints it for now.
