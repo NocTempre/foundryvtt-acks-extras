@@ -40,8 +40,9 @@ Work that is designed but absent, deliberately. Why it is shaped that way is [DE
   creature, has no name to be minted under (pp. 97, 116, 120, 159, 172, 220, 222, 227), and a share named only by its
   percentage is read and minted by none (pp. 219, 230, 231, 244); a list that ends in a rule's effect, a parenthesis
   or a clause the list does not carry is not a list of items (pp. 102, 250), and pp. 74 and 316 open it with another
-  verb. A leader's or guard's gear (pp. 219, 221, 225, 226, 231) is cut from the windows: a kit names no rank, so it
-  would dress the rank and file, and which rank each is for is the owner's call. A single creature gets its kits only
+  verb. A leader's or guard's gear (pp. 219, 221, 225, 231) is read as kits that list a rank no stack has, so no
+  Random draw gives it and nothing yet dresses an officer with it: the Kits window must read the officer's own rank
+  and its unit's kind (`suitReading` takes `unit`, which nothing supplies). A guard's kit is given by hand. A single creature gets its kits only
   where it has a leader template, the one-variant template whose stamp is what its kit suits. The other pages that
   hold the clause (pp. 55-57, 267, 279, 318, 367, 392) use it for something that is not a loadout.
 - **A plain group with no rows draws no chart and no Generate….** The chart's door is drawn where a chart is; a group

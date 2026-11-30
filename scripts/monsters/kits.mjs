@@ -17,8 +17,15 @@ import { MODULE_ID, FLAG_EXTRAS } from "./constants.mjs";
 /** The registry document the kits are read from. */
 export const KIT_DOC = "monsters";
 
-/** The tables of `KIT_DOC` the kits are read from, by role; `loadouts` lists every table holding a loadout read from prose, each a recipe of its own. */
-export const KIT_TABLES = Object.freeze({ troops: "beastmanTroops", byType: "beastmenByType", dice: "damageDieConversion", loadouts: Object.freeze(["beastmanLoadouts", "loadoutsPage207", "loadoutsPages217To231", "loadoutsPage244"]) });
+/** The tables of `KIT_DOC` the kits are read from, by role; `loadouts` lists every table holding a loadout read from prose, each a recipe of its own. The first table's rows keep their bare keys as kit ids, so a table is added at the end. */
+export const KIT_TABLES = Object.freeze({ troops: "beastmanTroops", byType: "beastmenByType", dice: "damageDieConversion", loadouts: Object.freeze(["beastmanLoadouts", "loadoutsPage207", "loadoutsPages217To231", "loadoutsPage244", "loadoutsLeader219", "loadoutsLeader221", "loadoutsGuard221", "loadoutsLeader225", "loadoutsLeader231"]) });
+
+/**
+ * The ranks a kit may list that no stack is: the gear a book prints for a unit's leaders and for its
+ * guards. A stack's own rank is never one of them, so a kit listing one suits no stack automatically
+ * and is given by hand, or to the officer it dresses. `kit-logic.mjs` re-exports it.
+ */
+export const KIT_RANKS = Object.freeze(["leader", "guard"]);
 
 /** The Kit axis's key. */
 export const KIT_AXIS = "kit";
@@ -61,9 +68,10 @@ const rowsOf = (table) =>
  * modifier), `byType` each kind's `{naturalAc}`, `dice` the conversion
  * table's rows. A table not imported is empty, and its citation null.
  * `loadouts` is every loadout a book prints in prose that reads whole
- * (`{key, label, items, page, book, scope}`: the words before and after its
- * anchor clause as printed, its printed page, the book's id and the cookbook id of
- * the family or entry it belongs to, "" where the table names none), none where
+ * (`{key, label, items, page, book, scope, member, rank}`: the words before and after its
+ * anchor clause as printed, its printed page, the book's id, the cookbook id of
+ * the family or entry it belongs to and the id of the family member it is for, and the
+ * rank it dresses, `leader` or `guard`; each "" where the table names none), none where
  * the tables are not imported. A row of any table but the first has the table's key before its own, so
  * its kit id is its own whichever tables a book is read into.
  */
@@ -93,7 +101,7 @@ export function importedKits() {
   const loadouts = KIT_TABLES.loadouts.flatMap((table, n) =>
     rowsOf(tables[table])
       .filter(([, r]) => String(r.label ?? "").trim() && String(r.items ?? "").trim())
-      .map(([key, r]) => ({ key: n ? `${table}.${key}` : key, label: String(r.label).trim(), items: String(r.items).trim(), page: finite(r.page) ? Number(r.page) : null, book: r.book ? String(r.book) : "", scope: r.scope ? String(r.scope) : "" })),
+      .map(([key, r]) => ({ key: n ? `${table}.${key}` : key, label: String(r.label).trim(), items: String(r.items).trim(), page: finite(r.page) ? Number(r.page) : null, book: r.book ? String(r.book) : "", scope: r.scope ? String(r.scope) : "", member: r.member ? String(r.member) : "", rank: r.rank ? String(r.rank) : "" })),
   );
   const cite = (t) => (hasDoc(KIT_DOC) ? citeOf(KIT_DOC, t) : null);
   return {

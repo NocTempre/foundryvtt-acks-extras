@@ -24,7 +24,7 @@ import { bundleRows } from "../lib/bundles-logic.mjs";
 import { libraryHeld } from "../lib/library.mjs";
 import { TEMPLATE_TYPE } from "../lib/constants.mjs";
 import { ROLE_LABELS, ROLE_ORDER, STANDARD_ROLE } from "../importer/leader-roles.mjs";
-import { KIT_FLAG, isKitRow, kitOf, suitBoxes, variantDrop } from "./kit-logic.mjs";
+import { KIT_FLAG, KIT_RANKS, isKitRow, kitOf, suitBoxes, variantDrop } from "./kit-logic.mjs";
 import { NO_TROOP, importedOrganisation } from "./organisation.mjs";
 
 const say = makeLoc("ACKS-MONSTERS");
@@ -117,7 +117,8 @@ function build(doc, item, app) {
 }
 
 /**
- * The vocabulary of one suits group, as the world holds it. Ranks are the Role axis's; troop types are
+ * The vocabulary of one suits group, as the world holds it. Ranks are the Role axis's, then the two a kit
+ * alone lists (`KIT_RANKS`, never the Role axis's, so no stack matches them); troop types are
  * the organisation's troop axis (the importer's labels, the imported rows' keys); variants are the ones a
  * kit already lists, named by a family template that carries them. Where nothing is imported the group
  * lists only what the kit itself stores. A kit a shelf holds unloaded is read by `libraryHeld`, which redraws `app` once it lands.
@@ -125,7 +126,10 @@ function build(doc, item, app) {
  */
 function listed(key, app) {
   if (key === "roles") {
-    return [STANDARD_ROLE, ...ROLE_ORDER].map((value) => ({ value, label: value === STANDARD_ROLE ? say("kits.suit.rankStandard") : (ROLE_LABELS[value] ?? value) }));
+    return [
+      ...[STANDARD_ROLE, ...ROLE_ORDER].map((value) => ({ value, label: value === STANDARD_ROLE ? say("kits.suit.rankStandard") : (ROLE_LABELS[value] ?? value) })),
+      ...KIT_RANKS.map((value) => ({ value, label: say(value === "guard" ? "kits.suit.rankGuard" : "kits.suit.rankLeader") })),
+    ];
   }
   if (key === "troops") {
     const rows = importedOrganisation().troops.rows;

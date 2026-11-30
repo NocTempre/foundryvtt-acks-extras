@@ -18,7 +18,8 @@
  * items. The cells carry only the bundle's id (`extras.kit.ref`).
  *
  * A loadout a book prints in prose (`loadoutSpecs`) is a kit spec of its own, a
- * variant's name and its items read from the page and no stat side.
+ * variant's name and its items read from the page and no stat side; the gear printed for a leader or a guard
+ * suits that rank alone (`KIT_RANKS`), which no stack is, so it is given by hand.
  *
  * Rulings: docs/importer/DECISIONS.md, 2026-11-04.
  */
@@ -26,7 +27,7 @@ import { MODULE_ID } from "./constants.mjs";
 import { BOOKS } from "./books.mjs";
 import { creatureKeys } from "../lib/vocab.mjs";
 import { damageTotal, hdOf, ratingText, STANDARD_ROLE } from "./leader-roles.mjs";
-import { damageModOf, KIT_AXIS, OWN_KIT, UNARMOURED } from "../monsters/kits.mjs";
+import { damageModOf, KIT_AXIS, KIT_RANKS, OWN_KIT, UNARMOURED } from "../monsters/kits.mjs";
 
 /** The troop keys, in the order the axis lists them, with their labels. */
 const TROOP_LABELS = {
@@ -115,33 +116,55 @@ function optionNamed(text, options) {
 }
 
 /**
+ * A loadout label's two clauses where it sets one apart with "while": the words before it, and the name of
+ * the loadout, the words after it (as `loadoutName` reads them). Without "while" the name is the whole label.
+ * `notUnits` is the kind of unit the words before it hand their own gear to ("as their <unit>"), one word as
+ * printed and lowercased, none where there is no such clause.
+ * @returns {{name: string, notUnits: string[]}}
+ */
+export function loadoutClauses(label) {
+  const parts = String(label ?? "").split(/\bwhile\b/i);
+  if (parts.length < 2) return { name: loadoutName(label), notUnits: [] };
+  const handed = /\bas\s+their\s+([\p{L}-]+)/iu.exec(parts.slice(0, -1).join(" "));
+  return { name: loadoutName(parts[parts.length - 1]), notUnits: handed ? [handed[1].toLowerCase()] : [] };
+}
+
+/**
  * The kit specs of the loadouts a book prints in prose (`importedKits().loadouts`, each `{key, label, items,
- * page, book, scope}`, read from the page by `rowsFrom.sentences`), one for each loadout whose words name one of
- * `options`. A row with a `scope` (the cookbook id of the family or entry it was read under) is read only
- * for that `scope`, so a word of its label that is another family's variant dresses none of that family's. A spec has the shape of a troop row's (`cookbook/kit-bundles.mjs` mints it the same way), with
- * the page's own words for its name (`name`) and its items (`note`, `words`), the book it was read from
- * (`book`), the variant alone as what it suits, and no stat side: no rank or troop type is named, since the
- * page names none for a loadout.
+ * page, book, scope, member, rank}`, read from the page by `rowsFrom.sentences`), one for each loadout whose
+ * words name one of `options`. A row with a `scope` (the cookbook id of the family or entry it was read under) is
+ * read only for that `scope`, so a word of its label that is another family's variant dresses none of that
+ * family's. A row with a `member` is for the option whose cookbook id is that member's and for no other, whatever
+ * its words say; a family that holds no such option mints none. A spec has the shape of a troop row's
+ * (`cookbook/kit-bundles.mjs` mints it the same way), with the page's own words for its name (`name`) and its
+ * items (`note`, `words`), the book it was read from (`book`), the variant as what it suits, and no stat side.
+ * A row with a `rank` (one of `KIT_RANKS`) suits that rank, and has no `name` of its own, so the bundle is named
+ * by the variant and the page's words (`label`); a row's label that sets a clause apart with "while" names the
+ * loadout by the words after it, and one of its own clauses that says the others take their unit's gear
+ * ("as their <unit>") lists that unit in `suits.notUnits`. A row with no rank names no rank or troop type, since
+ * the page names none.
  * @returns {object[]}
  */
 export function loadoutSpecs({ options, loadouts, scope = "" }) {
   const specs = [];
   for (const row of loadouts ?? []) {
     if (row.scope && row.scope !== scope) continue;
-    const option = optionNamed(row.label, options);
+    const option = row.member ? (options ?? []).find((o) => o.flags?.[MODULE_ID]?.cookbook?.id === row.member) : optionNamed(row.label, options);
     if (!option) continue;
     const short = BOOKS[row.book]?.short ?? String(row.book ?? "").toUpperCase();
+    const rank = KIT_RANKS.includes(row.rank) ? row.rank : "";
+    const { name, notUnits } = loadoutClauses(row.label);
     specs.push({
       id: kitRef(option.key, row.key),
       variantKey: option.key,
       variant: option.label,
       troop: null,
-      name: loadoutName(row.label),
-      label: loadoutName(row.label),
+      name: rank ? "" : name,
+      label: name,
       note: row.items,
       words: loadoutWords(row.items),
       stat: null,
-      suits: { variants: [option.key], roles: [], troops: [], tags: [] },
+      suits: { variants: [option.key], roles: rank ? [rank] : [], troops: [], tags: [], ...(notUnits.length ? { notUnits } : {}) },
       cite: row.page && short ? `${short} p.${row.page}` : "",
       book: row.book || KIT_BOOK,
     });

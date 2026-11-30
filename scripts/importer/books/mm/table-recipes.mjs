@@ -220,20 +220,24 @@ const BEASTMAN_LOADOUTS = {
 // The loadouts other entries print in the same words, read the same way: one recipe
 // for each entry or family whose Combat paragraph is its own column of its own page
 // (MM pp. 207, 217-231, 244). A window is the column, cut below the Combat heading and
-// above the Ecology heading, which opens the leaders' and guards' gear: a loadout without a rank would dress
-// the rank and file with it. `scope` is the cookbook id of the family or entry the
-// rows belong to, so only that import mints them; a row whose words name none of
-// the scope's variants is minted by none. Pages that print a loadout but are not
-// read here, and why, are in `docs/monsters/ROADMAP.md`.
+// above the Ecology heading, which opens the leaders' and guards' gear: those sentences
+// are read by the recipes after the loadouts of the Man family, one for each, so that a
+// rank's gear is never read as the rank and file's. `scope` is the cookbook id of the
+// family or entry the rows belong to, so only that import mints them; a row whose words
+// name none of the scope's variants is minted by none. `extra` is set on every row as well:
+// `member` (the cookbook id of the family member the gear is for, which binds the row to that
+// variant and to no other) and `rank` (`leader` or `guard`, a rank a kit lists and no stack is,
+// `monsters/kit-logic.mjs` KIT_RANKS). Pages that print a loadout but are not read here, and
+// why, are in `docs/monsters/ROADMAP.md`.
 const LEFT = { xMin: 40, xMax: 300 };
 const RIGHT = { xMin: 300, xMax: 590 };
-const scopedLoadouts = (printedPage, scope, windows) => ({
+const scopedLoadouts = (printedPage, scope, windows, extra = {}, anchor = "equipped\\s+with") => ({
   shape: "proseValues",
   book: "mm",
   printedPage,
   pageSpan: Math.max(...windows.map((w) => w.page)) + 1,
   locate: "equipped with",
-  rowsFrom: { sentences: { anchor: "equipped\\s+with", set: { book: "mm", scope } } },
+  rowsFrom: { sentences: { anchor, set: { book: "mm", scope, ...extra } } },
   values: [],
   windows,
 });
@@ -249,6 +253,20 @@ const MAN_LOADOUTS = scopedLoadouts(217, "mm.familyMan", [
 ]);
 const LIZARDMAN_LOADOUTS = scopedLoadouts(207, "mm.lizardman", [{ page: 0, column: LEFT, yMax: 365 }]);
 const NEANDERTHAL_LOADOUTS = scopedLoadouts(244, "mm.neanderthal", [{ page: 0, column: RIGHT, yMax: 345 }]);
+
+// The gear a Man variant's leaders and its caravan guards are printed with, a recipe for
+// each sentence's column (pp. 219, 221, 225, 231; p. 226 prints none a sentence names, its
+// leaders being dressed as their patrols are). The window holds the sentence alone, from
+// its first line to its last, and the anchor tolerates the one place the page misspells
+// the clause. `member` names the variant the gear is for and `rank` the rank, so the row
+// binds to that variant whatever its words say.
+const rankedLoadouts = (printedPage, member, rank, yMin, yMax) =>
+  scopedLoadouts(printedPage, "mm.familyMan", [{ page: 0, column: LEFT, yMin, yMax }], { member, rank }, "equip+ed\\s+with");
+const LEADER_219_LOADOUTS = rankedLoadouts(219, "mm.manBrigand", "leader", 436, 481);
+const LEADER_221_LOADOUTS = rankedLoadouts(221, "mm.manMerchant", "leader", 311, 336);
+const GUARD_221_LOADOUTS = rankedLoadouts(221, "mm.manPatroller", "guard", 371, 426);
+const LEADER_225_LOADOUTS = rankedLoadouts(225, "mm.manNomad", "leader", 456, 485);
+const LEADER_231_LOADOUTS = rankedLoadouts(231, "mm.manTribalWarrior", "leader", 470, 495);
 
 /**
  * The Monstrous Manual's contribution, `{docId: {pages, tables}}`: the
@@ -317,6 +335,11 @@ export const tableRecipes = {
       loadoutsPage207: LIZARDMAN_LOADOUTS,
       loadoutsPages217To231: MAN_LOADOUTS,
       loadoutsPage244: NEANDERTHAL_LOADOUTS,
+      loadoutsLeader219: LEADER_219_LOADOUTS,
+      loadoutsLeader221: LEADER_221_LOADOUTS,
+      loadoutsGuard221: GUARD_221_LOADOUTS,
+      loadoutsLeader225: LEADER_225_LOADOUTS,
+      loadoutsLeader231: LEADER_231_LOADOUTS,
       beastmanTraitRules: BEASTMAN_TRAIT_RULES,
       // The shares and rounding of the optional three-way split and the chieftain's
       // morale bonus (MM p. 54), the chance of speaking Common (MM p. 47), and the

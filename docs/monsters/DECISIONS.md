@@ -1230,7 +1230,7 @@ deploy's own behaviour for a stack the generator made.
   tokens, each one space to its rider's right. Recall deletes all six and stores each mount's hit points on its
   rider; one mount that came back at 0 is left on the map, and the next deploy places two mounts.
 
-## 2026-11-29 — A printed loadout is a kit; a dropped creature adds its variant to a kit
+## 2026-11-29 — A printed loadout is a kit; a dropped creature adds its variant to a kit — SUPERSEDED IN PART 2026-11-30 (the bullet "No stat side and no rank": a leader's or guard's kit names a rank)
 
 The owner's line for the queue: "Build the entire ready to build queue." and "The monster templates is a major
 regression, again they should be the tools to create an individual. The beastman/warband/village tool is separate."
@@ -1328,3 +1328,32 @@ unchanged: only the sheet offers it.
 
 Rejected: a Role die or bands (no printed table exists, and nothing is invented).
 Cost: a template with no imported ranks has no Role axis, so it offers nothing.
+
+## 2026-11-30 — Leader and guard gear is read as kits that list a rank no stack has
+
+Supersedes in part "A printed loadout is a kit" (2026-11-29), its bullet "No stat side and no rank". **New
+evidence:** that entry cut the leaders' and guards' gear from the windows because a kit naming no rank would dress
+the rank and file, and left which rank each is for to the owner. The owner has since ruled: "4b, 5b, 7b, 8b follow
+RAW", and 4b is the leader and guard gear as kits. A kit can list a rank, and the rank can be one no stack is, so the
+gear is read without ever dressing a stack.
+
+**Ruled.** Five recipes beside the Man loadouts (`loadoutsLeader219`, `loadoutsLeader221`, `loadoutsGuard221`,
+`loadoutsLeader225`, `loadoutsLeader231`) read the sentence that introduces each rank's gear (MM pp. 219, 221, 225, 231),
+their window the sentence alone and their anchor tolerating the one place the page misspells the clause. Each row
+carries the `member` it is for (a Man variant's cookbook id) and its `rank`, `leader` or `guard` (`KIT_RANKS`), set by
+the recipe. `loadoutSpecs` binds a row with a member to the option with that id and to no other, whatever its words
+say; a family without that option mints none. The kit lists that rank in `suits.roles` and is named by its variant
+and the page's words (`ACKS-IMPORTER.kits.name`). The Role axis never gains the two ranks, so `factsOf` cannot answer
+them and no stack matches: a Random draw never gives the kit, and the Kits window's suit ticks name them
+"Leader (kits only)" and "Guard (kits only)". Where the label sets a clause apart with "while", the loadout is named by
+the words after it, and the unit the words before it hand their gear to ("as their <unit>") is `suits.notUnits`;
+`suitReading` misses `units` when the stack's `unit` fact is that kind, a plural tolerated, and a blank unit never
+misses. Nothing yet supplies `unit`: the officer's kits (4b-2) do. Example: the p. 219 sentence also says the leaders of
+one kind of unit take that unit's gear, so its kit lists `leader` and names that kind in `notUnits`.
+
+The guards' gear is printed as two shares, each a kit of its own. **The orchestrator ruled (2026-11-30) that guards
+are given by hand**: no kit is read to suit every stack of the variant, so none dresses its rank and file. P. 226
+prints no sentence naming gear for its leaders (they are dressed as their units are), so it mints none.
+
+**Cost.** A world where a later book replaces a Man member binds the option to the replacing entry's id, so the
+member's rows find no option and mint none there.

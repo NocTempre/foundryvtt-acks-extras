@@ -9,7 +9,7 @@
  */
 import { MODULE_ID } from "./constants.mjs";
 import { STANDARD_ROLE } from "../importer/leader-roles.mjs";
-import { kitArmourClass, kitDamage } from "./kits.mjs";
+import { KIT_RANKS, kitArmourClass, kitDamage } from "./kits.mjs";
 import { NO_TROOP } from "./organisation.mjs";
 import { groupTree } from "../lib/group-logic.mjs";
 
@@ -47,6 +47,8 @@ export function hideStackKit(member, ids) {
   else delete member.delta.items;
   member.kit.removed = [...ids];
 }
+
+export { KIT_RANKS };
 
 /** The scopes a kit is given at. */
 export const SCOPES = Object.freeze(["group", "stack", "body"]);
@@ -102,7 +104,9 @@ export function variantDrop(stored, generated) {
  * must list the creature's own. A list of troop types names the organisation's
  * special-troop keys and is met by the creature's own. A kit listing nothing in any group says nothing
  * of what it suits and suits nothing; `misses` names the groups that left the
- * creature out.
+ * creature out. `suits.notUnits` is an exclusion beside those groups: a kit that names a kind of unit
+ * there (a plural tolerated) misses `units` when `facts.unit` is that kind, and says nothing by it. A
+ * blank `facts.unit` is never excluded.
  * @returns {{suits: boolean, says: boolean, misses: string[]}}
  */
 export function suitReading(suits, facts) {
@@ -113,6 +117,8 @@ export function suitReading(suits, facts) {
   if (lists.variants.length && !lists.variants.includes(facts?.variant)) misses.push("variants");
   if (lists.roles.length && !lists.roles.includes(facts?.role)) misses.push("roles");
   if (lists.troops.length && !lists.troops.includes(facts?.troop)) misses.push("troops");
+  const unit = fold(facts?.unit).replace(/s$/, "");
+  if (unit && listOf(suits?.notUnits).some((n) => n.replace(/s$/, "") === unit)) misses.push("units");
   return { suits: !misses.length, says: true, misses };
 }
 
