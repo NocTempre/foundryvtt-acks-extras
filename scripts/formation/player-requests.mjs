@@ -244,8 +244,9 @@ async function rigRelay(formation, user, actor, payload, crossingId) {
 /**
  * A seat's press on the party's own clock or day, checked on the GM client in
  * order: the press is one of `PARTY_PRESSES`, its arguments parse, the seat owns
- * the member the press is the act of (the one the entry names, else any member),
- * and the party is still in a mode the press is open in. The entry's own `run`
+ * the member the press is the act of (the one the entry names, else any member;
+ * an entry marked `anyOwner` skips this, since its run tests the actors it
+ * writes), and the party is still in a mode the press is open in. The entry's own `run`
  * then does what the Judge's press does. Nothing here reads `judge` or passes
  * `override`: the seat's press is blocked where a Judge's is warned. The
  * declaration is made once the run has written.
@@ -259,7 +260,7 @@ async function partyPressRelay(formation, user, payload) {
   if (!args) return refuse("badPress");
   const actorId = entry.actor ? entry.actor(args, formation) : null;
   if (entry.actor && !actorId) return refuse("notOwner");
-  if (!userOwnsMember(formation, user, actorId)) return refuse("notOwner");
+  if (!entry.anyOwner && !userOwnsMember(formation, user, actorId)) return refuse("notOwner");
   if (!entry.modes.includes(travelOf(formation).mode)) return refuse("stale");
   const out = await entry.run(formation, args, { user });
   if (!out.ok) return refuse(out.refused);

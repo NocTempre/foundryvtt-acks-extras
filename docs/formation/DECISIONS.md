@@ -1277,3 +1277,11 @@ The owner, 2026-11-29: "Party sheet: ... groups should be able to persist throug
 - **Rejected.** An `out` mark on members (every consumer would honour it), reusing `left` (a casualty), an actor in several groups, a second store, and `travel.train.groups`.
 
 **Cost.** `partyPressRelay` tests that the seat owns some member before any press runs, so a seat that has left out everything it owns has no group press to bring them back. The existing `bringIn` and `takeOut` relays have no such test and take roles through the same `addMember` and `removeMembers`, so the groups' surface can route a single bring-in through them. A role whose kit the actor no longer carries is dropped at bring-in, not kept for a later one, and a restored role's hand cost is not checked as `toggleRole` checks it.
+
+## 2026-11-29 — Bringing an actor back in passes a seat that owns no member
+
+The owner, 2026-11-29: "groups should be able to persist through different travel modes cleanly. Build the entire ready to build queue." Example: Player A presses Leave all on their group, and the party now holds none of A's characters; A presses Bring all and the group is back with its roles.
+
+**Ruled (orchestrator, 2026-11-29).** A `PARTY_PRESSES` entry may carry `anyOwner`, and `partyPressRelay` then skips its test that the seat owns some member; the entry's own `run` tests each actor it writes. `subgroupBringIn` and `subgroupBringAll` carry it, and no other press.
+
+**Supersedes in part** the **Cost** paragraph of "A party's groups are a list at the record's root" above (under 7 days old): its finding, that a seat with nothing left in the party had no press to bring it back, is what this answers. New evidence: the Order tab's Bring all, drawn for a seat that owns no member, has no press without it. The relay's member test stands for every other press.

@@ -34,6 +34,10 @@ import { adjustSpell, removeLight, removeSpell } from "./turn-engine.mjs";
  *   nothing.
  * - `actor(args, formation)`, present only where the press is a bearer's or a
  *   caster's own, names the member the sender must own; null refuses.
+ * - `anyOwner`, true on a press that brings actors in, lets the relay pass a seat
+ *   that owns no member: a seat that left out everything it owns must still be
+ *   able to bring it back. The entry's `run` then tests ownership itself, per
+ *   actor, since the relay's test is the only one a press without `actor` has.
  * - `modes` lists the travel modes the press is open in, one of `TRAVEL_MODES`
  *   or `"delve"`, so a press made against a mode the party has left is refused.
  * - `run(formation, args, { user })` does the work and answers
@@ -111,11 +115,13 @@ const indexArg = (value) => (value === undefined || value === null ? null : isCe
  * A group press: `parse` reads the arguments it names, and `run` is wrapped so
  * it reads them again, because the Judge's seat reaches `run` without `parse`.
  * Every group press is open in every mode, and none can name a `judge` or an
- * `override`.
+ * `override`. `anyOwner` marks a press the relay lets pass a seat that owns no
+ * member (see the entry shape above); its `run` must test each actor itself.
  */
-function groupPress(parse, run) {
+function groupPress(parse, run, { anyOwner = false } = {}) {
   return Object.freeze({
     parse,
+    ...(anyOwner ? { anyOwner: true } : {}),
     modes: Object.freeze([...TRAVEL_MODES]),
     async run(formation, args, ctx) {
       const read = parse(args);
@@ -184,8 +190,9 @@ async function bringBack(formationId, actorIds, user) {
  * order, the owner of every actor in it renames or deletes it, and an actor is
  * put in, moved, taken out, left out or brought in by its own owner. The Judge
  * may all. They carry no `actor`, since the actor a press names may stand
- * outside the party, so the relay's own test is that the seat owns some member
- * and each press tests its actors itself, per actor, on the Judge's client.
+ * outside the party, so each press tests its actors itself, per actor, on the
+ * Judge's client; the relay's own test, that the seat owns some member, stands
+ * for every press but the two that bring actors in (`anyOwner`).
  * Leaving out and bringing in change who stands in the party, as the player's
  * take-out and bring-in do, and announce the same way; the rest set words and
  * announce nothing.
@@ -294,6 +301,7 @@ const GROUP_PRESSES = {
       const out = await bringBack(formation.id, [actorId], user);
       return out.brought.length ? { ok: true, said: loc("request.bringIn", { name: namesOf(out.brought) }) } : { ok: false, refused: out.refused };
     },
+    { anyOwner: true },
   ),
 
   // Leave out every member of a group that this seat owns.
@@ -322,6 +330,7 @@ const GROUP_PRESSES = {
       const out = await bringBack(formation.id, group.members.map((m) => m.actorId), user);
       return out.brought.length ? { ok: true, said: loc("request.bringIn", { name: namesOf(out.brought) }) } : { ok: false, refused: out.refused };
     },
+    { anyOwner: true },
   ),
 };
 
