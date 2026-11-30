@@ -275,12 +275,27 @@ export async function rollEncounter(group, stackKey, { context = "wilderness", s
  */
 export async function makeEncounter(source) {
   const creature = source.isToken ? (source.token?.baseActor ?? source) : source;
+  const group = await createEncounterGroup({ name: loc("encounterName", { name: creature.name }), img: artOf(creature) });
+  if (group) await addStack(group, creature);
+  return group ?? null;
+}
+
+/**
+ * An empty group of the encounter's kind: filed in the encounters folder, owned
+ * by nobody, its token masked from the start. `makeEncounter` and a place's
+ * occupants (a stack per creature row) both stand on it.
+ *
+ * @param {object} options
+ * @param {string} options.name the group's name
+ * @param {string} [options.img] its image; none leaves core's default
+ * @returns {Promise<Actor|null>} the new group, with no stack
+ */
+export async function createEncounterGroup({ name, img = "" }) {
   const folder = await actorFolder(loc("folder"));
   const noun = game.i18n.localize("ACKS-LIB.group.noun.monster");
-  const img = artOf(creature);
   const face = encounterFace({ reveal: REVEAL.noun, noun, stacks: [], img, mask: mask() }, tokenWords);
   const group = await Actor.implementation.create({
-    name: loc("encounterName", { name: creature.name }),
+    name,
     type: GROUP_TYPE,
     ...(img ? { img } : {}),
     folder: folder?.id ?? null,
@@ -288,7 +303,6 @@ export async function makeEncounter(source) {
     prototypeToken: { ...tokenDefaults(), name: face.name, texture: { src: face.src } },
     system: { reveal: REVEAL.noun },
   });
-  if (group) await addStack(group, creature);
   return group ?? null;
 }
 

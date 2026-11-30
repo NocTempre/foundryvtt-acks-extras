@@ -511,9 +511,10 @@ async function occupantTargets(bookId) {
  * with a registered replacement answers to its ACKS II monster alone: where
  * that monster is not in the library the line is made, never bound to a
  * same-name row the replacement stands in for. The row's quantity is the
- * label's count, and its notes the count printed as dice and the hit points. A
- * person of the book stands once, with no notes, however the room counts its
- * line. The monster a place is the lair of (`meta.of`) is no row: the place
+ * label's count, and its notes the count printed as dice and the hit points,
+ * which the row also carries as its `formula` and `hp` figures. A
+ * person of the book stands once, with no notes or figures, however the room
+ * counts its line. The monster a place is the lair of (`meta.of`) is no row: the place
  * links it by its lair flag (`poiLocationData`). After the stat lines' rows
  * stands one hidden row per creature the place's row names in `meta.roster`
  * and no row above already links (`rosterLinkRows`).
@@ -532,12 +533,17 @@ export async function keyedOccupantRows(bookId, id, node, run) {
     const actor = library ?? ours ?? (await statLineCreature(bookId, id, occ, node, run));
     if (!actor) continue;
     const person = ours?.type === "character";
-    const { quantity, countText, hp } = occupantFigures(occ);
+    const { quantity, countText, hp, formula } = occupantFigures(occ);
     const notes = person ? "" : [
       countText,
       hp.length ? game.i18n.format(`${LANG_PREFIX}.ui.poiOccupantHp`, { hp: hp.join(", ") }) : "",
     ].filter(Boolean).join("; ");
-    rows.push(occupantRow(actor, { quantity: person ? 1 : quantity, notes, hidden: true }));
+    rows.push(occupantRow(actor, {
+      quantity: person ? 1 : quantity,
+      notes,
+      hidden: true,
+      ...(person ? {} : { hp: hp.filter((n) => n >= 1), formula }),
+    }));
     run.tally.rostered++;
   }
   rows.push(...(await rosterLinkRows(data.books.get(bookId)?.entries?.[id], rows, run.tally)));

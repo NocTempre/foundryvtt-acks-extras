@@ -149,6 +149,8 @@ async function privateBase(ctx, stack) {
   const flags = (data.flags[MODULE_ID] ??= {});
   flags[KIT_BASE_FLAG] = own;
   flags.templateFor = group.uuid;
+  // A copy a kit changes is no longer the document it was stamped from, so no stack standing on that document finds it.
+  delete flags.templateOf;
   data.ownership = { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE };
   foundry.utils.setProperty(data, "prototypeToken.actorLink", false);
   const copy = await Actor.implementation.create(data);

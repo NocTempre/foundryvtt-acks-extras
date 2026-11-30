@@ -635,10 +635,14 @@ export async function ensureBaseActor(group, stackKey) {
 /**
  * The world actor a stack template stands on, minted from its snapshot when it has
  * none, and not written to the group: a caller folding writes into one update records
- * the uuid itself.
+ * the uuid itself. A base minted from a document is stamped with that document and
+ * its modified time (`templateOf`), and the next stack standing on the same document
+ * at the same time finds that base again, so one creature has one base however many
+ * groups it stands in. A base is filed in the group's folder.
  * @param {Actor} group
  * @param {object} tmpl the stack's `template`
- * @returns {Promise<{actor: Actor|null, minted: boolean}>}
+ * @returns {Promise<{actor: Actor|null, minted: boolean}>} `minted` is true where the
+ *   template did not name the base (made now, or found by its stamp), so the caller records its uuid
  */
 export async function resolveBaseActor(group, tmpl = {}) {
   if (tmpl.uuid) {
@@ -648,12 +652,25 @@ export async function resolveBaseActor(group, tmpl = {}) {
   }
   const snap = foundry.utils.deepClone(tmpl.snapshot ?? {});
   if (!snap.type) return { actor: null, minted: false }; // nothing to mint from
+  const modified = snap._stats?.modifiedTime;
+  const source = tmpl.uuid && Number.isFinite(modified) ? { uuid: tmpl.uuid, modified } : null;
+  if (source) {
+    const shared = game.actors.find((a) => {
+      const of = a.flags?.[MODULE_ID]?.templateOf;
+      return of?.uuid === source.uuid && of.modified === source.modified;
+    });
+    if (shared) return { actor: shared, minted: true };
+  }
   delete snap._id;
   snap.name = tmpl.label || snap.name || "Group template";
+  snap.folder = group.folder?.id ?? null;
   foundry.utils.setProperty(snap, "prototypeToken.actorLink", false);
   // Keep template actors out of the way and non-playable: owned by nobody, hidden.
   snap.ownership = { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE };
   foundry.utils.setProperty(snap, `flags.${MODULE_ID}.templateFor`, group.uuid);
+  // A snapshot taken from a base carries that base's stamp, which names a document this one is not made from.
+  if (source) foundry.utils.setProperty(snap, `flags.${MODULE_ID}.templateOf`, source);
+  else if (snap.flags?.[MODULE_ID]) delete snap.flags[MODULE_ID].templateOf;
   const base = await Actor.implementation.create(snap);
   return { actor: base ?? null, minted: !!base };
 }
@@ -706,9 +723,11 @@ export function materializeRefusal(group, stackKey) {
  * @param {object} [opts]
  * @param {string[]} [opts.names] a name per body, in order; absent → numbered
  * @param {object} [opts.extraDelta] merged into every new member's delta
+ * @param {number[]} [opts.hp] printed hit points per body, in order: body k takes the
+ *   k-th figure, and a body past the list's end takes the stack's own (`rollBodyHp`)
  * @returns {Promise<object[]>} the new member records
  */
-export async function materializeMembers(group, stackKey, n, { names = [], extraDelta = {} } = {}) {
+export async function materializeMembers(group, stackKey, n, { names = [], extraDelta = {}, hp: printed = [] } = {}) {
   if (!isGroup(group)) return [];
   const stack = group.system.stackOf(stackKey);
   if (!stack) return [];
@@ -719,7 +738,7 @@ export async function materializeMembers(group, stackKey, n, { names = [], extra
   const members = [];
   let ordinal = nextOrdinal(stack);
   for (let i = 0; i < count; i++) {
-    const hp = await rollBodyHp(stack);
+    const hp = fixedHpOf(printed[i]) ?? (await rollBodyHp(stack));
     members.push({
       key: foundry.utils.randomID(),
       ordinal: ordinal++,
@@ -1239,7 +1258,7 @@ export async function detach(group, stackKey, memberKey, { folder = null } = {})
   const data = foundry.utils.mergeObject(snap, delta, { inplace: false });
   data.items = items;
   // The snapshot of a stack's own base carries that base's marks; the actor made from it is nobody's template or prototype.
-  if (data.flags?.[MODULE_ID]) for (const flag of ["templateFor", ORG_PROTOTYPE_FLAG]) delete data.flags[MODULE_ID][flag];
+  if (data.flags?.[MODULE_ID]) for (const flag of ["templateFor", "templateOf", ORG_PROTOTYPE_FLAG]) delete data.flags[MODULE_ID][flag];
   data.name = member.name || memberName(stack, member);
   data.folder = folder ?? null;
   foundry.utils.setProperty(data, "prototypeToken.actorLink", true);

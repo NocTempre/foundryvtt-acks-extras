@@ -216,16 +216,19 @@ export function occupantsOf(fields) {
 /**
  * An occupant's roster figures. A whole count is the row's quantity; a count
  * printed any other way (dice, "1 or 2") stays text for the notes, since a
- * roster row holds a number. The hit points are the per-creature list where
- * the line prints one, else its single figure.
- * @returns {{quantity: number|null, countText: string, hp: number[]}}
+ * roster row holds a number; where that text is a die expression alone it is
+ * also the row's `formula`, in the shape a Roll takes. The hit points are the
+ * per-creature list where the line prints one, else its single figure.
+ * @returns {{quantity: number|null, countText: string, hp: number[], formula: string}}
  */
 export function occupantFigures({ count = null, stats = null } = {}) {
   const quantity = Number.isInteger(count) && count > 0 ? count : null;
   const countText = quantity == null && count != null && String(count).trim() ? String(count).trim() : "";
   const hp = Array.isArray(stats?.hpList) && stats.hpList.length ? stats.hpList.filter(Number.isInteger)
     : Number.isInteger(stats?.hp) ? [stats.hp] : [];
-  return { quantity, countText, hp };
+  const squeezed = countText.replace(/\s+/g, "").toLowerCase();
+  const formula = /^\d*d\d+(?:[+-]\d+)?$/.test(squeezed) ? squeezed : "";
+  return { quantity, countText, hp, formula };
 }
 
 /**

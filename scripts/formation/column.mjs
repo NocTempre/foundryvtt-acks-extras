@@ -33,7 +33,7 @@
 import { cellBodies, formationBodies, getFrontage, getMemberActor, HEADING_QUADRANTS, HEADINGS, sceneBounds, snapHeading } from "./formation-model.mjs";
 import { FLAG_TRAIL, MODULE_ID, formationValue } from "./constants.mjs";
 import { isExpeditionScale, sceneFeetPerCell } from "../lib/distance-units.mjs";
-import { segmentCrossing, segmentTouchesRect } from "../lib/wall-geometry.mjs";
+import { nearWalls, segmentTouchesRect, stepCrosses } from "../lib/wall-geometry.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
 
 /** A step's sign along one axis: -1, 0 or 1. */
@@ -423,7 +423,7 @@ function lineAlong(spineCellsList, gs, fallback) {
  *   the corners a 1×1 token may occupy; the scene's rectangle follows from it
  * @param {((from: {x: number, y: number}, to: {x: number, y: number}) => boolean)|null} [opts.blocked]
  *   the cell wall test the spine turns by
- * @param {{c: number[], dir: number}[]} [opts.walls] the movement walls near the column (`movementWalls`)
+ * @param {{c: number[], dir: number}[]} [opts.walls] the movement walls near the column (`lib/wall-geometry.mjs:movementWalls`)
  * @param {{marchPx: number, widePx: number, intervalPx: number}} opts.spacing `columnSpacing`
  * @param {boolean[]} [opts.wide] whether each body stands wide (`bodyWides`)
  * @param {number} [opts.count] bodies to place; the whole formation by default
@@ -481,53 +481,6 @@ function layPoints(formation, { anchor, trail = null, heading = "south", gs, bou
 /* -------------------------------------------- */
 
 /**
- * The walls that stop a body walking on `level`, as `{c, dir}`: every wall
- * that restricts movement, but an open door, and only those standing on the
- * level (a wall naming no level stands on every one). Core's constants are
- * read at call time; the numbers beside them are v14's, for the offline suite.
- * @param {Iterable<object>} walls wall documents, or their data
- * @param {string|null} [level] the party token's level id
- * @returns {{c: number[], dir: number}[]}
- */
-export function movementWalls(walls, level = null) {
-  const none = globalThis.CONST?.WALL_MOVEMENT_TYPES?.NONE ?? 0;
-  const open = globalThis.CONST?.WALL_DOOR_STATES?.OPEN ?? 1;
-  const out = [];
-  for (const wall of walls ?? []) {
-    if (!Array.isArray(wall?.c) || wall.c.length !== 4) continue;
-    if ((wall.move ?? none) === none) continue;
-    if (wall.door && wall.ds === open) continue;
-    const levels = wall.levels ? [...wall.levels] : [];
-    if (levels.length && level && !levels.includes(level)) continue;
-    out.push({ c: wall.c, dir: Number(wall.dir) || 0 });
-  }
-  return out;
-}
-
-/** Which side of a wall's line a point is on, as core names it: 0 on it, 1 left, 2 right. */
-function sideOf(c, p) {
-  const o = (c[1] - p.y) * (c[2] - p.x) - (c[0] - p.x) * (c[3] - p.y);
-  return o === 0 ? 0 : o < 0 ? 1 : 2;
-}
-
-/**
- * Whether a straight step between two points crosses one of `walls`, decided
- * as core's movement collision decides it: a wall whose line runs through the
- * start is passed, and a one-way wall stops only a step from its shut side.
- * @param {{c: number[], dir: number}[]} walls from `movementWalls`
- */
-export function stepCrosses(walls, from, to) {
-  for (const { c, dir } of walls) {
-    if (!segmentCrossing(from, to, c)) continue;
-    const side = sideOf(c, from);
-    if (!side) continue;
-    if (dir && side === dir) continue;
-    return true;
-  }
-  return false;
-}
-
-/**
  * The column's wall test over a scene's walls on one level: whether a step
  * from one cell's centre to another's crosses a wall that stops movement.
  * Only walls within `reach` pixels of `near` are read, so a column on a map of
@@ -538,16 +491,6 @@ export function wallTest(walls, { level = null, gs, near, reach }) {
   const close = nearWalls(walls, { level, near, reach });
   if (!close.length) return null;
   return (from, to) => stepCrosses(close, cellCentre(from, gs), cellCentre(to, gs));
-}
-
-/**
- * The walls that stop movement on `level` whose bounding box lies within `reach`
- * pixels of `near`, as `movementWalls` gives them.
- */
-export function nearWalls(walls, { level = null, near, reach }) {
-  const inReach = (c) => Math.min(c[0], c[2]) <= near.x + reach && Math.max(c[0], c[2]) >= near.x - reach
-    && Math.min(c[1], c[3]) <= near.y + reach && Math.max(c[1], c[3]) >= near.y - reach;
-  return movementWalls(walls, level).filter((w) => inReach(w.c));
 }
 
 /**

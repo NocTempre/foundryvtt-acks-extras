@@ -18,9 +18,8 @@
 import { makeLoc } from "../lib/util.mjs";
 import { centreOffset, tokenCentre } from "../lib/token-centre.mjs";
 import { isExpeditionScale } from "../lib/distance-units.mjs";
-import { pointSegmentDistance } from "../lib/wall-geometry.mjs";
+import { movementWalls, pointSegmentDistance, stepCrosses } from "../lib/wall-geometry.mjs";
 import { getPartyToken } from "./formation-model.mjs";
-import { movementWalls, stepCrosses } from "./column.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
 

@@ -18,10 +18,12 @@ export const cookbookId = (doc) => String(doc?.flags?.[MODULE_ID]?.cookbook?.id 
  * copy keeps the cookbook flag it was copied with, so the flag alone cannot
  * tell. A scene's copy carries `worldCopy`; a drag out of a world compendium
  * carries Foundry's `compendiumSource` into one; a sidebar duplicate carries
- * `duplicateSource`. The importer writes none of these on an import.
+ * `duplicateSource`. A group's base actor (`templateFor`) is a copy too: it
+ * keeps the stamp of the document it was made from. The importer writes none of
+ * these on an import.
  */
 export function isWorldCopy(doc) {
-  if (doc?.flags?.[MODULE_ID]?.worldCopy) return true;
+  if (doc?.flags?.[MODULE_ID]?.worldCopy || doc?.flags?.[MODULE_ID]?.templateFor) return true;
   const stats = doc?._stats ?? {};
   return String(stats.compendiumSource ?? "").startsWith("Compendium.world.") || !!stats.duplicateSource;
 }
@@ -243,9 +245,9 @@ export const libraryActors = () => libraryDocs("Actor");
 /**
  * The document of `docs` that carries this importer cookbook id, or null. Skips
  * the class-template parts, which inherit the id of the definition they were made
- * from. With `original`, it also skips a world copy (`isWorldCopy`) and a
- * group's base actor (`templateFor`), which carry the stamp of the document
- * they were made from and answer for no import of their own. Several documents
+ * from. With `original`, it also skips a world copy (`isWorldCopy`, a group's
+ * base actor included), which carries the stamp of the document it was made
+ * from and answers for no import of its own. Several documents
  * may carry one id (a world actor dragged out of its shelf keeps the stamp, and
  * the world's are read first): `prefer(doc)` picks the first of them it answers
  * true for, and the first of all where it answers for none. It is the predicate
@@ -260,7 +262,7 @@ export function pickCarrier(docs, id, { original = false, prefer = null } = {}) 
   const carries = (d) =>
     cookbookId(d) === id &&
     !d.flags?.[MODULE_ID]?.templatePart &&
-    !(original && (isWorldCopy(d) || d.flags?.[MODULE_ID]?.templateFor));
+    !(original && isWorldCopy(d));
   if (typeof prefer !== "function") return docs.find(carries) ?? null;
   let first = null;
   for (const d of docs) {

@@ -449,7 +449,7 @@ await t("a scenario's places file under its group, beside the book's places", ()
 
 await t("a roster link the library answers is one hidden row with no count and no notes; one it does not waits", () => {
   assert.deepEqual(held("zz.scenario1-1").system.roster, [
-    { uuid: warden.uuid, name: "Warden", img: "", kind: held("zz.scenario1-1").system.roster[0]?.kind, quantity: 1, ownerUuid: "", notes: "", hidden: true },
+    { uuid: warden.uuid, name: "Warden", img: "", kind: held("zz.scenario1-1").system.roster[0]?.kind, quantity: 1, ownerUuid: "", notes: "", hp: [], formula: "", hidden: true },
   ]);
   assert.deepEqual(held("zz.scenario1-2").system.roster ?? [], []);
   assert.deepEqual(held("zz.scenario1").system.roster ?? [], []);

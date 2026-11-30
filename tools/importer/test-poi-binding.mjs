@@ -231,9 +231,9 @@ const occFields = {
 };
 const occ = occupantsOf(occFields);
 check("occupants regroup by index in printed order, a nameless one dropped", occ.map((o) => [o.index, o.name.text]), [[0, "Kiln Wardens"], [1, "Lantern Moths"], [3, "Ash Hound"]]);
-check("a whole count is the quantity, and the hit points are the per-creature list", occupantFigures(occ[0]), { quantity: 3, countText: "", hp: [9, 7, 4] });
-check("a count printed as dice stays text, beside the single hit-point figure", occupantFigures(occ[1]), { quantity: null, countText: "2d4", hp: [3] });
-check("no count and no hit points is neither", occupantFigures(occ[2]), { quantity: null, countText: "", hp: [] });
+check("a whole count is the quantity, and the hit points are the per-creature list", occupantFigures(occ[0]), { quantity: 3, countText: "", hp: [9, 7, 4], formula: "" });
+check("a count printed as dice stays text and is also the formula, beside the single hit-point figure", occupantFigures(occ[1]), { quantity: null, countText: "2d4", hp: [3], formula: "2d4" });
+check("no count and no hit points is neither", occupantFigures(occ[2]), { quantity: null, countText: "", hp: [], formula: "" });
 check("a node with no occupants has none", occupantsOf({}), []);
 
 /* ---------------- a label naming several meets the name of one ---------------- */

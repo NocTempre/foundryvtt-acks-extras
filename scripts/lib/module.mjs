@@ -298,7 +298,7 @@ const localImpl = Object.freeze({
   groups,
   /**
    * An encounter: a group rolled up from its creature's ecology
-   * (group-encounter.mjs). `rollEncounter`, `makeEncounter`, `rollRefusal`, and
+   * (group-encounter.mjs). `rollEncounter`, `makeEncounter`, `createEncounterGroup`, `rollRefusal`, and
    * `ROLL_CONTEXT_HOOK`, where a feature answers which line a scene reads.
    */
   groupEncounter,

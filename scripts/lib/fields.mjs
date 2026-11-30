@@ -99,7 +99,7 @@ export const wordList = () => new (F().ArrayField)(new (F().StringField)({ blank
  * `occupantRow` builds a row from a live actor.
  */
 export function occupantField() {
-  const { SchemaField, StringField, BooleanField } = F();
+  const { SchemaField, StringField, BooleanField, ArrayField } = F();
   return new SchemaField({
     uuid: str(),
     name: str(),
@@ -114,6 +114,12 @@ export function occupantField() {
     // Caller-supplied at placement (lib's `occupantRow` / `addOccupant`
     // option bag), and kept when a stored row absorbs its derived duplicate.
     notes: str(),
+    // The hit points a page prints for the row's bodies, one figure each in
+    // order (a single figure is a list of one), and the dice a page prints for
+    // its count (`quantity` holds a whole count). Blank where the page prints
+    // none; they are the figures a placement starts from, never read as a rule.
+    hp: new ArrayField(int(1, { min: 1 })),
+    formula: str(),
     // Display gating only, never a security boundary — the same ruling storage
     // makes about attribution. A row that must genuinely stay secret belongs
     // on a GM-owned document.

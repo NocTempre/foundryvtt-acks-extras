@@ -441,8 +441,12 @@ export function occupantKindOf(actor) {
   return OCCUPANT_KIND.ACTOR;
 }
 
-/** One stored roster row from a live actor. Denormalised so it survives deletion. */
-export function occupantRow(actor, { ownerUuid = "", quantity = null, notes = "", hidden = false } = {}) {
+/**
+ * One stored roster row from a live actor. Denormalised so it survives deletion.
+ * `hp` is the printed hit points per body and `formula` the printed dice of the
+ * count (`occupantField`).
+ */
+export function occupantRow(actor, { ownerUuid = "", quantity = null, notes = "", hidden = false, hp = [], formula = "" } = {}) {
   return {
     uuid: actor.uuid,
     name: actor.name ?? "",
@@ -455,6 +459,8 @@ export function occupantRow(actor, { ownerUuid = "", quantity = null, notes = ""
     quantity: quantity ?? (actor.type === `${MODULE_ID}.group` ? bodyCount(actor) : 1),
     ownerUuid,
     notes,
+    hp: [...hp],
+    formula,
     hidden,
   };
 }
