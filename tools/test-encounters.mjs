@@ -544,7 +544,7 @@ assert.equal(chain.terrainEncounter.creature.name, "QQ Terror", "the runner's ow
 // The card's lines: flat, in order, indented by capped depth, a creature linked.
 globalThis.game = {
   i18n: { localize: (k) => k, format: (k) => k, has: () => true },
-  actors: { contents: [{ name: "QQ Terror", uuid: "Actor.qq" }] },
+  actors: { contents: [{ name: "QQ Terror", uuid: "Actor.qq", type: "monster" }] },
 };
 // The card module reaches the zone behaviour, whose class extends core's at import.
 globalThis.foundry ??= { data: { regionBehaviors: { RegionBehaviorType: class {} } } };
@@ -627,7 +627,7 @@ assert.deepEqual(encounterWhen({ activity: "entry", clock, mileHex: 6 }), []);
 // A printed creature name resolves exactly first, then through the loose fold over the world and the library together.
 {
   const { resolveCreature } = await import("../scripts/formation/encounter-card.mjs");
-  const worldActors = [{ name: "Moor Grazer" }, { name: "Fen Drone, Medium Wasp" }];
+  const worldActors = [{ name: "Moor Grazer", type: "monster" }, { name: "Fen Drone, Medium Wasp", type: "monster" }];
   worldActors.contents = worldActors;
   const { shelfMock, sourceDoc } = await import("./lib-shelf-mock.mjs");
   const shelf = shelfMock({ type: "Actor", docs: [sourceDoc("lib1", "Moor Grazer, Large", "monster"), sourceDoc("lib2", "Hollow Imp", "monster")] });
