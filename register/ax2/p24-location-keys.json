@@ -1,0 +1,18 @@
+[
+  {
+    "id": "ax2.loc",
+    "kind": "kind.location",
+    "book": "ax2",
+    "name": "Location",
+    "anchor": {
+      "hash": "oh3ulo"
+    },
+    "pages": [
+      23,
+      24
+    ],
+    "assists": {
+      "headingWrap": 60
+    }
+  }
+]

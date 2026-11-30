@@ -2263,19 +2263,77 @@
         }
       }
     },
-    "ax2.a1CesspitCave": {
+    "ax2.loc": {
       "kind": "kind.location",
-      "name": "A1. Cesspit Cave",
+      "name": "Location",
+      "cite": "AX2 p.21",
+      "pages": [
+        23,
+        24
+      ],
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 23,
+          "box": {
+            "x0": 81.6066,
+            "x1": 572,
+            "y0": 657.2394,
+            "y1": 726.2394
+          },
+          "hash": "oh3ulo",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1
+            ]
+          },
+          "caps": true
+        },
+        "description": {
+          "op": "text",
+          "page": 23,
+          "paras": [
+            {
+              "box": {
+                "x0": 26,
+                "x1": 295,
+                "y0": 76.2699,
+                "y1": 154.2699
+              },
+              "page": 24,
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  4,
+                  5,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax2.locA1": {
+      "kind": "kind.location",
+      "name": "Location A1",
       "cite": "AX2 p.24",
       "pages": [
         26
       ],
       "meta": {
-        "group": "A. Entrance Caves"
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
       },
       "fields": {
         "name": {
-          "op": "expect",
+          "op": "heading",
           "page": 26,
           "box": {
             "x0": 48.84,
@@ -2283,7 +2341,7 @@
             "y0": 90.39980000000003,
             "y1": 109.39980000000003
           },
-          "text": "A1. CESSPIT CAVE",
+          "number": "A1.",
           "fixes": {
             "joinSpace": [
               0
@@ -2406,27 +2464,74 @@
           "stripParen": true,
           "box": {
             "x0": 167.84,
-            "x1": 248.71,
+            "x1": 171.84,
+            "y0": 278.8998,
+            "y1": 283.8998
+          }
+        },
+        "occupants.0.name": {
+          "op": "value",
+          "page": 26,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 167.84,
+            "x1": 171.84,
+            "y0": 278.8998,
+            "y1": 283.8998
+          }
+        },
+        "occupants.0.count": {
+          "op": "value",
+          "page": 26,
+          "pattern": "countParen",
+          "stripColon": true,
+          "box": {
+            "x0": 167.84,
+            "x1": 171.84,
+            "y0": 278.8998,
+            "y1": 283.8998
+          }
+        },
+        "occupants.0.stats": {
+          "op": "value",
+          "page": 26,
+          "pattern": "statline",
+          "box": {
+            "x0": 166.84,
+            "x1": 559.7755000000006,
             "y0": 277.3998,
-            "y1": 285.3998
+            "y1": 299.3998
+          },
+          "fixes": {
+            "joinSpace": [
+              0,
+              1
+            ],
+            "drop": [
+              0
+            ]
           }
         }
       }
     },
-    "ax2.a2MezzanineLevelCave": {
+    "ax2.locA2": {
       "kind": "kind.location",
-      "name": "A2. Mezzanine Level Cave",
+      "name": "Location A2",
       "cite": "AX2 p.24",
       "pages": [
         26,
         27
       ],
       "meta": {
-        "group": "A. Entrance Caves"
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
       },
       "fields": {
         "name": {
-          "op": "expect",
+          "op": "heading",
           "page": 26,
           "box": {
             "x0": 384.36,
@@ -2434,7 +2539,7 @@
             "y0": 532.3299,
             "y1": 565.3299
           },
-          "text": "A2. MEZZANINE LEVEL",
+          "number": "A2.",
           "fixes": {
             "joinSpace": [
               0,
@@ -2519,26 +2624,77 @@
           "stripParen": true,
           "box": {
             "x0": 330.64,
-            "x1": 391.05999999999995,
+            "x1": 334.64,
+            "y0": 132.7699,
+            "y1": 137.7699
+          }
+        },
+        "occupants.0.name": {
+          "op": "value",
+          "page": 27,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 330.64,
+            "x1": 334.64,
+            "y0": 132.7699,
+            "y1": 137.7699
+          }
+        },
+        "occupants.0.count": {
+          "op": "value",
+          "page": 27,
+          "pattern": "countParen",
+          "stripColon": true,
+          "box": {
+            "x0": 330.64,
+            "x1": 334.64,
+            "y0": 132.7699,
+            "y1": 137.7699
+          }
+        },
+        "occupants.0.stats": {
+          "op": "value",
+          "page": 27,
+          "pattern": "statline",
+          "box": {
+            "x0": 329.64,
+            "x1": 569.6790000000002,
             "y0": 131.2699,
-            "y1": 139.2699
+            "y1": 181.2699
+          },
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              4
+            ],
+            "mergeHyphen": [
+              3
+            ],
+            "drop": [
+              0
+            ]
           }
         }
       }
     },
-    "ax2.a3UpperLevelCave": {
+    "ax2.locA3": {
       "kind": "kind.location",
-      "name": "A3. Upper Level Cave",
+      "name": "Location A3",
       "cite": "AX2 p.25",
       "pages": [
         27
       ],
       "meta": {
-        "group": "A. Entrance Caves"
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
       },
       "fields": {
         "name": {
-          "op": "expect",
+          "op": "heading",
           "page": 27,
           "box": {
             "x0": 311.64,
@@ -2546,7 +2702,7 @@
             "y0": 193.46990000000005,
             "y1": 212.46990000000005
           },
-          "text": "A3. UPPER LEVEL CAVE",
+          "number": "A3.",
           "fixes": {
             "joinSpace": [
               0
@@ -2651,9 +2807,57 @@
           "stripParen": true,
           "box": {
             "x0": 330.64,
-            "x1": 408.65899999999993,
+            "x1": 334.64,
+            "y0": 549.9699,
+            "y1": 554.9699
+          }
+        },
+        "occupants.0.name": {
+          "op": "value",
+          "page": 27,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 330.64,
+            "x1": 334.64,
+            "y0": 549.9699,
+            "y1": 554.9699
+          }
+        },
+        "occupants.0.count": {
+          "op": "value",
+          "page": 27,
+          "pattern": "countParen",
+          "stripColon": true,
+          "box": {
+            "x0": 330.64,
+            "x1": 334.64,
+            "y0": 549.9699,
+            "y1": 554.9699
+          }
+        },
+        "occupants.0.stats": {
+          "op": "value",
+          "page": 27,
+          "pattern": "statline",
+          "box": {
+            "x0": 329.64,
+            "x1": 569.6500000000001,
             "y0": 548.4699,
-            "y1": 556.4699
+            "y1": 598.4699
+          },
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "drop": [
+              0
+            ]
           }
         },
         "creatures.1": {
@@ -2665,26 +2869,74 @@
           "stripParen": true,
           "box": {
             "x0": 330.64,
-            "x1": 412.74,
+            "x1": 334.64,
+            "y0": 612.9699,
+            "y1": 617.9699
+          }
+        },
+        "occupants.1.name": {
+          "op": "value",
+          "page": 27,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 330.64,
+            "x1": 334.64,
+            "y0": 612.9699,
+            "y1": 617.9699
+          }
+        },
+        "occupants.1.count": {
+          "op": "value",
+          "page": 27,
+          "pattern": "countParen",
+          "stripColon": true,
+          "box": {
+            "x0": 330.64,
+            "x1": 334.64,
+            "y0": 612.9699,
+            "y1": 617.9699
+          }
+        },
+        "occupants.1.stats": {
+          "op": "value",
+          "page": 27,
+          "pattern": "statline",
+          "box": {
+            "x0": 329.64,
+            "x1": 569.6840000000003,
             "y0": 611.4699,
-            "y1": 619.4699
+            "y1": 647.4699
+          },
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2
+            ],
+            "drop": [
+              0
+            ]
           }
         }
       }
     },
-    "ax2.a4WarlordsCavernEntrance": {
+    "ax2.locA4": {
       "kind": "kind.location",
-      "name": "A4. Warlord’s Cavern Entrance",
+      "name": "Location A4",
       "cite": "AX2 p.26",
       "pages": [
         28
       ],
       "meta": {
-        "group": "A. Entrance Caves"
+        "space": "ax2.loc",
+        "parent": "ax2.loc"
       },
       "fields": {
         "name": {
-          "op": "expect",
+          "op": "heading",
           "page": 28,
           "box": {
             "x0": 30.840000000000003,
@@ -2692,7 +2944,7 @@
             "y0": 365.6798,
             "y1": 398.6798
           },
-          "text": "A4. WARLORD’S CAVERN ENTRANCE",
+          "number": "A4.",
           "fixes": {
             "joinSpace": [
               0
@@ -2768,9 +3020,59 @@
           "stripParen": true,
           "box": {
             "x0": 49.84,
-            "x1": 117.769,
+            "x1": 53.84,
+            "y0": 610.1798,
+            "y1": 615.1798
+          }
+        },
+        "occupants.0.name": {
+          "op": "value",
+          "page": 28,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 49.84,
+            "x1": 53.84,
+            "y0": 610.1798,
+            "y1": 615.1798
+          }
+        },
+        "occupants.0.count": {
+          "op": "value",
+          "page": 28,
+          "pattern": "countParen",
+          "stripColon": true,
+          "box": {
+            "x0": 49.84,
+            "x1": 53.84,
+            "y0": 610.1798,
+            "y1": 615.1798
+          }
+        },
+        "occupants.0.stats": {
+          "op": "value",
+          "page": 28,
+          "pattern": "statline",
+          "box": {
+            "x0": 48.84,
+            "x1": 288.85900000000004,
             "y0": 608.6798,
-            "y1": 616.6798
+            "y1": 658.6798
+          },
+          "fixes": {
+            "joinSpace": [
+              0,
+              3,
+              4
+            ],
+            "mergeHyphen": [
+              2
+            ],
+            "drop": [
+              0
+            ]
           }
         }
       }
@@ -11362,6 +11664,15 @@
         "reason": "margin-furniture"
       }
     ],
+    "24": [
+      {
+        "x0": 0,
+        "x1": 612,
+        "y0": 0,
+        "y1": 60,
+        "reason": "running-head"
+      }
+    ],
     "26": [
       {
         "x0": 0,
@@ -11369,6 +11680,13 @@
         "y0": 0,
         "y1": 60,
         "reason": "running-head"
+      },
+      {
+        "x0": 50,
+        "x1": 202,
+        "y0": 79,
+        "y1": 88,
+        "reason": "section-heading"
       }
     ],
     "27": [
