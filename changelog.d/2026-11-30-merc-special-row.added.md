@@ -1,0 +1,1 @@
+- A hired stack's row in a company's group sheet gains a line, "Veteran · Wage: n gp", and the Judge's Kind button beside it sets the stack's troop type and kind (also for stacks hired before). Its gear is left to the group sheet's Kits window.

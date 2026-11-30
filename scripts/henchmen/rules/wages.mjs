@@ -37,7 +37,7 @@ export function henchmanWageCite() {
 export function mercenaryWage(troopType, race = "man") {
   const row = (optTable("wages", "mercenaryWages")?.rows ?? []).find((r) => r.type === troopType);
   if (!row) return null;
-  return row.wages[race] ?? null;
+  return row.wages?.[race] ?? null;
 }
 
 /**

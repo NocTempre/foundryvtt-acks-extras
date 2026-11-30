@@ -3,14 +3,17 @@
  * "Hire as Group" — assemble a unit from the location's available market and
  * hire it onto ONE lib group card: pick the card (a new company, an existing
  * company, or a platoon card inside one, listed as the faction Join dialog's
- * Under select lists a chart's rows), troop rows with quantities, and an
+ * Under select lists a chart's rows), troop lines (a market row with a Kind and a
+ * count; a row may take several lines, which share its heads), and an
  * optional officer, and the engine turns troops into counted merc stacks and
  * makes the officer the card's commander (see engine/hire-group.mjs). Troops =
  * the mercenary rows; officers = what `troopCapability` says can lead, which
  * is the employer in person, the employer's hired characters and the market's
  * officers (a marshal commands no troops of his own and is not offered).
  */
-import { companyRows, hireAsGroup, newCompanyName, officerChoices } from "../engine/hire-group.mjs";
+import { companyRows, hireAsGroup, hiredHumans, newCompanyName, officerChoices } from "../engine/hire-group.mjs";
+import { kindOptions, lineLimit, serviceFigures, serviceOfKind, veteranCeiling, TROOP_KINDS } from "../rules/troops.mjs";
+import { wageTroopType } from "../rules/wages.mjs";
 import { pickEmployer } from "./recruit-dialog.mjs";
 import { underOptions } from "../../lib/org-tree-logic.mjs";
 import { elementOf, escape as esc, locOr } from "../../lib/util.mjs";
@@ -31,43 +34,145 @@ function officerLabel(c) {
 }
 
 /**
- * Wire the +/− steppers and the "take all" affordance on the group dialog,
- * and keep every count within [0, cap]. Event-delegated off the dialog root
- * so it survives DialogV2's DOM; a missing root leaves the number inputs
- * (which already carry min/max) as the fallback.
+ * Wire the troop lines: the +/− steppers, "take all", the Kind select, a line
+ * added for the same market row and a line removed. Every count is held to what
+ * its line may take (`lineLimit`): the row's heads shared by all of its lines
+ * and, for a Player's veteran line, the veteran share; a note under the lines
+ * says where a veteran count stands and which kind has no stored figure.
+ * Event-delegated off the dialog root so it survives DialogV2's DOM; a missing
+ * root leaves the number inputs (which carry min/max) as the fallback.
+ * @param {object} ctx
+ * @param {Map<string, number>} ctx.caps each market row's heads on offer
+ * @param {Map<string, string>} ctx.types each market row's wage type
+ * @param {boolean} ctx.judge whether this is the Judge's seat
+ * @param {{humans: number, veterans: number}} ctx.hired the employer's hired human mercenaries
  */
-function wireSteppers(element) {
+function wireLines(element, { caps, types, judge, hired }) {
   const root = elementOf(element);
   if (!root) return;
   // Set as a property, not an `inputmode` attribute — DialogV2's cleanHTML
-  // strips it. See docs/henchmen/DECISIONS.md, "Attributes outside Foundry's
+  // strips it, and so it strips `disabled` on an option. See docs/henchmen/DECISIONS.md, "Attributes outside Foundry's
   // allowlist are set from the render callback".
-  for (const input of root.querySelectorAll('input[type="number"][data-cap]')) input.inputMode = "numeric";
-  const clamp = (input) => {
-    const cap = Number(input.dataset.cap) || 0;
-    const v = Math.floor(Number(input.value) || 0);
-    input.value = String(Math.max(0, Math.min(cap, v)));
+  const prepare = (scope) => {
+    for (const input of scope.querySelectorAll('input[type="number"][data-cap]')) input.inputMode = "numeric";
+    for (const option of scope.querySelectorAll("option[data-held]")) option.disabled = true;
+  };
+  prepare(root);
+  const lines = () => [...root.querySelectorAll(".hg-line")];
+  const input = (line) => line.querySelector('input[type="number"]');
+  const kind = (line) => line.querySelector("select")?.value || "regular";
+  const heads = (line) => Math.max(0, Math.floor(Number(input(line)?.value) || 0));
+  const sum = (list) => list.reduce((n, line) => n + heads(line), 0);
+  const limit = (line) => {
+    const others = lines().filter((l) => l !== line);
+    return lineLimit({
+      cap: caps.get(line.dataset.row) ?? 0,
+      rowOthers: sum(others.filter((l) => l.dataset.row === line.dataset.row)),
+      allOthers: sum(others),
+      otherVeterans: sum(others.filter((l) => kind(l) === "veteran")),
+      kind: kind(line),
+      judge,
+      humans: hired.humans,
+      veterans: hired.veterans,
+    });
+  };
+  const clamp = (line) => {
+    const field = input(line);
+    const max = limit(line);
+    field.dataset.cap = String(max);
+    field.max = String(max);
+    field.value = String(Math.min(max, heads(line)));
+  };
+  const note = root.querySelector(".hg-lines-note");
+  const sync = () => {
+    lines().forEach(clamp);
+    // A row holds one line of each kind at most, so its add control rests when every offered kind has one.
+    for (const line of lines()) {
+      const add = line.querySelector(".hg-add");
+      if (add) add.disabled = lines().filter((l) => l.dataset.row === line.dataset.row).length >= line.querySelectorAll("option").length;
+    }
+    if (!note) return;
+    const said = [];
+    let warn = false;
+    const taken = lines().filter((l) => heads(l) > 0);
+    const vets = sum(taken.filter((l) => kind(l) === "veteran"));
+    if (vets) {
+      const ceiling = veteranCeiling(hired.humans + sum(taken));
+      warn = ceiling === null || hired.veterans + vets > ceiling;
+      if (ceiling === null) said.push(loc("veteranUnread"));
+      else if (warn) said.push(loc("veteranOver", { n: hired.veterans + vets, max: ceiling }));
+      else said.push(loc("veteranCount", { n: hired.veterans + vets, max: ceiling }));
+    }
+    for (const k of ["veteran", "elite", "eliteMarine"]) {
+      const unread = taken.filter((l) => kind(l) === k && serviceFigures({ type: types.get(l.dataset.row), ...serviceOfKind(k) })?.each == null);
+      if (unread.length) {
+        said.push(loc(`kindUnread.${k}`));
+        warn = true;
+      }
+    }
+    note.textContent = said.join(" ");
+    note.hidden = !said.length;
+    note.classList.toggle("is-over", warn);
   };
   const inputFor = (target) => (target ? root.querySelector(`[name="${target}"]`) : null);
+  const newLine = (source) => {
+    const copy = source.cloneNode(true);
+    const n = Math.max(...lines().filter((l) => l.dataset.row === source.dataset.row).map((l) => Number(l.dataset.line) || 0)) + 1;
+    copy.dataset.line = String(n);
+    const id = source.dataset.row;
+    const field = input(copy);
+    field.name = `q_${id}_${n}`;
+    field.value = "0";
+    const select = copy.querySelector("select");
+    select.name = `k_${id}_${n}`;
+    const used = new Set(lines().filter((l) => l.dataset.row === id).map(kind));
+    const free = [...select.options].find((o) => !used.has(o.value) && !o.disabled);
+    if (free) select.value = free.value;
+    for (const step of copy.querySelectorAll(".hg-step")) step.dataset.target = field.name;
+    const offer = copy.querySelector(".hg-offer");
+    const del = source.ownerDocument.createElement("button");
+    del.type = "button";
+    del.className = "hg-del";
+    del.textContent = "×";
+    del.setAttribute("aria-label", loc("removeLine"));
+    del.dataset.tooltipText = loc("removeLine");
+    offer.replaceChildren(del);
+    return copy;
+  };
   root.addEventListener("click", (event) => {
     const step = event.target.closest(".hg-step");
     if (step) {
-      const input = inputFor(step.dataset.target);
-      if (input) {
-        input.value = String((Number(input.value) || 0) + Number(step.dataset.delta));
-        clamp(input);
-      }
-      return;
+      const field = inputFor(step.dataset.target);
+      if (field) field.value = String((Number(field.value) || 0) + Number(step.dataset.delta));
+      return sync();
     }
     const max = event.target.closest(".hg-max");
     if (max) {
-      const input = inputFor(max.dataset.target);
-      if (input) input.value = input.dataset.cap ?? input.value;
+      const field = inputFor(max.dataset.target);
+      if (field) field.value = String(limit(field.closest(".hg-line")));
+      return sync();
+    }
+    const add = event.target.closest(".hg-add");
+    if (add) {
+      const line = add.closest(".hg-line");
+      const same = lines().filter((l) => l.dataset.row === line.dataset.row);
+      same.at(-1).after(newLine(line));
+      prepare(root);
+      return sync();
+    }
+    const del = event.target.closest(".hg-del");
+    if (del) {
+      del.closest(".hg-line")?.remove();
+      sync();
     }
   });
   root.addEventListener("input", (event) => {
-    if (event.target.matches?.('input[type="number"][data-cap]')) clamp(event.target);
+    if (event.target.matches?.('input[type="number"][data-cap]')) sync();
   });
+  root.addEventListener("change", (event) => {
+    if (event.target.matches?.("select.hg-kind")) sync();
+  });
+  sync();
 }
 
 /**
@@ -145,21 +250,33 @@ export async function openHireGroupDialog(location) {
       </div>
     </div>`;
 
-  // Each troop type is a stepper capped at what the market has (0 = not taken).
+  // Each market row is a line with a Kind and a stepper capped at what the market has (0 = not taken);
+  // [+] adds another line of the same row, which shares the row's heads.
+  const judge = !!game.user.isGM;
   const cap = (c) => Math.max(0, Number(c.quantity ?? 1));
-  const troopCells = troops
-    .map(
-      (c) => `<div class="hg-cell">
-        <span class="hg-name" title="${esc(troopLabel(c))}">${esc(troopLabel(c))}</span>
+  const typeOf = (c) => (c.troopType ? wageTroopType(c.troopType, location.system?.market?.compositeVariant) : "");
+  const kindText = (k) => loc(`kind.${k}`);
+  // A kind whose figure is not stored says so in its own words, and a Player's is held off.
+  const kindOption = (o) =>
+    `<option value="${o.kind}"${o.disabled ? ' data-held="1"' : ""}>${esc(o.unread || o.disabled ? loc("kindNotImported", { kind: kindText(o.kind) }) : kindText(o.kind))}</option>`;
+  const troopLine = (c) => {
+    const name = esc(troopLabel(c));
+    const options = kindOptions(typeOf(c), { judge }).map(kindOption).join("");
+    return `<div class="hg-line" data-row="${esc(c.id)}" data-line="0">
+        <span class="hg-name" data-tooltip-text="${name}">${name}</span>
+        <select class="hg-kind" name="k_${esc(c.id)}_0" aria-label="${esc(loc("colKind"))}: ${name}" data-tooltip-text="${esc(loc(judge ? "kindTipJudge" : "kindTip"))}">${options}</select>
         <div class="hg-stepper">
-          <button type="button" class="hg-step" data-target="q_${c.id}" data-delta="-1" aria-label="−">&minus;</button>
-          <input type="number" name="q_${c.id}" value="0" min="0" max="${cap(c)}" data-cap="${cap(c)}" />
-          <button type="button" class="hg-step" data-target="q_${c.id}" data-delta="1" aria-label="+">+</button>
+          <button type="button" class="hg-step" data-target="q_${esc(c.id)}_0" data-delta="-1" aria-label="−">&minus;</button>
+          <input type="number" name="q_${esc(c.id)}_0" value="0" min="0" max="${cap(c)}" data-cap="${cap(c)}" aria-label="${esc(loc("colCount"))}: ${name}" />
+          <button type="button" class="hg-step" data-target="q_${esc(c.id)}_0" data-delta="1" aria-label="+">+</button>
         </div>
-        <button type="button" class="hg-max" data-target="q_${c.id}" title="${game.i18n.localize("ACKS-HENCHMEN.group.takeAll")}">${game.i18n.format("ACKS-HENCHMEN.group.ofAvailable", { n: cap(c) })}</button>
-      </div>`
-    )
-    .join("");
+        <span class="hg-offer">
+          <button type="button" class="hg-max" data-target="q_${esc(c.id)}_0" data-tooltip-text="${esc(loc("takeAll"))}">${loc("ofAvailable", { n: cap(c) })}</button>
+          <button type="button" class="hg-add" aria-label="${esc(loc("addLine"))}" data-tooltip-text="${esc(loc("addLine"))}">+</button>
+        </span>
+      </div>`;
+  };
+  const troopCells = `<div class="hg-head"><span>${loc("colType")}</span><span>${loc("colKind")}</span><span>${loc("colCount")}</span><span>${loc("colOffer")}</span></div>${troops.map(troopLine).join("")}<p class="hg-note hg-lines-note" role="status" hidden></p>`;
   const optionOf = (value, text) => `<option value="${esc(value)}">${esc(text)}</option>`;
   const officerBlock = self || hired.length || officers.length
     ? `<div class="hg-officer">
@@ -177,19 +294,19 @@ export async function openHireGroupDialog(location) {
   const content = `<div class="acks-henchmen-hire-group">
       <p>${game.i18n.format("ACKS-HENCHMEN.group.forEmployer", { name: esc(employer.name) })}</p>
       ${companyBlock}
-      ${troops.length ? `<fieldset><legend>${game.i18n.localize("ACKS-HENCHMEN.group.troops")}</legend><div class="hg-grid">${troopCells}</div></fieldset>` : ""}
+      ${troops.length ? `<fieldset><legend>${game.i18n.localize("ACKS-HENCHMEN.group.troops")}</legend><div class="hg-lines">${troopCells}</div></fieldset>` : ""}
       ${officerBlock}
     </div>`;
 
   const picks = await foundry.applications.api.DialogV2.prompt({
     classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
-    // One cell per troop type on offer, so the grid is as tall as the market is
+    // One line per troop type on offer, so the list is as tall as the market is
     // deep: the window has to be draggable and the content has to scroll.
     window: { title: game.i18n.localize("ACKS-HENCHMEN.group.hireTitle"), resizable: true },
-    position: { width: 560 },
+    position: { width: 600 },
     content,
     render: (_event, dialog) => {
-      wireSteppers(dialog?.element);
+      wireLines(dialog?.element, { caps: new Map(troops.map((c) => [c.id, cap(c)])), types: new Map(troops.map((c) => [c.id, typeOf(c)])), judge, hired: hiredHumans(employer) });
       wireCompany(dialog?.element, officerNames);
     },
     ok: {
@@ -202,12 +319,17 @@ export async function openHireGroupDialog(location) {
           ui.notifications.warn(reasonText("no-target"));
           return false;
         }
-        const chosen = troops
-          .map((c) => ({
-            candidateId: c.id,
-            // Clamp again here so the cap holds even if the UI wiring never ran.
-            quantity: Math.max(0, Math.min(cap(c), Math.floor(Number(f[`q_${c.id}`]?.value) || 0))),
-          }))
+        // One entry per line, the lines of a row taking its heads in turn: clamped again here so the
+        // cap holds even if the UI wiring never ran. The engine refuses what this seat may not take.
+        const left = new Map(troops.map((c) => [c.id, cap(c)]));
+        const chosen = [...button.form.querySelectorAll(".hg-line")]
+          .map((line) => {
+            const row = line.dataset.row;
+            const quantity = Math.max(0, Math.min(left.get(row) ?? 0, Math.floor(Number(line.querySelector('input[type="number"]')?.value) || 0)));
+            left.set(row, (left.get(row) ?? 0) - quantity);
+            const kind = line.querySelector("select")?.value;
+            return { candidateId: row, quantity, kind: TROOP_KINDS.includes(kind) ? kind : "regular" };
+          })
           .filter((x) => x.quantity > 0);
         return {
           target: { groupUuid: company || null, name: f.companyName?.value ?? "" },

@@ -19,11 +19,11 @@ import { billedGroups, hiredUnitsOf, rosterOf } from "./service-tree.mjs";
 import { hireHere, employerOwnership, writePlaceList, actorAt, senderOwns } from "./hire.mjs";
 import { registerHandler } from "../../lib/sockets.mjs";
 import { writerElsewhere, relayToWriter } from "../../markets/engine/market-writes.mjs";
-import { commandRungs, hiredMorale, wageTroopType } from "../rules/wages.mjs";
+import { commandRungs, wageTroopType } from "../rules/wages.mjs";
 import { leadsUnit } from "../rules/troop-capability.mjs";
 import { troopCapability } from "./troop-capability.mjs";
 import { hiredClassName } from "../rules/candidates.mjs";
-import { troopClassName, troopKitRef, troopRow } from "../rules/troops.mjs";
+import { CONSCRIPT_TYPE, TROOP_KINDS, serviceFigures, serviceOfKind, troopClassName, troopKitRef, troopRow, veteranFits } from "../rules/troops.mjs";
 import { byCookbookIdAsync } from "../../lib/library.mjs";
 import { now } from "../time.mjs";
 
@@ -146,6 +146,30 @@ export function newCompanyName(employer) {
   }
 }
 
+/**
+ * The hired human mercenaries of an employer and how many of them are veterans,
+ * counted by living body over every stack of the billed groups of each of the
+ * employer's mercenary companies that records a troop type (`service.type`); the
+ * untrained line is no mercenary and is not counted.
+ * @param {Actor} employer
+ * @returns {{humans: number, veterans: number}}
+ */
+export function hiredHumans(employer) {
+  let humans = 0;
+  let veterans = 0;
+  for (const unit of hiredUnitsOf(employer).filter(isCompanyOf(employer))) {
+    for (const card of billedGroups(unit)) {
+      for (const stack of card.system?.stacks ?? []) {
+        if (!stack.service?.type || stack.service.type === CONSCRIPT_TYPE) continue;
+        const n = Math.max(0, Number(stack.size?.current) || 0);
+        humans += n;
+        if (stack.service.veteran === true) veterans += n;
+      }
+    }
+  }
+  return { humans, veterans };
+}
+
 /** The uuids of every officer a card of the world names, so one who already leads is never offered or taken twice. */
 function leadingUuids() {
   return new Set(worldGroups().map((g) => g.system?.unit?.officerUuid).filter(Boolean));
@@ -211,7 +235,7 @@ async function createCompany(employer, location, name) {
  * @param {Actor} employer
  * @param {object} opts
  * @param {{groupUuid: string|null, name?: string}} [opts.target] the card the troops join: an existing company or a platoon card inside one by uuid, or `groupUuid: null` for a new company of `name`; omitted, the employer's first company, else a new one
- * @param {Array<{candidateId:string, quantity?:number}>} [opts.troops]
+ * @param {Array<{candidateId:string, quantity?:number, kind?:"regular"|"veteran"|"elite"|"eliteMarine"}>} [opts.troops] lines of troops: several lines may name one market row and share the heads it holds; a line's kind is regular where omitted, and a Player's seat is refused elite troops and any veteran past the share (`troopRefusal`)
  * @param {{candidateId: string}|{actorUuid: string}|null} [opts.officer] a market officer to hire, or a character already hired (the employer included), who leads the card
  * @returns {Promise<{group?:Actor|null, stacks:string[], officer?:Actor|null, officerError?:string, overCommand?:object, error?:string}>}
  */
@@ -248,14 +272,62 @@ function groupHireRefusal(employer, { troops, officer }) {
 }
 
 /**
+ * The troop lines a hire makes, each as `{candidate, count, kind, serviceType}`:
+ * the lines of one market row share the row's heads, taken in the order sent, so
+ * the sum never passes what the row holds; a row that is gone, already hired or
+ * another employer's network find is left out. `serviceType` is the wage row's
+ * type (the combined composite/longbow entry resolves to the settlement's variant,
+ * which the display label does not), null for a row naming no troop type.
+ */
+function planTroops(location, employer, troops) {
+  const left = new Map();
+  const plan = [];
+  for (const pick of troops) {
+    const candidate = getCandidate(location, pick.candidateId);
+    if (!candidate || candidate.status === "hired") continue;
+    // a network find is in its holder's market and nobody else's
+    if (candidate.networkFor && candidate.networkFor !== employer.uuid) continue;
+    const held = left.has(candidate.id) ? left.get(candidate.id) : Math.max(1, Math.floor(Number(candidate.quantity ?? 1)) || 1);
+    if (held < 1) continue;
+    const count = Math.max(1, Math.min(Math.floor(Number(pick.quantity ?? held)) || 1, held));
+    left.set(candidate.id, held - count);
+    const serviceType = candidate.troopType ? wageTroopType(candidate.troopType, location.system?.market?.compositeVariant) : null;
+    plan.push({ candidate, count, kind: pick.kind, serviceType });
+  }
+  return plan;
+}
+
+/**
+ * The error that stops a plan of troop lines for a seat that is not the Judge's:
+ * elite troops and elite marines are the Judge's alone (`judge-only`), a veteran
+ * whose row is not read is held off (`kind-unread`), and the veterans, with this
+ * hire's, may not pass the share of the employer's hired human mercenaries
+ * with this hire's (`veteran-ceiling`; an unread share is no allowance). Null for a
+ * Judge's seat (`requesterId` null) and for a plan with no veteran.
+ */
+function troopRefusal(employer, plan, requesterId) {
+  if (!requesterId) return null;
+  if (plan.some((line) => line.kind === "elite" || line.kind === "eliteMarine")) return "judge-only";
+  const veterans = plan.filter((line) => line.kind === "veteran");
+  if (!veterans.length) return null;
+  if (veterans.some((line) => serviceFigures({ type: line.serviceType, ...serviceOfKind("veteran") })?.each == null)) return "kind-unread";
+  const sum = (lines) => lines.reduce((n, line) => n + line.count, 0);
+  const have = hiredHumans(employer);
+  const fits = veteranFits({ humans: have.humans, veterans: have.veterans, addHumans: sum(plan.filter((line) => line.serviceType)), addVeterans: sum(veterans) });
+  return fits === true ? null : "veteran-ceiling";
+}
+
+/**
  * Everything a hire reads before it writes anything: the card the troops join
  * (an existing one must still be there and billed under this employer, else a new
  * company is made) and the officer (who must be able to lead, free of any card,
  * and, when a market row, still on offer). Each refusal is a code; an officer who
  * is a character already hired is the employer or one of the employer's roster.
- * @returns {Promise<{error: string}|{card: Actor|null, name: string, officerActor: Actor|null, officerCandidateId: string|null}>}
+ * The troop lines are planned here too (`planTroops`) and refused for a seat that
+ * may not take them (`troopRefusal`).
+ * @returns {Promise<{error: string}|{card: Actor|null, name: string, officerActor: Actor|null, officerCandidateId: string|null, plan: object[]}>}
  */
-async function settleHire(location, employer, { target, officer }, requesterId) {
+async function settleHire(location, employer, { target, officer, troops }, requesterId) {
   let card = null;
   if (target.groupUuid) {
     card = await actorAt(target.groupUuid);
@@ -280,7 +352,10 @@ async function settleHire(location, employer, { target, officer }, requesterId) 
     if (leadingUuids().has(officerActor.uuid)) return { error: "officer-leads" };
   }
   if (requesterId && !senderOwns(requesterId, ...[card, officerActor].filter(Boolean))) return { error: "not-yours" };
-  return { card, name: target.name, officerActor, officerCandidateId };
+  const plan = planTroops(location, employer, troops);
+  const refused = troopRefusal(employer, plan, requesterId);
+  if (refused) return { error: refused };
+  return { card, name: target.name, officerActor, officerCandidateId, plan };
 }
 
 /**
@@ -304,40 +379,33 @@ async function hireAsGroupHere(location, employer, picks, requesterId = null) {
 
   // Troops → counted merc stacks (one hidden prototype each).
   const stacks = [];
-  for (const pick of picks.troops) {
-    const candidate = getCandidate(location, pick.candidateId);
-    if (!candidate || candidate.status === "hired") continue;
-    // a network find is in its holder's market and nobody else's
-    if (candidate.networkFor && candidate.networkFor !== employer.uuid) continue;
-    // Never more heads than the row holds, whoever sent the count.
-    const held = Math.max(1, Math.floor(Number(candidate.quantity ?? 1)) || 1);
-    const count = Math.max(1, Math.min(Math.floor(Number(pick.quantity ?? held)) || 1, held));
-    // The service type keys the wage and troop rows: the combined composite/longbow entry
-    // resolves to the settlement's variant, which the display label does not.
-    const serviceType = candidate.troopType ? wageTroopType(candidate.troopType, location.system?.market?.compositeVariant) : null;
-    const row = serviceType ? troopRow({ type: serviceType }) : null;
+  for (const { candidate, count, kind, serviceType } of settled.plan) {
+    // The row the body is read from: a veteran's own row, any other kind's regular row
+    // (an elite troop or an elite marine adds to the wage and nothing else). It gives the
+    // prototype its level and class and the stack its loadout A.
+    const row = serviceType ? troopRow({ type: serviceType, veteran: kind === "veteran" }) : null;
     const proto = await createTroopPrototype(candidate, employer, row);
     if (!proto) continue;
     const key = await groups.addStack(group, proto, { count });
     if (key) {
       stacks.push(key);
-      // Mounted weight (command capacity) and RR 166 base morale.
+      // Mounted weight (command capacity) and the kind's RR 166 / RR 440 base morale.
       const mounted = MOUNTED_TYPES.has(candidate.troopType);
       // An unread base is stored as null (unknown), never as a 0 that claims
-      // the troop type adds nothing. The combined composite/longbow entry is
-      // read as the settlement's variant, as the wage row is.
-      const baseMorale = hiredMorale("mercenary", candidate.troopType, location.system?.market?.compositeVariant);
+      // the troop type adds nothing, and never the regular figure in a veteran's place.
+      const service = { type: serviceType, ...serviceOfKind(kind) };
+      const baseMorale = serviceFigures(service)?.morale ?? null;
       await groups.patchStack(group, key, (s) => {
         if (candidate.troopType) {
           s.template.label = candidate.troopType;
-          s.service = { ...s.service, type: serviceType };
+          s.service = { ...s.service, ...service };
         }
         s.mounted = mounted;
         s.baseMorale = baseMorale;
       });
       await dressStack(group, key, row);
     }
-    await takeCandidateHeads(location, pick.candidateId, count);
+    await takeCandidateHeads(location, candidate.id, count);
   }
 
   // Officer: a market officer is hired as a lone leveled actor, a character already
@@ -400,7 +468,7 @@ function plainPicks({ target, troops, officer }) {
     target: { groupUuid: typeof target?.groupUuid === "string" && target.groupUuid ? target.groupUuid : null, name },
     troops: (Array.isArray(troops) ? troops : [])
       .filter((p) => p && typeof p.candidateId === "string")
-      .map((p) => ({ candidateId: p.candidateId, quantity: p.quantity == null ? null : Math.floor(Number(p.quantity)) || 1 })),
+      .map((p) => ({ candidateId: p.candidateId, quantity: p.quantity == null ? null : Math.floor(Number(p.quantity)) || 1, kind: TROOP_KINDS.includes(p.kind) ? p.kind : "regular" })),
     officer: plainOfficer(officer),
   };
 }

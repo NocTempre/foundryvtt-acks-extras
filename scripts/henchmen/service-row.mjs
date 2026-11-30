@@ -1,0 +1,133 @@
+/* global game, ui, foundry, fromUuidSync */
+/**
+ * The line a hired human stack's row on the group sheet carries for its kind and
+ * its wage, and the Judge's Kind press that names a stack's troop type and kind.
+ * Registered, with the other row controls, in lib's one `registerStackRowControl`
+ * slot (`monsters/row-controls.mjs` composes the list). The line is drawn for the
+ * group's owner on a stack of a mercenary company that no generator made; the
+ * figure it shows is the one the payroll bills (`stackBodyWage`), so the sheet
+ * and the bill cannot disagree, and a figure not stored reads "—".
+ *
+ * The press writes `service.{type, veteran, special}` and re-reads the stack's
+ * base morale by the kind (`serviceFigures`); it never re-dresses the stack, whose
+ * gear stays what it holds until the Kits window changes it. It is the Judge's
+ * seat's and is checked again where it runs.
+ */
+import { MODULE_ID } from "./constants.mjs";
+import { stackBodyWage } from "./engine/events.mjs";
+import { TROOP_KINDS, kindOf, serviceFigures, serviceOfKind, troopTypes } from "./rules/troops.mjs";
+import { groupAncestors } from "../lib/group-logic.mjs";
+import { escape as esc, locOr } from "../lib/util.mjs";
+
+const loc = (key, data) => (data ? game.i18n.format(`ACKS-HENCHMEN.group.${key}`, data) : game.i18n.localize(`ACKS-HENCHMEN.group.${key}`));
+const typeText = (type) => locOr(`ACKS-HENCHMEN.troop.${type}`, type);
+
+/** Whether the group, or a group it stands inside, is a mercenary company's card. */
+function inMercenaryCompany(group) {
+  const isOne = (g) => g?.system?.unit?.employerUuid && g.system.unit.category === "mercenary";
+  return !!isOne(group) || groupAncestors(group).some((uuid) => isOne(fromUuidSync(uuid)));
+}
+
+/**
+ * The row line (and, for a Judge's seat, the Kind press) of a stack, as a
+ * one-entry list for the row-control slot, or null where the stack is one a
+ * generator made, or stands in no mercenary company and records no troop type.
+ * @param {Actor} group
+ * @param {object} stack
+ * @returns {object[]|null}
+ */
+export function serviceRowControls(group, stack) {
+  if (stack?.template?.snapshot?.flags?.[MODULE_ID]?.generated) return null;
+  if (!stack?.service?.type && !inMercenaryCompany(group)) return null;
+  const service = stack.service ?? {};
+  const kind = kindOf(service);
+  const each = stackBodyWage(stack);
+  const wage = each === null || each === undefined ? loc("row.wageBlank") : loc("row.wage", { gp: each });
+  const line = kind && kind !== "regular" ? loc("row.kindLine", { kind: loc(`kind.${kind}`), wage }) : wage;
+  const read = serviceFigures(service);
+  const type = service.type ? typeText(service.type) : "";
+  let lineTip;
+  if (!read) lineTip = loc("row.tip.noType");
+  else if (!kind) lineTip = loc("row.tip.badKind");
+  else if (each === null || each === undefined) lineTip = loc("row.tip.blank", { type, kind: loc(`kind.${kind}`), cite: loc(`row.page.${kind}`) });
+  else if (read.extra !== null && read.extra !== undefined) lineTip = loc("row.tip.added", { type, kind: loc(`kind.${kind}`), base: read.base, extra: read.extra, cite: read.cite || loc("row.noCite"), extraCite: read.extraCite || loc("row.noCite") });
+  else lineTip = loc("row.tip.read", { type, kind: loc(`kind.${kind}`), cite: read.cite || loc("row.noCite") });
+  const judge = !!game.user?.isGM;
+  return [
+    {
+      key: "service",
+      line,
+      lineTip,
+      label: judge ? loc("row.press") : "",
+      tip: loc("row.pressTip"),
+      icon: "fa-solid fa-id-badge",
+      variant: "",
+      disabled: false,
+      gate: "owner",
+      press: () => openKindDialog(group, stack.key),
+    },
+  ];
+}
+
+/**
+ * Ask the Judge which troop type and kind a stack is, then write them. The stack
+ * is read again where the answer lands, and a seat that is not the Judge's is
+ * refused there whatever drew the button.
+ * @param {Actor} group
+ * @param {string} stackKey
+ * @returns {Promise<boolean>} whether a change was written
+ */
+export async function openKindDialog(group, stackKey) {
+  if (!game.user.isGM) return false;
+  const stack = group.system.stackOf(stackKey);
+  if (!stack) return false;
+  const types = troopTypes();
+  if (stack.service?.type && !types.includes(stack.service.type)) types.unshift(stack.service.type);
+  const option = (value, text, on) => `<option value="${esc(value)}"${on ? " selected" : ""}>${esc(text)}</option>`;
+  const content = `<div class="acks-henchmen-service-kind">
+      <p class="hint">${esc(loc("row.pressHint"))}</p>
+      <div class="form-group"><label for="hsk-type">${esc(loc("row.typeLabel"))}</label>
+        <select id="hsk-type" name="type" data-tooltip-text="${esc(loc("row.typeTip"))}">${types.map((t) => option(t, typeText(t), t === stack.service?.type)).join("")}</select></div>
+      <div class="form-group"><label for="hsk-kind">${esc(loc("colKind"))}</label>
+        <select id="hsk-kind" name="kind" data-tooltip-text="${esc(loc("kindTipJudge"))}">${TROOP_KINDS.map((k) => option(k, loc(`kind.${k}`), k === kindOf(stack.service))).join("")}</select></div>
+    </div>`;
+  const picked = await foundry.applications.api.DialogV2.prompt({
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
+    window: { title: loc("row.pressTitle"), resizable: true },
+    position: { width: 380 },
+    content,
+    ok: {
+      label: loc("row.apply"),
+      callback: (_event, button) => ({ type: button.form.elements.type?.value ?? "", kind: button.form.elements.kind?.value ?? "" }),
+    },
+  }).catch(() => null);
+  if (!picked?.type) return false;
+  return setStackKind(group, stackKey, picked);
+}
+
+/**
+ * Write a stack's troop type and kind (`service.type`, `veteran`, `special`) and
+ * its base morale by that kind, null where the kind's figure is not stored. Only
+ * the Judge's seat writes it; a stack that is gone, a type neither the tables nor
+ * the stack already holds or a kind that is none leaves the stack as it was.
+ * @param {Actor} group
+ * @param {string} stackKey
+ * @param {{type: string, kind: string}} pick
+ * @returns {Promise<boolean>} whether a change was written
+ */
+export async function setStackKind(group, stackKey, { type, kind }) {
+  if (!game.user.isGM) return false;
+  const held = group.system.stackOf(stackKey);
+  if (!held || !TROOP_KINDS.includes(kind) || ![...troopTypes(), held.service?.type].includes(type)) {
+    ui.notifications.warn(loc("row.refused"));
+    return false;
+  }
+  const service = { type, ...serviceOfKind(kind) };
+  const baseMorale = serviceFigures(service)?.morale ?? null;
+  const groups = globalThis.acksExtras?.lib?.groups;
+  if (!groups?.patchStack) return false;
+  return groups.patchStack(group, stackKey, (s) => {
+    s.service = { ...s.service, ...service };
+    s.baseMorale = baseMorale;
+  });
+}

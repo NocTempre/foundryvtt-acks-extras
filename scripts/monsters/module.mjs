@@ -32,6 +32,8 @@ import { registerCarryResolver, registerStackRowControl } from "../lib/group.mjs
 import { carryRowControls } from "./carry-press.mjs";
 import { groupKitsService, kitRowControls } from "./kit-service.mjs";
 import { wageRowControls } from "./troop-wage-row.mjs";
+import { composeRowControls, registerRowControlSource } from "./row-controls.mjs";
+import { serviceRowControls } from "../henchmen/service-row.mjs";
 import { registerKitSuits } from "./kit-suits.mjs";
 import { importedThrowLadder } from "../importer/leader-roles.mjs";
 import { libraryDocsWhere, libraryHeld } from "../lib/library.mjs";
@@ -123,8 +125,9 @@ Hooks.once("init", () => {
   });
   // Which ability a fuse's proficiency word names on the bearer, and what that ability adds to the lighting throw (lib's item runner reads none itself).
   setProficiencyReader(readBearerProficiency);
-  // The press a stack row carries for what its bodies carry (drawn where the seat can place tokens), the kit a stack wears and the wage line of a stack in a hired unit (drawn for the group's owner): the one slot carries all three.
-  registerStackRowControl((group, stack) => [...(carryRowControls(group, stack) ?? []), ...kitRowControls(group, stack), ...(wageRowControls(group, stack) ?? [])]);
+  // The press a stack row carries for what its bodies carry (drawn where the seat can place tokens), the kit a stack wears, the wage line of a generated stack in a hired unit and the kind and wage line of a hired human stack (drawn for the group's owner): the one slot carries the registered sources in this order, and a feature adds its own with `registerRowControlSource`.
+  for (const source of [carryRowControls, kitRowControls, wageRowControls, serviceRowControls]) registerRowControlSource(source);
+  registerStackRowControl(composeRowControls);
   // What the group sheet's kit strip and a body's kit line say, and the press that opens the Kits window (contract `group-kits`, docs/lib/API.md).
   services.register("group-kits", groupKitsService);
   // What a kit suits, as a group on the bundle item sheet.

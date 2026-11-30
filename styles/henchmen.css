@@ -630,27 +630,51 @@
   color: var(--acks-spot);
 }
 
-/* --- Hire-as-Group dialog: capped stepper grid + officer dropdown ---
+/* --- Hire-as-Group dialog: troop lines (name, Kind, count, on offer) + officer dropdown ---
    Every rule is rooted at .acks-henchmen-hire-group so the child classes ride
    as descendants (validate only namespaces the FIRST class on a line).
 
    Type takes --acks-fs-* and not rem: the fontScale setting drives
    --acks-fs-base on <html>, which a rem does not read — it tracks the browser
-   root font size, so a rem-sized cell stays put while the rest of the dialog
-   grows. The cell keeps its three tiers: stepper over name over max. */
-.acks-henchmen-hire-group .hg-grid {
+   root font size, so a rem-sized line stays put while the rest of the dialog
+   grows. A line is four tracks that may shrink (minmax(0, ...)): name, Kind
+   select, stepper, and the on-offer cell that holds "take all" and [+] or [x]. */
+.acks-henchmen-hire-group .hg-head,
+.acks-henchmen-hire-group .hg-line {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
-  gap: 0.4rem;
-  margin-top: 0.25rem;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto minmax(0, auto);
+  align-items: center;
+  gap: 0.2rem 0.5rem;
 }
-.acks-henchmen-hire-group .hg-cell {
+.acks-henchmen-hire-group .hg-head {
+  margin-top: 0.25rem;
+  font-size: var(--acks-fs-label);
+  font-weight: var(--acks-weight-bold);
+}
+.acks-henchmen-hire-group .hg-line {
+  padding: 0.25rem 0.1rem;
+  border-bottom: var(--acks-border-soft);
+}
+.acks-henchmen-hire-group .hg-kind {
+  width: 100%;
+  min-width: 0;
+}
+.acks-henchmen-hire-group .hg-offer {
   display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  padding: 0.35rem 0.4rem;
-  border: var(--acks-border-soft);
-  border-radius: var(--acks-radius);
+  align-items: center;
+  gap: 0.4rem;
+}
+.acks-henchmen-hire-group .hg-add,
+.acks-henchmen-hire-group .hg-del {
+  flex: 0 0 1.6rem;
+  width: 1.6rem;
+  height: 1.7rem;
+  line-height: 1;
+  padding: 0;
+  cursor: pointer;
+}
+.acks-henchmen-hire-group .hg-lines-note.is-over {
+  font-weight: var(--acks-weight-bold);
 }
 .acks-henchmen-hire-group .hg-name {
   font-weight: var(--acks-weight-bold);

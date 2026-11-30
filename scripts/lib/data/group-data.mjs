@@ -117,7 +117,7 @@ export default class GroupData extends foundry.abstract.TypeDataModel {
         // What a feature gave this stack's bodies as a kit: stored here and never read by lib.
         // Empty is a stack given nothing.
         kit: new ObjectField(),
-        // What a feature records of the bodies' service (a hired troop's type and the rest): stored here and never read by lib.
+        // What a feature records of the bodies' service (a hired troop's `type`, its `veteran` flag and its `special` kind): stored here and never read by lib.
         // Empty is a stack no feature hired.
         service: new ObjectField(),
         mounted: new foundry.data.fields.BooleanField({ initial: false }),

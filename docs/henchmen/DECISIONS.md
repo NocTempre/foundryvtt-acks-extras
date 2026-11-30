@@ -799,3 +799,13 @@ ruling of the owner's, and it is put to the owner with the board.
 - **A stack's kit facts** fall back to its `service` (variant human, troop key from `service.type`, a veteran's under a prefix) and never to a generation stamp. The hire gives loadout A as a drawn kit, and its level and class come from the row's save cell.
 - Not given: a crewed row, a mount's barding, and any clause the book leaves to the Judge (an either-or, a set whose count differs from the catalogue's); the bundle lists them unresolved.
 - *Counter (moderate):* hand-limited wielding means "weapons equipped" is one weapon, not all; the rest ride in the pack. *Answer:* the hand budget is the equipment feature's, and an equipped stack divides itself, which a kit's record cannot follow.
+
+## 2026-11-30 — Veterans, elite troops and elite marines are kinds of one hired stack
+
+**Ruled.** The owner: "Will mercenary companies work under this same framework (including hiring officers, special units, etc)?", then "C. All of it before this release". What follows is the orchestrator's pick, overrulable. Example: ten regular heavy infantry and two veterans of one market row become two stacks, the second with `service.veteran`, its own wage, morale and kit, both counted against the row's one cap.
+
+- **A kind is `service.veteran` or `service.special`** (`elite`, `eliteMarine`); `kindOf` reads them and `serviceFigures` reads the wage and morale by kind from the stored tables: a veteran's from its row (RR 440), an elite troop's or marine's as the regular wage plus the addition worked as the page works it (RR 434, RR 316) at the regular morale. A figure not stored is null and bills nothing, never the regular one standing in; a stack recording both a veteran and a special troop bills nothing. Nothing is shipped as a step.
+- **Who may pick.** A Player may take veterans up to the imported share of the employer's hired human mercenaries counted with this hire (RR 430); elite troops and elite marines are the Judge's seat's only, and the relayed handler re-checks a non-GM sender before anything is written. A Judge's seat is warned where a share or a row is not stored and may hire past the share.
+- **One cap per market row.** Lines of a row share its heads, taken in the order sent; the stack of a veteran line takes its own row's loadout A and its level and class from that row.
+- **The Judge's Kind press** on the stack's row writes type and kind and rereads the base morale; it leaves the stack's gear to the Kits window.
+- Rejected: a veteran roll at hire (the veteran chances belong to building occupants and vagaries, not to a market hire). *Counter (weak):* a Judge who wants chance picks the count by hand.

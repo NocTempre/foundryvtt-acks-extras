@@ -14,6 +14,7 @@
  */
 import { optTable, optCite } from "./tables.mjs";
 import { roundHalfEven } from "../../lib/hp-logic.mjs";
+import { mercenaryMorale, mercenaryWage } from "./wages.mjs";
 
 /** A finite number from a stored cell, or null for a blank, a dash, a word or a non-finite figure. */
 function figure(v) {
@@ -315,7 +316,136 @@ export function troopTraining(type) {
   };
 }
 
-/** The page a troop table or figure was read from (`humanTroops`, `humanTroopsVeteran`, `veteranShare`, `eliteTroops`, `eliteMarines`, `commonGear`, `manualOfArms`, `conscriptShares`, `troopTraining`); null where none is recorded. */
+/** The page a troop table or figure was read from (`mercenaryWages`, `humanTroops`, `humanTroopsVeteran`, `veteranShare`, `eliteTroops`, `eliteMarines`, `commonGear`, `manualOfArms`, `conscriptShares`, `troopTraining`); null where none is recorded. */
 export function troopCite(tableId) {
   return optTable("wages", tableId) ? optCite("wages", tableId) : null;
+}
+
+/**
+ * The troop types a hired human stack can be of, as the stored tables name them:
+ * the mercenary wage grid's types in table order, then the Human Troops rows' types
+ * it does not hold (the untrained line among them). Empty where neither is imported.
+ * @returns {string[]}
+ */
+export function troopTypes() {
+  const grid = optTable("wages", "mercenaryWages")?.rows;
+  const types = new Set((Array.isArray(grid) ? grid : []).map((r) => r?.type).filter((t) => typeof t === "string" && t));
+  for (const r of rowsOf("humanTroops")) if (typeof r.type === "string" && r.type) types.add(r.type);
+  return [...types];
+}
+
+/** The kinds of hired human troop, in the order the Kind select lists them: the wage row a kind reads is `serviceFigures`'. */
+export const TROOP_KINDS = Object.freeze(["regular", "veteran", "elite", "eliteMarine"]);
+
+/** The troop type of the untrained line (RR 430-432), which is no mercenary and no part of the veteran share. */
+export const CONSCRIPT_TYPE = "conscript";
+
+/**
+ * The kind a stack's `service` records (`veteran`, `special`): `regular` for
+ * neither, `veteran`, `elite` or `eliteMarine`; null where it records a veteran
+ * and a special troop at once, which no table prints.
+ * @param {{veteran?: boolean, special?: string|null}|null|undefined} service
+ * @returns {"regular"|"veteran"|"elite"|"eliteMarine"|null}
+ */
+export function kindOf(service) {
+  const special = service?.special === "elite" || service?.special === "eliteMarine" ? service.special : null;
+  const veteran = service?.veteran === true;
+  if (veteran && special) return null;
+  return special ?? (veteran ? "veteran" : "regular");
+}
+
+/** The `{veteran, special}` a stack's `service` records for a kind; a word that is no kind is regular. */
+export function serviceOfKind(kind) {
+  return { veteran: kind === "veteran", special: kind === "elite" || kind === "eliteMarine" ? kind : null };
+}
+
+/**
+ * What a body of a hired human stack is paid and starts at, by its `service`
+ * (`type`, `veteran`, `special`), read from the stored tables. A regular troop
+ * is the mercenary grid's row of its type (the Human Troops row where the grid
+ * has none); a veteran's wage and morale are the veteran grid's row of the same
+ * type (RR 440); an elite troop or an elite marine is the regular wage plus the
+ * addition (`eliteAddition` over the elite figures, RR 434, or the marines'
+ * wage extra, RR 316) at the regular morale. A figure that is not read is null,
+ * never the regular one standing in: a stack whose figure is null bills nothing.
+ * Null where `service` names no type.
+ *
+ * `base` is the regular wage an addition stands on, `extra` the addition, and
+ * `cite` and `extraCite` the pages they were read from (null where none is
+ * recorded). `reason` is blank where the wage is read, else `kind` (both a veteran
+ * and a special troop recorded), `noRow` (no veteran row), `noBase` (no regular
+ * wage) or `noExtra` (no addition).
+ * @param {{type?: string, veteran?: boolean, special?: string|null}|null|undefined} service
+ * @returns {{kind: string|null, each: number|null, morale: number|null, base: number|null, extra: number|null,
+ *   cite: string|null, extraCite: string|null, reason: string}|null}
+ */
+export function serviceFigures(service) {
+  const type = service?.type ? String(service.type) : "";
+  if (!type) return null;
+  const kind = kindOf(service);
+  const out = { kind, each: null, morale: null, base: null, extra: null, cite: null, extraCite: null, reason: "" };
+  if (kind === null) return { ...out, reason: "kind" };
+  const gridWage = figure(mercenaryWage(type));
+  const rowWage = gridWage === null ? troopRow({ type })?.wage ?? null : null;
+  const regular = gridWage ?? rowWage;
+  const regularCite = gridWage !== null ? troopCite("mercenaryWages") : rowWage !== null ? troopCite("humanTroops") : null;
+  const regularMorale = mercenaryMorale(type);
+  if (kind === "regular") return { ...out, each: regular, morale: regularMorale, base: regular, cite: regularCite, reason: regular === null ? "noBase" : "" };
+  if (kind === "veteran") {
+    const row = troopRow({ type, veteran: true });
+    const each = row?.wage ?? null;
+    return { ...out, each, morale: row?.morale ?? null, cite: troopCite("humanTroopsVeteran"), reason: !row ? "noRow" : each === null ? "noBase" : "" };
+  }
+  const extra = regular === null ? null : kind === "elite" ? eliteAddition(regular, eliteFigures()) : eliteMarines()?.wageExtra ?? null;
+  const reason = regular === null ? "noBase" : extra === null ? "noExtra" : "";
+  return { ...out, each: reason ? null : regular + extra, morale: regularMorale, base: regular, extra, cite: regularCite, extraCite: troopCite(kind === "elite" ? "eliteTroops" : "eliteMarines"), reason };
+}
+
+/**
+ * Whether `addVeterans` more veterans fit the share (RR 430) once `addHumans`
+ * more human mercenaries are hired, beside the `veterans` of `humans` already
+ * hired: true or false, or null where the share is not imported.
+ * @param {{humans: number, veterans: number, addHumans: number, addVeterans: number}} counts
+ * @returns {boolean|null}
+ */
+export function veteranFits({ humans, veterans, addHumans, addVeterans }) {
+  const ceiling = veteranCeiling((figure(humans) ?? 0) + (figure(addHumans) ?? 0));
+  return ceiling === null ? null : (figure(veterans) ?? 0) + (figure(addVeterans) ?? 0) <= ceiling;
+}
+
+/**
+ * The most heads one line of a hire may take: what its market row still holds
+ * beside the row's other lines (`cap` less `rowOthers`) and, for a Player's
+ * veteran line, as many as the share of the employer's human mercenaries allows
+ * once this hire's other heads (`allOthers`, `otherVeterans` of them veterans)
+ * are counted. A Judge's seat is held by the row alone.
+ * @param {{cap: number, rowOthers: number, allOthers: number, otherVeterans: number, kind: string, judge: boolean, humans: number, veterans: number}} line
+ * @returns {number}
+ */
+export function lineLimit({ cap, rowOthers, allOthers, otherVeterans, kind, judge, humans, veterans }) {
+  const room = Math.max(0, (figure(cap) ?? 0) - (figure(rowOthers) ?? 0));
+  if (judge || kind !== "veteran") return room;
+  for (let n = room; n > 0; n--) {
+    if (veteranFits({ humans, veterans, addHumans: (figure(allOthers) ?? 0) + n, addVeterans: (figure(otherVeterans) ?? 0) + n }) === true) return n;
+  }
+  return 0;
+}
+
+/**
+ * The kinds one troop type is offered in, for the seat that asks: a Judge's seat
+ * every kind, a Player's the regular and the veteran only. A kind is `unread`
+ * where the figure it bills is not stored (a Judge is warned, and a Player's is
+ * held off, `disabled`), and a Player's veteran is held off as well where the
+ * share is not imported.
+ * @param {string} type
+ * @param {{judge: boolean}} seat
+ * @returns {{kind: string, unread: boolean, disabled: boolean}[]}
+ */
+export function kindOptions(type, { judge }) {
+  const unread = (kind) => serviceFigures({ type, ...serviceOfKind(kind) })?.each == null;
+  return TROOP_KINDS.filter((kind) => judge || kind === "regular" || kind === "veteran").map((kind) => {
+    const gone = kind !== "regular" && unread(kind);
+    const heldOff = kind === "veteran" && veteranShare() === null;
+    return { kind, unread: gone, disabled: !judge && kind !== "regular" && (gone || heldOff) };
+  });
 }

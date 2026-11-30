@@ -22,7 +22,7 @@ import {
   loyaltyChange, LOYALTY_CHANGES, hirelingLoyaltyOutcomes, loyaltyStartOf, startFromSheet, isTamperingEntry,
 } from "../rules/loyalty.mjs";
 import { optCite, optOrigin, optResultText } from "../rules/tables.mjs";
-import { troopRow } from "../rules/troops.mjs";
+import { kindOf, serviceFigures, troopRow } from "../rules/troops.mjs";
 import { henchmanWage, mercenaryWage, levelMoraleBumps } from "../rules/wages.mjs";
 import { FLAG_GROUP_PAY } from "./hire-group.mjs";
 import { billedGroups, hiredUnitsOf, rosterOf } from "./service-tree.mjs";
@@ -507,11 +507,15 @@ function dueHirelings(employer, currentTime, reads) {
  * mercenary grid's row of the stack's service type (`service.type`, RR 166-168),
  * the Human Troops row of that type (`troopRow`, RR 439), a generated beastman
  * stack's troop row with the elite addition for a special troop (`troopWage`,
- * RR 441, MM 55), then the grid row of the stack's label. `read` hands the
- * beastman tables, read once for the whole bill.
+ * RR 441, MM 55), then the grid row of the stack's label. A veteran, an elite
+ * troop and an elite marine (`service.veteran`, `service.special`) are billed by
+ * their own figure alone (`serviceFigures`): one not read bills nothing, never the
+ * regular wage in its place. `read` hands the beastman tables, read once for the
+ * whole bill.
  */
 function bodyWage(stack, read) {
   const type = stack.service?.type;
+  if (type && kindOf(stack.service) !== "regular") return serviceFigures(stack.service)?.each ?? null;
   const grid = (key) => (key ? mercenaryWage(key) : null);
   const gridWage = grid(type);
   if (gridWage != null) return gridWage;
@@ -519,6 +523,11 @@ function bodyWage(stack, read) {
   if (rowWage != null) return rowWage;
   const troop = troopWage(stack, read());
   return troop ? troop.each : grid(stack.template?.label);
+}
+
+/** The monthly wage of one living body of `stack` as a hired unit's bill reads it (`bodyWage`), for the row line the group sheet draws; null where no figure is read. */
+export function stackBodyWage(stack) {
+  return bodyWage(stack, () => ({ troops: importedKits().troops, figures: importedOrganisation().organisation.figures }));
 }
 
 /** A hired unit's monthly wage (RR 168): every living body's wage (`bodyWage`), over the unit's stacks and those of the groups it holds (`billedGroups`). A stack whose figure is not read costs nothing. The officer is a lone retainer paid through the normal hireling cycle, not counted here. */
