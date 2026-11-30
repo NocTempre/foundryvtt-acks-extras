@@ -325,8 +325,9 @@ function riderRows(actor, maneuver) {
  * modifies — a melee attack, a thrown weapon at range — which the system has
  * already given STR.
  *
- * A manoeuvre declared with the attack adds the rider rows of the actor's
- * abilities that name it (`riderRows`), after the rows above.
+ * The thrown-attack bonus effects write (`scopedRows`) follows, and a manoeuvre
+ * declared with the attack adds the rider rows of the actor's abilities that
+ * name it (`riderRows`), after the rows above.
  *
  * @param {Actor} actor
  * @param {Item} item  the weapon
@@ -336,7 +337,8 @@ function riderRows(actor, maneuver) {
  * @returns {Array<{label: string, value: number|string}>}
  */
 export function damageRows(actor, item, attackType, rows, { maneuver = null } = {}) {
-  const own = ownDamageRows(actor, item, attackType, [...rows, ...scopedRows(actor, attackType, "damage")]);
+  // The effect rows follow the weapon's own filtering: a torch's rule is about the body's bonuses, not an item's.
+  const own = [...ownDamageRows(actor, item, attackType, rows), ...scopedRows(actor, attackType, "damage")];
   const rider = riderRows(actor, maneuver);
   return rider.length ? [...own, ...rider] : own;
 }

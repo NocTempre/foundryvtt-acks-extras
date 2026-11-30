@@ -632,4 +632,4 @@ the place's magic capacity and not against its one-equipped cap (`slotUse`).
 
 ## 2026-11-29 — A worn item's AC and save are changes on the stored fields, not on `ac.mod` and `save.mod`
 
-**Rejected.** `system.ac.mod` and `system.save.mod`: core adds `ac.mod` in a character's `computeAC` only and `save.mod` in a character's `rollSave` only, so a monster wearing the item gets nothing; `save.mod` also means a second thing in formation's party save, which applies it against magic only.
+**Rejected.** `system.ac.mod` and `system.save.mod`: today core adds `ac.mod` in a character's `computeAC` only and `save.mod` in a character's `rollSave` only, so a monster wearing the item gets nothing; `save.mod` also means a second thing in formation's party save, which applies it against magic only.

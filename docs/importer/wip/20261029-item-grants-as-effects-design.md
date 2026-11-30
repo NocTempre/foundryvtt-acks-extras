@@ -141,7 +141,7 @@ The binding writes no rows for these. The item's effects tab shows what it autom
   - `vocab.mjs` gains `ATTACK_SCOPES` (natural, thrown) and an `EFFECT_TYPES` kind `damageQuality`;
   - `fields.mjs` `effectField` gains `attackScope` and `quality`.
 - Equipment translates rows into effect changes in a new `scripts/equipment/grant-changes.mjs` `grantChanges(rows)`, because equipment owns the effect contract. The importer already imports equipment modules (`cookbook.mjs`). The mapping:
-  - attack and damage rows → the (b) domains;
+  - attack and damage rows → the (b) domains and the thrown pair `attackThrown`/`damageThrown` (the rows' `attackScope` selects the domain; not mapped yet);
   - `damageQuality` → the (c) marks;
   - `condition` → the effect flag.
 - `importAdventureItem` writes one `transfer: true` effect, named for the item, with `flags.acks-extras.cookbook: {id}`.
