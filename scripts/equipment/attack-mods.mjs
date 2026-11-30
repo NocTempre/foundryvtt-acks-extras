@@ -23,7 +23,9 @@
  *     damage of a manoeuvre it names (`maneuverRider`);
  *   - a bonus an effect writes for thrown attacks alone (`attackThrown`,
  *     `damageThrown`): one labelled row per effect, on any actor that has the
- *     effect, a monster included (`scopedRows`).
+ *     effect, a monster included (`scopedRows`);
+ *   - the extraordinary mark of a natural or a thrown attack, a question of
+ *     the seam rather than a row (`dealsExtraordinaryDamage`).
  *
  * The system adds STR to the damage of a melee and of a thrown attack itself,
  * so a hurled axe needs nothing from here. The two-handed die of a medium
@@ -31,8 +33,9 @@
  * table prints one, and put first when the loadout already holds the weapon
  * in both hands, since the system opens on the first mode listed.
  *
- * Pure: every function reads documents and returns data, so
- * `tools/test-equipment.mjs` asserts them without Foundry.
+ * Pure: every function reads documents and returns data, so a suite asserts
+ * them without Foundry (`tools/test-held-grip.mjs`,
+ * `tools/test-weapon-damage-blank.mjs`).
  */
 import { LANG, EFFECT_DOMAINS, ACTOR_FLAGS } from "./constants.mjs";
 import { SIZE } from "./config.mjs";
@@ -44,6 +47,8 @@ import { hasEffectFlag, stringFlagValue, collectEffectModifiers } from "./effect
 import { maneuverMods, MANEUVERS, overlayEnabled as maneuverOverlayEnabled } from "./overlays/maneuvers.mjs";
 import { RULEDATA_DOC } from "./overlays/scavenged.mjs";
 import { ITEM_TYPE, ACTOR_TYPE } from "../lib/vocab.mjs";
+import { isNaturalAttack } from "../lib/item-model.mjs";
+import { extraordinaryOf } from "../lib/damage-type.mjs";
 import { numOrNull } from "../lib/util.mjs";
 import { hasDoc, getDoc, citeOf } from "../lib/tables.mjs";
 import { consumedRows } from "../lib/typed-modifiers.mjs";
@@ -220,6 +225,30 @@ export function scopedRows(actor, attackType, side) {
   return collectEffectModifiers(actor, domain)
     .filter((m) => !m.situational && m.value)
     .map((m) => ({ label: m.label, value: m.value }));
+}
+
+/**
+ * Does this weapon deal extraordinary damage in this attack? Yes when the
+ * system's own mark on its base damage says so (lib `extraordinaryOf`), when it
+ * is a natural attack and the wearer has `extraordinaryNatural`, or when the
+ * attack is thrown and the wearer has `extraordinaryThrown`. Silver is not an
+ * answer: the defence stage counts it only against a band with a silver flaw.
+ * The wearer's marks are read from the actor, a monster included, and the
+ * answer reaches the card through the seam's `extraordinary` question.
+ * @param {Item} item  the weapon
+ * @param {object} [attack]
+ * @param {Actor|null} [attack.actor]  the wearer
+ * @param {string|null} [attack.attackType]  the system's kind of attack
+ * @param {boolean} [attack.own]  the weapon's own mark where it is already held:
+ *   the seam writes its answer onto the prepared field while an attack runs, so
+ *   it passes the mark the weapon had before
+ * @returns {boolean}
+ */
+export function dealsExtraordinaryDamage(item, { actor = null, attackType = null, own = extraordinaryOf(item) } = {}) {
+  if (own) return true;
+  if (!actor) return false;
+  if (isNaturalAttack(item) && hasEffectFlag(actor, EFFECT_DOMAINS.EXTRAORDINARY_NATURAL)) return true;
+  return attackType === ATTACK_TYPE.thrown && hasEffectFlag(actor, EFFECT_DOMAINS.EXTRAORDINARY_THROWN);
 }
 
 /**

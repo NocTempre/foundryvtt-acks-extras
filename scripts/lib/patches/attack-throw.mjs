@@ -100,6 +100,10 @@ export const attackInFlight = (actor) => (actor ? (inFlight.get(actor) ?? null) 
  *   attackTypes(item, types)                → the kinds of attack a weapon offers
  *   damageModes(item, attackType, modes)    → the grips a weapon offers, first is the default
  *   damageFormula(item, mode, formula)      → the die a grip deals
+ *   extraordinary(ctx, attackType, current) → whether the weapon's damage is
+ *                                              extraordinary in this attack, a
+ *                                              boolean; `current` is the weapon's own
+ *                                              mark (`markExtraordinary`)
  *   ready({actor, item})                    → a promise the attack waits for before
  *                                              it is built: what the contributor
  *                                              answers from must have loaded
@@ -125,10 +129,11 @@ export function addAttackContributor(contributor) {
 }
 
 /**
- * Run one question through every contributor that answers it. A contributor
- * that throws is skipped for that question. `carried` names the question of a
- * spell carrier's attack being answered; only a contributor that listed it in
- * `carriers` is asked.
+ * Run one question through every contributor that answers it; an answer is a
+ * list, a string or a boolean, and any other leaves what the list held. A
+ * contributor that throws is skipped for that question. `carried` names the
+ * question of a spell carrier's attack being answered; only a contributor that
+ * listed it in `carriers` is asked.
  */
 function ask(question, args, initial, carried = null) {
   let out = initial;
@@ -137,7 +142,7 @@ function ask(question, args, initial, carried = null) {
     if (carried && !(Array.isArray(c.carriers) && c.carriers.includes(carried))) continue;
     try {
       const next = c[question](...args, out);
-      if (Array.isArray(next) || typeof next === "string") out = next;
+      if (Array.isArray(next) || typeof next === "string" || typeof next === "boolean") out = next;
     } catch (err) {
       console.error(`${MODULE_ID} | an attack contributor failed on ${question}; its answer is left out`, err);
     }
@@ -813,6 +818,7 @@ async function onMakeAttackThrow(wrapped, options = {}) {
       retargetContext(ctx, firstTargetDoc());
     }
   } finally {
+    releaseExtraordinary(ctx);
     if (inFlight.get(this) === ctx) {
       if (prior) inFlight.set(this, prior);
       else inFlight.delete(this);
@@ -869,13 +875,76 @@ function onWeaponDamageModes(wrapped, attackType) {
 const reportedDamage = new Set();
 
 /**
+ * The mark a weapon's base damage held before an attack wrote its own, and the
+ * attacks holding it, by the base damage. The last attack to finish restores it.
+ */
+const extraordinaryWas = new WeakMap();
+
+/**
+ * Write the weapon's extraordinary mark for the attack in flight. The system's
+ * builder reads `damage.base.extraordinary` straight after `getDamageFormula`,
+ * for the damage roll's spec, and the card and the dialog's preview read the
+ * icons derived from it, so the mark is set on the prepared base damage while
+ * the attack runs and `releaseExtraordinary` puts it back. The answer is asked
+ * of the contributors on every build (the dialog builds again when the kind of
+ * attack changes), from the mark the weapon held before the attack, and it is
+ * also written to the attack's Apply stamp. Only the attack's own weapon is
+ * marked, never a carrier, and never with no attack in flight, so a sheet
+ * drawing its attack boxes keeps the system's answer.
+ *
+ * @param {Item} weapon  the weapon whose damage is being read
+ */
+function markExtraordinary(weapon) {
+  const ctx = attackInFlight(weapon?.parent);
+  const base = weapon?.system?.damage?.base;
+  if (!ctx || !base || ctx.weapon !== weapon || isSpellCarrier(weapon)) return;
+  const held = extraordinaryWas.get(base);
+  const source = held ? held.was : base.extraordinary === true;
+  const answer = ask("extraordinary", [ctx, ctx.type], source) === true;
+  const stamp = attackDamageInFlight.get(weapon.parent.uuid);
+  if (stamp) stamp.extraordinary = answer;
+  if (!held && answer === source) return;
+  const entry = held ?? { was: source, attacks: new Set() };
+  extraordinaryWas.set(base, entry);
+  entry.attacks.add(ctx);
+  (ctx.extraordinaryBases ??= new Set()).add(base);
+  if (base.extraordinary !== answer) {
+    base.extraordinary = answer;
+    base.prepareDerivedData?.();
+  }
+}
+
+/** Give back the marks an attack wrote: a base damage returns to what it held once no attack in flight holds it. */
+function releaseExtraordinary(ctx) {
+  for (const base of ctx.extraordinaryBases ?? []) {
+    const entry = extraordinaryWas.get(base);
+    if (!entry) continue;
+    entry.attacks.delete(ctx);
+    if (entry.attacks.size) continue;
+    extraordinaryWas.delete(base);
+    if (base.extraordinary !== entry.was) {
+      base.extraordinary = entry.was;
+      base.prepareDerivedData?.();
+    }
+  }
+  delete ctx.extraordinaryBases;
+}
+
+/**
  * WRAPPER around the weapon model's `getDamageFormula`, whose only caller is
- * the system's attack-throw builder. A formula that does not parse is answered
- * as none, so the attack rolls no damage: the system parses it only on a hit,
- * and its throw there escapes every sheet's click handler, so the hit would post
- * no card at all. The Judge is told once per weapon and text.
+ * the system's attack-throw builder. It also writes the weapon's extraordinary
+ * mark for the attack (`markExtraordinary`), a question that cannot wait: the
+ * builder reads the mark two lines after this returns. A formula that does not
+ * parse is answered as none, so the attack rolls no damage: the system parses
+ * it only on a hit, and its throw there escapes every sheet's click handler, so
+ * the hit would post no card at all. The Judge is told once per weapon and text.
  */
 function onWeaponDamageFormula(wrapped, mode) {
+  try {
+    markExtraordinary(this.parent);
+  } catch (err) {
+    console.error(`${MODULE_ID} | the extraordinary mark of an attack could not be written; the card keeps the weapon's own`, err);
+  }
   const own = wrapped(mode) ?? "";
   const formula = isSpellCarrier(this.parent) ? own : ask("damageFormula", [this.parent, mode], own);
   if (typeof formula !== "string" || !formula.trim() || globalThis.Roll?.validate?.(formula) !== false) return formula;

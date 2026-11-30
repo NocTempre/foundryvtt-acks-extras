@@ -26,10 +26,6 @@ The grant shapes are described by structure only:
 ## 0. Findings (grounded unless marked)
 
 2. **A gate at read time re-evaluates on every wear change.** Embedded create, update and delete each call `parent?.reset()` (`client/data/client-backend.mjs`).
-3. **`dealsExtraordinaryDamage` (`equipment/silver.mjs`) has no runtime caller.** It appears only in `api.mjs` and `test-equipment.mjs`, and it never reads core's own `system.damage.base.extraordinary`.
-   - Core reads that field directly in `buildAttackThrow` (`attack-throw-builder.mjs:166-170`), not through any method the lib seam wraps.
-   - Core shows it only as a colour class on each damage-type icon (`DamageData#prepareDerivedData`; the card's `damageIcons` come from `item.system.damage.base.icons`). An untyped weapon, including the synthetic unarmed strike, shows nothing.
-   - Nothing in core or extras compares extraordinary damage against a target's defences. The monsters item-annotation checkbox writes `flags.acks-extras.extraordinary`, which no roll reads, so silver and that checkbox never reach the card today.
 4. **Doc drift: equipment MODEL §3's "situational → surfaced as a toggle in the pre-roll dialog" does not exist.**
    - `collectEffectModifiers` marks a situational row and `sumModifiers` drops it.
    - `HOOKS.PRE_ROLL_ATTACK` (`equipment/constants.mjs`) is declared and never fired.
@@ -54,7 +50,7 @@ They are read by `equipmentContributor.attack`/`.damage` (`roll-wrap.mjs`) throu
 
 Two rules for where the rows go and what counts:
 - **The rows sit outside `weaponContext`**, which returns null for any non-character. An NPC wearing the item must get them.
-- **Natural** is one lib predicate, `isNaturalAttack(item)`: a weapon whose `flags.acks-extras.naturalWeapon` is a `NATURAL_WEAPONS` key other than `weapon`. The importer already stamps that flag (`bindMonster`, `weaponPayload`), and the monsters sheet edits it. The predicate lives in `lib/item-model.mjs` or `lib/damage-type.mjs`; lib holds the vocabulary in `vocab.mjs` `NATURAL_WEAPONS`. Equipment MODEL §5 says monsters owns that enum, which is drift. `monster-sheet.mjs` switches to the predicate (finding 5).
+- **Natural** is one lib predicate, `isNaturalAttack(item)`: a weapon whose `flags.acks-extras.naturalWeapon` is a `NATURAL_WEAPONS` key other than `weapon`. The importer already stamps that flag (`bindMonster`, `weaponPayload`), and the monsters sheet edits it. The predicate is built, `lib/item-model.mjs` `isNaturalAttack`; lib holds the vocabulary in `vocab.mjs` `NATURAL_WEAPONS`. Equipment MODEL §5 says monsters owns that enum, which is drift. `monster-sheet.mjs` switches to the predicate (finding 5).
 
 Natural weapons skip the proficiency package: `weaponContext` returns null for `isNaturalAttack`.
 
@@ -70,34 +66,6 @@ Natural weapons skip the proficiency package: `weaponContext` returns null for `
 - *Folding into `system.attack.mod.melee`.* Swords would take the bonus.
 - *An effect on each natural weapon.* Foundry Items apply no effects.
 - *Writing `bonus.attack` onto the weapon.* That is a stored write, and it goes stale when the item is taken off.
-
-## (c) A wearer-level extraordinary mark
-
-**Recommendation.**
-
-Two boolean domains, `extraordinaryNatural` and `extraordinaryThrown`. `dealsExtraordinaryDamage(item, {actor, attackType} = {})` widens to stay the one question. It returns true when any of these hold:
-- core's `system.damage.base.extraordinary`;
-- `flags.acks-extras.extraordinary`;
-- silver;
-- `isNaturalAttack(item)` and the wearer has `extraordinaryNatural` (`hasEffectFlag`);
-- `attackType === "thrown"` and the wearer has `extraordinaryThrown`.
-
-The answer reaches the card through a new seam question, `extraordinary(ctx, attackType, current)`, in `lib/patches/attack-throw.mjs`. Lib asks it inside its existing `getDamageFormula` wrapper, which is the builder's only caller there and runs two lines before core destructures `weapon.system.damage.base`. Equipment answers it from `dealsExtraordinaryDamage`. No new libWrapper registration is needed.
-
-The wrapper:
-- (i) sets the prepared `this.damage.base.extraordinary`, then re-runs `DamageData#prepareDerivedData`, because both the card and the dialog preview read `.icons`;
-- (ii) records the touched weapon in `ctx`, and `onMakeAttackThrow`'s `finally` restores it;
-- (iii) acts only while `attackInFlight` is set, so a sheet drawing attack boxes keeps core's answer;
-- (iv) depends on core reading the formula before the field, which a walk step asserts.
-
-Scope, stated honestly: the card says it; nothing adjudicates it. The same route makes silver and the monsters checkbox reach the card for the first time. Natural weapons should carry a damage type so an icon exists: `NATURAL_WEAPONS` defaults one per key, and the unarmed strike has none (finding 3).
-
-**Strongest counter (moderate to strong):** the payoff is display-only, a red glyph, and it rests on in-flight mutation of a prepared model plus core's line order. If a second attack by the same actor with the same weapon overlaps, one restore can clear the other's mark.
-
-**Rejected:**
-- *Deriving the mark at the weapon's `prepareDerivedData`.* It cannot express thrown, which depends on the attack type, and it adds a wearer read to every weapon's preparation.
-- *Annotating the card after the post-attack hook.* That is an extra write and a race.
-- *No card mark at all, the API plus the Judge's checkbox.* This is the conservative fallback; its cost is that thrown and player-character cards never say extraordinary.
 
 ## (e) A player character's claws: question for the user
 
@@ -142,7 +110,7 @@ The binding writes no rows for these. The item's effects tab shows what it autom
   - `fields.mjs` `effectField` gains `attackScope` and `quality`.
 - Equipment translates rows into effect changes in a new `scripts/equipment/grant-changes.mjs` `grantChanges(rows)`, because equipment owns the effect contract. The importer already imports equipment modules (`cookbook.mjs`). The mapping:
   - attack and damage rows → the (b) domains and the thrown pair `attackThrown`/`damageThrown` (the rows' `attackScope` selects the domain; not mapped yet);
-  - `damageQuality` → the (c) marks;
+  - `damageQuality` → the wearer marks `extraordinaryNatural` and `extraordinaryThrown`;
   - `condition` → the effect flag.
 - `importAdventureItem` writes one `transfer: true` effect, named for the item, with `flags.acks-extras.cookbook: {id}`.
 - **Never store the rows in `extras.effects` on the item:** `abilityModifiers` would read them ungated (finding 10). The effect is the one store.
@@ -156,9 +124,8 @@ Judge tools: the item sheet's Add effect, plus a `docs/guides/equipment.md` sect
 | Piece | Owner, file | Doc |
 |---|---|---|
 | Worn gate (the one `isSuppressed` wrap), the repair listing | lib, `patches/worn-effects.mjs`, `repair-checks.mjs` | lib MODEL/DECISIONS/TESTING |
-| `isNaturalAttack`, `ATTACK_SCOPES`, `effectField` keys | lib, `item-model.mjs`, `vocab.mjs`, `fields.mjs` | lib MODEL |
-| The seam's `extraordinary` question and its restore | lib, `patches/attack-throw.mjs` | lib MODEL "attack seam" |
-| Domains, contributor rows, `dealsExtraordinaryDamage`, `grantChanges`, the natural exemption | equipment, `constants.mjs`, `roll-wrap.mjs`, `attack-mods.mjs`, `silver.mjs`, `grant-changes.mjs` | equipment MODEL §3 (fix the drift), DECISIONS, TESTING |
+| `ATTACK_SCOPES`, `effectField` keys | lib, `vocab.mjs`, `fields.mjs` | lib MODEL |
+| Domains, contributor rows, `grantChanges`, the natural exemption | equipment, `constants.mjs`, `roll-wrap.mjs`, `attack-mods.mjs`, `silver.mjs`, `grant-changes.mjs` | equipment MODEL §3 (fix the drift), DECISIONS, TESTING |
 | The binding and the register specs | importer, `adventure-item-binding.mjs`, `cookbook.mjs`, `register/cat` | importer DECISIONS, TESTING; close the ROADMAP row |
 | Player natural attacks (after E) | equipment `actions.mjs` beside `rollUnarmed`; abilities owns the row | equipment and abilities MODEL |
 | The `natural` predicate on the monster sheet | monsters, `monster-sheet.mjs` | — |
@@ -167,10 +134,6 @@ No core method gains a second owner.
 
 ## Order of work (each slice lands and is walked on its own)
 
-4. **The extraordinary question.**
-   - Tests: `test-attack-damage-formula.mjs` covers set and restore.
-   - Walk: a silver dagger, and a natural weapon on an NPC wearing a mark.
-   - Observables: the card's icon carries `acks-icon-extraordinary`; after the roll the item's prepared field reads its source value again.
 5. **Natural domains plus the election.**
    - Walk: an imported natural attack on an NPC, a `weapon`-key attack, and the elected row.
    - Observables: rows on the natural attack only; the elected row appears only when chosen.
@@ -190,4 +153,3 @@ not in effect until its slices land.
 ## Unverified
 
 - Which compiler stage carries specs for a composite kind.
-- That the monsters checkbox writes only the flag (read from `item-annotations.mjs` markup, not run).

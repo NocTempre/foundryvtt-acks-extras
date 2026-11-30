@@ -75,6 +75,11 @@ export const EFFECT_DOMAINS = Object.freeze({
   RIDING: "riding",
   RUNNING: "running", // +30' base speed (≤ medium armour, ≤7 st) — consumed by movement modules (formation), not this one
   BERSERKERGANG: "berserkergang",
+  // The wearer's natural attacks, or thrown attacks, deal extraordinary damage
+  // (`attack-mods.mjs` `dealsExtraordinaryDamage`). Read at roll time and never
+  // folded into the loadout effect; an effect's `condition` is not read.
+  EXTRAORDINARY_NATURAL: "extraordinaryNatural",
+  EXTRAORDINARY_THROWN: "extraordinaryThrown",
   FREE_SWAP: "freeSwap", // a Judge's hand-made grant; no ability sets it (a waiver of a step is `switchWaivers`' `swapWaiver` rows)
   // Declared as a seam; not yet read (see ROADMAP.md).
   NO_SHIELD_BENEFIT: "noShieldBenefit", // class lacks Weapon & Shield style

@@ -7,7 +7,7 @@
  */
 
 import { MODULE_ID, FLAG_GEAR, VARIATION_TYPE } from "./constants.mjs";
-import { WEAR_SLOTS, HAND_SLOTS, slotCapacity, ITEM_TYPE, PHYSICAL_ITEM_TYPES } from "./vocab.mjs";
+import { WEAR_SLOTS, HAND_SLOTS, slotCapacity, ITEM_TYPE, PHYSICAL_ITEM_TYPES, isNaturalMark } from "./vocab.mjs";
 import { containedInOf, quantityOf, isStackable, stackSignature } from "./storage-logic.mjs";
 import { setPath } from "./dotted-path.mjs";
 import { copyIdFor, createCopyBeside } from "./stack-copy.mjs";
@@ -58,6 +58,12 @@ export const isEquippable = (item) => !!item?.system && "equipped" in item.syste
 
 /** Is it worn or wielded right now? */
 export const isEquipped = (item) => !!item?.system?.equipped;
+
+/**
+ * Is this weapon a natural attack: its `naturalWeapon` flag names one
+ * (`isNaturalMark`), not the wielded-weapon mark or nothing?
+ */
+export const isNaturalAttack = (item) => item?.type === ITEM_TYPE.weapon && isNaturalMark(item.flags?.[MODULE_ID]?.naturalWeapon);
 
 /**
  * How many units one stated `weight6` covers. 1 for everything that does not

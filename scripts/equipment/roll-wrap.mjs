@@ -18,7 +18,7 @@ import { settleShot } from "./on-hit.mjs";
 import { settleManeuver } from "./maneuver-save.mjs";
 import { rowsSettled } from "./weapon-rows.mjs";
 import { libraryVariations } from "./printed-layers.mjs";
-import { attackThrowRows, damageRows, attackTypesFor, damageModesFor, damageFormulaFor, ATTACK_TYPE } from "./attack-mods.mjs";
+import { attackThrowRows, damageRows, attackTypesFor, damageModesFor, damageFormulaFor, dealsExtraordinaryDamage, ATTACK_TYPE } from "./attack-mods.mjs";
 import { addAttackContributor, attackInFlight, POST_ATTACK_HOOK } from "../lib/patches/attack-throw.mjs";
 import { ITEM_TYPE, ACTOR_TYPE } from "../lib/vocab.mjs";
 
@@ -55,6 +55,9 @@ export const equipmentContributor = Object.freeze({
   },
   damageFormula(item, mode, formula) {
     return damageFormulaFor(item, mode, formula);
+  },
+  extraordinary(ctx, attackType, current) {
+    return dealsExtraordinaryDamage(ctx.weapon, { actor: ctx.actor, attackType, own: current });
   },
 });
 

@@ -152,7 +152,7 @@ inside the system's builder, past the seam, and a blank weapon chosen there
 still rolls no damage, unasked. A named weapon that took the old die keeps
 it: the stored base cannot be told from a stated one.
 
-## 2026-11-19 — A weapon is silver when core says so
+## 2026-11-19 — A weapon is silver when core says so — SUPERSEDED IN PART 2026-11-29
 
 Supersedes in part "Silver is a quality, not a material (2026-08-06)": that a
 weapon's silver "rides its own flag", and that the weapon table's row and the
@@ -633,3 +633,28 @@ the place's magic capacity and not against its one-equipped cap (`slotUse`).
 ## 2026-11-29 — A worn item's AC and save are changes on the stored fields, not on `ac.mod` and `save.mod`
 
 **Rejected.** `system.ac.mod` and `system.save.mod`: today core adds `ac.mod` in a character's `computeAC` only and `save.mod` in a character's `rollSave` only, so a monster wearing the item gets nothing; `save.mod` also means a second thing in formation's party save, which applies it against magic only.
+
+## 2026-11-29 — A wearer's extraordinary mark reaches the attack card
+
+Supersedes in part "2026-11-19 — A weapon is silver when core says so": its closing line that
+`dealsExtraordinaryDamage` is retired. The name returns in `attack-mods.mjs` with a new reader behind it, and
+silver's exclusion from it stands. New evidence, since that entry is ten days old: an effect can now grant a
+wearer the mark (`extraordinaryNatural`, `extraordinaryThrown`), which the retired function never read, and
+core's builder reads `damage.base.extraordinary` for the card, so the one reader has a runtime caller.
+
+**Ruled.** `dealsExtraordinaryDamage(item, {actor, attackType})` is true on core's own mark (`extraordinaryOf`),
+on a natural attack (`isNaturalAttack`) of a wearer with `extraordinaryNatural`, and on a thrown attack of a wearer
+with `extraordinaryThrown`. Silver and the old `extraordinary` flag answer nothing, as before. The lib seam asks
+the answer through a new contributor question, `extraordinary(ctx, attackType, current)`, inside its
+`getDamageFormula` wrapper, writes it onto the prepared `damage.base.extraordinary` and re-derives the icons while
+the attack runs, writes it to the Apply stamp, and puts the mark back when the last attack holding the weapon
+ends. An attack with no attack in flight, a spell carrier and a weapon the system picks inside its own builder keep
+the system's answer.
+
+**Rejected.** A second question beside `dealsExtraordinaryDamage`; deriving the mark at the weapon's
+`prepareDerivedData` (it cannot express thrown, which depends on the attack); annotating the card after the
+post-attack hook (an extra write and a race); a card mark alone (Apply would still read the weapon's own mark).
+
+**Cost.** The mark is written onto a prepared model for the length of an attack and rests on core reading the
+formula before the field in `buildAttackThrow`. Overlapping attacks with one weapon share one restore. The wearer's
+mark ignores an effect's `condition`.
