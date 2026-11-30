@@ -400,3 +400,13 @@ Supersedes in part "Harvest waits on the monster-import audit; a fallen body ope
 ## 2026-11-29 — The API's `end` has no control to move
 
 The scene window draws no End control, so a seat's permission has nothing to follow there; `end` stays the API's and the Judge's client's, the executor of "Writes come from the pressing Judge's client" (2026-11-18). The roadmap's mention of it is dropped.
+
+## 2026-11-29 — A member-owner presses a fight-over card's Search the scene and its reopening
+
+Qualifies in part "A Judge reopens a spent card's scene, and a good leaves its body when its lot is found" (2026-11-19, 10 days old): its clause that a player's press on a spent card stays refused. The owner's rulings: "Follow foundry permissions, don't invent new ones" and "Players get blocks, judges get warnings"; the basis is the owner's 2026-11-25 selection ([../DECISIONS.md](../DECISIONS.md), 2026-11-26), which reversed the Judge-only reopening.
+
+**Ruled.** A seat that owns a member of the party a card names is drawn the card's Search the scene (Open the scene on a spent card) and its press runs on the Judge's client as the party press `searchCard`, open in every mode as the Judge's press is. The payload is the card's message id and nothing else: the Judge's client re-reads the card's record, derives the party with `partyOfRecord`, refuses unless that party is the relay's and the sender owns one of its members (the relay's own test), and answers ok or a refusal, never the record. A spent card reopens by the same press, at the first opening's place and with its pot, as for a Judge. A lair the card leaves unmet blocks the seat (treasure's `lairUnmet` line) where the Judge is warned, and the seat's press never confirms it. A seat that owns no member of that party has the button and its note removed.
+
+**Stays the Judge's:** the API's `open`, `end`, the session writes and the haul executors (the Judge's client is the executor); what a linked table drew; the card's whisper. The card is whispered to the Judges, so a member-owner meets it only after a Judge reveals it (Foundry's chat action); this slice adds no recipient, since a card carries the fallen's letters and item counts and "Nothing reaches a player until the Judge shows the scene" stands. `canUserModify` still decides who writes the card's deal choices (2026-11-26, treasure).
+
+**Counter (medium):** a revealed card shows its record to every seat that can read it (Foundry gates no read); the render hides the Judge's drawn text and offers the button only to a member-owner. **Rejected:** whispering the card to member-owners at posting; a payload carrying the party, the place or the lair answer.

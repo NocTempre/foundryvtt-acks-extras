@@ -5,10 +5,28 @@
  * module's wiring calls `configureWaysIn` once at init.
  */
 import { getFormation, getFormations, getPartyToken } from "../formation/formation-model.mjs";
+import { requestPartyPress, userOwnsMember } from "../formation/player-requests.mjs";
 import { placesAround } from "../location/places-around.mjs";
+import { normalizeRecord } from "../treasure/search-logic.mjs";
+import { SESSION_REFUSAL } from "./constants.mjs";
 import { readSession } from "./session.mjs";
 import { sceneReasonText } from "./words.mjs";
 import { createWaysIn } from "./ways-in.mjs";
+import { partyOfRecord } from "./ways-in-logic.mjs";
+
+/**
+ * The party a fight-over card names, where this seat owns one of its members
+ * (the party the seat's press on the card is made for), else null.
+ * @param {string} messageId
+ * @param {(messageId: string) => object|null} recordOf the card's record
+ */
+function ownedPartyOfCard(messageId, recordOf) {
+  const raw = recordOf(messageId);
+  if (!raw) return null;
+  const id = partyOfRecord(Object.values(getFormations()), normalizeRecord(raw));
+  const formation = id ? getFormation(id) : null;
+  return formation && userOwnsMember(formation, game.user) ? formation : null;
+}
 
 /**
  * The ways in over the real world. The deal's "Met in their lair" choice comes
@@ -34,6 +52,12 @@ export function createLiveWaysIn({ open, openScreen, stamp, record }) {
     open,
     openScreen,
     stamp,
+    relayCard: async (messageId) => {
+      const formation = ownedPartyOfCard(messageId, record);
+      if (!formation) return { ok: false, reason: SESSION_REFUSAL.NOT_ALLOWED };
+      const answer = await requestPartyPress(formation, "searchCard", { messageId });
+      return answer?.ok ? { ok: true, opened: true } : { ok: false, reason: answer?.refused ?? SESSION_REFUSAL.NOT_ALLOWED };
+    },
     confirmLair: () => {
       ui.notifications?.warn(`${game.i18n.localize("ACKS-TREASURE.deal.warn.label")}: ${game.i18n.format("ACKS-TREASURE.deal.warn.body", { toggle: game.i18n.localize("ACKS-TREASURE.deal.lair") })}`);
       return true;
@@ -46,6 +70,7 @@ export function createLiveWaysIn({ open, openScreen, stamp, record }) {
 
 /** The ways in over the real dependencies, made once at init by `configureWaysIn`. */
 let live = null;
+let recordOfCard = () => null;
 
 /**
  * Make the module's ways in over the real world; the module's wiring calls it
@@ -54,7 +79,11 @@ let live = null;
  */
 export function configureWaysIn(parts) {
   live = createLiveWaysIn(parts);
+  recordOfCard = parts.record;
 }
 
-/** Open the scene search for a party at the place it stands in, or its screen where one is open (`createWaysIn`'s `searchHere`). Judge-only. */
+/** Open the scene search for a party at the place it stands in, or its screen where one is open (`createWaysIn`'s `searchHere`). On a seat that is not a Judge's it sends a card's press to the Judge's client, and refuses any other. */
 export const searchSceneHere = (args) => live(args);
+
+/** Whether this seat owns a member of the party a fight-over card names: the seat that is drawn the card's Search button besides a Judge. */
+export const seatOwnsCardParty = (messageId) => !!ownedPartyOfCard(messageId, recordOfCard);

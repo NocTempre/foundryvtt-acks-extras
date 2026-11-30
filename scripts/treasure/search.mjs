@@ -7,7 +7,9 @@
  * turns the fallen into the scene's bodies. The rules are `search-logic.mjs`'s;
  * this file reads and writes documents for them and owns the two hooks
  * (`deleteCombat` and the card's render). Nothing reaches a player until the
- * Judge shows the scene. The card also records the deal choices its press will
+ * Judge shows the scene; a card the Judge has revealed (Foundry's own chat
+ * action) draws its Search the scene button to a member-owner of its party, whose
+ * press the Judge's client runs (`scene-search/ways-in.mjs`, `fromSeat`). The card also records the deal choices its press will
  * search on (`deal`, seeded as a new pot is); `search-deal.mjs` draws and writes
  * them.
  *
@@ -191,8 +193,8 @@ export function recordOfMessage(messageId) {
 /**
  * Mark a card's record as opened, so the card deals once, and keep what the
  * opening made: the pot, the place it opened at and each dealt lot's key, entry
- * and layer. A Judge's later press on the card reopens the scene from these
- * without dealing again; a player's is refused.
+ * and layer. A later press on the card (a Judge's, or a member-owner's) reopens the scene from these
+ * without dealing again.
  * @param {string} messageId
  * @param {{potUuid?: string|null, placeUuid?: string|null, lots?: Array<{key: string, thing: string, layer: string}>}} [made] what the opening made
  */
@@ -288,14 +290,22 @@ Hooks.on("renderChatMessageHTML", (message, html) => {
         .catch((err) => console.error(`${MODULE_ID} | search the fallen could not open a linked table`, err));
     });
   }
-  if (!game.user.isGM) return;
   const button = html.querySelector('[data-action="searchScene"]');
   if (record.opened && button) button.textContent = loc("search.open");
+  // The button is the Judge's and, for a card a Judge has revealed, a member-owner's of its party: removed here for any other seat, never hidden by the template.
+  const mayPress = game.user.isGM || !!acksExtras.sceneSearch?.seatOwnsCardParty?.(message.id);
+  if (!mayPress) {
+    button?.remove();
+    html.querySelector(".acks-extras-treasure-search__note")?.remove();
+  }
   // The block is hidden here, never by the template: a chat card's stored content loses its `hidden` attribute.
   const wrap = html.querySelector('[data-field="textWrap"]');
   const list = html.querySelector('[data-field="text"]');
-  if (wrap) wrap.hidden = !(list && record.drawnText.length);
-  if (list && record.drawnText.length) {
+  // What a linked table drew is the Judge's to read.
+  if (!game.user.isGM) {
+    if (wrap) wrap.hidden = true;
+  } else if (wrap) wrap.hidden = !(list && record.drawnText.length);
+  if (game.user.isGM && list && record.drawnText.length) {
     list.replaceChildren(
       ...record.drawnText.map((line) => {
         const li = list.ownerDocument.createElement("li");

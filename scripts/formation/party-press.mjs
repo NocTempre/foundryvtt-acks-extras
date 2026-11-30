@@ -20,7 +20,6 @@ import { isMode as isMovementMode } from "../lib/movement-modes.mjs";
 import { partyPoint } from "./zones.mjs";
 import { LIGHT_SOURCES } from "./constants.mjs";
 import { adjustSpell, removeLight, removeSpell } from "./turn-engine.mjs";
-
 /**
  * The presses a seat that owns a party member may make on the party's own clock
  * and day, one entry per press. The Judge's seat runs an entry directly; any
@@ -570,6 +569,17 @@ export const PARTY_PRESSES = Object.freeze({
     },
   }),
 
+  // The fight-over card's Search the scene and its reopening, pressed by a member-owner. Only the card's message id is read: the scene search re-reads the card's record on this client and refuses a card that names another party than this relay's, and the reply is ok or a refusal, never the record. A lair the card leaves unmet blocks the seat where it warns a Judge.
+  searchCard: Object.freeze({
+    parse: (args) => (idArg(args?.messageId) ? { messageId: args.messageId } : null),
+    modes: Object.freeze([...TRAVEL_MODES]),
+    async run(formation, { messageId }) {
+      const opened = await globalThis.acksExtras?.sceneSearch?.searchHere?.({ partyId: formation.id, recordMessageId: messageId, fromSeat: true });
+      if (opened?.ok) return { ok: true, said: loc("request.searchHere") };
+      return { ok: false, refused: opened?.reason === "lairUnmet" ? "lairUnmet" : "searchClosed" };
+    },
+  }),
+
   // The Kit tab's three tracked-thing presses are the bearer's or the caster's own,
   // so each names that member and the relay tests the seat's ownership of it. The
   // Kit is the same in every mode.
@@ -623,6 +633,7 @@ export const PRESS_REFUSALS = Object.freeze({
   noHours: Object.freeze({ key: "ACKS-FORMATION.forageRun.noHours", level: "info" }),
   worked: Object.freeze({ key: "ACKS-FORMATION.forageRun.worked", level: "info" }),
   searchClosed: Object.freeze({ key: "ACKS-FORMATION.request.searchClosed", level: "warn" }),
+  lairUnmet: Object.freeze({ key: "ACKS-TREASURE.refuse.lairUnmet", level: "warn" }),
   notMade: Object.freeze({ key: "ACKS-FORMATION.request.notMade", level: "warn" }),
   noSurveyor: Object.freeze({ key: "ACKS-FORMATION.hexStock.noSurveyor", level: "warn" }),
   noTarget: Object.freeze({ key: "ACKS-FORMATION.settlement.poi.refused.noTarget", level: "warn" }),

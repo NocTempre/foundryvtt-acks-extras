@@ -31,7 +31,7 @@ import {
 import { resolveSceneRound } from "./round.mjs";
 import { loadKeyingTemplates } from "./keying.mjs";
 import { announceSceneShown, openSceneScreen, registerSceneScreen } from "./screen.mjs";
-import { configureWaysIn, searchSceneHere } from "./ways-in-live.mjs";
+import { configureWaysIn, searchSceneHere, seatOwnsCardParty } from "./ways-in-live.mjs";
 import { postRollCard, sceneReasonText } from "./words.mjs";
 
 Hooks.once("init", () => {
@@ -50,6 +50,7 @@ Hooks.once("init", () => {
   acksExtras.sceneSearch = {
     open: openSceneSearch,
     searchHere: searchSceneHere,
+    seatOwnsCardParty,
     end: endSceneSearch,
     show: showSceneSearch,
     openScreen: openSceneScreen,
