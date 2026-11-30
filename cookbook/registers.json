@@ -966,10 +966,22 @@
           "le"
         ]
       },
+      "11o9hv4": {
+        "ref": "mm.spiderGiantBlackWidow",
+        "books": [
+          "ax5"
+        ]
+      },
       "12fi7vt": {
         "ref": "mm.manPirate",
         "books": [
           "le"
+        ]
+      },
+      "135n6z7": {
+        "ref": "mm.golemBronze",
+        "books": [
+          "ax5"
         ]
       },
       "13grwa7": {
@@ -1151,6 +1163,7 @@
       "1g4uuu5": {
         "ref": "mm.doppelgNger",
         "books": [
+          "ax5",
           "le"
         ]
       },
@@ -1304,6 +1317,12 @@
           "le"
         ]
       },
+      "29irwi": {
+        "ref": "mm.wight",
+        "books": [
+          "ax5"
+        ]
+      },
       "2ce1nu": {
         "ref": "mm.pegasus",
         "books": [
@@ -1350,6 +1369,12 @@
         "ref": "mm.troll",
         "books": [
           "le"
+        ]
+      },
+      "9kk624": {
+        "ref": "mm.wyvern",
+        "books": [
+          "ax5"
         ]
       },
       "aq9gei": {
@@ -1479,6 +1504,12 @@
           "le"
         ]
       },
+      "ocqug7": {
+        "ref": "mm.mummyLord",
+        "books": [
+          "ax5"
+        ]
+      },
       "pa8cac": {
         "ref": "mm.wolfCommon",
         "books": [
@@ -1496,6 +1527,12 @@
         "ref": "mm.catLion",
         "books": [
           "le"
+        ]
+      },
+      "r0tndy": {
+        "ref": "mm.wraith",
+        "books": [
+          "ax5"
         ]
       },
       "sbpyww": {

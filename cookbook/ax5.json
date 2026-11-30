@@ -5463,7 +5463,9 @@
       "name": "Map 2 B7",
       "cite": "AX5 p.21",
       "pages": [
-        23
+        23,
+        24,
+        25
       ],
       "meta": {
         "space": "ax5.map2",
@@ -5573,8 +5575,113 @@
                   17
                 ]
               }
+            },
+            {
+              "box": {
+                "x0": 32,
+                "x1": 291.99,
+                "y0": 76.2699,
+                "y1": 138.2699
+              },
+              "page": 25,
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 32,
+                "x1": 291.99,
+                "y0": 155.2699,
+                "y1": 245.2699
+              },
+              "page": 25,
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  7
+                ],
+                "mergeHyphen": [
+                  6
+                ]
+              }
             }
           ]
+        },
+        "creatures.0": {
+          "op": "value",
+          "page": 25,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 52,
+            "x1": 56,
+            "y0": 76.7699,
+            "y1": 81.7699
+          }
+        },
+        "occupants.0.name": {
+          "op": "value",
+          "page": 25,
+          "pattern": "raw",
+          "table": "creature",
+          "stripColon": true,
+          "stripParen": true,
+          "box": {
+            "x0": 52,
+            "x1": 56,
+            "y0": 76.7699,
+            "y1": 81.7699
+          }
+        },
+        "occupants.0.count": {
+          "op": "value",
+          "page": 25,
+          "pattern": "countParen",
+          "stripColon": true,
+          "box": {
+            "x0": 52,
+            "x1": 56,
+            "y0": 76.7699,
+            "y1": 81.7699
+          }
+        },
+        "occupants.0.stats": {
+          "op": "value",
+          "page": 25,
+          "pattern": "statline",
+          "box": {
+            "x0": 51,
+            "x1": 294.03370000000007,
+            "y0": 75.2699,
+            "y1": 139.2699
+          },
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "drop": [
+              0
+            ]
+          }
         }
       }
     },
@@ -11747,6 +11854,58 @@
         }
       }
     },
+    "ax5.prose17": {
+      "kind": "kind.prose",
+      "name": "Prose 17",
+      "cite": "AX5 p.42",
+      "pages": [
+        44
+      ],
+      "meta": {
+        "group": "Notes",
+        "title": "Note 17"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 44,
+          "box": {
+            "x0": 318,
+            "x1": 578,
+            "y0": 588.4699,
+            "y1": 607.4699
+          },
+          "hash": "zttbad",
+          "caps": true
+        },
+        "description": {
+          "op": "text",
+          "page": 44,
+          "paras": [
+            {
+              "box": {
+                "x0": 312,
+                "x1": 578,
+                "y0": 613.4699,
+                "y1": 689.4699
+              },
+              "fixes": {
+                "joinSpace": [
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "mergeHyphen": [
+                  1,
+                  3
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
     "ax5.demonWolf": {
       "kind": "kind.monsterLegacy",
       "name": "Demon Wolf",
@@ -15748,6 +15907,590 @@
           ]
         }
       }
+    },
+    "ax5.org1": {
+      "kind": "kind.organisation",
+      "name": "Organisation 1",
+      "cite": "AX5 p.23",
+      "pages": [
+        25
+      ],
+      "meta": {
+        "group": "Organisations"
+      },
+      "organisation": {
+        "kind": "other"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 25,
+          "box": {
+            "x0": 300,
+            "x1": 578,
+            "y0": 88.79989999999998,
+            "y1": 107.79989999999998
+          },
+          "hash": "uds8fa",
+          "caps": true
+        },
+        "description": {
+          "op": "text",
+          "page": 25,
+          "paras": [
+            {
+              "box": {
+                "x0": 292,
+                "x1": 578,
+                "y0": 113.79989999999998,
+                "y1": 273.7999
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  4,
+                  9,
+                  10,
+                  11,
+                  12,
+                  13
+                ],
+                "mergeHyphen": [
+                  3,
+                  6,
+                  8
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 292,
+                "x1": 578,
+                "y0": 290.7999,
+                "y1": 324.7999
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 292,
+                "x1": 578,
+                "y0": 341.7999,
+                "y1": 389.7999
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  4
+                ],
+                "mergeHyphen": [
+                  3
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax5.org2": {
+      "kind": "kind.organisation",
+      "name": "Organisation 2",
+      "cite": "AX5 p.23",
+      "pages": [
+        25
+      ],
+      "meta": {
+        "group": "Organisations"
+      },
+      "organisation": {
+        "kind": "other"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 25,
+          "box": {
+            "x0": 300,
+            "x1": 578,
+            "y0": 402.9998,
+            "y1": 421.9998
+          },
+          "hash": "1s8uclp",
+          "caps": true
+        },
+        "description": {
+          "op": "text",
+          "page": 25,
+          "paras": [
+            {
+              "box": {
+                "x0": 292,
+                "x1": 578,
+                "y0": 427.9998,
+                "y1": 517.9998
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  6
+                ],
+                "mergeHyphen": [
+                  5
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 292,
+                "x1": 578,
+                "y0": 534.9998,
+                "y1": 596.9999
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3
+                ],
+                "mergeHyphen": [
+                  5
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax5.org3": {
+      "kind": "kind.organisation",
+      "name": "Organisation 3",
+      "cite": "AX5 p.23",
+      "pages": [
+        25,
+        26
+      ],
+      "meta": {
+        "group": "Organisations"
+      },
+      "organisation": {
+        "kind": "other"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 25,
+          "box": {
+            "x0": 300,
+            "x1": 578,
+            "y0": 610.1998,
+            "y1": 629.1998
+          },
+          "hash": "189im62",
+          "caps": true
+        },
+        "description": {
+          "op": "text",
+          "page": 25,
+          "paras": [
+            {
+              "box": {
+                "x0": 292,
+                "x1": 578,
+                "y0": 635.1998,
+                "y1": 711.1998
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 42,
+                "x1": 311.99,
+                "y0": 76.2699,
+                "y1": 124.2699
+              },
+              "page": 26,
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 42,
+                "x1": 311.99,
+                "y0": 141.2699,
+                "y1": 189.2699
+              },
+              "page": 26,
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 42,
+                "x1": 311.99,
+                "y0": 206.2699,
+                "y1": 240.2699
+              },
+              "page": 26,
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  3
+                ],
+                "mergeHyphen": [
+                  2
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 42,
+                "x1": 311.99,
+                "y0": 257.2699,
+                "y1": 319.2699
+              },
+              "page": 26,
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  3,
+                  4,
+                  5,
+                  6
+                ],
+                "mergeHyphen": [
+                  2
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 42,
+                "x1": 311.99,
+                "y0": 336.2699,
+                "y1": 384.2699
+              },
+              "page": 26,
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  3,
+                  4,
+                  7,
+                  10
+                ],
+                "mergeHyphen": [
+                  9
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 42,
+                "x1": 311.99,
+                "y0": 401.2699,
+                "y1": 449.2699
+              },
+              "page": 26,
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  4
+                ],
+                "mergeHyphen": [
+                  3
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 42,
+                "x1": 311.99,
+                "y0": 466.2699,
+                "y1": 542.2699
+              },
+              "page": 26,
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  3,
+                  4,
+                  5
+                ],
+                "mergeHyphen": [
+                  2
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax5.org4": {
+      "kind": "kind.organisation",
+      "name": "Organisation 4",
+      "cite": "AX5 p.24",
+      "pages": [
+        26
+      ],
+      "meta": {
+        "group": "Organisations"
+      },
+      "organisation": {
+        "kind": "other"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 26,
+          "box": {
+            "x0": 51,
+            "x1": 305,
+            "y0": 554.6699,
+            "y1": 573.6699
+          },
+          "hash": "1skdu70",
+          "caps": true
+        },
+        "description": {
+          "op": "text",
+          "page": 26,
+          "paras": [
+            {
+              "box": {
+                "x0": 42,
+                "x1": 311.99,
+                "y0": 580.4699,
+                "y1": 712.4699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  10
+                ],
+                "mergeHyphen": [
+                  7,
+                  9
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 312,
+                "x1": 578,
+                "y0": 76.2699,
+                "y1": 124.2699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  3
+                ],
+                "mergeHyphen": [
+                  2
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax5.org5": {
+      "kind": "kind.organisation",
+      "name": "Organisation 5",
+      "cite": "AX5 p.24",
+      "pages": [
+        26
+      ],
+      "meta": {
+        "group": "Organisations"
+      },
+      "organisation": {
+        "kind": "other"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 26,
+          "box": {
+            "x0": 318,
+            "x1": 578,
+            "y0": 137.46990000000005,
+            "y1": 156.46990000000005
+          },
+          "hash": "1dnv7yk",
+          "caps": true
+        },
+        "description": {
+          "op": "text",
+          "page": 26,
+          "paras": [
+            {
+              "box": {
+                "x0": 312,
+                "x1": 578,
+                "y0": 162.46990000000005,
+                "y1": 364.4699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  7,
+                  8,
+                  11,
+                  12,
+                  13,
+                  16
+                ],
+                "mergeHyphen": [
+                  6,
+                  10,
+                  15
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 312,
+                "x1": 578,
+                "y0": 381.4699,
+                "y1": 401.4699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ax5.org6": {
+      "kind": "kind.organisation",
+      "name": "Organisation 6",
+      "cite": "AX5 p.24",
+      "pages": [
+        26
+      ],
+      "meta": {
+        "group": "Organisations"
+      },
+      "organisation": {
+        "kind": "other"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 26,
+          "box": {
+            "x0": 318,
+            "x1": 578,
+            "y0": 414.6699,
+            "y1": 433.6699
+          },
+          "hash": "4m7zw2",
+          "caps": true
+        },
+        "description": {
+          "op": "text",
+          "page": 26,
+          "paras": [
+            {
+              "box": {
+                "x0": 312,
+                "x1": 578,
+                "y0": 439.6699,
+                "y1": 571.6699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 312,
+                "x1": 578,
+                "y0": 588.6699,
+                "y1": 622.6699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2
+                ]
+              }
+            },
+            {
+              "box": {
+                "x0": 312,
+                "x1": 578,
+                "y0": 639.6699,
+                "y1": 673.6699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2
+                ]
+              }
+            }
+          ]
+        }
+      }
     }
   },
   "skips": {
@@ -15790,6 +16533,13 @@
         "y0": 0,
         "y1": 60,
         "reason": "running-head"
+      },
+      {
+        "x0": 430,
+        "x1": 578,
+        "y0": 748,
+        "y1": 758,
+        "reason": "running-foot"
       },
       {
         "x0": 0,
@@ -15850,6 +16600,13 @@
         "y0": 78,
         "y1": 92,
         "reason": "heading-restated"
+      },
+      {
+        "x0": 56,
+        "x1": 100,
+        "y0": 220,
+        "y1": 231,
+        "reason": "table-header"
       }
     ],
     "11": [
@@ -16097,6 +16854,36 @@
       {
         "x0": 578,
         "x1": 612,
+        "y0": 0,
+        "y1": 792,
+        "reason": "margin-furniture"
+      },
+      {
+        "x0": 300,
+        "x1": 372,
+        "y0": 76,
+        "y1": 88,
+        "reason": "section-heading"
+      }
+    ],
+    "26": [
+      {
+        "x0": 0,
+        "x1": 612,
+        "y0": 0,
+        "y1": 60,
+        "reason": "running-head"
+      },
+      {
+        "x0": 0,
+        "x1": 612,
+        "y0": 750,
+        "y1": 792,
+        "reason": "folio"
+      },
+      {
+        "x0": 0,
+        "x1": 34,
         "y0": 0,
         "y1": 792,
         "reason": "margin-furniture"
@@ -16435,6 +17222,13 @@
         "y0": 0,
         "y1": 792,
         "reason": "margin-furniture"
+      },
+      {
+        "x0": 30,
+        "x1": 300,
+        "y0": 78,
+        "y1": 112,
+        "reason": "chapter-title"
       }
     ],
     "46": [
@@ -16474,6 +17268,20 @@
         "y0": 0,
         "y1": 792,
         "reason": "margin-furniture"
+      },
+      {
+        "x0": 390,
+        "x1": 578,
+        "y0": 241,
+        "y1": 251,
+        "reason": "variant-columns"
+      },
+      {
+        "x0": 390,
+        "x1": 578,
+        "y0": 463,
+        "y1": 473,
+        "reason": "variant-columns"
       }
     ],
     "48": [
@@ -16513,6 +17321,13 @@
         "y0": 0,
         "y1": 792,
         "reason": "margin-furniture"
+      },
+      {
+        "x0": 125,
+        "x1": 260,
+        "y0": 160,
+        "y1": 170,
+        "reason": "variant-columns"
       }
     ]
   },

@@ -1,0 +1,165 @@
+[
+  {
+    "id": "ax5.org1",
+    "kind": "kind.organisation",
+    "book": "ax5",
+    "name": "Organisation 1",
+    "anchor": {
+      "hash": "uds8fa",
+      "as": "display"
+    },
+    "pages": [
+      25
+    ],
+    "meta": {
+      "group": "Organisations"
+    },
+    "organisation": {
+      "kind": "other"
+    },
+    "assists": {
+      "headingLines": {
+        "minH": 10,
+        "caps": true
+      },
+      "skips": [
+        {
+          "page": 25,
+          "box": {
+            "x0": 300,
+            "x1": 372,
+            "y0": 76,
+            "y1": 88
+          },
+          "reason": "section-heading"
+        }
+      ]
+    }
+  },
+  {
+    "id": "ax5.org2",
+    "kind": "kind.organisation",
+    "book": "ax5",
+    "name": "Organisation 2",
+    "anchor": {
+      "hash": "1s8uclp",
+      "as": "display"
+    },
+    "pages": [
+      25
+    ],
+    "meta": {
+      "group": "Organisations"
+    },
+    "organisation": {
+      "kind": "other"
+    },
+    "assists": {
+      "headingLines": {
+        "minH": 10,
+        "caps": true
+      }
+    }
+  },
+  {
+    "id": "ax5.org3",
+    "kind": "kind.organisation",
+    "book": "ax5",
+    "name": "Organisation 3",
+    "anchor": {
+      "hash": "189im62",
+      "as": "display"
+    },
+    "pages": [
+      25,
+      26
+    ],
+    "meta": {
+      "group": "Organisations"
+    },
+    "organisation": {
+      "kind": "other"
+    },
+    "assists": {
+      "headingLines": {
+        "minH": 10,
+        "caps": true
+      }
+    }
+  },
+  {
+    "id": "ax5.org4",
+    "kind": "kind.organisation",
+    "book": "ax5",
+    "name": "Organisation 4",
+    "anchor": {
+      "hash": "1skdu70",
+      "as": "display"
+    },
+    "pages": [
+      26
+    ],
+    "meta": {
+      "group": "Organisations"
+    },
+    "organisation": {
+      "kind": "other"
+    },
+    "assists": {
+      "headingLines": {
+        "minH": 10,
+        "caps": true
+      }
+    }
+  },
+  {
+    "id": "ax5.org5",
+    "kind": "kind.organisation",
+    "book": "ax5",
+    "name": "Organisation 5",
+    "anchor": {
+      "hash": "1dnv7yk",
+      "as": "display"
+    },
+    "pages": [
+      26
+    ],
+    "meta": {
+      "group": "Organisations"
+    },
+    "organisation": {
+      "kind": "other"
+    },
+    "assists": {
+      "headingLines": {
+        "minH": 10,
+        "caps": true
+      }
+    }
+  },
+  {
+    "id": "ax5.org6",
+    "kind": "kind.organisation",
+    "book": "ax5",
+    "name": "Organisation 6",
+    "anchor": {
+      "hash": "4m7zw2",
+      "as": "display"
+    },
+    "pages": [
+      26
+    ],
+    "meta": {
+      "group": "Organisations"
+    },
+    "organisation": {
+      "kind": "other"
+    },
+    "assists": {
+      "headingLines": {
+        "minH": 10,
+        "caps": true
+      }
+    }
+  }
+]

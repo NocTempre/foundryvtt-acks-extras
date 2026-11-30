@@ -14,7 +14,10 @@
         { "page": 10, "y0": 95, "y1": 720, "dieX0": 338, "dieX1": 352, "cellX0": 370, "cellX1": 578, "claimDie": true, "centerDies": true }
       ],
       "rollAt": { "page": 10, "box": { "x0": 60, "x1": 100, "y0": 232, "y1": 244 } },
-      "skips": [{ "page": 10, "box": { "x0": 390, "x1": 578, "y0": 78, "y1": 92 }, "reason": "heading-restated" }]
+      "skips": [
+        { "page": 10, "box": { "x0": 390, "x1": 578, "y0": 78, "y1": 92 }, "reason": "heading-restated" },
+        { "page": 10, "box": { "x0": 56, "x1": 100, "y0": 220, "y1": 231 }, "reason": "table-header" }
+      ]
     }
   },
   {
