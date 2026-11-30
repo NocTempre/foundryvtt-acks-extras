@@ -767,7 +767,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     assert.strictEqual((await pool({ kind: "henchmanByClass", classKey: "Delta", level: 3, levelShift: 1 })).rarity, "extremelyRare", "a stored level shift is not read");
     const eased = await pool({ kind: "henchmanByClass", classKey: "Beta", commissioned: true });
     assert.deepStrictEqual([eased.rarity, eased.quantity], ["common", 20], "a commissioned search eases by the imported step, and rolls that tier's count");
-    const stored = { kind: "henchmanByClass", classKey: "Beta", rarityOverride: "", level: null, alignmentShift: 0, proficiencyName: "", proficiencyRanks: null };
+    const stored = { kind: "henchmanByClass", classKey: "Beta", rarityOverride: "", level: null, proficiencyName: "", proficiencyRanks: null };
     assert.strictEqual((await pool(stored)).rarity, "rare", "a stored spec's blank rarity override names no tier: the class's own is rolled");
     assert.strictEqual((await pool({ ...stored, commissioned: true })).rarity, "common", "and a stored spec renewed as a commission eases it");
     assert.strictEqual((await pool({ kind: "henchmanByClassProficiency", classKey: "Delta", proficiencyRanks: 1 })).rarity, "rare", "a class proficiency's first rank shifts by the imported step");

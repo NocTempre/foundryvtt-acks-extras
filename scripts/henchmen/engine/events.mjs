@@ -19,7 +19,7 @@ import { isPrimaryGM, locOr } from "../../lib/util.mjs";
 import HenchmanRecord from "../data/henchman-record.mjs";
 import {
   effectiveLoyalty, effectiveMorale, loyaltyDeltaForOutcome, outcomeLeavesService, clampScore, reasonKey, apparentLevelPenalty, insistPenalty, insistPenaltyIsJudges,
-  loyaltyChange, LOYALTY_CHANGES, hirelingLoyaltyOutcomes, loyaltyStartOf, startFromSheet,
+  loyaltyChange, LOYALTY_CHANGES, hirelingLoyaltyOutcomes, loyaltyStartOf, startFromSheet, isTamperingEntry,
 } from "../rules/loyalty.mjs";
 import { optCite, optOrigin, optResultText } from "../rules/tables.mjs";
 import { henchmanWage, mercenaryWage, levelMoraleBumps } from "../rules/wages.mjs";
@@ -149,7 +149,10 @@ export async function addLoyaltyPermanent(actor, delta, reason, note = "") {
  * Open to a seat that may edit the hireling, enforced here and not only in
  * the templates: the ledger is the hireling's own record, readable by its
  * players, and the toggle writes that record. A seat that cannot edit the
- * hireling is refused silently, as the signing-bonus payment is.
+ * hireling is refused silently, as the signing-bonus payment is. A tampering
+ * entry (`isTamperingEntry`) is permanent as written, so only a Judge lifts or
+ * restores it: any other seat, a relay or the API included, is refused with
+ * the reason the ledger's control shows.
  * @param {Actor} actor
  * @param {object} opts
  * @param {"loyalty"|"morale"} [opts.track="loyalty"] - which ledger
@@ -163,7 +166,12 @@ export async function setPermanentCompensated(actor, { track = "loyalty", index,
   const record = actor.getFlag(MODULE_ID, FLAG_RECORD) ?? {};
   const permanents = [...(record[track]?.permanents ?? [])];
   const entry = permanents[index];
-  if (!entry || !!entry.compensated === !!compensated) return false;
+  if (!entry) return false;
+  if (isTamperingEntry(track, entry) && !game.user?.isGM) {
+    ui.notifications.warn(game.i18n.localize("ACKS-HENCHMEN.ledger.tamperingLocked"));
+    return false;
+  }
+  if (!!entry.compensated === !!compensated) return false;
   permanents[index] = { ...entry, compensated: !!compensated };
   await actor.setFlag(MODULE_ID, FLAG_RECORD, {
     ...record,
@@ -172,7 +180,7 @@ export async function setPermanentCompensated(actor, { track = "loyalty", index,
   if (track === "loyalty") await syncLoyalty(actor);
   await HenchmanRecord.logEvent(actor, {
     type: "adjustment",
-    note: game.i18n.format(compensated ? "ACKS-HENCHMEN.ledger.compensatedNote" : "ACKS-HENCHMEN.ledger.restoredNote", {
+    note: game.i18n.format(compensated ? (isTamperingEntry(track, entry) ? "ACKS-HENCHMEN.ledger.liftedNote" : "ACKS-HENCHMEN.ledger.compensatedNote") : "ACKS-HENCHMEN.ledger.restoredNote", {
       delta: entry.delta > 0 ? `+${entry.delta}` : String(entry.delta ?? 0),
       reason: locOr(reasonKey(track, entry.reason), entry.reason || ""),
     }),

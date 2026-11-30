@@ -1,0 +1,1 @@
+- **The settlement alignment is gone from the place sheet, and a directed class search shifts for no alignment.** Actors sidebar → a place's sheet → Settings tab: the Settlement alignment row is removed, and a value stored in an earlier version is ignored. A posting's own Judge adjustment is how a Judge makes a class harder to find in a place.

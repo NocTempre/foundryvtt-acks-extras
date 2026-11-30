@@ -59,7 +59,6 @@ function postingField() {
       level: num({ integer: true, min: 0 }),
       classKey: str(),
       rarityOverride: str(),
-      alignmentShift: int(0),
       proficiencyName: str(),
       proficiencyRanks: num({ integer: true, min: 1, max: 3 }),
       troopType: str(),
@@ -197,14 +196,6 @@ function marketSchema() {
     // Classes THIS market never offers: every class draw here rolls again on
     // one, and a search directed at one is refused (henchmen `classBlocked`).
     blockedClasses: new fields.ArrayField(str()),
-    // Settlement alignment: directed searches for opposed-alignment classes
-    // shift one rarity step (alignmentRecruitment table); the default
-    // ladders encode a lawful town, other alignments override via variant.
-    settlementAlignment: new fields.StringField({
-      required: true,
-      initial: "lawful",
-      choices: ["lawful", "neutral", "chaotic"],
-    }),
     desertRealm: new fields.BooleanField({ initial: false }), // camel troops available
     compositeVariant: new fields.StringField({
       required: true,

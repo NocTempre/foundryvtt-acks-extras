@@ -103,11 +103,11 @@
           <div class="acks-extras-frame__row is-bare{{#if e.compensated}} is-off{{/if}}">
             <span class="acks-tag{{#if (eq e.tone "neg")}} acks-tag--danger{{/if}}">{{e.trackLabel}} {{e.signed}}</span>
             <span class="acks-extras-frame__row-label is-plain">{{e.reasonLabel}}</span>
-            <span class="acks-extras-frame__row-line">{{#if e.compensated}}{{localize "ACKS-HENCHMEN.service.compensated"}}{{else}}{{e.note}}{{/if}}</span>
+            <span class="acks-extras-frame__row-line">{{#if e.compensated}}{{e.stateLabel}}{{else}}{{e.note}}{{/if}}</span>
             {{#if r.owned}}
-            <button type="button" class="acks-extras-frame__ctl acks-extras-roster__push{{#if e.compensated}} is-faint{{/if}}" data-action="toggleCompensated" data-track="{{e.track}}" data-index="{{e.index}}" data-compensated="{{e.compensated}}" data-tooltip="{{e.toggleTitle}}"><i class="fa-solid {{#if e.compensated}}fa-rotate-left{{else}}fa-hand-holding-heart{{/if}}" inert></i></button>
+            <button type="button" class="acks-extras-frame__ctl acks-extras-roster__push{{#if e.compensated}} is-faint{{/if}}" data-action="toggleCompensated" data-track="{{e.track}}" data-index="{{e.index}}" data-compensated="{{e.compensated}}" data-tooltip="{{e.toggleTitle}}" {{disabled e.locked}}><i class="fa-solid {{#if e.compensated}}fa-rotate-left{{else}}fa-hand-holding-heart{{/if}}" inert></i></button>
             {{else if e.compensated}}
-            <i class="fa-solid fa-check acks-extras-roster__push" data-tooltip="{{localize 'ACKS-HENCHMEN.ledger.compensatedTag'}}" inert></i>
+            <i class="fa-solid fa-check acks-extras-roster__push" data-tooltip="{{e.doneTitle}}" inert></i>
             {{/if}}
           </div>
           {{else}}

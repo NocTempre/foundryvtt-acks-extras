@@ -14,7 +14,7 @@ import * as config from "./config.mjs";
 import { registerHenchmenRepairChecks } from "./repair-checks.mjs";
 import { registerSettings, getSetting } from "./settings.mjs";
 import { getTable, getDoc, initTables } from "./rules/tables.mjs";
-import { THROWS_DATA, RARITY_AUTOMATION } from "./data/throws-data.mjs";
+import { THROWS_DATA } from "./data/throws-data.mjs";
 import * as availabilityRules from "./rules/availability.mjs";
 import * as wageRules from "./rules/wages.mjs";
 import * as loyaltyRules from "./rules/loyalty.mjs";
@@ -105,7 +105,6 @@ Hooks.once("setup", async () => {
   if (globalThis.acksExtras?.lib?.tables) {
     try {
       initTables(THROWS_DATA);
-      initTables(RARITY_AUTOMATION); // partial doc: per-table layering keeps imports above
     } catch (err) {
       console.error(`${MODULE_ID} | failed to register throws automation`, err);
     }

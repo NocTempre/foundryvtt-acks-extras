@@ -39,7 +39,7 @@ import {
 } from "../rules/availability.mjs";
 import { parseAvailability } from "../rules/dice.mjs";
 import { rollClassFromDistribution, rollRandomLevel, rollProficiencyLevel } from "../rules/candidates.mjs";
-import { generateIdentity, classInfo, classRacesReady } from "../rules/identity.mjs";
+import { generateIdentity, classRacesReady } from "../rules/identity.mjs";
 import { henchmanWage, COMPOSITE_TROOP, wageTroopType } from "../rules/wages.mjs";
 import { getTable, optTable, hasDoc } from "../rules/tables.mjs";
 import { collectEffectModifiers } from "../effects.mjs";
@@ -669,16 +669,6 @@ async function createPostingHere(
   // sender's own refusals above answer first, since they hold with or without
   // the import.
   if (!isPrivate && !arrivalShares()) return { error: "arrivals-missing" };
-
-  // Alignment openness (directed class searches): an opposed-alignment
-  // class is harder to recruit openly — rarity shift per the table.
-  if ((spec.kind === "henchmanByClass" || spec.kind === "henchmanByClassProficiency") && !spec.alignmentShift) {
-    const classAlignment = classInfo(spec.classKey)?.alignment;
-    if (classAlignment) {
-      const shifts = optTable("rarity", "alignmentRecruitment")?.shifts ?? {};
-      spec.alignmentShift = shifts[location.system.market?.settlementAlignment ?? "lawful"]?.[classAlignment] ?? 0;
-    }
-  }
 
   // The lists are replaced whole, so every read of them runs inside the market's write chain.
   const written = await serializeMarketWrite(location, () =>

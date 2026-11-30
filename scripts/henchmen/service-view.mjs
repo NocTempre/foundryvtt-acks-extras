@@ -8,7 +8,7 @@
  */
 import { MODULE_ID, FLAG_RECORD } from "./constants.mjs";
 import { effectiveMoraleFor, employerLoyaltyMods, employerMoraleBase } from "./engine/events.mjs";
-import { reasonKey, blankLoyaltyCite } from "./rules/loyalty.mjs";
+import { reasonKey, blankLoyaltyCite, isTamperingEntry } from "./rules/loyalty.mjs";
 import { henchmanWage, henchmanWageCite, importedShare, importedShareCite } from "./rules/wages.mjs";
 import {
   wageClock, loyaltyParts, moraleParts, ledgerEntries, termsOf, rolledOf, slotOf, keepsLoyalty, serviceBadge, ROLLED_SCORES, signingControls,
@@ -63,18 +63,29 @@ const SECRET_REASONS = new Set(["fanatic", "grudging"]);
 
 /**
  * A ledger entry with its words: the track, the reason and the toggle's
- * tooltip. A seat that is not a Judge's reads no entry a secret loyalty result
+ * tooltip. A tampering entry is lifted by the Judge alone: its toggle has its
+ * own words and is `locked` for any other seat, its tooltip the reason. A seat that is not a Judge's reads no entry a secret loyalty result
  * left, whose reason is that result's name; its figure still counts.
  */
 export function ledgerRows(record) {
   const judge = !!game.user?.isGM;
   const shown = ledgerEntries(record).filter((e) => judge || e.track !== "loyalty" || !SECRET_REASONS.has(e.reason));
-  return shown.map((e) => ({
-    ...e,
-    trackLabel: game.i18n.localize(`ACKS-HENCHMEN.ledger.track.${e.track}`),
-    reasonLabel: localizeIf(reasonKey(e.track, e.reason), e.reason),
-    toggleTitle: game.i18n.localize(e.compensated ? "ACKS-HENCHMEN.ledger.restoreHint" : "ACKS-HENCHMEN.ledger.compensateHint"),
-  }));
+  return shown.map((e) => {
+    const tampering = isTamperingEntry(e.track, e);
+    const locked = tampering && !judge;
+    const hint = tampering
+      ? e.compensated ? "ACKS-HENCHMEN.ledger.liftedRestoreHint" : "ACKS-HENCHMEN.ledger.liftHint"
+      : e.compensated ? "ACKS-HENCHMEN.ledger.restoreHint" : "ACKS-HENCHMEN.ledger.compensateHint";
+    return {
+      ...e,
+      trackLabel: game.i18n.localize(`ACKS-HENCHMEN.ledger.track.${e.track}`),
+      reasonLabel: localizeIf(reasonKey(e.track, e.reason), e.reason),
+      stateLabel: game.i18n.localize(tampering ? "ACKS-HENCHMEN.service.lifted" : "ACKS-HENCHMEN.service.compensated"),
+      doneTitle: game.i18n.localize(tampering ? "ACKS-HENCHMEN.ledger.liftedTag" : "ACKS-HENCHMEN.ledger.compensatedTag"),
+      locked,
+      toggleTitle: game.i18n.localize(locked ? "ACKS-HENCHMEN.ledger.tamperingLocked" : hint),
+    };
+  });
 }
 
 /** The events whose outcome and total are the Judges' alone: the secret loyalty and obedience throws. */

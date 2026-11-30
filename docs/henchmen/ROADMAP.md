@@ -13,26 +13,12 @@ What is not built. Rulings are [DECISIONS.md](DECISIONS.md).
   in this feature is the last resort, only if no candidate grows a
   data-driven write API.
 
-- **The settlement-alignment rarity shift is a module inference.**
-  `RARITY_AUTOMATION` in `data/throws-data.mjs` ships one rarity step for a
-  directed class search that meets an opposed-alignment settlement; the
-  location sheet's alignment field (`settlementAlignment` in
-  `scripts/location/data/location-data.mjs`) feeds it. No page prints the
-  step, so it needs a ruling: keep it as a Judge-set number, or retire it with
-  the field.
 - **The followers card names the page and shows no starting figures.** The
   dialog (`apps/followers-dialog.mjs`) picks the fanatic or the default
   line from the `followerLoyalty` table's class list and prints each as a
   field name with its page; the starting loyalty, morale and calamity rule
   they point at have no recipe yet.
 
-- **A tampering penalty is permanent, and the ledger lifts it like a wound.**
-  The owner ruled (2026-09-23) that a tampering side effect's loyalty penalty
-  follows the rules as written, permanent, with a Judge override that lifts
-  one entry and a reset. The ledger's compensate toggle
-  (`setPermanentCompensated`) is the override and serves both reasons, for
-  whoever owns the hireling; a Judge-only gate on a "tampering" entry and its
-  own label are controls not yet drawn.
 - **The `judgeAdj` stepper's bounds want a ruling** on whether they are
   printed before they move (`data/throws-data.mjs`).
 - **Utter Domination's morale base has no located value.** `moraleBase` is

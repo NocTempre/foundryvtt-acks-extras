@@ -204,9 +204,6 @@ export async function rollMonthlyPool(spec, marketClass, rollDice, rand = Math.r
       const above = Math.max(0, (spec.level ?? 0) - 1);
       if ((above && steps.perLevel == null) || (spec.commissioned && steps.eased == null)) return { error: "tables-missing" };
       if (above) tier = shiftRarity(tier, above * steps.perLevel);
-      // Alignment openness: recruiting an opposed-alignment class openly is
-      // harder (chaotic warlocks in a lawful town) — shift per the table.
-      if (spec.alignmentShift) tier = tier ? shiftRarity(tier, spec.alignmentShift) : tier;
       if (spec.commissioned && tier) tier = shiftRarity(tier, -steps.eased) ?? tier;
       if (!tier) return { error: "past-legendary" };
       const expr = rarityExpr(tier, mc);
@@ -243,7 +240,6 @@ export async function rollMonthlyPool(spec, marketClass, rollDice, rand = Math.r
       // Every rank shifts by the imported step, the first included.
       const ranks = Math.min(3, Math.max(1, spec.proficiencyRanks ?? 1));
       tier = shiftRarity(tier, ranks * steps.perRank);
-      if (spec.alignmentShift) tier = tier ? shiftRarity(tier, spec.alignmentShift) : tier;
       if (spec.commissioned && tier) tier = shiftRarity(tier, -steps.eased) ?? tier;
       if (!tier) return { error: "past-legendary" };
       const expr = rarityExpr(tier, mc);

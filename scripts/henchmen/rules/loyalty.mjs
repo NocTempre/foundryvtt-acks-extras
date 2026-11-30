@@ -211,6 +211,14 @@ export function penaltyReason(key) {
 }
 
 /**
+ * Whether a ledger entry is a tampering side effect's penalty, which only a
+ * Judge may lift (RR 166). Only the loyalty track records one.
+ */
+export function isTamperingEntry(track, entry) {
+  return track === "loyalty" && entry?.reason === "tampering";
+}
+
+/**
  * Starting loyalty for a new hire: the role's base, or the Irrefusable Offer
  * result's own start in its place, plus the élan figure. Null where neither
  * figure was read: élan adds only to a start that was, and nothing stands in

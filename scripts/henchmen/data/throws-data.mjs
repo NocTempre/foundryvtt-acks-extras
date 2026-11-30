@@ -122,31 +122,11 @@ export const THROWS_DATA = {
 };
 
 /**
- * Alignment-openness AUTOMATION (module inference, not a printed table):
- * recruiting a class openly where its alignment is unwelcome shifts the
- * directed-search rarity one step. Partial doc at SAMPLE priority; per-table
- * registry layering keeps any imported rarity tables above it.
- */
-export const RARITY_AUTOMATION = {
-  id: "rarity",
-  source: { note: "Module automation config (alignment-openness inference; not book data)." },
-  tables: {
-    alignmentRecruitment: {
-      shifts: {
-        lawful: { chaotic: 1 },
-        neutral: {},
-        chaotic: { lawful: 1 },
-      },
-    },
-  },
-};
-
-/**
- * The tables these two documents register, for `tools/validate-producers.mjs`;
+ * The tables this document registers, for `tools/validate-producers.mjs`;
  * each is read from no page, so none names a raw source.
  */
 export const PRODUCES = Object.freeze(
   Object.fromEntries(
-    [THROWS_DATA, RARITY_AUTOMATION].map((doc) => [doc.id, Object.fromEntries(Object.keys(doc.tables).map((k) => [k, null]))]),
+    [THROWS_DATA].map((doc) => [doc.id, Object.fromEntries(Object.keys(doc.tables).map((k) => [k, null]))]),
   ),
 );
