@@ -24,6 +24,7 @@ import { escape as esc } from "../../lib/util.mjs";
 import { hostsModes, openHiringViaInfluence } from "../integrations/influence.mjs";
 import { now, secondsPerMonth } from "../time.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
+import { stackBaseUuids } from "../../lib/group-logic.mjs";
 import { getThrowDef } from "../rules/tables.mjs";
 import { hiringOffer, hiringOfferComplete } from "../rules/hiring-offer.mjs";
 import { HIRING_OUTCOMES, answersByLine, headAnswers, headsOffered, pressHeads, pressOffsets, tallyOutcomes } from "../rules/bulk-offer.mjs";
@@ -36,9 +37,11 @@ import { serializeMarketWrite, writerElsewhere, relayToWriter } from "../../mark
 export async function pickEmployer(preferred, { title = game.i18n.localize("ACKS-HENCHMEN.recruit.pickEmployer") } = {}) {
   if (preferred) return preferred;
   if (game.user.character) return game.user.character;
+  const bases = stackBaseUuids();
   const choices = game.actors.filter(
     (a) =>
       a.type === ACTOR_TYPE.character &&
+      !bases.has(a.uuid) &&
       !adapter.isInService(a) &&
       (game.user.isGM || a.testUserPermission(game.user, "OWNER"))
   );

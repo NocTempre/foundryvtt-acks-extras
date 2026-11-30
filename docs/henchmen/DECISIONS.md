@@ -336,7 +336,7 @@ them.
   unasked at ready (a write the Judge did not choose). *Cost:* an old group
   stays unbilled until the repair tool is run.
 
-## 2026-11-24 — A company's unit block rides its create; a troop prototype still bypasses the system's create
+## 2026-11-24 — A company's unit block rides its create; a troop prototype still bypasses the system's create — SUPERSEDED 2026-11-30 IN PART
 
 **Ruled.** `findOrCreateGroup` passes the unit block (category, employer,
 location, command level) as `system` in the one `Actor.implementation.create`,
@@ -834,3 +834,12 @@ ruling of the owner's, and it is put to the owner with the board.
 - **Inspect** (the Unit section's button, lib service `unit-inspect`) writes `inspected {until, bonus}` on the stacks the inspector can train, from the Manual of Arms figures; the clock is not advanced and the chat line names the turns. `unitMoraleOf` adds the bonus while it stands and each stack's row says so. The morale roll of a group of several stacks reads the group's command morale alone and does not carry a stack's bonus.
 - Rejected: a refund on Stop, a relay to a Judge's client for Finish. *Counter (weak):* a player loses gold on a mistaken press. *Answer:* the confirmation says so.
 - Not built: retraining a trained type, training into veterans (the text read names neither).
+
+## 2026-11-30 — A hired troop's stat block is never saved
+
+**Ruled** (orchestrator's pick). The prototype is made in memory and snapshotted,
+as a finished training's is, so a hire leaves no spare actor in the world and no
+stat block in a list of people to choose. Supersedes the base `Actor.create` of
+2026-11-24 and keeps its reason: the snapshot still carries no `isNew` and no
+coin. New evidence: each hire's kit made its own base, and the saved prototype
+was left over, offered to Players as an employer.

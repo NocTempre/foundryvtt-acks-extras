@@ -147,7 +147,8 @@ async function inDraft(group, work) {
 }
 
 /**
- * The base actor of one stack's own: this stack's copy, made once from the base it had. The copy
+ * The base actor of one stack's own: this stack's copy, made once from the base it had, or the
+ * base itself where it was minted now for this stack. The copy
  * keeps the base's organisation prototype mark, so the chart still reads the stack's troop; the
  * mark of its own (`KIT_BASE_FLAG`) is what keeps the generator from handing the copy to another
  * stack. Null where it cannot be made.
@@ -161,6 +162,12 @@ async function privateBase(ctx, stack) {
   if (minted) stack.template.uuid = base.uuid;
   if (await ownsBase(base, ctx, stackKey)) {
     if (base.flags[MODULE_ID][KIT_BASE_FLAG] !== own) await base.update({ [`flags.${MODULE_ID}.${KIT_BASE_FLAG}`]: own });
+    return base;
+  }
+  // A base minted just now from a snapshot that is no document's stands under this stack alone.
+  if (minted && !base.flags?.[MODULE_ID]?.templateOf) {
+    await base.update({ [`flags.${MODULE_ID}.${KIT_BASE_FLAG}`]: own });
+    ctx.touched.add(stackKey);
     return base;
   }
   const data = base.toObject();

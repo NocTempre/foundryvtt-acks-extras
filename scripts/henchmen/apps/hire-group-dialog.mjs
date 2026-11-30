@@ -86,7 +86,9 @@ function wireLines(element, { caps, types, judge, hired }) {
     field.value = String(Math.min(max, heads(line)));
   };
   const note = root.querySelector(".hg-lines-note");
-  const sync = () => {
+  // The line just changed gives way first: it takes what the row has left and never another line's heads.
+  const sync = (changed) => {
+    if (changed) clamp(changed);
     lines().forEach(clamp);
     // A row holds one line of each kind at most, so its add control rests when every offered kind has one.
     for (const line of lines()) {
@@ -146,7 +148,7 @@ function wireLines(element, { caps, types, judge, hired }) {
     if (step) {
       const field = inputFor(step.dataset.target);
       if (field) field.value = String((Number(field.value) || 0) + Number(step.dataset.delta));
-      return sync();
+      return sync(step.closest(".hg-line"));
     }
     const max = event.target.closest(".hg-max");
     if (max) {
@@ -169,10 +171,10 @@ function wireLines(element, { caps, types, judge, hired }) {
     }
   });
   root.addEventListener("input", (event) => {
-    if (event.target.matches?.('input[type="number"][data-cap]')) sync();
+    if (event.target.matches?.('input[type="number"][data-cap]')) sync(event.target.closest(".hg-line"));
   });
   root.addEventListener("change", (event) => {
-    if (event.target.matches?.("select.hg-kind")) sync();
+    if (event.target.matches?.("select.hg-kind")) sync(event.target.closest(".hg-line"));
   });
   sync();
 }
@@ -190,7 +192,7 @@ function wireCompany(element, officerNames) {
   const company = root.querySelector('select[name="company"]');
   const nameField = root.querySelector(".hg-company-name");
   const officer = root.querySelector('select[name="officer"]');
-  const note = root.querySelector(".hg-note");
+  const note = root.querySelector(".hg-officer .hg-note");
   const sync = () => {
     const key = company?.value ?? "";
     if (nameField) nameField.hidden = !!key;

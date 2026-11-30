@@ -29,7 +29,7 @@
 import { GROUP_LANG_PREFIX, GROUP_TYPE, MODULE_ID, TEMPLATE_TYPE } from "../constants.mjs";
 import { GROUP_CATEGORY, GROUP_STATE } from "../data/group-data.mjs";
 import * as groups from "../group.mjs";
-import { treeTotals } from "../group-logic.mjs";
+import { stackBaseUuids, treeTotals } from "../group-logic.mjs";
 import { blankLoyaltyCite } from "../score-bounds.mjs";
 import { citeOf, countTip, defaultRollContext, groupNoun, judgeCaption, rollEncounter, rollRefusal, stackSource } from "../group-encounter.mjs";
 import {
@@ -221,8 +221,9 @@ export class GroupSheet extends PicksMixin(HandlebarsApplicationMixin(foundry.ap
    * other field writes it back as it was.
    */
   static #employerChoices(stored) {
+    const bases = stackBaseUuids();
     const rows = game.actors
-      .filter((a) => a.type === ACTOR_TYPE.character && a.isOwner)
+      .filter((a) => a.type === ACTOR_TYPE.character && a.isOwner && !bases.has(a.uuid))
       .map((a) => ({ uuid: a.uuid, name: a.name }))
       .sort((a, b) => a.name.localeCompare(b.name));
     if (stored && !rows.some((r) => r.uuid === stored)) rows.push({ uuid: stored, name: fromUuidSync(stored)?.name ?? stored });

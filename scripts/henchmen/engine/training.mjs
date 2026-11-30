@@ -21,7 +21,7 @@
  */
 import { MODULE_ID, FLAG_RECORD, SECONDS_PER_DAY } from "../constants.mjs";
 import { billedGroups, rosterOf } from "./service-tree.mjs";
-import { MOUNTED_TYPES, billedRootOf, dressStack } from "./hire-group.mjs";
+import { MOUNTED_TYPES, billedRootOf, dressStack, troopBodyFlags } from "./hire-group.mjs";
 import { troopCapability } from "./troop-capability.mjs";
 import { roleOfType } from "../rules/troop-capability.mjs";
 import { CONSCRIPT_TYPE, printedHp, serviceFigures, serviceOfKind, troopClassName, troopRow } from "../rules/troops.mjs";
@@ -164,6 +164,7 @@ function trainedSnapshot(type, row, hd) {
   const proto = new Actor.implementation({
     name: typeText(type),
     type: "character",
+    flags: troopBodyFlags(row),
     system: { details: { level: row?.level ?? 0, class: troopClassName(row) ?? "" }, hp: { hd } },
   });
   return proto.toObject();

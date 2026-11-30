@@ -1210,7 +1210,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     actors.set(id, a);
     return a;
   };
-  globalThis.Actor = { create: async (d) => { d.system.hp = { hd: "1d8", max: 4, value: 4 }; return makeActor("hire1", d); } };
+  globalThis.Actor = { create: async (d) => { d.system.hp = { hd: "1d8", max: 4, value: 4 }; return makeActor("hire1", d); }, implementation: class { constructor(d) { Object.assign(this, d); } } };
   ns.lib = {
     money: { transferCoin: async (args) => { transfers.push(args); return { ok: covered }; }, sinkCoin: async () => ({ ok: covered }), spendableGp: () => 0 },
     tables: {
@@ -1478,8 +1478,13 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
       const baseCreate = globalThis.Actor.create;
       const baseCalls = [];
       globalThis.Actor.create = async (d) => (baseCalls.push(structuredClone(d)), baseCreate(d));
-      globalThis.Actor.implementation = {
-        async create(callerData) {
+      const baseImplementation = globalThis.Actor.implementation;
+      const inMemory = [];
+      globalThis.Actor.implementation = class {
+        constructor(d) {
+          inMemory.push(d);
+        }
+        static async create(callerData) {
           handedToCore.push(callerData);
           const payload = callerData.items ? callerData : { ...callerData, system: { isNew: true, ...callerData.system } };
           sentOn.push(payload);
@@ -1489,7 +1494,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
             update: async (u) => { groupWrites.push(u); },
             setFlag: async (s, k, v) => { groupFlags.push([s, k, v]); },
           };
-        },
+        }
       };
       game.actors.find = () => null;
       location.system.market = { compositeVariant: "longbow" };
@@ -1502,10 +1507,10 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
       assert.strictEqual(sentOn[0].system.isNew, true, "the override flags the new company");
       assert.deepStrictEqual(groupWrites, [], "no follow-up write restores the unit block");
       assert.deepStrictEqual(groupFlags.map(([s, k]) => [s, k]), [["acks-extras", "groupPay"]], "the wage clock starts");
-      assert.strictEqual(baseCalls.length, 1, "the troop prototype is the one base create");
-      assert.strictEqual(baseCalls[0].type, "character", "and it is a character");
+      assert.strictEqual(baseCalls.length, 0, "the troop prototype is never saved");
+      assert.deepStrictEqual(inMemory.map((d) => d.type), ["character"], "and it is one character made in memory");
       assert.ok(handedToCore.every((d) => d.type !== "character"), "a prototype never goes through the system's override");
-      delete globalThis.Actor.implementation;
+      globalThis.Actor.implementation = baseImplementation;
       globalThis.Actor.create = baseCreate;
     } finally {
       ns.lib.groups = savedGroups;

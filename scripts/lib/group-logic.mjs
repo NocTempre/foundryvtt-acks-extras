@@ -102,6 +102,14 @@ export function worldGroups() {
 }
 
 /**
+ * The uuids of the actors a group's stack is drawn from: the hidden stat block of a
+ * hired troop and any document a stack was dropped from. A list of people to choose
+ * among leaves them out.
+ * @returns {Set<string>}
+ */
+export const stackBaseUuids = () => new Set(worldGroups().flatMap((g) => (g.system?.stacks ?? []).map((s) => s.template?.uuid)).filter(Boolean));
+
+/**
  * The nodes the one walker reads, `{uuid, parentUuid}` over each group's
  * `unit.parentGroupUuid`: place-logic's `ancestorUuids`, `descendantUuids` and
  * `wouldCycle` are the walker, and a group's nesting uses it as a place's and a

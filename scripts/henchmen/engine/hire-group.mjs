@@ -9,8 +9,8 @@
  * through the full `hire()` pipeline, or a character already hired (the employer
  * in person, or one of the employer's hirelings); every kind is read by
  * `troopCapability` and written by `officerUnitFields`, so the press runs one
- * code path whoever stands in the slot. A stack's prototype is one hidden
- * stat-block actor the group snapshots on `addStack`. Each head the press
+ * code path whoever stands in the slot. A stack's prototype is a stat block
+ * made in memory that the group snapshots on `addStack`. Each head the press
  * reaches answers the Reaction to Hiring Offer first (`rollGroupHire`); the
  * writes here hire the heads that said yes. Army-scale command is not this file's.
  */
@@ -23,6 +23,7 @@ import { startingLoyalty, hireStart } from "../rules/loyalty.mjs";
 import { HIRING_OUTCOMES, isHired } from "../rules/bulk-offer.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { locOr } from "../../lib/util.mjs";
+import { SLOT_VOCAB } from "../../lib/proficiency-strip.mjs";
 import { registerHandler } from "../../lib/sockets.mjs";
 import { writerElsewhere, relayToWriter } from "../../markets/engine/market-writes.mjs";
 import { commandRungs, monthlyWage, signingBonusBonuses, signingBonusCost, wageTroopType } from "../rules/wages.mjs";
@@ -79,13 +80,21 @@ function getCandidate(location, id) {
   return (location.system.candidates ?? []).find((c) => c.id === id) ?? null;
 }
 
-/** A bare stat-block prototype actor for a troop type (`row`, its loadout A row, gives the level and class from its save cell), snapshotted by the group on addStack. Created through the base `Actor.create`, never `Actor.implementation.create`: the system's create override flags a new character `isNew` and seeds it the equipment pack's coin rows, and a stack's snapshot copies both into every body it stands for. */
-async function createTroopPrototype(candidate, employer, row) {
+/**
+ * The flags of a trained troop's body: the fighting styles, so the gear its row prints an armour class
+ * and attacks with counts in full (RR 439-440). None for a conscript or a body no row is read for, who is untrained.
+ * @param {object|null} row
+ * @returns {object}
+ */
+export const troopBodyFlags = (row) => (row && row.type !== CONSCRIPT_TYPE ? { [MODULE_ID]: { styles: SLOT_VOCAB.styles.map((s) => s.token) } } : {});
+
+/** The stat block of a troop type (`row`, its loadout A row, gives the level and class from its save cell), made in memory and never saved: the group snapshots it on addStack and mints the base its bodies need, so no actor is left over. It never passes through the system's create override, which flags a new character `isNew` and seeds it the equipment pack's coin rows that every body would carry. */
+function troopPrototype(candidate, row) {
   const data = {
     name: troopName(candidate.troopType) || candidate.occupation || candidate.name || game.i18n.localize("ACKS-HENCHMEN.candidate.unnamed"),
     type: "character",
-    ownership: employerOwnership(employer),
     prototypeToken: { actorLink: false },
+    flags: troopBodyFlags(row),
     system: {
       details: { level: row?.level ?? candidate.level ?? 0, class: troopClassName(row) ?? hiredClassName(candidate) },
       hp: { hd: troopHd(candidate) },
@@ -93,7 +102,7 @@ async function createTroopPrototype(candidate, employer, row) {
   };
   const scores = scoresFromAttributes(candidate.attributes);
   if (scores) data.system.scores = scores;
-  return Actor.create(data);
+  return new Actor.implementation(data);
 }
 
 /**
@@ -528,7 +537,7 @@ async function writeGroupHire(location, employer, picks, settled, requesterId) {
 
   if (!stands) return { group: null, stacks: [], officer: null, heads };
 
-  // Troops → counted merc stacks (one hidden prototype each).
+  // Troops → counted merc stacks.
   const tier = signingTierOf(picks.signingBonus);
   let signingTotal = 0;
   const stacks = [];
@@ -541,8 +550,7 @@ async function writeGroupHire(location, employer, picks, settled, requesterId) {
     let taken = 0;
     for (const [count, withElan] of [[accepted, false], [elan, true]]) {
       if (!count) continue;
-      const proto = await createTroopPrototype(candidate, employer, row);
-      if (!proto) continue;
+      const proto = troopPrototype(candidate, row);
       taken += count;
       const key = await groups.addStack(group, proto, { count, fixedHp });
       if (!key) continue;
@@ -558,6 +566,7 @@ async function writeGroupHire(location, employer, picks, settled, requesterId) {
           s.template.label = troopName(candidate.troopType);
           s.service = { ...s.service, ...service };
         }
+        s.template.uuid = null;
         s.mounted = mounted;
         s.baseMorale = baseMorale;
       });
@@ -652,13 +661,14 @@ function plainPicks({ target, troops, officer, signingBonus = null, resolutionId
   };
 }
 
-// The relayed group hire, on the GM's client. The unit is written into the place and
-// owned by the employer's owners, so the sender must own both, the card the troops
-// join and the officer actor taken (`settleHire` checks the last two once they resolve).
+// The relayed group hire, on the GM's client. A relayed press is a rolled one
+// (`roll-required`), so like a relayed offer to one hireling it asks that the sender own
+// the employer, whose coin is spent and whose owners own the unit, and not the place; the
+// card the troops join and the officer actor taken are checked once they resolve (`settleHire`).
 registerHandler("placeHireGroup", async ({ locationUuid, employerUuid, requestUserId, ...raw }) => {
   const [location, employer] = await Promise.all([actorAt(locationUuid), actorAt(employerUuid)]);
   if (!location || !employer) return { error: "no-candidate" };
-  if (!senderOwns(requestUserId, location, employer)) return { error: "not-yours" };
+  if (!senderOwns(requestUserId, employer)) return { error: "not-yours" };
   const result = await hireAsGroupHere(location, employer, plainPicks(raw), requestUserId ?? null);
   if (result.error) return { error: result.error };
   return { groupUuid: result.group?.uuid ?? "", stacks: result.stacks, officerUuid: result.officer?.uuid ?? "", officerError: result.officerError ?? undefined, overCommand: result.overCommand, heads: result.heads };
