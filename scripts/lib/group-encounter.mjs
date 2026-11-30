@@ -282,8 +282,8 @@ export async function makeEncounter(source) {
 
 /**
  * An empty group of the encounter's kind: filed in the encounters folder, owned
- * by nobody, its token masked from the start. `makeEncounter` and a place's
- * occupants (a stack per creature row) both stand on it.
+ * by nobody, its token masked from the start. `makeEncounter` fills it with
+ * one creature's stack.
  *
  * @param {object} options
  * @param {string} options.name the group's name
