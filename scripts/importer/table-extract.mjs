@@ -539,7 +539,7 @@ export function extractGridRows(items, extraction) {
         let last = i;
         const tails = [];
         for (let j = i + 1; need > 0 && j < end; j++) {
-          const tail = joinRuns(capitalInitials(rows[j].items.filter((it) => it.x < recipe.labelMaxX), recipe.smallCaps), recipe.labelGap ?? null);
+          const tail = joinRuns(capitalInitials(rows[j].items.filter((it) => it.x < extraction.labelMaxX), extraction.smallCaps), extraction.labelGap ?? null);
           if (!tail) continue;
           whole = /-$/.test(whole) ? `${whole}${tail}` : `${whole} ${tail}`;
           last = j;
@@ -1403,9 +1403,9 @@ export function takeProse(window, take, spec = {}, extraction = null) {
       return list.length ? list : undefined;
     }
     case "commaList": {
-      // The clauses of one printed list, cut at the recipe's `until`, split on the
+      // The clauses of one printed list, cut at the extraction's `until`, split on the
       // commas alone (a clause keeps its own "and") with the closing "and" of the
-      // list dropped. The recipe states the `count` of clauses the page prints; a
+      // list dropped. The extraction states the `count` of clauses the page prints; a
       // window that holds any other number reads nothing.
       const cut = spec.until ? new RegExp(spec.until).exec(window) : null;
       if (spec.until && !cut) return undefined;

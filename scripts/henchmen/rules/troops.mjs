@@ -6,8 +6,8 @@
  * conscripts' qualifying shares and the time and cost of training them. Pure
  * module, no figure of its own: a table that was not imported, a row it lacks
  * or a cell it left blank reads as null, never as zero and never as a stand-in,
- * and nothing here throws. The recipes are
- * `importer/books/rr/table-recipes-henchmen.mjs`.
+ * and nothing here throws. The extractions are
+ * `importer/books/rr/table-extractions-henchmen.mjs`.
  *
  * A troop type is the mercenary wage grid's key (`lightInfantry`, `bowman`,
  * `mediumCavalry`, ...), or `conscript` for the untrained line.

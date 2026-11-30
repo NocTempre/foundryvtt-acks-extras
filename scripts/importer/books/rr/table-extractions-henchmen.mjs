@@ -5,7 +5,7 @@
  * the veteran, elite and marine figures (RR p. 430, 434 and 316), the common
  * gear (RR p. 169), the Manual of Arms ranks and inspection (RR p. 114) and the
  * conscripts' qualifying numbers and training (RR p. 431).
- * Anchors, columns and row labels only: a extraction holds the grid's heading, its
+ * Anchors, columns and row labels only: an extraction holds the grid's heading, its
  * column positions and the labels a row opens with, never a figure, and
  * `scripts/henchmen/rules/wages.mjs` and `troops.mjs` read the stored rows. A
  * file here never imports another book's folder or `table-extractions.mjs`.

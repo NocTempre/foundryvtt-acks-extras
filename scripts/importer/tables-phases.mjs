@@ -44,8 +44,8 @@ import { applyWeaponListsImport, WEAPON_PROSE_DOC_ID } from "./weapon-binding.mj
 import { applyAbilityVocabImport, ABILITY_VOCAB_DOC_ID } from "./ability-vocab-binding.mjs";
 import { applyFollowersImport, FOLLOWERS_DOC_ID } from "./followers-binding.mjs";
 import { applyHarvestImport, HARVEST_DOC_ID } from "./harvest-binding.mjs";
-import { syncHeldRaceTongues, keysByBook } from "./cookbook.mjs";
-import { mintHumanKits } from "./cookbook/human-kit-bundles.mjs";
+import { syncHeldRaceTongues, keysByBook } from "./importing.mjs";
+import { mintHumanKits } from "./importing/human-kit-bundles.mjs";
 import { getDoc } from "../lib/tables.mjs";
 
 /** The id of the document the Human Troops rows and the common gear are read into. */

@@ -223,7 +223,7 @@ function kitOf(row, common) {
 }
 
 /**
- * The kit specs of every stored Human Troops row (`cookbook/kit-bundles.mjs`
+ * The kit specs of every stored Human Troops row (`importing/kit-bundles.mjs`
  * mints them as bundles, `kit-presets.mjs` `kitBundleData` shapes them), with
  * the rows that left a clause unmapped and the crewed rows left out. Nothing is
  * returned for a table that is not imported.
