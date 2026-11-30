@@ -3592,6 +3592,9 @@
       "tracking": "Track",
       "trackingHint": "Members with the Tracking proficiency roll; the Judge adjusts the throw for the conditions (RR p.120). The turn advances automatically.",
       "trackingNote": "Tracking (RR p.120). The turn is marked off automatically; apply the Judge's modifiers by hand.",
+      "mapping": "Map check",
+      "mappingHint": "Judge only. Rolls the Mapping proficiency for each mapper who can work, and whispers the result to the Judges (RR p.114).",
+      "mappingNote": "Mapping (RR p.114). Whispered to the Judges; what the result means is the Judge's to apply.",
       "noHastyHurried": "The party is hurrying at combat speed — hasty searching is not possible. Slow to a careful pace first.",
       "partThrowBonus": "Throw bonus",
       "trapbreakHasty": "Hasty Trapbreaking",
@@ -4390,7 +4393,8 @@
         "search": "Search",
         "bash": "Bash Door",
         "trapbreak": "Trapbreaking",
-        "track": "Track"
+        "track": "Track",
+        "mapping": "Map check"
       },
       "noItems": "No ability items.",
       "table": "Skill progressions (imported from your books)",

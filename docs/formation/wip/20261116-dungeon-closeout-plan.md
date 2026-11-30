@@ -45,12 +45,6 @@ Judge-editable override and its blank-with-citation degradation
    `traverseLoadPerRope` (RR p. 269).
 9. `belayTarget`, `belayDangerMargin` (Belaying, RR p. 270).
 
-## 2. Mapping's secret throw
-
-| # | Row | Kind and tree | Size | Blocked on | Walk |
-|---|---|---|---|---|---|
-| 7 | ROADMAP §1: Mapping's secret throw. `def.prof.mapping` carries no `rolls` spec, so a `kw:mapping` check would resolve no target; the importer half comes first (RR ch. 3, Mapping), then a Judge-only `PARTY_CHECKS` entry for mappers who can work (`mappersOf`). | new surface, topic | M | nothing | "The mapper", "The audit roll", a new step |
-
 ## 3. The crossing the rope slices build on
 
 The crossing is a section, "The crossing", on the party sheet's Dungeon tab:

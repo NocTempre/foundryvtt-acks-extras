@@ -2251,6 +2251,23 @@
       "general": true,
       "repeatable": true
     },
+    "rolls": [
+      {
+        "key": "mapping",
+        "label": {
+          "pattern": "(notice an irregularity)"
+        },
+        "target": {
+          "pattern": "proficiency\\s*throw\\s*of\\s*(\\d+)\\+"
+        },
+        "durationFrom": {
+          "pattern": "spending\\s*(\\w+)\\s*(\\w+)[^.]*?proficiency\\s*throw",
+          "amount": 1,
+          "unit": 2
+        },
+        "note": "What a success or a failure yields is the Judge's to apply; the module rolls the throw only."
+      }
+    ],
     "icon": "systems/acks/assets/icons/mapping.webp",
     "iconNiche": "modules/game-icons-net/blacktransparent/treasure-map.svg"
   },

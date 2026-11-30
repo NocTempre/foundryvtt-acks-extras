@@ -992,7 +992,7 @@ export const SHARED_ACTIONS = {
     const formation = this.formation;
     if (!formation || !seatOwnsMember(formation)) return;
     const buttons = Object.entries(PARTY_CHECKS)
-      .filter(([, cfg]) => !cfg.solo)
+      .filter(([, cfg]) => !cfg.solo && (game.user.isGM || !cfg.judgeOnly))
       .map(([key, cfg]) => ({ action: key, label: game.i18n.localize(cfg.label), icon: `fa-solid ${cfg.icon}` }));
     const picked = await foundry.applications.api.DialogV2.wait({
       classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
@@ -1003,6 +1003,7 @@ export const SHARED_ACTIONS = {
     }).catch(() => null);
     if (typeof picked !== "string" || !Object.hasOwn(PARTY_CHECKS, picked) || PARTY_CHECKS[picked].solo) return;
     if (!game.user.isGM) {
+      if (PARTY_CHECKS[picked].judgeOnly) return;
       await requestPartyAction(formation.id, "check", { key: picked });
       return;
     }

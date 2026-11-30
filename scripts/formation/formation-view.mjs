@@ -533,8 +533,9 @@ export function buildFormationView(formation) {
 
   // `solo` checks are one character's action, not the party's — a Trapbreaking
   // button that made everyone roll would be six wrong answers and one right.
+  // A `judgeOnly` check is not drawn on a player seat.
   view.checks = Object.entries(PARTY_CHECKS)
-    .filter(([, cfg]) => !cfg.solo)
+    .filter(([, cfg]) => !cfg.solo && (game.user.isGM || !cfg.judgeOnly))
     .map(([key, cfg]) => ({
       key,
       label: game.i18n.localize(cfg.label),

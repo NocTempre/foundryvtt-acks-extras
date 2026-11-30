@@ -352,6 +352,8 @@ async function executeRequest(formation, user, type, payload) {
       if (!(payload.key in PARTY_CHECKS)) return;
       // A solo check is not a party roll and has no party-roll route to take.
       if (PARTY_CHECKS[payload.key].solo) return;
+      // A judgeOnly check is the Judge's to call; a seat's declaration of it is dropped.
+      if (PARTY_CHECKS[payload.key].judgeOnly && !user.isGM) return;
       const label = game.i18n.localize(`ACKS-FORMATION.rolls.${payload.key}`);
       await announceDeclaration(formation, user, loc("request.check", { check: label }));
       await rollPartyCheck(formation, payload.key);

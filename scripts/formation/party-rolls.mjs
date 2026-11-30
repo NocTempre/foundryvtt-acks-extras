@@ -6,6 +6,7 @@ import { MODULE_ID } from "./constants.mjs";
 import { itemHasCapability, overrideFor } from "./ability-bridge.mjs";
 import { getMemberActor, hasAbility, isDown, isHurried, updateFormation } from "./formation-model.mjs";
 import { bashStrPart } from "./doors.mjs";
+import { mappersOf } from "./mapping.mjs";
 import { isAutoFail, isAutoSucceed } from "../lib/throws.mjs";
 import { advanceRounds, advanceTurns } from "./turn-engine.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
@@ -34,6 +35,9 @@ export { hasAbility };
  * roll and the skill audit read: the capability token, the flag key a binding
  * names, the name pattern, the Adventuring fallback (`advKey`, null where none
  * is permitted) and the time it costs (`consumesRound` or `consumesTurn`).
+ * `judgeOnly` keeps a check off every player seat's controls and refuses a
+ * seat's declaration of it; `mappersOnly` rolls it for the mappers who can work
+ * (`mappersOf`) and no one else.
  */
 export const PARTY_CHECKS = Object.freeze({
   listen: {
@@ -125,6 +129,19 @@ export const PARTY_CHECKS = Object.freeze({
     pattern: /tracking/i,
     note: "ACKS-FORMATION.rolls.trackingNote",
     consumesTurn: true,
+  },
+  /* The mapper's secret throw: the Judge rolls it, and the card is whispered to the Judges. */
+  mapping: {
+    flagKey: "mapping",
+    capability: "kw:mapping",
+    judgeOnly: true,
+    mappersOnly: true,
+    label: "ACKS-FORMATION.rolls.mapping",
+    hint: "ACKS-FORMATION.rolls.mappingHint",
+    icon: "fa-map",
+    advKey: null, // proficients only (Mapping, RR p.114)
+    pattern: /mapping/i,
+    note: "ACKS-FORMATION.rolls.mappingNote",
   },
 });
 
@@ -470,12 +487,16 @@ export async function rollPartyCheck(formation, checkKey, { only = null, spend =
     await updateFormation(formation);
   }
 
+  // A mappers-only check is the working mappers' alone, whoever else the caller names.
+  const workers = cfg.mappersOnly ? mappersOf(formation).filter((m) => m.working).map((m) => m.actorId) : null;
+
   const rows = [];
   const rolls = [];
   const incapable = [];
   const unthrown = [];
   for (const member of formation.members) {
     if (only && !only.includes(member?.actorId)) continue;
+    if (workers && !workers.includes(member?.actorId)) continue;
     const actor = getMemberActor(member);
     if (!actor || isDown(actor, member)) continue;
     const rolled = await rollCheckFor(actor, cfg);
