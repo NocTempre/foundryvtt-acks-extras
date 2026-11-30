@@ -546,6 +546,21 @@
       </p>
       {{/if}}
       {{/if}}
+      {{#if seat.ownsMember}}
+      {{#each travel.camp.forage}}
+      {{#if thrower}}
+      {{! Read by the Work the country press (data-pick, no name): this throw only, stored nowhere. }}
+      <p class="acks-extras-formation-camp-throw">
+        <label data-tooltip-text="{{thrower.tip}}">
+          {{thrower.label}}
+          <select data-pick="forageThrower">
+            {{#each thrower.options}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}
+          </select>
+        </label>
+      </p>
+      {{/if}}
+      {{/each}}
+      {{/if}}
     </div>
     {{> "modules/acks-extras/templates/formation/formation-camp-night.hbs"}}
   </section>

@@ -130,6 +130,7 @@ import {
 import { MOVEMENT_MODES, composeMovement } from "../lib/movement-modes.mjs";
 import { flightMultiplier, FLIGHT_LOADS } from "./flight.mjs";
 import { FORAGE_KINDS, forageSpecsOf, huntSpec, standingWaterOf } from "./foraging.mjs";
+import { forageThrowers } from "./forage-run.mjs";
 import { headOf } from "./camp-head.mjs";
 import { campHeadsView } from "./camp-heads-view.mjs";
 import { searchSpec, searchesAvailable } from "./searching.mjs";
@@ -1589,6 +1590,39 @@ const rungOptions = (rungs, current) => Object.entries(rungs).map(([value, { lab
 }));
 
 /**
+ * The select that picks who throws the party's water: each member who may, the
+ * party's best marked in its text and selected, and for the Judge each member's
+ * own target and modifier beside the name. Where no member who may throw holds
+ * the party's figure (`forageSpecsOf`, `best` -1) the first option is "the
+ * party's best", and it is the one selected. Null with fewer than two members to choose between. The
+ * pick is read from the control when the press is made and stored nowhere.
+ * @param {object} formation
+ * @param {object} t  `travelOf(formation)`
+ * @param {object} common  `forageSpecsOf`'s shared inputs for the water kind
+ * @returns {{label: string, tip: string, options: {value: string, label: string, selected: boolean}[]}|null}
+ */
+function throwerPick(formation, t, common) {
+  const throwers = forageThrowers(formation, t);
+  const { own, best } = forageSpecsOf(common, throwers);
+  const eligible = throwers.map((f, n) => ({ f, n })).filter(({ f }) => f.eligible);
+  if (eligible.length < 2) return null;
+  const say = (key, data) => game.i18n.format(key, data);
+  const judge = !!game.user?.isGM;
+  const options = eligible.map(({ f, n }) => {
+    const name = n === best ? say("ACKS-FORMATION.forageRun.best", { name: f.actor.name }) : f.actor.name;
+    const figure = judge && own[n].ok ? ` · ${say("ACKS-FORMATION.camp.throw", { target: own[n].target, modifier: own[n].bonus })}` : "";
+    return { value: f.actor.id, label: name + figure, selected: n === best };
+  });
+  if (best < 0) options.unshift({ value: "", label: say("ACKS-FORMATION.forageRun.pooledOption"), selected: true });
+  const cite = citeOf("foraging", "targets");
+  return {
+    label: game.i18n.localize("ACKS-FORMATION.forageRun.thrower"),
+    tip: [game.i18n.localize("ACKS-FORMATION.forageRun.throwerTip"), cite].filter(Boolean).join(" · "),
+    options,
+  };
+}
+
+/**
  * The camp: what the party is living on, and who is going without — one
  * section, since a Judge asks how long the packs last, who is going short,
  * and whether tonight's foraging is worth the hours together. `milesPerDay` is
@@ -1598,6 +1632,8 @@ const rungOptions = (rungs, current) => Object.entries(rungs).map(([value, { lab
  * built only from it.
  *
  * `foodTip` and `waterTip` are the parts of the two figures (`provisionTip`).
+ * `forage` is a row per kind the day board set aside; the water row carries
+ * `thrower` (`throwerPick`) where the order has members to choose between.
  * `mouths` is the total both divide by (`mouthsOf`), `mouthsView` its rows.
  * `vessels` is a row per water vessel a member carries, as `provisionOf` reads
  * it, found water left out since it is no container; `canRefill` says this seat owns at least one member, whose vessels the
@@ -1658,7 +1694,8 @@ function buildCampView(formation, t, milesPerDay = 0, stock = null) {
   // party that chose no ancillary work rather than as a broken lookup.
   const slots = Array.isArray(t.day?.activities) ? t.day.activities : [];
   // Each forager's throw is priced on its own Survival and its head's
-  // willingness to steal (`forageSpecsOf`). The line shows the lowest modifier
+  // willingness to steal (`forageSpecsOf`); the water line also offers who
+  // throws the party's water (`throwerPick`). The line shows the lowest modifier
   // the order's throws carry and, where they differ, the highest (`bonusTop`);
   // the party's one throw (`perParty`) shows its own.
   const traits = mouths.rows.filter((r) => r.actor).map(({ member, actor }) => ({
@@ -1669,11 +1706,12 @@ function buildCampView(formation, t, milesPerDay = 0, stock = null) {
   const fx = weatherEffects(conditionsOf(t.weather), { terrain: t.ground });
   const forage = slots.includes("forage")
     ? kinds.map((kind) => {
-        const { own, party } = forageSpecsOf({
+        const common = {
           kind, terrain: t.ground, territory: t.territory,
           standingWater: standingWaterOf(t),
           weather: foragePenalty(fx, kind),
-        }, traits);
+        };
+        const { own, party } = forageSpecsOf(common, traits);
         const priced = party.ok && !party.automatic;
         const bonuses = party.perParty || !own.length ? [party.bonus] : own.map((s) => s.bonus);
         const spec = priced ? { ...party, bonus: Math.min(...bonuses), bonusTop: Math.max(...bonuses) } : party;
@@ -1683,6 +1721,7 @@ function buildCampView(formation, t, milesPerDay = 0, stock = null) {
           ...spec,
           varies: priced && spec.bonus !== spec.bonusTop,
           unpriced: !spec.ok,
+          ...(kind === "water" && priced ? { thrower: throwerPick(formation, t, common) } : {}),
         };
       })
     : [];

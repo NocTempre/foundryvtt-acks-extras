@@ -208,9 +208,11 @@ export function sightingLines(entry) {
       return (d.lines ?? []).map((l) => {
         const kind = game.i18n.localize(l.label);
         if (l.k === "automatic") return loc("forageRun.automatic", { kind });
-        if (l.k === "nothing") return loc("forageRun.nothing", { kind, throws: l.throws });
-        if (l.k === "foundStone") return loc("forageRun.foundStone", { kind, amount: l.amount, throws: l.throws });
-        return loc("forageRun.found", { kind, days: l.amount, throws: l.throws });
+        // A party-wide throw carries `by`: the thrower's name, "" for the party's pooled best.
+        const by = typeof l.by === "string" ? ` ${loc("forageRun.thrownBy", { name: l.by || loc("forageRun.pooled") })}` : "";
+        if (l.k === "nothing") return loc("forageRun.nothing", { kind, throws: l.throws }) + by;
+        if (l.k === "foundStone") return loc("forageRun.foundStone", { kind, amount: l.amount, throws: l.throws }) + by;
+        return loc("forageRun.found", { kind, days: l.amount, throws: l.throws }) + by;
       });
     case "rest":
       return (d.rows ?? []).map((r) => line(r.restful ? "restRestful" : "restRestless", { name: r.name }));

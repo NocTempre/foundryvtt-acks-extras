@@ -87,16 +87,28 @@ export function forageSpec({
  * to steal. The party's one throw (`party`, read where `perParty` is set) has
  * no single thrower, so it takes the order's best: Survival if any forager
  * holds it, willing if any head is.
+ *
+ * Where the party throws once, its Survival bonus is the party's whoever makes
+ * the throw (RR ch. 6, Hunting and Foraging: any adventurer holding the
+ * proficiency is enough), so each `own` carries it and differs only by that
+ * forager's willingness. `best` names who the party's figure is, for a surface
+ * that lets one member throw it: an eligible forager whose own throw is the
+ * party's in target and modifier, a Survival holder before any other, or -1
+ * with none.
  * @param {object} common  `forageSpec`'s inputs other than the two per-forager ones
- * @param {{survival?: boolean, willingToSteal?: boolean}[]} foragers
- * @returns {{own: object[], party: object}} `own` is in `foragers`' order
+ * @param {{survival?: boolean, willingToSteal?: boolean, eligible?: boolean}[]} foragers
+ *   `eligible: false` bars a forager from being `best` (a left member, a vehicle)
+ * @returns {{own: object[], party: object, best: number}} `own` is in `foragers`' order
  */
 export function forageSpecsOf(common, foragers = []) {
   const price = (survival, willingToSteal) => forageSpec({ ...common, survival, willingToSteal });
-  return {
-    own: foragers.map((f) => price(!!f.survival, !!f.willingToSteal)),
-    party: price(foragers.some((f) => f.survival), foragers.some((f) => f.willingToSteal)),
-  };
+  const survival = foragers.some((f) => f.survival);
+  const party = price(survival, foragers.some((f) => f.willingToSteal));
+  const own = foragers.map((f) => price(party.perParty ? survival : !!f.survival, !!f.willingToSteal));
+  const holds = (s, n) => foragers[n].eligible !== false && s.target === party.target && s.bonus === party.bonus;
+  if (!party.ok || party.automatic) return { own, party, best: -1 };
+  const skilled = own.findIndex((s, n) => foragers[n].survival && holds(s, n));
+  return { own, party, best: skilled >= 0 ? skilled : own.findIndex(holds) };
 }
 
 /**

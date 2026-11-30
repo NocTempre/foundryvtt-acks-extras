@@ -5,7 +5,8 @@
  * rolls them and deposits what is found into the forager's own pack.
  */
 import { MODULE_ID, RATION_PATTERN } from "./constants.mjs";
-import { makeLoc } from "./../lib/util.mjs";
+import { escape as esc, makeLoc } from "./../lib/util.mjs";
+import { VEHICLE_TYPE } from "../vehicles/constants.mjs";
 import { quantityOf } from "../lib/storage-logic.mjs";
 import { inGoodsTurn } from "../lib/goods-turn.mjs";
 import { figureOf, tidy } from "./provisions.mjs";
@@ -76,22 +77,49 @@ async function depositNow(actor, kind, days) {
 }
 
 /**
+ * The members who throw a day's foraging, each with what prices their own
+ * throw: that actor's Survival and that head's willingness to steal
+ * (`camp-head.mjs`). A member who has left and a vehicle throw as they always
+ * did but are never named the party's best (`eligible`). The party sheet's
+ * thrower pick reads the same list, so what it marks best is what the run
+ * throws.
+ * @param {object} formation
+ * @param {object} t  `travelOf(formation)`
+ * @returns {{member: object, actor: object, survival: boolean, willingToSteal: boolean, eligible: boolean}[]}
+ */
+export function forageThrowers(formation, t = travelOf(formation)) {
+  return realMembers(formation)
+    .map((member) => ({ member, actor: getMemberActor(member) }))
+    .filter((f) => f.actor)
+    .map(({ member, actor }) => ({
+      member,
+      actor,
+      survival: hasAbility(actor, /survival/i),
+      willingToSteal: headOf(t.camp.heads[member.actorId]).steal,
+      eligible: !member.left && actor.type !== VEHICLE_TYPE,
+    }));
+}
+
+/**
  * Work the country for one day. Water is thrown for the party once; food
  * and firewood are each forager's own attempt, priced on that forager's own
  * Survival and willingness to steal; hunting is its own throw again.
+ *
+ * `thrower` is an actor id: the member who throws the party's water, each of
+ * its throws priced on that member's own willingness to steal and the party's
+ * Survival (`forageSpecsOf`). An id that is no forager, or none, leaves the
+ * throw the party's best, which the card names as the member who holds that
+ * figure, or as the party's best where no one named does. Food, firewood and
+ * hunting ignore it.
+ * @param {object} formation
+ * @param {{kinds?: string[], hunting?: boolean, thrower?: string|null}} [o]
  */
-export async function runForageDay(formation, { kinds = ["food"], hunting = false } = {}) {
+export async function runForageDay(formation, { kinds = ["food"], hunting = false, thrower = null } = {}) {
   if (!game.user?.isGM) return null;
   const t = travelOf(formation);
-  const foragers = realMembers(formation).map((member) => ({ member, actor: getMemberActor(member) })).filter((f) => f.actor);
-  const actors = foragers.map((f) => f.actor);
+  const traits = forageThrowers(formation, t);
+  const actors = traits.map((f) => f.actor);
   if (!actors.length) return null;
-  // Each throw is priced on its own thrower: that actor's Survival and that
-  // head's willingness to steal (`camp-head.mjs`).
-  const traits = foragers.map(({ member, actor }) => ({
-    survival: hasAbility(actor, /survival/i),
-    willingToSteal: headOf(t.camp.heads[member.actorId]).steal,
-  }));
   const fx = weatherEffects(conditionsOf(t.weather), { terrain: t.ground });
   const standingWater = standingWaterOf(t);
 
@@ -99,9 +127,12 @@ export async function runForageDay(formation, { kinds = ["food"], hunting = fals
 
   for (const kind of kinds) {
     if (!FORAGE_KINDS[kind]) continue;
-    const { own, party: spec } = forageSpecsOf({
+    const { own, party, best } = forageSpecsOf({
       kind, terrain: t.ground, territory: t.territory, standingWater, weather: foragePenalty(fx, kind),
     }, traits);
+    // A picked member throws the party's water on their own figures.
+    const picked = kind === "water" && thrower ? traits.findIndex((f) => f.actor.id === thrower) : -1;
+    const spec = picked >= 0 && party.ok && !party.automatic ? own[picked] : party;
     if (!spec.ok) { results.push({ kind, unpriced: spec.missing ?? true }); continue; }
 
     const yielded = forageYield(kind);
@@ -125,7 +156,8 @@ export async function runForageDay(formation, { kinds = ["food"], hunting = fals
         if (r.beat && yielded) found += perThrow;
       }
       if (found > 0) await deposit(actors[0], kind, found);
-      results.push({ kind, throws, found, unit, perParty: true });
+      const by = traits[picked >= 0 ? picked : best]?.actor.name ?? "";
+      results.push({ kind, throws, found, unit, perParty: true, by });
     } else {
       let found = 0;
       for (const [n, actor] of actors.entries()) {
@@ -168,8 +200,10 @@ function forageLines(results) {
   return results.filter((r) => !r.unpriced).map((r) => {
     const label = FORAGE_KINDS[r.kind]?.label ?? "ACKS-FORMATION.travel.activity.hunt";
     if (r.automatic) return { k: "automatic", label };
-    if (!(r.found > 0)) return { k: "nothing", label, throws: r.throws };
-    return { k: r.unit === "days" ? "found" : "foundStone", label, amount: Math.round(r.found * 10) / 10, throws: r.throws };
+    // A party-wide throw (water) names who threw it; "" is the party's best with no one named.
+    const by = r.perParty ? { by: r.by ?? "" } : {};
+    if (!(r.found > 0)) return { k: "nothing", label, throws: r.throws, ...by };
+    return { k: r.unit === "days" ? "found" : "foundStone", label, amount: Math.round(r.found * 10) / 10, throws: r.throws, ...by };
   });
 }
 
@@ -178,10 +212,12 @@ async function postForage(formation, results) {
   const lines = forageLines(results);
   if (!lines.length) return;
   const data = { lines };
+  // The feed prints lines as text; the card is markup, so a thrower's name is escaped for it alone.
+  const cardData = { lines: lines.map((l) => (l.by ? { ...l, by: esc(l.by) } : l)) };
   const message = await ChatMessage.create({
     speaker: { alias: loc("forageRun.speaker") },
     content: `<div class="acks-extras-forage-card"><h3>${loc("forageRun.title")}</h3>`
-      + `<ul>${sightingLines({ summary: "forage", data }).map((l) => `<li>${l}</li>`).join("")}</ul></div>`,
+      + `<ul>${sightingLines({ summary: "forage", data: cardData }).map((l) => `<li>${l}</li>`).join("")}</ul></div>`,
   });
   await addSighting(formation, { kind: "forage", summary: "forage", data, messageId: message?.id ?? null });
 }

@@ -324,11 +324,15 @@ export const SHARED_ACTIONS = {
    * Work the country: roll whatever hours the day board set aside for it, and
    * put what is found into the foragers' own packs. A seat that owns a member
    * presses it too: the Judge's client works the country (`workTheCountry`).
+   * The member picked to throw the party's water is read from the Camp's select
+   * as it stands now and goes with this press alone; a blank pick, or none
+   * drawn, leaves the throw the party's best.
    */
   async forageDay() {
     const formation = this.formation;
     if (!formation || !seatOwnsMember(formation)) return;
-    await requestPartyPress(formation, "forageDay");
+    const thrower = this.element?.querySelector?.("[data-pick=forageThrower]")?.value || null;
+    await requestPartyPress(formation, "forageDay", { thrower });
     this.render();
   },
 

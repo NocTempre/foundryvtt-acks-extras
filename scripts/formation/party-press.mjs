@@ -75,10 +75,11 @@ function parseCampHead(args) {
  * and hunting, put what is found into the foragers' own packs and mark those
  * hours spent. Answers `{ ok: false, refused: "noHours" }` with none set aside,
  * `"worked"` when each such hour is already spent, and `"quiet"` when nothing
- * was rolled (no one to work it), which says nothing.
+ * was rolled (no one to work it), which says nothing. `thrower` is the actor id
+ * of the member picked to throw the party's water (`runForageDay`).
  * @returns {Promise<{ok: boolean, refused?: string}>}
  */
-export async function workTheCountry(formation) {
+export async function workTheCountry(formation, { thrower = null } = {}) {
   // `activities` is the day board's own field name; there is no `slots`. Only
   // the hours not yet spent are worked: a slot already done has had its throws.
   const day = travelOf(formation).day;
@@ -89,7 +90,7 @@ export async function workTheCountry(formation) {
     const spent = day.activities.some((a, n) => (a === "forage" || a === "hunt") && day.done[n]);
     return { ok: false, refused: spent ? "worked" : "noHours" };
   }
-  const results = await runForageDay(formation, { kinds, hunting });
+  const results = await runForageDay(formation, { kinds, hunting, thrower });
   if (!results) return { ok: false, refused: "quiet" };
   await spendActivityHours(formation.id, ["hunt", "forage"], { all: true });
   return { ok: true };
@@ -397,10 +398,10 @@ export const PARTY_PRESSES = Object.freeze({
   }),
 
   forageDay: Object.freeze({
-    parse: () => ({}),
+    parse: (args) => ({ thrower: idArg(args?.thrower) }),
     modes: Object.freeze(["journey"]),
-    async run(formation) {
-      const out = await workTheCountry(formation);
+    async run(formation, args) {
+      const out = await workTheCountry(formation, { thrower: idArg(args?.thrower) });
       return out.ok ? { ok: true, said: loc("request.forageDay") } : out;
     },
   }),

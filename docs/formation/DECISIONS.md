@@ -1203,7 +1203,7 @@ The owner, 2026-11-29: "Build the entire ready to build queue", whose row reads 
 
 **Supersedes in part** the clause of 2026-11-25 "A party-sheet press follows ownership of what it writes (T-0792)" that kept the journey's hour of searching the Judge's alone (entry under 7 days old). New evidence: the 2026-11-29 queue row above, which the 2026-11-25 ruling did not know. **Not built:** "Walk there" on a journey has no price in the record (`poiTravelTurns` refuses off a district map); the owner is asked whether the Judge enters one.
 
-## 2026-11-29 — The night is answered one head at a time — SUPERSEDED IN PART 2026-11-29 (where the rows are drawn)
+## 2026-11-29 — The night is answered one head at a time — SUPERSEDED IN PART 2026-11-29 (where the rows are drawn), IN PART 2026-11-30 (who throws the party's water)
 
 The owner, 2026-11-29, asked "unclear about night answers", answered "the night's split is the design's" (`docs/DECISIONS.md`, "Sightings are every player's, kept until cleared; a group persists through every travel mode; the night's split is the design's."), and "Build the entire ready to build queue".
 
@@ -1423,3 +1423,19 @@ The owner, 2026-11-29: "Build the entire ready to build queue. Build the deferre
 **Rejected.** A core `TOKEN_ENTER` behaviour event: it checkpoints every drag at every zone that declares it, which changes a journey's hex-step counts, and its handler fires on every client outside the move queue, where a trap halt and `TRAVEL_OPTION` are not visible.
 
 **Cost.** A delve or city zone a Judge had already set to `entry` was ignored and now throws and stops its interval. A zone drawn round a standing party throws at its first step, as on a journey. On the throw on entering, the entered zone's own target outranks a district's, and the district's (then the street's) is what the zone inherits where it states none; the ordinary turn's order is unchanged.
+
+## 2026-11-30 — A member throws the party's water, and the party's best is a member; the hook costs no time and extra crawl ropes rig once
+
+The owner, 2026-11-30, on a numbered list: "11 check RAW, 13b (show who is a)". Item 13 was "Party's water throw: a) one throw using the party's best, as now; b) a chosen member throws". Item 11 was "Grappling hook throw: a) costs no time; b) a round". Item 12a was "Extra crawl ropes: rig time once". Example for 13b: Ana holds Survival and Bram's head is willing to steal; the Camp's water pick marks and selects "Bram (best)", since Survival is the party's whoever throws (RR ch. 6, Hunting and Foraging) and only Bram is willing; picking Ana makes the next Work the country throw the party's water at Ana's figure and the card say "Thrown by Ana".
+
+**Evidence.** The 2026-11-29 entry "The night is answered one head at a time" left who makes the party's one water throw open and took the order's pooled best. The owner's ruling above answers it; this entry qualifies that bullet and nothing else of it.
+
+**Ruled.**
+- **13b.** The Camp section's water line carries a "Water thrown by" select, drawn where the seat owns a member and the day board set aside foraging, with at least two members to choose between (a left member and a vehicle are not offered). The pick is read from the control when Work the country is pressed (`forageDay`, `data-pick="forageThrower"`), travels in that press alone and is stored nowhere. A relayed press carries it as one actor id. An id no forager holds, or none, leaves the throw the party's best. Food, firewood and hunting ignore it.
+- **The party's best is shown as a member.** `forageSpecsOf` prices each member's water throw with the party's Survival bonus, which the page gives the party if any adventurer in it holds the proficiency, and that member's own willingness. It returns `best`, an eligible member whose throw has the party's figure, a Survival holder before any other; the option reads "Name (best)" and is selected. Where no member who may throw has it, the first option is "The party's best", selected. The Judge sees each member's own target and modifier in the option's text.
+- **One pick covers every throw the order's size gives** (`partyThrows`), and what is found still goes to the first forager's pack.
+- **The card names the thrower** ("Thrown by Name"), or "the party's best" with no one named; the feed carries the same line.
+- **11.** Checked against RR p. 269, the code is right and nothing changed: `throwHook` bills no time at any point, in a fight or out, and a fast hook only fixes the rope; the rig's securing and tightening bill their printed rounds only while the party's clock takes time (`clockOpen`), never in a fight, where combat's own rounds count.
+- **12.** `rigRow` multiplies a step's rounds by the rope count for a rappel alone, so a crawl's secure and tighten are billed once whatever the ropes; checked, not changed.
+
+**Cost.** Members differ only where their willingness does, so a pick mostly says who threw. The pick resets to the default whenever the sheet redraws before the press.

@@ -5094,6 +5094,12 @@
     },
     "forageRun": {
       "title": "What the country gave",
+      "thrownBy": "Thrown by {name}.",
+      "pooled": "the party's best",
+      "pooledOption": "The party's best",
+      "best": "{name} (best)",
+      "thrower": "Water thrown by",
+      "throwerTip": "Who throws the party's water, for the next Work the country only. A member's own willingness to steal counts; the party's best is the default.",
       "speaker": "The day's work",
       "found": "{kind}: {days} day(s) found, over {throws} attempt(s).",
       "foundStone": "{kind}: {amount} stone found, over {throws} attempt(s).",
