@@ -1880,7 +1880,9 @@ const AX_FOOT_Y = 750;
  * The adventure `ax6` sets its pages in two columns that start at x54 and x324
  * on even pages and x36 and x306 on odd ones, and sets a title or a
  * cross-reference's small capitals at heading height inside a sentence, so its
- * row declares the grid and `inlineHeads`.
+ * row declares the grid and `inlineHeads`. Its body lines are 12 or 14 points
+ * apart and a paragraph opens at 18, which the default of 1.6 times the
+ * flow's median line gap reads as 19 or 22, so its row sets `paraGap`.
  */
 const AX_BOOK_BANDS = Object.freeze({
   ax1: Object.freeze({
@@ -1889,7 +1891,7 @@ const AX_BOOK_BANDS = Object.freeze({
   }),
   ax4: Object.freeze({ keyFace: "body" }),
   ax6: Object.freeze({
-    inlineHeads: true,
+    inlineHeads: true, paraGap: 16,
     columns: Object.freeze({ even: Object.freeze([54, 324]), odd: Object.freeze([36, 306]) }),
   }),
   cat: Object.freeze({ footY: 760 }),

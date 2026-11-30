@@ -1,0 +1,40 @@
+[
+  {
+    "id": "ax6.npc1",
+    "kind": "kind.npc",
+    "book": "ax6",
+    "name": "NPC 1",
+    "anchor": {
+      "hash": "o33bni",
+      "as": "label"
+    },
+    "pages": [
+      20
+    ],
+    "meta": {
+      "actor": "character"
+    },
+    "assists": {
+      "anchorAtStatline": true
+    }
+  },
+  {
+    "id": "ax6.npc2",
+    "kind": "kind.npc",
+    "book": "ax6",
+    "name": "NPC 2",
+    "anchor": {
+      "hash": "1c7n86r",
+      "as": "label"
+    },
+    "pages": [
+      36
+    ],
+    "meta": {
+      "actor": "character"
+    },
+    "assists": {
+      "anchorAtStatline": true
+    }
+  }
+]

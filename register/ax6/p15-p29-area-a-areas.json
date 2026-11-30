@@ -194,7 +194,21 @@
     ],
     "meta": {
       "space": "ax6.area",
-      "parent": "ax6.area"
+      "parent": "ax6.area",
+      "roster": [
+        "ax6.npc1"
+      ]
+    },
+    "assists": {
+      "excludeBoxes": [
+        {
+          "page": 20,
+          "x0": 336,
+          "x1": 590,
+          "y0": 390,
+          "y1": 512
+        }
+      ]
     }
   },
   {
