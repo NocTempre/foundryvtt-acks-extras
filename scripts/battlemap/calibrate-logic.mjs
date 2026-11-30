@@ -566,8 +566,9 @@ export const HAND_PX = 3;
  * `h·scale.y`) against the probe's `refW` by `refH`. It is a plausibility
  * bound only: the range spans the aspects of the family the Judge chose and of
  * the other one, widened by this lean either way, and a box outside it is not
- * one hex. Which family the boxes belong to is decided by the lattice or by the
- * mean aspect, never by this bound.
+ * one hex, unless the Judge says it is (a sample's `oneHex`) or it has the
+ * proportions of one the Judge says is. Which family the boxes belong to is
+ * decided by the lattice or by the mean aspect, never by this bound.
  */
 export const HEX_SHAPE_LEAN = 0.12;
 
@@ -807,11 +808,14 @@ const hasHexBox = (probe) => probe?.refW > 0 && probe?.refH > 0;
  *
  * The shape gate drops a box whose canvas aspect is outside the range the two
  * families span, widened by `HEX_SHAPE_LEAN` and by what `HAND_PX` does to that
- * box's own sides; the size consensus then keeps the largest group of boxes
- * whose sizes agree, and between two equal groups that share no box the one
- * clearly smaller (smaller by more than `HEX_SIZE_SPREAD` on some axis and
- * larger by more than it on none), since a box that spans several hexes is
- * larger than one hex along the axes it spans and no smaller on any. Placement
+ * box's own sides. A box the Judge says is one hex (`oneHex`) passes it, and so
+ * does a box of its proportions, held to the same widening. The size consensus
+ * then keeps the largest group of boxes whose sizes agree, among the groups that
+ * hold a box the Judge says is one hex where any is, and between two equal
+ * groups that share no box the one clearly smaller (smaller by more than
+ * `HEX_SIZE_SPREAD` on some axis and larger by more than it on none), since a
+ * box that spans several hexes is larger than one hex along the axes it spans
+ * and no smaller on any. Placement
  * goes outward from an anchor, nearest first, one reachable box at a time with
  * the fit redone after each, so the span grows as the nodes are known. Each is
  * seated on the node it is nearest or on a neighbour the boxes read better with
@@ -832,19 +836,29 @@ function solveHexLattice({ boxes, probe, scale, otherProbe }) {
   const hi = Math.max(rho, rhoOther) + lean;
   const info = boxes.map((b, index) => ({ index, cell: null, residual: null, notOneHex: false, unreachable: false }));
 
+  const usable = (b) => b?.w > 0 && b?.h > 0 && Number.isFinite(b.x) && Number.isFinite(b.y);
+  const aspectOf = (b) => Math.log((b.w * sx) / (b.h * sy));
+  const stated = [];
+  boxes.forEach((b, index) => {
+    if (usable(b) && b.oneHex) stated.push({ index, aspect: aspectOf(b) });
+  });
   const candidates = [];
   boxes.forEach((b, index) => {
-    if (!(b?.w > 0) || !(b?.h > 0) || !Number.isFinite(b.x) || !Number.isFinite(b.y)) {
+    if (!usable(b)) {
       info[index].notOneHex = true;
       return;
     }
-    const aspect = Math.log((b.w * sx) / (b.h * sy));
+    const aspect = aspectOf(b);
     const hand = 2 * HAND_PX * (1 / b.w + 1 / b.h);
-    if (aspect < lo - hand || aspect > hi + hand) {
+    const inRange = aspect >= lo - hand && aspect <= hi + hand;
+    const like = inRange || b.oneHex ? undefined : stated.find((s) => Math.abs(aspect - s.aspect) <= lean + hand);
+    if (!inRange && !b.oneHex && !like) {
       info[index].notOneHex = true;
       return;
     }
-    candidates.push({ index, aspect, k: { x: b.w / ref.x, y: b.h / ref.y } });
+    if (like) info[index].like = like.index;
+    // A shape admitted on the Judge's word alone says nothing of the family.
+    candidates.push({ index, aspect, stated: !!b.oneHex, votes: inRange, k: { x: b.w / ref.x, y: b.h / ref.y } });
   });
 
   // Size consensus: the largest group of boxes that agree. Two equal groups
@@ -864,6 +878,7 @@ function solveHexLattice({ boxes, probe, scale, otherProbe }) {
   let cluster = [];
   for (const c of candidates) {
     const group = candidates.filter((o) => agrees(o, c));
+    if (stated.length && !group.some((o) => o.stated)) continue;
     const smallerApart = group.length === cluster.length && apart(group, cluster) && clearlySmaller(group, cluster);
     if (group.length > cluster.length || smallerApart) cluster = group;
   }
@@ -871,9 +886,9 @@ function solveHexLattice({ boxes, probe, scale, otherProbe }) {
   const inCluster = new Set(cluster.map((c) => c.index));
   for (const c of candidates) if (!inCluster.has(c.index)) info[c.index].notOneHex = true;
 
-  const nodes = cluster.map(({ index, aspect }) => {
+  const nodes = cluster.map(({ index, aspect, votes }) => {
     const b = boxes[index];
-    return { index, aspect, i: 0, j: 0, c: { x: b.x + b.w / 2, y: b.y + b.h / 2 }, side: { x: b.w, y: b.h } };
+    return { index, aspect, votes, i: 0, j: 0, c: { x: b.x + b.w / 2, y: b.y + b.h / 2 }, side: { x: b.w, y: b.h } };
   });
   const placeFrom = (start, outward = 0) => {
     const drawn = (n) => ({ ...n, side: { x: n.side.x - 2 * outward, y: n.side.y - 2 * outward } });
@@ -1025,7 +1040,9 @@ function hasDirection(placed, lattice) {
  * family places fewer than two, the lattices cannot tell. The shape then
  * decides: the mean canvas aspect of the used boxes against the midway aspect
  * of the two families, in standard deviations of that mean (`FAMILY_Z`); inside
- * them the family is ambiguous.
+ * them the family is ambiguous. A box whose proportions no hex has, admitted on
+ * the Judge's word, has no vote in the shape, and where no used box has one the
+ * family is ambiguous.
  */
 function hexFamilyWarnings({ own, boxes, probe, otherProbe, scale }) {
   if (!hasHexBox(otherProbe)) return [];
@@ -1044,9 +1061,11 @@ function hexFamilyWarnings({ own, boxes, probe, otherProbe, scale }) {
     }
   }
   if (!verdict) {
+    const voters = placed.filter((n) => n.votes);
+    if (!voters.length) return [{ id: "familyAmbiguous", basis }];
     const mid = (own.rho + own.rhoOther) / 2;
-    const meanAspect = mean(placed.map((n) => n.aspect));
-    const variance = (2 * HAND_VARIANCE * placed.reduce((a, n) => a + 1 / n.side.x ** 2 + 1 / n.side.y ** 2, 0)) / used ** 2;
+    const meanAspect = mean(voters.map((n) => n.aspect));
+    const variance = (2 * HAND_VARIANCE * voters.reduce((a, n) => a + 1 / n.side.x ** 2 + 1 / n.side.y ** 2, 0)) / voters.length ** 2;
     const toward = (meanAspect - mid) * Math.sign(own.rho - mid);
     const margin = FAMILY_Z * Math.sqrt(variance);
     verdict = toward > margin ? "own" : toward < -margin ? "other" : "ambiguous";
@@ -1076,10 +1095,12 @@ function hexFamilyWarnings({ own, boxes, probe, otherProbe, scale }) {
  * that finds no hex at all leaves the image one to answer with its warning. A
  * box that is not one hex is left out of the fit and flagged `notOneHex`: one whose
  * proportions no hex has, one that spans several hexes and one whose size
- * disagrees with the rest (`HEX_SHAPE_LEAN`, `HEX_SIZE_SPREAD`). Placement is
- * outward from an anchor, nearest first, and a box farther than the fit can
- * tell from its neighbours is `unreachable`, left out, until a box between
- * them is drawn (`REACH_Z`).
+ * disagrees with the rest (`HEX_SHAPE_LEAN`, `HEX_SIZE_SPREAD`). A box carrying
+ * `oneHex` is one hex whatever its proportions: the boxes of its proportions and
+ * its size are kept with it, and the ones that disagree with its size are left
+ * out. Placement is outward from an anchor, nearest first, and a box farther
+ * than the fit can tell from its neighbours is `unreachable`, left out, until
+ * a box between them is drawn (`REACH_Z`).
  *
  * The size is fitted per axis from every box's edges and, once the used boxes
  * hold two distinct positions along that axis, from their centres as well
@@ -1094,8 +1115,9 @@ function hexFamilyWarnings({ own, boxes, probe, otherProbe, scale }) {
  * a verdict against the Judge's family is a warning and never changes the fit.
  *
  * @param {object} input
- * @param {Array<{x:number,y:number,w:number,h:number}>} input.boxes  Image px,
- *   normalized (w, h > 0).
+ * @param {Array<{x:number,y:number,w:number,h:number,oneHex?:boolean}>} input.boxes
+ *   Image px, normalized (w, h > 0); `oneHex` is the Judge's word that the box
+ *   surrounds a single hex.
  * @param {object} input.probe  `hexProbe`'s answer for the chosen family:
  *   `{refW, refH, refSize, basis:{u,v}}`, in probe px.
  * @param {{x:number,y:number}} [input.scale]  Canvas px per image px, per axis.
@@ -1109,11 +1131,12 @@ function hexFamilyWarnings({ own, boxes, probe, otherProbe, scale }) {
  *   px per probe px per axis; `spacing` the probe's `u` and `v` steps in image
  *   px; `from` per axis `"joint"` or `"edges"`; `read` `"canvas"` or
  *   `"image"`, the proportions the fit was read in; `boxes` one `{index, cell,
- *   residual, notOneHex, unreachable}` per input box, where `cell` is `{i, j}`
- *   in basis coordinates (`i` along `u`, `j` along `v`) and `residual` is the
- *   box centre's distance from its node as a share of one hex, both null for a
- *   box left out; `used` and `unreachable` count the boxes in the fit and the
- *   ones out of reach; `rmsPx` is the RMS edge residual in image px (null for
+ *   residual, notOneHex, unreachable}` per input box, where `cell` is
+ *   `{i, j}` in basis coordinates (`i` along `u`, `j` along `v`) and `residual`
+ *   is the box centre's distance from its node as a share of one hex, both null
+ *   for a box left out; a box whose proportions no hex has, let in by those of
+ *   a `oneHex` box, adds `like`, that box's index. `used` and `unreachable`
+ *   count the boxes in the fit and the ones out of reach; `rmsPx` is the RMS edge residual in image px (null for
  *   one used box, which has nothing to be off from); `rmsPct`/`maxPct` are the
  *   centre residuals over the used boxes as fractions of a hex; `worst` is the
  *   index of the used box whose centre is farthest from its node in px, null

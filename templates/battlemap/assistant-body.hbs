@@ -119,9 +119,9 @@
   {{#if boxRows.length}}
     <ul class="acks-extras-battlemap-samples">
       {{#each boxRows}}
-        <li>
+        <li{{#if showOneHex}} class="acks-extras-battlemap-hexrow"{{/if}}>
           <span data-tooltip-text="{{tip}}">{{label}}</span>
-          {{! A hex fit reads every box as one hex; every other family divides a box by its count. }}
+          {{! A hex fit reads every box as one hex, and the Judge can say a box it left out is one; every other family divides a box by its count. }}
           {{#unless @root.isHex}}
           <label class="acks-extras-battlemap-spans">
             <span>{{localize "ACKS-BATTLEMAP.samples.across"}}</span>
@@ -131,6 +131,13 @@
             <span>{{localize "ACKS-BATTLEMAP.samples.down"}}</span>
             <input class="acks-extras-battlemap-count" type="number" name="boxCells.{{index}}.y" min="1" step="1" value="{{down}}" aria-label="{{localize 'ACKS-BATTLEMAP.samples.downAria' n=number}}" data-tooltip="">
           </label>
+          {{else}}
+          {{#if showOneHex}}
+          <label class="acks-extras-battlemap-check acks-extras-battlemap-onehex">
+            <input type="checkbox" name="boxOneHex.{{index}}" {{checked oneHex}} aria-label="{{localize 'ACKS-BATTLEMAP.samples.oneHexAria' n=number}}" data-tooltip="">
+            <span>{{localize "ACKS-BATTLEMAP.samples.oneHex"}}</span>
+          </label>
+          {{/if}}
           {{/unless}}
           <button type="button" data-action="deleteSample" data-kind="squares" data-index="{{index}}" aria-label="{{localize 'ACKS-BATTLEMAP.samples.drop'}}" data-tooltip=""><i class="fa-solid fa-xmark"></i></button>
         </li>

@@ -46,12 +46,6 @@ Re-issued 2026-11-14.
      wrong where the boxes cannot tell two nodes apart: a cluster in one line
      with the far box off the line; the bias on x and on y opposite ways; 30 px
      hexes with a shared bias; position noise of 3 px on top of the bias.
-   - T-0594(c): flat columns stretched 1.25x on canvas, and in the image,
-     fall outside the shape range `HEX_SHAPE_LEAN` allows, so no box is one
-     hex and Apply is disabled. Widening the bound fits them (0.25: all boxes
-     in 400 of 400 draws, the cliff near 1.35x at 150 px) but lets two blocks
-     drawn beside one honest box take the hex in 48 of 448 measured layouts,
-     at 0.2 as at 0.25 (2026-11-27). The entry point is row 11.
    A lone box tells its family only by its aspect, and a 1.25x stretch of one
    family is the other squeezed (T-0594(b)): one box cannot decide it, and the
    lone-box line asks for a second.
@@ -59,3 +53,8 @@ Re-issued 2026-11-14.
     box the shape range leaves out, so a map stretched past `HEX_SHAPE_LEAN`
     has an entry point where today the fit refuses every box (row 9,
     T-0594(c)). It is a UI element, so it starts with a design.
+10. **The battlemap tools on a scene owner's seat.** The battlemap scene control group (setup, capture, map
+    modes, the Country brush, Apply), the scene card's declaration and the Scene config's row are the Judge's.
+    Proposed: read the scene's ownership, the brush adding Foundry's Create Regions and the region's ownership,
+    the bake keeping Upload Files. Open: Foundry draws its own scene-building controls on a Judge's seat only;
+    read that way these already follow Foundry and the row closes unbuilt. 1 surface, 10 role reads.

@@ -78,7 +78,7 @@ the trap figures' open question, "Values: import or drop".
 - The two ladders are in different units (feet and the scene's own), as the
   fields they sit under already were.
 
-## 2026-11-15 — A hex map is set up from its boxes, and Apply says what it rewrites — SUPERSEDED IN PART 2026-11-16
+## 2026-11-15 — A hex map is set up from its boxes, and Apply says what it rewrites — SUPERSEDED IN PART 2026-11-16, 2026-11-29
 
 **Ruled** (owner, forwarding a field report "an example of some of the
 feedback I've received and agree with"): "Battlemap setup for hex maps is very
@@ -870,3 +870,57 @@ pass, 0 fail.
 - Residuals, in ROADMAP row 9: a cluster in one line with the far box off the
   line; the bias on x and on y opposite ways; 30 px hexes with a shared bias;
   position noise of 3 px on top of the bias.
+
+## 2026-11-29 — A box on a hex map can be ticked One hex (T-0594(c))
+
+The control 2026-11-27 named (its Rejected bullet on widening
+`HEX_SHAPE_LEAN`: "any bound leaves a cliff, so the bound stays and the entry
+point for a map past it is a per-box 'this box is one hex' control") is built,
+to the approved board, under the owner's "Build the deferred held by
+measurement".
+
+**Decision.**
+- **A box on a hex family carries a Map setup tick, One hex**, stored on the
+  sample as `oneHex: true` and absent when off. A ticked box passes the shape
+  gate whatever its proportions, and an unticked box of the proportions of a
+  ticked one (within `HEX_SHAPE_LEAN` and the hand) passes with it. The size
+  consensus keeps the largest group of boxes that agree among the groups that
+  hold a ticked box, so a ticked box is never the one outvoted by an unticked
+  block.
+- **The tick is offered where the Judge can still use it**: on a box the fit
+  left out as not one hex, on a ticked box, and on every box while the fit
+  finds none. A box in the fit on its own shape has no tick. The row's tooltip
+  says which of the states holds, and the "no box is one hex" line adds the tick
+  as the second way out.
+- **A box admitted on the tick alone has no vote in the family.** Its
+  proportions are not a hex's, so the shape reading leaves it out and, where no
+  used box votes, the family is read as ambiguous; the lattice still tells the
+  family where two used boxes have a direction, as before.
+
+**New evidence** (offline at the fit's interface, 400 seeded draws per row,
+right family chosen, 150 px hexes): flat columns drawn stretched 1.25x wide
+fit no box in 394 to 398 draws for a single box, a pair, a row of four and a
+walk of five; with the first box ticked, the row of four and the walk of five
+are used whole and read clean in 400 of 400, the pair in 394 (6 read ambiguous
+by shape) and the single box is used with the ambiguous-family line. Pointy
+rows stretched 1.25x tall fit no box in 374 to 394 draws; with the first box
+ticked they fit as the columns do (the pair in 393). No placement read wrong
+with the tick. The earlier suite's assertions with
+nothing ticked: 58,033 pass, 0 fail.
+
+**Supersedes in part** *2026-11-15 A hex map is set up from its boxes*: its
+Decision bullet 1's sentence that a box that is not one hex is left out and
+counted on the panel; it is now left out only until the Judge ticks it. Kept:
+a hex box carries no cell count, and a loose fit warns and never blocks Apply.
+
+**Rejected.**
+- *Widening `HEX_SHAPE_LEAN`* (2026-11-27): the cliff stays.
+- *Counting a tick as a vote in the family*: a box admitted on the Judge's word
+  beside a family warning would answer the family from the one box the Judge
+  said is out of the ordinary.
+
+**Cost.**
+- A map past the shape range is fitted only after the Judge ticks a box on it;
+  it is no longer refused with no way in, and no box is ticked for the Judge.
+- A ticked box that is not one hex is fitted as one: the Judge's word stands and
+  the loose-fit and out-of-reach lines are the only check on it.

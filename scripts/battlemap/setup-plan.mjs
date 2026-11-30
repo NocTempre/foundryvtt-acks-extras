@@ -20,7 +20,7 @@
  * | `background` | `backgroundImage` | a geometry apply over a scene with no background image |
  * | `gridSample` | `boxTool` | square: no fit; hint `barAlone` (a bar needs a fit) or the fit's own reason |
  * | `hexBox` | `boxTool` | hex: no box at all; hint `barAlone` when a bar is the only sample |
- * | `oneHexBox` | `boxTool` | hex: boxes exist and the fit found none that is one hex |
+ * | `oneHexBox` | `boxTool` | hex: boxes exist and none is one hex or ticked as one |
  * | `hexProbe` | `familySelect` | hex: the scene could not be asked for one hex |
  * | `measurement` | `scaleBarTool` | scale only: neither a bar nor a fit |
  * | `barValue` | `barValueField` | scale only: a bar with no printed length |

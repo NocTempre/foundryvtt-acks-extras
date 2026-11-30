@@ -192,6 +192,20 @@
   width: 3.5rem;
 }
 
+/* A box row on a hex family can carry the Judge's One hex tick, which takes the
+   place the two counts have on the other families. It keeps its width, and on a
+   narrow window it wraps under the box text instead of cutting it short. */
+.acks-extras-battlemap-samples li.acks-extras-battlemap-hexrow {
+  flex-wrap: wrap;
+}
+
+.acks-extras-battlemap-check.acks-extras-battlemap-onehex {
+  flex: 0 0 auto;
+  margin-bottom: 0;
+  font-size: var(--acks-fs-label);
+  white-space: nowrap;
+}
+
 /* A sample row's own text yields to its value box rather than pushing it off
    the end of a narrow window. */
 .acks-extras-battlemap-samples li > span:first-child {

@@ -251,6 +251,22 @@ class CalibrationSession {
   }
 
   /**
+   * The Judge's word that a box surrounds one hex, which a hex fit then admits
+   * whatever its proportions, or the word taken back. Stored on the sample as
+   * `oneHex: true` and absent when off, so the fit and the row that states it
+   * cannot disagree.
+   */
+  setBoxOneHex(index, on) {
+    const box = this.samples.squares[Number(index)];
+    if (!box || !!box.oneHex === !!on) return;
+    if (on) box.oneHex = true;
+    else delete box.oneHex;
+    this.#invalidate();
+    this.overlay.redraw(this.fit);
+    this.notify();
+  }
+
+  /**
    * Set one of the setup choices and re-render every surface over them. A
    * switch to a hex family while corners is armed refuses corners as arming
    * them would.

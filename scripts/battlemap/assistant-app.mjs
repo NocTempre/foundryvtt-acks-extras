@@ -466,11 +466,16 @@ export default class BattlemapAssistant extends HandlebarsApplicationMixin(Appli
       opts: this.opts,
       // Each sample carries the box that says what it REPRESENTS — how many
       // cells a drag spans across and down, what a scale bar reads.
+      // A hex row carries One hex where the Judge can still say it: on a box
+      // the fit left out as not one hex, on one already ticked, and on every
+      // box while the fit finds none.
       boxRows: this.samples.squares.map((r, i) => ({
         index: i,
         number: i + 1,
         across: boxSpan(r, "x"),
         down: boxSpan(r, "y"),
+        oneHex: !!r.oneHex,
+        showOneHex: this.isHex && (!fit?.ok || !!r.oneHex || !!fit.boxes?.find((b) => b.index === i)?.notOneHex),
         label: loc("samples.square", { n: i + 1, w: px1(r.w), h: px1(r.h) }),
         tip: this.#boxTip(r, i, fit),
       })),
@@ -769,7 +774,8 @@ export default class BattlemapAssistant extends HandlebarsApplicationMixin(Appli
   /**
    * A box row's tooltip: its size in image px as dragged, the counts that divide
    * it into cells (a hex fit reads a box as one hex), and whether the fit used
-   * it or left it out and the fit's own reason.
+   * it or left it out and the fit's own reason, with what the Judge's One hex
+   * tick did to it.
    */
   #boxTip(r, index, fit) {
     const w = px1(r.w);
@@ -783,8 +789,14 @@ export default class BattlemapAssistant extends HandlebarsApplicationMixin(Appli
       parts.push(loc("samples.boxTipCell", { w, h, across, down, cw: px1(r.w / across), ch: px1(r.h / down) }));
     }
     const info = this.isHex ? fit?.boxes?.find((b) => b.index === index) : null;
-    if (info) parts.push(loc(info.unreachable ? "samples.boxOutOfReach" : info.notOneHex ? "samples.boxWide" : "samples.boxUsed"));
-    else if (fit?.ok) parts.push(loc("samples.boxUsed"));
+    if (info) {
+      const label = loc("samples.oneHex");
+      if (info.unreachable) parts.push(loc("samples.boxOutOfReach"));
+      else if (info.notOneHex) parts.push(r.oneHex ? loc("samples.boxDisagrees", { label }) : loc("samples.boxNotHex", { label }));
+      else if (r.oneHex) parts.push(loc("samples.boxUsedOneHex"));
+      else if (typeof info.like === "number") parts.push(loc("samples.boxUsedLike", { n: info.like + 1 }));
+      else parts.push(loc("samples.boxUsed"));
+    } else if (fit?.ok) parts.push(loc("samples.boxUsed"));
     return parts.join(" ");
   }
 
@@ -912,7 +924,7 @@ export default class BattlemapAssistant extends HandlebarsApplicationMixin(Appli
       background: () => loc("warn.noBackground"),
       gridSample: (hint) => loc(hint === "barAlone" ? "needs.gridSampleBar" : "needs.gridSample", { tool }),
       hexBox: (hint) => loc(hint === "barAlone" ? "needs.hexBoxBar" : "needs.hexBox", { tool }),
-      oneHexBox: () => loc("needs.oneHexBox", { tool }),
+      oneHexBox: () => loc("needs.oneHexBox", { tool, field: loc("samples.oneHex") }),
       hexProbe: () => loc("needs.hexProbe", { family }),
       measurement: () => loc("needs.measurement", { tool: bar }),
       barValue: () => loc("needs.barValue", { field: reads }),
@@ -1120,6 +1132,10 @@ export default class BattlemapAssistant extends HandlebarsApplicationMixin(Appli
           if (Object.hasOwn(counts ?? {}, axis)) session.setBoxSpan(index, axis, Number(counts[axis]));
         }
       }
+      // A box's One hex tick posts `boxOneHex.<index>` (a checkbox posts its
+      // state, ticked or not); a box the panel did not render it on is absent,
+      // and keeps its word.
+      for (const [index, on] of Object.entries(d.boxOneHex ?? {})) session.setBoxOneHex(index, !!on);
       // A statement ABOUT THE SCENE, not part of the calibration arithmetic,
       // so it lands the moment it is chosen.
       BattlemapAssistant.#writeSystem(d.mapSystem || null);
