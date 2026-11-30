@@ -13,6 +13,8 @@
 import { abilityEntry, splitOutside } from "../character-sheet/pdf/parse.mjs";
 import { COIN_KEYS, SCORE_KEYS, SHEET_ROWS } from "../character-sheet/pdf/plan.mjs";
 import { escapeText } from "./prose.mjs";
+import { parseHitDice } from "./stats.mjs";
+import { hdFormula } from "../lib/actor-read.mjs";
 
 /** A quick-stat alignment letter as the system writes the alignment. */
 export const ALIGN_WORD = Object.freeze({ L: "Lawful", N: "Neutral", C: "Chaotic" });
@@ -33,14 +35,35 @@ function repertoireLevels(text) {
   }));
 }
 
-/** The weapons a line names: the attack's own, then every one the damage brackets name. */
-function weaponNames(sl) {
+/** The save code a line prints for a person with no adventuring class (a normal man or a normal human). */
+const NORMAL_SAVE = /^N[MH]$/;
+
+/**
+ * Whether a parsed line is a 0th-level person: it prints no class and the save
+ * of a normal person. A line with no class that saves as a class (a creature)
+ * is not one.
+ * @param {object} sl the parsed line (`parseStatline`)
+ */
+export function isUnclassedPerson(sl) {
+  return !sl?.class?.name && NORMAL_SAVE.test(String(sl?.save?.class ?? ""));
+}
+
+/** An attack's name without the throw it prints, or a second alternative's: "<a> n+ or <b> m+" names <a>. */
+const attackName = (text) => String(text ?? "").replace(/\s*(?<![\w+-])-?\d+\+(?!\d).*$/, "").trim();
+
+/**
+ * The weapons a line names: the attack's own, then every one the damage
+ * brackets name. A 0th-level person's attack is a weapon only where its damage
+ * prints a die; one that prints words is no weapon, and rests in the stamped
+ * line as printed.
+ */
+function weaponNames(sl, { unclassed = false } = {}) {
   const out = [];
   const add = (name) => {
     const n = String(name ?? "").trim();
     if (/[a-z]/i.test(n) && !out.some((w) => w.toLowerCase() === n.toLowerCase())) out.push(n);
   };
-  add(sl.atk?.text);
+  if (!unclassed || /\d*d\d+/i.test(String(sl.dmg ?? ""))) add(attackName(sl.atk?.text));
   for (const m of String(sl.dmg ?? "").matchAll(/\(([^)]*)\)/g)) for (const w of m[1].split(/\s+or\s+|,/)) add(w);
   return out;
 }
@@ -131,7 +154,9 @@ export function ownedChoice(names, owns) {
  * piece takes the slot its item asks for; coin goes to the coin boxes; the
  * weapons go to the weapons table. Experience and the save code are not
  * written: the line's XP is what defeating the person is worth, and the class
- * derives the saves.
+ * derives the saves. A 0th-level person (`isUnclassedPerson`) has no class to
+ * derive them: it stands at level 0, takes the printed hit dice as its hit
+ * die, and takes its saves from `normalSaves`.
  * @param {object} sl the parsed line
  * @param {object} [options]
  * @param {(kind: "class"|"proficiency"|"spell", name: string) => string} [options.rename]
@@ -141,19 +166,29 @@ export function ownedChoice(names, owns) {
  *   called once per equipment piece, and the piece still lands whole in the gear list
  * @param {(name: string) => number|null} [options.spellLevel]
  *   the level a spell's name is cast at, null where the library does not know it
+ * @param {() => Record<string, number>} [options.normalSaves]
+ *   the system's saves of a normal person by save key (`paralysis`, `death`, `blast`, `implements`, `spell`);
+ *   empty where the system holds none, and then no save is written
  * @returns {{values: Record<string, string>, morale: number|null, unplaced: Array<{kind: string, name: string}>}}
  *   `unplaced` is what the sheet has no row left for; a book's spell with no level is among them
  */
-export function sheetValuesFromStatline(sl, { rename = (kind, name) => name, bookSpells = () => [], spellLevel = () => null } = {}) {
+export function sheetValuesFromStatline(sl, { rename = (kind, name) => name, bookSpells = () => [], spellLevel = () => null, normalSaves = () => ({}) } = {}) {
   const values = {};
   const unplaced = [];
   const set = (key, value) => {
     if (value !== null && value !== undefined && value !== "") values[key] = String(value);
   };
+  const unclassed = isUnclassedPerson(sl);
   if (sl.class?.name) {
     set("class", rename("class", sl.class.name));
     set("level", sl.class.level);
+  } else if (unclassed) {
+    set("level", 0);
+    const hd = parseHitDice(sl.hd);
+    if (hd) set("hitDie", hdFormula({ count: hd.count, dieType: 8, bonus: hd.bonus ?? 0 }));
+    for (const [save, throwAt] of Object.entries(normalSaves())) set(`save.${save === "spell" ? "spells" : save}`, `${throwAt}+`);
   }
+  set("languages", sl.languages);
   set("alignment", sl.al ? (ALIGN_WORD[sl.al] ?? sl.al) : null);
   for (const s of SCORE_KEYS) set(`score.${s}`, sl.abilities?.[s]);
   set("hp.value", sl.hp);
@@ -205,7 +240,7 @@ export function sheetValuesFromStatline(sl, { rename = (kind, name) => name, boo
   set("gear.worn.list", worn.join("\n"));
   for (const [box, count] of Object.entries(coins)) set(`coin.${box}`, count);
 
-  weaponNames(sl).forEach((name, i) => (i < SHEET_ROWS.weapon ? set(`weapon.${i}.name`, name) : unplaced.push({ kind: "weapon", name })));
+  weaponNames(sl, { unclassed }).forEach((name, i) => (i < SHEET_ROWS.weapon ? set(`weapon.${i}.name`, name) : unplaced.push({ kind: "weapon", name })));
 
   const perDay = {};
   for (const m of String(sl.spells ?? "").matchAll(/(\d+)\s*(\d)(?:st|nd|rd|th)\b/gi)) {

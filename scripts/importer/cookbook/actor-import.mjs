@@ -13,6 +13,7 @@ import { executeEntry, convertName } from "../executor.mjs";
 import { progressBar } from "../progress.mjs";
 import { stableDocId } from "../adventure-binding.mjs";
 import { unreadRecord, unreadOfStatline } from "../unread-figures.mjs";
+import { savesForLevel } from "../stats.mjs";
 import { sheetValuesFromStatline, asPrintedBlock, classBehindQualifier, classBeforeOf, alternativesHeld, ownedChoice } from "../character-binding.mjs";
 import { slug, ITEM_TYPE } from "../../lib/vocab.mjs";
 import { lineOfData, data, ctx, cookbookEntry, bookOf, characterEntry, spellEntries } from "./state.mjs";
@@ -411,7 +412,7 @@ async function importCharacter(bookId, id, folderId, node, found) {
     ...(sl.proficiencies ? { proficiencies: rebracketed(sl.proficiencies) } : {}),
     ...(sl.classProficiencies ? { classProficiencies: rebracketed(sl.classProficiencies) } : {}),
   };
-  const derive = () => sheetValuesFromStatline(printedLine, { rename, bookSpells, spellLevel });
+  const derive = () => sheetValuesFromStatline(printedLine, { rename, bookSpells, spellLevel, normalSaves: () => savesForLevel(0) });
   let derived = derive();
   // A spell the library lacks is imported from its book where one is open, and
   // the boxes are derived again so the name is read against the library as it

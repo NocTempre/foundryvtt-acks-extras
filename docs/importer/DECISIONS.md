@@ -3565,7 +3565,7 @@ on plain http).
 included, is under the data folder. A new pdf.js build or schema needs a seat
 with the PDF. Re-reads leave files. A replacement of equal length is unnoticed.
 
-## 2026-11-29 — AX3's people with a class on their line are characters
+## 2026-11-29 — AX3's people with a class on their line are characters — SUPERSEDED IN PART 2026-11-30
 
 **Ruled.** The 2026-10-17 entry kept AX3's people monsters because converting
 them meant re-minting ids and re-pointing every organisation and roster. The
@@ -3751,3 +3751,17 @@ Supersedes in part 2026-11-29 "A book item's grants are read into transferred ef
 **Rejected.** `minted: ["effects"]` on the policy, which deletes and recreates every effect on every repair and matches by change key, so two effects of one item sharing a key would suppress each other. A tombstone store for deleted effects.
 
 **Cost.** A repair run over a library puts back an effect a Judge removed from a book item. A copy of the item an actor holds keeps the effects it was dropped with.
+
+## 2026-11-30 — AX3's five unclassed people are 0th-level characters
+
+**Ruled.** The owner: "26 - these are level 0 NPCs (aka non-adventurers), some of which have proficiencies". The five people AX3 prints with scores and no class carry `meta.actor: "character"`. A line that prints no class and the save of a normal person (`NM` or `NH`) binds a character at level 0 with no class, the mark the 0th-level gate reads (`isZeroLevel`). Example: a line of six scores, hit dice, hit points, a throw and `Save NM` imports a character at level 0 with those scores and hit points, its hit dice as dice, the system's normal-person save row and its proficiencies granted by name.
+- *Written from the line.* Scores, hit points, alignment, movement, attack throw (the first of alternatives), morale, equipment, proficiencies with their picks and ranks, and languages. The hit die is the printed HD as dice (`hdFormula`, the d8 the monster binding also reads HD in); the saves are the system's own normal-person row (`savesForLevel(0)`), blank where the system holds none.
+- *Not written.* The line's XP (a defeat award, as for a classed person), and the AC, which stays a printed figure the sheet checks against what the equipment derives. A figure a row does not print stays blank.
+- *Languages.* `parseStatline` reads a `Languages:` segment into `languages` for every line, classed ones included; the sheet import grants what the library holds.
+- *An attack that is no weapon.* A 0th-level person's attack is a weapon row only where its damage prints a die; an attack whose damage is words is read from the stamped line and makes no item.
+- *Stays a monster.* `ax1.npc2` (no scores printed) and `ax3.npc12` (a creature that saves as a fighter). A no-class line that saves as a class is not a 0th-level person.
+- *A held monster.* A plain import skips it with a console warning; a repair makes it again as a character under the same id.
+
+**Supersedes in part:** 2026-11-29 "AX3's people with a class on their line are characters" (its clause that five Normal Men rows stay monsters). **New evidence.** The owner's ruling above; the earlier pick of leaving the five was the session's own and did not know they are 0th-level people with proficiencies.
+
+**Cost.** A 0th-level person's HD is read as d8 dice, a hit die the page does not print beside the line.

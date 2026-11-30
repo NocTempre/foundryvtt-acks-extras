@@ -15227,7 +15227,8 @@
         111
       ],
       "meta": {
-        "group": "Festival District — Special Encounters"
+        "group": "Festival District — Special Encounters",
+        "actor": "character"
       },
       "fields": {
         "statline": {
@@ -17922,7 +17923,8 @@
         131
       ],
       "meta": {
-        "group": "Bridge District — Notable Residents"
+        "group": "Bridge District — Notable Residents",
+        "actor": "character"
       },
       "fields": {
         "name": {
@@ -22400,7 +22402,8 @@
         150
       ],
       "meta": {
-        "group": "Tower District — Special Encounters"
+        "group": "Tower District — Special Encounters",
+        "actor": "character"
       },
       "fields": {
         "statline": {
@@ -23093,7 +23096,8 @@
         151
       ],
       "meta": {
-        "group": "Tower District — Special Encounters"
+        "group": "Tower District — Special Encounters",
+        "actor": "character"
       },
       "fields": {
         "statline": {
@@ -30903,7 +30907,8 @@
         191
       ],
       "meta": {
-        "group": "Palace District — Notable Residents"
+        "group": "Palace District — Notable Residents",
+        "actor": "character"
       },
       "fields": {
         "name": {

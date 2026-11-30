@@ -33,7 +33,8 @@
       191
     ],
     "meta": {
-      "group": "Palace District — Notable Residents"
+      "group": "Palace District — Notable Residents",
+      "actor": "character"
     },
     "assists": {
       "statLabelKey": "15pczgw"

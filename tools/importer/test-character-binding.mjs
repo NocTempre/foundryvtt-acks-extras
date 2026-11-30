@@ -88,10 +88,10 @@ await t("a caster's slots and repertoire land by level", () => {
   ]);
 });
 
-await t("a line with no class leaves the class boxes empty", () => {
+await t("a line with no class and a normal person's save is a 0th-level person: no class box, level 0", () => {
   const { values } = sheetValuesFromStatline(parseStatline("MV 120’, AC 0, HD 1-1, hp 3, #AT 1, Dmg 1d4 (knife), Save NM, ML -1, AL N, XP 5"));
   assert.equal(values.class, undefined);
-  assert.equal(values.level, undefined);
+  assert.equal(values.level, "0");
   assert.equal(values["weapon.0.name"], "knife");
 });
 

@@ -354,7 +354,8 @@
       111
     ],
     "meta": {
-      "group": "Festival District — Special Encounters"
+      "group": "Festival District — Special Encounters",
+      "actor": "character"
     },
     "assists": {
       "anchorAtStatline": true

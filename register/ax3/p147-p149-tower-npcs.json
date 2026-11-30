@@ -186,7 +186,8 @@
       150
     ],
     "meta": {
-      "group": "Tower District — Special Encounters"
+      "group": "Tower District — Special Encounters",
+      "actor": "character"
     },
     "assists": {
       "anchorAtStatline": true
@@ -205,7 +206,8 @@
       151
     ],
     "meta": {
-      "group": "Tower District — Special Encounters"
+      "group": "Tower District — Special Encounters",
+      "actor": "character"
     },
     "assists": {
       "anchorAtStatline": true

@@ -74,7 +74,8 @@
       131
     ],
     "meta": {
-      "group": "Bridge District — Notable Residents"
+      "group": "Bridge District — Notable Residents",
+      "actor": "character"
     },
     "assists": {
       "statLabelKey": "qwc7hc"

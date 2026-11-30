@@ -1771,7 +1771,8 @@ function applyPattern(raw, instr, registers, misses) {
  * routine's; a line that keeps its damage under `Dmg` reads no `atks`. A
  * morale dash reads as "N/A", "Wil" scores as `wis`, and `MV` and `hp` may
  * carry a colon. Scores that run on into the stat clause with a comma read in
- * any letter case, and a class name is letters of any script.
+ * any letter case, and a class name is letters of any script. A "Languages:"
+ * segment reads as `languages`, its list as printed.
  */
 export function parseStatline(text) {
   const out = { text };
@@ -1788,11 +1789,12 @@ export function parseStatline(text) {
       continue;
     }
     inRepertoire = false;
-    const labeled = /^(Proficiencies|Equipment|Class Abilities|Abilities|Repertoire|Spells(?:\s+\w+)?|Arcane Spells|Divine Spells)\s*:\s*(.*)$/i.exec(seg);
+    const labeled = /^(Proficiencies|Languages|Equipment|Class Abilities|Abilities|Repertoire|Spells(?:\s+\w+)?|Arcane Spells|Divine Spells)\s*:\s*(.*)$/i.exec(seg);
     if (labeled) {
       const key = labeled[1].toLowerCase();
       const body = labeled[2].trim();
       if (key === "proficiencies") out.proficiencies = splitTop(body).map((t) => t.trim());
+      else if (key === "languages") out.languages = body;
       else if (key === "equipment") out.equipment = body;
       else if (key === "class abilities" || key === "abilities") out.classAbilities = body;
       else if (key === "repertoire") {
