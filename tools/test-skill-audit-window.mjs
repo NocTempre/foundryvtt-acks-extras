@@ -345,7 +345,7 @@ await ok("each Used-for select is named for its item and keeps the attributes fo
     assert.equal(tag[1], format("ACKS-FORMATION.audit.usedForLabel", { name: it.name }));
   }
   const opts = context.members[0].items[0].checkOptions;
-  assert.deepEqual(opts.map((o) => o.value), ["", "listen", "search", "bash", "trapbreak", "track"]);
+  assert.deepEqual(opts.map((o) => o.value), ["", "listen", "search", "bash", "trapbreak", "track", "mapping"]);
   assert.ok(opts.every((o) => o.label !== o.value && o.label.length), "names, not flag ids");
   assert.equal(opts.find((o) => o.active).value, "search");
   assert.ok(context.members[0].items.every((row) => row.editable === true && !/disabled/.test(html.match(new RegExp(`<select data-item-uuid="${row.uuid.replaceAll(".", "\\.")}"[^>]*>`))[0])), "an owner's selects are live");
