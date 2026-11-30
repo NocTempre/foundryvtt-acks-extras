@@ -72,7 +72,7 @@ export const CONDITION_SETUP = Object.freeze({
 });
 
 /** The setup keys the party sheet's partial offers a climb obstacle, in the partial's own order. */
-const CLIMB_SETUP_KEYS = Object.freeze(["length", "depth", "ropeFixed", "judgeMod"]);
+const CLIMB_SETUP_KEYS = Object.freeze(["length", "depth", "ropeFixed", "hookRange", "hookAc", "judgeMod"]);
 
 /**
  * The setup keys each crossing kind reads, one list per kind; every climb

@@ -141,7 +141,7 @@ const CLIMBS = Object.freeze(["easyClimb", "sheerClimb", "rappel"]);
  * this seat may go ahead and `warn` whether it does so over a permission
  * refusal.
  */
-function settle(refusals, judge) {
+export function settle(refusals, judge) {
   const first = (cls) => refusals.find((r) => r.cls === cls) ?? null;
   const refusal = first(REFUSAL.seat) ?? first(REFUSAL.absence) ?? first(REFUSAL.permission);
   const over = refusal?.cls === REFUSAL.permission && !!judge;
@@ -153,7 +153,7 @@ function settle(refusals, judge) {
  * is down, left behind, detached or stalled blocks a player (seat class, which
  * the GM client re-checks) and warns a Judge (permission class).
  */
-function seatRefusals({ seat, standing, state }) {
+export function seatRefusals({ seat, standing, state }) {
   const out = [];
   const standingCls = seat?.judge ? REFUSAL.permission : REFUSAL.seat;
   if (!seat?.judge && !seat?.owns) out.push({ cls: REFUSAL.seat, reason: "notOwner" });

@@ -390,7 +390,7 @@ const TRAP_KEYS = Object.keys(PRODUCES[FORMATION_DOC_ID]).filter((k) => TRAP_PRO
 const SQUEEZE_PROSE_KEYS = Object.keys(PRODUCES[FORMATION_DOC_ID]).filter((k) => PRODUCES[FORMATION_DOC_ID][k] === "squeezingProse");
 const PACE_KEYS = ["climbPacePenalties", "crawlPacePenalties", "balancePacePenalties"];
 const RATE_KEYS = ["climbPaceRates", "crawlPaceRates", "balancePaceRates"];
-const DOOR_PROSE = ["doorGrid", "bashProse"];
+const DOOR_PROSE = ["doorGrid", "bashProse", "grappleProse"];
 const DOOR_KEYS = Object.keys(PRODUCES[FORMATION_DOC_ID]).filter((k) => DOOR_PROSE.includes(PRODUCES[FORMATION_DOC_ID][k]));
 eq("all seven figures assemble from the recipes' windows", Object.keys(engine).sort(),
   Object.keys(PRODUCES[FORMATION_DOC_ID])

@@ -119,6 +119,9 @@ export const PRODUCES = Object.freeze({
     doorSpikeMax: "bashProse",
     bashBotchBand: "bashProse",
     bashReboundDamage: "bashProse",
+    grappleRangePenalties: "grappleProse",
+    grappleCounterweightAc: "grappleProse",
+    grappleSlipBand: "grappleProse",
   },
 });
 
@@ -898,6 +901,62 @@ export function assembleBash(raw = {}) {
 }
 
 /**
+ * The grappling hook's distance bands, in print order: one `{min, max, penalty}`
+ * per clause that prices a distance, `penalty` a magnitude. Each clause is the
+ * span from one penalty to the next, so a sign dash and a range dash are never
+ * confused, and a clause needs exactly one range in it. Null unless every
+ * clause reads and the ranges ascend and do not overlap, because a table that
+ * cannot be told which band is which would price the wrong distance.
+ *
+ * @returns {Array<{min: number, max: number, penalty: number}>|null}
+ */
+export function parseGrappleRanges(window) {
+  const text = String(window ?? "").toLowerCase().replace(/\s+/g, " ");
+  const marks = [...text.matchAll(/[-+−–]\s?(\d+)\s*penalty\b/g)];
+  if (!marks.length) return null;
+  const bands = [];
+  for (let i = 0; i < marks.length; i++) {
+    const penalty = Number(marks[i][1]);
+    const clause = text.slice(marks[i].index + marks[i][0].length, marks[i + 1]?.index ?? text.length).split(/[.;]/)[0];
+    const ranges = [...clause.matchAll(/(?<![\w.])(\d+)\s*[’'′]?\s*(?:[-–−]|to)\s*(\d+)/g)];
+    if (ranges.length !== 1 || !(penalty > 0)) return null;
+    const [min, max] = [Number(ranges[0][1]), Number(ranges[0][2])];
+    if (!(max >= min) || (bands.length && !(min > bands[bands.length - 1].max))) return null;
+    bands.push({ min, max, penalty });
+  }
+  return bands;
+}
+
+/**
+ * The Armor Class range a Judge usually sets on a counterweight: the two whole
+ * numbers the window opens on. Null unless it opens on an ascending pair.
+ *
+ * @returns {{min: number, max: number}|null}
+ */
+export function parseGrappleAc(window) {
+  const m = /^\s*(\d+)\s*(?:[-–−]|to)\s*(\d+)/.exec(String(window ?? "").toLowerCase());
+  return m && Number(m[2]) >= Number(m[1]) ? { min: Number(m[1]), max: Number(m[2]) } : null;
+}
+
+/**
+ * The grappling hook's figures, each on its own so a window that drifted costs
+ * that figure and nothing beside it: `grappleRangePenalties` (the distance
+ * bands), `grappleCounterweightAc` (the usual Armor Class range, shown as a hint
+ * and never a default) and `grappleSlipBand` (the top of the unmodified results
+ * that leave the hook seeming secure, read as a trap's band is).
+ */
+export function assembleGrapple(raw = {}) {
+  const out = {};
+  const bands = parseGrappleRanges(raw.range);
+  if (bands) out.grappleRangePenalties = bands;
+  const ac = parseGrappleAc(raw.ac);
+  if (ac) out.grappleCounterweightAc = ac;
+  const slip = parseBandTop(raw.slip);
+  if (slip != null) out.grappleSlipBand = slip;
+  return out;
+}
+
+/**
  * What a door's notes cell says about battering it down: `{count, unit, tool}`,
  * the count of turns or rounds it takes, that unit's name (`"turn"` or
  * `"round"`) and the tool word the cell names, lowercased and as printed. Null
@@ -994,6 +1053,7 @@ export function assembleFormationTables(raw = {}) {
   Object.assign(out, assemblePacePenalties(raw));
   Object.assign(out, assemblePaceRates(raw));
   Object.assign(out, assembleBash(raw.bashProse));
+  Object.assign(out, assembleGrapple(raw.grappleProse));
   const doors = assembleDoors(raw.doorGrid);
   if (doors.length) out.doors = doors;
 

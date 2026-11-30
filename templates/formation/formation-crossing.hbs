@@ -154,6 +154,50 @@
   {{/if}}
   {{/if}}
 
+  {{#if crossing.hook}}
+  {{!-- The Rope strip of a sheer climb: the hook's distance and Armor Class (an owner's fields, disabled for any other seat), the By select of the members this seat may throw for, the press and what every seat reads of the hook. The Judge's seat adds the loose chip and the Hook state select. --}}
+  <div class="acks-extras-crossing-rope">
+    <label class="acks-extras-crossing-field" data-tooltip-text="{{crossing.hook.rangeTip}}">
+      <span>{{localize "ACKS-FORMATION.crossing.hook.distance"}}</span>
+      <input type="number" name="crossing.hookRange" value="{{crossing.hook.range}}" min="0" step="any" placeholder="{{localize 'ACKS-FORMATION.crossing.length'}}"{{#unless crossing.hook.canSetup}} disabled{{/unless}}>
+    </label>
+    <label class="acks-extras-crossing-field" data-tooltip-text="{{crossing.hook.acTip}}">
+      <span>{{localize "ACKS-FORMATION.crossing.hook.ac"}}</span>
+      <input type="number" name="crossing.hookAc" value="{{crossing.hook.ac}}" step="1" placeholder="{{crossing.hook.acHint}}"{{#unless crossing.hook.canSetup}} disabled{{/unless}}>
+    </label>
+    {{#if crossing.hook.by.options.length}}
+    <label class="acks-extras-crossing-field" data-tooltip-text="{{crossing.hook.by.tip}}">
+      <span>{{localize "ACKS-FORMATION.crossing.hook.by"}}</span>
+      <select data-pick="crossing-hook-by">
+        {{#each crossing.hook.by.options}}
+        <option value="{{this.value}}"{{#if this.selected}} selected{{/if}}{{#if this.disabled}} disabled{{/if}}>{{this.label}}</option>
+        {{/each}}
+      </select>
+    </label>
+    {{#if crossing.hook.canThrow}}
+    <button type="button" data-action="crossingHook" aria-label="{{localize 'ACKS-FORMATION.crossing.hook.throwHint'}}" data-tooltip="">
+      <i class="fa-solid fa-anchor" inert></i> {{crossing.hook.label}}
+    </button>
+    {{/if}}
+    {{/if}}
+    <span class="acks-extras-crossing-chip" data-tooltip-text="{{crossing.hook.chip.tip}}">{{crossing.hook.chip.label}}</span>
+    {{#if crossing.hook.loose}}
+    <span class="acks-extras-crossing-chip" data-tooltip-text="{{crossing.hook.loose.tip}}">{{crossing.hook.loose.label}}</span>
+    {{/if}}
+    {{#if crossing.hook.state}}
+    <label class="acks-extras-crossing-field" data-tooltip-text="{{crossing.hook.state.tip}}">
+      <span>{{localize "ACKS-FORMATION.crossing.hook.state"}}</span>
+      <select data-pick="crossing-hook-state" data-hook-state data-crossing-id="{{crossing.id}}">
+        {{#each crossing.hook.state.options}}
+        <option value="{{this.value}}"{{#if this.selected}} selected{{/if}}>{{this.label}}</option>
+        {{/each}}
+      </select>
+    </label>
+    {{/if}}
+    {{#if crossing.hook.said}}<span class="acks-extras-crossing-block">{{crossing.hook.said}}</span>{{/if}}
+  </div>
+  {{/if}}
+
   {{#if crossing.rounds}}
   <div class="acks-extras-crossing-spent" data-tooltip-text="{{crossing.rounds.tip}}">
     <span>{{localize "ACKS-FORMATION.crossing.rounds.label"}}</span>
@@ -417,6 +461,12 @@
       {{#if this.balance.last}}
       <span class="acks-nums acks-extras-crossing-last" data-tooltip-text="{{this.balance.last.tip}}">{{this.balance.last.text}}</span>
       {{/if}}
+      {{/if}}
+      {{#if this.canFell}}
+      <button type="button" data-action="crossingFell" data-actor-id="{{this.actorId}}"
+              aria-label="{{this.fellAria}}" data-tooltip="">
+        <i class="fa-solid fa-person-falling" inert></i> {{localize "ACKS-FORMATION.crossing.fell.press"}}
+      </button>
       {{/if}}
       {{#if this.said}}<span class="acks-extras-crossing-block{{#if this.warn}} is-warn{{/if}}">{{this.said}}</span>{{/if}}
       </span>

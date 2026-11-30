@@ -40,7 +40,8 @@ import {
 } from "./crossing.mjs";
 import { lockPlanAsJudge, parsePick, planNote, planRefusal, reasonText, resolvePlanRound, resolvePlanTurn, unlockPlan } from "./turn-plan.mjs";
 import { deploymentOf, deployVehicle, strikeVehicle } from "../vehicles/deploy.mjs";
-import { requestBringIn, requestCrossingBalance, requestCrossingLanding, requestCrossingPace, requestCrossingRescue, requestCrossingRun, requestCrossingThrow, requestPartyAction, requestPartyForm, requestPartyPress, requestTakeOut, sayPartyFormAnswer, userOwnsMember } from "./player-requests.mjs";
+import { markFell, setHookState, throwHook } from "./crossing-rope.mjs";
+import { requestBringIn, requestCrossingBalance, requestCrossingHook, requestCrossingLanding, requestCrossingPace, requestCrossingRescue, requestCrossingRun, requestCrossingThrow, requestPartyAction, requestPartyForm, requestPartyPress, requestTakeOut, sayPartyFormAnswer, userOwnsMember } from "./player-requests.mjs";
 import { spendPicks } from "../lib/picks.mjs";
 import { chooseConveyance } from "./conveyance.mjs";
 import { announce } from "./announce.mjs";
@@ -1333,6 +1334,37 @@ export const SHARED_ACTIONS = {
     this.render?.();
   },
 
+  /**
+   * The grappling hook thrown for the member the strip's By select names. The Judge's seat throws it; a
+   * player's seat hands the press to `requestCrossingHook`, which relays it. The throw bills no time and
+   * says nothing in the chat; a refusal that has words is said as a warning.
+   */
+  async crossingHook(_event, target) {
+    const formation = this.formation;
+    const actorId = target.closest(".acks-extras-crossing-rope")?.querySelector("[data-pick='crossing-hook-by']")?.value;
+    if (!formation || !actorId) return;
+    if (!game.user.isGM) {
+      if (ownsActor(actorId)) await requestCrossingHook(formation, actorId);
+      this.render?.();
+      return;
+    }
+    const result = await throwHook(formation, actorId);
+    const key = `ACKS-FORMATION.crossing.refusal.${result.refused}`;
+    if (!result.ok && game.i18n.has(key)) ui.notifications.warn(game.i18n.format(key, { name: game.actors?.get?.(actorId)?.name ?? "" }));
+    this.render?.();
+  },
+
+  /** The Judge's row press that rules a member fell: the record, the held conditions and the fall reported to the Judges. */
+  async crossingFell(_event, target) {
+    const formation = this.formation;
+    const actorId = target.dataset.actorId;
+    if (!formation || !actorId || !game.user.isGM) return;
+    const result = await markFell(formation, actorId);
+    const key = `ACKS-FORMATION.crossing.refusal.${result.refused}`;
+    if (!result.ok && game.i18n.has(key)) ui.notifications.warn(game.i18n.format(key, { name: game.actors?.get?.(actorId)?.name ?? "" }));
+    this.render?.();
+  },
+
   /** The Judge's "Took damage" press: puts a ledge member's balance save due for damage the hit-point hook could not see. */
   async crossingDamaged(_event, target) {
     const formation = this.formation;
@@ -1720,6 +1752,28 @@ export function bindCrossingPace(app) {
       } else {
         await requestCrossingPace(formation, actorId, select.value);
       }
+      app.render?.();
+    });
+  }
+}
+
+/** The hook state select already carrying a listener, so a re-render of a part that kept its element does not stack a second. */
+const hookBound = new WeakSet();
+
+/**
+ * Bind the Judge's Hook state select: a change sets the hook by hand (`setHookState`). The select is a
+ * staging pick, so its change is no form submit, and it is spent before the write so the redraw shows what
+ * was stored.
+ */
+export function bindCrossingHook(app) {
+  for (const select of app.element?.querySelectorAll?.("select[data-hook-state]") ?? []) {
+    if (hookBound.has(select)) continue;
+    hookBound.add(select);
+    select.addEventListener("change", async () => {
+      const formation = app.formation;
+      if (!formation || !game.user.isGM) return;
+      spendPicks(app.element, [select.dataset.pick]);
+      await setHookState(formation, select.value, { crossingId: select.dataset.crossingId || null });
       app.render?.();
     });
   }

@@ -116,6 +116,24 @@ export const tableRecipes = {
           { key: "base", find: "an adventurer can move at", take: "window", span: 30 },
         ],
       },
+      // The grappling hook (RR p. 268): the Armor Class the Judge usually sets
+      // on the counterweight, the sentence that prices the three distances, and
+      // the unmodified result that leaves the hook seeming secure. Each window
+      // opens on the words just before its figure; formation-binding parses
+      // them (`assembleGrapple`).
+      grappleProse: {
+        shape: "proseValues",
+        book: "rr",
+        printedPage: 268,
+        locate: "Securing a rope with a grappling hook",
+        locateBare: true,
+        column: { xMin: 296, xMax: 592 },
+        values: [
+          { key: "ac", find: "counterweight (usually", take: "window", span: 20 },
+          { key: "range", find: "attack throw suffers a", take: "window", span: 190 },
+          { key: "slip", find: "fails on an unmodified", take: "window", span: 12 },
+        ],
+      },
     },
   },
 };

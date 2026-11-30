@@ -413,6 +413,8 @@ Hooks.once("init", () => {
     "contortionismBonus", "chokepointFeet", "escapeFeet", "escapePenaltyStep", "squeezeBotchBand",
     // A proficient climber's faster paces, one pair per way of crossing (`assemblePacePenalties`).
     "climbPacePenalties", "crawlPacePenalties", "balancePacePenalties",
+    // The grappling hook's distance bands, usual counterweight Armor Class and slip band (`assembleGrapple`, `rope-figures.mjs`).
+    "grappleRangePenalties", "grappleCounterweightAc", "grappleSlipBand",
     // The speed each of those paces, and the base one, moves at (`assemblePaceRates`, `climb-pace.mjs` `paceRates`).
     "climbPaceRates", "crawlPaceRates", "balancePaceRates",
     // The doors: the grid's rows with each one's batter time and tool, and the bash paragraph's

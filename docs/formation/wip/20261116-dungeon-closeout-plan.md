@@ -18,12 +18,11 @@ DECISIONS and its unbuilt rows into ROADMAP.
 
 ## 1. The rope work
 
-Slices S21 to S23 build the rope half of the crossing. They share
+Slices S22 and S23 build the rest of the rope half of the crossing. They share
 `crossing-logic.mjs` and `crossing.mjs` and run one after another.
 
 | Id | Scope | Closes | Blocked on |
 |---|---|---|---|
-| S21 | The grappling hook; its throw goes to the Judges alone, with no notice. | B4, §6.7 | nothing |
 | S22 | Rigging and the traverse's load; the crawl's rigger. | B5, A4, §6.8 | nothing |
 | S23 | Belaying and the rope-length fall. | B3, B12, §6.9 | nothing |
 
@@ -31,16 +30,14 @@ The findings they close, as the audit wrote them (RR ch. 6 unless said):
 
 | Id | What | Needs first |
 |---|---|---|
-| A4 | One `assisted` flag stands for three printed routes up a sheer face, and is wrong both ways: a supervising mountaineer does not make the face an easy one, and assistance is ignored for the rappel, the narrow ledge and the crawl, where the page lets it change who may try. | `obstacles.mjs` `obstaclePlan` and the file header | structural inputs: rope fixed; the assisting mountaineer (throw, Climbing, kit); the crawl's rigger; the member's gear; OQ4 |
+| A4 | The crawl's rigger: who secures the rope decides who may try the crawl, and a mountaineer with the kit assists the members who have none. | the rigger input of `leadInputs` |
 | B3, B12 | Belaying: the belayer's throw, the climber's weight against it, three outcomes, the cascade, the rope's length. | a recipe row |
-| B4 | The grappling hook: an attack throw against a Judge-set counterweight, range bands, the secret throw, the botch that holds until the first failed climb on it. | a recipe row |
 | B5 | Rigging: rounds to secure a rappel rope, to secure and tighten a traverse, the far-side hook, the load per rope. | a recipe row |
 
 Imports they need, in order. Names of figures only. Each lands with its
 Judge-editable override and its blank-with-citation degradation
 (`acks-printed-value`):
 
-7. `grappleRangePenalties`, `grappleCounterweightAc` (Climbing, RR p. 268).
 8. `rappelSecureRounds`, `traverseSecureRounds`, `traverseTightenRounds`,
    `traverseLoadPerRope` (RR p. 269).
 9. `belayTarget`, `belayDangerMargin` (Belaying, RR p. 270).
@@ -80,17 +77,13 @@ Judge included (DECISIONS 2026-11-11, the import entry).
 
 | Input | Source | With nothing imported |
 |---|---|---|
-| rope fixed | Judge checkbox, in place of `assisted` (S6 renames the published name) | off |
+| rope fixed | Judge checkbox, or a grappling hook that holds (`crossing-rope.mjs`) | off |
 | traverse depth | Judge field | the fall distance reads unknown |
 | holds Climbing | `hasCapability(actor, "kw:climbing")` or the name | |
 | the member's figure | `resolveCheck(actor, climbCfg)`, a cfg local to the crossing (`capability`, `rollKey`, `advKey` all the climb's) | a blank target, its tooltip the page reference |
 | Judge modifier | Judge field, typed by the party's owners (DECISIONS 2026-11-25) | zero |
 | conditions | inside `resolveCheck` | |
 | outcome on a miss | `obstacleOutcome` | the miss ends the attempt |
-
-Mountaineering is not read yet: a holder of it alone is treated by the grid's
-column and the Judge may proceed. It waits on OQ4 and on the kit and cap that
-A4 names.
 
 ## 4. Symbols the slices use
 

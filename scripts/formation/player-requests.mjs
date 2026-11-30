@@ -15,6 +15,7 @@ import {
 import { DROWNING, FOOTINGS, paceStep } from "./crossing-logic.mjs";
 import { PACES } from "./climb-pace.mjs";
 import { OBSTACLES } from "./obstacles.mjs";
+import { hookPressRefusal, throwHook } from "./crossing-rope.mjs";
 import { addLight, addSpell, toggleLight, toggleShield } from "./turn-engine.mjs";
 import { activityLabel, declaredActivity, lockPlan, lockPlanMany, reasonText, resolvePlanTurn, unlockPlan } from "./turn-plan.mjs";
 import { turnActivity } from "../lib/turn-activities.mjs";
@@ -85,7 +86,7 @@ async function whisperCrossingRefusal(formation, user, reason, actor, words = re
 }
 
 /** The presses a relayed crossing request may name: the jump itself, a hanging jumper's climb up, its landing save and footing, a swimmer's rescuer and haul, a squeezer's ways out, a climber's pace and a hurt ledge member's balance save. */
-const CROSSING_STEPS = Object.freeze(["attempt", "climbUp", "rescue", "wiggle", "push", "pace", "land", "footing", "haul", "balance"]);
+const CROSSING_STEPS = Object.freeze(["attempt", "climbUp", "rescue", "wiggle", "push", "pace", "land", "footing", "haul", "balance", "hook"]);
 
 /** The relayed steps that are a jump's; a squeezer's two escapes are thrown as the crossing's own throw. */
 const JUMP_STEPS = Object.freeze(["attempt", "climbUp"]);
@@ -175,6 +176,20 @@ async function paceRelay(formation, user, actor, payload, crossingId) {
     name: foundry.utils.escapeHTML(actor.name),
     pace: game.i18n.localize(`ACKS-FORMATION.crossing.pace.${PACES.includes(pick) ? pick : "normal"}`),
   }));
+  return { ok: true };
+}
+
+/**
+ * A grappling hook thrown for a member the seat owns. The GM client's own throw
+ * reads the row for a player, and the answer is `ok` or the refusal alone: the
+ * chat says nothing and the card goes to the Judges, since a hook that seems fast may not be.
+ */
+async function hookRelay(formation, user, actor, crossingId) {
+  const out = await throwHook(formation, actor.id, { player: !user.isGM, crossingId });
+  if (!out.ok) {
+    await whisperCrossingRefusal(formation, user, out.refused, actor);
+    return { ok: false, refused: out.refused };
+  }
   return { ok: true };
 }
 
@@ -555,6 +570,8 @@ async function executeRequest(formation, user, type, payload) {
       if (step === "rescue") return rescueStep(formation, user, actor, payload, crossingId);
       // A climber's pace is set or cleared; nothing is thrown.
       if (step === "pace") return paceRelay(formation, user, actor, payload, crossingId);
+      // A hook thrown for a member the seat owns: no declaration, since the table is not told whether it holds.
+      if (step === "hook") return hookRelay(formation, user, actor, crossingId);
       // A hurt ledge member's balance save: the Judge's own function, read for a player and rolled on the GM client.
       if (step === "balance") {
         const out = await balanceFor(formation, actorId, {
@@ -803,6 +820,23 @@ export async function requestCrossingPace(formation, actorId, pick) {
     return { ok: false, refused };
   }
   const answer = await requestPartyAction(formation.id, "crossing", { crossingId: crossing.id, actorId, step: "pace", pace: pick });
+  return answer?.ok === false ? { ok: false, refused: answer.refused } : { ok: true };
+}
+
+/**
+ * A seat's press of the grappling hook for a member it owns. The press is checked for this seat first and a refusal said here; the GM client checks it again and is the one that throws.
+ * @returns {Promise<{ok: boolean, refused?: string}>}
+ */
+export async function requestCrossingHook(formation, actorId) {
+  await proficiencyTermsReady();
+  const crossing = readCrossing(formation);
+  const refused = hookPressRefusal(formation, actorId);
+  if (refused) {
+    const said = relayRefusalWords(refused, game.actors.get(actorId));
+    if (said) ui.notifications.warn(said);
+    return { ok: false, refused };
+  }
+  const answer = await requestPartyAction(formation.id, "crossing", { crossingId: crossing.id, actorId, step: "hook" });
   return answer?.ok === false ? { ok: false, refused: answer.refused } : { ok: true };
 }
 

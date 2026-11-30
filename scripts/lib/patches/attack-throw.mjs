@@ -437,6 +437,46 @@ export function previewAttack(actor, item, { attackType, damageMode = null } = {
   }
 }
 
+/**
+ * The attacker's own parts of an attack throw of one kind made with no weapon
+ * and at no target, read for a throw the caller rolls itself (a grappling
+ * hook's): `previewAttack`'s question without the weapon requirement and
+ * without the weapon's half. The context is a no-target one (the user's
+ * targeted token, and the notices its conditions and roll modifiers would
+ * tell, are left out), so the read answers the same whoever has what targeted.
+ * Unlike a preview it waits for every contributor's `ready`, so the rows that
+ * load their data first are there on a cold client. The rows are the actor's
+ * ability and tweak rows with those of the contributors that answer with no
+ * weapon (conditions, roll modifiers, roll gates whose gate asks nothing of an
+ * item). The range row a dialog would add is the caller's.
+ *
+ * @param {Actor} actor  the attacker
+ * @param {string} attackType  the system's kind: `melee`, `missile` or `thrown`
+ * @returns {Promise<Array<{label: string, value: string}>|null>} signed, nonzero rows; null when the question cannot be put
+ */
+export async function attackThrowRowsOf(actor, attackType) {
+  const model = actor?.system;
+  if (!attackType || typeof model?.getAttackThrowModifiers !== "function") return null;
+  await contributorsReady({ actor, item: null });
+  const ctx = attackContext(actor, { attackType });
+  ctx.target = null;
+  ctx.targetActor = null;
+  ctx.targetName = null;
+  ctx.conditionsTold = true;
+  ctx.rollModsTold = TOLD_ALREADY;
+  const prior = inFlight.get(actor) ?? null;
+  inFlight.set(actor, ctx);
+  try {
+    return modifiedFormula("", [...(model.getAttackThrowModifiers(attackType) ?? [])]).modifiers;
+  } catch (err) {
+    console.error(`${MODULE_ID} | the parts of an itemless attack could not be read`, err);
+    return null;
+  } finally {
+    if (prior) inFlight.set(actor, prior);
+    else inFlight.delete(actor);
+  }
+}
+
 /* -------------------------------------------- */
 /*  The attack card a cast owns                  */
 /* -------------------------------------------- */
