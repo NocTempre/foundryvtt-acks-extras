@@ -495,7 +495,8 @@ export function communityClass({ row, rows, records, slug, world }) {
   if (notes.length) written.notes = notes.join("\n"); else delete written.notes;
   const credit = postOf(slug);
   const cite = credit ? `${credit.credit}: ${credit.title}` : ARB_CREDIT;
-  const baseKey = sibling ? String(sibling.system?.key ?? "").replace(/-acks1$/, "") : foldLabel(printed);
+  const siblingKey = String(sibling?.system?.key ?? "");
+  const baseKey = sibling ? (siblingKey.endsWith("-acks1") ? siblingKey.slice(0, -"-acks1".length) : siblingKey) : foldLabel(printed);
   const system = {
     key: `${baseKey}-${COMMUNITY_EDITION}`,
     source: { book: "", cite, ref: id },

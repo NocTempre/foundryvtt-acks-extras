@@ -38,7 +38,6 @@ export {
   bindClass, classRepertoireFor, classInvocationsFor, keyedTitleIndex, readTraining, parseCombatTraining, parseTrainingProse, readTrainingCells, buildPaths,
   parseTongues, parseBonusLanguages, syncHeldRaceTongues, importClasses, importTemplatePackages, cookbookUpdateClasses,
 } from "./importing/classes.mjs";
-export { importCommunityClasses, cookbookUpdateCommunityClasses } from "./importing/post-classes-run.mjs";
 export {
   bindVehicleRow, rowClaimKey, importVehicles, equipmentTypeOf, locatedValues, bindEquipment, trainingFromName,
   animalSpecies, mountableSpecies, loadsFromText, speedFromText, loadedAnimalEntries, bindAnimal, importEquipment,

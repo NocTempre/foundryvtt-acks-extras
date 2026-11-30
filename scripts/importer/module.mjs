@@ -68,7 +68,7 @@ import {
   cookbookCount, cookbookCite, cookbookScenePages, cookbookWalledScenes, cookbookBookFile, refillMonster, resolveAbilities, proficiencyResolver,
   importEquipment, importAllEquipment, cookbookEquipmentIds,
   importWeapons, importArmor,
-  importClasses, cookbookUpdateClasses, importCommunityClasses, cookbookUpdateCommunityClasses, importTemplatePackages, importTraps, importSpells, importVariations, importVehicles, importMerchandise,
+  importClasses, cookbookUpdateClasses, importTemplatePackages, importTraps, importSpells, importVariations, importVehicles, importMerchandise,
   cookbookImportJournals, cookbookImportPoiPlaces, cookbookImportMarketProfiles, cookbookImportFactions, cookbookImportDomains, cookbookImportRollTables, cookbookImportScenes, cookbookAudit, lastAudit, cookbookReimportShelf, reimportableShelves, cookbookReimportBook, reimportableBooks, cookbookReimportEntries,
   cookbookImportAdventures, bookCensus, adventureShelf, placeMap, takeOutMaps, restoreMissing, clearUnused, cookbookReimportAdventure, adventureBooks, rebuildOptions, runRebuildPick,
   cookbookImportAdventureItems, cookbookImportBookArt, cookbookImportMagicItems, cookbookItemsProvider, cookbookImportLinks, cookbookReimportEverything,
@@ -3173,7 +3173,7 @@ Hooks.once("ready", async () => {
     openImportManager,
     importEquipment, importAllEquipment, cookbookEquipmentIds,
     importWeapons, importArmor,
-    importClasses, cookbookUpdateClasses, importCommunityClasses, cookbookUpdateCommunityClasses, importTemplatePackages, importTraps, importSpells, importVariations, importVehicles, importMerchandise,
+    importClasses, cookbookUpdateClasses, importTemplatePackages, importTraps, importSpells, importVariations, importVehicles, importMerchandise,
     /** One shelved book's saved-text state and the controls this seat is offered; `bookTextTally` counts a list's stale and refused. */
     bookText: bookTextStatus, bookTextTally,
     /** Make a shelved book's text again on a GM seat; resolves `{ok, pointer|error}` and reports through `notify`. */
