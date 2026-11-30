@@ -1,0 +1,71 @@
+/* global game */
+/**
+ * The Sightings tab's feed as the sheet draws it: the chip row, the rows a seat
+ * is drawn (`sightingsView`, which already holds back the Judge-only entries
+ * from a player's seat) narrowed to the chip chosen, and per row the controls
+ * its summary offers a Judge. Only text and flags go out: the template prints
+ * every line escaped.
+ */
+import { makeLoc } from "../lib/util.mjs";
+import { ENCOUNTER_RESOLUTIONS, SIGHTING_KINDS, sightingsView } from "./sightings.mjs";
+
+const loc = makeLoc("ACKS-FORMATION");
+
+/** The chip that shows every kind. */
+export const ALL_KINDS = "all";
+
+/**
+ * What a Judge can do with a Judge-only row, by its summary: an encounter
+ * takes an outcome and Reveal (a dialog for the Judge's words), a land survey
+ * takes Reveal once the count to tell exists, and the others only Clear.
+ */
+function judgeControls(row) {
+  if (!row.secret) return { tiles: null, canReveal: false };
+  const data = row.data ?? {};
+  const encounter = row.summary === "encounterJudge";
+  return {
+    tiles: encounter
+      ? ENCOUNTER_RESOLUTIONS.map((value) => ({ value, label: loc(`sightingsTab.tile.${value}`), active: data.resolved === value }))
+      : null,
+    canReveal: !row.revealed && (encounter || (row.summary === "survey" && data.told != null)),
+  };
+}
+
+/**
+ * The tab's context: `{ chips, rows, count, clear, canClear, empty }`. `canClear`
+ * is whether Foundry lets this seat write the party actor (each row's Clear
+ * reads it); `clear` is the Clear all control's state. `count` is the
+ * entries the seat is drawn whatever chip is chosen; `empty` says why the list
+ * is bare (`"none"` with no entry at all, `"kind"` with none of the chip's
+ * kind).
+ * @param {object} formation
+ * @param {{kind?: string, gm?: boolean}} [options]
+ */
+export function buildFeedView(formation, { kind = ALL_KINDS, gm = !!game.user?.isGM } = {}) {
+  const feed = sightingsView(formation, { gm });
+  const chosen = SIGHTING_KINDS.includes(kind) ? kind : ALL_KINDS;
+  const rows = feed.rows
+    .filter((row) => chosen === ALL_KINDS || row.kind === chosen)
+    .map((row) => ({
+      id: row.id,
+      title: row.title,
+      meta: row.meta,
+      lines: row.lines,
+      secret: row.secret,
+      revealed: row.revealed,
+      card: !!row.messageId && !!game.messages?.get(row.messageId)?.visible,
+      ...judgeControls(row),
+    }));
+  return {
+    chips: [ALL_KINDS, ...SIGHTING_KINDS].map((value) => ({ kind: value, label: loc(`sightingsTab.chip.${value}`), active: value === chosen })),
+    rows,
+    count: feed.count,
+    // Clear all is drawn disabled, saying why, where Foundry lets this seat not write the party or there is nothing to clear.
+    clear: {
+      disabled: !feed.canClear || !feed.count,
+      tip: loc(feed.canClear ? "sightingsTab.clearAllTip" : "sightingsTab.clearNeedsOwner"),
+    },
+    canClear: feed.canClear,
+    empty: rows.length ? null : (feed.count ? "kind" : "none"),
+  };
+}

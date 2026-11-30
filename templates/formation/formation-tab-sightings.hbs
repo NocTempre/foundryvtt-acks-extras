@@ -1,5 +1,8 @@
-{{!-- The Sightings tab: the journey's log of days, on every seat. Off a journey
-      there is no log, and the tab says so. --}}
+{{!-- The Sightings tab, on every seat and in every mode: the party's feed (what
+      the journey and the city turned up, kept until a seat clears it), then,
+      on a journey, the log of days. The feed is `feed` (`sightings-tab.mjs`):
+      a player's seat is drawn no Judge-only entry, and a Judge's seat marks
+      each one with a word and an icon. Every line is printed escaped. --}}
 <div class="tab acks-extras-party-sheet__panel{{#if tabs.sightings.active}} active{{/if}}" data-group="primary" data-tab="sightings">
   {{#if formation}}
   <header class="acks-extras-party-sheet__head">
@@ -11,6 +14,56 @@
       </div>
     </div>
   </header>
+
+  <section class="acks-extras-party-sheet__section" data-section="feed">
+    <h2 class="acks-extras-party-sheet__section-title">{{localize "ACKS-FORMATION.sightingsTab.title"}}</h2>
+    <div class="acks-extras-sightings__bar">
+      <div class="acks-extras-sightings__chips" role="group" aria-label="{{localize 'ACKS-FORMATION.sightingsTab.filter'}}">
+        {{#each feed.chips}}
+        <button type="button" class="acks-extras-party-sheet__head-pill{{#if active}} is-on{{/if}}" data-action="sightingsKind" data-kind="{{kind}}"
+                aria-pressed="{{#if active}}true{{else}}false{{/if}}">{{label}}</button>
+        {{/each}}
+      </div>
+      <button type="button" class="acks-extras-party-sheet__head-pill" data-action="sightingsClearAll" {{#if feed.clear.disabled}}disabled{{/if}}
+              data-tooltip-text="{{feed.clear.tip}}">{{localize "ACKS-FORMATION.sightingsTab.clearAll"}}</button>
+    </div>
+    {{#if feed.rows.length}}
+    <ol class="acks-extras-sightings__list">
+      {{#each feed.rows}}
+      <li class="acks-extras-sightings__row{{#if secret}} is-judge{{/if}}" data-sighting-id="{{id}}">
+        <div class="acks-extras-sightings__text">
+          <div class="acks-extras-sightings__head">
+            <b>{{title}}</b>
+            <span class="acks-extras-sightings__meta">{{meta}}</span>
+            {{#if secret}}<span class="acks-extras-party-sheet__chip is-judge"><i class="fa-solid fa-user-secret" inert></i> {{localize "ACKS-FORMATION.sightingsTab.judgeOnly"}}</span>{{/if}}
+            {{#if revealed}}<span class="acks-extras-party-sheet__chip"><i class="fa-solid fa-check" inert></i> {{localize "ACKS-FORMATION.sightingsTab.told"}}</span>{{/if}}
+          </div>
+          {{#each lines}}<p class="acks-extras-sightings__line">{{this}}</p>{{/each}}
+        </div>
+        <div class="acks-extras-sightings__actions">
+          {{#if tiles}}
+          <div class="acks-extras-sightings__tiles" role="group" aria-label="{{localize 'ACKS-FORMATION.sightingsTab.tiles'}}">
+            {{#each tiles}}
+            <button type="button" class="acks-extras-party-sheet__head-pill{{#if active}} is-on{{/if}}" data-action="sightingSettle" data-resolve="{{value}}"
+                    aria-pressed="{{#if active}}true{{else}}false{{/if}}">{{label}}</button>
+            {{/each}}
+          </div>
+          {{/if}}
+          {{#if card}}<button type="button" class="acks-extras-party-sheet__head-pill" data-action="sightingCard">{{localize "ACKS-FORMATION.sightingsTab.card"}}</button>{{/if}}
+          {{#if canReveal}}<button type="button" class="acks-extras-party-sheet__head-pill is-primary" data-action="sightingReveal"
+                                   data-tooltip="{{localize 'ACKS-FORMATION.sightingsTab.revealTip'}}">{{localize "ACKS-FORMATION.sightingsTab.reveal"}}</button>{{/if}}
+          <button type="button" class="acks-extras-party-sheet__head-pill" data-action="sightingClear" {{#unless @root.feed.canClear}}disabled{{/unless}}
+                  aria-label="{{localize 'ACKS-FORMATION.sightingsTab.clearOne'}}">{{localize "ACKS-FORMATION.sightingsTab.clear"}}</button>
+        </div>
+      </li>
+      {{/each}}
+    </ol>
+    {{else if (eq feed.empty "kind")}}
+    <p class="hint">{{localize "ACKS-FORMATION.sightingsTab.emptyKind"}}</p>
+    {{else}}
+    <p class="hint">{{localize "ACKS-FORMATION.sightingsTab.empty"}}</p>
+    {{/if}}
+  </section>
 
   {{#if travel.isJourney}}
   {{#if travel.log.length}}

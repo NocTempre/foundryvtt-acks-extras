@@ -2,6 +2,8 @@
 import { MODULE_ID, PANEL_FLAG, PARTY_TYPE } from "./constants.mjs";
 import { SHARED_ACTIONS, bindCampHeads, bindCampRungs, bindCrossingHook, bindCrossingLead, bindCrossingRig, bindCrossingPace, bindCrossingRescuer, bindMemberDrop, onChangeForm, bindCrossingBelay } from "./formation-actions.mjs";
 import { bindGroups } from "./subgroup-actions.mjs";
+import { changesOnlyFeed, sightingsView } from "./sightings.mjs";
+import { ALL_KINDS, buildFeedView } from "./sightings-tab.mjs";
 import { leftOutOf } from "./subgroups.mjs";
 import { treeTotals } from "../lib/group-logic.mjs";
 import { stackTip } from "./order-tips.mjs";
@@ -115,7 +117,7 @@ const T = `modules/${MODULE_ID}/templates/formation`;
  * DocumentSheetV2 disables every form control on a read-only sheet; these are
  * re-enabled after it does.
  */
-const VIEW_ACTIONS = new Set(["tab", "goTab", "togglePanel", "toggleKey", "openSheet", "stationChipOpen", "openMapItem"]);
+const VIEW_ACTIONS = new Set(["tab", "goTab", "togglePanel", "toggleKey", "openSheet", "stationChipOpen", "openMapItem", "sightingsKind", "sightingCard"]);
 
 const enrich = (html, actor) =>
   foundry.applications.ux.TextEditor.implementation.enrichHTML(html, { relativeTo: actor, secrets: actor.isOwner });
@@ -280,6 +282,9 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
   /** The key of the offer the Kit tab's "Cast a light spell" select was last left on; the first offer stands in once it is gone. */
   lightCastPick = "";
 
+  /** The Sightings tab's chosen chip (`sighting-actions.mjs`): a kind, or `all`. */
+  sightingsKind = ALL_KINDS;
+
   /** Hook ids for the watch on the members' hit points, which the figures rail reads. */
   #watch = [];
 
@@ -326,6 +331,10 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
   /** Stamp the generation before `_configureRenderParts`, the render's first read of the formation. */
   _configureRenderOptions(options) {
     this.#readAt = PartySheet.#generation;
+    // Core redraws every part on each update of the party actor; a write that changed only the feed redraws the tab row and the Sightings tab.
+    if (this.rendered && this.formation && !options.parts && options.renderContext === "updateActor" && changesOnlyFeed(options.renderData)) {
+      options.parts = ["tabs", "sightings"];
+    }
     super._configureRenderOptions(options);
   }
 
@@ -478,7 +487,12 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
   _prepareTabs(group) {
     if (group !== "primary") return super._prepareTabs(group);
     const formation = this.formation;
-    const tabs = frameTabs({ mode: formation ? travelOf(formation).mode : "delve", isGM: game.user.isGM, camp: campTabStands(formation) });
+    const tabs = frameTabs({
+      mode: formation ? travelOf(formation).mode : "delve",
+      isGM: game.user.isGM,
+      camp: campTabStands(formation),
+      sightings: formation ? sightingsView(formation).count : 0,
+    });
     if (!tabs.some((t) => t.id === this.tabGroups.primary)) this.tabGroups.primary = tabs[0].id;
     return Object.fromEntries(
       tabs.map((tab) => {
@@ -513,6 +527,7 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
     if (isGM) Object.assign(context, buildGMExtras(formation));
     else Object.assign(context, buildPlayerPanel(formation));
     Object.assign(context, buildSpellTracker(formation));
+    context.feed = buildFeedView(formation, { kind: this.sightingsKind });
     Object.assign(context, await lightCastContext(formation, this.lightCastPick));
     attachPlanNotes(context.plan, this.planNotes, formation.clock?.turnsTotal ?? 0);
 

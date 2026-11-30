@@ -50,6 +50,24 @@ export function sightingsOf(formation) {
   return Object.values(raw).filter((e) => e && typeof e === "object" && e.id).map((e) => foundry.utils.deepClone(e));
 }
 
+/**
+ * Whether an actor update changed nothing but the feed. The party sheet then
+ * redraws only the tab row and the Sightings tab, not every part, on each seat
+ * that has it open.
+ * @param {object} changes the update's `changed` data
+ * @returns {boolean}
+ */
+export function changesOnlyFeed(changes) {
+  const { _id, _stats, ...rest } = changes ?? {};
+  const keys = Object.keys(rest);
+  const flags = rest.flags;
+  if (keys.length !== 1 || keys[0] !== "flags" || !flags || typeof flags !== "object") return false;
+  const mine = flags[MODULE_ID];
+  if (Object.keys(flags).length !== 1 || !mine || typeof mine !== "object") return false;
+  const named = Object.keys(mine);
+  return named.length === 1 && (named[0] === SIGHTINGS_FLAG || named[0] === `-=${SIGHTINGS_FLAG}`);
+}
+
 /** A stamp later than every one the feed holds, so two entries in one tick keep their order. */
 const nextStamp = (entries) => Math.max(Date.now(), ...entries.map((e) => Number(e.at) || 0).map((n) => n + 1));
 

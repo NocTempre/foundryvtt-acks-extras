@@ -58,24 +58,11 @@ category}`: PC, henchman, mercenary, specialist (core's `hireling_categories`),
 and stock (dashed). Frontage is not a Train control: the Train's width is its
 groups.
 
-## 7. Sightings: the journey's results, kept (4g, with the measure override 4i)
+## 7. The measure override (4i)
 
-**The feed is stored** (`sightings.mjs`): `sightingsView` draws it per seat,
-`clearSightings`, `revealSighting` and `settleSighting` write it, and the tab
-below draws them. A Judge-only entry carries **Reveal to the party**, a dialog
-prefilled from its data only where the party sees the creature, with the
-Judge's own words. **Passed unseen** closes an encounter without a reveal. The
-Judge sets an encounter's outcome from tiles: evaded, parleyed, fought, passed
-unseen. Reactions stay with the influence tools.
-
-**The tab.** Filter chips by kind (all, encounters, hours spent, navigation,
-supplies). Each entry carries its glyph, day and hour, hex, the summary line,
-its chips, and **Judge's card** to open the message. The Wilderness tab's
-reading carries the count.
-
-**The measure override (4i).** The Judge's hand on the Judge tab: measure mode
+The Judge's hand on the Judge tab: measure mode
 (`measure-fuzz.mjs`: off, fuzzy, unknown). Where an override bites, the reading
-wears a burgundy chip with a clear. This lands with the feed.
+wears a burgundy chip with a clear.
 
 ## 8. Day boxes and Confirm (4d)
 
@@ -106,7 +93,7 @@ The open pieces, in this order. Each carries its Judge tools and its walk on
 `main` (`.claude/rules/shared-tree.md`); a feature is reported built only after
 its walk.
 
-5. **The Sightings feed, with the measure override** (section 7).
+5. **The measure override** (section 7).
 6. **Day boxes and Confirm** (section 8).
 7. **Train groups and standing tags** (section 6).
 

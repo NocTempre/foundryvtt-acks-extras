@@ -84,17 +84,18 @@ export function framePartIds({ isGM, hasFormation, camp = false }) {
  * The tab row for a mode and a seat: `{id, label, icon?, cssClass?}` in order.
  * The mode tab reads Dungeon, Wilderness or City and the order tab Order, Train
  * or Company; the Camp tab stands while `camp` is true; the Judge tab is
- * dashed (`is-judge`) and a GM seat's only.
- * @param {{mode: string, isGM: boolean, camp?: boolean}} seat
- * @returns {Array<{id: string, label: string, icon?: string, cssClass?: string}>}
+ * dashed (`is-judge`) and a GM seat's only. The Sightings tab carries `count`,
+ * the entries the seat's feed draws, where there are any.
+ * @param {{mode: string, isGM: boolean, camp?: boolean, sightings?: number}} seat
+ * @returns {Array<{id: string, label: string, count?: number, icon?: string, cssClass?: string}>}
  */
-export function frameTabs({ mode, isGM, camp = false }) {
+export function frameTabs({ mode, isGM, camp = false, sightings = 0 }) {
   const m = modeOf(mode);
   const tabs = [
     { id: "mode", label: game.i18n.localize(MODE_TAB[m].label) },
     { id: "order", label: game.i18n.localize(ORDER_TAB[m]) },
     { id: "kit", label: game.i18n.localize("ACKS-FORMATION.tab.kit") },
-    { id: "sightings", label: game.i18n.localize("ACKS-FORMATION.tab.sightings") },
+    { id: "sightings", label: game.i18n.localize("ACKS-FORMATION.tab.sightings"), ...(sightings > 0 ? { count: sightings } : {}) },
   ];
   if (camp) tabs.push({ id: "camp", label: game.i18n.localize("ACKS-FORMATION.tab.camp") });
   if (isGM) {
