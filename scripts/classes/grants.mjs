@@ -256,13 +256,15 @@ export function choosableSpells(classItem, { level = null, spells = null } = {})
  * One lane per tradition the class casts: the keys a spell's list names it
  * by; the highest spell level the tradition's grid grants at `level` — null
  * with no level asked or no grid to ask, 0 where the grid grants nothing yet;
- * and the documents the tradition's `spellList` resolves to, null where the
- * class carries no list or none of its references resolves in this world —
- * an offer nobody can redeem is worse than a broad one. `resolve` turns a
+ * the class's own folded key and name, which a list row that names classes is
+ * matched against; and the documents the tradition's `spellList` resolves to,
+ * null where the class carries no list or none of its references resolves in
+ * this world — an offer nobody can redeem is worse than a broad one. `resolve` turns a
  * reference into a document; the registry's lookup unless a test supplies
  * its own.
  */
 export function spellLanes(classItem, { level = null, resolve = findByRef } = {}) {
+  const classKeys = new Set([foldKey(classItem?.system?.key), foldKey(classItem?.name)].filter(Boolean));
   return (classItem?.system?.casting ?? []).map((t) => {
     const keys = new Set([foldKey(t.key), foldKey(t.label)].filter(Boolean));
     let cap = null;
@@ -275,7 +277,7 @@ export function spellLanes(classItem, { level = null, resolve = findByRef } = {}
     const narrow = docs.length
       ? { uuids: new Set(docs.map((d) => d.uuid)), names: new Set(docs.map((d) => foldKey(d.name))) }
       : null;
-    return { keys, cap, narrow };
+    return { keys, classKeys, cap, narrow };
   });
 }
 
@@ -284,18 +286,27 @@ export function spellLanes(classItem, { level = null, resolve = findByRef } = {}
  * names — every list it prints on, else core's free-text class string; an
  * unlabelled spell is OFFERED under every lane rather than hidden, because a
  * hidden option is one the player cannot pick and cannot see the absence
- * of — inside the lane's narrowing where it has one (by document, or by
- * name for a compendium namesake of a listed spell), and at or below the
- * lane's cap where it has one and the spell states a level.
+ * of — not under a lane when every list row for its tradition names classes
+ * and none is the lane's own, inside the lane's narrowing where it has one
+ * (by document, or by name for a compendium namesake of a listed spell), and
+ * at or below the lane's cap where it has one and the spell states a level.
+ * The tradition is read off the unfiltered lists: reading it off the rows a
+ * lane keeps would leave a spell with no tradition and offer it to every lane.
  */
 export function admitsSpell(lanes, doc) {
   const extras = doc.flags?.[MODULE_ID]?.[FLAG_SPELL];
   const named = spellTraditions(extras, doc.system?.class);
   const mine = named.length ? lanes.filter((l) => named.some((k) => l.keys.has(k))) : lanes;
   return mine.some((lane) => {
+    const rows = (extras?.lists ?? []).filter((l) => lane.keys.has(foldKey(l?.source)));
+    const open = rows.filter((l) => {
+      const classes = (Array.isArray(l.classes) ? l.classes : []).map(foldKey).filter(Boolean);
+      return !classes.length || classes.some((c) => lane.classKeys?.has(c));
+    });
+    if (rows.length && !open.length) return false;
     if (lane.narrow && !lane.narrow.uuids.has(doc.uuid) && !lane.narrow.names.has(foldKey(doc.name))) return false;
     if (lane.cap != null) {
-      const lvl = levelUnder(extras, doc.system?.lvl, lane.keys);
+      const lvl = levelUnder(rows.length ? { ...extras, lists: open } : extras, doc.system?.lvl, lane.keys);
       if (lvl != null && lvl > lane.cap) return false;
     }
     return true;

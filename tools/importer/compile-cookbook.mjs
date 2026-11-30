@@ -80,12 +80,12 @@ const HEADING_MIN_H = 12; // mirrors extract.mjs
 // the entry, so definition body collection caps below them.
 // The ceiling is PER BOOK: RR/JJ table headers print at exactly 10 and must
 // stay out of RR/JJ bodies (at a global 10.5 the fighter's progression header
-// row leaked into Castle's continuation paragraph), while BTA and AX1 set their
-// whole body at exactly 10 — at a global 10 no BTA item survived the gate and
-// no BTA or AX1 run-in anchored. The definition dispatcher sets the working
+// row leaked into Castle's continuation paragraph), while BTA, AX1, AX2, AX5 and
+// AX6 set their body at 10 or a little over — at a global 10 no BTA item
+// survived the gate and no BTA or AX1 run-in anchored. The definition dispatcher sets the working
 // value from the entry's book; compilation is strictly sequential, so the
 // module-level slot never sees two entries at once.
-const DEF_BODY_MAX_H_BY_BOOK = { ax1: 10.5, bta: 10.5 };
+const DEF_BODY_MAX_H_BY_BOOK = { ax1: 10.5, ax2: 10.5, ax5: 10.5, ax6: 10.5, bta: 10.5 };
 let DEF_BODY_MAX_H = 10;
 // Body text starts below the running head; definition blocks are COLUMN-FLOWED,
 // so one that reaches the bottom of its column continues at the top of the next.
@@ -155,11 +155,13 @@ function soloLines(pd, cols) {
  */
 export function besideHeads(pd, cols, label) {
   const bodySized = (it) => it.h >= 7 && it.h < DEF_BODY_MAX_H + 0.5;
+  // The title is set larger than the body in some books, so the run to the
+  // label's left is tested for a floor only.
   return pd.items
     .filter((it) => it.str.trim().startsWith(label) && bodySized(it))
     .flatMap((stat) => {
       const left = pd.items.filter(
-        (it) => it !== stat && bodySized(it) && Math.abs(it.y - stat.y) <= 2 && colOf(it.x, cols) === colOf(stat.x, cols) && it.x < stat.x && it.str.trim(),
+        (it) => it !== stat && (it.h ?? 0) >= 7 && Math.abs(it.y - stat.y) <= 2 && colOf(it.x, cols) === colOf(stat.x, cols) && it.x < stat.x && it.str.trim(),
       );
       return left.length === 1 ? [left[0]] : [];
     });
@@ -6214,7 +6216,10 @@ async function compileDefinition(doc, entry, kindRow, siblings = []) {
     }
     const kept = lines.flatMap((ln) => ln.items);
     bodyText = joinBody(kept);
-    const paras = paragraphBoxes(lines, box.x0, box.x1).map((p) => withFixes(p, pd, tabs));
+    // A row whose book sets its paragraphs apart by a wide line gap names it in
+    // `assists.paraGap`; the same gap splits every chunk the flow carries over.
+    const gapMin = assists.paraGap ?? null;
+    const paras = paragraphBoxes(lines, box.x0, box.x1, gapMin).map((p) => withFixes(p, pd, tabs));
     // A chunk the flow carries over (a column, a page) opens mid-sentence when
     // what came before it does not end on a stop, whatever its first word is,
     // so a statBeside row marks it and the executor joins it to that
@@ -6229,7 +6234,7 @@ async function compileDefinition(doc, entry, kindRow, siblings = []) {
     if (cont.length) {
       const cx0 = cols[col + 1] - 5;
       const cx1 = cols[col + 2] ? cols[col + 2] - 6 : pd.width;
-      paras.push(...joinsOn(bodyText, paragraphBoxes(toLines(cont), cx0, cx1).map((p) => withFixes(p, pd, tabs))));
+      paras.push(...joinsOn(bodyText, paragraphBoxes(toLines(cont), cx0, cx1, gapMin).map((p) => withFixes(p, pd, tabs))));
       bodyText = `${bodyText} ${joinBody(cont)}`.trim();
     } else if (!stop && col + 1 >= cols.length && page + 1 <= doc.numPages) {
       // Nothing stopped this block and it held the LAST column, so it runs on
@@ -6284,7 +6289,7 @@ async function compileDefinition(doc, entry, kindRow, siblings = []) {
         paras.push(
           ...joinsOn(
             bodyText,
-            paragraphBoxes(toLines(carried), px0, px1).map((p) => withFixes({ ...p, page: page + 1 }, pd2, marginTabs(pd2))),
+            paragraphBoxes(toLines(carried), px0, px1, gapMin).map((p) => withFixes({ ...p, page: page + 1 }, pd2, marginTabs(pd2))),
           ),
         );
         bodyText = `${bodyText} ${joinBody(carried)}`.trim();
@@ -6301,7 +6306,7 @@ async function compileDefinition(doc, entry, kindRow, siblings = []) {
           paras.push(
             ...joinsOn(
               bodyText,
-              paragraphBoxes(toLines(next), cols2[1] - 5, cols2[2] ? cols2[2] - 6 : pd2.width).map((p) =>
+              paragraphBoxes(toLines(next), cols2[1] - 5, cols2[2] ? cols2[2] - 6 : pd2.width, gapMin).map((p) =>
                 withFixes({ ...p, page: page + 1 }, pd2, marginTabs(pd2)),
               ),
             ),

@@ -354,8 +354,10 @@ const STAT_LABELS = ["Type", "Range", "Duration"];
  * A printed stat block as its parts. The block opens with the magic types and
  * the level the spell holds on each (a source name and a number per magic
  * type; RR p. 215), then labelled runs: `Type:` the spell types, `Range:` and `Duration:` as printed. Each
- * part comes back as printed text (`lists` as `{source, level}` pairs,
- * `types` as a list); a label the block lacks leaves its part empty.
+ * part comes back as printed text (`lists` as `{source, level}` pairs, each
+ * with `classes` where the pair names them in a bracket, `types` as a list); a
+ * label the block lacks leaves its part empty. `ritual: true` is present only
+ * where the head's magic type carries the word.
  */
 export function parseStatBlock(text) {
   const raw = String(text ?? "").replace(/\s+/g, " ").trim();
@@ -371,9 +373,18 @@ export function parseStatBlock(text) {
     const end = i + 1 < marks.length ? marks[i + 1].at : raw.length;
     parts[m.label] = raw.slice(start, end).trim();
   });
-  for (const pair of splitList(head)) {
-    const m = /^(.+?)\s*(\d+)$/.exec(pair);
-    if (m) out.lists.push({ source: m[1].trim(), level: toNumber(m[2]) });
+  // A pair may carry the classes that hold the spell in a bracket after the
+  // level (a comma inside it does not end the pair), and the magic type may be
+  // followed by the word `ritual`, which marks the spell and is not part of
+  // the source.
+  for (const pair of head.split(/,(?![^(]*\))/)) {
+    const m = /^(.+?)\s*(\d+)\s*(?:\(([^)]*)\))?$/.exec(pair.trim());
+    if (!m) continue;
+    const source = m[1].trim();
+    const ritual = /\s+ritual$/i.test(source);
+    if (ritual) out.ritual = true;
+    const classes = splitList(m[3]);
+    out.lists.push({ source: ritual ? source.replace(/\s+ritual$/i, "") : source, level: toNumber(m[2]), ...(classes.length ? { classes } : {}) });
   }
   out.types = splitList(parts.Type);
   out.range = parts.Range ?? "";
@@ -390,7 +401,7 @@ export function parseStatBlock(text) {
 export function spellFromStat(stat) {
   const schools = [];
   const elements = [];
-  let ritual = false;
+  let ritual = stat?.ritual === true;
   for (const word of stat?.types ?? []) {
     const m = /^([A-Za-z][A-Za-z-]*)\s*(?:\(([^)]*)\))?$/.exec(String(word).trim());
     const key = (m ? m[1] : String(word)).trim().toLowerCase();
@@ -404,7 +415,7 @@ export function spellFromStat(stat) {
   }
   return {
       // no-scroll: the class keys a printed list names, not a window
-    lists: (stat?.lists ?? []).map((l) => ({ source: foldKey(l.source), level: l.level, classes: [], note: "" })),
+    lists: (stat?.lists ?? []).map((l) => ({ source: foldKey(l.source), level: l.level, classes: l.classes ?? [], note: "" })),
     type: schools.find((s) => s in SPELL_TYPES) ?? "",
     schools,
     elements,
