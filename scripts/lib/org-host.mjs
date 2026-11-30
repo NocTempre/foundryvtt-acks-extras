@@ -127,7 +127,7 @@ export function registerOrgIndex() {
 /* -------------------------------------------- */
 
 /** A group as the chart knows it: an unlinked token's actor is read as its base actor. */
-const baseOf = (group) => (group?.isToken ? (group.baseActor ?? group) : group);
+const baseOf = (group) => (group?.isToken ? (group.token?.baseActor ?? group) : group);
 
 /**
  * A group's officer part as the world has it now: the cached bonus, and whether the

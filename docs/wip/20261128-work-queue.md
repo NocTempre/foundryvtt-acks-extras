@@ -11,7 +11,7 @@ calls.
 
 The owner, 2026-11-29, ordered it whole: "Build the entire ready to build queue"
 and "Build the deferred held by measurement and adventure effort"
-(`docs/DECISIONS.md`). Both tables below are ordered.
+(`docs/DECISIONS.md`). What is left of both tables is below.
 
 ## What a work session does
 
@@ -40,7 +40,6 @@ topic branch. Rows that share files are serial.
 
 | Added row | What is built |
 |:--|:--|
-| Adventure effort | `architect` re-cut of the held tracks against the code, then its slices |
 | Solicitation at a month's end, the bold-cell role | Wait on the owner |
 
 ## Held

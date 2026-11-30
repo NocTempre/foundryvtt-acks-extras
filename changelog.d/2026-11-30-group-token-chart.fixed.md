@@ -1,0 +1,1 @@
+- A group's unlinked token finds its faction, its officer and its chart through the group it was made from (the group sheet, opened from its token): the token's own copy was looked up in the faction and never found.

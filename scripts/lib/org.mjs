@@ -592,7 +592,7 @@ export async function unlistRow(host, key) {
 const FACTION_TYPE = `${MODULE_ID}.faction`;
 
 /** A group as the chart knows it: an unlinked token's actor is read as its base actor. */
-const baseOf = (group) => (group?.isToken ? (group.baseActor ?? group) : group);
+const baseOf = (group) => (group?.isToken ? (group.token?.baseActor ?? group) : group);
 
 /**
  * The world's factions, in the order the world lists them: what a group may join.
