@@ -192,6 +192,7 @@
   "ACKS-CLASSES.sheet.training.armour": "Armour, heaviest",
   "ACKS-CLASSES.sheet.training.styles": "Fighting styles",
   "ACKS-CLASSES.sheet.training.stylesHint": "Comma-separated style keys",
+  "ACKS-CLASSES.sheet.training.unknown": "Not recognised, so it grants nothing: {tokens}",
   "ACKS-CLASSES.sheet.awardRow.kind": "Kind",
   "ACKS-CLASSES.sheet.awardRow.what": "Ability",
   "ACKS-CLASSES.sheet.awardRow.from": "Choose from",

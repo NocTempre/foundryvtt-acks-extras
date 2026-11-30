@@ -21,7 +21,9 @@ import { AWARD_KINDS } from "./class-data.mjs";
 import ClassData from "./class-data.mjs";
 import { classByKey, redrawClassReaders, refName, refRow } from "./registry.mjs";
 import { setClassTraining } from "./training.mjs";
-import { classTrainingEffect, trainingOf } from "./training-logic.mjs";
+import { classTrainingEffect, trainingOf, trainingTokens } from "./training-logic.mjs";
+import { grantWords } from "../equipment/training-view.mjs";
+import { SLOT_VOCAB } from "../lib/proficiency-strip.mjs";
 import { armourOptionsFor, bindDropHighlight, confirmRowDelete, openRef, rejectDrop } from "./sheet-helpers.mjs";
 import { refOf } from "./grants.mjs";
 import { levelCap } from "./level-cap.mjs";
@@ -58,6 +60,18 @@ const ladderOptionsOf = (ladders, current) => {
   const keys = (ladders ?? []).map((l) => l.key).filter(Boolean);
   if (current && !keys.includes(current)) keys.push(current);
   return [{ value: "", label: "—", selected: !current }, ...keys.map((key) => ({ value: key, label: key, selected: key === current }))];
+};
+
+/** A training's grants as a reader's words, for the line under each field; a style no key names stands as written. */
+const trainingWords = (training) => {
+  const t = game.i18n;
+  const { words, unknown } = grantWords(trainingTokens(training?.weapons), (key) => t.localize(key));
+  const styles = trainingTokens(training?.styles).map((s) => {
+    const style = SLOT_VOCAB.styles.find((v) => v.key === s.toLowerCase());
+    return style ? t.localize(style.label) : s;
+  });
+  const join = (list) => list.join(" · ");
+  return { weapons: join(words), unknown: join(unknown), styles: join([...new Set(styles)]) };
 };
 
 /** The class constructor sheet. */
@@ -328,6 +342,7 @@ export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) 
               label: o.label,
               weapons: (o.training?.weapons ?? []).join(", "),
               styles: (o.training?.styles ?? []).join(", "),
+              words: trainingWords(o.training),
               // Precomputed the way every other select on this sheet is, so the
               // template needs no comparison helper and no `../../` climbing.
               armourOptions: armourOptionsFor(o.training?.armour),
@@ -392,6 +407,7 @@ export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) 
       armour: training.armour,
       styles: training.styles.join(", "),
       armourOptions: armourOptionsFor(training.armour),
+      words: trainingWords(training),
     };
     return context;
   }

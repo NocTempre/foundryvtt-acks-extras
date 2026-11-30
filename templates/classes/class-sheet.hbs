@@ -83,6 +83,8 @@
         <label>{{localize "ACKS-CLASSES.sheet.training.weapons"}}</label>
         <input name="training.weapons" type="text" value="{{training.weapons}}" placeholder="{{localize "ACKS-CLASSES.sheet.training.weaponsHint"}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.training.weaponsHint"}}" />
       </div>
+      {{#if training.words.weapons}}<p class="hint" data-training-words>{{training.words.weapons}}</p>{{/if}}
+      {{#if training.words.unknown}}<p class="hint" data-training-unknown>{{localize "ACKS-CLASSES.sheet.training.unknown" tokens=training.words.unknown}}</p>{{/if}}
       <div class="form-group">
         <label>{{localize "ACKS-CLASSES.sheet.training.armour"}}</label>
         <select name="training.armour">
@@ -93,6 +95,7 @@
         <label>{{localize "ACKS-CLASSES.sheet.training.styles"}}</label>
         <input name="training.styles" type="text" value="{{training.styles}}" placeholder="{{localize "ACKS-CLASSES.sheet.training.stylesHint"}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.training.stylesHint"}}" />
       </div>
+      {{#if training.words.styles}}<p class="hint">{{training.words.styles}}</p>{{/if}}
     </fieldset>
     <div class="form-group">
       <label class="checkbox" data-tooltip="{{localize "ACKS-CLASSES.sheet.factoredHint"}}">
@@ -529,6 +532,9 @@
                   <input type="text" name="system.paths.{{../index}}.options.{{oIndex}}.training.styles" value="{{styles}}"
                          placeholder="{{localize 'ACKS-CLASSES.sheet.paths.styles'}}" aria-label="{{localize 'ACKS-CLASSES.sheet.paths.stylesLabel'}}" data-tooltip="{{localize 'ACKS-CLASSES.sheet.paths.styles'}}" />
                 </div>
+                {{#if words.weapons}}<p class="hint" data-training-words>{{words.weapons}}</p>{{/if}}
+                {{#if words.unknown}}<p class="hint" data-training-unknown>{{localize "ACKS-CLASSES.sheet.training.unknown" tokens=words.unknown}}</p>{{/if}}
+                {{#if words.styles}}<p class="hint">{{words.styles}}</p>{{/if}}
               </div>
             {{/each}}
           {{/if}}

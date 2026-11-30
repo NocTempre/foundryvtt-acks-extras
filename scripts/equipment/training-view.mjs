@@ -30,7 +30,7 @@
  * hold the same weapon.
  */
 import { SIZE, WEAPON_CATEGORY } from "./config.mjs";
-import { optionUnits, weaponFocusGroup, weaponKeys, weaponLists, weaponOptions, weaponRow } from "../lib/weapons.mjs";
+import { hasWeaponRows, keyForName, optionUnits, weaponFocusGroup, weaponKeys, weaponLists, weaponOptions, weaponRow } from "../lib/weapons.mjs";
 import { grantMatches, classifyGrantToken, normalizeGrantToken } from "./proficiency.mjs";
 import { DAMAGE_TYPE_ICONS, UNTYPED_ICON } from "../lib/damage-type.mjs";
 import { slug } from "../lib/vocab.mjs";
@@ -172,6 +172,29 @@ export const grantTokens = (csv) =>
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
+
+/**
+ * A list of grant tokens as a reader's words: each token's group label or
+ * weapon name, a repeat dropped. A token nothing recognises is listed apart as
+ * written; with no weapon rows read, a name cannot be told from a typo and
+ * stands as a name.
+ * @param {string[]} tokens
+ * @param {(key: string) => string} localize
+ * @returns {{words: string[], unknown: string[]}}
+ */
+export function grantWords(tokens, localize) {
+  const words = new Set();
+  const unknown = new Set();
+  const groups = TRAINING_VIEWS.flatMap((v) => v.groups);
+  for (const raw of tokens) {
+    const t = normalizeGrantToken(raw);
+    const group = groups.find((g) => g.token === t || (classifyGrantToken(t) === "category" && g.token === slug(t)));
+    if (group) words.add(localize(group.label));
+    else if (classifyGrantToken(t) === "unknown" && hasWeaponRows()) unknown.add(String(raw));
+    else words.add(weaponName(keyForName(t.replace(/^weapon:/, "")) || t.replace(/^weapon:/, "")));
+  }
+  return { words: [...words], unknown: [...unknown] };
+}
 
 /**
  * The unit keys a list of tokens covers, and the tokens nothing recognises
