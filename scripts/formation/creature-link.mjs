@@ -11,7 +11,7 @@
  * unchanged by answering `null`: a miss is a book line, not an error, and
  * nothing is imported by the draw.
  */
-import { foldCreatureNames, looseCreatureName, nameKeys } from "../lib/vocab.mjs";
+import { foldCreatureNames, joinCreatureNames, looseCreatureName, nameKeys } from "../lib/vocab.mjs";
 import { libraryRows } from "../lib/library.mjs";
 import { ANIMAL_TYPE, TEMPLATE_TYPE } from "../lib/constants.mjs";
 
@@ -21,34 +21,38 @@ const CREATURE_TYPES = new Set(["monster", "character", ANIMAL_TYPE, TEMPLATE_TY
 /**
  * A resolver of printed creature names against the creatures of the world and
  * the imported library, matched through the name-form fold so "Horse, War"
- * finds "War Horse". The pool (the world's actors, then the library's index
- * rows, `libraryRows`, so a creature resolves with no shelf loaded) is read and
- * folded once, on the resolver's first call, and every call after it reads the
- * same pool: a row of many names costs one fold of the library, not one a name.
- * A name no pool entry's keys meet falls to `looseCreatureName` (a family head,
- * a number, an abbreviation, a truncation) over the same pool, so an exact
- * match anywhere outranks a loose one and the world outranks the library. A
- * call answers the actor, or a row carrying its `name` and `uuid`, or null: a
- * miss is a book line, not an error.
+ * finds "War Horse". The world's actors are read and folded once, on the
+ * resolver's first call, and the library's index rows (`libraryRows`, so a
+ * creature resolves with no shelf loaded) on the first name the world does not
+ * hold; every call after reads the same pools, so a row of many names costs one
+ * fold of the library, not one a name. A name no pool entry's keys meet falls
+ * to `looseCreatureName` (a family head, a number, an abbreviation, a
+ * truncation) over both pools together, so an exact match anywhere outranks a
+ * loose one and the world outranks the library. A call answers the actor, or a
+ * row carrying its `name` and `uuid`, or null: a miss is a book line, not an
+ * error.
  */
 export function creatureResolver() {
-  let pool = null;
-  const read = () => {
-    const rows = [
-      ...(game.actors?.contents ?? []).filter((a) => CREATURE_TYPES.has(a.type)),
-      ...libraryRows("Actor", (row) => CREATURE_TYPES.has(row.type)),
-    ];
-    return { rows, folded: foldCreatureNames(rows.map((a) => a?.name ?? "")) };
-  };
-  return (name) => {
-    pool ??= read();
-    const wanted = nameKeys(name);
-    let at = pool.rows.findIndex((_, i) => {
+  let world = null;
+  let library = null;
+  let both = null;
+  const poolOf = (rows) => ({ rows, folded: foldCreatureNames(rows.map((a) => a?.name ?? "")) });
+  const holding = (pool, wanted) =>
+    pool.rows.findIndex((_, i) => {
       for (const k of pool.folded.keys(i)) if (wanted.has(k)) return true;
       return false;
     });
-    if (at < 0) at = looseCreatureName(name, pool.folded) ?? -1;
-    return at < 0 ? null : pool.rows[at];
+  return (name) => {
+    const wanted = nameKeys(name);
+    world ??= poolOf((game.actors?.contents ?? []).filter((a) => CREATURE_TYPES.has(a.type)));
+    const inWorld = holding(world, wanted);
+    if (inWorld >= 0) return world.rows[inWorld];
+    library ??= poolOf(libraryRows("Actor", (row) => CREATURE_TYPES.has(row.type)));
+    const inLibrary = holding(library, wanted);
+    if (inLibrary >= 0) return library.rows[inLibrary];
+    both ??= { rows: [...world.rows, ...library.rows], folded: joinCreatureNames(world.folded, library.folded) };
+    const at = looseCreatureName(name, both.folded);
+    return at === null ? null : both.rows[at];
   };
 }
 

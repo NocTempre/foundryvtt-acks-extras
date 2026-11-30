@@ -124,6 +124,13 @@ export function foldCreatureNames(names) {
   return { list, keys: kept(nameKeys), singles: kept(creatureKeys), words: kept(creatureWords) };
 }
 
+/** Two `foldCreatureNames` pools as one, the first's names first, sharing the folds each already holds. */
+export function joinCreatureNames(a, b) {
+  const n = a.list.length;
+  const at = (fold) => (i) => (i < n ? a[fold](i) : b[fold](i - n));
+  return { list: [...a.list, ...b.list], keys: at("keys"), singles: at("singles"), words: at("words") };
+}
+
 /**
  * The closest catalogue name to a creature as a page labels it, when no name
  * holds the label's own keys: an index into `names`, or null. Tried in order,
