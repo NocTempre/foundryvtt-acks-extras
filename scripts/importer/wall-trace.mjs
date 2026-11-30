@@ -14,7 +14,10 @@
  * Four modes, for four ways a plan is drawn:
  * - `grid`: dark rock and light floor on the drawn squares. Each cell is
  *   classed by its floor share, walls run on the cell edges between floor and
- *   rock, and a one-cell throat is read for a door by the ink across it.
+ *   rock, and a one-cell throat is read for a door by the ink across it. A
+ *   plan that draws a partition as a thick line between two floor cells states
+ *   `partitions`, and an edge such a line lies on is a wall too, with a door
+ *   drawn as a box along the line read the way a throat is.
  * - `contour`: the same rock and floor, with walls on the floor's own
  *   outline. This mode is for caves, which follow no lattice.
  * - `hatch`: rock drawn as hatching, strokes and wedges with paper between
@@ -100,6 +103,22 @@ const STROKE_OPENING = 0.03;
 
 /** The widest opening a recipe may state, as a share of the cell. */
 const MAX_OPENING = 0.1;
+
+/**
+ * What a `grid` recipe's `partitions` option reads when it states no figure,
+ * each a share of the cell or of an edge:
+ * - `thickness`: the least width of dark ink across a lattice edge, below which
+ *   a stroke is the drawn thin grid line;
+ * - `coverage`: the least share of the edge's length that ink of that width must
+ *   lie along for the edge to be a wall;
+ * - `band`: how far either side of the edge's line the ink may sit;
+ * - `stub`: the least share of the first and of the last tenth of a cell's
+ *   length that ink must lie along, on an edge short of `coverage`, for a drawn
+ *   door's box to be looked for in it.
+ * A figure is a drawing's geometry, not a printed value. A recipe may also give
+ * `within`, a rect of page points outside which no edge is read.
+ */
+export const PARTITION_DEFAULTS = Object.freeze({ thickness: 0.08, coverage: 0.4, band: 0.2, stub: 0.2 });
 
 /** What a correction may assert of a cell, of a cell edge, and of an island, per mode. */
 const CELL_STATES = Object.freeze({
@@ -247,12 +266,25 @@ const correctionPoints = (k) => (k.at ? [k.at] : k.line ? [k.line.slice(0, 2), k
 export function wallsProblems(walls, recipe) {
   if (!walls || typeof walls !== "object" || Array.isArray(walls)) return ["walls must be an object"];
   const out = [];
-  for (const k of Object.keys(walls)) if (!["mode", "threshold", "opening", "corrections", "note"].includes(k)) out.push(`walls has an unknown key "${k}"`);
+  for (const k of Object.keys(walls)) if (!["mode", "threshold", "opening", "partitions", "corrections", "note"].includes(k)) out.push(`walls has an unknown key "${k}"`);
   if (!WALL_MODES.includes(walls.mode)) out.push(`walls.mode must be ${WALL_MODES.join(", ")}`);
   if (!isInt(walls.threshold) || walls.threshold < 1 || walls.threshold > 254) out.push("walls.threshold must be a whole gray level from 1 to 254");
   if (walls.opening !== undefined) {
     if (walls.mode !== "stroke") out.push("walls.opening applies in stroke mode only");
     else if (!isNum(walls.opening) || walls.opening <= 0 || walls.opening > MAX_OPENING) out.push(`walls.opening must be a share of the cell above 0 and at most ${MAX_OPENING}`);
+  }
+  if (walls.partitions !== undefined) {
+    const p = walls.partitions;
+    if (walls.mode !== "grid") out.push("walls.partitions applies in grid mode only");
+    else if (p !== true && (!p || typeof p !== "object" || Array.isArray(p))) out.push("walls.partitions must be true or an object of thickness, coverage, band, stub and within");
+    else if (p !== true) {
+      for (const [k, v] of Object.entries(p)) {
+        if (k === "within") {
+          if (!Array.isArray(v) || v.length !== 4 || !v.every(isNum) || !(v[2] > v[0] && v[3] > v[1])) out.push("walls.partitions.within must be [x, y, x, y] from a top-left corner to a bottom-right");
+        } else if (!(k in PARTITION_DEFAULTS)) out.push(`walls.partitions has an unknown key "${k}"`);
+        else if (!isNum(v) || v <= 0 || v > 1) out.push(`walls.partitions.${k} must be a share above 0 and at most 1`);
+      }
+    }
   }
   const lattice = wallLattice(recipe);
   if (!lattice) return [...out, "walls need a square grid to trace on"];
@@ -903,8 +935,44 @@ function splitBox(gray, w, ringMask, L, i, j, ns, n) {
   return null;
 }
 
+/**
+ * Where a partition's ink lies along a lattice edge. At each point along the
+ * edge, its ends (where the walls that meet it cross) left out, the longest run
+ * of dark pixels across the edge, within `band` of the line and clear of a
+ * label's masked ink, counts when it is `thick` pixels or more. The drawn thin
+ * grid line is lighter and narrower, so it never counts, and a run that reaches
+ * either side of the band is a blob or rock, not a stroke. `edge` is the line's
+ * position in render pixels, `from` and `to` its ends along it, `vertical`
+ * whether it runs north-south.
+ * @returns {{cover: number, head: number, tail: number}} the share of the edge that holds ink, and the share of its first and last tenth of a cell that does
+ */
+function partitionInk(gray, w, h, ringMask, L, { vertical, line, from, to }, { thick, band }) {
+  const end = Math.round(0.1 * L.pitch);
+  const u0 = Math.round(from) + end, u1 = Math.round(to) - end;
+  const v0 = Math.round(line - band), v1 = Math.round(line + band);
+  let hit = 0, head = 0, tail = 0;
+  for (let u = u0; u < u1; u++) {
+    let run = 0, best = 0;
+    for (let v = v0; v <= v1; v++) {
+      const x = vertical ? v : u, y = vertical ? u : v;
+      const dark = x >= 0 && y >= 0 && x < w && y < h && !ringMask[y * w + x] && gray[y * w + x] < INK;
+      if (dark) run++;
+      else {
+        if (run > best && v - run > v0) best = run;
+        run = 0;
+      }
+    }
+    if (best < thick) continue;
+    hit++;
+    if (u < u0 + end) head++;
+    if (u >= u1 - end) tail++;
+  }
+  const n = u1 - u0;
+  return n > 0 ? { cover: hit / n, head: head / end, tail: tail / end } : { cover: 0, head: 0, tail: 0 };
+}
+
 /** grid mode: cells classed by floor share, walls on cell edges, doors in throats. */
-function traceGrid(gray, w, h, threshold, L, corr) {
+function traceGrid(gray, w, h, threshold, L, corr, opts = {}) {
   const rock = rockMask(gray, w, h, threshold, L.pitch);
   const isl = cleanRock(rock, w, h, L.pitch, corr.islands);
   const { cols: nx, rows: ny } = L;
@@ -1024,6 +1092,50 @@ function traceGrid(gray, w, h, threshold, L, corr) {
       if (wall) hEdge[j * nx + i] = EDGE.wall;
     }
   }
+  // With `partitions`, an edge between two floor cells is a wall where a
+  // partition's ink lies on it. An edge on the mouth of a throat or a drawn door
+  // keeps the opening it was read as.
+  let partitions, partitionDoors;
+  if (opts.partitions) {
+    const cfg = { ...PARTITION_DEFAULTS, ...(opts.partitions === true ? {} : opts.partitions) };
+    const par = { thick: Math.max(2, Math.round(cfg.thickness * L.pitch)), band: cfg.band * L.pitch };
+    const open = (i, j) => isFloor(i, j) && !passages.has(`${i},${j}`);
+    // `within` is a page rect; an edge whose middle lies outside it is not read.
+    const sx = L.ppx / L.px, sy = L.ppy / L.py;
+    const box = cfg.within ? [L.ox + (cfg.within[0] - L.x0) * sx, L.oy + (cfg.within[1] - L.y0) * sy, L.ox + (cfg.within[2] - L.x0) * sx, L.oy + (cfg.within[3] - L.y0) * sy] : null;
+    const inside = (vertical, i, j) => {
+      if (!box) return true;
+      const x = vertical ? L.cellX(i) : (L.cellX(i) + L.cellX(i + 1)) / 2, y = vertical ? (L.cellY(j) + L.cellY(j + 1)) / 2 : L.cellY(j);
+      return x >= box[0] && x <= box[2] && y >= box[1] && y <= box[3];
+    };
+    partitions = 0;
+    partitionDoors = 0;
+    const doors = [];
+    const read = (vertical, i, j) => {
+      const e = vertical ? { vertical, line: L.cellX(i), from: L.cellY(j), to: L.cellY(j + 1) } : { vertical, line: L.cellY(j), from: L.cellX(i), to: L.cellX(i + 1) };
+      const { cover, head, tail } = partitionInk(gray, w, h, ringMask, L, e, par);
+      if (cover >= cfg.coverage) {
+        (vertical ? vEdge : hEdge)[vertical ? j * (nx + 1) + i : j * nx + i] = EDGE.wall;
+        partitions++;
+      } else if (head >= cfg.stub && tail >= cfg.stub) {
+        // A door drawn as a box along the line leaves a stub of partition at
+        // either end of the edge; the box is read as a throat is, on a
+        // lattice shifted half a cell across it.
+        const Ls = vertical ? { ...L, cellX: (k) => L.cellX(k) - L.ppx / 2 } : { ...L, cellY: (k) => L.cellY(k) - L.ppy / 2 };
+        const kind = throatKind(gray, w, ringMask, Ls, i, j, !vertical);
+        if (kind === "door") doors.push([vertical, i, j]);
+      }
+    };
+    for (let j = 0; j < ny; j++) for (let i = 1; i < nx; i++) if (open(i - 1, j) && open(i, j) && inside(true, i, j)) read(true, i, j);
+    for (let j = 1; j < ny; j++) for (let i = 0; i < nx; i++) if (open(i, j - 1) && open(i, j) && inside(false, i, j)) read(false, i, j);
+    // A door stands between two lengths of its wall: it holds where the partition runs on from both its ends.
+    const wallAt = (vertical, i, j) => (vertical ? i >= 0 && i <= nx && j >= 0 && j < ny && vEdge[j * (nx + 1) + i] === EDGE.wall : i >= 0 && i < nx && j >= 0 && j <= ny && hEdge[j * nx + i] === EDGE.wall);
+    for (const [vertical, i, j] of doors) {
+      if (!(vertical ? wallAt(true, i, j - 1) && wallAt(true, i, j + 1) : wallAt(false, i - 1, j) && wallAt(false, i + 1, j))) continue;
+      (vertical ? vEdge : hEdge)[vertical ? j * (nx + 1) + i : j * nx + i] = EDGE.door;
+      partitionDoors++;
+    }
+  }
   // A terrain box's side stands wherever no traced wall does; an edge
   // correction then overrides either.
   for (const [c0, r0, c1, r1] of corr.boxes) {
@@ -1127,6 +1239,7 @@ function traceGrid(gray, w, h, threshold, L, corr) {
     digest: {
       cells: nx * ny, floorCells, regions: sizes.length, largestRegion: sizes.length ? Math.max(...sizes) : 0,
       throats: kinds, splitBoxes, labels: rings.length, islandsDropped: isl.dropped, islandsRefused: isl.refused, cellFixes, unplaced,
+      ...(partitions === undefined ? {} : { partitions, partitionDoors }),
     },
   };
 }
