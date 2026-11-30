@@ -43,6 +43,11 @@
  *   check-market-classes  Does each domain record read the class of the grid
  *                       row it names, or declare the misprint it reads past?
  *                       Needs the PDFs and skips without them.
+ *   compile-posts --check  Is cookbook/posts/ what register/_posts/ compiles to,
+ *                       and do the rows hold their shape? With the local copies of
+ *                       the web posts it also reads each row's section against its
+ *                       digest, its lines and its vocabulary; without them it lints
+ *                       the shape only.
  *
  * Cheapest and most universal first: a register that fails its lint should say
  * so in a second, not after a full recompile (about 280 s; the drift check
@@ -155,7 +160,7 @@ if (failed) {
 // the others read, so they run side by side, each to its end.
 const importerTool = ([tool, ...args]) => [path.join(ROOT, "tools", "importer", tool), ...args];
 execFileSync(process.execPath, importerTool(["lint-register.mjs"]), { stdio: "inherit" });
-const checks = await sideBySide([["icon-ledger.mjs", "--check"], ["audit-transcription.mjs"], ["check-prose-boxes.mjs"], ["check-prose-stops.mjs"], ["check-cookbook-drift.mjs"], ["check-encounter-grids.mjs"], ["check-treasure-tables.mjs"], ["check-book-art.mjs"], ["check-magic-item-tables.mjs"], ["check-market-classes.mjs"]].map(importerTool));
+const checks = await sideBySide([["icon-ledger.mjs", "--check"], ["audit-transcription.mjs"], ["check-prose-boxes.mjs"], ["check-prose-stops.mjs"], ["check-cookbook-drift.mjs"], ["check-encounter-grids.mjs"], ["check-treasure-tables.mjs"], ["check-book-art.mjs"], ["check-magic-item-tables.mjs"], ["check-market-classes.mjs"], ["compile-posts.mjs", "--check"]].map(importerTool));
 if (checks.some((check) => check.status !== 0)) {
   console.error(`validate-extra: FAILED — ${checks.filter((check) => check.status !== 0).map((check) => path.basename(check.args[0])).join(", ")}`);
   process.exit(1);

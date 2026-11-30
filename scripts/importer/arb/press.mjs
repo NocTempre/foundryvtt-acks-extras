@@ -34,7 +34,7 @@ export async function pressPosts({ store, fetchPost, mapOf = () => [], posts = A
       continue;
     }
     const rows = mapOf(slug) ?? [];
-    const { records, refused } = extractPost(normaliseBody(fetched.body), rows);
+    const { records, refused } = extractPost(normaliseBody(fetched.body), rows, slug);
     await store.put(slug, { records, refused, map: mapDigest(rows) });
     out.held.push(slug);
     for (const r of refused) out.refused.push({ slug, ...r });

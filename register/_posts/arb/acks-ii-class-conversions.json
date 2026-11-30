@@ -1,0 +1,158 @@
+{
+  "post": "acks-ii-class-conversions",
+  "rows": [
+    {
+      "id": "conv-3",
+      "head": {"key":"1248x1g"},
+      "digest": "40f3e9f2eae821cce34756605f5b0d2bc6b9aa5bfb0b367a6837b37a0ea7ec86",
+      "lines": [
+        {"block":0,"label":"name","reads":[{"at":0,"n":1,"as":"name"}]},
+        {"block":1,"label":"hd","reads":[{"at":2,"n":1,"as":"die"}]},
+        {"block":2,"label":"keyAttributes","reads":[{"at":3,"n":1,"as":"attribute"},{"at":5,"n":1,"as":"attribute"},{"at":7,"n":1,"as":"attribute"},{"at":9,"n":1,"as":"attribute"}]},
+        {"block":3,"label":"weapons","reads":[{"at":2,"n":1,"as":"weapon"},{"at":4,"n":1,"as":"weapon"},{"at":6,"n":2,"as":"weapon"},{"at":9,"n":1,"as":"weapon"},{"at":11,"n":1,"as":"weapon"},{"at":13,"n":1,"as":"weapon"},{"at":15,"n":2,"as":"weapon"},{"at":18,"n":1,"as":"weapon"},{"at":20,"n":1,"as":"weapon"},{"at":23,"n":1,"as":"weapon"}]},
+        {"block":4,"label":"armor","reads":[{"at":2,"n":1,"as":"armor"},{"at":4,"n":2,"as":"armor"}]},
+        {"block":5,"label":"damageBonus","reads":[{"at":3,"n":1,"as":"damage"}]},
+        {"block":6,"label":"fightingStyles","reads":[{"at":3,"n":3,"as":"style"},{"at":7,"n":1,"as":"style"},{"at":9,"n":3,"as":"style"}]},
+        {"block":7,"label":"classPowers","reads":[{"at":3,"n":1,"as":"power","g":0},{"at":5,"n":1,"as":"text","g":0},{"at":8,"n":2,"as":"power","g":1},{"at":11,"n":1,"as":"power","g":2},{"at":13,"n":2,"as":"power","g":3}]},
+        {"block":8,"label":"additionalClassPowers","reads":[{"at":5,"n":1,"as":"level","g":0},{"at":7,"n":3,"as":"power","g":0},{"at":12,"n":1,"as":"level","g":1},{"at":15,"n":3,"as":"power","g":1},{"at":20,"n":1,"as":"level","g":2},{"at":23,"n":2,"as":"power","g":2},{"at":27,"n":1,"as":"level","g":3},{"at":30,"n":5,"as":"power","g":3},{"at":37,"n":1,"as":"level","g":4},{"at":40,"n":3,"as":"power","g":4},{"at":45,"n":1,"as":"level","g":5},{"at":48,"n":3,"as":"power","g":5},{"at":53,"n":1,"as":"level","g":6},{"at":56,"n":2,"as":"power","g":6},{"at":60,"n":1,"as":"level","g":7},{"at":68,"n":1,"as":"text","f":"foundation","g":7},{"at":71,"n":2,"as":"text","f":"foundationCost","g":7},{"at":76,"n":1,"as":"level","g":8},{"at":79,"n":3,"as":"power","g":8},{"at":84,"n":1,"as":"level","g":9},{"at":87,"n":3,"as":"power","g":9}],"skips":[{"at":63,"n":5}]},
+        {"block":9,"label":"build","reads":[{"at":0,"n":1,"as":"allocation","f":"allocation"},{"at":2,"n":1,"as":"allocation","f":"allocation"},{"at":4,"n":1,"as":"allocation","f":"allocation"},{"at":6,"n":1,"as":"tradeVerb","f":"tradeoff","g":0},{"at":7,"n":1,"as":"tradeObject","f":"tradeoff","g":0},{"at":9,"n":1,"as":"breadth","f":"tradeoff","g":0},{"at":11,"n":1,"as":"tradeVerb","f":"tradeoff","g":1},{"at":12,"n":4,"as":"tradeObject","f":"tradeoff","g":1},{"at":17,"n":1,"as":"tradeVerb","f":"tradeoff","g":2},{"at":18,"n":3,"as":"tradeObject","f":"tradeoff","g":2},{"at":23,"n":1,"as":"number","f":"xp"},{"at":26,"n":1,"as":"level","f":"xpLevel"},{"at":28,"n":1,"as":"number","f":"powerCount"},{"at":35,"n":1,"as":"number","f":"delayedCount"},{"at":39,"n":1,"as":"level","f":"delayedLevels","g":0},{"at":41,"n":1,"as":"level","f":"delayedLevels","g":0},{"at":43,"n":1,"as":"level","f":"delayedLevels","g":1},{"at":45,"n":1,"as":"level","f":"delayedLevels","g":1},{"at":47,"n":1,"as":"level","f":"delayedLevels","g":1},{"at":49,"n":1,"as":"level","f":"delayedLevels","g":2},{"at":51,"n":1,"as":"level","f":"delayedLevels","g":2},{"at":53,"n":1,"as":"level","f":"delayedLevels","g":3},{"at":55,"n":1,"as":"level","f":"delayedLevels","g":3},{"at":60,"n":1,"as":"level","f":"maxLevel"},{"at":65,"n":1,"as":"text","f":"proficiencyClass"}],"skips":[{"at":24,"n":1},{"at":29,"n":2},{"at":31,"n":3},{"at":36,"n":2},{"at":58,"n":2},{"at":62,"n":3}]}
+      ]
+    },
+    {
+      "id": "conv-8",
+      "head": {"key":"11ztkg3"},
+      "digest": "4e5f3987cc89cbf6fd00563f0d2280d52de33e27ba50d9a623807e4b0e4e48a0",
+      "lines": [
+        {"block":0,"label":"name","reads":[{"at":0,"n":1,"as":"name"}]},
+        {"block":1,"label":"hd","reads":[{"at":2,"n":1,"as":"die"}]},
+        {"block":2,"label":"keyAttributes","reads":[{"at":3,"n":3,"as":"text"}]},
+        {"block":3,"label":"requirements","reads":[{"at":2,"n":3,"as":"text"},{"at":5,"n":1,"as":"number"},{"at":9,"n":1,"as":"alignment"}]},
+        {"block":4,"label":"weapons","reads":[{"at":2,"n":1,"as":"weapon"},{"at":4,"n":1,"as":"weapon"},{"at":6,"n":1,"as":"weapon"},{"at":8,"n":1,"as":"weapon"},{"at":10,"n":1,"as":"weapon"},{"at":12,"n":1,"as":"weapon"},{"at":14,"n":1,"as":"weapon"},{"at":16,"n":1,"as":"weapon"},{"at":18,"n":1,"as":"weapon"}]},
+        {"block":5,"label":"armor","reads":[{"at":2,"n":1,"as":"armor"},{"at":4,"n":2,"as":"armor"}]},
+        {"block":6,"label":"damageBonus","reads":[{"at":3,"n":1,"as":"damage"},{"at":5,"n":1,"as":"damage"}]},
+        {"block":7,"label":"fightingStyles","reads":[{"at":3,"n":3,"as":"style"},{"at":7,"n":1,"as":"style"},{"at":9,"n":3,"as":"style"}]},
+        {"block":8,"label":"classPowers","reads":[{"at":3,"n":4,"as":"text","g":0},{"at":8,"n":1,"as":"number","g":1},{"at":9,"n":2,"as":"power","g":1}]},
+        {"block":9,"label":"additionalClassPowers","reads":[{"at":8,"n":1,"as":"level","f":"afterLevel","g":0},{"at":13,"n":2,"as":"power","g":0},{"at":17,"n":1,"as":"level","g":1},{"at":20,"n":3,"as":"power","g":1},{"at":25,"n":1,"as":"level","g":2},{"at":33,"n":1,"as":"text","f":"foundation","g":2}],"skips":[{"at":5,"n":3},{"at":11,"n":2},{"at":28,"n":5}]},
+        {"block":10,"label":"build","reads":[{"at":0,"n":1,"as":"allocation","f":"allocation"},{"at":2,"n":1,"as":"allocation","f":"allocation"},{"at":4,"n":1,"as":"allocation","f":"allocation"},{"at":6,"n":1,"as":"tradeVerb","f":"tradeoff","g":0},{"at":7,"n":1,"as":"tradeObject","f":"tradeoff","g":0},{"at":9,"n":1,"as":"breadth","f":"tradeoff","g":0},{"at":11,"n":1,"as":"tradeVerb","f":"tradeoff","g":1},{"at":12,"n":4,"as":"tradeObject","f":"tradeoff","g":1},{"at":18,"n":1,"as":"number","f":"xp"},{"at":21,"n":1,"as":"level","f":"xpLevel"},{"at":23,"n":1,"as":"number","f":"powerCount"},{"at":30,"n":1,"as":"number","f":"delayedCount"},{"at":35,"n":1,"as":"number","f":"delayedGain"},{"at":41,"n":1,"as":"level","f":"delayedLevels","g":0},{"at":46,"n":1,"as":"level","f":"maxLevel"},{"at":51,"n":1,"as":"text","f":"proficiencyClass"}],"skips":[{"at":19,"n":1},{"at":24,"n":2},{"at":26,"n":3},{"at":31,"n":2},{"at":36,"n":5},{"at":44,"n":2},{"at":48,"n":3}]}
+      ]
+    },
+    {
+      "id": "conv-15",
+      "head": {"key":"u3glps"},
+      "digest": "727f24ff96987ad959803ac0e37dcb2e496e7d7b35da19edbb16929593e1ef73",
+      "lines": [
+        {"block":0,"label":"name","reads":[{"at":0,"n":2,"as":"name"}]},
+        {"block":1,"label":"hd","reads":[{"at":2,"n":1,"as":"die"}]},
+        {"block":2,"label":"keyAttributes","reads":[{"at":3,"n":1,"as":"attribute"},{"at":5,"n":1,"as":"attribute"}]},
+        {"block":3,"label":"weapons","reads":[{"at":2,"n":1,"as":"weapon"},{"at":4,"n":2,"as":"weapon"},{"at":7,"n":1,"as":"weapon"},{"at":9,"n":2,"as":"weapon"},{"at":12,"n":1,"as":"weapon"},{"at":14,"n":1,"as":"weapon"}]},
+        {"block":4,"label":"armor","reads":[{"at":2,"n":1,"as":"armor"},{"at":4,"n":1,"as":"armor"},{"at":6,"n":2,"as":"armor"}]},
+        {"block":5,"label":"damageBonus","reads":[{"at":3,"n":1,"as":"damage"}]},
+        {"block":6,"label":"fightingStyles","reads":[{"at":3,"n":1,"as":"style"},{"at":5,"n":3,"as":"style"}]},
+        {"block":7,"label":"classPowers","reads":[{"at":3,"n":1,"as":"power","g":0},{"at":5,"n":1,"as":"text","g":0},{"at":8,"n":3,"as":"power","g":1},{"at":12,"n":3,"as":"power","g":2},{"at":16,"n":3,"as":"power","g":3},{"at":20,"n":3,"as":"text","g":3},{"at":25,"n":2,"as":"power","g":4},{"at":28,"n":2,"as":"power","g":5},{"at":31,"n":2,"as":"percent","g":6},{"at":33,"n":1,"as":"spellKind","g":6}],"skips":[{"at":34,"n":2}]},
+        {"block":8,"label":"additionalClassPowers","reads":[{"at":5,"n":1,"as":"level","g":0},{"at":8,"n":3,"as":"power","g":0},{"at":13,"n":1,"as":"level","g":1},{"at":21,"n":1,"as":"text","f":"foundation","g":1},{"at":24,"n":1,"as":"level","g":2},{"at":27,"n":3,"as":"power","g":2}],"skips":[{"at":16,"n":5}]},
+        {"block":9,"label":"racialPowers","reads":[{"at":3,"n":3,"as":"power","g":0},{"at":7,"n":3,"as":"power","g":1},{"at":11,"n":2,"as":"power","g":2}]},
+        {"block":10,"label":"build","reads":[{"at":0,"n":1,"as":"allocation","f":"allocation"},{"at":2,"n":1,"as":"allocation","f":"allocation"},{"at":4,"n":1,"as":"allocation","f":"allocation"},{"at":6,"n":1,"as":"allocation","f":"allocation"},{"at":8,"n":1,"as":"allocation","f":"allocation"},{"at":10,"n":1,"as":"tradeVerb","f":"tradeoff","g":0},{"at":11,"n":2,"as":"tradeObject","f":"tradeoff","g":0},{"at":15,"n":1,"as":"number","f":"xp"},{"at":18,"n":1,"as":"level","f":"xpLevel"},{"at":20,"n":1,"as":"number","f":"powerCount"},{"at":29,"n":1,"as":"level","f":"maxLevel"},{"at":34,"n":1,"as":"text","f":"proficiencyClass"}],"skips":[{"at":16,"n":1},{"at":21,"n":2},{"at":23,"n":3},{"at":27,"n":2},{"at":31,"n":3}]},
+        {"block":11,"label":"note","reads":[{"at":2,"n":35,"as":"prose"}]}
+      ]
+    },
+    {
+      "id": "conv-16",
+      "head": {"key":"1acaa57"},
+      "digest": "3239307b76b4aacfc0700c72df86c8e37146687fa17bde55635ffc1e6d02eab7",
+      "lines": [
+        {"block":0,"label":"name","reads":[{"at":0,"n":2,"as":"name"}]},
+        {"block":1,"label":"hd","reads":[{"at":2,"n":1,"as":"die"}]},
+        {"block":2,"label":"keyAttributes","reads":[{"at":3,"n":1,"as":"attribute"}]},
+        {"block":3,"label":"requirements","reads":[{"at":2,"n":1,"as":"attribute"},{"at":3,"n":2,"as":"minimum"}]},
+        {"block":4,"label":"weapons","reads":[{"at":2,"n":1,"as":"weapon"},{"at":4,"n":1,"as":"weapon"},{"at":6,"n":1,"as":"weapon"},{"at":8,"n":1,"as":"weapon"}]},
+        {"block":5,"label":"armor","reads":[{"at":2,"n":1,"as":"armor"}]},
+        {"block":6,"label":"damageBonus","reads":[{"at":3,"n":1,"as":"damage"}]},
+        {"block":7,"label":"fightingStyles","reads":[{"at":3,"n":1,"as":"style"}]},
+        {"block":8,"label":"classPowers","reads":[{"at":3,"n":1,"as":"power","g":0},{"at":5,"n":2,"as":"power","g":1},{"at":8,"n":1,"as":"power","g":2},{"at":10,"n":1,"as":"number","g":3},{"at":11,"n":4,"as":"power","g":3},{"at":16,"n":8,"as":"power","g":4},{"at":25,"n":2,"as":"percent","g":5},{"at":27,"n":1,"as":"spellKind","g":5}],"skips":[{"at":28,"n":2}]},
+        {"block":9,"label":"additionalClassPowers","reads":[{"at":5,"n":1,"as":"level","g":0},{"at":8,"n":3,"as":"power","g":0},{"at":13,"n":1,"as":"level","g":1},{"at":16,"n":3,"as":"power","g":1},{"at":25,"n":3,"as":"text","f":"foundation","g":1},{"at":31,"n":2,"as":"percent","f":"foundationCost","g":1},{"at":38,"n":1,"as":"level","g":2},{"at":41,"n":3,"as":"power","g":2}],"skips":[{"at":20,"n":5},{"at":33,"n":2}]},
+        {"block":10,"label":"racialPowers","reads":[{"at":3,"n":3,"as":"power","g":0},{"at":7,"n":3,"as":"power","g":1},{"at":11,"n":2,"as":"power","g":2}]},
+        {"block":11,"label":"build","reads":[{"at":0,"n":1,"as":"allocation","f":"allocation"},{"at":2,"n":1,"as":"allocation","f":"allocation"},{"at":4,"n":1,"as":"allocation","f":"allocation"},{"at":6,"n":1,"as":"tradeVerb","f":"tradeoff","g":0},{"at":7,"n":5,"as":"tradeObject","f":"tradeoff","g":0},{"at":14,"n":1,"as":"number","f":"xp"},{"at":17,"n":1,"as":"level","f":"xpLevel"},{"at":19,"n":1,"as":"number","f":"powerCount"},{"at":28,"n":1,"as":"level","f":"maxLevel"},{"at":33,"n":1,"as":"text","f":"proficiencyClass"}],"skips":[{"at":15,"n":1},{"at":20,"n":2},{"at":22,"n":3},{"at":26,"n":2},{"at":30,"n":3}]}
+      ]
+    },
+    {
+      "id": "conv-17",
+      "head": {"key":"zcdnbr"},
+      "digest": "4969e2a9676588825aedaff950cd55f30dcb1a77d33a960369710410fea9ebf8",
+      "lines": [
+        {"block":0,"label":"name","reads":[{"at":0,"n":2,"as":"name"}]},
+        {"block":1,"label":"hd","reads":[{"at":2,"n":1,"as":"die"}]},
+        {"block":2,"label":"keyAttributes","reads":[{"at":3,"n":1,"as":"attribute"},{"at":5,"n":1,"as":"attribute"}]},
+        {"block":3,"label":"requirements","reads":[{"at":2,"n":1,"as":"attribute"},{"at":3,"n":2,"as":"minimum"},{"at":6,"n":1,"as":"attribute"},{"at":7,"n":2,"as":"minimum"}]},
+        {"block":4,"label":"weapons","reads":[{"at":2,"n":1,"as":"weapon"},{"at":4,"n":1,"as":"weapon"},{"at":6,"n":1,"as":"weapon"},{"at":8,"n":1,"as":"weapon"}]},
+        {"block":5,"label":"armor","reads":[{"at":2,"n":1,"as":"armor"}]},
+        {"block":6,"label":"damageBonus","reads":[{"at":3,"n":1,"as":"damage"}]},
+        {"block":7,"label":"fightingStyles","reads":[{"at":3,"n":3,"as":"style"}]},
+        {"block":8,"label":"classPowers","reads":[{"at":3,"n":1,"as":"power","g":0},{"at":5,"n":1,"as":"spellKind","g":1},{"at":9,"n":1,"as":"spellKind","g":2}],"skips":[{"at":6,"n":2},{"at":10,"n":2}]},
+        {"block":9,"label":"additionalClassPowers","reads":[{"at":5,"n":1,"as":"level","g":0},{"at":8,"n":1,"as":"power","g":0},{"at":11,"n":1,"as":"level","g":1},{"at":14,"n":1,"as":"power","g":1},{"at":16,"n":3,"as":"power","g":1},{"at":21,"n":1,"as":"level","g":2},{"at":24,"n":3,"as":"power","g":2},{"at":28,"n":3,"as":"power","g":2},{"at":38,"n":3,"as":"text","f":"foundation","g":2},{"at":43,"n":1,"as":"level","g":3},{"at":46,"n":5,"as":"power","g":3},{"at":52,"n":3,"as":"power","g":3}],"skips":[{"at":33,"n":5}]},
+        {"block":10,"label":"racialPowers","reads":[{"at":3,"n":3,"as":"power","g":0},{"at":7,"n":3,"as":"power","g":1},{"at":11,"n":2,"as":"power","g":2}]},
+        {"block":11,"label":"build","reads":[{"at":0,"n":1,"as":"allocation","f":"allocation"},{"at":2,"n":1,"as":"allocation","f":"allocation"},{"at":4,"n":1,"as":"allocation","f":"allocation"},{"at":6,"n":1,"as":"tradeVerb","f":"tradeoff","g":0},{"at":7,"n":2,"as":"power","f":"tradeoff","g":0},{"at":10,"n":1,"as":"number","f":"tradeoff","g":0},{"at":15,"n":1,"as":"number","f":"xp"},{"at":18,"n":1,"as":"level","f":"xpLevel"},{"at":20,"n":1,"as":"number","f":"powerCount"},{"at":27,"n":1,"as":"number","f":"delayedCount"},{"at":31,"n":1,"as":"level","f":"delayedLevels","g":0},{"at":33,"n":1,"as":"level","f":"delayedLevels","g":0},{"at":35,"n":1,"as":"level","f":"delayedLevels","g":1},{"at":37,"n":1,"as":"level","f":"delayedLevels","g":1},{"at":42,"n":1,"as":"level","f":"maxLevel"},{"at":47,"n":1,"as":"text","f":"proficiencyClass"}],"skips":[{"at":11,"n":2},{"at":16,"n":1},{"at":21,"n":2},{"at":23,"n":3},{"at":28,"n":2},{"at":40,"n":2},{"at":44,"n":3}]}
+      ]
+    },
+    {
+      "id": "conv-19",
+      "head": {"key":"1cwu316"},
+      "digest": "fbc680bbe4a6e185e02edcc03997f74f0fbe29505ebe1a02395ad3f936a380b4",
+      "lines": [
+        {"block":0,"label":"name","reads":[{"at":0,"n":2,"as":"name"}]},
+        {"block":1,"label":"hd","reads":[{"at":2,"n":1,"as":"die"}]},
+        {"block":2,"label":"keyAttributes","reads":[{"at":3,"n":1,"as":"attribute"},{"at":5,"n":1,"as":"attribute"}]},
+        {"block":3,"label":"requirements","reads":[{"at":2,"n":1,"as":"attribute"},{"at":3,"n":2,"as":"minimum"}]},
+        {"block":4,"label":"weapons","reads":[{"at":3,"n":1,"as":"weaponGroup"},{"at":5,"n":1,"as":"weaponGroup"},{"at":7,"n":1,"as":"weaponGroup"},{"at":10,"n":1,"as":"weaponGroup"},{"at":14,"n":2,"as":"weaponGroup"}]},
+        {"block":5,"label":"armor","reads":[{"at":2,"n":1,"as":"armor"},{"at":4,"n":1,"as":"armor"},{"at":6,"n":2,"as":"armor"}]},
+        {"block":6,"label":"damageBonus","reads":[{"at":3,"n":1,"as":"damage"},{"at":5,"n":1,"as":"damage"}]},
+        {"block":7,"label":"fightingStyles","reads":[{"at":3,"n":3,"as":"style"},{"at":7,"n":1,"as":"style"},{"at":9,"n":3,"as":"style"}]},
+        {"block":8,"label":"classPowers","reads":[{"at":3,"n":3,"as":"power","g":0}]},
+        {"block":9,"label":"additionalClassPowers","reads":[{"at":5,"n":1,"as":"level","g":0},{"at":8,"n":1,"as":"choice","g":0},{"at":9,"n":2,"as":"power","g":0},{"at":11,"n":1,"as":"choice","g":0},{"at":12,"n":2,"as":"power","g":0},{"at":16,"n":1,"as":"level","g":1},{"at":19,"n":2,"as":"power","g":1},{"at":23,"n":1,"as":"level","g":2},{"at":26,"n":3,"as":"power","g":2},{"at":35,"n":1,"as":"text","f":"foundation","g":2},{"at":38,"n":1,"as":"level","g":3},{"at":41,"n":4,"as":"power","g":3}],"skips":[{"at":30,"n":5}]},
+        {"block":10,"label":"racialPowers","reads":[{"at":3,"n":3,"as":"power","g":0},{"at":7,"n":3,"as":"power","g":1},{"at":11,"n":2,"as":"power","g":2}]},
+        {"block":11,"label":"build","reads":[{"at":0,"n":1,"as":"allocation","f":"allocation"},{"at":2,"n":1,"as":"allocation","f":"allocation"},{"at":4,"n":1,"as":"allocation","f":"allocation"},{"at":6,"n":1,"as":"tradeVerb","f":"tradeoff","g":0},{"at":7,"n":1,"as":"tradeObject","f":"tradeoff","g":0},{"at":9,"n":1,"as":"breadth","f":"tradeoff","g":0},{"at":11,"n":1,"as":"tradeVerb","f":"tradeoff","g":1},{"at":12,"n":2,"as":"tradeObject","f":"tradeoff","g":1},{"at":16,"n":1,"as":"number","f":"xp"},{"at":19,"n":1,"as":"level","f":"xpLevel"},{"at":21,"n":1,"as":"number","f":"powerCount"},{"at":28,"n":1,"as":"number","f":"delayedCount"},{"at":32,"n":1,"as":"level","f":"delayedLevels","g":0},{"at":34,"n":1,"as":"level","f":"delayedLevels","g":0},{"at":36,"n":1,"as":"level","f":"delayedLevels","g":1},{"at":38,"n":1,"as":"level","f":"delayedLevels","g":1},{"at":43,"n":1,"as":"level","f":"maxLevel"},{"at":48,"n":1,"as":"text","f":"proficiencyClass"}],"skips":[{"at":17,"n":1},{"at":22,"n":2},{"at":24,"n":3},{"at":29,"n":2},{"at":41,"n":2},{"at":45,"n":3}]},
+        {"block":12,"label":"note","reads":[{"at":2,"n":49,"as":"prose"}]}
+      ]
+    },
+    {
+      "id": "conv-20",
+      "head": {"key":"6cn2qy"},
+      "digest": "c4d209b6882f5c939fe5101939a161730830f0320e0ea0c160488b988c6f38ad",
+      "lines": [
+        {"block":0,"label":"name","reads":[{"at":0,"n":2,"as":"name"}]},
+        {"block":1,"label":"hd","reads":[{"at":2,"n":1,"as":"die"}]},
+        {"block":2,"label":"keyAttributes","reads":[{"at":3,"n":1,"as":"attribute"},{"at":5,"n":1,"as":"attribute"}]},
+        {"block":3,"label":"weapons","reads":[{"at":2,"n":1,"as":"weapon"},{"at":4,"n":1,"as":"weapon"},{"at":6,"n":1,"as":"weapon"},{"at":8,"n":1,"as":"weapon"}]},
+        {"block":4,"label":"armor","reads":[{"at":2,"n":1,"as":"armor"}]},
+        {"block":5,"label":"damageBonus","reads":[{"at":3,"n":1,"as":"damage"}]},
+        {"block":6,"label":"fightingStyles","reads":[{"at":3,"n":3,"as":"style"}]},
+        {"block":7,"label":"classPowers","reads":[{"at":3,"n":2,"as":"power","g":0},{"at":6,"n":1,"as":"power","g":1},{"at":8,"n":4,"as":"power","g":2},{"at":13,"n":1,"as":"spellKind","g":3}],"skips":[{"at":14,"n":2}]},
+        {"block":8,"label":"additionalClassPowers","reads":[{"at":5,"n":1,"as":"level","g":0},{"at":7,"n":1,"as":"level","g":0},{"at":9,"n":1,"as":"level","g":0},{"at":12,"n":1,"as":"level","g":0},{"at":16,"n":4,"as":"power","g":0},{"at":22,"n":1,"as":"level","g":1},{"at":25,"n":3,"as":"power","g":1},{"at":30,"n":1,"as":"level","g":2},{"at":33,"n":3,"as":"power","g":2},{"at":42,"n":3,"as":"text","f":"foundation","g":2},{"at":47,"n":1,"as":"level","g":3},{"at":50,"n":3,"as":"power","g":3}],"skips":[{"at":14,"n":2},{"at":37,"n":5}]},
+        {"block":9,"label":"racialPowers","reads":[{"at":3,"n":3,"as":"power","g":0},{"at":7,"n":3,"as":"power","g":1},{"at":11,"n":2,"as":"power","g":2}]},
+        {"block":10,"label":"build","reads":[{"at":0,"n":1,"as":"allocation","f":"allocation"},{"at":2,"n":1,"as":"allocation","f":"allocation"},{"at":4,"n":1,"as":"allocation","f":"allocation"},{"at":6,"n":1,"as":"tradeVerb","f":"tradeoff","g":0},{"at":7,"n":5,"as":"tradeObject","f":"tradeoff","g":0},{"at":14,"n":1,"as":"number","f":"xp"},{"at":17,"n":1,"as":"level","f":"xpLevel"},{"at":19,"n":1,"as":"number","f":"powerCount"},{"at":26,"n":1,"as":"number","f":"delayedCount"},{"at":30,"n":1,"as":"level","f":"delayedLevels","g":0},{"at":32,"n":1,"as":"level","f":"delayedLevels","g":0},{"at":34,"n":1,"as":"level","f":"delayedLevels","g":1},{"at":36,"n":1,"as":"level","f":"delayedLevels","g":1},{"at":41,"n":1,"as":"level","f":"maxLevel"},{"at":46,"n":1,"as":"text","f":"proficiencyClass"}],"skips":[{"at":15,"n":1},{"at":20,"n":2},{"at":22,"n":3},{"at":27,"n":2},{"at":39,"n":2},{"at":43,"n":3}]},
+        {"block":11,"label":"note","reads":[{"at":2,"n":101,"as":"prose"}]},
+        {"block":12,"label":"newPowers","reads":[]},
+        {"block":13,"label":"newPower","reads":[{"at":0,"n":4,"as":"power","f":"newPowerName"},{"at":5,"n":38,"as":"prose","f":"newPowerText"}]},
+        {"block":14,"label":"newPower","reads":[{"at":0,"n":2,"as":"power","f":"newPowerName"},{"at":3,"n":85,"as":"prose","f":"newPowerText"}]}
+      ]
+    },
+    {
+      "id": "conv-22",
+      "head": {"key":"9dq8lr"},
+      "digest": "15074a55c17edc306dc96955853d4326866b5abf6616c11435b2cf246e72b7f7",
+      "lines": [
+        {"block":0,"label":"name","reads":[{"at":0,"n":2,"as":"name"}]},
+        {"block":1,"label":"hd","reads":[{"at":2,"n":1,"as":"die"}]},
+        {"block":2,"label":"keyAttributes","reads":[{"at":3,"n":1,"as":"attribute"},{"at":5,"n":1,"as":"attribute"}]},
+        {"block":3,"label":"requirements","reads":[{"at":2,"n":2,"as":"text"},{"at":4,"n":2,"as":"minimum"}]},
+        {"block":4,"label":"weapons","reads":[{"at":3,"n":1,"as":"text"}]},
+        {"block":5,"label":"armor","reads":[{"at":2,"n":1,"as":"armor"}]},
+        {"block":6,"label":"damageBonus","reads":[{"at":3,"n":1,"as":"damage"}]},
+        {"block":7,"label":"fightingStyles","reads":[{"at":3,"n":3,"as":"style"}]},
+        {"block":8,"label":"classPowers","reads":[{"at":3,"n":2,"as":"power","g":0},{"at":6,"n":1,"as":"power","g":1},{"at":8,"n":4,"as":"power","g":2},{"at":13,"n":1,"as":"spellKind","g":3}],"skips":[{"at":14,"n":2}]},
+        {"block":9,"label":"additionalClassPowers","reads":[{"at":5,"n":1,"as":"level","g":0},{"at":7,"n":1,"as":"level","g":0},{"at":9,"n":1,"as":"level","g":0},{"at":12,"n":1,"as":"level","g":0},{"at":16,"n":4,"as":"power","g":0},{"at":22,"n":1,"as":"level","g":1},{"at":25,"n":3,"as":"power","g":1},{"at":30,"n":1,"as":"level","g":2},{"at":33,"n":3,"as":"power","g":2},{"at":42,"n":3,"as":"text","f":"foundation","g":2},{"at":47,"n":1,"as":"level","g":3},{"at":50,"n":3,"as":"power","g":3}],"skips":[{"at":14,"n":2},{"at":37,"n":5}]},
+        {"block":10,"label":"racialPowers","reads":[{"at":3,"n":3,"as":"power","g":0},{"at":7,"n":4,"as":"power","g":1},{"at":12,"n":1,"as":"power","g":2},{"at":14,"n":2,"as":"power","g":3}]},
+        {"block":11,"label":"build","reads":[{"at":0,"n":1,"as":"allocation","f":"allocation"},{"at":2,"n":1,"as":"allocation","f":"allocation"},{"at":4,"n":1,"as":"tradeVerb","f":"tradeoff","g":0},{"at":5,"n":2,"as":"power","f":"tradeoff","g":0},{"at":8,"n":1,"as":"number","f":"tradeoff","g":0},{"at":13,"n":1,"as":"number","f":"xp"},{"at":16,"n":1,"as":"level","f":"xpLevel"},{"at":18,"n":1,"as":"number","f":"powerCount"},{"at":25,"n":1,"as":"number","f":"delayedCount"},{"at":29,"n":1,"as":"level","f":"delayedLevels","g":0},{"at":31,"n":1,"as":"level","f":"delayedLevels","g":0},{"at":33,"n":1,"as":"level","f":"delayedLevels","g":1},{"at":35,"n":1,"as":"level","f":"delayedLevels","g":1},{"at":40,"n":1,"as":"level","f":"maxLevel"},{"at":45,"n":1,"as":"text","f":"proficiencyClass"}],"skips":[{"at":9,"n":2},{"at":14,"n":1},{"at":19,"n":2},{"at":21,"n":3},{"at":26,"n":2},{"at":38,"n":2},{"at":42,"n":3}]}
+      ]
+    }
+  ]
+}
