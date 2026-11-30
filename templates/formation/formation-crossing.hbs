@@ -458,6 +458,29 @@
         </select>
       </label>
       {{/if}}
+      {{#if this.belay}}
+      {{#if this.belay.canSet}}
+      <label class="acks-extras-crossing-field" data-tooltip-text="{{this.belay.tip}}">
+        <span>{{localize "ACKS-FORMATION.crossing.belay.label"}}</span>
+        <select data-pick="crossing-belay-{{this.actorId}}" data-belay-for="{{this.actorId}}" data-current="{{this.belay.currentId}}" data-crossing-id="{{@root.crossing.id}}" aria-label="{{this.belay.selectAria}}">
+          {{#each this.belay.options}}
+          <option value="{{this.value}}"{{#if this.selected}} selected{{/if}}{{#if this.disabled}} disabled{{/if}}>{{this.label}}</option>
+          {{/each}}
+        </select>
+      </label>
+      <label class="acks-extras-crossing-field" data-tooltip-text="{{this.belay.tip}}">
+        <span>{{localize "ACKS-FORMATION.crossing.belay.rope"}}</span>
+        <input type="number" data-pick="crossing-belay-rope-{{this.actorId}}" data-belay-for="{{this.actorId}}" value="{{this.belay.rope}}" min="0" step="any" aria-label="{{this.belay.ropeAria}}">
+        <span>{{localize "ACKS-FORMATION.crossing.belay.ropeUnit"}}</span>
+      </label>
+      {{/if}}
+      {{#if this.belay.chip}}
+      <span class="acks-extras-crossing-chip" data-tooltip-text="{{this.belay.chip.tip}}">{{this.belay.chip.label}}</span>
+      {{/if}}
+      {{#if this.belay.held}}
+      <span class="acks-extras-crossing-chip" data-tooltip-text="{{this.belay.held.tip}}">{{this.belay.held.label}}</span>
+      {{/if}}
+      {{/if}}
       <span class="acks-nums acks-extras-crossing-figure" data-tooltip-text="{{this.targetTip}}">{{this.target}}</span>
       <span class="acks-extras-crossing-permitted" data-tooltip-text="{{this.permittedTip}}">{{this.permitted}}</span>
       <span class="acks-nums acks-extras-crossing-covered" data-tooltip-text="{{this.coveredTip}}">{{this.covered}}</span>

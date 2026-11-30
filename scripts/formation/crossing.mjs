@@ -77,13 +77,13 @@ import { acrobaticsTerm, fallFigures, jumpAt, jumpDistance, jumpFaces, shortfall
 import { catBurglaryTerm, catBurglarySaveTerm, climbingFigure, holdsCatBurglary, holdsMountaineering, mountaineeringOf } from "./mountaineering.mjs";
 import {
   BALANCE_SAVE, CLIMB_CHECK, CROSSING_STATUSES, DROWNING, ESCAPES, FOOTINGS, FOOTING_STATE, HANGING, LANDING, SETTLED, STALLED, STUCK, SWIMMING, WIGGLE_SAVE, climbUpRow, crossingHeld, crossingOfHolder,
-  balanceOwed, balanceRow, balanceStep, fallFromClimb, fallFromDepth, haulStep, heldAfter, isHanging, jumpResult, jumpRow, landingOutcome, landingRow, memberRow, rescueIsCircumstance, rescueRefusal, stepMember, swimRow,
+  balanceOwed, balanceRow, balanceStep, fallFromClimb, fallFromDepth, fallFromRope, haulStep, heldAfter, isHanging, jumpResult, jumpRow, landingOutcome, landingRow, memberRow, rescueIsCircumstance, rescueRefusal, stepMember, swimRow,
   swimThrowStep, TRAVERSES, withFooting, escapeStep, monsterStone, squeezeRow, squeezeThrowStep, paceStep, crossingElapsed, pressRate, pressRounds, roundsDue, timedStep,
 } from "./crossing-logic.mjs";
 import { setupKeysOf } from "./hazard-logic.mjs";
 import { RIG_KINDS, hookSlips, traverseLoad } from "./rope-logic.mjs";
 import { traverseLoadPerRope } from "./rope-figures.mjs";
-import { ropeView, slipHook } from "./crossing-rope.mjs";
+import { belayFall, belayView, finishBelay, ropeView, slipHook } from "./crossing-rope.mjs";
 import { BOOK_TO_RELEASED_SAVES } from "../lib/actor-compat.mjs";
 import { abilityMod, enteredScore } from "../lib/actor-read.mjs";
 import { proficiencyTermsReady } from "../lib/typed-modifiers.mjs";
@@ -423,7 +423,7 @@ function carriedBy(actor, load) {
  * no swim figure throws against what it carries (docs/formation/DECISIONS.md,
  * "A swim crossing holds drowning ...").
  */
-function stoneFor(actor, load) {
+export function stoneFor(actor, load) {
   if (actor.type !== "monster") return carriedBy(actor, load);
   const carrier = load.carriers.find((c) => c.actor?.id === actor.id);
   return monsterStone(loadStone(actor), carrier ? load.sharePerCarrier : 0);
@@ -857,7 +857,7 @@ const paceName = (pace) => loc(`crossing.pace.${pace ?? "normal"}`);
  * The pace a row moves at as a part of its target: its name, size and the page the
  * pair was imported from, or null at the base pace or where the size is gone.
  */
-function paceOfRow(row) {
+export function paceOfRow(row) {
   const pace = row.pace;
   if (!pace?.pick || !(pace.penalty > 0)) return null;
   return {
@@ -1161,9 +1161,12 @@ function obstacleRowView(crossing, entry, { entries = [], canSetup = false } = {
   const permitted = adventuringTarget(row.effective ?? crossing.kind);
   const settled = SETTLED.includes(row.state);
   const lifted = !settled && row.can ? liftedFall(row.effective ?? crossing.kind, { held: row.proficiency.held, pace: row.pace.pick }) : null;
-  const fall = row.state === "fell"
-    ? fallFromClimb({ kind: row.effective ?? crossing.kind, covered: row.covered, feet: positive(crossing.length), depth: crossing.depth })
-    : null;
+  // A fall a belayer failed to slow is the rope's length, which the record keeps (`belayFall`).
+  const fall = row.state !== "fell"
+    ? null
+    : Number(record?.belayFall) > 0
+    ? fallFromRope(record.belayFall)
+    : fallFromClimb({ kind: row.effective ?? crossing.kind, covered: row.covered, feet: positive(crossing.length), depth: crossing.depth });
   const last = record?.last ?? null;
   // The words come from the table as it stands; a record with no row pointer shows none.
   const leading = leadView(entry, entries, canSetup);
@@ -1517,7 +1520,7 @@ export function buildCrossingView(formation) {
     view.canThrowAll = ownsParty && entries.some((entry) => mayThrow(entry) && entry.row.can && !entry.row.warn);
     return view;
   }
-  view.rows = entries.map((entry) => (jump ? jumpRowView(crossing, entry) : obstacleRowView(crossing, entry, { entries, canSetup: ownsParty })));
+  view.rows = entries.map((entry) => (jump ? jumpRowView(crossing, entry) : { ...obstacleRowView(crossing, entry, { entries, canSetup: ownsParty }), belay: belayView(formation, crossing, entries, entry) }));
   if (!jump) view.rounds = roundsView(crossing, entries);
   if (!jump) view.rope = ropeView(formation, crossing, entries, { canSetup: ownsParty });
   view.canThrowAll = ownsParty && !jump && entries.some((entry) => mayThrow(entry) && entry.row.can && !entry.row.warn && !SETTLED.includes(entry.row.state));
@@ -1699,10 +1702,21 @@ async function rollStretch(formation, crossing, seen, { record, fallOf, row = se
   const catching = await catchFall({ seen, row, read: thrown });
   // A caught fall reads as a miss that covers no ground, as a lifted one does.
   const read = catching?.success ? { ...thrown, outcome: { ...thrown.outcome, falls: false }, ends: false, caught: true } : thrown;
-  const stepped = stepMember({ member: record, stretches: row.stretches, read, natural, total: roll.total });
-  const fall = stepped.state === "fell" ? fallOf() : null;
-  const timed = spend ? pressTiming(formation, crossing, seen, { record, row, read, stepped }) : null;
-  if (!(await writeMemberStep(formation, crossing.id, actorId, timed ? { ...stepped, ...timed } : stepped))) return { ok: false, refused: "stale" };
+  const thrown0 = stepMember({ member: record, stretches: row.stretches, read, natural, total: roll.total });
+  // A climber who fell with a belayer named is caught or not by that throw (`belayFall`), after a Cat Burglary catch has had its chance.
+  const belay = thrown0.state === "fell" && Object.hasOwn(OBSTACLES, crossing.kind) ? await belayFall(formation, crossing, actorId) : null;
+  const caught = belay?.engaged === true && belay.held;
+  const stepped = belay?.engaged
+    ? { ...thrown0, state: caught ? STALLED : "fell", last: { ...thrown0.last, belayed: caught }, ...(belay.rope ? { belayFall: belay.rope } : {}) }
+    : { ...thrown0, ...(thrown0.last ? { last: { ...thrown0.last, belayed: false } } : {}) };
+  const fall = stepped.state === "fell" ? (belay?.engaged ? belay.fall : fallOf()) : null;
+  // The press is timed as the throw read it: a fall is timed as it always was, whatever the belay then did.
+  const timed = spend ? pressTiming(formation, crossing, seen, { record, row, read, stepped: thrown0 }) : null;
+  const step = timed ? { ...stepped, ...timed } : stepped;
+  const written = belay?.engaged && belay.others.length
+    ? await writeMemberPatches(formation, crossing.id, [{ id: actorId, set: step }, ...belay.others])
+    : await writeMemberStep(formation, crossing.id, actorId, step);
+  if (!written) return { ok: false, refused: "stale" };
   // A loose hook lets go on the first failed throw made on its rope: the throw as read stands, the rope is no longer fixed and the Judges are told on the card.
   const slipped = crossing.hook && hookSlips({ hook: crossing.hook, ropeFixed: !!crossing.ropeFixed, read: thrown }) ? await slipHook(formation, crossing.id) : false;
   // A Judge who throws over a due balance save puts it off: the record loses it and the Judges' waiting card says so.
@@ -1722,6 +1736,7 @@ async function rollStretch(formation, crossing, seen, { record, fallOf, row = se
     speaker: { alias: formation.name },
     rolls: catching ? [roll, catching.roll] : [roll],
   });
+  if (belay) await finishBelay(formation, crossing, belay);
   return { ok: true, message, step: stepped.state, fall };
 }
 
@@ -2585,15 +2600,21 @@ export async function balanceFor(formation, actorId, { event = null, judge = tru
     if (!roll) return { ok: false, refused: "cancelled" };
     const natural = roll.dice?.[0]?.results?.[0]?.result ?? roll.dice?.[0]?.total ?? roll.total;
     const success = roll.total >= row.target;
-    if (!(await writeMemberPatches(formation, crossing.id, [{ id: actorId, ...balanceStep({ success, natural, total: roll.total, target: row.target }) }]))) return { ok: false, refused: "stale" };
-    // A failed save leaves the ledge: what the crossing held on the member comes off.
-    if (!success) await syncHeld(carriersOf(seen.member), crossing.id, []);
-    const fall = success ? null : fallFromDepth(crossing.depth);
+    const step = balanceStep({ success, natural, total: roll.total, target: row.target });
+    // A member who failed the save and has a belayer named is caught or not by that throw (`belayFall`).
+    const belay = success ? null : await belayFall(formation, crossing, actorId);
+    const caught = belay?.engaged === true && belay.held;
+    if (belay?.engaged) step.set = caught ? { ...step.set, state: STALLED, "last.belayed": true } : { ...step.set, ...(belay.rope ? { belayFall: belay.rope } : {}) };
+    if (!(await writeMemberPatches(formation, crossing.id, [{ id: actorId, ...step }, ...(belay?.engaged ? belay.others : [])]))) return { ok: false, refused: "stale" };
+    // A failed save that nothing caught leaves the ledge: what the crossing held on the member comes off.
+    if (!success && !caught) await syncHeld(carriersOf(seen.member), crossing.id, []);
+    const fall = success || caught ? null : belay?.engaged ? belay.fall : fallFromDepth(crossing.depth);
     const message = await postToJudges({
       content: balanceCard({ seen, row, roll, natural, success, fall }),
       speaker: { alias: formation.name },
     });
     await settlePrompts(crossing.id, actorId, loc("crossing.balance.line", { total: roll.total, target: row.target, outcome: loc(success ? "crossing.balance.outcome.holds" : "crossing.balance.outcome.falls") }));
+    if (belay) await finishBelay(formation, crossing, belay);
     return { ok: true, message, success, fall };
   } finally {
     inFlight.delete(key);

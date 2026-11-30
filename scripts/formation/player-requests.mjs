@@ -15,7 +15,7 @@ import {
 import { DROWNING, FOOTINGS, paceStep } from "./crossing-logic.mjs";
 import { PACES } from "./climb-pace.mjs";
 import { OBSTACLES } from "./obstacles.mjs";
-import { hookPressRefusal, rigPress, rigPressRefusal, throwHook } from "./crossing-rope.mjs";
+import { belayPressRefusal, hookPressRefusal, rigPress, rigPressRefusal, setBelay, throwHook } from "./crossing-rope.mjs";
 import { addLight, addSpell, toggleLight, toggleShield } from "./turn-engine.mjs";
 import { activityLabel, declaredActivity, lockPlan, lockPlanMany, reasonText, resolvePlanTurn, unlockPlan } from "./turn-plan.mjs";
 import { turnActivity } from "../lib/turn-activities.mjs";
@@ -85,8 +85,8 @@ async function whisperCrossingRefusal(formation, user, reason, actor, words = re
   });
 }
 
-/** The presses a relayed crossing request may name: the jump itself, a hanging jumper's climb up, its landing save and footing, a swimmer's rescuer and haul, a squeezer's ways out, a climber's pace, a hurt ledge member's balance save, a sheer climb's or a crawl's hook and a rope's rig. */
-const CROSSING_STEPS = Object.freeze(["attempt", "climbUp", "rescue", "wiggle", "push", "pace", "land", "footing", "haul", "balance", "hook", "rig"]);
+/** The presses a relayed crossing request may name: the jump itself, a hanging jumper's climb up, its landing save and footing, a swimmer's rescuer and haul, a squeezer's ways out, a climber's pace, a hurt ledge member's balance save, a sheer climb's or a crawl's hook, a rope's rig and a climber's belayer. */
+const CROSSING_STEPS = Object.freeze(["attempt", "climbUp", "rescue", "wiggle", "push", "pace", "land", "footing", "haul", "balance", "hook", "rig", "belay"]);
 
 /** The rig steps a seat may name, each with the words its declaration says. */
 const RIG_STEPS = Object.freeze({ secure: "request.crossingRigSecure", tighten: "request.crossingRigTighten" });
@@ -178,6 +178,34 @@ async function paceRelay(formation, user, actor, payload, crossingId) {
   await announceDeclaration(formation, user, loc("request.crossingPace", {
     name: foundry.utils.escapeHTML(actor.name),
     pace: game.i18n.localize(`ACKS-FORMATION.crossing.pace.${PACES.includes(pick) ? pick : "normal"}`),
+  }));
+  return { ok: true };
+}
+
+/**
+ * A climber's belayer named, changed or cleared, for a seat that owns the belayer
+ * (`actor`: the one named, or the one now named when the request clears). The
+ * climber is a separate field the request carries; a player may not replace a
+ * belayer another seat owns. The declaration is made once `setBelay` has taken
+ * the change, and a belay a Judge would be warned of is refused to a player.
+ */
+async function belayRelay(formation, user, actor, payload, crossingId) {
+  const refuse = async (reason) => {
+    await whisperCrossingRefusal(formation, user, reason, actor);
+    return { ok: false, refused: reason };
+  };
+  const climberId = typeof payload.climberId === "string" ? payload.climberId : "";
+  const named = readCrossing(formation)?.members?.[climberId]?.belay?.by ?? null;
+  const clear = payload.clear === true;
+  if (!user.isGM) {
+    if (clear && named !== actor?.id) return refuse("notOwner");
+    if (named && named !== actor?.id && !userOwnsMember(formation, user, named)) return refuse("notOwner");
+  }
+  const out = await setBelay(formation, climberId, clear ? "" : actor.id, payload.rope, { crossingId, player: !user.isGM });
+  if (!out.ok) return refuse(out.refused);
+  await announceDeclaration(formation, user, loc(clear ? "request.crossingBelayClear" : "request.crossingBelay", {
+    name: foundry.utils.escapeHTML(actor.name),
+    climber: foundry.utils.escapeHTML(game.actors.get(climberId)?.name ?? "?"),
   }));
   return { ok: true };
 }
@@ -594,6 +622,8 @@ async function executeRequest(formation, user, type, payload) {
       if (step === "hook") return hookRelay(formation, user, actor, crossingId);
       // A rope's rig step: declared to the table once taken, since a rig is built in the open.
       if (step === "rig") return rigRelay(formation, user, actor, payload, crossingId);
+      // A climber's belayer named or cleared; nothing is thrown, and the table is told who belays whom.
+      if (step === "belay") return belayRelay(formation, user, actor, payload, crossingId);
       // A hurt ledge member's balance save: the Judge's own function, read for a player and rolled on the GM client.
       if (step === "balance") {
         const out = await balanceFor(formation, actorId, {
@@ -859,6 +889,28 @@ export async function requestCrossingHook(formation, actorId) {
     return { ok: false, refused };
   }
   const answer = await requestPartyAction(formation.id, "crossing", { crossingId: crossing.id, actorId, step: "hook" });
+  return answer?.ok === false ? { ok: false, refused: answer.refused } : { ok: true };
+}
+
+/**
+ * A seat's choice of belayer for a climber: the seat names a member it owns with the rope's length, or clears
+ * the belayer it owns (`belayerId` ""). The choice is checked for this seat first and a refusal said here; the
+ * GM client checks it again and is the one that writes.
+ * @returns {Promise<{ok: boolean, refused?: string}>}
+ */
+export async function requestCrossingBelay(formation, climberId, belayerId, rope) {
+  await proficiencyTermsReady();
+  const crossing = readCrossing(formation);
+  const named = crossing?.members?.[climberId]?.belay?.by ?? null;
+  const actorId = belayerId || named;
+  if (!belayerId && !actorId) return { ok: true };
+  const refused = belayPressRefusal(formation, climberId, belayerId, rope);
+  if (refused) {
+    const said = relayRefusalWords(refused, game.actors.get(actorId));
+    if (said) ui.notifications.warn(said);
+    return { ok: false, refused };
+  }
+  const answer = await requestPartyAction(formation.id, "crossing", { crossingId: crossing.id, actorId, climberId, step: "belay", rope, ...(belayerId ? {} : { clear: true }) });
   return answer?.ok === false ? { ok: false, refused: answer.refused } : { ok: true };
 }
 

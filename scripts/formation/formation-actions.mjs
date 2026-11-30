@@ -40,8 +40,8 @@ import {
 } from "./crossing.mjs";
 import { lockPlanAsJudge, parsePick, planNote, planRefusal, reasonText, resolvePlanRound, resolvePlanTurn, unlockPlan } from "./turn-plan.mjs";
 import { deploymentOf, deployVehicle, strikeVehicle } from "../vehicles/deploy.mjs";
-import { markFell, rigPress, setHookState, setRigger, throwHook } from "./crossing-rope.mjs";
-import { requestBringIn, requestCrossingBalance, requestCrossingHook, requestCrossingRig, requestCrossingLanding, requestCrossingPace, requestCrossingRescue, requestCrossingRun, requestCrossingThrow, requestPartyAction, requestPartyForm, requestPartyPress, requestTakeOut, sayPartyFormAnswer, userOwnsMember } from "./player-requests.mjs";
+import { markFell, rigPress, setBelay, setHookState, setRigger, throwHook } from "./crossing-rope.mjs";
+import { requestBringIn, requestCrossingBalance, requestCrossingBelay, requestCrossingHook, requestCrossingRig, requestCrossingLanding, requestCrossingPace, requestCrossingRescue, requestCrossingRun, requestCrossingThrow, requestPartyAction, requestPartyForm, requestPartyPress, requestTakeOut, sayPartyFormAnswer, userOwnsMember } from "./player-requests.mjs";
 import { spendPicks } from "../lib/picks.mjs";
 import { chooseConveyance } from "./conveyance.mjs";
 import { announce } from "./announce.mjs";
@@ -1772,6 +1772,49 @@ export function bindCrossingPace(app) {
         }
       } else {
         await requestCrossingPace(formation, actorId, select.value);
+      }
+      app.render?.();
+    });
+  }
+}
+
+/** The belay controls already carrying a listener, so a re-render of a part that kept its element does not stack a second. */
+const belayBound = new WeakSet();
+
+/**
+ * Bind each climber's Belayed by select and Rope field: a change names the belayer
+ * with the rope's length, changes either, or clears the belayer for "None". The
+ * Judge's seat writes it (`setBelay`); a player's relays it for a belayer they own
+ * (`requestCrossingBelay`). The controls are staging picks, so a change is no form
+ * submit: a belayer chosen before the rope is typed stays staged until it is, and
+ * both are spent once the choice has been sent, so the redraw shows what was stored.
+ * A refusal is said as a warning and the redraw puts the stored belay back.
+ */
+export function bindCrossingBelay(app) {
+  for (const control of app.element?.querySelectorAll?.("[data-belay-for]") ?? []) {
+    if (belayBound.has(control)) continue;
+    belayBound.add(control);
+    control.addEventListener("change", async () => {
+      const formation = app.formation;
+      const climberId = control.dataset.belayFor;
+      if (!formation || !climberId) return;
+      const select = app.element.querySelector(`select[data-belay-for="${CSS.escape(climberId)}"]`);
+      const rope = app.element.querySelector(`input[data-belay-for="${CSS.escape(climberId)}"]`);
+      if (!select || !rope) return;
+      const belayerId = select.value;
+      if (!belayerId && !select.dataset.current) return;
+      if (belayerId && !(Number(rope.value) > 0)) {
+        const said = relayRefusalWords("belayRope", game.actors.get(belayerId));
+        if (said) ui.notifications.warn(said);
+        return;
+      }
+      spendPicks(app.element, [select.dataset.pick, rope.dataset.pick]);
+      const result = game.user.isGM
+        ? await setBelay(formation, climberId, belayerId, rope.value, { crossingId: select.dataset.crossingId || null })
+        : await requestCrossingBelay(formation, climberId, belayerId, rope.value);
+      if (!result.ok && game.user.isGM) {
+        const said = relayRefusalWords(result.refused, game.actors.get(belayerId));
+        if (said) ui.notifications.warn(said);
       }
       app.render?.();
     });

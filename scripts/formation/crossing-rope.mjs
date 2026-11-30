@@ -26,14 +26,15 @@
  * while the party's clock takes it, and the press bills them.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { getPartyActor } from "./formation-model.mjs";
 import { carriersOf } from "./mapper-kit.mjs";
-import { OBSTACLES } from "./obstacles.mjs";
-import { SETTLED, fallFromClimb } from "./crossing-logic.mjs";
-import { HOOK_KEYS, HOOK_KIND, HOOK_KINDS, RIG_KINDS, hookKey, hookOverride, hookPublic, hookRead, hookRow, hookStep, rigNext, rigRow, rigStep } from "./rope-logic.mjs";
-import { grappleAcHint, grappleBands, grappleSlip, rappelSecureRounds, traverseSecureRounds, traverseTightenRounds } from "./rope-figures.mjs";
+import { OBSTACLES, stretchFeet } from "./obstacles.mjs";
+import { carriedLoad, getPartyActor } from "./formation-model.mjs";
+import { PARTY_CHECKS, resolveCheck } from "./party-rolls.mjs";
+import { SETTLED, STALLED, fallFromClimb, fallFromRope } from "./crossing-logic.mjs";
+import { HOOK_KEYS, HOOK_KIND, HOOK_KINDS, RIG_KINDS, belayCascade, belayRead, belayRefusal, belayTarget, hookKey, hookOverride, hookPublic, hookRead, hookRow, hookStep, rigNext, rigRow, rigStep } from "./rope-logic.mjs";
+import { belayBand, belayMargin, grappleAcHint, grappleBands, grappleSlip, rappelSecureRounds, traverseSecureRounds, traverseTightenRounds } from "./rope-figures.mjs";
 import {
-  CROSSING_FLAG, billCrossing, citeFor, clockOpen, crawlLoadFor, crossingMembers, fallWords, judgeModSetBy, readCrossing, refusalText, rowFor, spelunkingRef, standingOf, syncHeld, writeMemberPatches,
+  CROSSING_FLAG, billCrossing, citeFor, clockOpen, crawlLoadFor, crossingMembers, fallWords, judgeModSetBy, paceOfRow, readCrossing, refusalText, rowFor, spelunkingRef, standingOf, stoneFor, syncHeld, targetTooltip, writeMemberPatches,
 } from "./crossing.mjs";
 import { attackThrowRowsOf, modifiedFormula } from "../lib/patches/attack-throw.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
@@ -298,12 +299,21 @@ export async function markFell(formation, actorId, { crossingId = null } = {}) {
   const { row } = rowFor(formation, crossing, entry, { judge: true });
   const length = Number(crossing.length);
   const fall = fallFromClimb({ kind: row.effective ?? crossing.kind, covered: record?.covered ?? 0, feet: length > 0 ? length : null, depth: crossing.depth });
-  if (!(await writeMemberPatches(formation, crossing.id, [{ id: actorId, set: { state: "fell" }, unset: record?.balance?.due === true ? ["balance.due"] : [] }]))) return { ok: false, refused: "stale" };
-  await syncHeld(carriersOf(entry.member), crossing.id, []);
+  // A member with a belayer named is caught or not by that throw (`belayFall`).
+  const belay = await belayFall(formation, crossing, actorId);
+  const caught = belay?.engaged === true && belay.held;
+  const set = caught ? { state: STALLED, "last.belayed": true } : { state: "fell", ...(belay?.engaged && belay.rope ? { belayFall: belay.rope } : {}) };
+  const patches = [{ id: actorId, set, unset: record?.balance?.due === true ? ["balance.due"] : [] }, ...(belay?.engaged ? belay.others : [])];
+  if (!(await writeMemberPatches(formation, crossing.id, patches))) return { ok: false, refused: "stale" };
+  if (!caught) await syncHeld(carriersOf(entry.member), crossing.id, []);
   const message = await postToJudges({
-    content: renderRollCard({ title: loc("crossing.fellRule.card"), subtitle: entry.actor.name, note: spelunkingRef(), bare: true, footnote: fallWords(fall, true) }),
+    content: renderRollCard({
+      title: loc("crossing.fellRule.card"), subtitle: entry.actor.name, note: spelunkingRef(), bare: true,
+      footnote: caught ? loc("crossing.belay.stalled", { name: entry.actor.name }) : fallWords(belay?.engaged ? belay.fall : fall, true),
+    }),
     speaker: { alias: formation.name },
   });
+  if (belay) await finishBelay(formation, crossing, belay);
   return { ok: true, message };
 }
 
@@ -584,4 +594,335 @@ export function ropeView(formation, crossing, entries, { canSetup }) {
   const hook = hookView(crossing, entries, { canSetup });
   const rig = rigView(formation, crossing, entries, { canSetup });
   return hook || rig ? { hook, rig } : null;
+}
+
+/* -------------------------------------------- */
+/*  Belaying                                    */
+/* -------------------------------------------- */
+
+/** The page every belay figure names where none was imported. */
+const belayCite = () => citeFor("belayDangerBand") ?? spelunkingRef();
+
+/** A figure shown to a tenth, so a fraction of a stone carries no float noise. */
+const tenth = (n) => Math.round(Number(n) * 10) / 10;
+
+/** The roll's unmodified die. */
+const naturalOf = (roll) => roll.dice?.[0]?.results?.[0]?.result ?? roll.dice?.[0]?.total ?? roll.total;
+
+/**
+ * One belay as a seat reads it: `belayRefusal` over the belayer's own
+ * Dungeonbashing figure (`resolveCheck`, Strength included) with the climber's
+ * stone as its penalty (`belayTarget`), the belayer's two proficiencies read from
+ * his own row on this crossing.
+ *
+ * @param {object} formation
+ * @param {object} crossing
+ * @param {{member: object, actor: object}} climber
+ * @param {{member: object, actor: object}} belayer
+ * @param {number|string|null} rope the rope's length in feet
+ * @param {{judge?: boolean, owns?: boolean}} seat `owns` is the seat's ownership of the belayer
+ */
+function belayRowOf(formation, crossing, climber, belayer, rope, seat) {
+  const figure = resolveCheck(belayer.actor, PARTY_CHECKS.dungeonbashing);
+  const held = rowFor(formation, crossing, belayer, { judge: true }).row.proficiency.held;
+  const stone = stoneFor(climber.actor, carriedLoad(formation));
+  const belay = belayTarget({
+    figure: Number.isFinite(figure?.target) ? figure.target : null,
+    stone: Number.isFinite(stone) ? stone : null,
+    exempt: held.climbing && held.mountaineering,
+  });
+  const row = belayRefusal({
+    climberId: climber.member.actorId,
+    belayerId: belayer.member.actorId,
+    belayer: crossing.members?.[belayer.member.actorId] ?? null,
+    climber: crossing.members?.[climber.member.actorId] ?? null,
+    length: crossing.length,
+    stretch: stretchFeet(),
+    rope,
+    standing: standingOf(belayer.member, belayer.actor),
+    belay,
+    band: belayBand(),
+    margin: belayMargin(),
+    seat,
+  });
+  return { ...row, belay, figure, stone, exempt: held.climbing && held.mountaineering };
+}
+
+/** The belayer's target as a tooltip: his own figure with its parts, the climber's stone or the exemption, then the page. */
+function belayTip(row) {
+  const parts = [targetTooltip(row.figure, 0)];
+  if (row.belay.parts.some((p) => p.key === "stone")) parts.push(loc("crossing.belay.part.stone", { value: tenth(row.stone) }));
+  else if (row.exempt) parts.push(loc("crossing.belay.part.exempt"));
+  parts.push(belayCite());
+  return parts.join(" · ");
+}
+
+/** Whether a crossing's kind is one a belay is thrown on: an obstacle, not a jump, a swim or a squeeze. */
+const belays = (crossing) => Object.hasOwn(OBSTACLES, crossing.kind);
+
+/**
+ * The reason naming a belayer is refused for a seat, from the crossing as it
+ * stands: `absence` for a figure nobody imported, else the reason; null when it
+ * may go ahead. An empty `belayerId` clears and asks only that a belay is named.
+ *
+ * @param {object} formation
+ * @param {string} climberId
+ * @param {string} belayerId
+ * @param {number|string|null} rope
+ * @param {{judge?: boolean, owns?: boolean}|null} [seat] the seat this client is, by default
+ * @returns {string|null}
+ */
+export function belayPressRefusal(formation, climberId, belayerId, rope, seat = null) {
+  const crossing = readCrossing(formation);
+  if (!crossing) return "closed";
+  if (!belays(crossing)) return "notClimb";
+  const entries = crossingMembers(formation);
+  const climber = entries.find((e) => e.member.actorId === climberId);
+  if (!climber) return "member";
+  if (!belayerId) return null;
+  const belayer = entries.find((e) => e.member.actorId === belayerId);
+  if (!belayer) return "member";
+  const judge = seat?.judge ?? game.user.isGM;
+  const owns = seat?.owns ?? (judge || (belayer.actor.testUserPermission?.(game.user, "OWNER") ?? false));
+  return refusedOf(belayRowOf(formation, crossing, climber, belayer, rope, { judge, owns }));
+}
+
+/**
+ * Name, change or clear the belayer of a climber, from a GM client: the
+ * climber's record takes `belay`, `{by, rope}`, the rope's length in feet being
+ * the one the seat typed. `belayerId` "" clears. A player's choice reaches it
+ * through the relay, which has checked who owns the belayer, and passes `player`:
+ * it is refused where a Judge's is warned (a belayer not further along, a rope
+ * shorter than the distance between the two, a belayer who is down). A Judge's
+ * choice is written; a belayer who is the climber or fell, and a blank rope,
+ * refuse both; a figure nobody imported refuses both and says nothing.
+ *
+ * @param {object} formation
+ * @param {string} climberId
+ * @param {string} belayerId
+ * @param {number|string|null} rope
+ * @param {{crossingId?: string|null, player?: boolean}} [o]
+ * @returns {Promise<{ok: boolean, refused?: string}>} `refused` is `notGM`, `closed`, `stale`, `notClimb`, `member`, `absence` or the row's reason
+ */
+export async function setBelay(formation, climberId, belayerId, rope, { crossingId = null, player = false } = {}) {
+  if (!game.user.isGM) return { ok: false, refused: "notGM" };
+  await proficiencyTermsReady();
+  const crossing = readCrossing(formation);
+  if (!crossing) return { ok: false, refused: "closed" };
+  if (crossingId !== null && crossingId !== crossing.id) return { ok: false, refused: "stale" };
+  if (!belays(crossing)) return { ok: false, refused: "notClimb" };
+  const entries = crossingMembers(formation);
+  const climber = entries.find((e) => e.member.actorId === climberId);
+  if (!climber) return { ok: false, refused: "member" };
+  const record = crossing.members?.[climberId] ?? null;
+  if (!belayerId) {
+    if (!record?.belay) return { ok: true };
+    return (await writeMemberPatches(formation, crossing.id, [{ id: climberId, unset: ["belay"] }])) ? { ok: true } : { ok: false, refused: "stale" };
+  }
+  const belayer = entries.find((e) => e.member.actorId === belayerId);
+  if (!belayer) return { ok: false, refused: "member" };
+  const row = belayRowOf(formation, crossing, climber, belayer, rope, player ? { judge: false, owns: true } : { judge: true, owns: true });
+  const refused = refusedOf(row);
+  if (refused) return { ok: false, refused };
+  if (row.warn) ui.notifications.warn(refusalText(row.refusal, belayer.actor) || loc("crossing.card.overRefusalBare"));
+  const patch = { id: climberId, set: { belay: { by: belayerId, rope: row.rope } } };
+  return (await writeMemberPatches(formation, crossing.id, [patch])) ? { ok: true } : { ok: false, refused: "stale" };
+}
+
+/**
+ * The fall a belayer who dropped makes: from his own stretches covered on a
+ * climb, or the depth the Judge gave on a traverse.
+ */
+function ownFall(formation, crossing, entry) {
+  const record = crossing.members?.[entry.member.actorId] ?? null;
+  const row = rowFor(formation, crossing, entry, { judge: true }).row;
+  const length = Number(crossing.length);
+  return fallFromClimb({ kind: row.effective ?? crossing.kind, covered: record?.covered ?? 0, feet: length > 0 ? length : null, depth: crossing.depth });
+}
+
+/**
+ * Resolve a climber's belay when he falls, from a GM client: the belayer's
+ * Dungeonbashing throw, and where it leaves the fall the belayer's own Climbing
+ * throw and his own belayer's throw in turn (`belayCascade`). Nothing is written
+ * here: the answer is what the caller writes with the climber's record, in one
+ * `writeMemberPatches`, and what `finishBelay` does after the write. A climber
+ * with no belayer named answers null. One whose belay cannot be thrown (the
+ * belayer left the party or fell, a figure nobody imported or a rope no length)
+ * answers `engaged: false` and says why in `foot`: his fall stands as it was.
+ * A belayer further down the chain whose belay cannot be thrown leaves his faller
+ * to fall free, and says so.
+ *
+ * @param {object} formation
+ * @param {object} crossing the open crossing as read before the throw
+ * @param {string} climberId
+ * @returns {Promise<null|{engaged: boolean, held: boolean, fall: object|null, rope: number|null, others: Array<{id: string, set: object}>,
+ *   released: string[], foot: string[], rows: object[], rolls: object[], subtitle: string}>}
+ *   `held` is that the belay stopped the climber's fall, `fall` the fall he makes where it did not, `others` the records of the belayers it dropped
+ */
+export async function belayFall(formation, crossing, climberId) {
+  const link = crossing.members?.[climberId]?.belay;
+  if (!link?.by) return null;
+  const entries = crossingMembers(formation);
+  const entryOf = (id) => entries.find((e) => e.member.actorId === id) ?? null;
+  const first = entryOf(climberId);
+  const foot = [];
+  const rows = [];
+  const rolls = [];
+  const skipped = new Set();
+  const skip = (climber, why) => {
+    skipped.add(climber);
+    foot.push(loc("crossing.belay.skipped", { name: entryOf(climber)?.actor.name ?? loc("crossing.relay.unnamed"), reason: loc(`crossing.belay.skip.${why}`) }));
+    return { held: false };
+  };
+  const chain = Object.fromEntries(Object.entries(crossing.members ?? {}).filter(([, record]) => record?.belay?.by).map(([id, record]) => [id, record.belay]));
+  const steps = await belayCascade({
+    fallen: climberId,
+    belays: chain,
+    read: async ({ climber, belayer, rope }) => {
+      const c = entryOf(climber);
+      const b = entryOf(belayer);
+      if (!c || !b) return skip(climber, "gone");
+      if (crossing.members?.[belayer]?.state === "fell") return skip(climber, "fell");
+      const row = belayRowOf(formation, crossing, c, b, rope, { judge: true, owns: true });
+      if (!row.can) return skip(climber, row.unknown.length ? "figure" : "rope");
+      const roll = await new Roll("1d20").evaluate();
+      rolls.push(roll);
+      const natural = naturalOf(roll);
+      const read = belayRead({ natural, total: roll.total, target: row.belay.target, band: belayBand(), margin: belayMargin() });
+      rows.push({
+        name: b.actor.name,
+        total: roll.total,
+        target: row.belay.target,
+        targetTooltip: belayTip(row),
+        detail: loc("crossing.card.botch", { natural }),
+        outcome: loc(`crossing.belay.outcome.${read.held ? "held" : read.danger ? "danger" : "failed"}`),
+        emphasis: read.held ? "success" : "failure",
+      });
+      if (!read.danger) return read;
+      // The belayer's own Climbing throw, at his own figure on this crossing with the climber's stone and no exemption.
+      const own = rowFor(formation, crossing, b, { judge: true }).row;
+      if (!Number.isFinite(own.target) || !Number.isFinite(row.stone)) {
+        foot.push(loc("crossing.belay.climbUnread", { name: b.actor.name }));
+        return { ...read, drops: false };
+      }
+      const target = own.target + Math.max(0, row.stone);
+      const climb = await new Roll("1d20").evaluate();
+      rolls.push(climb);
+      const drops = climb.total < target;
+      rows.push({
+        name: loc("crossing.belay.climbRow", { name: b.actor.name }),
+        total: climb.total,
+        target,
+        targetTooltip: [targetTooltip(own.figure, own.judgeMod, paceOfRow(own), own.judgeModBy, own.traverse), loc("crossing.belay.part.stone", { value: tenth(row.stone) }), belayCite()].join(" · "),
+        detail: loc("crossing.card.botch", { natural: naturalOf(climb) }),
+        outcome: loc(`crossing.belay.climb.${drops ? "falls" : "holds"}`),
+        emphasis: drops ? "failure" : "success",
+      });
+      return { ...read, drops };
+    },
+  });
+  const [head, ...rest] = steps;
+  if (skipped.has(head.id) || !head.by) return { engaged: false, held: false, fall: null, rope: null, others: [], released: [], foot, rows, rolls, subtitle: first?.actor.name ?? "" };
+  const out = { engaged: true, held: head.held, fall: head.held ? null : fallFromRope(head.rope), rope: head.held ? null : head.rope, others: [], released: [], foot, rows, rolls, subtitle: first?.actor.name ?? "" };
+  if (!head.held) foot.push(`${first.actor.name}: ${fallWords(out.fall, true)}`);
+  for (const step of rest) {
+    const entry = entryOf(step.id);
+    if (!entry) continue;
+    const record = crossing.members?.[step.id] ?? null;
+    const free = !step.by || skipped.has(step.id);
+    if (!free && step.held) {
+      out.others.push({ id: step.id, set: record?.state === "across" ? { "last.belayed": true } : { state: STALLED, "last.belayed": true } });
+      foot.push(loc("crossing.belay.stalled", { name: entry.actor.name }));
+      continue;
+    }
+    const fall = free ? ownFall(formation, crossing, entry) : fallFromRope(step.rope);
+    out.others.push({ id: step.id, set: { state: "fell", ...(free ? {} : { belayFall: step.rope }) } });
+    out.released.push(step.id);
+    foot.push(loc("crossing.belay.drops", { name: entry.actor.name, fall: fallWords(fall, true) }));
+  }
+  return out;
+}
+
+/**
+ * What follows a belay's write: the conditions the crossing held come off the
+ * belayers it dropped, and the one card of the belay goes to the Judges. A belay
+ * that was not engaged posts the card only where it has something to say.
+ *
+ * @param {object} formation
+ * @param {object} crossing
+ * @param {object} belay `belayFall`'s answer
+ * @returns {Promise<object|null>} the card's message, or null where none was posted
+ */
+export async function finishBelay(formation, crossing, belay) {
+  for (const id of belay.released) {
+    const entry = crossingMembers(formation).find((e) => e.member.actorId === id);
+    if (entry) await syncHeld(carriersOf(entry.member), crossing.id, []);
+  }
+  if (!belay.rows.length && !belay.foot.length) return null;
+  return postToJudges({
+    content: renderRollCard({
+      title: loc("crossing.belay.card.title"),
+      subtitle: belay.subtitle,
+      note: belayCite(),
+      sections: belay.rows.length ? [{ rows: belay.rows }] : [],
+      bare: !belay.rows.length,
+      footnote: belay.foot.join(" · "),
+    }),
+    speaker: { alias: formation.name },
+    rolls: belay.rolls,
+  });
+}
+
+/**
+ * The belay controls of one climber's row, or null for a member whose crossing
+ * is over: the Belayed by select (the members this seat owns, each marked with
+ * the reason it is refused where it is, disabled for a player and left open to a
+ * Judge's warning) and the Rope field, for a seat that may set it; a chip naming
+ * the belayer and the rope for any other seat. The belayer's target and its
+ * parts are the select's tooltip.
+ *
+ * @param {object} formation
+ * @param {object} crossing
+ * @param {Array<{member: object, actor: object, row: object}>} entries
+ * @param {{member: object, actor: object, row: object}} entry the climber
+ */
+export function belayView(formation, crossing, entries, entry) {
+  const climberId = entry.member.actorId;
+  if (!belays(crossing) || SETTLED.includes(entry.row.state)) return null;
+  const judge = game.user.isGM;
+  const record = crossing.members?.[climberId] ?? null;
+  const link = record?.belay ?? null;
+  const named = link?.by ? entries.find((e) => e.member.actorId === link.by) ?? null : null;
+  const owns = (e) => judge || (e.actor.testUserPermission?.(game.user, "OWNER") ?? false);
+  const stored = Number(link?.rope) > 0 ? Number(link.rope) : null;
+  // A mark names why a belayer is not one yet; a rope not yet typed is not a reason, so the marks read the rope as long enough.
+  const reach = stored ?? Number.MAX_SAFE_INTEGER;
+  const listed = entries.filter((e) => e.member.actorId !== climberId && owns(e)).map((e) => ({ e, row: belayRowOf(formation, crossing, entry, e, reach, { judge, owns: true }) }));
+  const canSet = listed.length > 0 && (judge || !named || owns(named));
+  const chosen = named ? listed.find(({ e }) => e === named)?.row ?? belayRowOf(formation, crossing, entry, named, reach, { judge, owns: true }) : null;
+  const options = [{ value: "", label: loc("crossing.belay.none"), selected: !named, disabled: false }];
+  for (const { e, row } of listed) {
+    const reason = row.refusal && row.refusal.cls !== "absence" ? refusalText(row.refusal, e.actor) : "";
+    options.push({
+      value: e.member.actorId,
+      label: reason || e.actor.name,
+      selected: e === named,
+      disabled: !row.can,
+    });
+  }
+  if (named && !listed.some(({ e }) => e === named)) options.push({ value: named.member.actorId, label: named.actor.name, selected: true, disabled: true });
+  const last = record?.last ?? null;
+  return {
+    actorId: climberId,
+    canSet,
+    current: named ? named.actor.name : "",
+    currentId: named?.member.actorId ?? "",
+    options,
+    rope: stored ?? "",
+    tip: chosen ? belayTip(chosen) : belayCite(),
+    selectAria: loc("crossing.belay.selectFor", { name: entry.actor.name }),
+    ropeAria: loc("crossing.belay.ropeFor", { name: entry.actor.name }),
+    chip: named && !canSet ? { label: loc("crossing.belay.chip", { name: named.actor.name, rope: stored ?? "—" }), tip: chosen ? belayTip(chosen) : belayCite() } : null,
+    held: last?.belayed === true && record?.state === STALLED ? { label: loc("crossing.belay.heldChip"), tip: belayCite() } : null,
+  };
 }
