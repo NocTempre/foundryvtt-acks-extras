@@ -340,11 +340,13 @@ t("each scene is compiled over its plate: the placement holds the crop, and the 
 t("the creature replacements are reviewed for this book, key no name, and bind a lair's stat line to an ACKS II monster", () => {
   const reg = JSON.parse(fs.readFileSync(path.join(root, "register", "_refs", "creatureReplacement.json"), "utf8"));
   assert.equal(reg.registry, "creatureReplacement");
-  assert.deepEqual(replacementProblems(reg.table, rows), []);
-  const pairs = Object.values(reg.table);
+  // The pairs this book was reviewed for: another book's pair, or its name on a shared one, is not this test's.
+  const mine = Object.fromEntries(Object.entries(reg.table).filter(([, p]) => p.books.includes("le")));
+  assert.deepEqual(replacementProblems(Object.fromEntries(Object.entries(mine).map(([k, p]) => [k, { ...p, books: ["le"] }])), rows), []);
+  const pairs = Object.values(mine);
   assert.equal(pairs.length, 91);
   assert.equal(new Set(pairs.map((p) => p.ref)).size, 44);
-  assert.ok(pairs.every((p) => rows.get(p.ref)?.kind === "kind.monster" && p.books.length === 1 && p.books[0] === "le"));
+  assert.ok(pairs.every((p) => rows.get(p.ref)?.kind === "kind.monster"));
   // Whatever a lair is the lair of, its own stat line is registered to the same row where one is.
   assert.ok(lairRows.filter((r) => r.meta.of && pairs.some((p) => p.ref === r.meta.of)).length >= 20);
 });

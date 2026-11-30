@@ -978,6 +978,12 @@
           "le"
         ]
       },
+      "147z11m": {
+        "ref": "mm.beetleGiantBombardier",
+        "books": [
+          "ax4"
+        ]
+      },
       "154ljue": {
         "ref": "mm.ghoulGrave",
         "books": [
@@ -987,6 +993,7 @@
       "1585l0g": {
         "ref": "mm.specter",
         "books": [
+          "ax4",
           "le"
         ]
       },
@@ -1011,13 +1018,26 @@
       "17kades": {
         "ref": "mm.specter",
         "books": [
+          "ax4",
           "le"
+        ]
+      },
+      "18fd4f9": {
+        "ref": "mm.beastmanOrc",
+        "books": [
+          "ax4"
         ]
       },
       "18ow8g4": {
         "ref": "mm.varmintGiantWeasel",
         "books": [
           "le"
+        ]
+      },
+      "1907zjx": {
+        "ref": "mm.beetleGiantBombardier",
+        "books": [
+          "ax4"
         ]
       },
       "196r5nf": {
@@ -1048,6 +1068,12 @@
         "ref": "mm.wormGreatIce",
         "books": [
           "le"
+        ]
+      },
+      "1c7dqwc": {
+        "ref": "mm.lizardGiantHornedChameleon",
+        "books": [
+          "ax4"
         ]
       },
       "1c7ldpg": {
@@ -1194,10 +1220,22 @@
           "le"
         ]
       },
+      "1rl482q": {
+        "ref": "mm.beastmanOrc",
+        "books": [
+          "ax4"
+        ]
+      },
       "1rn6hwl": {
         "ref": "mm.cyclops",
         "books": [
           "le"
+        ]
+      },
+      "1swpxtj": {
+        "ref": "mm.beastmanGoblin",
+        "books": [
+          "ax4"
         ]
       },
       "1towure": {
@@ -1278,6 +1316,12 @@
           "le"
         ]
       },
+      "3jtrzs": {
+        "ref": "mm.beastmanGoblin",
+        "books": [
+          "ax4"
+        ]
+      },
       "74u9e5": {
         "ref": "mm.varmintGiantShrew",
         "books": [
@@ -1302,9 +1346,16 @@
           "le"
         ]
       },
+      "aq9gei": {
+        "ref": "mm.beetleGiantBombardier",
+        "books": [
+          "ax4"
+        ]
+      },
       "br9b4j": {
         "ref": "mm.specter",
         "books": [
+          "ax4",
           "le"
         ]
       },
@@ -1324,6 +1375,12 @@
         "ref": "mm.gorillaCave",
         "books": [
           "le"
+        ]
+      },
+      "fhia9q": {
+        "ref": "mm.beastmanGoblin",
+        "books": [
+          "ax4"
         ]
       },
       "gg3xac": {
@@ -1425,6 +1482,7 @@
       "qbypgz": {
         "ref": "mm.owlbeast",
         "books": [
+          "ax4",
           "le"
         ]
       },
