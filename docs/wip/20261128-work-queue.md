@@ -34,7 +34,6 @@ topic branch. Rows that share files are serial.
 
 | Row | What | Where |
 |---|---|---|
-| Variant by drop, Monstrous Manual kits | Serial, one topic | `docs/monsters/ROADMAP.md` |
 | Low | Elite wage, the `game.user.can` sweep | ROADMAPs |
 
 ## Ordered 2026-11-29, beside the rows above
