@@ -3294,6 +3294,10 @@
         "nightThrows": {
           "label": "Night throws (End Day)",
           "hint": "Throws made for the night at End Day inside this zone when its cadence is Periods; they replace the resting night's throw. 0 inherits."
+        },
+        "travelFactor": {
+          "label": "Travel factor",
+          "hint": "The multiplier on the day's miles inside this zone, in place of the ground's own (a fraction as a decimal: 0.5 is half). The road and the weather still apply. 0 = not set: the ground's own stands."
         }
       },
       "CADENCE": {
@@ -9178,6 +9182,8 @@
   "ACKS-VEHICLES.reason.terrain.swamp": "Swamp",
   "ACKS-VEHICLES.reason.terrain.mud": "Mud",
   "ACKS-VEHICLES.reason.terrain.snow": "Snow",
+  "ACKS-VEHICLES.reason.terrain.zone": "Ground set by {zone}",
+  "ACKS-VEHICLES.reason.terrain.zoneCited": "Ground set by {zone} ({cite})",
   "ACKS-VEHICLES.reason.tablesMissing": "No travel tables imported — ground and wind count as ×1 until they are",
   "ACKS-BATTLEMAP.terrain.tool": "Country brush",
   "ACKS-BATTLEMAP.terrain.palette": "Country Brush",

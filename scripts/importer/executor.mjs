@@ -1628,6 +1628,27 @@ export function readPerUnit(text) {
   return /\b(?:each|every|per)\s+turn\b/i.test(String(text ?? "")) ? 1 : 0;
 }
 
+/** The fractions a page sets as one glyph, as the figure each stands for. */
+const FACTOR_GLYPHS = { "½": 1 / 2, "⅓": 1 / 3, "⅔": 2 / 3, "¼": 1 / 4, "¾": 3 / 4 };
+
+/**
+ * `factor` pattern: a multiplier printed as a fraction ("2/3"), a fraction
+ * glyph, or a figure after a times sign ("×0.5"), found wherever it stands in
+ * the box. A bare whole number is no multiplier and reads nothing. The first
+ * figure wins; a box that holds none yields null, which the zone's field
+ * reads as "no factor".
+ */
+export function readFactor(text) {
+  const s = String(text ?? "");
+  const glyph = /([½⅓⅔¼¾])/u.exec(s);
+  const slash = /(\d+)\s*\/\s*(\d+)/.exec(s);
+  const times = /(?:×|(?<![A-Za-z])x)\s*(\d+(?:\.\d+)?)(?![\d.]|\s*\/)/.exec(s);
+  const found = [glyph && { at: glyph.index, v: FACTOR_GLYPHS[glyph[1]] }, slash && { at: slash.index, v: Number(slash[2]) ? Number(slash[1]) / Number(slash[2]) : null }, times && { at: times.index, v: Number(times[1]) }]
+    .filter((f) => f && Number.isFinite(f.v) && f.v > 0)
+    .sort((a, b) => a.at - b.at)[0];
+  return found ? found.v : null;
+}
+
 /** Fixed pattern library (frozen with the schema). */
 function applyPattern(raw, instr, registers, misses) {
   let text = clean(raw);
@@ -1657,6 +1678,8 @@ function applyPattern(raw, instr, registers, misses) {
       return readCountWord(text, registers, misses);
     case "perUnit":
       return readPerUnit(text);
+    case "factor":
+      return readFactor(text);
     case "throw": {
       // A throw target is the first "<n>+". A die's faces ("<n>d<m>+<k>") and a
       // modifier are not targets: the number may not follow a digit or a "d",

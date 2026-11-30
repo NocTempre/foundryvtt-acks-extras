@@ -110,8 +110,13 @@ export const ROAD_KINDS = Object.freeze(["none", "earth", "gravel", "paved"]);
  *   formation's `conditionsOf`); each multiplies by its imported factor, and
  *   a road row may name any of them in `ineffectiveIf`. A muddy footing is
  *   lifted by a paved road — the one carve-out the mud rule states.
+ * @param {{factor: number, name?: string, cite?: string}|null} [o.zone] the
+ *   multiplier a zone states for the ground it covers (`journeyTravel`). It
+ *   stands in the terrain's place, never on top of it, so the ground's own
+ *   multiplier is not read, and an unimported terrain table is not missing,
+ *   where one is stated.
  */
-export function travelMultiplier({ terrain = "grassland", road = "none", driverProficient = false, raining = false, snowing = false, conditions = null } = {}) {
+export function travelMultiplier({ terrain = "grassland", road = "none", driverProficient = false, raining = false, snowing = false, conditions = null, zone = null } = {}) {
   const ground = TERRAIN[terrain] ?? TERRAIN.grassland;
   const parts = [];
   let multiplier = 1;
@@ -119,7 +124,11 @@ export function travelMultiplier({ terrain = "grassland", road = "none", driverP
 
   const terrains = readTable(TRAVEL_DOC, "terrainMultipliers");
   const t = Number(terrains?.[terrain]);
-  if (Number.isFinite(t) && t > 0) {
+  const stated = Number(zone?.factor);
+  if (Number.isFinite(stated) && stated > 0) {
+    multiplier *= stated;
+    parts.push({ key: "terrain.zone", factor: stated, zone: String(zone.name ?? ""), cite: String(zone.cite ?? "") });
+  } else if (Number.isFinite(t) && t > 0) {
     multiplier *= t;
     parts.push({ key: `terrain.${terrain}`, factor: t });
   } else {

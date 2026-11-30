@@ -336,7 +336,9 @@ function steppedTravel(t, { trace = null, reading = null } = {}) {
 export async function spendJourneyMiles(formationId, miles, { scene = null, trace = null, reading = null, hex = null, anchor = null, crossings = null } = {}) {
   const formation = getFormation(formationId);
   if (!formation) return null;
-  const readout = travelReadout(formation, partySpeed(formation, { dark: false }));
+  const before = Array.isArray(formation.clock?.zoneIds) ? formation.clock.zoneIds : [];
+  // The drag is priced on the ground the party stood on and the zones it stood in before it.
+  const readout = travelReadout(formation, partySpeed(formation, { dark: false }), { zoneIds: before });
   const milesPerHour = Number(readout.milesPerHour) || 0;
   const arrived = steppedTravel(storedTravelOf(formation), { trace, reading: hex ? null : reading }).travel;
   const cadence = cadenceFor(trueTravelOf({ ...formation, travel: arrived }).territory, scene);
@@ -345,7 +347,6 @@ export async function spendJourneyMiles(formationId, miles, { scene = null, trac
   const zones = journeyZones(formation);
   const zoneCadence = zones.fields.journeyCadence;
   const zoneIds = zones.layers.map((layer) => layer.region?.id).filter(Boolean);
-  const before = Array.isArray(formation.clock?.zoneIds) ? formation.clock.zoneIds : [];
   const entryId = zoneCadence === "entry" ? zones.sources.journeyCadence?.region?.id ?? null : null;
   const zoneEntered = !!entryId && !before.includes(entryId);
   const perUnit = zoneCadence !== "entry" && zoneCadence !== "periods";

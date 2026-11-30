@@ -2,7 +2,7 @@
 import { MODULE_ID } from "./constants.mjs";
 import { getPartyToken } from "./formation-model.mjs";
 import { regionArea, truePartyPoint, zonesUnder } from "./zones.mjs";
-import { DELVE_ZONE_DEFAULTS, composeZones, sourceLayers } from "./zone-layers.mjs";
+import { DELVE_ZONE_DEFAULTS, TRAVEL_ZONE_DEFAULTS, composeZones, sourceLayers } from "./zone-layers.mjs";
 
 /**
  * "Encounter Zone" scene-region behavior: draw a Region over part of a map and
@@ -15,8 +15,8 @@ import { DELVE_ZONE_DEFAULTS, composeZones, sourceLayers } from "./zone-layers.m
  * The delve and the city read EVERY zone under the party token and compose
  * them field by field, smallest first (`delveZones`, `zone-layers.mjs`). A
  * journey does the same under the party's true position (`journeyZones`) and
- * has fields of its own: the cadence a zone imposes and the throws End Day
- * makes inside it.
+ * has fields of its own: the cadence a zone imposes, the throws End Day
+ * makes inside it, and the multiplier on the day's miles (`journeyTravel`).
  *
  * The point-in-region geometry is shared with every other zone behavior and
  * lives in `zones.mjs`, which also states why these extend `RegionBehaviorType`.
@@ -62,6 +62,8 @@ export class EncounterZoneBehavior extends foundry.data.regionBehaviors.RegionBe
       journeyCadence: new fields.StringField({ required: true, blank: true, initial: "", choices: journeyCadenceChoices }),
       dayThrows: new fields.NumberField({ required: true, initial: 0, min: 0, integer: true }),
       nightThrows: new fields.NumberField({ required: true, initial: 0, min: 0, integer: true }),
+      // The multiplier on the day's miles inside the zone, in the place of the ground's own; 0 states none.
+      travelFactor: new fields.NumberField({ required: true, initial: 0, min: 0 }),
     };
   }
 }
@@ -117,4 +119,36 @@ export function journeyZones(formation) {
   const layers = asLayers(at ? zonesUnder(at.token, ENCOUNTER_ZONE_TYPE) : []);
   const composed = composeZones(layers);
   return { ...composed, layers, regions: sourceLayers(composed).map((layer) => layer.region) };
+}
+
+/**
+ * The multiplier on the day's miles that the encounter zones a journeying
+ * party stands in state: the smallest zone that states one rules
+ * (`composeZones` over `TRAVEL_ZONE_DEFAULTS`), read apart from the throws'
+ * fields so a factor-only zone is credited with nothing else. `zoneIds` names
+ * the zones to read in place of those under the party's token now: the regions
+ * the party stood in after its last spend (`clock.zoneIds`), which is the end of
+ * a leg the ground's own multiplier is read at, so a step is priced by one
+ * end and one factor.
+ *
+ * @param {object} formation
+ * @param {object} [o]
+ * @param {string[]|null} [o.zoneIds] region ids on the party's scene, instead of the zones under its token
+ * @returns {{factor: number, name: string, cite: string}|null} the factor, the
+ *   zone that states it and the page its row cites (blank for a hand-made
+ *   zone); null where no zone states one
+ */
+export function journeyTravel(formation, { zoneIds = null } = {}) {
+  const at = truePartyPoint(formation);
+  if (!at) return null;
+  const hits = Array.isArray(zoneIds)
+    ? zoneIds
+      .map((id) => at.token.parent?.regions?.get?.(id))
+      .map((region) => ({ region, behavior: region?.behaviors?.find?.((b) => b.type === ENCOUNTER_ZONE_TYPE && !b.disabled) }))
+      .filter((hit) => hit.behavior)
+    : zonesUnder(at.token, ENCOUNTER_ZONE_TYPE);
+  const composed = composeZones(asLayers(hits), TRAVEL_ZONE_DEFAULTS);
+  const layer = composed.sources.travelFactor;
+  if (!layer) return null;
+  return { factor: composed.fields.travelFactor, name: layer.region.name ?? "", cite: String(layer.region.getFlag?.(MODULE_ID, "cookbook")?.cite ?? "") };
 }

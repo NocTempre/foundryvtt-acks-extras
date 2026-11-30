@@ -91,7 +91,7 @@ import {
   pickIncidentSource, incidentRouting, isNight,
 } from "./settlement.mjs";
 import { streetUnder } from "./zones.mjs";
-import { delveZones } from "./encounter-zone.mjs";
+import { delveZones, journeyTravel } from "./encounter-zone.mjs";
 import { findDistrict } from "./district-zone.mjs";
 import { hunterName } from "./hunt.mjs";
 import { userOwnsMember } from "./player-requests.mjs";
@@ -884,8 +884,13 @@ function buildTrain(formation, partyPace) {
  * A camp day is priced at the dedicated pace so its travel slots can be walked,
  * and still reports `camp: true`. Hexes per day are stated only against a party
  * scene whose cell is a mile or more across.
+ *
+ * A multiplier an encounter zone states for the day's miles stands in the
+ * ground's own (`journeyTravel`): the zones under the party's token, or with
+ * `zoneIds` the ones it stood in after its last spend, so a step the journey
+ * prices reads the zone at the end of the leg its ground is read at.
  */
-export function travelReadout(formation, feet) {
+export function travelReadout(formation, feet, { zoneIds = null } = {}) {
   const t = travelOf(formation);
   const kind = DAY_KINDS[t.day?.kind] ?? DAY_KINDS.march;
   const conditions = conditionsOf(t.weather);
@@ -895,6 +900,7 @@ export function travelReadout(formation, feet) {
     raining: !!t.weather?.raining,
     snowing: !!t.weather?.snowing,
     conditions,
+    zone: journeyTravel(formation, { zoneIds }),
   });
 
   // The mode decides which of those factors the order actually meets, and a
@@ -1176,7 +1182,10 @@ export function buildStripView(formation, speed, travelView = null) {
         ...(readout.parts ?? [])
           .filter((p) => !p.missing && (p.factor !== 1 || p.note))
           .map((p) => {
-            const label = loc(`ACKS-VEHICLES.reason.${p.key}`);
+            // A zone's own figure names the zone and, where its row cites one, the page.
+            const label = p.zone === undefined
+              ? loc(`ACKS-VEHICLES.reason.${p.key}`)
+              : game.i18n.format(p.cite ? "ACKS-VEHICLES.reason.terrain.zoneCited" : "ACKS-VEHICLES.reason.terrain.zone", { zone: p.zone, cite: p.cite });
             return p.note && p.factor === 1 ? label : `${label} ×${fractionLabel(p.factor)}`;
           }),
         readout.expeditionTip,

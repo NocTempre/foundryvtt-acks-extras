@@ -22705,6 +22705,17 @@
               "y1": 261
             },
             "pattern": "throw"
+          },
+          "travel": {
+            "op": "value",
+            "page": 8,
+            "box": {
+              "x0": 324,
+              "x1": 578,
+              "y0": 214,
+              "y1": 225
+            },
+            "pattern": "factor"
           }
         }
       }

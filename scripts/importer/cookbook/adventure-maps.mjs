@@ -765,7 +765,7 @@ function pictureCells(scene, dims) {
  * its `zone.fields` are value instructions like any entry's, run as the one
  * entry of a view of that book's cookbook. Null when the book's cookbook is
  * not one the executor reads.
- * @returns {Promise<{target: number, every: number, dungeonLevel: number, dayThrows: number, nightThrows: number}|null>}
+ * @returns {Promise<{target: number, every: number, dungeonLevel: number, dayThrows: number, nightThrows: number, travel: number}|null>}
  */
 async function zoneFigures(bookId, id, row) {
   const cb = data.books.get(bookId);
@@ -774,7 +774,7 @@ async function zoneFigures(bookId, id, row) {
   if (!node?.ok) return null;
   const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
   const f = node.fields ?? {};
-  return { target: num(f.target), every: num(f.every), dungeonLevel: num(f.dungeonLevel), dayThrows: num(f.dayThrows), nightThrows: num(f.nightThrows) };
+  return { target: num(f.target), every: num(f.every), dungeonLevel: num(f.dungeonLevel), dayThrows: num(f.dayThrows), nightThrows: num(f.nightThrows), travel: num(f.travel) };
 }
 
 /**
@@ -801,7 +801,7 @@ async function zoneSource({ bookId, id, row }, recipe, scene, tableFor) {
   const n = Number(/(\d+)$/.exec(id)?.[1]) || 1;
   const name = game.i18n.format(`${LANG_PREFIX}.ui.sceneZone`, { n, book: BOOKS[bookId]?.short ?? bookId.toUpperCase() });
   return zoneRegionData(zone, placed, {
-    name, tableUuid: list?.uuid ?? "", ...figures, hexes, whole, book: bookId, id,
+    name, tableUuid: list?.uuid ?? "", ...figures, cite: row.cite ?? "", hexes, whole, book: bookId, id,
   });
 }
 

@@ -40650,6 +40650,17 @@
               "y1": 108
             },
             "pattern": "rollTarget"
+          },
+          "travel": {
+            "op": "value",
+            "page": 34,
+            "box": {
+              "x0": 27,
+              "x1": 292,
+              "y0": 252,
+              "y1": 263
+            },
+            "pattern": "factor"
           }
         }
       }

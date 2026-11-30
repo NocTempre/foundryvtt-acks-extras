@@ -939,7 +939,7 @@ const first = await cookbookImportScenes();
   const own = zoneOf(map, "zz.zone1");
   const behavior = own?.behaviors.find((b) => b.type === `${MODULE_ID}.encounterZone`);
   check("the zone's behaviour carries its list and the figures read off its page",
-    behavior?.system, { tableUuid: listOne.uuid, encounterTarget: 11, encounterEvery: 0, dungeonLevel: 0, journeyCadence: "entry", dayThrows: 3, nightThrows: 5 });
+    behavior?.system, { tableUuid: listOne.uuid, encounterTarget: 11, encounterEvery: 0, dungeonLevel: 0, journeyCadence: "entry", dayThrows: 3, nightThrows: 5, travelFactor: 0 });
   ok("named from the lang key, never a printed word", own?.name.startsWith("ACKS-IMPORTER.ui.sceneZone|"));
   // The cells the test itself finds inside the outline on the live grid.
   const placed = (x, y) => {
@@ -966,7 +966,7 @@ const first = await cookbookImportScenes();
   const flat = zoneOf(city, "zz.zone2");
   check("on a gridless map no cell is snapped", flat?.shapes.map((s) => s.type), ["polygon"]);
   check("the outline is carried through the frame", flat?.shapes, [{ type: "polygon", points: ringToScene(XX_OUTLINE, sceneFrame(CITY_RECIPE)), hole: false }]);
-  check("a zone with no figures inherits", flat?.behaviors.find(() => true)?.system, { tableUuid: null, encounterTarget: 0, encounterEvery: 0, dungeonLevel: 0, journeyCadence: "", dayThrows: 0, nightThrows: 0 });
+  check("a zone with no figures inherits", flat?.behaviors.find(() => true)?.system, { tableUuid: null, encounterTarget: 0, encounterEvery: 0, dungeonLevel: 0, journeyCadence: "", dayThrows: 0, nightThrows: 0, travelFactor: 0 });
   ok("the run names every region it made", first.created.regions.length === 3);
 }
 

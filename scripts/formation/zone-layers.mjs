@@ -37,6 +37,13 @@ export const DELVE_ZONE_DEFAULTS = Object.freeze({
   dungeonLevel: 0,
 });
 
+/**
+ * The one field the day's miles compose: the multiplier a zone states for
+ * them. Composed apart from the throws' fields, so a zone that states only a
+ * factor is not credited with a throw it never shaped.
+ */
+export const TRAVEL_ZONE_DEFAULTS = Object.freeze({ travelFactor: 0 });
+
 /** Whether a field's value says anything: a non-zero number for a number field, a non-blank string otherwise. */
 const states = (defaults, key, value) =>
   typeof defaults[key] === "number"

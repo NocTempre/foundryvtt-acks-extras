@@ -830,7 +830,8 @@ export function placeTokenAt(at, frame, { size = PLACE_TOKEN_SIZE, gridPixels = 
  * pattern each compiles to. The target has two: `targetAt` over a throw
  * printed "<n>+", `chanceAt` over one printed in words; a row gives one.
  * `everyAt` reads by `countWord`, or by `perUnit` where its box holds a unit
- * with no count before it (the compiler chooses).
+ * with no count before it (the compiler chooses). `travelAt` reads the
+ * multiplier the page states for the day's miles inside the zone.
  */
 export const ZONE_FIGURES = Object.freeze([
   Object.freeze({ at: "targetAt", field: "target", pattern: "throw" }),
@@ -839,6 +840,7 @@ export const ZONE_FIGURES = Object.freeze([
   Object.freeze({ at: "levelAt", field: "dungeonLevel", pattern: "int" }),
   Object.freeze({ at: "dayAt", field: "dayThrows", pattern: "countWord" }),
   Object.freeze({ at: "nightAt", field: "nightThrows", pattern: "countWord" }),
+  Object.freeze({ at: "travelAt", field: "travel", pattern: "factor" }),
 ]);
 
 /**
@@ -903,13 +905,15 @@ const gridOffsets = (hexes) => (hexes ?? [])
  * @param {string} [p.cadence] defaults to the row's own
  * @param {number} [p.dayThrows] read off the page; 0 inherits
  * @param {number} [p.nightThrows]
+ * @param {number} [p.travel] the multiplier on the day's miles read off the page; 0 states none
+ * @param {string} [p.cite] the page the zone's row cites, kept on the Region for the tooltips that name its figures
  * @param {{i: number, j: number}[]} [p.hexes] the live grid's offsets the zone covers
  * @param {boolean} [p.whole] the outline covers the recipe's crop (`coversCrop`)
  * @param {string} p.book the zone's book
  * @param {string} p.id the zone's cookbook id
  */
 export function zoneRegionData(zone, frame, {
-  name, tableUuid = "", target = 0, every = 0, dungeonLevel = 0, cadence = zone?.cadence ?? "", dayThrows = 0, nightThrows = 0, hexes = [], whole = false, book, id,
+  name, tableUuid = "", target = 0, every = 0, dungeonLevel = 0, cadence = zone?.cadence ?? "", dayThrows = 0, nightThrows = 0, travel = 0, cite = "", hexes = [], whole = false, book, id,
 }) {
   const offsets = gridOffsets(hexes);
   const shapes = offsets.length
@@ -931,9 +935,10 @@ export function zoneRegionData(zone, frame, {
         journeyCadence: ZONE_CADENCES.includes(cadence) ? cadence : "",
         dayThrows: Number(dayThrows) || 0,
         nightThrows: Number(nightThrows) || 0,
+        travelFactor: Number(travel) || 0,
       },
     }],
-    flags: { [MODULE_ID]: { cookbook: { zone: id, book } } },
+    flags: { [MODULE_ID]: { cookbook: { zone: id, book, ...(cite ? { cite } : {}) } } },
   };
 }
 

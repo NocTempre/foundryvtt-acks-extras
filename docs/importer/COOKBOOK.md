@@ -126,7 +126,9 @@ on a line that opens with a die expression returns the die count), `countWord`
 (a count said in words, "once"/"twice"/"three times", as an integer), `perUnit`
 (additive, 2026-11-29: an interval said as a unit with no count before it, one
 turn, as 1, else 0; the compiler picks it for a zone's `everyAt` box that holds
-one), `dice`
+one), `factor` (additive, 2026-11-30: a multiplier printed as a fraction, a
+fraction glyph or a figure after a times sign, found anywhere in the box; read
+for a zone's `travelAt` box), `dice`
 (first `NdM±k`), `refList` (split on `,`,
 tokens trimmed), `spoilList` (component regex → `{name, weight6, cost,
 effects[]}`), `statValue` (short run up to the next label), `statline`

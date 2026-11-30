@@ -593,7 +593,7 @@ check("a zone is a locked region only the Judge sees", [outlined.name, outlined.
 check("with no cells it is its outline, carried into the frame", outlined.shapes, [{ type: "polygon", points: [50, 50, 450, 50, 450, 300], hole: false }]);
 check("it carries the encounter zone with its list, figures and the row's cadence", outlined.behaviors, [{
   type: "acks-extras.encounterZone", name: "Zone",
-  system: { tableUuid: "RollTable.z", encounterTarget: 4, encounterEvery: 0, dungeonLevel: 0, journeyCadence: "periods", dayThrows: 2, nightThrows: 1 },
+  system: { tableUuid: "RollTable.z", encounterTarget: 4, encounterEvery: 0, dungeonLevel: 0, journeyCadence: "periods", dayThrows: 2, nightThrows: 1, travelFactor: 0 },
 }]);
 check("a zone over the whole picture is drawn on the Regions layer alone", zoneRegionData(soundZone(), given, { ...zoneArgs, whole: true }).visibility, 0);
 ok("an outline on the crop's edges covers it", coversCrop([10, 20, 110, 20, 110, 70, 10, 70], { x: 10, y: 20, w: 100, h: 50 }));
@@ -614,7 +614,7 @@ const malformed = zoneRegionData(soundZone(), given, { ...zoneArgs, hexes: [{ i:
 check("cells core would refuse fall back to the outline", malformed.shapes.map((x) => x.type), ["polygon"]);
 const bareZone = zoneRegionData({ scene: "zz.region", outline: [10, 10, 90, 10, 90, 60] }, given, { name: "Zone", book: "zy", id: "zy.zone2" });
 check("a zone with no list or figures says so with a null list and zeroes", bareZone.behaviors[0].system, {
-  tableUuid: null, encounterTarget: 0, encounterEvery: 0, dungeonLevel: 0, journeyCadence: "", dayThrows: 0, nightThrows: 0,
+  tableUuid: null, encounterTarget: 0, encounterEvery: 0, dungeonLevel: 0, journeyCadence: "", dayThrows: 0, nightThrows: 0, travelFactor: 0,
 });
 check("a cadence the behaviour does not take is written blank", zoneRegionData(soundZone(), given, { ...zoneArgs, cadence: "daily" }).behaviors[0].system.journeyCadence, "");
 

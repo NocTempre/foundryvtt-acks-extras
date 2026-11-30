@@ -1393,3 +1393,15 @@ The owner, 2026-11-29: "Build the entire ready to build queue. Build the deferre
 **Supersedes in part** *A zone holds the party by core's footprint* (2026-11-16, 13 days old, no In-force row): its clause that `findEncounterZone` answers with the first zone in scene order. The footprint test it rules stays. **Evidence:** the AX1 rows for a narrower area inside a level's zone, which the first-zone read could never reach.
 
 **Cost.** A dungeon level of 0 states nothing, so an inner zone cannot switch scaling off under a level that sets one.
+
+## 2026-11-30 — A zone's travel factor stands in the ground's own multiplier
+
+The owner, 2026-11-29: "Build the entire ready to build queue. Build the deferred held by measurement and adventure effort". Its zone-travel-factor row is this entry. Example: a zone over a wood states a factor of one half; a party inside it walks the day at one half, and a party in the same wood on a map painted as the wood does not walk at one quarter.
+
+**Ruled.**
+- **The factor replaces the terrain part, and the road and the weather still multiply.** `travelMultiplier` takes the zone's figure as the `terrain.zone` part in the place of `terrain.<ground>`: both pages that state one print the ground's own multiplier for their hexes, so a Judge's map painted with that ground would otherwise count it twice. The ground's table need not be imported for a stated factor to price the day.
+- **The field is `travelFactor` on the Encounter Zone** (0 states none, the Judge's edit in the Region's behaviour form), composed apart from the throws' fields (`TRAVEL_ZONE_DEFAULTS`) so a zone that states only a factor is never credited with a throw; the smallest zone that states one rules, as for the other figures.
+- **One factor per leg, read at the end of it the ground is read at.** A drag is priced on the ground stored before it, so `spendJourneyMiles` reads the zones the party stood in after its last spend (`clock.zoneIds`), not those under the token it has just moved; the sheet and the strip read the zones under the token now.
+- **The tooltip names the zone and the page its row cites.** The page is stamped on the Region at import (`flags.acks-extras.cookbook.cite`), so a zone made by hand names itself alone.
+
+**Cost.** A land vehicle's own speed (`landSpeed`) still prices the ground the formation record names, and a party the vehicle paces reads the zone only through the readout's multiplier on the party's base. A zone already held in a world is not re-read: a world imported before gains the figure by deleting the Region and importing the map again.
