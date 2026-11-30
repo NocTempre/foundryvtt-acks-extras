@@ -399,7 +399,7 @@ export function deriveTradition(magicEntry, typeDef, progenitorCasting, maxLevel
     key: magicEntry.type,
     label: magicEntry.label || typeDef?.label || magicEntry.type,
     kind: typeDef?.kind || "vancian",
-    repertoire: typeDef?.repertoire || "",
+    repertoire: typeDef?.repertoire || progenitorCasting?.repertoire || "",
     spellList: [],
     slots: [],
     pool: [],
