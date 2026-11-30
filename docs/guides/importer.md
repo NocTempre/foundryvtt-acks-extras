@@ -199,6 +199,9 @@ undo than connecting again. Connect that book on its own, or pick the right file
 
 **A book's row says "nothing shipped for it yet".** The book connected but ships
 no cookbook entries, or you connected a book the current cookbook does not cover.
+The Player's Companion and the Heroic Fantasy Handbook are listed under *Not
+connected* until you connect them (Books tab), and a PDF of either is
+recognised as its own book when picked.
 
 **It forgot my book after a reload.** Expected for a copy on your own disk —
 the browser will not re-grant file access without a click. The text the world
@@ -341,6 +344,12 @@ troop type it suits. A word no imported item answers is left out and named in th
 browser console; importing the family again once the equipment is imported links
 it and adds no second bundle. The template's Kit cells name their bundle.
 
+The Monstrous Manual's Man variants that print gear for their leaders or caravan
+guards gain kits the same way, once the tables are imported and the Monstrous
+Manual is rebuilt (**Rebuild** tab → the Monstrous Manual → **Go**); the monsters
+guide says how they are given
+([Dressing a beastman in a troop kit](monsters.md#dressing-a-beastman-in-a-troop-kit)).
+
 ### A community book's own shelf
 
 A book from outside the ACKS II line files its classes and powers on its own
@@ -364,6 +373,19 @@ them once; a repair keeps them.
 
 A community class whose sheet shows *no progression rows yet* is filled in by
 a repair of its book: **Manage Imports → Rebuild** tab → the book → **Go**.
+
+**ACKS I classes.** The class appendix of AX2 (the Elven Cultist, Hierophant,
+Warlord and Wizard), the Player's Companion's Mystic and Elven Courtier, the
+Heroic Fantasy Handbook's Chosen and the AXIOMS Compendium's Wizard import as
+classes named with "(ACKS I)", filed under **Compendium Packs** tab → the
+library's Item compendium → **Classes** → **ACKS I**. Run **Import everything**
+(**Settings tab → Game Settings → ACKS II — Extras → Manage imports** → **Import**
+tab) with the book connected. Experience, titles, hit dice, saves, attack
+throws, spell slots, the proficiency list and the names of the powers a level
+grants are read from the page, as are a class's weapons, armour and fighting
+styles where the page states them in a sentence; what the page does not print
+stays blank. The AXIOMS Wizard prints no save or attack table and advances as a
+mage does. A figure read from the AXIOMS Compendium is cited **AXC p. N**.
 
 ![](../releases/v11.8.0/importer-open-shelf.png)
 
@@ -413,6 +435,10 @@ carry; the repair counts both. Connect the book and repair again.
   attacks and abilities its page yields replace the imported ones. Attacks you
   added stay.
 - **An ability** is refreshed wherever it is carried, characters included.
+- **An item a book introduces** gets the transferred effects its grants make
+  that it lacks (**Manage imports** → **Import** tab → **Repair everything**). An effect already on the
+  item is left as it stands, a Judge's own effects are untouched, and one a
+  Judge deleted is created again.
 
 The Weapons, Armor, Languages and Races shelves, the price list, monster
 templates and families, NPCs, and adventure stat blocks are
@@ -663,6 +689,10 @@ shows its map as a tag, *· On the shelf*, and pressing it takes the map out.
 **Restore missing** puts back documents something in the world still names; it
 never brings a map back. A teleport into a shelved map goes nowhere.
 
+AX3's underground plans (AX3 pp. 205, 211-219) come out the same way: its plans
+open as scenes of their places, and the underground city map as a scene of its
+own (**Import everything**, then **Adventures** tab → AX3 → **Take out**).
+
 ![](../releases/v2026.11.29/importer-adventures-tab.png)
 
 *The Adventures tab: each adventure book with what its Adventure carries, its
@@ -729,6 +759,20 @@ biography.
 ![](../releases/v11.8.0/importer-character-writeup.png)
 
 *A person written out as labelled lines, as a character on its Stats tab.*
+
+A person the page prints with scores and no class (AX3's five such people) is a
+**0th-level character** with no class: the scores, hit points, hit die, saves,
+attack throw, morale, alignment, equipment, languages and proficiencies the
+page prints, and blank where it prints nothing. An attack that is no weapon, a
+nonlethal blow among them, makes no item. A person imported earlier stays a
+monster until you repair it: **Adventures** tab → AX3 → **Repair**, then, under
+*Changed in the library since its import*, choose *Reset it* for each held
+person, and it is made again as a character under the same id. A `Languages:`
+line on any person's stat line is read and granted too.
+
+A stat line that gives alternative attacks in one bracket puts the first
+alternative's throw in the attack field (a character sheet's attack box, a
+creature's Attack throw); the attack's text and damage are read as before.
 
 A rebuild of the entry keeps the character's id, so links to it hold. A
 rebuild, or **Remove ALL imports**, never deletes a character that a player

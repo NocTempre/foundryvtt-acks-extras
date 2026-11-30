@@ -1,7 +1,7 @@
 /* global foundry, game, CONFIG, Hooks */
 /**
  * The ACKS II "Follower Card" — the printed henchman/follower card, rendered as a
- * compact, theme-styled view of an actor. See docs/lib/FOLLOWER-CARD.md.
+ * compact, theme-styled view of an actor.
  *
  * One template serves two surfaces: the editable FollowerCardSheet, drawn on
  * the lib frame's vocabulary with its band in the window header, and the

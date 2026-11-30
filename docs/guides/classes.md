@@ -315,7 +315,10 @@ Fighting, Thievery and its chosen skills, one row per **magic
 value** (arcane and divine arrive with the Judges Journal import;
 ceremonial, gnostic, alchemy, eldritch, fairie or your own tradition are
 rows of the same shape once their tables are in the world), and a racial
-value spent against a bound **race document**. Trade-offs and custom powers
+value spent against a bound **race document** (a racial value of 0 is a rung of
+its own: **Derive class tables** adds that rung's XP cost and writes the race's
+attribute minimums, its experience past the 8th level and its hit points past the
+last die; a class with no race costs nothing for one). Trade-offs and custom powers
 have their own lists. **Derive class tables** then shows exactly what it
 will write — XP schedule, hit die, maximum level, attack throws, saves-as,
 cleaves, casting grids, ladders, racial traits — plus every question the
@@ -463,7 +466,8 @@ no recipe for. Importing the race again overwrites what you typed.
 
 ![](../releases/v5.4.0/race-post-ninth.png)
 
-A build that spends this race's value picks the bonus up on the next Derive; the
+A build bound to the race picks the bonus up on the next Derive, one with a
+racial value of 0 included; the
 class's level table then shows the printed flat on every row past the last die
 level. Where the world has not imported the class-side rate, the derive writes
 no flat at all rather than guessing one; where it has not imported the level

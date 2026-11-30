@@ -314,7 +314,9 @@ Magic appears for a caster, a gnostic invoker included, with the casting pools
 and the repertoire ([casting](magic.md#casting)). Followers
 renders the hirelings as Follower Cards beside the Roster chip. Notes holds the
 notes and the relationships on record, the notes shown whole however long
-they run.
+they run. A Secret block in the notes or in the biography under the portrait
+is read by the Judge only; how to write and reveal one is
+under [The item sheet](equipment.md#the-item-sheet), Hidden text.
 
 ![](../releases/v11.10.0/character-sheet-notes.png)
 

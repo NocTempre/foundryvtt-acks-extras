@@ -106,7 +106,8 @@ The tabs:
   ledger and the recorded events.
 - **Description** — the prose, a section at a time; each opens for editing
   in place and grows with its text. The appearance is edited on the art row
-  instead, from the pen on the tools rail.
+  instead, from the pen on the tools rail. A Secret block in it is read by the
+  Judge only ([hidden text](equipment.md#the-item-sheet)).
 - **Effects** — the system's active effects.
 
 ![](../releases/v11.3.0/monsters-description-editor.png)
@@ -153,7 +154,10 @@ throw and saves worked out from its hit dice and its experience read from the
 page where one is printed. A caster's level is rolled when it is generated,
 and its slots and spells follow. A role the page prints for another kind but
 not for the one you picked shows greyed out, labelled as not printed for that
-choice.
+choice. The template sheet's Role select (Actors sidebar tab → the template →
+its sheet) also offers *Roll (each role as likely as the next)*: Generate then
+picks one of the roles the chosen kind has, Standard included. Left unpicked,
+Role stays Standard.
 
 ![](../releases/v11.14.0/monsters-roles.png)
 
@@ -235,6 +239,15 @@ imported links it. The template's Kit cells name their bundle, and generating a
 creature does not yet hand over its items. What a bundle suits is set in its
 own sheet (**Items sidebar tab** → the bundle → the *Kit* group at the end of
 its **Description** tab); a group left with nothing ticked suits any.
+
+The Monstrous Manual also gives kits for the gear its Man variants print for
+their leaders and their caravan guards. Import the tables, then pick the
+Monstrous Manual on the **Rebuild** tab of Manage Imports and press **Go**: each
+variant that prints such gear gains a kit named by the variant and the page's
+own words, in the same **Kits** folder. Such a kit lists a rank no stack has, on
+its sheet (the *Kit* group, **Suits** → **Ranks**): **Leader (kits only)** or
+**Guard (kits only)**, so *Pick at random* never gives it to a stack. Give it by
+hand (see below).
 
 A group's stacks and bodies are given kits from the group's sheet (see
 [Groups of monsters](#groups-of-monsters)).
@@ -407,7 +420,34 @@ of the groups nested in it that it suits; the sheet says how many took it and
 how many it skipped. A kit's items, stat changes and abilities go onto the
 stack's own creature and come off with the kit and nothing else. A stack with
 bodies on the map takes no kit until they are recalled. The strip and the
-buttons are drawn for a seat that owns the group.
+buttons are drawn for a seat that owns the group. The window's list names each
+kit's ranks by their labels (*Rank and file*, *Leader (kits only)*, *Guard (kits
+only)*, a leader's title) and says what kind of unit a kit is not for; a kit
+that does not suit the pick is given by hand with *Only those that suit* off.
+
+Where the group names an officer you own, the window has a fourth choice under
+**Give to**, **The officer**. *Pick at random* draws a kit that names the
+officer's rank (its generated rank, or Leader), or else one that names none, and
+*Choose a kit* gives one by hand. Only the kit's items go onto the officer's
+actor, **Take kit off** removes them, and no figure changes. A leader kit the
+page keeps for one kind of unit is left out for the officer of a unit of that
+kind.
+
+**Start chart.** A group that holds stacks and no chart shows a **Start chart**
+button above the stacks (Actors sidebar tab → the group's sheet). Pressed, the
+group becomes one top card of an org chart and each stack moves to a group of
+its own on a card beneath it, nested in the group; a single stack stays, and
+the group is its one card. A strip above the chart offers **Undo** until the
+sheet is closed or reloaded. The chart is worked as
+[a faction's Org chart](factions.md#taking-rows-off-the-org-chart) is.
+
+**Employer.** The sheet's **Unit** section has an **Employer** field, which
+lists the characters you own, so a beastman band or any other group can be a
+hired unit paid from its employer's wages (see
+[a hired unit](henchmen.md#keep-a-retinue)). A generated stack's row in a hired
+unit, or in a group inside one, shows its wage a month for each body (*Wage: …
+gp a month each*, or *Wage: —* where the tables or the kit are missing), with the
+regular and the elite figure and their pages on its tooltip.
 
 A family dropped on the sheet asks which variant the stack is, and generates that
 creature, as the template's own Generate does. The individuate button on a stack

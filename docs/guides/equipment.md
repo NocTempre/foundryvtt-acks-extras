@@ -511,11 +511,18 @@ that names what it accepts.*
   your own book where one is imported (RR p. 145); with none, no bar shows.
 - **Appearance** (Judge only) — whether the item is magical, what the players
   know (found / aura seen / identified) and its aura school; and the
-  **disguise**: tick *Can be disguised*, drop any item on the panel, and players
-  see that item's name, art, description and price while the real effects keep
-  working. *Preview As Player* shows what they see. An item that is neither
-  magical nor disguisable has no Appearance tab: tick *Can be disguised* on its
-  **Details** tab first, and the tab appears.
+  **disguise**: drop any item on the panel, or type what players should see
+  (*Apparent name*, *Apparent value (gp)*, *Apparent damage* on a weapon,
+  *Apparent AC* on armour, and the *Apparent picture*), and players see that in
+  place of the true figures while the real effects keep working. A blank field
+  shows the true figure, and the grey text is that figure. *Preview As Player*
+  shows what they see. A typed disguise has no description, so players read
+  none. The **mask button** in the sheet's title bar (Judge only)
+  opens this tab, ticking *Can be disguised* first where it is off, and shows lit
+  while the item is disguised. An item that is neither magical nor disguisable
+  has no Appearance tab until you press the mask button or tick *Can be
+  disguised* on its **Details** tab.
+  **Remove Disguise** (the pencil pressed) puts the true figures back.
 - **Details** — the price ledger (listed price, plating, masterwork, variations,
   condition, final) with the value mode (Priced / Unknown / N/A), the applied
   variations, the feature switches (*Holds other items*, capacity, *Will
@@ -523,6 +530,20 @@ that names what it accepts.*
   one its price row in the book states, and a container whose row states none
   shows no capacity until you type one), the construction controls (their shape is *Worn at*,
   above), and the core record fields.
+
+**Hidden text is core's Secret block.** A disguise writes the false text and the
+true text into the item's one description, the true text inside a Secret block
+(Items sidebar tab → the item → its description, edited with the pencil), and
+the Appearance tab's mask box shows what players read. Press core's **Reveal**
+button on the block to show it to players, and write a Secret block of your own
+in any description to keep a note from them. Only the Judge reads Secret blocks
+on an item, character or monster sheet. The false name, value, damage, AC and
+picture are the disguise's own: core has no Secret for those. Reading it on a
+character sheet is under [Notes](character-sheet.md#notes-and-biography).
+
+A disguised or unidentified item shows a player no **Effect rows** (Details tab)
+and, on a character sheet's Equipment tab or a monster sheet's Inventory, no
+Raise or Use row; the Judge sees them all.
 
 ### What an item provides
 

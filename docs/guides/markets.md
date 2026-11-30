@@ -211,9 +211,11 @@ An assessment (below) writes a **market report**: the market, when, who
 assessed, and the modifiers learned. Reports are Items kept in a trade
 house — a location actor the module makes on first use — and stamped to the
 assessor. A character with Bargaining, Mercantile Network, a merchant
-profession or a report of their own (or one marked a trader from the sheet's
-header menu, Actors sidebar → the character's sheet → ⋮ → **Trader**) has a
-**Trade** tab: Research lists the party's reports by
+profession or a report of their own has a **Trade** tab, and no other
+character shows one. To give one to a character who has none, press
+**Trader: off (press to show the Trade tab)** in the sheet's header menu
+(Actors sidebar → the character's sheet → ⋮); the tab appears at once, and the
+**Trader** chip inside it turns it off again. In the tab, Research lists the party's reports by
 market, and Compare sets two markets side by side on believed demand only.
 A report can be opened and annotated, given to another character of the
 party, or discarded. A market's own Ventures tab lists the reports held

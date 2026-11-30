@@ -267,6 +267,18 @@ satchel, each row with its divide control, wages set to land in the satchel.*
 and dragged off it again like any other purse. A unit carries nothing else, so
 any other item dropped there is refused and stays with whoever held it.
 
+**A beastman band can be a hired unit.** Pick the employer in the group sheet's
+**Unit** section (Actors sidebar tab → the group → **Employer**; see
+[Groups of monsters](monsters.md#groups-of-monsters)). Each body of a generated
+stack is billed the monthly wage of its troop type in the Beastman Troops table
+(RR p. 441), and a stack generated with a special troop costs that wage plus
+the elite addition (MM p. 55). The Followers tab, the Roster chip and a payday
+count them. Re-import the Revised Rulebook to read the wage column, and the
+Monstrous Manual if it was imported before the elite figures were read; a stack
+whose wage is not read bills nothing. A unit's bill also counts the groups
+inside it that have no employer of their own. A market hire joins the
+employer's mercenary group only, never a beastman band the employer pays.
+
 ![](../releases/v10.1.0/lib-group-purse.png)
 
 *A hired unit's sheet: its purse totalled above the coin it holds, with Gather

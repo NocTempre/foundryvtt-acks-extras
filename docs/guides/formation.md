@@ -527,7 +527,11 @@ or **Wilderness** tab → **Day** with no camp.)
 day's hours were spent on: foraging for
 food, water and firewood, or hunting. What is found is deposited on the people
 who found it, and every attempt is reported — including the ones that turned
-up nothing.
+up nothing. The party's water is thrown by a member you pick: in the **Camp**
+section, where two or more members may throw, **Water thrown by** lists them, the best marked
+*(best)* and, for the Judge, each one's own throw beside the name. The pick
+applies to the next Work the country and is not kept, and the chat card says
+who threw. Left on *The party's best*, the best throws as before.
 
 **Search an hour**, the magnifying glass among the quick tools, spends one of
 the day's set-aside hours looking, runs the clock an hour, and owes an

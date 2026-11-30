@@ -4,7 +4,7 @@
  *
  * Registered at `ready` in module.mjs: the default sheet for `monster`, and an
  * alternative for `character` that an actor takes only when someone picks it.
- * See docs/lib/FOLLOWER-CARD.md and docs/lib/DECISIONS.md, "A monster's type
+ * See docs/lib/DECISIONS.md, "A monster's type
  * default is the Follower Card, met before it is read up on".
  *
  * A quick-roll surface: attacks and proficiencies roll through the system,
