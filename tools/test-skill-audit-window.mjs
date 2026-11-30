@@ -40,7 +40,7 @@ const hooked = () => [...hooks.values()].reduce((n, m) => n + m.size, 0);
 const formations = {};
 const settings = { fontScale: 14, formations };
 globalThis.game = {
-  user: { id: "gm1", isGM: true },
+  user: { id: "gm1", isGM: true, can: () => true },
   i18n: { localize: (k) => format(k), format, has: () => true },
   settings: { get: (_scope, key) => settings[key] },
   actors: new Map(),
@@ -365,7 +365,7 @@ await ok("a select is live for the ability's owner alone: the other seat's is di
   assert.match(selectOf(theirs.uuid), /disabled/, "the other seat's select is disabled");
 
   const seat = game.user;
-  game.user = { id: "pl1", isGM: false };
+  game.user = { id: "pl1", isGM: false, can: () => false };
   try {
     const app = new SkillAuditApp({ formationId: "fU" });
     const dom = fakeDom();

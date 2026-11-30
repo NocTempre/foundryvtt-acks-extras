@@ -1,3 +1,4 @@
+{{#*inline "acksExtrasRuleState"}}{{#if this.overridden}}{{#if this.active}}{{localize "ACKS-FORMATION.audit.forcedOn"}}{{else}}{{localize "ACKS-FORMATION.audit.forcedOff"}}{{/if}}{{else}}{{#if this.active}}{{localize "ACKS-FORMATION.audit.autoOn"}}{{else}}{{localize "ACKS-FORMATION.audit.autoOff"}}{{/if}}{{/if}}{{/inline}}
 <div class="acks-formation-body skill-audit-body">
   {{#if formation}}
   <p class="hint">{{localize "ACKS-FORMATION.audit.hint"}}</p>
@@ -5,10 +6,12 @@
   <section class="ability-roster">
     <h3>
       {{localize "ACKS-FORMATION.audit.roster"}}
+      {{#if canRule}}
       <button type="button" class="reset-overrides" data-action="resetAbilityOverrides"
               data-tooltip="{{localize 'ACKS-FORMATION.audit.resetHint'}}">
         <i class="fa-solid fa-rotate-left" inert></i> {{localize "ACKS-FORMATION.audit.reset"}}
       </button>
+      {{/if}}
     </h3>
     <p class="hint">{{localize "ACKS-FORMATION.audit.rosterHint"}}</p>
     <div class="audit-scroll">
@@ -34,16 +37,19 @@
             {{/if}}
           </td>
           <td class="toggle-cell">
+            {{#if @root.canRule}}
             <button type="button" data-action="toggleAbility"
                     class="ruling {{#if this.overridden}}forced{{/if}} {{#if this.active}}on{{else}}off{{/if}}"
                     data-tooltip="{{localize 'ACKS-FORMATION.audit.toggleHint'}}">
-              {{#if this.overridden}}
-                {{#if this.active}}{{localize "ACKS-FORMATION.audit.forcedOn"}}{{else}}{{localize "ACKS-FORMATION.audit.forcedOff"}}{{/if}}
-              {{else}}
-                {{#if this.active}}{{localize "ACKS-FORMATION.audit.autoOn"}}{{else}}{{localize "ACKS-FORMATION.audit.autoOff"}}{{/if}}
-              {{/if}}
+              {{> acksExtrasRuleState}}
             </button>
+            {{else}}
+            <span class="ruling {{#if this.overridden}}forced{{/if}} {{#if this.active}}on{{else}}off{{/if}}">
+              {{> acksExtrasRuleState}}
+            </span>
+            {{/if}}
           </td>
+          {{#if @root.isJudge}}
           <td class="roll-cell">
             <button type="button" data-action="rollAbilityForParty"
                     aria-label="{{localize 'ACKS-FORMATION.audit.rollLabel' name=this.name}}"
@@ -51,6 +57,7 @@
               <i class="fa-solid fa-dice-d20" inert></i>
             </button>
           </td>
+          {{/if}}
         </tr>
         {{/each}}
       </tbody>

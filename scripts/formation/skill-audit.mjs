@@ -44,6 +44,14 @@ export function auditWindowId(formationId) {
   return formationId ? `${AUDIT_ID_ROOT}-${formationId}` : AUDIT_ID_ROOT;
 }
 
+/**
+ * Whether this seat may write the rulings: they are one world setting, which
+ * core lets a seat with Configure Settings write and no other.
+ */
+function mayRule() {
+  return !!game.user?.can("SETTINGS_MODIFY");
+}
+
 /** The world actors behind a party's real members, in marching order. */
 function memberActorIds(formation) {
   return realMembers(formation)
@@ -52,7 +60,7 @@ function memberActorIds(formation) {
 }
 
 /**
- * Skill Audit (GM): full transparency into how every party roll resolves for
+ * Skill Audit: full transparency into how every party roll resolves for
  * every member — which item or Adventuring target is used and the bonuses
  * applied. Also the editor for **custom skills**: any ability item can be
  * flagged to participate in a party roll (`checkKey`). How a skill scales
@@ -95,7 +103,7 @@ export default class SkillAuditApp extends HandlebarsApplicationMixin(Applicatio
     actions: {
       /** Flip one ability's ruling: automatic → off → on → automatic. */
       async toggleAbility(event, target) {
-        if (!game.user.isGM) return;
+        if (!mayRule()) return;
         const item = fromUuidSync(target.closest("[data-item-uuid]")?.dataset.itemUuid);
         if (!item) return;
         const current = overrideFor(item);
@@ -115,7 +123,7 @@ export default class SkillAuditApp extends HandlebarsApplicationMixin(Applicatio
 
       /** Drop every ruling — back to what automation decides on its own. */
       async resetAbilityOverrides() {
-        if (!game.user.isGM) return;
+        if (!mayRule()) return;
         const confirmed = await foundry.applications.api.DialogV2.confirm({
           classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
           window: { title: game.i18n.localize("ACKS-FORMATION.audit.reset") },
@@ -251,6 +259,8 @@ export default class SkillAuditApp extends HandlebarsApplicationMixin(Applicatio
     const formation = this.formation;
     context.formation = formation;
     if (!formation) return context;
+    context.canRule = mayRule();
+    context.isJudge = game.user.isGM;
 
     const checks = Object.entries(PARTY_CHECKS).map(([key, cfg]) => ({
       key,
