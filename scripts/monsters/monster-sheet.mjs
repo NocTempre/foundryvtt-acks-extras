@@ -318,8 +318,8 @@ export function createFullMonsterSheet(Base) {
       context.carriedRuns = Object.fromEntries(runRows.map((i) => [i._id, itemRunRowFor(i)]).filter(([, row]) => row));
       context.encumbrance = computeEncumbrance(actor, extras);
       context.choices = choices();
-      // The Deal button beside the Treasure type field: a Judge's, and idle while the sheet states no letter.
-      context.canDealTreasure = !!game.user?.isGM;
+      // The Deal button beside the Treasure type field: drawn to a seat that may create Cards (the pot it opens), and idle while the sheet states no letter.
+      context.canDealTreasure = !!game.user?.can?.("CARDS_CREATE");
       context.dealTreasureOff = !letterOf(actor.system?.details?.treasure?.type);
       context.dealTreasureTip = localize(context.dealTreasureOff ? "ACKS-TREASURE.monster.dealNone" : "ACKS-TREASURE.monster.dealTip");
       // The Body Form select: the imported rows, or a disabled blank one.

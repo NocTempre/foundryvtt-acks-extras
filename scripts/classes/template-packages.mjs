@@ -837,10 +837,11 @@ async function defaultFolder(leafName, packId = null) {
   const isItemFolder = (f, name, parent) => f.type === "Item" && f.name === name && (f.folder?.id ?? null) === parent;
   const root =
     game.folders?.find((f) => isItemFolder(f, rootName, null)) ??
-    (await Folder.implementation.create({ name: rootName, type: "Item" }).catch(() => null));
+    (game.user?.isGM ? await Folder.implementation.create({ name: rootName, type: "Item" }).catch(() => null) : null);
   const parent = root?.id ?? null;
   const existing = game.folders?.find((f) => isItemFolder(f, leafName, parent));
   if (existing) return existing.id;
+  if (!game.user?.isGM) return null;
   const made = await Folder.implementation.create({ name: leafName, type: "Item", folder: parent }).catch(() => null);
   return made?.id ?? null;
 }
@@ -890,6 +891,22 @@ function stampPart(data, part, stamp) {
 }
 
 /**
+ * Whether this seat may build a class's packages, by what the build writes.
+ * Foundry tests Item creation against the ITEM_CREATE permission, and the
+ * class's own update against ownership of it, so a class in the world is built
+ * on those two. A write to a compendium shelf is the role's (a pack's manage
+ * test), as are the Folder and RollTable the build also makes (Foundry tests
+ * their creation against the Assistant role, which no permission grants).
+ * @param {Item} classItem
+ * @param {{pack?: string|null, tablePack?: string|null}} [options] the shelves a caller writes to
+ * @returns {boolean}
+ */
+export function canBuildTemplates(classItem, { pack = null, tablePack = null } = {}) {
+  if (pack || tablePack || isLibraryPack(classItem?.pack)) return !!game.user?.isGM;
+  return !!game.user?.can?.("ITEM_CREATE") && !!classItem?.isOwner;
+}
+
+/**
  * Materialize a class's template rows into bundle documents, their contents
  * into items, and the class's template RollTable — idempotent, and driven by the
  * class DOCUMENT alone, so it runs with no book connected.
@@ -900,7 +917,7 @@ function stampPart(data, part, stamp) {
  * else is a shared part found by its key anywhere on the class's side of
  * Remove Imports (shelf with shelf, sidebar with sidebar) or minted once, so
  * no two classes hold a copy of the same thing. The RollTable is rebuilt every
- * run. Materialized entries are removed from the row arrays; what stays on a
+ * run by a seat that may create one (`canBuildTemplates`). Materialized entries are removed from the row arrays; what stays on a
  * row is what resolved to nothing.
  *
  * @param {object} [options]
@@ -926,7 +943,7 @@ export async function materializeTemplates(
   { stamp = null, folder = null, sharedFolder = null, tableFolder = null, pack = null, tablePack = null, create = true } = {},
 ) {
   const report = { created: [], relinked: [], skippedEdited: [], unresolved: [], unidentified: [] };
-  if (!game.user?.isGM || !classItem?.system?.templates?.length) return report;
+  if (!canBuildTemplates(classItem, { pack, tablePack }) || !classItem?.system?.templates?.length) return report;
   await loadLibrary(PACKAGE_SHELVES);
   // A class row in a compendium builds its package on that same shelf. See
   // docs/classes/DECISIONS.md, "a class row in a compendium still builds its package".
@@ -1105,7 +1122,7 @@ export async function materializeTemplates(
    */
   const relinkSpells = async (row, bundle) => {
     const pending = (row.spells ?? []).filter((e) => !isOffer(e) && e.name && !e.uuid);
-    if (!pending.length) return false;
+    if (!pending.length || !bundle.isOwner) return false;
     if (editedSinceImport(bundle)) {
       report.skippedEdited.push(bundle.name);
       return false;
@@ -1237,11 +1254,14 @@ export async function materializeTemplates(
     changed = true;
   }
 
-  const tableUuid = await syncTemplateTable(classItem, templates, {
-    stamp,
-    tableFolder: tableFolder ?? (await defaultTableFolder(shelves.tables)),
-    tablePack: shelves.tables,
-  });
+  // The table is rebuilt only by a seat Foundry lets create one (the role); another seat's build leaves it as it stands.
+  const tableUuid = game.user?.isGM
+    ? await syncTemplateTable(classItem, templates, {
+      stamp,
+      tableFolder: tableFolder ?? (await defaultTableFolder(shelves.tables)),
+      tablePack: shelves.tables,
+    })
+    : (classItem.system.templateTable ?? "");
   if (tableUuid !== classItem.system.templateTable) changed = true;
   if (changed) {
     await classItem.update({ "system.templates": templates, "system.templateTable": tableUuid });

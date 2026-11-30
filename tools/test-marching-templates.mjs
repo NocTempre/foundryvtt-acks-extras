@@ -261,7 +261,8 @@ await atest("the load dialog draws Forget only where the seat may change world s
   globalThis.foundry = { utils: { escapeHTML: (text) => text }, applications: { api: { DialogV2: { wait } } } };
   try {
     for (const [user, options] of [
-      [{ isGM: true }, undefined],
+      [{ isGM: true, can: () => true }, undefined],
+      [{ isGM: true, can: () => false }, undefined],
       [{ isGM: false, can: (permission) => permission === "SETTINGS_MODIFY" }, undefined],
       [{ isGM: false, can: () => false }, undefined],
       [{ isGM: false, can: () => true }, { forget: false }],
@@ -273,7 +274,7 @@ await atest("the load dialog draws Forget only where the seat may change world s
     globalThis.game = priorGame;
     globalThis.foundry = priorFoundry;
   }
-  assert.deepEqual(drawn, [["apply", "delete"], ["apply", "delete"], ["apply"], ["apply"]], "Forget follows the permission and the caller's say");
+  assert.deepEqual(drawn, [["apply", "delete"], ["apply"], ["apply", "delete"], ["apply"], ["apply"]], "Forget follows the permission alone (an Assistant whose grant was revoked has none) and the caller's say");
 });
 
 console.log(

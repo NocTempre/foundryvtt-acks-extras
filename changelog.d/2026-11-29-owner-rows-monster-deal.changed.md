@@ -1,0 +1,1 @@
+- **A seat that may create Cards deals a monster's treasure.** Actors sidebar → a monster's sheet → Ecology tab → Deal, beside Treasure Type, opens a treasure pot with that monster's row for any seat that holds the Create Cards permission, not only a Judge.

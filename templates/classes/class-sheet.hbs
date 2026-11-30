@@ -540,7 +540,7 @@
         <button type="button" class="acks-extras-classes-ctl" data-action="rowAdd" data-array="templates" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.template")}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.template")}}"><i class="fa-solid fa-plus" inert></i></button></legend>
       {{#if editable}}
         <div class="acks-extras-classes-row">
-          <button type="button" data-action="templatesBuild">{{localize "ACKS-CLASSES.sheet.templates.package.build"}}</button>
+          {{#if canBuildTemplates}}<button type="button" data-action="templatesBuild">{{localize "ACKS-CLASSES.sheet.templates.package.build"}}</button>{{/if}}
           <button type="button" data-action="templatesDetach">{{localize "ACKS-CLASSES.sheet.templates.package.detach"}}</button>
           {{#if templateTable}}
             <a data-action="templateOpen" data-uuid="{{templateTable.uuid}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.templates.openTable"}}"><i class="fa-solid fa-dice" inert></i> {{templateTable.name}}</a>

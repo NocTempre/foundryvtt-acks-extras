@@ -27,7 +27,7 @@ import { refOf } from "./grants.mjs";
 import { levelCap } from "./level-cap.mjs";
 import { dieSpan, templateDie } from "./chargen-values.mjs";
 import { builderTables, raceItems, raceDocuments, raceForClass, planFor, applyBuilder, issueLabels } from "./builder.mjs";
-import { materializeTemplates, detachTemplatePackages, unbindTemplateRow, stripRepresented, warmTemplateBundles, warmBundleRows } from "./template-packages.mjs";
+import { canBuildTemplates, materializeTemplates, detachTemplatePackages, unbindTemplateRow, stripRepresented, warmTemplateBundles, warmBundleRows } from "./template-packages.mjs";
 import { CHOICE_SOURCES, CHOICE_FILTERS } from "../lib/choice-spec.mjs";
 import { keepUnrenderedFields, rowListUpdate } from "../lib/sheet-rows.mjs";
 import { ATTRIBUTES, ITEM_TYPE } from "../lib/vocab.mjs";
@@ -99,6 +99,7 @@ export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) 
     context.item = this.item;
     context.system = sys;
     context.editable = this.isEditable;
+    context.canBuildTemplates = canBuildTemplates(this.item);
     context.tabs = TABS.map((id) => ({
       id,
       active: id === this.#tab,

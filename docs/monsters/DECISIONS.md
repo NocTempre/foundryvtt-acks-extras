@@ -1158,3 +1158,7 @@ monster sheet or their right-click.
   taken off the card for any other, since a whispered card reaches every Judge seat.
 - *Example:* a throw whose creature is a family's member opens the window on that family and variant; one whose
   creature is a lone monster opens it on that monster, and Generate makes its group.
+
+## 2026-11-29 — The monster sheet's Deal button is drawn to a seat that may create Cards
+
+The button beside Treasure Type opens a treasure pot, and creating the pot is Foundry's Create Cards permission (`newPot` asks `game.user.can("CARDS_CREATE")`, 2026-11-29 treasure, "The pile's owner stages the pot"), so the sheet reads that permission and no longer the role. The owner, 2026-11-25 (selected): tools follow Foundry's permissions ([../DECISIONS.md](../DECISIONS.md), 2026-11-26). A Judge holds the permission on every world, so only a seat a world grants it to is added; the button stays idle while the sheet states no letter, and nothing is rolled until Deal is pressed in the pot.

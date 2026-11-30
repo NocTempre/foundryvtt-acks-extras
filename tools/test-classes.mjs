@@ -3586,6 +3586,7 @@ await atest("two classes printing one kit link one shared library: the plain bas
     uuid: `Item.${key}`,
     name,
     pack: null,
+    isOwner: true,
     system: { key, templates: rows(items), templateTable: "" },
     update: async function (patch) {
       this.system.templates = patch["system.templates"];
@@ -3594,7 +3595,7 @@ await atest("two classes printing one kit link one shared library: the plain bas
   });
   const classA = klass("Kitshare Class A", "kitsharea", [{ name: "kitshare flask", qty: 1 }, { name: "mossy kitshare tunic", qty: 1 }]);
   const classB = klass("Kitshare Class B", "kitshareb", [{ name: "3 kitshare flasks", qty: 3 }, { name: "mossy kitshare tunic", qty: 1 }]);
-  globalThis.game = { user: { isGM: true }, items: world };
+  globalThis.game = { user: { isGM: true, can: () => true }, items: world };
   globalThis.foundry = {
     ...saved.foundry,
     utils: { ...saved.foundry.utils, mergeObject: (a, b) => merge(a, b), randomID: () => `id${++serial}` },
@@ -3663,13 +3664,14 @@ await atest("package building loads the roll table shelf itself: the ready warm 
       for (const doc of docs) doc.delete ??= async () => deleted.push(doc.name);
       return docs;
     };
-    globalThis.game = { user: { isGM: true }, items: [], tables: [], packs: [items, tables] };
+    globalThis.game = { user: { isGM: true, can: () => true }, items: [], tables: [], packs: [items, tables] };
     return { items, tables };
   };
   const klass = () => ({
     uuid: "Item.kitx",
     name: "Kitx",
     pack: null,
+    isOwner: true,
     system: { key: "kitx", templates: [{ name: "Kit", rollMin: 3, rollMax: 18, bundle: "", abilities: [], items: [], spells: [] }], templateTable: "", toObject() { return { templates: structuredClone(this.templates) }; } },
     update: async function (patch) {
       this.system.templateTable = patch["system.templateTable"] ?? this.system.templateTable;

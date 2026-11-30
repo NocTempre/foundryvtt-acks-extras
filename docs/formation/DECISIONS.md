@@ -1338,3 +1338,9 @@ The owner, 2026-11-29: "Build the entire ready to build queue." Its Sightings ro
 - **The select is a staging pick** (`data-pick`, no name), so a change is no form submit; the chip on the Kit tab is drawn on a Judge's seat only, because whether the ruler is fuzzed is the Judge's to know.
 
 **Cost.** One scene flag more, and a sweep is run by every override change.
+
+## 2026-11-29 — Saving and forgetting a marching order ask Configure Settings alone
+
+Qualifies "A member-owner arranges, reads and fills the party's form (T-0792)" (2026-11-25, 4 days old), whose bullet "Saved marching orders follow Configure Settings" read "a Judge always may". **New evidence:** core 14.370 grants Configure Settings (`SETTINGS_MODIFY`) by default to an Assistant and lets a world revoke it, and refuses the world-setting write to a seat without it (`BaseSetting#canModify`); `isGM ||` drew Save order and Forget to such an Assistant and the write then failed. The basis for the swap is the owner's 2026-11-25 selection ([../DECISIONS.md](../DECISIONS.md), 2026-11-26).
+
+**Ruled.** `seatCanSaveOrders` and the load dialog's Forget (`pickMarchingOrder`) read `game.user.can("SETTINGS_MODIFY")` and nothing else, as the party sheet's seat view (`canSaveOrders`) and the token HUD's form-up already did. A Judge's seat holds the permission on every world, so only an Assistant whose grant was revoked is narrowed. Form up is unchanged: any member-owner, relayed. Walk a third seat, an Assistant with the permission revoked.

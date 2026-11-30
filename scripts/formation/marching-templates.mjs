@@ -372,7 +372,7 @@ export async function promptForOrderName(formation) {
  * @returns {Promise<{template: object, action: "apply"|"delete"}|null>}
  */
 export async function pickMarchingOrder({ forget = true } = {}) {
-  const mayForget = forget && (!!game.user?.isGM || !!game.user?.can?.("SETTINGS_MODIFY"));
+  const mayForget = forget && !!game.user?.can?.("SETTINGS_MODIFY");
   const saved = listTemplates();
   if (!saved.length) {
     ui.notifications.info(game.i18n.localize("ACKS-FORMATION.marching.none"));

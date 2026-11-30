@@ -117,9 +117,9 @@ function seatOwnsMember(formation) {
   return game.user.isGM || userOwnsMember(formation, game.user);
 }
 
-/** May the current user write the saved marching orders, the one world list every party shares? A Judge always may. */
+/** May the current user write the saved marching orders, the one world list every party shares? Foundry's own answer for changing world settings, so an Assistant whose grant was revoked is refused as core refuses the write. */
 function seatCanSaveOrders() {
-  return game.user.isGM || !!game.user.can?.("SETTINGS_MODIFY");
+  return !!game.user.can?.("SETTINGS_MODIFY");
 }
 
 /** Does the current (non-GM) user own this member's actor? */

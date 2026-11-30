@@ -259,3 +259,11 @@ character. The proficiency dialog after the bind is answered by whoever pressed.
 
 **Strongest counter (strong).** RR ch. 6 gives the choice of class to the Judge,
 and the owner's 2026-10-23 ruling followed the book ("Check and follow RAW").
+
+## 2026-11-29 — Building a class's packages follows Item creation for a class in the world, and the role for the rest
+
+The owner, 2026-11-25 (selected): tools follow Foundry's permissions ([../DECISIONS.md](../DECISIONS.md), 2026-11-26). `materializeTemplates` was the Judge's. Read in Foundry 14.370: an Item with no parent is created on `ITEM_CREATE` (an Assistant always holds it), a Folder and a RollTable on the Assistant role, which no permission grants, and a compendium write on the pack's own manage test.
+
+**Ruled.** `canBuildTemplates` answers for a class in the world: `ITEM_CREATE` and ownership of the class (its update is written last). A class on a library shelf, or a caller naming a `pack`, stays the Judge's. The Folder and the roll table are written only by a seat that holds the role, so a seat that builds on the permission alone gets its bundles filed at the sidebar's root and the class's table left as it stood, and the Templates tab draws Build packages only where the build may run. A bundle the seat does not own keeps its spells as they are (`relinkSpells`).
+
+**Cost.** A seat that builds without the role leaves the table unrebuilt until a Judge builds again; the build's notice counts what was made and says nothing of the table.
