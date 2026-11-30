@@ -5,7 +5,7 @@
       episode's controls), What the party is shown (with a player's seat
       previewed), Navigation, quietly (when the throw is owed, and the throws
       made), and The Judge's hand (the Judge's word on the country over the
-      map's). --}}
+      map's). In every mode, Ruler: the Judge's word on the scene's measurement. --}}
 <div class="tab acks-extras-party-sheet__panel{{#if tabs.judge.active}} active{{/if}}" data-group="primary" data-tab="judge">
   {{#if formation}}
   <header class="acks-extras-party-sheet__head">
@@ -203,5 +203,22 @@
   {{else}}
   <p class="hint">{{localize "ACKS-FORMATION.frame.judge.offJourney"}}</p>
   {{/if}}
+
+  {{! The Judge's word on the party scene's ruler, on every mode. The select is a
+      staging pick (no name, no form submit); the Kit tab shows the word as a chip
+      with a clear. }}
+  {{#with measure as |m|}}
+  <section class="acks-extras-party-sheet__section" data-section="measure">
+    <h2 class="acks-extras-party-sheet__section-title">{{localize "ACKS-FORMATION.measureOverride.title"}}</h2>
+    <div class="acks-extras-sightings__bar">
+      <label>{{localize "ACKS-FORMATION.measureOverride.label"}}
+        <select data-pick="measureOverride" data-measure-override {{#unless m.usable}}disabled{{/unless}}>
+          {{#each m.options}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </label>
+    </div>
+    {{#if m.note}}<p class="hint">{{m.note}}</p>{{/if}}
+  </section>
+  {{/with}}
   {{/if}}
 </div>

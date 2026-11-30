@@ -23,6 +23,18 @@ import { MODULE_ID } from "./constants.mjs";
 export const MEASURE_FLAG = "measure";
 /** The measurement modes a scene's flag may carry: exact, vague (`fuzzy`) or shown as "?" (`unknown`). */
 export const MEASURE_MODES = Object.freeze({ OFF: "off", FUZZY: "fuzzy", UNKNOWN: "unknown" });
+/**
+ * The scene flag key holding the Judge's own word on the scene's measurement (a
+ * `MEASURE_MODES` value; absent means the mapping verdict decides). A flag of
+ * its own, since the scene sync rewrites `MEASURE_FLAG` on every sweep.
+ */
+export const MEASURE_OVERRIDE_FLAG = "measureOverride";
+
+/** The Judge's measurement override on a scene: a `MEASURE_MODES` value, or null where none stands. */
+export function measureOverrideOf(scene) {
+  const value = scene?.getFlag?.(MODULE_ID, MEASURE_OVERRIDE_FLAG);
+  return Object.values(MEASURE_MODES).includes(value) ? value : null;
+}
 
 /** The fuzz state applying to the current user on the viewed scene, or null. */
 function fuzzState() {

@@ -7,7 +7,7 @@ import { ensureMapSession } from "./map-items.mjs";
 import { syncMapperKits } from "./mapper-kit.mjs";
 import { measureModeFor } from "./mapper-logic.mjs";
 import { mappingOf } from "./mapping.mjs";
-import { MEASURE_FLAG } from "./measure-fuzz.mjs";
+import { MEASURE_FLAG, MEASURE_OVERRIDE_FLAG, measureOverrideOf } from "./measure-fuzz.mjs";
 import { VISION_MODES, senseProfile } from "../lib/senses.mjs";
 import { SETTING_MANAGE_VISION, applyTokenLight, applyTokenVision, syncTokenFromActor, visionClaimed } from "../lib/token-sync.mjs";
 import { gmIds, isPrimaryGM } from "../lib/util.mjs";
@@ -107,7 +107,8 @@ async function syncSceneFog(scene, formationsOnScene) {
  * Maintain the measurement-fuzz flag read by the wrapped rulers: exact with a
  * proficient mapper who is mapping, ~fuzzed with an unproficient one, "?" when
  * no party on the scene is mapping (`measureModeFor`). Combat is round-scale
- * and tactical, so measurement stays exact during it.
+ * and tactical, so measurement stays exact during it. The Judge's own word on
+ * the scene (`measureOverrideOf`) outranks both, a fight included.
  */
 async function syncMeasureFlag(scene, formationsOnScene) {
   const current = scene.getFlag(MODULE_ID, MEASURE_FLAG);
@@ -115,7 +116,10 @@ async function syncMeasureFlag(scene, formationsOnScene) {
     if (current) await scene.unsetFlag(MODULE_ID, MEASURE_FLAG);
     return;
   }
-  const mode = measureModeFor(formationsOnScene.map(mappingOf), { combat: formationsOnScene.some((f) => f.combat?.active) });
+  const mode = measureModeFor(formationsOnScene.map(mappingOf), {
+    combat: formationsOnScene.some((f) => f.combat?.active),
+    override: measureOverrideOf(scene),
+  });
   // The hidden error factor is rolled once per scene and kept.
   const factor = current?.factor ?? Math.round((0.8 + Math.random() * 0.45) * 100) / 100;
   if (current?.mode === mode && current?.factor === factor) return;
@@ -148,6 +152,7 @@ function withLiveScene(sceneId, fn) {
 
 async function releaseMeasureFlag(scene) {
   if (scene.getFlag(MODULE_ID, MEASURE_FLAG)) await scene.unsetFlag(MODULE_ID, MEASURE_FLAG);
+  if (scene.getFlag(MODULE_ID, MEASURE_OVERRIDE_FLAG) !== undefined) await scene.unsetFlag(MODULE_ID, MEASURE_OVERRIDE_FLAG);
 }
 
 async function releaseSceneFog(scene) {

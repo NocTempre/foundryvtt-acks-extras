@@ -3,6 +3,8 @@ import { MODULE_ID, PANEL_FLAG, PARTY_TYPE } from "./constants.mjs";
 import { SHARED_ACTIONS, bindCampHeads, bindCampRungs, bindCrossingHook, bindCrossingLead, bindCrossingRig, bindCrossingPace, bindCrossingRescuer, bindMemberDrop, onChangeForm, bindCrossingBelay } from "./formation-actions.mjs";
 import { bindGroups } from "./subgroup-actions.mjs";
 import { changesOnlyFeed, sightingsView } from "./sightings.mjs";
+import { MEASURE_OVERRIDE_FLAG } from "./measure-fuzz.mjs";
+import { bindMeasureOverride, buildMeasureView } from "./measure-override.mjs";
 import { ALL_KINDS, buildFeedView } from "./sightings-tab.mjs";
 import { leftOutOf } from "./subgroups.mjs";
 import { treeTotals } from "../lib/group-logic.mjs";
@@ -412,6 +414,11 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
     const onStock = (scene, changes) => {
       if (onPartyScene(scene?.id) && foundry.utils.hasProperty(changes, `flags.${MODULE_ID}.${STOCK_FLAG}`)) this.#renderSoon();
     };
+    // The Judge tab's ruler select and the Kit tab's chip read the party scene's measurement override, set or taken off from any Judge seat.
+    const onMeasure = (scene, changes) => {
+      const mine = changes?.flags?.[MODULE_ID];
+      if (onPartyScene(scene?.id) && mine && (MEASURE_OVERRIDE_FLAG in mine || `-=${MEASURE_OVERRIDE_FLAG}` in mine)) this.#renderSoon();
+    };
     const onPlacedLight = (light) => {
       if (onPartyScene(light?.parent?.id)) this.#renderSoon();
     };
@@ -430,6 +437,7 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
       ["deleteToken", Hooks.on("deleteToken", onTokenPresence)],
       ["updateScene", Hooks.on("updateScene", onSceneLight)],
       ["updateScene", Hooks.on("updateScene", onStock)],
+      ["updateScene", Hooks.on("updateScene", onMeasure)],
       ["userConnected", Hooks.on("userConnected", () => this.#renderSoon())],
       ["createAmbientLight", Hooks.on("createAmbientLight", onPlacedLight)],
       ["updateAmbientLight", Hooks.on("updateAmbientLight", onPlacedLight)],
@@ -524,8 +532,10 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
     if (!formation) return context;
     await proficiencyTermsReady();
     Object.assign(context, buildFormationView(formation));
-    if (isGM) Object.assign(context, buildGMExtras(formation));
-    else Object.assign(context, buildPlayerPanel(formation));
+    if (isGM) {
+      Object.assign(context, buildGMExtras(formation));
+      context.measure = buildMeasureView(formation);
+    } else Object.assign(context, buildPlayerPanel(formation));
     Object.assign(context, buildSpellTracker(formation));
     context.feed = buildFeedView(formation, { kind: this.sightingsKind });
     Object.assign(context, await lightCastContext(formation, this.lightCastPick));
@@ -613,6 +623,7 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
       ["rungs", () => bindCampRungs(this)],
       ["heads", () => bindCampHeads(this)],
       ["groups", () => bindGroups(this)],
+      ["measure", () => bindMeasureOverride(this)],
       ["lightcast", () => bindLightCast(this)],
       ["stacks", () => this.#markStacks(context)],
       ["plates", () => this.#paintPlates(context)],

@@ -121,6 +121,12 @@
       <i class="fa-solid fa-pen-ruler"></i> {{mapping.state.label}}
     </p>
     {{/if}}
+    {{#if measure.active}}
+    <p class="mapping-state">
+      <span class="acks-extras-party-sheet__chip is-judge"><i class="fa-solid fa-user-secret" inert></i> {{measure.chip}}</span>
+      <button type="button" data-action="measureOverrideClear" data-tooltip="{{localize 'ACKS-FORMATION.measureOverride.clearHint'}}">{{localize "ACKS-FORMATION.measureOverride.clear"}}</button>
+    </p>
+    {{/if}}
     {{#if mapping.session}}
     <p class="session">
       <i class="fa-solid fa-map"></i> {{localize "ACKS-FORMATION.map.sessionLabel"}} <strong>{{mapping.itemName}}</strong>

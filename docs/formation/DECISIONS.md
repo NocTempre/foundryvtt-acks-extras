@@ -1327,3 +1327,14 @@ The owner, 2026-11-29: "Party sheet: Sightings yes, feed kept until cleared, unc
 - **A write that changed only the feed redraws two parts.** Core redraws every part of the party sheet on each update of the party actor; `_configureRenderOptions` narrows such an update to the tab row and the Sightings tab (`changesOnlyFeed`), so a day's burst of entries does not redraw the sheet's other parts on every open seat.
 
 **Cost.** The narrowing reads `renderContext` and `renderData` of core's actor update and falls back to the full redraw for any update that carries another field. A seat that owns a member but not the party actor reads the feed and filters it, and cannot clear it.
+
+## 2026-11-29 — The Judge's word on a scene's ruler is a flag of its own
+
+The owner, 2026-11-29: "Build the entire ready to build queue." Its Sightings row carries the measure override, a Judge's select on the Judge tab and a chip with a clear. Example: the party stands on a scene where nobody is mapping, so the players' ruler reads "?"; the Judge sets Ruler to Fuzzy and the players' ruler reads approximate figures at once, and the Kit tab shows "Ruler set by the Judge: Fuzzy" until a Judge presses its Clear.
+
+**Ruled.**
+- **The word is `flags["acks-extras"].measureOverride` on the party's scene** (`measure-override.mjs`), holding a `MEASURE_MODES` value; no flag means the mapping verdict decides. It is not a key of `measure`: the scene sync rewrites that flag on every sweep (`syncMeasureFlag`) and would drop the word. The sync reads it through `measureModeFor(..., {override})` and keeps the hidden factor it already holds. A Judge's write calls `syncEnvironments` so the ruler follows at once.
+- **The design left three points open, built as the simplest reading.** The word outranks a fight, since the Judge is the one who sets it and can clear it. It does nothing while the fuzzed-ruler setting is off, and the select says so in a line beside it. The scene lets go of it with the measurement flag when no party with members stands on the scene, so it never returns on a later party's arrival; a party with no scene or no members has its select drawn disabled with the reason.
+- **The select is a staging pick** (`data-pick`, no name), so a change is no form submit; the chip on the Kit tab is drawn on a Judge's seat only, because whether the ruler is fuzzed is the Judge's to know.
+
+**Cost.** One scene flag more, and a sweep is run by every override change.

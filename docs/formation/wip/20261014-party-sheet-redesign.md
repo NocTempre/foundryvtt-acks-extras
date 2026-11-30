@@ -58,12 +58,6 @@ category}`: PC, henchman, mercenary, specialist (core's `hireling_categories`),
 and stock (dashed). Frontage is not a Train control: the Train's width is its
 groups.
 
-## 7. The measure override (4i)
-
-The Judge's hand on the Judge tab: measure mode
-(`measure-fuzz.mjs`: off, fuzzy, unknown). Where an override bites, the reading
-wears a burgundy chip with a clear.
-
 ## 8. Day boxes and Confirm (4d)
 
 - **Layout.** A segmented choice of three tiles (March, Forced march, Camp day),
@@ -93,7 +87,6 @@ The open pieces, in this order. Each carries its Judge tools and its walk on
 `main` (`.claude/rules/shared-tree.md`); a feature is reported built only after
 its walk.
 
-5. **The measure override** (section 7).
 6. **Day boxes and Confirm** (section 8).
 7. **Train groups and standing tags** (section 6).
 

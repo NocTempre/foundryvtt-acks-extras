@@ -87,13 +87,16 @@ export function formationMapping(mappers, { combat = false, hurried = false } = 
 /**
  * What the scene's measurement reads, given every formation on it: exact in a
  * fight, and with a proficient mapping mapper; vague with a mapping mapper who
- * is not proficient; unknown ("?") when no formation is mapping.
+ * is not proficient; unknown ("?") when no formation is mapping. A Judge's
+ * `override` (one of `MEASURE_MODES`) is the answer whatever the verdicts and a
+ * fight say; any other value is no override.
  *
  * @param {{mapping: boolean, proficient: boolean}[]} verdicts `formationMapping` results
- * @param {{combat?: boolean}} [state] any formation on the scene is in a fight
+ * @param {{combat?: boolean, override?: string|null}} [state] any formation on the scene is in a fight; the Judge's word on the scene
  * @returns {string} a `MEASURE_MODES` value
  */
-export function measureModeFor(verdicts, { combat = false } = {}) {
+export function measureModeFor(verdicts, { combat = false, override = null } = {}) {
+  if (Object.values(MEASURE_MODES).includes(override)) return override;
   if (combat) return MEASURE_MODES.OFF;
   if (verdicts.some((v) => v.mapping && v.proficient)) return MEASURE_MODES.OFF;
   return verdicts.some((v) => v.mapping) ? MEASURE_MODES.FUZZY : MEASURE_MODES.UNKNOWN;

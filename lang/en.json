@@ -13901,5 +13901,16 @@
   "ACKS-FORMATION.sightingsTab.revealPost": "Post to everyone",
   "ACKS-FORMATION.sightingsTab.revealClose": "Close",
   "ACKS-FORMATION.sightingsTab.revealNeedsWords": "Word what the party sees first.",
-  "ACKS-FORMATION.sightingsTab.revealRefused": "That entry could not be revealed."
+  "ACKS-FORMATION.sightingsTab.revealRefused": "That entry could not be revealed.",
+  "ACKS-FORMATION.measureOverride.title": "Ruler",
+  "ACKS-FORMATION.measureOverride.label": "Ruler on this scene",
+  "ACKS-FORMATION.measureOverride.auto": "Auto (by who is mapping)",
+  "ACKS-FORMATION.measureOverride.off": "Off (exact)",
+  "ACKS-FORMATION.measureOverride.fuzzy": "Fuzzy",
+  "ACKS-FORMATION.measureOverride.unknown": "Unknown",
+  "ACKS-FORMATION.measureOverride.chip": "Ruler set by the Judge: {mode}",
+  "ACKS-FORMATION.measureOverride.clear": "Clear",
+  "ACKS-FORMATION.measureOverride.clearHint": "Hand the ruler back to the mapping verdict.",
+  "ACKS-FORMATION.measureOverride.noScene": "A party with a scene and members can have its ruler set.",
+  "ACKS-FORMATION.measureOverride.settingOff": "The fuzzed ruler is off in the module's settings, so this changes nothing."
 }
