@@ -3255,7 +3255,7 @@ await atest("a score rolled before the library arrives is counted against the di
   });
   globalThis.Hooks = { on: (name, fn) => (handlers[name] = fn), once() {} };
   // The page module registers hooks at load, so it is imported once a Hooks stand-in exists.
-  const { METHODS, chargenStateOf, registerChargenPage } = await import("../scripts/classes/stat-page.mjs");
+  const { chargenStateOf, registerChargenPage } = await import("../scripts/classes/stat-page.mjs");
   // A cold shelf: its index holds more rows than are loaded, so the library wait stays pending until released.
   globalThis.game = {
     system: { id: "acks" },
@@ -3268,7 +3268,13 @@ await atest("a score rolled before the library arrives is counted against the di
   };
   try {
     registerChargenPage();
-    const [formula, floor] = Object.entries(METHODS.standard.minimum)[0];
+    // Invented figures, none of them the printed ones: the rule is what a world imported.
+    const floor = 11;
+    const formula = "7d3kh3";
+    registerTable(
+      { id: "chargen", tables: { standard: { pool1: "7d3", count1: 1, floor1: floor, pool2: "6d3", lastSlot2: 3, floor2: 4, pool3: "2d3" } } },
+      { priority: PRIORITY.WORLD },
+    );
     const input = { name: "scores.str", value: "", valueAsNumber: NaN };
     const root = {
       nodeType: 1,
@@ -3304,6 +3310,7 @@ await atest("a score rolled before the library arrives is counted against the di
     assert.deepEqual(chargenStateOf(app).rolledWith, { str: formula }, "the late injection keeps the record");
     assert.deepEqual(errors, []);
   } finally {
+    unregisterTable("chargen", { priority: PRIORITY.WORLD });
     console.error = savedError;
     globalThis.game = savedGame;
     globalThis.Hooks = savedHooks;

@@ -372,6 +372,7 @@
   "ACKS-CLASSES.chargen.methods.gritty": "Gritty (JJ)",
   "ACKS-CLASSES.chargen.methods.heroic": "Heroic (JJ)",
   "ACKS-CLASSES.chargen.methods.legendary": "Legendary (JJ)",
+  "ACKS-CLASSES.chargen.methodHint.none": "Core's attribute rolls stand until the rule is imported (RR ch. 1, Attributes; JJ ch. 16, Generating Attributes).",
   "ACKS-CLASSES.chargen.methodHint.standard": "The dice the attribute buttons offer follow the printed method (RR ch. 1, Attributes).",
   "ACKS-CLASSES.chargen.methodHint.gritty": "The dice the attribute buttons offer follow this variant (JJ ch. 16, Generating Gritty Characters).",
   "ACKS-CLASSES.chargen.methodHint.heroic": "The dice the attribute buttons offer follow this variant (JJ ch. 16, Generating Heroic Characters).",

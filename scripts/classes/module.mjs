@@ -43,7 +43,8 @@ import {
   resolveBase,
   registerChargen,
 } from "./chargen.mjs";
-import { registerChargenPage, METHODS, METHOD_SETTING } from "./stat-page.mjs";
+import { registerChargenPage, METHOD_KEYS, METHOD_SETTING } from "./stat-page.mjs";
+import { registerChargenExpectations } from "./chargen-values.mjs";
 import {
   materializeTemplates,
   detachTemplatePackages,
@@ -76,6 +77,7 @@ Hooks.once("init", () => {
   // Lib's creature-kind reader asks for a character's race through this.
   registerCharacterRace(builder.raceOfCharacterClass, builder.classRacesReady);
   registerHitPointExpectations();
+  registerChargenExpectations();
   registerXpBonusExpectations();
   // Picks a character owes, drawn on the sheet and answerable from it.
   registerPendingChoices();
@@ -88,7 +90,7 @@ Hooks.once("init", () => {
     scope: "world",
     config: true,
     type: String,
-    choices: Object.fromEntries(Object.keys(METHODS).map((k) => [k, `${LANG_PREFIX}.chargen.methods.${k}`])),
+    choices: Object.fromEntries(METHOD_KEYS.map((k) => [k, `${LANG_PREFIX}.chargen.methods.${k}`])),
     default: "standard",
   });
   try {

@@ -1,0 +1,97 @@
+/**
+ * The printed figures chargen runs on, read from the imported `chargen`
+ * document: the attribute-generation rule and the starting-template die.
+ *
+ * Nothing here holds a figure. A world that has imported nothing, or a read
+ * that is short of what a rule needs, answers null, and every caller treats null
+ * as "no rule": core's own rolls stand, no floor is applied and no allowance is
+ * counted. Which options exist (`METHOD_KEYS`) and how a pool is spelt for
+ * Foundry are structure; how many dice, how many attributes and which floor are
+ * the page's (RR ch. 1, Attributes; JJ ch. 16, Generating Attributes; RR ch. 1,
+ * Starting templates).
+ */
+import { getDoc, hasDoc, expectTables } from "../lib/tables.mjs";
+
+/** The registered ruledata document these readers answer from. */
+export const CHARGEN_DOC = "chargen";
+
+/** Declare what is read, so import UX can name the gap. */
+export function registerChargenExpectations() {
+  expectTables(CHARGEN_DOC, ["standard", "variants", "templateDie"]);
+}
+
+/**
+ * The attribute-generation options the page offers, in the order it lists them:
+ * the printed method and the Judges Journal's one-pool variants. The keys are
+ * this module's vocabulary and are stored in a world setting.
+ */
+export const METHOD_KEYS = Object.freeze(["standard", "gritty", "heroic", "legendary"]);
+
+/** The dice term a formula opens with ("5d6kh3" is "5d6"), or "" for none. */
+export const poolOf = (formula) => /^\d+d\d+/.exec(String(formula ?? ""))?.[0] ?? "";
+
+const table = (id) => (hasDoc(CHARGEN_DOC) ? (getDoc(CHARGEN_DOC)?.tables?.[id] ?? null) : null);
+const pool = (v) => (/^\d+d\d+$/.test(String(v ?? "")) ? String(v) : null);
+const whole = (v) => (Number.isInteger(v) && v > 0 ? v : null);
+
+/**
+ * The rule the campaign rolls attributes under, or null where the world holds
+ * none for `key`.
+ *
+ * `{only}` is one pool for every attribute. `{groups}` is the printed method's
+ * allowance, in the page's order: each group a `pool`, the number of attributes
+ * it claims (`count`, null on the last group, which is every attribute the
+ * others leave) and the `floor` a short roll is raised to (null where the page
+ * prints none). The allowance is null unless every group but the last has a
+ * pool and a count, since a partial allowance would leave attributes with no
+ * pool to roll.
+ * @returns {{only: string}|{groups: {pool: string, count: number|null, floor: number|null}[]}|null}
+ */
+export function attributeRule(key) {
+  if (key === "standard") {
+    const t = table("standard");
+    if (!t) return null;
+    const first = { pool: pool(t.pool1), count: whole(t.count1), floor: whole(t.floor1) };
+    // The second group's count is the position of its last attribute less those before it.
+    const upTo = whole(t.lastSlot2);
+    const second = { pool: pool(t.pool2), count: upTo && first.count ? whole(upTo - first.count) : null, floor: whole(t.floor2) };
+    const rest = { pool: pool(t.pool3), count: null, floor: null };
+    const groups = [first, second, rest];
+    if (groups.some((g, i) => !g.pool || (i < 2 && !g.count))) return null;
+    if (new Set(groups.map((g) => g.pool)).size !== groups.length) return null;
+    return { groups };
+  }
+  const only = pool(table("variants")?.[key]);
+  return METHOD_KEYS.includes(key) && only ? { only } : null;
+}
+
+/**
+ * The attributes each group may claim, given how many attributes the page rolls:
+ * the stated counts, and the rest of the attributes for the last group.
+ * @returns {Map<string, number>} pool → attributes
+ */
+export function allowanceOf(rule, rows) {
+  const out = new Map();
+  let left = rows;
+  for (const g of rule.groups) {
+    const n = g.count ?? Math.max(0, left);
+    out.set(g.pool, n);
+    left -= n;
+  }
+  return out;
+}
+
+/** The imported die a starting-template table is rolled with, or null where the world holds none. */
+export function templateDie() {
+  return pool(table("templateDie")?.die);
+}
+
+/**
+ * The lowest and highest a die can total (`NdS` is N to N*S), or null for a
+ * formula that is not a bare pool. Arithmetic on the term, not a printed range.
+ * @returns {{min: number, max: number}|null}
+ */
+export function dieSpan(formula) {
+  const m = /^(\d+)d(\d+)$/.exec(String(formula ?? ""));
+  return m ? { min: Number(m[1]), max: Number(m[1]) * Number(m[2]) } : null;
+}

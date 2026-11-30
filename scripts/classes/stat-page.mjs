@@ -22,6 +22,7 @@
  * select rule leads with its module class to clear it; never weaken that selector.
  */
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
+import { CHARGEN_DOC, METHOD_KEYS, allowanceOf, attributeRule, poolOf } from "./chargen-values.mjs";
 import { classItems, classDocuments, byBookOrder, refsReady } from "./registry.mjs";
 import { legalTemplates, netBonusPicks, templateShortfall, applyChargen } from "./chargen.mjs";
 import { choiceLists, choosableGenerals, refOf } from "./grants.mjs";
@@ -30,6 +31,7 @@ import { answeredByTemplate, isGranted, rungLabel, rungOptions } from "./picks.m
 import { templateGrantKeys, warmTemplateBundles } from "./template-packages.mjs";
 import { elementOf, escape as esc, makeLoc } from "../lib/util.mjs";
 import { associateLabels } from "../lib/a11y.mjs";
+import { citeOf } from "../lib/tables.mjs";
 
 const PAGE_CLASS = "acks-extras-classes-statgen";
 const COLUMN = "acks-extras-classes-col";
@@ -57,22 +59,15 @@ export const METHOD_SETTING = "chargenAttributeMethod";
 const ROLLED = 'input[data-kind="score"], input[name="scores.template"], input[name="scores.gold"]';
 
 /**
- * How a campaign rolls attributes.
- *
- * `standard` is the printed method (RR ch. 1, Attributes): a count of rolls per
- * formula, with a floor under two of them. The player chooses which attribute
- * gets which, so the rule is an allowance, not a fixed order. The other three
- * are the Judges Journal's options (JJ ch. 16, Generating Attributes): one
- * formula for every attribute, and no minimum. The formulas are core's own
- * (`data-formula` on its roll buttons); nothing here decides how dice are
- * thrown, only how many times.
+ * How a campaign rolls attributes: the options `METHOD_KEYS` names, each read
+ * from the imported `chargen` document (`attributeRule`). The printed method
+ * (RR ch. 1, Attributes) is an allowance of rolls per pool with a floor under
+ * some; the Judges Journal's options (JJ ch. 16, Generating Attributes) are one
+ * pool for every attribute. A pool is matched to core's own roll buttons by the
+ * dice term their `data-formula` opens with; nothing here decides how dice are
+ * thrown, only how many times. With no rule imported every button stays core's.
  */
-export const METHODS = {
-  standard: { allowance: { "5d6kh3": 1, "4d6kh3": 2, "3d6": 3 }, minimum: { "5d6kh3": 13, "4d6kh3": 9 } },
-  gritty: { only: "3d6" },
-  heroic: { only: "4d6kh3" },
-  legendary: { only: "5d6kh3" },
-};
+export { METHOD_KEYS };
 
 const loc = makeLoc(LANG_PREFIX);
 
@@ -110,7 +105,7 @@ export const formulaOf = (root, action) => root.querySelector(`button[data-actio
 /** The campaign's generation rule, falling back to the printed one. */
 const currentMethod = () => {
   const key = game.settings?.get?.(MODULE_ID, METHOD_SETTING);
-  return METHODS[key] ? key : "standard";
+  return METHOD_KEYS.includes(key) ? key : "standard";
 };
 
 /**
@@ -156,20 +151,24 @@ async function autoTemplate(cls, formula) {
 /**
  * Offer only the dice the campaign's rule still allows.
  *
- * Under the printed method each formula has an allowance, and a row that has
+ * Under the printed method each pool has an allowance, and a row that has
  * claimed one gives it back when it claims another. Under a Judges Journal
- * option there is one formula and no limit. A Judge override lifts all of it.
+ * option there is one pool and no limit. A Judge override lifts all of it, and
+ * so does a rule the world has not imported: every button stays core's.
  */
 function applyRule(root, state, judge) {
-  const rule = METHODS[currentMethod()];
-  for (const button of root.querySelectorAll('button[data-action="rollScore"]')) {
+  const rule = attributeRule(currentMethod());
+  const buttons = [...root.querySelectorAll('button[data-action="rollScore"]')];
+  const allowance = rule?.groups ? allowanceOf(rule, new Set(buttons.map((b) => b.dataset.score)).size) : null;
+  for (const button of buttons) {
     const { score, formula } = button.dataset;
+    const pool = poolOf(formula);
     let allowed = true;
-    if (!judge) {
-      if (rule.only) allowed = formula === rule.only;
+    if (!judge && rule) {
+      if (rule.only) allowed = pool === rule.only;
       else {
-        const spent = Object.entries(state.rolledWith).filter(([k, f]) => f === formula && k !== score).length;
-        allowed = spent < (rule.allowance?.[formula] ?? 0);
+        const spent = Object.entries(state.rolledWith).filter(([k, f]) => poolOf(f) === pool && k !== score).length;
+        allowed = spent < (allowance.get(pool) ?? 0);
       }
     }
     button.disabled = !allowed;
@@ -264,15 +263,18 @@ function refresh(root, state) {
 
   /* --- column one: the rule the attributes are rolled under --- */
 
-  const rule = METHODS[method];
-  const remaining = rule.allowance
-    ? Object.entries(rule.allowance)
-        .map(([formula, cap]) => {
-          const spent = Object.values(state.rolledWith).filter((f) => f === formula).length;
-          return `${formula.replace("kh3", "")}×${Math.max(0, cap - spent)}`;
+  const rule = attributeRule(method);
+  const remaining = rule?.groups
+    ? [...allowanceOf(rule, root.querySelectorAll('input[data-kind="score"]').length)]
+        .map(([pool, cap]) => {
+          const spent = Object.values(state.rolledWith).filter((f) => poolOf(f) === pool).length;
+          return `${pool}×${Math.max(0, cap - spent)}`;
         })
         .join("  ")
     : "";
+
+  // The page the read came from; with nothing imported the hint itself names the pages.
+  const cite = rule ? (citeOf(CHARGEN_DOC, method === "standard" ? "standard" : "variants") ?? "") : "";
 
   put(
     root,
@@ -281,11 +283,11 @@ function refresh(root, state) {
     `<div class="form-group">
        <label>${esc(loc("chargen.method"))}</label>
        <div class="form-fields">
-         <select name="acks-method"${isGM ? "" : " disabled"}>${Object.keys(METHODS)
+         <select name="acks-method"${isGM ? "" : " disabled"}>${METHOD_KEYS
            .map((k) => `<option value="${k}"${k === method ? " selected" : ""}>${esc(loc(`chargen.methods.${k}`))}</option>`)
            .join("")}</select>
        </div>
-       <p class="hint">${esc(loc(`chargen.methodHint.${method}`))}${
+       <p class="hint"${cite ? ` data-tooltip="${esc(cite)}"` : ""}>${esc(loc(`chargen.methodHint.${rule ? method : "none"}`))}${
          remaining && !judge ? ` — ${esc(loc("chargen.remaining", { parts: remaining }))}` : ""
        }</p>
      </div>`,
@@ -533,7 +535,7 @@ function wrapRolls(app, root, state) {
         if (action === "rollScore") {
           const { score, formula } = target.dataset;
           state.rolledWith[score] = formula;
-          const floor = METHODS[currentMethod()].minimum?.[formula];
+          const floor = attributeRule(currentMethod())?.groups?.find((g) => g.pool === poolOf(formula))?.floor;
           const judge = game.user.isGM && state.judge;
           if (floor && !judge && raiseToMinimum(root, state.actor, score, floor)) recomputeStats(root);
         }

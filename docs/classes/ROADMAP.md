@@ -159,10 +159,6 @@ materializer awaits the bundle but not the documents it links).
 Found by the T-0512 lang sweep; each needs a recipe or a ruling, none is
 built.
 
-- **The attribute methods.** `stat-page.mjs` `METHODS` holds the standard
-  method's counts, formulas and floors and the three variants' formulas, and
-  `chargen.remaining` prints the counts. They need an attribute-method recipe
-  (RR ch. 1, Attributes; JJ ch. 16).
 - **The generated template table's die.** `template-packages.mjs`
   `syncTemplateTable` writes the table's formula as a literal, and
   `class-data.mjs` bounds a template band by the range that die spans. Core's
