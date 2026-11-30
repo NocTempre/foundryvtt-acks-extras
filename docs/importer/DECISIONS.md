@@ -3931,3 +3931,12 @@ The owner: "Just for fun, add the other acks-ii Arbrethil classes. ... Use the s
 - *A section's own power* is awarded at its stated level, and at level 1 when its block stands under the start heading.
 - *Skill and proficiency powers of a class* stay name-only: `world.power` accepts one `def.power.*` hit. The class proficiency list and the path powers take any ability.
 - *Paths.* The schema has no powers on an option; see `docs/classes/ROADMAP.md`.
+
+## 2026-11-30 — Arbrethil's five divine-caster variants are copies of the stored crusader or priestess with the post's training, powers, list and code written over them
+
+The owner: "Just for fun, add the other acks-ii Arbrethil classes. ... Use the same rules as pdf import where not baking values but importing, albeit a little loose for reading html that is less static." And: "Credited, linked, and imported with the same IP protections". Example: a variant whose Class Powers line lists three powers keeps its base's casting power and later awards, loses the base's other level-1 powers, and gains those three, each resolved by `printKey` or kept by name.
+
+- *Rows.* A section row of the clergy post may carry `base` (the cookbook class id the variant copies) and `listFrom` (the class whose spell list stands for the variant's). Both are linted against `cookbook/classes.json`. A shared first section row reads, by position, the power the post gives every variant; the transform keeps that base award and replaces the rest of the base's level-1 awards.
+- *The repertoire page has no heading*, so no row can address it (a row finds its section by a heading's `printKey`). What it rules is carried by `listFrom` on the rows it names: variants 1 and 4 take the stored crusader's and priestess's lists, variant 3 the list of the class the page names. Variants 2 and 5 keep their printed lists, resolved by exact `printKey`; a name no library entry answers stays in the class's builder notes and is counted in the import notice, since a list holds references only.
+- *Not built.* A base the world does not hold holds the variant back and names the class id in the import notice, as a missing builder row does for the others.
+- *Weapons.* `weaponCategory` is a closed kind over the family's own weapon-category vocabulary (key, label, aliases), so two full classes whose weapon sentence the training vocabulary could not read now read; a word that vocabulary does not hold stays an open read and its group blank.

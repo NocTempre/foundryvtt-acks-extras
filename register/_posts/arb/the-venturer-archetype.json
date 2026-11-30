@@ -3,6 +3,7 @@
   "rows": [
     {
       "id": "vent-301",
+      "icon": "icons/equipment/shield/pavise-wooden-seahorse-blue-white.webp",
       "head": {"key":"1kloimi"},
       "end": {"blocks":26},
       "digest": "7ca229f3c594704f6b4d6bb46cc94bd9abf5acb455c3099b26981ecfd46f10f7",
@@ -38,6 +39,7 @@
     },
     {
       "id": "vent-302",
+      "icon": "icons/equipment/shield/pavise-wooden-wings-blue-white.webp",
       "head": {"key":"2jgd99"},
       "end": {"blocks":26},
       "digest": "9c203803203810815965be97763563a882420e2e08ea73e99c4b04242e969345",
@@ -49,7 +51,7 @@
         {"block":4,"label":"maxLevel","reads":[{"c":0,"as":"number"}]},
         {"block":5,"label":"xp","reads":[{"c":0,"as":"number"}]},
         {"block":6,"label":"blurb","reads":[{"c":0,"as":"prose","f":"note"}]},
-        {"block":7,"label":"combat","reads":[{"c":0,"as":"subject","f":"subject","n":1},{"c":0,"as":"skip"},{"c":0,"as":"skip"},{"c":0,"as":"weaponGroup","f":"weapons"},{"c":0,"as":"skip"},{"c":0,"as":"text","f":"weapons"},{"c":1,"as":"subject","f":"subject","n":1},{"c":1,"as":"skip"},{"c":1,"as":"armor","f":"armor"},{"c":1,"as":"armor","f":"armor"},{"c":2,"as":"subject","f":"subject","n":1},{"c":2,"as":"skip"},{"c":2,"as":"style","f":"fightingStyles"},{"c":2,"as":"style","f":"fightingStyles"},{"c":2,"as":"styleExcept","f":"fightingStyles"}]},
+        {"block":7,"label":"combat","reads":[{"c":0,"as":"subject","f":"subject","n":1},{"c":0,"as":"skip"},{"c":0,"as":"skip"},{"c":0,"as":"weaponGroup","f":"weapons"},{"c":0,"as":"skip"},{"c":0,"as":"weaponCategory","f":"weapons"},{"c":0,"as":"weaponCategory","f":"weapons"},{"c":0,"as":"weaponCategory","f":"weapons"},{"c":1,"as":"subject","f":"subject","n":1},{"c":1,"as":"skip"},{"c":1,"as":"armor","f":"armor"},{"c":1,"as":"armor","f":"armor"},{"c":2,"as":"subject","f":"subject","n":1},{"c":2,"as":"skip"},{"c":2,"as":"style","f":"fightingStyles"},{"c":2,"as":"style","f":"fightingStyles"},{"c":2,"as":"styleExcept","f":"fightingStyles"}]},
         {"block":8,"label":"progression","reads":[{"c":0,"as":"prose","f":"progression"},{"c":1,"as":"prose","f":"progression"},{"c":2,"as":"prose","f":"progression"}]},
         {"block":9,"label":"heading","reads":[{"c":0,"as":"section","f":"section"}]},
         {"block":10,"label":"startPowers","reads":[{"c":0,"as":"prose","f":"progression"},{"c":1,"as":"prose","f":"progression"}]},

@@ -3,6 +3,7 @@
   "rows": [
     {
       "id": "npc-401",
+      "icon": "icons/equipment/shield/round-wooden-boss-steel-red.webp",
       "head": {"key":"1m14dwt"},
       "end": {"blocks":22},
       "digest": "e7e6fd72bebe310b3e70c2974957faa77f95eaf42d4f00754002363af6f31edf",

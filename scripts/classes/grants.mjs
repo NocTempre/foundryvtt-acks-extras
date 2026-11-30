@@ -289,7 +289,8 @@ export function spellLanes(classItem, { level = null, resolve = findByRef } = {}
  * of — not under a lane when every list row for its tradition names classes
  * and none is the lane's own, inside the lane's narrowing where it has one
  * (by document, or by name for a compendium namesake of a listed spell), and
- * at or below the lane's cap where it has one and the spell states a level.
+ * at or below the lane's cap where it has one and the spell states a level. A
+ * spell on the lane's own list is not refused for the classes its rows name.
  * The tradition is read off the unfiltered lists: reading it off the rows a
  * lane keeps would leave a spell with no tradition and offer it to every lane.
  */
@@ -297,16 +298,18 @@ export function admitsSpell(lanes, doc) {
   const extras = doc.flags?.[MODULE_ID]?.[FLAG_SPELL];
   const named = spellTraditions(extras, doc.system?.class);
   const mine = named.length ? lanes.filter((l) => named.some((k) => l.keys.has(k))) : lanes;
+  // A spell on a lane's own list is not refused for the classes its rows name: the list is the class's own say.
+  const listedIn = (lane) => !!lane.narrow && (lane.narrow.uuids.has(doc.uuid) || lane.narrow.names.has(foldKey(doc.name)));
   return mine.some((lane) => {
     const rows = (extras?.lists ?? []).filter((l) => lane.keys.has(foldKey(l?.source)));
     const open = rows.filter((l) => {
       const classes = (Array.isArray(l.classes) ? l.classes : []).map(foldKey).filter(Boolean);
       return !classes.length || classes.some((c) => lane.classKeys?.has(c));
     });
-    if (rows.length && !open.length) return false;
+    if (rows.length && !open.length && !listedIn(lane)) return false;
     if (lane.narrow && !lane.narrow.uuids.has(doc.uuid) && !lane.narrow.names.has(foldKey(doc.name))) return false;
     if (lane.cap != null) {
-      const lvl = levelUnder(rows.length ? { ...extras, lists: open } : extras, doc.system?.lvl, lane.keys);
+      const lvl = levelUnder(rows.length ? { ...extras, lists: open.length ? open : rows } : extras, doc.system?.lvl, lane.keys);
       if (lvl != null && lvl > lane.cap) return false;
     }
     return true;

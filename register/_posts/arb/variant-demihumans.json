@@ -3,6 +3,7 @@
   "rows": [
     {
       "id": "demi-201",
+      "icon": "icons/equipment/shield/round-wooden-boss-gold-brown.webp",
       "head": {"key":"ynb7hl"},
       "end": {"blocks":18},
       "digest": "a6ef74b3b6af8bece079e8fb6b7d9107525ce7b4c6d986de25d1b716af2f591f",
@@ -30,6 +31,7 @@
     },
     {
       "id": "demi-202",
+      "icon": "icons/equipment/shield/round-wooden-boss-steel-brown.webp",
       "head": {"key":"1fzfs37"},
       "end": {"blocks":19},
       "digest": "5c7d60b9a3083fd0e75d479464c7260ad97035db84b61e561b52dd46973f4143",
@@ -40,7 +42,7 @@
         {"block":3,"label":"hd","reads":[{"c":0,"as":"die"}]},
         {"block":4,"label":"maxLevel","reads":[{"c":0,"as":"number"}]},
         {"block":5,"label":"xp","reads":[{"c":0,"as":"number"}]},
-        {"block":6,"label":"combat","reads":[{"c":0,"as":"subject","f":"subject","n":1},{"c":0,"as":"skip"},{"c":0,"as":"skip"},{"c":0,"as":"text","f":"weapons","n":1},{"c":0,"as":"weaponGroup","f":"weapons"},{"c":0,"as":"weapon","f":"weapons"},{"c":0,"as":"weaponGroup","f":"weapons"},{"c":0,"as":"weapon","f":"weapons"},{"c":0,"as":"weapon","f":"weapons"},{"c":0,"as":"weapon","f":"weapons"},{"c":0,"as":"weapon","f":"weapons"},{"c":0,"as":"weapon","f":"weapons"},{"c":1,"as":"subject","f":"subject","n":1},{"c":1,"as":"skip"},{"c":1,"as":"armor","f":"armor"},{"c":2,"as":"subject","f":"subject","n":1},{"c":2,"as":"skip"},{"c":2,"as":"style","f":"fightingStyles"},{"c":2,"as":"style","f":"fightingStyles"},{"c":2,"as":"styleExcept","f":"fightingStyles"}]},
+        {"block":6,"label":"combat","reads":[{"c":0,"as":"subject","f":"subject","n":1},{"c":0,"as":"skip"},{"c":0,"as":"skip"},{"c":0,"as":"weaponCategory","f":"weapons"},{"c":0,"as":"weaponGroup","f":"weapons"},{"c":0,"as":"weapon","f":"weapons"},{"c":0,"as":"weaponGroup","f":"weapons"},{"c":0,"as":"weapon","f":"weapons"},{"c":0,"as":"weapon","f":"weapons"},{"c":0,"as":"weapon","f":"weapons"},{"c":0,"as":"weapon","f":"weapons"},{"c":0,"as":"weapon","f":"weapons"},{"c":1,"as":"subject","f":"subject","n":1},{"c":1,"as":"skip"},{"c":1,"as":"armor","f":"armor"},{"c":2,"as":"subject","f":"subject","n":1},{"c":2,"as":"skip"},{"c":2,"as":"style","f":"fightingStyles"},{"c":2,"as":"style","f":"fightingStyles"},{"c":2,"as":"styleExcept","f":"fightingStyles"}]},
         {"block":7,"label":"progression","reads":[{"c":0,"as":"prose","f":"progression"},{"c":1,"as":"prose","f":"progression","n":8},{"c":1,"as":"damage","f":"damageBonus"},{"c":1,"as":"prose","f":"progression"},{"c":2,"as":"prose","f":"progression"}]},
         {"block":8,"label":"heading","reads":[{"c":0,"as":"section","f":"section"}]},
         {"block":9,"label":"startPowers","reads":[{"c":0,"as":"prose","f":"lead"},{"c":1,"as":"prose","f":"lead"},{"c":2,"as":"power","f":"classPowers","n":3},{"c":2,"as":"qualifier","f":"classPowers"},{"c":3,"as":"power","f":"classPowers"},{"c":4,"as":"power","f":"classPowers","n":1},{"c":4,"as":"qualifier","f":"classPowers"},{"c":5,"as":"power","f":"classPowers"},{"c":6,"as":"power","f":"classPowers"},{"c":7,"as":"power","f":"classPowers","n":2},{"c":7,"as":"qualifier","f":"classPowers"}]},

@@ -13,7 +13,7 @@
  * the section's text) and maps its lines by clause and kind; the row format
  * is in `scripts/importer/arb/extract.mjs`, the vocabulary in `terms.mjs`.
  * Nothing a page prints is in a row: keys, positions, kinds, hashes only. A row
- * may also carry references, and a reference row (`{id, sameAs, omit?}`)
+ * may also carry its class's picture (`icon`) and references, and a reference row (`{id, sameAs, omit?}`)
  * addresses no section: `doc` and `sibling` are cookbook class ids, linted
  * against `cookbook/classes.json` (`sibling` must be a class of it and `doc`
  * the conversion that class names), `sameAs` the id of another row of the
@@ -50,9 +50,12 @@ const ID = /^[a-z]+-[0-9]+$/;
 const KEY = /^[0-9a-z]{1,7}$/;
 const DIGEST = /^[0-9a-f]{64}$/;
 const CLASS_ID = /^def\.class\.[A-Za-z0-9]+$/;
-const SECTION_KEYS = ["id", "doc", "sibling", "head", "end", "digest", "lines"];
-const REFERENCE_KEYS = ["id", "doc", "sibling", "sameAs", "omit"];
-const KEY_ORDER = ["id", "doc", "sibling", "sameAs", "omit", "head", "end", "digest", "lines"];
+const SECTION_KEYS = ["id", "icon", "doc", "sibling", "base", "listFrom", "head", "end", "digest", "lines"];
+const REFERENCE_KEYS = ["id", "icon", "doc", "sibling", "sameAs", "omit"];
+const KEY_ORDER = ["id", "icon", "doc", "sibling", "base", "listFrom", "sameAs", "omit", "head", "end", "digest", "lines"];
+
+/** Where a class's picture comes from, as the icon ledger has it. */
+const ICON_SHELVES = ["icons/sundries/flags/", "icons/equipment/shield/"];
 
 const isInt = (v, min = 0) => Number.isInteger(v) && v >= min;
 const only = (obj, keys) => Object.keys(obj ?? {}).filter((k) => !keys.includes(k));
@@ -70,12 +73,17 @@ function shapeProblems(row, ctx) {
   const reference = isReferenceRow(row);
   for (const k of only(row, reference ? REFERENCE_KEYS : SECTION_KEYS)) bad(`has the key ${JSON.stringify(k)}`);
   if (typeof row.id !== "string" || !ID.test(row.id)) bad("id is no ordinal label");
+  if (row.icon != null && (typeof row.icon !== "string" || !ICON_SHELVES.some((p) => row.icon.startsWith(p)))) bad("icon is no heraldic shield or banner");
   if (row.sibling != null && (typeof row.sibling !== "string" || !CLASS_ID.test(row.sibling) || (ctx.classes && !Object.hasOwn(ctx.classes, row.sibling)))) bad("sibling is no class of the cookbook");
   if (row.doc != null) {
     if (typeof row.doc !== "string" || !CLASS_ID.test(row.doc)) bad("doc is no class id");
     else if (row.sibling == null) bad("doc names no sibling");
     else if (ctx.classes && ctx.classes[row.sibling]?.meta?.convertedBy !== row.doc) bad("doc is not the conversion the sibling names");
   }
+  for (const key of ["base", "listFrom"]) {
+    if (row[key] != null && (typeof row[key] !== "string" || !CLASS_ID.test(row[key]) || (ctx.classes && !Object.hasOwn(ctx.classes, row[key])))) bad(`${key} is no class of the cookbook`);
+  }
+  if (row.listFrom != null && row.base == null) bad("listFrom names no base");
   if (reference) {
     if (typeof row.sameAs !== "string" || row.sameAs === row.id || !ctx.sections.has(row.sameAs)) bad("sameAs is no section row of the file");
     if (row.omit != null && (!Array.isArray(row.omit) || !row.omit.length || new Set(row.omit).size !== row.omit.length || row.omit.some((f) => !FIELDS.includes(f)))) bad("omit is not a list of fields");

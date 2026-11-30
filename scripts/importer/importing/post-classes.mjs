@@ -110,10 +110,17 @@ function byGroup(list) {
  *
  * @returns {{training: {weapons: string[], armour: string, styles: string[]}, blank: string[]}}
  */
-function trainingOf(mine) {
+export function trainingOf(mine) {
   const training = { weapons: [], armour: "", styles: [] };
   const blank = new Set();
   for (const r of mine.filter((x) => x.field === "weapons")) {
+    if (r.as === "weaponCategory") {
+      // A category the family's weapon vocabulary names stands as its own grant token.
+      const token = VOCAB.weaponCategory[foldLabel(r.value)];
+      if (!token) blank.add("weapons");
+      else if (!training.weapons.includes(token)) training.weapons.push(token);
+      continue;
+    }
     const words = trainingWords(r.value);
     const read = r.open || !words.length
       ? null
@@ -552,6 +559,7 @@ export function communityClass({ row, rows, records, slug, world }) {
   }
   const data = {
     name: world.label(printed),
+    ...(row.icon ? { img: row.icon } : {}),
     type: CLASS_TYPE,
     system,
     ...(trainingIsBlank(training) ? {} : { effects: [world.trainingEffect(printed, training)] }),

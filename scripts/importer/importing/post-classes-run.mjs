@@ -15,12 +15,14 @@ import { REPAIR, repairWrite, countRepair } from "../refresh.mjs";
 import { slug } from "../../lib/vocab.mjs";
 import { CLASS_TYPE } from "../../classes/constants.mjs";
 import { classNamed } from "../../classes/registry.mjs";
+import { classTrainingEffect, trainingOf } from "../../classes/training-logic.mjs";
 import { builderTables, chassisAttackMap, classRacesReady, fighterLadderMap, progenitorGrids, raceDocuments, skillLadderMap } from "../../classes/builder.mjs";
-import { cookbookPostRows, lineOfClaim } from "./state.mjs";
+import { cookbookPostRows, lineOfClaim, spellEntries } from "./state.mjs";
 import { claimImport, createDoc, ensureFolderPath, importedItem } from "./target.mjs";
 import { abilitySurfaceIndex, editionName, trainingEffect } from "./classes.mjs";
 import { abilityIcon } from "./abilities.mjs";
 import { COMMUNITY_EDITION, communityClass } from "./post-classes.mjs";
+import { clergyClass } from "./post-clergy.mjs";
 
 /** What the world holds that the transform reads, loaded once for a run. */
 async function loadWorld(rows) {
@@ -33,12 +35,18 @@ async function loadWorld(rows) {
     system: doc.toObject().system,
   }));
   const siblings = new Map();
-  for (const id of new Set(rows.map((r) => r.sibling).filter(Boolean))) {
+  for (const id of new Set(rows.flatMap((r) => [r.sibling, r.base, r.listFrom]).filter(Boolean))) {
     const doc = await importedItem(id);
     if (!doc) continue;
     const tail = editionName("", doc.flags?.[MODULE_ID]?.cookbook?.edition ?? "").trimEnd();
     const printed = tail && doc.name.endsWith(tail) ? doc.name.slice(0, -tail.length).trimEnd() : doc.name;
-    siblings.set(id, { name: doc.name, printed, system: doc.toObject().system, flags: doc.toObject().flags });
+    siblings.set(id, { name: doc.name, printed, system: doc.toObject().system, flags: doc.toObject().flags, training: trainingOf(classTrainingEffect(doc)?.changes ?? []) });
+  }
+  // The library's spells by the printKey of their printed name: an entry's own name, or the hash it is located by.
+  const spells = new Map();
+  for (const [ref, entry] of spellEntries()) {
+    const key = entry.fields?.name?.op === "heading" ? entry.fields.name.hash : printKey(entry.name);
+    if (key && !spells.has(key)) spells.set(key, ref);
   }
   return {
     tables: builderTables(),
@@ -50,6 +58,10 @@ async function loadWorld(rows) {
       const powers = hit.ids.filter((x) => x.startsWith("def.power."));
       const own = powers.filter((x) => awarded.includes(x));
       return { ref: powers.length === 1 ? powers[0] : own.length === 1 ? own[0] : powers.length ? (powers.includes(hit.ref) ? hit.ref : powers[0]) : hit.ref };
+    },
+    spell: (name) => {
+      const ref = spells.get(printKey(name));
+      return ref ? { ref } : null;
     },
     proficiency: (name) => {
       const hit = index.byKey.get(slug(name)) ?? index.byPrintKey.get(printKey(name));
@@ -92,7 +104,7 @@ async function planAll() {
     }
     const world = await loadWorld(rows);
     const classRows = rows.filter((r) => records.some((x) => x.entry === (r.sameAs ?? r.id) && x.field === "name"));
-    for (const row of classRows) plans.push({ slug: post, row, ...communityClass({ row, rows, records, slug: post, world }) });
+    for (const row of classRows) plans.push({ slug: post, row, ...(row.base ? clergyClass({ row, records, slug: post, world }) : communityClass({ row, rows, records, slug: post, world })) });
   }
   return plans;
 }
@@ -158,11 +170,13 @@ export async function importCommunityClasses({ quiet = false } = {}) {
   }
   const held = plans.filter((p) => p.row && !p.data).map((p) => `${p.row.id}: ${p.report.missing.map(figureLine).join("; ")}`);
   const priced = built.filter((p) => p.report.adjusted != null).length;
+  const spellsLost = built.reduce((n, p) => n + (p.report.spells?.unresolved ?? 0), 0);
   console.info(`${MODULE_ID} | community classes`, built.map((p) => ({ id: p.report.id, ...p.report.compare, adjusted: p.report.adjusted, unresolved: p.report.unresolved, dropped: p.report.dropped.join(",") })));
   ui.notifications?.info(
     `${MODULE_ID} | community classes: ${made.length} imported, ${present} already present` +
       (priced ? `; ${priced} priced from the page's stated experience, which differs from the builder's tables` : "") +
-      (held.length ? `; ${held.length} not built, a table row is missing (${held.join(" | ")})` : "") +
+      (spellsLost ? `; ${spellsLost} spell name(s) on a printed list are in no library and stay in the class's notes` : "") +
+      (held.length ? `; ${held.length} not built, what they are built from is missing (${held.join(" | ")})` : "") +
       (unheld.length ? `; ${unheld.length} post(s) not fetched` : "") +
       ".",
   );

@@ -1,7 +1,7 @@
 /**
  * Reading a post's mapped rows out of its normalised body. A section row
  * addresses one section, `{id, head: {key, nth?}, end?: {blocks}, digest, lines}`
- * (and may carry the references `doc` and `sibling`): the heading by `printKey`,
+ * (and may carry the references `doc`, `sibling`, `base` and `listFrom`): the heading by `printKey`,
  * the end the row states, the digest the section had when the row was written,
  * and the lines of the section by block ordinal (the heading is block 0). A row
  * whose section is gone, is ambiguous or no longer digests to the row's is
@@ -202,7 +202,7 @@ function readLine(block, line) {
 function bindingProblems(label, spans) {
   const out = [];
   spans.forEach((s, i) => {
-    if (s.as === "qualifier" && !(spans[i - 1]?.c === s.c && spans[i - 1].as === "power")) out.push("a qualifier does not follow the power it qualifies");
+    if (s.as === "qualifier" && !(spans[i - 1]?.c === s.c && ["power", "spell"].includes(spans[i - 1].as))) out.push("a qualifier does not follow the power or spell it qualifies");
     // A line labelled for the figure itself (`XP to 2nd Level:`) names what it counts in its label.
     const bind = s.field && s.field !== label ? FIELD_ADJACENT[s.field] : null;
     if (!bind) return;

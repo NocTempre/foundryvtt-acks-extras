@@ -34,10 +34,11 @@ export const FIELDS = Object.freeze([
   "note", "newPowerName", "newPowerText",
   "subject", "lead", "progression", "buildNote", "tradeoffPhrase", "profLevels", "proficiencyList", "newPowerLevel",
   "pathName", "pathKey", "pathPowers", "pathStyles", "pathNote", "section",
+  "commonPower", "spellLevel", "spells", "codeNote", "codeOfBehavior",
 ]);
 
 /** The kinds of read that are the post's own words. */
-export const OPEN_KINDS = Object.freeze(["name", "power", "qualifier", "text", "prose", "tradition", "subject"]);
+export const OPEN_KINDS = Object.freeze(["name", "power", "qualifier", "text", "prose", "tradition", "subject", "spell"]);
 
 /** Whether a kind is open: its words are the post's and its record says so. */
 export const isOpenKind = (kind) => OPEN_KINDS.includes(kind);
@@ -52,7 +53,7 @@ export const FIELD_KINDS = Object.freeze({
   hd: ["die"],
   keyAttributes: ["attribute", "text"],
   requirements: ["attribute", "allAttributes", "minimum", "number", "alignment", "nothing", "text"],
-  weapons: ["weapon", "weaponGroup", "allWeapons", "text"],
+  weapons: ["weapon", "weaponGroup", "weaponCategory", "allWeapons", "text"],
   armor: ["armor"],
   damageBonus: ["damage", "damageQualifier", "choice", "text"],
   fightingStyles: ["style", "styleExcept", "text"],
@@ -94,6 +95,11 @@ export const FIELD_KINDS = Object.freeze({
   pathStyles: ["style", "styleExcept", "text"],
   pathNote: ["prose"],
   section: ["section"],
+  commonPower: ["power"],
+  spellLevel: ["level"],
+  spells: ["spell", "qualifier"],
+  codeNote: ["prose"],
+  codeOfBehavior: ["prose"],
 });
 
 /** Every kind a read may be of, and `skip`, a read that yields no record. */
@@ -175,6 +181,15 @@ export const LINES = Object.freeze({
   pathPowers: line(["classpowers"], ["pathPowers"], { marks: [","] }, ["and"]),
   pathStyles: line(["fightingstyles"], ["subject", "pathStyles"], { marks: ["."] }, ["and", "the", "with", "style", "styles", "fighting", "are", "proficient"]),
   pathNote: line([], ["pathNote"], null),
+  // The divine-caster variants: the text a section opens with, what its Class Powers line replaces, its spell list by level and its code of behavior.
+  intro: line([], ["lead"], null),
+  commonPowers: line([], ["lead", "commonPower"], null),
+  clergyStyles: line(["fightingstyles"], ["fightingStyles"], { marks: [","] }, ["style", "styles"]),
+  clergyWeapons: line(["weaponproficiencies", "weaponsproficiencies"], ["weapons"], { marks: [","] }, ["all", "and"]),
+  spellListHead: line(["spelllist"], [], null),
+  spellRow: line([], ["spellLevel", "spells"], { marks: [":", ","] }),
+  codeHead: line(["codeofbehavior"], ["codeNote"], null),
+  codeItem: line([], ["codeOfBehavior"], null),
 });
 
 /** The labels a line opens with, by line type. */
@@ -258,6 +273,13 @@ export const VOCAB = Object.freeze({
   }),
   styleExcept: Object.freeze(Object.fromEntries(
     ["butnot", "butnotwith", "butnotthe", "butnotwiththe"].flatMap((lead) => ["twohandedweapon", "dualweapon", "weaponandshield", "dualwield", "dualwielding", "shield"].map((form) => [lead + form, ""])),
+  )),
+  // A weapon category the family's own vocabulary names (its key, label and aliases), by the key it gives it.
+  weaponCategory: Object.freeze(Object.fromEntries(
+    Object.entries(SELECTION_VOCAB.weaponProficiency)
+      .filter(([key, def]) => key !== "all" && def && typeof def === "object")
+      .flatMap(([key, def]) => [def.label, ...(def.aliases ?? [])].map((form) => [foldLabel(form), key]))
+      .concat([["bludgeons", "flailhammermace"], ["allbludgeons", "flailhammermace"]]),
   )),
   spellKind: Object.freeze({ arcane: "", divine: "", eldritch: "" }),
   choice: Object.freeze({ or: "", either: "" }),
