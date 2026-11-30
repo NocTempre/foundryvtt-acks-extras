@@ -25,7 +25,6 @@ The grant shapes are described by structure only:
 
 ## 0. Findings (grounded unless marked)
 
-1. Closed by the worn gate (a).
 2. **A gate at read time re-evaluates on every wear change.** Embedded create, update and delete each call `parent?.reset()` (`client/data/client-backend.mjs`).
 3. **`dealsExtraordinaryDamage` (`equipment/silver.mjs`) has no runtime caller.** It appears only in `api.mjs` and `test-equipment.mjs`, and it never reads core's own `system.damage.base.extraordinary`.
    - Core reads that field directly in `buildAttackThrow` (`attack-throw-builder.mjs:166-170`), not through any method the lib seam wraps.
@@ -36,21 +35,14 @@ The grant shapes are described by structure only:
    - `HOOKS.PRE_ROLL_ATTACK` (`equipment/constants.mjs`) is declared and never fired.
    - Core's attack dialog has only a free-text situational field.
    - The real per-attack seam is `makeAttackThrow({acksLib: {terms, damageTerms}})` (`lib/patches/attack-throw.mjs` `attackContext`).
-5. Built: `lib/vocab.mjs` `isNaturalMark` is the predicate (b) calls `isNaturalAttack`.
-6. **`system.save.mod` means two things.**
-   - Core's `rollSave` adds it to every save, for characters only (`documents/actor.mjs` `rollSave`; Actor Tweaks labels it "Saving Throw Bonus").
-   - Formation's `rollPartySave` applies it only against magic (`formation/turn-engine.mjs`).
-   - Core's `computeAC` adds `ac.mod` for characters only and returns early for monsters.
-7. Closed: a plain item's wear (`gear.wornAt`) resyncs the loadout (`equipment/module.mjs` `onLoadoutItemChange`).
+5. `lib/vocab.mjs` `isNaturalMark` is the predicate (b) calls `isNaturalAttack`.
 8. **No shipped document carries `"transfer": true` effects.** A grep found none in core's `src/packs/_source` or in extras' `packs/_source`. The only writers are the equipment item sheet's Add-effect action (`item-sheet/sheet.mjs` `#onAddEffect`, `transfer: true`) and the class training effect on class items.
 9. **Every entry's description is already scanned for effects.** `executeEntry` scans any entry with a description into `fields.effects` (`effectScan`) unless the entry carries authored `effects.specs` (`executor.mjs`). Authored specs replace the scan and go through `materializeEffects`, which is all-or-nothing. So the ten item nodes already hold guessed effects, and the binding ignores them.
 10. **`abilityModifiers` (`lib/effect-scan.mjs`) reads `flags.acks-extras.extras.effects` on every item an actor holds, of any type, with no worn test.**
 
 ## (a) Gating a worn plain item's transferred effects
 
-Built: `scripts/lib/patches/worn-effects.mjs`, whose header states the rule and
-its exemptions. Left open:
-- a magic slot over its capacity (`slotOverfilled`) does not suppress.
+Open: a magic slot over its capacity (`slotOverfilled`) does not suppress.
 
 ## (b) Natural- and thrown-scoped attack and damage
 
@@ -108,11 +100,6 @@ Scope, stated honestly: the card says it; nothing adjudicates it. The same route
 - *Annotating the card after the post-attack hook.* That is an extra write and a race.
 - *No card mark at all, the API plus the Judge's checkbox.* This is the conservative fallback; its cost is that thrown and player-character cards never say extraordinary.
 
-## (d) AC and saves from a worn item
-
-Built: `scripts/equipment/grant-changes.mjs`, whose header states the keys and
-why `ac.mod`/`save.mod` are not used.
-
 ## (e) A player character's claws: question for the user
 
 The community book's class powers carry claws as prose; `register/cat` holds only icons. Until this is ruled, (b) and (c) reach NPC natural weapons and thrown attacks, but no player's natural attack.
@@ -157,7 +144,6 @@ The binding writes no rows for these. The item's effects tab shows what it autom
 - Equipment translates rows into effect changes in a new `scripts/equipment/grant-changes.mjs` `grantChanges(rows)`, because equipment owns the effect contract. The importer already imports equipment modules (`cookbook.mjs`). The mapping:
   - attack and damage rows → the (b) domains;
   - `damageQuality` → the (c) marks;
-  - `ac` and `save` → built (`grantChanges`);
   - `condition` → the effect flag.
 - `importAdventureItem` writes one `transfer: true` effect, named for the item, with `flags.acks-extras.cookbook: {id}`.
 - **Never store the rows in `extras.effects` on the item:** `abilityModifiers` would read them ungated (finding 10). The effect is the one store.
@@ -182,8 +168,6 @@ No core method gains a second owner.
 
 ## Order of work (each slice lands and is walked on its own)
 
-1. Built.
-2. Built.
 3. **Thrown domains.**
    - Tests: `test-equipment.mjs`.
    - Walk: a thrown weapon, rolled thrown and then melee.

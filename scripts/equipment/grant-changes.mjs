@@ -7,13 +7,11 @@
  * - `ac` becomes an `add` on `system.ac.value` in the `final` phase. Core's
  *   `computeAC` assigns a character's `ac.value` during derived data, which
  *   runs before Foundry's final phase, so a figure written there stands after
- *   it; a monster's stored AC takes the same change. (`system.ac.mod` is not
- *   used: only a character reads it.)
+ *   it; a monster's stored AC takes the same change.
  * - `save` becomes a `subtract` on `system.saves.<key>.value`, one change per
  *   save (all five when the row names none): a save is a target number, so a
  *   bonus lowers it. Every roller reads these targets, the party save
- *   included. (`system.save.mod` is not used: it reaches characters only and
- *   means two things.)
+ *   included.
  *
  * A row says a permanent bonus or it says nothing here: one that carries a
  * condition, a gate, a scope (kinds, alignment, an enemy test), a subject
