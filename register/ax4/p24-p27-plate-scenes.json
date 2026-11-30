@@ -1,0 +1,135 @@
+[
+  {
+    "id": "ax4.plate1",
+    "kind": "kind.scene",
+    "book": "ax4",
+    "name": "Plate 1",
+    "pages": [24],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the crop is the map inside its frame, below the header; the grid block is one drawn square of its lattice, centred on a square near the middle, fitted from the drawn lines; the distance is the map's scale bar. Each key stands on its circle, the first plate of its place.",
+      "crop": { "x": 129.96, "y": 120.24, "w": 387.72, "h": 550.8 },
+      "place": "ax4.part1",
+      "travel": "delve",
+      "grid": {
+        "family": "square",
+        "box": { "w": 22.56, "h": 22.57 },
+        "centre": [324.0, 404.77],
+        "distance": 60,
+        "units": "ft",
+        "pixels": 70
+      },
+      "places": [
+        { "id": "ax4.part1-1", "at": [290.9, 541.1] },
+        { "id": "ax4.part1-2", "at": [242.17, 567.3] },
+        { "id": "ax4.part1-3", "at": [383.1, 488.41] },
+        { "id": "ax4.part1-4", "at": [343.41, 503.28] },
+        { "id": "ax4.part1-5", "at": [433.66, 627.34] },
+        { "id": "ax4.part1-6", "at": [439.89, 415.5] },
+        { "id": "ax4.part1-7", "at": [224.58, 458.89] },
+        { "id": "ax4.part1-8", "at": [377.53, 531.3] },
+        { "id": "ax4.part1-9", "at": [383.07, 434.16] },
+        { "id": "ax4.part1-10", "at": [214.56, 337.02] },
+        { "id": "ax4.part1-11", "at": [198.72, 199.66] },
+        { "id": "ax4.part1-12", "at": [228.6, 207.35] },
+        { "id": "ax4.part1-13", "at": [187.14, 182.19] },
+        { "id": "ax4.part1-14", "at": [304.12, 206.7] },
+        { "id": "ax4.part1-15", "at": [479.55, 224.26] },
+        { "id": "ax4.part1-16", "at": [319.52, 240.67] }
+      ]
+    }
+  },
+  {
+    "id": "ax4.plate2",
+    "kind": "kind.scene",
+    "book": "ax4",
+    "name": "Plate 2",
+    "pages": [25],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the crop is the map inside its frame, below the header; the grid block is one drawn square of its lattice, fitted from the drawn lines; the distance is the map's scale bar. The same map as the place's first plate at another size, with the passages drawn over it, so it is the place's second map and carries the same keys on the same circles.",
+      "crop": { "x": 146.16, "y": 199.08, "w": 305.64, "h": 434.16 },
+      "place": "ax4.part1",
+      "part": 2,
+      "travel": "delve",
+      "grid": {
+        "family": "square",
+        "box": { "w": 17.815, "h": 17.81 },
+        "centre": [298.87, 422.74],
+        "distance": 60,
+        "units": "ft",
+        "pixels": 70
+      },
+      "places": [
+        { "id": "ax4.part1-1", "at": [272.51, 530.14] },
+        { "id": "ax4.part1-2", "at": [234.34, 551.04] },
+        { "id": "ax4.part1-3", "at": [346.2, 488.35] },
+        { "id": "ax4.part1-4", "at": [314.16, 500.82] },
+        { "id": "ax4.part1-5", "at": [385.07, 598.38] },
+        { "id": "ax4.part1-6", "at": [390.23, 431.11] },
+        { "id": "ax4.part1-7", "at": [220.23, 465.82] },
+        { "id": "ax4.part1-8", "at": [343.81, 519.91] },
+        { "id": "ax4.part1-9", "at": [345.18, 446.07] },
+        { "id": "ax4.part1-10", "at": [212.33, 369.24] },
+        { "id": "ax4.part1-11", "at": [200.09, 261.19] },
+        { "id": "ax4.part1-12", "at": [222.15, 265.51] },
+        { "id": "ax4.part1-13", "at": [190.71, 247.17] },
+        { "id": "ax4.part1-14", "at": [282.94, 266.75] },
+        { "id": "ax4.part1-15", "at": [420.75, 280.09] },
+        { "id": "ax4.part1-16", "at": [295.08, 293.78] }
+      ]
+    }
+  },
+  {
+    "id": "ax4.plate3",
+    "kind": "kind.scene",
+    "book": "ax4",
+    "name": "Plate 3",
+    "pages": [26],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the crop is the picture's drawn extent, header included; the grid block is one drawn square of its lattice, fitted from the drawn lines; the distance is the map's scale bar. A key the plate marks on several dots stands once, on its first dot in reading order, top to bottom and left to right.",
+      "crop": { "x": 61.92, "y": 104.4, "w": 474.84, "h": 559.44 },
+      "place": "ax4.part2",
+      "travel": "delve",
+      "grid": {
+        "family": "square",
+        "box": { "w": 16.94, "h": 16.92 },
+        "centre": [307.35, 384.06],
+        "distance": 10,
+        "units": "ft",
+        "pixels": 70
+      },
+      "places": [
+        { "id": "ax4.part2-17", "at": [317.76, 115.21] },
+        { "id": "ax4.part2-18", "at": [508.6, 570.76] },
+        { "id": "ax4.part2-19", "at": [148.85, 384.17] },
+        { "id": "ax4.part2-20", "at": [149.0, 627.75] },
+        { "id": "ax4.part2-21", "at": [292.04, 342.09] },
+        { "id": "ax4.part2-22", "at": [520.96, 156.77] }
+      ]
+    }
+  },
+  {
+    "id": "ax4.plate4",
+    "kind": "kind.scene",
+    "book": "ax4",
+    "name": "Plate 4",
+    "pages": [27],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the crop is the drawn hall with the round rooms beside it, the legend left out; the grid block is one drawn square of its lattice, fitted from the scale bar and the drawn lines, which a sketch draws unevenly; the distance is the scale bar's. The pins stand where the plate prints no circle: the hall's key in its middle, the lettered key on the round rooms.",
+      "crop": { "x": 100, "y": 222, "w": 310, "h": 440 },
+      "place": "ax4.part3",
+      "travel": "delve",
+      "grid": {
+        "family": "square",
+        "box": { "w": 21.6, "h": 21.6 },
+        "centre": [279.12, 435.12],
+        "distance": 10,
+        "units": "ft",
+        "pixels": 100
+      },
+      "places": [
+        { "id": "ax4.part3-23", "at": [313.0, 440.0] },
+        { "id": "ax4.part3-23a", "at": [183.6, 542.0] }
+      ]
+    }
+  }
+]

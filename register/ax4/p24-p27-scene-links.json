@@ -1,0 +1,47 @@
+[
+  {
+    "id": "ax4.link1",
+    "kind": "kind.sceneLink",
+    "book": "ax4",
+    "name": "Link 1",
+    "pages": [24, 26],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        { "scene": "ax4.plate1", "box": { "x0": 421, "x1": 458, "y0": 307, "y1": 346 }, "place": "ax4.part1", "note": "Inside the circle the first plate draws for the third." },
+        { "scene": "ax4.plate3", "box": { "x0": 298.88, "x1": 332.82, "y0": 375.6, "y1": 409.44 }, "place": "ax4.part2", "note": "Two squares by two near the middle of the plate's open ground." }
+      ],
+      "note": "The first plate and the third, both ways."
+    }
+  },
+  {
+    "id": "ax4.link2",
+    "kind": "kind.sceneLink",
+    "book": "ax4",
+    "name": "Link 2",
+    "pages": [24, 27],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        { "scene": "ax4.plate1", "box": { "x0": 376, "x1": 400, "y0": 189, "y1": 213 }, "place": "ax4.part1", "note": "Inside the circle the first plate draws for the fourth; the second plate's end shares it, so the two ways are one choice." },
+        { "scene": "ax4.plate4", "box": { "x0": 289.92, "x1": 333.12, "y0": 294.72, "y1": 337.92 }, "place": "ax4.part3", "note": "Two squares by two of the hall's open floor." }
+      ],
+      "note": "The first plate and the fourth, both ways."
+    }
+  },
+  {
+    "id": "ax4.link3",
+    "kind": "kind.sceneLink",
+    "book": "ax4",
+    "name": "Link 3",
+    "pages": [24, 25],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        { "scene": "ax4.plate1", "box": { "x0": 376, "x1": 400, "y0": 189, "y1": 213 }, "place": "ax4.part1", "note": "The circle the first plate draws for the fourth, where the second plate's passages end." },
+        { "scene": "ax4.plate2", "box": { "x0": 338, "x1": 358, "y0": 255, "y1": 275 }, "place": "ax4.part1", "note": "The same circle on the second plate." }
+      ],
+      "note": "The place's two maps, both ways."
+    }
+  }
+]

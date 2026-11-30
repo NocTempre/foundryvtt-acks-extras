@@ -621,8 +621,10 @@ What each book still owes, in the order it is worth doing:
   (its tables, monsters and entrance caves). Imported whole, as AX1 is — keyed
   places, plans, characters, one Adventure — it is not read; the owner left it
   to the next roadmap (2026-11-12).
-- **Dungeon maps** (AX2, AX4, AX5, AX6) as scenes with their keyed areas
-  placed, the way AX1's are planned.
+- **Dungeon maps** (AX2, AX5, AX6) as scenes with their keyed areas
+  placed, the way AX1's are planned. AX4's four plates are scenes with pins
+  and links; walls on its p. 27 hall are not built, because the page is a
+  freehand sketch the stroke tracer reads as its drawn vines and not its outline.
 - **Terrain from the render:** painting the region's terrain from the page's
   picture, which a density, orientation and component classifier could not
   do at the page's resolution; the Judge paints it for now.
