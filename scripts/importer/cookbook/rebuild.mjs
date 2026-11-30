@@ -332,7 +332,9 @@ export async function keepUnderNewId(doc) {
  * acts on each as the decision answers it (`pregenAnswer`): `restore` keeps the
  * character under a new id (`keepUnderNewId`), then removes it and imports the
  * book's again under the id it stood under; `rewrite` writes the book over it
- * in place under the decision; `leave` does nothing. A copy dragged out of the
+ * in place under the decision, and a creature held under an entry that is now
+ * a character is made again as one under its id (`recreateUnderId`, reached
+ * through `createDoc`'s write over the held document); `leave` does nothing. A copy dragged out of the
  * library, a player's character and a template's part are never listed. A
  * character whose book's entry is not read first (`readForImport`), or whose
  * kept copy is refused, is left whole, and one whose book's
@@ -358,11 +360,16 @@ export async function repairPregens(ids, actors, tally) {
       // import records is taken from the data the writes changed.
       const live = await fromUuid(doc.uuid).catch(() => null);
       const held = live?.documentName === "Actor" ? live : doc;
+      const counted = tally.rewritten ?? 0;
       const wrote = await withRewrite({ held: new Map([[id, held]]), tally, ...decisionOf(tally) }, () => importOne(bookOf(cookbookEntry(id)), id, null))
         .then(() => true)
         .catch((err) => (console.error(`${MODULE_ID} | repair ${id}`, err), false));
-      if (wrote) tally.rewritten = (tally.rewritten ?? 0) + 1;
-      else tally.pregenRefused = (tally.pregenRefused ?? 0) + 1;
+      // A held creature's rewrite is counted by the gate it passes (`gateChangedActor`); a character's is counted here.
+      if (wrote) tally.rewritten = Math.max(counted + 1, tally.rewritten ?? 0);
+      else {
+        tally.rewritten = counted;
+        tally.pregenRefused = (tally.pregenRefused ?? 0) + 1;
+      }
       continue;
     }
     // The book's character is read before anything is kept or removed: one this seat cannot read

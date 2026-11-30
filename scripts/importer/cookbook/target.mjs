@@ -253,16 +253,21 @@ export const isDeferral = (err) => err instanceof DeferredActor;
  * Write `data`, the build an importer was about to create, over the document
  * that already holds its id, and count it. A document met twice is written
  * once; one whose write is refused stays as it was. A build of another
- * document type is made again under the held id where the tally can
- * (`tally.recreate`), and the new document is returned in the held one's place.
+ * document type (a held creature whose entry is now a character) is made
+ * again under the held id where the tally can (`tally.recreate`), after the
+ * gate a changed actor passes (`gateChangedActor`), and the new document is
+ * returned in the held one's place. No field of it is written over the held
+ * one's, so no edit of the held one is listed: the Judge's answer for the
+ * actor (`decision.pregens`) is what settles it.
  */
 async function rewriteHeld(held, data) {
   const tally = rewriteScope.tally;
   const policy = { ...actorPolicy(data), retract: rewriteScope.retract ?? [] };
   if (!unrepaired(tally, held)) return held;
+  const retype = !!data?.type && !!held.type && data.type !== held.type && typeof tally.recreate === "function";
   let plan;
   // A scope with a decision writes a Judge's edit only where it takes it; one without follows the tally's force.
-  if (!("decision" in rewriteScope)) plan = await refreshImported(held, data, policyFor(policy, tally));
+  if (!("decision" in rewriteScope)) plan = retype ? await tally.recreate(held, data) : await refreshImported(held, data, policyFor(policy, tally));
   else {
     // A place's build stamps no cite; its row's own is the page a held edit names.
     const stamp = data?.flags?.[MODULE_ID]?.cookbook;
@@ -270,13 +275,17 @@ async function rewriteHeld(held, data) {
     // A place's notes are its prose: text a Judge wrote beside the stamped block is an edit.
     const guarded = data?.system?.notes !== undefined ? { ...policy, prose: [...policy.prose, "notes"] } : policy;
     if ((await gateChangedActor(held, data, guarded, tally, cite)) === "skip") throw new DeferredActor();
-    const { build, retract } = heldRoster(held, data, guarded.retract, cite);
-    const decided = decidedPolicy(held.toObject(), build, { ...guarded, retract }, { decision: rewriteScope.decision, uuid: held.uuid, cite, library: true });
-    if (decided.edits.length) (tally.edits ??= []).push(...decided.edits);
-    plan = await refreshImported(held, build, { ...decided.policy, beforeWrite: tally.snapshot });
+    if (retype) plan = await tally.recreate(held, data);
+    else {
+      const { build, retract } = heldRoster(held, data, guarded.retract, cite);
+      const decided = decidedPolicy(held.toObject(), build, { ...guarded, retract }, { decision: rewriteScope.decision, uuid: held.uuid, cite, library: true });
+      if (decided.edits.length) (tally.edits ??= []).push(...decided.edits);
+      plan = await refreshImported(held, build, { ...decided.policy, beforeWrite: tally.snapshot });
+    }
   }
-  if (plan?.refused === "type" && typeof tally.recreate === "function") plan = await tally.recreate(held, data);
   countRepair(tally, plan);
+  // The held document stands as it did, and the importer that asked for the create must not write its later figures onto it.
+  if (retype && !plan?.recreated) throw new Error(`${held.name} could not be made a ${data.type}`);
   return plan?.recreated ?? held;
 }
 

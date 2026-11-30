@@ -373,10 +373,15 @@ async function importCharacter(bookId, id, folderId, node, found) {
   // A document already under the stable id is this entry's; a second create
   // under it throws a duplicate id. A character answered by a rewrite is held:
   // the create returns it, and the writes below land on it; a biography a Judge
-  // wrote in is kept under a decision (`keepsJudgeProse`).
+  // wrote in is kept under a decision (`keepsJudgeProse`). A held creature of
+  // an entry that is now a character is held the same way, and the create
+  // makes it again as a character under its id (`recreateUnderId`). An import
+  // outside a rewrite never replaces one: removing a creature a Judge may have
+  // edited is the repair's, which asks first, so it is passed over here.
   const { pack } = await packOptsFor("Actor", lineOfData(shell));
-  if (!isRewriting(id) && (pack ? game.packs.get(pack)?.index.has(_id) : game.actors.has(_id))) {
-    console.warn(`${MODULE_ID} | ${id}: a character already stands under its id — skipped.`);
+  const standingDoc = pack ? game.packs.get(pack)?.index.get(_id) : game.actors.get(_id);
+  if (!isRewriting(id) && standingDoc) {
+    console.warn(`${MODULE_ID} | ${id}: ${standingDoc.type === "character" ? "a character already stands under its id — skipped." : `a ${standingDoc.type} stands under its id and only a repair makes it a character — skipped.`}`);
     return null;
   }
   const actor = await createDoc(Actor, shell, { keepId: true });
