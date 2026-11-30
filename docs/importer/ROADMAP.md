@@ -731,6 +731,12 @@ skips by a row on another page (`axAssistSkips` honours a skip's own
   two block plans is a scene of its block (`ax1.fort9Map1`, `ax1.fort14Map1`).
   The blocks built to the same plans (`ax1.fort10`, `ax1.fort15-17`) have a
   plan scene of their own and no drawing.
+- **AX3's sites for the three later adventures stay unpaired**
+  (`ax3.site25`, `ax3.site46`, `ax3.site52`). Each site's page says which
+  adventure details it, but that adventure's register rows are its key spaces
+  (parts, maps, one map key), and none holds the whole site: a pair would
+  rename the site's place after a section's heading and give it no text. It
+  waits for a row per adventure that is the whole place.
 - **The rest of AX1's ways between maps.** Left:
   - the fort's blocks and buildings to their plans, which mark no single
     entrance;
