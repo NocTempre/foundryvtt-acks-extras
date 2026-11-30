@@ -259,12 +259,13 @@ function inForceFigure(stored, inForce, lines = null) {
  * @param {string} key  the change key (`system.ac.mod`)
  * @param {number} stored  the stored value, which the effects replay from
  * @param {number} prepared  the value in force
+ * @param {string} [phase]  keep only the changes written in this phase (`effectLines`)
  * @returns {string[]}
  */
-function effectBreakdown(actor, key, stored, prepared) {
+function effectBreakdown(actor, key, stored, prepared, phase) {
   let lines = [];
   try {
-    lines = effectLines(actor, key, { base: stored });
+    lines = effectLines(actor, key, { base: stored, phase });
   } catch {
     return [];
   }
@@ -398,12 +399,13 @@ export function acTips(actor, sys, stored, typed, armour = summedArmour(actor)) 
     dex: signed(dex),
     stored: signed(storedMod),
   };
-  // A change on `ac.value` itself (a worn item's bonus, written after derived data) is part of core's total
-  // that its sum does not name; `effectBreakdown` takes the value before it as its stored figure.
+  // A final-phase change on `ac.value` itself (a worn item's bonus, written after derived data) is part of core's
+  // total that its sum does not name; `effectBreakdown` takes the value before it as its stored figure. A change
+  // in the first phase is not listed: core's own sum overwrites the field of a character.
   let valueLines = [];
   try {
-    const net = effectLines(actor, "system.ac.value", { base: total }).reduce((sum, line) => sum + line.value, 0);
-    valueLines = net ? effectBreakdown(actor, "system.ac.value", total - net, total) : [];
+    const net = effectLines(actor, "system.ac.value", { base: total, phase: "final" }).reduce((sum, line) => sum + line.value, 0);
+    valueLines = net ? effectBreakdown(actor, "system.ac.value", total - net, total, "final") : [];
   } catch {
     valueLines = []; // a record whose effects cannot be read has no lines
   }

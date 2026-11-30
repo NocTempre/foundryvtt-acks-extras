@@ -390,7 +390,8 @@ export function stepLabel(effect, condition, type) {
  *
  * @param {object} actor
  * @param {string} key  a field an effect changes (`CONDITION_STEP_KEYS`)
- * @param {{base?: number}} [options]  `base` is the field's value before any effect, which an override or a multiply replays from
+ * @param {{base?: number, phase?: string}} [options]  `base` is the field's value before any effect, which an override or a multiply replays from;
+ *   `phase` keeps only the changes written in that phase, for a field core assigns between the phases
  * @returns {Array<{name: string, condition?: string, value: number, kinds: string[], effect: object}>}
  *   `value` is the signed step, a bonus positive; `kinds` are the change types
  *   of the effect's counted changes on the key other than `add` and `subtract`,
@@ -398,10 +399,13 @@ export function stepLabel(effect, condition, type) {
  *   (`kindWords` gives them in Foundry's words); `effect` is the document, for
  *   a caller that lists some effect's changes itself and so drops its line
  */
-export function effectLines(actor, key, { base = 0 } = {}) {
+export function effectLines(actor, key, { base = 0, phase } = {}) {
   const ids = changeCarrying();
   const lines = new Map();
-  for (const step of activeNumericChanges(actor, key, { base, admit: countsOnce })) {
+  for (const step of activeNumericChanges(actor, key, {
+    base,
+    admit: (effect, change) => (!phase || (change.phase ?? "initial") === phase) && countsOnce(effect, change),
+  })) {
     const line = lines.get(step.effect);
     if (line) {
       line.value += step.value;
