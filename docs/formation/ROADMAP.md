@@ -193,8 +193,6 @@ What the redesign's frame still leaves.
 | A group's kind on its Train column | A wagon or stock word on the head, read from what the group's members ride or lead. | nothing ruled; the cards' tags stand for it. |
 | Frontage off the Train | The Train's width is its groups, so the Frontage field would not draw on a journey. | the owner's word; the field still draws in the Train's head. |
 
-- **Walk there, for a journey's found point.** No price exists for it in the record (`poiTravelTurns` refuses off a district map). Needs the owner's answer: leave it out, or the Judge enters the cost.
-
 ## Suspected defects, not reproduced live
 
 - Suspected: no swim or squeeze prompt for the first member at round 1, turn 0, after core `nextTurn()`; later turns post one.

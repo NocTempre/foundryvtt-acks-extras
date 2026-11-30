@@ -846,3 +846,26 @@ The owner, by the list's numbers: "1) yes, 2) weightless only, unstated is null 
 8. Waits on the owner (RR ch. 8, *Solicit Buyers or Sellers in Merchandise*).
 
 Sightings are every player's, kept until cleared; a group persists through every travel mode; the night's split is the design's.
+
+## 2026-11-30 — The numbered list's items that change nothing
+
+The owner answered a list of 27 items by number. Those named are in their
+features' entries; these were not named and stand as proposed, so any may be
+overruled. They keep what is built.
+
+- 3a: a ranged attack shows the side it comes from and picks nothing for it.
+- 9a: an unseen encounter stays hidden until the Judge reveals it.
+- 10a: no *Walk there* for a journey's found point, which has no price on record.
+- 14a: the day's choices are March, Forced march and Camp day.
+- 15a: a map snapshot is the Judge's, since a player's fog can hold a distorted map it would mark accurate.
+- 21a: the planned shelf locks are dropped.
+- 22a: browse-and-load is as built for a seat that cannot make folders.
+- 23a: AX2's inferred zone tables are kept.
+
+Items 7 (the bold-cell role) and 8 (a solicitation across a month's end) of the
+2026-11-29 entry are closed by items 20 and 17 of this list
+(`docs/classes/DECISIONS.md`, `docs/markets/DECISIONS.md`).
+
+A request for a setting-language switch is answered by a roadmap section instead
+(`docs/ROADMAP.md`, "SRD mode"); the owner: "Do not follow proposed fix, need an
+SRD mode for the roadmap".

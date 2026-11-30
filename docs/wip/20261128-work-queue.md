@@ -32,15 +32,7 @@ A row marked **board** needs a `/design` board first ("Design before build",
 `.claude/rules/ui-layout.md`); the orchestrator approves it. Features take a
 topic branch. Rows that share files are serial.
 
-| Row | What | Where |
-|---|---|---|
-| Low | Elite wage (waits on the owner) | ROADMAPs |
-
-## Ordered 2026-11-29, beside the rows above
-
-| Added row | What is built |
-|:--|:--|
-| Solicitation at a month's end, the bold-cell role | Wait on the owner |
+Empty: what was listed is ruled and built on `topic/owner-rulings`.
 
 ## Held
 
