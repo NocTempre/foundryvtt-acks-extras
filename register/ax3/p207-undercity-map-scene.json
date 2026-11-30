@@ -1,0 +1,22 @@
+[
+  {
+    "id": "ax3.undercityMap",
+    "kind": "kind.scene",
+    "book": "ax3",
+    "name": "City Map Underground",
+    "pages": [
+      207
+    ],
+    "scene": {
+      "note": "Geometry in page points, top-left origin, measured off the page's own map: the crop ends above the page footer; three quarter turns counter-clockwise (one clockwise) stand the map upright, as the city map stands; feetPerPoint is this plate's own scale bar, 100 ft over 17.45 pt. No districts, no pins.",
+      "crop": {
+        "x": 22,
+        "y": 0,
+        "w": 590,
+        "h": 769
+      },
+      "turn": 3,
+      "feetPerPoint": 5.731
+    }
+  }
+]

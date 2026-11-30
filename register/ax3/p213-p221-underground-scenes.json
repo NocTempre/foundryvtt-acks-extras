@@ -1,0 +1,413 @@
+[
+  {
+    "id": "ax3.special11uPlan",
+    "kind": "kind.scene",
+    "book": "ax3",
+    "name": "Special Location 11u Plan",
+    "pages": [
+      213
+    ],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. No pins (no room row exists); no walls, as the building plans. One more scene of its place (part).",
+      "crop": {
+        "x": 46,
+        "y": 28,
+        "w": 300,
+        "h": 380
+      },
+      "place": "ax3.special11",
+      "part": 2,
+      "travel": "delve",
+      "grid": {
+        "family": "square",
+        "box": {
+          "w": 5.33,
+          "h": 5.33
+        },
+        "centre": [
+          194.56,
+          217.28
+        ],
+        "distance": 10,
+        "units": "ft",
+        "pixels": 70
+      }
+    }
+  },
+  {
+    "id": "ax3.special13uPlan",
+    "kind": "kind.scene",
+    "book": "ax3",
+    "name": "Special Location 13u Plan",
+    "pages": [
+      213
+    ],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. No pins (no room row exists); no walls, as the building plans. The crop starts under the plan's heading and so clips the plan's far tips.",
+      "crop": {
+        "x": 350,
+        "y": 65,
+        "w": 260,
+        "h": 357
+      },
+      "place": "ax3.poi13U",
+      "travel": "delve",
+      "grid": {
+        "family": "square",
+        "box": {
+          "w": 9.72,
+          "h": 9.73
+        },
+        "centre": [
+          478.41,
+          247.17
+        ],
+        "distance": 10,
+        "units": "ft",
+        "pixels": 70
+      }
+    }
+  },
+  {
+    "id": "ax3.poi14UPlan",
+    "kind": "kind.scene",
+    "book": "ax3",
+    "name": "POI 14U Plan",
+    "pages": [
+      213
+    ],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. No pins (no room row exists); no walls, as the building plans. The crop starts under the plan's heading and so clips the plan's far tips.",
+      "crop": {
+        "x": 113,
+        "y": 433,
+        "w": 415,
+        "h": 298
+      },
+      "place": "ax3.poi14U",
+      "travel": "delve",
+      "grid": {
+        "family": "square",
+        "box": {
+          "w": 13.54,
+          "h": 13.54
+        },
+        "centre": [
+          324.3,
+          587.17
+        ],
+        "distance": 10,
+        "units": "ft",
+        "pixels": 70
+      }
+    }
+  },
+  {
+    "id": "ax3.special20uPlan",
+    "kind": "kind.scene",
+    "book": "ax3",
+    "name": "Special Location 20u Plan",
+    "pages": [
+      214
+    ],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. No pins (no room row exists); no walls, as the building plans. One more scene of its place (part). The bar's ten feet is shorter than a square; a square stands at ten.",
+      "crop": {
+        "x": 330,
+        "y": 545,
+        "w": 218,
+        "h": 221
+      },
+      "place": "ax3.poi20",
+      "part": 2,
+      "travel": "delve",
+      "grid": {
+        "family": "square",
+        "box": {
+          "w": 9.66,
+          "h": 9.66
+        },
+        "centre": [
+          437.49,
+          652.84
+        ],
+        "distance": 10,
+        "units": "ft",
+        "pixels": 70
+      }
+    }
+  },
+  {
+    "id": "ax3.special25uPlan",
+    "kind": "kind.scene",
+    "book": "ax3",
+    "name": "Special Location 25u Plan",
+    "pages": [
+      216
+    ],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. No pins (no room row exists); no walls, as the building plans. One more scene of its place (part).",
+      "crop": {
+        "x": 38,
+        "y": 70,
+        "w": 519,
+        "h": 287
+      },
+      "place": "ax3.special25",
+      "part": 2,
+      "travel": "delve",
+      "grid": {
+        "family": "square",
+        "box": {
+          "w": 31.7,
+          "h": 31.7
+        },
+        "centre": [
+          308.05,
+          221.55
+        ],
+        "distance": 10,
+        "units": "ft",
+        "pixels": 70
+      }
+    }
+  },
+  {
+    "id": "ax3.special28uPlan",
+    "kind": "kind.scene",
+    "book": "ax3",
+    "name": "Special Location 28u Plan",
+    "pages": [
+      216
+    ],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. No pins (no room row exists); no walls, as the building plans. The crop starts under the plan's heading and so clips the plan's far tips.",
+      "crop": {
+        "x": 35,
+        "y": 395,
+        "w": 545,
+        "h": 384
+      },
+      "place": "ax3.poi28U",
+      "travel": "delve",
+      "grid": {
+        "family": "square",
+        "box": {
+          "w": 14.8,
+          "h": 14.8
+        },
+        "centre": [
+          310.54,
+          585.51
+        ],
+        "distance": 10,
+        "units": "ft",
+        "pixels": 70
+      }
+    }
+  },
+  {
+    "id": "ax3.special36uPlan",
+    "kind": "kind.scene",
+    "book": "ax3",
+    "name": "Special Location 36u Plan",
+    "pages": [
+      217
+    ],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. No pins (no room row exists); no walls, as the building plans. The plan's own heading stands inside the crop: no rectangle clears it without cutting a keyed room.",
+      "crop": {
+        "x": 112,
+        "y": 373,
+        "w": 340,
+        "h": 332
+      },
+      "place": "ax3.poi36U",
+      "travel": "delve",
+      "grid": {
+        "family": "square",
+        "box": {
+          "w": 11.34,
+          "h": 11.34
+        },
+        "centre": [
+          285.4,
+          535.28
+        ],
+        "distance": 10,
+        "units": "ft",
+        "pixels": 70
+      }
+    }
+  },
+  {
+    "id": "ax3.special45uPlan",
+    "kind": "kind.scene",
+    "book": "ax3",
+    "name": "Special Location 45u Plan",
+    "pages": [
+      218
+    ],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. No pins (no room row exists); no walls, as the building plans. The crop starts under the plan's heading and so clips the plan's far tips. The lattice is faint here and fitted weakly.",
+      "crop": {
+        "x": 30,
+        "y": 74,
+        "w": 540,
+        "h": 252
+      },
+      "place": "ax3.poi45U",
+      "travel": "delve",
+      "grid": {
+        "family": "square",
+        "box": {
+          "w": 17.9,
+          "h": 18.1
+        },
+        "centre": [
+          298.79,
+          203.59
+        ],
+        "distance": 10,
+        "units": "ft",
+        "pixels": 70
+      }
+    }
+  },
+  {
+    "id": "ax3.special50uPlan",
+    "kind": "kind.scene",
+    "book": "ax3",
+    "name": "Special Location 50u Plan",
+    "pages": [
+      219
+    ],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. No pins (no room row exists); no walls, as the building plans.",
+      "crop": {
+        "x": 55,
+        "y": 495,
+        "w": 392,
+        "h": 246
+      },
+      "place": "ax3.poi50",
+      "travel": "delve",
+      "grid": {
+        "family": "square",
+        "box": {
+          "w": 15.95,
+          "h": 15.95
+        },
+        "centre": [
+          252.82,
+          610.11
+        ],
+        "distance": 10,
+        "units": "ft",
+        "pixels": 70
+      }
+    }
+  },
+  {
+    "id": "ax3.special68uPlan",
+    "kind": "kind.scene",
+    "book": "ax3",
+    "name": "Special Location 68u Plan",
+    "pages": [
+      220
+    ],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. No pins (no room row exists); no walls, as the building plans. The plan's own heading stands inside the crop: no rectangle clears it without cutting a keyed room.",
+      "crop": {
+        "x": 78,
+        "y": 36,
+        "w": 476,
+        "h": 380
+      },
+      "place": "ax3.poi68",
+      "travel": "delve",
+      "grid": {
+        "family": "square",
+        "box": {
+          "w": 13.1,
+          "h": 13.1
+        },
+        "centre": [
+          316.23,
+          220.84
+        ],
+        "distance": 10,
+        "units": "ft",
+        "pixels": 70
+      }
+    }
+  },
+  {
+    "id": "ax3.special69uPlan",
+    "kind": "kind.scene",
+    "book": "ax3",
+    "name": "Special Location 69u Plan",
+    "pages": [
+      220
+    ],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. No pins (no room row exists); no walls, as the building plans. The two axes fit apart.",
+      "crop": {
+        "x": 150,
+        "y": 415,
+        "w": 390,
+        "h": 345
+      },
+      "place": "ax3.poi69U",
+      "travel": "delve",
+      "grid": {
+        "family": "square",
+        "box": {
+          "w": 15.2,
+          "h": 15.8
+        },
+        "centre": [
+          339.6,
+          585.53
+        ],
+        "distance": 10,
+        "units": "ft",
+        "pixels": 70
+      }
+    }
+  },
+  {
+    "id": "ax3.special75uPlan",
+    "kind": "kind.scene",
+    "book": "ax3",
+    "name": "Special Location 75u Plan",
+    "pages": [
+      221
+    ],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. No pins (no room row exists); no walls, as the building plans.",
+      "crop": {
+        "x": 62,
+        "y": 126,
+        "w": 518,
+        "h": 504
+      },
+      "place": "ax3.poi75U",
+      "travel": "delve",
+      "grid": {
+        "family": "square",
+        "box": {
+          "w": 13.5,
+          "h": 13.5
+        },
+        "centre": [
+          320.35,
+          382.42
+        ],
+        "distance": 5,
+        "units": "ft",
+        "pixels": 70
+      }
+    }
+  }
+]

@@ -602,7 +602,7 @@ organisation has a row. What has none, by shape:
 
 ## The next books, in order
 
-AX3's underground city stays out of scope. What AX1 and AX3 still leave is
+What AX1 and AX3 still leave is
 listed under "What AX1 and AX3 still leave" below.
 
 - **AX1's narrower encounter rules.** The forest's zone carries
@@ -714,9 +714,13 @@ skips by a row on another page (`axAssistSkips` honours a skip's own
   correction. p12 carries 14 corrections against its budget of 12, and the
   fort's p19 plan 13 against 12.
 - **Walls on AX3's plans.** The building plans of special locations 25, 11 and
-  20 were traced and keep pins only (or none): a stroke trace reads their
-  furniture and hatching as walls, hundreds past the corrections budget.
+  20 were traced and keep pins only (or none): a
+  stroke trace reads their furniture and hatching as walls, hundreds past the corrections budget. The
+  underground plans were not traced and carry no walls.
   The city map's streets and gates stay shelved.
+- **The rooms of AX3's underground plans.** Their keyed rooms have no place rows,
+  so the twelve plan scenes carry no pins and no stair links between an
+  above-ground plan and its underground twin.
 - **The tables inside AX3's keys** that the keyed areas leave unread, each a
   candidate roll table: on p. 85 the two tables of `ax3.special11-1`, on
   p. 86 the table of `ax3.special11-4`, on p. 118 the table of

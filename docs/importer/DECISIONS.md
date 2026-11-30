@@ -3765,3 +3765,13 @@ Supersedes in part 2026-11-29 "A book item's grants are read into transferred ef
 **Supersedes in part:** 2026-11-29 "AX3's people with a class on their line are characters" (its clause that five Normal Men rows stay monsters). **New evidence.** The owner's ruling above; the earlier pick of leaving the five was the session's own and did not know they are 0th-level people with proficiencies.
 
 **Cost.** A 0th-level person's HD is read as d8 dice, a hit die the page does not print beside the line.
+
+## 2026-11-30 — AX3's underground plans are scenes
+
+**Ruled.** The owner, on AX3's underground plates (a: leave out; b: import about eight plans): "25b". Each underground plan (p.213 three, p.214 one, p.216 two, p.217 one, p.218 one, p.219 one, p.220 two, p.221 one) and the p.207 city-wide underground map is a scene row, as the above-ground building plans are; the ROADMAP's "underground city stays out of scope" sentence is gone.
+
+- *Binding.* A plan of a place that has a point of interest of its own with a U in its number is that place's own map. A plan beside an above-ground twin is a further part of the twin's place (11u, 20u, 25u). 50u and 68u stand on their combined points of interest.
+- *Lattice.* Each plan's grid block is fitted from the drawn lines at the plan's own scale; the distance is the plan's scale bar read against that square (one plan, 75u, draws five-foot squares).
+- *Crop.* A plan's heading is left out where the cut costs no keyed room. Where it does (36u, 68u) the heading stays in the crop, since a scene has no mask.
+- *p.207.* Gridless, turned three quarters, at the scale its own bar prints.
+- *Not built.* Pins and stair links: no underground room has a place row yet (ROADMAP).
