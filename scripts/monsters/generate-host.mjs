@@ -81,17 +81,21 @@ export function isGenerateRoot({ rows = [], row = null, stacks = 0, officerUuid 
 
 /**
  * Make the host for a family template: a root group, never a faction card.
+ * The row's `gen` is the template's uuid alone: `isGenerateRoot` reads exactly that shape, so
+ * every pick (variant, state, rules) travels as an argument of the Roll and none is written here.
  * @param {Actor} template the family template
+ * @param {{name?: string, folder?: string}} [options] the group's name (the template's where blank) and the folder it is made in (the top level where blank)
  * @returns {Promise<{handled: boolean, actor?: Actor}>}
  */
-export async function generateHost(template) {
+export async function generateHost(template, { name = "", folder = "" } = {}) {
   if (!carriesRecipe(template)) return { handled: false };
   const top = blankRow(foundry.utils.randomID());
   top.gen = { template: template.uuid };
   const actor = await Actor.implementation.create({
-    name: template.name,
+    name: name.trim() || template.name,
     type: GROUP_ACTOR_TYPE,
     img: template.flags?.[MODULE_ID]?.plate || template.img,
+    ...(folder ? { folder } : {}),
     system: { units: [top] },
   });
   return actor ? { handled: true, actor } : { handled: false };

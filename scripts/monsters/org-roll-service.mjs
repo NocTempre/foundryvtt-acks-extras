@@ -13,6 +13,8 @@ import { registryBands } from "../lib/template-bands.mjs";
 import { splitShares } from "./organisation-logic.mjs";
 import { importedOrganisation } from "./organisation.mjs";
 import { troopOptions } from "./org-chart-logic.mjs";
+import { reachedWords } from "./encounter-recipe.mjs";
+import { GEAR_AXIS, TRAIT_AXIS, TROOP_AXIS } from "./organisation.mjs";
 import { silentChoices, slotOptions, slotUnit, willMake } from "./organisation-preview.mjs";
 
 const loc = makeLoc("ACKS-MONSTERS");
@@ -24,6 +26,36 @@ function encounterOf(family, variant) {
   return option?.flags?.[MODULE_ID]?.extras?.encounter ?? null;
 }
 
+/** The optional rule each organisation axis stands for: a rule is offered, and applies, only where the family carries its axis. */
+const RULE_AXES = Object.freeze({ troops: TROOP_AXIS, traits: TRAIT_AXIS, gear: GEAR_AXIS });
+
+/**
+ * Which optional rules a family can apply: each of `troops`, `traits` and `gear` is true only
+ * where the family template lists the axis it works through.
+ * @param {Actor|null} family
+ * @returns {{troops: boolean, traits: boolean, gear: boolean}}
+ */
+export function rulesCarried(family) {
+  const keys = new Set((family?.system?.toObject?.().axes ?? family?.system?.axes ?? []).map((a) => a.key));
+  return Object.fromEntries(Object.entries(RULE_AXES).map(([rule, axis]) => [rule, keys.has(axis)]));
+}
+
+/**
+ * The documents a roll of the recipe makes, read from the unit words the state's line walks:
+ * a group for each unit, a faction card where the chain holds units of units (the shape of a
+ * village; whether the throw lands on one is the roll's own test, so it is "possible"), and a
+ * treasure pot where the state is a lair or may be one.
+ * @returns {{key: string}[]}
+ */
+function documentsOf({ recipe, encounter, context, state }) {
+  const sides = state === "chance" ? ["lair", "wandering"] : [state];
+  const chains = sides.map((side) => reachedWords({ recipe, encounter, context, state: side }));
+  const out = [{ key: "groups" }];
+  if (chains.some((chain) => chain.length >= 3)) out.push({ key: "faction" });
+  if (state !== "wandering") out.push({ key: "pot" });
+  return out;
+}
+
 /** The service lib's Roll panel draws through. */
 export const orgRollService = {
   /**
@@ -31,11 +63,13 @@ export const orgRollService = {
    * `slots` are the empty unit rows a Design panel lists, each its key, its depth below the chart's top
    * and the word the top row holds; `slotUnits` answers each the unit word a Roll of that row rolls.
    * @param {{family: Actor, variant: string, context?: string, state?: string, rules?: object, chosen?: object, slots?: {key: string, depth: number, topKind?: string}[]}} args
-   * @returns {{choices: object[], make: {line: object|null, rows: object[]}, shares: object[], troops: object[], special: string, slotUnits: Object<string, {word: string, sure: boolean}>}|null} `shares` are the ones the evaluator splits by in this state and under these rules, `special` the share a troop pick is read for (blank where none is); null where the variant carries no encounter line
+   * @returns {{choices: object[], make: {line: object|null, rows: object[]}, shares: object[], troops: object[], special: string, slotUnits: Object<string, {word: string, sure: boolean}>, carried: {troops: boolean, traits: boolean, gear: boolean}, documents: {key: string}[]}|null} `shares` are the ones the evaluator splits by in this state and under these rules (a rule the family has no axis for is read as off), `special` the share a troop pick is read for (blank where none is), `carried` the rules the family has an axis for, `documents` what a roll makes; null where the variant carries no encounter line
    */
-  describe({ family, variant, context = "wilderness", state = "wandering", rules = {}, chosen = {}, slots = [] } = {}) {
+  describe({ family, variant, context = "wilderness", state = "wandering", rules: asked = {}, chosen = {}, slots = [] } = {}) {
     const encounter = encounterOf(family, variant);
     if (!encounter) return null;
+    const carried = rulesCarried(family);
+    const rules = Object.fromEntries(Object.keys(RULE_AXES).map((k) => [k, !!asked[k] && carried[k]]));
     const recipe = encounter.recipe ?? [];
     const org = importedOrganisation();
     const { shares: imported } = splitShares({ org, rules });
@@ -54,6 +88,7 @@ export const orgRollService = {
       return {
         label: r.label,
         formula,
+        cite: r.cite,
         chance: r.chance == null ? "" : loc("organisation.willMake.chance", { n: r.chance }),
         // A for-every row's tip names its parts (the die, the block size, what is counted) beside the page.
         tip: loc("organisation.willMake.rowTip", { label: r.forEvery ? `${r.label} (${formula})` : r.label, cite: r.cite }),
@@ -62,6 +97,6 @@ export const orgRollService = {
     const line = made.line ? { text: `${made.line.noun} ${made.line.number}`, tip: loc("organisation.willMake.lineTip", { where: `${variant}, ${context}, ${state}` }) } : null;
     const slotUnits = Object.fromEntries(slots.map((s) => [s.key, slotUnit({ recipe, encounter, context, state, topKind: s.topKind ?? "", depth: s.depth })]));
     const system = family?.system?.toObject?.() ?? family?.system;
-    return { choices, make: { line, rows }, shares, troops: troopOptions({ system, variant, bandOf: registryBands() }), special: troopShare, slotUnits };
+    return { choices, make: { line, rows }, shares, troops: troopOptions({ system, variant, bandOf: registryBands() }), special: troopShare, slotUnits, carried, documents: documentsOf({ recipe, encounter, context, state }) };
   },
 };

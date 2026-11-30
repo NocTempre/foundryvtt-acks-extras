@@ -1170,3 +1170,119 @@
   padding: var(--acks-sp-1) 0;
   border-bottom: var(--acks-border-hair);
 }
+
+/* The Group generator window: a body that scrolls on its own, a pinned foot. Type rides the ramp. */
+.acks-extras-gen.application .window-content {
+  padding: 0;
+}
+.acks-extras-gen .acks-extras-gen-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: var(--acks-sp-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--acks-sp-4);
+  font-size: var(--acks-fs-body);
+}
+.acks-extras-gen .acks-extras-gen-foot {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--acks-sp-4);
+  padding: var(--acks-sp-3) var(--acks-sp-5);
+  border-top: var(--acks-border-soft);
+  font-size: var(--acks-fs-body);
+}
+.acks-extras-gen .acks-extras-gen-status {
+  flex: 1 1 10em;
+  min-width: 0;
+  font-size: var(--acks-fs-label);
+  color: var(--acks-ink-soft);
+}
+/* Core pins the type size of buttons and form controls; re-take it so they ride the knob. */
+.acks-extras-gen button,
+.acks-extras-gen select,
+.acks-extras-gen input[type="text"] {
+  font-size: var(--acks-fs-body);
+}
+.acks-extras-gen .acks-extras-gen-head {
+  display: flex;
+  align-items: center;
+  gap: var(--acks-sp-4);
+}
+.acks-extras-gen .acks-extras-gen-plate {
+  flex: 0 0 auto;
+  width: 8em;
+  max-height: 5em;
+  object-fit: cover;
+  border: var(--acks-border-hair);
+}
+.acks-extras-gen .acks-extras-gen-headtext {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.acks-extras-gen .acks-extras-gen-name {
+  margin: 0;
+  border: 0;
+  font-size: var(--acks-fs-body);
+}
+.acks-extras-gen .acks-extras-gen-sec {
+  display: flex;
+  flex-direction: column;
+  gap: var(--acks-sp-2);
+}
+.acks-extras-gen .acks-extras-gen-h {
+  margin: 0;
+  font-size: var(--acks-fs-body);
+}
+.acks-extras-gen .acks-extras-gen-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--acks-sp-3) var(--acks-sp-4);
+}
+.acks-extras-gen .acks-extras-gen-pick {
+  display: inline-flex;
+  flex-direction: column;
+  gap: var(--acks-sp-1);
+  min-width: 0;
+}
+.acks-extras-gen .acks-extras-gen-check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--acks-sp-2);
+}
+.acks-extras-gen .acks-extras-gen-cap,
+.acks-extras-gen .acks-extras-gen-cite {
+  font-size: var(--acks-fs-label);
+  color: var(--acks-ink-soft);
+}
+.acks-extras-gen .acks-extras-gen-hint {
+  margin: 0;
+  font-size: var(--acks-fs-label);
+  color: var(--acks-ink-soft);
+  line-height: var(--acks-lh-snug);
+}
+.acks-extras-gen .acks-extras-gen-line {
+  margin: 0;
+}
+.acks-extras-gen .acks-extras-gen-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.acks-extras-gen .acks-extras-gen-table th,
+.acks-extras-gen .acks-extras-gen-table td {
+  text-align: left;
+  padding: var(--acks-sp-1) var(--acks-sp-2);
+  border-bottom: var(--acks-border-hair);
+  font-weight: normal;
+}
+.acks-extras-gen .acks-extras-gen-table thead th {
+  font-size: var(--acks-fs-label);
+  color: var(--acks-ink-soft);
+}

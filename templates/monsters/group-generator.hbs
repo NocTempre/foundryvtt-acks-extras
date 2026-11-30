@@ -1,0 +1,140 @@
+{{!-- The Group generator's body: the family, where the group goes, where it is found, how much of it is made, the choices the
+      page leaves, and a reading of what the press will make. Nothing here is rolled; the part root is the scroller and the
+      footer is a part of its own (group-generator-footer.hbs). Every caption wraps its control, and there is no literal
+      id, so a second window shares this template. Everything computed is in group-generator.mjs. --}}
+<div class="acks-extras-gen-body">
+  <header class="acks-extras-gen-head">
+    {{#if head.plate}}<img class="acks-extras-gen-plate" src="{{head.plate}}" alt="">{{/if}}
+    <div class="acks-extras-gen-headtext">
+      <h2 class="acks-extras-gen-name">{{head.name}}</h2>
+      {{#if head.cite}}<span class="acks-extras-gen-cite">{{head.cite}}</span>{{/if}}
+    </div>
+  </header>
+
+  <section class="acks-extras-gen-sec" data-gen-drop>
+    <h3 class="acks-extras-gen-h">{{localize "ACKS-MONSTERS.generator.what"}}</h3>
+    {{#if noFamilies}}<p class="acks-extras-gen-hint">{{localize "ACKS-MONSTERS.generator.noFamilies"}}</p>{{/if}}
+    <div class="acks-extras-gen-row">
+      <label class="acks-extras-gen-pick">
+        <span class="acks-extras-gen-cap">{{localize "ACKS-MONSTERS.generator.family"}}</span>
+        <select name="source">
+          <option value="" {{#unless source}}selected{{/unless}}></option>
+          {{#each families}}<option value="{{uuid}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
+        </select>
+      </label>
+      <label class="acks-extras-gen-pick">
+        <span class="acks-extras-gen-cap">{{localize "ACKS-MONSTERS.generator.filterLabel"}}</span>
+        <input type="text" name="filter" value="{{filter}}" placeholder="{{localize 'ACKS-MONSTERS.generator.filter'}}" autocomplete="off">
+      </label>
+      <label class="acks-extras-gen-pick">
+        <span class="acks-extras-gen-cap">{{localize "ACKS-MONSTERS.generator.variant"}}</span>
+        <select name="variant" {{#unless variants.length}}disabled{{/unless}}>
+          {{#each variants}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </label>
+    </div>
+    <p class="acks-extras-gen-hint">{{localize "ACKS-MONSTERS.generator.drop"}}</p>
+  </section>
+
+  <section class="acks-extras-gen-sec">
+    <h3 class="acks-extras-gen-h">{{localize "ACKS-MONSTERS.generator.where"}}</h3>
+    <div class="acks-extras-gen-row">
+      <span class="acks-extras-gen-cap">{{localize "ACKS-MONSTERS.generator.newGroup"}}</span>
+      <label class="acks-extras-gen-pick">
+        <span class="acks-extras-gen-cap">{{localize "ACKS-MONSTERS.generator.name"}}</span>
+        <input type="text" name="name" value="{{name}}" placeholder="{{head.name}}" autocomplete="off">
+      </label>
+      <label class="acks-extras-gen-pick">
+        <span class="acks-extras-gen-cap">{{localize "ACKS-MONSTERS.generator.folder"}}</span>
+        <select name="folder">
+          <option value="" {{#unless folder}}selected{{/unless}}>{{localize "ACKS-MONSTERS.generator.topLevel"}}</option>
+          {{#each folders}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
+        </select>
+      </label>
+    </div>
+  </section>
+
+  <section class="acks-extras-gen-sec">
+    <h3 class="acks-extras-gen-h">{{localize "ACKS-MONSTERS.generator.found"}}</h3>
+    <div class="acks-extras-gen-row">
+      <label class="acks-extras-gen-pick">
+        <span class="acks-extras-gen-cap">{{localize "ACKS-MONSTERS.generator.foundIn"}}</span>
+        <select name="context">{{#each contexts}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+      </label>
+      <label class="acks-extras-gen-pick">
+        <span class="acks-extras-gen-cap">{{localize "ACKS-MONSTERS.generator.stateLabel"}}</span>
+        <select name="state">{{#each states}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+      </label>
+    </div>
+  </section>
+
+  <section class="acks-extras-gen-sec">
+    <h3 class="acks-extras-gen-h">{{localize "ACKS-MONSTERS.generator.how"}}</h3>
+    <div class="acks-extras-gen-row" role="radiogroup" aria-label="{{localize 'ACKS-MONSTERS.generator.how'}}">
+      {{#each scopes}}<label class="acks-extras-gen-check"><input type="radio" name="scope" value="{{key}}" {{#if checked}}checked{{/if}}> {{label}}</label>{{/each}}
+    </div>
+    <p class="acks-extras-gen-hint">{{localize "ACKS-MONSTERS.generator.scope.topNote"}}</p>
+  </section>
+
+  {{#if choicesShown}}
+  <section class="acks-extras-gen-sec">
+    <h3 class="acks-extras-gen-h">{{localize "ACKS-MONSTERS.generator.choices"}}</h3>
+    <div class="acks-extras-gen-row">
+      {{#if leaders}}
+      <label class="acks-extras-gen-pick">
+        <span class="acks-extras-gen-cap">{{localize "ACKS-MONSTERS.generator.leadersLabel"}}</span>
+        <select name="leaderSource">{{#each leaders}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+      </label>
+      {{/if}}
+      {{#if village}}
+      <label class="acks-extras-gen-pick">
+        <span class="acks-extras-gen-cap">{{localize "ACKS-MONSTERS.generator.villageLabel"}}</span>
+        <select name="villageSource">{{#each village}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+      </label>
+      {{/if}}
+      {{#each silent}}
+      <label class="acks-extras-gen-pick" data-tooltip-text="{{tip}}">
+        <span class="acks-extras-gen-cap">{{label}}</span>
+        <select name="choice-{{name}}">{{#each options}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+      </label>
+      {{/each}}
+    </div>
+    {{#if rules.length}}
+    <div class="acks-extras-gen-row">
+      <span class="acks-extras-gen-cap">{{localize "ACKS-MONSTERS.generator.rulesLabel"}}</span>
+      {{#each rules}}<label class="acks-extras-gen-check"><input type="checkbox" name="rules-{{key}}" {{#if checked}}checked{{/if}}> {{label}}</label>{{/each}}
+    </div>
+    {{/if}}
+  </section>
+  {{/if}}
+
+  <section class="acks-extras-gen-sec">
+    <h3 class="acks-extras-gen-h">{{localize "ACKS-MONSTERS.generator.make"}}</h3>
+    {{#if make}}
+      {{#if make.line}}<p class="acks-extras-gen-line" data-tooltip-text="{{make.line.tip}}">{{make.line.text}}</p>{{/if}}
+      {{#if make.rows.length}}
+      <table class="acks-extras-gen-table">
+        <thead>
+          <tr>
+            <th scope="col">{{localize "ACKS-MONSTERS.generator.col.part"}}</th>
+            <th scope="col">{{localize "ACKS-MONSTERS.generator.col.number"}}</th>
+            <th scope="col">{{localize "ACKS-MONSTERS.generator.col.chance"}}</th>
+            <th scope="col">{{localize "ACKS-MONSTERS.generator.col.page"}}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{#each make.rows}}
+          <tr data-tooltip-text="{{tip}}"><td>{{label}}</td><td>{{formula}}</td><td>{{chance}}</td><td>{{cite}}</td></tr>
+          {{/each}}
+        </tbody>
+      </table>
+      {{/if}}
+      <div class="acks-extras-gen-row">
+        <span class="acks-extras-gen-hint">{{localize "ACKS-MONSTERS.generator.documents"}}: {{documents}}</span>
+        {{#if recipe}}<button type="button" data-action="recipe" data-tooltip-text="{{localize 'ACKS-MONSTERS.generator.recipeTip'}}">{{localize "ACKS-MONSTERS.generator.recipe"}}</button>{{/if}}
+      </div>
+    {{else}}
+      <p class="acks-extras-gen-hint">{{unavailable}}</p>
+    {{/if}}
+  </section>
+</div>

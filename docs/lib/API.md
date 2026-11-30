@@ -535,12 +535,21 @@ no badge, no troop select and no Make; the chart still draws and edits. `hostGen
 ### Contract `org-roll` v1
 
 Provider: monsters (`scripts/monsters/org-roll-service.mjs`). Consumer: the organisation chart's Roll and Design panels.
-`describe({family, variant, context, state, rules, chosen})` answers `{choices, make, shares, troops, special}` or null where
+`describe({family, variant, context, state, rules, chosen})` answers `{choices, make, shares, troops, special, carried, documents}` or null where
 the variant carries no encounter line: `choices` are the choices where the page is silent that the variant can reach, each
 `{name, label, tip, options: [{key, label, selected}]}`; `make` is `{line, rows}`, what a Roll will make, read from the
-imported parts as expressions, chances and page references and never rolled; `shares` and `troops` are the options of a unit
+imported parts as expressions, chances and page references (`cite`) and never rolled; `carried` is which of the three optional rules
+(`troops`, `traits`, `gear`) the family has an axis for, and a rule it lacks is read as off; `documents` is `[{key}]` of what a roll makes (`groups`, `faction` where the line's chain holds units of units, `pot` where the state is or may be a lair); `shares` and `troops` are the options of a unit
 slot and `special` is the share a troop pick is read under. Pure reads: nothing is rolled or written. A chart with no provider
 draws neither section.
+
+### Contract `group-generator` v1
+
+Provider: monsters (`scripts/monsters/group-generator.mjs`). Consumers: any feature that starts a group; the Actors
+directory's header button opens the window directly. `open({source?, variant?, context?, state?})` opens the Group
+generator window and answers it, `source` the uuid of a family template it opens on. The window makes nothing until
+its Generate is pressed: a new group is a host group the Roll fills, and a refused press deletes whatever it made.
+No provider means no window.
 
 ### Contract `group-kits` v1
 

@@ -15,6 +15,7 @@ import { MODULE_ID, FLAG_EXTRAS, MONSTER_TYPE } from "./constants.mjs";
 import { rollOrganisation } from "./organisation-run.mjs";
 import { orgChartService } from "./org-chart-service.mjs";
 import { orgRollService } from "./org-roll-service.mjs";
+import { installGroupGenerator, openGroupGenerator } from "./group-generator.mjs";
 import * as services from "../lib/services.mjs";
 import { createFullMonsterSheet, MONSTER_SHEET_TEMPLATES } from "./monster-sheet.mjs";
 import MonsterExtras from "./monster-extras.mjs";
@@ -112,6 +113,9 @@ Hooks.once("init", () => {
   services.register("org-chart", orgChartService);
   // What the Roll panel shows before a roll: the choices a variant can reach and what a Roll will make (contract `org-roll`, docs/lib/API.md).
   services.register("org-roll", orgRollService);
+  // The Group generator window, opened by the Actors directory's header button and by any feature that starts a group (contract `group-generator`, docs/lib/API.md).
+  services.register("group-generator", { open: openGroupGenerator });
+  installGroupGenerator();
   // What a body of a generated stack carries when it is sent out (lib's deploy asks per `gen.carry` row).
   registerCarryResolver((group, stackKey, rowKey) => carriedGearItems(rowKey));
   // Which optional-equipment pieces the table gives the chosen role and troop, for the template sheet's ticks (lib reads it as `registryCarry`).
