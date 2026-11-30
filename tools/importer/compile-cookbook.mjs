@@ -4517,7 +4517,7 @@ async function compileScene(doc, entry, compiled) {
 
 /**
  * kind.sceneZone — one book's encounter rule laid over a scene recipe, which
- * may be another book's. The outline, the scene and table ids and the cadence
+ * may be another book's. The outline, the scene, table and place ids and the cadence
  * pass through, less the authoring note; each box over a printed figure
  * becomes a value instruction (`ZONE_FIGURES` says which field and pattern,
  * except that an `everyAt` box holding an uncounted per-unit phrase reads by
@@ -4545,7 +4545,7 @@ async function compileSceneZone(doc, entry, compiled) {
   }
   return {
     kind: entry.kind, name: entry.name, cite: citeFor(entry.book, entry.pages[0]), pages: entry.pages,
-    zone: { scene: zone.scene, ...(zone.table !== undefined ? { table: zone.table } : {}), outline: zone.outline, cadence: zone.cadence ?? "", fields },
+    zone: { scene: zone.scene, ...(zone.table !== undefined ? { table: zone.table } : {}), ...(zone.place !== undefined ? { place: zone.place } : {}), outline: zone.outline, cadence: zone.cadence ?? "", fields },
   };
 }
 

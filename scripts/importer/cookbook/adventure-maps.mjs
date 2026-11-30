@@ -16,6 +16,7 @@ import {
   offsetsInside, zoneRegionData, coversCrop, wallSources, isRegionRecipe, storeyCrops, storeyLevelId, isLinkRow,
   linkBoxOnFirstStorey, linkEndKey, linkRect, linkRegionData, compassOf, spanOf, linkQuestion,
 } from "../scene-binding.mjs";
+import { answersFor } from "../place-pair.mjs";
 import { FACTION_TYPE } from "../../factions/constants.mjs";
 import { DOMAIN_TYPE } from "../../domains/constants.mjs";
 import { LOCATION_TYPE } from "../../location/constants.mjs";
@@ -692,21 +693,36 @@ function recipeById(sceneId) {
 }
 
 /**
- * A zone Region's list named again where it names none or one that is gone,
- * as a held map's other links are (`repairHeldMap`). Any other Region, and a
- * zone whose row names no list or whose list the world does not hold yet, is
- * left alone.
+ * The place of a cookbook id the world holds, by the ids it answers for
+ * (`answersFor`), or null. A copy of an import is passed over.
+ */
+const worldPlace = (id) => game.actors.find((a) => answersFor(a.getFlag(MODULE_ID, "cookbook"), id) && !isWorldCopy(a)) ?? null;
+
+/**
+ * A zone Region's list and its place each named again where the Region names
+ * none or one that is gone, as a held map's other links are
+ * (`repairHeldMap`); the two are relinked apart, so a held list does not keep
+ * a lost place from being found. Any other Region, and a figure whose row
+ * names nothing or whose document the world does not hold yet, is left alone.
  * @returns {Promise<boolean>} whether the behaviour was written to
  */
 async function repairZoneLink(region) {
   const zoneId = zoneIdOf(region);
   if (!zoneId) return false;
   const behavior = region.behaviors?.find((b) => b.type === ZONE_BEHAVIOR_TYPE);
-  if (!behavior || reachable(behavior.system?.tableUuid)) return false;
-  const table = zoneRowById(zoneId, region.getFlag(MODULE_ID, "cookbook")?.book)?.zone?.table;
-  const list = table ? await importedTable(table) : null;
-  if (!list) return false;
-  await behavior.update({ "system.tableUuid": list.uuid });
+  if (!behavior) return false;
+  const zone = zoneRowById(zoneId, region.getFlag(MODULE_ID, "cookbook")?.book)?.zone;
+  const patch = {};
+  if (zone?.table && !reachable(behavior.system?.tableUuid)) {
+    const list = await importedTable(zone.table);
+    if (list) patch["system.tableUuid"] = list.uuid;
+  }
+  if (zone?.place && !reachable(behavior.system?.placeUuid)) {
+    const place = worldPlace(zone.place);
+    if (place) patch["system.placeUuid"] = place.uuid;
+  }
+  if (!Object.keys(patch).length) return false;
+  await behavior.update(patch);
   return true;
 }
 
@@ -765,7 +781,7 @@ function pictureCells(scene, dims) {
  * its `zone.fields` are value instructions like any entry's, run as the one
  * entry of a view of that book's cookbook. Null when the book's cookbook is
  * not one the executor reads.
- * @returns {Promise<{target: number, every: number, dungeonLevel: number, dayThrows: number, nightThrows: number, travel: number}|null>}
+ * @returns {Promise<{target: number, targetNight: number, every: number, dungeonLevel: number, dayThrows: number, nightThrows: number, travel: number}|null>}
  */
 async function zoneFigures(bookId, id, row) {
   const cb = data.books.get(bookId);
@@ -774,7 +790,7 @@ async function zoneFigures(bookId, id, row) {
   if (!node?.ok) return null;
   const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
   const f = node.fields ?? {};
-  return { target: num(f.target), every: num(f.every), dungeonLevel: num(f.dungeonLevel), dayThrows: num(f.dayThrows), nightThrows: num(f.nightThrows), travel: num(f.travel) };
+  return { target: num(f.target), targetNight: num(f.targetNight), every: num(f.every), dungeonLevel: num(f.dungeonLevel), dayThrows: num(f.dayThrows), nightThrows: num(f.nightThrows), travel: num(f.travel) };
 }
 
 /**
@@ -784,12 +800,15 @@ async function zoneFigures(bookId, id, row) {
  * whose centres it holds. Null when the figures cannot be read or a gridded
  * map's grid holds no cell of the outline.
  * @param {(cookbookId: string) => Promise<{uuid: string}|null>} tableFor the zone's list, by cookbook id
+ * @param {(cookbookId: string) => ({uuid: string}|null)} placeFor the zone's place, by cookbook id: the world's
+ *   by the ids it answers for, an Adventure's by its stand-ins
  */
-async function zoneSource({ bookId, id, row }, recipe, scene, tableFor) {
+async function zoneSource({ bookId, id, row }, recipe, scene, tableFor, placeFor) {
   const zone = row.zone;
   const figures = await zoneFigures(bookId, id, row);
   if (!figures) return null;
   const list = zone.table ? await tableFor(zone.table) : null;
+  const place = zone.place ? placeFor(zone.place) : null;
   const { placed, dims } = liveFrame(recipe, scene);
   const ring = ringToScene(zone.outline, placed);
   const cells = pictureCells(scene, dims);
@@ -801,7 +820,7 @@ async function zoneSource({ bookId, id, row }, recipe, scene, tableFor) {
   const n = Number(/(\d+)$/.exec(id)?.[1]) || 1;
   const name = game.i18n.format(`${LANG_PREFIX}.ui.sceneZone`, { n, book: BOOKS[bookId]?.short ?? bookId.toUpperCase() });
   return zoneRegionData(zone, placed, {
-    name, tableUuid: list?.uuid ?? "", ...figures, cite: row.cite ?? "", hexes, book: bookId, id,
+    name, tableUuid: list?.uuid ?? "", placeUuid: place?.uuid ?? "", ...figures, cite: row.cite ?? "", hexes, book: bookId, id,
     // A delve's lists share one plane, so even a partial zone stays off the Judge's fill, which hides pins.
     whole: whole || recipe.travel === "delve",
   });
@@ -812,8 +831,8 @@ async function zoneSource({ bookId, id, row }, recipe, scene, tableFor) {
  * behaviour (`zoneRegionData`). Waits (counted) while the map it names is not
  * in the world; is held (counted, and its list relinked) when the map already
  * carries a Region flagged with its id. The figures are read from the zone's
- * own book; the list is the imported table, or blank until a later run
- * relinks it. On a hex or square map the outline is snapped to the live
+ * own book; the list is the imported table and the place the world's actor
+ * for it, each blank until a later run relinks it. On a hex or square map the outline is snapped to the live
  * grid's cells whose centres it holds, laid as core's grid shape, and a zone
  * holding no cell is refused; on a gridless
  * map the outline is carried through the frame. Counts into `counts`.
@@ -828,7 +847,7 @@ async function ensureZone({ bookId, id, row }, counts) {
     if (await repairZoneLink(held)) counts.repaired++;
     return void counts.zonesHeld++;
   }
-  const source = await zoneSource({ bookId, id, row }, recipe, scene, importedTable);
+  const source = await zoneSource({ bookId, id, row }, recipe, scene, importedTable, worldPlace);
   if (!source) return void counts.zonesRefused++;
   const [made] = (await scene.createEmbeddedDocuments("Region", [source])) ?? [];
   if (!made) return void counts.zonesRefused++;
@@ -1627,7 +1646,7 @@ async function bookAdventureSource(bookId, prior = new Map(), refused = [], trac
         // The list is carried even where the zone is not laid, for the Region kept in its place.
         if (r.row.zone.table) await tableOf(r.row.zone.table);
         if (!ctx.sessionDocs.has(r.bookId)) return null;
-        return zoneSource(r, recipe, framed.get(id), tableOf).catch((err) => {
+        return zoneSource(r, recipe, framed.get(id), tableOf, (cbId) => standIns.get(cbId) ?? null).catch((err) => {
           console.error(`${MODULE_ID} | zone ${r.id} not laid for the Adventure`, err);
           return null;
         });

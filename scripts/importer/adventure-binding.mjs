@@ -67,8 +67,8 @@ const ACTOR_ROWS = [
   ["members", ["uuid", "ownerUuid"]],
   ["roster", ["uuid", "ownerUuid"]],
 ];
-/** A District behaviour's list fields. */
-const BEHAVIOR_TABLES = ["tableUuid", "wantedTableUuid", "specialTableUuid"];
+/** The uuid fields of a District or an Encounter Zone behaviour: its lists, and the place a zone names. */
+const BEHAVIOR_TABLES = ["tableUuid", "wantedTableUuid", "specialTableUuid", "placeUuid"];
 
 /**
  * The links inside a text: `@UUID[<uuid>]` as written, and the `data-uuid`

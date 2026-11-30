@@ -1,0 +1,49 @@
+[
+  {
+    "id": "ax1.zone7",
+    "kind": "kind.sceneZone",
+    "book": "ax1",
+    "name": "Zone 7",
+    "pages": [12],
+    "zone": {
+      "scene": "ax1.fort11Map",
+      "place": "ax1.fort11b",
+      "cadence": "entry",
+      "targetAt": { "page": 12, "x0": 308, "x1": 590, "y0": 296, "y1": 306 },
+      "targetNightAt": { "page": 12, "x0": 308, "x1": 590, "y0": 308, "y1": 318 },
+      "outline": [82.4, 398.7, 103, 398.7, 103, 439.8, 103, 460.4, 103, 542.6, 144.2, 542.6, 144.2, 563.2, 103, 563.2, 103, 645.4, 185.4, 645.4, 185.4, 604.3, 206, 604.3, 206, 645.4, 288.5, 645.4, 288.5, 563.2, 247.3, 563.2, 247.3, 542.6, 288.5, 542.6, 288.5, 460.4, 206, 460.4, 206, 501.5, 185.4, 501.5, 185.4, 460.4, 103, 460.4, 103, 439.8, 288.5, 439.8, 288.5, 398.7, 309.1, 398.7, 309.1, 542.6, 350.3, 542.6, 350.3, 563.2, 309.1, 563.2, 309.1, 707.1, 288.5, 707.1, 288.5, 666, 103, 666, 103, 707.1, 82.4, 707.1, 82.4, 563.2, 41.2, 563.2, 41.2, 542.6, 82.4, 542.6],
+      "note": "The area's own cells on its plan, one ring with a zero-width keyhole to each area inside it, so the cells those areas hold are left out. Day and night targets are the two lines beside its key; the place is the area itself."
+    }
+  },
+  {
+    "id": "ax1.zone8",
+    "kind": "kind.sceneZone",
+    "book": "ax1",
+    "name": "Zone 8",
+    "pages": [17],
+    "zone": {
+      "scene": "ax1.fort19Map",
+      "place": "ax1.fort19c",
+      "cadence": "entry",
+      "targetAt": { "page": 17, "x0": 318, "x1": 590, "y0": 103, "y1": 113 },
+      "targetNightAt": { "page": 17, "x0": 318, "x1": 590, "y0": 127, "y1": 137 },
+      "outline": [315.7, 166.1, 334.2, 184.6, 334.2, 276.9, 444.9, 276.9, 444.9, 184.6, 334.2, 184.6, 315.7, 166.1, 481.8, 166.1, 481.8, 295.4, 315.7, 295.4],
+      "note": "The area's ring on its plan, with a zero-width keyhole round the court inside it; the unkeyed halls beside it are not in. Day and night targets are the two lines beside its key; the place is the area itself."
+    }
+  },
+  {
+    "id": "ax1.zone9",
+    "kind": "kind.sceneZone",
+    "book": "ax1",
+    "name": "Zone 9",
+    "pages": [13],
+    "zone": {
+      "scene": "ax1.fort11Map",
+      "place": "ax1.fort11u-x",
+      "everyAt": { "page": 13, "x0": 318, "x1": 590, "y0": 490, "y1": 500 },
+      "targetAt": { "page": 13, "x0": 318, "x1": 590, "y0": 502, "y1": 512 },
+      "outline": [267.9, 460.4, 123.6, 460.4, 123.6, 501.5, 123.6, 604.3, 123.6, 645.4, 82.4, 645.4, 82.4, 604.3, 123.6, 604.3, 123.6, 501.5, 82.4, 501.5, 82.4, 460.4, 123.6, 460.4, 267.9, 460.4, 309.1, 460.4, 309.1, 501.5, 309.1, 604.3, 309.1, 645.4, 267.9, 645.4, 267.9, 604.3, 309.1, 604.3, 309.1, 501.5, 267.9, 501.5],
+      "note": "The cells by the areas' doors, the corridor cell beside each included, as a ring with keyholes. Its interval and target are the two lines beside its key, thrown on the interval and not on entering; the place is the group of areas."
+    }
+  }
+]

@@ -829,13 +829,15 @@ export function placeTokenAt(at, frame, { size = PLACE_TOKEN_SIZE, gridPixels = 
  * The boxes a zone row may lay over its printed figures, and the field and
  * pattern each compiles to. The target has two: `targetAt` over a throw
  * printed "<n>+", `chanceAt` over one printed in words; a row gives one.
- * `everyAt` reads by `countWord`, or by `perUnit` where its box holds a unit
+ * `targetNightAt` reads the target a page prints for the hours after dark,
+ * beside a day figure. `everyAt` reads by `countWord`, or by `perUnit` where its box holds a unit
  * with no count before it (the compiler chooses). `travelAt` reads the
  * multiplier the page states for the day's miles inside the zone.
  */
 export const ZONE_FIGURES = Object.freeze([
   Object.freeze({ at: "targetAt", field: "target", pattern: "throw" }),
   Object.freeze({ at: "chanceAt", field: "target", pattern: "rollTarget" }),
+  Object.freeze({ at: "targetNightAt", field: "targetNight", pattern: "throw" }),
   Object.freeze({ at: "everyAt", field: "every", pattern: "countWord" }),
   Object.freeze({ at: "levelAt", field: "dungeonLevel", pattern: "int" }),
   Object.freeze({ at: "dayAt", field: "dayThrows", pattern: "countWord" }),
@@ -846,8 +848,8 @@ export const ZONE_FIGURES = Object.freeze([
 /**
  * Everything wrong with a zone row's `zone` block, as sentences; empty when it
  * holds together. `entries` is `recipeContext` of the ZONE'S OWN book: its
- * table must be one of that book's lists, while the scene it lies over may be
- * any book's and is resolved where every cookbook is in view.
+ * table must be one of that book's lists and its place one of that book's
+ * places, while the scene it lies over may be any book's and is resolved where every cookbook is in view.
  * @param {object} zone the row's `zone` block
  * @param {Record<string, {kind?: string}>} [entries]
  */
@@ -855,10 +857,12 @@ export function zoneProblems(zone, entries = {}) {
   const out = [];
   if (typeof zone?.scene !== "string" || !zone.scene) out.push("scene must name a scene recipe by id");
   if (zone?.table !== undefined && entries[zone.table]?.kind !== "kind.rolltable") out.push(`table "${zone?.table}" is not a roll table of this book`);
+  if (zone?.place !== undefined && entries[zone.place]?.kind !== "kind.location") out.push(`place "${zone?.place}" is not a place of this book`);
   const ring = zone?.outline;
   if (!Array.isArray(ring) || ring.length < 6 || ring.length % 2 || !ring.every(isNum)) out.push("outline needs at least three numeric points");
   if (zone?.cadence !== undefined && !ZONE_CADENCES.includes(zone.cadence)) out.push(`cadence must be one of ${ZONE_CADENCES.map((c) => JSON.stringify(c)).join(", ")}`);
   if (zone?.targetAt !== undefined && zone?.chanceAt !== undefined) out.push("targetAt and chanceAt both read the target; give one");
+  if (zone?.targetNightAt !== undefined && zone?.targetAt === undefined && zone?.chanceAt === undefined) out.push("targetNightAt needs the day figure beside it (targetAt or chanceAt)");
   for (const { at } of ZONE_FIGURES) {
     const b = zone?.[at];
     if (b === undefined) continue;
@@ -900,6 +904,8 @@ const gridOffsets = (hexes) => (hexes ?? [])
  * @param {string} p.name the zone's name in this world
  * @param {string} [p.tableUuid] the imported list, when the world holds it
  * @param {number} [p.target] the encounter target read off the page
+ * @param {number} [p.targetNight] the target after dark read off the page; 0 keeps the day's
+ * @param {string} [p.placeUuid] the place a hit names, when the world or the Adventure holds it
  * @param {number} [p.every] the delve's throw interval in turns, read off the page; 0 inherits
  * @param {number} [p.dungeonLevel] the floor's dungeon level, read off the page; 0 does not scale
  * @param {string} [p.cadence] defaults to the row's own
@@ -913,7 +919,7 @@ const gridOffsets = (hexes) => (hexes ?? [])
  * @param {string} p.id the zone's cookbook id
  */
 export function zoneRegionData(zone, frame, {
-  name, tableUuid = "", target = 0, every = 0, dungeonLevel = 0, cadence = zone?.cadence ?? "", dayThrows = 0, nightThrows = 0, travel = 0, cite = "", hexes = [], whole = false, book, id,
+  name, tableUuid = "", placeUuid = "", target = 0, targetNight = 0, every = 0, dungeonLevel = 0, cadence = zone?.cadence ?? "", dayThrows = 0, nightThrows = 0, travel = 0, cite = "", hexes = [], whole = false, book, id,
 }) {
   const offsets = gridOffsets(hexes);
   const shapes = offsets.length
@@ -929,7 +935,9 @@ export function zoneRegionData(zone, frame, {
       name,
       system: {
         tableUuid: tableUuid || null,
+        placeUuid: placeUuid || null,
         encounterTarget: Number(target) || 0,
+        encounterTargetNight: Number(targetNight) || 0,
         encounterEvery: Number(every) || 0,
         dungeonLevel: Number(dungeonLevel) || 0,
         journeyCadence: ZONE_CADENCES.includes(cadence) ? cadence : "",

@@ -605,11 +605,10 @@ organisation has a row. What has none, by shape:
 AX3's underground city stays out of scope. What AX1 and AX3 still leave is
 listed under "What AX1 and AX3 still leave" below.
 
-- **AX1's narrower encounter rules.** The fort's rooms that throw on
-  entering, by day and by night (pp. 12, 13, 17), are a settlement's shape and
-  wait for the fort's plans. The forest's zone carries
-  its list and its chance but not its hourly interval, and one hex's crossing
-  throw (p. 35) is a throw on entering, a trigger no zone has.
+- **AX1's narrower encounter rules.** The forest's zone carries
+  its list and its chance but not its hourly interval. One hex's crossing
+  throw (p. 35) applies only once a discovery is made, which a zone cannot
+  state, so it is left unbuilt.
 
 What each book still owes, in the order it is worth doing:
 

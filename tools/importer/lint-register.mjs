@@ -59,7 +59,7 @@ const ANCHOR_SORTS = ["display", "runin", "label", "subheading"];
 const PATTERNS = new Set(["raw", "statValue", "int", "dice", "countWord", "throw", "rollTarget", "refList", "parenSplit", "spoilList", "statline", "writeup", "countParen", "perUnit", "factor"]);
 // The keys a scene recipe's `grid` block and a zone row's `zone` block may carry.
 const GRID_KEYS = new Set(["family", "even", "box", "centre", "distance", "units", "pixels", "note"]);
-const ZONE_KEYS = new Set(["scene", "table", "outline", "cadence", ...ZONE_FIGURES.map((f) => f.at), "note"]);
+const ZONE_KEYS = new Set(["scene", "table", "place", "outline", "cadence", ...ZONE_FIGURES.map((f) => f.at), "note"]);
 // The strings a `walls` block may hold: the tracer's own vocabulary, its shape
 // held by `wallsProblems`, never a printed word.
 const WALL_WORDS = new Set(["scene.walls.mode", "scene.walls.corrections.is", "scene.walls.corrections.edge", "scene.walls.corrections.drop"]);
@@ -675,12 +675,15 @@ for (const dirent of fs.existsSync(REGISTER) ? fs.readdirSync(REGISTER, { withFi
         if (!z || typeof z !== "object") err(`${id}: zone needs a "zone" block`);
         else {
           for (const k of Object.keys(z)) if (!ZONE_KEYS.has(k)) err(`${id}: zone has an unknown key "${k}"`);
-          for (const problem of zoneProblems({ ...z, table: undefined })) err(`${id}: zone.${problem}`);
+          for (const problem of zoneProblems({ ...z, table: undefined, place: undefined })) err(`${id}: zone.${problem}`);
           if (z.scene !== undefined && !COMPOSITE_ID.test(String(z.scene))) err(`${id}: zone.scene must be a scene row's id`);
           if (z.table !== undefined && !(typeof z.table === "string" && COMPOSITE_ID.test(z.table) && z.table.startsWith(`${bookId}.`))) {
             err(`${id}: zone.table must be a roll table id of this book (${bookId}.*)`);
           }
-          zoneRows.push({ id, scene: z.scene, table: z.table });
+          if (z.place !== undefined && !(typeof z.place === "string" && COMPOSITE_ID.test(z.place) && z.place.startsWith(`${bookId}.`))) {
+            err(`${id}: zone.place must be a place id of this book (${bookId}.*)`);
+          }
+          zoneRows.push({ id, scene: z.scene, table: z.table, place: z.place });
         }
       } else if (e.kind === "kind.sceneLink") {
         // Geometry between scenes, located by them: no text anchor, and a
@@ -881,11 +884,13 @@ for (const { id, orgs } of strengthRows) {
 }
 
 /* --- zones: the scene is a recipe row (any book's), the table a list row --- */
-for (const { id, scene, table } of zoneRows) {
+for (const { id, scene, table, place } of zoneRows) {
   const target = rowShapes.get(scene);
   if (typeof scene === "string" && target?.kind !== "kind.scene") err(`${id}: zone.scene names "${scene}", which is no scene row`);
   if (table !== undefined && rowShapes.has(table) && rowShapes.get(table).kind !== "kind.rolltable") err(`${id}: zone.table names "${table}", which is not a roll table`);
   else if (table !== undefined && !rowShapes.has(table)) err(`${id}: zone.table names "${table}", which no row defines`);
+  if (place !== undefined && rowShapes.has(place) && rowShapes.get(place).kind !== "kind.location") err(`${id}: zone.place names "${place}", which is not a place`);
+  else if (place !== undefined && !rowShapes.has(place)) err(`${id}: zone.place names "${place}", which no row defines`);
 }
 
 /* --- an ability's spellcastingMod rows: shape, words, and tokens that name a row or capability the register defines --- */

@@ -3722,3 +3722,17 @@ Supersedes in part "A dungeon level is one zone over its plan, its figures read 
 *Rejected:* a separate scene per list (the plate is one raster, and a zone is a Region over it); leaving partial zones GAMEMASTER-visible on delves (the fill hides the pins this ruling's plate exists to show).
 
 **Cost.** A Judge cannot see a delve's partial zone without opening the Regions layer. The ring of a row is a hand trace, not a trace of a drawn outline, so its edge lies a cell or so off the drawn wall at places. The note on p.20 (`ax2.prose24`) prints the paragraph the rows' boxes read; a zone's figures are not item claims, so `verify-cookbook` reports no DUP and the note keeps its text.
+
+## 2026-11-30 — AX1's fort areas that throw on entering are zone rows over the fort plans, and a zone may name a place
+
+The owner, 2026-11-29: "Build the entire ready to build queue. Build the deferred held by measurement and adventure effort". This is the importer half of the entering-a-room row (the engine is formation 2026-11-30). Example: the party token crosses into area `ax1.fort11b` after dark. The Judges get one whispered throw on that page's night target, and a hit names that place.
+
+**Ruled.**
+- **Three rows, all `kind.sceneZone`** (`register/ax1/p12-p17-fort-zones.json`). `ax1.zone7` and `ax1.zone8` are `cadence: "entry"` over the `ax1.fort11Map` and `ax1.fort19Map` plans, reading a day and a night target (`targetAt`, `targetNightAt`, both by `throw`) off PDF pp. 12 and 17. `ax1.zone9` is a plain interval zone over `ax1.fort11Map` (an interval by `perUnit`, a target by `throw`, PDF p. 13); it adds no trigger. The pages are PDF numbers, so printed 11, 12 and 16.
+- **A zone row names its place by `place`**, a `kind.location` row of its own book, and the Region's behaviour carries it as `placeUuid`: the world's actor by the ids it answers for (`worldPlace`), an Adventure's by the stand-in of the carried actor (`standInsByClaim`). `BEHAVIOR_TABLES` lists `placeUuid` so an Adventure never carries a uuid of a world that does not hold it. A Region's list and its place are relinked apart (`repairZoneLink`).
+- **`targetNightAt` states the figure after dark and needs `targetAt` or `chanceAt` beside it** (`zoneProblems`): a night figure with no day figure has nothing to stand against.
+- **Each outline is a ring with a zero-width keyhole to each area inside it**, since `outline` is one ring and these areas enclose others; on a square-grid plan the ring is only the filter that picks the cells whose centres it holds.
+
+**Rejected.** A row for the occupancy chance the fort's other rooms print: it has no trigger and no re-throw, so it is not an entry throw, and each place's own text carries it. A zone for the hex throw of AX1's wilderness chapter: it applies only once a discovery is made, which a zone cannot state, so an always-on zone would be wrong.
+
+**Cost.** Each AX1 Adventure rebuilds once. A fort map already held in a world gains the three Regions at the next maps import; a zone a Judge already laid keeps its shape.
