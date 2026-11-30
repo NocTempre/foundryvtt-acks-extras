@@ -87,6 +87,7 @@ acksExtras.lib = {
   // 102: movementScales.ownSpeeds, a creature's own speeds read without the character load calculation (below, `ownSpeeds`)
   // 103: groups.addLabelledStack takes and stores `fixedHp`; the org plan's `addLabelledStack` op carries it
   // 104: conditions.{castFailOf, matchCondition} (the failure throw a condition puts on a cast; the printed-word fold, moved from the organisation); auraReach.logic.slotFigure, a flag slot that is a reference or a stated value
+  // 105: hp.open and hp.adjust take the rows the seat owns and no longer refuse a seat that is no GM; the party-roster contract's v7 `changeStashedHp` (below, "`hp`" and "Contract `party-roster` v7")
 }
 ```
 

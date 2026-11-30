@@ -192,7 +192,7 @@ const FOLLOWER_SHEET_KEY = `${MODULE_ID}.FollowerCardSheet`;
 /** The library's own implementation of its API surface. */
 const localImpl = Object.freeze({
   // Rises whenever the surface below changes shape; a consumer gates on it.
-  apiVersion: 104,
+  apiVersion: 105,
   vocab,
   fields,
   /**
@@ -251,7 +251,7 @@ const localImpl = Object.freeze({
    * on tokens, actors or party ids (the selection when given none), `adjust`
    * makes one change without it, `plan` computes a change as core's
    * `applyDamage` would, and `eligibility` says why an actor is left out.
-   * `open` and `adjust` are GM only.
+   * `open` and `adjust` take the rows the calling seat owns, a Judge's every row.
    */
   hp: {
     open: openHpTool,

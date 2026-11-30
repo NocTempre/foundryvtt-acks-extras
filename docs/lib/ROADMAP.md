@@ -111,13 +111,6 @@ An unlinked token is found as a rider, a passenger or a draft animal. Not built:
   weapon's amount round half to the even whole. Its multiplier is the Judge's
   way to apply a defense by hand. A type pick would send the row through
   `defenseStage` and one rounding.
-- **A seat that owns its targets.** The hit-point window (Tokens scene control, a monster sheet's heart cell,
-  the party sheet's Hit points press, the Adjust Hit Points macro, `api.lib.hp`) refuses every seat that is not
-  a Judge's, the owner of every target included. Proposed: draw it on every seat and keep the rows the seat
-  owns, with a member riding inside a party token written through a relay on the Judge's client. Its refusal
-  for such a member today reports the member as having left the party, which is untrue off a Judge's seat.
-  1 surface, 4 role reads, and the party sheet's press (2 lines in formation). Built, it qualifies formation's
-  2026-11-25 entry "A party-sheet press follows ownership of what it writes", its hit-point clause.
 
 ## What damage against defenses does not do yet
 

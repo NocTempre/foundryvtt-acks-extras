@@ -1,7 +1,7 @@
 /**
  * Hit-point arithmetic and reads, Foundry-free. `planHpChange` computes what
  * core's `AcksActor#applyDamage` would write, so a preview states the write
- * exactly; `hpEligibility` says whose hit points a Judge may adjust; and the
+ * exactly; `hpEligibility` says whose hit points the tool may adjust; and the
  * token reads find an unlinked token's own hit points and statuses, on a live
  * token or in token data kept off the canvas.
  */

@@ -1187,7 +1187,7 @@ The owner, asked of `DECISIONS-through-v11.14.5.md` "replace with page reference
 - A member riding in the party token has no document to write. A seat other than a Judge's sends `{party, actorId, mode, amount, multiplier, floorAtZero}` through the roster's `changeStashedHp`; the Judge's client re-checks the attested sender's OWNER of the member's actor, takes only those four checked fields and computes the new value itself (a function cannot cross a socket).
 - The refusal words are true: `noJudge` when none is connected, `notOwner`, and `moved` (the old "Left the party…") only when the Judge's client finds the member no longer stashed and unlinked in that party.
 
-**Rejected.** Sending the new value from the seat, which would let a crafted request write any number. Filtering every `resolveTargets` caller by ownership: only the window and the macro ask for it, since the other callers run on the Judge's client or read rows they name themselves.
+**Rejected.** Sending the new value from the seat, which would let a crafted request write any number. Filtering every `resolveTargets` caller by ownership: only the window and the macro ask for the filter (`resolveForSeat`), and the other callers are unchanged.
 
 **Strongest counter (low).** Hit points were the Judge's tool, and a table may prefer them so; Foundry already lets an owner edit the actor, so the window grants nothing the sheet does not.
 
