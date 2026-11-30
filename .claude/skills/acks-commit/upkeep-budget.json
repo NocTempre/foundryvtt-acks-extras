@@ -2,5 +2,5 @@
   "checks": { "ceiling": 99062, "slack": 200 },
   "importerChecks": { "ceiling": 35449, "slack": 1500 },
   "docs": { "ceiling": 18320, "slack": 300 },
-  "plans": { "ceiling": 2676, "slack": 300 }
+  "plans": { "ceiling": 921, "slack": 300 }
 }

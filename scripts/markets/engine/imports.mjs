@@ -434,6 +434,8 @@ async function writeItemSearch(location, payload) {
     const user = game.users.get(requestUserId);
     if (!user?.isGM && !buyer.testUserPermission(user, "OWNER")) return err("notYours");
   }
+  const away = awayFromMarket(buyer, location, requestUserId);
+  if (away) return away;
   const existing = (goods.searches ?? []).map((r) => r.toObject?.() ?? foundry.utils.deepClone(r));
   if (resolutionId && existing.some((o) => o.id === resolutionId)) return err("duplicate");
   const entry = await listedSource({ sourceUuid, itemName });

@@ -49,9 +49,8 @@ export default class GearExtras extends foundry.abstract.DataModel {
       // Retrieval cost for what this container holds. Blank on anything that is
       // not a container: an item you are wearing is not "retrieved" at all.
       access: new StringField({ required: false, blank: true, initial: "", choices: choicesOf(ACCESS_COSTS) }),
-      // How much this holds, in STONE. `null` is "holds nothing" — distinct
-      // from 0, a container of unstated size that never warns. Capacity lives
-      // HERE rather than on the container record.
+      // How much this holds, in STONE. `null` states no size and limits
+      // nothing; 0 holds weightless things alone. Capacity lives HERE rather than on the container record.
       capacity: new NumberField({ required: false, nullable: true, initial: null, min: 0 }),
       // How many units one stated `weight6` covers — for goods the books
       // price per BUNDLE (a quiver of arrows, a set of spikes) rather than

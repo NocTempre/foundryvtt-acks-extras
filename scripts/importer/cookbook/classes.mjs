@@ -1077,7 +1077,7 @@ export function bindClass(
   const reqText = stripBullet(f.requirements);
   const requirements = [];
   if (!/^none\b/i.test(reqText)) {
-    for (const m of reqText.matchAll(/([A-Z]{3})\s*(\d+)/g)) {
+    for (const m of reqText.matchAll(/\b([A-Za-z]{3})\s*(\d+)/g)) {
       const attr = ATTR_KEY[m[1].toUpperCase()];
       if (attr) requirements.push({ attr, min: parseInt(m[2], 10) });
     }

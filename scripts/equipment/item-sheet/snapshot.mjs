@@ -506,7 +506,7 @@ function containerSnapshot(item) {
     capacityStone: cap,
     capacityStated: cap != null,
     capacityTip: capacityTip(item),
-    cap6: cap ? cap * STONE : 0,
+    cap6: cap === null ? null : cap * STONE,
     load6,
     locked: isLocked(item),
     lockOn: !!rec?.locked,

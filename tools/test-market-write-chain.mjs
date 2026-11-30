@@ -259,7 +259,7 @@ await section("a waived cap is told by the asking seat", async () => {
 await section("no GM connected", async () => {
   game.user = PLAYER;
   game.users = { get: () => null, filter: () => [], activeGM: null };
-  const owned = place();
+  const owned = Object.assign(place(), { documentName: "Actor", type: "acks-extras.location" });
   const result = await imports.performItemSearch(owned, { buyerUuid: buyer.uuid, itemName: "Rope", sourceUuid: "Item.rope", qty: 1, resolutionId: "L0000001" });
   assert.strictEqual(result?.ok, true, "the owner writes here");
   assert.deepStrictEqual(owned.system.market.goods.searches.map((o) => o.id), ["L0000001"], "and the search landed");

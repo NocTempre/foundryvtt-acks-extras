@@ -829,3 +829,20 @@ slack is the orchestrator's choice.
 
 **Cost.** A session whose change needs room deletes something first, and a
 ruling that needs a new document waits for the owner.
+
+## 2026-11-29 — The owner's answers to the sweep's open rulings, and the order to build the queue
+
+The owner, by the list's numbers: "1) yes, 2) weightless only, unstated is null (where does this come up?), 3) worn/sheath 4) need examples, 5) bump as needed, 6) abilities in general are not case sensitive afaik, when in doubt check RAW, 7) unclear, the template should be for an individual only, the group generator needs a UI rework and new access point, 8) unclear, what does RAW say?" Party sheet: "Sightings yes, feed kept until cleared, unclear about night answers, groups should be able to persist through different travel modes cleanly". And "Build the entire ready to build queue", "Build the deferred held by measurement and adventure effort".
+
+**Ruled.**
+
+1. An item search needs the trader at the market; a Judge is never refused.
+2. Capacity 0 holds weightless things alone; an unstated capacity is null and limits nothing.
+3. A weapon dropped on a slot that is not a hand is worn there, sheathed.
+4. Dropped: read offline, no prose window of the three core books holds a range or a die minus at a signed take.
+5. The vehicles API version moves with its surface; 4 stands.
+6. A requirement names its attribute in any letter case.
+7. The generator template makes one individual; the group generator gets its own window and access point. The class package's bold-cell role is not ruled by it.
+8. Waits on the owner (RR ch. 8, *Solicit Buyers or Sellers in Merchandise*).
+
+Sightings are every player's, kept until cleared; a group persists through every travel mode; the night's split is the design's.

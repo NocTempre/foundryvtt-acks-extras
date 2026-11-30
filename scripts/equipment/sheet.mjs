@@ -534,7 +534,7 @@ function containerHeader(actor, c, onRerender) {
   const icon = el("i", `fas ${c.locked ? "fa-lock" : c.concealed ? "fa-box" : "fa-box-open"}`);
   header.append(icon, el("span", "acks-equipment-wear__bucket-label", c.item.name));
 
-  const note = c.capacityStone ? `${st(c.load6)} / ${c.capacityStone} st` : `${st(c.load6)} st`;
+  const note = c.capacityStone !== null ? `${st(c.load6)} / ${c.capacityStone} st` : `${st(c.load6)} st`;
   const noteEl = el("span", "acks-equipment-wear__bucket-note", note);
   const capTip = capacityTip(c.item);
   if (capTip) noteEl.dataset.tooltipText = capTip;

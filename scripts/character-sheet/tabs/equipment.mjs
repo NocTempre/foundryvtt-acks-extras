@@ -247,16 +247,17 @@ function rowOf(actor, item, ctx, depth = 0) {
   };
   const report = reports.get(item.id);
   if (report && depth < 3) {
-    const cap6 = report.capacityStone * STONE;
+    const stated = report.capacityStone !== null;
+    const cap6 = stated ? report.capacityStone * STONE : 0;
     const rows = report.visible && !report.concealed ? report.contents.map((c) => rowOf(actor, c, ctx, depth + 1)) : [];
     row.container = {
-      pct: cap6 > 0 ? Math.min(100, Math.round((report.load6 / cap6) * 100)) : 0,
+      pct: cap6 > 0 ? Math.min(100, Math.round((report.load6 / cap6) * 100)) : report.over ? 100 : 0,
       ticks: cap6 > 0 ? [25, 50, 75] : [],
       // A container that declares it holds gear and states no size: no limit is
       // counted, the row shows the load alone, and its tooltip is the page the
       // size prints on.
-      load: `${stoneLabel(report.load6)}${report.capacityStone ? ` / ${report.capacityStone}` : ""} st`,
-      capacityTip: report.capacityStone ? "" : capacityTip(item),
+      load: `${stoneLabel(report.load6)}${stated ? ` / ${report.capacityStone}` : ""} st`,
+      capacityTip: stated ? "" : capacityTip(item),
       over: report.over,
       locked: report.locked,
       concealed: report.concealed,

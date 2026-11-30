@@ -49,9 +49,9 @@ export function containerOf(item) {
 // size), on a document or on plain item data.
 export { isContainer };
 
-/** Declared capacity in stone (0 = a container of unstated size, which never warns). */
+/** Declared capacity in stone: null where none is stated (no limit), 0 for one that holds weightless things alone. */
 export function capacityStone(item) {
-  return capacityOf(item) ?? 0;
+  return capacityOf(item);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -365,7 +365,7 @@ function warn(key, data = {}) {
 /** Is a container carrying more than its RAW capacity? */
 export function overCapacity(actor, container) {
   const cap = capacityStone(container);
-  if (!cap) return false;
+  if (cap === null) return false;
   return contentsWeight6(actor, container.id) > cap * STONE;
 }
 
@@ -385,7 +385,7 @@ export function containerReport(actor) {
         capacityUnimported: holdsGear(c) && !capacityStated(c),
         load6,
         loadStone: load6 / STONE,
-        over: cap > 0 && load6 > cap * STONE,
+        over: cap !== null && load6 > cap * STONE,
         locked: isLocked(c),
         concealed: isConcealed(c),
         fragile: isFragile(c),

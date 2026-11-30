@@ -9,6 +9,10 @@ The ledger (`acks-bug-triage` §2, LOCAL-ONLY) holds no claimable row: its
 this list. Rows that read `fixed-unreleased` wait for a release, which the owner
 calls.
 
+The owner, 2026-11-29, ordered it whole: "Build the entire ready to build queue"
+and "Build the deferred held by measurement and adventure effort"
+(`docs/DECISIONS.md`). Both tables below are ordered.
+
 ## What a work session does
 
 - Takes about ten rows here, or the ledger's new ones, and writes its claim on
@@ -52,12 +56,24 @@ topic branch. Rows that share files are serial.
 | Item grants, slices 2 to 7 | Serial, one topic; one community book's ten items, so late | `docs/importer/wip/20261029-item-grants-as-effects-design.md` |
 | Low | Mount paired at deploy, elite wage, group gear picture, the `game.user.can` sweep | ROADMAPs |
 
+## Ordered 2026-11-29, beside the rows above
+
+| Added row | What is built |
+|:--|:--|
+| Rulings 1, 2, 3 and 6 | Searches at the market; container capacity 0; a weapon on a non-hand slot; requirement letter case |
+| Group generator, **board** | The template makes one individual; the generator's own window and access point |
+| T-0869, T-0871 | One index of item-run cards; one holder-to-places map a render; timed before and after |
+| T-0593 | A probe of the untried ambiguity test; nothing lands that places fewer boxes right |
+| T-0729 | Re-read for a wearer now that worn effects apply |
+| Adventure effort | `architect` re-cut of the held tracks against the code, then its slices |
+| Solicitation at a month's end, the bold-cell role | Wait on the owner |
+
 ## Held
 
 By the owner (2026-11-28): T-0393, T-0278, T-0432, T-0652, T-0286; the tool,
 test and document rows, T-0913 with them; the harvest procedure waits for the
-monster audit; T-0975 is `wontfix`. By measurement, still true of the code:
-T-0593, T-0729, T-0869, T-0871, and T-0594's part that one box cannot decide.
+monster audit; T-0975 is `wontfix`. T-0594's part that one box
+cannot decide is a limit by construction.
 
 Never looked at live: the PDF import's preview counts, a scroll's or wand's
 spell row, the offer card, the seal, the sacrifice victim, grog breakage, and

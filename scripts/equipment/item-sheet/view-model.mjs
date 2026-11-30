@@ -54,6 +54,9 @@ export const KNOW_STEPS = Object.freeze([
   { n: 3, key: "full" },
 ]);
 
+/** How full a container is: 0 where no capacity is stated; one that holds weightless things alone is full at any weight. */
+const fillRatio = ({ capacityStated, cap6, load6 }) => (!capacityStated ? 0 : cap6 > 0 ? load6 / cap6 : load6 > 0 ? 1 : 0);
+
 /**
  * The editor rail's cells and the Font Awesome glyph each wears. The pencil
  * arms the whole sheet; the rest open a dialog of their own and stay live.
@@ -302,8 +305,8 @@ export function buildItemSheetModel(snap, viewer = {}) {
       rightCells.push({ key: "favorite", m: "PIN", v: snap.favorite ? "Yes" : DASH, on: !!snap.favorite, title: "favoriteHint" });
     }
     if (container?.holds) {
-      const ratio = container.cap6 ? container.load6 / container.cap6 : 0;
-      rightCells.push({ key: "capacity", m: "CAP", v: container.cap6 ? pctLabel(ratio) : stoneLabel(container.load6), on: false, pct: pctLabel(ratio), title: "capacityHint" });
+      const ratio = fillRatio(container);
+      rightCells.push({ key: "capacity", m: "CAP", v: container.capacityStated ? pctLabel(ratio) : stoneLabel(container.load6), on: false, pct: pctLabel(ratio), title: "capacityHint" });
     }
     if (container?.locked) {
       rightCells.push({ key: "lock", m: "LOCK", icon: "icons/svg/padlock.svg", v: container.lockMod ? (container.lockMod > 0 ? `+${container.lockMod}` : `−${Math.abs(container.lockMod)}`) : DASH, on: true, title: "lockHint" });
@@ -341,9 +344,9 @@ export function buildItemSheetModel(snap, viewer = {}) {
   const contentsView = container
     ? {
         ...container,
-        capLine: container.cap6 ? `${stoneLabel(container.load6)} of ${stoneLabel(container.cap6)}` : stoneLabel(container.load6),
-        capPct: container.cap6 ? pctLabel(container.load6 / container.cap6) : "0%",
-        over: !!container.cap6 && container.load6 > container.cap6,
+        capLine: container.capacityStated ? `${stoneLabel(container.load6)} of ${stoneLabel(container.cap6)}` : stoneLabel(container.load6),
+        capPct: pctLabel(fillRatio(container)),
+        over: container.capacityStated && container.load6 > container.cap6,
         acceptsAny: !container.accepts?.length,
         contents: (container.contents ?? []).map((c) => ({ ...c, initial: initialOf(c.name), wt: stoneLabel(c.weight6) })),
       }

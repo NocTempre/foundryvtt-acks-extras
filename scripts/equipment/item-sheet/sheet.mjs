@@ -240,7 +240,7 @@ export default class AcksItemSheet extends PicksMixin(HandlebarsApplicationMixin
 
   /**
    * Form values that are not document paths: the weight typed in stone, and a
-   * capacity left blank (which is "holds nothing", not zero).
+   * capacity left blank (which states no size; zero holds weightless things alone).
    */
   _processFormData(event, form, formData) {
     const data = super._processFormData(event, form, formData);
