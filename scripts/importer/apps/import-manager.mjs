@@ -23,7 +23,7 @@
  */
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { openClearUnused } from "./clear-unused-app.mjs";
-import { postsContext, fetchPosts, holdPosts, loadPostFiles, waitForPosts, cancelPostsWait, wireBookmark, showBookmarkHint } from "./posts-panel.mjs";
+import { postsContext, fetchPosts, holdPosts, loadPostFiles, holdPastedPost, waitForPosts, cancelPostsWait, wireBookmark, showBookmarkHint } from "./posts-panel.mjs";
 import { POST_SOURCE } from "../arb/fetch.mjs";
 import { ARB_SOURCE } from "../arb/posts.mjs";
 import { cookbookPostRows } from "../importing/state.mjs";
@@ -120,6 +120,12 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
   /** The books whose map list is open: the `<details>` of a book keeps its state through every render. */
   #mapsOpen = new Set();
 
+  /** Whether the paste box takes the focus back after the redraw of a paste. */
+  #pasteFocus = false;
+
+  /** Whether the posts band's all-at-once steps are open. */
+  #postsAllOpen = false;
+
   /** The token-art sources found at the last render, by package id: what Apply is handed. */
   #tokenSources = new Map();
 
@@ -196,6 +202,7 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
       postsFile.value = "";
       if (files.length) this.#run(loc("posts.load"), () => loadPostFiles(files, { mapOf }));
     });
+    this.#wirePaste();
     // `toggle` does not bubble, so each list is listened to on its own.
     for (const details of this.element?.querySelectorAll?.("details[data-maps-book]") ?? []) {
       details.addEventListener("toggle", () => {
@@ -207,6 +214,40 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
     this.element?.querySelector?.("[data-rebuild-form]")?.addEventListener("change", (event) => {
       if (event.target?.name === "pick") this.#rebuildPick = event.target.value;
     });
+  }
+
+  /**
+   * The posts band's paste box and drop target. A paste is read and never
+   * typed into the box; Get leaves the box focused, so a Judge who comes back
+   * with a copied post only presses paste, and a hold keeps it focused for the
+   * next one. The all-at-once steps keep their open state through a redraw.
+   */
+  #wirePaste() {
+    const band = this.element?.querySelector?.("[data-posts-band]");
+    const box = band?.querySelector("[data-posts-paste]");
+    if (!box) return;
+    if (this.#pasteFocus) box.focus({ preventScroll: true });
+    box.addEventListener("paste", (event) => {
+      event.preventDefault();
+      const text = event.clipboardData?.getData("text/plain") ?? "";
+      if (!text.trim()) return;
+      this.#pasteFocus = true;
+      this.#hold(() => holdPastedPost(text, { mapOf }));
+    });
+    for (const link of band.querySelectorAll("[data-posts-data]")) link.addEventListener("click", () => box.focus({ preventScroll: true }));
+    band.addEventListener("dragover", (event) => {
+      if (event.dataTransfer?.types?.includes("Files")) event.preventDefault();
+    });
+    band.addEventListener("drop", (event) => {
+      const files = [...(event.dataTransfer?.files ?? [])];
+      if (!files.length) return;
+      event.preventDefault();
+      event.stopPropagation();
+      this.#hold(() => loadPostFiles(files, { mapOf }));
+    });
+    const all = band.querySelector("details[data-posts-all]");
+    all.open = this.#postsAllOpen;
+    all.addEventListener("toggle", () => (this.#postsAllOpen = all.open));
   }
 
   /**
@@ -303,19 +344,25 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
     this.element?.querySelector?.("[data-posts-file]")?.click();
   }
 
-  /** Hold the posts the bookmark handed over as the window's one job, after any job already running, reporting a failure the way `#run` does. */
-  async #holdArrived(arrived) {
+  /** Hold the posts the bookmark handed over. */
+  #holdArrived(arrived) {
+    return this.#hold(() => holdPosts(arrived, { expectAll: true, mapOf }));
+  }
+
+  /** Hold arrived posts as the window's one job, after any job already running, reporting a failure the way `#run` does. */
+  async #hold(fn) {
     while (this.#busy) await new Promise((resolve) => setTimeout(resolve, 200));
     this.#busy = loc("manager.running", { what: loc("posts.fetch") });
     await this.render();
     try {
-      await holdPosts(arrived, { expectAll: true, mapOf });
+      await fn();
     } catch (err) {
       console.error(`${MODULE_ID} | import manager: posts`, err);
       ui.notifications.error(`${MODULE_ID} | ${loc("posts.fetch")}: ${err?.message ?? err}`);
     } finally {
       this.#busy = "";
-      this.render();
+      await this.render();
+      this.#pasteFocus = false;
     }
   }
 

@@ -1,14 +1,14 @@
 /* global game, ui, window */
 /**
- * The posts band of Manage imports → Books: one source row for the Arbrethil
- * class variants, one Fetch button that brings the seven posts in, and a line
- * per post with its linked title, its raw data link and its state. A seat that
- * is not a GM sees the links and the states, no controls.
+ * The posts band of Manage imports → Books: the Arbrethil class variants' seven
+ * posts, a line each with its linked title, its Get link and its state. Get
+ * opens the post's raw data in a browser tab; the Judge copies it and pastes it
+ * into the band's box, or saves it and loads or drops the file. A seat that is
+ * not a GM sees the links and the states, no controls.
  *
- * With a source address set, Fetch requests the posts from it. With none, Fetch
- * opens the blog in a window and waits for the bookmark pressed there to hand
- * the posts back by `postMessage`; a saved file (the bookmark's own, or a post's
- * raw JSON) loads through the same hold. Whatever arrives is untrusted data:
+ * All seven at once is a browser's extra: with a source address set, Fetch
+ * requests the posts from it; with none, Fetch opens the blog in a tab and waits
+ * for the bookmark pressed there to hand the posts back by `postMessage`. Whatever arrives is untrusted data:
  * `fetch.mjs` validates its shape, and `pressPosts` reads it as inert text, so
  * nothing from the blog is ever run or inserted into the page. The band holds
  * nothing of its own: the states are the staging store's (`postState`); the
@@ -60,7 +60,7 @@ export function postsContext({ mapOf = () => [], posts = worldStore(), busy = fa
     bookmarkTip: loc("bookmarkTip"),
     rows: ARB_POSTS.map((post) => {
       const state = postState({ entry: posts.entry(post.slug), map: mapDigest(mapOf(post.slug) ?? []), failed: failed.has(post.slug) });
-      return { slug: post.slug, title: post.title, url: post.url, linkTip: loc("linkTip", { credit: post.credit }), dataUrl: game.user?.isGM ? post.dataUrl : "", dataTip: loc("dataTip", { credit: post.credit }), state: loc(`state.${state}`), chip: CHIP[state], tip: loc(`stateTip.${state}`) };
+      return { slug: post.slug, title: post.title, url: post.url, linkTip: loc("linkTip", { credit: post.credit }), dataUrl: game.user?.isGM ? post.dataUrl : "", dataTip: loc("dataTip", { credit: post.credit }), dataLabel: loc("dataLabel", { post: post.title }), state: loc(`state.${state}`), chip: CHIP[state], tip: loc(`stateTip.${state}`) };
     }),
   };
 }
@@ -180,7 +180,7 @@ export function cancelPostsWait({ silent = false } = {}) {
  * The Fetch press with no source address: open the blog in a window and wait
  * for the bookmark pressed there to hand the posts back. It calls
  * `window.open` first of all, so it must run inside the click that pressed
- * Fetch (a blocked window is said in one line). The wait ends on receipt, on
+ * Fetch (a blocked tab is said in one line). The wait ends on receipt, on
  * `cancelPostsWait`, or when the window is closed.
  *
  * @param {object} o
@@ -190,7 +190,8 @@ export function cancelPostsWait({ silent = false } = {}) {
  */
 export function waitForPosts({ onPosts, onEnd }) {
   if (waiting) return true;
-  const popup = window.open(POSTS_WINDOW_URL, "acks-extras-posts", "popup,width=900,height=700");
+  // A tab of the browser's own: a window opened with features has no bookmarks bar to press the bookmark on.
+  const popup = window.open(POSTS_WINDOW_URL, "acks-extras-posts");
   if (!popup) {
     ui.notifications.warn(say(loc("noticeBlocked")));
     return false;
@@ -241,4 +242,29 @@ export async function loadPostFiles(files, { mapOf = () => [] } = {}) {
   }
   if (!merged.posts.size && !merged.dropped) return null;
   return holdPosts(merged, { mapOf });
+}
+
+/**
+ * Hold a post from its raw data as pasted text: the JSON is taken from its
+ * first brace to its last, so what a viewer adds around it is left out, and
+ * parsed as data (never run). Text that is not a post's data is said in one
+ * notice and writes nothing.
+ *
+ * @param {string} text
+ * @param {object} [o]
+ * @param {function(string): object[]} [o.mapOf]
+ * @returns {Promise<object|null>} `pressPosts`' answer, or null when the text held no post
+ */
+export async function holdPastedPost(text, { mapOf = () => [] } = {}) {
+  let read = null;
+  if (text.length <= MAX_FILE_BYTES) {
+    try {
+      read = readPosts(JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)));
+    } catch {
+      read = null;
+    }
+  }
+  if (read) return holdPosts(read, { mapOf });
+  ui.notifications.warn(say(loc("noticeBadPaste")));
+  return null;
 }

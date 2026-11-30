@@ -396,6 +396,16 @@
   text-decoration: none;
 }
 
+/* The posts band's numbered steps, and its paste box beside the file button. */
+.acks-extras-importer-posts-steps {
+  margin: 2px 0 4px;
+  padding-inline-start: 1.5em;
+}
+.acks-extras-importer-band-actions > [data-posts-paste] {
+  flex: 1 1 14em;
+  min-width: 0;
+}
+
 /* The line shown while Fetch awaits the bookmark's hand-over. */
 .acks-extras-importer-posts-wait {
   font-style: italic;
