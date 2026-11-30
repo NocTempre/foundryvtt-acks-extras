@@ -15,7 +15,7 @@ import { extractPost, mapDigest } from "./extract.mjs";
  * @param {object} o
  * @param {{put: function(string, {records: object[], refused: object[], map: string}): Promise<object>}} o.store
  * @param {function(string): Promise<{body: string}>} o.fetchPost
- * @param {function(string): object[]} [o.mapOf] a post's map rows by slug; none until the map holds rows
+ * @param {function(string): object[]} [o.mapOf] a post's map rows by slug (the shipped map's, `cookbookPostRows`); none by default, so a press that is given none stores no records
  * @param {{slug: string}[]} [o.posts]
  * @returns {Promise<{error: string|null, held: string[], unreachable: {slug: string, kind: string}[], refused: {slug: string, id: string, reason: string}[]}>}
  *   `error` is `nosource` when no source is set (nothing was requested or

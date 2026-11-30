@@ -11,6 +11,7 @@ import { judgeLine } from "../../lib/library.mjs";
 import { playerOwned } from "../character-binding.mjs";
 import { CLASS_TYPE } from "../../classes/constants.mjs";
 import { acksExtras } from "../../namespace.mjs";
+import { ARB_SOURCE } from "../arb/posts.mjs";
 
 /** The prefix every compendium label this module creates starts with. */
 export const FOLDER_NAME = "ACKS Cookbook";
@@ -78,12 +79,16 @@ export const lineOfData = (data) => {
 };
 
 /**
- * Shipped data, fetched once at ready. Two cookbook shapes:
+ * Shipped data, fetched once at ready. Three cookbook shapes:
  *  - `books`   per-book files; the file names its book.
  *  - `content` content-type files (proficiencies, powers, skills), each
  *    spanning every book that prints that content; the entry names its book.
+ *  - `posts`   per-source extraction maps of web posts (`cookbook/posts/<source>.json`),
+ *    in a subdirectory the compiler's index does not list.
  */
-export const data = { registers: null, books: new Map(), content: new Map() };
+export const data = { registers: null, books: new Map(), content: new Map(), posts: new Map() };
+/** The sources whose posts have an extraction map under `cookbook/posts/`. */
+const POST_MAP_SOURCES = [ARB_SOURCE];
 /** Content-type cookbooks, named by what they extract rather than the source book. */
 const CONTENT_FILES = ["proficiencies", "powers", "skills", "equipment"];
 /** Injected module state (session docs + prose memory) — set by initCookbook. */
@@ -132,6 +137,14 @@ export async function loadCookbook() {
       /* this content type isn't compiled yet */
     }
   }
+  for (const source of POST_MAP_SOURCES) {
+    try {
+      const file = await foundry.utils.fetchJsonWithTimeout(`${base}/posts/${source}.json`);
+      if (file?.posts) data.posts.set(source, file);
+    } catch {
+      /* no map shipped for this source */
+    }
+  }
   const n = [...data.books.values()].reduce((s, cb) => s + Object.keys(cb.entries).length, 0);
   const c = [...data.content.values()].reduce((s, cb) => s + Object.keys(cb.entries).length, 0);
   console.log(
@@ -146,6 +159,15 @@ export async function loadCookbook() {
  * the shared registers and the book documents this seat has open.
  */
 export const cookbookContentFile = (name) => data.content.get(name) ?? null;
+/**
+ * The map rows of one web post: `[]` for a post with none and before the maps
+ * have loaded.
+ *
+ * @param {string} source the source id (`arb`)
+ * @param {string} slug the post's slug
+ * @returns {object[]}
+ */
+export const cookbookPostRows = (source, slug) => data.posts.get(source)?.posts?.[slug] ?? [];
 /** The shared registers of the loaded cookbook. */
 export const cookbookRegisters = () => data.registers;
 /** The book document this seat has open for a book id, or null. */

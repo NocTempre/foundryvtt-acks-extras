@@ -1,7 +1,7 @@
 /**
  * A block's text as ordered tokens, the addressing a map line's reads use. A
- * token is a run of letters and digits, or one other character: so `5th` and
- * `HD2` are one token each, and `9+`, `50%` and `two-handed` are two, two and
+ * token is a run of letters and digits, or one other character: so `3rd` and
+ * `XY1` are one token each, and `5+`, `10%` and `well-known` are two, two and
  * three. Whitespace is not a token. Every token keeps its offsets in the text,
  * so a span of tokens reads back as the text as printed, punctuation inside
  * the span included. Characters are classified one by one; nothing here looks
@@ -13,7 +13,7 @@ import { foldLabel } from "../printed-name.mjs";
 const isWordChar = (ch) => (ch >= "0" && ch <= "9") || ch.toLowerCase() !== ch.toUpperCase();
 
 /** Whether a character is whitespace, the no-break space included. */
-const isGap = (ch) => ch === " " || ch === " " || ch === "\t" || ch === "\n" || ch === "\r";
+const isGap = (ch) => ch === " " || ch === "\u00a0" || ch === "\t" || ch === "\n" || ch === "\r";
 
 /**
  * The tokens of a text, in order.

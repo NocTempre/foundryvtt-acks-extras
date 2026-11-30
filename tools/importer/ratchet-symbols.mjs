@@ -40,10 +40,11 @@ const IMPORTER = "scripts/importer/";
  * The source adapters: files that open a source, exempt from the `read` rule.
  * Under `scripts/importer/`, the modules that read a book through its
  * extraction map or hold the map, `books.mjs`, `books/**`, the training
- * reader and `arb/extract.mjs`, which reads a hosted post through its map.
+ * reader, `arb/extract.mjs`, which reads a hosted post through its map, and
+ * `arb/press.mjs`, which runs that read.
  * Anything under `vendor/pdfjs/` is one too.
  */
-export const ADAPTERS = /^(scripts\/importer\/(extract|arb\/extract|executor|table-extract|prose-rows|printed-name|parsed-book|picture-reads|picture-text|ocr|book-handle|book-match|book-text|book-save|books|wall-trace|release-doc|extractions|training-terms|table-extractions[^/]*)\.mjs|scripts\/importer\/books\/.+|vendor\/pdfjs\/.+)$/;
+export const ADAPTERS = /^(scripts\/importer\/(extract|arb\/extract|arb\/press|executor|table-extract|prose-rows|printed-name|parsed-book|picture-reads|picture-text|ocr|book-handle|book-match|book-text|book-save|books|wall-trace|release-doc|extractions|training-terms|table-extractions[^/]*)\.mjs|scripts\/importer\/books\/.+|vendor\/pdfjs\/.+)$/;
 
 /** Files whose reads are never counted: the form reader and the tooling. */
 const EXEMPT = /^(scripts\/character-sheet\/pdf\/|tools\/|vendor\/)/;
@@ -71,6 +72,8 @@ export const READS = Object.freeze({
   "table-extractions.mjs": "*",
   "table-extractions-magic-items.mjs": "*",
   "table-extractions-treasure.mjs": "*",
+  "arb/extract.mjs": ["extractPost", "readSection"],
+  "arb/body.mjs": ["normaliseBody", "findSection"],
 });
 
 /**

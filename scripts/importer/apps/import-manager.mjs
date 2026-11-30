@@ -25,12 +25,17 @@ import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { openClearUnused } from "./clear-unused-app.mjs";
 import { postsContext, fetchPosts, holdPosts, loadPostFiles, waitForPosts, cancelPostsWait, wireBookmark, showBookmarkHint } from "./posts-panel.mjs";
 import { POST_SOURCE } from "../arb/fetch.mjs";
+import { ARB_SOURCE } from "../arb/posts.mjs";
+import { cookbookPostRows } from "../importing/state.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
 /** The runs the window hands off to, given once at ready (`installImportManager`). */
 let host = null;
 let instance = null;
+
+/** A post's extraction map rows, from the shipped cookbook; what every press and the panel's states read. */
+const mapOf = (slug) => cookbookPostRows(ARB_SOURCE, slug);
 
 const loc = (key, data) => (data ? game.i18n.format(`${LANG_PREFIX}.${key}`, data) : game.i18n.localize(`${LANG_PREFIX}.${key}`));
 
@@ -170,7 +175,7 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
   async _preparePartContext(partId, context, options) {
     const part = await super._preparePartContext(partId, context, options);
     // The posts band sits in the Books tab, after the books' own panel, and draws from the staging store.
-    if (partId === "body") part.posts = part.ready ? postsContext({ busy: !!this.#busy }) : null;
+    if (partId === "body") part.posts = part.ready ? postsContext({ busy: !!this.#busy, mapOf }) : null;
     return part;
   }
 
@@ -189,7 +194,7 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
     postsFile?.addEventListener("change", () => {
       const files = [...postsFile.files];
       postsFile.value = "";
-      if (files.length) this.#run(loc("posts.load"), () => loadPostFiles(files));
+      if (files.length) this.#run(loc("posts.load"), () => loadPostFiles(files, { mapOf }));
     });
     // `toggle` does not bubble, so each list is listened to on its own.
     for (const details of this.element?.querySelectorAll?.("details[data-maps-book]") ?? []) {
@@ -278,7 +283,7 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
    */
   static async #onFetchPosts() {
     if (!game.user?.isGM) return ui.notifications.warn(notice("manager.gmOnly"));
-    if (POST_SOURCE) return this.#run(loc("posts.fetch"), () => fetchPosts());
+    if (POST_SOURCE) return this.#run(loc("posts.fetch"), () => fetchPosts({ mapOf }));
     if (waitForPosts({ onPosts: (arrived) => this.#holdArrived(arrived), onEnd: () => this.render() })) this.render();
   }
 
@@ -304,7 +309,7 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
     this.#busy = loc("manager.running", { what: loc("posts.fetch") });
     await this.render();
     try {
-      await holdPosts(arrived, { expectAll: true });
+      await holdPosts(arrived, { expectAll: true, mapOf });
     } catch (err) {
       console.error(`${MODULE_ID} | import manager: posts`, err);
       ui.notifications.error(`${MODULE_ID} | ${loc("posts.fetch")}: ${err?.message ?? err}`);

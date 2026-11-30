@@ -1,17 +1,26 @@
 /**
  * The shared vocabulary a class-variant map reads against: the labels a line
- * opens with, the kinds a read is of, the fields a read lands in, the
- * connectors that stand between reads and the structural phrases a skip may
- * cover. Every entry is a token of the family's own build vocabulary or a
- * generic word, folded as `foldSpan` folds; nothing here is one entry's data,
- * and a post's values (a figure, a power's name, a list) never enter it.
+ * opens with, the fields a line's reads land in and the kinds each field holds,
+ * how a line splits into clauses, the words and marks that stand between reads
+ * and carry nothing, and the closed vocabularies a read is matched against.
+ * Every entry is a token of the family's own build vocabulary or a generic
+ * word, folded as `foldSpan` folds; nothing here is one entry's data, and a
+ * post's values (a figure, a power's name, a list) never enter it.
  *
- * A read's kind is a vocabulary (`attribute`, `armor`, `style`...), a shape
- * (`die`, `level`, `percent`...) or open (`name`, `power`, `text`, `prose`: the
- * words are the post's and stay out of the map). `kindProblem` says whether a
- * span of tokens is what its kind says. Weapons are the training vocabulary's
- * (`training-terms.mjs`), asked of the span alone.
+ * A read's kind is closed or open. A closed kind (a vocabulary, a shape) has
+ * its extent from the vocabulary alone: `matchKind` answers the longest span
+ * the vocabulary matches at a position, and a map states no length for it.
+ * An open kind (`name`, `power`, `qualifier`, `text`, `prose`) is the post's
+ * own words; its length is the map's to state, or runs to the clause's end.
+ * Weapons are the training vocabulary's (`training-terms.mjs`), asked of the
+ * span alone.
+ *
+ * A vocabulary entry is a folded form and the key the family's own vocabulary
+ * gives it, blank where no family vocabulary owns one (the trade-offs and the
+ * spell kinds are registered table content, so their keys are not held here).
  */
+import { ARMOR_LADDER } from "../../equipment/config.mjs";
+import { ALIGNMENTS, ATTRIBUTES, SELECTION_VOCAB } from "../../lib/vocab.mjs";
 import { readProblems, trainingWords } from "../training-terms.mjs";
 import { foldLabel } from "../printed-name.mjs";
 import { foldSpan } from "./tokens.mjs";
@@ -20,91 +29,180 @@ import { foldSpan } from "./tokens.mjs";
 export const FIELDS = Object.freeze([
   "name", "hd", "keyAttributes", "requirements", "weapons", "armor", "damageBonus", "fightingStyles",
   "classPowers", "additionalClassPowers", "racialPowers",
-  "allocation", "tradeoff", "xp", "xpLevel", "powerCount", "delayedCount", "delayedLevels", "delayedGain", "maxLevel", "proficiencyClass",
-  "afterLevel", "foundation", "foundationCost",
+  "allocation", "tradeoff", "xp", "xpLevel", "powerCount", "delayedCount", "delayedGain", "delayedLevels", "delayedAfter", "maxLevel", "proficiencyClass",
+  "afterLevel", "foundation", "foundationVerb", "foundationCost", "foundationReduction",
   "note", "newPowerName", "newPowerText",
 ]);
 
-/**
- * The labels a line opens with, and the folded forms each is printed in; the
- * line types without a printed label (`build`, `newPower`) have none and the
- * heading is `name`. `newPowers` is a label that stands alone on its line.
- */
-export const LABELS = Object.freeze({
-  name: [],
-  hd: ["hd"],
-  keyAttributes: ["keyattribute", "keyattributes"],
-  requirements: ["requirement", "requirements"],
-  weapons: ["weapons"],
-  armor: ["armor"],
-  damageBonus: ["damagebonus"],
-  fightingStyles: ["fightingstyles"],
-  classPowers: ["classpower", "classpowers"],
-  additionalClassPowers: ["additionalclasspower", "additionalclasspowers"],
-  racialPowers: ["racialpowers"],
-  build: [],
-  note: ["note"],
-  newPowers: ["newpowers"],
-  newPower: [],
-});
+/** The kinds of read that are the post's own words. */
+export const OPEN_KINDS = Object.freeze(["name", "power", "qualifier", "text", "prose"]);
 
-/** The kinds of read, and which of them a line of each label may hold. */
-export const LINE_KINDS = Object.freeze({
+/** Whether a kind is open: its words are the post's and its record says so. */
+export const isOpenKind = (kind) => OPEN_KINDS.includes(kind);
+
+/**
+ * The kinds each field holds. A read's kind must be one of its field's, so a
+ * relabelled read (a power read as `text`, a figure under another field) is a
+ * compile failure and not a silent change of meaning.
+ */
+export const FIELD_KINDS = Object.freeze({
   name: ["name"],
   hd: ["die"],
   keyAttributes: ["attribute", "text"],
-  requirements: ["attribute", "minimum", "number", "alignment", "text"],
+  requirements: ["attribute", "allAttributes", "minimum", "number", "alignment", "text"],
   weapons: ["weapon", "weaponGroup", "text"],
   armor: ["armor"],
   damageBonus: ["damage"],
   fightingStyles: ["style"],
-  classPowers: ["power", "text", "number", "percent", "spellKind", "choice"],
-  additionalClassPowers: ["level", "power", "text", "number", "percent", "choice"],
-  racialPowers: ["power", "text", "number"],
-  build: ["allocation", "tradeVerb", "tradeObject", "breadth", "power", "number", "level", "text"],
+  classPowers: ["power", "qualifier", "number", "percent", "spellKind", "choice", "join", "anyCount", "profList"],
+  additionalClassPowers: ["level", "power", "qualifier", "choice", "join"],
+  racialPowers: ["power", "qualifier", "number", "join"],
+  allocation: ["allocation"],
+  tradeoff: ["tradeoff", "tradeVerb", "power", "number"],
+  xp: ["number"],
+  xpLevel: ["level"],
+  powerCount: ["number"],
+  delayedCount: ["number"],
+  delayedGain: ["number"],
+  delayedLevels: ["levels"],
+  delayedAfter: ["level"],
+  maxLevel: ["level"],
+  proficiencyClass: ["text"],
+  afterLevel: ["level"],
+  foundation: ["text"],
+  foundationVerb: ["foundVerb"],
+  foundationCost: ["text"],
+  foundationReduction: ["percent"],
   note: ["prose"],
-  newPowers: [],
-  newPower: ["power", "prose"],
+  newPowerName: ["power"],
+  newPowerText: ["prose"],
 });
 
-/** Every kind a read may be of. */
-export const KINDS = Object.freeze([...new Set(Object.values(LINE_KINDS).flat())]);
+/** Every kind a read may be of, and `skip`, a read that yields no record. */
+export const KINDS = Object.freeze([...new Set([...Object.values(FIELD_KINDS).flat(), "skip"])]);
 
-/** The kinds whose words are the post's own: any non-empty span. */
-const OPEN = new Set(["name", "power", "text", "prose"]);
-
-/** The vocabulary kinds: the folded forms each accepts. */
-const VOCAB = Object.freeze({
-  attribute: ["str", "dex", "con", "int", "wis", "cha"],
-  alignment: ["lawful", "neutral", "chaotic"],
-  armor: ["all", "none", "heavy", "medium", "light", "verylight"],
-  damage: ["none", "melee", "missile", "onehandedmelee", "thrownmissile"],
-  style: ["none", "twohanded", "shield", "shields", "dualwield", "dualwielding"],
-  spellKind: ["arcane", "divine", "eldritch"],
-  breadth: ["broad", "narrow"],
-  choice: ["or", "either"],
-  tradeVerb: ["trade", "lose"],
-  tradeObject: ["weapons", "heavyandmediumarmor", "heavyarmor", "rangeddamagebonus", "twohandedweaponuse", "dualwielding"],
-});
-
-/** The letters an allocation token opens with, before its figure. */
-const ALLOCATION_LETTERS = new Set(["hd", "f", "t", "a", "e", "d", "n", "z", "elf", "hlf", "gnm", "thr"]);
-
-/** Words that stand between reads and carry nothing, folded. */
-export const CONNECTOR_WORDS = new Set(["and", "to", "from", "for", "by", "as", "at", "of", "in", "the", "a", "an", "all", "any", "be", "must", "gain", "only"]);
-
-/** Punctuation that stands between reads and carries nothing. */
-export const CONNECTOR_MARKS = new Set([",", ";", ":", "(", ")", "/", "=", ">", "%", "+", "-", ".", "’", "'"]);
+/** The marks every line treats as standing between reads. */
+const BASE_MARKS = [",", "(", ")"];
 
 /**
- * The fixed phrases of a build line and an award line, folded, which a skip may
- * cover: the template's own words, the same in every row.
+ * A line type: the labels it opens with (folded; none for the heading and for
+ * a line with no printed label), the fields its reads may land in (the first
+ * is the default), how its body splits into clauses (`split`: the marks that
+ * end one, `deep` to count them inside brackets too, `once` to count only the
+ * first), and its own connectors: the words and marks that may stand unread
+ * between its reads. A word that carries meaning is never one here: it is a
+ * read or inside one.
  */
-export const STRUCTURE = new Set([
-  "class powers", "plus free general", "powers delayed", "power delayed", "max level", "gain proficiencies as", "XP",
-  "the right to found a", "the right to found an", "the right to construct a", "an additional", "cost reduction",
-  "spell progression", "each level after", "power at each level after",
-].map(foldLabel));
+const line = (forms, fields, split, words = [], marks = []) =>
+  Object.freeze({ forms, fields, split, words: new Set(words), marks: new Set([...BASE_MARKS, ...(split?.marks ?? []), ...marks]) });
+
+/** The line types, by the label a line opens with. */
+export const LINES = Object.freeze({
+  name: line([], ["name"], null, [], []),
+  hd: line(["hd"], ["hd"], null),
+  keyAttributes: line(["keyattribute", "keyattributes"], ["keyAttributes"], { marks: [","] }),
+  requirements: line(["requirement", "requirements"], ["requirements"], { marks: [","] }, ["must", "be"]),
+  weapons: line(["weapons"], ["weapons"], { marks: [","] }, ["and", "all"]),
+  armor: line(["armor"], ["armor"], { marks: [","] }),
+  damageBonus: line(["damagebonus"], ["damageBonus"], { marks: [","] }, ["and", "only"]),
+  fightingStyles: line(["fightingstyles"], ["fightingStyles"], { marks: [","] }),
+  classPowers: line(["classpower", "classpowers"], ["classPowers"], { marks: [","] }),
+  additionalClassPowers: line(
+    ["additionalclasspower", "additionalclasspowers"],
+    ["additionalClassPowers", "foundation", "foundationVerb", "foundationCost", "foundationReduction", "afterLevel"],
+    { marks: [";"] },
+    ["at", "gain", "a"],
+  ),
+  racialPowers: line(["racialpowers"], ["racialPowers"], { marks: [","] }),
+  build: line(
+    [],
+    ["allocation", "tradeoff", "xp", "xpLevel", "powerCount", "delayedCount", "delayedGain", "delayedLevels", "delayedAfter", "maxLevel", "proficiencyClass"],
+    { marks: [",", ";"], deep: true },
+    ["for"],
+    ["/", "=", ">", ":"],
+  ),
+  note: line(["note"], ["note"], null),
+  newPowers: line(["newpowers"], [], null),
+  newPower: line([], ["newPowerName", "newPowerText"], { marks: [":"], once: true }),
+});
+
+/** The labels a line opens with, by line type. */
+export const LABELS = Object.freeze(Object.fromEntries(Object.entries(LINES).map(([k, v]) => [k, v.forms])));
+
+/**
+ * The structural phrase a figure or a level stands beside: the skip that must
+ * follow (`after`) or precede (`before`) a read landing in the field. It binds
+ * a figure to what it counts, so two figures swapped between fields fail.
+ */
+export const FIELD_ADJACENT = Object.freeze({
+  xp: { after: "XP to" },
+  xpLevel: { before: "XP to" },
+  powerCount: { after: "class powers" },
+  delayedCount: { after: "powers delayed" },
+  delayedGain: { after: "power at each level after" },
+  delayedAfter: { before: "power at each level after" },
+  maxLevel: { before: "max level" },
+  proficiencyClass: { before: "gain proficiencies as" },
+  afterLevel: { before: "each level after" },
+});
+
+/** The fixed phrases of a build line and an award line, folded to their labels: the template's own words, the same in every row. */
+export const STRUCTURE = new Map(
+  [
+    "class powers", "plus free general", "powers delayed", "power delayed", "max level", "gain proficiencies as", "XP to", "to gain",
+    "the right to", "an additional", "cost reduction", "spell progression", "each level after", "power at each level after",
+  ].map((p) => [foldLabel(p), p]),
+);
+
+/**
+ * Take the keys a family vocabulary holds from a table of folded form -> key:
+ * a key the vocabulary does not hold is blank.
+ */
+const keyed = (owner, forms) => Object.freeze(Object.fromEntries(Object.entries(forms).map(([form, key]) => [form, key in owner ? key : ""])));
+
+/** The rung of the armour ladder a folded armour form is, by the ladder's own names. */
+const RUNGS = Object.fromEntries(ARMOR_LADDER.map((r) => [r.toLowerCase(), r]));
+
+/**
+ * The closed vocabularies a read is matched against: folded form -> the key the
+ * family's own vocabulary gives it, blank where none owns one. Attributes,
+ * alignments, armour rungs and fighting styles take theirs from the family;
+ * the rest are registered table content or the map's own words.
+ */
+export const VOCAB = Object.freeze({
+  attribute: keyed(ATTRIBUTES, { str: "str", dex: "dex", con: "con", int: "int", wis: "wis", cha: "cha" }),
+  allAttributes: Object.freeze({ allstats: "", allattributes: "", allabilityscores: "" }),
+  alignment: keyed(ALIGNMENTS, { lawful: "lawful", neutral: "neutral", chaotic: "chaotic" }),
+  armor: Object.freeze({
+    all: "",
+    none: RUNGS.unarmored ?? "",
+    heavy: RUNGS.heavy ?? "",
+    medium: RUNGS.medium ?? "",
+    light: RUNGS.light ?? "",
+    verylight: RUNGS.verylight ?? "",
+  }),
+  damage: Object.freeze({ none: "", melee: "", missile: "", onehandedmelee: "", thrownmissile: "" }),
+  style: keyed(SELECTION_VOCAB.fightingStyle, { none: "", twohanded: "twohanded", shield: "weaponshield", shields: "weaponshield", dualwield: "dual", dualwielding: "dual" }),
+  spellKind: Object.freeze({ arcane: "", divine: "", eldritch: "" }),
+  choice: Object.freeze({ or: "", either: "" }),
+  join: Object.freeze({ and: "" }),
+  tradeVerb: Object.freeze({ trade: "", lose: "" }),
+  tradeoff: Object.freeze({
+    tradeweaponstobroad: "",
+    tradeweaponstonarrow: "",
+    loseheavyandmediumarmor: "",
+    loseheavyarmor: "",
+    loserangeddamagebonus: "",
+    losetwohandedweaponuse: "",
+    losedualwielding: "",
+  }),
+  foundVerb: Object.freeze({ founda: "", foundan: "", constructa: "", constructan: "" }),
+  anyCount: Object.freeze({ anyone: "", anytwo: "", anythree: "", anyfour: "" }),
+  profList: Object.freeze({ generalproficiency: "", generalproficiencies: "" }),
+});
+
+/** The longest span, in tokens, a closed vocabulary phrase is matched over. */
+const MAX_SPAN = 12;
 
 /** Whether a token is a word or a figure, not a mark. */
 const isWord = (t) => t.text[0].toLowerCase() !== t.text[0].toUpperCase() || (t.text[0] >= "0" && t.text[0] <= "9");
@@ -112,53 +210,76 @@ const isWord = (t) => t.text[0].toLowerCase() !== t.text[0].toUpperCase() || (t.
 /** Whether a string is only digits. */
 const digits = (s) => s.length > 0 && [...s].every((c) => c >= "0" && c <= "9");
 
-/** The weapon vocabulary's verdict on one span, as `readProblems` gives it. */
-function weaponProblem(text, as) {
+/** The letters an allocation token opens with, before its figure. */
+const ALLOCATION_LETTERS = new Set(["hd", "f", "t", "a", "e", "d", "n", "z", "elf", "hlf", "gnm", "thr"]);
+
+/** Whether the weapon vocabulary holds a span's words as an item or a group. */
+function weaponHolds(text, as) {
   const n = trainingWords(text).length;
-  if (!n) return "has no words";
-  const found = readProblems([{ group: "weapons", at: 0, n, as }], [], text);
-  return found.length ? found[0] : null;
+  if (!n) return false;
+  return !readProblems([{ group: "weapons", at: 0, n, as }], [], text).length;
+}
+
+/** Whether one token is a level (`3rd`: digits and an ordinal suffix). */
+function isLevel(t) {
+  const cut = [...t.text].findIndex((c) => c < "0" || c > "9");
+  return cut > 0 && ["st", "nd", "rd", "th"].includes(t.text.slice(cut));
 }
 
 /**
- * What is wrong with a span of tokens for the kind it is read as: null where
- * it is a sound read.
+ * How many tokens a closed kind takes at a position: the longest span from
+ * `at`, inside `end`, that its vocabulary or shape matches; 0 where none does.
+ * Open kinds have no extent of their own and answer 0.
  *
  * @param {string} kind one of `KINDS`
  * @param {string} text the block's text
- * @param {{text: string}[]} tokens the block's tokens
- * @param {number} at
- * @param {number} n
- * @returns {string|null}
+ * @param {{text: string, start: number, end: number}[]} tokens the block's tokens
+ * @param {number} at first token of the span
+ * @param {number} end first token past the room the span may take
+ * @returns {number}
  */
-export function kindProblem(kind, text, tokens, at, n) {
-  const span = tokens.slice(at, at + n);
-  if (!span.length) return "is empty";
-  if (OPEN.has(kind)) return null;
-  if (kind === "weapon" || kind === "weaponGroup") {
-    if (!isWord(span[0]) || !isWord(span[span.length - 1])) return "is no weapon of the vocabulary";
-    return weaponProblem(text.slice(span[0].start, span[span.length - 1].end), kind === "weapon" ? "item" : "group");
+export function matchKind(kind, text, tokens, at, end) {
+  const room = Math.min(end, tokens.length) - at;
+  if (room < 1 || isOpenKind(kind)) return 0;
+  const first = tokens[at].text;
+  if (kind === "die") return first.length > 1 && first[0] === "d" && digits(first.slice(1)) ? 1 : 0;
+  if (kind === "number") return digits(first) ? 1 : 0;
+  if (kind === "level") return isLevel(tokens[at]) ? 1 : 0;
+  if (kind === "levels") {
+    if (!isLevel(tokens[at])) return 0;
+    let n = 1;
+    while (n + 1 < room && tokens[at + n].text === "/" && isLevel(tokens[at + n + 1])) n += 2;
+    return n;
   }
-  if (VOCAB[kind]) {
-    if (!isWord(span[0]) || !isWord(span[span.length - 1])) return `is no ${kind} of the vocabulary`;
-    return VOCAB[kind].includes(foldSpan(tokens, at, n)) ? null : `is no ${kind} of the vocabulary`;
-  }
-  const first = span[0].text;
-  if (kind === "die") return n === 1 && first.length > 1 && first[0] === "d" && digits(first.slice(1)) ? null : "is no die";
-  if (kind === "number") return n === 1 && digits(first) ? null : "is no number";
-  if (kind === "level") {
-    const cut = [...first].findIndex((c) => c < "0" || c > "9");
-    return n === 1 && cut > 0 && ["st", "nd", "rd", "th"].includes(first.slice(cut)) ? null : "is no level";
-  }
-  if (kind === "percent" || kind === "minimum") {
-    return n === 2 && digits(first) && span[1].text === (kind === "percent" ? "%" : "+") ? null : `is no ${kind}`;
-  }
+  if (kind === "percent" || kind === "minimum") return room > 1 && digits(first) && tokens[at + 1].text === (kind === "percent" ? "%" : "+") ? 2 : 0;
   if (kind === "allocation") {
     const cut = [...first].findIndex((c) => c >= "0" && c <= "9");
-    if (n !== 1 || cut < 1) return "is no allocation";
+    if (cut < 1) return 0;
     const rest = first.slice(cut);
     const figure = rest.length > 1 && (rest.endsWith("a") || rest.endsWith("b")) ? rest.slice(0, -1) : rest;
-    return ALLOCATION_LETTERS.has(first.slice(0, cut).toLowerCase()) && digits(figure) ? null : "is no allocation";
+    return ALLOCATION_LETTERS.has(first.slice(0, cut).toLowerCase()) && digits(figure) ? 1 : 0;
   }
-  return `is of the unknown kind ${JSON.stringify(kind)}`;
+  for (let n = Math.min(MAX_SPAN, room); n >= 1; n--) {
+    if (!isWord(tokens[at]) || !isWord(tokens[at + n - 1])) continue;
+    const folded = foldSpan(tokens, at, n);
+    if (kind === "skip") {
+      if (STRUCTURE.has(folded)) return n;
+    } else if (kind === "weapon" || kind === "weaponGroup") {
+      if (weaponHolds(text.slice(tokens[at].start, tokens[at + n - 1].end), kind === "weapon" ? "item" : "group")) return n;
+    } else if (VOCAB[kind] && Object.hasOwn(VOCAB[kind], folded)) {
+      return n;
+    }
+  }
+  return 0;
 }
+
+/**
+ * Whether a token stands unread between reads of a line type: one of its marks
+ * or one of its connector words.
+ *
+ * @param {string} label a key of `LINES`
+ * @param {{text: string}[]} tokens
+ * @param {number} i
+ * @returns {boolean}
+ */
+export const isConnector = (label, tokens, i) => LINES[label].marks.has(tokens[i].text) || LINES[label].words.has(foldSpan(tokens, i, 1));

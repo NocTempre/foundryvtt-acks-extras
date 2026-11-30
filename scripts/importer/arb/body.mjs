@@ -7,10 +7,14 @@
  * `normaliseBody` keeps the text of headings (h1-h6), paragraphs and list
  * items, in reading order, as `{tag, text}` blocks: a paragraph inside a list
  * item joins the item, a line break starts a new block of the same tag,
- * entities are decoded and whitespace is folded. A figure, picture, button,
- * form, svg, div, script or style is dropped with everything inside it, so
- * image, widget and embed markup never reaches a digest. Every other element
- * is read through: its text belongs to the block it sits in.
+ * entities are decoded and whitespace is folded. Typographic quotes and dashes
+ * fold to their ASCII forms, zero-width and soft-hyphen characters are
+ * dropped and the text is NFC, so a retypeset page reads as it did. A figure,
+ * picture, button, form, svg, script or style is dropped with everything inside
+ * it, and so is a div, paragraph or link whose class marks a widget (an embed,
+ * a subscribe box, an image holder, a button), so widget markup never reaches
+ * a digest. Every other element, a plain div included, is read through: its
+ * text belongs to the block it sits in.
  *
  * A section runs from a heading, found by the `printKey` of its text, to the
  * end the row states. Nothing here scans for a word: the file is characters
@@ -26,11 +30,17 @@ const LEVEL = Object.freeze({ h1: 1, h2: 2, h3: 3, h4: 4, h5: 5, h6: 6 });
 const BLOCK = new Set(["h1", "h2", "h3", "h4", "h5", "h6", "p", "li"]);
 
 /** Elements whose whole content is dropped. */
-const DROPPED = new Set(["figure", "picture", "button", "form", "svg", "div", "script", "style"]);
+const DROPPED = new Set(["figure", "picture", "button", "form", "svg", "script", "style"]);
+
+/** The elements a widget class can mark; any other element is read through whatever its class. */
+const WIDGETABLE = new Set(["div", "p", "a"]);
+
+/** Fragments of a class name that mark a widget: an embed, a subscribe box, an image holder, a button. */
+const WIDGET_CLASS_PARTS = ["widget", "embed", "image", "button", "captioned", "subscribe", "pencraft", "cta", "fake-"];
 
 /** The named entities a post's text uses, and the common typographic ones. */
 const NAMED = Object.freeze({
-  amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ",
+  amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00a0",
   mdash: "—", ndash: "–", hellip: "…", lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”",
 });
 
@@ -40,20 +50,37 @@ const isSpace = (c) => c === 32 || (c >= 9 && c <= 13) || c === 160 || c === 0x2
 /** Whether a character is one a tag name is made of. */
 const isNameChar = (c) => (c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c === 45 || c === 58;
 
-/** Text with every run of whitespace folded to one space and the ends trimmed. */
+/** Whether a character code is invisible: a zero-width character or the soft hyphen. */
+const isInvisible = (c) => c === 0xad || (c >= 0x200b && c <= 0x200d) || c === 0x2060;
+
+/** The ASCII form of a typographic quote or dash, or the character itself. */
+function ascii(code, ch) {
+  if (code === 0x2018 || code === 0x2019 || code === 0x201a || code === 0x201b) return "'";
+  if (code === 0x201c || code === 0x201d || code === 0x201e) return '"';
+  if ((code >= 0x2010 && code <= 0x2015) || code === 0x2212) return "-";
+  return ch;
+}
+
+/**
+ * Text as a block holds it: every run of whitespace folded to one space and the
+ * ends trimmed, invisible characters dropped, typographic quotes and dashes
+ * folded to ASCII, and the result NFC.
+ */
 function fold(text) {
   let out = "";
   let gap = false;
   for (let i = 0; i < text.length; i++) {
-    if (isSpace(text.charCodeAt(i))) {
+    const code = text.charCodeAt(i);
+    if (isInvisible(code)) continue;
+    if (isSpace(code)) {
       gap = out.length > 0;
     } else {
       if (gap) out += " ";
       gap = false;
-      out += text[i];
+      out += ascii(code, text[i]);
     }
   }
-  return out;
+  return out.normalize("NFC");
 }
 
 /** The character an entity body (the text between `&` and `;`) stands for, or null when it names none. */
@@ -94,8 +121,8 @@ function decode(text) {
 
 /**
  * Read a tag that starts at `from` (`html[from] === "<"`): its name, whether it
- * closes, whether it self-closes, and where it ends. Quoted attribute values
- * may hold a `>`. A `<` that opens no tag answers null.
+ * closes, whether it self-closes, the text of its attributes and where it ends.
+ * Quoted attribute values may hold a `>`. A `<` that opens no tag answers null.
  */
 function readTag(html, from) {
   let i = from + 1;
@@ -105,6 +132,7 @@ function readTag(html, from) {
   while (i < html.length && isNameChar(html.charCodeAt(i))) i++;
   if (i === start) return null;
   const name = html.slice(start, i).toLowerCase();
+  const nameEnd = i;
   let quote = "";
   for (; i < html.length; i++) {
     const ch = html[i];
@@ -113,11 +141,42 @@ function readTag(html, from) {
     } else if (ch === '"' || ch === "'") {
       quote = ch;
     } else if (ch === ">") {
-      return { name, closing, selfClosing: html[i - 1] === "/", end: i + 1 };
+      return { name, closing, selfClosing: html[i - 1] === "/", attrs: html.slice(nameEnd, i), end: i + 1 };
     }
   }
   return null;
 }
+
+/** The class names an opening tag's attribute text holds, scanned by character. */
+function classesOf(attrs) {
+  let at = attrs.indexOf("class");
+  while (at >= 0) {
+    let i = at + 5;
+    while (i < attrs.length && isSpace(attrs.charCodeAt(i))) i++;
+    const named = at === 0 || isSpace(attrs.charCodeAt(at - 1));
+    if (named && attrs[i] === "=") {
+      i++;
+      while (i < attrs.length && isSpace(attrs.charCodeAt(i))) i++;
+      const quote = attrs[i] === '"' || attrs[i] === "'" ? attrs[i] : "";
+      if (quote) i++;
+      const names = [];
+      let word = "";
+      for (; i < attrs.length && (quote ? attrs[i] !== quote : !isSpace(attrs.charCodeAt(i))); i++) {
+        if (isSpace(attrs.charCodeAt(i))) {
+          if (word) names.push(word);
+          word = "";
+        } else word += attrs[i];
+      }
+      if (word) names.push(word);
+      return names;
+    }
+    at = attrs.indexOf("class", at + 5);
+  }
+  return [];
+}
+
+/** Whether an opening tag is a widget: a div, paragraph or link with a class that names one. */
+const isWidget = (tag) => WIDGETABLE.has(tag.name) && classesOf(tag.attrs).some((c) => WIDGET_CLASS_PARTS.some((part) => c.includes(part)));
 
 /**
  * Where the content of a dropped element ends: just past its matching closing
@@ -202,10 +261,14 @@ export function normaliseBody(html) {
     }
     i = tag.end;
     const { name } = tag;
-    if (DROPPED.has(name)) {
+    if (DROPPED.has(name) || (!tag.closing && isWidget(tag))) {
       if (tag.closing) continue;
       if (cur?.implicit && name !== "svg" && name !== "button") flush();
       if (!tag.selfClosing) i = skipElement(source, i, name);
+      continue;
+    }
+    if (name === "div") {
+      if (cur?.implicit) flush();
       continue;
     }
     if (name === "br") {
@@ -357,15 +420,17 @@ export function sha256Hex(text) {
 }
 
 /**
- * The digest of a section: the SHA-256 of its blocks, each as its tag, a space
- * and its text on a line. A word changed inside the section changes it, and
- * nothing outside the section's own blocks can.
+ * The digest of a section: the SHA-256 of its blocks, each as whether it is a
+ * heading (`h`) or not (`b`), a space and its text on a line. A word changed
+ * inside the section changes it, and neither a heading's level nor a paragraph
+ * made a list item (or the reverse) can, nor anything outside the section's own
+ * blocks.
  *
  * @param {{tag: string, text: string}[]} blocks a section's blocks (`findSection`)
  * @returns {string} 64 hex digits
  */
 export function sectionDigest(blocks) {
   let canonical = "";
-  for (const b of blocks) canonical += `${b.tag} ${b.text}\n`;
+  for (const b of blocks) canonical += `${LEVEL[b.tag] ? "h" : "b"} ${b.text}\n`;
   return sha256Hex(canonical);
 }
