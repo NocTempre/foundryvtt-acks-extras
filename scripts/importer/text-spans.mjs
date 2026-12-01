@@ -16,6 +16,10 @@
  * (digits, with thousands commas, bounded by non-digits, so a figure welded to
  * letters is still whole), a word whose `printKey` is in a shared table, or a
  * proper name (a tongue the class speaks, read as the page prints it).
+ * A template's Proficiencies cell is stated the same way (`profCellProblems`,
+ * `readProfCell`): per entry a span for the name, one for a printed selection and
+ * one for a rank, over the cell's folded text (`profCellText`) with a hash of that
+ * text beside the row.
  * Foundry-free, no pattern matching, no book: the compiler runs it under Node
  * and the transform in the browser.
  */
@@ -214,4 +218,147 @@ export function classFacts(reads, texts) {
   // A list with a span that does not read stands for no list: a partly read list is never the page's.
   const tongues = names.includes(null) ? [] : [...new Set(names)];
   return { keyAttributes, requirements, cleaves, gains: Object.keys(cells).length ? cells : null, tongues };
+}
+
+/**
+ * A template's Proficiencies cell as its spans and its hash see it: every run of
+ * whitespace one space, none at either end. The compiler and the import fold the
+ * executed cell through this one function, so a span means the same characters in both.
+ * @param {*} cell the executed `templates.rows[i].cells.proficiencies`
+ * @returns {string}
+ */
+export function profCellText(cell) {
+  const words = [];
+  let word = "";
+  for (const ch of String(cell ?? "")) {
+    if (ch.trim() === "") {
+      if (word) words.push(word);
+      word = "";
+    } else word += ch;
+  }
+  if (word) words.push(word);
+  return words.join(" ");
+}
+
+/** The hash a cell's shipped row carries: `textHash` of its folded text, so another printing reads nothing. */
+export const profCellHash = (cell) => textHash(profCellText(cell));
+
+const isWordChar = (ch) => isLetter(ch) || isDigit(ch);
+
+/** A span `[from, to]` of `text` that holds whole words (a word character at each end, none beside it), else null. */
+function wholeWords(text, span) {
+  if (!Array.isArray(span)) return null;
+  const part = sliceOf(text, span[0], span[1]);
+  if (part === null || !isWordChar(part[0]) || !isWordChar(part[part.length - 1])) return null;
+  if ((span[0] > 0 && isWordChar(text[span[0] - 1])) || (span[1] < text.length && isWordChar(text[span[1]]))) return null;
+  return part;
+}
+
+/** The slice a name span holds: whole words with no bracket in them, else null. */
+const nameOfSpan = (text, span) => {
+  const part = wholeWords(text, span);
+  return part !== null && !part.includes("(") && !part.includes(")") ? part : null;
+};
+
+/** The slice a selection span holds: whole words standing directly inside one pair of brackets, else null. */
+const selectionOfSpan = (text, span) => {
+  const part = wholeWords(text, span);
+  if (part === null || part.includes("(") || part.includes(")")) return null;
+  return text[span[0] - 1] === "(" && text[span[1]] === ")" ? part : null;
+};
+
+/** The digit a rank span holds (one figure), else null. */
+const rankOfSpan = (text, span) => {
+  const part = wholeWords(text, span);
+  return part !== null && part.length === 1 && isDigit(part[0]) ? Number(part) : null;
+};
+
+/**
+ * What is wrong with one Proficiencies cell's entries against the cell's text, as
+ * messages naming the entry and the position, never a word. An entry is
+ * `{name: [from, to], selection?: [from, to], rank?: [from, to], ref?}`: the name
+ * is whole words, the selection sits directly inside its brackets, the rank is one
+ * figure; the spans lie in text order and do not overlap, and every letter or digit
+ * of the cell is inside one, so nothing of the cell is dropped unread. A name
+ * answers by its own print through `resolve` (a library surface) and carries no
+ * `ref`; a name that is not a library surface carries a `ref` that `exists`. Where
+ * `resolve` or `exists` is omitted that half is not proven.
+ * @param {object[]} entries
+ * @param {string} text the folded cell (`profCellText`)
+ * @param {{resolve?: (name: string) => *, exists?: (ref: string) => boolean}} [prove]
+ * @returns {string[]}
+ */
+export function profCellProblems(entries, text, { resolve = null, exists = null } = {}) {
+  const out = [];
+  const covered = new Array(text.length).fill(false);
+  const take = (where, span) => {
+    for (let i = span[0]; i < span[1]; i++) {
+      if (covered[i]) {
+        out.push(`${where} overlaps another span at ${i}`);
+        return;
+      }
+      covered[i] = true;
+    }
+  };
+  let end = 0;
+  if (!Array.isArray(entries) || entries.length === 0) return ["no entries"];
+  entries.forEach((e, i) => {
+    const where = `entry ${i}`;
+    const name = nameOfSpan(text, e?.name);
+    if (name === null) return out.push(`${where} name is not whole words`);
+    const spans = [["name", e.name]];
+    if (e.selection !== undefined) {
+      if (selectionOfSpan(text, e.selection) === null) out.push(`${where} selection is not whole words directly inside brackets`);
+      else spans.push(["selection", e.selection]);
+    }
+    if (e.rank !== undefined) {
+      if (rankOfSpan(text, e.rank) === null) out.push(`${where} rank is not one figure`);
+      else spans.push(["rank", e.rank]);
+    }
+    if (e.name[0] < end) out.push(`${where} starts before the entry above it ends`);
+    for (const [kind, span] of spans) {
+      if (span !== e.name && span[0] < e.name[1]) out.push(`${where} ${kind} stands before its name ends`);
+      take(`${where} ${kind}`, span);
+      end = Math.max(end, span[1]);
+    }
+    const hit = resolve ? resolve(name) : undefined;
+    if (e.ref === undefined) {
+      if (resolve && !hit) out.push(`${where} name is no library surface: carry a ref`);
+    } else {
+      if (hit) out.push(`${where} carries a ref where its name is a library surface`);
+      if (exists && !exists(e.ref)) out.push(`${where} ref is no library entry`);
+    }
+  });
+  for (let i = 0; i < text.length; i++) if (isWordChar(text[i]) && !covered[i]) return [...out, `a word at ${i} lies in no span`];
+  return out;
+}
+
+/**
+ * The abilities one Proficiencies cell's entries state, in the shape the class
+ * binder's template rows take: `{ref, name, rank, selection}`. A name is read by
+ * its print through `resolve` unless the entry carries a `ref`, whose library name
+ * is `nameOf`'s; an entry whose name no longer resolves is left out and counted.
+ * @param {object[]} entries as `profCellProblems` takes them, already proven for this text
+ * @param {string} text the folded cell
+ * @param {{resolve: (name: string) => ({ref: string, name: string}|null|undefined), nameOf: (ref: string) => string|undefined}} lookup
+ * @returns {{abilities: Array<{ref: string, name: string, rank: number, selection: string}>, skipped: number}}
+ */
+export function readProfCell(entries, text, { resolve, nameOf }) {
+  const abilities = [];
+  let skipped = 0;
+  for (const e of entries ?? []) {
+    const printed = nameOfSpan(text, e?.name);
+    const hit = printed === null ? null : e.ref !== undefined ? { ref: e.ref, name: nameOf(e.ref) ?? "" } : resolve(printed);
+    if (!hit) {
+      skipped++;
+      continue;
+    }
+    abilities.push({
+      ref: hit.ref,
+      name: hit.name,
+      rank: (e.rank ? rankOfSpan(text, e.rank) : null) ?? 1,
+      selection: e.selection ? (selectionOfSpan(text, e.selection) ?? "") : "",
+    });
+  }
+  return { abilities, skipped };
 }

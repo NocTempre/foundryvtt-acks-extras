@@ -32,7 +32,9 @@ import { wallsWarnings } from "../../scripts/importer/wall-trace.mjs";
 import { caseCarriesNothing, itemKey, opensWithNumber, printKey } from "../../scripts/importer/printed-name.mjs";
 import { LABELLED_FIELDS, citeLabel } from "../../scripts/importer/condition-labels.mjs";
 import { readProblems, trainingFingerprint } from "../../scripts/importer/training-terms.mjs";
-import { classTexts, readsProblems, textHashes } from "../../scripts/importer/text-spans.mjs";
+import { classTexts, readsProblems, textHashes, profCellText, profCellHash, profCellProblems } from "../../scripts/importer/text-spans.mjs";
+import { abilitySurfaceIndex } from "../../scripts/importer/importing.mjs";
+import { slug } from "../../scripts/lib/vocab.mjs";
 import { FILES, COMMUNITY_FILES } from "./reference-lib.mjs";
 import { PICTURE_KIND, compilePictureRow } from "./compile-picture.mjs";
 import { useTypography } from "../../scripts/importer/extract.mjs";
@@ -5527,13 +5529,30 @@ async function compileClass(doc, entry, kindRow) {
   // the texts the shipped executor reads from the fields above. The texts are
   // read by that executor and joined by `classTexts`, every span is proven
   // against them, and each text's hash ships so another printing reads nothing.
+  const probe = { schema: "acks-cookbook/2", entries: { [entry.id]: { kind: entry.kind, name: entry.name, pages: entry.pages, fields } } };
+  let executed = null;
+  const executedFields = async () => (executed ??= (await executeEntry(doc, probe, { tables: {} }, entry.id, {})).fields);
   let readsOut = null;
   if (spec.reads) {
-    const probe = { schema: "acks-cookbook/2", entries: { [entry.id]: { kind: entry.kind, name: entry.name, pages: entry.pages, fields } } };
-    const texts = classTexts((await executeEntry(doc, probe, { tables: {} }, entry.id, {})).fields);
+    const texts = classTexts(await executedFields());
     const problems = readsProblems(spec.reads, texts);
     if (problems.length) throw new Error(`reads: ${problems.join("; ")}`);
     readsOut = { hashes: textHashes(texts), ...spec.reads };
+  }
+
+  // A class whose templates state their Proficiencies cells by position
+  // (`templateProfs`, one entry list per template row) points only at the cells
+  // the shipped executor reads. Each list is proven against its folded cell
+  // here; that its names resolve is proven once every content cookbook is known
+  // (`proveTemplateProfs`), and the cell's hash ships so another printing reads nothing.
+  let templateProfsOut = null;
+  if (spec.templateProfs) {
+    const rows = (await executedFields()).templates?.rows ?? [];
+    if (rows.length !== spec.templateProfs.length) throw new Error(`templateProfs: ${spec.templateProfs.length} row(s) of spans for ${rows.length} template row(s)`);
+    const problems = spec.templateProfs.flatMap((list, i) => profCellProblems(list, profCellText(rows[i].cells.proficiencies)).map((m) => `row ${i} ${m}`));
+    if (problems.length) throw new Error(`templateProfs: ${problems.join("; ")}`);
+    TEMPLATE_PROF_CELLS.set(entry.id, rows.map((r) => profCellText(r.cells.proficiencies)));
+    templateProfsOut = { hashes: rows.map((r) => profCellHash(r.cells.proficiencies)), rows: spec.templateProfs };
   }
 
   return {
@@ -5590,8 +5609,31 @@ async function compileClass(doc, entry, kindRow) {
     // executor reads by OCR), named by id; the import executes them.
     ...(spec.classTables ? { classTables: spec.classTables } : {}),
     ...(readsOut ? { reads: readsOut } : {}),
+    ...(templateProfsOut ? { templateProfs: templateProfsOut } : {}),
     fields,
   };
+}
+
+/** The folded Proficiencies cells of each class compiled with `templateProfs`, by entry id, until `proveTemplateProfs` reads them. */
+const TEMPLATE_PROF_CELLS = new Map();
+
+/**
+ * Proves that each compiled class's template spans name the library: a name with
+ * no `ref` is a surface of the ability index exactly, a name with one is not and
+ * its `ref` is an entry. Run once every content cookbook is in `entryById`.
+ * @param {Map<string, object>} classes the compiled classes, by entry id
+ * @param {Map<string, object>} entryById every content entry, this run's and the earlier runs'
+ */
+function proveTemplateProfs(classes, entryById) {
+  const surfaces = abilitySurfaceIndex(entryById);
+  const prove = { resolve: (name) => surfaces.byKey.get(slug(name)) ?? null, exists: (ref) => entryById.has(ref) };
+  const problems = [];
+  for (const [id, e] of classes) {
+    (e.templateProfs?.rows ?? []).forEach((list, i) => {
+      for (const m of profCellProblems(list, TEMPLATE_PROF_CELLS.get(id)?.[i] ?? "", prove)) problems.push(`${id} templateProfs row ${i} ${m}`);
+    });
+  }
+  if (problems.length) throw new Error(`templateProfs: ${problems.join("; ")}`);
 }
 
 /**
@@ -7605,6 +7647,7 @@ async function main() {
     for (const [id, e] of Object.entries(readJson(prev)?.entries ?? {})) entryById.set(id, e);
   }
   const knownIds = new Set(entryById.keys());
+  proveTemplateProfs(new Map(Object.entries(contentOut.classes?.entries ?? {}).filter(([, e]) => e.templateProfs)), entryById);
 
   // Pass 1: what each cross-reference points at, before anything is rewritten.
   const aliasTarget = new Map();

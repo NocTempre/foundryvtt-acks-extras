@@ -95,3 +95,16 @@ refuses a declared id this file does not define.
 - **Ruling:** `docs/importer/DECISIONS.md`, 2026-11-30, "The ceremonial grids,
   the eldritch shares and a doubling people are read, and a share of the level
   is a lookup in a grid".
+
+## dtc-p4-template-proficiency
+
+- **Where:** DTC p.4 (PDF page 4), the starting-templates table, the row for
+  rolls 13–14: the Proficiencies cell's first entry, a two-word name.
+- **The error:** one letter of the name is misprinted, so it is no library
+  proficiency's name as printed.
+- **What the importer does:** reads the entry as the library proficiency it
+  stands for, named by a `ref` in the class's extraction map
+  (`class.templateProfs`); no reader guesses a name one letter off. Every other
+  entry of that cell and of the seven other rows is read by its own print.
+- **Ruling:** `docs/importer/DECISIONS.md`, 2026-11-30, "A touched reader moves,
+  and a waiver must say so", its Dwarven Trader bullet.

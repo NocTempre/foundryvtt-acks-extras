@@ -13,6 +13,7 @@ import { printedNameOf, printKey } from "../printed-name.mjs";
 import { ATTRIBUTE_TOKENS } from "../text-spans.mjs";
 import { catClassRecipe } from "../transforms/cat-classes.mjs";
 import { textClassRecipe } from "../transforms/text-classes.mjs";
+import { templateAbilities, withoutProfCells, setTemplateAbilities } from "../transforms/template-profs.mjs";
 import { executeEntry } from "../executor.mjs";
 import { getDoc, hasDoc } from "../../lib/tables.mjs";
 import { slug } from "../../lib/vocab.mjs";
@@ -166,66 +167,9 @@ const lenientRe = (surface, { alias = false } = {}) =>
     "i",
   );
 
-/** The most words a misspelled name is tried over at an entry's head. */
-const MISSPELLED_NAME_WORDS = 4;
-
-/** The fewest letters a name needs before one wrong letter is forgiven. */
-const MISSPELLED_NAME_MIN = 6;
-
-/** Letters and digits only, lowercased: the form two spellings are compared in. */
-const letterKey = (s) => String(s).toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
-
-/**
- * Whether two folded names differ by exactly one insertion, deletion,
- * substitution or swap of two neighbouring letters.
- */
-function oneEditApart(a, b) {
-  if (a === b || Math.abs(a.length - b.length) > 1) return false;
-  let i = 0;
-  while (i < a.length && i < b.length && a[i] === b[i]) i++;
-  if (a.length === b.length) {
-    if (a.slice(i + 1) === b.slice(i + 1)) return true;
-    return a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2);
-  }
-  const [long, short] = a.length > b.length ? [a, b] : [b, a];
-  return long.slice(i + 1) === short.slice(i);
-}
-
-/**
- * The menu row a cell's opening words name with one letter wrong, and how many
- * characters of `rest` those words take, or null. One to `MISSPELLED_NAME_WORDS`
- * bare words are tried, at least `MISSPELLED_NAME_MIN` letters folded, against the
- * spelled non-alias surfaces of the same length class; the row is taken only
- * when every such span that is one edit from a surface answers with the same
- * single reference, so two candidates never resolve by luck.
- */
-function misspelledHead(rest, spelled) {
-  const words = rest.split(" ");
-  const refs = new Map();
-  let best = null;
-  for (let k = 1; k <= Math.min(MISSPELLED_NAME_WORDS, words.length); k++) {
-    const taken = words.slice(0, k);
-    // A name is bare words: a bracket, digit or full stop marks a selection or an abbreviation.
-    if (!taken.every((w) => /^[\p{L}'-]+$/u.test(w))) break;
-    const span = taken.join(" ");
-    const key = letterKey(span);
-    if (key.length < MISSPELLED_NAME_MIN) continue;
-    for (const m of spelled) {
-      if (m.alias || !m.surface) continue;
-      const surfaceKey = letterKey(m.surface);
-      if (surfaceKey.length < MISSPELLED_NAME_MIN || !oneEditApart(key, surfaceKey)) continue;
-      refs.set(m.ref, m);
-      best = { ...m, len: span.length };
-    }
-  }
-  return refs.size === 1 ? best : null;
-}
-
 /**
  * Tokenize a template's Proficiencies cell: greedy longest-known-name match,
  * then an optional rank digit and an optional parenthesized selection.
- * Where no name matches at the head of an entry, the one name a single wrong
- * letter away is taken (`misspelledHead`).
  * A selected entry run straight into the next entry's name (RR p. 25) →
  * two entries. Text that matches nothing is skipped a glyph at a time and
  * accumulated on the preceding entry, where it is dropped on the way out —
@@ -239,9 +183,6 @@ export function tokenizeProfs(cellText, menu) {
   // not claim the head of the words it is printed with.
   const keyed = menu.filter((m) => m.hash);
   const spelled = keyed.length ? menu.filter((m) => !m.hash) : menu;
-  // A word starts an entry at the cell's head, after a resolved entry and after
-  // a space; only there is a misspelling tried, never inside a word.
-  let entryHead = true;
   while (rest && guard-- > 0) {
     let hit = keyedHead(rest, keyed);
     for (const m of hit ? [] : spelled) {
@@ -251,16 +192,13 @@ export function tokenizeProfs(cellText, menu) {
         break;
       }
     }
-    if (!hit && entryHead) hit = misspelledHead(rest, spelled);
     if (!hit) {
       // Skip one glyph and keep scanning; the skipped prefix is preserved.
       const stray = rest[0];
       rest = rest.slice(1);
-      entryHead = !stray.trim();
       if (out.length && stray.trim()) out[out.length - 1].tail = (out[out.length - 1].tail ?? "") + stray;
       continue;
     }
-    entryHead = true;
     rest = rest.slice(hit.len).trim();
     // The rank sits on either side of the selection (RR p. 82).
     const takeRank = () => {
@@ -1900,7 +1838,11 @@ async function classBuilder() {
       // takes those facts as given; its tables are read as any text table's are.
       recipe = textClassRecipe({ entry, node, id });
     }
-    const built = bindClass(entry, node, id, {
+    // A class whose templates state their Proficiencies cells by position
+    // (`templateProfs`) takes those abilities from the transform; the binder is
+    // handed the node with the cells blank, so no reader runs on them.
+    const profRows = entry.templateProfs && node ? templateAbilities({ entry, node, surfaces: abilitySurfaceIndex(), id }) : null;
+    const built = bindClass(entry, profRows ? withoutProfCells(node) : node, id, {
       gains: classGainsFor(gainsNode, entry.name),
       commonName,
       gear,
@@ -1908,6 +1850,7 @@ async function classBuilder() {
       printedRepertoire: [...classRepertoireFor(repertoires, entry.name), ...classInvocationsFor(invocations, entry.name)],
       recipe,
     });
+    if (profRows) setTemplateAbilities(built, profRows);
     built.system.paths = guardPaths(built.system.paths, id);
     if (recipe) built.system.awards = [...built.system.awards, ...recipe.awards];
     // Tongues the page states stand for the class's own page having answered.
