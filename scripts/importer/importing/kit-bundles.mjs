@@ -8,6 +8,9 @@
  * A spec's `name` (a loadout a book prints) is the bundle's name, the page's own words, and its `book` files
  * the bundle on that book's shelf.
  *
+ * A spec's words are found by the imported item id they carry (`ids`, the first id held is given; none
+ * left the clause unresolved), and a word with no `ids` by its name in the library. One list may hold both.
+ *
  * A bundle is found again by its cookbook id (`spec.id`), so a second import
  * adds none. A word that matches no library item is warned about and left out;
  * the bundle keeps its stat side and its note, and its flag lists the word so a
@@ -19,6 +22,38 @@ import { kitBundleData, resolveKitWords, KIT_BOOK } from "../kit-presets.mjs";
 import { escapeText } from "../prose.mjs";
 import { lineOfClaim } from "./state.mjs";
 import { claimImport, createDoc, ensureFolderPath, importedItem, libraryNameIndex } from "./target.mjs";
+
+/**
+ * The bundle rows and the unresolved words of a spec's words, in order: a word carrying `ids` is the first of its
+ * ids the library holds as an imported item, a clause no id answers for (or that carries none) unresolved; a word
+ * with no `ids` is found by `find` as `resolveKitWords` does (unresolved where `find` is null). Two words that find one
+ * item are one row holding both counts.
+ * @param {{word: string, count: number, ids?: string[]}[]} words
+ * @param {((keys: string[]) => object|null)|null} [find] the library lookup by folded name, for a word with no `ids`
+ */
+export async function resolveByIds(words, find = null) {
+  const rows = [];
+  const unresolved = [];
+  for (const entry of words) {
+    let row = null;
+    if (Array.isArray(entry.ids)) {
+      for (const id of entry.ids) {
+        const doc = await importedItem(id);
+        if (!doc) continue;
+        row = { id: doc.id, uuid: doc.uuid, quantity: entry.count, name: doc.name, img: doc.img, type: doc.type, inCompendium: !!doc.pack };
+        break;
+      }
+    } else if (find) row = resolveKitWords([entry], find).rows[0] ?? null;
+    if (!row) {
+      unresolved.push(entry.word);
+      continue;
+    }
+    const held = rows.find((r) => r.uuid === row.uuid);
+    if (held) held.quantity += row.quantity;
+    else rows.push(row);
+  }
+  return { rows, unresolved };
+}
 
 /** The library item a kit word names: the first physical item whose name folds to one of `keys`, or null. */
 const physicalNamed = (index) => (keys) => {
@@ -48,26 +83,24 @@ function sameBundle(held, data) {
  * edit) except that a word it was waiting on is linked once its item exists;
  * under a repair (`rewrite`) it is written to what the import makes.
  * @param {object[]} specs `kitPresets`' return
- * @param {{rewrite?: boolean, resolve?: (words: object[]) => Promise<{rows: object[], unresolved: string[]}>}} [opts]
- *   whether a repair is writing the template; `resolve` answers a spec's words by some other reading than
- *   the library's names (`resolveKitWords`), a words list as `resolveKitWords` returns it
+ * @param {{rewrite?: boolean}} [opts] whether a repair is writing the template
  * @returns {Promise<{created: string[], updated: string[], unresolved: string[]}>} bundle names, and
  *   `"<bundle>: <word>"` for each word no library item answered
  */
-export async function mintKitBundles(specs, { rewrite = false, resolve = null } = {}) {
+export async function mintKitBundles(specs, { rewrite = false } = {}) {
   const report = { created: [], updated: [], unresolved: [] };
   if (!specs?.length || !game.user?.isGM) return report;
-  let resolveWords = resolve;
-  if (!resolveWords) {
-    let find;
+  let find = null;
+  // The library's names are read only where a word is found by name; a list of id words reads none.
+  if (specs.some((spec) => (spec.words ?? []).some((w) => !Array.isArray(w.ids)))) {
     try {
       find = physicalNamed(await libraryNameIndex());
     } catch (err) {
       console.warn(`${MODULE_ID} | kits not minted: the library could not be read.`, err);
       return report;
     }
-    resolveWords = async (words) => resolveKitWords(words, find);
   }
+  const resolveWords = (words) => resolveByIds(words, find);
   const folders = new Map();
   for (const spec of specs) {
     try {

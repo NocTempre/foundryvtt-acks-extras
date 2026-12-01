@@ -11,33 +11,6 @@
 import { LANG_PREFIX } from "../constants.mjs";
 import { humanKitSpecs } from "../transforms/human-troop-kits.mjs";
 import { mintKitBundles } from "./kit-bundles.mjs";
-import { importedItem } from "./target.mjs";
-
-/**
- * The bundle rows and the unresolved clauses of a spec's words: the first of a word's ids that the
- * library holds as an imported item, and a clause no id answers for (or that names none) as unresolved.
- * Two clauses that find one item are one row holding both counts.
- * @param {{word: string, count: number, ids: string[]}[]} words
- */
-async function resolveByIds(words) {
-  const rows = [];
-  const unresolved = [];
-  for (const { word, count, ids } of words) {
-    let doc = null;
-    for (const id of ids ?? []) {
-      doc = await importedItem(id);
-      if (doc) break;
-    }
-    if (!doc) {
-      unresolved.push(word);
-      continue;
-    }
-    const held = rows.find((r) => r.uuid === doc.uuid);
-    if (held) held.quantity += count;
-    else rows.push({ id: doc.id, uuid: doc.uuid, quantity: count, name: doc.name, img: doc.img, type: doc.type, inCompendium: !!doc.pack });
-  }
-  return { rows, unresolved };
-}
 
 /** A spec with its bundle name: the variant, the troop type's own label, the loadout letter, and a veteran's mark. */
 function named(spec) {
@@ -58,6 +31,6 @@ function named(spec) {
  */
 export async function mintHumanKits({ rewrite = false } = {}) {
   const { specs, unmatched, crewed } = humanKitSpecs();
-  const report = await mintKitBundles(specs.map(named), { rewrite, resolve: resolveByIds });
+  const report = await mintKitBundles(specs.map(named), { rewrite });
   return { ...report, unmatched, crewed };
 }

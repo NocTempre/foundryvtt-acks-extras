@@ -6,17 +6,14 @@
  *
  * A row's `note` is the loadout's gear as printed and `commonGear` the gear
  * every mercenary carries (RR 169), each a list of clauses. The module ships
- * two things and no list of what any troop carries. `VOCAB` is one shared
- * vocabulary: the folded-letters hash (`printKey`) of a gear token to what it
- * is, the register ids of the item it names (the first held is given), a
- * mount's creature id, a launcher's kind, or a marker (`judge`, a clause the
- * Judge settles; `within`, a clause the item before it already is; `ammo`).
+ * two things and no list of what any troop carries. `VOCAB` (`gear-terms.mjs`)
+ * is the shared vocabulary, the hash of a gear token to what it is.
  * `ROWS` and `COMMON` are positions: for each clause of a stored note, in order,
  * the word range `[from, to)` that holds the gear token and, where the clause
  * prints one, the ordinal of the word that holds the count. The import reads
- * the words at those positions out of the stored clause and looks the token up.
- * A count is the whole digits at its word, or a number word of `COUNT_WORDS`,
- * and one where no word is given. A
+ * the words at those positions out of the stored clause and looks the token up
+ * (`readClause`). A count is the whole digits at its word, or a number word of
+ * `COUNT_WORDS`, and one where no word is given. A
  * clause whose positions fall outside it, whose token is not in `VOCAB` or whose
  * count word is neither is left out of its kit and counted against the row's
  * key in `unmatched`; the row's other clauses still stand.
@@ -29,62 +26,8 @@
  *
  * Page references: RR 439-440 (the rows), RR 169 (the common gear).
  */
-import { printKey } from "../printed-name.mjs";
+import { readClause } from "./gear-terms.mjs";
 import { HUMAN_VARIANT, commonGear, troopCite, troopKitKey, troopKitRef, troopRows } from "../../henchmen/rules/troops.mjs";
-
-/** What a gear token is, by the `printKey` of the token. */
-const VOCAB = {
-  "2o0ks6": { ammo: true }, // ammo
-  "7r3klj": { ids: ["def.weapon.arbalest"], launcher: "crossbow" }, // arbalest
-  "ytj6bv": { ids: ["def.equip.backpack"] }, // backpack
-  "1ulq87s": { ids: ["def.armor.bandedPlateArmor"] }, // banded
-  "qxf0o1": { ids: ["def.equip.blanket"] }, // blanket
-  "1r5bxat": { ids: ["def.weapon.bola"] }, // bola
-  "18s1fyd": { mount: "mm.camel" }, // camel
-  "503ujp": { ids: ["def.armor.chainMailArmor"] }, // chain
-  "3sfenn": { ids: ["def.equip.cloak"] }, // cloak
-  "u91t3h": { ids: ["def.weapon.club"] }, // club
-  "muratc": { ids: ["def.weapon.compositeBow"], launcher: "bow" }, // compositeBow
-  "zkxgor": { ids: ["def.weapon.dagger"] }, // dagger
-  "w85ndt": { ids: ["def.weapon.dart"] }, // dart
-  "1q22nam": { ids: ["def.weapon.greatAxe"] }, // greatAxe
-  "f5div0": { ids: ["def.weapon.handAxe"] }, // handAxe
-  "qalb64": { ids: ["def.armor.hideAndFurArmor"] }, // hide
-  "znsr8l": { ids: ["def.weapon.javelin"] }, // javelin
-  "1gfesjs": { judge: true }, // judge
-  "u423iq": { judge: true }, // judge
-  "1g028xy": { judge: true }, // judge
-  "w5k211": { judge: true }, // judge
-  "dryunu": { ids: ["def.equip.laborerSTools"] }, // labourTools
-  "4knl7q": { ids: ["def.armor.lamellarArmor"] }, // lamellar
-  "1qcf7r8": { ids: ["def.weapon.lance"] }, // lance
-  "12gh045": { ids: ["def.armor.leatherArmor"] }, // leather
-  "14pa49y": { ids: ["def.armor.leatherArmor"] }, // leather
-  "cax8w4": { mount: "mm.equineLightHorse" }, // lightHorse
-  "rzmsyx": { ids: ["def.weapon.longBow"], launcher: "bow" }, // longBow
-  "14x61cp": { mount: "mm.equineMediumHorse" }, // mediumHorse
-  "16v6x5r": { ids: ["def.equip.messKit"] }, // messKit
-  "afkorc": { ids: ["def.weapon.net"] }, // net
-  "15bqixu": { ids: ["def.armor.plateArmor"] }, // plate
-  "lm0k9f": { ids: ["def.weapon.polearm"] }, // polearm
-  "157mse6": { ids: ["def.equip.saddleTack"] }, // saddle
-  "1f2yb1t": { ids: ["def.equip.saddlebag"] }, // saddlebag
-  "mkmj5j": { ids: ["def.equip.sandalsShoes"] }, // sandals
-  "1mm2oxk": { ids: ["def.armor.scaleArmor"] }, // scale
-  "e9zs1c": { ids: ["def.armor.shield"] }, // shield
-  "7pmu7v": { ids: ["def.weapon.shortBow"], launcher: "bow" }, // shortBow
-  "1l43dd2": { ids: ["def.weapon.shortSword"] }, // shortSword
-  "11vcf0f": { ids: ["def.weapon.shortSword"] }, // shortSword
-  "wlsk9i": { ids: ["def.weapon.sling"], launcher: "sling" }, // sling
-  "16kyezi": { ids: ["def.weapon.spear"] }, // spear
-  "awt7di": { ids: ["def.weapon.sword"] }, // sword
-  "1kxduv3": { ids: ["def.weapon.sword"] }, // sword
-  "s1krgd": { ids: ["def.priced.tent-small", "def.equip.tent"] }, // tent
-  "68eoos": { ids: ["def.equip.tunic"] }, // tunic
-  "c4s29y": { ids: ["def.weapon.twoHandedSword"] }, // twoHandedSword
-  "6897q1": { ids: ["def.equip.waterskinWineskin", "def.priced.waterskin"] }, // waterskin
-  "1t51gcj": { within: true }, // within
-};
 
 /** What the missile list's ammunition clause is, by the kind of launcher the row's own gear holds. */
 const AMMO = {
@@ -92,9 +35,6 @@ const AMMO = {
   crossbow: { ids: ["def.weapon.case20Bolts"] },
   sling: { judge: true },
 };
-
-/** The English words a count may be printed as. */
-const COUNT_WORDS = { pair: 2 };
 
 /** Each stored row's clause positions: `[from, to, countAt?]` for each clause in order. */
 const ROWS = {
@@ -162,27 +102,6 @@ const COMMON = {
 
 /** The clauses of a stored note: the text between its commas. */
 const clausesOf = (text) => String(text ?? "").split(",").map((c) => c.trim()).filter(Boolean);
-
-/**
- * What one stored clause says, read at `at` (`[from, to, countAt?]`): `{dest, count}`, or null where the
- * positions fall outside the clause, the token at them is not in the vocabulary or the count word is not whole digits.
- */
-function readClause(clause, at) {
-  if (!Array.isArray(at)) return null;
-  const [from, to, countAt = null] = at;
-  const w = clause.split(/\s+/);
-  if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || to <= from || to > w.length) return null;
-  const dest = VOCAB[printKey(w.slice(from, to).join(" "))];
-  if (!dest) return null;
-  let count = 1;
-  if (countAt !== null) {
-    const word = w[countAt] ?? "";
-    const read = /^\d+$/.test(word) ? Number(word) : COUNT_WORDS[word.toLowerCase()];
-    if (!read) return null;
-    count = read;
-  }
-  return { dest, count };
-}
 
 /**
  * One row's kit: the words to resolve (`{word, count, ids}`, the clause as stored and the ids its item is looked up

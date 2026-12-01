@@ -1230,7 +1230,7 @@ deploy's own behaviour for a stack the generator made.
   tokens, each one space to its rider's right. Recall deletes all six and stores each mount's hit points on its
   rider; one mount that came back at 0 is left on the map, and the next deploy places two mounts.
 
-## 2026-11-29 — A printed loadout is a kit; a dropped creature adds its variant to a kit — SUPERSEDED IN PART 2026-11-30 (the bullet "No stat side and no rank": a leader's or guard's kit names a rank)
+## 2026-11-29 — A printed loadout is a kit; a dropped creature adds its variant to a kit — SUPERSEDED IN PART 2026-11-30 (the bullet "No stat side and no rank": a leader's or guard's kit names a rank), 2026-12-01 (which variant, which words and which items: by position)
 
 The owner's line for the queue: "Build the entire ready to build queue." and "The monster templates is a major
 regression, again they should be the tools to create an individual. The beastman/warband/village tool is separate."
@@ -1400,3 +1400,18 @@ The plan built on them left `main` in 2bea13d25, and they were in no DECISIONS f
 Built on session readings the owner has not confirmed: a gang under a faction's chart shows the Faction line with Leave;
 the pen on a service card is Open; a lord's cards wear no role frame; and the root's "henchmen" count is every lone
 direct follower, mercenaries and specialists included.
+
+## 2026-12-01 — A loadout's variant, name and items are read by position (T-1064)
+
+**Ruled.** The owner: "don't build/repair anything new without the migration"; "A. What was touched (my pick): the book
+or entries being changed move to the new path, and the row shrinks." The rest is the session's pick. Example: the p. 230
+row that names no variant mints a raider kit, because `transforms/mm-loadouts.mjs` states its member.
+
+- Supersedes in part "A printed loadout is a kit" (2026-11-29): its "belongs to the variant option its words name" and
+  its splitting of the list. **New evidence:** the audit of 2026-11-30 found rows the words bind to no variant, and
+  clauses that are no item listed as items.
+- A row states its member, a hash of the stored sentence, the words that name it and the words of each item. Another
+  printing mints nothing. A choice, and a token the library holds no item for, stay the page's words, as before.
+- The words that name a kit are still the page's; a share of a variant is named by the variant and the share.
+- The marines of p. 228 carry their sentence's items and those of the sentence it adds to.
+- `beastmanLoadouts` still reads sentences; its row (M198) stays.
