@@ -1,15 +1,18 @@
 /**
  * The posts the Arbrethil class variants are read from: a registry of
  * slug, title, canonical address and credit. The posts are an author's blog
- * (not a registry book, so `BOOKS` never holds them); a post's text is fetched
- * on a Judge's press and never shipped. The address is where a reader is sent
- * and where the credit points; the fetch source is `fetch.mjs`'s alone.
- * `dataUrl` is the post's raw JSON as the blog serves it, the file a Judge
- * without the bookmark saves from the browser.
+ * (not a registry book, so `BOOKS` never holds them); a post's text is
+ * brought in by a Judge and never shipped. The address is where a reader is sent
+ * and where the credit points.
+ * `dataUrl` is the post's raw JSON as the blog serves it, which a Judge copies
+ * or saves from the browser.
  */
 
-/** The blog's origin: where the posts live, and the only origin their hand-over is accepted from. */
+/** The blog's origin: where the posts live. */
 export const ARB_ORIGIN = "https://arbrethil.substack.com";
+
+/** Where a reader subscribes to the blog. */
+export const ARB_SUBSCRIBE = `${ARB_ORIGIN}/subscribe`;
 
 /** The source id a post's staging records are keyed by. */
 export const ARB_SOURCE = "arb";

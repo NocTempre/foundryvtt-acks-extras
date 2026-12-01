@@ -23,8 +23,7 @@
  */
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { openClearUnused } from "./clear-unused-app.mjs";
-import { postsContext, fetchPosts, holdPosts, loadPostFiles, holdPastedPost, waitForPosts, cancelPostsWait, wireBookmark, showBookmarkHint } from "./posts-panel.mjs";
-import { POST_SOURCE } from "../arb/fetch.mjs";
+import { postsContext, loadPostFiles, holdPastedPost } from "./posts-panel.mjs";
 import { ARB_SOURCE } from "../arb/posts.mjs";
 import { cookbookPostRows } from "../importing/state.mjs";
 
@@ -82,10 +81,7 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
       clearUnused: ImportManagerApp.#onClearUnused,
       merchandise: ImportManagerApp.#onTool,
       refresh: ImportManagerApp.#onRefresh,
-      fetchPosts: ImportManagerApp.#onFetchPosts,
-      cancelPostsWait: ImportManagerApp.#onCancelPostsWait,
       loadPostFiles: ImportManagerApp.#onLoadPostFiles,
-      bookmarkHint: ImportManagerApp.#onBookmarkHint,
       tokenArtApply: ImportManagerApp.#onTokenArt,
       tokenArtRestore: ImportManagerApp.#onTokenArt,
     },
@@ -122,9 +118,6 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
 
   /** Whether the paste box takes the focus back after the redraw of a paste. */
   #pasteFocus = false;
-
-  /** Whether the posts band's all-at-once steps are open. */
-  #postsAllOpen = false;
 
   /** The token-art sources found at the last render, by package id: what Apply is handed. */
   #tokenSources = new Map();
@@ -181,7 +174,7 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
   async _preparePartContext(partId, context, options) {
     const part = await super._preparePartContext(partId, context, options);
     // The posts band sits in the Books tab, after the books' own panel, and draws from the staging store.
-    if (partId === "body") part.posts = part.ready ? postsContext({ busy: !!this.#busy, mapOf }) : null;
+    if (partId === "body") part.posts = part.ready ? postsContext({ mapOf }) : null;
     return part;
   }
 
@@ -195,7 +188,6 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
         return this.render();
       },
     });
-    wireBookmark(this.element?.querySelector?.("[data-posts-bookmark]"));
     const postsFile = this.element?.querySelector?.("[data-posts-file]");
     postsFile?.addEventListener("change", () => {
       const files = [...postsFile.files];
@@ -220,7 +212,7 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
    * The posts band's paste box and drop target. A paste is read and never
    * typed into the box; Get leaves the box focused, so a Judge who comes back
    * with a copied post only presses paste, and a hold keeps it focused for the
-   * next one. The all-at-once steps keep their open state through a redraw.
+   * next one.
    */
   #wirePaste() {
     const band = this.element?.querySelector?.("[data-posts-band]");
@@ -245,9 +237,6 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
       event.stopPropagation();
       this.#hold(() => loadPostFiles(files, { mapOf }));
     });
-    const all = band.querySelector("details[data-posts-all]");
-    all.open = this.#postsAllOpen;
-    all.addEventListener("toggle", () => (this.#postsAllOpen = all.open));
   }
 
   /**
@@ -289,7 +278,6 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
   /** @override */
   _onClose(options) {
     super._onClose(options);
-    cancelPostsWait({ silent: true });
     if (instance === this) instance = null;
   }
 
@@ -316,49 +304,22 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
     await this.render();
   }
 
-  /**
-   * Fetch the web posts the class variants are read from (GM seats only). With a
-   * source address it requests them; with none it opens the blog's window, which
-   * must happen inside this click, and holds what the bookmark pressed there
-   * hands back.
-   */
-  static async #onFetchPosts() {
-    if (!game.user?.isGM) return ui.notifications.warn(notice("manager.gmOnly"));
-    if (POST_SOURCE) return this.#run(loc("posts.fetch"), () => fetchPosts({ mapOf }));
-    if (waitForPosts({ onPosts: (arrived) => this.#holdArrived(arrived), onEnd: () => this.render() })) this.render();
-  }
-
-  /** Stop awaiting the bookmark's hand-over. */
-  static #onCancelPostsWait() {
-    cancelPostsWait();
-  }
-
-  /** A press on the bookmark link: its hint, and no hyperlink handling. */
-  static #onBookmarkHint(event) {
-    showBookmarkHint(event);
-  }
-
   /** Open the file picker of Load saved file (GM seats only); the chosen files are read by the input's change listener. */
   static #onLoadPostFiles() {
     if (!game.user?.isGM) return ui.notifications.warn(notice("manager.gmOnly"));
     this.element?.querySelector?.("[data-posts-file]")?.click();
   }
 
-  /** Hold the posts the bookmark handed over. */
-  #holdArrived(arrived) {
-    return this.#hold(() => holdPosts(arrived, { expectAll: true, mapOf }));
-  }
-
   /** Hold arrived posts as the window's one job, after any job already running, reporting a failure the way `#run` does. */
   async #hold(fn) {
     while (this.#busy) await new Promise((resolve) => setTimeout(resolve, 200));
-    this.#busy = loc("manager.running", { what: loc("posts.fetch") });
+    this.#busy = loc("manager.running", { what: loc("posts.load") });
     await this.render();
     try {
       await fn();
     } catch (err) {
       console.error(`${MODULE_ID} | import manager: posts`, err);
-      ui.notifications.error(`${MODULE_ID} | ${loc("posts.fetch")}: ${err?.message ?? err}`);
+      ui.notifications.error(`${MODULE_ID} | ${loc("posts.load")}: ${err?.message ?? err}`);
     } finally {
       this.#busy = "";
       await this.render();

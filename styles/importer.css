@@ -389,13 +389,6 @@
   min-width: 0;
 }
 
-/* The posts band's bookmark is a link to drag to the bookmarks bar, never to
-   follow; it keeps the chip look and takes the grab cursor. */
-.acks-extras-importer-posts-bookmark {
-  cursor: grab;
-  text-decoration: none;
-}
-
 /* The posts band's numbered steps, and its paste box beside the file button. */
 .acks-extras-importer-posts-steps {
   margin: 2px 0 4px;
@@ -404,11 +397,6 @@
 .acks-extras-importer-band-actions > [data-posts-paste] {
   flex: 1 1 14em;
   min-width: 0;
-}
-
-/* The line shown while Fetch awaits the bookmark's hand-over. */
-.acks-extras-importer-posts-wait {
-  font-style: italic;
 }
 
 /* Book groups collapse behind their count. This is what a twenty-book shelf

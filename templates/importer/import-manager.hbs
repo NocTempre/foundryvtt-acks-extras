@@ -20,6 +20,7 @@
             <strong data-tooltip-text="{{posts.tip}}">{{posts.label}}</strong>
           </div>
         </div>
+        <p class="notes" data-posts-thanks>{{posts.thanks}} <a href="{{posts.blogUrl}}" target="_blank" rel="noopener noreferrer">{{localize "ACKS-IMPORTER.posts.blog"}}</a> · <a href="{{posts.subscribeUrl}}" target="_blank" rel="noopener noreferrer">{{localize "ACKS-IMPORTER.posts.subscribe"}}</a></p>
         {{#if posts.canFetch}}
         {{!-- One post at a time: Get opens its raw data, the Judge copies or saves it, and the box, the file picker or a drop on the band takes it. --}}
         <ol class="acks-extras-importer-posts-steps">
@@ -37,28 +38,12 @@
         <div class="acks-extras-importer-reconnect-row" data-post="{{p.slug}}">
           <div class="acks-extras-importer-reconnect-head">
             <strong><a href="{{p.url}}" target="_blank" rel="noopener noreferrer" data-tooltip-text="{{p.linkTip}}">{{p.title}}</a></strong>
+            <a href="{{p.url}}" target="_blank" rel="noopener noreferrer" class="acks-btn acks-btn--secondary acks-btn--sm" data-tooltip-text="{{p.linkTip}}" aria-label="{{p.readLabel}}">{{localize "ACKS-IMPORTER.posts.read"}}</a>
             {{#if p.dataUrl}}<a href="{{p.dataUrl}}" target="_blank" rel="noopener noreferrer" class="acks-btn acks-btn--secondary acks-btn--sm" data-posts-data data-tooltip-text="{{p.dataTip}}" aria-label="{{p.dataLabel}}">{{localize "ACKS-IMPORTER.posts.data"}}</a>{{/if}}
             <span class="acks-tag {{p.chip}}" data-tooltip-text="{{p.tip}}">{{p.state}}</span>
           </div>
         </div>
         {{/each}}
-        {{#if posts.canFetch}}
-        {{!-- All seven at once, in a browser: the bookmark's address is set by the window after the render. --}}
-        <details data-posts-all>
-          <summary>{{localize "ACKS-IMPORTER.posts.all"}}</summary>
-          <ol class="acks-extras-importer-posts-steps">
-            <li>{{localize "ACKS-IMPORTER.posts.step.bar"}} <a class="acks-tag acks-tag--solid acks-extras-importer-posts-bookmark" href="#" draggable="true" data-action="bookmarkHint" data-posts-bookmark data-tooltip-text="{{posts.bookmarkTip}}">{{posts.bookmark}}</a></li>
-            <li>{{localize "ACKS-IMPORTER.posts.step.fetch"}} <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="fetchPosts" data-tooltip="ACKS-IMPORTER.posts.fetchTip" aria-label="{{localize 'ACKS-IMPORTER.posts.fetchLabel' source=posts.label}}" {{disabled posts.fetchOff}}>{{localize "ACKS-IMPORTER.posts.fetch"}}</button></li>
-            <li>{{localize "ACKS-IMPORTER.posts.step.press"}}</li>
-          </ol>
-          {{#if posts.waiting}}
-          <div class="acks-extras-importer-band-actions acks-extras-importer-posts-wait" role="status" data-posts-wait>
-            <span>{{localize "ACKS-IMPORTER.posts.waiting"}}</span>
-            <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="cancelPostsWait" data-tooltip="ACKS-IMPORTER.posts.cancelTip">{{localize "ACKS-IMPORTER.posts.cancel"}}</button>
-          </div>
-          {{/if}}
-        </details>
-        {{/if}}
       </section>
     </div>
     {{/if}}
