@@ -1,0 +1,44 @@
+[
+  {
+    "id": "def.spell.callOfTheLeviathan",
+    "icon": "icons/magic/water/vortex-water-whirlpool-blue.webp",
+    "kind": "kind.spell",
+    "book": "hfh",
+    "name": "Call of the Leviathan",
+    "anchor": {
+      "subheading": "Call of the Leviathan"
+    },
+    "pages": [
+      126
+    ],
+    "meta": {
+      "category": "spell",
+      "edition": "acks1"
+    },
+    "assists": {
+      "statBeside": "Range:",
+      "statDropBracket": true
+    }
+  },
+  {
+    "id": "def.spell.ringOfFire",
+    "icon": "icons/magic/fire/orb-vortex.webp",
+    "kind": "kind.spell",
+    "book": "hfh",
+    "name": "Ring of Fire",
+    "anchor": {
+      "subheading": "Ring of Fire"
+    },
+    "pages": [
+      143
+    ],
+    "meta": {
+      "category": "spell",
+      "edition": "acks1"
+    },
+    "assists": {
+      "statBeside": "Range:",
+      "statDropBracket": true
+    }
+  }
+]

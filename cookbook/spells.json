@@ -2202,6 +2202,227 @@
         }
       }
     },
+    "def.spell.callOfTheLeviathan": {
+      "id": "def.spell.callOfTheLeviathan",
+      "kind": "kind.spell",
+      "name": "Call of the Leviathan",
+      "book": "hfh",
+      "cite": "HFH p.126",
+      "pages": [
+        126
+      ],
+      "meta": {
+        "category": "spell",
+        "edition": "acks1"
+      },
+      "icon": "icons/magic/water/vortex-water-whirlpool-blue.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 126,
+          "box": {
+            "x0": 61,
+            "x1": 152.4589999999999,
+            "y0": 47.15989999999999,
+            "y1": 56.15989999999999
+          },
+          "text": "Call of the Leviathan"
+        },
+        "stat": {
+          "op": "value",
+          "page": 126,
+          "boxes": [
+            {
+              "x0": 55,
+              "x1": 186.99869999999999,
+              "y0": 61.15989999999999,
+              "y1": 67.1599
+            },
+            {
+              "x0": 186.99869999999999,
+              "x1": 314,
+              "y0": 49.15989999999999,
+              "y1": 67.1599
+            }
+          ],
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "keepPrefix": {
+              "0": 10
+            }
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 126,
+          "paras": [
+            {
+              "box": {
+                "x0": 55,
+                "x1": 314,
+                "y0": 77.6599,
+                "y1": 299.6599
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12,
+                  13,
+                  14,
+                  15,
+                  16,
+                  17,
+                  18,
+                  19,
+                  20,
+                  21,
+                  22,
+                  23,
+                  24,
+                  25,
+                  27,
+                  28,
+                  29
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.spell.ringOfFire": {
+      "id": "def.spell.ringOfFire",
+      "kind": "kind.spell",
+      "name": "Ring of Fire",
+      "book": "hfh",
+      "cite": "HFH p.143",
+      "pages": [
+        143
+      ],
+      "meta": {
+        "category": "spell",
+        "edition": "acks1"
+      },
+      "icon": "icons/magic/fire/orb-vortex.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 143,
+          "box": {
+            "x0": 313,
+            "x1": 365.3100000000002,
+            "y0": 47.15989999999999,
+            "y1": 56.15989999999999
+          },
+          "text": "Ring of Fire"
+        },
+        "stat": {
+          "op": "value",
+          "page": 143,
+          "boxes": [
+            {
+              "x0": 315,
+              "x1": 438.9992,
+              "y0": 61.15989999999999,
+              "y1": 67.1599
+            },
+            {
+              "x0": 438.9992,
+              "x1": 621,
+              "y0": 49.15989999999999,
+              "y1": 67.1599
+            }
+          ],
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2
+            ],
+            "keepPrefix": {
+              "0": 10
+            }
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 143,
+          "paras": [
+            {
+              "box": {
+                "x0": 315,
+                "x1": 621,
+                "y0": 77.6599,
+                "y1": 335.6599
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12,
+                  13,
+                  14,
+                  15,
+                  16,
+                  17,
+                  18,
+                  19,
+                  20,
+                  21,
+                  22,
+                  23,
+                  24,
+                  25,
+                  26,
+                  27,
+                  28,
+                  29,
+                  30,
+                  31,
+                  32,
+                  33,
+                  34,
+                  35,
+                  36,
+                  37,
+                  38,
+                  39,
+                  41
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
     "def.spell.adjustSelf": {
       "id": "def.spell.adjustSelf",
       "kind": "kind.spell",

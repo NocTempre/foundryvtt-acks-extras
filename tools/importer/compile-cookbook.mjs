@@ -709,6 +709,24 @@ function withFixes(instr, pd, dropSet, stripMap) {
 }
 
 /**
+ * A stat read whose first run, the magic type and its level, ends in a bracket
+ * that is no list of classes (a book's colour of magic): ships `fixes.keepPrefix`
+ * as the count of characters that end the run before the bracket, so the bracket
+ * is never read and a parse of the stat block takes none of it for a class.
+ * Ships a count and no word. A row that opts in (`assists.statDropBracket`) and
+ * whose first run has no bracket throws, so the opt-in is never silently idle.
+ * @param {object} instr the `stat` instruction, fixes already attached
+ * @param {object} pd the page's items
+ * @param {string} id the row's id, for the error
+ */
+function dropStatBracket(instr, pd, id) {
+  const first = runsIn(pd, instr)[0];
+  const cut = first ? first.str.search(/\s*\([^)]*\)\s*$/) : -1;
+  if (cut < 0) throw new Error(`${id}: assists.statDropBracket, and the stat's first run ends in no bracket`);
+  instr.fixes = { ...(instr.fixes ?? {}), keepPrefix: { 0: cut } };
+}
+
+/**
  * The display heading of a page that a row's `anchor.hash` locates: the first
  * head one of whose candidate boxes READS BACK, as the executor's `heading` op
  * would read it, to the key. What is located here is by construction what the
@@ -6386,6 +6404,9 @@ async function compileDefinition(doc, entry, kindRow, siblings = []) {
         );
         lines = lines.slice(at + 1);
       }
+      // A book that brackets a colour of magic after the level (`assists.statDropBracket`)
+      // has it left unread: the stat block's brackets are lists of classes.
+      if (assists.statDropBracket && fields.stat) dropStatBracket(fields.stat, pd, entry.id);
     }
     const kept = lines.flatMap((ln) => ln.items);
     bodyText = joinBody(kept);

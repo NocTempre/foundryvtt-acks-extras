@@ -397,8 +397,8 @@ export function rowMetaProblems(e) {
     else if (meta.gateToll !== "city") out.push(`${id}: meta.gateToll ${JSON.stringify(meta.gateToll)} is not a gate toll a record switches to (city)`);
   }
   if (meta.edition !== undefined) {
-    if (e.kind !== "kind.class") out.push(`${id}: meta.edition belongs on a class row only`);
-    else if (meta.edition !== "acks1") out.push(`${id}: meta.edition ${JSON.stringify(meta.edition)} is not an edition a class is printed in (acks1)`);
+    if (e.kind !== "kind.class" && e.kind !== "kind.spell") out.push(`${id}: meta.edition belongs on a class or spell row only`);
+    else if (meta.edition !== "acks1") out.push(`${id}: meta.edition ${JSON.stringify(meta.edition)} is not an edition a class or spell is printed in (acks1)`);
   }
   if (meta.convertedBy !== undefined) {
     // The conversion's row need not exist: a Judge's own guide supplies it at import.

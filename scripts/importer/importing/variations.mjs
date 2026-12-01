@@ -510,7 +510,8 @@ export function bindSpell(entry, node, id, names = new Map()) {
     // The stamp Remove ALL Imports finds documents by.
     flags: {
       [MODULE_ID]: {
-        cookbook: { id, cite, ...bookStamp(entry.book), ...(Object.keys(read).length ? { read: { spell: read } } : {}) },
+        // A spell printed in an earlier edition carries it (`meta.edition`), as a class does; its name stays as printed.
+        cookbook: { id, cite, ...bookStamp(entry.book), ...(entry.meta?.edition ? { edition: entry.meta.edition } : {}), ...(Object.keys(read).length ? { read: { spell: read } } : {}) },
         [FLAG_SPELL]: extras,
       },
     },

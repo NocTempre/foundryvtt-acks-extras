@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-30T23:18:23.206Z",
+  "updated": "2026-12-01T00:37:45.930Z",
   "kinds": {
     "kind.proficiency": {
       "total": 121,
@@ -66,8 +66,8 @@
       "shared": 0
     },
     "kind.spell": {
-      "total": 350,
-      "placed": 350,
+      "total": 352,
+      "placed": 352,
       "missing": 0,
       "placeholder": 0,
       "offFamily": 0,
@@ -83,5 +83,5 @@
     }
   },
   "debt": 0,
-  "total": 1205
+  "total": 1207
 }
