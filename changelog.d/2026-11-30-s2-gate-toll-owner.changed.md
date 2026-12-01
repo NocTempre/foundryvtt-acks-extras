@@ -1,1 +1,0 @@
-- The Gate toll switch on a hand-made market is its owner's to press, as the place sheet's Settings tab is (Actors sidebar → the place's sheet → Ventures tab → Gate toll). A market imported from a book keeps the page's toll and the Judge's switch.

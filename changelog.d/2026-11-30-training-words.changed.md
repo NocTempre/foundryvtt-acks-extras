@@ -1,1 +1,0 @@
-- **Classes.** A class's combat training reads in words: the class sheet (Items sidebar → a class → Overview tab, Combat training, and each option on its Paths tab) prints the weapon groups, weapons and styles under the fields, and names any entry the module does not recognise.

@@ -1,1 +1,0 @@
-- Online sources: each class-variant post has a Get, which opens its data in your browser; copy all of it and paste it into the band's box (or load or drop its saved file) and the post is held in this world (Settings tab → Game Settings → ACKS II — Extras → Manage imports → Books tab → Online sources, GM seat).

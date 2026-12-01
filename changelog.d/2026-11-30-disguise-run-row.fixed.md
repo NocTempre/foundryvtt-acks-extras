@@ -1,1 +1,0 @@
-- A disguised or unidentified item no longer shows a player its Raise or Use row (character sheet → Equipment tab, and a monster sheet's Inventory): the row named a working the sheet hides. The Judge still sees it.

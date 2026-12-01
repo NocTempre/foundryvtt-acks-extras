@@ -1,1 +1,0 @@
-- A compendium's window can be resized by its corner. Compendium Packs sidebar tab → open a pack.
