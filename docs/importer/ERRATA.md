@@ -81,30 +81,19 @@ refuses a declared id this file does not define.
 
 ## hfh-p199-eldritch3-example
 
-- **Where:** HFH p.199 (PDF page 199), the left column's paragraph that opens
-  on the third Eldritch value. The value's fraction is in the Eldritch table
-  above it, and the paragraph's second sentence states its rounding.
-- **The error:** the paragraph's worked example disagrees with its own rounding
-  sentence. The sentence rounds to the nearest and halves up; the example's
-  result is what rounding up gives. The first two Eldritch paragraphs' examples
-  agree with their sentences.
-- **What the importer does:** takes the sentence. The value's `levelShare` is
-  rounded to the nearest, a half up, so at the example's level the grid row is
-  the one below the example's. The rounding is read from the page at import,
-  so that level is the only place the two differ.
+- **Where:** HFH p.199, the left column's paragraph on the third Eldritch value.
+- **The error:** its worked example rounds up where its own second sentence
+  rounds to the nearest and halves up, as the first two paragraphs' examples do.
+- **What the importer does:** takes the sentence, read from the page at import:
+  `levelShare` is rounded to the nearest, a half up, so only the example's level
+  differs.
 - **Ruling:** `docs/importer/DECISIONS.md`, 2026-11-30, "The ceremonial grids,
   the eldritch shares and a doubling people are read, and a share of the level
   is a lookup in a grid".
 
 ## dtc-p4-template-proficiency
 
-- **Where:** DTC p.4 (PDF page 4), the starting-templates table, the row for
-  rolls 13–14: the Proficiencies cell's first entry, a two-word name.
-- **The error:** one letter of the name is misprinted, so it is no library
-  proficiency's name as printed.
-- **What the importer does:** reads the entry as the library proficiency it
-  stands for, named by a `ref` in the class's extraction map
-  (`class.templateProfs`); no reader guesses a name one letter off. Every other
-  entry of that cell and of the seven other rows is read by its own print.
-- **Ruling:** `docs/importer/DECISIONS.md`, 2026-11-30, "A touched reader moves,
-  and a waiver must say so", its Dwarven Trader bullet.
+- **Where:** DTC p.4, the starting-templates row for rolls 13–14: one letter of
+  the Proficiencies cell's first entry is misprinted.
+- **What the importer does:** reads it by the `ref` in the class's extraction
+  map (`docs/importer/DECISIONS.md`, 2026-11-30, "A touched reader moves…").

@@ -510,10 +510,8 @@ held document. Four things it does not write yet:
   fields its entry claims to fill, as `REFILL_STAT_PATHS` does for a monster.
 - **The equipment annotation layer.** A repair annotates only a held row that
   declares no slots, so a container capacity or ammunition bundle corrected
-  there reaches only new documents. `annotateItem` now fills only the gear keys
-  an item leaves blank (equipment DECISIONS 2026-11-10), so the merge this
-  waited on exists; whether a repair annotates every held row is still
-  undecided.
+  there reaches only new documents. Whether a repair annotates every held row is
+  undecided (equipment DECISIONS 2026-11-10).
 - **Edits to `system` a Judge made.** A repair keeps only the fields each kind
   lists as the Judge's. A read snapshot stamped at import, under a new flag,
   would let it tell an edited field from a stale one.
