@@ -628,16 +628,16 @@ What each book still owes, in the order it is worth doing:
 - **Dungeon maps,** what is left of them. AX4's four plates are scenes with pins
   and links; walls on its p. 27 hall are not built, because the page is a
   freehand sketch the stroke tracer reads as its drawn vines and not its outline,
-  nor on p. 26's, whose thin walls need an opening (0.02) that reads the rubble
-  too: doors, gaps and stones together pass its ceiling of 89, counted by eye.
+  nor on p. 26's, whose thin walls need an opening (0.02) at which thresholds 110
+  to 140 leave gaps or read the rubble: past its 89 corrections by eye, uncounted.
   AX5's pp. 52 to 55 are scenes with pins:
   the three oblique plates (pp. 52 to 54) are gridless with no walls, scaled
   from their drawn bars (pp. 52, 53) or their printed ratio (p. 54) along the
   drawing's one axis; the page of the tower (p. 55) keeps a nominal scale the
   extraction needs and nothing measures, so its ruler reads no true distance; and
   the tower's floors on p. 55 are insets with lattices fitted by eye, five of
-  the six, since the sixth floor's lattice is too faint to fit. Those five are
-  walled (`hatch`), each drawn stair a closed block no token walks up.
+  the six, since the fifth's is too faint to fit. Those five are walled (`hatch`);
+  the second's and fourth's stairs, at the corrections ceiling, are closed blocks.
   AX6's plan (p. 56) is walled on a `grid` trace with `partitions`, 230
   corrections, 8% of its 2880 cells. What it leaves: a floor cell the margin's
   ragged edge flips may still throw a stub; the gray band's dark banks, drawn in
@@ -692,14 +692,14 @@ skips by a row on another page (`axAssistSkips` honours a skip's own
   correction. p12 carries 14 corrections against its budget of 12, and the
   fort's p19 plan 13 against 12.
 - **Walls on AX3's plans.** The building plans of special locations 25, 11 and
-  20 were traced and keep pins only (or none): a
-  stroke trace reads their furniture and hatching as walls, hundreds past the corrections budget. The
-  underground plans carry no walls. A `stroke` trace at threshold 128 reads the
-  outline of nine: special locations 11 (opening 0.08), 13, 28, 68 and 75
-  (0.03), 25, 45 and 69 and point of interest 14 (0.02), their doors, labels
-  and scale bars uncorrected. Those of 20, 36 and 50 draw channels in solid
-  black, which no mode opens. A wall on any makes `ax3` a source the ratchet's
-  M333 and M315 do not list, which waits for the owner's words.
+  20 were traced and keep pins only (or none): a stroke trace reads their
+  furniture and hatching as walls, hundreds past the corrections budget. The
+  underground plans carry no walls. A `stroke` trace at threshold 128 seals 11's
+  (opening 0.08), its doors and labels uncorrected; on overlays alone it reads
+  most of the outline of 13, 28, 68 and 75 (0.03), 45, 69 and point of interest
+  14 (0.02) and part of 25's (0.02). Those of 20, 36 and 50 draw channels in
+  solid black, which no mode opens. A wall on any makes `ax3` a source the
+  ratchet's M333 and M315 do not list, which waits for the owner's words.
   The city map's streets and gates stay shelved.
 - **The rooms of AX3's underground plans.** Their keyed rooms have no place rows,
   so the twelve plan scenes carry no pins and no stair links between an
