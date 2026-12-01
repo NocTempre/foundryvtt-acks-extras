@@ -88,7 +88,6 @@ export default class HenchmanRecord extends foundry.abstract.DataModel {
       }),
 
       terms: new fields.SchemaField({
-        wageGp: num(),
         wageBasis: new fields.StringField({
           required: true,
           initial: "level",

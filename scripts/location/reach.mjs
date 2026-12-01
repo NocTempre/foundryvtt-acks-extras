@@ -15,8 +15,7 @@
  * inside it; a member deployed as an individual stands at the token the deploy
  * made; a formation with no party token, and a character no formation claims,
  * stand at their own tokens. A cell deployed as a STACK answers through the
- * party token. A COMPANION reaches what the formation's members reach, and the
- * party actor answers only for a character no formation holds. A character
+ * party token. A COMPANION reaches what the formation's members reach. A character
  * ABOARD a place (`lib/attachment.mjs` carrier chain) is there.
  * A place with a market is also reached from any of its GATES (`gate.mjs`, a
  * place with the gate role standing inside it), by the same presence test the
@@ -144,37 +143,23 @@ function groundScenesOf(place, scan) {
 }
 
 /**
- * Everyone this character travels with, by actor id. The marching order
- * answers first and, when it answers at all, alone; the party actor answers
- * only for a character no formation claims.
+ * Everyone this character travels with, by actor id: the members of every
+ * formation that holds them. The system has no party actor type, and the
+ * `acks-extras.group` actor is a troop stack, not a company of characters.
  * See docs/location/DECISIONS.md, "The formation is the party; core's is deprecated (2026-08-15)."
  */
 export function companionIds(actor) {
   const out = new Set();
   if (!actor?.id) return out;
 
-  let inFormation = false;
   try {
     for (const formation of Object.values(getFormations() ?? {})) {
       const members = formation?.members ?? [];
       if (!members.some((m) => m?.actorId === actor.id)) continue;
-      inFormation = true;
       for (const m of members) if (m?.actorId) out.add(m.actorId);
     }
   } catch {
-    /* no formations readable — the party actor below still answers */
-  }
-
-  // Foundry's party actor (v13+): a `group` actor listing its members. Read
-  // defensively, because the shape is core's. Consulted only for a character
-  // no formation claims.
-  if (!inFormation) {
-    for (const candidate of game.actors ?? []) {
-      if (candidate.type !== "group") continue;
-      const ids = Object.keys(candidate.system?.members ?? {});
-      if (!ids.includes(actor.id)) continue;
-      for (const id of ids) out.add(id);
-    }
+    /* no formations readable — nobody is a companion */
   }
 
   out.delete(actor.id);

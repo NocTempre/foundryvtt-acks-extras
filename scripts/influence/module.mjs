@@ -356,13 +356,11 @@ function onRenderCharacterSheet(app, element) {
   injectRelationships(app, element);
 }
 
-// Anchored on all three hook names so the system's minified sheet class name
-// can change freely; the character-document gate above makes the broad hook
+// Anchored on the base-class hook, which fires whatever the system's sheet
+// class is called; the character-document gate above makes the broad hook
 // harmless. See docs/influence/DECISIONS.md, "Sheet injectors gate on the
 // document, never on `.actor`".
 Hooks.on("renderApplicationV2", onRenderCharacterSheet);
-Hooks.on("renderActorSheetV2", onRenderCharacterSheet);
-Hooks.on("renderACKSCharacterSheetV2", onRenderCharacterSheet);
 
 /**
  * Support the `/influence` chat command. Returning false prevents the message

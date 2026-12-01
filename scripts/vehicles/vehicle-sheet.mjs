@@ -38,7 +38,7 @@ import { explorationSpeedOf, getMemberActor } from "../formation/formation-model
 import { STONE, encumbering6, isCurrency, stackCountOf } from "../lib/item-model.mjs";
 import { landCoin } from "../lib/bundles.mjs";
 import { expeditionFrom, expeditionTip, TRAVEL_PACE } from "../lib/movement-scales.mjs";
-import { seesSecrets } from "../lib/secrets.mjs";
+import { enrichFor } from "../lib/secrets.mjs";
 import { ITEM_FLAG as MARKETS_FLAG } from "../markets/constants.mjs";
 
 const LANG_PREFIX = "ACKS-VEHICLES";
@@ -253,10 +253,7 @@ export default class VehicleSheet extends HandlebarsApplicationMixin(ActorSheetV
         value: k, label: game.i18n.localize(`${LANG_PREFIX}.draft.${k}`),
       })),
       place,
-      descriptionHTML: await foundry.applications.ux.TextEditor.implementation.enrichHTML(sys.description ?? "", {
-        relativeTo: actor,
-        secrets: seesSecrets(),
-      }),
+      descriptionHTML: await enrichFor(actor, sys.description),
     });
   }
 

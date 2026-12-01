@@ -20,7 +20,8 @@ import { elementOf, escape as esc, makeLoc, gmIds, isPrimaryGM } from "../lib/ut
 import { getDoc, hasDoc } from "../lib/tables.mjs";
 import { tokenCentre, tokenCorner } from "../lib/token-centre.mjs";
 import { getFormation, patchFormation } from "./formation-model.mjs";
-import { partyPoint, regionOutlines } from "./zones.mjs";
+import { partyPoint } from "./zones.mjs";
+import { regionRings } from "../lib/regions.mjs";
 import { districtAt, findDistrict } from "./district-find.mjs";
 import { SETTLEMENT_DOC, SETTLEMENT_PACES, settlementOf } from "./settlement.mjs";
 import { travelOf } from "./travel.mjs";
@@ -256,7 +257,7 @@ export function poiTargets(formation) {
 }
 
 /** Do two regions meet along a boundary, at the scene's own join tolerance? */
-export const regionsTouch = (a, b, scene) => ringsTouch(regionOutlines(a), regionOutlines(b), joinTolerance(scene));
+export const regionsTouch = (a, b, scene) => ringsTouch(regionRings(a), regionRings(b),joinTolerance(scene));
 
 /**
  * Walk the party to a point of interest for the imported price. The clock is

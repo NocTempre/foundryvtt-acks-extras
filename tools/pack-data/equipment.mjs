@@ -243,8 +243,8 @@ ui.notifications.info(\`\${actor.name}: styles \${styles.join(", ")} · weapons 
     command: `// Remove everything the equipment feature wrote to this world, so ACKS
 // Extras can be disabled or uninstalled with no equipment data left behind:
 // the managed "Equipment Loadout" effects (which would otherwise keep
-// applying stale AC/init/attack modifiers forever), the equipment flags on
-// actors and items, and any disguise masks (revealed first, so items keep
+// applying stale AC/init/attack modifiers forever), the flags only equipment
+// uses on actors and items, and any disguise masks (revealed first, so items keep
 // their TRUE identity).
 // Optionally also reverts masterwork/scavenged stat layers to pristine.
 // Run this BEFORE disabling the module — the macro needs the module's code.
@@ -256,9 +256,12 @@ const form = await foundry.applications.api.DialogV2.prompt({
   classes: ["acks-extras", "acks-extras-scroll"],
   window: { title: "Strip ACKS Equipment data from this world?" },
   content: \`<p>This removes the managed loadout effects, reveals any
-    disguised items, and deletes every equipment flag from actors and items
-    (containers, grips, ammo state, named-item trackers, proficiency
-    profiles). It cannot be undone.</p>
+    disguised items, and deletes the flags only equipment uses from actors
+    and items (grips, size and category declarations, named-item trackers,
+    the active style, weapon sets). Flags other
+    features also read, such as container records, an item's place in a
+    container and masterwork or scavenged marks, stay. It cannot be
+    undone.</p>
     <label class="checkbox"><input type="checkbox" name="revert">
     Also revert masterwork / scavenged items to their original stats
     (unchecked: they keep their current, earned values)</label>

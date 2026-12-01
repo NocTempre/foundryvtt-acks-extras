@@ -376,9 +376,8 @@ export function openDoorApp(wall = null) {
  */
 export function installDoorControl() {
   Hooks.on("getSceneControlButtons", (controls) => {
-    const walls = controls.walls ?? controls.find?.((c) => c.name === "walls");
+    const walls = controls.walls;
     if (!walls) return;
-    const tools = walls.tools;
     const tool = {
       name: "acksDoor",
       title: game.i18n.localize(`${LANG_PREFIX}.tool`),
@@ -387,13 +386,10 @@ export function installDoorControl() {
       order: 19,
       button: true,
       visible: game.user.isGM,
-      // One handler only: v13+ calls BOTH `onChange` and `onClick` on a
+      // One handler only: core calls BOTH `onChange` and `onClick` on a
       // `button: true` tool, so a second dialog opens over the first.
       onChange: () => openDoorApp(),
     };
-    // v13+ hands these over as an object keyed by name; older builds as an
-    // array. Both shapes are still in the wild across the family's worlds.
-    if (Array.isArray(tools)) tools.push(tool);
-    else tools[tool.name] = tool;
+    walls.tools[tool.name] = tool;
   });
 }

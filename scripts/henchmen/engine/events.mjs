@@ -24,6 +24,8 @@ import {
 import { optCite, optOrigin, optResultText } from "../rules/tables.mjs";
 import { kindOf, serviceFigures, troopRow } from "../rules/troops.mjs";
 import { henchmanWage, mercenaryWage, levelMoraleBumps } from "../rules/wages.mjs";
+import { termsOf, keepsLoyalty } from "../rules/service.mjs";
+import { dismissHireling } from "./dismiss.mjs";
 import { FLAG_GROUP_PAY } from "./hire-group.mjs";
 import { billedGroups, hiredUnitsOf, rosterOf } from "./service-tree.mjs";
 import { GROUP_ACTOR_TYPE as GROUP_TYPE } from "../../lib/group-logic.mjs";
@@ -48,7 +50,7 @@ import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 export function employerLoyaltyMods(employer) {
   if (!employer) return { chaLoyalty: 0, baseLoyaltyBonus: 0 };
   return {
-    chaLoyalty: adapter.getChaLoyalty(employer),
+    chaLoyalty: adapter.getChaMod(employer),
     baseLoyaltyBonus: sumEffectModifiers(employer, "baseLoyalty"),
   };
 }
@@ -454,8 +456,8 @@ const unitsOf = (employer, reads) => (reads?.units ?? hiredUnitsOf)(employer);
 
 /**
  * The roster entries an employer pays a wage to, each with its record and
- * what a month of it costs. RAW: the FULL monthly wage (RR 168) — the agreed
- * wage, else the sheet's, else, for a henchman, the ladder's for their level —
+ * what a month of it costs. RAW: the FULL monthly wage (RR 168) — the sheet's
+ * wage, else, for a henchman, the ladder's for their level —
  * × retainer quantity for troop-scale entries. The ladder is the henchmen's
  * alone: a mercenary or specialist whose wage is stated nowhere costs nothing
  * until one is. An entry whose wage comes to nothing is not listed, as a unit's
@@ -471,9 +473,11 @@ function wagedOf(employer, reads) {
     const record = actor.getFlag(MODULE_ID, FLAG_RECORD) ?? {};
     if (record.terms?.vassalDomain) continue;
     const retainer = adapter.getRetainer(actor);
-    const each =
-      Number(record.terms?.wageGp ?? retainer.wage) ||
-      (retainer.category === "henchman" ? henchmanWage(adapter.getWageLevel(actor)) : 0);
+    const { wage: each } = termsOf(record, {
+      sheetWage: retainer.wage,
+      ladder: keepsLoyalty(retainer.category) ? henchmanWage(adapter.getWageLevel(actor)) : 0,
+      category: retainer.category,
+    });
     const monthly = each * Math.max(1, Number(retainer.quantity) || 1);
     if (!(monthly > 0)) continue;
     waged.push({ actor, record, monthly });
@@ -1068,15 +1072,6 @@ export function registerEventEngine() {
   registerCardAction("dismissHireling", async ({ actorUuid, outcome }) => {
     const actor = await fromUuid(actorUuid);
     if (!actor) return;
-    const employer = adapter.getManager(actor);
-    await HenchmanRecord.logEvent(actor, { type: "dismissed", note: outcome ?? "" });
-    if (employer) {
-      try {
-        await adapter.delHenchman(employer, actor.id);
-      } catch (err) {
-        console.warn(`${MODULE_ID} | delHenchman failed`, err);
-      }
-      Hooks.callAll(HOOKS.ROSTER_CHANGED, { employer });
-    }
+    await dismissHireling(adapter.getManager(actor), actor, { note: outcome ?? "" });
   });
 }

@@ -10,9 +10,6 @@ import { num, signed, SAVE_KEYS, togglePin } from "./frame-model.mjs";
 /** The flag that lists the item ids starred on a follower's own card. */
 export const STAR_FLAG = "fcStarred";
 
-/** The other keys a stored actor may keep a save under, by the frame's key. */
-const LEGACY_SAVE_KEYS = Object.freeze({ blast: "breath", implements: "wand" });
-
 /**
  * A 1/6-stone weight as the printed figure: whole stones, then the sixths
  * ("3 2/6"). A purse weighs a fraction of a sixth and rounds to the nearest.
@@ -63,14 +60,13 @@ export function rankLine({ klass = "", level = "", hd = "", hdWord = "HD", typeL
 }
 
 /**
- * The five save targets in the frame's order, read from the frame's keys first
- * and then the other keys a stored actor may carry; null where the body stores
+ * The five save targets in the frame's order; null where the body stores
  * none of them.
  */
 export function saveTargets(saves) {
   if (!saves || typeof saves !== "object") return null;
   const targets = SAVE_KEYS.map((key) => {
-    const slot = saves[key] ?? saves[LEGACY_SAVE_KEYS[key]];
+    const slot = saves[key];
     return slot == null ? null : num(slot.value ?? slot);
   });
   return targets.some((t) => t != null) ? targets.map((t) => t ?? 0) : null;
@@ -131,7 +127,7 @@ export function casterSlots(coreSpells, spells) {
     const lvl = String(num(s?.system?.lvl, 1));
     used.set(lvl, (used.get(lvl) ?? 0) + Math.max(0, num(s?.system?.cast)));
   }
-  const levels = new Set([...Object.keys(coreSpells ?? {}).filter((k) => /^d+$/.test(k)), ...used.keys()]);
+  const levels = new Set([...Object.keys(coreSpells ?? {}).filter((k) => /^\d+$/.test(k)), ...used.keys()]);
   return [...levels]
     .sort((a, b) => Number(a) - Number(b))
     .map((lvl) => ({ lvl, used: used.get(lvl) ?? 0, max: num(coreSpells?.[lvl]?.max) }))

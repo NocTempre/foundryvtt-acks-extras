@@ -315,20 +315,6 @@ export function fractionLabel(f) {
 }
 
 /**
- * Fire one of the family's own hooks without letting a listener take the caller
- * down with it: a throwing listener is logged, and the write that already
- * landed still counts as succeeded.
- */
-export function announceChange(hook, ...args) {
-  try {
-    // hook-ok: fires the name its caller passes
-    Hooks.callAll(hook, ...args);
-  } catch (err) {
-    console.error(`acks-extras | ${hook} listener failed`, err);
-  }
-}
-
-/**
  * Fire one of Foundry's own cancellable hooks where its own handler is not
  * reached, and answer whether a listener stopped it.
  * @returns {boolean} false where a listener refused

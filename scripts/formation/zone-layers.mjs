@@ -9,7 +9,7 @@
  * are taken in the order given, first first.
  *
  * Pure: areas and fields in, the composed fields and their sources out. The
- * Foundry side (which regions, how large) is `zones.mjs` and
+ * Foundry side (which regions, how large) is `lib/regions.mjs` and
  * `encounter-zone.mjs`.
  */
 

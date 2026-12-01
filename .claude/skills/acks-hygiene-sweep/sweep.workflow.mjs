@@ -205,7 +205,6 @@ const APPV2_CONTEXT = `APPLICATIONV2 CONTEXT — what this project's own modern 
 
 const LIBRARY_CONTEXT = `LIBRARY CONTEXT — extras declares lib-wrapper (>=1.12.0) and socketlib (>=1.1.0) in module.json relationships.requires.
 - scripts/lib/sockets.mjs is the module's ONE socketlib transport, and is confirmed to be the only place in either repo touching game.socket. Its two internal game.socket.emit/on calls are a DELIBERATE, documented native fallback for when socketlib never came up, gated behind if (socket) / if (!socket). Do NOT report that dual path as a violation — it is the intended design.
-- A confirmed finding already in hand, to CITE rather than re-derive: scripts/henchmen/repair.mjs (installWageGuard, around lines 123-156) raw-monkeypatches CONFIG.Actor.documentClass.prototype.getTotalWages — captures the original, substitutes a wrapper carrying a hand-rolled \`_<moduleId>Guarded\` reentrancy flag — instead of libWrapper.register(), which provides exactly that protection. It is structurally invisible to tools/validate-extra.mjs's "one libWrapper registration per target" gate, because that gate regexes the literal text libWrapper.register(. If your cluster owns that file, report it (library-reinvention, and note the lint blind spot for the convention-gap stage).
 - Scope note, not a defect: the importer subsystem gates 20 operations on game.user.isGM and REFUSES for non-GMs rather than routing the write to a GM seat. That is why it declares neither library. Do not report it as a missing integration.`
 
 function vocabContext(vocab) {

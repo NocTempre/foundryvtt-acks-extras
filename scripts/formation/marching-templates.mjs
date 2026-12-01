@@ -2,7 +2,6 @@
 import { MODULE_ID } from "./constants.mjs";
 import { getFormation, getFrontage, getMemberActor, getPartyToken, missingRoleGear, updateFormation } from "./formation-model.mjs";
 import { isMemberDeployed, recallMembers } from "./deployment.mjs";
-import { announceChange } from "../lib/util.mjs";
 
 /**
  * Saved marching orders — a standing arrangement a Judge can put the party back
@@ -263,7 +262,7 @@ export async function applyTemplate(formation, template) {
     const now = new Set(member.roles ?? []);
     for (const role of new Set([...was, ...now])) {
       if (was.has(role) === now.has(role)) continue;
-      announceChange("acksExtras.roleChanged", getMemberActor(member), {
+      Hooks.callAll("acksExtras.roleChanged", getMemberActor(member), {
         actorId: member.actorId,
         role,
         held: now.has(role),

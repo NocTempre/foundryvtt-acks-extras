@@ -46,6 +46,7 @@ import { DISTRICT_TYPE } from "../../formation/district-zone.mjs";
 import { readFormations } from "../../formation/formation-model.mjs";
 import { SECONDS_PER_DAY } from "../../henchmen/constants.mjs";
 import { PicksMixin } from "../../lib/picks.mjs";
+import { enrichFor } from "../../lib/secrets.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
@@ -277,7 +278,7 @@ export class FactionSheet extends PicksMixin(HandlebarsApplicationMixin(ActorShe
     }));
     context.wantedCount = (sys.standing ?? []).filter((r) => r.source === "wanted").length;
 
-    const enrich = (html) => foundry.applications.ux.TextEditor.implementation.enrichHTML(html ?? "", { relativeTo: actor });
+    const enrich = (html) => enrichFor(actor, html);
     context.notesHTML = await enrich(sys.notes);
     context.gmNotesHTML = isGM ? await enrich(sys.gmNotes) : "";
     return context;

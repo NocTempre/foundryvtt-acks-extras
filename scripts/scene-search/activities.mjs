@@ -21,6 +21,7 @@ import { hasCapability, itemHasCapability } from "../lib/capabilities.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { registerTurnActivity } from "../lib/turn-activities.mjs";
 import { isHurried } from "../formation/formation-model.mjs";
+import { lockLevelOf } from "../formation/trap-rules.mjs";
 import { CAPABILITY, CHECK, CODE, LAYER, LAYER_OF_ACTIVITY, REFUSAL, SESSION_REFUSAL } from "./constants.mjs";
 import { layerOptions, layerRefusal, seatView } from "./scene-logic.mjs";
 import { skillConfig, skillFigures } from "./lore-logic.mjs";
@@ -78,7 +79,7 @@ const holdsSearching = (actor) => {
  */
 export function memberOf(actor, entries) {
   const capabilities = capabilitiesWanted(entries).filter((token) => (token === CAPABILITY.SEARCHING ? holdsSearching(actor) : hasCapability(actor, token)));
-  return { id: actor.id, level: Number(actor.system?.details?.level) || 1, capabilities, tools: toolsOf(actor) };
+  return { id: actor.id, level: lockLevelOf(actor), capabilities, tools: toolsOf(actor) };
 }
 
 /** The page the member's ability for a capability cites, or "" (a hand-made ability, or no checks seam to read it). */

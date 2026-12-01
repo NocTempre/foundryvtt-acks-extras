@@ -14,7 +14,7 @@
  */
 import { SAVE_KEYS, num, signed, clampPct } from "../lib/frame-model.mjs";
 import { convertedDie } from "./kits.mjs";
-import { loadStanding } from "./load-rule.mjs";
+import { loadStanding } from "../lib/load-rule.mjs";
 import { printKey } from "../importer/printed-name.mjs";
 import { numOrNull } from "../lib/util.mjs";
 import { blankLoyaltyCite } from "../lib/score-bounds.mjs";
@@ -121,7 +121,7 @@ export function sensesReading({ vision = [], lightlessRange = null, otherSenses 
  * normal load and its maximum, the normal-load tick, the tone past it. A
  * creature with no normal load recorded shows an empty bar and says so. The
  * maximum is the creature's own, else `maxMultiple` times its normal load
- * (`load-rule.mjs`); with neither, `max` is null and no tone reads red.
+ * (`lib/load-rule.mjs`); with neither, `max` is null and no tone reads red.
  */
 export function loadReading({ stone = 0, normal = null, max = null, maxMultiple = null } = {}) {
   const carried = Math.max(0, num(stone));

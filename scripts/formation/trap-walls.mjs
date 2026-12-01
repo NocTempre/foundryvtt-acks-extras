@@ -381,13 +381,10 @@ export function installTrapDrop() {
  */
 export function installTrapControls() {
   Hooks.on("getSceneControlButtons", (controls) => {
-    const walls = controls.walls ?? controls.find?.((c) => c.name === "walls");
+    const walls = controls.walls;
     if (!walls) return;
-    const tools = walls.tools;
     const add = (tool) => {
-      // Core 13+ keys tools by name; an array is still accepted.
-      if (Array.isArray(tools)) tools.push(tool);
-      else tools[tool.name] = tool;
+      walls.tools[tool.name] = tool;
     };
     // One handler per tool: a `button: true` tool given both `onChange` and
     // `onClick` fires both on a single press. `order` is set past core's tools

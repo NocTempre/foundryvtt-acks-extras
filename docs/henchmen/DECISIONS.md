@@ -5,7 +5,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 ## In force
 
 
-- 2026-09-01 — [Two repair macros retire into the code that made them unnecessary (2026-09-01)](DECISIONS-through-v11.14.5.md#two-repair-macros-retire-into-the-code-that-made-them-unnecessary-2026-09-01--superseded-in-part-2026-09-23) — superseded in part (marked in the archive)
+- 2026-09-01 — [Two repair macros retire into the code that made them unnecessary (2026-09-01)](DECISIONS-through-v11.14.5.md#two-repair-macros-retire-into-the-code-that-made-them-unnecessary-2026-09-01--superseded-in-part-2026-09-23) — superseded in part (marked in the archive); qualified in part 2026-12-01 (the `getTotalWages` guard is gone, below)
 - 2026-07-22 — [Recruiting needs no GM client online (2026-07-22)](DECISIONS-through-v11.14.5.md#recruiting-needs-no-gm-client-online-2026-07-22) — qualified in part 2026-11-25 (location's DECISIONS, the two entries of that date on a new place's table default: a place carrying the importer's stamp starts at core's own default, and the location feature's hook is the one writer of the default); and in part 2026-11-25 for "The sheet still hides GM-only tabs from players" (location's DECISIONS, "The Storage tab shows to a seat that observes the place": the Storage tab follows the seat's observer level, and Settings, Things and GM View stay the Judge's); and in part 2026-11-25 for Settings (location's DECISIONS, "A place's owner administers it": Settings follows ownership of the place, and Things and GM View stay the Judge's)
 - 2026-07-22 — [Exactly-once hiring under duplicate socket delivery (2026-07-22)](DECISIONS-through-v11.14.5.md#exactly-once-hiring-under-duplicate-socket-delivery-2026-07-22)
 - 2026-07-23 — [Commit the hire before enriching it (2026-07-23)](DECISIONS-through-v11.14.5.md#commit-the-hire-before-enriching-it-2026-07-23)
@@ -843,3 +843,14 @@ stat block in a list of people to choose. Supersedes the base `Actor.create` of
 2026-11-24 and keeps its reason: the snapshot still carries no `isNew` and no
 coin. New evidence: each hire's kit made its own base, and the saved prototype
 was left over, offered to Players as an employer.
+
+## 2026-12-01 — The `getTotalWages` guard is removed
+
+**Ruled.** `repair.mjs` no longer wraps core's `getTotalWages`. Qualifies
+2026-09-01, "Two repair macros retire…", which counted the wrap among the
+three durable answers to a dangling `henchmenList` id; the prune on delete,
+the sweep at ready and the repair tool's `henchmen.references` check remain.
+New evidence: system 14.2.0's `getTotalWages` skips an id with no actor
+(`if (henchman)` before it reads the wage), so the throw the wrap caught no
+longer happens and the wrap only reproduced core's own sum.
+

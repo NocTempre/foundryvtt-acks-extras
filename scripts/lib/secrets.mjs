@@ -67,6 +67,20 @@ export function seesSecrets() {
 }
 
 /**
+ * Core's `enrichHTML` for a text of `doc`: links resolve relative to the
+ * document and unrevealed Secret blocks show to the seat that `seesSecrets`.
+ * Without `secrets` core strips every unrevealed block, the Judge's own
+ * included. `options` pass through to core and may override either default.
+ * @param {Document} doc
+ * @param {string} html
+ * @param {object} [options] core's enrichment options
+ * @returns {Promise<string>}
+ */
+export function enrichFor(doc, html, options = {}) {
+  return foundry.applications.ux.TextEditor.implementation.enrichHTML(html ?? "", { relativeTo: doc, secrets: seesSecrets(), ...options });
+}
+
+/**
  * A fresh block id in the form core mints: `secret-` and 16 letters and digits.
  * @returns {string}
  */

@@ -19,6 +19,7 @@ import { makeLoc, docOf, libStorage as storage } from "../../lib/util.mjs";
 import * as places from "../../lib/place.mjs";
 import { droppedGoods } from "../../lib/bundles.mjs";
 import { countView } from "../../lib/stack-count.mjs";
+import { enrichFor } from "../../lib/secrets.mjs";
 import { lairState, rollLair } from "../../lib/lair.mjs";
 import { emptyMarket } from "../data/location-data.mjs";
 import { GATE_ROLE, gateMarketOf } from "../gate.mjs";
@@ -776,14 +777,15 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     context.slander = marketRows(this.actor, "slander").map((s, index) => ({ ...s, index }));
     context.ledger = (sys.searchLedger ?? []).slice(-20).reverse();
     context.ledgerTotal = (sys.searchLedger ?? []).reduce((s, l) => s + l.gp, 0);
-    // Market ledger (rollback record) — newest first, day-stamped.
+    // Market ledger (rollback record) — newest first, day-stamped. A row's label
+    // is the trade history's for a market row and the hiring set's for the rest.
     context.marketLog = (sys.marketLog ?? [])
       .map((l) => l.toObject?.() ?? l)
       .slice(-30)
       .reverse()
       .map((l) => ({
         ...l,
-        typeLabel: game.i18n.localize(game.i18n.has(`ACKS-MARKETS.marketLog.${l.type}`) ? `ACKS-MARKETS.marketLog.${l.type}` : `ACKS-HENCHMEN.marketLog.${l.type}`),
+        typeLabel: game.i18n.localize(game.i18n.has(`ACKS-MARKETS.history.type.${l.type}`) ? `ACKS-MARKETS.history.type.${l.type}` : `ACKS-HENCHMEN.marketLog.${l.type}`),
         when: game.i18n.format("ACKS-HENCHMEN.marketLog.day", { day: Math.floor(l.time / SECONDS_PER_DAY) }),
       }));
   }
@@ -1495,15 +1497,9 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     const api = storage();
     const actor = this.actor;
     // Enriched for display only; the raw text is what the notes editor edits.
-    // The bare `TextEditor` global is deprecated in v14.
-    context.notesHTML = await foundry.applications.ux.TextEditor.implementation.enrichHTML(
-      actor.system.notes ?? "",
-      { relativeTo: actor },
-    );
+    context.notesHTML = await enrichFor(actor, actor.system.notes);
     // The Judge's private record: a player's context never carries the text.
-    context.gmNotesHTML = game.user.isGM
-      ? await foundry.applications.ux.TextEditor.implementation.enrichHTML(actor.system.gmNotes ?? "", { relativeTo: actor })
-      : "";
+    context.gmNotesHTML = game.user.isGM ? await enrichFor(actor, actor.system.gmNotes) : "";
     context.vaultOwner = api.resolveActorSync(api.vaultOwnerUuid(actor))?.name ?? null;
     // A place holds goods only once storage is on; until then the tab offers
     // the switch and no deposit.

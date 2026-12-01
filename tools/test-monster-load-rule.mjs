@@ -7,7 +7,7 @@
  * Run: npm test
  */
 import assert from "node:assert/strict";
-import { LOAD_DOC, loadRule, defaultScore, loadRuleCite, loadStanding } from "../scripts/monsters/load-rule.mjs";
+import { LOAD_DOC, loadRule, defaultScore, loadRuleCite, loadStanding } from "../scripts/lib/load-rule.mjs";
 import { PRIORITY, registerTable, resetTables } from "../scripts/lib/tables.mjs";
 
 const register = (tables, priority = PRIORITY.WORLD) => registerTable({ id: LOAD_DOC, source: { pages: "XX 1" }, tables }, { priority });

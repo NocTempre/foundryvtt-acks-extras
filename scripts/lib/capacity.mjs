@@ -23,6 +23,7 @@ import {
 import { riderOf } from "./mount.mjs";
 import { bodyCount } from "./group-logic.mjs";
 import { citeOf, expectTables, getDoc, getLayer, hasDoc, PRIORITY } from "./tables.mjs";
+import { loadRule } from "./load-rule.mjs";
 
 /** The registered document the weight of a man-sized body arrives in (RR p. 161). */
 export const CAPACITY_DOC = "capacity";
@@ -52,11 +53,15 @@ export function riderBodySource() {
   return { state: "page", cite: citeOf(CAPACITY_DOC, RIDER_BODY_TABLE) };
 }
 
-/** The body weight a creature states for itself (`extras.bodyStone`, per body), in stone; null when blank. */
+/**
+ * The body weight a creature states for itself (`extras.mass.stone`, one body's
+ * own mass whatever the stack holds), in stone; null when blank or no weight
+ * above nothing.
+ */
 export function statedBodyStone(actor) {
-  const stated = actor?.flags?.[MODULE_ID]?.extras?.bodyStone;
+  const stated = actor?.flags?.[MODULE_ID]?.extras?.mass?.stone;
   const body = stated == null || stated === "" ? NaN : Number(stated);
-  return Number.isFinite(body) ? body : null;
+  return Number.isFinite(body) && body > 0 ? body : null;
 }
 
 /** Tooltip naming where the man-sized body's weight came from; empty for an actor who states their own. */
@@ -141,7 +146,9 @@ export function capacity6(doc) {
   // Monster chassis covers mounts, animals and whatever a wagon is played by.
   const load = monsterLoadSpec(doc);
   if (Number.isFinite(load?.capacity)) return Number(load.capacity) * STONE;
-  if (Number.isFinite(load?.normal)) return Number(load.normal) * 2 * STONE; // MM p. 13's normal/maximum pairing
+  // Without a stated maximum, the imported multiple of the normal load (MM p. 13); none imported, none stated.
+  const { maxMultiple } = loadRule();
+  if (maxMultiple !== null && Number.isFinite(load?.normal)) return Number(load.normal) * maxMultiple * STONE;
   return null;
 }
 

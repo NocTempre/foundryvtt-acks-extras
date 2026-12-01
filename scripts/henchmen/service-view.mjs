@@ -152,7 +152,6 @@ function partsTip(parts, total, key) {
 
 /** Where the wage in force came from, as `termsOf` names it, with the ladder's page where it was read. */
 function wageTip(terms, { actor }) {
-  if (terms.wageFrom === "agreed") return loc("tip.wageAgreed");
   if (terms.wageFrom === "sheet") return loc("tip.wageSheet");
   if (terms.wageFrom === "ladder") {
     return loc(actor.type === ACTOR_TYPE.monster ? "tip.wageHd" : "tip.wageLevel", {

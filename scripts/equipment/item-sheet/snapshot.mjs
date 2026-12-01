@@ -8,7 +8,7 @@
  * model — so the sheet shows what the rest of the module computes and never a
  * second reading of the same flag.
  */
-import { MODULE_ID, ITEM_FLAGS, LANG, EFFECT_DOMAINS, SETTINGS } from "../constants.mjs";
+import { MODULE_ID, ITEM_FLAGS, SHEET_FLAGS, LANG, EFFECT_DOMAINS, SETTINGS } from "../constants.mjs";
 import { FLAG_GEAR } from "../../lib/constants.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 import { finesseTakes, finesseSizesImported } from "../attack-mods.mjs";
@@ -55,13 +55,7 @@ import { signed } from "./format.mjs";
 
 const loc = makeLoc(LANG);
 
-/** The flags this sheet owns on the item (the rest belong to their features). */
-export const SHEET_FLAGS = Object.freeze({
-  PINS: "pins", // roll ids pinned to the art, oldest first
-  VALUE_MODE: "valueMode", // "priced" | "unknown" | "na"
-  DISGUISABLE: "disguisable", // the Appearance tab's disguise drop target is offered
-  DESTROYED: ITEM_FLAGS.DESTROYED, // the item is wrecked — struck through, tagged, still carried
-});
+export { SHEET_FLAGS };
 
 /** The form path of a currency's own rate — how many of it make a stone. */
 export const PER_STONE_PATH = `flags.${MODULE_ID}.${FLAG_GEAR}.perStone`;

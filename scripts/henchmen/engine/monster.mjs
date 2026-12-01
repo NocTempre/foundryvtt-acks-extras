@@ -173,7 +173,7 @@ export async function hireMonster(monster, employer, opts = {}) {
     origin: "adventure",
     employerUuid: employer.uuid,
     hiredTime: now(),
-    terms: { wageGp: wage, wageBasis: "hd", lastPaidTime: now() },
+    terms: { wageBasis: "hd", lastPaidTime: now() },
     loyalty: { start: loyaltyStart, permanents: [] },
     morale: { base: adapter.getMorale(monster), permanents: [] },
     counters: { calamities: 0, levelsGainedInService: 0, startLevel: Math.floor(hd) },
@@ -194,7 +194,7 @@ export async function hireMonster(monster, employer, opts = {}) {
     effectiveLoyalty(
       record.toObject(),
       {
-        chaLoyalty: adapter.getChaLoyalty(employer),
+        chaLoyalty: adapter.getChaMod(employer),
         baseLoyaltyBonus: sumEffectModifiers(employer, "baseLoyalty"),
       },
       adapter.loyaltyBounds(monster.type)

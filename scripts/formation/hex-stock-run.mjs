@@ -33,7 +33,7 @@ import { surveyOutcome, surveySpec } from "./searching.mjs";
 import { conditionsOf } from "./weather.mjs";
 import { weatherEffects, throwPenalty } from "./weather-effects.mjs";
 import { announce } from "./announce.mjs";
-import { addSighting, closeSurveySighting } from "./sightings.mjs";
+import { addSighting, closeSurveySighting, surveySightingFor } from "./sightings.mjs";
 import { placeTokenAt } from "./poi.mjs";
 import {
   creditSearch, falseCount, hexStockKey, markFound, recordAssessment, stockHex, stockSummary, unfoundPoints,
@@ -430,17 +430,35 @@ export async function surveyHex(formation, { auto = false } = {}) {
 /**
  * Tell the party what the surveyor reckons: one public line, the same shape
  * whether the count is true or false, and the feed's public entry for it. The
- * Judge-only entry that held the count is marked told. Resolves true once
- * posted, false when the formation is gone.
+ * Judge-only entry that held the count is marked told, and that mark is what
+ * refuses a second telling: the entry is named by `sightingId`, else by the
+ * `messageId` of the card pressed, so one told survey leaves another's card
+ * live. A press already in flight for the same entry is refused too. Resolves
+ * true once posted, false when the formation is gone or the count was told.
+ * @param {string} formationId
+ * @param {number|string} told
+ * @param {{sightingId?: string|null, messageId?: string|null}} [by]
  */
-export async function tellParty(formationId, told) {
+export async function tellParty(formationId, told, { sightingId = null, messageId = null } = {}) {
   const formation = getFormation(formationId);
   if (!formation) return false;
-  const message = await announce(formation, loc("hexStock.survey.public", { count: Number(told) }));
-  await addSighting(formation, { kind: "search", summary: "surveyTold", data: { count: Number(told) }, messageId: message?.id ?? null });
-  await closeSurveySighting(formation, told);
-  return true;
+  const entry = surveySightingFor(formation, { id: sightingId, messageId, told });
+  if (entry?.revealed) return false;
+  const key = `${formationId}:${entry?.id ?? `told${Number(told)}`}`;
+  if (tellsInFlight.has(key)) return false;
+  tellsInFlight.add(key);
+  try {
+    const message = await announce(formation, loc("hexStock.survey.public", { count: Number(told) }));
+    await addSighting(formation, { kind: "search", summary: "surveyTold", data: { count: Number(told) }, messageId: message?.id ?? null });
+    await closeSurveySighting(formation, entry);
+    return true;
+  } finally {
+    tellsInFlight.delete(key);
+  }
 }
+
+/** The tellings under way on this client, so a second press before the first has marked its entry posts nothing. */
+const tellsInFlight = new Set();
 
 /* -------------------------------------------- */
 /*  Chat-card buttons                           */
@@ -453,11 +471,12 @@ export async function tellParty(formationId, told) {
  * attached to the element core builds from it.
  */
 export function installHexStockCardActions() {
-  Hooks.on("renderChatMessageHTML", (_message, html) => {
+  Hooks.on("renderChatMessageHTML", (message, html) => {
     const root = elementOf(html);
     if (!root || !game.user?.isGM) return;
-    const bind = (selector, run) => {
+    const bind = (selector, run, { spent = () => false } = {}) => {
       for (const button of root.querySelectorAll(selector)) {
+        if (spent(button)) button.disabled = true;
         button.addEventListener("click", (event) => {
           event.preventDefault();
           Promise.resolve(run(button))
@@ -466,7 +485,13 @@ export function installHexStockCardActions() {
         });
       }
     };
-    bind(".acks-extras-hex-tell", (button) => tellParty(button.dataset.formationId, button.dataset.told));
+    // The card's own survey entry carries whether it was told; a render draws the button from that.
+    bind(".acks-extras-hex-tell", (button) => tellParty(button.dataset.formationId, button.dataset.told, { messageId: message?.id }), {
+      spent: (button) => {
+        const formation = getFormation(button.dataset.formationId);
+        return !!(formation && message?.id && surveySightingFor(formation, { messageId: message.id })?.revealed);
+      },
+    });
     bind(".acks-extras-hex-found", (button) => {
       const { formationId, pointId, sceneId, hexKey } = button.dataset;
       if (sceneId && hexKey) return markPointFoundAt(sceneId, hexKey, formationId, pointId);

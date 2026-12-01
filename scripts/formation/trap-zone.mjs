@@ -5,6 +5,7 @@ import { segmentDistance, setWallTrap, trapWallsCrossed, wallTrap } from "./trap
 import { PARTY_CHECKS, partText, resolveCheck } from "./party-rolls.mjs";
 import { advanceRounds, advanceTurns } from "./turn-engine.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
+import { saveThrow } from "../lib/saves.mjs";
 import { executeAsUser, registerHandler } from "../lib/sockets.mjs";
 import { isAutoFail, isAutoSucceed } from "../lib/throws.mjs";
 import { makeLoc } from "../lib/util.mjs";
@@ -23,6 +24,7 @@ import {
   firingPlan,
   isBotch,
   lockAfterFailure,
+  lockLevelOf,
   poleLeadRanks,
   probeSequence,
   repeatLocked,
@@ -518,7 +520,7 @@ export async function sweepForTraps(formation, { from = null, to = null, hurried
       const actor = memberActorById(formation, row.actorId);
       const check = resolveCheck(actor, PARTY_CHECKS.searchHasty);
       if (!check) continue; // no Searching skill: no automatic search to make
-      const level = Number(actor?.system?.details?.level) || 1;
+      const level = lockLevelOf(actor);
       if (searchLedgerLocks(lock, actor.id, level)) continue;
 
       const crudeBonus = crude ? (figures.crude.findRemove ?? 0) : 0;
@@ -848,16 +850,15 @@ async function fireTrap(formation, placement, trap, caught, { preface = [], roll
     let beat = null;
 
     if (plan.resolution === RESOLUTIONS.save && plan.saveKey) {
-      const target = Number(actor.system?.saves?.[plan.saveKey]?.value);
-      const formula = plan.saveBonus ? `1d20 + ${plan.saveBonus}` : "1d20";
-      const roll = await new Roll(formula).evaluate();
-      rolls.push(roll);
-      const made = Number.isFinite(target) && roll.total >= target;
+      // The save counts the victim's conditions and save records; a crude trap's bonus rides as the situational figure.
+      const thrown = await saveThrow(actor, plan.saveKey, { magical: false, situational: plan.saveBonus || null });
+      if (thrown.roll) rolls.push(thrown.roll);
+      const made = thrown.success === true;
       beat = made;
       rows.push({
         name,
-        total: roll.total,
-        target: Number.isFinite(target) ? target : undefined,
+        total: thrown.total ?? "—",
+        target: thrown.target ?? undefined,
         detail: loc(plan.saveBonus ? "saveDetailCrude" : "saveDetail", {
           save: game.i18n.localize(`ACKS.saves.${plan.saveKey}.long`),
           bonus: plan.saveBonus,
@@ -966,7 +967,7 @@ export function disarmRefusals(placement, actor, mode) {
   // A hasty attempt is skill-only (RR p. 267).
   else if (mode === "hasty" && !check.skilled) out.push("hastyNeedsSkill");
 
-  const level = Number(actor?.system?.details?.level) || 1;
+  const level = lockLevelOf(actor);
   if (mode === "hasty" && repeatLocked(placement.repeatLock, actor?.id, level)) out.push("alreadyFailedHasty");
   return out;
 }
@@ -1089,7 +1090,7 @@ export async function attemptDisarm(formation, actor, { mode = "methodical", ext
   } else {
     outcome = "failed";
     if (mode === "hasty") {
-      const level = Number(actor?.system?.details?.level) || 1;
+      const level = lockLevelOf(actor);
       await target.write({ repeatLock: lockAfterFailure(target.repeatLock, actor.id, level) });
     }
   }

@@ -30,7 +30,7 @@ import { speedMath } from "../lib/conditions.mjs";
 import { carriesItem, findCarried } from "../lib/item-model.mjs";
 import { capacityStone, explorationSpeedBearing, movementBearing } from "../lib/capacity.mjs";
 import { ownSpeeds } from "../lib/movement-scales.mjs";
-import { announceChange, positiveFigure } from "../lib/util.mjs";
+import { positiveFigure } from "../lib/util.mjs";
 import { equipForRole } from "./judge-override.mjs";
 import { ACTOR_TYPE, ITEM_TYPE } from "../lib/vocab.mjs";
 import { clearShadows } from "./shadow.mjs";
@@ -1411,7 +1411,7 @@ export async function addMember(formation, actor, tokenDoc = null, { scene: sear
   else formation.members.push(member);
   // Stash before destroy: the member (and its token snapshot) hit storage now.
   await updateFormation(formation);
-  for (const role of member.roles) announceChange("acksExtras.roleChanged", actor, { actorId: actor.id, role, held: true });
+  for (const role of member.roles) Hooks.callAll("acksExtras.roleChanged", actor, { actorId: actor.id, role, held: true });
 
   // The mover leaves the old party only now that the new record holds them and
   // their stash, so a failed write can leave a duplicate, never a lost
@@ -2429,7 +2429,7 @@ export async function toggleRole(formation, actorId, role, { override = false } 
   await updateFormation(formation);
   // A role can fill hands (the mapper's kit), so the equipment feature recomputes
   // the loadout off this exactly as it does off a light being struck.
-  announceChange("acksExtras.roleChanged", getMemberActor(member), {
+  Hooks.callAll("acksExtras.roleChanged", getMemberActor(member), {
     actorId,
     role,
     held: member.roles.includes(role),

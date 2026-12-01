@@ -30,7 +30,7 @@ import { ITEM_TYPE } from "./vocab.mjs";
 import { ANIMAL_TRAINING } from "./data/animal-data.mjs";
 import { signed } from "./frame-model.mjs";
 import { blankLoyaltyCite } from "./score-bounds.mjs";
-import { seesSecrets, stripSecrets } from "./secrets.mjs";
+import { enrichFor, stripSecrets } from "./secrets.mjs";
 import { STAR_FLAG, shownDamageBonus, stones, hdText, withMod, throwFigure, rankLine, saveTargets, savesLine, appearingSides, oneLine, starredRows, casterSlots } from "./follower-card-model.mjs";
 
 export { STAR_FLAG };
@@ -324,10 +324,7 @@ export async function followerCardContext(actor, { editable = false, interactive
 
   // Enriched for display only; the raw text is what the editor edits (its
   // `value`). Both branches render HTML that core stored as HTML.
-  ctx.notesHTML = await foundry.applications.ux.TextEditor.implementation.enrichHTML(notes, {
-    relativeTo: actor,
-    secrets: seesSecrets(),
-  });
+  ctx.notesHTML = await enrichFor(actor, notes);
 
   // LEVEL / HD — class level where declared, else Hit Dice. `levelPath` null
   // means no editable home here (HD is edited on the full sheet); an empty

@@ -349,7 +349,6 @@ export async function hireExistingActorHere(location, specialHireId, employer, o
       employerUuid: employer.uuid,
       hiredTime: now(),
       terms: {
-        wageGp: wage || null,
         wageBasis: category === "henchman" ? "level" : category,
         lastPaidTime: now(),
         signingBonusGp: opts.signingBonusGp ?? null,
@@ -367,7 +366,7 @@ export async function hireExistingActorHere(location, specialHireId, employer, o
     await adapter.setLoyalty(
       target,
       effectiveLoyalty(record.toObject(), {
-        chaLoyalty: adapter.getChaLoyalty(employer),
+        chaLoyalty: adapter.getChaMod(employer),
         baseLoyaltyBonus: sumEffectModifiers(employer, "baseLoyalty"),
       }, adapter.loyaltyBounds(target.type))
     );
@@ -404,7 +403,7 @@ export async function hireExistingActorHere(location, specialHireId, employer, o
  */
 export async function enrollHenchman(employer, actor, { loyalty = null, morale = null } = {}) {
   await actor.update({ ownership: { ...actor.ownership, ...employerOwnership(employer) } });
-  const chaLoyalty = adapter.getChaLoyalty(employer);
+  const chaLoyalty = adapter.getChaMod(employer);
   const baseLoyaltyBonus = sumEffectModifiers(employer, "baseLoyalty");
   const have = Number.isFinite(Number(loyalty)) && loyalty !== null ? Number(loyalty) : null;
   const loyaltyBounds = adapter.loyaltyBounds(actor.type);
@@ -418,7 +417,7 @@ export async function enrollHenchman(employer, actor, { loyalty = null, morale =
     origin: "manual",
     employerUuid: employer.uuid,
     hiredTime: now(),
-    terms: { wageGp: wage, wageBasis: "level", lastPaidTime: now() },
+    terms: { wageBasis: "level", lastPaidTime: now() },
     loyalty: { start, permanents: [] },
     morale: { base: adapter.getMorale(actor) || 0, permanents: [] },
     counters: { calamities: 0, levelsGainedInService: 0, startLevel: adapter.getLevel(actor) },
@@ -662,7 +661,6 @@ export async function hireHere(location, candidateId, employer, opts = {}) {
       doubleD100: candidate.doubleD100 ?? [],
     },
     terms: {
-      wageGp: wageGp ?? null,
       wageBasis: category === "mercenary" ? "mercenary" : category === "specialist" ? "specialist" : "level",
       signingBonusGp: opts.signingBonusGp ?? null,
       claimedEmployerLevel: claimedLevelFor(location, candidate, employer),
@@ -686,7 +684,7 @@ export async function hireHere(location, candidateId, employer, opts = {}) {
   // 4. Effective loyalty (employer CHA + baseLoyalty effects) → core field so
   //    the system's own loyalty roll button shows the right score.
   const employerMods = {
-    chaLoyalty: adapter.getChaLoyalty(employer),
+    chaLoyalty: adapter.getChaMod(employer),
     baseLoyaltyBonus: sumEffectModifiers(employer, "baseLoyalty"),
   };
   await adapter.setLoyalty(actor, effectiveLoyalty(record.toObject(), employerMods, adapter.loyaltyBounds(actor.type)));

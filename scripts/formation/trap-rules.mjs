@@ -482,10 +482,20 @@ export function repeatLocked(lock, actorId, level) {
   return Number(level) <= failedAt;
 }
 
+/**
+ * The level a character's failed hasty attempt is recorded against and read
+ * at: the level the sheet holds, 0 included (a 0th-level character reopens at
+ * 1st), and 1 where the sheet holds none.
+ */
+export function lockLevelOf(actor) {
+  const held = actor?.system?.details?.level;
+  return held == null || !Number.isFinite(Number(held)) ? 1 : Number(held);
+}
+
 /** Record a failed hasty attempt. Returns a NEW lock; the input is not touched. */
 export function lockAfterFailure(lock, actorId, level) {
   const failedAt = Number(lock?.[actorId]);
-  const now = Number(level) || 1;
+  const now = level == null || !Number.isFinite(Number(level)) ? 1 : Number(level);
   // Keeps the highest level failed at.
   return { ...(lock ?? {}), [actorId]: Number.isFinite(failedAt) ? Math.max(failedAt, now) : now };
 }

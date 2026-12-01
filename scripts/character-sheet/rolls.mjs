@@ -341,9 +341,11 @@ export async function rollById(actor, id, { event } = {}) {
       await actor.makeAttackThrow({ attackType: a, skipDialog: skipDialogFor(event) });
       return true;
     case "init": {
-      const combatant = game.combat?.combatants?.find((c) => c.actorId === actor.id) ?? null;
-      if (combatant && game.combat) {
-        await game.combat.rollInitiative([combatant.id]);
+      // A token's synthetic actor answers for its own token's combatant, a linked actor for its own
+      // (the world actor's sheet leaves out the combatants of unlinked tokens, as `Actor#rollInitiative` does).
+      const combatants = (game.combat?.getCombatantsByActor(actor) ?? []).filter((c) => actor.isToken || c.actor === actor);
+      if (combatants.length) {
+        await game.combat.rollInitiative(combatants.map((c) => c.id));
         return true;
       }
       const formula = CONFIG.Combat?.initiative?.formula || "1d6 + @initiative.value";

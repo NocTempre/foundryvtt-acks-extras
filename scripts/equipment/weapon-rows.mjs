@@ -31,7 +31,7 @@
 import { registerTable, unregisterTable, PRIORITY } from "../lib/tables.mjs";
 import { libraryDocsWhere, cookbookId } from "../lib/library.mjs";
 import { ITEM_TYPE, slug } from "../lib/vocab.mjs";
-import { announceChange, perfMark } from "../lib/util.mjs";
+import { perfMark } from "../lib/util.mjs";
 import { createRepublisher } from "../lib/republish.mjs";
 import { MODULE_ID, VARIATION_ITEM_TYPE } from "./constants.mjs";
 import { WEAPONS_DOC, WEAPONS_TABLE } from "./weapon-source.mjs";
@@ -202,7 +202,7 @@ function announceRowsChanged() {
   clearTimeout(_announce);
   _announce = setTimeout(() => {
     _announce = null;
-    announceChange(ROWS_CHANGED_HOOK);
+    Hooks.callAll(ROWS_CHANGED_HOOK);
   }, ROWS_DEBOUNCE_MS);
 }
 

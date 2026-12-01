@@ -175,8 +175,8 @@ function onRenderCharacterSheet(app, element) {
     if (!root) return;
     for (const item of pendingChoices(actor)) {
       for (const row of root.querySelectorAll(`[data-item-id="${item.id}"]`)) {
-        // Core fires a render hook per class in the sheet's chain, so this
-        // handler runs twice per render; one listener per row.
+        // A row the render kept (a part it did not replace) keeps its
+        // listener; one listener per row.
         if (row.dataset.acksPendingWired) continue;
         row.dataset.acksPendingWired = "1";
         row.classList.add("acks-extras-classes-pending");
@@ -199,5 +199,4 @@ function onRenderCharacterSheet(app, element) {
 /** Wire the sheet decoration. */
 export function registerPendingChoices() {
   Hooks.on("renderApplicationV2", onRenderCharacterSheet);
-  Hooks.on("renderActorSheetV2", onRenderCharacterSheet);
 }

@@ -253,7 +253,7 @@ function installWaterRow(app, element) {
  */
 export function installWaterControls() {
   Hooks.on("getSceneControlButtons", (controls) => {
-    const walls = controls.walls ?? controls.find?.((c) => c.name === "walls");
+    const walls = controls.walls;
     if (!walls) return;
     const tool = {
       name: "acksWaterFromSelection",
@@ -268,7 +268,6 @@ export function installWaterControls() {
       // The tool marks the water preset in hand: its kind.
       onChange: () => waterFromSelection(armedWater()),
     };
-    if (Array.isArray(walls.tools)) walls.tools.push(tool);
-    else walls.tools[tool.name] = tool;
+    walls.tools[tool.name] = tool;
   });
 }

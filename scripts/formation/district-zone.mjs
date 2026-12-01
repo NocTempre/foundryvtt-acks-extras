@@ -11,7 +11,7 @@ import { DISTRICT_TYPE, findDistrict, districtAt } from "./district-find.mjs";
  * docs/formation/DECISIONS.md, "A district states a day figure and a night
  * figure, not a figure and a shift".
  *
- * The point-in-region geometry lives in `zones.mjs`. The readers — which
+ * The point-in-region geometry lives in `lib/regions.mjs`. The readers — which
  * district the party stands in, which is drawn over a point — live in
  * `district-find.mjs` and are re-exported here.
  */

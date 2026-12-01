@@ -1451,8 +1451,9 @@ function relightPartyOf(actor) {
 
 // A party record's write can light, douse, shutter or hand over a light in its
 // marching column, which stands on no token: relight each scene a party token
-// stands on (formation's `getPartyToken`, through the namespace).
-Hooks.on("updateSetting", (setting) => {
+// stands on (formation's `getPartyToken`, through the namespace). The first
+// save in a world creates the Setting document, so both hooks carry it.
+const relightFormations = (setting) => {
   if (game.system?.id !== "acks" || setting?.key !== `${MODULE_ID}.formations`) return;
   const partyToken = acksExtras.formation?.getPartyToken;
   if (typeof partyToken !== "function") return;
@@ -1463,7 +1464,9 @@ Hooks.on("updateSetting", (setting) => {
     return;
   }
   for (const record of Object.values(records)) relightNightVision(partyToken(record)?.parent);
-});
+};
+Hooks.on("createSetting", relightFormations);
+Hooks.on("updateSetting", relightFormations);
 
 /**
  * Switch one actor between the Follower Card and its full system sheet.

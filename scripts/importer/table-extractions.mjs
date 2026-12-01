@@ -5399,7 +5399,7 @@ const SHARED_TABLE_EXTRACTIONS = {
       },
       // The normal load entry (MM Overview p. 13): the multiple of the normal
       // load a creature can carry at most, and the share of its speed it keeps
-      // above the normal load. `monsters/load-rule.mjs` `loadRule` reads both.
+      // above the normal load. `lib/load-rule.mjs` `loadRule` reads both.
       loadRule: {
         shape: "proseValues",
         book: "mm",
@@ -5411,7 +5411,7 @@ const SHARED_TABLE_EXTRACTIONS = {
         ],
       },
       // Attributes for Monsters (MM Rules p. 349): the score most monsters are
-      // assigned in every characteristic, read by `monsters/load-rule.mjs`
+      // assigned in every characteristic, read by `lib/load-rule.mjs`
       // `defaultScore`.
       defaultScore: {
         shape: "proseValues",

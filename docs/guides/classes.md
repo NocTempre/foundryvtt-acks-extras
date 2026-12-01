@@ -393,10 +393,7 @@ the confirm says so. A description you wrote and a combat training you edited
 on the class sheet are kept where the book's would have been rebuilt.
 `acksExtras.importer.cookbookUpdateClasses()` writes the book's classes alone,
 from the console; it does not reach the community variants or the official ACKS I
-updates. The Classes shelf's repair does all three. `acksExtras.classes.repairSaveReferences()` finds save-key
-references world-wide that name a save the system does not have (on
-characters, abilities and their Active Effects); it reports and writes
-nothing unless called with `{ dryRun: false }`, as a GM.
+updates. The Classes shelf's repair does all three.
 
 ## Paths — when a class offers a choice
 

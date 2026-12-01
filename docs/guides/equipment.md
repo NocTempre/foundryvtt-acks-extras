@@ -621,9 +621,10 @@ character when nothing is selected.
 - **Annotate Equipment (RAW profiles)** stamps the feature's profiles onto the
   actor's gear, or onto every item in the world when nothing is selected
   (above).
-- **Uninstall — Strip Equipment Data** removes everything the equipment
-  feature wrote to the world (GM only), for a world that is leaving the
-  module.
+- **Uninstall — Strip Equipment Data** removes the equipment feature's own
+  data from the world (GM only), for a world that is leaving the module. Flags
+  another feature also reads, such as a container's record or an item's place
+  in a container, stay.
 
 ## Common problems
 

@@ -173,7 +173,7 @@ reads", shows the loads gone.
 
 *Cost:* a Judge's mis-click deposits goods to a place the character cannot reach, with a warning and no confirmation; the move is the ordinary retrieve to undo.
 
-## 2026-11-14 — A rider's body weight is imported; an unknown one makes a load unknown and a test unapplied
+## 2026-11-14 — A rider's body weight is imported; an unknown one makes a load unknown and a test unapplied — SUPERSEDED IN PART 2026-12-01
 
 **Ruled.** The weight of a man-sized body for purposes of carrying capacity is printed on RR p. 161 (Encumbrance and Equipment). The module holds no figure for it: a `proseValues` recipe, `capacity.riderBody` (`importer/table-recipes.mjs`), reads it from the Judge's own Revised Rulebook into a lib-owned `capacity` document, and `capacity.mjs` `riderBody6()` answers it, `null` until it is imported. The recipe is its own read: the swimming rescue's sentence on RR p. 271 prints a different figure, so `formation` `carriedBodyStone` is not reused and nothing is derived from it in code. A creature's own stated `extras.bodyStone` still outranks it; a stored null or empty string there is no statement and no longer reads as a body of nothing. Nothing is shown where the figure is not known: its tooltip names RR p. 161 alone.
 
@@ -4090,3 +4090,16 @@ no second die; a hand-made medium one deals the system's die in two hands.
 another die gets the row's. Until the repair tool's two-handed row check writes
 the row's die, the system's inventory line still shows the stored one. A weapon
 stored blank under the patch stays blank.
+
+## 2026-12-01 — A creature states its own body in `extras.mass.stone` (T-1113)
+
+**Ruled.** Supersedes in part the 2026-11-14 entry above, which named
+`extras.bodyStone` as the creature's own stated weight. Nothing wrote that key:
+the importer and the monster sheet's Classification tab write
+`extras.mass.stone`, so a monster mount never outranked the imported man-sized
+body. `statedBodyStone` reads `mass.stone` and the old key is gone. A blank or a
+zero is no statement (the field's schema says blank is unspecified, and a body
+of nothing is no body) and falls through to the imported man-sized body. The
+figure is one body's, and `borneBy6` multiplies it by the stack's living bodies.
+Example: a mount stated at a stone figure now weighs that on its carrier; before,
+the same mount weighed the man-sized figure.

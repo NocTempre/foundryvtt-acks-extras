@@ -8,10 +8,11 @@
  * row's record under it when opened, and a drop zone that enrols a character
  * with no hire behind them. The row readings are `rules/service.mjs`.
  */
-import { MODULE_ID, FLAG_RECORD, FLAG_MONSTER_LIST, HOOKS } from "../constants.mjs";
+import { MODULE_ID, FLAG_RECORD, HOOKS } from "../constants.mjs";
 import HenchmanRecord from "../data/henchman-record.mjs";
 import { checkHenchmanLimit, enrollHenchman, sameOwnership, transferOwnership } from "../engine/hire.mjs";
 import { assignMonsterEmployer } from "../engine/monster-employer.mjs";
+import { dismissHireling } from "../engine/dismiss.mjs";
 import { rosterOf } from "../engine/service-tree.mjs";
 import { unvaluedPowers } from "../effects.mjs";
 import {
@@ -458,20 +459,8 @@ export class RosterApp extends HandlebarsApplicationMixin(ApplicationV2) {
       content: `<p>${loc("dismissBody", { name: actor.name })}</p>`,
     }).catch(() => false);
     if (!confirmed) return;
-    await HenchmanRecord.logEvent(actor, { type: "dismissed", note: "" });
-    if (actor.type === ACTOR_TYPE.monster) {
-      const list = (this.employer.getFlag(MODULE_ID, FLAG_MONSTER_LIST) ?? []).filter((id) => id !== actor.id);
-      await this.employer.setFlag(MODULE_ID, FLAG_MONSTER_LIST, list);
-      await adapter.setRetainer(actor, { enabled: false, managerid: "" });
-    } else {
-      try {
-        await adapter.delHenchman(this.employer, actor.id);
-      } catch (err) {
-        console.warn(`${MODULE_ID} | delHenchman failed`, err);
-      }
-    }
+    await dismissHireling(this.employer, actor);
     this.#ui.open.delete(actor.id);
-    Hooks.callAll(HOOKS.ROSTER_CHANGED, { employer: this.employer });
     this.render();
   }
 

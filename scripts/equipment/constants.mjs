@@ -159,6 +159,14 @@ export const ITEM_FLAGS = Object.freeze({
   DISGUISE: "disguise", // {true:{name,img,cost,damage,ac}, apparent:{name,img,cost,damage,ac}, secret} — GM apparent-identity mask; `secret` is the id of the description's Secret block
 });
 
+/** The flags the item sheet owns on the item (the rest belong to their features). */
+export const SHEET_FLAGS = Object.freeze({
+  PINS: "pins", // roll ids pinned to the art, oldest first
+  VALUE_MODE: "valueMode", // "priced" | "unknown" | "na"
+  DISGUISABLE: "disguisable", // the Appearance tab's disguise drop target is offered
+  DESTROYED: ITEM_FLAGS.DESTROYED, // the item is wrecked — struck through, tagged, still carried
+});
+
 /** Actor-level flags this module owns. */
 export const ACTOR_FLAGS = Object.freeze({
   ACTIVE_STYLE: "activeStyle", // player's chosen style when two apply this round

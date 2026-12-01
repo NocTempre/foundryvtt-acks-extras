@@ -63,7 +63,7 @@ import {
 import { registerSheetTabs } from "./sheet-tabs.mjs";
 import { registerManagedEffect } from "../lib/managed-effects.mjs";
 import { registerClassModifiers } from "./class-modifiers.mjs";
-import { savesUpdateData, repairSaveReferences, BOOK_TO_RELEASED_SAVES } from "../lib/actor-compat.mjs";
+import { savesUpdateData, BOOK_TO_RELEASED_SAVES } from "../lib/actor-compat.mjs";
 import { choiceOptions, CHOICE_SOURCES, CHOICE_FILTERS } from "../lib/choice-spec.mjs";
 
 Hooks.once("init", () => {
@@ -242,7 +242,6 @@ Hooks.once("init", () => {
     casting,
     choiceOptions,
     savesUpdateData,
-    repairSaveReferences,
     BOOK_TO_RELEASED_SAVES,
     resolveLevelValue: registry.resolveLevelValue,
     // Advanced mode: the builder derivation and the race documents it spends.

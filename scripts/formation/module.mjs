@@ -1226,9 +1226,12 @@ Hooks.on("updateToken", (tokenDoc, changes) => {
 });
 /* The two switches the verdict and its measurement answer to. */
 const MAPPING_SETTINGS = ["mapperNeedsLight", "fuzzMeasurement"].map((key) => `${MODULE_ID}.${key}`);
-Hooks.on("updateSetting", (setting) => {
+// A switch's first write in a world creates its Setting document; later ones update it.
+const onMappingSetting = (setting) => {
   if (isPrimaryGM() && MAPPING_SETTINGS.includes(setting.key)) lookAtMapping();
-});
+};
+Hooks.on("createSetting", onMappingSetting);
+Hooks.on("updateSetting", onMappingSetting);
 
 /* -------------------------------------------- */
 /*  UI entry points                              */

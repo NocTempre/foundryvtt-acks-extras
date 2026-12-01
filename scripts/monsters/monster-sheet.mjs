@@ -21,7 +21,7 @@ import MonsterExtras from "./monster-extras.mjs";
 import { ACTIONS } from "./monster-actions.mjs";
 import * as CFG from "./config.mjs";
 import { loadStone, capacityStone, borneBy6, riderBodyTip } from "../lib/capacity.mjs";
-import { loadRule, loadStanding, defaultScore } from "./load-rule.mjs";
+import { loadRule, loadStanding, defaultScore } from "../lib/load-rule.mjs";
 import { riderOf } from "../lib/mount.mjs";
 import { letterOf } from "../treasure/search-logic.mjs";
 import { hdFormula } from "../lib/actor-read.mjs";
@@ -342,18 +342,10 @@ export function createFullMonsterSheet(Base) {
             imported: !!actor.flags?.[MODULE_ID]?.cookbook,
           }
         : null;
-      // Pre-localized save rows for the Classification tab. Resolves each
-      // logical save to whichever key the running system actually uses, so
-      // the value and roll target the real field and never come up empty.
+      // Pre-localized save rows for the Classification tab; each logical save
+      // is the system's own key.
       const sysSaves = actor.system?.saves ?? {};
-      const pick = (...keys) => keys.find((k) => sysSaves[k] !== undefined) ?? keys[0];
-      const saveKeys = {
-        paralysis: pick("paralysis"),
-        death: pick("death"),
-        blast: pick("blast", "breath"),
-        implements: pick("implements", "wand"),
-        spell: pick("spell"),
-      };
+      const saveKeys = Object.fromEntries(SAVE_KEYS.map((k) => [k, k]));
       context.saveRows = SAVE_KEYS.map((logical) => ({
         key: saveKeys[logical],
         value: sysSaves[saveKeys[logical]]?.value,
@@ -671,12 +663,11 @@ export function createFullMonsterSheet(Base) {
       const skipDialog = Boolean(event?.[skipKey]);
       switch (kind) {
         case "save": {
-          const key = this.#saveKey(a);
-          if (sys.saves?.[key]?.value == null) {
+          if (sys.saves?.[a]?.value == null) {
             ui.notifications.warn(game.i18n.format("ACKS-MONSTERS.notify.noSave", { save: a }));
             return false;
           }
-          await actor.rollSave(key, { event });
+          await actor.rollSave(a, { event });
           return true;
         }
         case "reaction":
@@ -689,9 +680,11 @@ export function createFullMonsterSheet(Base) {
           await actor.rollLoyalty({ event });
           return true;
         case "init": {
-          const combatant = game.combat?.combatants?.find((c) => c.actorId === actor.id) ?? null;
-          if (combatant && game.combat) {
-            await game.combat.rollInitiative([combatant.id]);
+          // A token's synthetic actor answers for its own token's combatant, a linked actor for its own
+          // (the world actor's sheet leaves out the combatants of unlinked tokens, as `Actor#rollInitiative` does).
+          const combatants = (game.combat?.getCombatantsByActor(actor) ?? []).filter((c) => actor.isToken || c.actor === actor);
+          if (combatants.length) {
+            await game.combat.rollInitiative(combatants.map((c) => c.id));
             return true;
           }
           const formula = CONFIG.Combat?.initiative?.formula || "1d6 + @initiative.mod";
@@ -752,14 +745,6 @@ export function createFullMonsterSheet(Base) {
           ui.notifications?.warn(frameLoc("rollUnknown"));
           return false;
       }
-    }
-
-    /** The system's key for a logical save, resolved on this actor. */
-    #saveKey(logical) {
-      const sysSaves = this.actor.system?.saves ?? {};
-      const alt = { blast: "breath", implements: "wand" }[logical];
-      if (sysSaves[logical] !== undefined) return logical;
-      return alt && sysSaves[alt] !== undefined ? alt : logical;
     }
 
     /* -------------------------------------------- */

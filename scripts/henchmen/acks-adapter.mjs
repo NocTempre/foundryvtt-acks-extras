@@ -29,11 +29,6 @@ import { acksExtras } from "../namespace.mjs";
 /** The actor's Charisma modifier. */
 export const getChaMod =(actor) => abilityMod(actor, "cha");
 
-/** The Charisma modifier as the loyalty modifier; a core that still derives `cha.loyalty` is read first. */
-export function getChaLoyalty(actor) {
-  return Number(actor?.system?.scores?.cha?.loyalty ?? getChaMod(actor));
-}
-
 /** The Charisma score's modifier, or null where the actor has no Charisma score (a monster). */
 function chaScoreMod(actor) {
   const mod = actor?.system?.scores?.cha?.mod;

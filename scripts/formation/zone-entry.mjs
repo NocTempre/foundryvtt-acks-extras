@@ -23,7 +23,6 @@
 import { MODULE_ID } from "./constants.mjs";
 import { getFormation, getPartyToken, patchFormation } from "./formation-model.mjs";
 import { ENCOUNTER_ZONE_TYPE, entryZones } from "./encounter-zone.mjs";
-import { zonesAt, zonesUnder } from "./zones.mjs";
 import { moveHalted } from "./hazard-entry-logic.mjs";
 import { travelOf } from "./travel.mjs";
 import { enteredZones, entryThrowers } from "./zone-layers.mjs";
@@ -32,7 +31,7 @@ import { boardNight, cityEntryThrow } from "./settlement-turn.mjs";
 import { isExpeditionScale } from "../lib/distance-units.mjs";
 import { tokenCentre } from "../lib/token-centre.mjs";
 import { clockReading } from "../lib/world-time.mjs";
-import { regionPathReach } from "../lib/regions.mjs";
+import { regionPathReach, regionsAt, regionsUnder } from "../lib/regions.mjs";
 
 /**
  * What a party move did to the zones, read where the move is heard (no
@@ -59,7 +58,7 @@ export function readZoneMove(tokenDoc, options = {}) {
 }
 
 function readMove(tokenDoc, options) {
-  const standing = zonesUnder(tokenDoc, ENCOUNTER_ZONE_TYPE).map(({ region }) => region.id);
+  const standing = regionsUnder(tokenDoc, ENCOUNTER_ZONE_TYPE).map(({ region }) => region.id);
   const movement = options?._movement?.[tokenDoc?.id] ?? null;
   const waypoints = movement?.origin && Array.isArray(movement.passed?.waypoints) ? [movement.origin, ...movement.passed.waypoints] : [];
   const reach = regionPathReach(tokenDoc, ENCOUNTER_ZONE_TYPE, waypoints);
@@ -71,7 +70,7 @@ function readMove(tokenDoc, options) {
     const at = reach.at.get(id);
     const corner = at ?? { x: stored.x, y: stored.y };
     const point = tokenCentre(tokenDoc, scene, corner);
-    const held = zonesAt(scene, point, at?.elevation ?? tokenDoc?.elevation ?? 0, ENCOUNTER_ZONE_TYPE, typeof level === "string" ? level : undefined).map(({ region }) => region.id);
+    const held = regionsAt(scene, point, { elevation: at?.elevation ?? tokenDoc?.elevation ?? 0, level: typeof level === "string" ? level : undefined }, ENCOUNTER_ZONE_TYPE).map(({ region }) => region.id);
     heldAt[id] = [...new Set([id, ...held])];
   }
   return { scene, standing, touched: reach.touched, entering: reach.entered, heldAt };

@@ -1,18 +1,14 @@
-/* global game, ui, Hooks, libWrapper */
+/* global game, ui, Hooks */
 /**
- * Dangling-reference repair for core's unguarded `getTotalWages`, which
- * dereferences every id in `system.henchmenList` and throws through
- * `_prepareContext` when a hireling has been deleted.
+ * Dangling-reference repair: ids in `system.henchmenList`, the monster list
+ * and `retainer.managerid` that name an actor no longer in the world, and ids
+ * listed twice.
  *
  * Entry points: `registerDeletionCleanup` (prune on delete), `sweepAtReady`
- * (one-time world sweep), `installWageGuard` (render-safe wrap for anything
- * the first two missed).
+ * (one-time world sweep), `repairWorld` / `repairActor` (the tool).
  */
 import { MODULE_ID, FLAG_MONSTER_LIST } from "./constants.mjs";
 import { isPrimaryGM, primaryGMSettled } from "../lib/util.mjs";
-
-/** Ids already reported by the render guard, so the console stays readable. */
-const _warned = new Set();
 
 const isMissing = (id) => !!id && !game.actors.get(id);
 
@@ -100,50 +96,6 @@ export function describeRepair(result) {
   if (result.duplicates.length) bits.push(`${result.duplicates.length} duplicate`);
   if (result.manager) bits.push("manager pointer");
   return `${result.actor.name}: ${bits.join(", ")}`;
-}
-
-/**
- * Wrap core's unguarded `getTotalWages` so a dangling id cannot break sheet
- * render. The original runs untouched in the healthy case; only on a throw
- * does it recompute over the resolvable ids. Never writes.
- *
- * libWrapper MIXED, and this module registers the method nowhere else (one
- * owner per wrapped method) — a second register of the same target by this
- * package throws rather than stacking.
- */
-export function installWageGuard() {
-  if (typeof libWrapper === "undefined") {
-    console.warn(`${MODULE_ID} | lib-wrapper is not active — a deleted hireling left on an employer's list breaks that character sheet.`);
-    return false;
-  }
-  const onGetTotalWages = function (wrapped, ...args) {
-    try {
-      return wrapped(...args);
-    } catch (err) {
-      const list = Array.isArray(this.system?.henchmenList) ? this.system.henchmenList : [];
-      const dangling = list.filter(isMissing);
-      if (!dangling.length) throw err; // not our failure mode — let it surface
-
-      if (!_warned.has(this.id)) {
-        _warned.add(this.id);
-        console.warn(
-          `${MODULE_ID} | "${this.name}" lists ${dangling.length} deleted hireling(s); ` +
-            `wages computed from the rest. A GM can clear them with acksExtras.henchmen.repair.repairWorld().`,
-          dangling
-        );
-      }
-      let total = 0;
-      for (const id of list) {
-        const henchman = game.actors.get(id);
-        if (!henchman) continue;
-        const q = Number(henchman.system?.retainer?.quantity ?? 1) || 1;
-        total += Number(henchman.system?.retainer?.wage ?? 0) * q;
-      }
-      return total;
-    }
-  };
-  libWrapper.register(MODULE_ID, "CONFIG.Actor.documentClass.prototype.getTotalWages", onGetTotalWages, "MIXED");
-  return true;
 }
 
 /**

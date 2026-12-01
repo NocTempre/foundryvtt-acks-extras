@@ -1,7 +1,8 @@
 /* global foundry, CONFIG, game */
 import { MODULE_ID } from "./constants.mjs";
 import { getPartyToken } from "./formation-model.mjs";
-import { regionArea, truePartyPoint, zonesUnder } from "./zones.mjs";
+import { truePartyPoint } from "./zones.mjs";
+import { regionArea, regionsUnder } from "../lib/regions.mjs";
 import { DELVE_ZONE_DEFAULTS, TRAVEL_ZONE_DEFAULTS, ZONE_LAYER_KEYS, atHour, composeZones, entryCadence, outwardFrom, sourceLayers } from "./zone-layers.mjs";
 
 /**
@@ -22,7 +23,7 @@ import { DELVE_ZONE_DEFAULTS, TRAVEL_ZONE_DEFAULTS, ZONE_LAYER_KEYS, atHour, com
  * night in each layer before the layers compose (`atHour`).
  *
  * The point-in-region geometry is shared with every other zone behavior and
- * lives in `zones.mjs`, which also states why these extend `RegionBehaviorType`.
+ * lives in `lib/regions.mjs`; `zones.mjs` states why these extend `RegionBehaviorType`.
  */
 
 /** The region behavior type id of an encounter zone. */
@@ -112,7 +113,7 @@ const asLayers = (hits, { night = false } = {}) => atHour(hits.map(({ region, be
  */
 export function delveZones(formation, { night = false } = {}) {
   const token = getPartyToken(formation);
-  const layers = asLayers(token ? zonesUnder(token, ENCOUNTER_ZONE_TYPE) : [], { night });
+  const layers = asLayers(token ? regionsUnder(token, ENCOUNTER_ZONE_TYPE) : [], { night });
   const composed = composeZones(layers, DELVE_ZONE_DEFAULTS);
   const rhythm = { sources: { encounterEvery: composed.sources.encounterEvery, encounterTarget: composed.sources.encounterTarget } };
   const regions = sourceLayers(rhythm)
@@ -165,7 +166,7 @@ export function entryZones(scene, ids, enteredId, { night = false } = {}) {
  */
 export function journeyZones(formation, { night = false } = {}) {
   const at = truePartyPoint(formation);
-  const layers = asLayers(at ? zonesUnder(at.token, ENCOUNTER_ZONE_TYPE) : [], { night });
+  const layers = asLayers(at ? regionsUnder(at.token, ENCOUNTER_ZONE_TYPE) : [], { night });
   const composed = composeZones(layers);
   return { ...composed, layers, regions: sourceLayers(composed).map((layer) => layer.region) };
 }
@@ -195,7 +196,7 @@ export function journeyTravel(formation, { zoneIds = null } = {}) {
       .map((id) => at.token.parent?.regions?.get?.(id))
       .map((region) => ({ region, behavior: region?.behaviors?.find?.((b) => b.type === ENCOUNTER_ZONE_TYPE && !b.disabled) }))
       .filter((hit) => hit.behavior)
-    : zonesUnder(at.token, ENCOUNTER_ZONE_TYPE);
+    : regionsUnder(at.token, ENCOUNTER_ZONE_TYPE);
   const composed = composeZones(asLayers(hits), TRAVEL_ZONE_DEFAULTS);
   const layer = composed.sources.travelFactor;
   if (!layer) return null;

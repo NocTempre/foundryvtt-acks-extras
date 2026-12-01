@@ -75,6 +75,7 @@ import { LANGUAGE_ACTIONS } from "../abilities/language-slots.mjs";
 import { addProficiency } from "../abilities/add-proficiency.mjs";
 import { openRosterApp } from "../henchmen/apps/roster-app.mjs";
 import { dismissMonster } from "../henchmen/apps/hirelings-grid.mjs";
+import { dismissHireling } from "../henchmen/engine/dismiss.mjs";
 import { openLoyaltyRoll, openObedienceRoll, payWagesFor, setPermanentCompensated } from "../henchmen/engine/events.mjs";
 import { buildServicePanel } from "../henchmen/service-view.mjs";
 import { serviceNodes, serviceReads } from "../henchmen/engine/service-tree.mjs";
@@ -374,7 +375,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(PicksMixin(Handl
       ["updateActor", watchActor], ["deleteActor", watchActor], ["deleteActor", watchPile],
       ["createItem", watchItem], ["updateItem", watchItem], ["deleteItem", watchItem],
       ["createToken", watchToken], ["updateToken", watchTokenUpdate], ["deleteToken", watchToken],
-      ["canvasReady", () => this.#renderSoon()], ["updateSetting", watchSetting],
+      ["canvasReady", () => this.#renderSoon()], ["createSetting", watchSetting], ["updateSetting", watchSetting],
       ["acksExtras.lightChanged", watchMine], ["acksExtras.roleChanged", watchMine],
       ["updateCombat", () => this.#renderSoon()], ["deleteCombat", () => this.#renderSoon()],
       ["updateWorldTime", watchClock],
@@ -1695,7 +1696,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(PicksMixin(Handl
       });
       if (!ok) return;
     }
-    await this.actor.delHenchman?.(h.id);
+    await dismissHireling(this.actor, h);
   }
 
   static #onEditNotes() {

@@ -1,5 +1,5 @@
 /* global game, foundry, ui, ChatMessage, Roll, fromUuid, Hooks */
-import { announceChange, makeLoc, gmIds } from "../lib/util.mjs";
+import { makeLoc, gmIds } from "../lib/util.mjs";
 import { announceShift, shiftSources } from "./encounter-scaling.mjs";
 import { clockReading, mayAdvanceWorldTime } from "../lib/world-time.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
@@ -906,7 +906,7 @@ export async function toggleShield(formation, lightId) {
  * feature recomputes hands — a held light occupies one). Namespaced per the family rule.
  */
 function lightChanged(bearerId, light, state) {
-  announceChange("acksExtras.lightChanged", game.actors.get(bearerId) ?? null, { bearerId, light, state });
+  Hooks.callAll("acksExtras.lightChanged", game.actors.get(bearerId) ?? null, { bearerId, light, state });
 }
 
 /* -------------------------------------------- */

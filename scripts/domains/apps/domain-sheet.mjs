@@ -44,6 +44,7 @@ import { isGoods } from "../../lib/item-model.mjs";
 import { refuseGoods } from "../../lib/bundles.mjs";
 import { moveBandIntoHeader } from "../../lib/header-band.mjs";
 import { ALIGNMENTS } from "../../lib/vocab.mjs";
+import { enrichFor } from "../../lib/secrets.mjs";
 import { FACTION_TYPE } from "../../factions/constants.mjs";
 
 const { HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
@@ -317,7 +318,7 @@ export class DomainSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     context.favors = rowsOf(sys.favors).map((row, index) => ({ ...row, index }));
     context.duties = rowsOf(sys.duties).map((row, index) => ({ ...row, index }));
 
-    const enrich = (html) => foundry.applications.ux.TextEditor.implementation.enrichHTML(html ?? "", { relativeTo: actor });
+    const enrich = (html) => enrichFor(actor, html);
     context.notesHTML = await enrich(sys.notes);
     context.gmNotesHTML = isGM ? await enrich(sys.gmNotes) : "";
     return context;

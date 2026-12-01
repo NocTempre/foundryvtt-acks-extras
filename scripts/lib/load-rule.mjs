@@ -8,7 +8,7 @@
  * nothing in source states one, and a figure that was not imported reads as
  * null. A Judge's override layer is read like any other. Foundry-free.
  */
-import { citeOf, expectTables, getDoc, hasDoc, isMissingRow } from "../lib/tables.mjs";
+import { citeOf, expectTables, getDoc, hasDoc, isMissingRow } from "./tables.mjs";
 
 /** The registry document the figures sit on. */
 export const LOAD_DOC = "monsters";

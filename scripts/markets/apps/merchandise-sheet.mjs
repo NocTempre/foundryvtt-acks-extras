@@ -9,7 +9,7 @@ import {
 } from "../merchandise-keys.mjs";
 import { listFromLine, racialFromRows, raceKeyOf } from "../merchandise-form.mjs";
 import { unset } from "../../lib/util.mjs";
-import { seesSecrets } from "../../lib/secrets.mjs";
+import { enrichFor } from "../../lib/secrets.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
@@ -54,10 +54,7 @@ export default class MerchandiseSheet extends HandlebarsApplicationMixin(ItemShe
     context.item = this.item;
     context.system = system;
     context.editable = this.isEditable;
-    context.descriptionHTML = await foundry.applications.ux.TextEditor.implementation.enrichHTML(system.description ?? "", {
-      relativeTo: this.item,
-      secrets: seesSecrets(),
-    });
+    context.descriptionHTML = await enrichFor(this.item, system.description);
 
     context.tierChoices = MERCHANDISE_TIERS.map((value) => ({ value, label: t(`tier.${value}`), selected: value === system.tier }));
     context.randomTableChoices = [

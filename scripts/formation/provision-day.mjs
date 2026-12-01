@@ -41,6 +41,7 @@ import { STONE, isWorn, sumWeight6, weight6Of } from "../lib/item-model.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { conditionStacksOf, setConditionStacks } from "../lib/status-effects.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
+import { saveThrow } from "../lib/saves.mjs";
 import { postToTable } from "../lib/roll-audience.mjs";
 import { makeLoc, numOrNull } from "../lib/util.mjs";
 
@@ -98,8 +99,12 @@ async function throwDie(formula) {
   return (await new Roll(formula).evaluate()).total;
 }
 
-/** The target a death save is rolled against, or null when the sheet states none. */
-const deathTarget = (actor) => numOrNull(actor?.system?.saves?.death?.value);
+/**
+ * One death save of a body's, the target the way `lib/saves.mjs` reads it, so
+ * the body's conditions and save records count. Nothing is thrown, and
+ * `success` is null, where the sheet states no target.
+ */
+const throwDeath = (actor) => saveThrow(actor, "death", { magical: false });
 
 /** The weather's runs of consecutive days on the record, as whole numbers keyed by condition. */
 function weatherRunsOf(formation) {
@@ -166,27 +171,31 @@ async function weatherToll(actor, { fx, band, hours, warm, state, dueDiseases })
 
   // Each hour of exposure in too much armour is a throw.
   const burden = heatBurden({ band, armourStone: wornArmourStone(actor) });
-  const death = deathTarget(actor);
-  if (burden.armourSave && hours > 0 && death != null) {
+  if (burden.armourSave && hours > 0) {
     let failedAt = null;
     let thrown = 0;
     let last = null;
+    let target = null;
     for (let h = 1; h <= hours && failedAt == null; h++) {
-      last = await throwDie("1d20");
+      const made = await throwDeath(actor);
+      if (made.success === null) break;
+      last = made.total;
+      target = made.target;
       thrown = h;
-      if (last < death) failedAt = h;
+      if (!made.success) failedAt = h;
     }
     if (failedAt != null) {
       await setConditionStacks(actor, "fatigued", conditionStacksOf(actor, "fatigued") + 1);
     }
-    toll.heatSaves = { hours: thrown, failedAt, total: last, target: death };
+    if (thrown) toll.heatSaves = { hours: thrown, failedAt, total: last, target };
   }
 
-  if (fx.frostbite && state.exposure === "hypothermic" && death != null) {
-    const total = await throwDie("1d20");
-    const failed = total < death;
-    if (failed) await actor.toggleStatusEffect("frostbitten", { active: true });
-    toll.frostbite = { total, target: death, failed, die: fx.frostbite.die ?? null, row: fx.frostbite.row ?? null };
+  if (fx.frostbite && state.exposure === "hypothermic") {
+    const made = await throwDeath(actor);
+    if (made.success !== null) {
+      if (!made.success) await actor.toggleStatusEffect("frostbitten", { active: true });
+      toll.frostbite = { total: made.total, target: made.target, failed: !made.success, die: fx.frostbite.die ?? null, row: fx.frostbite.row ?? null };
+    }
   }
 
   if (dueDiseases.length) {
