@@ -28,6 +28,7 @@ import {
   DEMAND_BIOMES,
   DEMAND_ELEVATIONS,
   baseDemand,
+  demandGoods,
   racesOf,
   landRevenueCounts,
   drawLandPicks,
@@ -138,7 +139,7 @@ export class DemandGenerator extends PicksMixin(HandlebarsApplicationMixin(Appli
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
     const s = this.draft;
-    const catalog = merchandiseCatalog();
+    const catalog = demandGoods(merchandiseCatalog());
     const headers = ageHeaders();
     this.goodKeys = catalog.map((row) => row.key);
     this.raceKeys = racesOf(catalog);
@@ -228,7 +229,7 @@ export class DemandGenerator extends PicksMixin(HandlebarsApplicationMixin(Appli
   static async #onRollPicks() {
     const counts = countsFor(this.draft.landRevenueGp);
     if (!counts) return;
-    const catalog = merchandiseCatalog();
+    const catalog = demandGoods(merchandiseCatalog());
     if (!hasRandomBands(catalog)) return void ui.notifications.warn(t("noBands"));
     const { picks, short } = await drawLandPicks(catalog, counts, rollGood);
     this.draft.picks = picks;
@@ -279,7 +280,7 @@ export class DemandGenerator extends PicksMixin(HandlebarsApplicationMixin(Appli
     const s = this.draft;
     const landDeltas = new Map();
     for (const p of s.picks) landDeltas.set(p.category, (landDeltas.get(p.category) ?? 0) + p.delta);
-    const catalog = merchandiseCatalog();
+    const catalog = demandGoods(merchandiseCatalog());
     const results = catalog.map((row) => ({
       category: row.key,
       base: baseDemand({

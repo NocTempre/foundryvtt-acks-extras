@@ -105,18 +105,44 @@ export function demandSource(goods, category) {
 }
 
 /**
- * The market's true demand modifier for a category, in price steps: the pinned
- * override if present, else the derived value, else the base, else 0. The one
- * reader; every price, roll and display goes through it.
+ * The category whose demand rows answer for `category`: itself when any layer
+ * holds a row for it (a Judge's pin on a sharing good stands), else the good it
+ * shares demand with (`sharesOf`, one step), else itself.
  * @param {object} goods
  * @param {string} category  A merchandise key.
+ * @param {((category: string) => string|null)|null} [sharesOf]  Which key a good takes its demand from, or null.
+ * @returns {string}
+ */
+export function demandCategory(goods, category, sharesOf = null) {
+  if (!category || demandSource(goods, category)) return category;
+  return sharesOf?.(category) || category;
+}
+
+/**
+ * The market's true demand modifier for a category, in price steps: the pinned
+ * override if present, else the derived value, else the base, else 0. A good
+ * with no rows of its own reads those of the good it shares demand with
+ * (`demandCategory`). The one reader; every price, roll and display goes
+ * through it.
+ * @param {object} goods
+ * @param {string} category  A merchandise key.
+ * @param {((category: string) => string|null)|null} [sharesOf]  Which key a good takes its demand from, or null.
  * @returns {number}
  */
-export function trueDemand(goods, category) {
-  if (!category) return 0;
-  const source = demandSource(goods, category);
-  return source ? asModifier(layerRow(goods, source, category)) : 0;
+export function trueDemand(goods, category, sharesOf = null) {
+  const read = demandCategory(goods, category, sharesOf);
+  if (!read) return 0;
+  const source = demandSource(goods, read);
+  return source ? asModifier(layerRow(goods, source, read)) : 0;
 }
+
+/**
+ * The catalogue goods that have demand of their own: the ones the generator
+ * rolls and writes rows for. A good that shares another's demand is left out.
+ * @param {Array<{sharesDemandOf?: string|null}>} catalog
+ * @returns {object[]}
+ */
+export const demandGoods = (catalog) => (catalog ?? []).filter((row) => !row?.sharesDemandOf);
 
 /**
  * Whether a merchandise item carries any environment column at all. A good

@@ -136,6 +136,16 @@
       <input type="checkbox" name="system.seasonalPrice" {{checked system.seasonalPrice}} {{#unless editable}}disabled{{/unless}} />
       <p class="hint">{{localize 'ACKS-MARKETS.merchandise.hint.seasonalPrice'}}</p>
     </div>
+    <div class="form-group">
+      <label>{{localize 'ACKS-MARKETS.merchandise.field.sharesDemandOf'}}</label>
+      <input type="text" name="system.sharesDemandOf" value="{{system.sharesDemandOf}}" data-dtype="String" {{#unless editable}}disabled{{/unless}} />
+      <p class="hint">{{localize 'ACKS-MARKETS.merchandise.hint.sharesDemandOf'}}</p>
+    </div>
+    <div class="form-group">
+      <label>{{localize 'ACKS-MARKETS.merchandise.field.requiresPower'}}</label>
+      <input type="text" name="system.requiresPower" value="{{system.requiresPower}}" data-dtype="String" {{#unless editable}}disabled{{/unless}} />
+      <p class="hint">{{localize 'ACKS-MARKETS.merchandise.hint.requiresPower'}}</p>
+    </div>
   </fieldset>
 
   <fieldset>

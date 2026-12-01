@@ -51,9 +51,10 @@ async function readEntryGrids(id) {
  * layers onto them. The dedup claim is per good (`<entry id>.<key>`), since one
  * entry covers the whole table. A good the world already holds is passed over,
  * or with `repair` written over in place (`REPAIR.merchandise`). The demand
- * append runs whenever the goods do and rewrites the environment and racial
- * layers from the book each time; it is skipped, with a notice, when the book
- * that prints it is not open. A label or good that maps to no key is reported
+ * append runs whenever a merchandise table with no `meta.goods` was read (a
+ * class page's own good leaves the demand layers alone) and rewrites the
+ * environment and racial layers from the book each time; it is skipped, with a
+ * notice, when the book that prints it is not open. A label or good that maps to no key is reported
  * once at the end, on the console and in one GM notification. The age-band
  * header text lands in the world setting `marketsDemandAgeHeaders`.
  */
@@ -68,6 +69,9 @@ export async function importMerchandise({ only = null, repair = null } = {}) {
   const unmapped = [];
   let skipped = 0;
   let ran = false;
+  // The demand layers belong to the goods the demand table prints; a table that holds only
+  // another good (a class's own page) leaves them, and the book that prints them, alone.
+  let tabled = false;
   for (const [id, entry] of merchandiseEntries("kind.merchandise")) {
     if (only && !only.has(id)) continue;
     ran = true;
@@ -78,6 +82,7 @@ export async function importMerchandise({ only = null, repair = null } = {}) {
     }
     const plan = planMerchandise(node.fields?.grids);
     unmapped.push(...plan.unmapped);
+    if (!entry.meta?.goods) tabled = true;
     for (const planned of plan.rows) {
       const rowId = `${id}.${planned.key}`;
       const built = bindMerchandiseRow(planned, entry, id);
@@ -99,7 +104,7 @@ export async function importMerchandise({ only = null, repair = null } = {}) {
     }
   }
 
-  if (ran && held.size) await appendDemand(held, unmapped);
+  if (ran && tabled && held.size) await appendDemand(held, unmapped);
 
   if (unmapped.length) {
     const lines = describeUnmapped(unmapped);

@@ -1,10 +1,9 @@
 /* global foundry, game, ui, fromUuid */
 import { MODULE_ID, LANG, REPORT_TYPE } from "../constants.mjs";
-import { merchandiseCatalog, merchandiseFor } from "../engine/merchandise.mjs";
+import { demandFor, goodsFor, merchandiseCatalog, merchandiseFor } from "../engine/merchandise.mjs";
 import { plainReport, performNotes, performChoose, answerFromMarket } from "../engine/trade-objects.mjs";
 import { ownerOf, resolveActorSync } from "../../lib/storage.mjs";
 import { REPORT_OUTCOMES, shownOutcome, htmlToNotes, isAwaiting, dmLabel, storedDm, beliefTip } from "../rules/reports.mjs";
-import { trueDemand } from "../rules/demand.mjs";
 import { SECONDS_PER_DAY } from "../../henchmen/constants.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -29,7 +28,7 @@ export const goodName = (category) => merchandiseFor(category)?.label ?? categor
  * @returns {string}
  */
 export function beliefTipText(belief, { outcome, isGM, goods, day, assessor }) {
-  const truth = isGM ? (goods ? dmLabel(trueDemand(goods, belief.category)) : t("tip.noMarket")) : "";
+  const truth = isGM ? (goods ? dmLabel(demandFor(goods, belief.category)) : t("tip.noMarket")) : "";
   const { key, data } = beliefTip({ awaiting: isAwaiting(belief), isGM, outcome, truth, day, assessor: assessor || "—" });
   return t(key, data);
 }
@@ -121,7 +120,7 @@ export default class ReportSheet extends HandlebarsApplicationMixin(ItemSheetV2)
     context.picks = report.picks;
     context.canChoose = canEditNotes && report.picks > 0;
     context.chooseOptions = context.canChoose
-      ? merchandiseCatalog()
+      ? (isGM ? merchandiseCatalog() : goodsFor(resolveActorSync(report.assessorUuid)))
           .filter((m) => !believed.has(m.key))
           .map((m) => ({ key: m.key, label: m.label }))
           .sort((a, b) => a.label.localeCompare(b.label))

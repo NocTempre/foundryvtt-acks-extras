@@ -74,6 +74,19 @@ export default class MerchandiseData extends foundry.abstract.TypeDataModel {
       /** Other names the good goes by, for matching a name typed or printed elsewhere. */
       aliases: strings(),
 
+      /**
+       * The key of the good whose demand modifier this one takes in every
+       * market, or blank. A good that shares has no demand rows of its own: the
+       * generator leaves it out and `trueDemand` reads the other good's.
+       */
+      sharesDemandOf: new fields.StringField({ required: false, blank: true, initial: "" }),
+
+      /**
+       * The cookbook id of the power a trader must hold to trade this good, or
+       * blank for a good anyone trades. A Judge may trade it for a trader without.
+       */
+      requiresPower: new fields.StringField({ required: false, blank: true, initial: "" }),
+
       description: new fields.HTMLField({ required: false, blank: true, initial: "" }),
 
       /** Where the figures were read from: the book id and the page reference. */

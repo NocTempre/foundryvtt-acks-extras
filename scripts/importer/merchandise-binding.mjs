@@ -215,7 +215,8 @@ export function planMerchandise(grids) {
  *
  * A figure the page did not supply stays null. The staple's tariff and season
  * marks are procedure, so they are written here (and only when set, so a
- * repair never resets a Judge's own mark on another good).
+ * repair never resets a Judge's own mark on another good). A good the entry's
+ * `meta.goods` names carries the demand it shares and the power it needs.
  *
  * @param {{key: string, tier: string, label: string, cells: object, random: object|null}} planned
  * @param {object} entry the cookbook entry the table came from
@@ -228,6 +229,7 @@ export function bindMerchandiseRow(planned, entry, id) {
   const container = normalizeGoodLabel(cells.container);
   const dailyStones = Array.from({ length: MARKET_CLASS_COUNT }, (_, i) => parseQuantity(cells[`c${i + 1}`]));
   const staple = planned.key === STAPLE_KEY;
+  const ties = entry?.meta?.goods?.[planned.key] ?? {};
   return {
     name: planned.label,
     type: MERCHANDISE_TYPE,
@@ -244,6 +246,8 @@ export function bindMerchandiseRow(planned, entry, id) {
       dailyStones,
       ...(planned.random ? { random: { table: planned.random.table, min: planned.random.min, max: planned.random.max, special: planned.random.special } } : {}),
       ...(staple ? { tariffExempt: true, seasonalPrice: true } : {}),
+      ...(ties.sharesDemandOf ? { sharesDemandOf: ties.sharesDemandOf } : {}),
+      ...(ties.requiresPower ? { requiresPower: ties.requiresPower } : {}),
       source: { book: entry?.book ?? "rr", page: cite },
       description: bookText([], cite, { id, book: entry?.book, page: entry?.pages?.[0] }),
     },

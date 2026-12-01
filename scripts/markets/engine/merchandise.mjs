@@ -18,6 +18,8 @@ import { DEMAND_COLUMN_KEYS, MARKET_CLASS_COUNT, MERCHANDISE_KEYS, merchandiseTi
 import { optTable } from "../../henchmen/rules/tables.mjs";
 import { isMissingRow, citeOf } from "../../lib/tables.mjs";
 import { loadIds, openPacks } from "../../lib/library.mjs";
+import { hasCapability } from "../../lib/capabilities.mjs";
+import { trueDemand } from "../rules/demand.mjs";
 
 /** The good whose tariff and season follow the printed procedure for staple food. */
 const STAPLE_KEY = "grainVegetables";
@@ -63,6 +65,8 @@ function rowOfItem(doc, source) {
     lootKinds: [...(system.lootKinds ?? [])],
     itemCategories: [...(system.itemCategories ?? [])],
     aliases: [...(system.aliases ?? [])],
+    sharesDemandOf: String(system.sharesDemandOf ?? "").trim(),
+    requiresPower: String(system.requiresPower ?? "").trim(),
     uuid: doc.uuid ?? null,
     source,
   };
@@ -88,6 +92,8 @@ function rowOfTable(row) {
     lootKinds: [],
     itemCategories: [],
     aliases: [],
+    sharesDemandOf: "",
+    requiresPower: "",
     uuid: null,
     source: CATALOG_SOURCE.table,
   };
@@ -149,7 +155,8 @@ function ordered(rows) {
  * A row: `{key, tier, label, container, pricePerStoneGp, priceStepGp,
  * dailyStones (six, class I first), environment (a modifier or null per demand
  * column), racial ({raceKey: modifier}), random {table, min, max, special},
- * tariffExempt, seasonalPrice, lootKinds, itemCategories, aliases, uuid,
+ * tariffExempt, seasonalPrice, lootKinds, itemCategories, aliases,
+ * sharesDemandOf (a key or blank), requiresPower (a cookbook id or blank), uuid,
  * source}`, `source` being "world", "compendium" or "table". A world Item wins
  * over a compendium Item of the same key, which wins over the imported table.
  * The returned array is the cached snapshot: read it, never write it.
@@ -177,6 +184,38 @@ export function merchandiseCatalog() {
  * @returns {object|null}
  */
 export const merchandiseFor = (key) => merchandiseCatalog().find((row) => row.key === key) ?? null;
+
+/**
+ * The key a good takes its demand from, or null when it has demand of its own.
+ * The `sharesOf` argument of `trueDemand`.
+ * @param {string} category
+ * @returns {string|null}
+ */
+export const demandSharesOf = (category) => merchandiseFor(category)?.sharesDemandOf || null;
+
+/**
+ * A market's true demand for a good, following the good it shares demand with.
+ * @param {object} goods  A market's `system.market.goods`.
+ * @param {string} category
+ * @returns {number}
+ */
+export const demandFor = (goods, category) => trueDemand(goods, category, demandSharesOf);
+
+/**
+ * Whether a trader may trade a good: it names no required power, or the
+ * trader holds that power (matched by its cookbook id).
+ * @param {Actor|null} actor
+ * @param {{requiresPower?: string}|null} good  A catalogue row.
+ * @returns {boolean}
+ */
+export const mayTrade = (actor, good) => !good?.requiresPower || hasCapability(actor, good.requiresPower);
+
+/**
+ * The catalogue goods one trader may trade, for a Judge's trader or a player's.
+ * @param {Actor|null} actor
+ * @returns {object[]}
+ */
+export const goodsFor = (actor) => merchandiseCatalog().filter((row) => mayTrade(actor, row));
 
 /**
  * Make a world merchandise Item for every good the imported table

@@ -21,8 +21,7 @@ import { HOUSE_OWNER } from "../../lib/money.mjs";
 import { registerHandler, executeAsGM } from "../../lib/sockets.mjs";
 import { gmIds, numOrNull } from "../../lib/util.mjs";
 import { handVerdict, notesToHtml, chooseVerdict, isAwaiting, dmLabel, storedDm } from "../rules/reports.mjs";
-import { trueDemand } from "../rules/demand.mjs";
-import { merchandiseCatalog, merchandiseFor } from "./merchandise.mjs";
+import { demandFor, goodsFor, merchandiseCatalog, merchandiseFor } from "./merchandise.mjs";
 
 const err = (error, data = {}) => ({ error, ...data });
 
@@ -277,7 +276,7 @@ async function postAwaitingCard(item, report, categories, goods, user) {
   const lines = categories.map((category) =>
     game.i18n.format(`${LANG}.report.awaitingCardLine`, {
       good: escape(merchandiseFor(category)?.label ?? category),
-      demand: dmLabel(trueDemand(goods, category)),
+      demand: dmLabel(demandFor(goods, category)),
     })
   );
   const content = `<div class="acks-extras-markets-receipt"><p>${head}</p><ul>${lines.map((line) => `<li>${line}</li>`).join("")}</ul></div>`;
@@ -311,7 +310,8 @@ export async function chooseGoods(item, categories, { requestUserId = null } = {
     picks: report.picks,
     chosen: Array.isArray(categories) ? categories.map(String) : [],
     believed: report.beliefs.map((b) => b.category),
-    catalog: merchandiseCatalog().map((m) => m.key),
+    // A good that needs a power is the assessor's to choose only where they hold it; a Judge chooses any.
+    catalog: (user?.isGM ? merchandiseCatalog() : goodsFor(resolveActorSync(report.assessorUuid))).map((m) => m.key),
   });
   if (choice.error) return choice;
   const goods = await marketGoods(report.marketUuid);
@@ -342,7 +342,7 @@ export async function answerFromMarket(item) {
   const beliefs = report.beliefs.map((b) => {
     if (!isAwaiting(b)) return b;
     answered++;
-    return { category: b.category, dm: storedDm(trueDemand(goods, b.category)) };
+    return { category: b.category, dm: storedDm(demandFor(goods, b.category)) };
   });
   await item.update({ "system.beliefs": beliefs });
   return { ok: true, answered };

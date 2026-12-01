@@ -30,9 +30,9 @@ import { makeLoc } from "../../lib/util.mjs";
 import { coinStores } from "../../lib/money.mjs";
 import { stackCountOf } from "../../lib/item-model.mjs";
 import { coinCount, coinRate } from "../../lib/money-logic.mjs";
-import { merchandiseCatalog, merchandiseFor } from "../engine/merchandise.mjs";
+import { demandFor, goodsFor, merchandiseCatalog, merchandiseFor } from "../engine/merchandise.mjs";
 import { writeDemand } from "../engine/demand.mjs";
-import { DEMAND_LAYER, demandSource, trueDemand } from "../rules/demand.mjs";
+import { DEMAND_LAYER, demandSource } from "../rules/demand.mjs";
 import { openDemandGenerator } from "./demand-generator.mjs";
 import { getSetting } from "../settings.mjs";
 import {
@@ -424,8 +424,9 @@ export async function prepareTradeTab(sheet, context) {
   );
   // The Judge reads every trader's rows, so each names its trader.
   if (isGM) for (const row of context.history.rows) row.traderName = actorOfUuid(row.actorUuid)?.name ?? "";
-  // The catalogue lists a Judge's own goods too.
-  context.merchOptions = merchandiseCatalog().map((row) => ({ key: row.key, label: row.label }));
+  // The catalogue lists a Judge's own goods too. A good that needs a power is offered to a trader
+  // who holds it; the Judge is offered every good and may go past the power.
+  context.merchOptions = (isGM ? merchandiseCatalog() : goodsFor(trader)).map((row) => ({ key: row.key, label: row.label }));
 
   context.partyBlocks = isGM ? partyBlocks(goods, monthStart, reports, gateTollOf(location) === "city") : [];
 }
@@ -448,7 +449,7 @@ function demandChips(goods, isGM) {
     const base = (goods.demand ?? []).find((d) => d.category === category);
     return {
       label: goodLabel(category),
-      modifier: signed(trueDemand(goods, category)),
+      modifier: signed(demandFor(goods, category)),
       pinned,
       baseNote: pinned && base ? loc("trade.demandBase", { base: signed(Number(base.modifier) || 0) }) : "",
     };
@@ -1102,7 +1103,7 @@ export const TRADE_TAB_ACTIONS = {
     if (!category) return;
     const goods = this.actor.system.market.goods;
     const id = foundry.utils.randomID();
-    const content = `<p class="hint">${loc("ventures.demandLayers")}</p><div class="form-group"><label for="${id}">${loc("ventures.dmValue")}</label><input id="${id}" type="number" name="modifier" value="${trueDemand(goods, category)}" min="-12" max="12" step="1"></div>`;
+    const content = `<p class="hint">${loc("ventures.demandLayers")}</p><div class="form-group"><label for="${id}">${loc("ventures.dmValue")}</label><input id="${id}" type="number" name="modifier" value="${demandFor(goods, category)}" min="-12" max="12" step="1"></div>`;
     const value = (_ev, button) => Number(button.form.elements.modifier?.value) || 0;
     const choice = await foundry.applications.api.DialogV2.wait({
       classes: DIALOG_CLASSES,

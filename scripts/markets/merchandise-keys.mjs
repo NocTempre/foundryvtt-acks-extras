@@ -52,6 +52,17 @@ export const MERCHANDISE_KEYS = Object.freeze([
 ]);
 
 /**
+ * Goods a class's own page adds beside the catalogue's 29 (a trader's special
+ * merchandise), in the shape of `MERCHANDISE_KEYS`. Kept apart from it because
+ * the table extraction reads those keys as the merchandise table's row anchors
+ * and the catalogue's tests count them; these only name a printed label and
+ * give its tier. A good here belongs to no random table and no demand
+ * generator: the item carries what ties it to the rest (`sharesDemandOf`,
+ * `requiresPower`).
+ */
+export const CLASS_GOODS = Object.freeze([{ key: "masterworks", tier: "precious", labelRe: "^masterworks?\\b" }]);
+
+/**
  * Other names a good goes by in prose. Kept apart from `MERCHANDISE_KEYS`
  * because the table extraction reads the keys' patterns as row anchors and must
  * not learn a name only prose uses.
@@ -92,7 +103,7 @@ export const MERCHANDISE_TIERS = Object.freeze(["common", "precious"]);
 /** The world setting that holds the age-band header text read from the book at import. */
 export const DEMAND_AGE_HEADERS_SETTING = "marketsDemandAgeHeaders";
 
-const COMPILED = [...MERCHANDISE_KEYS, ...MERCHANDISE_ALIASES].map((row) => ({ key: row.key, re: new RegExp(row.labelRe, "i") }));
+const COMPILED = [...MERCHANDISE_KEYS, ...CLASS_GOODS, ...MERCHANDISE_ALIASES].map((row) => ({ key: row.key, re: new RegExp(row.labelRe, "i") }));
 
 /** A printed label with footnote marks dropped and whitespace collapsed. */
 export const normalizeGoodLabel = (label) =>
@@ -114,4 +125,4 @@ export function merchandiseKeyOf(label) {
 }
 
 /** The tier a key belongs to by the module's own list, or null for an unknown key. */
-export const merchandiseTierOf = (key) => MERCHANDISE_KEYS.find((row) => row.key === key)?.tier ?? null;
+export const merchandiseTierOf = (key) => [...MERCHANDISE_KEYS, ...CLASS_GOODS].find((row) => row.key === key)?.tier ?? null;

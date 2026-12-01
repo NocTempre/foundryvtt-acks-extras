@@ -1,0 +1,53 @@
+[
+  {
+    "id": "def.merchandise.masterworks",
+    "kind": "kind.merchandise",
+    "book": "dtc",
+    "name": "Masterworks",
+    "anchor": {
+      "display": "Pr. Merchandise"
+    },
+    "pages": [
+      3
+    ],
+    "icon": "icons/containers/boxes/crate-reinforced-beige.webp",
+    "meta": {
+      "goods": {
+        "masterworks": {
+          "sharesDemandOf": "armorWeapons",
+          "requiresPower": "def.power.accessToMasterworks"
+        }
+      }
+    },
+    "assists": {
+      "headingMinH": 9,
+      "grids": {
+        "precious": {
+          "page": 3,
+          "box": {
+            "x0": 28,
+            "x1": 580,
+            "y0": 200,
+            "y1": 218
+          },
+          "label": {
+            "x0": 28,
+            "x1": 110
+          },
+          "expectRows": 1,
+          "cols": [
+            { "key": "container", "x0": 115, "x1": 175, "pattern": "raw" },
+            { "key": "pricePerStone", "x0": 176, "x1": 234, "pattern": "raw" },
+            { "key": "priceStep", "x0": 235, "x1": 292, "pattern": "raw" },
+            { "key": "c1", "x0": 293, "x1": 340, "pattern": "raw" },
+            { "key": "c2", "x0": 341, "x1": 384, "pattern": "raw" },
+            { "key": "c3", "x0": 385, "x1": 430, "pattern": "raw" },
+            { "key": "c4", "x0": 431, "x1": 476, "pattern": "raw" },
+            { "key": "c5", "x0": 477, "x1": 520, "pattern": "raw" },
+            { "key": "c6", "x0": 521, "x1": 580, "pattern": "raw" }
+          ]
+        }
+      }
+    }
+  }
+]

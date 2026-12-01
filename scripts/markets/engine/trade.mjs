@@ -20,7 +20,7 @@ import {
   itemKeyOf,
 } from "../rules/availability.mjs";
 import { quote, magicQuote, magicBandValueGp, bargainWinner, merchantFigures, toGp } from "../rules/pricing.mjs";
-import { trueDemand } from "../rules/demand.mjs";
+import { demandFor } from "./merchandise.mjs";
 import { marketsFlagOf, isMasterwork, isTemplateCopy, magicBasisOf, capVerdict } from "../rules/goods.mjs";
 import { registerHandler, executeAsGM, judgeDeclares } from "../../lib/sockets.mjs";
 import { serializeMarketWrite, writerElsewhere, relayToWriter } from "./market-writes.mjs";
@@ -116,7 +116,7 @@ export function categoryOf(itemData) {
 
 /** Signed demand steps for a category on this market (0 when unset): its true demand. */
 export function demandStepsFor(goods, category) {
-  return trueDemand(goods, category);
+  return demandFor(goods, category);
 }
 
 /**

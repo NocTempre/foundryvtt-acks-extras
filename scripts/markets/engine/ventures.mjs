@@ -1,4 +1,4 @@
-/* global game, foundry, Hooks, ChatMessage, Roll, fromUuid, fromUuidSync */
+/* global game, ui, foundry, Hooks, ChatMessage, Roll, fromUuid, fromUuidSync */
 /**
  * Arbitrage ventures (RR §VIII.6), time-queued: entering the market,
  * assessing supply and demand, and soliciting buyers or sellers are each a
@@ -35,7 +35,6 @@ import { networkSteps } from "./network.mjs";
 import { marketKnownTo } from "./known-market.mjs";
 import { toGp } from "../rules/pricing.mjs";
 import { GATE_TOLLS } from "../rules/gate-toll.mjs";
-import { trueDemand } from "../rules/demand.mjs";
 import { registerHandler, executeAsGM, judgeDeclares } from "../../lib/sockets.mjs";
 import { serializeMarketWrite, writerElsewhere, relayToWriter } from "./market-writes.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
@@ -48,7 +47,7 @@ import * as adapter from "../../henchmen/acks-adapter.mjs";
 import { partyOf, partyMembers } from "./parties.mjs";
 import { marketMonthStart, storedTime, abilityRanks, awayFromMarket } from "./trade.mjs";
 import { impactLimits, assessmentBands, priceShifts, negotiation, printedError } from "./printed.mjs";
-import { merchandiseCatalog, merchandiseFor } from "./merchandise.mjs";
+import { demandFor, goodsFor, mayTrade, merchandiseFor } from "./merchandise.mjs";
 import { characteristicsFor, entryQuote, gateTollOf, settleToll, settleTariff, extraCpOf, stayCpPerDayOf, stabledAsOf } from "./gate.mjs";
 import { writeReport } from "./trade-objects.mjs";
 import { VEHICLE_TYPE } from "../../vehicles/constants.mjs";
@@ -366,6 +365,8 @@ async function writeVentureAction(location, payload) {
   } else {
     if (!ventureOf(location, key.partyId, monthStart, key.entrantUuid)?.entered) return err("notEntered");
     if (kind === "solicit" && !merchandiseFor(category)) return err("noCategory");
+    const barred = kind === "solicit" ? powerRefusal(actor, merchandiseFor(category), requestUserId) : null;
+    if (barred) return barred;
     if (bribe > 0) {
       const paid = await adapter.spendGold(actor, bribe, game.i18n.localize(`${LANG}.ventures.bribeReason`), { to: location, at: location, within: location, judge: judgeDeclares(requestUserId) });
       if (!paid) return err("insufficientGold");
@@ -545,8 +546,21 @@ async function writeVentureLeave(location, { actorUuid, requestUserId = null } =
   return { ok: true, cancelled: result.cancelledIds.length, stay: stay ? { days: stay.days, gp: toGp(stay.cp) } : null };
 }
 
+/**
+ * The refusal when a good needs a power the trader lacks, or null. A player's
+ * trader is blocked; a Judge's own act goes through with a warning that says
+ * what would have been refused.
+ */
+function powerRefusal(actor, merch, requestUserId) {
+  if (mayTrade(actor, merch)) return null;
+  const detail = { good: merch.label, name: actor.name };
+  if (!judgeDeclares(requestUserId)) return err("needsPower", detail);
+  ui.notifications?.warn(game.i18n.format(`${LANG}.ventures.powerWarning`, detail));
+  return null;
+}
+
 /** The truth: the market's true demand modifier for a category (0 unset). */
-const trueDm = (goods, category) => trueDemand(goods, category);
+const trueDm = (goods, category) => demandFor(goods, category);
 
 /** Roll and record the month's market price for a category, if not yet. */
 async function ensureMerchPrice(goods, merchPrices, category, marketClass, monthStart) {
@@ -747,7 +761,8 @@ export async function processVentureActions(location, log, t) {
       // rolled here with Charisma alone.
       const total = Number.isInteger(action.total) ? action.total : (await new Roll("2d6").evaluate()).total + adapter.getChaMod(actor);
       const outcome = assessmentOutcome(total, bands);
-      const catalog = merchandiseCatalog();
+      // The goods this assessor may trade: a good that needs a power is not in the picture of one without it.
+      const catalog = goodsFor(actor);
       const beliefs = [];
       const believe = (category, dm) => beliefs.push({ category, dm });
       // A partial picture is goods of the trader's choosing, and a false one
@@ -959,6 +974,8 @@ async function writeMerchandiseTrade(location, payload) {
   const price = merchPrices.find((p) => p.category === category && Number(p.monthStartTime) === monthStart);
   const merch = merchandiseFor(category);
   if (!price || !merch) return err("noCategory");
+  const barred = powerRefusal(actor, merch, requestUserId);
+  if (barred) return barred;
   const stepCp = Math.max(1, Math.round((Number(merch.priceStepGp) || 0) * 100));
 
   // Spot-price negotiation (RR §VIII.6 step 5): the merchant profile is the
