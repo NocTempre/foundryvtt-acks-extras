@@ -1325,15 +1325,20 @@ function readsTraining(training, text, id) {
 }
 
 /**
- * One path option's training from its table row, its weapon grants as the
- * world's weapon table can hold them (`knownWeaponGrants`); a grant it does not
- * hold is left out and named in a console warning.
+ * A class's path groups with each option's weapon grants as the world's weapon
+ * table can hold them (`knownWeaponGrants`); a grant it does not hold is left
+ * out and named in a console warning.
  */
-function guardedCells(cells) {
-  const training = readTrainingCells(cells);
-  const known = knownWeaponGrants(training.weapons);
-  if (known.dropped.length) console.warn(`${MODULE_ID} | a path option's weapon grant(s) the weapon table does not hold, left out: ${known.dropped.join(", ")}`);
-  return { ...training, weapons: known.weapons };
+function guardPaths(paths, id) {
+  return (paths ?? []).map((group) => ({
+    ...group,
+    options: (group.options ?? []).map((option) => {
+      if (!option.training) return option;
+      const known = knownWeaponGrants(option.training.weapons);
+      if (known.dropped.length) console.warn(`${MODULE_ID} | ${id}: path option ${option.key}'s weapon grant(s) the weapon table does not hold, left out: ${known.dropped.join(", ")}`);
+      return { ...option, training: { ...option.training, weapons: known.weapons } };
+    }),
+  }));
 }
 
 /**
@@ -1609,7 +1614,7 @@ export function buildPaths(trainingRows, labelHeader, hasTemplates) {
         key: r.key || slug(r.label),
         label: r.label,
         note: "",
-        training: guardedCells(r.cells),
+        training: readTrainingCells(r.cells),
       })),
     });
   }
@@ -1840,6 +1845,7 @@ async function classBuilder() {
       printedRepertoire: [...classRepertoireFor(repertoires, entry.name), ...classInvocationsFor(invocations, entry.name)],
       recipe,
     });
+    built.system.paths = guardPaths(built.system.paths, id);
     if (recipe) built.system.awards = [...built.system.awards, ...recipe.awards];
     // Tongues the page states stand for the class's own page having answered.
     if (recipe?.languages) {
