@@ -123,6 +123,12 @@ const PLURALS = { knife: "knives", cestus: "cestus" };
 /** Phrases that grant every weapon. */
 const ALL_WEAPONS = ["all weapons"];
 
+/**
+ * Phrases for a set of melee sizes: one-handed is the sizes a single hand
+ * wields, the single and dual styles' own (JJ p. 291; RR p. 108).
+ */
+const SIZE_PHRASES = [["one handed", ["melee:tiny", "melee:small", "melee:medium"]]];
+
 /** Size words, each a melee-size weapon group. */
 const SIZE_WORDS = ["tiny", "small", "medium", "large"];
 
@@ -202,6 +208,7 @@ const VOCABULARY = (() => {
   for (const [name, group] of GROUP_NOUNS) if (category(group)) put(`${foldLabel(name)}s`, { weapons: { group } });
   for (const name of ALL_WEAPONS) if (category("all")) put(foldLabel(name), { weapons: { group: "all" } });
   for (const size of SIZE_WORDS) if (category(`melee:${size}`)) put(size, { weapons: { group: `melee:${size}` } });
+  for (const [name, tokens] of SIZE_PHRASES) if (tokens.every(category)) put(foldLabel(name), { weapons: { group: tokens.join(",") } });
   for (const [name, grant] of [...ARMOUR_WORDS, ...RUNG_WORDS]) if (rung(grant)) put(foldLabel(name), { armour: grant });
   for (const noun of ARMOUR_NOUNS) put(foldLabel(noun), { armour: rung(ARMOR_LADDER[0]) });
   for (const [name, key] of STYLE_WORDS) if (key.split(",").every(style)) put(foldLabel(name), { styles: key });

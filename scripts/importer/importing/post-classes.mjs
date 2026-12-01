@@ -121,12 +121,16 @@ export function trainingOf(mine) {
       else if (!training.weapons.includes(token)) training.weapons.push(token);
       continue;
     }
+    if (r.as === "allWeapons") {
+      if (!training.weapons.includes("all")) training.weapons.push("all");
+      continue;
+    }
     const words = trainingWords(r.value);
     const read = r.open || !words.length
       ? null
       : readTrainingReads({ reads: [{ group: "weapons", at: 0, n: words.length, as: r.as === "weaponGroup" ? "group" : "item" }], fingerprint: trainingFingerprint(r.value) }, r.value);
-    const grant = read?.training.weapons[0];
-    if (grant) training.weapons.push(grant);
+    const grants = read?.training.weapons ?? [];
+    if (grants.length) training.weapons.push(...grants);
     else blank.add("weapons");
   }
   if (blank.has("weapons")) training.weapons = [];
