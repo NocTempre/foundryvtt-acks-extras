@@ -1,6 +1,7 @@
 [
   {
     "id": "ax3.npc37",
+    "weapons": [["atk", 0, 8], ["atk", 13, 23], ["atk", 31, 39]],
     "kind": "kind.npc",
     "book": "ax3",
     "name": "NPC 37",
@@ -21,6 +22,7 @@
   },
   {
     "id": "ax3.npc38",
+    "weapons": [["dmg", 1, 6], ["dmg", 10, 21]],
     "kind": "kind.npc",
     "book": "ax3",
     "name": "NPC 38",
@@ -41,6 +43,7 @@
   },
   {
     "id": "ax3.npc39",
+    "weapons": [["atk", 0, 9], ["atk", 16, 21]],
     "kind": "kind.npc",
     "book": "ax3",
     "name": "NPC 39",
@@ -61,6 +64,7 @@
   },
   {
     "id": "ax3.npc40",
+    "weapons": [["atk", 0, 6]],
     "kind": "kind.npc",
     "book": "ax3",
     "name": "NPC 40",
@@ -81,6 +85,7 @@
   },
   {
     "id": "ax3.npc41",
+    "weapons": [["atk", 0, 12]],
     "kind": "kind.npc",
     "book": "ax3",
     "name": "NPC 41",
@@ -101,6 +106,7 @@
   },
   {
     "id": "ax3.npc42",
+    "weapons": [["atk", 0, 6]],
     "kind": "kind.npc",
     "book": "ax3",
     "name": "NPC 42",
@@ -121,6 +127,7 @@
   },
   {
     "id": "ax3.npc63",
+    "weapons": [["atk", 0, 6]],
     "kind": "kind.npc",
     "book": "ax3",
     "name": "NPC 63",

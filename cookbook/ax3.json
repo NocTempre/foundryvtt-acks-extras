@@ -8376,6 +8376,21 @@
         "group": "Old District — Notable Residents",
         "actor": "character"
       },
+      "weapons": {
+        "hash": "gipxgc",
+        "spans": [
+          [
+            "atk",
+            0,
+            8
+          ],
+          [
+            "atk",
+            15,
+            23
+          ]
+        ]
+      },
       "fields": {
         "name": {
           "op": "heading",
@@ -8586,6 +8601,21 @@
         "group": "Old District — Notable Residents",
         "actor": "character"
       },
+      "weapons": {
+        "hash": "1xp61gv",
+        "spans": [
+          [
+            "atk",
+            0,
+            11
+          ],
+          [
+            "atk",
+            18,
+            26
+          ]
+        ]
+      },
       "fields": {
         "name": {
           "op": "heading",
@@ -8734,6 +8764,26 @@
         "group": "Old District — Notable Residents",
         "actor": "character"
       },
+      "weapons": {
+        "hash": "equyx4",
+        "spans": [
+          [
+            "atk",
+            0,
+            11
+          ],
+          [
+            "atk",
+            16,
+            22
+          ],
+          [
+            "atk",
+            29,
+            37
+          ]
+        ]
+      },
       "fields": {
         "name": {
           "op": "heading",
@@ -8823,6 +8873,26 @@
       "meta": {
         "group": "Old District — Notable Residents",
         "actor": "character"
+      },
+      "weapons": {
+        "hash": "equyx4",
+        "spans": [
+          [
+            "atk",
+            0,
+            11
+          ],
+          [
+            "atk",
+            16,
+            22
+          ],
+          [
+            "atk",
+            29,
+            37
+          ]
+        ]
       },
       "fields": {
         "name": {
@@ -8972,6 +9042,16 @@
         "group": "Old District — Notable Residents",
         "actor": "character"
       },
+      "weapons": {
+        "hash": "1l8498z",
+        "spans": [
+          [
+            "atk",
+            0,
+            16
+          ]
+        ]
+      },
       "fields": {
         "name": {
           "op": "heading",
@@ -9062,6 +9142,16 @@
       "meta": {
         "group": "Old District — Notable Residents",
         "actor": "character"
+      },
+      "weapons": {
+        "hash": "14wdvvw",
+        "spans": [
+          [
+            "atk",
+            0,
+            9
+          ]
+        ]
       },
       "fields": {
         "name": {
@@ -9159,6 +9249,16 @@
       "meta": {
         "group": "Old District — Notable Residents",
         "actor": "character"
+      },
+      "weapons": {
+        "hash": "18y9cw3",
+        "spans": [
+          [
+            "atk",
+            0,
+            8
+          ]
+        ]
       },
       "fields": {
         "name": {
@@ -9713,6 +9813,21 @@
       "meta": {
         "group": "Old District — Special Encounters",
         "actor": "character"
+      },
+      "weapons": {
+        "hash": "s1relp",
+        "spans": [
+          [
+            "atk",
+            0,
+            5
+          ],
+          [
+            "atk",
+            10,
+            16
+          ]
+        ]
       },
       "fields": {
         "statline": {
@@ -12565,6 +12680,16 @@
         "group": "Festival District — Notable Residents",
         "actor": "character"
       },
+      "weapons": {
+        "hash": "11tcbar",
+        "spans": [
+          [
+            "atk",
+            0,
+            5
+          ]
+        ]
+      },
       "fields": {
         "statline": {
           "op": "value",
@@ -13177,6 +13302,16 @@
         "group": "Festival District — Notable Residents",
         "actor": "character"
       },
+      "weapons": {
+        "hash": "sz58rm",
+        "spans": [
+          [
+            "atk",
+            0,
+            9
+          ]
+        ]
+      },
       "fields": {
         "name": {
           "op": "heading",
@@ -13470,6 +13605,21 @@
         "group": "Festival District — Notable Residents",
         "actor": "character"
       },
+      "weapons": {
+        "hash": "1v1lbac",
+        "spans": [
+          [
+            "atk",
+            0,
+            11
+          ],
+          [
+            "atk",
+            18,
+            26
+          ]
+        ]
+      },
       "fields": {
         "name": {
           "op": "heading",
@@ -13561,6 +13711,21 @@
       "meta": {
         "group": "Festival District — Notable Residents",
         "actor": "character"
+      },
+      "weapons": {
+        "hash": "wbkj26",
+        "spans": [
+          [
+            "atk",
+            8,
+            17
+          ],
+          [
+            "atk",
+            24,
+            36
+          ]
+        ]
       },
       "fields": {
         "name": {
@@ -13661,6 +13826,26 @@
       "meta": {
         "group": "Festival District — Notable Residents",
         "actor": "character"
+      },
+      "weapons": {
+        "hash": "1m11w41",
+        "spans": [
+          [
+            "atk",
+            0,
+            5
+          ],
+          [
+            "atk",
+            10,
+            16
+          ],
+          [
+            "atk",
+            23,
+            31
+          ]
+        ]
       },
       "fields": {
         "name": {
@@ -13974,6 +14159,21 @@
         "group": "Festival District — Notable Residents",
         "actor": "character"
       },
+      "weapons": {
+        "hash": "yrd6zy",
+        "spans": [
+          [
+            "atk",
+            0,
+            11
+          ],
+          [
+            "atk",
+            16,
+            22
+          ]
+        ]
+      },
       "fields": {
         "name": {
           "op": "heading",
@@ -14204,6 +14404,21 @@
         "group": "Festival District — Notable Residents",
         "actor": "character"
       },
+      "weapons": {
+        "hash": "1po5vik",
+        "spans": [
+          [
+            "atk",
+            0,
+            11
+          ],
+          [
+            "atk",
+            15,
+            21
+          ]
+        ]
+      },
       "fields": {
         "statline": {
           "op": "value",
@@ -14253,6 +14468,21 @@
         "group": "Festival District — Notable Residents",
         "actor": "character"
       },
+      "weapons": {
+        "hash": "154jtbl",
+        "spans": [
+          [
+            "atk",
+            0,
+            5
+          ],
+          [
+            "atk",
+            9,
+            14
+          ]
+        ]
+      },
       "fields": {
         "statline": {
           "op": "value",
@@ -14300,6 +14530,21 @@
       "meta": {
         "group": "Festival District — Notable Residents",
         "actor": "character"
+      },
+      "weapons": {
+        "hash": "1po5vik",
+        "spans": [
+          [
+            "atk",
+            0,
+            11
+          ],
+          [
+            "atk",
+            15,
+            21
+          ]
+        ]
       },
       "fields": {
         "statline": {
@@ -14350,6 +14595,16 @@
       "meta": {
         "group": "Festival District — Notable Residents",
         "actor": "character"
+      },
+      "weapons": {
+        "hash": "1eziqqb",
+        "spans": [
+          [
+            "atk",
+            0,
+            11
+          ]
+        ]
       },
       "fields": {
         "name": {
@@ -14441,6 +14696,16 @@
         "group": "Festival District — Notable Residents",
         "actor": "character"
       },
+      "weapons": {
+        "hash": "n2zpap",
+        "spans": [
+          [
+            "atk",
+            0,
+            5
+          ]
+        ]
+      },
       "fields": {
         "statline": {
           "op": "value",
@@ -14489,6 +14754,16 @@
       "meta": {
         "group": "Festival District — Notable Residents",
         "actor": "character"
+      },
+      "weapons": {
+        "hash": "10s1y41",
+        "spans": [
+          [
+            "atk",
+            0,
+            5
+          ]
+        ]
       },
       "fields": {
         "statline": {
@@ -14539,6 +14814,26 @@
       "meta": {
         "group": "Festival District — Notable Residents",
         "actor": "character"
+      },
+      "weapons": {
+        "hash": "6wcf9t",
+        "spans": [
+          [
+            "atk",
+            0,
+            5
+          ],
+          [
+            "atk",
+            10,
+            13
+          ],
+          [
+            "atk",
+            26,
+            33
+          ]
+        ]
       },
       "fields": {
         "statline": {
@@ -14591,6 +14886,16 @@
         "group": "Festival District — Notable Residents",
         "actor": "character"
       },
+      "weapons": {
+        "hash": "12sqcb8",
+        "spans": [
+          [
+            "atk",
+            0,
+            11
+          ]
+        ]
+      },
       "fields": {
         "statline": {
           "op": "value",
@@ -14639,6 +14944,21 @@
       "meta": {
         "group": "Festival District — Notable Residents",
         "actor": "character"
+      },
+      "weapons": {
+        "hash": "yrd6zy",
+        "spans": [
+          [
+            "atk",
+            0,
+            11
+          ],
+          [
+            "atk",
+            16,
+            22
+          ]
+        ]
       },
       "fields": {
         "statline": {
@@ -14689,6 +15009,10 @@
       "meta": {
         "group": "Festival District — Special Encounters",
         "actor": "character"
+      },
+      "weapons": {
+        "hash": "1ld8bja",
+        "spans": []
       },
       "fields": {
         "statline": {
@@ -15229,6 +15553,10 @@
       "meta": {
         "group": "Festival District — Special Encounters",
         "actor": "character"
+      },
+      "weapons": {
+        "hash": "1358rs3",
+        "spans": []
       },
       "fields": {
         "statline": {
@@ -17348,6 +17676,16 @@
         "group": "Bridge District — Notable Residents",
         "actor": "character"
       },
+      "weapons": {
+        "hash": "3p1vll",
+        "spans": [
+          [
+            "atk",
+            0,
+            10
+          ]
+        ]
+      },
       "fields": {
         "name": {
           "op": "heading",
@@ -17522,6 +17860,16 @@
         "group": "Bridge District — Notable Residents",
         "actor": "character"
       },
+      "weapons": {
+        "hash": "1bfn1v0",
+        "spans": [
+          [
+            "atk",
+            0,
+            4
+          ]
+        ]
+      },
       "fields": {
         "name": {
           "op": "heading",
@@ -17622,6 +17970,16 @@
       "meta": {
         "group": "Bridge District — Notable Residents",
         "actor": "character"
+      },
+      "weapons": {
+        "hash": "2ckxgz",
+        "spans": [
+          [
+            "atk",
+            0,
+            12
+          ]
+        ]
       },
       "fields": {
         "name": {
@@ -17925,6 +18283,16 @@
       "meta": {
         "group": "Bridge District — Notable Residents",
         "actor": "character"
+      },
+      "weapons": {
+        "hash": "1pvtdia",
+        "spans": [
+          [
+            "atk",
+            0,
+            7
+          ]
+        ]
       },
       "fields": {
         "name": {
@@ -18581,6 +18949,16 @@
       "meta": {
         "group": "Bridge District — Special Locations",
         "actor": "character"
+      },
+      "weapons": {
+        "hash": "1bfn1v0",
+        "spans": [
+          [
+            "atk",
+            0,
+            4
+          ]
+        ]
       },
       "fields": {
         "statline": {
@@ -20506,6 +20884,16 @@
         "group": "Plaza District — Notable Residents",
         "actor": "character"
       },
+      "weapons": {
+        "hash": "k5la92",
+        "spans": [
+          [
+            "atk",
+            0,
+            6
+          ]
+        ]
+      },
       "fields": {
         "name": {
           "op": "heading",
@@ -20598,6 +20986,21 @@
       "meta": {
         "group": "Plaza District — Notable Residents",
         "actor": "character"
+      },
+      "weapons": {
+        "hash": "1bg5n94",
+        "spans": [
+          [
+            "atk",
+            0,
+            5
+          ],
+          [
+            "atk",
+            12,
+            21
+          ]
+        ]
       },
       "fields": {
         "name": {
@@ -21732,6 +22135,16 @@
         "group": "Tower District — Notable Residents",
         "actor": "character"
       },
+      "weapons": {
+        "hash": "5lnykb",
+        "spans": [
+          [
+            "atk",
+            0,
+            6
+          ]
+        ]
+      },
       "fields": {
         "name": {
           "op": "heading",
@@ -22003,6 +22416,16 @@
         "group": "Tower District — Notable Residents",
         "actor": "character"
       },
+      "weapons": {
+        "hash": "vsk2f9",
+        "spans": [
+          [
+            "atk",
+            0,
+            9
+          ]
+        ]
+      },
       "fields": {
         "name": {
           "op": "heading",
@@ -22168,6 +22591,16 @@
         "group": "Tower District — Notable Residents",
         "actor": "character"
       },
+      "weapons": {
+        "hash": "1k29kwh",
+        "spans": [
+          [
+            "atk",
+            0,
+            9
+          ]
+        ]
+      },
       "fields": {
         "name": {
           "op": "heading",
@@ -22295,6 +22728,16 @@
         "group": "Tower District — Notable Residents",
         "actor": "character"
       },
+      "weapons": {
+        "hash": "199crqd",
+        "spans": [
+          [
+            "atk",
+            0,
+            6
+          ]
+        ]
+      },
       "fields": {
         "name": {
           "op": "heading",
@@ -22404,6 +22847,10 @@
       "meta": {
         "group": "Tower District — Special Encounters",
         "actor": "character"
+      },
+      "weapons": {
+        "hash": "1iddlzl",
+        "spans": []
       },
       "fields": {
         "statline": {
@@ -22988,6 +23435,16 @@
         "group": "Tower District — Special Encounters",
         "actor": "character"
       },
+      "weapons": {
+        "hash": "1vspdr2",
+        "spans": [
+          [
+            "atk",
+            0,
+            8
+          ]
+        ]
+      },
       "fields": {
         "statline": {
           "op": "value",
@@ -23044,6 +23501,10 @@
         "group": "Tower District — Special Encounters",
         "actor": "character"
       },
+      "weapons": {
+        "hash": "qx0w9f",
+        "spans": []
+      },
       "fields": {
         "statline": {
           "op": "value",
@@ -23099,6 +23560,10 @@
         "group": "Tower District — Special Encounters",
         "actor": "character"
       },
+      "weapons": {
+        "hash": "6rzcfk",
+        "spans": []
+      },
       "fields": {
         "statline": {
           "op": "value",
@@ -23152,6 +23617,16 @@
       "meta": {
         "group": "Tower District — Special Encounters",
         "actor": "character"
+      },
+      "weapons": {
+        "hash": "11leax0",
+        "spans": [
+          [
+            "atk",
+            0,
+            5
+          ]
+        ]
       },
       "fields": {
         "statline": {
@@ -23218,6 +23693,16 @@
       "meta": {
         "group": "Tower District — Special Encounters",
         "actor": "character"
+      },
+      "weapons": {
+        "hash": "1h45exa",
+        "spans": [
+          [
+            "atk",
+            0,
+            6
+          ]
+        ]
       },
       "fields": {
         "statline": {
@@ -26959,6 +27444,16 @@
         "group": "Temple District — Notable Residents",
         "actor": "character"
       },
+      "weapons": {
+        "hash": "1jbhc8e",
+        "spans": [
+          [
+            "atk",
+            0,
+            5
+          ]
+        ]
+      },
       "fields": {
         "name": {
           "op": "heading",
@@ -27130,6 +27625,21 @@
         "group": "Temple District — Notable Residents",
         "actor": "character"
       },
+      "weapons": {
+        "hash": "146qy5v",
+        "spans": [
+          [
+            "atk",
+            0,
+            8
+          ],
+          [
+            "atk",
+            13,
+            19
+          ]
+        ]
+      },
       "fields": {
         "name": {
           "op": "heading",
@@ -27237,6 +27747,16 @@
         "group": "Temple District — Notable Residents",
         "actor": "character"
       },
+      "weapons": {
+        "hash": "1toxvq1",
+        "spans": [
+          [
+            "atk",
+            0,
+            6
+          ]
+        ]
+      },
       "fields": {
         "name": {
           "op": "heading",
@@ -27333,6 +27853,16 @@
         "group": "Temple District — Notable Residents",
         "actor": "character"
       },
+      "weapons": {
+        "hash": "1kgwci8",
+        "spans": [
+          [
+            "atk",
+            0,
+            8
+          ]
+        ]
+      },
       "fields": {
         "name": {
           "op": "heading",
@@ -27420,6 +27950,16 @@
       "meta": {
         "group": "Temple District — Notable Residents",
         "actor": "character"
+      },
+      "weapons": {
+        "hash": "1amxrus",
+        "spans": [
+          [
+            "atk",
+            0,
+            13
+          ]
+        ]
       },
       "fields": {
         "name": {
@@ -27539,6 +28079,16 @@
         "group": "Temple District — Notable Residents",
         "actor": "character"
       },
+      "weapons": {
+        "hash": "ye61na",
+        "spans": [
+          [
+            "atk",
+            0,
+            5
+          ]
+        ]
+      },
       "fields": {
         "name": {
           "op": "heading",
@@ -27628,6 +28178,16 @@
       "meta": {
         "group": "Temple District — Notable Residents",
         "actor": "character"
+      },
+      "weapons": {
+        "hash": "h4i7b5",
+        "spans": [
+          [
+            "atk",
+            0,
+            5
+          ]
+        ]
       },
       "fields": {
         "name": {
@@ -28270,6 +28830,26 @@
         "group": "Temple District — Special Locations",
         "actor": "character"
       },
+      "weapons": {
+        "hash": "1939b99",
+        "spans": [
+          [
+            "atk",
+            0,
+            8
+          ],
+          [
+            "atk",
+            13,
+            23
+          ],
+          [
+            "atk",
+            31,
+            39
+          ]
+        ]
+      },
       "fields": {
         "statline": {
           "op": "value",
@@ -28331,6 +28911,21 @@
         "group": "Temple District — Special Locations",
         "actor": "character"
       },
+      "weapons": {
+        "hash": "18is4ml",
+        "spans": [
+          [
+            "dmg",
+            1,
+            6
+          ],
+          [
+            "dmg",
+            10,
+            21
+          ]
+        ]
+      },
       "fields": {
         "statline": {
           "op": "value",
@@ -28378,6 +28973,21 @@
       "meta": {
         "group": "Temple District — Special Locations",
         "actor": "character"
+      },
+      "weapons": {
+        "hash": "5x5iqc",
+        "spans": [
+          [
+            "atk",
+            0,
+            9
+          ],
+          [
+            "atk",
+            16,
+            21
+          ]
+        ]
       },
       "fields": {
         "statline": {
@@ -28427,6 +29037,16 @@
         "group": "Temple District — Special Locations",
         "actor": "character"
       },
+      "weapons": {
+        "hash": "k5la92",
+        "spans": [
+          [
+            "atk",
+            0,
+            6
+          ]
+        ]
+      },
       "fields": {
         "statline": {
           "op": "value",
@@ -28473,6 +29093,16 @@
       "meta": {
         "group": "Temple District — Special Locations",
         "actor": "character"
+      },
+      "weapons": {
+        "hash": "h9911u",
+        "spans": [
+          [
+            "atk",
+            0,
+            12
+          ]
+        ]
       },
       "fields": {
         "statline": {
@@ -28523,6 +29153,16 @@
       "meta": {
         "group": "Temple District — Special Locations",
         "actor": "character"
+      },
+      "weapons": {
+        "hash": "1suz2n4",
+        "spans": [
+          [
+            "atk",
+            0,
+            6
+          ]
+        ]
       },
       "fields": {
         "statline": {
@@ -28577,6 +29217,16 @@
       "meta": {
         "group": "Temple District — Special Locations",
         "actor": "character"
+      },
+      "weapons": {
+        "hash": "jfdmtp",
+        "spans": [
+          [
+            "atk",
+            0,
+            6
+          ]
+        ]
       },
       "fields": {
         "statline": {
@@ -29147,6 +29797,16 @@
         "group": "Lake District — Notable Residents",
         "actor": "character"
       },
+      "weapons": {
+        "hash": "1l8498z",
+        "spans": [
+          [
+            "atk",
+            0,
+            16
+          ]
+        ]
+      },
       "fields": {
         "name": {
           "op": "heading",
@@ -29286,6 +29946,16 @@
       "meta": {
         "group": "Lake District — Notable Residents",
         "actor": "character"
+      },
+      "weapons": {
+        "hash": "1l8498z",
+        "spans": [
+          [
+            "atk",
+            0,
+            16
+          ]
+        ]
       },
       "fields": {
         "name": {
@@ -29863,6 +30533,16 @@
         "group": "Lake District — Notable Residents",
         "actor": "character"
       },
+      "weapons": {
+        "hash": "zy3514",
+        "spans": [
+          [
+            "atk",
+            0,
+            5
+          ]
+        ]
+      },
       "fields": {
         "statline": {
           "op": "value",
@@ -29915,6 +30595,16 @@
         "group": "Lake District — Special Encounters",
         "actor": "character"
       },
+      "weapons": {
+        "hash": "11m0r6y",
+        "spans": [
+          [
+            "atk",
+            0,
+            5
+          ]
+        ]
+      },
       "fields": {
         "statline": {
           "op": "value",
@@ -29962,6 +30652,16 @@
       "meta": {
         "group": "Lake District — Special Locations",
         "actor": "character"
+      },
+      "weapons": {
+        "hash": "1082qq3",
+        "spans": [
+          [
+            "atk",
+            0,
+            5
+          ]
+        ]
       },
       "fields": {
         "statline": {
@@ -30025,6 +30725,16 @@
       "meta": {
         "group": "Lake District — Special Locations",
         "actor": "character"
+      },
+      "weapons": {
+        "hash": "199crqd",
+        "spans": [
+          [
+            "atk",
+            0,
+            6
+          ]
+        ]
       },
       "fields": {
         "statline": {
@@ -30799,6 +31509,21 @@
         "group": "Palace District — Notable Residents",
         "actor": "character"
       },
+      "weapons": {
+        "hash": "12zutiv",
+        "spans": [
+          [
+            "atk",
+            0,
+            8
+          ],
+          [
+            "atk",
+            15,
+            20
+          ]
+        ]
+      },
       "fields": {
         "name": {
           "op": "heading",
@@ -30910,6 +31635,16 @@
         "group": "Palace District — Notable Residents",
         "actor": "character"
       },
+      "weapons": {
+        "hash": "1suz2n4",
+        "spans": [
+          [
+            "atk",
+            0,
+            6
+          ]
+        ]
+      },
       "fields": {
         "name": {
           "op": "heading",
@@ -31000,6 +31735,16 @@
       "meta": {
         "group": "Palace District — Notable Residents",
         "actor": "character"
+      },
+      "weapons": {
+        "hash": "6zpu4x",
+        "spans": [
+          [
+            "atk",
+            0,
+            5
+          ]
+        ]
       },
       "fields": {
         "name": {
@@ -31200,6 +31945,21 @@
       "meta": {
         "group": "Palace District — Notable Residents",
         "actor": "character"
+      },
+      "weapons": {
+        "hash": "1rm3ia1",
+        "spans": [
+          [
+            "atk",
+            0,
+            8
+          ],
+          [
+            "atk",
+            15,
+            31
+          ]
+        ]
       },
       "fields": {
         "name": {
@@ -31800,6 +32560,16 @@
         "group": "Palace District — Special Encounters",
         "actor": "character"
       },
+      "weapons": {
+        "hash": "a9lypw",
+        "spans": [
+          [
+            "atk",
+            8,
+            15
+          ]
+        ]
+      },
       "fields": {
         "statline": {
           "op": "value",
@@ -31853,6 +32623,10 @@
         "group": "Palace District — Special Encounters",
         "actor": "character"
       },
+      "weapons": {
+        "hash": "1ld8bja",
+        "spans": []
+      },
       "fields": {
         "statline": {
           "op": "value",
@@ -31905,6 +32679,21 @@
         "group": "Palace District — Special Encounters",
         "actor": "character"
       },
+      "weapons": {
+        "hash": "kllqt7",
+        "spans": [
+          [
+            "atk",
+            0,
+            5
+          ],
+          [
+            "atk",
+            9,
+            19
+          ]
+        ]
+      },
       "fields": {
         "statline": {
           "op": "value",
@@ -31952,6 +32741,21 @@
       "meta": {
         "group": "Palace District — Special Encounters",
         "actor": "character"
+      },
+      "weapons": {
+        "hash": "lzjra2",
+        "spans": [
+          [
+            "atk",
+            0,
+            5
+          ],
+          [
+            "atk",
+            9,
+            19
+          ]
+        ]
       },
       "fields": {
         "statline": {
@@ -32001,6 +32805,26 @@
       "meta": {
         "group": "NPC Party",
         "actor": "character"
+      },
+      "weapons": {
+        "hash": "1bprhl",
+        "spans": [
+          [
+            "atk",
+            0,
+            8
+          ],
+          [
+            "atk",
+            9,
+            15
+          ],
+          [
+            "atk",
+            19,
+            24
+          ]
+        ]
       },
       "fields": {
         "name": {
@@ -32257,6 +33081,31 @@
       "meta": {
         "group": "NPC Party",
         "actor": "character"
+      },
+      "weapons": {
+        "hash": "z0mimi",
+        "spans": [
+          [
+            "atk",
+            0,
+            8
+          ],
+          [
+            "atk",
+            13,
+            32
+          ],
+          [
+            "atk",
+            37,
+            55
+          ],
+          [
+            "atk",
+            63,
+            87
+          ]
+        ]
       },
       "fields": {
         "name": {
@@ -32533,6 +33382,16 @@
         "group": "NPC Party",
         "actor": "character"
       },
+      "weapons": {
+        "hash": "1qlimu6",
+        "spans": [
+          [
+            "atk",
+            0,
+            8
+          ]
+        ]
+      },
       "fields": {
         "name": {
           "op": "heading",
@@ -32703,6 +33562,21 @@
         "group": "NPC Party",
         "actor": "character"
       },
+      "weapons": {
+        "hash": "qqsw3k",
+        "spans": [
+          [
+            "atk",
+            0,
+            24
+          ],
+          [
+            "atk",
+            28,
+            36
+          ]
+        ]
+      },
       "fields": {
         "name": {
           "op": "heading",
@@ -32870,6 +33744,21 @@
       "meta": {
         "group": "NPC Party",
         "actor": "character"
+      },
+      "weapons": {
+        "hash": "zz2b3h",
+        "spans": [
+          [
+            "atk",
+            0,
+            8
+          ],
+          [
+            "atk",
+            15,
+            33
+          ]
+        ]
       },
       "fields": {
         "name": {
@@ -33117,6 +34006,26 @@
       "meta": {
         "group": "NPC Party",
         "actor": "character"
+      },
+      "weapons": {
+        "hash": "11qlddu",
+        "spans": [
+          [
+            "atk",
+            0,
+            21
+          ],
+          [
+            "atk",
+            26,
+            35
+          ],
+          [
+            "atk",
+            42,
+            50
+          ]
+        ]
       },
       "fields": {
         "name": {

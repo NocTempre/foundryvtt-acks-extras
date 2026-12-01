@@ -3752,7 +3752,7 @@ Supersedes in part 2026-11-29 "A book item's grants are read into transferred ef
 
 **Cost.** A repair run over a library puts back an effect a Judge removed from a book item. A copy of the item an actor holds keeps the effects it was dropped with.
 
-## 2026-11-30 — AX3's five unclassed people are 0th-level characters
+## 2026-11-30 — AX3's five unclassed people are 0th-level characters — SUPERSEDED IN PART 2026-12-01 (its "An attack that is no weapon")
 
 **Ruled.** The owner: "26 - these are level 0 NPCs (aka non-adventurers), some of which have proficiencies". The five people AX3 prints with scores and no class carry `meta.actor: "character"`. A line that prints no class and the save of a normal person (`NM` or `NH`) binds a character at level 0 with no class, the mark the 0th-level gate reads (`isZeroLevel`). Example: a line of six scores, hit dice, hit points, a throw and `Save NM` imports a character at level 0 with those scores and hit points, its hit dice as dice, the system's normal-person save row and its proficiencies granted by name.
 - *Written from the line.* Scores, hit points, alignment, movement, attack throw (the first of alternatives), morale, equipment, proficiencies with their picks and ranks, and languages. The hit die is the printed HD as dice (`hdFormula`, the d8 the monster binding also reads HD in); the saves are the system's own normal-person row (`savesForLevel(0)`), blank where the system holds none.
@@ -4007,3 +4007,12 @@ The owner: "Add the support for ACKS Custom Class: Dwarven Trader?" Example: the
 - *`ax1.fort24Map` (AX1 p. 25) rebuilt on it.* The annex's walls its recipe stated whole read off the page at the threshold it already had. Three short lines close the gaps, and eight close the slits the trace reads as windows, so all of them stay closed as they shipped: 8.5% by perimeter (it was 17.9%).
 - *Over it and shipped:* `ax1.fort18Map` (AX1 p. 14), 15.3% by perimeter. Its need: three fences are drawn as spaced dots, and the dais's edge and its stair's rail are thin strokes, read as no wall.
 - *Supersedes in part* "The cap is a ceiling at 10%, and 5% is a budget that warns" (2026-10-24): its two figures, and a point's weight. Its ceiling stays a ceiling.
+
+## 2026-12-01 — AX3's people state their weapons by position (T-1064)
+
+**Ruled.** The owner: "don't build/repair anything new without the migration"; "A. What was touched (my pick): the book or entries being changed move to the new path, and the row shrinks." The rest is the session's pick. Example: `ax3.npc53`'s line prints four weapons, and four spans import four where one name held them.
+
+- Each of the 76 characters states `weapons`, a span per printed weapon over the attack and damage texts, proven at compile with a hash of both; an AX3 character row without one is refused. `transforms/ax3-weapons.mjs` gives the sheet import the names. Another printing gives none and a warning, and no other reader fills them.
+- A weapon stated once in a line is one span. A spell, a blow of the body and an attack whose damage is words have none, classed people included; a line whose attack is a generic word points at the weapons its damage names.
+- `weaponNames` and `attackName` keep the other books; their rows lose `ax3`.
+- *Supersedes in part* "AX3's five unclassed people are 0th-level characters" (its "An attack that is no weapon", for AX3). **New evidence:** the audit of 2026-11-30 found weapons joined, dropped and invented by that reading.
