@@ -4,11 +4,8 @@
  *
  *   node tools/live/run.mjs             every walk, in name order
  *   node tools/live/run.mjs markets     the named walks, in the order given
- *   node tools/live/run.mjs --list      each walk's recorded state, its age, and
- *                                       whether the record is current
- *   node tools/live/run.mjs --classify <walk> <T-id> <defect|world-state|stale-walk|environment>
- *                                       puts a bug-ledger row on the walk's
- *                                       recorded attempt
+ *
+ * `tools/e2e/results.mjs` lists the recorded results and classifies one.
  *
  * A walk is a child of this process with its environment (`_env.mjs` lists the
  * variables). Its whole output goes to a log under `logDir()`; the console gets
@@ -31,16 +28,10 @@
  * a subset taken for the whole is the error that costs more. A run that never
  * started a walk (an unknown name, busy seats) records nothing.
  *
- * Classifying. `--classify` reads the bug ledger CSV named by `ACKS_BUG_LEDGER`
- * (the machine's TEST_ENVIRONMENT.md sets it; the file lives outside the
- * repository) and takes only the row asked for, whose status must be new,
- * claimed or deferred. It prints that row's id and status and nothing else of
- * the ledger.
- *
  * Exit codes. A run exits 0 only when every walk it ran reduced to `passed`, so
  * a walk that stopped short, was blocked or errored reads red even though it
  * exited 0 and printed no FAIL; 1 when any walk did not; 2 names a walk that
- * does not exist, a usage error, or a refused `--classify`; 3 says a browser
+ * does not exist or a usage error; 3 says a browser
  * already answers on a seat's port; 4 says a result could not be recorded; 5
  * says the landing lease stayed held past the wait, so that walk and the ones
  * after it were not started. A GAP
@@ -48,7 +39,7 @@
  * and it does not make the walk red. Two walks never run at once: each takes
  * both seats, and a driver started while another holds a port attaches to the
  * first walk's browser instead of its own, so the runner refuses to start a walk
- * while either port answers. `--list` exits 0.
+ * while either port answers.
  *
  * The landing lease. Each walk runs holding the repository's landing lease
  * (`.claude/skills/acks-commit/lease.mjs`, the one `acks-commit` and
@@ -59,7 +50,7 @@
  * commit moves the tree during a walk. A lease another run holds is waited for,
  * the holder named, for `LEASE_WAIT_MS`; past that the walk is not started,
  * nothing is recorded and the runner exits 5. Nothing skips the lease.
- * `--list` and `--classify` take none. `ACKS_WALK_LEASE_WAIT_MS`,
+ * `ACKS_WALK_LEASE_WAIT_MS`,
  * `ACKS_WALK_LEASE_BEAT_MS` and `ACKS_WALK_LEASE_YIELD_MS` set the wait, the
  * heartbeat and the pause between two walks (`LEASE_YIELD_MS`, in which a run
  * waiting for the lease takes its turn) for a test of the runner to shorten.
@@ -79,10 +70,8 @@ import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { acquire, BEAT_MS, holds } from "../../.claude/skills/acks-commit/lease.mjs";
-import { logDir, PORTS, ROOT, version } from "./_env.mjs";
-import {
-  CLASSES, CLASSIFIED_STATUSES, SMOKE_WALK, evaluate, readResults, recordAttempt, recordClassification, reduce, runtimeTree, walkBlob,
-} from "../walk-results.mjs";
+import { logDir, PORTS, ROOT } from "./_env.mjs";
+import { recordAttempt, reduce, runtimeTree, walkBlob } from "../walk-results.mjs";
 
 /**
  * The environment variables that make a walk cover less than it holds, each
@@ -123,113 +112,6 @@ const stamp = new Date().toISOString().replace(/[-:]/gu, "").replace(/\..*$/u, "
 const HEADLINE = /^(PASS|FAIL|GAP|SKIP|WALK ERROR|WALK END|WALK BLOCKED|== )/u;
 // The detail is everything from the first run of two spaces before a brace or bracket.
 const stripDetail = (line) => line.replace(/\s{2,}[[{].*$/u, "");
-
-// -- --list -----------------------------------------------------------------
-
-/** "5m", "3h", "2d": how long ago an ISO time was. */
-function ageOf(iso) {
-  const ms = Date.now() - Date.parse(iso);
-  if (!Number.isFinite(ms) || ms < 0) return "?";
-  const m = Math.floor(ms / 60_000);
-  if (m < 60) return `${m}m`;
-  if (m < 60 * 48) return `${Math.floor(m / 60)}h`;
-  return `${Math.floor(m / 1440)}d`;
-}
-
-/** The paths that differ between two runtime tree ids. */
-function diffPaths(a, b) {
-  const r = spawnSync("git", ["diff-tree", "-r", "--name-only", a, b], { cwd: ROOT, encoding: "utf8" });
-  return r.status === 0 ? r.stdout.split("\n").filter(Boolean) : [];
-}
-
-function list() {
-  const read = readResults(ROOT);
-  const { tree } = runtimeTree(ROOT);
-  const walkBlobs = Object.fromEntries(all.map((n) => [n, walkBlob(ROOT, n)]));
-  // The listing judges as the release gate does: an attempt since the last
-  // release is current, and the smoke walk is held to the runtime tree.
-  const tag = spawnSync("git", ["describe", "--tags", "--abbrev=0", "--match", "v*"], { cwd: ROOT, encoding: "utf8" });
-  const at = tag.status === 0 ? spawnSync("git", ["log", "-1", "--format=%cI", tag.stdout.trim()], { cwd: ROOT, encoding: "utf8" }).stdout.trim() : "";
-  const since = at || "1970-01-01T00:00:00Z";
-  const verdicts = evaluate({ data: read.data, required: all, tree, walkBlobs, version: version(), diffPaths, since, treeBound: [SMOKE_WALK] });
-  if (read.error) console.log(`result file: ${read.error}`);
-  const width = Math.max(...all.map((n) => n.length), 4);
-  for (const v of verdicts) {
-    const e = read.data?.walks?.[v.walk];
-    const age = e ? ageOf(e.endedAt) : "-";
-    console.log(`${v.walk.padEnd(width)}  ${String(v.state).padEnd(8)}  ${age.padStart(4)}  ${v.ok ? "ok" : "not ok"}: ${v.why}`);
-  }
-  process.exit(0);
-}
-
-// -- --classify -------------------------------------------------------------
-
-/** Splits one CSV record into fields, honouring quotes and doubled quotes; an unbalanced quote runs to the record's end. */
-function csvFields(text) {
-  const fields = [];
-  let cur = "";
-  let quoted = false;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (quoted) {
-      if (ch === "\"" && text[i + 1] === "\"") { cur += "\""; i++; }
-      else if (ch === "\"") quoted = false;
-      else cur += ch;
-    } else if (ch === "\"") quoted = true;
-    else if (ch === ",") { fields.push(cur); cur = ""; }
-    else cur += ch;
-  }
-  fields.push(cur);
-  return fields;
-}
-
-/**
- * The status of ledger row `id`, read from the CSV at `file`: `{ status }`, or
- * `{ error }` naming why not. A row starts at a line whose first field is a
- * ticket id, so a malformed row elsewhere in the file cannot swallow the one
- * asked for; only that row's record is parsed, and nothing else is returned.
- */
-function ledgerStatus(file, id) {
-  const lines = fs.readFileSync(file, "utf8").replace(/^﻿/u, "").split(/\r?\n/u);
-  const header = csvFields(lines[0] ?? "").map((h) => h.trim().toLowerCase());
-  const idCol = header.indexOf("id");
-  const statusCol = header.indexOf("status");
-  if (idCol !== 0 || statusCol < 0) return { error: "the ledger's header has no leading id column and a status column" };
-  const starts = [];
-  lines.forEach((line, i) => { if (/^"?T-\d{4,}"?,/u.test(line)) starts.push(i); });
-  const hits = [];
-  starts.forEach((start, n) => {
-    if (csvFields(lines[start])[0].trim() !== id) return;
-    const end = n + 1 < starts.length ? starts[n + 1] : lines.length;
-    hits.push(lines.slice(start, end).join("\n"));
-  });
-  if (!hits.length) return { error: `no ledger row ${id}` };
-  if (hits.length > 1) return { error: `ledger row ${id} appears ${hits.length} times` };
-  const status = (csvFields(hits[0])[statusCol] ?? "").trim().toLowerCase();
-  return status ? { status } : { error: `ledger row ${id} has no readable status` };
-}
-
-function classify(args) {
-  const [walk, row, as, ...rest] = args;
-  const refuse = (msg) => { console.error(`classify: ${msg}`); process.exit(2); };
-  if (!walk || !row || !as || rest.length) refuse(`usage: --classify <walk> <T-id> <${CLASSES.join("|")}>`);
-  if (!all.includes(walk)) refuse(`no such walk: ${walk}`);
-  if (!CLASSES.includes(as)) refuse(`"${as}" is not one of ${CLASSES.join(", ")}`);
-  if (!/^T-\d{4,}$/u.test(row)) refuse(`"${row}" is not a ledger row id`);
-  const file = process.env.ACKS_BUG_LEDGER;
-  if (!file) refuse("ACKS_BUG_LEDGER is not set: the machine's TEST_ENVIRONMENT.md names the bug ledger CSV");
-  if (!fs.existsSync(file)) refuse("ACKS_BUG_LEDGER names a file that does not exist");
-  const found = ledgerStatus(file, row);
-  if (found.error) refuse(found.error);
-  if (!CLASSIFIED_STATUSES.includes(found.status)) refuse(`row ${row} is ${found.status}; only a ${CLASSIFIED_STATUSES.join(", ")} row classifies a walk`);
-  try {
-    recordClassification(ROOT, walk, { row, as, status: found.status, version: version() });
-  } catch (e) {
-    refuse(e.message);
-  }
-  console.log(`classified ${walk} as ${as}: row ${row} (${found.status}), v${version()}`);
-  process.exit(0);
-}
 
 // -- the landing lease --------------------------------------------------------
 
@@ -434,17 +316,9 @@ async function walkOne(name, dir, results, markUnrecorded, stillHeld) {
 }
 
 const argv = process.argv.slice(2);
-if (argv[0] === "--list") {
-  if (argv.length > 1) { console.error("--list takes no arguments"); process.exit(2); }
-  list();
-} else if (argv[0] === "--classify") classify(argv.slice(1));
-else {
-  const flags = argv.filter((a) => a.startsWith("--"));
-  if (flags.length) { console.error(`unknown flag: ${flags.join(", ")} (flags: --list, --classify)`); process.exit(2); }
-  const unknown = argv.filter((n) => !all.includes(n));
-  if (unknown.length) {
-    console.error(`no such walk: ${unknown.join(", ")} (walks: ${all.join(", ")})`);
-    process.exit(2);
-  }
-  await main(argv.length ? argv : all);
+const unknown = argv.filter((n) => !all.includes(n));
+if (unknown.length) {
+  console.error(`no such walk: ${unknown.join(", ")} (walks: ${all.join(", ")})`);
+  process.exit(2);
 }
+await main(argv.length ? argv : all);

@@ -300,13 +300,13 @@ and gives it up after the closing id, so no landing or commit moves the tree
 during a walk, and it is one lease for each walk of a batch so a waiting landing
 goes in between two. A held lease is waited for, its holder named, for an hour;
 past that the walk and those after it are not started and the runner exits 5.
-`--list` and `--classify` take none, and nothing skips it
+Nothing skips it
 (`docs/DECISIONS.md`, 2026-11-25, "Each walk runs under the landing lease").
 
 - **Required walks.** The smoke walk, and no other. A new walk script is
   written only where the owner asks for one.
-- **Classifying a non-pass.** The module runner's
-  `node tools/live/run.mjs --classify <walk> <T-id> defect|world-state|stale-walk|environment`
+- **Classifying a non-pass.** The command
+  `node tools/e2e/results.mjs classify <walk> <T-id> defect|world-state|stale-walk|environment`
   checks the bug-intake ledger row at that moment (the ledger's path comes
   from an environment variable `TEST_ENVIRONMENT.md` sets). A non-pass counts
   as classified only when the row is `new`, `claimed` or `deferred` and the

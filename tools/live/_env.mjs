@@ -23,7 +23,7 @@
  *                       builds and finds its own fixtures, `<marker>@<tag>`,
  *                       instead of the recipe's, beside a peer driving them
  *   SHOTS=1             take the release plates
- *   ACKS_BUG_LEDGER     the bug-intake ledger CSV, which `run.mjs --classify`
+ *   ACKS_BUG_LEDGER     the bug-intake ledger CSV, which `e2e/results.mjs`
  *                       reads one row of; the machine's TEST_ENVIRONMENT.md
  *                       sets it, and no path to it is written in the repository
  */

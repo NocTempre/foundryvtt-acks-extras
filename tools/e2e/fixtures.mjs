@@ -151,11 +151,14 @@ export const test = base.extend({
 
 /**
  * Run this file under the landing lease, so no landing moves the tree under it:
- * `live(import.meta.url)`, once, at the top of a spec. While the lease is waited
+ * `live(import.meta.url)`, once, at the top of a spec. A run that is not
+ * recorded takes none. While the lease is waited
  * for no seat is in the world, and a tree that moved since the seats loaded
  * loads them again.
  */
 export function live(url) {
+  // A run that is never recorded (`E2E_DRAFT`, `E2E_FAULT`) holds no lease and writes no marker.
+  if (process.env.E2E_DRAFT || process.env.E2E_FAULT) return;
   const name = path.relative(E2E, fileURLToPath(url)).replaceAll("\\", "/").replace(/\.spec\.mjs$/u, "");
   const session = process.env.CLAUDE_CODE_SESSION_ID || null;
   const marker = path.join(ROOT, "aia-tmp", "live", "running", `${process.pid}.json`);

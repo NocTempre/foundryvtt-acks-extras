@@ -29,7 +29,7 @@ import {
 } from "../engine/events.mjs";
 import { PENALTY_KINDS, penaltyDelta, penaltyReason, blankLoyaltyCite } from "../rules/loyalty.mjs";
 import { ROSTER_FILTERS, bucketOf, keepsLoyalty, loyaltyParts, slotOf, filterRows, filterCounts } from "../rules/service.mjs";
-import { ledgerRows, eventRows, termsFor, clockFor, clockLine } from "../service-view.mjs";
+import { ledgerRows, eventRows, termsFor, clockFor, clockLine, wageLineKey } from "../service-view.mjs";
 import * as adapter from "../acks-adapter.mjs";
 import { dateLabel } from "../time.mjs";
 import { FRAME_CLASS } from "../../lib/frame.mjs";
@@ -53,12 +53,17 @@ export class RosterApp extends HandlebarsApplicationMixin(ApplicationV2) {
   constructor({ employer, ...options } = {}) {
     super(options);
     this.employer = employer;
-    this.#hookId = Hooks.on(HOOKS.ROSTER_CHANGED, ({ employer: changed }) => {
-      if (changed?.id === this.employer.id) this.render();
-    });
   }
 
-  #hookId;
+  /** The hooks the open window listens to, `[hook, id]`. */
+  #watch = [];
+
+  /** The wage rule's figures at the last render (`wageLineKey`). */
+  #wageLine = "";
+
+  #renderSoon = foundry.utils.debounce(() => {
+    if (this.rendered) this.render();
+  }, 100);
 
   /** View state that outlives a render: the bucket filter and the rows whose record is open. */
   #ui = { filter: "all", open: new Set() };
@@ -112,9 +117,29 @@ export class RosterApp extends HandlebarsApplicationMixin(ApplicationV2) {
     return loc("title", { name: this.employer.name });
   }
 
-  async close(options) {
-    Hooks.off(HOOKS.ROSTER_CHANGED, this.#hookId);
-    return super.close(options);
+  /**
+   * The rows read the employer's and each hireling's own documents, and the
+   * wage rule reads the world's clock, so the window follows all three.
+   * @override
+   */
+  async _onFirstRender(context, options) {
+    await super._onFirstRender(context, options);
+    const follow = (actor) => {
+      if (actor.id === this.employer.id || rosterOf(this.employer).some((a) => a.id === actor.id)) this.#renderSoon();
+    };
+    const pairs = [
+      [HOOKS.ROSTER_CHANGED, ({ employer }) => employer?.id === this.employer.id && this.#renderSoon()],
+      ["updateActor", follow],
+      ["updateWorldTime", () => wageLineKey(this.employer) !== this.#wageLine && this.#renderSoon()],
+    ];
+    for (const [hook, fn] of pairs) this.#watch.push([hook, Hooks.on(hook, fn)]);
+  }
+
+  /** @override */
+  async _onClose(options) {
+    for (const [hook, id] of this.#watch) Hooks.off(hook, id);
+    this.#watch = [];
+    await super._onClose(options);
   }
 
   /** The band goes into the window header; the drop zone takes actors. */
@@ -171,6 +196,7 @@ export class RosterApp extends HandlebarsApplicationMixin(ApplicationV2) {
     context.unvaluedNote = unvalued.length ? loc("unvalued", { powers: unvalued.join(", ") }) : "";
 
     const bill = wageBill(employer);
+    this.#wageLine = wageLineKey(employer);
     context.wages = {
       due: bill.due,
       monthly: bill.monthly,

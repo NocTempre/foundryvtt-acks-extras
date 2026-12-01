@@ -53,18 +53,8 @@ naming them, for every walk in that run; the preflight does not count a partial
 entry, so the walk that backs a release runs without them. A run that never
 starts a walk (an unknown name, busy seats) records nothing.
 
-```bash
-node tools/live/run.mjs --list
-node tools/live/run.mjs --classify <walk> <T-id> <defect|world-state|stale-walk|environment>
-```
-
-`--list` prints each walk's state, how long ago it ran, and whether that result
-is current against the runtime tree and the walk's file. `--classify` puts a bug
-ledger row on a walk's recorded attempt when the walk did not pass, which is
-how the preflight accepts a known red. It reads the one row named from the CSV
-at `ACKS_BUG_LEDGER` (the machine's `TEST_ENVIRONMENT.md` sets it; the ledger
-lives outside the repository) and refuses unless that row's status is new,
-claimed or deferred. A new attempt of the walk drops the classification.
+`tools/e2e/results.mjs` lists the recorded results and classifies one; its header
+carries both commands.
 
 ## A walk
 

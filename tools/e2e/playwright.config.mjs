@@ -6,24 +6,26 @@
  */
 import path from "node:path";
 import { defineConfig } from "@playwright/test";
-import { E2E, ROOT } from "./env.mjs";
+import { E2E, hostDir, ROOT } from "./env.mjs";
 
 const worldWide = process.env.TEST_WORKER_INDEX !== undefined || process.argv.some((arg) => arg.includes("world-wide"));
 
 export default defineConfig({
   testDir: E2E,
   testMatch: "**/*.spec.mjs",
-  // Ignored by git and outside the runtime tree id. A trace holds page text: LOCAL-ONLY, never quoted.
-  outputDir: path.join(ROOT, "aia-tmp", "e2e"),
+  // One directory for each server, since a run clears its own. Ignored by git and outside the runtime tree id. A trace holds page text: LOCAL-ONLY, never quoted.
+  outputDir: path.join(ROOT, "aia-tmp", "e2e", hostDir()),
   globalSetup: path.join(E2E, "global-setup.mjs"),
   workers: 1,
   forbidOnly: true,
+  reporter: [[path.join(E2E, "reporter.mjs")]],
   timeout: 300_000,
   expect: { timeout: 15_000 },
   // No DOM snapshots: they carry the whole module's files into every trace.
   use: { channel: "msedge", actionTimeout: 15_000, trace: { mode: "retain-on-failure", snapshots: false }, screenshot: "only-on-failure" },
   projects: [
-    { name: "specs", grepInvert: /@world-wide/ },
+    { name: "smoke", testMatch: "smoke.spec.mjs" },
+    { name: "specs", testIgnore: "smoke.spec.mjs", grepInvert: /@world-wide/ },
     ...(worldWide ? [{ name: "world-wide", grep: /@world-wide/ }] : []),
   ],
 });

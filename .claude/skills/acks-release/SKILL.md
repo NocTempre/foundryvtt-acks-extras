@@ -117,7 +117,7 @@ the full pipeline (build + validate, no publish) is available anytime:
    surface that threw, and run the smoke walk again on the new tree. A
    non-pass that is the walk's own fault is classified, never repaired in a
    loop:
-   `node tools/live/run.mjs --classify window-contract <T-id> defect|world-state|stale-walk|environment`
+   `node tools/e2e/results.mjs classify window-contract <T-id> defect|world-state|stale-walk|environment`
    (a `defect` ships only when its row is `deferred`).
 6. **Preflight on the commit.** With the world still up:
    `node tools/release-preflight.mjs --at <sha>`, `<sha>` the release commit.

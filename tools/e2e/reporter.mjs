@@ -1,0 +1,102 @@
+/**
+ * The Playwright reporter, and the only one that prints: titles, states and a log
+ * path, never an error's text, which can hold page text and goes to the log.
+ * A spec file is one attempt in the walk-result file (`tools/walk-results.mjs`,
+ * named by its path under `tools/e2e` less `.spec.mjs`), each test a line of
+ * `runs.jsonl` in the git common directory. The lines reduce to a state as a
+ * walk's output does (`reduce`): a thrown `BLOCKED: ` is blocked, a timeout or an
+ * interrupt errored, a `test.fail` that fails a gap. A run that covers less than
+ * the files hold, sets `E2E_DRAFT` or routes files (`E2E_FAULT`) is not recorded.
+ * A file's tree id is taken when its `beforeAll` ends, under the landing lease
+ * (`live()`), and again when its last test ends.
+ */
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { recordAttempt, reduce, runtimeTree, walkBlob } from "../walk-results.mjs";
+import { commonGitDir, E2E, hostDir, ROOT } from "./env.mjs";
+
+/** The command-line forms that run fewer tests than the files hold. */
+const NARROWED = /^(-g|--grep|--grep-invert|-gv|--last-failed|--only-changed|--shard)(=|$)|:\d+(:\d+)?$/u;
+/** Where a run's error text goes, beside its trace directory and apart from it, which a run clears. */
+const LOG = path.join(ROOT, "aia-tmp", "e2e", `${hostDir()}.log`);
+
+/** The file the value test reads: one JSON line for each test and each classification. */
+export const runsLog = () => path.join(commonGitDir(), "acks-e2e", "runs.jsonl");
+
+/** The id of the harness: every file in `tools/e2e` that is not a spec. */
+function harnessId() {
+  const hash = crypto.createHash("sha1");
+  for (const f of fs.readdirSync(E2E, { recursive: true }).sort()) {
+    if (f.endsWith(".mjs") && !f.endsWith(".spec.mjs")) hash.update(`${f}\0${fs.readFileSync(path.join(E2E, f), "utf8").replace(/\r\n/gu, "\n")}`);
+  }
+  return hash.digest("hex");
+}
+
+/** What a test came to, as the line a walk would have printed for it. */
+function lineOf(test) {
+  const r = test.results.at(-1);
+  if (test.outcome() === "expected") return `${test.expectedStatus === "failed" ? "GAP" : "PASS"} ${test.title}`;
+  if (r?.error?.message?.includes("BLOCKED: ")) return `WALK BLOCKED: ${test.title}`;
+  return `${/^(timedOut|interrupted)$/u.test(r?.status) ? "WALK ERROR" : "FAIL"} ${test.title}`;
+}
+
+export default class E2eReporter {
+  files = new Map();
+
+  onBegin(config, suite) {
+    this.record = !config.shard && !process.env.E2E_FAULT && !process.env.E2E_DRAFT && !process.argv.some((a) => NARROWED.test(a));
+    this.at = new Date().toISOString();
+    fs.mkdirSync(path.dirname(LOG), { recursive: true });
+    fs.writeFileSync(LOG, "");
+    for (const t of suite.allTests()) this.file(t).total++;
+  }
+
+  /** The record of the file a test is in. */
+  file(test) {
+    const name = path.relative(E2E, test.location.file).replaceAll("\\", "/").replace(/\.spec\.mjs$/u, "");
+    if (!this.files.has(name)) this.files.set(name, { name, total: 0, done: 0, lines: [], treeStart: null, treeEnd: null });
+    return this.files.get(name);
+  }
+
+  onStepEnd(test, _result, step) {
+    const f = this.file(test);
+    if (this.record && !f.treeStart && step.category === "hook" && /beforeAll/u.test(step.title)) f.treeStart = runtimeTree(ROOT).tree;
+  }
+
+  onTestEnd(test, result) {
+    const f = this.file(test);
+    const line = lineOf(test);
+    f.lines.push(line);
+    const state = line.startsWith("GAP") ? "gap" : reduce([line, "WALK END"], { exit: 0 }).state;
+    console.log(`${state.padEnd(8)} ${f.name} > ${test.title}`);
+    for (const e of result.errors) fs.appendFileSync(LOG, `${f.name} > ${test.title}\n${e.stack ?? e.message}\n\n`);
+    if (!this.record) return;
+    f.treeStart ??= runtimeTree(ROOT).tree;
+    fs.mkdirSync(path.dirname(runsLog()), { recursive: true });
+    fs.appendFileSync(runsLog(), `${JSON.stringify({ test: `${f.name} > ${test.title}`, state, tree: f.treeStart, spec: walkBlob(ROOT, f.name), harness: harnessId(), ms: result.duration, at: new Date().toISOString() })}\n`);
+    if (++f.done === f.total) f.treeEnd = runtimeTree(ROOT).tree;
+  }
+
+  /** A refusal of the global setup arrives here and never in a test, and no spec file is known by then: it is told and nothing is recorded. */
+  onError(error) {
+    this.fatal = String(error.message ?? error);
+    console.log(`${this.fatal.includes("BLOCKED: ") ? "blocked " : "errored "} before any test, nothing recorded`);
+    fs.appendFileSync(LOG, `${this.fatal}\n`);
+  }
+
+  onEnd(result) {
+    for (const f of this.files.values()) {
+      const lines = [...f.lines];
+      if (this.fatal && !lines.length) lines.push(this.fatal.includes("BLOCKED: ") ? "WALK BLOCKED: setup" : "WALK ERROR setup");
+      const signal = result.status === "interrupted" ? "interrupted" : null;
+      const { state, tally } = reduce(signal ? lines : [...lines, "WALK END"], { exit: 0, signal });
+      console.log(`${state.padEnd(8)} ${f.name}${this.record ? "" : " (not recorded)"}`);
+      if (!this.record) continue;
+      const tree = f.treeStart ?? f.treeEnd ?? runtimeTree(ROOT).tree;
+      const host = new URL(process.env.CAPTURE_ORIGIN || "http://none").host;
+      recordAttempt(ROOT, f.name, { state, tally, exit: state === "passed" ? 0 : 1, signal, treeStart: f.treeStart ?? tree, treeEnd: f.treeEnd ?? tree, walkBlob: walkBlob(ROOT, f.name), partial: false, startedAt: this.at, endedAt: new Date().toISOString(), host, session: process.env.CLAUDE_CODE_SESSION_ID || null });
+    }
+    if (fs.statSync(LOG).size) console.log(`details: ${LOG}`);
+  }
+}

@@ -32,9 +32,67 @@ export async function openSheet(page, uuid) {
   return win;
 }
 
+const frames = (page) => page.locator(".application:has(> .window-header)");
+
+/** Press `control` and answer the window it opens: the one frame more on its page. */
+export async function opens(control) {
+  const page = control.page();
+  const before = await frames(page).count();
+  // One window builds a large list and holds the page for about fifteen seconds.
+  await control.click({ timeout: 60_000 });
+  await expect(frames(page)).toHaveCount(before + 1, { timeout: 60_000 });
+  return page.locator(`[id="${await frames(page).last().getAttribute("id")}"]`);
+}
+
+/** Close a window by its header: windows overlap, and an overlapped control cannot be pressed. */
+export async function shut(win) {
+  await win.locator('[data-action="close"]').first().click();
+  await expect(win).toHaveCount(0);
+}
+
+/** The buttons of the module's settings menus, as Game Settings lists them under the module's tab. */
+export async function settingsMenus(page) {
+  await (await sidebarTab(page, "settings")).locator('[data-app="configure"]').click();
+  await page.locator('nav [data-tab="acks-extras"]').first().click();
+  return page.locator('button[data-key^="acks-extras."]');
+}
+
+/** A window's drag corner is shown, nothing covers it, and a real pointer on it makes the window larger. */
+export async function resizes(win) {
+  const corner = win.locator(":scope > .window-resize-handle");
+  await expect(corner).toBeVisible();
+  await corner.click({ trial: true });
+  const [was, at] = [await win.boundingBox(), await corner.boundingBox()];
+  const { mouse } = win.page();
+  await mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+  await mouse.down();
+  await mouse.move(at.x + 60, at.y + 70, { steps: 20 });
+  await mouse.up();
+  const now = await win.boundingBox();
+  expect(now.width + now.height).toBeGreaterThan(was.width + was.height);
+}
+
+/** The `[kind, type]` of every sheet this module draws for a document of its own (`module.json`), and the system's character, monster, item, spell and ability. */
+export function sheetTypes() {
+  const declared = JSON.parse(fs.readFileSync(path.join(ROOT, "module.json"), "utf8")).documentTypes;
+  const own = ["Actor", "Item"].flatMap((kind) => Object.keys(declared[kind] ?? {}).map((type) => [kind, `acks-extras.${type}`]));
+  return [["Actor", "character"], ["Actor", "monster"], ["Item", "item"], ["Item", "spell"], ["Item", "ability"], ...own];
+}
+
 /** Press a window's tab. */
 export async function tab(win, id) {
   await win.locator(`[data-action="tab"][data-tab="${id}"]`).first().click();
+}
+
+/** Press the sidebar's tab `id` and answer that tab's panel. */
+export async function sidebarTab(page, id) {
+  await page.locator(`#sidebar-tabs [data-tab="${id}"]`).click();
+  return page.locator(`#${id}`);
+}
+
+/** Let `n` of the world's months pass on the game clock, the month as the module's `daysPerMonth` setting has it. */
+export function advanceMonths(page, n) {
+  return page.evaluate((months) => game.time.advance(months * game.settings.get("acks-extras", "daysPerMonth") * 86400), n);
 }
 
 /** The open dialog that shows `text`. Foundry gives a dialog no accessible name, so it is found by what it says. */

@@ -4,8 +4,7 @@
  * a failure, a throw in the walk and a refused start; held while the walk
  * runs, named for the walk and the runner's process; one lease for each walk of
  * a batch; waited for where a landing or a commit holds it, then refused with
- * exit 5 and nothing run or recorded; and not taken by `--list` or
- * `--classify`.
+ * exit 5 and nothing run or recorded.
  *
  * Every case runs the runner copied into a throwaway git repository under the
  * OS temp directory, beside invented walks, with the seat ports moved off the
@@ -219,22 +218,6 @@ ${done.out}`);
     check("the batch stops at the walk that could not start, exit 5", done.status === 5 && /w-pass not started/.test(done.out) && seenJson(rep, "w-pass") === null, `${done.status}
 ${done.out}`);
     check("the walk that ran before it is still recorded as passed", resultsFile(rep)?.walks?.["w-slow"]?.state === "passed" && !resultsFile(rep)?.walks?.["w-pass"]);
-  }
-
-  // --list and --classify take no lease.
-  {
-    const rep = replica("untaken");
-    const peer = await acquire(rep.gitDir, { session: "peerpeer-1111", change: "land change" }, { waitMs: 0 });
-    try {
-      const listed = await runner(rep, ["--list"], { ACKS_WALK_LEASE_WAIT_MS: "0" }).done;
-      check("--list runs while the lease is held, taking none", listed.status === 0 && /w-pass/.test(listed.out) && !/landing lease/.test(listed.out), `${listed.status}\n${listed.out}`);
-      const classified = await runner(rep, ["--classify", "w-pass", "T-0001", "defect"], { ACKS_WALK_LEASE_WAIT_MS: "0", ACKS_BUG_LEDGER: "" }).done;
-      check("--classify answers on its own terms while the lease is held", classified.status === 2 && /ACKS_BUG_LEDGER/.test(classified.out) && !/landing lease/.test(classified.out), `${classified.status}\n${classified.out}`);
-      check("the holder's lease is untouched by both", readLease(rep.gitDir)?.token === peer.token);
-    } finally {
-      peer.stop();
-    }
-    check("neither leaves a lease behind", readLease(rep.gitDir) === null);
   }
 } finally {
   for (let n = 0; n < 20; n++) {

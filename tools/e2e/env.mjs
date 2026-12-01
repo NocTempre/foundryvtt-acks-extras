@@ -8,7 +8,8 @@
  *                         the second Judge is found by its Assistant role
  *   FIXTURE_OWN           a tag of lowercase letters, digits and dashes: fixtures
  *                         are built and found as `<marker>@<tag>`
- *   E2E_FAULT             a commit whose scripts, styles and lang the seats load
+ *   E2E_DRAFT             any value: a run that is never recorded and takes no landing lease
+ *   E2E_FAULT             as E2E_DRAFT, and a commit whose scripts, styles and lang the seats load
  *                         in place of the server's (`routeFault`, seat.mjs)
  *
  * This file and `seat.mjs` and `ledger.mjs` import nothing of Playwright, so a
@@ -37,6 +38,15 @@ export function blocked(reason) {
 export function machine() {
   const need = (name) => process.env[name] || blocked(`${name} is not set: the machine's live-test values are in its TEST_ENVIRONMENT.md`);
   return { origin: new URL(need("CAPTURE_ORIGIN")).origin, judge: need("SEAT_GM"), player: need("SEAT_PLAYER"), own: process.env.FIXTURE_OWN || null };
+}
+
+/** The server's host as a directory name, for what a run writes under `aia-tmp/e2e`, so two runs on two servers share none: `none` where `CAPTURE_ORIGIN` is unset. */
+export function hostDir() {
+  try {
+    return new URL(process.env.CAPTURE_ORIGIN).host.replace(/[^a-z0-9.-]/giu, "_");
+  } catch {
+    return "none";
+  }
 }
 
 /** The repository's common git directory, which every worktree shares; null where git cannot say. */

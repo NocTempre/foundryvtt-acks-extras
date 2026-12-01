@@ -11,11 +11,6 @@ Goal: a spec stands in for a hand walk of a surface, runs from one command with 
 - Specs are `tools/e2e/<feature>/<surface>.spec.mjs`, with the doc feature slugs. `npm test` globs `test-*.mjs` and never sees them. Script: `npm run e2e -- <feature>`.
 - Built in `main`'s tree: it changes no user surface, and a worktree's `node_modules` is a link to `main`'s.
 
-| File | Holds |
-|---|---|
-| `reporter.mjs`, `results.mjs` | section 2 and section 5 |
-| `shot.mjs` | section 2, capture |
-
 **Per test, automatic.** Every window is closed first. The test fails on a thrown or logged error (exact-text allowlist in `fixtures.mjs`), a raw `ACKS-X.y` key visible in a window or card, or a dialog left open. Fixtures are swept or kept by marker (`flags.world.fixture`), as `live-testing.md` says.
 
 **Writing rule** (gate in `tools/validate-extra.mjs`, in place of §4b's `walkDone` check):
@@ -37,8 +32,6 @@ Goal: a spec stands in for a hand walk of a surface, runs from one command with 
 |---|---|---|
 | `window-contract.mjs` (807) | `smoke.spec.mjs`: load, every module window and settings menu opens and closes, every sheet type opens, the player seat loads and opens its own sheet, welcome window once | S2 |
 | `importer-forced-places.mjs` (434) | dropped with S6: it needs staged books and calls internals | S6 |
-| `run.mjs --list`, `--classify` | `results.mjs`, same record, same classes | S2 |
-| `_capture.mjs` screenshots (TOOLCHAIN §4b) | `shot.mjs`: compose, hide the tray, locator screenshot | S2 |
 | `_capture.mjs` remainder, `_driver`, `_env`, `_walk`, `run`, `README` | deleted | S6, after one release cut on the new smoke |
 
 **The record.** `reporter.mjs` calls `recordAttempt` with the spec's path under `tools/e2e` minus its suffix, the tree id at start and end, and the spec's blob. `listWalks`, `walksNamedBy`, `walkBlob` and `SMOKE_WALK` in `tools/walk-results.mjs` learn the spec path; `window-contract` becomes `smoke` at S3. The release preflight keeps `treeBound`.
@@ -53,7 +46,7 @@ Goal: a spec stands in for a hand walk of a surface, runs from one command with 
 | `test.fail` naming a ROADMAP row | counted as a gap |
 | grep, line, shard, last-failed, `E2E_FAULT` | not recorded |
 
-**The smoke's hand-over.** On one tree, the old walk and `smoke` both run and agree; each then fails two planted faults (a throw at `init`, a window that throws on render). From S3 the preflight reads `smoke`. The old walk stays in the tree for exactly one release and is run by nobody unless `smoke` blocks that release.
+**The smoke's hand-over.** On one tree, the old walk and `smoke` both run and agree. `smoke` was red on both planted faults (a throw at `init`, a window that throws on render). From S3 the preflight reads `smoke`. The old walk stays in the tree for exactly one release and is run by nobody unless `smoke` blocks that release.
 
 **The release gate does not grow:** the smoke alone, on the release's own runtime tree.
 
@@ -132,7 +125,6 @@ Each lands alone; none is started while its files hold a peer's uncommitted hunk
 
 | # | Slice | Agent, and why | Proven by |
 |---|---|---|---|
-| S2 | reporter, results, walk-results naming, `smoke.spec.mjs`, `shot.mjs` | implementer for the results code; live-tester runs the hand-over | old and new smoke agree, two planted faults red on both |
 | S3 | Cut-over: preflight reads `smoke`, spec gate, `worth` and its refusal, section 6 text | implementer, then doc-scribe for text | preflight passes and refuses on a stale tree; gate refuses each banned form |
 | S4 | First batch A | implementer, one brief per spec: the surface and assertion are given below | birth proof red, then green |
 | S5 | First batch B (two Judge windows, ownership, world-wide) | general-purpose on opus for the first two-seat spec, implementer after it | as S4 |
@@ -140,11 +132,8 @@ Each lands alone; none is started while its files hold a peer's uncommitted hunk
 | S7 | Conversions and suite swaps, one spec at a time, with the surface's next change | implementer | `worth` later |
 
 **S4, first batch A** (after the in-flight fixes land):
-- `henchmen/payday`, T-1106: set the wage on a monster's Service tab (`system.retainer.wage`) and on a character's Stats tab, "As a retainer"; Roster `payWages`; the employer's coin falls by what the Roster shows, and the Service panel shows the same figure.
 - `henchmen/dismiss`, T-1107: from Roster `dismiss`, from the loyalty card's Remove from roster, from the Followers tab; a monster leaves the list, its retainer state is off, the log has its entry.
 - `lib/secrets`, T-1112: Notes of a domain, a faction, a location; the Judge sees an unrevealed Secret, an observing player does not.
-- `markets/ledger-labels`, T-1111: Location sheet, GM View tab, Market ledger; one search and one trade; no raw key (the invariant), every row labelled.
-- `formation/trap-save`, T-1109: Trap Zone Region behavior, a member under a condition and a creature with no stored save; the card shows the condition's line, nothing throws.
 
 **S5, first batch B:**
 - `formation/survey-tell`, T-1108: stock the hex by its dialog, survey, press Tell on the card in both Judge windows; one public line, one sighting on the party sheet. Blocked with no imported survey figure.

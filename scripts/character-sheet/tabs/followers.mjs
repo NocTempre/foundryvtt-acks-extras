@@ -18,18 +18,6 @@ import { inService } from "../../lib/actor-read.mjs";
 
 const loc = makeLoc(LANG);
 
-/**
- * The figures `actor`'s wage line reads, as one string: what is due, and the
- * days until more is. Two that are equal draw the same line and the same
- * Pay control.
- * @param {Actor} actor
- * @param {ReturnType<typeof serviceReads>} [reads] the render's memo of roster reads, where the key is taken during a render
- */
-export function wageLineKey(actor, reads) {
-  const bill = wageBill(actor, undefined, reads);
-  return `${bill.due}|${bill.nextDue == null ? "" : daysUntil(bill.nextDue)}`;
-}
-
 /** The views of the tab, in the order its switch draws them: the flat cards, the tree by who serves whom, and the places. */
 export const FOLLOWERS_VIEWS = Object.freeze(["cards", "chart", "locations"]);
 

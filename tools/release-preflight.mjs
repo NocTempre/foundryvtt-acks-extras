@@ -59,8 +59,8 @@
  *      tree that its start shared, that tree is the present one (a path named
  *      in the refusal), the walk's own file is unchanged or it passed, it ran
  *      every check, and it passed. A walk that did not pass counts only when
- *      it is classified through the runner (`node tools/live/run.mjs
- *      --classify <walk> <T-id> defect|world-state|stale-walk|environment`,
+ *      it is classified (`node tools/e2e/results.mjs
+ *      classify <walk> <T-id> defect|world-state|stale-walk|environment`,
  *      which reads the ledger; this check reads only the result file), for
  *      this release's version, on a row that is `new`, `claimed` or
  *      `deferred`. A failure classified as a product defect ships only when

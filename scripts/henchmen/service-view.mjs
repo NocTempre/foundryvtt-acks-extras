@@ -7,7 +7,7 @@
  * `rules/service.mjs`; this file reads the world and puts words on them.
  */
 import { MODULE_ID, FLAG_RECORD } from "./constants.mjs";
-import { effectiveMoraleFor, employerLoyaltyMods, employerMoraleBase } from "./engine/events.mjs";
+import { effectiveMoraleFor, employerLoyaltyMods, employerMoraleBase, wageBill } from "./engine/events.mjs";
 import { reasonKey, blankLoyaltyCite, isTamperingEntry } from "./rules/loyalty.mjs";
 import { henchmanWage, henchmanWageCite, importedShare, importedShareCite } from "./rules/wages.mjs";
 import {
@@ -15,7 +15,7 @@ import {
   offersClassPick,
 } from "./rules/service.mjs";
 import * as adapter from "./acks-adapter.mjs";
-import { now, secondsPerMonth, dateLabel } from "./time.mjs";
+import { now, secondsPerMonth, dateLabel, daysUntil } from "./time.mjs";
 import { SECONDS_PER_DAY } from "./constants.mjs";
 import { locOr, makeLoc } from "../lib/util.mjs";
 import { signed } from "../lib/frame-model.mjs";
@@ -26,6 +26,18 @@ import { ACTOR_TYPE } from "../lib/vocab.mjs";
 /** The lang root of the panel's strings. */
 export const SERVICE_LANG_PREFIX = "ACKS-HENCHMEN.service";
 const loc = makeLoc(SERVICE_LANG_PREFIX);
+
+/**
+ * The figures `actor`'s wage line reads, as one string: what is due, and the
+ * days until more is. Two that are equal draw the same line and the same
+ * Pay control.
+ * @param {Actor} actor
+ * @param {ReturnType<typeof import("./engine/service-tree.mjs").serviceReads>} [reads] the render's memo of roster reads, where the key is taken during a render
+ */
+export function wageLineKey(actor, reads) {
+  const bill = wageBill(actor, undefined, reads);
+  return `${bill.due}|${bill.nextDue == null ? "" : daysUntil(bill.nextDue)}`;
+}
 
 /** How many events the panel lists, newest first; the record itself keeps more. */
 export const EVENTS_SHOWN = 50;
