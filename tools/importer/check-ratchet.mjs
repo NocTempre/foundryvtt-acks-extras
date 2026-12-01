@@ -35,10 +35,19 @@
  *          old one with tokens taken out and nothing added, so the symbol
  *          reads no more than it did.
  *   grow   a row added, a read count raised, `sources` or `kinds` widened, or an
- *          entry new in `cookbook/*.json` of a kind and book a row serves, with
- *          no such transform in the change naming it.
+ *          entry new in `cookbook/*.json` whose kind a row's `kinds` holds,
+ *          whichever book it is in (a book no row lists yet goes through the
+ *          reader just the same), with no such transform in the change naming
+ *          it. A row whose `kinds` is empty is generic: this rule does not
+ *          consult it.
  *
- *   node --expose-internals tools/importer/check-ratchet.mjs [--diff <from> <to>]
+ * Each problem is one line that opens with its rule, `read:`, `stale:`,
+ * `touch:`, `grow:` or `parse:`. `--skip <rule,...>` leaves out the diff
+ * rules it names: the commit tool passes the ones the owner's quoted words
+ * stand down (`.claude/skills/acks-commit/commit-own-hunks.mjs`, `asked` and
+ * `unmoved`).
+ *
+ *   node --expose-internals tools/importer/check-ratchet.mjs [--diff <from> <to> [--skip <rule,...>]]
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -55,6 +64,8 @@ export const ROOT = path.resolve(HERE, "..", "..");
 export const RATCHET_PATH = "tools/importer/ratchet.jsonl";
 /** The longest note a row carries. */
 const NOTE_MAX = 120;
+/** The diff rules a `--skip` may name. */
+export const DIFF_RULES = ["parse", "touch", "grow"];
 /** The keys of a row, in the order a line writes them. */
 export const ROW_KEYS = ["id", "path", "symbol", "what", "reads", "sourceReads", "kinds", "sources", "adapter", "transform", "note"];
 
@@ -312,9 +323,9 @@ export function diffProblems({ changes, from, to, entries }) {
     const before = entries("from");
     for (const [id, e] of entries("to")) {
       if (before.has(id)) continue;
-      const serving = toRows.filter((r) => r.kinds.includes(e.kind) && (r.sources === null || "*" in r.sources || e.book in r.sources));
+      const serving = toRows.filter((r) => r.kinds.includes(e.kind));
       if (!serving.length) continue;
-      if (![...changed.keys()].some((rel) => cleanTransform(rel)?.some((l) => l === id))) problems.push(`grow: new entry ${id} (${e.kind}, ${e.book}) is served by ${serving.map((r) => `${r.id} ${r.symbol}`).join(", ")}; build it on a transform in this change that names it`);
+      if (![...changed.keys()].some((rel) => cleanTransform(rel)?.some((l) => l === id))) problems.push(`grow: new entry ${id} (${e.kind}, ${e.book}) goes through ${serving.length} listed reader(s) of its kind (${serving.slice(0, 4).map((r) => `${r.id} ${r.symbol}`).join(", ")}${serving.length > 4 ? ", ..." : ""}). Move it to a staging-record transform in this change that reads no source and names the id`);
     }
   }
 
@@ -465,7 +476,7 @@ export function diffBetween(fromRev, toRev, root = ROOT, rows = {}) {
         const text = s.read(f);
         if (text === null) continue;
         const doc = JSON.parse(text);
-        for (const [id, e] of Object.entries(doc.entries ?? {})) m.set(id, { kind: e.kind, book: e.book ?? doc.book });
+        for (const [id, e] of Object.entries(doc.entries ?? {})) m.set(id, { kind: e.kind, book: e.book ?? doc.book?.id ?? doc.book });
       }
       entryCache[side] = m;
     }
@@ -485,7 +496,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       console.error("check-ratchet: --diff takes <from> <to>");
       process.exit(2);
     }
-    problems = diffBetween(fromRev, toRev);
+    const at = argv.indexOf("--skip");
+    const skip = at >= 0 ? String(argv[at + 1] ?? "").split(",").filter(Boolean) : [];
+    const unknown = skip.filter((r) => !DIFF_RULES.includes(r));
+    if (at >= 0 && (!skip.length || unknown.length)) {
+      console.error(`check-ratchet: --skip takes some of ${DIFF_RULES.join(", ")}${unknown.length ? `, not ${unknown.join(", ")}` : ""}`);
+      process.exit(2);
+    }
+    problems = diffBetween(fromRev, toRev).filter((p) => !skip.includes(p.split(":")[0]));
   } else {
     const text = fs.existsSync(path.join(ROOT, RATCHET_PATH)) ? fs.readFileSync(path.join(ROOT, RATCHET_PATH), "utf8") : null;
     if (text === null) {

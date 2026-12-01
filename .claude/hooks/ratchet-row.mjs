@@ -148,7 +148,7 @@ try {
   deny(
     `This edit changes code the importer ratchet lists (tools/importer/ratchet.jsonl):\n${fresh.map(show).join("\n")}\n` +
       "The owner: build and repair nothing new without the migration. The book or entries this edit is for move to a staging-record transform (a file that reads no source, named in the row's `transform`) and leave the row's `sources`; the row's read counts fall where the edit removes a read. " +
-      "A fix stays small, and a reader shared by many books may stay half migrated. The commit tool refuses a listed symbol changed with its row left as it was (check-ratchet.mjs, rule `touch`). " +
+      "A fix stays small, and a reader shared by many books may stay half migrated. The move is part of this change: the commit tool refuses a listed symbol changed with its row left as it was (check-ratchet.mjs, rule `touch`) and a new entry of a kind a row reads (rule `grow`). The `asked` quote does not skip the move; only the owner's words saying to skip it do, quoted under `unmoved` in change.json and in the commit message. " +
       "This notice shows once for each row in this session; send the edit again to make it. Vocabulary: docs/importer/PIPELINE.md, \"Pipeline terms\".",
   );
 } catch {
