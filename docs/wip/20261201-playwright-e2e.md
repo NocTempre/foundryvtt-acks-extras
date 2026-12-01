@@ -13,19 +13,8 @@ Goal: a spec stands in for a hand walk of a surface, runs from one command with 
 
 | File | Holds |
 |---|---|
-| `playwright.config.mjs` | workers 1, retries 0, forbidOnly, trace and screenshot on failure, long timeouts (a world load is about 90 s), projects `smoke`, `specs`, `world-wide` (opt-in by name) |
-| `env.mjs` | the variables `tools/live/_env.mjs` reads today, same names; nothing else names a server |
-| `global-setup.mjs` | checks and blocks, never launches: variables present, world active, no user seated, served module files hash-equal to the tree (else "sync or restart the node"), every sub-type of `module.json` in `game.documentTypes` (else "relaunch the world") |
-| `seat.mjs` | opens one seat through `/join`; boot recorder by `addInitScript`, so a throw before `init` is kept; `markSeat` moved here; importable from a scratch script |
-| `ledger.mjs` | `fixtureLedger` and `pageSweep`, moved unchanged from `_capture.mjs` (they take an `evaluate`) |
-| `fixtures.mjs` | worker fixtures `judge`, `player`, `judge2` (a second user of Assistant role, found by role), the per-test reset and invariants, `live()` |
-| `helpers.mjs` | ready, openSheet, tab, dialog, card, menu path from Settings, `doc(uuid).read(path)` polled, `label(key)`, rigged die, coin of an actor |
 | `reporter.mjs`, `results.mjs` | section 2 and section 5 |
 | `shot.mjs` | section 2, capture |
-
-**Seats.** Contexts are worker-scoped, so a world load is paid once for many files. A seat whose user is already active is `blocked`, never taken over. The same user is never seated twice. `judge` joins before `judge2`, so one seat stays the active GM. Occlusion: each context renders, focuses and animates on its own (probed), so there is no page keeper to port. A failed test restarts the worker and its seats.
-
-**Lease.** `live(import.meta.url)`, one line per spec, registers the file's beforeAll and afterAll: take the landing lease, read the runtime tree id, reload the seats if it moved, write the running marker the session board reads; give the lease up after, with the existing pause between files (one lease per walk stays ruled). While it waits for the lease the seats are closed, so a peer does not find them in the world.
 
 **Per test, automatic.** Every window is closed first. The test fails on a thrown or logged error (exact-text allowlist in `fixtures.mjs`), a raw `ACKS-X.y` key visible in a window or card, or a dialog left open. Fixtures are swept or kept by marker (`flags.world.fixture`), as `live-testing.md` says.
 
@@ -46,8 +35,6 @@ Goal: a spec stands in for a hand walk of a surface, runs from one command with 
 
 | Today | Becomes | When |
 |---|---|---|
-| `_class-style-kit.mjs` (213, its walks are gone), `_batch.mjs` (188), `test-live-batch.mjs` (206), the attach path in `run.mjs` and `_capture.mjs` (about 145) and its cases (about 66) | deleted; two walks need no batch. Check first that the local-only `perf-leads.mjs` does not attach | S1 |
-| `fixtureLedger`, `pageSweep`, `markSeat` | moved; `_capture.mjs` re-exports until S6 | S1 |
 | `window-contract.mjs` (807) | `smoke.spec.mjs`: load, every module window and settings menu opens and closes, every sheet type opens, the player seat loads and opens its own sheet, welcome window once | S2 |
 | `importer-forced-places.mjs` (434) | dropped with S6: it needs staged books and calls internals | S6 |
 | `run.mjs --list`, `--classify` | `results.mjs`, same record, same classes | S2 |
@@ -109,13 +96,10 @@ None is restored: 615 commits after the cut 30 of 70 are red, none of them trace
 
 | Ceiling (`upkeep-budget.json`) | Now: count / ceiling, slack | Proposed | By |
 |---|---|---|---|
-| checks | 98,930 / 99,040, 200 | count + 200 after S1 (about 99,000: −818 deleted, about +700 harness) | S1 |
-| checks | | about 95,500 (tools/live remainder −2,550, `test-foundry-capture` −470, `test-live-run-lease` −253) | S6 |
+| checks | 98,387 / 98,587, 200 | about 95,500 (tools/live remainder −2,550, `test-foundry-capture` −470, `test-live-run-lease` −253) | S6 |
 | checks | | about 89,700 once the 24 suites below are gone | S7, per spec |
-| importerChecks | 33,734 / 35,419, 1,500 | 33,934, 200 | S0 |
-| importerChecks | | about 33,200 if an import-window spec replaces `test-import-manager` 250, `test-book-lifecycle` 100, `test-book-handle` 383 (unread: confirm first) | S7 |
+| importerChecks | 33,734 / 33,934, 200 | about 33,200 if an import-window spec replaces `test-import-manager` 250, `test-book-lifecycle` 100, `test-book-handle` 383 (unread: confirm first) | S7 |
 | docs | 18,311 / 18,320, 300 | unchanged: the wording in section 6 replaces lines | |
-| plans | 42 / 921, 300 | this plan's count + 50, and down when it closes | S0 |
 
 Bespoke suites a spec replaces, each deleted in the change that lands its spec, with the ceiling lowered in that change (5,789 lines; heads were read, so read the whole suite before deleting and leave pure-logic cases): window-resize 78, window-title 218, monster-sheet-import 53 (smoke); press-focus 386, press-safe-change 96; skill-audit-window 441; trapbreak-app 433, trap-sheet-view 126; class-sheet 248, class-tab 88; item-sheet-quantity 185, item-sheet-style-grant 117; pay-house 114, service-share-tip 91; status-palette 533; battlemap-controls 219, battlemap-scene-nav 440; item-run-strip 167, item-run-hud 157; location-spoil 79; rewards-view 258; scene-screen 255; cast-dialog 594; recipe-editor-view 413.
 
@@ -148,16 +132,12 @@ Each lands alone; none is started while its files hold a peer's uncommitted hunk
 
 | # | Slice | Agent, and why | Proven by |
 |---|---|---|---|
-| S0 | This plan; `plans` and `importerChecks` ceilings; the DECISIONS entry | doc-scribe: text with figures given | commit tool accepts |
-| S1 | Deletions of section 2 row 1; devDependency and lockfile (one `npm install --save-dev --save-exact`, while no gate runs); config, env, global setup, seat, ledger move, fixtures, helpers; UPKEEP and BUDGET specs; a throwaway probe spec | general-purpose on opus: a wrong harness taints every spec, and it must be probed on a node as it is built; `implementer` is too weak and `architect` cannot write | the probe list below, on a test node; kept toolchain suites green |
 | S2 | reporter, results, walk-results naming, `smoke.spec.mjs`, `shot.mjs` | implementer for the results code; live-tester runs the hand-over | old and new smoke agree, two planted faults red on both |
 | S3 | Cut-over: preflight reads `smoke`, spec gate, `worth` and its refusal, section 6 text | implementer, then doc-scribe for text | preflight passes and refuses on a stale tree; gate refuses each banned form |
 | S4 | First batch A | implementer, one brief per spec: the surface and assertion are given below | birth proof red, then green |
 | S5 | First batch B (two Judge windows, ownership, world-wide) | general-purpose on opus for the first two-seat spec, implementer after it | as S4 |
 | S6 | After one release on `smoke`: delete `tools/live`, its suites and cases; ceilings | implementer, mechanical | gates; `git grep tools/live` empty but for logs |
 | S7 | Conversions and suite swaps, one spec at a time, with the surface's next change | implementer | `worth` later |
-
-**S1 probe list, each a result before S2 starts:** join by form in a fresh context; boot recorder before `init` on Foundry; `canvas.ready` headless; load time of one and of two seats; `judge` + `player` + `judge2` at once, one active GM; DialogV2 found by role; lease taken, waited for, given up; served files read for hashing; seconds `runtimeTree` takes; `E2E_FAULT` routing (service worker or cache off); a killed run leaves no seat joined.
 
 **S4, first batch A** (after the in-flight fixes land):
 - `henchmen/payday`, T-1106: set the wage on a monster's Service tab (`system.retainer.wage`) and on a character's Stats tab, "As a retainer"; Roster `payWages`; the employer's coin falls by what the Roster shows, and the Service panel shows the same figure.
@@ -172,7 +152,7 @@ Each lands alone; none is started while its files hold a peer's uncommitted hunk
 
 ## 8. Risks
 
-- Playwright upgrades with Edge: pin exact; a channel mismatch shows in the S1 probe and then as `blocked`, never as a red surface.
+- Playwright upgrades with Edge: pin exact; a channel mismatch shows as `blocked`, never as a red surface.
 - A node out of step with the tree: global setup refuses by hash.
 - Spec rot: rules 2 and 4 remove the two causes found in the parked work (changed labels and internals, stale fixture shapes); `worth` removes the rest.
 - Specs slow a landing queue: one lease per file, pause between, feature folder only.

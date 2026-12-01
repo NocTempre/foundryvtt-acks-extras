@@ -109,9 +109,10 @@ const CHANGE_KEYS = ["files", "added", "removed", "mode", "mine", "leave", "adop
 /**
  * Paths whose added lines are checks and documents. `CHANGELOG.md` is
  * compiled, the site under `docs/site/` is code, and `docs/releases/` holds
- * pictures: none of the three is either.
+ * pictures: none of the three is either. A spec under `tools/e2e/` has no
+ * ceiling and waits for no ask; the harness beside it has both.
  */
-const UPKEEP = /^(tools\/(.*\/)?test-[^/]*$|tools\/(live|toolchain-tests)\/|docs\/(?!site\/|releases\/)|(?!CHANGELOG\.md$)[^/]+\.md$)/;
+const UPKEEP = /^(tools\/(.*\/)?test-[^/]*$|tools\/(live|toolchain-tests)\/|tools\/e2e\/(?!.*\.spec\.mjs$)|docs\/(?!site\/|releases\/)|(?!CHANGELOG\.md$)[^/]+\.md$)/;
 /** The standing budget, read from the tree a change commits. A repository without one has none. */
 const BUDGET_FILE = ".claude/skills/acks-commit/upkeep-budget.json";
 /**
@@ -120,7 +121,7 @@ const BUDGET_FILE = ".claude/skills/acks-commit/upkeep-budget.json";
  * log is frozen, so neither can be brought back under a ceiling.
  */
 const BUDGET = {
-  checks: ["tools/test-*", "tools/toolchain-tests", "tools/live"],
+  checks: ["tools/test-*", "tools/toolchain-tests", "tools/live", "tools/e2e", ":(exclude)*.spec.mjs"],
   importerChecks: ["tools/importer/test-*"],
   docs: ["docs", ":(glob)*.md", ":(exclude)docs/site", ":(exclude)docs/releases", ":(exclude,glob)docs/**/wip/**", ":(exclude,glob)**/DECISIONS*.md", ":(exclude,glob)**/*-through-v*.md", ":(exclude,glob)CHANGELOG*.md"],
   plans: [":(glob)docs/**/wip/**"],

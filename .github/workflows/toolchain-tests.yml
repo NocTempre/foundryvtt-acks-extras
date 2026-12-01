@@ -21,6 +21,7 @@ on:
       - "tools/release-preflight.mjs"
       - "tools/walk-results.mjs"
       - "tools/live/_capture.mjs"
+      - "tools/e2e/*.mjs"
       - ".github/workflows/release.yml"
       - ".github/workflows/toolchain-tests.yml"
   workflow_dispatch:

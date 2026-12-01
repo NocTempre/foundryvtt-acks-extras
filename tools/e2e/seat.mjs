@@ -1,0 +1,159 @@
+/**
+ * One seat of a world: a browser context joined through `/join` as one user,
+ * its page ready. `openSeat` takes a Playwright browser, so a scratch script
+ * opens a seat the way the specs do.
+ */
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { blocked, commonGitDir, machine, ROOT } from "./env.mjs";
+
+/** How long a world may take to load. A node reads the module through a share, so a busy machine slows it. */
+const LOAD_MS = 180_000;
+/** A page is settled once no window has opened or closed for this long: a first-run window opens after the world is ready. */
+const SETTLE_MS = 2500;
+
+/** The removers of the seats this process still holds, run on exit so a script that never closes its seat leaves no marker. */
+const liveSeats = new Set();
+let seatExitHooked = false;
+
+/** A host, port or session as a file-name part: lower-case letters, digits, dots and dashes, anything else an underscore. */
+const fileSafe = (s) => String(s).toLowerCase().replace(/[^a-z0-9.-]/g, "_");
+
+/**
+ * Where the seat records live (`markSeat`): `acks-seats` in the repository's
+ * git common directory, which every worktree of it shares, so the session
+ * board reads one place whichever checkout a script ran from. Null where git
+ * cannot say; asked once.
+ */
+let seatRoot;
+function seatDir() {
+  if (seatRoot === undefined) {
+    const common = commonGitDir();
+    seatRoot = common ? path.join(common, "acks-seats") : null;
+  }
+  return seatRoot;
+}
+
+/**
+ * Record a joined seat for the session board and return the function that
+ * removes the record, or null where `dir` is null or `origin` is no URL.
+ *
+ * While the seat is joined, `seats/<pid>-<port>.json` under `dir` names the
+ * server's host, the user, the Claude session (`CLAUDE_CODE_SESSION_ID`), the
+ * port and the pid; a seat with no port of its own gives its name there.
+ * `nodes/<host>__<session>.json` keeps the last time that
+ * session joined or left a seat on that host; the remover stamps it as the
+ * seat leaves. The records are advisory: no write or removal here throws into
+ * a walk, and a marker a killed process left is told by its dead pid.
+ * Exported for the toolchain suite, which passes a scratch `dir`.
+ */
+export function markSeat({ dir = seatDir(), origin, user, port, session = process.env.CLAUDE_CODE_SESSION_ID || null, pid = process.pid, now = () => new Date() }) {
+  let host;
+  try { host = new URL(origin).host; } catch { return null; }
+  if (!dir || !host) return null;
+  const seatFile = path.join(dir, "seats", `${pid}-${fileSafe(port)}.json`);
+  const nodeFile = path.join(dir, "nodes", `${fileSafe(host)}__${fileSafe(session ?? "none")}.json`);
+  const write = (file, data) => {
+    try {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      const tmp = `${file}.${pid}.tmp`;
+      fs.writeFileSync(tmp, JSON.stringify(data));
+      fs.renameSync(tmp, file);
+    } catch { /* advisory: the board shows less, the walk goes on */ }
+  };
+  const startedAt = now().toISOString();
+  write(seatFile, { host, user, session, port, pid, startedAt });
+  write(nodeFile, { host, session, user, at: startedAt });
+  let removed = false;
+  const unmark = () => {
+    if (removed) return;
+    removed = true;
+    liveSeats.delete(unmark);
+    try { fs.rmSync(seatFile, { force: true }); } catch { /* advisory */ }
+    write(nodeFile, { host, session, user, at: now().toISOString() });
+  };
+  liveSeats.add(unmark);
+  if (!seatExitHooked) {
+    seatExitHooked = true;
+    process.on("exit", () => { for (const u of [...liveSeats]) u(); });
+  }
+  return unmark;
+}
+
+const MODULE_PATH = "/modules/acks-extras/";
+const TYPES = { ".mjs": "text/javascript", ".js": "text/javascript", ".css": "text/css", ".json": "application/json" };
+
+/**
+ * Serve the context every file that differs between `commit` and the working
+ * tree as it stands in `commit`, and a 404 for one `commit` does not hold.
+ * Templates travel by socket, which no route reaches.
+ */
+export async function routeFault(context, commit) {
+  const git = (...args) => execFileSync("git", args, { cwd: ROOT, maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "ignore"] });
+  const changed = new Set(git("diff", "--name-only", "--no-renames", commit, "--", "scripts", "styles", "lang", "cookbook", "vendor").toString().split("\n").filter(Boolean));
+  const relOf = (url) => decodeURIComponent(url.pathname.split(MODULE_PATH)[1] ?? "");
+  await context.route((url) => changed.has(relOf(url)), (route) => {
+    const rel = relOf(new URL(route.request().url()));
+    let body;
+    try { body = git("show", `${commit}:${rel}`); } catch { return route.fulfill({ status: 404, body: "" }); }
+    return route.fulfill({ body, contentType: TYPES[path.extname(rel)] ?? "application/octet-stream" });
+  });
+}
+
+/**
+ * Join the world as `user`, or as the first user of `role` (a key of
+ * `CONST.USER_ROLES`), and return the seat once its page has settled:
+ * `{ name, user, page, errors, close }`. Blocks where no such user is on the
+ * join form, where that user is already seated, and where the world refuses
+ * the join or does not load.
+ *
+ * `errors` fills with every uncaught error, rejection and logged error from
+ * before the page's first script, so a throw ahead of `init` is in it, and a
+ * reader empties it as it reads.
+ * @param {import("@playwright/test").Browser} browser
+ * @param {{name: string, user?: string, role?: string, fault?: string|null}} seat `name` is what the seat's record and messages call it.
+ */
+export async function openSeat(browser, { name, user, role, fault = process.env.E2E_FAULT || null }) {
+  const { origin } = machine();
+  const context = await browser.newContext({ viewport: { width: 1600, height: 1000 }, serviceWorkers: "block" });
+  const errors = [];
+  let unmark = null;
+  const close = async () => {
+    unmark?.();
+    await context.close();
+  };
+  try {
+    if (fault) await routeFault(context, fault);
+    const page = await context.newPage();
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+
+    await page.goto(`${origin}/join`);
+    const form = page.locator("select[name=userId]");
+    await form.locator("option[value]:not([value=''])").first().waitFor({ state: "attached", timeout: 30_000 })
+      .catch(() => blocked("the join form lists no user: is a world running"));
+    const found = await page.evaluate((want) => {
+      const hit = [...game.users].find((u) => (want.user ? u.name === want.user : u.role === CONST.USER_ROLES[want.role]));
+      return hit ? { id: hit.id, name: hit.name } : null;
+    }, { user, role });
+    if (!found) blocked(`the world has no user for the ${name} seat`);
+    if (await form.locator(`option[value="${found.id}"]`).isDisabled()) blocked(`the ${name} seat's user is already in the world`);
+    await form.selectOption(found.id);
+    await page.locator("button[name=join]").click();
+    await page.waitForURL("**/game", { timeout: 30_000 }).catch(() => blocked(`the world refused the ${name} seat's join`));
+    unmark = markSeat({ origin, user: found.name, port: name });
+    await page.waitForFunction(() => globalThis.game?.ready && (globalThis.canvas?.ready || !game.scenes.viewed), null, { timeout: LOAD_MS })
+      .catch(() => blocked(`the ${name} seat's world did not load`));
+    await page.waitForFunction((ms) => {
+      const count = foundry.applications.instances.size;
+      if (globalThis.__acksWindows?.count !== count) globalThis.__acksWindows = { count, at: performance.now() };
+      return performance.now() - globalThis.__acksWindows.at > ms;
+    }, SETTLE_MS, { polling: 250, timeout: 30_000 });
+    return { name, user: found.name, page, errors, close };
+  } catch (e) {
+    await close();
+    if (errors.length) e.message += `; its page's first error: ${errors[0]}`;
+    throw e;
+  }
+}

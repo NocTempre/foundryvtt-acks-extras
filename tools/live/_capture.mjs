@@ -49,39 +49,7 @@
  *     api.close();                               // prints what the run built and kept — quote it in the report
  *   }
  *
- * THE FIXTURE LEDGER. Every document a run creates is recorded by uuid the
- * moment it exists — `create()` records what it makes; `track()` records one
- * made any other way, including one the feature wrote itself once its id has
- * been read back. A fixture stays in the world for the next check
- * (`.claude/rules/live-testing.md`, step 4), so the ledger is first the
- * run's record of what it built: every `track` prints its uuid and `close()`
- * prints the ledger again. It is also the only list a delete keys on. A
- * check whose subject is setup tracks the kept fixture it retires and calls
- * `sweepTracked()`, which deletes exactly that list, newest first,
- * re-resolving each uuid to prove it is gone, and returns what it removed,
- * what it could not find and what refused to go; the report quotes that
- * object. The world is shared, so a delete keyed on a name, a name prefix,
- * a folder, a type or a time window takes other sessions' documents with
- * yours. A setup check that dies before its sweep has its ids in its log;
- * the next run re-tracks those ids and sweeps — it never goes looking by
- * name. A session driving a browser pane instead keeps the same list and
- * runs `pageSweep(entries)` there — the very expression the driver uses.
- *
- * A KEPT FIXTURE IS FOUND BY ITS MARKER. `fixture(marker, kind, data)`
- * returns the one document whose `flags.world.fixture` is the marker, or
- * builds one from `data` carrying it and tracks that; what it finds it does
- * not track, so a second run's ledger holds only what that run built.
- * `retire(marker, kind)` is a setup check's delete of a kept fixture: the
- * lookup's one document, tracked and swept alone. `mark(uuid, marker)` puts
- * the marker on what a setup check's feature produced. A marker is
- * `<feature>/<name>` as the recipe gives it. A session that builds its own
- * beside a peer's (step 4, a fixture you drive) connects with `own: <tag>`,
- * and every marker it looks up or builds is `<feature>/<name>@<tag>`; the
- * lookup is exact, so the recipe's marker and a peer's never meet. Two
- * documents carrying one marker is a fault and the lookup throws, naming
- * both, rather than pick: a run handed either would build on a fixture the
- * next run may not be handed, and the twin is the trace of two runs that
- * both missed and both built.
+ * The fixture ledger is `tools/e2e/ledger.mjs`; `close()` prints it again.
  *
  * A FRAME IS TAKEN OF A FOREGROUND PAGE WITH NO TOAST ON IT. A page that loses
  * the foreground is hidden: it paints no frames, its transitions never end and
@@ -111,7 +79,10 @@ import { spawn, execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fixtureLedger, pageSweep } from "../e2e/ledger.mjs";
+import { markSeat } from "../e2e/seat.mjs";
+
+export { fixtureLedger, markSeat, pageSweep };
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -124,381 +95,6 @@ const PROBE_TIMEOUT_MS = 10_000;
 const FRAME_WAIT_MS = 4_000;
 // The stylesheet `pageTray` adds; a restore removes that sheet and no other.
 const TRAY_STYLE_ID = "foundry-capture-quiet-tray";
-
-/**
- * Where the seat records live (`markSeat`): `acks-seats` in the repository's
- * git common directory, which every worktree of it shares, so the session
- * board reads one place whichever checkout a script ran from. Null where git
- * cannot say; asked once.
- */
-let seatRoot;
-function seatDir() {
-  if (seatRoot !== undefined) return seatRoot;
-  try {
-    const here = path.dirname(fileURLToPath(import.meta.url));
-    const common = execFileSync("git", ["rev-parse", "--git-common-dir"], { cwd: here, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
-    seatRoot = common ? path.join(path.resolve(here, common), "acks-seats") : null;
-  } catch {
-    seatRoot = null;
-  }
-  return seatRoot;
-}
-
-/** The removers of the seats this process still holds, run on exit so a script that never calls `close()` leaves no marker. */
-const liveSeats = new Set();
-let seatExitHooked = false;
-
-/** A host, port or session as a file-name part: lower-case letters, digits, dots and dashes, anything else an underscore. */
-const fileSafe = (s) => String(s).toLowerCase().replace(/[^a-z0-9.-]/g, "_");
-
-/**
- * Record a joined seat for the session board and return the function that
- * removes the record, or null where `dir` is null or `origin` is no URL.
- *
- * While the seat is joined, `seats/<pid>-<port>.json` under `dir` names the
- * server's host, the user, the Claude session (`CLAUDE_CODE_SESSION_ID`), the
- * port and the pid. `nodes/<host>__<session>.json` keeps the last time that
- * session joined or left a seat on that host; the remover stamps it as the
- * seat leaves. The records are advisory: no write or removal here throws into
- * a walk, and a marker a killed process left is told by its dead pid.
- * Exported for the toolchain suite, which passes a scratch `dir`.
- */
-export function markSeat({ dir = seatDir(), origin, user, port, session = process.env.CLAUDE_CODE_SESSION_ID || null, pid = process.pid, now = () => new Date() }) {
-  let host;
-  try { host = new URL(origin).host; } catch { return null; }
-  if (!dir || !host) return null;
-  const seatFile = path.join(dir, "seats", `${pid}-${fileSafe(port)}.json`);
-  const nodeFile = path.join(dir, "nodes", `${fileSafe(host)}__${fileSafe(session ?? "none")}.json`);
-  const write = (file, data) => {
-    try {
-      fs.mkdirSync(path.dirname(file), { recursive: true });
-      const tmp = `${file}.${pid}.tmp`;
-      fs.writeFileSync(tmp, JSON.stringify(data));
-      fs.renameSync(tmp, file);
-    } catch { /* advisory: the board shows less, the walk goes on */ }
-  };
-  const startedAt = now().toISOString();
-  write(seatFile, { host, user, session, port, pid, startedAt });
-  write(nodeFile, { host, session, user, at: startedAt });
-  let removed = false;
-  const unmark = () => {
-    if (removed) return;
-    removed = true;
-    liveSeats.delete(unmark);
-    try { fs.rmSync(seatFile, { force: true }); } catch { /* advisory */ }
-    write(nodeFile, { host, session, user, at: now().toISOString() });
-  };
-  liveSeats.add(unmark);
-  if (!seatExitHooked) {
-    seatExitHooked = true;
-    process.on("exit", () => { for (const u of [...liveSeats]) u(); });
-  }
-  return unmark;
-}
-
-/**
- * Page-side expression that deletes exactly `entries` (`[{uuid, kind}]`, in
- * the order given) and returns `{removed, missing, failed}` as JSON, each
- * entry carrying its uuid, kind and name. A uuid whose container does not
- * resolve at all (unknown document type, absent pack) lands in `failed` with
- * the reason, so `missing` means precisely "resolved, and found nothing".
- * Every removal is re-resolved after the delete; a document still present is
- * `failed`, never `removed`. Exported so a session driving a browser pane can
- * sweep its own ledger with the same code the driver runs.
- */
-export function pageSweep(entries) {
-  return `(async () => {
-    const out = { removed: [], missing: [], failed: [] };
-    for (const entry of ${JSON.stringify(entries)}) {
-      if (!foundry.utils.parseUuid(entry.uuid)?.collection) {
-        out.failed.push({ ...entry, error: "unresolvable uuid: unknown document type or absent pack" });
-        continue;
-      }
-      const doc = await fromUuid(entry.uuid);
-      if (!doc) { out.missing.push(entry); continue; }
-      const found = { ...entry, name: doc.name ?? null };
-      try { await doc.delete(); }
-      catch (err) { out.failed.push({ ...found, error: String(err?.message ?? err) }); continue; }
-      if (await fromUuid(entry.uuid)) out.failed.push({ ...found, error: "still present after delete()" });
-      else out.removed.push(found);
-    }
-    return JSON.stringify(out);
-  })()`;
-}
-
-/**
- * The payload `create()` sends: an Actor that states `system` and no `items`
- * goes with `items: []`. The acks system's `AcksActor.create` treats a payload
- * without items as a blank new actor — it replaces `system` with `{isNew:
- * true}` and seeds a character's coins — so every figure a fixture set would
- * be dropped without a word. A payload that states no `system` keeps that path.
- */
-function createPayload(kind, data) {
-  return kind === "Actor" && data?.system != null && data.items == null ? { ...data, items: [] } : data;
-}
-
-/**
- * Page-side expression creating one document of `kind` from `data` — embedded
- * in the document at `parentUuid` when given — and returning JSON: `{doc:
- * {uuid, id, name}}`, `{doc: null}` when Foundry's create resolved to nothing,
- * or `{error}` when the type or the parent does not resolve.
- */
-function pageCreate(kind, data, parentUuid = null) {
-  return `(async () => {
-    const kind = ${JSON.stringify(kind)}, parentUuid = ${JSON.stringify(parentUuid)};
-    const cls = foundry.utils.getDocumentClass(kind);
-    if (!cls) return JSON.stringify({ error: "unknown document type: " + kind });
-    const parent = parentUuid ? await fromUuid(parentUuid) : null;
-    if (parentUuid && !parent) return JSON.stringify({ error: "parent not found: " + parentUuid });
-    const doc = await cls.create(${JSON.stringify(data)}, parent ? { parent } : {});
-    return JSON.stringify({ doc: doc ? { uuid: doc.uuid, id: doc.id, name: doc.name ?? null } : null });
-  })()`;
-}
-
-/**
- * Page-side expression listing every document that carries `marker` as its
- * `flags.world.fixture`: in every world collection, or, with `parentUuid`, in
- * that document's embedded `kind` collection. Returns JSON `{hits: [{uuid, id,
- * name, kind}]}`, or `{error}` when the parent or its collection does not
- * resolve.
- */
-function pageMarked(marker, kind, parentUuid = null) {
-  return `(async () => {
-    const marker = ${JSON.stringify(marker)}, kind = ${JSON.stringify(kind)}, parentUuid = ${JSON.stringify(parentUuid)};
-    let collections;
-    if (parentUuid) {
-      const parent = await fromUuid(parentUuid);
-      if (!parent) return JSON.stringify({ error: "parent not found: " + parentUuid });
-      try { collections = [parent.getEmbeddedCollection(kind)]; }
-      catch (err) { return JSON.stringify({ error: "no embedded " + kind + " collection in " + parentUuid }); }
-    } else collections = [...game.collections.values()];
-    const hits = [];
-    for (const collection of collections) {
-      for (const doc of collection.values()) {
-        if (doc.flags?.world?.fixture === marker) hits.push({ uuid: doc.uuid, id: doc.id, name: doc.name ?? null, kind: doc.documentName });
-      }
-    }
-    return JSON.stringify({ hits });
-  })()`;
-}
-
-/**
- * Page-side expression writing `marker` to the document at `uuid` as its
- * `flags.world.fixture` and reading it back. Returns JSON `{marked: true}`, or
- * `{error}` when the document does not resolve or the write did not land.
- */
-function pageMark(uuid, marker) {
-  return `(async () => {
-    const doc = await fromUuid(${JSON.stringify(uuid)});
-    if (!doc) return JSON.stringify({ error: "not found" });
-    await doc.update({ "flags.world.fixture": ${JSON.stringify(marker)} });
-    const back = (await fromUuid(${JSON.stringify(uuid)}))?.flags?.world?.fixture;
-    return JSON.stringify(back === ${JSON.stringify(marker)} ? { marked: true } : { error: "the marker did not land (reads " + JSON.stringify(back ?? null) + ")" });
-  })()`;
-}
-
-/**
- * The fixture ledger behind `api.create` / `api.track` / `api.tracked` /
- * `api.sweepTracked` and the marker helpers `api.fixture` / `api.retire` /
- * `api.mark`: uuid → `{uuid, kind, marker?}` in creation order, bound to an
- * `evaluate(expression)` that runs page-side code and returns its value.
- * `own` is the tag a session builds its own fixtures under (`<marker>@<own>`).
- * `connect()` composes it into the capture handle; it is exported so the same
- * ledger can be driven against any page evaluator, a test's included.
- */
-export function fixtureLedger(evaluate, { own = null } = {}) {
-  const ledger = new Map();
-  // Kept fixtures this run found by marker and did not build: reported, never deleted.
-  const reused = new Map();
-  const isTypeName = (kind) => /^[A-Z][A-Za-z]+$/.test(kind ?? "");
-  const PART = /^[a-z0-9][a-z0-9-]*$/;
-  if (own !== null && !PART.test(own)) throw new Error(`foundry-capture: own tag "${own}" is not lowercase letters, digits and dashes`);
-  // A recipe's `<feature>/<name>`, suffixed with the session's tag when it builds its own.
-  const markerOf = (marker) => {
-    const parts = typeof marker === "string" ? marker.split("/") : [];
-    if (parts.length !== 2 || !parts.every((p) => PART.test(p))) throw new Error(`foundry-capture: marker "${marker}" is not <feature>/<name> in lowercase letters, digits and dashes`);
-    return own ? `${marker}@${own}` : marker;
-  };
-  // A fixture is a world document or one embedded in a world document; a compendium's is neither.
-  const parentOf = (uuid) => {
-    if (uuid.startsWith("Compendium.")) throw new Error(`foundry-capture: "${uuid}" is in a compendium — a fixture is a world document`);
-    const parts = uuid.split(".");
-    return parts.length > 2 ? parts.slice(0, -2).join(".") : null;
-  };
-  // The one document carrying `full` in its collection; throws on a twin, or on a hit of another kind.
-  const lookup = async (full, kind, parent) => {
-    const result = JSON.parse(await evaluate(pageMarked(full, kind, parent)));
-    if (result.error) throw new Error(`foundry-capture: looking up "${full}" — ${result.error}`);
-    const { hits } = result;
-    if (hits.length > 1) throw new Error(`foundry-capture: ${hits.length} documents carry the marker "${full}" (${hits.map((h) => h.uuid).join(", ")}) — a marker names one fixture; the run whose log tracked a twin retires it by that uuid`);
-    const [hit] = hits;
-    if (hit && hit.kind !== kind) throw new Error(`foundry-capture: the marker "${full}" is on a ${hit.kind} (${hit.uuid}), not a ${kind}`);
-    return hit ?? null;
-  };
-  // A bare id needs its document type to become a uuid; a uuid carries its
-  // type two segments from the end (`Actor.a`, `Actor.a.Item.b`,
-  // `Compendium.scope.pack.Actor.a`), and a `kind` given beside one must agree.
-  const normalize = (ref, kind) => {
-    if (typeof ref !== "string" || !ref) throw new Error("foundry-capture: track() needs a uuid or id string");
-    if (kind !== undefined && !isTypeName(kind)) throw new Error(`foundry-capture: "${kind}" is not a document type name (Actor, Item, Scene, JournalEntry, …)`);
-    if (ref.startsWith(".")) throw new Error(`foundry-capture: "${ref}" is a relative uuid — track the absolute one`);
-    if (!ref.includes(".")) {
-      if (!kind) throw new Error(`foundry-capture: track("${ref}") — a bare id needs its document type as the second argument`);
-      return { uuid: `${kind}.${ref}`, kind };
-    }
-    const parts = ref.split(".");
-    const type = parts[parts.length - 2];
-    if (!isTypeName(type)) throw new Error(`foundry-capture: "${ref}" is not a document uuid`);
-    if (kind && kind !== type) throw new Error(`foundry-capture: uuid "${ref}" is a ${type}, not a ${kind}`);
-    return { uuid: ref, kind: type };
-  };
-
-  const api = {
-    /**
-     * Record a document this run created — by uuid, or by id plus its document
-     * type — so `sweepTracked()` deletes it. Idempotent per uuid; returns the
-     * uuid; prints it, so the run's log holds every id even if the run dies
-     * before its sweep.
-     */
-    track(uuidOrId, kind, marker = null) {
-      const entry = normalize(uuidOrId, kind);
-      if (!ledger.has(entry.uuid)) {
-        ledger.set(entry.uuid, marker ? { ...entry, marker } : entry);
-        console.log(`  track: ${entry.uuid}${marker ? ` [${marker}]` : ""}`);
-      }
-      return entry.uuid;
-    },
-
-    /** The ledger as it stands: `[{uuid, kind, marker?}]` in creation order. */
-    tracked() {
-      return [...ledger.values()];
-    },
-
-    /** The kept fixtures this run found by marker and did not build: `[{uuid, kind, marker}]`. */
-    reused() {
-      return [...reused.values()];
-    },
-
-    /**
-     * The run's record, as the lines `close()` prints: what it built and the
-     * world keeps (the ledger, with each marker), then what it found and reused.
-     */
-    report() {
-      const label = (e) => `${e.uuid}${e.marker ? ` [${e.marker}]` : ""}`;
-      return [
-        `  kept: ${ledger.size} fixture(s) built this run${ledger.size ? `: ${[...ledger.values()].map(label).join(", ")}` : ""}`,
-        `  reused: ${reused.size} kept fixture(s)${reused.size ? `: ${[...reused.values()].map(label).join(", ")}` : ""}`,
-      ];
-    },
-
-    /**
-     * The kept fixture marked `marker`, or one built now. Looks the marker up
-     * in the world's `kind` collection, or in `parent`'s embedded one, and
-     * returns `{uuid, id, name, marker, built: false}` for the one document
-     * carrying it, untracked. With none, creates `data` carrying the marker
-     * (`create`, so it is tracked) and returns it with `built: true`. Throws on
-     * two documents carrying the marker, on a hit of another kind, and on
-     * `data` that carries a marker of its own.
-     */
-    async fixture(marker, kind, data, { parent = null } = {}) {
-      if (!isTypeName(kind)) throw new Error(`foundry-capture: fixture() needs a document type name, got "${kind}"`);
-      const full = markerOf(marker);
-      const stated = data?.flags?.world?.fixture;
-      if (stated !== undefined && stated !== full) throw new Error(`foundry-capture: fixture("${full}") was handed data marked "${stated}"`);
-      const hit = await lookup(full, kind, parent);
-      if (hit) {
-        if (!ledger.has(hit.uuid)) reused.set(hit.uuid, { uuid: hit.uuid, kind, marker: full });
-        console.log(`  found: ${full} = ${hit.uuid}`);
-        return { uuid: hit.uuid, id: hit.id, name: hit.name, marker: full, built: false };
-      }
-      const flags = { ...data?.flags, world: { ...data?.flags?.world, fixture: full } };
-      const doc = await api.create(kind, { ...data, flags }, { parent });
-      return { ...doc, marker: full, built: true };
-    },
-
-    /**
-     * A setup check's delete of the kept fixture marked `marker`: the one
-     * document the lookup returns is tracked and swept alone, so nothing else
-     * on the ledger goes with it. Resolves to the sweep's `{removed, missing,
-     * failed}`, all empty when nothing carries the marker.
-     */
-    async retire(marker, kind, { parent = null } = {}) {
-      const full = markerOf(marker);
-      const hit = await lookup(full, kind, parent);
-      if (!hit) {
-        console.log(`  retire: ${full} — none standing`);
-        return { removed: [], missing: [], failed: [] };
-      }
-      reused.delete(hit.uuid);
-      api.track(hit.uuid, kind, full);
-      return api.sweepTracked({ only: [hit.uuid] });
-    },
-
-    /**
-     * Put `marker` on the document at `uuid` — what a setup check's feature
-     * produced, which is the fixture from then on — and track it. Throws when
-     * another document carries the marker already, or the write does not land.
-     */
-    async mark(uuid, marker) {
-      const entry = normalize(uuid);
-      const full = markerOf(marker);
-      const hit = await lookup(full, entry.kind, parentOf(entry.uuid));
-      if (hit && hit.uuid !== entry.uuid) throw new Error(`foundry-capture: mark(${entry.uuid}) — the marker "${full}" is on ${hit.uuid} already`);
-      if (!hit) {
-        const result = JSON.parse(await evaluate(pageMark(entry.uuid, full)));
-        if (result.error) throw new Error(`foundry-capture: mark(${entry.uuid}, "${full}") — ${result.error}`);
-      }
-      reused.delete(entry.uuid);
-      if (ledger.has(entry.uuid)) ledger.set(entry.uuid, { ...ledger.get(entry.uuid), marker: full });
-      api.track(entry.uuid, entry.kind, full);
-      console.log(`  marked: ${full} = ${entry.uuid}`);
-      return entry.uuid;
-    },
-
-    /**
-     * Create one document in page context and track it. `data` is the plain
-     * create payload (JSON; `type` selects a sub-type); `parent` is the uuid of
-     * the document an embedded one is created inside. Resolves to `{uuid, id,
-     * name}`. An Actor that states `system` and no `items` is sent with
-     * `items: []` (`createPayload`). A create that resolves to nothing throws,
-     * naming the likeliest cause — a sub-type the server has not loaded, which
-     * needs a world relaunch — rather than handing back a fixture that does not
-     * exist.
-     */
-    async create(kind, data, { parent = null } = {}) {
-      if (!isTypeName(kind)) throw new Error(`foundry-capture: create() needs a document type name, got "${kind}"`);
-      const result = JSON.parse(await evaluate(pageCreate(kind, createPayload(kind, data), parent)));
-      if (result.error) throw new Error(`foundry-capture: create(${kind}) — ${result.error}`);
-      if (!result.doc) throw new Error(`foundry-capture: ${kind}.create resolved to nothing — a sub-type the server has not loaded (relaunch the world), or a type this seat may not create`);
-      api.track(result.doc.uuid, kind, data?.flags?.world?.fixture ?? null);
-      return result.doc;
-    },
-
-    /**
-     * Delete every tracked document, newest first, proving each is gone; with
-     * `only`, just the tracked uuids it lists, so a setup section deletes what
-     * it set up and leaves the run's kept fixtures standing. Resolves to
-     * `{removed, missing, failed}`: `missing` resolved to nothing (already
-     * deleted, or never the id you thought); `failed` refused or is still
-     * present, and stays in the ledger so a retry re-runs exactly it. Deletes
-     * nothing the ledger does not name, and throws on an `only` uuid it does
-     * not.
-     */
-    async sweepTracked({ only = null } = {}) {
-      if (only) {
-        const strays = only.filter((uuid) => !ledger.has(uuid));
-        if (strays.length) throw new Error(`foundry-capture: sweepTracked({only}) names ${strays.join(", ")}, which this run has not tracked`);
-      }
-      const entries = [...ledger.values()].filter((e) => !only || only.includes(e.uuid)).reverse();
-      if (!entries.length) return { removed: [], missing: [], failed: [] };
-      const out = JSON.parse(await evaluate(pageSweep(entries)));
-      for (const e of [...out.removed, ...out.missing]) ledger.delete(e.uuid);
-      for (const e of out.failed) console.warn(`  warn: could not remove ${e.uuid}${e.name ? ` (${e.name})` : ""}: ${e.error}`);
-      return out;
-    },
-  };
-  return api;
-}
 
 /**
  * The page targets a browser opened for itself: every page but the driver's
@@ -721,21 +317,6 @@ const openWs = (url) => new Promise((resolve, reject) => {
 });
 
 /**
- * The seats a runner keeps open for its children, from the environment:
- * `{ [port]: { ws, targetId, user } }`, the browser's DevTools socket and the
- * page target a walk attaches to. Empty (every walk launches its own browser)
- * where `ACKS_ATTACH` is unset or unreadable.
- */
-export function attachMap(env = process.env) {
-  try {
-    const map = JSON.parse(env.ACKS_ATTACH ?? "{}");
-    return map && typeof map === "object" ? map : {};
-  } catch {
-    return {};
-  }
-}
-
-/**
  * Page-side evaluation over one session: awaits promises, throws on page
  * errors, and gives up after `timeout` ms where one is passed.
  */
@@ -749,11 +330,6 @@ function makeEvaluate(cdp, sessionId) {
   };
 }
 
-/**
- * What an attached walk leaves a kept page as: every application closed, the
- * toasts cleared, no combat viewed and no token controlled. The page and its
- * browser stay; only the walk's own socket closes.
- */
 /**
  * Added to every document a launched seat loads, before its first script: the
  * phases of the page's boot reached (init, setup, ready) and every console error,
@@ -784,8 +360,6 @@ export function bootLine(boot) {
   const errs = boot.errors.map((e) => `${e.phase}/${e.kind}: ${e.text.slice(0, 120)}`);
   return `${boot.phases.join(", ") || "no phase"} reached${missing.length ? ` (not reached: ${missing.join(", ")})` : ""}; ${errs.length ? `${errs.length} error(s): ${errs.slice(0, 5).join(" | ")}` : "no error in init, setup or ready"}`;
 }
-
-const PAGE_RESET = `(() => { try { if (globalThis.ui?.combat) ui.combat.viewed = null; globalThis.canvas?.tokens?.releaseAll?.(); } catch {} return true; })()`;
 
 /**
  * Builds the capture handle over a page the caller has already joined: the
@@ -866,28 +440,16 @@ function buildHandle({ cdp, sessionId, targetId, evaluate, cleanup, own }) {
 /**
  * Launch a throwaway browser and join the world as `user`. Resolves only once
  * `game.ready` is true, so callers never race the load. Returns the seat's
- * pieces, not a handle: `connect()` builds the handle on them, and a runner
- * that keeps the seat open across walks holds them itself.
+ * pieces, not a handle: `connect()` builds the handle on them.
  *
  *   cdp, sessionId, targetId, evaluate   the page's own session
- *   wsUrl                                the browser's DevTools socket, which a
- *                                        walk attaches to (`attachMap`)
- *   join()                               the join flow again: a reload that
- *                                        also rejoins a page sent back to /join
- *   alive()                              whether the page is the world's /game
- *                                        page, ready, as this user
- *   errors()                             the page's console errors and uncaught
- *                                        exceptions since the last call, read
- *                                        from the browser's own events, so the
- *                                        load itself is recorded from before
- *                                        the page is ready
  *   boot()                               the boot record the page holds (`bootLine` prints it): the
  *                                        phases init, setup and ready reached and
  *                                        each error by the phase it landed in,
  *                                        recorded from the first script on
  *   cleanup()                            ends the browser and removes its profile
  */
-export async function launchSeat({ browser, origin, user, port = 9333, width = 1600, height = 1000, readySeconds = 90, preScript = null }) {
+async function launchSeat({ browser, origin, user, port = 9333, width = 1600, height = 1000, readySeconds = 90, preScript = null }) {
   for (const [k, v] of Object.entries({ browser, origin, user })) {
     if (!v) throw new Error(`foundry-capture: missing required option "${k}"`);
   }
@@ -960,13 +522,6 @@ export async function launchSeat({ browser, origin, user, port = 9333, width = 1
     await sleep(2500);
 
     const evaluate = makeEvaluate(cdp, sessionId);
-    const problems = [];
-    cdp.onEvent((msg) => {
-      if (msg.sessionId !== sessionId) return;
-      if (msg.method === "Runtime.exceptionThrown") problems.push(String(msg.params?.exceptionDetails?.exception?.description ?? msg.params?.exceptionDetails?.text ?? "exception").split("\n")[0].slice(0, 300));
-      else if (msg.method === "Runtime.consoleAPICalled" && msg.params?.type === "error") problems.push((msg.params.args ?? []).map((a) => String(a.value ?? a.description ?? a.type)).join(" ").slice(0, 300));
-    });
-
     const join = async () => {
       // The seat's id comes from the join page's own `game.users`, not from the
       // form. Foundry served a `<select name="userid">` of every user until v14
@@ -1003,12 +558,8 @@ export async function launchSeat({ browser, origin, user, port = 9333, width = 1
     };
     await join();
     unmarkSeat = markSeat({ origin, user, port });
-    const alive = async () => {
-      try { return (await evaluate(`typeof game !== "undefined" && game.ready === true && game.user?.name === ${JSON.stringify(user)} && location.pathname.endsWith("/game")`, PROBE_TIMEOUT_MS)) === true; } catch { return false; }
-    };
-    const errors = () => problems.splice(0);
     const boot = async () => { try { return JSON.parse((await evaluate("JSON.stringify(globalThis.__acksBoot ?? null)", PROBE_TIMEOUT_MS)) ?? "null"); } catch { return null; } };
-    return { cdp, sessionId, targetId, evaluate, wsUrl, cleanup, join, alive, errors, boot };
+    return { cdp, sessionId, targetId, evaluate, cleanup, boot };
   } catch (err) {
     cleanup();
     throw err;
@@ -1016,60 +567,14 @@ export async function launchSeat({ browser, origin, user, port = 9333, width = 1
 }
 
 /**
- * Attach to the page a runner keeps open for `user` and return a capture
- * handle on it. The page is checked to be ready as that user; `close()`
- * leaves the browser and the page running and only drops this walk's socket,
- * after the page is put back as a walk should find it. `open` is the socket
- * opener, replaceable by a test.
- */
-export async function attachSeat({ spec, user, own = null, open = openWs }) {
-  const ws = await open(spec.ws);
-  const cdp = new Cdp(ws);
-  let evaluate;
-  let sessionId;
-  try {
-    ({ sessionId } = await cdp.send("Target.attachToTarget", { targetId: spec.targetId, flatten: true }));
-    await cdp.send("Page.enable", {}, sessionId);
-    await cdp.send("Runtime.enable", {}, sessionId);
-    evaluate = makeEvaluate(cdp, sessionId);
-    const found = await evaluate(`({ ready: typeof game !== "undefined" && game.ready === true, user: globalThis.game?.user?.name ?? null })`, PROBE_TIMEOUT_MS);
-    if (!found?.ready || found.user !== user) {
-      throw new Error(`foundry-capture: the runner's kept page is ${found?.ready ? `joined as another user` : "not ready"}; it was kept for "${user}"`);
-    }
-  } catch (err) {
-    try { ws.close(); } catch { /* closed */ }
-    throw err;
-  }
-  let closing = false;
-  const cleanup = () => {
-    if (closing) return;
-    closing = true;
-    evaluate(pageCompose(""), 8_000)
-      .catch(() => {})
-      .then(() => evaluate(PAGE_RESET, PROBE_TIMEOUT_MS))
-      .catch(() => {})
-      .finally(() => { try { ws.close(); } catch { /* closed */ } });
-  };
-  return buildHandle({ cdp, sessionId, targetId: spec.targetId, evaluate, cleanup, own });
-}
-
-/**
- * Join the world as `user` and return a capture handle. With a seat kept for
- * `port` by a runner (`attachMap`) it attaches to that page instead of
- * launching a browser; a kept seat for the same user on another port is an
- * error, since two pages joined as one user is the runner's fault to prevent
- * and the walk's to declare (`fresh-page`). `own` is the tag the handle's
- * fixture helpers build and look up under (`fixtureLedger`); without it they
- * use the recipe's markers.
+ * Join the world as `user` and return a capture handle. `own` is the tag the
+ * handle's fixture helpers build and look up under (`fixtureLedger`); without
+ * it they use the recipe's markers.
  */
 export async function connect({ browser, origin, user, port = 9333, width = 1600, height = 1000, readySeconds = 90, own = null, preScript = null }) {
   for (const [k, v] of Object.entries({ browser, origin, user })) {
     if (!v) throw new Error(`foundry-capture: missing required option "${k}"`);
   }
-  const kept = attachMap();
-  if (kept[port]) return attachSeat({ spec: kept[port], user, own });
-  const held = Object.entries(kept).find(([, s]) => s.user === user);
-  if (held) throw new Error(`foundry-capture: the runner keeps "${user}" open on port ${held[0]}, and this walk asks for that user on port ${port}; declare the walk fresh-page`);
   const seat = await launchSeat({ browser, origin, user, port, width, height, readySeconds, preScript });
   console.log(`boot ${user}: ${bootLine(await seat.boot())}`);
   try {
