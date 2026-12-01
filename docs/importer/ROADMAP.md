@@ -627,28 +627,25 @@ What each book still owes, in the order it is worth doing:
   the page's.
 - **Dungeon maps,** what is left of them. AX4's four plates are scenes with pins
   and links; walls on its p. 27 hall are not built, because the page is a
-  freehand sketch the stroke tracer reads as its drawn vines and not its outline.
+  freehand sketch the stroke tracer reads as its drawn vines and not its outline,
+  nor on p. 26's, whose thin walls need an opening (0.02) that reads the rubble
+  too: doors, gaps and stones together pass its ceiling of 89, counted by eye.
   AX5's pp. 52 to 55 are scenes with pins:
   the three oblique plates (pp. 52 to 54) are gridless with no walls, scaled
   from their drawn bars (pp. 52, 53) or their printed ratio (p. 54) along the
   drawing's one axis; the page of the tower (p. 55) keeps a nominal scale the
   extraction needs and nothing measures, so its ruler reads no true distance; and
   the tower's floors on p. 55 are insets with lattices fitted by eye, five of
-  the six, since the sixth floor's lattice is too faint to fit.
-  AX6's plan (p. 56) has walls on its rock and rooms and on the partitions
-  between rooms (`partitions` on a `grid` trace), with 230 corrections, 8% of
-  its 2880 cells (over the 5% budget, under the 10% ceiling), for the stairs
-  and secret-door glyphs its corridors read as plain doors, the door boxes its
-  niches and double doors draw on a partition, the thick lines the trace
-  misses, the stubs that stair hatching, pillars and rubble throw and the
-  rift's gray band, a chasm that sight and movement cross, which 82 `floor`
-  cells open (the schema has no box or line form for floor), so the wall
-  stands only between the band and rock; the band meets the crop's right edge
-  walled, as the room beside it does. What it leaves: a floor cell the
-  margin's ragged edge flips may still throw a stub, and the band's dark
-  banks, drawn in the same black as rock, are read cell by cell and stay ragged. The
-  corrections were read off the importer's render in a Node reproduction and
-  are not yet checked in a live import.
+  the six, since the sixth floor's lattice is too faint to fit. Those five are
+  walled (`hatch`), each drawn stair a closed block no token walks up.
+  AX6's plan (p. 56) is walled on a `grid` trace with `partitions`, 230
+  corrections, 8% of its 2880 cells. What it leaves: a floor cell the margin's
+  ragged edge flips may still throw a stub; the gray band's dark banks, drawn in
+  the same black as rock, are read cell by cell and stay ragged, 82 `floor` cells
+  opening the band (the schema has no box or line form for floor), which meets
+  the crop's right edge walled. AX5's and AX6's corrections were read off the
+  importer's render in a Node reproduction and are not yet checked in a live
+  import.
 - **AX2's section plates:** `part` scenes of the sections B, F, K, L, Q, R, S
   and T first (the text-free ones), walls by a stroke probe under 10%. A
   DECISIONS entry says first why a plate is not a second scene of the same

@@ -1,0 +1,1 @@
+- AX5's five tower floors (book p. 55) import with walls and doors, traced from the Judge's own copy (Settings tab → Game Settings → ACKS II — Extras → Manage imports → Import, AX5). Each drawn stair is a closed block, and the sixth floor's open edge stops movement but not sight.
