@@ -643,9 +643,7 @@ What each book still owes, in the order it is worth doing:
   ragged edge flips may still throw a stub; the gray band's dark banks, drawn in
   the same black as rock, are read cell by cell and stay ragged, 82 `floor` cells
   opening the band (the schema has no box or line form for floor), which meets
-  the crop's right edge walled. AX5's and AX6's corrections were read off the
-  importer's render in a Node reproduction and are not yet checked in a live
-  import.
+  the crop's right edge walled.
 - **AX2's section plates:** `part` scenes of the sections B, F, K, L, Q, R, S
   and T first (the text-free ones), walls by a stroke probe under 10%. A
   DECISIONS entry says first why a plate is not a second scene of the same
@@ -696,7 +694,12 @@ skips by a row on another page (`axAssistSkips` honours a skip's own
 - **Walls on AX3's plans.** The building plans of special locations 25, 11 and
   20 were traced and keep pins only (or none): a
   stroke trace reads their furniture and hatching as walls, hundreds past the corrections budget. The
-  underground plans were not traced and carry no walls.
+  underground plans carry no walls. A `stroke` trace at threshold 128 reads the
+  outline of nine: special locations 11 (opening 0.08), 13, 28, 68 and 75
+  (0.03), 25, 45 and 69 and point of interest 14 (0.02), their doors, labels
+  and scale bars uncorrected. Those of 20, 36 and 50 draw channels in solid
+  black, which no mode opens. A wall on any makes `ax3` a source the ratchet's
+  M333 and M315 do not list, which waits for the owner's words.
   The city map's streets and gates stay shelved.
 - **The rooms of AX3's underground plans.** Their keyed rooms have no place rows,
   so the twelve plan scenes carry no pins and no stair links between an
