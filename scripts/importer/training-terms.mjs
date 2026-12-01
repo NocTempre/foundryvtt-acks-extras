@@ -121,8 +121,11 @@ const GROUP_NOUNS = [
 /** Plurals that are not the singular and an "s": a noun's own spelling per plural. */
 const PLURALS = { knife: "knives", cestus: "cestus" };
 
-/** Phrases that grant every weapon. */
-const ALL_WEAPONS = ["all weapons"];
+/**
+ * Phrases that grant every weapon. The second closes an "all …" list, and grants
+ * a style as well, so one span may be read once for each group.
+ */
+const ALL_WEAPONS = ["all weapons", "weapons and shields"];
 
 /**
  * Phrases for a set of melee sizes: one-handed is the sizes a single hand
@@ -142,6 +145,8 @@ const RUNG_WORDS = [
   ["heavy", "heavy"],
   ["all armor", "heavy"],
   ["all armour", "heavy"],
+  ["all armors", "heavy"],
+  ["all armours", "heavy"],
   ["any armor", "heavy"],
   ["any armour", "heavy"],
   ["any type of armor", "heavy"],
@@ -170,6 +175,7 @@ const STYLE_WORDS = [
   ["dual wielding", "dual"],
   ["dual weapon", "dual"],
   ["weapon and shield", "weaponshield"],
+  ["weapons and shields", "weaponshield"],
   ["all fighting styles", "dual,twohanded,weaponshield"],
 ];
 
@@ -281,15 +287,19 @@ export function readProblems(reads, skips, text) {
   const out = [];
   const covered = new Set();
   let end = 0;
+  const groupsAt = new Set();
   reads.forEach((read, i) => {
     const span = spanOf(read, words);
     if (!span) return out.push(`read ${i} is outside the text`);
-    if (span.at < end) out.push(`read ${i} is not after the read before it`);
+    const key = `${span.at}:${span.n}`;
+    const again = covered.has(key) && !groupsAt.has(`${key}:${read.group}`);
+    if (span.at < end && !again) out.push(`read ${i} is not after the read before it`);
     end = span.at + span.n;
     const { problem } = grantOf(entryAt(words, span.at, span.n), read);
     if (problem) out.push(`read ${i} at word ${span.at} ${problem}`);
     if (read.except != null && (read.except !== true || read.group !== "weapons")) out.push(`read ${i} at word ${span.at} gives "except" other than true for a weapons word`);
-    covered.add(`${span.at}:${span.n}`);
+    covered.add(key);
+    groupsAt.add(`${key}:${read.group}`);
   });
   (skips ?? []).forEach((skip, i) => {
     const span = spanOf(skip, words);

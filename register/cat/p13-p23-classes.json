@@ -98,6 +98,17 @@
         }
       },
       "chassis": { "saves": "fighter", "attack": "fighter" },
+      "training": {
+        "page": 18,
+        "boxes": [{ "x0": 30, "x1": 300, "y0": 86, "y1": 119 }, { "x0": 30, "x1": 300, "y0": 137, "y1": 170 }],
+        "reads": [
+          { "group": "styles", "at": 6, "n": 2 },
+          { "group": "styles", "at": 9, "n": 2 },
+          { "group": "armour", "at": 22, "n": 2 },
+          { "group": "weapons", "at": 24, "n": 3 },
+          { "group": "styles", "at": 24, "n": 3 }
+        ]
+      },
       "profList": { "page": 19, "label": "Her proficiency list is:" },
       "build": {
         "hdValue": 1,

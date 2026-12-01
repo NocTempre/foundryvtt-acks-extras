@@ -9927,6 +9927,36 @@
         },
         "tradeoffs": []
       },
+      "training": {
+        "reads": [
+          {
+            "group": "styles",
+            "at": 6,
+            "n": 2
+          },
+          {
+            "group": "styles",
+            "at": 9,
+            "n": 2
+          },
+          {
+            "group": "armour",
+            "at": 22,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 24,
+            "n": 3
+          },
+          {
+            "group": "styles",
+            "at": 24,
+            "n": 3
+          }
+        ],
+        "fingerprint": "abzgl7"
+      },
       "classTables": {
         "levels": "cat.classTable17"
       },
@@ -10537,6 +10567,33 @@
             "y1": 792
           },
           "pattern": "raw"
+        },
+        "trainingProse": {
+          "op": "value",
+          "page": 18,
+          "boxes": [
+            {
+              "x0": 30,
+              "x1": 300,
+              "y0": 86,
+              "y1": 119
+            },
+            {
+              "x0": 30,
+              "x1": 300,
+              "y0": 137,
+              "y1": 170
+            }
+          ],
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              3
+            ]
+          }
         }
       }
     },
@@ -11522,10 +11579,21 @@
             "at": 18
           },
           {
+            "at": 22
+          },
+          {
+            "at": 24,
+            "n": 2
+          },
+          {
             "at": 26
           },
           {
             "at": 42,
+            "n": 2
+          },
+          {
+            "at": 46,
             "n": 2
           }
         ],
