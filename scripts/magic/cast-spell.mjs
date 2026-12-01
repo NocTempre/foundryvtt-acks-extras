@@ -334,7 +334,7 @@ export function castReach({ figures, level, invocation = null, tokens, gaps = {}
 export function castReading(actor, spell, { classItem = null, pools = [], capAt = null, ladderOf = null, tradition = null } = {}) {
   const extras = flagOf(spell);
   const castsAt = (level) => actor.items.filter((i) => i.type === SPELL_TYPE && Number(i.system?.lvl) === level).reduce((sum, i) => sum + (Number(i.system?.cast) || 0), 0);
-  const { found, spellLevel, offList, capacity } = spellCapacity({ casting: classItem?.system?.casting, pools, coreSpells: actor.system?.spells, castsAt, spell: { extras, lvl: spell.system?.lvl, class: spell.system?.class }, prefer: tradition });
+  const { found, spellLevel, offList, capacity } = spellCapacity({ casting: classItem?.system?.casting, pools, coreSpells: actor.system?.spells, castsAt, spell: { extras, lvl: spell.system?.lvl, class: spell.system?.class, cookbook: cookbookId(spell) }, prefer: tradition });
   const ladderKey = found?.tradition?.casterLevel;
   const ladder = ladderKey ? ((classItem?.system?.ladders ?? []).find((l) => l.key === ladderKey) ?? { values: [] }) : null;
   // The tradition's invocation-level cap at the class level, where the classes feature reads one.

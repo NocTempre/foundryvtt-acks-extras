@@ -1,7 +1,7 @@
 /**
  * Reading a post's mapped rows out of its normalised body. A section row
  * addresses one section, `{id, head: {key, nth?}, end?: {blocks}, digest, lines}`
- * (and may carry the references `doc`, `sibling`, `base` and `listFrom`): the heading by `printKey`,
+ * (and may carry the references `doc`, `sibling` and `base`): the heading by `printKey`,
  * the end the row states, the digest the section had when the row was written,
  * and the lines of the section by block ordinal (the heading is block 0). A row
  * whose section is gone, is ambiguous or no longer digests to the row's is

@@ -8,21 +8,25 @@
  * its post's folder of the Classes shelf, and repairs them in place.
  */
 import { ITEM_TYPE, MODULE_ID } from "../constants.mjs";
-import { ARB_CREDIT, ARB_POSTS, ARB_SOURCE, postOf } from "../arb/posts.mjs";
+import { ARB_CREDIT, ARB_POSTS, ARB_PUBLICATION, ARB_SOURCE, postOf } from "../arb/posts.mjs";
 import { printKey } from "../printed-name.mjs";
 import { worldStagingStore } from "../staging.mjs";
 import { REPAIR, repairWrite, countRepair } from "../refresh.mjs";
 import { slug } from "../../lib/vocab.mjs";
+import { cookbookId, libraryDocsWhere } from "../../lib/library.mjs";
+import { FLAG_SPELL, SPELL_TYPE } from "../../magic/constants.mjs";
+import { foldKey } from "../../magic/spell-logic.mjs";
+import { spellWordsIndex } from "../../magic/spell-names.mjs";
 import { CLASS_TYPE } from "../../classes/constants.mjs";
 import { classNamed } from "../../classes/registry.mjs";
 import { classTrainingEffect, trainingOf } from "../../classes/training-logic.mjs";
 import { builderTables, chassisAttackMap, classRacesReady, fighterLadderMap, progenitorGrids, raceDocuments, skillLadderMap } from "../../classes/builder.mjs";
-import { cookbookPostRows, lineOfClaim, spellEntries } from "./state.mjs";
+import { claimBook, cookbookPostRows, lineOfClaim, readableHere, spellEntries, verifyClaims } from "./state.mjs";
 import { claimImport, createDoc, ensureFolderPath, importedItem } from "./target.mjs";
 import { abilitySurfaceIndex, editionName, trainingEffect } from "./classes.mjs";
 import { abilityIcon } from "./abilities.mjs";
 import { COMMUNITY_EDITION, communityClass } from "./post-classes.mjs";
-import { clergyClass } from "./post-clergy.mjs";
+import { clergyClass, mintedSpell } from "./post-clergy.mjs";
 
 /** What the world holds that the transform reads, loaded once for a run. */
 async function loadWorld(rows) {
@@ -35,7 +39,7 @@ async function loadWorld(rows) {
     system: doc.toObject().system,
   }));
   const siblings = new Map();
-  for (const id of new Set(rows.flatMap((r) => [r.sibling, r.base, r.listFrom]).filter(Boolean))) {
+  for (const id of new Set(rows.flatMap((r) => [r.sibling, r.base]).filter(Boolean))) {
     const doc = await importedItem(id);
     if (!doc) continue;
     const tail = editionName("", doc.flags?.[MODULE_ID]?.cookbook?.edition ?? "").trimEnd();
@@ -48,7 +52,34 @@ async function loadWorld(rows) {
     const key = entry.fields?.name?.op === "heading" ? entry.fields.name.hash : printKey(entry.name);
     if (key && !spells.has(key)) spells.set(key, ref);
   }
+  await verifyClaims([...spells.values()]);
+  // A list's own book is the base class's, so its entries stand for spells not imported yet; another book's stand only once held or readable.
+  const baseBooks = new Set(rows.map((r) => r.base).filter(Boolean).map(claimBook));
+  const stands = (ref) => byId.has(ref) || baseBooks.has(claimBook(ref)) || readableHere(ref);
+  // The spells a library holds by their names, for a list that prints a name's words in another order.
+  // A spell the importer made for a name no book printed is left out: once a book prints the name, the list must find the book's.
+  // One document per cookbook id, a shelf's before a world copy's.
+  const byId = new Map();
+  for (const doc of await libraryDocsWhere("Item", (row) => row.type === SPELL_TYPE)) {
+    const ref = cookbookId(doc);
+    if (ref && !doc.flags?.[MODULE_ID]?.minted && (!byId.has(ref) || (doc.pack && !byId.get(ref).pack))) byId.set(ref, doc);
+  }
+  const held = [...byId.values()];
+  const byWords = spellWordsIndex(held.map((doc) => [cookbookId(doc), doc.name]));
+  const levelOf = (doc) => {
+    const row = (doc.flags?.[MODULE_ID]?.[FLAG_SPELL]?.lists ?? []).find((l) => foldKey(l?.source) === "divine");
+    const level = Number(row?.level ?? doc.system?.lvl);
+    return Number.isFinite(level) ? level : null;
+  };
+  const stored = held.map((doc) => ({ ref: cookbookId(doc), name: doc.name, level: levelOf(doc), reversedName: doc.flags?.[MODULE_ID]?.[FLAG_SPELL]?.reversedName ?? "" }));
+  const docOf = new Map(held.map((doc) => [cookbookId(doc), doc]));
   return {
+    stored,
+    // The data of the stored spell a made spell follows: what a copy of it is made from.
+    baseDoc: (ref) => {
+      const doc = docOf.get(ref);
+      return doc ? { ref, name: doc.name, uuid: doc.uuid, img: doc.img, system: doc.toObject().system, flags: doc.toObject().flags } : null;
+    },
     tables: builderTables(),
     races,
     // A class power is the power entry of its name; where several share it, the one the base class awards; where none does, the proficiency or skill of that name.
@@ -60,9 +91,12 @@ async function loadWorld(rows) {
       return { ref: powers.length === 1 ? powers[0] : own.length === 1 ? own[0] : powers.length ? (powers.includes(hit.ref) ? hit.ref : powers[0]) : hit.ref };
     },
     spell: (name) => {
-      const ref = spells.get(printKey(name));
+      const entry = spells.get(printKey(name));
+      const ref = (entry && stands(entry) ? entry : null) ?? byWords.find(name);
       return ref ? { ref } : null;
     },
+    // A name some book prints, whether or not this seat holds that book.
+    printed: (name) => spells.has(printKey(name)),
     proficiency: (name) => {
       const hit = index.byKey.get(slug(name)) ?? index.byPrintKey.get(printKey(name));
       return hit ? { ref: hit.ref } : null;
@@ -104,9 +138,31 @@ async function planAll() {
     }
     const world = await loadWorld(rows);
     const classRows = rows.filter((r) => records.some((x) => x.entry === (r.sameAs ?? r.id) && x.field === "name"));
-    for (const row of classRows) plans.push({ slug: post, row, ...(row.base ? clergyClass({ row, records, slug: post, world }) : communityClass({ row, rows, records, slug: post, world })) });
+    for (const row of classRows) {
+      const built = row.base ? clergyClass({ row, records, slug: post, world }) : communityClass({ row, rows, records, slug: post, world });
+      const minted = (built.spells ?? []).map((mint) => ({ mint, data: mintedSpell({ mint, base: world.baseDoc(mint.base?.ref), slug: post }) }));
+      plans.push({ slug: post, row, ...built, minted });
+    }
   }
   return plans;
+}
+
+/**
+ * The spell made for a name a list prints and no library holds, filed under the
+ * publication's folder of the Spells shelf. One already in the world is stepped
+ * over, or, with `repair`, written over through `REPAIR.spell`, which keeps a
+ * Judge's description and the cast marks.
+ */
+async function ensureMintedSpell({ mint, data }, repair = undefined) {
+  const have = await importedItem(mint.ref);
+  if (have) {
+    if (repair !== undefined) countRepair(repair, await repairWrite(have, data, REPAIR.spell, repair));
+    return null;
+  }
+  return claimImport(mint.ref, async () => {
+    const folder = (await ensureFolderPath("Item", ["Spells", ARB_PUBLICATION], lineOfClaim(mint.ref)))?.id ?? null;
+    return createDoc(Item, { ...data, folder });
+  });
 }
 
 /** The one-line figure a report names as missing, in the module's words. */
@@ -157,6 +213,7 @@ export async function importCommunityClasses({ quiet = false } = {}) {
         });
       });
     }
+    for (const spell of plan.minted ?? []) await ensureMintedSpell(spell);
     const id = plan.report.id;
     if (await importedItem(id)) {
       present++;
@@ -170,12 +227,12 @@ export async function importCommunityClasses({ quiet = false } = {}) {
   }
   const held = plans.filter((p) => p.row && !p.data).map((p) => `${p.row.id}: ${p.report.missing.map(figureLine).join("; ")}`);
   const priced = built.filter((p) => p.report.adjusted != null).length;
-  const spellsLost = built.reduce((n, p) => n + (p.report.spells?.unresolved ?? 0), 0);
+  const spellsMinted = new Set(built.flatMap((p) => (p.minted ?? []).map((m) => m.mint.ref))).size;
   console.info(`${MODULE_ID} | community classes`, built.map((p) => ({ id: p.report.id, ...p.report.compare, adjusted: p.report.adjusted, unresolved: p.report.unresolved, dropped: p.report.dropped.join(",") })));
   ui.notifications?.info(
     `${MODULE_ID} | community classes: ${made.length} imported, ${present} already present` +
       (priced ? `; ${priced} priced from the page's stated experience, which differs from the builder's tables` : "") +
-      (spellsLost ? `; ${spellsLost} spell name(s) on a printed list are in no library and stay in the class's notes` : "") +
+      (spellsMinted ? `; ${spellsMinted} spell name(s) on a printed list are in no library, so a spell was made for each` : "") +
       (held.length ? `; ${held.length} not built, what they are built from is missing (${held.join(" | ")})` : "") +
       (unheld.length ? `; ${unheld.length} post(s) not fetched` : "") +
       ".",
@@ -216,6 +273,7 @@ export async function cookbookUpdateCommunityClasses({ confirm = true, repair = 
   if (!ok) return 0;
   let written = 0;
   for (const { item, plan } of targets) {
+    for (const spell of plan.minted ?? []) await ensureMintedSpell(spell, repair);
     const result = await repairWrite(item, plan.data, REPAIR.class, repair);
     countRepair(repair, result);
     if (!result.refused) written++;

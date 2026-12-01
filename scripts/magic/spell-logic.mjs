@@ -317,6 +317,46 @@ export function spellTraditions(extras, systemClass) {
   return own ? [own] : [];
 }
 
+/**
+ * The level a tradition's own list prints for a spell, by the spell's cookbook
+ * id, or null where the list prints none for it.
+ */
+export function listedLevel(tradition, ref) {
+  const row = ref ? (tradition?.spellLevels ?? []).find((l) => l?.ref === ref) : null;
+  return row && Number.isFinite(Number(row.level)) ? Number(row.level) : null;
+}
+
+/** Does a tradition's own list hold the spell with this cookbook id? */
+export const listsSpell = (tradition, ref) => !!ref && (tradition?.spellList ?? []).includes(ref);
+
+/**
+ * A spell's flag as a class that lists it reads it. A class's own list is its
+ * say on what it casts, whatever tradition the spell's own lists name, so each
+ * tradition of `casting` whose list holds the spell (`ref`, its cookbook id)
+ * stands in the flag's lists: a row it already has takes the level the class's
+ * list prints, and a tradition the spell names no row for gains one. The flag
+ * itself is returned where nothing applies.
+ *
+ * @param {object[]|null|undefined} casting the class's `system.casting`
+ * @param {object|null|undefined} extras the spell's flag
+ * @param {string|null|undefined} ref the spell's cookbook id
+ * @returns {object|null|undefined}
+ */
+export function extrasUnder(casting, extras, ref) {
+  let lists = null;
+  for (const tradition of casting ?? []) {
+    if (!listsSpell(tradition, ref)) continue;
+    const keys = new Set([foldKey(tradition.key), foldKey(tradition.label)].filter(Boolean));
+    const level = listedLevel(tradition, ref);
+    lists ??= [...(extras?.lists ?? [])];
+    const at = lists.findIndex((l) => keys.has(foldKey(l?.source)));
+    if (at >= 0) {
+      if (level != null) lists[at] = { ...lists[at], level };
+    } else lists.push({ source: tradition.key, ...(level != null ? { level } : {}) });
+  }
+  return lists ? { ...(extras ?? {}), lists } : extras;
+}
+
 /** The magic kinds a condition's failure throw tells apart: the keys the builder's magic types and a spell's lists use. */
 const CAST_KINDS = Object.freeze(["divine", "arcane"]);
 

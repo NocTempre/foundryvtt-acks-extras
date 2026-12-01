@@ -425,7 +425,7 @@ async function procedureLost(actor, record) {
   if (!record.pending.procedureKind || !spell) return;
   const { classForActor } = await import("../classes/registry.mjs");
   const classItem = classForActor(actor) ?? null;
-  const tradition = traditionFor(classItem?.system?.casting, { extras: spell.flags?.[MODULE_ID]?.[FLAG_SPELL] ?? {}, lvl: spell.system?.lvl, class: spell.system?.class })?.tradition ?? null;
+  const tradition = traditionFor(classItem?.system?.casting, { extras: spell.flags?.[MODULE_ID]?.[FLAG_SPELL] ?? {}, lvl: spell.system?.lvl, class: spell.system?.class, cookbook: spell.flags?.[MODULE_ID]?.cookbook?.id })?.tradition ?? null;
   await runLost(
     record,
     lostContext(

@@ -16,7 +16,7 @@
  * heading per tradition the class casts from, with its spells, or the sheet's
  * own slot grid by level where the class casts from none.
  */
-import { foldKey, spellTraditions, traditionLabel } from "./spell-logic.mjs";
+import { foldKey, spellTraditions, traditionLabel, extrasUnder } from "./spell-logic.mjs";
 import { levelUnder } from "./spell-names.mjs";
 
 /** The verdicts a capacity gives. */
@@ -28,10 +28,11 @@ export const CAPACITY = Object.freeze({ ok: "ok", none: "none", unknown: "unknow
  * the spell prints on (core's `class` string where it prints none).
  *
  * @param {object[]} casting  the class's `system.casting`
- * @param {object} spell  `{extras, lvl, class}`: the spell flag, core's level and core's class string
+ * @param {object} spell  `{extras, lvl, class, cookbook}`: the spell flag, core's level, core's class string and the spell's cookbook id, which a class's own list is matched by
  * @returns {{tradition: object, spellLevel: number|null}|null}
  */
-export function traditionFor(casting, { extras, lvl, class: systemClass } = {}) {
+export function traditionFor(casting, { extras: flag, lvl, class: systemClass, cookbook } = {}) {
+  const extras = extrasUnder(casting, flag, cookbook);
   const sources = new Set(spellTraditions(extras, systemClass));
   for (const tradition of casting ?? []) {
     const keys = new Set([foldKey(tradition?.key), foldKey(tradition?.label)].filter(Boolean));
@@ -65,13 +66,13 @@ const castFrom = (casting) => (casting ?? []).filter((t) => t?.key).map((t) => n
  * the cast's reading and `spellStanding` all take the answer from here.
  *
  * @param {object[]|null|undefined} casting  the class's `system.casting`
- * @param {object} spell  `{extras}`: the spell flag
+ * @param {object} spell  `{extras, cookbook}`: the spell flag and its cookbook id; a spell the class's own list holds is on a list it casts from
  * @returns {boolean}
  */
-export function isOffList(casting, { extras } = {}) {
+export function isOffList(casting, { extras: flag, cookbook } = {}) {
   const lists = castFrom(casting);
   if (!lists.length) return false;
-  const sources = spellTraditions(extras, "");
+  const sources = spellTraditions(extrasUnder(casting, flag, cookbook), "");
   return sources.length > 0 && !sources.some((s) => lists.some((keys) => keys.has(s)));
 }
 
@@ -89,12 +90,13 @@ export function isOffList(casting, { extras } = {}) {
  * @param {object[]} [from.pools]  `poolState`'s answer
  * @param {Record<string, {max?: number}>|null} [from.coreSpells]  core's `system.spells`
  * @param {(level: number|null) => number} [from.castsAt]  the sum of `system.cast` over the actor's spells of a level
- * @param {{extras: object, lvl: *, class: string}} from.spell  the spell flag, core's level and core's class string
+ * @param {{extras: object, lvl: *, class: string, cookbook?: string}} from.spell  the spell flag, core's level, core's class string and the spell's cookbook id
  * @param {string|null} [from.prefer]  the tradition key the cast goes through
  * @returns {{found: {tradition: object, spellLevel: number|null}|null, spellLevel: number|null, offList: boolean, capacity: ReturnType<typeof castCapacity>}}
  */
 export function spellCapacity({ casting = [], pools = [], coreSpells = null, castsAt = () => 0, spell, prefer = null } = {}) {
-  const { extras, lvl } = spell ?? {};
+  const { lvl } = spell ?? {};
+  const extras = extrasUnder(casting, spell?.extras, spell?.cookbook);
   const offList = isOffList(casting, spell);
   const named = prefer ? casting?.find((t) => t?.key === prefer) : null;
   // A named tradition is used where the spell stands on it; any other name is ignored.
@@ -193,7 +195,7 @@ function bucketByLevel(items) {
  * @param {object} from
  * @param {object[]} [from.casting]  the class's `system.casting`
  * @param {Array<{key: string, slots?: Array<{n: number, max: number, used: number}>, pool?: {max: number, used: number}, capacity?: string}>} [from.pools]  `poolState`'s answer
- * @param {Array<{ref: *, name: string, lvl: *, class: string, cast: number, extras: object}>} [from.spells]  `ref` is returned untouched; `extras` is the spell flag, `lvl` and `class` are core's
+ * @param {Array<{ref: *, name: string, lvl: *, class: string, cast: number, extras: object, cookbook?: string}>} [from.spells]  `ref` is returned untouched; `extras` is the spell flag, `lvl` and `class` are core's, `cookbook` the spell's cookbook id
  * @param {Record<string, {max?: number}>} [from.coreSpells]  core's `system.spells` as stored
  * @returns {{mode: "levels"|"lists", levels: Array<{level: number, used: number, max: number, spells: object[]}>,
  *   groups: Array<{key: string, label: string, kind: string, pool: {used: number, max: number}|null, note: string,
@@ -209,7 +211,7 @@ export function spellStanding({ casting = [], pools = [], spells = [], coreSpell
     });
     return { mode: "levels", levels, groups: [], other: [] };
   }
-  const read = spells.map((s) => ({ s, lists: listsOf(s) }));
+  const read = spells.map((s) => ({ s, lists: listsOf({ ...s, extras: extrasUnder(casting, s.extras, s.cookbook) }) }));
   const groups = traditions.map((t) => {
     const keys = new Set([foldKey(t.key), foldKey(t.label)].filter(Boolean));
     const here = [];

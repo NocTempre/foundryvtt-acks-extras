@@ -1191,7 +1191,8 @@ await atest("a tradition's list narrows the spell offer and its grid caps it by 
   assert.ok(admitsSpell(lanes, spell("Loud Bang", "Compendium.acks.x.Item.z", 2, "divine")), "a namesake of a listed spell, by name");
   assert.ok(!admitsSpell(lanes, spell("Dim Lantern", "Item.c", 1, "divine")), "off the list");
   assert.ok(!admitsSpell(lanes, spell("Loud Bang", "Item.b", 3, "divine")), "above the cap");
-  assert.ok(!admitsSpell(lanes, spell("Quiet Step", "Item.a", 1, "arcane")), "under another tradition");
+  assert.ok(admitsSpell(lanes, spell("Quiet Step", "Item.a", 1, "arcane", "def.spell.a")), "a spell the class's own list holds is offered whatever tradition its own lists name");
+  assert.ok(!admitsSpell(lanes, spell("Dim Lantern", "Item.c", 1, "arcane", "def.spell.c")), "off the list, under another tradition");
   assert.ok(admitsSpell(lanes, spell("Quiet Step", "Item.a", 1, null)), "an unlabelled spell is offered, not hidden");
   const broad = spellLanes({ system: { casting: [{ key: "divine", slots: [row(1, 1, 0, 0)], spellList: [] }] } }, { level: 1, resolve });
   assert.ok(admitsSpell(broad, spell("Dim Lantern", "Item.c", 1, "divine")), "no list: the tradition whole");

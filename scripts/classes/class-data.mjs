@@ -111,6 +111,9 @@ export default class ClassData extends foundry.abstract.TypeDataModel {
         kind: choice(CASTING_KINDS, { initial: "vancian" }),
         repertoire: choice(REPERTOIRE_KINDS),
         spellList: refList(),
+        // The level this class's own list prints for a listed spell, which may
+        // not be the spell's own under this tradition: one row per listed spell.
+        spellLevels: new ArrayField(new SchemaField({ ref: str(), level: int(1, { min: 0 }) })),
         // vancian: printed slots per spell level, one row per class level
         slots: new ArrayField(
           new SchemaField({

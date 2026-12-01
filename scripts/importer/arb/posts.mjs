@@ -20,7 +20,7 @@ export const ARB_SOURCE = "arb";
 /** Who the posts are credited to, on every document made from them. */
 export const ARB_CREDIT = "Arbrethil";
 
-/** The blog's own name: the folder of what it alone prints. */
+/** The blog's own name: the folder of what it alone prints, its classes, their powers and the spells made for its lists. */
 export const ARB_PUBLICATION = "Annals of the North";
 
 /** The post whose classes convert a class another book prints in ACKS I. */

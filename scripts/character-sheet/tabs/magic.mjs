@@ -20,6 +20,7 @@ import { classForActor } from "../../classes/registry.mjs";
 import { LANG_PREFIX as CLASSES_LANG } from "../../classes/constants.mjs";
 import { MODULE_ID, FLAG_SPELL, LANG_PREFIX as MAGIC_LANG } from "../../magic/constants.mjs";
 import { spellStanding, spellCapacity } from "../../magic/cast-capacity.mjs";
+import { cookbookId } from "../../lib/library.mjs";
 import { listGate } from "../../magic/cast-plan.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
 import { isSummonSpell } from "../../magic/summon-spell.mjs";
@@ -157,6 +158,7 @@ export function magicStanding(actor, { isGM = false } = {}) {
       class: spell.system?.class,
       cast: spell.system?.cast,
       extras: spell.flags?.[MODULE_ID]?.[FLAG_SPELL] ?? {},
+      cookbook: cookbookId(spell),
     })),
     coreSpells: stored.spells,
   });
@@ -177,7 +179,7 @@ export function magicStanding(actor, { isGM = false } = {}) {
       pools,
       coreSpells: sys.spells,
       castsAt,
-      spell: { extras: spell.flags?.[MODULE_ID]?.[FLAG_SPELL] ?? {}, lvl: spell.system?.lvl, class: spell.system?.class },
+      spell: { extras: spell.flags?.[MODULE_ID]?.[FLAG_SPELL] ?? {}, lvl: spell.system?.lvl, class: spell.system?.class, cookbook: cookbookId(spell) },
       prefer: tradition,
     });
     const found = listGate({ capacity, offList, isGM });

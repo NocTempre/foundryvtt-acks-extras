@@ -313,7 +313,7 @@ export async function verifiedBook(bookId) {
 }
 
 /** The book an entry's claim is read from, or undefined when its id names none. */
-const claimBook = (id) => bookOf(cookbookEntry(id)) ?? groupBookOf(id);
+export const claimBook = (id) => bookOf(cookbookEntry(id)) ?? groupBookOf(id);
 
 /** `verifyBooks` for the books the claims `ids` are read from. */
 export const verifyClaims = (ids) => verifyBooks(ids.map(claimBook));

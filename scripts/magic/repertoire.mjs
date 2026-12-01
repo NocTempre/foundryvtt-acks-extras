@@ -23,7 +23,7 @@ import { libraryHeld, openPacks } from "../lib/library.mjs";
 import { classByPrintedName } from "../classes/registry.mjs";
 import { choosableSpells } from "../classes/grants.mjs";
 import { slotRowAt } from "../classes/casting.mjs";
-import { foldKey } from "./spell-logic.mjs";
+import { foldKey, extrasUnder } from "./spell-logic.mjs";
 import { levelUnder, titleIndex } from "./spell-names.mjs";
 import { libraryTwin } from "./summon-spell.mjs";
 import { casterLevel } from "./cast-level.mjs";
@@ -122,7 +122,7 @@ const casterFor = (source) => (typeof source === "string" ? (classNamed(source) 
 /** The level a candidate holds under a caster's traditions, for the draw. */
 const levelOfFor = (cls) => {
   const keys = new Set((cls?.system?.casting ?? []).flatMap((t) => [foldKey(t.key), foldKey(t.label)]).filter(Boolean));
-  return (doc) => levelUnder(doc.flags?.[MODULE_ID]?.[FLAG_SPELL], doc.system?.lvl, keys);
+  return (doc) => levelUnder(extrasUnder(cls?.system?.casting, doc.flags?.[MODULE_ID]?.[FLAG_SPELL], cookbookId(doc)), doc.system?.lvl, keys);
 };
 
 /**

@@ -12,17 +12,34 @@
  * report names the class id. The base's level-1 class powers are replaced by
  * the ones the section lists, except the power the post's shared section names
  * as given to every variant, which stays; the base's later awards stay whole.
- * The spell list is the one of the class the row's `listFrom` names, else the
- * section's printed list, each name resolved by `world.spell`. A name that
- * resolves nowhere is kept by name in the builder notes and counted: a list
+ * The spell list is the section's own printed list, each name resolved by
+ * `world.spell` (a slash double resolves each side: `resolveSpellName`). A name
+ * that resolves nowhere is kept by name in the builder notes and counted: a list
  * holds references only.
+ *
+ * A name that resolves nowhere is a spell the post names and no book prints:
+ * the variant's list carries a spell made for it (`mintedSpell`), a copy of the
+ * stored spell it follows (`mintSpell`) at the level the list prints, so a
+ * book that prints the name later is found first and the list moves to it. The
+ * level each listed spell stands at in this class is recorded beside the list
+ * (`spellLevels`), since a spell is printed at one level and a class's list
+ * may place it at another.
  */
 import { CLASS_TYPE } from "../../classes/constants.mjs";
 import { trainingIsBlank } from "../../classes/training-logic.mjs";
 import { MODULE_ID } from "../constants.mjs";
-import { foldLabel } from "../printed-name.mjs";
+import { foldLabel, printKey } from "../printed-name.mjs";
 import { bookText } from "../prose.mjs";
+import { mintSpell, resolveSpellName } from "../../magic/spell-names.mjs";
+import { coreFieldsFrom } from "../../magic/spell-logic.mjs";
+import { FLAG_SPELL, SPELL_TYPE } from "../../magic/constants.mjs";
 import { ARB_CREDIT, ARB_SOURCE, postOf } from "../arb/posts.mjs";
+
+/** The picture a spell made with no stored spell to follow wears. */
+const MINTED_SPELL_ICON = "icons/sundries/scrolls/scroll-bound-sealed-black-orange.webp";
+
+/** The cookbook id of the spell made for a printed name: one per name, whichever list prints it. */
+export const mintedSpellId = (name) => `def.spell.arb${printKey(name)}`;
 import { COMMUNITY_EDITION, classIdOf, trainingOf } from "./post-classes.mjs";
 
 /** The characters a plain-text line is escaped in before it is set in markup. */
@@ -57,17 +74,17 @@ function printedSpells(records) {
  * The divine-caster variant a map row builds, as creation data and a report.
  *
  * @param {object} o
- * @param {object} o.row the post's section row: its `base` (the class it copies) and, where the later page points the list at a class, its `listFrom`
+ * @param {object} o.row the post's section row: its `base` (the class it copies)
  * @param {object[]} o.records the post's staging records, the shared section's among them
  * @param {string} o.slug the post's slug
- * @param {object} o.world what the world holds: `sibling(id)` (a stored class's `{name, system, flags, training}` or null), `power(name)` and `proficiency(name)` (`{ref}` or null), `spell(name)` (`{ref}` or null), `label(name)` (the edition's document name) and `trainingEffect(name, training)`
- * @returns {{data: object|null, report: object, powers: object[]}} `data` is null where the base class is not in the world (`report.missing`)
+ * @param {object} o.world what the world holds: `sibling(id)` (a stored class's `{name, system, flags, training}` or null), `power(name)` and `proficiency(name)` (`{ref}` or null), `spell(name)` (`{ref}` or null), `printed(name)` (whether a book prints a spell of the name, held or not), `stored` (the spells the libraries hold, `{ref, name, level, reversedName}` each), `label(name)` (the edition's document name) and `trainingEffect(name, training)`
+ * @returns {{data: object|null, report: object, powers: object[], spells: object[]}} `spells` are the spells made for the list's unresolved names (`{ref, name, level, kind, base}`); `data` is null where the base class is not in the world (`report.missing`)
  */
 export function clergyClass({ row, records, slug, world }) {
   const id = classIdOf(row);
   const mine = records.filter((r) => r.entry === row.id);
   const of = (field) => mine.filter((r) => r.field === field);
-  const report = { id, row: row.id, name: "", built: false, missing: [], issues: [], compare: {}, adjusted: null, dropped: [], unresolved: 0, nameOnly: 0, blank: [], counts: {}, awards: { printed: 0, unresolved: 0 }, spells: { listed: 0, unresolved: 0, from: "" } };
+  const report = { id, row: row.id, name: "", built: false, missing: [], issues: [], compare: {}, adjusted: null, dropped: [], unresolved: 0, nameOnly: 0, blank: [], counts: {}, awards: { printed: 0, unresolved: 0 }, spells: { listed: 0, resolved: 0, unresolved: 0, from: "" } };
   const printed = of("name")[0]?.value ?? "";
   report.name = printed;
   if (!printed) return { data: null, report: { ...report, missing: [{ figure: "name" }] }, powers: [] };
@@ -112,37 +129,39 @@ export function clergyClass({ row, records, slug, world }) {
   }
   awards.sort((a, b) => a.atLevel - b.atLevel);
 
-  /* ---- the spell list: another class's, else the section's own ---- */
-  const lister = row.listFrom ? world.sibling(row.listFrom) : null;
-  if (row.listFrom && !lister) {
-    report.dropped.push("listFrom");
-    notes.push("spell list: the class it follows is not in this world, so the list is blank");
-  }
+  /* ---- the spell list: the section's own printed list, each name resolved ---- */
   const printedLists = printedSpells([...of("spellLevel"), ...of("spells")]);
   const refs = [];
-  let listed = 0;
-  const lost = [];
-  if (!row.listFrom) {
-    report.spells.from = "printed";
-    for (const { level, names } of printedLists) {
-      for (const name of names) {
-        listed++;
-        const hit = world.spell(name);
-        if (!hit) lost.push(`${level} ${name}`);
-        else if (!refs.includes(hit.ref)) refs.push(hit.ref);
+  const levels = new Map();
+  const made = new Map();
+  const seen = new Set();
+  const find = (name) => world.spell(name)?.ref ?? null;
+  const listed = new Set(printedLists.flatMap(({ names }) => names.flatMap((name) => resolveSpellName(name, find).hits.map((h) => h.ref))));
+  for (const { level, names } of printedLists) {
+    const at = Number.parseInt(level, 10);
+    const put = (ref) => {
+      if (refs.includes(ref)) return;
+      refs.push(ref);
+      if (Number.isFinite(at)) levels.set(ref, at);
+    };
+    for (const name of names) {
+      if (seen.has(foldLabel(name))) continue;
+      seen.add(foldLabel(name));
+      const { hits, misses } = resolveSpellName(name, find);
+      for (const { ref } of hits) put(ref);
+      for (const miss of misses) {
+        const follows = mintSpell(miss, Number.isFinite(at) ? at : null, world.stored ?? [], listed);
+        // A name another book prints is that book's, so a copy of a like spell never stands for it.
+        const { kind, base: followed } = follows.kind === "substitute" && world.printed?.(miss) ? { kind: "none", base: null } : follows;
+        const ref = mintedSpellId(miss);
+        if (!made.has(ref)) made.set(ref, { ref, name: miss, level: Number.isFinite(at) ? at : null, kind, base: followed ? { ref: followed.ref, name: followed.name } : null });
+        put(ref);
       }
     }
-    if (lost.length) notes.push(`spells found in no library: ${lost.join("; ")}`);
-  } else report.spells.from = lister ? "class" : "none";
-  report.spells.listed = listed;
-  report.spells.unresolved = lost.length;
-  report.spells.resolved = refs.length;
-  const listOf = (t) => {
-    if (!row.listFrom) return refs;
-    const rows = lister?.system?.casting ?? [];
-    return (rows.find((c) => c.key === t.key) ?? (rows.length === 1 ? rows[0] : null))?.spellList ?? [];
-  };
-  const casting = structuredClone(base.system.casting ?? []).map((t) => ({ ...t, spellList: t.key === "divine" || (base.system.casting ?? []).length === 1 ? [...listOf(t)] : t.spellList }));
+  }
+  report.spells = { listed: seen.size, resolved: refs.length - made.size, minted: made.size, from: "printed" };
+  const spellLevels = [...levels].map(([ref, level]) => ({ ref, level }));
+  const casting = structuredClone(base.system.casting ?? []).map((t) => (t.key === "divine" || (base.system.casting ?? []).length === 1 ? { ...t, spellList: [...refs], spellLevels } : t));
   if (!casting.length) report.dropped.push("casting");
 
   /* ---- training: the section's weapons and styles over the base's armour ---- */
@@ -187,5 +206,52 @@ export function clergyClass({ row, records, slug, world }) {
     },
   };
   report.built = true;
-  return { data, report, powers: [] };
+  return { data, report, powers: [], spells: [...made.values()] };
+}
+
+/**
+ * The spell document made for a name a post's list prints and no library holds,
+ * as creation data: a copy of the stored spell it follows (its school, range,
+ * duration, rolls, effects and type) under the printed name, at the level the
+ * list prints and divine, with a one-line lead in the module's words saying
+ * which spell it follows (or reverses) and linking it, and the followed spell's
+ * id on the `follows` of its cookbook flag, and the followed spell's own text after it. With no stored spell to follow it
+ * carries the lead and the list level alone.
+ *
+ * @param {object} o
+ * @param {{ref: string, name: string, level: number|null, kind: string}} o.mint one of `clergyClass`'s `spells`
+ * @param {{ref: string, name: string, uuid: string, img: string, system: object, flags: object}|null} o.base the followed spell's document data, or null
+ * @param {string} o.slug the post's slug
+ * @returns {object} creation data, without a folder
+ */
+export function mintedSpell({ mint, base, slug }) {
+  const credit = postOf(slug);
+  const cite = credit ? `${credit.credit}: ${credit.title}` : ARB_CREDIT;
+  const own = structuredClone(base?.flags?.[MODULE_ID]?.[FLAG_SPELL] ?? {});
+  const reverse = mint.kind === "reverse";
+  const extras = {
+    ...own,
+    lists: [{ source: "divine", ...(mint.level != null ? { level: mint.level } : {}), note: "" }],
+    reversible: false,
+    reversedName: "",
+    reverseOf: reverse ? { uuid: base?.uuid ?? "", cookbookId: base?.ref ?? "", name: base?.name ?? "" } : { uuid: "", cookbookId: "", name: "" },
+    cite,
+  };
+  if (reverse && own.reversedDuration) extras.duration = own.reversedDuration;
+  const link = base?.uuid ? `@UUID[${base.uuid}]{${base.name}}` : "";
+  const lead = ["The post names this spell and prints no text for it.", link && (reverse ? `It is the reversed form of ${link}.` : `It follows ${link} in everything its own name does not change.`)].filter(Boolean).join(" ");
+  const system = { ...structuredClone(base?.system ?? {}), ...coreFieldsFrom(extras), description: `${bookText([lead], cite, { id: mint.ref, url: credit?.url ?? "" })}${base?.system?.description ?? ""}` };
+  return {
+    name: mint.name,
+    type: SPELL_TYPE,
+    img: base?.img || MINTED_SPELL_ICON,
+    system,
+    flags: {
+      [MODULE_ID]: {
+        cookbook: { id: mint.ref, cite, credit: ARB_CREDIT, ...(credit ? { url: credit.url } : {}), source: ARB_SOURCE, ...(base ? { follows: base.ref } : {}) },
+        [FLAG_SPELL]: extras,
+        minted: true,
+      },
+    },
+  };
 }

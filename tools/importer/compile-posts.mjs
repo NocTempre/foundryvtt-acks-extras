@@ -50,9 +50,9 @@ const ID = /^[a-z]+-[0-9]+$/;
 const KEY = /^[0-9a-z]{1,7}$/;
 const DIGEST = /^[0-9a-f]{64}$/;
 const CLASS_ID = /^def\.class\.[A-Za-z0-9]+$/;
-const SECTION_KEYS = ["id", "icon", "doc", "sibling", "base", "listFrom", "head", "end", "digest", "lines"];
+const SECTION_KEYS = ["id", "icon", "doc", "sibling", "base", "head", "end", "digest", "lines"];
 const REFERENCE_KEYS = ["id", "icon", "doc", "sibling", "sameAs", "omit"];
-const KEY_ORDER = ["id", "icon", "doc", "sibling", "base", "listFrom", "sameAs", "omit", "head", "end", "digest", "lines"];
+const KEY_ORDER = ["id", "icon", "doc", "sibling", "base", "sameAs", "omit", "head", "end", "digest", "lines"];
 
 /** Where a class's picture comes from, as the icon ledger has it. */
 const ICON_SHELVES = ["icons/sundries/flags/", "icons/equipment/shield/"];
@@ -80,10 +80,7 @@ function shapeProblems(row, ctx) {
     else if (row.sibling == null) bad("doc names no sibling");
     else if (ctx.classes && ctx.classes[row.sibling]?.meta?.convertedBy !== row.doc) bad("doc is not the conversion the sibling names");
   }
-  for (const key of ["base", "listFrom"]) {
-    if (row[key] != null && (typeof row[key] !== "string" || !CLASS_ID.test(row[key]) || (ctx.classes && !Object.hasOwn(ctx.classes, row[key])))) bad(`${key} is no class of the cookbook`);
-  }
-  if (row.listFrom != null && row.base == null) bad("listFrom names no base");
+  if (row.base != null && (typeof row.base !== "string" || !CLASS_ID.test(row.base) || (ctx.classes && !Object.hasOwn(ctx.classes, row.base)))) bad("base is no class of the cookbook");
   if (reference) {
     if (typeof row.sameAs !== "string" || row.sameAs === row.id || !ctx.sections.has(row.sameAs)) bad("sameAs is no section row of the file");
     if (row.omit != null && (!Array.isArray(row.omit) || !row.omit.length || new Set(row.omit).size !== row.omit.length || row.omit.some((f) => !FIELDS.includes(f)))) bad("omit is not a list of fields");

@@ -139,7 +139,7 @@ export function spellProcedureKind(item, classFor) {
   return guard("claim", () => {
     const classItem = classFor(item.parent) ?? null;
     const extras = item.flags?.[MODULE_ID]?.[FLAG_SPELL] ?? {};
-    const found = traditionFor(classItem?.system?.casting, { extras, lvl: item.system?.lvl, class: item.system?.class });
+    const found = traditionFor(classItem?.system?.casting, { extras, lvl: item.system?.lvl, class: item.system?.class, cookbook: item.flags?.[MODULE_ID]?.cookbook?.id });
     const kind = found?.tradition?.kind;
     return kind && registry.has(kind) ? kind : null;
   }, null);

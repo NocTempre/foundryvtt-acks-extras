@@ -16,7 +16,7 @@ import { unattendedOperation } from "../lib/constants.mjs";
 import { choiceOptions } from "../lib/choice-spec.mjs";
 import { ITEM_TYPE, selectionVocabFor, nameWithSelections } from "../lib/vocab.mjs";
 import { libraryRows, libraryHeld, libraryDocsWhere, libraryPacks, packDocsWhere, cookbookId, openPacks } from "../lib/library.mjs";
-import { foldKey, spellTraditions, spellDedupeKey } from "../magic/spell-logic.mjs";
+import { foldKey, spellTraditions, spellDedupeKey, listsSpell, listedLevel } from "../magic/spell-logic.mjs";
 import { levelUnder } from "../magic/spell-names.mjs";
 import { FLAG_SPELL } from "../magic/constants.mjs";
 import { slotRowAt } from "./casting.mjs";
@@ -238,8 +238,11 @@ export function choosableSpells(classItem, { level = null, spells = null } = {})
   const seen = new Set();
   const offered = new Set();
   // The library first, so an imported copy of a spell stands for a core-pack
-  // copy of the same name: two documents of one spell are one option.
-  return pool.filter((doc) => {
+  // copy of the same name: two documents of one spell are one option. A copy
+  // the importer made for a name no book printed comes last: where a book has
+  // since printed the spell, its document is the one offered.
+  const ranked = [...pool].sort((a, b) => Number(!!a.flags?.[MODULE_ID]?.minted) - Number(!!b.flags?.[MODULE_ID]?.minted));
+  return ranked.filter((doc) => {
     if (seen.has(doc.uuid)) return false;
     seen.add(doc.uuid);
     // A class's own copy of a spell is not a second spell to elect.
@@ -259,7 +262,9 @@ export function choosableSpells(classItem, { level = null, spells = null } = {})
  * the class's own folded key and name, which a list row that names classes is
  * matched against; and the documents the tradition's `spellList` resolves to,
  * null where the class carries no list or none of its references resolves in
- * this world — an offer nobody can redeem is worse than a broad one. `resolve` turns a
+ * this world — an offer nobody can redeem is worse than a broad one; and the
+ * `tradition` row itself, whose list and printed levels a spell is matched by
+ * its cookbook id against. `resolve` turns a
  * reference into a document; the registry's lookup unless a test supplies
  * its own.
  */
@@ -277,13 +282,16 @@ export function spellLanes(classItem, { level = null, resolve = findByRef } = {}
     const narrow = docs.length
       ? { uuids: new Set(docs.map((d) => d.uuid)), names: new Set(docs.map((d) => foldKey(d.name))) }
       : null;
-    return { keys, classKeys, cap, narrow };
+    return { keys, classKeys, cap, narrow, tradition: t };
   });
 }
 
 /**
  * Whether the lanes offer a spell: under a lane whose tradition the spell
- * names — every list it prints on, else core's free-text class string; an
+ * names — every list it prints on, else core's free-text class string — or
+ * whose own list holds it (the class's list is its say, whatever tradition the
+ * spell's lists name, and the level the list prints stands over the spell's
+ * own); an
  * unlabelled spell is OFFERED under every lane rather than hidden, because a
  * hidden option is one the player cannot pick and cannot see the absence
  * of — not under a lane when every list row for its tradition names classes
@@ -297,9 +305,10 @@ export function spellLanes(classItem, { level = null, resolve = findByRef } = {}
 export function admitsSpell(lanes, doc) {
   const extras = doc.flags?.[MODULE_ID]?.[FLAG_SPELL];
   const named = spellTraditions(extras, doc.system?.class);
-  const mine = named.length ? lanes.filter((l) => named.some((k) => l.keys.has(k))) : lanes;
+  const ref = cookbookId(doc);
   // A spell on a lane's own list is not refused for the classes its rows name: the list is the class's own say.
-  const listedIn = (lane) => !!lane.narrow && (lane.narrow.uuids.has(doc.uuid) || lane.narrow.names.has(foldKey(doc.name)));
+  const listedIn = (lane) => listsSpell(lane.tradition, ref) || (!!lane.narrow && (lane.narrow.uuids.has(doc.uuid) || lane.narrow.names.has(foldKey(doc.name))));
+  const mine = named.length ? lanes.filter((l) => named.some((k) => l.keys.has(k)) || listedIn(l)) : lanes;
   return mine.some((lane) => {
     const rows = (extras?.lists ?? []).filter((l) => lane.keys.has(foldKey(l?.source)));
     const open = rows.filter((l) => {
@@ -309,7 +318,7 @@ export function admitsSpell(lanes, doc) {
     if (rows.length && !open.length && !listedIn(lane)) return false;
     if (lane.narrow && !lane.narrow.uuids.has(doc.uuid) && !lane.narrow.names.has(foldKey(doc.name))) return false;
     if (lane.cap != null) {
-      const lvl = levelUnder(rows.length ? { ...extras, lists: open.length ? open : rows } : extras, doc.system?.lvl, lane.keys);
+      const lvl = listedLevel(lane.tradition, ref) ?? levelUnder(rows.length ? { ...extras, lists: open.length ? open : rows } : extras, doc.system?.lvl, lane.keys);
       if (lvl != null && lvl > lane.cap) return false;
     }
     return true;

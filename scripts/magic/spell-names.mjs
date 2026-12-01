@@ -217,3 +217,167 @@ export function levelUnder(extras, systemLevel, keys) {
   const level = toNumber(raw);
   return Number.isFinite(level) ? level : null;
 }
+
+/**
+ * A printed spell name's words, lower case and unmarked, in reading order:
+ * what two names that differ only in word order (or in a comma) share.
+ */
+const nameWords = (name) =>
+  String(name ?? "")
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .match(/[a-z0-9]+/g) ?? [];
+
+/** The words of a name, sorted: one key for "Greater X" and "X, Greater". */
+export const spellWordsKey = (name) => nameWords(name).sort().join(" ");
+
+/** The words key with each long word's participle or plural ending dropped, so "warded" meets "ward". */
+const stemmedWordsKey = (name) =>
+  nameWords(name)
+    .map((w) => (w.length >= 6 ? w.replace(/(?:ed|s)$/, "") : w))
+    .sort()
+    .join(" ");
+
+/**
+ * The spells a name may be found by when its words come in another order (the
+ * library prints a qualifier after a comma where a list prints it first) or,
+ * failing that, when a long word differs only by a closing "ed" or "s".
+ * `find` answers the one ref a name's words give, and null for no spell or for
+ * several (an ambiguous name is never guessed at).
+ *
+ * @param {Iterable<[string, string]>} pairs `[ref, name]` of every spell held
+ * @returns {{find: function(string): string|null, size: number}}
+ */
+export function spellWordsIndex(pairs) {
+  const byKey = new Map();
+  const byStem = new Map();
+  const put = (map, key, ref) => key && map.set(key, map.has(key) && map.get(key) !== ref ? null : ref);
+  for (const [ref, name] of pairs ?? []) {
+    put(byKey, spellWordsKey(name), ref);
+    put(byStem, stemmedWordsKey(name), ref);
+  }
+  return { find: (name) => (byKey.has(spellWordsKey(name)) ? byKey.get(spellWordsKey(name)) : byStem.get(stemmedWordsKey(name))) ?? null, size: byKey.size };
+}
+
+/**
+ * The names a printed spell name stands for. A slash double is each side, and
+ * a one-word side after the first takes the first side's leading words, so
+ * "Greater A/B" is "Greater A" and "Greater B"; any other name is itself.
+ */
+export function spellNameForms(printed) {
+  const raw = String(printed ?? "").replace(/\s+/g, " ").trim();
+  const sides = raw.split("/").map((s) => s.trim()).filter(Boolean);
+  if (sides.length < 2) return raw ? [raw] : [];
+  const lead = sides[0].split(" ").slice(0, -1).join(" ");
+  const forms = sides.map((side, i) => (i > 0 && lead && !side.includes(" ") ? `${lead} ${side}` : side));
+  return [...new Set(forms)];
+}
+
+/**
+ * The older edition's word and the word ACKS II prints in its place, as the
+ * rulebook renames them: a spell of the first edition's "Person" is the
+ * second's "Humanoid".
+ */
+const RENAMED = Object.freeze([["person", ["humanoid", "humanoids"]]]);
+
+/** A name with an older edition's word put as the newer one prints it, each way singular or plural; none where it holds no such word. */
+function renamedForms(name) {
+  const words = String(name ?? "").split(" ");
+  const at = words.findIndex((w) => RENAMED.some(([old]) => new RegExp(`^${old}s?$`, "i").test(w.replace(/[^a-z]/gi, ""))));
+  if (at < 0) return [];
+  const old = RENAMED.find(([o]) => new RegExp(`^${o}s?$`, "i").test(words[at].replace(/[^a-z]/gi, "")));
+  return old[1].map((now) => words.map((w, i) => (i === at ? now : w)).join(" "));
+}
+
+/**
+ * A printed list entry resolved to the spells it names: the name whole, else
+ * each of its forms (`spellNameForms`), each through `find` (exact title, then
+ * the same words in any order, then with an older edition's word renamed as the
+ * rulebook renames it).
+ *
+ * @param {string} printed
+ * @param {function(string): string|null} find a name's one ref, or null
+ * @returns {{hits: {name: string, ref: string}[], misses: string[]}} the refs found and the forms that resolve nowhere
+ */
+export function resolveSpellName(printed, find) {
+  const found = (name) => find(name) ?? renamedForms(name).map(find).find(Boolean) ?? null;
+  const whole = found(printed);
+  if (whole) return { hits: [{ name: printed, ref: whole }], misses: [] };
+  const hits = [];
+  const misses = [];
+  for (const name of spellNameForms(printed)) {
+    const ref = found(name);
+    if (ref) hits.push({ name, ref });
+    else misses.push(name);
+  }
+  return { hits, misses };
+}
+
+/** The words a name shares with another do not count when they only join (a "the" or an "of"). */
+const JOINING = new Set(["of", "the", "a", "an", "and", "to", "in", "on", "for"]);
+
+/** Words that count in a name: all but the joining ones. */
+const meaningful = (name) => nameWords(name).filter((w) => !JOINING.has(w));
+
+/** Whether two words are one, or the longer of two long words holds the other whole (a prefixed or suffixed word finds its root). */
+const sameWord = (a, b) => a === b || (a.length >= 5 && b.includes(a)) || (b.length >= 5 && a.includes(b));
+
+/** How many of a name's words another holds. */
+const sharedWords = (wanted, held) => wanted.filter((w) => held.some((h) => sameWord(w, h))).length;
+
+/**
+ * The stored spell a name with no entry of its own follows: of the candidates
+ * that open on its opening word, the one that shares the most words with it;
+ * among those, the one at the same `level`, else the nearest level below, else
+ * the nearest above; among those, one `listed` does not hold, since a list names
+ * a spell and its stand-in apart; then by name, so the choice never depends on
+ * the order the library is read in. Null when none opens on that word.
+ *
+ * @param {string} name the printed name
+ * @param {number|null} level the level the list prints it at
+ * @param {{ref: string, name: string, level: number|null}[]} candidates the stored spells
+ * @param {Set<string>} [listed] the refs the same list already holds
+ * @returns {object|null} the chosen candidate
+ */
+export function substituteFor(name, level, candidates, listed = new Set()) {
+  const wanted = meaningful(name);
+  const scored = (candidates ?? [])
+    .map((c) => ({ c, words: meaningful(c.name) }))
+    .filter(({ words }) => wanted.length && words.length && sameWord(wanted[0], words[0]))
+    .map(({ c, words }) => ({ c, n: sharedWords(wanted, words) }));
+  if (!scored.length) return null;
+  const top = Math.max(...scored.map((x) => x.n));
+  const best = scored.filter((x) => x.n === top).map((x) => x.c);
+  const lv = (c) => (Number.isFinite(c.level) ? c.level : null);
+  const rank = (c) => {
+    if (level == null || lv(c) == null) return [3, 0];
+    const d = level - lv(c);
+    return d === 0 ? [0, 0] : d > 0 ? [1, d] : [2, -d];
+  };
+  return best.sort((a, b) => {
+    const [ra, da] = rank(a);
+    const [rb, db] = rank(b);
+    return ra - rb || da - db || listed.has(a.ref) - listed.has(b.ref) || String(a.name).localeCompare(String(b.name));
+  })[0];
+}
+
+/**
+ * What a name no library holds is made from. A stored spell whose own text
+ * prints the name as its reverse (`reversedName`) is the spell it reverses;
+ * else the stored spell it follows by shared words (`substituteFor`); else
+ * nothing, and the spell stands alone.
+ *
+ * @param {string} name the printed name
+ * @param {number|null} level the level the list prints it at
+ * @param {{ref: string, name: string, level: number|null, reversedName?: string}[]} stored the spells the libraries hold
+ * @param {Set<string>} [listed] the refs the same list already holds
+ * @returns {{kind: "reverse"|"substitute"|"none", base: object|null}}
+ */
+export function mintSpell(name, level, stored, listed) {
+  const key = spellWordsKey(name);
+  const reverses = (stored ?? []).filter((s) => s.reversedName && spellWordsKey(s.reversedName) === key);
+  if (reverses.length === 1) return { kind: "reverse", base: reverses[0] };
+  const base = substituteFor(name, level, stored, listed);
+  return base ? { kind: "substitute", base } : { kind: "none", base: null };
+}
