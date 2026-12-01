@@ -206,7 +206,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-10-24 — [A dungeon level is one zone over its plan, its figures read off the page](DECISIONS-through-v11.14.5.md#2026-10-24--a-dungeon-level-is-one-zone-over-its-plan-its-figures-read-off-the-page) — superseded in part by "2026-11-30 — A delve's zones are all drawn on the Regions layer alone, and AX2's plate carries ten rings"
 - 2026-10-24 — [A window is a wall that sight passes](DECISIONS-through-v11.14.5.md#2026-10-24--a-window-is-a-wall-that-sight-passes) — superseded in part by "2026-10-24 — A window is the throat of a splayed gap, read by the tracer"
 - 2026-10-24 — [A place two books print is joined by the row that arrives second](DECISIONS-through-v11.14.5.md#2026-10-24--a-place-two-books-print-is-joined-by-the-row-that-arrives-second)
-- 2026-10-24 — [The cap is a ceiling at 10%, and 5% is a budget that warns](DECISIONS-through-v11.14.5.md#2026-10-24--the-cap-is-a-ceiling-at-10-and-5-is-a-budget-that-warns)
+- 2026-10-24 — [The cap is a ceiling at 10%, and 5% is a budget that warns](DECISIONS-through-v11.14.5.md#2026-10-24--the-cap-is-a-ceiling-at-10-and-5-is-a-budget-that-warns) — superseded in part by "2026-12-01 — A wall recipe is held to a soft 10% of the area and of the perimeter, and a point weighs nothing"
 - 2026-10-24 — [A raised structure off the lattice is a rect](DECISIONS-through-v11.14.5.md#2026-10-24--a-raised-structure-off-the-lattice-is-a-rect)
 - 2026-10-24 — [An item two books print is the later printing's](DECISIONS-through-v11.14.5.md#2026-10-24--an-item-two-books-print-is-the-later-printings) — superseded in part by "2026-11-13 — Same-year adventures are ordered by their place in the series (K9)"
 - 2026-10-24 — [A book holds one region map, and the register lint checks it](DECISIONS-through-v11.14.5.md#2026-10-24--a-book-holds-one-region-map-and-the-register-lint-checks-it)
@@ -3995,3 +3995,15 @@ The owner: "Add the support for ACKS Custom Class: Dwarven Trader?" Example: the
 ## 2026-12-01 — The human Wizard's ACKS II version follows the Nobiran Wizard
 
 **Ruled.** The owner, 2026-11-30, on the human Wizard read from the Elven Wizard's conversion: "Also the one that used elven wizards should have used nobiran wizard". Example: `cookbook/posts/arb.json`, row `ref-1` (`def.class.wizard2`) takes the Nobiran Wizard's conversion (`conv-22`) and omits its racial powers.
+
+## 2026-12-01 — A wall recipe is held to a soft 10% of the area and of the perimeter, and a point weighs nothing
+
+**Ruled.** The owner: "The 10% cap counts pieces. Incorrect, I count by area. Hence why points are efficient to use liberally."; "10% fix is for area/perimeter drawable without source." Asked whether the limit binds on perimeter as well as area, with AX5's second tower floor at 38% of its walls and 1% of its floor: "Yes. 36% is too high. 10% is a soft limit, 15 to 20% is show me the need."
+
+- *What is measured.* The share of the finished walls' length that the recipe's lines, edges, boxes and rects redraw without the page, and the share of the floor its cells, boxes and rects cover. The larger one counts.
+- *The bands.* To 10%: nothing owed. 10 to 15%: reported with the recipe. 15 to 20%: the owner sees the need before it lands. Past 20%: not landed, inferred from "36% is too high", since no figure past 20 was named.
+- *The gate.* `wallsProblems` has no page, so it cannot measure either share: it still weighs corrections against the lattice's cells, warns past 10% (`CORRECTION_SHARE`) and refuses past 20% (`CORRECTION_CEILING`), and a point weighs 0. The measured shares are taken from the trace by whoever writes the recipe.
+- *AX5 (p. 55) rebuilt on it.* The gray threshold is raised until the page's own pale hatching reads whole, and lettering is dropped by points. By perimeter, floors one to six without the fifth: 9.2, 14.4, 9.6, 8.4 and 4.5% (they were 15.3, 38.0, 24.8, 22.4 and 26.3); by area 5.2% at most. The sixth floor's open edge loses its three stated walls.
+- *`ax1.fort24Map` (AX1 p. 25) rebuilt on it.* The annex's walls its recipe stated whole read off the page at the threshold it already had. Three short lines close the gaps, and eight close the slits the trace reads as windows, so all of them stay closed as they shipped: 8.5% by perimeter (it was 17.9%).
+- *Over it and shipped:* `ax1.fort18Map` (AX1 p. 14), 15.3% by perimeter. Its need: three fences are drawn as spaced dots, and the dais's edge and its stair's rail are thin strokes, read as no wall.
+- *Supersedes in part* "The cap is a ceiling at 10%, and 5% is a budget that warns" (2026-10-24): its two figures, and a point's weight. Its ceiling stays a ceiling.

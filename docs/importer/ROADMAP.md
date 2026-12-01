@@ -629,7 +629,7 @@ What each book still owes, in the order it is worth doing:
   and links; walls on its p. 27 hall are not built, because the page is a
   freehand sketch the stroke tracer reads as its drawn vines and not its outline,
   nor on p. 26's, whose thin walls need an opening (0.02) at which thresholds 110
-  to 140 leave gaps or read the rubble: past its 89 corrections by eye, uncounted.
+  to 140 leave gaps or read the rubble: unmeasured against the 10%.
   AX5's pp. 52 to 55 are scenes with pins:
   the three oblique plates (pp. 52 to 54) are gridless with no walls, scaled
   from their drawn bars (pp. 52, 53) or their printed ratio (p. 54) along the
@@ -637,7 +637,8 @@ What each book still owes, in the order it is worth doing:
   extraction needs and nothing measures, so its ruler reads no true distance; and
   the tower's floors on p. 55 are insets with lattices fitted by eye, five of
   the six, since the fifth's is too faint to fit. Those five are walled (`hatch`);
-  the second's and fourth's stairs, at the corrections ceiling, are closed blocks.
+  the second's and fourth's stairs are closed blocks, and the sixth's open edge
+  is unwalled.
   AX6's plan (p. 56) is walled on a `grid` trace with `partitions`, 230
   corrections, 8% of its 2880 cells. What it leaves: a floor cell the margin's
   ragged edge flips may still throw a stub; the gray band's dark banks, drawn in

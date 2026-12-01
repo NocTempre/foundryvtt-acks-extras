@@ -70,12 +70,12 @@ export function wallTraceInputs(extraction) {
 
 /**
  * The share of a plan's lattice cells its corrections may weigh before the
- * lint and the compiler warn: a reviewer's budget, not a refusal.
+ * lint and the compiler warn: a soft limit, not a refusal.
  */
-export const CORRECTION_SHARE = 0.05;
+export const CORRECTION_SHARE = 0.1;
 
 /** The share of a plan's lattice cells past which its corrections are refused. */
-export const CORRECTION_CEILING = 0.1;
+export const CORRECTION_CEILING = 0.2;
 
 /** The largest gray render a trace accepts, in pixels; past this the box sums overflow. */
 const MAX_TRACE_PIXELS = 16_000_000;
@@ -217,8 +217,11 @@ export const correctionBudget = (lattice, storeys = 1) => Math.floor(CORRECTION_
 /** How many corrections a lattice allows: `CORRECTION_CEILING` of its cells on each of `storeys`, rounded down. */
 export const correctionCap = (lattice, storeys = 1) => Math.floor(CORRECTION_CEILING * cellsOf(lattice) * storeys);
 
-/** What corrections weigh against the budget and the cap: one each, a box or a rect `BOX_WEIGHT`. */
-const correctionWeight = (list) => list.reduce((n, k) => n + (k?.box !== undefined || k?.rect !== undefined ? BOX_WEIGHT : 1), 0);
+/**
+ * What corrections weigh against the budget and the cap: one each, a box or a
+ * rect `BOX_WEIGHT`, and a point nothing, because a point draws no geometry.
+ */
+const correctionWeight = (list) => list.reduce((n, k) => n + (k?.at !== undefined ? 0 : k?.box !== undefined || k?.rect !== undefined ? BOX_WEIGHT : 1), 0);
 
 /**
  * A rect's four corners in page points, clockwise from its first: the box
@@ -255,7 +258,7 @@ const correctionPoints = (k) => (k.at ? [k.at] : k.line ? [k.line.slice(0, 2), k
  * because the corrections are read on its lattice. Corrections are checked
  * against that lattice and the cap, so a row whose corrections weigh more
  * than `CORRECTION_CEILING` of its cells is refused wherever `extractionProblems`
- * runs; each correction weighs one, a box `BOX_WEIGHT`. A row past the
+ * runs; each correction weighs one, a box `BOX_WEIGHT`, a point nothing. A row past the
  * budget but within the cap holds here and is named by `wallsWarnings`.
  *
  * On a plan of storeys the cap counts every storey's cells, and a correction
