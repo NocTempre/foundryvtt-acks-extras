@@ -5,10 +5,10 @@
  * `post-classes.mjs` is the transform; this file is its Foundry side: it loads
  * what the transform reads (the builder tables, the race and class documents,
  * the library's powers, the stored siblings), writes the documents it makes into
- * the Arbrethil folder of the Classes shelf, and repairs them in place.
+ * its post's folder of the Classes shelf, and repairs them in place.
  */
 import { ITEM_TYPE, MODULE_ID } from "../constants.mjs";
-import { ARB_CREDIT, ARB_POSTS, ARB_SOURCE } from "../arb/posts.mjs";
+import { ARB_CREDIT, ARB_POSTS, ARB_SOURCE, postOf } from "../arb/posts.mjs";
 import { printKey } from "../printed-name.mjs";
 import { worldStagingStore } from "../staging.mjs";
 import { REPAIR, repairWrite, countRepair } from "../refresh.mjs";
@@ -118,7 +118,7 @@ const figureLine = (m) => [m.figure, m.type ?? m.letters ?? "", m.value ?? ""].f
  * flag it is found by), so a second run makes none; a class whose allocation
  * needs a table row this world lacks is not written and is named. The new
  * powers a section states are written first, as ability documents in the
- * Arbrethil folder of the Class Powers shelf, so the class's awards find them.
+ * post's folder of the Class Powers shelf, so the class's awards find them.
  *
  * @param {object} [opts]
  * @param {boolean} [opts.quiet] say nothing when no post is held (inside the import chain)
@@ -140,7 +140,7 @@ export async function importCommunityClasses({ quiet = false } = {}) {
     for (const power of plan.powers ?? []) {
       if (await importedItem(power.ref)) continue;
       await claimImport(power.ref, async () => {
-        const folder = (await ensureFolderPath("Item", ["Class Powers", ARB_CREDIT], lineOfClaim(power.ref)))?.id ?? null;
+        const folder = (await ensureFolderPath("Item", ["Class Powers", postOf(plan.slug).folder], lineOfClaim(power.ref)))?.id ?? null;
         return createDoc(Item, {
           name: power.name,
           type: ITEM_TYPE.ABILITY,
@@ -163,7 +163,7 @@ export async function importCommunityClasses({ quiet = false } = {}) {
       continue;
     }
     const doc = await claimImport(id, async () => {
-      const folder = (await ensureFolderPath("Item", ["Classes", ARB_CREDIT], lineOfClaim(id)))?.id ?? null;
+      const folder = (await ensureFolderPath("Item", ["Classes", postOf(plan.slug).folder], lineOfClaim(id)))?.id ?? null;
       return createDoc(Item, { ...plan.data, folder });
     });
     if (doc) made.push(doc);

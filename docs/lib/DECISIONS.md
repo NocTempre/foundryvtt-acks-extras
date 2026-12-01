@@ -4062,3 +4062,7 @@ Owner: "4b, 5b, 7b, 8b follow RAW", 7b being the choice that a plain group's sta
 **Rejected.** Reading the figures in lib. Lib cannot import the henchmen feature; it asks the service, and with no provider writes null figures, as before. Writing a level of zero on Clear: a hired unit's employer then leads in person, which is what the group's creation already wrote.
 
 **Cost.** A creature dropped on a hired unit's officer line resets its level to the employer's. Strongest counter, LOW: a Judge who typed a level by hand loses it on the next drop; the Group sheet's Officer's level field shows what is stored and is editable.
+
+## 2026-11-30 — A compendium's window gets the drag corner too
+
+The owner: "the compendium window is not resizeable". The corner's one ask (2026-11-01, "The drag corner is asked for once") covered the windows naming a class of this module; core 14's compendium window declares no resize, so the same hook asks for it. Example: opening the Classes pack shows a corner, and dragging it widens the list. No other core window is touched.

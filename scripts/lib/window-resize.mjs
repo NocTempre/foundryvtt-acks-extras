@@ -3,7 +3,8 @@
  * window that asks, and `DialogV2.prompt` and `.confirm` do not, so the ask is
  * made here once. A window is this module's by a class it declares, the
  * declaration that also joins it to a scroll contract (styles/lib.css). See
- * docs/lib/DECISIONS.md, "The drag corner is asked for once".
+ * docs/lib/DECISIONS.md, "The drag corner is asked for once". Core's compendium
+ * window, which asks for none, gets one here too.
  */
 import { MODULE_ID } from "./constants.mjs";
 
@@ -17,15 +18,18 @@ export function isModuleWindow(app) {
   return classes.some((c) => c === MODULE_ID || c.startsWith(`${MODULE_ID}-`));
 }
 
+/** Is this core's window over a compendium's contents? */
+const isCompendiumWindow = (app) => !!app?.options?.classes?.includes?.("compendium-directory");
+
 /**
- * Ask for the corner on a module window's first render. Core builds the handle
+ * Ask for the corner on a window's first render. Core builds the handle
  * once, from the application's option, while it builds the frame, and the
  * frame update then reads the render options first. `preRender` runs ahead of
  * both, so it sets both. A frameless window has no corner to ask for.
  */
 export function installWindowResize() {
   Hooks.on("preRenderApplicationV2", (app, _context, options) => {
-    if (!options?.isFirstRender || !app.hasFrame || !isModuleWindow(app)) return;
+    if (!options?.isFirstRender || !app.hasFrame || !(isModuleWindow(app) || isCompendiumWindow(app))) return;
     app.options.window.resizable = true;
     if (options.window) options.window.resizable = true;
   });

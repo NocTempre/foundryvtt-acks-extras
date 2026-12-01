@@ -20,26 +20,33 @@ export const ARB_SOURCE = "arb";
 /** Who the posts are credited to, on every document made from them. */
 export const ARB_CREDIT = "Arbrethil";
 
+/** The blog's own name: the folder of what it alone prints. */
+export const ARB_PUBLICATION = "Annals of the North";
+
+/** The post whose classes convert a class another book prints in ACKS I. */
+const CONVERSIONS = "acks-ii-class-conversions";
+
 /**
  * The seven posts, in the order the panel lists them: `{slug, title, url,
- * dataUrl, credit}`. `slug` is the post's address segment and the key of its staging
- * file; `title` is the post's own title.
+ * dataUrl, credit, folder}`. `slug` is the post's address segment and the key of its staging
+ * file; `title` is the post's own title; `folder` is where its documents are filed, the
+ * author's name for a conversion of a printed class and the blog's for the rest.
  */
 export const ARB_POSTS = Object.freeze(
   [
-    ["acks-ii-class-conversions", "ACKS II Class Conversions"],
+    [CONVERSIONS, "ACKS II Class Conversions"],
     ["new-class-the-swashbuckler", "New Class: the Swashbuckler"],
     ["variant-demihumans", "Variant Demihumans"],
     ["the-venturer-archetype", "The Venturer Archetype"],
     ["why-not-npc-classes", "Why Not NPC Classes?"],
     ["customizing-the-clergy", "Customizing the Clergy"],
     ["the-essential-divine-repertoire", "The Essential Divine Repertoire"],
-  ].map(([slug, title]) => Object.freeze({ slug, title, url: `${ARB_ORIGIN}/p/${slug}`, dataUrl: `${ARB_ORIGIN}/api/v1/posts/${slug}`, credit: ARB_CREDIT })),
+  ].map(([slug, title]) => Object.freeze({ slug, title, url: `${ARB_ORIGIN}/p/${slug}`, dataUrl: `${ARB_ORIGIN}/api/v1/posts/${slug}`, credit: ARB_CREDIT, folder: slug === CONVERSIONS ? ARB_CREDIT : ARB_PUBLICATION })),
 );
 
 /**
  * The post a slug names.
  * @param {string} slug
- * @returns {{slug: string, title: string, url: string, dataUrl: string, credit: string}|null}
+ * @returns {{slug: string, title: string, url: string, dataUrl: string, credit: string, folder: string}|null}
  */
 export const postOf = (slug) => ARB_POSTS.find((p) => p.slug === slug) ?? null;
