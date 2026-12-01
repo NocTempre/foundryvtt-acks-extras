@@ -132,23 +132,6 @@ armour rows carry no description: the run-in entries (RR pp. 138–141) are not
 read. Nor are the armour grid's special column, the poisons, the war machines,
 the JJ's shield variants or AX1's weapons.
 
-## A training stated as a subtraction
-
-Two spreads grant a weapon group "except" some of it (the Dwarven Vaultguard,
-RR p. 86; the Dwarven Delver's missile clause, BTA p. 61). The grant vocabulary
-(acks-extras `equipment/proficiency.mjs`, JJ p. 290) has no way to say that:
-its tokens are additive, so the sentence's unrestricted half would grant
-precisely the weapons the class is denied. The class's `training.reads` skip
-the clause's words and the class imports with its armour and fighting styles and no
-weapon grant — which reads on the sheet as a class that was never asked.
-
-The refusal is right; being SILENT about it is the part that costs. Two ways
-out, both starting in the other repo: a denial token the grant vocabulary
-understands (`!longbow`), which `weaponProficiency` would subtract after
-matching; or a stated-but-unresolved surface beside `unresolvedProfs`, so the
-sheet says a clause was read and refused rather than showing nothing. Either
-one changes what a class item carries, so neither is a patch.
-
 ## A priced livestock row is still a thing, not a creature
 
 `importEquipment` has ruled that a mule is a creature — a described `animal`

@@ -2310,6 +2310,34 @@
       "training": {
         "reads": [
           {
+            "group": "weapons",
+            "at": 9
+          },
+          {
+            "group": "weapons",
+            "at": 10
+          },
+          {
+            "group": "weapons",
+            "at": 11,
+            "as": "group"
+          },
+          {
+            "group": "weapons",
+            "at": 13,
+            "as": "group"
+          },
+          {
+            "group": "weapons",
+            "at": 17,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 20,
+            "except": true
+          },
+          {
             "group": "armour",
             "at": 24
           },
@@ -2327,25 +2355,6 @@
         "skips": [
           {
             "at": 0
-          },
-          {
-            "at": 9
-          },
-          {
-            "at": 10
-          },
-          {
-            "at": 11
-          },
-          {
-            "at": 13
-          },
-          {
-            "at": 17,
-            "n": 2
-          },
-          {
-            "at": 20
           },
           {
             "at": 25
@@ -29725,6 +29734,23 @@
       "training": {
         "reads": [
           {
+            "group": "weapons",
+            "at": 7,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 10,
+            "n": 2,
+            "except": true
+          },
+          {
+            "group": "weapons",
+            "at": 13,
+            "n": 3,
+            "except": true
+          },
+          {
             "group": "armour",
             "at": 26,
             "n": 2
@@ -29746,18 +29772,6 @@
           }
         ],
         "skips": [
-          {
-            "at": 7,
-            "n": 2
-          },
-          {
-            "at": 10,
-            "n": 2
-          },
-          {
-            "at": 13,
-            "n": 3
-          },
           {
             "at": 23
           }

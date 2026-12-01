@@ -232,11 +232,17 @@
         "page": 61,
         "boxes": [{ "x0": 31, "x1": 292, "y0": 383, "y1": 433 }],
         "reads": [
+          { "group": "weapons", "at": 9 },
+          { "group": "weapons", "at": 10 },
+          { "group": "weapons", "at": 11, "as": "group" },
+          { "group": "weapons", "at": 13, "as": "group" },
+          { "group": "weapons", "at": 17, "n": 2 },
+          { "group": "weapons", "at": 20, "except": true },
           { "group": "armour", "at": 24 },
           { "group": "styles", "at": 33, "n": 2 },
           { "group": "styles", "at": 40, "n": 2 }
         ],
-        "skips": [{ "at": 0 }, { "at": 9 }, { "at": 10 }, { "at": 11 }, { "at": 13 }, { "at": 17, "n": 2 }, { "at": 20 }, { "at": 25 }]
+        "skips": [{ "at": 0 }, { "at": 25 }]
       }
     }
   },

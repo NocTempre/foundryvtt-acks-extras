@@ -12,7 +12,10 @@
  * spaced ("long bow", 2 words) are one entry. A vocabulary word nobody grants
  * from (a refused style, an armour noun standing beside a rung) is a `skip`
  * `{at, n}`. `as` says whether a plural gear word stands as the weapon it
- * names (`item`) or as the group it is the plural of (`group`).
+ * names (`item`) or as the group it is the plural of (`group`). A weapons read
+ * with `except: true` names what the sentence takes out of what it grants: the
+ * import keeps the units the other weapon reads cover less those it names
+ * (`subtractWeapons`), and writes them as an exact list.
  *
  * The compiler (`readProblems`) fails a row whose position is outside the
  * text, whose words are not in the vocabulary for the group, or whose box
@@ -24,6 +27,7 @@
 import { ARMOR_LADDER } from "../equipment/config.mjs";
 import { librarySource } from "../equipment/weapon-source.mjs";
 import { classifyGrantToken, normalizeGrantToken } from "../equipment/proficiency.mjs";
+import { canonicalGrant, coveredUnits, grantTokens, weaponUnits } from "../equipment/training-view.mjs";
 import { hasWeaponRows, keyForName } from "../lib/weapons.mjs";
 import { TRAINING_GROUPS } from "../classes/training-logic.mjs";
 import { SELECTION_VOCAB } from "../lib/vocab.mjs";
@@ -272,6 +276,7 @@ export function readProblems(reads, skips, text) {
     end = span.at + span.n;
     const { problem } = grantOf(entryAt(words, span.at, span.n), read);
     if (problem) out.push(`read ${i} at word ${span.at} ${problem}`);
+    if (read.except != null && (read.except !== true || read.group !== "weapons")) out.push(`read ${i} at word ${span.at} gives "except" other than true for a weapons word`);
     covered.add(`${span.at}:${span.n}`);
   });
   (skips ?? []).forEach((skip, i) => {
@@ -323,6 +328,22 @@ export function knownWeaponGrants(tokens) {
 }
 
 /**
+ * What a weapon grant leaves once the excepted weapons are taken out of it: the
+ * units the grant's tokens cover less the units the excepted tokens cover,
+ * written as the shortest exact list (`canonicalGrant`). A world whose weapon
+ * table holds no rows cannot say what a clause covers, so the answer is blank.
+ * @param {string[]} grants
+ * @param {string[]} excepted
+ * @returns {string[]}
+ */
+export function subtractWeapons(grants, excepted) {
+  if (!weaponUnits().length) return [];
+  const { units, unknown } = coveredUnits(grants);
+  for (const key of coveredUnits(excepted).units) units.delete(key);
+  return grantTokens(canonicalGrant(units, unknown));
+}
+
+/**
  * The training a row's reads state, found in the box's text. A text whose
  * fingerprint is not the row's is another printing and reads nothing. A group
  * with a read whose words are not in the vocabulary for it is left blank whole,
@@ -342,10 +363,13 @@ export function readTrainingReads({ reads, fingerprint }, text) {
   });
   const missing = list.filter((r) => !r.grant).map((r) => ({ group: r.read?.group, at: r.read?.at, words: r.words }));
   const blank = new Set(missing.map((m) => m.group));
+  const excepted = [];
   for (const { read, grant } of list) {
     if (!grant || blank.has(read.group)) continue;
     if (read.group === "armour") training.armour = grant;
+    else if (read.except === true) excepted.push(grant);
     else for (const one of grant.split(",")) if (!training[read.group].includes(one)) training[read.group].push(one);
   }
+  if (excepted.length) training.weapons = subtractWeapons(training.weapons, excepted);
   return { training, mismatch: false, missing };
 }
