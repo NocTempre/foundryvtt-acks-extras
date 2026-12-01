@@ -310,7 +310,7 @@ documents (a reversal of its contract, so a new behaviour); driving
 shelf repair took seconds. Repair everything's book rows gain the bestiary's,
 the rules' and the Judge's book's own-rows lines.
 
-## 2026-11-13 — The books statted for OSE leave `main` for a parked branch
+## 2026-11-13 — The books statted for OSE leave `main` for a parked branch — SUPERSEDED IN PART 2026-12-01 (how they are restored: `docs/DECISIONS.md`)
 
 **Ruled by the owner** (2026-11-12, for the Public Beta release): "Git
 branches will return as development tool." The OSE-statted books live on a

@@ -1380,3 +1380,23 @@ kind finds the kit missing and draws the unit's own gear, and the officer of any
 Rejected: the officer's rank on the Role axis (`factsOf` would then answer it for stacks, and the guard's and leader's
 kits would dress rank and file). **Cost.** An officer's kit is not shown on the group sheet's rows; the window and the
 actor's own items are where it is seen.
+
+## 2026-12-01 — The owner's words on the beastman organisation, carried from its plan
+
+The plan built on them left `main` in 2bea13d25, and they were in no DECISIONS file. The owner, 2026-11-24 and 25:
+
+- "Faction card is affiliation, group card is who's where." "Both are nestable". "And containers that share
+  references". "A faction can be at multiple places, a place can contain multiple factions." Example: one village's
+  group card sits at one place while its faction card spans two.
+- "(Faction > Army > not yet mentioned extension) Village > Warband > Gang > Individual". The three in brackets sit
+  above a village and were not that plan's to build.
+- "The Roll at Random and Design by selection are tools for the tab. The tabs are different ways to view the data (org
+  chart, locations, etc". "I'd rather have tabs with horizontal spread and rows than columns of vertical spread." The
+  chart has "collapse and expand options including all at once".
+- "PS this should overlap with followers. Follow project rules to merge the code instead of parallel."
+- A unit's leader is an actor of its own: "no, RHIP".
+- "There's only one head available per breed so will need to use borders/icons for role/upgrades".
+
+Built on session readings the owner has not confirmed: a gang under a faction's chart shows the Faction line with Leave;
+the pen on a service card is Open; a lord's cards wear no role frame; and the root's "henchmen" count is every lone
+direct follower, mercenaries and specialists included.

@@ -398,7 +398,7 @@ the current `acks` system writes still holds the shape it handled.
 starts new, or deletes its imports and imports again (the Beta's upgrading
 note).
 
-## 2026-11-14 — The Discord bridge leaves `main` for a parked branch
+## 2026-11-14 — The Discord bridge leaves `main` for a parked branch — SUPERSEDED IN PART 2026-12-01 (how it is restored)
 
 **Ruled by the owner** (2026-11-14): "Can you park the discord bot as well,
 similar to the OSE imports? I'm not ready to release that beyond personal
@@ -869,3 +869,13 @@ Items 7 (the bold-cell role) and 8 (a solicitation across a month's end) of the
 A request for a setting-language switch is answered by a roadmap section instead
 (`docs/ROADMAP.md`, "SRD mode"); the owner: "Do not follow proposed fix, need an
 SRD mode for the roadmap".
+
+## 2026-12-01 — A parked line is restored by undoing its removal, not by a merge
+
+Supersedes in part the parking entries of 2026-11-13 (`docs/importer/DECISIONS.md`)
+and 2026-11-14, each of which says restoring its branch "is a merge of that
+branch". New evidence: `parked/bridge`, `parked/ose` and
+`parked/unjustified-checks` are all ancestors of `main`, so a merge of one
+changes nothing. Restoring a line is a revert of the commits that removed it
+(the bridge's are e6ef48630, 84db1f7e4 and 33887ea37; the OSE books' main one is
+d470be579), or a checkout of its paths from the parked branch.

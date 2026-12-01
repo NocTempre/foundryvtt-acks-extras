@@ -284,8 +284,8 @@ The lists of options a page prints still ship as lang labels, as named row sets
 in `scripts/importer/table-extractions.mjs` and as frozen tables under `scripts/`.
 Each is to be imported: an ordinal id, a label read from the Judge's own copy, a
 blank select where nothing is imported, and the page reference as its tooltip.
-Not built in the Beta. Six batches, one row each; OL-1 goes first and alone, the
-rest follow it, and OL-5 follows OL-4.
+The design is LOCAL-ONLY (`salvage-20261201` on the rules shelf, §56). Six batches;
+OL-1 goes first and alone, the rest follow it, and OL-5 follows OL-4.
 
 - **OL-1, the shared helper and the monster sheet's four lists.** A new
   `scripts/lib/option-lists.mjs` (the locator and the id minting, once), then
