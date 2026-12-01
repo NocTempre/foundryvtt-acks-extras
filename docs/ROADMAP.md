@@ -38,8 +38,8 @@ No narrower fix for the languages alone is built: the owner ruled against it.
 
 ## Standing cleanup passes
 
-- **A nightly walk run with no model.** `node tools/live/run.mjs` already runs
-  every walk unattended and writes the result file the release preflight
+- **A nightly walk run with no model.** `npm run e2e` already runs
+  every spec unattended and writes the result file the release preflight
   reads. What is not built is the schedule around it: a job on the test
   machine that brings the world up, runs the whole list once a night against
   `main`, and opens one `nightly-failure` intake row per walk that did not

@@ -175,13 +175,6 @@
   border-style: dashed;
 }
 
-.acks-henchmen-card .card-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-  margin-top: 0.35rem;
-}
-
 /* ------------------------------ location sheet ------------------------------ */
 .acks-extras.acks-extras-location-sheet .location-sheet-body {
   display: flex;

@@ -13,8 +13,8 @@ this file only indexes what this repo has.
 - [GALLERY.md](GALLERY.md) — one row per feature: guide, and the release its
   screenshot came from.
 - [guides/](guides/) — user-facing how-to, one per feature area.
-- [../tools/live/](../tools/live/README.md) — the walk runner and the smoke
-  walk, the release gate's live half, run by `node tools/live/run.mjs`.
+- [../tools/e2e/](../tools/e2e/fixtures.mjs) — the Playwright harness and its
+  specs; the smoke, `npm run e2e -- smoke`, is the release gate's live half.
 
 Per-feature, a `DECISIONS.md` and where work is open a `ROADMAP.md`: `abilities`, `battlemap`, `character-sheet`, `classes`,
 `domains`, `equipment`, `factions`, `formation`, `henchmen`, `importer`, `influence`, `lib`,

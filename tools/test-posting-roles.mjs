@@ -9,7 +9,7 @@
  * reads the fee it charges. Every figure below is invented.
  *
  * Nothing here renders the posting dialog or drops an actor on a place's
- * sheet; `tools/live/henchmen-owner-controls.mjs` step "posting" walks both.
+ * sheet.
  *
  * Run: node tools/test-posting-roles.mjs
  */

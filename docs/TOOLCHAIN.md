@@ -275,36 +275,36 @@ packs and `module.json` there. The walk takes that node's origin, and the
 release report names the node (`docs/DECISIONS.md`, 2026-11-27, "A release's
 smoke walk runs on a test node").
 
-**The walk-result gate.** A module that has `tools/live/run.mjs` tracked
-records its walks there; the preflight's `live-walks` check runs on every
-release and reads only the file the runner writes,
+**The walk-result gate.** A module with a Playwright harness
+(`tools/e2e`) records its runs; the preflight's `live-walks` check runs on every
+release and reads only the file its reporter writes,
 `aia-tmp/live/walk-results.json` (gitignored, never committed, one entry per
 walk, the latest attempt wins). No ledger and no machine path enters a repo.
 The states, the runtime tree id and the walk-file hash are defined in the
 header of `tools/walk-results.mjs`; in short, a walk ends `passed`
 only on a `WALK END` line, at least one PASS, no FAIL and exit 0. A release
-requires the smoke walk, `window-contract`, alone, and its result is
+requires the smoke, `npm run e2e -- smoke`, alone, and its result is
 current against the release's runtime tree: a pass from before the last
-runtime change is stale, and a source with no `tools/live/window-contract.mjs`
+runtime change is stale, and a source with no `tools/e2e/smoke.spec.mjs`
 is refused. An edit to a walk's own file makes a result that did not pass
 stale and leaves a pass standing. The preflight refuses a result file that is
 missing, tracked or of an unknown schema; a smoke walk that was not run, is
 stale, changed during its run or is partial; and a non-pass that is not
 classified. On a clear run it prints the smoke walk's row, which the release
-report quotes under "exercised live". Every other walk is a tool for a bug
-hunt or an audit the owner asks for.
+report quotes under "exercised live". Every other spec runs after a slice
+that touches its feature, or on the owner's ask.
 
-Each walk runs holding the landing lease (`shared-tree.md`, "The tree you gate
-is the tree you commit"): the runner takes it before the walk's runtime tree id
-and gives it up after the closing id, so no landing or commit moves the tree
-during a walk, and it is one lease for each walk of a batch so a waiting landing
-goes in between two. A held lease is waited for, its holder named, for an hour;
-past that the walk and those after it are not started and the runner exits 5.
-Nothing skips it
+Each recorded run of a spec holds the landing lease (`shared-tree.md`, "The tree you gate
+is the tree you commit"): it is taken before the run's runtime tree id and
+given up after the closing id, so no landing or commit moves the tree during
+it, and it is one lease for each file so a waiting landing goes in between two.
+A held lease is waited for, its holder named, for an hour; past that the file
+is blocked. A draft or a fault run (`E2E_DRAFT`, `E2E_FAULT`) records nothing
+and takes none
 (`docs/DECISIONS.md`, 2026-11-25, "Each walk runs under the landing lease").
 
-- **Required walks.** The smoke walk, and no other. A new walk script is
-  written only where the owner asks for one.
+- **Required.** The smoke, and no other. A spec is written with the fix or the
+  slice that touches its surface (`CLAUDE.md`, "Sizing the task").
 - **Classifying a non-pass.** The command
   `node tools/e2e/results.mjs classify <walk> <T-id> defect|world-state|stale-walk|environment`
   checks the bug-intake ledger row at that moment (the ledger's path comes
@@ -428,7 +428,7 @@ get on screen. A gap is named, never passed over.
 
 - Node >= 20 (CI pins 20). devDependencies exactly:
   `@foundryvtt/foundryvtt-cli ^1.0.0`, `classic-level ^3.0.0`,
-  `handlebars ^4.7.9`. (The core system uses foundryvtt-cli v3; upgrading the
+  `handlebars ^4.7.9`, `pdfjs-dist ^4.6.82`, `@playwright/test 1.65.1`. (The core system uses foundryvtt-cli v3; upgrading the
   modules is a deliberate, together-only change.)
 - `tools/pack-data.mjs` is the module-owned content file. Contract:
   `export const packs = { "<pack-name>": () => [docs] }` (arrays also accepted).

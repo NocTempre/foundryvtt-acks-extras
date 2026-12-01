@@ -13,7 +13,7 @@ Goal: a spec stands in for a hand walk of a surface, runs from one command with 
 
 **Per test, automatic.** Every window is closed first. The test fails on a thrown or logged error (exact-text allowlist in `fixtures.mjs`), a raw `ACKS-X.y` key visible in a window or card, or a dialog left open. Fixtures are swept or kept by marker (`flags.world.fixture`), as `live-testing.md` says.
 
-**Writing rule** (gate in `tools/validate-extra.mjs`, in place of §4b's `walkDone` check):
+**Writing rule** (its mechanical half is `tools/validate-specs.mjs`):
 1. A spec imports `fixtures.mjs` alone. No `evaluate`, dynamic `import(`, `/scripts/`, `acksExtras`, `waitForTimeout`, `.only`, `.skip`, or a class or nth selector for layout.
 2. It acts as a user does: by `data-action`, field `name`, or role with `label(key)` read from `lang/en.json` in the test process, so a wording pass never touches a spec and a removed key fails `validate` offline. The menu path from Foundry's own surface is part of the test where the surface has one.
 3. It asserts a visible result and the stored document, on the seat that should see it and, where ownership matters, on the seat that should not.
@@ -46,7 +46,6 @@ Goal: a spec stands in for a hand walk of a surface, runs from one command with 
 | `test.fail` naming a ROADMAP row | counted as a gap |
 | grep, line, shard, last-failed, `E2E_FAULT` | not recorded |
 
-**The smoke's hand-over.** On one tree, the old walk and `smoke` both run and agree. `smoke` was red on both planted faults (a throw at `init`, a window that throws on render). From S3 the preflight reads `smoke`. The old walk stays in the tree for exactly one release and is run by nobody unless `smoke` blocks that release.
 
 **The release gate does not grow:** the smoke alone, on the release's own runtime tree.
 
@@ -109,15 +108,9 @@ Bespoke suites a spec replaces, each deleted in the change that lands its spec, 
 
 **Safeguards that stay:** "A check is used and thrown away" binds bespoke suites; the ceilings; `asked` for a new bespoke file; a birth proof and `replaces` for a spec; `worth` for its life.
 
-## 6. Text that becomes false, with its wording
+## 6. Text S6 makes false
 
-- `docs/DECISIONS.md`, new entry, superseding IN PART the 2026-11-28 cut, "checks are used and thrown away" and budget entries, the 2026-11-26 clause that a walk script waits for an ask, and the 2026-10-01 entry that the capture driver keeps its page in front. It quotes the owner's five sentences above. New evidence (the entries are under 7 days old): those words, and 70 of 70 parked suites green at the cut against 40 of 70 after 615 commits with no regression traced. The files stay cut.
-- `CLAUDE.md`, "A check is used and thrown away": add "A Playwright spec (`tools/e2e`) is the kept check: it stands in for a live walk, owes `replaces` and a birth proof, has no line ceiling, and is deleted when `worth` says it only costs." Take the room from the sentence it qualifies. Line 110: `live/_capture.mjs` becomes `e2e/ledger.mjs`.
-- `.claude/rules/live-testing.md`: frontmatter path `tools/e2e/**`; "a walk script is written only where the owner asks" becomes "a surface's spec is written with the fix or slice that touches it"; `api.fixture` becomes `ledger`; capture driver becomes seat.
-- `docs/TOOLCHAIN.md`: §4a walk result from `npm run e2e -- smoke`; §4b `shot.mjs`; §5 the devDependency list. `docs/README.md` 16–17.
-- Skills: `acks-release` step 5 (smoke command, classify), `acks-bug-triage` line 65, `acks-commit` budget bullet. Agents: `live-tester` ("run the feature's specs first; walk by hand what they do not reach"), `implementer` ("write no suite, test case or walk; a spec only where the brief names it").
-- Code: `tools/walk-results.mjs`, `tools/release-preflight.mjs`, `tools/validate-extra.mjs` ~168–182, `commit-own-hunks.mjs` 114–128 with `test-commit-own-hunks`, `.github/workflows/toolchain-tests.yml` paths, `test-foundry-capture`, `test-walk-results`, `test-release-preflight`, comments in `scripts/classes/registry.mjs:740`, `scripts/equipment/weapon-rows.mjs:62`, `scripts/lib/util.mjs:329`, `tools/test-posting-roles.mjs:12`, `tools/test-window-resize.mjs:7`. The session board keeps reading the same records.
-- LOCAL-ONLY `TEST_ENVIRONMENT.md`: the export names, if any is added.
+- `docs/TOOLCHAIN.md` §4b (`shot.mjs` for `_capture.mjs`); `tools/live/README.md`; `.github/workflows/toolchain-tests.yml`; `test-foundry-capture`; the comments naming `tools/live/perf-leads.mjs` in `scripts/classes/registry.mjs`, `scripts/equipment/weapon-rows.mjs`, `scripts/lib/util.mjs`.
 
 ## 7. Slices
 
@@ -125,15 +118,10 @@ Each lands alone; none is started while its files hold a peer's uncommitted hunk
 
 | # | Slice | Agent, and why | Proven by |
 |---|---|---|---|
-| S3 | Cut-over: preflight reads `smoke`, spec gate, `worth` and its refusal, section 6 text | implementer, then doc-scribe for text | preflight passes and refuses on a stale tree; gate refuses each banned form |
-| S4 | First batch A | implementer, one brief per spec: the surface and assertion are given below | birth proof red, then green |
 | S5 | First batch B (two Judge windows, ownership, world-wide) | general-purpose on opus for the first two-seat spec, implementer after it | as S4 |
 | S6 | After one release on `smoke`: delete `tools/live`, its suites and cases; ceilings | implementer, mechanical | gates; `git grep tools/live` empty but for logs |
 | S7 | Conversions and suite swaps, one spec at a time, with the surface's next change | implementer | `worth` later |
 
-**S4, first batch A** (after the in-flight fixes land):
-- `henchmen/dismiss`, T-1107: from Roster `dismiss`, from the loyalty card's Remove from roster, from the Followers tab; a monster leaves the list, its retainer state is off, the log has its entry.
-- `lib/secrets`, T-1112: Notes of a domain, a faction, a location; the Judge sees an unrevealed Secret, an observing player does not.
 
 **S5, first batch B:**
 - `formation/survey-tell`, T-1108: stock the hex by its dialog, survey, press Tell on the card in both Judge windows; one public line, one sighting on the party sheet. Blocked with no imported survey figure.

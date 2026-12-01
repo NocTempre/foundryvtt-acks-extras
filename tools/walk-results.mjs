@@ -104,12 +104,12 @@ export function isRuntimePath(rel) {
 // -- walks -------------------------------------------------------------------
 
 /**
- * The smoke walk: the one walk a release requires. It loads the world, opens
- * the module's windows and fails on a thrown or logged error. The preflight
- * binds its result to the release's runtime tree (`treeBound`), so a pass from
- * before the last runtime change is not accepted.
+ * The smoke, `tools/e2e/smoke.spec.mjs`: the one walk a release requires. It
+ * loads the world, opens the module's windows and fails on a thrown or logged
+ * error. The preflight binds its result to the release's runtime tree
+ * (`treeBound`), so a pass from before the last runtime change is not accepted.
  */
-export const SMOKE_WALK = "window-contract";
+export const SMOKE_WALK = "smoke";
 
 const walkName = (name) => (name.startsWith("_") || name === "run" ? null : name);
 

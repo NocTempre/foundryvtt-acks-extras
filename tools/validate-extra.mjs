@@ -25,6 +25,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { specProblems } from "./validate-specs.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const errors = [];
@@ -166,19 +167,15 @@ for (const { file, text } of files) {
   }
 }
 
-/* --- 4b. Every live walk reports its own end ------------------------------
-   The runner reads a walk as passed only where it printed `WALK END`
-   (`tools/walk-results.mjs` `reduce`), so a walk that never calls `walkDone()`
-   from `tools/live/_walk.mjs` reduces to stopped on every run, however green.
-   A walk is every `tools/live/*.mjs` but `run.mjs` and the `_` helpers. */
+/* --- 4b. Playwright specs hold the writing rule's mechanical half ----------
+   Every `tools/e2e/**\/*.spec.mjs`: see `validate-specs.mjs`. */
 {
-  const live = path.join(ROOT, "tools", "live");
-  const walks = fs.existsSync(live) ? fs.readdirSync(live).filter((f) => f.endsWith(".mjs") && !f.startsWith("_") && f !== "run.mjs") : [];
-  for (const f of walks) {
-    const text = fs.readFileSync(path.join(live, f), "utf8");
-    const imports = /import\s*\{[^}]*\bwalkDone\b[^}]*\}\s*from\s*["']\.\/_walk\.mjs["']/.test(text);
-    const calls = (text.match(/\bwalkDone\(\);/g) ?? []).length;
-    if (!imports || calls !== 1) errors.push(`tools/live/${f}: a walk imports walkDone from ./_walk.mjs and calls it once, as the last statement of its try (imports: ${imports}, calls: ${calls})`);
+  const e2e = path.join(ROOT, "tools", "e2e");
+  const langPath = path.join(ROOT, "lang", "en.json");
+  const lang = fs.existsSync(langPath) ? JSON.parse(fs.readFileSync(langPath, "utf8")) : {};
+  for (const f of fs.existsSync(e2e) ? fs.readdirSync(e2e, { recursive: true }).filter((n) => n.endsWith(".spec.mjs")) : []) {
+    const file = path.join(e2e, f);
+    for (const p of specProblems(file, fs.readFileSync(file, "utf8"), e2e, lang)) errors.push(`tools/e2e/${f.replaceAll("\\", "/")}: ${p}`);
   }
 }
 
@@ -191,7 +188,7 @@ if (errors.length) {
 console.log(`  ok: every registry read is declared (${declared.size} document(s)); no i18n path conflicts`);
 
 /* §1–§4b run in this process: the declared-table gate (§1–§3), the i18n
-   leaf/parent check (§4) and the live-walk end report (§4b). §5–§11 are
+   leaf/parent check (§4) and the spec rules (§4b). §5–§11 are
    processes of their own. Each reads the repository and none reads what
    another writes, so they are listed here and run side by side below, every
    one to its end. §12 runs in this process just before them and only reports. */

@@ -98,6 +98,7 @@
  */
 import { spawn, spawnSync, execFileSync } from "node:child_process";
 import fs from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { blame, writersOf, soleWriter, readRecords, prune, keyOf, ORIGIN, NOBODY } from "./ledger.mjs";
@@ -325,6 +326,23 @@ function refuseBudget(from, to, asked) {
 /** Whether a text holds the owner's quoted ask, whatever its line breaks. */
 const holdsAsk = (text, asked) => text.replace(/\s+/gu, " ").includes(asked.replace(/\s+/gu, " ").trim());
 
+/** The spec harness's value test (`worth`), which a repository with Playwright specs keeps; a repository without it has no such refusal. */
+const WORTH_FILE = "tools/e2e/results.mjs";
+
+/**
+ * Refuse a change that edits a spec the value test marks for deletion; deleting
+ * the spec passes, and no ask lifts it. The module loads where it stands, and a
+ * repository with no run record marks nothing (`worth`).
+ */
+function refuseMarkedSpecs(from, to) {
+  if (!inTree(WORTH_FILE)) return;
+  const marked = createRequire(import.meta.url)(path.join(REPO, WORTH_FILE)).worth().filter((w) => w.remove.length);
+  const edited = git(["diff", "--name-only", "--no-renames", "--diff-filter=M", from, to]).split("\n");
+  for (const w of marked) {
+    if (edited.includes(`tools/e2e/${w.spec}.spec.mjs`)) refuse(`tools/e2e/${w.spec}.spec.mjs only costs (${w.remove.join("; ")}; \`node tools/e2e/results.mjs worth\`): delete it, which passes, or leave it as it is`);
+  }
+}
+
 /**
  * Refuse a change that adds a new file of checks or documents, or more lines
  * of them than of product past the allowance, where change.json quotes no
@@ -333,6 +351,7 @@ const holdsAsk = (text, asked) => text.replace(/\s+/gu, " ").includes(asked.repl
  */
 function refuseUpkeep(from, to, asked) {
   refuseBudget(from, to, asked);
+  refuseMarkedSpecs(from, to);
   if (asked) return;
   const born = git(["diff", "--name-only", "--no-renames", "--diff-filter=A", from, to]).split("\n").filter((file) => UPKEEP.test(file));
   if (born.length) refuse(`the change adds ${born.length} new file(s) of checks or documents: ${born.join(", ")}. A new suite, walk or document waits for the owner's ask (CLAUDE.md, "Sizing the task"): drop it, or quote the owner's ask for it under "asked" in change.json and in the commit message`);

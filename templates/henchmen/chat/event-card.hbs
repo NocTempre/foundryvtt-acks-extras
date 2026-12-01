@@ -4,7 +4,7 @@
     {{#if body}}<p>{{body}}</p>{{/if}}
     {{#if bodyText}}<p class="result-text">{{bodyText}}</p>{{/if}}
     {{#if buttons.length}}
-    <div class="card-buttons">
+    <div class="acks-extras-roll-actions">
       {{#each buttons}}
       <button type="button" data-acks-extras-action="{{action}}" data-payload="{{payload}}"{{#if tooltip}} data-tooltip-text="{{tooltip}}"{{/if}}>
         {{#if icon}}<i class="{{icon}}"></i> {{/if}}{{label}}

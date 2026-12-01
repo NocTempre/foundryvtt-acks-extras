@@ -74,7 +74,7 @@ export default class E2eReporter {
     if (!this.record) return;
     f.treeStart ??= runtimeTree(ROOT).tree;
     fs.mkdirSync(path.dirname(runsLog()), { recursive: true });
-    fs.appendFileSync(runsLog(), `${JSON.stringify({ test: `${f.name} > ${test.title}`, state, tree: f.treeStart, spec: walkBlob(ROOT, f.name), harness: harnessId(), ms: result.duration, at: new Date().toISOString() })}\n`);
+    fs.appendFileSync(runsLog(), `${JSON.stringify({ run: this.at, test: `${f.name} > ${test.title}`, state, tree: f.treeStart, spec: walkBlob(ROOT, f.name), harness: harnessId(), ms: result.duration, at: new Date().toISOString() })}\n`);
     if (++f.done === f.total) f.treeEnd = runtimeTree(ROOT).tree;
   }
 

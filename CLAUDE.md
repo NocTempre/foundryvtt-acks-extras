@@ -44,8 +44,11 @@ drives the test world), `doc-scribe` (haiku: docs chores).
   works is written in scratch, run, reported by its output and deleted. No new
   suite, test case, walk, recipe, guide or MODEL text is committed unless the
   owner asks for that one. A kept check must "catch errors not found otherwise
-  and not require agent supervision". What a change makes false, a test case
-  or a sentence, is corrected or deleted and never added to.
+  and not require agent supervision", and that check is a Playwright spec
+  (`tools/e2e`): it stands in for a live walk, is written with the fix or slice
+  that touches its surface, names what it `replaces`, is red once on the code
+  before the fix, and is deleted when `results.mjs worth` marks it. What a
+  change makes false, a test case or a sentence, is corrected or deleted.
 - **Finished work leaves the tree.** The owner: "Git can manage remembering
   history." A plan holds what is not built: a landed slice's text leaves it in
   the landing change, nothing is appended as results, and a finished plan is
@@ -107,7 +110,7 @@ How much one agent and one session carry:
   editing them directly is silently undone. Edit `tools/pack-data.mjs`.
 - `tools/` — dev harness. A change to a toolchain tool (`validate.mjs`,
   `ip-scan.mjs`, `ip-quarantine.mjs`, `logs.mjs`, `release-preflight.mjs`,
-  `walk-results.mjs`, `live/_capture.mjs`, `session-board/board.py`) runs
+  `walk-results.mjs`, `e2e/ledger.mjs`, `session-board/board.py`) runs
   the suite that covers it, `tools/toolchain-tests/test-<name>.mjs` (the
   board's is `test-session-board.py`); those suites stay out of
   `npm test`. `pack-data.mjs` (and the data files it re-exports) holds the
