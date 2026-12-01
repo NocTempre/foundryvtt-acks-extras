@@ -3991,3 +3991,7 @@ The owner: "Add the support for ACKS Custom Class: Dwarven Trader?" Example: the
 - *Deleted.* The one-letter guess (`misspelledHead`) leaves `tokenizeProfs`, which reads the Rules Reference's and By This Axe's templates as before the guess; no book is guessed at in any reader. A cell that is not the compiled printing leaves its template with no abilities and a console warning naming the class, and `tokenizeProfs` never fills it.
 - *Proven at compile.* Each entry's spans are whole words in order, every letter or digit of the cell lies in one, a name with no `ref` resolves exactly and one with a `ref` does not and names an existing entry. `tokenizeProfs` and `lenientRe` come off `dtc` on the ratchet's list; `nameForms` stays, since the equipment cells go through it.
 - **New evidence** for superseding the 2026-11-30 "Misspelling" bullet within a day: the owner's rule above says a repair to a listed reader moves its book, and the guess was built into the reader every book shares, ahead of the ratchet that now refuses such a change.
+
+## 2026-12-01 — The human Wizard's ACKS II version follows the Nobiran Wizard
+
+**Ruled.** The owner, 2026-11-30, on the human Wizard read from the Elven Wizard's conversion: "Also the one that used elven wizards should have used nobiran wizard". Example: `cookbook/posts/arb.json`, row `ref-1` (`def.class.wizard2`) takes the Nobiran Wizard's conversion (`conv-22`) and omits its racial powers.

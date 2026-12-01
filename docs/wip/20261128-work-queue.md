@@ -32,7 +32,7 @@ A row marked **board** needs a `/design` board first ("Design before build",
 `.claude/rules/ui-layout.md`); the orchestrator approves it. Features take a
 topic branch. Rows that share files are serial.
 
-Empty: what was listed is ruled and built on `topic/owner-rulings`.
+Empty: what was listed is ruled and built on `main`.
 
 ## Held
 
