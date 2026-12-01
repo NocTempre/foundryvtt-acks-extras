@@ -786,7 +786,7 @@ during its build.
 **Cost.** A regression on a surface no kept suite covers is found by the next
 change's own check, in use or by a report.
 
-## 2026-11-28 — The high-upkeep suites, the walk scripts and the MODEL and TESTING documents are cut
+## 2026-11-28 — The high-upkeep suites, the walk scripts and the MODEL and TESTING documents are cut — SUPERSEDED IN PART 2026-12-01
 
 **New evidence.** The entry above left what had landed "until the owner says".
 The owner said, the same day: "prune main down", "Git history stays", "the
@@ -806,7 +806,7 @@ product (`refuseUpkeep`).
 **Cost.** A surface whose suite was cut has no offline check, and a reader new
 to a feature has no prose account of it.
 
-## 2026-11-28 — Checks, documents and plans are held to a budget, and finished work leaves the tree
+## 2026-11-28 — Checks, documents and plans are held to a budget, and finished work leaves the tree — SUPERSEDED IN PART 2026-12-01
 
 **New evidence.** The count of a change's added lines, landed the same day,
 passes growth that comes forty lines at a time, and nothing removed a plan
@@ -879,3 +879,32 @@ branch". New evidence: `parked/bridge`, `parked/ose` and
 changes nothing. Restoring a line is a revert of the commits that removed it
 (the bridge's are e6ef48630, 84db1f7e4 and 33887ea37; the OSE books' main one is
 d470be579), or a checkout of its paths from the parked branch.
+
+## 2026-12-01 — End-to-end specs run through Playwright, and only bespoke tests keep a ceiling
+
+Supersedes in part the two 2026-11-28 entries on the cut checks and the budget.
+New evidence, the owner's words of this day: "ask it to setup E2E tests via
+Playwright, it can run them directly in Foundry"; "Yes now. Finish what is in
+flight and setup the correct testing. Include retrieving the parked work in the
+branch before the recent trim."; "The line budget remains (and probably lowers)
+for bespoke tests that require independent maintenance."; "Budget for playwright
+tests is not declared yet. If it net saves tokens it can grow with the codebase,
+just avoiding a repeat of tests creating zero value add additional work". And a
+measurement: the 70 parked suites, all green at the cut, read 40 green and 30 red
+on 03785dee3, and no red one traced to a regression in the product (three are
+undetermined, T-1147).
+
+**Ruled.** A Playwright spec under `tools/e2e` stands in for a hand walk: it acts
+through the surface a user sees, and asserts a visible result and the stored
+document. Specs run on a test node, have no line ceiling, and one that only costs
+is deleted. A bespoke suite, walk or driver keeps the ceilings, which go down as
+specs replace it. The parked files stay parked: they are read for what they
+checked, and no suite or walk returns as it was. The plan is
+`docs/wip/20261201-playwright-e2e.md`.
+
+**Rejected.** Restoring the 40 green suites (tens of thousands of bespoke lines
+for no known defect); a line ceiling or a per-file cap on specs; the old walks
+run under Playwright, which keeps the internals-driving that made them go stale.
+
+**Cost.** A surface neither a spec nor a kept suite reaches is walked by hand
+until its next change.
